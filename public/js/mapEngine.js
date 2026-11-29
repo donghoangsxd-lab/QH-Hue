@@ -2405,6 +2405,7 @@ function landPopupHtml(p, opts) {
   const radiusTip = facility && radiusRef ? `${radiusLabel} theo QCVN 01:2026/BXD (${radiusRef})` : radiusLabel;
   // Không dòng Đồ án: tên đã hiện ở brief phía trên.
   const rows = [
+    provincial ? metaRow('Loại đất', escapeHtml(p.layer || p.lotCode || '—')) : '',
     place.name ? metaRow(place.label, escapeHtml(place.name)) : '',
     facility && radiusText
       ? metaRow(radiusLabel, `<b class="c-cyan" title="${escapeHtml(radiusTip)}">${escapeHtml(radiusText)}</b>${radiusRef ? ` <span class="pp-sub">(${escapeHtml(radiusRef)})</span>` : ''}`)

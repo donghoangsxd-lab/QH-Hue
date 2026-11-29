@@ -67,14 +67,16 @@ function featId(f) {
 
 function lotOf(f) {
   const p = f.properties || {};
-  const ma = String(p.ma || '').toUpperCase();
+  // ma = tên layer DXF (group 8) đã gộp; layer giữ chuỗi gốc nếu build sau ghi thêm.
+  const rawLayer = String(p.layer || p.ma || '').trim();
+  const ma = rawLayer.toUpperCase();
   const ten = p.ten || ma || 'Lô QH756';
   return {
     geometry: f.geometry,
     phase: 'QH',
     pickLevel: 'qh756',
     id: featId(f),
-    layer: ma,
+    layer: rawLayer,
     name: ma,
     lotCode: ma,
     nhom: ten,
