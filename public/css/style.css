@@ -1332,7 +1332,7 @@ body.compare-on .map-title-split { display: inline-flex; }
   z-index: 2;
   width: max-content;
   max-width: calc(100vw - var(--info-left) - var(--info-col, 0px) - var(--tb-btn) - 36px);
-  overflow: auto;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1375,8 +1375,20 @@ body.compare-on .map-title-split { display: inline-flex; }
 .sketch-pop-weight .sketch-btn,
 .sketch-pop-textstyle .sketch-btn { width: 30px; height: 30px; }
 .sketch-pop-colors {
-  display: grid; grid-template-columns: repeat(7, 18px); gap: 6px;
-  padding: 8px;
+  position: static;
+  right: auto;
+  top: auto;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 6px 0;
+  padding: 6px 0 2px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 .sketch-pop-textstyle { gap: 2px; }
 .sketch-btn {
@@ -1482,8 +1494,8 @@ body.compare-on .map-title-split { display: inline-flex; }
   background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--r-sm);
 }
 #sketchStrokeWeight.sketch-weight[hidden] { display: none !important; }
-.leaflet-interactive.sketch-edge { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #fff); cursor: pointer; }
-.leaflet-interactive.sketch-picked { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 4px rgb(var(--cyan-rgb))); }
+.leaflet-interactive.sketch-edge { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.85)); cursor: pointer; }
+.leaflet-interactive.sketch-picked { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.95)); }
 /* Bỏ ô focus đen của trình duyệt khi click chọn nét phác thảo / chữ / núm đỉnh */
 .leaflet-container .leaflet-drawToolPane-pane path.leaflet-interactive:focus,
 .leaflet-container .leaflet-drawToolPane-pane path:focus,
@@ -1506,8 +1518,8 @@ body.compare-on .map-title-split { display: inline-flex; }
 .leaflet-qh756Sdd-pane path.leaflet-interactive {
   -webkit-tap-highlight-color: transparent;
 }
-.sketch-text-body.sketch-edge { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
-.sketch-text-body.sketch-picked { outline: 2px solid var(--accent-cyan); outline-offset: 3px; border-radius: 2px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85); }
+.sketch-text-body.sketch-edge { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
+.sketch-text-body.sketch-picked { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
 .sketch-text-editor {
   position: absolute; z-index: 1000; min-width: 140px; margin: 0; padding: 0 2px; box-sizing: content-box;
   background: rgba(2, 6, 23, 0.55); border: 1px dashed currentColor; border-radius: var(--r-sm);

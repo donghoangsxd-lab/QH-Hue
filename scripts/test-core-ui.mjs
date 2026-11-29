@@ -1460,6 +1460,11 @@ assert.match(html, /id="sketchWeightPop"[\s\S]*data-weight="2"[\s\S]*data-weight
 assert.match(html, /id="sketchStrokeWeight"/);
 assert.doesNotMatch(html, /sketch-rail/);
 assert.match(read('public/css/style.css'), /sketch-row-draw|sketch-body|sketch-lock|sketch-pop-wrap/);
+assert.match(read('public/css/style.css'), /\.sketch-palette\s*\{[^}]*overflow:\s*visible/);
+assert.match(read('public/css/style.css'), /\.sketch-pop-colors\s*\{[^}]*position:\s*static[^}]*repeat\(7,\s*1fr\)/);
+assert.doesNotMatch(read('public/js/sketchLayer.js'), /picked \? '#38bdf8'/);
+assert.match(read('docs/ui-spec.md'), /viền sáng nhẹ|không tô nét xanh dày/);
+assert.match(read('docs/ui-spec.md'), /lưới 7 cột căn giữa/);
 assert.match(read('public/css/style.css'), /grid-template-columns:\s*repeat\(6,\s*30px\)/);
 assert.doesNotMatch(read('public/css/style.css'), /sketch-rail|\.sketch-end\s*\{\s*margin-left:\s*auto/);
 assert.match(read('docs/ui-spec.md'), /hàng tệp \(Nhập, Hoàn tác/);

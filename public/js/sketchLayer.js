@@ -473,13 +473,8 @@ function applyChromeOne(fg, hot, picked) {
           fillColor: l.options.fillColor, fillOpacity: l.options.fillOpacity
         };
       }
-      // Nét thấy được mang class sketch-shape; quầng tối / viền ẩn không có class đó
       const visual = cls.includes('sketch-shape');
-      if (hot) {
-        l.setStyle(visual
-          ? { weight: (l._skBase.weight || 3) + (picked ? 2 : 1), opacity: 1 }
-          : { color: picked ? '#38bdf8' : '#ffffff', weight: (l._skBase.weight || 6) + (picked ? 5 : 3), opacity: 0.95 });
-      } else l.setStyle(l._skBase);
+      if (!hot) l.setStyle(l._skBase);
       el?.classList.toggle('sketch-edge', hot && visual);
       el?.classList.toggle('sketch-picked', picked && visual);
     } else {

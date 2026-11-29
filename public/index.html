@@ -404,25 +404,7 @@
               </div>
               <button type="button" class="sketch-btn" id="btnSketchSize" title="Cỡ chữ / đầu mũi tên: Vừa" aria-label="Cỡ chữ và đầu mũi tên"><svg class="ico"><use href="#i-sk-size"/></svg></button>
               <button type="button" class="sketch-btn" id="btnSketchDash" title="Nét đứt (tắt = nét liền)" aria-label="Nét đứt" aria-pressed="false"><svg class="ico"><use href="#i-sk-dash" id="sketchDashUse"/></svg></button>
-              <div class="sketch-pop-wrap">
-                <button type="button" class="sketch-btn" id="btnSketchColor" title="Màu nét / chữ" aria-label="Màu nét và chữ" aria-haspopup="true" aria-expanded="false" aria-controls="sketchColorPop"><span class="sketch-color-swatch" id="sketchColorSwatch"></span></button>
-                <div class="sketch-pop sketch-pop-colors" id="sketchColorPop" role="menu" aria-label="Bảng màu" hidden>
-                  <button type="button" class="sketch-color" data-color="#f43f5e" title="Đỏ" aria-label="Màu đỏ" role="menuitemradio" aria-checked="true"></button>
-                  <button type="button" class="sketch-color" data-color="#fb923c" title="Cam" aria-label="Màu cam" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#facc15" title="Vàng" aria-label="Màu vàng" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#a3e635" title="Xanh lá nhạt" aria-label="Màu xanh lá nhạt" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#22c55e" title="Xanh lá" aria-label="Màu xanh lá" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#14b8a6" title="Xanh ngọc" aria-label="Màu xanh ngọc" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#22d3ee" title="Xanh lơ" aria-label="Màu xanh lơ" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#3b82f6" title="Xanh dương" aria-label="Màu xanh dương" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#a78bfa" title="Tím" aria-label="Màu tím" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#ec4899" title="Hồng" aria-label="Màu hồng" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#ffffff" title="Trắng" aria-label="Màu trắng" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#94a3b8" title="Xám" aria-label="Màu xám" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#64748b" title="Xám đậm" aria-label="Màu xám đậm" role="menuitemradio" aria-checked="false"></button>
-                  <button type="button" class="sketch-color" data-color="#0f172a" title="Đen" aria-label="Màu đen" role="menuitemradio" aria-checked="false"></button>
-                </div>
-              </div>
+              <button type="button" class="sketch-btn" id="btnSketchColor" title="Màu nét / chữ" aria-label="Màu nét và chữ" aria-haspopup="true" aria-expanded="false" aria-controls="sketchColorPop"><span class="sketch-color-swatch" id="sketchColorSwatch"></span></button>
               <div class="sketch-pop-wrap">
                 <button type="button" class="sketch-btn" id="btnSketchWeight" title="Độ dày nét: Vừa" aria-label="Độ dày nét" aria-haspopup="true" aria-expanded="false" aria-controls="sketchWeightPop"><svg class="ico" id="sketchWeightIcon"><use href="#i-sk-weight-3"/></svg></button>
                 <div class="sketch-pop sketch-pop-weight" id="sketchWeightPop" role="menu" aria-label="Độ dày nét" hidden>
@@ -432,6 +414,22 @@
                   <button type="button" class="sketch-btn" data-weight="8" title="Rất đậm" aria-label="Rất đậm" role="menuitemradio" aria-checked="false"><svg class="ico"><use href="#i-sk-weight-8"/></svg></button>
                 </div>
               </div>
+            </div>
+            <div class="sketch-pop sketch-pop-colors" id="sketchColorPop" role="menu" aria-label="Bảng màu" hidden>
+              <button type="button" class="sketch-color" data-color="#f43f5e" title="Đỏ" aria-label="Màu đỏ" role="menuitemradio" aria-checked="true"></button>
+              <button type="button" class="sketch-color" data-color="#fb923c" title="Cam" aria-label="Màu cam" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#facc15" title="Vàng" aria-label="Màu vàng" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#a3e635" title="Xanh lá nhạt" aria-label="Màu xanh lá nhạt" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#22c55e" title="Xanh lá" aria-label="Màu xanh lá" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#14b8a6" title="Xanh ngọc" aria-label="Màu xanh ngọc" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#22d3ee" title="Xanh lơ" aria-label="Màu xanh lơ" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#3b82f6" title="Xanh dương" aria-label="Màu xanh dương" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#a78bfa" title="Tím" aria-label="Màu tím" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#ec4899" title="Hồng" aria-label="Màu hồng" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#ffffff" title="Trắng" aria-label="Màu trắng" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#94a3b8" title="Xám" aria-label="Màu xám" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#64748b" title="Xám đậm" aria-label="Màu xám đậm" role="menuitemradio" aria-checked="false"></button>
+              <button type="button" class="sketch-color" data-color="#0f172a" title="Đen" aria-label="Màu đen" role="menuitemradio" aria-checked="false"></button>
             </div>
           </div>
           <select id="sketchStrokeWeight" class="sketch-weight" hidden aria-hidden="true" tabindex="-1">
