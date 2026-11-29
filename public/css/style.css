@@ -8197,7 +8197,7 @@ body.project-review.la-page #projectReviewHost {
     --tb-btn: 44px;
     --title-h: 44px;
     --phone-dock-h: 56px;
-    --phone-axis-w: 64px;
+    --phone-axis-w: 72px;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -9529,7 +9529,8 @@ body.project-review.la-page #projectReviewHost {
 .cn-matrix td.is-on { color: #166534; font-weight: 700; }
 .axis-dock { display: none; }
 body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: 50%; left: max(8px, env(safe-area-inset-left)); right: auto; transform: translateY(-50%); flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
-.axis-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; min-height: 44px; padding: 4px; border: 0; border-radius: 8px; background: transparent; color: var(--axis-color-muted); font-family: var(--axis-font); font-size: var(--axis-fs-chip); line-height: 1.1; cursor: pointer; }
+.axis-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; min-height: 48px; padding: 4px 3px; border: 0; border-radius: 8px; background: transparent; color: var(--axis-color-muted); font-family: var(--axis-font); font-size: 10px; line-height: 1.15; cursor: pointer; }
+.axis-dock button span { display: block; text-align: center; white-space: normal; max-width: 100%; }
 .axis-dock button.active { color: var(--axis-color); background: var(--axis-bg-active); }
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   /* phone-axis-rail */

@@ -34,11 +34,11 @@ function innerById(src, id) {
 }
 
 const TITLES = [
-  ['hanhchinh', 'A. Quản lý phát triển đô thị'],
-  ['quyhoach', 'B. Hệ thống bản đồ quy hoạch'],
-  ['hatang', 'C. Hệ thống hạ tầng kỹ thuật'],
-  ['xahoi', 'D. Hệ thống hạ tầng xã hội'],
-  ['kientruc', 'E. Quản lý về kiến trúc'],
+  ['hanhchinh', 'A. Hệ thống đô thị, nông thôn'],
+  ['quyhoach', 'B. Hệ thống quy hoạch'],
+  ['hatang', 'C. Hạ tầng kỹ thuật'],
+  ['xahoi', 'D. Hạ tầng xã hội'],
+  ['kientruc', 'E. Quản lý kiến trúc'],
   ['dautu', 'F. Dự án đầu tư']
 ];
 
@@ -790,7 +790,7 @@ assert.match(read('public/js/cadastreLayer.js'), /goPlanAxis/);
 assert.match(read('public/js/cadastreLayer.js'), /revealPlan/);
 assert.match(read('public/js/cadastreLayer.js'), /applyInspectLevel/);
 assert.match(ctx, /revealPlan:\s*true/);
-assert.match(read('docs/ui-spec.md'), /chuyển sang B\. Hệ thống bản đồ quy hoạch/);
+assert.match(read('docs/ui-spec.md'), /chuyển sang B\. Hệ thống quy hoạch/);
 // Đổi trục programmatic: syncMainPane / qh:axis-tab, không .click() tiêu đề mag (sẽ xổ A–F).
 assert.match(read('public/js/chuyenNganh.js'), /function syncMainPane/);
 assert.match(read('public/js/chuyenNganh.js'), /setMagMenu\(false\)/);
@@ -1219,7 +1219,13 @@ assert.match(read('services/projectStore.js'), /Chỉ chấp nhận link xem tr�
 assert.doesNotMatch(read('public/_headers'), /\/docs\/108-QD-TTg\.pdf/);
 assert.match(read('public/.assetsignore'), /\*\*\/\*\.pdf/);
 assert.match(read('public/js/dvhcStats.js'), /export function shortPlaceName/);
-assert.match(read('public/js/facetStore.js'), /A\. Quản lý phát triển đô thị/);
+assert.match(read('public/js/facetStore.js'), /A\. Hệ thống đô thị, nông thôn/);
+assert.match(html, /Phát triển<br>đô thị|Phát triển<\/?br\s*\/?>đô thị/);
+assert.match(html, /Hệ thống<br>quy hoạch/);
+assert.match(html, /Quản lý<br>kiến trúc/);
+assert.match(html, /Dự án<br>đầu tư/);
+assert.match(read('docs/ui-spec.md'), /A\. Hệ thống đô thị, nông thôn/);
+assert.match(read('docs/ui-spec.md'), /nhãn ngắn hai hàng/);
 assert.doesNotMatch(html, /Quản lý theo đơn vị hành chính/);
 assert.match(html, /data-admin-tab="dvhc"[^>]*>Hành chính</);
 assert.match(html, />Đô thị</);
@@ -1480,8 +1486,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261129o/);
-assert.match(html, /js\/app\.js\?v=20261129o/);
+assert.match(html, /css\/style\.css\?v=20261129p/);
+assert.match(html, /js\/app\.js\?v=20261129p/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1617,7 +1623,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129o'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129p'/);
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
@@ -1791,7 +1797,7 @@ assert.match(css, /body\.right-collapsed\s*\{\s*--info-left:\s*var\(--phone-tool
 assert.match(read('docs/ui-spec.md'), /kể cả khi panel trục đang thu/);
 assert.match(css, /--safe-top:\s*env\(safe-area-inset-top/);
 assert.match(css, /--safe-bottom:\s*env\(safe-area-inset-bottom/);
-assert.match(css, /--phone-axis-w:\s*64px/);
+assert.match(css, /--phone-axis-w:\s*72px/);
 const rail = css.slice(css.indexOf('/* phone-axis-rail */'), css.indexOf('/* phone-axis-rail-end */'));
 assert.ok(rail.includes('flex-direction'), 'thiếu cột trục điện thoại');
 assert.match(rail, /flex-direction:\s*column/);

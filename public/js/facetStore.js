@@ -1,4 +1,4 @@
-// Sáu trục: Hành chính (phạm vi) · Quy hoạch · Hạ tầng kỹ thuật · Hạ tầng xã hội · Kiến trúc · Dự án đầu tư.
+// Sáu trục: Đô thị·nông thôn (phạm vi) · Quy hoạch · HTKT · HTXH · Kiến trúc · Dự án đầu tư.
 // Mỗi lớp: { area, level|null, scheme|null, sector|null, kind: hien-trang|quy-hoach }.
 // Hiện trạng thực tế: level = null (kho chung, lọc theo phạm vi và trục).
 // status trên catalog đồ án là «Hiện trạng khi lập đồ án», không phải kho này.
@@ -11,11 +11,11 @@ import { namesOfProject } from './projectNames.js';
 import { isSchemeArchived } from './schemeValidity.js';
 
 export const AXES = [
-  { id: 'hanhchinh', label: 'A. Quản lý phát triển đô thị' },
-  { id: 'quyhoach', label: 'B. Hệ thống bản đồ quy hoạch' },
-  { id: 'hatang', label: 'C. Hệ thống hạ tầng kỹ thuật' },
-  { id: 'xahoi', label: 'D. Hệ thống hạ tầng xã hội' },
-  { id: 'kientruc', label: 'E. Quản lý về kiến trúc' },
+  { id: 'hanhchinh', label: 'A. Hệ thống đô thị, nông thôn' },
+  { id: 'quyhoach', label: 'B. Hệ thống quy hoạch' },
+  { id: 'hatang', label: 'C. Hạ tầng kỹ thuật' },
+  { id: 'xahoi', label: 'D. Hạ tầng xã hội' },
+  { id: 'kientruc', label: 'E. Quản lý kiến trúc' },
   { id: 'dautu', label: 'F. Dự án đầu tư' }
 ];
 const AXIS_IDS = new Set(AXES.map(a => a.id));
