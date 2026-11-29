@@ -1,7 +1,7 @@
 // Lớp 15 — dự án kêu gọi đầu tư (sheet 15-DA): ranh từ KML, thuộc tính từ danh sách.
 // Cùng nhóm «sử dụng hạ tầng» với nhà ở xã hội: không bán kính phục vụ, không tính độ phủ.
 // Bấm ranh: bảng góc trên trái. Nút kiểm tra quy hoạch cắt polygon với 4 cấp như bảng thửa / vùng đo.
-import { map } from './mapEngine.js';
+import { map, wardNameAt } from './mapEngine.js';
 import { signOutAdmin } from './uiComponents.js';
 import { planMap, onCompareChange, isCompareOn, isSplitOn } from './planMap.js';
 import { geeApi, gcsUrl } from './api.js';
@@ -28,7 +28,6 @@ import { analyzeParcelPlan, parcelPlanHtml, planPlace, mountParcelPies, clearPar
 import { parcelQhcHtml } from './qhc2045Layer.js';
 import { parcelQhctHtml } from './qhctLayer.js';
 import { setQuietProjectOutline, restoreInspectFocus } from './projectLayer.js';
-import { WARD_NAMES } from './facetStore.js';
 import { metricCellsHtml } from './lotPopup.js';
 
 const INVEST_SHEET_URL = './data/invest-sheet.json';
@@ -186,9 +185,6 @@ let groups = [];
 /** Ranh KML gốc (chưa ghép sheet) — dùng lại khi soft-refresh. */
 let boundBase = null;
 let softRefreshStarted = false;
-let dtScopeWard = '';
-
-const foldPlace = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 function activeDtTab() {
   return document.getElementById('dtGroupPick')?.value || INVEST_TAB_ALL;
@@ -198,32 +194,8 @@ function isAllTab(tab) {
   return (tab || activeDtTab()) === INVEST_TAB_ALL;
 }
 
-function activeDtScope() {
-  return dtScopeWard || document.getElementById('dtScopePick')?.value || '';
-}
-
-function fillDtScopePick() {
-  const sel = document.getElementById('dtScopePick');
-  if (!sel || sel.dataset.filled === '1') return;
-  const cur = sel.value || '';
-  const opt = (value, label, on) =>
-    `<option value="${escapeHtml(value)}"${on ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-  sel.innerHTML = [opt('', 'Thành phố Huế', !cur)]
-    .concat(WARD_NAMES.map(name => opt(name, name, name === cur)))
-    .join('');
-  sel.dataset.filled = '1';
-}
-
 function projectPlace(p) {
   return entry(p?.sheet, /địa điểm/i);
-}
-
-function placeMatchesScope(p, ward) {
-  if (!ward) return true;
-  const place = foldPlace(projectPlace(p));
-  if (!place) return false;
-  const needle = foldPlace(ward);
-  return place.includes(needle) || needle.includes(place);
 }
 
 function rowAlias(row) {
@@ -489,10 +461,9 @@ function projectList(features) {
 
 function projectsForTab(tab) {
   const id = tab || activeDtTab();
-  const ward = activeDtScope();
   const all = projectList();
-  if (isAllTab(id)) return all.filter(p => placeMatchesScope(p, ward));
-  return all.filter(p => p.dtGroup === id && placeMatchesScope(p, ward));
+  if (isAllTab(id)) return all;
+  return all.filter(p => p.dtGroup === id);
 }
 
 function planMapLive() {
@@ -720,14 +691,20 @@ function boundToolsHtml(st) {
   st.pendingBound = pending;
   const pendingBlock = pendingBoundHtml(st);
   const hasPending = pending.length > 0;
+  const props = viewOf(st);
+  const chip = investChipHtml(st, props);
+  const matchNote = investMatchNoteHtml(st, props);
   const statusLabel = hasPending
     ? (pending[0].replace ? 'Chờ thay ranh' : 'Chờ duyệt ranh')
     : (st.geom ? 'Đã gắn' : 'Chưa có');
   const boxClass = hasPending ? 'is-pending' : (st.geom ? '' : 'is-missing');
+  const headExtra = chip || matchNote
+    ? `<div class="invest-bound-status">${chip}${matchNote}</div>`
+    : '';
 
   if (hasPending) {
     return `<div class="invest-bound ${boxClass}">
-      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>${headExtra}
       <p class="invest-bound-note">Đã có đề xuất đang chờ duyệt (hiện nét đứt vàng trên bản đồ). Không gửi thêm ranh khác cho đến khi admin xử lý.</p>
       <div data-invest-pending-slot>${pendingBlock}</div>
       ${isAdmin() ? `<label class="invest-bound-upload proof-btn">${ico('layers')}${st.geom ? 'Tự tải ranh thay thế' : 'Tự tải ranh KML/DXF'}
@@ -738,7 +715,7 @@ function boundToolsHtml(st) {
 
   if (isAdmin()) {
     return `<div class="invest-bound ${boxClass}">
-      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>${headExtra}
       <p class="invest-bound-note">${st.geom
     ? 'Có thể tự tải ranh mới (ghi thẳng). Người dùng cũng có thể đề xuất thay ranh.'
     : 'Người dùng đề xuất ranh; bạn bấm Đồng ý hoặc tự tải KML/DXF.'}</p>
@@ -751,7 +728,7 @@ function boundToolsHtml(st) {
 
   if (isSignedIn()) {
     return `<div class="invest-bound ${boxClass}">
-      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>${headExtra}
       <p class="invest-bound-note">${st.geom
     ? 'Tải KML/DXF để đề xuất thay ranh. Admin đồng ý rồi mới thay trên bản đồ.'
     : 'Tải KML/DXF để đề xuất ranh. Admin đồng ý rồi mới hiện trên bản đồ.'}</p>
@@ -762,7 +739,7 @@ function boundToolsHtml(st) {
   }
 
   return `<div class="invest-bound ${boxClass}">
-    <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+    <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>${headExtra}
     <p class="invest-bound-note">Đăng nhập Google để đề xuất ${st.geom ? 'thay ranh' : 'ranh'} (KML/DXF). Admin sẽ đồng ý hoặc tự tải ranh.</p>
     <button type="button" class="proof-btn invest-bound-login">Đăng nhập</button>
   </div>`;
@@ -792,7 +769,7 @@ function investCardPoint(st) {
   return null;
 }
 
-/** Đầu thẻ: eyebrow nhóm + tên đủ (không icon giọt nước). */
+/** Đầu thẻ: eyebrow nhóm + tên đủ (chip «Chưa ghép» nằm tab Ranh giới). */
 function investHeadHtml(st, props) {
   const row = props.sheet;
   const sectorText = entry(row, /lĩnh vực/i) || props.folder || '';
@@ -800,16 +777,62 @@ function investHeadHtml(st, props) {
   const sector = sectorOf(sectorText, groupId, titleOf(props));
   const groupName = investGroupLabel(groupId);
   const pieces = st.pieces > 1 ? `<span class="invest-pieces">${st.pieces} mảnh</span>` : '';
-  const chip = investChipHtml(st, props);
   return `<div class="pp-title lp-head invest-head">
       <div class="lp-head-main invest-head-main">
         <div class="lp-eyebrow invest-kicker">
           <span class="lp-eyebrow-label" style="color:${sector.color}">${escapeHtml(groupName)}</span>
-          ${pieces}${chip}
+          ${pieces}
         </div>
         <div class="lp-title-row"><span class="lp-title">${escapeHtml(titleOf(props))}</span></div>
       </div>
     </div>`;
+}
+
+/** Tính chất: không in hoa toàn bộ; bỏ tiền tố «Lĩnh vực». */
+function prettyNature(text) {
+  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  t = t.replace(/^lĩnh vực\s+/i, '');
+  const low = t.toLocaleLowerCase('vi');
+  return low.charAt(0).toLocaleUpperCase('vi') + low.slice(1);
+}
+
+/** Địa điểm: nhận diện phường/xã theo ranh (hoặc tọa độ); nhiều mảnh → ghép tên. */
+function investPlaceText(st, row) {
+  const names = [];
+  const seen = new Set();
+  const push = (name) => {
+    const n = String(name || '').trim();
+    if (!n || seen.has(n)) return;
+    seen.add(n);
+    names.push(n);
+  };
+  (st?.members || []).forEach(m => {
+    if (!m?.geometry) return;
+    const pt = geometryPoint(m.geometry, null);
+    if (pt) push(wardNameAt(pt.lat, pt.lng));
+  });
+  if (!names.length && st?.geom) {
+    const pt = geometryPoint(st.geom, st.bounds);
+    if (pt) push(wardNameAt(pt.lat, pt.lng));
+  }
+  if (!names.length) {
+    const pt = investCardPoint(st);
+    if (pt) push(wardNameAt(pt.lat, pt.lng));
+  }
+  if (names.length) return names.join(', ');
+  return entry(row, /địa điểm/i) || '—';
+}
+
+function investMatchNoteHtml(st, props) {
+  const row = props.sheet;
+  const noBound = !st.geom;
+  const ambiguous = !row && !!props._ambiguous;
+  if (noBound || row) return '';
+  if (ambiguous) {
+    return '<p class="invest-bound-note">Lưu ý: Tên gần với nhiều dòng trong Bảng tổng hợp, chưa ghép tự động (cần khớp lại danh sách).</p>';
+  }
+  return '<p class="invest-bound-note">Lưu ý: Dự án chưa khớp tên với danh sách trong Bảng tổng hợp (cần khớp lại danh sách).</p>';
 }
 
 /** Diện tích thẻ F: có ranh → đo polygon (ha); không ranh → cột sheet hoặc —. */
@@ -831,11 +854,10 @@ function investCardAreaText(st, row) {
 /** Tab Thông tin: lưới 2×2 kiểu lô B + địa điểm full hàng. */
 function overviewHtml(st, props) {
   const row = props.sheet;
-  const sectorText = entry(row, /lĩnh vực/i) || props.folder || '';
+  const sectorText = prettyNature(entry(row, /lĩnh vực/i) || props.folder || '');
   const goal = entry(row, /mục tiêu/i);
-  const place = entry(row, /địa điểm/i);
+  const place = investPlaceText(st, row);
   const priority = entry(row, /ưu tiên/i);
-  const noBound = !st.geom;
   const groupId = st.dtGroup || rowGroupId(row, titleOf(props));
   const scale = pickInvestScale({
     groupId,
@@ -843,23 +865,16 @@ function overviewHtml(st, props) {
     title: titleOf(props),
     kml: props.kml
   });
-  const scaleLabel = scale?.label || 'Công suất';
   const scaleValue = formatInvestScale(scale);
   const areaValue = investCardAreaText(st, row);
-  const ambiguous = !row && !!props._ambiguous;
-  const matchNote = noBound || row
-    ? ''
-    : ambiguous
-      ? '<p class="invest-bound-note">Tên gần với nhiều dòng sheet 15-DA, chưa ghép tự động.</p>'
-      : '<p class="invest-bound-note">Chưa khớp tên với danh sách sheet 15-DA. Đang hiện thông tin ghi trên ranh.</p>';
   // Mục tiêu hiện đủ, không gập details / cắt max-height.
   const goalHtml = goal
     ? `<section class="invest-goal"><h4>Mục tiêu và nhu cầu đầu tư</h4><p>${escapeHtml(goal)}</p></section>`
     : '';
-  // Diện tích | Công suất / Tính chất | Ưu tiên — cùng lưới lp-metrics với thẻ lô B.
+  // Diện tích | Quy mô công suất / Tính chất | Ưu tiên — cùng lưới lp-metrics với thẻ lô B.
   const metrics = metricCellsHtml([
     { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaValue },
-    { tone: 'cover', icon: 'layers', label: scaleLabel, value: scaleValue },
+    { tone: 'cover', icon: 'layers', label: 'Quy mô công suất', value: scaleValue },
     { tone: 'floors', icon: 'home', label: 'Tính chất', value: sectorText || '—' },
     { tone: 'far', icon: 'flag', label: 'Ưu tiên', value: priority || '—' }
   ]);
@@ -867,7 +882,7 @@ function overviewHtml(st, props) {
     <span class="lp-landuse-ico" aria-hidden="true">${ico('pin')}</span>
     <span class="lp-landuse-text"><small>Địa điểm</small><b title="${escapeHtml(place || '')}">${escapeHtml(place || '—')}</b></span>
   </div>`;
-  return `${metrics}${placeBanner}${goalHtml}${matchNote}${adminToolsHtml(st)}${groupHtml(st)}`;
+  return `${metrics}${placeBanner}${goalHtml}${adminToolsHtml(st)}${groupHtml(st)}`;
 }
 
 function detailHtml(props) {
@@ -1341,7 +1356,6 @@ function investDrawSig(drawFeatures) {
     packGen,
     keys,
     activeDtTab(),
-    activeDtScope(),
     card?.feature?.properties?._key || '',
     investPicked || ''
   ].join('|');
@@ -1369,11 +1383,9 @@ function projectKey(p) {
 
 function shownPack(features) {
   const tab = activeDtTab();
-  const ward = activeDtScope();
   const drop = new Set();
   projectList(features).forEach(p => {
-    const wrongGroup = !isAllTab(tab) && p.dtGroup !== tab;
-    if (wrongGroup || !placeMatchesScope(p, ward)) {
+    if (!isAllTab(tab) && p.dtGroup !== tab) {
       p.members.forEach(f => drop.add(f));
     }
   });
@@ -2672,11 +2684,10 @@ function investTableHtml(items, groupId, startN = 1) {
 }
 
 function paintAllList(host) {
-  const ward = activeDtScope();
   const empty = pack || sheetRows.length
-    ? `<div class="project-empty">${ward ? `Không có dự án tại ${escapeHtml(ward)}.` : 'Chưa có đồ án.'}</div>`
+    ? '<div class="project-empty">Chưa có đồ án.</div>'
     : '';
-  const all = projectList().filter(p => placeMatchesScope(p, ward));
+  const all = projectList();
   if (!all.length) {
     host.innerHTML = empty;
     return;
@@ -2702,7 +2713,6 @@ function paintInvestList(opts = {}) {
   const scroller = $('dtList');
   const y = scroller?.scrollTop || 0;
   const all = projectList();
-  const ward = activeDtScope();
   if (!onlyTab || onlyTab === INVEST_TAB_ALL) {
     const hostAll = $('investList-all');
     if (hostAll && (!onlyTab || onlyTab === INVEST_TAB_ALL)) paintAllList(hostAll);
@@ -2715,12 +2725,12 @@ function paintInvestList(opts = {}) {
     if (!host) return;
     if (onlyTab === INVEST_TAB_ALL) return;
     const items = all
-      .filter(p => p.dtGroup === g.id && placeMatchesScope(p, ward))
+      .filter(p => p.dtGroup === g.id)
       .sort((a, b) => String(a.title).localeCompare(String(b.title), 'vi'));
     host.innerHTML = items.length
       ? investTableHtml(items, g.id, 1)
       : (pack || sheetRows.length
-        ? `<div class="project-empty">${ward ? `Không có dự án tại ${escapeHtml(ward)}.` : 'Chưa có đồ án.'}</div>`
+        ? '<div class="project-empty">Chưa có đồ án.</div>'
         : '');
   });
   if (scroller) scroller.scrollTop = y;
@@ -2892,7 +2902,6 @@ async function setVisible(on) {
 
 export function initInvestLayer() {
   if (!map) return;
-  fillDtScopePick();
   [map, planMap].filter(Boolean).forEach(m => {
     m.on('moveend zoomend', scheduleInvestForView);
   });
@@ -2955,11 +2964,6 @@ export function initInvestLayer() {
       paintInvestList({ counts: false });
       queueInvestDraw();
     }
-  });
-  document.addEventListener('qh:dt-scope', (e) => {
-    dtScopeWard = String(e.detail?.ward || '');
-    paintInvestList({ counts: false });
-    queueInvestDraw();
   });
   document.addEventListener('qh:axis-tab', (e) => {
     if (e.detail?.id === 'dautu') {

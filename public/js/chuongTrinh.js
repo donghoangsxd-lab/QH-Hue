@@ -28,6 +28,16 @@ export const CTKH_PDF = {
     url: '/gcs/docs/3474-QD-UBND-ban-do-minh-hoa.pdf',
     name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
     bytes: 14360817
+  },
+  qd2369: {
+    url: '/gcs/docs/2369-QD-UBND.pdf',
+    name: '2369-QD-UBND.pdf',
+    bytes: 672889
+  },
+  qd2369de: {
+    url: '/gcs/docs/2369-QD-UBND-de-an.pdf',
+    name: '2369-QD-UBND-de-an.pdf',
+    bytes: 1429483
   }
 };
 
@@ -35,8 +45,10 @@ const PROGRAMS = [
   {
     id: 'qd1372',
     pdf: 'qd1372',
+    short: 'Chương trình phát triển đô thị',
+    decision: 'QĐ 1372/QĐ-UBND',
     title: 'Chương trình phát triển đô thị tỉnh Thừa Thiên Huế (QĐ 1372/QĐ-UBND)',
-    badge: 'Chuyển tiếp đến khi có CT mới theo NĐ 35/2026',
+    badge: 'Chuyển tiếp · NĐ 35/2026',
     badgeTitle: 'NĐ 35/2026 ngày 22/01/2026; phải lập lại chương trình trong 12 tháng.',
     notes: [
       'Thiếu Phụ lục 1, 2 (danh mục ĐVHC và dự án HTKT ưu tiên) — bổ sung sau.',
@@ -47,6 +59,8 @@ const PROGRAMS = [
   {
     id: 'qd3474',
     pdf: 'qd3474',
+    short: 'Chương trình phát triển nhà ở',
+    decision: 'QĐ 3474/QĐ-UBND · 2025',
     title: 'Chương trình phát triển nhà ở tỉnh Thừa Thiên Huế (QĐ 3474/QĐ-UBND năm 2025)',
     notes: [
       'Chỉ tiêu m² sàn là toàn thành phố, không tách theo xã/phường.',
@@ -55,6 +69,19 @@ const PROGRAMS = [
       'Bản đồ minh họa là ảnh quét, chưa gắn tọa độ. Vị trí trên bản đồ chỉ khi đã khớp ranh trục F.'
     ],
     housing: true
+  },
+  {
+    id: 'qd2369',
+    pdf: 'qd2369',
+    short: 'Đề án phát triển công nghiệp',
+    decision: 'QĐ 2369/QĐ-UBND · 08/07/2026',
+    title: 'Đề án Phát triển công nghiệp thành phố Huế giai đoạn 2025–2030, tầm nhìn đến năm 2045 (QĐ 2369/QĐ-UBND)',
+    notes: [
+      'QĐ 2369/QĐ-UBND ngày 08/07/2026 phê duyệt Đề án; file đề án chi tiết kèm theo (243 trang).',
+      'Phạm vi toàn thành phố. Chỉ tiêu VA / IIP / cơ cấu lấy từ Điều 1 QĐ; danh mục dự án động lực nằm trong đề án chi tiết.',
+      'Chưa gắn lớp bản đồ riêng — chỉ hồ sơ PDF trên /gcs/docs/.'
+    ],
+    industry: true
   }
 ];
 
@@ -83,6 +110,7 @@ let failed = false;
 let nhaFailed = false;
 let wardFilter = '';
 let layerOn = false;
+// Giống danh sách QHPK: mặc định thu gọn; mỗi dòng xổ độc lập.
 const open = new Set();
 const openLoai = new Set();
 
@@ -92,20 +120,47 @@ const fmtVi = (value, digits = 0) => {
   return n.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits || 2 });
 };
 
-function docBtn(id, label) {
-  return `<div class="project-row"><button type="button" class="project-name" data-ctkh-pdf="${id}">${label}</button></div>`;
+function docChips(items) {
+  return `<div class="ctkh-docs">${items.map(([id, label]) =>
+    `<button type="button" class="ctkh-doc" data-ctkh-pdf="${id}">${escapeHtml(label)}</button>`
+  ).join('')}</div>`;
+}
+
+function notesBlock(notes) {
+  if (!notes?.length) return '';
+  return `<details class="ctkh-details"><summary>Ghi chú nguồn</summary>${notes.map(line =>
+    `<p class="ctkh-note">${escapeHtml(line)}</p>`
+  ).join('')}</details>`;
+}
+
+function metric(label, value, unit = '') {
+  return `<div class="ctkh-metric"><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ''}</b></div>`;
 }
 
 function chiTieuHtml() {
-  const san = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Mục tiêu m² sàn'));
+  const san = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Mục tiêu m² sàn') && row.loai_nha_o !== 'Tổng toàn thành phố');
   const dat = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Quỹ đất'));
-  const binh = chiRows.find(row => row.nhom_chi_tieu === 'Diện tích nhà ở bình quân' && row.loai_nha_o === 'Toàn thành phố');
   const sanRows = san.map(row => `<tr><td>${escapeHtml(row.loai_nha_o)}</td><td>${escapeHtml(fmtVi(row.gia_tri))}</td></tr>`).join('');
   const datRows = dat.map(row => `<tr><td>${escapeHtml(row.loai_nha_o)}</td><td>${escapeHtml(fmtVi(row.gia_tri, 2))} ha</td></tr>`).join('');
-  return `<h4 class="ctkh-h">Chỉ tiêu 2021–2030</h4>
-    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Loại</th><th>m² sàn</th></tr></thead><tbody>${sanRows}</tbody></table></div>
-    <p class="ctkh-note">Bình quân đến 2030: ${escapeHtml(binh ? fmtVi(binh.gia_tri, 1) : '33,0')} m² sàn/người (toàn thành phố).</p>
-    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Quỹ đất</th><th>ha</th></tr></thead><tbody>${datRows}</tbody></table></div>`;
+  return `<details class="ctkh-details"><summary>Chi tiết chỉ tiêu theo loại</summary>
+    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Loại</th><th>m² sàn tăng thêm</th></tr></thead><tbody>${sanRows}</tbody></table></div>
+    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Quỹ đất</th><th>ha</th></tr></thead><tbody>${datRows}</tbody></table></div>
+  </details>`;
+}
+
+function housingSummary() {
+  const tong = chiRows.find(row => row.nhom_chi_tieu.startsWith('Mục tiêu m² sàn') && row.loai_nha_o === 'Tổng toàn thành phố');
+  const binh = chiRows.find(row => row.nhom_chi_tieu === 'Diện tích nhà ở bình quân' && row.loai_nha_o === 'Toàn thành phố');
+  const dat = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Quỹ đất'));
+  const datHa = dat.reduce((sum, row) => sum + (Number(String(row.gia_tri).replace(',', '.')) || 0), 0);
+  const pl2 = nhaRows.filter(row => row.nguon === 'Phụ lục II').length;
+  const pl1 = nhaRows.filter(row => String(row.nguon || '').startsWith('Phụ lục I mục')).length;
+  return `<div class="ctkh-metrics">
+    ${metric('m² sàn tăng thêm', tong ? fmtVi(tong.gia_tri) : '18.507.613', 'đến 2030')}
+    ${metric('Bình quân', binh ? fmtVi(binh.gia_tri, 1) : '33,0', 'm²/người')}
+    ${metric('Quỹ đất', fmtVi(datHa, 1), 'ha')}
+    ${metric('Khu vực · NOXH', `${pl2} · ${pl1}`, '')}
+  </div>`;
 }
 
 function khuPasses(row) {
@@ -136,23 +191,27 @@ function housingHtml() {
     const list = pl2.filter(row => row.loai_nha_o === loai && khuPasses(row));
     if (!list.length) return '';
     const shown = openLoai.has(loai) || !!wardFilter;
-    return `<div class="ctkh-item">
-      <div class="project-row">
-        <span class="project-name">${escapeHtml(loai)} (${list.length})</span>
-        <button type="button" class="project-btn project-expand${shown ? ' open' : ''}" data-ctkh-loai="${escapeHtml(loai)}" aria-expanded="${shown}">${ico('chev-down')}</button>
-      </div>
-      ${shown ? list.map(khuLine).join('') : ''}
+    return `<div class="ctkh-group">
+      <button type="button" class="ctkh-group-head${shown ? ' open' : ''}" data-ctkh-loai="${escapeHtml(loai)}" aria-expanded="${shown}">
+        <span>${escapeHtml(loai)}</span><em>${list.length}</em>${ico('chev-down')}
+      </button>
+      ${shown ? `<div class="ctkh-group-body">${list.map(khuLine).join('')}</div>` : ''}
     </div>`;
   }).join('');
   const pl1Shown = pl1.filter(khuPasses);
-  return `${docBtn('qd3474', 'Quyết định')}${docBtn('qd3474tm', 'Thuyết minh')}${docBtn('qd3474map', 'Bản đồ minh họa')}
-    <label class="ctkh-layer"><input type="checkbox" id="chk_ctptno"${layerOn ? ' checked' : ''}> CTPTNO – Khu vực phát triển nhà ở</label>
+  return `${housingSummary()}
+    ${docChips([['qd3474tm', 'Thuyết minh'], ['qd3474map', 'Bản đồ minh họa']])}
+    <label class="ctkh-layer"><input type="checkbox" id="chk_ctptno"${layerOn ? ' checked' : ''}> Hiện lớp CTPTNO trên bản đồ</label>
     ${chiTieuHtml()}
-    <h4 class="ctkh-h">Khu vực phát triển nhà ở</h4>
-    <select class="ctkh-ward-filter" aria-label="Lọc xã phường">${options}</select>
+    <div class="ctkh-section-head">
+      <h4 class="ctkh-h">Khu vực phát triển nhà ở</h4>
+      <select class="ctkh-ward-filter" aria-label="Lọc xã phường">${options}</select>
+    </div>
     ${groups || '<p class="ctkh-note">Không có khu vực trong bộ lọc.</p>'}
-    <h4 class="ctkh-h">Dự án NOXH đang triển khai</h4>
-    ${pl1Shown.length ? pl1Shown.map(khuLine).join('') : '<p class="ctkh-note">Không có dự án trong bộ lọc.</p>'}`;
+    <details class="ctkh-details"${pl1Shown.length && wardFilter ? ' open' : ''}>
+      <summary>Dự án NOXH đang triển khai (${pl1Shown.length})</summary>
+      ${pl1Shown.length ? pl1Shown.map(khuLine).join('') : '<p class="ctkh-note">Không có dự án trong bộ lọc.</p>'}
+    </details>`;
 }
 
 const fold = (value) => String(value || '').toLocaleLowerCase('vi');
@@ -170,11 +229,12 @@ function visibleRows(query) {
 function programMatches(program, query, rows) {
   if (!query) return true;
   const q = fold(query);
-  const blob = [program.title, program.badge, ...(program.notes || [])].join(' ');
+  const blob = [program.title, program.badge, program.decision, program.short, ...(program.notes || [])].join(' ');
   if (fold(blob).includes(q)) return true;
   if (program.housing) {
     return nhaRows.some(row => fold([row.ten_khu_vuc, row.xa_phuong_moi, row.loai_nha_o].join(' ')).includes(q));
   }
+  if (program.industry) return false;
   return program.table && rows.length > 0;
 }
 
@@ -185,8 +245,51 @@ function tableHtml(rows) {
     const text = key === 'trang_thai' ? statusLabel(row.trang_thai) : (row[key] ?? '');
     return `<td class="${wrap.trim()}">${escapeHtml(text)}</td>`;
   }).join('')}</tr>`).join('');
-  return `<p class="ctkh-note">Trạng thái: a = còn hiệu lực, b = còn một phần, c = hết ý nghĩa; không rõ = chưa gán.</p>
-    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<details class="ctkh-details">
+      <summary>Bảng chuyển tiếp (${rows.length} dòng)</summary>
+      <p class="ctkh-note">a = còn hiệu lực · b = còn một phần · c = hết ý nghĩa · không rõ = chưa gán</p>
+      <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+    </details>`;
+}
+
+function programMeta(program) {
+  if (program.housing) {
+    if (nhaFailed) return 'Chưa tải được danh mục';
+    const pl2 = nhaRows.filter(row => row.nguon === 'Phụ lục II').length;
+    return `${program.decision} · ${pl2 || '…'} khu vực`;
+  }
+  if (program.industry) return `${program.decision} · 2025–2030, tầm nhìn 2045`;
+  if (program.table) {
+    if (failed) return 'Chưa tải được bảng chuyển tiếp';
+    return `${program.decision} · ${tableRows.length || '…'} dòng ĐVHC`;
+  }
+  return program.decision;
+}
+
+function urbanBody(query, rows) {
+  return `${notesBlock(PROGRAMS.find(p => p.id === 'qd1372')?.notes)}
+    ${failed ? '<p class="ctkh-note">Chưa tải được bảng chuyển tiếp.</p>' : tableHtml(query && rows.length ? rows : tableRows)}`;
+}
+
+function industryHtml() {
+  return `${industrySummary()}
+    ${docChips([['qd2369de', 'Đề án chi tiết']])}
+    ${notesBlock(PROGRAMS.find(p => p.id === 'qd2369')?.notes)}`;
+}
+
+function industrySummary() {
+  return `<div class="ctkh-metrics">
+    ${metric('VA công nghiệp', '11–12%', '/năm · 2026–2030')}
+    ${metric('IIP', '12–14%', '/năm')}
+    ${metric('CN chế biến, chế tạo', '85–90%', 'GTSX')}
+    ${metric('CN–XD trong GRDP', '36–38%', 'đến 2030')}
+  </div>`;
+}
+
+function programBody(program, query, rows) {
+  if (program.housing) return `${housingHtml()}${notesBlock(program.notes)}`;
+  if (program.industry) return industryHtml();
+  return urbanBody(query, rows);
 }
 
 function paint() {
@@ -194,30 +297,29 @@ function paint() {
   if (!pane) return;
   const query = document.getElementById('layerSearch')?.value?.trim() || '';
   const rows = visibleRows(query);
-  pane.innerHTML = PROGRAMS.filter(program => programMatches(program, query, program.table ? rows : [])).map((program, index) => {
-    const shown = open.has(program.id) || (!!query && program.table && rows.length > 0 && !fold([program.title, program.badge].join(' ')).includes(fold(query)));
-    const pdf = CTKH_PDF[program.pdf];
-    const notes = (program.notes || []).map(line => `<p class="ctkh-note">${escapeHtml(line)}</p>`).join('');
+  const list = PROGRAMS.filter(program => programMatches(program, query, program.table ? rows : []));
+  if (!list.length) {
+    pane.innerHTML = '<p class="ctkh-note">Không có chương trình khớp ô tìm.</p>';
+    return;
+  }
+  pane.innerHTML = `<div class="project-list ctkh-list">${list.map((program, i) => {
+    const shown = open.has(program.id)
+      || (!!query && program.table && rows.length > 0 && !fold([program.title, program.badge].join(' ')).includes(fold(query)));
+    const metaLine = [programMeta(program), program.badge].filter(Boolean).join(' · ');
     const body = shown ? `<div class="ctkh-child">
-      ${program.housing ? '' : `<div class="project-row">
-        <button type="button" class="project-name" data-ctkh-pdf="${program.pdf}" data-ctkh-title="${escapeHtml(program.title)}">Quyết định</button>
-      </div>`}
-      ${notes}
-      ${program.table ? (failed ? '<p class="ctkh-note">Chưa tải được bảng chuyển tiếp.</p>' : tableHtml(query && rows.length ? rows : tableRows)) : ''}
-      ${program.housing ? housingHtml() : ''}
+      <p class="ctkh-note"${program.badgeTitle ? ` title="${escapeHtml(program.badgeTitle)}"` : ''}>${escapeHtml(metaLine)}</p>
+      ${programBody(program, query, rows)}
     </div>` : '';
-    const badge = program.badge
-      ? `<div class="ctkh-badge-row"><span class="ctkh-badge" title="${escapeHtml(program.badgeTitle || program.badge)}">${escapeHtml(program.badge)}</span></div>`
-      : '';
-    return `<div class="ctkh-item">
-      <div class="project-row">
-        <span class="project-name">${index + 1}. ${escapeHtml(program.title)}</span>
-        <button type="button" class="project-btn project-expand${shown ? ' open' : ''}" data-ctkh-toggle="${program.id}" aria-expanded="${shown ? 'true' : 'false'}" title="${shown ? 'Thu gọn' : 'Xem'}">${ico('chev-down')}</button>
-      </div>
-      ${badge}
-      ${body}
-    </div>`;
-  }).join('') || '<p class="ctkh-note">Không có chương trình khớp ô tìm.</p>';
+    return `<div class="project-row${shown ? ' is-picked' : ''}">
+      <span class="project-name" title="${escapeHtml(program.title)}">
+        <span>${i + 1}. ${escapeHtml(program.short)}</span>
+      </span>
+      <span class="project-tools">
+        <button type="button" class="project-btn project-expand${shown ? ' open' : ''}" data-ctkh-toggle="${program.id}" title="${shown ? 'Ẩn' : 'Xem'} thông tin chương trình" aria-label="Thông tin chương trình" aria-expanded="${shown ? 'true' : 'false'}">${ico('chev-down')}</button>
+        <button type="button" class="project-btn has-decision" data-ctkh-pdf="${program.pdf}" data-ctkh-title="${escapeHtml(program.decision)}" title="Xem ${escapeHtml(program.decision)}" aria-label="Xem quyết định đính kèm">${ico('file')}</button>
+      </span>
+    </div>${body}`;
+  }).join('')}</div>`;
 }
 
 async function loadRows() {

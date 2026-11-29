@@ -1,8 +1,9 @@
 #!/bin/bash
-# Đẩy QĐ 614, QĐ 756, QĐ 108, QĐ 1372 và QĐ 3474 lên gs://hue-infra-data-us/docs/.
+# Đẩy QĐ 614, QĐ 756, QĐ 108, QĐ 1372, QĐ 3474 và QĐ 2369 lên gs://hue-infra-data-us/docs/.
 # Chạy trong GitHub Actions sau google-github-actions/auth (secret GCP_SA_KEY) và setup-gcloud.
 # pull_request không nhận secret này. File có thể đã gỡ khỏi tip: lấy từ commit đã thêm.
 # QĐ 1372 và QĐ 3474 không nằm trong git: tải từ trang review rồi đẩy, bỏ qua nếu bucket đã đúng số byte.
+# QĐ 2369 (quyết định + đề án chi tiết) đưa vào git một lần rồi gỡ tip; upload_one lấy từ commit thêm.
 set -euo pipefail
 
 bucket=hue-infra-data-us
@@ -51,6 +52,8 @@ upload_one() {
 upload_one 614-QD-UBND.pdf docs/614-QD-UBND.pdf 710578
 upload_one 756-QD-UBND.pdf docs/756-QD-UBND.pdf 795367
 upload_one 108-QD-TTg.pdf docs/108-QD-TTg.pdf 3401128
+upload_one 2369-QD-UBND.pdf docs/2369-QD-UBND.pdf 672889
+upload_one 2369-QD-UBND-de-an.pdf docs/2369-QD-UBND-de-an.pdf 1429483
 
 remote_size() {
   gcloud storage objects describe "gs://$bucket/$1" --format='value(size)' 2>/dev/null || true

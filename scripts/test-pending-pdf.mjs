@@ -100,6 +100,8 @@ assert.match(read('scripts/upload-app-docs.sh'), /docs\/1372-QD-UBND\.pdf\|28908
 assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND\.pdf\|586311/);
 assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND-thuyet-minh\.pdf\|1486295/);
 assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND-ban-do-minh-hoa\.pdf\|14360817/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/2369-QD-UBND\.pdf 672889/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/2369-QD-UBND-de-an\.pdf 1429483/);
 assert.match(read('scripts/upload-app-docs.sh'), /fetch-chuong-trinh-pdf\.mjs/);
 assert.match(read('.github/workflows/upload-docs.yml'), /fetch-chuong-trinh-pdf\.mjs/);
 

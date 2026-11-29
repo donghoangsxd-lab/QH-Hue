@@ -1117,9 +1117,10 @@ function renderHead() {
   paintLevelCounts();
 }
 
-/** Số đồ án trên droplist / tab ẩn: «QHPK (78)». Cấp không có đồ án nhập giữ nhãn gốc. */
+/** Số đồ án trên droplist / tab ẩn: «4. Quy hoạch phân khu (78)». QH756/QHC108 đã có số QĐ trong nhãn — không gắn thêm. */
 function paintLevelCounts() {
   const counts = { qh756: 0, qhc25: 0, qhc10: 0, qhpk: 0, qhct: 0 };
+  const skipCount = new Set(['qh756', 'qhc25']);
   projects.forEach(p => {
     const id = GROUP_LEVEL[p.level];
     if (id in counts) counts[id] += 1;
@@ -1128,7 +1129,7 @@ function paintLevelCounts() {
     const base = LIST_LEVELS.find(l => GROUP_LEVEL[l.key] === id)?.label;
     if (!base) return '';
     const n = counts[id] || 0;
-    return n > 0 ? `${base} (${n})` : base;
+    return (!skipCount.has(id) && n > 0) ? `${base} (${n})` : base;
   };
   document.querySelectorAll('#levelPickQh [data-level]').forEach(btn => {
     const span = btn.querySelector('span');
@@ -1143,9 +1144,11 @@ function paintLevelCounts() {
 
 // Nhóm cấp trong mục Quy hoạch, cùng thứ tự droplist (mapLevel.js); Hệ thống đô thị nằm ở mục Đô thị riêng
 const LIST_LEVELS = [
-  { key: 'QH756', label: 'QH756', title: 'hệ thống đô thị theo Quyết định 756/QĐ-UBND' },
-  { key: 'QHC25', label: 'QHC108', title: 'quy hoạch chung theo QĐ 108 (tỷ lệ 1/25.000)' },
-  ...['QHC', 'QHPK', 'QHCT'].map(k => PLAN_LEVELS.find(l => l.key === k))
+  { key: 'QH756', label: '1. QH thành phố Huế (756)', title: 'hệ thống đô thị theo Quyết định 756/QĐ-UBND' },
+  { key: 'QHC25', label: '2. QHC đô thị TT-Huế (108)', title: 'quy hoạch chung theo QĐ 108 (tỷ lệ 1/25.000)' },
+  { key: 'QHC', label: '3. QHC các đô thị còn lại', title: 'Quy hoạch chung đô thị tỷ lệ 1/10.000' },
+  { key: 'QHPK', label: '4. Quy hoạch phân khu', title: 'Quy hoạch phân khu tỷ lệ 1/2.000' },
+  { key: 'QHCT', label: '5. Quy hoạch chi tiết', title: 'Quy hoạch chi tiết tỷ lệ 1/500' }
 ];
 const levelLabel = (key) => LIST_LEVELS.find(l => l.key === key)?.label || key;
 // Lớp droplist (mapLevel.js) → nhóm cấp trong danh sách; Hệ thống đô thị (trục A) không ứng nhóm nào
@@ -2272,8 +2275,8 @@ function scheduleLayoutLabels(m) {
 
 // ============================ VIỀN SÁNG KHI RÊ / BẤM TÊN ============================
 
-// Ranh tổng trên overlayPane (400 = canvas lô): nếu để dưới 400 thì canvas lô (kể cả trống) nuốt click.
-// Khi đã mở lô: tắt pointer-events pane này để click rơi xuống lô; chuyển đồ án qua map click → trySwitchProjectAt.
+// Ranh z 405; lô ở projectLotPane z 410 (mapEngine). Khi đã mở lô: tắt PE pane+canvas ranh
+// (click khoảng trống → map → trySwitchProjectAt; hover/click lô trên pane 410).
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
 

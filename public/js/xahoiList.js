@@ -108,7 +108,8 @@ function levelsPresent(rows) {
 }
 
 function paintPicks(tab, levelOpts) {
-  const host = document.getElementById('xahoiPicks');
+  // Droplist trên #layerTools (#xahoiToolPicks); #xahoiPicks giữ id ẩn để tương thích.
+  const host = document.getElementById('xahoiToolPicks') || document.getElementById('xahoiPicks');
   if (!host) return;
   if (level && !levelOpts.some(lv => lv.id === level)) level = '';
   if (ward && !WARD_NAMES.includes(ward)) ward = '';
@@ -118,11 +119,9 @@ function paintPicks(tab, levelOpts) {
   const scopes = [opt('', 'Thành phố Huế', !ward)].concat(
     WARD_NAMES.map(name => opt(name, name, name === ward))
   ).join('');
-  host.innerHTML = `<div class="cn-picks xh-picks">
-    <label><span>Loại công trình</span><select data-xh-type aria-label="Loại công trình">${types}</select></label>
+  host.innerHTML = `<label><span>Loại công trình</span><select data-xh-type aria-label="Loại công trình">${types}</select></label>
     <label><span>Cấp phục vụ</span><select data-xh-level aria-label="Cấp phục vụ">${levels}</select></label>
-    <label><span>Phạm vi</span><select data-xh-scope aria-label="Phạm vi">${scopes}</select></label>
-  </div>`;
+    <label><span>Phạm vi</span><select data-xh-scope aria-label="Phạm vi">${scopes}</select></label>`;
 }
 
 export function paintXahoiList() {
@@ -202,7 +201,7 @@ function ensureLayer(chkId) {
 export function initXahoiList() {
   if (booted) return;
   booted = true;
-  document.getElementById('xahoiPicks')?.addEventListener('change', (e) => {
+  const onXhPick = (e) => {
     if (e.target.matches('[data-xh-type]')) {
       active = e.target.value;
       level = '';
@@ -216,7 +215,9 @@ export function initXahoiList() {
       ward = e.target.value;
       paintXahoiList();
     }
-  });
+  };
+  document.getElementById('xahoiToolPicks')?.addEventListener('change', onXhPick);
+  document.getElementById('xahoiPicks')?.addEventListener('change', onXhPick);
   document.getElementById('xahoiList')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.xh-item');
     if (!btn || btn.disabled) return;
