@@ -4,6 +4,7 @@ import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { qh756LandName } from './qh756LandNames.js';
+import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
@@ -93,6 +94,12 @@ function colorOf(ma) {
   return QH756_COLORS[String(ma || '').toUpperCase()] || FALLBACK;
 }
 
+// Nền đầy khi thanh Độ trong suốt = 100% (qh_lot_opacity, mặc định 1).
+// Không gọi setLotOpacity: giá trị đã kéo trong phiên (và bản đã lưu khác mặc định) giữ nguyên.
+function fillOf() {
+  return getLotOpacity();
+}
+
 function styleOf(f) {
   const c = colorOf(f.properties?.ma);
   return {
@@ -100,7 +107,7 @@ function styleOf(f) {
     weight: 0.4,
     opacity: 0.7,
     fillColor: c,
-    fillOpacity: 0.55
+    fillOpacity: fillOf()
   };
 }
 
@@ -186,11 +193,16 @@ async function sync() {
   }
 }
 
+function restyleFill() {
+  if (group) group.setStyle(styleOf);
+}
+
 export function initQh756SddLayer() {
   $('chk_qh756')?.addEventListener('change', () => {
     if (applying) return;
     sync();
   });
   document.addEventListener(LEVEL_EVENT, () => { sync(); });
+  window.addEventListener(LOT_OPACITY_EVENT, restyleFill);
   if (wanted()) sync();
 }

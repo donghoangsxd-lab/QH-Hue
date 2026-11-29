@@ -1400,13 +1400,19 @@ body.compare-on .map-title-split { display: inline-flex; }
 .leaflet-marker-icon.sketch-handle:focus {
   outline: none;
 }
-/* QH756 vẽ SVG (không canvas): tap Android gắn focus lên path → khung đen bo góc theo bbox, ngoài viền cyan. */
-.leaflet-container .leaflet-qh756SddPane-pane path.leaflet-interactive:focus,
-.leaflet-container .leaflet-qh756SddPane-pane path.leaflet-interactive:focus-visible,
-.leaflet-container .leaflet-qh756SddPane-pane path:focus {
+/* QH756 vẽ SVG trên pane riêng (map.renderer là canvas, nhưng pane lạ không inherit canvas
+   khi preferCanvas tắt). createPane bỏ chữ Pane trong tên: class là leaflet-qh756Sdd-pane,
+   không phải tên pane ghép nguyên. Selector sai nên Chrome vẫn kẻ outline bbox
+   (rgb(16,16,16) auto 5px) khi path nhận focus. Viền cyan chọn lô nằm ở selPane, giữ nguyên. */
+.leaflet-container .leaflet-qh756Sdd-pane path.leaflet-interactive:focus,
+.leaflet-container .leaflet-qh756Sdd-pane path.leaflet-interactive:focus-visible,
+.leaflet-container .leaflet-qh756Sdd-pane path:focus,
+.leaflet-container .leaflet-qh756Sdd-pane svg:focus {
   outline: none;
 }
-.leaflet-qh756SddPane-pane path.leaflet-interactive {
+.leaflet-qh756Sdd-pane,
+.leaflet-qh756Sdd-pane svg,
+.leaflet-qh756Sdd-pane path.leaflet-interactive {
   -webkit-tap-highlight-color: transparent;
 }
 .sketch-text-body.sketch-edge { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
