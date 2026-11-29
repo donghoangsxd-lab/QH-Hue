@@ -12,6 +12,7 @@ import {
   columnMode, isDvhcBrowse, isDothiBrowse, ensureAdminTab, selectDvhcName, getSelectedDvhcNames
 } from './chuyenNganh.js';
 import { escapeHtml, ico, fmtNum } from './utils.js';
+import { wardProgramHtml, chuyenTiepLoaded, rowsReady } from './chuongTrinhCore.js';
 
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const KM_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -296,6 +297,13 @@ export function openAdminInfoCard(payload, ev) {
     </div>`;
   document.body.appendChild(el);
   infoEl = el;
+  const attachProgram = () => {
+    if (infoEl !== el || el.querySelector('.ctkh-ward')) return;
+    const html = wardProgramHtml(data.title);
+    if (html) el.insertAdjacentHTML('beforeend', html);
+  };
+  if (chuyenTiepLoaded()) attachProgram();
+  else rowsReady.then(attachProgram);
   const x = ev?.clientX ?? 80;
   const y = ev?.clientY ?? 80;
   clampBox(el, x, y);

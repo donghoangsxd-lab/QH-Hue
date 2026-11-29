@@ -11,6 +11,7 @@
 //  qhct   QHCT 1/500 (chk_qhct)          ranh + tên các đồ án QHCT nhập, tick hoặc bấm đồ án → chi tiết; lô QHCT tĩnh (qhctLayer.js)
 // Năm cấp quy hoạch là một nhóm radio: bật một cấp thì tắt các cấp kia. Nền cam là cấp đang bật.
 // Muốn xem đồ án cấp khác thì chuyển cấp, rồi bật từng đồ án trong danh sách của cấp đó.
+// Tab ctkh (Chương trình – Kế hoạch) không thuộc LEVELS: chỉ đổi danh sách, không tắt lớp.
 export const LEVELS = [
   { id: 'urban', chk: 'chk_urban', label: 'HỆ THỐNG ĐÔ THỊ' },
   { id: 'qh756', chk: 'chk_qh756', label: 'QH756' },
@@ -27,6 +28,7 @@ export const LEVEL_EVENT = 'qh:level';
 const byId = new Map(LEVELS.map(l => [l.id, l]));
 const byChk = new Map(LEVELS.map(l => [l.chk, l]));
 const PLAN_TABS = ['qh756', 'qhc25', 'qhc10', 'qhpk', 'qhct'];
+let programOn = false;
 // Đúng một cấp quy hoạch trong tập này. Danh sách đồ án chỉ hiện cấp đó.
 const listed = new Set(['qhc25']);
 let level = DEFAULT_LEVEL;
@@ -69,6 +71,10 @@ export function setLevel(id, { origin: from = null, keepView = false, fromHold =
   if (levelLock && !fromHold) return;
   const next = byId.get(id);
   if (!next) return;
+  if (programOn) {
+    programOn = false;
+    document.body.classList.remove('plan-ctkh');
+  }
   const prev = level;
   level = id;
   origin = from;
@@ -84,8 +90,17 @@ export function setLevel(id, { origin: from = null, keepView = false, fromHold =
   emit(prev, keepView ? { keepView: true } : {});
 }
 
-/** Bật đúng một cấp quy hoạch. Bấm cấp đang bật thì giữ nguyên. */
+/** Bật đúng một cấp quy hoạch. Bấm cấp đang bật thì giữ nguyên.
+ *  ctkh chỉ đổi danh sách chương trình, không gọi setLevel. */
 export function togglePlanTab(id) {
+  if (id === 'ctkh') {
+    if (programOn) return;
+    programOn = true;
+    document.body.classList.add('plan-ctkh');
+    paint();
+    document.dispatchEvent(new CustomEvent('qh:program-tab', { detail: { on: true } }));
+    return;
+  }
   if (!PLAN_TABS.includes(id)) return;
   setLevel(id, { keepView: true });
 }
@@ -126,10 +141,18 @@ function paint() {
   document.body.dataset.level = level;
   document.querySelectorAll('[data-level-pick]').forEach(host => { host.dataset.level = level; });
   document.querySelectorAll('[data-level-pick] [data-level]').forEach(el => {
+    if (el.dataset.level === 'ctkh') {
+      el.classList.toggle('is-current', programOn);
+      el.classList.toggle('is-on', programOn);
+      el.setAttribute('aria-selected', String(programOn));
+      el.setAttribute('aria-pressed', String(programOn));
+      el.title = programOn ? 'Đang xem: Chương trình – Kế hoạch' : 'Xem Chương trình – Kế hoạch';
+      return;
+    }
     const meta = byId.get(el.dataset.level);
     if (!meta) return;
-    const on = el.dataset.level === level;
-    const tabOn = listed.has(el.dataset.level) || isOn(meta.chk);
+    const on = !programOn && el.dataset.level === level;
+    const tabOn = !programOn && (listed.has(el.dataset.level) || isOn(meta.chk));
     el.classList.toggle('is-current', on);
     el.setAttribute('aria-selected', String(on));
     el.setAttribute('aria-pressed', String(tabOn));

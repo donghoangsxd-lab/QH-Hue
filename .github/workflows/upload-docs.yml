@@ -9,6 +9,7 @@ on:
     paths:
       - 'public/docs/**.pdf'
       - 'scripts/upload-app-docs.sh'
+      - 'scripts/fetch-chuong-trinh-pdf.mjs'
       - '.github/workflows/upload-docs.yml'
 
 jobs:
