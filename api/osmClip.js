@@ -32,24 +32,40 @@ function queryFor(lat, lng, r) {
   const search = box(lat, lng, SEARCH_M, mLat, mLng);
   const c = `${circle.south},${circle.west},${circle.north},${circle.east}`;
   const s = `${search.south},${search.west},${search.north},${search.east}`;
+  // relation multipolygon: công viên / rừng OSM thường là relation, không chỉ way.
   return `[out:json][timeout:25];(
 way["leisure"~"^(park|garden|nature_reserve|pitch)$"](${c});
 way["landuse"~"^(grass|meadow|recreation_ground|village_green|forest|orchard|reservoir|basin)$"](${c});
 way["natural"~"^(wood|water|wetland|grassland|scrub)$"](${c});
+way["natural"="tree_row"](${c});
+relation["type"="multipolygon"]["leisure"~"^(park|garden|nature_reserve)$"](${c});
+relation["type"="multipolygon"]["landuse"~"^(grass|meadow|recreation_ground|forest|orchard)$"](${c});
+relation["type"="multipolygon"]["natural"~"^(wood|scrub|grassland)$"](${c});
 way["place"="square"](${c});
 way["highway"="pedestrian"]["area"="yes"](${c});
 way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|pedestrian|footway|path|cycleway|steps)$"](${c});
 way["railway"~"^(rail|light_rail|subway|tram|narrow_gauge)$"](${c});
 way["waterway"~"^(river|stream|canal|drain)$"](${c});
-node["amenity"~"^(school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking)$"](${s});
-way["amenity"~"^(school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking)$"](${s});
+node["amenity"~"^(school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking|fire_station)$"](${s});
+way["amenity"~"^(school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking|fire_station)$"](${s});
 node["highway"="bus_stop"](${s});
 node["public_transport"~"^(platform|stop_position)$"](${s});
 );out geom;`;
 }
 
+function hasMapFeatures(data) {
+  return (data.elements || []).some((el) => {
+    const t = el && el.tags;
+    return t && (t.highway || t.railway || t.waterway || t.leisure || t.landuse || t.natural || t.amenity || t.place);
+  });
+}
+
 function dated(data) {
-  return data && Array.isArray(data.elements) && /^\d{4}-\d{2}-\d{2}/.test(String((data.osm3s || {}).timestamp_osm_base || ''));
+  if (!data || !Array.isArray(data.elements)) return false;
+  // Overpass 200 + remark timeout / elements rỗng — không cache dài, không trả như bản đồ tốt.
+  if (data.remark) return false;
+  if (!/^\d{4}-\d{2}-\d{2}/.test(String((data.osm3s || {}).timestamp_osm_base || ''))) return false;
+  return hasMapFeatures(data);
 }
 
 async function fetchOsm(lat, lng, r) {
@@ -96,8 +112,15 @@ module.exports = async (req, res) => {
   }
   try {
     const data = await fetchOsm(lat, lng, r);
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
-    res.setHeader('CDN-Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    const highwayN = (data.elements || []).filter((el) => el.tags && el.tags.highway).length;
+    // Bản có ngày nhưng gần như không có đường: cache ngắn để Overpass kịp phục hồi.
+    if (highwayN < 1) {
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=60');
+      res.setHeader('CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      res.setHeader('CDN-Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    }
     return res.status(200).json(data);
   } catch (err) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=60');
@@ -108,3 +131,4 @@ module.exports = async (req, res) => {
 
 module.exports.fetchOsm = fetchOsm;
 module.exports.dated = dated;
+module.exports.hasMapFeatures = hasMapFeatures;

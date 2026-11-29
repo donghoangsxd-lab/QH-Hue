@@ -1,0 +1,356 @@
+{
+  "nguon": "Thuyết minh Điều chỉnh chương trình phát triển nhà ở, QĐ 3474. Chỉ tiêu m² sàn là toàn thành phố, không tách theo xã/phường.",
+  "rows": [
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "2021-2030",
+      "gia_tri": "9576528",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Điều chỉnh. Các bản trước: QĐ 2814/2021=8107198; QĐ 3107/2022=4766733; QĐ 2759/2024=8699099 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2021-2030",
+      "gia_tri": "1967767",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Giữ nguyên. Các bản trước: QĐ 2814/2021=1310589; QĐ 3107/2022=857919; QĐ 2759/2024=1967767 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà ở cho lực lượng vũ trang",
+      "giai_doan": "2021-2030",
+      "gia_tri": "360920",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Bổ sung. Các bản trước: QĐ 2814/2021=không có; QĐ 3107/2022=không có; QĐ 2759/2024=không có (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà lưu trú công nhân",
+      "giai_doan": "2021-2030",
+      "gia_tri": "217763",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Bổ sung. Các bản trước: QĐ 2814/2021=không có; QĐ 3107/2022=không có; QĐ 2759/2024=không có (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà ở phục vụ tái định cư",
+      "giai_doan": "2021-2030",
+      "gia_tri": "495050",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Giữ nguyên. Các bản trước: QĐ 2814/2021=250644; QĐ 3107/2022=250644; QĐ 2759/2024=495050 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà ở công vụ",
+      "giai_doan": "2021-2030",
+      "gia_tri": "6400",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Điều chỉnh. Các bản trước: QĐ 2814/2021=3940; QĐ 3107/2022=3940; QĐ 2759/2024=3940 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Nhà dân tự xây",
+      "giai_doan": "2021-2030",
+      "gia_tri": "6244105",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Điều chỉnh. Các bản trước: QĐ 2814/2021=7429327; QĐ 3107/2022=5657761; QĐ 2759/2024=4316595 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Mục tiêu m² sàn tăng thêm (Bảng 4.1)",
+      "loai_nha_o": "Tổng toàn thành phố",
+      "giai_doan": "2021-2030",
+      "gia_tri": "18507613",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Điều chỉnh lần 3 (QĐ 3474/2025) - Điều chỉnh. Các bản trước: QĐ 2814/2021=17101698; QĐ 3107/2022=11536996; QĐ 2759/2024=15482451 (bảng ghi 2759, Điều 2 QĐ 3474 ghi 2579)",
+      "nguon_trang": "tr.30"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "2021-2024 (đã hoàn thành)",
+      "gia_tri": "999056",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.33"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "đến 2030 - từ dự án đang triển khai",
+      "gia_tri": "4307379",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.33"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "đến 2030 - từ dự án mới",
+      "gia_tri": "4270092",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.33"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2021-2024 (đã hoàn thành)",
+      "gia_tri": "164770",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.34"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "đến 2030 - từ dự án đang triển khai",
+      "gia_tri": "909912",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.34"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "đến 2030 - từ dự án mới",
+      "gia_tri": "893085",
+      "don_vi": "m² sàn",
+      "ghi_chu": "",
+      "nguon_trang": "tr.34"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà lưu trú công nhân",
+      "giai_doan": "2021-2030",
+      "gia_tri": "217000",
+      "don_vi": "m² sàn",
+      "ghi_chu": "'khoảng 217 nghìn m²' (Bảng 4.1: 217.763), trên đất thương mại - dịch vụ trong KCN",
+      "nguon_trang": "tr.34"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn hoàn thành theo dự án (mục III.2)",
+      "loai_nha_o": "Nhà ở công vụ",
+      "giai_doan": "2021-2030",
+      "gia_tri": "6400",
+      "don_vi": "m² sàn",
+      "ghi_chu": "135 căn (94 căn theo QĐ 2814 + 41 căn Biên phòng)",
+      "nguon_trang": "tr.26, tr.34"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "2021-2025",
+      "gia_tri": "999056",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.7; vốn 10.440 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2021-2025",
+      "gia_tri": "164770",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.7; vốn 1.926 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà dân tự xây",
+      "giai_doan": "2021-2025",
+      "gia_tri": "3507500",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.7; vốn 28.052 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở thương mại",
+      "giai_doan": "2026-2030",
+      "gia_tri": "8577472",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 89.631 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2026-2030",
+      "gia_tri": "1802997",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 21.076 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà lưu trú công nhân",
+      "giai_doan": "2026-2030",
+      "gia_tri": "217763",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 2.546 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở phục vụ tái định cư",
+      "giai_doan": "2026-2030",
+      "gia_tri": "495050",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 4.010 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà ở công vụ",
+      "giai_doan": "2026-2030",
+      "gia_tri": "6400",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 52 tỷ",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Phân kỳ m² sàn theo nguồn vốn (Bảng 4.7, 4.8)",
+      "loai_nha_o": "Nhà dân tự xây",
+      "giai_doan": "2026-2030",
+      "gia_tri": "2736605",
+      "don_vi": "m² sàn",
+      "ghi_chu": "Bảng 4.8; vốn 21.886 tỷ. Bảng 4.8 không có dòng nhà ở lực lượng vũ trang",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Nguồn vốn",
+      "loai_nha_o": "Toàn thành phố",
+      "giai_doan": "2021-2025",
+      "gia_tri": "40417",
+      "don_vi": "tỷ đồng",
+      "ghi_chu": "",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Nguồn vốn",
+      "loai_nha_o": "Toàn thành phố",
+      "giai_doan": "2026-2030",
+      "gia_tri": "139202",
+      "don_vi": "tỷ đồng",
+      "ghi_chu": "",
+      "nguon_trang": "tr.37"
+    },
+    {
+      "nhom_chi_tieu": "Quỹ đất dự kiến (mục III.1)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2021-2030",
+      "gia_tri": "698.35",
+      "don_vi": "ha",
+      "ghi_chu": "Giữ nguyên theo QĐ 2759/2024; công thức SĐ = STT/(10.000×H×Q×P)",
+      "nguon_trang": "tr.32-33"
+    },
+    {
+      "nhom_chi_tieu": "Quỹ đất dự kiến (mục III.1)",
+      "loai_nha_o": "Nhà ở cho lực lượng vũ trang",
+      "giai_doan": "2021-2030",
+      "gia_tri": "30.08",
+      "don_vi": "ha",
+      "ghi_chu": "Bổ sung; công thức SĐ = STT/(10.000×H×Q×P)",
+      "nguon_trang": "tr.32-33"
+    },
+    {
+      "nhom_chi_tieu": "Quỹ đất dự kiến (mục III.1)",
+      "loai_nha_o": "Nhà ở công vụ",
+      "giai_doan": "2021-2030",
+      "gia_tri": "2.86",
+      "don_vi": "ha",
+      "ghi_chu": "; công thức SĐ = STT/(10.000×H×Q×P)",
+      "nguon_trang": "tr.32-33"
+    },
+    {
+      "nhom_chi_tieu": "Quỹ đất dự kiến (mục III.1)",
+      "loai_nha_o": "Nhà ở phục vụ tái định cư",
+      "giai_doan": "2021-2030",
+      "gia_tri": "243.47",
+      "don_vi": "ha",
+      "ghi_chu": "Giữ nguyên theo QĐ 2759/2024; công thức SĐ = STT/(10.000×H×Q×P)",
+      "nguon_trang": "tr.32-33"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích nhà ở bình quân",
+      "loai_nha_o": "Toàn thành phố",
+      "giai_doan": "đến 2030",
+      "gia_tri": "33.0",
+      "don_vi": "m² sàn/người",
+      "ghi_chu": "Giữ nguyên",
+      "nguon_trang": "tr.31"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích nhà ở bình quân",
+      "loai_nha_o": "Đô thị",
+      "giai_doan": "đến 2030",
+      "gia_tri": "34.1",
+      "don_vi": "m² sàn/người",
+      "ghi_chu": "",
+      "nguon_trang": "tr.31"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích nhà ở bình quân",
+      "loai_nha_o": "Nông thôn",
+      "giai_doan": "đến 2030",
+      "gia_tri": "32.0",
+      "don_vi": "m² sàn/người",
+      "ghi_chu": "",
+      "nguon_trang": "tr.31"
+    },
+    {
+      "nhom_chi_tieu": "Diện tích sàn tối thiểu",
+      "loai_nha_o": "Toàn thành phố",
+      "giai_doan": "đến 2030",
+      "gia_tri": "8",
+      "don_vi": "m²/người",
+      "ghi_chu": "Điều chỉnh từ 12 (QĐ 2814) xuống 8, theo NĐ 100/2024",
+      "nguon_trang": "tr.31-32"
+    },
+    {
+      "nhom_chi_tieu": "Chất lượng nhà ở kiên cố + bán kiên cố",
+      "loai_nha_o": "Toàn thành phố / đô thị / nông thôn",
+      "giai_doan": "đến 2030",
+      "gia_tri": "99 / 100 / 98",
+      "don_vi": "%",
+      "ghi_chu": "Giữ nguyên; không còn phát sinh nhà đơn sơ",
+      "nguon_trang": "tr.29, tr.32"
+    },
+    {
+      "nhom_chi_tieu": "Nhu cầu",
+      "loai_nha_o": "Nhà ở phục vụ tái định cư",
+      "giai_doan": "2021-2030",
+      "gia_tri": "8249",
+      "don_vi": "căn",
+      "ghi_chu": "tương ứng 495.050 m²",
+      "nguon_trang": "tr.26"
+    },
+    {
+      "nhom_chi_tieu": "Nhu cầu",
+      "loai_nha_o": "Nhà ở cho lực lượng vũ trang",
+      "giai_doan": "2021-2030",
+      "gia_tri": "5156",
+      "don_vi": "căn",
+      "ghi_chu": "khoảng 361 nghìn m²",
+      "nguon_trang": "tr.25"
+    },
+    {
+      "nhom_chi_tieu": "Danh mục NOXH đang triển khai (Phụ lục I)",
+      "loai_nha_o": "Nhà ở xã hội",
+      "giai_doan": "2021-2030",
+      "gia_tri": "1038926",
+      "don_vi": "m² sàn",
+      "ghi_chu": "13 dự án; 89,8 ha; 11.214 căn; đã xong 2.076 căn/164.770 m²",
+      "nguon_trang": "tr.51"
+    }
+  ]
+}

@@ -44,18 +44,48 @@ function polygonFeatures(features) {
   });
 }
 
+function propText(props, keys) {
+  for (const key of keys) {
+    const v = String(props?.[key] ?? '').trim();
+    if (v) return v;
+  }
+  return '';
+}
+
+/** Mã loaidat gisHue thuần số không tô được TT16 → không dùng làm layer. */
+function isNumericLandCode(value) {
+  return /^\d+(\.\d+)?$/.test(String(value || '').trim());
+}
+
+/** Ưu tiên chức năng chữ; bỏ loaidat thuần số (gisHue). Không fallback về số. */
+function landLayerOf(props) {
+  const chu = propText(props, ['chucnangsudungdat', 'chucnangsu', 'tendoituong', 'loai', 'layer']);
+  if (chu && !isNumericLandCode(chu)) return chu.slice(0, 120);
+  const loai = propText(props, ['loaidat', 'loai', 'layer']);
+  if (loai && !isNumericLandCode(loai)) return loai.slice(0, 120);
+  const note = propText(props, ['ghichu']);
+  if (note && !isNumericLandCode(note) && /đất|dat |nhóm|cay xanh|cây xanh|giao thông/i.test(note)) {
+    return note.slice(0, 120);
+  }
+  return 'Khác';
+}
+
 function landsFromFeatures(features, phase) {
   const want = phase === 'QH' ? 'QH' : 'HT';
   return polygonFeatures(features).map(feature => {
     const props = feature.props && typeof feature.props === 'object'
       ? feature.props
       : (feature.properties || {});
-    return {
+    const layer = landLayerOf(props);
+    const code = propText(props, ['kyhieulodat', 'solo', 'nhan']);
+    const row = {
       phase: want,
       geometry: feature.geometry,
-      layer: String(props.loai || props.layer || '').slice(0, 80),
-      name: String(props.nhan || feature.name || '').slice(0, 120)
+      layer,
+      name: String(code || feature.name || layer || '').slice(0, 120)
     };
+    if (code) row.lotCode = code.slice(0, 40);
+    return row;
   });
 }
 

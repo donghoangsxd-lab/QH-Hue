@@ -1,25 +1,87 @@
 // Thu thập / lọc / CSV cho bảng danh mục đồ án (B) và dự án đầu tư (F).
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
-import { INVEST_GROUPS, investGroupLabel } from './investClassify.js';
+import { INVEST_GROUPS, investGroupLabel, pickInvestScale, formatInvestScale } from './investClassify.js';
 import {
   matchSoTayToCatalog, classifyPlanStatus, missingLabel, STATUS
 } from './soTayMatch.js';
 import { WARD_NAMES } from './facetStore.js';
 import { bareName } from './urbanStatus.js';
 
+/** Đếm lớp bản đồ đang có trên entry catalog (ranh + lô + nets) — không tải file, an toàn cho test Node. */
+export function layerCountOfCatalogProject(p) {
+  const { ht, qh } = phaseLayerCountsOfCatalogProject(p);
+  return ht + qh;
+}
+
+/** Số lớp HT / QH đang có trên entry (nets theo tiền tố + ranh/lô QH). */
+export function phaseLayerCountsOfCatalogProject(p) {
+  let ht = 0;
+  let qh = 0;
+  if (!p) return { ht, qh };
+  if (p.boundary) qh += 1;
+  // Catalog không tách phase lô → lands/infra tính vào QH (lớp sử dụng đất quy hoạch).
+  if (Number(p.lands) > 0 || Number(p.infra) > 0) qh += 1;
+  const nets = p.nets && typeof p.nets === 'object' ? p.nets : {};
+  for (const [key, v] of Object.entries(nets)) {
+    if (!(Number(v) > 0)) continue;
+    if (String(key).startsWith('ht-')) ht += 1;
+    else if (String(key).startsWith('qh-')) qh += 1;
+  }
+  return { ht, qh };
+}
+
+export function formatPhaseLayerLabel(ht, qh) {
+  const part = (n) => (Number(n) > 0 ? String(Number(n)).padStart(2, '0') : '--');
+  return `${part(ht)}/${part(qh)}`;
+}
+
+/** Trạng thái hồ sơ PDF: QĐ / TM / QL (thiếu → --). */
+export function docsStatusOfCatalogProject(p) {
+  const docs = Array.isArray(p?.docs) ? p.docs : [];
+  const hasQd = !!(p?.decision && (p.decision.slug || p.decision.url || p.decision.name));
+  const hasTm = docs.some((d) => d && d.role === 'thuyet-minh' && d.id);
+  const hasQl = docs.some((d) => d && d.role === 'quy-dinh' && d.id);
+  const parts = [hasQd ? 'QĐ' : '--', hasTm ? 'TM' : '--', hasQl ? 'QL' : '--'];
+  return {
+    qd: hasQd,
+    tm: hasTm,
+    ql: hasQl,
+    label: parts.join('/'),
+    score: (hasQd ? 1 : 0) + (hasTm ? 1 : 0) + (hasQl ? 1 : 0)
+  };
+}
+
 export const CATALOG_HEADERS_PLAN = [
-  'STT', 'Mã', 'Tên quy hoạch', 'Phường / xã', 'Quyết định', 'Ngày ban hành', 'Cấp phê duyệt',
-  'Diện tích (ha)', 'Dân số', 'Trạng thái', 'Ranh'
+  'STT', 'Mã', 'Tên quy hoạch', 'Cấp độ', 'Phường / xã', 'Quyết định', 'Ngày ban hành', 'Cấp phê duyệt',
+  'Diện tích (ha)', 'Dân số', 'Văn bản', 'Dữ liệu'
 ];
-export const CATALOG_HEADERS_INVEST = ['STT', 'Tên dự án', 'Phường / xã', 'Quy mô', 'Ranh giới', 'Ghi chú'];
+export const CATALOG_HEADERS_INVEST = ['STT', 'Tên dự án', 'Phường / xã', 'Diện tích', 'Chỉ tiêu', 'Ranh giới', 'Ghi chú'];
+export const INVEST_TABLE_COLS = CATALOG_HEADERS_INVEST.length;
 export const CATALOG_HEADERS = CATALOG_HEADERS_PLAN;
-export const PLAN_TABLE_COLS = CATALOG_HEADERS_PLAN.length;
+/** Cột bảng plan gồm thêm cột hành động «+» cuối hàng (không xuất CSV). */
+export const PLAN_TABLE_COLS = CATALOG_HEADERS_PLAN.length + 1;
+
+/** Khóa sắp xếp cột bảng plan (không gồm STT / cột +). area·danSo·vanBan·duLieu: lớn → nhỏ. */
+export const PLAN_SORT_COLUMNS = [
+  { key: 'ma', label: 'Mã' },
+  { key: 'name', label: 'Tên quy hoạch' },
+  { key: 'level', label: 'Cấp độ' },
+  { key: 'ward', label: 'Phường / xã' },
+  { key: 'quyetDinh', label: 'Quyết định' },
+  { key: 'ngay', label: 'Ngày ban hành' },
+  { key: 'coQuan', label: 'Cấp phê duyệt' },
+  { key: 'area', label: 'Diện tích', desc: true },
+  { key: 'danSo', label: 'Dân số', desc: true },
+  { key: 'vanBan', label: 'Văn bản', desc: true },
+  { key: 'duLieu', label: 'Dữ liệu', desc: true }
+];
+const PLAN_SORT_DESC = new Set(PLAN_SORT_COLUMNS.filter((c) => c.desc).map((c) => c.key));
 
 export { STATUS };
 
-const LEVEL_SCALE = {
-  QHC: 'QHC',
+export const LEVEL_SCALE = {
+  QHC: 'QHC 1/10.000',
   QHPK: 'QHPK 1/2.000',
   QHCT: 'QHCT 1/500'
 };
@@ -32,6 +94,11 @@ const LEVEL_GROUP_LABEL = {
   QHCT: 'C. QHCT'
 };
 
+export function levelLabelOf(level) {
+  const id = String(level || '').toUpperCase();
+  return LEVEL_SCALE[id] || String(level || '').trim() || '—';
+}
+
 /** Năm phê duyệt từ cột ngày sổ tay (dd/mm/yyyy). */
 export function planYearOf(ngay) {
   const raw = String(ngay || '').trim();
@@ -43,6 +110,78 @@ export function planYearOf(ngay) {
 
 function levelRank(level) {
   return Object.prototype.hasOwnProperty.call(LEVEL_RANK, level) ? LEVEL_RANK[level] : 9;
+}
+
+function parsePlanDateMs(ngay) {
+  const m = String(ngay || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+function parseVnNumber(raw) {
+  const s = String(raw || '').replace(/\s/g, '').replace(/\./g, '').replace(/,/g, '.');
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function cmpText(a, b) {
+  return String(a || '').localeCompare(String(b || ''), 'vi', { sensitivity: 'base', numeric: true });
+}
+
+function cmpNumNullLast(a, b, desc = false) {
+  const aOk = a != null && Number.isFinite(a);
+  const bOk = b != null && Number.isFinite(b);
+  if (!aOk && !bOk) return 0;
+  if (!aOk) return 1;
+  if (!bOk) return -1;
+  return desc ? (b - a) : (a - b);
+}
+
+/** Giá trị so sánh một cột — chỉ dùng trên đồ án cha. */
+export function planSortValue(row, key) {
+  switch (key) {
+    case 'ma': return String(row.maDoAn || '');
+    case 'name': return String(row.name || row.fullName || '');
+    case 'level': return levelRank(row.level);
+    case 'ward': return String(row.ward || '');
+    case 'quyetDinh': return String(row.quyetDinh || '');
+    case 'ngay': return parsePlanDateMs(row.ngay);
+    case 'coQuan': return String(row.coQuan || '');
+    case 'area': return Number.isFinite(row.areaHa) ? row.areaHa : parseVnNumber(row.areaText);
+    case 'danSo': return parseVnNumber(row.danSo);
+    case 'vanBan': return Number(row.docsScore) || 0;
+    case 'duLieu': return (Number(row.htLayers) || 0) * 1000 + (Number(row.qhLayers) || 0);
+    default: return '';
+  }
+}
+
+function comparePlanField(a, b, key) {
+  const desc = PLAN_SORT_DESC.has(key);
+  if (key === 'level' || key === 'ngay' || key === 'area' || key === 'danSo' || key === 'vanBan' || key === 'duLieu') {
+    return cmpNumNullLast(planSortValue(a, key), planSortValue(b, key), desc);
+  }
+  const d = cmpText(planSortValue(a, key), planSortValue(b, key));
+  return desc ? -d : d;
+}
+
+/**
+ * Sắp xếp đồ án chính theo nhiều cột (thứ tự ưu tiên = thứ tự mảng sorts).
+ * ĐCCB/đính chính luôn đi theo cha — không tách/xáo hàng con.
+ */
+export function sortPlanRowsByKeys(rows, sorts) {
+  const list = Array.isArray(rows) ? rows.slice() : [];
+  const keys = (Array.isArray(sorts) ? sorts : [])
+    .map((s) => (typeof s === 'string' ? { key: s } : s))
+    .filter((s) => s && PLAN_SORT_COLUMNS.some((c) => c.key === s.key));
+  if (!keys.length) return sortPlanRows(list);
+  return list.sort((a, b) => {
+    for (const { key } of keys) {
+      const d = comparePlanField(a, b, key);
+      if (d) return d;
+    }
+    return cmpText(a.maDoAn || a.name, b.maDoAn || b.name);
+  });
 }
 
 function sortPlanRows(rows) {
@@ -175,17 +314,46 @@ export function areaTextOf(item) {
 
 function mapChildren(list) {
   if (!Array.isArray(list)) return [];
-  return list.map((c, i) => ({
-    id: c.id || `child-${i}`,
-    loaiDong: c.loaiDong || 'dccb',
-    ten: c.ten || '',
-    quyetDinh: c.quyetDinh || '',
-    ngay: c.ngay || '',
-    coQuan: c.coQuan || '',
-    dienTichText: c.dienTichText || '',
-    danSo: c.danSo || '',
-    ghiChu: c.ghiChu || ''
-  }));
+  return list.map((c, i) => {
+    const row = {
+      id: c.id || `child-${i}`,
+      loaiDong: c.loaiDong || 'dccb',
+      ten: c.ten || '',
+      quyetDinh: c.quyetDinh || '',
+      ngay: c.ngay || '',
+      coQuan: c.coQuan || '',
+      dienTichText: c.dienTichText || '',
+      danSo: c.danSo || '',
+      ghiChu: c.ghiChu || ''
+    };
+    const adjustId = String(c.adjustId || '').trim().toLowerCase();
+    if (/^[a-f0-9]{16}$/.test(adjustId)) row.adjustId = adjustId;
+    return row;
+  });
+}
+
+/** Mã hồ sơ điều chỉnh (khớp adjustments.json). */
+export function newAdjustId() {
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Tìm mã sổ tay theo tenQH (mapTenQH hoặc tên). */
+export function soTayMaForTenQH(tenQH, items) {
+  const name = String(tenQH || '').trim();
+  if (!name) return '';
+  const list = Array.isArray(items) ? items : [];
+  const hit = list.find((it) => String(it?.mapTenQH || '').trim() === name)
+    || list.find((it) => String(it?.ten || '').trim() === name);
+  return hit ? String(hit.ma || '').trim() : '';
+}
+
+/** tenQH dùng mở Đề xuất › Điều chỉnh từ dòng sổ tay. */
+export function tenQHOfSoTayItem(item) {
+  if (!item) return '';
+  return String(item.mapTenQH || item.ten || '').trim();
 }
 
 /** Ghép sổ tay + catalog webapp thành hàng bảng danh mục trục B. */
@@ -212,6 +380,11 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     if (item.ghiChu) notes.push(item.ghiChu);
     const wards = resolvePlanWards(item, p);
     const children = mapChildren(item.children);
+    const zoomKey = hasBoundary ? (names.tenQH || '') : '';
+    const phases = phaseLayerCountsOfCatalogProject(p);
+    const docs = docsStatusOfCatalogProject(p);
+    const hieuLuc = item.hieuLuc !== false;
+    if (!hieuLuc) notes.push('Hết hiệu lực');
     rows.push({
       id: item.ma,
       source: 'plan',
@@ -230,14 +403,28 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       status,
       statusLabel: STATUS[status]?.label || status,
       hasBoundary,
+      layerCount: layerCountOfCatalogProject(p),
+      htLayers: phases.ht,
+      qhLayers: phases.qh,
+      dataLabel: formatPhaseLayerLabel(phases.ht, phases.qh),
+      docsQd: docs.qd,
+      docsTm: docs.tm,
+      docsQl: docs.ql,
+      docsLabel: docs.label,
+      docsScore: docs.score,
       note: notes.join(' · '),
-      zoomKey: hasBoundary ? (names.tenQH || '') : '',
+      zoomKey,
+      slug: p?.slug || '',
       maDoAn: item.ma,
       quyetDinh: item.quyetDinh || '',
       linkGis: item.linkGis || '',
       soDccb: children.filter((c) => c.loaiDong === 'dccb').length,
       children,
-      matched: !!hit
+      matched: !!hit,
+      hieuLuc,
+      archived: !hieuLuc,
+      hetHieuLucAt: item.hetHieuLucAt || '',
+      hetHieuLucBy: item.hetHieuLucBy || ''
     });
   }
 
@@ -252,6 +439,9 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     notes.push('Có trên bản đồ, chưa thấy trong sổ tay');
     if (p.legacy) notes.push('Đồ án cũ');
     const wards = resolvePlanWards(null, p);
+    const zoomKey = hasBoundary ? (names.tenQH || '') : '';
+    const phases = phaseLayerCountsOfCatalogProject(p);
+    const docs = docsStatusOfCatalogProject(p);
     rows.push({
       id: `web:${p.slug || names.tenQH}`,
       source: 'plan',
@@ -270,14 +460,28 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       status,
       statusLabel: STATUS[status]?.label || status,
       hasBoundary,
+      layerCount: layerCountOfCatalogProject(p),
+      htLayers: phases.ht,
+      qhLayers: phases.qh,
+      dataLabel: formatPhaseLayerLabel(phases.ht, phases.qh),
+      docsQd: docs.qd,
+      docsTm: docs.tm,
+      docsQl: docs.ql,
+      docsLabel: docs.label,
+      docsScore: docs.score,
       note: notes.join(' · '),
-      zoomKey: hasBoundary ? (names.tenQH || '') : '',
+      zoomKey,
+      slug: p.slug || '',
       maDoAn: '',
       quyetDinh: p.decision?.name || '',
       linkGis: '',
       soDccb: 0,
       children: [],
-      matched: false
+      matched: false,
+      hieuLuc: true,
+      archived: false,
+      hetHieuLucAt: '',
+      hetHieuLucBy: ''
     });
   }
 
@@ -287,6 +491,69 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
 /** Giữ API cũ: chỉ catalog webapp (không sổ tay). */
 export function planRowsFromCatalog(catalog) {
   return planRowsFromSoTay([], catalog);
+}
+
+/**
+ * Droplist Bổ sung / điều chỉnh / ghép CAD: hợp sổ tay ∪ GIS.
+ * value = tenQH khi đã khớp catalog (để publish/bucket đúng khóa); nhãn ưu tiên tên sổ tay.
+ */
+export function schemePickOptions(sheetItems, catalog, opts = {}) {
+  const list = Array.isArray(catalog) ? catalog : [];
+  const items = Array.isArray(sheetItems) ? sheetItems : [];
+  const areaHaOf = opts.areaHaOf;
+  const { matches, orphans } = matchSoTayToCatalog(items, list, {
+    levelOf: (p) => planLevelOf(p.tenQH || namesOfProject(p).tenQH),
+    areaHaOf: (p) => webAreaHa(p, areaHaOf)
+  });
+  const options = [];
+  const seen = new Set();
+
+  for (const item of items) {
+    const hit = matches.get(item.ma);
+    const p = hit?.project || null;
+    const tenQH = p ? String(p.tenQH || '').trim() : '';
+    const label = String(item.ten || tenQH || '').trim();
+    const value = tenQH || label;
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    const hasBoundary = !!(p && p.boundary);
+    let note = '';
+    if (!hit) note = 'chưa có trên bản đồ';
+    else if (!hasBoundary) note = 'chưa có ranh';
+    options.push({ value, label, note, hasBoundary, matched: !!hit });
+  }
+
+  for (const p of orphans) {
+    const value = String(p.tenQH || '').trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    const hasBoundary = !!p.boundary;
+    options.push({
+      value,
+      label: value,
+      note: hasBoundary ? 'ngoài sổ tay' : 'ngoài sổ tay · chưa có ranh',
+      hasBoundary,
+      matched: false
+    });
+  }
+
+  // sheetOnly không vào orphans (matchSoTay lọc !sheetOnly) — vẫn hiện để bổ sung hồ sơ.
+  for (const p of list) {
+    if (!p?.sheetOnly) continue;
+    const value = String(p.tenQH || '').trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    options.push({
+      value,
+      label: value,
+      note: 'chưa có ranh',
+      hasBoundary: false,
+      matched: false
+    });
+  }
+
+  options.sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+  return options;
 }
 
 function sheetEntry(row, re) {
@@ -303,6 +570,12 @@ export function investRowsFromItems(items) {
     const place = sheetEntry(sheet, /địa điểm/i);
     const field = sheetEntry(sheet, /lĩnh vực/i) || p.sector?.label || '';
     const priority = sheetEntry(sheet, /ưu tiên/i);
+    const scale = pickInvestScale({
+      groupId: p.dtGroup,
+      sheet,
+      title: p.title,
+      kml: p.feature?.properties?.kml || p.kml
+    });
     const notes = [];
     if (field) notes.push(field);
     if (priority) notes.push(`Ưu tiên: ${priority}`);
@@ -314,9 +587,11 @@ export function investRowsFromItems(items) {
       name: p.title || '',
       fullName: p.title || '',
       ward: place || '',
-      scale: p.areaText || investGroupLabel(p.dtGroup) || '',
+      scale: formatInvestScale(scale),
+      scaleLabel: scale?.label || '',
       level: p.dtGroup || 'khac',
       areaText: p.areaText || '',
+      groupLabel: investGroupLabel(p.dtGroup) || '',
       status: '',
       statusLabel: '',
       hasBoundary: !!p.hasBoundary,
@@ -491,7 +766,7 @@ export function rowsToCsv(rows, source = 'plan') {
     const lines = [CATALOG_HEADERS_INVEST.join(',')];
     (rows || []).forEach((r, i) => {
       lines.push([
-        i + 1, r.name, r.ward, r.scale,
+        i + 1, r.name, r.ward, r.areaText || '', r.scale || '—',
         r.hasBoundary ? 'Có' : 'Chưa', r.note
       ].map(escape).join(','));
     });
@@ -505,20 +780,22 @@ export function rowsToCsv(rows, source = 'plan') {
       stt,
       r.maDoAn || '',
       r.name,
+      levelLabelOf(r.level),
       r.ward || '',
       r.quyetDinh || '',
       r.ngay || '',
       r.coQuan || '',
       r.areaText || '',
       r.danSo || '',
-      r.statusLabel || '',
-      r.hasBoundary ? 'Có' : 'Chưa'
+      r.docsLabel || '--/--/--',
+      r.dataLabel || formatPhaseLayerLabel(r.htLayers, r.qhLayers)
     ].map(escape).join(','));
     for (const c of r.children || []) {
       lines.push([
         '',
         '',
         c.ten || '',
+        levelLabelOf(r.level),
         r.ward || '',
         c.quyetDinh || '',
         c.ngay || '',
@@ -548,7 +825,7 @@ export function downloadCsv(filename, csvText) {
 }
 
 export function emptySoTayEdits() {
-  return { v: 1, saved: 0, projects: [], dccb: [] };
+  return { v: 1, saved: 0, projects: [], dccb: [], links: [], patches: [] };
 }
 
 /** Gộp bản ghi admin thêm vào danh sách sổ tay gốc (không đụng file tĩnh). */
@@ -592,16 +869,16 @@ export function mergeSoTayEdits(items, edits) {
       byMa.set(ma, next);
     }
   }
-  for (const row of pack.dccb || []) {
-    const ma = String(row?.ma || '').trim();
-    const child = row?.child;
+  for (const entry of pack.dccb || []) {
+    const ma = String(entry?.ma || '').trim();
+    const child = entry?.child;
     if (!ma || !child) continue;
     const parent = byMa.get(ma);
     if (!parent) continue;
     if (!Array.isArray(parent.children)) parent.children = [];
     const id = String(child.id || '').trim();
-    if (id && parent.children.some((c) => c.id === id)) continue;
-    parent.children.push({
+    const adjustId = String(child.adjustId || '').trim().toLowerCase();
+    const next = {
       id: id || `${ma}.${String(parent.children.length + 1).padStart(2, '0')}`,
       loaiDong: child.loaiDong === 'dinh_chinh' ? 'dinh_chinh' : 'dccb',
       ten: String(child.ten || '').trim(),
@@ -611,9 +888,46 @@ export function mergeSoTayEdits(items, edits) {
       dienTichText: String(child.dienTichText || '').trim(),
       danSo: String(child.danSo || '').trim(),
       ghiChu: String(child.ghiChu || 'Thêm bởi admin').trim()
-    });
+    };
+    if (/^[a-f0-9]{16}$/.test(adjustId)) next.adjustId = adjustId;
+    const byAdj = adjustId ? parent.children.findIndex((c) => String(c.adjustId || '') === adjustId) : -1;
+    const byId = id ? parent.children.findIndex((c) => c.id === id) : -1;
+    if (byAdj >= 0) parent.children[byAdj] = { ...parent.children[byAdj], ...next };
+    else if (byId >= 0) parent.children[byId] = { ...parent.children[byId], ...next };
+    else parent.children.push(next);
     parent.soDccb = parent.children.filter((c) => c.loaiDong === 'dccb').length;
     parent.soDinhChinh = parent.children.filter((c) => c.loaiDong === 'dinh_chinh').length;
+  }
+  // Admin gán ranh sổ tay ↔ tenQH trên bản đồ (nút «Chưa») — ghi mapTenQH sau khi gom projects.
+  for (const row of pack.links || []) {
+    const ma = String(row?.ma || '').trim();
+    const tenQH = String(row?.tenQH || '').trim();
+    const parent = byMa.get(ma);
+    if (parent && tenQH) parent.mapTenQH = tenQH;
+  }
+  // Admin sửa tên / PX / QĐ / DT / dân số trên dòng sổ tay hiện có (không đụng file tĩnh).
+  for (const row of pack.patches || []) {
+    const ma = String(row?.ma || '').trim();
+    const parent = byMa.get(ma);
+    if (!parent) continue;
+    if (row.ten != null) parent.ten = String(row.ten || '').trim();
+    if (row.dvhc != null) {
+      parent.dvhc = String(row.dvhc || '').trim();
+      parent.diaDiem = parent.dvhc;
+    }
+    if (row.quyetDinh != null) parent.quyetDinh = String(row.quyetDinh || '').trim();
+    if (row.dienTichText != null || row.dienTichHa != null) {
+      if (row.dienTichText != null) parent.dienTichText = String(row.dienTichText || '').trim();
+      parent.dienTichHa = Number.isFinite(row.dienTichHa) ? row.dienTichHa : null;
+    }
+    if (row.danSo != null) parent.danSo = String(row.danSo || '').trim();
+    if (row.hieuLuc != null) parent.hieuLuc = row.hieuLuc !== false;
+    if (row.hetHieuLucAt != null) parent.hetHieuLucAt = String(row.hetHieuLucAt || '').trim();
+    if (row.hetHieuLucBy != null) parent.hetHieuLucBy = String(row.hetHieuLucBy || '').trim();
+    const note = String(parent.ghiChu || '');
+    if (!/Sửa bởi admin/i.test(note)) {
+      parent.ghiChu = note ? `${note} · Sửa bởi admin` : 'Sửa bởi admin';
+    }
   }
   return list;
 }

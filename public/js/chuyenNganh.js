@@ -1,12 +1,21 @@
-// Bốn trục là tab cấp một của panel Lớp dữ liệu. Cùng một cờ bật/tắt: checkbox có bind dùng lớp sẵn,
+// Sáu trục A–F là tab cấp một của panel Lớp dữ liệu. Cùng một cờ bật/tắt: checkbox có bind dùng lớp sẵn,
 // lớp catalog chỉ tải GeoJSON khi bật và gỡ layer khi tắt.
-import { map, focusWard, clearWardHighlight, centerOnCity, wardNameAt, getLeftObstruction, getRightObstruction } from './mapEngine.js';
+import {
+  map, focusWard, clearWardHighlight, centerOnCity, wardNameAt, getLeftObstruction, getRightObstruction,
+  highlightWardNames, isShiftClick, renderGroupedPoints, refreshHeatmapOnly
+} from './mapEngine.js';
 import { showUrbanPlanOnBase } from './urbanAreaLayer.js';
+import {
+  setDvhcClassMode, setDvhcClassVisible
+} from './dvhcClassLayer.js';
 import { planMap, getViewMode, setViewMode, onViewChange, isSplitOn } from './planMap.js';
 import { getLevel, setLevel, LEVEL_EVENT, ensurePlanTab } from './mapLevel.js';
 import { setClassicSplitSides, refreshSplitPair } from './splitPair.js';
-import { planLevelAllOn, planLevelAllTip, toggleActivePlanLevel, anyPlanLayerOn, clearAllPlanLayers } from './projectLayer.js';
-import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll } from './investLayer.js';
+import {
+  planLevelAllOn, planLevelAllTip, toggleActivePlanLevel, anyPlanLayerOn, clearAllPlanLayers,
+  planLevelHasLayers, clearPlanLevelLayers, editProjectNetForSector
+} from './projectLayer.js';
+import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
 import { state } from './state.js';
 import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT } from './utils.js';
@@ -35,14 +44,18 @@ import { loadCongSuat } from './congSuat.js';
 import { capacityPanelHtml, initCapacityEditor, mountCapacityHosts } from './congSuatUi.js';
 import { initXahoiList, paintXahoiList } from './xahoiList.js';
 import {
-  loadCapNuocDoc, initCapNuocMap, capNuocDossierHtml, capNuocLegendHtml, capNuocPopupExtra, capNuocPointStyle,
-  capNuocPlant, syncCapNuoc, pickCapNuocPlant, pickCapNuocZone, setCapNuocZones, setCapNuocZoneOn, capNuocPlantLayer
+  loadCapNuocDoc, initCapNuocMap, capNuocDossierHtml, capNuocLegendHtml, capNuocPopupExtra, capNuocPopupTitle,
+  capNuocPointStyle, capNuocPlant, syncCapNuoc, pickCapNuocPlant, pickCapNuocZone, setCapNuocZones,
+  setCapNuocZoneOn, capNuocPlantLayer
 } from './capNuocQhc.js';
+import { htktPointIcon, htktDropSvg, htktSectorLook } from './htktMarkers.js';
+import { rasterRowsHtml, rasterSectorHas, refreshQhcRasterPaint } from './qhcRasterLayer.js';
+import { refreshGt25Roads } from './qhc2045Layer.js';
 
 const STORE_KEY = 'qh_axes_v1';
 // Không còn lưu / khôi phục lớp trên máy. Xóa khóa cũ khi mở trang.
 try { localStorage.removeItem(STORE_KEY); } catch (e) { /* chế độ riêng tư */ }
-const EXTRA_CHECKS = ['chk_gt25', 'chk_gt10', 'chk_gt25rail', 'chk_gt10rail', 'chk_bound', 'chk_urban', 'chk_projects', 'chk_qhct'];
+const EXTRA_CHECKS = ['chk_gt25', 'chk_gt10', 'chk_gt10rail', 'chk_bound', 'chk_urban', 'chk_dvhc', 'chk_projects', 'chk_qhct'];
 const SHARE_KEYS = ['ll', 'ly', 'lv', 'm', 'sp', 'bf', 'lb', 'tho', 'da'];
 const KIND_LABEL = { 'hien-trang': 'Hiện trạng khi lập đồ án', 'quy-hoach': 'Quy hoạch' };
 const QHC25_SCHEME = 'qhc-hue-2045';
@@ -51,11 +64,14 @@ const QHC25_PHASE_TITLE = {
   'hien-trang': 'Bản đồ hiện trạng tỷ lệ 1/25.000',
   'quy-hoach': 'Bản đồ quy hoạch tỷ lệ 1/25.000'
 };
-// Trên B → QHC 1/25.000: giao thông không thành ngành ngang hàng; lớp catalog là con của chk_gt25.
-const QHC25_SECTORS = HTKT_GROUPS.filter(g => !g.pipe && g.id !== 'giao-thong');
+// Trên B → QHC 1/25.000: không gian + đủ ngành HTKT. QH giao thông: #chk_gt25 = group = 5 lớp con (#gt25Children).
+const QHC25_SECTORS = HTKT_GROUPS.filter(g => !g.pipe);
 const QHC25_GT_SECTOR = 'giao-thong';
+const QHC25_SPACE = 'khong-gian';
+let gt25HeadApplying = false;
 
 const ICONS = {
+  'khong-gian': '<path d="M4 6h16v12H4z"/><path d="m4 14 4-3 3 2 4-4 5 5"/>',
   'giao-thong': '<path d="M8 3 4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
   'cap-nuoc': '<path d="M12 3s6 6.2 6 10.2A6 6 0 0 1 6 13.2C6 9.2 12 3 12 3z"/>',
   'cap-dien': '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -66,8 +82,9 @@ const ICONS = {
   'tong-hop-duong-ong': '<path d="M3 8h7v8H3zM14 8h7v8h-7zM10 12h4"/>'
 };
 const SECTOR_COLOR = {
+  'khong-gian': '#f59e0b',
   'giao-thong': '#0284c7',
-  'cap-nuoc': '#0369a1',
+  'cap-nuoc': '#38bdf8',
   'cap-dien': '#dc2626',
   'san-nen-thoat-mua': '#a16207',
   'thoat-nuoc-thai': '#7c2d12',
@@ -89,6 +106,14 @@ const NHOM_COLOR = {
   'mat-cat': '#64748b',
   'nang-luong': '#ea580c'
 };
+// TT 16/2025/TT-BXD — HTKT giao thông: Tim ACI 1 nét đứt, Lòng ACI 7 liền, Hè/bó vỉa ACI 5 liền.
+// ACI 7 trên nền sáng hiển thị đen (cùng quy ước CAD giấy trắng).
+const TT16_GT_LINE = {
+  'tim-duong': { color: '#ff0000', weight: 2.2, dashArray: '12 5 2 5', fillOpacity: 0 },
+  'long-duong': { color: '#1a1a1a', weight: 2.4, dashArray: null, fillColor: '#4a4a4a', fillOpacity: 0.32 },
+  'he-duong': { color: '#0000ff', weight: 2.2, dashArray: null, fillColor: '#2563eb', fillOpacity: 0.22 },
+  'mat-cat': { color: '#64748b', weight: 1.5, dashArray: null, fillOpacity: 0 }
+};
 const fileCache = new Map();
 const drawn = new Map();
 const openSchemes = new Set([
@@ -96,8 +121,10 @@ const openSchemes = new Set([
   'qhc-tt-phu-loc-19e96a86', 'qhc-do-thi-moi-vinh-hung-8899f27b', 'qhc-khu-cong-nghiep-phong-dien-f997bd2c',
   'qhc-xa-thuong-long-3f2c4da4'
 ]);
-// Mặc định thu: chỉ hiện tên ngành / GT25; xổ mới thấy lớp con (không tải cho đến khi tick).
-const qhc25OpenSectors = new Set();
+// Không gian mặc định xổ (lớp chk_qhc25 bật khi mở trang); ngành khác thu, xổ mới thấy lớp con.
+const qhc25OpenSectors = new Set([QHC25_SPACE]);
+// Đồ án nhập trên B: khóa `${slug}|${kind}|${sector}` — mặc định thu.
+const projectHtktOpen = new Set();
 let gt25ChildrenOpen = false;
 const capOpen = new Set();
 let layerQuery = '';
@@ -134,8 +161,12 @@ function clearDrawn(id) {
 }
 
 function assetHref(file) {
-  const path = gcsObjectPath(file);
-  return path ? `/gcs/${path}` : file;
+  const raw = String(file || '');
+  const path = gcsObjectPath(raw);
+  if (path) return `/gcs/${path}`;
+  // Cùng nguồn admin ghi lô: projects/<slug>/su-dung-dat.json | hien-trang.json
+  if (/^projects\//.test(raw)) return `/gcs/${raw}`;
+  return raw;
 }
 
 function loadFile(file) {
@@ -152,28 +183,83 @@ function featureColor(layer, props) {
   return NHOM_COLOR[props && props.nhom] || SECTOR_COLOR[layer.sector] || '#94a3b8';
 }
 
+function foldGt(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase();
+}
+
+/** Vai trò nét GT theo lớp + thuộc tính (tim / lòng / hè) — TT16 Phụ lục HTKT_GT_*. */
+function gtRoadRole(layer, props = {}) {
+  if (!layer || layer.sector !== 'giao-thong') return '';
+  if (props.nhom === 'mat-cat') return 'mat-cat';
+  const layerKey = foldGt(`${layer.name || ''} ${layer.file || ''}`);
+  const propKey = foldGt([
+    props.loaimatduong, props.loaidoituong, props.ghichu, props.thanhphanduong, props.loai
+  ].filter(Boolean).join(' '));
+  if (/mat[-_ ]?cat/.test(layerKey)) return 'mat-cat';
+  if (/mang[-_ ]?luoi[-_ ]?giao[-_ ]?thong|tim[-_ ]?duong/.test(layerKey)) return 'tim-duong';
+  if (/long[-_ ]?duong/.test(propKey)) return 'long-duong';
+  if (/le[-_ ]?duong|he[-_ ]?duong|via[-_ ]?he|bo[-_ ]?via|le duong/.test(propKey)) return 'he-duong';
+  if (/dai[-_ ]?phan[-_ ]?cach|bung[-_ ]?binh/.test(propKey)) return 'long-duong';
+  if (/bo[-_ ]?via|he[-_ ]?duong|via[-_ ]?he/.test(layerKey)) return 'he-duong';
+  if (/mat[-_ ]?duong|long[-_ ]?duong/.test(layerKey)) return 'long-duong';
+  return '';
+}
+
+function featureStyle(layer, props, { dashQh, polygon } = {}) {
+  const role = gtRoadRole(layer, props);
+  if (role && TT16_GT_LINE[role]) {
+    const base = TT16_GT_LINE[role];
+    return {
+      color: base.color,
+      weight: base.weight,
+      opacity: 0.95,
+      dashArray: base.dashArray,
+      fillColor: base.fillColor || base.color,
+      fillOpacity: polygon ? (base.fillOpacity || 0.18) : 0
+    };
+  }
+  const color = featureColor(layer, props);
+  return {
+    color,
+    weight: props.nhom === 'mat-cat' ? 1.5 : 2.6,
+    opacity: 0.95,
+    dashArray: dashQh || null,
+    fillColor: color,
+    fillOpacity: polygon ? 0.18 : 0
+  };
+}
+
 function featureTitle(props, layer) {
   return props.tencongtrinh || props.tendoituong || props.tenduong || props.ten || props.name || layer.name;
 }
 
 function popupHtml(layer, props) {
-  const title = featureTitle(props, layer);
+  const baseName = featureTitle(props, layer);
+  const title = capNuocPopupTitle(layer, props, baseName) || baseName;
+  const waterExtra = capNuocPopupExtra(layer, props);
+  let html = `<b>${escapeHtml(String(title || layer.name))}</b>`;
+  if (waterExtra) {
+    html += waterExtra;
+    return html;
+  }
+  if (geomKind(layer) === 'point') {
+    html += `<br>Bán kính phục vụ: ${escapeHtml(formatRadius(planRadiusM(getPlanRadii(), layer)))}`;
+  }
   const bits = [];
   if (props.loai) bits.push(props.loai);
   if (props.capDuong) bits.push(props.capDuong);
   if (props.loGioi) bits.push(`lộ giới ${props.loGioi}`);
   if (props.matCat) bits.push(`mặt cắt ${props.matCat}`);
-  let html = `<b>${escapeHtml(String(title || layer.name))}</b>`;
-  if (geomKind(layer) === 'point') {
-    html += `<br>Bán kính phục vụ: ${escapeHtml(formatRadius(planRadiusM(getPlanRadii(), layer)))}`;
-  }
   if (bits.length) html += `<br>${escapeHtml(bits.join(' · '))}`;
   if (props.tam_thoi) {
     const scale = props.nguon_ty_le ? `1/${Number(props.nguon_ty_le).toLocaleString('vi-VN')}` : '';
     const src = [props.nguon_ten || props.nguon_do_an, props.nguon_nam, scale].filter(Boolean);
     html += `<br><small>Tạm thời. Nguồn: ${escapeHtml(src.join(' · ') || 'không rõ đồ án')}</small>`;
-  } else if (!bits.length && !capNuocPlant(layer, props)) html += `<br>${escapeHtml(layer.name)}`;
-  html += capNuocPopupExtra(layer, props);
+  } else if (!bits.length) html += `<br>${escapeHtml(layer.name)}`;
   return html;
 }
 
@@ -182,22 +268,23 @@ async function showFile(layer, frame) {
   const fc = await loadFile(layer.file);
   if (!isLayerOn(layer.id)) return;
   clearDrawn(layer.id);
-  const dash = layer.kind === 'quy-hoach' ? '8 6' : null;
+  const dashQh = layer.kind === 'quy-hoach' ? '8 6' : null;
   const groups = hosts().map(m => L.geoJSON(fc, {
+    renderer: L.canvas({ padding: 0.3 }),
     style: (f) => {
       const props = f.properties || {};
-      const color = featureColor(layer, props);
       const polygon = /Polygon/.test(f.geometry && f.geometry.type || '');
-      return {
-        color, weight: props.nhom === 'mat-cat' ? 1.5 : 2.6, opacity: 0.95, dashArray: dash,
-        fillColor: color, fillOpacity: polygon ? 0.18 : 0
-      };
+      return featureStyle(layer, props, { dashQh, polygon });
     },
     pointToLayer: (f, latlng) => {
       const props = f.properties || {};
       const styled = capNuocPointStyle(layer, props);
-      const color = styled ? styled.fill : featureColor(layer, props);
-      return L.circleMarker(latlng, { radius: styled ? styled.radius : 5, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.95 });
+      // Điểm GT: ký hiệu TT16 khi có loại; ngành khác: giọt nước.
+      return L.marker(latlng, {
+        icon: htktPointIcon(layer, props, styled),
+        keyboard: false,
+        bubblingMouseEvents: false
+      });
     },
     onEachFeature: (f, l) => {
       const props = f.properties || {};
@@ -206,7 +293,8 @@ async function showFile(layer, frame) {
         const src = props.nguon_ten || props.nguon_do_an || 'đồ án';
         l.bindTooltip(`Nguồn: ${src}`, { sticky: true, opacity: 0.95 });
       } else if (plant) {
-        l.bindTooltip(plant.ten, { sticky: true, direction: 'top', opacity: 0.95 });
+        const tip = capNuocPopupTitle(layer, props, plant.ten) || plant.ten;
+        l.bindTooltip(tip, { sticky: true, direction: 'top', opacity: 0.95 });
       }
       l.bindPopup(popupHtml(layer, props));
     }
@@ -229,10 +317,25 @@ function reflectBind(bind, on) {
   applying = false;
 }
 
+/** Lớp con GT25 vẽ bằng canvas ký hiệu (không tải raw GeoJSON). */
+function gt25CanvasKind(layer) {
+  if (!layer || layer.sector !== QHC25_GT_SECTOR || layer.kind !== 'quy-hoach') return '';
+  if (layer.scheme && layer.scheme !== QHC25_SCHEME) return '';
+  const name = String(layer.name || '');
+  if (/đường bộ/i.test(name)) return 'roads';
+  if (/đường sắt/i.test(name)) return 'rails';
+  return '';
+}
+
 async function setLayerOn(layer, on, { frame = false } = {}) {
   setLayerFlag(layer.id, on);
   if (layer.bind) reflectBind(layer.bind, on);
-  if (!layer.bind) {
+  const canvasKind = gt25CanvasKind(layer);
+  if (canvasKind) {
+    // Bộ / sắt: chỉ cờ + canvas giaothong25 — không vẽ raw GIS chồng nguồn.
+    clearDrawn(layer.id);
+    if (!gt25HeadApplying) await refreshGt25Roads();
+  } else if (!layer.bind) {
     if (!on) clearDrawn(layer.id);
     else {
       try { await showFile(layer, frame); }
@@ -243,8 +346,11 @@ async function setLayerOn(layer, on, { frame = false } = {}) {
       }
     }
   }
-  paint();
-  scheduleSave();
+  // Cascade group GT25: không paint giữa chừng (paintGt25Children hủy DOM con còn lại).
+  if (!gt25HeadApplying) {
+    paint();
+    scheduleSave();
+  }
 }
 
 function seedFromDom() {
@@ -273,8 +379,9 @@ function legendHtml(sector) {
   }
   const color = SECTOR_COLOR[sector] || '#94a3b8';
   const label = SECTORS.find(s => s.id === sector)?.label || '';
+  const drop = htktDropSvg(htktSectorLook(sector), 'htkt-drop htkt-legend-drop');
   const water = sector === 'cap-nuoc' && browseState().axis === 'hatang' && !pipeOn ? capNuocLegendHtml() : '';
-  return `<div class="cn-legend" aria-label="Chú giải ${escapeHtml(label)}"><span><i style="background:${color}"></i>${escapeHtml(label)}</span>${dash}</div>${water}`;
+  return `<div class="cn-legend" aria-label="Chú giải ${escapeHtml(label)}"><span><i style="background:${color}"></i>Tuyến ${escapeHtml(label)}</span><span class="cn-legend-drop">${drop}Điểm công trình</span>${dash}</div>${water}`;
 }
 
 function areaOptions() {
@@ -414,47 +521,164 @@ function qhc25GtChildLayers(kind) {
 
 function qhc25PhaseLayers(kind = qhc25PhaseKind()) {
   const seen = new Set();
-  const extra = kind === 'hien-trang' ? qhc25GtChildLayers('hien-trang') : [];
-  return [...extra, ...QHC25_SECTORS.flatMap(sec => qhc25SectorLayers(sec.id, kind))].filter(layer => {
+  return QHC25_SECTORS.flatMap(sec => qhc25SectorLayers(sec.id, kind)).filter(layer => {
     if (seen.has(layer.id)) return false;
     seen.add(layer.id);
     return true;
   });
 }
 
+function qhc25RasterPhase(kind) {
+  return kind === 'hien-trang' ? 'HT' : 'QH';
+}
+
+function parkGt25Block() {
+  const park = document.getElementById('gt25Park');
+  const block = document.querySelector('.project-gt25');
+  if (park && block && block.parentElement !== park) park.appendChild(block);
+}
+
+function remountGt25Block() {
+  const park = document.getElementById('gt25Park');
+  const block = document.querySelector('.project-gt25');
+  const mount = document.querySelector('#qhc25HtktQh [data-gt25-mount]');
+  if (!block) return;
+  if (mount) mount.appendChild(block);
+  else if (park) park.appendChild(block);
+}
+
+function parkSpaceLabel() {
+  const park = document.getElementById('qhc25SpacePark');
+  const label = document.querySelector('.qhc25-space-label');
+  if (park && label && label.parentElement !== park) park.appendChild(label);
+}
+
+function remountSpaceLabel() {
+  const park = document.getElementById('qhc25SpacePark');
+  const label = document.querySelector('.qhc25-space-label');
+  const mount = document.querySelector('#qhc25HtktQh [data-qhc25-space-mount], #qhc25HtktHt [data-qhc25-space-mount]');
+  if (!label) return;
+  if (mount) mount.appendChild(label);
+  else if (park) park.appendChild(label);
+}
+
+/** Hàng đầu cùng cấp ngành: sơ đồ không gian (QH, mặc định bật) hoặc hiện trạng không gian (HT, chỉ raster). */
+function qhc25SpaceBlock(kind) {
+  const phase = qhc25RasterPhase(kind);
+  const rasters = rasterRowsHtml('qhc25', phase, '');
+  const isQh = kind === 'quy-hoach';
+  if (!isQh && !rasters) return '';
+  const open = qhc25OpenSectors.has(QHC25_SPACE);
+  const label = isQh ? 'Sơ đồ phát triển không gian TP' : 'Hiện trạng không gian';
+  const head = isQh
+    ? `<div data-qhc25-space-mount class="qhc25-space-mount"></div>`
+    : `<label><input type="checkbox" data-qhc25-sector="${QHC25_SPACE}"><span>${icon(QHC25_SPACE)}${escapeHtml(label)}</span></label>`;
+  // QH: ô chk_qhc25 nằm trong label mount (cùng cấp ngành, mặc định bật); hàng thêm nút xổ raster.
+  const body = open ? `<div class="cn-groups">${rasters || '<p class="cn-empty">Chưa có raster không gian.</p>'}</div>` : '';
+  return `<div class="cn-scheme qhc25-sector qhc25-space" data-qhc25-sector-row="${QHC25_SPACE}">
+    <div class="cn-scheme-row">
+      ${head}
+      <button type="button" class="cn-fold" data-qhc25-fold="${QHC25_SPACE}" aria-expanded="${open}">${ico(open ? 'chev-down' : 'chev-right')}</button>
+    </div>
+    ${body}
+  </div>`;
+}
+
 function qhc25SectorBlock(sec, kind, labelOverride) {
   const rows = qhc25SectorLayers(sec.id, kind);
-  if (!rows.length) return '';
-  const on = rows.every(layer => isLayerOn(layer.id));
-  const some = rows.some(layer => isLayerOn(layer.id));
+  const rasters = rasterRowsHtml('qhc25', qhc25RasterPhase(kind), sec.id);
+  const hasRaster = rasterSectorHas('qhc25', qhc25RasterPhase(kind), sec.id);
+  const isGtQh = kind === 'quy-hoach' && sec.id === QHC25_GT_SECTOR;
+  // QH giao thông luôn hiện (group chk_gt25 + lớp con); ngành khác cần GIS hoặc raster.
+  if (!rows.length && !hasRaster && !isGtQh) return '';
+  const layersOn = rows.length ? rows.every(layer => isLayerOn(layer.id)) : true;
+  const layersSome = rows.some(layer => isLayerOn(layer.id));
+  const on = layersOn;
+  const some = layersSome;
   const open = qhc25OpenSectors.has(sec.id);
-  const label = labelOverride || sec.label;
+  const label = labelOverride
+    || (kind === 'hien-trang' && sec.id === QHC25_GT_SECTOR ? 'Hiện trạng giao thông' : sec.label);
+  const gis = isGtQh ? '' : rows.map(layer => layerRow(layer, false)).join('');
+  const body = open
+    ? `<div class="cn-groups">${rasters}${isGtQh ? '<div data-gt25-mount></div>' : ''}${gis}</div>`
+    : '';
   return `<div class="cn-scheme qhc25-sector" data-qhc25-sector-row="${escapeHtml(sec.id)}">
     <div class="cn-scheme-row">
       <label><input type="checkbox" data-qhc25-sector="${escapeHtml(sec.id)}"${on ? ' checked' : ''}${some && !on ? ' data-mixed="1"' : ''}><span>${icon(sec.id)}${escapeHtml(label)}</span></label>
       <button type="button" class="cn-fold" data-qhc25-fold="${escapeHtml(sec.id)}" aria-expanded="${open}">${ico(open ? 'chev-down' : 'chev-right')}</button>
     </div>
-    ${open ? `<div class="cn-groups">${rows.map(layer => layerRow(layer, false)).join('')}</div>` : ''}
+    ${body}
   </div>`;
 }
 
 function paintQhc25HtktBox(boxId, kind) {
   const box = document.getElementById(boxId);
   if (!box) return;
+  if (kind === 'quy-hoach') {
+    parkGt25Block();
+    parkSpaceLabel();
+  } else {
+    parkSpaceLabel();
+  }
   if (!ready) {
     box.hidden = true;
     box.innerHTML = '';
     return;
   }
-  // Nhóm a: Hiện trạng giao thông đứng đầu; nhóm b không còn lớp HT giao thông.
-  const gtHt = kind === 'hien-trang'
-    ? qhc25SectorBlock({ id: QHC25_GT_SECTOR, label: 'Hiện trạng giao thông' }, 'hien-trang', 'Hiện trạng giao thông')
-    : '';
+  // Không gian đứng đầu, rồi đủ ngành HTKT cùng cấp.
+  const space = qhc25SpaceBlock(kind);
   const sectors = QHC25_SECTORS.map(sec => qhc25SectorBlock(sec, kind)).filter(Boolean).join('');
-  const body = `${gtHt}${sectors}`;
+  const body = `${space}${sectors}`;
   box.hidden = false;
   box.innerHTML = body || `<p class="cn-empty">Chưa có lớp hạ tầng (${escapeHtml(QHC25_PHASE_TITLE[kind] || kind)}).</p>`;
   box.querySelectorAll('[data-mixed="1"]').forEach(el => { el.indeterminate = true; });
+  remountSpaceLabel();
+  if (kind === 'quy-hoach') remountGt25Block();
+}
+
+function gt25ChildLayerRow(layer) {
+  const kind = gt25CanvasKind(layer);
+  const html = layerRow(layer, false);
+  if (!kind) return html;
+  return html.replace('<input type="checkbox"', `<input type="checkbox" data-gt25-canvas="${kind}"`);
+}
+
+function syncGt25Head() {
+  const head = document.getElementById('chk_gt25');
+  const box = document.getElementById('gt25Children');
+  if (!head || !box) return;
+  const kids = [...box.querySelectorAll('[data-cn-layer]')];
+  if (!kids.length) {
+    head.checked = false;
+    head.indeterminate = false;
+    head.closest('.project-layer')?.classList.toggle('is-off', true);
+    return;
+  }
+  const on = kids.filter(k => k.checked).length;
+  if (gt25HeadApplying) return;
+  head.checked = on === kids.length;
+  head.indeterminate = on > 0 && on < kids.length;
+  head.closest('.project-layer')?.classList.toggle('is-off', on === 0);
+}
+
+function setGt25Head(on) {
+  const head = document.getElementById('chk_gt25');
+  const box = document.getElementById('gt25Children');
+  if (!head || !box) return;
+  gt25HeadApplying = true;
+  head.checked = on;
+  head.indeterminate = false;
+  const kids = [...box.querySelectorAll('[data-cn-layer]')];
+  kids.forEach((el) => {
+    if (el.checked === on) return;
+    el.checked = on;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  gt25HeadApplying = false;
+  syncGt25Head();
+  void refreshGt25Roads();
+  paint();
+  scheduleSave();
 }
 
 function paintGt25Children() {
@@ -470,31 +694,116 @@ function paintGt25Children() {
     }
     return;
   }
-  // Chỉ lớp GIS quy hoạch; lớp hiện trạng nằm ở nhóm a → Hiện trạng giao thông.
+  // Đủ lớp con QH; bộ/sắt gắn data-gt25-canvas → canvas ký hiệu, không raw GIS.
   const rows = qhc25GtChildLayers('quy-hoach');
   box.innerHTML = rows.length
-    ? rows.map(layer => layerRow(layer, false)).join('')
-    : '<p class="cn-empty">Chưa có lớp GIS quy hoạch thành phần.</p>';
+    ? rows.map(layer => gt25ChildLayerRow(layer)).join('')
+    : '<p class="cn-empty">Chưa có lớp quy hoạch thành phần.</p>';
   box.hidden = !gt25ChildrenOpen;
   if (btn) {
     btn.classList.toggle('open', gt25ChildrenOpen);
     btn.setAttribute('aria-expanded', String(gt25ChildrenOpen));
-    btn.title = gt25ChildrenOpen ? 'Ẩn lớp GIS quy hoạch thành phần' : 'Xem lớp GIS quy hoạch thành phần';
+    btn.title = gt25ChildrenOpen ? 'Ẩn các lớp thành phần' : 'Xem các lớp thành phần';
   }
+  // Head đã bật (cả cấp / URL) trước khi có DOM con → gắn lại đủ lớp con.
+  const head = document.getElementById('chk_gt25');
+  const kids = [...box.querySelectorAll('[data-cn-layer]')];
+  if (head?.checked && kids.length && kids.every((k) => !k.checked)) {
+    setGt25Head(true);
+    return;
+  }
+  syncGt25Head();
 }
 
 function paintQhc25Htkt() {
-  // Cây a/b luôn hiện đủ hiện trạng và quy hoạch (không lọc theo nút HT/QH toàn cục).
-  // a: Hiện trạng giao thông + ngành khác; b: chk_gt25 (+ lớp QH GIS trong #gt25Children) + ngành khác.
+  // Cây a/b: không gian + ngành HTKT cùng cấp; raster chuyên ngành trong từng ngành; QH giao thông gắn chk_gt25.
   paintQhc25HtktBox('qhc25HtktHt', 'hien-trang');
   paintQhc25HtktBox('qhc25HtktQh', 'quy-hoach');
   paintGt25Children();
+  remountSpaceLabel();
+  remountGt25Block();
   // Host cũ (nếu còn trong DOM / test) — không dùng cho UI mới.
   const legacy = document.getElementById('qhc25Htkt');
   if (legacy) {
     legacy.hidden = true;
     legacy.innerHTML = '';
   }
+  // Raster độc lập tick ngành: khôi phục ô đã chọn sau khi sơn lại DOM.
+  refreshQhcRasterPaint();
+}
+
+/** Lớp HTKT một đồ án (catalog), một phase; không cột đèn. */
+function schemeSectorLayers(sector, level, slug, kind) {
+  if (!sector || !level || !slug) return [];
+  return layersFor(sector, level, slug, { filter: false })
+    .filter((layer) => layer.kind === kind)
+    .filter((layer) => !isCotDenLayer(layer))
+    .filter((layer) => formAllows(layer, geomOn, false));
+}
+
+function projectHtktKey(slug, kind, sector) {
+  return `${slug}|${kind}|${sector}`;
+}
+
+/** Accordion ngành cho đồ án nhập trên trục B (cùng markup QHC 1/25.000, không raster/chk_gt25). */
+function schemeHtktSectorBlock(sec, kind, level, slug, { admin = false } = {}) {
+  const rows = schemeSectorLayers(sec.id, level, slug, kind);
+  if (!rows.length) return '';
+  const key = projectHtktKey(slug, kind, sec.id);
+  const open = projectHtktOpen.has(key);
+  const on = rows.every((layer) => isLayerOn(layer.id));
+  const some = rows.some((layer) => isLayerOn(layer.id));
+  const label = kind === 'hien-trang' && sec.id === QHC25_GT_SECTOR ? 'Hiện trạng giao thông' : sec.label;
+  const body = open
+    ? `<div class="cn-groups">${rows.map((layer) => layerRow(layer, false)).join('')}</div>`
+    : '';
+  // Admin: bút chì sửa / thay bản vẽ net theo ngành (không hiện với user thường).
+  const editBtn = admin
+    ? `<button type="button" class="project-btn" data-htkt-net-edit="${escapeHtml(sec.id)}" title="Sửa / thay bản vẽ GeoJSON ngành này" aria-label="Sửa bản vẽ ${escapeHtml(label)}">${ico('pen')}</button>`
+    : '';
+  return `<div class="cn-scheme qhc25-sector" data-htkt-sector-row="${escapeHtml(sec.id)}">
+    <div class="cn-scheme-row">
+      <label><input type="checkbox" data-htkt-sector="${escapeHtml(sec.id)}"${on ? ' checked' : ''}${some && !on ? ' data-mixed="1"' : ''}><span>${icon(sec.id)}${escapeHtml(label)}</span></label>
+      ${editBtn}
+      <button type="button" class="cn-fold" data-htkt-fold="${escapeHtml(sec.id)}" aria-expanded="${open}">${ico(open ? 'chev-down' : 'chev-right')}</button>
+    </div>
+    ${body}
+  </div>`;
+}
+
+/**
+ * Sơn một host `.project-htkt[data-scheme-htkt]` — slug/level/kind lấy từ data-*.
+ * Chỉ ngành có lớp; trống thì ẩn host (không «Chưa có» nếu đồ án đã có dòng SDD).
+ */
+export function paintSchemeHtkt(host) {
+  if (!host) return;
+  const slug = String(host.dataset.slug || '').trim();
+  const level = String(host.dataset.level || '').trim();
+  const kind = host.dataset.kind === 'hien-trang' ? 'hien-trang' : 'quy-hoach';
+  const admin = state.currentUserRole === 'ADMIN' && !!state.authToken;
+  if (!ready || !slug || !level) {
+    host.hidden = true;
+    host.innerHTML = '';
+    return;
+  }
+  const sectors = QHC25_SECTORS
+    .map((sec) => schemeHtktSectorBlock(sec, kind, level, slug, { admin }))
+    .filter(Boolean)
+    .join('');
+  if (!sectors) {
+    host.hidden = true;
+    host.innerHTML = '';
+    return;
+  }
+  host.hidden = false;
+  host.innerHTML = sectors;
+  host.querySelectorAll('[data-mixed="1"]').forEach((el) => { el.indeterminate = true; });
+}
+
+/** Mọi host HTKT trong danh sách đồ án trục B (sau renderList / loadLayers). */
+export function paintProjectHtktHosts(root = document) {
+  const scope = root && root.querySelectorAll ? root : document;
+  scope.querySelectorAll('[data-scheme-htkt]').forEach((host) => paintSchemeHtkt(host));
 }
 
 function synthBlock(rows) {
@@ -549,13 +858,22 @@ function schemeBlock(sector, levelId, scheme) {
 }
 
 
+function qhpkHasCatalogLayers() {
+  const { sector, level } = browseState();
+  if (level !== 'QHPK') return false;
+  return hatangSchemes(sector, 'QHPK').some((scheme) => listedForScheme(sector, scheme.level || 'QHPK', scheme.slug).length > 0);
+}
+
 function qhpkHookHtml() {
   if (browseState().level !== 'QHPK') return '';
+  // Đã có lớp HTKT trong catalog: không hiện note «Chưa có» (xem hồ sơ đủ ngành trên trục B).
+  if (qhpkHasCatalogLayers()) return '';
   const hook = synthDoc.qhpkHook || {};
   const extra = qhpkLayersFromHook(hook).map(layer => {
     const known = getLayers().find(row => row.file === layer.file || row.id === layer.id);
     return known ? layerRow(known, false) : `<p class="cn-layer"><span>${escapeHtml(layer.name || 'Lớp')}</span><small>Chưa gắn</small></p>`;
   }).join('');
+  if (!extra && !(hook.note || '').trim()) return '';
   return `<div id="qhpkHtktHook" data-htkt-hook="${escapeHtml(hook.id || 'qhpk-htkt')}"><p class="cn-empty">${escapeHtml(hook.note || 'Chưa có lớp HTKT cấp QHPK.')}</p>${extra}</div>`;
 }
 
@@ -611,7 +929,7 @@ function adminTabId() {
     || 'dvhc';
 }
 
-/** Tab Đơn vị hành chính đang mở trên trục A — bấm bản đồ chọn xã, không sang B. */
+/** Tab Hành chính đang mở trên trục A — bấm bản đồ chọn xã, không sang B. */
 export function isDvhcBrowse() {
   return browseState().axis === 'hanhchinh' && adminTabId() === 'dvhc';
 }
@@ -648,18 +966,80 @@ function hideDvhcTip() {
   if (dvhcTip && map?.hasLayer(dvhcTip)) map.closeTooltip(dvhcTip);
 }
 
-export function selectDvhcName(name, { tipAt, zoom = true } = {}) {
+/** Tên phường/xã đang chọn trên tab ĐVHC (không gồm Thành phố Huế). Shift+click thêm/bớt. */
+let selectedDvhcNames = [];
+
+/** Cột sắp xếp danh sách ĐVHC (không gồm hàng TP Huế). */
+let dvhcSortKey = 'name';
+let dvhcSortDir = 1;
+
+const LOAI_SORT_RANK = { I: 1, II: 2, III: 3, 'PĐ III': 4 };
+
+export function getSelectedDvhcNames() {
+  return selectedDvhcNames.slice();
+}
+
+export function clearDvhcMulti({ paint = true } = {}) {
+  if (!selectedDvhcNames.length) return;
+  selectedDvhcNames = [];
+  if (paint) paintAdminList();
+  document.dispatchEvent(new CustomEvent('qh:dvhc-multi', { detail: [] }));
+}
+
+/**
+ * Chọn đơn vị hành chính. shift=true: thêm/bớt phường/xã (giống chọn nhiều lô QH).
+ * ≥ 2 đơn vị: tô nhiều ranh, phạm vi lọc về toàn TP, phát sự kiện qh:dvhc-multi.
+ */
+export function selectDvhcName(name, { tipAt, zoom = true, shift = false } = {}) {
   if (!name) return false;
+
   if (name === DVHC_CITY.name) {
+    selectedDvhcNames = [];
     setAreaFilter({ ...AREA_TP }, 'user');
     if (zoom) focusWard(DVHC_CITY.name);
-  } else {
-    setAreaFilter({ type: 'xa', code: areaCodeFromName(name), parent: 'TP' }, 'user');
-    if (zoom) focusWard(name);
+    if (tipAt) showDvhcTip(tipAt, name);
+    paintAdminList();
+    document.dispatchEvent(new CustomEvent('qh:dvhc-multi', { detail: [] }));
+    requestAnimationFrame(() => {
+      document.querySelector('#axisWardList .axis-area.active')?.scrollIntoView({ block: 'nearest' });
+    });
+    return true;
   }
-  if (tipAt) showDvhcTip(tipAt, name);
+
+  if (shift) {
+    const i = selectedDvhcNames.indexOf(name);
+    if (i >= 0) selectedDvhcNames.splice(i, 1);
+    else selectedDvhcNames.push(name);
+    if (!selectedDvhcNames.length) {
+      return selectDvhcName(DVHC_CITY.name, { tipAt, zoom, shift: false });
+    }
+  } else {
+    selectedDvhcNames = [name];
+  }
+
+  if (selectedDvhcNames.length === 1) {
+    const only = selectedDvhcNames[0];
+    setAreaFilter({ type: 'xa', code: areaCodeFromName(only), parent: 'TP' }, 'user');
+    if (zoom) focusWard(only);
+    if (tipAt) showDvhcTip(tipAt, only);
+  } else {
+    hideDvhcTip();
+    setAreaFilter({ ...AREA_TP }, 'user');
+    state.selectedWard = DVHC_CITY.name;
+    const wardSelector = document.getElementById('wardSelector');
+    if (wardSelector) wardSelector.value = DVHC_CITY.name;
+    highlightWardNames(selectedDvhcNames, { fitView: zoom });
+    renderGroupedPoints();
+    void refreshHeatmapOnly();
+  }
+
+  paintAdminList();
+  document.dispatchEvent(new CustomEvent('qh:dvhc-multi', { detail: selectedDvhcNames.slice() }));
   requestAnimationFrame(() => {
-    document.querySelector('#axisWardList .axis-area.active')?.scrollIntoView({ block: 'nearest' });
+    const tip = selectedDvhcNames[selectedDvhcNames.length - 1];
+    [...document.querySelectorAll('#axisWardList .axis-area[data-name]')]
+      .find(el => el.dataset.name === tip)
+      ?.scrollIntoView({ block: 'nearest' });
   });
   return true;
 }
@@ -675,14 +1055,15 @@ export function ensureAdminTab(id) {
 }
 
 /** Bấm nền khi đang tab ĐVHC: chọn đơn vị tại điểm, phóng tới, hiện dân số / diện tích. */
-export function consumeDvhcMapClick(latlng) {
+export function consumeDvhcMapClick(latlng, ev) {
   if (!isDvhcBrowse() || !latlng) return false;
   const name = wardNameAt(latlng.lat, latlng.lng);
+  const shift = isShiftClick(ev);
   if (!name) {
-    selectDvhcName(DVHC_CITY.name, { tipAt: latlng });
+    selectDvhcName(DVHC_CITY.name, { tipAt: latlng, shift: false });
     return true;
   }
-  selectDvhcName(name, { tipAt: latlng });
+  selectDvhcName(name, { tipAt: latlng, shift });
   return true;
 }
 
@@ -692,6 +1073,32 @@ function onDvhcMouseMove(e) {
   const name = e?.latlng ? wardNameAt(e.latlng.lat, e.latlng.lng) : null;
   if (!name) { hideDvhcTip(); return; }
   showDvhcTip(e.latlng, name);
+}
+
+function dvhcLoaiRank(label, htMode) {
+  const marks = wardMarks(label);
+  const v = htMode ? marks.ht : marks.plan;
+  return LOAI_SORT_RANK[v] ?? 99;
+}
+
+function sortDvhcWards(wards, htMode) {
+  const dir = dvhcSortDir;
+  const key = dvhcSortKey;
+  return wards.slice().sort((a, b) => {
+    let cmp = 0;
+    if (key === 'pop') {
+      cmp = (Number(dvhcOf(a.name)?.pop) || 0) - (Number(dvhcOf(b.name)?.pop) || 0);
+    } else if (key === 'km') {
+      cmp = (Number(dvhcOf(a.name)?.km2) || 0) - (Number(dvhcOf(b.name)?.km2) || 0);
+    } else if (key === 'loai') {
+      cmp = dvhcLoaiRank(a.name, htMode) - dvhcLoaiRank(b.name, htMode);
+      if (!cmp) cmp = a.name.localeCompare(b.name, 'vi');
+    } else {
+      cmp = shortPlaceName(a.name).localeCompare(shortPlaceName(b.name), 'vi')
+        || a.name.localeCompare(b.name, 'vi');
+    }
+    return cmp * dir;
+  });
 }
 
 function paintAdminList() {
@@ -710,29 +1117,51 @@ function paintAdminList() {
   };
   const button = (area, label, num) => {
     const kv = formatKv(area);
-    const on = kv === current;
+    const multi = selectedDvhcNames.length > 0;
+    const on = area.type === 'tp'
+      ? (!multi && kv === current)
+      : (multi ? selectedDvhcNames.includes(label) : kv === current);
     const stats = area.type === 'tp' ? DVHC_CITY : dvhcOf(label);
     const pop = statText(stats && stats.pop, POP_FMT);
     const km = statText(stats && stats.km2, KM_FMT);
-    const numHtml = num ? `${num}.` : '';
     const marks = wardMarks(label);
     const shown = shortPlaceName(label);
+    const nameHtml = num ? `${num}. ${escapeHtml(shown)}` : escapeHtml(shown);
     const bits = [`${label}: dân số ${pop}, diện tích ${km} km²`];
     if (marks.ht !== '—') bits.push(`HT ${marks.ht}${marks.htTitle ? ` (${marks.htTitle})` : ''}`);
     if (marks.plan !== '—') bits.push(`2030 ${marks.plan}${marks.planTitle ? ` (${marks.planTitle})` : ''}`);
     if (marks.note) bits.push(`Ghi chú: ${marks.note}`);
     const loai = htMode ? lvCell(marks.ht, marks.htTitle) : lvCell(marks.plan, marks.planTitle);
-    return `<button type="button" class="axis-area axis-dvhc${area.type === 'tp' ? ' axis-area-city' : ''}${on ? ' active' : ''}" data-kv="${escapeHtml(kv)}" data-name="${escapeHtml(label)}" aria-pressed="${on}" title="${escapeHtml(bits.join('. '))}"><span class="axis-num">${numHtml}</span><span class="axis-area-name">${escapeHtml(shown)}</span><span class="axis-area-pop">${escapeHtml(pop)}</span><span class="axis-area-km">${escapeHtml(km)}</span>${loai}</button>`;
+    return `<button type="button" class="axis-area axis-dvhc${area.type === 'tp' ? ' axis-area-city' : ''}${on ? ' active' : ''}" data-kv="${escapeHtml(kv)}" data-name="${escapeHtml(label)}" aria-pressed="${on}" title="${escapeHtml(bits.join('. '))}"><span class="axis-area-name">${nameHtml}</span><span class="axis-area-pop">${escapeHtml(pop)}</span><span class="axis-area-km">${escapeHtml(km)}</span>${loai}</button>`;
   };
-  const wards = listAreas('xa');
+  const sortBtn = (key, cls, label, title) => {
+    const on = dvhcSortKey === key;
+    const tip = title ? ` title="${escapeHtml(title)}"` : '';
+    const pressed = on ? 'true' : 'false';
+    return `<button type="button" class="axis-sort ${cls}${on ? ' is-on' : ''}" data-dvhc-sort="${key}" aria-pressed="${pressed}"${tip}>${escapeHtml(label)}</button>`;
+  };
+  const wards = sortDvhcWards(listAreas('xa'), htMode);
   const tp = listAreas('tp')[0] || { ...AREA_TP, name: DVHC_CITY.name };
-  const loaiHead = htMode
-    ? '<span class="axis-lv" title="Trình độ phát triển đô thị hiện trạng theo QĐ 614">Loại HT</span>'
-    : '<span class="axis-lv" title="Trình độ định hướng đến 2030 theo QĐ 756">Loại 2030</span>';
-  const rows = [`<div class="axis-area-head axis-dvhc"><span class="axis-num"></span><span class="axis-area-name">Đơn vị</span><span class="axis-area-pop">Dân số</span><span class="axis-area-km">km²</span>${loaiHead}</div>`];
-  if (hit(DVHC_CITY.name, shortPlaceName(DVHC_CITY.name), tp.name, 'TP')) rows.push(button({ ...tp, type: 'tp' }, DVHC_CITY.name, null));
-  wards.forEach((area, i) => {
-    if (hit(area.name, shortPlaceName(area.name), area.code)) rows.push(button(area, area.name, i + 1));
+  const loaiTip = htMode
+    ? 'Loại HT — trình độ phát triển đô thị hiện trạng theo QĐ 614'
+    : 'Loại 2030 — trình độ định hướng đến 2030 theo QĐ 756';
+  const head = `<div class="axis-area-head axis-dvhc">${
+    sortBtn('name', 'axis-area-name', 'Đơn vị hành chính', 'Sắp xếp theo tên')
+  }${
+    sortBtn('pop', 'axis-area-pop', 'Dân số (ng)', 'Sắp xếp theo dân số')
+  }${
+    sortBtn('km', 'axis-area-km', 'DT (km2)', 'Sắp xếp theo diện tích')
+  }${
+    sortBtn('loai', 'axis-lv', 'Loại', loaiTip)
+  }</div>`;
+  const rows = [head];
+  if (hit(DVHC_CITY.name, shortPlaceName(DVHC_CITY.name), tp.name, 'TP')) {
+    rows.push(button({ ...tp, type: 'tp' }, DVHC_CITY.name, null));
+  }
+  let n = 0;
+  wards.forEach((area) => {
+    if (!hit(area.name, shortPlaceName(area.name), area.code)) return;
+    rows.push(button(area, area.name, ++n));
   });
   const onlyHead = rows.length === 1;
   const footNote = htMode ? 'Theo QĐ 614; loại trước chuyển tiếp' : PLAN_FOOT;
@@ -1266,6 +1695,21 @@ function setMagMenu(open) {
   if (open) placeMagMenu();
 }
 
+/** Đổi pane trục trong #layerMain, không .click() tiêu đề mag (click khi đúng trục sẽ xổ droplist A–F). */
+function syncMainPane(id) {
+  const root = document.getElementById('layerMain');
+  if (!root || !id) return;
+  root.querySelectorAll('[data-main-tab]').forEach(btn => {
+    const on = btn.dataset.mainTab === id;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', String(on));
+  });
+  root.querySelectorAll('[data-main-pane]').forEach(pane => {
+    pane.hidden = pane.dataset.mainPane !== id;
+  });
+  root.dataset.active = id;
+}
+
 function stepMag(dir) {
   const cur = Math.max(0, MAG_ORDER.indexOf(browseState().axis || 'quyhoach'));
   goMag(MAG_ORDER[cur + dir]);
@@ -1274,9 +1718,7 @@ function stepMag(dir) {
 function goMag(id) {
   if (!id) return;
   setMagMenu(false);
-  magGoing = true;
-  document.querySelector(`#layerMagTrack [data-main-tab="${id}"]`)?.click();
-  magGoing = false;
+  showAxis(id, { openPanel: true });
 }
 
 let sectorHold = false;
@@ -1314,6 +1756,13 @@ function paintXaHoi() {
   if (scope) scope.textContent = `Phạm vi: ${areaLabel(getAreaFilter() || AREA_TP)}`;
 }
 
+function adminClassChk() {
+  const tab = adminTabId();
+  if (tab === 'dothi') return document.getElementById('chk_urban');
+  if (tab === 'dvhc') return document.getElementById('chk_dvhc');
+  return null;
+}
+
 function paintAxisAll() {
   const btn = document.getElementById('btnAxisAll');
   if (!btn) return;
@@ -1327,6 +1776,15 @@ function paintAxisAll() {
   if (browseState().axis === 'dautu') {
     const on = investAxisAllOn();
     const tip = investAxisAllTip();
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = tip;
+    btn.setAttribute('aria-label', tip);
+    return;
+  }
+  if (browseState().axis === 'hanhchinh') {
+    const el = adminClassChk();
+    const on = !!el?.checked;
+    const tip = on ? 'Tắt lớp phân loại đang xem' : 'Bật lớp phân loại đang xem';
     btn.setAttribute('aria-pressed', String(on));
     btn.title = tip;
     btn.setAttribute('aria-label', tip);
@@ -1381,10 +1839,10 @@ function applyLayerQuery() {
     if (el.closest('#projectList')) return;
     el.classList.toggle('is-filter-hide', !!q && !foldQuery(el.textContent).includes(q));
   });
-  document.querySelectorAll('#qhc25HtktHt .cn-scheme, #qhc25HtktHt .cn-layer, #qhc25HtktQh .cn-scheme, #qhc25HtktQh .cn-layer, #gt25Children .cn-layer, #gt25Children .cn-status').forEach(el => {
+  document.querySelectorAll('#qhc25HtktHt .cn-scheme, #qhc25HtktHt .cn-layer, #qhc25HtktQh .cn-scheme, #qhc25HtktQh .cn-layer, #gt25Children .cn-layer, #gt25Children .cn-status, [data-scheme-htkt] .cn-scheme, [data-scheme-htkt] .cn-layer').forEach(el => {
     el.classList.toggle('is-filter-hide', !!q && !foldQuery(el.textContent).includes(q));
   });
-  document.querySelectorAll('#qhc25HtktHt .cn-scheme, #qhc25HtktQh .cn-scheme').forEach(scheme => {
+  document.querySelectorAll('#qhc25HtktHt .cn-scheme, #qhc25HtktQh .cn-scheme, [data-scheme-htkt] .cn-scheme').forEach(scheme => {
     const layers = [...scheme.querySelectorAll('.cn-layer')];
     if (!layers.length) return;
     const any = layers.some(row => !row.classList.contains('is-filter-hide'));
@@ -1477,6 +1935,28 @@ function paintViewSwitch() {
 const AXIS_LETTER = {
   hanhchinh: 'A', quyhoach: 'B', hatang: 'C', xahoi: 'D', kientruc: 'E', dautu: 'F'
 };
+/** Tab con theo trục → chip A.1 / B.2… trên #axisForeignStrip (tắt nhanh lớp tab khác đang mở). */
+const AXIS_SUBTABS = {
+  hanhchinh: [
+    { id: 'dvhc', n: 1, label: 'Hành chính' },
+    { id: 'dothi', n: 2, label: 'Đô thị' },
+    { id: 'chamdiem', n: 3, label: 'Chấm điểm' }
+  ],
+  quyhoach: [
+    { id: 'qh756', n: 1, label: 'QH756', planKey: 'QH756' },
+    { id: 'qhc25', n: 2, label: 'QHC108', planKey: 'QHC25' },
+    { id: 'qhc10', n: 3, label: 'QHC10K', planKey: 'QHC' },
+    { id: 'qhpk', n: 4, label: 'QHPK', planKey: 'QHPK' },
+    { id: 'qhct', n: 5, label: 'QHCT', planKey: 'QHCT' }
+  ],
+  hatang: FACET_LEVELS.map((lv, i) => ({
+    id: lv.id, n: i + 1, label: lv.label, facetLevel: lv.id
+  })),
+  kientruc: [
+    { id: 'quyche', n: 1, label: 'Quy chế kiến trúc' },
+    { id: 'congtrinh', n: 2, label: 'Công trình có giá trị' }
+  ]
+};
 const XAHOI_LAYER_CHKS = [
   'chk_c1', 'chk_c2', 'chk_c3', 'chk_c4', 'chk_c5', 'chk_c6', 'chk_c7', 'chk_c8', 'chk_c9',
   'chk_c10', 'chk_c11', 'chk_c12', 'chk_c13', 'chk_nt_funeral', 'chk_nt_grave', 'chk_edu', 'chk_heat'
@@ -1530,8 +2010,8 @@ function isHatangLayerOn(l) {
 }
 
 function axisHasOpenLayers(axisId) {
-  if (axisId === 'hanhchinh') return chkOn('chk_urban');
-  if (axisId === 'quyhoach') return anyPlanLayerOn();
+  if (axisId === 'hanhchinh') return chkOn('chk_urban') || chkOn('chk_dvhc');
+  if (axisId === 'quyhoach') return anyPlanLayerOn() || qhc25GisLayersOn();
   if (axisId === 'hatang') return getLayers().some(isHatangLayerOn);
   if (axisId === 'xahoi') {
     if (XAHOI_LAYER_CHKS.some(chkOn)) return true;
@@ -1545,15 +2025,94 @@ function axisHasOpenLayers(axisId) {
   return false;
 }
 
+function qhc25GisLayersOn() {
+  return [...qhc25PhaseLayers('hien-trang'), ...qhc25PhaseLayers('quy-hoach')]
+    .some(l => isLayerDrawn(l.id) || isLayerOn(l.id));
+}
+
+function clearQhc25GisLayers() {
+  [...qhc25PhaseLayers('hien-trang'), ...qhc25PhaseLayers('quy-hoach')]
+    .forEach(l => setLayerOn(l, false));
+}
+
+/** Tab đang xem trên một trục (để không hiện chip của chính tab đó). */
+function currentSubTabId(axisId) {
+  if (browseState().axis !== axisId) return '';
+  if (axisId === 'hanhchinh') return adminTabId();
+  if (axisId === 'quyhoach') {
+    const lv = getLevel();
+    return ['qhc25', 'qhc10', 'qhpk', 'qhct'].includes(lv) ? lv : '';
+  }
+  if (axisId === 'hatang') return browseState().level || '';
+  if (axisId === 'kientruc') return archTab || '';
+  return '';
+}
+
+function subTabHasLayers(axisId, tab) {
+  if (!tab) return false;
+  if (axisId === 'hanhchinh') {
+    if (tab.id === 'dvhc') return chkOn('chk_dvhc');
+    if (tab.id === 'dothi') return chkOn('chk_urban');
+    // Chấm điểm chỉ tô khi đang mở tab; không để chip A.3 «ảo» sau khi đổi tab.
+    return false;
+  }
+  if (axisId === 'quyhoach') {
+    if (tab.planKey === 'QHC25') return planLevelHasLayers('QHC25') || qhc25GisLayersOn();
+    return planLevelHasLayers(tab.planKey);
+  }
+  if (axisId === 'hatang') {
+    return getLayers().some(l => l.level === tab.facetLevel && isHatangLayerOn(l));
+  }
+  if (axisId === 'kientruc') {
+    if (tab.id === 'congtrinh') {
+      return browseState().axis === 'kientruc' && archItems().some(it => !archHidden.has(it.id));
+    }
+    return false;
+  }
+  return false;
+}
+
+function clearAxisSubTab(axisId, tabId) {
+  const tab = (AXIS_SUBTABS[axisId] || []).find(t => t.id === tabId);
+  if (!tab) return;
+  if (axisId === 'hanhchinh') {
+    if (tab.id === 'dvhc') setChk('chk_dvhc', false);
+    if (tab.id === 'dothi') setChk('chk_urban', false);
+    if (tab.id === 'chamdiem') clearChamDiemMap();
+    return;
+  }
+  if (axisId === 'quyhoach') {
+    if (tab.planKey) clearPlanLevelLayers(tab.planKey);
+    if (tab.planKey === 'QHC25') clearQhc25GisLayers();
+    return;
+  }
+  if (axisId === 'hatang') {
+    getLayers()
+      .filter(l => !l.base && !l.bind && l.sector !== 'sdd' && l.level === tab.facetLevel
+        && (isLayerDrawn(l.id) || isLayerOn(l.id)))
+      .forEach(l => setLayerOn(l, false));
+    publishSectorLegend(false);
+    return;
+  }
+  if (axisId === 'kientruc' && tab.id === 'congtrinh') {
+    archHidden.clear();
+    archItems().forEach(it => archHidden.add(it.id));
+    clearArchLayers();
+    if (browseState().axis === 'kientruc') paintKienTruc();
+  }
+}
+
 /** Tắt hết lớp của một trục trên bản đồ. Không đổi browseState().axis / droplist. */
 function clearAxisLayers(axisId) {
   if (axisId === 'hanhchinh') {
     setChk('chk_urban', false);
+    setChk('chk_dvhc', false);
     clearChamDiemMap();
     return;
   }
   if (axisId === 'quyhoach') {
     clearAllPlanLayers();
+    clearQhc25GisLayers();
     return;
   }
   if (axisId === 'hatang') {
@@ -1584,28 +2143,74 @@ function clearAxisLayers(axisId) {
   }
 }
 
+/** Chip tắt nhanh: tab con A.1/B.2… (kể cả trên trục đang xem) hoặc chữ cái trục khác. */
+function collectForeignChips() {
+  const current = browseState().axis;
+  const chips = [];
+  MAG_ORDER.forEach(axisId => {
+    const letter = AXIS_LETTER[axisId] || '?';
+    const axis = AXES.find(a => a.id === axisId);
+    const axisName = axis?.label || letter;
+    const tabs = AXIS_SUBTABS[axisId];
+    if (tabs?.length) {
+      const viewing = currentSubTabId(axisId);
+      let any = false;
+      tabs.forEach(tab => {
+        if (axisId === current && tab.id === viewing) return;
+        if (!subTabHasLayers(axisId, tab)) return;
+        any = true;
+        chips.push({
+          axisId,
+          tabId: tab.id,
+          text: `${letter}.${tab.n}`,
+          title: `Tắt lớp đang mở · ${axisName} · ${tab.label}`,
+          aria: `Tắt lớp ${axisName}, ${tab.label}`
+        });
+      });
+      // Trục khác còn lớp nhưng không khớp tab con → chip chữ cái (D/F hoặc fallback).
+      if (!any && axisId !== current && axisHasOpenLayers(axisId)) {
+        chips.push({
+          axisId,
+          tabId: '',
+          text: letter,
+          title: `Tắt lớp đang mở · ${axisName}`,
+          aria: `Tắt lớp ${axisName}`
+        });
+      }
+      return;
+    }
+    if (axisId !== current && axisHasOpenLayers(axisId)) {
+      chips.push({
+        axisId,
+        tabId: '',
+        text: letter,
+        title: `Tắt lớp đang mở · ${axisName}`,
+        aria: `Tắt lớp ${axisName}`
+      });
+    }
+  });
+  return chips;
+}
+
 function paintForeignAxes() {
   const strip = document.getElementById('axisForeignStrip');
   if (!strip) return;
-  const current = browseState().axis;
-  const open = MAG_ORDER.filter(id => id !== current && axisHasOpenLayers(id));
-  if (!open.length) {
+  const chips = collectForeignChips();
+  if (!chips.length) {
     strip.hidden = true;
     strip.replaceChildren();
     return;
   }
   strip.hidden = false;
-  const next = open.map(id => {
-    const axis = AXES.find(a => a.id === id);
-    const letter = AXIS_LETTER[id] || '?';
-    const name = axis?.label || letter;
+  const next = chips.map(chip => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'axis-foreign-chip';
-    btn.dataset.axisForeign = id;
-    btn.textContent = letter;
-    btn.title = `Tắt lớp đang mở · ${name}`;
-    btn.setAttribute('aria-label', `Tắt lớp ${name}`);
+    btn.dataset.axisForeign = chip.axisId;
+    if (chip.tabId) btn.dataset.axisForeignTab = chip.tabId;
+    btn.textContent = chip.text;
+    btn.title = chip.title;
+    btn.setAttribute('aria-label', chip.aria);
     return btn;
   });
   strip.replaceChildren(...next);
@@ -1641,6 +2246,15 @@ function toggleAxisAll() {
     paintForeignAxes();
     return;
   }
+  if (browseState().axis === 'hanhchinh') {
+    const el = adminClassChk();
+    if (!el) return;
+    el.checked = !el.checked;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    paintAxisAll();
+    paintForeignAxes();
+    return;
+  }
   const boxes = paneLayerBoxes(browseState().axis);
   if (!boxes.length) return;
   const turnOn = boxes.some(el => !el.checked);
@@ -1666,6 +2280,7 @@ function paint() {
   paintXaHoi();
   paintXahoiList();
   paintQhc25Htkt();
+  paintProjectHtktHosts();
   paintAxisAll();
   paintForeignAxes();
   syncViewSwitchVisibility();
@@ -1676,7 +2291,8 @@ function paint() {
 
 function showPlanPane() {
   const id = browseState().axis || 'quyhoach';
-  document.querySelector(`[data-main-tab="${id}"]`)?.click();
+  setMagMenu(false);
+  syncMainPane(id);
 }
 
 function openQhc25Layers() {
@@ -1691,7 +2307,6 @@ function openQhc25Layers() {
 }
 
 let openingAxis = false;
-let magGoing = false;
 let listenLevel = false;
 let levelTab = false;
 let axisBeforeUrban = null;
@@ -1712,16 +2327,61 @@ function setUrbanLayer(on) {
   urban.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** Trục A + chia đôi: lớp Hệ thống đô thị, tắt QHC, cặp HT|QH (trái hiện trạng / phải quy hoạch). */
+function setDvhcLayer(on) {
+  const el = document.getElementById('chk_dvhc');
+  if (!el || el.checked === on) return;
+  el.checked = on;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** Đồng bộ lớp bản đồ trục A theo tab Hành chính / Đô thị / Chấm điểm. */
+function syncAdminClassMaps() {
+  if (!adminMapOn) {
+    setDvhcClassVisible(false);
+    return;
+  }
+  const tab = adminTabId();
+  setDvhcClassMode(adminColumn === 'QH' ? 'QH' : 'HT');
+  if (tab === 'dvhc') {
+    // Tab Hành chính: bản đồ phân loại phường/xã; tắt lớp đô thị.
+    setUrbanLayer(false);
+    showUrbanPlanOnBase(false);
+    if (!document.getElementById('chk_dvhc')?.checked) setDvhcLayer(true);
+    else setDvhcClassVisible(true);
+    document.dispatchEvent(new CustomEvent('qh:legend-open', { detail: { set: 'DVHC' } }));
+    return;
+  }
+  if (tab === 'dothi') {
+    setDvhcLayer(false);
+    setDvhcClassVisible(false);
+    if (isSplitOn()) {
+      applyAdminUrbanSplit(true);
+    } else {
+      if (!document.getElementById('chk_urban')?.checked) setUrbanLayer(true);
+      showUrbanPlanOnBase(adminColumn === 'QH');
+    }
+    document.dispatchEvent(new CustomEvent('qh:legend-open', { detail: { set: 'URBAN' } }));
+    return;
+  }
+  // Chấm điểm: không chồng lớp phân loại.
+  setUrbanLayer(false);
+  setDvhcLayer(false);
+  showUrbanPlanOnBase(false);
+  setDvhcClassVisible(false);
+}
+
+/**
+ * Chia đôi mặc định: hệ thống đô thị HT (trái, QĐ 614) | QH (phải, QĐ 756), tắt nền QHC.
+ * Trục A giữ khóa droplist; mọi trục đều áp cặp này khi vừa bật chia đôi.
+ */
 function applyAdminUrbanSplit(on) {
-  if (!adminMapOn) return;
   if (on) {
     setLevel('urban', { keepView: true });
     showUrbanPlanOnBase(false);
     setClassicSplitSides();
     return;
   }
-  showUrbanPlanOnBase(adminColumn === 'QH');
+  if (adminMapOn && adminTabId() === 'dothi') showUrbanPlanOnBase(adminColumn === 'QH');
 }
 
 function enterAdminMap() {
@@ -1733,14 +2393,16 @@ function enterAdminMap() {
   if (urban && adminUrbanHeld == null) adminUrbanHeld = urban.checked;
   // setLevel('urban') tắt QHC 1/25.000 (và các cấp QH khác) đang bị giữ từ trục B.
   setLevel('urban', { keepView: true });
-  if (isSplitOn()) applyAdminUrbanSplit(true);
-  else showUrbanPlanOnBase(false);
+  if (isSplitOn() && adminTabId() === 'dothi') applyAdminUrbanSplit(true);
+  else syncAdminClassMaps();
   refreshSplitPair();
 }
 
 function leaveAdminMap() {
   adminMapOn = false;
   adminColumn = 'HT';
+  setDvhcLayer(false);
+  setDvhcClassVisible(false);
   if (adminUrbanHeld === false) setUrbanLayer(false);
   else showUrbanPlanOnBase(false);
   adminUrbanHeld = null;
@@ -1760,6 +2422,7 @@ function placeIsoRadius() {
 }
 
 function releaseAdminAnchor() {
+  clearDvhcMulti({ paint: false });
   const area = getAreaFilter();
   if (!area || area.type !== 'tp') setAreaFilter({ ...AREA_TP }, 'axis');
   clearWardHighlight();
@@ -1769,18 +2432,34 @@ function releaseAdminAnchor() {
 
 function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}) {
   if (!AXES.some(a => a.id === id)) return;
+  const prevAxis = browseState().axis;
   if (id !== 'hanhchinh') {
     leaveAdminMap();
     releaseAdminAnchor();
-  } else enterAdminMap();
+  } else {
+    enterAdminMap();
+    // Mặc định tắt tem tên phường/xã khi mới vào A (nút Aa Lớp nền); bật lại thì pane 650 nằm trên lớp A.
+    // Không import basemap (tránh cache module cũ / vòng import làm đen trang).
+    if (prevAxis !== 'hanhchinh') {
+      document.body.classList.add('ward-names-off');
+      const btn = document.getElementById('btnWardNames');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    }
+  }
   if (id === 'quyhoach') ensurePlanTab('qhc25');
   placeIsoRadius();
   setBrowseState({ axis: id }, { url });
+  setMagMenu(false);
   openingAxis = true;
-  document.querySelector(`[data-main-tab="${id}"]`)?.click();
+  syncMainPane(id);
   openingAxis = false;
   if (openPanel) document.dispatchEvent(new CustomEvent(RIGHT_TAB_EVENT, { detail: { tab: 'tabLayers', open: true } }));
   paint();
+  // Mag menu / vuốt track / dock gọi showAxis trực tiếp, không luôn có qh:axis-tab — vẫn nạp sheet+ranh F.
+  if (id === 'dautu') ensureDauTuAxis();
   scheduleSave();
   syncAdminBrowseClass();
   if (id === 'hanhchinh' && !keepCamera) requestAnimationFrame(() => centerOnCity({ animate: false }));
@@ -1850,8 +2529,8 @@ function showDauTuTab(id) {
 }
 
 function initDauTuTabs() {
-  // Mặc định hiện pane nhóm đầu; sync từ #dtGroupPick nếu HTML đổi selected.
-  const start = document.getElementById('dtGroupPick')?.value || 'dvtm';
+  // Mặc định «Toàn bộ dự án» (value=all); sync từ #dtGroupPick nếu HTML đổi selected.
+  const start = document.getElementById('dtGroupPick')?.value || 'all';
   document.querySelectorAll('#axisDauTu [data-dt-pane]').forEach(pane => {
     pane.hidden = pane.dataset.dtPane !== start;
   });
@@ -1866,6 +2545,8 @@ function initDauTuTabs() {
 export function initChuyenNganh() {
   if (booted || !document.getElementById('axisHanhChinh')) return;
   booted = true;
+  document.addEventListener('qh:qhc-raster-ready', () => paintQhc25Htkt());
+  document.addEventListener('qh:project-list-painted', () => paintProjectHtktHosts());
   document.addEventListener('qh:axis-all-paint', () => {
     paintAxisAll();
     paintForeignAxes();
@@ -1874,8 +2555,14 @@ export function initChuyenNganh() {
     const btn = e.target.closest('[data-axis-foreign]');
     if (!btn) return;
     const id = btn.dataset.axisForeign;
-    if (!AXIS_LETTER[id] || id === browseState().axis) return;
-    clearAxisLayers(id);
+    const tabId = btn.dataset.axisForeignTab || '';
+    if (!AXIS_LETTER[id]) return;
+    if (tabId) clearAxisSubTab(id, tabId);
+    else {
+      // Chip cả trục chỉ tắt trục khác; tab con mới được tắt trên trục đang xem.
+      if (id === browseState().axis) return;
+      clearAxisLayers(id);
+    }
     paintForeignAxes();
     paintAxisAll();
   });
@@ -1908,9 +2595,18 @@ export function initChuyenNganh() {
       if (browseState().axis === 'hanhchinh') {
         adminColumn = mode;
         if (getViewMode() !== 'HT') setViewMode('HT');
-        // Đang chia đôi: giữ cặp đô thị HT|QH trên hai bản đồ; cột HT/QH chỉ đổi danh sách.
-        showUrbanPlanOnBase(mode === 'QH' && !isSplitOn());
+        setDvhcClassMode(mode === 'QH' ? 'QH' : 'HT');
+        // Đang chia đôi + tab Đô thị: giữ cặp đô thị HT|QH; cột HT/QH đổi danh sách + lớp ĐVHC.
+        if (adminTabId() === 'dothi' && !isSplitOn()) {
+          showUrbanPlanOnBase(mode === 'QH');
+        } else if (adminTabId() === 'dothi' && isSplitOn()) {
+          showUrbanPlanOnBase(false);
+        } else {
+          showUrbanPlanOnBase(false);
+        }
+        paintAdminList();
         paintViewSwitch();
+        document.dispatchEvent(new CustomEvent('qh:legend-sync'));
         return;
       }
       setViewMode(mode);
@@ -1927,6 +2623,7 @@ export function initChuyenNganh() {
       if (next !== archTab) {
         archTab = next;
         paintKienTruc();
+        paintForeignAxes();
       }
       return;
     }
@@ -1984,8 +2681,10 @@ export function initChuyenNganh() {
         btn.setAttribute('aria-selected', String(on));
       });
       document.querySelectorAll('[data-admin-pane]').forEach(pane => { pane.hidden = pane.dataset.adminPane !== id; });
+      if (id !== 'dvhc') clearDvhcMulti({ paint: true });
       syncAdminBrowseClass();
-      if (id === 'dothi') document.dispatchEvent(new CustomEvent('qh:legend-open', { detail: { set: 'URBAN' } }));
+      syncAdminClassMaps();
+      paintForeignAxes();
       return;
     }
     const waterPlant = e.target.closest('[data-cnu-plant]');
@@ -2038,6 +2737,29 @@ export function initChuyenNganh() {
       applyLayerQuery();
       return;
     }
+    const htktNetEdit = e.target.closest('[data-htkt-net-edit]');
+    if (htktNetEdit) {
+      const host = htktNetEdit.closest('[data-scheme-htkt]');
+      const sector = htktNetEdit.dataset.htktNetEdit;
+      const tenQH = host?.dataset.tenQh || '';
+      const phase = host?.dataset.phase === 'HT' ? 'HT' : 'QH';
+      if (tenQH && sector) editProjectNetForSector(tenQH, sector, phase);
+      return;
+    }
+    const htktFold = e.target.closest('[data-htkt-fold]');
+    if (htktFold) {
+      const host = htktFold.closest('[data-scheme-htkt]');
+      const sector = htktFold.dataset.htktFold;
+      const slug = host?.dataset.slug || '';
+      const kind = host?.dataset.kind === 'hien-trang' ? 'hien-trang' : 'quy-hoach';
+      if (slug && sector) {
+        const key = projectHtktKey(slug, kind, sector);
+        if (projectHtktOpen.has(key)) projectHtktOpen.delete(key); else projectHtktOpen.add(key);
+        paintSchemeHtkt(host);
+        applyLayerQuery();
+      }
+      return;
+    }
     const capBtn = e.target.closest('[data-cs-open]');
     if (capBtn) {
       const slug = capBtn.dataset.csOpen;
@@ -2045,12 +2767,30 @@ export function initChuyenNganh() {
       paint();
       return;
     }
+    const sortBtn = e.target.closest('[data-dvhc-sort]');
+    if (sortBtn) {
+      const key = sortBtn.dataset.dvhcSort;
+      if (key === dvhcSortKey) dvhcSortDir *= -1;
+      else {
+        dvhcSortKey = key;
+        // Tên A→Z; dân số / diện tích / loại: lớn → nhỏ lần bấm đầu.
+        dvhcSortDir = key === 'name' ? 1 : -1;
+      }
+      paintAdminList();
+      return;
+    }
     const kvBtn = e.target.closest('[data-kv]');
     if (kvBtn) {
       const area = parseKv(kvBtn.dataset.kv) || { ...AREA_TP };
-      setAreaFilter(area, 'user');
-      if (area.type === 'xa') focusWard(areaLabel(area));
-      else if (area.type === 'tp') focusWard(DVHC_CITY.name);
+      const name = area.type === 'tp' ? DVHC_CITY.name : areaLabel(area);
+      // Tab ĐVHC: Shift+click thêm/bớt như chọn nhiều lô; tab khác giữ chọn một.
+      if (isDvhcBrowse()) {
+        selectDvhcName(name, { zoom: true, shift: isShiftClick(e) });
+      } else {
+        setAreaFilter(area, 'user');
+        if (area.type === 'xa') focusWard(name);
+        else if (area.type === 'tp') focusWard(DVHC_CITY.name);
+      }
       return;
     }
   });
@@ -2102,11 +2842,41 @@ export function initChuyenNganh() {
       paintAxisAll();
       return;
     }
+    if (e.target.id === 'chk_gt25' || e.target.hasAttribute?.('data-gt25-head')) {
+      if (!gt25HeadApplying) setGt25Head(!!e.target.checked);
+      if (e.target.checked) {
+        gt25ChildrenOpen = true;
+        paintGt25Children();
+        publishSectorLegend(true, QHC25_GT_SECTOR);
+      }
+      return;
+    }
     const layerId = e.target.closest('[data-cn-layer]')?.dataset.cnLayer;
     if (layerId) {
       const layer = getLayers().find(l => l.id === layerId);
-      if (layer) setLayerOn(layer, e.target.checked, { frame: e.target.checked && !layer.bind });
+      // Lớp GIS giao thông QHC 1/25.000 phủ cả TP: tick con không fitBounds (giữ khung đang xem).
+      const gtQhc25Child = layer?.sector === QHC25_GT_SECTOR
+        && !!e.target.closest('#gt25Children, #qhc25HtktHt, #qhc25HtktQh');
+      if (layer) setLayerOn(layer, e.target.checked, {
+        frame: e.target.checked && !layer.bind && !gtQhc25Child && !gt25CanvasKind(layer)
+      });
+      if (e.target.closest('#gt25Children')) syncGt25Head();
       if (e.target.checked && layer) publishSectorLegend(true, layer.sector);
+      return;
+    }
+    const htktSector = e.target.closest('[data-htkt-sector]');
+    if (htktSector) {
+      const id = htktSector.dataset.htktSector;
+      const host = htktSector.closest('[data-scheme-htkt]');
+      const slug = host?.dataset.slug || '';
+      const level = host?.dataset.level || '';
+      const kind = host?.dataset.kind === 'hien-trang' ? 'hien-trang' : 'quy-hoach';
+      const rows = schemeSectorLayers(id, level, slug, kind);
+      const turnOn = e.target.checked;
+      if (turnOn && slug) projectHtktOpen.add(projectHtktKey(slug, kind, id));
+      rows.forEach((l) => setLayerOn(l, turnOn));
+      if (host) paintSchemeHtkt(host);
+      if (turnOn) publishSectorLegend(true, rows[0]?.sector || id);
       return;
     }
     const qhc25Sector = e.target.closest('[data-qhc25-sector]');
@@ -2117,9 +2887,23 @@ export function initChuyenNganh() {
         : host?.id === 'qhc25HtktQh' ? 'quy-hoach'
           : qhc25PhaseKind();
       const rows = qhc25SectorLayers(id, kind);
-      if (e.target.checked) qhc25OpenSectors.add(id);
-      rows.forEach(l => setLayerOn(l, e.target.checked));
-      if (e.target.checked && rows[0]) publishSectorLegend(true, rows[0].sector);
+      const turnOn = e.target.checked;
+      if (turnOn) qhc25OpenSectors.add(id);
+      // Tick ngành chỉ bật/tắt vector. QH giao thông: cascade qua group #chk_gt25. Raster độc lập.
+      if (id === QHC25_GT_SECTOR && kind === 'quy-hoach') {
+        if (turnOn) {
+          gt25ChildrenOpen = true;
+          qhc25OpenSectors.add(id);
+          paintQhc25Htkt();
+        }
+        setGt25Head(turnOn);
+        paintQhc25Htkt();
+        if (turnOn) publishSectorLegend(true, QHC25_GT_SECTOR);
+        return;
+      }
+      rows.forEach(l => setLayerOn(l, turnOn));
+      paintQhc25Htkt();
+      if (turnOn) publishSectorLegend(true, rows[0]?.sector || id);
       return;
     }
     const schemeEl = e.target.closest('[data-cn-scheme]');
@@ -2138,8 +2922,11 @@ export function initChuyenNganh() {
     axisBeforeUrban = null;
     const openPanel = !!e.detail?.openPanel;
     const keepCamera = e.detail?.keepCamera !== false;
+    // Đổi trục / giữ trục từ menu chuột phải: không bao giờ xổ droplist A–F.
+    setMagMenu(false);
     // Đã đúng trục: vẫn mở panel lớp nếu menu chuột phải yêu cầu.
     if (browseState().axis === id) {
+      syncMainPane(id);
       if (openPanel) {
         document.dispatchEvent(new CustomEvent(RIGHT_TAB_EVENT, { detail: { tab: 'tabLayers', open: true } }));
       }
@@ -2157,7 +2944,8 @@ export function initChuyenNganh() {
     if (level === 'urban') {
       if (browseState().axis !== 'hanhchinh') axisBeforeUrban = browseState().axis;
       levelTab = true;
-      showAxis('hanhchinh', { url: false });
+      // keepView: bỏ chọn đồ án quay về đô thị — không centerOnCity.
+      showAxis('hanhchinh', { url: false, keepCamera: !!e.detail?.keepView });
       document.querySelector('[data-admin-tab="dothi"]')?.click();
       return;
     }
@@ -2197,6 +2985,7 @@ export function initChuyenNganh() {
     else noteUrbanFocus(`gp:${d.id}`, !!d.city || d.id === 'hue');
   });
   document.addEventListener('cadparcels:loaded', () => { paint(); paintMatrix(); });
+  document.addEventListener('sotay:validity', () => { paint(); });
   onFacet(() => paint());
   document.getElementById('cnMatrix')?.addEventListener('toggle', (e) => { if (e.target.open) paintMatrix(); });
 
@@ -2217,7 +3006,10 @@ export function initChuyenNganh() {
     setTimeout(() => { swiped = false; }, 0);
   });
   track?.addEventListener('click', (e) => {
-    if (openingAxis || magGoing) return;
+    if (openingAxis) {
+      setMagMenu(false);
+      return;
+    }
     if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); return; }
     const tab = e.target.closest('[data-main-tab]');
     if (!tab) return;
@@ -2308,8 +3100,12 @@ export function initChuyenNganh() {
     paintXahoiList();
     applyLayerQuery();
   });
+  let splitWasOn = false;
   onViewChange(({ view, split }) => {
-    if (adminMapOn && split) {
+    const justOn = !!split && !splitWasOn;
+    splitWasOn = !!split;
+    // Vừa bật chia đôi (mọi trục): mặc định cặp đô thị HT|QH. Trục A đang chia đôi: giữ khóa mỗi lần đổi view.
+    if (justOn || (adminMapOn && split)) {
       applyAdminUrbanSplit(true);
       paintViewSwitch();
       return;
@@ -2343,6 +3139,6 @@ export function initChuyenNganh() {
     paint();
   }).catch(err => {
     ready = true;
-    console.warn('Bốn trục', err);
+    console.warn('Sáu trục', err);
   });
 }

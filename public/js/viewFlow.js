@@ -6,16 +6,17 @@
 //      đã có QHC / QHPK / QHCT, bấm vùng đồ án để mở; vùng QHC đô thị TT Huế 2045 → QHC 1/10.000 và mở lô.
 //      Bấm nền ngoài mọi đô thị thì bỏ chọn.
 //    - QHC 1/25.000: chỉ xem / bấm vùng; bấm bản đồ không đổi địa bàn. Đang xem một địa điểm thì chỉ vùng chức năng, không nét ranh, không phóng ra toàn thành phố.
-//    - QHC 1/10.000: ranh + tên mọi đồ án QHC đang bật (kể cả ngoài vùng trung tâm). Droplist phóng khung nếu còn đồ án ngoài màn hình, không phóng riêng vào trung tâm. Đang tra cứu một địa điểm thì giữ khung, mở thẳng lô.
+//    - QHC 1/10.000: mở lô sử dụng đất trung tâm + ranh/tên đồ án QHC khác. Droplist phóng khung nếu còn đồ án ngoài màn hình,
+//      không phóng riêng vào trung tâm. Đang tra cứu một địa điểm thì giữ khung. Bấm ngoài vùng lõi tạm thu lô về đường bao;
 //      bấm nền ngoài đồ án đang mở thì về tổng quan; bấm lô tra cứu; panel phải lọc QHPK trong vùng lõi;
 //      chọn phường lõi giữ lớp, phường ngoài vùng lõi sang QHPK.
-//    - QHPK 1/2.000: ranh mọi đồ án; bấm ranh hoặc tick một đồ án trong panel mới tải lô đồ án đó.
-//      Ranh điều chỉnh cục bộ và khu vực đã có QHCT chỉ hiện khi đang mở một đồ án, trong phạm vi đồ án đó.
-//      Chọn phường: vẫn chỉ ranh, lô khi tick đồ án (chỉ tiêu panel dưới giữ nguyên).
-//      Esc khi đang chọn đồ án QHPK: bỏ chọn, giữ lớp và khung nhìn, không phóng ra toàn thành phố.
-//    - QHCT 1/500: ranh + tên các đồ án QHCT (planLevelOf), tick hoặc bấm đồ án → chi tiết.
+//    - QHPK 1/2.000: mở tab chỉ ranh; bấm ranh / tên → info; tick → lô phẳng. Không tự mở đồ án tại tâm.
+//      Đang info: bấm ranh / nền trong B cùng cấp → chọn B (trySwitch); Esc / × / bấm ngoài → chỉ ranh.
+//      Bấm lô: sang chế độ lô phẳng. Quay lại info: bấm tên trong list (không tự mở từ nền).
+//      Bỏ chọn đồ án (bỏ tick, tắt cả cấp): giữ tâm và mức phóng, không centerOnCity.
+//    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên như QHPK (không tự mở lô theo zoom).
 // 3. Mở đồ án (từ danh sách, ranh trên bản đồ hoặc popup): sang lớp QHPK (đồ án QHC mở từ đô thị: QHC 1/10.000; đồ án QHCT:
-//    QHCT 1/500), thông tin đồ án thay panel dưới; thoát về địa bàn đang chọn, hoặc về lớp đã mở đồ án.
+//    QHCT 1/500), thông tin đồ án thay panel dưới. Thoát về lớp gốc nếu có, giữ nguyên khung nhìn.
 // 4. Chọn lại Thành phố Huế: giữ lớp đang xem, tắt các lớp phụ, panel dưới giữ nguyên để xem chỉ tiêu toàn TP.
 // Bản đồ hiện trạng (lật sang hoặc nửa trái khi so sánh): bấm nền khi nhìn rộng → chọn phường.
 import { state } from './state.js';
@@ -23,8 +24,8 @@ import { map, highlightWardBoundary, wardNameAt } from './mapEngine.js';
 import { planMap, setSplit, isSplitOn, getViewMode, setViewMode } from './planMap.js';
 import { WARD_SELECT_EVENT, selectWardDetail } from './uiComponents.js';
 import { closeProjectView, PROJECT_VIEW_EXIT_EVENT } from './projectReview.js';
-import { revealWardProjects, clearProjectFocus, projectContains, openInspectProjects, stashInspectView, revealLotsCovering } from './projectLayer.js';
-import { LOTS_PROGRESS_EVENT, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { revealWardProjects, clearProjectFocus, exitProjectToBoundary, projectContains, openInspectProjects, stashInspectView, revealLotsCovering, openLotsAtView, trySwitchProjectAt, tryEnterProjectInfoAt } from './projectLayer.js';
+import { LOTS_PROGRESS_EVENT, PROJECT_INFO_EVENT, PLACE_DETAIL_ZOOM } from './projectFiles.js';
 import { RIGHT_TAB_EVENT, TOOL_START_EVENT } from './utils.js';
 import {
   URBAN_PICK_EVENT, urbanVisionFeature, urbanVisionAt, urbanStatusFeature, urbanStatusAt
@@ -46,7 +47,7 @@ const WARD_PICK_MAX_ZOOM = 14;
 // Hệ thống đô thị: dưới mức này tem công trình, biểu đồ và ranh đồ án không nhận chuột để còn bấm được ranh đô thị
 export const URBAN_DETAIL_ZOOM = 13;
 // Từ mức này trở lên (hoặc đang chọn phường / đồ án) là đang xem một địa điểm, không phải toàn thành phố
-const PLACE_ZOOM = 14;
+const PLACE_ZOOM = PLACE_DETAIL_ZOOM;
 // Tải lô nhanh hơn ngưỡng này thì không hiện thanh tiến độ (tránh nháy)
 const PROGRESS_DELAY_MS = 250;
 // Ký hiệu đô thị (QĐ 756) mở QHC 1/10.000 khi bật lớp đô thị để so sánh ở lớp khác
@@ -58,9 +59,14 @@ function toolBlocksDetailLock() {
   return !!(state.sketchTool || state.adminDrawMode || state.isPickMode || state.activeMeasureType || state.isInspectMode);
 }
 
-/** Lớp Hệ thống đô thị đang xem rộng: click chi tiết (tem, lô, giao thông) nhường cho ranh và ký hiệu đô thị */
+/** Lớp Hệ thống đô thị đang xem rộng: click chi tiết (tem, lô, giao thông) nhường cho ranh và ký hiệu đô thị.
+ *  QH756 là lớp SDĐ mã tỉnh — bấm lô mở thẻ, không khóa theo zoom đô thị. */
+function isUrbanBrowseLevel() {
+  return getLevel() === 'urban';
+}
+
 export function detailClickLocked(m) {
-  if (!m || getLevel() !== 'urban' || toolBlocksDetailLock()) return false;
+  if (!m || !isUrbanBrowseLevel() || toolBlocksDetailLock()) return false;
   return m.getZoom() < URBAN_DETAIL_ZOOM;
 }
 
@@ -71,7 +77,7 @@ function paintDetailLock() {
   const hint = document.getElementById('urbanLockHint');
   if (!hint) return;
   const shown = [map, planMap].filter(m => m && m.getContainer()?.offsetParent);
-  const locked = getLevel() === 'urban' && !toolBlocksDetailLock()
+  const locked = isUrbanBrowseLevel() && !toolBlocksDetailLock()
     && shown.some(m => m.getZoom() < URBAN_DETAIL_ZOOM);
   hint.textContent = locked ? '(phóng tới mức 13 để bấm công trình)' : '';
 }
@@ -108,19 +114,27 @@ function onLevelChange({ level, prev, keepView }) {
   if (prev !== level && !keepFocus && (level === 'qhpk' || level === 'qhct' || level === 'qhc10')) {
     state.lotProjects.clear();
   }
+  // Tab kiểm tra (thửa / vùng đo / ranh dự án F): applyInspectLevel tự hiện lô; không openLotsAtView
+  // (shareOpenProject → revealInList bấm trục B, đóng thẻ dự án đang xem).
+  // QHPK / QHCT: chỉ ranh khi mở tab — không openLotsAtView (tránh tự chọn đồ án giữa khung + treo click).
   if (level === 'qhpk') {
     setQhcPlaceMode(false);
-    if (!state.focusedProject) revealWardProjects(ward);
+    if (!inspectSync && !state.focusedProject) revealWardProjects(ward);
     syncEscHint();
     return;
   }
-  revealWardProjects(ward, { show: false });
+  if (!inspectSync) revealWardProjects(ward, { show: false });
   const place = (level === 'qhc10' || level === 'qhc25') && viewingPlace();
   setQhcPlaceMode(place);
-  if (level === 'qhc10') setCoreOpen(place);
+  if (level === 'qhc10') {
+    // Khớp ô «QH sử dụng đất»: vào cấp 1/10.000 luôn mở lô trung tâm, không chỉ hiện ranh 4 tiểu vùng
+    setCoreOpen(true);
+    if (place && !inspectSync) openLotsAtView('QHC');
+  }
+  // level === 'qhct': không openLotsAtView — cùng luật QHPK (tick / bấm ranh·tên).
   // keepView (bấm QHC 1/25.000 hoặc 1/10.000): giữ nguyên khung nhìn, không phóng ra toàn thành phố.
   // Địa điểm cụ thể: giữ khung. Bấm đô thị trung tâm (không keepView) vẫn phóng tới vùng trung tâm.
-  if (place || level !== 'qhc10' || state.focusedProject || keepView) {
+  if (place || level !== 'qhc10' || state.focusedProject || keepView || inspectSync) {
     syncEscHint();
     return;
   }
@@ -193,14 +207,14 @@ function enterCore({ openLots = false } = {}) {
 const focusOf = (u) => u && focusUrban({ key: `u:${u.id}`, name: u.name, geometry: u.geometry, city: u.city });
 
 function urbanBrowse() {
-  return document.body.classList.contains('dothi-browse') || getLevel() === 'urban';
+  return document.body.classList.contains('dothi-browse') || isUrbanBrowseLevel();
 }
 
 function onUrbanPick({ id, side } = {}) {
   // Tab ĐVHC: chỉ chọn xã/phường — bỏ qua ký hiệu đô thị (đã chuyển sang qh:dvhc-at).
   if (document.body.classList.contains('dvhc-browse')) return;
-  // Tab Đô thị / lớp Hệ thống đô thị: chọn đúng đô thị theo ranh, không nhảy QHC 1/10.000.
-  if (document.body.classList.contains('dothi-browse') || getLevel() === 'urban') {
+  // Tab Đô thị / lớp Hệ thống đô thị / QH756: chọn đúng đô thị theo ranh, không nhảy QHC 1/10.000.
+  if (document.body.classList.contains('dothi-browse') || isUrbanBrowseLevel()) {
     const load = side === 'QH' || document.body.classList.contains('urban-plan-on-base')
       ? urbanVisionFeature(id)
       : urbanStatusFeature(id);
@@ -248,7 +262,8 @@ function enterCity() {
     if (!KEEP.has(el.id)) setChecked(el.id, false);
   });
   setChecked('chk_bound', true);
-  setLevel(getLevel());
+  // Giữ khung: chỉ làm mới lớp phụ / checkbox, không fitCenter khi về TP.
+  setLevel(getLevel(), { keepView: true });
 }
 
 function enterWard(name) {
@@ -292,30 +307,45 @@ function onProjectOpened(e) {
   syncEscHint();
 }
 
-// Bỏ đồ án đang mở, giữ lớp và khung nhìn hiện tại
+// Esc / × / bấm ngoài ranh: bỏ mask+brief và bỏ lô đồ án đang xem → chế độ xem ranh ban đầu.
 function leaveProject() {
   closeProjectView();
-  clearProjectFocus();
+  exitProjectToBoundary();
   revealWardProjects(isCity(state.selectedWard) ? null : state.selectedWard, { show: false });
   syncEscHint();
 }
 
-// Lớp có cấp đồ án (QHC 1/10.000): bấm nền ngoài đồ án đang mở thì thu gọn về tổng quan
+// Bấm nền: info → chuyển đồ án lân cận hoặc thoát; lô phẳng (PE ranh tắt) → vào info nếu trúng ranh.
 function leaveScopeFocus(latlng) {
-  if (state.focusedProject && !projectContains(state.focusedProject, latlng)) leaveProject();
+  if (state.focusedProject) {
+    // Thử switch trước (đồ án nhỏ nhất tại điểm) — không chờ «ngoài» focused, tránh kẹt khi ranh chồng.
+    if (trySwitchProjectAt(latlng)) {
+      syncEscHint();
+      return;
+    }
+    if (!projectContains(state.focusedProject, latlng)) leaveProject();
+    syncEscHint();
+    return;
+  }
+  if (tryEnterProjectInfoAt(latlng)) {
+    syncEscHint();
+    return;
+  }
   if (isCoreOpen() && !coreContains(latlng)) setCoreOpen(false);
   syncEscHint();
 }
 
-// Thoát thông tin đồ án: về lớp gốc (Hệ thống đô thị, QHC 1/10.000) hoặc phường đang chọn / toàn TP. Ranh giữ, lô không tự mở lại.
-// detail.hidden: thoát do bỏ chọn đồ án trong danh sách → đóng thông tin, không hiện lại đồ án của phường
+// Thoát thông tin đồ án: về lớp gốc nếu đồ án mở từ lớp khác, hoặc giữ lớp đang xem.
+// Mọi lối bỏ chọn (bỏ tick, đóng hồ sơ, Esc, tắt cả cấp) giữ tâm và mức phóng.
+// Chọn đồ án vẫn phóng tới ranh (zoomTo). Mở trang vẫn centerOnCity.
+// detail.hidden: thoát do bỏ chọn trong danh sách → đóng thông tin, không hiện lại đồ án của phường
 function onProjectExit(e) {
   const unchecked = !!e?.detail?.hidden;
   if (unchecked) closeProjectView();
   clearProjectFocus();
   const from = levelOrigin();
   if (from && from !== getLevel()) {
-    setLevel(from);
+    setLevel(from, { keepView: true });
     return;
   }
   if (levelScope()) {
@@ -323,7 +353,7 @@ function onProjectExit(e) {
     syncEscHint();
     return;
   }
-  highlightWardBoundary(state.selectedWard, { fitView: true });
+  highlightWardBoundary(state.selectedWard, { fitView: false });
   if (!unchecked) revealWardProjects(isCity(state.selectedWard) ? null : state.selectedWard);
   syncEscHint();
 }
@@ -348,12 +378,13 @@ export function wardFromMapClick(latlng, m) {
   }
   const planSide = !!planMap && m === planMap;
   if (browseState().axis === 'quyhoach') {
-    if (planSide && levelScope()) leaveScopeFocus(latlng);
+    // Mọi bản đồ đang xem cấp có scope (QHPK/QHCT/QHC): PE ranh tắt → chuyển/thoát qua map click.
+    if (levelScope()) leaveScopeFocus(latlng);
     return null;
   }
   if (!planSide) return wardToPick(latlng, m);
   if (levelScope()) leaveScopeFocus(latlng);
-  if (getLevel() === 'urban') pickUrbanAt(latlng, m);
+  if (isUrbanBrowseLevel()) pickUrbanAt(latlng, m);
   return null;
 }
 
@@ -431,9 +462,8 @@ function onEscape(e) {
   }
   if (state.focusedProject) {
     e.preventDefault();
-    // QHPK: chỉ bỏ chọn. Thoát đủ (về lớp gốc, phóng về địa bàn) dành cho đồ án cấp khác và nút đóng panel.
-    if (planLevelOf(state.focusedProject) === 'QHPK') leaveProject();
-    else document.dispatchEvent(new CustomEvent(PROJECT_VIEW_EXIT_EVENT));
+    // Thoát info → xem ranh (bỏ lô đồ án đang chọn), giữ khung nhìn.
+    leaveProject();
     return;
   }
   if (isCoreOpen()) {
@@ -452,7 +482,8 @@ function onEscape(e) {
   }
   if (!isCity(state.selectedWard)) {
     e.preventDefault();
-    selectWardDetail(CITY_NAME);
+    // Esc bỏ chọn phường/xã: giữ tâm và mức phóng (cùng luật Esc đô thị / bỏ đồ án).
+    selectWardDetail(CITY_NAME, { fitView: false });
   }
 }
 

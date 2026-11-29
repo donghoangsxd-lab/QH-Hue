@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
 import {
-  expandPlanWords, projectFullName, placeField, lotHeading, shortLandUse, limitItems, limitsHtml,
+  expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitItems, limitsHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml,
-  dossierButtons, projectValueHtml, pointToken, landToken, parseLotToken
+  dossierButtons, projectValueHtml, pointToken, landToken, parseLotToken,
+  summarizeLotAreas, multiLandCardHtml
 } from '../public/js/lotPopup.js';
+
+assert.equal(lotSymbol('Trung tâm dịch vụ, thương mại CC.B-02', 'CC.B-02'), 'CC.B-02');
+assert.equal(lotSymbol('Đất cây xanh CX14 – QHPK Khu A #3', ''), 'CX14');
+assert.equal(lotSymbol('Trung tâm dịch vụ, thương mại CC.B-02', ''), 'CC.B-02');
+assert.equal(lotSymbol('HT_DAT_DaotaoNC NC.A-05 – QHPK TT phía Nam #401', ''), 'NC.A-05');
+assert.equal(lotSymbol('Đất cây xanh CXCD.01', ''), 'CXCD.01');
+assert.equal(lotSymbol('Đất bãi xe DCX-12', ''), 'DCX-12');
+assert.equal(lotSymbol('HT_DAT_O_Nhomnhao – QHPK TT phía Nam #39', ''), '');
+assert.equal(lotEyebrowLabel('NC.A-05', 'Quy hoạch phân khu'), 'Lô đất ký hiệu NC.A-05');
+assert.equal(lotEyebrowLabel('', 'Quy hoạch phân khu'), 'Quy hoạch phân khu');
+assert.equal(landUseWithSymbol('Đất công cộng - dịch vụ', 'CC.B-02'), 'Đất công cộng - dịch vụ · CC.B-02');
+assert.equal(landUseWithSymbol('Đất ở', ''), 'Đất ở');
+assert.match(landUseBannerHtml(landUseWithSymbol('Đất công cộng - dịch vụ', 'CC.B-02')), /CC\.B-02/);
 
 const kind = 'Công viên khu vực cấp đô thị';
 assert.equal(
@@ -72,6 +86,8 @@ assert.match(regulationsPaneHtml(null), /Chưa gắn quy định/);
 assert.doesNotMatch(regulationsPaneHtml(null), /Tab này sẽ mở/);
 const regs = regulationsPaneHtml({ slug: 'da', docs: [{ role: 'quy-dinh', id: '1', at: 2 }] });
 assert.match(regs, /data-dossier="quy-dinh"/);
+assert.match(regs, /class="lp-reg-btn"/);
+assert.doesNotMatch(regs, /lp-reg-btn lp-dossier|class="lp-reg-btn lp-dossier"/);
 assert.doesNotMatch(regs, /lp-reg-hint|Tab này sẽ mở/);
 
 assert.deepEqual(dossierButtons(null), []);
@@ -92,5 +108,28 @@ const land = landToken('QH', 'QHPK Khu A', 'lô 1');
 assert.equal(parseLotToken(land).file, 'QHPK Khu A');
 assert.equal(parseLotToken(land).id, 'lô 1');
 assert.equal(parseLotToken(''), null);
+
+const mix = summarizeLotAreas([
+  { id: 'O', label: 'Đất ở', areaM2: 600, color: '#f59e0b' },
+  { id: 'CX', label: 'Cây xanh', areaM2: 300, color: '#22c55e' },
+  { id: 'O', label: 'Đất ở', areaM2: 100, color: '#f59e0b' }
+]);
+assert.equal(mix.count, 3);
+assert.equal(mix.totalM2, 1000);
+assert.equal(mix.types.length, 2);
+assert.equal(mix.types[0].id, 'O');
+assert.equal(mix.types[0].count, 2);
+assert.equal(mix.types[0].pct, 70);
+assert.equal(mix.types[1].pct, 30);
+const multi = multiLandCardHtml(mix);
+assert.match(multi, /Đã chọn 3 lô/);
+assert.match(multi, /Tổng hợp sử dụng đất/);
+assert.match(multi, /lp-mix-row/);
+assert.match(multi, /Giữ Shift/);
+assert.match(multi, /Đất ở/);
+assert.match(multi, /Cây xanh/);
+const multiLv = multiLandCardHtml(mix, { eyebrow: 'QHPK 1/2.000 · Đã chọn 3 lô', hint: 'cùng cấp' });
+assert.match(multiLv, /QHPK 1\/2\.000 · Đã chọn 3 lô/);
+assert.match(multiLv, /cùng cấp/);
 
 console.log('lot popup ok');

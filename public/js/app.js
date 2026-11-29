@@ -52,8 +52,10 @@ import {
 import { escapeHtml, setStatusContent, showToast, announceTool, announceFloat, FLOAT_OPEN_EVENT, TOOL_START_EVENT, RIGHT_TAB_EVENT, WARD_PICK_EVENT } from './utils.js';
 import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick } from './viewFlow.js';
 import { initMapLevel, getLevel, setLevel, DEFAULT_LEVEL } from './mapLevel.js';
+import { initChuongTrinh } from './chuongTrinh.js';
 import { initSplitPair } from './splitPair.js';
 import { initQhc2045Layer, qhcClick } from './qhc2045Layer.js';
+import { initQh756SddLayer } from './qh756SddLayer.js';
 import { initQhc25Scale } from './qhc25Scale.js';
 import { initChuyenNganh, consumeDvhcMapClick } from './chuyenNganh.js';
 import { consumeAdminHybridClick } from './adminMapPick.js';
@@ -63,6 +65,8 @@ import { initCadImport } from './cadImportUi.js';
 import { initEntryFlows } from './entryFlows.js';
 import { initProjectLayer } from './projectLayer.js';
 import { initProjectBrief } from './projectBrief.js';
+import { initSchemeSddScan } from './schemeSddScan.js';
+import { initQhcRasterLayer } from './qhcRasterLayer.js';
 import { initProjectReview } from './projectReview.js';
 import { initLocalAdjust } from './localAdjust.js';
 import { initAdjustLayer } from './adjustLayer.js';
@@ -87,7 +91,7 @@ import { initLotOver } from './lotOver.js';
 import { initViolateLayer } from './violateLayer.js';
 import { initApartmentLayer } from './apartmentLayer.js';
 import { initParcelInfra } from './parcelInfra.js';
-import { initInvestLayer, primeInvestLoad } from './investLayer.js';
+import { initInvestLayer } from './investLayer.js';
 import { initCatalogTable } from './catalogTable.js';
 import { initTerrainLayer } from './terrainLayer.js';
 import { initTerrainProfile, syncTerrainProfile } from './terrainProfile.js';
@@ -104,6 +108,7 @@ import { initOverview } from './overview.js';
 import { initMobileShell } from './mobileShell.js';
 import { initRiskLayer } from './riskLayer.js';
 import { initUrbanAreaLayer, refreshUrbanAreaLayer, urbanAreaReady } from './urbanAreaLayer.js';
+import { initDvhcClassLayer, refreshDvhcClassLayer } from './dvhcClassLayer.js';
 import { initLayerDecisions } from './layerDecisions.js';
 import { initBasemapUi } from './basemap.js';
 import { hasSharedCamera, initViewLink } from './viewLink.js';
@@ -168,8 +173,6 @@ function initLayerMainTabs() {
   tabs.forEach(btn => btn.addEventListener('click', () => {
     const id = btn.dataset.mainTab;
     show(id);
-    // Hiện thanh tải F ngay khi pane mở (trước sự kiện axis-tab / fetch).
-    if (id === 'dautu') primeInvestLoad();
     if (btn.dataset.axisSync === '0') {
       delete btn.dataset.axisSync;
       return;
@@ -387,7 +390,7 @@ export async function submitInfraPoint(prefix, extra = {}) {
 const VIEW_TITLES = {
   QH: 'BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ',
   HT: 'BẢN ĐỒ HIỆN TRẠNG THÀNH PHỐ HUẾ',
-  split: 'SO SÁNH HIỆN TRẠNG – QUY HOẠCH THÀNH PHỐ HUẾ'
+  split: 'SO SÁNH HỆ THỐNG ĐÔ THỊ HIỆN TRẠNG – QUY HOẠCH'
 };
 const TITLE_OFF_KEY = 'qhhue_title_off';
 function initMapTitle() {
@@ -604,6 +607,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initBottomPanelEvents();
   initViewFlow();
   initMapLevel();
+  initChuongTrinh();
   // Sau khi máy chủ ghi Sheet (nhập file, ghi dấu nhắc phường): tải lại dữ liệu và làm mới bản đồ, bảng
   const reloadAfterSheetWrite = async () => {
     try { await loadInfraData(); } catch (err) { showToast('Chưa tải lại được dữ liệu. Vui lòng tải lại trang sau ít phút.', 'error'); return; }
@@ -617,6 +621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initEntryFlows({ submitInfraPoint, updateRadiusPreview });
   initProjectLayer({ onDeleted: reloadAfterSheetWrite });
   initProjectBrief();
+  initSchemeSddScan();
   initProjectReview();
   initLocalAdjust();
   initAdjustLayer();
@@ -641,8 +646,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   initInvestLayer();
   initCatalogTable();
   initUrbanAreaLayer();
+  initQh756SddLayer();
+  initDvhcClassLayer();
   initLayerDecisions();
   initQhc2045Layer();
+  initQhcRasterLayer();
   initQhc25Scale();
   initQhctLayer();
   document.addEventListener(WARD_PICK_EVENT, (e) => chooseWard(e.detail));
@@ -1037,21 +1045,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (panelBeforeInvestInfo) setRightPanelCollapsed(true);
     panelBeforeInvestInfo = false;
   };
+  // Brief đồ án giữa #mapArea (không dock vào #planBriefSlot / panel B) — tách khỏi thẻ lô trong #planInfoSlot.
   const syncPlanBriefDock = () => {
     const slot = document.getElementById('planBriefSlot');
     const brief = document.getElementById('projectBrief');
     const host = document.getElementById('mapArea');
-    if (!slot || !brief) return;
-    const dock = planningPaneOn() && !brief.hidden;
-    if (dock) {
-      document.body.classList.add('plan-brief-open');
-      slot.hidden = false;
-      if (brief.parentElement !== slot) slot.appendChild(brief);
-      return;
+    if (!brief) return;
+    const open = !brief.hidden;
+    document.body.classList.toggle('plan-brief-open', open && planningPaneOn());
+    if (host && brief.parentElement !== host && !document.body.classList.contains('phone-info-dock')) {
+      host.appendChild(brief);
     }
-    document.body.classList.remove('plan-brief-open');
-    if (brief.parentElement === slot && host) host.appendChild(brief);
-    slot.hidden = true;
+    if (slot) slot.hidden = true;
   };
   const syncPlanInfoDock = () => {
     const slot = document.getElementById('planInfoSlot');
@@ -1566,7 +1571,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     setProgress(10, STEP_LABEL.urban);
     // Gọi song song: ranh giới (CDN cache), danh sách công trình, thống kê phường; heatmap chờ danh sách công trình
     const boundaryReady = loadBoundaryLayer().then(renderPlanBoundaries);
-    boundaryReady.then(refreshUrbanAreaLayer).catch(() => {});
+    boundaryReady.then(() => {
+      refreshUrbanAreaLayer();
+      refreshDvhcClassLayer();
+    }).catch(() => {});
     Promise.all([boundaryReady, urbanAreaReady()]).then(() => stepDone('urban'), () => stepDone('urban'));
     const statsReady = ensureWardStats();
     statsReady.catch(() => {});

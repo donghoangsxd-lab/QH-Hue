@@ -29,38 +29,50 @@ const SECTOR_LABEL = Object.fromEntries(SECTORS);
 // Tách camelCase trước khi bỏ dấu: mangLuoiNghiaTrang → «nghia trang».
 // sdd đứng trước hạ tầng để ranh / sử dụng đất không bị nuốt. Thải đứng trước «thoát nước» mưa.
 const RULES = [
-  [/su dung dat|chuc nang|diem chuc nang|khong gian|ranh gioi|dinh vi ranh|chi gioi|danh gia moi truong|danh gia tong hop|lua chon dat|cong trinh ngam|xay dung ngam|dinh huong phat trien|co cau phan lo|phan o quy hoach|moc gioi|hanh lang an toan|cay xanh|quan trac/, 'sdd'],
+  // «Đáng giá» = lỗi chính tả WebGIS; nha / di tich = lớp hiện trạng đặt tên kỹ thuật.
+  // «Công trình_A/L/P» đơn tên = khối kiến trúc/công trình tổng hợp → sdd (không nuốt «Công trình cấp điện…»).
+  [/su dung dat|chuc nang|diem chuc nang|khong gian|ranh gioi|dinh vi ranh|chi gioi|dan[hg]? gia moi truong|danh gia tong hop|phan vung danh gia|lua chon dat|cong trinh ngam|xay dung ngam|xay dung|^nha$|khoi nha|di tich|ton giao|tin nguong|dinh huong phat trien|co cau phan lo|co cau quy hoach|phan o quy hoach|phan khu quy hoach|phan vung quy hoach|tieu khu quy hoach|moc gioi|hanh lang an toan|cay xanh|quan trac|^cong trinh(_[alp])?$/, 'sdd'],
   [/chat thai ran|nghia trang/, 'chat-thai-ran-nghia-trang'],
-  [/thoat nuoc thai|thoat muoc thai|xu ly nuoc thai|vsmt/, 'thoat-nuoc-thai'],
-  [/thong tin|tram thong tin/, 'thong-tin-lien-lac'],
-  [/cap nuoc|dau noi/, 'cap-nuoc'],
-  [/cap dien|phan phoi dien|nang luong|chieu sang|den chieu sang|cot den/, 'cap-dien'],
-  [/giao thong|duong bo|duong sat|duong thuy|cau giao thong|bo via|mat duong|mat cat|tim duong/, 'giao-thong'],
-  [/thoat nuoc|thuy loi|luu vuc|phan luu|huong thoat|chieu cao|tieu thoat|do cao thoat|san nen|dong muc|cao do nen|chuan bi ky thuat|do doc|phan lo san nen|phan o san nen|phan vung san nen|dong chay/, 'san-nen-thoat-mua']
+  // «thoát nữa thải» = lỗi chính tả WebGIS (nữa ← nước).
+  [/thoat nuoc thai|thoat muoc thai|thoat nua thai|xu ly nuoc thai|vsmt/, 'thoat-nuoc-thai'],
+  [/thong tin|tram thong tin|hao ky thuat|tuyen hao/, 'thong-tin-lien-lac'],
+  [/cap nuoc|dau noi|hong cuu hoa|cuu hoa/, 'cap-nuoc'],
+  [/cap dien|phan phoi dien|tram bien ap|bien ap|nang luong|chieu sang|den chieu sang|cot den|tu dien/, 'cap-dien'],
+  [/giao thong|duong bo|duong sat|duong thuy|cau giao thong|\bcau\b|bo via|mat duong|mat cat|tim duong/, 'giao-thong'],
+  [/thoat nuoc|thuy loi|luu vuc|phan luu|huong thoat|chieu cao|tieu thoat|do cao thoat|san nen|dap nen|dong muc|cao do nen|chuan bi ky thuat|do doc|phan lo san nen|phan o san nen|phan vung san nen|dong chay|cong qua duong|ho ga/, 'san-nen-thoat-mua']
 ];
 
 // Slug trùng projects/index.json khi đồ án đã có. Đồ án mới dùng projectSlug(tên).
 const SCHEMES = [
   { slug: 'qhc-do-thi-thua-thien-hue-1-25-000-99f3eaf1', catalogScheme: 'qhc-hue-2045', name: 'QHC đô thị Thừa Thiên Huế 1/25.000', level: 'QHC', mapid: 21817, scale: 25000, parent: null, overrides: [], priority: 1, gcs: 'add' },
   { slug: 'qhc-do-thi-trung-tam-thua-thien-hue-1-10-000-9406ec72', catalogScheme: 'qhc-trung-tam', name: 'QHC đô thị trung tâm Thừa Thiên Huế 1/10.000', level: 'QHC', mapid: 21817, scale: 10000, parent: null, overrides: [], priority: 1, gcs: 'add' },
-  { slug: 'qhc-tt-phu-loc-19e96a86', name: 'QHC TT Phú Lộc', level: 'QHC', mapid: 20674, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', area: { type: 'xa', code: 'phu-loc' }, taskDecision: '3134/QĐ-UBND', taskDecisionDate: '2019-12-16', decision: '1101/QĐ-UBND', decisionDate: '2020-04-17', authority: 'UBND tỉnh' },
+  { slug: 'qhc-tt-phu-loc-19e96a86', name: 'QHC TT Phú Lộc', level: 'QHC', mapid: 20674, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', catalogScheme: 'qhc-phu-loc', area: { type: 'xa', code: 'phu-loc' }, taskDecision: '3134/QĐ-UBND', taskDecisionDate: '2019-12-16', decision: '1101/QĐ-UBND', decisionDate: '2020-04-17', authority: 'UBND tỉnh' },
   { slug: 'qhc-khe-tre-4a4803cd', name: 'QHC Khe Tre', level: 'QHC', mapid: 20778, scale: 2000, parent: null, overrides: [], priority: 1, gcs: 'exists', catalogScheme: 'qhc-khe-tre', area: { type: 'dothi', code: 'khe-tre' }, taskDecision: '1022/QĐ-UBND', taskDecisionDate: '2016-05-16', decision: '688/QĐ-UBND', decisionDate: '2020-03-13' },
   { slug: 'qhc-do-thi-moi-vinh-hung-8899f27b', name: 'QHC Đô thị mới Vinh Hưng', level: 'QHC', mapid: 22906, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', area: { type: 'xa', code: 'vinh-loc' }, decision: '193/QĐ-UBND', decisionDate: '2025-01-21', authority: 'UBND thành phố Huế' },
   { slug: KCN, name: 'QHC Khu công nghiệp Phong Điền', level: 'QHC', mapid: 22880, scale: null, parent: PHONG_DIEN, overrides: [PHONG_DIEN], overrideArea: 'ranh KCN', priority: 2, gcs: 'add', area: { type: 'dothi', code: 'phong-dien' }, boundaryFile: `data/chuyen-nganh/${KCN}/sdd/quy-hoach/ranh-gioi-quy-hoach-a.geojson` },
-  { slug: PHONG_DIEN, name: 'QHC Đô thị Phong Điền đến năm 2030 tầm nhìn đến năm 2045', level: 'QHC', mapid: null, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', skipLayers: true },
+  { slug: PHONG_DIEN, name: 'QHC Đô thị Phong Điền đến năm 2030 tầm nhìn đến năm 2045', level: 'QHC', mapid: 20710, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', catalogScheme: 'qhc-phong-dien', area: { type: 'dothi', code: 'phong-dien' } },
   { slug: 'qhc-chan-may-lang-co-a44cfad0', name: 'QHC Chân Mây - Lăng Cô', level: 'QHC', mapid: 23935, scale: null, parent: null, overrides: [], priority: 1, gcs: 'exists', catalogScheme: 'qhc-chan-may', area: { type: 'dothi', code: 'chan-may' } },
   { slug: 'qhc-xa-thuong-long-3f2c4da4', name: 'QHC xã Thượng Long', level: 'QHC', mapid: 20797, scale: 10000, sourceScale: 25000, homeLevel: 'QHC10', parent: null, overrides: [], priority: 1, gcs: 'exists', area: { type: 'xa', code: 'long-quang' }, authority: 'UBND huyện Nam Đông, tỉnh Thừa Thiên Huế' }
 ];
 
 // Không có thư mục LOP. Bản vẽ mạng lưới đã nằm trên GCS (đồ án), chỉ ngành giao thông, quy hoạch.
+// GT Chân Mây đã nằm trong catalog import (đường bộ / đường sắt). Bản gộp rút gọn phục vụ đồ án cũ:
 const EXTERNAL_LAYERS = [
   {
     sector: 'giao-thong', scale: null, status: 'quy-hoach', scheme: 'qhc-chan-may-lang-co-a44cfad0', level: 'QHC',
-    name: 'Quy hoạch giao thông', geomType: 'Mixed', featureCount: 773,
+    name: 'Quy hoạch giao thông', geomType: 'Mixed', featureCount: 173,
     fields: ['ten', 'loai', 'capDuong', 'loGioi', 'matCat'],
-    file: 'https://storage.googleapis.com/hue-infra-data-us/projects/qhc-chan-may-lang-co-a44cfad0/qh-giao-thong.json',
+    file: 'data/qhc-chan-may/giaothong.json',
     bbox: [107.799193, 16.158494, 108.202886, 16.377232],
     area: { type: 'dothi', code: 'chan-may' }, mapid: 23935
+  },
+  {
+    sector: 'giao-thong', scale: null, status: 'quy-hoach', scheme: 'qhc-tt-phu-loc-19e96a86', level: 'QHC',
+    name: 'Quy hoạch giao thông', geomType: 'Mixed', featureCount: 204,
+    fields: ['ten', 'loai', 'capDuong', 'loGioi', 'matCat'],
+    file: 'data/qhc-phu-loc/giaothong.json',
+    bbox: [107.82, 16.25, 107.92, 16.32],
+    area: { type: 'xa', code: 'phu-loc' }, mapid: 20674
   }
 ];
 
@@ -521,7 +533,7 @@ function docOf(manifest, heavy) {
   nameOf['qhc-trung-tam'] = 'QHC đô thị TTHuế 2045 (Trung tâm)';
   lines.push('# Hạ tầng chuyên ngành');
   lines.push('');
-  lines.push('Bộ dữ liệu hạ tầng chuyên ngành, gắn tab Hạ tầng. Mô hình bốn trục: [docs/bon-truc.md](bon-truc.md). CRS **EPSG:4326**.');
+  lines.push('Bộ dữ liệu hạ tầng chuyên ngành, gắn trục C (Hạ tầng kỹ thuật). Mô hình sáu trục: [docs/bon-truc.md](bon-truc.md). CRS **EPSG:4326**.');
   lines.push('');
   lines.push('Đường dẫn: `data/chuyen-nganh/<scheme>/<sector>/<hien-trang|quy-hoach>/` (GeoJSON đủ thuộc tính, zip shapefile UTF-8, `-ten-truong.txt`). Manifest: `public/data/chuyen-nganh/index.json`. Quan hệ đồ án: `public/data/chuyen-nganh/schemes.json`.');
   lines.push('');
@@ -583,6 +595,8 @@ function docOf(manifest, heavy) {
   lines.push('');
   if (!heavy.length) {
     lines.push('Từng file GeoJSON và zip đều dưới 5 MB, nằm trong git. Không đẩy file lớp lên GCS, không dựng pmtiles. Đồ án chưa có trong `projects/index.json` được thêm dạng mục danh mục (không có ranh lô).');
+    lines.push('Nơi lưu trữ: QHC → dữ liệu tĩnh (repo/Worker), tối đa ~40 đồ án; QHPK (~100) và QHCT (~400) → bucket GCS, không nhét geom đầy đủ vào `public/`.');
+    lines.push('Rút gọn hình học (`turf.simplify`, script `build-qhc-*.mjs`): chỉ QHC ~1/10.000 trở lên thô hơn. QHPK 1/2.000 và QHCT 1/500 không simplify hàng loạt — giữ geom đầy đủ trên bucket. Cắt lô ranh (`SCHEME_EDGE_M` 5 m) không tính là simplify.');
   } else {
     lines.push('File trên 5 MB nằm trên GCS `hue-infra-data-us/chuyen-nganh/v1/`, `Cache-Control: public, max-age=31536000, immutable`. Không dựng pmtiles (chưa có tippecanoe; lớp lớn là polygon sử dụng đất).');
     heavy.forEach((h) => lines.push(`- ${h.file} (geojson ${h.geojson}, zip ${h.zip})`));

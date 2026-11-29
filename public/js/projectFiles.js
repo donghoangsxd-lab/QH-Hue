@@ -15,6 +15,7 @@ import { isLevelPair, sideOf } from './splitPair.js';
 import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
+import { isSchemeArchived } from './schemeValidity.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -47,9 +48,17 @@ export function bindMap(fn, zoom, lotZoomFn) {
   if (lotZoomFn) lotZoom = lotZoomFn;
 }
 
-/** QHPK 1/2.000, chưa chọn phường: ranh bấm được ở mọi zoom. Lô không theo ngưỡng zoom. */
+/** Ngưỡng «đang xem địa điểm» (viewFlow PLACE_ZOOM / QHC openLotsAtView). QHPK không tự mở lô theo ngưỡng này. */
+export const PLACE_DETAIL_ZOOM = 14;
+
+/**
+ * QHPK 1/2.000, chưa chọn phường, chưa mở lô/info: chỉ ranh (bấm ranh·tên / tick mới mở).
+ * Không phụ thuộc zoom — không tự mở lô tại tâm khung.
+ */
 export function qhpkBoundaryOnly() {
-  return getLevel() === 'qhpk' && state.showProjects && !wardScopeName();
+  if (getLevel() !== 'qhpk' || !state.showProjects || wardScopeName()) return false;
+  if (state.focusedProject || state.lotProjects.size > 0) return false;
+  return true;
 }
 
 export function schemeInteriorOn(name) {
@@ -116,7 +125,10 @@ export function projectLotsDrawn(name) {
     if (level === 'qhc10' || level === 'qhct' || level === 'qhpk') {
       if (level === 'qhc10' && kind === 'QHC') {
         if (!lotShown(name)) return false;
-        return name === state.focusedProject || qhcPeerLots(name);
+        // Tick lô phẳng hoặc đang info: hiện lô; qhcPeerLots giữ tra cứu nhiều đồ án.
+        return name === state.focusedProject
+          || state.lotProjects.has(name)
+          || qhcPeerLots(name);
       }
       if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(name) && lotShown(name);
       if (level === 'qhpk' && kind === 'QHPK') return schemeInteriorOn(name);
@@ -145,10 +157,17 @@ function wanted() {
   if (isLevelPair() && planMap) {
     try { bounds = bounds.extend(planMap.getBounds()); } catch (e) { /* bản đồ kia chưa có kích thước */ }
   }
+  // Đồ án hết hiệu lực: chỉ tải lô khi đang mở (focus) hoặc force từ nhóm Lưu trữ.
+  const allowArchived = (tenQH) => {
+    if (!isSchemeArchived(tenQH)) return true;
+    const focus = focusedProjectName();
+    return tenQH === focus || force.has(tenQH);
+  };
   if (isLevelPair() && zoom >= minZoom) {
     const want = new Set([map, planMap].map(m => ({ qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' }[sideOf(m)])).filter(Boolean));
     return state.projectCatalog.filter(p => {
       if (!p || !p.tenQH || p.sheetOnly || !want.has(planLevelOf(p.tenQH))) return false;
+      if (!allowArchived(p.tenQH)) return false;
       if (!schemeInteriorOn(p.tenQH)) return false;
       if (!p.bbox) return true;
       return intersects(p.bbox, bounds);
@@ -159,6 +178,7 @@ function wanted() {
   const wardName = wardScopeName();
   return state.projectCatalog.filter(p => {
     if (!p || !p.tenQH || p.sheetOnly) return false;
+    if (!allowArchived(p.tenQH) && p.tenQH !== focus && !force.has(p.tenQH)) return false;
     if (force.has(p.tenQH)) return state.showLand || !state.hiddenProjects.has(p.tenQH);
     if (p.tenQH === focus) return true;
     if (!isLevelPair()) {
@@ -224,6 +244,7 @@ export function byProjectAreaDesc(a, b) {
 }
 
 // Lớp sử dụng đất + ranh. Bản vẽ hạ tầng (NET_LAYERS) là file riêng projects/<slug>/<key>.json, bật/tắt bổ trợ lớp đất.
+// UI ẩn slot net trống khi catalog đã có cùng ngành (projectLayer.catalogCoversNet).
 // Không gồm ht-dat-hoso, qh-dat-hoso, ranh-hoso: file cũ, không bật thành lớp. Form nhập ghi su-dung-dat, hien-trang, ranh-gioi.
 // Mỗi lớp = 1 file. Khớp LAYER_ROLES / NET_ROLES trong services/projectStore.js.
 export const NET_LAYERS = [
@@ -254,6 +275,8 @@ const LOT_LAYER = { HT: 'hien-trang', QH: 'su-dung-dat' };
 
 // Danh sách đồ án (projectLayer) → bảng thông tin 1 đồ án (projectReview), detail = tenQH
 export const PROJECT_INFO_EVENT = 'qh:project-info';
+/** Bấm lô khi đang info → thoát mask/brief, giữ lô (chế độ phẳng). detail = tenQH của lô. */
+export const PROJECT_TO_LOTS_EVENT = 'qh:project-to-lots';
 
 export const layerKey = (tenQH, key) => `${tenQH}|${key}`;
 export const isLayerHidden = (tenQH, key) => state.hiddenProjectLayers.has(layerKey(tenQH, key));

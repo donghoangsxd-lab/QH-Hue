@@ -1,6 +1,6 @@
 # Hạ tầng chuyên ngành
 
-Bộ dữ liệu hạ tầng chuyên ngành, gắn tab Hạ tầng. Mô hình bốn trục: [docs/bon-truc.md](bon-truc.md). CRS **EPSG:4326**.
+Bộ dữ liệu hạ tầng chuyên ngành, gắn trục C (Hạ tầng kỹ thuật). Mô hình sáu trục: [docs/bon-truc.md](bon-truc.md). CRS **EPSG:4326**.
 
 Đường dẫn: `data/chuyen-nganh/<scheme>/<sector>/<hien-trang|quy-hoach>/` (GeoJSON đủ thuộc tính, zip shapefile UTF-8, `-ten-truong.txt`). Manifest: `public/data/chuyen-nganh/index.json`. Quan hệ đồ án: `public/data/chuyen-nganh/schemes.json`.
 
@@ -700,5 +700,7 @@ QHC Chân Mây – Lăng Cô (mapid 23935) chỉ có quy hoạch giao thông, fi
 ## Lưu trữ
 
 Từng file GeoJSON và zip đều dưới 5 MB, nằm trong git. Không đẩy file lớp lên GCS, không dựng pmtiles. Đồ án chưa có trong `projects/index.json` được thêm dạng mục danh mục (không có ranh lô).
+Nơi lưu trữ: QHC → dữ liệu tĩnh (repo/Worker), tối đa ~40 đồ án; QHPK (~100) và QHCT (~400) → bucket GCS, không nhét geom đầy đủ vào `public/`.
+Rút gọn hình học (`turf.simplify`, script `build-qhc-*.mjs`): chỉ QHC ~1/10.000 trở lên thô hơn. QHPK 1/2.000 và QHCT 1/500 không simplify hàng loạt — giữ geom đầy đủ trên bucket. Cắt lô ranh (`SCHEME_EDGE_M` 5 m) không tính là simplify.
 
 Worker chỉ phục vụ `public/`. `scripts/stage-chuyen-nganh.mjs` symlink từng thư mục đồ án từ `data/chuyen-nganh/` sang `public/data/chuyen-nganh/` (không nhân bản trong git) và bung thành bản sao lúc deploy.

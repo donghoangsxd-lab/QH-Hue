@@ -8,9 +8,10 @@
 //   projects/<slug>/vb-<id>.pdf — văn bản kèm đã duyệt (quyết định đính chính / phê duyệt thêm, quy chế, thuyết minh), tối đa 8 file, cùng decisions.json.
 //   Link ngoài nằm ở projects/decisions.json (kind: link), chỉ gán sau khi máy chủ mở được link.
 //   projects/<slug>/ht-|qh-giao-thong|cap-nuoc|thoat-nuoc|cap-dien.json — bản vẽ hạ tầng riêng đồ án (bật/tắt, chưa nối mạng toàn thành phố).
-//   cho-duyet/<hmac 32 hex>.pdf — PDF quyết định người dùng gửi (tối đa 2 MB). Chỉ mục projects/decision-proposals.json không ghi đường dẫn.
+//   cho-duyet/<hmac 32 hex>.pdf — PDF quyết định / quy định / thuyết minh người dùng gửi (tối đa 2 MB mỗi file). Chỉ mục projects/decision-proposals.json không ghi đường dẫn.
 //   projects/<slug>/quyet-dinh-cho.pdf — đường cũ, chỉ đọc khi duyệt nốt rồi xóa.
 //   projects/<slug>/adjust/<id>.json|.pdf|.scan — điều chỉnh cục bộ. Chỉ quyết định: chưa có json cho đến khi gắn bản vẽ. Chỉ mục projects/adjustments.json (title = tóm tắt).
+//   projects/<slug>/sdd-scans.json + sdd-scan/<id>.webp|jpg|png — ảnh scan bản vẽ SDD (Admin, ≤ 5 MB/tờ, tối đa 8 tờ).
 // File cũ projects/<slug>.json vẫn đọc được cho tới lần ghi tiếp theo, rồi tách vào thư mục và xóa.
 // Slug: bỏ dấu, chữ thường, tối đa 60 ký tự, thêm 8 ký tự SHA-256 của Ten_QH (cùng tên → cùng thư mục).
 // Đồ án chưa chuyển (legacy) vẫn nằm trong cad_parcels.json cho tới khi migrate xong.
@@ -21,7 +22,7 @@ const net = require('net');
 const constants = require('../config/constants');
 const pdfLimits = require('./pdfLimits');
 const gcsWrite = require('./gcsWrite');
-const { pendingDecisionObject } = require('./pdfPaths');
+const { pendingDecisionObject, pendingDocObject, PENDING_DOC_ROLES } = require('./pdfPaths');
 const { adjustSubmitMode } = require('./adjustDraft');
 const { NET_ROLES: BAN_VE_NET_ROLES } = require('./netRoles');
 const { getCadParcels, getRawDataList, invalidateCache } = require('./gcsService');
@@ -379,7 +380,7 @@ const PROPOSAL_FILE = 'quyet-dinh-cho.pdf';
 const STAGED_RE = /^[a-f0-9]{32}$/;
 // Văn bản kèm theo đồ án. id 8 ký tự hex, file projects/<slug>/vb-<id>.pdf
 // quy-dinh = quy chế theo đồ án (file cũ giữ mã này). Kind ChoDuyet quy-che là quy chế kiến trúc theo đơn vị.
-const DOC_ROLES = { 'phe-duyet': 'Quyết định phê duyệt', 'dinh-chinh': 'Quyết định đính chính', 'quy-dinh': 'Quy chế', 'thuyet-minh': 'Thuyết minh' };
+const DOC_ROLES = { 'phe-duyet': 'Quyết định phê duyệt', 'dinh-chinh': 'Quyết định đính chính', 'quy-dinh': 'Quy định quản lý', 'thuyet-minh': 'Thuyết minh' };
 
 function docRoleLabel(role) {
   return DOC_ROLES[role] || '';
@@ -1037,11 +1038,28 @@ function emptyProposals() {
   return { v: 1, items: {} };
 }
 
+function proposalDocsView(docs) {
+  if (!docs || typeof docs !== 'object') return undefined;
+  const out = {};
+  for (const role of PENDING_DOC_ROLES) {
+    const x = docs[role];
+    if (!x || !x.at) continue;
+    out[role] = {
+      name: decisionFileName(x.name),
+      bytes: Number(x.bytes) || 0,
+      at: Number(x.at) || 0
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function proposalView(d) {
+  const docs = proposalDocsView(d && d.docs);
   return {
     name: decisionFileName(d.name),
     bytes: Number(d.bytes) || 0,
-    at: Number(d.at) || 0
+    at: Number(d.at) || 0,
+    ...(docs ? { docs } : {})
   };
 }
 
@@ -1103,16 +1121,62 @@ async function attachProposals(projects) {
   }
 }
 
-async function saveDecisionProposal({ tenQH, fileName, buffer }) {
+async function writePendingPdf(dest, buffer) {
+  await writeBytes(dest, buffer, 'application/pdf');
+  try { await gcsWrite.patchCacheControl(dest, 'private, no-store'); } catch (err) { /* metadata không chặn lần ghi */ }
+}
+
+async function fetchPendingPdf(objectNames, at, fileName) {
+  let status = 404;
+  const names = Array.isArray(objectNames) ? objectNames : [objectNames];
+  for (const objectName of names) {
+    const res = await axios.get(`${publicUrl(objectName)}?v=${at || 0}`, {
+      timeout: 20000,
+      responseType: 'arraybuffer',
+      maxContentLength: pdfLimits.PDF_USER_MAX_BYTES + 4096,
+      validateStatus: () => true
+    });
+    status = res.status;
+    if (res.status === 200) {
+      return { buffer: Buffer.from(res.data), name: decisionFileName(fileName), at: Number(at) || 0 };
+    }
+    if (res.status !== 404) break;
+  }
+  if (status === 404) rejectReview('File quyết định chờ duyệt không còn trên bucket', 404);
+  rejectReview(`Đọc file chờ duyệt lỗi HTTP ${status}`, 502);
+}
+
+async function saveDecisionProposal({ tenQH, fileName, buffer, docs }) {
   if (!pdfOk(buffer, pdfLimits.PDF_USER_MAX_BYTES)) rejectPdf(buffer, pdfLimits.PDF_USER_MAX_BYTES);
   const { name, slug } = await listedProject(tenQH);
   const cur = await readProposals();
   if (cur.data.items && cur.data.items[name]) rejectReview('Đồ án đang có file quyết định chờ admin duyệt', 409);
   const dest = proposalObject(slug);
-  await writeBytes(dest, buffer, 'application/pdf');
-  try { await gcsWrite.patchCacheControl(dest, 'private, no-store'); } catch (err) { /* metadata không chặn lần ghi */ }
+  await writePendingPdf(dest, buffer);
   try { await removeName(legacyProposalObject(slug)); } catch (err) { /* đường cũ không còn */ }
-  const meta = { slug, name: decisionFileName(fileName), bytes: buffer.length, at: Date.now() };
+  const docMetas = {};
+  const list = Array.isArray(docs) ? docs : [];
+  for (const doc of list) {
+    const role = String(doc && doc.role || '');
+    if (!PENDING_DOC_ROLES.has(role)) rejectReview('Loại văn bản kèm không hợp lệ');
+    if (!doc || !doc.buffer) rejectReview('Thiếu file PDF văn bản kèm');
+    if (!pdfOk(doc.buffer, pdfLimits.PDF_USER_MAX_BYTES)) rejectPdf(doc.buffer, pdfLimits.PDF_USER_MAX_BYTES);
+    if (docMetas[role]) rejectReview('Mỗi loại văn bản chỉ gửi một PDF');
+    const docDest = pendingDocObject(slug, role);
+    await writePendingPdf(docDest, doc.buffer);
+    docMetas[role] = {
+      name: decisionFileName(doc.fileName || doc.name),
+      bytes: doc.buffer.length,
+      at: Date.now()
+    };
+  }
+  const meta = {
+    slug,
+    name: decisionFileName(fileName),
+    bytes: buffer.length,
+    at: Date.now(),
+    ...(Object.keys(docMetas).length ? { docs: docMetas } : {})
+  };
   await updateProposals(base => {
     const items = { ...(base.items || {}) };
     if (items[name]) rejectReview('Đồ án đang có file quyết định chờ admin duyệt', 409);
@@ -1122,27 +1186,19 @@ async function saveDecisionProposal({ tenQH, fileName, buffer }) {
   return proposalView(meta);
 }
 
-async function readDecisionProposal(tenQH) {
+async function readDecisionProposal(tenQH, docRole) {
   const name = String(tenQH || '').trim();
   const stored = await readProposals();
   const meta = stored.data.items && stored.data.items[name];
   if (!meta || !meta.at || !SLUG_RE.test(String(meta.slug || ''))) rejectReview('Không có file quyết định chờ duyệt', 404);
-  let status = 404;
-  for (const objectName of proposalNames(meta.slug)) {
-    const res = await axios.get(`${publicUrl(objectName)}?v=${meta.at}`, {
-      timeout: 20000,
-      responseType: 'arraybuffer',
-      maxContentLength: pdfLimits.PDF_USER_MAX_BYTES + 4096,
-      validateStatus: () => true
-    });
-    status = res.status;
-    if (res.status === 200) {
-      return { buffer: Buffer.from(res.data), name: decisionFileName(meta.name), at: Number(meta.at) || 0 };
-    }
-    if (res.status !== 404) break;
+  const role = String(docRole || '');
+  if (role) {
+    if (!PENDING_DOC_ROLES.has(role)) rejectReview('Loại văn bản chờ duyệt không hợp lệ');
+    const doc = meta.docs && meta.docs[role];
+    if (!doc || !doc.at) rejectReview('Không có văn bản kèm chờ duyệt', 404);
+    return fetchPendingPdf(pendingDocObject(meta.slug, role), doc.at, doc.name);
   }
-  if (status === 404) rejectReview('File quyết định chờ duyệt không còn trên bucket', 404);
-  rejectReview(`Đọc file chờ duyệt lỗi HTTP ${status}`, 502);
+  return fetchPendingPdf(proposalNames(meta.slug), meta.at, meta.name);
 }
 
 async function clearProposal(tenQH, fallbackSlug) {
@@ -1150,6 +1206,7 @@ async function clearProposal(tenQH, fallbackSlug) {
   const cur = await readProposals();
   const item = cur.data.items && cur.data.items[name];
   const slug = (item && item.slug) || fallbackSlug || '';
+  const docs = item && item.docs && typeof item.docs === 'object' ? item.docs : {};
   if (item) {
     await updateProposals(base => {
       const items = { ...(base.items || {}) };
@@ -1161,6 +1218,10 @@ async function clearProposal(tenQH, fallbackSlug) {
     for (const objectName of proposalNames(slug)) {
       try { await removeName(objectName); } catch (err) { /* file chưa có */ }
     }
+    for (const role of PENDING_DOC_ROLES) {
+      if (!docs[role]) continue;
+      try { await removeName(pendingDocObject(slug, role)); } catch (err) { /* file chưa có */ }
+    }
   }
   return { slug: slug || '' };
 }
@@ -1170,6 +1231,13 @@ async function approveDecisionProposal(tenQH) {
   const stored = await readProposals();
   const meta = stored.data.items && stored.data.items[name];
   if (!meta || !meta.at || !SLUG_RE.test(String(meta.slug || ''))) rejectReview('Không có file quyết định chờ duyệt', 404);
+  const pendingDocs = [];
+  for (const role of PENDING_DOC_ROLES) {
+    const doc = meta.docs && meta.docs[role];
+    if (!doc || !doc.at) continue;
+    const file = await readDecisionProposal(name, role);
+    pendingDocs.push({ role, fileName: file.name, buffer: file.buffer });
+  }
   const dest = decisionObject(slug);
   let copied = false;
   let bytes = Number(meta.bytes) || 0;
@@ -1203,8 +1271,23 @@ async function approveDecisionProposal(tenQH) {
       tenQH: name, fileName: file.name, buffer: file.buffer, maxBytes: pdfLimits.PDF_USER_MAX_BYTES
     });
   }
+  let docs = [];
+  for (const doc of pendingDocs) {
+    const out = await saveProjectDoc({
+      tenQH: name,
+      role: doc.role,
+      fileName: doc.fileName,
+      buffer: doc.buffer
+    });
+    docs = out.docs || [];
+  }
+  if (!docs.length) {
+    const cur = await readDecisions();
+    const item = cur.data.items && cur.data.items[name];
+    docs = item ? docsView(item) : [];
+  }
   await clearProposal(name, slug);
-  return saved;
+  return { ...saved, docs };
 }
 
 async function rejectDecisionProposal(tenQH) {
@@ -2560,12 +2643,15 @@ function adjustView(it) {
     id: it.id, tenQH: it.tenQH, slug: it.slug, status: it.status, title, summary: title, codes: it.codes || [],
     boundary: it.boundary || null, bbox: it.bbox || null, lots: it.lots || 0, at: it.at || 0, stamp: it.stamp || '',
     sender: it.sender || '', note: it.note || '', verdict: it.verdict || '', pdf: it.pdf || null,
-    scan: it.scan || null, approvedAt: it.approvedAt || 0
+    scan: it.scan || null, approvedAt: it.approvedAt || 0,
+    soTayMa: it.soTayMa || '', dccbId: it.dccbId || ''
   };
 }
 
 /** Hồ sơ mới: đủ ranh + lô, hoặc pdfOnly (chỉ quyết định + tóm tắt, bản vẽ gắn sau). Admin ghi thẳng, người khác vào hàng chờ. */
-async function saveAdjustment({ tenQH, boundary, lots, codes, title, sender, note, verdict, approved, by, pdfOnly, owner }) {
+async function saveAdjustment({
+  tenQH, boundary, lots, codes, title, sender, note, verdict, approved, by, pdfOnly, owner, id: wantId, soTayMa, dccbId
+}) {
   const summary = cleanText(title, 300);
   const bound = pdfOnly ? null : cleanPolygonGeometry(boundary);
   const mode = adjustSubmitMode({
@@ -2582,13 +2668,19 @@ async function saveAdjustment({ tenQH, boundary, lots, codes, title, sender, not
     if (clean.some(l => !l)) throw adjustError('Có lô đất sai hình học hoặc nằm ngoài TP. Huế', 400);
   }
   const { name, slug } = await listedProject(tenQH);
+  const cur = await readAdjustIndex();
   if (!approved) {
-    const cur = await readAdjustIndex();
     if (cur.data.items.filter(x => x.status === 'pending').length >= ADJUST_PENDING_MAX) {
       throw adjustError('Hàng chờ duyệt điều chỉnh cục bộ đang đầy, vui lòng thử lại sau', 503);
     }
   }
-  const id = crypto.randomBytes(8).toString('hex');
+  let id = crypto.randomBytes(8).toString('hex');
+  const pref = String(wantId || '').trim().toLowerCase();
+  if (pref) {
+    if (!ADJUST_ID_RE.test(pref)) throw adjustError('Mã hồ sơ không hợp lệ', 400);
+    if (cur.data.items.some(x => x && x.id === pref)) throw adjustError('Mã hồ sơ điều chỉnh đã có', 409);
+    id = pref;
+  }
   if (mode.mode === 'draw') {
     const text = JSON.stringify({ v: 1, id, tenQH: name, boundary: bound, lots: clean });
     if (text.length > ADJUST_DOC_MAX_CHARS) throw adjustError('Hình ranh và lô đất lớn hơn 1,5 MB, hãy giản lược đỉnh trong CAD', 413);
@@ -2604,11 +2696,51 @@ async function saveAdjustment({ tenQH, boundary, lots, codes, title, sender, not
     boundary: bound, bbox: bound ? bboxOf(bound) : null, lots: clean.length, at, stamp: vnStamp(at),
     sender: cleanText(sender, 80), note: cleanText(note, 300), verdict: cleanText(verdict, 40), pdf: null
   };
+  const ma = cleanText(soTayMa, 32);
+  if (ma) meta.soTayMa = ma;
+  const childId = cleanText(dccbId, 40);
+  if (childId) meta.dccbId = childId;
   if (approved) { meta.approvedAt = at; meta.by = cleanText(by, 120); }
   const who = cleanText(owner, 120).toLowerCase();
   if (who) meta.owner = who;
-  const saved = await updateAdjustIndex(cur => ({ ...cur, items: [...cur.items, meta] }));
+  const saved = await updateAdjustIndex(c => ({ ...c, items: [...c.items, meta] }));
   return { ...adjustView(meta), via: saved.via };
+}
+
+/** Tạo hoặc lấy stub pdfOnly theo id (ĐCCB text → gắn bản vẽ sau). */
+async function ensureAdjustStub({ tenQH, title, id, soTayMa, dccbId, approved, by, owner }) {
+  const want = String(id || '').trim().toLowerCase();
+  if (want && !ADJUST_ID_RE.test(want)) throw adjustError('Mã hồ sơ không hợp lệ', 400);
+  if (want) {
+    const cur = await readAdjustIndex();
+    const hit = cur.data.items.find(x => x && x.id === want);
+    if (hit) {
+      let next = hit;
+      const ma = cleanText(soTayMa, 32);
+      const childId = cleanText(dccbId, 40);
+      if ((ma && hit.soTayMa !== ma) || (childId && hit.dccbId !== childId)) {
+        await updateAdjustIndex(c => ({
+          ...c,
+          items: c.items.map(x => (x.id === want
+            ? { ...x, soTayMa: ma || x.soTayMa || '', dccbId: childId || x.dccbId || '' }
+            : x))
+        }));
+        next = { ...hit, soTayMa: ma || hit.soTayMa || '', dccbId: childId || hit.dccbId || '' };
+      }
+      return { ...adjustView(next), existed: true };
+    }
+  }
+  return saveAdjustment({
+    tenQH,
+    title: title || 'Điều chỉnh cục bộ',
+    pdfOnly: true,
+    id: want || undefined,
+    soTayMa,
+    dccbId,
+    approved: !!approved,
+    by,
+    owner
+  });
 }
 
 /** Gắn ranh + lô vào hồ sơ đã có (thường là hồ sơ mới chỉ có quyết định). Người gửi chỉ gắn khi còn chờ duyệt và chưa có lô. */
@@ -3111,12 +3243,225 @@ async function publishSchemeDraw({ tenQH, kind, features }) {
   rejectReview('Lớp bản vẽ không hợp lệ');
 }
 
+// ============================ ẢNH SCAN SDD ĐỒ ÁN (Admin) ============================
+// projects/<slug>/sdd-scans.json — danh sách tờ; projects/<slug>/sdd-scan/<id>.webp|jpg|png — ảnh đã crop/nén ≤ 5 MB
+const SDD_SCAN_MAX_BYTES = 5 * 1024 * 1024;
+const SDD_SCAN_MAX_ITEMS = 8;
+const SDD_SCAN_ID_RE = /^[a-f0-9]{16}$/;
+
+function schemeSddError(message, status) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+function schemeSddScanObject(slug, id, type) {
+  const ext = type === 'image/png' ? 'png' : type === 'image/jpeg' ? 'jpg' : 'webp';
+  return `projects/${slug}/sdd-scan/${id}.${ext}`;
+}
+
+function sddScansMetaName(slug) {
+  return `projects/${slug}/sdd-scans.json`;
+}
+
+function sddScanType(buffer, maxBytes) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12 || buffer.length > maxBytes) return '';
+  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (buffer[0] === 0x89 && buffer.toString('ascii', 1, 4) === 'PNG') return 'image/png';
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  return '';
+}
+
+function emptySddScans() {
+  return { v: 1, layer: 'sdd', items: [] };
+}
+
+async function resolveSchemeSlug(slugOrName) {
+  const raw = String(slugOrName || '').trim();
+  if (!raw) return null;
+  const cat = await catalog();
+  const hit = cat.projects.find(p => {
+    if (!p || p.deleted || !p.tenQH) return false;
+    const slug = p.slug || projectSlug(p.tenQH);
+    return p.tenQH === raw || slug === raw;
+  });
+  if (!hit) return null;
+  return { slug: hit.slug || projectSlug(hit.tenQH), tenQH: hit.tenQH };
+}
+
+async function readSddScansDoc(slug) {
+  const got = await readJson(sddScansMetaName(slug));
+  if (got.missing || !got.data || got.data.v !== 1 || !Array.isArray(got.data.items)) {
+    return { missing: true, generation: '0', data: emptySddScans() };
+  }
+  return { missing: false, generation: got.generation || '0', data: { v: 1, layer: 'sdd', items: got.data.items } };
+}
+
+async function writeSddScansDoc(slug, mutator) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await readSddScansDoc(slug);
+    const next = mutator({ ...cur.data, items: [...(cur.data.items || [])] });
+    next.v = 1;
+    next.layer = 'sdd';
+    next.saved = Date.now();
+    try {
+      const written = await writeText(sddScansMetaName(slug), JSON.stringify(next), cur.missing ? '0' : (cur.generation || undefined));
+      return { data: next, via: written.via };
+    } catch (err) {
+      if (err.code !== 'GEN' || attempt === 2) throw err;
+    }
+  }
+  throw schemeSddError('Xung đột khi cập nhật danh sách ảnh SDD', 409);
+}
+
+function publicSddItem(it, slug) {
+  if (!it || !it.id) return null;
+  const type = it.type || 'image/webp';
+  return {
+    id: it.id,
+    label: it.label || '',
+    name: it.name || '',
+    bytes: it.bytes || 0,
+    type,
+    at: it.at || 0,
+    w: it.w, h: it.h,
+    tl: it.tl, tr: it.tr, bl: it.bl,
+    mode: it.mode || 'fit',
+    gcps: Array.isArray(it.gcps) ? it.gcps : [],
+    rms: it.rms || 0,
+    opacity: it.opacity == null ? 0.75 : it.opacity,
+    on: it.on !== false,
+    object: schemeSddScanObject(slug, it.id, type),
+    url: `${publicUrl(schemeSddScanObject(slug, it.id, type))}?v=${it.at || 0}`
+  };
+}
+
+async function listSchemeSddScans(slugOrName) {
+  const resolved = await resolveSchemeSlug(slugOrName);
+  if (!resolved || !SLUG_RE.test(resolved.slug)) throw schemeSddError('Không tìm thấy đồ án', 404);
+  const doc = await readSddScansDoc(resolved.slug);
+  return {
+    slug: resolved.slug,
+    tenQH: resolved.tenQH,
+    items: (doc.data.items || []).map(it => publicSddItem(it, resolved.slug)).filter(Boolean)
+  };
+}
+
+/**
+ * Admin: thêm tờ mới (cần buffer + georef) hoặc cập nhật georef / label / opacity / on.
+ * body: { slug|tenQH, id?, fileName, buffer?, georef?, label?, opacity?, on? }
+ */
+async function putSchemeSddScan({ slug: slugIn, tenQH, id, fileName, buffer, georef, label, opacity, on }) {
+  const resolved = await resolveSchemeSlug(slugIn || tenQH);
+  if (!resolved || !SLUG_RE.test(resolved.slug)) throw schemeSddError('Không tìm thấy đồ án', 404);
+  const slug = resolved.slug;
+  let geo = null;
+  if (georef) {
+    geo = cleanGeoref(georef);
+    if (!geo) throw schemeSddError('Thông số định vị ảnh không hợp lệ', 400);
+  }
+  const existingId = id && SDD_SCAN_ID_RE.test(String(id)) ? String(id) : '';
+  let fileMeta = null;
+  let objectName = '';
+
+  if (buffer) {
+    const type = sddScanType(buffer, SDD_SCAN_MAX_BYTES);
+    if (!type) {
+      throw schemeSddError(
+        buffer.length > SDD_SCAN_MAX_BYTES ? 'Ảnh scan lớn hơn 5 MB' : 'Chỉ nhận ảnh WebP, PNG hoặc JPEG',
+        buffer.length > SDD_SCAN_MAX_BYTES ? 413 : 400
+      );
+    }
+    if (!geo) throw schemeSddError('Thiếu thông số định vị khi tải ảnh mới', 400);
+    const curDoc = await readSddScansDoc(slug);
+    if (!existingId && (curDoc.data.items || []).length >= SDD_SCAN_MAX_ITEMS) {
+      throw schemeSddError(`Mỗi đồ án tối đa ${SDD_SCAN_MAX_ITEMS} tờ scan SDD`, 400);
+    }
+    if (existingId && !(curDoc.data.items || []).some(x => x.id === existingId)) {
+      throw schemeSddError('Không có tờ scan này', 404);
+    }
+    const newId = existingId || crypto.randomBytes(8).toString('hex');
+    objectName = schemeSddScanObject(slug, newId, type);
+    try {
+      await gcsWrite.putObject(objectName, buffer, type);
+    } catch (err) {
+      if (err.code === 'NO_SA' || err.status === 401 || err.status === 403) throw schemeSddError('Máy chủ chưa có quyền ghi ảnh lên bucket', 502);
+      throw err;
+    }
+    fileMeta = {
+      id: newId,
+      name: cleanText(fileName, 120) || 'ban-ve-sdd',
+      bytes: buffer.length,
+      type,
+      at: Date.now(),
+      ...geo,
+      georefAt: Date.now(),
+      label: cleanText(label, 40) || '',
+      opacity: opacity == null ? 0.75 : Math.min(1, Math.max(0.05, Number(opacity) || 0.75)),
+      on: on !== false
+    };
+  }
+
+  const saved = await writeSddScansDoc(slug, (cur) => {
+    const items = cur.items || [];
+    if (fileMeta) {
+      const i = items.findIndex(x => x.id === fileMeta.id);
+      if (i >= 0) {
+        const prev = items[i];
+        if (prev.type && prev.type !== fileMeta.type) {
+          gcsWrite.removeObject(schemeSddScanObject(slug, prev.id, prev.type)).catch(() => {});
+        }
+        items[i] = { ...prev, ...fileMeta, label: fileMeta.label || prev.label || '' };
+      } else {
+        if (items.length >= SDD_SCAN_MAX_ITEMS) throw schemeSddError(`Mỗi đồ án tối đa ${SDD_SCAN_MAX_ITEMS} tờ scan SDD`, 400);
+        items.push(fileMeta);
+      }
+      return { ...cur, items };
+    }
+    if (!existingId) throw schemeSddError('Thiếu ảnh hoặc mã tờ', 400);
+    const i = items.findIndex(x => x.id === existingId);
+    if (i < 0) throw schemeSddError('Không có tờ scan này', 404);
+    const next = { ...items[i] };
+    if (geo) Object.assign(next, geo, { georefAt: Date.now() });
+    if (label != null) next.label = cleanText(label, 40);
+    if (opacity != null) next.opacity = Math.min(1, Math.max(0.05, Number(opacity) || next.opacity || 0.75));
+    if (on != null) next.on = !!on;
+    items[i] = next;
+    return { ...cur, items };
+  });
+
+  const it = saved.data.items.find(x => x.id === (fileMeta ? fileMeta.id : existingId));
+  return publicSddItem(it, slug);
+}
+
+async function deleteSchemeSddScan({ slug: slugIn, tenQH, id }) {
+  const resolved = await resolveSchemeSlug(slugIn || tenQH);
+  if (!resolved || !SLUG_RE.test(resolved.slug)) throw schemeSddError('Không tìm thấy đồ án', 404);
+  if (!SDD_SCAN_ID_RE.test(String(id || ''))) throw schemeSddError('Mã tờ không hợp lệ', 400);
+  const slug = resolved.slug;
+  let removed = null;
+  await writeSddScansDoc(slug, (cur) => {
+    const items = cur.items || [];
+    const i = items.findIndex(x => x.id === id);
+    if (i < 0) throw schemeSddError('Không có tờ scan này', 404);
+    removed = items[i];
+    items.splice(i, 1);
+    return { ...cur, items };
+  });
+  if (removed) {
+    try { await gcsWrite.removeObject(schemeSddScanObject(slug, removed.id, removed.type || 'image/webp')); }
+    catch (err) { console.warn('Xóa object scan SDD:', err.message); }
+  }
+  return { ok: true, id };
+}
+
 module.exports = {
   setTransport, projectTitle, projectSlug, splitProjectName, catalog, saveChunk, patchBoundary, patchLand, deleteLot, deleteInfraLots, retypeInfraLot, readLand, landToInfra, unpairInfraLot, linkInfraLots, deleteLayer, deleteProjectFiles, renameProject, publishSchemeDraw,
   saveDecision, saveDecisionLink, reviewDecisionLink, removeDecision, readDecision, layerDecisions, removeLayerDecision,
   saveProjectDoc, removeProjectDoc, docRoleLabel, saveNet, saveKienTrucPdf, saveCtPhapPdf, saveCtPhapAnh, removeCtPhapAnh,
   saveDecisionProposal, readDecisionProposal, approveDecisionProposal, rejectDecisionProposal,
   migratePage, lotsBySlug, legacyLots, wardParcels, applyPhaseParcels, namedPhase,
-  saveAdjustment, attachAdjustDraw, attachAdjustPdf, attachAdjustScan, listAdjustments, listOwnAdjustments, readAdjustment, readAdjustPdf, readAdjustScan,
-  patchAdjustLot, approveAdjustment, removeAdjustment
+  saveAdjustment, ensureAdjustStub, attachAdjustDraw, attachAdjustPdf, attachAdjustScan, listAdjustments, listOwnAdjustments, readAdjustment, readAdjustPdf, readAdjustScan,
+  patchAdjustLot, approveAdjustment, removeAdjustment,
+  listSchemeSddScans, putSchemeSddScan, deleteSchemeSddScan, schemeSddScanObject
 };

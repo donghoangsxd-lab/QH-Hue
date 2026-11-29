@@ -494,9 +494,24 @@ function parcelHtml(p) {
   </div>`;
 }
 
+let highlightGeom = null;
+
 function clearHighlight() {
   highlight?.remove();
   highlight = null;
+  highlightGeom = null;
+}
+
+/** Thửa đang mở (popup hoặc bảng): nguồn nhân bản phác thảo. */
+export function openParcelSketchSource() {
+  const geom = cardState?.geom || highlightGeom;
+  if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) return null;
+  return {
+    geometry: geom,
+    label: cardState?.title || 'Thửa đất',
+    kind: 'parcel',
+    map: cardState?.map || null
+  };
 }
 
 function clearLandFill() {
@@ -725,6 +740,7 @@ function drawHighlight(shape, targetMap) {
     pane.style.pointerEvents = 'none';
   }
   clearHighlight();
+  highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);
   highlight = L.layerGroup([
     L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false }),
     L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT, interactive: false })
@@ -1021,13 +1037,14 @@ export function planLevelsAt(latlng) {
   return task;
 }
 
-/** Chuyển droplist sang B. Quy hoạch, mở panel lớp, bật chế độ xem QH (giữ khung nhìn). */
+/** Chuyển sang B. Quy hoạch, mở panel lớp, bật chế độ xem QH (giữ khung nhìn). Không xổ droplist A–F. */
 function goPlanAxis() {
   const mag = document.getElementById('layerMagMenu');
   if (mag) mag.hidden = true;
   document.dispatchEvent(new CustomEvent('qh:axis-tab', {
     detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
   }));
+  if (mag) mag.hidden = true;
   if (!isSplitOn() && getViewMode() !== 'QH') setViewMode('QH');
 }
 
@@ -1092,8 +1109,11 @@ async function openParcel(latlng, targetMap, opts = {}) {
     let levels = [];
     try { levels = await planLevelsAt(latlng); } catch { levels = []; }
     if (seq !== clickSeq) return false;
+    // Cấp chi tiết nhất còn lô tại điểm (QHCT → … → QHC 1/25.000).
     planTab = levels[levels.length - 1]?.id || planTab || 'qhpk';
     if (isPlanLevel(planTab)) setLevel(planTab, { keepView: true });
+    const mag = document.getElementById('layerMagMenu');
+    if (mag) mag.hidden = true;
   }
   document.dispatchEvent(new CustomEvent('qh-dock-card', { detail: 'cadastre' }));
   closeDocked();

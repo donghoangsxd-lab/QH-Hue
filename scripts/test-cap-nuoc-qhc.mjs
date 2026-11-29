@@ -44,3 +44,16 @@ const group = doc.nhaMay.filter(row => ['a-lin', 'a-sap', 'lam-dot'].includes(ro
 assert.equal(sum(group, 'cs2030'), 4000);
 assert.equal(sum(group, 'cs2045'), 12000);
 assert.equal(doc.congSuat.congO['2045'], 783500);
+
+const popupSrc = fs.readFileSync(new URL('../public/js/capNuocQhc.js', import.meta.url), 'utf8');
+assert.match(popupSrc, /2: 'Nhà máy nước'/);
+assert.match(popupSrc, /1: 'Hiện có'/);
+assert.match(popupSrc, /export function capNuocPopupTitle/);
+assert.match(popupSrc, /function compactBody/);
+assert.match(popupSrc, /Hiện trạng:/);
+assert.match(popupSrc, /Thông tin khác:/);
+assert.doesNotMatch(popupSrc, /Bổ sung thuyết minh QHC/);
+assert.doesNotMatch(popupSrc, /Trình bày dữ liệu/);
+const popupWire = fs.readFileSync(new URL('../public/js/chuyenNganh.js', import.meta.url), 'utf8');
+assert.match(popupWire, /capNuocPopupTitle\(layer, props/);
+assert.match(popupWire, /const waterExtra = capNuocPopupExtra/);

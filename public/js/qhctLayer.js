@@ -5,7 +5,7 @@
 // Tổng quan QHPK 1/2.000 (chỉ ranh các đồ án) và chọn phường không vẽ các ranh này.
 // Nhịp nét lệch nửa chu kỳ với ranh điều chỉnh cục bộ (adjustLayer.js, cyan, z 449) nên chỗ trùng ranh hiện xen kẽ tím / cyan.
 import { state } from './state.js';
-import { map, addPopupCollapseToggle, expandCollapsedPopup, syncFocusedProjectToLot, openDockPopup, attachSelectionOutline, ensureQuyHoachPane } from './mapEngine.js';
+import { map, addPopupCollapseToggle, expandCollapsedPopup, syncFocusedProjectToLot, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, clickLandLot } from './mapEngine.js';
 import { planMap, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { escapeHtml, fmtNum } from './utils.js';
@@ -16,7 +16,7 @@ import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, getLotOpacity } from '.
 import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
-  lotHeading, shortLandUse, metricGridHtml, landUseBannerHtml, landCardTabsHtml,
+  lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml, landCardTabsHtml,
   regulationsPaneHtml, bindLandCardTabs
 } from './lotPopup.js';
 
@@ -76,7 +76,7 @@ function outlineRenderer(m) {
   let r = outlineRenderers.get(m);
   if (!r) {
     if (!m.getPane(OUTLINE_PANE)) m.createPane(OUTLINE_PANE).style.zIndex = OUTLINE_Z;
-    r = L.svg({ pane: OUTLINE_PANE });
+    r = L.canvas({ pane: OUTLINE_PANE, padding: 0.5 });
     outlineRenderers.set(m, r);
   }
   return r;
@@ -174,38 +174,28 @@ export async function parcelQhctHtml(geometry, recorded, place) {
   };
 }
 
-function popupHtml(p, opts) {
+function popupHtml(p) {
   const type = shortLandUse(p.chucNang || 'Lô đất QHCT 1/500');
-  const code = String(p.kyHieu || '').trim();
-  const title = lotHeading(type, code, type) || type;
+  const code = lotSymbol(p.chucNang, p.kyHieu);
   const areaText = p.dienTich ? `${fmtNum(Math.round(p.dienTich))} m²` : '';
   const key = landPatternKey([p.chucNang, p.kyHieu].filter(Boolean).join(' '));
   const tone = (key && TT16_STYLES[key]?.color) || p.mau || DEFAULT_COLOR;
   const swatch = `<i class="lp-swatch" style="background:${tone};"></i>`;
-  const project = !opts?.hideProject && p.tenQH
-    ? `<span class="lp-project-name" title="${escapeHtml(p.tenQH)}">${escapeHtml(p.tenQH)}</span>`
-    : '';
-  const rows = [
-    project ? `<div class="pp-row lp-project-row"><span>Đồ án</span><b>${project}</b></div>` : '',
-    code && title !== code ? `<div class="pp-row"><span>Ký hiệu lô</span><b>${escapeHtml(code)}</b></div>` : ''
-  ].filter(Boolean).join('');
-  const sameAsType = !!(type && title.trim().toLowerCase() === type.trim().toLowerCase());
-  const titleRow = sameAsType ? '' : `<div class="lp-title-row"><span class="lp-title">${escapeHtml(title)}</span></div>`;
+  // Eyebrow = «Lô đất ký hiệu …»; thiếu mã mới ghi cấp QH. Ký hiệu vẫn gộp thêm vào Chức năng SDĐ.
+  const eyebrow = lotEyebrowLabel(code, 'Quy hoạch chi tiết');
   return `<div class="pp land-popup land-popup-card">
     <div class="pp-title lp-head" title="${escapeHtml([p.chucNang, code].filter(Boolean).join(' · '))}">
       <div class="lp-head-main">
         <div class="lp-eyebrow">
-          <span class="lp-eyebrow-label">Quy hoạch chi tiết</span>
+          <span class="lp-eyebrow-label">${escapeHtml(eyebrow)}</span>
           <span class="lp-phase lp-phase-qh">Quy hoạch</span>
         </div>
-        ${titleRow}
       </div>
     </div>
     ${landCardTabsHtml('chi-tieu')}
     <div class="lp-pane is-on" data-lp-pane="chi-tieu" role="tabpanel">
       ${metricGridHtml(areaText, null)}
-      ${landUseBannerHtml(type, swatch)}
-      ${rows ? `<div class="lp-meta lp-info">${rows}</div>` : ''}
+      ${landUseBannerHtml(landUseWithSymbol(type, code), swatch)}
       ${lotBuildupSlotHtml()}
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" role="tabpanel" hidden>
@@ -266,6 +256,7 @@ export async function qhctFeatureAt(latlng) {
 
 /** Cùng popup bấm trái lên lô tĩnh. hideProject: không hiện dòng đồ án. */
 export function showQhctLot(m, f, latlng, opts) {
+  // Không có sự kiện chuột (menu / đối chiếu): mở một lô, không Shift.
   openQhctPopup(m, f, latlng, opts);
 }
 
@@ -274,8 +265,11 @@ function openQhctPopup(m, f, latlng, opts) {
   const props = f.properties || {};
   if (!opts?.hideProject && props.tenQH) syncFocusedProjectToLot(props.tenQH);
   ensureQuyHoachPane();
-  const popup = openDockPopup(m, 'qhct-popup land-lot-popup', popupHtml(props, opts));
-  attachSelectionOutline(m, f.geometry, popup);
+  const popup = openDockPopup(m, 'qhct-popup land-lot-popup', popupHtml(props));
+  attachSelectionOutline(m, f.geometry, popup, {
+    kind: 'qhct',
+    label: props.chucNang || props.kyHieu || props.tenQH || 'Lô quy hoạch'
+  });
   qhctLotPop = { popup, f, map: m };
   attachLotBuildup(popup, {
     geometry: f.geometry,
@@ -287,8 +281,61 @@ function openQhctPopup(m, f, latlng, opts) {
     name: props.chucNang || ''
   });
   bindLandCardTabs(popup.getElement());
-  addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô đất để hiện bảng thông tin');
+  addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô · giữ Shift để chọn thêm lô');
   popup.on('remove', () => { if (qhctLotPop?.popup === popup) qhctLotPop = null; });
+}
+
+const qhctFeatIds = new WeakMap();
+let qhctFeatSeq = 0;
+function qhctFeatureId(f) {
+  let id = qhctFeatIds.get(f);
+  if (id == null) { id = `qhct${++qhctFeatSeq}`; qhctFeatIds.set(f, id); }
+  return id;
+}
+
+function qhctLot(f, latlng) {
+  const prop = f.properties || {};
+  const label = prop.chucNang || 'Lô QHCT';
+  const key = landPatternKey([prop.chucNang, prop.kyHieu].filter(Boolean).join(' '));
+  const color = (key && TT16_STYLES[key]?.color) || prop.mau || DEFAULT_COLOR;
+  let areaM2 = Number(prop.dienTich) || 0;
+  if (!areaM2) {
+    try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
+  }
+  return {
+    geometry: f.geometry,
+    phase: 'QH',
+    file: prop.tenQH || 'QHCT 1/500',
+    pickLevel: 'qhct',
+    id: qhctFeatureId(f),
+    layer: prop.chucNang || '',
+    name: label,
+    lotCode: prop.kyHieu || '',
+    area: areaM2,
+    mixId: key || label,
+    mixLabel: shortLandUse(label) || label,
+    mixColor: color,
+    _feature: f,
+    _latlng: latlng
+  };
+}
+
+function latlngOfQhct(p, fallback) {
+  if (fallback?.lat != null) return fallback;
+  if (p?._latlng?.lat != null) return p._latlng;
+  try {
+    const c = turf.centroid(p.geometry || p._feature?.geometry).geometry.coordinates;
+    return { lat: c[1], lng: c[0] };
+  } catch (e) {
+    return fallback || map?.getCenter?.();
+  }
+}
+
+function clickQhctLot(m, f, latlng, e, opts) {
+  const lot = qhctLot(f, latlng);
+  clickLandLot(lot, m, e, {
+    openSingle: (p, host) => openQhctPopup(host || m, p._feature || f, latlngOfQhct(p, latlng), opts)
+  });
 }
 
 function draw(m) {
@@ -300,7 +347,10 @@ function draw(m) {
     pane: PANE,
     renderer,
     style: lotFill
-  }).on('click', (e) => openQhctPopup(m, e.layer.feature, e.latlng));
+  }).on('click', (e) => {
+    if (passToolClick(m, e)) return;
+    clickQhctLot(m, e.layer.feature, e.latlng, e);
+  });
   layer.addTo(m);
   drawn.set(m, { layer, renderer });
 }

@@ -319,7 +319,7 @@ const SECTIONS = [
         title: 'Tra cứu dự án kêu gọi đầu tư',
         lead: 'Xem ranh và thông tin dự án trong danh sách kêu gọi đầu tư, rồi kiểm tra quy hoạch sử dụng đất nằm trong ranh đó.',
         steps: [
-          'Bảng bên trái › <b>F. Dự án đầu tư</b> › chọn nhóm (DVTM, Công nghiệp…). Bật <b>Dự án kêu gọi đầu tư</b>.',
+          'Bảng bên trái › <b>F. Dự án đầu tư</b> › chọn nhóm (Sân gôn, Khu đô thị…).',
           'Bấm ranh dự án trên bản đồ hoặc tên trong danh sách. Bảng góc trái có hai tab <b>Tổng quan</b> và <b>Chi tiết</b>.',
           'Ở <b>Tổng quan</b>, bấm <b>Kiểm tra quy hoạch theo ranh giới dự án</b> (khi đã có ranh). Bảng cắt ranh với lô quy hoạch theo các cấp đang có dữ liệu.',
           'Bấm <b>Ẩn kiểm tra quy hoạch</b> để thu phần đó. Nút đóng ở góc bảng để thoát.'
@@ -342,7 +342,7 @@ const SECTIONS = [
         lead: 'Chọn lớp cần xem ở panel trái. Lớp bật vẽ ngay trên bản đồ đang mở (quy hoạch hoặc hiện trạng).',
         steps: [
           'Nếu panel trái đang thu, bấm <b>Mở panel công cụ</b>. Tab <b>Lớp dữ liệu</b> đang mở mặc định.',
-          'Droplist: <b>A. Quản lý phát triển đô thị</b>, <b>B. Hệ thống bản đồ quy hoạch</b>, <b>C. Hệ thống hạ tầng kỹ thuật</b>, <b>D. Hệ thống hạ tầng xã hội</b>, <b>E. Quản lý về kiến trúc</b>, <b>F. Dự án đầu tư</b>. Trong Hành chính có tab <b>Đơn vị hành chính</b>, <b>Đô thị</b> và <b>Chấm điểm</b>. Trong Quy hoạch, mỗi lúc một cấp.',
+          'Droplist: <b>A. Quản lý phát triển đô thị</b>, <b>B. Hệ thống bản đồ quy hoạch</b>, <b>C. Hệ thống hạ tầng kỹ thuật</b>, <b>D. Hệ thống hạ tầng xã hội</b>, <b>E. Quản lý về kiến trúc</b>, <b>F. Dự án đầu tư</b>. Trong Hành chính có tab <b>Hành chính</b>, <b>Đô thị</b> và <b>Chấm điểm</b>. Trong Quy hoạch, mỗi lúc một cấp.',
           'Dòng dưới droplist có ô <b>Tìm kiếm</b>, nút <b>HT</b> / <b>QH</b> và nút cả nhóm. Công trình xã hội, PCCC, điểm giao thông và mục <b>Quỹ đất và công trình</b> (ranh lô, cơ sở chưa sử dụng) ở panel <b>Hạ tầng xã hội</b>. Chung cư và dự án kêu gọi đầu tư ở <b>F. Dự án đầu tư</b>. Nút <b>Tất cả</b> bật hoặc tắt 13 nhóm điểm của Hạ tầng xã hội.',
           'Mục <b>Lớp nền</b> ghim đáy mọi trục: ảnh nền, ranh <b>Ranh giới 40 Phường Xã</b>, <b>Mạng lưới đường</b>, thửa, dân cư. Tab <b>Lớp môi trường</b> cùng hàng: địa hình, ngập. Nút <b>Aa</b> cạnh ranh phường bật tên phường, xã; nút <b>Aa</b> cạnh mạng đường bật tem tên đường. Ô <b>Giả lập bán kính chung</b> ở Hạ tầng xã hội và Hạ tầng kỹ thuật.'
         ],
@@ -376,9 +376,9 @@ const SECTIONS = [
           'Nút lật trang ở đầu thanh tiêu đề (giữa phía trên) chuyển <b>BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ</b> sang bản đồ hiện trạng và ngược lại.',
           'Mở panel phải, hàng <b>Lớp đang xem</b> chọn: <b>HỆ THỐNG ĐÔ THỊ</b>, <b>QHC 1/25.000</b>, <b>QHC 1/10.000</b>, <b>QHPK 1/2.000</b>, <b>QHCT 1/500</b>.',
           'Thanh công cụ phải, bấm nút <b>Chia đôi màn hình</b> rồi chọn <b>Đồng tâm</b> hoặc <b>Lệch tâm</b>.',
-          '<b>Đồng tâm</b>: chồng lớp cùng tọa độ, kéo thanh giữa (hoặc phím ← →) để xem thay đổi. <b>Lệch tâm</b>: hai nửa màn hình cạnh nhau, cùng điểm địa lý ở giữa mỗi nửa; kéo hoặc phóng một bên thì bên kia đi theo. Trên trục A, chia đôi tự so sánh hệ thống đô thị hiện trạng và quy hoạch. Bấm lại nút chia đôi để tắt.'
+          '<b>Đồng tâm</b>: chồng lớp cùng tọa độ, kéo thanh giữa (hoặc phím ← →) để xem thay đổi. <b>Lệch tâm</b>: hai nửa màn hình cạnh nhau, cùng điểm địa lý ở giữa mỗi nửa; kéo hoặc phóng một bên thì bên kia đi theo. Mặc định so sánh hệ thống đô thị hiện trạng (trái) và quy hoạch (phải). Bấm lại nút chia đôi để tắt.'
         ],
-        facts: ['Trên trục Quy hoạch, mỗi bên chia đôi chọn được lớp ở hai danh sách trên panel.'],
+        facts: ['Droplist trên nhãn mỗi nửa chọn lớp: hệ thống đô thị HT/QH hoặc cấp QHC / QHPK / QHCT.'],
         actions: [{ label: 'Bật chia đôi màn hình', icon: 'compare', run: () => { if (!isSplitOn()) setSplit(true); flash($('btnToggleCompare')); } }]
       },
       {
@@ -388,7 +388,7 @@ const SECTIONS = [
         steps: [
           '<b>Định vị GPS</b>: nhảy tới vị trí máy. <b>Chụp ảnh bản đồ</b>: lưu PNG khung đang xem.',
           '<b>Chép link khung nhìn</b>: chép đường dẫn vị trí, mức phóng, lớp đang bật và đồ án đang mở. Link không lưu trên máy chủ.',
-          '<b>Đo diện tích</b> và <b>Đo chiều dài</b>: chấm đỉnh trên bản đồ. Bấm một phép đo đã xong để chọn, phím Delete để xóa phép đo đó. Bấm lại nút đo đang bật để xóa mọi kết quả. Backspace xóa đỉnh vừa chấm; đỉnh gần con trỏ sáng thì chuột phải xóa đỉnh đó. <b>Lát cắt địa hình</b>: chấm dọc tuyến, biểu đồ hiện ở panel dưới, tiêu đề <b>LÁT CẮT ĐỊA HÌNH</b>.',
+          '<b>Đo diện tích</b> và <b>Đo chiều dài</b>: chấm đỉnh trên bản đồ. Đo diện tích: bấm trong vùng (≥ 3 đỉnh) để khép và tắt đo. Bấm một phép đo đã xong để chọn, phím Delete để xóa phép đo đó. Bấm lại nút đo đang bật để xóa mọi kết quả. Backspace xóa đỉnh vừa chấm; đỉnh gần con trỏ sáng thì chuột phải xóa đỉnh đó. <b>Lát cắt địa hình</b>: chấm dọc tuyến, biểu đồ hiện ở panel dưới, tiêu đề <b>LÁT CẮT ĐỊA HÌNH</b>.',
           '<b>Phác thảo</b>: bảng nút biểu tượng (dụng cụ, màu, nét, nhập/lưu). Bấm hình để chọn, Delete để xóa. Chuột phải hình: <b>Di chuyển</b>. Lưu chọn <b>KML</b> hoặc <b>DXF</b>. Chỉ trong phiên này.',
           '<b>Xuất bản đồ</b>: khung xem trước hiện trên bản đồ. Chọn khổ <b>A4</b> đến <b>A0</b> và một dạng khung: trống, ghi chú bên phải, hoặc ghi chú ngang bên dưới. Sửa ô <b>Tiêu đề</b>, kéo bản đồ vào khung, kéo góc khung để đổi cỡ (giữ tỷ lệ, không lớn hơn màn hình), bấm <b>Xuất PDF</b>. <b>Hủy</b> để đóng. Đang chia đôi thì PDF có hai ô Hiện trạng và Quy hoạch.'
         ],
@@ -413,7 +413,7 @@ const SECTIONS = [
           'Nếu có ô <b>Tìm đồ án...</b>, gõ một phần tên để lọc. Chọn ô trước tên, bấm tên đồ án, hoặc bấm ranh trên bản đồ: lô hiện ra, ranh sáng, bảng hồ sơ mở góc trái.',
           'Nút mũi tên trên dòng đồ án xổ cây <b>a. Các bản đồ hiện trạng</b> / <b>b. Các bản đồ quy hoạch</b>. Bấm tên đồ án mở brief (chỉ tiêu đề); icon <b>?</b> xổ diện tích, dân số và hồ sơ. Nút bảng đưa cơ cấu sử dụng đất và chỉ tiêu QCVN xuống panel dưới.',
           'Nút tệp: nếu đã gắn file thì chú thích bắt đầu bằng <b>Xem quyết định phê duyệt</b> và mở PDF hoặc link. Khi chưa gắn tệp, chú thích là <b>Gắn quyết định phê duyệt (PDF tối đa 10 MB hoặc đường dẫn)</b>.',
-          'Người dùng chưa đăng nhập quản trị thấy nút gửi tệp, chú thích <b>Gửi PDF quyết định phê duyệt (tối đa 2 MB) để quản trị viên phê duyệt</b>. Đang chờ thì nút đồng hồ ghi <b>Đang chờ phê duyệt</b>.'
+          'Người dùng chưa đăng nhập quản trị thấy nút gửi tệp: gửi cùng lúc <b>Quyết định</b>, <b>Quy định quản lý</b> và <b>Thuyết minh</b> (mỗi file tối đa 2 MB; bắt buộc có Quyết định). Đang chờ thì nút đồng hồ.'
         ],
         facts: [
           'Ở QHPK 1/2.000, ranh mọi đồ án có thể hiện khi lớp bật; lô bên trong chỉ hiện khi tick hoặc bấm đồ án.',

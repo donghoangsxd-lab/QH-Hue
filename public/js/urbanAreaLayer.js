@@ -12,6 +12,7 @@ import { STATUS_REF, URBANS_614, RURAL_RULE, wardLevel614, urbans614Of } from '.
 import { VISION_REF, VISION_STAGE, VISION_CLAUSE, URBANS_VISION, visionLevel, visionUrbansOf } from './urbanVision.js';
 import { planUrbanOf } from './urbanClass.js';
 import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
+import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 
 // Bấm ký hiệu / nét ranh đô thị: detail = { id, side } — id trong urbanStatus.js (side 'HT') hoặc urbanVision.js (side 'QH');
 // viewFlow.js quyết định chọn đô thị hay mở view riêng
@@ -24,14 +25,15 @@ const HIT_WEIGHT = 14;
 const WARD_HOVER_MAX_ZOOM = 12;
 const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 const RURAL_FILL = '#4ade80';
-const LINE_STYLE = {
-  I: { color: '#facc15', weight: 3.5, dashArray: null },
-  II: { color: '#f8fafc', weight: 3, dashArray: null },
-  III: { color: '#f8fafc', weight: 2.5, dashArray: '7 5' }
-};
+// Một kiểu ranh nét đứt cho mọi cấp đô thị (không phân solid/dash theo loại).
+const URBAN_LINE = { color: '#f8fafc', weight: 2.5, dashArray: '7 5' };
+const LINE_STYLE = { I: URBAN_LINE, II: URBAN_LINE, III: URBAN_LINE };
 const CLS_RANK = { I: 0, II: 1, III: 2 };
-// Thu nhỏ (≤ 12) tô đậm như bản đồ phân vùng; phóng to thì nhạt dần để không che công trình
-const fillOpacity = (z) => (z <= 10 ? 0.55 : z <= 11 ? 0.42 : z <= 12 ? 0.3 : z <= 14 ? 0.14 : 0.06);
+// Thu nhỏ (≤ 12) tô đậm như bản đồ phân vùng; phóng to thì nhạt dần để không che công trình.
+// userFillMul: thanh Độ trong suốt trên trục A (Chú giải).
+let userFillMul = 1;
+const zoomFill = (z) => (z <= 10 ? 0.55 : z <= 11 ? 0.42 : z <= 12 ? 0.3 : z <= 14 ? 0.14 : 0.06);
+const fillOpacity = (z) => zoomFill(z) * userFillMul;
 
 // Nền bán trong suốt vẽ từng polygon bị khử răng cưa thành khe sáng 1 px trên cạnh chung.
 // Vẽ đặc (kèm nét cùng màu 2 px để lấp mép) rồi hạ opacity cả canvas — mép và lòng cùng độ đục.
@@ -65,6 +67,8 @@ const BADGE_SMALL_ZOOM = 10;
 
 const $ = (id) => document.getElementById(id);
 const $chk = () => $('chk_urban');
+/** Lớp đô thị (QĐ 614/756 phân loại) — tách khỏi lớp SDĐ mã tỉnh trên tab QH756. */
+const urbanWanted = () => !!$chk()?.checked;
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const muted = (text) => `<span class="ua-tip-muted">${escapeHtml(text)}</span>`;
 const clsTag = (cls) => `<b class="uc-${cls}">loại ${cls}</b>`;
@@ -222,6 +226,8 @@ function createUrbanLayer(content) {
     if (!m.hasLayer(wardHover.tip)) m.openTooltip(wardHover.tip);
   }
 
+  // Tab Đô thị: tô nền phường/xã theo trình độ đô thị (QĐ 614 / 756) + ranh/ký hiệu đô thị.
+  // Tab Hành chính dùng dvhcClassLayer (loại phường II/III và xã); syncAdminClassMaps chỉ giữ một lớp.
   function drawWards() {
     groups.wards.clearLayers();
     clearWardHover();
@@ -375,6 +381,9 @@ function createUrbanLayer(content) {
     refresh() {
       if (visible) drawWards();
     },
+    syncOpacity() {
+      syncFillOpacity();
+    },
     bounds() {
       let b = null;
       groups.lines.eachLayer(l => { b = b ? b.extend(l.getBounds()) : l.getBounds(); });
@@ -437,13 +446,13 @@ async function setVisible(on, { fit = false } = {}) {
 export function showUrbanPlanOnBase(on) {
   planOnBase = !!on;
   document.body.classList.toggle('urban-plan-on-base', planOnBase);
-  return applyUrbanVisible(!!$chk()?.checked);
+  return applyUrbanVisible(urbanWanted());
 }
 
 async function syncUrbanPair() {
   if (!isLevelPair()) {
     await visionLeft.setVisible(false);
-    await setVisible(!!$chk()?.checked);
+    await setVisible(urbanWanted());
     return;
   }
   await statusLayer.setVisible(false);
@@ -451,11 +460,36 @@ async function syncUrbanPair() {
   await visionLeft.setVisible(sideOf(map) === 'urban');
 }
 
+/** Tab B → QH756: lớp SDĐ tỉnh ở qh756SddLayer; không chồng phân loại đô thị trên nền. */
+function syncQh756Level(level, prev) {
+  if (level === 'qh756') {
+    if (planOnBase) {
+      planOnBase = false;
+      document.body.classList.remove('urban-plan-on-base');
+    }
+    return applyUrbanVisible(false);
+  }
+  if (prev === 'qh756') {
+    return applyUrbanVisible(urbanWanted());
+  }
+  return Promise.resolve();
+}
+
 /** Gọi lại khi ranh 40 phường xã tải xong (lớp có thể đã bật trước đó). */
 export function refreshUrbanAreaLayer() {
   statusLayer.refresh();
   visionLayer.refresh();
   visionLeft.refresh();
+}
+
+/** Hệ số độ đục nền tô phân loại đô thị (0–1); gắn thanh Độ trong suốt trục A. */
+export function setUrbanClassFillOpacity(v) {
+  const next = Math.max(0, Math.min(1, Number(v)));
+  if (!Number.isFinite(next)) return;
+  userFillMul = next;
+  statusLayer.syncOpacity();
+  visionLayer.syncOpacity();
+  visionLeft.syncOpacity();
 }
 
 /** Đô thị hiện trạng (QĐ 614) theo id, có ranh; null nếu chỉ có ký hiệu điểm */
@@ -483,6 +517,11 @@ export function initUrbanAreaLayer() {
     if (isLevelPair()) { syncUrbanPair(); return; }
     setVisible(e.target.checked, { fit: true });
   });
+  document.addEventListener(LEVEL_EVENT, (e) => {
+    const { level, prev } = e.detail || {};
+    syncQh756Level(level, prev);
+  });
   onSplitPair(() => { syncUrbanPair(); });
-  if ($chk()?.checked) initialDraw = setVisible(true);
+  if (urbanWanted()) initialDraw = setVisible(true);
+  if (getLevel() === 'qh756') initialDraw = syncQh756Level('qh756', null);
 }

@@ -5,6 +5,7 @@ import { planMap } from './planMap.js';
 import { state } from './state.js';
 import { escapeHtml } from './utils.js';
 import { withAssetVersion } from './gbaVersion.js';
+import { htktWaterStatusDrop, htktPointIcon } from './htktMarkers.js';
 
 const FILE_MARK = 'qhc-do-thi-thua-thien-hue-1-25-000';
 const FILE_TAIL = 'cong-trinh-dau-moi-cap-nuoc.geojson';
@@ -24,8 +25,31 @@ let pin = null;
 
 const TRANG = { giu: 'Hiện có, giữ hoặc nâng', 'xay-moi': 'Xây mới', ngung: 'Ngừng sau 2022', 'quy-mo-nho': 'Quy mô nhỏ, gộp' };
 
+// Domain lớp đầu mối cấp nước (gisHue). 8 chưa có nhãn xác nhận trên schema public.
+const LOAI_CT = {
+  1: 'Trạm bơm',
+  2: 'Nhà máy nước',
+  4: 'Bể chứa',
+  5: 'Họng cứu hỏa',
+  7: 'Trạm bơm cấp'
+};
+const TRANG_QH = { 1: 'Hiện có', 2: 'Quy hoạch', 3: 'Dự kiến' };
+
 function hosts() {
   return [map, planMap].filter(Boolean);
+}
+
+function domainLabel(map, raw) {
+  if (raw == null || raw === '') return '';
+  const key = String(raw).trim();
+  return map[key] || (map[Number(key)] || '');
+}
+
+function propText(props, key) {
+  const v = props && props[key];
+  if (v == null) return '';
+  const s = String(v).trim();
+  return s;
 }
 
 export function loadCapNuocDoc() {
@@ -89,23 +113,90 @@ function num(n) {
   return n == null ? '—' : FMT.format(n);
 }
 
-export function capNuocPopupExtra(layer, props) {
-  const plant = capNuocPlant(layer, props);
+function csLabel(n) {
+  if (n == null || n === '') return '';
+  const v = Number(n);
+  if (!Number.isFinite(v)) return String(n);
+  return `${FMT.format(v)} m³/ngày đêm`;
+}
+
+function loaiCongTrinhLabel(props) {
+  const loaiRaw = propText(props, 'loaicongtrinh');
+  return domainLabel(LOAI_CT, loaiRaw) || (loaiRaw ? `mã ${loaiRaw}` : '');
+}
+
+function titleParen(props) {
+  const thoihan = propText(props, 'thoihanquyhoach');
+  const tt = domainLabel(TRANG_QH, propText(props, 'trangthaiquyhoach'));
+  if (/hiện trạng/i.test(thoihan) || tt === 'Hiện có') return 'Hiện trạng';
+  if (tt && thoihan) {
+    const period = thoihan.charAt(0).toLowerCase() + thoihan.slice(1);
+    return `${tt} ${period}`;
+  }
+  return tt || thoihan || '';
+}
+
+/** Tiêu đề gọn: «Nhà máy nước A Lin (Quy hoạch ngắn hạn 2030)». */
+export function capNuocPopupTitle(layer, props, name) {
+  if (!isPlantLayer(layer)) return '';
+  const loai = loaiCongTrinhLabel(props);
+  const ten = String(name || propText(props, 'tencongtrinh') || '').trim();
+  const base = loai && ten ? `${loai} ${ten}` : (loai || ten || '');
+  if (!base) return '';
+  const paren = titleParen(props || {});
+  return paren ? `${base} (${paren})` : base;
+}
+
+function hienTrangText(plant, props) {
+  if (plant && plant.cs2022 != null) return csLabel(plant.cs2022);
+  if (plant && (plant.trangThai === 'xay-moi' || plant.cs2022 == null)) return 'Chưa có';
+  const tt = domainLabel(TRANG_QH, propText(props, 'trangthaiquyhoach'));
+  const thoihan = propText(props, 'thoihanquyhoach');
+  if (tt === 'Hiện có' || /hiện trạng/i.test(thoihan)) {
+    const cs = propText(props, 'congsuat');
+    if (cs !== '' && Number(cs) > 0) return csLabel(cs);
+  }
+  return 'Chưa có';
+}
+
+function otherInfo(plant) {
   if (!plant) return '';
-  const bits = [
-    `2022: ${cell(plant, 2022)}`,
-    `2030: ${cell(plant, 2030)}`,
-    `2045: ${cell(plant, 2045)}`,
-    doc.donVi
-  ];
-  let html = `<br><b>${escapeHtml(plant.ten)}</b>`;
-  html += `<br>${escapeHtml(bits.join(' · '))}`;
-  if (plant.nguon) html += `<br>Nguồn: ${escapeHtml(plant.nguon)}`;
-  if (plant.phamVi) html += `<br>Phạm vi: ${escapeHtml(plant.phamVi)}`;
-  if (plant.dienTich) html += `<br>Diện tích khu đất: ${escapeHtml(FMT.format(plant.dienTich))} m²`;
-  if (plant.ghiChu) html += `<br>${escapeHtml(plant.ghiChu)}`;
-  html += `<br><small>Mục 9.3.5 thuyết minh QHC. Mã đối tượng ${escapeHtml(String(plant.ma || ''))} trên lớp đầu mối QHC 1/25.000.</small>`;
+  if (plant.dienTich != null) return `Diện tích ${FMT.format(plant.dienTich)} m².`;
+  const note = String(plant.ghiChu || '');
+  const gop = note.match(/gộp\s+([^:]+):/i);
+  const area = note.match(/diện tích chung\s+([\d.]+)/i);
+  if (gop && area) {
+    const m2 = Number(String(area[1]).replace(/\./g, ''));
+    const areaTxt = Number.isFinite(m2) ? `${FMT.format(m2)} m²` : `${area[1]} m²`;
+    return `Theo thuyết minh QHC, diện tích ${plant.ten} chưa thể hiện cụ thể mà gộp chung với ${gop[1].trim()} là ${areaTxt}.`;
+  }
+  if (/gộp|bảng 83/i.test(note)) {
+    return `Theo thuyết minh QHC: ${note}`;
+  }
+  return note;
+}
+
+function compactBody(props, plant) {
+  const unit = (doc && doc.donVi) || 'm³/ngày đêm';
+  let html = `<br>Hiện trạng: ${escapeHtml(hienTrangText(plant, props))}`;
+  const y2030 = plant ? plant.cs2030 : null;
+  const y2045 = plant ? plant.cs2045 : null;
+  if (y2030 != null || y2045 != null) {
+    html += '<br>Quy hoạch:';
+    if (y2030 != null) html += `<br>&nbsp;&nbsp;- Năm 2030: ${escapeHtml(csLabel(y2030) || `${FMT.format(y2030)} ${unit}`)}`;
+    if (y2045 != null) html += `<br>&nbsp;&nbsp;- Năm 2045: ${escapeHtml(csLabel(y2045) || `${FMT.format(y2045)} ${unit}`)}`;
+  }
+  const nguon = (plant && plant.nguon) || '';
+  if (nguon) html += `<br>Nguồn: ${escapeHtml(nguon)}.`;
+  const other = otherInfo(plant);
+  if (other) html += `<br>Thông tin khác: ${escapeHtml(other)}`;
   return html;
+}
+
+export function capNuocPopupExtra(layer, props) {
+  if (!isPlantLayer(layer)) return '';
+  const plant = doc ? byMa(props && props.madoituong) : null;
+  return compactBody(props || {}, plant);
 }
 
 function rowHtml(row) {
@@ -139,7 +230,12 @@ export function capNuocLegendHtml() {
   const note = zoneNote
     ? `<p class="cnu-src"><b>${escapeHtml(zoneNote.ten)}</b> · 2030 ${num(zoneNote.nhuCau2030)} · 2045 ${num(zoneNote.nhuCau2045)} · ${escapeHtml(zoneNote.nguon)}. Nhà máy: ${escapeHtml(zoneNote.nhaMay.join(', '))}.${zoneNote.ghiChu ? ` ${escapeHtml(zoneNote.ghiChu)}` : ''}</p>`
     : `<p class="cnu-src">${escapeHtml(doc.ranh)}</p>`;
-  return `<div class="cnu-legend" aria-label="Màu nhà máy"><i class="is-giu"></i>Hiện có <i class="is-moi"></i>Xây mới <i class="is-ngung"></i>Ngừng <i class="is-nho"></i>Quy mô nhỏ</div>
+  return `<div class="cnu-legend" aria-label="Ký hiệu nhà máy">
+      <span class="cnu-leg">${htktWaterStatusDrop('giu')}Hiện có</span>
+      <span class="cnu-leg">${htktWaterStatusDrop('xay-moi')}Xây mới</span>
+      <span class="cnu-leg">${htktWaterStatusDrop('ngung')}Ngừng</span>
+      <span class="cnu-leg">${htktWaterStatusDrop('quy-mo-nho')}Quy mô nhỏ</span>
+    </div>
     <label class="htkt-legend-row"><i class="htkt-mark is-polygon"></i><span>Phân vùng cấp nước</span><input type="checkbox" data-cnu-zones${all ? ' checked' : ''}${partial ? ' data-cnu-partial="1"' : ''} aria-label="Hiện phân vùng cấp nước"></label>
     ${zones}${note}`;
 }
@@ -239,8 +335,12 @@ function drawZones() {
     groups.set(host, group);
   });
   if (plant && Number.isFinite(plant.lat) && Number.isFinite(plant.lng) && map) {
-    pin = L.circleMarker([plant.lat, plant.lng], {
-      radius: 11, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 0.95
+    const layer = { sector: 'cap-nuoc', name: 'cong-trinh-dau-moi-cap-nuoc', file: FILE_TAIL };
+    pin = L.marker([plant.lat, plant.lng], {
+      icon: htktPointIcon(layer, {}, { fill: '#b91c1c', radius: 8 }),
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 800
     }).addTo(map);
   }
 }

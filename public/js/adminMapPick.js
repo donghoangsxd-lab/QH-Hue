@@ -1,6 +1,6 @@
 // Trục A — chọn hỗn hợp phường/xã hoặc đô thị (chuột phải / chuột trái).
 // Resolve hit theo nút HT/QH; tô ranh + đổi tab; thẻ thông tin hai khối Hiện trạng | Quy hoạch.
-import { wardNameAt, map } from './mapEngine.js';
+import { wardNameAt, map, isShiftClick } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { browseState } from './facetStore.js';
 import { DVHC_CITY, dvhcOf, shortPlaceName } from './dvhcStats.js';
@@ -9,9 +9,10 @@ import { STATUS_REF as STATUS_614 } from './urbanStatus.js';
 import { urbanStatusAt, urbanVisionAt } from './urbanAreaLayer.js';
 import { pickUrbanFromMap, clearUrbanMapPick } from './generalPlanUi.js';
 import {
-  columnMode, isDvhcBrowse, isDothiBrowse, ensureAdminTab, selectDvhcName
+  columnMode, isDvhcBrowse, isDothiBrowse, ensureAdminTab, selectDvhcName, getSelectedDvhcNames
 } from './chuyenNganh.js';
-import { escapeHtml, ico } from './utils.js';
+import { escapeHtml, ico, fmtNum } from './utils.js';
+import { wardProgramHtml, wardNhaOHtml, chuyenTiepLoaded, nhaOLoaded, rowsReady, nhaReady } from './chuongTrinhCore.js';
 
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const KM_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -26,6 +27,34 @@ export function isAdminAxis() {
 export function closeAdminInfoCard() {
   infoEl?.remove();
   infoEl = null;
+}
+
+/** Kéo thẻ theo thanh tiêu đề (giống Street View / 3D). */
+function enableInfoCardDrag(el, handle) {
+  if (!el || !handle) return;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - r.left;
+    const dy = e.clientY - r.top;
+    el.classList.add('is-dragging');
+    handle.setPointerCapture(e.pointerId);
+    const move = (m) => {
+      el.style.left = `${Math.max(0, Math.min(m.clientX - dx, innerWidth - r.width))}px`;
+      el.style.top = `${Math.max(0, Math.min(m.clientY - dy, innerHeight - 40))}px`;
+      el.style.right = el.style.bottom = 'auto';
+    };
+    const up = () => {
+      el.classList.remove('is-dragging');
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
 }
 
 export function closeAdminChooser() {
@@ -169,6 +198,82 @@ function blockHtml(block) {
   </section>`;
 }
 
+function pctOf(part, total) {
+  const p = Number(part);
+  const t = Number(total);
+  if (!Number.isFinite(p) || !Number.isFinite(t) || t <= 0) return 0;
+  return (p / t) * 100;
+}
+
+function fmtPct(pct) {
+  const n = Number(pct) || 0;
+  if (n >= 10) return `${fmtNum(Math.round(n))}%`;
+  if (n >= 1) return `${fmtNum(Math.round(n * 10) / 10)}%`;
+  if (n > 0) return '< 1%';
+  return '0%';
+}
+
+/** Tổng hợp nhiều phường/xã (Shift): bảng Đơn vị hành chính | Dân số (ng) | Diện tích (km2) | Tỷ lệ + TỔNG CỘNG.
+ * Giữ mở khi pan/zoom; kéo theo tiêu đề; đóng bằng nút X hoặc Esc / đổi trục. */
+export function openMultiWardInfoCard(names, ev) {
+  const keepLeft = infoEl?.classList.contains('admin-info-multi') ? infoEl.style.left : '';
+  const keepTop = infoEl?.classList.contains('admin-info-multi') ? infoEl.style.top : '';
+  closeAdminInfoCard();
+  const list = [...new Set((names || []).map(s => String(s || '').trim()).filter(Boolean))];
+  if (list.length < 2) {
+    if (list[0]) openAdminInfoCard({ kind: 'ward', name: list[0] }, ev);
+    return;
+  }
+  const rows = list.map(name => {
+    const stats = dvhcOf(name) || { pop: null, km2: null };
+    return { name, pop: Number(stats.pop) || 0, km2: Number(stats.km2) || 0 };
+  }).sort((a, b) => b.km2 - a.km2 || a.name.localeCompare(b.name, 'vi'));
+  const totalPop = rows.reduce((s, r) => s + r.pop, 0);
+  const totalKm = rows.reduce((s, r) => s + r.km2, 0);
+  const countLabel = String(list.length).padStart(2, '0');
+  const title = `Phân tích tổng hợp ${countLabel} đơn vị hành chính`;
+  // Tỷ lệ theo diện tích trên tổng đã chọn.
+  const body = rows.map(r => {
+    const kmPct = pctOf(r.km2, totalKm);
+    return `<tr title="${escapeHtml(r.name)}">
+      <th scope="row">${escapeHtml(shortPlaceName(r.name))}</th>
+      <td>${fmtPop(r.pop)}</td>
+      <td>${fmtKm(r.km2)}</td>
+      <td>${escapeHtml(fmtPct(kmPct))}</td>
+    </tr>`;
+  }).join('');
+  const el = document.createElement('aside');
+  el.className = 'place-card admin-info-card admin-info-multi';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', title);
+  el.innerHTML = `<header class="place-head"><span>${ico('locate')}${escapeHtml(title)}</span>
+      <button type="button" class="place-x" title="Đóng" aria-label="Đóng">${ico('close')}</button></header>
+    <table class="admin-multi-table">
+      <thead><tr>
+        <th scope="col">Đơn vị hành chính</th>
+        <th scope="col">Dân số (ng)</th>
+        <th scope="col">Diện tích (km2)</th>
+        <th scope="col">Tỷ lệ</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+      <tfoot><tr>
+        <th scope="row">TỔNG CỘNG</th>
+        <td>${fmtPop(totalPop)}</td>
+        <td>${fmtKm(totalKm)}</td>
+        <td>100%</td>
+      </tr></tfoot>
+    </table>`;
+  document.body.appendChild(el);
+  infoEl = el;
+  if (keepLeft) {
+    el.style.left = keepLeft;
+    el.style.top = keepTop || el.style.top;
+    el.style.right = 'auto';
+  }
+  el.querySelector('.place-x')?.addEventListener('click', closeAdminInfoCard);
+  enableInfoCardDrag(el, el.querySelector('.place-head'));
+}
+
 export function openAdminInfoCard(payload, ev) {
   closeAdminInfoCard();
   const data = payload.kind === 'urban'
@@ -192,16 +297,33 @@ export function openAdminInfoCard(payload, ev) {
     </div>`;
   document.body.appendChild(el);
   infoEl = el;
+  const attachProgram = () => {
+    if (infoEl !== el) return;
+    if (!el.querySelector('[data-ctkh-do-thi]')) {
+      const html = wardProgramHtml(data.title);
+      if (html) el.insertAdjacentHTML('beforeend', html);
+    }
+    if (!el.querySelector('[data-ctkh-nha]')) {
+      const html = wardNhaOHtml(data.title);
+      if (html) el.insertAdjacentHTML('beforeend', html);
+    }
+  };
+  if (chuyenTiepLoaded() && nhaOLoaded()) attachProgram();
+  else Promise.all([rowsReady, nhaReady]).then(attachProgram);
   const x = ev?.clientX ?? 80;
   const y = ev?.clientY ?? 80;
   clampBox(el, x, y);
   el.querySelector('.place-x')?.addEventListener('click', closeAdminInfoCard);
 }
 
-export function selectAdminWard(name, { tipAt, zoom = true, infoEv } = {}) {
+export function selectAdminWard(name, { tipAt, zoom = true, infoEv, shift } = {}) {
   ensureAdminTab('dvhc');
-  selectDvhcName(name || DVHC_CITY.name, { tipAt, zoom });
-  if (infoEv) openAdminInfoCard({ kind: 'ward', name: name || DVHC_CITY.name }, infoEv);
+  const useShift = shift != null ? !!shift : isShiftClick(infoEv);
+  selectDvhcName(name || DVHC_CITY.name, { tipAt, zoom, shift: useShift });
+  const names = getSelectedDvhcNames();
+  if (names.length >= 2) openMultiWardInfoCard(names, infoEv);
+  else if (infoEv) openAdminInfoCard({ kind: 'ward', name: names[0] || name || DVHC_CITY.name }, infoEv);
+  else closeAdminInfoCard();
 }
 
 export function selectAdminUrban(u, { infoEv } = {}) {
@@ -227,8 +349,9 @@ export async function consumeAdminHybridClick(latlng, m, ev) {
     return true;
   }
 
-  if (hits.hasWardGeom) selectAdminWard(hits.ward.name, { tipAt: latlng });
-  else selectAdminWard(DVHC_CITY.name, { tipAt: latlng });
+  const shift = isShiftClick(ev);
+  if (hits.hasWardGeom) selectAdminWard(hits.ward.name, { tipAt: latlng, shift, infoEv: shift ? ev : null });
+  else selectAdminWard(DVHC_CITY.name, { tipAt: latlng, shift: false });
   return true;
 }
 
@@ -248,7 +371,11 @@ export function adminContextMenuHtml(hits) {
 
 document.addEventListener('pointerdown', (e) => {
   if (chooserEl && !chooserEl.contains(e.target)) closeAdminChooser();
-  if (infoEl && !infoEl.contains(e.target)) closeAdminInfoCard();
+  // Thẻ nhiều ĐVHC: không đóng khi pan/zoom bản đồ — chỉ X / Esc / đổi trục.
+  if (infoEl?.classList.contains('admin-info-multi')) return;
+  if (infoEl && !infoEl.contains(e.target) && !e.target.closest?.('#axisWardList, [data-admin-tab]')) {
+    closeAdminInfoCard();
+  }
 }, true);
 
 document.addEventListener('keydown', (e) => {
@@ -256,3 +383,13 @@ document.addEventListener('keydown', (e) => {
   if (chooserEl) { closeAdminChooser(); e.stopPropagation(); }
   else if (infoEl) closeAdminInfoCard();
 });
+
+// Danh sách ĐVHC / map: khi ≥ 2 đơn vị thì mở thẻ tổng hợp bên trái.
+document.addEventListener('qh:dvhc-multi', (e) => {
+  const names = Array.isArray(e.detail) ? e.detail : [];
+  if (names.length >= 2) openMultiWardInfoCard(names);
+  else if (!infoEl?.classList.contains('admin-info-multi')) { /* giữ thẻ đơn nếu đang mở */ }
+  else closeAdminInfoCard();
+});
+
+document.addEventListener('qh:admin-release', () => closeAdminInfoCard());

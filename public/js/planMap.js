@@ -63,7 +63,9 @@ export function initPlanMap(mainMap, mainLayers) {
     maxBounds: leftMap.options.maxBounds,
     maxBoundsViscosity: leftMap.options.maxBoundsViscosity ?? 1.0,
     touchZoom: true,
-    zoomSnap: leftMap.options.zoomSnap
+    zoomSnap: leftMap.options.zoomSnap,
+    // Đồng bộ map chính: Shift dùng chọn nhiều lô, không boxZoom.
+    boxZoom: false
   }).setView(leftMap.getCenter(), leftMap.getZoom());
   bindNotchZoom(planMap);
 
@@ -176,10 +178,19 @@ export function renderPlanBoundaries() {
     group.addLayer(outline);
     group.addLayer(line);
   }
+  // Đồng bộ mapEngine: trên tem đô thị và dvhcBadgePane (625).
+  const WARD_LABEL_PANE = 'wardLabelPane';
+  if (planMap) {
+    const wardLabelPane = planMap.getPane(WARD_LABEL_PANE) || planMap.createPane(WARD_LABEL_PANE);
+    wardLabelPane.style.zIndex = '650';
+    wardLabelPane.style.pointerEvents = 'none';
+  }
   wards.forEach(item => {
     if (item.lat == null || item.lng == null) return;
     const icon = L.divIcon({ className: 'ward-label-icon', html: `<span class="ward-label-text">${escapeHtml(item.name)}</span>`, iconSize: [0, 0] });
-    group.addLayer(L.marker([item.lat, item.lng], { icon, interactive: false }));
+    group.addLayer(L.marker([item.lat, item.lng], {
+      icon, interactive: false, pane: planMap ? WARD_LABEL_PANE : undefined
+    }));
   });
   boundaryPainted.forEach(fn => { try { fn(); } catch (err) { console.warn('ranh phường:', err); } });
 }
@@ -364,6 +375,8 @@ function initDividerDrag() {
 
   divider.addEventListener('pointerdown', (e) => {
     if (splitKind === 'offset') return;
+    // Droplist lớp từng nửa gắn trên nhãn tiêu đề: không bắt đầu kéo thanh chia.
+    if (e.target?.closest?.('.swipe-label, select')) return;
     e.preventDefault();
     e.stopPropagation();
     divider.setPointerCapture(e.pointerId);

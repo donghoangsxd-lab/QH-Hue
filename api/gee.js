@@ -7,8 +7,12 @@ const { popNhaStatusText } = require('../services/popNhaStatus');
 const popWatch = require('../services/popNhaWatch');
 const { getRawDataList, getCadParcels, getInvestCalls, getInvestEdits, forgetTextFile, getDrainage, getBasins, getDrainArrows, getHillshade, invalidateCache, getDataVersion } = require('../services/gcsService');
 const gcsWrite = require('../services/gcsWrite');
-const { requireAdmin, httpError, verifyGoogleIdToken, readBearerToken, isAdminEmail } = require('../services/authService');
+const {
+  requireAdmin, requireAnyAdmin, requireAxisAdmin, httpError, verifyGoogleIdToken, readBearerToken,
+  isAdminEmail, canAdminAxis, axesOf, assertChoKindAccess, axisForChoKind
+} = require('../services/authService');
 const choDuyet = require('../services/choDuyetStore');
+const investBoundPending = require('../services/investBoundPending');
 const { stageSpec, applyPublication } = require('../services/reviewPublish');
 const { limitPublicGet, geeLimitOpts } = require('../services/getRate');
 const roads = require('../services/roadsService');
@@ -17,6 +21,7 @@ const sat = require('../services/satService');
 const satTiles = require('../services/satTileCache');
 const tree = require('../services/treePriority');
 const projects = require('../services/projectStore');
+const soTayDccbLink = require('../services/soTayDccbLink');
 const pdfLimits = require('../services/pdfLimits');
 const statsStore = require('../services/statsStore');
 const osmOpen = require('../services/osmOpen');
@@ -147,6 +152,25 @@ function readJsonBody(req) {
   return body && typeof body === 'object' ? body : {};
 }
 
+/** Đích gắn hồ sơ: lớp tĩnh (layer / slug lop-*) hoặc tên đồ án. Query dự phòng khi thân JSON lỗi parse. */
+function resolveProjectTarget(body = {}, query = {}) {
+  let layer = String(body.layer || query.layer || '').trim().slice(0, 40);
+  if (!layer) {
+    const slug = String(body.slug || query.slug || '').trim();
+    if (slug.startsWith('lop-')) layer = slug.slice(4).slice(0, 40);
+  }
+  const tenQH = layer ? '' : sanitizeSheetText(body.tenQH || query.tenQH, 120);
+  return { layer, tenQH };
+}
+
+function jsonBodyOrQueryError(body, layer, tenQH) {
+  if (body && body.__jsonParseError) {
+    if (layer || tenQH) return null;
+    return 'Thân JSON PDF không đọc được (file quá lớn hoặc hỏng). Thử file ≤ 8 MB hoặc gửi lại.';
+  }
+  return null;
+}
+
 function stagedTokenOf(body) {
   const token = String((body && body.staged) || '');
   return /^[a-f0-9]{32}$/.test(token) ? token : '';
@@ -157,6 +181,7 @@ function sendInlinePdfError(res, err) {
 }
 
 const INVEST_EDITS_NAME = 'invest_edits.json';
+const CTPTNO_EDITS_NAME = 'ctptno_edits.json';
 const INVEST_EDIT_MAX = 400;
 
 function cleanInvestText(value, max) {
@@ -172,10 +197,16 @@ function investProjectName(row) {
 function parseInvestFields(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out = {};
-  Object.keys(raw).slice(0, 40).forEach(k => {
+  Object.keys(raw).slice(0, 42).forEach(k => {
     const key = cleanInvestText(k, 80);
-    if (!key || key.startsWith('_')) return;
+    if (!key) return;
+    // _quyMo / _quyMoUnit: chỉ tiêu quy mô Admin (trục F); các khóa _ khác vẫn bỏ.
+    if (key.startsWith('_') && key !== '_quyMo' && key !== '_quyMoUnit') return;
     const val = cleanInvestText(raw[k], 2000);
+    if (key === '_quyMo' || key === '_quyMoUnit') {
+      out[key] = val || '';
+      return;
+    }
     if (val) out[key] = val;
   });
   return investProjectName(out) ? out : null;
@@ -192,7 +223,7 @@ function parseInvestCalls(text) {
 }
 
 const INVEST_GROUP_IDS = new Set([
-  'dvtm', 'congnghiep', 'khudothi', 'nongnghiep', 'vanhoaxahoi', 'khac'
+  'dvtm', 'congnghiep', 'khudothi', 'nongnghiep', 'vanhoaxahoi', 'khac', 'dangnghien'
 ]);
 const INVEST_GROUP_LEGACY = { nangluong: 'congnghiep', chungcu: 'khudothi' };
 
@@ -282,6 +313,55 @@ async function writeInvestEdit({ key, match, fields, groupId, geometry }) {
   await gcsWrite.putJson(INVEST_EDITS_NAME, text);
   forgetTextFile(constants.INVEST_EDITS_URL);
   return { groupId: groupId || '', hasGeometry: !!geometry };
+}
+
+function parseCtptnoStore(text) {
+  try {
+    const data = JSON.parse(text || '{}');
+    const items = [];
+    (Array.isArray(data.items) ? data.items : []).forEach(it => {
+      if (!it || !it.key || items.length >= 300) return;
+      const row = { key: cleanInvestText(it.key, 180) };
+      if (it.link && it.link.name) {
+        row.link = {
+          source: cleanInvestText(it.link.source, 40),
+          id: cleanInvestText(it.link.id, 200),
+          name: cleanInvestText(it.link.name, 200)
+        };
+      }
+      if (it.geometry) {
+        const geometry = cleanInvestGeometry(it.geometry);
+        if (geometry) row.geometry = geometry;
+      }
+      if (row.key && (row.link || row.geometry)) items.push(row);
+    });
+    return { items };
+  } catch (e) {
+    return { items: [] };
+  }
+}
+
+async function writeCtptnoEdit({ key, link, geometry }) {
+  // Cùng cách invest_edits: một JSON trên bucket, ghi khi admin lưu, không đọc mỗi request bản đồ.
+  let raw = {};
+  try {
+    const got = await gcsWrite.readJson(CTPTNO_EDITS_NAME);
+    raw = got && got.data ? got.data : {};
+  } catch (e) { raw = {}; }
+  const store = parseCtptnoStore(typeof raw === 'string' ? raw : JSON.stringify(raw || {}));
+  const items = store.items.filter(it => it.key !== key);
+  const row = { key };
+  if (link && link.name) row.link = link;
+  if (geometry) row.geometry = geometry;
+  if (row.link || row.geometry) items.push(row);
+  const text = JSON.stringify({ v: 1, saved: Date.now(), items });
+  if (text.length > 1200000) {
+    const err = new Error('Bản vị trí CTPTNO quá lớn');
+    err.status = 413;
+    throw err;
+  }
+  await gcsWrite.putJson(CTPTNO_EDITS_NAME, text);
+  return { hasGeometry: !!geometry, hasLink: !!row.link };
 }
 
 async function publishInvestFromStage(obj) {
@@ -411,7 +491,14 @@ function httpsLink(raw) {
 
 async function entryActor(req) {
   const user = await verifyGoogleIdToken(readBearerToken(req));
-  return { email: user.email, name: user.name, exp: user.exp, admin: isAdminEmail(user.email) };
+  const full = isAdminEmail(user.email);
+  return {
+    email: user.email,
+    name: user.name,
+    exp: user.exp,
+    admin: full,
+    axes: full ? [] : axesOf(user.email)
+  };
 }
 
 async function scriptEntry(action, payload) {
@@ -422,6 +509,24 @@ async function scriptEntry(action, payload) {
     if (/Email không được ghi|Chưa đăng nhập Google/.test(msg)) throw httpError(403, msg);
     throw err;
   }
+}
+
+/** Hồ sơ điều chỉnh đã duyệt → dòng ĐCCB sổ tay (khóa adjustId). */
+async function syncApprovedAdjustToSoTay(item) {
+  const ma = String(item && item.soTayMa || '').trim();
+  const adjustId = String(item && item.id || '').trim();
+  const ten = String(item && (item.title || item.summary) || '').trim() || 'Điều chỉnh cục bộ';
+  if (!ma || !soTayDccbLink.ADJUST_ID_RE.test(adjustId)) return null;
+  return soTayDccbLink.upsertDccbByAdjustId({
+    ma,
+    child: {
+      id: String(item.dccbId || '').trim() || undefined,
+      ten,
+      adjustId,
+      ghiChu: 'Đồng bộ từ hồ sơ điều chỉnh'
+    },
+    callAppsScript: (params, payload) => scriptEntry(params.action, payload)
+  });
 }
 
 async function stageChoDuyet(actor, spec) {
@@ -549,6 +654,7 @@ function checkAdjustRate(req) {
   checkRate(adjustHits, req, 4, 60 * 60 * 1000, 'Mỗi máy chỉ gửi được 4 hồ sơ điều chỉnh mỗi giờ, vui lòng thử lại sau');
 }
 const ADJUST_SCAN_B64_MAX = 2800000;
+const SDD_SCAN_B64_MAX = 7000000;
 
 // File quyết định người dùng gửi chờ admin duyệt: mỗi IP tối đa 4 file / giờ, mỗi file tối đa 2 MB
 const decisionProposalHits = new Map();
@@ -3120,8 +3226,17 @@ module.exports = async (req, res) => {
 
     if (action === 'verifyAdmin') {
       requirePostFromApp(req);
-      const user = await requireAdmin(req);
-      return res.status(200).json({ admin: true, email: user.email, name: user.name, exp: user.exp });
+      const user = await requireAnyAdmin(req);
+      const full = isAdminEmail(user.email);
+      const axes = full ? [] : axesOf(user.email);
+      return res.status(200).json({
+        admin: true,
+        fullAdmin: full,
+        axes,
+        email: user.email,
+        name: user.name,
+        exp: user.exp
+      });
     }
 
     if (action === 'getOfficer') {
@@ -3311,7 +3426,7 @@ module.exports = async (req, res) => {
 
     if (action === 'saveInvestProject') {
       requirePostFromApp(req);
-      await requireAdmin(req);
+      await requireAxisAdmin(req, 'dautu');
       const body = readJsonBody(req);
       const key = cleanInvestText(body.key, 200);
       const match = cleanInvestText(body.match, 200);
@@ -3331,9 +3446,40 @@ module.exports = async (req, res) => {
       }
       try {
         const written = await writeInvestEdit({ key, match, fields, groupId, geometry });
+        if (geometry) {
+          try { await investBoundPending.removePendingByKey(key); } catch { /* chỉ mục chờ không chặn ghi admin */ }
+        }
         return res.status(200).json({ success: true, groupId: written.groupId || null, hasGeometry: !!written.hasGeometry });
       } catch (err) {
         return res.status(err.status || 500).json({ error: true, message: err.message || 'Không ghi được dự án' });
+      }
+    }
+
+    if (action === 'saveCtptnoEdit') {
+      requirePostFromApp(req);
+      await requireAxisAdmin(req, 'dautu');
+      const body = readJsonBody(req);
+      const key = cleanInvestText(body.key, 180);
+      if (!key) return res.status(400).json({ error: true, message: 'Thiếu khóa khu vực' });
+      let geometry;
+      if (body.geometry == null) geometry = undefined;
+      else {
+        geometry = cleanInvestGeometry(body.geometry);
+        if (!geometry) return res.status(400).json({ error: true, message: 'Ranh chỉ nhận Polygon hoặc MultiPolygon' });
+      }
+      let link;
+      if (body.link && body.link.name) {
+        link = {
+          source: cleanInvestText(body.link.source, 40),
+          id: cleanInvestText(body.link.id, 200),
+          name: cleanInvestText(body.link.name, 200)
+        };
+      }
+      try {
+        const written = await writeCtptnoEdit({ key, link, geometry });
+        return res.status(200).json({ success: true, ...written });
+      } catch (err) {
+        return res.status(err.status || 500).json({ error: true, message: err.message || 'Không ghi được vị trí' });
       }
     }
 
@@ -3342,7 +3488,9 @@ module.exports = async (req, res) => {
       requirePostFromApp(req);
       checkAddPointRate(req);
       const actor = await entryActor(req);
-      if (actor.admin) return res.status(400).json({ error: true, message: 'Quản trị ghi thẳng bằng Lưu dự án, không gửi hàng chờ' });
+      if (actor.admin || canAdminAxis(actor.email, 'dautu')) {
+        return res.status(400).json({ error: true, message: 'Quản trị ghi thẳng bằng Lưu dự án, không gửi hàng chờ' });
+      }
       const body = readJsonBody(req);
       const name = cleanInvestText(body.key || body.name || body.tenQH, 200);
       const groupId = cleanInvestGroupId(body.groupId);
@@ -3354,17 +3502,33 @@ module.exports = async (req, res) => {
       if (body.geometry != null && !geometry) {
         return res.status(400).json({ error: true, message: 'Ranh chỉ nhận Polygon hoặc MultiPolygon' });
       }
+      const replace = body.replace === true;
       try {
+        if (geometry && name) await investBoundPending.assertNoPending(name);
         const staged = await stageChoDuyet(actor, {
           kind: 'du-an',
           unit: 'tp:TP',
           tenQH: name,
-          summary: name || (geometry ? 'Đề xuất ranh dự án' : ''),
+          summary: geometry
+            ? (replace ? `Đề xuất thay ranh: ${name}` : `Đề xuất ranh: ${name}`)
+            : (name || ''),
           fields,
           groupId,
           geometry: geometry || undefined
         });
-        return res.status(200).json({ success: true, staged: true, id: staged.id });
+        if (geometry && name) {
+          await investBoundPending.upsertPending({
+            id: staged.id,
+            key: name,
+            tenQH: name,
+            name: actor.name || '',
+            email: actor.email || '',
+            time: new Date().toISOString(),
+            replace,
+            geometry
+          });
+        }
+        return res.status(200).json({ success: true, staged: true, id: staged.id, pendingBound: !!geometry });
       } catch (err) {
         return res.status(err.status || 500).json({ error: true, message: err.message || 'Không gửi được đề xuất dự án' });
       }
@@ -3373,7 +3537,7 @@ module.exports = async (req, res) => {
     // Gộp nhiều ranh KML thành một dự án. keys là khóa ranh; clear=true thì chỉ gỡ các khóa đó khỏi nhóm.
     if (action === 'saveInvestGroup') {
       requirePostFromApp(req);
-      await requireAdmin(req);
+      await requireAxisAdmin(req, 'dautu');
       const body = readJsonBody(req);
       const keys = [];
       const seen = new Set();
@@ -3633,14 +3797,18 @@ module.exports = async (req, res) => {
       if (!edits) return res.status(400).json({ error: true, message: 'Thiếu dữ liệu sổ tay bổ sung' });
       const projects = Array.isArray(edits.projects) ? edits.projects : [];
       const dccb = Array.isArray(edits.dccb) ? edits.dccb : [];
-      if (projects.length > 500 || dccb.length > 2000) {
+      const links = Array.isArray(edits.links) ? edits.links : [];
+      const patches = Array.isArray(edits.patches) ? edits.patches : [];
+      if (projects.length > 500 || dccb.length > 2000 || links.length > 2000 || patches.length > 2000) {
         return res.status(413).json({ error: true, message: 'Quá nhiều bản ghi sổ tay bổ sung' });
       }
       const payload = {
         v: 1,
         saved: Date.now(),
         projects,
-        dccb
+        dccb,
+        links,
+        patches
       };
       const content = JSON.stringify(payload);
       if (content.length > 1500000) {
@@ -3995,18 +4163,27 @@ module.exports = async (req, res) => {
     }
 
     // Admin gắn PDF tối đa 10 MB (base64 trong thân) hoặc link đã kiểm tra. stagedToken còn nhận nếu client cũ đã PUT.
-    // body.layer: gắn cho lớp bản đồ dùng chung, không ghi cột LinkQD trên sheet DS_DoAn.
+    // body.layer / ?layer=: gắn cho lớp bản đồ dùng chung, không ghi cột LinkQD trên sheet DS_DoAn.
     if (action === 'putProjectDecision') {
       requirePostFromApp(req);
       await requireAdmin(req);
       const body = readJsonBody(req);
-      const layer = String(body.layer || '').slice(0, 40);
-      const tenQH = layer ? '' : sanitizeSheetText(body.tenQH, 120);
-      if (!layer && !tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án' });
+      const { layer, tenQH } = resolveProjectTarget(body, req.query);
+      const parseErr = jsonBodyOrQueryError(body, layer, tenQH);
+      if (parseErr) return res.status(400).json({ error: true, message: parseErr });
+      if (!layer && !tenQH) {
+        return res.status(400).json({ error: true, message: 'Thiếu tên đồ án hoặc mã lớp bản đồ' });
+      }
       const url = String(body.url || '').trim();
       const staged = stagedTokenOf(body);
       let buffer = null;
       if (!url && !staged) {
+        if (body.__jsonParseError) {
+          return res.status(400).json({
+            error: true,
+            message: 'Thân JSON PDF không đọc được dù đã biết lớp/đồ án. Thử file nhỏ hơn hoặc gửi lại.'
+          });
+        }
         try { buffer = pdfLimits.inlineBuffer(body.pdf, true); }
         catch (err) { return sendInlinePdfError(res, err); }
       }
@@ -4035,24 +4212,33 @@ module.exports = async (req, res) => {
       }
     }
 
-    // Văn bản kèm hồ sơ đồ án hoặc lớp dùng chung (body.layer): quy chế (quy-dinh), thuyết minh… Không ghi cột LinkQD.
+    // Văn bản kèm hồ sơ đồ án hoặc lớp dùng chung (body.layer / ?layer=): quy chế (quy-dinh), thuyết minh… Không ghi cột LinkQD.
     if (action === 'putProjectDoc') {
       requirePostFromApp(req);
       await requireAdmin(req);
       const body = readJsonBody(req);
-      const layer = String(body.layer || '').slice(0, 40);
-      const tenQH = layer ? '' : sanitizeSheetText(body.tenQH, 120);
-      const role = String(body.docRole || '').slice(0, 20);
-      if (!layer && !tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án' });
+      const { layer, tenQH } = resolveProjectTarget(body, req.query);
+      const role = String(body.docRole || req.query.docRole || '').slice(0, 20);
+      const parseErr = jsonBodyOrQueryError(body, layer, tenQH);
+      if (parseErr) return res.status(400).json({ error: true, message: parseErr });
+      if (!layer && !tenQH) {
+        return res.status(400).json({ error: true, message: 'Thiếu tên đồ án hoặc mã lớp bản đồ' });
+      }
       const url = String(body.url || '').trim();
       const staged = stagedTokenOf(body);
       let buffer = null;
       if (!url && !staged) {
+        if (body.__jsonParseError) {
+          return res.status(400).json({
+            error: true,
+            message: 'Thân JSON PDF không đọc được dù đã biết lớp/đồ án. Thử file nhỏ hơn hoặc gửi lại.'
+          });
+        }
         try { buffer = pdfLimits.inlineBuffer(body.pdf, true); }
         catch (err) { return sendInlinePdfError(res, err); }
       }
       try {
-        const replaceId = String(body.docId || '').slice(0, 16);
+        const replaceId = String(body.docId || req.query.docId || '').slice(0, 16);
         const saved = url
           ? await projects.saveProjectDoc({ tenQH, layer, role, url, replaceId })
           : await projects.saveProjectDoc({ tenQH, layer, role, fileName: body.name, buffer, replaceId, stagedToken: staged });
@@ -4066,9 +4252,8 @@ module.exports = async (req, res) => {
       requirePostFromApp(req);
       await requireAdmin(req);
       const body = readJsonBody(req);
-      const layer = String(body.layer || '').slice(0, 40);
-      const tenQH = layer ? '' : sanitizeSheetText(body.tenQH, 120);
-      const id = String(body.docId || '').slice(0, 16);
+      const { layer, tenQH } = resolveProjectTarget(body, req.query);
+      const id = String(body.docId || req.query.docId || '').slice(0, 16);
       if ((!layer && !tenQH) || !id) return res.status(400).json({ error: true, message: 'Thiếu văn bản cần gỡ' });
       try {
         const done = await projects.removeProjectDoc(tenQH, id, { layer });
@@ -4098,7 +4283,7 @@ module.exports = async (req, res) => {
       requirePostFromApp(req);
       await requireAdmin(req);
       const body = readJsonBody(req);
-      const layer = String(body.layer || '').slice(0, 40);
+      const { layer, tenQH } = resolveProjectTarget(body, req.query);
       if (layer) {
         try {
           await projects.removeLayerDecision(layer);
@@ -4107,8 +4292,7 @@ module.exports = async (req, res) => {
           return res.status(err.status || 500).json({ error: true, message: err.message || 'Không gỡ được quyết định' });
         }
       }
-      const tenQH = sanitizeSheetText(body.tenQH, 120);
-      if (!tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án' });
+      if (!tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án hoặc mã lớp bản đồ' });
       try {
         await projects.removeDecision(tenQH);
         let sheet = false;
@@ -4122,7 +4306,7 @@ module.exports = async (req, res) => {
       }
     }
 
-    // Người dùng gửi PDF tối đa 2 MB làm quyết định phê duyệt của đồ án. Chưa ghi decisions.json / LinkQD cho tới khi admin duyệt.
+    // Người dùng gửi PDF tối đa 2 MB: quyết định (+ tùy chọn quy định quản lý, thuyết minh). Chưa ghi decisions.json tới khi admin duyệt.
     if (action === 'submitDecisionProposal') {
       requirePostFromApp(req);
       const admin = await adminOrNull(req);
@@ -4133,9 +4317,21 @@ module.exports = async (req, res) => {
       let buffer;
       try { buffer = pdfLimits.inlineBuffer(body.pdf, false); }
       catch (err) { return sendInlinePdfError(res, err); }
+      const docsIn = Array.isArray(body.docs) ? body.docs.slice(0, 2) : [];
+      const docs = [];
+      for (const row of docsIn) {
+        const role = String(row && row.role || '').slice(0, 20);
+        if (role !== 'quy-dinh' && role !== 'thuyet-minh') {
+          return res.status(400).json({ error: true, message: 'Loại văn bản kèm không hợp lệ' });
+        }
+        let docBuf;
+        try { docBuf = pdfLimits.inlineBuffer(row.pdf, false); }
+        catch (err) { return sendInlinePdfError(res, err); }
+        docs.push({ role, fileName: row.name, buffer: docBuf });
+      }
       try {
         const proposal = await projects.saveDecisionProposal({
-          tenQH, fileName: body.name, buffer
+          tenQH, fileName: body.name, buffer, docs
         });
         return res.status(200).json({ success: true, proposal });
       } catch (err) {
@@ -4143,14 +4339,16 @@ module.exports = async (req, res) => {
       }
     }
 
-    // PDF chờ duyệt: chỉ Admin đọc được (iframe xem trước khi đồng ý / từ chối)
+    // PDF chờ duyệt: chỉ Admin đọc được (iframe xem trước khi đồng ý / từ chối). docRole = quy-dinh | thuyet-minh.
     if (action === 'getDecisionProposal') {
       requirePostFromApp(req);
       await requireAdmin(req);
-      const tenQH = sanitizeSheetText(readJsonBody(req).tenQH, 120);
+      const body = readJsonBody(req);
+      const tenQH = sanitizeSheetText(body.tenQH, 120);
+      const docRole = String(body.docRole || '').slice(0, 20);
       if (!tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án' });
       try {
-        const file = await projects.readDecisionProposal(tenQH);
+        const file = await projects.readDecisionProposal(tenQH, docRole || undefined);
         const ascii = String(file.name || 'quyet-dinh-cho.pdf').replace(/[^\w.\-]+/g, '_') || 'quyet-dinh-cho.pdf';
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name || 'quyet-dinh-cho.pdf')}`);
@@ -4179,7 +4377,8 @@ module.exports = async (req, res) => {
         }
         return res.status(200).json({
           success: true, kind: 'pdf', slug: saved.slug, name: saved.name, bytes: saved.bytes, at: saved.at,
-          embed: true, accessUrl: saved.accessUrl, sheet, sheetMessage, bucket: saved.via
+          embed: true, accessUrl: saved.accessUrl, sheet, sheetMessage, bucket: saved.via,
+          docs: Array.isArray(saved.docs) ? saved.docs : []
         });
       } catch (err) {
         return res.status(err.status || 500).json({ error: true, message: err.message || 'Không duyệt được quyết định' });
@@ -4347,12 +4546,17 @@ module.exports = async (req, res) => {
         }
         const saved = await projects.saveAdjustment({
           tenQH, title: body.title, sender: body.sender, note: body.note, pdfOnly: true,
-          approved: !!admin, by: admin ? admin.email : '', owner: actor ? actor.email : ''
+          approved: !!admin, by: admin ? admin.email : '', owner: actor ? actor.email : '',
+          id: body.id, soTayMa: body.soTayMa, dccbId: body.dccbId
         });
         try {
           const pdf = await projects.attachAdjustPdf({
             id: saved.id, fileName: body.name, buffer, stagedToken: staged, admin: !!admin
           });
+          if (saved.status === 'approved') {
+            try { await syncApprovedAdjustToSoTay({ ...saved, soTayMa: body.soTayMa, dccbId: body.dccbId }); }
+            catch (syncErr) { /* hồ sơ đã lưu; bảng danh mục cập nhật lần sau */ }
+          }
           return res.status(200).json({ success: true, item: { ...saved, pdf } });
         } catch (err) {
           try { await projects.removeAdjustment(saved.id); } catch (e) { /* hồ sơ không còn file nếu xóa chỉ mục lỗi */ }
@@ -4362,9 +4566,51 @@ module.exports = async (req, res) => {
       const saved = await projects.saveAdjustment({
         tenQH, boundary: body.boundary, lots: body.lots, codes: body.codes, title: body.title,
         sender: body.sender, note: body.note, verdict: body.verdict, approved: !!admin, by: admin ? admin.email : '',
-        owner: actor ? actor.email : ''
+        owner: actor ? actor.email : '',
+        id: body.id, soTayMa: body.soTayMa, dccbId: body.dccbId
       });
+      if (saved.status === 'approved') {
+        try { await syncApprovedAdjustToSoTay({ ...saved, soTayMa: body.soTayMa, dccbId: body.dccbId }); }
+        catch (syncErr) { /* hồ sơ đã lưu */ }
+      }
       return res.status(200).json({ success: true, item: saved });
+    }
+
+    // Stub hồ sơ điều chỉnh từ dòng ĐCCB sổ tay (chưa có PDF/DXF).
+    if (action === 'ensureAdjustStub') {
+      requirePostFromApp(req);
+      const actor = await signedActor(req);
+      const admin = actor && isAdminEmail(actor.email) ? actor : null;
+      if (!admin && !actor) return res.status(401).json({ error: true, message: 'Cần đăng nhập Google' });
+      const body = readJsonBody(req);
+      const tenQH = sanitizeSheetText(body.tenQH, 120);
+      const title = sanitizeSheetText(body.title, 300) || 'Điều chỉnh cục bộ';
+      if (!tenQH) return res.status(400).json({ error: true, message: 'Thiếu tên đồ án' });
+      try {
+        const saved = await projects.ensureAdjustStub({
+          tenQH,
+          title,
+          id: body.id,
+          soTayMa: body.soTayMa,
+          dccbId: body.dccbId,
+          approved: !!admin,
+          by: admin ? admin.email : '',
+          owner: actor ? actor.email : ''
+        });
+        if (saved.status === 'approved' || admin) {
+          try {
+            await syncApprovedAdjustToSoTay({
+              ...saved,
+              soTayMa: body.soTayMa || saved.soTayMa,
+              dccbId: body.dccbId || saved.dccbId,
+              title
+            });
+          } catch (syncErr) { /* stub đã có */ }
+        }
+        return res.status(200).json({ success: true, item: saved });
+      } catch (err) {
+        return res.status(err.status || 500).json({ error: true, message: err.message || 'Không tạo được hồ sơ điều chỉnh' });
+      }
     }
 
     if (action === 'putAdjustDraw') {
@@ -4410,6 +4656,35 @@ module.exports = async (req, res) => {
         id: String(body.id || ''), fileName: body.name, buffer: img ? Buffer.from(img, 'base64') : null, georef: body.georef, admin: !!admin
       });
       return res.status(200).json({ success: true, scan: saved });
+    }
+
+    // Ảnh scan sử dụng đất đồ án (Admin): nhiều tờ ≤ 5 MB, meta projects/<slug>/sdd-scans.json
+    if (action === 'getSchemeSddScans') {
+      const slug = String(req.query.slug || req.query.tenQH || '');
+      setCdn(res, ...CDN_READ);
+      return res.status(200).json(await projects.listSchemeSddScans(slug));
+    }
+
+    if (action === 'putSchemeSddScan') {
+      requirePostFromApp(req);
+      await requireAdmin(req);
+      const body = readJsonBody(req);
+      const img = typeof body.image === 'string' ? body.image.replace(/\s+/g, '') : '';
+      if (img.length > SDD_SCAN_B64_MAX) return res.status(413).json({ error: true, message: 'Ảnh scan lớn hơn 5 MB' });
+      const saved = await projects.putSchemeSddScan({
+        slug: body.slug, tenQH: body.tenQH, id: body.id, fileName: body.name,
+        buffer: img ? Buffer.from(img, 'base64') : null, georef: body.georef,
+        label: body.label, opacity: body.opacity, on: body.on
+      });
+      return res.status(200).json({ success: true, scan: saved });
+    }
+
+    if (action === 'deleteSchemeSddScan') {
+      requirePostFromApp(req);
+      await requireAdmin(req);
+      const body = readJsonBody(req);
+      const out = await projects.deleteSchemeSddScan({ slug: body.slug, tenQH: body.tenQH, id: body.id });
+      return res.status(200).json({ success: true, ...out });
     }
 
     if (action === 'getAdjustScan') {
@@ -4472,7 +4747,23 @@ module.exports = async (req, res) => {
       requirePostFromApp(req);
       const user = await requireAdmin(req);
       const id = String(readJsonBody(req).id || '');
-      const done = action === 'approveAdjust' ? await projects.approveAdjustment(id, user.email) : await projects.removeAdjustment(id);
+      if (action === 'approveAdjust') {
+        const items = await projects.listAdjustments({ admin: true });
+        const before = items.find((x) => x && x.id === id) || null;
+        const done = await projects.approveAdjustment(id, user.email);
+        if (before) {
+          try {
+            await syncApprovedAdjustToSoTay({
+              id: before.id,
+              title: before.title || before.summary,
+              soTayMa: before.soTayMa,
+              dccbId: before.dccbId
+            });
+          } catch (syncErr) { /* đã duyệt hồ sơ */ }
+        }
+        return res.status(200).json({ success: true, ...done });
+      }
+      const done = await projects.removeAdjustment(id);
       return res.status(200).json({ success: true, ...done });
     }
 
@@ -4832,6 +5123,7 @@ module.exports = async (req, res) => {
         role: body.role,
         summary: body.summary,
         features: body.features,
+        fields: body.fields,
         lotReview: body.lotReview,
         clip: body.clip
       });
@@ -4892,19 +5184,28 @@ module.exports = async (req, res) => {
 
     if (action === 'listChoDuyet' || action === 'previewChoDuyet' || action === 'getChoDuyetPdf' || action === 'approveChoDuyet' || action === 'rejectChoDuyet') {
       requirePostFromApp(req);
-      const user = await requireAdmin(req);
+      const user = await requireAnyAdmin(req);
+      const fullAdmin = isAdminEmail(user.email);
       checkUrbanEntryRate(req);
       res.setHeader('Cache-Control', 'private, no-store');
       const body = readJsonBody(req);
       if (action === 'listChoDuyet') {
         const result = await scriptEntry('listChoDuyet', { action: 'listChoDuyet', admin: true, email: user.email });
-        return res.status(200).json({ success: true, rows: Array.isArray(result.rows) ? result.rows : [] });
+        let rows = Array.isArray(result.rows) ? result.rows : [];
+        if (!fullAdmin) {
+          rows = rows.filter(r => {
+            const axis = axisForChoKind(r && r.kind);
+            return axis && canAdminAxis(user.email, axis);
+          });
+        }
+        return res.status(200).json({ success: true, rows });
       }
       const id = String(body.id || '');
       if (!/^[a-f0-9]{32}$/.test(id)) return res.status(400).json({ error: true, message: 'Mã hàng chờ không hợp lệ' });
       const found = await scriptEntry('getChoDuyet', { action: 'getChoDuyet', admin: true, email: user.email, id });
       const row = found.row || {};
       if (row.status !== 'cho_duyet') return res.status(409).json({ error: true, message: 'Hồ sơ đã được xử lý' });
+      assertChoKindAccess(user.email, row.kind);
       if (action === 'previewChoDuyet' || action === 'getChoDuyetPdf') {
         const obj = await choDuyet.readJson(row.gcs);
         if (action === 'getChoDuyetPdf') {
@@ -4925,6 +5226,7 @@ module.exports = async (req, res) => {
           features.push({ name: obj.tenQH || '', geometry: obj.geometry, props: { ...(obj.fields || {}) } });
         }
         const pdf = obj.pdf && obj.pdf.name ? { name: String(obj.pdf.name).slice(0, 120), bytes: Number(obj.pdf.bytes) || 0 } : null;
+        const showFields = (obj.kind === 'du-an' || obj.kind === 'so-tay-dccb') && obj.fields ? obj.fields : undefined;
         return res.status(200).json({
           success: true,
           id,
@@ -4933,7 +5235,7 @@ module.exports = async (req, res) => {
           tenQH: row.tenQH || '',
           unit: row.unit || '',
           features,
-          fields: obj.kind === 'du-an' && obj.fields ? obj.fields : undefined,
+          fields: showFields,
           pdf,
           lotReview: Array.isArray(obj.lotReview) ? obj.lotReview : [],
           clip: obj.clip || null
@@ -4944,6 +5246,9 @@ module.exports = async (req, res) => {
         if (!reason) return res.status(400).json({ error: true, message: 'Cần lý do từ chối' });
         await scriptEntry('setChoDuyet', { action: 'setChoDuyet', admin: true, email: user.email, id, status: 'tu_choi', lyDo: reason });
         await dropChoDuyetFiles(id, row.gcs);
+        if (row.kind === 'du-an') {
+          try { await investBoundPending.removePendingById(id); } catch { /* chỉ mục chờ */ }
+        }
         return res.status(200).json({ success: true, id, status: 'tu_choi' });
       }
       const obj = await choDuyet.readJson(row.gcs);
@@ -4955,7 +5260,47 @@ module.exports = async (req, res) => {
         callAppsScript: (params, payload) => scriptEntry(params.action, payload),
         publishKienTruc: (point, email) => publishKienTrucPoint(point, email),
         publishInvest: publishInvestFromStage,
-        readPendingPdf: (name) => choDuyet.readPdf(name)
+        readPendingPdf: (name) => choDuyet.readPdf(name),
+        publishSoTayDccb: async (packet) => {
+          const f = packet.fields || {};
+          const ma = String(f.ma || '').trim();
+          const ten = String(f.ten || '').trim();
+          if (!ma || !ten) throw httpError(400, 'Thiếu mã hoặc tên ĐCCB');
+          let adjustId = String(f.adjustId || '').trim().toLowerCase();
+          if (!soTayDccbLink.ADJUST_ID_RE.test(adjustId)) {
+            adjustId = crypto.randomBytes(8).toString('hex');
+          }
+          const dccbId = String(f.id || '').trim() || `${ma}.${adjustId.slice(0, 4)}`;
+          const tenQH = String(packet.tenQH || '').trim();
+          if (tenQH) {
+            try {
+              await projects.ensureAdjustStub({
+                tenQH,
+                title: ten,
+                id: adjustId,
+                soTayMa: ma,
+                dccbId,
+                approved: true,
+                by: packet.email || ''
+              });
+            } catch (stubErr) {
+              // Đồ án chưa có trên catalog bản đồ — vẫn ghi ĐCCB text.
+            }
+          }
+          await soTayDccbLink.upsertDccbByAdjustId({
+            ma,
+            child: {
+              id: dccbId,
+              ten,
+              quyetDinh: String(f.quyetDinh || '').trim(),
+              ngay: String(f.ngay || '').trim(),
+              coQuan: String(f.coQuan || '').trim(),
+              ghiChu: `Đề xuất · ${packet.email || ''}`.slice(0, 120),
+              adjustId
+            },
+            callAppsScript: (params, payload) => scriptEntry(params.action, payload)
+          });
+        }
       });
       const keepNote = keepIds.length ? `Giữ hình gốc: ${keepIds.join(', ')}` : '';
       await scriptEntry('setChoDuyet', {
@@ -4967,6 +5312,9 @@ module.exports = async (req, res) => {
         lyDo: [done.note, keepNote].filter(Boolean).join(' ').slice(0, 300)
       });
       await dropChoDuyetFiles(id, row.gcs);
+      if (row.kind === 'du-an' || (obj && obj.kind === 'du-an')) {
+        try { await investBoundPending.removePendingById(id); } catch { /* chỉ mục chờ */ }
+      }
       return res.status(200).json({ success: true, id, status: 'da_duyet', published: !!done.published, skipped: !!done.skipped, note: done.note || '' });
     }
 

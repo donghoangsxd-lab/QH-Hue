@@ -1,20 +1,23 @@
 // Lớp bản đồ đồ án QHC đô thị Thừa Thiên Huế 2045 (qhc2045.js) trên bản đồ quy hoạch, điều khiển ở panel Lớp dữ liệu:
 //  - chk_qhc25: sơ đồ tổ chức không gian 1/25.000 toàn đô thị (vùng phát triển, mặt nước, cây xanh, ranh khu vực;
 //    chú giải ở tab Chú giải, bộ QHC25 – tt16Symbols.js). Nằm trong dòng «QHC đô thị Huế 2045 (toàn đô thị)»;
-//  - chk_qhc10: sử dụng đất 1/10.000 khu vực trung tâm (lô theo ký hiệu TT16 Mục 02, viền theo giai đoạn) + 4 tiểu vùng,
-//    phân khu, điểm chức năng. Hàng nút dưới dòng lớp bật/tắt độc lập từng giai đoạn lô và ranh 1/10.000 mở rộng theo
-//    QĐ 756 (ranh ngoài các phường vùng lõi + vùng đỏ Hóa Châu, Mỹ Thượng chưa có trong đồ án cũ).
-//    Đang xem QHC 1/10.000 (droplist) ở toàn thành phố: đường bao vùng lõi (4 quận) và mọi ranh đồ án QHC 1/10.000 đã nhập
-//    (projectLayer). Rê chuột vào vùng lõi thì sáng nền, bấm vào ranh lõi mới vẽ lô. Đang xem một địa điểm (phường, đồ án, hoặc phóng gần): mở thẳng lô, không vẽ ranh lõi.
-//    Bật lớp khi xem cấp khác (so sánh) vẽ đủ lô ngay. Vùng đô thị trung tâm (hợp 4 tiểu vùng) luôn có nền và viền xanh nhạt.
-//  - chk_gt25 / chk_gt10: mạng lưới giao thông đường bộ, đường sắt (qhcRoads.js), lớp trong cùng dòng QHC, không phụ thuộc vùng / lô;
-//    1/10.000 lọc theo nút giai đoạn như lô. Bấm ký hiệu ở chú giải: phóng tới cả loại tuyến và làm nổi, các loại khác mờ.
+//  - chk_qhc10: sử dụng đất 1/10.000 khu vực trung tâm (lô theo ký hiệu TT16 Mục 02, viền theo giai đoạn) + khung
+//    phân khu, điểm chức năng (không gắn nhãn A1–A4 trên bản đồ). Hàng nút dưới dòng lớp bật/tắt độc lập từng giai đoạn
+//    lô và ranh 1/10.000 mở rộng theo QĐ 756 (ranh ngoài các phường vùng lõi + vùng đỏ Hóa Châu, Mỹ Thượng chưa có
+//    trong đồ án cũ). Bật lớp (droplist QHC 1/10.000 hoặc ô «QH sử dụng đất») luôn vẽ lô — khớp trạng thái tích chọn.
+//    Thu gọn lô khi bấm ngoài vùng lõi hoặc mở đồ án QHC khác; lúc đó chỉ còn đường bao vùng lõi + ranh đồ án đã nhập
+//    (projectLayer), rê chuột sáng nền, bấm ranh lõi mở lại lô. Đang xem một địa điểm (phường, đồ án, hoặc phóng gần):
+//    mở thẳng lô, không vẽ ranh lõi. Bật lớp khi xem cấp khác (so sánh) vẽ đủ lô ngay. Vùng đô thị trung tâm
+//    (hợp 4 tiểu vùng) luôn có nền và viền xanh nhạt.
+//  - chk_gt10: mạng lưới GT ký hiệu (qhcRoads.js) + #chk_gt10rail. chk_gt25 là group head; canvas 1/25.000 tách theo
+//    hai lớp con data-gt25-canvas=roads|rails trong #gt25Children (L 'b' / 's'). 1/10.000 lọc giai đoạn như lô.
+//    Bấm ký hiệu chú giải: phóng tới loại tuyến và làm nổi.
 // Vùng, lô của cả ba lớp chung một canvas ở pane dưới lô đồ án QHPK (overlayPane 400); riêng các đường ranh vẽ ở LINE_PANE
 // để nổi trên ranh 40 phường. Canvas mặc định của planMap (renderer: L.canvas())
 // nằm ở overlayPane, phủ kín bản đồ khi có bất kỳ lớp vector nào và nuốt click của canvas QHC bên dưới, nên click lô / vùng
 // được dò lại ở cấp bản đồ (qhcClick, gọi từ app.js) bằng bbox + point-in-polygon.
 import { state } from './state.js';
-import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup } from './mapEngine.js';
+import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot } from './mapEngine.js';
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
@@ -34,7 +37,7 @@ import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
-import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml } from './lotPopup.js';
+import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse } from './lotPopup.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
 
 export { isCoreWard };
@@ -52,7 +55,6 @@ const ROAD_PANE = ['qhcRoadPane', 415];
 const ROAD_LABEL_PANE = ['qhcRoadLabelPane', 450];
 const ROAD_HIT_PX = 6;
 const LABEL_MIN_ZOOM = 14;
-const TV_LABEL_MAX_ZOOM = 14;
 const STAGES = [
   { id: '0', label: 'Hiện trạng' },
   { id: '1', label: 'Đến 2030' },
@@ -199,10 +201,7 @@ function clearQhc(m, keys) {
   const b = use(m);
   keys.forEach(k => {
     const layer = b.layers[k];
-    if (k === 'frame') {
-      layer?.tvLabels?.remove();
-      layer?.points?.remove();
-    }
+    if (k === 'frame') layer?.points?.remove();
     layer?.remove();
     b.layers[k] = null;
   });
@@ -249,7 +248,10 @@ function drawLand() {
     bubblingMouseEvents: false,
     filter: (f) => f.properties.c !== SEA_CODE && shownStages.has(f.properties.t) && featureHits(f, box),
     style: lotStyle
-  }).on('click', (e) => { if (!passToolClick(m, e)) openLotPopup(e.layer.feature, e.latlng); });
+  }).on('click', (e) => {
+    if (passToolClick(m, e)) return;
+    clickQhcLot(e.layer.feature, e.latlng, m, e);
+  });
   layers.land.addTo(m);
   restack();
 }
@@ -259,7 +261,7 @@ function dropLand() {
   layers.land = null;
 }
 
-// ---------- Mạng lưới giao thông (qhcRoads.js): ô lớp riêng chk_gt10 / chk_gt25, không phụ thuộc lô và vùng ----------
+// ---------- Mạng lưới giao thông (qhcRoads.js): chk_gt10 lá; GT25 = 2 lớp con roads/rails ----------
 const ROAD_CHK = { 10: 'chk_gt10', 25: 'chk_gt25' };
 // Loại tuyến đang làm nổi (trafficKey) mỗi tỷ lệ; các loại khác mờ đi
 const roadFocus = { 10: null, 25: null };
@@ -269,6 +271,29 @@ const FOCUS_DIM = 0.22;
 const FOCUS_HALO = [[16, 0.22, null], [9, 0.45, null], [3.5, 1, '#ffffff']];
 const fcOf = (features) => ({ type: 'FeatureCollection', features });
 
+/** GT25: nửa canvas đường bộ / đường sắt theo checkbox con data-gt25-canvas. */
+export function gt25CanvasParts() {
+  const box = document.getElementById('gt25Children');
+  if (!box) return { roads: false, rails: false };
+  return {
+    roads: !!box.querySelector('[data-gt25-canvas="roads"]:checked'),
+    rails: !!box.querySelector('[data-gt25-canvas="rails"]:checked')
+  };
+}
+
+function roadPartsOn(scale) {
+  if (scale === '25') return gt25CanvasParts();
+  return {
+    roads: !!$(ROAD_CHK[10])?.checked,
+    rails: !!$(ROAD_CHK[10])?.checked && $(`chk_gt10rail`)?.checked !== false
+  };
+}
+
+function roadsWanted(scale) {
+  const p = roadPartsOn(scale);
+  return p.roads || p.rails;
+}
+
 function dropRoads(scale) {
   layers[`road${scale}`]?.remove();
   layers[`road${scale}`] = null;
@@ -276,17 +301,19 @@ function dropRoads(scale) {
 
 // So sánh 2 cấp (khung chia đôi): vẽ ở bên đang xem đúng tỷ lệ đó, không có thì ở bản đồ quy hoạch
 function roadHosts(scale) {
-  if (!$(ROAD_CHK[scale])?.checked) return [];
+  if (!roadsWanted(scale)) return [];
   const pair = isLevelPair() ? (mapsForLevel(`qhc${scale}`) || []) : [];
   return pair.length ? pair : [target()].filter(Boolean);
 }
 
-/** Vẽ giao thông tỷ lệ scale lên bản đồ đang chọn (use). 1/10.000 lọc theo nút giai đoạn như lô; đường sắt 1/10.000 không ghi giai đoạn */
+/** Vẽ giao thông tỷ lệ scale. GT25 tách L=b / L=s theo lớp con; GT10 dùng chk_gt10 + rail. */
 function drawRoads(scale) {
   dropRoads(scale);
   const fc = roadData[scale];
   const m = active?.m;
   if (!fc || !m) return;
+  const parts = roadPartsOn(scale);
+  if (!parts.roads && !parts.rails) return;
   const focus = roadFocus[scale];
   const feats = fc.features
     .filter(f => scale !== '10' || f.properties.t == null || shownStages.has(f.properties.t))
@@ -299,12 +326,12 @@ function drawRoads(scale) {
       return focus && trafficKey(f) !== focus ? { ...st, opacity: st.opacity * FOCUS_DIM } : st;
     }
   });
-  const roads = feats.filter(f => !isRail(f));
-  const railOn = $(`chk_gt${scale}rail`)?.checked !== false;
-  const rails = railOn ? feats.filter(isRail) : [];
+  const roads = parts.roads ? feats.filter(f => !isRail(f)) : [];
+  const rails = parts.rails ? feats.filter(isRail) : [];
   const passes = [pass(roads, 0), pass(roads, 1), pass(rails, 0), pass(rails, 1)];
   if (focus) {
-    const hit = feats.filter(f => trafficKey(f) === focus);
+    const hit = feats.filter(f => trafficKey(f) === focus)
+      .filter(f => (isRail(f) ? parts.rails : parts.roads));
     FOCUS_HALO.forEach(([extra, opacity, color]) => passes.push(L.geoJSON(fcOf(hit), {
       pane: ROAD_PANE[0], renderer: r, interactive: false,
       style: (f) => ({
@@ -315,9 +342,24 @@ function drawRoads(scale) {
     passes.push(pass(hit, 0), pass(hit, 1));
   }
   const group = L.featureGroup(passes);
-  group.feats = feats;
+  group.feats = feats.filter(f => (isRail(f) ? parts.rails : parts.roads));
+  layers[`road${scale}`] = group.addTo(m);
+  paintRoadShields(scale);
+}
+
+/** Chỉ cập nhật tem CT/QL/ĐT theo zoom — không drop/recreate geom đường (zoomend wheel). */
+function paintRoadShields(scale) {
+  const group = layers[`road${scale}`];
+  const m = active?.m;
+  if (!group?.feats || !m) return;
+  const focus = roadFocus[scale];
+  const doomed = [];
+  group.eachLayer((layer) => {
+    if (layer instanceof L.Marker) doomed.push(layer);
+  });
+  doomed.forEach((layer) => group.removeLayer(layer));
   const labelPane = ensureRoadLabelPane(m);
-  pickRouteShields(feats, m.getZoom(), { focusKey: focus }).forEach(({ shield, lnglat }) => {
+  pickRouteShields(group.feats, m.getZoom(), { focusKey: focus }).forEach(({ shield, lnglat }) => {
     L.marker([lnglat[1], lnglat[0]], {
       icon: roadShieldIcon(shield),
       interactive: false,
@@ -325,7 +367,6 @@ function drawRoads(scale) {
       pane: labelPane
     }).addTo(group);
   });
-  layers[`road${scale}`] = group.addTo(m);
 }
 
 const loadRoads = (scale) => loadTraffic(scale)
@@ -357,18 +398,43 @@ async function setRoads(scale) {
   hosts.forEach(m => { use(m); drawRoads(scale); });
 }
 
+/** Gọi từ chuyenNganh khi tick lớp con đường bộ / đường sắt GT25. */
+export function refreshGt25Roads() {
+  if (roadsWanted('25')) ensurePlanView();
+  return setRoads('25');
+}
+
+function ensureGt25CanvasPart(part) {
+  const box = document.getElementById('gt25Children');
+  const el = box?.querySelector(`[data-gt25-canvas="${part}"]`);
+  if (!el || el.checked) return;
+  el.checked = true;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 /** Bấm ký hiệu ở chú giải: bật lớp nếu đang tắt, phóng tới toàn bộ loại tuyến key và làm nổi; bấm lại loại đang nổi thì bỏ */
 async function focusRoads(scale, key) {
   roadFocus[scale] = roadFocus[scale] === key ? null : key;
   emitRoadFocus(scale);
-  const chk = $(ROAD_CHK[scale]);
-  if (roadFocus[scale] && chk && !chk.checked) {
-    chk.checked = true;
-    chk.dispatchEvent(new Event('change', { bubbles: true }));
+  if (roadFocus[scale]) {
+    if (scale === '25') {
+      const wantRail = String(key || '').startsWith('s:');
+      ensureGt25CanvasPart(wantRail ? 'rails' : 'roads');
+    } else {
+      const chk = $(ROAD_CHK[scale]);
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        chk.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
   }
   await setRoads(scale);
   const focus = roadFocus[scale];
-  const hit = focus && roadData[scale] ? roadData[scale].features.filter(f => trafficKey(f) === focus) : [];
+  const parts = roadPartsOn(scale);
+  const hit = focus && roadData[scale]
+    ? roadData[scale].features.filter(f => trafficKey(f) === focus)
+      .filter(f => (isRail(f) ? parts.rails : parts.roads))
+    : [];
   const m = roadHosts(scale)[0];
   if (!hit.length || !m) return;
   const [w, s, e, n] = turf.bbox(fcOf(hit));
@@ -450,7 +516,6 @@ function drawFrame() {
   const r = ensureRenderer(m);
   const lr = ensureLineRenderer(m);
   const lines = L.featureGroup();
-  const tvLabels = L.layerGroup();
   const ptLayer = L.featureGroup();
   const outer = unionTv();
   if (outer) {
@@ -460,10 +525,8 @@ function drawFrame() {
   }
   data.frame.features.forEach(f => {
     const p = f.properties;
-    if (p.k === 'tv') {
-      const c = turf.pointOnFeature(f).geometry.coordinates;
-      L.marker([c[1], c[0]], { icon: frameLabel(`<b>${escapeHtml(p.tv)}</b> ${escapeHtml(p.ten)}`, 'qhc-label-tv'), interactive: false, keyboard: false }).addTo(tvLabels);
-    } else if (p.k === 'pk') {
+    // k === 'tv': chỉ dùng cho hợp ranh / click mở lô, không gắn nhãn A1–A4 trên bản đồ
+    if (p.k === 'pk') {
       L.geoJSON(f, { pane: LINE_PANE[0], renderer: lr, interactive: false, style: { color: '#e2e8f0', weight: 1.1, opacity: 0.7, dashArray: '3 4', fill: false } }).addTo(lines);
     } else if (p.k === 'd') {
       const [lng, lat] = f.geometry.coordinates;
@@ -473,7 +536,6 @@ function drawFrame() {
     }
   });
   layers.frame = L.featureGroup([lines]);
-  layers.frame.tvLabels = tvLabels;
   layers.frame.points = ptLayer;
   layers.frame.addTo(m);
   zoomFrame();
@@ -483,10 +545,8 @@ function drawFrame() {
 function zoomFrame() {
   const m = active.m;
   if (!layers.frame || !m.hasLayer(layers.frame)) return;
-  const z = m.getZoom();
-  const { tvLabels, points } = layers.frame;
-  if (z <= TV_LABEL_MAX_ZOOM) tvLabels.addTo(m); else tvLabels.remove();
-  if (z >= LABEL_MIN_ZOOM) { points.addTo(m); points.bringToFront(); } else points.remove();
+  const { points } = layers.frame;
+  if (m.getZoom() >= LABEL_MIN_ZOOM) { points.addTo(m); points.bringToFront(); } else points.remove();
 }
 
 // Bỏ các vòng lỗ. Ranh 4 quận không khít nhau nên hợp xong còn hàng trăm khe nhỏ; viền bám theo khe thành nét lỗi giữa các quận.
@@ -591,7 +651,7 @@ function drawWash() {
   }).addTo(m);
 }
 
-// Thu gọn: nhãn tên đồ án ở mép trên (nhãn A1–A4 nằm giữa tiểu vùng). Nền vùng trung tâm là layers.wash
+// Thu gọn: nhãn tên đồ án ở mép trên. Nền vùng trung tâm là layers.wash
 function drawCore() {
   layers.core?.remove();
   layers.core = null;
@@ -701,7 +761,8 @@ async function setLand(on) {
       // Cùng ngưỡng viewFlow (PLACE_ZOOM 14): zoom trong lúc tải phải được tính lại lúc vẽ, không giữ mức zoom lúc bấm droplist
       const place = preferPlace || !!(state.focusedProject || !city || (shown && shown.getZoom() >= 14));
       placeLots = place;
-      coreOpen = place;
+      // Ô «QH sử dụng đất» / chk_qhc10 đang bật → luôn mở lô (không để thu gọn chỉ còn ranh khi mới tích)
+      coreOpen = true;
     }
     const now = qhcHosts('qhc10', !!$('chk_qhc10')?.checked);
     both.forEach(m => { if (!now.includes(m)) clearQhc(m, ['land', 'core', 'wash', 'hover', 'frame']); });
@@ -711,7 +772,6 @@ async function setLand(on) {
       if (!collapsed()) drawLand();
       else dropLand();
       if (placeLots && !isLevelPair()) {
-        layers.frame?.tvLabels?.remove();
         layers.frame?.points?.remove();
         layers.frame?.remove();
         layers.core?.remove();
@@ -828,7 +888,6 @@ function qhcLotCardHtml(f, latlng, opts) {
   const tv = tvAt(latlng.lng, latlng.lat);
   const note = p.n != null ? data.land.notes[p.n] : '';
   const stage = STAGE_NAMES[p.t] || 'Quy hoạch';
-  const zoneLabel = ZONE_NAMES[zone] || zone || '—';
   const projects = opts?.hideProject ? [] : qhpkAt(latlng.lng, latlng.lat);
   const projectHtml = projects.length
     ? `<div class="lp-regs">${projects.map(x => `<button type="button" class="lp-reg-btn qhc-pop-link" data-qhc-open="${escapeHtml(x.tenQH)}">
@@ -840,7 +899,7 @@ function qhcLotCardHtml(f, latlng, opts) {
   const regsPane = opts?.hideProject
     ? regulationsPaneHtml(qhcLayerDossier())
     : projectHtml;
-  // Không lặp tên loại đất ở tiêu đề — chỉ eyebrow + badge; hatch nằm cuối dòng Chức năng SDĐ.
+  // Chỉ tiêu 1/10.000: Diện tích | Tiểu vùng + dải Chức năng SDĐ; không ô Khu/Giai đoạn, không dòng nguồn chân thẻ.
   return `<div class="pp land-popup land-popup-card qhc-pop">
     <div class="pp-title lp-head">
       <div class="lp-head-main">
@@ -854,8 +913,6 @@ function qhcLotCardHtml(f, latlng, opts) {
     <div class="lp-pane is-on" data-lp-pane="chi-tieu">
       ${metricCellsHtml([
         { tone: 'area', icon: 'ruler', label: 'Diện tích', value: `${fmtNum(p.a)} ha` },
-        { tone: 'cover', icon: 'layers', label: 'Khu', value: zoneLabel },
-        { tone: 'floors', icon: 'floors', label: 'Giai đoạn', value: stage },
         { tone: 'far', icon: 'map', label: 'Tiểu vùng', value: tv ? `${tv.tv}` : '—' }
       ])}
       ${landUseBannerHtml(land.label, swatchHtml(land))}
@@ -865,13 +922,95 @@ function qhcLotCardHtml(f, latlng, opts) {
         note ? escapeHtml(note) : ''
       ])}
       ${ward ? `<button type="button" class="bp-btn qhc-pop-ward" data-qhc-ward="${escapeHtml(ward)}">${ico('map')}Xem ${escapeHtml(ward)}</button>` : ''}
-      <div class="qhc-pop-src">${escapeHtml(QHC2045.short)} · 1/10.000 · <span class="qhc-flag">${escapeHtml(QHC2045.status)}</span></div>
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" hidden>
       ${regsPane}
-      <div class="qhc-pop-src">${escapeHtml(QHC2045.short)} · 1/10.000 · <span class="qhc-flag">${escapeHtml(QHC2045.status)}</span></div>
     </div>
   </div>`;
+}
+
+const qhcFeatIds = new WeakMap();
+let qhcFeatSeq = 0;
+function qhcFeatureId(f) {
+  let id = qhcFeatIds.get(f);
+  if (id == null) { id = `qhc${++qhcFeatSeq}`; qhcFeatIds.set(f, id); }
+  return id;
+}
+
+function latlngOfLot(p, fallback) {
+  if (fallback?.lat != null && fallback?.lng != null) return fallback;
+  if (p?._latlng?.lat != null) return p._latlng;
+  try {
+    const c = turf.centroid(p.geometry || p._feature?.geometry).geometry.coordinates;
+    return { lat: c[1], lng: c[0] };
+  } catch (e) {
+    return fallback || map?.getCenter?.();
+  }
+}
+
+/** Lô QHC 1/10.000 → dạng dùng chung với Shift+chọn nhiều. */
+function qhc10Lot(f, latlng) {
+  const prop = f.properties || {};
+  const land = landOf(data.land.zones[prop.z], prop.c);
+  const areaHa = Number(prop.a) || 0;
+  const label = land.label || 'Đất khác';
+  return {
+    geometry: f.geometry,
+    phase: 'QH',
+    file: 'QHC 1/10.000',
+    pickLevel: 'qhc10',
+    id: qhcFeatureId(f),
+    layer: land.key || label,
+    name: label,
+    area: areaHa > 0 ? areaHa * 10000 : 0,
+    mixId: land.key || label,
+    mixLabel: shortLandUse(label) || label,
+    mixColor: (land.key && TT16_STYLES[land.key]?.color) || land.tone || '#94a3b8',
+    _feature: f,
+    _latlng: latlng
+  };
+}
+
+/** Vùng QHC 1/25.000 → dạng dùng chung với Shift+chọn nhiều. */
+function qhc25Lot(f, latlng) {
+  const prop = f.properties || {};
+  const isGreen = prop.L === 'x';
+  const zone = isGreen ? 'Không gian cây xanh' : (data.vision?.cats?.zones?.[prop.k] || 'Khác');
+  const name = prop.n ? String(prop.n).trim() : zone;
+  let areaM2 = 0;
+  try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
+  const color = isGreen ? GREEN_COLOR : visionColor(zone);
+  return {
+    geometry: f.geometry,
+    phase: 'QH',
+    file: 'QHC 1/25.000',
+    pickLevel: 'qhc25',
+    id: qhcFeatureId(f),
+    layer: zone,
+    name,
+    area: areaM2,
+    mixId: zone,
+    mixLabel: shortLandUse(name) || name,
+    mixColor: color,
+    _feature: f,
+    _latlng: latlng
+  };
+}
+
+function clickQhcLot(f, latlng, host, e, opts) {
+  const m = host || active?.m || target();
+  const lot = qhc10Lot(f, latlng);
+  clickLandLot(lot, m, e, {
+    openSingle: (p, mapHost) => openLotPopup(p._feature || f, latlngOfLot(p, latlng), opts)
+  });
+}
+
+function clickQhcVision(f, latlng, host, e) {
+  const m = host || active?.m || target();
+  const lot = qhc25Lot(f, latlng);
+  clickLandLot(lot, m, e, {
+    openSingle: (p, mapHost) => openVisionPopup(p._feature || f, latlngOfLot(p, latlng))
+  });
 }
 
 function openLotPopup(f, latlng, opts) {
@@ -880,9 +1019,10 @@ function openLotPopup(f, latlng, opts) {
   ensureQuyHoachPane();
   syncQhcCityBrief(opts);
   const popup = openDockPopup(host, 'qhc-popup land-lot-popup', qhcLotCardHtml(f, latlng, opts));
-  attachSelectionOutline(host, f.geometry, popup);
+  const lotLabel = f.properties?.ten || f.properties?.kyHieu || f.properties?.chucNang || 'Lô quy hoạch';
+  attachSelectionOutline(host, f.geometry, popup, { kind: 'qhc', label: lotLabel });
   qhcLotPop = { popup, f, map: host };
-  addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô đất để hiện bảng thông tin');
+  addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô · giữ Shift để chọn thêm lô');
   bindLandCardTabs(popup.getElement());
   if (opts?.hideProject) bindQhcDossier(popup);
   popup.on('remove', () => { if (qhcLotPop?.popup === popup) qhcLotPop = null; });
@@ -916,7 +1056,10 @@ function drawVision() {
   const fillLayer = L.geoJSON({ type: 'FeatureCollection', features: fills }, {
     pane: PANE[0], renderer: r, bubblingMouseEvents: false,
     style: visionFillStyle
-  }).on('click', (e) => { if (!passToolClick(m, e)) openVisionPopup(e.layer.feature, e.latlng); });
+  }).on('click', (e) => {
+    if (passToolClick(m, e)) return;
+    clickQhcVision(e.layer.feature, e.latlng, m, e);
+  });
   const waterLayer = L.geoJSON({ type: 'FeatureCollection', features: waters }, {
     pane: PANE[0], renderer: r, interactive: false,
     style: visionWaterStyle
@@ -924,7 +1067,10 @@ function drawVision() {
   const greenLayer = L.geoJSON({ type: 'FeatureCollection', features: greens }, {
     pane: PANE[0], renderer: r, bubblingMouseEvents: false,
     style: visionGreenStyle
-  }).on('click', (e) => { if (!passToolClick(m, e)) openVisionPopup(e.layer.feature, e.latlng); });
+  }).on('click', (e) => {
+    if (passToolClick(m, e)) return;
+    clickQhcVision(e.layer.feature, e.latlng, m, e);
+  });
   const lineLayer = L.geoJSON({ type: 'FeatureCollection', features: lines }, {
     pane: PANE[0], renderer: r,
     style: (f) => ({ ...visionLineStyle(cats.lines[f.properties.k]), opacity: 0.95 }),
@@ -949,7 +1095,6 @@ function qhcVisionCardHtml(f, latlng) {
   const isGreen = f.properties.L === 'x';
   const zone = isGreen ? 'Không gian cây xanh' : (cats.zones[f.properties.k] || 'Khác');
   const desc = isGreen ? '' : (cats.funcs[f.properties.f] || '');
-  const name = f.properties.n ? String(f.properties.n).trim() : '';
   let areaM2 = null;
   if (typeof turf !== 'undefined' && f.geometry) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
@@ -958,6 +1103,7 @@ function qhcVisionCardHtml(f, latlng) {
   const areaText = ha > 0 ? `${fmtNum(ha)} ha` : '—';
   const ward = wardNameAt(latlng.lat, latlng.lng);
   const zoneSwatch = `<i class="qhc-sw" style="background:${isGreen ? GREEN_COLOR : visionColor(zone)}"></i>`;
+  // QHC 1/25.000: chỉ Diện tích | Phường, xã + dải Chức năng SDĐ; không dòng nguồn cuối.
   return `<div class="pp land-popup land-popup-card qhc-pop">
     <div class="pp-title lp-head">
       <div class="lp-head-main">
@@ -971,17 +1117,13 @@ function qhcVisionCardHtml(f, latlng) {
     <div class="lp-pane is-on" data-lp-pane="chi-tieu">
       ${metricCellsHtml([
         { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText },
-        { tone: 'cover', icon: 'layers', label: isGreen ? 'Loại không gian' : 'Vùng chức năng', value: zone },
-        { tone: 'floors', icon: 'map', label: 'Phường, xã', value: ward || '—' },
-        { tone: 'far', icon: 'file', label: 'Tên vùng', value: name || '—' }
+        { tone: 'floors', icon: 'map', label: 'Phường, xã', value: ward || '—' }
       ])}
       ${landUseBannerHtml(zone, zoneSwatch)}
       ${desc ? `<p class="qhc-pop-desc lp-meta">${escapeHtml(desc)}</p>` : ''}
-      <div class="qhc-pop-src">${escapeHtml(QHC2045.short)} · Sơ đồ tổ chức không gian 1/25.000 · <span class="qhc-flag">${escapeHtml(QHC2045.status)}</span></div>
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" hidden>
       ${regulationsPaneHtml(qhcLayerDossier())}
-      <div class="qhc-pop-src">${escapeHtml(QHC2045.short)} · 1/25.000 · <span class="qhc-flag">${escapeHtml(QHC2045.status)}</span></div>
     </div>
   </div>`;
 }
@@ -995,47 +1137,15 @@ function qhcLayerDossier() {
 }
 
 function bindQhcDossier(popup) {
-  popup.getElement()?.querySelectorAll('.lp-dossier').forEach(btn => {
+  popup.getElement()?.querySelectorAll('[data-dossier]').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       L.DomEvent.stop(e);
-      const { openDecision } = await import('./decisionViewer.js');
-      const entry = qhcLayerDossier();
-      if (btn.dataset.dossier === 'quy-dinh') {
-        const doc = (entry.docs || []).find(d => d && d.role === 'quy-dinh' && d.id);
-        if (!doc) return;
-        openDecision({
-          key: `layer-doc:qhc-2045:${doc.id}:quy-dinh`,
-          title: QHC2045.short,
-          noun: 'Quy định quản lý',
-          decision: {
-            slug: doc.slug || entry.slug,
-            kind: doc.kind || 'pdf',
-            url: doc.url || '',
-            name: doc.name || 'Quy định quản lý',
-            bytes: doc.bytes || 0,
-            at: doc.at || 0,
-            embed: doc.embed !== false
-          },
-          slug: doc.slug || entry.slug,
-          body: { layer: 'qhc-2045', docRole: 'quy-dinh', docId: String(doc.id) },
-          isBusy: () => false,
-          setBusy() {},
-          onSaved: () => null
-        });
-        return;
-      }
-      if (!entry.decision) return;
-      openDecision({
-        key: 'layer:qhc-2045',
-        title: QHC2045.short,
-        noun: 'lớp',
-        decision: entry.decision,
-        slug: entry.decision.slug || entry.slug,
-        body: { layer: 'qhc-2045' },
-        isBusy: () => false,
-        setBusy() {},
-        onSaved: () => null
-      });
+      // Cùng khóa qhc-2045 với menu danh sách QHC 1/25.000 và 1/10.000.
+      const { openLayerPick } = await import('./layerDecisions.js');
+      const pick = btn.dataset.dossier === 'quy-dinh' ? 'quy-dinh'
+        : btn.dataset.dossier === 'thuyet-minh' ? 'thuyet-minh'
+          : 'phe-duyet';
+      openLayerPick('qhc-2045', pick);
     });
   });
 }
@@ -1046,11 +1156,12 @@ function openVisionPopup(f, latlng) {
   ensureQuyHoachPane();
   syncQhcCityBrief();
   const popup = openDockPopup(host, 'qhc-popup land-lot-popup', qhcVisionCardHtml(f, latlng));
-  attachSelectionOutline(host, f.geometry, popup);
+  const visionLabel = f.properties?.ten || f.properties?.chucNang || 'Vùng quy hoạch';
+  attachSelectionOutline(host, f.geometry, popup, { kind: 'qhc', label: visionLabel });
   qhcLotPop = { popup, f, map: host };
   const again = f.properties.L === 'x'
-    ? 'Bấm lại vào không gian cây xanh để hiện bảng thông tin'
-    : 'Bấm lại vào vùng chức năng để hiện bảng thông tin';
+    ? 'Bấm lại vào không gian cây xanh · giữ Shift để chọn thêm'
+    : 'Bấm lại vào vùng · giữ Shift để chọn thêm vùng';
   addPopupCollapseToggle(popup, 'viền vùng', again);
   bindLandCardTabs(popup.getElement());
   bindQhcDossier(popup);
@@ -1158,13 +1269,13 @@ export function qhcClick(e, m) {
   if (!qhcMap) return false;
   if (layers.land && m.hasLayer(layers.land)) {
     const f = featureAt(layers.land.getLayers().map(l => l.feature), lng, lat);
-    if (f) { openLotPopup(f, e.latlng); return true; }
+    if (f) { clickQhcLot(f, e.latlng, m, e); return true; }
   }
   if (layers.vision && m.hasLayer(layers.vision)) {
     const green = featureAt(layers.vision.greens || [], lng, lat);
-    if (green) { openVisionPopup(green, e.latlng); return true; }
+    if (green) { clickQhcVision(green, e.latlng, m, e); return true; }
     const f = featureAt(layers.vision.fills, lng, lat);
-    if (f) { openVisionPopup(f, e.latlng); return true; }
+    if (f) { clickQhcVision(f, e.latlng, m, e); return true; }
   }
   return false;
 }
@@ -1454,13 +1565,14 @@ export function initQhc2045Layer() {
     if (e.target.checked) ensurePlanView();
     setVision(e.target.checked);
   });
-  ['10', '25'].forEach(scale => $(ROAD_CHK[scale])?.addEventListener('change', (e) => {
+  // GT10: ô lá chk_gt10 vẽ canvas. GT25: group head không vẽ — lớp con roads/rails gọi refreshGt25Roads.
+  $('chk_gt10')?.addEventListener('change', (e) => {
     if (e.target.checked) ensurePlanView();
-    setRoads(scale);
+    setRoads('10');
     syncStages();
-  }));
-  document.querySelectorAll('[data-qhc-rail]').forEach(el => {
-    el.addEventListener('change', () => setRoads(el.dataset.qhcRail));
+  });
+  document.querySelectorAll('[data-qhc-rail="10"]').forEach(el => {
+    el.addEventListener('change', () => setRoads('10'));
   });
   document.addEventListener(ROAD_FOCUS_EVENT, (e) => { if (e.detail) focusRoads(String(e.detail.scale), e.detail.key); });
   const onZoom = (host) => {
@@ -1474,10 +1586,10 @@ export function initQhc2045Layer() {
       if (bare) setLand(true);
     }
     if (!host._animatingZoom && data.vision && qhcOn(host, 'qhc25', 'chk_qhc25') && !layers.vision) setVision(true);
-    // Tem CT/QL/ĐT theo zoom (ẩn ĐT khi xa, hiện khi phóng gần)
+    // Tem CT/QL/ĐT theo zoom — chỉ đổi shield, không rebuild mạng đường mỗi nấc bánh xe.
     if (!host._animatingZoom) {
       ['10', '25'].forEach(scale => {
-        if (active.layers[`road${scale}`] && $(ROAD_CHK[scale])?.checked) drawRoads(scale);
+        if (layers[`road${scale}`] && roadsWanted(scale)) paintRoadShields(scale);
       });
     }
   };

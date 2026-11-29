@@ -1,21 +1,25 @@
 // Lớp quy hoạch đang xem (nút trong panel Hành chính và Quy hoạch). Mỗi lớp một luồng tương tác riêng; viewFlow.js định tuyến click
 // bản đồ quy hoạch theo lớp đang chọn (không lớp nào chọn phường từ bản đồ; chọn phường ở droplist bảng tổng hợp):
 //  urban  Hệ thống đô thị (chk_urban)   bấm đô thị → nổi ranh + phạm vi đã có QHC / QHPK / QHCT (urbanFocus.js), bấm vùng
-//                                        đồ án → chi tiết
-//  qhc25  QHC 1/25.000 (chk_qhc25)       bấm vùng → chức năng khu vực; bấm bản đồ không đổi địa bàn
-//  qhc10  QHC 1/10.000 (chk_qhc10)       ranh + tên các đồ án QHC, bấm đồ án mới hiện lô; ranh mở rộng QĐ 756,
-//                                        QHPK lọc theo vùng lõi
+//                                        đồ án → chi tiết (trục A; không nằm trong hàng tab B)
+//  qh756  QH756 (chk_qh756)             QH sử dụng đất mã tỉnh (public/data/qh756/sdd.json), kiểu lớp tĩnh QHC108
+//  qhc25  QHC108 (chk_qhc25)            QHC theo QĐ 108 (tỷ lệ 1/25.000): bấm vùng → chức năng khu vực
+//  qhc10  QHC 1/10.000 (chk_qhc10)       lô sử dụng đất trung tâm + ranh/tên đồ án QHC khác; ranh mở rộng QĐ 756,
+//                                        QHPK lọc theo vùng lõi. Bấm ngoài vùng lõi tạm thu lô về đường bao.
 //  qhpk   QHPK 1/2.000 (chk_projects)    ranh mọi đồ án; tick hoặc bấm một đồ án mới hiện lô.
 //                                        Ranh điều chỉnh và QHCT chỉ khi đang mở một đồ án. Chọn phường vẫn chỉ ranh.
 //  qhct   QHCT 1/500 (chk_qhct)          ranh + tên các đồ án QHCT nhập, tick hoặc bấm đồ án → chi tiết; lô QHCT tĩnh (qhctLayer.js)
-// Bốn cấp quy hoạch là một nhóm radio: bật một cấp thì tắt ba cấp kia. Nền cam là cấp đang bật.
+// Năm cấp quy hoạch là một nhóm radio: bật một cấp thì tắt các cấp kia. Nền cam là cấp đang bật.
 // Muốn xem đồ án cấp khác thì chuyển cấp, rồi bật từng đồ án trong danh sách của cấp đó.
+// Tab ctkh (Chương trình – Kế hoạch) không thuộc LEVELS: chỉ đổi danh sách, không tắt lớp.
 export const LEVELS = [
   { id: 'urban', chk: 'chk_urban', label: 'HỆ THỐNG ĐÔ THỊ' },
-  { id: 'qhc25', chk: 'chk_qhc25', label: 'QHC 1/25.000' },
-  { id: 'qhc10', chk: 'chk_qhc10', label: 'QHC 1/10.000', scope: 'QHC' },
-  { id: 'qhpk', chk: 'chk_projects', label: 'QHPK 1/2.000' },
-  { id: 'qhct', chk: 'chk_qhct', label: 'QHCT 1/500', scope: 'QHCT' }
+  { id: 'qh756', chk: 'chk_qh756', label: 'QH756' },
+  { id: 'qhc25', chk: 'chk_qhc25', label: 'QHC108' },
+  { id: 'qhc10', chk: 'chk_qhc10', label: 'QHC10K', scope: 'QHC' },
+  // scope bắt buộc: leaveScopeFocus / trySwitchProjectAt khi PE ranh tắt (đã mở lô·info).
+  { id: 'qhpk', chk: 'chk_projects', label: 'QHPK', scope: 'QHPK' },
+  { id: 'qhct', chk: 'chk_qhct', label: 'QHCT', scope: 'QHCT' }
 ];
 export const DEFAULT_LEVEL = 'qhc25';
 /** detail: { level, prev, origin } */
@@ -23,7 +27,8 @@ export const LEVEL_EVENT = 'qh:level';
 
 const byId = new Map(LEVELS.map(l => [l.id, l]));
 const byChk = new Map(LEVELS.map(l => [l.chk, l]));
-const PLAN_TABS = ['qhc25', 'qhc10', 'qhpk', 'qhct'];
+const PLAN_TABS = ['qh756', 'qhc25', 'qhc10', 'qhpk', 'qhct'];
+let programOn = false;
 // Đúng một cấp quy hoạch trong tập này. Danh sách đồ án chỉ hiện cấp đó.
 const listed = new Set(['qhc25']);
 let level = DEFAULT_LEVEL;
@@ -66,6 +71,10 @@ export function setLevel(id, { origin: from = null, keepView = false, fromHold =
   if (levelLock && !fromHold) return;
   const next = byId.get(id);
   if (!next) return;
+  if (programOn) {
+    programOn = false;
+    document.body.classList.remove('plan-ctkh');
+  }
   const prev = level;
   level = id;
   origin = from;
@@ -81,8 +90,17 @@ export function setLevel(id, { origin: from = null, keepView = false, fromHold =
   emit(prev, keepView ? { keepView: true } : {});
 }
 
-/** Bật đúng một cấp quy hoạch. Bấm cấp đang bật thì giữ nguyên. */
+/** Bật đúng một cấp quy hoạch. Bấm cấp đang bật thì giữ nguyên.
+ *  ctkh chỉ đổi danh sách chương trình, không gọi setLevel. */
 export function togglePlanTab(id) {
+  if (id === 'ctkh') {
+    if (programOn) return;
+    programOn = true;
+    document.body.classList.add('plan-ctkh');
+    paint();
+    document.dispatchEvent(new CustomEvent('qh:program-tab', { detail: { on: true } }));
+    return;
+  }
   if (!PLAN_TABS.includes(id)) return;
   setLevel(id, { keepView: true });
 }
@@ -123,10 +141,18 @@ function paint() {
   document.body.dataset.level = level;
   document.querySelectorAll('[data-level-pick]').forEach(host => { host.dataset.level = level; });
   document.querySelectorAll('[data-level-pick] [data-level]').forEach(el => {
+    if (el.dataset.level === 'ctkh') {
+      el.classList.toggle('is-current', programOn);
+      el.classList.toggle('is-on', programOn);
+      el.setAttribute('aria-selected', String(programOn));
+      el.setAttribute('aria-pressed', String(programOn));
+      el.title = programOn ? 'Đang xem: Chương trình – Kế hoạch' : 'Xem Chương trình – Kế hoạch';
+      return;
+    }
     const meta = byId.get(el.dataset.level);
     if (!meta) return;
-    const on = el.dataset.level === level;
-    const tabOn = listed.has(el.dataset.level) || isOn(meta.chk);
+    const on = !programOn && el.dataset.level === level;
+    const tabOn = !programOn && (listed.has(el.dataset.level) || isOn(meta.chk));
     el.classList.toggle('is-current', on);
     el.setAttribute('aria-selected', String(on));
     el.setAttribute('aria-pressed', String(tabOn));
@@ -142,10 +168,10 @@ export function initMapLevel() {
     if (!item?.closest('[data-level-pick]')) return;
     const id = item.dataset.level;
     if (item.closest('#levelPickQh')) { togglePlanTab(id); return; }
-    setLevel(id, { keepView: id === 'qhc10' || id === 'qhc25' });
+    setLevel(id, { keepView: id === 'qhc10' || id === 'qhc25' || id === 'qh756' });
   });
   document.addEventListener('change', onLayerChange);
-  // Mở trang luôn về QHC 1/25.000. Ô lớp trình duyệt khôi phục từ lần trước không được thắng.
+  // Mở trang luôn về QHC108 (qhc25). Ô lớp trình duyệt khôi phục từ lần trước không được thắng.
   // keepView: khung do centerOnCity (vừa cả thành phố) không bị lớp mặc định kéo đi.
   // Link chia sẻ (có lv hoặc ly) do viewLink áp sau bước này.
   const shared = new URLSearchParams(location.search);

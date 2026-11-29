@@ -1,5 +1,5 @@
 // Chuỗi và khung HTML của bảng thông tin lô. Không đụng bản đồ, không gọi mạng.
-import { escapeHtml, ico, planItems } from './utils.js';
+import { escapeHtml, fmtNum, ico, planItems } from './utils.js';
 import { namesOfProject } from './projectNames.js';
 
 function fold(s) {
@@ -89,20 +89,51 @@ export function shortLandUse(label) {
     .trim();
 }
 
+// Ký hiệu lô Huế ở cuối tên: CX14, DDL2, CXCD.01, DCX-12, NC.A-05 / CC.B-02 / OHT.C-11.
+// (Chữ + số liền cũ không khớp CXCD.01 hay NC.A-05 vì có dấu . / chữ khu trước số.)
+const LOT_CODE_TAIL = /(?:^|[\s_])([A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
+
+function trailingLotCode(text) {
+  const t = String(text || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
+  const m = t.match(LOT_CODE_TAIL);
+  return m ? { code: m[1], index: m.index, text: t } : { code: '', index: -1, text: t };
+}
+
+/** Chỉ ký hiệu lô (CC.B-02, CX14, NC.A-05); không lấy tên mô tả. */
+export function lotSymbol(name, lotCode) {
+  const code = String(lotCode || '').trim();
+  if (code) return code;
+  return trailingLotCode(name).code;
+}
+
+/** Eyebrow thẻ lô: «Lô đất ký hiệu NC.A-05» (CSS uppercase); thiếu mã thì dùng cấp QH. */
+export function lotEyebrowLabel(code, levelFallback = '') {
+  const c = String(code || '').trim();
+  if (c) return `Lô đất ký hiệu ${c}`;
+  return String(levelFallback || '').trim();
+}
+
+/** Nhãn Chức năng SDĐ: loại đất ngắn + ký hiệu (nếu có). */
+export function landUseWithSymbol(type, symbol) {
+  const t = shortLandUse(type);
+  const c = String(symbol || '').trim();
+  if (t && c && !fold(t).includes(fold(c))) return `${t} · ${c}`;
+  return t || c;
+}
+
 /**
- * Tiêu đề lô: loại đất ngắn + mã lô. kind là dòng cam (cấp công trình) để bỏ cụm trùng.
- * "Đất cây xanh công viên_thể dục thể thao" + CX14 + "Công viên khu vực…" → "Đất cây xanh CX14".
- * Tên CAD/layer còn dài sau khi rút → chỉ giữ loại đất ngắn + mã (hoặc mã).
+ * Tiêu đề lô hạ tầng / chọn nhiều: loại đất ngắn + mã. kind là dòng cam (cấp công trình) để bỏ cụm trùng.
+ * Thẻ lô QHPK/QHCT: ký hiệu lên lp-eyebrow và gộp vào Chức năng SDĐ; không dùng hàm này làm tiêu đề.
  */
 export function lotHeading(name, lotCode, kind) {
-  let t = String(name || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
   let code = String(lotCode || '').trim();
+  let t = String(name || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
   if (code && t.toLowerCase().endsWith(code.toLowerCase())) t = t.slice(0, -code.length).trim();
   else if (!code) {
-    const m = t.match(/(?:^|[\s_])([A-Za-z]{1,8}\d[\w.-]{0,12})$/);
-    if (m) {
-      code = m[1];
-      t = t.slice(0, m.index).trim();
+    const hit = trailingLotCode(t);
+    if (hit.code) {
+      code = hit.code;
+      t = hit.text.slice(0, hit.index).trim();
     }
   }
   const kindShort = shortLandUse(String(kind || '').split(/[—(]/)[0]);
@@ -199,7 +230,8 @@ export function regulationsPaneHtml(entry) {
   const btns = dossierButtons(entry);
   const rows = btns.map(b => {
     const icon = DOSSIER_ICON[b.key] || 'file';
-    return `<button type="button" class="lp-reg-btn lp-dossier" data-dossier="${b.key}">
+    // Không gắn class lp-dossier (ô icon 22px) — chỉ data-dossier để bind click.
+    return `<button type="button" class="lp-reg-btn" data-dossier="${b.key}">
       <span class="lp-reg-ico">${ico(icon)}</span>
       <span class="lp-reg-label">${escapeHtml(b.label)}</span>
       <span class="lp-reg-go" aria-hidden="true">→</span>
@@ -207,6 +239,95 @@ export function regulationsPaneHtml(entry) {
   }).join('');
   if (rows) return `<div class="lp-regs">${rows}</div>`;
   return `<div class="lp-regs"><p class="lp-reg-empty">Chưa gắn quy định quản lý / quy chế kiến trúc.</p></div>`;
+}
+
+/**
+ * Gom diện tích theo loại đất khi chọn nhiều lô.
+ * rows: [{ id, label, areaM2, color? }]
+ * → { count, totalM2, types: [{ id, label, areaM2, color, count, pct }] } (pct 0–100, xếp diện tích giảm).
+ */
+export function summarizeLotAreas(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const by = new Map();
+  let totalM2 = 0;
+  list.forEach(r => {
+    const area = Math.max(0, Number(r?.areaM2) || 0);
+    totalM2 += area;
+    const id = String(r?.id || r?.label || 'other');
+    const label = String(r?.label || id).trim() || 'Đất khác';
+    let g = by.get(id);
+    if (!g) {
+      g = { id, label, areaM2: 0, color: r?.color || '#94a3b8', count: 0 };
+      by.set(id, g);
+    }
+    g.areaM2 += area;
+    g.count += 1;
+    if (r?.color) g.color = r.color;
+    if (label && label !== id) g.label = label;
+  });
+  const types = [...by.values()]
+    .sort((a, b) => b.areaM2 - a.areaM2 || a.label.localeCompare(b.label, 'vi'))
+    .map(g => ({
+      ...g,
+      pct: totalM2 > 0 ? (g.areaM2 / totalM2) * 100 : 0
+    }));
+  return { count: list.length, totalM2, types };
+}
+
+function fmtAreaM2(m2) {
+  const n = Math.max(0, Number(m2) || 0);
+  if (n >= 10000) return `${fmtNum(n / 10000)} ha`;
+  if (n >= 1) return `${fmtNum(Math.round(n))} m²`;
+  return '—';
+}
+
+function fmtPct(pct) {
+  const n = Number(pct) || 0;
+  if (n >= 10) return `${fmtNum(Math.round(n))}%`;
+  if (n >= 1) return `${fmtNum(Math.round(n * 10) / 10)}%`;
+  if (n > 0) return '< 1%';
+  return '0%';
+}
+
+/** Thẻ panel khi chọn nhiều lô cùng cấp (Shift): tổng diện tích + tỷ lệ từng loại đất. */
+export function multiLandCardHtml(summary, { hint, eyebrow } = {}) {
+  const s = summary || { count: 0, totalM2: 0, types: [] };
+  const n = s.count || 0;
+  const types = Array.isArray(s.types) ? s.types : [];
+  const top = types[0]?.label || '—';
+  const topShort = top.length > 28 ? `${top.slice(0, 26)}…` : top;
+  const mix = types.map(t => {
+    const w = Math.max(0, Math.min(100, t.pct || 0));
+    return `<div class="lp-mix-row" title="${escapeHtml(t.label)}: ${escapeHtml(fmtAreaM2(t.areaM2))} (${escapeHtml(fmtPct(t.pct))}) · ${t.count} lô">
+      <i class="lp-swatch lp-mix-swatch" style="background:${escapeHtml(t.color || '#94a3b8')}"></i>
+      <span class="lp-mix-name">${escapeHtml(t.label)}</span>
+      <span class="lp-mix-bar" aria-hidden="true"><i style="width:${w.toFixed(1)}%;background:${escapeHtml(t.color || '#94a3b8')}"></i></span>
+      <b class="lp-mix-pct">${escapeHtml(fmtPct(t.pct))}</b>
+      <span class="lp-mix-area">${escapeHtml(fmtAreaM2(t.areaM2))}</span>
+    </div>`;
+  }).join('');
+  const tip = hint || 'Giữ Shift và bấm lô cùng cấp để thêm hoặc bỏ chọn.';
+  const eye = eyebrow || `Đã chọn ${n} lô`;
+  return `<div class="pp land-popup land-popup-card land-popup-multi">
+    <div class="pp-title lp-head">
+      <div class="lp-head-main">
+        <div class="lp-eyebrow">
+          <span class="lp-eyebrow-label">${escapeHtml(eye)}</span>
+        </div>
+        <div class="lp-title-row"><span class="lp-title">Tổng hợp sử dụng đất</span></div>
+      </div>
+    </div>
+    <div class="lp-pane is-on" data-lp-pane="chi-tieu" role="tabpanel">
+      ${metricCellsHtml([
+        { tone: 'area', icon: 'ruler', label: 'Tổng diện tích', value: fmtAreaM2(s.totalM2) },
+        { tone: 'cover', icon: 'layers', label: 'Số lô', value: String(n) },
+        { tone: 'floors', icon: 'home', label: 'Loại đất', value: String(types.length) },
+        { tone: 'far', icon: 'coverage', label: 'Loại lớn nhất', value: topShort }
+      ])}
+      <div class="lp-mix" role="list">${mix || '<p class="lp-reg-empty">Chưa có loại đất.</p>'}</div>
+      <p class="lp-mix-hint">${escapeHtml(tip)}</p>
+    </div>
+  </div>`;
 }
 
 /** Gắn chuyển tab Chỉ tiêu / Quy định trên thẻ lô. */

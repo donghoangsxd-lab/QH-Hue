@@ -1,7 +1,8 @@
 // Một lệnh: metadata gisHue → tải lớp → VN-2000 sang WGS84 → cắt lô → catalog tĩnh.
-// node scripts/gishue-import.mjs --mapid 20797 [--mapid 20800] [--dry-run]
+// node scripts/gishue-import.mjs --mapid 20797 [--mapid 20800] [--dry-run] [--no-gcs]
 // --dry-run không ghi catalog, không sửa đồ án đã xuất bản. Cache thô nằm ở .cache/gishue (gitignore).
-// REST trước. TLS gServer từ Node hay bị từ chối thì Chrome headless riêng (không đụng tab sẵn có).
+// --no-gcs: không putHeavy; lớp >5MB chỉ ở cache — rút gọn rồi ghi projects/ trước khi lên bucket.
+// REST trước. TLS gServer từ Node hay bị từ chối thì Edge headless riêng (không đụng tab sẵn có; không dùng Chrome).
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ const { classifySector, slug, landUseName, SECTORS, loadGeeKey } = require('./bu
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = 'https://gissonganh.hue.gov.vn';
 const LIMIT = 20;
-const CONC = 6;
+const CONC = 2;
 const TRIES = 4;
 const MB5 = 5 * 1024 * 1024;
 const GCS_PREFIX = 'chuyen-nganh/v1';
@@ -148,9 +149,13 @@ function parseArgs(argv) {
   const mapids = [];
   let dry = false;
   let self = false;
+  let noGcs = false;
+  let cacheSdd = false;
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') dry = true;
+    else if (a === '--no-gcs') noGcs = true;
+    else if (a === '--cache-sdd') cacheSdd = true;
     else if (a === '--self-test') self = true;
     else if (a === '--mapid') {
       const n = Number(argv[++i]);
@@ -161,7 +166,7 @@ function parseArgs(argv) {
       mapids.length = 0;
     } else throw new Error(`Không hiểu ${a}`);
   }
-  return { mapids, dry, self };
+  return { mapids, dry, self, noGcs, cacheSdd };
 }
 
 function parsePayload(text) {
@@ -221,23 +226,23 @@ function killTree(pid) {
   }
 }
 
-// Chrome trên Windows tách process khỏi PID spawn. Chỉ giết profile của lần chạy này.
+// Edge headless trên Windows tách process khỏi PID spawn. Chỉ giết profile của lần chạy này.
 function killChromeDir(dir) {
   if (process.platform !== 'win32' || !dir) return;
   spawnSync('powershell', [
     '-NoProfile',
     '-Command',
-    "Get-CimInstance Win32_Process -Filter \"Name = 'chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:GISHUE_CHROME_DIR) } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+    "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedge.exe' -and $_.CommandLine -and $_.CommandLine.Contains($env:GISHUE_CHROME_DIR) } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
   ], { stdio: 'ignore', env: { ...process.env, GISHUE_CHROME_DIR: dir } });
 }
 
 function chromePath() {
+  // Chỉ Microsoft Edge (không dùng Chrome). EDGE_PATH ghi đè đường dẫn.
   const candidates = [
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium'
-  ];
+    process.env.EDGE_PATH,
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  ].filter(Boolean);
   return candidates.find((p) => fs.existsSync(p)) || '';
 }
 
@@ -273,15 +278,15 @@ function openCdp(wsUrl) {
         }
       });
     });
-    ws.addEventListener('error', () => reject(new Error('Không nối được Chrome')));
+    ws.addEventListener('error', () => reject(new Error('Không nối được Edge CDP')));
   });
 }
 
 async function startChrome() {
   const bin = chromePath();
-  if (!bin) throw new Error('Không có Chrome để tải gisHue');
+  if (!bin) throw new Error('Không có Microsoft Edge để tải gisHue (cài Edge hoặc đặt EDGE_PATH)');
   const port = await freePort();
-  const dir = path.join(repo, '.cache', 'gishue', `chrome-${process.pid}`);
+  const dir = path.join(repo, '.cache', 'gishue', `edge-${process.pid}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const child = spawn(bin, [
@@ -305,28 +310,41 @@ async function startChrome() {
         const res = await fetch(`http://127.0.0.1:${port}/json/version`);
         if (res.ok) break;
       } catch { /* đang mở */ }
-      if (i === 49) throw new Error('Chrome headless không mở cổng gỡ lỗi');
+      if (i === 49) throw new Error('Edge headless không mở cổng gỡ lỗi');
       await sleep(200);
     }
-    const created = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' });
-    const target = await created.json();
+    let target = null;
+    try {
+      const created = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' });
+      if (created.ok) target = await created.json();
+    } catch { /* Edge đôi khi từ chối /json/new */ }
+    if (!target?.webSocketDebuggerUrl) {
+      const listed = await fetch(`http://127.0.0.1:${port}/json/list`);
+      const tabs = listed.ok ? await listed.json() : [];
+      target = (Array.isArray(tabs) ? tabs : []).find((row) => row?.webSocketDebuggerUrl) || null;
+    }
+    if (!target?.webSocketDebuggerUrl) throw new Error('Edge không mở được tab CDP');
     const cdp = await openCdp(target.webSocketDebuggerUrl);
     await cdp.send('Page.enable');
     await cdp.send('Page.navigate', { url: `${HOST}/` });
     for (let i = 0; i < 40; i++) {
       const got = await cdp.send('Runtime.evaluate', { expression: 'location.origin', returnByValue: true });
-      if (got.result && got.result.value === HOST) break;
-      if (i === 39) throw new Error('Chrome không vào được gisHue');
+      if (got?.result?.value === HOST) break;
+      if (i === 39) throw new Error('Edge không vào được gisHue');
       await sleep(250);
     }
     return {
       stop() { cdp.close(); stop(); },
       async text(url) {
-        const expr = `fetch(${JSON.stringify(url)}).then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); })`;
-        const got = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
-        if (got.exceptionDetails) {
-          const detail = got.exceptionDetails.exception && got.exceptionDetails.exception.description;
-          throw new Error(detail || got.exceptionDetails.text || 'fetch Chrome lỗi');
+        // AbortController thủ công — AbortSignal.timeout có thể thiếu trên Edge cũ; CDP không hủy fetch treo.
+        const expr = `(async () => { const c = new AbortController(); const t = setTimeout(() => c.abort(), 60000); try { const r = await fetch(${JSON.stringify(url)}, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); } finally { clearTimeout(t); } })()`;
+        const got = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, 75000);
+        if (got?.exceptionDetails) {
+          const detail = got.exceptionDetails.exception?.description;
+          throw new Error(detail || got.exceptionDetails.text || 'fetch Edge lỗi');
+        }
+        if (got?.result == null || got.result.value == null) {
+          throw new Error('fetch Edge trả về rỗng');
         }
         return got.result.value;
       }
@@ -340,16 +358,33 @@ async function startChrome() {
 function makeTransport(warnings) {
   let mode = 'node';
   let chrome = null;
+  async function viaChrome(url) {
+    if (!chrome) {
+      chrome = await startChrome();
+      mode = 'chrome';
+    }
+    try {
+      return await chrome.text(url);
+    } catch (err) {
+      const msg = err.message || String(err);
+      if (!/CDP quá hạn|AbortError|timeout|treo|rỗng/i.test(msg)) throw err;
+      warnings.push(`Edge treo, mở lại (${msg})`);
+      try { chrome.stop(); } catch { /* đã tắt */ }
+      chrome = await startChrome();
+      return chrome.text(url);
+    }
+  }
   return {
     async text(url) {
-      if (mode === 'chrome') return chrome.text(url);
+      if (mode === 'chrome') return viaChrome(url);
       try {
         return await nodeText(url);
       } catch (err) {
-        mode = 'chrome';
-        warnings.push(`REST trực tiếp lỗi (${err.message}); dùng Chrome headless riêng`);
-        chrome = await startChrome();
-        return chrome.text(url);
+        if (typeof WebSocket !== 'function') {
+          throw new Error(`REST lỗi (${err.message}); cần Node 22 hoặc --experimental-websocket để bật Edge headless`);
+        }
+        warnings.push(`REST trực tiếp lỗi (${err.message}); dùng Edge headless riêng`);
+        return viaChrome(url);
       }
     },
     async close() {
@@ -419,12 +454,18 @@ async function fetchLayer(transport, mapid, src) {
   if (hasGeom && !fields.includes('geom')) fields.push('geom');
   if (!hasGeom && !fields.includes('s_geo')) fields.push('s_geo');
   const run = pool(CONC);
-  const chunks = await Promise.all(Array.from({ length: pages }, (_, i) => run(async () => {
-    const data = await getJson(transport, pageUrl(src, i, fields));
-    return (data.searchResult || []).map(keepGeom);
-  })));
-  const rows = [];
-  chunks.forEach((part) => part.forEach((row) => rows.push(row)));
+  async function pullPages(useFields) {
+    const chunks = await Promise.all(Array.from({ length: pages }, (_, i) => run(async () => {
+      const data = await getJson(transport, pageUrl(src, i, useFields ? fields : undefined));
+      return (data.searchResult || []).map(keepGeom);
+    })));
+    const out = [];
+    chunks.forEach((part) => part.forEach((row) => out.push(row)));
+    return out;
+  }
+  let rows = pages ? await pullPages(true) : [];
+  // Một số lớp gisHue trả rỗng khi hỏi fields=… — tải lại không lọc cột.
+  if (pages && rows.length !== total) rows = await pullPages(false);
   if (rows.length !== total) throw new Error(`${src.ten}: tải ${rows.length}/${total}`);
   const doc = { total, fields, rows };
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -576,6 +617,37 @@ function featuresFrom(rows) {
 function isBoundaryName(name) {
   const s = strip(name);
   return /ranh gioi/.test(s) && !/hanh chinh/.test(s);
+}
+
+/**
+ * Bỏ lớp nền / sơ đồ không gian. Không bỏ «Ranh giới» — cần tải để cắt lô SDD và ghi catalog.
+ * «Định vị ranh» vẫn bỏ (không phải polygon ranh đồ án).
+ */
+function skipKeptOrBackground(name) {
+  const key = strip(name);
+  if (/dinh vi ranh/.test(key)) return 'định vị ranh';
+  if (/quy hoach khong gian|kien truc canh quan/.test(key)) return 'sơ đồ tổ chức không gian';
+  // Cây xanh điểm / cảnh quan = lớp nền trang trí, không phải HTKT.
+  if (/^khong gian\b/.test(key) || /^cay xanh\b/.test(key)) return 'lớp nền';
+  // Nhãn hành chính / sơ đồ thiết kế đô thị — không đưa vào tab hạ tầng.
+  if (/ten don vi hanh chinh|phoi canh|thiet ke do thi|diem nhan chinh/.test(key)) return 'sơ đồ / nhãn nền';
+  return null;
+}
+
+/** Ranh Polygon từ schemes.boundaryFile (vd. KCN Phong Điền) khi projects/index chưa có. */
+function loadSchemeBoundaryFile(mapid) {
+  const hit = publishedRows(mapid);
+  const rel = hit && hit.scheme && hit.scheme.boundaryFile;
+  if (!rel) return null;
+  const file = path.isAbsolute(rel) ? rel : path.join(repo, rel);
+  if (!fs.existsSync(file)) return null;
+  try {
+    const fc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const features = Array.isArray(fc.features) ? fc.features : [];
+    return schemeBoundaryOf(features);
+  } catch {
+    return null;
+  }
 }
 
 function loadLandIndex() {
@@ -751,7 +823,7 @@ async function putHeavy(uploads) {
   }
 }
 
-async function publish(mapid, scheme, area, built, dry) {
+async function publish(mapid, scheme, area, built, dry, noGcs = false) {
   if (dry) return { wrote: false, uploaded: [] };
   const schemesFile = path.join(repo, 'public', 'data', 'chuyen-nganh', 'schemes.json');
   const indexFile = path.join(repo, 'public', 'data', 'chuyen-nganh', 'index.json');
@@ -804,11 +876,18 @@ async function publish(mapid, scheme, area, built, dry) {
     const relDir = path.posix.join(slugName, layer.sector, layer.status);
     let file = rel;
     if (geoHeavy) {
-      const object = `${GCS_PREFIX}/${relDir}/${stem}.geojson`;
-      uploads.push({ local: geoLocal, object, type: 'application/geojson', name: layer.name, bytes: geoBytes });
-      file = GCS_PUBLIC + object;
+      if (noGcs) {
+        // Bản thô ở cache; lớp SDD sẽ trỏ projects/ sau bước rút gọn + upload đồ án.
+        file = landUseName(layer.name)
+          ? `projects/${slugName}/${layer.status === 'hien-trang' ? 'hien-trang' : 'su-dung-dat'}.json`
+          : path.posix.join('.cache/gishue/out', String(mapid), stem, `${stem}.geojson`);
+      } else {
+        const object = `${GCS_PREFIX}/${relDir}/${stem}.geojson`;
+        uploads.push({ local: geoLocal, object, type: 'application/geojson', name: layer.name, bytes: geoBytes });
+        file = GCS_PUBLIC + object;
+      }
     }
-    if (zipHeavy) {
+    if (zipHeavy && !noGcs) {
       uploads.push({
         local: zipLocal,
         object: `${GCS_PREFIX}/${relDir}/${stem}.zip`,
@@ -819,7 +898,7 @@ async function publish(mapid, scheme, area, built, dry) {
     }
     const boundaryFile = geoHeavy ? geoLocal : path.join(repo, rel);
     if (isBoundaryName(layer.name) && (!boundaryAbs || layer.kind === 'polygon')) boundaryAbs = boundaryFile;
-    entries.push({
+    const entry = {
       sector: layer.sector,
       scale: scheme.scale,
       status: layer.status,
@@ -831,7 +910,9 @@ async function publish(mapid, scheme, area, built, dry) {
       fields: fieldOrder(layer.features),
       file,
       bbox: bboxOf(layer.features)
-    });
+    };
+    if (landUseName(layer.name) && String(file).startsWith('projects/')) entry.ref = file;
+    entries.push(entry);
     if (layer.clip) clipLogs.push({ rel, clip: layer.clip });
   }
   const { logFile, kept } = clipLogKept(slugName);
@@ -874,7 +955,16 @@ async function publish(mapid, scheme, area, built, dry) {
   const link = path.join(repo, 'public', 'data', 'chuyen-nganh', slugName);
   const target = path.join(repo, 'data', 'chuyen-nganh', slugName);
   if (!fs.existsSync(link) && fs.existsSync(target)) {
-    fs.symlinkSync(path.relative(path.dirname(link), target), link, 'dir');
+    try {
+      fs.symlinkSync(path.relative(path.dirname(link), target), link, 'dir');
+    } catch (err) {
+      // Windows không quyền symlink: junction tuyệt đối (cùng nghĩa thư mục).
+      if (process.platform === 'win32') {
+        fs.symlinkSync(target, link, 'junction');
+      } else {
+        throw err;
+      }
+    }
   }
   return {
     wrote: true,
@@ -912,6 +1002,24 @@ function publishedRows(mapid) {
   const index = readJson(path.join(repo, 'public', 'data', 'chuyen-nganh', 'index.json'));
   const layers = (index.layers || []).filter((row) => row.scheme === hit.slug);
   return { scheme: hit, layers };
+}
+
+/** Ranh Polygon/MultiPolygon từ projects/index khi bản đồ gisHue không có lớp ranh giới. */
+async function loadProjectBoundary(mapid) {
+  const hit = publishedRows(mapid);
+  if (!hit || !hit.scheme || !hit.scheme.slug) return null;
+  try {
+    loadGeeKey(repo);
+    const gcs = require('../services/gcsWrite');
+    const got = await gcs.readJson('projects/index.json');
+    const entry = ((got && got.data && got.data.projects) || []).find((p) => p && p.slug === hit.scheme.slug && !p.deleted);
+    const geom = entry && entry.boundary;
+    if (!geom || !geom.type || !geom.coordinates) return null;
+    if (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon') return null;
+    return geom;
+  } catch (err) {
+    return null;
+  }
 }
 
 function printMap(mapid, scheme, area, rows, warnings, published) {
@@ -952,7 +1060,29 @@ function printMap(mapid, scheme, area, rows, warnings, published) {
   return { features, counted, ht, cn, mismatch: warnings.some((text) => text.includes('catalog')) };
 }
 
-async function importMap(transport, mapid, dry) {
+/** Chỉ tải lớp SDD polygon vào .cache/gishue/<mapid>/ — không ghi catalog / projects. */
+async function cacheSddOnly(transport, mapid) {
+  const info = await getJson(transport, `${HOST}/gservices/rest/vectormaps/gsv_system/map/${mapid}`);
+  const tenBanDo = info.tenBanDo || '';
+  const listed = listDataLayers(info).filter((layer) => landUseName(layer.ten) && layer.kind === 'polygon');
+  console.log(`mapid ${mapid} | ${tenBanDo} | --cache-sdd | ${listed.length} lớp SDD`);
+  if (!listed.length) {
+    console.log(`! mapid ${mapid}: không thấy lớp chức năng / hiện trạng sử dụng đất`);
+    return;
+  }
+  for (const layer of listed) {
+    const file = cacheFile(mapid, layer.bang);
+    console.log(`… tải ${layer.ten} (${layer.bang})`);
+    // Xóa cache cũ/thiếu cột để buộc tải lại đủ kyhieulodat + chỉ tiêu.
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    const doc = await fetchLayer(transport, mapid, layer);
+    const withCode = (doc.rows || []).filter((row) => String(row.kyhieulodat || '').trim()).length;
+    const withPlan = (doc.rows || []).filter((row) => String(row.matdoxaydung || row.tangcao || row.hesosudungdat || '').trim()).length;
+    console.log(`… xong ${layer.ten}: ${doc.total} doi tuong; kyhieu ${withCode}; chi-tieu ${withPlan} → ${path.relative(repo, file)}`);
+  }
+}
+
+async function importMap(transport, mapid, dry, noGcs = false) {
   const warnings = [];
   const info = await getJson(transport, `${HOST}/gservices/rest/vectormaps/gsv_system/map/${mapid}`);
   const tenBanDo = info.tenBanDo || '';
@@ -968,26 +1098,59 @@ async function importMap(transport, mapid, dry) {
       warnings.push(`bỏ qua ${layer.ten}: ${known.reason} (${known.path})`);
       continue;
     }
+    const kept = skipKeptOrBackground(layer.ten);
+    if (kept) {
+      summary.push({ name: layer.ten, tt: 'bo-qua', n: 0, bo: 0, cat: 0, hong: 0, skip: true });
+      warnings.push(`bỏ qua ${layer.ten}: ${kept}`);
+      continue;
+    }
     selected.push(layer);
   }
   const loaded = [];
   for (const layer of selected) {
+    console.log(`… tải ${layer.ten} (${layer.bang})`);
     const doc = await fetchLayer(transport, mapid, layer);
+    console.log(`… xong ${layer.ten}: ${doc.total} doi tuong`);
     loaded.push({ layer, doc });
   }
   const boundarySrc = loaded.find((item) => item.layer.kind === 'polygon' && isBoundaryName(item.layer.ten))
     || loaded.find((item) => isBoundaryName(item.layer.ten));
   const boundaryFeatures = boundarySrc ? featuresFrom(boundarySrc.doc.rows).features : [];
-  const boundary = schemeBoundaryOf(boundaryFeatures);
+  let boundary = schemeBoundaryOf(boundaryFeatures);
+  // Map chỉ có SDD (vd. 20710 Phong Điền): ranh trên projects/index hoặc schemes.boundaryFile.
   if (!boundary && loaded.some((item) => landUseName(item.layer.ten))) {
-    throw new Error(`mapid ${mapid}: không khép được ranh để cắt lô`);
+    boundary = await loadProjectBoundary(mapid);
+    if (boundary) warnings.push('dùng ranh đồ án sẵn có trên projects/index để cắt lô');
+  }
+  if (!boundary && loaded.some((item) => landUseName(item.layer.ten))) {
+    boundary = loadSchemeBoundaryFile(mapid);
+    if (boundary) warnings.push('dùng schemes.boundaryFile để cắt lô');
+  }
+  if (!boundary && loaded.some((item) => landUseName(item.layer.ten))) {
+    warnings.push(`mapid ${mapid}: không khép được ranh — giữ nguyên lô SDD (không cắt)`);
   }
   const metaRow = boundarySrc && boundarySrc.doc.rows[0];
-  const scheme = schemeFrom(metaRow, tenBanDo);
+  const knownScheme = publishedRows(mapid);
+  let scheme = schemeFrom(metaRow, tenBanDo);
+  if (knownScheme && knownScheme.scheme) {
+    const prev = knownScheme.scheme;
+    scheme = {
+      ...scheme,
+      name: prev.name || scheme.name,
+      level: prev.level || scheme.level,
+      scale: prev.scale != null ? prev.scale : scheme.scale,
+      decision: prev.decision || scheme.decision,
+      decisionDate: prev.decisionDate || scheme.decisionDate,
+      taskDecision: prev.taskDecision || scheme.taskDecision,
+      taskDecisionDate: prev.taskDecisionDate || scheme.taskDecisionDate,
+      authority: prev.authority || scheme.authority
+    };
+  }
   if (!scheme.level) warnings.push('không nhận được cấp đồ án');
   if (scheme.decision && !scheme.decisionDate && scheme.rawDecisionDate) warnings.push('ngày quyết định phê duyệt không đọc được');
   if (scheme.taskDecision && !scheme.taskDecisionDate && scheme.rawTaskDate) warnings.push('ngày quyết định nhiệm vụ không đọc được');
-  const area = wardOf(boundary);
+  // Ưu tiên area đã gắn trên schemes (vd. dothi:phong-dien); wardOf chỉ khi chưa có.
+  let area = (knownScheme && knownScheme.scheme && knownScheme.scheme.area) || wardOf(boundary);
   if (!area || !area.code) warnings.push('không gắn được xã/phường hiện hành');
   const built = [];
   for (const item of loaded) {
@@ -1038,12 +1201,15 @@ async function importMap(transport, mapid, dry) {
   if (dry) {
     const published = publishedRows(mapid);
     const printed = printMap(mapid, scheme, area, summary, warnings, published);
-    if (published && printed.mismatch) throw new Error(`mapid ${mapid} lệch catalog`);
+    // Catalog trống (đồ án mới gắn mapid) không coi là lệch — lần import thật sẽ ghi lớp.
+    const emptyCatalog = published && !(published.layers || []).length;
+    if (published && printed.mismatch && !emptyCatalog) throw new Error(`mapid ${mapid} lệch catalog`);
     return printed;
   }
   const printed = printMap(mapid, scheme, area, summary, warnings, null);
-  const result = await publish(mapid, scheme, area, built, dry);
+  const result = await publish(mapid, scheme, area, built, dry, noGcs);
   (result.uploaded || []).forEach((item) => console.log(`! GCS ${item.bytes} byte ${item.object}`));
+  if (noGcs && !(result.uploaded || []).length) console.log('! --no-gcs: giữ bản thô ở cache, chưa putHeavy');
   return printed;
 }
 
@@ -1074,7 +1240,7 @@ async function main() {
     return;
   }
   if (!args.mapids.length) {
-    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> [--mapid <id> ...] [--dry-run]');
+    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> [--mapid <id> ...] [--dry-run] [--no-gcs] [--cache-sdd]');
     process.exit(1);
   }
   const warnings = [];
@@ -1083,7 +1249,8 @@ async function main() {
   try {
     for (const mapid of args.mapids) {
       try {
-        await importMap(transport, mapid, args.dry);
+        if (args.cacheSdd) await cacheSddOnly(transport, mapid);
+        else await importMap(transport, mapid, args.dry, args.noGcs);
       } catch (err) {
         failed = true;
         console.log(`! mapid ${mapid}: ${err.message || err}`);

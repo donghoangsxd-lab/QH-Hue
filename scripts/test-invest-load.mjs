@@ -1,4 +1,5 @@
-// Cold path trục F: asset tĩnh trước, không chặn getInvestCalls; meter ngắn; soft /gcs.
+// Cold path trục F: asset tĩnh trước, không chặn getInvestCalls; soft /gcs.
+// Vẽ: canvas + cull viewport + signature skip + debounce moveend (cùng nguyên tắc QHPK).
 import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
@@ -18,10 +19,17 @@ assert.match(layer, /INVEST_BOUND_URL\s*=\s*'\.\/data\/invest-boundary\.geojson'
 assert.match(layer, /softRefreshInvest/);
 assert.match(layer, /gcsUrl\(INVEST_GCS_SHEET\)/);
 assert.match(layer, /gcsUrl\(INVEST_GCS_EDITS\)/);
-assert.match(layer, /LOAD_MIN_MS\s*=\s*200/);
-assert.match(layer, /LOAD_DONE_HOLD_MS\s*=\s*300/);
 assert.doesNotMatch(layer, /getInvestCalls/, 'trục F không còn gọi getInvestCalls trên client');
+assert.match(layer, /L\.canvas\(\{ pane: PANE/);
+assert.match(layer, /cullInvestForView/);
+assert.match(layer, /scheduleInvestForView/);
+assert.match(layer, /syncInvestDraw/);
+assert.match(layer, /matchCache/);
 assert.match(api, /export function gcsUrl/);
+
+const qhct = read('public/js/qhctLayer.js');
+assert.match(qhct, /L\.canvas\(\{ pane: OUTLINE_PANE/);
+assert.doesNotMatch(qhct, /L\.svg\(\{ pane: OUTLINE_PANE/);
 
 const rowsA = [{ 'Tên dự án': 'A' }, { 'Tên dự án': 'B' }, { 'Tên dự án': 'C' }];
 const rowsB = [{ 'Tên dự án': 'A' }, { 'Tên dự án': 'B' }, { 'Tên dự án': 'D' }];
@@ -45,5 +53,25 @@ assert.equal(merged.rows[0]._alias, 'Khu đô thị X');
 assert.ok(fs.existsSync(path.join(root, 'scripts/pull-invest-sheet.mjs')));
 assert.ok(fs.existsSync(path.join(root, 'public/data/invest-sheet.json')));
 assert.ok(fs.existsSync(path.join(root, 'public/data/invest-boundary.geojson')));
+
+assert.match(layer, /stampNameInvestGroups|isAutoNameInvestGroup/);
+
+const {
+  investBoundGroupKey, stampNameInvestGroups, isAutoNameInvestGroup
+} = await import('../public/js/investGroups.js');
+assert.equal(
+  investBoundGroupKey('Khu du lịch sinh thái cộng đồng Suối Máu'),
+  investBoundGroupKey('Khu du lịch sinh thái cộng đồng Suối Máu ')
+);
+assert.equal(investBoundGroupKey('Dự án X (mảnh 2)'), investBoundGroupKey('Dự án X'));
+const twin = [
+  { type: 'Feature', properties: { name: 'Khu du lịch sinh thái cộng đồng Suối Máu', _key: 'a' }, geometry: { type: 'Polygon', coordinates: [] } },
+  { type: 'Feature', properties: { name: 'Khu du lịch sinh thái cộng đồng Suối Máu', _key: 'b' }, geometry: { type: 'Polygon', coordinates: [] } },
+  { type: 'Feature', properties: { name: 'Khác', _key: 'c', groupId: '' }, geometry: null }
+];
+assert.equal(stampNameInvestGroups(twin), 1);
+assert.ok(isAutoNameInvestGroup(twin[0].properties.groupId));
+assert.equal(twin[0].properties.groupId, twin[1].properties.groupId);
+assert.equal(twin[2].properties.groupId, '');
 
 console.log('test-invest-load: ok');

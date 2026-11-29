@@ -1,12 +1,13 @@
 import assert from 'assert';
 import {
-  planRowsFromCatalog, planRowsFromSoTay, investRowsFromItems, filterCatalogRows,
+  planRowsFromCatalog, planRowsFromSoTay, schemePickOptions, investRowsFromItems, filterCatalogRows,
   filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
-  groupPlanRowsByLevel, planYearOf, matchCatalogWard, resolvePlanWards,
-  mergeSoTayEdits, nextDccbId
+  groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, planYearOf, matchCatalogWard, resolvePlanWards,
+  docsStatusOfCatalogProject, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
+  mergeSoTayEdits, nextDccbId, newAdjustId
 } from '../public/js/catalogTableCore.js';
-import { nameScore, areaScore, classifyPlanStatus, foldPlanName } from '../public/js/soTayMatch.js';
+import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog } from '../public/js/soTayMatch.js';
 import { WARD_NAMES } from '../public/js/facetStore.js';
 
 assert.equal(filterKeyFromMapLevel('qhpk'), 'QHPK');
@@ -84,6 +85,11 @@ const catalog = [
     wards: ['Phường An Cựu'],
     boundary: null,
     legacy: true
+  },
+  {
+    tenQH: 'QHPK Khu vực An Cựu',
+    wards: ['Phường An Cựu'],
+    boundary: { type: 'Polygon', coordinates: [[[2, 2], [3, 2], [3, 3], [2, 2]]] }
   }
 ];
 
@@ -101,6 +107,19 @@ const orphan = merged.find((r) => /ABC/.test(r.name));
 assert.ok(orphan);
 assert.equal(orphan.status, 'chi_ban_do');
 
+const picks = schemePickOptions(sheet, catalog, {
+  areaHaOf: (p) => (p.tenQH.includes('Nam Giao') ? 170 : null)
+});
+assert.ok(picks.some((o) => o.value === 'QHCT Đàn Nam Giao và vùng phụ cận'));
+const onlySheet = picks.find((o) => /XYZ/.test(o.label) || /XYZ/.test(o.value));
+assert.ok(onlySheet, 'đồ án chỉ sổ tay phải có trong droplist Bổ sung');
+assert.match(onlySheet.note, /chưa có trên bản đồ/);
+assert.ok(picks.some((o) => /ABC/.test(o.value) && /ngoài sổ tay/.test(o.note || '')));
+const sheetOnlyCat = schemePickOptions([], [{ tenQH: 'QHPK chỉ sheet', sheetOnly: true }]);
+assert.equal(sheetOnlyCat.length, 1);
+assert.equal(sheetOnlyCat[0].value, 'QHPK chỉ sheet');
+assert.match(sheetOnlyCat[0].note, /chưa có ranh/);
+
 const thieu = classifyPlanStatus(sheet[0], { project: catalog[0] }, false);
 assert.equal(thieu.status, 'thieu');
 
@@ -114,18 +133,52 @@ assert.ok(filterCatalogRows(merged, { status: 'chi_so_tay' }).length >= 1);
 assert.equal(missingMap.status, 'chi_so_tay');
 
 const invest = investRowsFromItems([
-  { id: 'a', title: 'Dự án X', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'dvtm' },
+  { id: 'a', title: 'NMĐ 50MW Phong Điền', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'cnc_dien' },
   { id: 'b', title: 'Dự án Y', sheet: null, hasBoundary: false, sheetOnly: true, areaText: '', dtGroup: 'khac' }
 ]);
 assert.equal(invest.length, 2);
-assert.equal(filterCatalogRows(invest, { level: 'dvtm' }).length, 1);
+assert.equal(filterCatalogRows(invest, { level: 'cnc_dien' }).length, 1);
+assert.equal(invest.find(r => r.id === 'a')?.scale, '50 MW');
+assert.equal(invest.find(r => r.id === 'a')?.areaText, '12 ha');
+assert.equal(invest.find(r => r.id === 'b')?.scale, '—');
 
 const csv = rowsToCsv(filterCatalogRows(merged, {}), 'plan');
 assert.match(csv, /Tên quy hoạch/);
+assert.match(csv, /Cấp độ/);
 assert.match(csv, /Phường \/ xã/);
-assert.match(csv, /Trạng thái/);
+assert.match(csv, /Văn bản/);
+assert.match(csv, /Dữ liệu/);
+assert.doesNotMatch(csv, /Trạng thái/);
+assert.doesNotMatch(csv.split('\n')[0], /Ranh/);
 assert.match(csv, /Đàn Nam Giao/);
 assert.match(csv, /Phường Thuận Hóa/);
+assert.match(csv, /QHPK 1\/2\.000|QHC 1\/10\.000|QHCT 1\/500/);
+assert.ok(nam.hasBoundary === true);
+assert.ok(Number(nam.layerCount) >= 1);
+assert.equal(levelLabelOf('QHC'), 'QHC 1/10.000');
+assert.equal(levelLabelOf('QHPK'), 'QHPK 1/2.000');
+assert.equal(levelLabelOf('QHCT'), 'QHCT 1/500');
+assert.equal(formatPhaseLayerLabel(0, 3), '--/03');
+assert.equal(docsStatusOfCatalogProject({ decision: { slug: 'a' }, docs: [{ id: '1', role: 'quy-dinh' }] }).label, 'QĐ/--/QL');
+assert.equal(phaseLayerCountsOfCatalogProject({
+  boundary: {}, lands: 2, nets: { 'ht-giao-thong': 1, 'qh-cap-nuoc': 2 }
+}).ht, 1);
+
+const sortedByName = sortPlanRowsByKeys(merged, [{ key: 'name' }, { key: 'level' }]);
+assert.ok(sortedByName.length >= 2);
+const namSorted = sortedByName.find((r) => r.maDoAn === 'TH.B.001');
+assert.ok(namSorted);
+assert.equal(namSorted.children?.[0]?.id, 'TH.B.001.01');
+const byWardThenLevel = sortPlanRowsByKeys(merged, [{ key: 'ward' }, { key: 'level' }]);
+assert.ok(byWardThenLevel.every((r) => !Array.isArray(r.children) || r.children.every((c) => typeof c === 'object')));
+const byArea = sortPlanRowsByKeys([
+  { name: 'a', areaHa: 10, maDoAn: 'A' },
+  { name: 'b', areaHa: 50, maDoAn: 'B' },
+  { name: 'c', areaHa: null, maDoAn: 'C' }
+], [{ key: 'area' }]);
+assert.equal(byArea[0].maDoAn, 'B');
+assert.equal(byArea[1].maDoAn, 'A');
+assert.equal(byArea[2].maDoAn, 'C');
 
 const stats = catalogStatusStats(merged);
 assert.ok(stats.total >= 3);
@@ -146,7 +199,7 @@ assert.ok(wardStats.qhpk[iThuan] >= 1);
 assert.ok(wardStats.qhpk[iAnCuu] + wardStats.qhct[iAnCuu] + wardStats.qhc[iAnCuu] >= 1);
 
 assert.ok(catalogFilterOptions('plan').some(o => o.value === 'QHPK'));
-assert.ok(catalogFilterOptions('invest').some(o => o.value === 'dvtm'));
+assert.ok(catalogFilterOptions('invest').some(o => o.value === 'cnc_dien'));
 assert.equal(planYearOf('18/11/2013'), 2013);
 assert.equal(nam.year, 2013);
 assert.equal(nam.quyetDinh, '23/QĐ-UBND');
@@ -170,11 +223,165 @@ assert.equal(grouped[0].type, 'group');
 assert.equal(grouped[0].label, 'A. QHC');
 assert.ok(grouped.some(g => g.type === 'group' && g.label === 'B. QHPK'));
 
+const linkAdjId = newAdjustId();
+assert.match(linkAdjId, /^[a-f0-9]{16}$/);
 const mergedEdits = mergeSoTayEdits(sheet, {
   projects: [{ ma: 'ZZ.B.001', ten: 'QHPK thử admin', cap: 'QHPK', quyetDinh: '1/QĐ', ngay: '01/01/2024', coQuan: 'UBND tỉnh', children: [] }],
-  dccb: [{ ma: 'TH.B.001', child: { id: nextDccbId('TH.B.001', nam.children), loaiDong: 'dccb', ten: 'ĐCCB thử', quyetDinh: '2/QĐ', ngay: '02/02/2024', coQuan: 'UBND tỉnh' } }]
+  dccb: [{
+    ma: 'TH.B.001',
+    child: {
+      id: nextDccbId('TH.B.001', nam.children),
+      loaiDong: 'dccb',
+      ten: 'ĐCCB thử',
+      quyetDinh: '2/QĐ',
+      ngay: '02/02/2024',
+      coQuan: 'UBND tỉnh',
+      adjustId: linkAdjId
+    }
+  }],
+  links: [{ ma: 'TH.A.001', tenQH: 'QHPK Khu vực An Cựu' }],
+  patches: [{
+    ma: 'TH.A.001',
+    ten: 'QHC thử nhóm A (đã sửa)',
+    dvhc: 'Phường An Đông',
+    quyetDinh: '99/QĐ-UBND',
+    dienTichHa: 55,
+    dienTichText: '55,00',
+    danSo: '9.000'
+  }]
 });
 assert.ok(mergedEdits.some((r) => r.ma === 'ZZ.B.001'));
-assert.ok(mergedEdits.find((r) => r.ma === 'TH.B.001').children.some((c) => /ĐCCB thử/.test(c.ten)));
+const dccbChild = mergedEdits.find((r) => r.ma === 'TH.B.001').children.find((c) => /ĐCCB thử/.test(c.ten));
+assert.ok(dccbChild);
+assert.equal(dccbChild.adjustId, linkAdjId);
+assert.equal(mergedEdits.find((r) => r.ma === 'TH.A.001').mapTenQH, 'QHPK Khu vực An Cựu');
+// Cập nhật cùng adjustId không nhân đôi hàng ĐCCB.
+const remapped = mergeSoTayEdits(mergedEdits, {
+  projects: [],
+  dccb: [{
+    ma: 'TH.B.001',
+    child: {
+      id: dccbChild.id,
+      loaiDong: 'dccb',
+      ten: 'ĐCCB thử (đổi tên)',
+      quyetDinh: '3/QĐ',
+      ngay: '03/03/2024',
+      coQuan: 'UBND tỉnh',
+      adjustId: linkAdjId
+    }
+  }],
+  links: [],
+  patches: []
+});
+const sameAdj = remapped.find((r) => r.ma === 'TH.B.001').children.filter((c) => c.adjustId === linkAdjId);
+assert.equal(sameAdj.length, 1);
+assert.equal(sameAdj[0].ten, 'ĐCCB thử (đổi tên)');
+const patched = mergedEdits.find((r) => r.ma === 'TH.A.001');
+assert.equal(patched.ten, 'QHC thử nhóm A (đã sửa)');
+assert.equal(patched.dvhc, 'Phường An Đông');
+assert.equal(patched.quyetDinh, '99/QĐ-UBND');
+assert.equal(patched.dienTichHa, 55);
+assert.equal(patched.danSo, '9.000');
+
+const forced = matchSoTayToCatalog(
+  [{ ma: 'TH.A.001', ten: 'Tên lệch hoàn toàn', cap: 'QHPK', mapTenQH: 'QHPK Khu vực An Cựu' }],
+  catalog
+);
+assert.equal(forced.matches.get('TH.A.001')?.project?.tenQH, 'QHPK Khu vực An Cựu');
+assert.equal(forced.matches.get('TH.A.001')?.forced, true);
+
+// Ghi ngược chi_ban_do: thêm mã mới + mapTenQH → không còn orphan «ABC».
+const adoptEdits = mergeSoTayEdits(sheet, {
+  projects: [{
+    ma: 'ZZ.ABC.01',
+    ten: 'QHPK chỉ trên bản đồ ABC',
+    cap: 'QHPK',
+    sheetNguon: 'admin',
+    ghiChu: 'Thêm bởi admin (từ bản đồ)',
+    children: []
+  }],
+  links: [{ ma: 'ZZ.ABC.01', tenQH: 'QHPK chỉ trên bản đồ ABC' }],
+  dccb: [],
+  patches: []
+});
+const afterAdopt = planRowsFromSoTay(adoptEdits, catalog);
+assert.ok(afterAdopt.some((r) => r.maDoAn === 'ZZ.ABC.01' && r.matched));
+assert.ok(!afterAdopt.some((r) => r.status === 'chi_ban_do' && /ABC/.test(r.name || r.fullName || '')));
+
+const { catalogLinkLevelTab, diffLinkFields, buildLinkPatch } = await import('../public/js/catalogLinkCore.js');
+assert.equal(catalogLinkLevelTab('QHC'), 'qhc10');
+assert.equal(catalogLinkLevelTab('QHPK'), 'qhpk');
+assert.equal(catalogLinkLevelTab('QHCT'), 'qhct');
+
+const diffs = diffLinkFields(
+  { ten: 'Dieu chinh QHPK Khu A', dienTichHa: 380, danSo: '18.000' },
+  'QHPK Khu A An Van Duong',
+  { full: 'QHPK Khu A An Van Duong', areaHa: 400, danSo: '' }
+);
+assert.ok(diffs.some((f) => f.key === 'ten'));
+assert.ok(diffs.some((f) => f.key === 'dienTich'));
+assert.ok(!diffs.some((f) => f.key === 'danSo')); // map trống → không ép resolve dân số
+
+const patch = buildLinkPatch(
+  'TH.B.019',
+  { ten: 'Dieu chinh QHPK Khu A', dienTichHa: 380, danSo: '18.000', quyetDinh: '1/QĐ', dvhc: 'Phường An Đông' },
+  'QHPK Khu A An Van Duong',
+  { full: 'QHPK Khu A An Van Duong', areaHa: 400 },
+  { ten: 'sheet', dienTich: 'map' }
+);
+assert.equal(patch.ten, 'Dieu chinh QHPK Khu A');
+assert.equal(patch.dienTichHa, 400);
+assert.equal(patch.danSo, '18.000');
+
+const { displayNameForTenQH, decisionYearForTenQH, rebuildSoTayDisplayFromPlanRows } = await import('../public/js/soTayDisplay.js');
+rebuildSoTayDisplayFromPlanRows([
+  {
+    hasBoundary: true,
+    zoomKey: 'QHPK Khu A An Van Duong',
+    name: 'Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương',
+    year: 2017,
+    slug: 'qhpk-khu-a'
+  }
+]);
+assert.equal(
+  displayNameForTenQH('QHPK Khu A An Van Duong'),
+  'Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương'
+);
+assert.equal(decisionYearForTenQH('QHPK Khu A An Van Duong'), 2017);
+assert.equal(decisionYearForTenQH('qhpk-khu-a'), 2017);
+
+// Hết hiệu lực: patch hieuLuc false → hàng archived; schemeValidity nhận diện theo zoomKey/slug.
+const expiredEdits = mergeSoTayEdits(sheet, {
+  projects: [],
+  links: [],
+  dccb: [],
+  patches: [{
+    ma: 'TH.B.001',
+    hieuLuc: false,
+    hetHieuLucAt: '2026-03-24T00:00:00.000Z',
+    hetHieuLucBy: 'admin@example.com'
+  }]
+});
+const expiredRows = planRowsFromSoTay(expiredEdits, catalog, {
+  areaHaOf: (p) => (p.tenQH.includes('Nam Giao') ? 170 : null)
+});
+const expiredNam = expiredRows.find((r) => r.maDoAn === 'TH.B.001');
+assert.ok(expiredNam);
+assert.equal(expiredNam.hieuLuc, false);
+assert.equal(expiredNam.archived, true);
+assert.ok(expiredNam.hetHieuLucAt);
+const activeOnly = expiredRows.filter((r) => r.hieuLuc !== false);
+const expiredOnly = expiredRows.filter((r) => r.hieuLuc === false);
+assert.ok(activeOnly.every((r) => r.maDoAn !== 'TH.B.001'));
+assert.ok(expiredOnly.some((r) => r.maDoAn === 'TH.B.001'));
+
+const {
+  rebuildValidityFromPlanRows, isSchemeArchived, archivedSchemeCount
+} = await import('../public/js/schemeValidity.js');
+rebuildValidityFromPlanRows(expiredRows);
+assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), true);
+assert.ok(archivedSchemeCount() >= 1);
+rebuildValidityFromPlanRows(expiredRows.map((r) => ({ ...r, hieuLuc: true })));
+assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), false);
 
 console.log('test-catalog-table: ok');

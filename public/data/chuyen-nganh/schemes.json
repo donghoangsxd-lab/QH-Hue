@@ -39,7 +39,8 @@
       "decisionDate": "2020-04-17",
       "taskDecision": "3134/QĐ-UBND",
       "taskDecisionDate": "2019-12-16",
-      "authority": "UBND tỉnh"
+      "authority": "UBND tỉnh",
+      "catalogScheme": "qhc-phu-loc"
     },
     {
       "slug": "qhc-khe-tre-4a4803cd",
@@ -97,10 +98,15 @@
       "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
       "name": "QHC Đô thị Phong Điền đến năm 2030 tầm nhìn đến năm 2045",
       "level": "QHC",
-      "mapid": null,
+      "mapid": 20710,
       "parent": null,
       "overrides": [],
-      "priority": 1
+      "priority": 1,
+      "catalogScheme": "qhc-phong-dien",
+      "area": {
+        "type": "dothi",
+        "code": "phong-dien"
+      }
     },
     {
       "slug": "qhc-chan-may-lang-co-a44cfad0",
@@ -114,7 +120,10 @@
       "area": {
         "type": "dothi",
         "code": "chan-may"
-      }
+      },
+      "taskDecision": "418/QĐ-TTg",
+      "decision": "1657/QĐ-TTg",
+      "authority": "Chính phủ"
     },
     {
       "slug": "qhc-xa-thuong-long-3f2c4da4",
@@ -351,6 +360,1260 @@
       "authority": "UBND huyện Nam Đông",
       "sourceScale": 25000,
       "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhpk-tt-phia-nam-0f29aa49",
+      "name": "QHPK TT phía Nam",
+      "level": "QHPK",
+      "mapid": 22872,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "2882/QĐ-UBND",
+      "decisionDate": "2024-11-08",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-tt-phia-dong-26123071",
+      "name": "QHPK TT phía Đông",
+      "level": "QHPK",
+      "mapid": 22873,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1846/QĐ-UBND",
+      "decisionDate": "2024-07-06",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-tt-phia-tay-8e910b7b",
+      "name": "QHPK TT phía Tây",
+      "level": "QHPK",
+      "mapid": 23922,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "2020/QĐ-UBND",
+      "decisionDate": "2025-06-30",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-thuy-xuan-38831d2c",
+      "name": "QHPK Thủy Xuân",
+      "level": "QHPK",
+      "mapid": 23923,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1769/QĐ-UBND",
+      "decisionDate": "2025-06-23",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-thuy-bang-dinh-huong-thanh-lap-phuong-5b438d7f",
+      "name": "QHPK Thủy Bằng (2024)",
+      "level": "QHPK",
+      "mapid": 22857,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1813/QĐ-UBND",
+      "decisionDate": "2024-07-03",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
+      "name": "QHPK Khu đô thị ven biển Thuận An",
+      "level": "QHPK",
+      "mapid": 22863,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1814/QĐ-UBND",
+      "decisionDate": "2024-07-03",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-thuan-an-f9e5ffc1",
+      "name": "QHPK Thuận An",
+      "level": "QHPK",
+      "mapid": 22847,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1844/QĐ-UBND",
+      "decisionDate": "2024-07-06",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+      "name": "QHPK Khu đô thị sinh thái Thanh Tiên",
+      "level": "QHPK",
+      "mapid": 22876,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1843/QĐ-UBND",
+      "decisionDate": "2024-07-06",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "name": "QHPK Phú Mậu - Phú Thanh - Phú Dương",
+      "level": "QHPK",
+      "mapid": 22856,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1462/QĐ-UBND",
+      "decisionDate": "2024-06-03",
+      "authority": "UBND tỉnh",
+      "taskDecision": "11/QĐ-UBND",
+      "taskDecisionDate": "2023-04-01"
+    },
+    {
+      "slug": "qhpk-a-6cfacf24",
+      "name": "QHPK Khu A - ĐTM An Vân Dương",
+      "level": "QHPK",
+      "mapid": 20599,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "432/QĐ-UBND",
+      "decisionDate": "2019-02-21",
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-b-thuoc-khu-do-thi-mo-943a92bb",
+      "name": "QHPK Khu B - ĐTM An Vân Dương",
+      "level": "QHPK",
+      "mapid": 20745,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "497/QĐ-UBND",
+      "decisionDate": "2023-03-09",
+      "authority": "UBND tỉnh",
+      "taskDecision": "1355/QĐ-UBND",
+      "taskDecisionDate": "2017-19-06"
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d",
+      "name": "QHPK Khu C - ĐTM An Vân Dương (2024)",
+      "level": "QHPK",
+      "mapid": 22899,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "197/QĐ-UBND",
+      "decisionDate": "2024-01-17",
+      "authority": "UBND tỉnh",
+      "taskDecision": "2711/QĐ-UBND",
+      "taskDecisionDate": "2022-09-11"
+    },
+    {
+      "slug": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+      "name": "QHPK Khu D - An Vân Dương (2025)",
+      "level": "QHPK",
+      "mapid": 22903,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "1974/QĐ-UBND",
+      "decisionDate": "2024-07-20",
+      "authority": "UBND tỉnh",
+      "taskDecision": "570 /QĐ-UBND",
+      "taskDecisionDate": "2024-07-03"
+    },
+    {
+      "slug": "qhpk-thuy-bieu-3c2fbc98",
+      "name": "QHPK Thủy Biều",
+      "level": "QHPK",
+      "mapid": 20719,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-hoa"
+      },
+      "decision": "2424/QĐ-UBND",
+      "decisionDate": "2022-10-05",
+      "authority": "UBND tỉnh",
+      "taskDecision": "Số: 1928 /QĐ-UBND",
+      "taskDecisionDate": "2020-30-07"
+    },
+    {
+      "slug": "qhpk-vy-da-1b5f0ef9",
+      "name": "QHPK Vỹ Dạ",
+      "level": "QHPK",
+      "mapid": 20605,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "vy-da"
+      },
+      "decision": "2923/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "214/1998/QĐ-UB",
+      "taskDecisionDate": "1998-13-02",
+      "decisionDate": "2015-16-12"
+    },
+    {
+      "slug": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "name": "QHPK TT Văn hóa Tây Nam",
+      "level": "QHPK",
+      "mapid": 19550,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "an-cuu"
+      },
+      "decision": "2454/QĐ-UBND",
+      "authority": "UBND Thành Phố Huế",
+      "decisionDate": "2017-23-10"
+    },
+    {
+      "slug": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
+      "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+      "level": "QHCT",
+      "mapid": 20635,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "thuy-xuan"
+      },
+      "decision": "2101/QĐ-UBND",
+      "authority": "UBND tỉnh TT Huế",
+      "taskDecision": "QĐ 228/QĐ-UBND",
+      "taskDecisionDate": "2206-18-01",
+      "decisionDate": "2015-13-10"
+    },
+    {
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
+      "name": "QHCT (1/2000) Đàn Nam Giao",
+      "level": "QHCT",
+      "mapid": 20606,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "thuy-xuan"
+      },
+      "decision": "23/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "2194/QĐ-UBND",
+      "taskDecisionDate": "2009-07-10",
+      "decisionDate": "2013-05-01"
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "name": "QHPK Hương Sơ - An Hòa",
+      "level": "QHPK",
+      "mapid": 23927,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-an"
+      },
+      "authority": "UBND tỉnh",
+      "taskDecision": "1121/QĐ-UBND",
+      "taskDecisionDate": "2022-10-05"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41",
+      "name": "QHPK Đô thị Bắc Hương Long (2025)",
+      "level": "QHPK",
+      "mapid": 23929,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "authority": "UBND Thành phố Huế",
+      "taskDecision": "1394/QĐ-UBND",
+      "taskDecisionDate": "2022-06-11"
+    },
+    {
+      "slug": "qhpk-kinh-thanh-hue-ed57054e",
+      "name": "QHPK Kinh thành Huế",
+      "level": "QHPK",
+      "mapid": 22898,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-xuan"
+      },
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "decision": "3280/QĐ-UBND",
+      "taskDecision": "1047/QĐ-UBND",
+      "taskDecisionDate": "2022-29-04",
+      "decisionDate": "2024-19-12"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "name": "QHPK Khu đô thị phía Bắc An Hòa - Hương Sơ - Hương Vinh",
+      "level": "QHPK",
+      "mapid": 22877,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-an"
+      },
+      "authority": "UBND tỉnh"
+    },
+    {
+      "slug": "qhpk-huong-vinh-b96cb01b",
+      "name": "QHPK Hương Vinh",
+      "level": "QHPK",
+      "mapid": 22875,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "hoa-chau"
+      },
+      "authority": "UBND Tỉnh Thừa Thiên Huế",
+      "decision": "1845/QĐ-UBND",
+      "taskDecision": "961/QĐ-UBND",
+      "taskDecisionDate": "2022-18-04",
+      "decisionDate": "2024-06-07"
+    },
+    {
+      "slug": "qhpk-huong-tho-d3f4a73d",
+      "name": "QHPK Hương Thọ",
+      "level": "QHPK",
+      "mapid": 22864,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "decision": "1812/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "962/QĐ-UBND",
+      "taskDecisionDate": "2022-18-04",
+      "decisionDate": "2024-03-07"
+    },
+    {
+      "slug": "qhpk-huong-an-a1028a1f",
+      "name": "QHPK Hương An",
+      "level": "QHPK",
+      "mapid": 22870,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-an"
+      },
+      "decision": "1633/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "399/QĐ-UBND",
+      "taskDecisionDate": "2022-10-02",
+      "decisionDate": "2024-19-06"
+    },
+    {
+      "slug": "qhpk-huong-ho-5f497092",
+      "name": "QHPK Hương Hồ",
+      "level": "QHPK",
+      "mapid": 22871,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "decision": "1365/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "398/QĐ-UBND",
+      "taskDecisionDate": "2022-10-02",
+      "decisionDate": "2024-27-05"
+    },
+    {
+      "slug": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "name": "QHPK Phú Hậu – Phú Hiệp – Phú Cát",
+      "level": "QHPK",
+      "mapid": 20680,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-xuan"
+      },
+      "decision": "297/QĐ-UBND",
+      "authority": "UBND tỉnh",
+      "taskDecision": "1330/QĐ-UBND",
+      "taskDecisionDate": "2016-17-06",
+      "decisionDate": "2021-02-03"
+    },
+    {
+      "slug": "qhpk-kim-long-b479902d",
+      "name": "QHPK Kim Long",
+      "level": "QHPK",
+      "mapid": 20607,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "decision": "1675/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "taskDecision": "2922/QĐ-UBND",
+      "taskDecisionDate": "2015-16-12",
+      "decisionDate": "2019-07-10"
+    },
+    {
+      "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
+      "name": "QHCT (1/2000) Hương Long",
+      "level": "QHCT",
+      "mapid": 19168,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "decision": "950/QĐ-UBND",
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "decisionDate": "2016-10-05"
+    },
+    {
+      "slug": "qhpk-thuy-luong-fb46573d",
+      "name": "QHPK Thuỷ Lương",
+      "level": "QHPK",
+      "mapid": 20766,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-thuy"
+      },
+      "authority": "UBND Tỉnh Thừa Thiên Huế",
+      "decision": "3166/QĐ-UBND",
+      "taskDecision": "Số: 1167/QĐ-UBND",
+      "taskDecisionDate": "2019-13-05",
+      "decisionDate": "2022-27-12"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "name": "QHPK Khu đô thị sinh thái Thanh Toàn",
+      "level": "QHPK",
+      "mapid": 20772,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thanh-thuy"
+      },
+      "authority": "UBND tỉnh Thừa Thiên Huế",
+      "decision": "1304/QĐ-UBND",
+      "taskDecision": "843/QĐ-UBND",
+      "taskDecisionDate": "2021-16-04",
+      "decisionDate": "2023-06-06"
+    },
+    {
+      "slug": "qhpk-phu-bai-7a7efc45",
+      "name": "QHPK Phú Bài",
+      "level": "QHPK",
+      "mapid": 22883,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-bai"
+      },
+      "authority": "UBND tỉnh",
+      "decision": "1421/QĐ-UBND",
+      "decisionDate": "2024-31-05"
+    },
+    {
+      "slug": "qhpk-thuy-chau-b8d972ba",
+      "name": "QHPK Thuỷ Châu",
+      "level": "QHPK",
+      "mapid": 22884,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-thuy"
+      },
+      "authority": "UBND tỉnh",
+      "taskDecision": "788/QĐ-UBND",
+      "taskDecisionDate": "2020-25-03",
+      "decision": "1487/QĐ-UBND",
+      "decisionDate": "2024-06-06"
+    },
+    {
+      "slug": "qhpk-thuy-phu-c0bf3482",
+      "name": "QHPK Thủy Phù",
+      "level": "QHPK",
+      "mapid": 23931,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-bai"
+      },
+      "authority": "UBND thành phố Huế",
+      "taskDecision": "3108/QĐ-UBND",
+      "taskDecisionDate": "2022-23-12"
+    },
+    {
+      "slug": "qhpk-thuy-tan-92336420",
+      "name": "QHPK Thủy Tân",
+      "level": "QHPK",
+      "mapid": 23938,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-thuy"
+      },
+      "authority": "UBND thành phố Huế",
+      "decision": "1800/QĐ-UBND",
+      "taskDecision": "2571/QĐ-UBND",
+      "taskDecisionDate": "2022-22-10",
+      "decisionDate": "2025-25-06"
+    },
+    {
+      "slug": "qhpk-phu-son-1bef3f16",
+      "name": "QHPK Phú Sơn",
+      "level": "QHPK",
+      "mapid": 23932,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-bai"
+      },
+      "authority": "UBND thành phố Huế",
+      "taskDecision": "2330/QĐ-UBND",
+      "taskDecisionDate": "2023-03-10"
+    },
+    {
+      "slug": "qhpk-dieu-chinh-kcn-phu-bai-giai-doan-iv-dot-2-07d68e17",
+      "name": "QHPK KCN Phú Bài IV - Đợt 2",
+      "level": "QHPK",
+      "mapid": 20623,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-bai"
+      }
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "name": "QHPK KCN Phú Bài I, II, III",
+      "level": "QHPK",
+      "mapid": 22853,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-bai"
+      },
+      "authority": "UBND Tỉnh Thừa Thiên Huế",
+      "decision": "2834/QĐ-UBND",
+      "taskDecision": "1458/QĐ-UBND",
+      "taskDecisionDate": "2022-21-06",
+      "decisionDate": "2024-11-01"
+    },
+    {
+      "slug": "qhpk-huong-van-89c88354",
+      "name": "QHPK Hương Vân",
+      "level": "QHPK",
+      "mapid": 22828,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-tra"
+      }
+    },
+    {
+      "slug": "qhpk-huong-xuan-c682ec7d",
+      "name": "QHPK Hương Xuân",
+      "level": "QHPK",
+      "mapid": 22866,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-tra"
+      },
+      "authority": "Ủy ban nhân dân tỉnh Thừa Thiên Huế",
+      "decision": "1632/QĐ-UBND",
+      "taskDecision": "1227/QĐ-UBND",
+      "taskDecisionDate": "2021-24-05",
+      "decisionDate": "2024-19-06"
+    },
+    {
+      "slug": "qhpk-huong-chu-f46c7752",
+      "name": "QHPK Hương Chữ",
+      "level": "QHPK",
+      "mapid": 22850,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-tra"
+      }
+    },
+    {
+      "slug": "qhpk-huong-van-3bf10273",
+      "name": "QHPK Hương Văn",
+      "level": "QHPK",
+      "mapid": 22865,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "huong-tra"
+      },
+      "decision": "1749/QĐ-UBND",
+      "taskDecision": "2744/QĐ-UBND",
+      "taskDecisionDate": "2022-14-11",
+      "decisionDate": "2024-27-06"
+    },
+    {
+      "slug": "qhpk-huong-toan-55617930",
+      "name": "QHPK Hương Toàn",
+      "level": "QHPK",
+      "mapid": 22920,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-tra"
+      },
+      "authority": "UBND Tỉnh Thừa Thiên Huế",
+      "decision": "3419/QĐ-UBND",
+      "taskDecision": "936/QĐ-UBND",
+      "taskDecisionDate": "2023-27-04",
+      "decisionDate": "2023-27-04"
+    },
+    {
+      "slug": "qhpk-khu-vuc-dien-hoa-dien-loc-dinh-huong-thanh-lap-phuong-2179b27c",
+      "name": "QHPK   Khu vực Điền Hòa - Điền Lộc (Định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 20794,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-phu"
+      },
+      "taskDecision": "3235/QĐ-UBND",
+      "taskDecisionDate": "2022-12-10",
+      "decision": "254/QĐ-UBND",
+      "decisionDate": "2023-19-01",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-vuc-phong-hien-dinh-huong-thanh-lap-phuong-598cfb3b",
+      "name": "QHPK Khu vực Phong Hiền (định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 22832,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "taskDecision": "3235/QĐ-UBND",
+      "taskDecisionDate": "2021-10-02",
+      "decision": "525/QĐ-UBND",
+      "decisionDate": "2024-04-03",
+      "authority": "ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3",
+      "name": "QHPK Khu vực Phong An (Định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 22854,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "taskDecision": "3245/QĐ-UBND",
+      "taskDecisionDate": "2021-10-12",
+      "decision": "139 /QĐ-UBND",
+      "decisionDate": "2024-10-01",
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-vuc-trung-tam-phong-dien-phong-thu-dinh-huong-thanh-7f55a7d8",
+      "name": "QHPK Khu vực Trung tâm Phong Điền – Phong Thu (định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 22831,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "taskDecision": "3238/QĐ-UBND",
+      "taskDecisionDate": "2021-10-12",
+      "decision": "522 /QĐ-UBND",
+      "decisionDate": "2024-04-03",
+      "authority": "ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-8e72fc18",
+      "name": "QHPK Quy hoạch phân khu   Khu vực Phong Hòa (định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 22833,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-dinh"
+      },
+      "taskDecision": "3239/QĐ-UBND",
+      "taskDecisionDate": "2021-10-12",
+      "decision": "523 /QĐ-UBND",
+      "decisionDate": "2024-04-03",
+      "authority": "ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhpk-khu-vuc-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-e698365f",
+      "name": "QHPK Khu vực Điền Hải - Phong Hải (định hướng thành lập phường)",
+      "level": "QHPK",
+      "mapid": 22836,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-quang"
+      },
+      "decision": "524 /QĐ-UBND",
+      "decisionDate": "2024-04-03",
+      "authority": "ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhpk-trung-tam-bao-ton-tai-nguyen-thien-nhien-viet-nam-va-cu-168a7907",
+      "name": "QHPK Trung tâm Bảo tồn tài nguyên thiên nhiên Việt Nam và cứu hộ động, thực vật thuộc Bảo tàng thiên nhiên Việt Nam.",
+      "level": "QHPK",
+      "mapid": 20795,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "taskDecision": "583/QĐ-UBND",
+      "taskDecisionDate": "2022-03-03",
+      "decision": "526/QĐ-UBND",
+      "decisionDate": "2024-03-04",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-du-lich-nghi-duong-ket-hop-san-gon-va-cac-dich-vu-p-2f595373",
+      "name": "QHPK KHU DU LỊCH NGHỈ DƯỠNG KẾT HỢP SÂN GÔN VÀ CÁC DỊCH VỤ PHỤ TRỢ TẠI PHƯỜNG PHONG PHÚ",
+      "level": "QHPK",
+      "mapid": 23928,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phong-phu"
+      },
+      "taskDecision": "2578/QĐ-UBND",
+      "taskDecisionDate": "2024-10-07",
+      "decision": "1425/QĐ-UBND",
+      "decisionDate": "2025-19-05",
+      "authority": "UBND thành phố Huế"
+    },
+    {
+      "slug": "qhpk-do-thi-vinh-thanh-va-vung-phu-can-5e9961cc",
+      "name": "QHPK Đô thị Vinh Thanh và vùng phụ cận",
+      "level": "QHPK",
+      "mapid": 22882,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-vinh"
+      }
+    },
+    {
+      "slug": "qhpk-khu-vuc-phu-thuan-4b9d5a5f",
+      "name": "QHPK Khu vực Phú Thuận",
+      "level": "QHPK",
+      "mapid": 22910,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "thuan-an"
+      },
+      "taskDecision": "2172/QĐ-UBND",
+      "taskDecisionDate": "2025-28-03",
+      "decision": "837/QĐ-UBND",
+      "decisionDate": "2025-28-03",
+      "authority": "ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ"
+    },
+    {
+      "slug": "qhpk-khu-dich-vu-du-lich-phu-dien-c0f059c7",
+      "name": "QHPK Khu dịch vụ du lịch Phú Diên",
+      "level": "QHPK",
+      "mapid": 23933,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-vinh"
+      },
+      "taskDecision": "3120/QĐ-UBND",
+      "taskDecisionDate": "2022-23-12",
+      "decision": "1777 /QĐ-UBND",
+      "decisionDate": "2025-23-06",
+      "authority": "ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ"
+    },
+    {
+      "slug": "qhpk-kdt-sinh-thai-va-nghi-duong-ven-bien-tai-xa-vinh-hai-va-b22e2941",
+      "name": "QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền",
+      "level": "QHPK",
+      "mapid": 20685,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "vinh-loc"
+      },
+      "taskDecision": "3034/QĐ-UBND",
+      "taskDecisionDate": "2020-01-12",
+      "decision": "3003/QĐ-UBND",
+      "decisionDate": "2021-18-11",
+      "authority": "UBND tỉnh TT Huế"
+    },
+    {
+      "slug": "qhpk-khu-phi-thue-quan-chan-may-86cf54e6",
+      "name": "QHPK Khu phi thuế quan Chân Mây",
+      "level": "QHPK",
+      "mapid": 20703,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "959/QĐ-UBND",
+      "taskDecisionDate": "2020-13-04",
+      "decision": "2221/QĐ-UBND",
+      "decisionDate": "2021-08-09"
+    },
+    {
+      "slug": "qhpk-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-co-bdd788e3",
+      "name": "QHPK Khu phía Nam trục trung tâm khu di lịch Lăng Cô",
+      "level": "QHPK",
+      "mapid": 20698,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "956/QĐ-UBND",
+      "taskDecisionDate": "2020-13-04",
+      "decision": "2886 /QĐ-UBND",
+      "decisionDate": "2021-09-11",
+      "authority": "Sở xây dựng tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+      "name": "QHCT Khu du lịch sinh thái Bãi Chuối",
+      "level": "QHCT",
+      "mapid": 20701,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "954/QĐ-UBND",
+      "taskDecisionDate": "2020-13-04",
+      "decision": "2330/QĐ-UBND",
+      "decisionDate": "2021-20-09",
+      "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-vuc-phia-bac-truc-trung-tam-lang-co-den-khu-vuc-nui-0eb3a44c",
+      "name": "QHPK Khu vực phía Bắc trục Trung tâm Lăng Cô đến khu vực núi Giòn, tại xã Lộc Vĩnh và thị trấn Lăng Cô",
+      "level": "QHPK",
+      "mapid": 20758,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "Số: 457 /QĐ-UBND",
+      "taskDecisionDate": "2023-03-03",
+      "decision": "Số: 456 /QĐ-UBND",
+      "decisionDate": "2023-03-03",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-cong-nghiep-so-02-03-tai-khu-kinh-te-chan-may-lang-ad384d67",
+      "name": "QHPK Khu công nghiệp số 02, 03 tại khu kinh tế Chân mây – Lăng cô",
+      "level": "QHPK",
+      "mapid": 20769,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "1420 /QĐ-UBND",
+      "taskDecisionDate": "2021-10-06",
+      "decision": "1972 /QĐ-UBND",
+      "decisionDate": "2023-21-08",
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094",
+      "name": "QHPK Các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô",
+      "level": "QHPK",
+      "mapid": 22827,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      }
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-nghi-duong-thuong-mai-dich-vu-vui-08dff2d3",
+      "name": "QHPK xây dựng Khu du lịch nghỉ dưỡng, thương mại dịch vụ vui chơi thể thao Lộc Bình",
+      "level": "QHPK",
+      "mapid": 22874,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-loc"
+      },
+      "decision": "3077/QĐ-UBND",
+      "decisionDate": "2024-28-11",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4",
+      "name": "QHPK Khu du lịch ven biển Vinh Mỹ",
+      "level": "QHPK",
+      "mapid": 22911,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "vinh-loc"
+      },
+      "taskDecision": "1175/QĐ-UBND",
+      "taskDecisionDate": "2023-24-05",
+      "decision": "743/QĐ-UBND",
+      "decisionDate": "2025-18-03",
+      "authority": "ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ"
+    },
+    {
+      "slug": "qhpk-khu-cong-nghiep-huong-lam-khu-kinh-te-cua-khau-a-dot-xa-197be5c8",
+      "name": "QHPK Khu công nghiệp Hương Lâm – Khu kinh tế cửa khẩu A Đớt, xã A Lưới 4",
+      "level": "QHPK",
+      "mapid": 23940,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "a-luoi-4"
+      },
+      "decision": "2246 /QĐ-UBND",
+      "decisionDate": "2025-16-07"
+    },
+    {
+      "slug": "qhpk-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-dich-vu-d-1813547b",
+      "name": "QHPK Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối",
+      "level": "QHPK",
+      "mapid": 20750,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "decision": "405 /QĐ-UBND",
+      "decisionDate": "2023-24-02",
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613",
+      "name": "QHPK Khu đô thị du lịch sinh thái biển Cảnh Dương",
+      "level": "QHPK",
+      "mapid": 20765,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "phu-vang"
+      },
+      "taskDecision": "1390 /QĐ-UBND",
+      "taskDecisionDate": "2019-10-06",
+      "decision": "1258/QĐ-UBND",
+      "decisionDate": "2023-02-06",
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhpk-khu-cong-nghiep-la-son-ac1fa391",
+      "name": "QHPK Khu công nghiệp La Sơn",
+      "level": "QHPK",
+      "mapid": 23943,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "area": {
+        "type": "xa",
+        "code": "hung-loc"
+      },
+      "decision": "2806/QĐ-UBND",
+      "decisionDate": "2025-04-09",
+      "authority": "UBND thành phố Huế"
+    },
+    {
+      "slug": "qhpk-khu-du-lich-san-gon-phuong-kim-long-va-xa-binh-dien-31db0c10",
+      "name": "QHPK Khu du lịch sân gôn phường Kim Long và xã Bình Điền",
+      "level": "QHPK",
+      "mapid": 23957,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "kim-long"
+      },
+      "taskDecision": "1000/QĐ-UBND",
+      "taskDecisionDate": "2024-15-04",
+      "decision": "3843 /QĐ-UBND",
+      "decisionDate": "2025-17-12",
+      "authority": "UBND thành phố Huế"
+    },
+    {
+      "slug": "qhpk-cang-chan-may-xa-chan-may-lang-co-c8ee30a0",
+      "name": "QHPK Cảng Chân Mây, xã Chân Mây -Lăng Cô",
+      "level": "QHPK",
+      "mapid": 23947,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "3121/QĐ-UBND",
+      "taskDecisionDate": "2022-23-12",
+      "decision": "308 /QĐ-UBND",
+      "decisionDate": "2026-21-01",
+      "authority": "UBND thành phố Huế"
+    },
+    {
+      "slug": "qhpk-khu-du-lich-nghi-duong-va-san-gon-la-van-055fac54",
+      "name": "QHPK Khu du lịch nghỉ dưỡng và sân gôn La Vân",
+      "level": "QHPK",
+      "mapid": 23965,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "area": {
+        "type": "xa",
+        "code": "nam-dong"
+      },
+      "taskDecision": "2590/QĐ-UBND",
+      "taskDecisionDate": "2025-13-08",
+      "decision": "468 /QĐ-UBND",
+      "decisionDate": "2026-28-01",
+      "authority": "UỶ BAN NHÂN DÂN XÃ NAM ĐÔNG"
     }
   ]
 }

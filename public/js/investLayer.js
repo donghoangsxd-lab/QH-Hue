@@ -6,31 +6,40 @@ import { signOutAdmin } from './uiComponents.js';
 import { planMap, onCompareChange, isCompareOn, isSplitOn } from './planMap.js';
 import { geeApi, gcsUrl } from './api.js';
 import { state } from './state.js';
+import { canAdminAxis } from './authRole.js';
 import { escapeHtml, fmtNum, ico, showToast, TOOL_START_EVENT } from './utils.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { applyInspectLevel, geometryPoint, inspectLevelSyncing } from './viewFlow.js';
 import { matchInvestDetail, sheetProjectName, sheetMapPoint } from './investMatch.js';
-import { editInvestGroups, settleInvestSync } from './investGroups.js';
 import {
-  classifyInvestGroup, classifyDvtmSub, INVEST_GROUPS, DVTM_SUBGROUPS, DVTM_SUB_DEFAULT,
-  isInvestGroupId, investGroupLabel
+  editInvestGroups, settleInvestSync, stampNameInvestGroups, isAutoNameInvestGroup
+} from './investGroups.js';
+import {
+  classifyInvestGroup, INVEST_GROUPS,
+  INVEST_TAB_ALL, isInvestGroupId, investGroupLabel,
+  investScaleOf, pickInvestScale, formatInvestScale
 } from './investClassify.js';
 import {
   sheetSig, parseInvestEditsStore, applyInvestEditsClient, editsWorthApplying
 } from './investEdits.js';
 import { readDrawingFile } from './drawingReaders.js';
-import { countApartments } from './apartmentLayer.js';
+import { countApartmentsByKind } from './apartmentLayer.js';
 import { analyzeParcelPlan, parcelPlanHtml, planPlace, mountParcelPies, clearParcelPies, landGeomsOf } from './planLandStats.js';
 import { parcelQhcHtml } from './qhc2045Layer.js';
 import { parcelQhctHtml } from './qhctLayer.js';
 import { setQuietProjectOutline, restoreInspectFocus } from './projectLayer.js';
-import { startLoadMeter } from './loadProgress.js';
 import { WARD_NAMES } from './facetStore.js';
+import { metricCellsHtml } from './lotPopup.js';
 
 const INVEST_SHEET_URL = './data/invest-sheet.json';
 const INVEST_BOUND_URL = './data/invest-boundary.geojson';
 const INVEST_GCS_SHEET = 'invest_calls.json';
 const INVEST_GCS_EDITS = 'invest_edits.json';
+const INVEST_GCS_PENDING = 'invest_bound_pending.json';
+const PENDING_BOUND_STYLE = {
+  color: '#fbbf24', weight: 2.5, opacity: 0.95, dashArray: '7 5',
+  fillColor: '#fbbf24', fillOpacity: 0.14, interactive: true
+};
 
 const PANE = 'investPane';
 // Trên lớp đô thị đang chọn (urbanFocus 444–446, hover 449) để bấm được ranh dự án.
@@ -48,44 +57,62 @@ const GROUP_STORE = 'qh_invest_groups';
 const DROP_PATH = 'M35 2C16.8 2 2 16.8 2 35c0 21 24 41 31 57a2.2 2.2 0 004 0c7-16 31-36 31-57C68 16.8 53.2 2 35 2z';
 // [re, icon, fill, edge]
 const SECTORS = [
-  [/y tế|bệnh viện/i, 'cross', '#ef4444', '#991b1b'],
+  // Y tế: dấu + đỏ đặc (cùng ý HTXH Yte.png) — trước văn hóa.
+  [/y tế|bệnh viện|trạm y tế|phòng khám/i, 'cross', '#ef4444', '#7f1d1d'],
   [/giáo dục|đào tạo|trường học/i, 'book', '#3b82f6', '#1e40af'],
-  [/nông nghiệp|trồng trọt/i, 'leaf', '#22c55e', '#166534'],
+  [/nông nghiệp|trồng trọt|nông lâm/i, 'leaf', '#22c55e', '#166534'],
   [/năng lượng|điện|mặt trời/i, 'bolt', '#f59e0b', '#b45309'],
   [/công nghiệp/i, 'factory', '#a855f7', '#6b21a8'],
   [/công nghệ|thông tin/i, 'cpu', '#06b6d4', '#0e7490'],
-  [/du lịch|nghỉ dưỡng/i, 'tour', '#f97316', '#c2410c'],
-  [/thương mại|dịch vụ|chợ|cảng/i, 'shop', '#ec4899', '#9d174d'],
-  [/văn h[oó]a|thể thao/i, 'flag', '#e11d48', '#9f1239'],
-  [/hạ tầng|giao thông/i, 'road', '#64748b', '#334155'],
+  // Bãi đỗ / sân gôn trước giao thông & du lịch (tránh lĩnh vực «giao thông» che P).
+  [/bãi đỗ|đỗ xe|parking|\bbdx\b/i, 'parking', '#0284c7', '#0c4a6e'],
+  [/sân gôn|san gon|\bgolf\b/i, 'golf', '#16a34a', '#14532d'],
+  // Thương mại (xe đẩy) tách khỏi du lịch (vali).
+  [/thương mại|dịch vụ|chợ|siêu thị|mua sắm/i, 'cart', '#ec4899', '#9d174d'],
+  [/du lịch|nghỉ dưỡng|khách sạn|resort/i, 'tour', '#f97316', '#c2410c'],
+  [/văn h[oó]a|thể thao|công viên văn hóa/i, 'culture', '#e11d48', '#9f1239'],
+  [/cảng|bến xe|giao thông|hạ tầng/i, 'road', '#64748b', '#334155'],
   [/bất động sản|đô thị|dân cư|nhà ở|chung cư/i, 'home', '#0ea5e9', '#0369a1']
 ];
 const GROUP_LOOK = {
-  dvtm: { icon: 'shop', color: '#ec4899', edge: '#9d174d', label: 'Dịch vụ, thương mại' },
-  congnghiep: { icon: 'factory', color: '#a855f7', edge: '#6b21a8', label: 'Công nghiệp, năng lượng' },
-  khudothi: { icon: 'home', color: '#0ea5e9', edge: '#0369a1', label: 'Đô thị, nhà ở' },
+  sangon: { icon: 'golf', color: '#16a34a', edge: '#14532d', label: 'Sân gôn' },
+  dulich_tm: { icon: 'tour', color: '#f97316', edge: '#c2410c', label: 'Khu du lịch và thương mại' },
+  khu_cn: { icon: 'factory', color: '#a855f7', edge: '#6b21a8', label: 'Khu công nghiệp' },
+  cum_cn: { icon: 'factory', color: '#9333ea', edge: '#6b21a8', label: 'Cụm công nghiệp' },
+  cnc_dien: { icon: 'bolt', color: '#f59e0b', edge: '#b45309', label: 'Công nghệ cao và Nhà máy điện' },
+  khu_dt: { icon: 'home', color: '#0ea5e9', edge: '#0369a1', label: 'Khu đô thị' },
+  kdc_nt: { icon: 'home', color: '#38bdf8', edge: '#0369a1', label: 'Khu dân cư nông thôn' },
+  noxh: { icon: 'home', color: '#144677', edge: '#0d2f52', label: 'Nhà ở xã hội' },
+  chungcu_tm: { icon: 'home', color: '#0369a1', edge: '#075985', label: 'Chung cư thương mại' },
   nongnghiep: { icon: 'leaf', color: '#22c55e', edge: '#166534', label: 'Nông nghiệp' },
-  vanhoaxahoi: { icon: 'flag', color: '#e11d48', edge: '#9f1239', label: 'Văn hóa - Y tế - Giáo dục' },
-  khac: { icon: 'layers', color: '#64748b', edge: '#334155', label: 'Dự án khác' }
+  vanhoaxahoi: { icon: 'culture', color: '#e11d48', edge: '#9f1239', label: 'Văn hóa - Y tế - Giáo dục' },
+  benxe: { icon: 'road', color: '#64748b', edge: '#334155', label: 'Bến xe - Cảng biển' },
+  // Cùng chữ P với HTXH Parking.png / HTKT parking.
+  baido: { icon: 'parking', color: '#0284c7', edge: '#0c4a6e', label: 'Bãi đỗ xe' },
+  congvien: { icon: 'leaf', color: '#16a34a', edge: '#166534', label: 'Công viên' },
+  khac: { icon: 'layers', color: '#64748b', edge: '#334155', label: 'Dự án khác' },
+  dangnghien: { icon: 'pin', color: '#f59e0b', edge: '#b45309', label: 'Đang nghiên cứu' }
 };
-const DVTM_LOOK = {
-  sangon: { icon: 'terrain', color: '#10b981', edge: '#047857', label: 'Sân gôn' },
-  khachsan: { icon: 'tour', color: '#f59e0b', edge: '#b45309', label: 'Khách sạn' },
-  dulich: { icon: 'map', color: '#06b6d4', edge: '#0e7490', label: 'Khu du lịch' },
-  xang: { icon: 'bolt', color: '#ef4444', edge: '#991b1b', label: 'Xăng dầu' },
-  'dvtm-khac': { icon: 'shop', color: '#ec4899', edge: '#9d174d', label: 'Thương mại dịch vụ' }
-};
-// Glyph trong vòng trắng (viewBox 24×24, đặt tâm giọt): nét màu fill của ngành.
+/** Nhóm tab luôn dùng ký hiệu riêng (không bị lĩnh vực «giao thông» / chung đè). */
+const GROUP_ICON_LOCK = new Set(['baido', 'sangon']);
+// Glyph viewBox 24×24; vẽ trong vòng trắng rồi scale 1.5 tại tâm giọt.
 const DROP_GLYPH = {
-  cross: '<g fill="none" stroke="C" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5v9M7.5 12h9"/></g>',
+  // Dấu + đỏ đặc như Yte.png (trục D).
+  cross: '<path fill="#ef4444" stroke="#7f1d1d" stroke-width="0.9" stroke-linejoin="round" d="M9.6 4.2h4.8v5.4h5.4v4.8h-5.4v5.4H9.6v-5.4H4.2V9.6h5.4z"/>',
   book: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M5 5h11v13H6.2A1.2 1.2 0 0 0 5 19.2z"/><path d="M5 19.2A1.2 1.2 0 0 0 6.2 20.5H16M8.5 8h6"/></g>',
-  leaf: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M6 18C6 10 10.5 6 19 5c-1 9-5.5 13.5-13 13z"/><path d="M6 18l7-7"/></g>',
+  leaf: '<g fill="none" stroke="C" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 20.5V10"/><path d="M12 11c-5-1.2-7.5-5-6.5-9.2 5.2.6 8 4.2 6.5 9.2z" fill="C" fill-opacity=".35"/><path d="M12 13c5-1.2 7.5-5 6.5-9.2C13.3 4.4 10.5 8 12 13z" fill="C" fill-opacity=".35"/></g>',
   bolt: '<path fill="C" stroke="E" stroke-width="1" stroke-linejoin="round" d="M13 2.5 5 13.5h6.2L10.2 21.5 19 10.2h-6.2z"/>',
   factory: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M4 19.5V10l4.5 2.8V10L14 13.5V8h2l1.4 2.4H20v9.1z"/><path d="M16 8V5"/></g>',
   cpu: '<g fill="none" stroke="C" stroke-width="1.8" stroke-linejoin="round"><rect x="7.5" y="7.5" width="9" height="9" rx="1.2"/><path d="M9.5 4.5v3M12 4.5v3M14.5 4.5v3M9.5 16.5v3M12 16.5v3M14.5 16.5v3M4.5 9.5h3M4.5 12h3M4.5 14.5h3M16.5 9.5h3M16.5 12h3M16.5 14.5h3"/></g>',
   tour: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><rect x="4" y="9" width="16" height="10" rx="1.2"/><path d="M9 9V7.2A1.2 1.2 0 0 1 10.2 6h3.6A1.2 1.2 0 0 1 15 7.2V9M4 13.5h16"/></g>',
-  shop: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M5 10.5 6.8 5.5h10.4L19 10.5"/><path d="M5 10.5h14v8.5H5z"/><path d="M10 19v-4.5h4V19"/><path d="M5 10.5c1 1.1 2 1.1 3 0s2-1.1 3 0 2 1.1 3 0 2-1.1 3 0 1.9-1.1 2.9 0"/></g>',
-  flag: '<g fill="none" stroke="C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.5V5M6 5h10.5l-1.8 3.5 1.8 3.5H6"/></g>',
+  cart: '<g fill="none" stroke="C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19.2" r="1.7"/><circle cx="17" cy="19.2" r="1.7"/><path d="M3.5 4.5h2.2l1.1 2.2h12.2l-1.6 7.2H7.6z"/><path d="M7.6 9.2h10.2"/></g>',
+  shop: '<g fill="none" stroke="C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19.2" r="1.7"/><circle cx="17" cy="19.2" r="1.7"/><path d="M3.5 4.5h2.2l1.1 2.2h12.2l-1.6 7.2H7.6z"/><path d="M7.6 9.2h10.2"/></g>',
+  culture: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 19.5h16"/><path d="M5.5 19.5V11L12 5.5l6.5 5.5v8"/><path d="M9.2 19.5v-5h5.6v5"/><path d="M12 5.8V8"/></g>',
+  flag: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 19.5h16"/><path d="M5.5 19.5V11L12 5.5l6.5 5.5v8"/><path d="M9.2 19.5v-5h5.6v5"/><path d="M12 5.8V8"/></g>',
+  // Chữ P như HTXH Parking / HTKT parking.
+  parking: '<text x="12" y="17.4" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="C">P</text>',
+  // Cờ trên green + lỗ + bóng (tham chiếu ký hiệu sân gôn).
+  golf: '<g stroke-linejoin="round"><ellipse cx="12" cy="16.2" rx="9.2" ry="4.6" fill="C" fill-opacity=".9" stroke="E" stroke-width="1"/><rect x="7" y="3.8" width="1.7" height="12.2" rx="0.4" fill="#1a1a1a"/><path d="M8.7 3.8 15.4 6.2 8.7 8.6z" fill="C" stroke="E" stroke-width="0.7"/><ellipse cx="13.8" cy="15.4" rx="1.5" ry="1" fill="#1a1a1a"/><circle cx="17.6" cy="15.6" r="1.55" fill="#fff" stroke="#1a1a1a" stroke-width="0.85"/></g>',
   road: '<g fill="none" stroke="C" stroke-width="2" stroke-linecap="round"><path d="M9 3.5 5.5 20.5M15 3.5l3.5 17"/><path d="M12 5v2.5M12 11v2.5M12 17v2"/></g>',
   home: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M5 12 12 5.5 19 12"/><path d="M7 10.8V19h10v-8.2"/><path d="M10.2 19v-4.2h3.6V19"/></g>',
   terrain: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="m3.5 19 6.2-10.5 3.6 5.6 2.2-3L20.5 19z"/></g>',
@@ -128,20 +155,30 @@ let pack = null;
 let sheetRows = [];
 let sheetOnly = [];
 const investOpen = new Set();
-const investHidden = new Set();
-/** Nhóm con DVTM đang mở danh sách (mặc định chỉ nhóm sân gôn). */
-const dvtmFoldOpen = new Set([DVTM_SUB_DEFAULT]);
-let dvtmMapDefaultDone = false;
 let investPicked = '';
 let investDrawRaf = 0;
 let leftGroup = null;
 let rightGroup = null;
 let projectCache = null;
 const centerMemo = new WeakMap();
+const featureBoxMemo = new WeakMap();
+const investRenderers = new WeakMap();
+const drawSigByMap = new WeakMap();
+const INVEST_VIEW_PAD = 0.15;
+let investViewTimer = 0;
+/** Cache matchInvestDetail theo sheetSig + revision ranh — tránh O(n·m) mỗi soft-refresh không đổi. */
+let matchCache = { sheet: '', bound: '', detail: null };
+/** Tăng mỗi lần bindPack — bust signature khi soft-refresh tạo feature mới cùng _key. */
+let packGen = 0;
 let hovered = null;
 let selected = null;
 let card = null;
 let highlight = null;
+let boundPreview = null;
+let pendingBoundItems = [];
+let pendingBoundGroupLeft = null;
+let pendingBoundGroupRight = null;
+let pendingBoundLoadToken = 0;
 let landFill = null;
 let openSeq = 0;
 let drawToken = 0;
@@ -149,114 +186,16 @@ let groups = [];
 /** Ranh KML gốc (chưa ghép sheet) — dùng lại khi soft-refresh. */
 let boundBase = null;
 let softRefreshStarted = false;
-/** Meter thanh tiêu đề + panel F khi nạp lần đầu / vẽ lớp. */
-let loadMeter = null;
-let loadGen = 0;
-let loadHideTimer = 0;
-let loadStartedAt = 0;
-const LOAD_MIN_MS = 200;
-const LOAD_DONE_HOLD_MS = 300;
-
-const yieldUi = () => new Promise((resolve) => {
-  requestAnimationFrame(() => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
-});
-
-function showInvestLoad(pct, label) {
-  const box = $('investLoad');
-  if (!box) return;
-  const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-  box.hidden = false;
-  document.body.classList.add('invest-loading');
-  const lab = $('investLoadLabel');
-  const pctEl = $('investLoadPct');
-  const fill = $('investLoadFill');
-  if (lab && label) lab.textContent = label;
-  if (pctEl) pctEl.textContent = `${n}%`;
-  if (fill) fill.style.width = `${n}%`;
-  box.setAttribute('aria-busy', n < 100 ? 'true' : 'false');
-  // Ép layout để trình duyệt vẽ thanh trước khi JS nặng chặn luồng.
-  void box.offsetWidth;
-  loadMeter?.set(n < 100 ? n : 99);
-}
-
-function hideInvestLoad() {
-  clearTimeout(loadHideTimer);
-  loadHideTimer = 0;
-  const box = $('investLoad');
-  if (box) {
-    box.hidden = true;
-    box.setAttribute('aria-busy', 'false');
-  }
-  document.body.classList.remove('invest-loading');
-  const fill = $('investLoadFill');
-  if (fill) fill.style.width = '0%';
-}
-
-function finishInvestLoad(ok, gen = loadGen) {
-  if (gen !== loadGen) return;
-  clearTimeout(loadHideTimer);
-  if (ok) {
-    showInvestLoad(100, 'Đã tải xong');
-    loadMeter?.done();
-    loadMeter = null;
-    const wait = Math.max(
-      LOAD_DONE_HOLD_MS,
-      LOAD_MIN_MS - (Date.now() - (loadStartedAt || Date.now()))
-    );
-    loadHideTimer = setTimeout(() => {
-      if (gen === loadGen) hideInvestLoad();
-    }, wait);
-    return;
-  }
-  loadMeter?.fail();
-  loadMeter = null;
-  hideInvestLoad();
-}
-
-function beginInvestLoad() {
-  clearTimeout(loadHideTimer);
-  loadHideTimer = 0;
-  const gen = ++loadGen;
-  loadStartedAt = Date.now();
-  if (loadMeter) {
-    try { loadMeter.cancel(); } catch { /* meter cũ */ }
-    loadMeter = null;
-  }
-  loadMeter = startLoadMeter('Dự án đầu tư');
-  showInvestLoad(2, 'Đang tải dự án đầu tư…');
-  return {
-    gen,
-    async step(pct, label) {
-      if (gen !== loadGen) return;
-      showInvestLoad(pct, label);
-      await yieldUi();
-    },
-    finish(ok) { finishInvestLoad(ok, gen); }
-  };
-}
-
-function ensureLoadMeter() {
-  if (loadMeter) return;
-  if (!loadStartedAt) loadStartedAt = Date.now();
-  loadMeter = startLoadMeter('Dự án đầu tư');
-}
-
-/** Hiện thanh ngay khi chọn trục F (trước fetch) — tránh panel mở mà chưa có % vì loadPack chưa chạy. */
-export function primeInvestLoad() {
-  if (pack && leftGroup) return;
-  if (loadMeter) {
-    showInvestLoad(Math.max(2, Number(($('investLoadPct')?.textContent || '2').replace(/\D/g, '')) || 2), 'Đang tải dự án đầu tư…');
-    return;
-  }
-  beginInvestLoad();
-}
-
 let dtScopeWard = '';
 
 const foldPlace = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 function activeDtTab() {
-  return document.getElementById('dtGroupPick')?.value || 'dvtm';
+  return document.getElementById('dtGroupPick')?.value || INVEST_TAB_ALL;
+}
+
+function isAllTab(tab) {
+  return (tab || activeDtTab()) === INVEST_TAB_ALL;
 }
 
 function activeDtScope() {
@@ -292,156 +231,55 @@ function rowAlias(row) {
   return String(row._alias || sheetProjectName(row) || '').replace(/\s+/g, ' ').trim();
 }
 
+/** Khóa ghép sheet ↔ ranh admin: không dựa identity object (applySaved hay tạo bản sheet mới). */
+function sheetAliasKey(sheet) {
+  return rowAlias(sheet) || sheetProjectName(sheet) || '';
+}
+
+function markSheetUsed(set, sheet) {
+  if (!sheet || !set) return;
+  set.add(sheet);
+  const k = sheetAliasKey(sheet);
+  if (k) set.add(`alias:${k}`);
+}
+
+function sheetIsUsed(set, sheet) {
+  if (!sheet || !set) return false;
+  if (set.has(sheet)) return true;
+  const k = sheetAliasKey(sheet);
+  return !!(k && set.has(`alias:${k}`));
+}
+
+function markProjectIds(seen, id) {
+  if (!id || !seen) return;
+  seen.add(id);
+  const m = String(id).match(/^(?:admin|sheet):(.+)$/);
+  if (!m) return;
+  seen.add(`admin:${m[1]}`);
+  seen.add(`sheet:${m[1]}`);
+}
+
 function rowGroupId(row, title) {
   return classifyInvestGroup(row, title, row?._groupId);
 }
 
-function rowDvtmSub(row, title, groupId) {
-  if (groupId !== 'dvtm') return '';
-  return classifyDvtmSub(row, title);
-}
-
-/** Lần đầu có pack: ẩn mọi dự án DVTM không thuộc nhóm 1 để bớt lag khi mở tab. */
-function applyDvtmMapDefault() {
-  if (dvtmMapDefaultDone || !pack) return;
-  dvtmMapDefaultDone = true;
-  projectList().forEach(p => {
-    if (p.dtGroup !== 'dvtm') return;
-    if (p.dvtmSub !== DVTM_SUB_DEFAULT) investHidden.add(projectKey(p));
-  });
-}
-
-function setDvtmSubMap(subId, on) {
-  projectList().forEach(p => {
-    if (p.dtGroup !== 'dvtm' || p.dvtmSub !== subId) return;
-    const id = projectKey(p);
-    if (!id) return;
-    if (on) investHidden.delete(id);
-    else investHidden.add(id);
-  });
-}
-
-function projectsOfGroup(groupId) {
-  return projectList().filter(p => p.dtGroup === groupId);
-}
-
-function projectsOfSub(subId) {
-  return projectList().filter(p => p.dtGroup === 'dvtm' && p.dvtmSub === subId);
-}
-
-/** on = mọi dự án hiện; off = không dự án nào; mixed = một phần (khớp tick từng dòng). */
-function mapFlag(items) {
-  if (!items.length) return 'off';
-  let shown = 0;
-  items.forEach(p => { if (!investHidden.has(projectKey(p))) shown += 1; });
-  if (shown === 0) return 'off';
-  if (shown === items.length) return 'on';
-  return 'mixed';
-}
-
-function setGroupMap(groupId, on) {
-  projectsOfGroup(groupId).forEach(p => {
-    const id = projectKey(p);
-    if (!id) return;
-    if (on) investHidden.delete(id);
-    else investHidden.add(id);
-  });
-}
-
-function paintLegendBox(box, flag) {
-  box.checked = flag === 'on';
-  box.indeterminate = flag === 'mixed';
-}
-
-export function syncInvestLegendBoxes() {
-  document.querySelectorAll('[data-invest-legend-group]').forEach(box => {
-    paintLegendBox(box, mapFlag(projectsOfGroup(box.dataset.investLegendGroup)));
-  });
-  document.querySelectorAll('[data-invest-legend-sub]').forEach(box => {
-    paintLegendBox(box, mapFlag(projectsOfSub(box.dataset.investLegendSub)));
-  });
-}
-
-function openInvestGroup(groupId) {
-  const sel = $('dtGroupPick');
-  if (!sel || !groupId || sel.value === groupId) return;
-  sel.value = groupId;
-  sel.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-/** Checkbox chú giải: bật/tắt cả nhóm hoặc nhóm con, rồi nhảy sang tab nhóm. */
-function applyInvestLegendToggle(kind, id, on) {
-  if (!id) return;
-  if (kind === 'sub') {
-    setDvtmSubMap(id, on);
-    if (on) {
-      dvtmFoldOpen.add(id);
-      openInvestGroup('dvtm');
-    }
-  } else {
-    setGroupMap(id, on);
-    if (on) {
-      if (id === 'dvtm') DVTM_SUBGROUPS.forEach(s => dvtmFoldOpen.add(s.id));
-      openInvestGroup(id);
-    }
-  }
-  if (on) {
-    const box = $('chk_invest');
-    if (box && !box.checked) {
-      box.checked = true;
-      box.dispatchEvent(new Event('change', { bubbles: true }));
-    } else queueInvestDraw();
-  } else queueInvestDraw();
-  paintInvestList({ counts: false });
-  syncInvestLegendBoxes();
-}
-
-function dvtmSubMapOn(subId, items) {
-  return items.some(p => !investHidden.has(projectKey(p)));
-}
-
-/** Nút #btnAxisAll trên F: cả dự án thuộc tab đang chọn (không chỉ nhóm DVTM đang mở danh sách). */
+/** Nút #btnAxisAll trên F: bật/tắt cả lớp (chk_invest), không tick từng dự án. */
 export function investAxisAllOn() {
-  if (!$('chk_invest')?.checked) return false;
-  const items = projectsForTab();
-  if (!items.length) return true;
-  return items.every(p => {
-    const id = projectKey(p);
-    return id && !investHidden.has(id);
-  });
+  return !!$('chk_invest')?.checked;
 }
 
 export function investAxisAllTip() {
+  const scope = isAllTab() ? 'toàn bộ dự án' : 'nhóm đang xem';
   return investAxisAllOn()
-    ? 'Tắt mọi dự án của nhóm đang xem trên bản đồ'
-    : 'Bật mọi dự án của nhóm đang xem trên bản đồ';
+    ? `Tắt ${scope} trên bản đồ`
+    : `Bật ${scope} trên bản đồ`;
 }
 
 export function toggleInvestAxisAll() {
-  const tab = activeDtTab();
-  const items = projectsForTab(tab);
-  const turnOn = !investAxisAllOn();
-  if (turnOn) {
-    items.forEach(p => {
-      const id = projectKey(p);
-      if (id) investHidden.delete(id);
-    });
-    if (tab === 'dvtm') DVTM_SUBGROUPS.forEach(s => dvtmFoldOpen.add(s.id));
-    const box = $('chk_invest');
-    if (box && !box.checked) {
-      box.checked = true;
-      box.dispatchEvent(new Event('change', { bubbles: true }));
-    } else {
-      queueInvestDraw();
-    }
-  } else {
-    items.forEach(p => {
-      const id = projectKey(p);
-      if (id) investHidden.add(id);
-    });
-    queueInvestDraw();
-  }
-  paintInvestList({ tab, counts: false });
+  const box = $('chk_invest');
+  if (!box) return;
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function toolBusy() {
@@ -449,7 +287,7 @@ function toolBusy() {
 }
 
 function isAdmin() {
-  return state.currentUserRole === 'ADMIN' && !!state.authToken;
+  return canAdminAxis('dautu');
 }
 
 function featureKey(feature) {
@@ -464,14 +302,16 @@ function lookOf(icon, color, edge, label) {
   return { icon, color, edge, label: label || 'Dự án' };
 }
 
-function sectorOf(text, groupId, dvtmSub) {
+function sectorOf(text, groupId, title = '') {
   const label = String(text || '').replace(/\s+/g, ' ').trim().replace(/^lĩnh vực\s+/i, '');
-  for (const [re, icon, color, edge] of SECTORS) {
-    if (re.test(label)) return lookOf(icon, color, edge, label || 'Dự án');
+  // Bãi đỗ / sân gôn: khóa theo nhóm tab — lĩnh vực sheet thường ghi «giao thông».
+  if (GROUP_ICON_LOCK.has(groupId) && GROUP_LOOK[groupId]) {
+    const g = GROUP_LOOK[groupId];
+    return lookOf(g.icon, g.color, g.edge, label || g.label);
   }
-  if (groupId === 'dvtm' && DVTM_LOOK[dvtmSub]) {
-    const d = DVTM_LOOK[dvtmSub];
-    return lookOf(d.icon, d.color, d.edge, label || d.label);
+  const hay = `${label} ${String(title || '').replace(/\s+/g, ' ')}`.trim();
+  for (const [re, icon, color, edge] of SECTORS) {
+    if (re.test(hay)) return lookOf(icon, color, edge, label || 'Dự án');
   }
   if (GROUP_LOOK[groupId]) {
     const g = GROUP_LOOK[groupId];
@@ -480,7 +320,7 @@ function sectorOf(text, groupId, dvtmSub) {
   return lookOf('layers', '#64748b', '#334155', label || 'Dự án');
 }
 
-/** Giọt nước SVG: thân màu ngành, vòng trắng + glyph (cùng mô típ Noxh / HTXH). */
+/** Giọt nước SVG: thân màu ngành, vòng trắng + glyph ×1.5 (cùng mô típ Noxh / HTXH). */
 function sectorDropSvg(sector, className = 'invest-drop') {
   const fill = sector?.color || '#64748b';
   const edge = sector?.edge || '#334155';
@@ -489,31 +329,25 @@ function sectorDropSvg(sector, className = 'invest-drop') {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 96" class="${className}" aria-hidden="true">
     <path d="${DROP_PATH}" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>
     <circle cx="35" cy="35" r="26" fill="#fff"/>
-    <g transform="translate(23 23)">${glyph}</g>
+    <g transform="translate(35 35) scale(1.5) translate(-12 -12)">${glyph}</g>
   </svg>`;
 }
 
-/** Chú giải trục F: giọt nước từng nhóm, swatch ranh, checkbox cuối dòng nhóm / nhóm con. Không checkbox «Dự án kêu gọi đầu tư». */
+/** Chú giải trục F: đủ giọt nước từng nhóm và swatch ranh; không checkbox lớp. */
 export function investLegendHtml() {
-  const row = (look, label, nested, kind, id) => {
-    const flag = kind === 'sub' ? mapFlag(projectsOfSub(id)) : mapFlag(projectsOfGroup(id));
-    const attr = kind === 'sub'
-      ? `data-invest-legend-sub="${escapeHtml(id)}"`
-      : `data-invest-legend-group="${escapeHtml(id)}"`;
-    const name = escapeHtml(label);
-    return `<label class="htkt-legend-row invest-legend-row${nested ? ' is-sub' : ''}">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${name}</span><input type="checkbox" ${attr}${flag === 'on' ? ' checked' : ''} aria-label="Hiện ${name} trên bản đồ"></label>`;
-  };
+  const row = (look, label) =>
+    `<div class="htkt-legend-row invest-legend-row">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${escapeHtml(label)}</span></div>`;
   const bound = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch" aria-hidden="true"></i><span>Ranh dự án</span></div>`;
-  let html = `<div class="invest-legend-block"><b class="invest-legend-h">Ký hiệu chung</b>${bound}</div>`;
+  const pending = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch is-pending" aria-hidden="true"></i><span>Ranh đề xuất (chờ duyệt)</span></div>`;
+  let html = `<div class="invest-legend-block"><b class="invest-legend-h">Ký hiệu chung</b>${bound}${pending}</div>`;
   html += '<div class="invest-legend-block"><b class="invest-legend-h">Nhóm dự án</b>';
   for (const g of INVEST_GROUPS) {
     const look = GROUP_LOOK[g.id] || lookOf('layers', '#64748b', '#334155', g.label);
-    html += row(look, g.label || g.title || g.id, false, 'group', g.id);
-    if (g.id === 'dvtm') {
-      for (const s of DVTM_SUBGROUPS) {
-        const sub = DVTM_LOOK[s.id] || lookOf('shop', '#ec4899', '#9d174d', s.label);
-        html += row(sub, s.label || s.title || s.id, true, 'sub', s.id);
-      }
+    html += row(look, g.label || g.title || g.id);
+    // Du lịch / thương mại: hai glyph tách (vali · xe đẩy) dù cùng tab nhóm.
+    if (g.id === 'dulich_tm') {
+      html += row(lookOf('tour', '#f97316', '#c2410c', 'Du lịch'), 'Du lịch (vali)');
+      html += row(lookOf('cart', '#ec4899', '#9d174d', 'Thương mại'), 'Thương mại (xe đẩy)');
     }
   }
   html += '</div>';
@@ -598,7 +432,7 @@ function projectList(features) {
   const useCache = !features || features === pack;
   if (useCache && projectCache) return projectCache;
   const seen = new Set();
-  const matchedRows = new Set();
+  const matchedSheets = new Set();
   const out = [];
   const byGroup = new Map();
   src.forEach(f => {
@@ -611,13 +445,16 @@ function projectList(features) {
   src.forEach(feature => {
     const id = feature.properties?.groupId || feature.properties?._key;
     if (!id || seen.has(id)) return;
-    seen.add(id);
+    markProjectIds(seen, id);
     const members = feature.properties?.groupId
       ? (byGroup.get(feature.properties.groupId) || [feature])
       : [feature];
     const sheet = sheetOf(members, feature);
-    if (sheet) matchedRows.add(sheet);
+    markSheetUsed(matchedSheets, sheet);
+    const admin = String(feature.properties?._adminKey || '').trim();
+    if (admin) matchedSheets.add(`alias:${admin}`);
     const title = sheetProjectName(sheet) || feature.properties?.name || 'Ranh dự án';
+    if (title) matchedSheets.add(`alias:${String(title).replace(/\s+/g, ' ').trim()}`);
     const sectorText = entry(sheet, /lĩnh vực/i) || members.map(m => m.properties?.folder).find(Boolean) || '';
     const geom = unionGeom(members);
     const pin = !geom && sheet ? sheetMapPoint(sheet) : null;
@@ -635,16 +472,15 @@ function projectList(features) {
       dtGroup: rowGroupId(sheet, title)
     });
     const last = out[out.length - 1];
-    last.dvtmSub = rowDvtmSub(sheet, title, last.dtGroup);
-    last.sector = sectorOf(sectorText, last.dtGroup, last.dvtmSub);
+    last.sector = sectorOf(sectorText, last.dtGroup, title);
   });
   sheetOnly.forEach(p => {
-    if (p.sheet && matchedRows.has(p.sheet)) return;
+    if (sheetIsUsed(matchedSheets, p.sheet)) return;
     const id = projectKey(p);
     if (!id || seen.has(id)) return;
-    seen.add(id);
+    markProjectIds(seen, id);
     if (!p.areaText) p.areaText = areaTextOf(p.sheet, p.geom || null);
-    if (!p.dvtmSub) p.dvtmSub = rowDvtmSub(p.sheet, p.title, p.dtGroup);
+    if (!p.sector) p.sector = sectorOf(entry(p.sheet, /lĩnh vực/i), p.dtGroup, p.title);
     out.push(p);
   });
   if (useCache) projectCache = out;
@@ -654,7 +490,9 @@ function projectList(features) {
 function projectsForTab(tab) {
   const id = tab || activeDtTab();
   const ward = activeDtScope();
-  return projectList().filter(p => p.dtGroup === id && placeMatchesScope(p, ward));
+  const all = projectList();
+  if (isAllTab(id)) return all.filter(p => placeMatchesScope(p, ward));
+  return all.filter(p => p.dtGroup === id && placeMatchesScope(p, ward));
 }
 
 function planMapLive() {
@@ -690,6 +528,8 @@ function stampGroups() {
   (pack || []).forEach(f => {
     f.properties.groupId = mapKey.get(f.properties._key) || '';
   });
+  // Ranh KML trùng tên (nhiều mảnh không liền) → một dự án; không ghi đè nhóm Admin.
+  stampNameInvestGroups(pack);
   invalidateProjects();
 }
 
@@ -820,51 +660,214 @@ function areaTextOf(sheet, geom) {
   return '-';
 }
 
-function statHtml(label, value, icon, wide) {
-  if (!value) return '';
-  return `<div class="invest-stat${wide ? ' is-wide' : ''}"><small>${icon ? ico(icon) : ''}${escapeHtml(label)}</small><b>${escapeHtml(value)}</b></div>`;
+function isSignedIn() {
+  return !!(state.authToken && state.authUser);
 }
 
-function overviewHtml(st, props) {
+function normPendingKey(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function pendingForKeys(keys) {
+  const names = new Set((keys || []).map(normPendingKey).filter(Boolean));
+  if (!names.size) return [];
+  return pendingBoundItems.filter(it =>
+    names.has(normPendingKey(it.key)) || names.has(normPendingKey(it.tenQH))
+  );
+}
+
+function pendingForProject(stOrProject) {
+  if (!stOrProject) return [];
+  if (stOrProject.feature || stOrProject.sheet != null || stOrProject.pendingBound != null) {
+    return pendingForKeys(projectNameKeys(stOrProject));
+  }
+  return pendingForKeys([
+    stOrProject.title,
+    sheetProjectName(stOrProject.sheet),
+    stOrProject.feature?.properties?._adminKey,
+    stOrProject.feature?.properties?.name
+  ]);
+}
+
+function pendingBoundHtml(st) {
+  const rows = Array.isArray(st.pendingBound) && st.pendingBound.length
+    ? st.pendingBound
+    : pendingForProject(st);
+  if (!rows.length) return '';
+  const adminActs = isAdmin();
+  return `<div class="invest-pending" data-invest-pending>
+    <b>${rows[0]?.replace ? 'Đề xuất thay ranh chờ duyệt' : 'Đề xuất ranh chờ duyệt'} (${rows.length})</b>
+    ${rows.map(r => {
+      const id = escapeHtml(r.id || '');
+      const who = escapeHtml(r.name || r.email || 'Người dùng');
+      const when = escapeHtml(String(r.time || '').slice(0, 16));
+      const kind = r.replace ? 'Thay ranh' : 'Gắn ranh mới';
+      return `<div class="invest-pending-row" data-pending-id="${id}">
+        <span>${who}${when ? ` · ${when}` : ''} · ${kind}</span>
+        <div class="invest-pending-acts">
+          <button type="button" class="proof-btn invest-bound-preview" data-pending-id="${id}">Xem</button>
+          ${adminActs ? `<button type="button" class="proof-btn invest-bound-approve" data-pending-id="${id}">Đồng ý</button>
+          <button type="button" class="proof-btn btn-secondary invest-bound-reject" data-pending-id="${id}">Từ chối</button>` : ''}
+        </div>
+        ${adminActs ? `<input class="invest-bound-reason" data-reason-id="${id}" maxlength="300" placeholder="Lý do từ chối">` : ''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function boundToolsHtml(st) {
+  const pending = pendingForProject(st);
+  st.pendingBound = pending;
+  const pendingBlock = pendingBoundHtml(st);
+  const hasPending = pending.length > 0;
+  const statusLabel = hasPending
+    ? (pending[0].replace ? 'Chờ thay ranh' : 'Chờ duyệt ranh')
+    : (st.geom ? 'Đã gắn' : 'Chưa có');
+  const boxClass = hasPending ? 'is-pending' : (st.geom ? '' : 'is-missing');
+
+  if (hasPending) {
+    return `<div class="invest-bound ${boxClass}">
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <p class="invest-bound-note">Đã có đề xuất đang chờ duyệt (hiện nét đứt vàng trên bản đồ). Không gửi thêm ranh khác cho đến khi admin xử lý.</p>
+      <div data-invest-pending-slot>${pendingBlock}</div>
+      ${isAdmin() ? `<label class="invest-bound-upload proof-btn">${ico('layers')}${st.geom ? 'Tự tải ranh thay thế' : 'Tự tải ranh KML/DXF'}
+        <input type="file" class="invest-bound-file" accept=".kml,.kmz,.dxf,application/vnd.google-earth.kml+xml" hidden>
+      </label>` : ''}
+    </div>`;
+  }
+
+  if (isAdmin()) {
+    return `<div class="invest-bound ${boxClass}">
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <p class="invest-bound-note">${st.geom
+    ? 'Có thể tự tải ranh mới (ghi thẳng). Người dùng cũng có thể đề xuất thay ranh.'
+    : 'Người dùng đề xuất ranh; bạn bấm Đồng ý hoặc tự tải KML/DXF.'}</p>
+      <div data-invest-pending-slot><span class="invest-bound-empty">Chưa có đề xuất chờ duyệt.</span></div>
+      <label class="invest-bound-upload proof-btn">${ico('layers')}${st.geom ? 'Thay ranh KML/DXF' : 'Tải ranh KML/DXF'}
+        <input type="file" class="invest-bound-file" accept=".kml,.kmz,.dxf,application/vnd.google-earth.kml+xml" hidden>
+      </label>
+    </div>`;
+  }
+
+  if (isSignedIn()) {
+    return `<div class="invest-bound ${boxClass}">
+      <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+      <p class="invest-bound-note">${st.geom
+    ? 'Tải KML/DXF để đề xuất thay ranh. Admin đồng ý rồi mới thay trên bản đồ.'
+    : 'Tải KML/DXF để đề xuất ranh. Admin đồng ý rồi mới hiện trên bản đồ.'}</p>
+      <label class="invest-propose-upload proof-btn">${ico('layers')}${st.geom ? 'Đề xuất thay ranh KML/DXF' : 'Đề xuất ranh KML/DXF'}
+        <input type="file" class="invest-propose-file" accept=".kml,.kmz,.dxf,application/vnd.google-earth.kml+xml" hidden>
+      </label>
+    </div>`;
+  }
+
+  return `<div class="invest-bound ${boxClass}">
+    <div class="invest-bound-head"><b>Ranh giới</b><span>${escapeHtml(statusLabel)}</span></div>
+    <p class="invest-bound-note">Đăng nhập Google để đề xuất ${st.geom ? 'thay ranh' : 'ranh'} (KML/DXF). Admin sẽ đồng ý hoặc tự tải ranh.</p>
+    <button type="button" class="proof-btn invest-bound-login">Đăng nhập</button>
+  </div>`;
+}
+
+function investChipHtml(st, props) {
+  const row = props.sheet;
+  const ambiguous = !row && !!props._ambiguous;
+  const noBound = !st.geom;
+  const pending = pendingForProject(st);
+  if (pending.length) {
+    return `<span class="invest-chip is-pending">${pending[0].replace ? 'Chờ thay ranh' : 'Chờ duyệt ranh'}</span>`;
+  }
+  if (noBound) return '<span class="invest-chip">Chưa có ranh</span>';
+  if (!row) return `<span class="invest-chip">${ambiguous ? 'Chưa chắc' : 'Chưa ghép'}</span>`;
+  return '';
+}
+
+/** Tâm dự án để chia sẻ / chỉ đường (ranh hoặc tọa độ sheet). */
+function investCardPoint(st) {
+  const fromGeom = geometryPoint(st?.geom, st?.bounds);
+  if (fromGeom && Number.isFinite(fromGeom.lat) && Number.isFinite(fromGeom.lng)) return fromGeom;
+  const pin = sheetMapPoint(st?.sheet);
+  if (Array.isArray(pin) && Number.isFinite(pin[0]) && Number.isFinite(pin[1])) {
+    return L.latLng(pin[1], pin[0]);
+  }
+  return null;
+}
+
+/** Đầu thẻ: eyebrow nhóm + tên đủ (không icon giọt nước). */
+function investHeadHtml(st, props) {
   const row = props.sheet;
   const sectorText = entry(row, /lĩnh vực/i) || props.folder || '';
   const groupId = st.dtGroup || rowGroupId(row, titleOf(props));
-  const sector = sectorOf(sectorText, groupId, st.dvtmSub || rowDvtmSub(row, titleOf(props), groupId));
+  const sector = sectorOf(sectorText, groupId, titleOf(props));
+  const groupName = investGroupLabel(groupId);
+  const pieces = st.pieces > 1 ? `<span class="invest-pieces">${st.pieces} mảnh</span>` : '';
+  const chip = investChipHtml(st, props);
+  return `<div class="pp-title lp-head invest-head">
+      <div class="lp-head-main invest-head-main">
+        <div class="lp-eyebrow invest-kicker">
+          <span class="lp-eyebrow-label" style="color:${sector.color}">${escapeHtml(groupName)}</span>
+          ${pieces}${chip}
+        </div>
+        <div class="lp-title-row"><span class="lp-title">${escapeHtml(titleOf(props))}</span></div>
+      </div>
+    </div>`;
+}
+
+/** Diện tích thẻ F: có ranh → đo polygon (ha); không ranh → cột sheet hoặc —. */
+function investCardAreaText(st, row) {
+  if (st?.geom) {
+    let m2 = 0;
+    (st.members || []).forEach(m => {
+      if (!m?.geometry) return;
+      try { m2 += turf.area(m); } catch { /* bỏ mảnh hỏng */ }
+    });
+    if (m2 <= 0) {
+      try { m2 = turf.area(st.geom); } catch { m2 = 0; }
+    }
+    if (m2 > 0) return `${fmtNum(m2 / 10000)} ha`;
+  }
+  return listedArea(row) || '—';
+}
+
+/** Tab Thông tin: lưới 2×2 kiểu lô B + địa điểm full hàng. */
+function overviewHtml(st, props) {
+  const row = props.sheet;
+  const sectorText = entry(row, /lĩnh vực/i) || props.folder || '';
   const goal = entry(row, /mục tiêu/i);
   const place = entry(row, /địa điểm/i);
   const priority = entry(row, /ưu tiên/i);
-  const listed = listedArea(row);
-  const pieces = st.pieces > 1 ? `<span class="invest-pieces">${st.pieces} mảnh</span>` : '';
-  const ambiguous = !row && !!props._ambiguous;
   const noBound = !st.geom;
-  const chip = noBound
-    ? '<span class="invest-chip">Chưa có ranh</span>'
-    : (row ? '' : `<span class="invest-chip">${ambiguous ? 'Chưa chắc' : 'Chưa ghép'}</span>`);
-  const alert = noBound
-    ? '<div class="invest-alert">Dự án chưa có ranh giới. Admin có thể tải file KML hoặc DXF để bổ sung.</div>'
-    : row
-      ? ''
-      : ambiguous
-        ? '<div class="invest-alert">Tên gần với nhiều dòng sheet 15-DA, chưa ghép tự động.</div>'
-        : '<div class="invest-alert">Chưa khớp tên với danh sách sheet 15-DA. Đang hiện thông tin ghi trên ranh.</div>';
+  const groupId = st.dtGroup || rowGroupId(row, titleOf(props));
+  const scale = pickInvestScale({
+    groupId,
+    sheet: row,
+    title: titleOf(props),
+    kml: props.kml
+  });
+  const scaleLabel = scale?.label || 'Công suất';
+  const scaleValue = formatInvestScale(scale);
+  const areaValue = investCardAreaText(st, row);
+  const ambiguous = !row && !!props._ambiguous;
+  const matchNote = noBound || row
+    ? ''
+    : ambiguous
+      ? '<p class="invest-bound-note">Tên gần với nhiều dòng sheet 15-DA, chưa ghép tự động.</p>'
+      : '<p class="invest-bound-note">Chưa khớp tên với danh sách sheet 15-DA. Đang hiện thông tin ghi trên ranh.</p>';
+  // Mục tiêu hiện đủ, không gập details / cắt max-height.
   const goalHtml = goal
-    ? `<div class="invest-lead"><small>Mục tiêu và nhu cầu đầu tư</small><p>${escapeHtml(goal)}</p></div>`
+    ? `<section class="invest-goal"><h4>Mục tiêu và nhu cầu đầu tư</h4><p>${escapeHtml(goal)}</p></section>`
     : '';
-  const groupName = investGroupLabel(st.dtGroup || rowGroupId(row, titleOf(props)));
-  return `<div class="invest-head">
-      <span class="invest-badge">${sectorDropSvg(sector)}</span>
-      <div class="invest-head-main">
-        <div class="invest-kicker"><b style="color:${sector.color}">${escapeHtml(sector.label)}</b><span class="invest-pieces">${escapeHtml(groupName)}</span>${pieces}${chip}</div>
-        <div class="lp-title">${escapeHtml(titleOf(props))}</div>
-      </div>
-    </div>
-    <div class="invest-stats">
-      ${statHtml('Diện tích ranh', st.areaText, 'area', false)}
-      ${statHtml('Diện tích danh sách', listed, 'parcel', false)}
-      ${statHtml('Địa điểm', place, 'pin', true)}
-      ${statHtml('Mức độ ưu tiên', priority, 'flag', !place)}
-    </div>
-    ${goalHtml}${alert}${adminToolsHtml(st)}${groupHtml(st)}`;
+  // Diện tích | Công suất / Tính chất | Ưu tiên — cùng lưới lp-metrics với thẻ lô B.
+  const metrics = metricCellsHtml([
+    { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaValue },
+    { tone: 'cover', icon: 'layers', label: scaleLabel, value: scaleValue },
+    { tone: 'floors', icon: 'home', label: 'Tính chất', value: sectorText || '—' },
+    { tone: 'far', icon: 'flag', label: 'Ưu tiên', value: priority || '—' }
+  ]);
+  const placeBanner = `<div class="lp-landuse invest-place">
+    <span class="lp-landuse-ico" aria-hidden="true">${ico('pin')}</span>
+    <span class="lp-landuse-text"><small>Địa điểm</small><b title="${escapeHtml(place || '')}">${escapeHtml(place || '—')}</b></span>
+  </div>`;
+  return `${metrics}${placeBanner}${goalHtml}${matchNote}${adminToolsHtml(st)}${groupHtml(st)}`;
 }
 
 function detailHtml(props) {
@@ -883,9 +886,6 @@ function adminToolsHtml(st) {
     <label class="invest-group-move">Nhóm tab
       <select class="invest-group-select" aria-label="Chuyển nhóm dự án">${opts}</select>
     </label>
-    <label class="invest-bound-upload proof-btn">${ico('layers')}Tải ranh KML/DXF
-      <input type="file" class="invest-bound-file" accept=".kml,.kmz,.dxf,application/vnd.google-earth.kml+xml" hidden>
-    </label>
   </div>`;
 }
 
@@ -895,10 +895,14 @@ function groupHtml(st) {
     return `<div class="invest-group-bar"><b>Gộp ranh thành một dự án</b><span>Bấm ranh trên bản đồ để thêm hoặc bỏ. Đang chọn ${st.picks.size} mảnh.</span>
       <div class="invest-edit-actions"><button type="button" class="proof-btn invest-group-save">Lưu thành một dự án</button><button type="button" class="invest-group-cancel">Hủy</button></div></div>`;
   }
-  const grouped = (st.members || []).length > 1;
+  const members = st.members || [];
+  const grouped = members.length > 1;
+  const autoName = isAutoNameInvestGroup(st.feature?.properties?.groupId);
+  // Nhóm trùng tên tự động: không «Tách» (stamp lại sẽ gộp); vẫn cho gộp thêm ranh tên khác.
   return `<div class="invest-group-actions">
     <button type="button" class="invest-group">${ico('layers')}Gộp thêm ranh vào dự án này</button>
-    ${grouped ? '<button type="button" class="invest-ungroup">Tách ranh khỏi dự án</button><button type="button" class="invest-ungroup-all">Bỏ gộp cả nhóm</button>' : ''}
+    ${grouped && !autoName ? '<button type="button" class="invest-ungroup">Tách ranh khỏi dự án</button><button type="button" class="invest-ungroup-all">Bỏ gộp cả nhóm</button>' : ''}
+    ${grouped && autoName ? `<span class="invest-bound-note">${members.length} mảnh trùng tên — đã gộp một dự án.</span>` : ''}
   </div>`;
 }
 
@@ -911,28 +915,112 @@ function editPairs(props) {
   return pairs;
 }
 
-function editRowHtml(key, value, fresh) {
+function editRowHtml(key, value, fresh, label) {
+  const shown = label || key;
   const keyHtml = fresh
     ? '<input class="invest-edit-key" maxlength="80" placeholder="Tên trường">'
-    : `<span class="invest-edit-key" data-key="${escapeHtml(key)}">${escapeHtml(key)}</span>`;
+    : `<span class="invest-edit-key" data-key="${escapeHtml(key)}">${escapeHtml(shown)}</span>`;
   return `<label class="invest-edit-row">${keyHtml}<textarea class="invest-edit-val" maxlength="2000" rows="2">${escapeHtml(value || '')}</textarea></label>`;
 }
 
 function editButtonHtml() {
   return isAdmin()
-    ? `<button type="button" class="invest-edit" title="Sửa thông tin dự án" aria-label="Sửa thông tin dự án">${ico('pen')}</button>`
+    ? `<button type="button" class="invest-tool invest-edit" title="Sửa thông tin dự án" aria-label="Sửa thông tin dự án">${ico('pen')}</button>`
     : '';
+}
+
+/** Hàng icon góc phải (kiểu thẻ lô): KTQH · chia sẻ · chỉ đường · sửa · đóng. */
+function cardToolsHtml(st, planOpen) {
+  const pt = investCardPoint(st);
+  const hasPt = !!(pt && Number.isFinite(pt.lat) && Number.isFinite(pt.lng));
+  const plan = st.geom
+    ? `<button type="button" class="invest-tool invest-plan-btn${planOpen ? ' is-on' : ''}" title="${planOpen ? 'Ẩn kiểm tra quy hoạch' : 'Kiểm tra quy hoạch theo ranh giới dự án'}" aria-label="${planOpen ? 'Ẩn kiểm tra quy hoạch' : 'Kiểm tra quy hoạch theo ranh giới dự án'}" aria-pressed="${planOpen ? 'true' : 'false'}">${ico('area')}</button>`
+    : '';
+  const share = hasPt
+    ? `<button type="button" class="invest-tool invest-share-btn" title="Chia sẻ vị trí" aria-label="Chia sẻ vị trí">${ico('send')}</button>`
+    : '';
+  const route = hasPt
+    ? `<button type="button" class="invest-tool invest-route-btn" title="Chỉ đường" aria-label="Chỉ đường">${ico('road')}</button>`
+    : '';
+  return `<div class="invest-tools" role="toolbar" aria-label="Công cụ dự án">${plan}${share}${route}${editButtonHtml()}<button type="button" class="cad-card-x" title="Đóng" aria-label="Đóng bảng dự án">${ico('close')}</button></div>`;
+}
+
+async function copyInvestLink(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fallback */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+async function shareInvestCard() {
+  const st = card;
+  if (!st) return;
+  const pt = investCardPoint(st);
+  if (!pt) return;
+  const title = titleOf(viewOf(st));
+  const url = new URL(location.href);
+  url.searchParams.set('ll', `${Number(pt.lat).toFixed(6)},${Number(pt.lng).toFixed(6)}`);
+  url.searchParams.set('iv', '1');
+  const link = url.toString();
+  const data = { title: 'Quy hoạch Huế', text: title || 'Vị trí dự án đầu tư', url: link };
+  if (navigator.share) {
+    try { await navigator.share(data); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  const ok = await copyInvestLink(link);
+  showToast(ok ? 'Đã chép liên kết tới dự án' : 'Không chép được liên kết', ok ? 'success' : 'error');
+}
+
+function routeInvestCard() {
+  const pt = investCardPoint(card);
+  if (!pt) return;
+  const dest = `${Number(pt.lat).toFixed(6)},${Number(pt.lng).toFixed(6)}`;
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank', 'noopener');
 }
 
 function groupCounts() {
   const all = projectList(pack || []);
   const counts = Object.fromEntries(INVEST_GROUPS.map(g => [g.id, 0]));
   all.forEach(p => { if (counts[p.dtGroup] != null) counts[p.dtGroup] += 1; });
-  counts.khudothi += countApartments();
+  // Chung cư điểm: NOXH → nhóm noxh; thương mại → chungcu_tm (chỉ khi đã có pack đầu tư).
+  if (pack) {
+    counts.noxh += countApartmentsByKind('noxh');
+    counts.chungcu_tm += countApartmentsByKind('thuongmai');
+  }
   return counts;
 }
 
 function paintDtCounts() {
+  const mag = $('dtMagLabel');
+  const magBtn = document.querySelector('#layerMagTrack [data-main-tab="dautu"]');
+  const menuBtn = document.querySelector('#layerMagMenu [data-mag-go="dautu"]');
+  // Chưa tải pack: không gắn số giả (trước đây chỉ đếm chung cư → ~40 rồi nhảy lên đủ sheet).
+  if (!pack) {
+    const bare = 'F. Dự án đầu tư';
+    if (mag) mag.textContent = bare;
+    if (magBtn) magBtn.title = bare;
+    if (menuBtn) menuBtn.textContent = bare;
+    INVEST_GROUPS.forEach(g => {
+      const opt = document.querySelector(`#dtGroupPick option[value="${g.id}"]`);
+      if (opt) opt.textContent = g.label;
+    });
+    const allOpt = document.querySelector(`#dtGroupPick option[value="${INVEST_TAB_ALL}"]`);
+    if (allOpt) allOpt.textContent = 'Toàn bộ dự án';
+    return;
+  }
   const counts = groupCounts();
   let total = 0;
   INVEST_GROUPS.forEach(g => {
@@ -941,12 +1029,11 @@ function paintDtCounts() {
     const opt = document.querySelector(`#dtGroupPick option[value="${g.id}"]`);
     if (opt) opt.textContent = `${g.label} (${n})`;
   });
-  const mag = $('dtMagLabel');
-  const magBtn = document.querySelector('#layerMagTrack [data-main-tab="dautu"]');
+  const allOpt = document.querySelector(`#dtGroupPick option[value="${INVEST_TAB_ALL}"]`);
+  if (allOpt) allOpt.textContent = total ? `Toàn bộ dự án (${total})` : 'Toàn bộ dự án';
   const title = total ? `F. Dự án đầu tư (${total} dự án)` : 'F. Dự án đầu tư';
   if (mag) mag.textContent = title;
   if (magBtn) magBtn.title = title;
-  const menuBtn = document.querySelector('#layerMagMenu [data-mag-go="dautu"]');
   if (menuBtn) menuBtn.textContent = title;
 }
 
@@ -1003,12 +1090,18 @@ function rebuildSheetOnly(features, rows) {
   invalidateProjects();
   const used = new Set();
   (features || []).forEach(f => {
-    const sheet = f.properties?.sheet;
-    if (sheet) used.add(sheet);
+    markSheetUsed(used, f.properties?.sheet);
+    const admin = String(f.properties?._adminKey || '').trim();
+    if (admin) used.add(`alias:${admin}`);
+    // Có geometry = đã gắn ranh — không còn dòng sheetOnly cùng tên/alias.
+    if (f.geometry) {
+      const n = sheetProjectName(f.properties?.sheet) || f.properties?.name;
+      if (n) used.add(`alias:${String(n).replace(/\s+/g, ' ').trim()}`);
+    }
   });
   sheetOnly = [];
   (rows || []).forEach(row => {
-    if (!row || used.has(row)) return;
+    if (!row || sheetIsUsed(used, row)) return;
     const title = sheetProjectName(row);
     if (!title) return;
     const alias = rowAlias(row) || title;
@@ -1039,8 +1132,7 @@ function rebuildSheetOnly(features, rows) {
       dtGroup: rowGroupId(row, title)
     });
     const last = sheetOnly[sheetOnly.length - 1];
-    last.dvtmSub = rowDvtmSub(row, title, last.dtGroup);
-    last.sector = sectorOf(entry(row, /lĩnh vực/i), last.dtGroup, last.dvtmSub);
+    last.sector = sectorOf(entry(row, /lĩnh vực/i), last.dtGroup, title);
   });
 }
 
@@ -1068,10 +1160,24 @@ function cloneBoundBase() {
   }));
 }
 
+function boundRevOf(features) {
+  const n = features?.length || 0;
+  if (!n) return '0';
+  const a = features[0]?.properties?.name || '';
+  const b = features[n - 1]?.properties?.name || '';
+  return `${n}:${a}:${b}`;
+}
+
 function bindPack(features, rows, loaded = {}) {
   const list = rows || [];
   sheetRows = list;
-  const detail = matchInvestDetail(features, list);
+  const sheet = sheetSig(list);
+  const bound = boundRevOf(features);
+  let detail = matchCache.detail;
+  if (matchCache.sheet !== sheet || matchCache.bound !== bound || !detail || detail.length !== features.length) {
+    detail = matchInvestDetail(features, list);
+    matchCache = { sheet, bound, detail };
+  }
   features.forEach((f, i) => {
     f.properties = f.properties || {};
     f.properties._key = featureKey(f);
@@ -1081,6 +1187,7 @@ function bindPack(features, rows, loaded = {}) {
   });
   attachAdminBoundaries(features, list, loaded.boundaries);
   pack = features;
+  packGen += 1;
   adoptGroups(loaded.groups);
   stampGroups();
   rebuildSheetOnly(pack, list);
@@ -1131,6 +1238,7 @@ async function softRefreshInvest() {
     const features = bindPack(cloneBoundBase(), rows, { groups, boundaries });
     paintInvestList();
     if (visible) redrawMaps();
+    document.dispatchEvent(new CustomEvent('qh:invest-data'));
     if (isAdmin()) {
       try { await flushPending(); } catch { /* gửi lại nhóm chưa lưu */ }
     }
@@ -1142,29 +1250,18 @@ async function softRefreshInvest() {
 
 async function loadPack() {
   if (!ready) {
-    const ui = beginInvestLoad();
     ready = (async () => {
-      try {
-        await ui.step(8, 'Đang tải ranh dự án…');
-        const boundP = fetch(INVEST_BOUND_URL)
-          .then(r => (r.ok ? r.json() : Promise.reject(new Error('không tải được ranh'))));
-        await ui.step(18, 'Đang tải danh sách dự án…');
-        const [fc, loaded] = await Promise.all([boundP, loadRows()]);
-        await ui.step(48, 'Đang ghép ranh với danh sách…');
-        const features = (fc && fc.features) || [];
-        snapshotBoundBase(features);
-        await ui.step(62, 'Đang phân nhóm dự án…');
-        bindPack(features, loaded.rows || [], loaded);
-        if (isAdmin()) {
-          try { await flushPending(); } catch { /* gửi lại nhóm chưa lưu lỗi thì vẫn hiện ranh */ }
-        }
-        await ui.step(72, 'Đang dựng danh sách…');
-        queueMicrotask(() => { void softRefreshInvest(); });
-        return features;
-      } catch (err) {
-        ui.finish(false);
-        throw err;
+      const boundP = fetch(INVEST_BOUND_URL)
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('không tải được ranh'))));
+      const [fc, loaded] = await Promise.all([boundP, loadRows()]);
+      const features = (fc && fc.features) || [];
+      snapshotBoundBase(features);
+      bindPack(features, loaded.rows || [], loaded);
+      if (isAdmin()) {
+        try { await flushPending(); } catch { /* gửi lại nhóm chưa lưu lỗi thì vẫn hiện ranh */ }
       }
+      queueMicrotask(() => { void softRefreshInvest(); });
+      return features;
     })();
     ready.catch(err => {
       ready = null;
@@ -1181,6 +1278,75 @@ function ensurePane(m, name, z) {
   if (name === HL_PANE) pane.style.pointerEvents = 'none';
 }
 
+function investRenderer(m) {
+  let r = investRenderers.get(m);
+  if (!r) {
+    ensurePane(m, PANE, PANE_Z);
+    r = L.canvas({ pane: PANE, padding: 0.5 });
+    investRenderers.set(m, r);
+  }
+  return r;
+}
+
+function featureBbox(f) {
+  if (!f?.geometry) return null;
+  let box = featureBoxMemo.get(f);
+  if (box) return box;
+  try {
+    box = turf.bbox(f);
+    if (Array.isArray(box) && box.length === 4) featureBoxMemo.set(f, box);
+    else box = null;
+  } catch { box = null; }
+  return box;
+}
+
+function keepInvestFeature(f) {
+  if (!f) return false;
+  if (card?.feature === f) return true;
+  if (card?.members?.includes(f)) return true;
+  const key = f.properties?._key;
+  if (key && card?.picks?.has(key)) return true;
+  if (key && investPicked && (investPicked === key || investPicked === f.properties?.groupId)) return true;
+  return false;
+}
+
+/** Giữ card/picked; còn lại chỉ ranh giao khung nhìn (pad). */
+function cullInvestForView(features, m) {
+  if (!m || !features.length) return features;
+  let bounds;
+  try { bounds = m.getBounds().pad(INVEST_VIEW_PAD); } catch { return features; }
+  if (!bounds || !bounds.isValid?.()) return features;
+  const w = bounds.getWest();
+  const e = bounds.getEast();
+  const s = bounds.getSouth();
+  const n = bounds.getNorth();
+  return features.filter(f => {
+    if (keepInvestFeature(f)) return true;
+    const box = featureBbox(f);
+    if (!box) return true;
+    return box[0] <= e && box[2] >= w && box[1] <= n && box[3] >= s;
+  });
+}
+
+function pinInView(at, m) {
+  if (!at || !m) return true;
+  try {
+    return m.getBounds().pad(INVEST_VIEW_PAD).contains(at);
+  } catch { return true; }
+}
+
+function investDrawSig(drawFeatures) {
+  const keys = drawFeatures.map(f => f.properties?._key || '').join('\0');
+  return [
+    packGen,
+    keys,
+    activeDtTab(),
+    activeDtScope(),
+    card?.feature?.properties?._key || '',
+    investPicked || ''
+  ].join('|');
+}
+
 function openFromMark(feature, layer, host, e) {
   if (toolBusy()) return;
   L.DomEvent.stopPropagation(e);
@@ -1192,8 +1358,8 @@ function sectorMarker(sector) {
   return L.divIcon({
     className: 'invest-pin',
     html: sectorDropSvg(sector),
-    iconSize: [26, 36],
-    iconAnchor: [13, 36]
+    iconSize: [32, 44],
+    iconAnchor: [16, 44]
   });
 }
 
@@ -1206,7 +1372,8 @@ function shownPack(features) {
   const ward = activeDtScope();
   const drop = new Set();
   projectList(features).forEach(p => {
-    if (p.dtGroup !== tab || !placeMatchesScope(p, ward) || investHidden.has(projectKey(p))) {
+    const wrongGroup = !isAllTab(tab) && p.dtGroup !== tab;
+    if (wrongGroup || !placeMatchesScope(p, ward)) {
       p.members.forEach(f => drop.add(f));
     }
   });
@@ -1214,15 +1381,18 @@ function shownPack(features) {
 }
 
 function drawOn(m, features) {
-  const drawFeatures = shownPack(features);
+  const drawFeatures = cullInvestForView(shownPack(features), m);
   ensurePane(m, PANE, PANE_Z);
   ensurePane(m, MARK_PANE, MARK_PANE_Z);
+  const renderer = investRenderer(m);
   const byFeature = new Map();
+  const drawn = new Set(drawFeatures);
   const tabProjects = projectsForTab();
   const titleByFeature = new Map();
   tabProjects.forEach(p => p.members.forEach(f => titleByFeature.set(f, p.title)));
   const group = L.geoJSON({ type: 'FeatureCollection', features: drawFeatures }, {
     pane: PANE,
+    renderer,
     keyboard: false,
     style: f => styleFor(f),
     onEachFeature: (f, layer) => {
@@ -1242,11 +1412,15 @@ function drawOn(m, features) {
     }
   });
   group.addTo(m);
-  tabProjects.filter(p => !investHidden.has(projectKey(p))).forEach(p => {
+  tabProjects.forEach(p => {
+    const keep = p.members.some(f => drawn.has(f)) || projectKey(p) === investPicked
+      || (card && (card.feature === p.feature || card.members?.includes(p.feature)));
+    if (!keep) return;
     let at = p.geom ? centerOf(p.geom) : null;
     if (!at && p.pin) at = L.latLng(p.pin[1], p.pin[0]);
     const layer = byFeature.get(p.feature);
     if (!at) return;
+    if (!keepInvestFeature(p.feature) && !pinInView(at, m)) return;
     if (!p.hasBoundary && p.pin) {
       const mark = L.marker(at, {
         pane: MARK_PANE,
@@ -1254,7 +1428,7 @@ function drawOn(m, features) {
         zIndexOffset: 140,
         icon: sectorMarker(p.sector)
       });
-      mark.bindTooltip(`${p.sector.label} · ${p.title} · chưa có ranh`, { className: 'invest-tip', direction: 'top', offset: [0, -36] });
+      mark.bindTooltip(`${p.sector.label} · ${p.title} · chưa có ranh`, { className: 'invest-tip', direction: 'top', offset: [0, -44] });
       mark.on('click', (e) => openFromMark(p.feature, layer || mark, m, e));
       mark.addTo(group);
       return;
@@ -1277,10 +1451,11 @@ function drawOn(m, features) {
       zIndexOffset: p.matched ? 120 : 160,
       icon: sectorMarker(p.sector)
     });
-    mark.bindTooltip(`${p.sector.label} · ${p.title}`, { className: 'invest-tip', direction: 'top', offset: [0, -36] });
+    mark.bindTooltip(`${p.sector.label} · ${p.title}`, { className: 'invest-tip', direction: 'top', offset: [0, -44] });
     mark.on('click', (e) => openFromMark(p.feature, layer, m, e));
     mark.addTo(group);
   });
+  drawSigByMap.set(m, investDrawSig(drawFeatures));
   return group;
 }
 
@@ -1366,7 +1541,10 @@ function frameProject(targetMap, bounds) {
   const padBR = L.point(40, 40);
   const fitZ = targetMap.getBoundsZoom(bounds, false, padTL.add(padBR));
   const zoom = Math.min(17, targetMap.getMaxZoom(), fitZ);
-  if (targetMap.getZoom() < zoom - 0.2) {
+  // Đã zoom đủ nhưng dự án ngoài khung (bảng catalog «Có») → vẫn phải fly, không chỉ nudge.
+  let centerInView = false;
+  try { centerInView = targetMap.getBounds().pad(-0.08).contains(bounds.getCenter()); } catch { /* */ }
+  if (!centerInView || targetMap.getZoom() < zoom - 0.2) {
     targetMap.once('moveend', () => nudge(targetMap, bounds));
     targetMap.flyToBounds(bounds, { paddingTopLeft: padTL, paddingBottomRight: padBR, maxZoom: zoom, duration: 0.55 });
     return;
@@ -1408,10 +1586,17 @@ function syncSelectionStyle() {
   if (selected && card) selectLayer(selected, card.map, card.geom);
 }
 
+function clearBoundPreview() {
+  if (!boundPreview) return;
+  try { boundPreview.remove(); } catch { /* đã gỡ */ }
+  boundPreview = null;
+}
+
 function closeCard() {
   openSeq++;
   restoreInspectFocus();
   setQuietProjectOutline(false);
+  clearBoundPreview();
   card = null;
   selected = null;
   hovered = null;
@@ -1448,12 +1633,19 @@ function ensureCard() {
   el.addEventListener('click', (e) => {
     if (e.target.closest('.pls-comp-fold')) return;
     const land = e.target.closest('[data-land]');
-    if (land) { toggleLand(land.dataset.land, land.dataset.color); return; }
+    if (land) {
+      // Nút tô loại đất nằm trong <summary>: không đóng/mở droplist khi bấm tô.
+      if (land.closest('summary')) e.preventDefault();
+      toggleLand(land.dataset.land, land.dataset.color);
+      return;
+    }
     const info = e.target.closest('[data-info-tab]');
     if (info && card) { showInfo(info.dataset.infoTab); return; }
     const tab = e.target.closest('[data-invest-tab]');
     if (tab) { showTab(tab.dataset.investTab); return; }
     if (e.target.closest('.invest-plan-btn')) { togglePlan(); return; }
+    if (e.target.closest('.invest-share-btn')) { shareInvestCard(); return; }
+    if (e.target.closest('.invest-route-btn')) { routeInvestCard(); return; }
     if (e.target.closest('.invest-group-save')) { saveGroup(); return; }
     if (e.target.closest('.invest-group-cancel')) { cancelGroup(); return; }
     if (e.target.closest('.invest-ungroup-all')) { ungroup(true); return; }
@@ -1463,8 +1655,28 @@ function ensureCard() {
     if (e.target.closest('.invest-add')) { addEditRow(); return; }
     if (e.target.closest('.invest-cancel')) { paintCard(); return; }
     if (e.target.closest('.invest-save')) { saveEdit(); return; }
+    if (e.target.closest('.invest-bound-login')) {
+      document.getElementById('btnAuth')?.click();
+      return;
+    }
+    if (e.target.closest('.invest-bound-approve')) {
+      approvePendingBound(e.target.closest('.invest-bound-approve').dataset.pendingId);
+      return;
+    }
+    if (e.target.closest('.invest-bound-reject')) {
+      rejectPendingBound(e.target.closest('.invest-bound-reject').dataset.pendingId);
+      return;
+    }
+    if (e.target.closest('.invest-bound-preview')) {
+      previewPendingBound(e.target.closest('.invest-bound-preview').dataset.pendingId);
+      return;
+    }
     if (e.target.closest('.invest-bound-upload') && !e.target.closest('.invest-bound-file')) {
       el.querySelector('.invest-bound-file')?.click();
+      return;
+    }
+    if (e.target.closest('.invest-propose-upload') && !e.target.closest('.invest-propose-file')) {
+      el.querySelector('.invest-propose-file')?.click();
       return;
     }
     if (e.target.closest('.cad-card-x')) closeCard();
@@ -1476,6 +1688,12 @@ function ensureCard() {
     if (file?.files?.[0]) {
       uploadBoundary(file.files[0]);
       file.value = '';
+      return;
+    }
+    const propose = e.target.closest('.invest-propose-file');
+    if (propose?.files?.[0]) {
+      proposeBoundary(propose.files[0]);
+      propose.value = '';
     }
   });
   el.addEventListener('pls-pick', (e) => toggleLand(e.detail?.key, e.detail?.color));
@@ -1586,7 +1804,11 @@ async function togglePlan() {
   if (!st || !box || !btn) return;
   const open = box.hidden;
   box.hidden = !open;
-  btn.innerHTML = `${ico('area')}${open ? 'Ẩn kiểm tra quy hoạch' : 'Kiểm tra quy hoạch theo ranh giới dự án'}`;
+  btn.classList.toggle('is-on', open);
+  btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+  const tip = open ? 'Ẩn kiểm tra quy hoạch' : 'Kiểm tra quy hoạch theo ranh giới dự án';
+  btn.title = tip;
+  btn.setAttribute('aria-label', tip);
   syncSelectionStyle();
   if (!open) {
     landFill?.remove();
@@ -1604,7 +1826,8 @@ async function togglePlan() {
 function showInfo(id) {
   const st = card;
   const el = $('investCard');
-  if (!st || !el || (id !== 'overview' && id !== 'detail')) return;
+  const ok = id === 'overview' || id === 'bound' || id === 'detail';
+  if (!st || !el || !ok) return;
   st.infoTab = id;
   el.querySelectorAll('[data-info-page]').forEach(p => { p.hidden = p.dataset.infoPage !== id; });
   el.querySelectorAll('[data-info-tab]').forEach(b => {
@@ -1620,32 +1843,35 @@ function paintCard() {
   const el = $('investCard');
   if (!st || !feature || !el) return;
   const props = viewOf(st);
-  const info = st.infoTab === 'detail' ? 'detail' : 'overview';
+  const info = st.infoTab === 'bound' || st.infoTab === 'detail' ? st.infoTab : 'overview';
   st.infoTab = info;
   const planOpen = !!el.querySelector('.invest-plan') && !el.querySelector('.invest-plan').hidden;
   st.editing = false;
   st.saving = false;
-  el.innerHTML = `${editButtonHtml()}<button type="button" class="cad-card-x" title="Đóng" aria-label="Đóng bảng dự án">${ico('close')}</button>
+  el.innerHTML = `${cardToolsHtml(st, planOpen)}
     <div class="invest-body">
-      <div class="invest-switch" role="tablist" aria-label="Thông tin dự án">
-        <button type="button" data-info-tab="overview" class="${info === 'overview' ? 'is-on' : ''}" aria-selected="${info === 'overview'}">Tổng quan</button>
-        <button type="button" data-info-tab="detail" class="${info === 'detail' ? 'is-on' : ''}" aria-selected="${info === 'detail'}">Chi tiết</button>
+      ${investHeadHtml(st, props)}
+      <div class="invest-switch lp-tabs" role="tablist" aria-label="Thông tin dự án">
+        <button type="button" class="lp-tab${info === 'overview' ? ' is-on' : ''}" data-info-tab="overview" role="tab" aria-selected="${info === 'overview'}">Thông tin</button>
+        <button type="button" class="lp-tab${info === 'bound' ? ' is-on' : ''}" data-info-tab="bound" role="tab" aria-selected="${info === 'bound'}">Ranh giới</button>
+        <button type="button" class="lp-tab${info === 'detail' ? ' is-on' : ''}" data-info-tab="detail" role="tab" aria-selected="${info === 'detail'}">Chi tiết</button>
       </div>
       <div class="invest-pages">
-        <div data-info-page="overview"${info === 'overview' ? '' : ' hidden'}>
+        <div data-info-page="overview" role="tabpanel"${info === 'overview' ? '' : ' hidden'}>
           ${overviewHtml(st, props)}
-          ${st.geom ? `<button type="button" class="proof-btn invest-plan-btn" title="Diện tích từng loại đất quy hoạch trong ranh dự án, đủ 4 cấp">${ico('area')}${planOpen ? 'Ẩn kiểm tra quy hoạch' : 'Kiểm tra quy hoạch theo ranh giới dự án'}</button>
-          <div class="invest-plan"${planOpen ? '' : ' hidden'}>
+          ${st.geom ? `<div class="invest-plan"${planOpen ? '' : ' hidden'}>
             ${tabsBar(st.tab)}
             <div class="cad-page" role="tabpanel"></div>
           </div>` : ''}
         </div>
-        <div data-info-page="detail"${info === 'detail' ? '' : ' hidden'}>${detailHtml(props)}</div>
+        <div data-info-page="bound" role="tabpanel"${info === 'bound' ? '' : ' hidden'}>${boundToolsHtml(st)}</div>
+        <div data-info-page="detail" role="tabpanel"${info === 'detail' ? '' : ' hidden'}>${detailHtml(props)}</div>
       </div>
     </div>`;
   el.hidden = false;
   document.dispatchEvent(new CustomEvent('qh-invest-info'));
   if (planOpen && info === 'overview') showTab(st.tab, { syncMap: false });
+  void refreshCardPending(st);
 }
 
 function beginEdit() {
@@ -1656,7 +1882,13 @@ function beginEdit() {
   if (card.grouping) { card.grouping = false; paintPicks(); }
   card.editing = true;
   if (sw) sw.hidden = true;
-  pages.innerHTML = `<div class="invest-edit-form">${editPairs(props).map(([k, v]) => editRowHtml(k, v, false)).join('')}
+  const groupId = card.dtGroup || rowGroupId(props.sheet, titleOf(props));
+  const scaleSpec = investScaleOf(groupId);
+  const quyMo = props.sheet && props.sheet._quyMo != null ? String(props.sheet._quyMo) : '';
+  const scaleRow = scaleSpec
+    ? editRowHtml('_quyMo', quyMo, false, `${scaleSpec.label} (${scaleSpec.unit})`)
+    : '';
+  pages.innerHTML = `<div class="invest-edit-form">${editPairs(props).map(([k, v]) => editRowHtml(k, v, false)).join('')}${scaleRow}
     <button type="button" class="invest-add">Thêm trường</button>
     <div class="invest-edit-actions"><button type="button" class="proof-btn invest-save">Lưu</button><button type="button" class="invest-cancel">Hủy</button></div>
     </div>`;
@@ -1669,17 +1901,33 @@ function addEditRow() {
   anchor.previousElementSibling?.querySelector('input')?.focus();
 }
 
+function syncInvestDraw(m, prev) {
+  if (!m || !pack) return null;
+  const nextFeatures = cullInvestForView(shownPack(pack), m);
+  const sig = investDrawSig(nextFeatures);
+  if (prev && drawSigByMap.get(m) === sig && m.hasLayer(prev)) return prev;
+  prev?.remove();
+  return drawOn(m, pack);
+}
+
 function redrawMaps() {
   const host = card?.map;
   const feature = card?.feature;
   const geom = card?.geom;
-  leftGroup?.remove();
-  leftGroup = null;
-  rightGroup?.remove();
-  rightGroup = null;
-  if (visible && pack && map) leftGroup = drawOn(map, pack);
+  if (visible && pack && map) leftGroup = syncInvestDraw(map, leftGroup);
+  else {
+    leftGroup?.remove();
+    leftGroup = null;
+    if (map) drawSigByMap.delete(map);
+  }
   // Chỉ vẽ bản đồ phải khi đang so sánh / chia đôi — tránh dựng đôi lớp mỗi lần đổi tab.
-  if (visible && pack && planMapLive()) rightGroup = drawOn(planMap, pack);
+  if (visible && pack && planMapLive()) rightGroup = syncInvestDraw(planMap, rightGroup);
+  else {
+    rightGroup?.remove();
+    rightGroup = null;
+    if (planMap) drawSigByMap.delete(planMap);
+  }
+  redrawPendingBounds();
   if (feature && host && card) selectLayer(findLayer(feature, host), host, geom);
 }
 
@@ -1722,8 +1970,12 @@ function applySaved(feature, fields, extra = {}) {
       card.members = membersOf(feature);
     }
   }
+  // Bust sig vẽ — tránh giữ layer cũ khi vừa gắn/thay geometry.
+  if (map) drawSigByMap.delete(map);
+  if (planMap) drawSigByMap.delete(planMap);
   redrawMaps();
   paintInvestList();
+  document.dispatchEvent(new CustomEvent('qh:invest-data'));
 }
 
 async function postInvestSave({ key, match, fields, groupId, geometry }) {
@@ -1741,6 +1993,10 @@ async function postInvestSave({ key, match, fields, groupId, geometry }) {
   return data;
 }
 
+function linhVucOf(row) {
+  return entry(row, /lĩnh vực/i);
+}
+
 async function saveEdit() {
   const st = card;
   const feature = st?.feature;
@@ -1751,7 +2007,8 @@ async function saveEdit() {
     const keyEl = row.querySelector('.invest-edit-key');
     const key = String(keyEl?.dataset?.key || keyEl?.value || '').trim();
     const val = String(row.querySelector('.invest-edit-val')?.value || '').trim();
-    if (key && val) fields[key] = val;
+    if (!key || key === '_quyMo' || key === '_quyMoUnit') return;
+    if (val) fields[key] = val;
   });
   if (!sheetProjectName(fields)) {
     showToast('Cần giữ tên dự án', 'error');
@@ -1762,6 +2019,33 @@ async function saveEdit() {
     showToast('Dự án chưa có tên để lưu', 'error');
     return;
   }
+  const prevLv = linhVucOf(st.sheet);
+  const nextLv = linhVucOf(fields);
+  // Đổi lĩnh vực → phân lại nhóm theo droplist (không giữ override cũ / Đang nghiên cứu).
+  let groupId = st.dtGroup || undefined;
+  let moved = false;
+  if (nextLv !== prevLv) {
+    const next = classifyInvestGroup(fields, sheetProjectName(fields));
+    if (isInvestGroupId(next) && next !== groupId) {
+      groupId = next;
+      moved = true;
+    } else if (isInvestGroupId(next)) {
+      groupId = next;
+    }
+  }
+  const scaleSpec = investScaleOf(groupId);
+  const quyEl = el.querySelector('.invest-edit-key[data-key="_quyMo"]');
+  if (scaleSpec && quyEl) {
+    const raw = String(quyEl.closest('.invest-edit-row')?.querySelector('.invest-edit-val')?.value || '').trim();
+    if (raw) {
+      const picked = pickInvestScale({ groupId, sheet: { _quyMo: raw }, title: '' });
+      fields._quyMo = picked?.value != null ? String(picked.value) : raw;
+      fields._quyMoUnit = scaleSpec.unit;
+    } else {
+      fields._quyMo = '';
+      fields._quyMoUnit = '';
+    }
+  }
   st.saving = true;
   const btn = el.querySelector('.invest-save');
   if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu…'; }
@@ -1770,13 +2054,14 @@ async function saveEdit() {
       key,
       match: sheetProjectName(st.sheet) || '',
       fields,
-      groupId: st.dtGroup || undefined
+      groupId
     });
-    applySaved(feature, fields, { groupId: st.dtGroup });
+    applySaved(feature, fields, { groupId });
+    st.dtGroup = groupId;
     st.recorded = recordedM2(st.sheet || feature.properties.sheet);
     st.cache.clear();
     paintCard();
-    showToast('Đã lưu thông tin dự án');
+    showToast(moved ? `Đã lưu và chuyển sang nhóm ${investGroupLabel(groupId)}` : 'Đã lưu thông tin dự án');
   } catch (err) {
     st.saving = false;
     if (btn?.isConnected) { btn.disabled = false; btn.textContent = 'Lưu'; }
@@ -1824,6 +2109,126 @@ function unionBoundary(features) {
   return polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys };
 }
 
+async function postInvestApi(action, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
+  const res = await fetch(geeApi(`action=${action}`), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 || res.status === 403) signOutAdmin();
+  if (!res.ok || data.error) throw new Error(data.message || `Lỗi ${res.status}`);
+  return data;
+}
+
+function projectNameKeys(st) {
+  const props = viewOf(st);
+  return [saveKeyOf(st), titleOf(props), sheetProjectName(st.sheet)]
+    .map(s => String(s || '').trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function fillPendingBoundSlot(st) {
+  const slot = $('investCard')?.querySelector('[data-invest-pending-slot]');
+  if (!slot) return;
+  st.pendingBound = pendingForProject(st);
+  const html = pendingBoundHtml(st);
+  slot.innerHTML = html || '<span class="invest-bound-empty">Chưa có đề xuất chờ duyệt.</span>';
+}
+
+async function refreshCardPending(st) {
+  if (!st || st.pendingBoundLoading) return;
+  st.pendingBoundLoading = true;
+  try {
+    await loadPendingBoundIndex({ quietList: true });
+    if (card !== st) return;
+    const next = pendingForProject(st);
+    const sig = next.map(r => r.id).join(',');
+    if (sig !== st._pendingSig) {
+      st._pendingSig = sig;
+      st.pendingBound = next;
+      paintCard();
+      return;
+    }
+    st.pendingBound = next;
+    fillPendingBoundSlot(st);
+  } finally {
+    if (card === st) st.pendingBoundLoading = false;
+  }
+}
+
+function clearPendingBoundLayers() {
+  try { pendingBoundGroupLeft?.remove(); } catch { /* */ }
+  try { pendingBoundGroupRight?.remove(); } catch { /* */ }
+  pendingBoundGroupLeft = null;
+  pendingBoundGroupRight = null;
+}
+
+function drawPendingBoundsOn(host) {
+  if (!host || typeof L === 'undefined' || !pendingBoundItems.length) return null;
+  const group = L.layerGroup();
+  pendingBoundItems.forEach(it => {
+    if (!it?.geometry) return;
+    const layer = L.geoJSON(it.geometry, {
+      pane: PANE,
+      style: PENDING_BOUND_STYLE,
+      onEachFeature: (_f, ly) => {
+        ly.bindTooltip(
+          `${it.replace ? 'Đề xuất thay ranh' : 'Đề xuất ranh'} · ${it.tenQH || it.key || ''} (chờ duyệt)`,
+          { sticky: true, className: 'invest-tip', opacity: 0.95 }
+        );
+        ly.on('click', () => {
+          const hit = projectList().find(p => pendingForProject(p).some(row => row.id === it.id));
+          if (hit) openCard(hit.feature, findLayer(hit.feature, host), host);
+        });
+      }
+    });
+    group.addLayer(layer);
+  });
+  group.addTo(host);
+  return group;
+}
+
+function redrawPendingBounds() {
+  clearPendingBoundLayers();
+  if (!visible) return;
+  if (map) pendingBoundGroupLeft = drawPendingBoundsOn(map);
+  if (planMapLive() && planMap) pendingBoundGroupRight = drawPendingBoundsOn(planMap);
+}
+
+async function loadPendingBoundIndex(opts = {}) {
+  const token = ++pendingBoundLoadToken;
+  try {
+    const url = `${gcsUrl(INVEST_GCS_PENDING)}?v=${Date.now()}`;
+    const data = await fetchJsonOk(url);
+    if (token !== pendingBoundLoadToken) return pendingBoundItems;
+    pendingBoundItems = Array.isArray(data?.items) ? data.items.filter(it => it?.id && it?.geometry) : [];
+  } catch {
+    if (token === pendingBoundLoadToken) pendingBoundItems = [];
+  }
+  redrawPendingBounds();
+  if (!opts.quietList) paintInvestList({ counts: false });
+  return pendingBoundItems;
+}
+
+function attachGeomToCard(st, geometry) {
+  const fields = {};
+  rowEntries(viewOf(st)).forEach(([k, v]) => { fields[k] = String(v); });
+  if (!sheetProjectName(fields)) fields['Tên dự án'] = titleOf(viewOf(st));
+  applySaved(st.feature, fields, { groupId: st.dtGroup, geometry });
+  st.geom = geometry;
+  st.cache.clear();
+  st.pendingBound = [];
+  let area = 0;
+  try { area = turf.area(turf.feature(geometry)); } catch { area = 0; }
+  st.areaText = area >= 10000 ? `${fmtNum(area / 10000)} ha` : `${fmtNum(Math.round(area))} m²`;
+  clearBoundPreview();
+  paintCard();
+  openCard(st.feature, findLayer(st.feature, st.map), st.map);
+}
+
 async function uploadBoundary(file) {
   const st = card;
   if (!st || !isAdmin() || !file || st.saving) return;
@@ -1846,17 +2251,130 @@ async function uploadBoundary(file) {
       groupId: st.dtGroup || undefined,
       geometry
     });
-    applySaved(st.feature, fields, { groupId: st.dtGroup, geometry });
-    st.geom = geometry;
-    st.cache.clear();
-    let area = 0;
-    try { area = turf.area(turf.feature(geometry)); } catch { area = 0; }
-    st.areaText = area >= 10000 ? `${fmtNum(area / 10000)} ha` : `${fmtNum(Math.round(area))} m²`;
-    paintCard();
-    openCard(st.feature, findLayer(st.feature, st.map), st.map);
+    await loadPendingBoundIndex();
+    attachGeomToCard(st, geometry);
     showToast('Đã gắn ranh dự án');
   } catch (err) {
     showToast(err.message || 'Không tải được ranh', 'error');
+  } finally {
+    st.saving = false;
+  }
+}
+
+async function proposeBoundary(file) {
+  const st = card;
+  if (!st || isAdmin() || !isSignedIn() || !file || st.saving) return;
+  if (pendingForProject(st).length) {
+    showToast('Dự án đang có đề xuất ranh chờ duyệt. Không gửi thêm.', 'error');
+    return;
+  }
+  const replace = !!st.geom;
+  st.saving = true;
+  showToast(replace ? 'Đang gửi đề xuất thay ranh…' : 'Đang gửi đề xuất ranh…');
+  try {
+    const drawn = await readDrawingFile(file, 'boundary');
+    if (drawn.error) throw new Error(drawn.error);
+    const geometry = unionBoundary(drawn.features);
+    if (!geometry) throw new Error('File không có polygon ranh');
+    const key = saveKeyOf(st) || titleOf(viewOf(st));
+    if (!key) throw new Error('Dự án chưa có tên để đề xuất ranh');
+    const fields = {};
+    rowEntries(viewOf(st)).forEach(([k, v]) => { fields[k] = String(v); });
+    if (!sheetProjectName(fields)) fields['Tên dự án'] = key;
+    const data = await postInvestApi('submitInvestProposal', {
+      key,
+      name: key,
+      groupId: st.dtGroup || '',
+      fields,
+      geometry,
+      replace
+    });
+    await loadPendingBoundIndex();
+    if (card === st) {
+      st.pendingBound = pendingForProject(st);
+      paintCard();
+    }
+    showToast(data.id
+      ? `Đã gửi ${replace ? 'đề xuất thay ranh' : 'đề xuất ranh'} (mã ${String(data.id).slice(0, 8)}…). Chờ admin đồng ý.`
+      : `Đã gửi ${replace ? 'đề xuất thay ranh' : 'đề xuất ranh'}. Chờ admin đồng ý.`);
+  } catch (err) {
+    showToast(err.message || 'Không gửi được đề xuất ranh', 'error');
+  } finally {
+    st.saving = false;
+  }
+}
+
+async function previewPendingBound(id) {
+  const st = card;
+  if (!st || !id) return;
+  try {
+    let geom = pendingBoundItems.find(it => it.id === id)?.geometry || null;
+    if (!geom && isAdmin()) {
+      const data = await postInvestApi('previewChoDuyet', { id });
+      geom = (data.features || []).find(f => f?.geometry)?.geometry || null;
+    }
+    if (!geom) {
+      showToast('Đề xuất này không có ranh polygon', 'error');
+      return;
+    }
+    clearBoundPreview();
+    const host = st.map || map;
+    if (!host) return;
+    boundPreview = L.geoJSON(geom, {
+      style: { color: '#f59e0b', weight: 3, dashArray: '6 4', fillColor: '#f59e0b', fillOpacity: 0.22 }
+    }).addTo(host);
+    try {
+      const bounds = boundPreview.getBounds();
+      if (bounds.isValid()) host.fitBounds(bounds.pad(0.2));
+    } catch { /* ranh rỗng */ }
+    showToast('Đang xem đề xuất ranh (chưa công bố)');
+  } catch (err) {
+    showToast(err.message || 'Không xem được đề xuất', 'error');
+  }
+}
+
+async function approvePendingBound(id) {
+  const st = card;
+  if (!st || !isAdmin() || !id || st.saving) return;
+  st.saving = true;
+  showToast('Đang duyệt đề xuất ranh…');
+  try {
+    const preview = await postInvestApi('previewChoDuyet', { id });
+    const geometry = (preview.features || []).find(f => f?.geometry)?.geometry || null;
+    await postInvestApi('approveChoDuyet', { id, keepIds: [] });
+    await loadPendingBoundIndex();
+    if (geometry) {
+      attachGeomToCard(st, geometry);
+      showToast('Đã đồng ý và gắn ranh dự án');
+    } else {
+      st.pendingBound = pendingForProject(st);
+      paintCard();
+      showToast('Đã duyệt đề xuất (không có polygon để gắn)');
+    }
+  } catch (err) {
+    showToast(err.message || 'Không duyệt được đề xuất', 'error');
+  } finally {
+    st.saving = false;
+  }
+}
+
+async function rejectPendingBound(id) {
+  const st = card;
+  if (!st || !isAdmin() || !id || st.saving) return;
+  const reason = $('investCard')?.querySelector(`[data-reason-id="${CSS.escape(id)}"]`)?.value.trim() || '';
+  if (!reason) {
+    showToast('Nhập lý do từ chối', 'error');
+    return;
+  }
+  st.saving = true;
+  try {
+    await postInvestApi('rejectChoDuyet', { id, reason });
+    clearBoundPreview();
+    await loadPendingBoundIndex();
+    if (card === st) paintCard();
+    showToast('Đã từ chối đề xuất ranh');
+  } catch (err) {
+    showToast(err.message || 'Không từ chối được', 'error');
   } finally {
     st.saving = false;
   }
@@ -1979,15 +2497,17 @@ function openCard(feature, layer, targetMap) {
   const tab = isPlanLevel(getLevel()) ? getLevel() : 'qhpk';
   let area = 0;
   members.forEach(m => { if (!m.geometry) return; try { area += turf.area(m); } catch { /* mảnh hỏng thì bỏ qua */ } });
-  const areaText = area > 0
-    ? (area >= 10000 ? `${fmtNum(area / 10000)} ha` : `${fmtNum(Math.round(area))} m²`)
-    : '';
+  // Thẻ thông tin: diện tích luôn theo ranh, đơn vị ha.
+  const areaText = area > 0 ? `${fmtNum(area / 10000)} ha` : '';
   investPicked = feature.properties?.groupId || feature.properties?._key || investPicked;
   card = {
     seq, tab, infoTab: 'overview', cache: new Map(), map: targetMap || map, feature, members, geom, sheet,
     areaText, pieces: members.filter(m => m.geometry).length || 1, recorded: recordedM2(sheet), bounds: null,
     landKey: null, editing: false, saving: false, grouping: false, picks: new Set(),
-    dtGroup: rowGroupId(sheet, title)
+    dtGroup: rowGroupId(sheet, title),
+    pendingBound: pendingForKeys([title, sheetProjectName(sheet), feature.properties?._adminKey, feature.properties?.name]),
+    pendingBoundLoading: false,
+    _pendingSig: ''
   };
   paintCard();
   document.dispatchEvent(new CustomEvent('qh-invest-info'));
@@ -2033,77 +2553,178 @@ function investDossierRows(p) {
   return rows;
 }
 
-function investRow(p, n) {
+function scaleOfProject(p) {
+  return pickInvestScale({
+    groupId: p.dtGroup,
+    sheet: p.sheet,
+    title: p.title,
+    kml: p.feature?.properties?.kml
+  });
+}
+
+/** Diện tích ha để cộng tổng nhóm; m² / thiếu → null. */
+function areaHaOfText(text) {
+  const s = String(text || '').trim();
+  if (!s || s === '-' || s === '—') return null;
+  const m = s.match(/([\d.,]+)\s*ha\b/i);
+  if (!m) return null;
+  let raw = m[1].replace(/\s/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw)) raw = raw.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) raw = raw.replace(/,/g, '');
+  else raw = raw.replace(',', '.');
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function investBoundIcon(p) {
+  const pending = pendingForProject(p);
+  if (pending.length) {
+    const tip = pending[0].replace ? 'Chờ thay ranh' : 'Chờ duyệt ranh';
+    return `<span class="dt-bound-ico is-pending" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${ico('clock')}</span>`;
+  }
+  if (p.hasBoundary) {
+    return `<span class="dt-bound-ico is-yes" title="Có ranh giới" aria-label="Có ranh giới">${ico('layers')}</span>`;
+  }
+  return `<span class="dt-bound-ico is-no" title="Chưa có ranh" aria-label="Chưa có ranh">${ico('pin')}</span>`;
+}
+
+function investTableHead(groupId) {
+  const spec = investScaleOf(groupId);
+  const scaleTh = spec
+    ? `<th class="dt-th-scale">${escapeHtml(spec.label)}</th>`
+    : '';
+  // STT không ghi chữ tiêu đề — chỉ số hàng; ranh = icon trong cột thao tác.
+  return `<thead><tr>
+    <th class="dt-th-stt" aria-label="STT"></th>
+    <th class="dt-th-name">Tên dự án</th>
+    <th class="dt-th-area">DT</th>
+    ${scaleTh}
+    <th class="dt-th-act" aria-label="Ranh và thông tin"></th>
+  </tr></thead>`;
+}
+
+function investRow(p, n, groupId) {
   const id = projectKey(p);
   const safe = escapeHtml(id);
   const open = investOpen.has(id);
-  const shown = !investHidden.has(id);
-  const rows = investDossierRows(p);
-  const badge = p.hasBoundary ? '' : ' <small class="layer-hint">Chưa có ranh</small>';
   const area = p.areaText || areaTextOf(p.sheet, p.geom) || '-';
-  const blob = [p.title, area, ...rows.map(([, v]) => v)].filter(Boolean).join(' ');
-  return `<div class="project-row${shown ? '' : ' is-off'}${id === investPicked ? ' is-picked' : ''}" data-dt-text="${escapeHtml(blob)}">
-      <label class="project-name" title="${escapeHtml(p.title || '')}">
-        <input type="checkbox" data-invest="${safe}"${shown ? ' checked' : ''} title="Hiện công trình trên bản đồ"><span data-invest-focus="${safe}">${n}. ${escapeHtml(p.title || id)}${badge}</span></label>
-      <span class="project-meta dt-area${area === '-' ? ' is-miss' : ''}">${escapeHtml(area)}</span>
-      <span class="project-tools">
-        <button type="button" class="project-btn project-expand${open || id === investPicked ? ' open' : ''}" data-invest-expand="${safe}" title="Xem thông tin dự án" aria-label="Thông tin dự án" aria-expanded="${open || id === investPicked}">${ico('info')}</button>
-      </span>
-    </div>`;
+  const scale = scaleOfProject(p);
+  const spec = investScaleOf(groupId || p.dtGroup);
+  const scaleCell = spec
+    ? `<td class="dt-td-scale${scale?.value == null ? ' is-miss' : ''}">${escapeHtml(formatInvestScale(scale))}</td>`
+    : '';
+  const blob = [p.title, area, formatInvestScale(scale)].filter(Boolean).join(' ');
+  return `<tr class="dt-tr${id === investPicked ? ' is-picked' : ''}" data-dt-text="${escapeHtml(blob)}">
+      <td class="dt-td-stt">${n}</td>
+      <td class="dt-td-name"><button type="button" class="dt-name-btn" data-invest-focus="${safe}" title="${escapeHtml(p.title || '')}">${escapeHtml(p.title || id)}</button></td>
+      <td class="dt-td-area${area === '-' ? ' is-miss' : ''}">${escapeHtml(area)}</td>
+      ${scaleCell}
+      <td class="dt-td-act"><span class="dt-act-row">${investBoundIcon(p)}
+        <button type="button" class="project-btn project-expand${open || id === investPicked ? ' open' : ''}" data-invest-expand="${safe}" title="Xem thông tin dự án" aria-label="Thông tin dự án" aria-expanded="${open || id === investPicked}">${ico('info')}</button></span>
+      </td>
+    </tr>`;
 }
 
-function paintDvtmList(host, items) {
-  const empty = pack || sheetRows.length ? '<div class="project-empty">Chưa có đồ án.</div>' : '';
-  if (!items.length) {
+function investSumRow(items, groupId) {
+  const spec = investScaleOf(groupId);
+  let areaSum = 0;
+  let areaN = 0;
+  let scaleSum = 0;
+  let scaleN = 0;
+  items.forEach(p => {
+    const ha = areaHaOfText(p.areaText || areaTextOf(p.sheet, p.geom));
+    if (ha != null) { areaSum += ha; areaN += 1; }
+    if (!spec) return;
+    const scale = scaleOfProject(p);
+    if (scale?.value != null && Number.isFinite(scale.value)) {
+      scaleSum += scale.value;
+      scaleN += 1;
+    }
+  });
+  const areaText = areaN
+    ? `${fmtNum(Math.round(areaSum * 100) / 100)} ha`
+    : '—';
+  const scaleText = spec
+    ? (scaleN
+      ? `${Number.isInteger(scaleSum) ? scaleSum : Math.round(scaleSum * 100) / 100} ${spec.unit}`
+      : '—')
+    : '';
+  const note = spec
+    ? ` (${scaleN}/${items.length} có số)`
+    : ` (${areaN}/${items.length} có DT)`;
+  const scaleTd = spec
+    ? `<td class="dt-td-scale">${escapeHtml(scaleText)}<small class="dt-sum-note">${escapeHtml(note)}</small></td>`
+    : '';
+  return `<tr class="dt-tr is-sum">
+      <td class="dt-td-stt"></td>
+      <td class="dt-td-name"><b>Tổng</b>${spec ? '' : `<small class="dt-sum-note">${escapeHtml(note)}</small>`}</td>
+      <td class="dt-td-area">${escapeHtml(areaText)}</td>
+      ${scaleTd}
+      <td class="dt-td-act"></td>
+    </tr>`;
+}
+
+function investTableHtml(items, groupId, startN = 1) {
+  if (!items.length) return '';
+  let n = startN - 1;
+  const rows = items.map(p => investRow(p, ++n, groupId)).join('') + investSumRow(items, groupId);
+  return `<table class="dt-table">${investTableHead(groupId)}<tbody>${rows}</tbody></table>`;
+}
+
+function paintAllList(host) {
+  const ward = activeDtScope();
+  const empty = pack || sheetRows.length
+    ? `<div class="project-empty">${ward ? `Không có dự án tại ${escapeHtml(ward)}.` : 'Chưa có đồ án.'}</div>`
+    : '';
+  const all = projectList().filter(p => placeMatchesScope(p, ward));
+  if (!all.length) {
     host.innerHTML = empty;
     return;
   }
-  host.innerHTML = DVTM_SUBGROUPS.map(sub => {
-    const list = items.filter(p => p.dvtmSub === sub.id)
+  let n = 0;
+  const parts = INVEST_GROUPS.map(g => {
+    const items = all
+      .filter(p => p.dtGroup === g.id)
       .sort((a, b) => String(a.title).localeCompare(String(b.title), 'vi'));
-    const open = dvtmFoldOpen.has(sub.id);
-    const mapOn = dvtmSubMapOn(sub.id, list);
-    const body = list.length
-      ? list.map((p, i) => investRow(p, i + 1)).join('')
-      : '<div class="project-empty">Chưa có dự án trong nhóm này.</div>';
-    return `<div class="pl-group dt-dvtm-sub${open ? ' open' : ''}" data-dvtm-sub="${escapeHtml(sub.id)}">
-      <div class="pl-hrow dt-sub-row">
-        <span class="pl-head" title="${escapeHtml(sub.title)}">${ico(sub.icon)}<span>${escapeHtml(sub.label)}</span><small>${list.length}</small></span>
-        <button type="button" class="project-btn pl-eye" data-dvtm-eye="${escapeHtml(sub.id)}" aria-pressed="${mapOn}" title="${mapOn ? 'Ẩn nhóm trên bản đồ' : 'Hiện nhóm trên bản đồ'}">${ico(mapOn ? 'eye' : 'eye-off')}</button>
-        <button type="button" class="project-btn project-expand${open ? ' open' : ''}" data-dvtm-fold="${escapeHtml(sub.id)}" title="${open ? 'Thu danh sách' : 'Mở danh sách'}" aria-expanded="${open}" aria-label="${open ? 'Thu' : 'Mở'} ${escapeHtml(sub.label)}">${ico('chev-down')}</button>
-      </div>
-      <div class="pl-body"${open ? '' : ' hidden'}>${body}</div>
+    if (!items.length) return '';
+    const start = n + 1;
+    n += items.length;
+    return `<div class="pl-group open" data-dt-all-group="${escapeHtml(g.id)}">
+      <div class="pl-hrow"><span class="pl-head"><span>${escapeHtml(g.label)}</span><small>${items.length}</small></span></div>
+      <div class="pl-body">${investTableHtml(items, g.id, start)}</div>
     </div>`;
-  }).join('');
+  }).filter(Boolean).join('');
+  host.innerHTML = parts || empty;
 }
 
 function paintInvestList(opts = {}) {
   const onlyTab = opts.tab || '';
   const scroller = $('dtList');
   const y = scroller?.scrollTop || 0;
-  applyDvtmMapDefault();
   const all = projectList();
-  const groups = onlyTab ? INVEST_GROUPS.filter(g => g.id === onlyTab) : INVEST_GROUPS;
+  const ward = activeDtScope();
+  if (!onlyTab || onlyTab === INVEST_TAB_ALL) {
+    const hostAll = $('investList-all');
+    if (hostAll && (!onlyTab || onlyTab === INVEST_TAB_ALL)) paintAllList(hostAll);
+  }
+  const groups = onlyTab && onlyTab !== INVEST_TAB_ALL
+    ? INVEST_GROUPS.filter(g => g.id === onlyTab)
+    : INVEST_GROUPS;
   groups.forEach(g => {
     const host = $(`investList-${g.id}`);
     if (!host) return;
-    const ward = activeDtScope();
+    if (onlyTab === INVEST_TAB_ALL) return;
     const items = all
       .filter(p => p.dtGroup === g.id && placeMatchesScope(p, ward))
       .sort((a, b) => String(a.title).localeCompare(String(b.title), 'vi'));
-    if (g.id === 'dvtm') {
-      paintDvtmList(host, items);
-      return;
-    }
     host.innerHTML = items.length
-      ? items.map((p, i) => investRow(p, i + 1)).join('')
+      ? investTableHtml(items, g.id, 1)
       : (pack || sheetRows.length
         ? `<div class="project-empty">${ward ? `Không có dự án tại ${escapeHtml(ward)}.` : 'Chưa có đồ án.'}</div>`
         : '');
   });
   if (scroller) scroller.scrollTop = y;
   if (opts.counts !== false) refreshHint();
-  syncInvestLegendBoxes();
 }
 
 /** Gộp nhiều lần đổi tab / tick ẩn hiện thành một lần vẽ lớp trong khung hình kế tiếp. */
@@ -2115,24 +2736,27 @@ function queueInvestDraw() {
   });
 }
 
+/** Pan/zoom: chỉ vẽ lại khi tập ranh trong khung đổi (cull viewport). */
+function scheduleInvestForView() {
+  if (!visible || !pack) return;
+  clearTimeout(investViewTimer);
+  investViewTimer = setTimeout(() => {
+    investViewTimer = 0;
+    if (visible && pack) redrawMaps();
+  }, 120);
+}
+
 async function ensureInvestList() {
-  INVEST_GROUPS.forEach(g => {
-    const host = $(`investList-${g.id}`);
+  const hosts = [$(`investList-${INVEST_TAB_ALL}`), ...INVEST_GROUPS.map(g => $(`investList-${g.id}`))];
+  hosts.forEach(host => {
     if (host && !pack) host.innerHTML = '<div class="project-empty">Đang tải danh sách.</div>';
   });
-  const cold = !pack;
   try { await loadPack(); } catch { /* loadPack đã báo */ }
   if (!pack) {
-    INVEST_GROUPS.forEach(g => {
-      const host = $(`investList-${g.id}`);
+    hosts.forEach(host => {
       if (host) host.innerHTML = '<div class="project-empty">Chưa có đồ án.</div>';
     });
     return;
-  }
-  // Chỉ cập nhật % khi meter còn mở (setVisible sẽ đóng sau khi vẽ bản đồ).
-  if (cold && loadMeter) {
-    showInvestLoad(78, 'Đang dựng danh sách…');
-    await yieldUi();
   }
   paintInvestList();
 }
@@ -2157,8 +2781,55 @@ export async function ensureInvestCatalogLoaded() {
   return listInvestCatalogItems();
 }
 
+/** Mở trục F: bật lớp + nạp sheet/ranh. Gọi từ showAxis/goMag (không chỉ qh:axis-tab). */
+export function ensureDauTuAxis() {
+  ensureInvestOn();
+  void ensureInvestList();
+}
+
+/**
+ * Admin ghi dự án mới (thường từ phác thảo) vào nhóm Đang nghiên cứu.
+ * Ghi GCS rồi gắn ranh vào pack cục bộ (không chờ soft-refresh CDN).
+ */
+export async function createInvestFromSketch({ name, geometry, fields = {} } = {}) {
+  if (!isAdmin()) throw new Error('Chỉ quản trị mới ghi được dự án từ phác thảo');
+  const key = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!key) throw new Error('Cần nhập tên dự án');
+  if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon')) {
+    throw new Error('Cần ít nhất một vùng (đa giác hoặc vòng tròn) để làm ranh');
+  }
+  const packet = { ...fields, 'Tên dự án': key };
+  if (!packet['Nguồn']) packet['Nguồn'] = 'Phác thảo';
+  const groupId = 'dangnghien';
+  await postInvestSave({ key, match: '', fields: packet, groupId, geometry });
+  try { await loadPack(); } catch { /* loadPack đã toast; vẫn gắn cục bộ nếu pack có */ }
+  // Cho soft-refresh chạy lại sau khi vừa ghi GCS (tránh bản pack cũ che ranh mới).
+  softRefreshStarted = false;
+  try { await softRefreshInvest(); } catch { /* giữ inject cục bộ */ }
+  if (!Array.isArray(sheetRows)) sheetRows = [];
+  if (!Array.isArray(pack)) pack = [];
+  let row = sheetRows.find(r => r && (r._alias === key || sheetProjectName(r) === key));
+  if (!row) {
+    row = { ...packet, _alias: key, _groupId: groupId };
+    sheetRows.push(row);
+  } else {
+    Object.keys(row).forEach(k => { if (!String(k).startsWith('_')) delete row[k]; });
+    Object.assign(row, packet);
+    row._alias = key;
+    row._groupId = groupId;
+  }
+  attachAdminBoundaries(pack, sheetRows, [{ key, match: '', geometry }]);
+  rebuildSheetOnly(pack, sheetRows);
+  paintInvestList();
+  if (visible) redrawMaps();
+  document.dispatchEvent(new CustomEvent('qh:invest-data'));
+  const feature = pack.find(f => f.properties?._adminKey === key || f.properties?._key === `admin:${key}`);
+  const id = feature?.properties?._key || `admin:${key}`;
+  await focusInvest(id);
+  return { key, groupId, id };
+}
+
 export async function focusInvest(id) {
-  investHidden.delete(id);
   investOpen.add(id);
   investPicked = id;
   let features;
@@ -2166,14 +2837,14 @@ export async function focusInvest(id) {
   const p = projectList(features).find(item => projectKey(item) === id);
   paintInvestList();
   if (!p) return;
-  if (p.dtGroup && p.dtGroup !== activeDtTab()) {
+  // Đang xem «Toàn bộ»: giữ tab; chỉ nhảy nhóm khi đang lọc một nhóm cụ thể.
+  if (p.dtGroup && !isAllTab() && p.dtGroup !== activeDtTab()) {
     const sel = $('dtGroupPick');
     if (sel) {
       sel.value = p.dtGroup;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
-  if (p.dtGroup === 'dvtm' && p.dvtmSub) dvtmFoldOpen.add(p.dvtmSub);
   const box = $('chk_invest');
   if (box && !box.checked) {
     box.checked = true;
@@ -2191,40 +2862,40 @@ async function setVisible(on) {
   if (!map) return;
   if (!visible) {
     closeCard();
+    clearTimeout(investViewTimer);
+    investViewTimer = 0;
     leftGroup?.remove();
     leftGroup = null;
     rightGroup?.remove();
     rightGroup = null;
+    if (map) drawSigByMap.delete(map);
+    if (planMap) drawSigByMap.delete(planMap);
+    clearPendingBoundLayers();
     return;
   }
-  const cold = !pack;
   const needDraw = !leftGroup;
   let features;
   try { features = await loadPack(); } catch { return; }
   if (!visible || token !== drawToken || !features) return;
-  if (cold || needDraw) {
-    ensureLoadMeter();
-    showInvestLoad(80, 'Đang dựng danh sách…');
-    await yieldUi();
-  }
+  await loadPendingBoundIndex();
+  if (!visible || token !== drawToken) return;
   paintInvestList();
   if (!visible || token !== drawToken) return;
   if (needDraw) {
-    ensureLoadMeter();
-    showInvestLoad(88, 'Đang vẽ ranh trên bản đồ…');
-    await yieldUi();
-    if (!visible || token !== drawToken) return;
     if (!leftGroup) leftGroup = drawOn(map, features);
     if (planMapLive() && !rightGroup) rightGroup = drawOn(planMap, features);
   } else if (planMapLive() && !rightGroup) {
     rightGroup = drawOn(planMap, features);
   }
-  if (cold || needDraw) finishInvestLoad(true);
+  redrawPendingBounds();
 }
 
 export function initInvestLayer() {
   if (!map) return;
   fillDtScopePick();
+  [map, planMap].filter(Boolean).forEach(m => {
+    m.on('moveend zoomend', scheduleInvestForView);
+  });
   document.addEventListener('qh-dock-card', (e) => { if (e.detail !== 'invest') closeCard(); });
   document.addEventListener('auth:change', () => {
     if (ready) void flushPending();
@@ -2261,37 +2932,9 @@ export function initInvestLayer() {
     }
   });
   $('chk_invest')?.addEventListener('change', (e) => setVisible(e.target.checked));
-  document.addEventListener('change', (e) => {
-    const group = e.target?.closest?.('[data-invest-legend-group]');
-    const sub = !group && e.target?.closest?.('[data-invest-legend-sub]');
-    if (group) applyInvestLegendToggle('group', group.dataset.investLegendGroup, group.checked);
-    else if (sub) applyInvestLegendToggle('sub', sub.dataset.investLegendSub, sub.checked);
-  });
   const listHost = $('dtList');
   listHost?.addEventListener('click', (e) => {
     if (!e.target.closest('.invest-tab-list')) return;
-    const fold = e.target.closest('[data-dvtm-fold]');
-    if (fold) {
-      const id = fold.dataset.dvtmFold;
-      if (dvtmFoldOpen.has(id)) dvtmFoldOpen.delete(id);
-      else dvtmFoldOpen.add(id);
-      paintInvestList({ tab: 'dvtm', counts: false });
-      return;
-    }
-    const eye = e.target.closest('[data-dvtm-eye]');
-    if (eye) {
-      const id = eye.dataset.dvtmEye;
-      const items = projectList().filter(p => p.dtGroup === 'dvtm' && p.dvtmSub === id);
-      const on = !dvtmSubMapOn(id, items);
-      setDvtmSubMap(id, on);
-      if (on) dvtmFoldOpen.add(id);
-      if (on && !$('chk_invest')?.checked) {
-        $('chk_invest').checked = true;
-        $('chk_invest').dispatchEvent(new Event('change', { bubbles: true }));
-      } else queueInvestDraw();
-      paintInvestList({ tab: 'dvtm', counts: false });
-      return;
-    }
     const expand = e.target.closest('[data-invest-expand]');
     if (expand) {
       e.preventDefault();
@@ -2303,21 +2946,6 @@ export function initInvestLayer() {
       e.preventDefault();
       focusInvest(focus.dataset.investFocus);
     }
-  });
-  listHost?.addEventListener('change', (e) => {
-    const box = e.target.closest('[data-invest]');
-    if (!box) return;
-    const id = box.dataset.invest;
-    if (box.checked) investHidden.delete(id);
-    else investHidden.add(id);
-    box.closest('.project-row')?.classList.toggle('is-off', !box.checked);
-    syncInvestLegendBoxes();
-    if (box.checked && !$('chk_invest')?.checked) {
-      $('chk_invest').checked = true;
-      $('chk_invest').dispatchEvent(new Event('change', { bubbles: true }));
-      return;
-    }
-    queueInvestDraw();
   });
   document.addEventListener('qh:dt-tab', () => {
     ensureInvestOn();
@@ -2335,10 +2963,13 @@ export function initInvestLayer() {
   });
   document.addEventListener('qh:axis-tab', (e) => {
     if (e.detail?.id === 'dautu') {
-      // Hiện % ngay khi chọn F, trước khi fetch/vẽ (tránh “không thấy gì” vì UI bị đóng băng).
-      primeInvestLoad();
-      ensureInvestOn();
-      ensureInvestList();
+      ensureDauTuAxis();
+      return;
+    }
+    // Đang kiểm tra QH (QHCT/QHPK/QHC): giữ thẻ dự án, kéo lại trục F nếu bị kéo sang B.
+    const planBox = $('investCard')?.querySelector('.invest-plan');
+    if (card && planBox && !planBox.hidden) {
+      ensureDauTuPane();
       return;
     }
     // Bảng thông tin chỉ gắn panel F — đổi trục thì đóng.
@@ -2346,7 +2977,6 @@ export function initInvestLayer() {
   });
   document.addEventListener('qh:dt-counts', () => paintDtCounts());
   if (document.querySelector('#layerPaneDauTu:not([hidden])')) {
-    ensureInvestOn();
-    ensureInvestList();
+    ensureDauTuAxis();
   } else if ($('chk_invest')?.checked) setVisible(true);
 }

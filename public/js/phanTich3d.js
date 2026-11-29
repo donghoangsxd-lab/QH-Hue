@@ -2,7 +2,7 @@
 // Chiều cao đùn bằng mét từ data/gba/bldg-hf.bin (làm tròn 0,5 m). Số tầng = round(h / 4).
 // Tháp bị GBA lọc hoặc ước thấp nằm ở bldg-overrides.geojson (draw).
 // parts: khối đế và tháp, min_height / height là mét thật, số tầng là số công bố, không trần.
-// Khối mặc định: tường be, mái đậm hơn. Màu theo số tầng (1-2, 3-5, 6-10, 11-50, trên 50 vẫn nhóm trên) chỉ khi Tách lớp hoặc bật «Màu theo tầng».
+// Khối mặc định: tường trắng clay, mái xám. Công trình công cộng tô màu nhóm (kể cả khi Gộp). Màu theo tầng khi bật «Màu theo tầng».
 // Dân phường không nhân theo diện tích ô.
 
 import { withAssetVersion } from './gbaVersion.js';
@@ -29,9 +29,9 @@ const OVERPASS = [
 const CLASS_NAME = ['1-2 tầng', '3-5 tầng', '6-10 tầng', '11-50 tầng'];
 const VOLUME_FILL = [[255, 237, 213, 235], [253, 186, 116, 240], [234, 88, 12, 242], [154, 52, 18, 248]];
 const VOLUME_ROOF = [[214, 176, 140, 248], [196, 124, 62, 250], [160, 52, 8, 250], [98, 32, 12, 252]];
-export const WALL = [214, 204, 188, 240];
-export const ROOF = [128, 114, 98, 252];
-const EDGE = [72, 60, 50, 230];
+export const WALL = [248, 250, 252, 240];
+export const ROOF = [148, 163, 184, 252];
+const EDGE = [100, 116, 139, 220];
 const EDGE_FLOOR = [78, 32, 16, 220];
 export const OPEN_CAMERA = { rotationX: 42, rotationOrbit: -50 };
 // Flat color, không giả lập ánh sáng/bóng đổ. Preset chỉ còn màu nền CSS và đĩa khi tách lớp.
@@ -45,9 +45,25 @@ export const LIGHT_PRESETS = {
     }
   }
 };
-const GOOGLE_SAT = (s, z, x, y) => `https://mt${s}.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${z}`;
-const GOOGLE_LBL = (s, z, x, y) => `https://mt${s}.google.com/vt/lyrs=h&hl=vi&x=${x}&y=${y}&z=${z}`;
+// scale=2 → ô 512 px (sắc hơn ~1 cấp zoom, không thêm số request).
+const GOOGLE_SAT = (s, z, x, y) => `https://mt${s}.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${z}&scale=2`;
+const SAT_TILE_PX = 512;
+const SAT_MAX_TILES = 100;
+const SAT_MAX_CANVAS = 4096;
 const EDGE_VOLUME_CAP = 900;
+/** Từ bán kính này (hoặc pointer coarse): bỏ mái/cạnh khối, giản PathLayer lô. */
+const LOD_RADIUS_M = 500;
+/** Trần tán cây procedural (ScatterplotLayer), không mesh. */
+const TREE_CAP_MAX = 220;
+/** Lộ giới «đủ rộng» theo QH Huế (residential trở lên sau sàn width). */
+const STREET_TREE_MIN_W = 13.5;
+/** Ngưỡng trồng ven đường (m): living_street 7,5 trở lên — khớp hàng cây trên ảnh vệ tinh. */
+const STREET_TREE_PLANT_W = 7.5;
+/** Không trồng trong bán kính này quanh nút giao (≥2 đường gặp nhau). */
+const JUNCTION_CLEAR_M = 14;
+/** Gom đỉnh đường cùng cụm nếu cách nhau ≤ khoảng này (m). */
+const JUNCTION_JOIN_M = 6;
+const INFRA_LOT_DRAW_CAP = 40;
 const GLOW_STEPS = 4;
 const USE_FILL = {
   'Đất ở': [214, 150, 230, 240],
@@ -64,17 +80,36 @@ const PLATE = 3;
 const LIFT = { links: 0, uses: 1100, voids: 2200, volumes: 3300 };
 const FOV_Y = 36;
 const WHITE_BLOCK = [248, 250, 252, 232];
-let floorTint = false;
+function hexRgba(hex, a = 255) {
+  const s = String(hex || '').replace('#', '');
+  if (s.length !== 6) return [56, 189, 248, a];
+  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16), a];
+}
+/** Mặc định bật «Màu theo tầng» khi mở 3D. */
+let floorTint = true;
+/** Màu khớp chú giải quy hoạch / BUFFER_COLORS (TT16). */
 const FACILITY = {
-  park: { label: 'Công viên', color: [22, 163, 74, 248], glow: [74, 222, 128], walk: 500, rank: 0 },
-  school: { label: 'Trường học', color: [217, 119, 6, 248], glow: [245, 158, 11], walk: 500, rank: 1 },
-  health: { label: 'Y tế', color: [220, 38, 38, 248], glow: [248, 113, 113], walk: 700, rank: 2 },
-  market: { label: 'Chợ', color: [202, 138, 4, 248], glow: [250, 204, 21], walk: 500, rank: 3 },
-  culture: { label: 'Văn hóa', color: [126, 34, 206, 248], glow: [192, 132, 252], walk: 600, rank: 4 },
-  parking: { label: 'Bãi đỗ', color: [29, 78, 216, 248], glow: [96, 165, 250], walk: 350, rank: 5 },
-  bus: { label: 'Xe buýt', color: [3, 105, 161, 248], glow: [56, 189, 248], walk: 400, rank: 6 }
+  park: { label: 'Công viên', color: hexRgba('#66cc00', 248), glow: [102, 204, 0], walk: 500, rank: 0, code: '1-CV' },
+  school_mn: { label: 'Mầm non', color: hexRgba('#ff8f70', 248), glow: [255, 143, 112], walk: 500, rank: 1, code: '3-MN' },
+  school_th: { label: 'Tiểu học', color: hexRgba('#e25b48', 248), glow: [226, 91, 72], walk: 500, rank: 2, code: '4-TH' },
+  school_thcs: { label: 'THCS', color: hexRgba('#994c4c', 248), glow: [153, 76, 76], walk: 500, rank: 3, code: '5-THCS' },
+  school_thpt: { label: 'THPT', color: hexRgba('#992600', 248), glow: [153, 38, 0], walk: 700, rank: 4, code: '6-THPT' },
+  health: { label: 'Y tế', color: hexRgba('#ff00bf', 248), glow: [255, 0, 191], walk: 700, rank: 5, code: '7-YT' },
+  culture: { label: 'Văn hóa', color: hexRgba('#cc667f', 248), glow: [204, 102, 127], walk: 600, rank: 6, code: '8-VH' },
+  market: { label: 'Chợ / TMDV', color: hexRgba('#cc0000', 248), glow: [204, 0, 0], walk: 500, rank: 7, code: '9-TM' },
+  parking: { label: 'Bãi đỗ', color: hexRgba('#4d4d99', 248), glow: [77, 77, 153], walk: 350, rank: 8, code: '2-BDX' },
+  bus: { label: 'Xe buýt', color: hexRgba('#00e5ff', 248), glow: [0, 229, 255], walk: 400, rank: 9, code: '13-BUS' },
+  pccc: { label: 'PCCC', color: hexRgba('#739900', 248), glow: [115, 153, 0], walk: 500, rank: 10, code: '10-PCCC' },
+  nt: { label: 'Nhà tang lễ', color: hexRgba('#5b5b5b', 248), glow: [91, 91, 91], walk: 500, rank: 11, code: '11-NT' },
+  csd: { label: 'CSD chưa dùng', color: hexRgba('#f08c00', 248), glow: [240, 140, 0], walk: 400, rank: 12, code: '12-CSD' },
+  noxh: { label: 'NOXH', color: hexRgba('#fab005', 248), glow: [250, 176, 5], walk: 500, rank: 13, code: '14-NOXH' }
 };
-const FAC_COUNT_IDS = ['park', 'school', 'health', 'market', 'culture', 'parking', 'bus'];
+const FAC_COUNT_IDS = [
+  'park', 'school_mn', 'school_th', 'school_thcs', 'school_thpt',
+  'health', 'culture', 'market', 'parking', 'bus', 'pccc', 'nt', 'csd', 'noxh'
+];
+/** OSM amenity school → cấp mặc định tiểu học khi không tách được. */
+const SCHOOL_FAC_IDS = new Set(['school_mn', 'school_th', 'school_thcs', 'school_thpt']);
 const TOWER_PIN_M = 48;
 /** Ghim đỏ kiểu Google — tip neo đáy icon, đặt trên đỉnh tháp. */
 let TOWER_PIN_URL = '';
@@ -110,14 +145,9 @@ function towerPinsOf(volumes) {
     .filter((v) => v.h >= TOWER_PIN_M || (v.partLabel && /Tháp/i.test(String(v.partLabel))))
     .map((v) => {
       const c = centroid(v.rings[0]);
-      return { position: [c[0], c[1], PLATE + (v.z0 || 0) + v.h + 2] };
+      // Z tương đối nóc; draw() cộng baseZ (sat ≈ 0, không sat = PLATE).
+      return { position: [c[0], c[1], (v.z0 || 0) + v.h + 2] };
     });
-}
-
-function hexRgba(hex, a = 255) {
-  const s = String(hex || '').replace('#', '');
-  if (s.length !== 6) return [56, 189, 248, a];
-  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16), a];
 }
 
 function lightenRgb(rgb, t = 0.35) {
@@ -127,7 +157,7 @@ function lightenRgb(rgb, t = 0.35) {
     Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * t))
   ];
 }
-const AMENITY_RE = 'school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking';
+const AMENITY_RE = 'school|kindergarten|college|university|hospital|clinic|doctors|pharmacy|marketplace|supermarket|library|community_centre|theatre|arts_centre|cinema|parking|fire_station';
 const SEARCH_M = 2000;
 const HEIGHT_LIM = 160;
 
@@ -159,8 +189,53 @@ const ROAD_COLOR = {
   rail: [120, 86, 150, 230],
   water: [96, 176, 214, 220]
 };
-const ROAD_WIDTH = { truc: 16, khuvuc: 11, tertiary: 8, noibo: 4.2, xedap: 2.4, dibo: 2, rail: 5, water: 4 };
+/**
+ * Lộ giới mặc định theo QH đô thị Huế (không lấy bề rộng «làn hẹp» kiểu châu Âu).
+ * residential/unclassified thường vẫn 13,5 m; living_street/service mới là ngõ hẹp.
+ */
+const ROAD_WIDTH = { truc: 36, khuvuc: 22.5, tertiary: 13.5, noibo: 13.5, xedap: 3, dibo: 2.5, rail: 5, water: 4 };
+/** Override theo đúng tag highway OSM — tách ngõ hẹp khỏi residential. */
+const HIGHWAY_WIDTH = {
+  motorway: 40, motorway_link: 22, trunk: 36, trunk_link: 22,
+  primary: 36, primary_link: 22,
+  secondary: 22.5, secondary_link: 15,
+  tertiary: 13.5, tertiary_link: 11.5,
+  unclassified: 13.5, residential: 13.5,
+  living_street: 7.5, service: 5.5,
+  cycleway: 3, pedestrian: 4, footway: 2.5, path: 2, steps: 2
+};
 const ARROW_RANK = new Set(['truc', 'khuvuc', 'tertiary']);
+
+/** highway xe chạy đô thị — không để tag width OSM hẹp kéo dưới ngưỡng trồng cây phố. */
+const DRIVE_FLOOR_HW = new Set([
+  'motorway', 'motorway_link', 'trunk', 'trunk_link',
+  'primary', 'primary_link', 'secondary', 'secondary_link',
+  'tertiary', 'unclassified', 'residential'
+]);
+
+/** Lộ giới (m): ưu tiên tag width → lanes → HIGHWAY_WIDTH → ROAD_WIDTH[rank]; sàn 13,5 m cho đường xe chạy Huế. */
+export function roadWidthMeters(tags = {}, rank = null) {
+  const hw = String(tags.highway || '');
+  const raw = tags.width != null ? String(tags.width) : (tags['width:carriageway'] != null ? String(tags['width:carriageway']) : '');
+  const fromTag = Number(String(raw).replace(',', '.').replace(/[^\d.]/g, ''));
+  let w = 0;
+  if (Number.isFinite(fromTag) && fromTag >= 2 && fromTag <= 80) w = fromTag;
+  else {
+    const lanes = Number(tags.lanes);
+    if (Number.isFinite(lanes) && lanes >= 1 && lanes <= 12) {
+      // Làn ~3,5 m + vỉa hè hai bên tối thiểu ~3 m (đường đô thị VN).
+      w = Math.max(STREET_TREE_MIN_W, lanes * 3.5 + 6);
+    } else if (hw && HIGHWAY_WIDTH[hw] != null) w = HIGHWAY_WIDTH[hw];
+    else if (rank && ROAD_WIDTH[rank] != null) w = ROAD_WIDTH[rank];
+  }
+  // Tag width OSM thường ghi lòng đường hẹp (6–9 m) — không ghi đè lộ giới mặc định Huế.
+  // Giữ living_street / service / tertiary_link / đi bộ dưới ngưỡng trồng cây.
+  if (DRIVE_FLOOR_HW.has(hw) && w > 0 && w < STREET_TREE_MIN_W) {
+    const def = HIGHWAY_WIDTH[hw] != null ? HIGHWAY_WIDTH[hw] : STREET_TREE_MIN_W;
+    return Math.max(def, STREET_TREE_MIN_W);
+  }
+  return w;
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -417,16 +492,29 @@ function loadTileImage(url) {
   });
 }
 
-/** Ghép vệ tinh Google + lớp tem (tên đường, công trình) thành hai ảnh nền phẳng. */
+/** Ghép vệ tinh Google (lyrs=s, không nhãn POI). Tên đường lấy từ OSM TextLayer. */
 export async function composeGoogleGround(lat, lng, r, origin) {
-  const z = r <= 250 ? 18 : r <= 500 ? 17 : 16;
-  const tiles = tilesFor(lat, lng, r * 1.08, z);
-  if (!tiles.length || tiles.length > 36) return null;
+  // Zoom cao khi bán kính nhỏ–trung; r lớn vẫn cố z17+. Hạ z nếu quá nhiều ô.
+  let z = r <= 250 ? 19 : r <= 500 ? 18 : 17;
+  let tiles = tilesFor(lat, lng, r * 1.08, z);
+  while (tiles.length > SAT_MAX_TILES && z > 16) {
+    z -= 1;
+    tiles = tilesFor(lat, lng, r * 1.08, z);
+  }
+  if (!tiles.length || tiles.length > SAT_MAX_TILES) return null;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
+  let minTx = Infinity;
+  let maxTx = -Infinity;
+  let minTy = Infinity;
+  let maxTy = -Infinity;
   const cells = tiles.map(([tz, tx, ty], i) => {
+    if (tx < minTx) minTx = tx;
+    if (tx > maxTx) maxTx = tx;
+    if (ty < minTy) minTy = ty;
+    if (ty > maxTy) maxTy = ty;
     const [west, north] = tileCornerLngLat(tz, tx, ty);
     const [east, south] = tileCornerLngLat(tz, tx + 1, ty + 1);
     const corners = [
@@ -446,36 +534,31 @@ export async function composeGoogleGround(lat, lng, r, origin) {
   const spanX = maxX - minX;
   const spanY = maxY - minY;
   if (!(spanX > 1 && spanY > 1)) return null;
-  const px = Math.min(1024, Math.max(384, Math.round(Math.sqrt(cells.length) * 192)));
-  const scale = px / Math.max(spanX, spanY);
+  // Canvas theo lưới ô × 512 px (scale=2), kẹp SAT_MAX_CANVAS — tránh sqrt(n)*256 làm mất nét.
+  const nativeW = (maxTx - minTx + 1) * SAT_TILE_PX;
+  const nativeH = (maxTy - minTy + 1) * SAT_TILE_PX;
+  const fit = Math.min(1, SAT_MAX_CANVAS / Math.max(nativeW, nativeH));
+  const scale = (Math.max(nativeW, nativeH) * fit) / Math.max(spanX, spanY);
   const w = Math.max(2, Math.round(spanX * scale));
   const h = Math.max(2, Math.round(spanY * scale));
   const sat = document.createElement('canvas');
-  const lbl = document.createElement('canvas');
-  sat.width = lbl.width = w;
-  sat.height = lbl.height = h;
+  sat.width = w;
+  sat.height = h;
   const cs = sat.getContext('2d');
-  const cl = lbl.getContext('2d');
-  if (!cs || !cl) return null;
+  if (!cs) return null;
   await Promise.all(cells.map(async (cell) => {
     try {
-      const [imgS, imgL] = await Promise.all([
-        loadTileImage(GOOGLE_SAT(cell.sub, cell.tz, cell.tx, cell.ty)),
-        loadTileImage(GOOGLE_LBL(cell.sub, cell.tz, cell.tx, cell.ty))
-      ]);
+      const imgS = await loadTileImage(GOOGLE_SAT(cell.sub, cell.tz, cell.tx, cell.ty));
       const x0 = (toLocal(cell.west, cell.south, origin)[0] - minX) * scale;
       const y0 = (maxY - toLocal(cell.west, cell.north, origin)[1]) * scale;
       const x1 = (toLocal(cell.east, cell.south, origin)[0] - minX) * scale;
       const y1 = (maxY - toLocal(cell.west, cell.south, origin)[1]) * scale;
-      const tw = Math.max(1, x1 - x0);
-      const th = Math.max(1, y1 - y0);
-      cs.drawImage(imgS, x0, y0, tw, th);
-      cl.drawImage(imgL, x0, y0, tw, th);
+      cs.drawImage(imgS, x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
     } catch (err) { /* bỏ ô lỗi */ }
   }));
   return {
     sat,
-    labels: lbl,
+    labels: null,
     bounds: [minX, minY, maxX, maxY]
   };
 }
@@ -494,9 +577,22 @@ function directTiles() {
   return (host === 'localhost' || host === '127.0.0.1') && (port === '5500' || port === '5501' || port === '8080' || port === '8000');
 }
 
-function osmDated(data) {
-  return data && Array.isArray(data.elements) && /^\d{4}-\d{2}-\d{2}/.test(String((data.osm3s || {}).timestamp_osm_base || ''));
+function osmHasMapFeatures(data) {
+  return (data.elements || []).some((el) => {
+    const t = el && el.tags;
+    return t && (t.highway || t.railway || t.waterway || t.leisure || t.landuse || t.natural || t.amenity || t.place);
+  });
 }
+
+function osmDated(data) {
+  if (!data || !Array.isArray(data.elements)) return false;
+  // Overpass hay trả 200 + remark timeout + elements rỗng — không coi là bản đồ hợp lệ.
+  if (data.remark) return false;
+  if (!/^\d{4}-\d{2}-\d{2}/.test(String((data.osm3s || {}).timestamp_osm_base || ''))) return false;
+  return osmHasMapFeatures(data);
+}
+
+export { osmDated, osmHasMapFeatures };
 
 function byteSource(url) {
   let whole = null;
@@ -785,24 +881,240 @@ function collectNodes(lines, r) {
   return nodes.slice(0, 48);
 }
 
-function scatterTrees(rings, r, cap) {
+/** Trần số tán cây theo bán kính: min(TREE_CAP_MAX, floor(r/4)). */
+export function treeCap(r) {
+  const n = Math.floor(Number(r) / 4);
+  return Math.min(TREE_CAP_MAX, Number.isFinite(n) && n > 0 ? n : 0);
+}
+
+export { STREET_TREE_MIN_W, STREET_TREE_PLANT_W, JUNCTION_CLEAR_M };
+
+function nearAnyPoint(x, y, points, clearM) {
+  for (let i = 0; i < (points || []).length; i++) {
+    const p = points[i];
+    if (Math.hypot(x - p[0], y - p[1]) < clearM) return true;
+  }
+  return false;
+}
+
+/** Giao điểm hai đoạn AB × CD (null nếu không cắt trong đoạn). */
+function segmentCrossing(a, b, c, d) {
+  const ax = b[0] - a[0];
+  const ay = b[1] - a[1];
+  const bx = d[0] - c[0];
+  const by = d[1] - c[1];
+  const den = ax * by - ay * bx;
+  if (Math.abs(den) < 1e-9) return null;
+  const cx = c[0] - a[0];
+  const cy = c[1] - a[1];
+  const t = (cx * by - cy * bx) / den;
+  const u = (cx * ay - cy * ax) / den;
+  if (t < -0.02 || t > 1.02 || u < -0.02 || u > 1.02) return null;
+  return [a[0] + t * ax, a[1] + t * ay];
+}
+
+/** Tâm nút giao: cụm đỉnh ≥2 đường, hoặc giao cắt hình học giữa hai đường. */
+export function collectRoadJunctions(roads = [], joinM = JUNCTION_JOIN_M) {
+  const samples = [];
+  (roads || []).forEach((road, ri) => {
+    const path = road && road.path;
+    if (!path || path.length < 2) return;
+    for (let i = 0; i < path.length; i++) {
+      samples.push({ x: path[i][0], y: path[i][1], ri });
+    }
+  });
+  const junctions = [];
+  const used = new Set();
+  for (let i = 0; i < samples.length; i++) {
+    if (used.has(i)) continue;
+    const hit = new Set([samples[i].ri]);
+    let sx = samples[i].x;
+    let sy = samples[i].y;
+    let n = 1;
+    for (let j = i + 1; j < samples.length; j++) {
+      if (used.has(j)) continue;
+      if (Math.hypot(samples[j].x - samples[i].x, samples[j].y - samples[i].y) > joinM) continue;
+      used.add(j);
+      hit.add(samples[j].ri);
+      sx += samples[j].x;
+      sy += samples[j].y;
+      n += 1;
+    }
+    if (hit.size >= 2) junctions.push([sx / n, sy / n]);
+  }
+  // OSM thường không lặp đỉnh tại ngã tư nếu cắt giữa đoạn — bắt giao hình học.
+  const list = (roads || []).filter((road) => road && road.path && road.path.length >= 2);
+  for (let i = 0; i < list.length; i++) {
+    const pa = list[i].path;
+    for (let j = i + 1; j < list.length; j++) {
+      const pb = list[j].path;
+      for (let ia = 1; ia < pa.length; ia++) {
+        for (let ib = 1; ib < pb.length; ib++) {
+          const hit = segmentCrossing(pa[ia - 1], pa[ia], pb[ib - 1], pb[ib]);
+          if (!hit) continue;
+          if (!nearAnyPoint(hit[0], hit[1], junctions, joinM)) junctions.push(hit);
+        }
+      }
+    }
+  }
+  return junctions;
+}
+
+const SKIP_TREE_RANK = new Set(['xedap', 'dibo', 'rail', 'water']);
+
+/** Đường được trồng cây phố: bỏ đi bộ/xe đạp/rail/sông; noibo/living_street khi ≥ PLANT_W; service hẹp loại. */
+export function isPlantableStreet(road) {
+  if (!road || !road.path || road.path.length < 2) return false;
+  const rank = road.rank;
+  if (rank && SKIP_TREE_RANK.has(rank)) return false;
+  const w = Number(road.width) || 0;
+  if (rank === 'truc' || rank === 'khuvuc' || rank === 'tertiary') return true;
+  return w >= STREET_TREE_PLANT_W;
+}
+
+function treeDot(x, y, salt, source) {
+  // Bán kính tán đủ lớn để thấy khi camera vòng 500–800 m (3–4 m gần như chấm).
+  return {
+    position: [x, y],
+    radius: 9.5 + (salt % 4) * 1.6,
+    color: salt % 2 ? [46, 178, 72, 250] : [28, 150, 58, 250],
+    source: source === 'street' ? 'street' : 'park'
+  };
+}
+
+export function treeStats(trees = []) {
+  let street = 0;
+  let park = 0;
+  for (const t of trees || []) {
+    if (t && t.source === 'street') street += 1;
+    else park += 1;
+  }
+  return { street, park, total: street + park };
+}
+
+export function pathLengthMeters(path) {
+  if (!path || path.length < 2) return 0;
+  let n = 0;
+  for (let i = 1; i < path.length; i++) {
+    n += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  }
+  return n;
+}
+
+/** Đường sát công viên/vùng xanh (≤ maxDist m tới đỉnh ring hoặc nằm trong ring). */
+function roadNearGreen(road, rings, maxDist = 35) {
+  const path = road && road.path;
+  if (!path || path.length < 2 || !(rings || []).length) return false;
+  for (let i = 0; i < path.length; i++) {
+    const p = path[i];
+    for (const ring of rings) {
+      if (!ring || ring.length < 3) continue;
+      if (pointInRing(p, ring)) return true;
+      for (let j = 0; j < ring.length; j++) {
+        if (Math.hypot(p[0] - ring[j][0], p[1] - ring[j][1]) <= maxDist) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Tán cây: đường xe trước (ưu tiên tuyến bao công viên), skip nút giao, rồi tree_row, rồi công viên.
+ */
+export function scatterTrees(rings, r, cap, roads = [], treeRows = []) {
   const out = [];
-  if (!rings.length) return out;
-  const step = 22;
+  const limit = Math.max(0, Math.min(TREE_CAP_MAX, Number(cap) || 0));
+  if (limit < 1) return out;
+  const rMax2 = (r - 6) * (r - 6);
   let salt = 1;
-  for (let y = -r + 14; y <= r - 14 && out.length < cap; y += step) {
-    for (let x = -r + 14; x <= r - 14 && out.length < cap; x += step) {
-      salt += 1;
-      const jx = x + Math.sin(salt * 12.989) * 9;
-      const jy = y + Math.cos(salt * 78.233) * 9;
-      if (jx * jx + jy * jy > (r - 8) * (r - 8)) continue;
-      if (!rings.some((ring) => pointInRing([jx, jy], ring))) continue;
-      out.push({
-        x: jx,
-        y: jy,
-        r: 8 + (salt % 4) * 2.4,
-        shade: salt % 2 ? [70, 160, 72, 255] : [48, 130, 58, 255]
-      });
+  // 1) Ven đường trước — ~72% trần; ưu tiên đường bao quanh công viên rồi lộ giới/dài.
+  const plantRoads = (roads || [])
+    .filter(isPlantableStreet)
+    .map((road) => ({
+      road,
+      len: pathLengthMeters(road.path),
+      nearGreen: roadNearGreen(road, rings) ? 1 : 0
+    }))
+    .sort((a, b) => (b.nearGreen - a.nearGreen) || (b.road.width - a.road.width) || (b.len - a.len))
+    .map((row) => row.road);
+  const junctions = collectRoadJunctions(plantRoads);
+  const push = (x, y, source) => {
+    if (out.length >= limit) return false;
+    if (x * x + y * y > rMax2) return true;
+    // Cây phố không đặt trong nút giao — tránh tán giữa ngã tư.
+    if (source === 'street' && nearAnyPoint(x, y, junctions, JUNCTION_CLEAR_M)) return true;
+    out.push(treeDot(x, y, salt, source));
+    salt += 1;
+    return true;
+  };
+  const plantAlong = (path, width, stepM, sideM, budget, bothSides, source) => {
+    if (!path || path.length < 2) return;
+    let acc = 0;
+    // Lề ≈ mép lòng đường (0,42×lộ giới), kẹp 3,5–10 m — bám hàng cây trên sat, không đẩy vào giữa lô.
+    const side = sideM != null ? sideM : Math.min(10, Math.max(3.5, (width || 8) * 0.42));
+    const sides = bothSides === false ? [1] : (side === 0 ? [0] : [1, -1]);
+    for (let i = 1; i < path.length && out.length < budget; i++) {
+      const a = path[i - 1];
+      const b = path[i];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const px = -uy;
+      const py = ux;
+      // Đoạn ngắn: điểm đầu 1,5 m — trước đây 0,3×step khiến part < 4 m không có cây.
+      let t = acc > 0 ? stepM - acc : Math.min(stepM * 0.3, 1.5);
+      while (t < len && out.length < budget) {
+        for (const s of sides) {
+          if (out.length >= budget) break;
+          push(a[0] + ux * t + px * side * s, a[1] + uy * t + py * side * s, source);
+        }
+        t += stepM;
+      }
+      acc = (acc + len) % stepM;
+    }
+  };
+  const streetBudget = plantRoads.length
+    ? Math.min(limit, Math.max(40, Math.floor(limit * 0.72)))
+    : 0;
+  for (const road of plantRoads) {
+    if (out.length >= streetBudget) break;
+    const w = Math.max(road.width || STREET_TREE_PLANT_W, STREET_TREE_PLANT_W);
+    const stepM = w >= 30 ? 14 : w >= 20 ? 12 : 10;
+    plantAlong(road.path, w, stepM, null, streetBudget, true, 'street');
+  }
+  // 2) tree_row OSM — phần budget phố còn lại (không trồng trước đường).
+  for (const row of treeRows || []) {
+    if (out.length >= streetBudget) break;
+    plantAlong(row.path, STREET_TREE_PLANT_W, 12, 0, streetBudget, false, 'street');
+  }
+  // 3) Công viên / vùng xanh — phần còn lại.
+  for (const ring of rings || []) {
+    if (out.length >= limit) break;
+    if (!ring || ring.length < 3) continue;
+    const c = centroid(ring);
+    if (pointInRing(c, ring)) push(c[0], c[1], 'park');
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const p of ring) {
+      if (p[0] < minX) minX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] > maxY) maxY = p[1];
+    }
+    const span = Math.sqrt(Math.max(1, (maxX - minX) * (maxY - minY)));
+    const step = Math.max(12, Math.min(26, span / 5));
+    for (let y = minY; y <= maxY && out.length < limit; y += step) {
+      for (let x = minX; x <= maxX && out.length < limit; x += step) {
+        salt += 1;
+        const jx = x + Math.sin(salt * 12.989) * (step * 0.22);
+        const jy = y + Math.cos(salt * 78.233) * (step * 0.22);
+        if (!pointInRing([jx, jy], ring)) continue;
+        push(jx, jy, 'park');
+      }
     }
   }
   return out;
@@ -821,18 +1133,80 @@ function voidKind(tags) {
   return null;
 }
 
+function schoolFacFromTags(tags) {
+  const amenity = tags.amenity || '';
+  const name = String(tags.name || tags['name:vi'] || '').toLowerCase();
+  if (amenity === 'kindergarten' || /mầm non|mam non|nhà trẻ|nha tre/.test(name)) return 'school_mn';
+  if (amenity === 'college' || amenity === 'university' || /đại học|dai hoc|cao đẳng|cao dang/.test(name)) return 'school_thpt';
+  if (/thcs|trung học cơ sở|trung hoc co so/.test(name)) return 'school_thcs';
+  if (/thpt|phổ thông|pho thong/.test(name)) return 'school_thpt';
+  if (/tiểu học|tieu hoc/.test(name)) return 'school_th';
+  if (amenity === 'school') return 'school_th';
+  return null;
+}
+
 function facilityKind(tags) {
   const amenity = tags.amenity || '';
-  if (['school', 'kindergarten', 'college', 'university'].includes(amenity)) return 'school';
+  const school = schoolFacFromTags(tags);
+  if (school) return school;
   if (['hospital', 'clinic', 'doctors', 'pharmacy'].includes(amenity)) return 'health';
   if (amenity === 'marketplace' || amenity === 'supermarket') return 'market';
   if (['library', 'community_centre', 'theatre', 'arts_centre', 'cinema'].includes(amenity)) return 'culture';
   if (amenity === 'parking') return 'parking';
+  if (amenity === 'fire_station') return 'pccc';
   if (tags.highway === 'bus_stop' || tags.public_transport === 'platform' || tags.public_transport === 'stop_position') return 'bus';
   return null;
 }
 
+/** Way đóng hoặc outer của relation multipolygon (out geom). */
+function osmGeomRings(el) {
+  if (!el) return [];
+  if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length > 1) return [el.geometry];
+  if (el.type === 'relation' && Array.isArray(el.members)) {
+    return el.members
+      .filter((m) => (m.role === 'outer' || !m.role) && Array.isArray(m.geometry) && m.geometry.length > 2)
+      .map((m) => m.geometry);
+  }
+  return [];
+}
+
+function nearestAmong(nearest, ids) {
+  let best = null;
+  for (const id of ids) {
+    const row = nearest?.[id];
+    if (!row) continue;
+    if (!best || row.dist < best.dist) best = row;
+  }
+  return best;
+}
+
+function isProofTrees() {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    return !!(q && (q.get('proofTrees') === '1' || q.get('proofTrees') === 'true'));
+  } catch (err) {
+    return false;
+  }
+}
+
+/** Chứng minh cây phố 3D: ?proofTrees=1 nạp fixture tĩnh (không phụ thuộc Overpass). */
+async function loadOsmProofFixture() {
+  try {
+    if (!isProofTrees()) return null;
+    const res = await fetch('/data/osm-3d-proof.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    // Fixture có ngày + highway; chấp nhận cả khi osmDated chặt (đồng bộ client).
+    if (osmDated(data) || (Array.isArray(data.elements) && data.elements.some((el) => el.tags && el.tags.highway))) {
+      return data;
+    }
+  } catch (err) { /* không có fixture */ }
+  return null;
+}
+
 async function loadOsm(place) {
+  const proof = await loadOsmProofFixture();
+  if (proof) return proof;
   try {
     const res = await fetch(`/api/osmClip?lat=${place.lat}&lng=${place.lng}&r=${place.r}`, { signal: AbortSignal.timeout(28000) });
     if (res.ok) {
@@ -856,10 +1230,15 @@ async function loadOsm(place) {
   };
   const c = `${circle.south},${circle.west},${circle.north},${circle.east}`;
   const s = `${search.south},${search.west},${search.north},${search.east}`;
+  // Đồng bộ với api/osmClip.js: relation multipolygon + tree_row.
   const query = `[out:json][timeout:8];(
 way["leisure"~"^(park|garden|nature_reserve|pitch)$"](${c});
 way["landuse"~"^(grass|meadow|recreation_ground|village_green|forest|orchard|reservoir|basin)$"](${c});
 way["natural"~"^(wood|water|wetland|grassland|scrub)$"](${c});
+way["natural"="tree_row"](${c});
+relation["type"="multipolygon"]["leisure"~"^(park|garden|nature_reserve)$"](${c});
+relation["type"="multipolygon"]["landuse"~"^(grass|meadow|recreation_ground|forest|orchard)$"](${c});
+relation["type"="multipolygon"]["natural"~"^(wood|scrub|grassland)$"](${c});
 way["place"="square"](${c});
 way["highway"="pedestrian"]["area"="yes"](${c});
 way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|pedestrian|footway|path|cycleway|steps)$"](${c});
@@ -1047,7 +1426,7 @@ export function parseHeightIndex(buf) {
   };
 }
 
-function buildModel(raw, origin, r, heights, floorPack) {
+export function buildModel(raw, origin, r, heights, floorPack) {
   const clip = circleRing(r, 48);
   const gaps = [];
   const volumes = [];
@@ -1156,47 +1535,55 @@ function buildModel(raw, origin, r, heights, floorPack) {
   const greenRings = [];
   const waterRings = [];
   const squareRings = [];
+  const treeRows = [];
   const halos = [];
   const openBloom = [];
   const roadM = { truc: 0, khuvuc: 0, tertiary: 0, noibo: 0, xedap: 0, dibo: 0, rail: 0, water: 0 };
-  const nearest = { park: null, school: null, health: null, market: null, bus: null, culture: null, parking: null };
+  const nearest = Object.fromEntries(FAC_COUNT_IDS.map((id) => [id, null]));
   const found = [];
   let stopsInside = 0;
   if (raw.osmError) gaps.push(`${raw.osmError}. Không tính cây xanh, mặt nước, đường và khoảng cách công trình.`);
   else if (raw.osm && Array.isArray(raw.osm.elements)) {
     for (const el of raw.osm.elements) {
       const tags = el.tags || {};
+      if (tags.natural === 'tree_row' && el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length > 1) {
+        const local = el.geometry.map((p) => toLocal(p.lon, p.lat, origin));
+        const clipped = clipPolylineDisc(local, r);
+        for (const part of clipped.parts) treeRows.push({ path: part });
+      }
+      const areaGeoms = osmGeomRings(el);
+      for (const geom of areaGeoms) {
+        const local = geom.map((p) => toLocal(p.lon, p.lat, origin));
+        const kind = voidKind(tags);
+        const closed = Math.hypot(local[0][0] - local[local.length - 1][0], local[0][1] - local[local.length - 1][1]) < 1.5;
+        if (!(kind && closed)) continue;
+        const cut = clipRing(local, clip);
+        if (!cut || ringArea(cut) <= 8) continue;
+        const wound = wind([cut]);
+        const area = ringArea(cut);
+        if (kind === 'water') {
+          waters.push({ rings: wound, h: 2.4, fill: [64, 186, 220, 250] });
+          waterRings.push(cut);
+          pushHalo(halos, cut, clip, [56, 189, 248]);
+          const c = centroid(cut);
+          openBloom.push(...glowSteps(c[0], c[1], Math.min(260, Math.max(46, Math.sqrt(area) * 1.15)), [56, 189, 248], GLOW_STEPS));
+        } else if (kind === 'square') {
+          squares.push({ rings: wound, h: 1.4, fill: [188, 180, 164, 235] });
+          squareRings.push(cut);
+        } else if (kind === 'pitch') {
+          greens.push({ rings: wound, h: 1.6, fill: [132, 210, 146, 240] });
+          greenRings.push(cut);
+          pushHalo(halos, cut, clip, [34, 197, 94]);
+        } else {
+          greens.push({ rings: wound, h: 2.2, fill: [46, 178, 96, 250] });
+          greenRings.push(cut);
+          pushHalo(halos, cut, clip, [34, 197, 94]);
+          const c = centroid(cut);
+          openBloom.push(...glowSteps(c[0], c[1], Math.min(280, Math.max(50, Math.sqrt(area) * 1.2)), [34, 197, 94], GLOW_STEPS));
+        }
+      }
       if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length > 1) {
         const local = el.geometry.map((p) => toLocal(p.lon, p.lat, origin));
-        const kind = voidKind(tags);
-        const closed = Math.hypot(local[0][0] - local[local.length - 1][0], local[0][1] - local[local.length - 1][1]) < 1;
-        if (kind && closed) {
-          const cut = clipRing(local, clip);
-          if (cut && ringArea(cut) > 8) {
-            const wound = wind([cut]);
-            const area = ringArea(cut);
-            if (kind === 'water') {
-              waters.push({ rings: wound, h: 2.4, fill: [64, 186, 220, 250] });
-              waterRings.push(cut);
-              pushHalo(halos, cut, clip, [56, 189, 248]);
-              const c = centroid(cut);
-              openBloom.push(...glowSteps(c[0], c[1], Math.min(260, Math.max(46, Math.sqrt(area) * 1.15)), [56, 189, 248], GLOW_STEPS));
-            } else if (kind === 'square') {
-              squares.push({ rings: wound, h: 1.4, fill: [188, 180, 164, 235] });
-              squareRings.push(cut);
-            } else if (kind === 'pitch') {
-              greens.push({ rings: wound, h: 1.6, fill: [132, 210, 146, 240] });
-              greenRings.push(cut);
-              pushHalo(halos, cut, clip, [34, 197, 94]);
-            } else {
-              greens.push({ rings: wound, h: 2.2, fill: [46, 178, 96, 250] });
-              greenRings.push(cut);
-              pushHalo(halos, cut, clip, [34, 197, 94]);
-              const c = centroid(cut);
-              openBloom.push(...glowSteps(c[0], c[1], Math.min(280, Math.max(50, Math.sqrt(area) * 1.2)), [34, 197, 94], GLOW_STEPS));
-            }
-          }
-        }
         let rank = null;
         if (tags.railway && tags.railway !== 'abandoned') rank = 'rail';
         else if (tags.waterway) rank = 'water';
@@ -1205,9 +1592,11 @@ function buildModel(raw, origin, r, heights, floorPack) {
           const clipped = clipPolylineDisc(local, r);
           roadM[rank] += lineLength(clipped.parts);
           const color = ROAD_COLOR[rank];
+          const roadName = String(tags.name || '').trim();
+          const width = roadWidthMeters(tags, rank);
           for (const part of clipped.parts) {
-            roads.push({ path: part, color, width: ROAD_WIDTH[rank] });
-            if (rank === 'truc' || rank === 'khuvuc') majorLines.push(part);
+            roads.push({ path: part, color, width, name: roadName, rank });
+            if (width >= STREET_TREE_MIN_W || rank === 'truc' || rank === 'khuvuc') majorLines.push(part);
           }
           if (ARROW_RANK.has(rank)) {
             for (const ex of clipped.exits) {
@@ -1247,9 +1636,13 @@ function buildModel(raw, origin, r, heights, floorPack) {
       if (row.dist <= r) found.push(row);
       if (fac === 'bus' && row.x * row.x + row.y * row.y <= r * r) stopsInside += 1;
     }
-    if (!greenRings.length) gaps.push('OpenStreetMap không có vùng cây xanh hoặc công viên (way) trong vòng tròn.');
-    if (!waterRings.length) gaps.push('OpenStreetMap không có mặt nước (way) trong vòng tròn.');
+    if (!greenRings.length) gaps.push('OpenStreetMap không có vùng cây xanh hoặc công viên trong vòng tròn.');
+    if (!waterRings.length) gaps.push('OpenStreetMap không có mặt nước trong vòng tròn.');
     if (!squareRings.length) gaps.push('OpenStreetMap không có quảng trường trong vòng tròn.');
+    if (!roads.length) gaps.push('OpenStreetMap không có đường giao thông trong vòng tròn.');
+    else if (!roads.some(isPlantableStreet)) {
+      gaps.push(`OpenStreetMap không có đường ≥ ${STREET_TREE_PLANT_W} m (hoặc trục/phân khu) để trồng cây phố.`);
+    }
     if (roadM.rail === 0) gaps.push('OpenStreetMap không có đường sắt trong vòng tròn.');
     if (roadM.water === 0) gaps.push('OpenStreetMap không có đường thủy trong vòng tròn.');
   }
@@ -1297,6 +1690,7 @@ function buildModel(raw, origin, r, heights, floorPack) {
         h: 0.55,
         z0: 0,
         fill: [rgb[0], rgb[1], rgb[2], 90],
+        wall: [rgb[0], rgb[1], rgb[2], 248],
         glow: [soft[0], soft[1], soft[2], 130],
         edge: [soft[0], soft[1], soft[2], 240],
         path,
@@ -1314,8 +1708,8 @@ function buildModel(raw, origin, r, heights, floorPack) {
     seen.add(key);
     facilities.push(row);
   }
-  const counts = { park: 0, school: 0, health: 0, market: 0, culture: 0, parking: 0, bus: 0 };
-  facilities.forEach((f) => { counts[f.id] = (counts[f.id] || 0) + 1; });
+  const counts = Object.fromEntries(FAC_COUNT_IDS.map((id) => [id, 0]));
+  facilities.forEach((f) => { if (counts[f.id] != null) counts[f.id] += 1; });
   const access = [];
   facilities.forEach((f) => {
     const meta = FACILITY[f.id];
@@ -1326,6 +1720,25 @@ function buildModel(raw, origin, r, heights, floorPack) {
   });
   const claimed = new Set();
   const blocks = volumes.map((v) => ({ ...v, fill: WHITE_BLOCK, infra: false }));
+  const paintInfra = (i, color) => {
+    if (i < 0 || i >= blocks.length) return;
+    blocks[i].fill = color;
+    blocks[i].infra = true;
+    if (i < volumes.length) {
+      volumes[i].infraFill = color;
+      volumes[i].infra = true;
+    }
+  };
+  // Mọi khối có tâm trong ranh lô hạ tầng → cùng màu lô (không chỉ 1 điểm OSM gần nhất).
+  for (const lot of infraLots) {
+    const ring = lot.rings && lot.rings[0];
+    if (!ring || !lot.wall) continue;
+    volumes.forEach((v, i) => {
+      if (!pointInRing(centroid(v.rings[0]), ring)) return;
+      claimed.add(i);
+      paintInfra(i, lot.wall);
+    });
+  }
   facilities.slice().sort((a, b) => FACILITY[a.id].rank - FACILITY[b.id].rank).forEach((f) => {
     const meta = FACILITY[f.id];
     if (!meta) return;
@@ -1335,8 +1748,7 @@ function buildModel(raw, origin, r, heights, floorPack) {
         if (claimed.has(i)) return;
         if (!pointInRing(centroid(b.rings[0]), f.rings[0])) return;
         claimed.add(i);
-        b.fill = meta.color;
-        b.infra = true;
+        paintInfra(i, meta.color);
         matched += 1;
       });
     }
@@ -1352,8 +1764,7 @@ function buildModel(raw, origin, r, heights, floorPack) {
       });
       if (hit >= 0) {
         claimed.add(hit);
-        blocks[hit].fill = meta.color;
-        blocks[hit].infra = true;
+        paintInfra(hit, meta.color);
         matched = 1;
       }
     }
@@ -1375,6 +1786,22 @@ function buildModel(raw, origin, r, heights, floorPack) {
 
   const nodes = collectNodes(majorLines, r);
   const corners = discPosts(r);
+  const wideRoads = roads.filter(isPlantableStreet).length;
+  const trees = scatterTrees(greenRings, r, treeCap(r), roads, treeRows);
+  const stats = treeStats(trees);
+  const streetLabels = [];
+  const seenStreet = new Set();
+  for (const road of roads) {
+    const name = String(road.name || '').trim();
+    if (!name || (road.width || 0) < 4 || seenStreet.has(name)) continue;
+    const path = road.path;
+    if (!path || path.length < 2) continue;
+    const mid = path[Math.floor(path.length / 2)];
+    if (mid[0] * mid[0] + mid[1] * mid[1] > r * r) continue;
+    seenStreet.add(name);
+    streetLabels.push({ text: name, position: [mid[0], mid[1], 2] });
+    if (streetLabels.length >= 36) break;
+  }
   const area = Math.PI * r * r;
   const mix = shannon(groupArea);
   const driveM = roadM.truc + roadM.khuvuc + roadM.tertiary + roadM.noibo;
@@ -1382,8 +1809,9 @@ function buildModel(raw, origin, r, heights, floorPack) {
   const meanH = matchedFp > 0 ? hSum / matchedFp : null;
   for (let i = 0; i < classArea.length; i++) if (classArea[i] < 0) classArea[i] = 0;
   return {
-    volumes, blocks, greens, waters, squares, halos, openBloom, access, roads, arrows, nodes, corners, gaps, nearest, stopsInside, counts,
+    volumes, blocks, greens, waters, squares, trees, streetLabels, halos, openBloom, access, roads, arrows, nodes, corners, gaps, nearest, stopsInside, counts,
     infraLots,
+    wideRoads, streetTrees: stats.street, parkTrees: stats.park,
     roadM, driveM, squareArea: area, area, footprint, buildings: buildings.length, classArea, parcels: parcels.length,
     groupArea, noCode, unassigned, mix, meanF, meanH, gfa, heightMiss, matched: buildings.length - heightMiss,
     green: coverRatio(greenRings, r),
@@ -1509,16 +1937,13 @@ function paintKeys(showFloors) {
   if (!keys) return;
   const rows = showFloors
     ? [['#ffedd5', '1-2 tầng'], ['#fdba74', '3-5 tầng'], ['#ea580c', '6-10 tầng'], ['#9a3412', '11-50 tầng']]
-    : [['#d6ccbc', 'Tường'], ['#807262', 'Mái']];
-  rows.push(
-    ['#16a34a', 'Công viên'],
-    ['#d97706', 'Trường'],
-    ['#dc2626', 'Y tế'],
-    ['#ca8a04', 'Chợ'],
-    ['#7e22ce', 'Văn hóa'],
-    ['#1d4ed8', 'Bãi đỗ'],
-    ['#0369a1', 'Xe buýt']
-  );
+    : [['#f8fafc', 'Tường'], ['#94a3b8', 'Mái']];
+  for (const id of FAC_COUNT_IDS) {
+    const meta = FACILITY[id];
+    if (!meta) continue;
+    const hex = `#${meta.color.slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    rows.push([hex, meta.label]);
+  }
   keys.replaceChildren(...rows.map(([color, label]) => swatch(color, label)));
 }
 
@@ -1526,11 +1951,11 @@ function paintLegend(showFloors) {
   const legend = $('legend');
   if (!legend) return;
   legend.replaceChildren(
-    legendCard(1, showFloors ? '#ea580c' : '#c4b8a4', 'Khối tích',
+    legendCard(1, showFloors ? '#ea580c' : '#e2e8f0', 'Khối tích',
       showFloors
         ? 'Màu theo bốn nhóm số tầng.'
-        : 'Tường be, mái đậm hơn. Bật «Màu theo tầng» khi cần đối chiếu.'),
-    legendCard(2, '#16a34a', 'Không gian mở', 'Công viên loang lục, mặt nước loang lam.'),
+        : 'Tường trắng clay, mái xám. Công trình công cộng tô màu nhóm.'),
+    legendCard(2, '#16a34a', 'Không gian mở', 'Công viên loang lục, mặt nước loang lam, tán cây trên vùng xanh OSM.'),
     legendCard(3, '#0284c7', 'Tiếp cận hạ tầng', 'Công trình hạ tầng theo loại. Vầng màu nhạt theo khoảng đi bộ.'),
     legendCard(4, '#d6a820', 'Liên kết', 'Đường phân cấp và hướng ra mép vòng.')
   );
@@ -1555,7 +1980,7 @@ function paintPanel(model, place) {
       hasLocal ? 'Theo điểm đã duyệt trên bản đồ (bổ sung OSM nếu có).' : 'Đếm tâm công trình nằm trong bán kính.'),
     li('Cây xanh, công viên', model.osmError && !(counts.park > 0) ? 'Không có số liệu.' : `${fmt1(model.green * 100)}%`, 'Phần diện tích vòng.'),
     li('Mặt nước', model.osmError ? 'Không có số liệu.' : `${fmt1(model.water * 100)}%`, 'Phần diện tích vòng.'),
-    li('Trường học', nearestText(model.nearest.school, place.r, model.osmError && !hasLocal), ''),
+    li('Trường học', nearestText(nearestAmong(model.nearest, SCHOOL_FAC_IDS), place.r, model.osmError && !hasLocal), ''),
     li('Y tế', nearestText(model.nearest.health, place.r, model.osmError && !hasLocal), ''),
     li('Chợ', nearestText(model.nearest.market, place.r, model.osmError && !hasLocal), ''),
     li('Xe buýt', nearestText(model.nearest.bus, place.r, model.osmError && !hasLocal), '')
@@ -1564,7 +1989,7 @@ function paintPanel(model, place) {
   const when = model.osmDate ? ` OpenStreetMap ${String(model.osmDate).slice(0, 10)}.` : '';
   const demNote = model.dem ? ' Cao độ nền Terrarium (FABDEM/SRTM).' : '';
   const lotNote = (model.infraLots || []).length ? ` Ranh lô hạ tầng ${fmt0(model.infraLots.length)} (màu hatch TT16).` : '';
-  $('src').textContent = `Nền vệ tinh và tem tên © Google.${demNote}${lotNote} Dấu chân và chiều cao © TUM, Global Building Atlas, CC BY-NC 4.0. Hạ tầng nội bộ Sở XD; đường/công viên OSM ODbL.${when}`;
+  $('src').textContent = `Nền vệ tinh © Google (không nhãn POI); tên đường OSM.${demNote}${lotNote} Dấu chân và chiều cao © TUM, Global Building Atlas, CC BY-NC 4.0. Hạ tầng nội bộ Sở XD; đường/công viên OSM ODbL.${when}`;
   paintMassing(model.massing || [], place.r);
 }
 
@@ -1689,7 +2114,17 @@ function bootMap(place, model, ground) {
         const zz = (d.z0 || 0) + d.h;
         return d.rings.map((ring) => ring.map((pt) => [pt[0], pt[1], zz]));
       },
-      getFillColor: (d) => volumeColors(d.bin, floorTint).roof
+      getFillColor: (d) => {
+        if (!floorTint && d.infraFill) {
+          return [
+            Math.max(0, d.infraFill[0] - 36),
+            Math.max(0, d.infraFill[1] - 36),
+            Math.max(0, d.infraFill[2] - 36),
+            250
+          ];
+        }
+        return volumeColors(d.bin, floorTint).roof;
+      }
     }));
   }
 
@@ -1717,6 +2152,9 @@ function bootMap(place, model, ground) {
     const zVoids = planeZ('voids');
     const zVolumes = planeZ('volumes');
     const showStack = k > 0.08;
+    const heavy = coarse || place.r >= LOD_RADIUS_M;
+    // Có vệ tinh ở z≈0: neo khối/cây sát nền (0.02 — 0.15 vẫn thấy khe). Không sat: tấm PLATE.
+    const baseZ = groundPack && groundPack.sat ? 0.02 : PLATE;
     const disc = plateRing(place.r);
     const groundTone = LIGHT_PRESETS[moodName].ground;
     const layers = [
@@ -1729,7 +2167,8 @@ function bootMap(place, model, ground) {
         getFillColor: [255, 255, 255, 255]
       })
     ];
-    if (groundPack && groundPack.sat && !showStack && typeof deck.BitmapLayer === 'function') {
+    // Sat luôn dưới cùng khi có ảnh (kể cả tách lớp) — xanh thật, không thêm geometry.
+    if (groundPack && groundPack.sat && typeof deck.BitmapLayer === 'function') {
       try {
         if (boundSat !== groundPack.sat || !satLayer) {
           boundSat = groundPack.sat;
@@ -1740,29 +2179,21 @@ function bootMap(place, model, ground) {
             image: groundPack.sat,
             pickable: false
           });
-          labelLayer = groundPack.labels ? new deck.BitmapLayer({
-            id: 'google-labels',
-            coordinateSystem: CART,
-            modelMatrix: lift(0.15),
-            bounds: groundPack.bounds,
-            image: groundPack.labels,
-            pickable: false
-          }) : null;
+          labelLayer = null;
         }
         layers.push(satLayer);
-        if (labelLayer) layers.push(labelLayer);
-      } catch (err) { groundPack = null; satLayer = null; }
+      } catch (err) { groundPack = null; satLayer = null; labelLayer = null; boundSat = null; }
     }
-    if (!groundPack || showStack) {
-      layers.push(polys('plate-links', [{ rings: [disc], h: PLATE, fill: groundTone.links }], zLinks));
-    } else {
+    if (groundPack && groundPack.sat) {
       layers.push(polys('plate-links', [{ rings: [disc], h: 0.4, fill: [0, 0, 0, 0] }], zLinks));
+    } else {
+      layers.push(polys('plate-links', [{ rings: [disc], h: PLATE, fill: groundTone.links }], zLinks));
     }
     layers.push(new deck.PathLayer({
       id: 'rim',
       data: [{ path: disc.concat([disc[0]]) }],
       coordinateSystem: CART,
-      modelMatrix: lift(zLinks + PLATE + 0.2),
+      modelMatrix: lift(zLinks + baseZ + 0.05),
       getPath: (d) => d.path,
       getColor: groundTone.rim,
       getWidth: 2,
@@ -1774,15 +2205,16 @@ function bootMap(place, model, ground) {
       layers.push(polys('plate-voids', [{ rings: [disc], h: PLATE, fill: groundTone.voids }], zVoids));
       layers.push(polys('plate-vol', [{ rings: [disc], h: PLATE, fill: groundTone.volumes }], zVolumes));
     }
-    layers.push(polys('halos', model.halos, zVoids + PLATE + 0.15));
-    layers.push(polys('greens', model.greens, zVoids + PLATE));
-    layers.push(polys('waters', model.waters, zVoids + PLATE));
-    layers.push(polys('squares', model.squares, zVoids + PLATE));
+    layers.push(polys('halos', model.halos, zVoids + baseZ + 0.05));
+    layers.push(polys('greens', model.greens, zVoids + baseZ));
+    layers.push(polys('waters', model.waters, zVoids + baseZ));
+    layers.push(polys('squares', model.squares, zVoids + baseZ));
     const lotList = model.infraLots || [];
     if (lotList.length) {
-      const lotZ = (showStack ? zUses : zLinks) + PLATE;
+      const lotZ = (showStack ? zUses : zLinks) + baseZ;
+      const drawLots = heavy ? lotList.slice(0, INFRA_LOT_DRAW_CAP) : lotList;
       const byBase = new Map();
-      lotList.forEach((lot) => {
+      drawLots.forEach((lot) => {
         const key = lot.z0 || 0;
         if (!byBase.has(key)) byBase.set(key, []);
         byBase.get(key).push(lot);
@@ -1792,39 +2224,42 @@ function bootMap(place, model, ground) {
         layers.push(polys(li ? `infra-lot-fill-${li}` : 'infra-lot-fill', data, lotZ + z0, (d) => d.fill));
         li += 1;
       });
-      layers.push(new deck.PathLayer(withMask({
-        id: 'infra-lot-glow',
-        data: lotList,
-        coordinateSystem: CART,
-        modelMatrix: lift(lotZ + 0.85),
-        getPath: (d) => d.path.map((p) => [p[0], p[1], d.z0 || 0]),
-        getColor: (d) => d.glow,
-        getWidth: 7,
-        widthUnits: 'pixels',
-        widthMinPixels: 4,
-        jointRounded: true,
-        capRounded: true,
-        pickable: false
-      })));
+      // Vòng lớn / touch: bỏ glow, chỉ viền mỏng.
+      if (!heavy) {
+        layers.push(new deck.PathLayer(withMask({
+          id: 'infra-lot-glow',
+          data: drawLots,
+          coordinateSystem: CART,
+          modelMatrix: lift(lotZ + 0.85),
+          getPath: (d) => d.path.map((p) => [p[0], p[1], d.z0 || 0]),
+          getColor: (d) => d.glow,
+          getWidth: 7,
+          widthUnits: 'pixels',
+          widthMinPixels: 4,
+          jointRounded: true,
+          capRounded: true,
+          pickable: false
+        })));
+      }
       layers.push(new deck.PathLayer(withMask({
         id: 'infra-lot-edge',
-        data: lotList,
+        data: drawLots,
         coordinateSystem: CART,
         modelMatrix: lift(lotZ + 1.1),
         getPath: (d) => d.path.map((p) => [p[0], p[1], (d.z0 || 0) + 0.15]),
         getColor: (d) => d.edge,
-        getWidth: 2.4,
+        getWidth: heavy ? 1.6 : 2.4,
         widthUnits: 'pixels',
-        widthMinPixels: 1.5,
+        widthMinPixels: 1.2,
         jointRounded: true,
         capRounded: true,
         pickable: false
       })));
     }
-    const openBloom = blooms('open-bloom', model.openBloom, zVoids + PLATE + 1.1);
+    const openBloom = blooms('open-bloom', model.openBloom, zVoids + baseZ + 0.4);
     if (openBloom) layers.push(openBloom);
     if (k > 0.12) {
-      const access = blooms('access', model.access, zUses + PLATE + 0.3);
+      const access = blooms('access', model.access, zUses + baseZ + 0.2);
       if (access) layers.push(access);
       const byBlock = new Map();
       (model.blocks || []).forEach((v) => {
@@ -1834,14 +2269,14 @@ function bootMap(place, model, ground) {
       });
       let bi = 0;
       byBlock.forEach((data, z0) => {
-        layers.push(polys(bi ? `blocks-${bi}` : 'blocks', data, zUses + PLATE + z0));
+        layers.push(polys(bi ? `blocks-${bi}` : 'blocks', data, zUses + baseZ + z0));
         bi += 1;
       });
       layers.push(new deck.PathLayer(withMask({
         id: 'block-edge',
         data: (model.blocks || []).filter((d) => d.infra),
         coordinateSystem: CART,
-        modelMatrix: lift(zUses + PLATE + 0.45),
+        modelMatrix: lift(zUses + baseZ + 0.2),
         getPath: (d) => d.rings[0].map((pt) => [pt[0], pt[1], (d.z0 || 0) + d.h]),
         getColor: [15, 23, 42, 255],
         getWidth: 4.5,
@@ -1856,21 +2291,24 @@ function bootMap(place, model, ground) {
       byBase.get(key).push(v);
     });
     let volI = 0;
-    const wallOf = (d) => volumeColors(d.bin, floorTint).wall;
+    const wallOf = (d) => {
+      if (!floorTint && d.infraFill) return d.infraFill;
+      return volumeColors(d.bin, floorTint).wall;
+    };
     byBase.forEach((data, z0) => {
-      layers.push(polys(volI ? `volumes-${volI}` : 'volumes', data, zVolumes + PLATE + z0, wallOf));
+      layers.push(polys(volI ? `volumes-${volI}` : 'volumes', data, zVolumes + baseZ + z0, wallOf));
       volI += 1;
     });
-    const lightGeom = model.volumes.length <= EDGE_VOLUME_CAP && !coarse;
+    const lightGeom = model.volumes.length <= EDGE_VOLUME_CAP && !heavy;
     if (lightGeom) {
-      const caps = roofCaps('roof-caps', model.volumes, zVolumes + PLATE);
+      const caps = roofCaps('roof-caps', model.volumes, zVolumes + baseZ);
       if (caps) layers.push(caps);
       if (!edgeMemo || edgeMemo.src !== model.volumes) edgeMemo = { src: model.volumes, paths: volumeEdgePaths(model.volumes) };
       layers.push(new deck.PathLayer(withMask({
         id: 'volume-edge',
         data: edgeMemo.paths,
         coordinateSystem: CART,
-        modelMatrix: lift(zVolumes + PLATE + 0.45),
+        modelMatrix: lift(zVolumes + baseZ + 0.2),
         getPath: (d) => d,
         getColor: volumeColors(0, floorTint).edge,
         getWidth: 1,
@@ -1880,7 +2318,7 @@ function bootMap(place, model, ground) {
     }
     const partTags = model.volumes.filter((v) => v.partLabel).map((v) => {
       const c = centroid(v.rings[0]);
-      return { t: v.partLabel, position: [c[0], c[1], PLATE + (v.z0 || 0) + v.h + 3] };
+      return { t: v.partLabel, position: [c[0], c[1], baseZ + (v.z0 || 0) + v.h + 3] };
     });
     if (partTags.length) {
       try {
@@ -1907,7 +2345,7 @@ function bootMap(place, model, ground) {
       id: 'roads',
       data: model.roads,
       coordinateSystem: CART,
-      modelMatrix: lift(zLinks + PLATE + 0.8),
+      modelMatrix: lift(zLinks + baseZ + 0.3),
       getPath: (d) => d.path,
       getColor: (d) => d.color,
       getWidth: (d) => d.width,
@@ -1920,7 +2358,7 @@ function bootMap(place, model, ground) {
       id: 'arrow-stems',
       data: model.arrows,
       coordinateSystem: CART,
-      modelMatrix: lift(zLinks + PLATE + 1.4),
+      modelMatrix: lift(zLinks + baseZ + 0.5),
       getPath: (d) => d.stem,
       getColor: (d) => d.color,
       getWidth: 4.5,
@@ -1931,7 +2369,7 @@ function bootMap(place, model, ground) {
       id: 'arrow-heads',
       data: model.arrows,
       coordinateSystem: CART,
-      modelMatrix: lift(zLinks + PLATE + 1.6),
+      modelMatrix: lift(zLinks + baseZ + 0.6),
       extruded: true,
       filled: true,
       stroked: false,
@@ -1943,7 +2381,7 @@ function bootMap(place, model, ground) {
       id: 'nodes',
       data: model.nodes,
       coordinateSystem: CART,
-      modelMatrix: lift(zLinks + PLATE + 2),
+      modelMatrix: lift(zLinks + baseZ + 0.8),
       getPosition: (d) => d,
       getRadius: 8,
       radiusUnits: 'meters',
@@ -1958,7 +2396,7 @@ function bootMap(place, model, ground) {
       const seams = [['links', 'uses'], ['uses', 'voids'], ['voids', 'volumes']];
       model.corners.forEach((c) => {
         seams.forEach(([a, b]) => {
-          const z0 = planeZ(a) + PLATE;
+          const z0 = planeZ(a) + baseZ;
           const z1 = planeZ(b);
           if (z1 - z0 < 16) return;
           posts.push([[c[0], c[1], z0], [c[0], c[1], z1]]);
@@ -2019,7 +2457,7 @@ function bootMap(place, model, ground) {
           id: 'tower-pin',
           data: pins,
           coordinateSystem: CART,
-          modelMatrix: lift(planeZ('volumes')),
+          modelMatrix: lift(planeZ('volumes') + baseZ),
           getPosition: (d) => d.position,
           getIcon: () => ({ url: pinUrl, width: 64, height: 64, anchorY: 64 }),
           getSize: 28,
@@ -2031,6 +2469,73 @@ function bootMap(place, model, ground) {
         }));
       } catch (err) { /* bỏ ghim nếu IconLayer lỗi */ }
     }
+    // Tán neo baseZ; khi Gộp tắt depth kẻo bị tường nhà che (không nâng ảo 14 m).
+    if ((model.trees || []).length) {
+      const zTree = (showStack ? zVoids : zLinks) + baseZ;
+      const proof = isProofTrees();
+      const trunkH = proof ? 7 : 5;
+      const canopyZ = zTree + (proof ? 7.5 : 6.5);
+      try {
+        if (typeof deck.ColumnLayer === 'function') {
+          layers.push(new deck.ColumnLayer({
+            id: 'tree-trunk',
+            data: model.trees,
+            coordinateSystem: CART,
+            modelMatrix: lift(zTree),
+            diskResolution: 6,
+            radius: proof ? 1.1 : 0.55,
+            extruded: true,
+            getPosition: (d) => d.position,
+            getElevation: trunkH,
+            getFillColor: [88, 58, 34, 255],
+            pickable: false
+          }));
+        }
+        layers.push(new deck.ScatterplotLayer({
+          id: 'tree-canopy',
+          data: model.trees,
+          coordinateSystem: CART,
+          modelMatrix: lift(canopyZ),
+          getPosition: (d) => d.position,
+          // proofTrees: tán nhỏ + thân cột — thấy từng cây dọc lề bám đường OSM trên sat.
+          getRadius: (d) => (proof && d.source === 'street' ? 5.5 : Math.max(9, d.radius || 10)),
+          radiusUnits: 'meters',
+          radiusMinPixels: proof ? 3 : 5,
+          radiusMaxPixels: proof ? 14 : 32,
+          getFillColor: (d) => (proof && d.source === 'street' ? [132, 204, 22, 240] : d.color),
+          billboard: true,
+          stroked: !!proof,
+          getLineColor: proof ? [21, 128, 61, 255] : [0, 0, 0, 0],
+          lineWidthMinPixels: proof ? 1 : 0,
+          pickable: false,
+          parameters: showStack ? undefined : { depthTest: false }
+        }));
+      } catch (err) {
+        console.warn('Tán cây:', err);
+      }
+    }
+    const streetLabels = model.streetLabels || [];
+    if (streetLabels.length && typeof deck.TextLayer === 'function') {
+      try {
+        layers.push(new deck.TextLayer({
+          id: 'street-names',
+          data: streetLabels,
+          coordinateSystem: CART,
+          modelMatrix: lift(zLinks + baseZ + 0.4),
+          getPosition: (d) => d.position,
+          getText: (d) => d.text,
+          getColor: [255, 255, 255, 230],
+          getSize: 13,
+          sizeUnits: 'pixels',
+          fontFamily: 'sans-serif',
+          fontSettings: { sdf: true },
+          billboard: true,
+          outlineWidth: 3,
+          outlineColor: [15, 23, 42, 220],
+          pickable: false
+        }));
+      } catch (err) { /* tên đường chỉ phụ */ }
+    }
     try {
       deckgl.setProps({ layers });
     } catch (err) {
@@ -2039,6 +2544,10 @@ function bootMap(place, model, ground) {
   }
 
   camera = fitState(view.k);
+  if (isProofTrees()) {
+    // Góc thấp hơn để ảnh chứng minh thấy hàng tán dọc đường (không nhìn thẳng xuống).
+    camera = { ...camera, rotationX: 52, rotationOrbit: -62, zoom: (camera.zoom || 0) - 0.15 };
+  }
   deckgl = new deck.Deck({
     parent,
     views: orbit,
@@ -2053,12 +2562,15 @@ function bootMap(place, model, ground) {
     parameters: { clearColor: hexToClear(preset.css.canvas) },
     useDevicePixels: 1
   });
+  if (isProofTrees()) window.__qh3dDeck = deckgl;
   parent.querySelector('canvas')?.addEventListener('webglcontextlost', (e) => {
     gpuOk = false;
     e.preventDefault();
     const st = $('status');
     if (st) st.textContent = 'Hết bộ nhớ đồ họa. Đóng khung 3D rồi mở lại.';
   });
+  // Chuột phải = pan OrbitView: chặn menu Save/Copy image của trình duyệt.
+  parent.addEventListener('contextmenu', (e) => e.preventDefault());
 
   let job = 0;
   function animateTo(target) {
@@ -2090,7 +2602,6 @@ function bootMap(place, model, ground) {
     $('modeChip').textContent = exploded ? 'Tách bốn lớp' : 'Gộp một khối';
     const gapRow = $('gapRow');
     if (gapRow) gapRow.hidden = !exploded;
-    applyFloorTint(exploded);
     const url = new URL(location.href);
     url.searchParams.set('view', exploded ? 'tach' : 'gop');
     history.replaceState(null, '', url);
@@ -2115,6 +2626,8 @@ function bootMap(place, model, ground) {
     draw();
   });
   setMode(place.view, false);
+  // «Màu theo tầng» độc lập Gộp/Tách — mặc định bật (không phụ thuộc view).
+  applyFloorTint(floorTint);
   bindDeckNotchZoom(parent, () => camera, (zoom) => {
     camera = { ...camera, zoom };
     deckgl.setProps({ viewState: camera });
@@ -2296,9 +2809,14 @@ function showBuilt() {
   model.osmError = built.raw.osmError;
   model.towerPins = towerPinsOf(model.volumes);
   paintPanel(model, built.place, built.ward);
+  const treeN = (model.trees || []).length;
+  const streetN = model.streetTrees || 0;
+  const treeNote = treeN
+    ? ` Tán cây ${fmt0(treeN)} (phố ${fmt0(streetN)}, công viên ${fmt0(model.parkTrees || 0)}).`
+    : '';
   $('status').textContent = model.meanF == null
-    ? 'Chưa có chiều cao mét trong ô.'
-    : `Số liệu trong vòng tròn. Tầng cao trung bình ${fmt1(model.meanF)}, sàn ${fmt0(model.gfa)} m².`;
+    ? `Chưa có chiều cao mét trong ô.${treeNote}`
+    : `Số liệu trong vòng tròn. Tầng cao trung bình ${fmt1(model.meanF)}, sàn ${fmt0(model.gfa)} m².${treeNote}`;
   $('status').classList.add('done');
   if (model.meanF != null) document.body.dataset.meanF = String(model.meanF);
   const hs = model.volumes.map((v) => (v.z0 || 0) + v.h);
@@ -2311,7 +2829,12 @@ function showBuilt() {
   document.body.dataset.shape = 'circle';
   document.body.dataset.area = String(Math.round(model.area));
   document.body.dataset.roads = String(model.roads.length);
+  document.body.dataset.wideRoads = String(model.wideRoads || 0);
   document.body.dataset.greens = String(model.greens.length);
+  document.body.dataset.trees = String((model.trees || []).length);
+  document.body.dataset.streetTrees = String(model.streetTrees || 0);
+  document.body.dataset.parkTrees = String(model.parkTrees || 0);
+  document.body.dataset.osmError = String(model.osmError || '');
   document.body.dataset.waters = String(model.waters.length);
   document.body.dataset.arrows = String(model.arrows.length);
   document.body.dataset.greenPct = String(model.green);
@@ -2376,8 +2899,8 @@ async function start() {
     gba: [], cadastre: [], osm: null, sites: [], massing: [], localInfra: [], localLots: [],
     gbaError: '', cadError: '', osmError: '', heightMeta: null
   };
-  // Đường nóng: dấu chân + chiều cao + nền Google. OSM/thửa đất chạy sau để khỏi treo khung 3D.
-  const [gba, heights, overrides, ground, ward] = await Promise.all([
+  // Đường nóng: dấu chân + chiều cao. Nền Google / OSM / thửa đất sau first paint.
+  const [gba, heights, overrides, ward] = await Promise.all([
     readLayer('gba', 'gba', tiles).catch((err) => { raw.gbaError = err.message; return []; }),
     fetch(withAssetVersion('data/gba/bldg-hf.bin')).then(async (res) => {
       if (!res.ok) throw new Error('bin');
@@ -2388,7 +2911,6 @@ async function start() {
       return index;
     }).catch(() => null),
     loadOverrideFootprints(),
-    composeGoogleGround(place.lat, place.lng, place.r, origin).catch(() => null),
     loadWard(place.lat, place.lng).catch(() => ({ name: '', pop: 0 }))
   ]);
   const additions = await loadAdditionPack().catch(() => ({ v: 1, saved: 0, features: [] }));
@@ -2405,13 +2927,19 @@ async function start() {
     $('place').textContent = `${ward.name}. Tâm ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}. Bán kính ${fmt0(place.r)} m.`;
   }
   try {
-    built = { raw, origin, place: { ...place, mLng, mLat }, heights, ward, ground, dem: null };
+    built = { raw, origin, place: { ...place, mLng, mLat }, heights, ward, ground: null, dem: null };
     await loadFloorPack().catch(() => {});
     showBuilt();
   } catch (err) {
     console.warn('Mô hình 3D:', err);
     $('status').textContent = 'Không dựng được mô hình trong vòng tròn.';
   }
+  // Sat sau first volumes — không tranh băng thông với GBA trên đường nóng.
+  composeGoogleGround(place.lat, place.lng, place.r, origin).then((ground) => {
+    if (!built || !ground) return;
+    built.ground = ground;
+    try { showBuilt(); } catch (err) { console.warn('Nền 3D:', err); }
+  }).catch(() => {});
   // Không dựng lưới DEM lên GPU (mesh XYZ làm mất context, trắng màn rồi reset).
   // sampleDemGrid giữ trong module để lấy cao độ khi cần, không gọi trong khung này.
   void sampleDemGrid;

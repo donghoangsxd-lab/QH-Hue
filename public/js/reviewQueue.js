@@ -1,12 +1,17 @@
 // Quản trị: facade hàng chờ — ChoDuyet (B/C-net/E/F) + điểm FALSE (C-điểm/D) trên máy.
 import { map, approvePointStatus } from './mapEngine.js';
+import { planMap, getViewMode, isSplitOn } from './planMap.js';
 import { state } from './state.js';
 import { geeApi } from './api.js';
 import { escapeHtml } from './utils.js';
 import { DRAW_SUPPORTS } from './entrySteps.js';
 import { HTKT_POINT_CODES } from './pointEntrySchema.js';
+import { isAnyAdmin, isFullAdmin, canAdminAxis } from './authRole.js';
 
 const $ = (id) => document.getElementById(id);
+/** Cùng entryFlows / cadImportUi: preview lên bản đồ đang hiện. */
+const viewMap = () => (planMap && getViewMode() === 'QH' && !isSplitOn() ? planMap : map);
+const LOT_PREVIEW_Z = 635;
 const KIND_LABEL = {
   'chi-tieu': 'Chỉ tiêu đô thị',
   'kien-truc': 'Công trình kiến trúc',
@@ -16,21 +21,31 @@ const KIND_LABEL = {
   'ban-ve': 'Bản vẽ hạ tầng',
   'van-ban': 'Văn bản PDF',
   'quy-che': 'Quy chế kiến trúc',
-  'du-an': 'Dự án đầu tư'
+  'du-an': 'Dự án đầu tư',
+  'so-tay-dccb': 'ĐCCB sổ tay (text)'
 };
 const PDF_KIND = new Set(['van-ban', 'quy-che']);
 const HTKT_SET = new Set(HTKT_POINT_CODES);
 
 let preview = null;
 let previewRenderer = null;
+let previewHost = null;
 let pdfUrl = '';
 
 function lotRenderer() {
-  if (!map.getPane('lotPreview')) {
-    const pane = map.createPane('lotPreview');
-    pane.style.zIndex = '460';
+  const m = viewMap();
+  if (!m) return null;
+  if (!m.getPane('lotPreview')) {
+    const pane = m.createPane('lotPreview');
+    pane.style.zIndex = String(LOT_PREVIEW_Z);
+  } else {
+    m.getPane('lotPreview').style.zIndex = String(LOT_PREVIEW_Z);
   }
-  if (!previewRenderer) previewRenderer = L.svg({ pane: 'lotPreview' });
+  if (previewHost !== m) {
+    previewRenderer = null;
+    previewHost = m;
+  }
+  if (!previewRenderer) previewRenderer = L.canvas({ pane: 'lotPreview' });
   return previewRenderer;
 }
 let openId = '';
@@ -42,7 +57,9 @@ function clearKeep() {
 }
 
 function clearPreview() {
-  if (preview && map) map.removeLayer(preview);
+  [previewHost, map, planMap].filter(Boolean).forEach((m) => {
+    if (preview) try { m.removeLayer(preview); } catch (e) { /* khác host */ }
+  });
   preview = null;
 }
 
@@ -67,7 +84,8 @@ function showFeatures(features, review) {
     rows.push({ geometry: item.geometry, props: { _mau: 'do', _status: item.status, nhan: item.name || '' } });
   });
   (features || []).forEach(row => rows.push(row));
-  if (!map || typeof L === 'undefined' || !rows.length) return;
+  const host = viewMap();
+  if (!host || typeof L === 'undefined' || !rows.length) return;
   const fc = {
     type: 'FeatureCollection',
     features: rows.map(row => ({
@@ -76,9 +94,10 @@ function showFeatures(features, review) {
       properties: row.props || {}
     }))
   };
+  const renderer = lotRenderer();
   preview = L.geoJSON(fc, {
     pane: 'lotPreview',
-    renderer: lotRenderer(),
+    renderer,
     style: (f) => {
       if (f.properties && f.properties._mau === 'do') {
         const cut = f.properties._status === 'cat';
@@ -92,12 +111,16 @@ function showFeatures(features, review) {
       }
       return { color: '#b45309', weight: 2, fillColor: '#fdba74', fillOpacity: 0.35 };
     },
-    pointToLayer: (_f, latlng) => L.circleMarker(latlng, { radius: 6, color: '#9a3412', weight: 2, fillColor: '#fb923c', fillOpacity: 0.95 })
+    pointToLayer: (_f, latlng) => L.circleMarker(latlng, {
+      pane: 'lotPreview', renderer,
+      radius: 6, color: '#9a3412', weight: 2, fillColor: '#fb923c', fillOpacity: 0.95
+    })
   });
-  preview.addTo(map);
+  preview.addTo(host);
+  previewHost = host;
   try {
     const bounds = preview.getBounds();
-    if (bounds.isValid()) map.fitBounds(bounds.pad(0.15));
+    if (bounds.isValid()) host.fitBounds(bounds.pad(0.15));
   } catch (e) { /* ranh rỗng */ }
 }
 
@@ -119,7 +142,9 @@ function pendingPoints() {
 function rowHtml(row) {
   const id = escapeHtml(row.id || '');
   const kind = KIND_LABEL[row.kind] || row.kind || '';
-  const view = PDF_KIND.has(row.kind) ? 'Xem PDF' : 'Xem trên bản đồ';
+  const view = PDF_KIND.has(row.kind)
+    ? 'Xem PDF'
+    : (row.kind === 'so-tay-dccb' ? 'Xem tóm tắt' : 'Xem trên bản đồ');
   return `<article class="cad-item">
     <b>${escapeHtml(kind)}</b>
     <span>${escapeHtml(row.unit || '')}${row.tenQH ? ` · ${escapeHtml(row.tenQH)}` : ''}</span>
@@ -173,14 +198,22 @@ async function loadList() {
   if (!list) return;
   clearPreview();
   clearKeep();
+  if (!isAnyAdmin()) {
+    list.innerHTML = '<p class="entry-note">Cần đăng nhập quản trị để xem hàng chờ.</p>';
+    if (status) status.textContent = '';
+    return;
+  }
   if (status) status.textContent = 'Đang tải hàng chờ.';
   try {
     const data = await post('listChoDuyet', {});
-    const rows = data.rows || [];
-    const points = pendingPoints();
+    let rows = data.rows || [];
+    if (!isFullAdmin()) {
+      rows = rows.filter(r => r && r.kind === 'du-an' && canAdminAxis('dautu'));
+    }
+    const points = isFullAdmin() ? pendingPoints() : [];
     const parts = [];
     if (rows.length) {
-      parts.push('<p class="entry-note"><b>Hồ sơ cán bộ / đề xuất F</b></p>');
+      parts.push(`<p class="entry-note"><b>${isFullAdmin() ? 'Hồ sơ cán bộ / đề xuất F' : 'Đề xuất ranh / dự án đầu tư (F)'}</b></p>`);
       parts.push(rows.map(rowHtml).join(''));
     }
     if (points.length) {
@@ -211,6 +244,10 @@ async function onListClick(event) {
       return;
     }
     if (button.dataset.act === 'approve-point') {
+      if (!isFullAdmin()) {
+        if (status) status.textContent = 'Chỉ quản trị cấp 1 được duyệt điểm hạ tầng.';
+        return;
+      }
       if (status) status.textContent = 'Đang duyệt điểm.';
       await approvePointStatus(id);
       await loadList();
@@ -218,6 +255,22 @@ async function onListClick(event) {
     }
     if (button.dataset.act === 'preview') {
       const data = await post('previewChoDuyet', { id });
+      if ((button.dataset.kind || data.kind) === 'so-tay-dccb') {
+        clearPreview();
+        clearKeep();
+        const f = data.fields || {};
+        const bits = [
+          f.ma && `Mã cha: ${f.ma}`,
+          f.ten && `Tên: ${f.ten}`,
+          f.quyetDinh && `QĐ: ${f.quyetDinh}`,
+          f.ngay && `Ngày: ${f.ngay}`,
+          f.coQuan && `Cấp: ${f.coQuan}`
+        ].filter(Boolean);
+        if (status) status.textContent = bits.length
+          ? `ĐCCB text chờ duyệt — ${bits.join(' · ')}. Bấm Duyệt để ghi vào sổ tay.`
+          : (data.summary || 'ĐCCB text chờ duyệt.');
+        return;
+      }
       if (data.pdf || PDF_KIND.has(button.dataset.kind || '')) {
         clearPreview();
         clearKeep();
@@ -294,7 +347,7 @@ export function initReviewQueue() {
   $('btnChoLoad')?.addEventListener('click', loadList);
   $('choList')?.addEventListener('click', onListClick);
   document.addEventListener('qh-admin-changed', () => {
-    if (state.currentUserRole !== 'ADMIN') {
+    if (!isAnyAdmin()) {
       clearPreview();
       clearKeep();
     }
