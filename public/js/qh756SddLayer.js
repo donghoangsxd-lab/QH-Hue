@@ -3,6 +3,7 @@ import { map, clickLandLot } from './mapEngine.js';
 import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { withAssetVersion } from './gbaVersion.js';
+import { qh756LandName } from './qh756LandNames.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
@@ -70,7 +71,7 @@ function lotOf(f) {
   // ma = tên layer DXF (group 8) đã gộp; layer giữ chuỗi gốc nếu build sau ghi thêm.
   const rawLayer = String(p.layer || p.ma || '').trim();
   const ma = rawLayer.toUpperCase();
-  const ten = p.ten || ma || 'Lô QH756';
+  const ten = tenOf(ma, p.ten);
   return {
     geometry: f.geometry,
     phase: 'QH',
@@ -103,10 +104,16 @@ function styleOf(f) {
   };
 }
 
+function tenOf(ma, stored) {
+  const named = qh756LandName(ma);
+  if (named) return named;
+  return String(stored || ma || 'Lô QH756');
+}
+
 function tipHtml(f) {
   const p = f.properties || {};
   const ma = escapeHtml(p.ma || '—');
-  const ten = escapeHtml(p.ten || '');
+  const ten = escapeHtml(tenOf(p.ma, p.ten));
   const ha = Number(p.area) > 0 ? `${(Number(p.area) / 10000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ha` : '—';
   return `<b>${ma}</b>${ten ? ` — ${ten}` : ''}<br>Diện tích (CAD): ${ha}`;
 }
