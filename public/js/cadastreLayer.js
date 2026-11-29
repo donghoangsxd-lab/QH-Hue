@@ -9,7 +9,7 @@
 // Bấm một trang thì bật đúng lớp đó (tắt các lớp quy hoạch khác), giữ khung nhìn; không gắn brief một đồ án.
 // Nút Phân tích QH của đo diện tích mở cùng 5 trang trên polygon vùng đo.
 // Droplist Hệ thống đô thị giữ popup tại thửa.
-import { map, WARD_BOUNDS_EVENT, openLotPopup } from './mapEngine.js';
+import { map, WARD_BOUNDS_EVENT, openLotPopup, wardNameAt } from './mapEngine.js';
 import { state } from './state.js';
 import { CITY_SCOPE, boundsOverlap, lngLatToTileLocal, pointInClip, tileBounds, wardClipFor } from './parcelWardClip.js';
 import { trackWork, watchTiles } from './loadProgress.js';
@@ -445,6 +445,34 @@ async function parcelAt(latlng) {
   return hit ? { hit, x, y } : null;
 }
 
+function placePhrase(name) {
+  const s = String(name || '').trim();
+  if (!s) return '';
+  if (s.startsWith('Phường ')) return `phường ${s.slice(7)}`;
+  if (s.startsWith('Xã ')) return `xã ${s.slice(3)}`;
+  return s;
+}
+
+/** Dòng 1: Thửa số … Tờ bản đồ … phường/xã … · dòng 2: Diện tích …m² */
+function parcelTipParts(p, latlng) {
+  const so = String(p?.s ?? '').trim();
+  const to = String(p?.t ?? '').trim();
+  const lat = Number(latlng?.lat);
+  const lng = Number(latlng?.lng);
+  const ward = Number.isFinite(lat) && Number.isFinite(lng)
+    ? placePhrase(wardNameAt(lat, lng))
+    : '';
+  const line1 = `Thửa số ${so} Tờ bản đồ ${to}${ward ? ` ${ward}` : ''}`;
+  const a = Number(p?.a);
+  const line2 = a > 0 ? `Diện tích ${fmtNum(a)}m²` : '';
+  return { line1, line2 };
+}
+
+function parcelTipHtml(p, latlng) {
+  const { line1, line2 } = parcelTipParts(p, latlng);
+  return `<div class="cad-tip"><b>${escapeHtml(line1)}</b>${line2 ? `<br>${escapeHtml(line2)}` : ''}</div>`;
+}
+
 function parcelFacts(p) {
   const code = landCode(p.l);
   const g = groupOf(p.l);
@@ -458,13 +486,15 @@ function parcelFacts(p) {
   return { g, info };
 }
 
-function parcelInfoHtml(p) {
+function parcelInfoHtml(p, latlng) {
   const { g, info } = parcelFacts(p);
+  const { line1, line2 } = parcelTipParts(p, latlng);
   const rows = info.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join('');
   return `<div class="lp-head">
       <i class="lp-swatch" style="background:${colorOf(p.l)}"></i>
       <div class="lp-head-main">
-        <div class="lp-title-row"><span class="lp-title">Thửa ${escapeHtml(p.s)} · Tờ ${escapeHtml(p.t)}</span><span class="lp-phase lp-phase-ht">Địa chính 2016</span></div>
+        <div class="lp-title-row"><span class="lp-title">${escapeHtml(line1)}</span><span class="lp-phase lp-phase-ht">Địa chính 2016</span></div>
+        ${line2 ? `<div class="lp-area">${escapeHtml(line2)}</div>` : ''}
         <div class="lp-sub">${escapeHtml(g.label)}</div>
       </div>
     </div>
@@ -488,8 +518,8 @@ function mountAssign(root, props, latlng, shapeP) {
   });
 }
 
-function parcelHtml(p) {
-  return `<div class="land-popup">${parcelInfoHtml(p)}
+function parcelHtml(p, latlng) {
+  return `<div class="land-popup">${parcelInfoHtml(p, latlng)}
     <button type="button" class="proof-btn cad-plan-btn" title="Diện tích từng loại đất quy hoạch trên thửa và chỉ tiêu các lô">${ico('area')}Xem chỉ tiêu quy hoạch</button>
     <div class="cad-plan"></div>
     <div class="pp-sub">Nguồn: gis21.hue.gov.vn (lập năm 2016), chỉ để tham khảo</div>
@@ -619,9 +649,9 @@ function cardToolBtns(closeLabel) {
     <button type="button" class="cad-card-x" title="Đóng" aria-label="${closeLabel}">${ico('close')}</button>`;
 }
 
-function cardHtml(p) {
+function cardHtml(p, latlng) {
   return `${cardToolBtns('Đóng bảng thửa')}
-    <div class="cad-id pp land-popup">${parcelInfoHtml(p)}</div>
+    <div class="cad-id pp land-popup">${parcelInfoHtml(p, latlng)}</div>
     <div class="cad-qh">
       <div class="pls-head">Thông tin quy hoạch:</div>
       ${tabsBar(getLevel(), 'Lớp quy hoạch trên thửa')}
@@ -735,7 +765,7 @@ function frameParcel(targetMap, bounds) {
   nudgeParcel(targetMap, bounds);
 }
 
-function drawHighlight(shape, targetMap) {
+function drawHighlight(shape, targetMap, tipHtml) {
   if (!targetMap.getPane(HL_PANE)) {
     const pane = targetMap.createPane(HL_PANE);
     pane.style.zIndex = HL_PANE_Z;
@@ -743,10 +773,22 @@ function drawHighlight(shape, targetMap) {
   }
   clearHighlight();
   highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);
+  const edge = L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT, interactive: false });
   highlight = L.layerGroup([
     L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false }),
-    L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT, interactive: false })
+    edge
   ]).addTo(targetMap);
+  const tip = tipHtml || cardState?.tipHtml;
+  if (tip) {
+    edge.bindTooltip(tip, {
+      permanent: true,
+      direction: 'center',
+      className: 'cad-tip',
+      opacity: 1,
+      interactive: false
+    });
+    edge.openTooltip();
+  }
   const bounds = highlight.getLayers()[0]?.getBounds?.();
   if (cardState) {
     cardState.map = targetMap;
@@ -1146,12 +1188,19 @@ async function openParcel(latlng, targetMap, opts = {}) {
   closeParcel();
   const mySeq = clickSeq;
   const shapeP = parcelShape(found.hit, DATA_ZOOM, found.x, found.y);
+  const tip = parcelTipParts(props, latlng);
+  const tipHtml = parcelTipHtml(props, latlng);
   if (planning) {
     const el = ensureCard();
     const tab = isPlanLevel(planTab) ? planTab : (isPlanLevel(getLevel()) ? getLevel() : 'qhpk');
-    cardState = { kind: 'parcel', tab, cache: new Map(), recorded: Number(props.a), geom: null, map: targetMap, bounds: null, landKey: null, lat: latlng.lat, lng: latlng.lng, title: `Thửa ${props.s} · Tờ ${props.t}` };
+    cardState = {
+      kind: 'parcel', tab, cache: new Map(), recorded: Number(props.a), geom: null,
+      map: targetMap, bounds: null, landKey: null,
+      lat: latlng.lat, lng: latlng.lng,
+      title: tip.line1, tipHtml
+    };
     el.setAttribute('aria-label', 'Thông tin thửa đất');
-    el.innerHTML = cardHtml(props);
+    el.innerHTML = cardHtml(props, latlng);
     el.hidden = false;
     mountAssign(el, props, latlng, shapeP);
     // Gắn nút mật độ ngay khi mở bảng; geometry cập nhật khi shapeP xong.
@@ -1160,13 +1209,13 @@ async function openParcel(latlng, targetMap, opts = {}) {
     if (mySeq !== clickSeq || !cardState) return true;
     cardState.geom = shape.geometry;
     if (el._qhLotBuildup) el._qhLotBuildup.geometry = shape.geometry;
-    drawHighlight(shape, targetMap);
+    drawHighlight(shape, targetMap, tipHtml);
     showTab(cardState.tab);
     return true;
   }
   // Nội dung là phần tử DOM: popup.update() của Leaflet dựng lại nội dung dạng chuỗi và làm mất sự kiện nút
   const content = document.createElement('div');
-  content.innerHTML = parcelHtml(props);
+  content.innerHTML = parcelHtml(props, latlng);
   // Leaflet 1.9 không chặn click trong popup mà dò cha của target lúc click tới bản đồ; nút tự thay nội dung
   // (target bị gỡ khỏi DOM) làm click lọt xuống: đóng popup và mở lại thửa ngay dưới nút
   L.DomEvent.on(content, 'click', L.DomEvent.stopPropagation);
@@ -1179,7 +1228,7 @@ async function openParcel(latlng, targetMap, opts = {}) {
   mountAssign(content, props, latlng, shapeP);
   const shape = await shapeP;
   if (mySeq !== clickSeq || popup !== own) return true;
-  drawHighlight(shape, targetMap);
+  drawHighlight(shape, targetMap, tipHtml);
   return true;
 }
 

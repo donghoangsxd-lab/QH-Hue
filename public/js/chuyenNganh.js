@@ -1947,7 +1947,7 @@ function syncViewSwitchVisibility() {
   const axis = browseState().axis;
   const sw = document.querySelector('#layerTools .view-switch');
   // A–F: droplist panel con trên #layerTools; B/E không HT/QH.
-  if (sw) sw.hidden = axis === 'kientruc' || axis === 'quyhoach';
+  if (sw) sw.hidden = axis === 'kientruc' || axis === 'quyhoach' || axis === 'dautu';
   const adminSel = document.getElementById('adminTabSelect');
   if (adminSel) {
     adminSel.hidden = axis !== 'hanhchinh';
@@ -2016,7 +2016,7 @@ const AXIS_SUBTABS = {
     id: lv.id, n: i + 1, label: lv.label, facetLevel: lv.id
   })),
   kientruc: [
-    { id: 'congtrinh', n: 1, label: 'Công trình có giá trị' },
+    { id: 'congtrinh', n: 1, label: 'Công trình giá trị' },
     { id: 'quyche', n: 2, label: 'Quy chế kiến trúc' }
   ]
 };
