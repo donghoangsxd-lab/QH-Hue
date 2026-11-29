@@ -102,7 +102,13 @@ const edited = applyCtptnoEdits([la], [{ key: ctptnoKey(la), geometry: { type: '
 assert.equal(edited[0].match_source, 'admin-draw');
 assert.equal(edited[0].confidence, 'high');
 assert.match(ui, /2814\/QĐ-UBND/);
-assert.match(ui, /Chuyển tiếp đến khi có CT mới theo NĐ 35\/2026/);
+assert.match(ui, /Chuyển tiếp · NĐ 35\/2026/);
+assert.match(ui, /Chương trình phát triển nhà ở/);
+assert.match(ui, /Chương trình phát triển đô thị/);
+assert.match(ui, /ctkh-metrics/);
+assert.match(ui, /project-expand/);
+assert.match(ui, /has-decision/);
+assert.match(ui, /open = new Set\(\)/);
 assert.equal(fs.existsSync(new URL('../public/docs/1372-QD-UBND.pdf', import.meta.url)), false);
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND.pdf', import.meta.url)), false);
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND-thuyet-minh.pdf', import.meta.url)), false);
