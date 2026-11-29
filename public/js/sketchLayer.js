@@ -5,7 +5,7 @@
 // Mỗi hình có một sketch dùng chung và view trên cả bản đồ HT lẫn QH (đổi trục / HT–QH / chia đôi vẫn thấy).
 import { state } from './state.js';
 import { canAdminAxis } from './authRole.js';
-import { map, deleteSelectedMeasure, drawToolRenderer, DRAW_TOOL_PANE, ensureDrawMarkPane, getSketchCloneSources } from './mapEngine.js';
+import { map, deleteSelectedMeasure, drawToolRenderer, DRAW_TOOL_PANE, ensureDrawMarkPane, getSketchCloneSources, isShiftClick } from './mapEngine.js';
 import { planMap, shownMaps, isSplitOn, getSplitKind, onViewChange } from './planMap.js';
 import { escapeHtml, fmtNum, announceTool, announceFloat, showToast, FLOAT_OPEN_EVENT, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from './kmlLoad.js';
@@ -84,7 +84,8 @@ let telexOn = true;
 let sketchBtnTitle = '';
 let editor = null;          // { el, latlng, restoreSketch, map } ô gõ chữ đang mở
 let hoverFg = null;         // view (FeatureGroup) đang nằm dưới con trỏ
-let pickFg = null;          // view vừa click — viền sáng giữ đến khi bấm chỗ khác
+let pickFg = null;          // view vừa click — neo tập chọn (màu / núm đỉnh)
+let pickedItems = new Set(); // item phiên đang chọn (Shift cộng dồn)
 let pickAt = 0;
 let live = null;            // { fg, session } fg = view đang thao tác; fg.sketch dùng chung mọi view
 let vertexUiInst = null;
@@ -192,7 +193,7 @@ function refreshMapLockedTexts(m) {
     const fg = item.views.get(m);
     if (!fg) return;
     setTextMarkerIcon(fg);
-    if (sameItem(fg, pickFg) || sameItem(fg, hoverFg)) applyChrome(fg);
+    if (itemPicked(fg) || sameItem(fg, hoverFg)) applyChrome(fg);
   });
   if (editor?.map === m && editor.mapLock && editor.heightM > 0) {
     editor.sizePx = Math.max(5, Math.round(editor.heightM / metersPerPixel(editor.latlng.lat, m)));
@@ -221,9 +222,10 @@ function hostOf(m) {
     if (m !== drawMap || !cursor || !state.sketchTool || state.sketchTool === 'text') return;
     setSnap(nearestSketchIndex(m, cursor), m);
   });
-  m.on('click', () => {
+  m.on('click', (e) => {
     if (performance.now() - pickAt < 40) return;
     if (live?.session.isEditing()) return;
+    if (isShiftClick(e)) return;
     setPick(null);
   });
   m.getContainer().addEventListener('pointerdown', (ev) => onShapePointerDown(ev, m), true);
@@ -309,20 +311,22 @@ function applySketchSize() {
     refocusEditor();
   }
   if (pts.length) renderDraft();
-  if (pickFg?.sketch?.tool === 'text') {
-    pickFg.sketch.sizePx = textSize();
-    if (pickFg.sketch.mapLock) {
-      pickFg.sketch.heightM = pickFg.sketch.sizePx * metersPerPixel(
-        pickFg.sketch.pts[0].lat, interactHost(pickFg)
-      );
+  let changed = false;
+  eachPicked((item, s) => {
+    if (s.tool === 'text') {
+      s.sizePx = textSize();
+      if (s.mapLock && s.pts?.[0]) {
+        s.heightM = s.sizePx * metersPerPixel(s.pts[0].lat, interactHost(viewOf(item)));
+      }
+      paintShape(item);
+      changed = true;
+    } else if (s.tool === 'arrow' && s.pts?.length >= 2) {
+      s.head = arrowHead(s.pts[0], s.pts[1]);
+      paintShape(item);
+      changed = true;
     }
-    paintShape(pickFg);
-    recordHistory();
-  } else if (pickFg?.sketch?.tool === 'arrow' && pickFg.sketch.pts?.length >= 2) {
-    pickFg.sketch.head = arrowHead(pickFg.sketch.pts[0], pickFg.sketch.pts[1]);
-    paintShape(pickFg);
-    recordHistory();
-  }
+  });
+  if (changed) recordHistory();
   syncSizeBtn();
 }
 
@@ -333,15 +337,14 @@ function applyTextMapLock() {
     if (on) editor.heightM = editor.sizePx * metersPerPixel(editor.latlng.lat, editor.map);
     styleEditor();
   }
-  if (pickFg?.sketch?.tool === 'text') {
-    pickFg.sketch.mapLock = on;
-    if (on) {
-      pickFg.sketch.heightM = pickFg.sketch.sizePx * metersPerPixel(
-        pickFg.sketch.pts[0].lat, interactHost(pickFg)
-      );
+  eachPicked((item, s) => {
+    if (s.tool !== 'text') return;
+    s.mapLock = on;
+    if (on && s.pts?.[0]) {
+      s.heightM = s.sizePx * metersPerPixel(s.pts[0].lat, interactHost(viewOf(item)));
     }
-    paintShape(pickFg);
-  }
+    paintShape(item);
+  });
 }
 
 function cycleSketchSize() {
@@ -488,12 +491,32 @@ function applyChromeOne(fg, hot, picked) {
   if (hot) fg.bringToFront();
 }
 
+function itemPicked(fgOrItem) {
+  const item = itemOf(fgOrItem);
+  return !!(item && pickedItems.has(item));
+}
+
+function viewOf(item, preferMap) {
+  if (!item?.views) return null;
+  if (preferMap && item.views.has(preferMap)) return item.views.get(preferMap);
+  return [...item.views.values()][0] || null;
+}
+
+function chromeItem(item) {
+  const any = viewOf(item);
+  if (any) applyChrome(any);
+}
+
+function eachPicked(fn) {
+  pickedItems.forEach((item) => fn(item, item.sketch));
+}
+
 /** Viền sáng trên mọi view (HT + QH) của cùng một hình phiên. */
 function applyChrome(fg) {
   if (!fg) return;
   const views = shapeViews(fg);
-  const hot = views.some(v => v === hoverFg || v === pickFg);
-  const picked = views.some(v => v === pickFg);
+  const picked = itemPicked(fg);
+  const hot = picked || views.some(v => v === hoverFg);
   views.forEach(v => applyChromeOne(v, hot, picked));
 }
 
@@ -509,17 +532,33 @@ function setHover(fg) {
   if (fg) applyChrome(fg);
 }
 
-function setPick(fg) {
+function setPick(fg, opts = {}) {
   if (fg) pickAt = performance.now();
-  if (pickFg === fg) return;
-  if (sameItem(pickFg, fg)) {
+  const add = !!opts.add;
+  const nextItem = itemOf(fg);
+  const prevItems = new Set(pickedItems);
+  if (!fg) {
+    pickedItems.clear();
+    pickFg = null;
+  } else if (add) {
+    if (pickedItems.has(nextItem)) {
+      pickedItems.delete(nextItem);
+      if (!pickedItems.size) pickFg = null;
+      else if (sameItem(pickFg, nextItem)) pickFg = viewOf([...pickedItems][pickedItems.size - 1], fg.sketchHost);
+    } else {
+      pickedItems.add(nextItem);
+      pickFg = fg;
+    }
+  } else if (pickedItems.size === 1 && sameItem(pickFg, fg)) {
     pickFg = fg;
     return;
+  } else {
+    pickedItems.clear();
+    pickedItems.add(nextItem);
+    pickFg = fg;
   }
-  const prev = pickFg;
-  pickFg = fg;
-  if (prev) applyChrome(prev);
-  if (fg) applyChrome(fg);
+  const seen = new Set([...prevItems, ...pickedItems]);
+  seen.forEach(it => chromeItem(it));
 }
 
 function armHit(fg) {
@@ -552,10 +591,12 @@ function renderDraft() {
 }
 
 function openShapeMenu(fg, e) {
-  selectShape(fg);
+  if (!itemPicked(fg)) selectShape(fg);
+  else pickFg = fg;
+  const n = pickedItems.size;
   const m = interactHost(fg);
   const box = L.DomUtil.create('div', 'sketch-menu');
-  if (fg.sketch.tool === 'text') {
+  if (fg.sketch.tool === 'text' && n <= 1) {
     menuButton(box, 'Sửa chữ', 'sketch-act', 'pen', () => {
       m.closePopup();
       const s = cloneSketchData(fg.sketch);
@@ -565,7 +606,7 @@ function openShapeMenu(fg, e) {
         mapLock: s.mapLock, heightM: s.heightM, restoreSketch: s
       }, m);
     });
-  } else if (sameItem(live?.fg, fg)) {
+  } else if (n <= 1 && sameItem(live?.fg, fg)) {
     const items = live.session.openMenu();
     if (items.includes('Điều chỉnh')) {
       menuButton(box, 'Điều chỉnh', 'sketch-act', 'pen', () => { m.closePopup(); startAdjust(fg); });
@@ -574,17 +615,22 @@ function openShapeMenu(fg, e) {
       menuButton(box, 'Xong', 'sketch-act', 'check', () => { m.closePopup(); finishAdjust(); });
     }
   }
-  if (fg.sketch.tool !== 'text') {
-    menuButton(box, fg.sketch.dash ? 'Đổi nét liền' : 'Đổi nét đứt', 'sketch-act', 'pen', () => {
+  if (fg.sketch.tool !== 'text' || [...pickedItems].some(it => it.sketch?.tool !== 'text')) {
+    const anyDash = [...pickedItems].some(it => it.sketch?.tool !== 'text' && it.sketch?.dash);
+    menuButton(box, anyDash ? 'Đổi nét liền' : 'Đổi nét đứt', 'sketch-act', 'pen', () => {
       m.closePopup();
-      fg.sketch.dash = !fg.sketch.dash;
-      dashed = !!fg.sketch.dash;
-      paintShape(fg);
+      dashed = !anyDash;
+      eachPicked((item, s) => {
+        if (s.tool === 'text') return;
+        s.dash = dashed;
+        paintShape(item);
+      });
+      recordHistory();
       syncButtons();
     });
   }
-  menuButton(box, 'Di chuyển', 'sketch-act', 'move', () => { m.closePopup(); startMove(fg); });
-  menuButton(box, 'Xóa hình này', 'sketch-del', 'trash', () => { m.closePopup(); removeShape(fg); });
+  menuButton(box, n > 1 ? `Di chuyển ${n} hình` : 'Di chuyển', 'sketch-act', 'move', () => { m.closePopup(); startMove(fg); });
+  menuButton(box, n > 1 ? `Xóa ${n} hình` : 'Xóa hình này', 'sketch-del', 'trash', () => { m.closePopup(); removePicked(); });
   L.popup({ className: 'sketch-popup', closeButton: false }).setLatLng(e.latlng).setContent(box).openOn(m);
 }
 
@@ -623,7 +669,7 @@ function bindShapeMenu(fg) {
     // Tránh ô focus đen quanh path SVG sau khi click chọn
     e.originalEvent?.target?.blur?.();
     interactHost(fg).closePopup();
-    selectShape(fg);
+    selectShape(fg, { add: isShiftClick(e) });
   });
   fg.on('dblclick', (e) => {
     if (measureBlocksSketch()) return;
@@ -765,6 +811,7 @@ function restoreShapes(snap) {
     cursor = null;
     hoverFg = null;
     pickFg = null;
+    pickedItems.clear();
     live = null;
     const host = shownMaps()[0] || map;
     (snap || []).forEach((raw) => {
@@ -829,9 +876,8 @@ function mountShape(sketch, preferMap, tip) {
 const plainPts = (pts) => (pts || []).map(p => ({ lat: p.lat, lng: p.lng }));
 const asLatLngs = (pts) => pts.map(p => L.latLng(p.lat, p.lng));
 
-function selectShape(fg) {
+function syncToolbarFrom(fg) {
   if (!fg?.sketch) return;
-  document.dispatchEvent(new CustomEvent(DRAW_SELECT_EVENT, { detail: 'sketch' }));
   if (fg.sketch.tool !== 'text') {
     if (fg.sketch.color) color = fg.sketch.color;
     dashed = !!fg.sketch.dash;
@@ -848,8 +894,13 @@ function selectShape(fg) {
       if (hit) sizeSel.value = String(fg.sketch.sizePx);
     }
   }
-  // Mở lại bảng để đổi màu / độ dày ngay trên hình vừa chọn
-  if (open && collapsed) collapsed = false;
+}
+
+function attachLive(fg) {
+  if (!fg?.sketch) {
+    dropAdjust();
+    return;
+  }
   if (sameItem(live?.fg, fg)) {
     if (live.session.isEditing() && live.fg !== fg) {
       clearHandles();
@@ -861,8 +912,6 @@ function selectShape(fg) {
       live.fg = fg;
     }
     live.session.select();
-    setPick(fg);
-    syncButtons();
     return;
   }
   if (live?.session.isEditing()) finishAdjust();
@@ -871,6 +920,26 @@ function selectShape(fg) {
     live = { fg, session: createSketchEditSession(plainPts(fg.sketch.pts), fg.sketch.tool) };
     live.session.select();
   }
+}
+
+function selectShape(fg, opts = {}) {
+  if (!fg?.sketch) return;
+  document.dispatchEvent(new CustomEvent(DRAW_SELECT_EVENT, { detail: 'sketch' }));
+  const add = !!opts.add;
+  const wasPicked = itemPicked(fg);
+  if (!(add && wasPicked)) {
+    syncToolbarFrom(fg);
+    if (open && collapsed) collapsed = false;
+  }
+  if (add) {
+    if (live?.session.isEditing()) finishAdjust();
+    setPick(fg, { add: true });
+    if (pickedItems.size === 1) attachLive(pickFg);
+    else dropAdjust();
+    syncButtons();
+    return;
+  }
+  attachLive(fg);
   setPick(fg);
   syncButtons();
 }
@@ -1094,8 +1163,10 @@ function endMove(keep) {
   document.removeEventListener('mouseup', session.up, true);
   session.el.classList.remove('sketch-moving');
   if (!keep) {
-    session.fg.sketch.pts = session.base.map(p => L.latLng(p.lat, p.lng));
-    placeMoved(session.fg);
+    session.pack.forEach((entry) => {
+      entry.item.sketch.pts = entry.base.map(p => L.latLng(p.lat, p.lng));
+      placeMoved(viewOf(entry.item, session.host) || viewOf(entry.item));
+    });
     return;
   }
   recordHistory();
@@ -1109,14 +1180,19 @@ function startMove(fg) {
   }
   if (moveSession) endMove(true);
   if (live?.session.isEditing()) finishAdjust();
-  selectShape(fg);
+  if (!itemPicked(fg)) selectShape(fg);
+  else pickFg = fg;
   const host = interactHost(fg);
   host.closePopup();
   const el = host.getContainer();
+  const pack = [...pickedItems].map((item) => ({
+    item,
+    base: item.sketch.pts.map(p => L.latLng(p.lat, p.lng)),
+    origin: null
+  }));
   const session = {
-    fg, host, el,
-    base: fg.sketch.pts.map(p => L.latLng(p.lat, p.lng)),
-    dragging: false, start: null, origin: null
+    fg, host, el, pack,
+    dragging: false, start: null
   };
   session.down = (ev) => {
     if (ev.button !== 0 || moveSession !== session) return;
@@ -1124,15 +1200,20 @@ function startMove(fg) {
     ev.stopPropagation();
     session.dragging = true;
     session.start = host.mouseEventToLatLng(ev);
-    session.origin = fg.sketch.pts.map(p => ({ lat: p.lat, lng: p.lng }));
+    session.pack.forEach((entry) => {
+      entry.origin = entry.item.sketch.pts.map(p => ({ lat: p.lat, lng: p.lng }));
+    });
   };
   session.move = (ev) => {
     if (!session.dragging || !session.start) return;
     const now = host.mouseEventToLatLng(ev);
     const dLat = now.lat - session.start.lat;
     const dLng = now.lng - session.start.lng;
-    fg.sketch.pts = session.origin.map(p => L.latLng(p.lat + dLat, p.lng + dLng));
-    placeMoved(fg);
+    session.pack.forEach((entry) => {
+      if (!entry.origin) return;
+      entry.item.sketch.pts = entry.origin.map(p => L.latLng(p.lat + dLat, p.lng + dLng));
+      placeMoved(viewOf(entry.item, host) || viewOf(entry.item));
+    });
   };
   session.up = () => {
     if (!session.dragging) return;
@@ -1326,7 +1407,7 @@ export function cloneSelectionToSketch() {
 }
 
 function releaseSketchSelection() {
-  if (!live && !pickFg) return;
+  if (!live && !pickFg && !pickedItems.size) return;
   const host = live?.fg?.sketchHost || pickFg?.sketchHost || map;
   if (live?.session.isEditing()) finishAdjust();
   setPick(null);
@@ -1339,28 +1420,38 @@ function onSketchDeleteKey(e) {
   const tag = e.target && e.target.tagName;
   if ((tag && /^(INPUT|SELECT|TEXTAREA)$/.test(tag)) || e.target?.isContentEditable) return;
   if (editor || pts.length) return;
-  if (pickFg) {
+  if (pickedItems.size) {
     e.preventDefault();
-    interactHost(pickFg).closePopup();
-    removeShape(pickFg);
+    (pickFg ? interactHost(pickFg) : map)?.closePopup();
+    removePicked();
     return;
   }
   if (deleteSelectedMeasure()) e.preventDefault();
 }
 
-function removeShape(fgOrItem) {
+function removeShape(fgOrItem, opts = {}) {
   const item = itemOf(fgOrItem);
   if (!item) return;
-  if (moveSession && sameItem(moveSession.fg, item)) endMove(true);
+  if (moveSession && (sameItem(moveSession.fg, item) || moveSession.pack?.some(p => p.item === item))) endMove(true);
   if (live && sameItem(live.fg, item)) dropAdjust();
   if (sameItem(hoverFg, item)) hoverFg = null;
-  if (sameItem(pickFg, item)) pickFg = null;
+  pickedItems.delete(item);
+  if (sameItem(pickFg, item)) pickFg = pickedItems.size ? viewOf([...pickedItems][pickedItems.size - 1]) : null;
   item.views.forEach((fg, host) => {
     hosts.get(host)?.group.removeLayer(fg);
   });
   shapes = shapes.filter(s => s !== item);
-  recordHistory();
+  if (!opts.silent) recordHistory();
   syncButtons();
+}
+
+function removePicked() {
+  const list = [...pickedItems];
+  if (!list.length) return;
+  suppressHistory = true;
+  list.forEach(item => removeShape(item, { silent: true }));
+  suppressHistory = false;
+  recordHistory();
 }
 
 function clearAllShapes() {
@@ -1372,6 +1463,7 @@ function clearAllShapes() {
   pts = [];
   hoverFg = null;
   pickFg = null;
+  pickedItems.clear();
   const investRow = $('sketchInvestRow');
   if (investRow) investRow.hidden = true;
   suppressHistory = false;
@@ -1672,12 +1764,14 @@ function applyStrokeWeight(next) {
   strokeWeight = strokeWeightOf(next);
   const weightSel = $('sketchStrokeWeight');
   if (weightSel && String(weightSel.value) !== String(strokeWeight)) weightSel.value = String(strokeWeight);
-  if (pickFg?.sketch && pickFg.sketch.tool !== 'text') {
-    pickFg.sketch.weight = strokeWeight;
-    paintShape(pickFg);
-    applyChrome(pickFg);
-    recordHistory();
-  }
+  let changed = false;
+  eachPicked((item, s) => {
+    if (s.tool === 'text') return;
+    s.weight = strokeWeight;
+    paintShape(item);
+    changed = true;
+  });
+  if (changed) recordHistory();
   if (pts.length) renderDraft();
   syncButtons();
 }
@@ -1693,13 +1787,16 @@ function applyTextStyleFlag(flag) {
     editor.underline = textUnderline;
     refocusEditor();
   }
-  if (pickFg?.sketch?.tool === 'text') {
-    pickFg.sketch.bold = textBold;
-    pickFg.sketch.italic = textItalic;
-    pickFg.sketch.underline = textUnderline;
-    paintShape(pickFg);
-    recordHistory();
-  }
+  let changed = false;
+  eachPicked((item, s) => {
+    if (s.tool !== 'text') return;
+    s.bold = textBold;
+    s.italic = textItalic;
+    s.underline = textUnderline;
+    paintShape(item);
+    changed = true;
+  });
+  if (changed) recordHistory();
   syncButtons();
 }
 
@@ -2013,11 +2110,13 @@ export function initSketchLayer() {
     if (c) {
       color = c.dataset.color;
       if (editor) { editor.color = color; refocusEditor(); }
-      if (pickFg?.sketch) {
-        pickFg.sketch.color = color;
-        paintShape(pickFg);
-        recordHistory();
-      }
+      let changed = false;
+      eachPicked((item, s) => {
+        s.color = color;
+        paintShape(item);
+        changed = true;
+      });
+      if (changed) recordHistory();
       renderDraft();
       closeSketchPops();
       syncButtons();
@@ -2031,12 +2130,14 @@ export function initSketchLayer() {
     }
     if (e.target.closest('#btnSketchDash')) {
       dashed = !dashed;
-      if (pickFg?.sketch && pickFg.sketch.tool !== 'text') {
-        pickFg.sketch.dash = dashed;
-        paintShape(pickFg);
-        applyChrome(pickFg);
-        recordHistory();
-      }
+      let changed = false;
+      eachPicked((item, s) => {
+        if (s.tool === 'text') return;
+        s.dash = dashed;
+        paintShape(item);
+        changed = true;
+      });
+      if (changed) recordHistory();
       if (pts.length) renderDraft();
       syncButtons();
       return;
