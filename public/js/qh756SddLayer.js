@@ -12,30 +12,36 @@ const DATA_URL = 'data/qh756/sdd.json';
 const PANE = 'qh756SddPane';
 const $ = (id) => document.getElementById(id);
 
-/** Màu hiển thị theo mã QH tỉnh (không dùng bảng TT16 đô thị). */
+/**
+ * Màu tô theo Phụ lục V mục 9.7 Thông tư 08/2024/TT-BTNMT (RGB → hex).
+ * Không dùng bảng TT16 đô thị; khớp ký hiệu CAD/bản đồ hiện trạng SDĐ.
+ * NNL không có dòng riêng → màu nhóm NNP; CKS = CSK.
+ */
 export const QH756_COLORS = {
+  LUA: '#fffc82',
+  LUC: '#fffc8c',
+  CLN: '#ffd2a0',
+  RDD: '#6eff64',
   RPH: '#beff1e',
-  RDD: '#6b8e23',
-  RSX: '#9acd32',
-  ONT: '#f4a460',
-  ODT: '#ffa07a',
-  CLN: '#90ee90',
-  LUA: '#ffe4b5',
-  LUC: '#f0e68c',
-  NKH: '#daa520',
-  NNL: '#bdb76b',
-  NTD: '#d3d3d3',
-  DGT: '#696969',
-  DTL: '#87ceeb',
-  DDD: '#cd5c5c',
-  SON: '#1e90ff',
-  MNC: '#00bfff',
-  SKN: '#da70d6',
-  SKS: '#ba55d3',
-  CQP: '#8b0000',
-  CAN: '#a52a2a',
-  CKS: '#bc8f8f',
-  CNT: '#708090'
+  RSX: '#b4ffb4',
+  CNT: '#e6e682',
+  NKH: '#f5ffb4',
+  NNL: '#ffff64',
+  ONT: '#ffd0ff',
+  ODT: '#ffa0ff',
+  CQP: '#ff6450',
+  CAN: '#ff5046',
+  CKS: '#ffa0aa',
+  SKN: '#faaaa0',
+  SKC: '#faaaa0',
+  TMD: '#faaaa0',
+  SKS: '#cdaacd',
+  DGT: '#ffaa32',
+  DTL: '#aaffff',
+  DDD: '#ffaaa0',
+  NTD: '#d2d2d2',
+  MNC: '#b4ffff',
+  SON: '#a0ffff'
 };
 
 const FALLBACK = '#94a3b8';

@@ -923,6 +923,19 @@ assert.match(read('public/js/legendPanel.js'), /qh756LegendHtml/);
 assert.match(read('public/js/qh756SddLayer.js'), /export function qh756LegendHtml/);
 assert.match(read('public/js/qh756SddLayer.js'), /class="qh756-sw"/);
 assert.match(read('public/js/qh756SddLayer.js'), /QH756_COLORS\[ma\]/);
+// Phụ lục V mục 9.7 TT 08/2024/TT-BTNMT (RGB → hex) — vài mã hay lệch so với CAD/bản đồ TN&MT.
+{
+  const qh756 = read('public/js/qh756SddLayer.js');
+  assert.match(qh756, /SKN:\s*'#faaaa0'/);
+  assert.match(qh756, /ONT:\s*'#ffd0ff'/);
+  assert.match(qh756, /ODT:\s*'#ffa0ff'/);
+  assert.match(qh756, /CQP:\s*'#ff6450'/);
+  assert.match(qh756, /CAN:\s*'#ff5046'/);
+  assert.match(qh756, /DGT:\s*'#ffaa32'/);
+  assert.match(qh756, /RPH:\s*'#beff1e'/);
+  assert.match(qh756, /CKS:\s*'#ffa0aa'/);
+  assert.match(qh756, /08\/2024\/TT-BTNMT/);
+}
 assert.match(css, /\.qh756-sw/);
 assert.match(read('docs/ui-spec.md'), /Tab QH756: danh sách phẳng mã loại đất tỉnh/);
 assert.match(read('public/js/mapEngine.js'), /metaRow\('Loại đất'/);
@@ -1520,8 +1533,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261129q/);
-assert.match(html, /js\/app\.js\?v=20261129q/);
+assert.match(html, /css\/style\.css\?v=20261129r/);
+assert.match(html, /js\/app\.js\?v=20261129r/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1657,7 +1670,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129q'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129r'/);
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
