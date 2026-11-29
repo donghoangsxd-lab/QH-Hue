@@ -159,6 +159,11 @@ function paint() {
     el.classList.toggle('is-on', tabOn);
     el.title = on ? `Đang xem: ${cur.label}` : (tabOn ? `Đang mở: ${meta.label}` : `Xem ${meta.label}`);
   });
+  const sel = document.getElementById('qhLevelSelect');
+  if (sel) {
+    const want = programOn ? 'ctkh' : level;
+    if ((want === 'ctkh' || PLAN_TABS.includes(want)) && sel.value !== want) sel.value = want;
+  }
 }
 
 export function initMapLevel() {
@@ -169,6 +174,10 @@ export function initMapLevel() {
     const id = item.dataset.level;
     if (item.closest('#levelPickQh')) { togglePlanTab(id); return; }
     setLevel(id, { keepView: id === 'qhc10' || id === 'qhc25' || id === 'qh756' });
+  });
+  document.getElementById('qhLevelSelect')?.addEventListener('change', (e) => {
+    const id = e.target?.value;
+    if (id === 'ctkh' || PLAN_TABS.includes(id)) togglePlanTab(id);
   });
   document.addEventListener('change', onLayerChange);
   // Mở trang luôn về QHC108 (qhc25). Ô lớp trình duyệt khôi phục từ lần trước không được thắng.

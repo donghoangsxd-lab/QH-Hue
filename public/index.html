@@ -564,12 +564,28 @@
             <button type="button" class="rp-collapse-btn" id="btnCollapseRightPanel" title="Ẩn panel" aria-label="Ẩn panel"><svg class="ico"><use href="#i-chev-left"/></svg></button>
             <div class="mag-menu" id="layerMagMenu" hidden role="listbox" aria-label="Chọn panel"></div>
           </div>
-          <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="Hành chính và đô thị">
+          <!-- Tab A giữ trong DOM ẩn để đồng bộ / listener cũ; chọn qua #adminTabSelect trên #layerTools. -->
+          <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="Hành chính và đô thị" hidden>
             <button type="button" class="admin-tab active" data-admin-tab="dvhc" role="tab" aria-selected="true" aria-controls="adminPaneDvhc">Hành chính</button>
             <button type="button" class="admin-tab" data-admin-tab="dothi" role="tab" aria-selected="false" aria-controls="adminPaneDoThi">Đô thị</button>
             <button type="button" class="admin-tab" data-admin-tab="chamdiem" role="tab" aria-selected="false" aria-controls="adminPaneChamDiem">Chấm điểm</button>
           </div>
           <div class="layer-tools" id="layerTools">
+            <!-- Trục A: droplist tab Hành chính / Đô thị / Chấm điểm. -->
+            <select id="adminTabSelect" class="qh-level-select" aria-label="Tab hành chính" hidden>
+              <option value="dvhc" selected>Hành chính</option>
+              <option value="dothi">Đô thị</option>
+              <option value="chamdiem">Chấm điểm</option>
+            </select>
+            <!-- Trục B: droplist cấp thay hàng tab QH756…QHCT; các trục khác ẩn. -->
+            <select id="qhLevelSelect" class="qh-level-select" aria-label="Cấp quy hoạch" hidden>
+              <option value="qh756">QH756</option>
+              <option value="qhc25" selected>QHC108</option>
+              <option value="qhc10">QHC10K</option>
+              <option value="qhpk">QHPK</option>
+              <option value="qhct">QHCT</option>
+              <option value="ctkh">Chương trình – Kế hoạch</option>
+            </select>
             <input type="search" id="layerSearch" class="project-search" placeholder="Tìm kiếm" aria-label="Tìm trong nhóm đang mở">
             <button type="button" class="layer-catalog-btn" id="btnOpenCatalogPlan" title="Bảng danh mục đồ án quy hoạch (CSV/PDF, phóng toàn màn hình)" aria-label="Bảng danh mục đồ án"><svg class="ico"><use href="#i-table"/></svg></button>
             <button type="button" class="layer-catalog-btn" id="btnOpenCatalogInvest" title="Bảng danh mục dự án đầu tư (CSV/PDF, phóng toàn màn hình)" aria-label="Bảng danh mục dự án"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -596,9 +612,10 @@
           </div>
           <div class="layer-main-pane" id="layerPaneQuyHoach" data-main-pane="quyhoach" role="tabpanel">
         <div id="axisQuyHoach">
-        <div class="level-host" id="levelHostQh">
+        <!-- Hàng tab cấp đã chuyển thành #qhLevelSelect trên #layerTools; giữ #levelPickQh ẩn để đồng bộ nhãn/đếm. -->
+        <div class="level-host" id="levelHostQh" hidden>
           <div class="level-host-label" id="levelHostQhLabel">Cấp quy hoạch</div>
-          <div class="level-pick" id="levelPickQh" data-level-pick role="listbox" aria-label="Cấp quy hoạch">
+          <div class="level-pick" id="levelPickQh" data-level-pick role="listbox" aria-label="Cấp quy hoạch" hidden>
             <button type="button" class="level-pick-btn" role="option" data-level="qh756"><span>QH756</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhc25"><span>QHC108</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>QHC10K</span></button>

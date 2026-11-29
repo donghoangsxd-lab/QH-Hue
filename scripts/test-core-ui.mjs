@@ -72,15 +72,29 @@ assert.match(mag, /data-mag-step="1"/);
 
 const tools = innerById(html, 'layerTools');
 assert.match(tools, /id="layerSearch"/);
+assert.match(tools, /id="adminTabSelect"/);
+assert.match(tools, /id="qhLevelSelect"/);
 assert.match(tools, /data-view-mode="HT"/);
 assert.match(tools, /data-view-mode="QH"/);
 assert.match(tools, /id="btnAxisAll"/);
+assert.ok(tools.indexOf('id="adminTabSelect"') < tools.indexOf('id="layerSearch"'), 'droplist A đứng trước ô tìm');
+assert.ok(tools.indexOf('id="qhLevelSelect"') < tools.indexOf('id="layerSearch"'), 'droplist cấp đứng trước ô tìm');
 assert.match(read('public/js/chuyenNganh.js'), /syncViewSwitchVisibility/);
-assert.match(read('public/js/chuyenNganh.js'), /sw\.hidden = browseState\(\)\.axis === 'kientruc'/);
+assert.match(read('public/js/chuyenNganh.js'), /axis === 'kientruc' \|\| axis === 'quyhoach'/);
+assert.match(read('public/js/chuyenNganh.js'), /adminTabSelect/);
+assert.match(read('public/js/chuyenNganh.js'), /qhLevelSelect/);
 assert.match(read('docs/ui-spec.md'), /Kiến trúc không có nút HT\/QH/);
+assert.match(read('docs/ui-spec.md'), /#adminTabSelect/);
+assert.match(read('docs/ui-spec.md'), /#qhLevelSelect/);
+assert.match(read('public/css/style.css'), /#layerMain\[data-active="hanhchinh"\] #layerSearch/);
+assert.match(read('public/css/style.css'), /#layerMain\[data-active="quyhoach"\] #layerSearch/);
 
 const admin = innerById(html, 'layerPaneHanhChinh');
 const tabs = innerById(html, 'adminTabs');
+assert.match(html, /id="adminTabs"[^>]*hidden|id="adminTabs" hidden/);
+const adminSel = innerById(html, 'adminTabSelect');
+assert.ok(adminSel.indexOf('value="dvhc"') < adminSel.indexOf('value="dothi"'), 'Hành chính đứng trước Đô thị');
+assert.ok(adminSel.indexOf('value="dothi"') < adminSel.indexOf('value="chamdiem"'), 'Đô thị đứng trước Chấm điểm');
 assert.ok(tabs.indexOf('data-admin-tab="dvhc"') < tabs.indexOf('data-admin-tab="dothi"'), 'Hành chính đứng trước Đô thị');
 assert.match(tabs, />Hành chính</);
 assert.match(tabs, />Đô thị</);
@@ -150,7 +164,9 @@ assert.match(dock, /id="chk_roads"/);
 assert.match(dock, /id="chk_cadastre"/);
 const plan = innerById(html, 'layerPaneQuyHoach');
 const pick = innerById(html, 'levelPickQh');
+const levelSel = innerById(html, 'qhLevelSelect');
 let levelAt = 0;
+let optAt = 0;
 for (const [id, label] of [
   ['qh756', 'QH756'],
   ['qhc25', 'QHC108'],
@@ -162,7 +178,13 @@ for (const [id, label] of [
   assert.ok(at > levelAt, `sai thứ tự cấp ${label}`);
   levelAt = at;
   assert.ok(pick.slice(at, at + 240).includes(label), `thiếu nhãn ${label}`);
+  const o = levelSel.indexOf(`value="${id}"`);
+  assert.ok(o > optAt, `sai thứ tự option ${label}`);
+  optAt = o;
+  assert.ok(levelSel.slice(o, o + 120).includes(label), `thiếu option ${label}`);
 }
+assert.ok(levelSel.indexOf('value="ctkh"') > levelSel.indexOf('value="qhct"'), 'option ctkh sau QHCT');
+assert.match(levelSel, /Chương trình – Kế hoạch/);
 assert.ok(pick.indexOf('data-level="ctkh"') > pick.indexOf('data-level="qhct"'), 'tab chương trình đứng sau QHCT');
 assert.match(pick, /Chương trình – Kế hoạch/);
 assert.match(read('docs/ui-spec.md'), /Chương trình – Kế hoạch/);
@@ -174,6 +196,7 @@ assert.match(read('public/js/chuongTrinh.js'), /\/gcs\/docs\/3474-QD-UBND\.pdf/)
 assert.match(read('public/js/chuongTrinh.js'), /bytes: 586311/);
 assert.equal(fs.existsSync(new URL('public/docs/1372-QD-UBND.pdf', root)), false);
 assert.equal(fs.existsSync(new URL('public/docs/3474-QD-UBND.pdf', root)), false);
+assert.match(plan, /id="levelHostQh"[^>]*hidden|id="levelHostQh" hidden/);
 assert.doesNotMatch(pick, /data-level="urban"/);
 assert.doesNotMatch(plan, /id="axisScopeQuyHoach"/);
 assert.doesNotMatch(plan, /id="planPoints"/);
@@ -834,7 +857,7 @@ assert.match(read('docs/ui-spec.md'), /không ô Khu \/ Giai đoạn/);
 assert.match(read('docs/ui-spec.md'), /ký hiệu lô.*gộp vào ô Chức năng SDĐ|không dòng «Đồ án» ở chân thẻ/);
 assert.match(read('public/js/lotPopup.js'), /export function lotSymbol|export function landUseWithSymbol/);
 assert.doesNotMatch(read('public/js/mapEngine.js'), /phoneInfoSlot/);
-assert.match(read('docs/ui-spec.md'), /không đè droplist B hay năm tab cấp/);
+assert.match(read('docs/ui-spec.md'), /không đè droplist B hay #qhLevelSelect/);
 assert.match(plan, /id="chk_qh756"/);
 assert.match(read('public/js/mapLevel.js'), /PLAN_TABS = \['qh756'/);
 assert.match(read('public/js/qh756SddLayer.js'), /data\/qh756\/sdd\.json/);
@@ -905,6 +928,7 @@ assert.match(engine, /class="lp-title"/);
 const levelJs = read('public/js/mapLevel.js');
 assert.match(levelJs, /data-level-pick/);
 assert.match(levelJs, /function togglePlanTab/);
+assert.match(levelJs, /qhLevelSelect/);
 assert.match(levelJs, /setLevel\(id, \{ keepView: true \}\)/);
 // QHPK phải có scope — không thì trySwitch/leaveScopeFocus im lặng sau khi tắt PE ranh.
 assert.match(levelJs, /id: 'qhpk'[\s\S]*?scope: 'QHPK'/);

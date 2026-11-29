@@ -1905,9 +1905,17 @@ function applyLayerQuery() {
 }
 
 function syncViewSwitchVisibility() {
+  const axis = browseState().axis;
   const sw = document.querySelector('#layerTools .view-switch');
-  // Trục Kiến trúc không dùng HT/QH — chỉ còn ô tìm và nút bật/tắt nhóm.
-  if (sw) sw.hidden = browseState().axis === 'kientruc';
+  // A: droplist tab + tìm hẹp + HT/QH + mắt. B/Kiến trúc: không HT/QH. B: droplist cấp.
+  if (sw) sw.hidden = axis === 'kientruc' || axis === 'quyhoach';
+  const adminSel = document.getElementById('adminTabSelect');
+  if (adminSel) {
+    adminSel.hidden = axis !== 'hanhchinh';
+    if (axis === 'hanhchinh' && adminSel.value !== adminTabId()) adminSel.value = adminTabId();
+  }
+  const levelSel = document.getElementById('qhLevelSelect');
+  if (levelSel) levelSel.hidden = axis !== 'quyhoach';
 }
 
 function paintViewSwitch() {
@@ -2681,6 +2689,8 @@ export function initChuyenNganh() {
         btn.setAttribute('aria-selected', String(on));
       });
       document.querySelectorAll('[data-admin-pane]').forEach(pane => { pane.hidden = pane.dataset.adminPane !== id; });
+      const adminSel = document.getElementById('adminTabSelect');
+      if (adminSel && adminSel.value !== id) adminSel.value = id;
       if (id !== 'dvhc') clearDvhcMulti({ paint: true });
       syncAdminBrowseClass();
       syncAdminClassMaps();
@@ -3099,6 +3109,12 @@ export function initChuyenNganh() {
     paintAdminList();
     paintXahoiList();
     applyLayerQuery();
+  });
+  // Droplist A → click nút ẩn để tái dùng listener (Chấm điểm, ensureAdminTab…).
+  document.getElementById('adminTabSelect')?.addEventListener('change', (e) => {
+    const id = e.target?.value;
+    if (!id || adminTabId() === id) return;
+    document.querySelector(`[data-admin-tab="${id}"]`)?.click();
   });
   let splitWasOn = false;
   onViewChange(({ view, split }) => {

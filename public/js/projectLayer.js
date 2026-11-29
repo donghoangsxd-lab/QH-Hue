@@ -1117,20 +1117,27 @@ function renderHead() {
   paintLevelCounts();
 }
 
-/** Số đồ án trên từng tab cấp: «QHPK 1/2.000 (78)». Cấp không có đồ án nhập giữ nhãn gốc. */
+/** Số đồ án trên droplist / tab ẩn: «QHPK (78)». Cấp không có đồ án nhập giữ nhãn gốc. */
 function paintLevelCounts() {
   const counts = { qh756: 0, qhc25: 0, qhc10: 0, qhpk: 0, qhct: 0 };
   projects.forEach(p => {
     const id = GROUP_LEVEL[p.level];
     if (id in counts) counts[id] += 1;
   });
-  document.querySelectorAll('#levelPickQh [data-level]').forEach(btn => {
-    const id = btn.dataset.level;
+  const labelOf = (id) => {
     const base = LIST_LEVELS.find(l => GROUP_LEVEL[l.key] === id)?.label;
-    const span = btn.querySelector('span');
-    if (!base || !span) return;
+    if (!base) return '';
     const n = counts[id] || 0;
-    span.textContent = n > 0 ? `${base} (${n})` : base;
+    return n > 0 ? `${base} (${n})` : base;
+  };
+  document.querySelectorAll('#levelPickQh [data-level]').forEach(btn => {
+    const span = btn.querySelector('span');
+    const text = labelOf(btn.dataset.level);
+    if (span && text) span.textContent = text;
+  });
+  document.querySelectorAll('#qhLevelSelect option').forEach(opt => {
+    const text = labelOf(opt.value);
+    if (text) opt.textContent = text;
   });
 }
 

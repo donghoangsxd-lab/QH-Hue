@@ -71,6 +71,7 @@ function isPhuong(name) {
 
 function tipHtml(name) {
   const lvl = classOf(name);
+  const phuong = isPhuong(name);
   const stats = name === DVHC_CITY.name ? DVHC_CITY : dvhcOf(name);
   const pop = stats && Number.isFinite(Number(stats.pop)) ? POP_FMT.format(Number(stats.pop)) : '—';
   const km = stats && Number.isFinite(Number(stats.km2)) ? KM_FMT.format(Number(stats.km2)) : '—';
@@ -80,13 +81,16 @@ function tipHtml(name) {
     `<b class="ua-tip-name">${escapeHtml(name)}</b>`,
     `Dân số: ${escapeHtml(pop)} · ${escapeHtml(km)} km²`
   ];
-  if (lvl) {
+  // Tem + tô đỏ/cam chỉ cho phường; xã giữ xanh dù cột Loại có III / PĐ III (QĐ 756).
+  if (lvl && phuong) {
     rows.push(`Phường trình độ phát triển đô thị <b class="uc-${lvl}">loại ${lvl}</b>`);
     if (detail) rows.push(`<span class="ua-tip-muted">${escapeHtml(detail)}</span>`);
-  } else if (isPhuong(name)) {
+  } else if (phuong) {
     rows.push('<span class="ua-tip-muted">Phường chưa xếp loại II/III trên bản đồ này</span>');
   } else {
     rows.push('<span class="ua-tip-muted">Xã — nền xanh, không ký hiệu số</span>');
+    if (detail) rows.push(`<span class="ua-tip-muted">${escapeHtml(detail)}</span>`);
+    if (marks.note) rows.push(`<span class="ua-tip-muted">${escapeHtml(marks.note)}</span>`);
   }
   return rows.join('<br>');
 }
@@ -108,9 +112,11 @@ function draw() {
   (state.wardLabelsList || []).forEach((w) => {
     if (!w?.geometry || !w.name) return;
     const lvl = classOf(w.name);
+    const urban = !!(lvl && isPhuong(w.name));
     const geometry = (pack && pack.byName.get(w.name)) || w.geometry;
-    const fill = lvl ? LEVEL_FILL[lvl] : XA_FILL;
-    const rural = !lvl;
+    // Chỉ phường nhận nền II/III; xã (kể cả Chân Mây, A Lưới 2 có cột Loại QH) luôn xanh.
+    const fill = urban ? LEVEL_FILL[lvl] : XA_FILL;
+    const rural = !urban;
     const layer = L.geoJSON(geometry, {
       pane: FILL_PANE,
       renderer: rural ? xaRenderer : fillRenderer,
@@ -121,7 +127,7 @@ function draw() {
     pending.push({ rural, layer });
 
     // Ký hiệu II/III chỉ trên phường đã xếp loại.
-    if (lvl && isPhuong(w.name) && w.lat != null && w.lng != null) {
+    if (urban && w.lat != null && w.lng != null) {
       const icon = L.divIcon({
         className: 'ua-badge-icon dvhc-badge-icon',
         html: `<div class="ua-badge ua-badge-${lvl}"><span>${lvl}</span></div>`,

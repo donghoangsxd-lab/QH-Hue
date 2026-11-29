@@ -1013,6 +1013,12 @@ body.plan-ctkh #planInfoSlot { display: none !important; }
 }
 body.view-ht .level-host { display: none; }
 body.compare-on .level-pick { display: none; }
+body.compare-on #qhLevelSelect { display: none !important; }
+body.compare-on #layerMain[data-active="quyhoach"] #layerSearch {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+}
 body.compare-on #dtPicks { display: grid; }
 .invest-admin-tools {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -1854,6 +1860,36 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 .mag-menu button[aria-selected="true"]:hover { background: var(--accent-cyan); }
 .layer-tools { position: relative; z-index: 2; flex: 0 0 auto; display: flex; align-items: center; gap: 4px; min-height: calc(var(--axis-head-h) + 6px); padding: 3px 6px; border-bottom: 1px solid var(--axis-line); background: var(--bg-panel); }
 .layer-tools .project-search { flex: 1 1 auto; width: auto; min-width: 72px; height: var(--axis-head-h); margin: 0; font-family: var(--axis-font); font-size: var(--axis-fs-row); }
+/* Trục A/B: droplist tab/cấp trên #layerTools; ô tìm thu hẹp sang phải. */
+.qh-level-select {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: var(--axis-head-h);
+  margin: 0;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--axis-chip-border);
+  border-radius: var(--r-md);
+  background: var(--bg-input);
+  color: var(--axis-color);
+  font-family: var(--axis-font);
+  font-size: var(--axis-fs-row);
+  font-weight: 700;
+}
+.qh-level-select[hidden] { display: none !important; }
+#layerMain[data-active="hanhchinh"] #adminTabSelect,
+#layerMain[data-active="quyhoach"] #qhLevelSelect { display: block; }
+#layerMain[data-active="hanhchinh"] #layerSearch,
+#layerMain[data-active="quyhoach"] #layerSearch {
+  flex: 0 1 108px;
+  width: 108px;
+  max-width: 36%;
+  min-width: 72px;
+}
+#layerMain[data-active="quyhoach"] .view-switch { display: none !important; }
+#adminTabs[hidden],
+#levelHostQh[hidden] { display: none !important; }
 .view-switch { display: flex; flex: 0 0 auto; border: 1px solid var(--axis-chip-border); border-radius: var(--r-sm); overflow: hidden; }
 .view-switch button { display: inline-flex; align-items: center; justify-content: center; width: var(--axis-head-h); height: var(--axis-head-h); padding: 0; border: 0; background: transparent; color: var(--axis-color-muted); cursor: pointer; }
 .view-switch button .ico { width: 16px; height: 16px; margin: 0; }
@@ -1882,7 +1918,7 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 #layerMain[data-active="quyhoach"] #btnOpenCatalogPlan,
 #layerMain[data-active="dautu"] #btnOpenCatalogInvest { display: inline-flex; }
 #layerMain:not([data-active="hanhchinh"]) > .admin-tabs { display: none; }
-.admin-tabs { flex: 0 0 auto; display: flex; gap: 0; margin: 0; padding: 0 6px; border-bottom: 1px solid var(--border-soft); }
+.admin-tabs { flex: 0 0 auto; display: none; gap: 0; margin: 0; padding: 0 6px; border-bottom: 1px solid var(--border-soft); }
 #adminTabs { padding: 0 4px; overflow-x: auto; scrollbar-width: thin; }
 #adminTabs .admin-tab { flex: 1 1 auto; width: auto; min-width: max-content; padding: 0 4px; letter-spacing: 0; white-space: nowrap; }
 .axis-num { margin: 0; color: var(--axis-color-muted); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
