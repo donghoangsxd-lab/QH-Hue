@@ -386,6 +386,10 @@ export function initQhctLayer() {
     refreshOutlines();
   });
   $('chk_projects')?.addEventListener('change', refreshOutlines);
-  onSplitPair(() => { setVisible(!!$('chk_qhct')?.checked); refreshOutlines(); });
+  onSplitPair(() => {
+    // So sánh cấp: vẽ theo droplist nửa màn hình, không phụ thuộc ô chk_qhct (có thể đang tắt sau setLevel urban).
+    setVisible(isLevelPair() || !!$('chk_qhct')?.checked);
+    refreshOutlines();
+  });
   window.addEventListener(LOT_OPACITY_EVENT, restyleLots);
 }

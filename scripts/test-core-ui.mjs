@@ -74,20 +74,31 @@ const tools = innerById(html, 'layerTools');
 assert.match(tools, /id="layerSearch"/);
 assert.match(tools, /id="adminTabSelect"/);
 assert.match(tools, /id="qhLevelSelect"/);
+assert.match(tools, /id="htktToolPicks"/);
+assert.match(tools, /id="xahoiToolPicks"/);
+assert.match(tools, /id="archTabSelect"/);
+assert.match(tools, /id="dtGroupPick"/);
 assert.match(tools, /data-view-mode="HT"/);
 assert.match(tools, /data-view-mode="QH"/);
 assert.match(tools, /id="btnAxisAll"/);
 assert.ok(tools.indexOf('id="adminTabSelect"') < tools.indexOf('id="layerSearch"'), 'droplist A đứng trước ô tìm');
 assert.ok(tools.indexOf('id="qhLevelSelect"') < tools.indexOf('id="layerSearch"'), 'droplist cấp đứng trước ô tìm');
+assert.ok(tools.indexOf('id="archTabSelect"') < tools.indexOf('id="layerSearch"'), 'droplist E đứng trước ô tìm');
+assert.ok(tools.indexOf('id="dtGroupPick"') < tools.indexOf('id="layerSearch"'), 'droplist F đứng trước ô tìm');
+assert.ok(tools.indexOf('value="congtrinh"') < tools.indexOf('value="quyche"') ||
+  innerById(html, 'archTabSelect').indexOf('value="congtrinh"') < innerById(html, 'archTabSelect').indexOf('value="quyche"'),
+  'E: Công trình trước Quy chế');
+assert.doesNotMatch(html, /id="dtPicks"|id="dtScopePick"/);
 assert.match(read('public/js/chuyenNganh.js'), /syncViewSwitchVisibility/);
 assert.match(read('public/js/chuyenNganh.js'), /axis === 'kientruc' \|\| axis === 'quyhoach'/);
 assert.match(read('public/js/chuyenNganh.js'), /adminTabSelect/);
-assert.match(read('public/js/chuyenNganh.js'), /qhLevelSelect/);
-assert.match(read('docs/ui-spec.md'), /Kiến trúc không có nút HT\/QH/);
+assert.match(read('public/js/chuyenNganh.js'), /qhLevelSelect|archTabSelect|htktToolPicks/);
+assert.match(read('docs/ui-spec.md'), /#archTabSelect|#htktToolPicks|#xahoiToolPicks/);
 assert.match(read('docs/ui-spec.md'), /#adminTabSelect/);
 assert.match(read('docs/ui-spec.md'), /#qhLevelSelect/);
 assert.match(read('public/css/style.css'), /#layerMain\[data-active="hanhchinh"\] #layerSearch/);
 assert.match(read('public/css/style.css'), /#layerMain\[data-active="quyhoach"\] #layerSearch/);
+assert.match(read('public/css/style.css'), /axis-tool-picks|#archTabSelect|#dtGroupPick/);
 
 const admin = innerById(html, 'layerPaneHanhChinh');
 const tabs = innerById(html, 'adminTabs');
@@ -168,11 +179,11 @@ const levelSel = innerById(html, 'qhLevelSelect');
 let levelAt = 0;
 let optAt = 0;
 for (const [id, label] of [
-  ['qh756', 'QH756'],
-  ['qhc25', 'QHC108'],
-  ['qhc10', 'QHC10K'],
-  ['qhpk', 'QHPK'],
-  ['qhct', 'QHCT']
+  ['qh756', '1. QH thành phố Huế (756)'],
+  ['qhc25', '2. QHC đô thị TT-Huế (108)'],
+  ['qhc10', '3. QHC các đô thị còn lại'],
+  ['qhpk', '4. Quy hoạch phân khu'],
+  ['qhct', '5. Quy hoạch chi tiết']
 ]) {
   const at = pick.indexOf(`data-level="${id}"`);
   assert.ok(at > levelAt, `sai thứ tự cấp ${label}`);
@@ -184,10 +195,12 @@ for (const [id, label] of [
   assert.ok(levelSel.slice(o, o + 120).includes(label), `thiếu option ${label}`);
 }
 assert.ok(levelSel.indexOf('value="ctkh"') > levelSel.indexOf('value="qhct"'), 'option ctkh sau QHCT');
-assert.match(levelSel, /Chương trình – Kế hoạch/);
+assert.match(levelSel, /6\. Chương trình &amp; Đề án|6\. Chương trình & Đề án/);
 assert.ok(pick.indexOf('data-level="ctkh"') > pick.indexOf('data-level="qhct"'), 'tab chương trình đứng sau QHCT');
-assert.match(pick, /Chương trình – Kế hoạch/);
-assert.match(read('docs/ui-spec.md'), /Chương trình – Kế hoạch/);
+assert.match(pick, /6\. Chương trình &amp; Đề án|6\. Chương trình & Đề án/);
+assert.match(read('docs/ui-spec.md'), /6\. Chương trình & Đề án|Chương trình & Đề án/);
+assert.match(read('docs/ui-spec.md'), /1\. QH thành phố Huế \(756\)/);
+assert.match(read('public/js/projectLayer.js'), /skipCount|qh756.*qhc25/);
 assert.match(read('docs/ui-spec.md'), /#chuongTrinhPane/);
 assert.match(read('public/js/mapLevel.js'), /id === 'ctkh'/);
 assert.match(read('public/js/chuongTrinh.js'), /\/gcs\/docs\/1372-QD-UBND\.pdf/);
@@ -244,10 +257,15 @@ assert.match(html, />Lệch tâm</);
 assert.match(read('public/js/app.js'), /function initCompareChooser/);
 assert.match(read('public/js/splitPair.js'), /isAdminUrbanSplit/);
 assert.match(read('public/js/splitPair.js'), /setClassicSplitSides/);
+assert.match(read('public/js/splitPair.js'), /SPLIT_LEVEL_LABELS|QH thành phố Huế \(756\)/);
 assert.match(read('public/js/chuyenNganh.js'), /applyAdminUrbanSplit/);
 assert.match(read('public/js/chuyenNganh.js'), /setLevel\('urban'/);
+assert.match(read('public/js/chuyenNganh.js'), /setBrowseState\(\{ axis: id \}[\s\S]{0,400}?refreshSplitPair\(\)/);
+assert.match(read('public/js/qh756SddLayer.js'), /onSplitPair|mapsForLevel\('qh756'\)/);
 assert.match(read('docs/ui-spec.md'), /Đồng tâm/);
 assert.match(read('docs/ui-spec.md'), /hệ thống đô thị hiện trạng/);
+assert.match(read('docs/ui-spec.md'), /refreshSplitPair|không kẹt `is-fixed`|B–F/);
+assert.match(read('public/css/style.css'), /swipe-label:not\(\.is-fixed\)/);
 const planMapJs = read('public/js/planMap.js');
 assert.doesNotMatch(planMapJs, /offsetPx|shiftCenter|panBy\(\[offset/);
 assert.match(planMapJs, /splitKind === 'offset'/);
@@ -374,10 +392,9 @@ assert.doesNotMatch(social, /id="chk_invest"/);
 assert.match(social, /id="chk_c1"/);
 const dauTu = innerById(html, 'layerPaneDauTu');
 assert.ok(main.indexOf('id="layerPaneKienTruc"') < main.indexOf('id="layerPaneDauTu"'), 'Dự án đầu tư đứng sau Kiến trúc');
-const dtPick = innerById(html, 'dtPicks');
-assert.match(html, /id="dtPicks"[^>]*class="cn-picks dt-picks"/);
-assert.match(html, /id="dtGroupPick"/);
-assert.match(html, /id="dtScopePick"/);
+const dtPick = innerById(html, 'dtGroupPick');
+assert.match(tools, /id="dtGroupPick"/);
+assert.doesNotMatch(html, /id="dtPicks"|id="dtScopePick"/);
 let dtAt = 0;
 for (const [id, label] of [
   ['all', 'Toàn bộ dự án'],
@@ -432,8 +449,9 @@ assert.match(html, /id="btnSketchToInvest"/);
 assert.match(html, /id="sketchInvestRow"/);
 assert.match(read('public/js/sketchLayer.js'), /createInvestFromSketch|saveSketchAsInvest/);
 assert.match(read('public/js/investLayer.js'), /createInvestFromSketch|dangnghien/);
-assert.match(read('docs/ui-spec.md'), /hai droplist|#dtPicks|#dtGroupPick|#dtScopePick/);
-assert.match(read('public/css/style.css'), /#dtPicks\.dt-picks[\s\S]*repeat\(2/);
+assert.match(read('docs/ui-spec.md'), /#dtGroupPick|#layerTools/);
+assert.doesNotMatch(read('docs/ui-spec.md'), /#dtScopePick/);
+assert.match(read('docs/ui-spec.md'), /không droplist Phạm vi|không droplist phạm vi/);
 assert.match(dauTu, /id="dtListPane"/);
 assert.match(tools, /id="btnOpenCatalogPlan"/);
 assert.match(tools, /id="btnOpenCatalogInvest"/);
@@ -588,14 +606,18 @@ assert.doesNotMatch(read('public/js/investLayer.js'), /Diện tích DS|Diện t�
   assert.doesNotMatch(inv, /invest-badge/);
   assert.doesNotMatch(inv, /<details class="invest-goal">/);
   assert.match(inv, /<section class="invest-goal">/);
+  assert.match(inv, /Quy mô công suất|prettyNature|investPlaceText|wardNameAt/);
+  assert.match(inv, /Bảng tổng hợp \(cần khớp lại danh sách\)/);
+  assert.doesNotMatch(inv, /dtScopePick|activeDtScope|fillDtScopePick/);
   const head = inv.match(/function investHeadHtml[\s\S]*?\n\}/);
   assert.ok(head, 'investHeadHtml');
-  assert.doesNotMatch(head[0], /sectorDropSvg|invest-badge/);
+  assert.doesNotMatch(head[0], /sectorDropSvg|invest-badge|investChipHtml/);
+  assert.match(inv, /function boundToolsHtml[\s\S]*investChipHtml/);
 }
 assert.match(read('public/css/style.css'), /\.invest-card \.invest-tools/);
 assert.match(read('public/css/style.css'), /\.invest-goal p, \.invest-copy[\s\S]*max-height:\s*none/);
-assert.match(read('docs/ui-spec.md'), /Diện tích \| Công suất|đo polygon \(ha\)/);
-assert.match(read('docs/ui-spec.md'), /không icon giọt nước|Hàng icon góc phải|hiện đủ/);
+assert.match(read('docs/ui-spec.md'), /Quy mô công suất|đo polygon \(ha\)/);
+assert.match(read('docs/ui-spec.md'), /không icon giọt nước|Bảng tổng hợp|tự nhận diện/);
 assert.match(read('public/js/investLayer.js'), /Đề xuất ranh KML\/DXF|Đề xuất thay ranh|Đồng ý|submitInvestProposal/);
 assert.match(read('public/js/investLayer.js'), /invest_bound_pending|loadPendingBoundIndex|Chờ duyệt ranh|Chờ thay ranh/);
 assert.match(read('public/css/style.css'), /\.invest-bound|\.invest-pending|is-pending|\.pls-type-group/);
@@ -641,7 +663,7 @@ assert.match(read('public/js/catalogTableCore.js'), /INVEST_TABLE_COLS|Chỉ ti�
 assert.match(read('api/gee.js'), /_quyMo|_quyMoUnit/);
 assert.match(read('docs/ui-spec.md'), /Sân gôn|Khu du lịch và thương mại|Cụm công nghiệp|Công nghệ cao và Nhà máy điện/);
 assert.match(read('docs/ui-spec.md'), /bảng.*\.dt-table|hàng \*\*Tổng\*\*/);
-assert.match(dauTu, /id="dtPicks"|class="cn-picks dt-picks"/);
+assert.doesNotMatch(dauTu, /id="dtPicks"|id="dtScopePick"/);
 assert.doesNotMatch(dauTu, /Dữ liệu hiện trạng/);
 assert.match(html, /id="legendDauTu"/);
 const axisDock = innerById(html, 'axisDock');

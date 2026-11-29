@@ -229,8 +229,8 @@ body.split-offset .swipe-handle { display: none; }
   appearance: none;
   -webkit-appearance: none;
   margin: 0;
-  padding: 4px 22px 4px 10px;
-  max-width: min(240px, 42vw);
+  padding: 5px 26px 5px 10px;
+  max-width: min(300px, 46vw);
   border: none;
   border-radius: inherit;
   /* Longhand: tránh shorthand background khác reset repeat → mũi tên SVG lặp phủ chữ */
@@ -245,6 +245,13 @@ body.split-offset .swipe-handle { display: none; }
   letter-spacing: inherit;
   cursor: pointer;
   outline: none;
+}
+/* Ngoài trục A: nhìn rõ là droplist (viền + mũi tên), không nhầm nhãn cố định. */
+.swipe-label:not(.is-fixed) {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+}
+.swipe-label:not(.is-fixed) .swipe-side-select:hover {
+  background-color: rgba(15, 23, 42, 0.55);
 }
 .swipe-label-left .swipe-side-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2322d3ee' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
@@ -922,10 +929,6 @@ body.compare-on .map-title-seg .ico { font-size: var(--fs-md); width: 1.15em; he
 #levelHostQh {
   padding: 4px 0;
 }
-#dtPicks.dt-picks {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 4px 2px 6px;
-}
 .level-host-label {
   flex: 0 0 auto;
   margin: 0;
@@ -1108,7 +1111,6 @@ body.compare-on #layerMain[data-active="quyhoach"] #layerSearch {
   width: auto;
   max-width: none;
 }
-body.compare-on #dtPicks { display: grid; }
 .invest-admin-tools {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   margin: 8px 0; padding: 6px 8px; border: 1px solid var(--border, #334155); border-radius: 6px;
@@ -1968,9 +1970,35 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 }
 .qh-level-select[hidden] { display: none !important; }
 #layerMain[data-active="hanhchinh"] #adminTabSelect,
-#layerMain[data-active="quyhoach"] #qhLevelSelect { display: block; }
+#layerMain[data-active="quyhoach"] #qhLevelSelect,
+#layerMain[data-active="kientruc"] #archTabSelect,
+#layerMain[data-active="dautu"] #dtGroupPick { display: block; }
+/* C/D: ba droplist lọc trên hàng tìm (ẩn nhãn để vừa một hàng). */
+.axis-tool-picks {
+  display: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  gap: 4px;
+  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.axis-tool-picks[hidden] { display: none !important; }
+#layerMain[data-active="hatang"] #htktToolPicks,
+#layerMain[data-active="xahoi"] #xahoiToolPicks { display: grid; }
+.axis-tool-picks.cn-picks label {
+  grid-template-rows: auto; gap: 0; font-size: 0; color: transparent;
+}
+.axis-tool-picks.cn-picks label > span { display: none; }
+.axis-tool-picks.cn-picks select {
+  height: var(--axis-head-h); font-size: var(--axis-fs-row); padding: 0 18px 0 6px;
+}
 #layerMain[data-active="hanhchinh"] #layerSearch,
-#layerMain[data-active="quyhoach"] #layerSearch {
+#layerMain[data-active="quyhoach"] #layerSearch,
+#layerMain[data-active="hatang"] #layerSearch,
+#layerMain[data-active="xahoi"] #layerSearch,
+#layerMain[data-active="kientruc"] #layerSearch,
+#layerMain[data-active="dautu"] #layerSearch {
   flex: 0 1 108px;
   width: 108px;
   max-width: 36%;
@@ -6333,12 +6361,17 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .invest-kicker .lp-eyebrow-label { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
 .invest-pieces { text-transform: none; letter-spacing: 0; color: var(--text-muted); font-weight: 600; }
 .invest-chip {
-  flex: none; margin-left: auto; padding: 1px 6px; border-radius: 99px;
+  flex: none; padding: 1px 6px; border-radius: 99px;
   background: rgba(239, 68, 68, 0.16); color: #fecaca; letter-spacing: 0; text-transform: none; font-weight: 700;
+  font-size: var(--fs-xs);
 }
 .invest-chip.is-pending {
   background: rgba(245, 158, 11, 0.2); color: #fde68a;
 }
+.invest-bound-status {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin: 0 0 4px;
+}
+.invest-bound-status .invest-bound-note { margin: 0; flex: 1 1 12em; }
 /* Tên dự án đủ chữ, xuống dòng — không ellipsis. */
 .invest-card .invest-head .lp-title {
   padding-right: 0; margin-top: 1px;

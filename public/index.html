@@ -579,12 +579,40 @@
             </select>
             <!-- Trục B: droplist cấp thay hàng tab QH756…QHCT; các trục khác ẩn. -->
             <select id="qhLevelSelect" class="qh-level-select" aria-label="Cấp quy hoạch" hidden>
-              <option value="qh756">QH756</option>
-              <option value="qhc25" selected>QHC108</option>
-              <option value="qhc10">QHC10K</option>
-              <option value="qhpk">QHPK</option>
-              <option value="qhct">QHCT</option>
-              <option value="ctkh">Chương trình – Kế hoạch</option>
+              <option value="qh756">1. QH thành phố Huế (756)</option>
+              <option value="qhc25" selected>2. QHC đô thị TT-Huế (108)</option>
+              <option value="qhc10">3. QHC các đô thị còn lại</option>
+              <option value="qhpk">4. Quy hoạch phân khu</option>
+              <option value="qhct">5. Quy hoạch chi tiết</option>
+              <option value="ctkh">6. Chương trình &amp; Đề án</option>
+            </select>
+            <!-- Trục C/D: droplist lọc (Loại · Cấp · Phạm vi) trên hàng tìm — giống A/B. -->
+            <div id="htktToolPicks" class="axis-tool-picks cn-picks" hidden></div>
+            <div id="xahoiToolPicks" class="axis-tool-picks cn-picks xh-picks" hidden></div>
+            <!-- Trục E: Công trình trước Quy chế. -->
+            <select id="archTabSelect" class="qh-level-select" aria-label="Thành phần kiến trúc" hidden>
+              <option value="congtrinh" selected>Công trình có giá trị</option>
+              <option value="quyche">Quy chế kiến trúc</option>
+            </select>
+            <!-- Trục F: nhóm dự án trên hàng tìm; không lọc phường/xã. -->
+            <select id="dtGroupPick" class="qh-level-select" data-dt-group-pick aria-label="Nhóm dự án" hidden>
+              <option value="all" selected>Toàn bộ dự án</option>
+              <option value="sangon">Sân gôn</option>
+              <option value="dulich_tm">Khu du lịch và thương mại</option>
+              <option value="khu_cn">Khu công nghiệp</option>
+              <option value="cum_cn">Cụm công nghiệp</option>
+              <option value="cnc_dien">Công nghệ cao và Nhà máy điện</option>
+              <option value="khu_dt">Khu đô thị</option>
+              <option value="kdc_nt">Khu dân cư nông thôn</option>
+              <option value="noxh">Nhà ở xã hội</option>
+              <option value="chungcu_tm">Chung cư thương mại</option>
+              <option value="nongnghiep">Nông nghiệp</option>
+              <option value="vanhoaxahoi">Văn hóa - Y tế - Giáo dục</option>
+              <option value="benxe">Bến xe - Cảng biển</option>
+              <option value="baido">Bãi đỗ xe</option>
+              <option value="congvien">Công viên</option>
+              <option value="khac">Dự án khác</option>
+              <option value="dangnghien">Đang nghiên cứu</option>
             </select>
             <input type="search" id="layerSearch" class="project-search" placeholder="Tìm kiếm" aria-label="Tìm trong nhóm đang mở">
             <button type="button" class="layer-catalog-btn" id="btnOpenCatalogPlan" title="Bảng danh mục đồ án quy hoạch (CSV/PDF, phóng toàn màn hình)" aria-label="Bảng danh mục đồ án"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -616,12 +644,12 @@
         <div class="level-host" id="levelHostQh" hidden>
           <div class="level-host-label" id="levelHostQhLabel">Cấp quy hoạch</div>
           <div class="level-pick" id="levelPickQh" data-level-pick role="listbox" aria-label="Cấp quy hoạch" hidden>
-            <button type="button" class="level-pick-btn" role="option" data-level="qh756"><span>QH756</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="qhc25"><span>QHC108</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>QHC10K</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="qhpk"><span>QHPK</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="qhct"><span>QHCT</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="ctkh" title="Chương trình – Kế hoạch"><span>Chương trình – Kế hoạch</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qh756"><span>1. QH thành phố Huế (756)</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qhc25"><span>2. QHC đô thị TT-Huế (108)</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>3. QHC các đô thị còn lại</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qhpk"><span>4. Quy hoạch phân khu</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qhct"><span>5. Quy hoạch chi tiết</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="ctkh" title="Chương trình &amp; Đề án"><span>6. Chương trình &amp; Đề án</span></button>
           </div>
         </div>
         <!-- Thông tin đồ án (projectBrief): gắn vào đây trên máy tính, danh sách đồ án phía dưới dịch xuống -->
@@ -784,7 +812,8 @@
                 <div class="layer-row infra-point"><div><input type="checkbox" id="chk_nt_grave" title="Nghĩa trang. QCVN 01:2026 Bảng 23."><label for="chk_nt_grave"><img src="./icons/Nghiatrang.svg" class="layer-type-icon" alt="" width="14" height="16">Nghĩa trang</label></div><button type="button" class="btn-dot-buffer" data-buffer="b13" aria-pressed="false">●</button></div>
                 <div class="layer-row infra-point"><div><input type="checkbox" id="chk_c9"><label for="chk_c9"><img src="./icons/Unused.png" class="layer-type-icon" alt="" width="14" height="16">Cơ sở chưa sử dụng</label></div><button type="button" class="btn-dot-buffer" data-buffer="b9" aria-pressed="false">●</button></div>
               </div>
-              <div id="xahoiPicks"></div>
+              <!-- Droplist lọc đã chuyển lên #xahoiToolPicks trong #layerTools. -->
+              <div id="xahoiPicks" hidden></div>
               <div id="xahoiList"></div>
               <div hidden id="eduLegacy">
                 <input type="checkbox" id="chk_edu" aria-label="Giáo dục">
@@ -811,34 +840,7 @@
           </div>
           <div class="layer-main-pane" id="layerPaneDauTu" data-main-pane="dautu" role="tabpanel" hidden>
             <div id="axisDauTu">
-              <div id="dtPicks" class="cn-picks dt-picks">
-                <label><span>Nhóm dự án</span>
-                  <select id="dtGroupPick" data-dt-group-pick aria-label="Nhóm dự án">
-                    <option value="all" selected>Toàn bộ dự án</option>
-                    <option value="sangon">Sân gôn</option>
-                    <option value="dulich_tm">Khu du lịch và thương mại</option>
-                    <option value="khu_cn">Khu công nghiệp</option>
-                    <option value="cum_cn">Cụm công nghiệp</option>
-                    <option value="cnc_dien">Công nghệ cao và Nhà máy điện</option>
-                    <option value="khu_dt">Khu đô thị</option>
-                    <option value="kdc_nt">Khu dân cư nông thôn</option>
-                    <option value="noxh">Nhà ở xã hội</option>
-                    <option value="chungcu_tm">Chung cư thương mại</option>
-                    <option value="nongnghiep">Nông nghiệp</option>
-                    <option value="vanhoaxahoi">Văn hóa - Y tế - Giáo dục</option>
-                    <option value="benxe">Bến xe - Cảng biển</option>
-                    <option value="baido">Bãi đỗ xe</option>
-                    <option value="congvien">Công viên</option>
-                    <option value="khac">Dự án khác</option>
-                    <option value="dangnghien">Đang nghiên cứu</option>
-                  </select>
-                </label>
-                <label><span>Phạm vi</span>
-                  <select id="dtScopePick" data-dt-scope-pick aria-label="Phạm vi">
-                    <option value="" selected>Thành phố Huế</option>
-                  </select>
-                </label>
-              </div>
+              <!-- Nhóm dự án: #dtGroupPick trên #layerTools; không lọc phường/xã. -->
               <input type="checkbox" id="chk_invest" class="dt-invest-check" hidden aria-hidden="true" tabindex="-1">
               <!-- Vùng danh sách: bảng thông tin dự án (#investInfoSlot) phủ lên vùng này khi mở — cùng logic #planInfoSlot -->
               <div id="dtListPane" class="dt-list-pane">

@@ -12,11 +12,23 @@ export const SPLIT_PAIR_EVENT = 'qh:split-pair';
 const URBAN_HT_LABEL = 'HIỆN TRẠNG HỆ THỐNG ĐÔ THỊ';
 const URBAN_QH_LABEL = 'QUY HOẠCH HỆ THỐNG ĐÔ THỊ';
 
+/** Nhãn droplist nửa màn hình (ngắn hơn droplist panel B cho vừa max-width). */
+const SPLIT_LEVEL_LABELS = {
+  qh756: 'QH thành phố Huế (756)',
+  qhc25: 'QHC đô thị TT-Huế (108)',
+  qhc10: 'QHC đô thị còn lại',
+  qhpk: 'Quy hoạch phân khu',
+  qhct: 'Quy hoạch chi tiết'
+};
+
 export const PAIR_OPTIONS = [
   { id: 'ht', label: URBAN_HT_LABEL, swipe: URBAN_HT_LABEL },
   { id: 'qh', label: URBAN_QH_LABEL, swipe: URBAN_QH_LABEL },
   // `urban` trùng nghĩa cặp ht|qh mặc định — không đưa vào droplist.
-  ...LEVELS.filter(l => l.id !== 'urban').map(l => ({ id: l.id, label: l.label, swipe: l.label }))
+  ...LEVELS.filter(l => l.id !== 'urban').map(l => {
+    const label = SPLIT_LEVEL_LABELS[l.id] || l.label;
+    return { id: l.id, label, swipe: label };
+  })
 ];
 
 const KEY = 'qh_split_pair';

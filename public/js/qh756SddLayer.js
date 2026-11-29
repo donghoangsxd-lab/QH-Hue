@@ -2,6 +2,7 @@
 import { map, clickLandLot } from './mapEngine.js';
 import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
+import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { qh756LandName } from './qh756LandNames.js';
 import { escapeHtml } from './utils.js';
@@ -40,12 +41,9 @@ const FALLBACK = '#94a3b8';
 
 let fc = null;
 let loadPromise = null;
-let group = null;
+/** map → GeoJSON layer (chia đôi: mỗi nửa một lớp). */
+const drawn = new Map();
 let applying = false;
-
-function hosts() {
-  return [map, planMap].filter(Boolean);
-}
 
 function ensurePane(m) {
   if (!m.getPane(PANE)) {
@@ -119,20 +117,16 @@ function tipHtml(f) {
 }
 
 function clearDrawn() {
-  if (!group) return;
-  hosts().forEach((m) => {
-    if (m.hasLayer(group)) m.removeLayer(group);
+  drawn.forEach((layer, m) => {
+    if (m.hasLayer(layer)) m.removeLayer(layer);
   });
-  group = null;
+  drawn.clear();
 }
 
-function paint() {
-  clearDrawn();
-  if (!fc?.features?.length) return;
-  const host = getViewMode() === 'QH' && planMap ? planMap : map;
-  if (!host) return;
+function paintOn(host) {
+  if (!host || !fc?.features?.length) return;
   ensurePane(host);
-  group = L.geoJSON(fc, {
+  const layer = L.geoJSON(fc, {
     pane: PANE,
     bubblingMouseEvents: false,
     style: styleOf,
@@ -146,7 +140,8 @@ function paint() {
       });
     }
   });
-  group.addTo(host);
+  layer.addTo(host);
+  drawn.set(host, layer);
 }
 
 function load() {
@@ -168,18 +163,25 @@ function load() {
   return loadPromise;
 }
 
-function wanted() {
+function tabWanted() {
   return getLevel() === 'qh756' && !!$('chk_qh756')?.checked;
 }
 
+/** Bản đồ cần vẽ QH756: so sánh cấp → đúng nửa; còn lại → bản đồ đang xem. */
+function targetMaps() {
+  if (isLevelPair()) return mapsForLevel('qh756') || [];
+  if (!tabWanted()) return [];
+  const host = getViewMode() === 'QH' && planMap ? planMap : map;
+  return host ? [host] : [];
+}
+
 async function sync() {
-  if (!wanted()) {
-    clearDrawn();
-    return;
-  }
+  clearDrawn();
+  const maps = targetMaps();
+  if (!maps.length) return;
   try {
     await load();
-    paint();
+    maps.forEach(paintOn);
   } catch (err) {
     console.warn('QH756 SDD', err);
     clearDrawn();
@@ -192,5 +194,6 @@ export function initQh756SddLayer() {
     sync();
   });
   document.addEventListener(LEVEL_EVENT, () => { sync(); });
-  if (wanted()) sync();
+  onSplitPair(() => { sync(); });
+  if (tabWanted() || (isLevelPair() && (mapsForLevel('qh756') || []).length)) sync();
 }

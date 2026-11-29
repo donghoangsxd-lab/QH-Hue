@@ -11,7 +11,8 @@
 //  qhct   QHCT 1/500 (chk_qhct)          ranh + tên các đồ án QHCT nhập, tick hoặc bấm đồ án → chi tiết; lô QHCT tĩnh (qhctLayer.js)
 // Năm cấp quy hoạch là một nhóm radio: bật một cấp thì tắt các cấp kia. Nền cam là cấp đang bật.
 // Muốn xem đồ án cấp khác thì chuyển cấp, rồi bật từng đồ án trong danh sách của cấp đó.
-// Tab ctkh (Chương trình – Kế hoạch) không thuộc LEVELS: chỉ đổi danh sách, không tắt lớp.
+// Tab ctkh (Chương trình & Đề án) không thuộc LEVELS: chỉ đổi danh sách, không tắt lớp.
+// Nhãn ngắn cho chia đôi / in; droplist `#qhLevelSelect` dùng nhãn dài (HTML + paintLevelCounts).
 export const LEVELS = [
   { id: 'urban', chk: 'chk_urban', label: 'HỆ THỐNG ĐÔ THỊ' },
   { id: 'qh756', chk: 'chk_qh756', label: 'QH756' },
@@ -146,7 +147,7 @@ function paint() {
       el.classList.toggle('is-on', programOn);
       el.setAttribute('aria-selected', String(programOn));
       el.setAttribute('aria-pressed', String(programOn));
-      el.title = programOn ? 'Đang xem: Chương trình – Kế hoạch' : 'Xem Chương trình – Kế hoạch';
+      el.title = programOn ? 'Đang xem: Chương trình & Đề án' : 'Xem Chương trình & Đề án';
       return;
     }
     const meta = byId.get(el.dataset.level);

@@ -404,13 +404,12 @@ function areaOptions() {
   }).join('');
 }
 
+/** Ba droplist HTKT — gắn vào #htktToolPicks trên #layerTools. */
 function pickRow(group, level) {
   const opt = (value, label, on) => `<option value="${escapeHtml(value)}"${on ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-  return `<div class="cn-picks">
-    <label><span>Loại hạ tầng</span><select data-cn-sector-pick aria-label="Loại hạ tầng">${HTKT_GROUPS.map(s => opt(s.id, s.label, s.id === group)).join('')}</select></label>
+  return `<label><span>Loại hạ tầng</span><select data-cn-sector-pick aria-label="Loại hạ tầng">${HTKT_GROUPS.map(s => opt(s.id, s.label, s.id === group)).join('')}</select></label>
     <label><span>Cấp QH</span><select data-cn-level-pick aria-label="Cấp quy hoạch">${FACET_LEVELS.map(l => opt(l.id, l.label, l.id === level)).join('')}</select></label>
-    <label><span>Phạm vi</span><select data-cn-area-pick aria-label="Phạm vi">${areaOptions()}</select></label>
-  </div>`;
+    <label><span>Phạm vi</span><select data-cn-area-pick aria-label="Phạm vi">${areaOptions()}</select></label>`;
 }
 
 function syncGeomChecks() {
@@ -888,8 +887,9 @@ function paintHaTang() {
   const top = scroller ? scroller.scrollTop : 0;
   const group = pipeOn ? 'tong-hop-duong-ong' : sector;
   const schemes = hatangSchemes(sector, level);
-  box.innerHTML = `${pickRow(group, level)}
-    ${qhpkHookHtml()}
+  const picksHost = document.getElementById('htktToolPicks');
+  if (picksHost) picksHost.innerHTML = pickRow(group, level);
+  box.innerHTML = `${qhpkHookHtml()}
     <div class="cn-body">
       ${sector === 'cap-nuoc' && !pipeOn ? capNuocDossierHtml() : ''}
       <div class="cn-schemes">${schemes.length ? schemes.map(s => schemeBlock(sector, s.level, s)).join('') : '<p class="cn-empty">Chưa có đồ án ở cấp này.</p>'}</div>
@@ -1466,7 +1466,8 @@ function paintKienTruc() {
     if ((href.startsWith('/') && !href.startsWith('//')) || /^https?:\/\//i.test(href)) return href;
     return '';
   };
-  const tab = (id, label) => `<button type="button" class="arch-tab${archTab === id ? ' active' : ''}" role="tab" data-arch-tab="${id}" aria-selected="${archTab === id}">${label}</button>`;
+  const archSel = document.getElementById('archTabSelect');
+  if (archSel && archSel.value !== archTab) archSel.value = archTab === 'quyche' ? 'quyche' : 'congtrinh';
   const quyHtml = `<section class="axis-arch">${list(quy, item => {
     const name = escapeHtml(item.name || item.id || 'Quy chế');
     const title = item.doc?.title ? `<small>${escapeHtml(item.doc.title)}</small>` : '';
@@ -1499,7 +1500,8 @@ function paintKienTruc() {
   }).join('');
   const loose = ct.filter(it => !groups.some(group => group.id === it.nhom));
   const catalog = `<section class="axis-arch"><div class="arch-catalog-head"><h3>Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND)</h3><span class="project-tools">${pdfBtn}${uploadBtn}</span></div><div class="project-list">${groupHtml || (ct.length ? ct.map(archRow).join('') : '<p class="cn-empty">Chưa có dữ liệu</p>')}${loose.map(archRow).join('')}</div></section>`;
-  box.innerHTML = `<div class="arch-tabs" role="tablist">${tab('quyche', 'Quy chế kiến trúc')}${tab('congtrinh', 'Công trình có giá trị')}</div>${archTab === 'quyche' ? quyHtml : catalog}`;
+  // Tab thành phần nằm #archTabSelect trên #layerTools (Công trình trước Quy chế).
+  box.innerHTML = archTab === 'quyche' ? quyHtml : catalog;
   restoreArchScroll(snap);
 }
 
@@ -1907,7 +1909,7 @@ function applyLayerQuery() {
 function syncViewSwitchVisibility() {
   const axis = browseState().axis;
   const sw = document.querySelector('#layerTools .view-switch');
-  // A: droplist tab + tìm hẹp + HT/QH + mắt. B/Kiến trúc: không HT/QH. B: droplist cấp.
+  // A–F: droplist panel con trên #layerTools; B/E không HT/QH.
   if (sw) sw.hidden = axis === 'kientruc' || axis === 'quyhoach';
   const adminSel = document.getElementById('adminTabSelect');
   if (adminSel) {
@@ -1916,6 +1918,17 @@ function syncViewSwitchVisibility() {
   }
   const levelSel = document.getElementById('qhLevelSelect');
   if (levelSel) levelSel.hidden = axis !== 'quyhoach';
+  const archSel = document.getElementById('archTabSelect');
+  if (archSel) {
+    archSel.hidden = axis !== 'kientruc';
+    if (axis === 'kientruc') archSel.value = archTab === 'quyche' ? 'quyche' : 'congtrinh';
+  }
+  const dtSel = document.getElementById('dtGroupPick');
+  if (dtSel) dtSel.hidden = axis !== 'dautu';
+  const htktPicks = document.getElementById('htktToolPicks');
+  if (htktPicks) htktPicks.hidden = axis !== 'hatang';
+  const xhPicks = document.getElementById('xahoiToolPicks');
+  if (xhPicks) xhPicks.hidden = axis !== 'xahoi';
 }
 
 function paintViewSwitch() {
@@ -1951,18 +1964,18 @@ const AXIS_SUBTABS = {
     { id: 'chamdiem', n: 3, label: 'Chấm điểm' }
   ],
   quyhoach: [
-    { id: 'qh756', n: 1, label: 'QH756', planKey: 'QH756' },
-    { id: 'qhc25', n: 2, label: 'QHC108', planKey: 'QHC25' },
-    { id: 'qhc10', n: 3, label: 'QHC10K', planKey: 'QHC' },
-    { id: 'qhpk', n: 4, label: 'QHPK', planKey: 'QHPK' },
-    { id: 'qhct', n: 5, label: 'QHCT', planKey: 'QHCT' }
+    { id: 'qh756', n: 1, label: '1. QH thành phố Huế (756)', planKey: 'QH756' },
+    { id: 'qhc25', n: 2, label: '2. QHC đô thị TT-Huế (108)', planKey: 'QHC25' },
+    { id: 'qhc10', n: 3, label: '3. QHC các đô thị còn lại', planKey: 'QHC' },
+    { id: 'qhpk', n: 4, label: '4. Quy hoạch phân khu', planKey: 'QHPK' },
+    { id: 'qhct', n: 5, label: '5. Quy hoạch chi tiết', planKey: 'QHCT' }
   ],
   hatang: FACET_LEVELS.map((lv, i) => ({
     id: lv.id, n: i + 1, label: lv.label, facetLevel: lv.id
   })),
   kientruc: [
-    { id: 'quyche', n: 1, label: 'Quy chế kiến trúc' },
-    { id: 'congtrinh', n: 2, label: 'Công trình có giá trị' }
+    { id: 'congtrinh', n: 1, label: 'Công trình có giá trị' },
+    { id: 'quyche', n: 2, label: 'Quy chế kiến trúc' }
   ]
 };
 const XAHOI_LAYER_CHKS = [
@@ -2460,6 +2473,9 @@ function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}
   if (id === 'quyhoach') ensurePlanTab('qhc25');
   placeIsoRadius();
   setBrowseState({ axis: id }, { url });
+  // Khóa/mở droplist so sánh theo trục hiện tại (A khóa cặp đô thị; B–F chọn được cấp).
+  // Phải gọi sau setBrowseState — leave/enterAdminMap refresh lúc axis cũ còn khiến is-fixed kẹt.
+  refreshSplitPair();
   setMagMenu(false);
   openingAxis = true;
   syncMainPane(id);
@@ -2537,16 +2553,13 @@ function showDauTuTab(id) {
 }
 
 function initDauTuTabs() {
-  // Mặc định «Toàn bộ dự án» (value=all); sync từ #dtGroupPick nếu HTML đổi selected.
+  // Mặc định «Toàn bộ dự án» (value=all); sync từ #dtGroupPick trên #layerTools.
   const start = document.getElementById('dtGroupPick')?.value || 'all';
   document.querySelectorAll('#axisDauTu [data-dt-pane]').forEach(pane => {
     pane.hidden = pane.dataset.dtPane !== start;
   });
-  document.getElementById('dtPicks')?.addEventListener('change', (e) => {
-    if (e.target.matches('[data-dt-group-pick]')) showDauTuTab(e.target.value);
-    if (e.target.matches('[data-dt-scope-pick]')) {
-      document.dispatchEvent(new CustomEvent('qh:dt-scope', { detail: { ward: e.target.value || '' } }));
-    }
+  document.getElementById('dtGroupPick')?.addEventListener('change', (e) => {
+    showDauTuTab(e.target.value);
   });
 }
 
@@ -3115,6 +3128,13 @@ export function initChuyenNganh() {
     const id = e.target?.value;
     if (!id || adminTabId() === id) return;
     document.querySelector(`[data-admin-tab="${id}"]`)?.click();
+  });
+  document.getElementById('archTabSelect')?.addEventListener('change', (e) => {
+    const next = e.target?.value === 'quyche' ? 'quyche' : 'congtrinh';
+    if (next === archTab) return;
+    archTab = next;
+    paintKienTruc();
+    paintForeignAxes();
   });
   let splitWasOn = false;
   onViewChange(({ view, split }) => {
