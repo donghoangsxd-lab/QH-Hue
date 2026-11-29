@@ -976,6 +976,11 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(drawOut, /PARCEL_MIN_ZOOM && list\.some\(lotsOpen\)/);
   assert.doesNotMatch(drawOut, /lotsDrawn = !infoMode/);
   assert.match(read('public/css/style.css'), /leaflet-projectOutline-pane\.outline-lots-open/);
+  // Một bản đồ: vẽ cả HT+QH; chỉ tách phase khi compare HT|QH.
+  const redrawLandsFn = engine.slice(engine.indexOf('function redrawLands'), engine.indexOf('function redrawNets'));
+  assert.match(redrawLandsFn, /compare \? byPhase\(list, phase\) : list/);
+  assert.match(engine, /PROJECT_LOT_PANE|projectLotPane/);
+  assert.match(engine, /PROJECT_LOT_Z = 410/);
   const flow = read('public/js/viewFlow.js');
   assert.match(flow, /trySwitchProjectAt\(latlng\)/);
   assert.match(flow, /tryEnterProjectInfoAt\(latlng\)/);

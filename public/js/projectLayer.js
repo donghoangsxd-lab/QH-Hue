@@ -2272,8 +2272,8 @@ function scheduleLayoutLabels(m) {
 
 // ============================ VIỀN SÁNG KHI RÊ / BẤM TÊN ============================
 
-// Ranh tổng trên overlayPane (400 = canvas lô): nếu để dưới 400 thì canvas lô (kể cả trống) nuốt click.
-// Khi đã mở lô: tắt pointer-events pane này để click rơi xuống lô; chuyển đồ án qua map click → trySwitchProjectAt.
+// Ranh z 405; lô ở projectLotPane z 410 (mapEngine). Khi đã mở lô: tắt PE pane+canvas ranh
+// (click khoảng trống → map → trySwitchProjectAt; hover/click lô trên pane 410).
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
 

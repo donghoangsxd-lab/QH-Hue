@@ -2314,6 +2314,18 @@ export function setParcelsVisible(on) {
 // Đất ngoài 13 nhóm hạ tầng, viền màu theo loại đất. Không so sánh: bản đồ chính vẽ cả HT và QH (QH nét đứt);
 // đang so sánh: bản đồ hiện trạng vẽ HT, bản đồ quy hoạch vẽ QH
 const landGroups = new Map();
+// Trên projectOutlinePane (405): khi đang xem đồ án, ranh tắt PE; lô phải nằm trên để hover/click.
+const PROJECT_LOT_PANE = 'projectLotPane';
+const PROJECT_LOT_Z = 410;
+
+function ensureProjectLotPane(m) {
+  let pane = m.getPane(PROJECT_LOT_PANE);
+  if (!pane) {
+    pane = m.createPane(PROJECT_LOT_PANE);
+    pane.style.zIndex = String(PROJECT_LOT_Z);
+  }
+  return pane;
+}
 
 // Tên lô từ file đồ án dạng "<layer> <mã lô> – <đồ án> #<stt>": rút còn mã lô; tên Admin đã sửa giữ nguyên
 export function landCode(p) {
@@ -2487,7 +2499,8 @@ const landRenderers = new WeakMap();
 function landRenderer(m) {
   let r = landRenderers.get(m);
   if (r) return r;
-  r = L.canvas({ padding: 0.35 });
+  ensureProjectLotPane(m);
+  r = L.canvas({ padding: 0.35, pane: PROJECT_LOT_PANE });
   landRenderers.set(m, r);
   return r;
 }
@@ -3147,7 +3160,9 @@ function landNeedsStampDot(p) {
 function stampGapDot(p, m) {
   const a = lotAnchor(p);
   if (!Number.isFinite(a.lat) || !Number.isFinite(a.lng)) return null;
+  ensureProjectLotPane(m);
   const mark = L.circleMarker([a.lat, a.lng], {
+    pane: PROJECT_LOT_PANE,
     radius: 5,
     color: '#fff',
     weight: 1.5,
@@ -3321,7 +3336,7 @@ function redrawLands() {
   const landAll = notOwn(lotsInWardScope(state.landParcels));
   const infraAll = notOwn(infraLotsInWardScope(state.projectInfraLots));
   landsDetailed = map ? tt16Detailed(map.getZoom()) : null;
-  const pick = (list, phase) => list.filter(p => p.phase === phase);
+  const byPhase = (list, phase) => list.filter(p => p.phase === phase);
   if (isLevelPair()) {
     const legacyLand = state.showLand ? landAll : landAll.filter(l => projectLotsDrawn(l.file));
     const legacyInfra = state.showProjectInfra ? infraAll.filter(l => projectLotsDrawn(l.file)) : [];
@@ -3330,7 +3345,7 @@ function redrawLands() {
       const side = sideOf(m);
       if (side === 'ht' || side === 'qh') {
         const phase = side === 'ht' ? 'HT' : 'QH';
-        drawLandsOn(m, pick(legacyLand, phase), pick(legacyInfra, phase));
+        drawLandsOn(m, byPhase(legacyLand, phase), byPhase(legacyInfra, phase));
         return;
       }
       const level = PLAN_SIDE[side];
@@ -3346,6 +3361,9 @@ function redrawLands() {
   const lands = state.showLand ? landAll : landAll.filter(l => projectLotsDrawn(l.file));
   const infra = state.showProjectInfra ? infraAll.filter(l => projectLotsDrawn(l.file)) : [];
   const compare = isCompareOn() && !!planMap;
+  // Một bản đồ: compose đã lọc theo ô lớp a/b — vẽ cả HT lẫn QH (SDĐ QHPK/QHCT).
+  // Chia đôi HT|QH: mỗi bên một phase. (Trước đây luôn pick HT → lô QH không tương tác.)
+  const pick = (list, phase) => (compare ? byPhase(list, phase) : list);
   if (map) drawLandsOn(map, pick(lands, 'HT'), pick(infra, 'HT'));
   if (planMap) drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
   redrawNets();
@@ -3442,7 +3460,7 @@ function redrawNets() {
     return;
   }
   const raw = (state.projectNets || []).filter(f => projectLotsDrawn(f.file));
-  const pick = (phase) => raw.filter(f => f.phase === phase);
+  const pick = (phase) => (compare ? raw.filter(f => f.phase === phase) : raw);
   if (map) drawNetsOn(map, pick('HT'));
   if (planMap) drawNetsOn(planMap, compare ? pick('QH') : []);
 }
