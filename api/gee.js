@@ -181,6 +181,7 @@ function sendInlinePdfError(res, err) {
 }
 
 const INVEST_EDITS_NAME = 'invest_edits.json';
+const CTPTNO_EDITS_NAME = 'ctptno_edits.json';
 const INVEST_EDIT_MAX = 400;
 
 function cleanInvestText(value, max) {
@@ -312,6 +313,55 @@ async function writeInvestEdit({ key, match, fields, groupId, geometry }) {
   await gcsWrite.putJson(INVEST_EDITS_NAME, text);
   forgetTextFile(constants.INVEST_EDITS_URL);
   return { groupId: groupId || '', hasGeometry: !!geometry };
+}
+
+function parseCtptnoStore(text) {
+  try {
+    const data = JSON.parse(text || '{}');
+    const items = [];
+    (Array.isArray(data.items) ? data.items : []).forEach(it => {
+      if (!it || !it.key || items.length >= 300) return;
+      const row = { key: cleanInvestText(it.key, 180) };
+      if (it.link && it.link.name) {
+        row.link = {
+          source: cleanInvestText(it.link.source, 40),
+          id: cleanInvestText(it.link.id, 200),
+          name: cleanInvestText(it.link.name, 200)
+        };
+      }
+      if (it.geometry) {
+        const geometry = cleanInvestGeometry(it.geometry);
+        if (geometry) row.geometry = geometry;
+      }
+      if (row.key && (row.link || row.geometry)) items.push(row);
+    });
+    return { items };
+  } catch (e) {
+    return { items: [] };
+  }
+}
+
+async function writeCtptnoEdit({ key, link, geometry }) {
+  // Cùng cách invest_edits: một JSON trên bucket, ghi khi admin lưu, không đọc mỗi request bản đồ.
+  let raw = {};
+  try {
+    const got = await gcsWrite.readJson(CTPTNO_EDITS_NAME);
+    raw = got && got.data ? got.data : {};
+  } catch (e) { raw = {}; }
+  const store = parseCtptnoStore(typeof raw === 'string' ? raw : JSON.stringify(raw || {}));
+  const items = store.items.filter(it => it.key !== key);
+  const row = { key };
+  if (link && link.name) row.link = link;
+  if (geometry) row.geometry = geometry;
+  if (row.link || row.geometry) items.push(row);
+  const text = JSON.stringify({ v: 1, saved: Date.now(), items });
+  if (text.length > 1200000) {
+    const err = new Error('Bản vị trí CTPTNO quá lớn');
+    err.status = 413;
+    throw err;
+  }
+  await gcsWrite.putJson(CTPTNO_EDITS_NAME, text);
+  return { hasGeometry: !!geometry, hasLink: !!row.link };
 }
 
 async function publishInvestFromStage(obj) {
@@ -3402,6 +3452,34 @@ module.exports = async (req, res) => {
         return res.status(200).json({ success: true, groupId: written.groupId || null, hasGeometry: !!written.hasGeometry });
       } catch (err) {
         return res.status(err.status || 500).json({ error: true, message: err.message || 'Không ghi được dự án' });
+      }
+    }
+
+    if (action === 'saveCtptnoEdit') {
+      requirePostFromApp(req);
+      await requireAxisAdmin(req, 'dautu');
+      const body = readJsonBody(req);
+      const key = cleanInvestText(body.key, 180);
+      if (!key) return res.status(400).json({ error: true, message: 'Thiếu khóa khu vực' });
+      let geometry;
+      if (body.geometry == null) geometry = undefined;
+      else {
+        geometry = cleanInvestGeometry(body.geometry);
+        if (!geometry) return res.status(400).json({ error: true, message: 'Ranh chỉ nhận Polygon hoặc MultiPolygon' });
+      }
+      let link;
+      if (body.link && body.link.name) {
+        link = {
+          source: cleanInvestText(body.link.source, 40),
+          id: cleanInvestText(body.link.id, 200),
+          name: cleanInvestText(body.link.name, 200)
+        };
+      }
+      try {
+        const written = await writeCtptnoEdit({ key, link, geometry });
+        return res.status(200).json({ success: true, ...written });
+      } catch (err) {
+        return res.status(err.status || 500).json({ error: true, message: err.message || 'Không ghi được vị trí' });
       }
     }
 

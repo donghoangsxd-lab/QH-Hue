@@ -1,10 +1,12 @@
 // Tab «Chương trình – Kế hoạch» trên trục B. Không phải cấp bản đồ.
 // PDF phục vụ qua /gcs/docs/ như QĐ 756 (scripts/upload-app-docs.sh). Không đưa PDF vào git.
 import { SHELL_V } from './gbaVersion.js';
-import { escapeHtml, ico } from './utils.js';
+import { escapeHtml, ico, showToast } from './utils.js';
 import { openInlinePdf } from './decisionViewer.js';
-import { setChuyenTiepRows, setNhaORows, statusLabel, placesOf } from './chuongTrinhCore.js';
+import { canAdminAxis } from './authRole.js';
+import { setChuyenTiepRows, setNhaORows, statusLabel, placesOf, ctptnoKey, applyCtptnoEdits } from './chuongTrinhCore.js';
 import { setCtptnoRows, setCtptnoVisible } from './chuongTrinhMap.js';
+import { armCtptnoSketch, loadCtptnoEdits, saveCtptnoEdit } from './chuongTrinhEdit.js';
 
 export const CTKH_PDF = {
   qd1372: {
@@ -114,7 +116,12 @@ function khuPasses(row) {
 function khuLine(row) {
   const miss = row.confidence ? '' : '<span class="ctkh-miss">chưa xác định vị trí</span>';
   const meta = [row.xa_phuong_moi, row.dien_tich_ha ? `${row.dien_tich_ha} ha` : '', row.nguon_trang].filter(Boolean).join(' · ');
-  return `<div class="ctkh-kv"><b>${escapeHtml(row.ten_khu_vuc || '—')}</b> ${miss}<small>${escapeHtml(meta)}</small><em title="${escapeHtml(row.qd_quy_hoach || '')}">${escapeHtml(row.qd_quy_hoach || '')}</em></div>`;
+  const admin = canAdminAxis('dautu') ? `<span class="ctkh-admin">
+      <button type="button" data-ctptno-link="${escapeHtml(ctptnoKey(row))}">Gắn dự án F</button>
+      <button type="button" data-ctptno-scheme="${escapeHtml(ctptnoKey(row))}">Gắn đồ án đang mở</button>
+      <button type="button" data-ctptno-draw="${escapeHtml(ctptnoKey(row))}">Vẽ ranh</button>
+    </span>` : '';
+  return `<div class="ctkh-kv"><b>${escapeHtml(row.ten_khu_vuc || '—')}</b> ${miss}<small>${escapeHtml(meta)}</small><em title="${escapeHtml(row.qd_quy_hoach || '')}">${escapeHtml(row.qd_quy_hoach || '')}</em>${admin}</div>`;
 }
 
 function housingHtml() {
@@ -240,8 +247,10 @@ async function loadHousing() {
     if (!khuRes.ok || !chiRes.ok) throw new Error('housing');
     const khu = await khuRes.json();
     const chi = await chiRes.json();
-    nhaRows = Array.isArray(khu?.rows) ? khu.rows : [];
+    const base = Array.isArray(khu?.rows) ? khu.rows : [];
     chiRows = Array.isArray(chi?.rows) ? chi.rows : [];
+    const edits = await loadCtptnoEdits();
+    nhaRows = applyCtptnoEdits(base, edits);
     nhaFailed = false;
   } catch {
     nhaRows = [];
@@ -253,9 +262,58 @@ async function loadHousing() {
   if (document.body.classList.contains('plan-ctkh')) paint();
 }
 
+async function linkOpenScheme(key) {
+  const { focusedProjectSketchSource } = await import('./projectLayer.js');
+  const src = focusedProjectSketchSource();
+  if (!src) {
+    showToast('Mở một đồ án quy hoạch trên trục B, rồi bấm lại «Gắn đồ án đang mở».');
+    return;
+  }
+  try {
+    await saveCtptnoEdit({
+      key,
+      geometry: src.geometry,
+      link: { source: 'qh-scheme', id: src.label, name: src.label }
+    });
+    showToast('Đã gắn ranh đồ án đang mở');
+    await loadHousing();
+  } catch (err) {
+    showToast(err.message || 'Không gắn được đồ án', 'error');
+  }
+}
+
+async function linkInvestProject(key) {
+  const name = window.prompt('Tên dự án trục F, đúng như danh sách');
+  if (!name) return;
+  try {
+    const { ensureInvestCatalogLoaded } = await import('./investLayer.js');
+    const items = await ensureInvestCatalogLoaded();
+    const want = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
+    const hit = items.find(item => String(item.title || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi') === want);
+    if (!hit) {
+      showToast('Không thấy dự án này trên trục F');
+      return;
+    }
+    await saveCtptnoEdit({
+      key,
+      link: { source: 'invest-sheet', id: hit.id, name: hit.title }
+    });
+    showToast('Đã gắn dự án trục F');
+    await loadHousing();
+  } catch (err) {
+    showToast(err.message || 'Không gắn được dự án', 'error');
+  }
+}
+
 export function initChuongTrinh() {
   const pane = document.getElementById('chuongTrinhPane');
   pane?.addEventListener('click', (e) => {
+    const drawBtn = e.target.closest('[data-ctptno-draw]');
+    if (drawBtn) { armCtptnoSketch(drawBtn.getAttribute('data-ctptno-draw')); return; }
+    const schemeBtn = e.target.closest('[data-ctptno-scheme]');
+    if (schemeBtn) { void linkOpenScheme(schemeBtn.getAttribute('data-ctptno-scheme')); return; }
+    const linkBtn = e.target.closest('[data-ctptno-link]');
+    if (linkBtn) { void linkInvestProject(linkBtn.getAttribute('data-ctptno-link')); return; }
     const pdfBtn = e.target.closest('[data-ctkh-pdf]');
     if (pdfBtn) {
       const doc = CTKH_PDF[pdfBtn.dataset.ctkhPdf];
@@ -291,6 +349,7 @@ export function initChuongTrinh() {
     if (document.body.classList.contains('plan-ctkh')) paint();
   });
   document.addEventListener('qh:program-tab', () => paint());
+  document.addEventListener('qh:ctptno-edits', () => { void loadHousing(); });
   paint();
   loadRows();
   loadHousing();

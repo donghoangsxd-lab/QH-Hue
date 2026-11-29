@@ -72,6 +72,68 @@ export function setNhaORows(list) {
   return nhaRows;
 }
 
+export function ctptnoKey(row) {
+  return [row?.nguon, row?.stt, row?.ten_khu_vuc].map(part => String(part || '').trim()).join('|').slice(0, 180);
+}
+
+export function lotCodesOf(text) {
+  const found = new Set();
+  const re = /\b(OTM\d+|OTT\d+|XH\d+|CC\d+|OM\d+|LK\d+)\b/gi;
+  const src = String(text || '').replace(/-/g, '');
+  let match;
+  while ((match = re.exec(src))) found.add(match[1].toUpperCase());
+  return [...found];
+}
+
+function qdNumbers(text) {
+  return new Set(String(text || '').match(/\d{2,5}(?=\s*\/\s*QĐ)/gi) || []);
+}
+
+/** Khớp một lô QHPK/QHCT. Không trả về nếu chỉ có mã mà lệch xã hoặc lệch số QĐ. */
+export function scoreLotMatch(row, lot) {
+  const codes = new Set(lotCodesOf(`${row?.ten_khu_vuc || ''} ${row?.khu_vuc_theo_quy_hoach || ''}`));
+  const lotCode = String(lot?.code || '').toUpperCase().replace(/-/g, '');
+  if (!lotCode || !codes.has(lotCode)) return null;
+  const places = placesOf(row?.xa_phuong_moi).map(barePlace);
+  const lotPlace = barePlace(lot?.ward || '');
+  const wardOk = !places.length || !lotPlace || places.includes(lotPlace);
+  if (!wardOk) return null;
+  const rowQd = qdNumbers(row?.qd_quy_hoach);
+  const lotQd = qdNumbers(`${lot?.qd || ''} ${lot?.schemeName || ''}`);
+  const qdOk = !rowQd.size || !lotQd.size || [...rowQd].some(n => lotQd.has(n));
+  if (!qdOk) return null;
+  const strong = (places.length && lotPlace && places.includes(lotPlace)) || (rowQd.size && [...rowQd].some(n => lotQd.has(n)));
+  if (!strong) return null;
+  return {
+    match_source: 'qh-lot',
+    match_id: String(lot.id || `${lot.scheme || ''}:${lotCode}`),
+    match_name: String(lot.schemeName || lot.code || ''),
+    confidence: 'high'
+  };
+}
+
+export function applyCtptnoEdits(rows, items) {
+  const byKey = new Map((items || []).map(item => [item.key, item]));
+  return (rows || []).map(row => {
+    const edit = byKey.get(ctptnoKey(row));
+    if (!edit) return row;
+    const next = { ...row };
+    if (edit.geometry) {
+      next.match_source = 'admin-draw';
+      next.match_id = edit.key;
+      next.match_name = row.ten_khu_vuc || '';
+      next.confidence = 'high';
+      next.match_geometry = edit.geometry;
+    } else if (edit.link && edit.link.name) {
+      next.match_source = edit.link.source || 'invest-sheet';
+      next.match_id = edit.link.id || edit.link.name;
+      next.match_name = edit.link.name;
+      next.confidence = 'high';
+    }
+    return next;
+  });
+}
+
 export function wardNhaOHtml(name, list = nhaRows) {
   const hit = rowsForPlace(name, list).filter(row => String(row.ten_khu_vuc || '').trim());
   if (!hit.length) return '';

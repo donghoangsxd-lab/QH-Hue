@@ -58,11 +58,14 @@ async function draw() {
   }
   const byName = new Map();
   const noxhIds = new Map();
+  const own = [];
   rows.forEach(row => {
+    if (row.match_geometry) own.push(row);
     if (row.match_source === 'invest-boundary' && row.match_id) byName.set(row.match_id, row);
+    if ((row.match_source === 'invest-sheet' || row.match_source === 'invest') && row.match_name) byName.set(row.match_name, row);
     if (row.match_source === 'noxh-plan' && row.match_id) noxhIds.set(row.match_id, row);
   });
-  if (!byName.size && !noxhIds.size) return;
+  if (!byName.size && !noxhIds.size && !own.length) return;
   let bound = { features: [] };
   let noxh = { items: [] };
   try {
@@ -72,7 +75,11 @@ async function draw() {
     return;
   }
   if (seq !== busy) return;
-  const features = [];
+  const features = own.map(row => ({
+    type: 'Feature',
+    geometry: row.match_geometry,
+    properties: { _ctptno: row }
+  }));
   (bound.features || []).forEach(feature => {
     const row = byName.get(feature?.properties?.name);
     if (!row || !feature.geometry) return;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  barePlace, placesOf, rowsForPlace, setChuyenTiepRows, setNhaORows, wardProgramHtml, wardNhaOHtml, statusLabel
+  barePlace, placesOf, rowsForPlace, setChuyenTiepRows, setNhaORows, wardProgramHtml, wardNhaOHtml, statusLabel,
+  scoreLotMatch, applyCtptnoEdits, ctptnoKey, lotCodesOf
 } from '../public/js/chuongTrinhCore.js';
 
 const raw = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd1372-chuyen-tiep.json', import.meta.url), 'utf8'));
@@ -92,6 +93,14 @@ const nhaCard = wardNhaOHtml('Phường Mỹ Thượng');
 assert.match(nhaCard, /CT phát triển nhà ở/);
 assert.match(nhaCard, /khu vực/);
 assert.equal(wardNhaOHtml('Xã A Lưới 5'), '');
+assert.deepEqual(lotCodesOf('Khu đất OTM3 và XH-1'), ['OTM3', 'XH1']);
+const lotRow = { ten_khu_vuc: 'Khu OTM3', khu_vuc_theo_quy_hoach: '', xa_phuong_moi: 'An Cựu', qd_quy_hoach: '432/QĐ-UBND' };
+assert.equal(scoreLotMatch(lotRow, { code: 'OTM3', ward: '', qd: '' }), null);
+assert.equal(scoreLotMatch(lotRow, { code: 'OTM3', ward: 'Phường An Cựu', qd: '432/QĐ-UBND', id: 'lot-1' }).confidence, 'high');
+assert.equal(scoreLotMatch(lotRow, { code: 'OTM3', ward: 'Phường Vỹ Dạ', qd: '432/QĐ-UBND' }), null);
+const edited = applyCtptnoEdits([la], [{ key: ctptnoKey(la), geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }]);
+assert.equal(edited[0].match_source, 'admin-draw');
+assert.equal(edited[0].confidence, 'high');
 assert.match(ui, /2814\/QĐ-UBND/);
 assert.match(ui, /Chuyển tiếp đến khi có CT mới theo NĐ 35\/2026/);
 assert.equal(fs.existsSync(new URL('../public/docs/1372-QD-UBND.pdf', import.meta.url)), false);

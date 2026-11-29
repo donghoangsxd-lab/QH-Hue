@@ -995,6 +995,8 @@ body.plan-ctkh #planInfoSlot { display: none !important; }
 .ctkh-kv small, .ctkh-kv em { font-size: 11px; color: var(--text-muted); font-style: normal; }
 .ctkh-kv em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctkh-miss { display: inline-block; margin-left: 4px; font-size: 10px; color: var(--accent-orange); }
+.ctkh-admin { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ctkh-admin button { font-size: 11px; }
 .ctkh-ward li { font-size: var(--fs-xs); line-height: 1.35; margin: 0 0 4px; }
 #axisDauTu .dt-invest-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #axisDauTu [data-dt-pane][hidden] { display: none !important; }
