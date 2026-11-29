@@ -24,7 +24,7 @@ D. Hạ tầng xã hội
 E. Quản lý kiến trúc
 F. Dự án đầu tư
 
-Dải `#axisDock` (panel thu): nhãn ngắn hai hàng — Phát triển đô thị · Hệ thống quy hoạch · Hạ tầng kỹ thuật · Hạ tầng xã hội · Quản lý kiến trúc · Dự án đầu tư.
+Dải `#axisDock` (panel thu): nhãn ngắn hai hàng — Phát triển đô thị · Hệ thống quy hoạch · Hạ tầng kỹ thuật · Hạ tầng xã hội · Quản lý kiến trúc · Dự án đầu tư; khung và nút ép mỏng ngang (padding ~2px / nút ~54px), không đệm hai bên dày.
 
 Hàng dưới tiêu đề (`#layerTools`): droplist panel con (khi có) cùng hàng với ô tìm kiếm, rồi nút HT/QH / catalog / `#btnAxisAll`. Trục Hành chính: `#adminTabSelect` (Hành chính / Đô thị / Chấm điểm); ô tìm thu hẹp; giữ HT/QH; không hàng tab ngang `#adminTabs` (ẩn, đồng bộ). Trục Quy hoạch: `#qhLevelSelect` bên trái; ô tìm thu hẹp; không nút HT/QH; giữ `#btnOpenCatalogPlan` và `#btnAxisAll`. Trục HTKT: `#htktToolPicks` (Loại · Cấp QH · Phạm vi). Trục HTXH: `#xahoiToolPicks` (Loại · Cấp phục vụ · Phạm vi). Trục Kiến trúc: `#archTabSelect` (Công trình có giá trị trước, rồi Quy chế kiến trúc); không nút HT/QH. Trục Dự án đầu tư: `#dtGroupPick` (nhóm dự án); không droplist phạm vi phường/xã; giữ `#btnOpenCatalogInvest`. Không ô tìm thứ hai. Panel ẩn khi tải trang. Lúc mở, nếu không có link chia sẻ: trục Quy hoạch, đúng một cấp QHC108, ranh giới 40 phường/xã bật, khung vừa cả thành phố, ảnh nền Google vệ tinh. Không khôi phục lớp hay ảnh nền đã chọn lần trước. Không hàng chip «Lớp đang xem», không tab Bản đồ nền / Bản đồ môi trường trên thanh tiêu đề.
 
