@@ -2381,8 +2381,11 @@ function landPopupHtml(p, opts) {
   const stage = LAND_STAGE_LABELS[String(p.layer || '').toUpperCase().split(/[_\s]/)[0]];
   // Badge chỉ khi khác eyebrow: Hiện trạng hoặc giai đoạn đợt đầu/dài hạn — không lặp «Quy hoạch».
   const phase = p.phase === 'QH' ? (stage || '') : 'Hiện trạng';
-  // Eyebrow = «Lô đất ký hiệu CC.B-02»; thiếu mã mới hiện cấp QH.
-  const eyebrow = lotEyebrowLabel(code, LAND_LEVEL_EYEBROW[planLevelOf(p.file || facility?.tenQH)] || 'Quy hoạch');
+  // Eyebrow = «Lô đất ký hiệu CC.B-02»; thiếu mã mới hiện cấp QH. QH756: cấp «QH756».
+  const eyebrow = lotEyebrowLabel(
+    code,
+    provincial ? 'QH756' : (LAND_LEVEL_EYEBROW[planLevelOf(p.file || facility?.tenQH)] || 'Quy hoạch')
+  );
   const place = placeField(p.ward || facility?.ward);
   const projectFile = p.file || facility?.tenQH || '';
   const entry = opts?.hideProject ? null : catalogEntry(projectFile);
@@ -2404,8 +2407,9 @@ function landPopupHtml(p, opts) {
     : '';
   const radiusTip = facility && radiusRef ? `${radiusLabel} theo QCVN 01:2026/BXD (${radiusRef})` : radiusLabel;
   // Không dòng Đồ án: tên đã hiện ở brief phía trên.
+  // QH756: loại đất = tên đầy đủ (nhóm); mã 3 ký tự đã ở eyebrow / banner.
   const rows = [
-    provincial ? metaRow('Loại đất', escapeHtml(p.layer || p.lotCode || '—')) : '',
+    provincial ? metaRow('Loại đất', escapeHtml(type || p.nhom || p.layer || p.lotCode || '—')) : '',
     place.name ? metaRow(place.label, escapeHtml(place.name)) : '',
     facility && radiusText
       ? metaRow(radiusLabel, `<b class="c-cyan" title="${escapeHtml(radiusTip)}">${escapeHtml(radiusText)}</b>${radiusRef ? ` <span class="pp-sub">(${escapeHtml(radiusRef)})</span>` : ''}`)
@@ -2428,6 +2432,11 @@ function landPopupHtml(p, opts) {
     ? `<span class="lp-phase lp-phase-${p.phase === 'QH' ? 'qh' : 'ht'}">${escapeHtml(phase)}</span>`
     : '';
   const plan = p.plan || facility?.plan;
+  // QH756: chỉ diện tích + loại đất — không mật độ / tầng cao / hệ số / nút mật độ thực tế.
+  const metrics = provincial
+    ? metricGridHtml(areaText, null, { areaOnly: true })
+    : metricGridHtml(areaText, plan);
+  const buildupSlot = provincial ? '' : lotBuildupSlotHtml();
   return `<div class="pp land-popup land-popup-card">
     <div class="pp-title lp-head" title="${escapeHtml(tip)}">
       <div class="lp-head-main">
@@ -2440,11 +2449,11 @@ function landPopupHtml(p, opts) {
     </div>
     ${landCardTabsHtml('chi-tieu')}
     <div class="lp-pane is-on" data-lp-pane="chi-tieu" role="tabpanel">
-      ${metricGridHtml(areaText, plan)}
+      ${metrics}
       ${stamp}
       ${banner}
       ${rows ? `<div class="lp-meta lp-info">${rows}</div>` : ''}
-      ${lotBuildupSlotHtml()}
+      ${buildupSlot}
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" role="tabpanel" hidden>
       ${regulationsPaneHtml(entry)}
@@ -3093,7 +3102,7 @@ function openLandPopup(p, m, opts) {
     analyzeLabel: analyze?.analyzeLabel || '',
     analyzeTip: analyze?.analyzeTip || '',
     onAnalyze: analyze?.onAnalyze || null,
-    buildup: true
+    buildup: p.pickLevel !== 'qh756'
   });
   bindLandCardTabs(popup.getElement());
   if (!opts?.hideProject) bindDossier(popup, projectName);
