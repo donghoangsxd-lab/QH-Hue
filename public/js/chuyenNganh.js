@@ -17,6 +17,7 @@ import {
 } from './projectLayer.js';
 import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
+import { setChamDiemOpen } from './chamDiemUi.js';
 import { state } from './state.js';
 import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT } from './utils.js';
 import { geeApi } from './api.js';
@@ -929,14 +930,52 @@ function adminTabId() {
     || 'dvhc';
 }
 
-/** Tab Hành chính đang mở trên trục A — bấm bản đồ chọn xã, không sang B. */
-export function isDvhcBrowse() {
-  return browseState().axis === 'hanhchinh' && adminTabId() === 'dvhc';
+let adminScoreOn = false;
+
+export function isAdminScoreOn() {
+  return adminScoreOn;
 }
 
-/** Tab Đô thị trên trục A — bấm bản đồ chọn theo ranh đô thị. */
+function adminScoreScope() {
+  return adminTabId() === 'dothi' ? 'urban' : 'xa';
+}
+
+function syncAdminPanes() {
+  const tab = adminTabId() === 'dothi' ? 'dothi' : 'dvhc';
+  const score = adminScoreOn;
+  document.querySelectorAll('[data-admin-pane]').forEach((pane) => {
+    const id = pane.dataset.adminPane;
+    if (score) pane.hidden = id !== 'chamdiem';
+    else pane.hidden = id !== tab;
+  });
+  const btn = document.getElementById('btnAdminChamDiem');
+  if (btn) {
+    const onAxis = browseState().axis === 'hanhchinh';
+    btn.hidden = !onAxis;
+    btn.setAttribute('aria-pressed', String(!!(onAxis && adminScoreOn)));
+    btn.classList.toggle('active', !!(onAxis && adminScoreOn));
+  }
+}
+
+/** Bật/tắt chức năng Chấm điểm trong tab ĐVHC hoặc Hệ thống đô thị đang mở. */
+export function setAdminScoreOn(on) {
+  adminScoreOn = !!on && browseState().axis === 'hanhchinh';
+  if (adminScoreOn) setChamDiemOpen(true, { scope: adminScoreScope() });
+  else setChamDiemOpen(false);
+  syncAdminPanes();
+  syncAdminBrowseClass();
+  syncAdminClassMaps();
+  paintForeignAxes();
+}
+
+/** Tab Đơn vị hành chính đang mở trên trục A — bấm bản đồ chọn xã, không sang B. */
+export function isDvhcBrowse() {
+  return browseState().axis === 'hanhchinh' && adminTabId() === 'dvhc' && !adminScoreOn;
+}
+
+/** Tab Hệ thống đô thị trên trục A — bấm bản đồ chọn theo ranh đô thị. */
 export function isDothiBrowse() {
-  return browseState().axis === 'hanhchinh' && adminTabId() === 'dothi';
+  return browseState().axis === 'hanhchinh' && adminTabId() === 'dothi' && !adminScoreOn;
 }
 
 function syncAdminBrowseClass() {
@@ -1044,11 +1083,12 @@ export function selectDvhcName(name, { tipAt, zoom = true, shift = false } = {})
   return true;
 }
 
-/** Đổi tab ĐVHC / Đô thị / Chấm điểm trên trục A (đồng bộ class browse). */
+/** Đổi tab Đơn vị hành chính / Hệ thống đô thị trên trục A (đồng bộ class browse). */
 export function ensureAdminTab(id) {
-  if (!id) return;
+  if (!id || id === 'chamdiem') return;
   if (adminTabId() === id) {
     syncAdminBrowseClass();
+    syncAdminPanes();
     return;
   }
   document.querySelector(`[data-admin-tab="${id}"]`)?.click();
@@ -1916,6 +1956,12 @@ function syncViewSwitchVisibility() {
     adminSel.hidden = axis !== 'hanhchinh';
     if (axis === 'hanhchinh' && adminSel.value !== adminTabId()) adminSel.value = adminTabId();
   }
+  const scoreBtn = document.getElementById('btnAdminChamDiem');
+  if (scoreBtn) {
+    scoreBtn.hidden = axis !== 'hanhchinh';
+    scoreBtn.setAttribute('aria-pressed', String(axis === 'hanhchinh' && adminScoreOn));
+    scoreBtn.classList.toggle('active', axis === 'hanhchinh' && adminScoreOn);
+  }
   const levelSel = document.getElementById('qhLevelSelect');
   if (levelSel) levelSel.hidden = axis !== 'quyhoach';
   const archSel = document.getElementById('archTabSelect');
@@ -1959,14 +2005,13 @@ const AXIS_LETTER = {
 /** Tab con theo trục → chip A.1 / B.2… trên #axisForeignStrip (tắt nhanh lớp tab khác đang mở). */
 const AXIS_SUBTABS = {
   hanhchinh: [
-    { id: 'dvhc', n: 1, label: 'Hành chính' },
-    { id: 'dothi', n: 2, label: 'Đô thị' },
-    { id: 'chamdiem', n: 3, label: 'Chấm điểm' }
+    { id: 'dvhc', n: 1, label: 'Đơn vị hành chính' },
+    { id: 'dothi', n: 2, label: 'Hệ thống đô thị' }
   ],
   quyhoach: [
     { id: 'qh756', n: 1, label: '1. QH thành phố Huế (756)', planKey: 'QH756' },
     { id: 'qhc25', n: 2, label: '2. QHC đô thị TT-Huế (108)', planKey: 'QHC25' },
-    { id: 'qhc10', n: 3, label: '3. QHC các đô thị còn lại', planKey: 'QHC' },
+    { id: 'qhc10', n: 3, label: '3. QHC 1/10.000', planKey: 'QHC' },
     { id: 'qhpk', n: 4, label: '4. Quy hoạch phân khu', planKey: 'QHPK' },
     { id: 'qhct', n: 5, label: '5. Quy hoạch chi tiết', planKey: 'QHCT' }
   ],
@@ -2074,7 +2119,6 @@ function subTabHasLayers(axisId, tab) {
   if (axisId === 'hanhchinh') {
     if (tab.id === 'dvhc') return chkOn('chk_dvhc');
     if (tab.id === 'dothi') return chkOn('chk_urban');
-    // Chấm điểm chỉ tô khi đang mở tab; không để chip A.3 «ảo» sau khi đổi tab.
     return false;
   }
   if (axisId === 'quyhoach') {
@@ -2099,7 +2143,6 @@ function clearAxisSubTab(axisId, tabId) {
   if (axisId === 'hanhchinh') {
     if (tab.id === 'dvhc') setChk('chk_dvhc', false);
     if (tab.id === 'dothi') setChk('chk_urban', false);
-    if (tab.id === 'chamdiem') clearChamDiemMap();
     return;
   }
   if (axisId === 'quyhoach') {
@@ -2355,7 +2398,7 @@ function setDvhcLayer(on) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** Đồng bộ lớp bản đồ trục A theo tab Hành chính / Đô thị / Chấm điểm. */
+/** Đồng bộ lớp bản đồ trục A theo tab Đơn vị hành chính / Hệ thống đô thị (hoặc chế độ Chấm điểm). */
 function syncAdminClassMaps() {
   if (!adminMapOn) {
     setDvhcClassVisible(false);
@@ -2363,8 +2406,16 @@ function syncAdminClassMaps() {
   }
   const tab = adminTabId();
   setDvhcClassMode(adminColumn === 'QH' ? 'QH' : 'HT');
+  if (adminScoreOn) {
+    // Chấm điểm: không chồng lớp phân loại; tô điểm do chamDiemMap.
+    setUrbanLayer(false);
+    setDvhcLayer(false);
+    showUrbanPlanOnBase(false);
+    setDvhcClassVisible(false);
+    return;
+  }
   if (tab === 'dvhc') {
-    // Tab Hành chính: bản đồ phân loại phường/xã; tắt lớp đô thị.
+    // Tab Đơn vị hành chính: bản đồ phân loại phường/xã; tắt lớp đô thị.
     setUrbanLayer(false);
     showUrbanPlanOnBase(false);
     if (!document.getElementById('chk_dvhc')?.checked) setDvhcLayer(true);
@@ -2382,13 +2433,7 @@ function syncAdminClassMaps() {
       showUrbanPlanOnBase(adminColumn === 'QH');
     }
     document.dispatchEvent(new CustomEvent('qh:legend-open', { detail: { set: 'URBAN' } }));
-    return;
   }
-  // Chấm điểm: không chồng lớp phân loại.
-  setUrbanLayer(false);
-  setDvhcLayer(false);
-  showUrbanPlanOnBase(false);
-  setDvhcClassVisible(false);
 }
 
 /**
@@ -2422,6 +2467,11 @@ function enterAdminMap() {
 function leaveAdminMap() {
   adminMapOn = false;
   adminColumn = 'HT';
+  if (adminScoreOn) {
+    adminScoreOn = false;
+    setChamDiemOpen(false);
+    syncAdminPanes();
+  }
   setDvhcLayer(false);
   setDvhcClassVisible(false);
   if (adminUrbanHeld === false) setUrbanLayer(false);
@@ -2695,16 +2745,17 @@ export function initChuyenNganh() {
     }
     const adminTab = e.target.closest('[data-admin-tab]');
     if (adminTab) {
-      const id = adminTab.dataset.adminTab;
+      const id = adminTab.dataset.adminTab === 'dothi' ? 'dothi' : 'dvhc';
       document.querySelectorAll('[data-admin-tab]').forEach(btn => {
         const on = btn.dataset.adminTab === id;
         btn.classList.toggle('active', on);
         btn.setAttribute('aria-selected', String(on));
       });
-      document.querySelectorAll('[data-admin-pane]').forEach(pane => { pane.hidden = pane.dataset.adminPane !== id; });
       const adminSel = document.getElementById('adminTabSelect');
       if (adminSel && adminSel.value !== id) adminSel.value = id;
       if (id !== 'dvhc') clearDvhcMulti({ paint: true });
+      if (adminScoreOn) setChamDiemOpen(true, { scope: id === 'dothi' ? 'urban' : 'xa' });
+      syncAdminPanes();
       syncAdminBrowseClass();
       syncAdminClassMaps();
       paintForeignAxes();
@@ -3123,11 +3174,14 @@ export function initChuyenNganh() {
     paintXahoiList();
     applyLayerQuery();
   });
-  // Droplist A → click nút ẩn để tái dùng listener (Chấm điểm, ensureAdminTab…).
+  // Droplist A → click nút ẩn để tái dùng listener (ensureAdminTab…).
   document.getElementById('adminTabSelect')?.addEventListener('change', (e) => {
-    const id = e.target?.value;
-    if (!id || adminTabId() === id) return;
+    const id = e.target?.value === 'dothi' ? 'dothi' : 'dvhc';
+    if (adminTabId() === id) return;
     document.querySelector(`[data-admin-tab="${id}"]`)?.click();
+  });
+  document.getElementById('btnAdminChamDiem')?.addEventListener('click', () => {
+    setAdminScoreOn(!adminScoreOn);
   });
   document.getElementById('archTabSelect')?.addEventListener('change', (e) => {
     const next = e.target?.value === 'quyche' ? 'quyche' : 'congtrinh';

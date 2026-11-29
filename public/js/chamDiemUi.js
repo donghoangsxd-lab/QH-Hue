@@ -1,4 +1,5 @@
-// Tab Chấm điểm trên trục Hành chính. Ô trống lấy số tự tính; bảng ghi đè.
+// Chấm điểm trong tab Đơn vị hành chính (Bảng 2B — phường/xã) hoặc Hệ thống đô thị (Bảng 2A / Phụ lục I).
+// Ô trống lấy số tự tính; bảng ghi đè.
 import { escapeHtml } from './utils.js';
 import { highlightWardBoundary, highlightWardNames } from './mapEngine.js';
 import { state } from './state.js';
@@ -24,7 +25,8 @@ let index = new Map();
 let nguon = 'trong';
 let loaded = false;
 let loading = false;
-let level = 'hue';
+let level = 'xa';
+let hostScope = 'xa'; // 'xa' = tab Đơn vị hành chính; 'urban' = tab Hệ thống đô thị
 let period = '2030';
 let ky = '2026-Q1';
 let chartKind = 'quy';
@@ -39,6 +41,23 @@ const paneOn = () => {
   const pane = document.getElementById('adminPaneChamDiem');
   return !!pane && !pane.hidden;
 };
+
+/** Bật/tắt khung chấm điểm; scope theo tab đang mở (xa | urban). */
+export function setChamDiemOpen(on, { scope } = {}) {
+  if (scope === 'xa' || scope === 'urban') hostScope = scope;
+  if (!on) {
+    clearChamDiemMap();
+    return;
+  }
+  if (hostScope === 'xa') level = 'xa';
+  else if (level === 'xa') level = 'dothi';
+  picked = null;
+  openTab();
+}
+
+export function isChamDiemOpen() {
+  return paneOn();
+}
 
 function unitsNow() {
   if (level === 'hue') return [hueUnit()];
@@ -349,15 +368,24 @@ function shellHtml(body) {
   if (!kys.includes(ky)) ky = kys[kys.length - 1] || '2026-Q1';
   const options = (kys.length ? kys : ['2026-Q1']).map(k => `<option value="${escapeHtml(k)}"${k === ky ? ' selected' : ''}>${escapeHtml(k)}</option>`).join('');
   const src = nguon === 'sheet' ? 'Google Sheet' : (nguon === 'tep' ? 'File trong repo' : 'Chưa đọc được số liệu');
-  const periodBtns = level === 'hue' ? '' : `<div class="cd-switch" role="group" aria-label="Danh sách đô thị"><button type="button" data-cd-period="2030" class="${period === '2030' ? 'active' : ''}">Đến 2030</button><button type="button" data-cd-period="vision" class="${period === 'vision' ? 'active' : ''}">Sau 2030</button></div>`;
-  return `<div class="cd-switch" role="tablist" aria-label="Mức chấm">
+  const periodBtns = level === 'hue' || hostScope === 'xa'
+    ? ''
+    : `<div class="cd-switch" role="group" aria-label="Danh sách đô thị"><button type="button" data-cd-period="2030" class="${period === '2030' ? 'active' : ''}">Đến 2030</button><button type="button" data-cd-period="vision" class="${period === 'vision' ? 'active' : ''}">Sau 2030</button></div>`;
+  const levelBtns = hostScope === 'xa'
+    ? `<div class="cd-switch" role="tablist" aria-label="Mức chấm"><button type="button" data-cd-level="xa" class="active" aria-pressed="true">Phường, xã</button></div>`
+    : `<div class="cd-switch" role="tablist" aria-label="Mức chấm">
       <button type="button" data-cd-level="hue" class="${level === 'hue' ? 'active' : ''}">Huế</button>
       <button type="button" data-cd-level="dothi" class="${level === 'dothi' ? 'active' : ''}">Đô thị</button>
-      <button type="button" data-cd-level="xa" class="${level === 'xa' ? 'active' : ''}">Phường, xã</button>
-    </div>
+    </div>`;
+  const scopeNote = hostScope === 'xa'
+    ? 'Chấm điểm phường, xã (Bảng 2B) trong Đơn vị hành chính — hướng tới phường loại II.'
+    : (level === 'dothi'
+      ? 'Chấm điểm đô thị (Bảng 2A) trong Hệ thống đô thị — nâng loại đô thị; danh sách trùng tab trừ Thành phố Huế.'
+      : 'Phụ lục I (Huế): đạt hoặc không đạt.');
+  return `${levelBtns}
     ${periodBtns}
     <label class="cd-ky">Kỳ <select id="chamDiemKy" aria-label="Kỳ số liệu">${options}</select></label>
-    <p class="cd-mini">${escapeHtml(src)}. NQ 111/2025/UBTVQH15. Tự tính ${tyLeTuDong().auto}/${tyLeTuDong().tong} tiêu chuẩn khi ô trống; bảng ghi đè. ${escapeHtml(level === 'dothi' ? 'Danh sách trùng tab Đô thị, trừ Thành phố Huế.' : (level === 'xa' ? '40 phường, xã; loại theo đô thị đang chọn.' : 'Phụ lục I: đạt hoặc không đạt.'))} Thiếu số liệu: «—».</p>
+    <p class="cd-mini">${escapeHtml(src)}. NQ 111/2025/UBTVQH15. Tự tính ${tyLeTuDong().auto}/${tyLeTuDong().tong} tiêu chuẩn khi ô trống; bảng ghi đè. ${escapeHtml(scopeNote)} Thiếu số liệu: «—».</p>
     <div class="cd-ramp" title="Thang điểm trên bản đồ"></div>
     <p class="cd-mini">Bản đồ: xám là chưa đánh giá; nét đứt là chưa đánh giá; màu theo điểm, nét xanh là đạt, nét đỏ là không đạt.</p>
     ${body}`;
@@ -420,7 +448,15 @@ export function initChamDiem() {
   if (!host) return;
   host.addEventListener('click', (e) => {
     const levelBtn = e.target.closest('[data-cd-level]');
-    if (levelBtn) { level = levelBtn.dataset.cdLevel; picked = null; render(); return; }
+    if (levelBtn) {
+      const next = levelBtn.dataset.cdLevel;
+      if (hostScope === 'xa' && next !== 'xa') return;
+      if (hostScope === 'urban' && next === 'xa') return;
+      level = next;
+      picked = null;
+      render();
+      return;
+    }
     const periodBtn = e.target.closest('[data-cd-period]');
     if (periodBtn) { period = periodBtn.dataset.cdPeriod === 'vision' ? 'vision' : '2030'; picked = null; render(); return; }
     const chartBtn = e.target.closest('[data-cd-chart]');
@@ -436,12 +472,6 @@ export function initChamDiem() {
   });
   host.addEventListener('change', (e) => {
     if (e.target.id === 'chamDiemKy') { ky = e.target.value; render(); }
-  });
-  document.getElementById('layerMain')?.addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-admin-tab]');
-    if (!tab) return;
-    if (tab.dataset.adminTab === 'chamdiem') openTab();
-    else clearChamDiemMap();
   });
   document.addEventListener('qh:axis-tab', (e) => {
     if (e.detail?.id !== 'hanhchinh') clearChamDiemMap();

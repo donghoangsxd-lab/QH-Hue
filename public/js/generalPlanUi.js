@@ -11,7 +11,7 @@ import { loadBuiltAreas } from './wardRoads.js';
 import { measure2A, ensureClassRoads, CLASS_REF, URBANS } from './urbanClass.js';
 import { STATUS_REF, URBANS_614, bareName } from './urbanStatus.js';
 import { URBANS_VISION } from './urbanVision.js';
-import { DOTHI_2030, DOTHI_SAU, HT_GROUPS, HT_URBANS, NOTE_2030 } from './doThiQd756.js';
+import { DOTHI_2030, DOTHI_SAU, HT_GROUPS, HT_URBANS, NOTE_2030, NOTE_HT, urbanizationRateHt2025 } from './doThiQd756.js';
 import { DVHC_WARDS, DVHC_CITY, shortPlaceName } from './dvhcStats.js';
 import { PART_BOUNDS, loadPartGeoms, partFeature } from './urbanPartGeom.js';
 import { AREA_TP, setAreaFilter, parseKv } from './facetStore.js';
@@ -405,6 +405,22 @@ function groupHtml(groups, period) {
 }
 
 const AREA_HEAD = `<div class="axis-area-head"><span class="axis-num"></span><span class="axis-area-name">Đô thị</span><span class="axis-area-pop">Dân số</span><span class="axis-area-km">km²</span></div>`;
+const PCT_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function urbanizationHtml() {
+  const r = urbanizationRateHt2025();
+  if (r.pct == null || !Number.isFinite(r.pct)) return '';
+  const tip = [
+    'Tỷ lệ đô thị hóa (2025) = (dân số 21 phường + dân số đô thị loại III nằm trong xã) / dân số toàn thành phố.',
+    'Trừ Thanh Hà (đã trong P. Hóa Châu). Không ước theo diện tích ranh đã simplify.'
+  ].join(' ');
+  return `<div class="gp-urban-rate" title="${escapeHtml(tip)}">
+    <div class="gp-urban-rate-row"><span class="gp-urban-rate-label">Tỷ lệ đô thị hóa (2025)</span><strong class="gp-urban-rate-pct">${escapeHtml(PCT_FMT.format(r.pct))}%</strong></div>
+    <div class="gp-urban-rate-sub">${escapeHtml(POP_FMT.format(r.urbanPop))} / ${escapeHtml(POP_FMT.format(r.cityPop))} người</div>
+    <div class="gp-urban-rate-detail">Phường ${escapeHtml(POP_FMT.format(r.wardPop))} · Đô thị trong xã ${escapeHtml(POP_FMT.format(r.townPop))} <span class="gp-urban-rate-muted">(trừ Thanh Hà → Hóa Châu)</span></div>
+    <details class="gp-urban-rate-fold"><summary>Công thức</summary><p>${escapeHtml(tip)}</p></details>
+  </div>`;
+}
 
 let columnListed = null;
 
@@ -415,7 +431,7 @@ function renderPanel() {
   urbanTotal = HT_URBANS.length;
   paintUrbanCount();
   if (htOn) {
-    box.innerHTML = `<div class="gp-sec">Hiện trạng</div>${AREA_HEAD}${groupHtml(HT_GROUPS, 'ht')}`;
+    box.innerHTML = `<div class="gp-sec">Hiện trạng (2025)</div>${urbanizationHtml()}${AREA_HEAD}${groupHtml(HT_GROUPS, 'ht')}<p class="gp-qd-note">${escapeHtml(NOTE_HT)}</p>`;
     return;
   }
   const groups = gpPeriod === 'vision' ? DOTHI_SAU : DOTHI_2030;

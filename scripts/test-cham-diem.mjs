@@ -231,7 +231,10 @@ CHAM_DIEM_NGUON.forEach(r => {
 });
 const hue = hueUnit();
 assert.equal(giaTriTuDong('1.II.07', hue).value, 'Không đạt');
+assert.equal(giaTriTuDong('1.II.08', hue).value, 'Đạt');
+assert.match(giaTriTuDong('1.II.08', hue).ghiChu, /Tỷ lệ đô thị hóa/);
 assert.equal(giaTriTuDong('1.II.10', hue).value, 'Không đạt');
+assert.match(fs.readFileSync(new URL('public/js/chamDiemNguon.js', root), 'utf8'), /urbanizationRateHt2025/);
 const trungTam = dothiUnits('2030').find(u => u.id === 'trung-tam');
 const popNghin = trungTam.members.reduce((s, m) => {
   const name = Object.keys(DVHC_WARDS).find(n => normMa(n) === m.ma);
@@ -257,9 +260,11 @@ assert.equal(schools(8), 'toi_thieu');
 assert.equal(schools(1), 'khong');
 
 const html = fs.readFileSync(new URL('public/index.html', root), 'utf8');
-assert.match(html, /data-admin-tab="chamdiem"/);
+assert.doesNotMatch(html, /data-admin-tab="chamdiem"/);
+assert.match(html, /id="btnAdminChamDiem"/);
 assert.match(html, /id="adminPaneChamDiem"/);
 assert.match(html, /Chấm điểm/);
+assert.match(fs.readFileSync(new URL('docs/ui-spec.md', root), 'utf8'), /#btnAdminChamDiem/);
 assert.match(fs.readFileSync(new URL('docs/ui-spec.md', root), 'utf8'), /Chấm điểm/);
 assert.match(fs.readFileSync(new URL('docs/cham-diem.md', root), 'utf8'), /ma_don_vi/);
 

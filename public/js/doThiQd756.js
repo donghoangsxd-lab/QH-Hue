@@ -12,7 +12,9 @@ const U6 = 'data/urban614.geojson';
 const CHAN_MAY_FILE = 'data/dothi-chan-may.geojson';
 
 export const NOTE_2030 = '22 phường (12 loại II, 10 loại III); phấn đấu 2 xã Quảng Điền và A Lưới 2 đạt loại III.';
+export const NOTE_HT = 'Hiện trạng (2025): mười đô thị loại V (thị trấn chuyển tiếp) lấy diện tích và dân số trước 01/7/2025 theo bảng NQ 111/2025; km² lấy đúng bảng, không đo từ ranh đã simplify.';
 export const PLAN_FOOT = 'Theo QĐ 756; kế hoạch nâng loại có thể thay đổi theo nghiên cứu cụ thể';
+const NOTE_HT_TOWN_V = 'Diện tích và dân số hiện trạng (2025) theo bảng đô thị loại V chuyển tiếp NQ 111/2025; km² lấy theo bảng, không đo từ ranh đã simplify.';
 
 export const PLAN_2030_II = [
   'Kim Long', 'Hương An', 'Phú Xuân', 'Vỹ Dạ', 'Thuận Hóa', 'An Cựu', 'Thủy Xuân', 'Dương Nỗ',
@@ -98,11 +100,18 @@ function tipOf(item) {
   if (item.core) lines.push(`Lõi: ${item.core}`);
   if (item.pop != null) {
     const urban = Number(item.pop).toLocaleString('vi-VN');
+    const popLabel = item.ht2025 ? 'Dân số hiện trạng (2025)' : 'Dân số đô thị';
     if (item.popTotal != null && item.popTotal !== item.pop) {
-      lines.push(`Dân số đô thị: ${urban} người · Tổng dân số: ${Number(item.popTotal).toLocaleString('vi-VN')} người`);
+      lines.push(`${popLabel}: ${urban} người · Tổng dân số: ${Number(item.popTotal).toLocaleString('vi-VN')} người`);
     } else {
-      lines.push(`Dân số đô thị: ${urban} người`);
+      lines.push(`${popLabel}: ${urban} người`);
     }
+  }
+  if (item.km2 != null && Number.isFinite(Number(item.km2))) {
+    const km = Number(item.km2).toLocaleString('vi-VN');
+    lines.push(item.ht2025
+      ? `Diện tích hiện trạng (2025): ${km} km² (theo bảng, không đo ranh)`
+      : `Diện tích: ${km} km²`);
   }
   if (item.strive) lines.push('Phấn đấu');
   if (item.note) lines.push(item.note);
@@ -296,6 +305,15 @@ function htUrban(fields) {
   return row({ hue: false, ...fields, pop: fields.pop ?? null });
 }
 
+/** Đô thị loại V (thị trấn chuyển tiếp): pop + km² hiện trạng (2025) theo bảng, không đo ranh. */
+function htTownV(fields) {
+  return htUrban({
+    ht2025: true,
+    ...fields,
+    note: fields.note || NOTE_HT_TOWN_V
+  });
+}
+
 export const HT_GROUPS = [
   group('I', [
     htUrban({
@@ -328,70 +346,113 @@ export const HT_GROUPS = [
       geom: { file: U6, id: 'phong-dien' }, km2: 949.14,
       note: 'Ranh thị xã đã công nhận, không phủ hết phường Phong Quảng nên không cộng dân số hiện nay.'
     }),
-    htUrban({
+    htTownV({
       id: 'ht-loc-son', name: 'Đô thị Lộc Sơn',
       before: 'V (thị trấn Lộc Sơn)',
       basis: 'Nghị quyết 1314/NQ-UBTVQH15 ngày 30/11/2024 của UBTVQH',
-      host: 'xã Hưng Lộc', geom: { file: U6, id: 'loc-son' }, km2: 18.82
+      host: 'xã Hưng Lộc', geom: { file: U6, id: 'loc-son' },
+      km2: 18.99, pop: 8593
     }),
-    htUrban({
+    htTownV({
       id: 'ht-sia', name: 'Đô thị Sịa',
       before: 'V (thị trấn Sịa)',
       basis: `Quyết định 123/QĐ-UBND ngày 15/02/2010 ${UBND}`,
-      host: 'xã Quảng Điền', geom: { file: U6, id: 'sia' }, km2: 11.67
+      host: 'xã Quảng Điền', geom: { file: U6, id: 'sia' },
+      km2: 10.29, pop: 13572
     }),
-    htUrban({
+    htTownV({
       id: 'ht-phu-da', name: 'Đô thị Phú Đa',
       before: 'V (thị trấn Phú Đa)',
       basis: `Quyết định số 1514/QĐ-UBND ngày 19/08/2010 ${UBND}`,
-      host: 'xã Phú Vang', geom: { file: U6, id: 'phu-da' }, km2: 29.84
+      host: 'xã Phú Vang', geom: { file: U6, id: 'phu-da' },
+      km2: 20.46, pop: 14676
     }),
-    htUrban({
+    htTownV({
       id: 'ht-phu-loc', name: 'Đô thị Phú Lộc',
       before: 'V (thị trấn Phú Lộc)',
       basis: `Quyết định số 126/QĐ-UBND ngày 15/10/2010 ${UBND}`,
-      host: 'xã Phú Lộc', geom: { file: U6, id: 'phu-loc' }, km2: 29.98
+      host: 'xã Phú Lộc', geom: { file: U6, id: 'phu-loc' },
+      km2: 13.24, pop: 13717
     }),
-    htUrban({
+    htTownV({
       id: 'ht-lang-co', name: 'Đô thị Lăng Cô',
       before: 'V (thị trấn Lăng Cô)',
       basis: `Quyết định số 127/QĐ-UBND ngày 15/01/2015 ${UBND}`,
-      host: 'xã Chân Mây - Lăng Cô', geom: { file: U6, id: 'lang-co' }, km2: 96.93
+      host: 'xã Chân Mây - Lăng Cô', geom: { file: U6, id: 'lang-co' },
+      km2: 19.22, pop: 13869
     }),
-    htUrban({
+    htTownV({
       id: 'ht-khe-tre', name: 'Đô thị Khe Tre',
       before: 'V (thị trấn Khe Tre)',
       basis: `Quyết định số 28/QĐ-UBND ngày 15/01/2010 ${UBND}`,
-      host: 'xã Khe Tre', geom: { file: U6, id: 'khe-tre' }, km2: 4.34
+      host: 'xã Khe Tre', geom: { file: U6, id: 'khe-tre' },
+      km2: 3.86, pop: 4719
     }),
-    htUrban({
+    htTownV({
       id: 'ht-a-luoi', name: 'Đô thị A Lưới',
       before: 'V (thị trấn A Lưới)',
       basis: `Quyết định số 121/QĐ-UBND ngày 15/01/2010 ${UBND}`,
-      host: 'xã A Lưới 2', geom: { file: U6, id: 'a-luoi' }, km2: 14.17
+      host: 'xã A Lưới 2', geom: { file: U6, id: 'a-luoi' },
+      km2: 6.79, pop: 8396
     }),
-    htUrban({
+    htTownV({
       id: 'ht-vinh-hien', name: 'Đô thị Vinh Hiền',
       before: 'V (đô thị Vinh Hiền)',
       basis: `Quyết định số 257/QĐ-UBND ngày 19/01/2023 ${UBND}`,
-      host: 'xã Vinh Lộc', geom: { file: U6, id: 'vinh-hien' }, km2: 19.59
+      host: 'xã Vinh Lộc', geom: { file: U6, id: 'vinh-hien' },
+      km2: 9.01, pop: 13685
     }),
-    htUrban({
+    htTownV({
       id: 'ht-thanh-ha', name: 'Đô thị Thanh Hà',
       before: 'V (đô thị Thanh Hà)',
       basis: `Quyết định số 258/QĐ-UBND ngày 19/01/2023 ${UBND}`,
-      host: 'phường Hóa Châu', geom: { file: U6, id: 'thanh-ha' }, km2: 10.84
+      host: 'phường Hóa Châu', geom: { file: U6, id: 'thanh-ha' },
+      km2: 7, pop: 11211
     }),
-    htUrban({
+    htTownV({
       id: 'ht-vinh-thanh', name: 'Đô thị Vinh Thanh',
       before: 'V (đô thị Vinh Thanh)',
       basis: `Quyết định số 866/QĐ-UBND ngày 31/3/2020 ${UBND}`,
-      host: 'xã Phú Vinh', geom: { file: U6, id: 'vinh-thanh' }, km2: 10.44
+      host: 'xã Phú Vinh', geom: { file: U6, id: 'vinh-thanh' },
+      km2: 10.32, pop: 12671
     })
   ])
 ];
 
 export const HT_URBANS = HT_GROUPS.flatMap(g => g.rows);
+
+/**
+ * Tỷ lệ đô thị hóa hiện trạng (2025):
+ * (Σ dân số 21 phường + Σ dân số đô thị loại III nằm trong xã, trừ Thanh Hà → Hóa Châu) / DVHC_CITY.pop.
+ * Không ước theo diện tích polygon; không cộng cả xã chủ.
+ */
+export function urbanizationRateHt2025() {
+  let wardPop = 0;
+  for (const [name, row] of Object.entries(DVHC_WARDS)) {
+    if (name.startsWith('Phường ') && Number.isFinite(Number(row.pop))) wardPop += Number(row.pop);
+  }
+  const towns = HT_URBANS.filter((u) => {
+    if (!u?.ht2025 || u.id === 'ht-thanh-ha') return false;
+    const host = String(u.host || '').toLowerCase();
+    return host.startsWith('xã ');
+  });
+  let townPop = 0;
+  for (const t of towns) {
+    if (!Number.isFinite(Number(t.pop))) continue;
+    townPop += Number(t.pop);
+  }
+  const urbanPop = wardPop + townPop;
+  const cityPop = Number(DVHC_CITY.pop) || 0;
+  const pct = cityPop > 0 ? (urbanPop / cityPop) * 100 : null;
+  return {
+    pct,
+    urbanPop,
+    cityPop,
+    wardPop,
+    townPop,
+    towns: towns.map((t) => ({ id: t.id, name: t.name, pop: t.pop, host: t.host }))
+  };
+}
 
 const HT_BY = new Map(HT_WARDS.map(w => [bareName(w.name), w]));
 const PLAN_II = new Map(PLAN_2030_II.map(name => [bareName(name), 'II']));

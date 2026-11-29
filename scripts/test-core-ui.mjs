@@ -105,15 +105,20 @@ const admin = innerById(html, 'layerPaneHanhChinh');
 const tabs = innerById(html, 'adminTabs');
 assert.match(html, /id="adminTabs"[^>]*hidden|id="adminTabs" hidden/);
 const adminSel = innerById(html, 'adminTabSelect');
-assert.ok(adminSel.indexOf('value="dvhc"') < adminSel.indexOf('value="dothi"'), 'Hành chính đứng trước Đô thị');
-assert.ok(adminSel.indexOf('value="dothi"') < adminSel.indexOf('value="chamdiem"'), 'Đô thị đứng trước Chấm điểm');
-assert.ok(tabs.indexOf('data-admin-tab="dvhc"') < tabs.indexOf('data-admin-tab="dothi"'), 'Hành chính đứng trước Đô thị');
-assert.match(tabs, />Hành chính</);
-assert.match(tabs, />Đô thị</);
+assert.ok(adminSel.indexOf('value="dvhc"') < adminSel.indexOf('value="dothi"'), 'Đơn vị hành chính đứng trước Hệ thống đô thị');
+assert.doesNotMatch(adminSel, /value="chamdiem"/);
+assert.match(adminSel, />Đơn vị hành chính</);
+assert.match(adminSel, />Hệ thống đô thị</);
+assert.ok(tabs.indexOf('data-admin-tab="dvhc"') < tabs.indexOf('data-admin-tab="dothi"'), 'Đơn vị hành chính đứng trước Hệ thống đô thị');
+assert.match(tabs, />Đơn vị hành chính</);
+assert.match(tabs, />Hệ thống đô thị</);
+assert.doesNotMatch(tabs, /data-admin-tab="chamdiem"/);
 assert.doesNotMatch(tabs, /\(40\)|\(25\)/);
 assert.doesNotMatch(html, /id="levelPickUrban"/);
-assert.doesNotMatch(admin, /Hệ thống đô thị/);
+assert.match(html, /id="btnAdminChamDiem"/);
 assert.match(admin, /id="gpList"/);
+assert.match(read('public/js/generalPlanUi.js'), /gp-urban-rate/);
+assert.match(read('public/js/doThiQd756.js'), /export function urbanizationRateHt2025/);
 assert.doesNotMatch(admin, /id="chk_urban"/);
 assert.doesNotMatch(admin, /id="chk_dvhc"/);
 assert.match(html, /id="chk_urban"/);
@@ -182,7 +187,7 @@ let optAt = 0;
 for (const [id, label] of [
   ['qh756', '1. QH thành phố Huế (756)'],
   ['qhc25', '2. QHC đô thị TT-Huế (108)'],
-  ['qhc10', '3. QHC các đô thị còn lại'],
+  ['qhc10', '3. QHC 1/10.000'],
   ['qhpk', '4. Quy hoạch phân khu'],
   ['qhct', '5. Quy hoạch chi tiết']
 ]) {
@@ -897,6 +902,10 @@ assert.match(read('public/js/mapEngine.js'), /qhc-popup/);
 assert.match(read('public/js/qhc2045Layer.js'), /openDockPopup/);
 assert.match(read('public/js/qhc2045Layer.js'), /qhc-popup land-lot-popup/);
 assert.match(read('public/js/qhc2045Layer.js'), /qhcLotCardHtml|qhcVisionCardHtml/);
+assert.match(read('public/js/qhc2045.js'), /export function framePointKind/);
+assert.match(read('public/js/qhc2045.js'), /export function framePointSvg/);
+assert.match(read('public/js/qhc2045Layer.js'), /framePointIcon|framePointKind/);
+assert.match(read('public/css/style.css'), /\.qhc-pt-icon/);
 assert.match(read('docs/ui-spec.md'), /QHC 1\/10\.000 \(lô đất\): chỉ hai ô Diện tích \| Tiểu vùng/);
 assert.match(read('docs/ui-spec.md'), /không ô Khu \/ Giai đoạn/);
 assert.match(read('docs/ui-spec.md'), /ký hiệu lô.*gộp vào ô Chức năng SDĐ|không dòng «Đồ án» ở chân thẻ/);
@@ -1280,10 +1289,12 @@ assert.match(html, /Dự án<br>đầu tư/);
 assert.match(read('docs/ui-spec.md'), /A\. Hệ thống đô thị, nông thôn/);
 assert.match(read('docs/ui-spec.md'), /nhãn ngắn hai hàng/);
 assert.doesNotMatch(html, /Quản lý theo đơn vị hành chính/);
-assert.match(html, /data-admin-tab="dvhc"[^>]*>Hành chính</);
-assert.match(html, />Đô thị</);
+assert.match(html, /data-admin-tab="dvhc"[^>]*>Đơn vị hành chính</);
+assert.match(html, /data-admin-tab="dothi"[^>]*>Hệ thống đô thị</);
 assert.doesNotMatch(html, /Hành chính \(40\)|Đô thị \(25\)/);
-assert.doesNotMatch(html, /data-admin-tab="dvhc"[^>]*>Đơn vị hành chính</);
+assert.doesNotMatch(html, /id="adminTabSelect"[\s\S]*value="chamdiem"/);
+assert.match(read('public/js/chuyenNganh.js'), /setAdminScoreOn|btnAdminChamDiem/);
+assert.match(read('public/js/chamDiemUi.js'), /export function setChamDiemOpen/);
 assert.match(read('public/js/chuyenNganh.js'), /export function consumeDvhcMapClick/);
 assert.match(read('public/js/chuyenNganh.js'), /dvhc-browse/);
 assert.match(read('public/js/chuyenNganh.js'), /dothi-browse/);

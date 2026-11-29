@@ -31,7 +31,7 @@ import { isLevelPair, sideOf, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
   QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard,
-  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR
+  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg
 } from './qhc2045.js';
 import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
@@ -510,6 +510,16 @@ function frameLabel(text, cls) {
   return L.divIcon({ className: 'qhc-label-icon', html: `<span class="qhc-label ${cls}">${text}</span>`, iconSize: [0, 0] });
 }
 
+function framePointIcon(kind, planned) {
+  return L.divIcon({
+    className: 'qhc-pt-icon',
+    html: framePointSvg(kind, planned),
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+    tooltipAnchor: [0, -12]
+  });
+}
+
 function drawFrame() {
   const m = active.m;
   layers.frame?.remove();
@@ -530,9 +540,21 @@ function drawFrame() {
       L.geoJSON(f, { pane: LINE_PANE[0], renderer: lr, interactive: false, style: { color: '#e2e8f0', weight: 1.1, opacity: 0.7, dashArray: '3 4', fill: false } }).addTo(lines);
     } else if (p.k === 'd') {
       const [lng, lat] = f.geometry.coordinates;
-      L.circleMarker([lat, lng], { pane: PANE[0], renderer: r, radius: 3.5, color: '#0f172a', weight: 1, fillColor: p.t ? '#fb923c' : '#f8fafc', fillOpacity: 1 })
-        .bindTooltip(`${escapeHtml(p.n)} · ${STAGE_NAMES[p.t] || ''}`, { direction: 'top', className: 'ua-tip', opacity: 1 })
-        .addTo(ptLayer);
+      const tip = `${escapeHtml(p.n)} · ${STAGE_NAMES[p.t] || ''}`;
+      const tipOpts = { direction: 'top', className: 'ua-tip', opacity: 1 };
+      const kind = framePointKind(p.n);
+      if (kind) {
+        L.marker([lat, lng], {
+          pane: PANE[0],
+          icon: framePointIcon(kind, !!p.t),
+          interactive: true,
+          keyboard: false
+        }).bindTooltip(tip, tipOpts).addTo(ptLayer);
+      } else {
+        L.circleMarker([lat, lng], { pane: PANE[0], renderer: r, radius: 3.5, color: '#0f172a', weight: 1, fillColor: p.t ? '#fb923c' : '#f8fafc', fillOpacity: 1 })
+          .bindTooltip(tip, tipOpts)
+          .addTo(ptLayer);
+      }
     }
   });
   layers.frame = L.featureGroup([lines]);

@@ -5,6 +5,7 @@ import { bareName, wardLevel614 } from './urbanStatus.js';
 import { dothiUnits, fullWardName } from './chamDiemUnits.js';
 import { fold, scoreStandard, tieuChuan } from './chamDiemCore.js';
 import { nguonTieuChi } from './chamDiemNguon.js';
+import { urbanizationRateHt2025 } from './doThiQd756.js';
 import { isApproved } from './utils.js';
 import { layerType } from './state.js';
 import { measures } from './hienTrangScore.js';
@@ -74,30 +75,11 @@ function popKm(unit) {
   return { pop, km2, chat: 'du', ghiChu: `${names.length} phường, xã trong dvhcStats.js.` };
 }
 
-function urbanizedPop(period) {
-  const seen = new Set();
-  let pop = 0;
-  let estimated = false;
-  for (const town of dothiUnits(period || '2030')) {
-    if (town.partial) {
-      const host = town.members[0];
-      if (!host || seen.has(host.ma)) continue;
-      const pk = popKm(town);
-      if (pk.pop == null) return null;
-      seen.add(host.ma);
-      pop += pk.pop;
-      estimated = true;
-      continue;
-    }
-    for (const m of town.members) {
-      if (seen.has(m.ma)) continue;
-      const row = wardRow(m.ten || m.ma);
-      if (!row) return null;
-      seen.add(m.ma);
-      pop += row.pop;
-    }
-  }
-  return { pop, estimated };
+/** 1.II.08 / KPI HT: cùng urbanizationRateHt2025 (không ước diện tích). */
+function urbanizedPop() {
+  const r = urbanizationRateHt2025();
+  if (r.pct == null || !(r.cityPop > 0)) return null;
+  return { pop: r.urbanPop, estimated: false, pct: r.pct };
 }
 
 function reachMin(spec, cls, raw) {
@@ -219,11 +201,10 @@ export function giaTriTuDong(id, unit, ctx = {}) {
     return out(datToken(DVHC_CITY.pop >= 2500000), 'du', `Dân số thành phố ${DVHC_CITY.pop} người.`);
   }
   if (id === '1.II.08') {
-    const got = urbanizedPop(ctx.period);
+    const got = urbanizedPop();
     if (!got || !(DVHC_CITY.pop > 0)) return out(null, 'thieu', 'Chưa đủ dân số đô thị.');
-    const pct = got.pop / DVHC_CITY.pop * 100;
-    if (got.estimated && pct < 45) return out(null, 'thieu', `Cận dưới ${pct.toFixed(1)}% chưa đủ 45%, chưa kết luận.`);
-    return out(datToken(pct >= 45), got.estimated ? 'can_duoi' : 'du', `Tỷ lệ đô thị hóa ${pct.toFixed(1)}%.`);
+    const pct = got.pct;
+    return out(datToken(pct >= 45), 'du', `Tỷ lệ đô thị hóa ${pct.toFixed(1)}% (HT 2025: phường + đô thị trong xã, trừ Thanh Hà).`);
   }
   if (id === '1.II.09') {
     let pop = 0;

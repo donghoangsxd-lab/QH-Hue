@@ -74,7 +74,7 @@ Phú Lộc và Vinh Hưng có hiện trạng sử dụng đất trên GCS. Bản
 | 1.I.05 Thu hút đầu tư | C | Xếp hạng địa phương. |
 | 1.I.06 Cân đối ngân sách | C | Số ngân sách. |
 | 1.II.07 Dân số đô thị loại I | A | Không lấy từ 7 lớp mạng. Tổng `Dan_So_Vector` của 40 xã-phường. Ngưỡng ≥ 2.500.000. |
-| 1.II.08 Tỷ lệ đô thị hóa | B | (dân số loại II + loại III) / dân số thành phố. Không lấy từ lớp sử dụng đất. |
+| 1.II.08 Tỷ lệ đô thị hóa | A | HT 2025: (Σ dân số 21 phường + Σ dân số đô thị loại III nằm trong xã theo bảng NQ 111, trừ Thanh Hà → Hóa Châu) / dân số toàn thành phố (`urbanizationRateHt2025`). Không ước diện tích polygon, không lấy từ lớp sử dụng đất. |
 | 1.II.09 Dân số các đô thị loại II | A | Không lấy từ 7 lớp mạng. Dân số trung tâm + Hương Thủy. Ngưỡng ≥ 600.000. |
 | 1.II.10 Phường đạt trình độ loại II | C | Cần Bảng 2B. Không có ô nhập (`khong-nhap`). |
 | 1.III.11 Đầu mối cấp khu vực và quốc tế | B | Cùng điểm đầu mối tạm thời. Cấp khu vực / quốc tế là nhận định. |

@@ -5,8 +5,8 @@ const require = createRequire(import.meta.url);
 const turf = require('@turf/turf');
 import { DVHC_WARDS, DVHC_CITY } from '../public/js/dvhcStats.js';
 import {
-  DOTHI_2030, DOTHI_SAU, HT_GROUPS, HT_URBANS, NOTE_2030, PLAN_FOOT,
-  PLAN_2030_II, PLAN_2030_III, PLAN_2030_PD, wardMarks
+  DOTHI_2030, DOTHI_SAU, HT_GROUPS, HT_URBANS, NOTE_2030, NOTE_HT, PLAN_FOOT,
+  PLAN_2030_II, PLAN_2030_III, PLAN_2030_PD, wardMarks, urbanizationRateHt2025
 } from '../public/js/doThiQd756.js';
 
 const root = new URL('..', import.meta.url);
@@ -143,6 +143,55 @@ assert.equal(thuy.pop, popOf(['Thanh Thủy', 'Phú Bài', 'Hương Thủy']));
 assert.equal(tra.pop, popOf(['Hương Trà', 'Kim Trà', 'Bình Điền']));
 expectGeom(rowsHt.find(r => r.id === 'ht-phong-dien'), 'data/urban614.geojson', 'phong-dien');
 assert.equal(rowsHt.find(r => r.id === 'ht-phong-dien').pop, null);
+const htTownV = [
+  ['ht-loc-son', 'loc-son', 18.99, 8593],
+  ['ht-sia', 'sia', 10.29, 13572],
+  ['ht-phu-da', 'phu-da', 20.46, 14676],
+  ['ht-phu-loc', 'phu-loc', 13.24, 13717],
+  ['ht-lang-co', 'lang-co', 19.22, 13869],
+  ['ht-khe-tre', 'khe-tre', 3.86, 4719],
+  ['ht-a-luoi', 'a-luoi', 6.79, 8396],
+  ['ht-vinh-hien', 'vinh-hien', 9.01, 13685],
+  ['ht-thanh-ha', 'thanh-ha', 7, 11211],
+  ['ht-vinh-thanh', 'vinh-thanh', 10.32, 12671]
+];
+for (const [id, geomId, km2, pop] of htTownV) {
+  const item = rowsHt.find(r => r.id === id);
+  assert.equal(item.missing, false, id);
+  assert.equal(item.geom && item.geom.file, 'data/urban614.geojson', id);
+  assert.equal(item.geom && item.geom.id, geomId, id);
+  assert.equal(item.km2, km2, `${id} km² bảng`);
+  assert.notEqual(item.km2, km614.get(geomId), `${id} không lấy km² đo ranh`);
+  assert.equal(item.pop, pop, `${id} dân số`);
+  assert.equal(item.ht2025, true, id);
+  assert.match(item.tip, /hiện trạng \(2025\)/i, id);
+}
+assert.match(NOTE_HT, /Hiện trạng \(2025\)|hiện trạng \(2025\)/);
+assert.match(NOTE_HT, /NQ 111/);
+assert.match(read('public/js/generalPlanUi.js'), /Hiện trạng \(2025\)/);
+assert.match(read('public/js/generalPlanUi.js'), /NOTE_HT/);
+assert.match(read('public/js/generalPlanUi.js'), /urbanizationHtml|gp-urban-rate|urbanizationRateHt2025/);
+{
+  const rate = urbanizationRateHt2025();
+  const wardPop = Object.entries(DVHC_WARDS)
+    .filter(([n]) => n.startsWith('Phường '))
+    .reduce((s, [, r]) => s + r.pop, 0);
+  const townIds = [
+    'ht-loc-son', 'ht-sia', 'ht-phu-da', 'ht-phu-loc', 'ht-lang-co',
+    'ht-khe-tre', 'ht-a-luoi', 'ht-vinh-hien', 'ht-vinh-thanh'
+  ];
+  const townPop = townIds.reduce((s, id) => s + rowsHt.find(r => r.id === id).pop, 0);
+  assert.equal(rate.wardPop, wardPop);
+  assert.equal(rate.townPop, townPop);
+  assert.equal(rate.urbanPop, wardPop + townPop);
+  assert.equal(rate.cityPop, DVHC_CITY.pop);
+  assert.equal(rate.towns.length, 9);
+  assert.equal(rate.towns.some(t => t.id === 'ht-thanh-ha'), false);
+  assert.ok(Math.abs(rate.pct - (wardPop + townPop) / DVHC_CITY.pop * 100) < 1e-9);
+  assert.ok(rate.pct > 45 && rate.pct < 100);
+}
+assert.match(read('public/js/chamDiemAuto.js'), /urbanizationRateHt2025/);
+assert.match(read('docs/ui-spec.md'), /tỷ lệ đô thị hóa \(2025\)/i);
 for (const item of rowsHt.slice(1)) assert.equal(item.cls, 'III', item.id);
 for (const item of [...rows2030, ...rowsSau, ...rowsHt]) {
   if (item.geom && item.geom.file === 'data/urban614.geojson' && item.geom.id === 'hue') {

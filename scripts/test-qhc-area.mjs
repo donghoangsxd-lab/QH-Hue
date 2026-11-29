@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { zoneAreaHa, zoneAreaHtml } from '../public/js/qhc2045.js';
+import { zoneAreaHa, zoneAreaHtml, framePointKind, framePointSvg } from '../public/js/qhc2045.js';
+
+assert.equal(framePointKind('Bến thuyền'), 'boat');
+assert.equal(framePointKind('Bãi đỗ xe'), 'parking');
+assert.equal(framePointKind('Trạm cấp nước'), '');
+assert.match(framePointSvg('boat'), /<circle /);
+assert.match(framePointSvg('boat'), /M12 5\.2v10\.2/);
+assert.match(framePointSvg('parking'), />P</);
+assert.match(framePointSvg('parking', true), /stroke-dasharray/);
+assert.equal(framePointSvg('other'), '');
 
 assert.equal(zoneAreaHa({ a: 12.5 }, 1), 12.5);
 assert.equal(zoneAreaHa({ a: 0 }, 25000), 2.5);

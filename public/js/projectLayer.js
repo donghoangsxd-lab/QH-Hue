@@ -1146,7 +1146,7 @@ function paintLevelCounts() {
 const LIST_LEVELS = [
   { key: 'QH756', label: '1. QH thành phố Huế (756)', title: 'hệ thống đô thị theo Quyết định 756/QĐ-UBND' },
   { key: 'QHC25', label: '2. QHC đô thị TT-Huế (108)', title: 'quy hoạch chung theo QĐ 108 (tỷ lệ 1/25.000)' },
-  { key: 'QHC', label: '3. QHC các đô thị còn lại', title: 'Quy hoạch chung đô thị tỷ lệ 1/10.000' },
+  { key: 'QHC', label: '3. QHC 1/10.000', title: 'Quy hoạch chung đô thị tỷ lệ 1/10.000' },
   { key: 'QHPK', label: '4. Quy hoạch phân khu', title: 'Quy hoạch phân khu tỷ lệ 1/2.000' },
   { key: 'QHCT', label: '5. Quy hoạch chi tiết', title: 'Quy hoạch chi tiết tỷ lệ 1/500' }
 ];

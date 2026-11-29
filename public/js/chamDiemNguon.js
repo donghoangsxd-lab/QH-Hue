@@ -12,7 +12,7 @@ const ROW = [
   tay('1.I.05', 'Không có xếp hạng thu hút đầu tư.'),
   tay('1.I.06', 'Không có số cân đối ngân sách trung ương.'),
   tu('1.II.07', 'public/js/dvhcStats.js DVHC_CITY.pop', 'Đạt khi dân số thành phố ≥ 2.500.000 người.'),
-  tu('1.II.08', 'dvhcStats.js và danh sách đô thị kỳ đang chọn', 'Dân số các đô thị loại II và III, mỗi phường một lần, chia dân số thành phố. Phần xã ước theo diện tích polygon là cận dưới: chỉ kết luận Đạt khi cận dưới đã ≥ 45%.'),
+  tu('1.II.08', 'doThiQd756.js urbanizationRateHt2025', 'Tỷ lệ đô thị hóa HT 2025 = (Σ dân số 21 phường + Σ dân số đô thị loại III nằm trong xã theo bảng NQ 111, trừ Thanh Hà → Hóa Châu) / dân số toàn thành phố. Không ước theo diện tích polygon. Đạt khi ≥ 45%.'),
   tu('1.II.09', 'dvhcStats.js, đô thị loại II của kỳ đang chọn', 'Tổng dân số đô thị loại II. Đạt khi ≥ 600.000 người.'),
   tu('1.II.10', 'public/js/urbanStatus.js WARDS_614, Quyết định 614/QĐ-UBND', 'Số phường có trình độ loại II chia tổng số phường. Đạt khi ≥ 50%.'),
   tay('1.III.11', 'Điểm đầu mối giao thông không ghi cấp khu vực hay quốc tế.'),

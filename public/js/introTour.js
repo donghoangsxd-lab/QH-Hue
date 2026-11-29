@@ -41,7 +41,7 @@ const STEPS = [
   {
     target: '#mapTitle',
     title: 'Bản đồ Quy hoạch / Hiện trạng và lớp quy hoạch',
-    text: 'Thanh tiêu đề cho biết bản đồ đang xem và một dòng giới thiệu. Mở trang là bản đồ quy hoạch; bấm biểu tượng lật trang để sang bản đồ hiện trạng và ngược lại. Nút Giới thiệu ở góc trên phải, đầu cột công cụ, mở bảng tính năng. Nút đóng ẩn thanh này; bấm lại nút đó để hiện thanh tiêu đề. Phân loại đô thị nằm trong panel Hành chính, tab Đô thị. Bốn cấp QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500 nằm trong panel Quy hoạch — bấm để bật thêm cấp, danh sách của mỗi cấp hiện nối tiếp.'
+    text: 'Thanh tiêu đề cho biết bản đồ đang xem và một dòng giới thiệu. Mở trang là bản đồ quy hoạch; bấm biểu tượng lật trang để sang bản đồ hiện trạng và ngược lại. Nút Giới thiệu ở góc trên phải, đầu cột công cụ, mở bảng tính năng. Nút đóng ẩn thanh này; bấm lại nút đó để hiện thanh tiêu đề. Phân loại đô thị nằm trong panel trục A, tab Hệ thống đô thị. Bốn cấp QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500 nằm trong panel Quy hoạch — bấm để bật thêm cấp, danh sách của mỗi cấp hiện nối tiếp.'
   },
   {
     target: '#btnToggleCompare',

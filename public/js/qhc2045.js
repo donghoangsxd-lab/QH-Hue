@@ -53,6 +53,31 @@ const ZONE_TONE = { DD: '#f59e0b', NDD: '#a855f7', NNK: '#65a30d' };
 // Lớp TT16 theo giai đoạn: hiện trạng viền mảnh, ngắn hạn viền liền, dài hạn viền nét đứt (frameStyle trong tt16Symbols.js)
 export const STAGE_LAYERS = ['HT', 'QHDD', 'QHDH'];
 
+const foldFramePt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+
+/** Điểm chức năng khung 1/10.000: boat = bến thuyền, parking = bãi đỗ xe; '' = chấm thường. */
+export function framePointKind(name) {
+  const t = foldFramePt(name);
+  if (/ben[- ]?thuyen|(^|[^a-z])thuyen([^a-z]|$)/.test(t)) return 'boat';
+  if (/bai[- ]?do[- ]?xe|do[- ]?xe|\bparking\b/.test(t)) return 'parking';
+  return '';
+}
+
+const FRAME_PT_GLYPH = {
+  boat: '<g fill="none" stroke="C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5.2v10.2"/><path fill="C" stroke="none" d="M12.5 5.6 17.8 13.2H12.5z"/><path fill="C" stroke="none" d="M11.5 7.2 7.4 13.2h4.1z"/><path fill="C" stroke="none" d="M6.2 16.4h11.6l-1.4 2.2H7.6z"/></g>',
+  parking: '<text x="12" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="C">P</text>'
+};
+
+/** SVG vòng tròn + thuyền buồm / chữ P (điểm chức năng QHC 1/10.000). */
+export function framePointSvg(kind, planned = false) {
+  if (!FRAME_PT_GLYPH[kind]) return '';
+  const stroke = planned ? '#ea580c' : '#0f172a';
+  const ink = planned ? '#c2410c' : (kind === 'boat' ? '#0369a1' : '#0f172a');
+  const dash = planned ? ' stroke-dasharray="2.4 1.8"' : '';
+  const glyph = FRAME_PT_GLYPH[kind].replaceAll('C', ink);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="qhc-pt-svg" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#fff" stroke="${stroke}" stroke-width="1.6"${dash}/>${glyph}</svg>`;
+}
+
 // Mã chucnangsudungdat → khóa ký hiệu TT16 (Mục 02 QHC, thiếu thì mượn khóa Mục 04). Nhãn theo chú giải lớp
 // "Chức năng sử dụng đất" của bản đồ 21817 trên gServer. zone: khóa riêng khi cùng mã nằm ở khu khác.
 // Dự trữ phát triển và khu công nghệ cao không có ký hiệu TT16: chỉ tô màu (tone).

@@ -1976,6 +1976,7 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 }
 .qh-level-select[hidden] { display: none !important; }
 #layerMain[data-active="hanhchinh"] #adminTabSelect,
+#layerMain[data-active="hanhchinh"] #btnAdminChamDiem,
 #layerMain[data-active="quyhoach"] #qhLevelSelect,
 #layerMain[data-active="kientruc"] #archTabSelect,
 #layerMain[data-active="dautu"] #dtGroupPick { display: block; }
@@ -2038,6 +2039,12 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 }
 .layer-catalog-btn .ico { width: 15px; height: 15px; margin: 0; }
 .layer-catalog-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.layer-catalog-btn.active, .layer-catalog-btn[aria-pressed="true"] {
+  border-color: var(--accent-cyan);
+  background: var(--accent-cyan);
+  color: var(--text-on-accent);
+}
+#layerMain[data-active="hanhchinh"] #btnAdminChamDiem:not([hidden]) { display: inline-flex; }
 #layerMain[data-active="quyhoach"] #btnOpenCatalogPlan,
 #layerMain[data-active="dautu"] #btnOpenCatalogInvest { display: inline-flex; }
 #layerMain:not([data-active="hanhchinh"]) > .admin-tabs { display: none; }
@@ -5097,6 +5104,26 @@ table.gp-mat td { overflow: hidden; overflow-wrap: anywhere; }
 .gp-st-sub { color: #fb923c; }
 .gp-grp, .gp-sec { margin-top: 2px; font-family: var(--axis-font); font-size: var(--axis-fs-header); font-weight: 700; color: var(--axis-color-muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .gp-qd-note, .axis-qd-foot { margin: 4px 2px 2px; font-family: var(--axis-font); font-size: var(--axis-fs-chip); line-height: 1.35; color: var(--axis-color-muted); }
+.gp-urban-rate {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--axis-chip-border);
+  border-radius: var(--r-sm);
+  background: var(--bg-input);
+  font-family: var(--axis-font);
+  color: var(--axis-color);
+}
+.gp-urban-rate-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gp-urban-rate-label { font-size: var(--axis-fs-row); font-weight: 700; }
+.gp-urban-rate-pct { font-size: var(--axis-fs-header); font-weight: 800; color: var(--accent-cyan); font-variant-numeric: tabular-nums; }
+.gp-urban-rate-sub, .gp-urban-rate-detail {
+  margin-top: 2px; font-size: var(--axis-fs-chip); line-height: 1.35; color: var(--axis-color-muted);
+}
+.gp-urban-rate-muted { opacity: 0.85; }
+.gp-urban-rate-fold { margin-top: 4px; font-size: var(--axis-fs-chip); color: var(--axis-color-muted); }
+.gp-urban-rate-fold summary { cursor: pointer; list-style: none; }
+.gp-urban-rate-fold summary::-webkit-details-marker { display: none; }
+.gp-urban-rate-fold p { margin: 4px 0 0; line-height: 1.35; }
 .gp-to { display: inline-flex; align-items: center; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
 .gp-to .ico { width: 10px; height: 10px; }
 tr.gp-sub td.uc-name { padding-left: 1.4em; }
@@ -5209,6 +5236,12 @@ tr.gp-sub td.uc-name { padding-left: 1.4em; }
 .qhc-label-icon { background: none; border: 0; }
 .qhc-label { position: absolute; transform: translate(-50%, -50%); padding: 1px 6px; border-radius: var(--r-sm); white-space: nowrap; pointer-events: none; font-size: var(--fs-xs); text-shadow: 0 1px 2px #000; }
 .qhc-label-dc { background: rgba(127, 29, 29, 0.85); border: 1px solid #ef4444; color: #fecaca; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; line-height: 1.35; padding: 2px 8px; }
+.leaflet-div-icon.qhc-pt-icon,
+.leaflet-marker-icon.qhc-pt-icon { background: transparent; border: 0; outline: none; }
+.qhc-pt-icon .qhc-pt-svg {
+  display: block; width: 22px; height: 22px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.4));
+}
 /* Tem số hiệu tuyến (kiểu Google Maps) trên lớp giao thông QHC */
 .qhc-road-shield-icon { background: none; border: 0; }
 .qhc-road-shield {

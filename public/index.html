@@ -565,23 +565,21 @@
             <div class="mag-menu" id="layerMagMenu" hidden role="listbox" aria-label="Chọn panel"></div>
           </div>
           <!-- Tab A giữ trong DOM ẩn để đồng bộ / listener cũ; chọn qua #adminTabSelect trên #layerTools. -->
-          <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="Hành chính và đô thị" hidden>
-            <button type="button" class="admin-tab active" data-admin-tab="dvhc" role="tab" aria-selected="true" aria-controls="adminPaneDvhc">Hành chính</button>
-            <button type="button" class="admin-tab" data-admin-tab="dothi" role="tab" aria-selected="false" aria-controls="adminPaneDoThi">Đô thị</button>
-            <button type="button" class="admin-tab" data-admin-tab="chamdiem" role="tab" aria-selected="false" aria-controls="adminPaneChamDiem">Chấm điểm</button>
+          <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="Đơn vị hành chính và hệ thống đô thị" hidden>
+            <button type="button" class="admin-tab active" data-admin-tab="dvhc" role="tab" aria-selected="true" aria-controls="adminPaneDvhc">Đơn vị hành chính</button>
+            <button type="button" class="admin-tab" data-admin-tab="dothi" role="tab" aria-selected="false" aria-controls="adminPaneDoThi">Hệ thống đô thị</button>
           </div>
           <div class="layer-tools" id="layerTools">
-            <!-- Trục A: droplist tab Hành chính / Đô thị / Chấm điểm. -->
-            <select id="adminTabSelect" class="qh-level-select" aria-label="Tab hành chính" hidden>
-              <option value="dvhc" selected>Hành chính</option>
-              <option value="dothi">Đô thị</option>
-              <option value="chamdiem">Chấm điểm</option>
+            <!-- Trục A: droplist Đơn vị hành chính / Hệ thống đô thị; Chấm điểm là nút chức năng trong từng tab. -->
+            <select id="adminTabSelect" class="qh-level-select" aria-label="Tab trục A" hidden>
+              <option value="dvhc" selected>Đơn vị hành chính</option>
+              <option value="dothi">Hệ thống đô thị</option>
             </select>
             <!-- Trục B: droplist cấp thay hàng tab QH756…QHCT; các trục khác ẩn. -->
             <select id="qhLevelSelect" class="qh-level-select" aria-label="Cấp quy hoạch" hidden>
               <option value="qh756">1. QH thành phố Huế (756)</option>
               <option value="qhc25" selected>2. QHC đô thị TT-Huế (108)</option>
-              <option value="qhc10">3. QHC các đô thị còn lại</option>
+              <option value="qhc10">3. QHC 1/10.000</option>
               <option value="qhpk">4. Quy hoạch phân khu</option>
               <option value="qhct">5. Quy hoạch chi tiết</option>
               <option value="ctkh">6. Chương trình &amp; Đề án</option>
@@ -621,6 +619,7 @@
               <button type="button" data-view-mode="HT" title="Hiện trạng (QĐ 614)" aria-label="Hiện trạng (QĐ 614)" aria-pressed="false"><svg class="ico"><use href="#i-locate"/></svg></button>
               <button type="button" data-view-mode="QH" class="active" title="Quy hoạch (QĐ 756)" aria-label="Quy hoạch (QĐ 756)" aria-pressed="true"><svg class="ico"><use href="#i-layers"/></svg></button>
             </div>
+            <button type="button" class="layer-catalog-btn" id="btnAdminChamDiem" hidden title="Chấm điểm trong tab đang mở: Đơn vị hành chính → phường/xã (Bảng 2B, hướng tới loại II); Hệ thống đô thị → đô thị / Huế (Bảng 2A, Phụ lục I)" aria-label="Chấm điểm" aria-pressed="false"><svg class="ico"><use href="#i-chart"/></svg></button>
             <button type="button" class="layer-eye-btn" id="btnAxisAll" title="Bật hoặc tắt các lớp đang hiện trong nhóm này" aria-label="Bật hoặc tắt cả nhóm" aria-pressed="false"><svg class="ico eye-hide"><use href="#i-eye-off"/></svg><svg class="ico eye-show"><use href="#i-eye"/></svg></button>
           </div>
           <div class="layer-main-pane" id="layerPaneHanhChinh" data-main-pane="hanhchinh" role="tabpanel" hidden>
@@ -646,7 +645,7 @@
           <div class="level-pick" id="levelPickQh" data-level-pick role="listbox" aria-label="Cấp quy hoạch" hidden>
             <button type="button" class="level-pick-btn" role="option" data-level="qh756"><span>1. QH thành phố Huế (756)</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhc25"><span>2. QHC đô thị TT-Huế (108)</span></button>
-            <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>3. QHC các đô thị còn lại</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>3. QHC 1/10.000</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhpk"><span>4. Quy hoạch phân khu</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhct"><span>5. Quy hoạch chi tiết</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="ctkh" title="Chương trình &amp; Đề án"><span>6. Chương trình &amp; Đề án</span></button>

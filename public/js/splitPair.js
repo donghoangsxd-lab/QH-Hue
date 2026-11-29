@@ -16,7 +16,7 @@ const URBAN_QH_LABEL = 'QUY HOẠCH HỆ THỐNG ĐÔ THỊ';
 const SPLIT_LEVEL_LABELS = {
   qh756: 'QH thành phố Huế (756)',
   qhc25: 'QHC đô thị TT-Huế (108)',
-  qhc10: 'QHC đô thị còn lại',
+  qhc10: 'QHC 1/10.000',
   qhpk: 'Quy hoạch phân khu',
   qhct: 'Quy hoạch chi tiết'
 };
