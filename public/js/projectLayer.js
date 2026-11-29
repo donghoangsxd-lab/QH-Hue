@@ -6,8 +6,8 @@
 // đồ án khác → trySwitchProjectAt (vẫn info; LOT_CLICK_EVENT ưu tiên switch trước khi mở lô); bấm lô trong
 // đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
 // exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
-// không mask/brief; quay lại info chỉ bằng bấm tên trong list (không tryEnter từ nền). PE ranh tắt khi
-// info/lô đã vẽ; map click + levelScope bắt buộc cho switch/Esc ngoài.
+// không mask/brief; bấm ranh đồ án ngoài → tryOpenFlatLotsAt (cộng lô, giữ khung); chồng ranh = lô đang mở;
+// quay info chỉ bấm tên list. PE ranh tắt khi info/lô đã vẽ.
 import { state } from './state.js';
 import {
   map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode
@@ -826,6 +826,7 @@ export function trySwitchProjectAt(latlng) {
 /**
  * Chế độ lô phẳng (PE ranh tắt): bấm nền tại đồ án cùng cấp → vào info đồ án đó.
  * Chỉ-ranh (chưa tick / chưa focus): không gọi — bấm ranh vẫn qua openOutlineProject.
+ * leaveScopeFocus không gọi — quay info chỉ bằng tên trong list.
  */
 export function tryEnterProjectInfoAt(latlng) {
   if (!latlng || state.focusedProject) return false;
@@ -835,6 +836,31 @@ export function tryEnterProjectInfoAt(latlng) {
   const best = smallestProjectAt(latlng, kind);
   if (!best) return false;
   openProject(best);
+  revealInList(best);
+  return true;
+}
+
+function openLotProjectContains(latlng) {
+  if (!latlng || !state.lotProjects.size) return false;
+  for (const name of state.lotProjects) {
+    if (projectContains(name, latlng)) return true;
+  }
+  return false;
+}
+
+/**
+ * Đang phẳng: bấm ranh đồ án B ngoài vùng lô đang mở → tải hết lô B (tick), giữ khung, không info.
+ * Cùng lần click không mở thẻ lô — thấy lô rồi mới bấm chọn. Chồng ranh với đồ án đang mở → false.
+ */
+export function tryOpenFlatLotsAt(latlng) {
+  if (!latlng || state.focusedProject || !state.lotProjects.size) return false;
+  const kind = levelScope();
+  if (!kind) return false;
+  if (openLotProjectContains(latlng)) return false;
+  const best = smallestProjectAt(latlng, kind);
+  if (!best || state.lotProjects.has(best.name)) return false;
+  openSchemeDetail(best);
+  focusProjectLots(best.name);
   revealInList(best);
   return true;
 }

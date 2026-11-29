@@ -1091,13 +1091,20 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   // Switch thử trước khi kiểm tra «ngoài» focused (ranh chồng QHPK).
   const leaveFn = flow.slice(flow.indexOf('function leaveScopeFocus'), flow.indexOf('function onProjectExit'));
   assert.match(leaveFn, /trySwitchProjectAt\(latlng\)/);
-  // Lô phẳng: không mở info từ nền (chỉ bấm tên trong list).
+  // Lô phẳng: không mở info từ nền (chỉ bấm tên trong list); ranh ngoài → tải lô.
   assert.doesNotMatch(leaveFn, /tryEnterProjectInfoAt/);
+  assert.match(leaveFn, /tryOpenFlatLotsAt\(latlng\)/);
   assert.ok(leaveFn.indexOf('trySwitchProjectAt') < leaveFn.indexOf('projectContains'), 'trySwitch trước projectContains');
-  // tryEnter giữ export (tiện ích) nhưng leaveScopeFocus không gọi — quay lại info chỉ qua list.
-  const enterFn = pl.slice(pl.indexOf('export function tryEnterProjectInfoAt'), pl.indexOf('export function openProjectAt'));
+  const enterFn = pl.slice(pl.indexOf('export function tryEnterProjectInfoAt'), pl.indexOf('export function tryOpenFlatLotsAt'));
   assert.match(enterFn, /lotProjects\.size/);
   assert.match(enterFn, /openProject\(best\)/);
+  const flatFn = pl.slice(pl.indexOf('export function tryOpenFlatLotsAt'), pl.indexOf('export function openProjectAt'));
+  assert.match(flatFn, /openSchemeDetail\(best\)/);
+  assert.match(flatFn, /focusProjectLots\(best\.name\)/);
+  assert.doesNotMatch(flatFn, /openProject\(/);
+  assert.doesNotMatch(flatFn, /zoomTo/);
+  assert.match(read('public/js/cadastreLayer.js'), /export function cadastreClick\(\) \{\s*return false;/);
+  assert.doesNotMatch(read('public/js/app.js'), /cadastreClick\(/);
   assert.match(read('public/js/projectBrief.js'), /exitProjectToBoundary/);
   assert.match(read('docs/ui-spec.md'), /exitProjectToBoundary|Hai luồng tách biệt/);
   assert.match(read('docs/ui-spec.md'), /PROJECT_TO_LOTS_EVENT|chế độ xem lô phẳng/);

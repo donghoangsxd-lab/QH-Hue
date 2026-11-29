@@ -12,7 +12,8 @@
 //      chọn phường lõi giữ lớp, phường ngoài vùng lõi sang QHPK.
 //    - QHPK 1/2.000: mở tab chỉ ranh; bấm ranh / tên → info; tick → lô phẳng. Không tự mở đồ án tại tâm.
 //      Đang info: bấm ranh / nền / lô thuộc B cùng cấp → chọn B (trySwitch, LOT_CLICK_EVENT);
-//      Esc / × / bấm ngoài → chỉ ranh; bấm lô trong A → lô phẳng. Quay lại info: chỉ bấm tên trong list.
+//      Esc / × / bấm ngoài → chỉ ranh; bấm lô trong A → lô phẳng. Đang phẳng: bấm ranh B ngoài → lô B (tryOpenFlatLotsAt), giữ khung.
+//      Chồng ranh: lô đồ án đang mở. Quay lại info: chỉ bấm tên trong list.
 //      Bỏ chọn đồ án (bỏ tick, tắt cả cấp): giữ tâm và mức phóng, không centerOnCity.
 //    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên như QHPK (không tự mở lô theo zoom).
 // 3. Mở đồ án (từ danh sách, ranh trên bản đồ hoặc popup): sang lớp QHPK (đồ án QHC mở từ đô thị: QHC 1/10.000; đồ án QHCT:
@@ -24,7 +25,7 @@ import { map, highlightWardBoundary, wardNameAt } from './mapEngine.js';
 import { planMap, setSplit, isSplitOn, getViewMode, setViewMode } from './planMap.js';
 import { WARD_SELECT_EVENT, selectWardDetail } from './uiComponents.js';
 import { closeProjectView, PROJECT_VIEW_EXIT_EVENT } from './projectReview.js';
-import { revealWardProjects, clearProjectFocus, exitProjectToBoundary, projectContains, openInspectProjects, stashInspectView, revealLotsCovering, openLotsAtView, trySwitchProjectAt } from './projectLayer.js';
+import { revealWardProjects, clearProjectFocus, exitProjectToBoundary, projectContains, openInspectProjects, stashInspectView, revealLotsCovering, openLotsAtView, trySwitchProjectAt, tryOpenFlatLotsAt } from './projectLayer.js';
 import { LOTS_PROGRESS_EVENT, PROJECT_INFO_EVENT, PLACE_DETAIL_ZOOM } from './projectFiles.js';
 import { RIGHT_TAB_EVENT, TOOL_START_EVENT } from './utils.js';
 import {
@@ -316,7 +317,7 @@ function leaveProject() {
 }
 
 // Bấm nền khi đang info: chuyển đồ án lân cận hoặc thoát về chỉ-ranh.
-// Lô phẳng: không mở info từ nền (chỉ bấm tên trong `#projectList`).
+// Lô phẳng: ranh B ngoài → cộng lô B (không info, không fitBounds); chồng / trong A → giữ lô A.
 function leaveScopeFocus(latlng) {
   if (state.focusedProject) {
     // Thử switch trước (đồ án nhỏ nhất tại điểm) — không chờ «ngoài» focused, tránh kẹt khi ranh chồng.
@@ -328,20 +329,28 @@ function leaveScopeFocus(latlng) {
     syncEscHint();
     return;
   }
+  if (tryOpenFlatLotsAt(latlng)) {
+    syncEscHint();
+    return;
+  }
   if (isCoreOpen() && !coreContains(latlng)) setCoreOpen(false);
   syncEscHint();
 }
 
 /**
- * Đang info đồ án trên trục B / bản đồ QH: xử lý switch·thoát trước thửa địa chính
- * (cadastreClick từng nuốt mọi click zoom≥15 và chặn trySwitch / Esc-ngoài).
+ * Trục B / bản đồ QH: switch·thoát info hoặc mở lô phẳng đồ án ngoài — trước qhcClick.
+ * Thửa địa chính không bắt chuột trái (chỉ menu chuột phải).
  */
 export function consumeProjectInfoMapClick(latlng, m) {
-  if (!latlng || !state.focusedProject || !levelScope()) return false;
+  if (!latlng || !levelScope()) return false;
   const planSide = !!planMap && m === planMap;
   if (browseState().axis !== 'quyhoach' && !planSide) return false;
-  leaveScopeFocus(latlng);
-  return true;
+  if (state.focusedProject) {
+    leaveScopeFocus(latlng);
+    return true;
+  }
+  if (state.lotProjects.size && tryOpenFlatLotsAt(latlng)) return true;
+  return false;
 }
 
 // Thoát thông tin đồ án: về lớp gốc nếu đồ án mở từ lớp khác, hoặc giữ lớp đang xem.

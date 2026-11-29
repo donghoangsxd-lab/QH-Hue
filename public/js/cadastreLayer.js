@@ -1,7 +1,7 @@
 // Lớp "Thửa đất địa chính 2016" (bảng lớp dữ liệu): 686 nghìn thửa lấy từ gis21.hue.gov.vn, không gồm tên chủ sử dụng.
 // Tile vector PMTiles (lớp "thuadat", zoom 15–16) đọc thẳng từ bucket bằng HTTP Range; zoom > 16 phóng to từ tile 16.
 // Chọn một phường/xã trên droplist: chỉ vẽ phần nền thửa nằm trong ranh phường hiện nay (sau sáp nhập), không theo mã xã cũ.
-// Bấm vào thửa khi không bật công cụ nào: tra trong tile z16 đã tải, không gọi máy chủ. Tìm tờ/thửa qua chỉ mục từng xã.
+// Chuột trái không chọn thửa (lớp nền). Mở thửa: chuột phải «Xem thông tin thửa đất» hoặc ô tìm tờ/thửa.
 // Menu «Xem thông tin lô đất quy hoạch»: các cấp có lô tại điểm bấm; bấm thẳng mục mở cấp chi tiết nhất.
 // Menu thửa / lô QH: chuyển sang B. Quy hoạch, bật đúng cấp, thẻ thửa/lô (thửa không mở brief đồ án — một thửa có thể giao nhiều đồ án).
 // Tra lô trước khi đóng bảng thửa: đóng bảng trả lớp đang xem lúc trước và có thể gỡ đúng lô dưới điểm bấm.
@@ -1216,13 +1216,9 @@ function showParcelPlan(own, content, btn, shapeP, props) {
   return fillPlan(own, btn, box, QHPK_BUSY, async () => parcelPlanHtml(await analyzeParcelPlan((await shapeP).geometry), recorded));
 }
 
-/** Click bản đồ khi không bật công cụ nào: hiện thửa tại điểm bấm (nếu lớp đang bật và đủ mức phóng) */
-/** → true khi click thuộc lớp thửa (đã mở / nhường popup khác), bản đồ không xử lý tiếp */
-export function cadastreClick(e, targetMap) {
-  if (!visible || !targetMap || targetMap.getZoom() < MIN_ZOOM) return false;
-  if (performance.now() - foreignAt < 300) return true;
-  openParcel(e.latlng, targetMap);
-  return true;
+/** Chuột trái không chọn thửa. Giữ export để không gãy import cũ; luôn false. */
+export function cadastreClick() {
+  return false;
 }
 
 // Lớp thửa không bắt chuột (nổi trên hatch nhưng click xuyên xuống). Popup lô, công trình, marker giữ nguyên; click nền mới mở thửa.

@@ -83,7 +83,7 @@ import { initMapContext } from './mapContext.js';
 import { initView3d } from './view3dPanel.js';
 import { initPopEdits, handlePopDrawClick } from './popEdits.js';
 import { initRoadNetworkLayer } from './roadNetworkLayer.js';
-import { initCadastreLayer, cadastreClick } from './cadastreLayer.js';
+import { initCadastreLayer } from './cadastreLayer.js';
 import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
@@ -737,7 +737,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (await gbaFloorEditClick(e, targetMap)) return;
-    // Thứ tự ưu tiên khi bấm: tem công trình > lô quy hoạch (lô tự bắt click) > thửa hiện trạng khi lớp thửa bật > phường.
+    // Thứ tự ưu tiên khi bấm: tem công trình > lô quy hoạch (lô tự bắt click) > đồ án (info/phẳng) > phường.
+    // Thửa địa chính: chỉ menu chuột phải (`openParcelAt`), không cadastreClick chuột trái.
     const detailLocked = detailClickLocked(targetMap);
     if (!detailLocked && infraClickAt(e, targetMap)) return;
     if (state.isInspectMode) {
@@ -745,9 +746,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       handleInspectPointClick(e.latlng.lat, e.latlng.lng, targetMap);
       return;
     }
-    // Info đồ án: switch / thoát trước thửa (cadastreClick từng return true cả khi chưa có thửa).
     if (consumeProjectInfoMapClick(e.latlng, targetMap)) return;
-    if (!detailLocked && cadastreClick(e, targetMap)) return;
     // Click vừa mở popup của điểm / lô (sự kiện nổi lên bản đồ) thì không đổi phường (đổi phường sẽ đóng popup)
     if (performance.now() - popupAt < 300) return;
     // Trục A ĐVHC / Đô thị: chọn hỗn hợp phường/xã hoặc đô thị (không khóa theo tab).
