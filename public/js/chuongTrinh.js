@@ -221,7 +221,7 @@ function tableHtml(rows) {
     const text = key === 'trang_thai' ? statusLabel(row.trang_thai) : (row[key] ?? '');
     return `<td class="${wrap.trim()}">${escapeHtml(text)}</td>`;
   }).join('')}</tr>`).join('');
-  return `<details class="ctkh-details" open>
+  return `<details class="ctkh-details">
       <summary>Bảng chuyển tiếp (${rows.length} dòng)</summary>
       <p class="ctkh-note">a = còn hiệu lực · b = còn một phần · c = hết ý nghĩa · không rõ = chưa gán</p>
       <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
@@ -256,16 +256,14 @@ function paint() {
   pane.innerHTML = `<div class="project-list ctkh-list">${list.map((program, i) => {
     const shown = open.has(program.id)
       || (!!query && program.table && rows.length > 0 && !fold([program.title, program.badge].join(' ')).includes(fold(query)));
-    const hint = program.badge
-      ? `<small class="layer-hint" title="${escapeHtml(program.badgeTitle || program.badge)}"> · ${escapeHtml(program.badge)}</small>`
-      : '';
+    const metaLine = [programMeta(program), program.badge].filter(Boolean).join(' · ');
     const body = shown ? `<div class="ctkh-child">
-      <p class="ctkh-note">${escapeHtml(programMeta(program))}</p>
+      <p class="ctkh-note"${program.badgeTitle ? ` title="${escapeHtml(program.badgeTitle)}"` : ''}>${escapeHtml(metaLine)}</p>
       ${program.housing ? `${housingHtml()}${notesBlock(program.notes)}` : urbanBody(query, rows)}
     </div>` : '';
     return `<div class="project-row${shown ? ' is-picked' : ''}">
       <span class="project-name" title="${escapeHtml(program.title)}">
-        <span>${i + 1}. ${escapeHtml(program.short)}${hint}</span>
+        <span>${i + 1}. ${escapeHtml(program.short)}</span>
       </span>
       <span class="project-tools">
         <button type="button" class="project-btn project-expand${shown ? ' open' : ''}" data-ctkh-toggle="${program.id}" title="${shown ? 'Ẩn' : 'Xem'} thông tin chương trình" aria-label="Thông tin chương trình" aria-expanded="${shown ? 'true' : 'false'}">${ico('chev-down')}</button>
