@@ -1075,17 +1075,26 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(engine, /PROJECT_LOT_Z = 410/);
   const flow = read('public/js/viewFlow.js');
   assert.match(flow, /trySwitchProjectAt\(latlng\)/);
-  assert.match(flow, /tryEnterProjectInfoAt\(latlng\)/);
+  assert.match(flow, /export function consumeProjectInfoMapClick/);
   assert.match(flow, /exitProjectToBoundary/);
+  // Esc info ưu tiên trước escBusy (dock-card / cad-card không chặn thoát đồ án).
+  const escFn = flow.slice(flow.indexOf('function onEscape'), flow.indexOf('export function initViewFlow'));
+  assert.ok(escFn.indexOf('state.focusedProject') < escFn.indexOf('escBusy()'), 'Esc info trước escBusy');
+  assert.match(read('public/js/app.js'), /consumeProjectInfoMapClick\(e\.latlng/);
+  assert.match(engine, /LOT_CLICK_EVENT/);
+  assert.match(engine, /allowLotOpen/);
+  assert.match(pl, /LOT_CLICK_EVENT/);
+  assert.match(pl, /trySwitchProjectAt\(e\.detail\.latlng\)/);
   const leaveProjectFn = flow.slice(flow.indexOf('function leaveProject'), flow.indexOf('function leaveScopeFocus'));
   assert.match(leaveProjectFn, /exitProjectToBoundary/);
   assert.doesNotMatch(leaveProjectFn, /exitProjectInfo/);
   // Switch thử trước khi kiểm tra «ngoài» focused (ranh chồng QHPK).
   const leaveFn = flow.slice(flow.indexOf('function leaveScopeFocus'), flow.indexOf('function onProjectExit'));
   assert.match(leaveFn, /trySwitchProjectAt\(latlng\)/);
-  assert.match(leaveFn, /tryEnterProjectInfoAt\(latlng\)/);
+  // Lô phẳng: không mở info từ nền (chỉ bấm tên trong list).
+  assert.doesNotMatch(leaveFn, /tryEnterProjectInfoAt/);
   assert.ok(leaveFn.indexOf('trySwitchProjectAt') < leaveFn.indexOf('projectContains'), 'trySwitch trước projectContains');
-  // tryEnter chỉ khi đã có lotProjects (không mở info từ chỉ-ranh qua nền).
+  // tryEnter giữ export (tiện ích) nhưng leaveScopeFocus không gọi — quay lại info chỉ qua list.
   const enterFn = pl.slice(pl.indexOf('export function tryEnterProjectInfoAt'), pl.indexOf('export function openProjectAt'));
   assert.match(enterFn, /lotProjects\.size/);
   assert.match(enterFn, /openProject\(best\)/);

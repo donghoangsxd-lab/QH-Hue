@@ -26,7 +26,7 @@ import {
   setPlanHeatUrl, setPlanHeatOpacity, isCompareOn, isSplitOn, onCompareChange, onViewChange, onPlanBoundariesPainted,
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
-import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT } from './projectFiles.js';
+import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -2538,6 +2538,7 @@ function infraLotShape(lot, item, m, detailed) {
   shape.on('click', (e) => {
     if (item) {
       if (passToolClick(m, e)) return;
+      if (e?.latlng && !allowLotOpen(e.latlng)) return;
       openLandPopup(lot, m, { facility: item });
       return;
     }
@@ -3042,6 +3043,13 @@ function facilityAnalyzeOpts(facility, m, popup) {
   };
 }
 
+/** Đang info: điểm thuộc đồ án khác → switch (preventDefault), không mở thẻ lô / sang phẳng. */
+function allowLotOpen(latlng) {
+  if (!latlng) return true;
+  const ev = new CustomEvent(LOT_CLICK_EVENT, { cancelable: true, detail: { latlng } });
+  return document.dispatchEvent(ev);
+}
+
 /**
  * Bấm lô quy hoạch: thường = một lô; giữ Shift = thêm/bỏ chọn nhiều lô cùng cấp
  * (QHC 1/25 · QHC 1/10 · QHPK · QHCT). Highlight viền + panel tổng diện tích / tỷ lệ loại đất.
@@ -3050,6 +3058,7 @@ function facilityAnalyzeOpts(facility, m, popup) {
 export function clickLandLot(p, m, e, opts = {}) {
   if (!p || !m) return;
   if (e && passToolClick(m, e)) return;
+  if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
   const openSingle = opts.openSingle || defaultLandOpenSingle;
   if (e && isShiftClick(e)) {

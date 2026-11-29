@@ -2,12 +2,12 @@
 // QHCT 1/500) gồm dòng lớp riêng của cấp (#planStaticRows) và đồ án nhập. Toàn thành phố: QHPK và QHCT
 // liệt kê phẳng, mỗi đồ án một dòng, xếp theo tên. Chỉ gom theo phường khi đang chọn phường hoặc phạm vi
 // đô thị / xã / tổ dân phố. QHC liệt kê thẳng.
-// Hai luồng: (1) Info — bấm tên / ranh → focusedProject + mask + #projectBrief giữa màn; bấm ranh đồ án
-// khác → openProject (vẫn info); bấm lô → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask);
-// × / Esc / bấm ngoài ranh → exitProjectToBoundary (bỏ mask + bỏ lô đồ án đang xem → chỉ còn ranh).
-// (2) Lô phẳng — tick hộp hoặc sau khi bấm lô từ info; không mask/brief. Đã mở lô: outline-lots-open
-// tắt PE ranh; chuyển/vào info qua map click → trySwitchProjectAt / tryEnterProjectInfoAt (cần levelScope,
-// QHPK phải có scope:'QHPK'). QHPK/QHCT: không openLotsAtView theo zoom/tab.
+// Hai luồng: (1) Info — bấm tên / ranh → focusedProject + mask + #projectBrief giữa màn; bấm ranh / nền
+// đồ án khác → trySwitchProjectAt (vẫn info; LOT_CLICK_EVENT ưu tiên switch trước khi mở lô); bấm lô trong
+// đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
+// exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
+// không mask/brief; quay lại info chỉ bằng bấm tên trong list (không tryEnter từ nền). PE ranh tắt khi
+// info/lô đã vẽ; map click + levelScope bắt buộc cho switch/Esc ngoài.
 import { state } from './state.js';
 import {
   map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode
@@ -16,7 +16,7 @@ import { planMap, onCompareChange, passToolClick } from './planMap.js';
 import {
   projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName,
   wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
-  PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT
+  PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
 import { landPatternKey, landLabel, TT16_STYLES } from './tt16Symbols.js';
 import { PLAN_LEVELS, planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
@@ -922,6 +922,12 @@ export function projectContains(name, latlng) {
 // Brief giữa màn hình (projectBrief.js) ẩn theo sự kiện này
 export const PROJECT_UNFOCUS_EVENT = 'qh:project-unfocus';
 
+function closeDockedPopups() {
+  try { map?.closePopup(); } catch (e) { /* map chưa sẵn */ }
+  try { planMap?.closePopup(); } catch (e) { /* planMap chưa sẵn */ }
+  document.getElementById('cadParcelCard')?.querySelector('.cad-card-x')?.click();
+}
+
 /**
  * Thoát info → chế độ xem lô phẳng: bỏ highlight/mask/brief, giữ lotProjects.
  * Dùng khi bấm lô quy hoạch trong lúc đang xem thông tin đồ án.
@@ -955,6 +961,7 @@ export function exitProjectToBoundary() {
   inspectHostM2 = 0;
   outsideMask = null;
   if (was) state.lotProjects.delete(was);
+  closeDockedPopups();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -3746,6 +3753,11 @@ export function initProjectLayer(opts = {}) {
     if (keepView) shareOpenProject(p.name);
     else openProject(p);
     revealInList(p);
+  });
+  // Đang info: bấm điểm thuộc đồ án khác (kể cả đè lên lô đồ án đang xem) → switch, không sang phẳng.
+  document.addEventListener(LOT_CLICK_EVENT, (e) => {
+    if (!state.focusedProject || !e.detail?.latlng) return;
+    if (trySwitchProjectAt(e.detail.latlng)) e.preventDefault();
   });
   // Bấm lô khi đang info → chế độ lô phẳng (giữ lotProjects, bỏ mask/brief).
   document.addEventListener(PROJECT_TO_LOTS_EVENT, (e) => {

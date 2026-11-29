@@ -1,6 +1,6 @@
 // Bảng thông tin đồ án: giữa #mapArea (chế độ xem thông tin); điện thoại vào #phoneInfoSlot.
 // Diện tích ranh, dân số, điều chỉnh cục bộ, phần đã có QHPK / QHCT.
-// Diện tích con là hợp các ranh cắt theo đồ án đang mở (chỗ chồng chỉ tính một lần). Đóng × = thoát info (giữ lô).
+// Diện tích con là hợp các ranh cắt theo đồ án đang mở (chỗ chồng chỉ tính một lần). Đóng × = thoát info về chỉ-ranh (exitProjectToBoundary).
 import { state } from './state.js';
 import { PLAN_LEVELS, planLevelOf } from './generalPlan.js';
 import { PROJECT_INFO_EVENT, focusProject } from './projectFiles.js';

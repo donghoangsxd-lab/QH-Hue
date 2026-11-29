@@ -50,7 +50,7 @@ import {
   getViewMode, getSplitKind, onViewChange, setViewMode, toggleViewMode, setSplitKind, isCompareOn
 } from './planMap.js';
 import { escapeHtml, setStatusContent, showToast, announceTool, announceFloat, FLOAT_OPEN_EVENT, TOOL_START_EVENT, RIGHT_TAB_EVENT, WARD_PICK_EVENT } from './utils.js';
-import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick } from './viewFlow.js';
+import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick, consumeProjectInfoMapClick } from './viewFlow.js';
 import { initMapLevel, getLevel, setLevel, DEFAULT_LEVEL } from './mapLevel.js';
 import { initChuongTrinh } from './chuongTrinh.js';
 import { initSplitPair } from './splitPair.js';
@@ -745,6 +745,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       handleInspectPointClick(e.latlng.lat, e.latlng.lng, targetMap);
       return;
     }
+    // Info đồ án: switch / thoát trước thửa (cadastreClick từng return true cả khi chưa có thửa).
+    if (consumeProjectInfoMapClick(e.latlng, targetMap)) return;
     if (!detailLocked && cadastreClick(e, targetMap)) return;
     // Click vừa mở popup của điểm / lô (sự kiện nổi lên bản đồ) thì không đổi phường (đổi phường sẽ đóng popup)
     if (performance.now() - popupAt < 300) return;

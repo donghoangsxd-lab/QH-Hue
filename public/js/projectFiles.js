@@ -277,6 +277,8 @@ const LOT_LAYER = { HT: 'hien-trang', QH: 'su-dung-dat' };
 export const PROJECT_INFO_EVENT = 'qh:project-info';
 /** Bấm lô khi đang info → thoát mask/brief, giữ lô (chế độ phẳng). detail = tenQH của lô. */
 export const PROJECT_TO_LOTS_EVENT = 'qh:project-to-lots';
+/** Trước khi mở thẻ lô: cancelable; đang info mà điểm thuộc đồ án khác → preventDefault + trySwitch. detail = { latlng }. */
+export const LOT_CLICK_EVENT = 'qh:lot-click';
 
 export const layerKey = (tenQH, key) => `${tenQH}|${key}`;
 export const isLayerHidden = (tenQH, key) => state.hiddenProjectLayers.has(layerKey(tenQH, key));
