@@ -1,6 +1,6 @@
 // Bảng danh mục độc lập: trục B mở đồ án quy hoạch (sổ tay + đối soát bản đồ); trục F mở dự án đầu tư.
 import { state } from './state.js';
-import { escapeHtml, ico, showToast, loadHtml2Pdf, inlineSpriteIcons, RIGHT_TAB_EVENT } from './utils.js';
+import { escapeHtml, ico, showToast, loadHtml2Pdf, inlineSpriteIcons, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
 import {
   setBottomPanelCollapsed, setBottomPanelMaximized, toggleBottomPanelMaximized
 } from './uiComponents.js';
@@ -1734,7 +1734,10 @@ export async function openCatalogTable(opts = {}) {
   chartPage = 'year';
   validityOn = true;
   const search = $('catalogSearch');
-  if (search) search.value = '';
+  if (search) {
+    search.value = '';
+    setCommittedSearch(search, '');
+  }
   if (source === 'plan') {
     // Mặc định «Tất cả cấp» để hiện đủ sổ tay; chỉ lọc khi gọi kèm opts.level.
     filterLevel = opts.level != null ? String(opts.level) : '';
@@ -1871,8 +1874,8 @@ export function initCatalogTable() {
   $('btnOpenCatalogInvest')?.addEventListener('click', () => {
     void openCatalogTable({ source: 'invest' });
   });
-  $('catalogSearch')?.addEventListener('input', (e) => {
-    query = e.target.value || '';
+  bindCommitSearch($('catalogSearch'), (v) => {
+    query = v;
     paintTable();
   });
   $('catalogFilter')?.addEventListener('change', (e) => {

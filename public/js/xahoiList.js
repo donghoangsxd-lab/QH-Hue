@@ -4,7 +4,7 @@ import { state, getPlanScenarioList, layerType, ntKindOf, parkTierOf } from './s
 import { getViewMode, onViewChange } from './planMap.js';
 import { zoomToPoint } from './mapEngine.js';
 import { WARD_NAMES } from './facetStore.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, committedSearchOf } from './utils.js';
 
 export const SOCIAL_TYPES = [
   { id: '1-CV', code: '1-CV', label: 'Công viên', title: 'Công viên, điểm xanh', chk: 'chk_c1' },
@@ -135,7 +135,7 @@ export function paintXahoiList() {
   }
   const { rows, qh } = rowsFor(tab);
   const levelOpts = levelsPresent(rows);
-  const q = fold(document.getElementById('layerSearch')?.value || '');
+  const q = fold(committedSearchOf(document.getElementById('layerSearch')));
   let matched = rows.filter(item => !q || fold(`${item.name} ${item.ward}`).includes(q));
   if (level) matched = matched.filter(item => serviceLevelOf(item) === level);
   const groups = new Map();

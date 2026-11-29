@@ -576,6 +576,12 @@ assert.match(read('public/js/catalogTable.js'), /catalog-dccb-row|planChildRowHt
 assert.match(read('public/js/catalogTableCore.js'), /children|areaTextOf|PLAN_TABLE_COLS/);
 assert.match(read('public/css/style.css'), /catalog-dccb-row|catalog-ma/);
 assert.doesNotMatch(html, /id="catalogTabPlan"|id="catalogTabInvest"|catalog-src-tabs/);
+assert.match(read('public/js/utils.js'), /bindCommitSearch|committedSearchOf|LAYER_SEARCH_EVENT/);
+assert.match(read('public/js/chuyenNganh.js'), /bindCommitSearch\(document\.getElementById\('layerSearch'\)/);
+assert.doesNotMatch(read('public/js/chuyenNganh.js'), /getElementById\('layerSearch'\)\?\.addEventListener\('input'/);
+assert.match(read('public/js/catalogTable.js'), /bindCommitSearch\(\$\('catalogSearch'\)/);
+assert.doesNotMatch(read('public/js/catalogTable.js'), /catalogSearch'\)\?\.addEventListener\('input'/);
+assert.match(read('docs/ui-spec.md'), /#layerSearch.*chỉ lọc khi Enter|#catalogSearch.*chỉ lọc khi Enter/);
 assert.match(read('public/js/catalogTable.js'), /openCatalogTable|initCatalogTable|qh-so-tay|planRowsFromSoTay/);
 assert.match(read('public/js/catalogTable.js'), /filterLevel = opts\.level != null \? String\(opts\.level\) : ''/);
 assert.doesNotMatch(read('public/js/catalogTable.js'), /catalogTabPlan|catalogTabInvest/);

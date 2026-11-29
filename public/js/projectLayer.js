@@ -27,7 +27,7 @@ import { isLevelPair, sideOf, onSplitPair } from './splitPair.js';
 import { geeApi, markDataWritten } from './api.js';
 import { signOutAdmin } from './uiComponents.js';
 import { PROJECT_VIEW_EXIT_EVENT } from './projectReview.js';
-import { escapeHtml, fmtNum, ico, showToast, RIGHT_TAB_EVENT } from './utils.js';
+import { escapeHtml, fmtNum, ico, showToast, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
 import { openOrAssign, openAssign, openDecision, openPropose, openProposalReview } from './decisionViewer.js';
 import { openLayerPick, paintLayerDecisions, layerIdOfName } from './layerDecisions.js';
 import { dossierAdjustments, adjustmentSiteCount, refreshAdjustLayer, ADJUST_LAYER_KEY, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
@@ -1845,7 +1845,7 @@ function layersHtml(p, idx, projectOn, admin) {
   const lotsN = list.filter(g => g.kind === 'lots').reduce((s, g) => s + g.count, 0);
   const search = lotsN ? `<div class="project-lot-search">
       <input type="search" class="project-search" data-lot-search="${idx}" value="${escapeHtml(lotQuery.get(p.name) || '')}"
-        placeholder="Tìm trong ${fmtNum(lotsN)} lô: ký hiệu, tên, loại đất…" aria-label="Tìm lô trong đồ án ${escapeHtml(p.name)}">
+        placeholder="Tìm trong ${fmtNum(lotsN)} lô — Enter" aria-label="Tìm lô trong đồ án ${escapeHtml(p.name)}, bấm Enter">
       <div class="project-lot-results" data-lot-results="${idx}">${lotResultsHtml(p, idx)}</div>
     </div>` : '';
   return `<div class="project-layers">${body}${search}</div>`;
@@ -3530,6 +3530,17 @@ export function openProjectDocByName(name, role) {
 // ============================ KHỞI TẠO ============================
 
 /** opts.onDeleted: gọi sau khi xóa đồ án để tải lại dữ liệu bản đồ */
+/** Đồng bộ ô tìm đồ án ẩn với ô tìm trục (chỉ sau Enter). */
+export function applyProjectListQuery(text) {
+  query = String(text || '');
+  const el = $('projectSearch');
+  if (el) {
+    if (el.value !== query) el.value = query;
+    setCommittedSearch(el, query);
+  }
+  renderList();
+}
+
 export function initProjectLayer(opts = {}) {
   onDeleted = opts.onDeleted || null;
   loadHidden();
@@ -3580,8 +3591,8 @@ export function initProjectLayer(opts = {}) {
     requestAnimationFrame(() => { redrawQueued = false; refreshAll(); });
   });
   onSplitPair(() => refreshAll());
-  $('projectSearch')?.addEventListener('input', (e) => {
-    query = e.target.value || '';
+  bindCommitSearch($('projectSearch'), (v) => {
+    query = v;
     renderList();
   });
   // data-layer / data-layer-del = "<chỉ số đồ án>:<chỉ số lớp>"
@@ -3628,15 +3639,23 @@ export function initProjectLayer(opts = {}) {
     }
     refreshAll();
   });
-  // Gõ tìm lô chỉ vẽ lại khung kết quả (vẽ lại cả danh sách sẽ mất con trỏ trong ô tìm)
-  $('axisQuyHoach')?.addEventListener('input', (e) => {
-    const box = e.target.closest('[data-lot-search]');
+  const applyLotSearchBox = (box) => {
     const idx = box ? Number(box.dataset.lotSearch) : -1;
     const p = projects[idx];
     if (!p) return;
     lotQuery.set(p.name, box.value);
     const out = $('projectList').querySelector(`[data-lot-results="${idx}"]`);
     if (out) out.innerHTML = lotResultsHtml(p, idx);
+  };
+  $('axisQuyHoach')?.addEventListener('keydown', (e) => {
+    const box = e.target.closest('[data-lot-search]');
+    if (!box || e.key !== 'Enter') return;
+    e.preventDefault();
+    applyLotSearchBox(box);
+  });
+  $('axisQuyHoach')?.addEventListener('search', (e) => {
+    const box = e.target.closest('[data-lot-search]');
+    if (box) applyLotSearchBox(box);
   });
   $('axisQuyHoach')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-migrate]')) { migrateLegacy(); return; }

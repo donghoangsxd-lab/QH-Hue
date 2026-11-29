@@ -1,6 +1,6 @@
 // Chấm điểm trong tab Đơn vị hành chính (Bảng 2B — phường/xã) hoặc Hệ thống đô thị (Bảng 2A / Phụ lục I).
 // Ô trống lấy số tự tính; bảng ghi đè.
-import { escapeHtml } from './utils.js';
+import { escapeHtml, committedSearchOf, LAYER_SEARCH_EVENT } from './utils.js';
 import { highlightWardBoundary, highlightWardNames } from './mapEngine.js';
 import { state } from './state.js';
 import { DVHC_CITY, DVHC_WARDS } from './dvhcStats.js';
@@ -352,7 +352,7 @@ function tayHtml(pack) {
 }
 
 function listHtml() {
-  const q = fold(document.getElementById('layerSearch')?.value || '');
+  const q = fold(committedSearchOf(document.getElementById('layerSearch')));
   const units = unitsNow().filter(u => !q || fold(u.ten).includes(q) || fold(u.ma).includes(q));
   if (!units.length) return '<p class="cn-empty">Không khớp</p>';
   return `<ul class="cd-list">${units.map(unit => {
@@ -483,6 +483,6 @@ export function initChamDiem() {
     if (!admin || admin.hidden || !paneOn()) return;
     paintMap();
   });
-  document.getElementById('layerSearch')?.addEventListener('input', () => { if (paneOn() && !picked) render(); });
+  document.addEventListener(LAYER_SEARCH_EVENT, () => { if (paneOn() && !picked) render(); });
   window.addEventListener(WARD_BOUNDS_EVENT, () => { if (paneOn()) paintMap(); });
 }

@@ -283,6 +283,37 @@ export function announceFloat(id) {
 
 // Chuyển tab panel phải từ module khác (app.js giữ logic panel): detail { tab, open } — open false thì panel đang ẩn vẫn ẩn
 export const RIGHT_TAB_EVENT = 'qh:right-tab';
+export const LAYER_SEARCH_EVENT = 'qh:layer-search';
+
+const searchCommitted = new WeakMap();
+
+/** Chuỗi đã Enter (không phải nội dung đang gõ). */
+export function committedSearchOf(el) {
+  if (!el) return '';
+  return searchCommitted.has(el) ? searchCommitted.get(el) : '';
+}
+
+export function setCommittedSearch(el, value) {
+  if (!el) return;
+  searchCommitted.set(el, String(value ?? ''));
+}
+
+/** type=search: lọc khi Enter hoặc nút xóa native — không lọc từng ký tự. */
+export function bindCommitSearch(el, onCommit) {
+  if (!el) return;
+  const apply = () => {
+    const v = el.value || '';
+    if (searchCommitted.has(el) && searchCommitted.get(el) === v) return;
+    setCommittedSearch(el, v);
+    onCommit?.(v);
+  };
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    apply();
+  });
+  el.addEventListener('search', apply);
+}
 // Chọn địa bàn từ module khác (thẻ, popup): detail = tên phường; app.js nạp dữ liệu công trình nếu chưa có rồi chọn
 export const WARD_PICK_EVENT = 'qh:ward-pick';
 export function announceTool(tool) {

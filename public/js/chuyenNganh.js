@@ -13,13 +13,13 @@ import { getLevel, setLevel, LEVEL_EVENT, ensurePlanTab } from './mapLevel.js';
 import { setClassicSplitSides, refreshSplitPair } from './splitPair.js';
 import {
   planLevelAllOn, planLevelAllTip, toggleActivePlanLevel, anyPlanLayerOn, clearAllPlanLayers,
-  planLevelHasLayers, clearPlanLevelLayers, editProjectNetForSector
+  planLevelHasLayers, clearPlanLevelLayers, editProjectNetForSector, applyProjectListQuery
 } from './projectLayer.js';
 import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
 import { setChamDiemOpen } from './chamDiemUi.js';
 import { state } from './state.js';
-import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT } from './utils.js';
+import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT, LAYER_SEARCH_EVENT, bindCommitSearch } from './utils.js';
 import { geeApi } from './api.js';
 import { PDF_ADMIN_MAX_BYTES } from './pdfLimits.js';
 import { openMedia } from './mediaViewer.js';
@@ -1940,10 +1940,7 @@ function applyLayerQuery() {
   });
   filterGp();
   const ps = document.getElementById('projectSearch');
-  if (ps && ps.value !== layerQuery) {
-    ps.value = layerQuery;
-    ps.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+  if (!ps || ps.value !== layerQuery) applyProjectListQuery(layerQuery);
 }
 
 function syncViewSwitchVisibility() {
@@ -3168,11 +3165,12 @@ export function initChuyenNganh() {
     geomOn[id] = box.checked;
     paint();
   });
-  document.getElementById('layerSearch')?.addEventListener('input', (e) => {
-    layerQuery = e.target.value || '';
+  bindCommitSearch(document.getElementById('layerSearch'), (v) => {
+    layerQuery = v;
     paintAdminList();
     paintXahoiList();
     applyLayerQuery();
+    document.dispatchEvent(new CustomEvent(LAYER_SEARCH_EVENT, { detail: { query: v } }));
   });
   // Droplist A → click nút ẩn để tái dùng listener (ensureAdminTab…).
   document.getElementById('adminTabSelect')?.addEventListener('change', (e) => {

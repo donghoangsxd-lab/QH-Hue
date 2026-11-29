@@ -1,7 +1,7 @@
 // Tab «Chương trình – Kế hoạch» trên trục B. Không phải cấp bản đồ.
 // PDF phục vụ qua /gcs/docs/ như QĐ 756 (scripts/upload-app-docs.sh). Không đưa PDF vào git.
 import { SHELL_V } from './gbaVersion.js';
-import { escapeHtml, ico, showToast } from './utils.js';
+import { escapeHtml, ico, showToast, committedSearchOf, LAYER_SEARCH_EVENT } from './utils.js';
 import { openInlinePdf } from './decisionViewer.js';
 import { canAdminAxis } from './authRole.js';
 import { setChuyenTiepRows, setNhaORows, statusLabel, placesOf, ctptnoKey, applyCtptnoEdits } from './chuongTrinhCore.js';
@@ -295,7 +295,7 @@ function programBody(program, query, rows) {
 function paint() {
   const pane = document.getElementById('chuongTrinhPane');
   if (!pane) return;
-  const query = document.getElementById('layerSearch')?.value?.trim() || '';
+  const query = committedSearchOf(document.getElementById('layerSearch')).trim();
   const rows = visibleRows(query);
   const list = PROGRAMS.filter(program => programMatches(program, query, program.table ? rows : []));
   if (!list.length) {
@@ -447,7 +447,7 @@ export function initChuongTrinh() {
       paint();
     }
   });
-  document.getElementById('layerSearch')?.addEventListener('input', () => {
+  document.addEventListener(LAYER_SEARCH_EVENT, () => {
     if (document.body.classList.contains('plan-ctkh')) paint();
   });
   document.addEventListener('qh:program-tab', () => paint());
