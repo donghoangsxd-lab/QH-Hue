@@ -1356,6 +1356,15 @@ body.compare-on .map-title-split { display: inline-flex; }
 .leaflet-marker-icon.sketch-handle:focus {
   outline: none;
 }
+/* QH756 vẽ SVG (không canvas): tap Android gắn focus lên path → khung đen bo góc theo bbox, ngoài viền cyan. */
+.leaflet-container .leaflet-qh756SddPane-pane path.leaflet-interactive:focus,
+.leaflet-container .leaflet-qh756SddPane-pane path.leaflet-interactive:focus-visible,
+.leaflet-container .leaflet-qh756SddPane-pane path:focus {
+  outline: none;
+}
+.leaflet-qh756SddPane-pane path.leaflet-interactive {
+  -webkit-tap-highlight-color: transparent;
+}
 .sketch-text-body.sketch-edge { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
 .sketch-text-body.sketch-picked { outline: 2px solid var(--accent-cyan); outline-offset: 3px; border-radius: 2px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85); }
 .sketch-text-editor {
@@ -10200,4 +10209,95 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 @media ((max-width: 840px) and (max-height: 500px)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   body.phone-info-dock .right-panel { height: auto; max-height: none; }
+}
+/* Điện thoại: QH756 không có list dài nên #planListPane co còn một dòng và cắt thẻ.
+   Giữ flex tới slot; hàng nút 36px trên tiêu đề (bước 38px, không đè eyebrow). QHPK/QHCT dùng cùng thẻ. */
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  body.plan-info-open #tabLayers,
+  body.plan-info-open #tabLayers .layer-tree,
+  body.plan-info-open #tabLayers .layer-main,
+  body.plan-info-open #layerPaneQuyHoach:not([hidden]),
+  body.plan-info-open #axisQuyHoach,
+  body.plan-info-open #planListPane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
+  }
+  body.plan-info-open #planInfoSlot > .leaflet-popup.dock-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+  }
+  body.plan-info-open #planInfoSlot .leaflet-popup-content-wrapper,
+  body.plan-info-open #planInfoSlot .leaflet-popup-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.plan-info-open #planInfoSlot > .dock-card a.leaflet-popup-close-button,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-collapse-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-edit-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-del-btn {
+    top: 2px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+  body.plan-info-open #planInfoSlot > .dock-card a.leaflet-popup-close-button { right: 2px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-collapse-btn { right: 40px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-del-btn { right: 78px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-edit-btn { right: 116px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn { right: 192px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn { right: 268px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-route-btn { right: 78px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-share-btn { right: 116px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-buildup-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-radius-btn { right: 192px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup) a.pp-radius-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-radius-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-radius) a.pp-buildup-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-buildup-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located .lp-head,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible .lp-head,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible.pp-has-buildup .lp-head,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible.pp-editable .lp-head,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible.pp-editable.pp-has-buildup .lp-head,
+  body.plan-info-open #planInfoSlot > .infra-popup.pp-located .pp-title.lp-head,
+  body.plan-info-open #planInfoSlot > .infra-popup.pp-located.pp-editable .pp-title.lp-head,
+  body.plan-info-open #planInfoSlot > .qhc-popup.pp-located .lp-head {
+    padding-top: 42px !important;
+  }
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .qhc-popup.pp-located .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .infra-popup.pp-located .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-radius .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .qhc-popup.pp-located.pp-has-buildup .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup.pp-has-radius .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-radius .lp-eyebrow,
+  body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-radius .lp-eyebrow {
+    padding-right: 4px;
+  }
+}
+/* Dọc: panel cao theo nội dung nên slot co theo list ngắn. Khóa chiều cao để thẻ lô giãn và cuộn. */
+@media (max-width: 840px) and (orientation: portrait) {
+  body.plan-info-open .right-panel {
+    height: min(78dvh, calc(100dvh - var(--info-top, 52px) - 8px));
+    max-height: min(78dvh, calc(100dvh - var(--info-top, 52px) - 8px));
+  }
 }
