@@ -109,7 +109,8 @@ async function run() {
   const features = [];
   for (const p of built.parcels) {
     if (!p.land && !p.layer) continue;
-    const ma = String(p.layer || '').trim().toUpperCase();
+    const rawLayer = String(p.layer || '').trim();
+    const ma = rawLayer.toUpperCase();
     if (!ma || SKIP_LAYER.test(ma)) continue;
     if (!p.polygons?.length) continue;
     const geom = simplifyPolygon(p.polygons);
@@ -119,6 +120,7 @@ async function run() {
       type: 'Feature',
       properties: {
         ma,
+        layer: rawLayer,
         ten: mainLabel(ma),
         area: p.area
       },

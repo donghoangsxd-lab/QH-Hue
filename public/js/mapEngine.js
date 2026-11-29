@@ -2368,13 +2368,15 @@ const LAND_LEVEL_EYEBROW = {
 
 function landPopupHtml(p, opts) {
   const facility = opts?.facility || null;
-  const key = landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null);
+  // QH756: mã tỉnh (ONT, RPH…), không map sang TT16.
+  const provincial = p.pickLevel === 'qh756';
+  const key = provincial ? null : (landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null));
   const style = key && TT16_STYLES[key];
   // Ưu tiên nhãn TT16 (O-HH → Hỗn hợp…) — không gom về nhóm thống kê «Đất ở» / «Đất khác».
   const rawType = (style && style.label) || p.nhom || landLabel(p.layer);
   const type = shortLandUse(expandPlanWords(rawType));
   const code = lotSymbol(facility ? (facility.name || p.name) : (p.name || landCode(p)), p.lotCode || facility?.lotCode);
-  const tone = (style && style.color) || landColor(p.layer) || '#94a3b8';
+  const tone = (style && style.color) || p.fillColor || landColor(p.layer) || '#94a3b8';
   const swatch = tt16SwatchCss(key, 0.6) || `background:${tone};`;
   const stage = LAND_STAGE_LABELS[String(p.layer || '').toUpperCase().split(/[_\s]/)[0]];
   // Badge chỉ khi khác eyebrow: Hiện trạng hoặc giai đoạn đợt đầu/dài hạn — không lặp «Quy hoạch».
@@ -2403,6 +2405,7 @@ function landPopupHtml(p, opts) {
   const radiusTip = facility && radiusRef ? `${radiusLabel} theo QCVN 01:2026/BXD (${radiusRef})` : radiusLabel;
   // Không dòng Đồ án: tên đã hiện ở brief phía trên.
   const rows = [
+    provincial ? metaRow('Loại đất', escapeHtml(p.layer || p.lotCode || '—')) : '',
     place.name ? metaRow(place.label, escapeHtml(place.name)) : '',
     facility && radiusText
       ? metaRow(radiusLabel, `<b class="c-cyan" title="${escapeHtml(radiusTip)}">${escapeHtml(radiusText)}</b>${radiusRef ? ` <span class="pp-sub">(${escapeHtml(radiusRef)})</span>` : ''}`)

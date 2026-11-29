@@ -1,8 +1,8 @@
 // Tab B → QH756: lớp sử dụng đất QH tỉnh (mã RPH/ONT/…), nguồn DXF → public/data/qh756/sdd.json.
-import { map } from './mapEngine.js';
-import { planMap, getViewMode } from './planMap.js';
+import { map, clickLandLot } from './mapEngine.js';
+import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
-import { withAssetVersion } from './assetVersion.js';
+import { withAssetVersion } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
@@ -49,8 +49,43 @@ function hosts() {
 function ensurePane(m) {
   if (!m.getPane(PANE)) {
     m.createPane(PANE);
-    m.getPane(PANE).style.zIndex = 390;
+    // Trên overlayPane (400) và canvas ranh đồ án (405): hai lớp đó nuốt click nếu lô nằm dưới.
+    m.getPane(PANE).style.zIndex = 408;
   }
+}
+
+const featIds = new WeakMap();
+let featSeq = 0;
+function featId(f) {
+  let id = featIds.get(f);
+  if (id == null) {
+    id = `qh756-${++featSeq}`;
+    featIds.set(f, id);
+  }
+  return id;
+}
+
+function lotOf(f) {
+  const p = f.properties || {};
+  // ma = tên layer DXF (group 8) đã gộp; layer giữ chuỗi gốc nếu build sau ghi thêm.
+  const rawLayer = String(p.layer || p.ma || '').trim();
+  const ma = rawLayer.toUpperCase();
+  const ten = p.ten || ma || 'Lô QH756';
+  return {
+    geometry: f.geometry,
+    phase: 'QH',
+    pickLevel: 'qh756',
+    id: featId(f),
+    layer: rawLayer,
+    name: ma,
+    lotCode: ma,
+    nhom: ten,
+    area: Number(p.area) || 0,
+    fillColor: colorOf(ma),
+    mixId: ma || ten,
+    mixLabel: ten,
+    mixColor: colorOf(ma)
+  };
 }
 
 function colorOf(ma) {
@@ -92,9 +127,16 @@ function paint() {
   ensurePane(host);
   group = L.geoJSON(fc, {
     pane: PANE,
+    bubblingMouseEvents: false,
     style: styleOf,
     onEachFeature: (f, layer) => {
       layer.bindTooltip(tipHtml(f), { sticky: true, opacity: 0.95, className: 'ua-tip' });
+      layer.on('click', (e) => {
+        const host = e.target?._map;
+        if (!host || passToolClick(host, e)) return;
+        L.DomEvent.stop(e);
+        clickLandLot(lotOf(f), host, e);
+      });
     }
   });
   group.addTo(host);
