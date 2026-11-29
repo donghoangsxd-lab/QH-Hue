@@ -105,6 +105,13 @@ assert.match(ui, /2814\/QĐ-UBND/);
 assert.match(ui, /Chuyển tiếp · NĐ 35\/2026/);
 assert.match(ui, /Chương trình phát triển nhà ở/);
 assert.match(ui, /Chương trình phát triển đô thị/);
+assert.match(ui, /Đề án phát triển công nghiệp/);
+assert.match(ui, /2369-QD-UBND\.pdf/);
+assert.match(ui, /2369-QD-UBND-de-an\.pdf/);
+assert.match(ui, /bytes: 672889/);
+assert.match(ui, /bytes: 1429483/);
+assert.match(ui, /industry: true/);
+assert.match(ui, /function industryHtml/);
 assert.match(ui, /ctkh-metrics/);
 assert.match(ui, /project-expand/);
 assert.match(ui, /has-decision/);
@@ -113,5 +120,7 @@ assert.equal(fs.existsSync(new URL('../public/docs/1372-QD-UBND.pdf', import.met
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND.pdf', import.meta.url)), false);
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND-thuyet-minh.pdf', import.meta.url)), false);
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND-ban-do-minh-hoa.pdf', import.meta.url)), false);
+assert.equal(fs.existsSync(new URL('../public/docs/2369-QD-UBND.pdf', import.meta.url)), false);
+assert.equal(fs.existsSync(new URL('../public/docs/2369-QD-UBND-de-an.pdf', import.meta.url)), false);
 
 console.log('test-chuong-trinh: ok', rows.length);

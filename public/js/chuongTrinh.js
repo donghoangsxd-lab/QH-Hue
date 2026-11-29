@@ -28,6 +28,16 @@ export const CTKH_PDF = {
     url: '/gcs/docs/3474-QD-UBND-ban-do-minh-hoa.pdf',
     name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
     bytes: 14360817
+  },
+  qd2369: {
+    url: '/gcs/docs/2369-QD-UBND.pdf',
+    name: '2369-QD-UBND.pdf',
+    bytes: 672889
+  },
+  qd2369de: {
+    url: '/gcs/docs/2369-QD-UBND-de-an.pdf',
+    name: '2369-QD-UBND-de-an.pdf',
+    bytes: 1429483
   }
 };
 
@@ -59,6 +69,19 @@ const PROGRAMS = [
       'Bản đồ minh họa là ảnh quét, chưa gắn tọa độ. Vị trí trên bản đồ chỉ khi đã khớp ranh trục F.'
     ],
     housing: true
+  },
+  {
+    id: 'qd2369',
+    pdf: 'qd2369',
+    short: 'Đề án phát triển công nghiệp',
+    decision: 'QĐ 2369/QĐ-UBND · 08/07/2026',
+    title: 'Đề án Phát triển công nghiệp thành phố Huế giai đoạn 2025–2030, tầm nhìn đến năm 2045 (QĐ 2369/QĐ-UBND)',
+    notes: [
+      'QĐ 2369/QĐ-UBND ngày 08/07/2026 phê duyệt Đề án; file đề án chi tiết kèm theo (243 trang).',
+      'Phạm vi toàn thành phố. Chỉ tiêu VA / IIP / cơ cấu lấy từ Điều 1 QĐ; danh mục dự án động lực nằm trong đề án chi tiết.',
+      'Chưa gắn lớp bản đồ riêng — chỉ hồ sơ PDF trên /gcs/docs/.'
+    ],
+    industry: true
   }
 ];
 
@@ -206,11 +229,12 @@ function visibleRows(query) {
 function programMatches(program, query, rows) {
   if (!query) return true;
   const q = fold(query);
-  const blob = [program.title, program.badge, ...(program.notes || [])].join(' ');
+  const blob = [program.title, program.badge, program.decision, program.short, ...(program.notes || [])].join(' ');
   if (fold(blob).includes(q)) return true;
   if (program.housing) {
     return nhaRows.some(row => fold([row.ten_khu_vuc, row.xa_phuong_moi, row.loai_nha_o].join(' ')).includes(q));
   }
+  if (program.industry) return false;
   return program.table && rows.length > 0;
 }
 
@@ -234,13 +258,38 @@ function programMeta(program) {
     const pl2 = nhaRows.filter(row => row.nguon === 'Phụ lục II').length;
     return `${program.decision} · ${pl2 || '…'} khu vực`;
   }
-  if (failed) return 'Chưa tải được bảng chuyển tiếp';
-  return `${program.decision} · ${tableRows.length || '…'} dòng ĐVHC`;
+  if (program.industry) return `${program.decision} · 2025–2030, tầm nhìn 2045`;
+  if (program.table) {
+    if (failed) return 'Chưa tải được bảng chuyển tiếp';
+    return `${program.decision} · ${tableRows.length || '…'} dòng ĐVHC`;
+  }
+  return program.decision;
 }
 
 function urbanBody(query, rows) {
   return `${notesBlock(PROGRAMS.find(p => p.id === 'qd1372')?.notes)}
     ${failed ? '<p class="ctkh-note">Chưa tải được bảng chuyển tiếp.</p>' : tableHtml(query && rows.length ? rows : tableRows)}`;
+}
+
+function industryHtml() {
+  return `${industrySummary()}
+    ${docChips([['qd2369de', 'Đề án chi tiết']])}
+    ${notesBlock(PROGRAMS.find(p => p.id === 'qd2369')?.notes)}`;
+}
+
+function industrySummary() {
+  return `<div class="ctkh-metrics">
+    ${metric('VA công nghiệp', '11–12%', '/năm · 2026–2030')}
+    ${metric('IIP', '12–14%', '/năm')}
+    ${metric('CN chế biến, chế tạo', '85–90%', 'GTSX')}
+    ${metric('CN–XD trong GRDP', '36–38%', 'đến 2030')}
+  </div>`;
+}
+
+function programBody(program, query, rows) {
+  if (program.housing) return `${housingHtml()}${notesBlock(program.notes)}`;
+  if (program.industry) return industryHtml();
+  return urbanBody(query, rows);
 }
 
 function paint() {
@@ -259,7 +308,7 @@ function paint() {
     const metaLine = [programMeta(program), program.badge].filter(Boolean).join(' · ');
     const body = shown ? `<div class="ctkh-child">
       <p class="ctkh-note"${program.badgeTitle ? ` title="${escapeHtml(program.badgeTitle)}"` : ''}>${escapeHtml(metaLine)}</p>
-      ${program.housing ? `${housingHtml()}${notesBlock(program.notes)}` : urbanBody(query, rows)}
+      ${programBody(program, query, rows)}
     </div>` : '';
     return `<div class="project-row${shown ? ' is-picked' : ''}">
       <span class="project-name" title="${escapeHtml(program.title)}">
