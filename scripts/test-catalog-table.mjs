@@ -426,6 +426,57 @@ const gisAdopt = matchSoTayToCatalog(
 assert.equal(gisAdopt.matches.get('TH.C.132')?.forced, true);
 assert.equal(gisAdopt.matches.get('TH.C.133')?.forced, true);
 
+const liveOrphans = matchSoTayToCatalog(
+  [
+    {
+      ma: 'PD.B.007',
+      ten: 'QHPKXD Trung tâm Bảo tồn tài nguyên thiên nhiên Việt Nam',
+      cap: 'QHPK',
+      mapTenQH: 'QHPK Bảo tàng thiên nhiên Phong Điền'
+    },
+    {
+      ma: 'HTh.C.029',
+      ten: 'QHCT Khu đô thị sinh thái tại phường Thanh Thủy',
+      cap: 'QHCT',
+      mapTenQH: 'QHCT Khu đô thị sinh thái Thanh Thủy',
+      mapTenQHs: [
+        'QHCT Khu đô thị sinh thái Thanh Thủy',
+        'QHCT Khu đô thị sinh thái Thủy Thanh'
+      ]
+    },
+    {
+      ma: 'TH.C.098',
+      ten: 'QHCT Khu đất TM2, OTM2, OTM4 và BT (Khu A – AVD)',
+      cap: 'QHCT',
+      quyetDinh: '1903/QĐ-UBND',
+      dienTichHa: 16.41,
+      mapTenQH: 'QHCT Khu đô thị Phú Mỹ An'
+    },
+    {
+      ma: 'PL.B.007',
+      ten: 'QHPKXD Khu phi thuế quan Chân Mây',
+      cap: 'QHPK',
+      mapTenQH: 'QHPK Khu phi thuế quan (2021)',
+      mapTenQHs: [
+        'QHPK Khu phi thuế quan (2021)',
+        'QHPK Khu phi thue quan SG-CM'
+      ]
+    }
+  ],
+  [
+    { tenQH: 'QHPK Bảo tàng thiên nhiên Phong Điền', level: 'QHPK', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHCT Khu đô thị sinh thái Thanh Thủy', level: 'QHCT', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHCT Khu đô thị sinh thái Thủy Thanh', level: 'QHCT', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHCT Khu đô thị Phú Mỹ An', level: 'QHCT', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHPK Khu phi thuế quan (2021)', level: 'QHPK', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHPK Khu phi thue quan SG-CM', level: 'QHPK', boundary: { type: 'Point', coordinates: [0, 0] } }
+  ]
+);
+assert.equal(liveOrphans.orphans.length, 0);
+assert.equal(liveOrphans.matches.get('TH.C.098')?.project?.tenQH, 'QHCT Khu đô thị Phú Mỹ An');
+assert.equal(liveOrphans.matches.get('HTh.C.029')?.forced, true);
+assert.equal(liveOrphans.matches.get('PL.B.007')?.forced, true);
+
 const pairDemo = pairStatsFromPlanRows([
   { status: 'du', matched: true, hasBoundary: true },
   { status: 'thieu', matched: true, hasBoundary: true },
