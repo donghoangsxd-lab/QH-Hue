@@ -2402,7 +2402,11 @@ function landPopupHtml(p, opts) {
   const projectFile = p.file || facility?.tenQH || '';
   const entry = opts?.hideProject ? null : catalogEntry(projectFile);
   const areaM2 = Number(p.area) || Number(facility?.size) || 0;
-  const areaText = areaM2 > 0 ? `${fmtNum(Math.round(areaM2))} m²` : '';
+  const areaText = areaM2 > 0
+    ? (provincial
+      ? `${(areaM2 / 10000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ha`
+      : `${fmtNum(Math.round(areaM2))} m²`)
+    : '';
   const stamp = p.stampArea && areaM2 && Math.abs(p.stampArea - areaM2) / areaM2 > 0.1
     ? `<div class="lp-spec"><span class="lp-spec-k">Diện tích trên tem</span><b>${fmtNum(Math.round(p.stampArea))} m²</b></div>` : '';
   const ntKind = facility && facility.type === '11-NT' ? ntKindOf(facility) : null;
@@ -2419,9 +2423,8 @@ function landPopupHtml(p, opts) {
     : '';
   const radiusTip = facility && radiusRef ? `${radiusLabel} theo QCVN 01:2026/BXD (${radiusRef})` : radiusLabel;
   // Không dòng Đồ án: tên đã hiện ở brief phía trên.
-  // QH756: loại đất = tên đầy đủ (nhóm); mã 3 ký tự đã ở eyebrow / banner.
+  // QH756: loại đất chỉ ở dải banner (không lặp metaRow).
   const rows = [
-    provincial ? metaRow('Loại đất', escapeHtml(type || p.nhom || p.layer || p.lotCode || '—')) : '',
     place.name ? metaRow(place.label, escapeHtml(place.name)) : '',
     facility && radiusText
       ? metaRow(radiusLabel, `<b class="c-cyan" title="${escapeHtml(radiusTip)}">${escapeHtml(radiusText)}</b>${radiusRef ? ` <span class="pp-sub">(${escapeHtml(radiusRef)})</span>` : ''}`)
@@ -2438,13 +2441,15 @@ function landPopupHtml(p, opts) {
     const sameAsType = !!(type && (foldTitle === foldType || foldTitle === `${foldType} ${String(code || '').toLowerCase()}`.trim()));
     titleRow = sameAsType ? '' : `<div class="lp-title-row"><span class="lp-title">${escapeHtml(title)}</span></div>`;
   }
-  const banner = landUseBannerHtml(landUseWithSymbol(type, code), swatchEl);
+  const banner = provincial
+    ? landUseBannerHtml(type || p.nhom || p.layer || p.lotCode || '', swatchEl, { label: 'Loại đất' })
+    : landUseBannerHtml(landUseWithSymbol(type, code), swatchEl);
   const tip = [facility?.name || p.name, p.layer, code].filter(Boolean).join(' · ');
   const phaseHtml = phase
     ? `<span class="lp-phase lp-phase-${p.phase === 'QH' ? 'qh' : 'ht'}">${escapeHtml(phase)}</span>`
     : '';
   const plan = p.plan || facility?.plan;
-  // QH756: chỉ diện tích + loại đất — không mật độ / tầng cao / hệ số / nút mật độ thực tế.
+  // QH756: chỉ diện tích (ha) + dải Loại đất — không mật độ / tầng / hệ số / nút mật độ thực tế.
   const metrics = provincial
     ? metricGridHtml(areaText, null, { areaOnly: true })
     : metricGridHtml(areaText, plan);
@@ -3140,7 +3145,7 @@ function openLandPopup(p, m, opts) {
   trackLandInfo(popup, p, m, opts);
   // Không xóa selectedLandLots khi đóng thẻ một lô: sync đồ án / dock có thể gỡ popup
   // giữa hai lần Shift+click. Tập chọn chỉ reset khi bấm thường hoặc đóng thẻ multi.
-  fillLotBuildup(popup, p);
+  if (p.pickLevel !== 'qh756') fillLotBuildup(popup, p);
 }
 
 /** Popup lô đồ án: lô đất và lô hạ tầng cùng thẻ sử dụng đất; lô hạ tầng kèm bán kính phục vụ. */

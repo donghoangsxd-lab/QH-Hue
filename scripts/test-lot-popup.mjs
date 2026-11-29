@@ -83,6 +83,8 @@ assert.match(areaOnly, /1,2 ha/);
 assert.doesNotMatch(areaOnly, /Mật độ XD|Chiều cao tối đa|Hệ số sử dụng/);
 assert.match(landUseBannerHtml('Đất ở đô thị'), /Chức năng SDĐ/);
 assert.match(landUseBannerHtml('Đất ở đô thị'), /Đất ở đô thị/);
+assert.match(landUseBannerHtml('Đất di tích lịch sử', '', { label: 'Loại đất' }), /Loại đất/);
+assert.doesNotMatch(landUseBannerHtml('Đất di tích lịch sử', '', { label: 'Loại đất' }), /Chức năng SDĐ/);
 assert.equal(landUseBannerHtml(''), '');
 const tabs = landCardTabsHtml();
 assert.match(tabs, /data-lp-tab="chi-tieu"/);

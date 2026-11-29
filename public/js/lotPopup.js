@@ -208,16 +208,18 @@ export function metricGridHtml(areaText, plan, opts = {}) {
 /**
  * Dải chức năng sử dụng đất dưới lưới chỉ tiêu.
  * swatchHtml (ô hatch TT16 / màu vùng) đặt cuối hàng khi có.
+ * opts.label: nhãn nhỏ (QH756 dùng «Loại đất»).
  */
-export function landUseBannerHtml(type, swatchHtml = '') {
+export function landUseBannerHtml(type, swatchHtml = '', opts = {}) {
   const label = shortLandUse(type);
   if (!label) return '';
+  const caption = String(opts.label || 'Chức năng SDĐ').trim() || 'Chức năng SDĐ';
   const sw = String(swatchHtml || '').trim()
     ? `<span class="lp-landuse-swatch" aria-hidden="true">${swatchHtml}</span>`
     : '';
   return `<div class="lp-landuse">
     <span class="lp-landuse-ico" aria-hidden="true">${ico('home')}</span>
-    <span class="lp-landuse-text"><small>Chức năng SDĐ</small><b title="${escapeHtml(String(type || '').trim())}">${escapeHtml(label)}</b></span>
+    <span class="lp-landuse-text"><small>${escapeHtml(caption)}</small><b title="${escapeHtml(String(type || '').trim())}">${escapeHtml(label)}</b></span>
     ${sw}
   </div>`;
 }

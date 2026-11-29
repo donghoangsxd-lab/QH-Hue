@@ -324,7 +324,9 @@ async function sync() {
 }
 
 function restyleFill() {
-  if (group) group.setStyle(styleOf);
+  drawn.forEach((layer) => {
+    if (typeof layer.resetStyle === 'function') layer.resetStyle();
+  });
 }
 
 export function initQh756SddLayer() {
