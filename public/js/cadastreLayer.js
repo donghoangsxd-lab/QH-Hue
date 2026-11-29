@@ -30,6 +30,7 @@ import { planLevelOf } from './generalPlan.js';
 import { pickPlanningLot } from './qhpkOverlap.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
+import { qh756LotAt } from './qh756SddLayer.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -936,6 +937,15 @@ const PLAN_CHOICES = [
   { id: 'qhpk', label: 'QHPK 1/2.000' },
   { id: 'qhct', label: 'QHCT 1/500' }
 ];
+
+/** Menu «Xem thông tin quy hoạch»: luôn đủ năm cấp (kể cả khi điểm không có lô). */
+export const PLAN_INFO_CHOICES = [
+  { id: 'qh756', label: 'QH thành phố 756' },
+  { id: 'qhc25', label: 'QHC 1/25.000' },
+  { id: 'qhc10', label: 'QHC 1/10.000' },
+  { id: 'qhpk', label: 'QHPK 1/2.000' },
+  { id: 'qhct', label: 'QHCT 1/500' }
+];
 let levelTask = null;
 
 function setPlanAxisHold(on) {
@@ -1064,9 +1074,21 @@ function showPlanRow(row, latlng, targetMap) {
 /**
  * Mở thẻ lô tại điểm. levelId bỏ trống thì lấy cấp chi tiết nhất còn lô.
  * Chuyển trục B, bật đúng cấp, mở brief đồ án giao vùng, rồi thẻ lô.
+ * levelId `qh756`: bật QH756 và mở lô mã tỉnh tại điểm (nếu có).
  */
 export async function openPlanAt(latlng, targetMap, levelId) {
   if (!targetMap || !latlng) return false;
+  if (levelId === 'qh756') {
+    goPlanAxis();
+    setLevel('qh756', { keepView: true });
+    const lot = await qh756LotAt(latlng);
+    if (!lot) {
+      showToast('Không có lô QH756 tại vị trí này.', 'info');
+      return false;
+    }
+    openLotPopup(lot, targetMap, latlng);
+    return true;
+  }
   let list = [];
   try { list = await planLevelsAt(latlng); }
   catch (err) {

@@ -747,6 +747,7 @@ assert.doesNotMatch(title, /btnMapLevel|map-title-level/);
 const ctx = read('public/js/mapContext.js');
 for (const label of [
   'Xem thông tin thửa đất',
+  'Xem thông tin quy hoạch',
   'Xem thông tin lô đất quy hoạch',
   'Xem thông tin phường/xã',
   'Xem khả năng tiếp cận hạ tầng',
@@ -770,12 +771,20 @@ assert.match(read('public/js/mediaViewer.js'), /export function openMedia/);
 assert.match(read('public/css/style.css'), /\.media-view\s*\{/);
 assert.match(read('public/css/style.css'), /\.media-view[\s\S]*?width:\s*fit-content/);
 assert.doesNotMatch(read('public/css/style.css'), /\.media-view\s*\{[^}]*background:\s*#0b1220/);
-assert.doesNotMatch(ctx, /Xem thông tin quy hoạch/);
+assert.match(ctx, /planInfoItem|map-ctx-plan-info/);
+assert.match(ctx, /PLAN_INFO_CHOICES|data-plan-info/);
+assert.match(ctx, /canShowSketchClone/);
+assert.match(ctx, /Đo diện tích[\s\S]*?cloneRow|item\('area'[\s\S]*?cloneRow/);
+assert.match(read('public/js/cadastreLayer.js'), /PLAN_INFO_CHOICES/);
+assert.match(read('public/js/cadastreLayer.js'), /QH thành phố 756/);
 assert.match(read('public/js/cadastreLayer.js'), /pickPlanningLot/);
 assert.match(read('public/js/cadastreLayer.js'), /QHC 1\/25\.000/);
 assert.match(read('public/js/cadastreLayer.js'), /QHC 1\/10\.000/);
 assert.match(read('public/js/cadastreLayer.js'), /QHPK 1\/2\.000/);
 assert.match(read('public/js/cadastreLayer.js'), /QHCT 1\/500/);
+assert.match(read('public/js/qh756SddLayer.js'), /export async function qh756LotAt/);
+assert.match(read('docs/ui-spec.md'), /Xem thông tin quy hoạch/);
+assert.match(read('docs/ui-spec.md'), /Nhân bản ranh đang chọn thành phác thảo» nằm ngay sau «Đo diện tích»/);
 // Menu thửa / lô QH: sang trục B, bật cấp, mở brief đồ án + thẻ.
 assert.match(read('public/js/cadastreLayer.js'), /goPlanAxis/);
 assert.match(read('public/js/cadastreLayer.js'), /revealPlan/);
@@ -1471,8 +1480,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261129n/);
-assert.match(html, /js\/app\.js\?v=20261129n/);
+assert.match(html, /css\/style\.css\?v=20261129o/);
+assert.match(html, /js\/app\.js\?v=20261129o/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1608,7 +1617,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129n'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129o'/);
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);

@@ -161,6 +161,33 @@ function tenOf(ma, stored) {
   return String(stored || ma || 'Lô QH756');
 }
 
+/** Lô QH756 chứa điểm (ưu tiên diện tích nhỏ nhất). null nếu không có. */
+export async function qh756LotAt(latlng) {
+  if (!latlng || typeof turf === 'undefined') return null;
+  try { await load(); } catch { return null; }
+  if (!fc?.features?.length) return null;
+  const lng = Number(latlng.lng);
+  const lat = Number(latlng.lat);
+  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+  const pt = turf.point([lng, lat]);
+  let best = null;
+  let bestArea = Infinity;
+  for (const f of fc.features) {
+    if (!f?.geometry) continue;
+    try {
+      if (!turf.booleanPointInPolygon(pt, turf.feature(f.geometry))) continue;
+      const a = Number(f.properties?.area) > 0
+        ? Number(f.properties.area)
+        : turf.area(turf.feature(f.geometry));
+      if (a < bestArea) {
+        best = f;
+        bestArea = a;
+      }
+    } catch { /* bỏ feature lỗi */ }
+  }
+  return best ? lotOf(best) : null;
+}
+
 function tipHtml(f) {
   const p = f.properties || {};
   const ma = escapeHtml(p.ma || '—');
