@@ -22,6 +22,7 @@ assert.equal(cacheControlFor('chuyen-nganh/v1/qhc/sdd/hien-trang/a.geojson'), IM
 assert.equal(cacheControlFor('infrastructure_hue.json'), INFRA_JSON);
 assert.equal(cacheControlFor('invest_calls.json'), INFRA_JSON);
 assert.equal(cacheControlFor('invest_edits.json'), INFRA_JSON);
+assert.equal(cacheControlFor('ctptno_edits.json'), INFRA_JSON);
 assert.equal(cacheControlFor('kien-truc/dothi-vinh-thanh/quy-che.pdf'), INFRA_JSON);
 assert.equal(cacheControlFor('kien-truc/tp-tp/quy-che.pdf'), INFRA_JSON);
 assert.equal(cacheControlFor('kien-truc/ct-phap/tep.json'), INFRA_JSON);

@@ -15,6 +15,7 @@ assert.match(pick, /Không có đô thị tại đây/);
 assert.match(pick, /if \(isDothiBrowse\(\)\)/);
 assert.match(pick, /clearUrbanMapPick\(\)/);
 assert.match(pick, /openMultiWardInfoCard|admin-info-multi|TỔNG CỘNG|admin-multi-table/);
+assert.match(pick, /wardProgramHtml/);
 assert.match(pick, /Phân tích tổng hợp/);
 assert.match(pick, /padStart\(2,\s*['"]0['"]\)/);
 assert.match(pick, /Đơn vị hành chính/);

@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261129e">
+  <link rel="stylesheet" href="css/style.css?v=20261129j">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -604,6 +604,7 @@
             <button type="button" class="level-pick-btn" role="option" data-level="qhc10"><span>QHC10K</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhpk"><span>QHPK</span></button>
             <button type="button" class="level-pick-btn" role="option" data-level="qhct"><span>QHCT</span></button>
+            <button type="button" class="level-pick-btn" role="option" data-level="ctkh" title="Chương trình – Kế hoạch"><span>Chương trình – Kế hoạch</span></button>
           </div>
         </div>
         <!-- Thông tin đồ án (projectBrief): gắn vào đây trên máy tính, danh sách đồ án phía dưới dịch xuống -->
@@ -611,6 +612,7 @@
         <!-- Vùng danh sách: bảng lô quy hoạch (#planInfoSlot) phủ lên vùng này khi mở -->
         <div id="planListPane" class="plan-list-pane">
         <div id="planInfoSlot" class="plan-info-slot" hidden></div>
+        <div id="chuongTrinhPane" class="chuong-trinh-pane"></div>
         <span class="layer-main-count" id="planTabCount" hidden title="Số đồ án đang hiện / tổng số"></span>
         <div hidden>
           <input type="checkbox" id="chk_projects" title="QHPK 1/2.000: ranh mọi đồ án. Tick một đồ án hoặc bấm ranh để hiện lô bên trong.">
@@ -2068,6 +2070,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261129e"></script>
+  <script type="module" src="./js/app.js?v=20261129j"></script>
 </body>
 </html>

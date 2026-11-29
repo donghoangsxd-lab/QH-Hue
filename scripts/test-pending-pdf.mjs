@@ -96,5 +96,11 @@ assert.match(read('.github/workflows/upload-docs.yml'), /credentials_json: \$\{\
 assert.doesNotMatch(read('.github/workflows/upload-docs.yml'), /pull_request:/);
 assert.match(read('scripts/upload-app-docs.sh'), /docs\/614-QD-UBND\.pdf/);
 assert.match(read('scripts/upload-app-docs.sh'), /docs\/756-QD-UBND\.pdf/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/1372-QD-UBND\.pdf\|2890860/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND\.pdf\|586311/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND-thuyet-minh\.pdf\|1486295/);
+assert.match(read('scripts/upload-app-docs.sh'), /docs\/3474-QD-UBND-ban-do-minh-hoa\.pdf\|14360817/);
+assert.match(read('scripts/upload-app-docs.sh'), /fetch-chuong-trinh-pdf\.mjs/);
+assert.match(read('.github/workflows/upload-docs.yml'), /fetch-chuong-trinh-pdf\.mjs/);
 
 console.log('pending pdf ok');

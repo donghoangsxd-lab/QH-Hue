@@ -15,6 +15,7 @@ import { exportKml, exportKmz, exportDxf, sketchShapesFromDxf, densifySpline } f
 import { createSketchEditSession, isVertexShape } from './sketchEdit.js';
 import { createVertexHandles, vertexMenuButton as menuButton } from './vertexHandles.js';
 import { createInvestFromSketch } from './investLayer.js';
+import { ctptnoSketchArmed, takeCtptnoSketch, saveCtptnoEdit } from './chuongTrinhEdit.js';
 import { openParcelSketchSource } from './cadastreLayer.js';
 import { focusedProjectSketchSource } from './projectLayer.js';
 import { wardDrawGeometry } from './wardSeam.js';
@@ -1422,7 +1423,8 @@ async function saveSketchAsInvest() {
     return;
   }
   const name = String($('sketchInvestName')?.value || '').replace(/\s+/g, ' ').trim();
-  if (!name) {
+  const forCtptno = ctptnoSketchArmed();
+  if (!name && !forCtptno) {
     showToast('Bắt buộc nhập tên dự án', 'error');
     $('sketchInvestName')?.focus();
     return;
@@ -1435,6 +1437,14 @@ async function saveSketchAsInvest() {
   const btn = $('btnSketchInvestSave');
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   try {
+    const ctptnoKey = forCtptno ? takeCtptnoSketch() : '';
+    if (ctptnoKey) {
+      await saveCtptnoEdit({ key: ctptnoKey, geometry });
+      clearAllShapes();
+      showToast('Đã ghi ranh vào chương trình nhà ở');
+      document.dispatchEvent(new CustomEvent('qh:ctptno-edits'));
+      return;
+    }
     await createInvestFromSketch({ name, geometry });
     clearAllShapes();
     const nameEl = $('sketchInvestName');

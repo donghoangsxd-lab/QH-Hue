@@ -52,6 +52,7 @@ import {
 import { escapeHtml, setStatusContent, showToast, announceTool, announceFloat, FLOAT_OPEN_EVENT, TOOL_START_EVENT, RIGHT_TAB_EVENT, WARD_PICK_EVENT } from './utils.js';
 import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick } from './viewFlow.js';
 import { initMapLevel, getLevel, setLevel, DEFAULT_LEVEL } from './mapLevel.js';
+import { initChuongTrinh } from './chuongTrinh.js';
 import { initSplitPair } from './splitPair.js';
 import { initQhc2045Layer, qhcClick } from './qhc2045Layer.js';
 import { initQh756SddLayer } from './qh756SddLayer.js';
@@ -606,6 +607,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initBottomPanelEvents();
   initViewFlow();
   initMapLevel();
+  initChuongTrinh();
   // Sau khi máy chủ ghi Sheet (nhập file, ghi dấu nhắc phường): tải lại dữ liệu và làm mới bản đồ, bảng
   const reloadAfterSheetWrite = async () => {
     try { await loadInfraData(); } catch (err) { showToast('Chưa tải lại được dữ liệu. Vui lòng tải lại trang sau ít phút.', 'error'); return; }

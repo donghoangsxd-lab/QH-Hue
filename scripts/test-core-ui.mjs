@@ -163,6 +163,17 @@ for (const [id, label] of [
   levelAt = at;
   assert.ok(pick.slice(at, at + 240).includes(label), `thiếu nhãn ${label}`);
 }
+assert.ok(pick.indexOf('data-level="ctkh"') > pick.indexOf('data-level="qhct"'), 'tab chương trình đứng sau QHCT');
+assert.match(pick, /Chương trình – Kế hoạch/);
+assert.match(read('docs/ui-spec.md'), /Chương trình – Kế hoạch/);
+assert.match(read('docs/ui-spec.md'), /#chuongTrinhPane/);
+assert.match(read('public/js/mapLevel.js'), /id === 'ctkh'/);
+assert.match(read('public/js/chuongTrinh.js'), /\/gcs\/docs\/1372-QD-UBND\.pdf/);
+assert.match(read('public/js/chuongTrinh.js'), /bytes: 2890860/);
+assert.match(read('public/js/chuongTrinh.js'), /\/gcs\/docs\/3474-QD-UBND\.pdf/);
+assert.match(read('public/js/chuongTrinh.js'), /bytes: 586311/);
+assert.equal(fs.existsSync(new URL('public/docs/1372-QD-UBND.pdf', root)), false);
+assert.equal(fs.existsSync(new URL('public/docs/3474-QD-UBND.pdf', root)), false);
 assert.doesNotMatch(pick, /data-level="urban"/);
 assert.doesNotMatch(plan, /id="axisScopeQuyHoach"/);
 assert.doesNotMatch(plan, /id="planPoints"/);
@@ -1410,8 +1421,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261129e/);
-assert.match(html, /js\/app\.js\?v=20261129e/);
+assert.match(html, /css\/style\.css\?v=20261129j/);
+assert.match(html, /js\/app\.js\?v=20261129j/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1547,7 +1558,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129e'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261129j'/);
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
