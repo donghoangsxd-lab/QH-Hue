@@ -27,7 +27,7 @@ const PROGRAMS = [
     badgeTitle: 'NĐ 35/2026 ngày 22/01/2026; phải lập lại chương trình trong 12 tháng.',
     notes: [
       'Thiếu Phụ lục 1, 2 (danh mục ĐVHC và dự án HTKT ưu tiên) — bổ sung sau.',
-      'Bảng tạm: xã/phường mới khớp theo danh mục chuyển tiếp QĐ 614 trong ứng dụng. Dòng trống cột xã/phường là chưa có Phụ lục 1.'
+      'Dòng Vĩnh Tu ghi «(không xác định)» và trạng thái không rõ — không gắn vào thẻ xã/phường.'
     ],
     table: true
   },
@@ -86,7 +86,7 @@ function tableHtml(rows) {
     const text = key === 'trang_thai' ? statusLabel(row.trang_thai) : (row[key] ?? '');
     return `<td class="${wrap.trim()}">${escapeHtml(text)}</td>`;
   }).join('')}</tr>`).join('');
-  return `<p class="ctkh-note">Trạng thái: a = còn hiệu lực, b = còn một phần, c = hết ý nghĩa.</p>
+  return `<p class="ctkh-note">Trạng thái: a = còn hiệu lực, b = còn một phần, c = hết ý nghĩa; không rõ = chưa gán.</p>
     <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 

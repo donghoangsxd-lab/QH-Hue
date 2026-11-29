@@ -12,7 +12,7 @@ let loaded = false;
 let markReady = () => {};
 export const rowsReady = new Promise((resolve) => { markReady = resolve; });
 
-export const statusLabel = (code) => STATUS_LABEL[code] || '—';
+export const statusLabel = (code) => STATUS_LABEL[code] || (code === 'không rõ' ? 'không rõ' : '—');
 export const chuyenTiepLoaded = () => loaded;
 export const chuyenTiepRows = () => rows;
 
@@ -25,13 +25,16 @@ export function barePlace(name) {
     .replace(/^(PHUONG|XA)\s+/, '');
 }
 
+const UNASSIGNED = '(KHONG XAC DINH)';
+
 export function placesOf(cell) {
-  return String(cell || '').split('; ').map(part => part.trim()).filter(Boolean);
+  return String(cell || '').split('; ').map(part => part.trim()).filter(Boolean)
+    .filter(part => barePlace(part) !== UNASSIGNED);
 }
 
 export function rowsForPlace(name, list = rows) {
   const want = barePlace(name);
-  if (!want) return [];
+  if (!want || want === UNASSIGNED) return [];
   return (list || []).filter(row => placesOf(row.xa_phuong_moi).some(place => barePlace(place) === want));
 }
 
@@ -47,7 +50,7 @@ export function wardProgramHtml(name, list = rows) {
   if (!hit.length) return '';
   const items = hit.map(row => {
     const who = row.do_thi_cu || row.don_vi_cu || '';
-    const tail = [row.giai_doan, row.trang ? `tr. ${row.trang}` : ''].filter(Boolean).join(' · ');
+    const tail = [row.giai_doan, row.trang].filter(Boolean).join(' · ');
     return `<li><b>${escapeHtml(statusLabel(row.trang_thai))}</b>${who ? ` · ${escapeHtml(who)}` : ''}`
       + `<br>${escapeHtml(row.muc_tieu || '')}${tail ? ` <small>${escapeHtml(tail)}</small>` : ''}</li>`;
   }).join('');
