@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261129n">
+  <link rel="stylesheet" href="css/style.css?v=20261129p">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -526,12 +526,12 @@
     </div>
 
     <div class="axis-dock" id="axisDock" role="tablist" aria-label="Sáu panel">
-      <button type="button" data-axis-dock="hanhchinh" role="tab" aria-selected="false" title="A. Quản lý phát triển đô thị"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M10 20v-6h4v6"/></svg><span>Hành chính</span></button>
-      <button type="button" data-axis-dock="quyhoach" class="active" role="tab" aria-selected="true" title="B. Hệ thống bản đồ quy hoạch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/></svg><span>Quy hoạch</span></button>
-      <button type="button" data-axis-dock="hatang" role="tab" aria-selected="false" title="C. Hệ thống hạ tầng kỹ thuật"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M6 17V8h4v9M14 17V5h4v12"/></svg><span>Hạ tầng KT</span></button>
-      <button type="button" data-axis-dock="xahoi" role="tab" aria-selected="false" title="D. Hệ thống hạ tầng xã hội"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16 19a5 5 0 0 1 5-4"/></svg><span>Hạ tầng XH</span></button>
-      <button type="button" data-axis-dock="kientruc" role="tab" aria-selected="false" title="E. Quản lý về kiến trúc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-5h6v5"/></svg><span>Kiến trúc</span></button>
-      <button type="button" data-axis-dock="dautu" role="tab" aria-selected="false" title="F. Dự án đầu tư"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z"/><path d="M9 8V6h6v2"/><path d="M4 12h16"/></svg><span>Đầu tư</span></button>
+      <button type="button" data-axis-dock="hanhchinh" role="tab" aria-selected="false" title="A. Hệ thống đô thị, nông thôn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M10 20v-6h4v6"/></svg><span>Phát triển<br>đô thị</span></button>
+      <button type="button" data-axis-dock="quyhoach" class="active" role="tab" aria-selected="true" title="B. Hệ thống quy hoạch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/></svg><span>Hệ thống<br>quy hoạch</span></button>
+      <button type="button" data-axis-dock="hatang" role="tab" aria-selected="false" title="C. Hạ tầng kỹ thuật"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M6 17V8h4v9M14 17V5h4v12"/></svg><span>Hạ tầng<br>kỹ thuật</span></button>
+      <button type="button" data-axis-dock="xahoi" role="tab" aria-selected="false" title="D. Hạ tầng xã hội"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16 19a5 5 0 0 1 5-4"/></svg><span>Hạ tầng<br>xã hội</span></button>
+      <button type="button" data-axis-dock="kientruc" role="tab" aria-selected="false" title="E. Quản lý kiến trúc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-5h6v5"/></svg><span>Quản lý<br>kiến trúc</span></button>
+      <button type="button" data-axis-dock="dautu" role="tab" aria-selected="false" title="F. Dự án đầu tư"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z"/><path d="M9 8V6h6v2"/><path d="M4 12h16"/></svg><span>Dự án<br>đầu tư</span></button>
     </div>
   </div>
 
@@ -553,11 +553,11 @@
           <div class="layer-mag" id="layerMag">
             <button type="button" class="mag-nav" data-mag-step="-1" title="Panel phía trước" aria-label="Panel phía trước"><svg class="ico"><use href="#i-step-left"/></svg></button>
             <div class="mag-track" id="layerMagTrack" role="tablist" aria-label="Sáu panel lớp dữ liệu">
-              <button type="button" class="mag-item is-before" role="tab" data-main-tab="hanhchinh" data-dist="1" aria-selected="false" aria-controls="layerPaneHanhChinh" title="A. Quản lý phát triển đô thị"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">A. Quản lý phát triển đô thị</span></button>
-              <button type="button" class="mag-item is-current active" role="tab" data-main-tab="quyhoach" aria-selected="true" aria-controls="layerPaneQuyHoach" title="B. Hệ thống bản đồ quy hoạch"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">B. Hệ thống bản đồ quy hoạch</span></button>
-              <button type="button" class="mag-item is-after" role="tab" data-main-tab="hatang" data-dist="1" aria-selected="false" aria-controls="layerPaneHaTang" title="C. Hệ thống hạ tầng kỹ thuật"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">C. Hệ thống hạ tầng kỹ thuật</span></button>
-              <button type="button" class="mag-item is-after" role="tab" data-main-tab="xahoi" data-dist="2" aria-selected="false" aria-controls="layerPaneXaHoi" title="D. Hệ thống hạ tầng xã hội"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">D. Hệ thống hạ tầng xã hội</span></button>
-              <button type="button" class="mag-item is-after" role="tab" data-main-tab="kientruc" data-dist="3" aria-selected="false" aria-controls="layerPaneKienTruc" title="E. Quản lý về kiến trúc"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">E. Quản lý về kiến trúc</span></button>
+              <button type="button" class="mag-item is-before" role="tab" data-main-tab="hanhchinh" data-dist="1" aria-selected="false" aria-controls="layerPaneHanhChinh" title="A. Hệ thống đô thị, nông thôn"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">A. Hệ thống đô thị, nông thôn</span></button>
+              <button type="button" class="mag-item is-current active" role="tab" data-main-tab="quyhoach" aria-selected="true" aria-controls="layerPaneQuyHoach" title="B. Hệ thống quy hoạch"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">B. Hệ thống quy hoạch</span></button>
+              <button type="button" class="mag-item is-after" role="tab" data-main-tab="hatang" data-dist="1" aria-selected="false" aria-controls="layerPaneHaTang" title="C. Hạ tầng kỹ thuật"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">C. Hạ tầng kỹ thuật</span></button>
+              <button type="button" class="mag-item is-after" role="tab" data-main-tab="xahoi" data-dist="2" aria-selected="false" aria-controls="layerPaneXaHoi" title="D. Hạ tầng xã hội"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">D. Hạ tầng xã hội</span></button>
+              <button type="button" class="mag-item is-after" role="tab" data-main-tab="kientruc" data-dist="3" aria-selected="false" aria-controls="layerPaneKienTruc" title="E. Quản lý kiến trúc"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label">E. Quản lý kiến trúc</span></button>
               <button type="button" class="mag-item is-after" role="tab" data-main-tab="dautu" data-dist="4" aria-selected="false" aria-controls="layerPaneDauTu" title="F. Dự án đầu tư" data-dt-mag="1"><span class="mag-bar" aria-hidden="true"></span><span class="layer-main-label" id="dtMagLabel">F. Dự án đầu tư</span></button>
             </div>
             <button type="button" class="mag-nav" data-mag-step="1" title="Panel phía sau" aria-label="Panel phía sau"><svg class="ico"><use href="#i-step-right"/></svg></button>
@@ -906,6 +906,7 @@
         <span class="legend-level-chips" id="legendLevelChips" hidden>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="DVHC" aria-selected="false" title="Ký hiệu phân loại phường/xã (tab Hành chính): phường loại II/III và xã"><span class="layer-main-label"><small>PHÂN LOẠI</small>Phường, xã</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="URBAN" aria-selected="false" title="Ký hiệu phân loại đô thị (tab Đô thị): hiện trạng theo Quyết định 614/QĐ-UBND, quy hoạch theo Quyết định 756/QĐ-UBND"><span class="layer-main-label"><small>PHÂN LOẠI</small>Đô thị</span></button>
+            <button type="button" class="layer-main-tab" role="tab" data-legend-set="QH756" aria-selected="false" title="Ký hiệu sử dụng đất QH756 theo mã QH tỉnh (RPH, ONT, ODT…). Ô màu đúng lớp bản đồ, mã 3 ký tự giữa ô"><span class="layer-main-label"><small>QH</small>756</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHC25" aria-selected="false" title="Ký hiệu sơ đồ tổ chức không gian đồ án quy hoạch chung tỷ lệ 1/25.000 (sẽ bổ sung)"><span class="layer-main-label"><small>QHC</small>1/25.000</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHC" aria-selected="false" title="Ký hiệu chức năng sử dụng đất đồ án quy hoạch chung đô thị theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 02 (PL1, tỷ lệ 1/10.000)"><span class="layer-main-label"><small>QHC</small>1/10.000</span></button>
             <button type="button" class="layer-main-tab active" role="tab" data-legend-set="QHPK" aria-selected="true" title="Ký hiệu sử dụng đất đồ án quy hoạch phân khu theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 04 (QHPK 1/2.000, 1/5.000) — bộ đang dùng cho toàn bộ đồ án hiện có. Thu nhỏ tô đặc màu ký hiệu; phóng to từ mức 17 hiện hoa văn"><span class="layer-main-label"><small>QHPK</small>1/2.000</span></button>
@@ -2089,6 +2090,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261129n"></script>
+  <script type="module" src="./js/app.js?v=20261129p"></script>
 </body>
 </html>

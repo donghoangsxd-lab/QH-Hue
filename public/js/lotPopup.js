@@ -187,10 +187,16 @@ export function metricCellsHtml(cells) {
 }
 
 /**
- * Lưới 2×2 chỉ tiêu lô (diện tích + mật độ + tầng cao + hệ số).
- * Luôn bốn ô để dễ đọc; thiếu số thì «—». Lô hạ tầng thêm bán kính ở dòng meta (landPopupHtml).
+ * Lưới chỉ tiêu lô.
+ * Mặc định 2×2: diện tích + mật độ + tầng cao + hệ số (thiếu số → «—»).
+ * opts.areaOnly: chỉ diện tích (QH756 — không có mật độ / tầng / hệ số).
  */
-export function metricGridHtml(areaText, plan) {
+export function metricGridHtml(areaText, plan, opts = {}) {
+  if (opts.areaOnly) {
+    return metricCellsHtml([
+      { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText || '—' }
+    ]);
+  }
   return metricCellsHtml([
     { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText || '—' },
     { tone: 'cover', icon: 'coverage', label: 'Mật độ XD', value: planMetricText(plan, 'coverage') },

@@ -4,7 +4,8 @@ import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
-import { qh756LandName } from './qh756LandNames.js';
+import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
+import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
@@ -38,6 +39,50 @@ export const QH756_COLORS = {
 };
 
 const FALLBACK = '#94a3b8';
+
+/** Thứ tự chú giải: bảng tên trước, rồi mã còn trong bảng màu. */
+export function qh756LegendCodes() {
+  const seen = new Set();
+  const out = [];
+  for (const ma of Object.keys(QH756_LAND_NAMES)) {
+    if (!QH756_COLORS[ma] || seen.has(ma)) continue;
+    seen.add(ma);
+    out.push(ma);
+  }
+  for (const ma of Object.keys(QH756_COLORS)) {
+    if (seen.has(ma)) continue;
+    seen.add(ma);
+    out.push(ma);
+  }
+  return out;
+}
+
+function inkOn(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#0f172a';
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  // Nền tối → chữ trắng; nền sáng → chữ đen (giống mẫu CAD).
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 140 ? '#f8fafc' : '#0f172a';
+}
+
+const foldLegend = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+
+/** Hàng chú giải: ô màu + mã 3 ký tự giữa ô, rồi tên loại đất. */
+export function qh756LegendHtml() {
+  const rows = qh756LegendCodes().map((ma) => {
+    const ten = qh756LandName(ma) || ma;
+    const color = QH756_COLORS[ma] || FALLBACK;
+    const search = foldLegend(`${ma} ${ten}`);
+    return `<div class="tt16-row qh756-legend-item" title="${escapeHtml(ma)} — ${escapeHtml(ten)}" data-search="${escapeHtml(search)}">
+      <i class="qh756-sw" style="background:${color};color:${inkOn(color)};border-color:${color}">${escapeHtml(ma)}</i>
+      <span>${escapeHtml(ten)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="tt16-set ua-legend-flat" data-legend-pane="QH756" hidden>${rows}</div>`;
+}
 
 let fc = null;
 let loadPromise = null;
@@ -91,6 +136,12 @@ function colorOf(ma) {
   return QH756_COLORS[String(ma || '').toUpperCase()] || FALLBACK;
 }
 
+// Nền đầy khi thanh Độ trong suốt = 100% (qh_lot_opacity, mặc định 1).
+// Không gọi setLotOpacity: giá trị đã kéo trong phiên (và bản đã lưu khác mặc định) giữ nguyên.
+function fillOf() {
+  return getLotOpacity();
+}
+
 function styleOf(f) {
   const c = colorOf(f.properties?.ma);
   return {
@@ -98,7 +149,7 @@ function styleOf(f) {
     weight: 0.4,
     opacity: 0.7,
     fillColor: c,
-    fillOpacity: 0.55
+    fillOpacity: fillOf()
   };
 }
 
@@ -106,6 +157,33 @@ function tenOf(ma, stored) {
   const named = qh756LandName(ma);
   if (named) return named;
   return String(stored || ma || 'Lô QH756');
+}
+
+/** Lô QH756 chứa điểm (ưu tiên diện tích nhỏ nhất). null nếu không có. */
+export async function qh756LotAt(latlng) {
+  if (!latlng || typeof turf === 'undefined') return null;
+  try { await load(); } catch { return null; }
+  if (!fc?.features?.length) return null;
+  const lng = Number(latlng.lng);
+  const lat = Number(latlng.lat);
+  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+  const pt = turf.point([lng, lat]);
+  let best = null;
+  let bestArea = Infinity;
+  for (const f of fc.features) {
+    if (!f?.geometry) continue;
+    try {
+      if (!turf.booleanPointInPolygon(pt, turf.feature(f.geometry))) continue;
+      const a = Number(f.properties?.area) > 0
+        ? Number(f.properties.area)
+        : turf.area(turf.feature(f.geometry));
+      if (a < bestArea) {
+        best = f;
+        bestArea = a;
+      }
+    } catch { /* bỏ feature lỗi */ }
+  }
+  return best ? lotOf(best) : null;
 }
 
 function tipHtml(f) {
@@ -188,6 +266,10 @@ async function sync() {
   }
 }
 
+function restyleFill() {
+  if (group) group.setStyle(styleOf);
+}
+
 export function initQh756SddLayer() {
   $('chk_qh756')?.addEventListener('change', () => {
     if (applying) return;
@@ -195,5 +277,6 @@ export function initQh756SddLayer() {
   });
   document.addEventListener(LEVEL_EVENT, () => { sync(); });
   onSplitPair(() => { sync(); });
+  window.addEventListener(LOT_OPACITY_EVENT, restyleFill);
   if (tabWanted() || (isLevelPair() && (mapsForLevel('qh756') || []).length)) sync();
 }
