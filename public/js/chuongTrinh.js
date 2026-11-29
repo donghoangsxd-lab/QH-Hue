@@ -3,7 +3,8 @@
 import { SHELL_V } from './gbaVersion.js';
 import { escapeHtml, ico } from './utils.js';
 import { openInlinePdf } from './decisionViewer.js';
-import { setChuyenTiepRows, statusLabel } from './chuongTrinhCore.js';
+import { setChuyenTiepRows, setNhaORows, statusLabel, placesOf } from './chuongTrinhCore.js';
+import { setCtptnoRows, setCtptnoVisible } from './chuongTrinhMap.js';
 
 export const CTKH_PDF = {
   qd1372: {
@@ -15,6 +16,16 @@ export const CTKH_PDF = {
     url: '/gcs/docs/3474-QD-UBND.pdf',
     name: '3474-QD-UBND.pdf',
     bytes: 586311
+  },
+  qd3474tm: {
+    url: '/gcs/docs/3474-QD-UBND-thuyet-minh.pdf',
+    name: '3474-QD-UBND-thuyet-minh.pdf',
+    bytes: 1486295
+  },
+  qd3474map: {
+    url: '/gcs/docs/3474-QD-UBND-ban-do-minh-hoa.pdf',
+    name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
+    bytes: 6848512
   }
 };
 
@@ -36,11 +47,19 @@ const PROGRAMS = [
     pdf: 'qd3474',
     title: 'Chương trình phát triển nhà ở tỉnh Thừa Thiên Huế (QĐ 3474/QĐ-UBND năm 2025)',
     notes: [
-      'Khu vực phát triển nhà ở / chỉ tiêu m² sàn: chờ Thuyết minh – bổ sung sau.',
-      'Thay thế QĐ 2814/QĐ-UBND ngày 04/11/2021, QĐ 3107/QĐ-UBND ngày 23/12/2022 và QĐ 2579/QĐ-UBND ngày 07/10/2024.'
+      'Chỉ tiêu m² sàn là toàn thành phố, không tách theo xã/phường.',
+      'Thuyết minh dẫn QĐ 2759/2024; Điều 2 QĐ 3474 dẫn QĐ 2579/QĐ-UBND ngày 07/10/2024. Giữ cả hai như nguồn.',
+      'Thay thế QĐ 2814/QĐ-UBND ngày 04/11/2021, QĐ 3107/QĐ-UBND ngày 23/12/2022 và QĐ 2579/QĐ-UBND ngày 07/10/2024.',
+      'Bản đồ minh họa là ảnh quét, chưa gắn tọa độ. Vị trí trên bản đồ chỉ khi đã khớp ranh trục F.'
     ],
-    table: false
+    housing: true
   }
+];
+
+const LOAI_PL2 = [
+  'Nhà ở thương mại, khu đô thị, khu dân cư',
+  'Nhà ở xã hội',
+  'Nhà ở phục vụ tái định cư'
 ];
 
 const COLS = [
@@ -56,8 +75,78 @@ const COLS = [
 ];
 
 let tableRows = [];
+let nhaRows = [];
+let chiRows = [];
 let failed = false;
+let nhaFailed = false;
+let wardFilter = '';
+let layerOn = false;
 const open = new Set();
+const openLoai = new Set();
+
+const fmtVi = (value, digits = 0) => {
+  const n = Number(String(value ?? '').replace(',', '.'));
+  if (!Number.isFinite(n)) return String(value ?? '');
+  return n.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits || 2 });
+};
+
+function docBtn(id, label) {
+  return `<div class="project-row"><button type="button" class="project-name" data-ctkh-pdf="${id}">${label}</button></div>`;
+}
+
+function chiTieuHtml() {
+  const san = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Mục tiêu m² sàn'));
+  const dat = chiRows.filter(row => row.nhom_chi_tieu.startsWith('Quỹ đất'));
+  const binh = chiRows.find(row => row.nhom_chi_tieu === 'Diện tích nhà ở bình quân' && row.loai_nha_o === 'Toàn thành phố');
+  const sanRows = san.map(row => `<tr><td>${escapeHtml(row.loai_nha_o)}</td><td>${escapeHtml(fmtVi(row.gia_tri))}</td></tr>`).join('');
+  const datRows = dat.map(row => `<tr><td>${escapeHtml(row.loai_nha_o)}</td><td>${escapeHtml(fmtVi(row.gia_tri, 2))} ha</td></tr>`).join('');
+  return `<h4 class="ctkh-h">Chỉ tiêu 2021–2030</h4>
+    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Loại</th><th>m² sàn</th></tr></thead><tbody>${sanRows}</tbody></table></div>
+    <p class="ctkh-note">Bình quân đến 2030: ${escapeHtml(binh ? fmtVi(binh.gia_tri, 1) : '33,0')} m² sàn/người (toàn thành phố).</p>
+    <div class="ctkh-scroll"><table class="ctkh-table"><thead><tr><th>Quỹ đất</th><th>ha</th></tr></thead><tbody>${datRows}</tbody></table></div>`;
+}
+
+function khuPasses(row) {
+  if (!wardFilter) return true;
+  return placesOf(row.xa_phuong_moi).some(place => place === wardFilter);
+}
+
+function khuLine(row) {
+  const miss = row.confidence ? '' : '<span class="ctkh-miss">chưa xác định vị trí</span>';
+  const meta = [row.xa_phuong_moi, row.dien_tich_ha ? `${row.dien_tich_ha} ha` : '', row.nguon_trang].filter(Boolean).join(' · ');
+  return `<div class="ctkh-kv"><b>${escapeHtml(row.ten_khu_vuc || '—')}</b> ${miss}<small>${escapeHtml(meta)}</small><em title="${escapeHtml(row.qd_quy_hoach || '')}">${escapeHtml(row.qd_quy_hoach || '')}</em></div>`;
+}
+
+function housingHtml() {
+  if (nhaFailed) return '<p class="ctkh-note">Chưa tải được danh mục nhà ở.</p>';
+  const places = [...new Set(nhaRows.flatMap(row => placesOf(row.xa_phuong_moi)))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const options = ['<option value="">Tất cả xã/phường</option>']
+    .concat(places.map(place => `<option value="${escapeHtml(place)}"${place === wardFilter ? ' selected' : ''}>${escapeHtml(place)}</option>`))
+    .join('');
+  const pl2 = nhaRows.filter(row => row.nguon === 'Phụ lục II');
+  const pl1 = nhaRows.filter(row => String(row.nguon || '').startsWith('Phụ lục I mục'));
+  const groups = LOAI_PL2.map(loai => {
+    const list = pl2.filter(row => row.loai_nha_o === loai && khuPasses(row));
+    if (!list.length) return '';
+    const shown = openLoai.has(loai) || !!wardFilter;
+    return `<div class="ctkh-item">
+      <div class="project-row">
+        <span class="project-name">${escapeHtml(loai)} (${list.length})</span>
+        <button type="button" class="project-btn project-expand${shown ? ' open' : ''}" data-ctkh-loai="${escapeHtml(loai)}" aria-expanded="${shown}">${ico('chev-down')}</button>
+      </div>
+      ${shown ? list.map(khuLine).join('') : ''}
+    </div>`;
+  }).join('');
+  const pl1Shown = pl1.filter(khuPasses);
+  return `${docBtn('qd3474', 'Quyết định')}${docBtn('qd3474tm', 'Thuyết minh')}${docBtn('qd3474map', 'Bản đồ minh họa')}
+    <label class="ctkh-layer"><input type="checkbox" id="chk_ctptno"${layerOn ? ' checked' : ''}> CTPTNO – Khu vực phát triển nhà ở</label>
+    ${chiTieuHtml()}
+    <h4 class="ctkh-h">Khu vực phát triển nhà ở</h4>
+    <select class="ctkh-ward-filter" aria-label="Lọc xã phường">${options}</select>
+    ${groups || '<p class="ctkh-note">Không có khu vực trong bộ lọc.</p>'}
+    <h4 class="ctkh-h">Dự án NOXH đang triển khai</h4>
+    ${pl1Shown.length ? pl1Shown.map(khuLine).join('') : '<p class="ctkh-note">Không có dự án trong bộ lọc.</p>'}`;
+}
 
 const fold = (value) => String(value || '').toLocaleLowerCase('vi');
 
@@ -76,6 +165,9 @@ function programMatches(program, query, rows) {
   const q = fold(query);
   const blob = [program.title, program.badge, ...(program.notes || [])].join(' ');
   if (fold(blob).includes(q)) return true;
+  if (program.housing) {
+    return nhaRows.some(row => fold([row.ten_khu_vuc, row.xa_phuong_moi, row.loai_nha_o].join(' ')).includes(q));
+  }
   return program.table && rows.length > 0;
 }
 
@@ -100,11 +192,12 @@ function paint() {
     const pdf = CTKH_PDF[program.pdf];
     const notes = (program.notes || []).map(line => `<p class="ctkh-note">${escapeHtml(line)}</p>`).join('');
     const body = shown ? `<div class="ctkh-child">
-      <div class="project-row">
+      ${program.housing ? '' : `<div class="project-row">
         <button type="button" class="project-name" data-ctkh-pdf="${program.pdf}" data-ctkh-title="${escapeHtml(program.title)}">Quyết định</button>
-      </div>
+      </div>`}
       ${notes}
       ${program.table ? (failed ? '<p class="ctkh-note">Chưa tải được bảng chuyển tiếp.</p>' : tableHtml(query && rows.length ? rows : tableRows)) : ''}
+      ${program.housing ? housingHtml() : ''}
     </div>` : '';
     const badge = program.badge
       ? `<div class="ctkh-badge-row"><span class="ctkh-badge" title="${escapeHtml(program.badgeTitle || program.badge)}">${escapeHtml(program.badge)}</span></div>`
@@ -137,6 +230,29 @@ async function loadRows() {
   if (document.body.classList.contains('plan-ctkh')) paint();
 }
 
+async function loadHousing() {
+  const khuUrl = new URL('../data/chuong-trinh/qd3474-khu-vuc.json', import.meta.url);
+  const chiUrl = new URL('../data/chuong-trinh/qd3474-chi-tieu.json', import.meta.url);
+  khuUrl.searchParams.set('v', SHELL_V);
+  chiUrl.searchParams.set('v', SHELL_V);
+  try {
+    const [khuRes, chiRes] = await Promise.all([fetch(khuUrl), fetch(chiUrl)]);
+    if (!khuRes.ok || !chiRes.ok) throw new Error('housing');
+    const khu = await khuRes.json();
+    const chi = await chiRes.json();
+    nhaRows = Array.isArray(khu?.rows) ? khu.rows : [];
+    chiRows = Array.isArray(chi?.rows) ? chi.rows : [];
+    nhaFailed = false;
+  } catch {
+    nhaRows = [];
+    chiRows = [];
+    nhaFailed = true;
+  }
+  setNhaORows(nhaRows);
+  setCtptnoRows(nhaRows);
+  if (document.body.classList.contains('plan-ctkh')) paint();
+}
+
 export function initChuongTrinh() {
   const pane = document.getElementById('chuongTrinhPane');
   pane?.addEventListener('click', (e) => {
@@ -146,6 +262,14 @@ export function initChuongTrinh() {
       if (doc) openInlinePdf(doc.url, pdfBtn.dataset.ctkhTitle || doc.name, doc.name);
       return;
     }
+    const loaiBtn = e.target.closest('[data-ctkh-loai]');
+    if (loaiBtn) {
+      const loai = loaiBtn.getAttribute('data-ctkh-loai');
+      if (openLoai.has(loai)) openLoai.delete(loai);
+      else openLoai.add(loai);
+      paint();
+      return;
+    }
     const toggle = e.target.closest('[data-ctkh-toggle]');
     if (!toggle) return;
     const id = toggle.dataset.ctkhToggle;
@@ -153,10 +277,21 @@ export function initChuongTrinh() {
     else open.add(id);
     paint();
   });
+  pane?.addEventListener('change', (e) => {
+    if (e.target.id === 'chk_ctptno') {
+      layerOn = e.target.checked;
+      setCtptnoVisible(layerOn);
+    }
+    if (e.target.classList?.contains('ctkh-ward-filter')) {
+      wardFilter = e.target.value;
+      paint();
+    }
+  });
   document.getElementById('layerSearch')?.addEventListener('input', () => {
     if (document.body.classList.contains('plan-ctkh')) paint();
   });
   document.addEventListener('qh:program-tab', () => paint());
   paint();
   loadRows();
+  loadHousing();
 }

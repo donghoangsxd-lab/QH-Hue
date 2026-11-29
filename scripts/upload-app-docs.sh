@@ -95,23 +95,36 @@ ensure_chrome() {
 }
 
 upload_chuong_trinh() {
-  local s1372 s3474 dir
-  s1372=$(remote_size docs/1372-QD-UBND.pdf)
-  s3474=$(remote_size docs/3474-QD-UBND.pdf)
-  if [[ "$s1372" == "2890860" && "$s3474" == "586311" ]]; then
-    echo "skip docs/1372-QD-UBND.pdf $s1372"
-    echo "skip docs/3474-QD-UBND.pdf $s3474"
+  local specs=(
+    "1372-QD-UBND.pdf|docs/1372-QD-UBND.pdf|2890860"
+    "3474-QD-UBND.pdf|docs/3474-QD-UBND.pdf|586311"
+    "3474-QD-UBND-thuyet-minh.pdf|docs/3474-QD-UBND-thuyet-minh.pdf|1486295"
+    "3474-QD-UBND-ban-do-minh-hoa.pdf|docs/3474-QD-UBND-ban-do-minh-hoa.pdf|6848512"
+  )
+  local spec file object bytes remote missing=0
+  for spec in "${specs[@]}"; do
+    IFS='|' read -r file object bytes <<<"$spec"
+    remote=$(remote_size "$object")
+    if [[ "$remote" == "$bytes" ]]; then
+      echo "skip $object $remote"
+    else
+      missing=1
+    fi
+  done
+  if [[ "$missing" == "0" ]]; then
     return
   fi
   ensure_chrome
-  local npm_dir
+  local npm_dir dir
   npm_dir=$(mktemp -d)
   npm install --prefix "$npm_dir" puppeteer-core@24.15.0
   dir=$(mktemp -d)
   PUPPETEER_CORE="$npm_dir/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js" \
     node "$root/scripts/fetch-chuong-trinh-pdf.mjs" "$dir"
-  put_pdf "$dir/1372-QD-UBND.pdf" docs/1372-QD-UBND.pdf 2890860
-  put_pdf "$dir/3474-QD-UBND.pdf" docs/3474-QD-UBND.pdf 586311
+  for spec in "${specs[@]}"; do
+    IFS='|' read -r file object bytes <<<"$spec"
+    put_pdf "$dir/$file" "$object" "$bytes"
+  done
   rm -rf "$dir" "$npm_dir"
 }
 

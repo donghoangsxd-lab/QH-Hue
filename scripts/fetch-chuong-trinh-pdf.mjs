@@ -20,6 +20,16 @@ const jobs = [
     name: '3474-QD-UBND.pdf',
     bytes: 586311,
     url: 'https://sxd.hue.gov.vn/review/?id=MTU1ODM4fFRUVERU0&fileName=00.00.H57-3474-QD-UBND-2025-PL3_signed.pdf'
+  },
+  {
+    name: '3474-QD-UBND-thuyet-minh.pdf',
+    bytes: 1486295,
+    url: 'https://sxd.hue.gov.vn/review/?id=MTU1ODM5fFRUVERU0&fileName=%C4%90i%E1%BB%81u%20ch%E1%BB%89nh%20ch%C6%B0%C6%A1ng%20tr%C3%ACnh%20ph%C3%A1t%20tri%E1%BB%83n%20nh%C3%A0%20%E1%BB%9F%20th%C3%A0nh%20ph%E1%BB%91%20Hu%E1%BA%BF%20%C4%91%E1%BA%BFn%20n%C4%83m%202030.pdf'
+  },
+  {
+    name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
+    bytes: 6848512,
+    url: 'https://sxd.hue.gov.vn/review/?id=MTU1ODQwfFRUVERU0&fileName=Ph%E1%BB%A5%20l%E1%BB%A5c%20b%E1%BA%A3n%20%C4%91%E1%BB%93%20minh%20h%E1%BB%8Da%20v%E1%BB%8B%20tr%C3%AD%20khu%20v%E1%BB%B1c%20d%E1%BB%B1%20ki%E1%BA%BFn%20ph%C3%A1t%20tri%E1%BB%83n%20nh%C3%A0%20%E1%BB%9F%20theo%20d%E1%BB%B1%20%C3%A1n.pdf'
   }
 ];
 

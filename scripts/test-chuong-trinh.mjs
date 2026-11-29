@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  barePlace, placesOf, rowsForPlace, setChuyenTiepRows, wardProgramHtml, statusLabel
+  barePlace, placesOf, rowsForPlace, setChuyenTiepRows, setNhaORows, wardProgramHtml, wardNhaOHtml, statusLabel
 } from '../public/js/chuongTrinhCore.js';
 
 const raw = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd1372-chuyen-tiep.json', import.meta.url), 'utf8'));
@@ -59,10 +59,44 @@ assert.equal(statusLabel(''), '—');
 
 const ui = fs.readFileSync(new URL('../public/js/chuongTrinh.js', import.meta.url), 'utf8');
 assert.match(ui, /Thiếu Phụ lục 1, 2/);
-assert.match(ui, /Khu vực phát triển nhà ở \/ chỉ tiêu m² sàn: chờ Thuyết minh/);
+assert.match(ui, /Chỉ tiêu m² sàn là toàn thành phố/);
+assert.match(ui, /QĐ 2759\/2024/);
+assert.match(ui, /QĐ 2579\/QĐ-UBND/);
+assert.match(ui, /3474-QD-UBND-thuyet-minh\.pdf/);
+assert.match(ui, /3474-QD-UBND-ban-do-minh-hoa\.pdf/);
+assert.match(ui, /bytes: 1486295/);
+assert.match(ui, /bytes: 6848512/);
+
+const nha = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd3474-khu-vuc.json', import.meta.url), 'utf8')).rows;
+const chi = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd3474-chi-tieu.json', import.meta.url), 'utf8')).rows;
+assert.equal(nha.length, 215);
+assert.equal(chi.length, 39);
+assert.equal(nha.filter(row => row.nguon === 'Phụ lục II').length, 202);
+assert.equal(nha.filter(row => String(row.nguon).startsWith('Phụ lục I mục')).length, 13);
+assert.equal(nha.filter(row => row.loai_nha_o.startsWith('Nhà ở thương mại')).length, 155);
+assert.equal(nha.filter(row => row.loai_nha_o === 'Nhà ở xã hội').length, 40);
+assert.equal(nha.filter(row => row.loai_nha_o.startsWith('Nhà ở phục vụ tái định cư')).length, 7);
+const total = chi.find(row => row.loai_nha_o === 'Tổng toàn thành phố' && row.don_vi === 'm² sàn');
+assert.equal(Number(total.gia_tri), 18507613);
+const m2 = chi.find(row => row.nhom_chi_tieu === 'Diện tích nhà ở bình quân' && row.loai_nha_o === 'Toàn thành phố');
+assert.equal(Number(m2.gia_tri), 33);
+const matched = nha.filter(row => row.confidence === 'high' || row.confidence === 'medium');
+assert.ok(matched.length > 0);
+assert.ok(matched.every(row => row.match_id && row.match_source));
+assert.ok(nha.every(row => ['', 'high', 'medium'].includes(row.confidence)));
+const la = nha.find(row => row.ten_khu_vuc.includes('Lã Lã'));
+assert.equal(la.confidence, 'high');
+assert.equal(la.match_source, 'invest-sheet');
+setNhaORows(nha);
+const nhaCard = wardNhaOHtml('Phường Mỹ Thượng');
+assert.match(nhaCard, /CT phát triển nhà ở/);
+assert.match(nhaCard, /khu vực/);
+assert.equal(wardNhaOHtml('Xã A Lưới 5'), '');
 assert.match(ui, /2814\/QĐ-UBND/);
 assert.match(ui, /Chuyển tiếp đến khi có CT mới theo NĐ 35\/2026/);
 assert.equal(fs.existsSync(new URL('../public/docs/1372-QD-UBND.pdf', import.meta.url)), false);
 assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND.pdf', import.meta.url)), false);
+assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND-thuyet-minh.pdf', import.meta.url)), false);
+assert.equal(fs.existsSync(new URL('../public/docs/3474-QD-UBND-ban-do-minh-hoa.pdf', import.meta.url)), false);
 
 console.log('test-chuong-trinh: ok', rows.length);

@@ -12,7 +12,7 @@ import {
   columnMode, isDvhcBrowse, isDothiBrowse, ensureAdminTab, selectDvhcName, getSelectedDvhcNames
 } from './chuyenNganh.js';
 import { escapeHtml, ico, fmtNum } from './utils.js';
-import { wardProgramHtml, chuyenTiepLoaded, rowsReady } from './chuongTrinhCore.js';
+import { wardProgramHtml, wardNhaOHtml, chuyenTiepLoaded, nhaOLoaded, rowsReady, nhaReady } from './chuongTrinhCore.js';
 
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const KM_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -298,12 +298,18 @@ export function openAdminInfoCard(payload, ev) {
   document.body.appendChild(el);
   infoEl = el;
   const attachProgram = () => {
-    if (infoEl !== el || el.querySelector('.ctkh-ward')) return;
-    const html = wardProgramHtml(data.title);
-    if (html) el.insertAdjacentHTML('beforeend', html);
+    if (infoEl !== el) return;
+    if (!el.querySelector('[data-ctkh-do-thi]')) {
+      const html = wardProgramHtml(data.title);
+      if (html) el.insertAdjacentHTML('beforeend', html);
+    }
+    if (!el.querySelector('[data-ctkh-nha]')) {
+      const html = wardNhaOHtml(data.title);
+      if (html) el.insertAdjacentHTML('beforeend', html);
+    }
   };
-  if (chuyenTiepLoaded()) attachProgram();
-  else rowsReady.then(attachProgram);
+  if (chuyenTiepLoaded() && nhaOLoaded()) attachProgram();
+  else Promise.all([rowsReady, nhaReady]).then(attachProgram);
   const x = ev?.clientX ?? 80;
   const y = ev?.clientY ?? 80;
   clampBox(el, x, y);
