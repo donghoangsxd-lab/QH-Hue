@@ -263,9 +263,12 @@ export function initLegendPanel() {
       || 'dvhc';
     const hanhchinh = axisNow === 'hanhchinh';
     // Trục A: ưu tiên bộ chú giải theo tab Hành chính / Đô thị.
+    // Rời A: bỏ prefer URBAN/DVHC — #chk_urban mặc định checked dễ kéo chú giải đô thị sang QH756.
     if (hanhchinh) {
       if (adminTab === 'dothi') prefer = 'URBAN';
       else if (adminTab === 'dvhc') prefer = 'DVHC';
+    } else if (prefer === 'URBAN' || prefer === 'DVHC') {
+      prefer = null;
     }
     const visible = new Set();
     tabs.forEach(t => {
@@ -285,12 +288,14 @@ export function initLegendPanel() {
     // Pane URBAN/DVHC không luôn có chip [data-legend-set]: vẫn hiện qua data-legend-pane.
     host.querySelectorAll('[data-legend-pane="DVHC"], [data-legend-pane="URBAN"]').forEach((p) => {
       const set = p.dataset.legendPane;
-      const show = visible.has(set) || (hanhchinh && prefer === set);
+      const show = hanhchinh && (visible.has(set) || prefer === set);
       p.hidden = !show;
       if (show) visible.add(set);
     });
     if (prefer && visible.has(prefer)) selectSet(prefer);
-    else if (!visible.has(active)) selectSet([...visible][0]);
+    else if (!visible.has(active) || ((active === 'URBAN' || active === 'DVHC') && !hanhchinh)) {
+      selectSet([...visible][0]);
+    }
     const symbols = visible.size > 0;
     const land = anyOn(LAND);
     const hatang = axisNow === 'hatang';
