@@ -6635,7 +6635,7 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .cad-qh > .pls-head { flex: none; padding: 6px 8px 2px; margin: 0; }
 .cad-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 3px;
   flex: none;
   padding: 2px 8px 0;

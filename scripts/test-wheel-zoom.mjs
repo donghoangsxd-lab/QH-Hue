@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import {
-  wheelNotches, wheelPixels, classifyWheel, notchZoom, trackZoom, snapZoom, NOTCH_PX, TRACK_PX_PER_LEVEL
+  wheelNotches, wheelPixels, classifyWheel, notchZoom, trackZoom, snapZoom,
+  takeBurstSteps, clampTrackBurst, NOTCH_PX, TRACK_PX_PER_LEVEL, BURST_MAX_LEVELS
 } from '../public/js/wheelZoom.js';
 
 function assert(cond, msg) {
@@ -66,6 +67,22 @@ let z = 12;
 for (let i = 0; i < 5; i++) z = notchZoom(z, 1, snap);
 assert(z === 17, `năm nấc liền ${z}`);
 
+assert(BURST_MAX_LEVELS === 3, 'trần cử chỉ');
+let burst = 0;
+let accepted = 0;
+for (let i = 0; i < 10; i++) {
+  const took = takeBurstSteps(burst, 1);
+  burst = took.pending;
+  accepted += took.add;
+}
+assert(accepted === 3 && burst === 3, `lăn dài chỉ lấy 3 cấp (${accepted}/${burst})`);
+assert(takeBurstSteps(3, 1).add === 0, 'hết ngân sách');
+const reverse = takeBurstSteps(3, -1);
+assert(reverse.add === -1 && reverse.pending === -1, 'đổi chiều mở cử chỉ mới');
+assert(clampTrackBurst(12, 18) === 15, 'trackpad kẹp +3');
+assert(clampTrackBurst(12, 8) === 9, 'trackpad kẹp -3');
+assert(clampTrackBurst(12, 13.5) === 13.5, 'trackpad trong hạn');
+
 const mapJs = readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
 const planJs = readFileSync(new URL('../public/js/planMap.js', import.meta.url), 'utf8');
 const viewJs = readFileSync(new URL('../public/js/phanTich3d.js', import.meta.url), 'utf8');
@@ -76,6 +93,8 @@ assert(viewJs.includes('bindDeckNotchZoom('), 'cửa sổ 3D chưa gắn');
 assert(viewJs.includes('scrollZoom: false'), 'deck vẫn tự zoom theo sigmoid');
 assert(viewJs.includes('touchZoom: true'), 'pinch chạm 3D bị tắt');
 assert(wheelJs.includes('scrollWheelZoom.disable'), 'chưa tắt handler bánh xe của Leaflet');
+assert(wheelJs.includes('BURST_MAX_LEVELS'), 'thiếu trần cử chỉ lăn');
+assert(wheelJs.includes('takeBurstSteps'), 'thiếu takeBurstSteps');
 assert(!readFileSync(new URL('../public/js/localAdjust.js', import.meta.url), 'utf8').includes('bindNotchZoom'), 'đụng zoomSnap 0.25');
 assert(!readFileSync(new URL('../public/js/scanGeoref.js', import.meta.url), 'utf8').includes('bindNotchZoom'), 'đụng bản đồ georef');
 

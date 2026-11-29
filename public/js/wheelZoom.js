@@ -3,13 +3,33 @@
 // (Linux Chrome = devicePixelRatio, macOS = 3×, còn lại 2×) rồi đưa qua sigmoid trong
 // _performZoom, nên một nấc lúc +1 lúc +2 và một vòng xoay nhanh bị nén.
 // Mặc định: mỗi sự kiện nấc chuột = đúng 1 cấp (không nhân theo |deltaY| lớn).
-// deltaY pixel dưới NOTCH_PX, hoặc ctrl/meta (pinch trackpad), giữ tỉ lệ
-// TRACK_PX_PER_LEVEL px = 1 mức và không làm tròn giữa chừng.
+// Một cử chỉ lăn dài (nấc hoặc trackpad) tối đa BURST_MAX_LEVELS cấp; nghỉ BURST_IDLE_MS
+// mới mở ngân sách mới. deltaY dưới NOTCH_PX / pinch (ctrl|meta) giữ tỉ lệ TRACK_PX_PER_LEVEL.
 
 export const NOTCH_PX = 40;
 export const TRACK_PX_PER_LEVEL = 100;
 export const NOTCH_FLUSH_MS = 50;
 export const TRACK_SNAP_MS = 180;
+export const BURST_MAX_LEVELS = 3;
+export const BURST_IDLE_MS = 280;
+
+/** Cộng `incoming` (±) vào ngân sách cử chỉ `pending`; đổi chiều thì bắt đầu cử chỉ mới. */
+export function takeBurstSteps(pending, incoming, maxLevels = BURST_MAX_LEVELS) {
+  const step = Number(incoming) || 0;
+  if (!step || !(maxLevels > 0)) return { add: 0, pending: pending || 0 };
+  let used = Number(pending) || 0;
+  if (used && Math.sign(used) !== Math.sign(step)) used = 0;
+  const room = maxLevels - Math.abs(used);
+  if (room <= 0) return { add: 0, pending: used };
+  const add = Math.sign(step) * Math.min(Math.abs(step), room);
+  return { add, pending: used + add };
+}
+
+/** Kẹp zoom trackpad trong ±maxLevels quanh mốc đầu cử chỉ. */
+export function clampTrackBurst(anchor, next, maxLevels = BURST_MAX_LEVELS) {
+  if (!Number.isFinite(anchor) || !Number.isFinite(next) || !(maxLevels > 0)) return next;
+  return Math.min(anchor + maxLevels, Math.max(anchor - maxLevels, next));
+}
 
 export function wheelPixels(e) {
   const dy = Number(e && e.deltaY) || 0;
@@ -112,9 +132,21 @@ export function bindNotchZoom(map) {
   const el = map.getContainer();
   el.dataset.notchZoom = '1';
   let acc = 0;
+  let burst = 0;
   let flushTimer = 0;
   let snapTimer = 0;
+  let burstTimer = 0;
+  let trackAnchor = null;
   let point = null;
+
+  function armBurstIdle() {
+    if (burstTimer) clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => {
+      burstTimer = 0;
+      burst = 0;
+      trackAnchor = null;
+    }, BURST_IDLE_MS);
+  }
 
   function flush() {
     flushTimer = 0;
@@ -130,6 +162,7 @@ export function bindNotchZoom(map) {
 
   function snapIdle() {
     snapTimer = 0;
+    trackAnchor = null;
     const next = snapZoom(liveZoom(map), limitsOf(map));
     if (Math.abs(next - map.getZoom()) < 1e-6) return;
     commitZoom(map, point, next, false);
@@ -145,7 +178,16 @@ export function bindNotchZoom(map) {
         clearTimeout(snapTimer);
         snapTimer = 0;
       }
-      acc += kind.steps;
+      trackAnchor = null;
+      if (burst && Math.sign(kind.steps) !== Math.sign(burst)) {
+        burst = 0;
+        acc = 0;
+      }
+      const took = takeBurstSteps(burst, kind.steps);
+      burst = took.pending;
+      armBurstIdle();
+      if (!took.add) return;
+      acc += took.add;
       if (flushTimer) clearTimeout(flushTimer);
       flushTimer = setTimeout(flush, NOTCH_FLUSH_MS);
       return;
@@ -155,8 +197,12 @@ export function bindNotchZoom(map) {
       clearTimeout(flushTimer);
       flush();
     }
-    const next = trackZoom(liveZoom(map), kind.pixels, limitsOf(map));
+    const cur = liveZoom(map);
+    if (trackAnchor == null) trackAnchor = cur;
+    const raw = trackZoom(cur, kind.pixels, limitsOf(map));
+    const next = clampTrackBurst(trackAnchor, raw);
     commitZoom(map, point, next, true);
+    armBurstIdle();
     if (snapTimer) clearTimeout(snapTimer);
     snapTimer = setTimeout(snapIdle, TRACK_SNAP_MS);
   }, { passive: false, capture: true });
@@ -166,7 +212,10 @@ export function bindDeckNotchZoom(el, getState, setZoom) {
   if (!el || el._deckNotchZoom) return;
   el._deckNotchZoom = true;
   let acc = 0;
+  let burst = 0;
   let timer = 0;
+  let burstTimer = 0;
+  let trackAnchor = null;
 
   function state() {
     return getState() || { zoom: 0 };
@@ -187,12 +236,30 @@ export function bindDeckNotchZoom(el, getState, setZoom) {
     setZoom(zoom);
   }
 
+  function armBurstIdle() {
+    if (burstTimer) clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => {
+      burstTimer = 0;
+      burst = 0;
+      trackAnchor = null;
+    }, BURST_IDLE_MS);
+  }
+
   el.addEventListener('wheel', (e) => {
     e.preventDefault();
     e.stopPropagation();
     const kind = classifyWheel(e);
     if (kind.kind === 'notch') {
-      acc += kind.steps;
+      trackAnchor = null;
+      if (burst && Math.sign(kind.steps) !== Math.sign(burst)) {
+        burst = 0;
+        acc = 0;
+      }
+      const took = takeBurstSteps(burst, kind.steps);
+      burst = took.pending;
+      armBurstIdle();
+      if (!took.add) return;
+      acc += took.add;
       if (timer) clearTimeout(timer);
       const drain = () => {
         timer = 0;
@@ -216,7 +283,10 @@ export function bindDeckNotchZoom(el, getState, setZoom) {
         acc = 0;
       }
     }
-    apply(trackZoom(state().zoom, kind.pixels, limits()));
+    const cur = state().zoom;
+    if (trackAnchor == null) trackAnchor = cur;
+    apply(clampTrackBurst(trackAnchor, trackZoom(cur, kind.pixels, limits())));
+    armBurstIdle();
   }, { capture: true, passive: false });
 
   const s0 = state();

@@ -5,9 +5,9 @@
 // Menu «Xem thông tin lô đất quy hoạch»: các cấp có lô tại điểm bấm; bấm thẳng mục mở cấp chi tiết nhất.
 // Menu thửa / lô QH: chuyển sang B. Quy hoạch, bật đúng cấp, thẻ thửa/lô (thửa không mở brief đồ án — một thửa có thể giao nhiều đồ án).
 // Tra lô trước khi đóng bảng thửa: đóng bảng trả lớp đang xem lúc trước và có thể gỡ đúng lô dưới điểm bấm.
-// Droplist đang ở lớp quy hoạch: bảng thửa đặt góc trái (4 trang QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500).
+// Droplist đang ở lớp quy hoạch: bảng thửa đặt góc trái (5 trang QHTP 756/QĐ, QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500).
 // Bấm một trang thì bật đúng lớp đó (tắt các lớp quy hoạch khác), giữ khung nhìn; không gắn brief một đồ án.
-// Nút Phân tích QH của đo diện tích mở cùng 4 trang trên polygon vùng đo.
+// Nút Phân tích QH của đo diện tích mở cùng 5 trang trên polygon vùng đo.
 // Droplist Hệ thống đô thị giữ popup tại thửa.
 import { map, WARD_BOUNDS_EVENT, openLotPopup } from './mapEngine.js';
 import { state } from './state.js';
@@ -30,7 +30,7 @@ import { planLevelOf } from './generalPlan.js';
 import { pickPlanningLot } from './qhpkOverlap.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
-import { qh756LotAt } from './qh756SddLayer.js';
+import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -130,6 +130,7 @@ let wardClip = null;
 let wardClipSig = '';
 
 const PLAN_TABS = [
+  { id: 'qh756', name: 'QHTP', scale: '756/QĐ' },
   { id: 'qhc25', name: 'QHC', scale: '1/25.000' },
   { id: 'qhc10', name: 'QHC', scale: '1/10.000' },
   { id: 'qhpk', name: 'QHPK', scale: '1/2.000' },
@@ -759,6 +760,7 @@ const QHPK_NOTE = 'Cắt hình học thửa với lô các đồ án QHPK 1/2.00
 
 function planPage(id, geometry, recorded, place) {
   const w = planPlace(place);
+  if (id === 'qh756') return parcelQh756Html(geometry, recorded, place);
   if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, place);
   if (id === 'qhct') return parcelQhctHtml(geometry, recorded, place);
   const note = place === 'lot'
@@ -885,7 +887,7 @@ export function closeMeasurePlan() {
 
 /**
  * ring: vòng polygon đo [[lng, lat], …] đã khép.
- * Mở bảng góc trái với 4 cấp như bảng thửa. Đổi hình đo thì mapEngine gọi closeMeasurePlan.
+ * Mở bảng góc trái với 5 cấp như bảng thửa. Đổi hình đo thì mapEngine gọi closeMeasurePlan.
  */
 export function openMeasurePlan(ring, targetMap) {
   if (!targetMap || !ring || ring.length < 4) return;
@@ -940,7 +942,7 @@ const PLAN_CHOICES = [
 
 /** Menu «Xem thông tin quy hoạch»: luôn đủ năm cấp (kể cả khi điểm không có lô). */
 export const PLAN_INFO_CHOICES = [
-  { id: 'qh756', label: 'QH thành phố 756' },
+  { id: 'qh756', label: 'QHTP (756)' },
   { id: 'qhc25', label: 'QHC 1/25.000' },
   { id: 'qhc10', label: 'QHC 1/10.000' },
   { id: 'qhpk', label: 'QHPK 1/2.000' },
@@ -1207,7 +1209,7 @@ async function fillPlan(own, btn, box, busy, task) {
 
 const QHPK_BUSY = 'Đang tải lô quy hoạch các đồ án quanh thửa…';
 
-// Droplist Hệ thống đô thị: một nút đối chiếu đồ án đã nạp (các lớp quy hoạch dùng bảng 4 trang)
+// Droplist Hệ thống đô thị: một nút đối chiếu đồ án đã nạp (các lớp quy hoạch dùng bảng 5 trang)
 function showParcelPlan(own, content, btn, shapeP, props) {
   const box = content.querySelector('.cad-plan');
   const recorded = Number(props.a);

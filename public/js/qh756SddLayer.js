@@ -6,6 +6,7 @@ import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
 import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
+import { analyzeParcelZones, parcelZonesHtml, planPlace } from './planLandStats.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
@@ -190,6 +191,56 @@ export async function qh756LotAt(latlng) {
     } catch { /* bỏ feature lỗi */ }
   }
   return best ? lotOf(best) : null;
+}
+
+function featArea(f) {
+  const n = Number(f?.properties?.area);
+  if (n > 0) return n;
+  try { return turf.area(turf.feature(f.geometry)); } catch { return Number.POSITIVE_INFINITY; }
+}
+
+/**
+ * Đối chiếu hình thửa/vùng đo với lớp SDĐ QH tỉnh (QĐ 756).
+ * Lô nhỏ hơn ưu tiên khi chồng (cùng quy ước qh756LotAt).
+ */
+export async function parcelQh756Html(geometry, recorded, place) {
+  const w = planPlace(place);
+  try { await load(); } catch (err) {
+    throw new Error(err?.message || 'Không tải được lớp QHTP (756)');
+  }
+  const feats = (fc?.features || [])
+    .filter(f => f?.geometry)
+    .slice()
+    .sort((a, b) => featArea(b) - featArea(a));
+  const res = analyzeParcelZones(geometry, feats, (f) => {
+    const p = f.properties || {};
+    const ma = String(p.layer || p.ma || '').trim().toUpperCase();
+    const ten = tenOf(ma, p.ten);
+    const label = ma && ten && ten !== ma ? `${ma} · ${ten}` : (ten || ma || 'Lô QHTP');
+    return {
+      label,
+      color: colorOf(ma),
+      key: '',
+      name: ma || ten,
+      sub: ma && ten !== ma ? ma : '',
+      desc: '',
+      file: 'QHTP (756/QĐ)'
+    };
+  });
+  return {
+    html: parcelZonesHtml(res, recorded, {
+      title: 'Thông tin quy hoạch:',
+      unit: 'lô',
+      cover: 'Thuộc lô QHTP (756/QĐ)',
+      none: 'Ngoài lớp SDĐ QĐ 756',
+      empty: `${w.it} chưa nằm trong lô sử dụng đất QHTP (756/QĐ).`,
+      partsHead: 'Loại đất theo QĐ 756',
+      place,
+      compact: place !== 'measure',
+      note: 'Quy hoạch thành phố Huế theo Quyết định 756/QĐ-UBND · lớp sử dụng đất mã tỉnh. Đối chiếu cả khi lớp đang tắt.'
+    }),
+    shapes: res.shapes
+  };
 }
 
 function tipHtml(f) {
