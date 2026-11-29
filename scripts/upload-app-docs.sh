@@ -99,7 +99,7 @@ upload_chuong_trinh() {
     "1372-QD-UBND.pdf|docs/1372-QD-UBND.pdf|2890860"
     "3474-QD-UBND.pdf|docs/3474-QD-UBND.pdf|586311"
     "3474-QD-UBND-thuyet-minh.pdf|docs/3474-QD-UBND-thuyet-minh.pdf|1486295"
-    "3474-QD-UBND-ban-do-minh-hoa.pdf|docs/3474-QD-UBND-ban-do-minh-hoa.pdf|6848512"
+    "3474-QD-UBND-ban-do-minh-hoa.pdf|docs/3474-QD-UBND-ban-do-minh-hoa.pdf|14360817"
   )
   local spec file object bytes remote missing=0
   for spec in "${specs[@]}"; do

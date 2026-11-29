@@ -28,7 +28,7 @@ const jobs = [
   },
   {
     name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
-    bytes: 6848512,
+    bytes: 14360817,
     url: 'https://sxd.hue.gov.vn/review/?id=MTU1ODQwfFRUVERU0&fileName=Ph%E1%BB%A5%20l%E1%BB%A5c%20b%E1%BA%A3n%20%C4%91%E1%BB%93%20minh%20h%E1%BB%8Da%20v%E1%BB%8B%20tr%C3%AD%20khu%20v%E1%BB%B1c%20d%E1%BB%B1%20ki%E1%BA%BFn%20ph%C3%A1t%20tri%E1%BB%83n%20nh%C3%A0%20%E1%BB%9F%20theo%20d%E1%BB%B1%20%C3%A1n.pdf'
   }
 ];

@@ -25,7 +25,7 @@ export const CTKH_PDF = {
   qd3474map: {
     url: '/gcs/docs/3474-QD-UBND-ban-do-minh-hoa.pdf',
     name: '3474-QD-UBND-ban-do-minh-hoa.pdf',
-    bytes: 6848512
+    bytes: 14360817
   }
 };
 

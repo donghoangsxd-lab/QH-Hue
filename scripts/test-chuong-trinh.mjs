@@ -65,7 +65,7 @@ assert.match(ui, /QĐ 2579\/QĐ-UBND/);
 assert.match(ui, /3474-QD-UBND-thuyet-minh\.pdf/);
 assert.match(ui, /3474-QD-UBND-ban-do-minh-hoa\.pdf/);
 assert.match(ui, /bytes: 1486295/);
-assert.match(ui, /bytes: 6848512/);
+assert.match(ui, /bytes: 14360817/);
 
 const nha = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd3474-khu-vuc.json', import.meta.url), 'utf8')).rows;
 const chi = JSON.parse(fs.readFileSync(new URL('../public/data/chuong-trinh/qd3474-chi-tieu.json', import.meta.url), 'utf8')).rows;
