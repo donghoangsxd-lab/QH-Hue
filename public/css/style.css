@@ -1494,8 +1494,16 @@ body.compare-on .map-title-split { display: inline-flex; }
   background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--r-sm);
 }
 #sketchStrokeWeight.sketch-weight[hidden] { display: none !important; }
-.leaflet-interactive.sketch-edge { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.85)); cursor: pointer; }
-.leaflet-interactive.sketch-picked { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.95)); }
+/* Nét phác thảo interactive:false nên không có .leaflet-interactive — bắt path.sketch-shape */
+path.sketch-shape.sketch-edge,
+.leaflet-interactive.sketch-edge {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.85));
+  cursor: pointer;
+}
+path.sketch-shape.sketch-picked,
+.leaflet-interactive.sketch-picked {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.95));
+}
 /* Bỏ ô focus đen của trình duyệt khi click chọn nét phác thảo / chữ / núm đỉnh */
 .leaflet-container .leaflet-drawToolPane-pane path.leaflet-interactive:focus,
 .leaflet-container .leaflet-drawToolPane-pane path:focus,
@@ -2023,7 +2031,10 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
   max-width: 36%;
   min-width: 72px;
 }
-#layerMain[data-active="quyhoach"] .view-switch { display: none !important; }
+/* B/E/F: không HT/QH — chừa chỗ droplist + ô tìm. */
+#layerMain[data-active="quyhoach"] .view-switch,
+#layerMain[data-active="kientruc"] .view-switch,
+#layerMain[data-active="dautu"] .view-switch { display: none !important; }
 #adminTabs[hidden],
 #levelHostQh[hidden] { display: none !important; }
 .view-switch { display: flex; flex: 0 0 auto; border: 1px solid var(--axis-chip-border); border-radius: var(--r-sm); overflow: hidden; }
@@ -6738,6 +6749,18 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .cad-card.pp-collapsed .lp-head { padding-right: 0; border-bottom: 0; }
 .cad-card.pp-collapsed .lp-sub,
 .cad-card.pp-collapsed .lp-phase { display: none; }
+.cad-card.pp-collapsed .lp-title {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  display: block; -webkit-line-clamp: unset; line-clamp: unset;
+}
+.lp-area { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-muted); font-weight: 600; }
+.leaflet-tooltip.cad-tip {
+  background: #fff; color: #0f172a; border: 1px solid rgba(15, 23, 42, 0.18);
+  border-radius: 4px; padding: 4px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-size: 12px; line-height: 1.35; white-space: normal; max-width: 280px;
+}
+.leaflet-tooltip.cad-tip::before { display: none; }
+.leaflet-tooltip.cad-tip b { font-weight: 700; }
 .cad-tab {
   display: flex;
   flex-direction: column;
