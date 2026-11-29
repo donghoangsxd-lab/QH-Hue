@@ -10,7 +10,10 @@
       "overrides": [],
       "priority": 1,
       "catalogScheme": "qhc-hue-2045",
-      "scale": 25000
+      "scale": 25000,
+      "decision": "108/QĐ-TTg",
+      "decisionDate": "2024-01-26",
+      "authority": "Thủ tướng Chính phủ"
     },
     {
       "slug": "qhc-do-thi-trung-tam-thua-thien-hue-1-10-000-9406ec72",
@@ -21,7 +24,10 @@
       "overrides": [],
       "priority": 1,
       "catalogScheme": "qhc-trung-tam",
-      "scale": 10000
+      "scale": 10000,
+      "decision": "108/QĐ-TTg",
+      "decisionDate": "2024-01-26",
+      "authority": "Thủ tướng Chính phủ"
     },
     {
       "slug": "qhc-tt-phu-loc-19e96a86",
@@ -713,6 +719,8 @@
         "type": "xa",
         "code": "kim-long"
       },
+      "decision": "2022/QĐ-UBND",
+      "decisionDate": "2025-06-30",
       "authority": "UBND Thành phố Huế",
       "taskDecision": "1394/QĐ-UBND",
       "taskDecisionDate": "2022-06-11"
@@ -1453,7 +1461,10 @@
       "area": {
         "type": "xa",
         "code": "chan-may-lang-co"
-      }
+      },
+      "decision": "2143/QĐ-UBND",
+      "decisionDate": "2024-08-09",
+      "authority": "UBND tỉnh"
     },
     {
       "slug": "qhpk-xay-dung-khu-du-lich-nghi-duong-thuong-mai-dich-vu-vui-08dff2d3",

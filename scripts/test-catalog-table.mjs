@@ -1,13 +1,13 @@
 import assert from 'assert';
 import {
   planRowsFromCatalog, planRowsFromSoTay, schemePickOptions, investRowsFromItems, filterCatalogRows,
-  filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
+  pairStatsFromPlanRows, filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, planYearOf, matchCatalogWard, resolvePlanWards,
   docsStatusOfCatalogProject, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
   mergeSoTayEdits, nextDccbId, newAdjustId
 } from '../public/js/catalogTableCore.js';
-import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog } from '../public/js/soTayMatch.js';
+import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes } from '../public/js/soTayMatch.js';
 import { WARD_NAMES } from '../public/js/facetStore.js';
 
 assert.equal(filterKeyFromMapLevel('qhpk'), 'QHPK');
@@ -16,6 +16,25 @@ assert.equal(filterKeyFromMapLevel('qhc25'), 'QHC');
 assert.equal(filterKeyFromMapLevel('urban'), '');
 
 assert.ok(foldPlanName('QHPK phường Hương Hồ').includes('huong'));
+assert.ok(foldPlanName('QHPKXD Các điểm du lịch phân tán thuộc KKT CM-LC').includes('chan'));
+assert.ok(foldPlanName('QHPKXD Các điểm du lịch phân tán thuộc KKT CM-LC').includes('kinh'));
+assert.ok(
+  nameScore(
+    'QHPKXD Các điểm du lịch phân tán thuộc KKT CM-LC',
+    'QHPK Các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô'
+  ) >= 0.99
+);
+assert.equal(mapIdOf('http://gissonganh.hue.gov.vn/geditor.aspx?mapid=22827'), 22827);
+assert.ok(foldPlanName('QHPK Khu A - ĐTM An Vân Dương').split(' ').includes('a'));
+assert.equal(zoneLetter('Điều chỉnh QHPK Khu B - Đô thị mới An Vân Dương'), 'b');
+assert.equal(zoneLetter('QHPK Khu A - ĐTM An Vân Dương'), 'a');
+assert.equal(
+  nameScore('Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương', 'QHPK Khu B - ĐTM An Vân Dương'),
+  0
+);
+assert.ok(
+  nameScore('Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương', 'QHPK Khu A - ĐTM An Vân Dương') > 0.7
+);
 assert.ok(nameScore('QHPK phường Hương Hồ', 'QHPK phường Hương Hồ') >= 0.99);
 assert.ok(nameScore('QHCTXD (tỷ lệ 1/2000) Đàn Nam Giao', 'QHCT Đàn Nam Giao và vùng phụ cận') >= 0.55);
 assert.equal(areaScore(170, 170), 1);
@@ -290,6 +309,133 @@ const forced = matchSoTayToCatalog(
 assert.equal(forced.matches.get('TH.A.001')?.project?.tenQH, 'QHPK Khu vực An Cựu');
 assert.equal(forced.matches.get('TH.A.001')?.forced, true);
 
+const avd = matchSoTayToCatalog(
+  [
+    { ma: 'TH.B.019', ten: 'Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương', cap: 'QHPK' },
+    { ma: 'TH.B.020', ten: 'Điều chỉnh QHPK Khu B - Đô thị mới An Vân Dương', cap: 'QHPK' },
+    { ma: 'TH.B.021', ten: 'Điều chỉnh QHPK Khu C - Đô thị mới An Vân Dương', cap: 'QHPK' }
+  ],
+  [
+    { tenQH: 'QHPK Khu A - ĐTM An Vân Dương' },
+    { tenQH: 'QHPK Khu B - ĐTM An Vân Dương' },
+    { tenQH: 'QHPK Khu C - ĐTM An Vân Dương (2024)' }
+  ]
+);
+assert.equal(avd.matches.get('TH.B.019')?.project?.tenQH, 'QHPK Khu A - ĐTM An Vân Dương');
+assert.equal(avd.matches.get('TH.B.020')?.project?.tenQH, 'QHPK Khu B - ĐTM An Vân Dương');
+assert.equal(avd.matches.get('TH.B.021')?.project?.tenQH, 'QHPK Khu C - ĐTM An Vân Dương (2024)');
+
+assert.equal(qdKey('432/QĐ-UBND'), '432');
+const byQd = matchSoTayToCatalog(
+  [{ ma: 'TH.B.019', ten: 'Tên lệch Khu A', cap: 'QHPK', quyetDinh: '432/QĐ-UBND' }],
+  [{ tenQH: 'QHPK Khu A - ĐTM An Vân Dương', quyetDinh: '432/QĐ-UBND' }]
+);
+assert.equal(byQd.matches.get('TH.B.019')?.qd, true);
+assert.equal(byQd.matches.get('TH.B.019')?.project?.tenQH, 'QHPK Khu A - ĐTM An Vân Dương');
+
+const byMap = matchSoTayToCatalog(
+  [{
+    ma: 'PL.B.014',
+    ten: 'QHPKXD Các điểm du lịch phân tán thuộc KKT CM-LC',
+    cap: 'QHPK',
+    quyetDinh: '2143/QĐ-UBND',
+    linkGis: 'http://gissonganh.hue.gov.vn/geditor.aspx?mapid=22827'
+  }],
+  [{
+    tenQH: 'QHPK Các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô',
+    level: 'QHPK',
+    mapid: 22827,
+    boundary: { type: 'Point', coordinates: [0, 0] }
+  }]
+);
+assert.equal(byMap.matches.get('PL.B.014')?.mapid, true);
+assert.equal(
+  byMap.matches.get('PL.B.014')?.project?.tenQH,
+  'QHPK Các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô'
+);
+
+assert.ok(foldPlanName('QHPKXD KCN La Sơn').includes('cong'));
+assert.ok(
+  nameScore('QHPKXD KCN La Sơn', 'QHPK Khu công nghiệp La Sơn') >= 0.99
+);
+assert.ok(
+  nameScore(
+    'Điều chỉnh QHPK Khu trung tâm Văn hóa phía Tây Nam TP Huế',
+    'QHPK TT Văn hóa Tây Nam'
+  ) >= 0.55
+);
+const liveNoMapid = enrichCatalogWithSchemes(
+  [{ tenQH: 'QHPK Đô thị Bắc Hương Long (2025)', slug: 'qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41' }],
+  [{ slug: 'qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41', name: 'QHPK Đô thị Bắc Hương Long (2025)', mapid: 23929, decision: '2022/QĐ-UBND' }]
+);
+assert.equal(liveNoMapid[0].mapid, 23929);
+assert.equal(liveNoMapid[0].quyetDinh, '2022/QĐ-UBND');
+const three = matchSoTayToCatalog(
+  [
+    { ma: 'PX.B.011', ten: 'QHPK Khu đô thị phía Bắc (Hương Long, Kim Long, An Hòa)', cap: 'QHPK', quyetDinh: '2022/QĐ-UBND', linkGis: 'http://gissonganh.hue.gov.vn/geditor.aspx?mapid=23929' },
+    { ma: 'PL.B.016', ten: 'QHPKXD KCN La Sơn', cap: 'QHPK', quyetDinh: '2806/QĐ-UBND', linkGis: 'https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23943' },
+    { ma: 'TH.B.003', ten: 'Điều chỉnh QHPK Khu trung tâm Văn hóa phía Tây Nam TP Huế', cap: 'QHPK', quyetDinh: '2454/QĐ-UBND', linkGis: 'https://gissonganh.hue.gov.vn/geditor.aspx?mapid=19550' }
+  ],
+  enrichCatalogWithSchemes(
+    [
+      { tenQH: 'QHPK Đô thị Bắc Hương Long (2025)', slug: 'qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41', boundary: { type: 'Point', coordinates: [0, 0] } },
+      { tenQH: 'QHPK Khu công nghiệp La Sơn', slug: 'qhpk-khu-cong-nghiep-la-son-ac1fa391', boundary: { type: 'Point', coordinates: [0, 0] } },
+      { tenQH: 'QHPK TT Văn hóa Tây Nam', slug: '2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6', boundary: { type: 'Point', coordinates: [0, 0] } }
+    ],
+    [
+      { slug: 'qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41', name: 'QHPK Đô thị Bắc Hương Long (2025)', mapid: 23929, decision: '2022/QĐ-UBND' },
+      { slug: 'qhpk-khu-cong-nghiep-la-son-ac1fa391', name: 'QHPK Khu công nghiệp La Sơn', mapid: 23943, decision: '2806/QĐ-UBND' },
+      { slug: '2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6', name: 'QHPK TT Văn hóa Tây Nam', mapid: 19550, decision: '2454/QĐ-UBND' }
+    ]
+  )
+);
+assert.equal(three.matches.get('PX.B.011')?.project?.tenQH, 'QHPK Đô thị Bắc Hương Long (2025)');
+assert.equal(three.matches.get('PL.B.016')?.project?.tenQH, 'QHPK Khu công nghiệp La Sơn');
+assert.equal(three.matches.get('TH.B.003')?.project?.tenQH, 'QHPK TT Văn hóa Tây Nam');
+
+const dual = matchSoTayToCatalog(
+  [{
+    ma: 'TH.A.012',
+    ten: 'Quy hoạch chung đô thị Thừa Thiên Huế đến năm 2045, tầm nhìn đến năm 2065',
+    cap: 'QHC',
+    quyetDinh: '108/QĐ-TTg',
+    mapTenQH: 'QHC đô thị Thừa Thiên Huế 1/25.000',
+    mapTenQHs: [
+      'QHC đô thị Thừa Thiên Huế 1/25.000',
+      'QHC đô thị trung tâm Thừa Thiên Huế 1/10.000'
+    ]
+  }],
+  [
+    { tenQH: 'QHC đô thị Thừa Thiên Huế 1/25.000', level: 'QHC', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHC đô thị trung tâm Thừa Thiên Huế 1/10.000', level: 'QHC', boundary: { type: 'Point', coordinates: [0, 0] } }
+  ]
+);
+assert.equal(dual.matches.get('TH.A.012')?.forced, true);
+assert.equal(dual.orphans.length, 0);
+
+const gisAdopt = matchSoTayToCatalog(
+  [
+    { ma: 'TH.C.132', ten: 'QHCT Trồng rừng ngập mặn Rú Chá', cap: 'QHCT', mapTenQH: 'QHCT Trồng rừng ngập mặn Rú Chá' },
+    { ma: 'TH.C.133', ten: 'QHCT Khu dịch vụ bãi tắm Thuận An', cap: 'QHCT', mapTenQH: 'QHCT Khu dịch vụ bãi tắm Thuận An' }
+  ],
+  [
+    { tenQH: 'QHCT Trồng rừng ngập mặn Rú Chá', level: 'QHCT', boundary: { type: 'Point', coordinates: [0, 0] } },
+    { tenQH: 'QHCT Khu dịch vụ bãi tắm Thuận An', level: 'QHCT', boundary: { type: 'Point', coordinates: [0, 0] } }
+  ]
+);
+assert.equal(gisAdopt.matches.get('TH.C.132')?.forced, true);
+assert.equal(gisAdopt.matches.get('TH.C.133')?.forced, true);
+
+const pairDemo = pairStatsFromPlanRows([
+  { status: 'du', matched: true, hasBoundary: true },
+  { status: 'thieu', matched: true, hasBoundary: true },
+  { status: 'chi_so_tay', matched: false, hasBoundary: false },
+  { status: 'chi_ban_do', matched: false, hasBoundary: true }
+]);
+assert.equal(pairDemo.paired, 2);
+assert.equal(pairDemo.sheetUnpaired, 1);
+assert.equal(pairDemo.mapUnpaired, 1);
+
 // Ghi ngược chi_ban_do: thêm mã mới + mapTenQH → không còn orphan «ABC».
 const adoptEdits = mergeSoTayEdits(sheet, {
   projects: [{
@@ -347,6 +493,13 @@ assert.equal(
   displayNameForTenQH('QHPK Khu A An Van Duong'),
   'Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương'
 );
+const { withLevelPrefix } = await import('../public/js/projectNames.js');
+assert.equal(
+  withLevelPrefix('QHPK', 'Điều chỉnh QHPK Khu A - Đô thị mới An Vân Dương'),
+  'QHPK Điều chỉnh Khu A - Đô thị mới An Vân Dương'
+);
+assert.equal(withLevelPrefix('QHPK', 'QHPK Khu D - An Vân Dương (2025)'), 'QHPK Khu D - An Vân Dương (2025)');
+assert.equal(withLevelPrefix('QHPK', 'phường Kim Long'), 'QHPK phường Kim Long');
 assert.equal(decisionYearForTenQH('QHPK Khu A An Van Duong'), 2017);
 assert.equal(decisionYearForTenQH('qhpk-khu-a'), 2017);
 

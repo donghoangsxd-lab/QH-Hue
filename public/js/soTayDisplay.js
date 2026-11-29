@@ -35,7 +35,7 @@ export function rebuildSoTayDisplayFromPlanRows(rows) {
     if (!key) continue;
     const ten = String(r.name || '').trim();
     const year = yearOfRow(r);
-    const mapKeys = [...keysOf(key), ...keysOf(r.slug), ...keysOf(r.fullName)];
+    const mapKeys = [...keysOf(key), ...keysOf(r.slug), ...keysOf(r.fullName), ...keysOf(r.short)];
     if (ten) {
       for (const k of mapKeys) byMapKey.set(k, ten);
     }
@@ -64,6 +64,16 @@ export function displayNameForTenQH(tenQH) {
   const s = String(tenQH || '').trim();
   if (!s) return '';
   return byMapKey.get(s) || byMapKey.get(s.toLowerCase()) || '';
+}
+
+/** Tra tên sổ tay theo tenQH / tên rút / slug đồ án trên bản đồ. */
+export function displayNameOfProject(p) {
+  if (!p) return '';
+  for (const raw of [p.name, p.full, p.short, p.slug, p.tenQH]) {
+    const hit = displayNameForTenQH(raw);
+    if (hit) return hit;
+  }
+  return '';
 }
 
 /** Năm phê duyệt từ bảng tổng hợp (sổ tay); null nếu chưa khớp / thiếu ngày. */

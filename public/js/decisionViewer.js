@@ -18,7 +18,7 @@ let viewerPdfBlob = '';
 export const DECISION_MAX_BYTES = PDF_ADMIN_MAX_BYTES;
 export const PROPOSE_MAX_BYTES = PDF_USER_MAX_BYTES;
 const ASSIGN_HINT = 'PDF tối đa 10 MB: chọn file để xem trước. Link chỉ nhận trang/PDF mở được ngay trong khung (từ chối link phải mở tab mới). Chỉ gán sau khi chấp nhận.';
-const PROPOSE_HINT = 'Có thể gửi cùng lúc Quyết định, Quy định quản lý và Thuyết minh; mỗi file tối đa 2 MB. Bắt buộc có Quyết định. Xem trước rồi bấm «Gửi chờ duyệt».';
+const PROPOSE_HINT = 'Kéo thả PDF vào khung này, hoặc bấm «Chọn PDF». Có thể gửi Quyết định (bắt buộc), Quy định quản lý và Thuyết minh; mỗi file tối đa 2 MB. Xem trước rồi bấm «Gửi chờ duyệt».';
 const PROPOSE_SLOTS = [
   { id: 'phe-duyet', label: 'Quyết định phê duyệt', required: true },
   { id: 'quy-dinh', label: 'Quy định quản lý', required: false },
@@ -152,7 +152,7 @@ async function postJson(action, body, auth = true) {
 function proposeSlotsHtml() {
   return PROPOSE_SLOTS.map(slot => `<div class="propose-slot" data-propose-slot="${slot.id}">
       <span class="propose-slot-label">${slot.label}${slot.required ? ' *' : ''}</span>
-      <button type="button" data-propose-filepick data-propose-role="${slot.id}">Chọn PDF ≤ 2 MB</button>
+      <button type="button" class="propose-file-btn" data-propose-pick="${slot.id}">Chọn PDF ≤ 2 MB</button>
       <button type="button" data-propose-preview data-propose-role="${slot.id}" disabled>Xem</button>
       <span class="propose-slot-file" data-propose-file="${slot.id}">Chưa chọn</span>
     </div>`).join('');
@@ -161,7 +161,7 @@ function proposeSlotsHtml() {
 function ensureViewer() {
   let el = document.getElementById('decisionView');
   // Khung cũ (thiếu data-decision-frame / 3 ô propose) phải tạo lại.
-  if (el && (!el.querySelector('[data-decision-frame]') || !el.querySelector('[data-propose-slots]'))) {
+  if (el && (!el.querySelector('[data-decision-frame]') || !el.querySelector('[data-propose-pick]'))) {
     el.remove();
     el = null;
   }
@@ -219,15 +219,16 @@ function ensureViewer() {
   el.querySelector('[data-decision-filepick]').addEventListener('click', () => { if (current) pickFile(current); });
   el.querySelector('[data-decision-commit]').addEventListener('click', () => { if (current) commit(current); });
   el.querySelector('[data-propose-slots]').addEventListener('click', (e) => {
-    const pick = e.target.closest('[data-propose-filepick]');
+    const pick = e.target.closest('[data-propose-pick]');
     if (pick && current) {
-      pickPropose(current, pick.dataset.proposeRole || 'phe-duyet');
+      pickPropose(current, pick.getAttribute('data-propose-pick') || 'phe-duyet');
       return;
     }
     const prev = e.target.closest('[data-propose-preview]');
     if (prev && current) showProposePreview(current, prev.dataset.proposeRole || 'phe-duyet');
   });
   el.querySelector('[data-propose-commit]').addEventListener('click', () => { if (current) submitPropose(current); });
+  bindProposeDrop(el);
   el.querySelector('[data-proposal-slots]').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-proposal-view]');
     if (btn && current) loadProposalPreview(current, btn.dataset.proposalView || '');
@@ -247,6 +248,38 @@ function ensureViewer() {
     if (e.detail !== 'decision' && !el.hidden) closeDecision();
   });
   return el;
+}
+
+function proposePdfFromDrop(dt) {
+  const list = dt && dt.files ? [...dt.files] : [];
+  return list.find(f => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) || null;
+}
+
+function bindProposeDrop(el) {
+  const proposeOn = () => !el.querySelector('[data-decision-propose]')?.hidden;
+  const over = (e) => {
+    if (!proposeOn() || !current) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    el.classList.add('is-drop');
+  };
+  el.addEventListener('dragenter', over);
+  el.addEventListener('dragover', over);
+  el.addEventListener('dragleave', (e) => {
+    if (!el.contains(e.relatedTarget)) el.classList.remove('is-drop');
+  });
+  el.addEventListener('drop', (e) => {
+    el.classList.remove('is-drop');
+    if (!proposeOn() || !current) return;
+    e.preventDefault();
+    const file = proposePdfFromDrop(e.dataTransfer);
+    if (!file) {
+      showToast('Chỉ nhận file PDF (tối đa 2 MB).', 'error');
+      return;
+    }
+    const slot = e.target.closest?.('[data-propose-slot]');
+    previewPropose(current, file, (slot && slot.dataset.proposeSlot) || 'phe-duyet');
+  });
 }
 
 function showMode(el, mode) {
@@ -438,7 +471,10 @@ function paintProposeSlots(el, t) {
   });
   const btn = form.querySelector('[data-propose-commit]');
   const ready = !!(pendingPropose['phe-duyet'] && t && pendingPropose['phe-duyet'].key === t.key);
-  if (btn) btn.disabled = !ready;
+  if (btn) {
+    btn.disabled = !ready;
+    btn.title = ready ? 'Gửi hồ sơ chờ admin duyệt' : 'Chọn PDF Quyết định phê duyệt trước';
+  }
 }
 
 function showProposePreview(t, role) {
@@ -547,7 +583,7 @@ export function openPropose(t) {
   const form = el.querySelector('[data-decision-propose]');
   form.querySelector('[data-propose-review]').textContent = PROPOSE_HINT;
   paintProposeSlots(el, t);
-  showFrame(el, '', 'Chọn PDF Quyết định (bắt buộc); có thể thêm Quy định quản lý và Thuyết minh. Mỗi file tối đa 2 MB.');
+  showFrame(el, '', 'Kéo thả PDF vào khung, hoặc bấm «Chọn PDF». Quyết định bắt buộc; Quy định quản lý và Thuyết minh tùy chọn. Mỗi file tối đa 2 MB.');
   announceFloat('decision');
 }
 
@@ -639,7 +675,9 @@ function ensureFileInput() {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'application/pdf,.pdf';
-  input.hidden = true;
+  input.className = 'decision-file-input';
+  input.setAttribute('aria-hidden', 'true');
+  input.tabIndex = -1;
   input.addEventListener('change', () => {
     const file = input.files && input.files[0];
     const t = pickTarget;
@@ -759,7 +797,11 @@ async function previewFile(t, file) {
 }
 
 async function previewPropose(t, file, role) {
-  if (isAdmin() || busyOf(t) || t.proposal) return;
+  if (isAdmin()) return;
+  if (busyOf(t) || (t && t.proposal)) {
+    showToast(t.proposal ? 'Đồ án đang có hồ sơ chờ duyệt.' : 'Đang gửi hồ sơ, đợi xong rồi chọn file khác.', 'info');
+    return;
+  }
   const id = String(role || 'phe-duyet');
   if (!PROPOSE_SLOTS.some(s => s.id === id)) return;
   const el = ensureViewer();

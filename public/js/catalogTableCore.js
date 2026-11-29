@@ -414,6 +414,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       docsScore: docs.score,
       note: notes.join(' · '),
       zoomKey,
+      short: names.tenRutGon || '',
       slug: p?.slug || '',
       maDoAn: item.ma,
       quyetDinh: item.quyetDinh || '',
@@ -687,6 +688,19 @@ export function catalogStatusStats(rows) {
   return { byStatus: by, byLevel, total: (rows || []).length };
 }
 
+/** Pair sổ tay ↔ bản đồ: đã có ranh, dòng sổ tay chưa ranh, đồ án map ngoài sổ tay. */
+export function pairStatsFromPlanRows(rows) {
+  let paired = 0;
+  let sheetUnpaired = 0;
+  let mapUnpaired = 0;
+  for (const r of rows || []) {
+    if (r.status === 'chi_ban_do') mapUnpaired += 1;
+    else if (r.matched && r.hasBoundary) paired += 1;
+    else sheetUnpaired += 1;
+  }
+  return { paired, sheetUnpaired, mapUnpaired };
+}
+
 /**
  * Số đồ án theo 40 phường/xã, tách QHC / QHPK / QHCT (cột chồng).
  * Đồ án nhiều phường được đếm ở mỗi phường; đồ án không gán được → unmatched.
@@ -861,6 +875,12 @@ export function mergeSoTayEdits(items, edits) {
       sheetNguon: String(raw.sheetNguon || 'admin').trim(),
       ghiChu: String(raw.ghiChu || 'Thêm bởi admin').trim()
     };
+    const mapTenQH = String(raw.mapTenQH || '').trim();
+    if (mapTenQH) next.mapTenQH = mapTenQH;
+    const extras = Array.isArray(raw.mapTenQHs)
+      ? raw.mapTenQHs.map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+    if (extras.length) next.mapTenQHs = extras;
     if (byMa.has(ma)) {
       const cur = byMa.get(ma);
       Object.assign(cur, next, { children: cur.children?.length ? cur.children : next.children });
@@ -904,6 +924,10 @@ export function mergeSoTayEdits(items, edits) {
     const tenQH = String(row?.tenQH || '').trim();
     const parent = byMa.get(ma);
     if (parent && tenQH) parent.mapTenQH = tenQH;
+    const extras = Array.isArray(row?.tenQHs)
+      ? row.tenQHs.map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+    if (parent && extras.length) parent.mapTenQHs = extras;
   }
   // Admin sửa tên / PX / QĐ / DT / dân số trên dòng sổ tay hiện có (không đụng file tĩnh).
   for (const row of pack.patches || []) {

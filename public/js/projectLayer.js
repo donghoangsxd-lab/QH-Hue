@@ -32,9 +32,9 @@ import { openOrAssign, openAssign, openDecision, openPropose, openProposalReview
 import { openLayerPick, paintLayerDecisions, layerIdOfName } from './layerDecisions.js';
 import { dossierAdjustments, adjustmentSiteCount, refreshAdjustLayer, ADJUST_LAYER_KEY, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
 import { pickDecisionCite } from './decisionCite.js';
-import { namesOfProject } from './projectNames.js';
+import { namesOfProject, withLevelPrefix } from './projectNames.js';
 import { consumeCatalogLinkPick } from './catalogLinkPick.js';
-import { displayNameForTenQH, decisionYearForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
+import { displayNameForTenQH, displayNameOfProject, decisionYearForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { isSchemeArchived, SOTAY_VALIDITY_EVENT } from './schemeValidity.js';
 import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
@@ -1851,20 +1851,16 @@ function layersHtml(p, idx, projectOn, admin) {
   return `<div class="project-layers">${body}${search}</div>`;
 }
 
-/** Tên dòng danh sách: ưu tiên tên sổ tay (alias); tiền tố cấp trước tên — không nhân đôi nếu đã có. */
+/** Tên dòng danh sách: đúng tên sổ tay khi đã pair; không thêm tiền tố cấp. */
 function listLabelOf(p) {
-  const alias = displayNameForTenQH(p?.name || p?.full || '');
-  const raw = String(alias || p?.short || p?.name || '').trim();
-  const key = String(p?.level || '').toUpperCase();
-  const prefix = key === 'QHC' || key === 'QHPK' || key === 'QHCT' ? key : '';
-  if (!prefix || !raw) return raw;
-  if (new RegExp(`^${prefix}(?![A-Za-z])`, 'i').test(raw)) return raw;
-  return `${prefix} ${raw}`;
+  const alias = displayNameOfProject(p);
+  if (alias) return alias;
+  return withLevelPrefix(p?.level, String(p?.short || p?.name || '').trim());
 }
 
-/** Tooltip / nhãn ranh: tên sổ tay nếu đã gắn. */
+/** Tooltip / nhãn ranh: tên sổ tay nếu đã pair. */
 function outlineLabelOf(p) {
-  return displayNameForTenQH(p?.name) || String(p?.full || p?.name || '').trim();
+  return displayNameOfProject(p) || String(p?.full || p?.name || '').trim();
 }
 
 /** Làm mới nhãn list + tooltip ranh sau khi Admin sửa/gán sổ tay (không tải lại GeoJSON). */

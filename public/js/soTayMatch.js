@@ -20,14 +20,77 @@ export function foldPlanName(value) {
     .replace(/\bqhc xd\b/g, 'qhc')
     .replace(/\bqhpkxd\b/g, 'qhpk')
     .replace(/\bqh\s*tmb\b/g, 'qhtmb')
+    .replace(/\bkkt\b/g, 'kinh te')
+    .replace(/\bcm\s*[-–]?\s*lc\b/g, 'chan may lang co')
+    .replace(/\bcmlc\b/g, 'chan may lang co')
+    .replace(/\bdtm\b/g, 'do thi moi')
+    .replace(/\bkcn\b/g, 'cong nghiep')
+    .replace(/\btt\b/g, 'trung')
     .replace(/\b(1\s*\/\s*2\.?000|1\s*\/\s*500|1\s*\/\s*10\.?000|1\s*\/\s*25\.?000)\b/g, ' ')
+    .replace(/\b(19|20)\d{2}\b/g, ' ')
     .replace(/\b(ty le|tyle)\b/g, ' ')
     .replace(/\b(quy hoach phan khu|quy hoach chi tiet|quy hoach chung|dieu chinh)\b/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const toks = s.split(' ').filter((t) => t && !STOP.has(t) && t.length > 1);
+  const toks = s.split(' ').filter((t) => t && !STOP.has(t) && (t.length > 1 || /^[a-z]$/.test(t)));
   return toks.join(' ');
+}
+
+/** mapid trong linkGis / ghi chú sổ tay («mapid=22827»). */
+export function mapIdOf(value) {
+  const m = String(value || '').match(/mapid\s*=\s*(\d+)/i)
+    || String(value || '').match(/[?&]mapid=(\d+)/i);
+  return m ? Number(m[1]) : null;
+}
+
+function projectMapId(p) {
+  if (!p) return null;
+  const n = Number(p.mapid);
+  if (Number.isFinite(n) && n > 0) return n;
+  return mapIdOf(p.linkGis) || mapIdOf(p.ghiChu);
+}
+
+/**
+ * Gắn mapid / QĐ từ schemes.json vào entry catalog live (API thường thiếu mapid).
+ * Không đổi tenQH — chỉ bổ sung trường để ghép sổ tay.
+ */
+export function enrichCatalogWithSchemes(catalog, schemes) {
+  const list = Array.isArray(catalog) ? catalog : [];
+  const rows = Array.isArray(schemes) ? schemes : [];
+  if (!list.length || !rows.length) return list;
+  const bySlug = new Map();
+  const byName = new Map();
+  for (const s of rows) {
+    if (!s) continue;
+    const slug = String(s.slug || s.catalogScheme || '').trim();
+    const name = String(s.name || '').trim();
+    if (slug) bySlug.set(slug, s);
+    if (name) byName.set(name, s);
+  }
+  return list.map((p) => {
+    if (!p || !p.tenQH) return p;
+    const hit = bySlug.get(String(p.slug || '').trim()) || byName.get(String(p.tenQH).trim());
+    if (!hit) return p;
+    const mapid = Number(hit.mapid);
+    const decision = hit.decision || hit.quyetDinh || '';
+    const next = { ...p };
+    if (Number.isFinite(mapid) && mapid > 0 && !projectMapId(p)) next.mapid = mapid;
+    if (decision && !projectQdKey(p)) {
+      next.quyetDinh = decision;
+      if (!next.decision) next.decision = decision;
+    }
+    return next;
+  });
+}
+
+/** Khu A/B/C… trong tên QHPK — không ghép chéo An Vân Dương A với B. */
+export function zoneLetter(value) {
+  const s = deaccent(value);
+  const m = s.match(/\bkhu\s+([a-z])\b/)
+    || s.match(/\b(?:qhpk|qhct|qhc)\s+([a-z])\b/)
+    || s.match(/\b([a-z])\s*[-–]\s*(?:dtm|do thi)/);
+  return m ? m[1] : '';
 }
 
 export function tokenSet(folded) {
@@ -35,6 +98,9 @@ export function tokenSet(folded) {
 }
 
 export function nameScore(a, b) {
+  const za = zoneLetter(a);
+  const zb = zoneLetter(b);
+  if (za && zb && za !== zb) return 0;
   const fa = foldPlanName(a);
   const fb = foldPlanName(b);
   if (!fa || !fb) return 0;
@@ -65,6 +131,24 @@ export function areaScore(haA, haB) {
   return 0;
 }
 
+/** Số quyết định («432/QĐ-UBND» → «432»). Trùng số mới được dùng để ghép. */
+export function qdKey(value) {
+  const s = String(value || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toUpperCase();
+  const m = s.match(/(\d+)\s*\/\s*QD/);
+  return m ? m[1] : '';
+}
+
+function projectQdKey(p) {
+  if (!p) return '';
+  const d = p.decision;
+  return qdKey(p.quyetDinh)
+    || qdKey(typeof d === 'string' ? d : (d && d.name))
+    || qdKey(p.decisionCite);
+}
+
 export function levelCompatible(sheetCap, webLevel) {
   const a = String(sheetCap || '').toUpperCase();
   const b = String(webLevel || '').toUpperCase();
@@ -85,20 +169,106 @@ export function matchSoTayToCatalog(sheetItems, catalogProjects, opts = {}) {
   const used = new Set();
   const matches = new Map();
 
-  // Admin gán ranh thủ công (mapTenQH) — ưu tiên tuyệt đối trước ghép tên tự động.
+  const forcedKeysOf = (item) => {
+    const keys = [];
+    const push = (raw) => {
+      const s = String(raw || '').trim();
+      if (s && !keys.includes(s)) keys.push(s);
+    };
+    push(item?.mapTenQH);
+    for (const extra of Array.isArray(item?.mapTenQHs) ? item.mapTenQHs : []) push(extra);
+    return keys;
+  };
+
+  // Admin / seed gán ranh (mapTenQH, có thể nhiều lớp GIS cùng một đồ án).
   for (const item of sheetItems || []) {
-    const forced = String(item?.mapTenQH || '').trim();
-    if (!forced) continue;
-    const idx = projects.findIndex((p) => p.tenQH === forced || p.slug === forced);
-    if (idx < 0) continue;
+    const keys = forcedKeysOf(item);
+    if (!keys.length) continue;
+    for (const forced of keys) {
+      const idx = projects.findIndex((p, i) => !used.has(i) && (p.tenQH === forced || p.slug === forced));
+      if (idx < 0) continue;
+      if (!matches.has(item.ma)) {
+        matches.set(item.ma, {
+          project: projects[idx],
+          score: 1,
+          nameScore: 1,
+          areaScore: null,
+          forced: true
+        });
+      }
+      used.add(idx);
+    }
+  }
+
+  // linkGis sổ tay có mapid trùng catalog (schemes / entry GIS).
+  const byMapId = new Map();
+  for (let i = 0; i < projects.length; i++) {
+    if (used.has(i)) continue;
+    const id = projectMapId(projects[i]);
+    if (id == null) continue;
+    if (!byMapId.has(id)) byMapId.set(id, []);
+    byMapId.get(id).push(i);
+  }
+  for (const item of sheetItems || []) {
+    if (matches.has(item.ma)) continue;
+    const id = mapIdOf(item.linkGis) || mapIdOf(item.ghiChu);
+    if (id == null) continue;
+    const idxs = (byMapId.get(id) || []).filter((i) => !used.has(i));
+    if (idxs.length !== 1) continue;
+    const idx = idxs[0];
+    if (!levelCompatible(item.cap, opts.levelOf?.(projects[idx]) || projects[idx].level)) continue;
     matches.set(item.ma, {
       project: projects[idx],
       score: 1,
       nameScore: 1,
       areaScore: null,
-      forced: true
+      mapid: true
     });
     used.add(idx);
+  }
+
+  const sheetByQd = new Map();
+  for (const item of sheetItems || []) {
+    if (matches.has(item.ma)) continue;
+    const k = qdKey(item.quyetDinh);
+    if (!k) continue;
+    if (!sheetByQd.has(k)) sheetByQd.set(k, []);
+    sheetByQd.get(k).push(item);
+  }
+  const catByQd = new Map();
+  for (let i = 0; i < projects.length; i++) {
+    if (used.has(i)) continue;
+    const k = projectQdKey(projects[i]);
+    if (!k) continue;
+    if (!catByQd.has(k)) catByQd.set(k, []);
+    catByQd.get(k).push(i);
+  }
+  const takeQd = (item, idx) => {
+    if (matches.has(item.ma) || used.has(idx)) return false;
+    if (!levelCompatible(item.cap, opts.levelOf?.(projects[idx]) || projects[idx].level)) return false;
+    matches.set(item.ma, {
+      project: projects[idx],
+      score: 1,
+      nameScore: 1,
+      areaScore: null,
+      qd: true
+    });
+    used.add(idx);
+    return true;
+  };
+  for (const [k, group] of sheetByQd) {
+    const idxs = (catByQd.get(k) || []).filter((i) => !used.has(i));
+    const open = group.filter((it) => !matches.has(it.ma));
+    if (open.length === 1 && idxs.length === 1) {
+      takeQd(open[0], idxs[0]);
+      continue;
+    }
+    for (const it of open) {
+      const z = zoneLetter(it.ten);
+      if (!z) continue;
+      const hit = idxs.filter((i) => !used.has(i) && zoneLetter(projects[i].tenQH) === z);
+      if (hit.length === 1) takeQd(it, hit[0]);
+    }
   }
 
   const scored = [];

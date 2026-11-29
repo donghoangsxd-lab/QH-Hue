@@ -438,8 +438,8 @@ body.compare-on .map-title {
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  width: min(360px, calc(100% - var(--info-left) - var(--tb-btn) - 48px));
-  max-width: min(360px, 92vw);
+  width: fit-content;
+  max-width: min(52rem, calc(100% - var(--info-left) - var(--tb-btn) - 48px));
   max-height: min(56%, calc(100% - var(--info-top) - var(--info-bottom) - 48px));
   overflow: auto;
   box-sizing: border-box;
@@ -2431,6 +2431,20 @@ body[data-level="qhct"] .pl-group[data-level-group="QHCT"] > .pl-hrow > .pl-head
 .propose-slot-label { flex: 0 0 11em; font-size: var(--fs-xs); font-weight: 650; color: var(--text-main); }
 .propose-slot-file { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: var(--fs-xs); }
 .decision-propose [data-propose-commit] { border-color: var(--accent-orange); color: var(--accent-orange); font-weight: 650; }
+.propose-file-btn {
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--accent-orange); border-radius: var(--r-md);
+  background: var(--bg-input); color: var(--accent-orange);
+  font: inherit; font-size: var(--fs-xs); font-weight: 650;
+  padding: 4px 8px; cursor: pointer;
+}
+.propose-file-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.decision-file-input {
+  position: fixed; left: -100vw; top: 0; width: 1px; height: 1px;
+  opacity: 0; overflow: hidden; border: 0; padding: 0; margin: 0;
+  pointer-events: none;
+}
+.decision-view.is-drop { box-shadow: 0 0 0 2px var(--accent-orange), 0 12px 40px rgba(0, 0, 0, 0.45); }
 /* Neo phải, rộng A4; PDF/HTML qua iframe cố định [data-decision-frame] + blob */
 .decision-view {
   position: fixed; top: 8px; right: 8px; bottom: 8px; left: auto;
@@ -8754,7 +8768,8 @@ body.project-review.la-page #projectReviewHost {
     top: max(12px, calc(var(--info-top) + 8px)) !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    width: min(340px, calc(100vw - 32px)) !important;
+    width: fit-content !important;
+    max-width: min(92vw, calc(100vw - 32px)) !important;
     max-height: calc(100dvh - var(--info-top) - var(--info-bottom) - 48px);
     height: auto;
     overflow: auto;

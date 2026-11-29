@@ -20,8 +20,10 @@ import {
 } from './catalogLinkPick.js';
 import { rebuildSoTayDisplayFromPlanRows, setSoTayDisplayName, displayNameForTenQH } from './soTayDisplay.js';
 import { rebuildValidityFromPlanRows } from './schemeValidity.js';
+import { enrichCatalogWithSchemes } from './soTayMatch.js';
+import { schemeRecords } from './facetStore.js';
 import {
-  planRowsFromSoTay, investRowsFromItems, filterCatalogRows,
+  planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
@@ -1194,6 +1196,11 @@ function areaHaOfProject(p) {
   return m2 / 10000;
 }
 
+/** Catalog live + mapid/QĐ từ schemes.json để pair sổ tay (API thường thiếu mapid). */
+function catalogForPairing() {
+  return enrichCatalogWithSchemes(state.projectCatalog || [], schemeRecords());
+}
+
 async function ensureData() {
   if (source === 'plan') {
     if (!state.projectCatalog?.length) {
@@ -1202,7 +1209,7 @@ async function ensureData() {
       }
     }
     const sheet = await loadSoTay();
-    rowsCache = planRowsFromSoTay(sheet, state.projectCatalog, { areaHaOf: areaHaOfProject });
+    rowsCache = planRowsFromSoTay(sheet, catalogForPairing(), { areaHaOf: areaHaOfProject });
     return;
   }
   await ensureInvestCatalogLoaded();
@@ -1582,11 +1589,13 @@ function paintCharts() {
     const head = shown === all
       ? `<b>${all}</b> đồ án`
       : `<b>${shown}</b>/${all} đồ án`;
+    const pair = pairStatsFromPlanRows(rowsCache);
     sumEl.innerHTML = `${head} ·
+      <span class="catalog-sum-ok">${pair.paired} đã pair</span> ·
+      <span class="catalog-sum-muted">${pair.sheetUnpaired} sổ tay chưa pair</span> ·
+      <span class="catalog-sum-info">${pair.mapUnpaired} bản đồ chưa pair</span> ·
       <span class="catalog-sum-ok">${stats.byStatus.du} đủ</span> ·
-      <span class="catalog-sum-warn">${stats.byStatus.thieu} thiếu</span> ·
-      <span class="catalog-sum-muted">${stats.byStatus.chi_so_tay} chưa lên bản đồ</span> ·
-      <span class="catalog-sum-info">${stats.byStatus.chi_ban_do} ngoài sổ tay</span>`;
+      <span class="catalog-sum-warn">${stats.byStatus.thieu} thiếu</span>`;
   }
 
   const noteEl = $('catalogWardNote');
@@ -1852,7 +1861,7 @@ export function initCatalogTable() {
     }
     const prev = source;
     source = 'plan';
-    rowsCache = planRowsFromSoTay(soTayItems || [], state.projectCatalog || [], { areaHaOf: areaHaOfProject });
+    rowsCache = planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
     syncDisplayNamesFromRows();
     source = prev;
   }).catch(() => {});

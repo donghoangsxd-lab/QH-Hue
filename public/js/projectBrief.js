@@ -182,11 +182,12 @@ function shareLabel(share) {
   return `${ha(share.used)} ha · ${fmtPct(share.pct)}`;
 }
 
-/** Tên cạnh tem cấp: ưu tiên tên sổ tay; bỏ tiền tố trùng QHPK/QHCT. */
+/** Tên cạnh tem cấp: đúng tên sổ tay; GIS thì bỏ tiền tố trùng tem QHPK/QHCT. */
 function briefTitle(name) {
   const alias = displayNameForTenQH(name);
-  const split = splitProjectName(alias || name);
-  let title = alias || split.tenDayDu || split.tenRutGon || name;
+  if (alias) return alias;
+  const split = splitProjectName(name);
+  let title = split.tenDayDu || split.tenRutGon || name;
   title = String(title || '')
     .replace(/^Quy hoạch\s+(phân khu|chi tiết|chung)(\s+tỷ lệ\s+1\/[\d.]+)?\s+/i, '')
     .replace(/^(QHPK|QHCT|QHC)\b[\s.:–—-]*/i, '')

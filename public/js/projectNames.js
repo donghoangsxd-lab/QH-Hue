@@ -225,6 +225,22 @@ function buildShort(body, scale, shouted) {
   return clip(s);
 }
 
+/**
+ * Nhãn danh sách: một tiền tố cấp. Tên sổ tay kiểu «Điều chỉnh QHPK Khu A»
+ * không được thành «QHPK Điều chỉnh QHPK Khu A».
+ */
+export function withLevelPrefix(level, rawName) {
+  const raw = String(rawName || '').trim();
+  const prefix = String(level || '').toUpperCase();
+  if (!(prefix === 'QHC' || prefix === 'QHPK' || prefix === 'QHCT') || !raw) return raw;
+  if (new RegExp(`^${prefix}(?![A-Za-z])`, 'i').test(raw)) return raw;
+  const stripped = raw
+    .replace(new RegExp(`\\b${prefix}\\b[\\s.:–—_-]*`, 'gi'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${prefix} ${stripped || raw}`;
+}
+
 export function splitProjectName(raw) {
   const original = squash(raw);
   if (!original) return { tenDayDu: '', tenRutGon: '' };
