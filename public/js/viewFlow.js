@@ -59,10 +59,10 @@ function toolBlocksDetailLock() {
   return !!(state.sketchTool || state.adminDrawMode || state.isPickMode || state.activeMeasureType || state.isInspectMode);
 }
 
-/** Lớp Hệ thống đô thị đang xem rộng: click chi tiết (tem, lô, giao thông) nhường cho ranh và ký hiệu đô thị */
+/** Lớp Hệ thống đô thị đang xem rộng: click chi tiết (tem, lô, giao thông) nhường cho ranh và ký hiệu đô thị.
+ *  QH756 là lớp SDĐ mã tỉnh — bấm lô mở thẻ, không khóa theo zoom đô thị. */
 function isUrbanBrowseLevel() {
-  const lv = getLevel();
-  return lv === 'urban' || lv === 'qh756';
+  return getLevel() === 'urban';
 }
 
 export function detailClickLocked(m) {
