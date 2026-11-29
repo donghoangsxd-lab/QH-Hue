@@ -83,7 +83,8 @@ let failed = false;
 let nhaFailed = false;
 let wardFilter = '';
 let layerOn = false;
-const open = new Set();
+// Mở sẵn hai chương trình: chọn tab là thấy bảng chuyển tiếp và chỉ tiêu, không phải bấm thêm.
+const open = new Set(PROGRAMS.map((program) => program.id));
 const openLoai = new Set();
 
 const fmtVi = (value, digits = 0) => {
