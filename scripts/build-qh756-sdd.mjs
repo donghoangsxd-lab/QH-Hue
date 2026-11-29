@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as turf from '@turf/turf';
+import { qh756LandName } from '../public/js/qh756LandNames.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DXF = 'C:/Users/User/Desktop/WEBGIS/QH756.dxf';
@@ -61,34 +62,7 @@ function simplifyPolygon(polygons) {
 }
 
 function mainLabel(ma) {
-  const m = String(ma || '').toUpperCase();
-  const LABELS = {
-    RPH: 'Rừng phòng hộ',
-    RDD: 'Rừng đặc dụng',
-    RSX: 'Rừng sản xuất',
-    ONT: 'Đất ở nông thôn',
-    ODT: 'Đất ở đô thị',
-    CLN: 'Cây lâu năm',
-    LUA: 'Đất lúa',
-    LUC: 'Đất lúa nước',
-    NKH: 'Nông nghiệp khác',
-    NNL: 'Đất nông nghiệp',
-    NTD: 'Đất chưa sử dụng',
-    DGT: 'Đất giao thông',
-    DTL: 'Đất thủy lợi',
-    DDD: 'Đất chuyên dùng',
-    TMD: 'Thương mại dịch vụ',
-    SON: 'Đất sông',
-    MNC: 'Mặt nước chuyên dùng',
-    SKC: 'Đất sản xuất KD phi nông nghiệp',
-    SKN: 'Đất sản xuất KD',
-    SKS: 'Đất sản xuất KD',
-    CQP: 'Đất quốc phòng',
-    CAN: 'Đất an ninh',
-    CKS: 'Đất cơ sở',
-    CNT: 'Đất công trình',
-  };
-  return LABELS[m] || m;
+  return qh756LandName(ma) || String(ma || '').toUpperCase();
 }
 
 async function run() {
