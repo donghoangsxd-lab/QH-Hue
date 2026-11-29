@@ -2,7 +2,7 @@
 import { map } from './mapEngine.js';
 import { planMap, getViewMode } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
-import { withAssetVersion } from './assetVersion.js';
+import { withAssetVersion } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
