@@ -15,8 +15,9 @@ import { investLegendHtml } from './investLayer.js';
 import { paintAptLegendMarks } from './apartmentLayer.js';
 import { setUrbanClassFillOpacity } from './urbanAreaLayer.js';
 import { setDvhcClassFillOpacity } from './dvhcClassLayer.js';
+import { qh756LegendHtml } from './qh756SddLayer.js';
 
-const LEVEL_SET = { qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
+const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 
 // Kéo thanh trượt: số % đổi ngay, tô lại sau khi dừng kéo một nhịp (vẽ lại hàng nghìn lô mỗi bước rất nặng)
 const OPACITY_DELAY_MS = 80;
@@ -78,6 +79,9 @@ export function initLegendPanel() {
   const list = document.getElementById('parcelLegend');
   if (!list) return;
   renderTt16Legend(list);
+  const emptySlot = list.querySelector('.tt16-empty');
+  if (emptySlot) emptySlot.insertAdjacentHTML('beforebegin', qh756LegendHtml());
+  else list.insertAdjacentHTML('beforeend', qh756LegendHtml());
   renderRoadSections(document.getElementById('roadSections'));
   renderTrafficLegend(document.getElementById('roadNet10'), '10');
   renderTrafficLegend(document.getElementById('roadNet25'), '25');
@@ -90,22 +94,25 @@ export function initLegendPanel() {
   const search = document.getElementById('legendSearch');
   const toggle = document.getElementById('btnLegendFold');
   const host = document.getElementById('tabLegend') || list;
+  const searchable = () => !!LEGEND_SETS[active] || active === 'QH756';
   const showPane = () => {
     host.querySelectorAll('[data-legend-pane]').forEach(p => { p.hidden = p.dataset.legendPane !== active; });
-    const symbols = !!LEGEND_SETS[active];
+    const symbols = searchable();
     if (search) search.hidden = !symbols;
-    if (toggle) toggle.style.visibility = symbols ? '' : 'hidden';
+    if (toggle) toggle.style.visibility = LEGEND_SETS[active] ? '' : 'hidden';
   };
   showPane();
   const groupsOf = () => [...list.querySelectorAll(`[data-legend-pane="${active}"] .tt16-group`)];
+  const flatRowsOf = () => [...list.querySelectorAll(`[data-legend-pane="${active}"] > .tt16-row`)];
 
   const empty = list.querySelector('.tt16-empty');
   // Đang lọc thì mở mọi nhóm có kết quả; xóa từ khóa thì trả lại trạng thái thu / mở người dùng đã chọn
   let savedOpen = null;
   const applySearch = () => {
-    const q = LEGEND_SETS[active] ? fold(search?.value) : '';
+    const q = searchable() ? fold(search?.value) : '';
     const groups = groupsOf();
-    if (q && !savedOpen) savedOpen = groups.map(g => g.open);
+    const flat = flatRowsOf();
+    if (q && !savedOpen && groups.length) savedOpen = groups.map(g => g.open);
     let shown = 0;
     groups.forEach((g, i) => {
       let n = 0;
@@ -118,6 +125,11 @@ export function initLegendPanel() {
       if (q) g.open = n > 0;
       else if (savedOpen) g.open = savedOpen[i];
       shown += n;
+    });
+    flat.forEach((row) => {
+      const hit = !q || (row.dataset.search || '').includes(q);
+      row.hidden = !hit;
+      if (hit) shown++;
     });
     if (!q) savedOpen = null;
     if (empty) empty.hidden = !q || shown > 0;
@@ -201,12 +213,13 @@ export function initLegendPanel() {
   const SET_ON = {
     DVHC: ['chk_dvhc'],
     URBAN: ['chk_urban'],
+    QH756: ['chk_qh756'],
     QHC25: ['chk_qhc25', 'chk_gt25', 'chk_qhc25head'],
     QHC: ['chk_qhc10', 'chk_gt10', 'chk_qhc10head'],
     QHPK: ['chk_projects'],
     QHCT: ['chk_qhct']
   };
-  const LAND = ['chk_qhc25', 'chk_qhc10', 'chk_projects', 'chk_qhct', 'chk_parcel'];
+  const LAND = ['chk_qh756', 'chk_qhc25', 'chk_qhc10', 'chk_projects', 'chk_qhct', 'chk_parcel'];
   let sectorOn = false;
   let prefer = null;
   const selectSet = (set) => {
@@ -262,7 +275,8 @@ export function initLegendPanel() {
         if (set === 'DVHC') show = adminTab === 'dvhc';
         else if (set === 'URBAN') show = adminTab === 'dothi';
         else if (set !== 'SECTOR') show = false;
-      } else if (set === 'DVHC') {
+      } else if (set === 'DVHC' || set === 'URBAN') {
+        // Phân loại đô thị / phường·xã chỉ ở trục A — không để chk_urban lộ vào QH756.
         show = false;
       }
       t.hidden = !show;
@@ -307,7 +321,7 @@ export function initLegendPanel() {
     const display = document.querySelector('#tabLegend .legend-display');
     if (display) display.hidden = hatang || xahoi || dautu || hanhchinh || !land;
     // Trục A: ẩn ô tìm ký hiệu đất (không dùng bộ TT16).
-    if (search) search.hidden = hanhchinh || !LEGEND_SETS[active];
+    if (search) search.hidden = hanhchinh || !searchable();
     if (toggle) toggle.style.visibility = hanhchinh || !LEGEND_SETS[active] ? 'hidden' : '';
     const opLabel = document.querySelector('.lot-opacity-row label[for="lotOpacity"]');
     if (opLabel) opLabel.title = hanhchinh ? ADMIN_OPACITY_TIP : LOT_OPACITY_TIP;

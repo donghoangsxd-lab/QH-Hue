@@ -2871,6 +2871,26 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .tt16-group .tt16-row:hover { background: var(--axis-bg-hover); }
 .tt16-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt16-swatch { width: 28px; height: 14px; box-sizing: border-box; flex-shrink: 0; border: 1.3px solid; border-radius: 2px; background-color: rgba(15, 23, 42, 0.6); }
+/* QH756: ô chữ nhật tô màu lớp, mã 3 ký tự căn giữa (kiểu chú giải CAD). */
+.qh756-sw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.45);
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.qh756-legend-item > span { color: var(--axis-color); }
 .tt16-empty { padding: 10px 4px; font-size: var(--fs-sm); color: var(--text-muted); text-align: center; }
 .tt16-empty[hidden] { display: none; }
 .tt16-pending { margin: 8px 0; padding: 12px 8px; border: 1px dashed var(--border-color); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--text-muted); text-align: center; }

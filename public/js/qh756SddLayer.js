@@ -3,7 +3,7 @@ import { map, clickLandLot } from './mapEngine.js';
 import { planMap, getViewMode, passToolClick } from './planMap.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { withAssetVersion } from './gbaVersion.js';
-import { qh756LandName } from './qh756LandNames.js';
+import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
 import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
 import { escapeHtml } from './utils.js';
 
@@ -38,6 +38,50 @@ export const QH756_COLORS = {
 };
 
 const FALLBACK = '#94a3b8';
+
+/** Thứ tự chú giải: bảng tên trước, rồi mã còn trong bảng màu. */
+export function qh756LegendCodes() {
+  const seen = new Set();
+  const out = [];
+  for (const ma of Object.keys(QH756_LAND_NAMES)) {
+    if (!QH756_COLORS[ma] || seen.has(ma)) continue;
+    seen.add(ma);
+    out.push(ma);
+  }
+  for (const ma of Object.keys(QH756_COLORS)) {
+    if (seen.has(ma)) continue;
+    seen.add(ma);
+    out.push(ma);
+  }
+  return out;
+}
+
+function inkOn(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#0f172a';
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  // Nền tối → chữ trắng; nền sáng → chữ đen (giống mẫu CAD).
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 140 ? '#f8fafc' : '#0f172a';
+}
+
+const foldLegend = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+
+/** Hàng chú giải: ô màu + mã 3 ký tự giữa ô, rồi tên loại đất. */
+export function qh756LegendHtml() {
+  const rows = qh756LegendCodes().map((ma) => {
+    const ten = qh756LandName(ma) || ma;
+    const color = QH756_COLORS[ma] || FALLBACK;
+    const search = foldLegend(`${ma} ${ten}`);
+    return `<div class="tt16-row qh756-legend-item" title="${escapeHtml(ma)} — ${escapeHtml(ten)}" data-search="${escapeHtml(search)}">
+      <i class="qh756-sw" style="background:${color};color:${inkOn(color)};border-color:${color}">${escapeHtml(ma)}</i>
+      <span>${escapeHtml(ten)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="tt16-set ua-legend-flat" data-legend-pane="QH756" hidden>${rows}</div>`;
+}
 
 let fc = null;
 let loadPromise = null;
