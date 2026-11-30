@@ -966,7 +966,13 @@ body.compare-on .map-title-seg .ico { font-size: var(--fs-md); width: 1.15em; he
 #levelPickQh .level-pick-btn span { overflow: visible; text-overflow: clip; font-size: 10px; }
 #levelPickQh .level-pick-btn[data-level="ctkh"] { min-width: max-content; }
 #chuongTrinhPane { display: none; padding: 6px 6px 10px; }
-body.plan-ctkh #chuongTrinhPane { display: block; }
+body.plan-ctkh #chuongTrinhPane {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 body.plan-ctkh #projectList,
 body.plan-ctkh #planStaticRows,
 body.plan-ctkh #planTabCount,

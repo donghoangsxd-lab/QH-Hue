@@ -19,7 +19,7 @@ import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis
 import { clearChamDiemMap } from './chamDiemMap.js';
 import { setChamDiemOpen } from './chamDiemUi.js';
 import { state } from './state.js';
-import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT, LAYER_SEARCH_EVENT, bindCommitSearch } from './utils.js';
+import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT, LAYER_SEARCH_EVENT, bindCommitSearch, setCommittedSearch, committedSearchOf } from './utils.js';
 import { geeApi } from './api.js';
 import { PDF_ADMIN_MAX_BYTES } from './pdfLimits.js';
 import { openMedia } from './mediaViewer.js';
@@ -1877,8 +1877,9 @@ function applyLayerQuery() {
       el.classList.toggle('is-filter-hide', !!q && !foldQuery(el.textContent).includes(q));
     });
   });
+  // #chuongTrinhPane tự lọc qua chuongTrinh.paint(); #projectList qua applyProjectListQuery.
   document.querySelectorAll('#axisQuyHoach .project-row, #axisQuyHoach .project-layer, #axisQuyHoach .layer-row').forEach(el => {
-    if (el.closest('#projectList')) return;
+    if (el.closest('#projectList') || el.closest('#chuongTrinhPane')) return;
     el.classList.toggle('is-filter-hide', !!q && !foldQuery(el.textContent).includes(q));
   });
   document.querySelectorAll('#qhc25HtktHt .cn-scheme, #qhc25HtktHt .cn-layer, #qhc25HtktQh .cn-scheme, #qhc25HtktQh .cn-layer, #gt25Children .cn-layer, #gt25Children .cn-status, [data-scheme-htkt] .cn-scheme, [data-scheme-htkt] .cn-layer').forEach(el => {
@@ -3171,6 +3172,18 @@ export function initChuyenNganh() {
     paintXahoiList();
     applyLayerQuery();
     document.dispatchEvent(new CustomEvent(LAYER_SEARCH_EVENT, { detail: { query: v } }));
+  });
+  // Vào CTKH: xóa từ khóa đồ án còn lại — nếu giữ thì paint() / is-filter-hide làm mất cả 3 mục.
+  document.addEventListener('qh:program-tab', () => {
+    const el = document.getElementById('layerSearch');
+    const had = !!(layerQuery || (el && (el.value || committedSearchOf(el))));
+    if (el) {
+      el.value = '';
+      setCommittedSearch(el, '');
+    }
+    layerQuery = '';
+    applyLayerQuery();
+    if (had) document.dispatchEvent(new CustomEvent(LAYER_SEARCH_EVENT, { detail: { query: '' } }));
   });
   // Droplist A → click nút ẩn để tái dùng listener (ensureAdminTab…).
   document.getElementById('adminTabSelect')?.addEventListener('change', (e) => {

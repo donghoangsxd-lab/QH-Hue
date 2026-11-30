@@ -219,6 +219,9 @@ assert.match(read('docs/ui-spec.md'), /6\. Chương trình & Đề án|Chương 
 assert.match(read('docs/ui-spec.md'), /1\. QH thành phố Huế \(756\)/);
 assert.match(read('public/js/projectLayer.js'), /skipCount|qh756.*qhc25/);
 assert.match(read('docs/ui-spec.md'), /#chuongTrinhPane/);
+assert.match(read('docs/ui-spec.md'), /vào mục này thì xóa/);
+assert.match(read('public/js/chuyenNganh.js'), /closest\('#chuongTrinhPane'\)/);
+assert.match(read('public/js/chuyenNganh.js'), /qh:program-tab/);
 assert.match(read('public/js/mapLevel.js'), /id === 'ctkh'/);
 assert.match(read('public/js/chuongTrinh.js'), /\/gcs\/docs\/1372-QD-UBND\.pdf/);
 assert.match(read('public/js/chuongTrinh.js'), /bytes: 2890860/);
@@ -804,7 +807,6 @@ const ctx = read('public/js/mapContext.js');
 for (const label of [
   'Xem thông tin thửa đất',
   'Xem thông tin quy hoạch',
-  'Xem thông tin lô đất quy hoạch',
   'Xem thông tin phường/xã',
   'Xem khả năng tiếp cận hạ tầng',
   'Xem thông tin địa điểm',
@@ -815,6 +817,7 @@ for (const label of [
 ]) {
   assert.ok(ctx.includes(label), `menu chuột phải thiếu ${label}`);
 }
+assert.doesNotMatch(ctx, /Xem thông tin lô đất quy hoạch/);
 assert.match(ctx, /data-act="ward"|act === 'ward'/);
 assert.match(ctx, /selectWardDetail/);
 assert.match(ctx, /setBottomPanelCollapsed\(false\)/);
@@ -827,17 +830,19 @@ assert.match(read('public/js/mediaViewer.js'), /export function openMedia/);
 assert.match(read('public/css/style.css'), /\.media-view\s*\{/);
 assert.match(read('public/css/style.css'), /\.media-view[\s\S]*?width:\s*fit-content/);
 assert.doesNotMatch(read('public/css/style.css'), /\.media-view\s*\{[^}]*background:\s*#0b1220/);
-assert.match(ctx, /planInfoItem|map-ctx-plan-info/);
-assert.match(ctx, /PLAN_INFO_CHOICES|data-plan-info/);
+assert.match(ctx, /function planItem|map-ctx-plan/);
+assert.match(ctx, /armPlanFly|planLevelsAt/);
+assert.doesNotMatch(ctx, /planInfoItem|map-ctx-plan-info|PLAN_INFO_CHOICES|data-plan-info/);
 assert.match(ctx, /canShowSketchClone/);
 assert.match(ctx, /Đo diện tích[\s\S]*?cloneRow|item\('area'[\s\S]*?cloneRow/);
-assert.match(read('public/js/cadastreLayer.js'), /PLAN_INFO_CHOICES/);
+assert.doesNotMatch(read('public/js/cadastreLayer.js'), /PLAN_INFO_CHOICES/);
 assert.match(read('public/js/cadastreLayer.js'), /Thửa số \$\{|parcelTipParts|parcelTipHtml/);
 assert.match(read('public/js/cadastreLayer.js'), /Diện tích \$\{fmtNum/);
 assert.match(read('public/css/style.css'), /\.leaflet-tooltip\.cad-tip/);
 assert.match(read('public/js/cadastreLayer.js'), /QHTP \(756\)/);
 assert.match(read('public/js/cadastreLayer.js'), /pickPlanningLot/);
 assert.match(read('public/js/cadastreLayer.js'), /id: 'qh756'/);
+assert.match(read('public/js/cadastreLayer.js'), /qh756LotAt/);
 assert.match(read('public/js/cadastreLayer.js'), /parcelQh756Html/);
 assert.match(read('public/js/cadastreLayer.js'), /QHC 1\/25\.000/);
 assert.match(read('public/js/cadastreLayer.js'), /QHC 1\/10\.000/);
@@ -847,7 +852,9 @@ assert.match(read('public/js/qh756SddLayer.js'), /export async function qh756Lot
 assert.match(read('public/js/qh756SddLayer.js'), /export async function parcelQh756Html/);
 assert.match(read('public/css/style.css'), /\.cad-tabs[\s\S]*?repeat\(5/);
 assert.match(read('docs/ui-spec.md'), /Xem thông tin quy hoạch/);
+assert.doesNotMatch(read('docs/ui-spec.md'), /Xem thông tin lô đất quy hoạch/);
 assert.match(read('docs/ui-spec.md'), /QHTP \(756\)/);
+assert.match(read('docs/ui-spec.md'), /chỉ các cấp đang có lô tại điểm/);
 assert.match(read('docs/ui-spec.md'), /năm tab cấp/);
 assert.match(read('docs/ui-spec.md'), /Nhân bản ranh đang chọn thành phác thảo» nằm ngay sau «Đo diện tích»/);
 // Menu thửa / lô QH: sang trục B, bật cấp, mở brief đồ án + thẻ.
