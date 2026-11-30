@@ -2,7 +2,7 @@
 // Tile vector PMTiles (lớp "thuadat", zoom 15–16) đọc thẳng từ bucket bằng HTTP Range; zoom > 16 phóng to từ tile 16.
 // Chọn một phường/xã trên droplist: chỉ vẽ phần nền thửa nằm trong ranh phường hiện nay (sau sáp nhập), không theo mã xã cũ.
 // Chuột trái không chọn thửa (lớp nền). Mở thửa: chuột phải «Xem thông tin thửa đất» hoặc ô tìm tờ/thửa.
-// Menu «Xem thông tin lô đất quy hoạch»: các cấp có lô tại điểm bấm; bấm thẳng mục mở cấp chi tiết nhất.
+// Menu «Xem thông tin quy hoạch»: submenu chỉ cấp có lô tại điểm (QH756 → QHCT); bấm thẳng mục mở cấp chi tiết nhất.
 // Menu thửa / lô QH: chuyển sang B. Quy hoạch, bật đúng cấp, thẻ thửa/lô (thửa không mở brief đồ án — một thửa có thể giao nhiều đồ án).
 // Tra lô trước khi đóng bảng thửa: đóng bảng trả lớp đang xem lúc trước và có thể gỡ đúng lô dưới điểm bấm.
 // Droplist đang ở lớp quy hoạch: bảng thửa đặt góc trái (5 trang QHTP 756/QĐ, QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500).
@@ -975,21 +975,14 @@ export async function parcelFactsAt(latlng) {
   };
 }
 
-const PLAN_CHOICES = [
-  { id: 'qhc25', label: 'QHC 1/25.000' },
-  { id: 'qhc10', label: 'QHC 1/10.000' },
-  { id: 'qhpk', label: 'QHPK 1/2.000' },
-  { id: 'qhct', label: 'QHCT 1/500' }
-];
-
-/** Menu «Xem thông tin quy hoạch»: luôn đủ năm cấp (kể cả khi điểm không có lô). */
-export const PLAN_INFO_CHOICES = [
-  { id: 'qh756', label: 'QHTP (756)' },
-  { id: 'qhc25', label: 'QHC 1/25.000' },
-  { id: 'qhc10', label: 'QHC 1/10.000' },
-  { id: 'qhpk', label: 'QHPK 1/2.000' },
-  { id: 'qhct', label: 'QHCT 1/500' }
-];
+/** Nhãn submenu động «Xem thông tin quy hoạch» (chỉ cấp có lô tại điểm). */
+const PLAN_LEVEL_LABEL = {
+  qh756: 'QHTP (756)',
+  qhc25: 'QHC 1/25.000',
+  qhc10: 'QHC 1/10.000',
+  qhpk: 'QHPK 1/2.000',
+  qhct: 'QHCT 1/500'
+};
 let levelTask = null;
 
 function setPlanAxisHold(on) {
@@ -1044,11 +1037,12 @@ async function collectPlanLevels(latlng) {
   const lat = latlng.lat;
   const pad = 0.0008;
   const bbox = [lng - pad, lat - pad, lng + pad, lat + pad];
-  const [vision, land, qhct, pack] = await Promise.all([
+  const [vision, land, qhct, pack, qh756] = await Promise.all([
     qhcFeatureAt('25', latlng).catch(err => { console.warn('QHC 1/25.000:', err); return null; }),
     qhcFeatureAt('10', latlng).catch(err => { console.warn('QHC 1/10.000:', err); return null; }),
     qhctFeatureAt(latlng).catch(err => { console.warn('QHCT 1/500:', err); return null; }),
-    planLotsIn(bbox, { includeHidden: true, at: [lng, lat] }).catch(err => { console.warn('Lô đồ án:', err); return null; })
+    planLotsIn(bbox, { includeHidden: true, at: [lng, lat] }).catch(err => { console.warn('Lô đồ án:', err); return null; }),
+    qh756LotAt(latlng).catch(err => { console.warn('QH756:', err); return null; })
   ]);
   const lots = [];
   const seen = new Set();
@@ -1062,16 +1056,17 @@ async function collectPlanLevels(latlng) {
   const qhpk = dxfAt(lots, lng, lat, 'QHPK') || infraAt(lots, lng, lat, 'QHPK');
   const qhctDxf = dxfAt(lots, lng, lat, 'QHCT') || infraAt(lots, lng, lat, 'QHCT');
   const rows = [];
-  if (vision) rows.push({ id: 'qhc25', label: PLAN_CHOICES[0].label, kind: 'vision', feature: vision });
-  if (qhcDxf) rows.push({ id: 'qhc10', label: PLAN_CHOICES[1].label, kind: 'dxf', lot: qhcDxf });
-  else if (land) rows.push({ id: 'qhc10', label: PLAN_CHOICES[1].label, kind: 'land', feature: land });
-  if (qhpk) rows.push({ id: 'qhpk', label: PLAN_CHOICES[2].label, kind: 'dxf', lot: qhpk });
-  if (qhctDxf) rows.push({ id: 'qhct', label: PLAN_CHOICES[3].label, kind: 'dxf', lot: qhctDxf });
-  else if (qhct) rows.push({ id: 'qhct', label: PLAN_CHOICES[3].label, kind: 'static', feature: qhct });
+  if (qh756) rows.push({ id: 'qh756', label: PLAN_LEVEL_LABEL.qh756, kind: 'qh756', lot: qh756 });
+  if (vision) rows.push({ id: 'qhc25', label: PLAN_LEVEL_LABEL.qhc25, kind: 'vision', feature: vision });
+  if (qhcDxf) rows.push({ id: 'qhc10', label: PLAN_LEVEL_LABEL.qhc10, kind: 'dxf', lot: qhcDxf });
+  else if (land) rows.push({ id: 'qhc10', label: PLAN_LEVEL_LABEL.qhc10, kind: 'land', feature: land });
+  if (qhpk) rows.push({ id: 'qhpk', label: PLAN_LEVEL_LABEL.qhpk, kind: 'dxf', lot: qhpk });
+  if (qhctDxf) rows.push({ id: 'qhct', label: PLAN_LEVEL_LABEL.qhct, kind: 'dxf', lot: qhctDxf });
+  else if (qhct) rows.push({ id: 'qhct', label: PLAN_LEVEL_LABEL.qhct, kind: 'static', feature: qhct });
   return { rows, incomplete: !pack || pack.missed > 0 };
 }
 
-/** Các cấp có lô tại điểm, từ QHC 1/25.000 tới QHCT 1/500. Cấp không có lô bị bỏ. */
+/** Các cấp có lô tại điểm, từ QH756 tới QHCT 1/500. Cấp không có lô bị bỏ. */
 export function planLevelsAt(latlng) {
   if (!latlng) return Promise.resolve([]);
   const rev = lotsRevision();
@@ -1122,17 +1117,6 @@ function showPlanRow(row, latlng, targetMap) {
  */
 export async function openPlanAt(latlng, targetMap, levelId) {
   if (!targetMap || !latlng) return false;
-  if (levelId === 'qh756') {
-    goPlanAxis();
-    setLevel('qh756', { keepView: true });
-    const lot = await qh756LotAt(latlng);
-    if (!lot) {
-      showToast('Không có lô QH756 tại vị trí này.', 'info');
-      return false;
-    }
-    openLotPopup(lot, targetMap, latlng);
-    return true;
-  }
   let list = [];
   try { list = await planLevelsAt(latlng); }
   catch (err) {
@@ -1140,8 +1124,21 @@ export async function openPlanAt(latlng, targetMap, levelId) {
   }
   const row = levelId ? list.find(x => x.id === levelId) : list[list.length - 1];
   if (!row) {
-    showToast('Không có lô đất quy hoạch tại vị trí này.', 'info');
+    showToast(levelId === 'qh756'
+      ? 'Không có lô QH756 tại vị trí này.'
+      : 'Không có lô đất quy hoạch tại vị trí này.', 'info');
     return false;
+  }
+  if (row.id === 'qh756') {
+    goPlanAxis();
+    setLevel('qh756', { keepView: true });
+    const lot = row.lot || await qh756LotAt(latlng);
+    if (!lot) {
+      showToast('Không có lô QH756 tại vị trí này.', 'info');
+      return false;
+    }
+    openLotPopup(lot, targetMap, latlng);
+    return true;
   }
   goPlanAxis();
   applyInspectLevel(row.id, latlng, planRowGeom(row));

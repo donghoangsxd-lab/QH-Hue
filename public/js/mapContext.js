@@ -1,11 +1,11 @@
 // Menu chuột phải trên bản đồ (máy tính). Chạm giữ trên màn hình cảm ứng mở cùng menu.
-// Mọi mục gọi lại công cụ đã có: thửa, thông tin quy hoạch (5 cấp cố định), lô QH theo điểm,
+// Mọi mục gọi lại công cụ đã có: thửa, thông tin quy hoạch (submenu chỉ cấp có lô tại điểm, gồm QH756),
 // tra cứu bán kính, đo, nhân bản ranh (khi đang chọn 1 polygon), Street View.
 // Ghi chú nằm trên máy (localStorage), không gửi máy chủ.
 import { state } from './state.js';
 import { map, wardNameAt, toggleMeasure, handleMeasureClick, inspectAccessAt, consumeMeasureContext, getSketchCloneSources } from './mapEngine.js';
 import { planMap } from './planMap.js';
-import { openParcelAt, openPlanAt, planLevelsAt, parcelFactsAt, openParcelSketchSource, PLAN_INFO_CHOICES } from './cadastreLayer.js';
+import { openParcelAt, openPlanAt, planLevelsAt, parcelFactsAt, openParcelSketchSource } from './cadastreLayer.js';
 import { LOTS_PROGRESS_EVENT, lotsRevision } from './projectFiles.js';
 import { openStreetView } from './streetView.js';
 import { cloneSelectionToSketch } from './sketchLayer.js';
@@ -45,7 +45,6 @@ function saveNotes() {
 function closeMenu() {
   if (menuEl?._onLots) document.removeEventListener(LOTS_PROGRESS_EVENT, menuEl._onLots);
   menuEl?._fly?.remove();
-  menuEl?._flyInfo?.remove();
   menuEl?.remove();
   menuEl = null;
 }
@@ -218,13 +217,9 @@ function item(act, icon, label) {
   return `<button type="button" class="map-ctx-item" role="menuitem" data-act="${act}">${ico(icon)}<span>${label}</span></button>`;
 }
 
+/** Submenu động: chỉ cấp có lô tại điểm (QH756 → QHCT). */
 function planItem() {
-  return `<div class="map-ctx-plan"><button type="button" class="map-ctx-item" role="menuitem" data-act="plan">${ico('layers')}<span>Xem thông tin lô đất quy hoạch</span><span class="map-ctx-caret" aria-hidden="true">›</span></button></div>`;
-}
-
-/** Submenu cố định năm cấp (QH756 → QHCT); khác mục lô (chỉ cấp đang có lô tại điểm). */
-function planInfoItem() {
-  return `<div class="map-ctx-plan-info"><button type="button" class="map-ctx-item" role="menuitem" data-act="plan-info">${ico('layers')}<span>Xem thông tin quy hoạch</span><span class="map-ctx-caret" aria-hidden="true">›</span></button></div>`;
+  return `<div class="map-ctx-plan"><button type="button" class="map-ctx-item" role="menuitem" data-act="plan">${ico('layers')}<span>Xem thông tin quy hoạch</span><span class="map-ctx-caret" aria-hidden="true">›</span></button></div>`;
 }
 
 /** Chỉ khi đang chọn đúng 1 ranh polygon (viền chọn) hoặc 1 thửa/lô đang mở — không theo phường/đồ án focus. */
@@ -316,36 +311,6 @@ function armPlanFly(menu, latlng, targetMap) {
   pull();
 }
 
-function armPlanInfoFly(menu, latlng, targetMap) {
-  const row = menu.querySelector('.map-ctx-plan-info');
-  if (!row) return;
-  const fly = document.createElement('div');
-  fly.className = 'map-ctx-fly';
-  fly.hidden = true;
-  fly.setAttribute('role', 'menu');
-  fly.innerHTML = PLAN_INFO_CHOICES.map(choice =>
-    `<button type="button" class="map-ctx-item" role="menuitem" data-plan-info="${choice.id}">${escapeHtml(choice.label)}</button>`).join('');
-  fly.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.body.appendChild(fly);
-  menu._flyInfo = fly;
-  let hot = false;
-  const show = () => { hot = true; placeFly(row, fly); };
-  const hide = () => {
-    hot = false;
-    setTimeout(() => { if (!hot) fly.hidden = true; }, 160);
-  };
-  row.addEventListener('pointerenter', show);
-  row.addEventListener('pointerleave', hide);
-  fly.addEventListener('pointerenter', show);
-  fly.addEventListener('pointerleave', hide);
-  fly.addEventListener('click', (e) => {
-    const id = e.target.closest('[data-plan-info]')?.dataset.planInfo;
-    if (!id) return;
-    closeMenu();
-    openPlanAt(latlng, targetMap, id);
-  });
-}
-
 async function openMenu(ev, latlng, targetMap) {
   closeMenu();
   closeNoteEditor(false);
@@ -366,7 +331,6 @@ async function openMenu(ev, latlng, targetMap) {
   el.innerHTML = [
     adminBlock,
     item('parcel', 'parcel', 'Xem thông tin thửa đất'),
-    planInfoItem(),
     planItem(),
     item('ward', 'map', 'Xem thông tin phường/xã'),
     item('access', 'inspect', 'Xem khả năng tiếp cận hạ tầng'),
@@ -389,7 +353,6 @@ async function openMenu(ev, latlng, targetMap) {
   clampBox(el, ev.clientX, ev.clientY);
   el.style.visibility = '';
   armPlanFly(el, latlng, targetMap);
-  armPlanInfoFly(el, latlng, targetMap);
   el.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn || btn.disabled) return;
@@ -404,10 +367,8 @@ async function openMenu(ev, latlng, targetMap) {
       openParcelAt(latlng, targetMap, { revealPlan: true }).then(ok => {
         if (ok === false) showToast('Không có thửa đất tại vị trí này.', 'info');
       });
-    } else if (act === 'plan-info') {
-      // Bấm thẳng mục: cấp chi tiết nhất còn lô; submenu chọn đúng cấp (kể cả QH756).
-      openPlanAt(latlng, targetMap);
     } else if (act === 'plan') {
+      // Bấm thẳng mục: cấp chi tiết nhất còn lô; submenu chỉ cấp có lô (gồm QH756).
       openPlanAt(latlng, targetMap);
     } else if (act === 'ward') {
       // Giữ trục / cấp đang xem (B+QHPK → lô QHPK trong phường…); cùng droplist #wardSelector panel dưới.

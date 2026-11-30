@@ -197,6 +197,9 @@ export function initLegendPanel() {
   };
   const dock = document.getElementById('rpDock');
   const collapseBtn = document.getElementById('btnDockCollapse');
+  // E/F: mỗi lần vào trục thì thu dock (Chú giải / Lớp nền / Lớp môi trường); vẫn mở lại bằng nút.
+  const DOCK_COLLAPSE_DEFAULT = new Set(['kientruc', 'dautu']);
+  let lastDockAxis = '';
   const setDockCollapsed = (collapsed) => {
     if (!dock || !collapseBtn) return;
     dock.classList.toggle('is-collapsed', collapsed);
@@ -207,6 +210,10 @@ export function initLegendPanel() {
     collapseBtn.querySelector('use')?.setAttribute('href', collapsed ? '#i-chev-up' : '#i-chev-down');
   };
   collapseBtn?.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('is-collapsed')));
+  const syncDockCollapseForAxis = (axisNow) => {
+    if (DOCK_COLLAPSE_DEFAULT.has(axisNow) && lastDockAxis !== axisNow) setDockCollapsed(true);
+    lastDockAxis = axisNow;
+  };
   const chip = document.getElementById('legendChip');
   const checked = (id) => !!document.getElementById(id)?.checked;
   const anyOn = (ids) => ids.some(checked);
@@ -258,6 +265,7 @@ export function initLegendPanel() {
     if (!frame) return;
     applyDock();
     const axisNow = document.getElementById('layerMain')?.dataset.active || '';
+    syncDockCollapseForAxis(axisNow);
     const adminTab = document.querySelector('[data-admin-tab].active')?.dataset.adminTab
       || document.querySelector('[data-admin-tab][aria-selected="true"]')?.dataset.adminTab
       || 'dvhc';
