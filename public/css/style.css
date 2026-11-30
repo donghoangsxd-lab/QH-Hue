@@ -2748,8 +2748,9 @@ body.dvhc-zoom-low .dvhc-badge-icon .ua-badge:not(.ua-badge-I) {
 .ua-sw-line { display: inline-block; width: 16px; border-top: 2px dashed #f8fafc; }
 .ua-sw-line.ua-sw-solid { border-top-style: solid; border-top-width: 3px; }
 .ua-badge-icon { overflow: visible; }
+/* Trục A: ký hiệu loại đặt trên điểm neo; tem tên phường/xã (và tên đô thị) đặt dưới — một cặp không che nhau. */
 .ua-badge {
-  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  position: absolute; left: 0; top: 0; transform: translate(-50%, calc(-100% - 2px));
   display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   width: 28px; height: 28px; border-radius: 50%; background: #fff;
   border: 3px solid #dc2626; box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(220, 38, 38, 0.55), 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -2759,12 +2760,12 @@ body.dvhc-zoom-low .dvhc-badge-icon .ua-badge:not(.ua-badge-I) {
 .ua-badge-II { width: 34px; height: 34px; font-size: 13px; }
 .ua-badge-point { border-style: dashed; }
 .ua-badge-name {
-  position: absolute; left: 0; top: 18px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  position: absolute; left: 0; top: 4px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   font-size: 11px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: #fff;
   text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000;
 }
-.ua-badge-I + .ua-badge-name { top: 24px; font-size: 12px; }
-.ua-badge-II + .ua-badge-name { top: 21px; }
+.ua-badge-I + .ua-badge-name { top: 6px; font-size: 12px; }
+.ua-badge-II + .ua-badge-name { top: 5px; font-size: 11px; }
 /* Tab ĐVHC: ẩn tên đô thị trên bản đồ (giữ ký hiệu I/II/III) để tem 40 phường/xã đọc được */
 body.dvhc-browse .ua-badge-name { display: none; }
 /* Toàn thành phố (zoom ≤ 10) các ký hiệu sát nhau: thu nhỏ, chỉ giữ tên đô thị loại I, tên còn lại xem khi trỏ chuột */
@@ -6070,10 +6071,10 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   background: transparent !important;
   border: none !important;
 }
-/* Tên phường xã kiểu Google Maps: chữ in hoa giãn cách, viền tối mảnh để đọc trên ảnh vệ tinh */
+/* Tên phường xã kiểu Google Maps: chữ in hoa giãn cách, viền tối mảnh; lệch dưới điểm neo (cặp với ký hiệu loại phía trên). */
 .ward-label-icon .ward-label-text {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, 6px);
   color: #f1f5f9;
   font-family: Arial, 'Segoe UI', sans-serif;
   font-size: var(--ward-label-size, 11px);
