@@ -148,6 +148,9 @@ assert.match(read('public/js/legendPanel.js'), /setDvhcClassFillOpacity/);
 assert.match(read('public/js/legendPanel.js'), /adminTab === 'dothi'/);
 assert.match(read('public/js/legendPanel.js'), /LEGEND_OFF = new Set\(\['kientruc'\]\)/);
 assert.doesNotMatch(read('public/js/legendPanel.js'), /LEGEND_OFF = new Set\(\[[^\]]*hanhchinh/);
+assert.match(read('public/js/legendPanel.js'), /DOCK_COLLAPSE_DEFAULT = new Set\(\['kientruc', 'dautu'\]\)/);
+assert.match(read('public/js/legendPanel.js'), /syncDockCollapseForAxis/);
+assert.match(read('docs/ui-spec.md'), /Trục E và F: mỗi lần mở trục|#rpDock.*is-collapsed/);
 assert.doesNotMatch(admin, /id="axisScopeAdmin"/);
 assert.doesNotMatch(admin, /id="axisTownList"/);
 const dock = innerById(html, 'rpDock');
@@ -988,6 +991,17 @@ assert.doesNotMatch(read('public/js/qh756SddLayer.js'), /if \(group\) group\.set
 assert.match(read('public/js/viewFlow.js'), /return getLevel\(\) === 'urban'/);
 assert.doesNotMatch(read('public/js/viewFlow.js'), /lv === 'urban' \|\| lv === 'qh756'/);
 assert.match(read('docs/ui-spec.md'), /bấm lô mở thẻ `#planInfoSlot` qua `clickLandLot`/);
+{
+  // Chọn nhiều lô: ≥2 lô thì click tiếp không cần Shift; khóa theo geometry; bỏ keyup Shift giả khi mở dock.
+  const eng = read('public/js/mapEngine.js');
+  assert.match(eng, /function isLandMultiPick/);
+  assert.match(eng, /selectedLandLots\.length < 2/);
+  assert.match(eng, /isLandMultiPick\(e, p, m\)/);
+  assert.match(eng, /lotGeomKeyIds/);
+  assert.match(eng, /armIgnoreShiftRelease/);
+  assert.match(eng, /ignoreShiftReleaseUntil/);
+  assert.doesNotMatch(eng, /shiftKeyHeld = false;\s*\}\);/);
+}
 assert.match(read('public/js/app.js'), /initQh756SddLayer/);
 assert.match(read('scripts/build-qh756-sdd.mjs'), /build-qh756-sdd/);
 assert.match(read('docs/ui-spec.md'), /QHC 1\/25\.000 hoặc 1\/10\.000/);

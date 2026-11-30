@@ -2564,9 +2564,11 @@ function landLotShape(p, m, detailed) {
 }
 
 // ——— Chọn nhiều lô cùng một cấp quy hoạch (giữ Shift) ———
-// pickLevel: qhc25 | qhc10 | qhpk | qhct — không trộn lô khác cấp trong một lần chọn.
+// pickLevel: qh756 | qhc25 | qhc10 | qhpk | qhct — không trộn lô khác cấp trong một lần chọn.
 // Không trần số lô. Mỗi lần Shift+click tăng lotPickEpoch để thẻ multi cũ (đóng khi thay thẻ)
 // không xóa nhầm tập chọn đang mở.
+// Sau khi đã ≥2 lô (thẻ tổng hợp): click lô cùng cấp vẫn toggle dù trình duyệt mất trạng thái Shift
+// (focus sang dock thường bắn keyup Shift giả → click 3 bị coi click thường và reset về 1).
 let selectedLandLots = []; // [{ key, p, openSingle }]
 let selectedLandMap = null;
 let selectedPickLevel = null;
@@ -2574,6 +2576,10 @@ let landSelSeq = 0;
 let lotPickEpoch = 0;
 let shiftKeyHeld = false;
 let shiftKeyTrackBound = false;
+/** Bỏ qua keyup Shift giả ngay sau khi mở thẻ dock (ms epoch). */
+let ignoreShiftReleaseUntil = 0;
+const lotGeomKeyIds = new WeakMap();
+let lotGeomKeySeq = 0;
 
 const PICK_LEVEL_LABEL = {
   qh756: 'QH756',
@@ -2591,16 +2597,27 @@ function lotPickLevel(p) {
   return 'qhpk';
 }
 
+function armIgnoreShiftRelease() {
+  ignoreShiftReleaseUntil = Date.now() + 500;
+}
+
 function bindShiftKeyTrack() {
   if (shiftKeyTrackBound || typeof window === 'undefined') return;
   shiftKeyTrackBound = true;
-  const sync = (e) => { shiftKeyHeld = !!e.shiftKey; };
+  const syncDown = (e) => { shiftKeyHeld = !!e.shiftKey; };
+  const syncUp = (e) => {
+    // Focus sang thẻ lô/dock có thể bắn keyup Shift dù phím còn giữ — giữ cờ trong cửa sổ ngắn.
+    if ((e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')
+      && Date.now() < ignoreShiftReleaseUntil) {
+      return;
+    }
+    shiftKeyHeld = !!e.shiftKey;
+  };
   // keydown/keyup + mousedown/pointerdown (capture): Canvas Leaflet đôi khi không giữ shiftKey tới click.
-  window.addEventListener('keydown', sync, true);
-  window.addEventListener('keyup', sync, true);
-  window.addEventListener('mousedown', sync, true);
-  window.addEventListener('pointerdown', sync, true);
-  window.addEventListener('blur', () => { shiftKeyHeld = false; });
+  window.addEventListener('keydown', syncDown, true);
+  window.addEventListener('keyup', syncUp, true);
+  window.addEventListener('mousedown', syncDown, true);
+  window.addEventListener('pointerdown', syncDown, true);
   // Đổi cấp bản đồ: bỏ chọn nhiều lô (chỉ gom trong cùng cấp).
   document.addEventListener(LEVEL_EVENT, () => {
     if (!selectedLandLots.length) return;
@@ -2616,18 +2633,47 @@ function bindShiftKeyTrack() {
 /** Shift từ phím đang giữ hoặc sự kiện chuột (originalEvent / window.event). */
 export function isShiftClick(e) {
   const oe = e?.originalEvent;
-  return !!(shiftKeyHeld || oe?.shiftKey || e?.shiftKey
+  const mod = typeof oe?.getModifierState === 'function' && oe.getModifierState('Shift');
+  return !!(shiftKeyHeld || mod || oe?.shiftKey || e?.shiftKey
     || (typeof window !== 'undefined' && window.event?.shiftKey));
 }
 
-/** Khóa ổn định: id/file + tâm hình học + diện tích — tránh hai lô cùng layer/tên bị coi là một (Shift+click lô 3 xóa nhầm lô 2 → còn lô 1). */
+/**
+ * Click thêm/bớt lô: giữ Shift, hoặc đang có thẻ tổng hợp (≥2 lô) cùng cấp/cùng bản đồ.
+ * Nhánh ≥2 không cần Shift — khắc phục mất modifier sau khi focus dock.
+ */
+function isLandMultiPick(e, p, m) {
+  if (isShiftClick(e)) return true;
+  if (selectedLandLots.length < 2 || !selectedPickLevel) return false;
+  if (selectedLandMap && m && selectedLandMap !== m) return false;
+  return lotPickLevel(p) === selectedPickLevel;
+}
+
+/**
+ * Khóa ổn định theo geometry (WeakMap) + id/meta/bbox.
+ * Tránh hai lô cùng layer/tên bị coi là một (Shift+click lô 3 xóa nhầm lô 2 → còn lô 1).
+ */
 function landLotKey(p) {
+  const g = p?.geometry;
+  if (g && typeof g === 'object') {
+    let gid = lotGeomKeyIds.get(g);
+    if (gid == null) {
+      gid = `g${++lotGeomKeySeq}`;
+      lotGeomKeyIds.set(g, gid);
+    }
+    return [
+      p?.phase || '', p?.file || '', p?.id || '', gid, p?.pickLevel || ''
+    ].join('|');
+  }
   let geo = '';
+  let box = '';
   try {
-    const c = p?.geometry && typeof turf !== 'undefined'
-      ? turf.centroid(p.geometry)?.geometry?.coordinates
-      : null;
-    if (Array.isArray(c) && c.length >= 2) geo = `${Number(c[0]).toFixed(6)},${Number(c[1]).toFixed(6)}`;
+    if (p?.geometry && typeof turf !== 'undefined') {
+      const c = turf.centroid(p.geometry)?.geometry?.coordinates;
+      if (Array.isArray(c) && c.length >= 2) geo = `${Number(c[0]).toFixed(6)},${Number(c[1]).toFixed(6)}`;
+      const b = turf.bbox(p.geometry);
+      if (Array.isArray(b) && b.length === 4) box = b.map((n) => Number(n).toFixed(5)).join(',');
+    }
   } catch (e) { /* geometry lỗi thì chỉ dùng id/meta */ }
   if (!geo && p?._latlng) {
     const la = Number(p._latlng.lat);
@@ -2638,7 +2684,7 @@ function landLotKey(p) {
   const areaPart = Number.isFinite(area) && area > 0 ? area.toFixed(2) : '';
   return [
     p?.phase || '', p?.file || '', p?.id || '', p?.layer || '',
-    p?.lotCode || p?.name || '', geo, areaPart, p?.pickLevel || ''
+    p?.lotCode || p?.name || '', geo, box, areaPart, p?.pickLevel || ''
   ].join('|');
 }
 
@@ -2724,11 +2770,12 @@ function openMultiLandPopup(m, epoch) {
   const popup = openDockPopup(m, 'land-lot-popup', multiLandCardHtml(summary, {
     eyebrow: levelName ? `${levelName} · Đã chọn ${n} lô` : `Đã chọn ${n} lô`,
     hint: levelName
-      ? `Giữ Shift và bấm lô ${levelName} để thêm hoặc bỏ chọn (chỉ trong cùng cấp).`
-      : 'Giữ Shift và bấm lô cùng cấp để thêm hoặc bỏ chọn.'
+      ? `Bấm thêm lô ${levelName} để chọn tiếp (Shift không bắt buộc khi đã chọn từ 2 lô); bấm lại để bỏ chọn.`
+      : 'Bấm thêm lô cùng cấp để chọn tiếp; bấm lại để bỏ chọn.'
   }));
+  armIgnoreShiftRelease();
   attachMultiSelectionOutlines(m, selectedLandLots.map(x => x.p), popup);
-  addPopupCollapseToggle(popup, 'viền các lô đã chọn', 'Giữ Shift và bấm lô cùng cấp để thêm hoặc bỏ chọn');
+  addPopupCollapseToggle(popup, 'viền các lô đã chọn', 'Bấm lô cùng cấp để thêm hoặc bỏ chọn');
   popup.on('remove', () => {
     // Microtask + epoch: đóng thẻ multi cũ khi thay bằng thẻ mới (lô 2→3) không được xóa tập chọn.
     queueMicrotask(() => {
@@ -2750,6 +2797,7 @@ function openLandSelectionPopup(m, epoch) {
   if (selectedLandLots.length === 1) {
     const item = selectedLandLots[0];
     ++landSelSeq;
+    armIgnoreShiftRelease();
     (item.openSingle || defaultLandOpenSingle)(item.p, m);
     return;
   }
@@ -3066,7 +3114,8 @@ export function clickLandLot(p, m, e, opts = {}) {
   if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
   const openSingle = opts.openSingle || defaultLandOpenSingle;
-  if (e && isShiftClick(e)) {
+  // Shift, hoặc đang ≥2 lô cùng cấp: toggle thêm/bớt (không reset về 1 khi mất modifier).
+  if (e && isLandMultiPick(e, p, m)) {
     const epoch = ++lotPickEpoch;
     e.originalEvent?.preventDefault?.();
     e.originalEvent?.stopPropagation?.();
