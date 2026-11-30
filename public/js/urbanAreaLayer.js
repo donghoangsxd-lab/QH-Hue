@@ -13,6 +13,7 @@ import { VISION_REF, VISION_STAGE, VISION_CLAUSE, URBANS_VISION, visionLevel, vi
 import { planUrbanOf } from './urbanClass.js';
 import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
+import { urbanizationRateHt2025 } from './doThiQd756.js';
 
 // Bấm ký hiệu / nét ranh đô thị: detail = { id, side } — id trong urbanStatus.js (side 'HT') hoặc urbanVision.js (side 'QH');
 // viewFlow.js quyết định chọn đô thị hay mở view riêng
@@ -75,6 +76,7 @@ const clsTag = (cls) => `<b class="uc-${cls}">loại ${cls}</b>`;
 const tipOpts = { sticky: true, direction: 'top', offset: [0, -8], className: 'ua-tip', opacity: 1 };
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const KM_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const PCT_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function dvhcStatLine(name) {
   const stats = name === DVHC_CITY.name ? DVHC_CITY : dvhcOf(name);
@@ -97,8 +99,13 @@ const statusContent = {
   wardLevel: (name) => wardLevel614(name)?.level || null,
   urbanTip(u, { approx = false, hasArea = true } = {}) {
     const plan = planUrbanOf(u.plan);
+    const rate = (u.city || u.cls === 'I') ? urbanizationRateHt2025() : null;
+    const rateLine = rate?.pct != null && Number.isFinite(rate.pct)
+      ? `Tỷ lệ đô thị hóa (2025): <b>${escapeHtml(PCT_FMT.format(rate.pct))}%</b> (${escapeHtml(POP_FMT.format(rate.urbanPop))} / ${escapeHtml(POP_FMT.format(rate.cityPop))} người)`
+      : '';
     return [
       `<b class="ua-tip-name">${escapeHtml(u.name)}</b> ${clsTag(u.cls)}`,
+      rateLine,
       `Trước chuyển tiếp: ${escapeHtml(u.before.name)} (loại ${u.before.cls})`,
       `Phạm vi: ${escapeHtml(u.scope)}`,
       plan ? `Định hướng 2030: ${escapeHtml(plan.name)} (loại ${plan.cls})` : '',

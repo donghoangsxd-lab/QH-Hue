@@ -37,20 +37,33 @@ function flat(groups) {
   return groups.flatMap(g => g.rows);
 }
 
+function wardRow(name) {
+  const byBare = new Map(Object.entries(DVHC_WARDS).map(([n, row]) => [n.replace(/^Phường |^Xã /, ''), row]));
+  return DVHC_WARDS[`Phường ${name}`] || DVHC_WARDS[`Xã ${name}`] || byBare.get(name);
+}
+
 function popOf(names) {
-  const byBare = new Map(Object.entries(DVHC_WARDS).map(([name, row]) => [name.replace(/^Phường |^Xã /, ''), row]));
   return names.reduce((sum, name) => {
-    const row = DVHC_WARDS[`Phường ${name}`] || DVHC_WARDS[`Xã ${name}`] || byBare.get(name);
+    const row = wardRow(name);
     assert.ok(row, name);
     return sum + row.pop;
   }, 0);
 }
 
-function expectGeom(item, file, id) {
+function km2Of(names) {
+  const sum = names.reduce((s, name) => {
+    const row = wardRow(name);
+    assert.ok(row, name);
+    return s + row.km2;
+  }, 0);
+  return Math.round(sum * 100) / 100;
+}
+
+function expectGeom(item, file, id, { checkKm2 = true } = {}) {
   assert.equal(item.missing, false, item.id);
   assert.equal(item.geom && item.geom.file, file, item.id);
   assert.equal(item.geom && item.geom.id, id, item.id);
-  assert.equal(item.km2, kmOf[file].get(id), `${item.id} km²`);
+  if (checkKm2) assert.equal(item.km2, kmOf[file].get(id), `${item.id} km²`);
 }
 
 const rows2030 = flat(DOTHI_2030);
@@ -130,8 +143,9 @@ assert.equal(HT_URBANS.length, 14);
 assert.equal(rowsHt.length, 14);
 assert.equal(rowsHt[0].name, 'Đô thị Huế');
 assert.equal(rowsHt[0].cls, 'I');
-assert.equal(rowsHt[0].pop, null);
-expectGeom(rowsHt[0], 'data/urban614.geojson', 'hue');
+assert.equal(rowsHt[0].pop, DVHC_CITY.pop);
+assert.equal(rowsHt[0].km2, DVHC_CITY.km2);
+expectGeom(rowsHt[0], 'data/urban614.geojson', 'hue', { checkKm2: false });
 assert.equal(rowsHt[0].kv, 'TP');
 assert.equal(rowsHt.filter(r => r.cls === 'III').length, 13);
 assert.equal(rowsHt[0].cityPlan, false);
@@ -141,8 +155,10 @@ expectGeom(thuy, 'data/urban614.geojson', 'huong-thuy');
 expectGeom(tra, 'data/urban614.geojson', 'huong-tra');
 assert.equal(thuy.pop, popOf(['Thanh Thủy', 'Phú Bài', 'Hương Thủy']));
 assert.equal(tra.pop, popOf(['Hương Trà', 'Kim Trà', 'Bình Điền']));
-expectGeom(rowsHt.find(r => r.id === 'ht-phong-dien'), 'data/urban614.geojson', 'phong-dien');
-assert.equal(rowsHt.find(r => r.id === 'ht-phong-dien').pop, null);
+const phong = rowsHt.find(r => r.id === 'ht-phong-dien');
+expectGeom(phong, 'data/urban614.geojson', 'phong-dien', { checkKm2: false });
+assert.equal(phong.pop, popOf(['Phong Điền', 'Phong Thái', 'Phong Dinh', 'Phong Phú', 'Phong Quảng']));
+assert.equal(phong.km2, km2Of(['Phong Điền', 'Phong Thái', 'Phong Dinh', 'Phong Phú', 'Phong Quảng']));
 const htTownV = [
   ['ht-loc-son', 'loc-son', 18.99, 8593],
   ['ht-sia', 'sia', 10.29, 13572],
@@ -170,7 +186,10 @@ assert.match(NOTE_HT, /Hiện trạng \(2025\)|hiện trạng \(2025\)/);
 assert.match(NOTE_HT, /NQ 111/);
 assert.match(read('public/js/generalPlanUi.js'), /Hiện trạng \(2025\)/);
 assert.match(read('public/js/generalPlanUi.js'), /NOTE_HT/);
-assert.match(read('public/js/generalPlanUi.js'), /urbanizationHtml|gp-urban-rate|urbanizationRateHt2025/);
+assert.doesNotMatch(read('public/js/generalPlanUi.js'), /urbanizationHtml|gp-urban-rate/);
+assert.match(read('public/js/urbanFocus.js'), /ufb-urban-rate|urbanizationRateHt2025/);
+assert.match(read('public/js/urbanAreaLayer.js'), /urbanizationRateHt2025/);
+assert.match(read('public/js/adminMapPick.js'), /urbanizationRateHt2025/);
 {
   const rate = urbanizationRateHt2025();
   const wardPop = Object.entries(DVHC_WARDS)

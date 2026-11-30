@@ -67,6 +67,11 @@ function popOf(names) {
   return names.reduce((sum, name) => sum + DVHC_WARDS[mustWard(name)].pop, 0);
 }
 
+function km2Of(names) {
+  const sum = names.reduce((s, name) => s + DVHC_WARDS[mustWard(name)].km2, 0);
+  return Math.round(sum * 100) / 100;
+}
+
 function group(cls, rows) {
   return { cls, title: `Loại ${cls} (${rows.length})`, rows };
 }
@@ -320,8 +325,9 @@ export const HT_GROUPS = [
       id: 'ht-hue', name: 'Đô thị Huế', cls: 'I', hue: true, kv: 'TP',
       before: 'I (Thành phố Huế)',
       basis: 'Quyết định số 924/QĐ-TTg ngày 30/8/2024 của Thủ tướng Chính phủ',
-      geom: { file: U6, id: 'hue' }, km2: 4956.11,
-      note: 'Không có polygon phạm vi đã công nhận theo QĐ 924. Dùng ranh thành phố hiện nay urban614 #hue. Dân số phạm vi đã công nhận không có số riêng.'
+      geom: { file: U6, id: 'hue' },
+      pop: DVHC_CITY.pop, km2: DVHC_CITY.km2,
+      note: 'Không có polygon phạm vi đã công nhận theo QĐ 924. Dùng ranh thành phố urban614 #hue. Dân số và diện tích = tổng 40 phường/xã (dvhcStats).'
     })
   ]),
   group('III', [
@@ -343,8 +349,9 @@ export const HT_GROUPS = [
       id: 'ht-phong-dien', name: 'Đô thị Phong Điền',
       before: 'IV (thị xã Phong Điền)',
       basis: 'Nghị quyết 1314/NQ-UBTVQH15 ngày 30/11/2024 của UBTVQH',
-      geom: { file: U6, id: 'phong-dien' }, km2: 949.14,
-      note: 'Ranh thị xã đã công nhận, không phủ hết phường Phong Quảng nên không cộng dân số hiện nay.'
+      members: PHONG_DIEN, pop: popOf(PHONG_DIEN), km2: km2Of(PHONG_DIEN),
+      geom: { file: U6, id: 'phong-dien' },
+      note: 'Dân số và diện tích = tổng 5 phường Phong Điền, Phong Thái, Phong Dinh, Phong Phú, Phong Quảng (dvhcStats). Ranh vẽ theo urban614 #phong-dien.'
     }),
     htTownV({
       id: 'ht-loc-son', name: 'Đô thị Lộc Sơn',

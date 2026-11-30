@@ -13,6 +13,10 @@ import { getLevel, setLevel, LEVEL_EVENT } from './mapLevel.js';
 import { coreFrame } from './qhc2045Layer.js';
 import { QHC2045 } from './qhc2045.js';
 import { loadQhct } from './qhctLayer.js';
+import { urbanizationRateHt2025 } from './doThiQd756.js';
+
+const PCT_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
 // Bấm vùng QHC đô thị TT Huế 2045: viewFlow.js sang QHC 1/10.000 và mở lô
 export const FOCUS_CORE_EVENT = 'qh:urban-focus-core';
@@ -221,6 +225,14 @@ function draw(items) {
   group.addTo(m);
 }
 
+function rateHtml() {
+  if (!current?.city) return '';
+  const r = urbanizationRateHt2025();
+  if (r.pct == null || !Number.isFinite(r.pct)) return '';
+  const tip = 'Tỷ lệ đô thị hóa (2025) = (dân số 21 phường + dân số đô thị loại III nằm trong xã, trừ Thanh Hà → Hóa Châu) / dân số toàn thành phố.';
+  return `<div class="ufb-row ufb-urban-rate" title="${escapeHtml(tip)}"><i style="background:#38bdf8"></i><span>Tỷ lệ đô thị hóa (2025): <b>${escapeHtml(PCT_FMT.format(r.pct))}%</b> <span class="ufb-muted">(${escapeHtml(POP_FMT.format(r.urbanPop))} / ${escapeHtml(POP_FMT.format(r.cityPop))} người)</span></span></div>`;
+}
+
 function paintBar(stats = null) {
   if (!bar) {
     bar = document.createElement('div');
@@ -231,9 +243,10 @@ function paintBar(stats = null) {
     document.body.appendChild(bar);
   }
   if (!current || getLevel() !== 'urban') { bar.hidden = true; return; }
-  bar.innerHTML = `<div class="ufb-head"><b class="ufb-name" title="${escapeHtml(current.name)}">${escapeHtml(current.name)}</b>
+  const title = current.name && !/^ht-|^gp:/.test(current.name) ? current.name : 'Đô thị';
+  bar.innerHTML = `<div class="ufb-head"><b class="ufb-name" title="${escapeHtml(title)}">${escapeHtml(title)}</b>
     <button type="button" class="ufb-x" title="Bỏ chọn đô thị (Esc)" aria-label="Bỏ chọn đô thị">${ico('close')}</button></div>
-    <div class="ufb-rows">${KIND_ORDER.map(k => rowHtml(k, stats?.[k])).join('')}</div>`;
+    <div class="ufb-rows">${rateHtml()}${KIND_ORDER.map(k => rowHtml(k, stats?.[k])).join('')}</div>`;
   bar.hidden = false;
 }
 

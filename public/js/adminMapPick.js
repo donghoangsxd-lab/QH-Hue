@@ -4,7 +4,7 @@ import { wardNameAt, map, isShiftClick } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { browseState } from './facetStore.js';
 import { DVHC_CITY, dvhcOf, shortPlaceName } from './dvhcStats.js';
-import { wardMarks, HT_URBANS, DOTHI_2030, DOTHI_SAU, PLAN_FOOT } from './doThiQd756.js';
+import { wardMarks, HT_URBANS, DOTHI_2030, DOTHI_SAU, PLAN_FOOT, urbanizationRateHt2025 } from './doThiQd756.js';
 import { STATUS_REF as STATUS_614 } from './urbanStatus.js';
 import { urbanStatusAt, urbanVisionAt } from './urbanAreaLayer.js';
 import { pickUrbanFromMap, clearUrbanMapPick } from './generalPlanUi.js';
@@ -16,6 +16,7 @@ import { wardProgramHtml, wardNhaOHtml, chuyenTiepLoaded, nhaOLoaded, rowsReady,
 
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const KM_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const PCT_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 let infoEl = null;
 let chooserEl = null;
@@ -166,8 +167,9 @@ function urbanInfoBlocks(u) {
   const ht = htUrbanRow(u);
   const p2030 = planUrbanRow(u, flatGroups(DOTHI_2030));
   const pSau = planUrbanRow(u, flatGroups(DOTHI_SAU));
-  const pop = p2030?.pop ?? ht?.pop ?? null;
-  const km2 = (columnMode() === 'QH' ? (p2030?.km2 ?? pSau?.km2) : ht?.km2) ?? p2030?.km2 ?? ht?.km2 ?? null;
+  const htMode = columnMode() !== 'QH';
+  const pop = (htMode ? (ht?.pop ?? p2030?.pop) : (p2030?.pop ?? ht?.pop)) ?? null;
+  const km2 = (htMode ? (ht?.km2 ?? p2030?.km2 ?? pSau?.km2) : (p2030?.km2 ?? pSau?.km2 ?? ht?.km2)) ?? null;
   const htKind = ht?.cls || u.cls || '—';
   const htDetail = [
     ht?.before ? `Trước chuyển tiếp: ${ht.before}` : '',
@@ -180,10 +182,13 @@ function urbanInfoBlocks(u) {
     pSau ? `Sau 2030: loại ${pSau.cls}${pSau.strive ? ' (phấn đấu)' : ''}` : '',
     p2030?.note || pSau?.note || PLAN_FOOT
   ].filter(Boolean).join('\n');
+  const isHue = !!(u.city || u.cls === 'I' || ht?.hue || ht?.id === 'ht-hue' || u.id === 'hue');
+  const rate = isHue ? urbanizationRateHt2025() : null;
   return {
     title: u.name || ht?.name || p2030?.name || 'Đô thị',
     pop,
     km2,
+    urbanRate: rate?.pct != null && Number.isFinite(rate.pct) ? rate : null,
     ht: { label: 'Hiện trạng', kind: htKind, detail: htDetail },
     qh: { label: 'Quy hoạch', kind: qhKind, detail: qhDetail }
   };
@@ -283,6 +288,10 @@ export function openAdminInfoCard(payload, ev) {
   el.className = 'place-card admin-info-card';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Thông tin đơn vị');
+  const rateRow = data.urbanRate
+    ? `<button type="button" class="place-row admin-urban-rate" disabled title="(Σ dân số 21 phường + Σ đô thị loại III trong xã, trừ Thanh Hà → Hóa Châu) / dân số toàn thành phố">
+      <span>Tỷ lệ đô thị hóa (2025)</span><b>${escapeHtml(PCT_FMT.format(data.urbanRate.pct))}%</b></button>`
+    : '';
   el.innerHTML = `<header class="place-head"><span>${ico('locate')}${escapeHtml(shortPlaceName(data.title))}</span>
       <button type="button" class="place-x" title="Đóng" aria-label="Đóng">${ico('close')}</button></header>
     <button type="button" class="place-row" disabled>
@@ -291,6 +300,7 @@ export function openAdminInfoCard(payload, ev) {
       <span>Dân số</span><b>${fmtPop(data.pop)}</b></button>
     <button type="button" class="place-row" disabled>
       <span>Diện tích</span><b>${fmtKm(data.km2)} km²</b></button>
+    ${rateRow}
     <div class="admin-info-cols">
       ${blockHtml(data.ht)}
       ${blockHtml(data.qh)}
