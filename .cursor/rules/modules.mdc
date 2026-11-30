@@ -55,7 +55,7 @@ Heatmap GEE dùng buffer tròn. Bám đường là Dijkstra `computeServiceArea`
 
 ## MOD-10 Tra cứu, định vị, popup
 
-`mapEngine.js`: `infraClickAt`, `onPointClick`, `zoomToPoint`, `handleInspectPointClick`, `clearInspectResult`, `approvePointStatus`, `openSharedLot`, nhãn/tuyến tiếp cận (`accessLotMarker`, `showAccessRoutes`, `showAccessedLots`). `accessRouteGeom.js`: `clipPathAtParcel`, `accessLabelAnchor`. `lotPopup.js`: `lotHeading`, `projectFullName`, `limitsHtml`, `dossierButtons`, `summarizeLotAreas`, `multiLandCardHtml` (chọn nhiều lô Shift). `csdProof.js` `showCsdProof`. `app.js` `chooseWard`. `decisionViewer.js` `openDecision`, `openInlinePdf`. `viewLink.js` `viewUrlWithLot` (tham số `lo`). `scripts/test-access-labels.mjs`.
+`mapEngine.js`: `infraClickAt`, `onPointClick`, `zoomToPoint`, `handleInspectPointClick`, `clearInspectResult`, `approvePointStatus`, `openSharedLot`, nhãn/tuyến tiếp cận (`accessLotMarker`, `showAccessRoutes`, `showAccessedLots`). `accessRouteGeom.js`: `clipPathAtParcel`, `accessLabelAnchor`. `lotPopup.js`: `lotHeading`, `projectFullName`, `limitsHtml`, `dossierButtons`, `summarizeLotAreas`, `multiLandCardHtml` (chọn nhiều lô Shift). `mapEngine.js` `clickLandLot` / `isLandMultiPick` (QHC10K·QHPK·QHCT·QH756; ≥2 lô thì click tiếp không bắt buộc Shift). `csdProof.js` `showCsdProof`. `app.js` `chooseWard`. `decisionViewer.js` `openDecision`, `openInlinePdf`. `viewLink.js` `viewUrlWithLot` (tham số `lo`). `scripts/test-access-labels.mjs`, `scripts/test-land-multi-pick.mjs`.
 
 ## MOD-11 Đề xuất điểm
 
