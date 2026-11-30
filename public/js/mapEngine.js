@@ -3103,6 +3103,10 @@ function allowLotOpen(latlng) {
   return document.dispatchEvent(ev);
 }
 
+/** Chống layer click + map/qhcClick xử lý cùng một lô trong <150ms (QHC canvas). */
+let lastLandPickKey = '';
+let lastLandPickAt = 0;
+
 /**
  * Bấm lô quy hoạch: thường = một lô; giữ Shift = thêm/bỏ chọn nhiều lô cùng cấp
  * (QHC 1/25 · QHC 1/10 · QHPK · QHCT). Highlight viền + panel tổng diện tích / tỷ lệ loại đất.
@@ -3113,10 +3117,17 @@ export function clickLandLot(p, m, e, opts = {}) {
   if (e && passToolClick(m, e)) return;
   if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
+  const key = landLotKey(p);
+  const now = performance.now();
+  // QHC: cùng DOM click có thể vào clickLandLot hai lần (layer + qhcClick) → lần 2 toggle/reset.
+  if (key && key === lastLandPickKey && now - lastLandPickAt < 150) return;
+  lastLandPickKey = key;
+  lastLandPickAt = now;
   const openSingle = opts.openSingle || defaultLandOpenSingle;
   // Shift, hoặc đang ≥2 lô cùng cấp: toggle thêm/bớt (không reset về 1 khi mất modifier).
   if (e && isLandMultiPick(e, p, m)) {
     const epoch = ++lotPickEpoch;
+    if (typeof L !== 'undefined' && L.DomEvent && e) L.DomEvent.stop(e);
     e.originalEvent?.preventDefault?.();
     e.originalEvent?.stopPropagation?.();
     toggleLandLotSelection(p, m, openSingle);
@@ -3124,7 +3135,7 @@ export function clickLandLot(p, m, e, opts = {}) {
     return;
   }
   lotPickEpoch++;
-  selectedLandLots = [{ key: landLotKey(p), p, openSingle }];
+  selectedLandLots = [{ key, p, openSingle }];
   selectedLandMap = m;
   selectedPickLevel = lotPickLevel(p);
   if (opts.openSingle) openSingle(p, m);

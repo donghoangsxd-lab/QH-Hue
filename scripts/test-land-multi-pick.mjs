@@ -19,6 +19,11 @@ const qh756 = read('public/js/qh756SddLayer.js');
 assert.match(qhc, /pickLevel: 'qhc10'/);
 assert.match(qhc, /pickLevel: 'qhc25'/);
 assert.match(qhc, /clickLandLot\(lot, m, e/);
+assert.match(qhc, /markQhcLotHandled/);
+assert.match(qhc, /qhcLotHandledAt/);
+assert.match(qhc, /performance\.now\(\) - qhcLotHandledAt < 120/);
+assert.match(qhc, /openLotPopup\(p\._feature \|\| f, latlngOfLot\(p, latlng\), opts, mapHost/);
+assert.match(qhc, /openVisionPopup\(p\._feature \|\| f, latlngOfLot\(p, latlng\), mapHost/);
 assert.match(qhct, /pickLevel: 'qhct'/);
 assert.match(qhct, /clickLandLot\(lot, m, e/);
 assert.match(qh756, /pickLevel: 'qh756'/);
@@ -28,6 +33,8 @@ assert.match(eng, /function isLandMultiPick/);
 assert.match(eng, /isLandMultiPick\(e, p, m\)/);
 assert.match(eng, /lotGeomKeyIds/);
 assert.match(eng, /selectedLandLots\.length < 2/);
+assert.match(eng, /lastLandPickKey/);
+assert.match(eng, /now - lastLandPickAt < 150/);
 
 /** Mô phỏng landLotKey + toggleLandLotSelection (cùng quy ước geometry WeakMap). */
 function makePicker() {

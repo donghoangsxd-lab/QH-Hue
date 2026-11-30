@@ -1019,24 +1019,41 @@ function qhc25Lot(f, latlng) {
   };
 }
 
+/** Layer click + qhcClick (map) cùng một DOM click → xử lý 2 lần (QHPK không có đường map). */
+let qhcLotHandledAt = 0;
+function markQhcLotHandled(e) {
+  qhcLotHandledAt = performance.now();
+  if (!e) return;
+  // Chặn map click / qhcClick chạy lại cùng lần bấm.
+  if (typeof L !== 'undefined' && L.DomEvent) {
+    L.DomEvent.stop(e);
+    if (e.originalEvent) L.DomEvent.stop(e.originalEvent);
+  } else {
+    e.originalEvent?.preventDefault?.();
+    e.originalEvent?.stopPropagation?.();
+  }
+}
+
 function clickQhcLot(f, latlng, host, e, opts) {
+  markQhcLotHandled(e);
   const m = host || active?.m || target();
   const lot = qhc10Lot(f, latlng);
   clickLandLot(lot, m, e, {
-    openSingle: (p, mapHost) => openLotPopup(p._feature || f, latlngOfLot(p, latlng), opts)
+    openSingle: (p, mapHost) => openLotPopup(p._feature || f, latlngOfLot(p, latlng), opts, mapHost || m)
   });
 }
 
 function clickQhcVision(f, latlng, host, e) {
+  markQhcLotHandled(e);
   const m = host || active?.m || target();
   const lot = qhc25Lot(f, latlng);
   clickLandLot(lot, m, e, {
-    openSingle: (p, mapHost) => openVisionPopup(p._feature || f, latlngOfLot(p, latlng))
+    openSingle: (p, mapHost) => openVisionPopup(p._feature || f, latlngOfLot(p, latlng), mapHost || m)
   });
 }
 
-function openLotPopup(f, latlng, opts) {
-  const host = active?.m || target();
+function openLotPopup(f, latlng, opts, mapHost) {
+  const host = mapHost || active?.m || target();
   if (qhcLotPop && qhcLotPop.f === f && qhcLotPop.map === host && expandCollapsedPopup(qhcLotPop.popup)) return;
   ensureQuyHoachPane();
   syncQhcCityBrief(opts);
@@ -1172,8 +1189,8 @@ function bindQhcDossier(popup) {
   });
 }
 
-function openVisionPopup(f, latlng) {
-  const host = active?.m || target();
+function openVisionPopup(f, latlng, mapHost) {
+  const host = mapHost || active?.m || target();
   if (qhcLotPop && qhcLotPop.f === f && qhcLotPop.map === host && expandCollapsedPopup(qhcLotPop.popup)) return;
   ensureQuyHoachPane();
   syncQhcCityBrief();
@@ -1275,6 +1292,8 @@ function featureAt(features, lng, lat) {
 /** Click nền bản đồ m (không bật công cụ): mở popup tuyến giao thông, lô 1/10.000 hoặc vùng 1/25.000 tại điểm bấm. → true khi đã mở */
 export function qhcClick(e, m) {
   if (!m || !e?.latlng) return false;
+  // Layer đã xử lý cùng DOM click (markQhcLotHandled) — không dò lại (tránh toggle/reset chọn nhiều).
+  if (performance.now() - qhcLotHandledAt < 120) return true;
   use(m);
   // Giao thông là lớp riêng, có thể nằm ở bản đồ không đang xem QHC (so sánh 2 cấp không có bên đúng tỷ lệ)
   const qhcMap = isLevelPair() ? ['qhc10', 'qhc25'].includes(sideOf(m)) : m === target();
