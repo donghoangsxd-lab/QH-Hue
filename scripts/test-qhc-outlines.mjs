@@ -251,7 +251,6 @@ async function openLevel(page, id) {
   if (current === id) return;
   await openAxisPanel(page);
   const axis = id === 'urban' ? 'hanhchinh' : 'quyhoach';
-  const host = '#levelPickQh';
   const onAxis = await page.evaluate((want) => document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want, axis);
   if (!onAxis) {
     await page.locator('#layerMagTrack .is-current').click({ force: true });
@@ -268,7 +267,9 @@ async function openLevel(page, id) {
       setLevel('urban', { keepView: true });
     });
   } else {
-    await page.locator(`${host} [data-level="${id}"]`).click();
+    const sel = page.locator('#qhLevelSelect');
+    await sel.waitFor({ state: 'visible' });
+    await sel.selectOption(id);
   }
   await page.waitForFunction((want) => document.body.dataset.level === want, id);
 }
