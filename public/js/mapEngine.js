@@ -3794,7 +3794,7 @@ function selSvgFor(m) {
 }
 
 // Viền lô đang chọn: vàng #ffd400 + quầng, SVG để ăn class cad-parcel-glow như thửa.
-const LOT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const LOT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-soft' };
 const LOT_EDGE = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
 
 function addLotSelectMark(fg, geometry, m, tipHtml) {
