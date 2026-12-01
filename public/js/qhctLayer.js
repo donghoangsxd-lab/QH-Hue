@@ -17,7 +17,7 @@ import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml, landCardTabsHtml,
-  regulationsPaneHtml, bindLandCardTabs
+  regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml
 } from './lotPopup.js';
 
 export const QHCT_URL = 'data/qhct/index.json';
@@ -268,7 +268,8 @@ function openQhctPopup(m, f, latlng, opts) {
   const popup = openDockPopup(m, 'qhct-popup land-lot-popup', popupHtml(props));
   attachSelectionOutline(m, f.geometry, popup, {
     kind: 'qhct',
-    label: props.chucNang || props.kyHieu || props.tenQH || 'Lô quy hoạch'
+    label: props.chucNang || props.kyHieu || props.tenQH || 'Lô quy hoạch',
+    tipHtml: planningLotTipHtml(qhctLot(f, latlng))
   });
   qhctLotPop = { popup, f, map: m };
   attachLotBuildup(popup, {

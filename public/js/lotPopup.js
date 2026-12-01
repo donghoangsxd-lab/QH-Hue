@@ -1,5 +1,6 @@
 // Chuỗi và khung HTML của bảng thông tin lô. Không đụng bản đồ, không gọi mạng.
-import { escapeHtml, fmtNum, ico, planItems } from './utils.js';
+import { escapeHtml, fmtNum, formatPlanArea, ico, planItems } from './utils.js';
+import { planLevelOf } from './generalPlan.js';
 import { namesOfProject } from './projectNames.js';
 
 function fold(s) {
@@ -119,6 +120,28 @@ export function landUseWithSymbol(type, symbol) {
   const c = String(symbol || '').trim();
   if (t && c && !fold(t).includes(fold(c))) return `${t} · ${c}`;
   return t || c;
+}
+
+/** Lô QHC: lớp 1/25.000, 1/10.000, hoặc đồ án QHC xã. */
+export function isQhcLot(p) {
+  if (!p) return false;
+  if (p.pickLevel === 'qhc10' || p.pickLevel === 'qhc25') return true;
+  if (p.level === 'QHC') return true;
+  return planLevelOf(p.file || p.tenQH || '') === 'QHC';
+}
+
+/** Tooltip lô quy hoạch đang chọn: 2 dòng nowrap. QHC ghi ha; QHPK, QHCT và thửa giữ m². */
+export function planningLotTipHtml(p) {
+  const raw = p?.mixLabel || p?.name || p?.layer || '';
+  const label = shortLandUse(raw) || raw || 'Lô đất';
+  const lotCode = String(p?.lotCode || '').trim();
+  const typeCode = String(p?.mixId || '').trim();
+  const code = lotCode || (typeCode && typeCode !== label && typeCode !== raw ? typeCode : '');
+  const line1 = landUseWithSymbol(label, code) || label;
+  const shown = formatPlanArea(p?.area, isQhcLot(p));
+  const line2 = shown ? `Diện tích ${shown}` : '';
+  if (!line1 && !line2) return '';
+  return `<div class="cad-tip-lines"><span class="cad-tip-l1">${escapeHtml(line1)}</span>${line2 ? `<span class="cad-tip-l2">${escapeHtml(line2)}</span>` : ''}</div>`;
 }
 
 /**
@@ -298,20 +321,21 @@ function fmtPct(pct) {
 }
 
 /** Thẻ panel khi chọn nhiều lô cùng cấp (Shift): tổng diện tích + tỷ lệ từng loại đất. */
-export function multiLandCardHtml(summary, { hint, eyebrow } = {}) {
+export function multiLandCardHtml(summary, { hint, eyebrow, areaQhc = false } = {}) {
   const s = summary || { count: 0, totalM2: 0, types: [] };
   const n = s.count || 0;
   const types = Array.isArray(s.types) ? s.types : [];
   const top = types[0]?.label || '—';
   const topShort = top.length > 28 ? `${top.slice(0, 26)}…` : top;
+  const areaOf = (m2) => (areaQhc ? (formatPlanArea(m2, true) || '—') : fmtAreaM2(m2));
   const mix = types.map(t => {
     const w = Math.max(0, Math.min(100, t.pct || 0));
-    return `<div class="lp-mix-row" title="${escapeHtml(t.label)}: ${escapeHtml(fmtAreaM2(t.areaM2))} (${escapeHtml(fmtPct(t.pct))}) · ${t.count} lô">
+    return `<div class="lp-mix-row" title="${escapeHtml(t.label)}: ${escapeHtml(areaOf(t.areaM2))} (${escapeHtml(fmtPct(t.pct))}) · ${t.count} lô">
       <i class="lp-swatch lp-mix-swatch" style="background:${escapeHtml(t.color || '#94a3b8')}"></i>
       <span class="lp-mix-name">${escapeHtml(t.label)}</span>
       <span class="lp-mix-bar" aria-hidden="true"><i style="width:${w.toFixed(1)}%;background:${escapeHtml(t.color || '#94a3b8')}"></i></span>
       <b class="lp-mix-pct">${escapeHtml(fmtPct(t.pct))}</b>
-      <span class="lp-mix-area">${escapeHtml(fmtAreaM2(t.areaM2))}</span>
+      <span class="lp-mix-area">${escapeHtml(areaOf(t.areaM2))}</span>
     </div>`;
   }).join('');
   const tip = hint || 'Giữ Shift và bấm lô cùng cấp để thêm hoặc bỏ chọn.';
@@ -327,7 +351,7 @@ export function multiLandCardHtml(summary, { hint, eyebrow } = {}) {
     </div>
     <div class="lp-pane is-on" data-lp-pane="chi-tieu" role="tabpanel">
       ${metricCellsHtml([
-        { tone: 'area', icon: 'ruler', label: 'Tổng diện tích', value: fmtAreaM2(s.totalM2) },
+        { tone: 'area', icon: 'ruler', label: 'Tổng diện tích', value: areaOf(s.totalM2) },
         { tone: 'cover', icon: 'layers', label: 'Số lô', value: String(n) },
         { tone: 'floors', icon: 'home', label: 'Loại đất', value: String(types.length) },
         { tone: 'far', icon: 'coverage', label: 'Loại lớn nhất', value: topShort }

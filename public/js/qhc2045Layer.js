@@ -37,7 +37,8 @@ import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
-import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse } from './lotPopup.js';
+import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
+import { formatPlanArea } from './utils.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
 
 export { isCoreWard };
@@ -934,7 +935,7 @@ function qhcLotCardHtml(f, latlng, opts) {
     ${landCardTabsHtml()}
     <div class="lp-pane is-on" data-lp-pane="chi-tieu">
       ${metricCellsHtml([
-        { tone: 'area', icon: 'ruler', label: 'Diện tích', value: `${fmtNum(p.a)} ha` },
+        { tone: 'area', icon: 'ruler', label: 'Diện tích', value: formatPlanArea(p.a, true, 'ha') || '—' },
         { tone: 'far', icon: 'map', label: 'Tiểu vùng', value: tv ? `${tv.tv}` : '—' }
       ])}
       ${landUseBannerHtml(land.label, swatchHtml(land))}
@@ -1021,6 +1022,7 @@ function qhc25Lot(f, latlng) {
 
 /** Layer click + qhcClick (map) cùng một DOM click → xử lý 2 lần (QHPK không có đường map). */
 let qhcLotHandledAt = 0;
+let qhcLotDeferAt = 0;
 function markQhcLotHandled(e) {
   qhcLotHandledAt = performance.now();
   if (!e) return;
@@ -1032,6 +1034,31 @@ function markQhcLotHandled(e) {
     e.originalEvent?.preventDefault?.();
     e.originalEvent?.stopPropagation?.();
   }
+}
+
+/**
+ * qhcClick có thể chạy trước layer click (canvas trên chuyển click lên map) và trả lô khác
+ * lô đang thấy. Hẹn sau một nhịp: layer click đã mark thì bỏ; nếu không, mới chọn.
+ * Cùng cú bấm chỉ hẹn một lần — lần hai (bubble) không toggle lô vừa cộng.
+ */
+function deferQhcLot(e, run) {
+  const at = performance.now();
+  if (at - qhcLotDeferAt < 80) {
+    if (e && typeof L !== 'undefined' && L.DomEvent) {
+      L.DomEvent.stop(e);
+      if (e.originalEvent) L.DomEvent.stop(e.originalEvent);
+    }
+    return;
+  }
+  qhcLotDeferAt = at;
+  if (e && typeof L !== 'undefined' && L.DomEvent) {
+    L.DomEvent.stop(e);
+    if (e.originalEvent) L.DomEvent.stop(e.originalEvent);
+  }
+  queueMicrotask(() => {
+    if (qhcLotHandledAt >= at - 5) return;
+    run();
+  });
 }
 
 function clickQhcLot(f, latlng, host, e, opts) {
@@ -1059,7 +1086,11 @@ function openLotPopup(f, latlng, opts, mapHost) {
   syncQhcCityBrief(opts);
   const popup = openDockPopup(host, 'qhc-popup land-lot-popup', qhcLotCardHtml(f, latlng, opts));
   const lotLabel = f.properties?.ten || f.properties?.kyHieu || f.properties?.chucNang || 'Lô quy hoạch';
-  attachSelectionOutline(host, f.geometry, popup, { kind: 'qhc', label: lotLabel });
+  attachSelectionOutline(host, f.geometry, popup, {
+    kind: 'qhc',
+    label: lotLabel,
+    tipHtml: planningLotTipHtml(qhc10Lot(f, latlng))
+  });
   qhcLotPop = { popup, f, map: host };
   addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô · giữ Shift để chọn thêm lô');
   bindLandCardTabs(popup.getElement());
@@ -1139,7 +1170,7 @@ function qhcVisionCardHtml(f, latlng) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
   }
   const ha = zoneAreaHa(f.properties, areaM2);
-  const areaText = ha > 0 ? `${fmtNum(ha)} ha` : '—';
+  const areaText = ha > 0 ? formatPlanArea(ha, true, 'ha') : '—';
   const ward = wardNameAt(latlng.lat, latlng.lng);
   const zoneSwatch = `<i class="qhc-sw" style="background:${isGreen ? GREEN_COLOR : visionColor(zone)}"></i>`;
   // QHC 1/25.000: chỉ Diện tích | Phường, xã + dải Chức năng SDĐ; không dòng nguồn cuối.
@@ -1196,7 +1227,11 @@ function openVisionPopup(f, latlng, mapHost) {
   syncQhcCityBrief();
   const popup = openDockPopup(host, 'qhc-popup land-lot-popup', qhcVisionCardHtml(f, latlng));
   const visionLabel = f.properties?.ten || f.properties?.chucNang || 'Vùng quy hoạch';
-  attachSelectionOutline(host, f.geometry, popup, { kind: 'qhc', label: visionLabel });
+  attachSelectionOutline(host, f.geometry, popup, {
+    kind: 'qhc',
+    label: visionLabel,
+    tipHtml: planningLotTipHtml(qhc25Lot(f, latlng))
+  });
   qhcLotPop = { popup, f, map: host };
   const again = f.properties.L === 'x'
     ? 'Bấm lại vào không gian cây xanh · giữ Shift để chọn thêm'
@@ -1310,13 +1345,25 @@ export function qhcClick(e, m) {
   if (!qhcMap) return false;
   if (layers.land && m.hasLayer(layers.land)) {
     const f = featureAt(layers.land.getLayers().map(l => l.feature), lng, lat);
-    if (f) { clickQhcLot(f, e.latlng, m, e); return true; }
+    if (f) {
+      const latlng = e.latlng;
+      deferQhcLot(e, () => clickQhcLot(f, latlng, m, e));
+      return true;
+    }
   }
   if (layers.vision && m.hasLayer(layers.vision)) {
     const green = featureAt(layers.vision.greens || [], lng, lat);
-    if (green) { clickQhcVision(green, e.latlng, m, e); return true; }
+    if (green) {
+      const latlng = e.latlng;
+      deferQhcLot(e, () => clickQhcVision(green, latlng, m, e));
+      return true;
+    }
     const f = featureAt(layers.vision.fills, lng, lat);
-    if (f) { clickQhcVision(f, e.latlng, m, e); return true; }
+    if (f) {
+      const latlng = e.latlng;
+      deferQhcLot(e, () => clickQhcVision(f, latlng, m, e));
+      return true;
+    }
   }
   return false;
 }
@@ -1341,6 +1388,7 @@ async function parcelVisionHtml(geometry, recorded, place) {
       empty: `${w.it} nằm ngoài các vùng của sơ đồ tổ chức không gian 1/25.000.`, partsHead: 'Vùng chức năng và định hướng',
       place,
       compact: place !== 'measure',
+      areaQhc: true,
       note: `${QHC2045.short} · Sơ đồ tổ chức không gian 1/25.000 · ${QHC2045.status}. Đối chiếu cả khi lớp đang tắt.`
     }),
     shapes: res.shapes
@@ -1399,6 +1447,7 @@ async function parcelLandHtml(geometry, recorded, place) {
       extra: tv ? [['Tiểu vùng', `${tv.tv} · ${tv.ten}`]] : [],
       place,
       compact: place !== 'measure',
+      areaQhc: true,
       note: `Mọi đồ án QHC 1/10.000 đã nhập và lô vùng lõi ${QHC2045.short}. Đồ án phạm vi nhỏ hơn được ưu tiên; phần còn lại lấy lô vùng lõi. Gồm mọi giai đoạn, kể cả khi lớp đang tắt.`
     }),
     shapes: res.shapes

@@ -27,7 +27,7 @@ import { isLevelPair, sideOf, onSplitPair } from './splitPair.js';
 import { geeApi, markDataWritten } from './api.js';
 import { signOutAdmin } from './uiComponents.js';
 import { PROJECT_VIEW_EXIT_EVENT } from './projectReview.js';
-import { escapeHtml, fmtNum, ico, showToast, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
+import { escapeHtml, fmtNum, formatPlanArea, ico, showToast, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
 import { openOrAssign, openAssign, openDecision, openPropose, openProposalReview } from './decisionViewer.js';
 import { openLayerPick, paintLayerDecisions, layerIdOfName } from './layerDecisions.js';
 import { dossierAdjustments, adjustmentSiteCount, refreshAdjustLayer, ADJUST_LAYER_KEY, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
@@ -978,7 +978,8 @@ export function exitProjectInfo() {
  * Thoát info → chế độ xem ranh ban đầu (QHPK/QHCT): bỏ mask/brief và bỏ lô đồ án đang xem.
  * × trên brief, Esc, hoặc bấm nền ngoài ranh đồ án đang chọn.
  */
-export function exitProjectToBoundary() {
+export function exitProjectToBoundary(opts = {}) {
+  const keepPopups = !!opts.keepPopups;
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
@@ -987,7 +988,7 @@ export function exitProjectToBoundary() {
   inspectHostM2 = 0;
   outsideMask = null;
   if (was) state.lotProjects.delete(was);
-  closeDockedPopups();
+  if (!keepPopups) closeDockedPopups();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -1691,7 +1692,7 @@ function projectDossierSummaryHtml(p, idx, admin) {
 // ============================ LỚP DỮ LIỆU TRONG ĐỒ ÁN ============================
 
 // Số trên dòng lớp (ngắn) và chú thích khi rê chuột (đủ)
-function layerCount(g) {
+function layerCount(g, projectName) {
   if (g.kind === 'boundary') {
     if (!g.present) return { short: 'chưa có', full: 'Chưa có ranh — đang dùng ranh tạm (bao lồi). Nhập file ranh giới để có ranh đúng.' };
     return g.source === 'gis' ? { short: 'GIS', full: 'Ranh từ file GIS' } : { short: 'tự dựng', full: 'Ranh tự dựng từ các lô' };
@@ -1702,7 +1703,7 @@ function layerCount(g) {
   }
   if (!g.present) return { short: 'trống', full: 'Chưa có lô' };
   const parts = [g.lands ? `${fmtNum(g.lands)} lô đất` : '', g.infra ? `${fmtNum(g.infra)} ranh lô công trình` : ''].filter(Boolean);
-  if (g.area) parts.push(`${fmtNum(Math.round(g.area / 100) / 100)} ha`);
+  if (g.area) parts.push(planLevelOf(projectName) === 'QHC' ? (formatPlanArea(g.area, true) || '') : `${fmtNum(Math.round(g.area / 100) / 100)} ha`);
   return { short: fmtNum(g.count), full: parts.join(' · ') };
 }
 
@@ -1711,7 +1712,7 @@ function layerRowHtml(p, idx, projectOn, admin, g, li, { note = false } = {}) {
   const key = layerKey(p.name, g.key);
   const on = g.kind === 'net' ? state.shownProjectNets.has(key) : !state.hiddenProjectLayers.has(key);
   const toggleable = g.present || g.kind === 'boundary';
-  const count = layerCount(g);
+  const count = layerCount(g, p.name);
   const deleting = layerBusy === key;
   const tip = g.phase === 'QH' ? 'quy hoạch' : 'hiện trạng';
   const noteHtml = note
@@ -1929,7 +1930,9 @@ function lotResultsHtml(p, idx) {
   const more = all.length > hits.length ? `<div class="project-empty">… còn ${fmtNum(all.length - hits.length)} lô, gõ thêm để lọc</div>` : '';
   return hits.map((e, i) => {
     const qh = e.lot.phase === 'QH';
-    const area = e.lot.area ? ` · ${fmtNum(Math.round(e.lot.area))} m²` : '';
+    const area = e.lot.area
+      ? ` · ${planLevelOf(p.name) === 'QHC' ? formatPlanArea(e.lot.area, true) : `${fmtNum(Math.round(e.lot.area))} m²`}`
+      : '';
     return `<button type="button" class="project-lot-hit" data-lot="${idx}:${i}" title="${escapeHtml(e.lot.name || e.type)} — bấm để phóng tới lô">
       <b class="project-phase ${qh ? 'qh' : 'ht'}">${qh ? 'QH' : 'HT'}</b><span>${escapeHtml(e.code || e.lot.id)}</span><small>${escapeHtml(e.type)}${area}</small></button>`;
   }).join('') + more;
@@ -3098,6 +3101,12 @@ function schemesOnLevel(levelKey) {
 /** Tên đồ án cấp levelKey đang được vẽ ranh. Test hồi quy và droplist dùng cùng danh sách. */
 export function visibleOutlineNames(levelKey) {
   return schemesOnLevel(levelKey).map(p => ({ name: p.name, full: p.full || p.name }));
+}
+
+/** Tên ranh đang có shape trên một bản đồ (kể cả khi tooltip đổi theo sổ tay hoặc tắt vì đang mở lô). */
+export function drawnOutlineNames(m) {
+  const byName = m ? outlineShapeMaps.get(m) : null;
+  return byName ? [...byName.keys()] : [];
 }
 
 function qhcSelectMode() {

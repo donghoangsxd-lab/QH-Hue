@@ -1,6 +1,8 @@
-// Bảng thông tin đồ án: giữa #mapArea (chế độ xem thông tin); điện thoại vào #phoneInfoSlot.
+// Bảng thông tin đồ án: #planBriefSlot trong panel B (không phủ lô). Đóng × không bỏ lô đang chọn.
 // Diện tích ranh, dân số, điều chỉnh cục bộ, phần đã có QHPK / QHCT.
-// Diện tích con là hợp các ranh cắt theo đồ án đang mở (chỗ chồng chỉ tính một lần). Đóng × = thoát info về chỉ-ranh (exitProjectToBoundary).
+// Diện tích con là hợp các ranh cắt theo đồ án đang mở (chỗ chồng chỉ tính một lần).
+// Đóng ×: nếu đang info một đồ án thì thoát về chỉ-ranh nhưng giữ thẻ lô (keepPopups);
+// brief QHC tĩnh (không focusedProject) chỉ ẩn, không bỏ lô đang chọn.
 import { state } from './state.js';
 import { PLAN_LEVELS, planLevelOf } from './generalPlan.js';
 import { PROJECT_INFO_EVENT, focusProject } from './projectFiles.js';
@@ -9,7 +11,7 @@ import { projectPopulation, PROJECT_POP_EVENT, openProjectInfo } from './project
 import { adjustmentsOf, adjustmentsKnown, adjustmentSiteCount, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
 import { splitProjectName } from './projectNames.js';
 import { displayNameForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
-import { escapeHtml, fmtNum, fmtPct, ico } from './utils.js';
+import { escapeHtml, fmtNum, fmtPct, formatPlanArea, ico } from './utils.js';
 import { QHC2045, QHC10_CENTER_BRIEF, QHC_CENTER_INFO_EVENT, isQhcStaticName } from './qhc2045.js';
 import { loadQhc25Scale, qhcScaleBriefHtml } from './qhc25Scale.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
@@ -277,7 +279,9 @@ function detailBodyHtml(card) {
     const body = scale === '10' ? qhc10CenterBriefHtml() : qhcScaleBriefHtml();
     return `<div class="project-brief-detail">${body}</div>`;
   }
-  const area = card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—';
+  const area = card.level === 'QHC'
+    ? (formatPlanArea(card.hostM2, true) || '—')
+    : (card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—');
   const dossier = projectDossierSummaryHtmlByName(card.name);
   return `<div class="project-brief-detail">
     <div class="project-brief-hero"><span>Diện tích quy hoạch</span><strong>${area}</strong></div>
@@ -397,7 +401,9 @@ function render(card) {
 
 function itemHtml(card) {
   const level = PLAN_LEVELS.find(item => item.key === card.level);
-  const area = card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—';
+  const area = card.level === 'QHC'
+    ? (formatPlanArea(card.hostM2, true) || '—')
+    : (card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—');
   const title = briefTitle(card.name);
   const decision = card.decision
     ? `<button type="button" class="project-brief-decision" data-brief-decision="${escapeHtml(card.name)}">${escapeHtml(card.decision)}</button>`
@@ -537,7 +543,8 @@ export function initProjectBrief() {
   });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-brief-close]')) {
-      exitProjectToBoundary();
+      if (state.focusedProject) exitProjectToBoundary({ keepPopups: true });
+      else hide();
       return;
     }
     if (e.target.closest('[data-brief-help]')) { toggleDetail(); return; }

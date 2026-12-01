@@ -2,6 +2,7 @@
 // điều chỉnh thành QHC thành phố Huế (generalPlan.js), tạm đưa lên để tra cứu. Dữ liệu tĩnh dựng bằng scripts/build-qhc2045.js.
 // Không phụ thuộc DOM / Leaflet: lớp bản đồ và luồng khu vực trung tâm ở qhc2045Layer.js.
 import { CORE_AREAS } from './generalPlan.js';
+import { formatPlanArea } from './utils.js';
 
 // Nút bảng trên dòng «QHC đô thị TTHuế 2045 (Trung tâm)»: projectReview.js mở cơ cấu đất và chỉ tiêu
 export const QHC_CENTER_INFO_EVENT = 'qh:qhc-center-info';
@@ -182,8 +183,6 @@ const LINE_STYLES = [
 ];
 export const visionLineStyle = (name) => (LINE_STYLES.find(([re]) => re.test(name || '')) || [null, { color: '#e2e8f0', weight: 1.5, dashArray: '4 4' }])[1];
 
-const HA_FORMAT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-
 /** Hecta: thuộc tính a (ha) nếu > 0, không thì diện tích địa đo areaM2 / 10.000. */
 export function zoneAreaHa(properties, areaM2) {
   const attr = Number(properties && properties.a);
@@ -195,6 +194,7 @@ export function zoneAreaHa(properties, areaM2) {
 
 export function zoneAreaHtml(properties, areaM2) {
   const ha = zoneAreaHa(properties, areaM2);
-  if (!(ha > 0)) return '';
-  return `<div class="qhc-pop-area">Diện tích: <b>${HA_FORMAT.format(ha)} ha</b></div>`;
+  const text = formatPlanArea(ha, true, 'ha');
+  if (!text) return '';
+  return `<div class="qhc-pop-area">Diện tích: <b>${text}</b></div>`;
 }

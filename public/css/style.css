@@ -1731,6 +1731,7 @@ body.plan-brief-open #planBriefSlot > .project-brief {
   max-width: none !important;
   max-height: none !important;
   margin: 0;
+  transform: none !important;
   z-index: auto;
   box-shadow: var(--panel-shadow);
 }
@@ -6352,6 +6353,22 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   background: rgba(var(--cyan-rgb), 0.08);
 }
 .pls-type-group .pls-table-wrap { margin: 0; padding: 0 4px 4px; }
+.pls-measure-groups { margin: 4px 0 6px; }
+.pls-measure-group > .pls-type-sum { grid-template-columns: 10px auto minmax(0, 1fr) auto; }
+.pls-measure-group > .pls-type-sum::before {
+  content: '';
+  width: 0;
+  height: 0;
+  justify-self: center;
+  border-style: solid;
+  border-width: 4px 0 4px 5px;
+  border-color: transparent transparent transparent var(--text-muted);
+}
+.pls-measure-group[open] > .pls-type-sum::before {
+  border-width: 5px 4px 0 4px;
+  border-color: var(--text-muted) transparent transparent transparent;
+}
+.pls-measure-group .pls-lots { padding: 2px 6px 6px; }
 .pls-type-pick.is-on .pls-swatch, .pls-type-pick.is-on .pls-mark {
   outline: 2px solid var(--accent-cyan); outline-offset: 1px;
 }
@@ -6849,7 +6866,27 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   align-items: center;
   margin: 4px 0 2px;
 }
-.pls-pie-box { position: relative; height: 64px; width: 64px; }
+.pls-pie-box { position: relative; height: 64px; width: 64px; overflow: visible; }
+.pls-pie-tip {
+  position: fixed;
+  z-index: 8000;
+  left: 0;
+  top: 0;
+  max-width: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  font-family: var(--axis-font);
+  font-size: var(--axis-fs-row);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pls-pie-tip[hidden] { display: none; }
 .pls-pie-legend {
   list-style: none;
   margin: 0;
