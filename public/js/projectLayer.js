@@ -3103,6 +3103,12 @@ export function visibleOutlineNames(levelKey) {
   return schemesOnLevel(levelKey).map(p => ({ name: p.name, full: p.full || p.name }));
 }
 
+/** Tên ranh đang có shape trên một bản đồ (kể cả khi tooltip đổi theo sổ tay hoặc tắt vì đang mở lô). */
+export function drawnOutlineNames(m) {
+  const byName = m ? outlineShapeMaps.get(m) : null;
+  return byName ? [...byName.keys()] : [];
+}
+
 function qhcSelectMode() {
   return !isLevelPair() && getLevel() === 'qhc10';
 }

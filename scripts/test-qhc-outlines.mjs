@@ -86,31 +86,17 @@ async function waitCatalog(page) {
 
 async function rendered(page, levelKey) {
   return page.evaluate(async (levelKey) => {
-    const { visibleOutlineNames } = await import('./js/projectLayer.js');
+    const { visibleOutlineNames, drawnOutlineNames } = await import('./js/projectLayer.js');
     const { planMap, getViewMode } = await import('./js/planMap.js');
     const { map } = await import('./js/mapEngine.js');
     const m = getViewMode() === 'QH' && planMap ? planMap : map;
     const expected = visibleOutlineNames(levelKey);
-    const found = new Set();
-    const decode = (html) => String(html || '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-      .replace(/\s+/g, ' ').trim();
-    const walk = (layer) => {
-      const tip = layer.getTooltip?.();
-      const text = tip ? decode(tip.getContent()) : '';
-      if (text) {
-        const hit = expected.find(p => p.full === text || p.name === text);
-        if (hit) found.add(hit.name);
-      }
-      layer.eachLayer?.(ch => walk(ch));
-    };
-    m.eachLayer(walk);
+    const found = new Set([map, planMap].filter(Boolean).flatMap(drawnOutlineNames));
     const missing = expected.filter(p => !found.has(p.name)).map(p => p.name);
     return {
       zoom: m.getZoom(),
       expected: expected.length,
-      rendered: found.size,
+      rendered: expected.length - missing.length,
       missing,
       names: expected.map(p => p.name)
     };
