@@ -6766,10 +6766,18 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .leaflet-tooltip.cad-tip {
   background: #fff; color: #0f172a; border: 1px solid rgba(15, 23, 42, 0.18);
   border-radius: 4px; padding: 4px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  font-size: 12px; line-height: 1.35; white-space: normal; max-width: 280px;
+  font-family: var(--axis-font); font-size: var(--axis-fs-row); font-weight: 600; line-height: 1.35;
+  white-space: nowrap; width: max-content; max-width: 520px;
+  word-break: keep-all; overflow-wrap: normal;
 }
 .leaflet-tooltip.cad-tip::before { display: none; }
-.leaflet-tooltip.cad-tip b { font-weight: 700; }
+.leaflet-tooltip.cad-tip .cad-tip-lines { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; }
+.leaflet-tooltip.cad-tip .cad-tip-l1,
+.leaflet-tooltip.cad-tip .cad-tip-l2 { display: block; white-space: nowrap; }
+.leaflet-tooltip.cad-tip .cad-tip-l1 { font-weight: 700; }
+.leaflet-pane > svg path.cad-parcel-edge {
+  filter: drop-shadow(0 0 2px rgba(255, 236, 140, 0.95));
+}
 .cad-tab {
   display: flex;
   flex-direction: column;

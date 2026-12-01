@@ -50,11 +50,12 @@ const INDEX_CACHE = 8;
 const FILL_ALPHA = 0.35;
 const STROKE = 'rgba(124, 45, 18, 0.75)';
 const STROKE_PLAN = 'rgba(17, 24, 39, 0.8)';
-// Thửa đang chọn: chỉ viền, không tô, để màu lô quy hoạch vẫn thấy. Trên lớp dữ liệu, dưới tooltip (650) và popup (700).
+// Thửa đang chọn: chỉ viền vàng #ffd400 + quầng vàng nhạt rộng hơn phía dưới, không tô (màu lô quy hoạch vẫn thấy).
+// Quầng này không dùng cho ranh phường/xã. Pane dưới tooltip (650) và popup (700).
 const HL_PANE = 'cadastreHighlightPane';
 const HL_PANE_Z = 630;
-const HIGHLIGHT_HALO = { color: '#111827', weight: 7, opacity: 0.55, fill: false };
-const HIGHLIGHT = { color: '#fde047', weight: 3.5, opacity: 1, fill: false };
+const HIGHLIGHT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const HIGHLIGHT = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
 // Thành phần đất khi bấm dòng bảng QH: cùng hiệu ứng ranh TP (quầng vàng + nét trắng).
 const LAND_GLOW = { color: '#facc15', weight: 11, opacity: 0.45, fill: false, lineJoin: 'round' };
 const landEdgeStyle = (color) => ({
@@ -124,6 +125,7 @@ const xaByCode = new Map();
 const tiles = new Map();        // "z/x/y" → Promise<[{ rings, props, bbox, extent }]>
 const indexes = new Map();      // maxa → Promise<{ rows }>
 let popup = null, highlight = null, landFill = null, clickSeq = 0;
+let hoverTipOff = null;
 let foreignAt = 0;
 let cardState = null;
 let wardClip = null;
@@ -453,24 +455,52 @@ function placePhrase(name) {
   return s;
 }
 
-/** Dòng 1: Thửa số … Tờ bản đồ … phường/xã … · dòng 2: Diện tích …m² */
+function placeShort(name) {
+  const s = String(name || '').trim();
+  if (!s) return '';
+  if (s.startsWith('Phường ')) return `P. ${s.slice(7)}`;
+  if (s.startsWith('Xã ')) return `X. ${s.slice(3)}`;
+  return s;
+}
+
+function wardAt(latlng, short) {
+  const lat = Number(latlng?.lat);
+  const lng = Number(latlng?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+  return (short ? placeShort : placePhrase)(wardNameAt(lat, lng));
+}
+
+/** Tiêu đề bảng thửa: Thửa số … Tờ bản đồ … phường/xã … */
 function parcelTipParts(p, latlng) {
   const so = String(p?.s ?? '').trim();
   const to = String(p?.t ?? '').trim();
-  const lat = Number(latlng?.lat);
-  const lng = Number(latlng?.lng);
-  const ward = Number.isFinite(lat) && Number.isFinite(lng)
-    ? placePhrase(wardNameAt(lat, lng))
-    : '';
+  const ward = wardAt(latlng, false);
   const line1 = `Thửa số ${so} Tờ bản đồ ${to}${ward ? ` ${ward}` : ''}`;
   const a = Number(p?.a);
   const line2 = a > 0 ? `Diện tích ${fmtNum(a)}m²` : '';
   return { line1, line2 };
 }
 
+/** Tooltip khi rê thửa đang chọn: một dòng ngang «Thửa 134 · Tờ 8 · P. Thuận Hóa», dòng diện tích. */
+function parcelHoverParts(p, latlng) {
+  const so = String(p?.s ?? '').trim();
+  const to = String(p?.t ?? '').trim();
+  const ward = wardAt(latlng, true);
+  const bits = [];
+  if (so) bits.push(`Thửa ${so}`);
+  if (to) bits.push(`Tờ ${to}`);
+  if (ward) bits.push(ward);
+  const a = Number(p?.a);
+  return {
+    line1: bits.join(' · '),
+    line2: a > 0 ? `Diện tích ${fmtNum(a)} m²` : ''
+  };
+}
+
 function parcelTipHtml(p, latlng) {
-  const { line1, line2 } = parcelTipParts(p, latlng);
-  return `<div class="cad-tip"><b>${escapeHtml(line1)}</b>${line2 ? `<br>${escapeHtml(line2)}` : ''}</div>`;
+  const { line1, line2 } = parcelHoverParts(p, latlng);
+  if (!line1 && !line2) return '';
+  return `<div class="cad-tip-lines"><span class="cad-tip-l1">${escapeHtml(line1)}</span>${line2 ? `<span class="cad-tip-l2">${escapeHtml(line2)}</span>` : ''}</div>`;
 }
 
 function parcelFacts(p) {
@@ -529,9 +559,96 @@ function parcelHtml(p, latlng) {
 let highlightGeom = null;
 
 function clearHighlight() {
+  hoverTipOff?.();
+  hoverTipOff = null;
   highlight?.remove();
   highlight = null;
   highlightGeom = null;
+}
+
+function ringHas(ring, lng, lat) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function distToSeg(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  if (!l2) return p.distanceTo(a);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return p.distanceTo(L.point(a.x + t * dx, a.y + t * dy));
+}
+
+/** Trong ranh, hoặc sát nét viền đang chọn (vài pixel). */
+function parcelGeomHit(targetMap, geom, latlng, px = 12) {
+  if (!geom || !latlng) return false;
+  const polys = geom.type === 'Polygon' ? [geom.coordinates]
+    : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+  if (!polys.length) return false;
+  const { lng, lat } = latlng;
+  for (const rings of polys) {
+    if (rings?.[0] && ringHas(rings[0], lng, lat) && !rings.slice(1).some((h) => ringHas(h, lng, lat))) return true;
+  }
+  const p = targetMap.latLngToContainerPoint(latlng);
+  for (const rings of polys) {
+    for (const ring of rings) {
+      if (!ring || ring.length < 2) continue;
+      let prev = targetMap.latLngToContainerPoint(L.latLng(ring[0][1], ring[0][0]));
+      for (let i = 1; i < ring.length; i++) {
+        const cur = targetMap.latLngToContainerPoint(L.latLng(ring[i][1], ring[i][0]));
+        if (distToSeg(p, prev, cur) <= px) return true;
+        prev = cur;
+      }
+    }
+  }
+  return false;
+}
+
+function bindSelectedHover(edge, targetMap, geom) {
+  let open = false;
+  const hide = () => {
+    if (!open) return;
+    edge.closeTooltip();
+    open = false;
+  };
+  const show = (latlng) => {
+    const tip = edge.getTooltip();
+    if (!tip) return;
+    if (!open) edge.openTooltip(latlng);
+    else tip.setLatLng(latlng);
+    open = true;
+  };
+  const onMove = (ev) => {
+    const box = targetMap.getContainer();
+    const r = box.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
+      hide();
+      return;
+    }
+    const latlng = targetMap.containerPointToLatLng(L.point(ev.clientX - r.left, ev.clientY - r.top));
+    const bounds = edge.getBounds?.();
+    if (bounds?.isValid?.()) {
+      const sw = targetMap.latLngToContainerPoint(bounds.getSouthWest());
+      const ne = targetMap.latLngToContainerPoint(bounds.getNorthEast());
+      const p = targetMap.latLngToContainerPoint(latlng);
+      const pad = 14;
+      const insideBox = p.x >= Math.min(sw.x, ne.x) - pad && p.x <= Math.max(sw.x, ne.x) + pad
+        && p.y >= Math.min(sw.y, ne.y) - pad && p.y <= Math.max(sw.y, ne.y) + pad;
+      if (!insideBox) { hide(); return; }
+    }
+    if (parcelGeomHit(targetMap, geom, latlng)) show(latlng);
+    else hide();
+  };
+  document.addEventListener('mousemove', onMove, { passive: true });
+  hoverTipOff = () => {
+    document.removeEventListener('mousemove', onMove);
+    hide();
+  };
 }
 
 /** Thửa đang mở (popup hoặc bảng): nguồn nhân bản phác thảo. */
@@ -781,13 +898,14 @@ function drawHighlight(shape, targetMap, tipHtml) {
   const tip = tipHtml || cardState?.tipHtml;
   if (tip) {
     edge.bindTooltip(tip, {
-      permanent: true,
-      direction: 'center',
+      sticky: false,
+      direction: 'top',
+      offset: [0, -10],
       className: 'cad-tip',
       opacity: 1,
       interactive: false
     });
-    edge.openTooltip();
+    bindSelectedHover(edge, targetMap, highlightGeom);
   }
   const bounds = highlight.getLayers()[0]?.getBounds?.();
   if (cardState) {
