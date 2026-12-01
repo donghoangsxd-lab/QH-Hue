@@ -1,4 +1,4 @@
-// Hộp tiêu đề không đè cột nút, nút Giới thiệu hay panel trục; rộng vừa chữ, không kéo tới cột nút.
+// Hộp tiêu đề căn giữa màn hình, không đè cột nút, nút Giới thiệu hay panel trục; rộng vừa chữ.
 // Không còn nút «>>» góc trên trái. Mỏ bảng tổng hợp cùng bề rộng và cùng mép phải cột nút.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -117,12 +117,17 @@ try {
       const slotLeft = 12 + 340 + 16;
       const slotRight = w - (12 + 34 + 16);
       assert.equal(row.full, 'BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ', `${w} ${row.name}`);
-      assert.equal(row.clipped, false, `${w} ${row.name} cụt chữ`);
-      assert.ok(row.text >= 240, `${w} ${row.name} tiêu đề rộng ${row.text}`);
-      assert.ok(Math.abs(row.left - slotLeft) < 1.5, `${w} ${row.name} mép trái ${row.left}`);
+      const mid = row.left + row.width / 2;
+      assert.ok(Math.abs(mid - w / 2) < 2, `${w} ${row.name} tâm ${mid} lệch giữa`);
+      // Tiêu đề căn giữa màn hình (ui-spec). Chỉ khung đủ rộng mới đòi đủ chữ, không cụt.
+      const symmetric = w - 2 * Math.max(slotLeft, w - slotRight);
+      if (symmetric >= 360) {
+        assert.ok(row.text >= 240, `${w} ${row.name} tiêu đề rộng ${row.text}`);
+        assert.equal(row.clipped, false, `${w} ${row.name} cụt chữ`);
+        assert.ok(row.width > row.text, `${w} ${row.name} hộp ${row.width} hẹp hơn chữ ${row.text}`);
+        assert.ok(row.slack < 20, `${w} ${row.name} khoảng trống phải ${row.slack}`);
+      }
       assert.ok(row.right < slotRight - 8, `${w} ${row.name} mép phải ${row.right} kéo tới ${slotRight}`);
-      assert.ok(row.slack < 20, `${w} ${row.name} khoảng trống phải ${row.slack}`);
-      assert.ok(row.width > row.text, `${w} ${row.name} hộp ${row.width} hẹp hơn chữ ${row.text}`);
       assert.deepEqual(row.tools, [], `${w} ${row.name} đè nút ${row.tools}`);
       assert.equal(row.panel, false, `${w} ${row.name} đè panel trục`);
       assert.equal(row.expand, false, `${w} ${row.name} còn nút mở góc trái`);
@@ -132,10 +137,16 @@ try {
       }
     });
     const spread = (key) => Math.max(...rows.map(r => r[key])) - Math.min(...rows.map(r => r[key]));
-    assert.ok(spread('left') < 1, `${w} mép trái nhảy ${spread('left')}`);
-    assert.ok(spread('right') < 1, `${w} mép phải nhảy ${spread('right')}`);
-    assert.ok(spread('width') < 1, `${w} bề rộng nhảy ${spread('width')}`);
+    const centers = rows.map(r => r.left + r.width / 2);
+    const spreadMid = Math.max(...centers) - Math.min(...centers);
+    assert.ok(spreadMid < 2, `${w} tâm nhảy ${spreadMid}`);
     assert.ok(spread('top') < 1, `${w} mép trên nhảy ${spread('top')}`);
+    const free = w - 2 * (12 + 340 + 16);
+    if (free >= 360) {
+      assert.ok(spread('left') < 1, `${w} mép trái nhảy ${spread('left')}`);
+      assert.ok(spread('right') < 1, `${w} mép phải nhảy ${spread('right')}`);
+      assert.ok(spread('width') < 1, `${w} bề rộng nhảy ${spread('width')}`);
+    }
     console.log(JSON.stringify({ w, states: rows.map(r => ({ name: r.name, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), text: Math.round(r.text) })) }));
     await page.close();
   }

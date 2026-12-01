@@ -703,23 +703,64 @@ function zoneRow(p) {
     </div>`;
 }
 
-function schemeLots(parts, area, areaQhc = false) {
-  const list = audibleParts(parts, area);
-  const groups = schemeGroups(list);
-  const named = groups.filter(g => g.file).length;
-  const row = (p, scheme) => (areaQhc ? zoneRow(p) : lotBlock(p, scheme));
-  if (!named) return `<div class="pls-lots">${list.map(p => row(p, '')).join('')}</div>`;
-  return groups.map(g => `<section class="pls-scheme">
-      <div class="pls-scheme-head"><b>${escapeHtml(g.label || 'Không gắn đồ án')}</b><span>${escapeHtml(areaQhc ? (formatPlanArea(g.area, true) || '—') : fmtArea(g.area))} · ${fmtPct(area > 0 ? g.area / area * 100 : 0)}</span></div>
-      <div class="pls-lots">${g.list.map(p => row(p, g.label)).join('')}</div>
-    </section>`).join('');
+/** Gộp lô vùng đo theo loại đất / khu vực chức năng (cùng khóa với lát pie). */
+function groupPartsByType(parts) {
+  const by = new Map();
+  (parts || []).forEach((p) => {
+    const id = String(p.label || p.name || 'Đất khác');
+    let g = by.get(id);
+    if (!g) {
+      g = { label: id, color: p.color || '#94a3b8', key: p.key || '', area: 0, lots: [] };
+      by.set(id, g);
+    }
+    g.area += Number(p.area) || 0;
+    g.lots.push(p);
+    if (!g.color && p.color) g.color = p.color;
+    if (!g.key && p.key) g.key = p.key;
+  });
+  return [...by.values()].sort((a, b) => b.area - a.area || a.label.localeCompare(b.label, 'vi'));
+}
+
+function groupedMeasureLots(parts, areaQhc) {
+  const groups = groupPartsByType(parts);
+  if (!groups.length) return { html: '', rows: [] };
+  const blocks = groups.map((g) => {
+    const n = g.lots.length;
+    const lotWord = `${fmtNum(n)} lô`;
+    const area = sliceAreaText(g, areaQhc);
+    const lots = g.lots
+      .slice()
+      .sort((a, b) => b.area - a.area)
+      .map((p) => (areaQhc ? zoneRow(p) : lotBlock(p, '')))
+      .join('');
+    return `<details class="pls-type-group pls-measure-group">
+      <summary class="pls-type-sum" title="${escapeHtml(g.label)} · ${escapeHtml(area)} · ${escapeHtml(lotWord)} — bấm để xem từng lô">
+        ${landMarksHtml(g.color, g.key)}
+        <span class="pls-type-label">${escapeHtml(g.label)}</span>
+        <span class="pls-type-meta"><b>${escapeHtml(area)}</b> · ${escapeHtml(lotWord)}</span>
+      </summary>
+      <div class="pls-lots">${lots}</div>
+    </details>`;
+  }).join('');
+  const rows = groups.map(g => ({
+    label: g.label, color: g.color, key: g.key, lots: g.lots.length, area: g.area
+  }));
+  return { html: `<div class="pls-type-groups pls-measure-groups" role="list">${blocks}</div>`, rows };
+}
+
+function measurePieRes(res, rows) {
+  const area = res.area;
+  return {
+    ...res,
+    rows: rows.map(r => ({ ...r, pct: area > 0 ? (r.area / area) * 100 : 0 }))
+  };
 }
 
 /** Kết quả analyzeParcelPlan. recorded: diện tích hồ sơ địa chính (m²), 0 nếu là vùng đo. opts: title, noneLabel, empty, note, place, extra, compact */
 export function parcelPlanHtml(res, recorded, opts = {}) {
   if (!res.exact) return planLandHtml(res).replace('trong vùng đo', 'trên thửa đất');
   const w = planPlace(opts.place);
-  // compact (bảng loại đất): thửa, dự án đầu tư. measure giữ nhóm theo đồ án.
+  // compact: thửa và ranh dự án. Vùng đo (không compact) gộp theo loại đất.
   const compact = opts.compact === true
     || (opts.compact !== false && opts.place !== 'measure');
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
@@ -733,7 +774,7 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
     if (!res.parts?.length && !res.rows.length) {
       return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div></div>`;
     }
-    // Ranh dự án: gom theo loại đất rồi xổ từng lô; thửa/vùng đo giữ bảng phẳng.
+    // Ranh dự án: gom theo loại đất rồi xổ từng lô; thửa giữ bảng phẳng.
     const groupByType = opts.groupByType === true
       || (opts.groupByType !== false && opts.place === 'invest');
     const table = groupByType
@@ -745,9 +786,10 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
   const foot = `<div class="pp-sub" title="${escapeHtml(note)}">${escapeHtml(note)}</div>`;
   if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${foot}</div>`;
   const groups = schemeGroups(res.parts);
+  const grouped = groupedMeasureLots(res.parts, !!opts.areaQhc);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
-    ${schemeLots(res.parts, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc)}${foot}
+    ${grouped.html}${pieHtml(measurePieRes(res, grouped.rows), noneLabel, w.pie, !!opts.areaQhc)}${foot}
   </div>`;
 }
 
@@ -782,8 +824,9 @@ export function parcelZonesHtml(res, recorded, opts) {
   const note = opts.note ? `<div class="pp-sub" title="${escapeHtml(opts.note)}">${escapeHtml(opts.note)}</div>` : '';
   if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${note}</div>`;
   const groups = schemeGroups(res.parts);
+  const grouped = groupedMeasureLots(res.parts, qhc);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
-    ${schemeLots(res.parts, res.area, !!opts.areaQhc)}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc)}${note}
+    ${grouped.html}${pieHtml(measurePieRes(res, grouped.rows), opts.none, w.pie, qhc)}${note}
   </div>`;
 }
