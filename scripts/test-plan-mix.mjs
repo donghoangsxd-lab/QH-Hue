@@ -39,7 +39,7 @@ const src = fs.readFileSync(new URL('../public/js/planLandStats.js', import.meta
 assert.match(src, /presentLandMix/);
 assert.match(src, /MIX_NOISE_PCT/);
 assert.match(src, /audibleParts/);
-assert.match(src, /planLotsTable\(res\.parts, res\.area\)/);
+assert.match(src, /planLotsTable\(res\.parts, res\.area, !!opts\.areaQhc\)/);
 assert.match(src, /planLotsGroupedTable/);
 assert.match(src, /pls-type-group/);
 assert.match(src, /groupByType/);
