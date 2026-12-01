@@ -7,7 +7,7 @@
 import { state, infraLabels, BUFFER_COLORS, layerType, getPlanScenarioList } from './state.js';
 import { planLotsIn } from './projectFiles.js';
 import { landLabel, landColor, landPatternKey, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
-import { escapeHtml, fmtNum, planItems } from './utils.js';
+import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
@@ -445,22 +445,63 @@ function landMarksHtml(color, pattern) {
   }</span>`;
 }
 
-function pieHtml(res, noneLabel, where = 'trên thửa') {
+function sliceAreaText(s, areaQhc) {
+  return areaQhc ? (formatPlanArea(s.area, true) || '—') : fmtM2(s.area);
+}
+
+function pieHtml(res, noneLabel, where = 'trên thửa', areaQhc = false) {
   const slices = mixEntries(res, noneLabel);
   if (!slices.length) return '';
-  const legend = slices.map(s => `<li><button type="button" class="pls-pie-item" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color)}" title="${escapeHtml(s.label)} · ${fmtM2(s.area)} (${fmtPct(s.rawPct)}) · bấm để tô vùng trên bản đồ">
+  const legend = slices.map(s => `<li><button type="button" class="pls-pie-item" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color)}" title="${escapeHtml(s.label)} · ${escapeHtml(sliceAreaText(s, areaQhc))} (${escapeHtml(fmtPct(s.rawPct))}) · bấm để tô vùng trên bản đồ">
     ${landMarksHtml(s.color, s.pattern)}<span>${escapeHtml(s.label)}</span><em>${escapeHtml(fmtPct(s.pct))}</em>
   </button></li>`).join('');
-  return `<div class="pls-pie-host">
+  return `<div class="pls-pie-host"${areaQhc ? ' data-area-qhc="1"' : ''}>
     <div class="pls-pie-box"><canvas aria-label="Tỷ lệ các loại đất ${escapeHtml(where)}"></canvas></div>
     <ul class="pls-pie-legend">${legend}</ul>
     <div class="pls-pie-data" hidden>${escapeHtml(JSON.stringify(slices))}</div>
   </div>`;
 }
 
+function pieTipEl() {
+  let el = document.getElementById('plsPieTip');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'plsPieTip';
+  el.className = 'pls-pie-tip';
+  el.hidden = true;
+  document.body.appendChild(el);
+  return el;
+}
+
+/** Tooltip pie gắn body (fixed) để khung cuộn panel không cắt «Khu vực p…». */
+function renderPieTip(context, slices, areaQhc) {
+  const tip = pieTipEl();
+  const { chart, tooltip } = context;
+  if (!tooltip || tooltip.opacity === 0) {
+    tip.hidden = true;
+    return;
+  }
+  const s = slices[tooltip.dataPoints?.[0]?.dataIndex];
+  if (!s) { tip.hidden = true; return; }
+  const share = s.rawPct != null ? s.rawPct : s.pct;
+  tip.textContent = `${s.label}: ${sliceAreaText(s, areaQhc)} (${fmtPct(share)})`;
+  tip.hidden = false;
+  const rect = chart.canvas.getBoundingClientRect();
+  const caretX = rect.left + (tooltip.caretX || 0);
+  const caretY = rect.top + (tooltip.caretY || 0);
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const x = Math.min(Math.max(8, caretX - w / 2), window.innerWidth - w - 8);
+  const y = Math.max(8, caretY - h - 10);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+}
+
 export function clearParcelPies() {
   pieCharts.forEach(c => { try { c.destroy(); } catch { /* canvas đã gỡ */ } });
   pieCharts.clear();
+  const tip = document.getElementById('plsPieTip');
+  if (tip) tip.hidden = true;
 }
 
 export function mountParcelPies(root) {
@@ -471,6 +512,7 @@ export function mountParcelPies(root) {
     let slices = [];
     try { slices = JSON.parse(host.querySelector('.pls-pie-data')?.textContent || '[]'); } catch { slices = []; }
     if (!canvas || !slices.length) return;
+    const areaQhc = host.dataset.areaQhc === '1';
     const chart = new Chart(canvas.getContext('2d'), {
       type: 'pie',
       data: {
@@ -497,13 +539,8 @@ export function mountParcelPies(root) {
         plugins: {
           legend: { display: false },
           tooltip: {
-            callbacks: {
-              label: (ctx) => {
-                const s = slices[ctx.dataIndex];
-                const share = s.rawPct != null ? s.rawPct : s.pct;
-                return ` ${s.label}: ${fmtM2(s.area)} (${fmtPct(share)})`;
-              }
-            }
+            enabled: false,
+            external: (ctx) => renderPieTip(ctx, slices, areaQhc)
           }
         }
       }
@@ -513,12 +550,13 @@ export function mountParcelPies(root) {
   });
 }
 
-const parcelHead = (title, res, recorded, coverLabel, count, unit, shape = 'Hình thửa') => {
+const parcelHead = (title, res, recorded, coverLabel, count, unit, shape = 'Hình thửa', areaQhc = false) => {
   const covered = res.area - res.none.area;
+  const amt = (m2) => (areaQhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const sheet = recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : '';
   return `<div class="pls-head">${escapeHtml(title)}</div>
-    <div class="pp-row pls-sheet"><span>${escapeHtml(shape)}</span><b>${fmtM2(res.area)}${sheet}</b></div>
-    <div class="pp-row"><span>${escapeHtml(coverLabel)}</span><b>${fmtM2(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(count)} ${unit}</b></div>`;
+    <div class="pp-row pls-sheet"><span>${escapeHtml(shape)}</span><b>${amt(res.area)}${sheet}</b></div>
+    <div class="pp-row"><span>${escapeHtml(coverLabel)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(count)} ${unit}</b></div>`;
 };
 
 function schemeLabel(file) {
@@ -582,14 +620,15 @@ function audibleParts(parts, totalArea) {
 }
 
 /** Một dòng lô trong bảng thành phần đất. */
-function planLotRowHtml(p, totalArea) {
+function planLotRowHtml(p, totalArea, areaQhc = false) {
   const plan = p.lot && p.lot.plan;
   const pct = totalArea > 0 ? (p.area / totalArea) * 100 : Number(p.pct) || 0;
   const pick = p.pickKey || p.label;
   const name = p.name && p.name !== p.label ? p.name : p.label;
-  return `<tr class="pls-tr" data-land="${escapeHtml(pick)}" data-color="${escapeHtml(p.color || '')}" title="${escapeHtml(name)} · ${escapeHtml(fmtPct(pct))} · bấm để tô sáng ranh lô">
+  const area = areaQhc ? (formatPlanArea(p.area, true) || '—') : fmtM2(p.area);
+  return `<tr class="pls-tr" data-land="${escapeHtml(pick)}" data-color="${escapeHtml(p.color || '')}" title="${escapeHtml(name)} · ${escapeHtml(area)} · ${escapeHtml(fmtPct(pct))} · bấm để tô sáng ranh lô">
       <td class="pls-type">${landMarksHtml(p.color, p.key)}<span class="pls-lot-name">${escapeHtml(name)}</span></td>
-      <td class="pls-num">${fmtM2(p.area)}</td>
+      <td class="pls-num">${escapeHtml(area)}</td>
       <td class="pls-num">${escapeHtml(planFieldText(plan, 'coverage'))}</td>
       <td class="pls-num">${escapeHtml(planFieldText(plan, 'floors'))}</td>
       <td class="pls-num">${escapeHtml(planFieldText(plan, 'far'))}</td>
@@ -597,10 +636,10 @@ function planLotRowHtml(p, totalArea) {
 }
 
 /** Bảng gọn Loại đất / Diện tích / MĐXD / Tầng cao / HSSDĐ (bỏ Stt để đủ chỗ cột HSSDĐ). */
-function planLotsTable(parts, totalArea) {
+function planLotsTable(parts, totalArea, areaQhc = false) {
   const list = audibleParts(parts, totalArea);
   if (!list.length) return '';
-  const body = list.map((p) => planLotRowHtml(p, totalArea)).join('');
+  const body = list.map((p) => planLotRowHtml(p, totalArea, areaQhc)).join('');
   return `<div class="pls-table-wrap"><table class="pls-table">
     <thead><tr>
       <th>Loại đất</th><th>Diện tích</th><th>MĐXD</th><th>Tầng cao</th><th>HSSDĐ</th>
@@ -656,14 +695,23 @@ function planLotsGroupedTable(parts, totalArea) {
   return `<div class="pls-type-groups" role="list">${blocks}</div>`;
 }
 
-function schemeLots(parts, area) {
+function zoneRow(p) {
+  const name = p.name || p.label || 'Khu vực';
+  const area = formatPlanArea(p.area, true) || '—';
+  return `<div class="pls-lot pls-zone" data-land="${escapeHtml(p.pickKey || p.label)}" data-color="${escapeHtml(p.color || '')}" title="${escapeHtml(name)} · ${escapeHtml(area)}">
+      <div class="pls-lot-head"><b class="pls-lot-name">${escapeHtml(name)}</b><span>${escapeHtml(area)}</span></div>
+    </div>`;
+}
+
+function schemeLots(parts, area, areaQhc = false) {
   const list = audibleParts(parts, area);
   const groups = schemeGroups(list);
   const named = groups.filter(g => g.file).length;
-  if (!named) return `<div class="pls-lots">${list.map(p => lotBlock(p, '')).join('')}</div>`;
+  const row = (p, scheme) => (areaQhc ? zoneRow(p) : lotBlock(p, scheme));
+  if (!named) return `<div class="pls-lots">${list.map(p => row(p, '')).join('')}</div>`;
   return groups.map(g => `<section class="pls-scheme">
-      <div class="pls-scheme-head"><b>${escapeHtml(g.label || 'Không gắn đồ án')}</b><span>${fmtArea(g.area)} · ${fmtPct(area > 0 ? g.area / area * 100 : 0)}</span></div>
-      <div class="pls-lots">${g.list.map(p => lotBlock(p, g.label)).join('')}</div>
+      <div class="pls-scheme-head"><b>${escapeHtml(g.label || 'Không gắn đồ án')}</b><span>${escapeHtml(areaQhc ? (formatPlanArea(g.area, true) || '—') : fmtArea(g.area))} · ${fmtPct(area > 0 ? g.area / area * 100 : 0)}</span></div>
+      <div class="pls-lots">${g.list.map(p => row(p, g.label)).join('')}</div>
     </section>`).join('');
 }
 
@@ -690,16 +738,16 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
       || (opts.groupByType !== false && opts.place === 'invest');
     const table = groupByType
       ? planLotsGroupedTable(res.parts, res.area)
-      : planLotsTable(res.parts, res.area);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie)}</div>`;
+      : planLotsTable(res.parts, res.area, !!opts.areaQhc);
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc)}</div>`;
   }
-  const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape) + extra;
+  const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc) + extra;
   const foot = `<div class="pp-sub" title="${escapeHtml(note)}">${escapeHtml(note)}</div>`;
   if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${foot}</div>`;
   const groups = schemeGroups(res.parts);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
-    ${schemeLots(res.parts, res.area)}${pieHtml(res, noneLabel, w.pie)}${foot}
+    ${schemeLots(res.parts, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc)}${foot}
   </div>`;
 }
 
@@ -723,17 +771,19 @@ export function parcelZonesHtml(res, recorded, opts) {
       || (opts.groupByType !== false && opts.place === 'invest');
     const table = groupByType
       ? planLotsGroupedTable(res.parts, res.area)
-      : planLotsTable(res.parts, res.area);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie)}</div>`;
+      : planLotsTable(res.parts, res.area, !!opts.areaQhc);
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc)}</div>`;
   }
+  const qhc = !!opts.areaQhc;
+  const amt = (m2) => (qhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const head = `<div class="pls-head">${escapeHtml(title)}</div>
-    <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${fmtM2(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
-    <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${fmtM2(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
+    <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${amt(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
+    <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
   const note = opts.note ? `<div class="pp-sub" title="${escapeHtml(opts.note)}">${escapeHtml(opts.note)}</div>` : '';
   if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${note}</div>`;
   const groups = schemeGroups(res.parts);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
-    ${schemeLots(res.parts, res.area)}${pieHtml(res, opts.none, w.pie)}${note}
+    ${schemeLots(res.parts, res.area, !!opts.areaQhc)}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc)}${note}
   </div>`;
 }

@@ -11,7 +11,7 @@ import { projectPopulation, PROJECT_POP_EVENT, openProjectInfo } from './project
 import { adjustmentsOf, adjustmentsKnown, adjustmentSiteCount, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
 import { splitProjectName } from './projectNames.js';
 import { displayNameForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
-import { escapeHtml, fmtNum, fmtPct, ico } from './utils.js';
+import { escapeHtml, fmtNum, fmtPct, formatPlanArea, ico } from './utils.js';
 import { QHC2045, QHC10_CENTER_BRIEF, QHC_CENTER_INFO_EVENT, isQhcStaticName } from './qhc2045.js';
 import { loadQhc25Scale, qhcScaleBriefHtml } from './qhc25Scale.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
@@ -279,7 +279,9 @@ function detailBodyHtml(card) {
     const body = scale === '10' ? qhc10CenterBriefHtml() : qhcScaleBriefHtml();
     return `<div class="project-brief-detail">${body}</div>`;
   }
-  const area = card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—';
+  const area = card.level === 'QHC'
+    ? (formatPlanArea(card.hostM2, true) || '—')
+    : (card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—');
   const dossier = projectDossierSummaryHtmlByName(card.name);
   return `<div class="project-brief-detail">
     <div class="project-brief-hero"><span>Diện tích quy hoạch</span><strong>${area}</strong></div>
@@ -399,7 +401,9 @@ function render(card) {
 
 function itemHtml(card) {
   const level = PLAN_LEVELS.find(item => item.key === card.level);
-  const area = card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—';
+  const area = card.level === 'QHC'
+    ? (formatPlanArea(card.hostM2, true) || '—')
+    : (card.hostM2 > 0 ? `${ha(card.hostM2)}<small>ha</small>` : '—');
   const title = briefTitle(card.name);
   const decision = card.decision
     ? `<button type="button" class="project-brief-decision" data-brief-decision="${escapeHtml(card.name)}">${escapeHtml(card.decision)}</button>`

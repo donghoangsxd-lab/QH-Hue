@@ -38,6 +38,7 @@ import {
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
 import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
+import { formatPlanArea } from './utils.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
 
 export { isCoreWard };
@@ -934,7 +935,7 @@ function qhcLotCardHtml(f, latlng, opts) {
     ${landCardTabsHtml()}
     <div class="lp-pane is-on" data-lp-pane="chi-tieu">
       ${metricCellsHtml([
-        { tone: 'area', icon: 'ruler', label: 'Diện tích', value: `${fmtNum(p.a)} ha` },
+        { tone: 'area', icon: 'ruler', label: 'Diện tích', value: formatPlanArea(p.a, true, 'ha') || '—' },
         { tone: 'far', icon: 'map', label: 'Tiểu vùng', value: tv ? `${tv.tv}` : '—' }
       ])}
       ${landUseBannerHtml(land.label, swatchHtml(land))}
@@ -1169,7 +1170,7 @@ function qhcVisionCardHtml(f, latlng) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
   }
   const ha = zoneAreaHa(f.properties, areaM2);
-  const areaText = ha > 0 ? `${fmtNum(ha)} ha` : '—';
+  const areaText = ha > 0 ? formatPlanArea(ha, true, 'ha') : '—';
   const ward = wardNameAt(latlng.lat, latlng.lng);
   const zoneSwatch = `<i class="qhc-sw" style="background:${isGreen ? GREEN_COLOR : visionColor(zone)}"></i>`;
   // QHC 1/25.000: chỉ Diện tích | Phường, xã + dải Chức năng SDĐ; không dòng nguồn cuối.
@@ -1387,6 +1388,7 @@ async function parcelVisionHtml(geometry, recorded, place) {
       empty: `${w.it} nằm ngoài các vùng của sơ đồ tổ chức không gian 1/25.000.`, partsHead: 'Vùng chức năng và định hướng',
       place,
       compact: place !== 'measure',
+      areaQhc: true,
       note: `${QHC2045.short} · Sơ đồ tổ chức không gian 1/25.000 · ${QHC2045.status}. Đối chiếu cả khi lớp đang tắt.`
     }),
     shapes: res.shapes
@@ -1445,6 +1447,7 @@ async function parcelLandHtml(geometry, recorded, place) {
       extra: tv ? [['Tiểu vùng', `${tv.tv} · ${tv.ten}`]] : [],
       place,
       compact: place !== 'measure',
+      areaQhc: true,
       note: `Mọi đồ án QHC 1/10.000 đã nhập và lô vùng lõi ${QHC2045.short}. Đồ án phạm vi nhỏ hơn được ưu tiên; phần còn lại lấy lô vùng lõi. Gồm mọi giai đoạn, kể cả khi lớp đang tắt.`
     }),
     shapes: res.shapes

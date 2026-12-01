@@ -8,7 +8,7 @@ import { peekInfraRisk, riskSummaryHtml } from './riskLayer.js';
 import { updateInfraPieChart, reloadWardStats, signOutAdmin } from './uiComponents.js';
 import { geeApi, markDataWritten } from './api.js';
 import { POP_METHOD_EVENT, popQuery } from './popMethod.js';
-import { escapeHtml, isApproved, fmtNum, distanceMeters, wardLabelFontSize, showToast, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
+import { escapeHtml, isApproved, fmtNum, formatPlanArea, distanceMeters, wardLabelFontSize, showToast, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { createSketchEditSession } from './sketchEdit.js';
 import { createVertexHandles, vertexMenuButton } from './vertexHandles.js';
 import { showCsdProof, clearCsdProof } from './csdProof.js';
@@ -38,7 +38,7 @@ import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs,
-  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml,
+  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip } from './hoverTip.js';
@@ -2412,7 +2412,7 @@ function landPopupHtml(p, opts) {
   const areaText = areaM2 > 0
     ? (provincial
       ? `${(areaM2 / 10000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ha`
-      : `${fmtNum(Math.round(areaM2))} m²`)
+      : formatPlanArea(areaM2, isQhcLot(p)))
     : '';
   const stamp = p.stampArea && areaM2 && Math.abs(p.stampArea - areaM2) / areaM2 > 0.1
     ? `<div class="lp-spec"><span class="lp-spec-k">Diện tích trên tem</span><b>${fmtNum(Math.round(p.stampArea))} m²</b></div>` : '';
@@ -2774,6 +2774,7 @@ function openMultiLandPopup(m, epoch) {
   const levelName = PICK_LEVEL_LABEL[selectedPickLevel] || PICK_LEVEL_LABEL[lotPickLevel(selectedLandLots[0]?.p)] || '';
   const n = summary.count || selectedLandLots.length;
   const popup = openDockPopup(m, 'land-lot-popup', multiLandCardHtml(summary, {
+    areaQhc: selectedPickLevel === 'qhc10' || selectedPickLevel === 'qhc25',
     eyebrow: levelName ? `${levelName} · Đã chọn ${n} lô` : `Đã chọn ${n} lô`,
     hint: levelName
       ? `Bấm thêm lô ${levelName} để chọn tiếp (Shift không bắt buộc khi đã chọn từ 2 lô); bấm lại để bỏ chọn.`

@@ -6850,7 +6850,27 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   align-items: center;
   margin: 4px 0 2px;
 }
-.pls-pie-box { position: relative; height: 64px; width: 64px; }
+.pls-pie-box { position: relative; height: 64px; width: 64px; overflow: visible; }
+.pls-pie-tip {
+  position: fixed;
+  z-index: 8000;
+  left: 0;
+  top: 0;
+  max-width: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  font-family: var(--axis-font);
+  font-size: var(--axis-fs-row);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pls-pie-tip[hidden] { display: none; }
 .pls-pie-legend {
   list-style: none;
   margin: 0;

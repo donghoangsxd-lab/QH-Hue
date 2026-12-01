@@ -50,6 +50,24 @@ const PCT_FORMAT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, ma
 export const fmtNum = (value) => NUM_FORMAT.format(Number(value) || 0);
 export const fmtPct = (value) => `${PCT_FORMAT.format(Number(value) || 0)}%`;
 
+const HA2_FORMAT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * Diện tích hiển thị. QHC (1/25.000, 1/10.000, QHC xã): luôn ha, đúng 2 số thập phân vi-VN
+ * («43,97 ha») vì số m² sai số lớn. Thửa, QHPK, QHCT giữ m².
+ * unit 'ha' khi value đã là hecta (cột a của lớp QHC).
+ */
+export function formatPlanArea(value, qhc = false, unit = 'm2') {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (qhc) {
+    const ha = unit === 'ha' ? n : n / 10000;
+    return `${HA2_FORMAT.format(ha)} ha`;
+  }
+  const m2 = unit === 'ha' ? n * 10000 : n;
+  return `${fmtNum(Math.round(m2))} m²`;
+}
+
 const PLAN_NUM_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
 // Chỉ tiêu là giá trị tối đa cho phép của lô nên số đơn hiển thị kèm "≤"; mật độ ghi dạng % (40) hoặc tỉ lệ (0,4).
