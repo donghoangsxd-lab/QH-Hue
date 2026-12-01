@@ -121,6 +121,20 @@ export function landUseWithSymbol(type, symbol) {
   return t || c;
 }
 
+/** Tooltip lô quy hoạch đang chọn: 2 dòng nowrap (chức năng/loại đất · mã, diện tích m²). */
+export function planningLotTipHtml(p) {
+  const raw = p?.mixLabel || p?.name || p?.layer || '';
+  const label = shortLandUse(raw) || raw || 'Lô đất';
+  const lotCode = String(p?.lotCode || '').trim();
+  const typeCode = String(p?.mixId || '').trim();
+  const code = lotCode || (typeCode && typeCode !== label && typeCode !== raw ? typeCode : '');
+  const line1 = landUseWithSymbol(label, code) || label;
+  const area = Number(p?.area);
+  const line2 = Number.isFinite(area) && area > 0 ? `Diện tích ${fmtNum(Math.round(area))} m²` : '';
+  if (!line1 && !line2) return '';
+  return `<div class="cad-tip-lines"><span class="cad-tip-l1">${escapeHtml(line1)}</span>${line2 ? `<span class="cad-tip-l2">${escapeHtml(line2)}</span>` : ''}</div>`;
+}
+
 /**
  * Tiêu đề lô hạ tầng / chọn nhiều: loại đất ngắn + mã. kind là dòng cam (cấp công trình) để bỏ cụm trùng.
  * Thẻ lô QHPK/QHCT: ký hiệu lên lp-eyebrow và gộp vào Chức năng SDĐ; không dùng hàm này làm tiêu đề.

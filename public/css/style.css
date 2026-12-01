@@ -1731,6 +1731,7 @@ body.plan-brief-open #planBriefSlot > .project-brief {
   max-width: none !important;
   max-height: none !important;
   margin: 0;
+  transform: none !important;
   z-index: auto;
   box-shadow: var(--panel-shadow);
 }

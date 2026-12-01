@@ -978,7 +978,8 @@ export function exitProjectInfo() {
  * Thoát info → chế độ xem ranh ban đầu (QHPK/QHCT): bỏ mask/brief và bỏ lô đồ án đang xem.
  * × trên brief, Esc, hoặc bấm nền ngoài ranh đồ án đang chọn.
  */
-export function exitProjectToBoundary() {
+export function exitProjectToBoundary(opts = {}) {
+  const keepPopups = !!opts.keepPopups;
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
@@ -987,7 +988,7 @@ export function exitProjectToBoundary() {
   inspectHostM2 = 0;
   outsideMask = null;
   if (was) state.lotProjects.delete(was);
-  closeDockedPopups();
+  if (!keepPopups) closeDockedPopups();
   drawFocus();
   markPicked(null);
   clearProjectCover();

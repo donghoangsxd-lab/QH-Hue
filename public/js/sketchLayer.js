@@ -1761,6 +1761,21 @@ function toggleSketchPop(id) {
   if (btn) btn.setAttribute('aria-expanded', String(openPop));
 }
 
+function applySketchColor(next) {
+  if (!next) return;
+  color = next;
+  if (editor) { editor.color = color; refocusEditor(); }
+  let changed = false;
+  eachPicked((item, s) => {
+    s.color = color;
+    paintShape(item);
+    changed = true;
+  });
+  if (changed) recordHistory();
+  renderDraft();
+  syncButtons();
+}
+
 function applyStrokeWeight(next) {
   strokeWeight = strokeWeightOf(next);
   const weightSel = $('sketchStrokeWeight');
@@ -2059,7 +2074,10 @@ export function initSketchLayer() {
   sketchBtnTitle = sketchBtn?.title || '';
   pal?.querySelectorAll('[data-color]').forEach(b => { b.style.setProperty('--c', b.dataset.color); });
   document.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest?.('#sketchPalette .sketch-pop-wrap')) closeSketchPops();
+    // #sketchColorPop nằm ngoài .sketch-pop-wrap. Đóng ngay pointerdown thì click màu không tới
+    // và hình đang chọn không đổi màu.
+    if (e.target.closest?.('#sketchPalette .sketch-pop-wrap, #sketchColorPop, #btnSketchColor')) return;
+    closeSketchPops();
   });
   sketchBtn?.addEventListener('click', () => setOpen(!open));
   $('btnSketchPin')?.addEventListener('click', () => {
@@ -2109,18 +2127,8 @@ export function initSketchLayer() {
     }
     const c = e.target.closest('[data-color]');
     if (c) {
-      color = c.dataset.color;
-      if (editor) { editor.color = color; refocusEditor(); }
-      let changed = false;
-      eachPicked((item, s) => {
-        s.color = color;
-        paintShape(item);
-        changed = true;
-      });
-      if (changed) recordHistory();
-      renderDraft();
+      applySketchColor(c.dataset.color);
       closeSketchPops();
-      syncButtons();
       return;
     }
     const weightBtn = e.target.closest('[data-weight]');

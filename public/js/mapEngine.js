@@ -38,9 +38,10 @@ import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs,
-  summarizeLotAreas, multiLandCardHtml,
+  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
+import { bindGeomHoverTip } from './hoverTip.js';
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -567,7 +568,13 @@ function pinDock(popup) {
 export function openDockPopup(targetMap, className, html) {
   document.dispatchEvent(new CustomEvent('qh-dock-card', { detail: 'popup' }));
   document.getElementById('cadParcelCard')?.querySelector('.cad-card-x')?.click();
-  const popup = L.popup({ className, closeButton: true, autoPan: false, maxWidth: 280, minWidth: 0 }).setContent(html);
+  // Lô quy hoạch: không đóng thẻ khi preclick. Đóng sớm (trước clickLandLot) xóa tập chọn
+  // rồi cú bấm thứ 3 chỉ còn 1 lô — nhất là QHC đi qua click bản đồ.
+  const stick = /\bland-lot-popup\b|\bqhc-popup\b/.test(String(className || ''));
+  const popup = L.popup({
+    className, closeButton: true, autoPan: false, maxWidth: 280, minWidth: 0,
+    closeOnClick: stick ? false : undefined
+  }).setContent(html);
   popup._updatePosition = function () { pinDock(this); };
   popup._animateZoom = function () { pinDock(this); };
   popup._adjustPan = function () {};
@@ -2739,9 +2746,8 @@ function attachMultiSelectionOutlines(m, lots, popup) {
   const group = m === planMap ? planLayers.singleIso : layers.singleIso;
   if (group && lots.length) {
     const marks = L.featureGroup();
-    const renderer = selRendererFor(m);
     lots.forEach(p => {
-      if (p?.geometry) addParcelOutline(marks, p.geometry, renderer);
+      if (p?.geometry) addLotSelectMark(marks, p.geometry, m, planningLotTipHtml(p));
     });
     group.addLayer(marks);
   }
@@ -2810,9 +2816,11 @@ export function attachSelectionOutline(m, geometry, popup, meta = {}) {
   (m === map ? planMap : map)?.closePopup();
   clearSingleIsochrone();
   const group = m === planMap ? planLayers.singleIso : layers.singleIso;
+  const lotKind = meta.kind === 'lot' || meta.kind === 'qhc' || meta.kind === 'qhct';
   if (geometry && group) {
     const marks = L.featureGroup();
-    addParcelOutline(marks, geometry, selRendererFor(m));
+    if (lotKind) addLotSelectMark(marks, geometry, m, meta.tipHtml || '');
+    else addParcelOutline(marks, geometry, selRendererFor(m));
     group.addLayer(marks);
   }
   setSketchCloneSources(geometry ? [{
@@ -3170,7 +3178,8 @@ function openLandPopup(p, m, opts) {
   const popup = openDockPopup(m, 'land-lot-popup', landPopupHtml(p, opts));
   attachSelectionOutline(m, p.geometry, popup, {
     kind: 'lot',
-    label: p.name || p.lotCode || p.ten || projectName || 'Lô quy hoạch'
+    label: p.name || p.lotCode || p.ten || projectName || 'Lô quy hoạch',
+    tipHtml: planningLotTipHtml(p)
   });
   addPopupCollapseToggle(
     popup,
@@ -3774,6 +3783,36 @@ function selRendererFor(m) {
   }
   if (!selRenderers.has(m)) selRenderers.set(m, L.canvas({ pane: SEL_PANE }));
   return selRenderers.get(m);
+}
+
+const selSvgs = new WeakMap();
+function selSvgFor(m) {
+  selRendererFor(m);
+  if (!selSvgs.has(m)) selSvgs.set(m, L.svg({ pane: SEL_PANE }));
+  return selSvgs.get(m);
+}
+
+// Viền lô đang chọn: vàng #ffd400 + quầng, SVG để ăn class cad-parcel-glow như thửa.
+const LOT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const LOT_EDGE = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+
+function addLotSelectMark(fg, geometry, m, tipHtml) {
+  const renderer = selSvgFor(m);
+  fg.addLayer(L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO }));
+  const edge = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_EDGE });
+  fg.addLayer(edge);
+  if (!tipHtml) return edge;
+  edge.bindTooltip(tipHtml, {
+    sticky: false,
+    direction: 'top',
+    offset: [0, -10],
+    className: 'cad-tip',
+    opacity: 1,
+    interactive: false
+  });
+  const off = bindGeomHoverTip(edge, m, geometry);
+  edge.on('remove', () => off?.());
+  return edge;
 }
 
 // Nền âm bản: phủ xanh đen ngoài vòng bán kính (nhạt) + trong vòng (đậm), viền nét đứt; trả về vòng tròn turf

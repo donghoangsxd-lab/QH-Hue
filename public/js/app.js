@@ -747,12 +747,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (consumeProjectInfoMapClick(e.latlng, targetMap)) return;
-    // Click vừa mở popup của điểm / lô (sự kiện nổi lên bản đồ) thì không đổi phường (đổi phường sẽ đóng popup)
-    if (performance.now() - popupAt < 300) return;
     // Trục A ĐVHC / Đô thị: chọn hỗn hợp phường/xã hoặc đô thị (không khóa theo tab).
     const adminBrowse = document.body.classList.contains('dvhc-browse')
       || document.body.classList.contains('dothi-browse');
+    // Lô QHC đi qua click bản đồ. popupAt < 300 nuốt cú bấm thứ 3 ngay sau khi mở thẻ.
     if (!adminBrowse && !detailLocked && qhcClick(e, targetMap)) return;
+    // Click vừa mở popup của điểm / lô (sự kiện nổi lên bản đồ) thì không đổi phường (đổi phường sẽ đóng popup)
+    if (performance.now() - popupAt < 300) return;
     if (await consumeAdminHybridClick(e.latlng, targetMap, e.originalEvent)) return;
     if (consumeDvhcMapClick(e.latlng)) return;
     if (await consumeDothiMapClick(e.latlng, targetMap)) return;
@@ -1011,6 +1012,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Dự án đầu tư → #investInfoSlot (phủ #dtList). Mọi cỡ màn hình.
   let planInfoOn = false;
   let panelBeforePlanInfo = false;
+  let panelBeforePlanBrief = false;
   let investInfoOn = false;
   let panelBeforeInvestInfo = false;
   const dauTuPaneOn = () => {
@@ -1046,18 +1048,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (panelBeforeInvestInfo) setRightPanelCollapsed(true);
     panelBeforeInvestInfo = false;
   };
-  // Brief đồ án giữa #mapArea (không dock vào #planBriefSlot / panel B) — tách khỏi thẻ lô trong #planInfoSlot.
+  // Brief đồ án vào #planBriefSlot (dưới droplist cấp), không phủ lên lô. Thẻ lô vẫn #planInfoSlot.
   const syncPlanBriefDock = () => {
     const slot = document.getElementById('planBriefSlot');
     const brief = document.getElementById('projectBrief');
     const host = document.getElementById('mapArea');
     if (!brief) return;
-    const open = !brief.hidden;
-    document.body.classList.toggle('plan-brief-open', open && planningPaneOn());
+    const open = !brief.hidden && planningPaneOn() && !!slot
+      && !document.body.classList.contains('phone-info-dock');
+    document.body.classList.toggle('plan-brief-open', open);
+    if (open) {
+      if (!panelBeforePlanBrief && !planInfoOn) {
+        panelBeforePlanBrief = document.body.classList.contains('right-collapsed');
+        if (panelBeforePlanBrief) setRightPanelCollapsed(false);
+      }
+      slot.hidden = false;
+      if (brief.parentElement !== slot) slot.appendChild(brief);
+      return;
+    }
     if (host && brief.parentElement !== host && !document.body.classList.contains('phone-info-dock')) {
       host.appendChild(brief);
     }
-    if (slot) slot.hidden = true;
+    if (slot) {
+      slot.hidden = true;
+    }
+    if (panelBeforePlanBrief && !planInfoOn) setRightPanelCollapsed(true);
+    panelBeforePlanBrief = false;
   };
   const syncPlanInfoDock = () => {
     const slot = document.getElementById('planInfoSlot');

@@ -31,6 +31,7 @@ import { pickPlanningLot } from './qhpkOverlap.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
+import { bindGeomHoverTip } from './hoverTip.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -566,89 +567,9 @@ function clearHighlight() {
   highlightGeom = null;
 }
 
-function ringHas(ring, lng, lat) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0], yi = ring[i][1];
-    const xj = ring[j][0], yj = ring[j][1];
-    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function distToSeg(p, a, b) {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const l2 = dx * dx + dy * dy;
-  if (!l2) return p.distanceTo(a);
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
-  return p.distanceTo(L.point(a.x + t * dx, a.y + t * dy));
-}
-
-/** Trong ranh, hoặc sát nét viền đang chọn (vài pixel). */
-function parcelGeomHit(targetMap, geom, latlng, px = 12) {
-  if (!geom || !latlng) return false;
-  const polys = geom.type === 'Polygon' ? [geom.coordinates]
-    : geom.type === 'MultiPolygon' ? geom.coordinates : [];
-  if (!polys.length) return false;
-  const { lng, lat } = latlng;
-  for (const rings of polys) {
-    if (rings?.[0] && ringHas(rings[0], lng, lat) && !rings.slice(1).some((h) => ringHas(h, lng, lat))) return true;
-  }
-  const p = targetMap.latLngToContainerPoint(latlng);
-  for (const rings of polys) {
-    for (const ring of rings) {
-      if (!ring || ring.length < 2) continue;
-      let prev = targetMap.latLngToContainerPoint(L.latLng(ring[0][1], ring[0][0]));
-      for (let i = 1; i < ring.length; i++) {
-        const cur = targetMap.latLngToContainerPoint(L.latLng(ring[i][1], ring[i][0]));
-        if (distToSeg(p, prev, cur) <= px) return true;
-        prev = cur;
-      }
-    }
-  }
-  return false;
-}
-
 function bindSelectedHover(edge, targetMap, geom) {
-  let open = false;
-  const hide = () => {
-    if (!open) return;
-    edge.closeTooltip();
-    open = false;
-  };
-  const show = (latlng) => {
-    const tip = edge.getTooltip();
-    if (!tip) return;
-    if (!open) edge.openTooltip(latlng);
-    else tip.setLatLng(latlng);
-    open = true;
-  };
-  const onMove = (ev) => {
-    const box = targetMap.getContainer();
-    const r = box.getBoundingClientRect();
-    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
-      hide();
-      return;
-    }
-    const latlng = targetMap.containerPointToLatLng(L.point(ev.clientX - r.left, ev.clientY - r.top));
-    const bounds = edge.getBounds?.();
-    if (bounds?.isValid?.()) {
-      const sw = targetMap.latLngToContainerPoint(bounds.getSouthWest());
-      const ne = targetMap.latLngToContainerPoint(bounds.getNorthEast());
-      const p = targetMap.latLngToContainerPoint(latlng);
-      const pad = 14;
-      const insideBox = p.x >= Math.min(sw.x, ne.x) - pad && p.x <= Math.max(sw.x, ne.x) + pad
-        && p.y >= Math.min(sw.y, ne.y) - pad && p.y <= Math.max(sw.y, ne.y) + pad;
-      if (!insideBox) { hide(); return; }
-    }
-    if (parcelGeomHit(targetMap, geom, latlng)) show(latlng);
-    else hide();
-  };
-  document.addEventListener('mousemove', onMove, { passive: true });
-  hoverTipOff = () => {
-    document.removeEventListener('mousemove', onMove);
-    hide();
-  };
+  hoverTipOff?.();
+  hoverTipOff = bindGeomHoverTip(edge, targetMap, geom);
 }
 
 /** Thửa đang mở (popup hoặc bảng): nguồn nhân bản phác thảo. */

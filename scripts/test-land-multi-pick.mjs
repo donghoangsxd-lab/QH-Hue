@@ -35,6 +35,10 @@ assert.match(eng, /lotGeomKeyIds/);
 assert.match(eng, /selectedLandLots\.length < 2/);
 assert.match(eng, /lastLandPickKey/);
 assert.match(eng, /now - lastLandPickAt < 150/);
+assert.match(eng, /closeOnClick: stick \? false/);
+assert.match(qhc, /function deferQhcLot/);
+assert.match(qhc, /qhcLotDeferAt/);
+assert.match(read('public/js/app.js'), /qhcClick\(e, targetMap\)\) return;[\s\S]{0,220}popupAt < 300/);
 
 /** Mô phỏng landLotKey + toggleLandLotSelection (cùng quy ước geometry WeakMap). */
 function makePicker() {
@@ -122,6 +126,19 @@ for (const [pickLevel, file] of [
   assert.equal(pick.toggle(a), 1);
   assert.equal(pick.toggle(b), 2);
   assert.equal(pick.toggle(c), 3);
+}
+
+// preclick xếp xóa tập chọn theo epoch cũ; pick phải tăng epoch trước khi microtask xóa
+// thì lô thứ 3 không bị kéo về 1.
+{
+  let epoch = 2;
+  let selected = ['a', 'b'];
+  const queuedEpoch = epoch;
+  const clearIfStale = () => { if (epoch === queuedEpoch) selected = []; };
+  epoch += 1;
+  selected = [...selected, 'c'];
+  clearIfStale();
+  assert.deepEqual(selected, ['a', 'b', 'c']);
 }
 
 console.log('land multi pick ok');
