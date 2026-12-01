@@ -2321,16 +2321,18 @@ export function setParcelsVisible(on) {
 // Đất ngoài 13 nhóm hạ tầng, viền màu theo loại đất. Không so sánh: bản đồ chính vẽ cả HT và QH (QH nét đứt);
 // đang so sánh: bản đồ hiện trạng vẽ HT, bản đồ quy hoạch vẽ QH
 const landGroups = new Map();
-// Trên projectOutlinePane (405): khi đang xem đồ án, ranh tắt PE; lô phải nằm trên để hover/click.
+// Ranh projectOutlinePane = 405; hatch overlap = 430; lô phải trên cả hai, dưới glow 445.
 const PROJECT_LOT_PANE = 'projectLotPane';
-const PROJECT_LOT_Z = 410;
+const PROJECT_LOT_Z = 440;
 
 function ensureProjectLotPane(m) {
   let pane = m.getPane(PROJECT_LOT_PANE);
   if (!pane) {
     pane = m.createPane(PROJECT_LOT_PANE);
-    pane.style.zIndex = String(PROJECT_LOT_Z);
   }
+  // Ép lại mỗi lần: tránh pane cũ lệch z-index / PE khiến ranh nuốt click lô.
+  pane.style.zIndex = String(PROJECT_LOT_Z);
+  pane.style.pointerEvents = '';
   return pane;
 }
 
@@ -2524,6 +2526,15 @@ function landRenderer(m) {
   r = L.canvas({ padding: 0.35, pane: PROJECT_LOT_PANE });
   landRenderers.set(m, r);
   return r;
+}
+
+/** Gọi khi tắt PE ranh (đã mở lô): bảo đảm pane+canvas lô nhận hover/click. */
+export function ensureProjectLotPointer(m) {
+  if (!m) return;
+  const pane = ensureProjectLotPane(m);
+  pane.style.pointerEvents = '';
+  const canvas = landRenderers.get(m)?._container;
+  if (canvas) canvas.style.pointerEvents = '';
 }
 
 function lotHitsView(p, m) {
@@ -3279,6 +3290,7 @@ function drawLandsOn(m, list, infra = []) {
     m.removeLayer(old);
     landGroups.delete(m);
   }
+  ensureProjectLotPointer(m);
   if (!list.length && !infra.length) return;
   const group = L.featureGroup();
   const detailed = tt16Detailed(m.getZoom());

@@ -7,10 +7,12 @@
 // đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
 // exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
 // không mask/brief; bấm ranh đồ án ngoài → tryOpenFlatLotsAt (cộng lô, giữ khung); chồng ranh = lô đang mở;
-// quay info chỉ bấm tên list. PE ranh tắt khi info; lô phẳng: ranh đã mở interactive false (click xuống lô).
+// quay info chỉ bấm tên list. Đã mở lô (info hoặc phẳng): tắt PE cả pane ranh + interactive false
+// trên ranh đã mở — tránh canvas ranh nuốt click lô; mở đồ án khác qua map → tryOpenFlatLotsAt.
 import { state } from './state.js';
 import {
-  map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode
+  map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode,
+  ensureProjectLotPointer
 } from './mapEngine.js';
 import { planMap, onCompareChange, passToolClick } from './planMap.js';
 import {
@@ -849,23 +851,16 @@ export function tryEnterProjectInfoAt(latlng) {
   return true;
 }
 
-function openLotProjectContains(latlng) {
-  if (!latlng || !state.lotProjects.size) return false;
-  for (const name of state.lotProjects) {
-    if (projectContains(name, latlng)) return true;
-  }
-  return false;
-}
-
 /**
- * Đang phẳng: bấm ranh đồ án B ngoài vùng lô đang mở → tải hết lô B (tick), giữ khung, không info.
- * Cùng lần click không mở thẻ lô — thấy lô rồi mới bấm chọn. Chồng ranh với đồ án đang mở → false.
+ * Đang phẳng: bấm nền/ranh tại đồ án chưa mở lô → tải hết lô (tick), giữ khung, không info.
+ * Cùng lần click không mở thẻ lô — thấy lô rồi mới bấm chọn.
+ * Lấy đồ án nhỏ nhất tại điểm (cho phép mở đồ án lồng trong đồ án đã mở).
+ * Đã mở rồi → false (click xuống lô, không nuốt).
  */
 export function tryOpenFlatLotsAt(latlng) {
   if (!latlng || state.focusedProject || !state.lotProjects.size) return false;
   const kind = levelScope();
   if (!kind) return false;
-  if (openLotProjectContains(latlng)) return false;
   const best = smallestProjectAt(latlng, kind);
   if (!best || state.lotProjects.has(best.name)) return false;
   openSchemeDetail(best);
@@ -2316,8 +2311,8 @@ function scheduleLayoutLabels(m) {
 
 // ============================ VIỀN SÁNG KHI RÊ / BẤM TÊN ============================
 
-// Ranh z 405; lô ở projectLotPane z 410. Info: tắt PE cả pane (trySwitch qua map).
-// Lô phẳng: giữ PE pane để ranh chưa mở bấm được; ranh đã mở interactive false → click xuống lô.
+// Ranh z 405; lô projectLotPane z 440. Đã mở lô (info/phẳng): tắt PE pane+canvas ranh
+// (canvas ranh dễ nuốt click lô/map nếu giữ PE). Mở đồ án khác: map → tryOpenFlatLotsAt / trySwitch.
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
 
@@ -2904,17 +2899,17 @@ function outlineRenderer(m) {
 }
 
 /**
- * Chỉ tắt PE cả pane khi info (focusedProject). Lô phẳng giữ PE để ranh chưa mở bắt chuột;
- * ranh đã mở dùng interactive:false (makeOutlineShape) để không che lô. Canvas con có thể
- * giữ pointer-events:auto dù pane none → tắt cả pane + container.
+ * Tắt PE pane+canvas ranh khi đã mở lô (info hoặc phẳng). Giữ PE khi chỉ còn ranh.
+ * Canvas con có thể pointer-events:auto dù pane none → tắt cả hai. Đồng thời ép pane lô nhận click.
  */
-function syncOutlinePointer(m, blockOutline) {
+function syncOutlinePointer(m, lotsDrawn) {
   const pane = ensureOutlinePane(m);
-  const pe = blockOutline ? 'none' : '';
+  const pe = lotsDrawn ? 'none' : '';
   pane.style.pointerEvents = pe;
-  pane.classList.toggle('outline-lots-open', !!blockOutline);
+  pane.classList.toggle('outline-lots-open', !!lotsDrawn);
   const canvas = outlineRenderers.get(m)?._container;
   if (canvas) canvas.style.pointerEvents = pe;
+  if (lotsDrawn) ensureProjectLotPointer(m);
 }
 
 function lotsOpenOf(p) {
@@ -2984,11 +2979,11 @@ function drawOutlinesOn(m, rawList, below) {
   performance.mark?.('qhpk-outlines-start');
   const list = cullOutlinesForView(rawList || [], m);
   const lotsOpen = lotsOpenOf;
-  // Chỉ info tắt PE cả pane (trySwitch qua map). Lô phẳng giữ PE — ranh chưa mở vẫn bấm được.
-  const blockOutline = !!state.focusedProject;
+  // Info hoặc lô đã mở: tắt PE ranh (trySwitch / tryOpenFlatLotsAt qua map). Chỉ-ranh: giữ PE.
+  const lotsDrawn = !!state.focusedProject || list.some(lotsOpen);
   // Tạo renderer sớm; sync lại cuối hàm sau khi Leaflet gắn _container canvas.
   outlineRenderer(m);
-  syncOutlinePointer(m, blockOutline);
+  syncOutlinePointer(m, lotsDrawn);
 
   if (!zoomHooked.has(m)) {
     zoomHooked.add(m);
@@ -3001,7 +2996,7 @@ function drawOutlinesOn(m, rawList, below) {
     + `|b${below ? 1 : 0}|q${quietOutline ? 1 : 0}|s${state.showProjects ? 1 : 0}`;
   if (outlineDrawSig.get(m) === sig && outlineGroups.has(m)) {
     // Pan/zoom không đổi tập ranh: chỉ xếp lại nhãn (debounce), không đụng GeoJSON / overlap.
-    syncOutlinePointer(m, blockOutline);
+    syncOutlinePointer(m, lotsDrawn);
     scheduleLayoutLabels(m);
     performance.mark?.('qhpk-outlines-end');
     performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
@@ -3060,7 +3055,7 @@ function drawOutlinesOn(m, rawList, below) {
   // Chỉ đăng ký geom + hatch theo focus (O(n)); không còn pairwise O(n²) mỗi lần vẽ.
   paintQhpkOverlaps(m, list);
   // Sau addLayer: canvas đã có _container — bắt buộc sync lại (lần đầu dễ sót).
-  syncOutlinePointer(m, blockOutline);
+  syncOutlinePointer(m, lotsDrawn);
   performance.mark?.('qhpk-outlines-end');
   performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
 }
@@ -3070,8 +3065,7 @@ function makeOutlineShape(m, p, geom, open, below) {
   const renderer = outlineRenderer(m);
   const paneOpt = { pane: OUTLINE_PANE, renderer };
   const focused = below && (!!focusedProjectName() || !!wardScopeName() || state.lotProjects.size > 0);
-  // Đã mở lô (hoặc info khi tắt lớp QHPK): không bắt chuột — click xuống lô / map trySwitch.
-  // Ranh chưa mở vẫn interactive (PE pane giữ ở chế độ phẳng) để bấm cộng lô hoặc vào info.
+  // Đã mở lô / info (lớp QHPK tắt): không bắt chuột — click xuống lô hoặc map (trySwitch / tryOpenFlatLotsAt).
   if (open || (!state.showProjects && p.name === state.focusedProject)) {
     const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
     return { shape, open, back: true };
@@ -3088,8 +3082,7 @@ function makeOutlineShape(m, p, geom, open, below) {
   return { shape, open, back: open || focused };
 }
 
-// Ranh chưa mở bấm được khi phóng gần / đang phẳng. Ranh đã mở: interactive false → lô z 410.
-// Info: PE pane tắt, chuyển qua trySwitch.
+// Chỉ-ranh: shape click vào info. Đã mở lô: PE ranh tắt → map tryOpenFlatLotsAt / trySwitch; lô z 440.
 // So sánh cấp độ: mỗi bản đồ chỉ ranh đúng cấp được chọn ở droplist.
 const LEVEL_KEY = { qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 const levelKeyOf = (id) => LEVEL_KEY[id] || null;

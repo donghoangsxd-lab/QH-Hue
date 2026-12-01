@@ -1152,25 +1152,29 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(outlineFn, /PROJECT_INFO_EVENT/);
   assert.match(pl, /export function trySwitchProjectAt/);
   assert.match(pl, /export function tryEnterProjectInfoAt/);
-  // Ranh đã mở lô: interactive false (click xuống lô); ranh chưa mở vẫn bấm được (không khóa bằng !below).
+  // Hồi quy QHPK click (cả hai nhánh): (A) đã mở lô → tắt PE ranh + interactive false;
+  // (B) vẫn mở thêm đồ án khác qua tryOpenFlatLotsAt, không khóa đồ án trước.
   const drawOut = pl.slice(pl.indexOf('function drawOutlinesOn'), pl.indexOf('function schemeRecords'));
   assert.doesNotMatch(drawOut, /open \|\| !below/);
   assert.match(drawOut, /if \(open \|\| \(!state\.showProjects && p\.name === state\.focusedProject\)\)/);
-  // Chỉ info tắt PE cả pane; lô phẳng giữ PE — ranh chưa mở bấm được; ranh đã mở nhờ interactive false.
   assert.match(pl, /projectOutlinePane/);
   assert.match(pl, /OUTLINE_Z = 405/);
   assert.match(pl, /function syncOutlinePointer/);
   assert.match(pl, /outline-lots-open/);
-  assert.match(drawOut, /syncOutlinePointer\(m, blockOutline\)/);
-  assert.match(drawOut, /blockOutline = !!state\.focusedProject/);
-  assert.doesNotMatch(drawOut, /PARCEL_MIN_ZOOM && list\.some\(lotsOpen\)/);
+  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn\)/);
+  assert.match(drawOut, /lotsDrawn = !!state\.focusedProject \|\| list\.some\(lotsOpen\)/);
+  // Không chỉ tắt PE khi info — phẳng có lô cũng phải tắt (tránh nuốt click lô đồ án 1 sau khi mở 2).
+  assert.doesNotMatch(drawOut, /blockOutline = !!state\.focusedProject/);
   assert.doesNotMatch(drawOut, /lotsDrawn = !infoMode/);
+  const syncPe = pl.slice(pl.indexOf('function syncOutlinePointer'), pl.indexOf('function lotsOpenOf'));
+  assert.match(syncPe, /ensureProjectLotPointer\(m\)/);
   assert.match(read('public/css/style.css'), /leaflet-projectOutline-pane\.outline-lots-open/);
   // Một bản đồ: vẽ cả HT+QH; chỉ tách phase khi compare HT|QH.
   const redrawLandsFn = engine.slice(engine.indexOf('function redrawLands'), engine.indexOf('function redrawNets'));
   assert.match(redrawLandsFn, /compare \? byPhase\(list, phase\) : list/);
   assert.match(engine, /PROJECT_LOT_PANE|projectLotPane/);
-  assert.match(engine, /PROJECT_LOT_Z = 410/);
+  assert.match(engine, /PROJECT_LOT_Z = 440/);
+  assert.match(engine, /export function ensureProjectLotPointer/);
   const flow = read('public/js/viewFlow.js');
   assert.match(flow, /trySwitchProjectAt\(latlng\)/);
   assert.match(flow, /export function consumeProjectInfoMapClick/);
@@ -1201,6 +1205,10 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(flatFn, /focusProjectLots\(best\.name\)/);
   assert.doesNotMatch(flatFn, /openProject\(/);
   assert.doesNotMatch(flatFn, /zoomTo/);
+  // Không chặn theo openLotProjectContains — cho mở đồ án lồng; đã mở thì lotProjects.has(best).
+  assert.doesNotMatch(flatFn, /openLotProjectContains/);
+  assert.match(flatFn, /lotProjects\.has\(best\.name\)/);
+  assert.match(read('docs/ui-spec.md'), /Hồi quy bắt buộc[\s\S]*không khóa đồ án 1/);
   assert.match(read('public/js/cadastreLayer.js'), /export function cadastreClick\(\) \{\s*return false;/);
   assert.doesNotMatch(read('public/js/app.js'), /cadastreClick\(/);
   assert.match(read('public/js/projectBrief.js'), /exitProjectToBoundary/);

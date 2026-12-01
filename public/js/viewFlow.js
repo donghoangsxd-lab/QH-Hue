@@ -317,7 +317,7 @@ function leaveProject() {
 }
 
 // Bấm nền khi đang info: chuyển đồ án lân cận hoặc thoát về chỉ-ranh.
-// Lô phẳng: ranh B ngoài → cộng lô B (không info, không fitBounds); chồng / trong A → giữ lô A.
+// Lô phẳng: nền tại đồ án chưa mở → tryOpenFlatLotsAt (cộng lô, kể cả lồng trong A); đã mở → click xuống lô.
 function leaveScopeFocus(latlng) {
   if (state.focusedProject) {
     // Thử switch trước (đồ án nhỏ nhất tại điểm) — không chờ «ngoài» focused, tránh kẹt khi ranh chồng.
