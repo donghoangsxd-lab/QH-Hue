@@ -160,10 +160,11 @@ function seedScript(payload) {
 }
 
 async function labelsOnScreen(page) {
-  return page.evaluate(() => {
-    const host = document.querySelector('#mapPlan')?.offsetParent
-      ? document.querySelector('#mapPlan')
-      : document.querySelector('#map');
+  return page.evaluate(async () => {
+    const { planMap, getViewMode } = await import('./js/planMap.js');
+    const { map } = await import('./js/mapEngine.js');
+    const m = getViewMode() === 'QH' && planMap ? planMap : map;
+    const host = m.getContainer();
     const box = host.getBoundingClientRect();
     const hits = [...host.querySelectorAll('.project-label span')].map(el => {
       const r = el.getBoundingClientRect();
@@ -173,9 +174,21 @@ async function labelsOnScreen(page) {
         && r.top < box.bottom - 2 && r.bottom > box.top + 2;
       return { text, on };
     });
+    // QHC 1/10.000 đang mở lô thì không gắn tem «TT Huế 2045»; coi vùng lõi vào khung khi ranh tiểu vùng cắt khung nhìn.
+    let core = hits.some(h => /TT Huế 2045/.test(h.text) && h.on);
+    if (!core) {
+      try {
+        const { coreFrame } = await import('./js/qhc2045Layer.js');
+        const tv = await coreFrame();
+        const b = m.getBounds();
+        core = (tv || []).some(f => {
+          try { return b.intersects(L.geoJSON(f).getBounds()); } catch { return false; }
+        });
+      } catch { core = false; }
+    }
     return {
       chan: hits.some(h => /Chân Mây/.test(h.text) && h.on),
-      core: hits.some(h => /TT Huế 2045/.test(h.text) && h.on),
+      core,
       on: hits.filter(h => h.on).map(h => h.text)
     };
   });
@@ -296,7 +309,18 @@ async function scene(page, name) {
       if (entry?.boundary && window.L) {
         try { hit = m.getBounds().intersects(L.geoJSON(entry.boundary).getBounds()); } catch { hit = false; }
       }
-      return { hit, spans, zoom: m.getZoom(), core: spans.some(t => /TT Huế 2045/.test(t)), chan: spans.some(t => /Chân Mây/.test(t)) };
+      let core = spans.some(t => /TT Huế 2045/.test(t));
+      if (!core) {
+        try {
+          const { coreFrame } = await import('./js/qhc2045Layer.js');
+          const tv = await coreFrame();
+          const b = m.getBounds();
+          core = (tv || []).some(f => {
+            try { return b.intersects(L.geoJSON(f).getBounds()); } catch { return false; }
+          });
+        } catch { core = false; }
+      }
+      return { hit, spans, zoom: m.getZoom(), core, chan: spans.some(t => /Chân Mây/.test(t)) };
     });
     if (last.hit && last.core && last.chan) break;
     await page.waitForTimeout(400);
