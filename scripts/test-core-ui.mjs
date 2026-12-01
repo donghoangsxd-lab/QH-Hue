@@ -1153,15 +1153,16 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   // Ranh đồ án khác vẫn bấm được khi phóng gần: không khóa interactive bằng !below.
   const drawOut = pl.slice(pl.indexOf('function drawOutlinesOn'), pl.indexOf('function schemeRecords'));
   assert.doesNotMatch(drawOut, /open \|\| !below/);
-  assert.match(drawOut, /open \|\| \(!state\.showProjects && p\.name === state\.focusedProject\)/);
-  // Info hoặc lô đã vẽ (zoom ≥ PARCEL_MIN_ZOOM): tắt PE ranh; chuyển đồ án qua trySwitch.
+  assert.match(drawOut, /!state\.showProjects && p\.name === state\.focusedProject/);
+  assert.doesNotMatch(drawOut, /if \(open \|\| \(!state\.showProjects/);
+  // Chỉ info (focusedProject) tắt PE ranh; lô phẳng giữ PE để bấm lại đồ án đã mở (lô z 410).
   assert.match(pl, /projectOutlinePane/);
   assert.match(pl, /OUTLINE_Z = 405/);
   assert.match(pl, /function syncOutlinePointer/);
   assert.match(pl, /outline-lots-open/);
-  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn\)/);
-  assert.match(drawOut, /lotsDrawn = !!state\.focusedProject/);
-  assert.match(drawOut, /PARCEL_MIN_ZOOM && list\.some\(lotsOpen\)/);
+  assert.match(drawOut, /syncOutlinePointer\(m, blockOutline\)/);
+  assert.match(drawOut, /blockOutline = !!state\.focusedProject/);
+  assert.doesNotMatch(drawOut, /PARCEL_MIN_ZOOM && list\.some\(lotsOpen\)/);
   assert.doesNotMatch(drawOut, /lotsDrawn = !infoMode/);
   assert.match(read('public/css/style.css'), /leaflet-projectOutline-pane\.outline-lots-open/);
   // Một bản đồ: vẽ cả HT+QH; chỉ tách phase khi compare HT|QH.
