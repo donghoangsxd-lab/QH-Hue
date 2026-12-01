@@ -1147,15 +1147,16 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   const pl = read('public/js/projectLayer.js');
   const outlineFn = pl.slice(pl.indexOf('function openOutlineProject'), pl.indexOf('function smallestProjectAt'));
   assert.match(outlineFn, /openProject\(p\)/);
+  assert.match(outlineFn, /openSchemeDetail\(p\)/);
+  assert.match(outlineFn, /!state\.focusedProject && state\.lotProjects\.size/);
   assert.match(outlineFn, /PROJECT_INFO_EVENT/);
   assert.match(pl, /export function trySwitchProjectAt/);
   assert.match(pl, /export function tryEnterProjectInfoAt/);
-  // Ranh đồ án khác vẫn bấm được khi phóng gần: không khóa interactive bằng !below.
+  // Ranh đã mở lô: interactive false (click xuống lô); ranh chưa mở vẫn bấm được (không khóa bằng !below).
   const drawOut = pl.slice(pl.indexOf('function drawOutlinesOn'), pl.indexOf('function schemeRecords'));
   assert.doesNotMatch(drawOut, /open \|\| !below/);
-  assert.match(drawOut, /!state\.showProjects && p\.name === state\.focusedProject/);
-  assert.doesNotMatch(drawOut, /if \(open \|\| \(!state\.showProjects/);
-  // Chỉ info (focusedProject) tắt PE ranh; lô phẳng giữ PE để bấm lại đồ án đã mở (lô z 410).
+  assert.match(drawOut, /if \(open \|\| \(!state\.showProjects && p\.name === state\.focusedProject\)\)/);
+  // Chỉ info tắt PE cả pane; lô phẳng giữ PE — ranh chưa mở bấm được; ranh đã mở nhờ interactive false.
   assert.match(pl, /projectOutlinePane/);
   assert.match(pl, /OUTLINE_Z = 405/);
   assert.match(pl, /function syncOutlinePointer/);

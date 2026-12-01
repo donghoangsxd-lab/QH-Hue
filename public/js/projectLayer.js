@@ -7,7 +7,7 @@
 // đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
 // exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
 // không mask/brief; bấm ranh đồ án ngoài → tryOpenFlatLotsAt (cộng lô, giữ khung); chồng ranh = lô đang mở;
-// quay info chỉ bấm tên list. PE ranh tắt khi info/lô đã vẽ.
+// quay info chỉ bấm tên list. PE ranh tắt khi info; lô phẳng: ranh đã mở interactive false (click xuống lô).
 import { state } from './state.js';
 import {
   map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode
@@ -771,12 +771,21 @@ export function openLotsAtView(kind) {
 }
 
 /**
- * Bấm ranh trên bản đồ → luôn vào chế độ xem thông tin đồ án (brief giữa màn + mask).
- * Đang info đúng đồ án này và phóng gần → giữ khung, làm mới brief/mask.
- * Admin đang gán ranh từ bảng danh mục → consumeCatalogLinkPick (không mở đồ án).
+ * Bấm ranh trên bản đồ.
+ * Lô phẳng: ranh chưa mở → cộng lô (openSchemeDetail), giữ khung, không info.
+ * Chưa có lô / đang info: vào info (brief + mask). Đang info đúng đồ án + phóng gần → làm mới brief.
+ * Admin gán ranh từ danh mục → consumeCatalogLinkPick.
  */
 function openOutlineProject(p, m) {
   if (consumeCatalogLinkPick(p.name, p)) return;
+  // Đang phẳng: chỉ cộng lô — info chỉ từ tên trong list (ranh đã mở = interactive false).
+  if (!state.focusedProject && state.lotProjects.size) {
+    if (state.lotProjects.has(p.name)) return;
+    openSchemeDetail(p);
+    focusProjectLots(p.name);
+    revealInList(p);
+    return;
+  }
   if (state.focusedProject === p.name && atPlaceDetail(m)) {
     focusName = p.name;
     drawFocus();
@@ -2307,9 +2316,8 @@ function scheduleLayoutLabels(m) {
 
 // ============================ VIỀN SÁNG KHI RÊ / BẤM TÊN ============================
 
-// Ranh z 405; lô ở projectLotPane z 410 (mapEngine) — luôn trên ranh nên không cần tắt PE
-// toàn pane khi chỉ xem lô phẳng (tắt PE khi flat khiến đồ án đã mở không bấm lại được).
-// Info (focusedProject): tắt PE ranh → nền/map xử lý trySwitchProjectAt.
+// Ranh z 405; lô ở projectLotPane z 410. Info: tắt PE cả pane (trySwitch qua map).
+// Lô phẳng: giữ PE pane để ranh chưa mở bấm được; ranh đã mở interactive false → click xuống lô.
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
 
@@ -2896,9 +2904,9 @@ function outlineRenderer(m) {
 }
 
 /**
- * Chỉ tắt PE ranh khi đang info (focusedProject). Lô phẳng giữ PE: bấm lại ranh đồ án
- * đã mở / đồ án khác qua shape click. Canvas con có thể giữ pointer-events:auto dù pane none
- * → tắt cả pane + container. Lô ở z 410 không bị ranh (405) che.
+ * Chỉ tắt PE cả pane khi info (focusedProject). Lô phẳng giữ PE để ranh chưa mở bắt chuột;
+ * ranh đã mở dùng interactive:false (makeOutlineShape) để không che lô. Canvas con có thể
+ * giữ pointer-events:auto dù pane none → tắt cả pane + container.
  */
 function syncOutlinePointer(m, blockOutline) {
   const pane = ensureOutlinePane(m);
@@ -2976,7 +2984,7 @@ function drawOutlinesOn(m, rawList, below) {
   performance.mark?.('qhpk-outlines-start');
   const list = cullOutlinesForView(rawList || [], m);
   const lotsOpen = lotsOpenOf;
-  // Chỉ info tắt PE ranh (trySwitch qua map). Lô phẳng giữ PE — tránh khóa đồ án đã mở.
+  // Chỉ info tắt PE cả pane (trySwitch qua map). Lô phẳng giữ PE — ranh chưa mở vẫn bấm được.
   const blockOutline = !!state.focusedProject;
   // Tạo renderer sớm; sync lại cuối hàm sau khi Leaflet gắn _container canvas.
   outlineRenderer(m);
@@ -3062,9 +3070,9 @@ function makeOutlineShape(m, p, geom, open, below) {
   const renderer = outlineRenderer(m);
   const paneOpt = { pane: OUTLINE_PANE, renderer };
   const focused = below && (!!focusedProjectName() || !!wardScopeName() || state.lotProjects.size > 0);
-  // Info đang chọn đồ án này (và lớp QHPK tắt): không bắt chuột — nền/map trySwitch.
-  // Lô phẳng: ranh vẫn bấm được (kể cả đồ án đã mở) — lô ở z 410 không bị che.
-  if (!state.showProjects && p.name === state.focusedProject) {
+  // Đã mở lô (hoặc info khi tắt lớp QHPK): không bắt chuột — click xuống lô / map trySwitch.
+  // Ranh chưa mở vẫn interactive (PE pane giữ ở chế độ phẳng) để bấm cộng lô hoặc vào info.
+  if (open || (!state.showProjects && p.name === state.focusedProject)) {
     const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
     return { shape, open, back: true };
   }
@@ -3080,7 +3088,8 @@ function makeOutlineShape(m, p, geom, open, below) {
   return { shape, open, back: open || focused };
 }
 
-// Ranh bấm được cả khi phóng gần / đã mở lô phẳng (lô z 410). Info: PE pane tắt, chuyển qua trySwitch.
+// Ranh chưa mở bấm được khi phóng gần / đang phẳng. Ranh đã mở: interactive false → lô z 410.
+// Info: PE pane tắt, chuyển qua trySwitch.
 // So sánh cấp độ: mỗi bản đồ chỉ ranh đúng cấp được chọn ở droplist.
 const LEVEL_KEY = { qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 const levelKeyOf = (id) => LEVEL_KEY[id] || null;
