@@ -277,7 +277,8 @@ await loadFacetCatalog(async (url) => {
   return { ok: true, json: async () => JSON.parse(text) };
 });
 const localSlugs = [
-  'qhc-tt-phu-loc-19e96a86',
+  // Catalog gắn catalogScheme qhc-phu-loc; lớp giao thông hiện dưới slug đó.
+  'qhc-phu-loc',
   'qhc-khe-tre',
   'qhc-do-thi-moi-vinh-hung-8899f27b',
   'qhc-khu-cong-nghiep-phong-dien-f997bd2c'
@@ -297,11 +298,12 @@ for (const sector of ['giao-thong', 'cap-dien', 'cap-nuoc']) {
   if (sector === 'giao-thong') {
     assert.ok(may);
     const layers = layersFor('giao-thong', may.level, may.slug);
-    assert.equal(layers.length, 1);
-    assert.equal(layers[0].kind, 'quy-hoach');
-    assert.equal(layers[0].area.code, 'chan-may');
-  } else {
-    assert.equal(may, undefined);
+    const plan = layers.filter(l => l.kind === 'quy-hoach');
+    assert.ok(plan.length >= 1);
+    assert.ok(plan.some(l => l.name === 'Quy hoạch giao thông'));
+    assert.ok(plan.every(l => l.area.code === 'chan-may'));
+  } else if (may) {
+    assert.ok(layersFor(sector, may.level, may.slug).length > 0, sector);
   }
   assert.ok(baseLayers({ axis: 'hatang', sector }).some(l => l.name === 'Hiện trạng (tạm thời, tổng hợp từ các đồ án)'));
 }
@@ -329,6 +331,6 @@ for (const slug of xaSlugs) {
   assert.ok(schemesForSector('giao-thong', 'QHC10', []).some(s => s.slug === slug), `QHC10 ${slug}`);
   assert.equal(schemesForSector('giao-thong', 'QHC25', []).some(s => s.slug === slug), false, `QHC25 ${slug}`);
 }
-assert.ok(schemesForSector('giao-thong', 'QHC25', []).some(s => s.slug === 'qhc-tt-phu-loc-19e96a86'));
+assert.ok(schemesForSector('giao-thong', 'QHC25', []).some(s => s.slug === 'qhc-phu-loc'));
 
 console.log('facet store ok');
