@@ -19,6 +19,8 @@
 // Khóa dòng là (số tờ, số thửa, xã/phường cũ). Điểm được đóng vào infrastructure_hue.json để tính độ phủ.
 // Bản web app phải Deploy lại (Manage deployments → Edit → New version) thì các action này mới chạy.
 // Sau mỗi lần đồng bộ hẹn warmWebappCache (Script Property WEBAPP_URL) để webapp tính sẵn thống kê phường.
+// Danh mục đồ án trục B: tab SoTayQH. Đọc getSoTaySheet, ghi upsertSoTayRow (khóa RowId = mã đồ án, không theo số dòng).
+// Tab này không vào infrastructure_hue.json. Sau khi dán Code.gs phải Deploy lại web app (Manage deployments → Edit → New version).
 // =========================================================================
 
 const BUCKET_NAME = "hue-infra-data-us";
@@ -32,6 +34,9 @@ const PROJECT_SHEET_NAME = "DS_DoAn";
 const PROJECT_LINK_HEADER = "LinkQD";
 const PROJECT_HEADERS = ["Ten_QH", "TenDayDu", "TenRutGon", "LinkQD", "File", "Phuong", "SoCongTrinh", "SoLoDat", "ThoiGianNhap", "Geojson", "DanSoHT", "DanSoQH"];
 const PROJECT_POP_HEADERS = ["DanSoHT", "DanSoQH"];
+// Bảng danh mục đồ án trên webapp. RowId là khóa ổn định (mã đồ án); Ma chỉ là bản sao hiển thị.
+const SOTAY_SHEET_NAME = "SoTayQH";
+const SOTAY_HEADERS = ["RowId", "Ma", "Ten", "Cap", "Phuong", "QuyetDinh", "Ngay", "CapPheDuyet", "DienTich", "DanSo", "DayDu", "UpdatedAt", "UpdatedBy"];
 // Sao lưu dòng hạ tầng có sẵn trước khi đồ án ghi đè (lần đầu đồ án chạm vào dòng). Xóa đồ án: dòng có sao lưu được
 // ghi trả giá trị cũ thay vì xóa. Tab ẩn; GiaTriCu = JSON { tên cột: { v | f (công thức) | d (ngày ISO) } }
 const BACKUP_SHEET_NAME = "DoAn_SaoLuu";
@@ -1968,6 +1973,8 @@ function doPost(e) {
     if (action === "saveRoads") return jsonOutput(saveRoads(body));
     if (action === "savePopEdits") return jsonOutput(savePopEdits(body));
     if (action === "saveSoTayEdits") return jsonOutput(saveSoTayEdits(body));
+    if (action === "getSoTaySheet") return jsonOutput(getSoTaySheet());
+    if (action === "upsertSoTayRow") return jsonOutput(upsertSoTayRow(body));
     if (action === "saveChungCu") return jsonOutput(saveChungCu(body));
     if (action === "saveNoxh") return jsonOutput(saveNoxh(body));
     if (action === "saveDrainage") return jsonOutput(saveDrainage(body));
@@ -2709,6 +2716,152 @@ function saveSoTayEdits(body) {
   if (!content || content.length > 1500000) return { "error": "Dữ liệu sổ tay bổ sung rỗng hoặc quá lớn" };
   try { JSON.parse(content); } catch (e) { return { "error": "Dữ liệu sổ tay bổ sung không phải JSON" }; }
   return { "success": true, "saved": uploadToGCS(content, "catalog/so-tay-edits.json") };
+}
+
+// Tab SoTayQH: lớp sống của bảng danh mục trục B. Không gọi syncSheetsToGCS.
+function soTaySafe_(value, maxLen) {
+  var s = String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  s = s.replace(/^[=+\-@]+/, "");
+  if (s.length > maxLen) s = s.substring(0, maxLen);
+  return s;
+}
+
+function soTayCell_(value) {
+  if (value instanceof Date) return Utilities.formatDate(value, "Asia/Ho_Chi_Minh", "dd/MM/yyyy");
+  return String(value == null ? "" : value).replace(/^\s+|\s+$/g, "");
+}
+
+function soTayMaOk_(id) {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(id);
+}
+
+function assertSoTayWriter_(email, admin) {
+  if (admin === true) return;
+  if (!email) throw new Error("Chưa đăng nhập Google");
+  var found = canBoUnitsFor_(email);
+  if (!found.units.length) throw new Error("Email không được ghi (CanBo tắt hoặc chưa có)");
+}
+
+function soTayHeaderMap_(sheet) {
+  var width = Math.max(sheet.getLastColumn(), SOTAY_HEADERS.length);
+  var head = sheet.getRange(1, 1, 1, width).getValues()[0];
+  var map = {};
+  for (var c = 0; c < head.length; c++) {
+    var key = String(head[c] || "").replace(/\s+/g, "");
+    if (key && map[key] == null) map[key] = c + 1;
+  }
+  if (map.RowId != null) return map;
+  var blank = String(head.join("") || "").replace(/\s+/g, "") === "";
+  if (blank || sheet.getLastRow() <= 1) {
+    sheet.getRange(1, 1, 1, SOTAY_HEADERS.length).setValues([SOTAY_HEADERS]).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+    map = {};
+    for (var i = 0; i < SOTAY_HEADERS.length; i++) map[SOTAY_HEADERS[i]] = i + 1;
+    return map;
+  }
+  return null;
+}
+
+function soTayRowObject_(dataRow, map) {
+  function at(name) {
+    var col = map[name];
+    if (!col) return "";
+    return soTayCell_(dataRow[col - 1]);
+  }
+  var rowId = at("RowId");
+  if (!rowId) return null;
+  return {
+    "rowId": rowId,
+    "ma": at("Ma") || rowId,
+    "ten": at("Ten"),
+    "cap": at("Cap"),
+    "phuong": at("Phuong"),
+    "quyetDinh": at("QuyetDinh"),
+    "ngay": at("Ngay"),
+    "capPheDuyet": at("CapPheDuyet"),
+    "dienTich": at("DienTich"),
+    "danSo": at("DanSo"),
+    "dayDu": canBoStatusOn_(map.DayDu ? dataRow[map.DayDu - 1] : ""),
+    "updatedAt": at("UpdatedAt"),
+    "updatedBy": at("UpdatedBy")
+  };
+}
+
+function getSoTaySheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SOTAY_SHEET_NAME);
+  if (!sheet) return { "success": true, "live": true, "rows": [] };
+  var map = soTayHeaderMap_(sheet);
+  if (!map) return { "error": "Tab SoTayQH thiếu cột RowId" };
+  var last = sheet.getLastRow();
+  if (last < 2) return { "success": true, "live": true, "rows": [] };
+  var width = sheet.getLastColumn();
+  var values = sheet.getRange(2, 1, last - 1, width).getValues();
+  var rows = [];
+  for (var r = 0; r < values.length && rows.length < 2000; r++) {
+    var row = soTayRowObject_(values[r], map);
+    if (row) rows.push(row);
+  }
+  return { "success": true, "live": true, "rows": rows };
+}
+
+function upsertSoTayRow(body) {
+  assertSoTayWriter_(body.email, body.admin);
+  var row = body.row && typeof body.row === "object" ? body.row : {};
+  var rowId = soTaySafe_(row.rowId || row.ma || "", 80);
+  if (!soTayMaOk_(rowId)) return { "error": "Thiếu mã đồ án (RowId)" };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureNamedSheet(ss, SOTAY_SHEET_NAME, SOTAY_HEADERS);
+    var map = soTayHeaderMap_(sheet);
+    if (!map || map.RowId == null) return { "error": "Tab SoTayQH thiếu cột RowId" };
+    var last = sheet.getLastRow();
+    var found = 0;
+    if (last >= 2) {
+      var ids = sheet.getRange(2, map.RowId, last - 1, 1).getValues();
+      for (var r = 0; r < ids.length; r++) {
+        if (soTayCell_(ids[r][0]) === rowId) { found = r + 2; break; }
+      }
+    }
+    var maxCol = SOTAY_HEADERS.length;
+    Object.keys(map).forEach(function(k) { if (map[k] > maxCol) maxCol = map[k]; });
+    var line = found ? sheet.getRange(found, 1, 1, maxCol).getValues()[0] : [];
+    while (line.length < maxCol) line.push("");
+    function put(header, value) {
+      if (!map[header]) return;
+      line[map[header] - 1] = value;
+    }
+    var fields = {
+      "Ten": ["ten", 240],
+      "Cap": ["cap", 40],
+      "Phuong": ["phuong", 180],
+      "QuyetDinh": ["quyetDinh", 80],
+      "Ngay": ["ngay", 20],
+      "CapPheDuyet": ["capPheDuyet", 80],
+      "DienTich": ["dienTich", 40],
+      "DanSo": ["danSo", 40]
+    };
+    put("RowId", rowId);
+    put("Ma", rowId);
+    Object.keys(fields).forEach(function(header) {
+      var key = fields[header][0];
+      if (!Object.prototype.hasOwnProperty.call(row, key)) return;
+      put(header, soTaySafe_(row[key], fields[header][1]));
+    });
+    if (row.dayDu === true) put("DayDu", "TRUE");
+    else if (!found) put("DayDu", "FALSE");
+    var now = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+    put("UpdatedAt", now);
+    put("UpdatedBy", soTaySafe_(body.email || "", 80));
+    if (found) sheet.getRange(found, 1, 1, maxCol).setValues([line]);
+    else sheet.appendRow(line);
+    var saved = soTayRowObject_(line, map);
+    return { "success": true, "saved": true, "row": saved };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function bucketProjectJson(name) {
