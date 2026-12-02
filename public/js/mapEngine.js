@@ -247,6 +247,9 @@ export function initMap() {
     maxBounds: L.latLngBounds(MAP_BOUNDS),
     maxBoundsViscosity: 1.0,
     touchZoom: true,
+    // Nửa cấp mỗi nấc chuột (×√2). zoomSnap 0 giữ mức lẻ sau Phóng theo khung.
+    zoomSnap: 0,
+    zoomDelta: 0.5,
     // Shift dành cho chọn nhiều lô; tắt boxZoom mặc định (Shift+kéo phóng khung).
     boxZoom: false
   }).setView(frame.getCenter(), CITY_ZOOM);

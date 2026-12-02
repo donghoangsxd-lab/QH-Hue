@@ -27,7 +27,7 @@ JS giao diện nằm dưới `public/js/`. File lớn: `rg` tên hàm hoặc `ac
 
 ## MOD-05 Bản đồ Leaflet, ranh giới
 
-`mapEngine.js`: `initMap`, `loadBoundaryLayer`, `centerOnCity`, `flyToVisible`, `highlightWardBoundary`, `highlightWardNames`, `focusWard`, `clearWardHighlight`, `wardNameAt`, `outerWardLines`. `wardSeam.js` `prepareWardDraw`, `sealWardDraw`. `scripts/repair-ward-boundary.mjs`, `scripts/ward-boundary-repairs.json`, `scripts/test-ward-geom.mjs`, `scripts/test-ward-glow.mjs`. `islandFlags.js` `addIslandFlags`. `boundaryLines.js` `boundaryFromLines`. `parcelWardClip.js`. `basemap.js` `initBasemapUi`, `selectBasemap`. `wheelZoom.js` `bindNotchZoom`.
+`mapEngine.js`: `initMap`, `loadBoundaryLayer`, `centerOnCity`, `flyToVisible`, `highlightWardBoundary`, `highlightWardNames`, `focusWard`, `clearWardHighlight`, `wardNameAt`, `outerWardLines`. `wardSeam.js` `prepareWardDraw`, `sealWardDraw`. `scripts/repair-ward-boundary.mjs`, `scripts/ward-boundary-repairs.json`, `scripts/test-ward-geom.mjs`, `scripts/test-ward-glow.mjs`. `islandFlags.js` `addIslandFlags`. `boundaryLines.js` `boundaryFromLines`. `parcelWardClip.js`. `basemap.js` `initBasemapUi`, `selectBasemap`. `wheelZoom.js` `bindNotchZoom` `setNotchZoomBlocked`. `zoomWindow.js` `initZoomWindow` `zoomToFitBox` (`#btnZoomWindow`). `scripts/test-zoom-window.mjs`.
 
 ## MOD-06 Hiện trạng: marker, buffer, ký hiệu TT16
 

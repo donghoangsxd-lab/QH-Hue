@@ -64,6 +64,7 @@ export function initPlanMap(mainMap, mainLayers) {
     maxBoundsViscosity: leftMap.options.maxBoundsViscosity ?? 1.0,
     touchZoom: true,
     zoomSnap: leftMap.options.zoomSnap,
+    zoomDelta: leftMap.options.zoomDelta,
     // Đồng bộ map chính: Shift dùng chọn nhiều lô, không boxZoom.
     boxZoom: false
   }).setView(leftMap.getCenter(), leftMap.getZoom());
