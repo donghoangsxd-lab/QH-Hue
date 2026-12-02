@@ -1167,12 +1167,22 @@ function lotNameText(lotName, layerName) {
   return s.trim();
 }
 
-// Nhãn QHC Chân Mây - Lăng Cô không có trong bảng TT16: mượn màu và hoa văn loại đất gần nhất, tên hiển thị giữ nguyên.
-// Khóa so trên chuỗi bỏ dấu, viết hoa, bỏ khoảng trắng / dấu câu.
+// Nhãn đồ án gisHue (QHC Chân Mây, Phú Lộc, Vĩnh Hưng, các xã) không có trong bảng TT16 nên rơi về xám: mượn màu và hoa văn
+// loại đất gần nhất, tên hiển thị giữ nguyên. Khóa so trên chuỗi bỏ dấu, viết hoa, bỏ khoảng trắng / dấu câu.
 const LABEL_ALIAS = {
   PHATTRIENDANCUDOTHI: 'O-NO',
   DATDANCUDOTHIHIENTRANG: 'O-NO',
-  XAYDUNGCANGCHANMAYVAHAUCANCANG: 'HTK'
+  XAYDUNGCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCOSOHATANG: 'HTK',
+  DATCONGTRINHBUUCHINHVIENTHONG: 'HTK',
+  DATSANXUATKINHDOANH: 'SX-CN',
+  DATTRONGTROT: 'NN',
+  DATTRONGTROTKHAC: 'NN',
+  DATHOAMAU: 'NN',
+  DATRUNG: 'RSX',
+  DATLAMNGHIEP: 'RSX',
+  NUOCMAT: 'HO'
 };
 const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
 
