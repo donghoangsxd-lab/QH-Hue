@@ -41,7 +41,7 @@ import {
   summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
-import { bindGeomHoverTip } from './hoverTip.js';
+import { bindGeomHoverTip, bindOuterGlowClip } from './hoverTip.js';
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -3826,15 +3826,18 @@ function selSvgFor(m) {
   return selSvgs.get(m);
 }
 
-// Viền lô đang chọn: vàng #ffd400 + quầng, SVG để ăn class cad-parcel-glow như thửa.
-const LOT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-soft' };
-const LOT_EDGE = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+// Viền lô đang chọn: trắng, quầng chỉ mặt ngoài (cùng cách thửa) để không phủ hatch.
+const LOT_HALO = { color: '#ffffff', weight: 8, opacity: 0.55, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const LOT_EDGE = { color: '#ffffff', weight: 2.5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
 
 function addLotSelectMark(fg, geometry, m, tipHtml) {
   const renderer = selSvgFor(m);
-  fg.addLayer(L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO }));
+  const glow = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO });
+  fg.addLayer(glow);
   const edge = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_EDGE });
   fg.addLayer(edge);
+  const unclip = bindOuterGlowClip(glow, m);
+  edge.on('remove', () => unclip?.());
   if (!tipHtml) return edge;
   edge.bindTooltip(tipHtml, {
     sticky: false,

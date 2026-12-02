@@ -31,7 +31,7 @@ import { pickPlanningLot } from './qhpkOverlap.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
-import { bindGeomHoverTip } from './hoverTip.js';
+import { bindGeomHoverTip, bindOuterGlowClip } from './hoverTip.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -129,7 +129,6 @@ let popup = null, highlight = null, landFill = null, clickSeq = 0;
 let hoverTipOff = null;
 let glowClipOff = null;
 const hlRenderers = new WeakMap();
-const SVGNS = 'http://www.w3.org/2000/svg';
 let foreignAt = 0;
 let cardState = null;
 let wardClip = null;
@@ -586,51 +585,6 @@ function highlightRenderer(m) {
   return renderer;
 }
 
-function glowPathsOf(layer, out = []) {
-  layer?.eachLayer?.((l) => {
-    if (l._path) out.push(l._path);
-    else glowPathsOf(l, out);
-  });
-  return out;
-}
-
-/** Nét quầng căn giữa ranh: cắt nửa trong, chỉ còn dải sáng phía ngoài viền. */
-function syncOuterGlowClip(glowLayer, map) {
-  const paths = glowPathsOf(glowLayer);
-  if (!paths.length || !paths[0].parentNode) return;
-  const g = paths[0].parentNode;
-  const id = `cadParcelOuterClip${L.stamp(map)}`;
-  let clip = g.querySelector(`#${CSS.escape(id)}`);
-  if (!clip) {
-    clip = document.createElementNS(SVGNS, 'clipPath');
-    clip.id = id;
-    clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
-    g.insertBefore(clip, g.firstChild);
-  }
-  const parcelD = paths.map(p => p.getAttribute('d') || '').filter(Boolean).join(' ');
-  let hole = clip.querySelector('path');
-  if (!hole) {
-    hole = document.createElementNS(SVGNS, 'path');
-    hole.setAttribute('clip-rule', 'evenodd');
-    clip.appendChild(hole);
-  }
-  hole.setAttribute('d', `M-1e10 -1e10 H1e10 V1e10 H-1e10 Z ${parcelD}`);
-  const ref = `url(#${id})`;
-  paths.forEach(p => p.setAttribute('clip-path', ref));
-}
-
-function bindOuterGlowClip(glowLayer, map) {
-  const sync = () => syncOuterGlowClip(glowLayer, map);
-  const later = () => requestAnimationFrame(sync);
-  sync();
-  later();
-  map.on('zoomend viewreset', later);
-  glowClipOff = () => {
-    map.off('zoomend viewreset', later);
-    document.getElementById(`cadParcelOuterClip${L.stamp(map)}`)?.remove();
-  };
-}
-
 function bindSelectedHover(edge, targetMap, geom) {
   hoverTipOff?.();
   hoverTipOff = bindGeomHoverTip(edge, targetMap, geom);
@@ -874,7 +828,7 @@ function drawHighlight(shape, targetMap, tipHtml) {
   const edge = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT, interactive: false });
   const glow = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false });
   highlight = L.layerGroup([glow, edge]).addTo(targetMap);
-  bindOuterGlowClip(glow, targetMap);
+  glowClipOff = bindOuterGlowClip(glow, targetMap);
   const tip = tipHtml || cardState?.tipHtml;
   if (tip) {
     edge.bindTooltip(tip, {
