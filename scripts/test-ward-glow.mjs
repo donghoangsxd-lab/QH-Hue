@@ -1,4 +1,4 @@
-// Quầng sáng chỉ được gắn vào vành thành phố. Ranh phường/xã không có glow, halo, bóng hay nét đôi.
+// Quầng sáng: chỉ vành thành phố. Ranh phường/xã không glow, halo, bóng hay nét đôi.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
