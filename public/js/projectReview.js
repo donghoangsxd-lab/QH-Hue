@@ -544,8 +544,14 @@ function drawPhase(phase) {
       bubblingMouseEvents: false
     });
     bindLotHover(shape);
-    shape.bindTooltip(lotTip(lot), { sticky: true })
-      .on('click', (e) => {
+    let tipBound = false;
+    shape.on('mouseover', (e) => {
+      if (!tipBound) {
+        tipBound = true;
+        shape.bindTooltip(lotTip(lot), { sticky: true });
+        shape.openTooltip(e.latlng);
+      }
+    }).on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         if (passToolClick(m, e)) return;
         if (lot.decisionKind && !session.pendingId) { openDecision(lot.id); return; }

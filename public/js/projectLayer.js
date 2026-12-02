@@ -1381,12 +1381,16 @@ function archivedListed(q) {
 }
 
 let listViewTimer = 0;
+let lastViewListSig = '';
 function scheduleListForView() {
   if (!state.focusedProject) return;
   clearTimeout(listViewTimer);
   listViewTimer = setTimeout(() => {
     listViewTimer = 0;
-    if (state.focusedProject) renderList();
+    if (!state.focusedProject) return;
+    const sig = listedProjects('').map(({ p }) => p.name).join('\0');
+    if (sig === lastViewListSig) return;
+    renderList();
   }, 120);
 }
 
@@ -1409,6 +1413,7 @@ function renderList() {
   parkStatic();
   const q = foldText(query.trim());
   const visible = listedProjects(q);
+  if (!q) lastViewListSig = state.focusedProject ? visible.map(({ p }) => p.name).join('\0') : '';
   const admin = isAdmin();
   const legacyN = projects.filter(p => p.legacy).length;
   const migrating = busy === '__migrate__';
@@ -2247,17 +2252,23 @@ function geomBounds(geom) {
   return b;
 }
 
+const labelMarkerMaps = new WeakMap();
+
 // Nhãn chỉ hiện khi khung ranh trên màn hình đủ chứa thẻ; chồng nhau thì giữ đồ án lớn hơn.
 // Cùng cấp droplist được ưu tiên sort — vẫn lọc theo kích thước pixel (không force bỏ lọc mỗi zoom).
+// Tái sử dụng marker theo tên đồ án để tránh xóa/tạo lại toàn bộ DOM khi pan/zoom.
 function layoutLabels(m) {
-  const old = labelGroups.get(m);
-  if (old) {
-    old.clearLayers();
-    m.removeLayer(old);
-    labelGroups.delete(m);
-  }
   const list = labelLists.get(m) || [];
-  if (!list.length || typeof turf === 'undefined') return;
+  if (!list.length || typeof turf === 'undefined') {
+    const old = labelGroups.get(m);
+    if (old) {
+      old.clearLayers();
+      m.removeLayer(old);
+      labelGroups.delete(m);
+    }
+    labelMarkerMaps.delete(m);
+    return;
+  }
   const cands = [];
   const scope = levelScope();
   let size;
@@ -2287,15 +2298,38 @@ function layoutLabels(m) {
   } catch (e) { return; }
   cands.sort((a, b) => (b.force - a.force) || (b.size - a.size));
   const placed = [];
-  const group = L.layerGroup();
+  const chosen = [];
   cands.forEach(({ p, at, box }) => {
     const [x0, y0, x1, y1] = box;
     if (placed.some(([a0, b0, a1, b1]) => x0 < a1 && a0 < x1 && y0 < b1 && b0 < y1)) return;
     placed.push(box);
-    group.addLayer(projectLabel(p, at));
+    chosen.push({ p, at });
   });
-  group.addTo(m);
-  labelGroups.set(m, group);
+  let group = labelGroups.get(m);
+  if (!group) {
+    group = L.layerGroup().addTo(m);
+    labelGroups.set(m, group);
+  }
+  let byName = labelMarkerMaps.get(m);
+  if (!byName) {
+    byName = new Map();
+    labelMarkerMaps.set(m, byName);
+  }
+  const want = new Set();
+  chosen.forEach(({ p, at }) => {
+    want.add(p.name);
+    const prev = byName.get(p.name);
+    if (prev && prev.lat === at[0] && prev.lng === at[1] && prev.short === p.short) return;
+    if (prev) group.removeLayer(prev.marker);
+    const marker = projectLabel(p, at);
+    group.addLayer(marker);
+    byName.set(p.name, { marker, lat: at[0], lng: at[1], short: p.short });
+  });
+  [...byName.keys()].forEach(name => {
+    if (want.has(name)) return;
+    group.removeLayer(byName.get(name).marker);
+    byName.delete(name);
+  });
 }
 
 /** Coalesce xếp nhãn sau pan/zoom — tránh chặn nấc bánh xe. */
@@ -2352,8 +2386,13 @@ function updateGlow(m) {
     pane.style.zIndex = GLOW_Z;
     pane.style.pointerEvents = 'none';
   }
+  let renderer = glowRenderers.get(m);
+  if (!renderer) {
+    renderer = L.canvas({ pane: GLOW_PANE, padding: 0.5 });
+    glowRenderers.set(m, renderer);
+  }
   const layer = L.featureGroup(GLOW_STYLES.map(s => L.geoJSON(geom, {
-    style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: GLOW_PANE
+    style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: GLOW_PANE, renderer
   }))).addTo(m);
   glows.set(m, { name: p.name, layer });
 }
@@ -2388,6 +2427,8 @@ const FOCUS_LINES = [
 ];
 const WORLD_RING = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
 const focusLayers = new Map();
+const glowRenderers = new WeakMap();
+const focusRenderers = new WeakMap();
 let focusName = null;
 // Phủ tối ngoài ranh khi không mở một đồ án nhập (ranh trung tâm QHC 1/10.000). Polygon hoặc MultiPolygon.
 let outsideMask = null;
@@ -2507,14 +2548,19 @@ function drawFocus() {
       pane.style.zIndex = FOCUS_Z;
       pane.style.pointerEvents = 'none';
     }
+    let renderer = focusRenderers.get(m);
+    if (!renderer) {
+      renderer = L.canvas({ pane: FOCUS_PANE, padding: 0.5 });
+      focusRenderers.set(m, renderer);
+    }
     const group = L.featureGroup();
     if (maskGeom) {
       const holes = outerRings(maskGeom).map(r => r.map(([lng, lat]) => [lat, lng]));
-      if (holes.length) group.addLayer(L.polygon([WORLD_RING, ...holes], { ...FOCUS_MASK, pane: FOCUS_PANE }));
+      if (holes.length) group.addLayer(L.polygon([WORLD_RING, ...holes], { ...FOCUS_MASK, pane: FOCUS_PANE, renderer }));
     }
     lines.forEach(g => {
       FOCUS_LINES.forEach(s => group.addLayer(L.geoJSON(g, {
-        style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: FOCUS_PANE
+        style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: FOCUS_PANE, renderer
       })));
     });
     group.addTo(m);
@@ -2601,6 +2647,26 @@ const HatchCanvas = L.Layer.extend({
     this._rows = rows || [];
     this._paint();
   },
+  _ensurePattern(ctx) {
+    if (this._pattern) return this._pattern;
+    const tile = document.createElement('canvas');
+    tile.width = HATCH_STEP;
+    tile.height = HATCH_STEP;
+    const tc = tile.getContext('2d');
+    tc.strokeStyle = '#ef4444';
+    tc.lineWidth = 1.75;
+    tc.lineCap = 'square';
+    tc.beginPath();
+    tc.moveTo(0, HATCH_STEP);
+    tc.lineTo(HATCH_STEP, 0);
+    tc.moveTo(-HATCH_STEP, HATCH_STEP);
+    tc.lineTo(HATCH_STEP, -HATCH_STEP);
+    tc.moveTo(0, HATCH_STEP * 2);
+    tc.lineTo(HATCH_STEP * 2, 0);
+    tc.stroke();
+    this._pattern = ctx.createPattern(tile, 'repeat');
+    return this._pattern;
+  },
   onAdd(map) {
     if (!map.getPane(OVERLAP_PANE)) {
       const pane = map.createPane(OVERLAP_PANE);
@@ -2612,16 +2678,17 @@ const HatchCanvas = L.Layer.extend({
     this._canvas.style.pointerEvents = 'none';
     map.getPane(OVERLAP_PANE).appendChild(this._canvas);
     this._ctx = this._canvas.getContext('2d');
-    map.on('move zoom viewreset resize zoomend moveend', this._paint, this);
+    map.on('move viewreset resize zoomend moveend', this._paint, this);
     this._paint();
   },
   onRemove(map) {
-    map.off('move zoom viewreset resize zoomend moveend', this._paint, this);
+    map.off('move viewreset resize zoomend moveend', this._paint, this);
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
     this._canvas?.remove();
     this._canvas = null;
     this._ctx = null;
+    this._pattern = null;
   },
   _paint() {
     if (!this._map || !this._canvas) return;
@@ -2659,44 +2726,37 @@ const HatchCanvas = L.Layer.extend({
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, Math.round(size.x));
     const h = Math.max(1, Math.round(size.y));
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+    }
     const ctx = this._ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const toPx = (coord) => {
-      const p = map.latLngToLayerPoint([coord[1], coord[0]]);
-      return { x: p.x - origin.x, y: p.y - origin.y };
-    };
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 1.75;
-    ctx.lineCap = 'square';
+    const pat = this._ensurePattern(ctx);
+    ctx.fillStyle = pat || 'rgba(239,68,68,0.22)';
     rows.forEach(row => {
       const polys = row.geom?.type === 'Polygon' ? [row.geom.coordinates]
         : row.geom?.type === 'MultiPolygon' ? row.geom.coordinates : [];
       if (!polys.length) return;
-      ctx.save();
       ctx.beginPath();
       polys.forEach(poly => {
         poly.forEach(ring => {
           ring.forEach((coord, i) => {
-            const p = toPx(coord);
-            if (i === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
+            const p = map.latLngToLayerPoint([coord[1], coord[0]]);
+            const px = p.x - origin.x;
+            const py = p.y - origin.y;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
           });
           ctx.closePath();
         });
       });
-      ctx.clip('evenodd');
-      for (let x = -h; x < w + h; x += HATCH_STEP) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x - h, h);
-        ctx.stroke();
-      }
-      ctx.restore();
+      ctx.fill('evenodd');
     });
   }
 });
@@ -3173,7 +3233,7 @@ function redrawOutlines() {
   const below = !!map && (boundary || map.getZoom() < PARCEL_MIN_ZOOM || !state.showProjects);
   const list = outlineList();
   if (map) drawOutlinesOn(map, list, below);
-  if (planMap) drawOutlinesOn(planMap, list, below);
+  if (planMap && isCompareOn()) drawOutlinesOn(planMap, list, below);
 }
 
 function refreshAll() {
