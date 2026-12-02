@@ -124,7 +124,7 @@ assert.doesNotMatch(read('public/js/generalPlanUi.js'), /gp-urban-rate|urbanizat
 assert.match(read('public/js/doThiQd756.js'), /export function urbanizationRateHt2025/);
 assert.match(read('public/js/urbanFocus.js'), /ufb-urban-rate|urbanizationRateHt2025/);
 assert.match(read('public/js/urbanAreaLayer.js'), /Tỷ lệ đô thị hóa \(2025\)|urbanizationRateHt2025/);
-assert.match(read('public/css/style.css'), /ua-sw:first-child:last-of-type/);
+assert.match(css, /ua-sw:first-child:last-of-type\s*\{\s*margin-left:\s*36px;/);
 assert.match(css, /\.ua-badge\s*\{[^}]*translate\(-50%,\s*calc\(-100%\s*-\s*2px\)\)/s);
 assert.match(css, /\.ward-label-icon\s+\.ward-label-text\s*\{[^}]*translate\(-50%,\s*6px\)/s);
 assert.doesNotMatch(admin, /id="chk_urban"/);

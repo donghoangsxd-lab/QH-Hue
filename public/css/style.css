@@ -2744,8 +2744,8 @@ body.dvhc-zoom-low .dvhc-badge-icon .ua-badge:not(.ua-badge-I) {
 .ua-legend-pane .tt16-row > .ua-badge span { flex: none; overflow: visible; text-overflow: clip; }
 .ua-legend-pane .tt16-row > .ua-badge-III { font-size: 6px; letter-spacing: -0.03em; }
 .ua-legend-pane .tt16-row > .ua-sw { width: 28px; height: 14px; border-radius: 2px; border: 1.3px solid rgba(15, 23, 42, 0.45); }
-/* Hàng chỉ có ô nền (xã): lệch phải bằng cột badge để thẳng hàng ô đỏ/cam loại II/III. */
-.ua-legend-flat .tt16-row.ua-legend-item > .ua-sw:first-child:last-of-type { margin-left: 28px; }
+/* Hàng chỉ có ô nền (xã): lệch phải bằng cột badge (14px + 7px×2 = 28px) + gap (8px) để thẳng hàng ô đỏ/cam loại II/III. */
+.ua-legend-flat .tt16-row.ua-legend-item > .ua-sw:first-child:last-of-type { margin-left: 36px; }
 .ua-legend-pane .tt16-row > .ua-sw-line { width: 28px; height: 0; border-top: 2px dashed #f8fafc; }
 .ua-legend-pane .tt16-row > .ua-sw-line.ua-sw-solid { border-top-style: solid; border-top-width: 3px; }
 .ua-legend-pane .ua-legend-note { display: block; color: var(--text-muted); font-size: var(--fs-xs); }
