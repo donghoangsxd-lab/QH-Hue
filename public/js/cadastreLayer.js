@@ -50,12 +50,12 @@ const INDEX_CACHE = 8;
 const FILL_ALPHA = 0.35;
 const STROKE = 'rgba(124, 45, 18, 0.75)';
 const STROKE_PLAN = 'rgba(17, 24, 39, 0.8)';
-// Thửa đang chọn: chỉ viền vàng #ffd400 + quầng vàng nhạt rộng hơn phía dưới, không tô (màu lô quy hoạch vẫn thấy).
+// Thửa đang chọn: viền trắng, quầng trắng chỉ ở mặt ngoài (cắt phần trong để không phủ hatch / màu lô).
 // Quầng này không dùng cho ranh phường/xã. Pane dưới tooltip (650) và popup (700).
 const HL_PANE = 'cadastreHighlightPane';
 const HL_PANE_Z = 630;
-const HIGHLIGHT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
-const HIGHLIGHT = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+const HIGHLIGHT_HALO = { color: '#ffffff', weight: 8, opacity: 0.55, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const HIGHLIGHT = { color: '#ffffff', weight: 2.5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
 // Thành phần đất khi bấm dòng bảng QH: cùng hiệu ứng ranh TP (quầng vàng + nét trắng).
 const LAND_GLOW = { color: '#facc15', weight: 11, opacity: 0.45, fill: false, lineJoin: 'round' };
 const landEdgeStyle = (color) => ({
@@ -126,6 +126,9 @@ const tiles = new Map();        // "z/x/y" → Promise<[{ rings, props, bbox, ex
 const indexes = new Map();      // maxa → Promise<{ rows }>
 let popup = null, highlight = null, landFill = null, clickSeq = 0;
 let hoverTipOff = null;
+let glowClipOff = null;
+const hlRenderers = new WeakMap();
+const SVGNS = 'http://www.w3.org/2000/svg';
 let foreignAt = 0;
 let cardState = null;
 let wardClip = null;
@@ -561,9 +564,70 @@ let highlightGeom = null;
 function clearHighlight() {
   hoverTipOff?.();
   hoverTipOff = null;
+  glowClipOff?.();
+  glowClipOff = null;
   highlight?.remove();
   highlight = null;
   highlightGeom = null;
+}
+
+function highlightRenderer(m) {
+  if (!m.getPane(HL_PANE)) {
+    const pane = m.createPane(HL_PANE);
+    pane.style.zIndex = String(HL_PANE_Z);
+    pane.style.pointerEvents = 'none';
+  }
+  let renderer = hlRenderers.get(m);
+  if (!renderer) {
+    renderer = L.svg({ pane: HL_PANE, padding: 0.5 });
+    hlRenderers.set(m, renderer);
+  }
+  return renderer;
+}
+
+function glowPathsOf(layer, out = []) {
+  layer?.eachLayer?.((l) => {
+    if (l._path) out.push(l._path);
+    else glowPathsOf(l, out);
+  });
+  return out;
+}
+
+/** Nét quầng căn giữa ranh: cắt nửa trong, chỉ còn dải sáng phía ngoài viền. */
+function syncOuterGlowClip(glowLayer, map) {
+  const paths = glowPathsOf(glowLayer);
+  if (!paths.length || !paths[0].parentNode) return;
+  const g = paths[0].parentNode;
+  const id = `cadParcelOuterClip${L.stamp(map)}`;
+  let clip = g.querySelector(`#${CSS.escape(id)}`);
+  if (!clip) {
+    clip = document.createElementNS(SVGNS, 'clipPath');
+    clip.id = id;
+    clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
+    g.insertBefore(clip, g.firstChild);
+  }
+  const parcelD = paths.map(p => p.getAttribute('d') || '').filter(Boolean).join(' ');
+  let hole = clip.querySelector('path');
+  if (!hole) {
+    hole = document.createElementNS(SVGNS, 'path');
+    hole.setAttribute('clip-rule', 'evenodd');
+    clip.appendChild(hole);
+  }
+  hole.setAttribute('d', `M-1e10 -1e10 H1e10 V1e10 H-1e10 Z ${parcelD}`);
+  const ref = `url(#${id})`;
+  paths.forEach(p => p.setAttribute('clip-path', ref));
+}
+
+function bindOuterGlowClip(glowLayer, map) {
+  const sync = () => syncOuterGlowClip(glowLayer, map);
+  const later = () => requestAnimationFrame(sync);
+  sync();
+  later();
+  map.on('zoomend viewreset', later);
+  glowClipOff = () => {
+    map.off('zoomend viewreset', later);
+    document.getElementById(`cadParcelOuterClip${L.stamp(map)}`)?.remove();
+  };
 }
 
 function ringHas(ring, lng, lat) {
@@ -883,18 +947,13 @@ function frameParcel(targetMap, bounds) {
 }
 
 function drawHighlight(shape, targetMap, tipHtml) {
-  if (!targetMap.getPane(HL_PANE)) {
-    const pane = targetMap.createPane(HL_PANE);
-    pane.style.zIndex = HL_PANE_Z;
-    pane.style.pointerEvents = 'none';
-  }
+  const renderer = highlightRenderer(targetMap);
   clearHighlight();
   highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);
-  const edge = L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT, interactive: false });
-  highlight = L.layerGroup([
-    L.geoJSON(shape, { pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false }),
-    edge
-  ]).addTo(targetMap);
+  const edge = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT, interactive: false });
+  const glow = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false });
+  highlight = L.layerGroup([glow, edge]).addTo(targetMap);
+  bindOuterGlowClip(glow, targetMap);
   const tip = tipHtml || cardState?.tipHtml;
   if (tip) {
     edge.bindTooltip(tip, {

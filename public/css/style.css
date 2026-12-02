@@ -6775,9 +6775,6 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .leaflet-tooltip.cad-tip .cad-tip-l1,
 .leaflet-tooltip.cad-tip .cad-tip-l2 { display: block; white-space: nowrap; }
 .leaflet-tooltip.cad-tip .cad-tip-l1 { font-weight: 700; }
-.leaflet-pane > svg path.cad-parcel-edge {
-  filter: drop-shadow(0 0 2px rgba(255, 236, 140, 0.95));
-}
 .cad-tab {
   display: flex;
   flex-direction: column;
