@@ -1,4 +1,4 @@
-// Quầng sáng chỉ được gắn vào vành thành phố. Ranh phường/xã không có glow, halo, bóng hay nét đôi.
+// Quầng sáng: vành thành phố và mặt ngoài viền thửa/lô đang chọn. Ranh phường/xã không có glow, halo, bóng hay nét đôi.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -25,7 +25,7 @@ assert.doesNotMatch(focusFn, /halo/);
 assert.equal((focusFn.match(/L\.geoJSON/g) || []).length, 2);
 
 const glowClasses = [...engine.matchAll(/className:\s*'([^']+)'/g)].map(m => m[1]).filter(c => /glow|halo|shadow/i.test(c));
-assert.deepEqual(glowClasses, ['city-outline-glow']);
+assert.deepEqual(glowClasses, ['city-outline-glow', 'cad-parcel-glow']);
 assert.match(engine, /function cityOutlineLines\(\)/);
 assert.match(engine, /pack\.outer/);
 assert.match(engine, /export function clearWardHighlight/);
