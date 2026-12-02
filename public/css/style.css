@@ -143,6 +143,15 @@ body.bottom-collapsed:not(.project-review:not(.project-view)) { --bottom-gap: 0p
 }
 #map { position: absolute; inset: 0; z-index: 0; background: var(--bg-panel); touch-action: none; }
 #map.inspect-mode, #mapPlan.inspect-mode { cursor: crosshair !important; }
+#map.zoom-window-mode, #mapPlan.zoom-window-mode { cursor: crosshair !important; }
+.zoom-window-box {
+  position: absolute;
+  z-index: 2000;
+  box-sizing: border-box;
+  border: 1.5px dashed #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+  pointer-events: none;
+}
 
 /* SO SÁNH HIỆN TRẠNG / QUY HOẠCH (SWIPE) */
 #mapPlan {
