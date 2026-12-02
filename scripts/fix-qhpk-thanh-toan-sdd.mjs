@@ -80,14 +80,21 @@ function closeRings(geometry) {
 }
 
 function areaOf(geometry, dientich) {
-  const fromProp = num(dientich);
-  if (fromProp != null && fromProp > 0) return Math.round(fromProp * 10) / 10;
+  let geomArea = null;
   try {
     const a = turf.area(turf.feature(geometry));
-    return a > 0 ? Math.round(a * 10) / 10 : null;
+    if (a > 0) geomArea = Math.round(a * 10) / 10;
   } catch {
-    return null;
+    geomArea = null;
   }
+  const fromProp = num(dientich);
+  if (fromProp != null && fromProp > 0) {
+    if (geomArea == null) return Math.round(fromProp * 10) / 10;
+    const ratio = geomArea / fromProp;
+    // Chỉ nhận dientich khi cùng đơn vị m² với hình học (lệch <= 25%); tránh ghi ha hoặc sai hệ số.
+    if (ratio >= 0.75 && ratio <= 1.25) return Math.round(fromProp * 10) / 10;
+  }
+  return geomArea;
 }
 
 function buildParcels(doc) {
