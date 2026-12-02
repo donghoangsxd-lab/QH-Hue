@@ -613,6 +613,13 @@ function clearLandFill() {
     chart.setActiveElements([]);
     chart.update('none');
   }
+  restoreParcelOutline();
+}
+
+/** Thửa và lô trong thẻ không highlight cùng lúc: khi không còn lô tô thì vẽ lại viền thửa, không kéo bản đồ. */
+function restoreParcelOutline() {
+  if (!cardState?.geom || !cardState.map || highlight || landFill) return;
+  drawHighlight({ type: 'Feature', properties: {}, geometry: cardState.geom }, cardState.map, undefined, { frame: false });
 }
 
 function closeParcel() {
@@ -820,7 +827,7 @@ function frameParcel(targetMap, bounds) {
   nudgeParcel(targetMap, bounds);
 }
 
-function drawHighlight(shape, targetMap, tipHtml) {
+function drawHighlight(shape, targetMap, tipHtml, opts = {}) {
   const renderer = highlightRenderer(targetMap);
   clearHighlight();
   highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);
@@ -843,7 +850,7 @@ function drawHighlight(shape, targetMap, tipHtml) {
   if (cardState) {
     cardState.map = targetMap;
     cardState.bounds = bounds;
-    requestAnimationFrame(() => frameParcel(targetMap, bounds));
+    if (opts.frame !== false) requestAnimationFrame(() => frameParcel(targetMap, bounds));
   }
   return bounds;
 }
@@ -880,6 +887,7 @@ function paintLand(geoms, color) {
   const m = cardState?.map;
   if (!m || !geoms?.length) return;
   if (!m.getPane(HL_PANE)) return;
+  clearHighlight();
   const fc = {
     type: 'FeatureCollection',
     features: geoms.map(geometry => ({ type: 'Feature', properties: {}, geometry }))
