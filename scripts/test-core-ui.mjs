@@ -1175,6 +1175,15 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(engine, /PROJECT_LOT_PANE|projectLotPane/);
   assert.match(engine, /PROJECT_LOT_Z = 440/);
   assert.match(engine, /export function ensureProjectLotPointer/);
+  assert.match(engine, /function syncProjectLotPointer/);
+  assert.match(engine, /export function setReviewLotActive/);
+  assert.match(engine, /pane: PROJECT_LOT_PANE,\s*renderer: landRenderer\(m\)/);
+  // projectReview phải vẽ chung projectLotPane + bindLotHover và đóng khi thoát info (tránh đồ án 1 kẹt ở overlayPane z 400).
+  const pr = read('public/js/projectReview.js');
+  assert.match(pr, /pane: PROJECT_LOT_PANE,\s*renderer: projectLotRenderer\(m\)/);
+  assert.match(pr, /bindLotHover\(shape\)/);
+  assert.match(pr, /setReviewLotActive\(m,/);
+  assert.match(pr, /qh:project-unfocus[\s\S]{0,120}closeProjectView\(\)/);
   const flow = read('public/js/viewFlow.js');
   assert.match(flow, /trySwitchProjectAt\(latlng\)/);
   assert.match(flow, /export function consumeProjectInfoMapClick/);

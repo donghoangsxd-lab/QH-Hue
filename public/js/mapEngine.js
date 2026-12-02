@@ -2322,18 +2322,35 @@ export function setParcelsVisible(on) {
 // đang so sánh: bản đồ hiện trạng vẽ HT, bản đồ quy hoạch vẽ QH
 const landGroups = new Map();
 // Ranh projectOutlinePane = 405; hatch overlap = 430; lô phải trên cả hai, dưới glow 445.
-const PROJECT_LOT_PANE = 'projectLotPane';
+export const PROJECT_LOT_PANE = 'projectLotPane';
 const PROJECT_LOT_Z = 440;
+const reviewLotActive = new WeakMap();
 
 function ensureProjectLotPane(m) {
   let pane = m.getPane(PROJECT_LOT_PANE);
   if (!pane) {
     pane = m.createPane(PROJECT_LOT_PANE);
   }
-  // Ép lại mỗi lần: tránh pane cũ lệch z-index / PE khiến ranh nuốt click lô.
   pane.style.zIndex = String(PROJECT_LOT_Z);
-  pane.style.pointerEvents = '';
   return pane;
+}
+
+/** Bật PE projectLotPane khi có lô (mapEngine hoặc projectReview); tắt khi rỗng để không che ranh (z 405). */
+function syncProjectLotPointer(m) {
+  if (!m) return;
+  const pane = ensureProjectLotPane(m);
+  const hasLand = (landGroups.get(m)?.getLayers()?.length || 0) > 0;
+  const active = hasLand || !!reviewLotActive.get(m);
+  const pe = active ? '' : 'none';
+  pane.style.pointerEvents = pe;
+  const canvas = landRenderers.get(m)?._container;
+  if (canvas) canvas.style.pointerEvents = pe;
+}
+
+export function setReviewLotActive(m, active) {
+  if (!m) return;
+  reviewLotActive.set(m, !!active);
+  syncProjectLotPointer(m);
 }
 
 // Tên lô từ file đồ án dạng "<layer> <mã lô> – <đồ án> #<stt>": rút còn mã lô; tên Admin đã sửa giữ nguyên
@@ -2499,7 +2516,7 @@ function clearLotHover() {
   lotHoverMark = null;
 }
 
-function bindLotHover(shape) {
+export function bindLotHover(shape) {
   shape.on('mouseover', (e) => {
     const m = shape._map;
     if (isBusyTool() || !m || !e.layer.getLatLngs) return;
@@ -2528,13 +2545,13 @@ function landRenderer(m) {
   return r;
 }
 
-/** Gọi khi tắt PE ranh (đã mở lô): bảo đảm pane+canvas lô nhận hover/click. */
+export function projectLotRenderer(m) {
+  return landRenderer(m);
+}
+
+/** Đồng bộ PE pane+canvas lô theo trạng thái có lô hay rỗng. */
 export function ensureProjectLotPointer(m) {
-  if (!m) return;
-  const pane = ensureProjectLotPane(m);
-  pane.style.pointerEvents = '';
-  const canvas = landRenderers.get(m)?._container;
-  if (canvas) canvas.style.pointerEvents = '';
+  syncProjectLotPointer(m);
 }
 
 function lotHitsView(p, m) {
@@ -2555,7 +2572,7 @@ function infraLotShape(lot, item, m, detailed) {
     : landParcelStyle(lot.layer, {
       detailed, phase: lot.phase, name: lotName, geometry: lot.geometry
     });
-  const shape = L.geoJSON(lot.geometry, { style, renderer: landRenderer(m), bubblingMouseEvents: false });
+  const shape = L.geoJSON(lot.geometry, { style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
   bindLotHover(shape);
   if (item) bindNameTip(shape, item);
   shape.on('click', (e) => {
@@ -2573,6 +2590,7 @@ function infraLotShape(lot, item, m, detailed) {
 function landLotShape(p, m, detailed) {
   const shape = L.geoJSON(p.geometry, {
     style: landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry }),
+    pane: PROJECT_LOT_PANE,
     renderer: landRenderer(m),
     bubblingMouseEvents: false
   });
@@ -3290,8 +3308,10 @@ function drawLandsOn(m, list, infra = []) {
     m.removeLayer(old);
     landGroups.delete(m);
   }
-  ensureProjectLotPointer(m);
-  if (!list.length && !infra.length) return;
+  if (!list.length && !infra.length) {
+    syncProjectLotPointer(m);
+    return;
+  }
   const group = L.featureGroup();
   const detailed = tt16Detailed(m.getZoom());
   const ordered = [
@@ -3318,6 +3338,7 @@ function drawLandsOn(m, list, infra = []) {
   });
   group.addTo(m);
   landGroups.set(m, group);
+  syncProjectLotPointer(m);
 }
 
 let landsDetailed = null;
