@@ -41,7 +41,7 @@ import {
   summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
-import { bindGeomHoverTip, bindOuterGlowClip } from './hoverTip.js';
+import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -3805,17 +3805,14 @@ function selSvgFor(m) {
   return selSvgs.get(m);
 }
 
-// Viền lô đang chọn: trắng, quầng chỉ mặt ngoài (cùng cách thửa) để không phủ hatch.
-const LOT_HALO = { color: '#ffffff', weight: 8, opacity: 0.55, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
-const LOT_EDGE = { color: '#ffffff', weight: 2.5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+// Lô đang chọn: một nét trắng đặc chỉ mặt ngoài mép (cùng cách thửa), không phủ hatch.
+const LOT_EDGE = { color: '#ffffff', weight: 5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-outer' };
 
 function addLotSelectMark(fg, geometry, m, tipHtml) {
   const renderer = selSvgFor(m);
-  const glow = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO });
-  fg.addLayer(glow);
   const edge = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_EDGE });
   fg.addLayer(edge);
-  const unclip = bindOuterGlowClip(glow, m);
+  const unclip = bindOuterEdgeClip(edge, m);
   edge.on('remove', () => unclip?.());
   if (!tipHtml) return edge;
   edge.bindTooltip(tipHtml, {

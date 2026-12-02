@@ -100,17 +100,17 @@ function ensureMove() {
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-function glowPathsOf(layer, out = []) {
+function edgePathsOf(layer, out = []) {
   layer?.eachLayer?.((l) => {
     if (l._path) out.push(l._path);
-    else glowPathsOf(l, out);
+    else edgePathsOf(l, out);
   });
   return out;
 }
 
-/** Nét quầng căn giữa ranh: cắt nửa trong, chỉ còn dải sáng phía ngoài viền. */
-function syncOuterGlowClip(glowLayer, map, id) {
-  const paths = glowPathsOf(glowLayer);
+/** Nét căn giữa ranh: cắt nửa trong, chỉ còn dải phía ngoài mép hình học. */
+function syncOuterEdgeClip(edgeLayer, map, id) {
+  const paths = edgePathsOf(edgeLayer);
   if (!paths.length || !paths[0].parentNode) return;
   const g = paths[0].parentNode;
   let clip = g.querySelector(`#${CSS.escape(id)}`);
@@ -132,18 +132,18 @@ function syncOuterGlowClip(glowLayer, map, id) {
   paths.forEach(p => p.setAttribute('clip-path', ref));
 }
 
-/** Gắn clip mặt ngoài cho nét quầng. Trả hàm gỡ. */
-export function bindOuterGlowClip(glowLayer, map) {
-  if (!glowLayer || !map) return () => {};
-  const id = `cadOuterClip${L.stamp(glowLayer)}`;
-  const sync = () => syncOuterGlowClip(glowLayer, map, id);
+/** Gắn clip mặt ngoài cho nét viền. Trả hàm gỡ. */
+export function bindOuterEdgeClip(edgeLayer, map) {
+  if (!edgeLayer || !map) return () => {};
+  const id = `cadOuterClip${L.stamp(edgeLayer)}`;
+  const sync = () => syncOuterEdgeClip(edgeLayer, map, id);
   const later = () => requestAnimationFrame(sync);
-  glowLayer.on?.('add', later);
+  edgeLayer.on?.('add', later);
   sync();
   later();
   map.on('zoomend viewreset', later);
   return () => {
-    glowLayer.off?.('add', later);
+    edgeLayer.off?.('add', later);
     map.off('zoomend viewreset', later);
     document.getElementById(id)?.remove();
   };

@@ -31,7 +31,7 @@ import { pickPlanningLot } from './qhpkOverlap.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
-import { bindGeomHoverTip, bindOuterGlowClip } from './hoverTip.js';
+import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -51,12 +51,11 @@ const INDEX_CACHE = 8;
 const FILL_ALPHA = 0.35;
 const STROKE = 'rgba(124, 45, 18, 0.75)';
 const STROKE_PLAN = 'rgba(17, 24, 39, 0.8)';
-// Thửa đang chọn: viền trắng, quầng trắng chỉ ở mặt ngoài (cắt phần trong để không phủ hatch / màu lô).
+// Thửa đang chọn: một nét trắng đặc chỉ ở mặt ngoài mép (cắt phần trong, không phủ hatch / màu lô).
 // Quầng này không dùng cho ranh phường/xã. Pane dưới tooltip (650) và popup (700).
 const HL_PANE = 'cadastreHighlightPane';
 const HL_PANE_Z = 630;
-const HIGHLIGHT_HALO = { color: '#ffffff', weight: 8, opacity: 0.55, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
-const HIGHLIGHT = { color: '#ffffff', weight: 2.5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+const HIGHLIGHT = { color: '#ffffff', weight: 5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-outer' };
 // Thành phần đất khi bấm dòng bảng QH: cùng hiệu ứng ranh TP (quầng vàng + nét trắng).
 const LAND_GLOW = { color: '#facc15', weight: 11, opacity: 0.45, fill: false, lineJoin: 'round' };
 const landEdgeStyle = (color) => ({
@@ -127,7 +126,7 @@ const tiles = new Map();        // "z/x/y" → Promise<[{ rings, props, bbox, ex
 const indexes = new Map();      // maxa → Promise<{ rows }>
 let popup = null, highlight = null, landFill = null, clickSeq = 0;
 let hoverTipOff = null;
-let glowClipOff = null;
+let edgeClipOff = null;
 const hlRenderers = new WeakMap();
 let foreignAt = 0;
 let cardState = null;
@@ -564,8 +563,8 @@ let highlightGeom = null;
 function clearHighlight() {
   hoverTipOff?.();
   hoverTipOff = null;
-  glowClipOff?.();
-  glowClipOff = null;
+  edgeClipOff?.();
+  edgeClipOff = null;
   highlight?.remove();
   highlight = null;
   highlightGeom = null;
@@ -826,9 +825,8 @@ function drawHighlight(shape, targetMap, tipHtml) {
   clearHighlight();
   highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);
   const edge = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT, interactive: false });
-  const glow = L.geoJSON(shape, { renderer, pane: HL_PANE, style: HIGHLIGHT_HALO, interactive: false });
-  highlight = L.layerGroup([glow, edge]).addTo(targetMap);
-  glowClipOff = bindOuterGlowClip(glow, targetMap);
+  highlight = L.layerGroup([edge]).addTo(targetMap);
+  edgeClipOff = bindOuterEdgeClip(edge, targetMap);
   const tip = tipHtml || cardState?.tipHtml;
   if (tip) {
     edge.bindTooltip(tip, {
