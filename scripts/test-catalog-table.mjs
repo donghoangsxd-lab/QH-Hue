@@ -5,7 +5,7 @@ import {
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, planYearOf, matchCatalogWard, resolvePlanWards,
   docsStatusOfCatalogProject, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
-  mergeSoTayEdits, nextDccbId, newAdjustId
+  mergeSoTayEdits, nextDccbId, newAdjustId, applySoTaySheetRows, sheetRowFromSoTayItem
 } from '../public/js/catalogTableCore.js';
 import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes } from '../public/js/soTayMatch.js';
 import { WARD_NAMES } from '../public/js/facetStore.js';
@@ -587,5 +587,38 @@ assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), true);
 assert.ok(archivedSchemeCount() >= 1);
 rebuildValidityFromPlanRows(expiredRows.map((r) => ({ ...r, hieuLuc: true })));
 assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), false);
+
+const sheetBase = [
+  { ma: 'TH.B.001', ten: 'Cu', cap: 'QHPK', children: [{ id: 'c1', ten: 'ĐCCB' }], dienTichHa: 10, dienTichText: '10', danSo: '1' },
+  { ma: 'TH.B.002', ten: 'Hai', cap: 'QHCT', children: [] }
+];
+const sheetMerged = applySoTaySheetRows(sheetBase, [
+  { rowId: 'TH.B.002', ten: 'Hai moi', dayDu: false },
+  { rowId: 'WEB.A.001', ten: 'Them tu sheet', cap: 'QHC 1/10.000', dayDu: true, phuong: 'Phường Phú Xuân', dienTich: '', danSo: '' }
+]);
+assert.equal(sheetMerged[0].ten, 'Cu');
+assert.equal(sheetMerged[0].children[0].ten, 'ĐCCB');
+assert.equal(sheetMerged[1].ten, 'Hai moi');
+assert.equal(sheetMerged[1].cap, 'QHCT');
+assert.equal(sheetMerged[2].ma, 'WEB.A.001');
+assert.equal(sheetMerged[2].cap, 'QHC');
+assert.equal(sheetMerged[2].phuongSheet, 'Phường Phú Xuân');
+const cleared = applySoTaySheetRows(sheetBase, [{
+  rowId: 'TH.B.001', ten: 'Cu', cap: 'QHPK', phuong: '', quyetDinh: '', ngay: '', capPheDuyet: '', dienTich: '', danSo: '9', dayDu: true
+}]);
+assert.equal(cleared[0].danSo, '9');
+assert.equal(cleared[0].dienTichHa, null);
+assert.equal(cleared[0].children.length, 1);
+const kept = applySoTaySheetRows(sheetBase, [{ rowId: 'TH.B.001', ten: '', danSo: '4', dayDu: false }]);
+assert.equal(kept[0].ten, 'Cu');
+assert.equal(kept[0].danSo, '4');
+const payload = sheetRowFromSoTayItem(sheetBase[0], { danSo: '8' });
+assert.equal(payload.rowId, 'TH.B.001');
+assert.equal(payload.ma, 'TH.B.001');
+assert.equal(payload.danSo, '8');
+assert.equal(payload.dayDu, true);
+const shown = planRowsFromSoTay(sheetMerged, [], {});
+const added = shown.find((r) => r.maDoAn === 'WEB.A.001');
+assert.equal(added.ward, 'Phường Phú Xuân');
 
 console.log('test-catalog-table: ok');

@@ -4381,6 +4381,41 @@ body.catalog-link-pick .leaflet-container {
 }
 .catalog-edit-row:hover { background: rgba(251, 191, 36, 0.22); }
 .catalog-edit-row .ico { width: 12px; height: 12px; }
+.catalog-sheet-edit,
+.catalog-sheet-save,
+.catalog-sheet-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(16px * var(--k));
+  height: calc(16px * var(--k));
+  margin-left: 3px;
+  padding: 0 3px;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  border-radius: var(--r-sm);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  cursor: pointer;
+  vertical-align: middle;
+  font-size: 10px;
+  line-height: 1;
+}
+.catalog-sheet-edit:hover,
+.catalog-sheet-save:hover,
+.catalog-sheet-cancel:hover { background: rgba(16, 185, 129, 0.28); }
+#catalogTableHost .catalog-sheet-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: calc(18px * var(--k));
+  margin: 0;
+  padding: 0 3px;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.72);
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+}
 .catalog-relink-row {
   display: inline-flex;
   align-items: center;
