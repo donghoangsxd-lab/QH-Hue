@@ -1175,10 +1175,38 @@ function lotNameText(lotName, layerName) {
   return s.trim();
 }
 
+// Nhãn đồ án gisHue (QHC Chân Mây, Phú Lộc, Vĩnh Hưng, các xã) không có trong bảng TT16 nên rơi về xám: mượn màu và hoa văn
+// loại đất gần nhất, tên hiển thị giữ nguyên. Khóa so trên chuỗi bỏ dấu, viết hoa, bỏ khoảng trắng / dấu câu.
+const LABEL_ALIAS = {
+  PHATTRIENDANCUDOTHI: 'O-NO',
+  DATDANCUDOTHIHIENTRANG: 'O-NO',
+  XAYDUNGCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCOSOHATANG: 'HTK',
+  DATCONGTRINHBUUCHINHVIENTHONG: 'HTK',
+  DATSANXUATKINHDOANH: '9-TM',
+  DATTRONGTROT: 'NN',
+  DATTRONGTROTKHAC: 'NN',
+  DATHOAMAU: 'NN',
+  DATRUNG: 'RSX',
+  DATLAMNGHIEP: 'RSX',
+  NUOCMAT: 'HO'
+};
+const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
+
+/** Tên gốc của lô mà màu / hoa văn mượn loại đất khác (LABEL_ALIAS), '' nếu lô theo ký hiệu TT16 thường: nơi hiển thị tên loại đất dùng tên này thay nhãn ký hiệu. */
+export function landAliasName(layerName, lotName = '') {
+  if (aliasOf(layerName)) return String(layerName).trim();
+  const own = lotName ? lotNameText(lotName, layerName) : '';
+  return own && aliasOf(own) ? own : '';
+}
+
 /** Khóa hoa văn TT16 của tên layer đất (bỏ tiền tố giai đoạn và hậu tố cấp; tên tự do theo từ khóa), '' nếu không có.
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
  *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên). */
 export function landPatternKey(layerName, lotName = '') {
+  const aliased = aliasOf(layerName) || (lotName ? aliasOf(lotNameText(lotName, layerName)) : '');
+  if (aliased) return aliased;
   const t = foldLayer(layerName).split(/[_\s.-]+/).filter(Boolean);
   const core = LAYER_STAGE.has(t[0]) ? t.slice(1) : t.slice();
   while (core.length) {

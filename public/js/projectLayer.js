@@ -20,7 +20,7 @@ import {
   wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
-import { landPatternKey, landLabel, TT16_STYLES } from './tt16Symbols.js';
+import { landPatternKey, landAliasName, landLabel, TT16_STYLES } from './tt16Symbols.js';
 import { PLAN_LEVELS, planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { isCoreWard } from './qhc2045.js';
 import { refreshQhct } from './qhctLayer.js';
@@ -1902,7 +1902,7 @@ const flat = (s) => foldText(s).replace(/[^a-z0-9]+/g, '');
 
 function lotTypeLabel(lot) {
   // Cùng ưu tiên nhãn TT16 như thẻ Chức năng SDĐ (không lấy nhóm thống kê «Đất ở»).
-  return TT16_STYLES[landPatternKey(lot.layer, lot.name || lot.lotCode)]?.label || lot.nhom || landLabel(lot.layer);
+  return landAliasName(lot.layer, lot.name || lot.lotCode) || TT16_STYLES[landPatternKey(lot.layer, lot.name || lot.lotCode)]?.label || lot.nhom || landLabel(lot.layer);
 }
 
 function lotEntry(tenQH, lot) {

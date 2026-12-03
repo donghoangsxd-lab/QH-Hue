@@ -6,7 +6,7 @@
 // Một thửa địa chính (analyzeParcelPlan) ít lô nên cắt hình học chính xác thay cho lấy mẫu, cùng thứ tự ưu tiên.
 import { state, infraLabels, BUFFER_COLORS, layerType, getPlanScenarioList } from './state.js';
 import { planLotsIn } from './projectFiles.js';
-import { landLabel, landColor, landPatternKey, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
+import { landLabel, landColor, landPatternKey, landAliasName, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
 import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
@@ -77,6 +77,8 @@ function lotClass(lot, byId) {
   }
   const key = landPatternKey(lot.layer, lot.name);
   const nhom = lot.nhom || landLabel(lot.layer);
+  const alias = landAliasName(lot.layer, lot.name);
+  if (alias && TT16_STYLES[key]) return { label: alias, color: TT16_STYLES[key].color, key };
   if (nhom === 'Đất khác' && TT16_STYLES[key]) return { label: TT16_STYLES[key].label, color: TT16_STYLES[key].color, key };
   // Giữ key TT16 để ô hatch trong bảng / chú giải pie, dù nhãn đã gom theo nhóm đất.
   return { label: nhom, color: landColor(lot.layer) || (TT16_STYLES[key] || {}).color || '#94a3b8', key: key || '' };
