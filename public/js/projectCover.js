@@ -10,8 +10,11 @@ import { isLevelPair } from './splitPair.js';
 const COVER_PANE = 'projectCoverPane';
 // Trên lô đất (z 440) và quầng (z 445), dưới mask ngoài ranh (z 620).
 const COVER_Z = 520;
-const IN_STYLE = { color: '#052e16', weight: 3, opacity: 1, fillColor: '#16a34a', fillOpacity: 0.82 };
-const OUT_STYLE = { color: '#450a0a', weight: 3, opacity: 1, fillColor: '#dc2626', fillOpacity: 0.78 };
+const IN_STYLE = { color: '#00c853', weight: 1.25, opacity: 1, fillColor: '#00c853', fillOpacity: 0.92 };
+const OUT_STYLE = { color: '#e53935', weight: 1.25, opacity: 1, fillColor: '#e53935', fillOpacity: 0.92 };
+const ZONE_IN = { stroke: false, fillColor: '#00c853', fillOpacity: 0.72 };
+const ZONE_OUT = { stroke: false, fillColor: '#e53935', fillOpacity: 0.72 };
+const ZONE_EDGE = { color: '#ffffff', weight: 3, opacity: 1, fill: false, dashArray: '10 6' };
 
 /** Khóa thẩm định → khóa TT16 trên lô */
 const TYPE_PATTERNS = {
@@ -37,9 +40,12 @@ const ROW_BY_KEY = Object.fromEntries(REVIEW_ROWS.map(r => [r.key, r]));
 const coverLayers = new Map();
 
 function shownMaps() {
-  const list = [map];
-  if (isLevelPair() && planMap) list.push(planMap);
-  return list.filter(Boolean);
+  const list = [];
+  if (map) list.push(map);
+  // body.plan-on: #mapPlan phủ kín lên #map (z 1). Chia đôi thì isLevelPair. Overlay phải nằm trên bản đồ đang thấy.
+  const planOn = typeof document !== 'undefined' && document.body.classList.contains('plan-on');
+  if (planMap && (planOn || isLevelPair()) && !list.includes(planMap)) list.push(planMap);
+  return list;
 }
 
 function feat(geom) {
@@ -239,6 +245,11 @@ function syncCoverLegend(on, label) {
   if (title) title.textContent = label ? `Độ phủ trên đất ở · ${label}` : 'Độ phủ trên đất ở';
 }
 
+function setLandMuted(on) {
+  if (typeof document === 'undefined') return;
+  document.body.classList.toggle('cover-mode', !!on);
+}
+
 function paintGeom(group, geom, style) {
   if (!geom) return;
   try {
@@ -260,11 +271,15 @@ export function showProjectCover(result) {
   shownMaps().forEach(m => {
     ensurePane(m);
     const group = L.featureGroup();
+    paintGeom(group, result.gapGeom, ZONE_OUT);
+    paintGeom(group, result.coveredGeom, ZONE_IN);
     paintGeom(group, gap, OUT_STYLE);
     paintGeom(group, covered, IN_STYLE);
+    paintGeom(group, result.coveredGeom, ZONE_EDGE);
     group.addTo(m);
     coverLayers.set(m, group);
   });
+  setLandMuted(true);
   syncCoverLegend(true, result.label);
 }
 
@@ -277,6 +292,7 @@ export function clearProjectCover() {
     } catch (e) { /* đã gỡ */ }
   });
   coverLayers.clear();
+  setLandMuted(false);
   syncCoverLegend(false);
 }
 
