@@ -22,15 +22,16 @@ const COLOR = {
   QHPK: '#fb923c',
   QHCT: '#4ade80',
   dccb: '#facc15',
-  ok: '#4ade80',
-  thieu: '#fb923c',
-  chua_co_map: '#f87171',
-  ngoai_so_tay: '#c084fc',
+  du: '#22c55e',
+  thieu: '#f59e0b',
+  chi_so_tay: '#94a3b8',
+  chi_ban_do: '#38bdf8',
   palette: ['#38bdf8', '#fb923c', '#4ade80', '#c084fc', '#facc15', '#f87171', '#2dd4bf', '#818cf8']
 };
 
 let wired = false;
 let filter = { ...DASH_DEFAULT_FILTER };
+let activeTab = 'progress';
 let landTab = 'qh756';
 let wardShowAll = false;
 let charts = {};
@@ -88,6 +89,33 @@ function destroyChart(key) {
 
 function destroyAllCharts() {
   for (const key of Object.keys(charts)) destroyChart(key);
+}
+
+function resizeAllCharts() {
+  requestAnimationFrame(() => {
+    for (const c of Object.values(charts)) {
+      try { c?.resize(); } catch { /* bỏ qua */ }
+    }
+  });
+}
+
+function setActiveTab(tab) {
+  const valid = ['progress', 'spatial', 'quality', 'invest', 'all'];
+  activeTab = valid.includes(tab) ? tab : 'progress';
+  const body = $('pdBody');
+  if (body) {
+    body.dataset.activeTab = activeTab;
+    body.scrollTop = 0;
+  }
+  document.querySelectorAll('#pdTabs [data-pd-tab]').forEach((btn) => {
+    const on = btn.dataset.pdTab === activeTab;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#pdBody [data-pd-pane]').forEach((pane) => {
+    pane.classList.toggle('is-active', activeTab === 'all' || pane.dataset.pdPane === activeTab);
+  });
+  resizeAllCharts();
 }
 
 function getChartCtor() {
@@ -242,9 +270,11 @@ function renderKpi(m) {
   ];
 
   host.innerHTML = cards.map((c) => `
-    <button type="button" class="pd-kpi ${c.cls}" ${c.action ? `data-pd-kpi="${c.action}"` : 'disabled'}>
-      <span class="pd-kpi-label">${escapeHtml(c.label)}</span>
-      <strong class="pd-kpi-val">${escapeHtml(c.value)}</strong>
+    <button type="button" class="pd-kpi ${c.cls}" ${c.action ? `data-pd-kpi="${c.action}"` : 'disabled'} title="${escapeHtml(`${c.label}: ${c.value} — ${c.sub} (${c.foot})`)}">
+      <div class="pd-kpi-top">
+        <span class="pd-kpi-label">${escapeHtml(c.label)}</span>
+        <strong class="pd-kpi-val">${escapeHtml(c.value)}</strong>
+      </div>
       <span class="pd-kpi-sub">${escapeHtml(c.sub)}</span>
       <span class="pd-kpi-foot">${escapeHtml(c.foot)}</span>
     </button>
@@ -412,7 +442,7 @@ function renderBlock3(m) {
   // 3.1 Biểu đồ 40 phường / xã
   const list = wardShowAll ? wards : wards.slice(0, 15);
   const wardBox = $('pdWardChartBox');
-  if (wardBox) wardBox.style.height = `${Math.max(320, list.length * 22 + 56)}px`;
+  if (wardBox) wardBox.style.height = wardShowAll ? `${Math.max(760, list.length * 21 + 48)}px` : '100%';
 
   destroyChart('wards');
   const wardCanvas = $('pdChartWards');
@@ -452,22 +482,22 @@ function renderBlock3(m) {
   const landMeta = $('pdLandMeta');
   if (landMeta) {
     if (!landData) {
-      landMeta.textContent = 'Chưa tải được snapshot cơ cấu đất (planning-dashboard.json).';
+      landMeta.textContent = 'Thiếu snapshot';
     } else if (landTab === 'qhc108') {
-      landMeta.textContent = `Tổng phạm vi: ${fmtInt(landData.totalHa)} ha (Đất liền: ${fmtInt(landData.totalLandHa)} ha · Mặt nước biển: ${fmtInt(landData.waterSeaHa)} ha · ${fmtInt(landData.featureCount)} lô)`;
+      landMeta.textContent = `${fmtInt(landData.totalLandHa)} ha đất liền · ${fmtInt(landData.waterSeaHa)} ha biển`;
     } else {
-      landMeta.textContent = `Tổng diện tích: ${fmtInt(landData.totalHa)} ha · ${fmtInt(landData.groups.length)} nhóm loại đất · ${fmtInt(landData.featureCount)} lô`;
+      landMeta.textContent = `${fmtInt(landData.totalHa)} ha · ${fmtInt(landData.groups.length)} mã`;
     }
   }
 
   destroyChart('land');
   const landCanvas = $('pdChartLand');
-  const topLand = landData ? landData.groups.slice(0, 10) : [];
+  const topLand = landData ? landData.groups.slice(0, 8) : [];
   if (ChartCtor && landCanvas && topLand.length) {
     charts.land = new ChartCtor(landCanvas, {
       type: 'bar',
       data: {
-        labels: topLand.map((g) => g.name.length > 34 ? `${g.name.slice(0, 33)}…` : g.name),
+        labels: topLand.map((g) => g.name.length > 24 ? `${g.name.slice(0, 23)}…` : g.name),
         datasets: [{
           label: 'Diện tích (ha)',
           data: topLand.map((g) => g.ha),
@@ -478,8 +508,8 @@ function renderBlock3(m) {
         indexAxis: 'y',
         plugins: { legend: { display: false } },
         scales: {
-          x: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } },
-          y: { ticks: { color: '#cbd5e1', font: { size: 10.5 } }, grid: { display: false } }
+          x: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } },
+          y: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } }
         }
       })
     });
@@ -659,17 +689,19 @@ function renderBlock5(m) {
     if (!htktCeilings.length) {
       htktBox.innerHTML = '<div class="pd-empty">Chưa tải được dữ liệu QĐ 108/QĐ-TTg.</div>';
     } else {
-      htktBox.innerHTML = htktCeilings.map((t) => `
-        <div class="pd-htkt-row ${t.status === 'da-dien' ? 'is-set' : 'is-wait'}">
+      htktBox.innerHTML = htktCeilings.map((t) => {
+        const tip = t.status === 'da-dien' ? `${t.metricName} (mốc ${t.year || '—'})` : t.reason;
+        return `
+        <div class="pd-htkt-row ${t.status === 'da-dien' ? 'is-set' : 'is-wait'}" title="${escapeHtml(tip)}">
           <div class="pd-htkt-top">
             <span class="pd-htkt-name">${escapeHtml(t.label)}</span>
             ${t.status === 'da-dien'
               ? `<strong class="pd-htkt-val">${fmtInt(t.value)} ${escapeHtml(t.unit)}</strong>`
               : '<span class="pd-htkt-none">Chưa chốt trần</span>'}
           </div>
-          <div class="pd-htkt-desc">${escapeHtml(t.status === 'da-dien' ? `${t.metricName} (mốc ${t.year || '—'})` : t.reason)}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 
@@ -724,7 +756,7 @@ function renderBlock6(m) {
       data: {
         labels: displayGroups.map((g) => g.label),
         datasets: [
-          { label: 'Đã có ranh bản đồ', data: displayGroups.map((g) => g.withBoundary), backgroundColor: COLOR.ok, stack: 'inv' },
+          { label: 'Đã có ranh bản đồ', data: displayGroups.map((g) => g.withBoundary), backgroundColor: COLOR.du, stack: 'inv' },
           { label: 'Chưa có ranh', data: displayGroups.map((g) => g.withoutBoundary), backgroundColor: 'rgba(148,163,184,0.45)', stack: 'inv' }
         ]
       },
@@ -853,6 +885,10 @@ function wireEvents() {
     filter = { ...DASH_DEFAULT_FILTER };
     void renderAll();
   });
+  $('pdTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pd-tab]');
+    if (btn) setActiveTab(btn.dataset.pdTab);
+  });
   $('pdBtnCsv')?.addEventListener('click', downloadDashboardCsv);
   $('pdBtnPrint')?.addEventListener('click', () => window.print());
   $('pdBtnOpenTable')?.addEventListener('click', () => drillToCatalog());
@@ -890,7 +926,7 @@ function wireEvents() {
     if (kpiBtn) {
       const act = kpiBtn.dataset.pdKpi;
       if (act === 'open-table') drillToCatalog();
-      else if (act === 'status-ok') drillToCatalog({ status: 'ok' });
+      else if (act === 'status-ok') drillToCatalog({ status: 'du' });
       else if (act === 'status-thieu') drillToCatalog({ status: 'thieu' });
       else if (act === 'open-invest') drillToInvestGroup('all');
       return;
@@ -966,6 +1002,7 @@ export async function openPlanningDashboard(opts = {}) {
   currentInvestItems = listInvestCatalogItems() || [];
 
   await renderAll();
+  setActiveTab(opts.tab || activeTab);
   kickoffLiveQhpkCover();
 }
 

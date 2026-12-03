@@ -53,7 +53,7 @@ const sampleRows = [
   {
     id: 'QH-1', maDoAn: 'QH-1', name: 'QHPK Khu A', level: 'QHPK', loai: 'Đô thị',
     ward: 'Phường Thuận Hóa', wards: ['Phường Thuận Hóa'], year: 2018, ngay: '15/06/2018',
-    coQuan: 'UBND tỉnh', areaHa: 250, status: 'ok', hasBoundary: true, layerCount: 5,
+    coQuan: 'UBND tỉnh', areaHa: 250, status: 'du', hasBoundary: true, layerCount: 5,
     docsQd: true, docsQl: true, docsTm: true, hieuLuc: true,
     children: [
       { id: 'c1', loaiDong: 'dccb', ngay: '10/03/2022', quyetDinh: '100/QĐ' },
@@ -71,7 +71,7 @@ const sampleRows = [
   {
     id: 'QH-3', maDoAn: 'QH-3', name: 'QHC xã cũ', level: 'QHC', loai: 'Nông thôn',
     ward: '', wards: [], year: 2012, ngay: '01/02/2012',
-    coQuan: 'UBND huyện', areaHa: 1500, status: 'chua_co_map', hasBoundary: false, layerCount: 0,
+    coQuan: 'UBND huyện', areaHa: 1500, status: 'chi_so_tay', hasBoundary: false, layerCount: 0,
     docsQd: false, docsQl: false, docsTm: false, hieuLuc: false,
     children: []
   }

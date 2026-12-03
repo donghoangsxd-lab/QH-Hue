@@ -354,7 +354,7 @@ function summarizeWards(rows) {
 }
 
 function summarizeReconcileAndDocs(rows) {
-  const reconcileKeys = ['ok', 'thieu', 'chua_co_map', 'ngoai_so_tay'];
+  const reconcileKeys = ['du', 'thieu', 'chi_so_tay', 'chi_ban_do'];
   const recCounts = Object.fromEntries(reconcileKeys.map((k) => [k, 0]));
   const docLevels = Object.fromEntries(
     PLAN_LEVEL_LIST.map((lv) => [lv, { level: lv, total: 0, qd: 0, ql: 0, tm: 0, allThree: 0 }])
@@ -371,7 +371,7 @@ function summarizeReconcileAndDocs(rows) {
   for (const r of rows) {
     const st = r.status || '';
     if (Object.prototype.hasOwnProperty.call(recCounts, st)) recCounts[st] += 1;
-    if (st === 'ok' || st === 'thieu' || r.hasBoundary) mappedCount += 1;
+    if (st === 'du' || st === 'thieu' || r.hasBoundary) mappedCount += 1;
     if (r.hasBoundary) withBoundaryCount += 1;
     if ((Number(r.layerCount) || 0) > 0) withLayersCount += 1;
 
