@@ -420,19 +420,23 @@ let dtAt = 0;
 for (const [id, label] of [
   ['all', 'Toàn bộ dự án'],
   ['sangon', 'Sân gôn'],
-  ['dulich_tm', 'Khu du lịch và thương mại'],
+  ['dulich', 'Khu du lịch'],
+  ['thuongmai', 'Dịch vụ thương mại'],
   ['khu_cn', 'Khu công nghiệp'],
   ['cum_cn', 'Cụm công nghiệp'],
-  ['cnc_dien', 'Công nghệ cao và Nhà máy điện'],
+  ['cnc', 'Công nghệ cao'],
+  ['nangluong', 'Công trình năng lượng'],
   ['khu_dt', 'Khu đô thị'],
   ['kdc_nt', 'Khu dân cư nông thôn'],
   ['noxh', 'Nhà ở xã hội'],
   ['chungcu_tm', 'Chung cư thương mại'],
   ['nongnghiep', 'Nông nghiệp'],
-  ['vanhoaxahoi', 'Văn hóa - Y tế - Giáo dục'],
-  ['benxe', 'Bến xe - Cảng biển'],
-  ['baido', 'Bãi đỗ xe'],
+  ['yte', 'Y tế'],
+  ['vanhoa', 'Văn hóa'],
+  ['giaoduc', 'Giáo dục'],
+  ['giaothong', 'Công trình giao thông'],
   ['congvien', 'Công viên'],
+  ['htkt_khac', 'Công trình hạ tầng khác'],
   ['khac', 'Dự án khác'],
   ['dangnghien', 'Đang nghiên cứu']
 ]) {
@@ -443,7 +447,7 @@ for (const [id, label] of [
 }
 assert.match(dtPick, /value="all"[^>]*selected|value="all" selected/);
 assert.match(dauTu, /data-dt-pane="all"/);
-assert.doesNotMatch(dtPick, /value="dvtm"|value="congnghiep"|value="khudothi"|value="nangluong"|data-dt-tab=/);
+assert.doesNotMatch(dtPick, /value="dvtm"|value="congnghiep"|value="khudothi"|value="dulich_tm"|value="cnc_dien"|value="vanhoaxahoi"|value="benxe"|value="baido"|data-dt-tab=/);
 assert.match(dauTu, /id="chk_c14"/);
 assert.match(dauTu, /id="chk_invest"/);
 assert.match(dauTu, /class="dt-invest-check"/);
@@ -460,12 +464,16 @@ assert.match(html, /id="dtMagLabel"/);
 assert.match(dauTu, /id="aptBox"/);
 assert.match(dauTu, /id="aptList"/);
 assert.match(dauTu, /id="investList-sangon"/);
-assert.match(dauTu, /id="investList-dulich_tm"/);
+assert.match(dauTu, /id="investList-dulich"/);
+assert.match(dauTu, /id="investList-thuongmai"/);
+assert.match(dauTu, /id="investList-nangluong"/);
+assert.match(dauTu, /id="investList-giaothong"/);
+assert.match(dauTu, /id="investList-htkt_khac"/);
 assert.match(dauTu, /id="investList-noxh"/);
 assert.match(dauTu, /id="investList-khac"/);
 assert.match(dauTu, /id="investList-dangnghien"/);
 assert.match(dauTu, /data-dt-pane="noxh"/);
-assert.doesNotMatch(dauTu, /id="investList-dvtm"|id="investList-khudothi"|data-dt-pane="dvtm"|data-dt-pane="khudothi"/);
+assert.doesNotMatch(dauTu, /id="investList-dvtm"|id="investList-khudothi"|data-dt-pane="dvtm"|data-dt-pane="khudothi"|data-dt-pane="dulich_tm"|data-dt-pane="cnc_dien"|data-dt-pane="vanhoaxahoi"|data-dt-pane="benxe"|data-dt-pane="baido"/);
 assert.match(html, /id="btnSketchToInvest"/);
 assert.match(html, /id="sketchInvestRow"/);
 assert.match(read('public/js/sketchLayer.js'), /createInvestFromSketch|saveSketchAsInvest/);
@@ -699,7 +707,7 @@ assert.match(read('public/js/investGroups.js'), /stampNameInvestGroups|investBou
 assert.match(read('docs/ui-spec.md'), /trùng tên|name:…/);
 assert.match(read('public/js/investLayer.js'), /toggleInvestAxisAll|investAxisAllOn/);
 assert.match(read('public/js/chuyenNganh.js'), /toggleInvestAxisAll/);
-assert.match(read('public/js/investClassify.js'), /classifyInvestGroup|dulich_tm|cnc_dien|kdc_nt/);
+assert.match(read('public/js/investClassify.js'), /classifyInvestGroup|thuongmai|nangluong|giaothong|htkt_khac|kdc_nt/);
 assert.match(read('public/js/investClassify.js'), /INVEST_SCALE|parseInvestScaleText|pickInvestScale/);
 assert.doesNotMatch(read('public/js/investClassify.js'), /DVTM_SUBGROUPS|classifyDvtmSub/);
 assert.match(read('public/js/investLayer.js'), /if \(!pack\)/);
@@ -707,7 +715,7 @@ assert.match(read('public/css/style.css'), /\.dt-table/);
 assert.match(read('docs/ui-spec.md'), /dt-table|Không checkbox `data-invest`|_quyMo/);
 assert.match(read('public/js/catalogTableCore.js'), /INVEST_TABLE_COLS|Chỉ tiêu|formatInvestScale/);
 assert.match(read('api/gee.js'), /_quyMo|_quyMoUnit/);
-assert.match(read('docs/ui-spec.md'), /Sân gôn|Khu du lịch và thương mại|Cụm công nghiệp|Công nghệ cao và Nhà máy điện/);
+assert.match(read('docs/ui-spec.md'), /Sân gôn|Khu du lịch|Dịch vụ thương mại|Công trình năng lượng|Công trình giao thông|Công trình hạ tầng khác/);
 assert.match(read('docs/ui-spec.md'), /bảng.*\.dt-table|hàng \*\*Tổng\*\*/);
 assert.doesNotMatch(dauTu, /id="dtPicks"|id="dtScopePick"/);
 assert.doesNotMatch(dauTu, /Dữ liệu hiện trạng/);
@@ -722,14 +730,19 @@ assert.doesNotMatch(read('public/js/legendPanel.js'), /data-xh-mirror="chk_inves
 assert.doesNotMatch(read('public/js/legendPanel.js'), /\['chk_invest'/);
 assert.match(read('public/js/investLayer.js'), /export function investLegendHtml/);
 assert.match(read('public/js/investLayer.js'), /invest-legend-row|invest-legend-drop/);
-assert.match(read('public/js/investLayer.js'), /GROUP_LOOK|dangnghien|dulich_tm/);
+assert.match(read('public/js/investLayer.js'), /GROUP_LOOK|dangnghien|dulich/);
 assert.match(read('public/js/investLayer.js'), /culture|cart|parking|golf|scale\(1\.5\)/);
-assert.match(read('public/js/investLayer.js'), /vanhoaxahoi: \{ icon: 'culture'/);
-assert.match(read('public/js/investLayer.js'), /baido: \{ icon: 'parking'/);
+assert.match(read('public/js/investLayer.js'), /vanhoa: \{ icon: 'culture'/);
+assert.match(read('public/js/investLayer.js'), /giaothong: \{ icon: 'road'/);
+assert.match(read('public/js/investLayer.js'), /yte: \{ icon: 'cross'/);
+assert.match(read('public/js/investLayer.js'), /parking: '<text/);
 assert.match(read('public/js/investLayer.js'), /sangon: \{ icon: 'golf'/);
 assert.match(read('public/js/investLayer.js'), /font-size="15"[^>]*>P</);
 assert.match(read('public/js/investLayer.js'), /fill="#ef4444"/);
-assert.match(read('public/js/investLayer.js'), /GROUP_ICON_LOCK|Du lịch \(vali\)|Thương mại \(xe đẩy\)/);
+assert.match(read('public/js/investLayer.js'), /GROUP_ICON_LOCK/);
+assert.match(read('public/js/investLayer.js'), /dulich: \{ icon: 'tour'/);
+assert.match(read('public/js/investLayer.js'), /thuongmai: \{ icon: 'cart'/);
+assert.doesNotMatch(read('public/js/investLayer.js'), /Du lịch \(vali\)|Thương mại \(xe đẩy\)/);
 assert.doesNotMatch(read('public/js/investLayer.js'), /data-invest-legend-group|applyInvestLegendToggle|DVTM_SUBGROUPS|data-dvtm-fold/);
 assert.doesNotMatch(read('public/js/legendPanel.js'), /LEGEND_OFF = new Set\(\[[^\]]*dautu/);
 assert.match(read('docs/ui-spec.md'), /F\. Dự án đầu tư/);
@@ -751,6 +764,10 @@ assert.doesNotMatch(read('public/js/chuyenNganh.js'), /data-cn-all/);
 assert.match(read('public/js/chuyenNganh.js'), /capNuocLegendHtml/);
 assert.match(read('public/js/capNuocQhc.js'), /data-cnu-zone-on/);
 assert.match(read('public/js/legendPanel.js'), /is-htkt/);
+assert.match(read('public/js/legendPanel.js'), /is-plan-sector/);
+assert.match(read('public/js/legendPanel.js'), /suppressPoints/);
+assert.match(read('public/css/style.css'), /is-plan-sector #legendSector/);
+assert.match(read('docs/ui-spec.md'), /không hiện điểm hạ tầng xã hội của trục D/);
 assert.match(read('public/js/legendPanel.js'), /is-xh/);
 assert.match(html, /id="legendXh"/);
 assert.match(read('public/js/xahoiList.js'), /data-xh-type/);

@@ -9593,6 +9593,14 @@ body.project-review.la-page #projectReviewHost {
 #tabLegend.is-htkt .legend-extra,
 #tabLegend.is-htkt .lot-opacity-row { display: none !important; }
 #tabLegend.is-htkt #legendSector { display: block !important; }
+/* Trục B: ngành HTKT đang bật đứng đầu khung Chú giải; không kèm điểm trục D. */
+#rpDock #tabLegend.is-plan-sector .layer-main-pane {
+  display: flex;
+  flex-direction: column;
+}
+#tabLegend.is-plan-sector #legendSector { display: block !important; order: -1; }
+#tabLegend.is-plan-sector .legend-extra { display: none !important; }
+#rpDock #tabLegend .legend-extra[hidden] { display: none !important; }
 #legendXh { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 2px; }
 #legendXh[hidden] { display: none !important; }
 #legendXh .layer-type-icon { flex: 0 0 14px; }

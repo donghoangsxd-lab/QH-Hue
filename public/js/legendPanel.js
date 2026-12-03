@@ -309,10 +309,13 @@ export function initLegendPanel() {
     const hatang = axisNow === 'hatang';
     const xahoi = axisNow === 'xahoi';
     const dautu = axisNow === 'dautu';
+    const quyhoach = axisNow === 'quyhoach';
     frame.classList.toggle('is-htkt', hatang);
     frame.classList.toggle('is-xh', xahoi);
     frame.classList.toggle('is-dt', dautu);
     frame.classList.toggle('is-admin', hanhchinh);
+    // Trục B: ngành HTKT đang bật (cấp nước…) thì hiện ký hiệu ngành, không kèm điểm trục D.
+    frame.classList.toggle('is-plan-sector', quyhoach && sectorOn);
     const htktLegend = document.getElementById('legendHtkt');
     if (htktLegend) htktLegend.hidden = !hatang;
     const xhLegend = document.getElementById('legendXh');
@@ -342,9 +345,11 @@ export function initLegendPanel() {
     const pointList = document.getElementById('legendPointList');
     const pointRows = [...document.querySelectorAll('.infra-point input[type="checkbox"]:checked')]
       .filter(inp => inp.id !== 'chk_c13' && inp.id !== 'chk_c14' && inp.id !== 'chk_invest');
+    // Điểm hạ tầng xã hội (Chợ…) chỉ thuộc chú giải trục D. Trục B/C/A không kéo checkbox đó vào.
+    const suppressPoints = quyhoach || hatang || hanhchinh;
     if (pointHost && pointList) {
       pointList.replaceChildren();
-      pointRows.forEach(inp => {
+      if (!suppressPoints) pointRows.forEach(inp => {
         const row = document.createElement('div');
         row.className = 'legend-point';
         const img = inp.closest('.layer-row')?.querySelector('img.layer-type-icon, img');
@@ -353,12 +358,12 @@ export function initLegendPanel() {
         row.append(document.createTextNode(name));
         pointList.append(row);
       });
-      pointHost.hidden = xahoi || dautu || pointRows.length === 0;
+      pointHost.hidden = xahoi || dautu || suppressPoints || pointRows.length === 0;
     }
     const roads = document.getElementById('legendRoads');
-    if (roads) roads.hidden = !checked('chk_roads');
+    if (roads) roads.hidden = suppressPoints || !checked('chk_roads');
     const extra = document.getElementById('legendExtra');
-    const extraOn = !xahoi && !dautu && (pointRows.length > 0 || checked('chk_roads'));
+    const extraOn = !xahoi && !dautu && !suppressPoints && (pointRows.length > 0 || checked('chk_roads'));
     if (extra) extra.hidden = !extraOn;
     if (chip) chip.hidden = true;
   };

@@ -152,11 +152,11 @@ assert.ok(filterCatalogRows(merged, { status: 'chi_so_tay' }).length >= 1);
 assert.equal(missingMap.status, 'chi_so_tay');
 
 const invest = investRowsFromItems([
-  { id: 'a', title: 'NMĐ 50MW Phong Điền', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'cnc_dien' },
+  { id: 'a', title: 'NMĐ 50MW Phong Điền', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'nangluong' },
   { id: 'b', title: 'Dự án Y', sheet: null, hasBoundary: false, sheetOnly: true, areaText: '', dtGroup: 'khac' }
 ]);
 assert.equal(invest.length, 2);
-assert.equal(filterCatalogRows(invest, { level: 'cnc_dien' }).length, 1);
+assert.equal(filterCatalogRows(invest, { level: 'nangluong' }).length, 1);
 assert.equal(invest.find(r => r.id === 'a')?.scale, '50 MW');
 assert.equal(invest.find(r => r.id === 'a')?.areaText, '12 ha');
 assert.equal(invest.find(r => r.id === 'b')?.scale, '—');
@@ -218,7 +218,8 @@ assert.ok(wardStats.qhpk[iThuan] >= 1);
 assert.ok(wardStats.qhpk[iAnCuu] + wardStats.qhct[iAnCuu] + wardStats.qhc[iAnCuu] >= 1);
 
 assert.ok(catalogFilterOptions('plan').some(o => o.value === 'QHPK'));
-assert.ok(catalogFilterOptions('invest').some(o => o.value === 'cnc_dien'));
+assert.ok(catalogFilterOptions('invest').some(o => o.value === 'nangluong'));
+assert.ok(catalogFilterOptions('invest').some(o => o.value === 'htkt_khac'));
 assert.equal(planYearOf('18/11/2013'), 2013);
 assert.equal(nam.year, 2013);
 assert.equal(nam.quyetDinh, '23/QĐ-UBND');

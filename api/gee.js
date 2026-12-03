@@ -223,9 +223,22 @@ function parseInvestCalls(text) {
 }
 
 const INVEST_GROUP_IDS = new Set([
-  'dvtm', 'congnghiep', 'khudothi', 'nongnghiep', 'vanhoaxahoi', 'khac', 'dangnghien'
+  'sangon', 'dulich', 'thuongmai', 'khu_cn', 'cum_cn', 'cnc', 'nangluong',
+  'khu_dt', 'kdc_nt', 'noxh', 'chungcu_tm', 'nongnghiep',
+  'yte', 'vanhoa', 'giaoduc', 'giaothong', 'congvien', 'htkt_khac',
+  'khac', 'dangnghien'
 ]);
-const INVEST_GROUP_LEGACY = { nangluong: 'congnghiep', chungcu: 'khudothi' };
+const INVEST_GROUP_LEGACY = {
+  dvtm: 'thuongmai',
+  'dvtm-khac': 'thuongmai',
+  xang: 'thuongmai',
+  khachsan: 'dulich',
+  congnghiep: 'khu_cn',
+  khudothi: 'khu_dt',
+  chungcu: 'chungcu_tm',
+  benxe: 'giaothong',
+  baido: 'giaothong'
+};
 
 function cleanInvestGroupId(value) {
   const id = cleanInvestText(value, 40);

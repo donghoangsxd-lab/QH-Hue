@@ -381,7 +381,8 @@ function legendHtml(sector) {
   const color = SECTOR_COLOR[sector] || '#94a3b8';
   const label = SECTORS.find(s => s.id === sector)?.label || '';
   const drop = htktDropSvg(htktSectorLook(sector), 'htkt-drop htkt-legend-drop');
-  const water = sector === 'cap-nuoc' && browseState().axis === 'hatang' && !pipeOn ? capNuocLegendHtml() : '';
+  // Cùng lớp QHC cấp nước trên trục B và trục C — chú giải không phụ thuộc trục đang mở.
+  const water = sector === 'cap-nuoc' && !pipeOn ? capNuocLegendHtml() : '';
   return `<div class="cn-legend" aria-label="Chú giải ${escapeHtml(label)}"><span><i style="background:${color}"></i>Tuyến ${escapeHtml(label)}</span><span class="cn-legend-drop">${drop}Điểm công trình</span>${dash}</div>${water}`;
 }
 

@@ -66,7 +66,7 @@ const SECTORS = [
   // Bãi đỗ / sân gôn trước giao thông & du lịch (tránh lĩnh vực «giao thông» che P).
   [/bãi đỗ|đỗ xe|parking|\bbdx\b/i, 'parking', '#0284c7', '#0c4a6e'],
   [/sân gôn|san gon|\bgolf\b/i, 'golf', '#16a34a', '#14532d'],
-  // Thương mại (xe đẩy) tách khỏi du lịch (vali).
+  // Xe đẩy trước vali: chuỗi «thương mại … du lịch» không lấy ký hiệu vali.
   [/thương mại|dịch vụ|chợ|siêu thị|mua sắm/i, 'cart', '#ec4899', '#9d174d'],
   [/du lịch|nghỉ dưỡng|khách sạn|resort/i, 'tour', '#f97316', '#c2410c'],
   [/văn h[oó]a|thể thao|công viên văn hóa/i, 'culture', '#e11d48', '#9f1239'],
@@ -75,25 +75,28 @@ const SECTORS = [
 ];
 const GROUP_LOOK = {
   sangon: { icon: 'golf', color: '#16a34a', edge: '#14532d', label: 'Sân gôn' },
-  dulich_tm: { icon: 'tour', color: '#f97316', edge: '#c2410c', label: 'Khu du lịch và thương mại' },
+  dulich: { icon: 'tour', color: '#f97316', edge: '#c2410c', label: 'Khu du lịch' },
+  thuongmai: { icon: 'cart', color: '#ec4899', edge: '#9d174d', label: 'Dịch vụ thương mại' },
   khu_cn: { icon: 'factory', color: '#a855f7', edge: '#6b21a8', label: 'Khu công nghiệp' },
   cum_cn: { icon: 'factory', color: '#9333ea', edge: '#6b21a8', label: 'Cụm công nghiệp' },
-  cnc_dien: { icon: 'bolt', color: '#f59e0b', edge: '#b45309', label: 'Công nghệ cao và Nhà máy điện' },
+  cnc: { icon: 'cpu', color: '#06b6d4', edge: '#0e7490', label: 'Công nghệ cao' },
+  nangluong: { icon: 'bolt', color: '#f59e0b', edge: '#b45309', label: 'Công trình năng lượng' },
   khu_dt: { icon: 'home', color: '#0ea5e9', edge: '#0369a1', label: 'Khu đô thị' },
   kdc_nt: { icon: 'home', color: '#38bdf8', edge: '#0369a1', label: 'Khu dân cư nông thôn' },
   noxh: { icon: 'home', color: '#144677', edge: '#0d2f52', label: 'Nhà ở xã hội' },
   chungcu_tm: { icon: 'home', color: '#0369a1', edge: '#075985', label: 'Chung cư thương mại' },
   nongnghiep: { icon: 'leaf', color: '#22c55e', edge: '#166534', label: 'Nông nghiệp' },
-  vanhoaxahoi: { icon: 'culture', color: '#e11d48', edge: '#9f1239', label: 'Văn hóa - Y tế - Giáo dục' },
-  benxe: { icon: 'road', color: '#64748b', edge: '#334155', label: 'Bến xe - Cảng biển' },
-  // Cùng chữ P với HTXH Parking.png / HTKT parking.
-  baido: { icon: 'parking', color: '#0284c7', edge: '#0c4a6e', label: 'Bãi đỗ xe' },
+  yte: { icon: 'cross', color: '#ef4444', edge: '#7f1d1d', label: 'Y tế' },
+  vanhoa: { icon: 'culture', color: '#e11d48', edge: '#9f1239', label: 'Văn hóa' },
+  giaoduc: { icon: 'book', color: '#3b82f6', edge: '#1e40af', label: 'Giáo dục' },
+  giaothong: { icon: 'road', color: '#64748b', edge: '#334155', label: 'Công trình giao thông' },
   congvien: { icon: 'leaf', color: '#16a34a', edge: '#166534', label: 'Công viên' },
+  htkt_khac: { icon: 'map', color: '#475569', edge: '#1e293b', label: 'Công trình hạ tầng khác' },
   khac: { icon: 'layers', color: '#64748b', edge: '#334155', label: 'Dự án khác' },
   dangnghien: { icon: 'pin', color: '#f59e0b', edge: '#b45309', label: 'Đang nghiên cứu' }
 };
-/** Nhóm tab luôn dùng ký hiệu riêng (không bị lĩnh vực «giao thông» / chung đè). */
-const GROUP_ICON_LOCK = new Set(['baido', 'sangon']);
+/** Sân gôn giữ glyph riêng khi lĩnh vực sheet ghi «thương mại» / «du lịch». */
+const GROUP_ICON_LOCK = new Set(['sangon']);
 // Glyph viewBox 24×24; vẽ trong vòng trắng rồi scale 1.5 tại tâm giọt.
 const DROP_GLYPH = {
   // Dấu + đỏ đặc như Yte.png (trục D).
@@ -316,11 +319,6 @@ export function investLegendHtml() {
   for (const g of INVEST_GROUPS) {
     const look = GROUP_LOOK[g.id] || lookOf('layers', '#64748b', '#334155', g.label);
     html += row(look, g.label || g.title || g.id);
-    // Du lịch / thương mại: hai glyph tách (vali · xe đẩy) dù cùng tab nhóm.
-    if (g.id === 'dulich_tm') {
-      html += row(lookOf('tour', '#f97316', '#c2410c', 'Du lịch'), 'Du lịch (vali)');
-      html += row(lookOf('cart', '#ec4899', '#9d174d', 'Thương mại'), 'Thương mại (xe đẩy)');
-    }
   }
   html += '</div>';
   return html;
