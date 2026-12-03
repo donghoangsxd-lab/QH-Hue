@@ -20,6 +20,7 @@ import {
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
 import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { adjustmentPacks } from './adjustLayer.js';
 import { initGisDossier, handleGisClick } from './gisDossierUi.js';
 import { QHC2045, QHC_CENTER_INFO_EVENT, isQhcStaticName, landOf } from './qhc2045.js';
@@ -685,6 +686,8 @@ function focusRow(key, fit = true) {
   else clearFlash();
   // Xem gọn: cùng đầu mục có ở chú giải donut và trong bảng → cuộn cả hai khung
   if (focusKey) document.querySelectorAll(`#projectReviewHost [data-focus="${CSS.escape(focusKey)}"]`).forEach(scrollNearest);
+  const coverKey = focusKey.startsWith('score:') ? focusKey.slice(6) : '';
+  document.dispatchEvent(new CustomEvent('qh:cover-focus', { detail: coverKey }));
 }
 
 // Chỉ cuộn khung cuộn gần nhất: scrollIntoView cuộn cả khung cha overflow:hidden (host, panel dưới) làm lệch bố cục
@@ -1627,14 +1630,16 @@ function savePop(project, popHT, popQH) {
   document.dispatchEvent(new CustomEvent(PROJECT_POP_EVENT, { detail: project }));
 }
 
-/** Dân số HT / QH của đồ án: số sửa trên máy này, không có thì số trong danh mục */
+/** Dân số HT / QH: số sửa trên máy này, rồi danh mục, rồi cột Dân số sổ tay (quy hoạch) khi đã ghép ranh. */
 export function projectPopulation(name) {
-  const pop = loadPops()[name] || {};
+  const stored = loadPops()[name];
   const entry = (state.projectCatalog || []).find(p => p && p.tenQH === name) || {};
-  return {
-    ht: Number(pop.ht) || Number(entry.popHT) || 0,
-    qh: Number(pop.qh) || Number(entry.popQH) || 0
-  };
+  const typed = (v) => v != null && v !== '';
+  const ht = stored && typed(stored.ht) ? (Number(stored.ht) || 0) : (Number(entry.popHT) || 0);
+  const qh = stored && typed(stored.qh)
+    ? (Number(stored.qh) || 0)
+    : (Number(entry.popQH) || plannedPopForTenQH(name) || 0);
+  return { ht, qh };
 }
 
 /** Đồ án quy hoạch chung → bảng QHC, còn lại (phân khu, chi tiết) → bảng QHPK */
@@ -1884,12 +1889,12 @@ export async function openProjectInfo(project) {
     return lot;
   }).filter(Boolean);
   if (!lots.length) { showToast('Đồ án chưa có lô sử dụng đất', 'error'); return; }
-  const pop = loadPops()[project] || {};
+  const pop = projectPopulation(project);
   const has = (ph) => lots.some(l => l.phase === ph);
   newSession({
     kind: kindOfProject(project), project,
-    popHT: Number(pop.ht) || Number(entry.popHT) || 0,
-    popQH: Number(pop.qh) || Number(entry.popQH) || 0,
+    popHT: pop.ht,
+    popQH: pop.qh,
     files: { HT: has('HT') ? 'Sử dụng đất hiện trạng' : '', QH: has('QH') ? 'Sử dụng đất quy hoạch' : '' },
     boundaryM2: bound ? bound.m2 : 0, boundaryClosed: !!bound?.closed, boundarySource: entry.boundarySource === 'gis' ? 'gis' : 'auto',
     lots, saved: true, view: true
@@ -2163,6 +2168,18 @@ export function initProjectReview() {
   });
   document.addEventListener(REVIEW_DOSSIER_EVENT, (e) => openDossier(e.detail || {}));
   document.addEventListener(PROJECT_INFO_EVENT, (e) => openProjectInfo(e.detail));
+  document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
+    if (!session?.saved || !session.project) return;
+    const stored = loadPops()[session.project];
+    if (stored && stored.qh != null && stored.qh !== '') return;
+    const pop = projectPopulation(session.project);
+    if (pop.qh === session.popQH && pop.ht === session.popHT) return;
+    session.popHT = pop.ht;
+    session.popQH = pop.qh;
+    applyTags();
+    renderHost();
+    if (!session.keepMap) drawAll(false);
+  });
   // Thoát info → lô phẳng: đóng session xem đồ án để mapEngine vẽ thống nhất tất cả đồ án trên cùng projectLotPane.
   document.addEventListener('qh:project-unfocus', () => {
     if (session && session.saved) closeProjectView();

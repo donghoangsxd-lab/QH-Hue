@@ -3,8 +3,7 @@
 import { map } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { cachedLots } from './projectFiles.js';
-import { landPatternKey } from './tt16Symbols.js';
-import { reviewRowsFor, REVIEW_ROWS } from './projectReviewCore.js';
+import { reviewRowsFor, REVIEW_ROWS, coverPatternOf } from './projectReviewCore.js';
 import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
 
@@ -118,7 +117,7 @@ function radiusForType(typeKey, lot) {
 }
 
 function patternOf(lot) {
-  return landPatternKey(lot.layer, lot.name || lot.lotCode || '');
+  return coverPatternOf(lot.layer, lot.name || lot.lotCode || '');
 }
 
 function reviewKindOf(level) {
@@ -189,10 +188,11 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   }
 
   const density = housingM2 > 0 && people > 0 ? people / housingM2 : null;
-  const peopleUnserved = density != null ? Math.round(density * gapHousingM2) : null;
   const housingCoverPct = housingM2 > 0
     ? Math.round(Math.min(100, coveredHousingM2 / housingM2 * 100) * 10) / 10
     : null;
+  let peopleUnserved = density != null ? Math.round(density * gapHousingM2) : null;
+  if (housingCoverPct === 100) peopleUnserved = 0;
   const radiusM = row?.radius || (facilities[0]?.radius) || 0;
 
   return {

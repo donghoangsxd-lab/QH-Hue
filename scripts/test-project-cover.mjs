@@ -10,7 +10,8 @@ const require = createRequire(import.meta.url);
 globalThis.turf = require('@turf/turf');
 
 const { landPatternKey } = await import(pathToFileURL(path.join(root, 'public/js/tt16Symbols.js')).href);
-const { reviewRowsFor } = await import(pathToFileURL(path.join(root, 'public/js/projectReviewCore.js')).href);
+const { reviewRowsFor, coverPatternOf } = await import(pathToFileURL(path.join(root, 'public/js/projectReviewCore.js')).href);
+const { rebuildSoTayDisplayFromPlanRows, plannedPopForTenQH } = await import(pathToFileURL(path.join(root, 'public/js/soTayDisplay.js')).href);
 
 function feat(geom) {
   return geom?.type === 'Feature' ? geom : turf.feature(geom);
@@ -105,6 +106,16 @@ const houseNear = {
   }
 };
 
+assert.equal(coverPatternOf('Đất văn hóa → VH', 'CC-01'), '8-VH');
+assert.equal(coverPatternOf('Đất trường mầm non, nhà trẻ → MN', 'MN-01'), '3-MN');
+assert.equal(coverPatternOf('Đất trường THPT → THPT', 'THPT-01'), '6-THPT');
+assert.notEqual(landPatternKey('Đất văn hóa → VH', 'CC-01'), '8-VH');
+rebuildSoTayDisplayFromPlanRows([
+  { hasBoundary: true, zoomKey: 'QHPK Khu B', name: 'Khu B', danSo: '28.000' },
+  { hasBoundary: true, zoomKey: 'QHPK trống dân', name: 'Trống', danSo: '' }
+]);
+assert.equal(plannedPopForTenQH('QHPK Khu B'), 28000);
+assert.equal(plannedPopForTenQH('QHPK trống dân'), 0);
 assert.equal(landPatternKey(mnLot.layer, mnLot.name), '3-MN');
 assert.equal(landPatternKey(houseFar.layer, houseFar.name), 'O-NO');
 assert.ok(reviewRowsFor('QHPK', 10000).some(t => t.key === '3-MN' && t.radius > 0));

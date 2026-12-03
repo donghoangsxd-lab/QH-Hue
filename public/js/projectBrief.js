@@ -238,8 +238,14 @@ function briefTools(card, { pdf = true, info = true } = {}) {
     </div>`;
 }
 
+function coverPopArg(pop) {
+  const qh = Number(pop?.qh) || 0;
+  const ht = Number(pop?.ht) || 0;
+  return qh > 0 ? qh : ht;
+}
+
 function coverBlockHtml(card) {
-  const types = listCoverTypes(card.level, card.pop || { ht: 0, qh: 0 });
+  const types = listCoverTypes(card.level, coverPopArg(card.pop));
   if (!types.length) return '';
   const opts = [`<option value="">— Chọn loại —</option>`]
     .concat(types.map(t => {
@@ -315,7 +321,7 @@ async function applyInfraCover(typeKey) {
   }
   const entry = entryOf(name);
   const pop = projectPopulation(name);
-  const types = listCoverTypes(planLevelOf(name), pop);
+  const types = listCoverTypes(planLevelOf(name), coverPopArg(pop));
   const label = types.find(t => t.key === coverTypeKey)?.label;
   const stats = computeProjectCover({
     boundary: entry?.boundary,
@@ -568,7 +574,16 @@ export function initProjectBrief() {
   });
   document.addEventListener(PROJECT_INFO_EVENT, (e) => show(e.detail));
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
-    if (openName) void show(openName, { openDetail: detailOpen });
+    if (!openName) return;
+    const type = coverTypeKey;
+    void (async () => {
+      await show(openName, { openDetail: detailOpen });
+      if (type && coverTypeKey === type) void applyInfraCover(type);
+    })();
+  });
+  document.addEventListener('qh:cover-focus', (e) => {
+    if (!openName) return;
+    void applyInfraCover(String(e.detail || ''));
   });
   document.addEventListener(LEVEL_EVENT, () => {
     if (openName !== QHC2045.short) return;
