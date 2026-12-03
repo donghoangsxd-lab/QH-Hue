@@ -15,7 +15,7 @@ import { showCsdProof, clearCsdProof } from './csdProof.js';
 import { computeServiceArea, computeAccessRoutes } from './serviceArea.js';
 import { startFlowAnimation } from './flowAnimation.js';
 import { clipPathAtParcel, accessLabelAnchor } from './accessRouteGeom.js';
-import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
+import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
 import { initLegendPanel } from './legendPanel.js';
 import { addIslandFlags } from './islandFlags.js';
 import { attachBasemap, BASEMAP_EVENT, MAP_MAX_ZOOM, geeTileOpts } from './basemap.js';
@@ -2402,7 +2402,7 @@ function landPopupHtml(p, opts) {
   const key = provincial ? null : (landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null));
   const style = key && TT16_STYLES[key];
   // Ưu tiên nhãn TT16 (O-HH → Hỗn hợp…) — không gom về nhóm thống kê «Đất ở» / «Đất khác».
-  const rawType = (style && style.label) || p.nhom || landLabel(p.layer);
+  const rawType = landAliasName(p.layer, p.name || p.lotCode) || (style && style.label) || p.nhom || landLabel(p.layer);
   const type = shortLandUse(expandPlanWords(rawType));
   const code = lotSymbol(facility ? (facility.name || p.name) : (p.name || landCode(p)), p.lotCode || facility?.lotCode);
   const tone = (style && style.color) || p.fillColor || landColor(p.layer) || '#94a3b8';
@@ -2729,7 +2729,7 @@ function landLotTypeMeta(p) {
   }
   const key = landPatternKey(p.layer, p.name || p.lotCode);
   const style = key && TT16_STYLES[key];
-  const rawType = (style && style.label) || p.nhom || landLabel(p.layer);
+  const rawType = landAliasName(p.layer, p.name || p.lotCode) || (style && style.label) || p.nhom || landLabel(p.layer);
   const label = shortLandUse(expandPlanWords(rawType)) || 'Đất khác';
   const color = (style && style.color) || landColor(p.layer) || '#94a3b8';
   return { id: key || label, label, color };

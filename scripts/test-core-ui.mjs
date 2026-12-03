@@ -1719,8 +1719,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261203a/);
-assert.match(html, /js\/app\.js\?v=20261203a/);
+assert.match(html, /css\/style\.css\?v=20261203b/);
+assert.match(html, /js\/app\.js\?v=20261203b/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1856,7 +1856,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261203a'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261203b'/);
 assert.match(read('public/js/overview.js'), /id="ovStats"/);
 assert.match(read('public/js/overview.js'), /Đồ án quy hoạch/);
 assert.match(read('public/js/overview.js'), /QĐ phê duyệt/);
@@ -2111,5 +2111,32 @@ assert.match(read('docs/ui-spec.md'), /2A0, 4A0 \(không A4\)/);
 assert.match(read('docs/ui-spec.md'), /chromeScale/);
 assert.match(read('docs/ui-spec.md'), /STROKE_K_CAP/);
 assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
+
+{
+  const tt16 = await import('../public/js/tt16Symbols.js');
+  const dvo = tt16.TT16_STYLES[tt16.landPatternKey('HT_DAT_DD_Donvio')].color;
+  const htk = tt16.TT16_STYLES[tt16.landPatternKey('Hạ tầng kỹ thuật khác ngoài đô thị')].color;
+  ['Phát triển dân cư đô thị', 'Đất dân cư đô thị hiện trạng'].forEach(n => {
+    assert.equal(tt16.TT16_STYLES[tt16.landPatternKey(n)].color, dvo, n);
+    assert.equal(tt16.landPatternKey(n), tt16.landPatternKey('HT_DAT_DD_Donvio'), n);
+    assert.equal(tt16.landAliasName(n), n);
+  });
+  const port = 'Xây dựng cảng Chân Mây và hậu cần cảng';
+  assert.equal(tt16.TT16_STYLES[tt16.landPatternKey(port)].color, htk);
+  assert.equal(tt16.landAliasName(port), port);
+  const aliasTo = {
+    'Đất cảng chân mây và hậu cần cảng': 'HTK', 'Đất cơ sở hạ tầng': 'HTK', 'Đất công trình bưu chính viễn thông': 'HTK',
+    'Đất sản xuất kinh doanh': '9-TM', 'Đất trồng trọt': 'NN', 'Đất trồng trọt khác': 'NN', 'Đất hoa màu': 'NN',
+    'Đất rừng': 'RSX', 'Đất lâm nghiệp': 'RSX', 'Nước mặt': 'HO'
+  };
+  Object.entries(aliasTo).forEach(([n, k]) => {
+    assert.equal(tt16.landPatternKey(n), k, n);
+    assert.equal(tt16.landAliasName(n), n, n);
+  });
+  assert.equal(tt16.landPatternKey('Đất khác'), '');
+  assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
+  ['mapEngine.js', 'projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /landAliasName/, f));
+  assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
+}
 
 console.log('core ui ok');
