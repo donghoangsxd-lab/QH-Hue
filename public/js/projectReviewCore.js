@@ -263,6 +263,24 @@ export function coverPeopleSplit(housingM2, coveredHousingM2, people) {
   };
 }
 
+/** Khóa dòng thẩm định → khóa TT16 trên lô (đếm cơ sở độ phủ và cộng quy mô theo loại) */
+export const COVER_TYPE_PATTERNS = {
+  '3-MN': ['3-MN'],
+  '4-TH': ['4-TH'],
+  '5-THCS': ['5-THCS'],
+  THPT: ['6-THPT'],
+  YT_DT: ['7-YT'],
+  YT_DV: ['7-YT'],
+  VH_DT: ['8-VH', 'TDTT'],
+  VH_DV: ['8-VH', 'TDTT'],
+  TM_DT: ['9-TM'],
+  TM_DV: ['9-TM'],
+  CV_DT: ['1-CV'],
+  CV_DV: ['1-CV'],
+  BDX_DT: ['2-BDX'],
+  BDX_DV: ['2-BDX']
+};
+
 /**
  * Khóa TT16 để đếm cơ sở độ phủ.
  * Mã sau «→» thắng ký hiệu lô: «Đất văn hóa → VH» tên CC-01 vẫn là văn hóa, không phải công cộng.

@@ -16,9 +16,11 @@ import { QHC2045, QHC10_CENTER_BRIEF, QHC_CENTER_INFO_EVENT, isQhcStaticName } f
 import { loadQhc25Scale, qhcScaleBriefHtml } from './qhc25Scale.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { sddScanBriefHtml, syncSddScanBrief } from './schemeSddScan.js';
+import { computeProjectCover, showProjectCover, clearProjectCover, coverLotsOf } from './projectCover.js';
 import {
-  listCoverTypes, computeProjectCover, showProjectCover, clearProjectCover, coverLotsOf
-} from './projectCover.js';
+  CHECK_STEPS, CHECK_GROUPS, CHECK_LABELS, checkStepById, checkStepOfRow, checkKindOf, planLotsOf,
+  evaluateStep, stepCoverRows, summarizeChecks
+} from './projectChecklistCore.js';
 
 const HA = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const WAIT = '<span class="project-brief-wait">…</span>';
@@ -28,17 +30,21 @@ let openName = '';
 let detailOpen = false;
 let lastCard = null;
 const coverCache = new Map();
-/** Loại hạ tầng đang xem độ phủ trong brief (info mode). */
+/** Dòng thẩm định đang vẽ độ phủ trên bản đồ (info mode) và bước duyệt đang mở. */
 let coverTypeKey = '';
 let coverStats = null;
-let coverBusy = false;
 let coverSeq = 0;
+let checkStepId = '';
+let checkBusy = '';
+let checkRun = null;
 
 function resetInfraCover() {
   coverTypeKey = '';
   coverStats = null;
-  coverBusy = false;
   coverSeq += 1;
+  checkStepId = '';
+  checkBusy = '';
+  checkRun = null;
   clearProjectCover();
 }
 
@@ -244,24 +250,19 @@ function coverPopArg(pop) {
   return qh > 0 ? qh : ht;
 }
 
-function coverBlockHtml(card) {
-  const types = listCoverTypes(card.level, coverPopArg(card.pop));
-  if (!types.length) return '';
-  const opts = [`<option value="">— Chọn loại —</option>`]
-    .concat(types.map(t => {
-      const sel = t.key === coverTypeKey ? ' selected' : '';
-      return `<option value="${escapeHtml(t.key)}"${sel}>${escapeHtml(t.label)} (${fmtNum(t.radius)} m)</option>`;
-    }))
-    .join('');
-  let body = '';
-  if (coverBusy) {
-    body = '<p class="project-brief-cover-note">Đang tính độ phủ…</p>';
-  } else if (coverTypeKey && coverStats) {
-    const pct = coverStats.housingCoverPct != null ? `${fmtNum(coverStats.housingCoverPct)}%` : '—';
-    const haTxt = (ha) => (ha == null ? '—' : `${HA.format(ha)}<small>ha</small>`);
-    const dens = coverStats.densityHa == null ? '—' : `${HA.format(coverStats.densityHa)}<small>người/ha</small>`;
-    const popTxt = (n) => (n == null ? '—' : `${fmtNum(n)}<small>người</small>`);
-    body = `<div class="project-brief-cover-stats">
+function chipHtml(state) {
+  const label = state === 'frame' ? 'Đang xây dựng' : state === 'pending' ? 'Chưa kiểm tra' : CHECK_LABELS[state];
+  const tone = state === 'pending' ? 'na' : state;
+  return `<span class="check-chip is-${tone}">${label}</span>`;
+}
+
+function coverStatsHtml() {
+  if (!coverStats) return '';
+  const pct = coverStats.housingCoverPct != null ? `${fmtNum(coverStats.housingCoverPct)}%` : '—';
+  const haTxt = (v) => (v == null ? '—' : `${HA.format(v)}<small>ha</small>`);
+  const dens = coverStats.densityHa == null ? '—' : `${HA.format(coverStats.densityHa)}<small>người/ha</small>`;
+  const popTxt = (n) => (n == null ? '—' : `${fmtNum(n)}<small>người</small>`);
+  return `<div class="project-brief-cover-stats">
       <div title="Số lô đất loại đã chọn trong đồ án"><span>Cơ sở</span><b>${fmtNum(coverStats.facilityCount)}</b></div>
       <div title="Bán kính phục vụ theo QCVN"><span>Bán kính</span><b>${fmtNum(coverStats.radiusM)}&nbsp;m</b></div>
       <div title="Diện tích đất ở nằm trong bán kính / tổng đất ở"><span>Đất ở được phủ</span><b>${pct}</b></div>
@@ -270,16 +271,74 @@ function coverBlockHtml(card) {
       <div title="Đất ở nằm ngoài bán kính phục vụ"><span>Đất ở ngoài bán kính</span><b>${haTxt(coverStats.gapHa)}</b></div>
       <div title="Ước tính: mật độ bình quân × đất ở trong bán kính"><span>Dân số được phục vụ</span><b>${popTxt(coverStats.peopleServed)}<small>ước tính</small></b></div>
       <div title="Ước tính: mật độ bình quân × đất ở ngoài bán kính"><span>Dân số chưa được phục vụ</span><b>${popTxt(coverStats.peopleUnserved)}<small>ước tính</small></b></div>
-    </div>
-    <p class="project-brief-cover-note">Xanh nhạt = trong bán kính · đỏ nhạt = ngoài bán kính. Đất ở đậm hơn. Dân số là ước tính theo mật độ bình quân.</p>`;
-  } else if (coverTypeKey) {
-    body = '<p class="project-brief-cover-note">Không tính được (thiếu ranh, lô hoặc dân số).</p>';
+    </div>`;
+}
+
+function stepBodyHtml(step, card) {
+  if (step.frame) {
+    const planned = (step.planned || []).map(t => `<li>${escapeHtml(t)}</li>`).join('');
+    return `<div class="check-step-body">
+      <p class="project-brief-cover-note">Bước này đang ở dạng khung để đồng bộ quy trình duyệt; chưa có logic kiểm tra. Dự kiến kiểm tra:</p>
+      <ul class="check-planned">${planned}</ul>
+    </div>`;
   }
-  return `<div class="project-brief-cover">
-    <label class="project-brief-cover-label">Độ phủ hạ tầng
-      <select data-brief-cover aria-label="Chọn loại hạ tầng để xem độ phủ">${opts}</select>
-    </label>
-    ${body}
+  if (checkBusy) return `<div class="check-step-body"><p class="project-brief-cover-note">${escapeHtml(checkBusy)}</p></div>`;
+  const result = checkRun && checkRun.results[step.id];
+  if (!result) return '<div class="check-step-body"><p class="project-brief-cover-note">Chưa có lô đất của đồ án (đang tải hoặc chưa nhập) nên chưa tính được. Đóng rồi mở lại bước để thử lại.</p></div>';
+  const kind = checkKindOf(card.level);
+  const rows = stepCoverRows(step, kind, coverPopArg(card.pop));
+  const select = rows.length
+    ? `<label class="project-brief-cover-label">Xem độ phủ trên bản đồ
+        <select data-brief-cover aria-label="Chọn loại hạ tầng để xem độ phủ">${
+          rows.map(def => `<option value="${escapeHtml(def.key)}"${def.key === coverTypeKey ? ' selected' : ''}>${escapeHtml(def.label)}</option>`).join('')
+        }</select>
+      </label>`
+    : '';
+  let lastRow = '';
+  const items = result.criteria.map(c => {
+    const head = c.rowLabel !== lastRow ? `<div class="check-row-name">${escapeHtml(c.rowLabel)}</div>` : '';
+    lastRow = c.rowLabel;
+    return `${head}<div class="check-crit is-${c.status}">
+      <div class="check-crit-head"><span>${escapeHtml(c.name)}</span>${chipHtml(c.status)}</div>
+      <div class="check-crit-value">${escapeHtml(c.value)}</div>
+      <div class="check-crit-target">Chuẩn: ${escapeHtml(c.target)}</div>
+      ${c.note ? `<div class="check-crit-note">${escapeHtml(c.note)}</div>` : ''}
+    </div>`;
+  }).join('');
+  const note = rows.length
+    ? '<p class="project-brief-cover-note">Xanh nhạt = trong bán kính · đỏ nhạt = ngoài bán kính, đất ở đậm hơn. Ngưỡng 90% / 70% cho độ phủ là ngưỡng tạm của công cụ (QCVN chỉ quy định bán kính). Dân số là ước tính theo mật độ bình quân.</p>'
+    : '';
+  return `<div class="check-step-body">${select}${items}${coverStatsHtml()}${note}</div>`;
+}
+
+function checklistHtml(card) {
+  const results = (checkRun && checkRun.results) || {};
+  const sum = summarizeChecks(results);
+  const summary = `<p class="check-summary" title="Tổng hợp các bước đã kiểm tra">
+      <span class="is-pass">${fmtNum(sum.pass)} Đạt</span>
+      <span class="is-warn">${fmtNum(sum.warn)} Cảnh báo</span>
+      <span class="is-fail">${fmtNum(sum.fail)} Chưa đạt</span>
+      <span class="is-na">${fmtNum(sum.na + sum.pending)} Chưa đánh giá</span>
+    </p>`;
+  let stepNo = 0;
+  const groups = CHECK_GROUPS.map(group => {
+    const steps = CHECK_STEPS.filter(s => s.group === group.key).map(step => {
+      stepNo += 1;
+      const open = step.id === checkStepId;
+      const state = step.frame ? 'frame' : (results[step.id] ? results[step.id].state : 'pending');
+      return `<li class="check-step is-${state === 'pending' ? 'na' : state}${open ? ' is-open' : ''}">
+        <button type="button" class="check-step-btn" data-check-step="${escapeHtml(step.id)}" aria-expanded="${open}">
+          <span class="check-step-no">${stepNo}</span><span class="check-step-name">${escapeHtml(step.label)}</span>${chipHtml(state)}
+        </button>
+        ${open ? stepBodyHtml(step, card) : ''}
+      </li>`;
+    }).join('');
+    return `<h4 class="check-group">${escapeHtml(group.label)}</h4><ol class="check-steps">${steps}</ol>`;
+  }).join('');
+  return `<div class="project-brief-cover project-brief-check">
+    <div class="check-head"><span>Duyệt đồ án theo QCVN</span><button type="button" class="check-all" data-check-all${checkBusy ? ' disabled' : ''}>Kiểm tra tất cả</button></div>
+    ${summary}
+    ${groups}
   </div>`;
 }
 
@@ -296,50 +355,150 @@ function detailBodyHtml(card) {
   return `<div class="project-brief-detail">
     <div class="project-brief-hero"><span>Diện tích quy hoạch</span><strong>${area}</strong></div>
     ${popRows(card.pop || { ht: 0, qh: 0 })}
-    ${coverBlockHtml(card)}
+    ${checklistHtml(card)}
     <div class="project-brief-meters">${metersOf(card).join('')}</div>
     ${dossier}
     ${sddScanBriefHtml()}
   </div>`;
 }
 
-async function applyInfraCover(typeKey) {
-  const name = openName;
-  const token = ++coverSeq;
-  coverTypeKey = String(typeKey || '');
-  if (!coverTypeKey) {
-    coverStats = null;
-    coverBusy = false;
-    clearProjectCover();
-    if (lastCard && lastCard.name === name) render(lastCard);
-    return;
-  }
-  coverBusy = true;
-  coverStats = null;
-  if (lastCard && lastCard.name === name) render(lastCard);
+function tick() {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+function staleCheck(token, name) {
+  return token !== coverSeq || openName !== name;
+}
+
+async function checkContext(name, token) {
   let lots = coverLotsOf(name);
   if (!lots.length) {
     try { await focusProject(name); } catch (e) { /* tải lô lỗi */ }
-    if (token !== coverSeq || openName !== name) return;
+    if (staleCheck(token, name)) return null;
     lots = coverLotsOf(name);
   }
-  const entry = entryOf(name);
   const pop = projectPopulation(name);
-  const types = listCoverTypes(planLevelOf(name), coverPopArg(pop));
-  const label = types.find(t => t.key === coverTypeKey)?.label;
-  const stats = computeProjectCover({
-    boundary: entry?.boundary,
-    lots,
-    typeKey: coverTypeKey,
-    pop,
-    label
-  });
-  if (token !== coverSeq || openName !== name) return;
-  coverBusy = false;
-  coverStats = stats;
-  if (stats) showProjectCover(stats);
+  const kind = checkKindOf(planLevelOf(name));
+  const people = coverPopArg(pop);
+  const planLots = planLotsOf(lots).map(l => (Number(l.area) > 0 ? l : { ...l, area: areaM2(l.geometry) }));
+  if (!planLots.length) {
+    checkRun = null;
+    return null;
+  }
+  const sig = [name, kind, people, planLots.length].join('|');
+  if (!checkRun || checkRun.sig !== sig) {
+    checkRun = { sig, kind, people, pop, entry: entryOf(name), lots: planLots, covers: {}, results: {} };
+  }
+  return checkRun;
+}
+
+async function evalCheckStep(step, run, token, name) {
+  const rows = stepCoverRows(step, run.kind, run.people);
+  for (const def of rows) {
+    if (def.key in run.covers) continue;
+    await tick();
+    if (staleCheck(token, name)) return false;
+    run.covers[def.key] = computeProjectCover({
+      boundary: run.entry?.boundary,
+      lots: run.lots,
+      typeKey: def.key,
+      pop: run.pop,
+      label: def.label
+    });
+  }
+  run.results[step.id] = evaluateStep(step, { kind: run.kind, lots: run.lots, people: run.people, covers: run.covers });
+  return true;
+}
+
+function showCoverOf(typeKey) {
+  coverTypeKey = String(typeKey || '');
+  coverStats = (checkRun && coverTypeKey && checkRun.covers[coverTypeKey]) || null;
+  if (coverStats) showProjectCover(coverStats);
   else clearProjectCover();
-  if (lastCard && lastCard.name === name) render(lastCard);
+}
+
+function rerender() {
+  if (!lastCard || lastCard.name !== openName) return;
+  render(lastCard);
+  const open = document.querySelector('#projectBrief .check-step.is-open');
+  if (open) open.scrollIntoView({ block: 'nearest' });
+}
+
+function closeCheckStep() {
+  coverSeq += 1;
+  checkStepId = '';
+  checkBusy = '';
+  showCoverOf('');
+  rerender();
+}
+
+async function openCheckStep(stepId, { typeKey = '', toggle = true } = {}) {
+  const name = openName;
+  const step = checkStepById(stepId);
+  if (!name || !step) return;
+  if (toggle && checkStepId === stepId && !typeKey) { closeCheckStep(); return; }
+  const token = ++coverSeq;
+  checkStepId = stepId;
+  showCoverOf('');
+  if (step.frame) {
+    checkBusy = '';
+    rerender();
+    return;
+  }
+  checkBusy = 'Đang kiểm tra…';
+  rerender();
+  const run = await checkContext(name, token);
+  if (!run) {
+    if (!staleCheck(token, name)) { checkBusy = ''; rerender(); }
+    return;
+  }
+  if (!(await evalCheckStep(step, run, token, name))) return;
+  checkBusy = '';
+  const rows = stepCoverRows(step, run.kind, run.people);
+  const first = rows.find(def => run.covers[def.key] && run.covers[def.key].facilityCount > 0) || rows[0];
+  showCoverOf(typeKey || (first ? first.key : ''));
+  rerender();
+}
+
+async function runAllChecks() {
+  const name = openName;
+  if (!name || checkBusy) return;
+  const token = ++coverSeq;
+  const keepKey = coverTypeKey;
+  const live = CHECK_STEPS.filter(s => !s.frame);
+  checkBusy = `Đang kiểm tra 0/${live.length}…`;
+  rerender();
+  const run = await checkContext(name, token);
+  if (!run) {
+    if (!staleCheck(token, name)) { checkBusy = ''; rerender(); }
+    return;
+  }
+  for (let i = 0; i < live.length; i += 1) {
+    checkBusy = `Đang kiểm tra ${i + 1}/${live.length}: ${live[i].label}…`;
+    rerender();
+    if (!(await evalCheckStep(live[i], run, token, name))) return;
+  }
+  checkBusy = '';
+  showCoverOf(keepKey);
+  rerender();
+}
+
+/** Mở bước chứa dòng thẩm định `typeKey` và vẽ độ phủ của dòng đó (từ bảng thẩm định hoặc sau khi đổi dữ liệu). */
+function applyInfraCover(typeKey) {
+  const key = String(typeKey || '');
+  if (!key) { closeCheckStep(); return Promise.resolve(); }
+  const step = checkStepOfRow(key, checkKindOf(planLevelOf(openName)));
+  if (!step) return Promise.resolve();
+  return openCheckStep(step.id, { typeKey: key, toggle: false });
+}
+
+/** Dữ liệu đổi (dân số, sổ tay): tính lại bước đang mở. */
+function refreshOpenStep() {
+  const id = checkStepId;
+  const key = coverTypeKey;
+  if (!id) return;
+  checkStepId = '';
+  void openCheckStep(id, { typeKey: key, toggle: false });
 }
 
 function popRows(pop) {
@@ -549,7 +708,8 @@ export function initProjectBrief() {
   el.addEventListener('change', (e) => {
     const sel = e.target.closest('[data-brief-cover]');
     if (!sel) return;
-    void applyInfraCover(sel.value);
+    showCoverOf(sel.value);
+    rerender();
   });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-brief-close]')) {
@@ -557,6 +717,9 @@ export function initProjectBrief() {
       else hide();
       return;
     }
+    const stepBtn = e.target.closest('[data-check-step]');
+    if (stepBtn) { void openCheckStep(stepBtn.getAttribute('data-check-step')); return; }
+    if (e.target.closest('[data-check-all]')) { void runAllChecks(); return; }
     if (e.target.closest('[data-brief-help]')) { toggleDetail(); return; }
     const pdf = e.target.closest('[data-brief-pdf]');
     if (pdf && !pdf.disabled) {
@@ -579,10 +742,9 @@ export function initProjectBrief() {
   document.addEventListener(PROJECT_INFO_EVENT, (e) => show(e.detail));
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
     if (!openName) return;
-    const type = coverTypeKey;
     void (async () => {
       await show(openName, { openDetail: detailOpen });
-      if (type && coverTypeKey === type) void applyInfraCover(type);
+      refreshOpenStep();
     })();
   });
   document.addEventListener('qh:cover-focus', (e) => {
@@ -604,7 +766,9 @@ export function initProjectBrief() {
   document.addEventListener(PROJECT_POP_EVENT, (e) => {
     const peers = inspectPeers();
     if (peers.some(p => p.name === e.detail)) show(peers[0].name);
-    else if (e.detail === openName) show(openName);
+    else if (e.detail === openName) {
+      void show(openName).then(refreshOpenStep);
+    }
   });
   const syncStack = () => syncBriefStack();
   new ResizeObserver(syncStack).observe(el);
