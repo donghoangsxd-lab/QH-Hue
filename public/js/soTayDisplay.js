@@ -2,13 +2,18 @@
  * Nhãn hiển thị đồ án trên map/list/brief = tên sổ tay (sau patches / gán ranh),
  * khóa kỹ thuật vẫn là tenQH trên bucket (không rename).
  * Năm phê duyệt lấy từ hàng bảng tổng hợp (cột Ngày ban hành / year).
+ * Dân số quy hoạch (cột Dân số) dùng cho thẩm định và ước người chưa tiếp cận khi danh mục chưa có số.
  */
+import { parseVnNumber } from './catalogLinkCore.js';
+
 export const SOTAY_DISPLAY_EVENT = 'sotay:display';
 
 /** @type {Map<string, string>} tenQH|slug → tên sổ tay */
 const byMapKey = new Map();
 /** @type {Map<string, number>} tenQH|slug → năm phê duyệt */
 const yearByMapKey = new Map();
+/** @type {Map<string, number>} tenQH|slug → dân số quy hoạch (người) */
+const popByMapKey = new Map();
 
 function keysOf(raw) {
   const s = String(raw || '').trim();
@@ -29,18 +34,23 @@ function yearOfRow(r) {
 export function rebuildSoTayDisplayFromPlanRows(rows) {
   byMapKey.clear();
   yearByMapKey.clear();
+  popByMapKey.clear();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!r?.hasBoundary) continue;
     const key = String(r.zoomKey || r.fullName || '').trim();
     if (!key) continue;
     const ten = String(r.name || '').trim();
     const year = yearOfRow(r);
+    const pop = parseVnNumber(r.danSo);
     const mapKeys = [...keysOf(key), ...keysOf(r.slug), ...keysOf(r.fullName), ...keysOf(r.short)];
     if (ten) {
       for (const k of mapKeys) byMapKey.set(k, ten);
     }
     if (year) {
       for (const k of mapKeys) yearByMapKey.set(k, year);
+    }
+    if (pop > 0) {
+      for (const k of mapKeys) popByMapKey.set(k, pop);
     }
   }
   try {
@@ -74,6 +84,14 @@ export function displayNameOfProject(p) {
     if (hit) return hit;
   }
   return '';
+}
+
+/** Dân số quy hoạch từ sổ tay đã ghép ranh; 0 nếu chưa khớp hoặc cột Dân số trống. */
+export function plannedPopForTenQH(tenQH) {
+  const s = String(tenQH || '').trim();
+  if (!s) return 0;
+  const n = popByMapKey.get(s) || popByMapKey.get(s.toLowerCase()) || 0;
+  return n > 0 ? n : 0;
 }
 
 /** Năm phê duyệt từ bảng tổng hợp (sổ tay); null nếu chưa khớp / thiếu ngày. */

@@ -238,8 +238,14 @@ function briefTools(card, { pdf = true, info = true } = {}) {
     </div>`;
 }
 
+function coverPopArg(pop) {
+  const qh = Number(pop?.qh) || 0;
+  const ht = Number(pop?.ht) || 0;
+  return qh > 0 ? qh : ht;
+}
+
 function coverBlockHtml(card) {
-  const types = listCoverTypes(card.level, card.pop || { ht: 0, qh: 0 });
+  const types = listCoverTypes(card.level, coverPopArg(card.pop));
   if (!types.length) return '';
   const opts = [`<option value="">— Chọn loại —</option>`]
     .concat(types.map(t => {
@@ -252,16 +258,20 @@ function coverBlockHtml(card) {
     body = '<p class="project-brief-cover-note">Đang tính độ phủ…</p>';
   } else if (coverTypeKey && coverStats) {
     const pct = coverStats.housingCoverPct != null ? `${fmtNum(coverStats.housingCoverPct)}%` : '—';
-    const people = coverStats.peopleUnserved != null
-      ? `${fmtNum(coverStats.peopleUnserved)}<small>người</small>`
-      : '—';
+    const haTxt = (ha) => (ha == null ? '—' : `${HA.format(ha)}<small>ha</small>`);
+    const dens = coverStats.densityHa == null ? '—' : `${HA.format(coverStats.densityHa)}<small>người/ha</small>`;
+    const popTxt = (n) => (n == null ? '—' : `${fmtNum(n)}<small>người</small>`);
     body = `<div class="project-brief-cover-stats">
       <div title="Số lô đất loại đã chọn trong đồ án"><span>Cơ sở</span><b>${fmtNum(coverStats.facilityCount)}</b></div>
       <div title="Bán kính phục vụ theo QCVN"><span>Bán kính</span><b>${fmtNum(coverStats.radiusM)}&nbsp;m</b></div>
       <div title="Diện tích đất ở nằm trong bán kính / tổng đất ở"><span>Đất ở được phủ</span><b>${pct}</b></div>
-      <div title="Dân số đồ án ÷ diện tích đất ở × đất ở ngoài bán kính"><span>Ước chưa tiếp cận</span><b>${people}</b></div>
+      <div title="Dân số quy hoạch chia tổng diện tích đất ở"><span>Mật độ bình quân</span><b>${dens}</b></div>
+      <div title="Đất ở nằm trong bán kính phục vụ"><span>Đất ở trong bán kính</span><b>${haTxt(coverStats.coveredHa)}</b></div>
+      <div title="Đất ở nằm ngoài bán kính phục vụ"><span>Đất ở ngoài bán kính</span><b>${haTxt(coverStats.gapHa)}</b></div>
+      <div title="Ước tính: mật độ bình quân × đất ở trong bán kính"><span>Dân số được phục vụ</span><b>${popTxt(coverStats.peopleServed)}<small>ước tính</small></b></div>
+      <div title="Ước tính: mật độ bình quân × đất ở ngoài bán kính"><span>Dân số chưa được phục vụ</span><b>${popTxt(coverStats.peopleUnserved)}<small>ước tính</small></b></div>
     </div>
-    <p class="project-brief-cover-note">Xanh = trong bán kính · Đỏ = ngoài bán kính (cắt theo ranh). Dân số ước trên đất ở.</p>`;
+    <p class="project-brief-cover-note">Xanh nhạt = trong bán kính · đỏ nhạt = ngoài bán kính. Đất ở đậm hơn. Dân số là ước tính theo mật độ bình quân.</p>`;
   } else if (coverTypeKey) {
     body = '<p class="project-brief-cover-note">Không tính được (thiếu ranh, lô hoặc dân số).</p>';
   }
@@ -315,7 +325,7 @@ async function applyInfraCover(typeKey) {
   }
   const entry = entryOf(name);
   const pop = projectPopulation(name);
-  const types = listCoverTypes(planLevelOf(name), pop);
+  const types = listCoverTypes(planLevelOf(name), coverPopArg(pop));
   const label = types.find(t => t.key === coverTypeKey)?.label;
   const stats = computeProjectCover({
     boundary: entry?.boundary,
@@ -568,7 +578,16 @@ export function initProjectBrief() {
   });
   document.addEventListener(PROJECT_INFO_EVENT, (e) => show(e.detail));
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
-    if (openName) void show(openName, { openDetail: detailOpen });
+    if (!openName) return;
+    const type = coverTypeKey;
+    void (async () => {
+      await show(openName, { openDetail: detailOpen });
+      if (type && coverTypeKey === type) void applyInfraCover(type);
+    })();
+  });
+  document.addEventListener('qh:cover-focus', (e) => {
+    if (!openName) return;
+    void applyInfraCover(String(e.detail || ''));
   });
   document.addEventListener(LEVEL_EVENT, () => {
     if (openName !== QHC2045.short) return;
