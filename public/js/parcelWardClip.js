@@ -100,6 +100,52 @@ export function lngLatToTileLocal(lng, lat, z, tileX, tileY, extent) {
   return [(wx - tileX) * extent, (wy - tileY) * extent];
 }
 
+/** Bước sang tile kề khi bbox mảnh thửa (pixel tile, trục y xuống) tràn khỏi [0, extent]. */
+export function parcelEdgeHops(bbox, extent) {
+  if (!bbox) return [];
+  const left = bbox[0] < 0;
+  const right = bbox[2] > extent;
+  const up = bbox[1] < 0;
+  const down = bbox[3] > extent;
+  const hops = [];
+  if (left) hops.push([-1, 0]);
+  if (right) hops.push([1, 0]);
+  if (up) hops.push([0, -1]);
+  if (down) hops.push([0, 1]);
+  if (left && up) hops.push([-1, -1]);
+  if (right && up) hops.push([1, -1]);
+  if (left && down) hops.push([-1, 1]);
+  if (right && down) hops.push([1, 1]);
+  return hops;
+}
+
+/**
+ * Mọi tile còn mảnh thửa, đi tiếp qua mép của từng mảnh (không dừng sau một vòng).
+ * tiles: Map "x/y" → [{ bbox }]. Trả về khóa theo thứ tự mở.
+ */
+export function walkParcelTiles(startX, startY, tiles, extent, limit = 80) {
+  const startKey = `${startX}/${startY}`;
+  const seen = new Set([startKey]);
+  const order = [startKey];
+  let frontier = (tiles.get(startKey) || []).map((ft) => ({ x: startX, y: startY, bbox: ft.bbox }));
+  while (frontier.length && seen.size < limit) {
+    const next = [];
+    for (const piece of frontier) {
+      for (const [dx, dy] of parcelEdgeHops(piece.bbox, extent)) {
+        const x = piece.x + dx;
+        const y = piece.y + dy;
+        const key = `${x}/${y}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        order.push(key);
+        for (const ft of tiles.get(key) || []) next.push({ x, y, bbox: ft.bbox });
+      }
+    }
+    frontier = next;
+  }
+  return order;
+}
+
 export function tileLocalToLngLat(z, tileX, tileY, extent, px, py) {
   const n = 2 ** z;
   const lng = ((tileX + px / extent) / n) * 360 - 180;

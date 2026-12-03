@@ -11,7 +11,7 @@
 // Droplist Hệ thống đô thị giữ popup tại thửa.
 import { map, WARD_BOUNDS_EVENT, openLotPopup, wardNameAt } from './mapEngine.js';
 import { state } from './state.js';
-import { CITY_SCOPE, boundsOverlap, lngLatToTileLocal, pointInClip, tileBounds, wardClipFor } from './parcelWardClip.js';
+import { CITY_SCOPE, boundsOverlap, lngLatToTileLocal, parcelEdgeHops, pointInClip, tileBounds, wardClipFor } from './parcelWardClip.js';
 import { trackWork, watchTiles } from './loadProgress.js';
 import { MAP_MAX_ZOOM } from './basemap.js';
 import { planMap, getViewMode, isSplitOn, setViewMode } from './planMap.js';
@@ -410,17 +410,43 @@ function ringsToPolygons(rings, conv) {
 
 const sameParcel = (a, b) => a.m === b.m && a.t === b.t && a.s === b.s;
 
-// Thửa vắt qua mép tile bị cắt theo tile: gom mảnh cùng thửa ở các tile kề rồi hợp lại để viền đúng hình
+// Thửa vắt nhiều tile bị cắt theo từng ô. Đi tiếp qua mép của mọi mảnh (một vòng chỉ thấy ô kề điểm bấm).
+const PARCEL_TILE_CAP = 80;
 async function parcelShape(hit, z, x, y) {
   const ext = hit.extent;
-  const pieces = [{ ft: hit, x, y }];
-  const dxs = [0, ...(hit.bbox[0] < 0 ? [-1] : []), ...(hit.bbox[2] > ext ? [1] : [])];
-  const dys = [0, ...(hit.bbox[1] < 0 ? [-1] : []), ...(hit.bbox[3] > ext ? [1] : [])];
-  const around = dxs.flatMap((dx) => dys.map((dy) => [dx, dy])).filter(([dx, dy]) => dx || dy);
-  const lists = await Promise.all(around.map(([dx, dy]) => loadTile(z, x + dx, y + dy).catch(() => [])));
-  lists.forEach((feats, i) => feats.filter((ft) => sameParcel(ft.props, hit.props))
-    .forEach((ft) => pieces.push({ ft, x: x + around[i][0], y: y + around[i][1] })));
-  const polys = pieces.flatMap((p) => ringsToPolygons(p.ft.rings, toLngLat(z, p.x, p.y, ext)));
+  const seen = new Set([`${x}/${y}`]);
+  const home = await loadTile(z, x, y).catch(() => []);
+  const pieces = home.filter((ft) => sameParcel(ft.props, hit.props)).map((ft) => ({ ft, x, y }));
+  if (!pieces.length) pieces.push({ ft: hit, x, y });
+  let frontier = pieces.slice();
+  while (frontier.length && seen.size < PARCEL_TILE_CAP) {
+    const jobs = [];
+    for (const piece of frontier) {
+      for (const [dx, dy] of parcelEdgeHops(piece.ft.bbox, ext)) {
+        const nx = piece.x + dx;
+        const ny = piece.y + dy;
+        const key = `${nx}/${ny}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        jobs.push({ x: nx, y: ny });
+      }
+    }
+    if (!jobs.length) break;
+    const found = [];
+    const lists = await Promise.all(jobs.map(async (job) => ({
+      job, list: await loadTile(z, job.x, job.y).catch(() => [])
+    })));
+    for (const { job, list } of lists) {
+      for (const ft of list) {
+        if (!sameParcel(ft.props, hit.props)) continue;
+        const piece = { ft, x: job.x, y: job.y };
+        pieces.push(piece);
+        found.push(piece);
+      }
+    }
+    frontier = found;
+  }
+  const polys = pieces.flatMap((p) => ringsToPolygons(p.ft.rings, toLngLat(z, p.x, p.y, p.ft.extent || ext)));
   const shape = { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: polys } };
   if (pieces.length < 2 || typeof turf === 'undefined') return shape;
   try {

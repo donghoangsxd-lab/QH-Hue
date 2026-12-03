@@ -11,7 +11,7 @@ import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
-import { MIX_NOISE_PCT, presentLandMix } from './planMix.js';
+import { MIX_NOISE_PCT, balanceParcelMix } from './planMix.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -436,7 +436,7 @@ function mixEntries(res, noneLabel, noneSub = '') {
       area: res.none.area, pct: res.none.pct, lots: null, sub: noneSub
     });
   }
-  return presentLandMix(slices);
+  return balanceParcelMix(slices, res.area, noneLabel);
 }
 
 function landMarksHtml(color, pattern) {

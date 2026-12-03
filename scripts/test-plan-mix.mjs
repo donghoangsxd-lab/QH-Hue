@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MIX_NOISE_PCT, presentLandMix } from '../public/js/planMix.js';
+import { MIX_NOISE_PCT, presentLandMix, balanceParcelMix } from '../public/js/planMix.js';
 
 assert.equal(MIX_NOISE_PCT, 1);
 
@@ -35,8 +35,22 @@ assert.equal(noise.length, 2);
 assert.ok(Math.abs(noise.reduce((n, s) => n + s.pct, 0) - 100) < 1e-6);
 assert.equal(noise[0].rawPct, 0.4);
 
+const total = 1000;
+const balanced = balanceParcelMix([
+  { key: 'A', label: 'A', area: 600, pct: 60 },
+  { key: 'B', label: 'B', area: 8, pct: 0.8 },
+  { key: '__none', label: 'Ngoài các vùng chức năng', area: 392, pct: 39.2 }
+], total);
+assert.equal(balanced.find(s => s.key === 'B'), undefined);
+const none = balanced.find(s => s.key === '__none');
+assert.equal(none.area, 400);
+assert.equal(none.pct, 40);
+assert.equal(balanced.find(s => s.key === 'A').pct, 60);
+assert.ok(Math.abs(balanced.reduce((n, s) => n + s.area, 0) - total) < 1e-6);
+assert.ok(Math.abs(balanced.reduce((n, s) => n + s.pct, 0) - 100) < 1e-6);
+
 const src = fs.readFileSync(new URL('../public/js/planLandStats.js', import.meta.url), 'utf8');
-assert.match(src, /presentLandMix/);
+assert.match(src, /balanceParcelMix\(slices, res\.area, noneLabel\)/);
 assert.match(src, /MIX_NOISE_PCT/);
 assert.match(src, /audibleParts/);
 assert.match(src, /planLotsTable\(res\.parts, res\.area, !!opts\.areaQhc\)/);
