@@ -3,7 +3,7 @@
 import { map } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { cachedLots } from './projectFiles.js';
-import { reviewRowsFor, REVIEW_ROWS, coverPatternOf, coverPeopleSplit } from './projectReviewCore.js';
+import { reviewRowsFor, REVIEW_ROWS, COVER_TYPE_PATTERNS, coverPatternOf, coverPeopleSplit } from './projectReviewCore.js';
 import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
 
@@ -15,24 +15,6 @@ const OUT_STYLE = { color: '#e53935', weight: 1.25, opacity: 1, fillColor: '#e53
 const ZONE_IN = { stroke: false, fillColor: '#00c853', fillOpacity: 0.5 };
 const ZONE_OUT = { stroke: false, fillColor: '#e53935', fillOpacity: 0.5 };
 const ZONE_EDGE = { color: '#ffffff', weight: 3, opacity: 1, fill: false, dashArray: '10 6' };
-
-/** Khóa thẩm định → khóa TT16 trên lô */
-const TYPE_PATTERNS = {
-  '3-MN': ['3-MN'],
-  '4-TH': ['4-TH'],
-  '5-THCS': ['5-THCS'],
-  THPT: ['6-THPT'],
-  YT_DT: ['7-YT'],
-  YT_DV: ['7-YT'],
-  VH_DT: ['8-VH', 'TDTT'],
-  VH_DV: ['8-VH', 'TDTT'],
-  TM_DT: ['9-TM'],
-  TM_DV: ['9-TM'],
-  CV_DT: ['1-CV'],
-  CV_DV: ['1-CV'],
-  BDX_DT: ['2-BDX'],
-  BDX_DV: ['2-BDX']
-};
 
 const HOUSING_PATTERNS = new Set(['O-NO', 'O-HH', 'O-LX']);
 const ROW_BY_KEY = Object.fromEntries(REVIEW_ROWS.map(r => [r.key, r]));
@@ -153,7 +135,7 @@ function reviewKindOf(level) {
 /** Options droplist: dòng thẩm định có bán kính, bỏ sumOf / radius 0. */
 export function listCoverTypes(kind, pop) {
   return reviewRowsFor(reviewKindOf(kind), pop)
-    .filter(r => !r.sumOf && Number(r.radius) > 0)
+    .filter(r => !r.sumOf && (Number(r.radius) > 0 || r.key === 'CV_DT'))
     .map(r => ({ key: r.key, label: r.label, radius: r.radius }));
 }
 
@@ -163,7 +145,7 @@ export function listCoverTypes(kind, pop) {
  */
 export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   if (!boundary || !typeKey || typeof turf === 'undefined') return null;
-  const patterns = TYPE_PATTERNS[typeKey];
+  const patterns = COVER_TYPE_PATTERNS[typeKey];
   if (!patterns?.length) return null;
   const want = new Set(patterns);
   const row = ROW_BY_KEY[typeKey];
