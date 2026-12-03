@@ -160,15 +160,13 @@ export async function parcelQhctHtml(geometry, recorded, place) {
   });
   const res = await analyzeParcelPlan(geometry, { level: 'QHCT', includeHidden: true, extras });
   await annotateCompliance('QHCT', geometry, res.parts);
-  const slip = place === 'measure' || place === 'invest' || place === 'lot' ? '' : ' Sai số ranh khoảng 0,5 m.';
   return {
     html: parcelPlanHtml(res, recorded, {
       title: 'Thông tin quy hoạch:',
       noneLabel: 'Chưa có lô QHCT',
       empty: `${w.it} chưa nằm trong lô QHCT 1/500 (lô tĩnh hoặc đồ án đã nạp).`,
       place,
-      compact: place !== 'measure',
-      note: `Cắt hình học ${w.cut} với lô QHCT 1/500, kể cả khi lớp QHCT hoặc đồ án đang tắt. Đồ án nhập giữ phần chồng lên lô tĩnh.${slip}`
+      compact: place !== 'measure'
     }),
     shapes: res.shapes
   };

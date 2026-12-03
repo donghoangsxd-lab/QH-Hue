@@ -1379,8 +1379,7 @@ async function parcelVisionHtml(geometry, recorded, place) {
       empty: `${w.it} nằm ngoài các vùng của sơ đồ tổ chức không gian 1/25.000.`, partsHead: 'Vùng chức năng và định hướng',
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `${QHC2045.short} · Sơ đồ tổ chức không gian 1/25.000 · ${QHC2045.status}. Đối chiếu cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };
@@ -1438,8 +1437,7 @@ async function parcelLandHtml(geometry, recorded, place) {
       extra: tv ? [['Tiểu vùng', `${tv.tv} · ${tv.ten}`]] : [],
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `Mọi đồ án QHC 1/10.000 đã nhập và lô vùng lõi ${QHC2045.short}. Đồ án phạm vi nhỏ hơn được ưu tiên; phần còn lại lấy lô vùng lõi. Gồm mọi giai đoạn, kể cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };

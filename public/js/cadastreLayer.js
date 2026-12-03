@@ -876,18 +876,11 @@ function drawHighlight(shape, targetMap, tipHtml) {
   return bounds;
 }
 
-const QHPK_NOTE = 'Cắt hình học thửa với lô các đồ án QHPK 1/2.000 đã nạp, kể cả khi lớp QHPK hoặc đồ án đang tắt. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn. Hình thửa từ tile địa chính (sai số ranh khoảng 0,5 m) nên có thể lệch nhẹ so với diện tích hồ sơ.';
-
 function planPage(id, geometry, recorded, place) {
   const w = planPlace(place);
   if (id === 'qh756') return parcelQh756Html(geometry, recorded, place);
   if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, place);
   if (id === 'qhct') return parcelQhctHtml(geometry, recorded, place);
-  const note = place === 'lot'
-    ? 'Phạm vi là cả ô đất quy hoạch đang chọn, không cắt theo thửa địa chính. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn.'
-    : place === 'measure'
-    ? `Cắt hình học ${w.cut} với lô các đồ án QHPK 1/2.000 đã nạp, kể cả khi lớp QHPK hoặc đồ án đang tắt. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn.`
-    : QHPK_NOTE;
   return analyzeParcelPlan(geometry, { level: 'QHPK', includeHidden: true }).then(async res => {
     await annotateCompliance('QHPK', geometry, res.parts);
     return {
@@ -896,7 +889,6 @@ function planPage(id, geometry, recorded, place) {
         noneLabel: 'Đất khác',
         empty: `${w.it} chưa nằm trong lô QHPK 1/2.000 đã nạp.`,
         place,
-        note,
         compact: place !== 'measure'
       }),
       shapes: res.shapes

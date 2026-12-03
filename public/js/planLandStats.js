@@ -661,7 +661,6 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
   const noneLabel = opts.noneLabel || 'Chưa có lô quy hoạch';
   const empty = opts.empty || `${w.it} chưa nằm trong lô quy hoạch của đồ án nào đã nhập.`;
-  const note = opts.note || `Cắt hình học ${w.cut} với ranh lô; hình thửa từ tile địa chính (sai số ranh khoảng 0,5 m) nên có thể lệch nhẹ so với diện tích hồ sơ. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn; đồ án đang ẩn không tính.`;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
   if (compact) {
     // Tiêu đề «Thông tin quy hoạch:» + 4 tab nằm ngoài .cad-page; bảng thành phần đất trước, pie sau.
@@ -674,13 +673,12 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
     return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}</div>`;
   }
   const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc) + extra;
-  const foot = `<div class="pp-sub" title="${escapeHtml(note)}">${escapeHtml(note)}</div>`;
-  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${foot}</div>`;
+  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div></div>`;
   const groups = schemeGroups(res.parts);
   const slices = mixEntries(res, noneLabel);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
-    ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${foot}
+    ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}
   </div>`;
 }
 
@@ -709,12 +707,11 @@ export function parcelZonesHtml(res, recorded, opts) {
   const head = `<div class="pls-head">${escapeHtml(title)}</div>
     <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${amt(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
     <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
-  const note = opts.note ? `<div class="pp-sub" title="${escapeHtml(opts.note)}">${escapeHtml(opts.note)}</div>` : '';
-  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${note}</div>`;
+  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div></div>`;
   const groups = schemeGroups(res.parts);
   const slices = mixEntries(res, opts.none);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
-    ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}${note}
+    ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}
   </div>`;
 }

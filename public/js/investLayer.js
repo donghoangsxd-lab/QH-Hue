@@ -1720,11 +1720,6 @@ function tabsBar(current) {
   return `<div class="cad-tabs" role="tablist" aria-label="Quy hoạch trong ranh dự án">${tabs}</div>`;
 }
 
-function qhpkNote() {
-  const w = planPlace('invest');
-  return `Cắt hình học ${w.cut} với lô các đồ án QHPK 1/2.000 đã nạp, kể cả khi lớp QHPK hoặc đồ án đang tắt. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn.`;
-}
-
 function planPage(id, geometry, recorded) {
   const w = planPlace('invest');
   if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, 'invest');
@@ -1735,8 +1730,7 @@ function planPage(id, geometry, recorded) {
       noneLabel: 'Đất khác',
       empty: `${w.it} chưa nằm trong lô QHPK 1/2.000 đã nạp.`,
       place: 'invest',
-      compact: true,
-      note: qhpkNote()
+      compact: true
     }),
     shapes: res.shapes
   }));
