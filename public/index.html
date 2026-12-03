@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261203b">
+  <link rel="stylesheet" href="css/style.css?v=20261203c">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -958,6 +958,11 @@
             <div class="legend-find">
             <input type="search" id="legendSearch" class="project-search" placeholder="Tìm loại đất, tên layer CAD..." aria-label="Tìm ký hiệu sử dụng đất">
             <button type="button" class="layer-eye-btn" id="btnLegendFold" aria-pressed="false" title="Thu gọn mọi nhóm" aria-label="Thu gọn / mở mọi nhóm ký hiệu"><svg class="ico"><use href="#i-chevs-down"/></svg></button>
+            </div>
+            <div id="coverLegend" class="cover-legend" hidden>
+              <div class="legend-sub" id="coverLegendTitle">Độ phủ trên đất ở</div>
+              <div class="tt16-row"><i class="cover-swatch is-in"></i><span>Trong bán kính phục vụ</span></div>
+              <div class="tt16-row"><i class="cover-swatch is-out"></i><span>Ngoài bán kính phục vụ</span></div>
             </div>
             <div class="tt16-legend" id="parcelLegend"></div>
             <div class="tt16-legend road-net" id="roadNet25" data-legend-pane="QHC25" hidden></div>
@@ -2089,6 +2094,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261203b"></script>
+  <script type="module" src="./js/app.js?v=20261203c"></script>
 </body>
 </html>

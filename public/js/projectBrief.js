@@ -267,7 +267,7 @@ function coverBlockHtml(card) {
       <div title="Diện tích đất ở nằm trong bán kính / tổng đất ở"><span>Đất ở được phủ</span><b>${pct}</b></div>
       <div title="Dân số đồ án ÷ diện tích đất ở × đất ở ngoài bán kính"><span>Ước chưa tiếp cận</span><b>${people}</b></div>
     </div>
-    <p class="project-brief-cover-note">Xanh = trong bán kính · Đỏ = ngoài bán kính (cắt theo ranh). Dân số ước trên đất ở.</p>`;
+    <p class="project-brief-cover-note">Xanh = đất ở trong bán kính · Đỏ = đất ở ngoài bán kính. Phần không phải đất ở không tô.</p>`;
   } else if (coverTypeKey) {
     body = '<p class="project-brief-cover-note">Không tính được (thiếu ranh, lô hoặc dân số).</p>';
   }

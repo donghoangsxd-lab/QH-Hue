@@ -610,6 +610,24 @@ body.compare-on .map-title {
   font-weight: 600;
   color: var(--text-muted);
 }
+.cover-legend {
+  margin: 0 0 8px;
+  padding: 6px 8px 4px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.cover-legend .tt16-row { margin: 2px 0; }
+.cover-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  border-radius: 2px;
+  box-sizing: border-box;
+  flex: none;
+}
+.cover-swatch.is-in { background: rgba(22, 163, 74, 0.82); border: 3px solid #052e16; }
+.cover-swatch.is-out { background: rgba(220, 38, 38, 0.78); border: 3px solid #450a0a; }
 .project-brief-cover-note {
   margin: 4px 0 0;
   font-size: var(--fs-xs);

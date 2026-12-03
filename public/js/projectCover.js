@@ -8,9 +8,10 @@ import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
 
 const COVER_PANE = 'projectCoverPane';
-const COVER_Z = 450;
-const GREEN = { color: '#16a34a', weight: 1, opacity: 0.85, fillColor: '#22c55e', fillOpacity: 0.35 };
-const RED = { color: '#dc2626', weight: 1, opacity: 0.85, fillColor: '#ef4444', fillOpacity: 0.32 };
+// Trên lô đất (z 440) và quầng (z 445), dưới mask ngoài ranh (z 620).
+const COVER_Z = 520;
+const IN_STYLE = { color: '#052e16', weight: 3, opacity: 1, fillColor: '#16a34a', fillOpacity: 0.82 };
+const OUT_STYLE = { color: '#450a0a', weight: 3, opacity: 1, fillColor: '#dc2626', fillOpacity: 0.78 };
 
 /** Khóa thẩm định → khóa TT16 trên lô */
 const TYPE_PATTERNS = {
@@ -178,11 +179,20 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   let housingM2 = 0;
   let gapHousingM2 = 0;
   let coveredHousingM2 = 0;
+  let housingCoveredGeom = null;
+  let housingGapGeom = null;
   if (housingUnion) {
     try { housingM2 = turf.area(housingUnion); } catch (e) { housingM2 = 0; }
     if (coveredGeom) {
       const hit = polyPair('intersect', housingUnion, feat(coveredGeom));
-      coveredHousingM2 = hit ? turf.area(hit) : 0;
+      housingCoveredGeom = hit ? geomOf(hit) : null;
+      try { coveredHousingM2 = hit ? turf.area(hit) : 0; } catch (e) { coveredHousingM2 = 0; }
+    }
+    if (gapGeom) {
+      const miss = polyPair('intersect', housingUnion, feat(gapGeom));
+      housingGapGeom = miss ? geomOf(miss) : null;
+    } else if (!coveredGeom) {
+      housingGapGeom = geomOf(housingUnion);
     }
     gapHousingM2 = Math.max(0, housingM2 - coveredHousingM2);
   }
@@ -198,6 +208,8 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   return {
     coveredGeom,
     gapGeom,
+    housingCoveredGeom,
+    housingGapGeom,
     housingM2,
     gapHousingM2,
     coveredHousingM2,
@@ -213,12 +225,18 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
 
 function ensurePane(m) {
   let pane = m.getPane(COVER_PANE);
-  if (!pane) {
-    pane = m.createPane(COVER_PANE);
-    pane.style.zIndex = String(COVER_Z);
-    pane.style.pointerEvents = 'none';
-  }
+  if (!pane) pane = m.createPane(COVER_PANE);
+  pane.style.zIndex = String(COVER_Z);
+  pane.style.pointerEvents = 'none';
   return pane;
+}
+
+function syncCoverLegend(on, label) {
+  const el = document.getElementById('coverLegend');
+  if (!el) return;
+  el.hidden = !on;
+  const title = document.getElementById('coverLegendTitle');
+  if (title) title.textContent = label ? `Độ phủ trên đất ở · ${label}` : 'Độ phủ trên đất ở';
 }
 
 function paintGeom(group, geom, style) {
@@ -236,14 +254,18 @@ function paintGeom(group, geom, style) {
 export function showProjectCover(result) {
   clearProjectCover();
   if (!result) return;
+  const onHousing = result.housingCoveredGeom || result.housingGapGeom;
+  const gap = onHousing ? result.housingGapGeom : result.gapGeom;
+  const covered = onHousing ? result.housingCoveredGeom : result.coveredGeom;
   shownMaps().forEach(m => {
     ensurePane(m);
     const group = L.featureGroup();
-    paintGeom(group, result.gapGeom, RED);
-    paintGeom(group, result.coveredGeom, GREEN);
+    paintGeom(group, gap, OUT_STYLE);
+    paintGeom(group, covered, IN_STYLE);
     group.addTo(m);
     coverLayers.set(m, group);
   });
+  syncCoverLegend(true, result.label);
 }
 
 /** Gỡ overlay độ phủ trên mọi bản đồ. */
@@ -255,6 +277,7 @@ export function clearProjectCover() {
     } catch (e) { /* đã gỡ */ }
   });
   coverLayers.clear();
+  syncCoverLegend(false);
 }
 
 /** Lô đã cache của đồ án (HT+QH có geometry). */
