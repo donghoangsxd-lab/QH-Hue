@@ -439,6 +439,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       wards,
       scale: LEVEL_SCALE[level] || level || '',
       level,
+      loai: item.loai || '',
       year: planYearOf(item.ngay),
       areaHa: item.dienTichHa,
       areaText: areaTextOf(item),
@@ -497,6 +498,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       wards,
       scale: LEVEL_SCALE[level] || level || '',
       level,
+      loai: '',
       year: null,
       areaHa: ha,
       areaText: formatHa(ha),
@@ -647,29 +649,112 @@ export function investRowsFromItems(items) {
   }).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
-export function filterCatalogRows(rows, { query = '', level = '', status = '', ward = '' } = {}) {
+/** Giá trị droplist «Chưa gán phường»: đồ án không gán được vào 40 phường/xã. */
+export const NO_WARD_FILTER = '__none__';
+
+/** «Từ năm» / «Đến năm» → khoảng năm; rỗng hoặc không hợp lệ = không giới hạn. */
+export function yearRangeOf(yearFrom, yearTo) {
+  const a = Number(yearFrom);
+  const b = Number(yearTo);
+  return {
+    from: Number.isFinite(a) && a > 0 ? a : null,
+    to: Number.isFinite(b) && b > 0 ? b : null
+  };
+}
+
+function yearInRange(y, range) {
+  if (!range.from && !range.to) return true;
+  if (!Number.isFinite(y)) return false;
+  if (range.from && y < range.from) return false;
+  if (range.to && y > range.to) return false;
+  return true;
+}
+
+/** Năm có trong sổ tay (đồ án cha và ĐCCB con), để đổ droplist «Từ năm» / «Đến năm». */
+export function catalogYearOptions(rows) {
+  const years = new Set();
+  for (const r of rows || []) {
+    if (Number.isFinite(r.year)) years.add(r.year);
+    for (const c of Array.isArray(r.children) ? r.children : []) {
+      const y = planYearOf(c.ngay);
+      if (y) years.add(y);
+    }
+  }
+  return [...years].sort((a, b) => a - b);
+}
+
+export function filterCatalogRows(rows, {
+  query = '', level = '', status = '', ward = '', yearFrom = '', yearTo = ''
+} = {}) {
   const q = String(query || '').trim().toLowerCase();
   const lv = String(level || '').trim();
   const st = String(status || '').trim();
   const wd = String(ward || '').trim();
-  const filtered = (rows || []).filter(r => {
-    if (lv && r.level !== lv) return false;
-    if (st && r.status !== st) return false;
-    if (wd) {
-      const list = Array.isArray(r.wards) ? r.wards : [];
-      if (!list.includes(wd) && matchCatalogWard(r.ward) !== wd) return false;
+  const range = yearRangeOf(yearFrom, yearTo);
+  const ranged = !!(range.from || range.to);
+  const out = [];
+  for (const r0 of rows || []) {
+    if (lv && r0.level !== lv) continue;
+    if (st && r0.status !== st) continue;
+    if (wd === NO_WARD_FILTER) {
+      if ((Array.isArray(r0.wards) && r0.wards.length) || matchCatalogWard(r0.ward)) continue;
+    } else if (wd) {
+      const list = Array.isArray(r0.wards) ? r0.wards : [];
+      if (!list.includes(wd) && matchCatalogWard(r0.ward) !== wd) continue;
     }
-    if (!q) return true;
-    const kids = Array.isArray(r.children)
-      ? r.children.map((c) => `${c.ten} ${c.quyetDinh} ${c.ngay} ${c.coQuan}`).join(' ')
-      : '';
-    const blob = `${r.maDoAn} ${r.name} ${r.fullName} ${r.ward} ${r.scale} ${r.statusLabel} ${r.note} ${r.quyetDinh || ''} ${r.ngay || ''} ${r.coQuan || ''} ${r.danSo || ''} ${kids}`.toLowerCase();
-    return blob.includes(q);
-  });
-  if (filtered.some((r) => r.source === 'plan' || LEVEL_KEYS.includes(r.level))) {
-    return sortPlanRows(filtered.slice());
+    // Khoảng năm: đồ án cha theo ngày phê duyệt, ĐCCB con theo ngày ĐCCB.
+    // Cha ngoài kỳ vẫn hiện nếu có ĐCCB trong kỳ (rangeHit = false).
+    let r = r0;
+    if (ranged) {
+      const parentHit = yearInRange(r0.year, range);
+      const kids = (Array.isArray(r0.children) ? r0.children : [])
+        .filter((c) => yearInRange(planYearOf(c.ngay), range));
+      if (!parentHit && !kids.length) continue;
+      r = {
+        ...r0,
+        rangeHit: parentHit,
+        children: kids,
+        soDccb: kids.filter((c) => c.loaiDong === 'dccb').length
+      };
+    }
+    if (q) {
+      const kids = Array.isArray(r.children)
+        ? r.children.map((c) => `${c.ten} ${c.quyetDinh} ${c.ngay} ${c.coQuan}`).join(' ')
+        : '';
+      const blob = `${r.maDoAn} ${r.name} ${r.fullName} ${r.ward} ${r.scale} ${r.statusLabel} ${r.note} ${r.quyetDinh || ''} ${r.ngay || ''} ${r.coQuan || ''} ${r.danSo || ''} ${kids}`.toLowerCase();
+      if (!blob.includes(q)) continue;
+    }
+    out.push(r);
   }
-  return filtered;
+  if (out.some((r) => r.source === 'plan' || LEVEL_KEYS.includes(r.level))) {
+    return sortPlanRows(out);
+  }
+  return out;
+}
+
+/**
+ * Dải thống kê dưới thanh lọc (bảng B), chỉ đếm dòng đã qua bộ lọc:
+ * đồ án trong kỳ, số ĐCCB, năm có nhiều đồ án nhất, đồ án chưa gán phường.
+ */
+export function catalogQueryStats(rows) {
+  const inScope = (rows || []).filter((r) => r && r.rangeHit !== false);
+  const byYear = new Map();
+  let unassigned = 0;
+  for (const r of inScope) {
+    if (!(Array.isArray(r.wards) && r.wards.length) && !matchCatalogWard(r.ward)) unassigned += 1;
+    if (Number.isFinite(r.year)) byYear.set(r.year, (byYear.get(r.year) || 0) + 1);
+  }
+  let dccb = 0;
+  for (const r of rows || []) {
+    for (const c of Array.isArray(r.children) ? r.children : []) {
+      if (c.loaiDong === 'dccb') dccb += 1;
+    }
+  }
+  const peakCount = byYear.size ? Math.max(...byYear.values()) : 0;
+  const peakYears = peakCount
+    ? [...byYear.entries()].filter(([, n]) => n === peakCount).map(([y]) => y).sort((a, b) => a - b)
+    : [];
+  return { approvals: inScope.length, dccb, unassigned, peakYears, peakCount };
 }
 
 export function catalogFilterOptions(source) {

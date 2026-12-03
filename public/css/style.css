@@ -11043,6 +11043,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   white-space: nowrap;
 }
 .pd-btn:hover { background: rgba(51, 65, 85, 0.95); color: var(--text-strong); }
+.pd-btn[hidden] { display: none !important; }
 .pd-btn .ico { width: 14px; height: 14px; }
 .pd-btn-accent {
   border-color: rgba(var(--cyan-rgb), 0.48);

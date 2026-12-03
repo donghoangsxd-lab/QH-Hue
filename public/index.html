@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261203l">
+  <link rel="stylesheet" href="css/style.css?v=20261203m">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -1736,7 +1736,10 @@
             <select id="catalogFilter" class="catalog-filter" aria-label="Lọc theo cấp"></select>
             <select id="catalogStatusFilter" class="catalog-filter" aria-label="Lọc theo trạng thái" hidden></select>
             <select id="catalogWardFilter" class="catalog-filter" aria-label="Lọc theo phường xã" hidden></select>
+            <select id="catalogYearFrom" class="catalog-filter catalog-filter-year" aria-label="Từ năm phê duyệt" hidden></select>
+            <select id="catalogYearTo" class="catalog-filter catalog-filter-year" aria-label="Đến năm phê duyệt" hidden></select>
             <span class="catalog-count" id="catalogCount" aria-live="polite"></span>
+            <div class="catalog-query-stat" id="catalogQueryStat" aria-live="polite" hidden></div>
             <div class="catalog-chart-summary" id="catalogChartSummary" hidden></div>
           </div>
           <div class="catalog-toolbar-actions" data-html2canvas-ignore="true">
@@ -1745,6 +1748,7 @@
               <span class="catalog-ward-leg catalog-ward-leg-qhpk">QHPK</span>
               <span class="catalog-ward-leg catalog-ward-leg-qhct">QHCT</span>
             </div>
+            <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê quy hoạch" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogFlipChart" title="Xem biểu đồ theo phường / xã" aria-label="Xem biểu đồ theo phường / xã" hidden><svg class="ico"><use href="#i-flip"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogAdd" title="Thêm đồ án / điều chỉnh cục bộ" aria-label="Thêm đồ án / điều chỉnh cục bộ" hidden><svg class="ico"><use href="#i-plus"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogExportCsv" title="Xuất CSV" aria-label="Xuất CSV"><svg class="ico"><use href="#i-file"/></svg></button>
@@ -2070,6 +2074,278 @@
     <div id="authMsg" class="auth-msg auth-msg-strong" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- Dashboard thống kê quy hoạch toàn TP. Huế (Trục B + liên kết A/C/D/F) -->
+  <div id="planDashModal" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="planDashTitle" hidden>
+    <div class="pd-shell">
+      <header class="pd-head">
+        <div class="pd-head-top">
+          <div class="pd-head-title">
+            <span class="pd-badge">SỞ XÂY DỰNG TP. HUẾ</span>
+            <h2 id="planDashTitle">DASHBOARD THỐNG KÊ QUY HOẠCH</h2>
+            <span class="pd-meta" id="pdSourceMeta">Đang tải nguồn dữ liệu…</span>
+          </div>
+          <div class="pd-head-actions">
+            <button type="button" class="pd-btn" id="pdBtnReset" title="Đặt lại toàn bộ bộ lọc">Đặt lại lọc</button>
+            <button type="button" class="pd-btn" id="pdBtnCsv" title="Xuất báo cáo tóm tắt ra tệp CSV"><svg class="ico"><use href="#i-file"/></svg><span>Xuất CSV</span></button>
+            <button type="button" class="pd-btn" id="pdBtnPrint" title="In hoặc lưu PDF báo cáo"><svg class="ico"><use href="#i-printer"/></svg><span>In / PDF</span></button>
+            <button type="button" class="pd-btn pd-btn-close" id="pdBtnClose" title="Đóng Dashboard (Esc)" aria-label="Đóng Dashboard"><svg class="ico"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+        <div class="pd-filters" id="pdFilters" aria-label="Bộ lọc toàn cục Dashboard">
+          <label class="pd-field">
+            <span>Hiệu lực</span>
+            <select id="pdFilterValidity">
+              <option value="active">Đang có hiệu lực</option>
+              <option value="expired">Hết hiệu lực</option>
+              <option value="all">Tất cả hiệu lực</option>
+            </select>
+          </label>
+          <label class="pd-field pd-field-ward">
+            <span>Địa bàn</span>
+            <select id="pdFilterWard">
+              <option value="">Toàn thành phố (40 ĐVHC)</option>
+            </select>
+          </label>
+          <label class="pd-field pd-field-yr">
+            <span>Từ năm</span>
+            <select id="pdFilterYearFrom"><option value="">Tất cả</option></select>
+          </label>
+          <label class="pd-field pd-field-yr">
+            <span>Đến năm</span>
+            <select id="pdFilterYearTo"><option value="">Tất cả</option></select>
+          </label>
+          <label class="pd-field">
+            <span>Cấp QH</span>
+            <select id="pdFilterLevel">
+              <option value="">Tất cả cấp</option>
+              <option value="QHC">QHC (1/10.000 – 1/25.000)</option>
+              <option value="QHPK">QHPK (1/2.000)</option>
+              <option value="QHCT">QHCT (1/500)</option>
+            </select>
+          </label>
+          <label class="pd-field">
+            <span>Loại QH</span>
+            <select id="pdFilterLoai">
+              <option value="">Tất cả loại</option>
+              <option value="Đô thị">Đô thị</option>
+              <option value="Khu chức năng">Khu chức năng</option>
+              <option value="Nông thôn">Nông thôn</option>
+            </select>
+          </label>
+          <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenTable" title="Mở bảng danh mục đồ án với bộ lọc hiện tại"><svg class="ico"><use href="#i-table"/></svg><span>Xem bảng B</span></button>
+          <button type="button" class="pd-btn pd-btn-accent" id="pdBtnZoomWard" title="Phóng bản đồ tới phường / xã đang chọn" hidden><svg class="ico"><use href="#i-map"/></svg><span>Xem bản đồ</span></button>
+        </div>
+      </header>
+
+      <div class="pd-body" id="pdBody">
+        <!-- Khối 1: KPI Strip -->
+        <section class="pd-section" aria-label="Chỉ số tổng quan">
+          <div class="pd-kpi-grid" id="pdKpiGrid"></div>
+        </section>
+
+        <!-- Khối 2: Tiến độ lập, ĐCCB & Thẩm quyền -->
+        <section class="pd-section" aria-label="Tiến độ lập, điều chỉnh và thẩm quyền">
+          <div class="pd-sec-head">
+            <h3>2. Tiến độ lập, điều chỉnh cục bộ &amp; thẩm quyền phê duyệt</h3>
+            <span class="pd-sec-sub">Bấm vào cột năm hoặc nhóm rủi ro để lọc bảng danh mục đồ án (Trục B)</span>
+          </div>
+          <div class="pd-grid pd-grid-2-wide">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Đồ án phê duyệt theo năm &amp; sóng điều chỉnh cục bộ</h4>
+                <span class="pd-card-note">Cột chồng: QHC / QHPK / QHCT · Đường: lượt ĐCCB</span>
+              </div>
+              <div class="pd-chart-box pd-chart-tall"><canvas id="pdChartTimeline"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Cơ cấu loại quy hoạch</h4>
+                <span class="pd-card-note">Bấm lát để lọc theo loại</span>
+              </div>
+              <div class="pd-chart-box pd-chart-med"><canvas id="pdChartLoai"></canvas></div>
+              <div class="pd-mini-list" id="pdLoaiList"></div>
+            </article>
+          </div>
+          <div class="pd-grid pd-grid-2">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Thẩm quyền phê duyệt</h4>
+                <span class="pd-card-note">Theo cơ quan ban hành quyết định</span>
+              </div>
+              <div class="pd-chart-box pd-chart-med"><canvas id="pdChartAuthority"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Rà soát định kỳ theo tuổi đồ án &amp; Top 10 ĐCCB</h4>
+                <span class="pd-card-note" id="pdAgeHeadline">Ngưỡng 5 năm Luật QHĐT&amp;NT</span>
+              </div>
+              <div class="pd-age-bars" id="pdAgeBars"></div>
+              <div class="pd-sub-title">Top 10 đồ án có nhiều lượt ĐCCB nhất <small>(bấm để mở hồ sơ / bảng B)</small></div>
+              <div class="pd-table-wrap">
+                <table class="pd-table" id="pdTopDccbTable">
+                  <thead><tr><th>#</th><th>Tên đồ án</th><th>Cấp</th><th>Năm</th><th class="num">ĐCCB</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Khối 3: Địa bàn 40 phường/xã, Độ phủ QHPK & Cơ cấu SDĐ -->
+        <section class="pd-section" aria-label="Phân bố 40 phường xã, độ phủ QHPK và cơ cấu đất">
+          <div class="pd-sec-head">
+            <h3>3. Phân bố theo 40 phường/xã, độ phủ QHPK &amp; cơ cấu sử dụng đất</h3>
+            <span class="pd-sec-sub">Bấm tên phường trên biểu đồ để lọc toàn Dashboard · chuyển tab QHTP 756 / QHC 108</span>
+          </div>
+          <div class="pd-grid pd-grid-2-wide">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Số đồ án theo 40 phường / xã</h4>
+                <div class="pd-card-tools">
+                  <button type="button" class="pd-chip is-on" id="pdWardModeTop">Top 15</button>
+                  <button type="button" class="pd-chip" id="pdWardModeAll">Đủ 40 ĐVHC</button>
+                  <button type="button" class="pd-chip pd-chip-warn" id="pdWardUnassignedBtn" title="Lọc đồ án chưa gán phường">Chưa gán: —</button>
+                </div>
+              </div>
+              <div class="pd-chart-box pd-chart-wards" id="pdWardChartBox"><canvas id="pdChartWards"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Cơ cấu sử dụng đất toàn thành phố</h4>
+                <div class="pd-card-tools">
+                  <button type="button" class="pd-chip is-on" data-pd-land="qh756">QHTP 756</button>
+                  <button type="button" class="pd-chip" data-pd-land="qhc108">QHC 108</button>
+                </div>
+              </div>
+              <div class="pd-land-meta" id="pdLandMeta"></div>
+              <div class="pd-chart-box pd-chart-med"><canvas id="pdChartLand"></canvas></div>
+              <div class="pd-table-wrap pd-table-compact">
+                <table class="pd-table" id="pdLandTable">
+                  <thead><tr><th>Mã</th><th>Nhóm loại đất</th><th class="num">Diện tích (ha)</th><th class="num">Tỷ lệ</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+          <article class="pd-card pd-card-full">
+            <div class="pd-card-head">
+              <h4>Tỷ lệ phủ kín QHPK 1/2.000 theo đô thị &amp; khu vực lõi</h4>
+              <span class="pd-card-note" id="pdQhpkCoverStatus">Đang đồng bộ lớp ranh QHPK…</span>
+            </div>
+            <div class="pd-table-wrap">
+              <table class="pd-table pd-cover-table" id="pdQhpkCoverTable">
+                <thead>
+                  <tr>
+                    <th>Đô thị / khu vực</th>
+                    <th class="num">Phạm vi QHC (ha)</th>
+                    <th class="num">Đã phủ QHPK (ha)</th>
+                    <th class="pd-bar-col">Tỷ lệ phủ kín</th>
+                    <th class="num">QHPK GIS</th>
+                    <th class="num">QHPK Sổ tay</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- Khối 4: Chất lượng hồ sơ pháp lý & Số hóa GIS -->
+        <section class="pd-section" aria-label="Hồ sơ pháp lý và tiến độ số hóa GIS">
+          <div class="pd-sec-head">
+            <h3>4. Chất lượng hồ sơ pháp lý &amp; tiến độ số hóa dữ liệu GIS</h3>
+            <span class="pd-sec-sub">Bấm lát đối soát để mở thẳng danh mục B lọc các đồ án cần bổ sung</span>
+          </div>
+          <div class="pd-grid pd-grid-3">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Đối soát Sổ tay ↔ Bản đồ</h4>
+                <span class="pd-card-note">4 trạng thái quản lý</span>
+              </div>
+              <div class="pd-chart-box pd-chart-med"><canvas id="pdChartReconcile"></canvas></div>
+              <div class="pd-mini-list" id="pdReconcileList"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Ma trận hồ sơ QĐ / QL / TM theo cấp</h4>
+                <span class="pd-card-note">Tỷ lệ đồ án có đủ văn bản pháp lý</span>
+              </div>
+              <div class="pd-docs-matrix" id="pdDocsMatrix"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lớp GIS chuyên ngành theo 8 ngành</h4>
+                <span class="pd-card-note" id="pdGisMatrixNote">Cột chồng QHC / QHPK / QHCT</span>
+              </div>
+              <div class="pd-chart-box pd-chart-med"><canvas id="pdChartChuyenNganh"></canvas></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Khối 5: Chỉ tiêu đô thị hóa, HTKT & Chương trình (Liên kết A–C–D) -->
+        <section class="pd-section" aria-label="Chỉ tiêu đô thị hóa, hạ tầng kỹ thuật và chương trình">
+          <div class="pd-sec-head">
+            <h3>5. Chỉ tiêu phát triển đô thị, trần HTKT &amp; chương trình (Trục A · C · D)</h3>
+            <span class="pd-sec-sub">Đối chiếu QĐ 614 (2025) → QĐ 756 (2030) → QĐ 108 (2045/2065) · QĐ 3474 · QĐ 1372</span>
+          </div>
+          <div class="pd-grid pd-grid-3">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lộ trình dân số &amp; đô thị hóa</h4>
+                <span class="pd-card-note">Toàn thành phố Huế</span>
+              </div>
+              <div class="pd-roadmap" id="pdUrbanRoadmap"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Trần chỉ tiêu HTKT (QĐ 108/QĐ-TTg)</h4>
+                <span class="pd-card-note">Chỉ hiển thị số đã chốt trong QĐ</span>
+              </div>
+              <div class="pd-htkt-list" id="pdHtktCeilings"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Chương trình nhà ở QĐ 3474 &amp; chuyển tiếp QĐ 1372</h4>
+                <span class="pd-card-note" id="pdHousingTotalNote">Giai đoạn 2021–2030</span>
+              </div>
+              <div class="pd-housing-bars" id="pdHousingBars"></div>
+              <div class="pd-transition-box" id="pdTransition1372"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Khối 6: Liên kết Dự án đầu tư (Trục F) -->
+        <section class="pd-section" aria-label="Liên kết dự án đầu tư Trục F">
+          <div class="pd-sec-head">
+            <h3>6. Liên kết 20 nhóm dự án đầu tư (Trục F)</h3>
+            <span class="pd-sec-sub">Bấm vào một nhóm trên biểu đồ hoặc bảng để đóng Dashboard và mở nhóm đó trên bản đồ Trục F</span>
+          </div>
+          <div class="pd-grid pd-grid-2-wide">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Số lượng dự án theo 20 nhóm (Có ranh vs Chưa ranh)</h4>
+                <span class="pd-card-note" id="pdInvestSummaryNote">Đang tải danh mục đầu tư…</span>
+              </div>
+              <div class="pd-chart-box pd-chart-invest"><canvas id="pdChartInvest"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Diện tích &amp; chỉ tiêu quy mô đặc thù theo nhóm</h4>
+                <span class="pd-card-note">MW · căn · người · chỗ · lỗ</span>
+              </div>
+              <div class="pd-table-wrap pd-table-invest">
+                <table class="pd-table" id="pdInvestTable">
+                  <thead><tr><th>Nhóm dự án</th><th class="num">DA</th><th class="num">Có ranh</th><th class="num">Diện tích (ha)</th><th class="num">Quy mô</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Đăng ký service worker trên HTTPS và localhost. Xóa bản cũ một lần, rồi giữ cache ô PMTiles. -->
   <script>
     window.__qhSwReady = (function () {
@@ -2102,6 +2378,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261203l"></script>
+  <script type="module" src="./js/app.js?v=20261203m"></script>
 </body>
 </html>

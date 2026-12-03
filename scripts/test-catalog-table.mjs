@@ -1,5 +1,7 @@
 import assert from 'assert';
+import { readFileSync } from 'fs';
 import {
+  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
   planRowsFromCatalog, planRowsFromSoTay, schemePickOptions, investRowsFromItems, filterCatalogRows,
   pairStatsFromPlanRows, filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
@@ -642,5 +644,68 @@ assert.deepEqual(countDecisionStore({
   items: { 'lop:qhc-2045': { at: 9, kind: 'pdf', slug: 'x', name: 'thay.pdf' } }
 }, ['qhc-2045']), { qd: 1, ql: 0, tm: 0 });
 assert.equal(countDecisionStore(null), null);
+// Bộ lọc khoảng năm, chưa gán phường và dải thống kê (bảng B).
+const yr = [
+  { id: 'p1', source: 'plan', maDoAn: 'X.1', name: 'A', level: 'QHPK', status: 'du', wards: ['Phường Thuận Hóa'], ward: 'Phường Thuận Hóa', year: 2025,
+    children: [
+      { ngay: '10/03/2026', loaiDong: 'dccb' },
+      { ngay: '05/06/2026', loaiDong: 'dccb' },
+      { ngay: '01/02/2026', loaiDong: 'dinh_chinh' }
+    ] },
+  { id: 'p2', source: 'plan', maDoAn: 'X.2', name: 'B', level: 'QHPK', status: 'du', wards: ['Phường Thuận Hóa'], ward: 'Phường Thuận Hóa', year: 2026, children: [] },
+  { id: 'p3', source: 'plan', maDoAn: 'X.3', name: 'C', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2000, children: [] },
+  { id: 'p4', source: 'plan', maDoAn: 'X.4', name: 'D', level: 'QHPK', status: 'du', wards: [], ward: '', year: 2015,
+    children: [{ ngay: '01/01/2026', loaiDong: 'dccb' }] },
+  { id: 'p5', source: 'plan', maDoAn: 'X.5', name: 'E', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, children: [] },
+  { id: 'p6', source: 'plan', maDoAn: 'X.6', name: 'F', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, children: [] }
+];
+assert.deepEqual(catalogYearOptions(yr), [2000, 2015, 2025, 2026]);
+
+// Câu hỏi 1: ĐCCB năm 2026 tại Thuận Hóa = 2 (không tính đính chính); đồ án cha 2025 vẫn hiện vì có ĐCCB trong kỳ.
+const thIn2026 = filterCatalogRows(yr, { yearFrom: '2026', yearTo: '2026', ward: 'Phường Thuận Hóa' });
+assert.deepEqual(thIn2026.map((r) => r.id), ['p1', 'p2']);
+assert.equal(thIn2026[0].rangeHit, false);
+assert.equal(thIn2026[0].children.length, 3);
+assert.equal(thIn2026[0].soDccb, 2);
+assert.equal(thIn2026[1].rangeHit, true);
+const th2026 = catalogQueryStats(thIn2026);
+assert.equal(th2026.dccb, 2);
+assert.equal(th2026.approvals, 1);
+assert.equal(th2026.unassigned, 0);
+
+// Câu hỏi 2: Phú Xuân từ 2000 đến nay, năm có nhiều đồ án nhất là 2025 (2 đồ án).
+const px = filterCatalogRows(yr, { yearFrom: '2000', ward: 'Phường Phú Xuân' });
+assert.deepEqual(px.map((r) => r.id).sort(), ['p3', 'p5', 'p6']);
+assert.ok(px.every((r) => r.rangeHit !== false));
+const pxStats = catalogQueryStats(px);
+assert.deepEqual(pxStats.peakYears, [2025]);
+assert.equal(pxStats.peakCount, 2);
+assert.equal(pxStats.approvals, 3);
+const pxEarly = catalogQueryStats(filterCatalogRows(yr, { yearFrom: '2000', yearTo: '2010', ward: 'Phường Phú Xuân' }));
+assert.deepEqual(pxEarly.peakYears, [2000]);
+assert.equal(pxEarly.approvals, 1);
+
+// Chưa gán phường: đồ án không có phường trong sổ tay.
+const none = filterCatalogRows(yr, { ward: NO_WARD_FILTER });
+assert.deepEqual(none.map((r) => r.id), ['p4']);
+assert.equal(catalogQueryStats(none).unassigned, 1);
+const noneIn2026 = filterCatalogRows(yr, { ward: NO_WARD_FILTER, yearFrom: '2026' });
+assert.deepEqual(noneIn2026.map((r) => r.id), ['p4']);
+assert.equal(catalogQueryStats(noneIn2026).dccb, 1);
+assert.equal(catalogQueryStats(noneIn2026).approvals, 0);
+
+// Không lọc năm: không gắn rangeHit, giữ nguyên ĐCCB gốc.
+const all = filterCatalogRows(yr, {});
+assert.equal(all.length, 6);
+assert.ok(all.every((r) => r.rangeHit === undefined));
+assert.equal(all[0].children.length, 3);
+assert.deepEqual(yearRangeOf('', ''), { from: null, to: null });
+assert.deepEqual(yearRangeOf('2026', ''), { from: 2026, to: null });
+
+// Các id mới phải có trong trang để bảng nối được.
+const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+for (const id of ['catalogYearFrom', 'catalogYearTo', 'catalogQueryStat']) {
+  assert.ok(indexHtml.includes(`id="${id}"`), `thiếu #${id} trong index.html`);
+}
 
 console.log('test-catalog-table: ok');

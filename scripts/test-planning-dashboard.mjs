@@ -1,0 +1,167 @@
+// Kiểm thử Dashboard thống kê quy hoạch toàn TP. Huế:
+// 1. Snapshot tĩnh public/data/planning-dashboard.json (schema, dung lượng, không NaN).
+// 2. Lọc chéo toàn cục & tính toán đủ 6 khối trong planningDashboardCore.js.
+// 3. Xuất CSV đầy đủ các bảng tóm tắt.
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { planRowsFromSoTay, NO_WARD_FILTER } from '../public/js/catalogTableCore.js';
+import { urbanizationRateHt2025 } from '../public/js/doThiQd756.js';
+import {
+  DASH_DEFAULT_FILTER,
+  normalizeAuthority,
+  filterDashboardPlans,
+  computeDashboardMetrics,
+  buildDashboardCsv
+} from '../public/js/planningDashboardCore.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const readJson = (rel) => JSON.parse(readFileSync(resolve(ROOT, rel), 'utf8'));
+
+// 1. Kiểm tra snapshot tĩnh
+const snapPath = resolve(ROOT, 'public/data/planning-dashboard.json');
+const snapBytes = statSync(snapPath).size;
+assert.ok(snapBytes > 1000 && snapBytes < 100 * 1024, `Snapshot phải < 100 KB, thực tế ${snapBytes} B`);
+
+const snap = readJson('public/data/planning-dashboard.json');
+assert.equal(snap.schemaVersion, 1);
+assert.match(snap.generatedAt, /^\d{4}-\d{2}-\d{2}$/);
+assert.ok(snap.landUse?.qh756?.totalHa > 400000, 'QH756 totalHa phải hợp lệ');
+assert.ok(snap.landUse?.qh756?.groups.length >= 20, 'QH756 phải có >= 20 nhóm đất');
+assert.ok(snap.landUse?.qhc108?.totalLandHa > 100000, 'QHC108 totalLandHa phải > 100.000 ha');
+assert.ok(snap.landUse?.qhc108?.groups.length >= 25, 'QHC108 phải có >= 25 nhóm đất');
+assert.equal(snap.chuyenNganh?.sectors?.length, 8, 'Phải đủ 8 ngành GIS chuyên ngành');
+assert.ok(snap.chuyenNganh.totalLayers >= 2800, 'Tổng lớp GIS phải >= 2800');
+assert.ok(snap.qhpkScopes?.length >= 15, 'Phải có >= 15 phạm vi đô thị & vùng lõi');
+for (const g of snap.landUse.qh756.groups) {
+  assert.ok(Number.isFinite(g.ha) && Number.isFinite(g.pct), `Không có NaN ở QH756 ${g.code}`);
+}
+for (const g of snap.landUse.qhc108.groups) {
+  assert.ok(Number.isFinite(g.ha) && Number.isFinite(g.pct), `Không có NaN ở QHC108 ${g.code}`);
+}
+
+// 2. Kiểm tra chuẩn hóa cơ quan phê duyệt
+assert.equal(normalizeAuthority('UBND tỉnh Thừa Thiên Huế'), 'UBND tỉnh');
+assert.equal(normalizeAuthority('BQLKKTCN'), 'BQL KKT, CN');
+assert.equal(normalizeAuthority('UBND TPTW'), 'UBND TP Huế (TPTW)');
+assert.equal(normalizeAuthority('Thủ tướng Chính phủ'), 'Thủ tướng CP');
+assert.equal(normalizeAuthority(''), 'Chưa rõ');
+
+// 3. Kiểm tra lọc chéo trên dữ liệu giả lập có kiểm soát
+const sampleRows = [
+  {
+    id: 'QH-1', maDoAn: 'QH-1', name: 'QHPK Khu A', level: 'QHPK', loai: 'Đô thị',
+    ward: 'Phường Thuận Hóa', wards: ['Phường Thuận Hóa'], year: 2018, ngay: '15/06/2018',
+    coQuan: 'UBND tỉnh', areaHa: 250, status: 'ok', hasBoundary: true, layerCount: 5,
+    docsQd: true, docsQl: true, docsTm: true, hieuLuc: true,
+    children: [
+      { id: 'c1', loaiDong: 'dccb', ngay: '10/03/2022', quyetDinh: '100/QĐ' },
+      { id: 'c2', loaiDong: 'dccb', ngay: '20/08/2024', quyetDinh: '200/QĐ' },
+      { id: 'c3', loaiDong: 'dinh_chinh', ngay: '01/09/2024', quyetDinh: '201/QĐ' }
+    ]
+  },
+  {
+    id: 'QH-2', maDoAn: 'QH-2', name: 'QHCT Khu du lịch biển', level: 'QHCT', loai: 'Khu chức năng',
+    ward: 'Xã Phú Lộc', wards: ['Xã Phú Lộc'], year: 2024, ngay: '05/05/2024',
+    coQuan: 'BQLKKTCN', areaHa: 120.5, status: 'thieu', hasBoundary: true, layerCount: 2,
+    docsQd: true, docsQl: false, docsTm: false, hieuLuc: true,
+    children: []
+  },
+  {
+    id: 'QH-3', maDoAn: 'QH-3', name: 'QHC xã cũ', level: 'QHC', loai: 'Nông thôn',
+    ward: '', wards: [], year: 2012, ngay: '01/02/2012',
+    coQuan: 'UBND huyện', areaHa: 1500, status: 'chua_co_map', hasBoundary: false, layerCount: 0,
+    docsQd: false, docsQl: false, docsTm: false, hieuLuc: false,
+    children: []
+  }
+];
+
+// Mặc định chỉ lấy hiệu lực
+const fActive = filterDashboardPlans(sampleRows, DASH_DEFAULT_FILTER);
+assert.equal(fActive.rows.length, 2);
+assert.equal(fActive.matchedChildren.length, 3);
+
+// Lọc hết hiệu lực
+const fExp = filterDashboardPlans(sampleRows, { validity: 'expired' });
+assert.equal(fExp.rows.length, 1);
+assert.equal(fExp.rows[0].id, 'QH-3');
+
+// Lọc chưa gán phường (tất cả hiệu lực)
+const fNoWard = filterDashboardPlans(sampleRows, { validity: 'all', ward: NO_WARD_FILTER });
+assert.equal(fNoWard.rows.length, 1);
+assert.equal(fNoWard.rows[0].id, 'QH-3');
+
+// Lọc khoảng năm 2024: QH-2 (cha 2024) + QH-1 (có 2 ĐCCB/đính chính năm 2024)
+const fYr24 = filterDashboardPlans(sampleRows, { validity: 'active', yearFrom: '2024', yearTo: '2024' });
+assert.equal(fYr24.rows.length, 2);
+assert.equal(fYr24.matchedChildren.length, 2);
+
+// 4. Tính đủ 6 khối với dữ liệu mẫu + dự án Trục F mẫu
+const sampleInvest = [
+  { id: 'da1', title: 'Nhà máy điện mặt trời 50 MW', dtGroup: 'nangluong', hasBoundary: true, areaHa: 60 },
+  { id: 'da2', title: 'Sân gôn 36 lỗ ven biển', dtGroup: 'sangon', hasBoundary: false, areaText: '180,5' },
+  { id: 'da3', title: 'Khu nhà ở xã hội 1.200 căn', dtGroup: 'noxh', hasBoundary: true, areaHa: 12 }
+];
+const mSample = computeDashboardMetrics({
+  planRows: sampleRows,
+  investItems: sampleInvest,
+  snapshot: snap,
+  qd108: readJson('public/data/htkt/qd-108-htkt.json'),
+  qd3474: readJson('public/data/chuong-trinh/qd3474-chi-tieu.json'),
+  qd1372: readJson('public/data/chuong-trinh/qd1372-chuyen-tiep.json'),
+  urbanizationHt2025: urbanizationRateHt2025(),
+  filter: { validity: 'all' },
+  refYear: 2026
+});
+
+assert.equal(mSample.kpi.plans.total, 3);
+assert.equal(mSample.kpi.adjustments.dccb, 2);
+assert.equal(mSample.kpi.adjustments.dinhChinh, 1);
+assert.equal(mSample.kpi.docs.allThree, 1);
+assert.equal(mSample.kpi.gis.mappedCount, 2);
+// Tuổi: 2018 (8 năm >5), 2024 (2 năm <3), 2012 (14 năm >10) => 2/3 quá 5 năm
+assert.equal(mSample.progress.age.overFiveCount, 2);
+assert.equal(mSample.progress.topDccb[0].id, 'QH-1');
+assert.equal(mSample.progress.topDccb[0].totalChildren, 3);
+// Trần HTKT QĐ 108: đúng 2 ngành chốt trần (cấp nước 600.000, cấp điện 3.000)
+const setCeilings = mSample.linked.htktCeilings.filter((t) => t.status === 'da-dien');
+assert.equal(setCeilings.length, 2);
+assert.equal(setCeilings.find((t) => t.key === 'cap-nuoc')?.value, 600000);
+assert.equal(setCeilings.find((t) => t.key === 'cap-dien')?.value, 3000);
+assert.equal(mSample.linked.housing3474.types.length, 7);
+assert.equal(mSample.linked.housing3474.totalFloorM2, 18507613);
+// Trục F: đủ 20 nhóm, cộng đúng quy mô MW / lỗ / căn
+assert.equal(mSample.invest.groups.length, 20);
+assert.equal(mSample.invest.total, 3);
+assert.equal(mSample.invest.withBoundary, 2);
+assert.equal(mSample.invest.groups.find((g) => g.id === 'nangluong')?.scaleSum, 50);
+assert.equal(mSample.invest.groups.find((g) => g.id === 'sangon')?.scaleSum, 36);
+assert.equal(mSample.invest.groups.find((g) => g.id === 'noxh')?.scaleSum, 1200);
+
+// 5. Chạy trên toàn bộ dữ liệu thật qh-so-tay.json (583 đồ án)
+const soTay = readJson('public/data/qh-so-tay.json');
+const realRows = planRowsFromSoTay(soTay.items, []);
+const mReal = computeDashboardMetrics({
+  planRows: realRows,
+  snapshot: snap,
+  qd108: readJson('public/data/htkt/qd-108-htkt.json'),
+  qd3474: readJson('public/data/chuong-trinh/qd3474-chi-tieu.json'),
+  qd1372: readJson('public/data/chuong-trinh/qd1372-chuyen-tiep.json'),
+  urbanizationHt2025: urbanizationRateHt2025(),
+  refYear: 2026
+});
+assert.equal(mReal.kpi.plans.total, 583);
+assert.equal(mReal.kpi.plans.byLevel.QHC + mReal.kpi.plans.byLevel.QHPK + mReal.kpi.plans.byLevel.QHCT, 583);
+assert.equal(mReal.spatial.wards.length, 40);
+assert.ok(mReal.progress.timeline.length >= 20, 'Chuỗi năm phải trải >= 20 năm');
+assert.ok(mReal.progress.byLoai.some((x) => x.label === 'Đô thị' && x.count === 282));
+
+// 6. Xuất CSV
+const csv = buildDashboardCsv(mReal);
+assert.ok(csv.startsWith('\uFEFF'), 'CSV phải có UTF-8 BOM');
+assert.match(csv, /I\. CHỈ SỐ TỔNG QUAN/);
+assert.match(csv, /III\. PHÂN BỐ THEO 40 PHƯỜNG\/XÃ/);
+assert.match(csv, /VI\. DỰ ÁN ĐẦU TƯ THEO 20 NHÓM/);
+
+console.log('planning dashboard ok');

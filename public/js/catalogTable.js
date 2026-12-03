@@ -26,6 +26,7 @@ import {
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
+  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
   mergeSoTayEdits, emptySoTayEdits, nextDccbId, planYearOf,
@@ -45,6 +46,9 @@ let source = 'plan';
 let filterLevel = '';
 let filterStatus = '';
 let filterWard = '';
+/** Khoảng năm phê duyệt (bảng B); '' = không giới hạn. */
+let filterYearFrom = '';
+let filterYearTo = '';
 let query = '';
 /** true = tab đang hiệu lực; false = hết hiệu lực (chỉ plan). */
 let validityOn = true;
@@ -132,9 +136,13 @@ function paintChrome() {
   const colScale = $('catalogColScale');
   const statusFilter = $('catalogStatusFilter');
   const wardFilter = $('catalogWardFilter');
+  const yearFromSel = $('catalogYearFrom');
+  const yearToSel = $('catalogYearTo');
+  const queryStat = $('catalogQueryStat');
   const charts = $('catalogCharts');
   const summary = $('catalogChartSummary');
   const legend = $('catalogChartLegend');
+  const dashBtn = $('btnOpenPlanDashboard');
   const flip = $('btnCatalogFlipChart');
   const addBtn = $('btnCatalogAdd');
   const count = $('catalogCount');
@@ -142,9 +150,13 @@ function paintChrome() {
   const planOnly = source === 'plan';
   if (statusFilter) statusFilter.hidden = !planOnly;
   if (wardFilter) wardFilter.hidden = !planOnly;
+  if (yearFromSel) yearFromSel.hidden = !planOnly;
+  if (yearToSel) yearToSel.hidden = !planOnly;
+  if (queryStat) queryStat.hidden = !planOnly;
   if (charts) charts.hidden = !planOnly;
   if (summary) summary.hidden = !planOnly;
   if (legend) legend.hidden = !planOnly;
+  if (dashBtn) dashBtn.hidden = !planOnly;
   if (flip) flip.hidden = !planOnly;
   if (addBtn) {
     addBtn.hidden = !(planOnly && canWriteSoTay());
@@ -1202,7 +1214,7 @@ function paintFilterOptions() {
   }
   const wd = $('catalogWardFilter');
   if (wd && source === 'plan') {
-    const opts = catalogWardFilterOptions();
+    const opts = catalogWardFilterOptions().concat([{ value: NO_WARD_FILTER, label: 'Chưa gán phường' }]);
     const cur = filterWard;
     wd.innerHTML = opts.map(o =>
       `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
@@ -1212,6 +1224,62 @@ function paintFilterOptions() {
       wd.value = '';
     }
   }
+  if (source === 'plan') {
+    const years = catalogYearOptions(rowsCache);
+    fillYearSelect($('catalogYearFrom'), years, filterYearFrom, 'Từ năm');
+    fillYearSelect($('catalogYearTo'), years, filterYearTo, 'Đến năm');
+  }
+}
+
+function fillYearSelect(sel, years, cur, placeholder) {
+  if (!sel) return;
+  const opts = [{ value: '', label: placeholder }].concat(years.map((y) => ({ value: String(y), label: String(y) })));
+  sel.innerHTML = opts.map(o =>
+    `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+  ).join('');
+  if (![...sel.options].some(o => o.value === cur)) sel.value = '';
+}
+
+/** Từ năm > Đến năm thì kéo đầu còn lại theo, tránh khoảng rỗng. */
+function setYearFilter(which, value) {
+  if (which === 'from') filterYearFrom = value;
+  else filterYearTo = value;
+  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
+  if (from && to && from > to) {
+    if (which === 'from') filterYearTo = value;
+    else filterYearFrom = value;
+  }
+  paintFilterOptions();
+  paintTable();
+}
+
+function yearFilterLabel() {
+  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
+  if (from && to) return from === to ? `năm ${from}` : `${from}–${to}`;
+  if (from) return `từ ${from}`;
+  if (to) return `đến ${to}`;
+  return 'mọi năm';
+}
+
+/** Dải thống kê dưới thanh lọc (bảng B): phản ánh đúng phạm vi đang lọc. */
+function paintQueryStat() {
+  const el = $('catalogQueryStat');
+  if (!el) return;
+  if (source !== 'plan') {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const s = catalogQueryStats(visibleRows);
+  const scope = [yearFilterLabel(), filterWard ? (filterWard === NO_WARD_FILTER ? 'chưa gán phường' : filterWard.replace(/^Phường\s+/, 'P. ')) : '']
+    .filter(Boolean).join(' · ');
+  const peak = s.peakCount
+    ? `năm nhiều đồ án nhất: <b>${s.peakYears.join(', ')}</b> (${s.peakCount} đồ án)`
+    : 'chưa có năm phê duyệt';
+  el.innerHTML = `<span class="catalog-qs-scope">${escapeHtml(scope)}</span>: `
+    + `<b>${s.approvals}</b> đồ án · <b>${s.dccb}</b> ĐCCB · ${peak} · `
+    + `<span class="${s.unassigned ? 'catalog-sum-warn' : 'catalog-sum-muted'}"><b>${s.unassigned}</b> chưa gán phường</span>`;
+  el.title = 'Đếm theo bộ lọc hiện tại. ĐCCB tính theo ngày điều chỉnh; đồ án ngoài kỳ chỉ hiện khi có ĐCCB trong kỳ.';
 }
 
 async function loadSoTay() {
@@ -1702,7 +1770,7 @@ function planRowHtml(r, stt) {
   const validityBtn = validityActionHtml(r);
   const kids = Array.isArray(r.children) ? r.children : [];
   const hasKids = kids.length > 0;
-  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.hieuLuc === false ? ' is-expired' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
+  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.hieuLuc === false ? ' is-expired' : ''}${r.rangeHit === false ? ' is-outrange' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
     <td class="st-num">${stt}</td>
     <td class="catalog-ma" title="${escapeHtml(ma)}">${cellOrDash(ma)}${editBtn}${sheetBtn}${relinkBtn}${validityBtn}</td>
     ${nameCellHtml(name, '', r)}
@@ -1729,7 +1797,9 @@ function paintTable() {
     query,
     level: filterLevel,
     status: source === 'plan' ? filterStatus : '',
-    ward: source === 'plan' ? filterWard : ''
+    ward: source === 'plan' ? filterWard : '',
+    yearFrom: source === 'plan' ? filterYearFrom : '',
+    yearTo: source === 'plan' ? filterYearTo : ''
   });
   if (source === 'plan' && sortKeys.length) {
     visibleRows = sortPlanRowsByKeys(visibleRows, sortKeys);
@@ -1739,6 +1809,7 @@ function paintTable() {
   const count = $('catalogCount');
   const unit = source === 'invest' ? 'dự án' : 'đồ án';
   if (count) count.textContent = `${visibleRows.length} / ${rowsCache.length} ${unit}`;
+  paintQueryStat();
   if (!body) return;
   if (!visibleRows.length) {
     const cols = source === 'plan' ? PLAN_TABLE_COLS : INVEST_TABLE_COLS;
@@ -1887,7 +1958,10 @@ function paintCharts() {
     destroyCharts();
     return;
   }
-  const chartRows = visibleRows.length ? visibleRows : rowsCache;
+  // Đồ án cha ngoài khoảng năm (chỉ giữ vì có ĐCCB trong kỳ) không đưa vào biểu đồ.
+  const yearActive = !!(filterYearFrom || filterYearTo);
+  const inScope = visibleRows.filter((r) => r.rangeHit !== false);
+  const chartRows = visibleRows.length || yearActive ? inScope : rowsCache;
   const stats = catalogStatusStats(chartRows);
   const yearStats = catalogYearLevelStats(chartRows);
   const wardStats = catalogWardLevelStats(chartRows);
@@ -2044,22 +2118,42 @@ async function refresh() {
   syncDisplayNamesFromRows();
 }
 
+async function getPlanRowsForDashboard() {
+  if (!soTayItems) {
+    try { await ensureSoTayItems(); } catch { /* vẫn dựng từ catalog nếu có */ }
+  }
+  return planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
+}
+
+async function launchPlanDashboard(opts = {}) {
+  const mod = await import('./planningDashboard.js');
+  mod.registerPlanRowsProvider(getPlanRowsForDashboard);
+  const planRows = source === 'plan' && rowsCache.length
+    ? rowsCache
+    : await getPlanRowsForDashboard();
+  await mod.openPlanningDashboard({ ...opts, planRows });
+}
+
 export async function openCatalogTable(opts = {}) {
   source = opts.source === 'invest' ? 'invest' : 'plan';
-  query = '';
-  filterStatus = '';
-  filterWard = '';
+  const preset = opts.filterPreset && typeof opts.filterPreset === 'object' ? opts.filterPreset : null;
+  query = preset?.query != null ? String(preset.query) : '';
+  filterStatus = preset?.status != null ? String(preset.status) : '';
+  filterWard = preset?.ward != null ? String(preset.ward) : '';
+  filterYearFrom = preset?.yearFrom != null ? String(preset.yearFrom) : '';
+  filterYearTo = preset?.yearTo != null ? String(preset.yearTo) : '';
   sortKeys = [];
   chartPage = 'year';
-  validityOn = true;
+  validityOn = preset?.validity === 'expired' ? false : true;
   const search = $('catalogSearch');
   if (search) {
-    search.value = '';
-    setCommittedSearch(search, '');
+    search.value = query;
+    setCommittedSearch(search, query);
   }
   if (source === 'plan') {
-    // Mặc định «Tất cả cấp» để hiện đủ sổ tay; chỉ lọc khi gọi kèm opts.level.
+    // Mặc định «Tất cả cấp» để hiện đủ sổ tay; chỉ lọc khi gọi kèm opts.level hoặc filterPreset.level.
     filterLevel = opts.level != null ? String(opts.level) : '';
+    if (preset?.level != null) filterLevel = String(preset.level);
   } else {
     filterLevel = opts.group != null
       ? String(opts.group)
@@ -2213,10 +2307,31 @@ export function initCatalogTable() {
     filterWard = e.target.value || '';
     paintTable();
   });
+  $('catalogYearFrom')?.addEventListener('change', (e) => setYearFilter('from', e.target.value || ''));
+  $('catalogYearTo')?.addEventListener('change', (e) => setYearFilter('to', e.target.value || ''));
   $('catalogValidityTabs')?.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-catalog-validity]');
     if (!tab || source !== 'plan') return;
     setValidityTab(tab.dataset.catalogValidity !== '0');
+  });
+  $('btnOpenPlanDashboard')?.addEventListener('click', () => {
+    const presetFilter = source === 'plan'
+      ? {
+          validity: validityOn ? 'active' : 'expired',
+          ward: filterWard || '',
+          yearFrom: filterYearFrom || '',
+          yearTo: filterYearTo || '',
+          level: filterLevel || '',
+          loai: ''
+        }
+      : undefined;
+    void launchPlanDashboard({ filter: presetFilter });
+  });
+  document.addEventListener('qh:open-plan-dashboard', (e) => {
+    void launchPlanDashboard(e.detail || {});
+  });
+  document.addEventListener('qh:open-catalog-plan', (e) => {
+    void openCatalogTable({ source: 'plan', ...(e.detail || {}) });
   });
   $('btnCatalogFlipChart')?.addEventListener('click', () => {
     chartPage = chartPage === 'ward' ? 'year' : 'ward';

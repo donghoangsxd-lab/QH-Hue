@@ -991,6 +991,9 @@ function build() {
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="basemaps">…</b><span class="ov-stat-l">Lớp bản đồ nền</span></div>
           </div>
           <p class="ov-stats-asof" data-ov-asof>cập nhật đến …</p>
+          <div class="ov-dash-bar">
+            <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash>${ico('chart')}Mở Dashboard thống kê quy hoạch</button>
+          </div>
         </div>
       </header>
       <div class="ov-body"></div>
@@ -1013,13 +1016,14 @@ function build() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('.ov-item-btns')?.closest('summary')) e.preventDefault();
     if (e.target === root) { close(); return; }
-    const t = e.target.closest('[data-ov-item], [data-ov-demo], [data-ov-back], [data-ov-act], [data-ov-zoom], [data-ov-tour], [data-ov-close], .ov-x');
+    const t = e.target.closest('[data-ov-item], [data-ov-demo], [data-ov-back], [data-ov-act], [data-ov-zoom], [data-ov-dash], [data-ov-tour], [data-ov-close], .ov-x');
     if (!t) return;
     if (t.dataset.ovItem) showDetail(t.dataset.ovItem);
     else if (t.dataset.ovDemo) runDemo(t.dataset.ovDemo);
     else if (t.hasAttribute('data-ov-zoom')) zoomCsd(t);
     else if (t.hasAttribute('data-ov-back')) showList();
     else if (t.dataset.ovAct != null) runAction(Number(t.dataset.ovAct));
+    else if (t.hasAttribute('data-ov-dash')) { close(); document.dispatchEvent(new CustomEvent('qh:open-plan-dashboard')); }
     else if (t.hasAttribute('data-ov-tour')) { close(); openIntroTour(); }
     else close();
   });
