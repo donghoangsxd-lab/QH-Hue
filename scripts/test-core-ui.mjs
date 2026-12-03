@@ -1680,8 +1680,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261202b/);
-assert.match(html, /js\/app\.js\?v=20261202b/);
+assert.match(html, /css\/style\.css\?v=20261202c/);
+assert.match(html, /js\/app\.js\?v=20261202c/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1817,7 +1817,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261202b'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261202c'/);
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
@@ -2067,7 +2067,7 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.equal(tt16.landAliasName(port), port);
   const aliasTo = {
     'Đất cảng chân mây và hậu cần cảng': 'HTK', 'Đất cơ sở hạ tầng': 'HTK', 'Đất công trình bưu chính viễn thông': 'HTK',
-    'Đất sản xuất kinh doanh': 'SX-CN', 'Đất trồng trọt': 'NN', 'Đất trồng trọt khác': 'NN', 'Đất hoa màu': 'NN',
+    'Đất sản xuất kinh doanh': '9-TM', 'Đất trồng trọt': 'NN', 'Đất trồng trọt khác': 'NN', 'Đất hoa màu': 'NN',
     'Đất rừng': 'RSX', 'Đất lâm nghiệp': 'RSX', 'Nước mặt': 'HO'
   };
   Object.entries(aliasTo).forEach(([n, k]) => {
