@@ -52,6 +52,48 @@ export function docsStatusOfCatalogProject(p) {
   };
 }
 
+const DOSSIER_FILE_KEY = { 'phe-duyet': 'qd', 'quy-dinh': 'ql', 'thuyet-minh': 'tm' };
+
+function addDossierDoc(out, doc) {
+  const key = doc && DOSSIER_FILE_KEY[doc.role];
+  if (!key || !doc.id || !doc.at) return;
+  out[key] += 1;
+}
+
+/** Số file hồ sơ trên danh mục đồ án: quyết định phê duyệt (kể cả link) + từng văn bản kèm. */
+export function countDossierFiles(projects) {
+  const out = { qd: 0, ql: 0, tm: 0 };
+  for (const p of projects || []) {
+    const dec = p && p.decision;
+    if (dec && dec.at && (dec.slug || dec.url || dec.name)) out.qd += 1;
+    const docs = Array.isArray(p && p.docs) ? p.docs : [];
+    for (const doc of docs) addDossierDoc(out, doc);
+  }
+  return out;
+}
+
+/**
+ * Đếm file trong projects/decisions.json.
+ * Mỗi id trong bundledLayerIds là một file QĐ lớp (bản gắn sẵn, hoặc PDF store thay bản đó — vẫn một file).
+ * QĐ lop: khác các id đó chỉ tính khi kind pdf.
+ */
+export function countDecisionStore(data, bundledLayerIds = []) {
+  const items = data && data.items && typeof data.items === 'object' ? data.items : null;
+  if (!items) return null;
+  const out = { qd: 0, ql: 0, tm: 0 };
+  const bundled = new Set(bundledLayerIds);
+  for (const [key, item] of Object.entries(items)) {
+    if (!item || typeof item !== 'object') continue;
+    const layerId = key.startsWith('lop:') ? key.slice(4) : '';
+    if (!layerId && item.at && (item.slug || item.url || item.name)) out.qd += 1;
+    else if (layerId && item.at && item.kind === 'pdf' && !bundled.has(layerId)) out.qd += 1;
+    const docs = Array.isArray(item.docs) ? item.docs : [];
+    for (const doc of docs) addDossierDoc(out, doc);
+  }
+  out.qd += bundled.size;
+  return out;
+}
+
 export const CATALOG_HEADERS_PLAN = [
   'STT', 'Mã', 'Tên quy hoạch', 'Cấp độ', 'Phường / xã', 'Quyết định', 'Ngày ban hành', 'Cấp phê duyệt',
   'Diện tích (ha)', 'Dân số', 'Văn bản', 'Dữ liệu'
