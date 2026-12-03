@@ -306,7 +306,7 @@ function stepBodyHtml(step, card) {
     </div>`;
   }).join('');
   const note = rows.length
-    ? '<p class="project-brief-cover-note">Xanh nhạt = trong bán kính · đỏ nhạt = ngoài bán kính, đất ở đậm hơn. Ngưỡng 90% / 70% cho độ phủ là ngưỡng tạm của công cụ (QCVN chỉ quy định bán kính). Dân số là ước tính theo mật độ bình quân.</p>'
+    ? '<p class="project-brief-cover-note">Xanh nhạt = trong bán kính · đỏ nhạt = ngoài bán kính, đất ở đậm hơn. Đạt từ 90% đất ở trong bán kính (Bảng 4, Chú thích 3: «đại đa số dân cư»; quy chuẩn không ghi tỷ lệ). Dân số là ước tính theo mật độ bình quân.</p>'
     : '';
   return `<div class="check-step-body">${select}${items}${coverStatsHtml()}${note}</div>`;
 }

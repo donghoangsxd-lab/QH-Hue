@@ -5,10 +5,9 @@ import { reviewRowsFor, unitsFromPop, coverPatternOf, COVER_TYPE_PATTERNS } from
 
 export const CHECK_LABELS = { pass: 'Đạt', warn: 'Cảnh báo', fail: 'Chưa đạt', na: 'Chưa đánh giá' };
 
-// Ngưỡng tạm của công cụ cho độ phủ đất ở trong bán kính phục vụ (QCVN chỉ quy định bán kính, không quy định % phủ);
-// chờ Trưởng phòng QHKT xác nhận.
+// Bảng 4, Chú thích 3 (Thông tư 46/2026/TT-BXD): đơn vị ở phát triển mới phải bố trí để bán kính phục vụ
+// đến «đại đa số dân cư» trong đơn vị ở. Quy chuẩn không ghi tỷ lệ; 90% là mức công cụ áp dụng.
 export const COVER_PASS_PCT = 90;
-export const COVER_WARN_PCT = 70;
 
 // Mục 2.2.3.2: mỗi đơn vị ở đô thị phát triển mới có ≥ 1 công viên, vườn hoa ≥ 5.000 m² hoặc 2 công viên, vườn hoa ≥ 2.500 m²
 // (khớp UNIT_PARK_RULE trong config/constants.js)
@@ -123,11 +122,11 @@ function coverCriterion(def, cover, rowLots) {
   if (!rowLots.length) return crit(def, 'Độ phủ đất ở', 'warn', 'Chưa có lô', target, 'Đồ án chưa có lô loại này (kiểm tra gán loại đất)');
   if (cover.housingCoverPct == null) return crit(def, 'Độ phủ đất ở', 'na', 'Chưa có đất ở', target, 'Đồ án chưa có lô đất ở để tính độ phủ');
   const pct = cover.housingCoverPct;
-  const status = pct >= COVER_PASS_PCT ? 'pass' : (pct >= COVER_WARN_PCT ? 'warn' : 'fail');
+  const status = pct >= COVER_PASS_PCT ? 'pass' : 'fail';
   return crit(
     def, 'Độ phủ đất ở', status,
     `${nf1(pct)}% đất ở · ${nf(cover.facilityCount)} cơ sở`,
-    `${target} (đạt từ ${COVER_PASS_PCT}%, cảnh báo từ ${COVER_WARN_PCT}%)`,
+    `${target} (đạt từ ${COVER_PASS_PCT}%)`,
     cover.peopleUnserved != null ? `Ước tính ${nf(cover.peopleUnserved)} người ngoài bán kính` : ''
   );
 }

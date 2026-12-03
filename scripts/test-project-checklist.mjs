@@ -52,7 +52,7 @@ assert.equal(health.criteria.find(c => c.id === 'YT_DV:Quy mô tối thiểu m�
 assert.equal(health.state, 'warn');
 
 const culture = evaluateStep(CHECK_STEPS[2], { kind: 'QHPK', lots, people: 20000, covers: { VH_DV: cover(75) } });
-assert.equal(culture.criteria.find(c => c.id === 'VH_DV:Độ phủ đất ở').status, 'warn');
+assert.equal(culture.criteria.find(c => c.id === 'VH_DV:Độ phủ đất ở').status, 'fail', 'dưới 90% là chưa đạt');
 assert.equal(culture.criteria.find(c => c.id === 'VH_DV:Quy mô tối thiểu mỗi công trình').status, 'pass');
 
 const market = evaluateStep(CHECK_STEPS[3], { kind: 'QHPK', lots, people: 20000, covers: { TM_DV: cover(0, 0) } });
