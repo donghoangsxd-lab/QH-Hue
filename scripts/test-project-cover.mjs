@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 globalThis.turf = require('@turf/turf');
 
 const { landPatternKey } = await import(pathToFileURL(path.join(root, 'public/js/tt16Symbols.js')).href);
-const { reviewRowsFor, coverPatternOf } = await import(pathToFileURL(path.join(root, 'public/js/projectReviewCore.js')).href);
+const { reviewRowsFor, coverPatternOf, coverPeopleSplit } = await import(pathToFileURL(path.join(root, 'public/js/projectReviewCore.js')).href);
 const { rebuildSoTayDisplayFromPlanRows, plannedPopForTenQH } = await import(pathToFileURL(path.join(root, 'public/js/soTayDisplay.js')).href);
 
 function feat(geom) {
@@ -66,16 +66,29 @@ function compute({ boundary, lots, typeKey, pop }) {
     coveredHousingM2 = hit ? turf.area(hit) : 0;
   }
   const gapHousingM2 = Math.max(0, housingM2 - coveredHousingM2);
-  const density = housingM2 > 0 && people > 0 ? people / housingM2 : null;
+  const split = coverPeopleSplit(housingM2, coveredHousingM2, people);
   return {
     facilityCount: facilities.length,
     housingM2,
     gapHousingM2,
-    peopleUnserved: density != null ? Math.round(density * gapHousingM2) : null,
+    ...split,
     coveredGeom,
     gapGeom
   };
 }
+
+const even = coverPeopleSplit(20000, 15000, 1000);
+assert.equal(even.densityHa, 500);
+assert.equal(even.coveredHa, 1.5);
+assert.equal(even.gapHa, 0.5);
+assert.equal(even.peopleServed, 750);
+assert.equal(even.peopleUnserved, 250);
+assert.equal(even.peopleServed + even.peopleUnserved, 1000);
+const full = coverPeopleSplit(10000, 10000, 28000);
+assert.equal(full.peopleServed, 28000);
+assert.equal(full.peopleUnserved, 0);
+assert.equal(coverPeopleSplit(0, 0, 37000).peopleUnserved, null);
+assert.equal(coverPeopleSplit(10000, 4000, 0).densityHa, null);
 
 const boundary = {
   type: 'Polygon',
@@ -121,7 +134,7 @@ assert.equal(landPatternKey(houseFar.layer, houseFar.name), 'O-NO');
 assert.ok(reviewRowsFor('QHPK', 10000).some(t => t.key === '3-MN' && t.radius > 0));
 assert.match(
   require('fs').readFileSync(path.join(root, 'public/js/projectCover.js'), 'utf8'),
-  /function polyPair|export function computeProjectCover/
+  /housingCoverPct === 100/
 );
 
 const out = compute({

@@ -237,6 +237,33 @@ const COVER_PREFIX = {
 };
 
 /**
+ * Mật độ bình quân = dân số quy hoạch / diện tích đất ở (ha).
+ * Dân số được phục vụ và chưa được phục vụ = diện tích đất ở trong/ngoài bán kính × mật độ,
+ * làm tròn phần phục vụ, phần còn lại là chưa phục vụ để cộng đúng bằng dân số.
+ * Thiếu dân số hoặc đất ở → mọi số là null.
+ */
+export function coverPeopleSplit(housingM2, coveredHousingM2, people) {
+  const pop = Math.round(Number(people) || 0);
+  const housing = Number(housingM2) || 0;
+  const covered = Math.max(0, Math.min(housing, Number(coveredHousingM2) || 0));
+  if (!(pop > 0) || !(housing > 0)) {
+    return { densityHa: null, coveredHa: null, gapHa: null, peopleServed: null, peopleUnserved: null };
+  }
+  const housingHa = housing / 10000;
+  const coveredHa = covered / 10000;
+  const gapHa = (housing - covered) / 10000;
+  const densityHa = pop / housingHa;
+  const peopleServed = Math.round((covered / housing) * pop);
+  return {
+    densityHa,
+    coveredHa,
+    gapHa,
+    peopleServed,
+    peopleUnserved: pop - peopleServed
+  };
+}
+
+/**
  * Khóa TT16 để đếm cơ sở độ phủ.
  * Mã sau «→» thắng ký hiệu lô: «Đất văn hóa → VH» tên CC-01 vẫn là văn hóa, không phải công cộng.
  */

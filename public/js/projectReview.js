@@ -20,6 +20,7 @@ import {
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
 import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { adjustmentPacks } from './adjustLayer.js';
 import { initGisDossier, handleGisClick } from './gisDossierUi.js';
@@ -905,7 +906,8 @@ function pctCell(pct) {
 const QCVN_HEAD = `<thead><tr><th></th><th>Loại hạ tầng / Tên công trình</th><th>Diện tích (m²)</th><th>Chỉ tiêu (m²/người)</th>
   <th title="Dòng nhóm: chỉ tiêu × dân số quy hoạch. Dòng công trình: diện tích tối thiểu mỗi công trình">Tổng nhu cầu (m²)</th>
   <th>Số lượng (công trình)</th><th title="Dòng nhóm: diện tích / tổng nhu cầu. Dòng công trình: đạt / chưa đạt diện tích tối thiểu">Đánh giá quy mô (%)</th>
-  <th>Đánh giá độ phủ (%)</th></tr></thead>`;
+  <th>Đánh giá độ phủ (%)</th>
+  <th title="Ước tính: mật độ bình quân (dân số quy hoạch / diện tích đất ở) × đất ở ngoài bán kính. Cộng với dân số được phục vụ bằng dân số quy hoạch.">Chưa tiếp cận</th></tr></thead>`;
 
 // Tên công trình trong danh sách xổ xuống: tên theo quyết định (Chợ, Trường Mầm non…) hoặc tên dòng, đánh số theo thứ tự lô
 function memberName(lot) {
@@ -946,6 +948,7 @@ function memberRowsHtml(row) {
       <td>-</td>
       <td>${minVerdictHtml(p)}</td>
       <td>-</td>
+      <td>-</td>
     </tr>`;
   }).join('')}</tbody><tbody>`;
 }
@@ -976,6 +979,7 @@ function scoreTableHtml(scored) {
       <td>${count}</td>
       <td>${pctCell(row.scalePct)}${minSizeSummary(row)}</td>
       <td>${row.members.length ? pctCell(row.coverPct) : '<span class="c-muted">—</span>'}</td>
+      <td>${row.peopleUnserved != null ? fmtNum(row.peopleUnserved) : '<span class="c-muted">—</span>'}</td>
     </tr>`);
     if (row.members.length) body.push(memberRowsHtml(row));
   });
@@ -995,8 +999,24 @@ function computeScore() {
     p.displayName = `${base} ${seq[base]}`;
   });
   const housingFeature = unionAll(scored.housing.map(featureOf));
+  const coverEntry = (state.projectCatalog || []).find(p => p && p.tenQH === session.project);
+  const coverLots = cachedLots(session.project);
+  const coverPop = { qh: session.popQH, ht: session.popHT };
   scored.rows.forEach(row => {
     row.coverPct = row.members.some(p => p.radius > 0) ? coverPct(row.members, housingFeature) : null;
+    row.peopleServed = null;
+    row.peopleUnserved = null;
+    if (!coverEntry?.boundary || row.sumOf || !(Number(row.radius) > 0)) return;
+    const stats = computeProjectCover({
+      boundary: coverEntry.boundary,
+      lots: coverLots,
+      typeKey: row.key,
+      pop: coverPop,
+      label: row.label
+    });
+    if (!stats) return;
+    row.peopleServed = stats.peopleServed;
+    row.peopleUnserved = stats.peopleUnserved;
   });
   scored.control = newLandControl(session.lots, session.kind, session.popHT, session.popQH);
   session.scored = scored;
@@ -1469,7 +1489,7 @@ function dossierGeoJson() {
       v: 2, kind: session.kind, project: session.project, popHT: session.popHT, popQH: session.popQH, files: session.files,
       units: scored.units, housingArea: scored.housingArea, control: scored.control,
       landuse: land.rows.filter(r => r.kind === 'row').map(r => ({ key: r.key, htHa: r.htHa, qhHa: r.qhHa })),
-      rows: scored.rows.map(r => ({ key: r.key, area: r.area, count: r.count, demand: r.demand, scalePct: r.scalePct, coverPct: r.coverPct }))
+      rows: scored.rows.map(r => ({ key: r.key, area: r.area, count: r.count, demand: r.demand, scalePct: r.scalePct, coverPct: r.coverPct, peopleUnserved: r.peopleUnserved }))
     },
     features: session.lots.filter(usable).map((lot, idx) => {
       const g = geometryOf(lot);
@@ -1936,7 +1956,7 @@ function rememberSent(sentId) {
     kind: session.kind, name: session.project, at: new Date().toISOString(),
     popHT: session.popHT, popQH: session.popQH, units: session.scored.units, housingArea: session.scored.housingArea,
     landHtml: landTableHtml(), controlHtml: controlTableHtml(session.scored.control), totalQH: land.totalQH,
-    rows: session.scored.rows.map(r => ({ section: r.section, label: r.label, area: r.area, count: r.count, demand: r.demand, scalePct: r.scalePct, coverPct: r.coverPct, quota: r.quota }))
+    rows: session.scored.rows.map(r => ({ section: r.section, label: r.label, area: r.area, count: r.count, demand: r.demand, scalePct: r.scalePct, coverPct: r.coverPct, peopleUnserved: r.peopleUnserved, quota: r.quota }))
   });
   saveStore(list);
 }
@@ -1965,7 +1985,8 @@ function showDraft(id) {
     <td></td><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.area)}</td>
     <td>${r.quota > 0 ? fmtNum(r.quota) : '—'}</td>
     <td>${r.demand ? fmtNum(r.demand) : '—'}</td><td>${fmtNum(r.count)}</td>
-    <td>${pctCell(r.scalePct)}</td><td>${pctCell(r.coverPct)}</td></tr>`).join('');
+    <td>${pctCell(r.scalePct)}</td><td>${pctCell(r.coverPct)}</td>
+    <td>${r.peopleUnserved != null ? fmtNum(r.peopleUnserved) : '<span class="c-muted">—</span>'}</td></tr>`).join('');
   host.innerHTML = `<div id="projectReviewSheet" class="review-sheet">
     <div class="bp-part-head review-head"><b class="bp-part-title">HỒ SƠ ĐÃ GỬI · ${escapeHtml(d.kind)} · ${escapeHtml(d.name)}</b>
       <div class="review-head-btns review-noprint">
