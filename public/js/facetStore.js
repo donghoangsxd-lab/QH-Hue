@@ -453,7 +453,9 @@ async function pullJson(doFetch, file) {
   }
 }
 
-export async function loadFacetCatalog(fetchImpl) {
+let catalogJob = null;
+
+async function loadFacetCatalogNow(fetchImpl) {
   const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch : null);
   const [doc, schemesDoc] = await Promise.all([
     pullJson(doFetch, 'data/chuyen-nganh/index.json'),
@@ -469,6 +471,18 @@ export async function loadFacetCatalog(fetchImpl) {
   if (doc && Array.isArray(doc.areas)) registerAreas(doc.areas);
   replaceLayers(rawLayers, 'manifest');
   return catalogFrom;
+}
+
+/** Một lần tải manifest. Lần gọi không truyền fetch (trang + bảng giới thiệu) dùng chung promise. */
+export function loadFacetCatalog(fetchImpl) {
+  if (fetchImpl) return loadFacetCatalogNow(fetchImpl);
+  if (!catalogJob) {
+    catalogJob = loadFacetCatalogNow(null).catch((err) => {
+      catalogJob = null;
+      throw err;
+    });
+  }
+  return catalogJob;
 }
 
 function schemeRow(slug, name, level) {

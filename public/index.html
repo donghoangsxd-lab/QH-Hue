@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261202c">
+  <link rel="stylesheet" href="css/style.css?v=20261203b">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -59,6 +59,7 @@
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.3 6.4C3.6 8.2 2 12 2 12s3.6 7 10 7a9.4 9.4 0 0 0 5.2-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-zoom-window" viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><circle cx="11" cy="11" r="3.2"/><path d="m13.4 13.4 2.2 2.2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
     <symbol id="i-area" viewBox="0 0 24 24"><path d="M5 19 3.5 8.5 12 3.5l8.5 5L19 19z" fill="currentColor" fill-opacity=".2"/><circle cx="5" cy="19" r="1.4" fill="currentColor"/><circle cx="19" cy="19" r="1.4" fill="currentColor"/><circle cx="12" cy="3.5" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7.5 12.5 2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></symbol>
@@ -326,6 +327,7 @@
       </div>
       <button type="button" class="ui-btn-format" id="btnAuth" title="Đăng nhập quản trị" aria-label="Đăng nhập quản trị"><svg class="ico"><use href="#i-key"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnLocateGPS" title="Định vị vị trí GPS của bạn" aria-label="Định vị GPS"><svg class="ico"><use href="#i-locate"/></svg></button>
+      <button type="button" class="ui-btn-format" id="btnZoomWindow" title="Phóng theo khung. Kéo một hình chữ nhật trên bản đồ; bản đồ phóng vừa khung đó (mức phóng lẻ, không nhảy cả cấp). Esc, chuột phải hoặc bấm lại để hủy" aria-label="Phóng theo khung" aria-pressed="false"><svg class="ico"><use href="#i-zoom-window"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnPropose" title="Đề xuất điểm mới hoặc nhập dữ liệu" aria-label="Đề xuất" aria-pressed="false" aria-controls="tabAdd"><svg class="ico"><use href="#i-plus"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnPrintA3" title="Xuất bản đồ PDF (A3, A2, A1, A0). Mở khung xem trước để kéo bản đồ vào đúng vùng in" aria-label="Xuất bản đồ" aria-pressed="false"><svg class="ico"><use href="#i-printer"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnShareView" title="Chép link khung nhìn hiện tại (vị trí, mức phóng, lớp đang bật, đồ án đang mở) để gửi người khác. Link tự mang trạng thái, không lưu trên máy chủ" aria-label="Chép link khung nhìn"><svg class="ico"><use href="#i-link"/></svg></button>
@@ -2087,6 +2089,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261202c"></script>
+  <script type="module" src="./js/app.js?v=20261203b"></script>
 </body>
 </html>

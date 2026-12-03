@@ -49,6 +49,7 @@ import {
   initPlanMap, planMap, planLayers, renderPlanBoundaries, toggleSplit, setSplit, isSplitOn,
   getViewMode, getSplitKind, onViewChange, setViewMode, toggleViewMode, setSplitKind, isCompareOn
 } from './planMap.js';
+import { initZoomWindow, consumeZoomWindowClick } from './zoomWindow.js';
 import { escapeHtml, setStatusContent, showToast, announceTool, announceFloat, FLOAT_OPEN_EVENT, TOOL_START_EVENT, RIGHT_TAB_EVENT, WARD_PICK_EVENT } from './utils.js';
 import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick, consumeProjectInfoMapClick } from './viewFlow.js';
 import { initMapLevel, getLevel, setLevel, DEFAULT_LEVEL } from './mapLevel.js';
@@ -603,6 +604,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Mở trang: panel phải và panel dưới ẩn sẵn (class trên <body>), bản đồ toàn TP
   initPlanMap(map, layers);
+  initZoomWindow([map, planMap]);
   if (!hasSharedCamera()) centerOnCity();
   initBottomPanelEvents();
   initViewFlow();
@@ -707,6 +709,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const handleMapClick = async (e, targetMap) => {
+    if (consumeZoomWindowClick()) return;
     if (consumeSketchMapClick(e)) return;
     if (consumeMeasureMapClick(e)) return;
     // Vẽ tuyến / vùng dân cư chỉ có trên bản đồ hiện trạng. Phác thảo ghi lên bản đồ đang xem.

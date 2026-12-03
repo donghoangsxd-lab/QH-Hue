@@ -797,16 +797,24 @@ function ringWidthM(ring) {
   return Math.abs(area) / peri;
 }
 
+const narrowStripMemo = new WeakMap();
+
 /** true khi lô là dải hẹp (bề rộng trung bình dưới STRIP_WIDTH_M). Quầng trên dải này thành lưới. */
 export function isNarrowStrip(geometry) {
   const g = geometry && geometry.type ? geometry : null;
   if (!g) return false;
+  if (narrowStripMemo.has(g)) return narrowStripMemo.get(g);
   const rings = g.type === 'Polygon' ? g.coordinates
     : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0])
     : null;
-  if (!rings || !rings.length) return false;
+  if (!rings || !rings.length) {
+    narrowStripMemo.set(g, false);
+    return false;
+  }
   const width = g.type === 'Polygon' ? ringWidthM(rings[0]) : Math.min(...rings.map(ringWidthM));
-  return width < STRIP_WIDTH_M;
+  const out = width < STRIP_WIDTH_M;
+  narrowStripMemo.set(g, out);
+  return out;
 }
 
 // Vẽ ô lặp 9 lần lệch ±1 ô để nét cắt ở mép ô liền với ô kế bên

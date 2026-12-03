@@ -52,6 +52,48 @@ export function docsStatusOfCatalogProject(p) {
   };
 }
 
+const DOSSIER_FILE_KEY = { 'phe-duyet': 'qd', 'quy-dinh': 'ql', 'thuyet-minh': 'tm' };
+
+function addDossierDoc(out, doc) {
+  const key = doc && DOSSIER_FILE_KEY[doc.role];
+  if (!key || !doc.id || !doc.at) return;
+  out[key] += 1;
+}
+
+/** Số file hồ sơ trên danh mục đồ án: quyết định phê duyệt (kể cả link) + từng văn bản kèm. */
+export function countDossierFiles(projects) {
+  const out = { qd: 0, ql: 0, tm: 0 };
+  for (const p of projects || []) {
+    const dec = p && p.decision;
+    if (dec && dec.at && (dec.slug || dec.url || dec.name)) out.qd += 1;
+    const docs = Array.isArray(p && p.docs) ? p.docs : [];
+    for (const doc of docs) addDossierDoc(out, doc);
+  }
+  return out;
+}
+
+/**
+ * Đếm file trong projects/decisions.json.
+ * Mỗi id trong bundledLayerIds là một file QĐ lớp (bản gắn sẵn, hoặc PDF store thay bản đó — vẫn một file).
+ * QĐ lop: khác các id đó chỉ tính khi kind pdf.
+ */
+export function countDecisionStore(data, bundledLayerIds = []) {
+  const items = data && data.items && typeof data.items === 'object' ? data.items : null;
+  if (!items) return null;
+  const out = { qd: 0, ql: 0, tm: 0 };
+  const bundled = new Set(bundledLayerIds);
+  for (const [key, item] of Object.entries(items)) {
+    if (!item || typeof item !== 'object') continue;
+    const layerId = key.startsWith('lop:') ? key.slice(4) : '';
+    if (!layerId && item.at && (item.slug || item.url || item.name)) out.qd += 1;
+    else if (layerId && item.at && item.kind === 'pdf' && !bundled.has(layerId)) out.qd += 1;
+    const docs = Array.isArray(item.docs) ? item.docs : [];
+    for (const doc of docs) addDossierDoc(out, doc);
+  }
+  out.qd += bundled.size;
+  return out;
+}
+
 export const CATALOG_HEADERS_PLAN = [
   'STT', 'Mã', 'Tên quy hoạch', 'Cấp độ', 'Phường / xã', 'Quyết định', 'Ngày ban hành', 'Cấp phê duyệt',
   'Diện tích (ha)', 'Dân số', 'Văn bản', 'Dữ liệu'
@@ -378,7 +420,10 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     if (missing.length) notes.push(missingLabel(missing));
     if (p?.legacy) notes.push('Đồ án cũ trên bản đồ');
     if (item.ghiChu) notes.push(item.ghiChu);
-    const wards = resolvePlanWards(item, p);
+    const resolvedWards = resolvePlanWards(item, p);
+    const wards = Object.prototype.hasOwnProperty.call(item, 'phuongSheet')
+      ? String(item.phuongSheet || '').split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+      : resolvedWards;
     const children = mapChildren(item.children);
     const zoomKey = hasBoundary ? (names.tenQH || '') : '';
     const phases = phaseLayerCountsOfCatalogProject(p);
@@ -954,6 +999,144 @@ export function mergeSoTayEdits(items, edits) {
     }
   }
   return list;
+}
+
+const SOTAY_SHEET_MA_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+
+export function soTaySheetMaOk(ma) {
+  return SOTAY_SHEET_MA_RE.test(String(ma || '').trim());
+}
+
+/** «QHCT …» phải xét trước «QHC» vì QHCT cũng bắt đầu bằng QHC. */
+export function normalizeSheetCap(raw) {
+  const s = String(raw || '').trim();
+  const u = s.toUpperCase();
+  if (u.startsWith('QHCT')) return 'QHCT';
+  if (u.startsWith('QHPK')) return 'QHPK';
+  if (u.startsWith('QHC')) return 'QHC';
+  return s.slice(0, 40);
+}
+
+function sheetDayDu(row) {
+  return row?.dayDu === true || String(row?.dayDu || '').toUpperCase() === 'TRUE';
+}
+
+function sheetField(row, key, dayDu) {
+  if (!row || !Object.prototype.hasOwnProperty.call(row, key)) return undefined;
+  const s = String(row[key] ?? '').trim();
+  if (!s && !dayDu) return undefined;
+  return s;
+}
+
+function parseSheetAreaHa(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return { ha: null, text: '' };
+  if (/[a-zA-ZÀ-ỹ]/.test(text)) return { ha: null, text };
+  const s = text.replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+  if (!s) return { ha: null, text: '' };
+  const normalized = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  const n = Number(normalized);
+  if (!Number.isFinite(n) || n < 0 || n >= 1e6) return { ha: null, text };
+  return { ha: n, text };
+}
+
+function applySheetArea(cur, text) {
+  if (!text) {
+    cur.dienTichHa = null;
+    cur.dienTichText = '';
+    return;
+  }
+  const parsed = parseSheetAreaHa(text);
+  cur.dienTichHa = parsed.ha;
+  cur.dienTichText = parsed.text || text;
+}
+
+/**
+ * Đè dòng tab SoTayQH lên sổ tay. Khóa là rowId / ma, không phải vị trí dòng.
+ * dayDu: ô trống cũng ghi đè. Không dayDu: chỉ ô có chữ ghi đè. Giữ children.
+ */
+export function applySoTaySheetRows(items, rows) {
+  const list = (Array.isArray(items) ? items : []).map((it) => ({
+    ...it,
+    children: Array.isArray(it.children) ? it.children.map((c) => ({ ...c })) : []
+  }));
+  const byMa = new Map(list.map((it) => [String(it.ma || ''), it]));
+  for (const raw of rows || []) {
+    const ma = String(raw?.rowId || raw?.ma || '').trim();
+    if (!soTaySheetMaOk(ma)) continue;
+    const dayDu = sheetDayDu(raw);
+    const patch = {
+      ten: sheetField(raw, 'ten', dayDu),
+      cap: sheetField(raw, 'cap', dayDu),
+      phuong: sheetField(raw, 'phuong', dayDu),
+      quyetDinh: sheetField(raw, 'quyetDinh', dayDu),
+      ngay: sheetField(raw, 'ngay', dayDu),
+      capPheDuyet: sheetField(raw, 'capPheDuyet', dayDu),
+      dienTich: sheetField(raw, 'dienTich', dayDu),
+      danSo: sheetField(raw, 'danSo', dayDu)
+    };
+    let cur = byMa.get(ma);
+    if (!cur) {
+      cur = {
+        ma,
+        ten: '',
+        cap: '',
+        dvhc: '',
+        diaDiem: '',
+        dienTichHa: null,
+        dienTichText: '',
+        danSo: '',
+        quyetDinh: '',
+        ngay: '',
+        coQuan: '',
+        children: [],
+        soDccb: 0,
+        soDinhChinh: 0,
+        sheetNguon: 'SoTayQH',
+        ghiChu: ''
+      };
+      list.push(cur);
+      byMa.set(ma, cur);
+    }
+    if (patch.ten !== undefined) cur.ten = patch.ten;
+    if (patch.cap !== undefined) cur.cap = patch.cap ? normalizeSheetCap(patch.cap) : '';
+    if (patch.phuong !== undefined) {
+      cur.phuongSheet = patch.phuong;
+      cur.dvhc = patch.phuong;
+      cur.diaDiem = patch.phuong;
+    }
+    if (patch.quyetDinh !== undefined) cur.quyetDinh = patch.quyetDinh;
+    if (patch.ngay !== undefined) cur.ngay = patch.ngay;
+    if (patch.capPheDuyet !== undefined) cur.coQuan = patch.capPheDuyet;
+    if (patch.dienTich !== undefined) applySheetArea(cur, patch.dienTich);
+    if (patch.danSo !== undefined) cur.danSo = patch.danSo;
+  }
+  return list;
+}
+
+/** Dòng đầy đủ để ghi Sheet (dayDu). extra ghi đè từng ô người dùng vừa sửa. */
+export function sheetRowFromSoTayItem(item, extra = {}) {
+  const src = item || {};
+  const ma = String(extra.ma != null ? extra.ma : src.ma || '').trim();
+  const area = extra.dienTich != null
+    ? String(extra.dienTich)
+    : (src.dienTichText || (Number.isFinite(src.dienTichHa) ? String(src.dienTichHa).replace('.', ',') : ''));
+  const phuong = extra.phuong != null
+    ? String(extra.phuong)
+    : String(src.phuongSheet != null ? src.phuongSheet : (src.dvhc || ''));
+  return {
+    rowId: ma,
+    ma,
+    ten: String(extra.ten != null ? extra.ten : (src.ten || '')).trim(),
+    cap: normalizeSheetCap(extra.cap != null ? extra.cap : src.cap),
+    phuong: phuong.trim(),
+    quyetDinh: String(extra.quyetDinh != null ? extra.quyetDinh : (src.quyetDinh || '')).trim(),
+    ngay: String(extra.ngay != null ? extra.ngay : (src.ngay || '')).trim(),
+    capPheDuyet: String(extra.capPheDuyet != null ? extra.capPheDuyet : (src.coQuan || '')).trim(),
+    dienTich: area.trim(),
+    danSo: String(extra.danSo != null ? extra.danSo : (src.danSo || '')).trim(),
+    dayDu: true
+  };
 }
 
 export function nextDccbId(parentMa, children) {

@@ -3,7 +3,7 @@
 // (quy mô, độ phủ trên đất ở) → chuyển phê duyệt vào hàng chờ → Admin phê duyệt thì ghi Sheet qua khung Nhập hàng loạt
 // (Ten_QH = <mã>, khớp / gộp công trình đã có). Bản đồ đẩy lớp hiện trạng lên trước rồi lớp quy hoạch; chia đôi màn hình
 // thì hiện trạng bên trái, quy hoạch bên phải.
-import { map, layers, setReviewScope, setLandVisible, clickLandLot } from './mapEngine.js';
+import { map, layers, setReviewScope, setLandVisible, clickLandLot, PROJECT_LOT_PANE, projectLotRenderer, bindLotHover, setReviewLotActive } from './mapEngine.js';
 import { planMap, isCompareOn, isSplitOn, onCompareChange, toggleSplit, setSplit, setViewMode, passToolClick } from './planMap.js';
 import { state, BUFFER_COLORS, BUFFER_KEYS, ICON_GROUP_KEYS, layerType } from './state.js';
 import { planLevelOf } from './generalPlan.js';
@@ -296,9 +296,15 @@ function geometryOf(lot) {
 
 function clearPhase(phase) {
   const g = drawn[phase];
+  const prevMap = g?._map || null;
   if (g) { g.clearLayers(); g.remove(); }
   drawn[phase] = null;
   lotLayers = lotLayers.filter(x => x.lot.phase !== phase);
+  if (prevMap) {
+    const stillOn = (drawn.HT?._map === prevMap && drawn.HT.getLayers().length > 0)
+      || (drawn.QH?._map === prevMap && drawn.QH.getLayers().length > 0);
+    setReviewLotActive(prevMap, stillOn);
+  }
 }
 
 function clearMap() {
@@ -531,9 +537,21 @@ function drawPhase(phase) {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
     const geom = geometryOf(lot);
     if (!geom) return;
-    const shape = L.geoJSON(geom, { style: () => lotStyle(lot), bubblingMouseEvents: false })
-      .bindTooltip(lotTip(lot), { sticky: true })
-      .on('click', (e) => {
+    const shape = L.geoJSON(geom, {
+      style: () => lotStyle(lot),
+      pane: PROJECT_LOT_PANE,
+      renderer: projectLotRenderer(m),
+      bubblingMouseEvents: false
+    });
+    bindLotHover(shape);
+    let tipBound = false;
+    shape.on('mouseover', (e) => {
+      if (!tipBound) {
+        tipBound = true;
+        shape.bindTooltip(lotTip(lot), { sticky: true });
+        shape.openTooltip(e.latlng);
+      }
+    }).on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         if (passToolClick(m, e)) return;
         if (lot.decisionKind && !session.pendingId) { openDecision(lot.id); return; }
@@ -562,6 +580,7 @@ function drawPhase(phase) {
   });
   g.addTo(m);
   drawn[phase] = g;
+  setReviewLotActive(m, g.getLayers().length > 0);
   if (focusKey) applyFocus(false);
 }
 
@@ -2144,4 +2163,8 @@ export function initProjectReview() {
   });
   document.addEventListener(REVIEW_DOSSIER_EVENT, (e) => openDossier(e.detail || {}));
   document.addEventListener(PROJECT_INFO_EVENT, (e) => openProjectInfo(e.detail));
+  // Thoát info → lô phẳng: đóng session xem đồ án để mapEngine vẽ thống nhất tất cả đồ án trên cùng projectLotPane.
+  document.addEventListener('qh:project-unfocus', () => {
+    if (session && session.saved) closeProjectView();
+  });
 }

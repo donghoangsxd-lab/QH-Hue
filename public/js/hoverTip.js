@@ -98,6 +98,57 @@ function ensureMove() {
   document.addEventListener('mousemove', onMove, { passive: true });
 }
 
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function glowPathsOf(layer, out = []) {
+  layer?.eachLayer?.((l) => {
+    if (l._path) out.push(l._path);
+    else glowPathsOf(l, out);
+  });
+  return out;
+}
+
+/** Nét quầng căn giữa ranh: cắt nửa trong, chỉ còn dải sáng phía ngoài viền. */
+function syncOuterGlowClip(glowLayer, map, id) {
+  const paths = glowPathsOf(glowLayer);
+  if (!paths.length || !paths[0].parentNode) return;
+  const g = paths[0].parentNode;
+  let clip = g.querySelector(`#${CSS.escape(id)}`);
+  if (!clip) {
+    clip = document.createElementNS(SVGNS, 'clipPath');
+    clip.id = id;
+    clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
+    g.insertBefore(clip, g.firstChild);
+  }
+  const parcelD = paths.map(p => p.getAttribute('d') || '').filter(Boolean).join(' ');
+  let hole = clip.querySelector('path');
+  if (!hole) {
+    hole = document.createElementNS(SVGNS, 'path');
+    hole.setAttribute('clip-rule', 'evenodd');
+    clip.appendChild(hole);
+  }
+  hole.setAttribute('d', `M-1e10 -1e10 H1e10 V1e10 H-1e10 Z ${parcelD}`);
+  const ref = `url(#${id})`;
+  paths.forEach(p => p.setAttribute('clip-path', ref));
+}
+
+/** Gắn clip mặt ngoài cho nét quầng. Trả hàm gỡ. */
+export function bindOuterGlowClip(glowLayer, map) {
+  if (!glowLayer || !map) return () => {};
+  const id = `cadOuterClip${L.stamp(glowLayer)}`;
+  const sync = () => syncOuterGlowClip(glowLayer, map, id);
+  const later = () => requestAnimationFrame(sync);
+  glowLayer.on?.('add', later);
+  sync();
+  later();
+  map.on('zoomend viewreset', later);
+  return () => {
+    glowLayer.off?.('add', later);
+    map.off('zoomend viewreset', later);
+    document.getElementById(id)?.remove();
+  };
+}
+
 /** Tooltip đã bind trên edge: chỉ mở khi con trỏ nằm trên geom. Trả hàm gỡ. */
 export function bindGeomHoverTip(edge, targetMap, geom) {
   const rec = { edge, map: targetMap, geom, open: false };

@@ -41,7 +41,7 @@ import {
   summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
-import { bindGeomHoverTip } from './hoverTip.js';
+import { bindGeomHoverTip, bindOuterGlowClip } from './hoverTip.js';
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -247,6 +247,9 @@ export function initMap() {
     maxBounds: L.latLngBounds(MAP_BOUNDS),
     maxBoundsViscosity: 1.0,
     touchZoom: true,
+    // Nửa cấp mỗi nấc chuột (×√2). zoomSnap 0 giữ mức lẻ sau Phóng theo khung.
+    zoomSnap: 0,
+    zoomDelta: 0.5,
     // Shift dành cho chọn nhiều lô; tắt boxZoom mặc định (Shift+kéo phóng khung).
     boxZoom: false
   }).setView(frame.getCenter(), CITY_ZOOM);
@@ -283,7 +286,6 @@ export function initMap() {
   map.on('moveend', () => {
     refreshLeftSoon();
     scheduleLots();
-    scheduleRedrawLands();
   });
   bindProjectFiles(() => map, PARCEL_MIN_ZOOM, () => parcelMinZoom(map, layers));
   onChangeLots(() => { redrawParcels(); redrawLands(); });
@@ -320,7 +322,6 @@ function ensurePlanHooks() {
   planMap.on('zoomend', refreshMeasureSnap);
   planMap.on('moveend', () => {
     refreshPlanSoon();
-    scheduleRedrawLands();
   });
 }
 
@@ -328,16 +329,6 @@ function ensurePlanHooks() {
 const debounce = (fn, ms) => { let t = null; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 const refreshLeftSoon = debounce(() => { leftRenderer.refreshPoints(); leftRenderer.refreshBuffers(); }, 60);
 const refreshPlanSoon = debounce(() => { planRenderer.refreshPoints(); planRenderer.refreshBuffers(); }, 60);
-/** moveend sau wheel: debounce redrawLands để không chặn nấc bánh xe trên trục B. */
-let landsViewTimer = 0;
-function scheduleRedrawLands() {
-  if (!(state.projectInfraLots.length || state.landParcels.length)) return;
-  clearTimeout(landsViewTimer);
-  landsViewTimer = setTimeout(() => {
-    landsViewTimer = 0;
-    if (state.projectInfraLots.length || state.landParcels.length) redrawLands();
-  }, 120);
-}
 
 function handleCompareChange(on) {
   ensurePlanHooks();
@@ -2321,17 +2312,36 @@ export function setParcelsVisible(on) {
 // Đất ngoài 13 nhóm hạ tầng, viền màu theo loại đất. Không so sánh: bản đồ chính vẽ cả HT và QH (QH nét đứt);
 // đang so sánh: bản đồ hiện trạng vẽ HT, bản đồ quy hoạch vẽ QH
 const landGroups = new Map();
-// Trên projectOutlinePane (405): khi đang xem đồ án, ranh tắt PE; lô phải nằm trên để hover/click.
-const PROJECT_LOT_PANE = 'projectLotPane';
-const PROJECT_LOT_Z = 410;
+// Ranh projectOutlinePane = 405; hatch overlap = 430; lô phải trên cả hai, dưới glow 445.
+export const PROJECT_LOT_PANE = 'projectLotPane';
+const PROJECT_LOT_Z = 440;
+const reviewLotActive = new WeakMap();
 
 function ensureProjectLotPane(m) {
   let pane = m.getPane(PROJECT_LOT_PANE);
   if (!pane) {
     pane = m.createPane(PROJECT_LOT_PANE);
-    pane.style.zIndex = String(PROJECT_LOT_Z);
   }
+  pane.style.zIndex = String(PROJECT_LOT_Z);
   return pane;
+}
+
+/** Bật PE projectLotPane khi có lô (mapEngine hoặc projectReview); tắt khi rỗng để không che ranh (z 405). */
+function syncProjectLotPointer(m) {
+  if (!m) return;
+  const pane = ensureProjectLotPane(m);
+  const hasLand = (landGroups.get(m)?.getLayers()?.length || 0) > 0;
+  const active = hasLand || !!reviewLotActive.get(m);
+  const pe = active ? '' : 'none';
+  pane.style.pointerEvents = pe;
+  const canvas = landRenderers.get(m)?._container;
+  if (canvas) canvas.style.pointerEvents = pe;
+}
+
+export function setReviewLotActive(m, active) {
+  if (!m) return;
+  reviewLotActive.set(m, !!active);
+  syncProjectLotPointer(m);
 }
 
 // Tên lô từ file đồ án dạng "<layer> <mã lô> – <đồ án> #<stt>": rút còn mã lô; tên Admin đã sửa giữ nguyên
@@ -2497,17 +2507,18 @@ function clearLotHover() {
   lotHoverMark = null;
 }
 
-function bindLotHover(shape) {
+export function bindLotHover(shape) {
   shape.on('mouseover', (e) => {
     const m = shape._map;
-    if (isBusyTool() || !m || !e.layer.getLatLngs) return;
+    const target = e.layer || e.target;
+    if (isBusyTool() || !m || !target?.getLatLngs) return;
     clearLotHover();
     if (!m.getPane(LOT_HOVER_PANE)) {
       const pane = m.createPane(LOT_HOVER_PANE);
       pane.style.zIndex = LOT_HOVER_Z;
       pane.style.pointerEvents = 'none';
     }
-    lotHoverMark = L.polygon(e.layer.getLatLngs(), { ...LOT_HOVER_STYLE, pane: LOT_HOVER_PANE }).addTo(m);
+    lotHoverMark = L.polygon(target.getLatLngs(), { ...LOT_HOVER_STYLE, pane: LOT_HOVER_PANE }).addTo(m);
   });
   shape.on('mouseout remove', clearLotHover);
 }
@@ -2526,15 +2537,28 @@ function landRenderer(m) {
   return r;
 }
 
-function lotHitsView(p, m) {
-  if (!p?.geometry || !m) return true;
-  try {
-    const [w, s, e, n] = turf.bbox(p.geometry);
-    const b = m.getBounds().pad(0.3);
-    return e >= b.getWest() && w <= b.getEast() && n >= b.getSouth() && s <= b.getNorth();
-  } catch {
-    return true;
+export function projectLotRenderer(m) {
+  return landRenderer(m);
+}
+
+/** Đồng bộ PE pane+canvas lô theo trạng thái có lô hay rỗng. */
+export function ensureProjectLotPointer(m) {
+  syncProjectLotPointer(m);
+}
+
+function ringToLatLngs(ring) {
+  return ring.map(c => [c[1], c[0]]);
+}
+
+/** Tạo trực tiếp L.polygon cho Polygon/MultiPolygon để giảm một nửa số đối tượng layer so với L.geoJSON. */
+function polyLayer(geom, opts) {
+  if (geom?.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+    return L.polygon(geom.coordinates.map(ringToLatLngs), opts);
   }
+  if (geom?.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+    return L.polygon(geom.coordinates.map(poly => poly.map(ringToLatLngs)), opts);
+  }
+  return L.geoJSON(geom, { style: opts, pane: opts.pane, renderer: opts.renderer, bubblingMouseEvents: opts.bubblingMouseEvents });
 }
 
 function infraLotShape(lot, item, m, detailed) {
@@ -2544,7 +2568,7 @@ function infraLotShape(lot, item, m, detailed) {
     : landParcelStyle(lot.layer, {
       detailed, phase: lot.phase, name: lotName, geometry: lot.geometry
     });
-  const shape = L.geoJSON(lot.geometry, { style, renderer: landRenderer(m), bubblingMouseEvents: false });
+  const shape = polyLayer(lot.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
   bindLotHover(shape);
   if (item) bindNameTip(shape, item);
   shape.on('click', (e) => {
@@ -2560,11 +2584,8 @@ function infraLotShape(lot, item, m, detailed) {
 }
 
 function landLotShape(p, m, detailed) {
-  const shape = L.geoJSON(p.geometry, {
-    style: landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry }),
-    renderer: landRenderer(m),
-    bubblingMouseEvents: false
-  });
+  const style = landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry });
+  const shape = polyLayer(p.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
   bindLotHover(shape);
   shape.on('click', (e) => clickLandLot(p, m, e));
   return shape;
@@ -3279,7 +3300,10 @@ function drawLandsOn(m, list, infra = []) {
     m.removeLayer(old);
     landGroups.delete(m);
   }
-  if (!list.length && !infra.length) return;
+  if (!list.length && !infra.length) {
+    syncProjectLotPointer(m);
+    return;
+  }
   const group = L.featureGroup();
   const detailed = tt16Detailed(m.getZoom());
   const ordered = [
@@ -3291,7 +3315,6 @@ function drawLandsOn(m, list, infra = []) {
   const qhById = infra.length && m === planMap ? new Map(getPlanScenarioList().map(it => [it.id, it])) : null;
   const showGaps = isAdminUser();
   ordered.forEach(({ p, rank }) => {
-    if (!lotHitsView(p, m)) return;
     if (rank !== LOT_RANK_INFRA) {
       group.addLayer(landLotShape(p, m, detailed));
       if (showGaps && landNeedsStampDot(p)) {
@@ -3306,6 +3329,7 @@ function drawLandsOn(m, list, infra = []) {
   });
   group.addTo(m);
   landGroups.set(m, group);
+  syncProjectLotPointer(m);
 }
 
 let landsDetailed = null;
@@ -3463,7 +3487,20 @@ function redrawLands() {
 }
 
 const netGroups = new Map();
+const netRenderers = new WeakMap();
 const NET_PANE = 'projectNetPane';
+
+function netRenderer(m) {
+  let r = netRenderers.get(m);
+  if (r) return r;
+  if (!m.getPane(NET_PANE)) {
+    const pane = m.createPane(NET_PANE);
+    pane.style.zIndex = 438;
+  }
+  r = L.canvas({ pane: NET_PANE, padding: 0.35 });
+  netRenderers.set(m, r);
+  return r;
+}
 
 function netWeight(f) {
   const loai = String(f.props && f.props.loai || '');
@@ -3503,10 +3540,7 @@ function drawNetsOn(m, list) {
     netGroups.delete(m);
   }
   if (!list.length) return;
-  if (!m.getPane(NET_PANE)) {
-    const pane = m.createPane(NET_PANE);
-    pane.style.zIndex = 438;
-  }
+  const renderer = netRenderer(m);
   const group = L.featureGroup();
   list.forEach(f => {
     const line = String(f.geometry && f.geometry.type || '').includes('Line');
@@ -3514,6 +3548,7 @@ function drawNetsOn(m, list) {
     const weight = netWeight(f);
     const layer = L.geoJSON(f.geometry, {
       pane: NET_PANE,
+      renderer,
       style: {
         color: f.color,
         weight,
@@ -3523,7 +3558,7 @@ function drawNetsOn(m, list) {
         dashArray: f.props && f.props.loai === 'Mặt cắt' ? '1 3' : null
       },
       pointToLayer: (geo, latlng) => L.circleMarker(latlng, {
-        pane: NET_PANE, radius: 4.5, color: f.color, weight: 1.5, fillColor: f.color, fillOpacity: 0.9
+        pane: NET_PANE, renderer, radius: 4.5, color: f.color, weight: 1.5, fillColor: f.color, fillOpacity: 0.9
       })
     });
     layer.bindTooltip(netTip(f), { sticky: true, opacity: 0.95 });
@@ -3793,15 +3828,18 @@ function selSvgFor(m) {
   return selSvgs.get(m);
 }
 
-// Viền lô đang chọn: vàng #ffd400 + quầng, SVG để ăn class cad-parcel-glow như thửa.
-const LOT_HALO = { color: '#ffd400', weight: 11, opacity: 0.4, fill: false, lineJoin: 'round', className: 'cad-parcel-soft' };
-const LOT_EDGE = { color: '#ffd400', weight: 2.75, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
+// Viền lô đang chọn: trắng, quầng chỉ mặt ngoài (cùng cách thửa) để không phủ hatch.
+const LOT_HALO = { color: '#ffffff', weight: 8, opacity: 0.55, fill: false, lineJoin: 'round', className: 'cad-parcel-glow' };
+const LOT_EDGE = { color: '#ffffff', weight: 2.5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-edge' };
 
 function addLotSelectMark(fg, geometry, m, tipHtml) {
   const renderer = selSvgFor(m);
-  fg.addLayer(L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO }));
+  const glow = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_HALO });
+  fg.addLayer(glow);
   const edge = L.geoJSON(geometry, { renderer, interactive: false, style: LOT_EDGE });
   fg.addLayer(edge);
+  const unclip = bindOuterGlowClip(glow, m);
+  edge.on('remove', () => unclip?.());
   if (!tipHtml) return edge;
   edge.bindTooltip(tipHtml, {
     sticky: false,

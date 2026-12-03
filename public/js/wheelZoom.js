@@ -2,7 +2,7 @@
 // wheelPxPerZoomLevel 60, zoomSnap 1, zoomDelta 1. Delta còn bị chia cho wheelPxFactor
 // (Linux Chrome = devicePixelRatio, macOS = 3×, còn lại 2×) rồi đưa qua sigmoid trong
 // _performZoom, nên một nấc lúc +1 lúc +2 và một vòng xoay nhanh bị nén.
-// Mặc định: mỗi sự kiện nấc chuột = đúng 1 cấp (không nhân theo |deltaY| lớn).
+// Mỗi sự kiện nấc = đúng một bước zoomDelta của bản đồ (0.5 trên bản đồ chính: nửa cấp, tỉ lệ ×√2).
 // Một cử chỉ lăn dài (nấc hoặc trackpad) tối đa BURST_MAX_LEVELS cấp; nghỉ BURST_IDLE_MS
 // mới mở ngân sách mới. deltaY dưới NOTCH_PX / pinch (ctrl|meta) giữ tỉ lệ TRACK_PX_PER_LEVEL.
 
@@ -124,6 +124,11 @@ function commitZoom(map, point, zoom, fractional) {
   }
 }
 
+/** Tắt nấc chuột khi đang kéo khung phóng (tránh bản đồ chạy dưới hình chữ nhật). */
+export function setNotchZoomBlocked(map, blocked) {
+  if (map) map._notchZoomBlocked = !!blocked;
+}
+
 export function bindNotchZoom(map) {
   if (!map || map._notchZoomBound) return;
   map._notchZoomBound = true;
@@ -151,7 +156,7 @@ export function bindNotchZoom(map) {
   function flush() {
     flushTimer = 0;
     if (!acc) return;
-    // Một lần flush = đúng 1 cấp; nấc còn lại xếp hàng để không nhảy nhiều cấp cùng lúc.
+    // Một lần flush = đúng một nấc; nấc còn lại xếp hàng để không nhảy nhiều nấc cùng lúc.
     const steps = acc > 0 ? 1 : -1;
     acc -= steps;
     const cur = liveZoom(map);
@@ -171,6 +176,7 @@ export function bindNotchZoom(map) {
   el.addEventListener('wheel', (e) => {
     if (!map._loaded) return;
     L.DomEvent.stop(e);
+    if (map._notchZoomBlocked) return;
     point = map.mouseEventToContainerPoint(e);
     const kind = classifyWheel(e);
     if (kind.kind === 'notch') {

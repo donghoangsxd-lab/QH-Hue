@@ -28,6 +28,11 @@ const BASEMAPS = {
   positron: { label: 'Bản đồ đường phố', light: true }
 };
 
+/** Id ảnh nền đang có trong app. Số lớp bản đồ nền = độ dài mảng này. */
+export function basemapIds() {
+  return Object.keys(BASEMAPS);
+}
+
 export const BASEMAP_EVENT = 'qh:basemap';
 export const isLightBasemap = () => !!(BASEMAPS[current] && BASEMAPS[current].light);
 
