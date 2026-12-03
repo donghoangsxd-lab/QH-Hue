@@ -4,7 +4,7 @@ import {
   pairStatsFromPlanRows, filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, planYearOf, matchCatalogWard, resolvePlanWards,
-  docsStatusOfCatalogProject, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
+  docsStatusOfCatalogProject, countDossierFiles, countDecisionStore, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
   mergeSoTayEdits, nextDccbId, newAdjustId, applySoTaySheetRows, sheetRowFromSoTayItem
 } from '../public/js/catalogTableCore.js';
 import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes } from '../public/js/soTayMatch.js';
@@ -620,5 +620,26 @@ assert.equal(payload.dayDu, true);
 const shown = planRowsFromSoTay(sheetMerged, [], {});
 const added = shown.find((r) => r.maDoAn === 'WEB.A.001');
 assert.equal(added.ward, 'Phường Phú Xuân');
+
+assert.deepEqual(countDossierFiles([
+  { decision: { at: 1, slug: 'a', name: 'qd.pdf' }, docs: [{ id: 'tm1', role: 'thuyet-minh', at: 2 }] },
+  { decision: { slug: 'chua-file' } },
+  { docs: [{ id: 'ql1', role: 'quy-dinh', at: 3 }, { id: 'bo', role: 'quy-dinh' }] }
+]), { qd: 1, ql: 1, tm: 1 });
+const decisionStore = {
+  items: {
+    'Do an A': {
+      at: 1, slug: 'a', name: 'qd.pdf', kind: 'pdf',
+      docs: [{ id: 'qlA', role: 'quy-dinh', at: 2 }, { id: 'tmA', role: 'thuyet-minh', at: 3 }]
+    },
+    'Do an B': { at: 4, slug: 'b', url: 'https://example.test/qd', name: 'link', kind: 'link' },
+    'lop:qhc-2045': { slug: 'lop-qhc-2045', docs: [{ id: 'qlL', role: 'quy-dinh', at: 5 }] }
+  }
+};
+assert.deepEqual(countDecisionStore(decisionStore, ['qhc-2045', 'do-thi-hien-trang']), { qd: 4, ql: 2, tm: 1 });
+assert.deepEqual(countDecisionStore({
+  items: { 'lop:qhc-2045': { at: 9, kind: 'pdf', slug: 'x', name: 'thay.pdf' } }
+}, ['qhc-2045']), { qd: 1, ql: 0, tm: 0 });
+assert.equal(countDecisionStore(null), null);
 
 console.log('test-catalog-table: ok');

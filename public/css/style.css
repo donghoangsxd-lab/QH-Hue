@@ -7251,6 +7251,42 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   font-size: calc(var(--fs-md) * 1.08); line-height: 1.55; color: var(--text-main);
 }
 .ov-in-detail .ov-head-intro { display: none; }
+.ov-stats {
+  box-sizing: border-box;
+  width: calc(100% - 38px * var(--k) - 14px);
+  margin: 8px 0 0 calc(38px * var(--k) + 14px);
+  padding: 6px 8px 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm);
+  background: rgba(15, 23, 42, 0.35);
+}
+.ov-in-detail .ov-stats { display: none; }
+.ov-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 10px;
+}
+.ov-stat { min-width: 0; }
+.ov-stat-n {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+  line-height: 1.15;
+}
+.ov-stat-l {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+.ov-stats-asof {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.3;
+}
 .ov-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 12px; border-left: 1px solid var(--border-soft); font-size: var(--fs-xs); color: var(--text-muted); }
 
 .ov-badge {
@@ -8995,7 +9031,9 @@ body.project-review.la-page #projectReviewHost {
   .ov-head { padding: 8px 10px 6px; }
   .ov-mark { width: 28px; height: 28px; }
   .ov-title { font-size: 15px; letter-spacing: 0.2px; }
-  .ov-head-intro, .ov-lead { width: auto; margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
+  .ov-head-intro, .ov-stats, .ov-lead { width: auto; margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
+  .ov-stat-n { font-size: 14px; }
+  .ov-stat-l, .ov-stats-asof { font-size: 11px; }
   .ov-body { padding: 8px 10px 6px; }
   .ov-groups { columns: 1; }
   .ov-group { margin-bottom: 8px; }

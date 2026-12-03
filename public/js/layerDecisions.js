@@ -42,6 +42,11 @@ const BUNDLED = {
     embed: true
   }
 };
+/** Lớp đã gắn sẵn một file QĐ (PDF trên bucket docs/). */
+export function bundledLayerDecisionIds() {
+  return Object.keys(BUNDLED);
+}
+
 const BUNDLED_TITLE = {
   'do-thi-hien-trang': 'Phân loại đô thị · hiện trạng',
   'do-thi-quy-hoach': 'Phân loại đô thị · quy hoạch',

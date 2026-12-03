@@ -11,6 +11,7 @@ import { openIntroTour } from './introTour.js';
 import { qhpkCoverRows } from './qhpkCover.js';
 import { floodReport } from './floodSim.js';
 import { startDemo, flash, openLayerTab } from './overviewDemo.js';
+import { loadIntroStats } from './introStats.js';
 
 const STORAGE_KEY = 'qhhue_intro_off';
 // Khung tọa độ TP. Huế (WGS84): chặn nhập đảo thứ tự hoặc nhập nhầm tọa độ VN-2000
@@ -919,6 +920,34 @@ function submitCoord(form) {
   lookupAt(pt);
 }
 
+function paintIntroStats(box, stats) {
+  if (!box || !stats) return;
+  const text = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : fmtNum(n));
+  box.querySelectorAll('[data-ov-stat]').forEach((el) => {
+    const key = el.dataset.ovStat;
+    el.textContent = text(stats[key]);
+  });
+  const qd = box.querySelector('[data-ov-stat="qd"]');
+  const ql = box.querySelector('[data-ov-stat="ql"]');
+  const tm = box.querySelector('[data-ov-stat="tm"]');
+  const docTitle = stats.qd == null ? 'Chưa tải được hồ sơ quyết định' : '';
+  if (qd) qd.title = docTitle;
+  if (ql) ql.title = docTitle;
+  if (tm) tm.title = docTitle;
+  const asof = box.querySelector('[data-ov-asof]');
+  if (asof) {
+    const extra = stats.estimate ? ` · ước tính, ${stats.estimate}` : '';
+    asof.textContent = `cập nhật đến ${stats.asOf || '—'}${extra}`;
+  }
+}
+
+function bindIntroStats(box) {
+  const statsBox = box.querySelector('#ovStats');
+  const paint = (stats) => paintIntroStats(statsBox, stats);
+  document.addEventListener('qh:intro-stats', (e) => paint(e.detail));
+  loadIntroStats().then(paint).catch(() => paint({ asOf: '', estimate: 'chưa tải được số liệu' }));
+}
+
 // version.json do bước build khi deploy ghi (scripts/write-version.js); chạy local không có file thì ẩn dòng version
 function loadVersion(el) {
   fetch('./version.json', { cache: 'no-store' })
@@ -952,6 +981,17 @@ function build() {
         Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.
         Mục lục sắp theo thứ tự sử dụng: tra cứu, lớp bản đồ, đồ án, thẩm định và báo cáo.
         Bấm tên mục để xem các bước. Bấm <b>Hướng dẫn</b> để xem chú thích và lối tắt.</p>
+        <div class="ov-stats" id="ovStats" aria-live="polite" aria-label="Số liệu đã tích hợp">
+          <div class="ov-stats-grid">
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="doAn">…</b><span class="ov-stat-l">Đồ án quy hoạch</span></div>
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="qd">…</b><span class="ov-stat-l">QĐ phê duyệt</span></div>
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="ql">…</b><span class="ov-stat-l">Quy định quản lý</span></div>
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="tm">…</b><span class="ov-stat-l">Thuyết minh</span></div>
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="layers">…</b><span class="ov-stat-l">Lớp dữ liệu</span></div>
+            <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="basemaps">…</b><span class="ov-stat-l">Lớp bản đồ nền</span></div>
+          </div>
+          <p class="ov-stats-asof" data-ov-asof>cập nhật đến …</p>
+        </div>
       </header>
       <div class="ov-body"></div>
       <footer class="ov-foot">
@@ -968,6 +1008,7 @@ function build() {
   document.body.appendChild(root);
   els = { body: root.querySelector('.ov-body'), off: root.querySelector('.ov-off input') };
   loadVersion(root.querySelector('.ov-ver'));
+  bindIntroStats(root);
 
   root.addEventListener('click', (e) => {
     if (e.target.closest('.ov-item-btns')?.closest('summary')) e.preventDefault();
