@@ -2332,7 +2332,8 @@ function syncProjectLotPointer(m) {
   const pane = ensureProjectLotPane(m);
   const hasLand = (landGroups.get(m)?.getLayers()?.length || 0) > 0;
   const active = hasLand || !!reviewLotActive.get(m);
-  const pe = active ? '' : 'none';
+  // 'auto' chứ không xóa style: canvas tạo lúc pane đang none sẽ kế thừa none và không nhận click.
+  const pe = active ? 'auto' : 'none';
   pane.style.pointerEvents = pe;
   const canvas = landRenderers.get(m)?._container;
   if (canvas) canvas.style.pointerEvents = pe;

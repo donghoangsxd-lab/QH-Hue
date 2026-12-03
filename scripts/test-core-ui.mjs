@@ -1205,6 +1205,8 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   const syncPe = pl.slice(pl.indexOf('function syncOutlinePointer'), pl.indexOf('function lotsOpenOf'));
   assert.match(syncPe, /ensureProjectLotPointer\(m\)/);
   assert.match(read('public/css/style.css'), /leaflet-projectOutline-pane\.outline-lots-open/);
+  assert.match(read('public/css/style.css'), /\.leaflet-projectFocus-pane canvas[\s\S]{0,400}pointer-events:\s*none !important/);
+  assert.match(engine, /const pe = active \? 'auto' : 'none'/);
   // Một bản đồ: vẽ cả HT+QH; chỉ tách phase khi compare HT|QH.
   const redrawLandsFn = engine.slice(engine.indexOf('function redrawLands'), engine.indexOf('function redrawNets'));
   assert.match(redrawLandsFn, /compare \? byPhase\(list, phase\) : list/);
@@ -1217,6 +1219,7 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   // projectReview phải vẽ chung projectLotPane + bindLotHover và đóng khi thoát info (tránh đồ án 1 kẹt ở overlayPane z 400).
   const pr = read('public/js/projectReview.js');
   assert.match(pr, /pane: PROJECT_LOT_PANE,\s*renderer: projectLotRenderer\(m\)/);
+  assert.match(pr, /onEachFeature: \(_feature, layer\) => layer\.on\('click', openLot\)/);
   assert.match(pr, /bindLotHover\(shape\)/);
   assert.match(pr, /setReviewLotActive\(m,/);
   assert.match(pr, /qh:project-unfocus[\s\S]{0,120}closeProjectView\(\)/);
@@ -1766,8 +1769,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261203k/);
-assert.match(html, /js\/app\.js\?v=20261203k/);
+assert.match(html, /css\/style\.css\?v=20261203l/);
+assert.match(html, /js\/app\.js\?v=20261203l/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1903,7 +1906,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261203k'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261203l'/);
 assert.match(read('public/js/overview.js'), /id="ovStats"/);
 assert.match(read('public/js/overview.js'), /Đồ án quy hoạch/);
 assert.match(read('public/js/overview.js'), /QĐ phê duyệt/);

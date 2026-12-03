@@ -539,11 +539,28 @@ function drawPhase(phase) {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
     const geom = geometryOf(lot);
     if (!geom) return;
+    const openLot = (e) => {
+      L.DomEvent.stopPropagation(e);
+      if (passToolClick(m, e)) return;
+      if (lot.decisionKind && !session.pendingId) { openDecision(lot.id); return; }
+      // Xem đồ án đã lưu: bấm lô xem thông tin lô (lớp thửa đang bật thì thửa thay popup lô) thay vì chọn dòng bảng.
+      // Lô thô trong cache file đồ án không có file: gắn tên đồ án để popup lô đất có nút sửa / xóa (ghi file đồ án)
+      if (session.view && lot.src) {
+        const file = lot.src.file || session.project;
+        const pickLevel = planLevelOf(file) === 'QHCT' ? 'qhct'
+          : planLevelOf(file) === 'QHC' ? 'qhc10' : 'qhpk';
+        clickLandLot({ ...lot.src, file, pickLevel }, m, e);
+        return;
+      }
+      focusRow(lot.ask ? `ask:${lot.layer}` : lot.role === 'score' && lot.phase === 'QH' ? `lot:${lot.id}` : `land:${lot.landKey}`, false);
+    };
     const shape = L.geoJSON(geom, {
       style: () => lotStyle(lot),
       pane: PROJECT_LOT_PANE,
       renderer: projectLotRenderer(m),
-      bubblingMouseEvents: false
+      bubblingMouseEvents: false,
+      // Canvas bắn click vào polygon con, không vào group. Gắn trên con thì không phụ thuộc event parent.
+      onEachFeature: (_feature, layer) => layer.on('click', openLot)
     });
     bindLotHover(shape);
     let tipBound = false;
@@ -553,21 +570,7 @@ function drawPhase(phase) {
         shape.bindTooltip(lotTip(lot), { sticky: true });
         shape.openTooltip(e.latlng);
       }
-    }).on('click', (e) => {
-        L.DomEvent.stopPropagation(e);
-        if (passToolClick(m, e)) return;
-        if (lot.decisionKind && !session.pendingId) { openDecision(lot.id); return; }
-        // Xem đồ án đã lưu: bấm lô xem thông tin lô (lớp thửa đang bật thì thửa thay popup lô) thay vì chọn dòng bảng.
-        // Lô thô trong cache file đồ án không có file: gắn tên đồ án để popup lô đất có nút sửa / xóa (ghi file đồ án)
-        if (session.view && lot.src) {
-          const file = lot.src.file || session.project;
-          const pickLevel = planLevelOf(file) === 'QHCT' ? 'qhct'
-            : planLevelOf(file) === 'QHC' ? 'qhc10' : 'qhpk';
-          clickLandLot({ ...lot.src, file, pickLevel }, m, e);
-          return;
-        }
-        focusRow(lot.ask ? `ask:${lot.layer}` : lot.role === 'score' && lot.phase === 'QH' ? `lot:${lot.id}` : `land:${lot.landKey}`, false);
-      });
+    }).on('click', openLot);
     g.addLayer(shape);
     lotLayers.push({ lot, shape });
     if (lot.role === 'score' && !lot.touchMember && groupShown(lot.type)) {

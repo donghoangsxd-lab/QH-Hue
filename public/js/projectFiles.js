@@ -410,8 +410,13 @@ export function noteNetSaved(tenQH, key, saved, count) {
   netCache.delete(layerKey(tenQH, key));
 }
 
+// GCS từ localhost có thể treo (không CORS) và không bao giờ rơi xuống API. Trần ngắn rồi fetchEntry hỏi API.
+const ROLE_FETCH_MS = 8000;
+
 async function fetchRole(entry, role) {
-  const res = await fetch(`${base}${entry.slug}/${role}.json?v=${entry.saved || 0}`);
+  const res = await fetch(`${base}${entry.slug}/${role}.json?v=${entry.saved || 0}`, {
+    signal: AbortSignal.timeout(ROLE_FETCH_MS)
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -467,7 +472,9 @@ async function fetchEntry(entry) {
   }
   if (!entry.legacy && entry.slug && base && !entry.dir) {
     try {
-      const res = await fetch(`${base}${entry.slug}.json?v=${entry.saved || 0}`);
+      const res = await fetch(`${base}${entry.slug}.json?v=${entry.saved || 0}`, {
+        signal: AbortSignal.timeout(ROLE_FETCH_MS)
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const row = { saved: entry.saved || 0, legacy: false, parcels: data.parcels || [] };

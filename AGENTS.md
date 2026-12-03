@@ -10,6 +10,8 @@ Quy tắc nghiệp vụ (schema, QCVN, cache, ngôn ngữ) nằm ở `.cursorrul
 
 **Nơi lưu đồ án quy hoạch:** QHC → dữ liệu tĩnh (repo/Worker), tối đa ~40 đồ án; QHPK (~100) và QHCT (~400) → bucket GCS (lazy-load). Chi tiết + simplify theo tỷ lệ: `.cursor/skills/gishue-download/SKILL.md`.
 
+**Click lô chết khi đang chọn đồ án:** đọc `.cursor/skills/lot-click/SKILL.md` rồi sửa theo checklist, không dò lại từ đầu.
+
 ## Ngân sách / Budget rules
 
 Kiểm soát chi phí là ràng buộc cứng. Không triển khai tính năng đốt CPU, đọc GCS hoặc gọi API bên ngoài rồi mới báo sau.

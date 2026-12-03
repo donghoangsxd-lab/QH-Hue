@@ -2394,6 +2394,7 @@ function updateGlow(m) {
   const layer = L.featureGroup(GLOW_STYLES.map(s => L.geoJSON(geom, {
     style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: GLOW_PANE, renderer
   }))).addTo(m);
+  if (renderer._container) renderer._container.style.pointerEvents = 'none';
   glows.set(m, { name: p.name, layer });
 }
 
@@ -2564,6 +2565,7 @@ function drawFocus() {
       })));
     });
     group.addTo(m);
+    if (renderer._container) renderer._container.style.pointerEvents = 'none';
     focusLayers.set(m, group);
   });
 }
