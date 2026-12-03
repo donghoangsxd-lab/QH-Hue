@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MIX_NOISE_PCT, presentLandMix } from '../public/js/planMix.js';
+import { MIX_NOISE_PCT, presentLandMix, balanceParcelMix, sumLandUses, landUseHint, parcelMixSlices } from '../public/js/planMix.js';
 
 assert.equal(MIX_NOISE_PCT, 1);
 
@@ -35,16 +35,52 @@ assert.equal(noise.length, 2);
 assert.ok(Math.abs(noise.reduce((n, s) => n + s.pct, 0) - 100) < 1e-6);
 assert.equal(noise[0].rawPct, 0.4);
 
+const total = 1000;
+const balanced = balanceParcelMix([
+  { key: 'A', label: 'A', area: 600, pct: 60 },
+  { key: 'B', label: 'B', area: 8, pct: 0.8 },
+  { key: '__none', label: 'Ngoài các vùng chức năng', area: 392, pct: 39.2 }
+], total);
+assert.equal(balanced.find(s => s.key === 'B'), undefined);
+const none = balanced.find(s => s.key === '__none');
+assert.equal(none.area, 400);
+assert.equal(none.pct, 40);
+assert.equal(balanced.find(s => s.key === 'A').pct, 60);
+assert.ok(Math.abs(balanced.reduce((n, s) => n + s.area, 0) - total) < 1e-6);
+assert.ok(Math.abs(balanced.reduce((n, s) => n + s.pct, 0) - 100) < 1e-6);
+
 const src = fs.readFileSync(new URL('../public/js/planLandStats.js', import.meta.url), 'utf8');
-assert.match(src, /presentLandMix/);
-assert.match(src, /MIX_NOISE_PCT/);
-assert.match(src, /audibleParts/);
-assert.match(src, /planLotsTable\(res\.parts, res\.area, !!opts\.areaQhc\)/);
-assert.match(src, /planLotsGroupedTable/);
+assert.match(src, /parcelMixSlices\(parts, res\?\.area, res\?\.none\?\.area \|\| 0, noneLabel, NONE_COLOR\)/);
+const groupCalls = src.match(/landUseGroupsHtml\(slices, res\.area/g) || [];
+assert.equal(groupCalls.length, 4, 'thẻ thửa (QH + QHC), ranh dự án và vùng đo cùng một danh sách');
+assert.match(src, /pieHtml\(res, opts\.none, w\.pie, !!opts\.areaQhc, slices\)/);
+assert.match(src, /pieHtml\(res, noneLabel, w\.pie, !!opts\.areaQhc, slices\)/);
+assert.match(src, /pieHtml\(res, opts\.none, w\.pie, qhc, slices\)/);
+assert.match(src, /pieHtml\(res, noneLabel, w\.pie, !!opts\.areaQhc, slices\)/);
+
+const duLich = 'Khu vực phát triển du lịch tập trung';
+const parts = [
+  { label: duLich, name: duLich, area: 385200 },
+  { label: duLich, name: duLich, area: 101200 },
+  { label: 'Không gian cây xanh', area: 611900 },
+  { label: 'Khác', name: 'Tên riêng', area: 279604 }
+];
+const merged = sumLandUses(parts);
+assert.equal(merged.filter(r => r.label === duLich).length, 1);
+const du = merged.find(r => r.label === duLich);
+assert.equal(du.area, 385200 + 101200);
+const parcel = parts.reduce((n, p) => n + p.area, 0);
+const shown = parcelMixSlices(parts, parcel, 0, 'Ngoài các vùng chức năng');
+const duSlice = shown.find(s => s.label === duLich);
+assert.equal(Math.round(duSlice.pct * 10) / 10, Math.round((du.area / parcel) * 1000) / 10);
+assert.equal(Math.round((du.area / parcel) * 1000) / 10, 35.3);
+assert.ok(Math.abs(shown.reduce((n, s) => n + s.area, 0) - parcel) < 1e-6);
+assert.equal(landUseHint(duLich, [duLich]), duLich);
+assert.equal(landUseHint('Khác', ['Khác', 'Tên riêng']), 'Khác — Tên riêng');
 assert.match(src, /pls-type-group/);
-assert.match(src, /groupByType/);
 assert.match(src, /mixEntries\(res, noneLabel\)/);
-assert.match(src, /fmtPct\(s\.rawPct\)/);
+assert.match(src, /key === '__none'/);
+assert.match(src, /fmtPct\(s\.pct\)/);
 assert.match(src, /s\.rawPct != null \? s\.rawPct : s\.pct/);
 
 console.log('test-plan-mix ok');

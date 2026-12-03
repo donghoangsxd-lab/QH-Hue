@@ -31,7 +31,8 @@ import { isLevelPair, sideOf, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
   QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard,
-  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg
+  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg,
+  visionParcelFeatures, classifyVisionParcel
 } from './qhc2045.js';
 import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
@@ -996,13 +997,12 @@ function qhc10Lot(f, latlng) {
 
 /** Vùng QHC 1/25.000 → dạng dùng chung với Shift+chọn nhiều. */
 function qhc25Lot(f, latlng) {
-  const prop = f.properties || {};
-  const isGreen = prop.L === 'x';
-  const zone = isGreen ? 'Không gian cây xanh' : (data.vision?.cats?.zones?.[prop.k] || 'Khác');
-  const name = prop.n ? String(prop.n).trim() : zone;
+  const info = classifyVisionParcel(f, data.vision?.cats);
+  const zone = info.label;
+  const name = info.name || zone;
   let areaM2 = 0;
   try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
-  const color = isGreen ? GREEN_COLOR : visionColor(zone);
+  const color = info.color;
   return {
     geometry: f.geometry,
     phase: 'QH',
@@ -1161,10 +1161,9 @@ function drawVision() {
 }
 
 function qhcVisionCardHtml(f, latlng) {
-  const cats = data.vision.cats;
-  const isGreen = f.properties.L === 'x';
-  const zone = isGreen ? 'Không gian cây xanh' : (cats.zones[f.properties.k] || 'Khác');
-  const desc = isGreen ? '' : (cats.funcs[f.properties.f] || '');
+  const info = classifyVisionParcel(f, data.vision?.cats);
+  const zone = info.label;
+  const desc = info.desc || '';
   let areaM2 = null;
   if (typeof turf !== 'undefined' && f.geometry) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
@@ -1172,7 +1171,7 @@ function qhcVisionCardHtml(f, latlng) {
   const ha = zoneAreaHa(f.properties, areaM2);
   const areaText = ha > 0 ? formatPlanArea(ha, true, 'ha') : '—';
   const ward = wardNameAt(latlng.lat, latlng.lng);
-  const zoneSwatch = `<i class="qhc-sw" style="background:${isGreen ? GREEN_COLOR : visionColor(zone)}"></i>`;
+  const zoneSwatch = `<i class="qhc-sw" style="background:${info.color}"></i>`;
   // QHC 1/25.000: chỉ Diện tích | Phường, xã + dải Chức năng SDĐ; không dòng nguồn cuối.
   return `<div class="pp land-popup land-popup-card qhc-pop">
     <div class="pp-title lp-head">
@@ -1298,7 +1297,7 @@ export async function qhcFeatureAt(scale, latlng) {
   if (!latlng) return null;
   const pack = await load(scale === '25' ? 'vision' : 'land');
   const features = scale === '25'
-    ? (pack.features || []).filter(f => f.properties && f.properties.L === 'v')
+    ? visionParcelFeatures(pack.features || [])
     : (pack.features || []);
   return featureAt(features, latlng.lng, latlng.lat);
 }
@@ -1373,23 +1372,14 @@ async function parcelVisionHtml(geometry, recorded, place) {
   const w = planPlace(place);
   const v = await load('vision');
   const cats = v.cats;
-  const res = analyzeParcelZones(geometry, v.features.filter(f => f.properties.L === 'v'), (f) => {
-    const zone = cats.zones[f.properties.k] || 'Khác';
-    const name = f.properties.n || zone;
-    return {
-      label: zone, color: visionColor(zone), key: '', name,
-      sub: name !== zone ? zone : '', desc: cats.funcs[f.properties.f] || '',
-      file: QHC2045.short
-    };
-  });
+  const res = analyzeParcelZones(geometry, visionParcelFeatures(v.features), (f) => classifyVisionParcel(f, cats));
   return {
     html: parcelZonesHtml(res, recorded, {
       title: 'Thông tin quy hoạch:', unit: 'vùng', cover: 'Thuộc vùng chức năng', none: 'Ngoài các vùng chức năng',
       empty: `${w.it} nằm ngoài các vùng của sơ đồ tổ chức không gian 1/25.000.`, partsHead: 'Vùng chức năng và định hướng',
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `${QHC2045.short} · Sơ đồ tổ chức không gian 1/25.000 · ${QHC2045.status}. Đối chiếu cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };
@@ -1447,8 +1437,7 @@ async function parcelLandHtml(geometry, recorded, place) {
       extra: tv ? [['Tiểu vùng', `${tv.tv} · ${tv.ten}`]] : [],
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `Mọi đồ án QHC 1/10.000 đã nhập và lô vùng lõi ${QHC2045.short}. Đồ án phạm vi nhỏ hơn được ưu tiên; phần còn lại lấy lô vùng lõi. Gồm mọi giai đoạn, kể cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };

@@ -236,8 +236,7 @@ export async function parcelQh756Html(geometry, recorded, place) {
       empty: `${w.it} chưa nằm trong lô sử dụng đất QHTP (756/QĐ).`,
       partsHead: 'Loại đất theo QĐ 756',
       place,
-      compact: place !== 'measure',
-      note: 'Quy hoạch thành phố Huế theo Quyết định 756/QĐ-UBND · lớp sử dụng đất mã tỉnh. Đối chiếu cả khi lớp đang tắt.'
+      compact: place !== 'measure'
     }),
     shapes: res.shapes
   };
