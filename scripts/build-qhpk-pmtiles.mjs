@@ -370,7 +370,7 @@ function tileZoom(features, box, z) {
   if (!features.length) return done;
   const index = new GeoJSONVT(
     { type: 'FeatureCollection', features },
-    { maxZoom: z, indexMaxZoom: z, tolerance: 1, extent: EXTENT, buffer: 32 }
+    { maxZoom: z, indexMaxZoom: z, tolerance: 1, extent: EXTENT, buffer: 128 }
   );
   const x0 = lon2x(box.minx, z);
   const x1 = lon2x(box.maxx, z);
