@@ -27,6 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
+import { QHPK_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -3138,6 +3139,24 @@ function allowLotOpen(latlng) {
 let lastLandPickKey = '';
 let lastLandPickAt = 0;
 
+/** Bấm lô đang vẽ bằng tile: cùng thẻ với polygon (lô hạ tầng kèm công trình nếu có). */
+export function openProjectLotAt(p, m, e) {
+  if (!p || !m) return;
+  if (p.kind && p.kind !== 'DXF') {
+    const facilityId = touchPrimary(p.id) || p.id;
+    const byId = new Map([...state.rawDataList, ...(state.planDataList || [])].map(it => [it.id, it]));
+    const qhById = m === planMap ? new Map(getPlanScenarioList().map(it => [it.id, it])) : null;
+    const item = (qhById && (qhById.get(p.id) || qhById.get(facilityId))) || byId.get(p.id) || byId.get(facilityId);
+    if (item) {
+      if (e && passToolClick(m, e)) return;
+      if (e?.latlng && !allowLotOpen(e.latlng)) return;
+      openLandPopup(p, m, { facility: item });
+      return;
+    }
+  }
+  clickLandLot(p, m, e);
+}
+
 /**
  * Bấm lô quy hoạch: thường = một lô; giữ Shift = thêm/bỏ chọn nhiều lô cùng cấp
  * (QHC 1/25 · QHC 1/10 · QHPK · QHCT). Highlight viền + panel tổng diện tích / tỷ lệ loại đất.
@@ -3294,7 +3313,46 @@ function stampGapDot(p, m) {
   return mark;
 }
 
+function schemeBoxHits(b, bounds) {
+  if (!b || b.length < 4 || !bounds) return true;
+  return b[0] <= bounds.getEast() && b[2] >= bounds.getWest() && b[1] <= bounds.getNorth() && b[3] >= bounds.getSouth();
+}
+
+function tileSchemesForMap(m) {
+  if (!m || !qhpkTilesOn()) return [];
+  // Dưới zoom 13 không vẽ lô. Ranh đồ án (projectOutlinePane) là lớp phủ nhẹ cả thành phố.
+  if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
+  let bounds = null;
+  try { bounds = m.getBounds(); } catch { bounds = null; }
+  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
+  if (!active.length) return [];
+  if (isLevelPair()) {
+    const side = sideOf(m);
+    if (side !== 'qh' && side !== 'qhpk') return [];
+  } else if (isCompareOn() && planMap) {
+    if (m !== planMap) return [];
+  } else if (m !== map) return [];
+  return active;
+}
+
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 13). */
+export function refreshQhpkTiles() {
+  [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
+}
+
 function drawLandsOn(m, list, infra = []) {
+  const tilesOn = qhpkTilesOn();
+  if (!tilesOn) {
+    QHPK_TILE_SCHEMES.forEach((s) => {
+      const hit = list.some(p => p && p.file === s.name) || infra.some(p => p && p.file === s.name);
+      if (hit) markQhpkScheme(s.slug);
+    });
+  }
+  if (tilesOn) {
+    list = list.filter(p => !p || !isQhpkTileFile(p.file));
+    infra = infra.filter(p => !p || !isQhpkTileFile(p.file));
+  }
+  noteQhpkTileMap(m, tileSchemesForMap(m));
   const old = landGroups.get(m);
   if (old) {
     old.clearLayers();

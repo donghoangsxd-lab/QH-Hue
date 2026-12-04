@@ -85,6 +85,7 @@ import { initView3d } from './view3dPanel.js';
 import { initPopEdits, handlePopDrawClick } from './popEdits.js';
 import { initRoadNetworkLayer } from './roadNetworkLayer.js';
 import { initCadastreLayer } from './cadastreLayer.js';
+import { initQhpkTileLayer } from './qhpkTileLayer.js';
 import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
@@ -639,6 +640,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initReviewQueue();
   initRoadNetworkLayer();
   initCadastreLayer();
+  initQhpkTileLayer();
   initGbaLayer();
   initLotBuildup();
   initLotOver();

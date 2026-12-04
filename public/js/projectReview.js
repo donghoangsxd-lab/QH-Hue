@@ -20,6 +20,7 @@ import {
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
 import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { qhpkTilesOn, isQhpkTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
 import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { adjustmentPacks } from './adjustLayer.js';
@@ -535,8 +536,12 @@ function drawPhase(phase) {
   if (!session || !show[phase] || !m) return;
   hookZoom(m);
   const g = L.featureGroup();
+  // Đồ án pilot: polygon review nhường cho lớp PMTiles (cùng pane lô, nhẹ hơn khi kéo).
+  const tiled = qhpkTilesOn() && isQhpkTileFile(session.project) && m.getZoom() >= QHPK_TILE_MIN_Z;
+  let drewScheme = false;
   session.lots.forEach(lot => {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
+    if (tiled) return;
     const geom = geometryOf(lot);
     if (!geom) return;
     const openLot = (e) => {
@@ -573,6 +578,7 @@ function drawPhase(phase) {
     }).on('click', openLot);
     g.addLayer(shape);
     lotLayers.push({ lot, shape });
+    if (isQhpkTileFile(session.project)) drewScheme = true;
     if (lot.role === 'score' && !lot.touchMember && groupShown(lot.type)) {
       const color = BUFFER_COLORS[lot.type] || '#38bdf8';
       const pin = pinOf(lot);
@@ -586,6 +592,7 @@ function drawPhase(phase) {
   g.addTo(m);
   drawn[phase] = g;
   setReviewLotActive(m, g.getLayers().length > 0);
+  if (drewScheme) markQhpkScheme(schemeByName(session.project)?.slug);
   if (focusKey) applyFocus(false);
 }
 
