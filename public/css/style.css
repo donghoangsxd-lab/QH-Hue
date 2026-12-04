@@ -2026,6 +2026,16 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 .leaflet-adjustSat-pane canvas {
   pointer-events: none !important;
 }
+/* Ranh QHCT z 448 nằm trên lô. SVG không phủ kín; chỉ nét nhận chuột. */
+.leaflet-qhctOutline-pane,
+.leaflet-qhctOutline-pane svg,
+.leaflet-qhctOutline-pane canvas {
+  pointer-events: none !important;
+}
+.leaflet-qhctOutline-pane svg path.leaflet-interactive {
+  pointer-events: stroke !important;
+  cursor: pointer;
+}
 .rp-sheet-handle { display: none; }
 
 .rp-collapse-btn {
