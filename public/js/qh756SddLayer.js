@@ -212,7 +212,7 @@ export async function parcelQh756Html(geometry, recorded, place) {
     .filter(f => f?.geometry)
     .slice()
     .sort((a, b) => featArea(b) - featArea(a));
-  const res = analyzeParcelZones(geometry, feats, (f) => {
+  const res = await analyzeParcelZones(geometry, feats, (f) => {
     const p = f.properties || {};
     const ma = String(p.layer || p.ma || '').trim().toUpperCase();
     const ten = tenOf(ma, p.ten);
