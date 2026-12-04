@@ -28,8 +28,8 @@ assert.match(layer, /matchCache/);
 assert.match(api, /export function gcsUrl/);
 
 const qhct = read('public/js/qhctLayer.js');
-assert.match(qhct, /L\.canvas\(\{ pane: OUTLINE_PANE/);
-assert.doesNotMatch(qhct, /L\.svg\(\{ pane: OUTLINE_PANE/);
+assert.match(qhct, /L\.svg\(\{ pane: OUTLINE_PANE \}\)/);
+assert.doesNotMatch(qhct, /L\.canvas\(\{ pane: OUTLINE_PANE/, 'canvas ranh QHCT phủ kín và nuốt click lô');
 
 const rowsA = [{ 'Tên dự án': 'A' }, { 'Tên dự án': 'B' }, { 'Tên dự án': 'C' }];
 const rowsB = [{ 'Tên dự án': 'A' }, { 'Tên dự án': 'B' }, { 'Tên dự án': 'D' }];

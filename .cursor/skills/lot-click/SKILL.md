@@ -22,7 +22,7 @@ Canvas Leaflet bắn click vào **polygon con**, không vào group. Listener ch�
 
 Giữ nguyên các mẩu sau. Thiếu mẩu nào thì thêm lại, đừng viết cơ chế khác.
 
-1. CSS `public/css/style.css`, cùng khối với `.leaflet-projectOutline-pane.outline-lots-open`: mọi pane **trên** z 440 mà không phải lô phải có `pointer-events: none !important` trên cả pane lẫn `canvas`. Danh sách hiện có: `projectFocus`, `projectGlow`, `projectCover`, `lotHover`, `lotFind`, `adjustFill`, `adjustSat`, và outline khi `outline-lots-open`. **Pane mới z > 440** (trừ `projectLot`) phải thêm vào khối này trong cùng lần sửa.
+1. CSS `public/css/style.css`, cùng khối với `.leaflet-projectOutline-pane.outline-lots-open`: mọi pane **trên** z 440 mà không phải lô phải có `pointer-events: none !important` trên cả pane lẫn `canvas`. Danh sách hiện có: `projectFocus`, `projectGlow`, `projectCover`, `lotHover`, `lotFind`, `adjustFill`, `adjustSat`, `qhctOutline`, và outline khi `outline-lots-open`. **Pane mới z > 440** (trừ `projectLot`) phải thêm vào khối này trong cùng lần sửa. `qhctOutline` (z 448) vẽ bằng SVG, không canvas: pane và `svg` là `none`, `path.leaflet-interactive` là `stroke`. Canvas ở pane này phủ kín khung và nuốt click lô QHPK.
 2. `syncProjectLotPointer`: khi có lô thì `'auto'`, khi rỗng thì `'none'`. Không gán `''`. Canvas tạo lúc pane đang `none` sẽ kế thừa `none` mãi nếu chỉ xóa inline style.
 3. `drawFocus` và `updateGlow`: sau `addTo`, `renderer._container.style.pointerEvents = 'none'`.
 4. `projectReview.js` `drawPhase`: `onEachFeature: (_feature, layer) => layer.on('click', openLot)` trên cùng renderer `projectLotRenderer` / pane `PROJECT_LOT_PANE`. Giữ `bindLotHover(shape)`.
