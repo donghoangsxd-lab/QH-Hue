@@ -6,7 +6,9 @@ export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
 export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0]?.name || '';
 export const QHPK_TILE_SLUG = QHPK_TILE_SCHEMES[0]?.slug || '';
 export const QHPK_TILE_LAYER = 'lots';
-export const QHPK_TILE_MIN_Z = 13;
+// Màu lô (hình đã giản) từ zoom thành phố. Hoa văn, rê chuột và popup giữ từ zoom 13.
+export const QHPK_TILE_MIN_Z = 10;
+export const QHPK_TILE_DETAIL_Z = 13;
 export const QHPK_TILE_MAX_Z = 16;
 export const QHPK_TILE_EVENT = 'qh:qhpk-tiles';
 

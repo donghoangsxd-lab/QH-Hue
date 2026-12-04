@@ -3320,7 +3320,7 @@ function schemeBoxHits(b, bounds) {
 
 function tileSchemesForMap(m) {
   if (!m || !qhpkTilesOn()) return [];
-  // Dưới zoom 13 không vẽ lô. Ranh đồ án (projectOutlinePane) là lớp phủ nhẹ cả thành phố.
+  // Dưới zoom 10 chỉ ranh đồ án. Từ zoom 10 tô màu lô; popup lô vẫn từ zoom 13.
   if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
@@ -3335,7 +3335,7 @@ function tileSchemesForMap(m) {
   return active;
 }
 
-/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 13). */
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 10). */
 export function refreshQhpkTiles() {
   [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
 }

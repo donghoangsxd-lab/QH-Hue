@@ -1579,6 +1579,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (swSecure && 'serviceWorker' in navigator) {
     Promise.resolve(window.__qhSwReady).then(() => navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })).catch(() => {});
   }
+  const netDot = document.createElement('div');
+  netDot.id = 'netOffline';
+  netDot.title = 'Đang ngoại tuyến';
+  netDot.setAttribute('aria-hidden', 'true');
+  netDot.hidden = navigator.onLine !== false;
+  document.body.appendChild(netDot);
+  const syncNetDot = () => { netDot.hidden = navigator.onLine !== false; };
+  window.addEventListener('online', syncNetDot);
+  window.addEventListener('offline', syncNetDot);
   // 3 mốc xong theo thứ tự bất kỳ: lớp phủ đô thị (chờ ranh 40 phường xã), công trình, độ phủ (chờ công trình)
   const STEP_LABEL = { urban: 'Đang dựng lớp phủ đô thị', infra: 'Đang tải công trình', heat: 'Đang tính độ phủ' };
   const pending = new Set(Object.keys(STEP_LABEL));
