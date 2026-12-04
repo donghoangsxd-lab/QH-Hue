@@ -8,8 +8,8 @@ import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, LOT_OPA
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEME, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_MAX_Z,
-  QHPK_TILE_EVENT, markQhpkLotDraw
+  QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_EVENT, markQhpkScheme
 } from './qhpkTiles.js';
 
 const LIBS = {
@@ -22,14 +22,36 @@ const PANE_Z = '439';
 const TILE_CACHE = 96;
 
 const layers = new WeakMap();
-const tileCache = new Map();
-let ready = null;
+const tileCaches = new Map();
+const readies = new Map();
+let libsP = null;
 let clickBusy = false;
 
-function archiveUrl() {
-  const u = new URL('data/qhpk-pilot/qhpk-a-an-van-duong.pmtiles', document.baseURI);
+function archiveUrl(slug) {
+  const u = new URL(`data/qhpk-pilot/${slug}.pmtiles`, document.baseURI);
   u.searchParams.set('v', SHELL_V);
   return u.href;
+}
+
+function cacheOf(slug) {
+  let bag = tileCaches.get(slug);
+  if (!bag) {
+    bag = new Map();
+    tileCaches.set(slug, bag);
+  }
+  return bag;
+}
+
+function loadLibs() {
+  if (!libsP) {
+    libsP = Promise.all([
+      import(LIBS.pmtiles), import(LIBS.vectorTile), import(LIBS.pbf)
+    ]).then(([pm, vt, pbf]) => ({
+      PMTiles: pm.PMTiles, VectorTile: vt.VectorTile, Pbf: pbf.default
+    }));
+    libsP.catch(() => { libsP = null; });
+  }
+  return libsP;
 }
 
 // Asset Worker production trả 206. Wrangler local bỏ Range và trả 200 cả file (~200 KB): cắt trong bộ nhớ.
@@ -59,19 +81,18 @@ function byteSource(url) {
   };
 }
 
-function ensureReady() {
+function ensureReady(slug) {
+  let ready = readies.get(slug);
   if (!ready) {
-    ready = Promise.all([
-      import(LIBS.pmtiles), import(LIBS.vectorTile), import(LIBS.pbf)
-    ]).then(([pm, vt, pbf]) => ({
-      archive: new pm.PMTiles(byteSource(archiveUrl())),
-      VectorTile: vt.VectorTile,
-      Pbf: pbf.default
+    ready = loadLibs().then((libs) => ({
+      ...libs,
+      archive: new libs.PMTiles(byteSource(archiveUrl(slug)))
     }));
     ready.catch((err) => {
-      console.warn('Không mở được PMTiles QHPK khu A:', err);
-      ready = null;
+      console.warn(`Không mở được PMTiles ${slug}:`, err);
+      readies.delete(slug);
     });
+    readies.set(slug, ready);
   }
   return ready;
 }
@@ -87,15 +108,16 @@ function ringBox(rings) {
   return b;
 }
 
-function loadTile(z, x, y) {
+function loadTile(slug, z, x, y) {
+  const bag = cacheOf(slug);
   const key = `${z}/${x}/${y}`;
-  let p = tileCache.get(key);
+  let p = bag.get(key);
   if (p) {
-    tileCache.delete(key);
-    tileCache.set(key, p);
+    bag.delete(key);
+    bag.set(key, p);
     return p;
   }
-  p = ensureReady().then(async ({ archive, VectorTile, Pbf }) => {
+  p = ensureReady(slug).then(async ({ archive, VectorTile, Pbf }) => {
     const res = await archive.getZxy(z, x, y);
     if (!res || !res.data) return [];
     const layer = new VectorTile(new Pbf(new Uint8Array(res.data))).layers[QHPK_TILE_LAYER];
@@ -108,9 +130,9 @@ function loadTile(z, x, y) {
     }
     return out;
   });
-  p.catch(() => tileCache.delete(key));
-  tileCache.set(key, p);
-  while (tileCache.size > TILE_CACHE) tileCache.delete(tileCache.keys().next().value);
+  p.catch(() => bag.delete(key));
+  bag.set(key, p);
+  while (bag.size > TILE_CACHE) bag.delete(bag.keys().next().value);
   return p;
 }
 
@@ -242,7 +264,8 @@ const QhpkGrid = L.GridLayer.extend({
     canvas.style.pointerEvents = 'none';
     const src = sourceOf(coords);
     const m = this._map;
-    loadTile(src.z, src.x, src.y).then((feats) => {
+    const scheme = this.options.scheme;
+    loadTile(scheme.slug, src.z, src.x, src.y).then((feats) => {
       // Nhường một nhịp để kéo/bấm không bị kẹt khi nhiều ô vẽ cùng lúc.
       setTimeout(() => {
         try {
@@ -250,7 +273,7 @@ const QhpkGrid = L.GridLayer.extend({
           if (feats.length) {
             drawFeats(canvas, feats, src, size, dpr, detailed);
             canvas.style.pointerEvents = 'auto';
-            markQhpkLotDraw();
+            markQhpkScheme(scheme.slug);
           }
           done(null, canvas);
         } catch (err) {
@@ -259,7 +282,7 @@ const QhpkGrid = L.GridLayer.extend({
       }, 0);
     }).catch((err) => done(err, canvas));
     canvas.addEventListener('mousemove', (ev) => {
-      loadTile(src.z, src.x, src.y).then((feats) => {
+      loadTile(scheme.slug, src.z, src.x, src.y).then((feats) => {
         const rect = canvas.getBoundingClientRect();
         const hit = feats.length ? hitAt(feats, src, rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top) : null;
         canvas.style.cursor = hit ? 'pointer' : '';
@@ -269,13 +292,13 @@ const QhpkGrid = L.GridLayer.extend({
     canvas.addEventListener('click', (ev) => {
       if (clickBusy) return;
       clickBusy = true;
-      loadTile(src.z, src.x, src.y).then(async (feats) => {
+      loadTile(scheme.slug, src.z, src.x, src.y).then(async (feats) => {
         try {
           const rect = canvas.getBoundingClientRect();
           const hit = feats.length ? hitAt(feats, src, rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top) : null;
           if (!hit) return;
           ev.stopPropagation();
-          const lot = await ensureCachedLot(QHPK_TILE_SCHEME, hit.props.i);
+          const lot = await ensureCachedLot(scheme.name, hit.props.i);
           if (!lot || !m) return;
           openProjectLotAt(lot, m, leafletClick(m, ev));
         } finally {
@@ -295,38 +318,46 @@ function ensurePane(m) {
   return pane;
 }
 
-function syncMap(m, on) {
+function syncMap(m, schemes) {
   if (!m) return;
-  const cur = layers.get(m);
-  if (!on) {
-    if (cur) {
-      cur.remove();
-      layers.delete(m);
-    }
-    return;
+  const want = new Map((schemes || []).filter(s => s && s.slug).map(s => [s.slug, s]));
+  let bag = layers.get(m);
+  if (!bag) {
+    bag = new Map();
+    layers.set(m, bag);
   }
-  if (cur) return;
+  for (const [slug, layer] of [...bag]) {
+    if (want.has(slug)) continue;
+    layer.remove();
+    bag.delete(slug);
+  }
+  if (!want.size) return;
   ensurePane(m);
-  const layer = new QhpkGrid({
-    pane: PANE,
-    minZoom: QHPK_TILE_MIN_Z,
-    maxZoom: MAP_MAX_ZOOM,
-    updateWhenZooming: false,
-    keepBuffer: 2
-  });
-  layer.addTo(m);
-  layers.set(m, layer);
+  for (const scheme of want.values()) {
+    if (bag.has(scheme.slug)) continue;
+    const layer = new QhpkGrid({
+      scheme,
+      pane: PANE,
+      minZoom: QHPK_TILE_MIN_Z,
+      maxZoom: MAP_MAX_ZOOM,
+      updateWhenZooming: false,
+      keepBuffer: 2
+    });
+    layer.addTo(m);
+    bag.set(scheme.slug, layer);
+  }
 }
 
 function restyle() {
   [map, planMap].forEach((m) => {
-    const layer = m && layers.get(m);
-    if (layer) layer.redraw();
+    const bag = m && layers.get(m);
+    if (!bag) return;
+    for (const layer of bag.values()) layer.redraw();
   });
 }
 
 export function initQhpkTileLayer() {
-  document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.on));
+  document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   window.addEventListener(LOT_OPACITY_EVENT, restyle);
   window.addEventListener(BASEMAP_EVENT, restyle);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, restyle);

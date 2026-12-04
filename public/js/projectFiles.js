@@ -16,6 +16,7 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
+import { isQhpkTileFile, qhpkTilesLazy } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -429,15 +430,15 @@ async function loadDir(entry) {
 
 function isFresh(entry) {
   const prev = cache.get(entry.tenQH);
-  return !!prev && prev.saved === (entry.saved || 0) && prev.legacy === !!entry.legacy && !!prev.parcels;
+  return !!prev && !prev.deferred && prev.saved === (entry.saved || 0) && prev.legacy === !!entry.legacy && Array.isArray(prev.parcels);
 }
 
 // Cùng 1 file đang tải (bấm đồ án = vẽ lô + mở bảng thông tin) thì dùng chung 1 lần tải
 const inflight = new Map();
-function loadEntry(entry) {
-  if (isFresh(entry)) return Promise.resolve(cache.get(entry.tenQH));
-  const key = `${entry.tenQH}|${entry.saved || 0}|${!!entry.legacy}|${entry.linked ? 'link' : ''}`;
-  if (!inflight.has(key)) inflight.set(key, fetchEntry(entry).finally(() => inflight.delete(key)));
+function loadEntry(entry, opts = {}) {
+  if (!opts.force && isFresh(entry)) return Promise.resolve(cache.get(entry.tenQH));
+  const key = `${entry.tenQH}|${entry.saved || 0}|${!!entry.legacy}|${entry.linked ? 'link' : ''}|${opts.force ? 'f' : ''}`;
+  if (!inflight.has(key)) inflight.set(key, fetchEntry(entry, opts).finally(() => inflight.delete(key)));
   return inflight.get(key);
 }
 
@@ -454,7 +455,14 @@ async function parcelsFromLinked(entry) {
   return parts.flat();
 }
 
-async function fetchEntry(entry) {
+async function fetchEntry(entry, opts = {}) {
+  if (!opts.force && qhpkTilesLazy() && isQhpkTileFile(entry.tenQH)) {
+    const cur = cache.get(entry.tenQH);
+    if (cur && !cur.deferred) return cur;
+    const row = { saved: entry.saved || 0, legacy: !!entry.legacy, parcels: [], deferred: true };
+    cache.set(entry.tenQH, row);
+    return row;
+  }
   if (entry.linked && entry.linkedLots) {
     const row = { saved: entry.saved || 0, legacy: false, parcels: await parcelsFromLinked(entry) };
     cache.set(entry.tenQH, row);
@@ -596,7 +604,7 @@ export async function lotKeysOf(tenQHs) {
   const entries = state.projectCatalog.filter(p => p && !p.sheetOnly && tenQHs.includes(p.tenQH));
   await pool(entries, 3, async (entry) => {
     try {
-      const row = await loadEntry(entry);
+      const row = await loadEntry(entry, { force: true });
       row.parcels.forEach(p => {
         if (p && p.id && p.geometry && p.kind !== 'DXF') keys.add(`${p.phase === 'QH' ? 'QH' : 'HT'}|${p.id}`);
       });
@@ -618,7 +626,7 @@ export async function infraLotOf(id, tenQH, phases = ['QH', 'HT']) {
     const key = `${ph}|${id}`;
     if (state.cadParcels.has(key)) return { ...state.cadParcels.get(key), phase: ph };
     if (entry && !row) {
-      row = await loadEntry(entry).catch(err => {
+      row = await loadEntry(entry, { force: true }).catch(err => {
         console.warn(`Không tải lô đồ án «${entry.tenQH}»:`, err);
         return { parcels: [] };
       });
@@ -671,7 +679,7 @@ export async function planLotsIn(bbox, { level = null, includeHidden = false, at
   let missed = 0;
   await pool(entries, 3, async (entry) => {
     try {
-      const row = await loadEntry(entry);
+      const row = await loadEntry(entry, { force: true });
       const lots = row.parcels.filter(p => p && p.geometry && p.phase === 'QH').map(p => ({ ...p, file: entry.tenQH }));
       if (lots.length) projects.push({ tenQH: entry.tenQH, bbox: entry.bbox, lots });
     } catch (err) {
@@ -813,7 +821,7 @@ export async function ensureCachedLot(tenQH, id) {
   if (hit) return hit;
   const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
   if (!entry) return null;
-  try { await loadEntry(entry); } catch { return null; }
+  try { await loadEntry(entry, { force: true }); } catch { return null; }
   return cachedLot(tenQH, id);
 }
 

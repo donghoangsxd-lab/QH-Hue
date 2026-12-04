@@ -1,6 +1,9 @@
-// Dựng PMTiles lô QHPK khu A An Vân Dương từ bản sao gốc (không sửa file đó).
+// Dựng PMTiles lô QHPK từ bản sao data/qhpk-pilot/<slug>/su-dung-dat.json (không sửa file gốc).
 //   node scripts/build-qhpk-pmtiles.mjs
-// Zoom 13–16 (1/2.000 xem quanh z16–z18, z>16 phóng từ tile 16). Thuộc tính ngắn: i id, l layer, n tên, k D/I, ph QH/HT.
+//   node scripts/build-qhpk-pmtiles.mjs --schemes qhpk-a-6cfacf24,qhpk-e-do-thi-moi-an-van-duong-fcef7c2e
+//   node scripts/build-qhpk-pmtiles.mjs --all
+// Không đối số: mọi bản sao đang có. --all: mọi slug qhpk- trong su-dung-dat-index (bỏ qua slug chưa có bản sao).
+// Zoom 13–16. Thuộc tính ngắn: i id, l layer, n tên, k D/I, ph QH/HT.
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -19,8 +22,9 @@ const LAYER = 'lots';
 const MIN_Z = 13;
 const MAX_Z = 16;
 const EXTENT = 4096;
-const IN_FILE = 'data/qhpk-pilot/qhpk-a-6cfacf24/su-dung-dat.json';
-const OUT_FILE = 'public/data/qhpk-pilot/qhpk-a-an-van-duong.pmtiles';
+const BACKUP_ROOT = 'data/qhpk-pilot';
+const OUT_ROOT = 'public/data/qhpk-pilot';
+const INDEX_FILE = 'public/data/su-dung-dat-index.json';
 
 const lon2x = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
 const lat2y = (lat, z) => {
@@ -160,10 +164,51 @@ async function uniqueAt(file, ids) {
   return { tiles, unique: seen.size, missing: missing.length, minZoom: h.minZoom, maxZoom: h.maxZoom };
 }
 
-async function main() {
-  const root = process.cwd();
-  const inPath = path.join(root, IN_FILE);
-  const outPath = path.join(root, OUT_FILE);
+function parseArgs(argv) {
+  const out = { all: false, schemes: null };
+  for (let i = 2; i < argv.length; i += 1) {
+    if (argv[i] === '--all') out.all = true;
+    else if (argv[i] === '--schemes') {
+      out.schemes = String(argv[i + 1] || '').split(',').map(s => s.trim()).filter(Boolean);
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function localSlugs() {
+  if (!fs.existsSync(BACKUP_ROOT)) return [];
+  return fs.readdirSync(BACKUP_ROOT)
+    .filter(name => fs.existsSync(path.join(BACKUP_ROOT, name, 'su-dung-dat.json')))
+    .sort();
+}
+
+function indexQhpkSlugs() {
+  const doc = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8'));
+  const layers = Array.isArray(doc.layers) ? doc.layers : [];
+  const slugs = new Set();
+  layers.forEach((row) => {
+    const slug = String(row && row.scheme || '');
+    if (slug.startsWith('qhpk-') && row.layer === 'su-dung-dat') slugs.add(slug);
+  });
+  return [...slugs].sort();
+}
+
+function chooseSlugs(args) {
+  if (args.schemes) return { slugs: args.schemes, missing: [] };
+  if (args.all) {
+    const all = indexQhpkSlugs();
+    const have = new Set(localSlugs());
+    return { slugs: all.filter(s => have.has(s)), missing: all.filter(s => !have.has(s)) };
+  }
+  return { slugs: localSlugs(), missing: [] };
+}
+
+async function buildOne(slug) {
+  const t0 = Date.now();
+  const inPath = path.join(BACKUP_ROOT, slug, 'su-dung-dat.json');
+  const outPath = path.join(OUT_ROOT, `${slug}.pmtiles`);
+  if (!fs.existsSync(inPath)) throw new Error(`Chưa có bản sao ${inPath}`);
   const raw = fs.readFileSync(inPath);
   const doc = JSON.parse(raw);
   const parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
@@ -209,9 +254,10 @@ async function main() {
     offset += len;
   });
   const rootDir = serializeDir(entries);
+  const label = String(doc.tenQH || slug);
   const meta = zlib.gzipSync(Buffer.from(JSON.stringify({
-    name: 'QHPK Khu A - ĐTM An Vân Dương',
-    description: 'Lô sử dụng đất QHPK khu A An Vân Dương. Hình đầy đủ vẫn ở su-dung-dat.json.',
+    name: label,
+    description: 'Lô sử dụng đất QHPK. Hình đầy đủ vẫn ở su-dung-dat.json.',
     vector_layers: [{
       id: LAYER,
       minzoom: MIN_Z,
@@ -243,17 +289,47 @@ async function main() {
   fs.closeSync(fd);
   const check = await uniqueAt(outPath, ids);
   const summary = {
+    slug,
     inBytes: raw.length,
     outBytes: fs.statSync(outPath).size,
     features: features.length,
+    verts: features.reduce((s, f) => s + countVerts(f.geometry), 0),
     ids: ids.size,
     tiles: tileIds.length,
-    zoom: [MIN_Z, MAX_Z],
     uniqueZ16: check.unique,
-    missing: check.missing
+    missing: check.missing,
+    ms: Date.now() - t0
   };
   console.log(JSON.stringify(summary));
-  if (check.missing || check.unique !== ids.size) process.exit(1);
+  if (check.missing || check.unique !== ids.size) throw new Error(`Thiếu id trong tile ${slug}`);
+  if (summary.outBytes > 25 * 1024 * 1024) throw new Error(`${slug} vượt 25 MiB`);
+  return summary;
+}
+
+function countVerts(g) {
+  let n = 0;
+  const walk = (x) => {
+    if (!Array.isArray(x)) return;
+    if (typeof x[0] === 'number') { n += 1; return; }
+    x.forEach(walk);
+  };
+  if (g && g.coordinates) walk(g.coordinates);
+  return n;
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const { slugs, missing } = chooseSlugs(args);
+  if (!slugs.length) throw new Error('Không có bản sao QHPK để dựng');
+  const rows = [];
+  for (const slug of slugs) rows.push(await buildOne(slug));
+  console.log(JSON.stringify({
+    built: rows.length,
+    skipped: missing.length,
+    inBytes: rows.reduce((s, r) => s + r.inBytes, 0),
+    outBytes: rows.reduce((s, r) => s + r.outBytes, 0),
+    ms: rows.reduce((s, r) => s + r.ms, 0)
+  }));
 }
 
 main().catch((err) => {
