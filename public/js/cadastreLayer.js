@@ -741,11 +741,19 @@ function cardHtml(p, latlng) {
     </div>`;
 }
 
-function measureCardHtml(tab, areaM2) {
+function measureTitleHtml(title) {
+  const text = title || 'Vùng đo';
+  if (text.length <= 22) return escapeHtml(text);
+  const cut = text.lastIndexOf(' ', 22);
+  if (cut < 8) return escapeHtml(text);
+  return `${escapeHtml(text.slice(0, cut))}<br>${escapeHtml(text.slice(cut + 1))}`;
+}
+
+function measureCardHtml(tab, areaM2, title = 'Vùng đo') {
   const area = areaM2 >= 10000 ? `${fmtNum(areaM2 / 10000)} ha` : `${fmtNum(Math.round(areaM2))} m²`;
   return `${cardToolBtns('Đóng bảng vùng đo')}
     <div class="cad-id pp land-popup"><div class="lp-head"><div class="lp-head-main">
-      <div class="lp-title-row"><span class="lp-title">Vùng đo</span></div>
+      <div class="lp-title-row"><span class="lp-title" style="white-space:normal;overflow:visible">${measureTitleHtml(title)}</span></div>
       <div class="lp-sub">${areaM2 > 0 ? area : ''}</div>
     </div></div>${lotBuildupSlotHtml()}</div>
     <div class="cad-qh">
@@ -1001,8 +1009,9 @@ export function closeMeasurePlan() {
  * ring: vòng polygon đo [[lng, lat], …] đã khép.
  * Mở bảng góc trái với 5 cấp như bảng thửa. Đổi hình đo thì mapEngine gọi closeMeasurePlan.
  */
-export function openMeasurePlan(ring, targetMap) {
+export function openMeasurePlan(ring, targetMap, opts = {}) {
   if (!targetMap || !ring || ring.length < 4) return;
+  const title = (opts && opts.title) || 'Vùng đo';
   document.dispatchEvent(new CustomEvent('qh-dock-card', { detail: 'cadastre' }));
   closeDocked();
   closeParcel();
@@ -1022,12 +1031,12 @@ export function openMeasurePlan(ring, targetMap) {
   } catch { /* không có tâm */ }
   cardState = {
     kind: 'measure', place: 'measure', tab, cache: new Map(),
-    recorded: 0, geom, map: targetMap, bounds, landKey: null, lat, lng, title: 'Vùng đo'
+    recorded: 0, geom, map: targetMap, bounds, landKey: null, lat, lng, title
   };
-  el.innerHTML = measureCardHtml(tab, area);
+  el.innerHTML = measureCardHtml(tab, area, title);
   el.hidden = false;
-  el.setAttribute('aria-label', 'Quy hoạch sử dụng đất trong vùng đo');
-  mountCadTools(el, { lat, lng, title: 'Vùng đo', geom });
+  el.setAttribute('aria-label', title === 'Vùng đo' ? 'Quy hoạch sử dụng đất trong vùng đo' : title);
+  mountCadTools(el, { lat, lng, title, geom });
   showTab(tab);
   if (bounds) requestAnimationFrame(() => nudgeParcel(targetMap, bounds));
 }
