@@ -27,6 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
+import { QHPK_TILE_SCHEME, qhpkTilesOn, noteQhpkTileMap, markQhpkLotDraw } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -3138,6 +3139,24 @@ function allowLotOpen(latlng) {
 let lastLandPickKey = '';
 let lastLandPickAt = 0;
 
+/** Bấm lô đang vẽ bằng tile: cùng thẻ với polygon (lô hạ tầng kèm công trình nếu có). */
+export function openProjectLotAt(p, m, e) {
+  if (!p || !m) return;
+  if (p.kind && p.kind !== 'DXF') {
+    const facilityId = touchPrimary(p.id) || p.id;
+    const byId = new Map([...state.rawDataList, ...(state.planDataList || [])].map(it => [it.id, it]));
+    const qhById = m === planMap ? new Map(getPlanScenarioList().map(it => [it.id, it])) : null;
+    const item = (qhById && (qhById.get(p.id) || qhById.get(facilityId))) || byId.get(p.id) || byId.get(facilityId);
+    if (item) {
+      if (e && passToolClick(m, e)) return;
+      if (e?.latlng && !allowLotOpen(e.latlng)) return;
+      openLandPopup(p, m, { facility: item });
+      return;
+    }
+  }
+  clickLandLot(p, m, e);
+}
+
 /**
  * Bấm lô quy hoạch: thường = một lô; giữ Shift = thêm/bỏ chọn nhiều lô cùng cấp
  * (QHC 1/25 · QHC 1/10 · QHPK · QHCT). Highlight viền + panel tổng diện tích / tỷ lệ loại đất.
@@ -3294,7 +3313,25 @@ function stampGapDot(p, m) {
   return mark;
 }
 
+function mapShowsSchemeTiles(m) {
+  if (!m || !qhpkTilesOn() || !projectLotsDrawn(QHPK_TILE_SCHEME)) return false;
+  if (isLevelPair()) {
+    const side = sideOf(m);
+    return side === 'qh' || side === 'qhpk';
+  }
+  if (isCompareOn() && planMap) return m === planMap;
+  return m === map;
+}
+
 function drawLandsOn(m, list, infra = []) {
+  const hadScheme = list.some(p => p && p.file === QHPK_TILE_SCHEME)
+    || infra.some(p => p && p.file === QHPK_TILE_SCHEME);
+  const tilesOn = qhpkTilesOn();
+  if (tilesOn) {
+    list = list.filter(p => !p || p.file !== QHPK_TILE_SCHEME);
+    infra = infra.filter(p => !p || p.file !== QHPK_TILE_SCHEME);
+  }
+  noteQhpkTileMap(m, mapShowsSchemeTiles(m));
   const old = landGroups.get(m);
   if (old) {
     old.clearLayers();
@@ -3331,6 +3368,7 @@ function drawLandsOn(m, list, infra = []) {
   group.addTo(m);
   landGroups.set(m, group);
   syncProjectLotPointer(m);
+  if (hadScheme && !tilesOn) markQhpkLotDraw();
 }
 
 let landsDetailed = null;

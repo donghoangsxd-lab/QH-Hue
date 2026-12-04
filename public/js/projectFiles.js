@@ -797,6 +797,26 @@ export function cachedLots(tenQH) {
   return row ? row.parcels.filter(p => p && p.geometry) : [];
 }
 
+/** Một lô đã có trong bộ nhớ (hình đầy đủ). null nếu đồ án chưa tải. */
+export function cachedLot(tenQH, id) {
+  const row = cache.get(tenQH);
+  if (!row) return null;
+  const sid = String(id);
+  const p = row.parcels.find(x => x && String(x.id) === sid);
+  if (!p) return null;
+  return { ...p, file: tenQH, phase: p.phase === 'QH' ? 'QH' : 'HT' };
+}
+
+/** Lô theo id. Chưa có thì tải file gốc của đồ án (không đi qua lớp tile). */
+export async function ensureCachedLot(tenQH, id) {
+  const hit = cachedLot(tenQH, id);
+  if (hit) return hit;
+  const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry) return null;
+  try { await loadEntry(entry); } catch { return null; }
+  return cachedLot(tenQH, id);
+}
+
 /** Gỡ lớp Admin vừa xóa khỏi bộ nhớ đệm; counts = { lands } mới của đồ án (lớp lô) */
 export function removeCachedLayer(tenQH, key, saved, counts) {
   const def = PROJECT_LAYERS.find(d => d.key === key);
