@@ -1,41 +1,80 @@
-// Bộ nhớ trình duyệt cho file nặng đã có ?v= và ô PMTiles (Range). Không tải trước, không giữ ảnh Google.
-// Không giữ HTML, JS, CSS: những file đó luôn lấy từ mạng (Cache-Control: no-store).
-// Tên cache khớp GBA_V trong gbaVersion.js: đổi phiên bản file nặng thì bỏ cache cũ.
-const CACHE = 'qh-hue-20261124';
+// Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles nhỏ.
+// Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
+// Không giữ /api (Cloud Run, Apps Script), không giữ đăng nhập Google.
+const SHELL_V = '20261204g';
+const CACHE = 'qh-hue-20261204g';
+const CAP = 150 * 1024 * 1024;
+const WHOLE_MAX = 1024 * 1024;
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
+const INDEX_URL = 'https://qh-cache.invalid/index';
 
-function versioned(url) {
-  try { return new URL(url).searchParams.has('v'); } catch (e) { return false; }
+let gate = Promise.resolve();
+function locked(fn) {
+  const run = gate.then(fn, fn);
+  gate = run.then(() => {}, () => {});
+  return run;
 }
 
-function gbaAsset(url) {
-  return url.includes('/gba/buildings.pmtiles') || url.includes('/gba/agg.json')
-    || url.includes('/data/gba/bldg-hf.bin') || url.includes('/data/gba/bldg-hf.json');
+function parsed(url) {
+  try { return new URL(url); } catch (e) { return null; }
+}
+
+function blocked(url) {
+  const u = parsed(url);
+  if (!u) return true;
+  const h = u.hostname;
+  if (h === 'accounts.google.com' || h === 'apis.google.com' || h === 'www.googleapis.com') return true;
+  if (h === 'oauth2.googleapis.com' || h === 'earthengine.googleapis.com') return true;
+  if (h === 'script.google.com' || h === 'script.googleusercontent.com') return true;
+  if (h.endsWith('.run.app')) return true;
+  if (u.origin === self.location.origin && u.pathname.startsWith('/api/')) return true;
+  return false;
+}
+
+function versioned(url) {
+  const u = parsed(url);
+  return !!(u && u.searchParams.has('v'));
 }
 
 function shell(url) {
-  try {
-    const u = new URL(url);
-    if (u.origin !== self.location.origin) return false;
-    return u.pathname === '/' || /\.(html|js|mjs|css)$/.test(u.pathname);
-  } catch (e) { return false; }
+  const u = parsed(url);
+  if (!u || u.origin !== self.location.origin) return false;
+  if (u.pathname === '/' || u.pathname === '/phan-tich-3d') return true;
+  return /\.(html|js|mjs|css|webmanifest)$/.test(u.pathname);
 }
 
 function localData(url) {
-  try {
-    const u = new URL(url);
-    return u.origin === self.location.origin && u.pathname.startsWith('/data/');
-  } catch (e) { return false; }
+  const u = parsed(url);
+  return !!(u && u.origin === self.location.origin && u.pathname.startsWith('/data/'));
+}
+
+function cdnShell(url) {
+  const u = parsed(url);
+  if (!u) return false;
+  if (u.hostname === 'unpkg.com' && u.pathname.startsWith('/leaflet@')) return true;
+  if (u.hostname === 'cdn.jsdelivr.net') return true;
+  return false;
+}
+
+function wholeArchive(url) {
+  const u = parsed(url);
+  return !!(u && u.origin === self.location.origin && /\/data\/qhpk-pilot\/[^/]+\.pmtiles$/i.test(u.pathname));
+}
+
+function hugeTiles(url) {
+  return url.includes('/gba/buildings.pmtiles');
 }
 
 function cacheable(url) {
-  if (shell(url)) return false;
-  if (versioned(url) && (gbaAsset(url) || localData(url))) return true;
-  // GBA không có ?v= vẫn bị ghi đè cùng đường dẫn: không giữ.
-  if (url.startsWith(GCS)) return !url.includes('/gba/');
-  if (!url.startsWith(self.location.origin)) return false;
-  if (url.includes('/data/ward-boundary.json')) return true;
-  return /\/api\/gee\?[^#]*action=(getBoundaryVector|getOsmOpen|getMainRoads)(?:&|$)/.test(url);
+  if (blocked(url)) return false;
+  if (shell(url) || localData(url) || cdnShell(url)) return true;
+  if (hugeTiles(url)) return true;
+  if (url.startsWith(GCS)) return true;
+  return false;
+}
+
+function pinOf(url) {
+  return shell(url) || cdnShell(url);
 }
 
 function longLived(res) {
@@ -46,9 +85,9 @@ function longLived(res) {
 
 function rangeKey(request) {
   const range = request.headers.get('range');
-  if (!range) return request;
+  if (!range) return request.url;
   const url = request.url + (request.url.includes('?') ? '&' : '?') + 'qh-range=' + encodeURIComponent(range);
-  return new Request(url, { method: 'GET' });
+  return url;
 }
 
 function partial(buf, contentRange, contentType) {
@@ -64,42 +103,209 @@ function partial(buf, contentRange, contentType) {
   });
 }
 
+function sliceRange(buf, range, contentType) {
+  const total = buf.byteLength;
+  const m = /^bytes=(\d+)-(\d*)$/i.exec(range || '');
+  if (!m) {
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType || 'application/octet-stream',
+        'Content-Length': String(total),
+        'Accept-Ranges': 'bytes'
+      }
+    });
+  }
+  const start = Number(m[1]);
+  let end = m[2] === '' ? total - 1 : Number(m[2]);
+  if (!Number.isFinite(start) || start >= total) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
+  }
+  end = Math.min(end, total - 1);
+  const body = buf.slice(start, end + 1);
+  return partial(body, `bytes ${start}-${end}/${total}`, contentType);
+}
+
+async function readIndex(cache) {
+  const hit = await cache.match(INDEX_URL);
+  if (!hit) return [];
+  try {
+    const doc = await hit.json();
+    return Array.isArray(doc.items) ? doc.items : [];
+  } catch (e) { return []; }
+}
+
+async function writeIndex(cache, items) {
+  await cache.put(INDEX_URL, new Response(JSON.stringify({ items }), {
+    headers: { 'Content-Type': 'application/json' }
+  }));
+}
+
+async function remember(cache, key, bytes, pin) {
+  await locked(async () => {
+    const items = (await readIndex(cache)).filter((it) => it.key !== key && it.key !== INDEX_URL);
+    items.push({ key, bytes: bytes || 0, at: Date.now(), pin: !!pin });
+    let total = items.reduce((sum, it) => sum + (it.bytes || 0), 0);
+    items.sort((a, b) => a.at - b.at);
+    const drop = [];
+    while (total > CAP) {
+      const idx = items.findIndex((it) => !it.pin);
+      if (idx < 0) break;
+      total -= items[idx].bytes || 0;
+      drop.push(items[idx].key);
+      items.splice(idx, 1);
+    }
+    await Promise.all(drop.map((k) => cache.delete(k)));
+    await writeIndex(cache, items);
+  });
+}
+
+async function touch(cache, key) {
+  await locked(async () => {
+    const items = await readIndex(cache);
+    const hit = items.find((it) => it.key === key);
+    if (!hit) return;
+    hit.at = Date.now();
+    await writeIndex(cache, items);
+  });
+}
+
+function storedResponse(buf, headers) {
+  const type = headers.get('content-type') || 'application/octet-stream';
+  const out = new Headers();
+  out.set('Content-Type', type);
+  out.set('Content-Length', String(buf.byteLength));
+  const cc = headers.get('cache-control');
+  if (cc) out.set('Cache-Control', cc);
+  return new Response(buf, { status: 200, headers: out });
+}
+
 self.addEventListener('install', () => { self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+    const pages = await self.clients.matchAll({ type: 'window' });
+    pages.forEach((page) => page.postMessage({ type: 'qh-shell', v: SHELL_V }));
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !cacheable(request.url)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const key = rangeKey(request);
-    const hit = await cache.match(key);
+  event.respondWith(serve(request));
+});
+
+async function serve(request) {
+  const cache = await caches.open(CACHE);
+  const range = request.headers.get('range');
+  if (hugeTiles(request.url) && !range) return fetch(request);
+  const whole = wholeArchive(request.url);
+  if (whole) {
+    const hit = await cache.match(request.url);
     if (hit) {
+      touch(cache, request.url);
+      const buf = await hit.arrayBuffer();
+      return sliceRange(buf, range, hit.headers.get('content-type'));
+    }
+    const res = await fetch(new Request(request.url, { method: 'GET', credentials: 'same-origin' }));
+    if (!res.ok || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
+    const buf = await res.arrayBuffer();
+    const type = res.headers.get('content-type') || 'application/octet-stream';
+    if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
+      await cache.put(request.url, storedResponse(buf, res.headers));
+      await remember(cache, request.url, buf.byteLength, false);
+    } else if (range) {
+      return cacheRange(cache, request, range, new Response(buf, { status: 200, headers: res.headers }));
+    }
+    return range ? sliceRange(buf, range, type) : storedResponse(buf, res.headers);
+  }
+
+  if (!range) {
+    const hit = await cache.match(request);
+    if (hit) {
+      touch(cache, request.url);
+      return hit;
+    }
+  } else {
+    const hit = await cache.match(rangeKey(request));
+    if (hit) {
+      touch(cache, rangeKey(request));
       const contentRange = hit.headers.get('x-content-range');
       if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'));
       return hit;
     }
-    const res = await fetch(request);
-    if (res.type === 'opaque' || res.type === 'opaqueredirect') return res;
-    const keep = versioned(request.url) || request.url.startsWith(self.location.origin) || longLived(res);
-    if (res.status === 206) {
-      const contentRange = res.headers.get('content-range');
-      if (contentRange && keep) {
-        const stored = new Response(res.clone().body, {
-          status: 200,
-          headers: {
-            'Content-Type': res.headers.get('content-type') || 'application/octet-stream',
-            'X-Content-Range': contentRange
-          }
-        });
-        cache.put(key, stored);
-      }
-      return res;
+    const full = await cache.match(request.url);
+    if (full) {
+      touch(cache, request.url);
+      return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'));
     }
-    if (res.ok && keep) cache.put(key, res.clone());
+  }
+
+  const res = await fetch(request);
+  if (res.type === 'opaqueredirect') return res;
+  if (res.type === 'opaque') {
+    if (pinOf(request.url)) {
+      try {
+        await cache.put(range ? rangeKey(request) : request.url, res.clone());
+        await remember(cache, range ? rangeKey(request) : request.url, 0, true);
+      } catch (e) { /* quota */ }
+    }
     return res;
-  })());
-});
+  }
+  const keep = pinOf(request.url) || versioned(request.url) || request.url.startsWith(self.location.origin) || request.url.startsWith(GCS) || longLived(res);
+  if (!keep) return res;
+  if (res.status === 206) return cacheRange(cache, request, range, res);
+  if (!res.ok) return res;
+  const buf = await res.clone().arrayBuffer();
+  const total = Number((res.headers.get('content-range') || '').split('/')[1]) || buf.byteLength;
+  if (range && total > 0 && total <= WHOLE_MAX) {
+    try {
+      const full = await fetch(new Request(request.url, { method: 'GET' }));
+      if (full.ok && full.status !== 206) {
+        const all = await full.arrayBuffer();
+        if (all.byteLength <= WHOLE_MAX) {
+          await cache.put(request.url, storedResponse(all, full.headers));
+          await remember(cache, request.url, all.byteLength, pinOf(request.url));
+          return sliceRange(all, range, full.headers.get('content-type'));
+        }
+      }
+    } catch (e) { /* giữ bản Range */ }
+  }
+  if (buf.byteLength && buf.byteLength <= CAP) {
+    try {
+      await cache.put(request.url, storedResponse(buf, res.headers));
+      await remember(cache, request.url, buf.byteLength, pinOf(request.url));
+    } catch (e) { /* quota */ }
+  }
+  return res;
+}
+
+async function cacheRange(cache, request, range, res) {
+  const contentRange = res.headers.get('content-range');
+  const body = res.status === 206 ? res : null;
+  if (res.status === 206 && contentRange) {
+    try {
+      const stored = new Response(res.clone().body, {
+        status: 200,
+        headers: {
+          'Content-Type': res.headers.get('content-type') || 'application/octet-stream',
+          'X-Content-Range': contentRange
+        }
+      });
+      const key = rangeKey(request);
+      await cache.put(key, stored);
+      const len = Number(res.headers.get('content-length')) || 0;
+      await remember(cache, key, len, false);
+    } catch (e) { /* quota */ }
+    return res;
+  }
+  if (body) return body;
+  if (range && res.ok) {
+    const buf = await res.clone().arrayBuffer();
+    return sliceRange(buf, range, res.headers.get('content-type'));
+  }
+  return res;
+}

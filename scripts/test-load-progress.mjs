@@ -57,6 +57,7 @@ assert.doesNotMatch(css, /\.map-title-progress > i \{[^}]*var\(--tone\)/);
 assert.match(css, /html\.show-boot-notice \{ --title-h:/);
 const swCache = /const CACHE = '(qh-hue-[^']+)'/.exec(sw)?.[1];
 assert.ok(swCache, 'sw.js phải khai báo const CACHE');
+assert.equal(swCache, `qh-hue-${shell}`);
 assert.match(sw, new RegExp(`const CACHE = '${swCache}'`));
 assert.match(sw, /skipWaiting/);
 assert.match(sw, /function shell/);

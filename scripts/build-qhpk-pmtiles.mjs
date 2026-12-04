@@ -2,15 +2,23 @@
 //   node scripts/build-qhpk-pmtiles.mjs
 //   node scripts/build-qhpk-pmtiles.mjs --schemes slug-a,slug-b
 //   node scripts/build-qhpk-pmtiles.mjs --all
+//   node scripts/build-qhpk-pmtiles.mjs --from-tiles
 // Không đối số: mọi bản sao đang có. --all: mọi slug qhpk- lớp su-dung-dat trong index; thiếu bản sao thì tải GCS rồi dựng.
-// Đồ án lỗi bị bỏ khỏi public/js/qhpkTileIndex.js (vẫn GeoJSON). Zoom 13–16, không zoom thành phố.
+// --from-tiles: thêm zoom 10–12 vào file public/data/qhpk-pilot/*.pmtiles đã có, không tải GCS.
+// Đồ án lỗi bị bỏ khỏi public/js/qhpkTileIndex.js (vẫn GeoJSON).
+// Zoom 13–16: hình đầy đủ (bấm lô, tem). Zoom 10–12: gộp lô kề cùng mã màu, bỏ mảnh nhỏ hơn ~1 px, không tem.
 // Thuộc tính: i id lô, s slug đồ án, l layer, n tên, k D/I, ph QH/HT, g 1 nếu thiếu thuộc tính tem.
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { createRequire } from 'module';
 import GeoJSONVT from 'geojson-vt';
+import area from '@turf/area';
+import simplify from '@turf/simplify';
+import { union } from '@turf/union';
+import { featureCollection } from '@turf/helpers';
 import { zxyToTileId, PMTiles } from 'pmtiles';
+import { landPatternKey } from '../public/js/tt16Symbols.js';
 
 const require = createRequire(import.meta.url);
 const vtpbf = require('vt-pbf');
@@ -20,7 +28,8 @@ const pbfMod = require('pbf');
 const Pbf = pbfMod.default || pbfMod;
 
 const LAYER = 'lots';
-const MIN_Z = 13;
+const MIN_Z = 10;
+const DETAIL_Z = 13;
 const MAX_Z = 16;
 const EXTENT = 4096;
 const BACKUP_ROOT = 'data/qhpk-pilot';
@@ -189,9 +198,10 @@ async function uniqueAt(file, ids) {
 }
 
 function parseArgs(argv) {
-  const out = { all: false, schemes: null };
+  const out = { all: false, schemes: null, fromTiles: false };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === '--all') out.all = true;
+    else if (argv[i] === '--from-tiles') out.fromTiles = true;
     else if (argv[i] === '--schemes') {
       out.schemes = String(argv[i + 1] || '').split(',').map(s => s.trim()).filter(Boolean);
       i += 1;
@@ -247,6 +257,282 @@ function writeTileIndex(ok) {
   fs.writeFileSync(TILE_INDEX_JS, js);
 }
 
+function degPerPx(z) {
+  return 360 / (256 * 2 ** z);
+}
+
+function mPerPx(lat, z) {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+}
+
+function explodeGeom(geom, props) {
+  if (!geom) return [];
+  if (geom.type === 'Polygon') return [{ type: 'Feature', properties: props, geometry: geom }];
+  if (geom.type === 'MultiPolygon') {
+    return geom.coordinates.map((coordinates) => ({
+      type: 'Feature',
+      properties: props,
+      geometry: { type: 'Polygon', coordinates }
+    }));
+  }
+  return [];
+}
+
+function quantizeFeature(feature, step) {
+  const q = (n) => Math.round(n / step) * step;
+  const ring = (r) => {
+    const out = [];
+    for (const c of r) {
+      if (!Array.isArray(c) || c.length < 2) continue;
+      const x = q(c[0]);
+      const y = q(c[1]);
+      const prev = out[out.length - 1];
+      if (prev && prev[0] === x && prev[1] === y) continue;
+      out.push([x, y]);
+    }
+    if (out.length >= 3) {
+      const a = out[0];
+      const b = out[out.length - 1];
+      if (a[0] !== b[0] || a[1] !== b[1]) out.push([a[0], a[1]]);
+    }
+    return out.length >= 4 ? out : null;
+  };
+  const g = feature.geometry;
+  if (!g) return [];
+  const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+  const kept = [];
+  polys.forEach((poly) => {
+    const rings = poly.map(ring).filter(Boolean);
+    if (rings.length) kept.push(rings);
+  });
+  if (!kept.length) return [];
+  if (kept.length === 1) {
+    return [{ type: 'Feature', properties: feature.properties, geometry: { type: 'Polygon', coordinates: kept[0] } }];
+  }
+  return [{ type: 'Feature', properties: feature.properties, geometry: { type: 'MultiPolygon', coordinates: kept } }];
+}
+
+function unionAll(parts) {
+  if (parts.length <= 1) return parts;
+  if (parts.length > 24) {
+    const next = [];
+    for (let i = 0; i < parts.length; i += 24) next.push(...unionAll(parts.slice(i, i + 24)));
+    if (next.length === parts.length) return next;
+    return unionAll(next);
+  }
+  try {
+    const merged = union(featureCollection(parts));
+    return merged ? explodeGeom(merged.geometry, parts[0].properties) : parts;
+  } catch {
+    const mid = Math.floor(parts.length / 2);
+    return unionAll(parts.slice(0, mid)).concat(unionAll(parts.slice(mid)));
+  }
+}
+
+function dissolveAt(features, z, lat) {
+  const step = degPerPx(z) * 0.5;
+  const minArea = mPerPx(lat, z) ** 2;
+  const groups = new Map();
+  features.forEach((f) => {
+    const p = f.properties || {};
+    const l = String(p.l || '');
+    const n = String(p.n || '');
+    const ph = p.ph === 'HT' ? 'HT' : 'QH';
+    const k = p.k === 'I' ? 'I' : 'D';
+    const color = landPatternKey(l, n) || l || n || 'none';
+    const key = `${color}|${ph}|${k}`;
+    const props = { i: '', s: String(p.s || ''), l, n, k, ph, g: '0' };
+    quantizeFeature({ type: 'Feature', properties: props, geometry: f.geometry }, step).forEach((part) => {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(part);
+    });
+  });
+  const out = [];
+  groups.forEach((list) => {
+    unionAll(list).forEach((part) => {
+      let geom = part.geometry;
+      try {
+        const simple = simplify(part, { tolerance: degPerPx(z), highQuality: false, mutate: false });
+        if (simple && simple.geometry) geom = simple.geometry;
+      } catch { /* giữ hình đã gộp */ }
+      explodeGeom(geom, part.properties).forEach((piece) => {
+        let sq = 0;
+        try { sq = area(piece); } catch { sq = 0; }
+        if (sq >= minArea) out.push(piece);
+      });
+    });
+  });
+  return out;
+}
+
+function tileZoom(features, box, z) {
+  const done = new Map();
+  if (!features.length) return done;
+  const index = new GeoJSONVT(
+    { type: 'FeatureCollection', features },
+    { maxZoom: z, indexMaxZoom: z, tolerance: 1, extent: EXTENT, buffer: 32 }
+  );
+  const x0 = lon2x(box.minx, z);
+  const x1 = lon2x(box.maxx, z);
+  const y0 = lat2y(box.maxy, z);
+  const y1 = lat2y(box.miny, z);
+  for (let x = x0; x <= x1; x += 1) {
+    for (let y = y0; y <= y1; y += 1) {
+      const tile = index.getTile(z, x, y);
+      if (!tile || !tile.features.length) continue;
+      done.set(zxyToTileId(z, x, y), encodeTile(tile.features));
+    }
+  }
+  return done;
+}
+
+function buildLowTiles(features, box) {
+  const lat = (box.miny + box.maxy) / 2;
+  let current = dissolveAt(features, DETAIL_Z - 1, lat);
+  const done = new Map();
+  for (let z = DETAIL_Z - 1; z >= MIN_Z; z -= 1) {
+    if (z < DETAIL_Z - 1) current = dissolveAt(current, z, lat);
+    tileZoom(current, box, z).forEach((buf, id) => done.set(id, buf));
+  }
+  return done;
+}
+
+function writePmtiles(outPath, box, label, tiles) {
+  const tileIds = [...tiles.keys()].sort((a, b) => a - b);
+  const entries = [];
+  let offset = 0;
+  tileIds.forEach((id) => {
+    const len = tiles.get(id).length;
+    entries.push({ tileId: id, offset, length: len, runLength: 1 });
+    offset += len;
+  });
+  const rootDir = serializeDir(entries);
+  const meta = zlib.gzipSync(Buffer.from(JSON.stringify({
+    name: label,
+    description: 'Lô sử dụng đất QHPK. Zoom 10–12 là màu gộp; hình đầy đủ vẫn ở su-dung-dat.json.',
+    vector_layers: [{
+      id: LAYER,
+      minzoom: MIN_Z,
+      maxzoom: MAX_Z,
+      fields: { i: 'String', s: 'String', l: 'String', n: 'String', k: 'String', ph: 'String', g: 'String' }
+    }]
+  })));
+  const rootOffset = 127;
+  const metaOffset = rootOffset + rootDir.length;
+  const leafOffset = metaOffset + meta.length;
+  const dataOffset = leafOffset;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const fd = fs.openSync(outPath, 'w');
+  fs.writeSync(fd, header({
+    rootOffset,
+    rootLength: rootDir.length,
+    metaOffset,
+    metaLength: meta.length,
+    leafOffset,
+    leafLength: 0,
+    dataOffset,
+    dataLength: offset,
+    tiles: tileIds.length,
+    bbox: box
+  }));
+  fs.writeSync(fd, rootDir);
+  fs.writeSync(fd, meta);
+  tileIds.forEach((id) => fs.writeSync(fd, tiles.get(id)));
+  fs.closeSync(fd);
+  return tileIds.length;
+}
+
+function openArchive(file) {
+  const fd = fs.openSync(file, 'r');
+  const source = {
+    getKey: () => file,
+    getBytes: async (offset, length) => {
+      const buf = Buffer.alloc(length);
+      fs.readSync(fd, buf, 0, length, offset);
+      return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + length) };
+    }
+  };
+  return { fd, archive: new PMTiles(source) };
+}
+
+function scanRange(h, z) {
+  const x0 = lon2x(h.minLon, z);
+  const x1 = lon2x(h.maxLon, z);
+  const y0 = lat2y(h.maxLat, z);
+  const y1 = lat2y(h.minLat, z);
+  return { x0, x1, y0, y1 };
+}
+
+async function augmentOne(slug) {
+  const t0 = Date.now();
+  const outPath = path.join(OUT_ROOT, `${slug}.pmtiles`);
+  const before = fs.statSync(outPath).size;
+  const { fd, archive } = openArchive(outPath);
+  try {
+    const h = await archive.getHeader();
+    const meta = await archive.getMetadata();
+    const tiles = new Map();
+    const features = [];
+    for (let z = h.minZoom; z <= h.maxZoom; z += 1) {
+      if (z < DETAIL_Z) continue;
+      const span = scanRange(h, z);
+      for (let x = span.x0; x <= span.x1; x += 1) {
+        for (let y = span.y0; y <= span.y1; y += 1) {
+          const t = await archive.getZxy(z, x, y);
+          if (!t || !t.data) continue;
+          tiles.set(zxyToTileId(z, x, y), zlib.gzipSync(Buffer.from(t.data)));
+          if (z !== DETAIL_Z) continue;
+          const layer = new VectorTile(new Pbf(new Uint8Array(t.data))).layers[LAYER];
+          for (let i = 0; layer && i < layer.length; i += 1) {
+            const f = layer.feature(i);
+            const gj = f.toGeoJSON(x, y, z);
+            if (!gj.geometry || (gj.geometry.type !== 'Polygon' && gj.geometry.type !== 'MultiPolygon')) continue;
+            const p = f.properties || {};
+            features.push({
+              type: 'Feature',
+              properties: {
+                i: String(p.i || ''),
+                s: String(p.s || slug),
+                l: String(p.l || ''),
+                n: String(p.n || ''),
+                k: p.k === 'I' ? 'I' : 'D',
+                ph: p.ph === 'HT' ? 'HT' : 'QH',
+                g: '0'
+              },
+              geometry: gj.geometry
+            });
+          }
+        }
+      }
+    }
+    const box = { minx: h.minLon, miny: h.minLat, maxx: h.maxLon, maxy: h.maxLat };
+    const low = buildLowTiles(features, box);
+    const detailCount = tiles.size;
+    low.forEach((buf, id) => tiles.set(id, buf));
+    const tmp = `${outPath}.tmp`;
+    const label = String((meta && meta.name) || slug);
+    writePmtiles(tmp, box, label, tiles);
+    const outBytes = fs.statSync(tmp).size;
+    if (outBytes > 25 * 1024 * 1024) {
+      fs.rmSync(tmp, { force: true });
+      throw fail('size', `${slug} vượt 25 MiB`);
+    }
+    fs.renameSync(tmp, outPath);
+    return {
+      slug,
+      name: label,
+      inBytes: before,
+      outBytes,
+      features: features.length,
+      tiles: tiles.size,
+      lowTiles: tiles.size - detailCount,
+      ms: Date.now() - t0
+    };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 async function buildOne(slug, catalogName) {
   const t0 = Date.now();
   const inPath = path.join(BACKUP_ROOT, slug, 'su-dung-dat.json');
@@ -287,7 +573,7 @@ async function buildOne(slug, catalogName) {
     { maxZoom: MAX_Z, indexMaxZoom: MAX_Z, tolerance: 0, extent: EXTENT, buffer: 64 }
   );
   const done = new Map();
-  for (let z = MIN_Z; z <= MAX_Z; z += 1) {
+  for (let z = DETAIL_Z; z <= MAX_Z; z += 1) {
     const x0 = lon2x(box.minx, z);
     const x1 = lon2x(box.maxx, z);
     const y0 = lat2y(box.maxy, z);
@@ -300,48 +586,10 @@ async function buildOne(slug, catalogName) {
       }
     }
   }
-  const tileIds = [...done.keys()].sort((a, b) => a - b);
-  const entries = [];
-  let offset = 0;
-  tileIds.forEach((id) => {
-    const len = done.get(id).length;
-    entries.push({ tileId: id, offset, length: len, runLength: 1 });
-    offset += len;
-  });
-  const rootDir = serializeDir(entries);
+  const low = buildLowTiles(features, box);
+  low.forEach((buf, id) => done.set(id, buf));
   const label = String(catalogName || doc.tenQH || slug);
-  const meta = zlib.gzipSync(Buffer.from(JSON.stringify({
-    name: label,
-    description: 'Lô sử dụng đất QHPK. Hình đầy đủ vẫn ở su-dung-dat.json.',
-    vector_layers: [{
-      id: LAYER,
-      minzoom: MIN_Z,
-      maxzoom: MAX_Z,
-      fields: { i: 'String', s: 'String', l: 'String', n: 'String', k: 'String', ph: 'String', g: 'String' }
-    }]
-  })));
-  const rootOffset = 127;
-  const metaOffset = rootOffset + rootDir.length;
-  const leafOffset = metaOffset + meta.length;
-  const dataOffset = leafOffset;
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const fd = fs.openSync(outPath, 'w');
-  fs.writeSync(fd, header({
-    rootOffset,
-    rootLength: rootDir.length,
-    metaOffset,
-    metaLength: meta.length,
-    leafOffset,
-    leafLength: 0,
-    dataOffset,
-    dataLength: offset,
-    tiles: tileIds.length,
-    bbox: box
-  }));
-  fs.writeSync(fd, rootDir);
-  fs.writeSync(fd, meta);
-  tileIds.forEach((id) => fs.writeSync(fd, done.get(id)));
-  fs.closeSync(fd);
+  const tileCount = writePmtiles(outPath, box, label, done);
   const check = await uniqueAt(outPath, ids);
   const summary = {
     slug,
@@ -350,7 +598,8 @@ async function buildOne(slug, catalogName) {
     features: features.length,
     verts: features.reduce((s, f) => s + countVerts(f.geometry), 0),
     ids: ids.size,
-    tiles: tileIds.length,
+    tiles: tileCount,
+    lowTiles: low.size,
     uniqueZ16: check.unique,
     missing: check.missing,
     ms: Date.now() - t0
@@ -379,8 +628,48 @@ function countVerts(g) {
   return n;
 }
 
+async function retileExisting(args) {
+  const files = fs.readdirSync(OUT_ROOT).filter((name) => name.endsWith('.pmtiles'));
+  let slugs = files.map((name) => name.slice(0, -'.pmtiles'.length));
+  if (args.schemes) slugs = args.schemes;
+  slugs.sort();
+  if (!slugs.length) throw new Error('Không có PMTiles QHPK để thêm zoom thấp');
+  const ok = [];
+  const fail = { size: 0, other: 0 };
+  for (let i = 0; i < slugs.length; i += 1) {
+    const slug = slugs[i];
+    try {
+      ok.push(await augmentOne(slug));
+    } catch (err) {
+      const kind = fail[err.kind] != null ? err.kind : 'other';
+      fail[kind] += 1;
+    }
+    if ((i + 1) % 5 === 0 || i + 1 === slugs.length) {
+      process.stdout.write(`low ${ok.length} fail ${fail.size + fail.other} / ${i + 1}\n`);
+    }
+  }
+  const tileBytes = ok.reduce((s, r) => s + r.outBytes, 0);
+  const summary = {
+    schemes: slugs.length,
+    built: ok.length,
+    fetched: 0,
+    fail,
+    lowTiles: ok.reduce((s, r) => s + r.lowTiles, 0),
+    tileBytes,
+    ms: ok.reduce((s, r) => s + r.ms, 0)
+  };
+  fs.writeFileSync(SUMMARY_FILE, JSON.stringify({ summary, ok: ok.map((r) => ({
+    slug: r.slug, features: r.features, lowTiles: r.lowTiles, inBytes: r.inBytes, outBytes: r.outBytes, ms: r.ms
+  })) }));
+  process.stdout.write(`${JSON.stringify(summary)}\n`);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
+  if (args.fromTiles) {
+    await retileExisting(args);
+    return;
+  }
   const catalog = indexRows();
   const slugs = chooseSlugs(args, catalog);
   if (!slugs.length) throw new Error('Không có đồ án QHPK để dựng');

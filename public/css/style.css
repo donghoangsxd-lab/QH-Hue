@@ -11516,6 +11516,20 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .pd-tabs { width: 100%; overflow-x: auto; }
   .pd-filters select, .pd-filters select.pd-sel-ward { min-width: 104px; flex: 1 1 auto; }
 }
+#netOffline {
+  position: fixed;
+  z-index: 30;
+  left: 12px;
+  bottom: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-orange);
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.65);
+  pointer-events: none;
+}
+#netOffline[hidden] { display: none !important; }
+
 @media print {
   body.plan-dash-open > *:not(#planDashModal) { display: none !important; }
   body.plan-dash-open #planDashModal { position: static; background: #fff; color: #0f172a; padding: 0; }

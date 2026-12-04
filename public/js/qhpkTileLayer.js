@@ -1,6 +1,7 @@
 // Vẽ lô QHPK từ PMTiles trên Leaflet. Màu / hatch vẫn landParcelStyle.
-// Canvas không bắt chuột: chỗ trống xuyên xuống lớp dưới. Bấm trúng lô thì chặn và mở popup từ file gốc.
-// Dưới zoom 13 không gắn lưới — ranh đồ án là lớp phủ nhẹ. Pane z 439, dưới projectLotPane (440).
+// Canvas không bắt chuột: chỗ trống xuyên xuống lớp dưới. Bấm trúng lô từ zoom 13 thì chặn và mở popup từ file gốc.
+// Zoom 10–12 chỉ tô màu phẳng (không hoa văn, không rê, không popup). Bấm vùng màu thì phóng tới zoom 13.
+// Pane z 439, dưới projectLotPane (440).
 import { map, openProjectLotAt, refreshQhpkTiles } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
@@ -10,7 +11,7 @@ import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, LOT_OPA
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn
 } from './qhpkTiles.js';
 
@@ -190,7 +191,7 @@ function showStampGaps() {
   return state.currentUserRole === 'ADMIN' && !!state.authToken;
 }
 
-function drawFeats(canvas, feats, src, size, dpr, detailed, gaps) {
+function drawFeats(canvas, feats, src, size, dpr, detailed, gaps, flat) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
@@ -218,7 +219,9 @@ function drawFeats(canvas, feats, src, size, dpr, detailed, gaps) {
       ctx.closePath();
     });
     if (style.fill !== false) {
-      ctx.globalAlpha = Number.isFinite(style.fillOpacity) ? style.fillOpacity : 1;
+      let op = Number.isFinite(style.fillOpacity) ? style.fillOpacity : 1;
+      if (flat) op = Math.min(0.78, Math.max(op, 0.48));
+      ctx.globalAlpha = op;
       ctx.fillStyle = style.fillColor || style.color || '#94a3b8';
       ctx.fill('evenodd');
     }
@@ -306,9 +309,11 @@ const QhpkGrid = L.GridLayer.extend({
       // Nhường một nhịp để kéo/bấm không bị kẹt khi nhiều ô vẽ cùng lúc.
       setTimeout(() => {
         try {
-          const detailed = tt16Detailed(m?.getZoom?.() ?? coords.z);
+          const mapZ = m?.getZoom?.() ?? coords.z;
+          const flat = mapZ < QHPK_TILE_DETAIL_Z;
+          const detailed = !flat && tt16Detailed(mapZ);
           if (feats.length) {
-            drawFeats(canvas, feats, src, size, dpr, detailed, showStampGaps());
+            drawFeats(canvas, feats, src, size, dpr, detailed, !flat && showStampGaps(), flat);
             markQhpkScheme(scheme.slug);
           }
           done(null, canvas);
@@ -404,11 +409,11 @@ function gapTip(m, hit, latlng) {
   if (m.hasLayer(tip)) tip.remove();
 }
 
-function hitOnMap(m, ev) {
+function hitOnMap(m, ev, minZoom = QHPK_TILE_DETAIL_Z) {
   const bag = layers.get(m);
-  if (!bag || !bag.size || m.getZoom() < QHPK_TILE_MIN_Z) return null;
+  if (!bag || !bag.size || m.getZoom() < minZoom) return null;
   const ll = m.mouseEventToLatLng(ev);
-  const z = Math.max(QHPK_TILE_MIN_Z, Math.min(QHPK_TILE_MAX_Z, Math.floor(m.getZoom())));
+  const z = Math.max(minZoom, Math.min(QHPK_TILE_MAX_Z, Math.floor(m.getZoom())));
   const projected = m.project(ll, z);
   const size = 256;
   const x = Math.floor(projected.x / size);
@@ -451,6 +456,13 @@ function bindPointer(m) {
         gapTip(m, null);
         return;
       }
+      if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
+        m._qhpkHit = null;
+        paintHover(m);
+        gapTip(m, null);
+        el.style.cursor = hitOnMap(m, e, QHPK_TILE_MIN_Z) ? 'zoom-in' : '';
+        return;
+      }
       const hit = hitOnMap(m, e);
       m._qhpkHit = hit;
       el.style.cursor = hit ? 'pointer' : '';
@@ -467,6 +479,14 @@ function bindPointer(m) {
   }, true);
   el.addEventListener('click', (ev) => {
     if (clickBusy || aboveTiles(ev)) return;
+    if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
+      const low = hitOnMap(m, ev, QHPK_TILE_MIN_Z);
+      if (!low) return;
+      ev.stopPropagation();
+      ev.preventDefault();
+      m.setView(low.latlng, QHPK_TILE_DETAIL_Z, { animate: true });
+      return;
+    }
     const hit = hitOnMap(m, ev);
     if (!hit) return;
     ev.stopPropagation();
@@ -496,7 +516,7 @@ function boxHits(b, bounds) {
 
 /** In vector: dựng tạm polygon từ file gốc cho đồ án tile đang thấy. Gỡ layer trả về sau khi chụp. */
 export async function attachQhpkPrintLots(m) {
-  if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_MIN_Z) return null;
+  if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_DETAIL_Z) return null;
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
   const schemes = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
@@ -548,13 +568,15 @@ function syncMap(m, schemes) {
   ensurePane(m);
   for (const scheme of want.values()) {
     if (bag.has(scheme.slug)) continue;
+    const b = scheme.bbox;
     const layer = new QhpkGrid({
       scheme,
       pane: PANE,
       minZoom: QHPK_TILE_MIN_Z,
       maxZoom: MAP_MAX_ZOOM,
       updateWhenZooming: false,
-      keepBuffer: 2
+      keepBuffer: 1,
+      bounds: b && b.length >= 4 ? L.latLngBounds([b[1], b[0]], [b[3], b[2]]) : undefined
     });
     layer.addTo(m);
     bag.set(scheme.slug, layer);
