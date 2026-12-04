@@ -612,7 +612,7 @@ function openShapeMenu(fg, e) {
   if (ring) {
     menuButton(box, 'Xem phân tích quy hoạch', 'sketch-act', 'layers', () => {
       m.closePopup();
-      openMeasurePlan(ring, m);
+      openMeasurePlan(ring, m, { title: 'Xem quy hoạch vùng phác thảo' });
     });
   }
   if (fg.sketch.tool === 'text' && n <= 1) {
