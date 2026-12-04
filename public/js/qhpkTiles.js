@@ -1,14 +1,10 @@
-// Pilot PMTiles cho năm đồ án QHPK ĐTM An Vân Dương (A–E). Mặc định bật.
-// ?lotTiles=0 vẽ lại GeoJSON. ?lotTiles=lazy vẫn vẽ tile, file gốc chỉ tải khi bấm lô hoặc phân tích.
-export const QHPK_TILE_SCHEMES = [
-  { slug: 'qhpk-a-6cfacf24', name: 'QHPK Khu A - ĐTM An Vân Dương' },
-  { slug: 'qhpk-dieu-chinh-quy-hoach-phan-khu-khu-b-thuoc-khu-do-thi-mo-943a92bb', name: 'QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương' },
-  { slug: 'qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d', name: 'QHPK Khu C - ĐTM An Vân Dương (2024)' },
-  { slug: 'qhpk-d-do-thi-moi-an-van-duong-44e6f969', name: 'QHPK Khu D - An Vân Dương (2025)' },
-  { slug: 'qhpk-e-do-thi-moi-an-van-duong-fcef7c2e', name: 'QHPK E - Đô thị mới An Vân Dương -' }
-];
-export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0].name;
-export const QHPK_TILE_SLUG = QHPK_TILE_SCHEMES[0].slug;
+// PMTiles lô QHPK. Mặc định lazy: tile lúc mở, file gốc chỉ khi bấm lô hoặc phân tích.
+// ?lotTiles=0 vẽ lại GeoJSON. ?lotTiles=1 tải file gốc ngay lúc mở (cùng tile).
+// Danh sách đồ án: qhpkTileIndex.js (đồ án lỗi build không có ở đó, vẫn GeoJSON).
+import { QHPK_TILE_INDEX } from './qhpkTileIndex.js';
+export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
+export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0]?.name || '';
+export const QHPK_TILE_SLUG = QHPK_TILE_SCHEMES[0]?.slug || '';
 export const QHPK_TILE_LAYER = 'lots';
 export const QHPK_TILE_MIN_Z = 13;
 export const QHPK_TILE_MAX_Z = 16;
@@ -38,9 +34,12 @@ export function qhpkTilesOn(search) {
   return !/^(0|off|false|no)$/i.test(q);
 }
 
-/** Tile bật, nhưng không tải su-dung-dat.json lúc mở đồ án. */
+/** Tile bật và không tải su-dung-dat.json lúc mở. Mặc định (không query) là lazy. */
 export function qhpkTilesLazy(search) {
-  return qhpkTilesOn(search) && /^lazy$/i.test(lotTilesQuery(search) || '');
+  if (!qhpkTilesOn(search)) return false;
+  const q = lotTilesQuery(search);
+  if (q == null || q === '' || /^lazy$/i.test(q)) return true;
+  return false;
 }
 
 const paintedSlugs = new Set();

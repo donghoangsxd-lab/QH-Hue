@@ -815,7 +815,16 @@ export function cachedLot(tenQH, id) {
   return { ...p, file: tenQH, phase: p.phase === 'QH' ? 'QH' : 'HT' };
 }
 
-/** Lô theo id. Chưa có thì tải file gốc của đồ án (không đi qua lớp tile). */
+/** Tải file gốc của một đồ án (in PDF, phân tích). Lazy lúc mở bản đồ không đi qua đây. */
+export async function parcelsOfScheme(tenQH) {
+  const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry) return [];
+  try {
+    const row = await loadEntry(entry, { force: true });
+    return row && Array.isArray(row.parcels) ? row.parcels : [];
+  } catch { return []; }
+}
+
 export async function ensureCachedLot(tenQH, id) {
   const hit = cachedLot(tenQH, id);
   if (hit) return hit;

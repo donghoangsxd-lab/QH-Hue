@@ -27,7 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
-import { QHPK_TILE_SCHEMES, qhpkTilesOn, isQhpkTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
+import { QHPK_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -3313,9 +3313,18 @@ function stampGapDot(p, m) {
   return mark;
 }
 
+function schemeBoxHits(b, bounds) {
+  if (!b || b.length < 4 || !bounds) return true;
+  return b[0] <= bounds.getEast() && b[2] >= bounds.getWest() && b[1] <= bounds.getNorth() && b[3] >= bounds.getSouth();
+}
+
 function tileSchemesForMap(m) {
   if (!m || !qhpkTilesOn()) return [];
-  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name));
+  // Dưới zoom 13 không vẽ lô. Ranh đồ án (projectOutlinePane) là lớp phủ nhẹ cả thành phố.
+  if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
+  let bounds = null;
+  try { bounds = m.getBounds(); } catch { bounds = null; }
+  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
   if (!active.length) return [];
   if (isLevelPair()) {
     const side = sideOf(m);
@@ -3324,6 +3333,11 @@ function tileSchemesForMap(m) {
     if (m !== planMap) return [];
   } else if (m !== map) return [];
   return active;
+}
+
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 13). */
+export function refreshQhpkTiles() {
+  [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
 }
 
 function drawLandsOn(m, list, infra = []) {

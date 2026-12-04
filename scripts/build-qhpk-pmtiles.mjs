@@ -1,9 +1,10 @@
-// Dựng PMTiles lô QHPK từ bản sao data/qhpk-pilot/<slug>/su-dung-dat.json (không sửa file gốc).
+// Dựng PMTiles lô QHPK từ bản sao data/qhpk-pilot/<slug>/su-dung-dat.json (không sửa file gốc trên GCS).
 //   node scripts/build-qhpk-pmtiles.mjs
-//   node scripts/build-qhpk-pmtiles.mjs --schemes qhpk-a-6cfacf24,qhpk-e-do-thi-moi-an-van-duong-fcef7c2e
+//   node scripts/build-qhpk-pmtiles.mjs --schemes slug-a,slug-b
 //   node scripts/build-qhpk-pmtiles.mjs --all
-// Không đối số: mọi bản sao đang có. --all: mọi slug qhpk- trong su-dung-dat-index (bỏ qua slug chưa có bản sao).
-// Zoom 13–16. Thuộc tính ngắn: i id, l layer, n tên, k D/I, ph QH/HT.
+// Không đối số: mọi bản sao đang có. --all: mọi slug qhpk- lớp su-dung-dat trong index; thiếu bản sao thì tải GCS rồi dựng.
+// Đồ án lỗi bị bỏ khỏi public/js/qhpkTileIndex.js (vẫn GeoJSON). Zoom 13–16, không zoom thành phố.
+// Thuộc tính: i id lô, s slug đồ án, l layer, n tên, k D/I, ph QH/HT, g 1 nếu thiếu thuộc tính tem.
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -25,6 +26,9 @@ const EXTENT = 4096;
 const BACKUP_ROOT = 'data/qhpk-pilot';
 const OUT_ROOT = 'public/data/qhpk-pilot';
 const INDEX_FILE = 'public/data/su-dung-dat-index.json';
+const TILE_INDEX_JS = 'public/js/qhpkTileIndex.js';
+const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
+const SUMMARY_FILE = '/tmp/qhpk-build-summary.json';
 
 const lon2x = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
 const lat2y = (lat, z) => {
@@ -109,7 +113,19 @@ function walkBbox(coords, box) {
   coords.forEach((c) => walkBbox(c, box));
 }
 
-function toFeature(p) {
+function stampGap(p) {
+  if (!p || p.phase === 'HT' || p.kind === 'INFRA') return false;
+  const blob = `${p.layer || ''} ${p.name || ''}`;
+  if (/duonggt|giao_thong|giao thong/i.test(blob)) return false;
+  const plan = p.plan && typeof p.plan === 'object' ? p.plan : {};
+  const code = String(p.lotCode || '').trim();
+  const floors = String(plan.floors || '').trim();
+  const cov = String(plan.coverage || '').trim();
+  const far = String(plan.far || '').trim();
+  return !code && !floors && !cov && !far;
+}
+
+function toFeature(p, slug) {
   const g = p && p.geometry;
   if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return null;
   const name = p.kind === 'INFRA' ? (p.name || p.lotCode || '') : (p.name || '');
@@ -117,13 +133,21 @@ function toFeature(p) {
     type: 'Feature',
     properties: {
       i: String(p.id || ''),
+      s: slug,
       l: String(p.layer || ''),
       n: String(name),
       k: p.kind === 'INFRA' ? 'I' : 'D',
-      ph: p.phase === 'HT' ? 'HT' : 'QH'
+      ph: p.phase === 'HT' ? 'HT' : 'QH',
+      g: stampGap(p) ? '1' : '0'
     },
     geometry: g
   };
+}
+
+function fail(kind, message) {
+  const err = new Error(message);
+  err.kind = kind;
+  return err;
 }
 
 async function uniqueAt(file, ids) {
@@ -183,45 +207,76 @@ function localSlugs() {
     .sort();
 }
 
-function indexQhpkSlugs() {
+function indexRows() {
   const doc = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8'));
   const layers = Array.isArray(doc.layers) ? doc.layers : [];
-  const slugs = new Set();
+  const by = new Map();
   layers.forEach((row) => {
     const slug = String(row && row.scheme || '');
-    if (slug.startsWith('qhpk-') && row.layer === 'su-dung-dat') slugs.add(slug);
+    if (slug.startsWith('qhpk-') && row.layer === 'su-dung-dat') by.set(slug, row);
   });
-  return [...slugs].sort();
+  return by;
 }
 
-function chooseSlugs(args) {
-  if (args.schemes) return { slugs: args.schemes, missing: [] };
-  if (args.all) {
-    const all = indexQhpkSlugs();
-    const have = new Set(localSlugs());
-    return { slugs: all.filter(s => have.has(s)), missing: all.filter(s => !have.has(s)) };
-  }
-  return { slugs: localSlugs(), missing: [] };
+function chooseSlugs(args, rows) {
+  if (args.schemes) return args.schemes;
+  if (args.all) return [...rows.keys()].sort();
+  return localSlugs();
 }
 
-async function buildOne(slug) {
+async function ensureBackup(slug, row) {
+  const dir = path.join(BACKUP_ROOT, slug);
+  const file = path.join(dir, 'su-dung-dat.json');
+  if (fs.existsSync(file) && fs.statSync(file).size > 0) return false;
+  const rel = String((row && row.path) || `projects/${slug}/su-dung-dat.json`).replace(/^\//, '');
+  const res = await fetch(GCS + rel);
+  if (!res.ok) throw fail('download', `HTTP ${res.status} ${slug}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length) throw fail('download', `Rỗng ${slug}`);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, buf);
+  return true;
+}
+
+function writeTileIndex(ok) {
+  const lines = ok.map((r) => {
+    const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
+    return `  ${JSON.stringify({ slug: r.slug, name: r.name, bbox })}`;
+  });
+  const js = `// Sinh bởi scripts/build-qhpk-pmtiles.mjs. Đồ án không có ở đây vẫn vẽ GeoJSON.\nexport const QHPK_TILE_INDEX = [\n${lines.join(',\n')}\n];\n`;
+  fs.writeFileSync(TILE_INDEX_JS, js);
+}
+
+async function buildOne(slug, catalogName) {
   const t0 = Date.now();
   const inPath = path.join(BACKUP_ROOT, slug, 'su-dung-dat.json');
   const outPath = path.join(OUT_ROOT, `${slug}.pmtiles`);
-  if (!fs.existsSync(inPath)) throw new Error(`Chưa có bản sao ${inPath}`);
+  if (!fs.existsSync(inPath)) throw fail('download', `Chưa có bản sao ${slug}`);
   const raw = fs.readFileSync(inPath);
-  const doc = JSON.parse(raw);
+  let doc;
+  try { doc = JSON.parse(raw); } catch { throw fail('parse', `JSON lỗi ${slug}`); }
   const parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
   const features = [];
   const ids = new Set();
   const box = { minx: 180, miny: 90, maxx: -180, maxy: -90 };
+  let droppedGeom = 0;
+  let droppedId = 0;
+  let missingAttr = 0;
+  let dups = 0;
+  let gaps = 0;
   parcels.forEach((p) => {
-    const f = toFeature(p);
-    if (!f || !f.properties.i) return;
-    features.push(f);
+    const f = toFeature(p, slug);
+    if (!f) { droppedGeom += 1; return; }
+    if (!f.properties.i) { droppedId += 1; return; }
+    if (ids.has(f.properties.i)) dups += 1;
     ids.add(f.properties.i);
+    if (!f.properties.l && !f.properties.n) missingAttr += 1;
+    if (f.properties.g === '1') gaps += 1;
+    features.push(f);
     walkBbox(f.geometry.coordinates, box);
   });
+  if (!features.length) throw fail('empty', `Không có lô vẽ được ${slug}`);
+  const bbox = [box.minx, box.miny, box.maxx, box.maxy];
   const pad = 0.002;
   box.minx -= pad;
   box.miny -= pad;
@@ -254,7 +309,7 @@ async function buildOne(slug) {
     offset += len;
   });
   const rootDir = serializeDir(entries);
-  const label = String(doc.tenQH || slug);
+  const label = String(catalogName || doc.tenQH || slug);
   const meta = zlib.gzipSync(Buffer.from(JSON.stringify({
     name: label,
     description: 'Lô sử dụng đất QHPK. Hình đầy đủ vẫn ở su-dung-dat.json.',
@@ -262,7 +317,7 @@ async function buildOne(slug) {
       id: LAYER,
       minzoom: MIN_Z,
       maxzoom: MAX_Z,
-      fields: { i: 'String', l: 'String', n: 'String', k: 'String', ph: 'String' }
+      fields: { i: 'String', s: 'String', l: 'String', n: 'String', k: 'String', ph: 'String', g: 'String' }
     }]
   })));
   const rootOffset = 127;
@@ -300,9 +355,16 @@ async function buildOne(slug) {
     missing: check.missing,
     ms: Date.now() - t0
   };
-  console.log(JSON.stringify(summary));
-  if (check.missing || check.unique !== ids.size) throw new Error(`Thiếu id trong tile ${slug}`);
-  if (summary.outBytes > 25 * 1024 * 1024) throw new Error(`${slug} vượt 25 MiB`);
+  if (check.missing || check.unique !== ids.size) throw fail('tiles', `Thiếu id trong tile ${slug}`);
+  if (summary.outBytes > 25 * 1024 * 1024) throw fail('size', `${slug} vượt 25 MiB`);
+  summary.name = label;
+  summary.bbox = bbox;
+  summary.droppedGeom = droppedGeom;
+  summary.droppedId = droppedId;
+  summary.missingAttr = missingAttr;
+  summary.dups = dups;
+  summary.gaps = gaps;
+  summary.parcels = parcels.length;
   return summary;
 }
 
@@ -319,17 +381,80 @@ function countVerts(g) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  const { slugs, missing } = chooseSlugs(args);
-  if (!slugs.length) throw new Error('Không có bản sao QHPK để dựng');
-  const rows = [];
-  for (const slug of slugs) rows.push(await buildOne(slug));
-  console.log(JSON.stringify({
-    built: rows.length,
-    skipped: missing.length,
-    inBytes: rows.reduce((s, r) => s + r.inBytes, 0),
-    outBytes: rows.reduce((s, r) => s + r.outBytes, 0),
-    ms: rows.reduce((s, r) => s + r.ms, 0)
-  }));
+  const catalog = indexRows();
+  const slugs = chooseSlugs(args, catalog);
+  if (!slugs.length) throw new Error('Không có đồ án QHPK để dựng');
+  const ok = [];
+  const fail = { download: 0, parse: 0, empty: 0, tiles: 0, size: 0, other: 0 };
+  const dropped = { geom: 0, id: 0, attr: 0, dups: 0 };
+  let fetched = 0;
+  const grid = new Map();
+  for (let i = 0; i < slugs.length; i += 1) {
+    const slug = slugs[i];
+    const row = catalog.get(slug);
+    try {
+      if (args.all || args.schemes) {
+        if (await ensureBackup(slug, row)) fetched += 1;
+      }
+      const summary = await buildOne(slug, row && row.name);
+      ok.push(summary);
+      dropped.geom += summary.droppedGeom;
+      dropped.id += summary.droppedId;
+      dropped.attr += summary.missingAttr;
+      dropped.dups += summary.dups;
+      const b = summary.bbox;
+      if (b) {
+        const key = `${Math.round(((b[0] + b[2]) / 2) / 0.008)},${Math.round(((b[1] + b[3]) / 2) / 0.008)}`;
+        const cell = grid.get(key) || { n: 0, lng: 0, lat: 0 };
+        cell.n += summary.features;
+        cell.lng += ((b[0] + b[2]) / 2) * summary.features;
+        cell.lat += ((b[1] + b[3]) / 2) * summary.features;
+        grid.set(key, cell);
+      }
+    } catch (err) {
+      const kind = fail[err.kind] != null ? err.kind : 'other';
+      fail[kind] += 1;
+      const outPath = path.join(OUT_ROOT, `${slug}.pmtiles`);
+      if (fs.existsSync(outPath)) fs.rmSync(outPath);
+    }
+    if ((i + 1) % 5 === 0 || i + 1 === slugs.length) {
+      process.stdout.write(`built ${ok.length} fail ${Object.values(fail).reduce((s, n) => s + n, 0)} / ${i + 1}\n`);
+    }
+  }
+  ok.sort((a, b) => a.slug.localeCompare(b.slug));
+  writeTileIndex(ok);
+  let dense = null;
+  for (const cell of grid.values()) {
+    if (!dense || cell.n > dense.n) dense = cell;
+  }
+  const backupBytes = ok.reduce((s, r) => s + r.inBytes, 0);
+  const tileBytes = ok.reduce((s, r) => s + r.outBytes, 0);
+  const summary = {
+    schemes: slugs.length,
+    built: ok.length,
+    fetched,
+    fail,
+    dropped,
+    gaps: ok.reduce((s, r) => s + r.gaps, 0),
+    parcels: ok.reduce((s, r) => s + r.parcels, 0),
+    features: ok.reduce((s, r) => s + r.features, 0),
+    verts: ok.reduce((s, r) => s + r.verts, 0),
+    backupBytes,
+    tileBytes,
+    totalBytes: backupBytes + tileBytes,
+    ms: ok.reduce((s, r) => s + r.ms, 0),
+    dense: dense ? {
+      lots: dense.n,
+      lng: Math.round((dense.lng / dense.n) * 1e5) / 1e5,
+      lat: Math.round((dense.lat / dense.n) * 1e5) / 1e5
+    } : null
+  };
+  fs.writeFileSync(SUMMARY_FILE, JSON.stringify({ summary, ok: ok.map(r => ({
+    slug: r.slug, parcels: r.parcels, features: r.features, verts: r.verts,
+    inBytes: r.inBytes, outBytes: r.outBytes, ms: r.ms,
+    droppedGeom: r.droppedGeom, droppedId: r.droppedId, missingAttr: r.missingAttr, dups: r.dups, gaps: r.gaps
+  })) }));
+  process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
 main().catch((err) => {

@@ -1,15 +1,17 @@
-// Vẽ lô QHPK khu A An Vân Dương từ PMTiles trên Leaflet (cùng kiểu cadastreLayer).
-// Màu / hatch vẫn landParcelStyle. Bấm lô lấy hình và thuộc tính đầy đủ từ file gốc theo id.
-// Pane z 439: dưới projectLotPane (440) để lô đồ án khác vẫn nhận chuột; trên hatch 430.
-import { map, openProjectLotAt } from './mapEngine.js';
+// Vẽ lô QHPK từ PMTiles trên Leaflet. Màu / hatch vẫn landParcelStyle.
+// Canvas không bắt chuột: chỗ trống xuyên xuống lớp dưới. Bấm trúng lô thì chặn và mở popup từ file gốc.
+// Dưới zoom 13 không gắn lưới — ranh đồ án là lớp phủ nhẹ. Pane z 439, dưới projectLotPane (440).
+import { map, openProjectLotAt, refreshQhpkTiles } from './mapEngine.js';
 import { planMap } from './planMap.js';
-import { ensureCachedLot } from './projectFiles.js';
+import { ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
+import { state } from './state.js';
+import { lotMissingStampAttrs } from './landStamp.js';
 import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_MAX_Z,
-  QHPK_TILE_EVENT, markQhpkScheme
+  QHPK_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn
 } from './qhpkTiles.js';
 
 const LIBS = {
@@ -23,6 +25,7 @@ const TILE_CACHE = 96;
 
 const layers = new WeakMap();
 const tileCaches = new Map();
+const tileSync = new Map();
 const readies = new Map();
 let libsP = null;
 let clickBusy = false;
@@ -128,12 +131,23 @@ function loadTile(slug, z, x, y) {
       if (!rings.length) continue;
       out.push({ rings, props: f.properties || {}, bbox: ringBox(rings), extent: layer.extent || 4096 });
     }
+    rememberTile(slug, key, out);
     return out;
   });
   p.catch(() => bag.delete(key));
   bag.set(key, p);
   while (bag.size > TILE_CACHE) bag.delete(bag.keys().next().value);
   return p;
+}
+
+function rememberTile(slug, key, feats) {
+  let bag = tileSync.get(slug);
+  if (!bag) {
+    bag = new Map();
+    tileSync.set(slug, bag);
+  }
+  bag.set(key, feats);
+  while (bag.size > TILE_CACHE) bag.delete(bag.keys().next().value);
 }
 
 function lotRank(ft) {
@@ -172,7 +186,11 @@ function sourceOf(coords) {
   return { dz, z, x, y, f: 2 ** dz, ox: coords.x - (x << dz), oy: coords.y - (y << dz) };
 }
 
-function drawFeats(canvas, feats, src, size, dpr, detailed) {
+function showStampGaps() {
+  return state.currentUserRole === 'ADMIN' && !!state.authToken;
+}
+
+function drawFeats(canvas, feats, src, size, dpr, detailed, gaps) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
@@ -215,12 +233,31 @@ function drawFeats(canvas, feats, src, size, dpr, detailed) {
     }
     ctx.globalAlpha = 1;
     ctx.setLineDash([]);
+    if (gaps && String(ft.props.g) === '1' && ft.rings[0]?.length) {
+      const ring = ft.rings[0];
+      let sx = 0;
+      let sy = 0;
+      ring.forEach(([x, y]) => { sx += x; sy += y; });
+      sx /= ring.length;
+      sy /= ring.length;
+      const cx = ((sx / ext) * src.f - src.ox) * size;
+      const cy = ((sy / ext) * src.f - src.oy) * size;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.globalAlpha = 0.95;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   });
 }
 
 function insideRing(ring, x, y) {
   let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i) {
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];
     const [xj, yj] = ring[j];
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-12) + xi) inside = !inside;
@@ -271,8 +308,7 @@ const QhpkGrid = L.GridLayer.extend({
         try {
           const detailed = tt16Detailed(m?.getZoom?.() ?? coords.z);
           if (feats.length) {
-            drawFeats(canvas, feats, src, size, dpr, detailed);
-            canvas.style.pointerEvents = 'auto';
+            drawFeats(canvas, feats, src, size, dpr, detailed, showStampGaps());
             markQhpkScheme(scheme.slug);
           }
           done(null, canvas);
@@ -281,34 +317,169 @@ const QhpkGrid = L.GridLayer.extend({
         }
       }, 0);
     }).catch((err) => done(err, canvas));
-    canvas.addEventListener('mousemove', (ev) => {
-      loadTile(scheme.slug, src.z, src.x, src.y).then((feats) => {
-        const rect = canvas.getBoundingClientRect();
-        const hit = feats.length ? hitAt(feats, src, rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top) : null;
-        canvas.style.cursor = hit ? 'pointer' : '';
-      }).catch(() => {});
-    });
-    canvas.addEventListener('mouseout', () => { canvas.style.cursor = ''; });
-    canvas.addEventListener('click', (ev) => {
-      if (clickBusy) return;
-      clickBusy = true;
-      loadTile(scheme.slug, src.z, src.x, src.y).then(async (feats) => {
-        try {
-          const rect = canvas.getBoundingClientRect();
-          const hit = feats.length ? hitAt(feats, src, rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top) : null;
-          if (!hit) return;
-          ev.stopPropagation();
-          const lot = await ensureCachedLot(scheme.name, hit.props.i);
-          if (!lot || !m) return;
-          openProjectLotAt(lot, m, leafletClick(m, ev));
-        } finally {
-          clickBusy = false;
-        }
-      }).catch(() => { clickBusy = false; });
-    });
     return canvas;
   }
 });
+
+function ringLatLngs(z, x, y, ring, extent) {
+  const n = 2 ** z;
+  const ext = extent || 4096;
+  return ring.map(([px, py]) => {
+    const lng = ((x + px / ext) / n) * 360 - 180;
+    const merc = Math.PI * (1 - 2 * (y + py / ext) / n);
+    const lat = (180 / Math.PI) * Math.atan(Math.sinh(merc));
+    return [lat, lng];
+  });
+}
+
+function aboveTiles(ev) {
+  const node = ev.target;
+  if (node?.closest?.('.leaflet-control, .leaflet-popup, .leaflet-tooltip')) return true;
+  const pane = node?.closest?.('.leaflet-pane');
+  if (!pane || pane.classList.contains('leaflet-qhpkTile-pane')) return false;
+  const z = parseInt(getComputedStyle(pane).zIndex, 10) || 0;
+  return z > Number(PANE_Z);
+}
+
+function paintHover(m) {
+  const canvas = m._qhpkHover;
+  const hit = m._qhpkHit;
+  if (!canvas || canvas._painting) return;
+  canvas._painting = true;
+  try { paintHoverBody(m, canvas, hit); }
+  finally { canvas._painting = false; }
+}
+
+function paintHoverBody(m, canvas, hit) {
+  const size = m.getSize();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(size.x * dpr));
+  const h = Math.max(1, Math.round(size.y * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = `${size.x}px`;
+    canvas.style.height = `${size.y}px`;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+  if (!hit) return;
+  ctx.beginPath();
+  hit.rings.forEach((ring) => {
+    ringLatLngs(hit.z, hit.x, hit.y, ring, hit.extent).forEach(([lat, lng], i) => {
+      const p = m.latLngToContainerPoint([lat, lng]);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
+  });
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff';
+  ctx.stroke();
+}
+
+function ensureHover(m) {
+  if (m._qhpkHover) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'qhpk-hover';
+  canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:650;';
+  m.getContainer().appendChild(canvas);
+  m._qhpkHover = canvas;
+  m.on('move', () => { if (m._qhpkHit) paintHover(m); });
+}
+
+function gapTip(m, hit, latlng) {
+  if (!m._qhpkTip) m._qhpkTip = L.tooltip({ direction: 'top', opacity: 0.95 });
+  const tip = m._qhpkTip;
+  if (showStampGaps() && hit && String(hit.props.g) === '1') {
+    tip.setLatLng(latlng).setContent('Lô chưa có thuộc tính tem — bấm để sửa');
+    if (!m.hasLayer(tip)) tip.addTo(m);
+    return;
+  }
+  if (m.hasLayer(tip)) tip.remove();
+}
+
+function hitOnMap(m, ev) {
+  const bag = layers.get(m);
+  if (!bag || !bag.size || m.getZoom() < QHPK_TILE_MIN_Z) return null;
+  const ll = m.mouseEventToLatLng(ev);
+  const z = Math.max(QHPK_TILE_MIN_Z, Math.min(QHPK_TILE_MAX_Z, Math.floor(m.getZoom())));
+  const projected = m.project(ll, z);
+  const size = 256;
+  const x = Math.floor(projected.x / size);
+  const y = Math.floor(projected.y / size);
+  const scale = m.getZoomScale(m.getZoom(), z);
+  const css = size * scale;
+  const rect = m.latLngToContainerPoint(ll);
+  const tileOrigin = m.latLngToContainerPoint(m.unproject([x * size, y * size], z));
+  const ox = rect.x - tileOrigin.x;
+  const oy = rect.y - tileOrigin.y;
+  const schemes = [...bag.values()].map(layer => layer.options.scheme).reverse();
+  for (const scheme of schemes) {
+    const feats = tileSync.get(scheme.slug)?.get(`${z}/${x}/${y}`);
+    if (!feats || !feats.length) continue;
+    const hit = hitAt(feats, { z, x, y, f: 1, ox: 0, oy: 0 }, css, css, ox, oy);
+    if (!hit) continue;
+    return { ...hit, z, x, y, scheme, latlng: ll };
+  }
+  return null;
+}
+
+function bindPointer(m) {
+  if (!m || m._qhpkPtr) return;
+  m._qhpkPtr = true;
+  ensureHover(m);
+  const el = m.getContainer();
+  let hoverRaf = 0;
+  let lastEv = null;
+  el.addEventListener('mousemove', (ev) => {
+    lastEv = ev;
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      const e = lastEv;
+      if (!e) return;
+      if (aboveTiles(e)) {
+        m._qhpkHit = null;
+        el.style.cursor = '';
+        paintHover(m);
+        gapTip(m, null);
+        return;
+      }
+      const hit = hitOnMap(m, e);
+      m._qhpkHit = hit;
+      el.style.cursor = hit ? 'pointer' : '';
+      paintHover(m);
+      gapTip(m, hit, hit && hit.latlng);
+    });
+  }, true);
+  el.addEventListener('mouseout', (ev) => {
+    if (el.contains(ev.relatedTarget)) return;
+    m._qhpkHit = null;
+    el.style.cursor = '';
+    paintHover(m);
+    gapTip(m, null);
+  }, true);
+  el.addEventListener('click', (ev) => {
+    if (clickBusy || aboveTiles(ev)) return;
+    const hit = hitOnMap(m, ev);
+    if (!hit) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    clickBusy = true;
+    m._qhpkHit = hit;
+    paintHover(m);
+    ensureCachedLot(hit.scheme.name, hit.props.i).then((lot) => {
+      if (lot) openProjectLotAt(lot, m, leafletClick(m, ev));
+    }).finally(() => { clickBusy = false; });
+  }, true);
+  m.on('moveend zoomend', () => refreshQhpkTiles());
+}
 
 function ensurePane(m) {
   let pane = m.getPane(PANE);
@@ -318,8 +489,50 @@ function ensurePane(m) {
   return pane;
 }
 
+function boxHits(b, bounds) {
+  if (!b || b.length < 4 || !bounds) return true;
+  return b[0] <= bounds.getEast() && b[2] >= bounds.getWest() && b[1] <= bounds.getNorth() && b[3] >= bounds.getSouth();
+}
+
+/** In vector: dựng tạm polygon từ file gốc cho đồ án tile đang thấy. Gỡ layer trả về sau khi chụp. */
+export async function attachQhpkPrintLots(m) {
+  if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_MIN_Z) return null;
+  let bounds = null;
+  try { bounds = m.getBounds(); } catch { bounds = null; }
+  const schemes = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
+  if (!schemes.length) return null;
+  const group = L.featureGroup();
+  const detailed = tt16Detailed(m.getZoom());
+  const gaps = showStampGaps();
+  for (const scheme of schemes) {
+    const parcels = await parcelsOfScheme(scheme.name);
+    parcels.forEach((p) => {
+      const g = p && p.geometry;
+      if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return;
+      const style = landParcelStyle(String(p.layer || ''), {
+        detailed,
+        phase: p.phase === 'HT' ? 'HT' : 'QH',
+        name: String(p.name || '')
+      });
+      group.addLayer(L.geoJSON(g, { interactive: false, style: () => style }));
+      if (!gaps || p.phase === 'HT' || p.kind === 'INFRA') return;
+      if (!lotMissingStampAttrs(p) || landPatternKey(p.layer, p.name || '') === 'GT') return;
+      try {
+        const c = turf.centroid(g).geometry.coordinates;
+        group.addLayer(L.circleMarker([c[1], c[0]], {
+          radius: 5, color: '#fff', weight: 1.5, fillColor: '#ef4444', fillOpacity: 0.95, interactive: false
+        }));
+      } catch { /* lô không có tâm */ }
+    });
+  }
+  if (!group.getLayers().length) return null;
+  group.addTo(m);
+  return group;
+}
+
 function syncMap(m, schemes) {
   if (!m) return;
+  bindPointer(m);
   const want = new Map((schemes || []).filter(s => s && s.slug).map(s => [s.slug, s]));
   let bag = layers.get(m);
   if (!bag) {
@@ -361,4 +574,5 @@ export function initQhpkTileLayer() {
   window.addEventListener(LOT_OPACITY_EVENT, restyle);
   window.addEventListener(BASEMAP_EVENT, restyle);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, restyle);
+  document.addEventListener('qh-admin-changed', restyle);
 }

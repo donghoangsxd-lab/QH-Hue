@@ -20,7 +20,7 @@ import {
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
 import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
-import { qhpkTilesOn, isQhpkTileFile, schemeByName, markQhpkScheme } from './qhpkTiles.js';
+import { qhpkTilesOn, isQhpkTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
 import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { adjustmentPacks } from './adjustLayer.js';
@@ -537,7 +537,7 @@ function drawPhase(phase) {
   hookZoom(m);
   const g = L.featureGroup();
   // Đồ án pilot: polygon review nhường cho lớp PMTiles (cùng pane lô, nhẹ hơn khi kéo).
-  const tiled = qhpkTilesOn() && isQhpkTileFile(session.project);
+  const tiled = qhpkTilesOn() && isQhpkTileFile(session.project) && m.getZoom() >= QHPK_TILE_MIN_Z;
   let drewScheme = false;
   session.lots.forEach(lot => {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
