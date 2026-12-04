@@ -1372,7 +1372,7 @@ async function parcelVisionHtml(geometry, recorded, place) {
   const w = planPlace(place);
   const v = await load('vision');
   const cats = v.cats;
-  const res = analyzeParcelZones(geometry, visionParcelFeatures(v.features), (f) => classifyVisionParcel(f, cats));
+  const res = await analyzeParcelZones(geometry, visionParcelFeatures(v.features), (f) => classifyVisionParcel(f, cats));
   return {
     html: parcelZonesHtml(res, recorded, {
       title: 'Thông tin quy hoạch:', unit: 'vùng', cover: 'Thuộc vùng chức năng', none: 'Ngoài các vùng chức năng',

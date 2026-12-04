@@ -12,6 +12,7 @@ import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
 import { parcelMixSlices, landUseHint } from './planMix.js';
+import { clipPriority } from './planClip.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -173,8 +174,6 @@ export async function analyzePlanLand(ring) {
 // Mảnh giao nhỏ hơn ngưỡng là vệt lệch ranh giữa thửa địa chính và lô CAD, không tính thành loại đất
 const SLIVER_M2 = 0.5;
 
-const closeRing = (r) => (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1]) ? [...r, r[0]] : r);
-
 function geomPieces(feature) {
   if (!feature) return [];
   const g = feature.type === 'Feature' ? feature.geometry : feature;
@@ -220,22 +219,23 @@ export function landGeomsOf(shapes, key) {
   if (key === '__none') return shapes.none || [];
   return shapes.byLot?.[key] || shapes.byLabel?.[key] || [];
 }
-const toFeature = (polys) => {
-  const ps = polys.map(p => p.map(closeRing)).filter(p => p[0] && p[0].length >= 4);
-  return ps.length === 1 ? turf.polygon(ps[0]) : turf.multiPolygon(ps);
-};
+
+function measuredArea(geometry) {
+  try { return turf.area(geometry) || 0; }
+  catch { return turf.area({ type: 'Feature', properties: {}, geometry }) || 0; }
+}
 
 /**
  * Loại đất QH trên 1 thửa, cắt hình học chính xác: phần thửa còn lại lần lượt giao với lô theo thứ tự ưu tiên.
  * geometry: Polygon | MultiPolygon (WGS84). opts.level / includeHidden truyền cho planLotsIn.
  * opts.extras: lô tĩnh cắt sau đồ án nhập [{ geometry, label, color, key, name, sub, file }].
  * → như analyzePlanLand, thêm exact: true và parts từng lô. Cắt theo cấp thì không lấy mẫu lưới (tránh lẫn cấp khác).
+ * Lô ranh hỏng bị bỏ qua (res.skipped), không làm hỏng cả bảng.
  */
 export async function analyzeParcelPlan(geometry, opts = {}) {
   const polys = polysOf(geometry);
   if (!polys.length) throw new Error('thửa không có hình');
-  const parcel = toFeature(polys);
-  const area = turf.area(parcel);
+  const area = measuredArea(geometry);
   const box = boxOf(polys);
   const { projects, lots, byId } = await lotsInBox(box, opts);
   const extras = (opts.extras || []).flatMap(extra => {
@@ -243,40 +243,22 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
     if (!ep.length) return [];
     const b = boxOf(ep);
     if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) return [];
-    return [{ extra, polys: ep }];
+    return [{ extra }];
   });
 
-  let rest = parcel;
-  const parts = [];
-  try {
-    for (const { lot, polys: lp } of lots) {
-      if (!rest) break;
-      const shape = toFeature(lp);
-      const inter = turf.intersect(rest, shape);
-      const a = inter ? turf.area(inter) : 0;
-      if (a < SLIVER_M2) continue;
-      parts.push({ lot, area: a, geom: inter });
-      rest = turf.difference(rest, shape);
-    }
-    for (const { extra, polys: lp } of extras) {
-      if (!rest) break;
-      try {
-        const shape = toFeature(lp);
-        const inter = turf.intersect(rest, shape);
-        const a = inter ? turf.area(inter) : 0;
-        if (a < SLIVER_M2) continue;
-        parts.push({ extra, area: a, geom: inter });
-        rest = turf.difference(rest, shape) || null;
-      } catch (err) {
-        console.warn('Cắt thửa bỏ qua một lô tĩnh:', err);
-      }
-    }
-  } catch (err) {
-    console.warn('Cắt hình thửa với lô QH lỗi, chuyển sang lấy mẫu lưới:', err);
-    if (opts.level || extras.length) throw err;
-    const res = await analyzePlanLand(closeRing(polys[0][0]));
-    return { ...res, exact: false, parts: [], shapes: { byLabel: {}, byLot: {}, none: [] } };
-  }
+  const shapes = [];
+  const tags = [];
+  const addShape = (geom, tag) => {
+    if (!geom) return;
+    shapes.push(geom);
+    tags.push(tag);
+  };
+  for (const { lot } of lots) addShape(lot.geometry, { lot });
+  for (const { extra } of extras) addShape(extra.geometry, { extra });
+  const clipped = await clipPriority(geometry, shapes, { minArea: SLIVER_M2 });
+  if (clipped.skipped) console.warn(`Cắt quy hoạch bỏ qua ${clipped.skipped} lô do ranh không hợp lệ`);
+  const parts = clipped.parts.map((hit) => ({ ...tags[hit.index], area: hit.area, geom: hit.geom }));
+  const rest = clipped.rest;
 
   const files = new Set();
   const rows = new Map();
@@ -319,6 +301,7 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
     lotCount: parts.length,
     projects: projects.map(p => p.tenQH).filter(n => files.has(n)),
     exact: true,
+    skipped: clipped.skipped,
     parts: detail.sort((a, b) => b.area - a.area),
     shapes: { byLabel, none: nonePieces(rest) }
   });
@@ -329,29 +312,28 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
  * chồng lấn, như khi bấm lô trên bản đồ. classify(f) → { label, color, key, name, sub, desc }.
  * → { area, rows: [{ label, color, key, area, pct, lots }], none, parts: [{ …classify, area, pct }] }
  */
-export function analyzeParcelZones(geometry, features, classify) {
+export async function analyzeParcelZones(geometry, features, classify) {
   const polys = polysOf(geometry);
   if (!polys.length) throw new Error('thửa không có hình');
-  const parcel = toFeature(polys);
-  const area = turf.area(parcel);
+  const area = measuredArea(geometry);
   const box = boxOf(polys);
-  let rest = parcel;
-  const parts = [];
-  const byLabel = {};
-  for (let i = features.length - 1; i >= 0 && rest; i--) {
+  const ordered = [];
+  for (let i = features.length - 1; i >= 0; i--) {
     const fp = polysOf(features[i].geometry);
     if (!fp.length) continue;
     const b = boxOf(fp);
     if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) continue;
-    const shape = toFeature(fp);
-    const inter = turf.intersect(rest, shape);
-    const a = inter ? turf.area(inter) : 0;
-    if (a < SLIVER_M2) continue;
-    const info = classify(features[i]);
-    parts.push({ ...info, area: a, pct: (a / area) * 100, geom: inter });
-    pushGeom(byLabel, info.label, inter);
-    rest = turf.difference(rest, shape);
+    ordered.push(features[i]);
   }
+  const clipped = await clipPriority(geometry, ordered.map((f) => f.geometry), { minArea: SLIVER_M2 });
+  if (clipped.skipped) console.warn(`Cắt vùng quy hoạch bỏ qua ${clipped.skipped} mảnh do ranh không hợp lệ`);
+  const byLabel = {};
+  const parts = clipped.parts.map((hit) => {
+    const info = classify(ordered[hit.index]);
+    pushGeom(byLabel, info.label, hit.geom);
+    return { ...info, area: hit.area, pct: (hit.area / area) * 100, geom: hit.geom };
+  });
+  const rest = clipped.rest;
   const rows = new Map();
   parts.forEach(p => {
     const row = rows.get(p.label) || rows.set(p.label, { label: p.label, color: p.color, key: p.key, area: 0, lots: 0 }).get(p.label);
@@ -363,6 +345,7 @@ export function analyzeParcelZones(geometry, features, classify) {
     area,
     rows: [...rows.values()].map(r => ({ ...r, pct: (r.area / area) * 100 })).sort((a, b) => b.area - a.area),
     none: { area: none, pct: (none / area) * 100 },
+    skipped: clipped.skipped,
     parts: parts.sort((a, b) => b.area - a.area),
     shapes: { byLabel, none: nonePieces(rest) }
   });
@@ -651,6 +634,12 @@ function landUseGroupsHtml(slices, totalArea, areaQhc) {
   return `<div class="pls-type-groups" role="list">${blocks}</div>`;
 }
 
+function skippedHtml(n) {
+  const count = Number(n) || 0;
+  if (count < 1) return '';
+  return `<p class="pls-skip">Bỏ qua ${fmtNum(count)} lô vì ranh không cắt được.</p>`;
+}
+
 /** Kết quả analyzeParcelPlan. recorded: diện tích hồ sơ địa chính (m²), 0 nếu là vùng đo. opts: title, noneLabel, empty, note, place, extra, compact */
 export function parcelPlanHtml(res, recorded, opts = {}) {
   if (!res.exact) return planLandHtml(res).replace('trong vùng đo', 'trên thửa đất');
@@ -662,23 +651,24 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
   const noneLabel = opts.noneLabel || 'Chưa có lô quy hoạch';
   const empty = opts.empty || `${w.it} chưa nằm trong lô quy hoạch của đồ án nào đã nhập.`;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
+  const skip = skippedHtml(res.skipped);
   if (compact) {
     // Tiêu đề «Thông tin quy hoạch:» + 4 tab nằm ngoài .cad-page; bảng thành phần đất trước, pie sau.
     const head = extra;
     if (!res.parts?.length && !res.rows.length) {
-      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div></div>`;
+      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${skip}</div>`;
     }
     const slices = mixEntries(res, noneLabel);
     const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}</div>`;
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
   const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc) + extra;
-  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div></div>`;
+  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
   const slices = mixEntries(res, noneLabel);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
-    ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}
+    ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}
   </div>`;
 }
 
@@ -693,25 +683,26 @@ export function parcelZonesHtml(res, recorded, opts) {
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
   const covered = res.area - res.none.area;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
+  const skip = skippedHtml(res.skipped);
   if (compact) {
     const head = extra;
     if (!res.parts.length) {
-      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div></div>`;
+      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
     }
     const slices = mixEntries(res, opts.none);
     const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc, slices)}</div>`;
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
   const qhc = !!opts.areaQhc;
   const amt = (m2) => (qhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const head = `<div class="pls-head">${escapeHtml(title)}</div>
     <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${amt(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
     <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
-  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div></div>`;
+  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
   const slices = mixEntries(res, opts.none);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
-    ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}
+    ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}${skip}
   </div>`;
 }

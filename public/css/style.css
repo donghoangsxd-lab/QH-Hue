@@ -6507,6 +6507,7 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 /* Phân tích sử dụng đất quy hoạch trong vùng đo diện tích */
 .plan-land-stats { display: flex; flex-direction: column; gap: 4px; }
 .plan-land-stats .pls-head { font-weight: 700; color: var(--accent-cyan); margin-bottom: 2px; }
+.plan-land-stats .pls-skip { margin: 2px 0 0; font-size: var(--fs-sm); font-weight: 400; color: var(--text-muted); }
 .pls-table-wrap { width: 100%; overflow-x: auto; margin-top: 2px; }
 .pls-table {
   width: 100%; border-collapse: collapse; font-size: 10px; line-height: 1.25;
