@@ -53,6 +53,8 @@ import {
 import { kmlTextFromFile, boundaryPolygonsFromKml } from './kmlLoad.js';
 import { sameLevelOverlaps } from './qhpkOverlap.js';
 import { clearProjectCover } from './projectCover.js';
+import { qhpkTilesOn } from './qhpkTiles.js';
+import { bindQhpkBoundary } from './qhpkTileLayer.js';
 
 /** group NET_LAYERS → sector catalog HTKT (facetStore). */
 const NET_GROUP_SECTOR = {
@@ -780,8 +782,17 @@ export function openLotsAtView(kind) {
  * Chưa có lô / đang info: vào info (brief + mask). Đang info đúng đồ án + phóng gần → làm mới brief.
  * Admin gán ranh từ danh mục → consumeCatalogLinkPick.
  */
+function qhpkLineMode() {
+  return qhpkTilesOn() && getLevel() === 'qhpk';
+}
+
 function openOutlineProject(p, m) {
   if (consumeCatalogLinkPick(p.name, p)) return;
+  // QHPK + PMTiles: bấm đúng nét ranh mở info đồ án (không còn bước tô vùng rồi mới có lô).
+  if (p.level === 'QHPK' && qhpkTilesOn()) {
+    openProject(p);
+    return;
+  }
   // Đang phẳng: chỉ cộng lô — info chỉ từ tên trong list (ranh đã mở = interactive false).
   if (!state.focusedProject && state.lotProjects.size) {
     if (state.lotProjects.has(p.name)) return;
@@ -826,6 +837,7 @@ function smallestProjectAt(latlng, kind) {
  * Không có B tại điểm → false (người gọi thoát info).
  */
 export function trySwitchProjectAt(latlng) {
+  if (qhpkLineMode()) return false;
   if (!latlng || !state.focusedProject) return false;
   const kind = levelScope();
   if (!kind) return false;
@@ -860,6 +872,7 @@ export function tryEnterProjectInfoAt(latlng) {
  * Đã mở rồi → false (click xuống lô, không nuốt).
  */
 export function tryOpenFlatLotsAt(latlng) {
+  if (qhpkLineMode()) return false;
   if (!latlng || state.focusedProject || !state.lotProjects.size) return false;
   const kind = levelScope();
   if (!kind) return false;
@@ -2593,6 +2606,87 @@ function projectAt(m, latlng) {
   return best ? best.name : null;
 }
 
+const QHPK_LINE_PX = 8;
+
+function segDistPx(px, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 <= 0) return Math.hypot(px.x - a.x, px.y - a.y);
+  let t = ((px.x - a.x) * dx + (px.y - a.y) * dy) / len2;
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  return Math.hypot(px.x - (a.x + t * dx), px.y - (a.y + t * dy));
+}
+
+function outlineRings(geom) {
+  if (!geom) return [];
+  if (geom.type === 'Polygon') return geom.coordinates || [];
+  if (geom.type === 'MultiPolygon') return (geom.coordinates || []).flat();
+  return [];
+}
+
+function outlineDegDist(geom, lng, lat, cos) {
+  const px = { x: lng * cos, y: lat };
+  let best = Infinity;
+  outlineRings(geom).forEach((ring) => {
+    if (!ring || ring.length < 2) return;
+    for (let i = 1; i < ring.length; i += 1) {
+      const a = { x: ring[i - 1][0] * cos, y: ring[i - 1][1] };
+      const b = { x: ring[i][0] * cos, y: ring[i][1] };
+      const d = segDistPx(px, a, b);
+      if (d < best) best = d;
+    }
+  });
+  return best;
+}
+
+/** Điểm cách nét ranh QHPK không quá vài pixel → đồ án đó. Null nếu bấm trong lòng vùng. */
+function qhpkBoundaryAt(m, latlng) {
+  if (!m || !latlng || !qhpkTilesOn()) return null;
+  const level = levelKeyOf(sideOf(m)) || levelKeyOf(getLevel());
+  if (level !== 'QHPK') return null;
+  const tol = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 14 : QHPK_LINE_PX;
+  let pxPerDeg = 1;
+  try {
+    const a = m.latLngToContainerPoint(latlng);
+    const b = m.latLngToContainerPoint(L.latLng(latlng.lat, latlng.lng + 0.001));
+    pxPerDeg = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) / 0.001);
+  } catch (e) { return null; }
+  const tolDeg = tol / pxPerDeg;
+  const cos = Math.cos((latlng.lat * Math.PI) / 180) || 1;
+  const pad = tolDeg / cos + 1e-5;
+  let best = null;
+  let bestD = tolDeg;
+  let bestSize = Infinity;
+  (labelLists.get(m) || []).forEach((p) => {
+    if (!p || p.level !== 'QHPK') return;
+    const box = p.bbox;
+    if (box && (latlng.lng < box[0] - pad || latlng.lng > box[2] + pad || latlng.lat < box[1] - pad || latlng.lat > box[3] + pad)) return;
+    const d = outlineDegDist(shownOutline(p), latlng.lng, latlng.lat, cos);
+    if (d > tolDeg) return;
+    const size = box ? Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]) : Infinity;
+    if (!best || d < bestD - tolDeg * 0.05 || (Math.abs(d - bestD) <= tolDeg * 0.05 && size < bestSize)) {
+      best = p;
+      bestD = d;
+      bestSize = size;
+    }
+  });
+  if (!best) {
+    setHover(m, null);
+    return null;
+  }
+  setHover(m, best.name);
+  return { name: best.name, label: escapeHtml(outlineLabelOf(best)), project: best };
+}
+
+function qhpkBoundaryOpen(hit) {
+  const p = hit && hit.project;
+  if (!p) return;
+  openOutlineProject(p, viewHost());
+  revealInList(p);
+}
+
 // Từ ngưỡng lô ranh tổng không bắt chuột (lô nằm trên) → dò điểm theo mousemove, gộp 1 lần / khung hình
 function hookHover(m) {
   let raf = 0;
@@ -2603,7 +2697,10 @@ function hookHover(m) {
     raf = requestAnimationFrame(() => {
       raf = 0;
       if (!last) return;
-      if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
+      // QHPK + PMTiles: quầng ranh chỉ khi rê đúng nét (qhpkBoundaryAt), không tô cả vùng.
+      if (!(qhpkTilesOn() && (levelKeyOf(sideOf(m)) || levelKeyOf(getLevel())) === 'QHPK')) {
+        if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
+      }
       syncOverlapTip(m, last);
     });
   });
@@ -2974,8 +3071,9 @@ function outlineRenderer(m) {
  * Tắt PE pane+canvas ranh khi đã mở lô (info hoặc phẳng). Giữ PE khi chỉ còn ranh.
  * Canvas con có thể pointer-events:auto dù pane none → tắt cả hai. Đồng thời ép pane lô nhận click.
  */
-function syncOutlinePointer(m, lotsDrawn) {
+function syncOutlinePointer(m, lotsDrawn, liftLines) {
   const pane = ensureOutlinePane(m);
+  pane.style.zIndex = liftLines ? '442' : String(OUTLINE_Z);
   const pe = lotsDrawn ? 'none' : '';
   pane.style.pointerEvents = pe;
   pane.classList.toggle('outline-lots-open', !!lotsDrawn);
@@ -3034,6 +3132,10 @@ function outlineStyleOf(p, open) {
     fillColor: p.color,
     fillOpacity: fillOp
   };
+  if (p.level === 'QHPK' && qhpkTilesOn()) {
+    style.fill = false;
+    style.fillOpacity = 0;
+  }
   return open && quietOutline ? { ...style, opacity: 0, fillOpacity: 0 } : style;
 }
 
@@ -3053,10 +3155,12 @@ function drawOutlinesOn(m, rawList, below) {
   const list = cullOutlinesForView(rawList || [], m);
   const lotsOpen = lotsOpenOf;
   // Info hoặc lô đã mở: tắt PE ranh (trySwitch / tryOpenFlatLotsAt qua map). Chỉ-ranh: giữ PE.
-  const lotsDrawn = !!state.focusedProject || list.some(lotsOpen);
+  // QHPK + PMTiles: nét nằm trên lô nhưng không bắt chuột — hit-test nét riêng, click lô đi thẳng.
+  const liftLines = qhpkOutlinePass(list);
+  const lotsDrawn = !!state.focusedProject || list.some(lotsOpen) || liftLines;
   // Tạo renderer sớm; sync lại cuối hàm sau khi Leaflet gắn _container canvas.
   outlineRenderer(m);
-  syncOutlinePointer(m, lotsDrawn);
+  syncOutlinePointer(m, lotsDrawn, liftLines);
 
   if (!zoomHooked.has(m)) {
     zoomHooked.add(m);
@@ -3069,7 +3173,7 @@ function drawOutlinesOn(m, rawList, below) {
     + `|b${below ? 1 : 0}|q${quietOutline ? 1 : 0}|s${state.showProjects ? 1 : 0}`;
   if (outlineDrawSig.get(m) === sig && outlineGroups.has(m)) {
     // Pan/zoom không đổi tập ranh: chỉ xếp lại nhãn (debounce), không đụng GeoJSON / overlap.
-    syncOutlinePointer(m, lotsDrawn);
+    syncOutlinePointer(m, lotsDrawn, liftLines);
     scheduleLayoutLabels(m);
     performance.mark?.('qhpk-outlines-end');
     performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
@@ -3128,9 +3232,13 @@ function drawOutlinesOn(m, rawList, below) {
   // Chỉ đăng ký geom + hatch theo focus (O(n)); không còn pairwise O(n²) mỗi lần vẽ.
   paintQhpkOverlaps(m, list);
   // Sau addLayer: canvas đã có _container — bắt buộc sync lại (lần đầu dễ sót).
-  syncOutlinePointer(m, lotsDrawn);
+  syncOutlinePointer(m, lotsDrawn, liftLines);
   performance.mark?.('qhpk-outlines-end');
   performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
+}
+
+function qhpkOutlinePass(list) {
+  return qhpkTilesOn() && (list || []).some(p => p && p.level === 'QHPK');
 }
 
 function makeOutlineShape(m, p, geom, open, below) {
@@ -3138,6 +3246,11 @@ function makeOutlineShape(m, p, geom, open, below) {
   const renderer = outlineRenderer(m);
   const paneOpt = { pane: OUTLINE_PANE, renderer };
   const focused = below && (!!focusedProjectName() || !!wardScopeName() || state.lotProjects.size > 0);
+  // QHPK + PMTiles: polygon không bắt chuột (kể cả lòng vùng). Nét đứt chỉ để nhìn; click nét qua bindQhpkBoundary.
+  if (p.level === 'QHPK' && qhpkTilesOn()) {
+    const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
+    return { shape, open, back: true };
+  }
   // Đã mở lô / info (lớp QHPK tắt): không bắt chuột — click xuống lô hoặc map (trySwitch / tryOpenFlatLotsAt).
   if (open || (!state.showProjects && p.name === state.focusedProject)) {
     const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
@@ -3200,8 +3313,8 @@ function schemeRowOn(p) {
     }
     return false;
   }
-  if (p.level === 'QHPK') return schemeInteriorOn(p.name);
-  if (p.level === 'QHCT') {
+  if (p.level === 'QHPK' && !wardScopeName()) return schemeInteriorOn(p.name);
+  if (p.level === 'QHPK' || p.level === 'QHCT') {
     return schemeDetailOpen(p.name, state.focusedProject, state.lotProjects, state.hiddenProjects);
   }
   return projectShown(p.name);
@@ -3627,6 +3740,7 @@ export function applyProjectListQuery(text) {
 }
 
 export function initProjectLayer(opts = {}) {
+  bindQhpkBoundary({ at: qhpkBoundaryAt, open: qhpkBoundaryOpen });
   onDeleted = opts.onDeleted || null;
   loadHidden();
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
@@ -3898,6 +4012,7 @@ export function initProjectLayer(opts = {}) {
   });
   // Đang info: bấm điểm thuộc đồ án khác (kể cả đè lên lô đồ án đang xem) → switch, không sang phẳng.
   document.addEventListener(LOT_CLICK_EVENT, (e) => {
+    if (qhpkLineMode()) return;
     if (!state.focusedProject || !e.detail?.latlng) return;
     if (trySwitchProjectAt(e.detail.latlng)) e.preventDefault();
   });

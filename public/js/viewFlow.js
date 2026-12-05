@@ -10,12 +10,10 @@
 //      không phóng riêng vào trung tâm. Đang tra cứu một địa điểm thì giữ khung. Bấm ngoài vùng lõi tạm thu lô về đường bao;
 //      bấm nền ngoài đồ án đang mở thì về tổng quan; bấm lô tra cứu; panel phải lọc QHPK trong vùng lõi;
 //      chọn phường lõi giữ lớp, phường ngoài vùng lõi sang QHPK.
-//    - QHPK 1/2.000: PMTiles lazy thì mở tab đã tick và vẽ mọi đồ án có tile (ranh + nhãn ở trên).
-//      Bỏ tick tắt đúng đồ án. ?lotTiles=0 chỉ ranh, tick mới mở lô. Không tự chọn một đồ án tại tâm.
-//      Đang info: bấm ranh / nền / lô thuộc B cùng cấp → chọn B (trySwitch, LOT_CLICK_EVENT);
-//      Esc / × / bấm ngoài → về lô tile đang bật (?lotTiles=0: chỉ ranh); bấm lô trong A → lô phẳng.
-//      Đang phẳng: bấm ranh B ngoài → lô B (tryOpenFlatLotsAt), giữ khung.
-//      Chồng ranh: lô đồ án đang mở. Quay lại info: chỉ bấm tên trong list.
+//    - QHPK 1/2.000: PMTiles bật thì lô mọi đồ án có tile hiện ngay, bấm lô mở thẻ.
+//      Ranh chỉ nét đứt và nhãn; rê/bấm đúng nét mới mở info. Bỏ tick tắt đúng đồ án.
+//      ?lotTiles=0 chỉ ranh, tick mới mở lô. trySwitch / tryOpenFlatLotsAt không ăn vùng khi PMTiles bật.
+//      Esc / × / bấm ngoài → bỏ info. Quay lại info: bấm tên trong list hoặc đúng nét ranh.
 //      Bỏ chọn đồ án (bỏ tick, tắt cả cấp): giữ tâm và mức phóng, không centerOnCity.
 //    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên mới hiện lô (không tự mở lô theo zoom).
 // 3. Mở đồ án (từ danh sách, ranh trên bản đồ hoặc popup): sang lớp QHPK (đồ án QHC mở từ đô thị: QHC 1/10.000; đồ án QHCT:

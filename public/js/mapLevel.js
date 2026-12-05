@@ -6,8 +6,8 @@
 //  qhc25  QHC108 (chk_qhc25)            QHC theo QĐ 108 (tỷ lệ 1/25.000): bấm vùng → chức năng khu vực
 //  qhc10  QHC 1/10.000 (chk_qhc10)       lô sử dụng đất trung tâm + ranh/tên đồ án QHC khác; ranh mở rộng QĐ 756,
 //                                        QHPK lọc theo vùng lõi. Bấm ngoài vùng lõi tạm thu lô về đường bao.
-//  qhpk   QHPK 1/2.000 (chk_projects)    PMTiles lazy: lô mọi đồ án có tile, tick sẵn; bỏ tick tắt từng đồ án.
-//                                        Ranh và nhãn nằm trên lô. ?lotTiles=0 chỉ ranh, tick mới hiện lô.
+//  qhpk   QHPK 1/2.000 (chk_projects)    PMTiles: lô mọi đồ án có tile, tick sẵn; ranh chỉ nét đứt.
+//                                        Bấm lô mở thẻ; bấm đúng nét mở info. ?lotTiles=0 chỉ ranh. Chọn phường chỉ ranh.
 //  qhct   QHCT 1/500 (chk_qhct)          ranh + tên các đồ án QHCT nhập, tick hoặc bấm đồ án → chi tiết; lô QHCT tĩnh (qhctLayer.js)
 // Năm cấp quy hoạch là một nhóm radio: bật một cấp thì tắt các cấp kia. Nền cam là cấp đang bật.
 // Muốn xem đồ án cấp khác thì chuyển cấp, rồi bật từng đồ án trong danh sách của cấp đó.
