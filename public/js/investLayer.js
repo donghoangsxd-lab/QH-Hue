@@ -308,20 +308,73 @@ function sectorDropSvg(sector, className = 'invest-drop') {
   </svg>`;
 }
 
-/** Chú giải trục F: đủ giọt nước từng nhóm và swatch ranh; không checkbox lớp. */
+/** Nhóm đang hiện ghim. Rỗng khi mở trục F — không dựng marker rồi giấu. */
+const pinGroupsOn = new Set();
+
+function pinBox(id, label, on) {
+  return `<input type="checkbox" data-invest-pin="${escapeHtml(id)}"${on ? ' checked' : ''} aria-label="${escapeHtml(label)}">`;
+}
+
+function allPinsOn() {
+  return INVEST_GROUPS.length > 0 && INVEST_GROUPS.every(g => pinGroupsOn.has(g.id));
+}
+
+/** Chú giải trục F: swatch ranh luôn là ký hiệu; ghim từng nhóm do checkbox (tắt sẵn). */
 export function investLegendHtml() {
-  const row = (look, label) =>
-    `<div class="htkt-legend-row invest-legend-row">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${escapeHtml(label)}</span></div>`;
+  const row = (look, label, id) =>
+    `<label class="htkt-legend-row invest-legend-row is-pin">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${escapeHtml(label)}</span>${pinBox(id, `Hiện ghim ${label}`, pinGroupsOn.has(id))}</label>`;
   const bound = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch" aria-hidden="true"></i><span>Ranh dự án</span></div>`;
   const pending = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch is-pending" aria-hidden="true"></i><span>Ranh đề xuất (chờ duyệt)</span></div>`;
   let html = `<div class="invest-legend-block"><b class="invest-legend-h">Ký hiệu chung</b>${bound}${pending}</div>`;
-  html += '<div class="invest-legend-block"><b class="invest-legend-h">Nhóm dự án</b>';
+  html += `<div class="invest-legend-block"><label class="invest-legend-h invest-pin-all"><span>Nhóm dự án</span>${pinBox('all', 'Tất cả ghim', allPinsOn())}<span class="invest-pin-all-lab">Tất cả ghim</span></label>`;
   for (const g of INVEST_GROUPS) {
     const look = GROUP_LOOK[g.id] || lookOf('layers', '#64748b', '#334155', g.label);
-    html += row(look, g.label || g.title || g.id);
+    html += row(look, g.label || g.title || g.id, g.id);
   }
   html += '</div>';
   return html;
+}
+
+/** Đồng bộ tick / trạng thái lẫn sau khi dựng lại HTML chú giải. */
+export function syncInvestPinLegend(root) {
+  const host = root || document.getElementById('legendDauTu');
+  if (!host) return;
+  const total = INVEST_GROUPS.length;
+  let n = 0;
+  INVEST_GROUPS.forEach(g => { if (pinGroupsOn.has(g.id)) n += 1; });
+  host.querySelectorAll('[data-invest-pin]').forEach(inp => {
+    const id = inp.dataset.investPin;
+    if (id === 'all') {
+      inp.checked = total > 0 && n === total;
+      inp.indeterminate = n > 0 && n < total;
+      return;
+    }
+    const on = pinGroupsOn.has(id);
+    if (inp.checked !== on) inp.checked = on;
+  });
+}
+
+function applyInvestPinChange(input) {
+  const id = input?.dataset?.investPin;
+  if (!id) return;
+  if (id === 'all') {
+    pinGroupsOn.clear();
+    if (input.checked) INVEST_GROUPS.forEach(g => pinGroupsOn.add(g.id));
+  } else if (input.checked) pinGroupsOn.add(id);
+  else pinGroupsOn.delete(id);
+  syncInvestPinLegend();
+  if (visible && pack) redrawMaps();
+}
+
+/** Mỗi lần vào F từ trục khác: ghim tắt, ranh canvas giữ nguyên. */
+export function resetInvestPins() {
+  if (!pinGroupsOn.size) {
+    syncInvestPinLegend();
+    return;
+  }
+  pinGroupsOn.clear();
+  syncInvestPinLegend();
+  if (visible && pack) redrawMaps();
 }
 
 function entry(row, re) {
@@ -1355,7 +1408,8 @@ function investDrawSig(drawFeatures) {
     keys,
     activeDtTab(),
     card?.feature?.properties?._key || '',
-    investPicked || ''
+    investPicked || '',
+    pinGroupsOn.size ? [...pinGroupsOn].sort().join(',') : '-'
   ].join('|');
 }
 
@@ -1431,6 +1485,8 @@ function drawOn(m, features) {
     const layer = byFeature.get(p.feature);
     if (!at) return;
     if (!keepInvestFeature(p.feature) && !pinInView(at, m)) return;
+    // Chỉ nhóm đang tick mới có marker. Ranh canvas đã add ở geoJSON phía trên.
+    if (!p.dtGroup || !pinGroupsOn.has(p.dtGroup)) return;
     if (!p.hasBoundary && p.pin) {
       const mark = L.marker(at, {
         pane: MARK_PANE,
@@ -2933,6 +2989,10 @@ export function initInvestLayer() {
     }
   });
   $('chk_invest')?.addEventListener('change', (e) => setVisible(e.target.checked));
+  document.addEventListener('change', (e) => {
+    if (!e.target?.dataset?.investPin) return;
+    applyInvestPinChange(e.target);
+  });
   const listHost = $('dtList');
   listHost?.addEventListener('click', (e) => {
     if (!e.target.closest('.invest-tab-list')) return;

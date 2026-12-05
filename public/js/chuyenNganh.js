@@ -15,7 +15,7 @@ import {
   planLevelAllOn, planLevelAllTip, toggleActivePlanLevel, anyPlanLayerOn, clearAllPlanLayers,
   planLevelHasLayers, clearPlanLevelLayers, editProjectNetForSector, applyProjectListQuery
 } from './projectLayer.js';
-import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis } from './investLayer.js';
+import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis, resetInvestPins } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
 import { setChamDiemOpen } from './chamDiemUi.js';
 import { state } from './state.js';
@@ -2503,6 +2503,7 @@ function releaseAdminAnchor() {
 function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}) {
   if (!AXES.some(a => a.id === id)) return;
   const prevAxis = browseState().axis;
+  if (id === 'dautu' && prevAxis !== 'dautu') resetInvestPins();
   if (id !== 'hanhchinh') {
     leaveAdminMap();
     releaseAdminAnchor();
