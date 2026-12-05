@@ -82,8 +82,6 @@
   --info-left: calc(12px + var(--right-w) + 16px); /* sát phải panel trục bên trái */
   --info-card-w: min(320px, calc(100% - var(--tb-btn) - var(--right-w) - 48px));
 }
-/* Lần tải đầu: một dòng vàng dưới tiêu đề. Mọi vị trí bám --title-h dịch xuống theo. */
-html.show-boot-notice { --title-h: calc(108px * var(--k)); }
 html.title-dismissed { --title-h: 8px; }
 @media (max-width: 1100px) { :root { --ov-w: var(--tb-btn); } }
 /* s < 1700 (laptop 14–17"): giữ nguyên. m < 2300 (21–24"), l ≥ 2300 (27–32").
@@ -361,23 +359,7 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
   color: var(--text-strong);
 }
 
-/* Một thanh tiến độ chung dưới tiêu đề, vàng cho mọi nền và mọi chế độ. Phần trăm từng lớp vẫn ở .layer-load-pct. */
-.map-title-notice {
-  margin: 1px 0 0;
-  color: var(--accent-yellow);
-  font-size: var(--fs-sm);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-}
-html.boot-seen .map-title-notice,
-html:not(.show-boot-notice) .map-title-notice { display: none; }
-html.show-boot-notice .map-title { padding-bottom: 5px; }
+/* Thanh tiến độ ô ảnh dưới tiêu đề, vàng cho mọi nền. Phần trăm từng lớp vẫn ở .layer-load-pct. */
 .map-title-progress {
   position: absolute;
   left: 0; right: 0; bottom: 0;

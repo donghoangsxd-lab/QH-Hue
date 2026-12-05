@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { progressColor, combinedProgress } from '../public/js/loadProgress.js';
 import {
-  isDataLoadUrl, classifyLoad, loadRatio, shouldShowNotice, waveIsHeavy, HEAVY_BYTES, HEAVY_UNITS
+  isDataLoadUrl, classifyLoad, loadRatio, shouldShowNotice, waveIsHeavy, HEAVY_BYTES, HEAVY_UNITS,
+  phaseOf, noticeLabel, estimateRemainSec, smoothEta
 } from '../public/js/dataLoadNotice.js';
 
 const steps = [
@@ -46,18 +47,18 @@ const sw = read('public/sw.js');
 const headers = read('public/_headers');
 const version = read('public/js/gbaVersion.js');
 const shell = /export const SHELL_V = '([^']+)'/.exec(version)[1];
-assert.equal(html.includes('Lần tải đầu có thể mất 30–60 giây.'), true);
+assert.equal(html.includes('Lần tải đầu có thể mất 30–60 giây.'), false);
+assert.doesNotMatch(html, /id="mapTitleNotice"/);
+assert.doesNotMatch(html, /show-boot-notice/);
+assert.doesNotMatch(css, /html\.show-boot-notice/);
 assert.match(html, /id="baseLoadNote"/);
 assert.match(html, /id="envLoadNote"/);
 assert.match(html, /Một số lớp nạp lần đầu có thể mất 30–60 giây; số % bên phải là tiến độ tải\./);
 assert.match(css, /\.layer-pane-note/);
 assert.match(html, new RegExp(`css/style.css\\?v=${shell}`));
 assert.match(html, new RegExp(`js/app.js\\?v=${shell}`));
-assert.match(html, /show-boot-notice/);
-assert.match(css, /\.map-title-notice[\s\S]*color:\s*var\(--accent-yellow\)/);
 assert.match(css, /\.map-title-progress > i \{[\s\S]*background:\s*var\(--accent-yellow\)/);
 assert.doesNotMatch(css, /\.map-title-progress > i \{[^}]*var\(--tone\)/);
-assert.match(css, /html\.show-boot-notice \{ --title-h:/);
 const swCache = /const CACHE = '(qh-hue-[^']+)'/.exec(sw)?.[1];
 assert.ok(swCache, 'sw.js phải khai báo const CACHE');
 assert.equal(swCache, `qh-hue-${shell}`);
@@ -108,18 +109,39 @@ assert.equal(shouldShowNotice({ heavy: true, anyNetwork: true, elapsedMs: 5000, 
 assert.equal(shouldShowNotice({ heavy: true, anyNetwork: false, elapsedMs: 200, anyOpen: true }), false);
 assert.equal(shouldShowNotice({ heavy: false, anyNetwork: true, elapsedMs: 5000, anyOpen: true }), false);
 assert.equal(waveIsHeavy({ boot: true, count: 1, bytes: 10 }), true);
+assert.equal(waveIsHeavy({ boot: false, phases: ['plan'], count: 1, bytes: 10 }), true);
+assert.equal(waveIsHeavy({ boot: false, phases: ['qhpk'], count: 1, bytes: 10 }), true);
 assert.equal(waveIsHeavy({ boot: false, count: 2, bytes: 100 }), false);
 assert.equal(waveIsHeavy({ boot: false, count: HEAVY_UNITS, bytes: 0 }), true);
 assert.equal(waveIsHeavy({ boot: false, count: 1, bytes: HEAVY_BYTES }), true);
+assert.equal(phaseOf('/data/chuyen-nganh/index.json'), 'plan');
+assert.equal(phaseOf('/data/qhpk-pilot/a.pmtiles'), 'qhpk');
+assert.equal(phaseOf('/data/qhpk-pilot/a.pmtiles', { bootFinished: true }), 'qhpk');
+assert.equal(phaseOf('/data/chuyen-nganh/index.json', { bootFinished: true }), '');
+assert.equal(phaseOf('/data/gba/buildings.pmtiles'), '');
+assert.equal(noticeLabel(['plan']), 'Tải dữ liệu quy hoạch lần đầu…');
+assert.equal(noticeLabel(['qhpk']), 'Tải lô QHPK 1/2.000 lần đầu…');
+assert.equal(noticeLabel(['plan', 'qhpk']), 'Tải dữ liệu quy hoạch và lô QHPK…');
+assert.equal(noticeLabel(['qhpk'], 8), 'Tải lô QHPK 1/2.000 lần đầu · còn khoảng 8 giây');
+assert.equal(noticeLabel(['plan'], 0), 'Tải dữ liệu quy hoạch lần đầu…');
+assert.equal(estimateRemainSec({ elapsedMs: 2000, loaded: 50, total: 100 }), 2);
+assert.equal(estimateRemainSec({ elapsedMs: 200, loaded: 50, total: 100 }), null);
+assert.equal(estimateRemainSec({ elapsedMs: 2000, loaded: 2, total: 100 }), null);
+assert.equal(smoothEta(null, 8), null);
+assert.equal(smoothEta(8, 9), 9);
+assert.equal(smoothEta(8, 20), null);
 assert.match(html, /id="dataLoadNotice"/);
-assert.match(html, /Tải dữ liệu lần đầu mất 5–10 giây/);
+assert.match(html, /Tải dữ liệu quy hoạch lần đầu…/);
+assert.doesNotMatch(html, /5–10 giây/);
 assert.match(css, /\.data-load-notice \{[\s\S]*?top:\s*var\(--info-top\)/);
 assert.match(css, /\.data-load-notice \{[\s\S]*?background:\s*var\(--bg-dark\)/);
 assert.match(css, /\.data-load-notice\[hidden\]/);
 assert.match(css, /\.data-load-notice\.is-fading/);
 assert.match(sw, /X-QH-Cache/);
 assert.match(read('docs/ui-spec.md'), /#dataLoadNotice/);
-assert.match(read('docs/ui-spec.md'), /Tải dữ liệu lần đầu mất 5–10 giây/);
+assert.match(read('docs/ui-spec.md'), /Tải dữ liệu quy hoạch lần đầu…/);
+assert.match(read('docs/ui-spec.md'), /Tải lô QHPK 1\/2\.000 lần đầu…/);
+assert.match(read('docs/ui-spec.md'), /Không có dòng vàng/);
 assert.match(read('public/js/app.js'), /import '\.\/dataLoadNotice\.js'/);
 assert.match(read('public/js/mapEngine.js'), /geeTileLayer\(url, geeTileOpts/);
 assert.match(read('public/js/geeTiles.js'), /fully masked/);

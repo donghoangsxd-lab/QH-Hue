@@ -16,6 +16,13 @@ let wave = null;
 let opened = 0;
 let seq = 0;
 let paintQueued = false;
+let bootFinished = false;
+
+const LABEL = {
+  plan: 'Tải dữ liệu quy hoạch lần đầu…',
+  qhpk: 'Tải lô QHPK 1/2.000 lần đầu…',
+  both: 'Tải dữ liệu quy hoạch và lô QHPK…'
+};
 
 export function isDataLoadUrl(raw, method = 'GET') {
   if (String(method || 'GET').toUpperCase() !== 'GET') return false;
@@ -66,9 +73,57 @@ export function shouldShowNotice({
   return elapsedMs >= SLOW_MS;
 }
 
-export function waveIsHeavy({ boot = false, count = 0, bytes = 0 } = {}) {
-  if (boot) return true;
+export function waveIsHeavy({ boot = false, phases = [], count = 0, bytes = 0 } = {}) {
+  const list = Array.isArray(phases) ? phases : [];
+  if (boot || list.includes('plan') || list.includes('qhpk')) return true;
   return count >= HEAVY_UNITS || bytes >= HEAVY_BYTES;
+}
+
+export function phaseOf(raw, { bootFinished: done = false } = {}) {
+  if (!isDataLoadUrl(raw)) return '';
+  let path = '';
+  try { path = new URL(String(raw || ''), 'https://qh-hue.local').pathname; } catch (e) { return ''; }
+  if (/\/qhpk-pilot\/[^/]+\.pmtiles$/i.test(path)) return 'qhpk';
+  if (!done) return 'plan';
+  return '';
+}
+
+export function noticeLabel(openPhases, etaSec) {
+  const phases = new Set(openPhases || []);
+  const key = phases.has('plan') && phases.has('qhpk') ? 'both' : phases.has('qhpk') ? 'qhpk' : 'plan';
+  let text = LABEL[key];
+  const sec = Math.round(Number(etaSec));
+  if (sec >= 1 && sec <= 180) text = `${text.replace(/…$/, '')} · còn khoảng ${sec} giây`;
+  return text;
+}
+
+export function estimateRemainSec({ elapsedMs = 0, loaded = 0, total = 0 } = {}) {
+  if (!(elapsedMs >= 800) || !(loaded > 0) || !(total > loaded)) return null;
+  const frac = loaded / total;
+  if (frac < 0.08 || frac > 0.92) return null;
+  const rate = loaded / (elapsedMs / 1000);
+  if (!(rate > 0)) return null;
+  const sec = (total - loaded) / rate;
+  if (!Number.isFinite(sec) || sec < 1 || sec > 180) return null;
+  return Math.round(sec);
+}
+
+export function smoothEta(prev, next) {
+  if (next == null || prev == null) return null;
+  if (Math.abs(next - prev) / Math.max(prev, 1) > 0.45) return null;
+  return next;
+}
+
+function progressMass(units) {
+  let loaded = 0;
+  let total = 0;
+  for (const u of units) {
+    const weight = u && u.weight > 0 ? u.weight : 1;
+    const got = u && u.done ? weight : Math.min(weight, Number(u && u.loaded) || 0);
+    total += weight;
+    loaded += got;
+  }
+  return { loaded, total };
 }
 
 function now() {
@@ -134,10 +189,10 @@ function refreshNetwork() {
   wave.anyNetwork = any;
 }
 
-function onStart() {
+function onStart(phase) {
   const w = ensureWave();
   const id = ++seq;
-  w.units.set(id, { weight: 0, loaded: 0, done: false, bytes: 0, kind: 'unknown' });
+  w.units.set(id, { weight: 0, loaded: 0, done: false, bytes: 0, kind: 'unknown', phase: phase || 'plan' });
   schedulePaint();
   return id;
 }
@@ -201,6 +256,7 @@ function cancelFade() {
 
 function closeWave() {
   if (!wave) return;
+  if ([...wave.units.values()].some((u) => u.phase === 'plan')) bootFinished = true;
   clearTimeout(wave.idle);
   clearTimeout(wave.fade);
   clearTimeout(wave.slow);
@@ -234,20 +290,28 @@ function paint() {
   const el = noticeEl();
   if (!el || !wave || wave.closed || wave.fading) return;
   const units = [...wave.units.values()];
-  const anyOpen = units.some((u) => !u.done);
+  const open = units.filter((u) => !u.done);
+  const anyOpen = open.length > 0;
   const bytes = units.reduce((sum, u) => sum + (Number(u.bytes) || 0), 0);
+  const phases = [...new Set(open.map((u) => u.phase).filter(Boolean))];
   const show = shouldShowNotice({
     elapsedMs: now() - wave.t0,
     anyNetwork: !!wave.anyNetwork,
     anyOpen,
-    heavy: waveIsHeavy({ boot: wave.boot, count: units.length, bytes })
+    heavy: waveIsHeavy({ boot: wave.boot, phases, count: units.length, bytes })
   });
   const pct = loadRatio(units);
+  const mass = progressMass(units);
+  const rawEta = estimateRemainSec({ elapsedMs: now() - wave.t0, loaded: mass.loaded, total: mass.total });
+  const eta = smoothEta(wave.lastEta, rawEta);
+  wave.lastEta = rawEta;
   if (show) {
     el.hidden = false;
     el.classList.remove('is-fading');
     el.setAttribute('aria-hidden', 'false');
     wave.shown = true;
+    const text = el.querySelector('#dataLoadText') || el.querySelector('p');
+    if (text) text.textContent = noticeLabel(phases.length ? phases : ['plan'], eta);
     const bar = el.querySelector('.data-load-bar');
     const fill = bar && bar.querySelector('i');
     if (bar) bar.setAttribute('aria-valuenow', String(pct));
@@ -322,7 +386,8 @@ export function installDataLoadWatch(fetchImpl) {
   const wrapped = function(input, init) {
     const method = requestMethod(input, init);
     const url = requestUrl(input);
-    const id = url && isDataLoadUrl(url, method) ? onStart() : 0;
+    const phase = url ? phaseOf(url, { bootFinished }) : '';
+    const id = phase && method === 'GET' ? onStart(phase) : 0;
     return native(input, init).then((res) => {
       if (id) watch(res, url, id);
       return res;

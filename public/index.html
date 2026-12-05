@@ -2,12 +2,6 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <script>
-    try {
-      if (localStorage.getItem('qhhue_boot_seen') === '1') document.documentElement.classList.add('boot-seen');
-      else document.documentElement.classList.add('show-boot-notice');
-    } catch (e) { document.documentElement.classList.add('show-boot-notice'); }
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
@@ -179,7 +173,6 @@
         <p class="map-intro-kicker">Sở Xây dựng thành phố Huế</p>
         <h1 class="map-title-text" id="mapTitleText">BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ</h1>
         <p class="map-intro-line">Trang thông tin phục vụ quản lý quy hoạch và hạ tầng đô thị.</p>
-        <p class="map-title-notice" id="mapTitleNotice">Lần tải đầu có thể mất 30–60 giây.</p>
       </div>
       <div class="map-title-actions">
         <button type="button" class="map-title-x" id="btnTitleDismiss" title="Ẩn tiêu đề" aria-label="Ẩn tiêu đề"><svg class="ico"><use href="#i-close"/></svg></button>
@@ -193,7 +186,7 @@
     </header>
 
     <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
-      <p>Tải dữ liệu lần đầu mất 5–10 giây</p>
+      <p id="dataLoadText">Tải dữ liệu quy hoạch lần đầu…</p>
       <div class="data-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải dữ liệu"><i></i></div>
     </div>
 
