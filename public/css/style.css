@@ -434,7 +434,7 @@ html:not(.title-dismissed) .map-title:has(+ .data-load-notice.is-docked) {
   height: 100%;
   width: 0;
   background: var(--load-accent);
-  transition: width 0.2s ease;
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .data-load-notice, .data-load-bar > i { transition: none; }

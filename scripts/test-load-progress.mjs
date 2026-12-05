@@ -138,6 +138,7 @@ assert.doesNotMatch(html, /5–10 giây/);
 assert.match(css, /\.data-load-notice\.is-solo \{[\s\S]*?left:\s*50%/);
 assert.match(css, /\.data-load-notice\.is-docked \{[\s\S]*?border-radius:\s*0 0 var\(--r-lg\)/);
 assert.match(css, /\.data-load-bar > i \{[\s\S]*?background:\s*var\(--load-accent\)/);
+assert.match(css, /\.data-load-bar > i \{[^}]*transition:\s*none/);
 assert.match(html, /id="dataLoadPct"/);
 assert.match(css, /\.data-load-notice \{[\s\S]*?background:\s*var\(--bg-dark\)/);
 assert.match(css, /\.data-load-notice\[hidden\]/);

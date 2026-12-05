@@ -359,6 +359,7 @@ function paint() {
     const bar = el.querySelector('.data-load-bar');
     const fill = bar && bar.querySelector('i');
     if (bar) bar.setAttribute('aria-valuenow', String(pct));
+    // Cùng một nhịp với chữ %: không transition bề rộng, kẻo ảnh bắt thanh còn đang trượt.
     if (fill) fill.style.width = `${pct}%`;
     syncDataLoadFrame();
     return;
