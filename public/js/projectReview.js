@@ -20,7 +20,7 @@ import {
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
 import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
-import { qhpkTilesOn, isQhpkTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
+import { qhpkTilesOn, isQhpkTileFile, isPlanningTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
 import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { adjustmentPacks } from './adjustLayer.js';
@@ -537,7 +537,7 @@ function drawPhase(phase) {
   hookZoom(m);
   const g = L.featureGroup();
   // Đồ án pilot: polygon review nhường cho lớp PMTiles (cùng pane lô, nhẹ hơn khi kéo).
-  const tiled = qhpkTilesOn() && isQhpkTileFile(session.project) && m.getZoom() >= QHPK_TILE_MIN_Z;
+  const tiled = qhpkTilesOn() && isPlanningTileFile(session.project) && m.getZoom() >= QHPK_TILE_MIN_Z;
   let drewScheme = false;
   session.lots.forEach(lot => {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
@@ -578,7 +578,7 @@ function drawPhase(phase) {
     }).on('click', openLot);
     g.addLayer(shape);
     lotLayers.push({ lot, shape });
-    if (isQhpkTileFile(session.project)) drewScheme = true;
+    if (isPlanningTileFile(session.project)) drewScheme = true;
     if (lot.role === 'score' && !lot.touchMember && groupShown(lot.type)) {
       const color = BUFFER_COLORS[lot.type] || '#38bdf8';
       const pin = pinOf(lot);
@@ -1909,7 +1909,7 @@ export async function openProjectInfo(project) {
   if (session && !session.saved && !session.pendingId && !confirm('Đóng hồ sơ thẩm định đang mở để xem thông tin đồ án?')) return;
   const seq = ++infoSeq;
   // PMTiles đã vẽ lô. File gốc chỉ tải khi bấm một lô. Không báo «chưa có lô» chỉ vì cache còn trống.
-  const tileLots = qhpkTilesOn() && isQhpkTileFile(project);
+  const tileLots = qhpkTilesOn() && isPlanningTileFile(project);
   if (!tileLots && !cachedLots(project).length) showToast(`Đang tải lô đất «${project}»…`);
   try { await projectLayersOf(project); } catch (err) { showToast(`Không tải được đồ án: ${err.message}`, 'error'); return; }
   if (seq !== infoSeq) return;

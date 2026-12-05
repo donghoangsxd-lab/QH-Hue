@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261205i"></head>
+  <link rel="stylesheet" href="css/style.css?v=20261205j"></head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -727,7 +727,7 @@
           <div class="plan-static" data-plan-static="QHC">
             <div class="project-row" id="qhc10Row">
               <label class="project-name" title="Bật cả quy hoạch sử dụng đất và quy hoạch giao thông khu vực trung tâm tỷ lệ 1/10.000. Mở mũi tên để bật từng lớp.">
-                <input type="checkbox" id="chk_qhc10head" data-qhc-head="10"><span>QHC đô thị TTHuế 2045 <small class="layer-hint" id="qhc10Hint">(Trung tâm)</small></span></label>
+                <input type="checkbox" id="chk_qhc10head" data-qhc-head="10"><span data-qhc-center-fly>QHC đô thị TTHuế 2045 <small class="layer-hint" id="qhc10Hint">(Trung tâm)</small></span></label>
               <span class="project-tools">
                 <button type="button" class="project-btn project-expand" data-qhc-expand="10" aria-expanded="false" aria-controls="qhc10Layers" title="Xem các lớp dữ liệu" aria-label="Các lớp dữ liệu"><svg class="ico"><use href="#i-chev-down"/></svg></button>
                 <button type="button" class="project-btn" data-qhc-info="10" title="Thông tin chi tiết đồ án ở bảng brief và bảng cơ cấu / QCVN 01:2026 ở panel dưới" aria-label="Thông tin đồ án"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -2321,7 +2321,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261205i';      if (navigator.serviceWorker) {
+      var purge = '20261205j';      if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
           if (data.type !== 'qh-shell' || !data.v) return;
@@ -2351,5 +2351,5 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261205i"></script></body>
+  <script type="module" src="./js/app.js?v=20261205j"></script></body>
 </html>

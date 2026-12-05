@@ -6,7 +6,8 @@ import { createRequire } from 'module';
 import { PMTiles } from 'pmtiles';
 import {
   qhpkTilesOn, qhpkTilesLazy, isQhpkTileFile, QHPK_TILE_SCHEMES, QHPK_TILE_SCHEME,
-  QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, qhpkTileLotsDefault, setQhpkTileLots, clearQhpkTileLotsOff
+  QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, qhpkTileLotsDefault, setQhpkTileLots, clearQhpkTileLotsOff,
+  qhcTilesOn, qhcTilesLazy, isQhcTileFile, QHC_TILE_SCHEMES, qhcTileLotsDefault, appendMissingQhcSchemes
 } from '../public/js/qhpkTiles.js';
 import {
   isClipEdge, realRuns, tileBuffer, featsOfRecord, TILE_EXTENT
@@ -30,6 +31,33 @@ assert.equal(QHPK_TILE_DETAIL_Z, 13);
 assert.equal(qhpkTilesOn('?lotTiles=0'), false);
 assert.equal(qhpkTilesLazy('?lotTiles=0'), false);
 const sampleName = QHPK_TILE_SCHEMES[0].name;
+assert.equal(qhcTilesOn(''), true);
+assert.equal(qhcTilesLazy(''), true);
+assert.equal(qhcTilesOn('?lotTiles=0'), false);
+assert.ok(QHC_TILE_SCHEMES.length >= 11);
+assert.ok(QHC_TILE_SCHEMES.some(s => s.center && s.slug === 'qhc-trung-tam' && s.root === 'qhc10-tiles'));
+const qhcName = QHC_TILE_SCHEMES.find(s => !s.center).name;
+assert.equal(isQhcTileFile(qhcName), true);
+assert.equal(isQhpkTileFile(qhcName), false);
+assert.equal(qhcTileLotsDefault(qhcName, ''), true);
+assert.equal(qhcTileLotsDefault(qhcName, '?lotTiles=0'), false);
+assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /--qhc/);
+const withNhat = appendMissingQhcSchemes([
+  { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
+]);
+assert.equal(withNhat.find(p => p.slug === 'qhc-xa-thuong-nhat-550f030f').pointsOnly, true);
+assert.equal(withNhat.some(p => p.slug === 'qhc-trung-tam'), false);
+assert.ok(withNhat.some(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0' && p.bbox));
+assert.equal(appendMissingQhcSchemes(withNhat).filter(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0').length, 1);
+assert.equal(appendMissingQhcSchemes([]).some(p => p.tenQH === 'QHC xã Thượng Nhật'), false);
+const ranhDoc = JSON.parse(fs.readFileSync('public/data/qhc10-ranh.json', 'utf8'));
+for (const slug of [
+  'qhc-chan-may-lang-co-a44cfad0',
+  'qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3'
+]) {
+  const row = ranhDoc.schemes.find(s => s.slug === slug);
+  assert.ok(row && (row.boundary.type === 'Polygon' || row.boundary.type === 'MultiPolygon'), slug);
+}
 assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=lazy'), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=0'), false);
@@ -174,7 +202,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261205i');
+assert.equal(shellV, '20261205j');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
 assert.match(sw, /150 \* 1024 \* 1024/);

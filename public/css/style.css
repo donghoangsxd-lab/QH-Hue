@@ -2505,7 +2505,9 @@ p.layer-pane-note {
 .project-name { flex: 1; min-width: 0; display: flex; align-items: center; cursor: pointer; color: var(--axis-color); }
 .project-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-name input { accent-color: rgb(var(--project-rgb)); width: 13px; height: 13px; margin: 0 5px 0 0; flex-shrink: 0; cursor: pointer; }
-.project-name [data-focus] { min-width: 0; }
+.project-name [data-focus] { min-width: 0; display: flex; align-items: baseline; }
+.project-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-name [data-focus] > .layer-hint { flex: 0 0 auto; }
 .project-name [data-focus]:hover { color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 2px; }
 /* Đồ án đang chọn (bấm ranh trên bản đồ / bấm tên): nền sáng + vạch trái; vừa cuộn tới thì nháy 2 lần */
 .project-row.is-picked { margin: 0 -4px; padding: 0 4px; border-radius: var(--r-sm); background: rgba(var(--cyan-rgb), 0.12); box-shadow: inset 3px 0 0 var(--accent-cyan); }

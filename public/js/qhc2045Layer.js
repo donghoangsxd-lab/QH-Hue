@@ -17,20 +17,20 @@
 // nằm ở overlayPane, phủ kín bản đồ khi có bất kỳ lớp vector nào và nuốt click của canvas QHC bên dưới, nên click lô / vùng
 // được dò lại ở cấp bản đồ (qhcClick, gọi từ app.js) bằng bbox + point-in-polygon.
 import { state } from './state.js';
-import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot } from './mapEngine.js';
+import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot, refreshQhpkTiles } from './mapEngine.js';
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
 import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha } from './tt16Symbols.js';
 import { BASEMAP_EVENT } from './basemap.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
-import { setOutsideMask, PROJECT_UNFOCUS_EVENT } from './projectLayer.js';
+import { setOutsideMask, PROJECT_UNFOCUS_EVENT, planningLineNear } from './projectLayer.js';
 import { analyzeParcelZones, parcelZonesHtml, analyzeParcelPlan, parcelPlanHtml, planPlace } from './planLandStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, sideOf, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
-  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard,
+  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard, setQhcLandStage,
   visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg,
   visionParcelFeatures, classifyVisionParcel
 } from './qhc2045.js';
@@ -38,6 +38,8 @@ import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
+import { qhcTilesOn, QHC_TILE_SCHEMES } from './qhpkTiles.js';
+import { bindExtraBoundary } from './qhpkTileLayer.js';
 import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
 import { formatPlanArea } from './utils.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
@@ -159,7 +161,7 @@ function ensureWashRenderer(m) {
   const b = use(m);
   if (b.washRenderer) return b.washRenderer;
   const pane = m.getPane(WASH_PANE[0]) || m.createPane(WASH_PANE[0]);
-  pane.style.zIndex = WASH_PANE[1];
+  pane.style.zIndex = qhcTilesOn() ? '442' : String(WASH_PANE[1]);
   pane.style.pointerEvents = 'none';
   b.washRenderer = L.canvas({ pane: WASH_PANE[0], padding: 0.3 });
   return b.washRenderer;
@@ -659,13 +661,22 @@ function drawWash() {
   if (!qhcOn(m, 'qhc10', 'chk_qhc10')) return;
   const shape = unionTv();
   if (!shape) return;
+  ensureWashRenderer(m);
+  const pane = m.getPane(WASH_PANE[0]);
+  const tiles = qhcTilesOn();
+  if (pane) pane.style.zIndex = tiles ? '442' : String(WASH_PANE[1]);
+  const openFill = collapsed() ? WASH_FILL : 0;
   layers.wash = L.geoJSON(shape, {
     pane: WASH_PANE[0],
     renderer: ensureWashRenderer(m),
     interactive: false,
-    style: {
+    style: tiles ? {
+      color: '#ef4444', weight: 3, opacity: 0.95, dashArray: '8 4 1 4',
+      lineCap: 'round', lineJoin: 'round',
+      fill: openFill > 0, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
+    } : {
       color: CORE_WASH, weight: 2.8, opacity: 1, dashArray: null, lineJoin: 'round',
-      fill: true, fillColor: CORE_WASH, fillOpacity: collapsed() ? WASH_FILL : 0, fillRule: 'nonzero'
+      fill: true, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
     }
   }).addTo(m);
 }
@@ -690,6 +701,7 @@ function drawCore() {
 
 // Lô trung tâm đang hiện, không mở đồ án nhập: cùng phủ tối ngoài ranh với các đồ án QHC khác.
 function syncCoreMask() {
+  if (qhcTilesOn() && !state.focusedProject) { setOutsideMask(null); return; }
   if (isLevelPair() || getLevel() !== 'qhc10' || state.focusedProject || collapsed()) {
     setOutsideMask(null);
     return;
@@ -704,8 +716,8 @@ function applyCore() {
   const m = target();
   if (!m) { syncCoreMask(); return; }
   use(m);
-  if (!qhcOn(m, 'qhc10', 'chk_qhc10') || !data.land) { syncCoreMask(); return; }
-  if (collapsed()) dropLand();
+  if (!qhcOn(m, 'qhc10', 'chk_qhc10') || (!data.land && !qhcTilesOn())) { syncCoreMask(); return; }
+  if (collapsed() || qhcTilesOn()) dropLand();
   else if (!layers.land) drawLand();
   if (placeLots) {
     layers.frame?.remove();
@@ -759,12 +771,16 @@ async function setLand(on) {
     both.forEach(m => clearQhc(m, ['land', 'core', 'wash', 'hover', 'frame', 'ext']));
     setHint('qhc10Hint', 'Trung tâm');
     syncCoreMask();
+    if (qhcTilesOn()) refreshQhpkTiles();
     return;
   }
   setHint('qhc10Hint', 'đang tải…');
   await Promise.resolve();
   try {
-    await Promise.all((placeLots && !isLevelPair()) ? [load('land')] : [load('land'), load('frame')]);
+    const tiles = qhcTilesOn();
+    await Promise.all(tiles
+      ? [load('frame')]
+      : ((placeLots && !isLevelPair()) ? [load('land')] : [load('land'), load('frame')]));
   } catch (err) {
     console.warn('QHC 2045 – không tải được lớp 1/10.000:', err);
     setHint('qhc10Hint', 'lỗi tải');
@@ -788,8 +804,9 @@ async function setLand(on) {
     now.forEach(m => {
       use(m);
       detailed = tt16Detailed(m.getZoom());
-      if (!collapsed()) drawLand();
+      if (!collapsed() && !qhcTilesOn()) drawLand();
       else dropLand();
+      if (qhcTilesOn()) refreshQhpkTiles();
       if (placeLots && !isLevelPair()) {
         layers.frame?.points?.remove();
         layers.frame?.remove();
@@ -1519,6 +1536,8 @@ function initStages() {
     } else {
       const t = Number(id);
       if (shownStages.has(t)) shownStages.delete(t); else shownStages.add(t);
+      setQhcLandStage(t, shownStages.has(t));
+      document.dispatchEvent(new Event('qh:qhc-stages'));
       bagList.forEach(b => {
         use(b.m);
         if (b.layers.land) drawLand();
@@ -1621,7 +1640,44 @@ function initUi() {
   initStages();
 }
 
+/** Bấm lô tile trung tâm: tải GeoJSON gốc rồi mở đúng thẻ lô. */
+export async function openQhcCenterLot(id, m, ev) {
+  const index = Number(String(id || '').replace(/^TT-/, ''));
+  if (!Number.isInteger(index) || index < 0 || !m) return;
+  const fc = await load('land');
+  const f = fc && fc.features && fc.features[index];
+  if (!f) return;
+  clickQhcLot(f, ev && ev.latlng, m, ev);
+}
+
+async function openCenterBrief() {
+  const { openProjectBriefDetail } = await import('./projectBrief.js');
+  await openProjectBriefDetail(QHC2045.short);
+  document.dispatchEvent(new Event(QHC_CENTER_INFO_EVENT));
+}
+
+function flyCenter() {
+  const s = QHC_TILE_SCHEMES.find(row => row.center);
+  const b = s && s.bbox;
+  const host = planMap?.getContainer()?.offsetParent ? planMap : map;
+  if (!b || b.length < 4 || !host) return;
+  host.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [28, 28], maxZoom: 13 });
+}
+
 export function initQhc2045Layer() {
+  document.getElementById('qhc10Row')?.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-qhc-center-fly]')) return;
+    e.preventDefault();
+    flyCenter();
+  });
+  bindExtraBoundary((m, latlng) => {
+    if (!qhcTilesOn() || getLevel() !== 'qhc10') return null;
+    if (!document.getElementById('chk_qhc10')?.checked) return null;
+    const shape = unionTv();
+    const geom = shape && (shape.geometry || shape);
+    if (!planningLineNear(m, latlng, geom)) return null;
+    return { label: QHC2045.short, open: () => { openCenterBrief(); } };
+  });
   document.addEventListener(PROJECT_UNFOCUS_EVENT, () => syncCoreMask());
   const m = target();
   if (!m) return;

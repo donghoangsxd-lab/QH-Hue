@@ -54,6 +54,18 @@ const ZONE_TONE = { DD: '#f59e0b', NDD: '#a855f7', NNK: '#65a30d' };
 // Lớp TT16 theo giai đoạn: hiện trạng viền mảnh, ngắn hạn viền liền, dài hạn viền nét đứt (frameStyle trong tt16Symbols.js)
 export const STAGE_LAYERS = ['HT', 'QHDD', 'QHDH'];
 
+// Giai đoạn lô trung tâm đang bật (0 hiện trạng, 1 ngắn hạn, 2 dài hạn). Lớp tile đọc cùng tập này.
+const landStages = new Set([0, 1, 2]);
+export function qhcLandStageOn(index) {
+  return landStages.has(Number(index));
+}
+export function setQhcLandStage(index, on) {
+  const n = Number(index);
+  if (!Number.isInteger(n)) return;
+  if (on) landStages.add(n);
+  else landStages.delete(n);
+}
+
 const foldFramePt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
 /** Điểm chức năng khung 1/10.000: boat = bến thuyền, parking = bãi đỗ xe; '' = chấm thường. */

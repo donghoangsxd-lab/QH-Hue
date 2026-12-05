@@ -1603,11 +1603,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     statsReady.catch(() => {});
     if (document.getElementById('chk_pop')?.checked) ensurePopulationLayer();
 
+    // Danh mục đồ án không phụ thuộc danh sách công trình: API công trình lỗi vẫn liệt kê QHC.
+    loadCadParcels();
     await loadInfraData();
     stepDone('infra');
     renderGroupedPoints();
     document.dispatchEvent(new CustomEvent('infra:ready'));
-    loadCadParcels();
     const heatReady = refreshHeatmapOnly();
 
     Promise.all([statsReady, boundaryReady])

@@ -3,7 +3,9 @@
 // ?lotTiles=1 tải file gốc lúc mở đúng đồ án đã tick, không bật sẵn cả cấp.
 // Danh sách đồ án: qhpkTileIndex.js (đồ án lỗi build không có ở đó, vẫn GeoJSON).
 import { QHPK_TILE_INDEX } from './qhpkTileIndex.js';
+import { QHC_TILE_INDEX } from './qhcTileIndex.js';
 export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
+export const QHC_TILE_SCHEMES = QHC_TILE_INDEX;
 export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0]?.name || '';
 export const QHPK_TILE_SLUG = QHPK_TILE_SCHEMES[0]?.slug || '';
 export const QHPK_TILE_LAYER = 'lots';
@@ -14,13 +16,35 @@ export const QHPK_TILE_MAX_Z = 16;
 export const QHPK_TILE_EVENT = 'qh:qhpk-tiles';
 
 const byName = new Map(QHPK_TILE_SCHEMES.map(s => [s.name, s]));
+const qhcByName = new Map(QHC_TILE_SCHEMES.map(s => [s.name, s]));
+const bySlug = new Map([
+  ...QHPK_TILE_SCHEMES.map(s => [s.slug, s]),
+  ...QHC_TILE_SCHEMES.map(s => [s.slug, s])
+]);
 
 export function schemeByName(name) {
-  return byName.get(String(name || '')) || null;
+  const id = String(name || '');
+  return byName.get(id) || qhcByName.get(id) || null;
+}
+
+export function schemeBySlug(slug) {
+  return bySlug.get(String(slug || '')) || null;
 }
 
 export function isQhpkTileFile(name) {
   return byName.has(String(name || ''));
+}
+
+export function isQhcTileFile(name) {
+  return qhcByName.has(String(name || ''));
+}
+
+export function isPlanningTileFile(name) {
+  return isQhpkTileFile(name) || isQhcTileFile(name);
+}
+
+export function tileRootOf(scheme) {
+  return (scheme && scheme.root) || 'qhpk-pilot';
 }
 
 function lotTilesQuery(search) {
@@ -59,6 +83,43 @@ export function setQhpkTileLots(name, on) {
   if (!id) return;
   if (on) lotsOff.delete(id);
   else lotsOff.add(id);
+}
+
+/** Cùng công tắc ?lotTiles= với QHPK: một lớp tile, hai cấp. */
+export const qhcTilesOn = qhpkTilesOn;
+export const qhcTilesLazy = qhpkTilesLazy;
+
+export function qhcTileLotsDefault(name, search) {
+  if (!qhcTilesLazy(search) || !isQhcTileFile(name)) return false;
+  return !lotsOff.has(String(name || ''));
+}
+
+export const setQhcTileLots = setQhpkTileLots;
+
+const QHC_POINTS_ONLY = 'qhc-xa-thuong-nhat-550f030f';
+
+/** Đồ án QHC có tile nhưng chưa có trong danh mục API: thêm dòng danh sách (bbox để bay tới). Không thêm đô thị trung tâm (dòng tĩnh). */
+export function appendMissingQhcSchemes(list, tiles = QHC_TILE_SCHEMES) {
+  const rows = Array.isArray(list) ? list.slice() : [];
+  const has = (slug, name) => rows.some(p => p && (String(p.slug || '') === slug || String(p.tenQH || '') === name));
+  (tiles || []).forEach((s) => {
+    if (!s || s.center || has(s.slug, s.name)) return;
+    rows.push({
+      tenQH: s.name,
+      slug: s.slug,
+      tenRutGon: s.name,
+      bbox: s.bbox,
+      lands: 1,
+      infra: 0,
+      sheetOnly: false,
+      dir: true,
+      boundary: null
+    });
+  });
+  rows.forEach((p) => {
+    if (p && p.slug === QHC_POINTS_ONLY) p.pointsOnly = true;
+  });
+  return rows;
 }
 
 export function clearQhpkTileLotsOff() {

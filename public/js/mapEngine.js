@@ -27,7 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
-import { QHPK_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
+import { QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, isQhcTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -3325,6 +3325,14 @@ function tileSchemesForMap(m) {
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
   const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
+  const qhcLevel = isLevelPair() ? sideOf(m) === 'qhc10' : getLevel() === 'qhc10';
+  const centerOn = qhcLevel && !!document.getElementById('chk_qhc10')?.checked;
+  if (centerOn) {
+    QHC_TILE_SCHEMES.forEach((s) => {
+      if (!schemeBoxHits(s.bbox, bounds)) return;
+      if (s.center || projectLotsDrawn(s.name)) active.push(s);
+    });
+  }
   if (!active.length) return [];
   if (isLevelPair()) {
     const side = sideOf(m);
@@ -3349,8 +3357,8 @@ function drawLandsOn(m, list, infra = []) {
     });
   }
   if (tilesOn) {
-    list = list.filter(p => !p || !isQhpkTileFile(p.file));
-    infra = infra.filter(p => !p || !isQhpkTileFile(p.file));
+    list = list.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
+    infra = infra.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
   }
   noteQhpkTileMap(m, tileSchemesForMap(m));
   const old = landGroups.get(m);
