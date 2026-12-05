@@ -1,5 +1,6 @@
-// PMTiles lô QHPK. Mặc định lazy: tile lúc mở, file gốc chỉ khi bấm lô hoặc phân tích.
-// ?lotTiles=0 vẽ lại GeoJSON. ?lotTiles=1 tải file gốc ngay lúc mở (cùng tile).
+// PMTiles lô QHPK. Mặc định lazy: mở cấp QHPK thì vẽ mọi đồ án có tile (ô tick sẵn).
+// File gốc chỉ khi bấm lô hoặc phân tích. ?lotTiles=0 chỉ ranh, tick mới tải GeoJSON.
+// ?lotTiles=1 tải file gốc lúc mở đúng đồ án đã tick, không bật sẵn cả cấp.
 // Danh sách đồ án: qhpkTileIndex.js (đồ án lỗi build không có ở đó, vẫn GeoJSON).
 import { QHPK_TILE_INDEX } from './qhpkTileIndex.js';
 export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
@@ -42,6 +43,26 @@ export function qhpkTilesLazy(search) {
   const q = lotTilesQuery(search);
   if (q == null || q === '' || /^lazy$/i.test(q)) return true;
   return false;
+}
+
+// Đồ án người dùng bỏ tick trong phiên. Rỗng = mọi đồ án có tile đang bật.
+const lotsOff = new Set();
+
+/** QHPK lazy: lô tile bật sẵn. ?lotTiles=0 và ?lotTiles=1 không dùng mặc định này. */
+export function qhpkTileLotsDefault(name, search) {
+  if (!qhpkTilesLazy(search) || !isQhpkTileFile(name)) return false;
+  return !lotsOff.has(String(name || ''));
+}
+
+export function setQhpkTileLots(name, on) {
+  const id = String(name || '');
+  if (!id) return;
+  if (on) lotsOff.delete(id);
+  else lotsOff.add(id);
+}
+
+export function clearQhpkTileLotsOff() {
+  lotsOff.clear();
 }
 
 const paintedSlugs = new Set();

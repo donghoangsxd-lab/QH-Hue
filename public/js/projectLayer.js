@@ -5,7 +5,8 @@
 // Hai luồng: (1) Info — bấm tên / ranh → focusedProject + mask + #projectBrief giữa màn; bấm ranh / nền
 // đồ án khác → trySwitchProjectAt (vẫn info; LOT_CLICK_EVENT ưu tiên switch trước khi mở lô); bấm lô trong
 // đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
-// exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
+// exitProjectToBoundary (bỏ mask; QHPK lazy về mọi lô tile đang bật, QHCT và ?lotTiles=0 về chỉ ranh).
+// (2) Lô phẳng — QHPK lazy tick sẵn mọi đồ án có tile; QHC/QHCT và ?lotTiles=0 tick mới mở.
 // không mask/brief; bấm ranh đồ án ngoài → tryOpenFlatLotsAt (cộng lô, giữ khung); chồng ranh = lô đang mở;
 // quay info chỉ bấm tên list. Đã mở lô (info hoặc phẳng): tắt PE cả pane ranh + interactive false
 // trên ranh đã mở — tránh canvas ranh nuốt click lô; mở đồ án khác qua map → tryOpenFlatLotsAt.
@@ -17,7 +18,7 @@ import {
 import { planMap, isCompareOn, onCompareChange, passToolClick } from './planMap.js';
 import {
   projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName,
-  wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
+  wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, schemeInteriorOn, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
 import { landPatternKey, landAliasName, landLabel, TT16_STYLES } from './tt16Symbols.js';
@@ -42,6 +43,7 @@ import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
 } from './dossierAttach.js';
 import { enabledSchemes, schemeDetailOpen, schemeHomeWard, NO_SCHEME_WARD, groupSchemesByWard } from './schemeVisibility.js';
+import { clearQhpkTileLotsOff, isQhpkTileFile, qhpkTilesLazy, setQhpkTileLots } from './qhpkTiles.js';
 import { getAreaFilter, onFacet, schemeRecords as catalogSchemeRecords, layersFor } from './facetStore.js';
 import { isCotDenLayer } from './htktModel.js';
 import {
@@ -1294,6 +1296,7 @@ function paintEyes() {
 function setLevelShown(key, on) {
   const list = projects.filter(p => p.level === key);
   if (on) {
+    if (key === 'QHPK') clearQhpkTileLotsOff();
     if (key === 'QHPK' && list.length && !state.showProjects) setMaster(true);
     list.forEach(p => {
       state.hiddenProjects.delete(p.name);
@@ -2349,6 +2352,8 @@ function scheduleLayoutLabels(m) {
 // (canvas ranh dễ nuốt click lô/map nếu giữ PE). Mở đồ án khác: map → tryOpenFlatLotsAt / trySwitch.
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
+// Trên qhpkTilePane (439), dưới glow (445): nét ranh và không che quầng.
+const OUTLINE_OVER_TILES_Z = 442;
 
 // Pane riêng trên lô (pane lô ~400–440), dưới khung tìm lô (450); không bắt chuột
 const GLOW_PANE = 'projectGlowPane';
@@ -2939,9 +2944,14 @@ function paintQhpkOverlaps(m, list) {
   applyOverlapHatch(m);
 }
 
+function outlinePaneZ() {
+  if (!isLevelPair() && getLevel() === 'qhpk' && qhpkTilesLazy()) return OUTLINE_OVER_TILES_Z;
+  return OUTLINE_Z;
+}
+
 function ensureOutlinePane(m) {
   const pane = m.getPane(OUTLINE_PANE) || m.createPane(OUTLINE_PANE);
-  pane.style.zIndex = String(OUTLINE_Z);
+  pane.style.zIndex = String(outlinePaneZ());
   return pane;
 }
 
@@ -2951,9 +2961,9 @@ const outlineDrawSig = new Map();
 const OUTLINE_VIEW_PAD = 0.15;
 
 function outlineRenderer(m) {
+  ensureOutlinePane(m);
   let r = outlineRenderers.get(m);
   if (!r) {
-    ensureOutlinePane(m);
     r = L.canvas({ pane: OUTLINE_PANE, padding: 0.5 });
     outlineRenderers.set(m, r);
   }
@@ -2975,7 +2985,8 @@ function syncOutlinePointer(m, lotsDrawn) {
 }
 
 function lotsOpenOf(p) {
-  if (p.level === 'QHPK' || p.level === 'QHCT') {
+  if (p.level === 'QHPK') return schemeInteriorOn(p.name);
+  if (p.level === 'QHCT') {
     return schemeDetailOpen(p.name, state.focusedProject, state.lotProjects, state.hiddenProjects);
   }
   if (p.level === 'QHC') {
@@ -3189,7 +3200,8 @@ function schemeRowOn(p) {
     }
     return false;
   }
-  if (p.level === 'QHPK' || p.level === 'QHCT') {
+  if (p.level === 'QHPK') return schemeInteriorOn(p.name);
+  if (p.level === 'QHCT') {
     return schemeDetailOpen(p.name, state.focusedProject, state.lotProjects, state.hiddenProjects);
   }
   return projectShown(p.name);
@@ -3695,12 +3707,28 @@ export function initProjectLayer(opts = {}) {
     if (box.checked) {
       // Tick = chế độ xem lô phẳng (mọi cấp QHC/QHPK/QHCT). Info chỉ qua tên / ranh.
       if (qhcSelectMode() && p.level === 'QHC') { openSchemeDetail(p); return; }
+      if (p.level === 'QHPK' && qhpkTilesLazy() && isQhpkTileFile(p.name)) {
+        setQhpkTileLots(p.name, true);
+        if (state.hiddenProjects.delete(p.name)) saveHidden();
+        if (!state.showProjects) setMaster(true);
+        refreshAll();
+        if (!state.focusedProject) {
+          outsideMask = null;
+          drawFocus();
+        }
+        return;
+      }
       if (p.level === 'QHPK' || p.level === 'QHCT') { openSchemeDetail(p); return; }
       showProject(p);
       return;
     }
     // QHC 1/10.000, QHPK, QHCT: bỏ tick chỉ tắt lô. Đường ranh giữ nguyên, không ghi danh sách ẩn.
     if (qhcSelectMode() && p.level === 'QHC') { closeSchemeDetail(p); return; }
+    if (p.level === 'QHPK' && qhpkTilesLazy() && isQhpkTileFile(p.name)) {
+      setQhpkTileLots(p.name, false);
+      closeSchemeDetail(p);
+      return;
+    }
     if (p.level === 'QHPK' || p.level === 'QHCT') { closeSchemeDetail(p); return; }
     // Bỏ chọn: ẩn ranh, nhãn, lô đất và lô công trình của đúng đồ án. Đồ án kia trong tra cứu nhiều đồ án giữ nguyên.
     state.hiddenProjects.add(p.name);

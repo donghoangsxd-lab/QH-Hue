@@ -10,12 +10,14 @@
 //      không phóng riêng vào trung tâm. Đang tra cứu một địa điểm thì giữ khung. Bấm ngoài vùng lõi tạm thu lô về đường bao;
 //      bấm nền ngoài đồ án đang mở thì về tổng quan; bấm lô tra cứu; panel phải lọc QHPK trong vùng lõi;
 //      chọn phường lõi giữ lớp, phường ngoài vùng lõi sang QHPK.
-//    - QHPK 1/2.000: mở tab chỉ ranh; bấm ranh / tên → info; tick → lô phẳng. Không tự mở đồ án tại tâm.
+//    - QHPK 1/2.000: PMTiles lazy thì mở tab đã tick và vẽ mọi đồ án có tile (ranh + nhãn ở trên).
+//      Bỏ tick tắt đúng đồ án. ?lotTiles=0 chỉ ranh, tick mới mở lô. Không tự chọn một đồ án tại tâm.
 //      Đang info: bấm ranh / nền / lô thuộc B cùng cấp → chọn B (trySwitch, LOT_CLICK_EVENT);
-//      Esc / × / bấm ngoài → chỉ ranh; bấm lô trong A → lô phẳng. Đang phẳng: bấm ranh B ngoài → lô B (tryOpenFlatLotsAt), giữ khung.
+//      Esc / × / bấm ngoài → về lô tile đang bật (?lotTiles=0: chỉ ranh); bấm lô trong A → lô phẳng.
+//      Đang phẳng: bấm ranh B ngoài → lô B (tryOpenFlatLotsAt), giữ khung.
 //      Chồng ranh: lô đồ án đang mở. Quay lại info: chỉ bấm tên trong list.
 //      Bỏ chọn đồ án (bỏ tick, tắt cả cấp): giữ tâm và mức phóng, không centerOnCity.
-//    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên như QHPK (không tự mở lô theo zoom).
+//    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên mới hiện lô (không tự mở lô theo zoom).
 // 3. Mở đồ án (từ danh sách, ranh trên bản đồ hoặc popup): sang lớp QHPK (đồ án QHC mở từ đô thị: QHC 1/10.000; đồ án QHCT:
 //    QHCT 1/500), thông tin đồ án thay panel dưới. Thoát về lớp gốc nếu có, giữ nguyên khung nhìn.
 // 4. Chọn lại Thành phố Huế: giữ lớp đang xem, tắt các lớp phụ, panel dưới giữ nguyên để xem chỉ tiêu toàn TP.
@@ -117,7 +119,8 @@ function onLevelChange({ level, prev, keepView }) {
   }
   // Tab kiểm tra (thửa / vùng đo / ranh dự án F): applyInspectLevel tự hiện lô; không openLotsAtView
   // (shareOpenProject → revealInList bấm trục B, đóng thẻ dự án đang xem).
-  // QHPK / QHCT: chỉ ranh khi mở tab — không openLotsAtView (tránh tự chọn đồ án giữa khung + treo click).
+  // QHPK lazy vẽ lô tile theo tick mặc định. QHCT và ?lotTiles=0 chỉ ranh.
+  // Không openLotsAtView (tránh tự chọn một đồ án giữa khung + treo click).
   if (level === 'qhpk') {
     setQhcPlaceMode(false);
     if (!inspectSync && !state.focusedProject) revealWardProjects(ward);
