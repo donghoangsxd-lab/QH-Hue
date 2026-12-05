@@ -6,8 +6,8 @@
 // (qhcRoads.js); 1/10.000 thêm nhóm mặt cắt ngang đường (roadSections.js).
 // + Viền lô theo giai đoạn; thanh Độ trong suốt ở cuối khung Chú giải
 //   (trục A: nền phân loại đô thị / phường·xã; trục khác: tô lô đất).
-import { renderTt16Legend, getLotOpacity, setLotOpacity, LEGEND_SETS } from './tt16Symbols.js';
-import { LEVEL_EVENT } from './mapLevel.js';
+import { renderTt16Legend, setLotOpacity, LEGEND_SETS, LOT_SLIDER_DEFAULT, QH756_SLIDER_DEFAULT } from './tt16Symbols.js';
+import { LEVEL_EVENT, getLevel } from './mapLevel.js';
 import { renderRoadSections } from './roadSections.js';
 import { renderTrafficLegend } from './qhcRoads.js';
 import { BUFFER_COLORS, BUFFER_KEYS } from './state.js';
@@ -21,7 +21,7 @@ const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', 
 
 // Kéo thanh trượt: số % đổi ngay, tô lại sau khi dừng kéo một nhịp (vẽ lại hàng nghìn lô mỗi bước rất nặng)
 const OPACITY_DELAY_MS = 80;
-const LOT_OPACITY_TIP = 'Độ trong suốt phần tô màu / hoa văn của mọi lô đất và lô công trình (hiện trạng, quy hoạch, thẩm định). Viền lô giữ nguyên; kéo về 0% chỉ còn viền';
+const LOT_OPACITY_TIP = 'Độ trong suốt phần tô lô quy hoạch. 100% = alpha 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn cùng tỉ lệ. QH 756: 100% = tô đặc (alpha 1).';
 const ADMIN_OPACITY_TIP = 'Độ trong suốt nền tô phân loại trên trục A (đô thị hoặc phường/xã). Viền ranh và ký hiệu giữ nguyên.';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
@@ -430,8 +430,13 @@ export function initLegendPanel() {
   const out = document.getElementById('lotOpacityValue');
   if (!slider) return;
   const show = (v) => { if (out) out.textContent = `${v}%`; };
+  const axisNow = (id) => id || document.getElementById('layerMain')?.dataset.active || '';
+  const sliderDefaultRatio = (axisId) => {
+    if (axisNow(axisId) === 'hanhchinh') return 1;
+    return getLevel() === 'qh756' ? QH756_SLIDER_DEFAULT : LOT_SLIDER_DEFAULT;
+  };
   const applyOpacity = (ratio) => {
-    if (document.getElementById('layerMain')?.dataset.active === 'hanhchinh') {
+    if (axisNow() === 'hanhchinh') {
       setUrbanClassFillOpacity(ratio);
       setDvhcClassFillOpacity(ratio);
       // Tab Đô thị: 0% = tắt lớp (#chk_urban), >0% = bật (thay cho checkbox đã bỏ khỏi chú giải).
@@ -449,20 +454,26 @@ export function initLegendPanel() {
     }
     setLotOpacity(ratio);
   };
-  const initial = Math.round(getLotOpacity() * 100);
-  slider.value = String(initial);
-  show(initial);
   let timer = 0;
+  const applySliderDefault = (axisId) => {
+    const pct = Math.round(sliderDefaultRatio(axisId) * 100);
+    slider.value = String(pct);
+    show(pct);
+    clearTimeout(timer);
+    applyOpacity(pct / 100);
+  };
   slider.addEventListener('input', () => {
     show(Number(slider.value));
     clearTimeout(timer);
     timer = setTimeout(() => applyOpacity(Number(slider.value) / 100), OPACITY_DELAY_MS);
   });
-  // Bấm số % để trả về mặc định (đúng mẫu ký hiệu / nền phân loại)
-  out?.addEventListener('click', () => {
-    slider.value = '100';
-    show(100);
-    clearTimeout(timer);
-    applyOpacity(1);
+  // Bấm số % để trả về mặc định của lớp / trục đang mở
+  out?.addEventListener('click', () => applySliderDefault());
+  document.addEventListener(LEVEL_EVENT, (e) => {
+    if (axisNow() === 'hanhchinh') return;
+    if (e.detail?.level === e.detail?.prev) return;
+    applySliderDefault();
   });
+  document.addEventListener('qh:axis-shown', (e) => applySliderDefault(e.detail?.id));
+  applySliderDefault();
 }

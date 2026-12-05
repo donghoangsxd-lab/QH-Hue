@@ -249,25 +249,25 @@ export const LEGEND_SETS = {
   ])
 };
 
-// Độ đục phần tô lô đất (thanh trượt ở Chú giải): nhân vào fillOpacity của ký hiệu, 1 = đúng mẫu; viền giữ nguyên.
-// Đổi giá trị phát LOT_OPACITY_EVENT để các bộ vẽ lô tô lại
-const LOT_OPACITY_KEY = 'qh_lot_opacity';
+// Thanh #lotOpacity (0–1). Lô quy hoạch: alpha tô = LOT_FILL_FULL × slider (100% = 0,80, 0% = 0).
+// Hoa văn nhân cùng slider (nền ô đã là 0,80). Viền không nhân. QH 756 dùng thẳng slider (100% = 1).
+// Mở cấp quy hoạch thường = 0,5; mở QH 756 = 1. Không đọc bản lưu cũ (bản đó là 100% = mẫu ký hiệu).
 export const LOT_OPACITY_EVENT = 'qh:lot-opacity';
-let lotOpacity = (() => {
-  try {
-    const raw = localStorage.getItem(LOT_OPACITY_KEY);
-    const v = raw === null ? NaN : Number(raw);
-    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
-  } catch (e) { return 1; }
-})();
+export const LOT_FILL_FULL = 0.8;
+export const LOT_SLIDER_DEFAULT = 0.5;
+export const QH756_SLIDER_DEFAULT = 1;
+let lotOpacity = LOT_SLIDER_DEFAULT;
 
 export const getLotOpacity = () => lotOpacity;
+
+export function lotFillAlpha() {
+  return LOT_FILL_FULL * lotOpacity;
+}
 
 export function setLotOpacity(v) {
   const next = Math.min(1, Math.max(0, Number(v)));
   if (!Number.isFinite(next) || next === lotOpacity) return;
   lotOpacity = next;
-  try { localStorage.setItem(LOT_OPACITY_KEY, String(next)); } catch (e) { /* chế độ riêng tư */ }
   window.dispatchEvent(new CustomEvent(LOT_OPACITY_EVENT, { detail: next }));
 }
 
@@ -311,8 +311,6 @@ export function getPrintHatchScale() {
 export function tt16Detailed(zoom) {
   return printForceDetail || Number(zoom) >= TT16_PATTERN_ZOOM;
 }
-const FILL_OPACITY = 0.3;
-const PATTERN_BG_ALPHA = 0.25;
 
 // Tỷ lệ ký hiệu: 1pt trong Phụ lục = PT_PX px màn hình; nét hoa văn 0.72pt, chấm r 0.36pt
 const PT_PX = 1.6;
@@ -747,7 +745,6 @@ export function thinLightOutline(key) {
 // Đất giao thông: không viền, không quầng, mọi nền và mọi mức phóng. Tô mờ để còn thấy mặt đường.
 const TRANSPORT_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 const TRANSPORT_RE = /GIAOTHONG|DUONGGT|DUONGGIAO|DUONGPHO|LONGDUONG|LEDUONG|VIAHE|DUONGSAT|BENTHUYEN|BENXE/;
-const ROAD_FILL = 0.32;
 const STRIP_WIDTH_M = 18;
 
 export function isTransportLand(key, layerName = '', lotName = '') {
@@ -771,7 +768,7 @@ function roadLotStyle(fill) {
     casingOpacity: null,
     fill: true,
     fillColor: color,
-    fillOpacity: ROAD_FILL * lotOpacity
+    fillOpacity: lotFillAlpha()
   };
 }
 
@@ -856,11 +853,11 @@ function tileFor(key) {
     cv.width = w * r;
     cv.height = h * r;
     const c = cv.getContext('2d');
-    c.fillStyle = hexToRgba(s.color, s.fillOpacity || PATTERN_BG_ALPHA);
+    // Nền ô = alpha lúc slider 100%. Slider nhân cả ô (nền và nét) qua fillOpacity = lotOpacity.
+    c.fillStyle = hexToRgba(s.color, LOT_FILL_FULL);
     c.fillRect(0, 0, cv.width, cv.height);
     c.scale((w * r) / t.w, (h * r) / t.h);
-    const hatchA = s.hatchOpacity != null ? s.hatchOpacity : 1;
-    c.strokeStyle = c.fillStyle = hatchA < 1 ? hexToRgba(s.color, hatchA) : s.color;
+    c.strokeStyle = c.fillStyle = s.color;
     // Co ô hatch: giữ nét đủ dày trên giấy (không nhân đủ printHatchScale)
     c.lineWidth = LINE_PT / (k * Math.sqrt(printHatchScale));
     c.lineCap = t.round ? 'round' : 'butt';
@@ -929,7 +926,7 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
     opacity: 0.95,
     ...frameStyle(layer, scenario, approved, light),
     fillColor: pattern || paint,
-    fillOpacity: (pattern ? 1 : (s && s.solidOpacity) || (s && s.fillOpacity) || FILL_OPACITY) * lotOpacity
+    fillOpacity: pattern ? lotOpacity : lotFillAlpha()
   };
 }
 
@@ -1044,7 +1041,7 @@ export function landLabel(layerName) {
 
 export function landPolylineStyle(layerName) {
   const color = landColor(layerName) || '#94a3b8';
-  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: 0.08 * lotOpacity };
+  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: lotFillAlpha() };
 }
 
 // Lô hạ tầng nhập khớp thủ công: layer "<tên> → <mã loại>" (cadImportUi), mã cấp đô thị thêm _DT

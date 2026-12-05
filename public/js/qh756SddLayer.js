@@ -143,8 +143,7 @@ function colorOf(ma) {
   return QH756_COLORS[String(ma || '').toUpperCase()] || FALLBACK;
 }
 
-// Nền đầy khi thanh Độ trong suốt = 100% (qh_lot_opacity, mặc định 1).
-// Không gọi setLotOpacity: giá trị đã kéo trong phiên (và bản đã lưu khác mặc định) giữ nguyên.
+// QH 756 không nhân 0,80: slider 100% = alpha 1. Mở cấp thì chú giải đặt slider về 100%.
 function fillOf() {
   return getLotOpacity();
 }
