@@ -268,10 +268,52 @@ function closeWave() {
     el.setAttribute('aria-hidden', 'true');
   }
   wave = null;
+  syncDataLoadFrame();
 }
 
 function noticeEl() {
   return typeof document !== 'undefined' ? document.getElementById('dataLoadNotice') : null;
+}
+
+function titleDismissed() {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('title-dismissed');
+}
+
+/** Gắn khung sát đáy tiêu đề (cùng bề rộng) hoặc đưa lên giữa khi tiêu đề tắt. */
+export function syncDataLoadFrame() {
+  const el = noticeEl();
+  const title = typeof document !== 'undefined' ? document.getElementById('mapTitle') : null;
+  const root = typeof document !== 'undefined' ? document.documentElement : null;
+  if (!el || !root) return;
+  const visible = !el.hidden;
+  const docked = visible && !!title && !titleDismissed();
+  el.classList.toggle('is-docked', docked);
+  el.classList.toggle('is-solo', visible && !docked);
+  if (!visible) {
+    el.style.left = '';
+    el.style.top = '';
+    el.style.width = '';
+    el.style.transform = '';
+    return;
+  }
+  if (!docked) {
+    el.style.left = '';
+    el.style.top = '';
+    el.style.width = '';
+    el.style.transform = '';
+    const h = Math.ceil(el.offsetHeight + 4);
+    if (h > 8) root.style.setProperty('--title-h', `${h}px`);
+    return;
+  }
+  const map = document.getElementById('mapArea') || document.body;
+  const tb = title.getBoundingClientRect();
+  const mb = map.getBoundingClientRect();
+  el.style.transform = 'none';
+  el.style.left = `${Math.round(tb.left - mb.left)}px`;
+  el.style.width = `${Math.round(tb.width)}px`;
+  el.style.top = `${Math.round(tb.bottom - mb.top - 1)}px`;
+  const block = Math.ceil(tb.height + el.offsetHeight - 1);
+  if (block > 8) root.style.setProperty('--title-h', `${block}px`);
 }
 
 function schedulePaint() {
@@ -312,16 +354,20 @@ function paint() {
     wave.shown = true;
     const text = el.querySelector('#dataLoadText') || el.querySelector('p');
     if (text) text.textContent = noticeLabel(phases.length ? phases : ['plan'], eta);
+    const pctEl = el.querySelector('#dataLoadPct');
+    if (pctEl) pctEl.textContent = `${pct}%`;
     const bar = el.querySelector('.data-load-bar');
     const fill = bar && bar.querySelector('i');
     if (bar) bar.setAttribute('aria-valuenow', String(pct));
     if (fill) fill.style.width = `${pct}%`;
+    syncDataLoadFrame();
     return;
   }
   if (wave.shown && anyOpen && now() - wave.t0 < SLOW_MS) {
     el.hidden = true;
     el.setAttribute('aria-hidden', 'true');
     wave.shown = false;
+    syncDataLoadFrame();
   }
 }
 

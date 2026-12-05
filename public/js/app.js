@@ -1,4 +1,4 @@
-import './dataLoadNotice.js';
+import { syncDataLoadFrame } from './dataLoadNotice.js';
 import { state, bumpDataVersion, BUFFER_COLORS, BUFFER_KEYS, ICON_GROUP_KEYS, infraLabels, isNetworkType, ntKindOf, NT_KIND_LABELS, parkTierOf } from './state.js';
 import { applyTouchGroups, setTouchAlias } from './touchGroups.js';
 import { geeApi, infraListUrl, markDataWritten } from './api.js';
@@ -409,12 +409,12 @@ function initMapTitle() {
     document.documentElement.classList.toggle('title-dismissed', off);
     const launch = document.getElementById('btnOverview');
     if (launch) launch.hidden = false;
-    if (off) {
-      document.documentElement.style.setProperty('--title-h', '8px');
-      return;
+    if (off) document.documentElement.style.setProperty('--title-h', '8px');
+    else {
+      const h = root.offsetHeight;
+      if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
     }
-    const h = root.offsetHeight;
-    if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
+    syncDataLoadFrame();
   };
   const text = document.getElementById('mapTitleText');
   const flip = document.getElementById('btnFlipView');
