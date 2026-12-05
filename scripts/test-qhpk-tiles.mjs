@@ -6,7 +6,7 @@ import { createRequire } from 'module';
 import { PMTiles } from 'pmtiles';
 import {
   qhpkTilesOn, qhpkTilesLazy, isQhpkTileFile, QHPK_TILE_SCHEMES, QHPK_TILE_SCHEME,
-  QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z
+  QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, qhpkTileLotsDefault, setQhpkTileLots, clearQhpkTileLotsOff
 } from '../public/js/qhpkTiles.js';
 
 const require = createRequire(import.meta.url);
@@ -26,6 +26,16 @@ assert.equal(QHPK_TILE_MIN_Z, 10);
 assert.equal(QHPK_TILE_DETAIL_Z, 13);
 assert.equal(qhpkTilesOn('?lotTiles=0'), false);
 assert.equal(qhpkTilesLazy('?lotTiles=0'), false);
+const sampleName = QHPK_TILE_SCHEMES[0].name;
+assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
+assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=lazy'), true);
+assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=0'), false);
+assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=1'), false);
+setQhpkTileLots(sampleName, false);
+assert.equal(qhpkTileLotsDefault(sampleName, ''), false);
+setQhpkTileLots(sampleName, true);
+assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
+clearQhpkTileLotsOff();
 assert.ok(QHPK_TILE_SCHEMES.length > 5);
 assert.equal(QHPK_TILE_SCHEME, QHPK_TILE_SCHEMES[0].name);
 const names = new Set();
@@ -132,6 +142,12 @@ assert.match(layerJs, /pointerEvents = 'none'/);
 assert.match(layerJs, /attachQhpkPrintLots/);
 assert.match(layerJs, /#fff/);
 assert.match(filesJs, /qhpkTilesLazy/);
+assert.match(filesJs, /qhpkTileLotsDefault/);
+assert.match(filesJs, /isQhpkTileFile\(p\.tenQH\)\) return false/);
+const layerPl = fs.readFileSync('public/js/projectLayer.js', 'utf8');
+assert.match(layerPl, /OUTLINE_OVER_TILES_Z = 442/);
+assert.match(layerPl, /setQhpkTileLots/);
+assert.match(layerPl, /clearQhpkTileLotsOff/);
 assert.match(filesJs, /parcelsOfScheme/);
 assert.match(printJs, /attachQhpkPrintLots/);
 assert.match(build, /--all/);
@@ -140,7 +156,7 @@ assert.match(build, /--from-tiles/);
 assert.match(build, /DETAIL_Z = 13/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261204h');
+assert.equal(shellV, '20261205a');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
 assert.match(sw, /150 \* 1024 \* 1024/);

@@ -1,5 +1,6 @@
 // Tải ranh lô theo đồ án: mở bản đồ chỉ có danh mục. File một đồ án tải khi bấm phóng tới (đồ án đang chọn, mọi zoom),
-// khi tick đồ án QHC / QHPK / QHCT, hoặc khi bật «Đồ án đã lưu» (showLand) trong thẩm định.
+// khi tick đồ án QHC / QHCT / QHPK không có tile, hoặc khi bật «Đồ án đã lưu» (showLand) trong thẩm định.
+// QHPK có PMTiles (mặc định lazy): lô vẽ từ tile, không tải file gốc lúc mở cấp. ?lotTiles=0 giữ chỉ ranh đến khi tick.
 // Đang xem QHC / QHPK / QHCT thì không tải theo ngưỡng zoom hay ô «Ranh lô»: có ranh không đủ để mở nội.
 // Đồ án thư mục (dir) đọc hien-trang.json + su-dung-dat.json. Đồ án file gộp cũ đọc projects/<slug>.json.
 // Đồ án linked (QHC xã) đọc GeoJSON đã có qua linkedLots, ghép từ data/qhc-xa/catalog.json.
@@ -16,7 +17,7 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
-import { isQhpkTileFile, qhpkTilesLazy } from './qhpkTiles.js';
+import { isQhpkTileFile, qhpkTileLotsDefault, qhpkTilesLazy } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -53,8 +54,9 @@ export function bindMap(fn, zoom, lotZoomFn) {
 export const PLACE_DETAIL_ZOOM = 14;
 
 /**
- * QHPK 1/2.000, chưa chọn phường, chưa mở lô/info: chỉ ranh (bấm ranh·tên / tick mới mở).
- * Không phụ thuộc zoom — không tự mở lô tại tâm khung.
+ * QHPK chưa mở lô GeoJSON: không tải file gốc theo zoom.
+ * PMTiles lazy vẽ lô riêng (schemeInteriorOn), không đi qua cờ này.
+ * ?lotTiles=0: chỉ ranh cho đến khi tick (lotProjects).
  */
 export function qhpkBoundaryOnly() {
   if (getLevel() !== 'qhpk' || !state.showProjects || wardScopeName()) return false;
@@ -62,8 +64,22 @@ export function qhpkBoundaryOnly() {
   return true;
 }
 
+function qhpkTilesDrawn(name) {
+  if (isLevelPair() || getLevel() !== 'qhpk' || !state.showProjects || state.focusedProject) return false;
+  if (!qhpkTileLotsDefault(name)) return false;
+  if (isSchemeArchived(name)) return false;
+  if (isLayerHidden(name, 'ranh-gioi')) return false;
+  return true;
+}
+
+/** Lô đang vẽ. QHPK lazy: mọi đồ án có tile, trừ đồ án đã bỏ tick. Info chỉ đồ án đang xem. */
 export function schemeInteriorOn(name) {
-  return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+  if (!name || state.hiddenProjects.has(name)) return false;
+  if (state.focusedProject) {
+    return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+  }
+  if (qhpkTilesDrawn(name)) return true;
+  return schemeDetailOpen(name, null, state.lotProjects, state.hiddenProjects);
 }
 
 function parcelLayerOn(zoom) {
@@ -116,8 +132,9 @@ function qhcPeerLots(name) {
   return planLevelOf(focus) === 'QHC' && planLevelOf(name) === 'QHC';
 }
 
-/** Lô của đồ án name được vẽ. QHC / QHPK / QHCT: chỉ đồ án đang chọn hoặc đang tick.
- *  Có ranh không đủ. Chọn phường không tự mở lô mọi đồ án của phường. */
+/** Lô của đồ án name được vẽ. QHC / QHCT: chỉ đồ án đang chọn hoặc đang tick.
+ *  QHPK lazy: mọi đồ án có tile (ô tick sẵn). ?lotTiles=0: chỉ khi tick.
+ *  Có ranh không đủ để tải GeoJSON. */
 export function projectLotsDrawn(name) {
   if (!name) return false;
   if (!isLevelPair()) {
@@ -189,7 +206,11 @@ function wanted() {
         if (state.showLand) return !p.bbox || intersects(p.bbox, bounds);
         if (level === 'qhc10' && kind === 'QHC') return qhcPeerLots(p.tenQH) && lotShown(p.tenQH);
         if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(p.tenQH) && lotShown(p.tenQH);
-        if (level === 'qhpk' && kind === 'QHPK') return schemeInteriorOn(p.tenQH);
+        if (level === 'qhpk' && kind === 'QHPK') {
+          // Lazy: lô lấy từ PMTiles. Không xếp file gốc vào hàng tải (tránh ~47 MB).
+          if (qhpkTilesLazy() && isQhpkTileFile(p.tenQH)) return false;
+          return schemeInteriorOn(p.tenQH);
+        }
         return false;
       }
     }
