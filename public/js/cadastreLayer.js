@@ -907,13 +907,14 @@ function planPage(id, geometry, recorded, place) {
 function paintLand(geoms, color) {
   const m = cardState?.map;
   if (!m || !geoms?.length) return;
-  if (!m.getPane(HL_PANE)) return;
+  // Pane riêng trên canvas PMTiles (z 439). Renderer mặc định của map nằm dưới lớp lô tile nên viền không thấy.
+  const renderer = highlightRenderer(m);
   const fc = {
     type: 'FeatureCollection',
     features: geoms.map(geometry => ({ type: 'Feature', properties: {}, geometry }))
   };
-  const glow = L.geoJSON(fc, { pane: HL_PANE, interactive: false, style: LAND_GLOW });
-  const edge = L.geoJSON(fc, { pane: HL_PANE, interactive: false, style: landEdgeStyle(color) });
+  const glow = L.geoJSON(fc, { renderer, pane: HL_PANE, interactive: false, style: LAND_GLOW });
+  const edge = L.geoJSON(fc, { renderer, pane: HL_PANE, interactive: false, style: landEdgeStyle(color) });
   landFill = L.layerGroup([glow, edge]).addTo(m);
   const bounds = glow.getBounds?.();
   if (bounds?.isValid?.()) frameParcel(m, bounds);
