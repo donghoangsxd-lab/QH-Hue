@@ -11,7 +11,7 @@ import { LEVEL_EVENT } from './mapLevel.js';
 import { renderRoadSections } from './roadSections.js';
 import { renderTrafficLegend } from './qhcRoads.js';
 import { BUFFER_COLORS, BUFFER_KEYS } from './state.js';
-import { investLegendHtml } from './investLayer.js';
+import { investLegendHtml, syncInvestPinLegend } from './investLayer.js';
 import { paintAptLegendMarks } from './apartmentLayer.js';
 import { setUrbanClassFillOpacity } from './urbanAreaLayer.js';
 import { setDvhcClassFillOpacity } from './dvhcClassLayer.js';
@@ -45,7 +45,7 @@ const SOCIAL_LEGEND = [
 ];
 
 function dauTuLegendHtml() {
-  // Đủ ký hiệu nhóm; bật/tắt lớp invest ở panel F / nút mắt nhóm, không mirror trong Chú giải.
+  // Ký hiệu nhóm + checkbox ghim. Lớp ranh invest vẫn ở panel F / nút mắt, không mirror chk_invest.
   const invest = investLegendHtml();
   const aptOn = !!document.getElementById('chk_c14')?.checked;
   const aptRow = `<label class="htkt-legend-row"><img class="layer-type-icon" src="./icons/Noxh.svg" alt="" width="14" height="16"><span>Chung cư (điểm)</span><input type="checkbox" data-xh-mirror="chk_c14"${aptOn ? ' checked' : ''} aria-label="Chung cư"></label>`;
@@ -330,6 +330,7 @@ export function initLegendPanel() {
       if (dautu) {
         dtLegend.innerHTML = dauTuLegendHtml();
         paintAptLegendMarks(dtLegend);
+        syncInvestPinLegend(dtLegend);
       }
     }
     const main = frame.querySelector('.legend-main');
@@ -391,6 +392,8 @@ export function initLegendPanel() {
   document.addEventListener('change', (e) => {
     // File input kiến trúc không đổi chú giải; sync lúc này dễ kéo lệch cuộn panel/dock.
     if (e.target?.type === 'file' || e.target?.closest?.('.arch-file, [data-arch-photo], [data-arch-pdf-file]')) return;
+    // Ghim trục F tự vẽ lại; dựng lại cả chú giải sẽ kéo lệch cuộn dock.
+    if (e.target?.dataset?.investPin) return;
     const mirror = e.target?.dataset?.xhMirror;
     if (mirror) {
       const src = document.getElementById(mirror);

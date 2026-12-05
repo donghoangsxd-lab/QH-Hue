@@ -156,7 +156,7 @@ assert.match(build, /--from-tiles/);
 assert.match(build, /DETAIL_Z = 13/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261205a');
+assert.equal(shellV, '20261205c');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
 assert.match(sw, /150 \* 1024 \* 1024/);

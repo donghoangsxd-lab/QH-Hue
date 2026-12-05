@@ -9708,7 +9708,22 @@ body.project-review.la-page #projectReviewHost {
   letter-spacing: 0.02em;
   color: var(--axis-color-muted, var(--text-muted));
 }
-#legendDauTu .invest-legend-row { cursor: default; }
+#legendDauTu .invest-legend-row { cursor: default; flex-wrap: nowrap; }
+#legendDauTu .invest-legend-row.is-pin { cursor: pointer; }
+#legendDauTu .invest-legend-row.is-pin span,
+#legendDauTu .invest-pin-all { white-space: nowrap; }
+#legendDauTu .invest-legend-row.is-pin span { overflow: hidden; text-overflow: ellipsis; }
+#legendDauTu .invest-legend-row.is-pin input,
+#legendDauTu .invest-pin-all input {
+  width: 13px; height: 13px; margin: 0; flex: 0 0 auto;
+  accent-color: var(--accent-cyan); cursor: pointer;
+}
+#legendDauTu .invest-pin-all {
+  display: flex; align-items: center; gap: 6px; min-height: 22px;
+  margin: 4px 0 2px; cursor: pointer;
+}
+#legendDauTu .invest-pin-all > span:first-child { flex: 1 1 auto; min-width: 0; }
+#legendDauTu .invest-pin-all-lab { flex: 0 0 auto; font-weight: 600; }
 #legendDauTu .invest-legend-row.is-sub { padding-left: 14px; }
 #legendDauTu .invest-legend-drop {
   width: 14px;

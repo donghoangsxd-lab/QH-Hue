@@ -3,6 +3,7 @@ import {
   classifyInvestGroup, isInvestGroupId, normalizeInvestGroupId,
   INVEST_GROUPS, investScaleOf, parseInvestScaleText, pickInvestScale, formatInvestScale
 } from '../public/js/investClassify.js';
+import { GROUP_LOOK, groupPinIcon, sectorOf } from '../public/js/investPinLook.js';
 
 assert.equal(INVEST_GROUPS.length, 20);
 assert.equal(INVEST_GROUPS[0].id, 'sangon');
@@ -115,5 +116,16 @@ assert.equal(pickInvestScale({ groupId: 'nangluong', sheet: { _quyMo: '75' }, ti
 assert.equal(pickInvestScale({ groupId: 'nangluong', sheet: null, title: 'NMĐ 50MW' })?.source, 'name');
 assert.equal(formatInvestScale(pickInvestScale({ groupId: 'nangluong', title: 'A 50MW' })), '50 MW');
 assert.equal(formatInvestScale(pickInvestScale({ groupId: 'nangluong', title: 'Không số' })), '—');
+
+const noise = 'năng lượng thương mại du lịch giao thông đô thị y tế điện';
+for (const g of INVEST_GROUPS) {
+  const pin = sectorOf(noise, g.id, noise);
+  assert.equal(groupPinIcon(g.id), GROUP_LOOK[g.id].icon, g.id);
+  assert.equal(pin.icon, groupPinIcon(g.id), g.id);
+  assert.equal(pin.color, GROUP_LOOK[g.id].color, g.id);
+}
+assert.equal(sectorOf('thương mại dịch vụ', 'dulich', 'Khu du lịch X').icon, 'tour');
+assert.equal(sectorOf('du lịch khách sạn', 'thuongmai', 'TTTM').icon, 'cart');
+assert.equal(sectorOf('nhà máy điện mặt trời', 'khu_dt', 'Khu đô thị').icon, 'home');
 
 console.log('test-invest-classify: ok');
