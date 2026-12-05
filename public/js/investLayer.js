@@ -29,6 +29,7 @@ import { parcelQhcHtml } from './qhc2045Layer.js';
 import { parcelQhctHtml } from './qhctLayer.js';
 import { setQuietProjectOutline, restoreInspectFocus } from './projectLayer.js';
 import { metricCellsHtml } from './lotPopup.js';
+import { GROUP_LOOK, lookOf, sectorOf, groupPinIcon } from './investPinLook.js';
 
 const INVEST_SHEET_URL = './data/invest-sheet.json';
 const INVEST_BOUND_URL = './data/invest-boundary.geojson';
@@ -54,49 +55,6 @@ const PICK = {
 const GROUP_STORE = 'qh_invest_groups';
 // Giọt nước cùng khung 70×96 với Noxh / HTXH; màu tươi theo lĩnh vực / nhóm tab.
 const DROP_PATH = 'M35 2C16.8 2 2 16.8 2 35c0 21 24 41 31 57a2.2 2.2 0 004 0c7-16 31-36 31-57C68 16.8 53.2 2 35 2z';
-// [re, icon, fill, edge]
-const SECTORS = [
-  // Y tế: dấu + đỏ đặc (cùng ý HTXH Yte.png) — trước văn hóa.
-  [/y tế|bệnh viện|trạm y tế|phòng khám/i, 'cross', '#ef4444', '#7f1d1d'],
-  [/giáo dục|đào tạo|trường học/i, 'book', '#3b82f6', '#1e40af'],
-  [/nông nghiệp|trồng trọt|nông lâm/i, 'leaf', '#22c55e', '#166534'],
-  [/năng lượng|điện|mặt trời/i, 'bolt', '#f59e0b', '#b45309'],
-  [/công nghiệp/i, 'factory', '#a855f7', '#6b21a8'],
-  [/công nghệ|thông tin/i, 'cpu', '#06b6d4', '#0e7490'],
-  // Bãi đỗ / sân gôn trước giao thông & du lịch (tránh lĩnh vực «giao thông» che P).
-  [/bãi đỗ|đỗ xe|parking|\bbdx\b/i, 'parking', '#0284c7', '#0c4a6e'],
-  [/sân gôn|san gon|\bgolf\b/i, 'golf', '#16a34a', '#14532d'],
-  // Xe đẩy trước vali: chuỗi «thương mại … du lịch» không lấy ký hiệu vali.
-  [/thương mại|dịch vụ|chợ|siêu thị|mua sắm/i, 'cart', '#ec4899', '#9d174d'],
-  [/du lịch|nghỉ dưỡng|khách sạn|resort/i, 'tour', '#f97316', '#c2410c'],
-  [/văn h[oó]a|thể thao|công viên văn hóa/i, 'culture', '#e11d48', '#9f1239'],
-  [/cảng|bến xe|giao thông|hạ tầng/i, 'road', '#64748b', '#334155'],
-  [/bất động sản|đô thị|dân cư|nhà ở|chung cư/i, 'home', '#0ea5e9', '#0369a1']
-];
-const GROUP_LOOK = {
-  sangon: { icon: 'golf', color: '#16a34a', edge: '#14532d', label: 'Sân gôn' },
-  dulich: { icon: 'tour', color: '#f97316', edge: '#c2410c', label: 'Khu du lịch' },
-  thuongmai: { icon: 'cart', color: '#ec4899', edge: '#9d174d', label: 'Dịch vụ thương mại' },
-  khu_cn: { icon: 'factory', color: '#a855f7', edge: '#6b21a8', label: 'Khu công nghiệp' },
-  cum_cn: { icon: 'factory', color: '#9333ea', edge: '#6b21a8', label: 'Cụm công nghiệp' },
-  cnc: { icon: 'cpu', color: '#06b6d4', edge: '#0e7490', label: 'Công nghệ cao' },
-  nangluong: { icon: 'bolt', color: '#f59e0b', edge: '#b45309', label: 'Công trình năng lượng' },
-  khu_dt: { icon: 'home', color: '#0ea5e9', edge: '#0369a1', label: 'Khu đô thị' },
-  kdc_nt: { icon: 'home', color: '#38bdf8', edge: '#0369a1', label: 'Khu dân cư nông thôn' },
-  noxh: { icon: 'home', color: '#144677', edge: '#0d2f52', label: 'Nhà ở xã hội' },
-  chungcu_tm: { icon: 'home', color: '#0369a1', edge: '#075985', label: 'Chung cư thương mại' },
-  nongnghiep: { icon: 'leaf', color: '#22c55e', edge: '#166534', label: 'Nông nghiệp' },
-  yte: { icon: 'cross', color: '#ef4444', edge: '#7f1d1d', label: 'Y tế' },
-  vanhoa: { icon: 'culture', color: '#e11d48', edge: '#9f1239', label: 'Văn hóa' },
-  giaoduc: { icon: 'book', color: '#3b82f6', edge: '#1e40af', label: 'Giáo dục' },
-  giaothong: { icon: 'road', color: '#64748b', edge: '#334155', label: 'Công trình giao thông' },
-  congvien: { icon: 'leaf', color: '#16a34a', edge: '#166534', label: 'Công viên' },
-  htkt_khac: { icon: 'map', color: '#475569', edge: '#1e293b', label: 'Công trình hạ tầng khác' },
-  khac: { icon: 'layers', color: '#64748b', edge: '#334155', label: 'Dự án khác' },
-  dangnghien: { icon: 'pin', color: '#f59e0b', edge: '#b45309', label: 'Đang nghiên cứu' }
-};
-/** Sân gôn giữ glyph riêng khi lĩnh vực sheet ghi «thương mại» / «du lịch». */
-const GROUP_ICON_LOCK = new Set(['sangon']);
 // Glyph viewBox 24×24; vẽ trong vòng trắng rồi scale 1.5 tại tâm giọt.
 const DROP_GLYPH = {
   // Dấu + đỏ đặc như Yte.png (trục D).
@@ -271,28 +229,6 @@ function featureKey(feature) {
   const ring = geom?.type === 'Polygon' ? geom.coordinates?.[0] : geom?.type === 'MultiPolygon' ? geom.coordinates?.[0]?.[0] : null;
   const pt = ring && ring[0] ? ring[0] : [0, 0];
   return `${name}|${Number(pt[0]).toFixed(5)},${Number(pt[1]).toFixed(5)}`;
-}
-
-function lookOf(icon, color, edge, label) {
-  return { icon, color, edge, label: label || 'Dự án' };
-}
-
-function sectorOf(text, groupId, title = '') {
-  const label = String(text || '').replace(/\s+/g, ' ').trim().replace(/^lĩnh vực\s+/i, '');
-  // Bãi đỗ / sân gôn: khóa theo nhóm tab — lĩnh vực sheet thường ghi «giao thông».
-  if (GROUP_ICON_LOCK.has(groupId) && GROUP_LOOK[groupId]) {
-    const g = GROUP_LOOK[groupId];
-    return lookOf(g.icon, g.color, g.edge, label || g.label);
-  }
-  const hay = `${label} ${String(title || '').replace(/\s+/g, ' ')}`.trim();
-  for (const [re, icon, color, edge] of SECTORS) {
-    if (re.test(hay)) return lookOf(icon, color, edge, label || 'Dự án');
-  }
-  if (GROUP_LOOK[groupId]) {
-    const g = GROUP_LOOK[groupId];
-    return lookOf(g.icon, g.color, g.edge, label || g.label);
-  }
-  return lookOf('layers', '#64748b', '#334155', label || 'Dự án');
 }
 
 /** Giọt nước SVG: thân màu ngành, vòng trắng + glyph ×1.5 (cùng mô típ Noxh / HTXH). */
@@ -1485,8 +1421,9 @@ function drawOn(m, features) {
     const layer = byFeature.get(p.feature);
     if (!at) return;
     if (!keepInvestFeature(p.feature) && !pinInView(at, m)) return;
-    // Chỉ nhóm đang tick mới có marker. Ranh canvas đã add ở geoJSON phía trên.
+    // Chỉ nhóm đang tick, và glyph trùng đúng hàng chú giải của nhóm đó.
     if (!p.dtGroup || !pinGroupsOn.has(p.dtGroup)) return;
+    if (!p.sector || p.sector.icon !== groupPinIcon(p.dtGroup)) return;
     if (!p.hasBoundary && p.pin) {
       const mark = L.marker(at, {
         pane: MARK_PANE,
