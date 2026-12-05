@@ -957,6 +957,34 @@ function trimMinorWards(p) {
   return wards.length && wards.length < p.wards.length ? { ...p, wards, wardsAll: p.wards } : p;
 }
 
+async function fetchQhcBoundaries() {
+  try {
+    const res = await fetch(linkedAssetHref('data/qhc10-ranh.json', SHELL_V));
+    if (!res.ok) return new Map();
+    const doc = await res.json();
+    const map = new Map();
+    (doc.schemes || []).forEach((row) => {
+      const g = row && row.boundary;
+      if (!row || !row.slug || !g) return;
+      if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return;
+      map.set(String(row.slug), g);
+    });
+    return map;
+  } catch (e) {
+    return new Map();
+  }
+}
+
+function applyQhcBoundaries(list, bySlug) {
+  if (!bySlug || !bySlug.size) return list;
+  return (list || []).map((p) => {
+    if (!p || p.boundary || !p.slug) return p;
+    const g = bySlug.get(String(p.slug));
+    if (!g) return p;
+    return { ...p, boundary: g, boundarySource: p.boundarySource || 'gis' };
+  });
+}
+
 async function fetchLinkedCatalog() {
   try {
     const res = await fetch(linkedAssetHref('data/qhc-xa/catalog.json', SHELL_V));
@@ -980,16 +1008,17 @@ export async function loadCatalog() {
 }
 
 async function loadCatalogNow() {
-  const [res, linked] = await Promise.all([
+  const [res, linked, qhcBounds] = await Promise.all([
     fetch(geeApi('action=getProjectIndex')).catch(() => null),
-    fetchLinkedCatalog()
+    fetchLinkedCatalog(),
+    fetchQhcBoundaries()
   ]);
   let data = { projects: [], base: '' };
   if (res && res.ok) data = await res.json().catch(() => data);
   else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
   base = data.base || '';
   state.projectBase = base;
-  state.projectCatalog = dropLegacyDuplicates(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked)))
+  state.projectCatalog = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked)), qhcBounds))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
     .map(trimMinorWards);
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({

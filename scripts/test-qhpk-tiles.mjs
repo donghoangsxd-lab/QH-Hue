@@ -50,6 +50,14 @@ assert.equal(withNhat.some(p => p.slug === 'qhc-trung-tam'), false);
 assert.ok(withNhat.some(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0' && p.bbox));
 assert.equal(appendMissingQhcSchemes(withNhat).filter(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0').length, 1);
 assert.equal(appendMissingQhcSchemes([]).some(p => p.tenQH === 'QHC xã Thượng Nhật'), false);
+const ranhDoc = JSON.parse(fs.readFileSync('public/data/qhc10-ranh.json', 'utf8'));
+for (const slug of [
+  'qhc-chan-may-lang-co-a44cfad0',
+  'qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3'
+]) {
+  const row = ranhDoc.schemes.find(s => s.slug === slug);
+  assert.ok(row && (row.boundary.type === 'Polygon' || row.boundary.type === 'MultiPolygon'), slug);
+}
 assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=lazy'), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=0'), false);
