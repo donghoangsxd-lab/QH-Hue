@@ -181,7 +181,6 @@
         <button type="button" class="map-title-seg" data-split-kind="same" role="radio" aria-checked="true" title="Đồng tâm: chồng lớp cùng tọa độ, kéo thanh trượt để xem thay đổi"><svg class="ico"><use href="#i-split-same"/></svg>Đồng tâm</button>
         <button type="button" class="map-title-seg" data-split-kind="offset" role="radio" aria-checked="false" title="Lệch tâm: hai nửa màn hình cạnh nhau, cùng tâm địa lý; kéo và phóng đồng bộ"><svg class="ico"><use href="#i-split-offset"/></svg>Lệch tâm</button>
       </div>
-      <div class="map-title-progress done" id="titleProgress" role="progressbar" aria-hidden="true" aria-label="Tiến độ tải bản đồ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <p class="esc-hint" id="escHint" hidden>Bấm ESC để thoát</p>
     </header>
 
@@ -535,12 +534,6 @@
   <!-- PANEL CÔNG CỤ BÊN PHẢI (GỘP TRA CỨU / ĐỀ XUẤT / LỚP DỮ LIỆU / CHÚ GIẢI) -->
   <aside class="right-panel" id="rightPanel">
     <button type="button" class="rp-sheet-handle" id="btnSheetHandle" aria-label="Kéo xuống hoặc bấm để đóng bảng"></button>
-
-    <div class="rp-progress" role="status" aria-live="polite" title="Tiến độ nạp dữ liệu lúc mở bản đồ; xong thì tự ẩn">
-      <span class="rp-progress-label" id="progressLabel">Đang nạp dữ liệu</span>
-      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
-      <span id="progressPercent">0%</span>
-    </div>
 
     <div class="rp-body">
       <!-- TAB: LỚP DỮ LIỆU -->

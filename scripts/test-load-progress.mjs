@@ -57,8 +57,10 @@ assert.match(html, /Một số lớp nạp lần đầu có thể mất 30–60 
 assert.match(css, /\.layer-pane-note/);
 assert.match(html, new RegExp(`css/style.css\\?v=${shell}`));
 assert.match(html, new RegExp(`js/app.js\\?v=${shell}`));
-assert.match(css, /\.map-title-progress > i \{[\s\S]*background:\s*var\(--accent-yellow\)/);
-assert.doesNotMatch(css, /\.map-title-progress > i \{[^}]*var\(--tone\)/);
+assert.doesNotMatch(html, /id="titleProgress"/);
+assert.doesNotMatch(html, /id="progressBar"/);
+assert.doesNotMatch(css, /\.map-title-progress/);
+assert.match(read('docs/ui-spec.md'), /không thanh vàng `#titleProgress`/);
 const swCache = /const CACHE = '(qh-hue-[^']+)'/.exec(sw)?.[1];
 assert.ok(swCache, 'sw.js phải khai báo const CACHE');
 assert.equal(swCache, `qh-hue-${shell}`);

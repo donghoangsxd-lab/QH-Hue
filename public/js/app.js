@@ -1566,16 +1566,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!hasSharedCamera()) centerOnCity({ animate: false });
 
   // ---------- Nạp dữ liệu ban đầu ----------
-  const progressBar = document.getElementById('progressBar');
-  const progressPercent = document.getElementById('progressPercent');
-  const progressLabel = document.getElementById('progressLabel');
-  const progressRow = document.querySelector('.rp-progress');
-  const setProgress = (pct, label) => {
-    if (progressBar) progressBar.style.width = `${pct}%`;
-    if (progressPercent) progressPercent.textContent = `${pct}%`;
-    if (progressLabel && label) progressLabel.textContent = label;
-    setBootProgress(pct);
-  };
+  const setProgress = (pct) => { setBootProgress(pct); };
   const swSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (swSecure && 'serviceWorker' in navigator) {
     Promise.resolve(window.__qhSwReady).then(() => navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })).catch(() => {});
@@ -1651,13 +1642,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await heatReady;
     stepDone('heat');
-    setTimeout(() => {
-      if (progressRow) progressRow.style.display = 'none';
-    }, 600);
   } catch (err) {
     console.error("Lỗi khởi tạo dữ liệu bản đồ:", err);
     showToast('Không nạp được dữ liệu bản đồ. Vui lòng tải lại trang.', 'error');
     setBootProgress(100);
-    if (progressRow) progressRow.style.display = 'none';
   }
 });

@@ -398,7 +398,7 @@ export function startTaskProgress(label) {
 }
 
 /**
- * Việc tải có % thật 0–100 (fetch + xử lý + vẽ). Thanh #titleProgress cập nhật theo set().
+ * Việc tải có % thật 0–100 (fetch + xử lý + vẽ). % cuối dòng lớp đọc job này.
  * Khác startTaskProgress (đếm 1 việc xong/hỏng): meter dùng thang 100 để hiện tiến độ giữa chừng.
  */
 export function startLoadMeter(label) {

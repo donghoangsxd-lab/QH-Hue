@@ -359,36 +359,6 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
   color: var(--text-strong);
 }
 
-/* Thanh tiến độ ô ảnh dưới tiêu đề, vàng cho mọi nền. Phần trăm từng lớp vẫn ở .layer-load-pct. */
-.map-title-progress {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 3px;
-  background: rgba(var(--yellow-rgb), 0.28);
-  pointer-events: none;
-  transition: opacity 0.6s ease 0.4s;
-}
-.map-title-progress > i {
-  position: relative;
-  display: block;
-  width: 0;
-  height: 100%;
-  overflow: hidden;
-  background: var(--accent-yellow);
-  box-shadow: 0 0 8px rgba(var(--yellow-rgb), 0.95);
-  transition: width 0.4s ease;
-}
-.map-title-progress > i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
-  animation: title-progress-shine 1.2s linear infinite;
-}
-@keyframes title-progress-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.map-title-progress.done { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .map-title-progress > i::after { animation: none; } }
-
 /* Dưới #mapTitle (cùng mốc --info-top), không đè tiêu đề, không bắt chuột. */
 .data-load-notice {
   position: absolute;
@@ -2083,11 +2053,6 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
   transition: all var(--ease);
 }
 .rp-collapse-btn:hover { color: var(--accent-cyan); background: rgba(255, 255, 255, 0.05); }
-.rp-progress { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-bottom: 1px solid var(--border-color); }
-.rp-progress .progress-bar-bg { flex: 1; }
-.rp-progress-label { flex-shrink: 0; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
-#progressPercent { color: var(--accent-green); font-weight: bold; font-size: var(--fs-sm); min-width: 28px; text-align: right; }
-
 /* DROPDOWN BỘ LỌC ĐỊA BÀN */
 .ward-selector-dropdown {
   width: 100%;
@@ -8959,7 +8924,6 @@ body.project-review.la-page #projectReviewHost {
   }
   .rp-collapse-btn::after { content: none; }
   .rp-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
-  .rp-progress { padding: 2px 8px; }
   #tabLegend, #tabAdd {
     height: auto;
     flex: 1 1 auto;
