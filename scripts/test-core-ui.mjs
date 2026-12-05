@@ -1077,6 +1077,10 @@ assert.match(read('public/js/qh756SddLayer.js'), /QH756_COLORS\[ma\]/);
 }
 assert.match(css, /\.qh756-sw/);
 assert.match(read('docs/ui-spec.md'), /Tab QH756: danh sách phẳng mã loại đất tỉnh/);
+assert.match(read('docs/ui-spec.md'), /từ mức phóng 15 canvas ghi mã loại đất giữa lô/);
+assert.match(read('public/js/qh756SddLayer.js'), /data\/qh756\/labels\.json/);
+assert.match(read('public/js/qh756SddLayer.js'), /qh756-label-canvas/);
+assert.doesNotMatch(read('public/js/qh756SddLayer.js'), /L\.marker/);
 assert.match(read('public/js/mapEngine.js'), /label: 'Loại đất'/);
 assert.doesNotMatch(read('public/js/mapEngine.js'), /metaRow\('Loại đất'/);
 assert.match(read('public/js/mapEngine.js'), /\/ 10000\).toLocaleString\('vi-VN'/);

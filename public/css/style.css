@@ -1664,6 +1664,7 @@ path.sketch-shape.sketch-picked,
 .leaflet-qh756Sdd-pane path.leaflet-interactive {
   -webkit-tap-highlight-color: transparent;
 }
+.qh756-label-canvas { pointer-events: none; }
 .sketch-text-body.sketch-edge { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
 .sketch-text-body.sketch-picked { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
 .sketch-text-editor {
