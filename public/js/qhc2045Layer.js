@@ -38,7 +38,7 @@ import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
-import { qhcTilesOn } from './qhpkTiles.js';
+import { qhcTilesOn, QHC_TILE_SCHEMES } from './qhpkTiles.js';
 import { bindExtraBoundary } from './qhpkTileLayer.js';
 import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
 import { formatPlanArea } from './utils.js';
@@ -1656,7 +1656,20 @@ async function openCenterBrief() {
   document.dispatchEvent(new Event(QHC_CENTER_INFO_EVENT));
 }
 
+function flyCenter() {
+  const s = QHC_TILE_SCHEMES.find(row => row.center);
+  const b = s && s.bbox;
+  const host = planMap?.getContainer()?.offsetParent ? planMap : map;
+  if (!b || b.length < 4 || !host) return;
+  host.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [28, 28], maxZoom: 13 });
+}
+
 export function initQhc2045Layer() {
+  document.getElementById('qhc10Row')?.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-qhc-center-fly]')) return;
+    e.preventDefault();
+    flyCenter();
+  });
   bindExtraBoundary((m, latlng) => {
     if (!qhcTilesOn() || getLevel() !== 'qhc10') return null;
     if (!document.getElementById('chk_qhc10')?.checked) return null;
