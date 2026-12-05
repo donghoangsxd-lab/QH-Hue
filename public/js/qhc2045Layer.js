@@ -21,7 +21,7 @@ import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, atta
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
-import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone } from './tt16Symbols.js';
+import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
 import { noteTrafficLayer } from './trafficWash.js';
 import { BASEMAP_EVENT } from './basemap.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
@@ -485,15 +485,15 @@ function openRoadPopup(f, scale, latlng) {
 const visionZoneName = (f) => data.vision?.cats?.zones?.[f.properties.k] || 'Khác';
 function visionFillStyle(f) {
   const c = washTone(visionColor(visionZoneName(f)));
-  return { color: c, weight: 0.5, opacity: 0.8, fillColor: c, fillOpacity: lotFillAlpha() };
+  return { color: c, weight: 0.5, opacity: 0.8, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 function visionWaterStyle(f) {
   const c = washTone((WATER_KINDS[f.properties.k] || WATER_KINDS[0]).color);
-  return { color: c, weight: 0.4, fillColor: c, fillOpacity: lotFillAlpha() };
+  return { color: c, weight: 0.4, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 function visionGreenStyle() {
   const c = washTone(GREEN_COLOR);
-  return { color: c, weight: 0.4, fillColor: c, fillOpacity: lotFillAlpha() };
+  return { color: c, weight: 0.4, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 
 function restyleLand() {

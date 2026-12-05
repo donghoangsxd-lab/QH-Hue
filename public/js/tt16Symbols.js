@@ -5,9 +5,9 @@
 // Viền theo khung ô ký hiệu: hiện trạng (HT_) mảnh; quy hoạch đợt đầu (QHDD_) dải liền; dài hạn (QHDH_) dải nét đứt.
 import { SAND_COLOR, VISION_LEGEND_GROUPS } from './qhc2045.js';
 import { isLightBasemap } from './basemap.js';
-import { mixWhite, trafficWashOn, washTone, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT } from './trafficWash.js';
+import { mixWhite, trafficWashOn, washTone, washFillOpacity, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT } from './trafficWash.js';
 
-export { mixWhite, trafficWashOn, washTone, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT };
+export { mixWhite, trafficWashOn, washTone, washFillOpacity, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT };
 
 // color: RGB chuẩn AutoCAD của mã ACI; pattern: khóa ô lặp trong TILES
 export const TT16_STYLES = {
@@ -771,7 +771,7 @@ function roadLotStyle(fill) {
     casingOpacity: null,
     fill: true,
     fillColor: color,
-    fillOpacity: lotFillAlpha()
+    fillOpacity: washFillOpacity(lotFillAlpha())
   };
 }
 
@@ -859,8 +859,9 @@ function tileFor(key, wash = false) {
     cv.height = h * r;
     const c = cv.getContext('2d');
     const ink = wash ? mixWhite(s.color) : s.color;
-    // Nền ô = alpha lúc slider 100%. Slider nhân cả ô (nền và nét) qua fillOpacity = lotOpacity.
-    c.fillStyle = hexToRgba(ink, LOT_FILL_FULL);
+    // Nền ô thường = alpha lúc slider 100%; slider nhân tiếp qua fillOpacity.
+    // Ô wash để đục: alpha nằm hết ở washFillOpacity, kẻo nhân đôi với alpha sẵn trong ô.
+    c.fillStyle = hexToRgba(ink, wash ? 1 : LOT_FILL_FULL);
     c.fillRect(0, 0, cv.width, cv.height);
     c.scale((w * r) / t.w, (h * r) / t.h);
     c.strokeStyle = c.fillStyle = ink;
@@ -934,7 +935,7 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
     opacity: 0.95,
     ...frameStyle(layer, scenario, approved, light),
     fillColor: pattern || (wash ? mixWhite(paint) : paint),
-    fillOpacity: pattern ? lotOpacity : lotFillAlpha()
+    fillOpacity: wash ? washFillOpacity(lotFillAlpha()) : (pattern ? lotOpacity : lotFillAlpha())
   };
 }
 
@@ -1049,7 +1050,7 @@ export function landLabel(layerName) {
 
 export function landPolylineStyle(layerName) {
   const color = washTone(landColor(layerName) || '#94a3b8');
-  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: lotFillAlpha() };
+  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 
 // Lô hạ tầng nhập khớp thủ công: layer "<tên> → <mã loại>" (cadImportUi), mã cấp đô thị thêm _DT

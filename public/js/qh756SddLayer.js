@@ -5,7 +5,7 @@ import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
-import { getLotOpacity, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, washTone } from './tt16Symbols.js';
+import { getLotOpacity, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, washTone, washFillOpacity } from './tt16Symbols.js';
 import { analyzeParcelZones, parcelZonesHtml, planPlace } from './planLandStats.js';
 import { escapeHtml } from './utils.js';
 import {
@@ -170,7 +170,7 @@ function styleOf(f) {
     weight: 0.4,
     opacity: 0.7,
     fillColor: c,
-    fillOpacity: fillOf()
+    fillOpacity: washFillOpacity(fillOf())
   };
 }
 

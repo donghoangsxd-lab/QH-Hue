@@ -202,7 +202,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261205k');
+assert.equal(shellV, '20261205l');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
 assert.match(sw, /150 \* 1024 \* 1024/);

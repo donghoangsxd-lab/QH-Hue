@@ -1,5 +1,8 @@
 // Khi một lớp giao thông đang bật, tô và viền lô sử dụng đất pha trắng.
-// Giữ nguyên fillOpacity: ảnh nền không lộ thêm. Chú giải không đi qua washTone.
+// Chú giải không đi qua washTone / washFillOpacity.
+// Alpha gốc của lô quy hoạch thường chỉ 0,40 (slider 50% × 0,80). Pha trắng trên alpha đó
+// bị ảnh vệ tinh kéo xám, nhìn như tăng trong suốt. washFillOpacity thu phần lộ nền
+// theo (1 - TRAFFIC_LAND_WASH)² để lô đặc, màu pastel, nền không lộ thêm.
 
 /** 0 = màu gốc, 1 = trắng. Sửa một chỗ này để đổi độ nhạt. */
 export const TRAFFIC_LAND_WASH = 0.55;
@@ -28,6 +31,14 @@ export function mixWhite(hex, ratio = TRAFFIC_LAND_WASH) {
 export function washTone(hex) {
   if (!active || typeof hex !== 'string') return hex;
   return mixWhite(hex);
+}
+
+/** Alpha tô khi đang pha trắng. Tắt giao thông thì trả đúng alpha gốc. */
+export function washFillOpacity(alpha) {
+  const a = Math.min(1, Math.max(0, Number(alpha) || 0));
+  if (!active) return a;
+  const leak = 1 - TRAFFIC_LAND_WASH;
+  return 1 - (1 - a) * leak * leak;
 }
 
 function publish() {
