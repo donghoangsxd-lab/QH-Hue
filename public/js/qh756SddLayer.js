@@ -8,9 +8,19 @@ import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
 import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
 import { analyzeParcelZones, parcelZonesHtml, planPlace } from './planLandStats.js';
 import { escapeHtml } from './utils.js';
+import {
+  QH756_LABEL_FONT_PX,
+  QH756_LABEL_MIN_ZOOM,
+  decodeQh756Labels,
+  indexQh756Labels,
+  labelsInView,
+  placeQh756Labels
+} from './qh756Labels.js';
 
 const DATA_URL = 'data/qh756/sdd.json';
+const LABEL_URL = 'data/qh756/labels.json';
 const PANE = 'qh756SddPane';
+const LABEL_PANE = 'qh756LabelPane';
 const $ = (id) => document.getElementById(id);
 
 /**
@@ -95,7 +105,12 @@ let fc = null;
 let loadPromise = null;
 /** map → GeoJSON layer (chia đôi: mỗi nửa một lớp). */
 const drawn = new Map();
+/** map → canvas nhãn mã loại đất, cùng nhịp bật/tắt với lớp tô. */
+const labelDrawn = new Map();
+let labelIndex = null;
+let labelPromise = null;
 let applying = false;
+const textWidth = new Map();
 
 function ensurePane(m) {
   if (!m.getPane(PANE)) {
@@ -254,6 +269,107 @@ function clearDrawn() {
     if (m.hasLayer(layer)) m.removeLayer(layer);
   });
   drawn.clear();
+  labelDrawn.forEach((layer, m) => {
+    if (m.hasLayer(layer)) m.removeLayer(layer);
+  });
+  labelDrawn.clear();
+}
+
+function ensureLabelPane(m) {
+  if (m.getPane(LABEL_PANE)) return;
+  const pane = m.createPane(LABEL_PANE);
+  pane.style.zIndex = '409';
+  pane.style.pointerEvents = 'none';
+}
+
+function widthOf(ctx, ma) {
+  let w = textWidth.get(ma);
+  if (w == null) {
+    w = ctx.measureText(ma).width;
+    if (!(w > 0)) w = ma.length * 7.2;
+    textWidth.set(ma, w);
+  }
+  return w;
+}
+
+let LabelCanvas = null;
+function labelCanvasClass() {
+  if (LabelCanvas) return LabelCanvas;
+  LabelCanvas = L.Layer.extend({
+    onAdd(host) {
+      ensureLabelPane(host);
+      const canvas = document.createElement('canvas');
+      canvas.className = 'qh756-label-canvas';
+      canvas.style.pointerEvents = 'none';
+      host.getPane(LABEL_PANE).appendChild(canvas);
+      this._canvas = canvas;
+      this._ctx = canvas.getContext('2d');
+      host.on('move zoomend viewreset resize moveend', this._schedule, this);
+      this._schedule();
+    },
+    onRemove(host) {
+      host.off('move zoomend viewreset resize moveend', this._schedule, this);
+      if (this._raf) cancelAnimationFrame(this._raf);
+      this._raf = 0;
+      this._canvas?.remove();
+      this._canvas = null;
+      this._ctx = null;
+    },
+    _schedule() {
+      if (!this._map || this._map._animatingZoom) return;
+      if (this._raf) return;
+      this._raf = requestAnimationFrame(() => {
+        this._raf = 0;
+        this._draw();
+      });
+    },
+    _draw() {
+      const host = this._map;
+      const canvas = this._canvas;
+      const ctx = this._ctx;
+      if (!host || !canvas || !ctx) return;
+      const size = host.getSize();
+      const origin = host.containerPointToLayerPoint([0, 0]);
+      L.DomUtil.setPosition(canvas, origin);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(size.x));
+      const h = Math.max(1, Math.round(size.y));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (!labelIndex || host.getZoom() < QH756_LABEL_MIN_ZOOM) return;
+      const b = host.getBounds().pad(0.05);
+      const view = { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() };
+      ctx.font = `600 ${QH756_LABEL_FONT_PX}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = '#111111';
+      const placed = placeQh756Labels(labelsInView(labelIndex, view), {
+        zoom: host.getZoom(),
+        minZoom: QH756_LABEL_MIN_ZOOM,
+        fontPx: QH756_LABEL_FONT_PX,
+        view,
+        project: (lat, lng) => {
+          const p = host.latLngToLayerPoint([lat, lng]);
+          return { x: p.x - origin.x, y: p.y - origin.y };
+        },
+        measure: (ma) => widthOf(ctx, ma)
+      });
+      for (let i = 0; i < placed.length; i++) {
+        const lb = placed[i];
+        ctx.strokeText(lb.ma, lb.x, lb.y);
+        ctx.fillText(lb.ma, lb.x, lb.y);
+      }
+    }
+  });
+  return LabelCanvas;
 }
 
 function paintOn(host) {
@@ -275,6 +391,29 @@ function paintOn(host) {
   });
   layer.addTo(host);
   drawn.set(host, layer);
+  if (!labelIndex) return;
+  const labels = new (labelCanvasClass())();
+  labels.addTo(host);
+  labelDrawn.set(host, labels);
+}
+
+function loadLabels() {
+  if (labelIndex) return Promise.resolve(labelIndex);
+  if (labelPromise) return labelPromise;
+  labelPromise = fetch(withAssetVersion(LABEL_URL))
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then((doc) => {
+      labelIndex = indexQh756Labels(decodeQh756Labels(doc));
+      return labelIndex;
+    })
+    .catch((err) => {
+      labelPromise = null;
+      throw err;
+    });
+  return labelPromise;
 }
 
 function load() {
@@ -308,14 +447,26 @@ function targetMaps() {
   return host ? [host] : [];
 }
 
+let syncGen = 0;
+
 async function sync() {
+  const gen = ++syncGen;
   clearDrawn();
-  const maps = targetMaps();
-  if (!maps.length) return;
+  if (!targetMaps().length) return;
   try {
-    await load();
-    maps.forEach(paintOn);
+    await Promise.all([
+      load(),
+      loadLabels().catch((err) => {
+        console.warn('QH756 nhãn', err);
+        return null;
+      })
+    ]);
+    // Lần sync mới hơn (tắt lớp, đổi cấp) đã chạy trong lúc tải: không vẽ đè.
+    if (gen !== syncGen) return;
+    clearDrawn();
+    targetMaps().forEach(paintOn);
   } catch (err) {
+    if (gen !== syncGen) return;
     console.warn('QH756 SDD', err);
     clearDrawn();
   }
