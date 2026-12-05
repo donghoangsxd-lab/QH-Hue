@@ -2537,6 +2537,7 @@ function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}
   scheduleSave();
   syncAdminBrowseClass();
   if (id === 'hanhchinh' && !keepCamera) requestAnimationFrame(() => centerOnCity({ animate: false }));
+  if (prevAxis !== id) document.dispatchEvent(new CustomEvent('qh:axis-shown', { detail: { id } }));
 }
 
 function paintMatrix() {

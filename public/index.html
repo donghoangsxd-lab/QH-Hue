@@ -45,7 +45,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261205c">
+  <link rel="stylesheet" href="css/style.css?v=20261205d">
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -1041,9 +1041,9 @@
           </div>
         </div>
         <div class="layer-row lot-opacity-row">
-          <label for="lotOpacity" title="Độ trong suốt phần tô màu / hoa văn của mọi lô đất và lô công trình (hiện trạng, quy hoạch, thẩm định). Viền lô giữ nguyên; kéo về 0% chỉ còn viền. Trên trục A: điều khiển nền tô phân loại đô thị / phường·xã."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Độ trong suốt</label>
-          <input type="range" id="lotOpacity" class="opacity-slider" min="0" max="100" step="5" value="100" aria-label="Độ trong suốt">
-          <button type="button" class="lot-opacity-value" id="lotOpacityValue" title="Bấm để trả về mặc định (100%)">100%</button>
+          <label for="lotOpacity" title="Độ trong suốt phần tô lô quy hoạch. 100% = alpha 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn cùng tỉ lệ. QH 756: 100% = tô đặc. Trên trục A: nền phân loại đô thị / phường·xã."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Độ trong suốt</label>
+          <input type="range" id="lotOpacity" class="opacity-slider" min="0" max="100" step="5" value="50" aria-label="Độ trong suốt">
+          <button type="button" class="lot-opacity-value" id="lotOpacityValue" title="Bấm để trả về mặc định của lớp đang mở">50%</button>
         </div>
         </div>
       </div>
@@ -2328,7 +2328,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261205c';
+      var purge = '20261205d';
       if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
@@ -2359,6 +2359,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261205c"></script>
+  <script type="module" src="./js/app.js?v=20261205d"></script>
 </body>
 </html>
