@@ -1,14 +1,14 @@
 // Nhãn mã loại đất QH756: polylabel nằm trong lô, canvas chỉ vẽ từ zoom 15, bỏ lô quá nhỏ và nhãn đè nhau.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pointInGeometry, poleOfInaccessibilityLngLat } from './build-qh756-labels.mjs';
+import { countLabelMismatches, pointInGeometry, poleOfInaccessibilityLngLat } from './build-qh756-labels.mjs';
 import {
   QH756_LABEL_MIN_ZOOM,
+  QH756_ROAD_MIN_DEPTH_M,
   decodeQh756Labels,
   metersPerPixel,
   placeQh756Labels
 } from '../public/js/qh756Labels.js';
-
 const layerSrc = fs.readFileSync(new URL('../public/js/qh756SddLayer.js', import.meta.url), 'utf8');
 assert.match(layerSrc, /data\/qh756\/labels\.json/);
 assert.match(layerSrc, /getContext\('2d'\)/);
@@ -98,46 +98,31 @@ const at16 = placeQh756Labels(labels, { zoom: 16, view, project, measure });
 const codes = at16.map((p) => p.ma).sort();
 assert.deepEqual(codes, ['LUA', 'TMD'], 'lô nhỏ bị bỏ; hai nhãn sát nhau chỉ giữ lô sâu hơn');
 assert.ok(at16.every((p) => p.ma === p.ma.toUpperCase()));
+const px = 200000;
+const leftOf = placeQh756Labels([
+  { ma: 'ODT', lat: 16.5, lng: 107.5, depthM: deep + 20 },
+  { ma: 'NTD', lat: 16.5, lng: 107.5 - 18 / px, depthM: deep }
+], { zoom: 16, view, project, measure });
+assert.deepEqual(leftOf.map((p) => p.ma), ['ODT'], 'nhãn bên trái không được đè lên nhãn đã vẽ');
+const roads = placeQh756Labels([
+  { ma: 'DGT', lat: 16.55, lng: 107.55, depthM: QH756_ROAD_MIN_DEPTH_M - 10 },
+  { ma: 'DGT', lat: 16.56, lng: 107.56, depthM: QH756_ROAD_MIN_DEPTH_M + 30 }
+], { zoom: 18, view, project, measure });
+assert.deepEqual(roads.map((p) => p.ma), ['DGT']);
+assert.equal(roads.length, 1);
 
 const doc = JSON.parse(fs.readFileSync(new URL('../public/data/qh756/labels.json', import.meta.url), 'utf8'));
 assert.equal(doc.z, QH756_LABEL_MIN_ZOOM);
 assert.ok(doc.codes.length >= 15);
 const decoded = decodeQh756Labels(doc);
-assert.ok(decoded.length >= 12000, `số nhãn ${decoded.length}`);
+assert.ok(decoded.length >= 6000, `số nhãn ${decoded.length}`);
 assert.ok(fs.statSync(new URL('../public/data/qh756/labels.json', import.meta.url)).size < 1_500_000);
 const fc = JSON.parse(fs.readFileSync(new URL('../public/data/qh756/sdd.json', import.meta.url), 'utf8'));
 const feats = fc.features || [];
 assert.ok(decoded.length <= feats.length);
-const boxes = feats.map((f) => {
-  const g = f.geometry;
-  const polys = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const poly of polys) {
-    for (const c of poly[0] || []) {
-      if (c[0] < minX) minX = c[0];
-      if (c[1] < minY) minY = c[1];
-      if (c[0] > maxX) maxX = c[0];
-      if (c[1] > maxY) maxY = c[1];
-    }
-  }
-  return { minX, minY, maxX, maxY, geometry: g };
-});
-const step = Math.max(1, Math.floor(decoded.length / 40));
-let checked = 0;
-for (let i = 0; i < decoded.length; i += step) {
-  const lb = decoded[i];
-  let inside = false;
-  for (let k = 0; k < boxes.length; k++) {
-    const b = boxes[k];
-    if (lb.lng < b.minX || lb.lng > b.maxX || lb.lat < b.minY || lb.lat > b.maxY) continue;
-    if (pointInGeometry(lb.lng, lb.lat, b.geometry)) { inside = true; break; }
-  }
-  assert.ok(inside, `nhãn ${i} mã ${lb.ma} nằm ngoài mọi lô`);
-  checked += 1;
-}
-assert.ok(checked >= 40);
+const mismatches = countLabelMismatches(decoded, feats);
+assert.equal(mismatches, 0);
+const thinRoads = decoded.filter((lb) => lb.ma === 'DGT' && lb.depthM < QH756_ROAD_MIN_DEPTH_M);
+assert.equal(thinRoads.length, 0);
 
-console.log(JSON.stringify({ ok: true, labels: decoded.length, checked, minZoom: QH756_LABEL_MIN_ZOOM }));
+console.log(JSON.stringify({ ok: true, labels: decoded.length, mismatches, minZoom: QH756_LABEL_MIN_ZOOM }));

@@ -3,6 +3,11 @@
 
 export const QH756_LABEL_MIN_ZOOM = 15;
 export const QH756_LABEL_FONT_PX = 12;
+/** Đệm mỗi phía quanh bề rộng chữ đo được, kể halo, để hai mã không dính thành một chuỗi. */
+export const QH756_LABEL_PAD_PX = 4;
+/** Đất giao thông vẽ cam. Chỉ ghi mã khi phần nhìn thấy đủ rộng, không đặt chữ lên mặt đường. */
+export const QH756_ROAD_CODES = new Set(['DGT']);
+export const QH756_ROAD_MIN_DEPTH_M = 80;
 
 const CELL_DEG = 0.02;
 
@@ -67,9 +72,8 @@ export function labelsInView(index, view) {
   return out;
 }
 
-function overlaps(a, b, gap) {
-  return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x
-    && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+function overlaps(a, b) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 /**
@@ -85,7 +89,7 @@ export function placeQh756Labels(labels, opts) {
   const project = opts.project;
   const measure = opts.measure;
   const fontPx = opts.fontPx ?? QH756_LABEL_FONT_PX;
-  const gap = opts.gap ?? 3;
+  const pad = opts.pad ?? QH756_LABEL_PAD_PX;
   const cand = [];
   for (let i = 0; i < labels.length; i++) {
     const lb = labels[i];
@@ -96,19 +100,22 @@ export function placeQh756Labels(labels, opts) {
   const placed = [];
   for (let i = 0; i < cand.length; i++) {
     const lb = cand[i];
+    if (QH756_ROAD_CODES.has(lb.ma) && !(lb.depthM >= QH756_ROAD_MIN_DEPTH_M)) continue;
     const p = project(lb.lat, lb.lng);
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-    const w = measure(lb.ma);
-    if (!(w > 0)) continue;
+    const textW = measure(lb.ma);
+    if (!(textW > 0)) continue;
     const dia = (lb.depthM * 2) / metersPerPixel(lb.lat, zoom);
-    if (dia < w || dia < fontPx) continue;
-    const box = { x: p.x - w / 2, y: p.y - fontPx / 2, w, h: fontPx };
+    if (dia < textW || dia < fontPx) continue;
+    const w = textW + pad * 2;
+    const h = fontPx + pad * 2;
+    const box = { left: p.x - w / 2, top: p.y - h / 2, right: p.x + w / 2, bottom: p.y + h / 2 };
     let clash = false;
     for (let j = 0; j < placed.length; j++) {
-      if (overlaps(box, placed[j], gap)) { clash = true; break; }
+      if (overlaps(box, placed[j])) { clash = true; break; }
     }
     if (clash) continue;
-    placed.push({ ma: lb.ma, x: p.x, y: p.y, w, h: fontPx });
+    placed.push({ ma: lb.ma, x: p.x, y: p.y, w, h: fontPx, ...box });
   }
   return placed;
 }
