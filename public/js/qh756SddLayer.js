@@ -5,7 +5,7 @@ import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
-import { getLotOpacity, LOT_OPACITY_EVENT } from './tt16Symbols.js';
+import { getLotOpacity, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, washTone, washFillOpacity } from './tt16Symbols.js';
 import { analyzeParcelZones, parcelZonesHtml, planPlace } from './planLandStats.js';
 import { escapeHtml } from './utils.js';
 import {
@@ -164,13 +164,13 @@ function fillOf() {
 }
 
 function styleOf(f) {
-  const c = colorOf(f.properties?.ma);
+  const c = washTone(colorOf(f.properties?.ma));
   return {
-    color: '#334155',
+    color: washTone('#334155'),
     weight: 0.4,
     opacity: 0.7,
     fillColor: c,
-    fillOpacity: fillOf()
+    fillOpacity: washFillOpacity(fillOf())
   };
 }
 
@@ -486,5 +486,6 @@ export function initQh756SddLayer() {
   document.addEventListener(LEVEL_EVENT, () => { sync(); });
   onSplitPair(() => { sync(); });
   window.addEventListener(LOT_OPACITY_EVENT, restyleFill);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyleFill);
   if (tabWanted() || (isLevelPair() && (mapsForLevel('qh756') || []).length)) sync();
 }

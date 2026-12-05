@@ -9,6 +9,7 @@ import { URBANS_VISION } from './urbanVision.js';
 import { CORE_AREAS, GENERAL_PLANS, planLevelOf, planProjectOf } from './generalPlan.js';
 import { namesOfProject } from './projectNames.js';
 import { isSchemeArchived } from './schemeValidity.js';
+import { replaceTrafficLayers, setTrafficFlag } from './trafficWash.js';
 
 export const AXES = [
   { id: 'hanhchinh', label: 'A. Hệ thống đô thị, nông thôn' },
@@ -303,6 +304,7 @@ const GT_FALLBACK = [
 
 let layers = [];
 const visible = new Set();
+let trafficIds = new Set();
 let areaFilter = null;
 let areaSource = null;
 let axis = 'quyhoach';
@@ -328,8 +330,23 @@ export function browseState() {
   return { axis, sector: sectorId, level: facetLevel };
 }
 
+function syncTrafficIndex() {
+  trafficIds = new Set();
+  const on = [];
+  for (const layer of layers) {
+    if (layer.sector !== 'giao-thong') continue;
+    trafficIds.add(layer.id);
+    if (visible.has(layer.id)) on.push(layer.id);
+  }
+  replaceTrafficLayers(on);
+}
+
 export function setLayerFlag(id, on) {
-  if (on) visible.add(id); else visible.delete(id);
+  const next = !!on;
+  const was = visible.has(id);
+  if (next) visible.add(id);
+  else visible.delete(id);
+  if (was !== next && trafficIds.has(id)) setTrafficFlag(id, next);
 }
 
 // Phạm vi TP hoặc chưa chọn: mọi lớp. Phạm vi hẹp hơn: đúng nút đó, cộng lớp gắn TP.
@@ -433,6 +450,7 @@ export function replaceLayers(list, source) {
   const ids = new Set(layers.map(l => l.id));
   [...visible].forEach(id => { if (!ids.has(id)) visible.delete(id); });
   catalogFrom = source || catalogFrom;
+  syncTrafficIndex();
   emit('catalog');
 }
 

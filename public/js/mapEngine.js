@@ -15,7 +15,7 @@ import { showCsdProof, clearCsdProof } from './csdProof.js';
 import { computeServiceArea, computeAccessRoutes } from './serviceArea.js';
 import { startFlowAnimation } from './flowAnimation.js';
 import { clipPathAtParcel, accessLabelAnchor } from './accessRouteGeom.js';
-import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
+import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
 import { initLegendPanel } from './legendPanel.js';
 import { addIslandFlags } from './islandFlags.js';
 import { attachBasemap, BASEMAP_EVENT, MAP_MAX_ZOOM, geeTileOpts } from './basemap.js';
@@ -298,6 +298,7 @@ export function initMap() {
   document.addEventListener(LEVEL_EVENT, () => syncWardBoundaryPaint());
   initLegendPanel();
   window.addEventListener(LOT_OPACITY_EVENT, () => { redrawParcels(); redrawLands(); });
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => { redrawParcels(); redrawLands(); });
   window.addEventListener(BASEMAP_EVENT, () => { redrawParcels(); redrawLands(); });
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, () => {
     try { leftRenderer.refreshPoints(); } catch (e) { /* chưa sẵn */ }
