@@ -21,7 +21,11 @@ let bootFinished = false;
 const LABEL = {
   plan: 'Tải dữ liệu quy hoạch lần đầu…',
   qhpk: 'Tải lô QHPK 1/2.000 lần đầu…',
-  both: 'Tải dữ liệu quy hoạch và lô QHPK…'
+  both: 'Tải dữ liệu quy hoạch và lô QHPK…',
+  qhc: 'Tải lô QHC 1/10.000 lần đầu…',
+  planQhc: 'Tải dữ liệu quy hoạch và lô QHC 1/10.000…',
+  lots: 'Tải lô QHC 1/10.000 và QHPK…',
+  all: 'Tải dữ liệu quy hoạch và lô QHC, QHPK…'
 };
 
 export function isDataLoadUrl(raw, method = 'GET') {
@@ -75,7 +79,7 @@ export function shouldShowNotice({
 
 export function waveIsHeavy({ boot = false, phases = [], count = 0, bytes = 0 } = {}) {
   const list = Array.isArray(phases) ? phases : [];
-  if (boot || list.includes('plan') || list.includes('qhpk')) return true;
+  if (boot || list.includes('plan') || list.includes('qhpk') || list.includes('qhc')) return true;
   return count >= HEAVY_UNITS || bytes >= HEAVY_BYTES;
 }
 
@@ -84,13 +88,23 @@ export function phaseOf(raw, { bootFinished: done = false } = {}) {
   let path = '';
   try { path = new URL(String(raw || ''), 'https://qh-hue.local').pathname; } catch (e) { return ''; }
   if (/\/qhpk-pilot\/[^/]+\.pmtiles$/i.test(path)) return 'qhpk';
+  if (/\/qhc10-tiles\/[^/]+\.pmtiles$/i.test(path)) return 'qhc';
   if (!done) return 'plan';
   return '';
 }
 
 export function noticeLabel(openPhases, etaSec) {
   const phases = new Set(openPhases || []);
-  const key = phases.has('plan') && phases.has('qhpk') ? 'both' : phases.has('qhpk') ? 'qhpk' : 'plan';
+  const hasPlan = phases.has('plan');
+  const hasQhpk = phases.has('qhpk');
+  const hasQhc = phases.has('qhc');
+  const key = hasPlan && hasQhpk && hasQhc ? 'all'
+    : hasPlan && hasQhpk ? 'both'
+      : hasPlan && hasQhc ? 'planQhc'
+        : hasQhpk && hasQhc ? 'lots'
+          : hasQhc ? 'qhc'
+            : hasQhpk ? 'qhpk'
+              : 'plan';
   let text = LABEL[key];
   const sec = Math.round(Number(etaSec));
   if (sec >= 1 && sec <= 180) text = `${text.replace(/…$/, '')} · còn khoảng ${sec} giây`;

@@ -7,13 +7,14 @@ import { planMap } from './planMap.js';
 import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
 import { state } from './state.js';
 import { lotMissingStampAttrs } from './landStamp.js';
-import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
+import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
-  QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn
+  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn, tileRootOf
 } from './qhpkTiles.js';
+import { qhcLandStageOn } from './qhc2045.js';
 import { realRuns, tileBuffer } from './qhpkTileOutline.js';
 
 const LIBS = {
@@ -31,8 +32,10 @@ const readies = new Map();
 let libsP = null;
 let clickBusy = false;
 
-function archiveUrl(slug) {
-  const u = new URL(`data/qhpk-pilot/${slug}.pmtiles`, document.baseURI);
+function archiveUrl(scheme) {
+  const slug = scheme && scheme.slug ? scheme.slug : scheme;
+  const root = tileRootOf(scheme && scheme.slug ? scheme : null);
+  const u = new URL(`data/${root}/${slug}.pmtiles`, document.baseURI);
   u.searchParams.set('v', SHELL_V);
   return u.href;
 }
@@ -85,18 +88,24 @@ function byteSource(url) {
   };
 }
 
-function ensureReady(slug) {
-  let ready = readies.get(slug);
+function readyKey(scheme) {
+  const slug = scheme && scheme.slug ? scheme.slug : scheme;
+  return `${tileRootOf(scheme && scheme.slug ? scheme : null)}/${slug}`;
+}
+
+function ensureReady(scheme) {
+  const key = readyKey(scheme);
+  let ready = readies.get(key);
   if (!ready) {
     ready = loadLibs().then((libs) => ({
       ...libs,
-      archive: new libs.PMTiles(byteSource(archiveUrl(slug)))
+      archive: new libs.PMTiles(byteSource(archiveUrl(scheme)))
     }));
     ready.catch((err) => {
-      console.warn(`Không mở được PMTiles ${slug}:`, err);
-      readies.delete(slug);
+      console.warn(`Không mở được PMTiles ${key}:`, err);
+      readies.delete(key);
     });
-    readies.set(slug, ready);
+    readies.set(key, ready);
   }
   return ready;
 }
@@ -112,8 +121,8 @@ function ringBox(rings) {
   return b;
 }
 
-function loadTile(slug, z, x, y) {
-  const bag = cacheOf(slug);
+function loadTile(scheme, z, x, y) {
+  const bag = cacheOf(readyKey(scheme));
   const key = `${z}/${x}/${y}`;
   let p = bag.get(key);
   if (p) {
@@ -121,7 +130,7 @@ function loadTile(slug, z, x, y) {
     bag.set(key, p);
     return p;
   }
-  p = ensureReady(slug).then(async ({ archive, VectorTile, Pbf }) => {
+  p = ensureReady(scheme).then(async ({ archive, VectorTile, Pbf }) => {
     const res = await archive.getZxy(z, x, y);
     if (!res || !res.data) return [];
     const layer = new VectorTile(new Pbf(new Uint8Array(res.data))).layers[QHPK_TILE_LAYER];
@@ -159,8 +168,28 @@ function ordered(feats) {
   return feats.slice().sort((a, b) => lotRank(a) - lotRank(b) || bboxArea(b) - bboxArea(a));
 }
 
+function stageOf(ft) {
+  return /^S([012])$/.exec(String(ft && ft.props && ft.props.ph || ''));
+}
+
+export function lotTileVisible(ft) {
+  const stage = stageOf(ft);
+  if (!stage) return true;
+  return qhcLandStageOn(Number(stage[1]));
+}
+
 function styleOf(ft, detailed) {
   const p = ft.props || {};
+  const stage = stageOf(ft);
+  if (stage) {
+    if (!qhcLandStageOn(Number(stage[1]))) return null;
+    const layer = ['HT', 'QHDD', 'QHDH'][Number(stage[1])];
+    const key = String(p.l || '');
+    const known = key && TT16_STYLES[key] ? key : '';
+    return tt16SymbolStyle(known || null, p.c || null, layer, {
+      scenario: 'QH', detailed, name: String(p.n || '')
+    });
+  }
   return landParcelStyle(String(p.l || ''), {
     detailed,
     phase: p.ph === 'HT' ? 'HT' : 'QH',
@@ -197,6 +226,7 @@ function hitAt(feats, src, cssW, cssH, oxCss, oyCss) {
   const list = ordered(feats);
   for (let i = list.length - 1; i >= 0; i -= 1) {
     const ft = list[i];
+    if (!lotTileVisible(ft)) continue;
     const b = ft.bbox;
     if (tx < b[0] || tx > b[2] || ty < b[1] || ty > b[3]) continue;
     let n = 0;
@@ -250,8 +280,10 @@ function drawOne(ctx, ft, src, size, detailed, gaps, flat) {
   };
   const b = ft.bbox;
   if (b[2] < view.minx || b[0] > view.maxx || b[3] < view.miny || b[1] > view.maxy) return;
+  if (!lotTileVisible(ft)) return;
   const ext = ft.extent || 4096;
   const style = styleOf(ft, detailed && !flat);
+  if (!style) return;
   ctx.beginPath();
   ft.rings.forEach((ring) => {
     if (ring.length < 3) return;
@@ -325,7 +357,7 @@ const QhpkGrid = L.GridLayer.extend({
     const src = sourceOf(coords);
     const m = this._map;
     const scheme = this.options.scheme;
-    loadTile(scheme.slug, src.z, src.x, src.y).then((feats) => {
+    loadTile(scheme, src.z, src.x, src.y).then((feats) => {
       canvas._qhpkFeats = feats;
       canvas._qhpkSrc = src;
       if (m) schedulePointer(m);
@@ -374,12 +406,14 @@ function aboveTiles(ev) {
   if (!pane || pane.classList.contains('leaflet-qhpkTile-pane')) return false;
   // Nét ranh QHPK nằm trên lô (z 442) nhưng không được nuốt click — hit-test tự xử lý.
   if (pane.classList.contains('leaflet-projectOutline-pane')) return false;
+  if (pane.classList.contains('leaflet-qhcWashPane-pane')) return false;
   const z = parseInt(getComputedStyle(pane).zIndex, 10) || 0;
   return z > Number(PANE_Z);
 }
 
 let boundaryAt = null;
 let boundaryOpen = null;
+let extraBoundary = null;
 
 /** projectLayer đăng ký: at(map, latlng) → { label, project } | null; open(hit) mở info đồ án. */
 export function bindQhpkBoundary(handlers) {
@@ -387,9 +421,20 @@ export function bindQhpkBoundary(handlers) {
   boundaryOpen = handlers && handlers.open ? handlers.open : null;
 }
 
+/** Ranh không nằm trong danh sách đồ án (đô thị trung tâm). at → { label, open } | null. */
+export function bindExtraBoundary(fn) {
+  extraBoundary = typeof fn === 'function' ? fn : null;
+}
+
 function lineAt(m, ev) {
-  if (!boundaryAt) return null;
-  try { return boundaryAt(m, m.mouseEventToLatLng(ev)); }
+  let hit = null;
+  if (boundaryAt) {
+    try { hit = boundaryAt(m, m.mouseEventToLatLng(ev)); }
+    catch { hit = null; }
+  }
+  if (hit) return hit;
+  if (!extraBoundary) return null;
+  try { return extraBoundary(m, m.mouseEventToLatLng(ev)); }
   catch { return null; }
 }
 
@@ -650,7 +695,8 @@ function bindPointer(m) {
     if (line) {
       ev.stopPropagation();
       ev.preventDefault();
-      if (boundaryOpen) boundaryOpen(line);
+      if (typeof line.open === 'function') line.open();
+      else if (boundaryOpen) boundaryOpen(line);
       return;
     }
     if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
@@ -668,6 +714,11 @@ function bindPointer(m) {
     clickBusy = true;
     m._qhpkHit = hit;
     paintHover(m);
+    if (hit.scheme && hit.scheme.center) {
+      import('./qhc2045Layer.js').then((mod) => mod.openQhcCenterLot(hit.props.i, m, leafletClick(m, ev)))
+        .finally(() => { clickBusy = false; });
+      return;
+    }
     ensureCachedLot(hit.scheme.name, hit.props.i).then((lot) => {
       if (lot && m._qhpkHit && String(m._qhpkHit.props?.i) === String(hit.props?.i)) paintHover(m);
       if (lot) openProjectLotAt(lot, m, leafletClick(m, ev));
@@ -697,7 +748,8 @@ export async function attachQhpkPrintLots(m) {
   if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_DETAIL_Z) return null;
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
-  const schemes = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
+  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES]
+    .filter(s => !s.center && projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
   if (!schemes.length) return null;
   const group = L.featureGroup();
   const detailed = tt16Detailed(m.getZoom());
@@ -787,6 +839,7 @@ function restyle() {
 
 export function initQhpkTileLayer() {
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
+  document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, restyle);
   window.addEventListener(BASEMAP_EVENT, restyle);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, restyle);

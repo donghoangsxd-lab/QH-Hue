@@ -17,6 +17,7 @@ Thumbs.db
 /public/data/gba/*.pmtiles
 # Bản sao QHPK để build PMTiles. Nặng (~45 MB); script --all tải lại từ GCS. Không commit.
 /data/qhpk-pilot/
+/data/qhc10-src/
 /public/docs/*.pdf
 .vercel
 .env*

@@ -17,7 +17,7 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
-import { isQhpkTileFile, qhpkTileLotsDefault, qhpkTilesLazy, qhpkTilesOn } from './qhpkTiles.js';
+import { isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault, qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -65,11 +65,10 @@ export function qhpkBoundaryOnly() {
 }
 
 function qhpkTilesDrawn(name) {
-  if (isLevelPair() || getLevel() !== 'qhpk' || !state.showProjects || state.focusedProject) return false;
-  if (!qhpkTileLotsDefault(name)) return false;
-  if (isSchemeArchived(name)) return false;
-  if (isLayerHidden(name, 'ranh-gioi')) return false;
-  return true;
+  if (isLevelPair() || state.focusedProject || isSchemeArchived(name) || isLayerHidden(name, 'ranh-gioi')) return false;
+  if (getLevel() === 'qhpk' && state.showProjects && qhpkTileLotsDefault(name)) return true;
+  if (getLevel() === 'qhc10' && qhcTileLotsDefault(name)) return true;
+  return false;
 }
 
 /** Lô đang vẽ. QHPK lazy: mọi đồ án có tile, trừ đồ án đã bỏ tick. Info chỉ đồ án đang xem. */
@@ -143,6 +142,7 @@ export function projectLotsDrawn(name) {
     if (level === 'qhc10' || level === 'qhct' || level === 'qhpk') {
       if (level === 'qhc10' && kind === 'QHC') {
         if (!lotShown(name)) return false;
+        if (qhcTilesLazy() && isQhcTileFile(name) && !wardScopeName()) return schemeInteriorOn(name);
         // Tick lô phẳng hoặc đang info: hiện lô; qhcPeerLots giữ tra cứu nhiều đồ án.
         return name === state.focusedProject
           || state.lotProjects.has(name)
@@ -215,6 +215,7 @@ function wanted() {
         if (level === 'qhpk' && kind === 'QHPK') {
           // Lazy: lô lấy từ PMTiles. Không xếp file gốc vào hàng tải (tránh ~47 MB).
           if (qhpkTilesLazy() && isQhpkTileFile(p.tenQH)) return false;
+          if (qhcTilesLazy() && isQhcTileFile(p.tenQH)) return false;
           return schemeInteriorOn(p.tenQH);
         }
         return false;
@@ -483,7 +484,7 @@ async function parcelsFromLinked(entry) {
 }
 
 async function fetchEntry(entry, opts = {}) {
-  if (!opts.force && qhpkTilesLazy() && isQhpkTileFile(entry.tenQH)) {
+  if (!opts.force && ((qhpkTilesLazy() && isQhpkTileFile(entry.tenQH)) || (qhcTilesLazy() && isQhcTileFile(entry.tenQH)))) {
     const cur = cache.get(entry.tenQH);
     if (cur && !cur.deferred) return cur;
     const row = { saved: entry.saved || 0, legacy: !!entry.legacy, parcels: [], deferred: true };

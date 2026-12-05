@@ -3,8 +3,10 @@
 //   node scripts/build-qhpk-pmtiles.mjs --schemes slug-a,slug-b
 //   node scripts/build-qhpk-pmtiles.mjs --all
 //   node scripts/build-qhpk-pmtiles.mjs --from-tiles
+//   node scripts/build-qhpk-pmtiles.mjs --qhc
 // Không đối số: mọi bản sao đang có. --all: mọi đồ án trong danh sách trục B cấp QHPK
 // (lớp projects/<slug>/su-dung-dat.json, planLevelOf(tên catalog) = QHPK). Thiếu bản sao thì tải GCS rồi dựng.
+// --qhc: mọi đồ án QHC 1/10.000 (kể cả đô thị trung tâm) ra public/data/qhc10-tiles/ và qhcTileIndex.js.
 // Tên đồ án lấy từ catalog/index (row.name), không lấy doc.tenQH.
 // --from-tiles: thêm zoom 10–12 vào file public/data/qhpk-pilot/*.pmtiles đã có, không tải GCS.
 // writeTileIndex gộp vào index hiện có. Đồ án lỗi lần này không ghi đè mục đã có (vẫn GeoJSON nếu chưa từng dựng).
@@ -22,6 +24,8 @@ import { featureCollection } from '@turf/helpers';
 import { zxyToTileId, PMTiles } from 'pmtiles';
 import { landPatternKey } from '../public/js/tt16Symbols.js';
 import { planLevelOf } from '../public/js/generalPlan.js';
+import { landOf, QHC2045 } from '../public/js/qhc2045.js';
+import { parcelsFromCollection } from '../public/js/linkedLots.js';
 
 const require = createRequire(import.meta.url);
 const vtpbf = require('vt-pbf');
@@ -41,6 +45,19 @@ const INDEX_FILE = 'public/data/su-dung-dat-index.json';
 const TILE_INDEX_JS = 'public/js/qhpkTileIndex.js';
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const SUMMARY_FILE = '/tmp/qhpk-build-summary.json';
+const QHC_OUT = 'public/data/qhc10-tiles';
+const QHC_INDEX_JS = 'public/js/qhcTileIndex.js';
+const QHC_BACKUP = 'data/qhc10-src';
+const QHC_SUMMARY = '/tmp/qhc-build-summary.json';
+const SCHEMES_FILE = 'public/data/chuyen-nganh/schemes.json';
+const CENTER_SLUG = 'qhc-trung-tam';
+const CENTER_SDD = 'public/data/qhc2045/sdd.json';
+const SEA_CODE = 31;
+const LOCAL_PACK = {
+  'qhc-chan-may-lang-co-a44cfad0': 'public/data/qhc-chan-may',
+  'qhc-tt-phu-loc-19e96a86': 'public/data/qhc-phu-loc',
+  'qhc-do-thi-moi-vinh-hung-8899f27b': 'public/data/qhc-vinh-hung'
+};
 
 const lon2x = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
 const lat2y = (lat, z) => {
@@ -149,8 +166,9 @@ function toFeature(p, slug) {
       l: String(p.layer || ''),
       n: String(name),
       k: p.kind === 'INFRA' ? 'I' : 'D',
-      ph: p.phase === 'HT' ? 'HT' : 'QH',
-      g: stampGap(p) ? '1' : '0'
+      ph: p.tilePhase || (p.phase === 'HT' ? 'HT' : 'QH'),
+      g: stampGap(p) ? '1' : '0',
+      ...(p.tone ? { c: String(p.tone) } : {})
     },
     geometry: g
   };
@@ -201,9 +219,10 @@ async function uniqueAt(file, ids) {
 }
 
 function parseArgs(argv) {
-  const out = { all: false, schemes: null, fromTiles: false };
+  const out = { all: false, schemes: null, fromTiles: false, qhc: false };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === '--all') out.all = true;
+    else if (argv[i] === '--qhc') out.qhc = true;
     else if (argv[i] === '--from-tiles') out.fromTiles = true;
     else if (argv[i] === '--schemes') {
       out.schemes = String(argv[i + 1] || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -424,7 +443,7 @@ function buildLowTiles(features, box) {
   return done;
 }
 
-function writePmtiles(outPath, box, label, tiles) {
+function writePmtiles(outPath, box, label, tiles, description) {
   const tileIds = [...tiles.keys()].sort((a, b) => a - b);
   const entries = [];
   let offset = 0;
@@ -436,7 +455,7 @@ function writePmtiles(outPath, box, label, tiles) {
   const rootDir = serializeDir(entries);
   const meta = zlib.gzipSync(Buffer.from(JSON.stringify({
     name: label,
-    description: 'Lô sử dụng đất QHPK. Zoom 10–12 là màu gộp; hình đầy đủ vẫn ở su-dung-dat.json.',
+    description: description || 'Lô sử dụng đất QHPK. Zoom 10–12 là màu gộp; hình đầy đủ vẫn ở su-dung-dat.json.',
     vector_layers: [{
       id: LAYER,
       minzoom: MIN_Z,
@@ -560,15 +579,23 @@ async function augmentOne(slug) {
   }
 }
 
-async function buildOne(slug, catalogName) {
+async function buildOne(slug, catalogName, pack) {
   const t0 = Date.now();
-  const inPath = path.join(BACKUP_ROOT, slug, 'su-dung-dat.json');
-  const outPath = path.join(OUT_ROOT, `${slug}.pmtiles`);
-  if (!fs.existsSync(inPath)) throw fail('download', `Chưa có bản sao ${slug}`);
-  const raw = fs.readFileSync(inPath);
-  let doc;
-  try { doc = JSON.parse(raw); } catch { throw fail('parse', `JSON lỗi ${slug}`); }
-  const parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
+  const outPath = (pack && pack.outPath) || path.join(OUT_ROOT, `${slug}.pmtiles`);
+  let parcels;
+  let inBytes = 0;
+  if (pack && Array.isArray(pack.parcels)) {
+    parcels = pack.parcels;
+    inBytes = Number(pack.inBytes) || 0;
+  } else {
+    const inPath = path.join(BACKUP_ROOT, slug, 'su-dung-dat.json');
+    if (!fs.existsSync(inPath)) throw fail('download', `Chưa có bản sao ${slug}`);
+    const raw = fs.readFileSync(inPath);
+    let doc;
+    try { doc = JSON.parse(raw); } catch { throw fail('parse', `JSON lỗi ${slug}`); }
+    parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
+    inBytes = raw.length;
+  }
   const features = [];
   const ids = new Set();
   const box = { minx: 180, miny: 90, maxx: -180, maxy: -90 };
@@ -617,11 +644,11 @@ async function buildOne(slug, catalogName) {
   low.forEach((buf, id) => done.set(id, buf));
   if (!catalogName) throw fail('name', `Thiếu tên catalog ${slug}`);
   const label = String(catalogName);
-  const tileCount = writePmtiles(outPath, box, label, done);
+  const tileCount = writePmtiles(outPath, box, label, done, pack && pack.description);
   const check = await uniqueAt(outPath, ids);
   const summary = {
     slug,
-    inBytes: raw.length,
+    inBytes,
     outBytes: fs.statSync(outPath).size,
     features: features.length,
     verts: features.reduce((s, f) => s + countVerts(f.geometry), 0),
@@ -636,6 +663,7 @@ async function buildOne(slug, catalogName) {
   if (summary.outBytes > 25 * 1024 * 1024) throw fail('size', `${slug} vượt 25 MiB`);
   summary.name = label;
   summary.bbox = bbox;
+  if (pack && pack.center) summary.center = true;
   summary.droppedGeom = droppedGeom;
   summary.droppedId = droppedId;
   summary.missingAttr = missingAttr;
@@ -692,8 +720,275 @@ async function retileExisting(args) {
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
+function readNamedIndex(file, constName) {
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, 'utf8');
+  const m = text.match(new RegExp(`export const ${constName} = (\\[[\\s\\S]*?\\n\\]);`));
+  if (!m) return [];
+  try {
+    const rows = JSON.parse(m[1]);
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQhcIndex(ok, failed) {
+  const by = new Map();
+  readNamedIndex(QHC_INDEX_JS, 'QHC_TILE_INDEX').forEach((row) => {
+    if (row && row.slug) by.set(row.slug, row);
+  });
+  (failed || []).forEach((slug) => by.delete(slug));
+  ok.forEach((r) => {
+    const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
+    const row = { slug: r.slug, name: r.name, bbox, root: 'qhc10-tiles' };
+    if (r.center) row.center = true;
+    by.set(r.slug, row);
+  });
+  const lines = [...by.values()]
+    .sort((a, b) => String(a.slug).localeCompare(String(b.slug)))
+    .map((row) => `  ${JSON.stringify(row)}`);
+  const js = `// Sinh bởi scripts/build-qhpk-pmtiles.mjs --qhc. Đồ án không có ở đây vẫn vẽ GeoJSON.\nexport const QHC_TILE_INDEX = [\n${lines.join(',\n')}\n];\n`;
+  fs.writeFileSync(QHC_INDEX_JS, js);
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file));
+}
+
+function parcelBytes(parcels) {
+  let n = 0;
+  parcels.forEach((p) => {
+    try { n += JSON.stringify(p.geometry || {}).length; } catch { /* bỏ */ }
+  });
+  return n;
+}
+
+function centerParcels() {
+  const doc = readJson(CENTER_SDD);
+  const zones = Array.isArray(doc.zones) ? doc.zones : [];
+  const parcels = [];
+  (doc.features || []).forEach((f, index) => {
+    const g = f && f.geometry;
+    const prop = f && f.properties || {};
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return;
+    if (Number(prop.c) === SEA_CODE) return;
+    const zone = zones[prop.z] || '';
+    const land = landOf(zone, prop.c);
+    const stage = Number(prop.t);
+    const phase = stage === 0 ? 'HT' : 'QH';
+    parcels.push({
+      id: `TT-${index}`,
+      phase,
+      tilePhase: `S${Number.isInteger(stage) && stage >= 0 && stage <= 2 ? stage : 1}`,
+      layer: land.key || land.label || 'Khác',
+      name: land.label || '',
+      tone: land.key ? '' : (land.tone || ''),
+      kind: 'DXF',
+      geometry: g
+    });
+  });
+  return parcels;
+}
+
+async function fetchGcs(rel, dest) {
+  const res = await fetch(GCS + rel);
+  if (!res.ok) throw fail('download', `HTTP ${res.status} ${rel}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length) throw fail('download', `Rỗng ${rel}`);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, buf);
+  return buf;
+}
+
+function parcelsOfDoc(doc) {
+  if (doc && Array.isArray(doc.parcels)) return doc.parcels;
+  return [];
+}
+
+async function gcsParcels(slug) {
+  const dir = path.join(QHC_BACKUP, slug);
+  const roles = ['su-dung-dat', 'hien-trang'];
+  const parcels = [];
+  let bytes = 0;
+  let got = 0;
+  for (const role of roles) {
+    const dest = path.join(dir, `${role}.json`);
+    let buf = null;
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 0) buf = fs.readFileSync(dest);
+    else {
+      try { buf = await fetchGcs(`projects/${slug}/${role}.json`, dest); }
+      catch (err) {
+        if (role === 'su-dung-dat') throw err;
+        continue;
+      }
+    }
+    bytes += buf.length;
+    let doc;
+    try { doc = JSON.parse(buf); } catch { throw fail('parse', `JSON lỗi ${slug}/${role}`); }
+    const rows = parcelsOfDoc(doc);
+    if (rows.length) got += 1;
+    rows.forEach((p) => parcels.push(p));
+  }
+  if (!parcels.length) throw fail('empty', `Không có lô ${slug}`);
+  return { parcels, bytes, got };
+}
+
+function localPackParcels(slug) {
+  const dir = LOCAL_PACK[slug];
+  if (!dir) return null;
+  const parcels = [];
+  let bytes = 0;
+  [
+    ['su-dung-dat.project.json', 'QH'],
+    ['hien-trang.project.json', 'HT']
+  ].forEach(([name, phase]) => {
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file)) return;
+    const buf = fs.readFileSync(file);
+    bytes += buf.length;
+    const doc = JSON.parse(buf);
+    parcelsOfDoc(doc).forEach((p) => {
+      if (!p.phase) p.phase = phase;
+      parcels.push(p);
+    });
+  });
+  return parcels.length ? { parcels, bytes } : null;
+}
+
+function walkGeo(dir, out) {
+  if (!fs.existsSync(dir)) return;
+  fs.readdirSync(dir).forEach((name) => {
+    const file = path.join(dir, name);
+    const st = fs.statSync(file);
+    if (st.isDirectory()) walkGeo(file, out);
+    else if (/su-dung-dat\.geojson$|chuc-nang-su-dung-dat\.geojson$/i.test(name)) out.push(file);
+  });
+}
+
+function geoParcels(slug) {
+  const files = [];
+  walkGeo(path.join('public/data/chuyen-nganh', slug, 'sdd'), files);
+  if (!files.length) return null;
+  const parcels = [];
+  let bytes = 0;
+  files.forEach((file) => {
+    const buf = fs.readFileSync(file);
+    bytes += buf.length;
+    const phase = /hien-trang/i.test(file) ? 'HT' : 'QH';
+    parcels.push(...parcelsFromCollection(JSON.parse(buf), phase));
+  });
+  return parcels.length ? { parcels, bytes } : null;
+}
+
+function qhcCatalog() {
+  const schemes = readJson(SCHEMES_FILE).schemes || [];
+  const bySlug = new Map();
+  schemes.forEach((row) => {
+    if (!row || !row.slug || row.level !== 'QHC') return;
+    if (Number(row.scale) === 25000 || row.catalogScheme === 'qhc-hue-2045') return;
+    if (row.catalogScheme === 'qhc-trung-tam') return;
+    bySlug.set(row.slug, row.name || row.slug);
+  });
+  const jobs = [];
+  const seen = new Set();
+  indexRowsRaw().forEach((row) => {
+    const slug = String(row.scheme || '');
+    const file = String(row.path || '');
+    if (!slug || seen.has(slug) || row.layer !== 'su-dung-dat') return;
+    if (planLevelOf(row.name) !== 'QHC') return;
+    if (!file.startsWith('projects/') || !file.endsWith('/su-dung-dat.json')) return;
+    seen.add(slug);
+    jobs.push({ slug, name: row.name, kind: 'gcs' });
+  });
+  bySlug.forEach((name, slug) => {
+    if (seen.has(slug)) return;
+    if (!geoParcels(slug)) return;
+    seen.add(slug);
+    jobs.push({ slug, name, kind: 'geo' });
+  });
+  jobs.push({ slug: CENTER_SLUG, name: QHC2045.short, kind: 'center' });
+  jobs.sort((a, b) => a.slug.localeCompare(b.slug));
+  return jobs;
+}
+
+function indexRowsRaw() {
+  const doc = readJson(INDEX_FILE);
+  return Array.isArray(doc.layers) ? doc.layers : [];
+}
+
+async function parcelsForJob(job) {
+  if (job.kind === 'center') {
+    const parcels = centerParcels();
+    return { parcels, bytes: fs.statSync(CENTER_SDD).size };
+  }
+  if (job.kind === 'geo') {
+    const hit = geoParcels(job.slug);
+    if (!hit) throw fail('empty', `Không có GeoJSON ${job.slug}`);
+    return hit;
+  }
+  try {
+    return await gcsParcels(job.slug);
+  } catch (err) {
+    const local = localPackParcels(job.slug);
+    if (local) return local;
+    throw err;
+  }
+}
+
+async function buildQhc(args) {
+  let jobs = qhcCatalog();
+  if (args.schemes) {
+    const want = new Set(args.schemes);
+    jobs = jobs.filter((job) => want.has(job.slug));
+  }
+  if (!jobs.length) throw new Error('Không có đồ án QHC để dựng');
+  const ok = [];
+  const failed = [];
+  const fail = { download: 0, parse: 0, empty: 0, tiles: 0, size: 0, name: 0, other: 0 };
+  const desc = 'Lô sử dụng đất QHC 1/10.000. Zoom 10–12 là màu gộp; hình đầy đủ vẫn ở GeoJSON gốc.';
+  for (let i = 0; i < jobs.length; i += 1) {
+    const job = jobs[i];
+    const outPath = path.join(QHC_OUT, `${job.slug}.pmtiles`);
+    try {
+      const loaded = await parcelsForJob(job);
+      const summary = await buildOne(job.slug, job.name, {
+        parcels: loaded.parcels,
+        inBytes: loaded.bytes,
+        outPath,
+        description: desc,
+        center: job.kind === 'center'
+      });
+      ok.push(summary);
+      process.stdout.write(`qhc ${job.slug} ${summary.features} lô ${summary.outBytes} B\n`);
+    } catch (err) {
+      const kind = fail[err.kind] != null ? err.kind : 'other';
+      fail[kind] += 1;
+      failed.push(job.slug);
+      if (fs.existsSync(outPath)) fs.rmSync(outPath);
+      process.stdout.write(`qhc fail ${job.slug} ${err.kind || 'other'} ${err.message}\n`);
+    }
+  }
+  writeQhcIndex(ok, failed);
+  const tileBytes = ok.reduce((s, r) => s + r.outBytes, 0);
+  const summary = {
+    schemes: jobs.length,
+    built: ok.length,
+    fail,
+    failed,
+    tileBytes,
+    names: ok.map((r) => ({ slug: r.slug, name: r.name, bytes: r.outBytes, features: r.features, center: !!r.center }))
+  };
+  fs.writeFileSync(QHC_SUMMARY, JSON.stringify(summary));
+  process.stdout.write(`${JSON.stringify({ schemes: summary.schemes, built: summary.built, fail, tileBytes, failed })}\n`);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
+  if (args.qhc) {
+    await buildQhc(args);
+    return;
+  }
   if (args.fromTiles) {
     await retileExisting(args);
     return;
