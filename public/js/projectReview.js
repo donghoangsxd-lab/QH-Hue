@@ -13,7 +13,7 @@ import { escapeHtml, fmtNum, ico, showToast, loadHtml2Pdf, isApproved, wardStatH
 import { setBottomPanelMaximized, setBottomPanelCollapsed } from './uiComponents.js';
 import { importReviewDossier, rejectPending, REVIEW_DOSSIER_EVENT } from './cadImportUi.js';
 import { setLabelsOverlay, labelsOverlayOn, geeTileOpts, BASEMAP_EVENT } from './basemap.js';
-import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, landPatternKey, LOT_OPACITY_EVENT } from './tt16Symbols.js';
+import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, landPatternKey, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT } from './tt16Symbols.js';
 import {
   REVIEW_MAX_BYTES, LANDUSE_TABLES, classifyLand, landChoices, landRowByKey, landUseSummary, landSubKey, importLayerName, decisionKind,
   presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, rowMinSize, newLandControl, residentialSubAreas, landSymbol, UNIT_POP, THPT_POP_MIN,
@@ -2191,6 +2191,9 @@ export function initProjectReview() {
   });
 
   window.addEventListener(LOT_OPACITY_EVENT, () => {
+    if (session && lotLayers.length) applyFocus(false);
+  });
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => {
     if (session && lotLayers.length) applyFocus(false);
   });
   window.addEventListener(BASEMAP_EVENT, () => {

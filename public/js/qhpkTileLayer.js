@@ -7,7 +7,7 @@ import { planMap } from './planMap.js';
 import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
 import { state } from './state.js';
 import { lotMissingStampAttrs } from './landStamp.js';
-import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
+import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
@@ -841,6 +841,7 @@ export function initQhpkTileLayer() {
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, restyle);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyle);
   window.addEventListener(BASEMAP_EVENT, restyle);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, restyle);
   document.addEventListener('qh-admin-changed', restyle);

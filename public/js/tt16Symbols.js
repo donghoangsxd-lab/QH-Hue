@@ -5,6 +5,9 @@
 // Viền theo khung ô ký hiệu: hiện trạng (HT_) mảnh; quy hoạch đợt đầu (QHDD_) dải liền; dài hạn (QHDH_) dải nét đứt.
 import { SAND_COLOR, VISION_LEGEND_GROUPS } from './qhc2045.js';
 import { isLightBasemap } from './basemap.js';
+import { mixWhite, trafficWashOn, washTone, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT } from './trafficWash.js';
+
+export { mixWhite, trafficWashOn, washTone, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT };
 
 // color: RGB chuẩn AutoCAD của mã ACI; pattern: khóa ô lặp trong TILES
 export const TT16_STYLES = {
@@ -754,7 +757,7 @@ export function isTransportLand(key, layerName = '', lotName = '') {
 }
 
 function roadLotStyle(fill) {
-  const color = fill || '#5b5b5b';
+  const color = washTone(fill || '#5b5b5b');
   return {
     stroke: false,
     weight: 0,
@@ -838,8 +841,10 @@ function drawTile(c, t, k) {
 
 // Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn
 const tileCache = new Map();
-function tileFor(key) {
-  const cacheKey = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
+function tileFor(key, wash = false) {
+  const base = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
+  // wash tách cache: chú giải gọi tileFor(key) nên ô mẫu giữ màu gốc.
+  const cacheKey = wash ? `${base}@wash` : base;
   if (tileCache.has(cacheKey)) return tileCache.get(cacheKey);
   const s = TT16_STYLES[key];
   const t = s && TILES[s.pattern];
@@ -853,11 +858,12 @@ function tileFor(key) {
     cv.width = w * r;
     cv.height = h * r;
     const c = cv.getContext('2d');
+    const ink = wash ? mixWhite(s.color) : s.color;
     // Nền ô = alpha lúc slider 100%. Slider nhân cả ô (nền và nét) qua fillOpacity = lotOpacity.
-    c.fillStyle = hexToRgba(s.color, LOT_FILL_FULL);
+    c.fillStyle = hexToRgba(ink, LOT_FILL_FULL);
     c.fillRect(0, 0, cv.width, cv.height);
     c.scale((w * r) / t.w, (h * r) / t.h);
-    c.strokeStyle = c.fillStyle = s.color;
+    c.strokeStyle = c.fillStyle = ink;
     // Co ô hatch: giữ nét đủ dày trên giấy (không nhân đủ printHatchScale)
     c.lineWidth = LINE_PT / (k * Math.sqrt(printHatchScale));
     c.lineCap = t.round ? 'round' : 'butt';
@@ -868,8 +874,8 @@ function tileFor(key) {
   return tile;
 }
 
-function patternFor(key) {
-  const tile = tileFor(key);
+function patternFor(key, wash = false) {
+  const tile = tileFor(key, wash);
   if (!tile) return null;
   if (!tile.pattern) {
     // Context khác context đã vẽ ô: createPattern trên chính canvas nguồn có bản Chrome trả pattern đen
@@ -918,14 +924,16 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
   const s = key ? TT16_STYLES[key] : null;
   const fill = tone || (s && s.color) || '#94a3b8';
   if (isTransportLand(key, layer, name)) return roadLotStyle(s ? s.color : fill);
-  const pattern = detailed && s ? patternFor(key) : null;
+  const wash = trafficWashOn();
+  const pattern = detailed && s ? patternFor(key, wash) : null;
   const paint = pattern ? s.color : fill;
   const light = approved && thinLightOutline(key);
+  const stroke = !approved ? '#f87171' : (light ? lightenTone(paint) : paint);
   return {
-    color: !approved ? '#f87171' : (light ? lightenTone(paint) : paint),
+    color: wash ? mixWhite(stroke) : stroke,
     opacity: 0.95,
     ...frameStyle(layer, scenario, approved, light),
-    fillColor: pattern || paint,
+    fillColor: pattern || (wash ? mixWhite(paint) : paint),
     fillOpacity: pattern ? lotOpacity : lotFillAlpha()
   };
 }
@@ -1040,7 +1048,7 @@ export function landLabel(layerName) {
 }
 
 export function landPolylineStyle(layerName) {
-  const color = landColor(layerName) || '#94a3b8';
+  const color = washTone(landColor(layerName) || '#94a3b8');
   return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: lotFillAlpha() };
 }
 

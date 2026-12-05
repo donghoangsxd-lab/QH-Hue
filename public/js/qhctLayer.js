@@ -12,7 +12,7 @@ import { escapeHtml, fmtNum } from './utils.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { analyzeParcelPlan, parcelPlanHtml, planPlace } from './planLandStats.js';
 import { annotateCompliance } from './planCompliance.js';
-import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, lotFillAlpha } from './tt16Symbols.js';
+import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, lotFillAlpha, washTone } from './tt16Symbols.js';
 import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
@@ -227,7 +227,7 @@ function clearLots(m) {
 function lotFill(f) {
   const p = f.properties || {};
   const key = landPatternKey([p.chucNang, p.kyHieu].filter(Boolean).join(' '));
-  const c = (key === 'BBC' && TT16_STYLES.BBC.color) || p.mau || DEFAULT_COLOR;
+  const c = washTone((key === 'BBC' && TT16_STYLES.BBC.color) || p.mau || DEFAULT_COLOR);
   return { color: c, weight: 1, fillColor: c, fillOpacity: lotFillAlpha() };
 }
 
@@ -403,4 +403,5 @@ export function initQhctLayer() {
     refreshOutlines();
   });
   window.addEventListener(LOT_OPACITY_EVENT, restyleLots);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyleLots);
 }

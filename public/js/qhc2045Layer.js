@@ -21,7 +21,8 @@ import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, atta
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
-import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha } from './tt16Symbols.js';
+import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone } from './tt16Symbols.js';
+import { noteTrafficLayer } from './trafficWash.js';
 import { BASEMAP_EVENT } from './basemap.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { setOutsideMask, PROJECT_UNFOCUS_EVENT, planningLineNear } from './projectLayer.js';
@@ -483,15 +484,16 @@ function openRoadPopup(f, scale, latlng) {
 
 const visionZoneName = (f) => data.vision?.cats?.zones?.[f.properties.k] || 'Khác';
 function visionFillStyle(f) {
-  const c = visionColor(visionZoneName(f));
+  const c = washTone(visionColor(visionZoneName(f)));
   return { color: c, weight: 0.5, opacity: 0.8, fillColor: c, fillOpacity: lotFillAlpha() };
 }
 function visionWaterStyle(f) {
-  const c = (WATER_KINDS[f.properties.k] || WATER_KINDS[0]).color;
+  const c = washTone((WATER_KINDS[f.properties.k] || WATER_KINDS[0]).color);
   return { color: c, weight: 0.4, fillColor: c, fillOpacity: lotFillAlpha() };
 }
 function visionGreenStyle() {
-  return { color: GREEN_COLOR, weight: 0.4, fillColor: GREEN_COLOR, fillOpacity: lotFillAlpha() };
+  const c = washTone(GREEN_COLOR);
+  return { color: c, weight: 0.4, fillColor: c, fillOpacity: lotFillAlpha() };
 }
 
 function restyleLand() {
@@ -1697,10 +1699,12 @@ export function initQhc2045Layer() {
   });
   // GT10: ô lá chk_gt10 vẽ canvas. GT25: group head không vẽ — lớp con roads/rails gọi refreshGt25Roads.
   $('chk_gt10')?.addEventListener('change', (e) => {
+    noteTrafficLayer('chk_gt10', !!e.target.checked);
     if (e.target.checked) ensurePlanView();
     setRoads('10');
     syncStages();
   });
+  noteTrafficLayer('chk_gt10', !!$('chk_gt10')?.checked);
   document.querySelectorAll('[data-qhc-rail="10"]').forEach(el => {
     el.addEventListener('change', () => setRoads('10'));
   });
@@ -1735,6 +1739,7 @@ export function initQhc2045Layer() {
     });
   });
   window.addEventListener(LOT_OPACITY_EVENT, restyleLand);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyleLand);
   window.addEventListener(BASEMAP_EVENT, restyleLand);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, () => {
     const host = active?.map || map;
