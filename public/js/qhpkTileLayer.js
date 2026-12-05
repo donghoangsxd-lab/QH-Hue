@@ -4,7 +4,7 @@
 // Pane z 439, dưới projectLotPane (440).
 import { map, openProjectLotAt, refreshQhpkTiles } from './mapEngine.js';
 import { planMap } from './planMap.js';
-import { ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
+import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
 import { state } from './state.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT } from './tt16Symbols.js';
@@ -14,6 +14,7 @@ import {
   QHPK_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn
 } from './qhpkTiles.js';
+import { realRuns, tileBuffer } from './qhpkTileOutline.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -26,7 +27,6 @@ const TILE_CACHE = 96;
 
 const layers = new WeakMap();
 const tileCaches = new Map();
-const tileSync = new Map();
 const readies = new Map();
 let libsP = null;
 let clickBusy = false;
@@ -132,23 +132,12 @@ function loadTile(slug, z, x, y) {
       if (!rings.length) continue;
       out.push({ rings, props: f.properties || {}, bbox: ringBox(rings), extent: layer.extent || 4096 });
     }
-    rememberTile(slug, key, out);
     return out;
   });
   p.catch(() => bag.delete(key));
   bag.set(key, p);
   while (bag.size > TILE_CACHE) bag.delete(bag.keys().next().value);
   return p;
-}
-
-function rememberTile(slug, key, feats) {
-  let bag = tileSync.get(slug);
-  if (!bag) {
-    bag = new Map();
-    tileSync.set(slug, bag);
-  }
-  bag.set(key, feats);
-  while (bag.size > TILE_CACHE) bag.delete(bag.keys().next().value);
 }
 
 function lotRank(ft) {
@@ -280,6 +269,20 @@ function drawOne(ctx, ft, src, size, detailed, gaps, flat) {
     ctx.fill('evenodd');
   }
   if (!flat && style.stroke !== false && style.weight) {
+    // Cạnh cắt buffer nằm ngoài ô nhìn thấy. Chỉ kẻ cạnh thật để không thành đường mép tile.
+    ctx.beginPath();
+    const buffer = tileBuffer(src.z);
+    ft.rings.forEach((ring) => {
+      realRuns(ring, ext, buffer).forEach((run) => {
+        run.pts.forEach(([x, y], i) => {
+          const cx = ((x / ext) * src.f - src.ox) * size;
+          const cy = ((y / ext) * src.f - src.oy) * size;
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        if (run.closed) ctx.closePath();
+      });
+    });
     ctx.globalAlpha = Number.isFinite(style.opacity) ? style.opacity : 1;
     ctx.strokeStyle = style.color || '#334155';
     ctx.lineWidth = style.weight;
@@ -323,6 +326,9 @@ const QhpkGrid = L.GridLayer.extend({
     const m = this._map;
     const scheme = this.options.scheme;
     loadTile(scheme.slug, src.z, src.x, src.y).then((feats) => {
+      canvas._qhpkFeats = feats;
+      canvas._qhpkSrc = src;
+      if (m) schedulePointer(m);
       const mapZ = m?.getZoom?.() ?? coords.z;
       const flat = mapZ < QHPK_TILE_DETAIL_Z;
       const detailed = !flat && tt16Detailed(mapZ);
@@ -413,6 +419,66 @@ function paintHover(m) {
   finally { canvas._painting = false; }
 }
 
+function pointLatLng(z, x, y, pt, extent) {
+  const n = 2 ** z;
+  const ext = extent || 4096;
+  const lng = ((x + pt[0] / ext) / n) * 360 - 180;
+  const merc = Math.PI * (1 - 2 * (y + pt[1] / ext) / n);
+  const lat = (180 / Math.PI) * Math.atan(Math.sinh(merc));
+  return [lat, lng];
+}
+
+function traceGeo(ctx, m, geometry) {
+  const polys = geometry.type === 'Polygon' ? [geometry.coordinates]
+    : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  polys.forEach((poly) => poly.forEach((ring) => {
+    ring.forEach(([lng, lat], i) => {
+      const p = m.latLngToContainerPoint([lat, lng]);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
+  }));
+}
+
+function traceRuns(ctx, m, part) {
+  const extent = part.extent || 4096;
+  const buffer = tileBuffer(part.z);
+  part.rings.forEach((ring) => {
+    realRuns(ring, extent, buffer).forEach((run) => {
+      run.pts.forEach((pt, i) => {
+        const p = m.latLngToContainerPoint(pointLatLng(part.z, part.x, part.y, pt, extent));
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      if (run.closed) ctx.closePath();
+    });
+  });
+}
+
+/** Mảnh cùng id trên các ô Leaflet đang giữ của đồ án. Không tải thêm. */
+function partsOfLot(layer, id) {
+  const want = String(id || '');
+  if (!want || !layer?._tiles) return [];
+  const seen = new Set();
+  const parts = [];
+  Object.values(layer._tiles).forEach((rec) => {
+    const el = rec && rec.el;
+    const feats = el && el._qhpkFeats;
+    const src = el && el._qhpkSrc;
+    if (!feats || !src) return;
+    const tileKey = `${src.z}/${src.x}/${src.y}`;
+    feats.forEach((ft, i) => {
+      if (String(ft.props?.i || '') !== want) return;
+      const k = `${tileKey}#${i}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      parts.push({ rings: ft.rings, extent: ft.extent || 4096, z: src.z, x: src.x, y: src.y });
+    });
+  });
+  return parts;
+}
+
 function paintHoverBody(m, canvas, hit) {
   const size = m.getSize();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -428,15 +494,16 @@ function paintHoverBody(m, canvas, hit) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size.x, size.y);
   if (!hit) return;
+  const id = String(hit.props?.i || '');
+  const full = id && hit.scheme ? cachedLot(hit.scheme.name, id) : null;
   ctx.beginPath();
-  hit.rings.forEach((ring) => {
-    ringLatLngs(hit.z, hit.x, hit.y, ring, hit.extent).forEach(([lat, lng], i) => {
-      const p = m.latLngToContainerPoint([lat, lng]);
-      if (i === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    });
-    ctx.closePath();
-  });
+  if (full?.geometry) traceGeo(ctx, m, full.geometry);
+  else {
+    const layer = hit.scheme && layers.get(m)?.get(hit.scheme.slug);
+    const parts = partsOfLot(layer, id);
+    const use = parts.length ? parts : [hit];
+    use.forEach((part) => traceRuns(ctx, m, part));
+  }
   ctx.lineJoin = 'round';
   ctx.lineWidth = 4;
   ctx.strokeStyle = 'rgba(15,23,42,0.9)';
@@ -467,30 +534,38 @@ function gapTip(m, hit, latlng) {
   if (m.hasLayer(tip)) tip.remove();
 }
 
+// Hit-test đọc ô Leaflet đang giữ (_tiles theo _tileZoom). Kéo bản đồ hoặc ô vừa nạp không phụ thuộc cache riêng.
+function tileUnder(m, layer, ll) {
+  const z = layer._tileZoom;
+  if (z == null) return null;
+  const size = layer.getTileSize?.().x || 256;
+  const projected = m.project(ll, z);
+  const x = Math.floor(projected.x / size);
+  const y = Math.floor(projected.y / size);
+  const rec = layer._tiles?.[`${x}:${y}:${z}`];
+  if (!rec?.el) return null;
+  return { rec, x, y, z, size };
+}
+
 function hitOnMap(m, ev, minZoom = QHPK_TILE_DETAIL_Z) {
   const bag = layers.get(m);
   if (!bag || !bag.size || m.getZoom() < minZoom) return null;
   const ll = m.mouseEventToLatLng(ev);
-  const z = Math.max(minZoom, Math.min(QHPK_TILE_MAX_Z, Math.floor(m.getZoom())));
-  const projected = m.project(ll, z);
-  const size = 256;
-  const x = Math.floor(projected.x / size);
-  const y = Math.floor(projected.y / size);
-  const scale = m.getZoomScale(m.getZoom(), z);
-  const css = size * scale;
   const rect = m.latLngToContainerPoint(ll);
-  const tileOrigin = m.latLngToContainerPoint(m.unproject([x * size, y * size], z));
-  const ox = rect.x - tileOrigin.x;
-  const oy = rect.y - tileOrigin.y;
-  const schemes = [...bag.values()].map(layer => layer.options.scheme)
-    .sort((a, b) => schemeAreaOf(b) - schemeAreaOf(a));
+  const list = [...bag.values()].sort((a, b) => schemeAreaOf(b.options.scheme) - schemeAreaOf(a.options.scheme));
   let best = null;
   let bestRank = -1;
   let bestArea = Infinity;
-  schemes.forEach((scheme, order) => {
-    const feats = tileSync.get(scheme.slug)?.get(`${z}/${x}/${y}`);
-    if (!feats || !feats.length) return;
-    const hit = hitAt(feats, { z, x, y, f: 1, ox: 0, oy: 0 }, css, css, ox, oy);
+  list.forEach((layer, order) => {
+    const under = tileUnder(m, layer, ll);
+    const el = under?.rec.el;
+    const feats = el?._qhpkFeats;
+    const src = el?._qhpkSrc;
+    if (!under || !feats?.length || !src) return;
+    const scale = m.getZoomScale(m.getZoom(), under.z);
+    const css = under.size * scale;
+    const origin = m.latLngToContainerPoint(m.unproject([under.x * under.size, under.y * under.size], under.z));
+    const hit = hitAt(feats, src, css, css, rect.x - origin.x, rect.y - origin.y);
     if (!hit) return;
     const rank = lotRank(hit);
     const area = bboxArea(hit);
@@ -499,11 +574,56 @@ function hitOnMap(m, ev, minZoom = QHPK_TILE_DETAIL_Z) {
       || (rank === bestRank && area < bestArea)
       || (rank === bestRank && area === bestArea && order >= best.order);
     if (!better) return;
-    best = { ...hit, z, x, y, scheme, latlng: ll, order };
+    best = {
+      ...hit, z: src.z, x: src.x, y: src.y, scheme: layer.options.scheme, latlng: ll, order
+    };
     bestRank = rank;
     bestArea = area;
   });
   return best;
+}
+
+function schedulePointer(m) {
+  if (!m || m._qhpkRaf) return;
+  m._qhpkRaf = requestAnimationFrame(() => {
+    m._qhpkRaf = 0;
+    const ev = m._qhpkLastEv;
+    if (ev) handlePointer(m, ev);
+  });
+}
+
+function handlePointer(m, e) {
+  const el = m.getContainer();
+  if (aboveTiles(e)) {
+    m._qhpkHit = null;
+    el.style.cursor = '';
+    paintHover(m);
+    gapTip(m, null);
+    schemeTip(m, null);
+    return;
+  }
+  const line = lineAt(m, e);
+  if (line) {
+    m._qhpkHit = null;
+    el.style.cursor = 'pointer';
+    paintHover(m);
+    gapTip(m, null);
+    schemeTip(m, line, m.mouseEventToLatLng(e));
+    return;
+  }
+  schemeTip(m, null);
+  if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
+    m._qhpkHit = null;
+    paintHover(m);
+    gapTip(m, null);
+    el.style.cursor = hitOnMap(m, e, QHPK_TILE_MIN_Z) ? 'zoom-in' : '';
+    return;
+  }
+  const hit = hitOnMap(m, e);
+  m._qhpkHit = hit;
+  el.style.cursor = hit ? 'pointer' : '';
+  paintHover(m);
+  gapTip(m, hit, hit && hit.latlng);
 }
 
 function bindPointer(m) {
@@ -511,49 +631,13 @@ function bindPointer(m) {
   m._qhpkPtr = true;
   ensureHover(m);
   const el = m.getContainer();
-  let hoverRaf = 0;
-  let lastEv = null;
   el.addEventListener('mousemove', (ev) => {
-    lastEv = ev;
-    if (hoverRaf) return;
-    hoverRaf = requestAnimationFrame(() => {
-      hoverRaf = 0;
-      const e = lastEv;
-      if (!e) return;
-      if (aboveTiles(e)) {
-        m._qhpkHit = null;
-        el.style.cursor = '';
-        paintHover(m);
-        gapTip(m, null);
-        schemeTip(m, null);
-        return;
-      }
-      const line = lineAt(m, e);
-      if (line) {
-        m._qhpkHit = null;
-        el.style.cursor = 'pointer';
-        paintHover(m);
-        gapTip(m, null);
-        schemeTip(m, line, m.mouseEventToLatLng(e));
-        return;
-      }
-      schemeTip(m, null);
-      if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
-        m._qhpkHit = null;
-        paintHover(m);
-        gapTip(m, null);
-        el.style.cursor = hitOnMap(m, e, QHPK_TILE_MIN_Z) ? 'zoom-in' : '';
-        return;
-      }
-      const hit = hitOnMap(m, e);
-      m._qhpkHit = hit;
-      el.style.cursor = hit ? 'pointer' : '';
-      paintHover(m);
-      gapTip(m, hit, hit && hit.latlng);
-    });
+    m._qhpkLastEv = ev;
+    schedulePointer(m);
   }, true);
   el.addEventListener('mouseout', (ev) => {
     if (el.contains(ev.relatedTarget)) return;
+    m._qhpkLastEv = null;
     m._qhpkHit = null;
     el.style.cursor = '';
     paintHover(m);
@@ -585,10 +669,14 @@ function bindPointer(m) {
     m._qhpkHit = hit;
     paintHover(m);
     ensureCachedLot(hit.scheme.name, hit.props.i).then((lot) => {
+      if (lot && m._qhpkHit && String(m._qhpkHit.props?.i) === String(hit.props?.i)) paintHover(m);
       if (lot) openProjectLotAt(lot, m, leafletClick(m, ev));
     }).finally(() => { clickBusy = false; });
   }, true);
-  m.on('moveend zoomend', () => refreshQhpkTiles());
+  m.on('moveend zoomend', () => {
+    refreshQhpkTiles();
+    schedulePointer(m);
+  });
 }
 
 function ensurePane(m) {

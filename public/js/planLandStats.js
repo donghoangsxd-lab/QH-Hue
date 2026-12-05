@@ -199,17 +199,31 @@ function nonePieces(rest) {
   }
 }
 
-/** Gắn pickKey từng phần + shapes.byLot để bấm dòng lô tô đúng một ranh (không gộp theo loại đất). */
+/** Gắn pickKey từng phần. byLot / byFull dùng hình gốc của lô (sourceGeom) để viền không bị cắt theo vùng đo hay theo ô tile. */
 function attachLotPicks(res) {
   if (!res) return res;
   const byLot = {};
+  const byFull = {};
+  const seen = new Map();
   (res.parts || []).forEach((p, i) => {
     const id = `lot:${i}`;
     p.pickKey = id;
-    if (p.geom) pushGeom(byLot, id, p.geom);
+    const full = p.sourceGeom || p.geom;
+    if (full) pushGeom(byLot, id, full);
+    const label = p.label;
+    if (!label || !full) return;
+    let bag = seen.get(label);
+    if (!bag) {
+      bag = new Set();
+      seen.set(label, bag);
+    }
+    if (bag.has(full)) return;
+    bag.add(full);
+    pushGeom(byFull, label, full);
   });
   res.shapes = res.shapes || { byLabel: {}, none: [] };
   res.shapes.byLot = byLot;
+  res.shapes.byFull = byFull;
   return res;
 }
 
@@ -217,7 +231,7 @@ function attachLotPicks(res) {
 export function landGeomsOf(shapes, key) {
   if (!shapes || !key) return [];
   if (key === '__none') return shapes.none || [];
-  return shapes.byLot?.[key] || shapes.byLabel?.[key] || [];
+  return shapes.byLot?.[key] || shapes.byFull?.[key] || shapes.byLabel?.[key] || [];
 }
 
 function measuredArea(geometry) {
@@ -619,7 +633,7 @@ function landUseGroupsHtml(slices, totalArea, areaQhc) {
     }
     const body = lots.slice().sort((a, b) => b.area - a.area).map(p => planLotRowHtml(p, totalArea, areaQhc)).join('');
     return `<details class="pls-type-group pls-measure-group">
-      <summary class="pls-type-sum" title="${escapeHtml(hint)} — bấm để xem từng lô">
+      <summary class="pls-type-sum" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color || '')}" title="${escapeHtml(hint)} — bấm để tô các lô, xổ để xem từng lô">
         <button type="button" class="pls-type-pick" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color || '')}" title="${escapeHtml(hint)}" aria-label="Tô ${escapeHtml(s.label)}">${marks}</button>
         <span class="pls-type-label">${escapeHtml(s.label)}</span>${meta}
       </summary>

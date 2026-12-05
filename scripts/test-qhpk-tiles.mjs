@@ -8,6 +8,9 @@ import {
   qhpkTilesOn, qhpkTilesLazy, isQhpkTileFile, QHPK_TILE_SCHEMES, QHPK_TILE_SCHEME,
   QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, qhpkTileLotsDefault, setQhpkTileLots, clearQhpkTileLotsOff
 } from '../public/js/qhpkTiles.js';
+import {
+  isClipEdge, realRuns, tileBuffer, featsOfRecord, TILE_EXTENT
+} from '../public/js/qhpkTileOutline.js';
 
 const require = createRequire(import.meta.url);
 const vtMod = require('@mapbox/vector-tile');
@@ -133,6 +136,15 @@ assert.match(engine, /tileSchemesForMap/);
 assert.match(engine, /refreshQhpkTiles/);
 assert.match(engine, /QHPK_TILE_MIN_Z/);
 assert.match(layerJs, /ensureCachedLot/);
+assert.match(layerJs, /cachedLot/);
+assert.match(layerJs, /realRuns/);
+assert.match(layerJs, /_tileZoom/);
+assert.match(layerJs, /_qhpkFeats/);
+assert.match(layerJs, /schedulePointer/);
+assert.doesNotMatch(layerJs, /tileSync/);
+assert.match(fs.readFileSync('public/js/cadastreLayer.js', 'utf8'), /highlightRenderer\(m\)/);
+assert.match(fs.readFileSync('public/js/planLandStats.js', 'utf8'), /byFull/);
+assert.match(fs.readFileSync('docs/ui-spec.md', 'utf8'), /tô viền trọn các lô của nhóm/);
 assert.match(layerJs, /QHPK_TILE_DETAIL_Z/);
 assert.match(layerJs, /setView\(low\.latlng, QHPK_TILE_DETAIL_Z/);
 assert.match(layerJs, /latLngBounds/);
@@ -146,9 +158,9 @@ assert.match(filesJs, /qhpkTileLotsDefault/);
 assert.match(filesJs, /isQhpkTileFile\(p\.tenQH\)\) return false/);
 const layerPl = fs.readFileSync('public/js/projectLayer.js', 'utf8');
 assert.match(layerPl, /OUTLINE_OVER_TILES_Z = 442/);
-assert.match(layerPl, /OUTLINE_QHPK = \{ weight: 2\.2, opacity: 0\.95, color: '#ef4444', dashArray: '8 4 1 4'/);
+assert.match(layerPl, /OUTLINE_QHPK = \{ weight: 3, opacity: 0\.95, color: '#ef4444', dashArray: '8 4 1 4'/);
 assert.match(layerPl, /const QHPK_LINE_PX = 8/);
-assert.match(fs.readFileSync('docs/ui-spec.md', 'utf8'), /nét chấm-gạch đỏ `#ef4444` dày 2,2 px/);
+assert.match(fs.readFileSync('docs/ui-spec.md', 'utf8'), /nét chấm-gạch đỏ `#ef4444` dày 3 px/);
 assert.match(layerPl, /setQhpkTileLots/);
 assert.match(layerPl, /clearQhpkTileLotsOff/);
 assert.match(filesJs, /parcelsOfScheme/);
@@ -162,7 +174,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261205f');
+assert.equal(shellV, '20261205h');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
 assert.match(sw, /150 \* 1024 \* 1024/);
@@ -172,4 +184,98 @@ assert.doesNotMatch(sw, /getBoundaryVector/);
 assert.match(sw, /pathname\.startsWith\('\/api\/'\)/);
 assert.match(fs.readFileSync('.gitignore', 'utf8'), /data\/qhpk-pilot/);
 
-console.log(JSON.stringify({ ok: true, schemes: QHPK_TILE_SCHEMES.length, pmtiles: bytes }));
+const extent = TILE_EXTENT;
+const buffer = tileBuffer(16);
+assert.equal(buffer, 64);
+const cut = [[-buffer, 100], [2000, 100], [2000, 3000], [-buffer, 3000]];
+assert.equal(isClipEdge(cut[3], cut[0], extent, buffer), true);
+assert.equal(isClipEdge(cut[0], cut[1], extent, buffer), false);
+const runs = realRuns(cut, extent, buffer);
+assert.equal(runs.length, 1);
+assert.equal(runs[0].closed, false);
+for (let i = 1; i < runs[0].pts.length; i += 1) {
+  assert.equal(isClipEdge(runs[0].pts[i - 1], runs[0].pts[i], extent, buffer), false);
+}
+const whole = [[10, 10], [20, 10], [20, 30], [10, 30]];
+const closed = realRuns(whole, extent, buffer);
+assert.equal(closed.length, 1);
+assert.equal(closed[0].closed, true);
+
+const shown = {
+  '1:2:16': { el: { _qhpkFeats: [{ props: { i: 'a' } }] } }
+};
+assert.equal(featsOfRecord(shown, '1:2:16')[0].props.i, 'a');
+delete shown['1:2:16'];
+shown['8:9:16'] = { el: {} };
+assert.equal(featsOfRecord(shown, '8:9:16'), null);
+assert.equal(featsOfRecord(shown, '1:2:16'), null);
+shown['8:9:16'].el._qhpkFeats = [{ props: { i: 'b' } }];
+assert.equal(featsOfRecord(shown, '8:9:16')[0].props.i, 'b');
+
+const kinh = QHPK_TILE_SCHEMES.find(s => s.slug.startsWith('qhpk-kinh-thanh'));
+assert.ok(kinh);
+const kinhPath = path.join('public/data/qhpk-pilot', `${kinh.slug}.pmtiles`);
+const kinhFd = fs.openSync(kinhPath, 'r');
+const kinhArchive = new PMTiles({
+  getKey: () => kinhPath,
+  getBytes: async (offset, length) => {
+    const buf = Buffer.alloc(length);
+    fs.readSync(kinhFd, buf, 0, length, offset);
+    return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + length) };
+  }
+});
+const kinhHead = await kinhArchive.getHeader();
+const z16 = 16;
+const n16 = 2 ** z16;
+const kx0 = Math.floor(((kinhHead.minLon + 180) / 360) * n16);
+const kx1 = Math.floor(((kinhHead.maxLon + 180) / 360) * n16);
+const ky0 = lat2yAt(kinhHead.maxLat, n16);
+const ky1 = lat2yAt(kinhHead.minLat, n16);
+const byId = new Map();
+let clipInside = 0;
+let clipOutside = 0;
+for (let x = kx0; x <= kx1; x += 1) {
+  for (let y = ky0; y <= ky1; y += 1) {
+    const tile = await kinhArchive.getZxy(z16, x, y);
+    if (!tile?.data) continue;
+    const layer = new VectorTile(new Pbf(new Uint8Array(tile.data))).layers[LAYER];
+    if (!layer) continue;
+    for (let i = 0; i < layer.length; i += 1) {
+      const f = layer.feature(i);
+      const id = String(f.properties.i || '');
+      if (!id) continue;
+      const rings = f.loadGeometry().map(r => r.map(pt => [pt.x, pt.y]));
+      let bag = byId.get(id);
+      if (!bag) { bag = []; byId.set(id, bag); }
+      bag.push(rings);
+      rings.forEach((ring) => {
+        const count = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]
+          ? ring.length - 1 : ring.length;
+        for (let k = 0; k < count; k += 1) {
+          const a = ring[k];
+          const b = ring[(k + 1) % count];
+          if (!isClipEdge(a, b, extent, buffer)) continue;
+          const inside = [a, b].every(p => p[0] >= 0 && p[0] <= extent && p[1] >= 0 && p[1] <= extent);
+          if (inside) clipInside += 1;
+          else clipOutside += 1;
+        }
+      });
+    }
+  }
+}
+fs.closeSync(kinhFd);
+const split = [...byId.values()].find(parts => parts.length >= 2);
+assert.ok(split, 'có lô trải hơn một ô');
+assert.equal(clipInside, 0);
+assert.ok(clipOutside > 0);
+split.forEach((rings) => {
+  rings.forEach((ring) => {
+    realRuns(ring, extent, buffer).forEach((run) => {
+      for (let i = 1; i < run.pts.length; i += 1) {
+        assert.equal(isClipEdge(run.pts[i - 1], run.pts[i], extent, buffer), false);
+      }
+    });
+  });
+});
+
+console.log(JSON.stringify({ ok: true, schemes: QHPK_TILE_SCHEMES.length, pmtiles: bytes, clipOutside }));
