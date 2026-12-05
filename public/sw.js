@@ -89,7 +89,11 @@ function rangeKey(request) {
   return url;
 }
 
-function partial(buf, contentRange, contentType) {
+function cacheHeaders(fromCache) {
+  return fromCache ? { 'X-QH-Cache': 'sw' } : {};
+}
+
+function partial(buf, contentRange, contentType, fromCache) {
   return new Response(buf, {
     status: 206,
     statusText: 'Partial Content',
@@ -97,12 +101,13 @@ function partial(buf, contentRange, contentType) {
       'Content-Type': contentType || 'application/octet-stream',
       'Content-Length': String(buf.byteLength),
       'Content-Range': contentRange,
-      'Accept-Ranges': 'bytes'
+      'Accept-Ranges': 'bytes',
+      ...cacheHeaders(fromCache)
     }
   });
 }
 
-function sliceRange(buf, range, contentType) {
+function sliceRange(buf, range, contentType, fromCache) {
   const total = buf.byteLength;
   const m = /^bytes=(\d+)-(\d*)$/i.exec(range || '');
   if (!m) {
@@ -111,7 +116,8 @@ function sliceRange(buf, range, contentType) {
       headers: {
         'Content-Type': contentType || 'application/octet-stream',
         'Content-Length': String(total),
-        'Accept-Ranges': 'bytes'
+        'Accept-Ranges': 'bytes',
+        ...cacheHeaders(fromCache)
       }
     });
   }
@@ -122,7 +128,7 @@ function sliceRange(buf, range, contentType) {
   }
   end = Math.min(end, total - 1);
   const body = buf.slice(start, end + 1);
-  return partial(body, `bytes ${start}-${end}/${total}`, contentType);
+  return partial(body, `bytes ${start}-${end}/${total}`, contentType, fromCache);
 }
 
 async function readIndex(cache) {
@@ -169,13 +175,15 @@ async function touch(cache, key) {
   });
 }
 
-function storedResponse(buf, headers) {
+function storedResponse(buf, headers, markCache) {
   const type = headers.get('content-type') || 'application/octet-stream';
   const out = new Headers();
   out.set('Content-Type', type);
   out.set('Content-Length', String(buf.byteLength));
   const cc = headers.get('cache-control');
   if (cc) out.set('Cache-Control', cc);
+  // Chỉ bản ghi cache. Response mạng trả về trang không gắn cờ, để khung tải lần đầu phân biệt.
+  if (markCache) out.set('X-QH-Cache', 'sw');
   return new Response(buf, { status: 200, headers: out });
 }
 
@@ -207,19 +215,19 @@ async function serve(request) {
     if (hit) {
       touch(cache, request.url);
       const buf = await hit.arrayBuffer();
-      return sliceRange(buf, range, hit.headers.get('content-type'));
+      return sliceRange(buf, range, hit.headers.get('content-type'), true);
     }
     const res = await fetch(new Request(request.url, { method: 'GET', credentials: 'same-origin' }));
     if (!res.ok || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
     const buf = await res.arrayBuffer();
     const type = res.headers.get('content-type') || 'application/octet-stream';
     if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
-      await cache.put(request.url, storedResponse(buf, res.headers));
+      await cache.put(request.url, storedResponse(buf, res.headers, true));
       await remember(cache, request.url, buf.byteLength, false);
     } else if (range) {
       return cacheRange(cache, request, range, new Response(buf, { status: 200, headers: res.headers }));
     }
-    return range ? sliceRange(buf, range, type) : storedResponse(buf, res.headers);
+    return range ? sliceRange(buf, range, type, false) : storedResponse(buf, res.headers, false);
   }
 
   if (!range) {
@@ -233,13 +241,13 @@ async function serve(request) {
     if (hit) {
       touch(cache, rangeKey(request));
       const contentRange = hit.headers.get('x-content-range');
-      if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'));
+      if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'), true);
       return hit;
     }
     const full = await cache.match(request.url);
     if (full) {
       touch(cache, request.url);
-      return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'));
+      return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'), true);
     }
   }
 
@@ -266,16 +274,16 @@ async function serve(request) {
       if (full.ok && full.status !== 206) {
         const all = await full.arrayBuffer();
         if (all.byteLength <= WHOLE_MAX) {
-          await cache.put(request.url, storedResponse(all, full.headers));
+          await cache.put(request.url, storedResponse(all, full.headers, true));
           await remember(cache, request.url, all.byteLength, pinOf(request.url));
-          return sliceRange(all, range, full.headers.get('content-type'));
+          return sliceRange(all, range, full.headers.get('content-type'), false);
         }
       }
     } catch (e) { /* giữ bản Range */ }
   }
   if (buf.byteLength && buf.byteLength <= CAP) {
     try {
-      await cache.put(request.url, storedResponse(buf, res.headers));
+      await cache.put(request.url, storedResponse(buf, res.headers, true));
       await remember(cache, request.url, buf.byteLength, pinOf(request.url));
     } catch (e) { /* quota */ }
   }
@@ -291,7 +299,8 @@ async function cacheRange(cache, request, range, res) {
         status: 200,
         headers: {
           'Content-Type': res.headers.get('content-type') || 'application/octet-stream',
-          'X-Content-Range': contentRange
+          'X-Content-Range': contentRange,
+          'X-QH-Cache': 'sw'
         }
       });
       const key = rangeKey(request);

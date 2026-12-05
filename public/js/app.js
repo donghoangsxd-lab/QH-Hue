@@ -1,3 +1,4 @@
+import './dataLoadNotice.js';
 import { state, bumpDataVersion, BUFFER_COLORS, BUFFER_KEYS, ICON_GROUP_KEYS, infraLabels, isNetworkType, ntKindOf, NT_KIND_LABELS, parkTierOf } from './state.js';
 import { applyTouchGroups, setTouchAlias } from './touchGroups.js';
 import { geeApi, infraListUrl, markDataWritten } from './api.js';

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { progressColor, combinedProgress } from '../public/js/loadProgress.js';
+import {
+  isDataLoadUrl, classifyLoad, loadRatio, shouldShowNotice, waveIsHeavy, HEAVY_BYTES, HEAVY_UNITS
+} from '../public/js/dataLoadNotice.js';
 
 const steps = [
   [0, '#dc2626'],
@@ -78,6 +81,46 @@ assert.match(progress, /:scope > \.layer-alert/);
 assert.match(progress, /Đang tải/);
 assert.doesNotMatch(read('public/js/utils.js'), /task-progress-stack/);
 assert.doesNotMatch(css, /task-progress-stack/);
+assert.equal(isDataLoadUrl('https://qh-hue.local/data/chuyen-nganh/index.json'), true);
+assert.equal(isDataLoadUrl('data/qhpk-pilot/a.pmtiles'), true);
+assert.equal(isDataLoadUrl('https://qh-hue.local/data/gba/buildings.pmtiles'), false);
+assert.equal(isDataLoadUrl('https://qh-hue.local/cadastre/thuadat-2016.pmtiles'), false);
+assert.equal(isDataLoadUrl('/api/gee?action=getProjectIndex'), true);
+assert.equal(isDataLoadUrl('/api/gee?action=getProjectLots'), true);
+assert.equal(isDataLoadUrl('/api/gee?action=getHeatmapTile'), false);
+assert.equal(isDataLoadUrl('/api/gee'), true);
+assert.equal(isDataLoadUrl('/api/gee?fresh=1'), true);
+assert.equal(isDataLoadUrl('/api/gee?action=getProjectIndex', 'POST'), false);
+assert.equal(isDataLoadUrl('https://cdn.example/leaflet.js'), false);
+assert.equal(classifyLoad({ cacheHeader: 'sw', transferSize: 0 }), 'cache');
+assert.equal(classifyLoad({ cacheHeader: 'hit', workerStart: 5, transferSize: 10 }), 'cache');
+assert.equal(classifyLoad({ workerStart: 12, transferSize: 0 }), 'network');
+assert.equal(classifyLoad({ transferSize: 0, decodedBodySize: 100 }), 'cache');
+assert.equal(classifyLoad({ deliveryType: 'cache', transferSize: 20 }), 'cache');
+assert.equal(classifyLoad({ transferSize: 500 }), 'network');
+assert.equal(classifyLoad({}), 'unknown');
+assert.equal(loadRatio([]), 0);
+assert.equal(loadRatio([{ done: true }, { done: false, weight: 100, loaded: 50 }]), 75);
+assert.equal(loadRatio([{ done: false, weight: 200, loaded: 50 }]), 25);
+assert.equal(shouldShowNotice({ heavy: true, anyNetwork: true, elapsedMs: 10, anyOpen: true }), true);
+assert.equal(shouldShowNotice({ heavy: true, anyNetwork: false, elapsedMs: 1001, anyOpen: true }), true);
+assert.equal(shouldShowNotice({ heavy: true, anyNetwork: true, elapsedMs: 5000, anyOpen: false }), false);
+assert.equal(shouldShowNotice({ heavy: true, anyNetwork: false, elapsedMs: 200, anyOpen: true }), false);
+assert.equal(shouldShowNotice({ heavy: false, anyNetwork: true, elapsedMs: 5000, anyOpen: true }), false);
+assert.equal(waveIsHeavy({ boot: true, count: 1, bytes: 10 }), true);
+assert.equal(waveIsHeavy({ boot: false, count: 2, bytes: 100 }), false);
+assert.equal(waveIsHeavy({ boot: false, count: HEAVY_UNITS, bytes: 0 }), true);
+assert.equal(waveIsHeavy({ boot: false, count: 1, bytes: HEAVY_BYTES }), true);
+assert.match(html, /id="dataLoadNotice"/);
+assert.match(html, /Tải dữ liệu lần đầu mất 5–10 giây/);
+assert.match(css, /\.data-load-notice \{[\s\S]*?top:\s*var\(--info-top\)/);
+assert.match(css, /\.data-load-notice \{[\s\S]*?background:\s*var\(--bg-dark\)/);
+assert.match(css, /\.data-load-notice\[hidden\]/);
+assert.match(css, /\.data-load-notice\.is-fading/);
+assert.match(sw, /X-QH-Cache/);
+assert.match(read('docs/ui-spec.md'), /#dataLoadNotice/);
+assert.match(read('docs/ui-spec.md'), /Tải dữ liệu lần đầu mất 5–10 giây/);
+assert.match(read('public/js/app.js'), /import '\.\/dataLoadNotice\.js'/);
 assert.match(read('public/js/mapEngine.js'), /geeTileLayer\(url, geeTileOpts/);
 assert.match(read('public/js/geeTiles.js'), /fully masked/);
 assert.doesNotMatch(read('public/js/mapEngine.js'), /Đã tải bản đồ độ phủ/);
