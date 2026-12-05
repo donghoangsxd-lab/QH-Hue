@@ -7,7 +7,7 @@ import { PMTiles } from 'pmtiles';
 import {
   qhpkTilesOn, qhpkTilesLazy, isQhpkTileFile, QHPK_TILE_SCHEMES, QHPK_TILE_SCHEME,
   QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, qhpkTileLotsDefault, setQhpkTileLots, clearQhpkTileLotsOff,
-  qhcTilesOn, qhcTilesLazy, isQhcTileFile, QHC_TILE_SCHEMES, qhcTileLotsDefault
+  qhcTilesOn, qhcTilesLazy, isQhcTileFile, QHC_TILE_SCHEMES, qhcTileLotsDefault, appendMissingQhcSchemes
 } from '../public/js/qhpkTiles.js';
 import {
   isClipEdge, realRuns, tileBuffer, featsOfRecord, TILE_EXTENT
@@ -42,6 +42,14 @@ assert.equal(isQhpkTileFile(qhcName), false);
 assert.equal(qhcTileLotsDefault(qhcName, ''), true);
 assert.equal(qhcTileLotsDefault(qhcName, '?lotTiles=0'), false);
 assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /--qhc/);
+const withNhat = appendMissingQhcSchemes([
+  { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
+]);
+assert.equal(withNhat.find(p => p.slug === 'qhc-xa-thuong-nhat-550f030f').pointsOnly, true);
+assert.equal(withNhat.some(p => p.slug === 'qhc-trung-tam'), false);
+assert.ok(withNhat.some(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0' && p.bbox));
+assert.equal(appendMissingQhcSchemes(withNhat).filter(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0').length, 1);
+assert.equal(appendMissingQhcSchemes([]).some(p => p.tenQH === 'QHC xã Thượng Nhật'), false);
 assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=lazy'), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=0'), false);

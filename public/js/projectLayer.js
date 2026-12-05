@@ -294,6 +294,7 @@ function collectProjects() {
     source: p.boundarySource === 'gis' ? 'gis' : (p.boundary ? 'auto' : null),
     points: p.boundary ? [] : (pointsOf.get(p.tenQH) || []),
     bbox: Array.isArray(p.bbox) && p.bbox.length === 4 ? p.bbox.map(Number) : null,
+    pointsOnly: !!p.pointsOnly,
     area: p.boundary ? {
       id: p.tenQH,
       geometry: p.boundary,
@@ -1558,7 +1559,7 @@ function rowHtml(p, idx, admin, labelNo = null) {
   const listName = listLabelOf(p);
   return `<div class="project-row${dim ? ' is-off' : ''}${p.name === pickedName ? ' is-picked' : ''}">
       <label class="project-name" title="${escapeHtml(p.full || p.name)} — bấm để mở đồ án">
-        <input type="checkbox" data-project="${idx}"${on ? ' checked' : ''} title="${boxTitle}"><span data-focus="${idx}">${n}. ${escapeHtml(listName)}${p.wards.length > 1 ? `<small class="layer-hint"> · ${p.wards.length} phường, xã</small>` : ''}</span></label>
+        <input type="checkbox" data-project="${idx}"${on ? ' checked' : ''} title="${boxTitle}"><span data-focus="${idx}">${p.pointsOnly ? `<span class="project-name-text">${n}. ${escapeHtml(listName)}</span><small class="layer-hint"> · chỉ có điểm</small>` : `${n}. ${escapeHtml(listName)}${p.wards.length > 1 ? `<small class="layer-hint"> · ${p.wards.length} phường, xã</small>` : ''}`}</span></label>
       <span class="project-tools">
         <button type="button" class="project-btn project-expand${open ? ' open' : ''}" data-expand="${idx}" title="${open ? 'Ẩn' : 'Xem'} các lớp dữ liệu của đồ án" aria-label="Các lớp dữ liệu của đồ án" aria-expanded="${open}">${ico('chev-down')}</button>
         <button type="button" class="project-btn" data-info="${idx}" title="Thông tin đồ án ở panel dưới: cơ cấu sử dụng đất, bảng tổng hợp sử dụng đất và đánh giá chỉ tiêu QCVN 01:2026" aria-label="Thông tin đồ án">${ico('table')}</button>

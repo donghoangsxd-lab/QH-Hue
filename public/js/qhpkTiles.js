@@ -96,6 +96,32 @@ export function qhcTileLotsDefault(name, search) {
 
 export const setQhcTileLots = setQhpkTileLots;
 
+const QHC_POINTS_ONLY = 'qhc-xa-thuong-nhat-550f030f';
+
+/** Đồ án QHC có tile nhưng chưa có trong danh mục API: thêm dòng danh sách (bbox để bay tới). Không thêm đô thị trung tâm (dòng tĩnh). */
+export function appendMissingQhcSchemes(list, tiles = QHC_TILE_SCHEMES) {
+  const rows = Array.isArray(list) ? list.slice() : [];
+  const has = (slug, name) => rows.some(p => p && (String(p.slug || '') === slug || String(p.tenQH || '') === name));
+  (tiles || []).forEach((s) => {
+    if (!s || s.center || has(s.slug, s.name)) return;
+    rows.push({
+      tenQH: s.name,
+      slug: s.slug,
+      tenRutGon: s.name,
+      bbox: s.bbox,
+      lands: 1,
+      infra: 0,
+      sheetOnly: false,
+      dir: true,
+      boundary: null
+    });
+  });
+  rows.forEach((p) => {
+    if (p && p.slug === QHC_POINTS_ONLY) p.pointsOnly = true;
+  });
+  return rows;
+}
+
 export function clearQhpkTileLotsOff() {
   lotsOff.clear();
 }

@@ -17,7 +17,7 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
-import { isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault, qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn } from './qhpkTiles.js';
+import { isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault, qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn, appendMissingQhcSchemes } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -981,14 +981,15 @@ export async function loadCatalog() {
 
 async function loadCatalogNow() {
   const [res, linked] = await Promise.all([
-    fetch(geeApi('action=getProjectIndex')),
+    fetch(geeApi('action=getProjectIndex')).catch(() => null),
     fetchLinkedCatalog()
   ]);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  let data = { projects: [], base: '' };
+  if (res && res.ok) data = await res.json().catch(() => data);
+  else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
   base = data.base || '';
   state.projectBase = base;
-  state.projectCatalog = dropLegacyDuplicates(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))
+  state.projectCatalog = dropLegacyDuplicates(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked)))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
     .map(trimMinorWards);
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({
