@@ -1908,7 +1908,9 @@ export async function openProjectInfo(project) {
   if (isQhcStaticName(project)) return;
   if (session && !session.saved && !session.pendingId && !confirm('Đóng hồ sơ thẩm định đang mở để xem thông tin đồ án?')) return;
   const seq = ++infoSeq;
-  if (!cachedLots(project).length) showToast(`Đang tải lô đất «${project}»…`);
+  // PMTiles đã vẽ lô. File gốc chỉ tải khi bấm một lô. Không báo «chưa có lô» chỉ vì cache còn trống.
+  const tileLots = qhpkTilesOn() && isQhpkTileFile(project);
+  if (!tileLots && !cachedLots(project).length) showToast(`Đang tải lô đất «${project}»…`);
   try { await projectLayersOf(project); } catch (err) { showToast(`Không tải được đồ án: ${err.message}`, 'error'); return; }
   if (seq !== infoSeq) return;
   const entry = (state.projectCatalog || []).find(p => p && p.tenQH === project) || {};
@@ -1918,7 +1920,10 @@ export async function openProjectInfo(project) {
     if (lot && bound) lot.areaIn = areaInside(bound, p.geometry, lot.area);
     return lot;
   }).filter(Boolean);
-  if (!lots.length) { showToast('Đồ án chưa có lô sử dụng đất', 'error'); return; }
+  if (!lots.length) {
+    if (!tileLots) showToast('Đồ án chưa có lô sử dụng đất', 'error');
+    return;
+  }
   const pop = projectPopulation(project);
   const has = (ph) => lots.some(l => l.phase === ph);
   newSession({

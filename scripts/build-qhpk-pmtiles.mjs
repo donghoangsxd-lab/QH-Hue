@@ -3,9 +3,11 @@
 //   node scripts/build-qhpk-pmtiles.mjs --schemes slug-a,slug-b
 //   node scripts/build-qhpk-pmtiles.mjs --all
 //   node scripts/build-qhpk-pmtiles.mjs --from-tiles
-// Không đối số: mọi bản sao đang có. --all: mọi slug qhpk- lớp su-dung-dat trong index; thiếu bản sao thì tải GCS rồi dựng.
+// Không đối số: mọi bản sao đang có. --all: mọi đồ án trong danh sách trục B cấp QHPK
+// (lớp projects/<slug>/su-dung-dat.json, planLevelOf(tên catalog) = QHPK). Thiếu bản sao thì tải GCS rồi dựng.
+// Tên đồ án lấy từ catalog/index (row.name), không lấy doc.tenQH.
 // --from-tiles: thêm zoom 10–12 vào file public/data/qhpk-pilot/*.pmtiles đã có, không tải GCS.
-// Đồ án lỗi bị bỏ khỏi public/js/qhpkTileIndex.js (vẫn GeoJSON).
+// writeTileIndex gộp vào index hiện có. Đồ án lỗi lần này không ghi đè mục đã có (vẫn GeoJSON nếu chưa từng dựng).
 // Zoom 13–16: hình đầy đủ (bấm lô, tem). Zoom 10–12: gộp lô kề cùng mã màu, bỏ mảnh nhỏ hơn ~1 px, không tem.
 // Thuộc tính: i id lô, s slug đồ án, l layer, n tên, k D/I, ph QH/HT, g 1 nếu thiếu thuộc tính tem.
 import fs from 'fs';
@@ -19,6 +21,7 @@ import { union } from '@turf/union';
 import { featureCollection } from '@turf/helpers';
 import { zxyToTileId, PMTiles } from 'pmtiles';
 import { landPatternKey } from '../public/js/tt16Symbols.js';
+import { planLevelOf } from '../public/js/generalPlan.js';
 
 const require = createRequire(import.meta.url);
 const vtpbf = require('vt-pbf');
@@ -223,7 +226,11 @@ function indexRows() {
   const by = new Map();
   layers.forEach((row) => {
     const slug = String(row && row.scheme || '');
-    if (slug.startsWith('qhpk-') && row.layer === 'su-dung-dat') by.set(slug, row);
+    const file = String(row && row.path || '');
+    if (!slug || row.layer !== 'su-dung-dat') return;
+    if (!file.startsWith('projects/') || !file.endsWith('/su-dung-dat.json')) return;
+    if (planLevelOf(row.name) !== 'QHPK') return;
+    if (!by.has(slug)) by.set(slug, row);
   });
   return by;
 }
@@ -248,11 +255,31 @@ async function ensureBackup(slug, row) {
   return true;
 }
 
+function readTileIndex() {
+  if (!fs.existsSync(TILE_INDEX_JS)) return [];
+  const text = fs.readFileSync(TILE_INDEX_JS, 'utf8');
+  const m = text.match(/export const QHPK_TILE_INDEX = (\[[\s\S]*?\n\]);/);
+  if (!m) return [];
+  try {
+    const rows = JSON.parse(m[1]);
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
 function writeTileIndex(ok) {
-  const lines = ok.map((r) => {
-    const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
-    return `  ${JSON.stringify({ slug: r.slug, name: r.name, bbox })}`;
+  const by = new Map();
+  readTileIndex().forEach((row) => {
+    if (row && row.slug) by.set(row.slug, { slug: row.slug, name: row.name, bbox: row.bbox });
   });
+  ok.forEach((r) => {
+    const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
+    by.set(r.slug, { slug: r.slug, name: r.name, bbox });
+  });
+  const lines = [...by.values()]
+    .sort((a, b) => String(a.slug).localeCompare(String(b.slug)))
+    .map((row) => `  ${JSON.stringify({ slug: row.slug, name: row.name, bbox: row.bbox })}`);
   const js = `// Sinh bởi scripts/build-qhpk-pmtiles.mjs. Đồ án không có ở đây vẫn vẽ GeoJSON.\nexport const QHPK_TILE_INDEX = [\n${lines.join(',\n')}\n];\n`;
   fs.writeFileSync(TILE_INDEX_JS, js);
 }
@@ -588,7 +615,8 @@ async function buildOne(slug, catalogName) {
   }
   const low = buildLowTiles(features, box);
   low.forEach((buf, id) => done.set(id, buf));
-  const label = String(catalogName || doc.tenQH || slug);
+  if (!catalogName) throw fail('name', `Thiếu tên catalog ${slug}`);
+  const label = String(catalogName);
   const tileCount = writePmtiles(outPath, box, label, done);
   const check = await uniqueAt(outPath, ids);
   const summary = {
@@ -674,7 +702,7 @@ async function main() {
   const slugs = chooseSlugs(args, catalog);
   if (!slugs.length) throw new Error('Không có đồ án QHPK để dựng');
   const ok = [];
-  const fail = { download: 0, parse: 0, empty: 0, tiles: 0, size: 0, other: 0 };
+  const fail = { download: 0, parse: 0, empty: 0, tiles: 0, size: 0, name: 0, other: 0 };
   const dropped = { geom: 0, id: 0, attr: 0, dups: 0 };
   let fetched = 0;
   const grid = new Map();

@@ -1207,7 +1207,7 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(pl, /OUTLINE_Z = 405/);
   assert.match(pl, /function syncOutlinePointer/);
   assert.match(pl, /outline-lots-open/);
-  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn\)/);
+  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn(?:, liftLines)?\)/);
   assert.match(drawOut, /lotsDrawn = !!state\.focusedProject \|\| list\.some\(lotsOpen\)/);
   // Không chỉ tắt PE khi info — phẳng có lô cũng phải tắt (tránh nuốt click lô đồ án 1 sau khi mở 2).
   assert.doesNotMatch(drawOut, /blockOutline = !!state\.focusedProject/);
@@ -1792,8 +1792,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261205d/);
-assert.match(html, /js\/app\.js\?v=20261205d/);
+assert.match(html, /css\/style\.css\?v=20261205e/);
+assert.match(html, /js\/app\.js\?v=20261205e/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1929,7 +1929,7 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261205d'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261205e'/);
 assert.match(read('public/js/overview.js'), /id="ovStats"/);
 assert.match(read('public/js/overview.js'), /Đồ án quy hoạch/);
 assert.match(read('public/js/overview.js'), /QĐ phê duyệt/);

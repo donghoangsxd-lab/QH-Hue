@@ -1,5 +1,14 @@
 // Sinh bởi scripts/build-qhpk-pmtiles.mjs. Đồ án không có ở đây vẫn vẽ GeoJSON.
 export const QHPK_TILE_INDEX = [
+  {"slug":"2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6","name":"QHPK TT Văn hóa Tây Nam","bbox":[107.58481,16.43918,107.60622,16.45875]},
+  {"slug":"qhct-dan-nam-giao-va-vung-phu-can-a07164ce","name":"QHCT (1/2000) Đàn Nam Giao","bbox":[107.57547,16.42794,107.59386,16.44891]},
+  {"slug":"qhct-khu-do-thi-chan-may-cfa632bd","name":"QHCT (1/2000) Đô thị Chân Mây (2012)","bbox":[107.9147,16.24403,107.99104,16.31885]},
+  {"slug":"qhct-lang-co-va-lang-chai-87aa3c2b","name":"QHCT (1/2000) thị trấn Lăng Cô","bbox":[108.06959,16.22333,108.09174,16.25236]},
+  {"slug":"qhct-phia-tay-dam-lap-an-a7c135bf","name":"QHCT (1/2000) Tây đầm Lập An (2012)","bbox":[108.02969,16.20835,108.0937,16.26393]},
+  {"slug":"qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a","name":"QHCT (1/2000) đồi Vọng Cảnh (2015)","bbox":[107.55217,16.41288,107.57314,16.43742]},
+  {"slug":"qhct-xay-dung-khu-du-lich-sinh-thai-bai-chuoi-9595d752","name":"QHPK KDL Bãi Chuối (2021)","bbox":[108.08986,16.18379,108.15179,16.22756]},
+  {"slug":"qhct-xay-dung-khu-vuc-huong-long-af939c14","name":"QHCT (1/2000) Hương Long","bbox":[107.52266,16.44751,107.56433,16.48749]},
+  {"slug":"qhp-1-557fea01","name":"QHPK Phía Bắc trục trung tâm Lăng Cô (2023)","bbox":[108.02297,16.25921,108.063,16.31538]},
   {"slug":"qhpk-a-6cfacf24","name":"QHPK Khu A - ĐTM An Vân Dương","bbox":[107.59978,16.44928,107.62803,16.48127]},
   {"slug":"qhpk-an-tay-6d71f2e1","name":"QHPK An Tây","bbox":[107.58446,16.39924,107.6178,16.44862]},
   {"slug":"qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402","name":"QHPK Bảo tàng thiên nhiên Phong Điền","bbox":[107.26681,16.50205,107.31381,16.53527]},

@@ -17,7 +17,7 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
-import { isQhpkTileFile, qhpkTileLotsDefault, qhpkTilesLazy } from './qhpkTiles.js';
+import { isQhpkTileFile, qhpkTileLotsDefault, qhpkTilesLazy, qhpkTilesOn } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -133,8 +133,8 @@ function qhcPeerLots(name) {
 }
 
 /** Lô của đồ án name được vẽ. QHC / QHCT: chỉ đồ án đang chọn hoặc đang tick.
- *  QHPK lazy: mọi đồ án có tile (ô tick sẵn). ?lotTiles=0: chỉ khi tick.
- *  Có ranh không đủ để tải GeoJSON. */
+ *  QHPK lazy: mọi đồ án có tile (ô tick sẵn, qhpkTileLotsDefault). Chọn phường: chỉ khi tick.
+ *  ?lotTiles=0: chỉ khi tick. Có ranh không đủ để tải GeoJSON. */
 export function projectLotsDrawn(name) {
   if (!name) return false;
   if (!isLevelPair()) {
@@ -149,7 +149,13 @@ export function projectLotsDrawn(name) {
           || qhcPeerLots(name);
       }
       if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(name) && lotShown(name);
-      if (level === 'qhpk' && kind === 'QHPK') return schemeInteriorOn(name);
+      if (level === 'qhpk' && kind === 'QHPK') {
+        if (wardScopeName() || !qhpkTilesOn()) {
+          if (state.hiddenProjects.has(name)) return false;
+          return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+        }
+        return schemeInteriorOn(name);
+      }
       return false;
     }
   }

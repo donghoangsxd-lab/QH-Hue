@@ -366,8 +366,42 @@ function aboveTiles(ev) {
   if (node?.closest?.('.leaflet-control, .leaflet-popup, .leaflet-tooltip')) return true;
   const pane = node?.closest?.('.leaflet-pane');
   if (!pane || pane.classList.contains('leaflet-qhpkTile-pane')) return false;
+  // Nét ranh QHPK nằm trên lô (z 442) nhưng không được nuốt click — hit-test tự xử lý.
+  if (pane.classList.contains('leaflet-projectOutline-pane')) return false;
   const z = parseInt(getComputedStyle(pane).zIndex, 10) || 0;
   return z > Number(PANE_Z);
+}
+
+let boundaryAt = null;
+let boundaryOpen = null;
+
+/** projectLayer đăng ký: at(map, latlng) → { label, project } | null; open(hit) mở info đồ án. */
+export function bindQhpkBoundary(handlers) {
+  boundaryAt = handlers && handlers.at ? handlers.at : null;
+  boundaryOpen = handlers && handlers.open ? handlers.open : null;
+}
+
+function lineAt(m, ev) {
+  if (!boundaryAt) return null;
+  try { return boundaryAt(m, m.mouseEventToLatLng(ev)); }
+  catch { return null; }
+}
+
+function schemeTip(m, hit, latlng) {
+  if (!m._qhpkSchemeTip) m._qhpkSchemeTip = L.tooltip({ direction: 'top', opacity: 0.95, className: 'dot-tip' });
+  const tip = m._qhpkSchemeTip;
+  if (hit && hit.label && latlng) {
+    tip.setLatLng(latlng).setContent(hit.label);
+    if (!m.hasLayer(tip)) tip.addTo(m);
+    return;
+  }
+  if (m.hasLayer(tip)) tip.remove();
+}
+
+function schemeAreaOf(scheme) {
+  const b = scheme && scheme.bbox;
+  if (!b || b.length < 4) return Infinity;
+  return Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
 }
 
 function paintHover(m) {
@@ -448,15 +482,28 @@ function hitOnMap(m, ev, minZoom = QHPK_TILE_DETAIL_Z) {
   const tileOrigin = m.latLngToContainerPoint(m.unproject([x * size, y * size], z));
   const ox = rect.x - tileOrigin.x;
   const oy = rect.y - tileOrigin.y;
-  const schemes = [...bag.values()].map(layer => layer.options.scheme).reverse();
-  for (const scheme of schemes) {
+  const schemes = [...bag.values()].map(layer => layer.options.scheme)
+    .sort((a, b) => schemeAreaOf(b) - schemeAreaOf(a));
+  let best = null;
+  let bestRank = -1;
+  let bestArea = Infinity;
+  schemes.forEach((scheme, order) => {
     const feats = tileSync.get(scheme.slug)?.get(`${z}/${x}/${y}`);
-    if (!feats || !feats.length) continue;
+    if (!feats || !feats.length) return;
     const hit = hitAt(feats, { z, x, y, f: 1, ox: 0, oy: 0 }, css, css, ox, oy);
-    if (!hit) continue;
-    return { ...hit, z, x, y, scheme, latlng: ll };
-  }
-  return null;
+    if (!hit) return;
+    const rank = lotRank(hit);
+    const area = bboxArea(hit);
+    const better = !best
+      || rank > bestRank
+      || (rank === bestRank && area < bestArea)
+      || (rank === bestRank && area === bestArea && order >= best.order);
+    if (!better) return;
+    best = { ...hit, z, x, y, scheme, latlng: ll, order };
+    bestRank = rank;
+    bestArea = area;
+  });
+  return best;
 }
 
 function bindPointer(m) {
@@ -478,8 +525,19 @@ function bindPointer(m) {
         el.style.cursor = '';
         paintHover(m);
         gapTip(m, null);
+        schemeTip(m, null);
         return;
       }
+      const line = lineAt(m, e);
+      if (line) {
+        m._qhpkHit = null;
+        el.style.cursor = 'pointer';
+        paintHover(m);
+        gapTip(m, null);
+        schemeTip(m, line, m.mouseEventToLatLng(e));
+        return;
+      }
+      schemeTip(m, null);
       if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
         m._qhpkHit = null;
         paintHover(m);
@@ -500,9 +558,17 @@ function bindPointer(m) {
     el.style.cursor = '';
     paintHover(m);
     gapTip(m, null);
+    schemeTip(m, null);
   }, true);
   el.addEventListener('click', (ev) => {
     if (clickBusy || aboveTiles(ev)) return;
+    const line = lineAt(m, ev);
+    if (line) {
+      ev.stopPropagation();
+      ev.preventDefault();
+      if (boundaryOpen) boundaryOpen(line);
+      return;
+    }
     if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
       const low = hitOnMap(m, ev, QHPK_TILE_MIN_Z);
       if (!low) return;
@@ -594,6 +660,7 @@ function syncMap(m, schemes) {
   for (const scheme of want.values()) {
     if (!bag.has(scheme.slug)) pending.push(scheme);
   }
+  pending.sort((a, b) => schemeAreaOf(b) - schemeAreaOf(a));
   const gen = (m._qhpkSync || 0) + 1;
   m._qhpkSync = gen;
   const addOne = () => {
