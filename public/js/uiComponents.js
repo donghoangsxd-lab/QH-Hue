@@ -434,8 +434,8 @@ const isPart1Spread = () => !!document.getElementById('bpBody')?.classList.conta
 const isWideTier = () => document.documentElement.dataset.screen !== 's';
 
 /**
- * Trải panel thành bố cục đối xứng 3 cột (style.css › bp-spread) chỉ ở màn l. Màn m (Full HD) panel chỉ cao ~280 px,
- * mỗi ô cột bên còn ~115 px không đủ cho biểu đồ tròn / thẻ đếm / vận tải công cộng, nên giữ khối xoay như màn s
+ * Trải panel thành bố cục đối xứng 3 cột (style.css › bp-spread) chỉ ở màn l. Màn m dock chỉ cao 1/4 khung nhìn,
+ * mỗi ô cột bên còn khoảng một nửa, không đủ cho biểu đồ tròn / thẻ đếm / vận tải công cộng, nên giữ khối xoay như màn s
  */
 function updatePart1Spread() {
   const body = document.getElementById('bpBody');
@@ -577,13 +577,10 @@ function initPart1Flip() {
     if (!resizeRaf) resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
       updatePart1Spread();
-      if (chartInstance && phoneLayout()) {
-        chartInstance.resize();
-        applyPhoneChartTicks(chartInstance);
-        chartInstance.update('none');
-      }
+      refitDockCharts();
     });
   });
+  watchDockCharts();
   updatePart1Spread();
   document.getElementById('btnFlipPart1')?.addEventListener('click', () => setPart1Turn(part1Turn + 1));
   document.getElementById('part1Dots')?.addEventListener('click', (e) => {
@@ -1335,7 +1332,7 @@ function syncBottomMaxButton(maximized) {
   if (!btn) return;
   btn.innerHTML = ico(maximized ? 'minimize' : 'maximize');
   btn.title = maximized
-    ? (phoneBottomShell() ? 'Thu gọn' : 'Thu về 1/5 màn hình')
+    ? (phoneBottomShell() ? 'Thu gọn' : 'Thu về 1/4 màn hình')
     : 'Phóng to toàn màn hình';
   btn.setAttribute('aria-label', btn.title);
 }
@@ -2540,6 +2537,58 @@ function phoneLayout() {
   return window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
 }
 
+function fitDockChartTicks(chart) {
+  if (!chart || phoneLayout()) return;
+  const box = chart.canvas?.parentElement;
+  const h = box?.clientHeight || 0;
+  const w = box?.clientWidth || 640;
+  const k = screenScale();
+  const x = chart.options.scales.x.ticks;
+  // Dock thấp: nhãn ngang, bỏ bớt vạch để chữ không bị cắt. Dock đủ cao giữ xoay 45°.
+  if (h && h < 110) {
+    x.autoSkip = true;
+    x.maxTicksLimit = Math.max(5, Math.min(10, Math.floor(w / 78)));
+    x.minRotation = 0;
+    x.maxRotation = 0;
+    x.font.size = Math.max(9, 10 * k);
+    chart.options.layout.padding = { top: 14, right: 6, bottom: 2, left: 2 };
+  } else {
+    x.autoSkip = false;
+    delete x.maxTicksLimit;
+    x.minRotation = 45;
+    x.maxRotation = 45;
+    x.font.size = 10.5 * k;
+    chart.options.layout.padding = { top: 16, right: 8, bottom: 4, left: 4 };
+  }
+  chart.options.scales.y.ticks.font.size = Math.max(9, 12 * k);
+}
+
+function refitDockCharts() {
+  if (chartInstance) {
+    if (phoneLayout()) applyPhoneChartTicks(chartInstance);
+    else fitDockChartTicks(chartInstance);
+    chartInstance.resize();
+    chartInstance.update('none');
+  }
+  infraPieInstance?.resize();
+  roadDonutInstance?.resize();
+}
+
+function watchDockCharts() {
+  if (!window.ResizeObserver) return;
+  const boxes = [
+    document.querySelector('#cityChartView .bp-chart-wrap'),
+    document.getElementById('infraPieChart')?.parentElement,
+    document.getElementById('roadDonutChart')?.parentElement
+  ].filter(Boolean);
+  let raf = 0;
+  const schedule = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; refitDockCharts(); });
+  };
+  boxes.forEach(el => new ResizeObserver(schedule).observe(el));
+}
+
 function applyPhoneChartTicks(chart) {
   const w = chart.canvas?.parentElement?.clientWidth || chart.canvas?.clientWidth || 320;
   const x = chart.options.scales.x.ticks;
@@ -2570,6 +2619,7 @@ function drawCoverageScaleChart(labels, coverage, scale, animate = true) {
     chartInstance.options.scales.x.ticks.font.size = tickSize;
     chartInstance.options.scales.y.ticks.font.size = yTickSize;
     if (phone) applyPhoneChartTicks(chartInstance);
+    else fitDockChartTicks(chartInstance);
     chartInstance.data.labels = labels;
     chartInstance.data.datasets.forEach((ds, i) => {
       ds.data = datasets[i].data;
@@ -2585,7 +2635,7 @@ function drawCoverageScaleChart(labels, coverage, scale, animate = true) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      layout: { padding: phone ? { top: 14, right: 8, bottom: 6, left: 0 } : { top: 16 } },
+      layout: { padding: phone ? { top: 14, right: 8, bottom: 6, left: 0 } : { top: 16, right: 8, bottom: 4, left: 4 } },
       plugins: {
         legend: { display: false },
         tooltip: {
