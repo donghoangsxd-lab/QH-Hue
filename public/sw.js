@@ -1,8 +1,9 @@
 // Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles nhỏ.
 // Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
-// Không giữ /api (Cloud Run, Apps Script), không giữ đăng nhập Google.
-const SHELL_V = '20261206b';
-const CACHE = 'qh-hue-20261206b';const CAP = 150 * 1024 * 1024;
+// Range PMTiles đi thẳng (không tải cả file). Không giữ /api, không giữ đăng nhập Google.
+const SHELL_V = '20261206e';
+const CACHE = 'qh-hue-20261206e';
+const CAP = 150 * 1024 * 1024;
 const WHOLE_MAX = 1024 * 1024;
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const INDEX_URL = 'https://qh-cache.invalid/index';
@@ -55,9 +56,20 @@ function cdnShell(url) {
   return false;
 }
 
-function wholeArchive(url) {
+function pmtilesUrl(url) {
   const u = parsed(url);
-  return !!(u && u.origin === self.location.origin && /\/data\/qhpk-pilot\/[^/]+\.pmtiles$/i.test(u.pathname));
+  return !!(u && /\.pmtiles$/i.test(u.pathname));
+}
+
+const flying = new Map();
+function fetchShared(request) {
+  const key = rangeKey(request);
+  let pending = flying.get(key);
+  if (!pending) {
+    pending = fetch(request).finally(() => { flying.delete(key); });
+    flying.set(key, pending);
+  }
+  return pending.then((res) => res.clone());
 }
 
 function hugeTiles(url) {
@@ -205,30 +217,58 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(serve(request));
 });
 
+async function servePmtiles(cache, request) {
+  const range = request.headers.get('range');
+  if (!range) {
+    const hit = await cache.match(request.url);
+    if (hit) {
+      touch(cache, request.url);
+      return hit;
+    }
+    const res = await fetchShared(request);
+    if (!res.ok || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
+      try {
+        await cache.put(request.url, storedResponse(buf, res.headers, true));
+        await remember(cache, request.url, buf.byteLength, false);
+      } catch (e) { /* quota */ }
+    }
+    return storedResponse(buf, res.headers, false);
+  }
+  const ranged = rangeKey(request);
+  const hit = await cache.match(ranged);
+  if (hit) {
+    touch(cache, ranged);
+    const contentRange = hit.headers.get('x-content-range');
+    if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'), true);
+    return hit;
+  }
+  const full = await cache.match(request.url);
+  if (full) {
+    touch(cache, request.url);
+    return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'), true);
+  }
+  const res = await fetchShared(request);
+  if (res.type === 'opaque' || res.type === 'opaqueredirect') return res;
+  if (res.status === 206) return cacheRange(cache, request, range, res);
+  if (!res.ok) return res;
+  const buf = await res.arrayBuffer();
+  const type = res.headers.get('content-type') || 'application/octet-stream';
+  if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
+    try {
+      await cache.put(request.url, storedResponse(buf, res.headers, true));
+      await remember(cache, request.url, buf.byteLength, false);
+    } catch (e) { /* quota */ }
+  }
+  return sliceRange(buf, range, type, false);
+}
+
 async function serve(request) {
   const cache = await caches.open(CACHE);
   const range = request.headers.get('range');
   if (hugeTiles(request.url) && !range) return fetch(request);
-  const whole = wholeArchive(request.url);
-  if (whole) {
-    const hit = await cache.match(request.url);
-    if (hit) {
-      touch(cache, request.url);
-      const buf = await hit.arrayBuffer();
-      return sliceRange(buf, range, hit.headers.get('content-type'), true);
-    }
-    const res = await fetch(new Request(request.url, { method: 'GET', credentials: 'same-origin' }));
-    if (!res.ok || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
-    const buf = await res.arrayBuffer();
-    const type = res.headers.get('content-type') || 'application/octet-stream';
-    if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
-      await cache.put(request.url, storedResponse(buf, res.headers, true));
-      await remember(cache, request.url, buf.byteLength, false);
-    } else if (range) {
-      return cacheRange(cache, request, range, new Response(buf, { status: 200, headers: res.headers }));
-    }
-    return range ? sliceRange(buf, range, type, false) : storedResponse(buf, res.headers, false);
-  }
+  if (pmtilesUrl(request.url)) return servePmtiles(cache, request);
 
   if (!range) {
     const hit = await cache.match(request);
