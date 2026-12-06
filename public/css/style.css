@@ -1354,7 +1354,7 @@ body.compare-on .map-title-split { display: inline-flex; }
   box-shadow: 0 0 10px rgba(var(--cyan-rgb), 0.55);
 }
 
-/* NÚT GIỚI THIỆU: ô đầu cột .map-toolbar, không nổi riêng. Hộp thoại chỉ tự mở lần đầu. */
+/* NÚT GIỚI THIỆU: ngay dưới chuông Có gì mới, trong cột .map-toolbar, không nổi riêng. */
 .map-toolbar #btnOverview[aria-expanded="true"] {
   background: var(--accent-cyan);
   border-color: var(--accent-cyan);
@@ -1416,6 +1416,102 @@ body.compare-on .map-title-split { display: inline-flex; }
 .tb-rotate { display: none; }
 .tb-scroll { display: contents; }
 .install-app, .install-guide { display: none; }
+
+/* Chuông Có gì mới: ô đầu cột nút. Panel mở sang trái, không đẩy các nút khác. */
+.map-toolbar #btnWhatsNew { position: relative; }
+.map-toolbar #btnWhatsNew[aria-expanded="true"] { border-color: var(--accent-cyan); }
+.wn-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 1.5px var(--bg-dark);
+  pointer-events: none;
+}
+.wn-dot[hidden] { display: none !important; }
+.whats-new-panel {
+  position: absolute;
+  z-index: 1250;
+  top: 12px;
+  right: calc(12px + var(--tb-btn) + 8px);
+  width: min(300px, calc(100vw - var(--info-left) - var(--tb-btn) - 40px));
+  max-height: min(360px, calc(100vh - var(--title-h) - 36px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 8px 8px 10px;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg);
+  box-shadow: var(--panel-shadow);
+  font-family: var(--axis-font);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow: hidden;
+  touch-action: auto;
+}
+.whats-new-panel[hidden] { display: none !important; }
+.wn-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.wn-head h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-title); }
+.wn-close {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.wn-close .ico { width: 16px; height: 16px; margin: 0; }
+.wn-close:hover { color: var(--accent-cyan); background: rgba(255, 255, 255, 0.05); }
+.wn-list {
+  flex: 1 1 auto;
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3d58 #141c2e;
+  touch-action: pan-y;
+}
+.wn-list::-webkit-scrollbar { width: 5px; }
+.wn-list::-webkit-scrollbar-track { background: #141c2e; }
+.wn-list::-webkit-scrollbar-thumb { background: #2a3d58; border-radius: 4px; }
+.wn-item { padding: 6px 4px 7px 0; border-top: 1px solid var(--border-soft); }
+.wn-item h3 { margin: 0 0 2px; font-size: inherit; font-weight: 700; color: var(--text-main); }
+.wn-item p { margin: 0; }
+.wn-item time { display: block; margin-top: 2px; color: var(--text-muted); font-size: 11px; }
+.wn-more { flex: 0 0 auto; margin: 6px 0 0; color: var(--text-muted); font-size: 12px; }
+.wn-empty { margin: 6px 0; color: var(--text-muted); }
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  .whats-new-panel {
+    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 66px);
+    right: calc(max(8px, env(safe-area-inset-right)) + var(--tb-btn) + 8px);
+    width: min(260px, calc(100vw - var(--tb-btn) - 36px));
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - var(--title-h) - 120px);
+    font-size: 13px;
+  }
+  .wn-head h2, .wn-item h3, .wn-item p, .wn-more { font-size: 13px; }
+  body:not(.right-collapsed) .whats-new-panel {
+    max-height: calc(50dvh - max(8px, env(safe-area-inset-top)) - var(--title-h) - 72px);
+  }
+}
+html.is-phone.is-landscape .whats-new-panel {
+  top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 66px);
+  right: calc(max(4px, env(safe-area-inset-right)) + var(--tb-btn) + 8px);
+  width: min(240px, calc(100vw - var(--tb-btn) - var(--phone-axis-w, 56px) - 28px));
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - var(--title-h) - 86px);
+  font-size: 13px;
+}
+html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
+  width: min(220px, calc(100vw - var(--phone-panel-w) - var(--tb-btn) - 36px));
+}
 
 /* HỎI ĐÁP: câu đã tính sẵn, bấm để tô phường */
 .faq-panel {
