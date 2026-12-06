@@ -164,6 +164,25 @@ function dropBag(key) {
   forgetBag(bag);
 }
 
+function dropSettledCache(pred) {
+  const idx = cacheIndex.findIndex((it) => {
+    const cur = it.bag.get(it.key);
+    if (cur && !cur._qhSettled) return false;
+    return pred(it);
+  });
+  if (idx < 0) return false;
+  const old = cacheIndex[idx];
+  cacheIndex.splice(idx, 1);
+  const cur = old.bag.get(old.key);
+  if (!cur || cur._qhSettled) old.bag.delete(old.key);
+  return true;
+}
+
+/** Sau pan/thrash nhiều ô unsettled có thể đẩy cacheIndex quá trần; gọi khi slot đã rảnh. */
+function pruneSettledCache() {
+  while (cacheIndex.length > TILE_CACHE_ALL && dropSettledCache(() => true)) { /* ô đã xong */ }
+}
+
 function touchCache(bag, key) {
   for (let i = cacheIndex.length - 1; i >= 0; i -= 1) {
     if (cacheIndex[i].bag === bag && cacheIndex[i].key === key) {
@@ -172,21 +191,8 @@ function touchCache(bag, key) {
     }
   }
   cacheIndex.push({ bag, key });
-  const dropSettled = (pred) => {
-    const idx = cacheIndex.findIndex((it) => {
-      const cur = it.bag.get(it.key);
-      if (cur && !cur._qhSettled) return false;
-      return pred(it);
-    });
-    if (idx < 0) return false;
-    const old = cacheIndex[idx];
-    cacheIndex.splice(idx, 1);
-    const cur = old.bag.get(old.key);
-    if (!cur || cur._qhSettled) old.bag.delete(old.key);
-    return true;
-  };
-  while (cacheIndex.length > TILE_CACHE_ALL && dropSettled(() => true)) { /* ô đã xong */ }
-  while (bag.size > TILE_CACHE && dropSettled((it) => it.bag === bag)) { /* trong một file */ }
+  while (cacheIndex.length > TILE_CACHE_ALL && dropSettledCache(() => true)) { /* ô đã xong */ }
+  while (bag.size > TILE_CACHE && dropSettledCache((it) => it.bag === bag)) { /* trong một file */ }
 }
 
 function latOfTileY(y, n) {
@@ -639,6 +645,21 @@ const QhpkGrid = L.GridLayer.extend({
   },
   _qhOnTileUnload(ev) {
     releaseTileCanvases(ev && ev.tile);
+  },
+  // Leaflet GridLayer.redraw() dùng getZoom() không làm tròn: zoom lẻ (lăn chuột, zoomSnap 0,5)
+  // cho tileZoom lẻ → sourceOf() ra z/x/y sai → mọi ô rỗng. _setView luôn Math.round.
+  redraw() {
+    const mapHost = this._map;
+    if (!mapHost) return this;
+    this._removeAllTiles();
+    const tileZoom = this._clampZoom(Math.round(mapHost.getZoom()));
+    if (tileZoom !== this._tileZoom) {
+      this._tileZoom = tileZoom;
+      this._updateLevels();
+    }
+    this._update();
+    pruneSettledCache();
+    return this;
   },
   createTile(coords, done) {
     const wrap = document.createElement('div');
@@ -1160,6 +1181,7 @@ function releaseUnused() {
   for (const key of [...readies.keys()]) {
     if (!keep.has(key)) readies.delete(key);
   }
+  pruneSettledCache();
 }
 
 /** Gộp nhiều lần đổi đồ án mép thành một redraw sau khi dừng pan (~1,2s). */

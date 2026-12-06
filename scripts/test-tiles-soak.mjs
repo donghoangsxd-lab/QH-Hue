@@ -14,6 +14,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const SOAK_MS = Math.max(60_000, Number(process.env.SOAK_MS) || 300_000);
 const EXPECT_FAIL = /^(1|true|yes)$/i.test(String(process.env.EXPECT_FAIL || ''));
+/** Chỉ chạy bước zoom lẻ + assert, bỏ soak dài (dùng để chứng minh FAIL/PASS nhanh). */
+const ODD_ONLY = /^(1|true|yes)$/i.test(String(process.env.ODD_ONLY || ''));
 // qhc10 = tái hiện lỗi (Huế→Phú Lộc→Chân Mây); qhpk = so sánh cùng lớp, không đổi cấp.
 const SOAK_LEVEL = /^(qhpk|qhc10)$/i.test(String(process.env.SOAK_LEVEL || ''))
   ? String(process.env.SOAK_LEVEL).toLowerCase()
@@ -200,7 +202,22 @@ async function bindMap(page) {
     const { map } = await import('./js/mapEngine.js');
     const { planMap, getViewMode } = await import('./js/planMap.js');
     window.__qhSoakMap = getViewMode() === 'QH' && planMap ? planMap : map;
+    const m = window.__qhSoakMap;
+    if (m && m._layers && typeof window.__qhWrapTileRedraw === 'function') {
+      Object.values(m._layers).forEach((ly) => window.__qhWrapTileRedraw(ly));
+    }
   });
+}
+
+async function waitSlotsIdle(page, maxMs = 20000) {
+  const t0 = Date.now();
+  let last = null;
+  while (Date.now() - t0 < maxMs) {
+    last = await measureInk(page, { soft: true });
+    if ((last.slotActive || 0) === 0 && (last.jobs || 0) === 0) return last;
+    await page.waitForTimeout(400);
+  }
+  return last;
 }
 
 /** Đếm ô tô. soft=true: chỉ dataset (nhẹ, không getImageData mỗi bước pan). */
@@ -328,6 +345,71 @@ async function goWaypoint(page, wp, { settle = false } = {}) {
   });
   // settle: chờ > debounce 1,2s để một lần redraw. thrash: không chờ (code cũ vẫn redraw sync).
   await page.waitForTimeout(settle ? 1600 : 90);
+}
+
+/**
+ * Lăn chuột tới zoom lẻ (x.5), kích redraw như scheduleSchemeRedraw, chờ >1,5s.
+ * Code cũ (Leaflet redraw không round): ink=0. Code mới (QhpkGrid.redraw round): ink>0.
+ */
+async function probeOddZoomRedraw(page) {
+  const box = await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    if (!m) return null;
+    const r = m.getContainer().getBoundingClientRect();
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, z: m.getZoom() };
+  });
+  if (!box) return { zoom: null, tileZoom: null, ink: 0, painted: 0, error: 'no-map' };
+
+  // Bắt đầu từ zoom nguyên để có tô, rồi lăn nửa bậc.
+  await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    const z = Math.round(m.getZoom());
+    m.setZoom(z % 1 === 0 ? z : Math.round(z), { animate: false });
+  });
+  await page.waitForTimeout(400);
+  await waitInk(page, 3).catch(() => null);
+
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(250);
+
+  let zoom = await page.evaluate(() => window.__qhSoakMap?.getZoom?.() ?? null);
+  // Bảo đảm zoom lẻ (zoomSnap 0,5): nếu vẫn nguyên thì setZoom x.5.
+  if (zoom != null && Math.abs(zoom - Math.round(zoom)) < 0.01) {
+    const odd = Math.floor(zoom) + 0.5;
+    await page.evaluate((z) => {
+      const m = window.__qhSoakMap;
+      m.setZoom(z, { animate: false });
+    }, odd);
+    await page.waitForTimeout(150);
+    zoom = await page.evaluate(() => window.__qhSoakMap?.getZoom?.() ?? null);
+  }
+
+  // Giống scheduleSchemeRedraw: layer.redraw() khi map vẫn zoom lẻ (sau debounce 1,2s).
+  const meta = await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    let layer = null;
+    if (m && m._layers) {
+      Object.values(m._layers).forEach((ly) => {
+        if (ly && ly.options && ly.options.pane === 'qhpkTilePane') layer = ly;
+      });
+    }
+    if (!layer) return { zoom: m?.getZoom?.() ?? null, tileZoom: null, error: 'no-layer' };
+    layer._paintGen = (layer._paintGen || 0) + 1;
+    layer.redraw();
+    return { zoom: m.getZoom(), tileZoom: layer._tileZoom };
+  });
+  await page.waitForTimeout(1600);
+
+  const st = await measureInk(page);
+  return {
+    zoom: meta.zoom,
+    tileZoom: meta.tileZoom,
+    ink: st.ink,
+    painted: st.painted,
+    blank: st.blank,
+    error: meta.error || null
+  };
 }
 
 async function clickSomeLots(page) {
@@ -518,9 +600,19 @@ try {
   }
   await bindMap(page);
 
-  // Chỉ đếm redraw lưới lô PMTiles (pane qhpkTilePane), không đếm basemap/khác.
+  // Đếm redraw lưới lô PMTiles (kể cả QhpkGrid.redraw override, không chỉ prototype).
   await page.evaluate(() => {
     window.__qhRedraws = 0;
+    window.__qhWrapTileRedraw = (ly) => {
+      if (!ly || ly.__qhRedrawWrapped) return;
+      if (!ly.options || ly.options.pane !== 'qhpkTilePane') return;
+      ly.__qhRedrawWrapped = true;
+      const inner = ly.redraw.bind(ly);
+      ly.redraw = function qhCountedRedraw() {
+        window.__qhRedraws += 1;
+        return inner();
+      };
+    };
     if (!window.L?.GridLayer?.prototype || window.__qhRedrawHooked) return;
     window.__qhRedrawHooked = true;
     const proto = L.GridLayer.prototype;
@@ -540,7 +632,42 @@ try {
   const shotTag = SOAK_LEVEL === 'qhpk' ? 'hue' : 'phuloc';
 
   await goWaypoint(page, shotWp, { settle: true });
+  await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    if (m && m._layers && typeof window.__qhWrapTileRedraw === 'function') {
+      Object.values(m._layers).forEach((ly) => window.__qhWrapTileRedraw(ly));
+    }
+  });
   const before = await waitInk(page, 4);
+
+  // Bước đầu: zoom lẻ + chờ debounce redraw — FAIL code cũ, PASS code mới.
+  const oddZoom = await probeOddZoomRedraw(page);
+  const oddShot = path.join(SHOT_DIR, `tiles-soak-odd-zoom-${shotTag}.png`);
+  await page.screenshot({ path: oddShot, fullPage: false });
+  console.log(JSON.stringify({ step: 'oddZoomRedraw', ...oddZoom, shot: oddShot }));
+
+  if (EXPECT_FAIL) {
+    assert.ok(oddZoom.ink === 0,
+      `EXPECT_FAIL odd-zoom: kỳ vọng ink=0 (code cũ), nhận ink=${oddZoom.ink} zoom=${oddZoom.zoom} tileZoom=${oddZoom.tileZoom}`);
+  } else {
+    assert.ok(oddZoom.ink > 0,
+      `odd-zoom redraw: ink=${oddZoom.ink} (cần >0) zoom=${oddZoom.zoom} tileZoom=${oddZoom.tileZoom}`);
+  }
+
+  if (ODD_ONLY) {
+    report = {
+      ok: true,
+      expectFail: EXPECT_FAIL,
+      oddOnly: true,
+      soakLevel: SOAK_LEVEL,
+      oddZoom,
+      shots: [oddShot]
+    };
+    console.log(JSON.stringify(report));
+  } else {
+  // Về lại điểm chụp trước khi soak dài.
+  await goWaypoint(page, shotWp, { settle: true });
+  await waitInk(page, 4).catch(() => null);
   const heap0 = await heapAfterGc(page);
   const beforeShot = path.join(SHOT_DIR, `tiles-soak-before-${shotTag}.png`);
   await page.screenshot({ path: beforeShot, fullPage: false });
@@ -560,7 +687,8 @@ try {
       thrashRedraw: true,
       error: String(routeErr && routeErr.message || routeErr),
       browserCrashed: true,
-      shots: [beforeShot]
+      oddZoom,
+      shots: [oddShot, beforeShot]
     };
     console.log(JSON.stringify(report));
     throw routeErr;
@@ -576,6 +704,21 @@ try {
   }
   await goWaypoint(page, endWp, { settle: true });
   await page.waitForTimeout(800);
+  await waitInk(page, 4).catch(() => null);
+  await waitSlotsIdle(page, 25000);
+  // Redraw + pruneSettledCache sau khi slot rảnh (thrash để lại cacheIndex > trần).
+  await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    if (!m || !m._layers) return;
+    Object.values(m._layers).forEach((ly) => {
+      if (typeof window.__qhWrapTileRedraw === 'function') window.__qhWrapTileRedraw(ly);
+      if (ly && ly.options && ly.options.pane === 'qhpkTilePane' && typeof ly.redraw === 'function') {
+        ly._paintGen = (ly._paintGen || 0) + 1;
+        ly.redraw();
+      }
+    });
+  });
+  await waitSlotsIdle(page, 20000);
   await waitInk(page, 4).catch(() => null);
   const after = await measureInk(page);
   const heapEnd = await heapAfterGc(page);
@@ -619,6 +762,7 @@ try {
     avgSchemesActive: route.avgSchemesActive,
     avgSchemesPerTile: route.avgSchemesPerTile,
     avgFeatsPerTile: route.avgFeatsPerTile,
+    oddZoom,
     before: { ink: before.ink, painted: before.painted, heap: heap0 },
     after: {
       ink: after.ink,
@@ -638,7 +782,7 @@ try {
       : null,
     steps: route.steps,
     reloads: reloads.length,
-    shots: [beforeShot, afterShot]
+    shots: [oddShot, beforeShot, afterShot]
   };
 
   if (EXPECT_FAIL) {
@@ -670,6 +814,7 @@ try {
   }
 
   console.log(JSON.stringify(report));
+  } // !ODD_ONLY
 } catch (err) {
   if (report) console.log(JSON.stringify({ ...report, ok: false, error: String(err && err.message || err) }));
   else console.log(JSON.stringify({ ok: false, expectFail: EXPECT_FAIL, soakLevel: SOAK_LEVEL, error: String(err && err.message || err) }));
