@@ -7,6 +7,7 @@ import { popQuery } from './popMethod.js';
 import { escapeHtml, fmtNum, isApproved, distanceMeters } from './utils.js';
 import { seasonYears } from './satLayers.js';
 import { startLoadMeter } from './loadProgress.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const $ = (id) => document.getElementById(id);
 const PANE = 'treePriorityPane';
@@ -223,6 +224,7 @@ function drawZones(zones) {
       style: f => styleOf(f.properties.level, f.properties.i === selected),
       onEachFeature: (feat, path) => {
         path.on('click', (e) => {
+          if (isMapDragClick()) return;
           L.DomEvent.stopPropagation(e);
           openZone(feat.properties.i, e.latlng, m);
         });

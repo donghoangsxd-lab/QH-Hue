@@ -13,6 +13,7 @@ import {
 import { stampPendingBoxHtml } from './stampUi.js';
 import { adjustRecordFromDxf } from './localAdjust.js';
 import { sendAdjustment, sendAdjustDraw, attachAdjustPdfFile, schemeAdjustments, putScan, pdfProblem, adjustLotStyle, setSatelliteClip } from './adjustLayer.js';
+import { isMapDragClick } from './mapGesture.js';
 import { ScanOverlay, cornersOf, openGeoref, prepareScan, scanProblem } from './scanGeoref.js';
 import { TT16_LAND_KEYS, TT16_STYLES, TT16_PATTERN_ZOOM, tt16SwatchCss } from './tt16Symbols.js';
 import { escapeHtml, fmtNum, ico, showToast } from './utils.js';
@@ -281,7 +282,7 @@ function drawPreview(fit = false) {
   const draftKeys = new Set((stampPick && stampDraft[stampPick]) || []);
   p.lots.forEach((l, idx) => {
     const layer = L.geoJSON(l.geometry, { interactive: !!stampPick, renderer: fillRenderer, style: adjustLotStyle(l, previewDetailed) });
-    if (stampPick) layer.on('click', () => assignKh(idx));
+    if (stampPick) layer.on('click', () => { if (!isMapDragClick()) assignKh(idx); });
     layer.addTo(preview);
     try {
       if (typeof turf !== 'undefined' && turf.centroid) {
@@ -321,7 +322,10 @@ function drawPreview(fit = false) {
       const mark = L.circleMarker([s.lat, s.lng], {
         radius: cur ? 9 : 6, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.95
       }).bindTooltip(stampLabel(s), { sticky: true });
-      mark.on('click', () => { stampPick = s.id; render(); drawPreview(); });
+      mark.on('click', () => {
+        if (isMapDragClick()) return;
+        stampPick = s.id; render(); drawPreview();
+      });
       mark.addTo(preview);
     });
   }

@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { canAdminAxis } from './authRole.js';
 import { map, deleteSelectedMeasure, drawToolRenderer, DRAW_TOOL_PANE, ensureDrawMarkPane, getSketchCloneSources, isShiftClick } from './mapEngine.js';
 import { planMap, shownMaps, isSplitOn, getSplitKind, onViewChange } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, announceTool, announceFloat, showToast, FLOAT_OPEN_EVENT, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from './kmlLoad.js';
 import { setDrawAssist } from './drawAssist.js';
@@ -223,6 +224,7 @@ function hostOf(m) {
     setSnap(nearestSketchIndex(m, cursor), m);
   });
   m.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (performance.now() - pickAt < 40) return;
     if (live?.session.isEditing()) return;
     if (isShiftClick(e)) return;
@@ -678,6 +680,7 @@ function bindShapeMenu(fg) {
     setHover(null);
   });
   fg.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (measureBlocksSketch()) return;
     // Công cụ đang bật: click trên hình cũ vẫn chấm (kể cả điểm đầu) — hit không bubble lên map
     if (state.sketchTool) {
