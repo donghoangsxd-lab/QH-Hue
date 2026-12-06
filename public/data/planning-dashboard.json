@@ -1,0 +1,890 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03",
+  "landUse": {
+    "qh756": {
+      "label": "Quy hoạch thành phố Huế (QĐ 756)",
+      "unit": "ha",
+      "source": "QH756.dxf",
+      "totalHa": 595668.76,
+      "featureCount": 12380,
+      "groups": [
+        {
+          "code": "RSX",
+          "name": "Đất rừng sản xuất",
+          "ha": 146727.45,
+          "pct": 24.63,
+          "features": 936
+        },
+        {
+          "code": "RDD",
+          "name": "Đất rừng đặc dụng",
+          "ha": 100578.65,
+          "pct": 16.88,
+          "features": 118
+        },
+        {
+          "code": "RPH",
+          "name": "Đất rừng phòng hộ",
+          "ha": 95398.98,
+          "pct": 16.02,
+          "features": 413
+        },
+        {
+          "code": "ONT",
+          "name": "Đất ở tại nông thôn",
+          "ha": 38615.77,
+          "pct": 6.48,
+          "features": 2371
+        },
+        {
+          "code": "LUA",
+          "name": "Đất trồng lúa",
+          "ha": 36972.82,
+          "pct": 6.21,
+          "features": 1177
+        },
+        {
+          "code": "ODT",
+          "name": "Đất ở tại đô thị",
+          "ha": 29089.95,
+          "pct": 4.88,
+          "features": 1722
+        },
+        {
+          "code": "SKN",
+          "name": "Đất cụm công nghiệp",
+          "ha": 23850.3,
+          "pct": 4,
+          "features": 636
+        },
+        {
+          "code": "DDD",
+          "name": "Đất có di tích lịch sử - văn hóa, danh lam thắng cảnh, di sản thiên nhiên",
+          "ha": 21333.64,
+          "pct": 3.58,
+          "features": 788
+        },
+        {
+          "code": "MNC",
+          "name": "Đất có mặt nước chuyên dùng dạng ao, hồ, đầm, phá",
+          "ha": 20038.27,
+          "pct": 3.36,
+          "features": 161
+        },
+        {
+          "code": "CLN",
+          "name": "Đất trồng cây lâu năm",
+          "ha": 16852.86,
+          "pct": 2.83,
+          "features": 919
+        },
+        {
+          "code": "DTL",
+          "name": "Đất công trình thủy lợi",
+          "ha": 15008.03,
+          "pct": 2.52,
+          "features": 327
+        },
+        {
+          "code": "DGT",
+          "name": "Đất công trình giao thông",
+          "ha": 10289.48,
+          "pct": 1.73,
+          "features": 538
+        },
+        {
+          "code": "NTD",
+          "name": "Đất nghĩa trang, nhà tang lễ, cơ sở hỏa táng; đất cơ sở lưu trữ tro cốt",
+          "ha": 9115.12,
+          "pct": 1.53,
+          "features": 656
+        },
+        {
+          "code": "SKS",
+          "name": "Đất sử dụng cho hoạt động khoáng sản",
+          "ha": 8087.94,
+          "pct": 1.36,
+          "features": 210
+        },
+        {
+          "code": "NNL",
+          "name": "Các loại đất nông nghiệp còn lại",
+          "ha": 8034.58,
+          "pct": 1.35,
+          "features": 786
+        },
+        {
+          "code": "SON",
+          "name": "Đất có mặt nước dạng sông, ngòi, kênh, rạch, suối",
+          "ha": 5687.9,
+          "pct": 0.95,
+          "features": 177
+        },
+        {
+          "code": "NKH",
+          "name": "Đất nông nghiệp khác",
+          "ha": 4265.13,
+          "pct": 0.72,
+          "features": 146
+        },
+        {
+          "code": "CQP",
+          "name": "Đất quốc phòng",
+          "ha": 2259.15,
+          "pct": 0.38,
+          "features": 118
+        },
+        {
+          "code": "CAN",
+          "name": "Đất an ninh",
+          "ha": 1816.71,
+          "pct": 0.3,
+          "features": 38
+        },
+        {
+          "code": "CKS",
+          "name": "Đất sản xuất, kinh doanh phi nông nghiệp",
+          "ha": 1448.87,
+          "pct": 0.24,
+          "features": 138
+        },
+        {
+          "code": "CNT",
+          "name": "Đất chăn nuôi tập trung",
+          "ha": 182.33,
+          "pct": 0.03,
+          "features": 4
+        },
+        {
+          "code": "LUC",
+          "name": "Đất chuyên trồng lúa",
+          "ha": 14.81,
+          "pct": 0,
+          "features": 1
+        }
+      ]
+    },
+    "qhc108": {
+      "label": "QHC đô thị TT Huế 2045 (QĐ 108)",
+      "unit": "ha",
+      "source": "public/data/qhc2045/sdd.json",
+      "totalHa": 172139.93,
+      "totalLandHa": 117141.07,
+      "waterSeaHa": 54998.87,
+      "featureCount": 5996,
+      "byZone": [
+        {
+          "code": "NNK",
+          "name": "Nông nghiệp và chức năng khác",
+          "ha": 122704.19,
+          "pct": 71.28,
+          "features": 1499
+        },
+        {
+          "code": "NDD",
+          "name": "Khu đất ngoài dân dụng",
+          "ha": 33763.23,
+          "pct": 19.61,
+          "features": 2131
+        },
+        {
+          "code": "DD",
+          "name": "Khu đất dân dụng",
+          "ha": 15672.51,
+          "pct": 9.1,
+          "features": 2366
+        }
+      ],
+      "groups": [
+        {
+          "code": "31",
+          "tt16Key": "C-MNB",
+          "name": "Mặt nước ven biển",
+          "isSea": true,
+          "ha": 54998.87,
+          "pct": 31.95,
+          "pctLand": null,
+          "features": 6
+        },
+        {
+          "code": "26",
+          "tt16Key": "C-RSX",
+          "name": "Đất lâm nghiệp rừng sản xuất",
+          "isSea": false,
+          "ha": 31173.39,
+          "pct": 18.11,
+          "pctLand": 26.61,
+          "features": 226
+        },
+        {
+          "code": "25",
+          "tt16Key": "C-RPH",
+          "name": "Đất lâm nghiệp rừng phòng hộ",
+          "isSea": false,
+          "ha": 23960.43,
+          "pct": 13.92,
+          "pctLand": 20.45,
+          "features": 52
+        },
+        {
+          "code": "29",
+          "tt16Key": "C-HO",
+          "name": "Hồ, ao, đầm",
+          "isSea": false,
+          "ha": 14815.15,
+          "pct": 8.61,
+          "pctLand": 12.65,
+          "features": 89
+        },
+        {
+          "code": "40",
+          "tt16Key": "C-DVO",
+          "name": "Đất đơn vị ở",
+          "isSea": false,
+          "ha": 13116.44,
+          "pct": 7.62,
+          "pctLand": 11.2,
+          "features": 1625
+        },
+        {
+          "code": "23",
+          "tt16Key": "C-NN",
+          "name": "Đất sản xuất nông nghiệp",
+          "isSea": false,
+          "ha": 7500.19,
+          "pct": 4.36,
+          "pctLand": 6.4,
+          "features": 393
+        },
+        {
+          "code": "32",
+          "tt16Key": "C-GTDN",
+          "name": "Đất giao thông",
+          "isSea": false,
+          "ha": 4129.82,
+          "pct": 2.4,
+          "pctLand": 3.53,
+          "features": 114
+        },
+        {
+          "code": "30",
+          "tt16Key": "C-SS",
+          "name": "Sông, suối, kênh, rạch",
+          "isSea": false,
+          "ha": 3444.43,
+          "pct": 2,
+          "pctLand": 2.94,
+          "features": 712
+        },
+        {
+          "code": "12",
+          "tt16Key": "C-DL",
+          "name": "Đất dịch vụ, du lịch",
+          "isSea": false,
+          "ha": 2540.7,
+          "pct": 1.48,
+          "pctLand": 2.17,
+          "features": 158
+        },
+        {
+          "code": "19",
+          "tt16Key": "C-AN",
+          "name": "Đất an ninh",
+          "isSea": false,
+          "ha": 1938.64,
+          "pct": 1.13,
+          "pctLand": 1.65,
+          "features": 52
+        },
+        {
+          "code": "7",
+          "tt16Key": "C-CN",
+          "name": "Đất sản xuất công nghiệp, kho tàng",
+          "isSea": false,
+          "ha": 1796.05,
+          "pct": 1.04,
+          "pctLand": 1.53,
+          "features": 53
+        },
+        {
+          "code": "21",
+          "tt16Key": "C-HTNG",
+          "name": "Đất hạ tầng kỹ thuật khác ngoài đô thị",
+          "isSea": false,
+          "ha": 1189.16,
+          "pct": 0.69,
+          "pctLand": 1.02,
+          "features": 18
+        },
+        {
+          "code": "10",
+          "tt16Key": "9-TM",
+          "name": "Đất thương mại dịch vụ",
+          "isSea": false,
+          "ha": 1179.41,
+          "pct": 0.69,
+          "pctLand": 1.01,
+          "features": 337
+        },
+        {
+          "code": "15",
+          "tt16Key": "C-CXHC",
+          "name": "Đất cây xanh sử dụng hạn chế",
+          "isSea": false,
+          "ha": 1142.03,
+          "pct": 0.66,
+          "pctLand": 0.97,
+          "features": 247
+        },
+        {
+          "code": "20",
+          "tt16Key": "C-QP",
+          "name": "Đất quốc phòng",
+          "isSea": false,
+          "ha": 1028.43,
+          "pct": 0.6,
+          "pctLand": 0.88,
+          "features": 57
+        },
+        {
+          "code": "16",
+          "tt16Key": "C-CXCD",
+          "name": "Đất cây xanh chuyên dụng",
+          "isSea": false,
+          "ha": 958.54,
+          "pct": 0.56,
+          "pctLand": 0.82,
+          "features": 500
+        },
+        {
+          "code": "34",
+          "tt16Key": null,
+          "name": "Đất dự trữ phát triển",
+          "isSea": false,
+          "ha": 956.35,
+          "pct": 0.56,
+          "pctLand": 0.82,
+          "features": 80
+        },
+        {
+          "code": "3",
+          "tt16Key": "C-HH",
+          "name": "Đất hỗn hợp",
+          "isSea": false,
+          "ha": 947.16,
+          "pct": 0.55,
+          "pctLand": 0.81,
+          "features": 152
+        },
+        {
+          "code": "5",
+          "tt16Key": "C-CXDT",
+          "name": "Đất cây xanh sử dụng công cộng đô thị",
+          "isSea": false,
+          "ha": 914.52,
+          "pct": 0.53,
+          "pctLand": 0.78,
+          "features": 287
+        },
+        {
+          "code": "24",
+          "tt16Key": "C-RDD",
+          "name": "Đất lâm nghiệp rừng đặc dụng",
+          "isSea": false,
+          "ha": 657.94,
+          "pct": 0.38,
+          "pctLand": 0.56,
+          "features": 29
+        },
+        {
+          "code": "22",
+          "tt16Key": "NTR",
+          "name": "Đất nghĩa trang",
+          "isSea": false,
+          "ha": 651.98,
+          "pct": 0.38,
+          "pctLand": 0.56,
+          "features": 28
+        },
+        {
+          "code": "8",
+          "tt16Key": "SX-VL",
+          "name": "Đất khai thác, chế biến khoáng sản, sản xuất vật liệu xây dựng",
+          "isSea": false,
+          "ha": 618.28,
+          "pct": 0.36,
+          "pctLand": 0.53,
+          "features": 34
+        },
+        {
+          "code": "17",
+          "tt16Key": "C-DTTG",
+          "name": "Đất di tích, tôn giáo",
+          "isSea": false,
+          "ha": 529.94,
+          "pct": 0.31,
+          "pctLand": 0.45,
+          "features": 313
+        },
+        {
+          "code": "2",
+          "tt16Key": "C-DVCC",
+          "name": "Đất dịch vụ - công cộng đô thị",
+          "isSea": false,
+          "ha": 432.38,
+          "pct": 0.25,
+          "pctLand": 0.37,
+          "features": 154
+        },
+        {
+          "code": "9",
+          "tt16Key": "C-DT",
+          "name": "Đất trung tâm đào tạo nghiên cứu",
+          "isSea": false,
+          "ha": 365.46,
+          "pct": 0.21,
+          "pctLand": 0.31,
+          "features": 73
+        },
+        {
+          "code": "35",
+          "tt16Key": null,
+          "name": "Đất khu công nghệ cao",
+          "isSea": false,
+          "ha": 324.11,
+          "pct": 0.19,
+          "pctLand": 0.28,
+          "features": 3
+        },
+        {
+          "code": "33",
+          "tt16Key": "C-VHTT",
+          "name": "Đất cây xanh thể dục thể thao",
+          "isSea": false,
+          "ha": 317.34,
+          "pct": 0.18,
+          "pctLand": 0.27,
+          "features": 10
+        },
+        {
+          "code": "6",
+          "tt16Key": "C-HTDT",
+          "name": "Đất hạ tầng kỹ thuật khác cấp đô thị",
+          "isSea": false,
+          "ha": 185.69,
+          "pct": 0.11,
+          "pctLand": 0.16,
+          "features": 87
+        },
+        {
+          "code": "14",
+          "tt16Key": "C-VHTT",
+          "name": "Đất trung tâm văn hóa, thể dục thể thao",
+          "isSea": false,
+          "ha": 177.36,
+          "pct": 0.1,
+          "pctLand": 0.15,
+          "features": 16
+        },
+        {
+          "code": "4",
+          "tt16Key": "C-CQDT",
+          "name": "Đất cơ quan, trụ sở đô thị",
+          "isSea": false,
+          "ha": 110.94,
+          "pct": 0.06,
+          "pctLand": 0.09,
+          "features": 78
+        },
+        {
+          "code": "13",
+          "tt16Key": "C-YT",
+          "name": "Đất trung tâm y tế",
+          "isSea": false,
+          "ha": 29.09,
+          "pct": 0.02,
+          "pctLand": 0.02,
+          "features": 11
+        },
+        {
+          "code": "41",
+          "tt16Key": "C-GTDN",
+          "name": "Đất giao thông đối ngoại",
+          "isSea": false,
+          "ha": 9.73,
+          "pct": 0.01,
+          "pctLand": 0.01,
+          "features": 2
+        }
+      ]
+    }
+  },
+  "chuyenNganh": {
+    "totalLayers": 2862,
+    "totalSchemes": 92,
+    "byLevel": {
+      "QHC": 334,
+      "QHPK": 2131,
+      "QHCT": 397
+    },
+    "byStatus": {
+      "quy-hoach": 2461,
+      "hien-trang": 401
+    },
+    "schemesByLevel": {
+      "QHC": 12,
+      "QHPK": 66,
+      "QHCT": 14
+    },
+    "sectors": [
+      {
+        "key": "sdd",
+        "label": "Sử dụng đất",
+        "total": 659,
+        "byLevel": {
+          "QHC": 80,
+          "QHPK": 470,
+          "QHCT": 109
+        },
+        "byStatus": {
+          "quy-hoach": 563,
+          "hien-trang": 96
+        },
+        "schemeCount": 92
+      },
+      {
+        "key": "giao-thong",
+        "label": "Giao thông",
+        "total": 538,
+        "byLevel": {
+          "QHC": 74,
+          "QHPK": 395,
+          "QHCT": 69
+        },
+        "byStatus": {
+          "quy-hoach": 486,
+          "hien-trang": 52
+        },
+        "schemeCount": 91
+      },
+      {
+        "key": "san-nen-thoat-mua",
+        "label": "San nền – Thoát nước mưa",
+        "total": 487,
+        "byLevel": {
+          "QHC": 53,
+          "QHPK": 353,
+          "QHCT": 81
+        },
+        "byStatus": {
+          "quy-hoach": 454,
+          "hien-trang": 33
+        },
+        "schemeCount": 91
+      },
+      {
+        "key": "cap-dien",
+        "label": "Cấp điện",
+        "total": 428,
+        "byLevel": {
+          "QHC": 40,
+          "QHPK": 333,
+          "QHCT": 55
+        },
+        "byStatus": {
+          "quy-hoach": 326,
+          "hien-trang": 102
+        },
+        "schemeCount": 88
+      },
+      {
+        "key": "thoat-nuoc-thai",
+        "label": "Thoát nước thải",
+        "total": 241,
+        "byLevel": {
+          "QHC": 23,
+          "QHPK": 188,
+          "QHCT": 30
+        },
+        "byStatus": {
+          "quy-hoach": 230,
+          "hien-trang": 11
+        },
+        "schemeCount": 81
+      },
+      {
+        "key": "cap-nuoc",
+        "label": "Cấp nước",
+        "total": 228,
+        "byLevel": {
+          "QHC": 24,
+          "QHPK": 174,
+          "QHCT": 30
+        },
+        "byStatus": {
+          "quy-hoach": 175,
+          "hien-trang": 53
+        },
+        "schemeCount": 89
+      },
+      {
+        "key": "thong-tin-lien-lac",
+        "label": "Thông tin liên lạc",
+        "total": 184,
+        "byLevel": {
+          "QHC": 19,
+          "QHPK": 147,
+          "QHCT": 18
+        },
+        "byStatus": {
+          "quy-hoach": 156,
+          "hien-trang": 28
+        },
+        "schemeCount": 81
+      },
+      {
+        "key": "chat-thai-ran-nghia-trang",
+        "label": "CTR & Nghĩa trang",
+        "total": 97,
+        "byLevel": {
+          "QHC": 21,
+          "QHPK": 71,
+          "QHCT": 5
+        },
+        "byStatus": {
+          "quy-hoach": 71,
+          "hien-trang": 26
+        },
+        "schemeCount": 57
+      }
+    ]
+  },
+  "qhpkScopes": [
+    {
+      "id": "hue",
+      "group": "QHC thành phố",
+      "label": "Quy hoạch chung thành phố Huế",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 495633.97,
+      "units": null,
+      "soTayQhpkCount": 98
+    },
+    {
+      "id": "hue-core",
+      "group": "QHC thành phố",
+      "label": "Vùng đô thị lõi trung tâm (1/10.000)",
+      "depth": 1,
+      "from614": false,
+      "totalHa": 113436.79,
+      "units": [
+        "Kim Long",
+        "Thủy Xuân",
+        "An Cựu",
+        "Thuận Hóa",
+        "Vỹ Dạ",
+        "Hương An",
+        "Phú Xuân",
+        "Dương Nỗ",
+        "Thuận An",
+        "Hóa Châu",
+        "Mỹ Thượng",
+        "Thanh Thủy",
+        "Phú Bài",
+        "Hương Thủy",
+        "Hương Trà",
+        "Kim Trà",
+        "Bình Điền"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "trung-tam",
+      "group": "QHC thành phố",
+      "label": "Khu vực đô thị trung tâm",
+      "depth": 2,
+      "from614": false,
+      "totalHa": 24775.23,
+      "units": [
+        "Kim Long",
+        "Thủy Xuân",
+        "An Cựu",
+        "Thuận Hóa",
+        "Vỹ Dạ",
+        "Hương An",
+        "Phú Xuân",
+        "Dương Nỗ",
+        "Thuận An"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "hoa-chau",
+      "group": "QHC thành phố",
+      "label": "Đô thị Hóa Châu",
+      "depth": 2,
+      "from614": false,
+      "totalHa": 3464.8,
+      "units": [
+        "Hóa Châu"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "my-thuong",
+      "group": "QHC thành phố",
+      "label": "Đô thị Mỹ Thượng",
+      "depth": 2,
+      "from614": false,
+      "totalHa": 2926.03,
+      "units": [
+        "Mỹ Thượng"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "huong-thuy",
+      "group": "QHC thành phố",
+      "label": "Khu vực đô thị Hương Thủy",
+      "depth": 2,
+      "from614": false,
+      "totalHa": 42883.23,
+      "units": [
+        "Thanh Thủy",
+        "Phú Bài",
+        "Hương Thủy"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "huong-tra",
+      "group": "QHC thành phố",
+      "label": "Khu vực đô thị Hương Trà",
+      "depth": 2,
+      "from614": false,
+      "totalHa": 39378.84,
+      "units": [
+        "Hương Trà",
+        "Kim Trà",
+        "Bình Điền"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "phong-dien",
+      "group": "QHC đô thị vệ tinh",
+      "label": "Đô thị Phong Điền",
+      "depth": 0,
+      "from614": true,
+      "totalHa": 94899.65,
+      "units": [
+        "Phong Điền",
+        "Phong Thái",
+        "Phong Dinh",
+        "Phong Phú",
+        "Phong Quảng"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "chan-may",
+      "group": "QHC đô thị vệ tinh",
+      "label": "Đô thị Chân Mây",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 44094.8,
+      "units": [
+        "Chân Mây - Lăng Cô",
+        "Vinh Lộc",
+        "Phú Lộc"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "quang-dien",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Quảng Điền",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 4614.3,
+      "units": [
+        "Quảng Điền"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "a-luoi",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị A Lưới",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 25287.7,
+      "units": [
+        "A Lưới 2",
+        "A Lưới 3"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "phu-ho",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Phú Hồ",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 5810.13,
+      "units": [
+        "Phú Hồ"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "phu-vinh",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Phú Vinh",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 5810.31,
+      "units": [
+        "Phú Vinh"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "phu-vang",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Phú Vang",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 8677.31,
+      "units": [
+        "Phú Vang"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "hung-loc",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Hưng Lộc",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 9582.73,
+      "units": [
+        "Hưng Lộc"
+      ],
+      "soTayQhpkCount": 0
+    },
+    {
+      "id": "khe-tre",
+      "group": "QHC đô thị loại III",
+      "label": "Đô thị Khe Tre",
+      "depth": 0,
+      "from614": false,
+      "totalHa": 25667.87,
+      "units": [
+        "Khe Tre"
+      ],
+      "soTayQhpkCount": 0
+    }
+  ]
+}

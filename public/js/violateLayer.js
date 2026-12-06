@@ -7,6 +7,7 @@ import { planMap } from './planMap.js';
 import { escapeHtml, fmtNum } from './utils.js';
 import { setRiverCounts, setWardRiverHtml } from './uiComponents.js';
 import { trackWork } from './loadProgress.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const PANE = 'violatePane';
 const HIT_PANE = 'violateHitPane';
@@ -259,6 +260,7 @@ function syncHits(m) {
       renderer
     });
     mark.on('click', (e) => {
+      if (isMapDragClick()) return;
       L.DomEvent.stopPropagation(e);
       L.popup({ maxWidth: 280, className: 'violate-popup' })
         .setLatLng(e.latlng)

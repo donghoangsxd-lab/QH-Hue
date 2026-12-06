@@ -51,6 +51,10 @@ assert(notchZoom(13.4, 1, snap) === 14, 'làm tròn rồi cộng');
 assert(notchZoom(13.6, -1, snap) === 13, 'làm tròn rồi trừ');
 assert(notchZoom(22, 1, snap) === 22, 'kẹp max');
 assert(notchZoom(0, -1, snap) === 0, 'kẹp min');
+const half = { zoomDelta: 0.5, zoomSnap: 0, minZoom: 0, maxZoom: 22 };
+assert(notchZoom(16, 1, half) === 16.5, 'nửa cấp từ 16');
+assert(notchZoom(16.5, 1, half) === 17, 'nửa cấp tiếp');
+assert(notchZoom(16.3, -1, half) === 15.8, 'nửa cấp giữ mức lẻ');
 
 const deck = { zoomDelta: 1, zoomSnap: 0, minZoom: -4, maxZoom: 0.4 };
 assert(Math.abs(notchZoom(-2.4, 1, deck) - -1.4) < 1e-9, '3D không làm tròn');
@@ -89,6 +93,9 @@ const viewJs = readFileSync(new URL('../public/js/phanTich3d.js', import.meta.ur
 const wheelJs = readFileSync(new URL('../public/js/wheelZoom.js', import.meta.url), 'utf8');
 assert(mapJs.includes('bindNotchZoom(map)'), 'bản đồ chính chưa gắn');
 assert(planJs.includes('bindNotchZoom(planMap)'), 'bản đồ quy hoạch chưa gắn');
+assert(/zoomSnap:\s*0/.test(mapJs) && /zoomDelta:\s*0\.5/.test(mapJs), 'bản đồ chính chưa nửa cấp');
+assert(planJs.includes('zoomDelta: leftMap.options.zoomDelta'), 'bản đồ quy hoạch chưa theo nửa cấp');
+assert(wheelJs.includes('_notchZoomBlocked'), 'thiếu khóa nấc khi phóng theo khung');
 assert(viewJs.includes('bindDeckNotchZoom('), 'cửa sổ 3D chưa gắn');
 assert(viewJs.includes('scrollZoom: false'), 'deck vẫn tự zoom theo sigmoid');
 assert(viewJs.includes('touchZoom: true'), 'pinch chạm 3D bị tắt');

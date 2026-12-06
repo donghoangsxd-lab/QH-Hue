@@ -18,6 +18,7 @@ import { parseShapefileZip } from './shpImport.js';
 import { createManualMapping, selectField, setCode, clearCodes, applyManualMapping, manualMappingHtml, asUnusedLand } from './cadTypeMapping.js';
 import { projectBoundary, fitBoundary } from './projectLayer.js';
 import { boundaryFromLines } from './boundaryLines.js';
+import { isMapDragClick } from './mapGesture.js';
 import { setLabelsOverlay, labelsOverlayOn } from './basemap.js';
 import { queryOverpassHedged } from './serviceArea.js';
 import { lotKeysOf, projectAreaOf } from './projectFiles.js';
@@ -420,6 +421,7 @@ function drawStampMarks() {
       radius: cur ? 9 : 6, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.95
     }).bindTooltip(stampLabel(s), { sticky: true });
     mark.on('click', (e) => {
+      if (isMapDragClick()) return;
       L.DomEvent.stop(e);
       khState.pick = s.id;
       current.stampPick = s.id;
@@ -453,7 +455,7 @@ function drawPreview(parcels, fit = true, focus = null) {
         radius: 7, weight: 2, color: '#fff', dashArray: p.ward ? null : '3,3',
         fillColor: p.ward ? color : '#94a3b8', fillOpacity: p.existingId ? 0.35 : 0.95
       }).bindTooltip(() => parcelTip(p), { sticky: true });
-      dot.on('click', () => focusRow(idx));
+      dot.on('click', () => { if (!isMapDragClick()) focusRow(idx); });
       previewLayer.addLayer(dot);
       return;
     }
@@ -470,6 +472,7 @@ function drawPreview(parcels, fit = true, focus = null) {
               : { color, weight: 2, fillColor: color, fillOpacity: 0.35 };
     const poly = L.geoJSON({ type: 'MultiPolygon', coordinates: p.polygons }, { style, interactive: true }).bindTooltip(() => parcelTip(p), { sticky: true });
     poly.on('click', () => {
+      if (isMapDragClick()) return;
       if (current && current.stampPick) { assignStampTo(String(p.src)); return; }
       focusRow(idx);
     });

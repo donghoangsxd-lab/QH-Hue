@@ -54,6 +54,18 @@ const ZONE_TONE = { DD: '#f59e0b', NDD: '#a855f7', NNK: '#65a30d' };
 // Lớp TT16 theo giai đoạn: hiện trạng viền mảnh, ngắn hạn viền liền, dài hạn viền nét đứt (frameStyle trong tt16Symbols.js)
 export const STAGE_LAYERS = ['HT', 'QHDD', 'QHDH'];
 
+// Giai đoạn lô trung tâm đang bật (0 hiện trạng, 1 ngắn hạn, 2 dài hạn). Lớp tile đọc cùng tập này.
+const landStages = new Set([0, 1, 2]);
+export function qhcLandStageOn(index) {
+  return landStages.has(Number(index));
+}
+export function setQhcLandStage(index, on) {
+  const n = Number(index);
+  if (!Number.isInteger(n)) return;
+  if (on) landStages.add(n);
+  else landStages.delete(n);
+}
+
 const foldFramePt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
 /** Điểm chức năng khung 1/10.000: boat = bến thuyền, parking = bãi đỗ xe; '' = chấm thường. */
@@ -157,6 +169,54 @@ export const WATER_KINDS = [
   { label: 'Mặt nước biển', color: '#1e3a8a' }
 ];
 export const GREEN_COLOR = '#22c55e';
+
+// Sơ đồ 1/25.000 vẽ vùng chức năng (L v, gồm rừng), rồi mặt nước nội địa (L n, k khác 2), rồi cây xanh (L x) lên trên.
+// Mặt nước biển (k = 2) không vẽ và không có trong chú giải. Ranh (L r) là đường, định hướng (L d) là điểm.
+const VISION_PARCEL_RANK = { v: 0, n: 1, x: 2 };
+
+/** Vùng diện đưa vào đối chiếu thửa QHC 1/25.000. Biển, ranh và điểm định hướng không tính. */
+export function isVisionParcelZone(feature) {
+  const p = feature?.properties;
+  const type = feature?.geometry?.type;
+  if (!p || (type !== 'Polygon' && type !== 'MultiPolygon')) return false;
+  if (p.L === 'v' || p.L === 'x') return true;
+  return p.L === 'n' && Number(p.k) !== 2;
+}
+
+/** Thứ tự dưới → trên, khớp lớp vẽ. analyzeParcelZones lấy phần tử sau làm lớp trên. */
+export function visionParcelFeatures(features) {
+  const kept = [];
+  (features || []).forEach((f, i) => {
+    if (isVisionParcelZone(f)) kept.push({ f, i });
+  });
+  kept.sort((a, b) => (VISION_PARCEL_RANK[a.f.properties.L] - VISION_PARCEL_RANK[b.f.properties.L]) || (a.i - b.i));
+  return kept.map(x => x.f);
+}
+
+/** { label, color, key, name, sub, desc, file } cho một vùng 1/25.000. Cây xanh một màu chú giải; mặt nước theo WATER_KINDS. */
+export function classifyVisionParcel(feature, cats) {
+  const p = feature?.properties || {};
+  if (p.L === 'x') {
+    return {
+      label: 'Không gian cây xanh', color: GREEN_COLOR, key: '',
+      name: 'Không gian cây xanh', sub: '', desc: '', file: QHC2045.short
+    };
+  }
+  if (p.L === 'n') {
+    const kind = WATER_KINDS[Number(p.k)] || WATER_KINDS[0];
+    const name = p.n ? String(p.n).trim() : kind.label;
+    return {
+      label: kind.label, color: kind.color, key: '',
+      name, sub: name !== kind.label ? kind.label : '', desc: '', file: QHC2045.short
+    };
+  }
+  const zone = cats?.zones?.[p.k] || 'Khác';
+  const name = p.n || zone;
+  return {
+    label: zone, color: visionColor(zone), key: '',
+    name, sub: name !== zone ? zone : '', desc: cats?.funcs?.[p.f] || '', file: QHC2045.short
+  };
+}
 
 // Chú giải sơ đồ 1/25.000 (tab Chú giải, bộ QHC25): nhãn bỏ tiền tố "Khu vực" của dữ liệu, màu khớp visionColor
 const zoneRows = (labels) => labels.map(label => ({ label, color: visionColor(label) }));

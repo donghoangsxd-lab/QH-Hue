@@ -10,12 +10,12 @@
 //      không phóng riêng vào trung tâm. Đang tra cứu một địa điểm thì giữ khung. Bấm ngoài vùng lõi tạm thu lô về đường bao;
 //      bấm nền ngoài đồ án đang mở thì về tổng quan; bấm lô tra cứu; panel phải lọc QHPK trong vùng lõi;
 //      chọn phường lõi giữ lớp, phường ngoài vùng lõi sang QHPK.
-//    - QHPK 1/2.000: mở tab chỉ ranh; bấm ranh / tên → info; tick → lô phẳng. Không tự mở đồ án tại tâm.
-//      Đang info: bấm ranh / nền / lô thuộc B cùng cấp → chọn B (trySwitch, LOT_CLICK_EVENT);
-//      Esc / × / bấm ngoài → chỉ ranh; bấm lô trong A → lô phẳng. Đang phẳng: bấm ranh B ngoài → lô B (tryOpenFlatLotsAt), giữ khung.
-//      Chồng ranh: lô đồ án đang mở. Quay lại info: chỉ bấm tên trong list.
+//    - QHPK 1/2.000: PMTiles bật thì lô mọi đồ án có tile hiện ngay, bấm lô mở thẻ.
+//      Ranh chỉ nét đứt và nhãn; rê/bấm đúng nét mới mở info. Bỏ tick tắt đúng đồ án.
+//      ?lotTiles=0 chỉ ranh, tick mới mở lô. trySwitch / tryOpenFlatLotsAt không ăn vùng khi PMTiles bật.
+//      Esc / × / bấm ngoài → bỏ info. Quay lại info: bấm tên trong list hoặc đúng nét ranh.
 //      Bỏ chọn đồ án (bỏ tick, tắt cả cấp): giữ tâm và mức phóng, không centerOnCity.
-//    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên như QHPK (không tự mở lô theo zoom).
+//    - QHCT 1/500: mở tab chỉ ranh + tên; tick / bấm ranh·tên mới hiện lô (không tự mở lô theo zoom).
 // 3. Mở đồ án (từ danh sách, ranh trên bản đồ hoặc popup): sang lớp QHPK (đồ án QHC mở từ đô thị: QHC 1/10.000; đồ án QHCT:
 //    QHCT 1/500), thông tin đồ án thay panel dưới. Thoát về lớp gốc nếu có, giữ nguyên khung nhìn.
 // 4. Chọn lại Thành phố Huế: giữ lớp đang xem, tắt các lớp phụ, panel dưới giữ nguyên để xem chỉ tiêu toàn TP.
@@ -25,7 +25,7 @@ import { map, highlightWardBoundary, wardNameAt } from './mapEngine.js';
 import { planMap, setSplit, isSplitOn, getViewMode, setViewMode } from './planMap.js';
 import { WARD_SELECT_EVENT, selectWardDetail } from './uiComponents.js';
 import { closeProjectView, PROJECT_VIEW_EXIT_EVENT } from './projectReview.js';
-import { revealWardProjects, clearProjectFocus, exitProjectToBoundary, projectContains, openInspectProjects, stashInspectView, revealLotsCovering, openLotsAtView, trySwitchProjectAt, tryOpenFlatLotsAt } from './projectLayer.js';
+import { revealWardProjects, clearProjectFocus, exitProjectToBoundary, projectContains, openInspectProjects, stashInspectView, revealLotsCovering, openLotsAtView, trySwitchProjectAt, tryOpenFlatLotsAt, projectHighlightOn, PROJECT_UNFOCUS_EVENT } from './projectLayer.js';
 import { LOTS_PROGRESS_EVENT, PROJECT_INFO_EVENT, PLACE_DETAIL_ZOOM } from './projectFiles.js';
 import { RIGHT_TAB_EVENT, TOOL_START_EVENT } from './utils.js';
 import {
@@ -117,7 +117,8 @@ function onLevelChange({ level, prev, keepView }) {
   }
   // Tab kiểm tra (thửa / vùng đo / ranh dự án F): applyInspectLevel tự hiện lô; không openLotsAtView
   // (shareOpenProject → revealInList bấm trục B, đóng thẻ dự án đang xem).
-  // QHPK / QHCT: chỉ ranh khi mở tab — không openLotsAtView (tránh tự chọn đồ án giữa khung + treo click).
+  // QHPK lazy vẽ lô tile theo tick mặc định. QHCT và ?lotTiles=0 chỉ ranh.
+  // Không openLotsAtView (tránh tự chọn một đồ án giữa khung + treo click).
   if (level === 'qhpk') {
     setQhcPlaceMode(false);
     if (!inspectSync && !state.focusedProject) revealWardProjects(ward);
@@ -311,9 +312,11 @@ function onProjectOpened(e) {
 // Esc / × / bấm ngoài ranh: bỏ mask+brief và bỏ lô đồ án đang xem → chế độ xem ranh ban đầu.
 function leaveProject() {
   closeProjectView();
-  exitProjectToBoundary();
+  // Giữ lớp quy hoạch đang bật; chỉ bỏ highlight, thẻ và lọc danh sách.
+  exitProjectToBoundary({ keepLayers: true });
   revealWardProjects(isCity(state.selectedWard) ? null : state.selectedWard, { show: false });
   syncEscHint();
+  syncProjectClearBtn();
 }
 
 // Bấm nền khi đang info: chuyển đồ án lân cận hoặc thoát về chỉ-ranh.
@@ -435,6 +438,29 @@ function escInputBusy() {
   return !!t?.closest?.('input, textarea, select, [contenteditable="true"]');
 }
 
+function typingField(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag === 'TEXTAREA') return true;
+  if (tag !== 'INPUT') return false;
+  const type = (el.type || 'text').toLowerCase();
+  return type !== 'checkbox' && type !== 'radio' && type !== 'button'
+    && type !== 'submit' && type !== 'reset' && type !== 'file'
+    && type !== 'range' && type !== 'color' && type !== 'image';
+}
+
+function isSearchInput(el) {
+  if (!el || el.tagName !== 'INPUT') return false;
+  if ((el.type || '').toLowerCase() === 'search') return true;
+  return el.id === 'layerSearch' || el.id === 'projectSearch' || el.id === 'catalogSearch';
+}
+
+function projectCardOpen() {
+  const brief = document.getElementById('projectBrief');
+  return projectHighlightOn() || !!(brief && !brief.hidden);
+}
+
 function escToolBusy() {
   return !!(state.sketchTool || state.adminDrawMode || state.isPickMode || state.activeMeasureType || state.lotShapeEdit);
 }
@@ -480,8 +506,12 @@ function syncEscHint() {
 // Lớp trong cùng thoát trước: popup vùng QHC → đồ án → lô lõi QHC → đô thị (tab Đô thị) → ranh phường xã
 function onEscape(e) {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  // Info đồ án: Esc luôn về chỉ-ranh (không bị dock-card / cad-card chặn).
-  if (state.focusedProject && !escInputBusy() && !escToolBusy()) {
+  // Info đồ án: Esc luôn về danh sách (không bị dock-card / cad-card chặn).
+  // Checkbox sau khi bấm tên không nuốt Esc. Ô tìm có chữ thì xóa từ khóa trước.
+  if ((state.focusedProject || projectCardOpen()) && !escToolBusy()) {
+    const t = document.activeElement;
+    if (isSearchInput(t) && (t.value || '').trim()) return;
+    if (typingField(t) && !isSearchInput(t)) return;
     e.preventDefault();
     leaveProject();
     return;
@@ -513,7 +543,74 @@ function onEscape(e) {
   }
 }
 
+function placeProjectClearBtn() {
+  const btn = document.getElementById('btnClearProject');
+  const anchor = document.getElementById('btnCollapseRightPanel');
+  const mapBox = document.getElementById('mapArea');
+  if (!btn || btn.hidden || !anchor || !mapBox) return;
+  const root = mapBox.getBoundingClientRect();
+  const a = anchor.getBoundingClientRect();
+  const tb = document.querySelector('.map-toolbar')?.getBoundingClientRect();
+  const w = btn.offsetWidth || 28;
+  const h = btn.offsetHeight || 28;
+  let left = a.right + 4;
+  let top = a.top + (a.height - h) / 2;
+  const limit = tb ? tb.left - 6 : root.right - 6;
+  // Hết chỗ bên phải nút thu (điện thoại): đặt trên góc panel, không đè droplist tiêu đề hay cột nút.
+  if (left + w > limit) {
+    const panel = document.getElementById('rightPanel')?.getBoundingClientRect();
+    const above = panel ? panel.top - h - 4 : -1;
+    if (panel && panel.width > 0 && above >= 4) {
+      left = Math.min(panel.right, limit) - w;
+      top = above;
+    } else left = Math.max(4, limit - w);
+  }
+  if (document.body.classList.contains('right-collapsed')) {
+    const dock = document.getElementById('axisDock')?.getBoundingClientRect();
+    if (dock && dock.width > 0) {
+      left = dock.right + 4;
+      top = dock.top;
+    }
+  }
+  if (left + w > limit) left = Math.max(4, limit - w);
+  if (left < 4) left = 4;
+  if (top < 4) top = 4;
+  btn.style.left = `${Math.round(left - root.left)}px`;
+  btn.style.top = `${Math.round(top - root.top)}px`;
+}
+
+function syncProjectClearBtn() {
+  const btn = document.getElementById('btnClearProject');
+  if (!btn) return;
+  const on = projectCardOpen();
+  btn.hidden = !on;
+  if (on) requestAnimationFrame(placeProjectClearBtn);
+}
+
+function initProjectClearBtn() {
+  const btn = document.getElementById('btnClearProject');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    leaveProject();
+  });
+  window.addEventListener('resize', () => { if (!btn.hidden) placeProjectClearBtn(); });
+  const panel = document.getElementById('rightPanel');
+  if (panel && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { if (!btn.hidden) placeProjectClearBtn(); }).observe(panel);
+  }
+  document.getElementById('btnCollapseRightPanel')?.addEventListener('click', () => {
+    requestAnimationFrame(() => { if (!btn.hidden) placeProjectClearBtn(); });
+  });
+  document.addEventListener('qh:project-focus-paint', syncProjectClearBtn);
+  document.addEventListener(PROJECT_INFO_EVENT, () => requestAnimationFrame(syncProjectClearBtn));
+  document.addEventListener(PROJECT_UNFOCUS_EVENT, () => requestAnimationFrame(syncProjectClearBtn));
+}
+
 export function initViewFlow() {
+  initProjectClearBtn();
   document.addEventListener('keydown', onEscape);
   document.addEventListener(LEVEL_EVENT, (e) => { onLevelChange(e.detail); paintDetailLock(); });
   document.addEventListener(TOOL_START_EVENT, paintDetailLock);

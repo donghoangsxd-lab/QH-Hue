@@ -6,12 +6,12 @@
 // (qhcRoads.js); 1/10.000 thêm nhóm mặt cắt ngang đường (roadSections.js).
 // + Viền lô theo giai đoạn; thanh Độ trong suốt ở cuối khung Chú giải
 //   (trục A: nền phân loại đô thị / phường·xã; trục khác: tô lô đất).
-import { renderTt16Legend, getLotOpacity, setLotOpacity, LEGEND_SETS } from './tt16Symbols.js';
-import { LEVEL_EVENT } from './mapLevel.js';
+import { renderTt16Legend, setLotOpacity, LEGEND_SETS, LOT_SLIDER_DEFAULT, QH756_SLIDER_DEFAULT } from './tt16Symbols.js';
+import { LEVEL_EVENT, getLevel } from './mapLevel.js';
 import { renderRoadSections } from './roadSections.js';
 import { renderTrafficLegend } from './qhcRoads.js';
 import { BUFFER_COLORS, BUFFER_KEYS } from './state.js';
-import { investLegendHtml } from './investLayer.js';
+import { investLegendHtml, syncInvestPinLegend } from './investLayer.js';
 import { paintAptLegendMarks } from './apartmentLayer.js';
 import { setUrbanClassFillOpacity } from './urbanAreaLayer.js';
 import { setDvhcClassFillOpacity } from './dvhcClassLayer.js';
@@ -19,9 +19,8 @@ import { qh756LegendHtml } from './qh756SddLayer.js';
 
 const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 
-// Kéo thanh trượt: số % đổi ngay, tô lại sau khi dừng kéo một nhịp (vẽ lại hàng nghìn lô mỗi bước rất nặng)
-const OPACITY_DELAY_MS = 80;
-const LOT_OPACITY_TIP = 'Độ trong suốt phần tô màu / hoa văn của mọi lô đất và lô công trình (hiện trạng, quy hoạch, thẩm định). Viền lô giữ nguyên; kéo về 0% chỉ còn viền';
+// Kéo thanh: số % đổi ngay; áp opacity một lần mỗi khung hình (lô PMTiles chỉ đổi CSS, không vẽ lại tile).
+const LOT_OPACITY_TIP = 'Độ trong suốt phần tô lô quy hoạch. 100% = alpha 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn cùng tỉ lệ. QH 756: 100% = tô đặc (alpha 1).';
 const ADMIN_OPACITY_TIP = 'Độ trong suốt nền tô phân loại trên trục A (đô thị hoặc phường/xã). Viền ranh và ký hiệu giữ nguyên.';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
@@ -45,7 +44,7 @@ const SOCIAL_LEGEND = [
 ];
 
 function dauTuLegendHtml() {
-  // Đủ ký hiệu nhóm; bật/tắt lớp invest ở panel F / nút mắt nhóm, không mirror trong Chú giải.
+  // Ký hiệu nhóm + checkbox ghim. Lớp ranh invest vẫn ở panel F / nút mắt, không mirror chk_invest.
   const invest = investLegendHtml();
   const aptOn = !!document.getElementById('chk_c14')?.checked;
   const aptRow = `<label class="htkt-legend-row"><img class="layer-type-icon" src="./icons/Noxh.svg" alt="" width="14" height="16"><span>Chung cư (điểm)</span><input type="checkbox" data-xh-mirror="chk_c14"${aptOn ? ' checked' : ''} aria-label="Chung cư"></label>`;
@@ -197,7 +196,7 @@ export function initLegendPanel() {
   };
   const dock = document.getElementById('rpDock');
   const collapseBtn = document.getElementById('btnDockCollapse');
-  // E/F: mỗi lần vào trục thì thu dock (Chú giải / Lớp nền / Lớp môi trường); vẫn mở lại bằng nút.
+  // E/F: mỗi lần vào trục thì thu dock; mở lại bằng nút mũi tên hoặc bằng chính tab.
   const DOCK_COLLAPSE_DEFAULT = new Set(['kientruc', 'dautu']);
   let lastDockAxis = '';
   const setDockCollapsed = (collapsed) => {
@@ -210,6 +209,10 @@ export function initLegendPanel() {
     collapseBtn.querySelector('use')?.setAttribute('href', collapsed ? '#i-chev-up' : '#i-chev-down');
   };
   collapseBtn?.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('is-collapsed')));
+  // Thu gọn: bấm Chú giải / Lớp nền / Lớp môi trường vừa mở dock vừa hiện đúng khung.
+  const openDockIfCollapsed = () => {
+    if (dock?.classList.contains('is-collapsed')) setDockCollapsed(false);
+  };
   const syncDockCollapseForAxis = (axisNow) => {
     if (DOCK_COLLAPSE_DEFAULT.has(axisNow) && lastDockAxis !== axisNow) setDockCollapsed(true);
     lastDockAxis = axisNow;
@@ -309,10 +312,13 @@ export function initLegendPanel() {
     const hatang = axisNow === 'hatang';
     const xahoi = axisNow === 'xahoi';
     const dautu = axisNow === 'dautu';
+    const quyhoach = axisNow === 'quyhoach';
     frame.classList.toggle('is-htkt', hatang);
     frame.classList.toggle('is-xh', xahoi);
     frame.classList.toggle('is-dt', dautu);
     frame.classList.toggle('is-admin', hanhchinh);
+    // Trục B: ngành HTKT đang bật (cấp nước…) thì hiện ký hiệu ngành, không kèm điểm trục D.
+    frame.classList.toggle('is-plan-sector', quyhoach && sectorOn);
     const htktLegend = document.getElementById('legendHtkt');
     if (htktLegend) htktLegend.hidden = !hatang;
     const xhLegend = document.getElementById('legendXh');
@@ -327,6 +333,7 @@ export function initLegendPanel() {
       if (dautu) {
         dtLegend.innerHTML = dauTuLegendHtml();
         paintAptLegendMarks(dtLegend);
+        syncInvestPinLegend(dtLegend);
       }
     }
     const main = frame.querySelector('.legend-main');
@@ -342,9 +349,11 @@ export function initLegendPanel() {
     const pointList = document.getElementById('legendPointList');
     const pointRows = [...document.querySelectorAll('.infra-point input[type="checkbox"]:checked')]
       .filter(inp => inp.id !== 'chk_c13' && inp.id !== 'chk_c14' && inp.id !== 'chk_invest');
+    // Điểm hạ tầng xã hội (Chợ…) chỉ thuộc chú giải trục D. Trục B/C/A không kéo checkbox đó vào.
+    const suppressPoints = quyhoach || hatang || hanhchinh;
     if (pointHost && pointList) {
       pointList.replaceChildren();
-      pointRows.forEach(inp => {
+      if (!suppressPoints) pointRows.forEach(inp => {
         const row = document.createElement('div');
         row.className = 'legend-point';
         const img = inp.closest('.layer-row')?.querySelector('img.layer-type-icon, img');
@@ -353,28 +362,31 @@ export function initLegendPanel() {
         row.append(document.createTextNode(name));
         pointList.append(row);
       });
-      pointHost.hidden = xahoi || dautu || pointRows.length === 0;
+      pointHost.hidden = xahoi || dautu || suppressPoints || pointRows.length === 0;
     }
     const roads = document.getElementById('legendRoads');
-    if (roads) roads.hidden = !checked('chk_roads');
+    if (roads) roads.hidden = suppressPoints || !checked('chk_roads');
     const extra = document.getElementById('legendExtra');
-    const extraOn = !xahoi && !dautu && (pointRows.length > 0 || checked('chk_roads'));
+    const extraOn = !xahoi && !dautu && !suppressPoints && (pointRows.length > 0 || checked('chk_roads'));
     if (extra) extra.hidden = !extraOn;
     if (chip) chip.hidden = true;
   };
   legendTab?.addEventListener('click', () => {
     delete frame?.dataset.userHide;
     if (frame) frame.dataset.dock = 'legend';
+    openDockIfCollapsed();
     syncLegend();
   });
   baseTab?.addEventListener('click', () => {
     if (frame && !legendOff()) frame.dataset.userHide = '1';
     if (frame) frame.dataset.dock = 'base';
+    openDockIfCollapsed();
     syncLegend();
   });
   envTab?.addEventListener('click', () => {
     if (frame && !legendOff()) frame.dataset.userHide = '1';
     if (frame) frame.dataset.dock = 'env';
+    openDockIfCollapsed();
     syncLegend();
   });
   chip?.addEventListener('click', () => {
@@ -386,6 +398,8 @@ export function initLegendPanel() {
   document.addEventListener('change', (e) => {
     // File input kiến trúc không đổi chú giải; sync lúc này dễ kéo lệch cuộn panel/dock.
     if (e.target?.type === 'file' || e.target?.closest?.('.arch-file, [data-arch-photo], [data-arch-pdf-file]')) return;
+    // Ghim trục F tự vẽ lại; dựng lại cả chú giải sẽ kéo lệch cuộn dock.
+    if (e.target?.dataset?.investPin) return;
     const mirror = e.target?.dataset?.xhMirror;
     if (mirror) {
       const src = document.getElementById(mirror);
@@ -422,8 +436,13 @@ export function initLegendPanel() {
   const out = document.getElementById('lotOpacityValue');
   if (!slider) return;
   const show = (v) => { if (out) out.textContent = `${v}%`; };
+  const axisNow = (id) => id || document.getElementById('layerMain')?.dataset.active || '';
+  const sliderDefaultRatio = (axisId) => {
+    if (axisNow(axisId) === 'hanhchinh') return 1;
+    return getLevel() === 'qh756' ? QH756_SLIDER_DEFAULT : LOT_SLIDER_DEFAULT;
+  };
   const applyOpacity = (ratio) => {
-    if (document.getElementById('layerMain')?.dataset.active === 'hanhchinh') {
+    if (axisNow() === 'hanhchinh') {
       setUrbanClassFillOpacity(ratio);
       setDvhcClassFillOpacity(ratio);
       // Tab Đô thị: 0% = tắt lớp (#chk_urban), >0% = bật (thay cho checkbox đã bỏ khỏi chú giải).
@@ -441,20 +460,30 @@ export function initLegendPanel() {
     }
     setLotOpacity(ratio);
   };
-  const initial = Math.round(getLotOpacity() * 100);
-  slider.value = String(initial);
-  show(initial);
-  let timer = 0;
+  let opacityRaf = 0;
+  const applySliderDefault = (axisId) => {
+    const pct = Math.round(sliderDefaultRatio(axisId) * 100);
+    slider.value = String(pct);
+    show(pct);
+    if (opacityRaf) cancelAnimationFrame(opacityRaf);
+    opacityRaf = 0;
+    applyOpacity(pct / 100);
+  };
   slider.addEventListener('input', () => {
     show(Number(slider.value));
-    clearTimeout(timer);
-    timer = setTimeout(() => applyOpacity(Number(slider.value) / 100), OPACITY_DELAY_MS);
+    if (opacityRaf) return;
+    opacityRaf = requestAnimationFrame(() => {
+      opacityRaf = 0;
+      applyOpacity(Number(slider.value) / 100);
+    });
   });
-  // Bấm số % để trả về mặc định (đúng mẫu ký hiệu / nền phân loại)
-  out?.addEventListener('click', () => {
-    slider.value = '100';
-    show(100);
-    clearTimeout(timer);
-    applyOpacity(1);
+  // Bấm số % để trả về mặc định của lớp / trục đang mở
+  out?.addEventListener('click', () => applySliderDefault());
+  document.addEventListener(LEVEL_EVENT, (e) => {
+    if (axisNow() === 'hanhchinh') return;
+    if (e.detail?.level === e.detail?.prev) return;
+    applySliderDefault();
   });
+  document.addEventListener('qh:axis-shown', (e) => applySliderDefault(e.detail?.id));
+  applySliderDefault();
 }

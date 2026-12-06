@@ -1,5 +1,7 @@
 // Nền thửa khi chọn phường phải theo ranh hiện nay, không theo mã xã cũ.
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 
 (async () => {
   const clip = await import('../public/js/parcelWardClip.js');
@@ -57,6 +59,20 @@ const assert = require('assert');
   const local = clip.lngLatToTileLocal(lng, lat, z, tx, ty, 4096);
   const back = clip.tileLocalToLngLat(z, tx, ty, 4096, local[0], local[1]);
   assert.ok(Math.abs(back[0] - lng) < 1e-8 && Math.abs(back[1] - lat) < 1e-8, back.join(','));
+
+  // Ba ô liên tiếp. Một vòng từ ô đầu chỉ thấy ô giữa; đi hết mép thì đủ cả ba.
+  const ext = 100;
+  const tiles = new Map([
+    ['0/0', [{ bbox: [10, 10, 130, 40] }]],
+    ['1/0', [{ bbox: [-10, 10, 140, 40] }]],
+    ['2/0', [{ bbox: [-8, 10, 40, 40] }]]
+  ]);
+  assert.deepStrictEqual(clip.walkParcelTiles(0, 0, tiles, ext), ['0/0', '1/0', '2/0']);
+  assert.deepStrictEqual(clip.parcelEdgeHops([10, 10, 40, 40], ext), []);
+  const cad = fs.readFileSync(path.join(__dirname, '../public/js/cadastreLayer.js'), 'utf8');
+  assert.match(cad, /parcelEdgeHops\(piece\.ft\.bbox, ext\)/);
+  assert.match(cad, /planPage\(id, st\.geom/);
+
   console.log('parcel-ward-clip: ok');
 })().catch((err) => {
   console.error(err);

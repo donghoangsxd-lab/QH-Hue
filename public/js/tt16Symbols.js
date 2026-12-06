@@ -5,6 +5,9 @@
 // Viền theo khung ô ký hiệu: hiện trạng (HT_) mảnh; quy hoạch đợt đầu (QHDD_) dải liền; dài hạn (QHDH_) dải nét đứt.
 import { SAND_COLOR, VISION_LEGEND_GROUPS } from './qhc2045.js';
 import { isLightBasemap } from './basemap.js';
+import { mixWhite, trafficWashOn, washTone, washFillOpacity, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT } from './trafficWash.js';
+
+export { mixWhite, trafficWashOn, washTone, washFillOpacity, TRAFFIC_LAND_WASH, TRAFFIC_WASH_EVENT };
 
 // color: RGB chuẩn AutoCAD của mã ACI; pattern: khóa ô lặp trong TILES
 export const TT16_STYLES = {
@@ -249,25 +252,25 @@ export const LEGEND_SETS = {
   ])
 };
 
-// Độ đục phần tô lô đất (thanh trượt ở Chú giải): nhân vào fillOpacity của ký hiệu, 1 = đúng mẫu; viền giữ nguyên.
-// Đổi giá trị phát LOT_OPACITY_EVENT để các bộ vẽ lô tô lại
-const LOT_OPACITY_KEY = 'qh_lot_opacity';
+// Thanh #lotOpacity (0–1). Lô quy hoạch: alpha tô = LOT_FILL_FULL × slider (100% = 0,80, 0% = 0).
+// Hoa văn nhân cùng slider (nền ô đã là 0,80). Viền không nhân. QH 756 dùng thẳng slider (100% = 1).
+// Mở cấp quy hoạch thường = 0,5; mở QH 756 = 1. Không đọc bản lưu cũ (bản đó là 100% = mẫu ký hiệu).
 export const LOT_OPACITY_EVENT = 'qh:lot-opacity';
-let lotOpacity = (() => {
-  try {
-    const raw = localStorage.getItem(LOT_OPACITY_KEY);
-    const v = raw === null ? NaN : Number(raw);
-    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
-  } catch (e) { return 1; }
-})();
+export const LOT_FILL_FULL = 0.8;
+export const LOT_SLIDER_DEFAULT = 0.5;
+export const QH756_SLIDER_DEFAULT = 1;
+let lotOpacity = LOT_SLIDER_DEFAULT;
 
 export const getLotOpacity = () => lotOpacity;
+
+export function lotFillAlpha() {
+  return LOT_FILL_FULL * lotOpacity;
+}
 
 export function setLotOpacity(v) {
   const next = Math.min(1, Math.max(0, Number(v)));
   if (!Number.isFinite(next) || next === lotOpacity) return;
   lotOpacity = next;
-  try { localStorage.setItem(LOT_OPACITY_KEY, String(next)); } catch (e) { /* chế độ riêng tư */ }
   window.dispatchEvent(new CustomEvent(LOT_OPACITY_EVENT, { detail: next }));
 }
 
@@ -311,8 +314,16 @@ export function getPrintHatchScale() {
 export function tt16Detailed(zoom) {
   return printForceDetail || Number(zoom) >= TT16_PATTERN_ZOOM;
 }
-const FILL_OPACITY = 0.3;
-const PATTERN_BG_ALPHA = 0.25;
+
+// Viền lô PMTiles dùng cùng ngưỡng với hoa văn (TT16_PATTERN_ZOOM / tt16Detailed).
+// Dưới ngưỡng chỉ nét mảnh để cả thành phố không thành lưới; từ ngưỡng đó giữ bề dày giai đoạn.
+export const LOT_STROKE_THIN_PX = 0.5;
+export function lotFrameWeight(zoom, fullWeight) {
+  const full = Number(fullWeight) || 0;
+  if (!(full > 0)) return 0;
+  if (tt16Detailed(zoom)) return full;
+  return LOT_STROKE_THIN_PX;
+}
 
 // Tỷ lệ ký hiệu: 1pt trong Phụ lục = PT_PX px màn hình; nét hoa văn 0.72pt, chấm r 0.36pt
 const PT_PX = 1.6;
@@ -747,7 +758,6 @@ export function thinLightOutline(key) {
 // Đất giao thông: không viền, không quầng, mọi nền và mọi mức phóng. Tô mờ để còn thấy mặt đường.
 const TRANSPORT_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 const TRANSPORT_RE = /GIAOTHONG|DUONGGT|DUONGGIAO|DUONGPHO|LONGDUONG|LEDUONG|VIAHE|DUONGSAT|BENTHUYEN|BENXE/;
-const ROAD_FILL = 0.32;
 const STRIP_WIDTH_M = 18;
 
 export function isTransportLand(key, layerName = '', lotName = '') {
@@ -757,7 +767,7 @@ export function isTransportLand(key, layerName = '', lotName = '') {
 }
 
 function roadLotStyle(fill) {
-  const color = fill || '#5b5b5b';
+  const color = washTone(fill || '#5b5b5b');
   return {
     stroke: false,
     weight: 0,
@@ -771,7 +781,7 @@ function roadLotStyle(fill) {
     casingOpacity: null,
     fill: true,
     fillColor: color,
-    fillOpacity: ROAD_FILL * lotOpacity
+    fillOpacity: washFillOpacity(lotFillAlpha())
   };
 }
 
@@ -797,16 +807,24 @@ function ringWidthM(ring) {
   return Math.abs(area) / peri;
 }
 
+const narrowStripMemo = new WeakMap();
+
 /** true khi lô là dải hẹp (bề rộng trung bình dưới STRIP_WIDTH_M). Quầng trên dải này thành lưới. */
 export function isNarrowStrip(geometry) {
   const g = geometry && geometry.type ? geometry : null;
   if (!g) return false;
+  if (narrowStripMemo.has(g)) return narrowStripMemo.get(g);
   const rings = g.type === 'Polygon' ? g.coordinates
     : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0])
     : null;
-  if (!rings || !rings.length) return false;
+  if (!rings || !rings.length) {
+    narrowStripMemo.set(g, false);
+    return false;
+  }
   const width = g.type === 'Polygon' ? ringWidthM(rings[0]) : Math.min(...rings.map(ringWidthM));
-  return width < STRIP_WIDTH_M;
+  const out = width < STRIP_WIDTH_M;
+  narrowStripMemo.set(g, out);
+  return out;
 }
 
 // Vẽ ô lặp 9 lần lệch ±1 ô để nét cắt ở mép ô liền với ô kế bên
@@ -831,10 +849,14 @@ function drawTile(c, t, k) {
   }
 }
 
-// Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn
+// Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn.
+// Chú giải: nền 50% để đọc được nét hoa văn trên panel tối; nét / chấm vẫn alpha 1.
+export const LEGEND_FILL_ALPHA = 0.5;
 const tileCache = new Map();
-function tileFor(key) {
-  const cacheKey = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
+function tileFor(key, wash = false, { legend = false } = {}) {
+  const base = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
+  // wash / legend tách cache: chú giải không pha wash và nền nhạt hơn ô bản đồ.
+  const cacheKey = wash ? `${base}@wash` : legend ? `${base}@leg` : base;
   if (tileCache.has(cacheKey)) return tileCache.get(cacheKey);
   const s = TT16_STYLES[key];
   const t = s && TILES[s.pattern];
@@ -848,11 +870,15 @@ function tileFor(key) {
     cv.width = w * r;
     cv.height = h * r;
     const c = cv.getContext('2d');
-    c.fillStyle = hexToRgba(s.color, s.fillOpacity || PATTERN_BG_ALPHA);
+    const ink = wash ? mixWhite(s.color) : s.color;
+    // Nền ô bản đồ = alpha lúc slider 100%; slider nhân tiếp qua fillOpacity.
+    // Ô wash để đục: alpha nằm hết ở washFillOpacity, kẻo nhân đôi với alpha sẵn trong ô.
+    // Ô chú giải: nền 50%, nét hoa văn giữ alpha 1 (không nhân LOT_FILL_FULL).
+    const fillA = wash ? 1 : (legend ? LEGEND_FILL_ALPHA : LOT_FILL_FULL);
+    c.fillStyle = hexToRgba(ink, fillA);
     c.fillRect(0, 0, cv.width, cv.height);
     c.scale((w * r) / t.w, (h * r) / t.h);
-    const hatchA = s.hatchOpacity != null ? s.hatchOpacity : 1;
-    c.strokeStyle = c.fillStyle = hatchA < 1 ? hexToRgba(s.color, hatchA) : s.color;
+    c.strokeStyle = c.fillStyle = ink;
     // Co ô hatch: giữ nét đủ dày trên giấy (không nhân đủ printHatchScale)
     c.lineWidth = LINE_PT / (k * Math.sqrt(printHatchScale));
     c.lineCap = t.round ? 'round' : 'butt';
@@ -863,8 +889,8 @@ function tileFor(key) {
   return tile;
 }
 
-function patternFor(key) {
-  const tile = tileFor(key);
+function patternFor(key, wash = false) {
+  const tile = tileFor(key, wash);
   if (!tile) return null;
   if (!tile.pattern) {
     // Context khác context đã vẽ ô: createPattern trên chính canvas nguồn có bản Chrome trả pattern đen
@@ -913,15 +939,17 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
   const s = key ? TT16_STYLES[key] : null;
   const fill = tone || (s && s.color) || '#94a3b8';
   if (isTransportLand(key, layer, name)) return roadLotStyle(s ? s.color : fill);
-  const pattern = detailed && s ? patternFor(key) : null;
+  const wash = trafficWashOn();
+  const pattern = detailed && s ? patternFor(key, wash) : null;
   const paint = pattern ? s.color : fill;
   const light = approved && thinLightOutline(key);
+  const stroke = !approved ? '#f87171' : (light ? lightenTone(paint) : paint);
   return {
-    color: !approved ? '#f87171' : (light ? lightenTone(paint) : paint),
+    color: wash ? mixWhite(stroke) : stroke,
     opacity: 0.95,
     ...frameStyle(layer, scenario, approved, light),
-    fillColor: pattern || paint,
-    fillOpacity: (pattern ? 1 : (s && s.solidOpacity) || (s && s.fillOpacity) || FILL_OPACITY) * lotOpacity
+    fillColor: pattern || (wash ? mixWhite(paint) : paint),
+    fillOpacity: wash ? washFillOpacity(lotFillAlpha()) : (pattern ? lotOpacity : lotFillAlpha())
   };
 }
 
@@ -942,9 +970,9 @@ function frameStyle(layer, scenario, approved = true, thinLight = false) {
   };
 }
 
-/** Nền CSS ô mẫu hoa văn TT16 (giống ô trong chú giải), '' nếu không có khóa; scale thu nhỏ hoa văn trong ô nhỏ */
+/** Nền CSS ô mẫu hoa văn TT16 (chú giải: nền 50%, nét đủ đậm), '' nếu không có khóa; scale thu nhỏ hoa văn trong ô nhỏ */
 export function tt16SwatchCss(key, scale = 1) {
-  const tile = key ? tileFor(key) : null;
+  const tile = key ? tileFor(key, false, { legend: true }) : null;
   if (!tile) return '';
   if (!tile.dataUrl) tile.dataUrl = tile.canvas.toDataURL();
   const w = +(tile.w * scale).toFixed(1), h = +(tile.h * scale).toFixed(1);
@@ -1035,8 +1063,8 @@ export function landLabel(layerName) {
 }
 
 export function landPolylineStyle(layerName) {
-  const color = landColor(layerName) || '#94a3b8';
-  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: 0.08 * lotOpacity };
+  const color = washTone(landColor(layerName) || '#94a3b8');
+  return { color, weight: FRAME_PX, opacity: 0.95, fillColor: color, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 
 // Lô hạ tầng nhập khớp thủ công: layer "<tên> → <mã loại>" (cadImportUi), mã cấp đô thị thêm _DT
@@ -1167,10 +1195,38 @@ function lotNameText(lotName, layerName) {
   return s.trim();
 }
 
+// Nhãn đồ án gisHue (QHC Chân Mây, Phú Lộc, Vĩnh Hưng, các xã) không có trong bảng TT16 nên rơi về xám: mượn màu và hoa văn
+// loại đất gần nhất, tên hiển thị giữ nguyên. Khóa so trên chuỗi bỏ dấu, viết hoa, bỏ khoảng trắng / dấu câu.
+const LABEL_ALIAS = {
+  PHATTRIENDANCUDOTHI: 'O-NO',
+  DATDANCUDOTHIHIENTRANG: 'O-NO',
+  XAYDUNGCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCANGCHANMAYVAHAUCANCANG: 'HTK',
+  DATCOSOHATANG: 'HTK',
+  DATCONGTRINHBUUCHINHVIENTHONG: 'HTK',
+  DATSANXUATKINHDOANH: '9-TM',
+  DATTRONGTROT: 'NN',
+  DATTRONGTROTKHAC: 'NN',
+  DATHOAMAU: 'NN',
+  DATRUNG: 'RSX',
+  DATLAMNGHIEP: 'RSX',
+  NUOCMAT: 'HO'
+};
+const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
+
+/** Tên gốc của lô mà màu / hoa văn mượn loại đất khác (LABEL_ALIAS), '' nếu lô theo ký hiệu TT16 thường: nơi hiển thị tên loại đất dùng tên này thay nhãn ký hiệu. */
+export function landAliasName(layerName, lotName = '') {
+  if (aliasOf(layerName)) return String(layerName).trim();
+  const own = lotName ? lotNameText(lotName, layerName) : '';
+  return own && aliasOf(own) ? own : '';
+}
+
 /** Khóa hoa văn TT16 của tên layer đất (bỏ tiền tố giai đoạn và hậu tố cấp; tên tự do theo từ khóa), '' nếu không có.
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
  *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên). */
 export function landPatternKey(layerName, lotName = '') {
+  const aliased = aliasOf(layerName) || (lotName ? aliasOf(lotNameText(lotName, layerName)) : '');
+  if (aliased) return aliased;
   const t = foldLayer(layerName).split(/[_\s.-]+/).filter(Boolean);
   const core = LAYER_STAGE.has(t[0]) ? t.slice(1) : t.slice();
   while (core.length) {

@@ -11,7 +11,7 @@
 // Droplist Hệ thống đô thị giữ popup tại thửa.
 import { map, WARD_BOUNDS_EVENT, openLotPopup, wardNameAt } from './mapEngine.js';
 import { state } from './state.js';
-import { CITY_SCOPE, boundsOverlap, lngLatToTileLocal, pointInClip, tileBounds, wardClipFor } from './parcelWardClip.js';
+import { CITY_SCOPE, boundsOverlap, lngLatToTileLocal, parcelEdgeHops, pointInClip, tileBounds, wardClipFor } from './parcelWardClip.js';
 import { trackWork, watchTiles } from './loadProgress.js';
 import { MAP_MAX_ZOOM } from './basemap.js';
 import { planMap, getViewMode, isSplitOn, setViewMode } from './planMap.js';
@@ -409,17 +409,43 @@ function ringsToPolygons(rings, conv) {
 
 const sameParcel = (a, b) => a.m === b.m && a.t === b.t && a.s === b.s;
 
-// Thửa vắt qua mép tile bị cắt theo tile: gom mảnh cùng thửa ở các tile kề rồi hợp lại để viền đúng hình
+// Thửa vắt nhiều tile bị cắt theo từng ô. Đi tiếp qua mép của mọi mảnh (một vòng chỉ thấy ô kề điểm bấm).
+const PARCEL_TILE_CAP = 80;
 async function parcelShape(hit, z, x, y) {
   const ext = hit.extent;
-  const pieces = [{ ft: hit, x, y }];
-  const dxs = [0, ...(hit.bbox[0] < 0 ? [-1] : []), ...(hit.bbox[2] > ext ? [1] : [])];
-  const dys = [0, ...(hit.bbox[1] < 0 ? [-1] : []), ...(hit.bbox[3] > ext ? [1] : [])];
-  const around = dxs.flatMap((dx) => dys.map((dy) => [dx, dy])).filter(([dx, dy]) => dx || dy);
-  const lists = await Promise.all(around.map(([dx, dy]) => loadTile(z, x + dx, y + dy).catch(() => [])));
-  lists.forEach((feats, i) => feats.filter((ft) => sameParcel(ft.props, hit.props))
-    .forEach((ft) => pieces.push({ ft, x: x + around[i][0], y: y + around[i][1] })));
-  const polys = pieces.flatMap((p) => ringsToPolygons(p.ft.rings, toLngLat(z, p.x, p.y, ext)));
+  const seen = new Set([`${x}/${y}`]);
+  const home = await loadTile(z, x, y).catch(() => []);
+  const pieces = home.filter((ft) => sameParcel(ft.props, hit.props)).map((ft) => ({ ft, x, y }));
+  if (!pieces.length) pieces.push({ ft: hit, x, y });
+  let frontier = pieces.slice();
+  while (frontier.length && seen.size < PARCEL_TILE_CAP) {
+    const jobs = [];
+    for (const piece of frontier) {
+      for (const [dx, dy] of parcelEdgeHops(piece.ft.bbox, ext)) {
+        const nx = piece.x + dx;
+        const ny = piece.y + dy;
+        const key = `${nx}/${ny}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        jobs.push({ x: nx, y: ny });
+      }
+    }
+    if (!jobs.length) break;
+    const found = [];
+    const lists = await Promise.all(jobs.map(async (job) => ({
+      job, list: await loadTile(z, job.x, job.y).catch(() => [])
+    })));
+    for (const { job, list } of lists) {
+      for (const ft of list) {
+        if (!sameParcel(ft.props, hit.props)) continue;
+        const piece = { ft, x: job.x, y: job.y };
+        pieces.push(piece);
+        found.push(piece);
+      }
+    }
+    frontier = found;
+  }
+  const polys = pieces.flatMap((p) => ringsToPolygons(p.ft.rings, toLngLat(z, p.x, p.y, p.ft.extent || ext)));
   const shape = { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: polys } };
   if (pieces.length < 2 || typeof turf === 'undefined') return shape;
   try {
@@ -721,11 +747,19 @@ function cardHtml(p, latlng) {
     </div>`;
 }
 
-function measureCardHtml(tab, areaM2) {
+function measureTitleHtml(title) {
+  const text = title || 'Vùng đo';
+  if (text.length <= 22) return escapeHtml(text);
+  const cut = text.lastIndexOf(' ', 22);
+  if (cut < 8) return escapeHtml(text);
+  return `${escapeHtml(text.slice(0, cut))}<br>${escapeHtml(text.slice(cut + 1))}`;
+}
+
+function measureCardHtml(tab, areaM2, title = 'Vùng đo') {
   const area = areaM2 >= 10000 ? `${fmtNum(areaM2 / 10000)} ha` : `${fmtNum(Math.round(areaM2))} m²`;
   return `${cardToolBtns('Đóng bảng vùng đo')}
     <div class="cad-id pp land-popup"><div class="lp-head"><div class="lp-head-main">
-      <div class="lp-title-row"><span class="lp-title">Vùng đo</span></div>
+      <div class="lp-title-row"><span class="lp-title" style="white-space:normal;overflow:visible">${measureTitleHtml(title)}</span></div>
       <div class="lp-sub">${areaM2 > 0 ? area : ''}</div>
     </div></div>${lotBuildupSlotHtml()}</div>
     <div class="cad-qh">
@@ -855,18 +889,11 @@ function drawHighlight(shape, targetMap, tipHtml, opts = {}) {
   return bounds;
 }
 
-const QHPK_NOTE = 'Cắt hình học thửa với lô các đồ án QHPK 1/2.000 đã nạp, kể cả khi lớp QHPK hoặc đồ án đang tắt. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn. Hình thửa từ tile địa chính (sai số ranh khoảng 0,5 m) nên có thể lệch nhẹ so với diện tích hồ sơ.';
-
 function planPage(id, geometry, recorded, place) {
   const w = planPlace(place);
   if (id === 'qh756') return parcelQh756Html(geometry, recorded, place);
   if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, place);
   if (id === 'qhct') return parcelQhctHtml(geometry, recorded, place);
-  const note = place === 'lot'
-    ? 'Phạm vi là cả ô đất quy hoạch đang chọn, không cắt theo thửa địa chính. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn.'
-    : place === 'measure'
-    ? `Cắt hình học ${w.cut} với lô các đồ án QHPK 1/2.000 đã nạp, kể cả khi lớp QHPK hoặc đồ án đang tắt. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn.`
-    : QHPK_NOTE;
   return analyzeParcelPlan(geometry, { level: 'QHPK', includeHidden: true }).then(async res => {
     await annotateCompliance('QHPK', geometry, res.parts);
     return {
@@ -875,7 +902,6 @@ function planPage(id, geometry, recorded, place) {
         noneLabel: 'Đất khác',
         empty: `${w.it} chưa nằm trong lô QHPK 1/2.000 đã nạp.`,
         place,
-        note,
         compact: place !== 'measure'
       }),
       shapes: res.shapes
@@ -886,14 +912,16 @@ function planPage(id, geometry, recorded, place) {
 function paintLand(geoms, color) {
   const m = cardState?.map;
   if (!m || !geoms?.length) return;
-  if (!m.getPane(HL_PANE)) return;
+  // Pane riêng trên canvas PMTiles (z 439). Renderer mặc định của map nằm dưới lớp lô tile nên viền không thấy.
+  const renderer = highlightRenderer(m);
   clearHighlight();
+
   const fc = {
     type: 'FeatureCollection',
     features: geoms.map(geometry => ({ type: 'Feature', properties: {}, geometry }))
   };
-  const glow = L.geoJSON(fc, { pane: HL_PANE, interactive: false, style: LAND_GLOW });
-  const edge = L.geoJSON(fc, { pane: HL_PANE, interactive: false, style: landEdgeStyle(color) });
+  const glow = L.geoJSON(fc, { renderer, pane: HL_PANE, interactive: false, style: LAND_GLOW });
+  const edge = L.geoJSON(fc, { renderer, pane: HL_PANE, interactive: false, style: landEdgeStyle(color) });
   landFill = L.layerGroup([glow, edge]).addTo(m);
   const bounds = glow.getBounds?.();
   if (bounds?.isValid?.()) frameParcel(m, bounds);
@@ -989,8 +1017,9 @@ export function closeMeasurePlan() {
  * ring: vòng polygon đo [[lng, lat], …] đã khép.
  * Mở bảng góc trái với 5 cấp như bảng thửa. Đổi hình đo thì mapEngine gọi closeMeasurePlan.
  */
-export function openMeasurePlan(ring, targetMap) {
+export function openMeasurePlan(ring, targetMap, opts = {}) {
   if (!targetMap || !ring || ring.length < 4) return;
+  const title = (opts && opts.title) || 'Vùng đo';
   document.dispatchEvent(new CustomEvent('qh-dock-card', { detail: 'cadastre' }));
   closeDocked();
   closeParcel();
@@ -1010,12 +1039,12 @@ export function openMeasurePlan(ring, targetMap) {
   } catch { /* không có tâm */ }
   cardState = {
     kind: 'measure', place: 'measure', tab, cache: new Map(),
-    recorded: 0, geom, map: targetMap, bounds, landKey: null, lat, lng, title: 'Vùng đo'
+    recorded: 0, geom, map: targetMap, bounds, landKey: null, lat, lng, title
   };
-  el.innerHTML = measureCardHtml(tab, area);
+  el.innerHTML = measureCardHtml(tab, area, title);
   el.hidden = false;
-  el.setAttribute('aria-label', 'Quy hoạch sử dụng đất trong vùng đo');
-  mountCadTools(el, { lat, lng, title: 'Vùng đo', geom });
+  el.setAttribute('aria-label', title === 'Vùng đo' ? 'Quy hoạch sử dụng đất trong vùng đo' : title);
+  mountCadTools(el, { lat, lng, title, geom });
   showTab(tab);
   if (bounds) requestAnimationFrame(() => nudgeParcel(targetMap, bounds));
 }

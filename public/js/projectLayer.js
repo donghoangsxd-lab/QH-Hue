@@ -5,7 +5,8 @@
 // Hai luồng: (1) Info — bấm tên / ranh → focusedProject + mask + #projectBrief giữa màn; bấm ranh / nền
 // đồ án khác → trySwitchProjectAt (vẫn info; LOT_CLICK_EVENT ưu tiên switch trước khi mở lô); bấm lô trong
 // đồ án đang xem → PROJECT_TO_LOTS_EVENT / exitProjectInfo (lô phẳng, bỏ mask); × / Esc / bấm ngoài ranh →
-// exitProjectToBoundary (bỏ mask + bỏ lô → chỉ còn ranh). (2) Lô phẳng — tick hoặc sau bấm lô từ info;
+// exitProjectToBoundary (bỏ mask; QHPK lazy về mọi lô tile đang bật, QHCT và ?lotTiles=0 về chỉ ranh).
+// (2) Lô phẳng — QHPK lazy tick sẵn mọi đồ án có tile; QHC/QHCT và ?lotTiles=0 tick mới mở.
 // không mask/brief; bấm ranh đồ án ngoài → tryOpenFlatLotsAt (cộng lô, giữ khung); chồng ranh = lô đang mở;
 // quay info chỉ bấm tên list. Đã mở lô (info hoặc phẳng): tắt PE cả pane ranh + interactive false
 // trên ranh đã mở — tránh canvas ranh nuốt click lô; mở đồ án khác qua map → tryOpenFlatLotsAt.
@@ -14,13 +15,13 @@ import {
   map, PARCEL_MIN_ZOOM, refreshProjectLots, focusProjectLots, loadCadParcels, setProjectInfraVisible, showProjectLot, landCode,
   ensureProjectLotPointer
 } from './mapEngine.js';
-import { planMap, onCompareChange, passToolClick } from './planMap.js';
+import { planMap, isCompareOn, onCompareChange, passToolClick } from './planMap.js';
 import {
-  projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName,
-  wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
+  projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName, ensureQhcHtLots,
+  wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, schemeInteriorOn, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
-import { landPatternKey, landLabel, TT16_STYLES } from './tt16Symbols.js';
+import { landPatternKey, landAliasName, landLabel, TT16_STYLES } from './tt16Symbols.js';
 import { PLAN_LEVELS, planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { isCoreWard } from './qhc2045.js';
 import { refreshQhct } from './qhctLayer.js';
@@ -42,6 +43,7 @@ import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
 } from './dossierAttach.js';
 import { enabledSchemes, schemeDetailOpen, schemeHomeWard, NO_SCHEME_WARD, groupSchemesByWard } from './schemeVisibility.js';
+import { clearQhpkTileLotsOff, isQhpkTileFile, isQhcTileFile, qhpkTilesOn, qhpkTilesLazy, qhcTilesLazy, qhcTilesOn, setQhpkTileLots, setQhcTileLots } from './qhpkTiles.js';
 import { getAreaFilter, onFacet, schemeRecords as catalogSchemeRecords, layersFor } from './facetStore.js';
 import { isCotDenLayer } from './htktModel.js';
 import {
@@ -49,8 +51,12 @@ import {
   parseNameList, durableLayerKeys, isBoundaryLayerKey
 } from './storageSchema.js';
 import { kmlTextFromFile, boundaryPolygonsFromKml } from './kmlLoad.js';
-import { sameLevelOverlaps } from './qhpkOverlap.js';
+import { pointInGeom } from './qhpkOverlap.js';
+import {
+  coarsePointer, onOverlapReveal, revealRows, revealTip, setOverlapHover, toggleOverlapPin
+} from './qhpkOverlapIndex.js';
 import { clearProjectCover } from './projectCover.js';
+import { bindQhpkBoundary } from './qhpkTileLayer.js';
 
 /** group NET_LAYERS → sector catalog HTKT (facetStore). */
 const NET_GROUP_SECTOR = {
@@ -90,8 +96,8 @@ const OUTLINE_GIS = { ...OUTLINE_STYLE, weight: 1.8, dashArray: null };
 const OUTLINE_HULL = { ...OUTLINE_STYLE, dashArray: '2 5' };
 // Đồ án QHC phạm vi rộng, xem ở mức thu nhỏ: viền liền, đậm (cùng kiểu CORE_WASH vùng trung tâm)
 const OUTLINE_QHC = { weight: 2.8, opacity: 1, dashArray: null, fillOpacity: 0 };
-// QHPK 1/2.000: nét mỏng đứt — đọc trên vệ tinh, không thô như viền liền dày
-const OUTLINE_QHPK = { weight: 1.4, opacity: 0.9, dashArray: '6 4', fillOpacity: 0 };
+// QHPK 1/2.000: chấm-gạch đỏ #ef4444, dày 3 px. Mẫu gấp đôi 4 2 0.5 2 vì đầu nét tròn nuốt khoảng hở ngắn. Vùng bấm vẫn QHPK_LINE_PX.
+const OUTLINE_QHPK = { weight: 3, opacity: 0.95, color: '#ef4444', dashArray: '8 4 1 4', lineCap: 'round', lineJoin: 'round', fillOpacity: 0 };
 // Nền mờ theo cấp: QHC bằng wash trung tâm; QHPK / QHCT nhẹ hơn để phân biệt trên ảnh vệ tinh
 const OUTLINE_FILL = { QHC: 0.2, QHPK: 0.14, QHCT: 0.14 };
 // Họ màu theo cấp, đọc rõ trên ảnh vệ tinh. Không vàng / hổ phách: trùng nét ranh phường xã (#fde68a) và đô thị loại I (#facc15).
@@ -291,6 +297,7 @@ function collectProjects() {
     source: p.boundarySource === 'gis' ? 'gis' : (p.boundary ? 'auto' : null),
     points: p.boundary ? [] : (pointsOf.get(p.tenQH) || []),
     bbox: Array.isArray(p.bbox) && p.bbox.length === 4 ? p.bbox.map(Number) : null,
+    pointsOnly: !!p.pointsOnly,
     area: p.boundary ? {
       id: p.tenQH,
       geometry: p.boundary,
@@ -778,8 +785,17 @@ export function openLotsAtView(kind) {
  * Chưa có lô / đang info: vào info (brief + mask). Đang info đúng đồ án + phóng gần → làm mới brief.
  * Admin gán ranh từ danh mục → consumeCatalogLinkPick.
  */
+function qhpkLineMode() {
+  return qhpkTilesOn() && getLevel() === 'qhpk';
+}
+
 function openOutlineProject(p, m) {
   if (consumeCatalogLinkPick(p.name, p)) return;
+  // QHPK + PMTiles: bấm đúng nét ranh mở info đồ án (không còn bước tô vùng rồi mới có lô).
+  if (p.level === 'QHPK' && qhpkTilesOn()) {
+    openProject(p);
+    return;
+  }
   // Đang phẳng: chỉ cộng lô — info chỉ từ tên trong list (ranh đã mở = interactive false).
   if (!state.focusedProject && state.lotProjects.size) {
     if (state.lotProjects.has(p.name)) return;
@@ -824,6 +840,7 @@ function smallestProjectAt(latlng, kind) {
  * Không có B tại điểm → false (người gọi thoát info).
  */
 export function trySwitchProjectAt(latlng) {
+  if (qhpkLineMode()) return false;
   if (!latlng || !state.focusedProject) return false;
   const kind = levelScope();
   if (!kind) return false;
@@ -858,6 +875,7 @@ export function tryEnterProjectInfoAt(latlng) {
  * Đã mở rồi → false (click xuống lô, không nuốt).
  */
 export function tryOpenFlatLotsAt(latlng) {
+  if (qhpkLineMode()) return false;
   if (!latlng || state.focusedProject || !state.lotProjects.size) return false;
   const kind = levelScope();
   if (!kind) return false;
@@ -966,10 +984,12 @@ export function exitProjectInfo() {
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
   outsideMask = null;
+  clearPinnedGlow();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -979,20 +999,22 @@ export function exitProjectInfo() {
 }
 
 /**
- * Thoát info → chế độ xem ranh ban đầu (QHPK/QHCT): bỏ mask/brief và bỏ lô đồ án đang xem.
- * × trên brief, Esc, hoặc bấm nền ngoài ranh đồ án đang chọn.
+ * Thoát info → bỏ mask/brief. keepLayers: không gỡ lô/lớp quy hoạch đang bật (Esc, nút X).
+ * × trên brief giữ hành vi cũ (bỏ lô riêng của đồ án đang xem).
  */
 export function exitProjectToBoundary(opts = {}) {
   const keepPopups = !!opts.keepPopups;
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
   outsideMask = null;
-  if (was) state.lotProjects.delete(was);
+  if (was && !opts.keepLayers) state.lotProjects.delete(was);
   if (!keepPopups) closeDockedPopups();
+  clearPinnedGlow();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -1007,9 +1029,11 @@ export function clearProjectFocus() {
   const wasQhc = !!(was && projects.some(p => p.name === was && p.level === 'QHC'));
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
+  clearPinnedGlow();
   if (getLevel() === 'qhc10' || wasQhc) {
     projects.forEach(p => { if (p.level === 'QHC') state.lotProjects.delete(p.name); });
   }
@@ -1294,6 +1318,7 @@ function paintEyes() {
 function setLevelShown(key, on) {
   const list = projects.filter(p => p.level === key);
   if (on) {
+    if (key === 'QHPK' || key === 'QHC') clearQhpkTileLotsOff();
     if (key === 'QHPK' && list.length && !state.showProjects) setMaster(true);
     list.forEach(p => {
       state.hiddenProjects.delete(p.name);
@@ -1381,12 +1406,16 @@ function archivedListed(q) {
 }
 
 let listViewTimer = 0;
+let lastViewListSig = '';
 function scheduleListForView() {
   if (!state.focusedProject) return;
   clearTimeout(listViewTimer);
   listViewTimer = setTimeout(() => {
     listViewTimer = 0;
-    if (state.focusedProject) renderList();
+    if (!state.focusedProject) return;
+    const sig = listedProjects('').map(({ p }) => p.name).join('\0');
+    if (sig === lastViewListSig) return;
+    renderList();
   }, 120);
 }
 
@@ -1409,6 +1438,7 @@ function renderList() {
   parkStatic();
   const q = foldText(query.trim());
   const visible = listedProjects(q);
+  if (!q) lastViewListSig = state.focusedProject ? visible.map(({ p }) => p.name).join('\0') : '';
   const admin = isAdmin();
   const legacyN = projects.filter(p => p.legacy).length;
   const migrating = busy === '__migrate__';
@@ -1538,7 +1568,7 @@ function rowHtml(p, idx, admin, labelNo = null) {
   const listName = listLabelOf(p);
   return `<div class="project-row${dim ? ' is-off' : ''}${p.name === pickedName ? ' is-picked' : ''}">
       <label class="project-name" title="${escapeHtml(p.full || p.name)} — bấm để mở đồ án">
-        <input type="checkbox" data-project="${idx}"${on ? ' checked' : ''} title="${boxTitle}"><span data-focus="${idx}">${n}. ${escapeHtml(listName)}${p.wards.length > 1 ? `<small class="layer-hint"> · ${p.wards.length} phường, xã</small>` : ''}</span></label>
+        <input type="checkbox" data-project="${idx}"${on ? ' checked' : ''} title="${boxTitle}"><span data-focus="${idx}">${p.pointsOnly ? `<span class="project-name-text">${n}. ${escapeHtml(listName)}</span><small class="layer-hint"> · chỉ có điểm</small>` : `${n}. ${escapeHtml(listName)}${p.wards.length > 1 ? `<small class="layer-hint"> · ${p.wards.length} phường, xã</small>` : ''}`}</span></label>
       <span class="project-tools">
         <button type="button" class="project-btn project-expand${open ? ' open' : ''}" data-expand="${idx}" title="${open ? 'Ẩn' : 'Xem'} các lớp dữ liệu của đồ án" aria-label="Các lớp dữ liệu của đồ án" aria-expanded="${open}">${ico('chev-down')}</button>
         <button type="button" class="project-btn" data-info="${idx}" title="Thông tin đồ án ở panel dưới: cơ cấu sử dụng đất, bảng tổng hợp sử dụng đất và đánh giá chỉ tiêu QCVN 01:2026" aria-label="Thông tin đồ án">${ico('table')}</button>
@@ -1897,7 +1927,7 @@ const flat = (s) => foldText(s).replace(/[^a-z0-9]+/g, '');
 
 function lotTypeLabel(lot) {
   // Cùng ưu tiên nhãn TT16 như thẻ Chức năng SDĐ (không lấy nhóm thống kê «Đất ở»).
-  return TT16_STYLES[landPatternKey(lot.layer, lot.name || lot.lotCode)]?.label || lot.nhom || landLabel(lot.layer);
+  return landAliasName(lot.layer, lot.name || lot.lotCode) || TT16_STYLES[landPatternKey(lot.layer, lot.name || lot.lotCode)]?.label || lot.nhom || landLabel(lot.layer);
 }
 
 function lotEntry(tenQH, lot) {
@@ -1991,6 +2021,11 @@ function setLayerOn(p, g, on) {
   };
   if (on && g.kind === 'net') {
     ensureProjectNet(p.name, g.key).catch(err => console.warn('Tải bản vẽ:', err)).finally(after);
+    return;
+  }
+  // QHC PMTiles chỉ có QH: bật «Hiện trạng sử dụng đất» thì nạp GeoJSON HT.
+  if (on && g.key === 'hien-trang' && p.level === 'QHC' && qhcTilesLazy() && isQhcTileFile(p.name)) {
+    ensureQhcHtLots(p.name).catch((err) => console.warn('Tải hiện trạng:', err)).finally(after);
     return;
   }
   after();
@@ -2247,17 +2282,23 @@ function geomBounds(geom) {
   return b;
 }
 
+const labelMarkerMaps = new WeakMap();
+
 // Nhãn chỉ hiện khi khung ranh trên màn hình đủ chứa thẻ; chồng nhau thì giữ đồ án lớn hơn.
 // Cùng cấp droplist được ưu tiên sort — vẫn lọc theo kích thước pixel (không force bỏ lọc mỗi zoom).
+// Tái sử dụng marker theo tên đồ án để tránh xóa/tạo lại toàn bộ DOM khi pan/zoom.
 function layoutLabels(m) {
-  const old = labelGroups.get(m);
-  if (old) {
-    old.clearLayers();
-    m.removeLayer(old);
-    labelGroups.delete(m);
-  }
   const list = labelLists.get(m) || [];
-  if (!list.length || typeof turf === 'undefined') return;
+  if (!list.length || typeof turf === 'undefined') {
+    const old = labelGroups.get(m);
+    if (old) {
+      old.clearLayers();
+      m.removeLayer(old);
+      labelGroups.delete(m);
+    }
+    labelMarkerMaps.delete(m);
+    return;
+  }
   const cands = [];
   const scope = levelScope();
   let size;
@@ -2287,15 +2328,38 @@ function layoutLabels(m) {
   } catch (e) { return; }
   cands.sort((a, b) => (b.force - a.force) || (b.size - a.size));
   const placed = [];
-  const group = L.layerGroup();
+  const chosen = [];
   cands.forEach(({ p, at, box }) => {
     const [x0, y0, x1, y1] = box;
     if (placed.some(([a0, b0, a1, b1]) => x0 < a1 && a0 < x1 && y0 < b1 && b0 < y1)) return;
     placed.push(box);
-    group.addLayer(projectLabel(p, at));
+    chosen.push({ p, at });
   });
-  group.addTo(m);
-  labelGroups.set(m, group);
+  let group = labelGroups.get(m);
+  if (!group) {
+    group = L.layerGroup().addTo(m);
+    labelGroups.set(m, group);
+  }
+  let byName = labelMarkerMaps.get(m);
+  if (!byName) {
+    byName = new Map();
+    labelMarkerMaps.set(m, byName);
+  }
+  const want = new Set();
+  chosen.forEach(({ p, at }) => {
+    want.add(p.name);
+    const prev = byName.get(p.name);
+    if (prev && prev.lat === at[0] && prev.lng === at[1] && prev.short === p.short) return;
+    if (prev) group.removeLayer(prev.marker);
+    const marker = projectLabel(p, at);
+    group.addLayer(marker);
+    byName.set(p.name, { marker, lat: at[0], lng: at[1], short: p.short });
+  });
+  [...byName.keys()].forEach(name => {
+    if (want.has(name)) return;
+    group.removeLayer(byName.get(name).marker);
+    byName.delete(name);
+  });
 }
 
 /** Coalesce xếp nhãn sau pan/zoom — tránh chặn nấc bánh xe. */
@@ -2315,6 +2379,8 @@ function scheduleLayoutLabels(m) {
 // (canvas ranh dễ nuốt click lô/map nếu giữ PE). Mở đồ án khác: map → tryOpenFlatLotsAt / trySwitch.
 const OUTLINE_PANE = 'projectOutlinePane';
 const OUTLINE_Z = 405;
+// Trên qhpkTilePane (439), dưới glow (445): nét ranh và không che quầng.
+const OUTLINE_OVER_TILES_Z = 442;
 
 // Pane riêng trên lô (pane lô ~400–440), dưới khung tìm lô (450); không bắt chuột
 const GLOW_PANE = 'projectGlowPane';
@@ -2352,9 +2418,15 @@ function updateGlow(m) {
     pane.style.zIndex = GLOW_Z;
     pane.style.pointerEvents = 'none';
   }
+  let renderer = glowRenderers.get(m);
+  if (!renderer) {
+    renderer = L.canvas({ pane: GLOW_PANE, padding: 0.5 });
+    glowRenderers.set(m, renderer);
+  }
   const layer = L.featureGroup(GLOW_STYLES.map(s => L.geoJSON(geom, {
-    style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: GLOW_PANE
+    style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: GLOW_PANE, renderer
   }))).addTo(m);
+  if (renderer._container) renderer._container.style.pointerEvents = 'none';
   glows.set(m, { name: p.name, layer });
 }
 
@@ -2375,6 +2447,16 @@ function pinGlow(p) {
   shownMaps().forEach(updateGlow);
 }
 
+function clearPinnedGlow() {
+  pinnedName = null;
+  clearTimeout(pinTimer);
+  pinTimer = null;
+  shownMaps().forEach(m => {
+    hovered.delete(m);
+    updateGlow(m);
+  });
+}
+
 // ============================ ĐỒ ÁN ĐANG MỞ: VIỀN ĐẬM + PHỦ TỐI NGOÀI RANH ============================
 
 // Pane trên điểm công trình (markerPane 600) để phủ tối cả icon ngoài ranh, dưới tooltip (650) / popup (700); không bắt chuột
@@ -2388,7 +2470,11 @@ const FOCUS_LINES = [
 ];
 const WORLD_RING = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
 const focusLayers = new Map();
+const glowRenderers = new WeakMap();
+const focusRenderers = new WeakMap();
 let focusName = null;
+// Ranh tĩnh (QHC đô thị) không nằm trong catalog: vẽ viền sáng theo hình này.
+let focusGeomOverride = null;
 // Phủ tối ngoài ranh khi không mở một đồ án nhập (ranh trung tâm QHC 1/10.000). Polygon hoặc MultiPolygon.
 let outsideMask = null;
 
@@ -2496,7 +2582,8 @@ export function setQuietProjectOutline(on) {
 function drawFocus() {
   const extra = !quietOutline ? focusExtra : null;
   const p = !extra && !quietOutline && focusName ? projects.find(x => x.name === focusName) : null;
-  const projectGeom = extra ? (extra.skipMask ? null : extra.geom) : (p && outlineOf(p));
+  const override = !extra && !quietOutline ? focusGeomOverride : null;
+  const projectGeom = extra ? (extra.skipMask ? null : extra.geom) : (override || (p && outlineOf(p)));
   const maskGeom = projectGeom || (!extra && !quietOutline && !p ? outsideMask : null);
   const lines = extra ? extra.lines : (projectGeom ? [projectGeom] : (maskGeom ? [maskGeom] : []));
   shownMaps().forEach(m => {
@@ -2507,19 +2594,50 @@ function drawFocus() {
       pane.style.zIndex = FOCUS_Z;
       pane.style.pointerEvents = 'none';
     }
+    let renderer = focusRenderers.get(m);
+    if (!renderer) {
+      renderer = L.canvas({ pane: FOCUS_PANE, padding: 0.5 });
+      focusRenderers.set(m, renderer);
+    }
     const group = L.featureGroup();
     if (maskGeom) {
       const holes = outerRings(maskGeom).map(r => r.map(([lng, lat]) => [lat, lng]));
-      if (holes.length) group.addLayer(L.polygon([WORLD_RING, ...holes], { ...FOCUS_MASK, pane: FOCUS_PANE }));
+      if (holes.length) group.addLayer(L.polygon([WORLD_RING, ...holes], { ...FOCUS_MASK, pane: FOCUS_PANE, renderer }));
     }
     lines.forEach(g => {
       FOCUS_LINES.forEach(s => group.addLayer(L.geoJSON(g, {
-        style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: FOCUS_PANE
+        style: { ...s, fill: false, dashArray: null, lineJoin: 'round' }, interactive: false, pane: FOCUS_PANE, renderer
       })));
     });
     group.addTo(m);
+    if (renderer._container) renderer._container.style.pointerEvents = 'none';
     focusLayers.set(m, group);
   });
+  document.dispatchEvent(new Event('qh:project-focus-paint'));
+}
+
+/** Đang highlight ranh hoặc đang giữ đồ án trong danh sách. */
+export function projectHighlightOn() {
+  return !!(state.focusedProject || focusName || focusGeomOverride);
+}
+
+/**
+ * Chọn đồ án theo ranh có sẵn (lớp tĩnh QHC đô thị). Không bật/tắt lớp quy hoạch.
+ * brief false: người gọi đã mở thẻ (nút thông tin).
+ */
+export function focusBoundary(name, geom, { brief = true } = {}) {
+  const n = String(name || '').trim();
+  if (!n) return;
+  focusExtra = null;
+  levelPeers = [];
+  inspectHostM2 = 0;
+  focusGeomOverride = geom || null;
+  focusName = n;
+  state.focusedProject = n;
+  clearPinnedGlow();
+  drawFocus();
+  markPicked(n);
+  if (brief) document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: n }));
 }
 
 // Đồ án nhỏ nhất chứa điểm (đồ án lồng nhau thì sáng đồ án trong)
@@ -2540,6 +2658,129 @@ function projectAt(m, latlng) {
   return best ? best.name : null;
 }
 
+const QHPK_LINE_PX = 8;
+
+function segDistPx(px, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 <= 0) return Math.hypot(px.x - a.x, px.y - a.y);
+  let t = ((px.x - a.x) * dx + (px.y - a.y) * dy) / len2;
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  return Math.hypot(px.x - (a.x + t * dx), px.y - (a.y + t * dy));
+}
+
+function outlineRings(geom) {
+  if (!geom) return [];
+  if (geom.type === 'Polygon') return geom.coordinates || [];
+  if (geom.type === 'MultiPolygon') return (geom.coordinates || []).flat();
+  return [];
+}
+
+function outlineDegDist(geom, lng, lat, cos) {
+  const px = { x: lng * cos, y: lat };
+  let best = Infinity;
+  outlineRings(geom).forEach((ring) => {
+    if (!ring || ring.length < 2) return;
+    for (let i = 1; i < ring.length; i += 1) {
+      const a = { x: ring[i - 1][0] * cos, y: ring[i - 1][1] };
+      const b = { x: ring[i][0] * cos, y: ring[i][1] };
+      const d = segDistPx(px, a, b);
+      if (d < best) best = d;
+    }
+  });
+  return best;
+}
+
+/** Điểm cách nét ranh QHPK không quá vài pixel → đồ án đó. Null nếu bấm trong lòng vùng. */
+export function planningLineNear(m, latlng, geom) {
+  if (!m || !latlng || !geom) return false;
+  const tol = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 14 : QHPK_LINE_PX;
+  let pxPerDeg = 1;
+  try {
+    const a = m.latLngToContainerPoint(latlng);
+    const b = m.latLngToContainerPoint(L.latLng(latlng.lat, latlng.lng + 0.001));
+    pxPerDeg = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) / 0.001);
+  } catch (e) { return false; }
+  const tolDeg = tol / pxPerDeg;
+  const cos = Math.cos((latlng.lat * Math.PI) / 180) || 1;
+  return outlineDegDist(geom, latlng.lng, latlng.lat, cos) <= tolDeg;
+}
+
+function interiorQhpk(m, latlng) {
+  if (!m || !latlng) return null;
+  const x = latlng.lng;
+  const y = latlng.lat;
+  let best = null;
+  let bestSize = Infinity;
+  (labelLists.get(m) || []).forEach((p) => {
+    if (!p || p.level !== 'QHPK') return;
+    const box = p.bbox;
+    if (box && (x < box[0] || x > box[2] || y < box[1] || y > box[3])) return;
+    const geom = outlineOf(p);
+    if (!geom || !pointInGeom(x, y, geom)) return;
+    const size = box ? Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]) : Infinity;
+    if (size < bestSize) { best = p; bestSize = size; }
+  });
+  return best;
+}
+
+function qhpkBoundaryAt(m, latlng) {
+  if (!m || !latlng || !qhpkTilesOn()) return null;
+  const level = levelKeyOf(sideOf(m)) || levelKeyOf(getLevel());
+  const want = level === 'QHPK' ? 'QHPK' : (level === 'QHC' && qhcTilesOn() ? 'QHC' : '');
+  if (!want) return null;
+  const tol = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 14 : QHPK_LINE_PX;
+  let pxPerDeg = 1;
+  try {
+    const a = m.latLngToContainerPoint(latlng);
+    const b = m.latLngToContainerPoint(L.latLng(latlng.lat, latlng.lng + 0.001));
+    pxPerDeg = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) / 0.001);
+  } catch (e) { return null; }
+  const tolDeg = tol / pxPerDeg;
+  const cos = Math.cos((latlng.lat * Math.PI) / 180) || 1;
+  const pad = tolDeg / cos + 1e-5;
+  let best = null;
+  let bestD = tolDeg;
+  let bestSize = Infinity;
+  (labelLists.get(m) || []).forEach((p) => {
+    if (!p || p.level !== want) return;
+    const box = p.bbox;
+    if (box && (latlng.lng < box[0] - pad || latlng.lng > box[2] + pad || latlng.lat < box[1] - pad || latlng.lat > box[3] + pad)) return;
+    const d = outlineDegDist(shownOutline(p), latlng.lng, latlng.lat, cos);
+    if (d > tolDeg) return;
+    const size = box ? Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]) : Infinity;
+    if (!best || d < bestD - tolDeg * 0.05 || (Math.abs(d - bestD) <= tolDeg * 0.05 && size < bestSize)) {
+      best = p;
+      bestD = d;
+      bestSize = size;
+    }
+  });
+  if (!best) {
+    setHover(m, null);
+    overlapLine.delete(m);
+    return null;
+  }
+  setHover(m, best.name);
+  if (best.level === 'QHPK') overlapLine.set(m, best);
+  else overlapLine.delete(m);
+  return { name: best.name, label: escapeHtml(outlineLabelOf(best)), project: best };
+}
+
+function qhpkBoundaryOpen(hit) {
+  const p = hit && hit.project;
+  if (!p) return;
+  if (coarsePointer() && p.level === 'QHPK') {
+    if (hit.latlng) overlapPointer = hit.latlng;
+    toggleOverlapPin(p);
+    const host = viewHost();
+    if (host && overlapPointer) syncOverlapTip(host, overlapPointer);
+  }
+  openOutlineProject(p, viewHost());
+  revealInList(p);
+}
+
 // Từ ngưỡng lô ranh tổng không bắt chuột (lô nằm trên) → dò điểm theo mousemove, gộp 1 lần / khung hình
 function hookHover(m) {
   let raf = 0;
@@ -2550,12 +2791,30 @@ function hookHover(m) {
     raf = requestAnimationFrame(() => {
       raf = 0;
       if (!last) return;
-      if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
-      syncOverlapTip(m, last);
+      // QHPK + PMTiles: quầng ranh chỉ khi rê đúng nét (qhpkBoundaryAt), không tô cả vùng.
+      const lineLevel = levelKeyOf(sideOf(m)) || levelKeyOf(getLevel());
+      if (!(qhpkTilesOn() && (lineLevel === 'QHPK' || lineLevel === 'QHC'))) {
+        if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
+      }
+      if (qhpkTilesOn() && lineLevel === 'QHPK') {
+        const line = overlapLine.get(m) || null;
+        const proj = line || interiorQhpk(m, last);
+        overlapPointer = last;
+        setOverlapHover(proj);
+        syncOverlapTip(m, last);
+      } else {
+        if (!coarsePointer()) setOverlapHover(null);
+        syncOverlapTip(m, last);
+      }
     });
   });
   m.getContainer().addEventListener('mouseleave', () => {
     setHover(m, null);
+    overlapLine.delete(m);
+    if (!coarsePointer()) {
+      overlapPointer = null;
+      setOverlapHover(null);
+    }
     if (overlapTipMap === m) clearOverlapTip();
   });
 }
@@ -2588,10 +2847,7 @@ function shownOutline(p) {
 // Chỉ sọc của đồ án đang rê ranh hoặc đồ án đang chọn; không tô mọi giao trong khung nhìn.
 const OVERLAP_PANE = 'qhpkOverlapPane';
 const HATCH_STEP = 8;
-const overlapByMap = new Map();
 const hatchLayers = new Map();
-const overlapGen = new Map();
-const intersectMemo = new WeakMap();
 let overlapTip = null;
 let overlapTipMap = null;
 
@@ -2601,10 +2857,30 @@ const HatchCanvas = L.Layer.extend({
     this._rows = rows || [];
     this._paint();
   },
+  _ensurePattern(ctx) {
+    if (this._pattern) return this._pattern;
+    const tile = document.createElement('canvas');
+    tile.width = HATCH_STEP;
+    tile.height = HATCH_STEP;
+    const tc = tile.getContext('2d');
+    tc.strokeStyle = '#ef4444';
+    tc.lineWidth = 1.75;
+    tc.lineCap = 'square';
+    tc.beginPath();
+    tc.moveTo(0, HATCH_STEP);
+    tc.lineTo(HATCH_STEP, 0);
+    tc.moveTo(-HATCH_STEP, HATCH_STEP);
+    tc.lineTo(HATCH_STEP, -HATCH_STEP);
+    tc.moveTo(0, HATCH_STEP * 2);
+    tc.lineTo(HATCH_STEP * 2, 0);
+    tc.stroke();
+    this._pattern = ctx.createPattern(tile, 'repeat');
+    return this._pattern;
+  },
   onAdd(map) {
     if (!map.getPane(OVERLAP_PANE)) {
       const pane = map.createPane(OVERLAP_PANE);
-      pane.style.zIndex = '430';
+      pane.style.zIndex = '441';
       pane.style.pointerEvents = 'none';
     }
     this._canvas = document.createElement('canvas');
@@ -2612,16 +2888,17 @@ const HatchCanvas = L.Layer.extend({
     this._canvas.style.pointerEvents = 'none';
     map.getPane(OVERLAP_PANE).appendChild(this._canvas);
     this._ctx = this._canvas.getContext('2d');
-    map.on('move zoom viewreset resize zoomend moveend', this._paint, this);
+    map.on('move viewreset resize zoomend moveend', this._paint, this);
     this._paint();
   },
   onRemove(map) {
-    map.off('move zoom viewreset resize zoomend moveend', this._paint, this);
+    map.off('move viewreset resize zoomend moveend', this._paint, this);
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
     this._canvas?.remove();
     this._canvas = null;
     this._ctx = null;
+    this._pattern = null;
   },
   _paint() {
     if (!this._map || !this._canvas) return;
@@ -2659,44 +2936,37 @@ const HatchCanvas = L.Layer.extend({
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, Math.round(size.x));
     const h = Math.max(1, Math.round(size.y));
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+    }
     const ctx = this._ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const toPx = (coord) => {
-      const p = map.latLngToLayerPoint([coord[1], coord[0]]);
-      return { x: p.x - origin.x, y: p.y - origin.y };
-    };
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 1.75;
-    ctx.lineCap = 'square';
+    const pat = this._ensurePattern(ctx);
+    ctx.fillStyle = pat || 'rgba(239,68,68,0.22)';
     rows.forEach(row => {
       const polys = row.geom?.type === 'Polygon' ? [row.geom.coordinates]
         : row.geom?.type === 'MultiPolygon' ? row.geom.coordinates : [];
       if (!polys.length) return;
-      ctx.save();
       ctx.beginPath();
       polys.forEach(poly => {
         poly.forEach(ring => {
           ring.forEach((coord, i) => {
-            const p = toPx(coord);
-            if (i === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
+            const p = map.latLngToLayerPoint([coord[1], coord[0]]);
+            const px = p.x - origin.x;
+            const py = p.y - origin.y;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
           });
           ctx.closePath();
         });
       });
-      ctx.clip('evenodd');
-      for (let x = -h; x < w + h; x += HATCH_STEP) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x - h, h);
-        ctx.stroke();
-      }
-      ctx.restore();
+      ctx.fill('evenodd');
     });
   }
 });
@@ -2709,112 +2979,21 @@ function clearOverlapTip() {
   overlapTipMap = null;
 }
 
-const overlapShownName = new Map();
-const overlapSchemeLists = new Map();
-const overlapRowsForName = new Map();
+const overlapLine = new Map();
+let overlapPointer = null;
 
 function clearOverlaps(m) {
-  overlapGen.set(m, (overlapGen.get(m) || 0) + 1);
-  overlapByMap.delete(m);
-  overlapSchemeLists.delete(m);
-  overlapRowsForName.delete(m);
-  overlapShownName.delete(m);
   hatchLayers.get(m)?.setRows([]);
   if (overlapTipMap === m) clearOverlapTip();
 }
 
-function overlapFocusName(m) {
-  return hovered.get(m) || state.focusedProject || '';
-}
-
-function overlapCacheKey(schemes, name) {
-  return `${name}\0${(schemes || []).map(s => s.name).join('\0')}`;
-}
-
-function overlapsForFocus(m, name) {
-  if (!name) return [];
-  const schemes = overlapSchemeLists.get(m) || [];
-  const key = overlapCacheKey(schemes, name);
-  const hit = overlapRowsForName.get(m);
-  if (hit && hit.key === key) return hit.rows;
-  let rows = [];
-  if (schemes.length >= 2 && typeof turf !== 'undefined') {
-    try {
-      rows = sameLevelOverlaps(schemes, {
-        intersect: memoIntersect,
-        area: geomArea,
-        onlyName: name
-      });
-    } catch (err) {
-      console.warn('Không vẽ được giao QHPK:', err);
-      rows = [];
-    }
-  }
-  overlapRowsForName.set(m, { key, rows });
-  return rows;
-}
-
-function shownOverlapRows(m) {
-  const name = overlapFocusName(m);
-  if (!name) return [];
-  return overlapsForFocus(m, name);
-}
-
 function applyOverlapHatch(m) {
-  const name = overlapFocusName(m);
-  if ((overlapShownName.get(m) || '') !== name) {
-    overlapShownName.set(m, name);
-    if (overlapTipMap === m) clearOverlapTip();
-  }
-  const shown = shownOverlapRows(m);
+  const shown = revealRows();
   if (!shown.length) {
     hatchLayers.get(m)?.setRows([]);
     return;
   }
   ensureHatch(m).setRows(shown);
-}
-
-function polyOf(hit) {
-  const g = hit && hit.type === 'Feature' ? hit.geometry : hit;
-  if (!g) return null;
-  if (g.type === 'Polygon' || g.type === 'MultiPolygon') return g;
-  if (g.type !== 'GeometryCollection') return null;
-  const parts = (g.geometries || []).filter(x => x && (x.type === 'Polygon' || x.type === 'MultiPolygon'));
-  if (!parts.length) return null;
-  if (parts.length === 1) return parts[0];
-  return {
-    type: 'MultiPolygon',
-    coordinates: parts.flatMap(p => (p.type === 'Polygon' ? [p.coordinates] : p.coordinates))
-  };
-}
-
-function intersectGeoms(ga, gb) {
-  if (typeof turf === 'undefined') return null;
-  const run = (a, b) => polyOf(turf.intersect(a, b));
-  const fa = turf.feature(ga);
-  const fb = turf.feature(gb);
-  try {
-    return run(fa, fb);
-  } catch {
-    try {
-      const opt = { tolerance: 0.00003, highQuality: false };
-      return run(turf.simplify(fa, opt), turf.simplify(fb, opt));
-    } catch {
-      return null;
-    }
-  }
-}
-
-function memoIntersect(ga, gb) {
-  let inner = intersectMemo.get(ga);
-  if (!inner) {
-    inner = new WeakMap();
-    intersectMemo.set(ga, inner);
-  }
-  if (inner.has(gb)) return inner.get(gb);
-  const geom = intersectGeoms(ga, gb);
-  inner.set(gb, geom || null);
-  return geom || null;
 }
 
 function ensureHatch(m) {
@@ -2826,60 +3005,79 @@ function ensureHatch(m) {
   return hatch;
 }
 
+function overlapTipHtml(text) {
+  return String(text || '').split('\n').filter(Boolean)
+    .map((line) => `<span class="ov-tip-line">${escapeHtml(line)}</span>`)
+    .join('');
+}
+
+function overlapTipDirection(m, latlng) {
+  const size = m.getSize();
+  const pt = m.latLngToContainerPoint(latlng);
+  const nearTop = pt.y < 96;
+  const nearBottom = size.y - pt.y < 96;
+  const nearLeft = pt.x < 220;
+  const nearRight = size.x - pt.x < 220;
+  if (nearLeft && !nearRight) return 'right';
+  if (nearRight && !nearLeft) return 'left';
+  if (nearTop && !nearBottom) return 'bottom';
+  return 'top';
+}
+
+function clampOverlapTip(m, tip) {
+  const el = tip && tip.getElement && tip.getElement();
+  if (!el) return;
+  const pad = 8;
+  const mapRect = m.getContainer().getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  let dx = 0;
+  let dy = 0;
+  if (box.left < mapRect.left + pad) dx = mapRect.left + pad - box.left;
+  else if (box.right > mapRect.right - pad) dx = mapRect.right - pad - box.right;
+  if (box.top < mapRect.top + pad) dy = mapRect.top + pad - box.top;
+  else if (box.bottom > mapRect.bottom - pad) dy = mapRect.bottom - pad - box.bottom;
+  if (!dx && !dy) return;
+  const pos = L.DomUtil.getPosition(el);
+  L.DomUtil.setPosition(el, pos.add(L.point(dx, dy)));
+}
+
 function syncOverlapTip(m, latlng) {
-  const rows = shownOverlapRows(m);
-  if (!rows.length || typeof turf === 'undefined') {
+  const text = latlng ? revealTip(latlng.lng, latlng.lat) : '';
+  if (!text) {
     if (overlapTipMap === m) clearOverlapTip();
     return;
   }
-  const pt = [latlng.lng, latlng.lat];
-  let hit = null;
-  for (let i = 0; i < rows.length; i += 1) {
-    try {
-      if (turf.booleanPointInPolygon(pt, turf.feature(rows[i].geom))) { hit = rows[i]; break; }
-    } catch { /* ranh lỗi */ }
-  }
-  if (!hit) {
-    if (overlapTipMap === m) clearOverlapTip();
-    return;
-  }
-  const html = escapeHtml(hit.tip);
+  const html = overlapTipHtml(text);
+  const direction = overlapTipDirection(m, latlng);
   if (!overlapTip || overlapTipMap !== m) {
     clearOverlapTip();
-    overlapTip = L.tooltip({ className: 'dot-tip', opacity: 1, sticky: true, direction: 'top' })
+    overlapTip = L.tooltip({ className: 'qhpk-overlap-tip', opacity: 1, sticky: true, direction })
       .setLatLng(latlng)
       .setContent(html)
       .addTo(m);
     overlapTipMap = m;
+    clampOverlapTip(m, overlapTip);
     return;
   }
+  overlapTip.options.direction = direction;
   overlapTip.setLatLng(latlng);
   if (overlapTip.getContent() !== html) overlapTip.setContent(html);
+  clampOverlapTip(m, overlapTip);
 }
 
-function paintQhpkOverlaps(m, list) {
-  const schemes = [];
-  (list || []).forEach(p => {
-    if (!p || p.level !== 'QHPK') return;
-    const geom = shownOutline(p);
-    if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) return;
-    schemes.push({
-      name: p.name,
-      label: p.full || p.short || p.name,
-      level: 'QHPK',
-      geom,
-      year: decisionYearOfProject(p)
-    });
-  });
-  overlapSchemeLists.set(m, schemes);
-  overlapRowsForName.delete(m);
-  overlapByMap.delete(m);
+function paintQhpkOverlaps(m) {
   applyOverlapHatch(m);
+}
+
+function outlinePaneZ() {
+  const level = getLevel();
+  if (!isLevelPair() && qhpkTilesLazy() && (level === 'qhpk' || level === 'qhc10')) return OUTLINE_OVER_TILES_Z;
+  return OUTLINE_Z;
 }
 
 function ensureOutlinePane(m) {
   const pane = m.getPane(OUTLINE_PANE) || m.createPane(OUTLINE_PANE);
-  pane.style.zIndex = String(OUTLINE_Z);
+  pane.style.zIndex = String(outlinePaneZ());
   return pane;
 }
 
@@ -2889,9 +3087,9 @@ const outlineDrawSig = new Map();
 const OUTLINE_VIEW_PAD = 0.15;
 
 function outlineRenderer(m) {
+  ensureOutlinePane(m);
   let r = outlineRenderers.get(m);
   if (!r) {
-    ensureOutlinePane(m);
     r = L.canvas({ pane: OUTLINE_PANE, padding: 0.5 });
     outlineRenderers.set(m, r);
   }
@@ -2902,8 +3100,9 @@ function outlineRenderer(m) {
  * Tắt PE pane+canvas ranh khi đã mở lô (info hoặc phẳng). Giữ PE khi chỉ còn ranh.
  * Canvas con có thể pointer-events:auto dù pane none → tắt cả hai. Đồng thời ép pane lô nhận click.
  */
-function syncOutlinePointer(m, lotsDrawn) {
+function syncOutlinePointer(m, lotsDrawn, liftLines) {
   const pane = ensureOutlinePane(m);
+  pane.style.zIndex = liftLines ? '442' : String(OUTLINE_Z);
   const pe = lotsDrawn ? 'none' : '';
   pane.style.pointerEvents = pe;
   pane.classList.toggle('outline-lots-open', !!lotsDrawn);
@@ -2913,7 +3112,8 @@ function syncOutlinePointer(m, lotsDrawn) {
 }
 
 function lotsOpenOf(p) {
-  if (p.level === 'QHPK' || p.level === 'QHCT') {
+  if (p.level === 'QHPK') return schemeInteriorOn(p.name);
+  if (p.level === 'QHCT') {
     return schemeDetailOpen(p.name, state.focusedProject, state.lotProjects, state.hiddenProjects);
   }
   if (p.level === 'QHC') {
@@ -2961,6 +3161,17 @@ function outlineStyleOf(p, open) {
     fillColor: p.color,
     fillOpacity: fillOp
   };
+  if (p.level === 'QHPK' || (p.level === 'QHC' && qhcTilesOn())) {
+    style.color = OUTLINE_QHPK.color;
+    style.weight = OUTLINE_QHPK.weight;
+    style.dashArray = OUTLINE_QHPK.dashArray;
+    style.lineCap = OUTLINE_QHPK.lineCap;
+    style.lineJoin = OUTLINE_QHPK.lineJoin;
+  }
+  if ((p.level === 'QHPK' || p.level === 'QHC') && qhpkTilesOn()) {
+    style.fill = false;
+    style.fillOpacity = 0;
+  }
   return open && quietOutline ? { ...style, opacity: 0, fillOpacity: 0 } : style;
 }
 
@@ -2980,10 +3191,12 @@ function drawOutlinesOn(m, rawList, below) {
   const list = cullOutlinesForView(rawList || [], m);
   const lotsOpen = lotsOpenOf;
   // Info hoặc lô đã mở: tắt PE ranh (trySwitch / tryOpenFlatLotsAt qua map). Chỉ-ranh: giữ PE.
-  const lotsDrawn = !!state.focusedProject || list.some(lotsOpen);
+  // QHPK + PMTiles: nét nằm trên lô nhưng không bắt chuột — hit-test nét riêng, click lô đi thẳng.
+  const liftLines = qhpkOutlinePass(list);
+  const lotsDrawn = !!state.focusedProject || list.some(lotsOpen) || liftLines;
   // Tạo renderer sớm; sync lại cuối hàm sau khi Leaflet gắn _container canvas.
   outlineRenderer(m);
-  syncOutlinePointer(m, lotsDrawn);
+  syncOutlinePointer(m, lotsDrawn, liftLines);
 
   if (!zoomHooked.has(m)) {
     zoomHooked.add(m);
@@ -2996,7 +3209,7 @@ function drawOutlinesOn(m, rawList, below) {
     + `|b${below ? 1 : 0}|q${quietOutline ? 1 : 0}|s${state.showProjects ? 1 : 0}`;
   if (outlineDrawSig.get(m) === sig && outlineGroups.has(m)) {
     // Pan/zoom không đổi tập ranh: chỉ xếp lại nhãn (debounce), không đụng GeoJSON / overlap.
-    syncOutlinePointer(m, lotsDrawn);
+    syncOutlinePointer(m, lotsDrawn, liftLines);
     scheduleLayoutLabels(m);
     performance.mark?.('qhpk-outlines-end');
     performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
@@ -3055,9 +3268,13 @@ function drawOutlinesOn(m, rawList, below) {
   // Chỉ đăng ký geom + hatch theo focus (O(n)); không còn pairwise O(n²) mỗi lần vẽ.
   paintQhpkOverlaps(m, list);
   // Sau addLayer: canvas đã có _container — bắt buộc sync lại (lần đầu dễ sót).
-  syncOutlinePointer(m, lotsDrawn);
+  syncOutlinePointer(m, lotsDrawn, liftLines);
   performance.mark?.('qhpk-outlines-end');
   performance.measure?.('qhpk-outlines', 'qhpk-outlines-start', 'qhpk-outlines-end');
+}
+
+function qhpkOutlinePass(list) {
+  return qhpkTilesOn() && (list || []).some(p => p && (p.level === 'QHPK' || p.level === 'QHC'));
 }
 
 function makeOutlineShape(m, p, geom, open, below) {
@@ -3065,6 +3282,11 @@ function makeOutlineShape(m, p, geom, open, below) {
   const renderer = outlineRenderer(m);
   const paneOpt = { pane: OUTLINE_PANE, renderer };
   const focused = below && (!!focusedProjectName() || !!wardScopeName() || state.lotProjects.size > 0);
+  // QHPK + PMTiles: polygon không bắt chuột (kể cả lòng vùng). Nét đứt chỉ để nhìn; click nét qua bindQhpkBoundary.
+  if ((p.level === 'QHPK' || p.level === 'QHC') && qhpkTilesOn()) {
+    const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
+    return { shape, open, back: true };
+  }
   // Đã mở lô / info (lớp QHPK tắt): không bắt chuột — click xuống lô hoặc map (trySwitch / tryOpenFlatLotsAt).
   if (open || (!state.showProjects && p.name === state.focusedProject)) {
     const shape = L.geoJSON(geom, { style, interactive: false, ...paneOpt });
@@ -3118,6 +3340,9 @@ function qhcSelectMode() {
 // Ô tick của QHC / QHPK / QHCT = đang xem lô, không phải «ranh đang bật». Ranh bật khi tên không nằm trong hiddenProjects.
 // Tra cứu nhiều đồ án QHC thì các đồ án cùng lỗ cũng bật.
 function schemeRowOn(p) {
+  if (p.level === 'QHC' && qhcSelectMode() && qhcTilesLazy() && isQhcTileFile(p.name) && !wardScopeName()) {
+    return schemeInteriorOn(p.name);
+  }
   if (p.level === 'QHC' && qhcSelectMode()) {
     if (state.hiddenProjects.has(p.name)) return false;
     if (state.focusedProject === p.name) return true;
@@ -3127,6 +3352,7 @@ function schemeRowOn(p) {
     }
     return false;
   }
+  if (p.level === 'QHPK' && !wardScopeName()) return schemeInteriorOn(p.name);
   if (p.level === 'QHPK' || p.level === 'QHCT') {
     return schemeDetailOpen(p.name, state.focusedProject, state.lotProjects, state.hiddenProjects);
   }
@@ -3173,7 +3399,7 @@ function redrawOutlines() {
   const below = !!map && (boundary || map.getZoom() < PARCEL_MIN_ZOOM || !state.showProjects);
   const list = outlineList();
   if (map) drawOutlinesOn(map, list, below);
-  if (planMap) drawOutlinesOn(planMap, list, below);
+  if (planMap && isCompareOn()) drawOutlinesOn(planMap, list, below);
 }
 
 function refreshAll() {
@@ -3553,6 +3779,13 @@ export function applyProjectListQuery(text) {
 }
 
 export function initProjectLayer(opts = {}) {
+  bindQhpkBoundary({ at: qhpkBoundaryAt, open: qhpkBoundaryOpen });
+  onOverlapReveal(() => {
+    shownMaps().forEach((m) => {
+      applyOverlapHatch(m);
+      if (overlapPointer) syncOverlapTip(m, overlapPointer);
+    });
+  });
   onDeleted = opts.onDeleted || null;
   loadHidden();
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
@@ -3632,13 +3865,44 @@ export function initProjectLayer(opts = {}) {
     if (!p) return;
     if (box.checked) {
       // Tick = chế độ xem lô phẳng (mọi cấp QHC/QHPK/QHCT). Info chỉ qua tên / ranh.
+      if (p.level === 'QHC' && qhcTilesLazy() && isQhcTileFile(p.name)) {
+        setQhcTileLots(p.name, true);
+        if (state.hiddenProjects.delete(p.name)) saveHidden();
+        refreshAll();
+        if (!state.focusedProject) {
+          outsideMask = null;
+          drawFocus();
+        }
+        return;
+      }
       if (qhcSelectMode() && p.level === 'QHC') { openSchemeDetail(p); return; }
+      if (p.level === 'QHPK' && qhpkTilesLazy() && isQhpkTileFile(p.name)) {
+        setQhpkTileLots(p.name, true);
+        if (state.hiddenProjects.delete(p.name)) saveHidden();
+        if (!state.showProjects) setMaster(true);
+        refreshAll();
+        if (!state.focusedProject) {
+          outsideMask = null;
+          drawFocus();
+        }
+        return;
+      }
       if (p.level === 'QHPK' || p.level === 'QHCT') { openSchemeDetail(p); return; }
       showProject(p);
       return;
     }
     // QHC 1/10.000, QHPK, QHCT: bỏ tick chỉ tắt lô. Đường ranh giữ nguyên, không ghi danh sách ẩn.
+    if (p.level === 'QHC' && qhcTilesLazy() && isQhcTileFile(p.name)) {
+      setQhcTileLots(p.name, false);
+      closeSchemeDetail(p);
+      return;
+    }
     if (qhcSelectMode() && p.level === 'QHC') { closeSchemeDetail(p); return; }
+    if (p.level === 'QHPK' && qhpkTilesLazy() && isQhpkTileFile(p.name)) {
+      setQhpkTileLots(p.name, false);
+      closeSchemeDetail(p);
+      return;
+    }
     if (p.level === 'QHPK' || p.level === 'QHCT') { closeSchemeDetail(p); return; }
     // Bỏ chọn: ẩn ranh, nhãn, lô đất và lô công trình của đúng đồ án. Đồ án kia trong tra cứu nhiều đồ án giữ nguyên.
     state.hiddenProjects.add(p.name);
@@ -3808,6 +4072,7 @@ export function initProjectLayer(opts = {}) {
   });
   // Đang info: bấm điểm thuộc đồ án khác (kể cả đè lên lô đồ án đang xem) → switch, không sang phẳng.
   document.addEventListener(LOT_CLICK_EVENT, (e) => {
+    if (qhpkLineMode()) return;
     if (!state.focusedProject || !e.detail?.latlng) return;
     if (trySwitchProjectAt(e.detail.latlng)) e.preventDefault();
   });

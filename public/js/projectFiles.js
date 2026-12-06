@@ -1,8 +1,11 @@
 // Tải ranh lô theo đồ án: mở bản đồ chỉ có danh mục. File một đồ án tải khi bấm phóng tới (đồ án đang chọn, mọi zoom),
-// khi tick đồ án QHC / QHPK / QHCT, hoặc khi bật «Đồ án đã lưu» (showLand) trong thẩm định.
+// khi tick đồ án QHC / QHCT / QHPK không có tile, hoặc khi bật «Đồ án đã lưu» (showLand) trong thẩm định.
+// QHPK có PMTiles (mặc định lazy): lô vẽ từ tile, không tải file gốc lúc mở cấp. ?lotTiles=0 giữ chỉ ranh đến khi tick.
 // Đang xem QHC / QHPK / QHCT thì không tải theo ngưỡng zoom hay ô «Ranh lô»: có ranh không đủ để mở nội.
 // Đồ án thư mục (dir) đọc hien-trang.json + su-dung-dat.json. Đồ án file gộp cũ đọc projects/<slug>.json.
 // Đồ án linked (QHC xã) đọc GeoJSON đã có qua linkedLots, ghép từ data/qhc-xa/catalog.json.
+// QHC có PMTiles: tile chỉ lô QH. Hiện trạng (hien-trang) vẫn GeoJSON — bật/tắt bằng isLayerHidden,
+// không gộp vào cùng file tile (lỗi #230 / sửa #240).
 // Điểm chức năng chỉ dùng gợi tên lô lúc nhập, không tải / không vẽ (diem-chuc-nang.json cũ trên bucket bỏ qua).
 // Đồ án chưa chuyển đọc qua API. URL bucket do máy chủ trả về (?v= phiên bản trong danh mục).
 import { state } from './state.js';
@@ -16,6 +19,10 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
+import {
+  isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault,
+  qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn, qhcTilesOn, appendMissingQhcSchemes
+} from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -52,8 +59,9 @@ export function bindMap(fn, zoom, lotZoomFn) {
 export const PLACE_DETAIL_ZOOM = 14;
 
 /**
- * QHPK 1/2.000, chưa chọn phường, chưa mở lô/info: chỉ ranh (bấm ranh·tên / tick mới mở).
- * Không phụ thuộc zoom — không tự mở lô tại tâm khung.
+ * QHPK chưa mở lô GeoJSON: không tải file gốc theo zoom.
+ * PMTiles lazy vẽ lô riêng (schemeInteriorOn), không đi qua cờ này.
+ * ?lotTiles=0: chỉ ranh cho đến khi tick (lotProjects).
  */
 export function qhpkBoundaryOnly() {
   if (getLevel() !== 'qhpk' || !state.showProjects || wardScopeName()) return false;
@@ -61,8 +69,21 @@ export function qhpkBoundaryOnly() {
   return true;
 }
 
+function qhpkTilesDrawn(name) {
+  if (isLevelPair() || state.focusedProject || isSchemeArchived(name) || isLayerHidden(name, 'ranh-gioi')) return false;
+  if (getLevel() === 'qhpk' && state.showProjects && qhpkTileLotsDefault(name)) return true;
+  if (getLevel() === 'qhc10' && qhcTileLotsDefault(name)) return true;
+  return false;
+}
+
+/** Lô đang vẽ. QHPK lazy: mọi đồ án có tile, trừ đồ án đã bỏ tick. Info chỉ đồ án đang xem. */
 export function schemeInteriorOn(name) {
-  return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+  if (!name || state.hiddenProjects.has(name)) return false;
+  if (state.focusedProject) {
+    return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+  }
+  if (qhpkTilesDrawn(name)) return true;
+  return schemeDetailOpen(name, null, state.lotProjects, state.hiddenProjects);
 }
 
 function parcelLayerOn(zoom) {
@@ -115,8 +136,9 @@ function qhcPeerLots(name) {
   return planLevelOf(focus) === 'QHC' && planLevelOf(name) === 'QHC';
 }
 
-/** Lô của đồ án name được vẽ. QHC / QHPK / QHCT: chỉ đồ án đang chọn hoặc đang tick.
- *  Có ranh không đủ. Chọn phường không tự mở lô mọi đồ án của phường. */
+/** Lô của đồ án name được vẽ. QHC / QHCT: chỉ đồ án đang chọn hoặc đang tick.
+ *  QHPK lazy: mọi đồ án có tile (ô tick sẵn, qhpkTileLotsDefault). Chọn phường: chỉ khi tick.
+ *  ?lotTiles=0: chỉ khi tick. Có ranh không đủ để tải GeoJSON. */
 export function projectLotsDrawn(name) {
   if (!name) return false;
   if (!isLevelPair()) {
@@ -125,13 +147,20 @@ export function projectLotsDrawn(name) {
     if (level === 'qhc10' || level === 'qhct' || level === 'qhpk') {
       if (level === 'qhc10' && kind === 'QHC') {
         if (!lotShown(name)) return false;
+        if (qhcTilesLazy() && isQhcTileFile(name) && !wardScopeName()) return schemeInteriorOn(name);
         // Tick lô phẳng hoặc đang info: hiện lô; qhcPeerLots giữ tra cứu nhiều đồ án.
         return name === state.focusedProject
           || state.lotProjects.has(name)
           || qhcPeerLots(name);
       }
       if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(name) && lotShown(name);
-      if (level === 'qhpk' && kind === 'QHPK') return schemeInteriorOn(name);
+      if (level === 'qhpk' && kind === 'QHPK') {
+        if (wardScopeName() || !qhpkTilesOn()) {
+          if (state.hiddenProjects.has(name)) return false;
+          return schemeDetailOpen(name, state.focusedProject, state.lotProjects, state.hiddenProjects);
+        }
+        return schemeInteriorOn(name);
+      }
       return false;
     }
   }
@@ -188,7 +217,12 @@ function wanted() {
         if (state.showLand) return !p.bbox || intersects(p.bbox, bounds);
         if (level === 'qhc10' && kind === 'QHC') return qhcPeerLots(p.tenQH) && lotShown(p.tenQH);
         if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(p.tenQH) && lotShown(p.tenQH);
-        if (level === 'qhpk' && kind === 'QHPK') return schemeInteriorOn(p.tenQH);
+        if (level === 'qhpk' && kind === 'QHPK') {
+          // Lazy: lô lấy từ PMTiles. Không xếp file gốc vào hàng tải (tránh ~47 MB).
+          if (qhpkTilesLazy() && isQhpkTileFile(p.tenQH)) return false;
+          if (qhcTilesLazy() && isQhcTileFile(p.tenQH)) return false;
+          return schemeInteriorOn(p.tenQH);
+        }
         return false;
       }
     }
@@ -272,6 +306,25 @@ export const PROJECT_LAYERS = [
   ...NET_LAYERS.map(d => ({ ...d, kind: 'net' }))
 ];
 const LOT_LAYER = { HT: 'hien-trang', QH: 'su-dung-dat' };
+
+/** Pack tĩnh trong repo (Worker phục vụ /data/…) — fallback khi GCS/API không có HT. */
+const QHC_STATIC_PACK = {
+  'qhc-chan-may-lang-co-a44cfad0': 'data/qhc-chan-may',
+  'qhc-tt-phu-loc-19e96a86': 'data/qhc-phu-loc',
+  'qhc-do-thi-moi-vinh-hung-8899f27b': 'data/qhc-vinh-hung',
+  'qhc-xa-huong-huu-cb7f4149': 'data/qhc-huong-huu'
+};
+
+function tilePaintsQh(tenQH) {
+  if (!tenQH) return false;
+  if (qhcTilesOn() && isQhcTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
+  if (qhpkTilesOn() && isQhpkTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
+  return false;
+}
+
+function wantsHtLots(tenQH) {
+  return !!tenQH && !isLayerHidden(tenQH, LOT_LAYER.HT);
+}
 
 // Danh sách đồ án (projectLayer) → bảng thông tin 1 đồ án (projectReview), detail = tenQH
 export const PROJECT_INFO_EVENT = 'qh:project-info';
@@ -410,11 +463,73 @@ export function noteNetSaved(tenQH, key, saved, count) {
   netCache.delete(layerKey(tenQH, key));
 }
 
+// GCS từ localhost có thể treo (không CORS) và không bao giờ rơi xuống API. Trần ngắn rồi fetchEntry hỏi API.
+const ROLE_FETCH_MS = 8000;
+
 async function fetchRole(entry, role) {
-  const res = await fetch(`${base}${entry.slug}/${role}.json?v=${entry.saved || 0}`);
+  const res = await fetch(`${base}${entry.slug}/${role}.json?v=${entry.saved || 0}`, {
+    signal: AbortSignal.timeout(ROLE_FETCH_MS)
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
+}
+
+async function fetchStaticRole(slug, role) {
+  const dir = QHC_STATIC_PACK[String(slug || '')];
+  if (!dir) return null;
+  const file = `${dir}/${role}.project.json`;
+  const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function withPhase(parcels, phase) {
+  const want = phase === 'HT' ? 'HT' : 'QH';
+  return (parcels || []).filter((p) => p && p.geometry).map((p) => (
+    p.phase === want ? p : { ...p, phase: want }
+  ));
+}
+
+/** Chỉ lô hiện trạng — nguồn linked / pack tĩnh / GCS role / GeoJSON chuyên ngành. */
+async function loadHtParcels(entry) {
+  if (!entry) return [];
+  if (entry.linked && entry.linkedLots && entry.linkedLots[LOT_LAYER.HT]) {
+    const file = entry.linkedLots[LOT_LAYER.HT];
+    const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+    if (res.ok) return parcelsFromCollection(await res.json(), 'HT');
+  }
+  try {
+    const pack = await fetchStaticRole(entry.slug, LOT_LAYER.HT);
+    if (pack && Array.isArray(pack.parcels) && pack.parcels.length) {
+      return withPhase(pack.parcels, 'HT');
+    }
+  } catch (err) {
+    console.warn(`Pack tĩnh HT «${entry.tenQH}» lỗi:`, err);
+  }
+  if (!entry.legacy && entry.slug && base && entry.dir) {
+    try {
+      const ht = await fetchRole(entry, LOT_LAYER.HT);
+      if (ht && Array.isArray(ht.parcels) && ht.parcels.length) return withPhase(ht.parcels, 'HT');
+    } catch (err) {
+      console.warn(`GCS HT «${entry.tenQH}» lỗi:`, err);
+    }
+  }
+  // QHC xã: GeoJSON chuyên ngành sdd/hien-trang (symlink public/data/chuyen-nganh/…).
+  if (entry.slug) {
+    try {
+      const file = `data/chuyen-nganh/${entry.slug}/sdd/hien-trang/hien-trang-su-dung-dat.geojson`;
+      const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+      if (res.ok) {
+        const rows = parcelsFromCollection(await res.json(), 'HT');
+        if (rows.length) return rows;
+      }
+    } catch (err) {
+      console.warn(`Chuyên ngành HT «${entry.tenQH}» lỗi:`, err);
+    }
+  }
+  return [];
 }
 
 async function loadDir(entry) {
@@ -424,15 +539,22 @@ async function loadDir(entry) {
 
 function isFresh(entry) {
   const prev = cache.get(entry.tenQH);
-  return !!prev && prev.saved === (entry.saved || 0) && prev.legacy === !!entry.legacy && !!prev.parcels;
+  if (!prev || prev.saved !== (entry.saved || 0) || prev.legacy !== !!entry.legacy || !Array.isArray(prev.parcels)) {
+    return false;
+  }
+  if (!prev.deferred) return true;
+  // Stub PMTiles (chưa/không nạp HT): coi là tươi khi lớp hiện trạng đang tắt — tránh syncLots tải lại mãi.
+  const tiled = (qhcTilesLazy() && isQhcTileFile(entry.tenQH))
+    || (qhpkTilesLazy() && isQhpkTileFile(entry.tenQH));
+  return tiled && !wantsHtLots(entry.tenQH);
 }
 
 // Cùng 1 file đang tải (bấm đồ án = vẽ lô + mở bảng thông tin) thì dùng chung 1 lần tải
 const inflight = new Map();
-function loadEntry(entry) {
-  if (isFresh(entry)) return Promise.resolve(cache.get(entry.tenQH));
-  const key = `${entry.tenQH}|${entry.saved || 0}|${!!entry.legacy}|${entry.linked ? 'link' : ''}`;
-  if (!inflight.has(key)) inflight.set(key, fetchEntry(entry).finally(() => inflight.delete(key)));
+function loadEntry(entry, opts = {}) {
+  if (!opts.force && isFresh(entry)) return Promise.resolve(cache.get(entry.tenQH));
+  const key = `${entry.tenQH}|${entry.saved || 0}|${!!entry.legacy}|${entry.linked ? 'link' : ''}|${opts.force ? 'f' : ''}`;
+  if (!inflight.has(key)) inflight.set(key, fetchEntry(entry, opts).finally(() => inflight.delete(key)));
   return inflight.get(key);
 }
 
@@ -449,7 +571,31 @@ async function parcelsFromLinked(entry) {
   return parts.flat();
 }
 
-async function fetchEntry(entry) {
+async function fetchEntry(entry, opts = {}) {
+  const tiledQhc = qhcTilesLazy() && isQhcTileFile(entry.tenQH);
+  const tiledQhpk = qhpkTilesLazy() && isQhpkTileFile(entry.tenQH);
+  if (!opts.force && (tiledQhc || tiledQhpk)) {
+    const cur = cache.get(entry.tenQH);
+    // QHC tile: vẫn nạp HT GeoJSON khi lớp hiện trạng đang bật (không gộp vào PMTiles QH).
+    if (tiledQhc && wantsHtLots(entry.tenQH)) {
+      if (cur && !cur.deferred && cur.htLoaded) return cur;
+      const ht = await loadHtParcels(entry);
+      const row = {
+        saved: entry.saved || 0,
+        legacy: !!entry.legacy,
+        parcels: ht,
+        deferred: false,
+        htLoaded: true,
+        htOnly: true
+      };
+      cache.set(entry.tenQH, row);
+      return row;
+    }
+    if (cur && !cur.deferred) return cur;
+    const row = { saved: entry.saved || 0, legacy: !!entry.legacy, parcels: [], deferred: true };
+    cache.set(entry.tenQH, row);
+    return row;
+  }
   if (entry.linked && entry.linkedLots) {
     const row = { saved: entry.saved || 0, legacy: false, parcels: await parcelsFromLinked(entry) };
     cache.set(entry.tenQH, row);
@@ -467,7 +613,9 @@ async function fetchEntry(entry) {
   }
   if (!entry.legacy && entry.slug && base && !entry.dir) {
     try {
-      const res = await fetch(`${base}${entry.slug}.json?v=${entry.saved || 0}`);
+      const res = await fetch(`${base}${entry.slug}.json?v=${entry.saved || 0}`, {
+        signal: AbortSignal.timeout(ROLE_FETCH_MS)
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const row = { saved: entry.saved || 0, legacy: false, parcels: data.parcels || [] };
@@ -527,10 +675,13 @@ export function composeNow() {
     const got = cache.get(entry.tenQH);
     if (!got) return;
     const off = { HT: isLayerHidden(entry.tenQH, LOT_LAYER.HT), QH: isLayerHidden(entry.tenQH, LOT_LAYER.QH) };
+    const skipQhGeo = tilePaintsQh(entry.tenQH);
     got.parcels.forEach(p => {
       if (!p || !p.geometry || !p.id) return;
       const phase = p.phase === 'QH' ? 'QH' : 'HT';
       if (off[phase]) return;
+      // Tile đã vẽ QH — không chồng GeoJSON QH (HT vẫn từ GeoJSON khi bật).
+      if (phase === 'QH' && skipQhGeo) return;
       if (p.kind === 'DXF') {
         lands.push({ ...p, file: entry.tenQH, phase });
         return;
@@ -589,7 +740,7 @@ export async function lotKeysOf(tenQHs) {
   const entries = state.projectCatalog.filter(p => p && !p.sheetOnly && tenQHs.includes(p.tenQH));
   await pool(entries, 3, async (entry) => {
     try {
-      const row = await loadEntry(entry);
+      const row = await loadEntry(entry, { force: true });
       row.parcels.forEach(p => {
         if (p && p.id && p.geometry && p.kind !== 'DXF') keys.add(`${p.phase === 'QH' ? 'QH' : 'HT'}|${p.id}`);
       });
@@ -611,7 +762,7 @@ export async function infraLotOf(id, tenQH, phases = ['QH', 'HT']) {
     const key = `${ph}|${id}`;
     if (state.cadParcels.has(key)) return { ...state.cadParcels.get(key), phase: ph };
     if (entry && !row) {
-      row = await loadEntry(entry).catch(err => {
+      row = await loadEntry(entry, { force: true }).catch(err => {
         console.warn(`Không tải lô đồ án «${entry.tenQH}»:`, err);
         return { parcels: [] };
       });
@@ -664,7 +815,7 @@ export async function planLotsIn(bbox, { level = null, includeHidden = false, at
   let missed = 0;
   await pool(entries, 3, async (entry) => {
     try {
-      const row = await loadEntry(entry);
+      const row = await loadEntry(entry, { force: true });
       const lots = row.parcels.filter(p => p && p.geometry && p.phase === 'QH').map(p => ({ ...p, file: entry.tenQH }));
       if (lots.length) projects.push({ tenQH: entry.tenQH, bbox: entry.bbox, lots });
     } catch (err) {
@@ -790,6 +941,35 @@ export function cachedLots(tenQH) {
   return row ? row.parcels.filter(p => p && p.geometry) : [];
 }
 
+/** Một lô đã có trong bộ nhớ (hình đầy đủ). null nếu đồ án chưa tải. */
+export function cachedLot(tenQH, id) {
+  const row = cache.get(tenQH);
+  if (!row) return null;
+  const sid = String(id);
+  const p = row.parcels.find(x => x && String(x.id) === sid);
+  if (!p) return null;
+  return { ...p, file: tenQH, phase: p.phase === 'QH' ? 'QH' : 'HT' };
+}
+
+/** Tải file gốc của một đồ án (in PDF, phân tích). Lazy lúc mở bản đồ không đi qua đây. */
+export async function parcelsOfScheme(tenQH) {
+  const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry) return [];
+  try {
+    const row = await loadEntry(entry, { force: true });
+    return row && Array.isArray(row.parcels) ? row.parcels : [];
+  } catch { return []; }
+}
+
+export async function ensureCachedLot(tenQH, id) {
+  const hit = cachedLot(tenQH, id);
+  if (hit) return hit;
+  const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry) return null;
+  try { await loadEntry(entry, { force: true }); } catch { return null; }
+  return cachedLot(tenQH, id);
+}
+
 /** Gỡ lớp Admin vừa xóa khỏi bộ nhớ đệm; counts = { lands } mới của đồ án (lớp lô) */
 export function removeCachedLayer(tenQH, key, saved, counts) {
   const def = PROJECT_LAYERS.find(d => d.key === key);
@@ -827,6 +1007,31 @@ export async function focusProject(tenQH) {
   try { await syncLots(); }
   catch (err) { console.warn('Tải lô đồ án:', err); }
   finally { force.delete(tenQH); }
+}
+
+/** Bật lớp hiện trạng trên đồ án QHC có tile: nạp GeoJSON HT (không đụng PMTiles QH). */
+export async function ensureQhcHtLots(tenQH) {
+  const entry = (state.projectCatalog || []).find((p) => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry || !isQhcTileFile(tenQH)) return;
+  const cur = cache.get(tenQH);
+  if (cur && cur.htLoaded && Array.isArray(cur.parcels) && cur.parcels.some((p) => p && p.phase === 'HT')) {
+    composeNow();
+    return;
+  }
+  if (cur) {
+    cur.deferred = true;
+    cur.htLoaded = false;
+    cur.parcels = [];
+  }
+  force.add(tenQH);
+  try {
+    await loadEntry(entry);
+    composeNow();
+  } catch (err) {
+    console.warn(`Tải hiện trạng «${tenQH}» lỗi:`, err);
+  } finally {
+    force.delete(tenQH);
+  }
 }
 
 // Đồ án cũ (legacy, còn trong cad_parcels.json) đã nhập lại lên bucket dưới tên khác: khung bao gần trùng (IoU) và ranh
@@ -885,6 +1090,34 @@ function trimMinorWards(p) {
   return wards.length && wards.length < p.wards.length ? { ...p, wards, wardsAll: p.wards } : p;
 }
 
+async function fetchQhcBoundaries() {
+  try {
+    const res = await fetch(linkedAssetHref('data/qhc10-ranh.json', SHELL_V));
+    if (!res.ok) return new Map();
+    const doc = await res.json();
+    const map = new Map();
+    (doc.schemes || []).forEach((row) => {
+      const g = row && row.boundary;
+      if (!row || !row.slug || !g) return;
+      if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return;
+      map.set(String(row.slug), g);
+    });
+    return map;
+  } catch (e) {
+    return new Map();
+  }
+}
+
+function applyQhcBoundaries(list, bySlug) {
+  if (!bySlug || !bySlug.size) return list;
+  return (list || []).map((p) => {
+    if (!p || p.boundary || !p.slug) return p;
+    const g = bySlug.get(String(p.slug));
+    if (!g) return p;
+    return { ...p, boundary: g, boundarySource: p.boundarySource || 'gis' };
+  });
+}
+
 async function fetchLinkedCatalog() {
   try {
     const res = await fetch(linkedAssetHref('data/qhc-xa/catalog.json', SHELL_V));
@@ -908,15 +1141,17 @@ export async function loadCatalog() {
 }
 
 async function loadCatalogNow() {
-  const [res, linked] = await Promise.all([
-    fetch(geeApi('action=getProjectIndex')),
-    fetchLinkedCatalog()
+  const [res, linked, qhcBounds] = await Promise.all([
+    fetch(geeApi('action=getProjectIndex')).catch(() => null),
+    fetchLinkedCatalog(),
+    fetchQhcBoundaries()
   ]);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  let data = { projects: [], base: '' };
+  if (res && res.ok) data = await res.json().catch(() => data);
+  else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
   base = data.base || '';
   state.projectBase = base;
-  state.projectCatalog = dropLegacyDuplicates(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))
+  state.projectCatalog = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked)), qhcBounds))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
     .map(trimMinorWards);
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({

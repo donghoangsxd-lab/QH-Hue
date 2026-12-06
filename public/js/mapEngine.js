@@ -15,7 +15,7 @@ import { showCsdProof, clearCsdProof } from './csdProof.js';
 import { computeServiceArea, computeAccessRoutes } from './serviceArea.js';
 import { startFlowAnimation } from './flowAnimation.js';
 import { clipPathAtParcel, accessLabelAnchor } from './accessRouteGeom.js';
-import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
+import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
 import { initLegendPanel } from './legendPanel.js';
 import { addIslandFlags } from './islandFlags.js';
 import { attachBasemap, BASEMAP_EVENT, MAP_MAX_ZOOM, geeTileOpts } from './basemap.js';
@@ -27,6 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
+import { QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, isQhcTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -34,6 +35,7 @@ import { touchPrimary } from './touchGroups.js';
 import { isLevelPair, sideOf, onSplitPair } from './splitPair.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { bindNotchZoom } from './wheelZoom.js';
+import { bindMapGesture, isMapDragClick } from './mapGesture.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
@@ -247,11 +249,15 @@ export function initMap() {
     maxBounds: L.latLngBounds(MAP_BOUNDS),
     maxBoundsViscosity: 1.0,
     touchZoom: true,
+    // Nửa cấp mỗi nấc chuột (×√2). zoomSnap 0 giữ mức lẻ sau Phóng theo khung.
+    zoomSnap: 0,
+    zoomDelta: 0.5,
     // Shift dành cho chọn nhiều lô; tắt boxZoom mặc định (Shift+kéo phóng khung).
     boxZoom: false
   }).setView(frame.getCenter(), CITY_ZOOM);
   bindShiftKeyTrack(map);
   bindNotchZoom(map);
+  bindMapGesture(map);
   blockPagePinch();
 
   attachBasemap(map);
@@ -283,7 +289,6 @@ export function initMap() {
   map.on('moveend', () => {
     refreshLeftSoon();
     scheduleLots();
-    scheduleRedrawLands();
   });
   bindProjectFiles(() => map, PARCEL_MIN_ZOOM, () => parcelMinZoom(map, layers));
   onChangeLots(() => { redrawParcels(); redrawLands(); });
@@ -295,6 +300,7 @@ export function initMap() {
   document.addEventListener(LEVEL_EVENT, () => syncWardBoundaryPaint());
   initLegendPanel();
   window.addEventListener(LOT_OPACITY_EVENT, () => { redrawParcels(); redrawLands(); });
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => { redrawParcels(); redrawLands(); });
   window.addEventListener(BASEMAP_EVENT, () => { redrawParcels(); redrawLands(); });
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, () => {
     try { leftRenderer.refreshPoints(); } catch (e) { /* chưa sẵn */ }
@@ -320,7 +326,6 @@ function ensurePlanHooks() {
   planMap.on('zoomend', refreshMeasureSnap);
   planMap.on('moveend', () => {
     refreshPlanSoon();
-    scheduleRedrawLands();
   });
 }
 
@@ -328,16 +333,6 @@ function ensurePlanHooks() {
 const debounce = (fn, ms) => { let t = null; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 const refreshLeftSoon = debounce(() => { leftRenderer.refreshPoints(); leftRenderer.refreshBuffers(); }, 60);
 const refreshPlanSoon = debounce(() => { planRenderer.refreshPoints(); planRenderer.refreshBuffers(); }, 60);
-/** moveend sau wheel: debounce redrawLands để không chặn nấc bánh xe trên trục B. */
-let landsViewTimer = 0;
-function scheduleRedrawLands() {
-  if (!(state.projectInfraLots.length || state.landParcels.length)) return;
-  clearTimeout(landsViewTimer);
-  landsViewTimer = setTimeout(() => {
-    landsViewTimer = 0;
-    if (state.projectInfraLots.length || state.landParcels.length) redrawLands();
-  }, 120);
-}
 
 function handleCompareChange(on) {
   ensurePlanHooks();
@@ -1380,6 +1375,7 @@ function stopMeasureEvent(e) {
 }
 
 function onMeasureShapeClick(e, item, hostMap) {
+  if (isMapDragClick()) return;
   stopMeasureEvent(e);
   measureGuardAt = performance.now();
   if (measureLive?.session.isEditing()) return;
@@ -2322,18 +2318,36 @@ export function setParcelsVisible(on) {
 // đang so sánh: bản đồ hiện trạng vẽ HT, bản đồ quy hoạch vẽ QH
 const landGroups = new Map();
 // Ranh projectOutlinePane = 405; hatch overlap = 430; lô phải trên cả hai, dưới glow 445.
-const PROJECT_LOT_PANE = 'projectLotPane';
+export const PROJECT_LOT_PANE = 'projectLotPane';
 const PROJECT_LOT_Z = 440;
+const reviewLotActive = new WeakMap();
 
 function ensureProjectLotPane(m) {
   let pane = m.getPane(PROJECT_LOT_PANE);
   if (!pane) {
     pane = m.createPane(PROJECT_LOT_PANE);
   }
-  // Ép lại mỗi lần: tránh pane cũ lệch z-index / PE khiến ranh nuốt click lô.
   pane.style.zIndex = String(PROJECT_LOT_Z);
-  pane.style.pointerEvents = '';
   return pane;
+}
+
+/** Bật PE projectLotPane khi có lô (mapEngine hoặc projectReview); tắt khi rỗng để không che ranh (z 405). */
+function syncProjectLotPointer(m) {
+  if (!m) return;
+  const pane = ensureProjectLotPane(m);
+  const hasLand = (landGroups.get(m)?.getLayers()?.length || 0) > 0;
+  const active = hasLand || !!reviewLotActive.get(m);
+  // 'auto' chứ không xóa style: canvas tạo lúc pane đang none sẽ kế thừa none và không nhận click.
+  const pe = active ? 'auto' : 'none';
+  pane.style.pointerEvents = pe;
+  const canvas = landRenderers.get(m)?._container;
+  if (canvas) canvas.style.pointerEvents = pe;
+}
+
+export function setReviewLotActive(m, active) {
+  if (!m) return;
+  reviewLotActive.set(m, !!active);
+  syncProjectLotPointer(m);
 }
 
 // Tên lô từ file đồ án dạng "<layer> <mã lô> – <đồ án> #<stt>": rút còn mã lô; tên Admin đã sửa giữ nguyên
@@ -2394,7 +2408,7 @@ function landPopupHtml(p, opts) {
   const key = provincial ? null : (landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null));
   const style = key && TT16_STYLES[key];
   // Ưu tiên nhãn TT16 (O-HH → Hỗn hợp…) — không gom về nhóm thống kê «Đất ở» / «Đất khác».
-  const rawType = (style && style.label) || p.nhom || landLabel(p.layer);
+  const rawType = landAliasName(p.layer, p.name || p.lotCode) || (style && style.label) || p.nhom || landLabel(p.layer);
   const type = shortLandUse(expandPlanWords(rawType));
   const code = lotSymbol(facility ? (facility.name || p.name) : (p.name || landCode(p)), p.lotCode || facility?.lotCode);
   const tone = (style && style.color) || p.fillColor || landColor(p.layer) || '#94a3b8';
@@ -2499,17 +2513,18 @@ function clearLotHover() {
   lotHoverMark = null;
 }
 
-function bindLotHover(shape) {
+export function bindLotHover(shape) {
   shape.on('mouseover', (e) => {
     const m = shape._map;
-    if (isBusyTool() || !m || !e.layer.getLatLngs) return;
+    const target = e.layer || e.target;
+    if (isBusyTool() || !m || !target?.getLatLngs) return;
     clearLotHover();
     if (!m.getPane(LOT_HOVER_PANE)) {
       const pane = m.createPane(LOT_HOVER_PANE);
       pane.style.zIndex = LOT_HOVER_Z;
       pane.style.pointerEvents = 'none';
     }
-    lotHoverMark = L.polygon(e.layer.getLatLngs(), { ...LOT_HOVER_STYLE, pane: LOT_HOVER_PANE }).addTo(m);
+    lotHoverMark = L.polygon(target.getLatLngs(), { ...LOT_HOVER_STYLE, pane: LOT_HOVER_PANE }).addTo(m);
   });
   shape.on('mouseout remove', clearLotHover);
 }
@@ -2528,24 +2543,28 @@ function landRenderer(m) {
   return r;
 }
 
-/** Gọi khi tắt PE ranh (đã mở lô): bảo đảm pane+canvas lô nhận hover/click. */
-export function ensureProjectLotPointer(m) {
-  if (!m) return;
-  const pane = ensureProjectLotPane(m);
-  pane.style.pointerEvents = '';
-  const canvas = landRenderers.get(m)?._container;
-  if (canvas) canvas.style.pointerEvents = '';
+export function projectLotRenderer(m) {
+  return landRenderer(m);
 }
 
-function lotHitsView(p, m) {
-  if (!p?.geometry || !m) return true;
-  try {
-    const [w, s, e, n] = turf.bbox(p.geometry);
-    const b = m.getBounds().pad(0.3);
-    return e >= b.getWest() && w <= b.getEast() && n >= b.getSouth() && s <= b.getNorth();
-  } catch {
-    return true;
+/** Đồng bộ PE pane+canvas lô theo trạng thái có lô hay rỗng. */
+export function ensureProjectLotPointer(m) {
+  syncProjectLotPointer(m);
+}
+
+function ringToLatLngs(ring) {
+  return ring.map(c => [c[1], c[0]]);
+}
+
+/** Tạo trực tiếp L.polygon cho Polygon/MultiPolygon để giảm một nửa số đối tượng layer so với L.geoJSON. */
+function polyLayer(geom, opts) {
+  if (geom?.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+    return L.polygon(geom.coordinates.map(ringToLatLngs), opts);
   }
+  if (geom?.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+    return L.polygon(geom.coordinates.map(poly => poly.map(ringToLatLngs)), opts);
+  }
+  return L.geoJSON(geom, { style: opts, pane: opts.pane, renderer: opts.renderer, bubblingMouseEvents: opts.bubblingMouseEvents });
 }
 
 function infraLotShape(lot, item, m, detailed) {
@@ -2555,7 +2574,7 @@ function infraLotShape(lot, item, m, detailed) {
     : landParcelStyle(lot.layer, {
       detailed, phase: lot.phase, name: lotName, geometry: lot.geometry
     });
-  const shape = L.geoJSON(lot.geometry, { style, renderer: landRenderer(m), bubblingMouseEvents: false });
+  const shape = polyLayer(lot.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
   bindLotHover(shape);
   if (item) bindNameTip(shape, item);
   shape.on('click', (e) => {
@@ -2571,11 +2590,8 @@ function infraLotShape(lot, item, m, detailed) {
 }
 
 function landLotShape(p, m, detailed) {
-  const shape = L.geoJSON(p.geometry, {
-    style: landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry }),
-    renderer: landRenderer(m),
-    bubblingMouseEvents: false
-  });
+  const style = landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry });
+  const shape = polyLayer(p.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
   bindLotHover(shape);
   shape.on('click', (e) => clickLandLot(p, m, e));
   return shape;
@@ -2719,7 +2735,7 @@ function landLotTypeMeta(p) {
   }
   const key = landPatternKey(p.layer, p.name || p.lotCode);
   const style = key && TT16_STYLES[key];
-  const rawType = (style && style.label) || p.nhom || landLabel(p.layer);
+  const rawType = landAliasName(p.layer, p.name || p.lotCode) || (style && style.label) || p.nhom || landLabel(p.layer);
   const label = shortLandUse(expandPlanWords(rawType)) || 'Đất khác';
   const color = (style && style.color) || landColor(p.layer) || '#94a3b8';
   return { id: key || label, label, color };
@@ -3127,13 +3143,31 @@ function allowLotOpen(latlng) {
 let lastLandPickKey = '';
 let lastLandPickAt = 0;
 
+/** Bấm lô đang vẽ bằng tile: cùng thẻ với polygon (lô hạ tầng kèm công trình nếu có). */
+export function openProjectLotAt(p, m, e) {
+  if (!p || !m || isMapDragClick()) return;
+  if (p.kind && p.kind !== 'DXF') {
+    const facilityId = touchPrimary(p.id) || p.id;
+    const byId = new Map([...state.rawDataList, ...(state.planDataList || [])].map(it => [it.id, it]));
+    const qhById = m === planMap ? new Map(getPlanScenarioList().map(it => [it.id, it])) : null;
+    const item = (qhById && (qhById.get(p.id) || qhById.get(facilityId))) || byId.get(p.id) || byId.get(facilityId);
+    if (item) {
+      if (e && passToolClick(m, e)) return;
+      if (e?.latlng && !allowLotOpen(e.latlng)) return;
+      openLandPopup(p, m, { facility: item });
+      return;
+    }
+  }
+  clickLandLot(p, m, e);
+}
+
 /**
  * Bấm lô quy hoạch: thường = một lô; giữ Shift = thêm/bỏ chọn nhiều lô cùng cấp
  * (QHC 1/25 · QHC 1/10 · QHPK · QHCT). Highlight viền + panel tổng diện tích / tỷ lệ loại đất.
  * opts.openSingle(p, m): mở thẻ đúng cấp; mặc định thẻ DXF openLandPopup.
  */
 export function clickLandLot(p, m, e, opts = {}) {
-  if (!p || !m) return;
+  if (!p || !m || isMapDragClick()) return;
   if (e && passToolClick(m, e)) return;
   if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
@@ -3277,21 +3311,74 @@ function stampGapDot(p, m) {
   });
   mark.bindTooltip('Lô chưa có thuộc tính tem — bấm để sửa', { sticky: true, direction: 'top' });
   mark.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (L.DomEvent) L.DomEvent.stop(e);
     openLandPopup(p, m);
   });
   return mark;
 }
 
+function schemeBoxHits(b, bounds) {
+  if (!b || b.length < 4 || !bounds) return true;
+  return b[0] <= bounds.getEast() && b[2] >= bounds.getWest() && b[1] <= bounds.getNorth() && b[3] >= bounds.getSouth();
+}
+
+function tileSchemesForMap(m) {
+  if (!m || !qhpkTilesOn()) return [];
+  // Dưới zoom 10 chỉ ranh đồ án. Từ zoom 10 tô màu lô; popup lô vẫn từ zoom 13.
+  if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
+  let bounds = null;
+  try { bounds = m.getBounds(); } catch { bounds = null; }
+  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
+  const qhcLevel = isLevelPair() ? sideOf(m) === 'qhc10' : getLevel() === 'qhc10';
+  const centerOn = qhcLevel && !!document.getElementById('chk_qhc10')?.checked;
+  if (centerOn) {
+    QHC_TILE_SCHEMES.forEach((s) => {
+      if (!schemeBoxHits(s.bbox, bounds)) return;
+      if (s.center || projectLotsDrawn(s.name)) active.push(s);
+    });
+  }
+  if (!active.length) return [];
+  if (isLevelPair()) {
+    const side = sideOf(m);
+    if (side !== 'qh' && side !== 'qhpk') return [];
+  } else if (isCompareOn() && planMap) {
+    if (m !== planMap) return [];
+  } else if (m !== map) return [];
+  return active;
+}
+
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 10). */
+export function refreshQhpkTiles() {
+  [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
+}
+
 function drawLandsOn(m, list, infra = []) {
+  const tilesOn = qhpkTilesOn();
+  if (!tilesOn) {
+    QHPK_TILE_SCHEMES.forEach((s) => {
+      const hit = list.some(p => p && p.file === s.name) || infra.some(p => p && p.file === s.name);
+      if (hit) markQhpkScheme(s.slug);
+    });
+  }
+  // Tile QHPK/QHC chỉ vẽ QH — vẫn giữ GeoJSON HT (lớp hien-trang) của đúng đồ án đó.
+  if (tilesOn) {
+    const keepGeo = (p) => !p || p.phase === 'HT'
+      || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file));
+    list = list.filter(keepGeo);
+    infra = infra.filter(keepGeo);
+  }
+  noteQhpkTileMap(m, tileSchemesForMap(m));
   const old = landGroups.get(m);
   if (old) {
     old.clearLayers();
     m.removeLayer(old);
     landGroups.delete(m);
   }
-  ensureProjectLotPointer(m);
-  if (!list.length && !infra.length) return;
+  if (!list.length && !infra.length) {
+    syncProjectLotPointer(m);
+    return;
+  }
   const group = L.featureGroup();
   const detailed = tt16Detailed(m.getZoom());
   const ordered = [
@@ -3303,7 +3390,6 @@ function drawLandsOn(m, list, infra = []) {
   const qhById = infra.length && m === planMap ? new Map(getPlanScenarioList().map(it => [it.id, it])) : null;
   const showGaps = isAdminUser();
   ordered.forEach(({ p, rank }) => {
-    if (!lotHitsView(p, m)) return;
     if (rank !== LOT_RANK_INFRA) {
       group.addLayer(landLotShape(p, m, detailed));
       if (showGaps && landNeedsStampDot(p)) {
@@ -3318,6 +3404,7 @@ function drawLandsOn(m, list, infra = []) {
   });
   group.addTo(m);
   landGroups.set(m, group);
+  syncProjectLotPointer(m);
 }
 
 let landsDetailed = null;
@@ -3470,12 +3557,30 @@ function redrawLands() {
   // Chia đôi HT|QH: mỗi bên một phase. (Trước đây luôn pick HT → lô QH không tương tác.)
   const pick = (list, phase) => (compare ? byPhase(list, phase) : list);
   if (map) drawLandsOn(map, pick(lands, 'HT'), pick(infra, 'HT'));
-  if (planMap) drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
+  // QH phủ kín (#mapPlan, không chia đôi): vẽ đủ HT+QH GeoJSON lên planMap — #map bị che nên
+  // chỉ pick QH sẽ mất tô màu hiện trạng. Chia đôi vẫn tách QH sang planMap qua pick.
+  if (planMap) {
+    if (compare && !isSplitOn()) drawLandsOn(planMap, lands, infra);
+    else drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
+  }
   redrawNets();
 }
 
 const netGroups = new Map();
+const netRenderers = new WeakMap();
 const NET_PANE = 'projectNetPane';
+
+function netRenderer(m) {
+  let r = netRenderers.get(m);
+  if (r) return r;
+  if (!m.getPane(NET_PANE)) {
+    const pane = m.createPane(NET_PANE);
+    pane.style.zIndex = 438;
+  }
+  r = L.canvas({ pane: NET_PANE, padding: 0.35 });
+  netRenderers.set(m, r);
+  return r;
+}
 
 function netWeight(f) {
   const loai = String(f.props && f.props.loai || '');
@@ -3515,10 +3620,7 @@ function drawNetsOn(m, list) {
     netGroups.delete(m);
   }
   if (!list.length) return;
-  if (!m.getPane(NET_PANE)) {
-    const pane = m.createPane(NET_PANE);
-    pane.style.zIndex = 438;
-  }
+  const renderer = netRenderer(m);
   const group = L.featureGroup();
   list.forEach(f => {
     const line = String(f.geometry && f.geometry.type || '').includes('Line');
@@ -3526,6 +3628,7 @@ function drawNetsOn(m, list) {
     const weight = netWeight(f);
     const layer = L.geoJSON(f.geometry, {
       pane: NET_PANE,
+      renderer,
       style: {
         color: f.color,
         weight,
@@ -3535,7 +3638,7 @@ function drawNetsOn(m, list) {
         dashArray: f.props && f.props.loai === 'Mặt cắt' ? '1 3' : null
       },
       pointToLayer: (geo, latlng) => L.circleMarker(latlng, {
-        pane: NET_PANE, radius: 4.5, color: f.color, weight: 1.5, fillColor: f.color, fillOpacity: 0.9
+        pane: NET_PANE, renderer, radius: 4.5, color: f.color, weight: 1.5, fillColor: f.color, fillOpacity: 0.9
       })
     });
     layer.bindTooltip(netTip(f), { sticky: true, opacity: 0.95 });
@@ -3567,7 +3670,10 @@ function redrawNets() {
   const raw = (state.projectNets || []).filter(f => projectLotsDrawn(f.file));
   const pick = (phase) => (compare ? raw.filter(f => f.phase === phase) : raw);
   if (map) drawNetsOn(map, pick('HT'));
-  if (planMap) drawNetsOn(planMap, compare ? pick('QH') : []);
+  if (planMap) {
+    if (compare && !isSplitOn()) drawNetsOn(planMap, raw);
+    else drawNetsOn(planMap, compare ? pick('QH') : []);
+  }
 }
 
 // Qua ngưỡng hoa văn TT16: vẽ lại lô hạ tầng đồ án để đổi kiểu tô

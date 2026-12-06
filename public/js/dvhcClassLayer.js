@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { escapeHtml } from './utils.js';
 import { wardMarks } from './doThiQd756.js';
 import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const FILL_PANE = 'dvhcClassPane';
 const BADGE_PANE = 'dvhcBadgePane';
@@ -142,6 +143,7 @@ function draw() {
       });
       mk.bindTooltip(tipHtml(w.name), { ...tipOpts, sticky: false, offset: [0, -16] });
       mk.on('click', () => {
+        if (isMapDragClick()) return;
         document.dispatchEvent(new CustomEvent('qh:dvhc-at', {
           detail: L.latLng(w.lat, w.lng)
         }));

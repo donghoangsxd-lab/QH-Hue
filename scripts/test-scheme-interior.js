@@ -36,6 +36,7 @@ const assert = require('assert');
   const { state } = await import('../public/js/state.js');
   const { setLevel } = await import('../public/js/mapLevel.js');
   const { projectLotsDrawn } = await import('../public/js/projectFiles.js');
+  const { QHPK_TILE_SCHEMES, setQhpkTileLots } = await import('../public/js/qhpkTiles.js');
 
   state.showProjects = true;
   state.focusedProject = null;
@@ -72,6 +73,24 @@ const assert = require('assert');
   state.focusedProject = qhc;
   assert.strictEqual(projectLotsDrawn(qhc), true, 'QHC đang chọn thì vẽ lô');
   assert.strictEqual(projectLotsDrawn(qhpk), false, 'QHC không kéo lô QHPK');
+
+  setLevel('qhpk');
+  state.focusedProject = null;
+  state.lotProjects.clear();
+  state.hiddenProjects.clear();
+  state.showProjects = true;
+  state.selectedWard = 'Thành phố Huế';
+  const tileName = QHPK_TILE_SCHEMES[0].name;
+  assert.strictEqual(projectLotsDrawn(tileName), true, 'QHPK lazy: đồ án có tile vẽ sẵn');
+  setQhpkTileLots(tileName, false);
+  assert.strictEqual(projectLotsDrawn(tileName), false, 'bỏ tick thì tắt lô tile');
+  setQhpkTileLots(tileName, true);
+  assert.strictEqual(projectLotsDrawn(tileName), true, 'tick lại thì vẽ lô tile');
+  state.hiddenProjects.add(tileName);
+  assert.strictEqual(projectLotsDrawn(tileName), false, 'ẩn đồ án thì không vẽ lô tile');
+  state.hiddenProjects.clear();
+  globalThis.location = { search: '?lotTiles=0' };
+  assert.strictEqual(projectLotsDrawn(tileName), false, '?lotTiles=0 không vẽ sẵn lô tile');
   console.log('scheme interior: ok');
 })().catch((err) => {
   console.error(err);

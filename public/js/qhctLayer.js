@@ -12,7 +12,7 @@ import { escapeHtml, fmtNum } from './utils.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { analyzeParcelPlan, parcelPlanHtml, planPlace } from './planLandStats.js';
 import { annotateCompliance } from './planCompliance.js';
-import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, getLotOpacity } from './tt16Symbols.js';
+import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
 import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
@@ -76,7 +76,9 @@ function outlineRenderer(m) {
   let r = outlineRenderers.get(m);
   if (!r) {
     if (!m.getPane(OUTLINE_PANE)) m.createPane(OUTLINE_PANE).style.zIndex = OUTLINE_Z;
-    r = L.canvas({ pane: OUTLINE_PANE, padding: 0.5 });
+    // Canvas phủ kín khung (z 448, trên lô 440) và nuốt click dù chỉ vẽ nét.
+    // SVG để chỗ không có nét xuyên xuống lô QHPK / QHCT; nét vẫn bấm được.
+    r = L.svg({ pane: OUTLINE_PANE });
     outlineRenderers.set(m, r);
   }
   return r;
@@ -86,15 +88,25 @@ function drawOutlines(m, plans) {
   const r = outlineRenderer(m);
   outlines = L.layerGroup().addTo(m);
   plans.forEach(p => {
-    const line = L.geoJSON(p.boundary, { renderer: r, bubblingMouseEvents: false, style: OUTLINE_STYLE });
-    line.bindTooltip(`Đã có QHCT 1/500 · ${escapeHtml(p.tenQH)}`, { sticky: true, direction: 'top', className: 'dot-tip' });
-    line.on('mouseover', () => line.setStyle(OUTLINE_HOVER));
-    line.on('mouseout', () => line.setStyle(OUTLINE_STYLE));
-    line.on('click', (e) => {
+    const openLine = (e) => {
+      if (L.DomEvent) L.DomEvent.stopPropagation(e);
       if (!passToolClick(m, e)) document.dispatchEvent(new CustomEvent(OPEN_PROJECT_EVENT, { detail: p.tenQH }));
+    };
+    const line = L.geoJSON(p.boundary, {
+      renderer: r,
+      bubblingMouseEvents: false,
+      style: OUTLINE_STYLE,
+      // SVG bắn click vào path con, không vào group.
+      onEachFeature: (_f, layer) => {
+        layer.on('click', openLine);
+        layer.on('mouseover', () => line.setStyle(OUTLINE_HOVER));
+        layer.on('mouseout', () => line.setStyle(OUTLINE_STYLE));
+      }
     });
+    line.bindTooltip(`Đã có QHCT 1/500 · ${escapeHtml(p.tenQH)}`, { sticky: true, direction: 'top', className: 'dot-tip' });
     outlines.addLayer(line);
   });
+  if (r._container) r._container.style.pointerEvents = 'none';
 }
 
 // Ranh khu vực đã có QHCT khi lớp QHCT tắt: chỉ đồ án đang mở, cắt theo ranh đồ án đó
@@ -160,15 +172,13 @@ export async function parcelQhctHtml(geometry, recorded, place) {
   });
   const res = await analyzeParcelPlan(geometry, { level: 'QHCT', includeHidden: true, extras });
   await annotateCompliance('QHCT', geometry, res.parts);
-  const slip = place === 'measure' || place === 'invest' || place === 'lot' ? '' : ' Sai số ranh khoảng 0,5 m.';
   return {
     html: parcelPlanHtml(res, recorded, {
       title: 'Thông tin quy hoạch:',
       noneLabel: 'Chưa có lô QHCT',
       empty: `${w.it} chưa nằm trong lô QHCT 1/500 (lô tĩnh hoặc đồ án đã nạp).`,
       place,
-      compact: place !== 'measure',
-      note: `Cắt hình học ${w.cut} với lô QHCT 1/500, kể cả khi lớp QHCT hoặc đồ án đang tắt. Đồ án nhập giữ phần chồng lên lô tĩnh.${slip}`
+      compact: place !== 'measure'
     }),
     shapes: res.shapes
   };
@@ -217,8 +227,8 @@ function clearLots(m) {
 function lotFill(f) {
   const p = f.properties || {};
   const key = landPatternKey([p.chucNang, p.kyHieu].filter(Boolean).join(' '));
-  const c = (key === 'BBC' && TT16_STYLES.BBC.color) || p.mau || DEFAULT_COLOR;
-  return { color: c, weight: 1, fillColor: c, fillOpacity: (key === 'BBC' ? 0.55 : 0.45) * getLotOpacity() };
+  const c = washTone((key === 'BBC' && TT16_STYLES.BBC.color) || p.mau || DEFAULT_COLOR);
+  return { color: c, weight: 1, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 
 function restyleLots() {
@@ -393,4 +403,5 @@ export function initQhctLayer() {
     refreshOutlines();
   });
   window.addEventListener(LOT_OPACITY_EVENT, restyleLots);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyleLots);
 }

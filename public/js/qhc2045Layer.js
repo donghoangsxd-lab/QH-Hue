@@ -17,26 +17,32 @@
 // nằm ở overlayPane, phủ kín bản đồ khi có bất kỳ lớp vector nào và nuốt click của canvas QHC bên dưới, nên click lô / vùng
 // được dò lại ở cấp bản đồ (qhcClick, gọi từ app.js) bằng bbox + point-in-polygon.
 import { state } from './state.js';
-import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot } from './mapEngine.js';
+import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot, refreshQhpkTiles } from './mapEngine.js';
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
-import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, getLotOpacity } from './tt16Symbols.js';
+import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
+import { noteTrafficLayer } from './trafficWash.js';
 import { BASEMAP_EVENT } from './basemap.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
-import { setOutsideMask, PROJECT_UNFOCUS_EVENT } from './projectLayer.js';
+import { setOutsideMask, PROJECT_UNFOCUS_EVENT, planningLineNear, focusBoundary } from './projectLayer.js';
+import { getWardDraw } from './wardSeam.js';
 import { analyzeParcelZones, parcelZonesHtml, analyzeParcelPlan, parcelPlanHtml, planPlace } from './planLandStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, sideOf, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
-  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard,
-  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg
+  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard, isQhcStaticName, setQhcLandStage,
+  visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg,
+  visionParcelFeatures, classifyVisionParcel
 } from './qhc2045.js';
 import {
   loadTraffic, trafficStyles, trafficRank, trafficPopupHtml, trafficKey, trafficGlowColor, isRail,
   pickRouteShields, ROAD_FOCUS_EVENT, ROAD_FOCUS_STATE
 } from './qhcRoads.js';
+import { qhcTilesOn, QHC_TILE_SCHEMES } from './qhpkTiles.js';
+import { bindExtraBoundary } from './qhpkTileLayer.js';
 import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
 import { formatPlanArea } from './utils.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
@@ -158,7 +164,7 @@ function ensureWashRenderer(m) {
   const b = use(m);
   if (b.washRenderer) return b.washRenderer;
   const pane = m.getPane(WASH_PANE[0]) || m.createPane(WASH_PANE[0]);
-  pane.style.zIndex = WASH_PANE[1];
+  pane.style.zIndex = qhcTilesOn() ? '442' : String(WASH_PANE[1]);
   pane.style.pointerEvents = 'none';
   b.washRenderer = L.canvas({ pane: WASH_PANE[0], padding: 0.3 });
   return b.washRenderer;
@@ -478,22 +484,18 @@ function openRoadPopup(f, scale, latlng) {
   openOutlinedPopup(active?.m || target(), f.geometry, L.popup({ maxWidth: 320, className: 'qhc-popup' }).setContent(html), latlng);
 }
 
-const VISION_FILL = 0.5;
-const VISION_WATER = 0.65;
-const VISION_SEA = 0.25;
-const VISION_GREEN = 0.6;
 const visionZoneName = (f) => data.vision?.cats?.zones?.[f.properties.k] || 'Khác';
 function visionFillStyle(f) {
-  const c = visionColor(visionZoneName(f));
-  return { color: c, weight: 0.5, opacity: 0.8, fillColor: c, fillOpacity: VISION_FILL * getLotOpacity() };
+  const c = washTone(visionColor(visionZoneName(f)));
+  return { color: c, weight: 0.5, opacity: 0.8, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 function visionWaterStyle(f) {
-  const c = (WATER_KINDS[f.properties.k] || WATER_KINDS[0]).color;
-  const base = f.properties.k === 2 ? VISION_SEA : VISION_WATER;
-  return { color: c, weight: 0.4, fillColor: c, fillOpacity: base * getLotOpacity() };
+  const c = washTone((WATER_KINDS[f.properties.k] || WATER_KINDS[0]).color);
+  return { color: c, weight: 0.4, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 function visionGreenStyle() {
-  return { color: GREEN_COLOR, weight: 0.4, fillColor: GREEN_COLOR, fillOpacity: VISION_GREEN * getLotOpacity() };
+  const c = washTone(GREEN_COLOR);
+  return { color: c, weight: 0.4, fillColor: c, fillOpacity: washFillOpacity(lotFillAlpha()) };
 }
 
 function restyleLand() {
@@ -663,13 +665,22 @@ function drawWash() {
   if (!qhcOn(m, 'qhc10', 'chk_qhc10')) return;
   const shape = unionTv();
   if (!shape) return;
+  ensureWashRenderer(m);
+  const pane = m.getPane(WASH_PANE[0]);
+  const tiles = qhcTilesOn();
+  if (pane) pane.style.zIndex = tiles ? '442' : String(WASH_PANE[1]);
+  const openFill = collapsed() ? WASH_FILL : 0;
   layers.wash = L.geoJSON(shape, {
     pane: WASH_PANE[0],
     renderer: ensureWashRenderer(m),
     interactive: false,
-    style: {
+    style: tiles ? {
+      color: '#ef4444', weight: 3, opacity: 0.95, dashArray: '8 4 1 4',
+      lineCap: 'round', lineJoin: 'round',
+      fill: openFill > 0, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
+    } : {
       color: CORE_WASH, weight: 2.8, opacity: 1, dashArray: null, lineJoin: 'round',
-      fill: true, fillColor: CORE_WASH, fillOpacity: collapsed() ? WASH_FILL : 0, fillRule: 'nonzero'
+      fill: true, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
     }
   }).addTo(m);
 }
@@ -694,6 +705,7 @@ function drawCore() {
 
 // Lô trung tâm đang hiện, không mở đồ án nhập: cùng phủ tối ngoài ranh với các đồ án QHC khác.
 function syncCoreMask() {
+  if (qhcTilesOn() && !state.focusedProject) { setOutsideMask(null); return; }
   if (isLevelPair() || getLevel() !== 'qhc10' || state.focusedProject || collapsed()) {
     setOutsideMask(null);
     return;
@@ -708,8 +720,8 @@ function applyCore() {
   const m = target();
   if (!m) { syncCoreMask(); return; }
   use(m);
-  if (!qhcOn(m, 'qhc10', 'chk_qhc10') || !data.land) { syncCoreMask(); return; }
-  if (collapsed()) dropLand();
+  if (!qhcOn(m, 'qhc10', 'chk_qhc10') || (!data.land && !qhcTilesOn())) { syncCoreMask(); return; }
+  if (collapsed() || qhcTilesOn()) dropLand();
   else if (!layers.land) drawLand();
   if (placeLots) {
     layers.frame?.remove();
@@ -763,12 +775,16 @@ async function setLand(on) {
     both.forEach(m => clearQhc(m, ['land', 'core', 'wash', 'hover', 'frame', 'ext']));
     setHint('qhc10Hint', 'Trung tâm');
     syncCoreMask();
+    if (qhcTilesOn()) refreshQhpkTiles();
     return;
   }
   setHint('qhc10Hint', 'đang tải…');
   await Promise.resolve();
   try {
-    await Promise.all((placeLots && !isLevelPair()) ? [load('land')] : [load('land'), load('frame')]);
+    const tiles = qhcTilesOn();
+    await Promise.all(tiles
+      ? [load('frame')]
+      : ((placeLots && !isLevelPair()) ? [load('land')] : [load('land'), load('frame')]));
   } catch (err) {
     console.warn('QHC 2045 – không tải được lớp 1/10.000:', err);
     setHint('qhc10Hint', 'lỗi tải');
@@ -792,8 +808,9 @@ async function setLand(on) {
     now.forEach(m => {
       use(m);
       detailed = tt16Detailed(m.getZoom());
-      if (!collapsed()) drawLand();
+      if (!collapsed() && !qhcTilesOn()) drawLand();
       else dropLand();
+      if (qhcTilesOn()) refreshQhpkTiles();
       if (placeLots && !isLevelPair()) {
         layers.frame?.points?.remove();
         layers.frame?.remove();
@@ -996,13 +1013,12 @@ function qhc10Lot(f, latlng) {
 
 /** Vùng QHC 1/25.000 → dạng dùng chung với Shift+chọn nhiều. */
 function qhc25Lot(f, latlng) {
-  const prop = f.properties || {};
-  const isGreen = prop.L === 'x';
-  const zone = isGreen ? 'Không gian cây xanh' : (data.vision?.cats?.zones?.[prop.k] || 'Khác');
-  const name = prop.n ? String(prop.n).trim() : zone;
+  const info = classifyVisionParcel(f, data.vision?.cats);
+  const zone = info.label;
+  const name = info.name || zone;
   let areaM2 = 0;
   try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
-  const color = isGreen ? GREEN_COLOR : visionColor(zone);
+  const color = info.color;
   return {
     geometry: f.geometry,
     phase: 'QH',
@@ -1161,10 +1177,9 @@ function drawVision() {
 }
 
 function qhcVisionCardHtml(f, latlng) {
-  const cats = data.vision.cats;
-  const isGreen = f.properties.L === 'x';
-  const zone = isGreen ? 'Không gian cây xanh' : (cats.zones[f.properties.k] || 'Khác');
-  const desc = isGreen ? '' : (cats.funcs[f.properties.f] || '');
+  const info = classifyVisionParcel(f, data.vision?.cats);
+  const zone = info.label;
+  const desc = info.desc || '';
   let areaM2 = null;
   if (typeof turf !== 'undefined' && f.geometry) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
@@ -1172,7 +1187,7 @@ function qhcVisionCardHtml(f, latlng) {
   const ha = zoneAreaHa(f.properties, areaM2);
   const areaText = ha > 0 ? formatPlanArea(ha, true, 'ha') : '—';
   const ward = wardNameAt(latlng.lat, latlng.lng);
-  const zoneSwatch = `<i class="qhc-sw" style="background:${isGreen ? GREEN_COLOR : visionColor(zone)}"></i>`;
+  const zoneSwatch = `<i class="qhc-sw" style="background:${info.color}"></i>`;
   // QHC 1/25.000: chỉ Diện tích | Phường, xã + dải Chức năng SDĐ; không dòng nguồn cuối.
   return `<div class="pp land-popup land-popup-card qhc-pop">
     <div class="pp-title lp-head">
@@ -1298,7 +1313,7 @@ export async function qhcFeatureAt(scale, latlng) {
   if (!latlng) return null;
   const pack = await load(scale === '25' ? 'vision' : 'land');
   const features = scale === '25'
-    ? (pack.features || []).filter(f => f.properties && f.properties.L === 'v')
+    ? visionParcelFeatures(pack.features || [])
     : (pack.features || []);
   return featureAt(features, latlng.lng, latlng.lat);
 }
@@ -1326,7 +1341,7 @@ function featureAt(features, lng, lat) {
 
 /** Click nền bản đồ m (không bật công cụ): mở popup tuyến giao thông, lô 1/10.000 hoặc vùng 1/25.000 tại điểm bấm. → true khi đã mở */
 export function qhcClick(e, m) {
-  if (!m || !e?.latlng) return false;
+  if (isMapDragClick() || !m || !e?.latlng) return false;
   // Layer đã xử lý cùng DOM click (markQhcLotHandled) — không dò lại (tránh toggle/reset chọn nhiều).
   if (performance.now() - qhcLotHandledAt < 120) return true;
   use(m);
@@ -1373,23 +1388,14 @@ async function parcelVisionHtml(geometry, recorded, place) {
   const w = planPlace(place);
   const v = await load('vision');
   const cats = v.cats;
-  const res = analyzeParcelZones(geometry, v.features.filter(f => f.properties.L === 'v'), (f) => {
-    const zone = cats.zones[f.properties.k] || 'Khác';
-    const name = f.properties.n || zone;
-    return {
-      label: zone, color: visionColor(zone), key: '', name,
-      sub: name !== zone ? zone : '', desc: cats.funcs[f.properties.f] || '',
-      file: QHC2045.short
-    };
-  });
+  const res = await analyzeParcelZones(geometry, visionParcelFeatures(v.features), (f) => classifyVisionParcel(f, cats));
   return {
     html: parcelZonesHtml(res, recorded, {
       title: 'Thông tin quy hoạch:', unit: 'vùng', cover: 'Thuộc vùng chức năng', none: 'Ngoài các vùng chức năng',
       empty: `${w.it} nằm ngoài các vùng của sơ đồ tổ chức không gian 1/25.000.`, partsHead: 'Vùng chức năng và định hướng',
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `${QHC2045.short} · Sơ đồ tổ chức không gian 1/25.000 · ${QHC2045.status}. Đối chiếu cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };
@@ -1447,8 +1453,7 @@ async function parcelLandHtml(geometry, recorded, place) {
       extra: tv ? [['Tiểu vùng', `${tv.tv} · ${tv.ten}`]] : [],
       place,
       compact: place !== 'measure',
-      areaQhc: true,
-      note: `Mọi đồ án QHC 1/10.000 đã nhập và lô vùng lõi ${QHC2045.short}. Đồ án phạm vi nhỏ hơn được ưu tiên; phần còn lại lấy lô vùng lõi. Gồm mọi giai đoạn, kể cả khi lớp đang tắt.`
+      areaQhc: true
     }),
     shapes: res.shapes
   };
@@ -1535,6 +1540,8 @@ function initStages() {
     } else {
       const t = Number(id);
       if (shownStages.has(t)) shownStages.delete(t); else shownStages.add(t);
+      setQhcLandStage(t, shownStages.has(t));
+      document.dispatchEvent(new Event('qh:qhc-stages'));
       bagList.forEach(b => {
         use(b.m);
         if (b.layers.land) drawLand();
@@ -1637,7 +1644,88 @@ function initUi() {
   initStages();
 }
 
+/** Bấm lô tile trung tâm: tải GeoJSON gốc rồi mở đúng thẻ lô. */
+export async function openQhcCenterLot(id, m, ev) {
+  const index = Number(String(id || '').replace(/^TT-/, ''));
+  if (!Number.isInteger(index) || index < 0 || !m) return;
+  const fc = await load('land');
+  const f = fc && fc.features && fc.features[index];
+  if (!f) return;
+  clickQhcLot(f, ev && ev.latlng, m, ev);
+}
+
+async function openCenterBrief() {
+  const { openProjectBriefDetail } = await import('./projectBrief.js');
+  await openProjectBriefDetail(QHC2045.short);
+  document.dispatchEvent(new Event(QHC_CENTER_INFO_EVENT));
+}
+
+function flyCenter() {
+  const s = QHC_TILE_SCHEMES.find(row => row.center);
+  const b = s && s.bbox;
+  const host = planMap?.getContainer()?.offsetParent ? planMap : map;
+  if (!b || b.length < 4 || !host) return;
+  host.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [28, 28], maxZoom: 13 });
+}
+
+function cityOutlineGeom() {
+  const lines = getWardDraw()?.outer || [];
+  let best = null;
+  lines.forEach(line => {
+    if (Array.isArray(line) && line.length >= 4 && (!best || line.length > best.length)) best = line;
+  });
+  if (!best) return null;
+  const ring = best.map(p => [p[0], p[1]]);
+  const a = ring[0];
+  const b = ring[ring.length - 1];
+  if (a && b && (a[0] !== b[0] || a[1] !== b[1])) ring.push([a[0], a[1]]);
+  return { type: 'Polygon', coordinates: [ring] };
+}
+
+function paintStaticPicked(on) {
+  const level = getLevel();
+  document.getElementById('qhc25Row')?.classList.toggle('is-picked', !!(on && level === 'qhc25'));
+  document.getElementById('qhc10Row')?.classList.toggle('is-picked', !!(on && level === 'qhc10'));
+}
+
+/** Chọn đồ án tĩnh QHC đô thị: viền sáng + thẻ, không đổi ô lớp đang bật. */
+async function selectStaticQhc(scale, { fly = false, brief = true } = {}) {
+  if (scale === '10' && fly) flyCenter();
+  let geom = null;
+  if (scale === '10') {
+    try { await load('frame'); } catch { /* ranh trung tâm chưa tải */ }
+    const shape = unionTv();
+    geom = shape?.geometry || null;
+  } else geom = cityOutlineGeom();
+  focusBoundary(QHC2045.short, geom, { brief });
+  paintStaticPicked(true);
+}
+
 export function initQhc2045Layer() {
+  const onStaticName = (scale) => (e) => {
+    if (e.target.closest('input, button, a, .project-tools, .project-layers, .qhc-stages')) return;
+    if (!e.target.closest('.project-name')) return;
+    e.preventDefault();
+    selectStaticQhc(scale, { fly: scale === '10', brief: true });
+  };
+  document.getElementById('qhc25Row')?.addEventListener('click', onStaticName('25'));
+  document.getElementById('qhc10Row')?.addEventListener('click', onStaticName('10'));
+  document.querySelector('[data-qhc-info="25"]')?.addEventListener('click', () => {
+    selectStaticQhc('25', { brief: false });
+  });
+  document.querySelector('[data-qhc-info="10"]')?.addEventListener('click', () => {
+    selectStaticQhc('10', { brief: false });
+  });
+  document.addEventListener(PROJECT_UNFOCUS_EVENT, () => paintStaticPicked(false));
+  document.addEventListener(PROJECT_INFO_EVENT, (e) => paintStaticPicked(isQhcStaticName(e.detail)));
+  bindExtraBoundary((m, latlng) => {
+    if (!qhcTilesOn() || getLevel() !== 'qhc10') return null;
+    if (!document.getElementById('chk_qhc10')?.checked) return null;
+    const shape = unionTv();
+    const geom = shape && (shape.geometry || shape);
+    if (!planningLineNear(m, latlng, geom)) return null;
+    return { label: QHC2045.short, open: () => { openCenterBrief(); } };
+  });
   document.addEventListener(PROJECT_UNFOCUS_EVENT, () => syncCoreMask());
   const m = target();
   if (!m) return;
@@ -1657,10 +1745,12 @@ export function initQhc2045Layer() {
   });
   // GT10: ô lá chk_gt10 vẽ canvas. GT25: group head không vẽ — lớp con roads/rails gọi refreshGt25Roads.
   $('chk_gt10')?.addEventListener('change', (e) => {
+    noteTrafficLayer('chk_gt10', !!e.target.checked);
     if (e.target.checked) ensurePlanView();
     setRoads('10');
     syncStages();
   });
+  noteTrafficLayer('chk_gt10', !!$('chk_gt10')?.checked);
   document.querySelectorAll('[data-qhc-rail="10"]').forEach(el => {
     el.addEventListener('change', () => setRoads('10'));
   });
@@ -1695,6 +1785,7 @@ export function initQhc2045Layer() {
     });
   });
   window.addEventListener(LOT_OPACITY_EVENT, restyleLand);
+  window.addEventListener(TRAFFIC_WASH_EVENT, restyleLand);
   window.addEventListener(BASEMAP_EVENT, restyleLand);
   window.addEventListener(PRINT_TT16_DETAIL_EVENT, () => {
     const host = active?.map || map;

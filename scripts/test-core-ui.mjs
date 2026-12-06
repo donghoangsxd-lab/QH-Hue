@@ -124,7 +124,7 @@ assert.doesNotMatch(read('public/js/generalPlanUi.js'), /gp-urban-rate|urbanizat
 assert.match(read('public/js/doThiQd756.js'), /export function urbanizationRateHt2025/);
 assert.match(read('public/js/urbanFocus.js'), /ufb-urban-rate|urbanizationRateHt2025/);
 assert.match(read('public/js/urbanAreaLayer.js'), /Tỷ lệ đô thị hóa \(2025\)|urbanizationRateHt2025/);
-assert.match(read('public/css/style.css'), /ua-sw:first-child:last-of-type/);
+assert.match(css, /ua-sw:first-child:last-of-type\s*\{\s*margin-left:\s*36px;/);
 assert.match(css, /\.ua-badge\s*\{[^}]*translate\(-50%,\s*calc\(-100%\s*-\s*2px\)\)/s);
 assert.match(css, /\.ward-label-icon\s+\.ward-label-text\s*\{[^}]*translate\(-50%,\s*6px\)/s);
 assert.doesNotMatch(admin, /id="chk_urban"/);
@@ -375,8 +375,10 @@ assert.match(read('public/js/chuyenNganh.js'), /Hiện trạng giao thông/);
 assert.match(read('public/js/chuyenNganh.js'), /qhc25GtChildLayers\('quy-hoach'\)/);
 assert.match(read('docs/ui-spec.md'), /data-gt25-canvas|group «Quy hoạch giao thông/);
 assert.match(read('public/js/chuyenNganh.js'), /level === 'qhc25'\) openQhc25Layers/);
-assert.match(read('public/js/chuyenNganh.js'), /const qhc25OpenSectors = new Set\(\[QHC25_SPACE\]\)/);
+assert.match(read('public/js/chuyenNganh.js'), /const qhc25OpenSectors = new Set\(\)/);
+assert.doesNotMatch(read('public/js/chuyenNganh.js'), /qhc25OpenSectors = new Set\(\[QHC25_SPACE\]\)/);
 assert.doesNotMatch(read('public/js/chuyenNganh.js'), /qhc25OpenSectors = new Set\(QHC25_SECTORS/);
+assert.match(read('docs/ui-spec.md'), /fold Không gian và ngành mặc định thu/);
 // Tick ngành QHC 1/25.000 không ép raster; raster độc lập (onById + refresh sau paint).
 assert.match(read('public/js/qhcRasterLayer.js'), /const onById = new Set\(\)/);
 assert.match(read('public/js/qhcRasterLayer.js'), /export function refreshQhcRasterPaint/);
@@ -420,19 +422,23 @@ let dtAt = 0;
 for (const [id, label] of [
   ['all', 'Toàn bộ dự án'],
   ['sangon', 'Sân gôn'],
-  ['dulich_tm', 'Khu du lịch và thương mại'],
+  ['dulich', 'Khu du lịch'],
+  ['thuongmai', 'Dịch vụ thương mại'],
   ['khu_cn', 'Khu công nghiệp'],
   ['cum_cn', 'Cụm công nghiệp'],
-  ['cnc_dien', 'Công nghệ cao và Nhà máy điện'],
+  ['cnc', 'Công nghệ cao'],
+  ['nangluong', 'Công trình năng lượng'],
   ['khu_dt', 'Khu đô thị'],
   ['kdc_nt', 'Khu dân cư nông thôn'],
   ['noxh', 'Nhà ở xã hội'],
   ['chungcu_tm', 'Chung cư thương mại'],
   ['nongnghiep', 'Nông nghiệp'],
-  ['vanhoaxahoi', 'Văn hóa - Y tế - Giáo dục'],
-  ['benxe', 'Bến xe - Cảng biển'],
-  ['baido', 'Bãi đỗ xe'],
+  ['yte', 'Y tế'],
+  ['vanhoa', 'Văn hóa'],
+  ['giaoduc', 'Giáo dục'],
+  ['giaothong', 'Công trình giao thông'],
   ['congvien', 'Công viên'],
+  ['htkt_khac', 'Công trình hạ tầng khác'],
   ['khac', 'Dự án khác'],
   ['dangnghien', 'Đang nghiên cứu']
 ]) {
@@ -443,7 +449,7 @@ for (const [id, label] of [
 }
 assert.match(dtPick, /value="all"[^>]*selected|value="all" selected/);
 assert.match(dauTu, /data-dt-pane="all"/);
-assert.doesNotMatch(dtPick, /value="dvtm"|value="congnghiep"|value="khudothi"|value="nangluong"|data-dt-tab=/);
+assert.doesNotMatch(dtPick, /value="dvtm"|value="congnghiep"|value="khudothi"|value="dulich_tm"|value="cnc_dien"|value="vanhoaxahoi"|value="benxe"|value="baido"|data-dt-tab=/);
 assert.match(dauTu, /id="chk_c14"/);
 assert.match(dauTu, /id="chk_invest"/);
 assert.match(dauTu, /class="dt-invest-check"/);
@@ -460,12 +466,16 @@ assert.match(html, /id="dtMagLabel"/);
 assert.match(dauTu, /id="aptBox"/);
 assert.match(dauTu, /id="aptList"/);
 assert.match(dauTu, /id="investList-sangon"/);
-assert.match(dauTu, /id="investList-dulich_tm"/);
+assert.match(dauTu, /id="investList-dulich"/);
+assert.match(dauTu, /id="investList-thuongmai"/);
+assert.match(dauTu, /id="investList-nangluong"/);
+assert.match(dauTu, /id="investList-giaothong"/);
+assert.match(dauTu, /id="investList-htkt_khac"/);
 assert.match(dauTu, /id="investList-noxh"/);
 assert.match(dauTu, /id="investList-khac"/);
 assert.match(dauTu, /id="investList-dangnghien"/);
 assert.match(dauTu, /data-dt-pane="noxh"/);
-assert.doesNotMatch(dauTu, /id="investList-dvtm"|id="investList-khudothi"|data-dt-pane="dvtm"|data-dt-pane="khudothi"/);
+assert.doesNotMatch(dauTu, /id="investList-dvtm"|id="investList-khudothi"|data-dt-pane="dvtm"|data-dt-pane="khudothi"|data-dt-pane="dulich_tm"|data-dt-pane="cnc_dien"|data-dt-pane="vanhoaxahoi"|data-dt-pane="benxe"|data-dt-pane="baido"/);
 assert.match(html, /id="btnSketchToInvest"/);
 assert.match(html, /id="sketchInvestRow"/);
 assert.match(read('public/js/sketchLayer.js'), /createInvestFromSketch|saveSketchAsInvest/);
@@ -597,6 +607,21 @@ assert.match(read('public/js/catalogTable.js'), /bindCommitSearch\(\$\('catalogS
 assert.doesNotMatch(read('public/js/catalogTable.js'), /catalogSearch'\)\?\.addEventListener\('input'/);
 assert.match(read('docs/ui-spec.md'), /#layerSearch.*chỉ lọc khi Enter|#catalogSearch.*chỉ lọc khi Enter/);
 assert.match(read('public/js/catalogTable.js'), /openCatalogTable|initCatalogTable|qh-so-tay|planRowsFromSoTay/);
+assert.match(read('public/js/catalogTable.js'), /catalog-sheet-edit/);
+assert.match(read('public/js/catalogTable.js'), /data-catalog-sheet-ma/);
+assert.match(read('public/js/catalogTable.js'), /getSoTayCatalog/);
+assert.match(read('public/js/catalogTable.js'), /saveSoTayRow/);
+assert.match(read('public/js/catalogTable.js'), /SHEET_POLL_MS = 90000/);
+assert.match(read('public/js/catalogTable.js'), /commitSheetEdit/);
+assert.match(read('public/js/catalogTableCore.js'), /export function applySoTaySheetRows/);
+assert.match(read('apps-script/Code.gs'), /SOTAY_SHEET_NAME = "SoTayQH"/);
+assert.match(read('apps-script/Code.gs'), /function upsertSoTayRow/);
+assert.match(read('apps-script/Code.gs'), /function getSoTaySheet/);
+assert.match(read('api/gee.js'), /action === 'getSoTayCatalog'/);
+assert.match(read('api/gee.js'), /action === 'saveSoTayRow'/);
+assert.match(read('api/gee.js'), /upsertSoTayRow/);
+assert.match(read('docs/ui-spec.md'), /SoTayQH/);
+assert.match(read('docs/ui-spec.md'), /catalog-sheet-edit/);
 assert.match(read('public/js/catalogTable.js'), /filterLevel = opts\.level != null \? String\(opts\.level\) : ''/);
 assert.doesNotMatch(read('public/js/catalogTable.js'), /catalogTabPlan|catalogTabInvest/);
 assert.match(read('public/css/style.css'), /\.bp-part-head\.catalog-table-head/);
@@ -684,7 +709,7 @@ assert.match(read('public/js/investGroups.js'), /stampNameInvestGroups|investBou
 assert.match(read('docs/ui-spec.md'), /trùng tên|name:…/);
 assert.match(read('public/js/investLayer.js'), /toggleInvestAxisAll|investAxisAllOn/);
 assert.match(read('public/js/chuyenNganh.js'), /toggleInvestAxisAll/);
-assert.match(read('public/js/investClassify.js'), /classifyInvestGroup|dulich_tm|cnc_dien|kdc_nt/);
+assert.match(read('public/js/investClassify.js'), /classifyInvestGroup|thuongmai|nangluong|giaothong|htkt_khac|kdc_nt/);
 assert.match(read('public/js/investClassify.js'), /INVEST_SCALE|parseInvestScaleText|pickInvestScale/);
 assert.doesNotMatch(read('public/js/investClassify.js'), /DVTM_SUBGROUPS|classifyDvtmSub/);
 assert.match(read('public/js/investLayer.js'), /if \(!pack\)/);
@@ -692,7 +717,7 @@ assert.match(read('public/css/style.css'), /\.dt-table/);
 assert.match(read('docs/ui-spec.md'), /dt-table|Không checkbox `data-invest`|_quyMo/);
 assert.match(read('public/js/catalogTableCore.js'), /INVEST_TABLE_COLS|Chỉ tiêu|formatInvestScale/);
 assert.match(read('api/gee.js'), /_quyMo|_quyMoUnit/);
-assert.match(read('docs/ui-spec.md'), /Sân gôn|Khu du lịch và thương mại|Cụm công nghiệp|Công nghệ cao và Nhà máy điện/);
+assert.match(read('docs/ui-spec.md'), /Sân gôn|Khu du lịch|Dịch vụ thương mại|Công trình năng lượng|Công trình giao thông|Công trình hạ tầng khác/);
 assert.match(read('docs/ui-spec.md'), /bảng.*\.dt-table|hàng \*\*Tổng\*\*/);
 assert.doesNotMatch(dauTu, /id="dtPicks"|id="dtScopePick"/);
 assert.doesNotMatch(dauTu, /Dữ liệu hiện trạng/);
@@ -707,15 +732,27 @@ assert.doesNotMatch(read('public/js/legendPanel.js'), /data-xh-mirror="chk_inves
 assert.doesNotMatch(read('public/js/legendPanel.js'), /\['chk_invest'/);
 assert.match(read('public/js/investLayer.js'), /export function investLegendHtml/);
 assert.match(read('public/js/investLayer.js'), /invest-legend-row|invest-legend-drop/);
-assert.match(read('public/js/investLayer.js'), /GROUP_LOOK|dangnghien|dulich_tm/);
+assert.match(read('public/js/investLayer.js'), /GROUP_LOOK|dangnghien|dulich/);
 assert.match(read('public/js/investLayer.js'), /culture|cart|parking|golf|scale\(1\.5\)/);
-assert.match(read('public/js/investLayer.js'), /vanhoaxahoi: \{ icon: 'culture'/);
-assert.match(read('public/js/investLayer.js'), /baido: \{ icon: 'parking'/);
-assert.match(read('public/js/investLayer.js'), /sangon: \{ icon: 'golf'/);
+assert.match(read('public/js/investPinLook.js'), /vanhoa: \{ icon: 'culture'/);
+assert.match(read('public/js/investPinLook.js'), /giaothong: \{ icon: 'road'/);
+assert.match(read('public/js/investPinLook.js'), /yte: \{ icon: 'cross'/);
+assert.match(read('public/js/investLayer.js'), /parking: '<text/);
+assert.match(read('public/js/investPinLook.js'), /sangon: \{ icon: 'golf'/);
 assert.match(read('public/js/investLayer.js'), /font-size="15"[^>]*>P</);
 assert.match(read('public/js/investLayer.js'), /fill="#ef4444"/);
-assert.match(read('public/js/investLayer.js'), /GROUP_ICON_LOCK|Du lịch \(vali\)|Thương mại \(xe đẩy\)/);
+assert.match(read('public/js/investPinLook.js'), /export function groupPinIcon/);
+assert.match(read('public/js/investLayer.js'), /p\.sector\.icon !== groupPinIcon/);
+assert.match(read('public/js/investPinLook.js'), /dulich: \{ icon: 'tour'/);
+assert.match(read('public/js/investPinLook.js'), /thuongmai: \{ icon: 'cart'/);
+assert.doesNotMatch(read('public/js/investLayer.js'), /Du lịch \(vali\)|Thương mại \(xe đẩy\)/);
 assert.doesNotMatch(read('public/js/investLayer.js'), /data-invest-legend-group|applyInvestLegendToggle|DVTM_SUBGROUPS|data-dvtm-fold/);
+assert.match(read('public/js/investLayer.js'), /data-invest-pin/);
+assert.match(read('public/js/investLayer.js'), /pinGroupsOn\.has\(p\.dtGroup\)/);
+assert.match(read('public/js/chuyenNganh.js'), /resetInvestPins/);
+assert.match(read('docs/ui-spec.md'), /Tất cả ghim/);
+assert.match(read('docs/ui-spec.md'), /data-invest-pin/);
+assert.doesNotMatch(read('docs/ui-spec.md'), /không checkbox từng nhóm trong Chú giải/);
 assert.doesNotMatch(read('public/js/legendPanel.js'), /LEGEND_OFF = new Set\(\[[^\]]*dautu/);
 assert.match(read('docs/ui-spec.md'), /F\. Dự án đầu tư/);
 assert.match(read('docs/ui-spec.md'), /Không checkbox «Dự án kêu gọi đầu tư»/);
@@ -736,6 +773,10 @@ assert.doesNotMatch(read('public/js/chuyenNganh.js'), /data-cn-all/);
 assert.match(read('public/js/chuyenNganh.js'), /capNuocLegendHtml/);
 assert.match(read('public/js/capNuocQhc.js'), /data-cnu-zone-on/);
 assert.match(read('public/js/legendPanel.js'), /is-htkt/);
+assert.match(read('public/js/legendPanel.js'), /is-plan-sector/);
+assert.match(read('public/js/legendPanel.js'), /suppressPoints/);
+assert.match(read('public/css/style.css'), /is-plan-sector #legendSector/);
+assert.match(read('docs/ui-spec.md'), /không hiện điểm hạ tầng xã hội của trục D/);
 assert.match(read('public/js/legendPanel.js'), /is-xh/);
 assert.match(html, /id="legendXh"/);
 assert.match(read('public/js/xahoiList.js'), /data-xh-type/);
@@ -851,12 +892,11 @@ assert.match(read('public/js/lotPopup.js'), /formatPlanArea\(p\?\.area, isQhcLot
 assert.match(read('public/js/utils.js'), /export function formatPlanArea/);
 assert.match(read('public/js/utils.js'), /minimumFractionDigits: 2/);
 assert.match(read('public/js/planLandStats.js'), /function renderPieTip/);
-assert.match(read('public/js/planLandStats.js'), /function zoneRow/);
-assert.match(read('public/js/planLandStats.js'), /function groupPartsByType/);
-assert.match(read('public/js/planLandStats.js'), /function groupedMeasureLots/);
+assert.match(read('public/js/planLandStats.js'), /function landUseGroupsHtml/);
+assert.match(read('public/js/planMix.js'), /export function sumLandUses/);
+assert.match(read('public/js/planMix.js'), /export function parcelMixSlices/);
 assert.match(read('public/js/planLandStats.js'), /pls-measure-group/);
-assert.match(read('public/js/planLandStats.js'), /measurePieRes\(res, grouped\.rows\)/);
-assert.match(read('public/js/planLandStats.js'), /sliceAreaText\(g, areaQhc\)/);
+assert.equal((read('public/js/planLandStats.js').match(/landUseGroupsHtml\(slices, res\.area/g) || []).length, 4);
 assert.match(read('public/css/style.css'), /\.pls-measure-group/);
 assert.match(read('docs/ui-spec.md'), /pls-measure-group/);
 assert.match(read('public/css/style.css'), /\.pls-pie-tip[\s\S]{0,280}position:\s*fixed/);
@@ -1011,6 +1051,12 @@ assert.equal(qh756LandName('CKS'), 'Đất sản xuất, kinh doanh phi nông ng
 assert.equal(qh756LandName('zzz'), '');
 assert.doesNotMatch(read('public/js/qh756LandNames.js'), /Không có trong Phụ lục/);
 assert.match(read('public/js/qh756SddLayer.js'), /getLotOpacity\(\)/);
+assert.match(read('public/js/tt16Symbols.js'), /LOT_FILL_FULL = 0\.8/);
+assert.match(read('public/js/tt16Symbols.js'), /LEGEND_FILL_ALPHA = 0\.5/);
+assert.match(read('public/js/tt16Symbols.js'), /tileFor\(key, false, \{ legend: true \}\)/);
+assert.match(read('docs/ui-spec.md'), /LEGEND_FILL_ALPHA/);
+assert.match(read('public/js/tt16Symbols.js'), /lotOpacity = LOT_SLIDER_DEFAULT/);
+assert.match(html, /id="lotOpacity"[^>]*value="50"/);
 assert.doesNotMatch(read('public/js/qh756SddLayer.js'), /fillOpacity: 0\.55/);
 assert.match(css, /\.leaflet-qh756Sdd-pane path\.leaflet-interactive:focus/);
 assert.doesNotMatch(css, /leaflet-qh756SddPane-pane/);
@@ -1039,6 +1085,10 @@ assert.match(read('public/js/qh756SddLayer.js'), /QH756_COLORS\[ma\]/);
 }
 assert.match(css, /\.qh756-sw/);
 assert.match(read('docs/ui-spec.md'), /Tab QH756: danh sách phẳng mã loại đất tỉnh/);
+assert.match(read('docs/ui-spec.md'), /từ mức phóng 15 canvas ghi mã loại đất giữa lô/);
+assert.match(read('public/js/qh756SddLayer.js'), /data\/qh756\/labels\.json/);
+assert.match(read('public/js/qh756SddLayer.js'), /qh756-label-canvas/);
+assert.doesNotMatch(read('public/js/qh756SddLayer.js'), /L\.marker/);
 assert.match(read('public/js/mapEngine.js'), /label: 'Loại đất'/);
 assert.doesNotMatch(read('public/js/mapEngine.js'), /metaRow\('Loại đất'/);
 assert.match(read('public/js/mapEngine.js'), /\/ 10000\).toLocaleString\('vi-VN'/);
@@ -1073,8 +1123,8 @@ assert.match(read('scripts/build-qh756-sdd.mjs'), /build-qh756-sdd/);
 assert.match(read('docs/ui-spec.md'), /QHC 1\/25\.000 hoặc 1\/10\.000/);
 assert.match(read('docs/ui-spec.md'), /không xổ droplist sáu trục/);
 assert.match(read('docs/ui-spec.md'), /Thông tin quy hoạch:/);
-assert.match(read('public/js/planLandStats.js'), /planLotsTable/);
-assert.match(read('public/js/planLandStats.js'), /planLotsGroupedTable|pls-type-group/);
+assert.match(read('public/js/planLandStats.js'), /landUseGroupsHtml/);
+assert.match(read('public/js/planLandStats.js'), /pls-type-group/);
 assert.match(read('public/js/planLandStats.js'), /HSSDĐ/);
 assert.doesNotMatch(read('public/js/planLandStats.js'), /<th>Stt<\/th>/);
 assert.doesNotMatch(read('public/js/planLandStats.js'), /<th>Tỷ lệ<\/th>/);
@@ -1091,8 +1141,8 @@ assert.match(read('public/js/viewFlow.js'), /place && !inspectSync\) openLotsAtV
 assert.match(read('public/js/projectLayer.js'), /invest-plan:not\(\[hidden\]\)/);
 assert.match(read('public/js/investLayer.js'), /ensureDauTuPane\(\)/);
 assert.match(read('public/js/projectLayer.js'), /export function revealLotsCovering/);
-assert.match(read('public/js/planLandStats.js'), /const table = groupByType[\s\S]*pieHtml\(res/);
-assert.match(read('public/js/planLandStats.js'), /place === 'invest'/);
+assert.match(read('public/js/planLandStats.js'), /landUseGroupsHtml\(slices, res\.area, !!opts\.areaQhc\)/);
+assert.match(read('public/js/planMix.js'), /export function parcelMixSlices/);
 assert.match(read('public/js/planLandStats.js'), /pls-mark-hatch/);
 assert.match(read('docs/ui-spec.md'), /hiện lô đất quy hoạch của đồ án giao thửa/);
 assert.match(read('docs/ui-spec.md'), /ô màu \+ ô hatch/);
@@ -1107,7 +1157,8 @@ assert.match(read('public/js/projectLayer.js'), /paintQhpkOverlaps/);
 assert.match(read('public/js/projectLayer.js'), /OUTLINE_FILL = \{ QHC: 0\.2, QHPK: 0\.14, QHCT: 0\.14 \}/);
 assert.match(read('public/js/projectLayer.js'), /#22c55e/);
 assert.match(read('public/js/qhc2045Layer.js'), /WASH_FILL = 0\.2/);
-assert.match(read('public/js/qhpkOverlap.js'), /Thực hiện theo đồ án được phê duyệt sau và có hiệu lực thay thế/);
+assert.match(read('public/js/qhpkOverlap.js'), /Đã được thay thế bởi/);
+assert.match(read('docs/ui-spec.md'), /Vùng chồng ranh QHPK/);
 assert.match(read('public/js/soTayDisplay.js'), /decisionYearForTenQH/);
 assert.match(read('public/js/projectLayer.js'), /decisionYearOfProject/);
 assert.match(read('docs/ui-spec.md'), /plan-info-open/);
@@ -1169,7 +1220,7 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(pl, /OUTLINE_Z = 405/);
   assert.match(pl, /function syncOutlinePointer/);
   assert.match(pl, /outline-lots-open/);
-  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn\)/);
+  assert.match(drawOut, /syncOutlinePointer\(m, lotsDrawn(?:, liftLines)?\)/);
   assert.match(drawOut, /lotsDrawn = !!state\.focusedProject \|\| list\.some\(lotsOpen\)/);
   // Không chỉ tắt PE khi info — phẳng có lô cũng phải tắt (tránh nuốt click lô đồ án 1 sau khi mở 2).
   assert.doesNotMatch(drawOut, /blockOutline = !!state\.focusedProject/);
@@ -1177,12 +1228,30 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   const syncPe = pl.slice(pl.indexOf('function syncOutlinePointer'), pl.indexOf('function lotsOpenOf'));
   assert.match(syncPe, /ensureProjectLotPointer\(m\)/);
   assert.match(read('public/css/style.css'), /leaflet-projectOutline-pane\.outline-lots-open/);
+  assert.match(read('public/css/style.css'), /\.leaflet-projectFocus-pane canvas[\s\S]{0,400}pointer-events:\s*none !important/);
+  assert.match(engine, /const pe = active \? 'auto' : 'none'/);
   // Một bản đồ: vẽ cả HT+QH; chỉ tách phase khi compare HT|QH.
   const redrawLandsFn = engine.slice(engine.indexOf('function redrawLands'), engine.indexOf('function redrawNets'));
   assert.match(redrawLandsFn, /compare \? byPhase\(list, phase\) : list/);
   assert.match(engine, /PROJECT_LOT_PANE|projectLotPane/);
   assert.match(engine, /PROJECT_LOT_Z = 440/);
   assert.match(engine, /export function ensureProjectLotPointer/);
+  assert.match(engine, /function syncProjectLotPointer/);
+  assert.match(engine, /export function setReviewLotActive/);
+  assert.match(engine, /pane: PROJECT_LOT_PANE,\s*renderer: landRenderer\(m\)/);
+  // projectReview phải vẽ chung projectLotPane + bindLotHover và đóng khi thoát info (tránh đồ án 1 kẹt ở overlayPane z 400).
+  const pr = read('public/js/projectReview.js');
+  assert.match(pr, /pane: PROJECT_LOT_PANE,\s*renderer: projectLotRenderer\(m\)/);
+  assert.match(pr, /onEachFeature: \(_feature, layer\) => layer\.on\('click', openLot\)/);
+  // Ranh QHCT z 448 nằm trên lô. Canvas phủ kín nuốt click; SVG chỉ bắt nét.
+  const qhct = read('public/js/qhctLayer.js');
+  assert.match(qhct, /L\.svg\(\{ pane: OUTLINE_PANE \}\)/);
+  assert.doesNotMatch(qhct, /L\.canvas\(\{ pane: OUTLINE_PANE/);
+  assert.match(qhct, /onEachFeature: \(_f, layer\) => \{[\s\S]*layer\.on\('click', openLine\)/);
+  assert.match(read('public/css/style.css'), /leaflet-qhctOutline-pane svg path\.leaflet-interactive \{[\s\S]*pointer-events:\s*stroke !important/);
+  assert.match(pr, /bindLotHover\(shape\)/);
+  assert.match(pr, /setReviewLotActive\(m,/);
+  assert.match(pr, /qh:project-unfocus[\s\S]{0,120}closeProjectView\(\)/);
   const flow = read('public/js/viewFlow.js');
   assert.match(flow, /trySwitchProjectAt\(latlng\)/);
   assert.match(flow, /export function consumeProjectInfoMapClick/);
@@ -1197,7 +1266,16 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(pl, /trySwitchProjectAt\(e\.detail\.latlng\)/);
   const leaveProjectFn = flow.slice(flow.indexOf('function leaveProject'), flow.indexOf('function leaveScopeFocus'));
   assert.match(leaveProjectFn, /exitProjectToBoundary/);
+  assert.match(leaveProjectFn, /keepLayers:\s*true/);
   assert.doesNotMatch(leaveProjectFn, /exitProjectInfo/);
+  assert.match(html, /id="btnClearProject"/);
+  assert.match(html, /class="ufb-x"[^>]*id="btnClearProject"/);
+  assert.match(flow, /function syncProjectClearBtn/);
+  assert.match(flow, /isSearchInput/);
+  assert.match(flow, /type !== 'checkbox'/);
+  assert.match(read('docs/ui-spec.md'), /btnClearProject/);
+  assert.match(read('public/js/projectLayer.js'), /export function focusBoundary/);
+  assert.match(read('public/js/projectLayer.js'), /opts\.keepLayers/);
   // Switch thử trước khi kiểm tra «ngoài» focused (ranh chồng QHPK).
   const leaveFn = flow.slice(flow.indexOf('function leaveScopeFocus'), flow.indexOf('function onProjectExit'));
   assert.match(leaveFn, /trySwitchProjectAt\(latlng\)/);
@@ -1225,9 +1303,40 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(read('public/js/projectCover.js'), /computeProjectCover/);
   assert.match(read('public/js/projectCover.js'), /clearProjectCover/);
   assert.match(read('public/js/projectBrief.js'), /data-brief-cover/);
+  assert.match(read('public/js/projectBrief.js'), /data-check-step/);
+  assert.match(read('public/js/projectBrief.js'), /data-check-all/);
+  assert.match(read('public/js/projectBrief.js'), /Duyệt đồ án theo QCVN/);
+  assert.match(read('public/js/projectChecklistCore.js'), /export const CHECK_STEPS/);
+  assert.match(read('public/js/projectChecklistCore.js'), /export function evaluateStep/);
+  assert.match(read('public/css/style.css'), /\.check-step-btn/);
+  assert.match(read('docs/ui-spec.md'), /Duyệt đồ án theo QCVN/);
   assert.match(read('public/js/projectLayer.js'), /clearProjectCover/);
   assert.match(read('docs/ui-spec.md'), /data-brief-cover|projectCover\.js/);
   assert.match(read('public/css/style.css'), /project-brief-cover/);
+  assert.match(read('public/js/projectReviewCore.js'), /export function coverPatternOf/);
+  assert.match(read('public/js/projectReviewCore.js'), /export function coverPeopleSplit/);
+  assert.match(read('public/js/projectBrief.js'), /Mật độ bình quân/);
+  assert.match(read('public/js/projectBrief.js'), /Dân số chưa được phục vụ/);
+  assert.match(read('public/js/projectReview.js'), />Chưa tiếp cận</);
+  assert.match(read('public/js/projectCover.js'), /coverPatternOf\(lot\.layer/);
+  assert.match(read('public/js/projectCover.js'), /housingCoveredGeom/);
+  assert.match(read('public/js/projectCover.js'), /COVER_Z = 520/);
+  assert.match(read('public/js/projectCover.js'), /fillColor: '#00c853'/);
+  assert.match(read('public/js/projectCover.js'), /fillColor: '#e53935'/);
+  assert.match(read('public/js/projectCover.js'), /fillOpacity: 0\.5/);
+  assert.match(read('public/js/projectCover.js'), /fillOpacity: 0\.9/);
+  assert.match(read('public/js/projectCover.js'), /cover-mode/);
+  assert.match(read('public/js/projectCover.js'), /plan-on/);
+  assert.match(read('public/css/style.css'), /body\.cover-mode \.leaflet-projectLot-pane/);
+  assert.match(read('public/index.html'), /id="coverLegend"/);
+  assert.match(read('public/index.html'), /Trong bán kính phục vụ/);
+  assert.match(read('public/index.html'), /Ngoài bán kính phục vụ/);
+  assert.match(read('docs/ui-spec.md'), /#coverLegend/);
+  assert.match(read('public/js/soTayDisplay.js'), /plannedPopForTenQH/);
+  assert.match(read('public/js/projectReview.js'), /plannedPopForTenQH\(name\)/);
+  assert.match(read('public/js/projectReview.js'), /const pop = projectPopulation\(project\)/);
+  assert.match(read('public/js/projectReview.js'), /qh:cover-focus/);
+  assert.match(read('docs/ui-spec.md'), /score:…/);
 }
 assert.match(read('public/js/urbanFocus.js'), /current && !keepView\) fitFocus/);
 assert.match(read('public/js/chuyenNganh.js'), /keepCamera: !!e\.detail\?\.keepView/);
@@ -1260,6 +1369,9 @@ assert.match(legendJs, /btnDockBase/);
 assert.match(legendJs, /btnDockEnv/);
 assert.match(legendJs, /btnDockCollapse/);
 assert.match(legendJs, /is-collapsed/);
+assert.match(legendJs, /const openDockIfCollapsed = \(\) => \{\s*if \(dock\?\.classList\.contains\('is-collapsed'\)\) setDockCollapsed\(false\);/);
+assert.equal((legendJs.match(/openDockIfCollapsed\(\)/g) || []).length, 3, 'Ba tab đều mở dock khi đang thu');
+assert.match(read('docs/ui-spec.md'), /đang thu gọn \(`is-collapsed`\), bấm Chú giải, Lớp nền hoặc Lớp môi trường mở rộng dock/);
 assert.match(css, /--text-title:\s*#fde68a/);
 assert.match(css, /\.mag-item\.is-current \.layer-main-label\s*\{[^}]*color:\s*var\(--text-title\)/);
 assert.match(css, /\.mag-menu button\s*\{[^}]*color:\s*var\(--text-title\)/);
@@ -1491,6 +1603,13 @@ assert.match(sketch, /pickedItems/);
 assert.match(sketch, /removePicked/);
 assert.match(sketch, /Điều chỉnh/);
 assert.match(sketch, /Xong/);
+assert.match(sketch, /function polygonRing/);
+assert.match(sketch, /Xem phân tích quy hoạch/);
+assert.match(sketch, /openMeasurePlan\(ring/);
+assert.doesNotMatch(sketch, /from '\.\/planClip\.js'|clipPriority\(/);
+assert.match(read('public/js/planLandStats.js'), /clipPriority/);
+assert.match(read('public/js/cadastreLayer.js'), /export function openMeasurePlan/);
+assert.match(read('docs/ui-spec.md'), /Xem phân tích quy hoạch/);
 assert.match(sketch, /createVertexHandles/);
 // Một lớp phủ phiên: mount lên cả map HT và planMap, không gắn một sketchHost cố định theo lúc vẽ.
 assert.match(sketch, /function sketchMaps\(\)/);
@@ -1698,8 +1817,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261202c/);
-assert.match(html, /js\/app\.js\?v=20261202c/);
+assert.match(html, /css\/style\.css\?v=20261206n/);
+assert.match(html, /js\/app\.js\?v=20261206n/);
 
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
@@ -1835,7 +1954,29 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261202c'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261206n'/);
+assert.match(read('public/css/style.css'), /--bottom-h:\s*25vh/);
+assert.doesNotMatch(read('public/css/style.css'), /--bottom-h:\s*max\(20vh,\s*190px\)/);
+assert.match(read('docs/ui-spec.md'), /cao đúng 1\/4 khung nhìn/);
+assert.match(read('public/js/uiComponents.js'), /Thu về 1\/4 màn hình/);
+assert.match(read('public/js/app.js'), /mapArea[\s\S]*invalidateSize/);
+assert.match(read('public/js/overview.js'), /id="ovStats"/);
+assert.match(read('public/js/overview.js'), /Đồ án quy hoạch/);
+assert.match(read('public/js/overview.js'), /QĐ phê duyệt/);
+assert.match(read('public/js/overview.js'), /Quy định quản lý/);
+assert.match(read('public/js/overview.js'), /Thuyết minh/);
+assert.match(read('public/js/overview.js'), /Lớp dữ liệu/);
+assert.match(read('public/js/overview.js'), /Lớp bản đồ nền/);
+assert.match(read('public/js/overview.js'), /cập nhật đến/);
+assert.match(read('public/js/introStats.js'), /applySoTaySheetRows/);
+assert.match(read('public/js/introStats.js'), /getSoTayCatalog/);
+assert.match(read('public/js/introStats.js'), /countDecisionStore/);
+assert.match(read('public/js/introStats.js'), /basemapIds/);
+assert.match(read('public/js/introStats.js'), /getLayers/);
+assert.match(read('public/css/style.css'), /\.ov-stats-grid/);
+assert.match(read('docs/ui-spec.md'), /#ovStats/);
+assert.doesNotMatch(read('public/js/introStats.js'), /doAn:\s*\d{2,}/);
+
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
@@ -1957,7 +2098,29 @@ const beforeTools = html.slice(0, html.indexOf('class="map-toolbar"'));
 assert.doesNotMatch(beforeTools, /id="btnOverview"/);
 const toolbar = html.slice(html.indexOf('class="map-toolbar"'), html.indexOf('id="printPreview"'));
 const toolIds = [...toolbar.matchAll(/id="(btn[^"]+)"/g)].map((m) => m[1]);
-assert.equal(toolIds[0], 'btnOverview');
+assert.equal(toolIds[0], 'btnWhatsNew');
+assert.equal(toolIds[1], 'btnOverview');
+assert.match(html, /id="whatsNewPanel"/);
+assert.match(html, /id="whatsNewDot"/);
+assert.match(html, /id="i-bell"/);
+assert.match(html, /id="whatsNewClose"[^>]*aria-label="Đóng"/);
+assert.match(read('public/js/app.js'), /initWhatsNew\(\)/);
+assert.match(read('public/js/whatsNew.js'), /qhhue_whats_new_seen/);
+assert.match(read('public/data/whats-new.json'), /"id": "qhc10-pmtiles"/);
+assert.match(read('docs/ui-spec.md'), /#btnWhatsNew/);
+assert.match(read('docs/ui-spec.md'), /Không tự mở panel/);
+assert.match(read('docs/ui-spec.md'), /và N cải tiến khác/);
+assert.match(read('docs/ui-spec.md'), /không đè sheet Lớp dữ liệu/);
+assert.match(css, /\.wn-list[\s\S]*scrollbar-width:\s*thin/);
+assert.match(css, /\.wn-list::-webkit-scrollbar\s*\{\s*width:\s*5px/);
+assert.match(css, /\.whats-new-panel\s*\{[^}]*font-size:\s*12\.5px/);
+assert.match(css, /html\.is-phone\.is-landscape \.whats-new-panel\s*\{[^}]*font-size:\s*13px/);
+assert.match(read('AGENTS.md'), /whats-new\.json/);
+assert.match(read('.cursor/rules/modules.mdc'), /whatsNew\.js/);
+assert.ok(toolIds.indexOf('btnZoomWindow') === toolIds.indexOf('btnLocateGPS') + 1, 'nút phóng theo khung đứng sau GPS');
+assert.match(read('docs/ui-spec.md'), /#btnZoomWindow/);
+assert.match(read('public/js/zoomWindow.js'), /zoomToFitBox/);
+assert.match(read('public/js/app.js'), /initZoomWindow\(\[map, planMap\]\)/);
 assert.equal(toolIds.at(-1), 'btnRotateScreen');
 assert.ok(toolIds.indexOf('btnExpandBottomPanel') < toolIds.indexOf('btnRotateScreen'));
 assert.match(html, /id="btnRotateScreen"[^>]*title="Xoay màn hình"/);
@@ -2070,5 +2233,41 @@ assert.match(read('docs/ui-spec.md'), /2A0, 4A0 \(không A4\)/);
 assert.match(read('docs/ui-spec.md'), /chromeScale/);
 assert.match(read('docs/ui-spec.md'), /STROKE_K_CAP/);
 assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
+
+{
+  const tt16 = await import('../public/js/tt16Symbols.js');
+  const dvo = tt16.TT16_STYLES[tt16.landPatternKey('HT_DAT_DD_Donvio')].color;
+  const htk = tt16.TT16_STYLES[tt16.landPatternKey('Hạ tầng kỹ thuật khác ngoài đô thị')].color;
+  ['Phát triển dân cư đô thị', 'Đất dân cư đô thị hiện trạng'].forEach(n => {
+    assert.equal(tt16.TT16_STYLES[tt16.landPatternKey(n)].color, dvo, n);
+    assert.equal(tt16.landPatternKey(n), tt16.landPatternKey('HT_DAT_DD_Donvio'), n);
+    assert.equal(tt16.landAliasName(n), n);
+  });
+  const port = 'Xây dựng cảng Chân Mây và hậu cần cảng';
+  assert.equal(tt16.TT16_STYLES[tt16.landPatternKey(port)].color, htk);
+  assert.equal(tt16.landAliasName(port), port);
+  const aliasTo = {
+    'Đất cảng chân mây và hậu cần cảng': 'HTK', 'Đất cơ sở hạ tầng': 'HTK', 'Đất công trình bưu chính viễn thông': 'HTK',
+    'Đất sản xuất kinh doanh': '9-TM', 'Đất trồng trọt': 'NN', 'Đất trồng trọt khác': 'NN', 'Đất hoa màu': 'NN',
+    'Đất rừng': 'RSX', 'Đất lâm nghiệp': 'RSX', 'Nước mặt': 'HO'
+  };
+  Object.entries(aliasTo).forEach(([n, k]) => {
+    assert.equal(tt16.landPatternKey(n), k, n);
+    assert.equal(tt16.landAliasName(n), n, n);
+  });
+  assert.equal(tt16.landPatternKey('Đất khác'), '');
+  assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
+  ['mapEngine.js', 'projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /landAliasName/, f));
+  assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
+}
+
+// Dashboard thống kê quy hoạch (#planDashModal): nút mở ở bảng B (trước flip) và Giới thiệu, giữ nguyên thứ tự nút lõi.
+{
+  assert.match(html, /id="btnOpenPlanDashboard"/);
+  assert.match(html, /id="planDashModal"/);
+  assert.ok(html.indexOf('id="btnOpenPlanDashboard"') < html.indexOf('id="btnCatalogFlipChart"'));
+  assert.match(read('public/js/overview.js'), /id="btnOverviewPlanDashboard"/);
+  assert.match(read('docs/ui-spec.md'), /planDashModal|btnOpenPlanDashboard|Dashboard thống kê quy hoạch/);
+}
 
 console.log('core ui ok');

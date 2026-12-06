@@ -1,3 +1,4 @@
+import { syncDataLoadFrame } from './dataLoadNotice.js';
 import { state, bumpDataVersion, BUFFER_COLORS, BUFFER_KEYS, ICON_GROUP_KEYS, infraLabels, isNetworkType, ntKindOf, NT_KIND_LABELS, parkTierOf } from './state.js';
 import { applyTouchGroups, setTouchAlias } from './touchGroups.js';
 import { geeApi, infraListUrl, markDataWritten } from './api.js';
@@ -49,6 +50,8 @@ import {
   initPlanMap, planMap, planLayers, renderPlanBoundaries, toggleSplit, setSplit, isSplitOn,
   getViewMode, getSplitKind, onViewChange, setViewMode, toggleViewMode, setSplitKind, isCompareOn
 } from './planMap.js';
+import { initZoomWindow, consumeZoomWindowClick } from './zoomWindow.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, setStatusContent, showToast, announceTool, announceFloat, FLOAT_OPEN_EVENT, TOOL_START_EVENT, RIGHT_TAB_EVENT, WARD_PICK_EVENT } from './utils.js';
 import { initViewFlow, wardFromMapClick, detailClickLocked, consumeDothiMapClick, consumeProjectInfoMapClick } from './viewFlow.js';
 import { initMapLevel, getLevel, setLevel, DEFAULT_LEVEL } from './mapLevel.js';
@@ -84,6 +87,7 @@ import { initView3d } from './view3dPanel.js';
 import { initPopEdits, handlePopDrawClick } from './popEdits.js';
 import { initRoadNetworkLayer } from './roadNetworkLayer.js';
 import { initCadastreLayer } from './cadastreLayer.js';
+import { initQhpkTileLayer } from './qhpkTileLayer.js';
 import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
@@ -103,6 +107,7 @@ import { initTreeLayer } from './treeLayer.js';
 import { initOsmOpen } from './osmOpen.js';
 import { initSketchLayer, handleSketchClick, consumeSketchMapClick } from './sketchLayer.js';
 import { initFaqPanel } from './faqPanel.js';
+import { initWhatsNew } from './whatsNew.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
 import { initMobileShell } from './mobileShell.js';
@@ -406,12 +411,12 @@ function initMapTitle() {
     document.documentElement.classList.toggle('title-dismissed', off);
     const launch = document.getElementById('btnOverview');
     if (launch) launch.hidden = false;
-    if (off) {
-      document.documentElement.style.setProperty('--title-h', '8px');
-      return;
+    if (off) document.documentElement.style.setProperty('--title-h', '8px');
+    else {
+      const h = root.offsetHeight;
+      if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
     }
-    const h = root.offsetHeight;
-    if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
+    syncDataLoadFrame();
   };
   const text = document.getElementById('mapTitleText');
   const flip = document.getElementById('btnFlipView');
@@ -593,16 +598,21 @@ function bindPhoneBottomSwipe() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initWhatsNew();
   initGoogleSignIn();
   const map = initMap();
 
-  const mapEl = document.getElementById('map');
-  if (mapEl && window.ResizeObserver) {
-    new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(mapEl);
+  const mapArea = document.getElementById('mapArea');
+  if (mapArea && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      map?.invalidateSize({ pan: false });
+      planMap?.invalidateSize({ pan: false });
+    }).observe(mapArea);
   }
 
   // Mở trang: panel phải và panel dưới ẩn sẵn (class trên <body>), bản đồ toàn TP
   initPlanMap(map, layers);
+  initZoomWindow([map, planMap]);
   if (!hasSharedCamera()) centerOnCity();
   initBottomPanelEvents();
   initViewFlow();
@@ -637,6 +647,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initReviewQueue();
   initRoadNetworkLayer();
   initCadastreLayer();
+  initQhpkTileLayer();
   initGbaLayer();
   initLotBuildup();
   initLotOver();
@@ -707,6 +718,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const handleMapClick = async (e, targetMap) => {
+    if (consumeZoomWindowClick()) return;
+    if (isMapDragClick()) return;
     if (consumeSketchMapClick(e)) return;
     if (consumeMeasureMapClick(e)) return;
     // Vẽ tuyến / vùng dân cư chỉ có trên bản đồ hiện trạng. Phác thảo ghi lên bản đồ đang xem.
@@ -1560,20 +1573,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!hasSharedCamera()) centerOnCity({ animate: false });
 
   // ---------- Nạp dữ liệu ban đầu ----------
-  const progressBar = document.getElementById('progressBar');
-  const progressPercent = document.getElementById('progressPercent');
-  const progressLabel = document.getElementById('progressLabel');
-  const progressRow = document.querySelector('.rp-progress');
-  const setProgress = (pct, label) => {
-    if (progressBar) progressBar.style.width = `${pct}%`;
-    if (progressPercent) progressPercent.textContent = `${pct}%`;
-    if (progressLabel && label) progressLabel.textContent = label;
-    setBootProgress(pct);
-  };
+  const setProgress = (pct) => { setBootProgress(pct); };
   const swSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (swSecure && 'serviceWorker' in navigator) {
     Promise.resolve(window.__qhSwReady).then(() => navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })).catch(() => {});
   }
+  const netDot = document.createElement('div');
+  netDot.id = 'netOffline';
+  netDot.title = 'Đang ngoại tuyến';
+  netDot.setAttribute('aria-hidden', 'true');
+  netDot.hidden = navigator.onLine !== false;
+  document.body.appendChild(netDot);
+  const syncNetDot = () => { netDot.hidden = navigator.onLine !== false; };
+  window.addEventListener('online', syncNetDot);
+  window.addEventListener('offline', syncNetDot);
   // 3 mốc xong theo thứ tự bất kỳ: lớp phủ đô thị (chờ ranh 40 phường xã), công trình, độ phủ (chờ công trình)
   const STEP_LABEL = { urban: 'Đang dựng lớp phủ đô thị', infra: 'Đang tải công trình', heat: 'Đang tính độ phủ' };
   const pending = new Set(Object.keys(STEP_LABEL));
@@ -1597,11 +1610,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     statsReady.catch(() => {});
     if (document.getElementById('chk_pop')?.checked) ensurePopulationLayer();
 
+    // Danh mục đồ án không phụ thuộc danh sách công trình: API công trình lỗi vẫn liệt kê QHC.
+    loadCadParcels();
     await loadInfraData();
     stepDone('infra');
     renderGroupedPoints();
     document.dispatchEvent(new CustomEvent('infra:ready'));
-    loadCadParcels();
     const heatReady = refreshHeatmapOnly();
 
     Promise.all([statsReady, boundaryReady])
@@ -1636,13 +1650,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await heatReady;
     stepDone('heat');
-    setTimeout(() => {
-      if (progressRow) progressRow.style.display = 'none';
-    }, 600);
   } catch (err) {
     console.error("Lỗi khởi tạo dữ liệu bản đồ:", err);
     showToast('Không nạp được dữ liệu bản đồ. Vui lòng tải lại trang.', 'error');
     setBootProgress(100);
-    if (progressRow) progressRow.style.display = 'none';
   }
 });

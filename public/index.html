@@ -2,12 +2,6 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <script>
-    try {
-      if (localStorage.getItem('qhhue_boot_seen') === '1') document.documentElement.classList.add('boot-seen');
-      else document.documentElement.classList.add('show-boot-notice');
-    } catch (e) { document.documentElement.classList.add('show-boot-notice'); }
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
@@ -45,8 +39,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261202c">
+  <link rel="stylesheet" href="css/style.css?v=20261206n">
 </head>
+
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -59,6 +54,7 @@
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.3 6.4C3.6 8.2 2 12 2 12s3.6 7 10 7a9.4 9.4 0 0 0 5.2-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-zoom-window" viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><circle cx="11" cy="11" r="3.2"/><path d="m13.4 13.4 2.2 2.2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
     <symbol id="i-area" viewBox="0 0 24 24"><path d="M5 19 3.5 8.5 12 3.5l8.5 5L19 19z" fill="currentColor" fill-opacity=".2"/><circle cx="5" cy="19" r="1.4" fill="currentColor"/><circle cx="19" cy="19" r="1.4" fill="currentColor"/><circle cx="12" cy="3.5" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7.5 12.5 2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></symbol>
@@ -115,6 +111,7 @@
     <symbol id="i-split-offset" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="7.5" cy="12" r="1.7" fill="currentColor"/><circle cx="16.5" cy="12" r="1.7" fill="currentColor"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 2 7 2 9H4c0-2 2-2 2-9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.2v.1"/></symbol>
     <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
@@ -155,6 +152,7 @@
   <!-- VÙNG BẢN ĐỒ (co giãn theo panel phải và panel dưới) -->
   <div id="mapArea">
     <div id="map"></div>
+    <button type="button" class="ufb-x" id="btnClearProject" hidden title="Bỏ chọn đồ án (Esc)" aria-label="Bỏ chọn đồ án"><svg class="ico"><use href="#i-close"/></svg></button>
 
     <!-- BẢN ĐỒ QUY HOẠCH (NỬA PHẢI, CẮT THEO THANH TRƯỢT SO SÁNH) -->
     <div id="mapPlan"></div>
@@ -179,7 +177,6 @@
         <p class="map-intro-kicker">Sở Xây dựng thành phố Huế</p>
         <h1 class="map-title-text" id="mapTitleText">BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ</h1>
         <p class="map-intro-line">Trang thông tin phục vụ quản lý quy hoạch và hạ tầng đô thị.</p>
-        <p class="map-title-notice" id="mapTitleNotice">Lần tải đầu có thể mất 30–60 giây.</p>
       </div>
       <div class="map-title-actions">
         <button type="button" class="map-title-x" id="btnTitleDismiss" title="Ẩn tiêu đề" aria-label="Ẩn tiêu đề"><svg class="ico"><use href="#i-close"/></svg></button>
@@ -188,15 +185,23 @@
         <button type="button" class="map-title-seg" data-split-kind="same" role="radio" aria-checked="true" title="Đồng tâm: chồng lớp cùng tọa độ, kéo thanh trượt để xem thay đổi"><svg class="ico"><use href="#i-split-same"/></svg>Đồng tâm</button>
         <button type="button" class="map-title-seg" data-split-kind="offset" role="radio" aria-checked="false" title="Lệch tâm: hai nửa màn hình cạnh nhau, cùng tâm địa lý; kéo và phóng đồng bộ"><svg class="ico"><use href="#i-split-offset"/></svg>Lệch tâm</button>
       </div>
-      <div class="map-title-progress done" id="titleProgress" role="progressbar" aria-hidden="true" aria-label="Tiến độ tải bản đồ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <p class="esc-hint" id="escHint" hidden>Bấm ESC để thoát</p>
     </header>
+
+    <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
+      <div class="data-load-line">
+        <p id="dataLoadText">Tải dữ liệu quy hoạch lần đầu…</p>
+        <span id="dataLoadPct">0%</span>
+      </div>
+      <div class="data-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải dữ liệu"><i></i></div>
+    </div>
 
     <!-- Chip tắt nhanh lớp trục / tab con khác đang còn trên bản đồ (A…F hoặc B.2…; không đổi trục đang chọn). -->
     <div class="axis-foreign-strip" id="axisForeignStrip" hidden role="toolbar" aria-label="Tắt lớp trục hoặc tab khác đang mở"></div>
 
-    <!-- THANH CÔNG CỤ: desktop cột phải, điện thoại cột trái. Giới thiệu là ô đầu, không nút nổi riêng. -->
+    <!-- THANH CÔNG CỤ: cột phải. Chuông Có gì mới là ô đầu; Giới thiệu ngay dưới. Không nút nổi riêng. -->
     <div class="map-toolbar" role="toolbar" aria-label="Công cụ bản đồ" aria-orientation="vertical">
+      <button type="button" class="ui-btn-format wn-launch" id="btnWhatsNew" title="Có gì mới" aria-label="Có gì mới" aria-haspopup="dialog" aria-expanded="false" aria-controls="whatsNewPanel"><svg class="ico"><use href="#i-bell"/></svg><span class="wn-dot" id="whatsNewDot" hidden></span></button>
       <div class="tb-scroll">
       <button type="button" class="ui-btn-format ov-launch" id="btnOverview" title="Giới thiệu tổng quan: mục đích trang web, các nhóm tính năng chính và hướng dẫn sử dụng" aria-label="Giới thiệu" aria-haspopup="dialog" aria-expanded="false"><svg class="ico"><use href="#i-overview"/></svg><span class="ov-launch-text">Giới thiệu</span></button>
       <button type="button" class="ui-btn-format review-launch" id="btnReviewOpen" title="Thẩm định đồ án: cân đối đất theo QCVN, hoặc kiểm tra hồ sơ GIS theo Phụ lục II Thông tư 16/2025" aria-label="Thẩm định đồ án quy hoạch" aria-pressed="false" aria-controls="reviewPanel"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -326,6 +331,7 @@
       </div>
       <button type="button" class="ui-btn-format" id="btnAuth" title="Đăng nhập quản trị" aria-label="Đăng nhập quản trị"><svg class="ico"><use href="#i-key"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnLocateGPS" title="Định vị vị trí GPS của bạn" aria-label="Định vị GPS"><svg class="ico"><use href="#i-locate"/></svg></button>
+      <button type="button" class="ui-btn-format" id="btnZoomWindow" title="Phóng theo khung. Kéo một hình chữ nhật trên bản đồ; bản đồ phóng vừa khung đó (mức phóng lẻ, không nhảy cả cấp). Esc, chuột phải hoặc bấm lại để hủy" aria-label="Phóng theo khung" aria-pressed="false"><svg class="ico"><use href="#i-zoom-window"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnPropose" title="Đề xuất điểm mới hoặc nhập dữ liệu" aria-label="Đề xuất" aria-pressed="false" aria-controls="tabAdd"><svg class="ico"><use href="#i-plus"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnPrintA3" title="Xuất bản đồ PDF (A3, A2, A1, A0). Mở khung xem trước để kéo bản đồ vào đúng vùng in" aria-label="Xuất bản đồ" aria-pressed="false"><svg class="ico"><use href="#i-printer"/></svg></button>
       <button type="button" class="ui-btn-format" id="btnShareView" title="Chép link khung nhìn hiện tại (vị trí, mức phóng, lớp đang bật, đồ án đang mở) để gửi người khác. Link tự mang trạng thái, không lưu trên máy chủ" aria-label="Chép link khung nhìn"><svg class="ico"><use href="#i-link"/></svg></button>
@@ -466,6 +472,14 @@
       </div>
       <button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen" title="Xoay màn hình" aria-label="Xoay màn hình" aria-pressed="false"><svg class="ico"><use href="#i-rotate"/></svg></button>
     </div>
+    <div class="whats-new-panel" id="whatsNewPanel" role="dialog" aria-labelledby="whatsNewTitle" hidden>
+      <div class="wn-head">
+        <h2 id="whatsNewTitle">Có gì mới</h2>
+        <button type="button" class="wn-close" id="whatsNewClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="wn-list" id="whatsNewList"></div>
+      <p class="wn-more" id="whatsNewMore" hidden></p>
+    </div>
 
     <!-- KHUNG XEM TRƯỚC KHI IN (printLayout.js): kéo bản đồ vào khung, chọn khổ A3 → 4A0 -->
     <div class="print-preview" id="printPreview" hidden>
@@ -537,12 +551,6 @@
   <aside class="right-panel" id="rightPanel">
     <button type="button" class="rp-sheet-handle" id="btnSheetHandle" aria-label="Kéo xuống hoặc bấm để đóng bảng"></button>
 
-    <div class="rp-progress" role="status" aria-live="polite" title="Tiến độ nạp dữ liệu lúc mở bản đồ; xong thì tự ẩn">
-      <span class="rp-progress-label" id="progressLabel">Đang nạp dữ liệu</span>
-      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
-      <span id="progressPercent">0%</span>
-    </div>
-
     <div class="rp-body">
       <!-- TAB: LỚP DỮ LIỆU -->
       <div class="tab-body" id="tabLayers">
@@ -594,19 +602,23 @@
             <select id="dtGroupPick" class="qh-level-select" data-dt-group-pick aria-label="Nhóm dự án" hidden>
               <option value="all" selected>Toàn bộ dự án</option>
               <option value="sangon">Sân gôn</option>
-              <option value="dulich_tm">Khu du lịch và thương mại</option>
+              <option value="dulich">Khu du lịch</option>
+              <option value="thuongmai">Dịch vụ thương mại</option>
               <option value="khu_cn">Khu công nghiệp</option>
               <option value="cum_cn">Cụm công nghiệp</option>
-              <option value="cnc_dien">Công nghệ cao và Nhà máy điện</option>
+              <option value="cnc">Công nghệ cao</option>
+              <option value="nangluong">Công trình năng lượng</option>
               <option value="khu_dt">Khu đô thị</option>
               <option value="kdc_nt">Khu dân cư nông thôn</option>
               <option value="noxh">Nhà ở xã hội</option>
               <option value="chungcu_tm">Chung cư thương mại</option>
               <option value="nongnghiep">Nông nghiệp</option>
-              <option value="vanhoaxahoi">Văn hóa - Y tế - Giáo dục</option>
-              <option value="benxe">Bến xe - Cảng biển</option>
-              <option value="baido">Bãi đỗ xe</option>
+              <option value="yte">Y tế</option>
+              <option value="vanhoa">Văn hóa</option>
+              <option value="giaoduc">Giáo dục</option>
+              <option value="giaothong">Công trình giao thông</option>
               <option value="congvien">Công viên</option>
+              <option value="htkt_khac">Công trình hạ tầng khác</option>
               <option value="khac">Dự án khác</option>
               <option value="dangnghien">Đang nghiên cứu</option>
             </select>
@@ -701,7 +713,7 @@
                 </button>
                 <div class="project-map-group-body">
                   <div id="qhcRasterSlot25Qh" class="qhc-raster-slot" hidden></div>
-                  <!-- park: sơ đồ không gian mount vào hàng đầu #qhc25HtktQh (cùng cấp ngành HTKT, mặc định bật) -->
+                  <!-- park: sơ đồ không gian mount vào hàng đầu #qhc25HtktQh (cùng cấp ngành HTKT; #chk_qhc25 mặc định bật, fold thu) -->
                   <div id="qhc25SpacePark" hidden>
                     <label class="qhc25-space-label" title="Quy hoạch chung đô thị Thừa Thiên Huế đến năm 2045, tầm nhìn đến năm 2065 (đang điều chỉnh): sơ đồ tổ chức không gian, kiến trúc cảnh quan tỷ lệ 1/25.000 — khu vực phát triển, mặt nước, cây xanh, ranh giới khu vực. Bấm một vùng để xem chức năng">
                       <input type="checkbox" id="chk_qhc25" data-qhc-child="25">
@@ -728,7 +740,7 @@
           <div class="plan-static" data-plan-static="QHC">
             <div class="project-row" id="qhc10Row">
               <label class="project-name" title="Bật cả quy hoạch sử dụng đất và quy hoạch giao thông khu vực trung tâm tỷ lệ 1/10.000. Mở mũi tên để bật từng lớp.">
-                <input type="checkbox" id="chk_qhc10head" data-qhc-head="10"><span>QHC đô thị TTHuế 2045 <small class="layer-hint" id="qhc10Hint">(Trung tâm)</small></span></label>
+                <input type="checkbox" id="chk_qhc10head" data-qhc-head="10"><span data-qhc-center-fly>QHC đô thị TTHuế 2045 <small class="layer-hint" id="qhc10Hint">(Trung tâm)</small></span></label>
               <span class="project-tools">
                 <button type="button" class="project-btn project-expand" data-qhc-expand="10" aria-expanded="false" aria-controls="qhc10Layers" title="Xem các lớp dữ liệu" aria-label="Các lớp dữ liệu"><svg class="ico"><use href="#i-chev-down"/></svg></button>
                 <button type="button" class="project-btn" data-qhc-info="10" title="Thông tin chi tiết đồ án ở bảng brief và bảng cơ cấu / QCVN 01:2026 ở panel dưới" aria-label="Thông tin đồ án"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -845,10 +857,12 @@
                 <div id="dtList" class="project-list">
                   <div data-dt-pane="all"><div id="investList-all" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="sangon" hidden><div id="investList-sangon" class="project-list invest-tab-list"></div></div>
-                  <div data-dt-pane="dulich_tm" hidden><div id="investList-dulich_tm" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="dulich" hidden><div id="investList-dulich" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="thuongmai" hidden><div id="investList-thuongmai" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="khu_cn" hidden><div id="investList-khu_cn" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="cum_cn" hidden><div id="investList-cum_cn" class="project-list invest-tab-list"></div></div>
-                  <div data-dt-pane="cnc_dien" hidden><div id="investList-cnc_dien" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="cnc" hidden><div id="investList-cnc" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="nangluong" hidden><div id="investList-nangluong" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="khu_dt" hidden><div id="investList-khu_dt" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="kdc_nt" hidden><div id="investList-kdc_nt" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="noxh" hidden>
@@ -875,10 +889,12 @@
                   </div>
                   <div data-dt-pane="chungcu_tm" hidden><div id="investList-chungcu_tm" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="nongnghiep" hidden><div id="investList-nongnghiep" class="project-list invest-tab-list"></div></div>
-                  <div data-dt-pane="vanhoaxahoi" hidden><div id="investList-vanhoaxahoi" class="project-list invest-tab-list"></div></div>
-                  <div data-dt-pane="benxe" hidden><div id="investList-benxe" class="project-list invest-tab-list"></div></div>
-                  <div data-dt-pane="baido" hidden><div id="investList-baido" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="yte" hidden><div id="investList-yte" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="vanhoa" hidden><div id="investList-vanhoa" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="giaoduc" hidden><div id="investList-giaoduc" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="giaothong" hidden><div id="investList-giaothong" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="congvien" hidden><div id="investList-congvien" class="project-list invest-tab-list"></div></div>
+                  <div data-dt-pane="htkt_khac" hidden><div id="investList-htkt_khac" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="khac" hidden><div id="investList-khac" class="project-list invest-tab-list"></div></div>
                   <div data-dt-pane="dangnghien" hidden><div id="investList-dangnghien" class="project-list invest-tab-list"></div></div>
                 </div>
@@ -957,6 +973,11 @@
             <input type="search" id="legendSearch" class="project-search" placeholder="Tìm loại đất, tên layer CAD..." aria-label="Tìm ký hiệu sử dụng đất">
             <button type="button" class="layer-eye-btn" id="btnLegendFold" aria-pressed="false" title="Thu gọn mọi nhóm" aria-label="Thu gọn / mở mọi nhóm ký hiệu"><svg class="ico"><use href="#i-chevs-down"/></svg></button>
             </div>
+            <div id="coverLegend" class="cover-legend" hidden>
+              <div class="legend-sub" id="coverLegendTitle">Độ phủ trên đất ở</div>
+              <div class="tt16-row"><i class="cover-swatch is-in"></i><span>Trong bán kính phục vụ</span></div>
+              <div class="tt16-row"><i class="cover-swatch is-out"></i><span>Ngoài bán kính phục vụ</span></div>
+            </div>
             <div class="tt16-legend" id="parcelLegend"></div>
             <div class="tt16-legend road-net" id="roadNet25" data-legend-pane="QHC25" hidden></div>
             <div class="tt16-legend road-net" id="roadNet10" data-legend-pane="QHC" hidden></div>
@@ -1026,9 +1047,9 @@
           </div>
         </div>
         <div class="layer-row lot-opacity-row">
-          <label for="lotOpacity" title="Độ trong suốt phần tô màu / hoa văn của mọi lô đất và lô công trình (hiện trạng, quy hoạch, thẩm định). Viền lô giữ nguyên; kéo về 0% chỉ còn viền. Trên trục A: điều khiển nền tô phân loại đô thị / phường·xã."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Độ trong suốt</label>
-          <input type="range" id="lotOpacity" class="opacity-slider" min="0" max="100" step="5" value="100" aria-label="Độ trong suốt">
-          <button type="button" class="lot-opacity-value" id="lotOpacityValue" title="Bấm để trả về mặc định (100%)">100%</button>
+          <label for="lotOpacity" title="Độ trong suốt phần tô lô quy hoạch. 100% = alpha 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn cùng tỉ lệ. QH 756: 100% = tô đặc. Trên trục A: nền phân loại đô thị / phường·xã."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Độ trong suốt</label>
+          <input type="range" id="lotOpacity" class="opacity-slider" min="0" max="100" step="5" value="50" aria-label="Độ trong suốt">
+          <button type="button" class="lot-opacity-value" id="lotOpacityValue" title="Bấm để trả về mặc định của lớp đang mở">50%</button>
         </div>
         </div>
       </div>
@@ -1699,7 +1720,7 @@
       
   <button type="button" class="legend-chip" id="legendChip" hidden>Chú giải</button>
 
-  <!-- PANEL TỔNG HỢP PHÍA DƯỚI (1/5 MÀN HÌNH, CÓ THỂ PHÓNG TO TOÀN MÀN HÌNH) -->
+  <!-- PANEL TỔNG HỢP PHÍA DƯỚI (1/4 MÀN HÌNH, CÓ THỂ PHÓNG TO TOÀN MÀN HÌNH) -->
   <section class="bottom-panel" id="bottomPanel">
     <button type="button" class="bp-phone-grab" id="btnBottomGrab" aria-label="Kéo xuống để thu gọn bảng"></button>
     <div class="bp-phone-pager" id="bpPhonePager">
@@ -1721,7 +1742,10 @@
             <select id="catalogFilter" class="catalog-filter" aria-label="Lọc theo cấp"></select>
             <select id="catalogStatusFilter" class="catalog-filter" aria-label="Lọc theo trạng thái" hidden></select>
             <select id="catalogWardFilter" class="catalog-filter" aria-label="Lọc theo phường xã" hidden></select>
+            <select id="catalogYearFrom" class="catalog-filter catalog-filter-year" aria-label="Từ năm phê duyệt" hidden></select>
+            <select id="catalogYearTo" class="catalog-filter catalog-filter-year" aria-label="Đến năm phê duyệt" hidden></select>
             <span class="catalog-count" id="catalogCount" aria-live="polite"></span>
+            <div class="catalog-query-stat" id="catalogQueryStat" aria-live="polite" hidden></div>
             <div class="catalog-chart-summary" id="catalogChartSummary" hidden></div>
           </div>
           <div class="catalog-toolbar-actions" data-html2canvas-ignore="true">
@@ -1730,6 +1754,7 @@
               <span class="catalog-ward-leg catalog-ward-leg-qhpk">QHPK</span>
               <span class="catalog-ward-leg catalog-ward-leg-qhct">QHCT</span>
             </div>
+            <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê quy hoạch" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogFlipChart" title="Xem biểu đồ theo phường / xã" aria-label="Xem biểu đồ theo phường / xã" hidden><svg class="ico"><use href="#i-flip"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogAdd" title="Thêm đồ án / điều chỉnh cục bộ" aria-label="Thêm đồ án / điều chỉnh cục bộ" hidden><svg class="ico"><use href="#i-plus"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogExportCsv" title="Xuất CSV" aria-label="Xuất CSV"><svg class="ico"><use href="#i-file"/></svg></button>
@@ -2055,6 +2080,250 @@
     <div id="authMsg" class="auth-msg auth-msg-strong" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- Dashboard thống kê quy hoạch toàn TP. Huế (Trục B + liên kết A/C/D/F) -->
+  <div id="planDashModal" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="planDashTitle" hidden>
+    <div class="pd-shell">
+      <header class="pd-head">
+        <div class="pd-head-top">
+          <div class="pd-head-title">
+            <span class="pd-badge">SỞ XÂY DỰNG</span>
+            <h2 id="planDashTitle">DASHBOARD THỐNG KÊ QUY HOẠCH HUẾ</h2>
+            <span class="pd-meta" id="pdSourceMeta">Đang tải…</span>
+          </div>
+          <nav class="pd-tabs" id="pdTabs" role="tablist" aria-label="Phân khu Dashboard">
+            <button type="button" class="pd-tab is-on" role="tab" aria-selected="true" data-pd-tab="progress">1. Tiến độ &amp; Pháp lý</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="spatial">2. Địa bàn &amp; Đất đai</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="quality">3. GIS &amp; Quy chuẩn</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="invest">4. Dự án đầu tư (F)</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="all">Tất cả</button>
+          </nav>
+          <div class="pd-head-actions">
+            <button type="button" class="pd-btn" id="pdBtnReset" title="Đặt lại toàn bộ bộ lọc">Đặt lại</button>
+            <button type="button" class="pd-btn" id="pdBtnCsv" title="Xuất báo cáo tóm tắt ra tệp CSV"><svg class="ico"><use href="#i-file"/></svg><span>CSV</span></button>
+            <button type="button" class="pd-btn" id="pdBtnPrint" title="In hoặc lưu PDF báo cáo"><svg class="ico"><use href="#i-printer"/></svg><span>In</span></button>
+            <button type="button" class="pd-btn pd-btn-close" id="pdBtnClose" title="Đóng Dashboard (Esc)" aria-label="Đóng Dashboard"><svg class="ico"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+        <div class="pd-filters" id="pdFilters" aria-label="Bộ lọc toàn cục Dashboard">
+          <select id="pdFilterValidity" aria-label="Hiệu lực quy hoạch" title="Hiệu lực quy hoạch">
+            <option value="active">Đang hiệu lực</option>
+            <option value="expired">Hết hiệu lực</option>
+            <option value="all">Mọi hiệu lực</option>
+          </select>
+          <select id="pdFilterWard" class="pd-sel-ward" aria-label="Địa bàn phường xã" title="Địa bàn phường / xã">
+            <option value="">Toàn TP (40 ĐVHC)</option>
+          </select>
+          <select id="pdFilterYearFrom" class="pd-sel-yr" aria-label="Từ năm" title="Từ năm phê duyệt"><option value="">Từ năm</option></select>
+          <select id="pdFilterYearTo" class="pd-sel-yr" aria-label="Đến năm" title="Đến năm phê duyệt"><option value="">Đến năm</option></select>
+          <select id="pdFilterLevel" aria-label="Cấp quy hoạch" title="Cấp quy hoạch">
+            <option value="">Tất cả cấp</option>
+            <option value="QHC">QHC (1/10K–25K)</option>
+            <option value="QHPK">QHPK (1/2.000)</option>
+            <option value="QHCT">QHCT (1/500)</option>
+          </select>
+          <select id="pdFilterLoai" aria-label="Loại quy hoạch" title="Loại quy hoạch">
+            <option value="">Tất cả loại</option>
+            <option value="Đô thị">Đô thị</option>
+            <option value="Khu chức năng">Khu chức năng</option>
+            <option value="Nông thôn">Nông thôn</option>
+          </select>
+          <div class="pd-filter-spacer"></div>
+          <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenTable" title="Mở bảng danh mục đồ án với bộ lọc hiện tại"><svg class="ico"><use href="#i-table"/></svg><span>Xem bảng B</span></button>
+          <button type="button" class="pd-btn pd-btn-accent" id="pdBtnZoomWard" title="Phóng bản đồ tới phường / xã đang chọn" hidden><svg class="ico"><use href="#i-map"/></svg><span>Xem bản đồ</span></button>
+        </div>
+      </header>
+
+      <!-- KPI Strip luôn ghim gọn trên đầu -->
+      <section class="pd-kpi-strip" aria-label="Chỉ số tổng quan">
+        <div class="pd-kpi-grid" id="pdKpiGrid"></div>
+      </section>
+
+      <div class="pd-body" id="pdBody" data-active-tab="progress">
+        <!-- TAB 1: Tiến độ lập, ĐCCB, Thẩm quyền & Tuổi đồ án -->
+        <section class="pd-pane is-active" data-pd-pane="progress" aria-label="Tiến độ lập, điều chỉnh và thẩm quyền">
+          <div class="pd-bento pd-bento-progress">
+            <article class="pd-card pd-span-7">
+              <div class="pd-card-head">
+                <h4>Đồ án phê duyệt theo năm &amp; sóng điều chỉnh cục bộ</h4>
+                <span class="pd-card-note">Cột: QHC / QHPK / QHCT · Đường: ĐCCB · bấm cột mở bảng B</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartTimeline"></canvas></div>
+            </article>
+            <article class="pd-card pd-span-5">
+              <div class="pd-card-head">
+                <h4>Cơ cấu loại QH &amp; Rà soát tuổi đồ án</h4>
+                <span class="pd-card-note" id="pdAgeHeadline">Ngưỡng 5 năm</span>
+              </div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartLoai"></canvas></div>
+                <div class="pd-mini-list" id="pdLoaiList"></div>
+              </div>
+              <div class="pd-divider"></div>
+              <div class="pd-age-bars" id="pdAgeBars"></div>
+            </article>
+            <article class="pd-card pd-span-5">
+              <div class="pd-card-head">
+                <h4>Thẩm quyền phê duyệt</h4>
+                <span class="pd-card-note">Theo cơ quan ban hành QĐ</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartAuthority"></canvas></div>
+            </article>
+            <article class="pd-card pd-span-7">
+              <div class="pd-card-head">
+                <h4>Top 10 đồ án có nhiều lượt ĐCCB nhất</h4>
+                <span class="pd-card-note">Bấm dòng để phóng ranh hoặc mở bảng B</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdTopDccbTable">
+                  <thead><tr><th>#</th><th>Tên đồ án</th><th>Cấp</th><th>Năm</th><th class="num">ĐCCB</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 2: Địa bàn 40 phường/xã, Cơ cấu SDĐ & Phủ kín QHPK -->
+        <section class="pd-pane" data-pd-pane="spatial" aria-label="Phân bố 40 phường xã, độ phủ QHPK và cơ cấu đất">
+          <div class="pd-bento pd-bento-spatial">
+            <article class="pd-card pd-spatial-left">
+              <div class="pd-card-head">
+                <h4>Đồ án theo 40 phường / xã</h4>
+                <div class="pd-card-tools">
+                  <button type="button" class="pd-chip is-on" id="pdWardModeTop">Top 15</button>
+                  <button type="button" class="pd-chip" id="pdWardModeAll">Đủ 40</button>
+                  <button type="button" class="pd-chip pd-chip-warn" id="pdWardUnassignedBtn" title="Lọc đồ án chưa gán phường">Chưa gán: —</button>
+                </div>
+              </div>
+              <div class="pd-ward-scroll">
+                <div class="pd-chart-box pd-chart-wards" id="pdWardChartBox"><canvas id="pdChartWards"></canvas></div>
+              </div>
+            </article>
+            <div class="pd-spatial-right">
+              <article class="pd-card pd-land-card">
+                <div class="pd-card-head">
+                  <h4>Cơ cấu sử dụng đất toàn thành phố</h4>
+                  <div class="pd-card-tools">
+                    <span class="pd-card-note" id="pdLandMeta"></span>
+                    <button type="button" class="pd-chip is-on" data-pd-land="qh756">QHTP 756</button>
+                    <button type="button" class="pd-chip" data-pd-land="qhc108">QHC 108</button>
+                  </div>
+                </div>
+                <div class="pd-land-split">
+                  <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartLand"></canvas></div>
+                  <div class="pd-table-wrap pd-table-fill">
+                    <table class="pd-table" id="pdLandTable">
+                      <thead><tr><th>Mã</th><th>Nhóm loại đất</th><th class="num">ha</th><th class="num">%</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+              </article>
+              <article class="pd-card pd-cover-card">
+                <div class="pd-card-head">
+                  <h4>Tỷ lệ phủ kín QHPK 1/2.000 theo đô thị &amp; khu vực lõi</h4>
+                  <span class="pd-card-note" id="pdQhpkCoverStatus">Đang đồng bộ ranh QHPK…</span>
+                </div>
+                <div class="pd-table-wrap pd-table-fill">
+                  <table class="pd-table pd-cover-table" id="pdQhpkCoverTable">
+                    <thead>
+                      <tr>
+                        <th>Đô thị / khu vực</th>
+                        <th class="num">QHC (ha)</th>
+                        <th class="num">Phủ (ha)</th>
+                        <th class="pd-bar-col">Tỷ lệ phủ</th>
+                        <th class="num">GIS</th>
+                        <th class="num">Sổ tay</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Hồ sơ pháp lý, 8 ngành GIS & Chỉ tiêu liên trục A-C-D -->
+        <section class="pd-pane" data-pd-pane="quality" aria-label="Hồ sơ pháp lý, số hóa GIS và chỉ tiêu liên trục">
+          <div class="pd-bento pd-bento-3x2">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Đối soát Sổ tay ↔ Bản đồ</h4>
+                <span class="pd-card-note">Bấm lát lọc bảng B</span>
+              </div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartReconcile"></canvas></div>
+                <div class="pd-mini-list" id="pdReconcileList"></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Ma trận hồ sơ QĐ / QL / TM theo cấp</h4>
+                <span class="pd-card-note">Đầy đủ pháp lý</span>
+              </div>
+              <div class="pd-docs-matrix" id="pdDocsMatrix"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lớp GIS chuyên ngành (8 ngành)</h4>
+                <span class="pd-card-note" id="pdGisMatrixNote">QHC / QHPK / QHCT</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartChuyenNganh"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lộ trình dân số &amp; đô thị hóa (Trục A)</h4>
+                <span class="pd-card-note">QĐ 614 → 756 → 108</span>
+              </div>
+              <div class="pd-roadmap pd-roadmap-grid" id="pdUrbanRoadmap"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Trần chỉ tiêu HTKT (QĐ 108/QĐ-TTg)</h4>
+                <span class="pd-card-note">Di chuột xem căn cứ</span>
+              </div>
+              <div class="pd-htkt-list" id="pdHtktCeilings"></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Nhà ở QĐ 3474 &amp; Chuyển tiếp QĐ 1372</h4>
+                <span class="pd-card-note" id="pdHousingTotalNote">2021–2030</span>
+              </div>
+              <div class="pd-housing-bars" id="pdHousingBars"></div>
+              <div class="pd-transition-box" id="pdTransition1372"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 4: Liên kết Dự án đầu tư (Trục F) -->
+        <section class="pd-pane" data-pd-pane="invest" aria-label="Liên kết dự án đầu tư Trục F">
+          <div class="pd-bento pd-bento-invest">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>20 nhóm dự án đầu tư (Có ranh vs Chưa ranh)</h4>
+                <span class="pd-card-note" id="pdInvestSummaryNote">Đang tải Trục F…</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartInvest"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Diện tích &amp; quy mô đặc thù theo nhóm (Bấm để mở Trục F)</h4>
+                <span class="pd-card-note">MW · căn · người · chỗ · lỗ</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdInvestTable">
+                  <thead><tr><th>Nhóm dự án</th><th class="num">DA</th><th class="num">Có ranh</th><th class="num">Diện tích (ha)</th><th class="num">Quy mô</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Đăng ký service worker trên HTTPS và localhost. Xóa bản cũ một lần, rồi giữ cache ô PMTiles. -->
   <script>
     window.__qhSwReady = (function () {
@@ -2065,7 +2334,29 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261124-raster';
+      var purge = '20261206l';
+      if (navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('message', function (ev) {
+          var data = ev.data || {};
+          if (data.type !== 'qh-shell' || !data.v) return;
+          var src = document.querySelector('script[src*="app.js"]');
+          var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
+          if (!cur || cur[1] === data.v || document.getElementById('qhShellOffer')) return;
+          var bar = document.createElement('div');
+          bar.id = 'qhShellOffer';
+          bar.setAttribute('role', 'status');
+          bar.style.cssText = 'position:fixed;z-index:8000;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;';
+          var text = document.createElement('span');
+          text.textContent = 'Đã có bản mới. Tải lại khi xong việc để cập nhật.';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Tải lại';
+          btn.style.cssText = 'margin-left:auto;border:0;border-radius:6px;padding:4px 10px;background:#f59e0b;color:#1c1917;font:inherit;cursor:pointer;';
+          btn.addEventListener('click', function () { location.reload(); });
+          bar.append(text, btn);
+          document.body.appendChild(bar);
+        });
+      }
       var ready = Promise.resolve();
       try {
         if (localStorage.getItem('qhhue_sw_purge') !== purge) {
@@ -2087,6 +2378,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261202c"></script>
+  <script type="module" src="./js/app.js?v=20261206n"></script>
 </body>
+
 </html>

@@ -223,9 +223,22 @@ function parseInvestCalls(text) {
 }
 
 const INVEST_GROUP_IDS = new Set([
-  'dvtm', 'congnghiep', 'khudothi', 'nongnghiep', 'vanhoaxahoi', 'khac', 'dangnghien'
+  'sangon', 'dulich', 'thuongmai', 'khu_cn', 'cum_cn', 'cnc', 'nangluong',
+  'khu_dt', 'kdc_nt', 'noxh', 'chungcu_tm', 'nongnghiep',
+  'yte', 'vanhoa', 'giaoduc', 'giaothong', 'congvien', 'htkt_khac',
+  'khac', 'dangnghien'
 ]);
-const INVEST_GROUP_LEGACY = { nangluong: 'congnghiep', chungcu: 'khudothi' };
+const INVEST_GROUP_LEGACY = {
+  dvtm: 'thuongmai',
+  'dvtm-khac': 'thuongmai',
+  xang: 'thuongmai',
+  khachsan: 'dulich',
+  congnghiep: 'khu_cn',
+  khudothi: 'khu_dt',
+  chungcu: 'chungcu_tm',
+  benxe: 'giaothong',
+  baido: 'giaothong'
+};
 
 function cleanInvestGroupId(value) {
   const id = cleanInvestText(value, 40);
@@ -864,6 +877,24 @@ function sanitizeNoxhItems(raw) {
 }
 
 let noxhCache = null;
+let soTaySheetCache = { at: 0, body: null };
+const SOTAY_SHEET_MS = 30 * 1000;
+const SOTAY_ROW_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+
+function sanitizeSoTaySheetRow(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rowId = sanitizeSheetText(raw.rowId || raw.ma, 80);
+  if (!SOTAY_ROW_RE.test(rowId)) return null;
+  const out = { rowId, ma: rowId, dayDu: raw.dayDu === true };
+  const spec = {
+    ten: 240, cap: 40, phuong: 180, quyetDinh: 80, ngay: 20, capPheDuyet: 80, dienTich: 40, danSo: 40
+  };
+  Object.keys(spec).forEach(key => {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) return;
+    out[key] = sanitizeSheetText(raw[key], spec[key]);
+  });
+  return out;
+}
 const NOXH_PROBE_MS = 60 * 1000;
 
 function packFromNoxhSheet(data) {
@@ -3831,6 +3862,69 @@ module.exports = async (req, res) => {
         projects: projects.length,
         dccb: dccb.length
       });
+    }
+
+    // Danh mục đồ án trục B ↔ tab SoTayQH. Cache RAM 30 giây; không GCS, không Earth Engine.
+    if (action === 'getSoTayCatalog') {
+      const fresh = String(req.query.fresh || '') === '1';
+      const now = Date.now();
+      if (!fresh && soTaySheetCache.body && now - soTaySheetCache.at < SOTAY_SHEET_MS) {
+        setCdn(res, 'public, max-age=15, s-maxage=30', 'public, s-maxage=30');
+        return res.status(200).json(soTaySheetCache.body);
+      }
+      let rows = [];
+      let live = false;
+      try {
+        const data = await callAppsScript({ action: 'getSoTaySheet' }, { action: 'getSoTaySheet' });
+        rows = Array.isArray(data.rows) ? data.rows.slice(0, 2000) : [];
+        live = true;
+      } catch (err) {
+        console.warn('Đọc tab SoTayQH:', err.message);
+      }
+      const payload = { v: 1, live, updated: now, rows };
+      if (live) soTaySheetCache = { at: now, body: payload };
+      setCdn(res, 'public, max-age=15, s-maxage=30', 'public, s-maxage=30');
+      return res.status(200).json(payload);
+    }
+
+    if (action === 'saveSoTayRow') {
+      requirePostFromApp(req);
+      checkUrbanEntryRate(req);
+      const actor = await entryActor(req);
+      if (!actor.admin) {
+        let found;
+        try {
+          found = await callAppsScript({ action: 'getCanBo' }, { action: 'getCanBo', email: actor.email });
+        } catch (err) {
+          const msg = String(err.message || '');
+          if (msg.includes('Action không hợp lệ')) {
+            return res.status(503).json({ error: true, message: 'Web app trên Sheet vẫn là bản cũ. Dán apps-script/Code.gs rồi Deploy → Manage deployments → Edit → New version.' });
+          }
+          throw err;
+        }
+        const units = Array.isArray(found.units) ? found.units : [];
+        if (!units.length) return res.status(403).json({ error: true, message: 'Email chưa được ghi (CanBo tắt hoặc chưa có).' });
+      }
+      const body = readJsonBody(req);
+      const row = sanitizeSoTaySheetRow(body && body.row);
+      if (!row) return res.status(400).json({ error: true, message: 'Dòng sổ tay không hợp lệ (thiếu mã đồ án).' });
+      let result;
+      try {
+        result = await scriptEntry('upsertSoTayRow', {
+          action: 'upsertSoTayRow',
+          email: actor.email,
+          admin: !!actor.admin,
+          row
+        });
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (msg.includes('Action không hợp lệ')) {
+          return res.status(503).json({ error: true, message: 'Web app trên Sheet vẫn là bản cũ. Dán apps-script/Code.gs rồi Deploy → Manage deployments → Edit → New version.' });
+        }
+        throw err;
+      }
+      soTaySheetCache = { at: 0, body: null };
+      return res.status(200).json({ success: true, saved: true, row: result.row || row });
     }
 
     if (action === 'saveRoadNetwork') {

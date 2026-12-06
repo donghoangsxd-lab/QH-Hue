@@ -10,7 +10,7 @@ import {
   listInvestCatalogItems, focusInvest, ensureInvestCatalogLoaded
 } from './investLayer.js';
 import { postAdmin } from './wardRoads.js';
-import { gcsUrl } from './api.js';
+import { gcsUrl, geeApi } from './api.js';
 import { postEntry } from './entryKernel.js';
 import { setLevel } from './mapLevel.js';
 import {
@@ -26,10 +26,12 @@ import {
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
+  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
   mergeSoTayEdits, emptySoTayEdits, nextDccbId, planYearOf,
-  newAdjustId, soTayMaForTenQH, tenQHOfSoTayItem
+  newAdjustId, soTayMaForTenQH, tenQHOfSoTayItem,
+  applySoTaySheetRows, sheetRowFromSoTayItem, soTaySheetMaOk
 } from './catalogTableCore.js';
 
 export { displayNameForTenQH };
@@ -44,6 +46,9 @@ let source = 'plan';
 let filterLevel = '';
 let filterStatus = '';
 let filterWard = '';
+/** Khoảng năm phê duyệt (bảng B); '' = không giới hạn. */
+let filterYearFrom = '';
+let filterYearTo = '';
 let query = '';
 /** true = tab đang hiệu lực; false = hết hiệu lực (chỉ plan). */
 let validityOn = true;
@@ -64,8 +69,22 @@ let wardChart = null;
 let chartPage = 'year';
 /** Thứ tự ưu tiên sắp xếp cột (bấm mũi tên header); chỉ xếp đồ án cha. */
 let sortKeys = [];
+/** Dòng tab SoTayQH đã kéo. Khóa rowId, không theo số dòng. */
+let sheetRows = [];
+let sheetFetchedAt = 0;
+const localSheetWrites = new Map();
+let sheetPoll = 0;
+let sheetBusy = false;
+const SHEET_POLL_MS = 90000;
+const SHEET_CLIENT_MS = 20000;
 
 const isAdmin = () => state.currentUserRole === 'ADMIN' && !!state.authToken;
+
+function canWriteSoTay() {
+  if (!state.authToken) return false;
+  if (isAdmin()) return true;
+  return Array.isArray(state.entryUnits) && state.entryUnits.length > 0;
+}
 
 function host() { return $('catalogTableHost'); }
 
@@ -80,7 +99,7 @@ function syncMaxBtn() {
   if (!btn) return;
   const max = document.body.classList.contains('bottom-max');
   btn.innerHTML = ico(max ? 'minimize' : 'maximize');
-  btn.title = max ? 'Thu về 1/5 màn hình' : 'Phóng to toàn màn hình';
+  btn.title = max ? 'Thu về 1/4 màn hình' : 'Phóng to toàn màn hình';
   btn.setAttribute('aria-label', btn.title);
 }
 
@@ -117,9 +136,13 @@ function paintChrome() {
   const colScale = $('catalogColScale');
   const statusFilter = $('catalogStatusFilter');
   const wardFilter = $('catalogWardFilter');
+  const yearFromSel = $('catalogYearFrom');
+  const yearToSel = $('catalogYearTo');
+  const queryStat = $('catalogQueryStat');
   const charts = $('catalogCharts');
   const summary = $('catalogChartSummary');
   const legend = $('catalogChartLegend');
+  const dashBtn = $('btnOpenPlanDashboard');
   const flip = $('btnCatalogFlipChart');
   const addBtn = $('btnCatalogAdd');
   const count = $('catalogCount');
@@ -127,11 +150,22 @@ function paintChrome() {
   const planOnly = source === 'plan';
   if (statusFilter) statusFilter.hidden = !planOnly;
   if (wardFilter) wardFilter.hidden = !planOnly;
+  if (yearFromSel) yearFromSel.hidden = !planOnly;
+  if (yearToSel) yearToSel.hidden = !planOnly;
+  if (queryStat) queryStat.hidden = !planOnly;
   if (charts) charts.hidden = !planOnly;
   if (summary) summary.hidden = !planOnly;
   if (legend) legend.hidden = !planOnly;
+  if (dashBtn) dashBtn.hidden = !planOnly;
   if (flip) flip.hidden = !planOnly;
-  if (addBtn) addBtn.hidden = !(planOnly && isAdmin());
+  if (addBtn) {
+    addBtn.hidden = !(planOnly && canWriteSoTay());
+    if (planOnly) {
+      addBtn.title = isAdmin()
+        ? 'Thêm đồ án / điều chỉnh cục bộ'
+        : 'Thêm dòng đồ án lên Google Sheet';
+    }
+  }
   if (validityTabs) validityTabs.hidden = !planOnly;
   // Plan: tóm tắt đã có tổng — ẩn chip «N / N đồ án» trùng trên toolbar.
   if (count) count.hidden = planOnly;
@@ -408,7 +442,7 @@ function setEditMode(mode, parentMa = '') {
       : (isAdopt
         ? 'Đồ án đang có trên bản đồ nhưng chưa có trong sổ tay: ghép mã có sẵn hoặc thêm tên mới.'
         : (isEdit
-          ? 'Sửa tên, phường/xã, quyết định, diện tích, dân số — lưu overlay; tên hiển thị trên map theo sổ tay (không đổi tên file bucket).'
+          ? 'Sửa tên, phường/xã, quyết định, diện tích, dân số — lưu overlay và ghi một dòng tab SoTayQH (khóa mã đồ án).'
           : (isDccb
             ? (isAdmin()
               ? 'Ghi ĐCCB text dưới mã đồ án cha. File PDF/DXF/KML/GeoJSON dùng nút Đề xuất bên phải.'
@@ -607,8 +641,12 @@ function openAdoptSoTay(tenQH) {
 }
 
 function openAddProject() {
+  if (!canWriteSoTay()) {
+    showToast('Cần đăng nhập Admin hoặc cán bộ đang bật trên tab CanBo.', 'info');
+    return;
+  }
   if (!isAdmin()) {
-    showToast('Cần đăng nhập Admin để thêm đồ án', 'info');
+    beginSheetAdd();
     return;
   }
   setEditMode('project');
@@ -986,6 +1024,35 @@ async function submitEdit(e) {
     soTayEdits = { ...next, saved: Date.now() };
     writeLocalEdits(soTayEdits);
     applyEditsToBase();
+    let sheetNote = '';
+    if (mode === 'edit' || mode === 'project') {
+      const sheetMa = mode === 'edit'
+        ? String($('catalogEditParentMa')?.value || $('catalogEditMa')?.value || '').trim()
+        : String($('catalogEditMa')?.value || '').trim().toUpperCase();
+      const sheetItem = (soTayItems || []).find((it) => it.ma === sheetMa);
+      if (sheetItem && soTaySheetMaOk(sheetItem.ma)) {
+        try {
+          const row = sheetRowFromSoTayItem(sheetItem);
+          if (mode === 'edit') {
+            const prevItems = mergeSoTayEdits(soTayBase || [], {
+              ...soTayEdits,
+              patches: (soTayEdits.patches || []).filter((p) => String(p?.ma || '') !== sheetMa)
+            });
+            const prev = prevItems.find((it) => it.ma === sheetMa);
+            const nextPhuong = sheetItem.dvhc || '';
+            const prevPhuong = prev ? (prev.dvhc || '') : '';
+            if (nextPhuong === prevPhuong) delete row.phuong;
+            else row.phuong = nextPhuong;
+            row.dayDu = false;
+          }
+          const saved = await postSoTaySheet(row);
+          rememberSheetRow({ ...row, updatedAt: saved?.updatedAt || '', dayDu: row.dayDu === true });
+          sheetNote = ' Đã ghi Sheet SoTayQH.';
+        } catch (err) {
+          sheetNote = ` Chưa ghi Sheet: ${err.message || err}`;
+        }
+      }
+    }
     if (mode === 'edit' || mode === 'link' || mode === 'adopt') {
       const linkedTenQH = mode === 'link'
         ? String($('catalogEditBound')?.value || '').trim()
@@ -1012,7 +1079,7 @@ async function submitEdit(e) {
         ? 'Đã ghi sổ tay'
         : (mode === 'edit' ? 'Đã sửa đồ án' : (mode === 'dccb' ? 'Đã ghi ĐCCB' : 'Đã ghi đồ án')));
     const fileHint = mode === 'dccb' ? ' Dùng «Gắn hồ sơ» trên dòng ĐCCB để thêm PDF/DXF.' : '';
-    showToast(`${label} ${okRemote}.${fileHint}`, saved.remote ? 'success' : 'info');
+    showToast(`${label} ${okRemote}.${sheetNote}${fileHint}`, saved.remote ? 'success' : 'info');
     if (offerTenQH && offerMode) offerCatalogSchemeEntry(offerTenQH, offerMode);
   } finally {
     editBusy = false;
@@ -1147,7 +1214,7 @@ function paintFilterOptions() {
   }
   const wd = $('catalogWardFilter');
   if (wd && source === 'plan') {
-    const opts = catalogWardFilterOptions();
+    const opts = catalogWardFilterOptions().concat([{ value: NO_WARD_FILTER, label: 'Chưa gán phường' }]);
     const cur = filterWard;
     wd.innerHTML = opts.map(o =>
       `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
@@ -1157,6 +1224,62 @@ function paintFilterOptions() {
       wd.value = '';
     }
   }
+  if (source === 'plan') {
+    const years = catalogYearOptions(rowsCache);
+    fillYearSelect($('catalogYearFrom'), years, filterYearFrom, 'Từ năm');
+    fillYearSelect($('catalogYearTo'), years, filterYearTo, 'Đến năm');
+  }
+}
+
+function fillYearSelect(sel, years, cur, placeholder) {
+  if (!sel) return;
+  const opts = [{ value: '', label: placeholder }].concat(years.map((y) => ({ value: String(y), label: String(y) })));
+  sel.innerHTML = opts.map(o =>
+    `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+  ).join('');
+  if (![...sel.options].some(o => o.value === cur)) sel.value = '';
+}
+
+/** Từ năm > Đến năm thì kéo đầu còn lại theo, tránh khoảng rỗng. */
+function setYearFilter(which, value) {
+  if (which === 'from') filterYearFrom = value;
+  else filterYearTo = value;
+  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
+  if (from && to && from > to) {
+    if (which === 'from') filterYearTo = value;
+    else filterYearFrom = value;
+  }
+  paintFilterOptions();
+  paintTable();
+}
+
+function yearFilterLabel() {
+  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
+  if (from && to) return from === to ? `năm ${from}` : `${from}–${to}`;
+  if (from) return `từ ${from}`;
+  if (to) return `đến ${to}`;
+  return 'mọi năm';
+}
+
+/** Dải thống kê dưới thanh lọc (bảng B): phản ánh đúng phạm vi đang lọc. */
+function paintQueryStat() {
+  const el = $('catalogQueryStat');
+  if (!el) return;
+  if (source !== 'plan') {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const s = catalogQueryStats(visibleRows);
+  const scope = [yearFilterLabel(), filterWard ? (filterWard === NO_WARD_FILTER ? 'chưa gán phường' : filterWard.replace(/^Phường\s+/, 'P. ')) : '']
+    .filter(Boolean).join(' · ');
+  const peak = s.peakCount
+    ? `năm nhiều đồ án nhất: <b>${s.peakYears.join(', ')}</b> (${s.peakCount} đồ án)`
+    : 'chưa có năm phê duyệt';
+  el.innerHTML = `<span class="catalog-qs-scope">${escapeHtml(scope)}</span>: `
+    + `<b>${s.approvals}</b> đồ án · <b>${s.dccb}</b> ĐCCB · ${peak} · `
+    + `<span class="${s.unassigned ? 'catalog-sum-warn' : 'catalog-sum-muted'}"><b>${s.unassigned}</b> chưa gán phường</span>`;
+  el.title = 'Đếm theo bộ lọc hiện tại. ĐCCB tính theo ngày điều chỉnh; đồ án ngoài kỳ chỉ hiện khi có ĐCCB trong kỳ.';
 }
 
 async function loadSoTay() {
@@ -1208,8 +1331,9 @@ async function ensureData() {
         showToast(`Chưa tải được danh mục đồ án: ${err.message}`, 'error');
       }
     }
-    const sheet = await loadSoTay();
-    rowsCache = planRowsFromSoTay(sheet, catalogForPairing(), { areaHaOf: areaHaOfProject });
+    await loadSoTay();
+    await pullSoTaySheet(false);
+    rebuildPlanFromSources();
     return;
   }
   await ensureInvestCatalogLoaded();
@@ -1369,12 +1493,275 @@ function validityActionHtml(r) {
   return `<button type="button" class="catalog-validity-btn catalog-validity-expire" data-catalog-expire-ma="${escapeHtml(ma)}" title="Đánh dấu hết hiệu lực — chuyển lưu trữ" aria-label="Hết hiệu lực">Hết HL</button>`;
 }
 
+function rebuildPlanFromSources() {
+  soTayItems = applySoTaySheetRows(mergeSoTayEdits(soTayBase || [], soTayEdits), sheetRows);
+  if (source !== 'plan') return;
+  rowsCache = planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
+}
+
+function rememberSheetRow(row) {
+  const id = String(row?.rowId || row?.ma || '').trim();
+  if (!id) return;
+  const next = { ...row, rowId: id, ma: String(row.ma || id).trim() || id, dayDu: row.dayDu === true };
+  const i = sheetRows.findIndex((r) => String(r.rowId || r.ma || '') === id);
+  if (i >= 0) sheetRows[i] = { ...sheetRows[i], ...next };
+  else sheetRows.push(next);
+  localSheetWrites.set(id, { at: Date.now(), row: sheetRows[i >= 0 ? i : sheetRows.length - 1] });
+  sheetFetchedAt = Date.now();
+}
+
+async function pullSoTaySheet(force) {
+  if (!force && sheetFetchedAt && Date.now() - sheetFetchedAt < SHEET_CLIENT_MS) return;
+  try {
+    const res = await fetch(geeApi('action=getSoTayCatalog'), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const incoming = Array.isArray(data.rows) ? data.rows : [];
+    const now = Date.now();
+    const byId = new Map();
+    for (const r of incoming) {
+      const id = String(r?.rowId || r?.ma || '').trim();
+      if (id) byId.set(id, r);
+    }
+    for (const [id, rec] of localSheetWrites) {
+      if (now - rec.at > 45000) {
+        localSheetWrites.delete(id);
+        continue;
+      }
+      byId.set(id, rec.row);
+    }
+    sheetRows = [...byId.values()];
+    sheetFetchedAt = now;
+  } catch {
+    // Giữ sổ tay tĩnh khi Apps Script chưa deploy hoặc mạng lỗi.
+  }
+}
+
+async function postSoTaySheet(row) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
+  const res = await fetch(geeApi('action=saveSoTayRow'), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ row })
+  });
+  let data = {};
+  try { data = await res.json(); } catch { /* phản hồi không phải JSON */ }
+  if (!res.ok || data.error) throw new Error(data.message || `HTTP ${res.status}`);
+  return data.row || row;
+}
+
+function stopSheetPoll() {
+  if (sheetPoll) clearInterval(sheetPoll);
+  sheetPoll = 0;
+}
+
+function startSheetPoll() {
+  stopSheetPoll();
+  sheetPoll = setInterval(() => {
+    if (document.hidden) return;
+    if (!document.body.classList.contains('catalog-table-on') || source !== 'plan') return;
+    if (sheetBusy || document.querySelector('#catalogTableBody tr.is-sheet-editing')) return;
+    void refreshSheetLive();
+  }, SHEET_POLL_MS);
+}
+
+async function refreshSheetLive() {
+  const before = sheetRows.map((r) => String(r.rowId || r.ma || '')).sort().join('\n')
+    + JSON.stringify(sheetRows);
+  await pullSoTaySheet(false);
+  const after = sheetRows.map((r) => String(r.rowId || r.ma || '')).sort().join('\n')
+    + JSON.stringify(sheetRows);
+  if (before === after) return;
+  rebuildPlanFromSources();
+  paintTable();
+  syncDisplayNamesFromRows();
+}
+
+const SHEET_FIELDS = [
+  ['ten', 'td.st-name', 'Tên quy hoạch', 240],
+  ['cap', 'td.catalog-level', 'QHC / QHPK / QHCT', 40],
+  ['phuong', 'td.catalog-ward', 'Phường / xã', 180],
+  ['quyetDinh', 'td.catalog-qd', 'Số quyết định', 80],
+  ['ngay', 'td.catalog-date', 'dd/mm/yyyy', 20],
+  ['capPheDuyet', 'td.catalog-agency', 'Cấp phê duyệt', 80],
+  ['dienTich', 'td.catalog-area', 'ha', 40],
+  ['danSo', 'td.catalog-pop', 'người', 40]
+];
+
+function sheetInputHtml(field, value, placeholder, max) {
+  return `<input class="catalog-sheet-input" data-catalog-field="${field}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" maxlength="${max}" autocomplete="off">`;
+}
+
+function plainCellText(td) {
+  const t = String(td?.innerText || '').replace(/\s+/g, ' ').trim();
+  return t === '—' ? '' : t;
+}
+
+function sheetSaveButtons() {
+  return `<button type="button" class="catalog-sheet-save" data-catalog-sheet-save="1" title="Ghi dòng lên Sheet" aria-label="Ghi dòng">OK</button><button type="button" class="catalog-sheet-cancel" data-catalog-sheet-cancel="1" title="Hủy" aria-label="Hủy sửa">×</button>`;
+}
+
+function beginSheetEdit(ma) {
+  if (!canWriteSoTay()) {
+    showToast('Đăng nhập bằng email đang bật trên tab CanBo để sửa Sheet.', 'info');
+    return;
+  }
+  if (document.querySelector('#catalogTableBody tr.is-sheet-editing')) {
+    showToast('Đang sửa một dòng — lưu hoặc hủy trước.', 'info');
+    return;
+  }
+  const tr = document.querySelector(`#catalogTableBody tr[data-catalog-id="${CSS.escape(String(ma))}"]`);
+  if (!tr || tr.classList.contains('catalog-dccb-row')) return;
+  tr.classList.add('is-sheet-editing');
+  tr.dataset.catalogSheetMa = ma;
+  for (const [field, sel, placeholder, max] of SHEET_FIELDS) {
+    const td = tr.querySelector(sel);
+    if (!td) continue;
+    const value = plainCellText(td);
+    td.dataset.sheetHtml = td.innerHTML;
+    td.innerHTML = sheetInputHtml(field, value, placeholder, max);
+  }
+  const edit = tr.querySelector('.catalog-sheet-edit');
+  if (edit) edit.insertAdjacentHTML('afterend', sheetSaveButtons());
+  if (edit) edit.hidden = true;
+  tr.querySelector('[data-catalog-field="ten"]')?.focus();
+}
+
+function beginSheetAdd() {
+  if (!canWriteSoTay()) {
+    showToast('Đăng nhập bằng email đang bật trên tab CanBo để thêm dòng.', 'info');
+    return;
+  }
+  if (document.querySelector('#catalogTableBody tr.is-sheet-editing')) {
+    showToast('Đang sửa một dòng — lưu hoặc hủy trước.', 'info');
+    return;
+  }
+  const body = $('catalogTableBody');
+  if (!body) return;
+  const tr = document.createElement('tr');
+  tr.className = 'catalog-parent-row is-sheet-editing';
+  tr.dataset.catalogSheetNew = '1';
+  const cells = SHEET_FIELDS.map(([field, , placeholder, max]) => {
+    const cls = field === 'ten' ? 'st-name' : '';
+    return `<td class="${cls}">${sheetInputHtml(field, '', placeholder, max)}</td>`;
+  });
+  tr.innerHTML = `<td class="st-num">+</td>
+    <td class="catalog-ma">${sheetInputHtml('ma', '', 'Mã đồ án', 80)}${sheetSaveButtons()}</td>
+    ${cells[0]}${cells[1]}${cells[2]}${cells[3]}${cells[4]}${cells[5]}${cells[6]}${cells[7]}
+    <td class="catalog-docs">—</td>
+    <td class="catalog-data">—</td>
+    <td class="catalog-add-cell">—</td>`;
+  const empty = body.querySelector('.catalog-empty');
+  if (empty) empty.closest('tr').replaceWith(tr);
+  else body.prepend(tr);
+  tr.querySelector('[data-catalog-field="ma"]')?.focus();
+}
+
+function cancelSheetEdit() {
+  const tr = document.querySelector('#catalogTableBody tr.is-sheet-editing');
+  if (!tr) return;
+  if (tr.dataset.catalogSheetNew === '1') {
+    tr.remove();
+    if (!$('catalogTableBody')?.children.length) paintTable();
+    return;
+  }
+  for (const [, sel] of SHEET_FIELDS) {
+    const td = tr.querySelector(sel);
+    if (td && td.dataset.sheetHtml != null) {
+      td.innerHTML = td.dataset.sheetHtml;
+      delete td.dataset.sheetHtml;
+    }
+  }
+  tr.querySelectorAll('[data-catalog-sheet-save],[data-catalog-sheet-cancel]').forEach((el) => el.remove());
+  const edit = tr.querySelector('.catalog-sheet-edit');
+  if (edit) edit.hidden = false;
+  tr.classList.remove('is-sheet-editing');
+}
+
+function readSheetInputs(tr) {
+  const val = (field) => String(tr.querySelector(`[data-catalog-field="${field}"]`)?.value || '').trim();
+  const ma = val('ma') || String(tr.dataset.catalogSheetMa || tr.dataset.catalogId || '').trim();
+  return sheetRowFromSoTayItem(null, {
+    ma,
+    ten: val('ten'),
+    cap: val('cap'),
+    phuong: val('phuong'),
+    quyetDinh: val('quyetDinh'),
+    ngay: val('ngay'),
+    capPheDuyet: val('capPheDuyet'),
+    dienTich: val('dienTich'),
+    danSo: val('danSo')
+  });
+}
+
+async function commitSheetEdit() {
+  if (sheetBusy) return;
+  const tr = document.querySelector('#catalogTableBody tr.is-sheet-editing');
+  if (!tr) return;
+  if (!canWriteSoTay()) {
+    showToast('Phiên đăng nhập đã hết. Đăng nhập lại rồi ghi.', 'info');
+    return;
+  }
+  const isNew = tr.dataset.catalogSheetNew === '1';
+  const row = readSheetInputs(tr);
+  if (!soTaySheetMaOk(row.rowId)) {
+    showToast('Mã đồ án chỉ gồm chữ, số, dấu chấm hoặc gạch (vd. TH.B.001).', 'info');
+    return;
+  }
+  if (!row.ten) {
+    showToast('Nhập tên quy hoạch.', 'info');
+    return;
+  }
+  const baseItems = mergeSoTayEdits(soTayBase || [], soTayEdits);
+  if (isNew && baseItems.some((it) => it.ma === row.rowId)) {
+    showToast(`Mã ${row.rowId} đã có trong sổ tay.`, 'info');
+    return;
+  }
+  if (isNew && sheetRows.some((r) => String(r.rowId || r.ma) === row.rowId)) {
+    showToast(`Mã ${row.rowId} đã có trên Sheet.`, 'info');
+    return;
+  }
+  const prevItems = soTayItems;
+  const prevRows = sheetRows.map((r) => ({ ...r }));
+  const prevWrites = new Map(localSheetWrites);
+  sheetBusy = true;
+  try {
+    rememberSheetRow(row);
+    rebuildPlanFromSources();
+    paintTable();
+    syncDisplayNamesFromRows();
+    const saved = await postSoTaySheet(row);
+    rememberSheetRow({ ...row, updatedAt: saved?.updatedAt || '', dayDu: true });
+    rebuildPlanFromSources();
+    paintTable();
+    syncDisplayNamesFromRows();
+    showToast('Đã ghi dòng lên Google Sheet.', 'success');
+  } catch (err) {
+    soTayItems = prevItems;
+    sheetRows = prevRows;
+    localSheetWrites.clear();
+    prevWrites.forEach((v, k) => localSheetWrites.set(k, v));
+    if (source === 'plan') {
+      rowsCache = planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
+    }
+    paintTable();
+    syncDisplayNamesFromRows();
+    showToast(`Chưa ghi được Sheet — đã trả dòng cũ. ${err.message || err}`, 'error');
+  } finally {
+    sheetBusy = false;
+  }
+}
+
 function planRowHtml(r, stt) {
   const name = displayName(r);
   const ma = String(r.maDoAn || '').trim();
   // Sửa/xóa chỉ Admin; thêm ĐCCB text dùng cột + cuối hàng (mọi user đã đăng nhập).
   const editBtn = (isAdmin() && ma)
     ? `<button type="button" class="catalog-edit-row" data-catalog-edit-ma="${escapeHtml(ma)}" title="Sửa tên, phường/xã, quyết định, diện tích, dân số (chỉ Admin)" aria-label="Sửa đồ án">${ico('pen')}</button>`
+    : '';
+  const sheetBtn = (canWriteSoTay() && ma)
+    ? `<button type="button" class="catalog-sheet-edit" data-catalog-sheet-ma="${escapeHtml(ma)}" title="Sửa dòng trên Google Sheet" aria-label="Sửa dòng trên Sheet">S</button>`
     : '';
   // Admin: gán lại ranh khi khớp nhầm (ví dụ tên «Điều chỉnh» dính đồ án khác).
   const relinkBtn = (isAdmin() && ma && r.hasBoundary && r.hieuLuc !== false)
@@ -1383,9 +1770,9 @@ function planRowHtml(r, stt) {
   const validityBtn = validityActionHtml(r);
   const kids = Array.isArray(r.children) ? r.children : [];
   const hasKids = kids.length > 0;
-  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.hieuLuc === false ? ' is-expired' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
+  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.hieuLuc === false ? ' is-expired' : ''}${r.rangeHit === false ? ' is-outrange' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
     <td class="st-num">${stt}</td>
-    <td class="catalog-ma" title="${escapeHtml(ma)}">${cellOrDash(ma)}${editBtn}${relinkBtn}${validityBtn}</td>
+    <td class="catalog-ma" title="${escapeHtml(ma)}">${cellOrDash(ma)}${editBtn}${sheetBtn}${relinkBtn}${validityBtn}</td>
     ${nameCellHtml(name, '', r)}
     ${levelCellHtml(r)}
     ${wardCellHtml(r)}
@@ -1410,7 +1797,9 @@ function paintTable() {
     query,
     level: filterLevel,
     status: source === 'plan' ? filterStatus : '',
-    ward: source === 'plan' ? filterWard : ''
+    ward: source === 'plan' ? filterWard : '',
+    yearFrom: source === 'plan' ? filterYearFrom : '',
+    yearTo: source === 'plan' ? filterYearTo : ''
   });
   if (source === 'plan' && sortKeys.length) {
     visibleRows = sortPlanRowsByKeys(visibleRows, sortKeys);
@@ -1420,6 +1809,7 @@ function paintTable() {
   const count = $('catalogCount');
   const unit = source === 'invest' ? 'dự án' : 'đồ án';
   if (count) count.textContent = `${visibleRows.length} / ${rowsCache.length} ${unit}`;
+  paintQueryStat();
   if (!body) return;
   if (!visibleRows.length) {
     const cols = source === 'plan' ? PLAN_TABLE_COLS : INVEST_TABLE_COLS;
@@ -1568,7 +1958,10 @@ function paintCharts() {
     destroyCharts();
     return;
   }
-  const chartRows = visibleRows.length ? visibleRows : rowsCache;
+  // Đồ án cha ngoài khoảng năm (chỉ giữ vì có ĐCCB trong kỳ) không đưa vào biểu đồ.
+  const yearActive = !!(filterYearFrom || filterYearTo);
+  const inScope = visibleRows.filter((r) => r.rangeHit !== false);
+  const chartRows = visibleRows.length || yearActive ? inScope : rowsCache;
   const stats = catalogStatusStats(chartRows);
   const yearStats = catalogYearLevelStats(chartRows);
   const wardStats = catalogWardLevelStats(chartRows);
@@ -1725,32 +2118,54 @@ async function refresh() {
   syncDisplayNamesFromRows();
 }
 
+async function getPlanRowsForDashboard() {
+  if (!soTayItems) {
+    try { await ensureSoTayItems(); } catch { /* vẫn dựng từ catalog nếu có */ }
+  }
+  return planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
+}
+
+async function launchPlanDashboard(opts = {}) {
+  const mod = await import('./planningDashboard.js');
+  mod.registerPlanRowsProvider(getPlanRowsForDashboard);
+  const planRows = source === 'plan' && rowsCache.length
+    ? rowsCache
+    : await getPlanRowsForDashboard();
+  await mod.openPlanningDashboard({ ...opts, planRows });
+}
+
 export async function openCatalogTable(opts = {}) {
   source = opts.source === 'invest' ? 'invest' : 'plan';
-  query = '';
-  filterStatus = '';
-  filterWard = '';
+  const preset = opts.filterPreset && typeof opts.filterPreset === 'object' ? opts.filterPreset : null;
+  query = preset?.query != null ? String(preset.query) : '';
+  filterStatus = preset?.status != null ? String(preset.status) : '';
+  filterWard = preset?.ward != null ? String(preset.ward) : '';
+  filterYearFrom = preset?.yearFrom != null ? String(preset.yearFrom) : '';
+  filterYearTo = preset?.yearTo != null ? String(preset.yearTo) : '';
   sortKeys = [];
   chartPage = 'year';
-  validityOn = true;
+  validityOn = preset?.validity === 'expired' ? false : true;
   const search = $('catalogSearch');
   if (search) {
-    search.value = '';
-    setCommittedSearch(search, '');
+    search.value = query;
+    setCommittedSearch(search, query);
   }
   if (source === 'plan') {
-    // Mặc định «Tất cả cấp» để hiện đủ sổ tay; chỉ lọc khi gọi kèm opts.level.
+    // Mặc định «Tất cả cấp» để hiện đủ sổ tay; chỉ lọc khi gọi kèm opts.level hoặc filterPreset.level.
     filterLevel = opts.level != null ? String(opts.level) : '';
+    if (preset?.level != null) filterLevel = String(preset.level);
   } else {
     filterLevel = opts.group != null
       ? String(opts.group)
       : '';
   }
   setCatalogMode(true);
-  // Mặc định dock ~1/5 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
+  // Mặc định dock 1/4 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
   setBottomPanelMaximized(false);
   setBottomPanelCollapsed(false);
   await refresh();
+  if (source === 'plan') startSheetPoll();
+  else stopSheetPoll();
   syncMaxBtn();
   // Sau khi panel dock ổn định kích thước — resize lại để nhãn năm không bị cắt lần mở đầu.
   requestAnimationFrame(() => {
@@ -1765,6 +2180,8 @@ export async function openCatalogTable(opts = {}) {
 
 export function closeCatalogTable() {
   if (!document.body.classList.contains('catalog-table-on')) return;
+  stopSheetPoll();
+  cancelSheetEdit();
   cancelCatalogLinkPick();
   setCatalogMode(false);
   destroyCharts();
@@ -1890,10 +2307,31 @@ export function initCatalogTable() {
     filterWard = e.target.value || '';
     paintTable();
   });
+  $('catalogYearFrom')?.addEventListener('change', (e) => setYearFilter('from', e.target.value || ''));
+  $('catalogYearTo')?.addEventListener('change', (e) => setYearFilter('to', e.target.value || ''));
   $('catalogValidityTabs')?.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-catalog-validity]');
     if (!tab || source !== 'plan') return;
     setValidityTab(tab.dataset.catalogValidity !== '0');
+  });
+  $('btnOpenPlanDashboard')?.addEventListener('click', () => {
+    const presetFilter = source === 'plan'
+      ? {
+          validity: validityOn ? 'active' : 'expired',
+          ward: filterWard || '',
+          yearFrom: filterYearFrom || '',
+          yearTo: filterYearTo || '',
+          level: filterLevel || '',
+          loai: ''
+        }
+      : undefined;
+    void launchPlanDashboard({ filter: presetFilter });
+  });
+  document.addEventListener('qh:open-plan-dashboard', (e) => {
+    void launchPlanDashboard(e.detail || {});
+  });
+  document.addEventListener('qh:open-catalog-plan', (e) => {
+    void openCatalogTable({ source: 'plan', ...(e.detail || {}) });
   });
   $('btnCatalogFlipChart')?.addEventListener('click', () => {
     chartPage = chartPage === 'ward' ? 'year' : 'ward';
@@ -1932,7 +2370,30 @@ export function initCatalogTable() {
     e.preventDefault();
     togglePlanSort(btn.dataset.catalogSort);
   });
+  $('catalogTableBody')?.addEventListener('keydown', (e) => {
+    if (!e.target.closest('.catalog-sheet-input')) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void commitSheetEdit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelSheetEdit();
+    }
+  });
   $('catalogTableBody')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-catalog-sheet-save]')) {
+      void commitSheetEdit();
+      return;
+    }
+    if (e.target.closest('[data-catalog-sheet-cancel]')) {
+      cancelSheetEdit();
+      return;
+    }
+    const sheetEdit = e.target.closest('[data-catalog-sheet-ma]');
+    if (sheetEdit) {
+      beginSheetEdit(sheetEdit.dataset.catalogSheetMa);
+      return;
+    }
     const attach = e.target.closest('[data-catalog-dccb-attach]');
     if (attach) {
       const parentId = attach.dataset.catalogDccbAttach;

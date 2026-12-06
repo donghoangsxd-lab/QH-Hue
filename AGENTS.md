@@ -10,6 +10,12 @@ Quy tắc nghiệp vụ (schema, QCVN, cache, ngôn ngữ) nằm ở `.cursorrul
 
 **Nơi lưu đồ án quy hoạch:** QHC → dữ liệu tĩnh (repo/Worker), tối đa ~40 đồ án; QHPK (~100) và QHCT (~400) → bucket GCS (lazy-load). Chi tiết + simplify theo tỷ lệ: `.cursor/skills/gishue-download/SKILL.md`.
 
+**GeoJSON → PMTiles:** đọc `.cursor/skills/geojson-to-pmtiles/SKILL.md` khi dựng hoặc đổi tile. QHPK và QHC 1/10.000 cùng một script; thửa 2016 và dấu chân là pipeline khác. Không in nội dung GeoJSON.
+
+**Click lô chết khi đang chọn đồ án:** đọc `.cursor/skills/lot-click/SKILL.md` rồi sửa theo checklist, không dò lại từ đầu.
+
+**Có gì mới:** PR có tính năng chính người dùng thấy được thì cập nhật `public/data/whats-new.json`: gộp vào nhóm có sẵn (sửa một câu và `updated`; `priority` nhỏ hiện trước), không thêm mục nếu cùng nhóm. Sửa lỗi nhỏ hoặc CSS thì không ghi.
+
 ## Ngân sách / Budget rules
 
 Kiểm soát chi phí là ràng buộc cứng. Không triển khai tính năng đốt CPU, đọc GCS hoặc gọi API bên ngoài rồi mới báo sau.

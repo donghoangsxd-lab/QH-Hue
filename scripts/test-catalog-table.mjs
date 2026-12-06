@@ -1,11 +1,13 @@
 import assert from 'assert';
+import { readFileSync } from 'fs';
 import {
+  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
   planRowsFromCatalog, planRowsFromSoTay, schemePickOptions, investRowsFromItems, filterCatalogRows,
   pairStatsFromPlanRows, filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
   groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, planYearOf, matchCatalogWard, resolvePlanWards,
-  docsStatusOfCatalogProject, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
-  mergeSoTayEdits, nextDccbId, newAdjustId
+  docsStatusOfCatalogProject, countDossierFiles, countDecisionStore, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
+  mergeSoTayEdits, nextDccbId, newAdjustId, applySoTaySheetRows, sheetRowFromSoTayItem
 } from '../public/js/catalogTableCore.js';
 import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes } from '../public/js/soTayMatch.js';
 import { WARD_NAMES } from '../public/js/facetStore.js';
@@ -152,11 +154,11 @@ assert.ok(filterCatalogRows(merged, { status: 'chi_so_tay' }).length >= 1);
 assert.equal(missingMap.status, 'chi_so_tay');
 
 const invest = investRowsFromItems([
-  { id: 'a', title: 'NMĐ 50MW Phong Điền', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'cnc_dien' },
+  { id: 'a', title: 'NMĐ 50MW Phong Điền', sheet: { 'Địa điểm': 'Phường Đúc', 'Lĩnh vực': 'Du lịch' }, hasBoundary: true, areaText: '12 ha', dtGroup: 'nangluong' },
   { id: 'b', title: 'Dự án Y', sheet: null, hasBoundary: false, sheetOnly: true, areaText: '', dtGroup: 'khac' }
 ]);
 assert.equal(invest.length, 2);
-assert.equal(filterCatalogRows(invest, { level: 'cnc_dien' }).length, 1);
+assert.equal(filterCatalogRows(invest, { level: 'nangluong' }).length, 1);
 assert.equal(invest.find(r => r.id === 'a')?.scale, '50 MW');
 assert.equal(invest.find(r => r.id === 'a')?.areaText, '12 ha');
 assert.equal(invest.find(r => r.id === 'b')?.scale, '—');
@@ -218,7 +220,8 @@ assert.ok(wardStats.qhpk[iThuan] >= 1);
 assert.ok(wardStats.qhpk[iAnCuu] + wardStats.qhct[iAnCuu] + wardStats.qhc[iAnCuu] >= 1);
 
 assert.ok(catalogFilterOptions('plan').some(o => o.value === 'QHPK'));
-assert.ok(catalogFilterOptions('invest').some(o => o.value === 'cnc_dien'));
+assert.ok(catalogFilterOptions('invest').some(o => o.value === 'nangluong'));
+assert.ok(catalogFilterOptions('invest').some(o => o.value === 'htkt_khac'));
 assert.equal(planYearOf('18/11/2013'), 2013);
 assert.equal(nam.year, 2013);
 assert.equal(nam.quyetDinh, '23/QĐ-UBND');
@@ -587,5 +590,122 @@ assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), true);
 assert.ok(archivedSchemeCount() >= 1);
 rebuildValidityFromPlanRows(expiredRows.map((r) => ({ ...r, hieuLuc: true })));
 assert.equal(isSchemeArchived(expiredNam.zoomKey || expiredNam.fullName), false);
+
+const sheetBase = [
+  { ma: 'TH.B.001', ten: 'Cu', cap: 'QHPK', children: [{ id: 'c1', ten: 'ĐCCB' }], dienTichHa: 10, dienTichText: '10', danSo: '1' },
+  { ma: 'TH.B.002', ten: 'Hai', cap: 'QHCT', children: [] }
+];
+const sheetMerged = applySoTaySheetRows(sheetBase, [
+  { rowId: 'TH.B.002', ten: 'Hai moi', dayDu: false },
+  { rowId: 'WEB.A.001', ten: 'Them tu sheet', cap: 'QHC 1/10.000', dayDu: true, phuong: 'Phường Phú Xuân', dienTich: '', danSo: '' }
+]);
+assert.equal(sheetMerged[0].ten, 'Cu');
+assert.equal(sheetMerged[0].children[0].ten, 'ĐCCB');
+assert.equal(sheetMerged[1].ten, 'Hai moi');
+assert.equal(sheetMerged[1].cap, 'QHCT');
+assert.equal(sheetMerged[2].ma, 'WEB.A.001');
+assert.equal(sheetMerged[2].cap, 'QHC');
+assert.equal(sheetMerged[2].phuongSheet, 'Phường Phú Xuân');
+const cleared = applySoTaySheetRows(sheetBase, [{
+  rowId: 'TH.B.001', ten: 'Cu', cap: 'QHPK', phuong: '', quyetDinh: '', ngay: '', capPheDuyet: '', dienTich: '', danSo: '9', dayDu: true
+}]);
+assert.equal(cleared[0].danSo, '9');
+assert.equal(cleared[0].dienTichHa, null);
+assert.equal(cleared[0].children.length, 1);
+const kept = applySoTaySheetRows(sheetBase, [{ rowId: 'TH.B.001', ten: '', danSo: '4', dayDu: false }]);
+assert.equal(kept[0].ten, 'Cu');
+assert.equal(kept[0].danSo, '4');
+const payload = sheetRowFromSoTayItem(sheetBase[0], { danSo: '8' });
+assert.equal(payload.rowId, 'TH.B.001');
+assert.equal(payload.ma, 'TH.B.001');
+assert.equal(payload.danSo, '8');
+assert.equal(payload.dayDu, true);
+const shown = planRowsFromSoTay(sheetMerged, [], {});
+const added = shown.find((r) => r.maDoAn === 'WEB.A.001');
+assert.equal(added.ward, 'Phường Phú Xuân');
+
+assert.deepEqual(countDossierFiles([
+  { decision: { at: 1, slug: 'a', name: 'qd.pdf' }, docs: [{ id: 'tm1', role: 'thuyet-minh', at: 2 }] },
+  { decision: { slug: 'chua-file' } },
+  { docs: [{ id: 'ql1', role: 'quy-dinh', at: 3 }, { id: 'bo', role: 'quy-dinh' }] }
+]), { qd: 1, ql: 1, tm: 1 });
+const decisionStore = {
+  items: {
+    'Do an A': {
+      at: 1, slug: 'a', name: 'qd.pdf', kind: 'pdf',
+      docs: [{ id: 'qlA', role: 'quy-dinh', at: 2 }, { id: 'tmA', role: 'thuyet-minh', at: 3 }]
+    },
+    'Do an B': { at: 4, slug: 'b', url: 'https://example.test/qd', name: 'link', kind: 'link' },
+    'lop:qhc-2045': { slug: 'lop-qhc-2045', docs: [{ id: 'qlL', role: 'quy-dinh', at: 5 }] }
+  }
+};
+assert.deepEqual(countDecisionStore(decisionStore, ['qhc-2045', 'do-thi-hien-trang']), { qd: 4, ql: 2, tm: 1 });
+assert.deepEqual(countDecisionStore({
+  items: { 'lop:qhc-2045': { at: 9, kind: 'pdf', slug: 'x', name: 'thay.pdf' } }
+}, ['qhc-2045']), { qd: 1, ql: 0, tm: 0 });
+assert.equal(countDecisionStore(null), null);
+// Bộ lọc khoảng năm, chưa gán phường và dải thống kê (bảng B).
+const yr = [
+  { id: 'p1', source: 'plan', maDoAn: 'X.1', name: 'A', level: 'QHPK', status: 'du', wards: ['Phường Thuận Hóa'], ward: 'Phường Thuận Hóa', year: 2025,
+    children: [
+      { ngay: '10/03/2026', loaiDong: 'dccb' },
+      { ngay: '05/06/2026', loaiDong: 'dccb' },
+      { ngay: '01/02/2026', loaiDong: 'dinh_chinh' }
+    ] },
+  { id: 'p2', source: 'plan', maDoAn: 'X.2', name: 'B', level: 'QHPK', status: 'du', wards: ['Phường Thuận Hóa'], ward: 'Phường Thuận Hóa', year: 2026, children: [] },
+  { id: 'p3', source: 'plan', maDoAn: 'X.3', name: 'C', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2000, children: [] },
+  { id: 'p4', source: 'plan', maDoAn: 'X.4', name: 'D', level: 'QHPK', status: 'du', wards: [], ward: '', year: 2015,
+    children: [{ ngay: '01/01/2026', loaiDong: 'dccb' }] },
+  { id: 'p5', source: 'plan', maDoAn: 'X.5', name: 'E', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, children: [] },
+  { id: 'p6', source: 'plan', maDoAn: 'X.6', name: 'F', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, children: [] }
+];
+assert.deepEqual(catalogYearOptions(yr), [2000, 2015, 2025, 2026]);
+
+// Câu hỏi 1: ĐCCB năm 2026 tại Thuận Hóa = 2 (không tính đính chính); đồ án cha 2025 vẫn hiện vì có ĐCCB trong kỳ.
+const thIn2026 = filterCatalogRows(yr, { yearFrom: '2026', yearTo: '2026', ward: 'Phường Thuận Hóa' });
+assert.deepEqual(thIn2026.map((r) => r.id), ['p1', 'p2']);
+assert.equal(thIn2026[0].rangeHit, false);
+assert.equal(thIn2026[0].children.length, 3);
+assert.equal(thIn2026[0].soDccb, 2);
+assert.equal(thIn2026[1].rangeHit, true);
+const th2026 = catalogQueryStats(thIn2026);
+assert.equal(th2026.dccb, 2);
+assert.equal(th2026.approvals, 1);
+assert.equal(th2026.unassigned, 0);
+
+// Câu hỏi 2: Phú Xuân từ 2000 đến nay, năm có nhiều đồ án nhất là 2025 (2 đồ án).
+const px = filterCatalogRows(yr, { yearFrom: '2000', ward: 'Phường Phú Xuân' });
+assert.deepEqual(px.map((r) => r.id).sort(), ['p3', 'p5', 'p6']);
+assert.ok(px.every((r) => r.rangeHit !== false));
+const pxStats = catalogQueryStats(px);
+assert.deepEqual(pxStats.peakYears, [2025]);
+assert.equal(pxStats.peakCount, 2);
+assert.equal(pxStats.approvals, 3);
+const pxEarly = catalogQueryStats(filterCatalogRows(yr, { yearFrom: '2000', yearTo: '2010', ward: 'Phường Phú Xuân' }));
+assert.deepEqual(pxEarly.peakYears, [2000]);
+assert.equal(pxEarly.approvals, 1);
+
+// Chưa gán phường: đồ án không có phường trong sổ tay.
+const none = filterCatalogRows(yr, { ward: NO_WARD_FILTER });
+assert.deepEqual(none.map((r) => r.id), ['p4']);
+assert.equal(catalogQueryStats(none).unassigned, 1);
+const noneIn2026 = filterCatalogRows(yr, { ward: NO_WARD_FILTER, yearFrom: '2026' });
+assert.deepEqual(noneIn2026.map((r) => r.id), ['p4']);
+assert.equal(catalogQueryStats(noneIn2026).dccb, 1);
+assert.equal(catalogQueryStats(noneIn2026).approvals, 0);
+
+// Không lọc năm: không gắn rangeHit, giữ nguyên ĐCCB gốc.
+const all = filterCatalogRows(yr, {});
+assert.equal(all.length, 6);
+assert.ok(all.every((r) => r.rangeHit === undefined));
+assert.equal(all[0].children.length, 3);
+assert.deepEqual(yearRangeOf('', ''), { from: null, to: null });
+assert.deepEqual(yearRangeOf('2026', ''), { from: 2026, to: null });
+
+// Các id mới phải có trong trang để bảng nối được.
+const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+for (const id of ['catalogYearFrom', 'catalogYearTo', 'catalogQueryStat']) {
+  assert.ok(indexHtml.includes(`id="${id}"`), `thiếu #${id} trong index.html`);
+}
 
 console.log('test-catalog-table: ok');

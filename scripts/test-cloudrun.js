@@ -80,9 +80,25 @@ function once(handlers, opts) {
   assert.equal(missing.status, 404);
 
   const docker = fs.readFileSync(path.join(__dirname, '../cloudrun/Dockerfile'), 'utf8');
-  ['public/js/projectNames.js', 'public/js/bldgAdditions.js', 'public/js/bldgParts.js', 'public/js/bldgFloorEdits.js'].forEach((rel) => {
+  [
+    'public/js/projectNames.js',
+    'public/js/bldgAdditions.js',
+    'public/js/bldgParts.js',
+    'public/js/bldgFloorEdits.js',
+    'public/data/infra-touch-groups.json',
+    'public/data/su-dung-dat-index.json',
+    'public/data/gba/apartments.json',
+    'public/data/gba/pop-nha.json',
+    'public/data/gba/qh-hientrang.json',
+    'scripts/data/parcel-infra/rows.json'
+  ].forEach((rel) => {
     assert.match(docker, new RegExp(rel.replace(/[.]/g, '\\.')));
+    assert.ok(fs.existsSync(path.join(__dirname, '..', rel)), `thieu ${rel}`);
   });
+  const { loadLandIndex } = require('../services/landDedupe');
+  const landIndex = loadLandIndex();
+  assert.ok(Array.isArray(landIndex.layers));
+  assert.strictEqual(loadLandIndex(), landIndex);
   const { splitProjectName } = await import('../public/js/projectNames.js');
   const named = splitProjectName('QHPK khu trung tâm');
   assert.equal(typeof named.tenDayDu, 'string');

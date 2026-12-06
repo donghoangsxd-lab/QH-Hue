@@ -1,5 +1,6 @@
 // Admin sửa ranh 1 lô đất bằng cách kéo đỉnh: đỉnh vàng kéo được (chuột phải: xóa), chấm giữa cạnh kéo / bấm để chèn đỉnh.
 // Ranh trả về giữ cấu trúc Polygon / MultiPolygon và các lỗ của ranh gốc.
+import { isMapDragClick } from './mapGesture.js';
 
 export const SHAPE_MAX_VERTICES = 600;
 const PANE = 'lotShapePane';
@@ -71,7 +72,7 @@ export function startShapeEdit(m, geometry, onChange) {
           })
           .on('dragend', () => { render(); emit(); })
           .on('click', () => {
-            if (added) return;
+            if (isMapDragClick() || added) return;
             ring.splice(i + 1, 0, [(c[0] + next[0]) / 2, (c[1] + next[1]) / 2]);
             render();
             emit();

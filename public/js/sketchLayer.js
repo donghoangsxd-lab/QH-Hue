@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { canAdminAxis } from './authRole.js';
 import { map, deleteSelectedMeasure, drawToolRenderer, DRAW_TOOL_PANE, ensureDrawMarkPane, getSketchCloneSources, isShiftClick } from './mapEngine.js';
 import { planMap, shownMaps, isSplitOn, getSplitKind, onViewChange } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, announceTool, announceFloat, showToast, FLOAT_OPEN_EVENT, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from './kmlLoad.js';
 import { setDrawAssist } from './drawAssist.js';
@@ -16,7 +17,7 @@ import { createSketchEditSession, isVertexShape } from './sketchEdit.js';
 import { createVertexHandles, vertexMenuButton as menuButton } from './vertexHandles.js';
 import { createInvestFromSketch } from './investLayer.js';
 import { ctptnoSketchArmed, takeCtptnoSketch, saveCtptnoEdit } from './chuongTrinhEdit.js';
-import { openParcelSketchSource } from './cadastreLayer.js';
+import { openMeasurePlan, openParcelSketchSource } from './cadastreLayer.js';
 import { focusedProjectSketchSource } from './projectLayer.js';
 import { wardDrawGeometry } from './wardSeam.js';
 
@@ -223,6 +224,7 @@ function hostOf(m) {
     setSnap(nearestSketchIndex(m, cursor), m);
   });
   m.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (performance.now() - pickAt < 40) return;
     if (live?.session.isEditing()) return;
     if (isShiftClick(e)) return;
@@ -591,12 +593,30 @@ function renderDraft() {
   }).addTo(draft));
 }
 
+/** Vòng khép [[lng, lat], …] của đa giác đã vẽ. null với đường, mũi tên, vòng tròn, chữ. */
+function polygonRing(sketch) {
+  if (!sketch || sketch.tool !== 'polygon' || !sketch.pts || sketch.pts.length < 3) return null;
+  const ring = sketch.pts.map(p => [p.lng, p.lat]);
+  const a = ring[0];
+  const b = ring[ring.length - 1];
+  if (a[0] !== b[0] || a[1] !== b[1]) ring.push([a[0], a[1]]);
+  return ring.length >= 4 ? ring : null;
+}
+
 function openShapeMenu(fg, e) {
   if (!itemPicked(fg)) selectShape(fg);
   else pickFg = fg;
   const n = pickedItems.size;
   const m = interactHost(fg);
   const box = L.DomUtil.create('div', 'sketch-menu');
+  // Cùng thẻ vùng đo (cadastreLayer.openMeasurePlan → planLandStats → planClip). Không cắt lại ở đây.
+  const ring = polygonRing(fg.sketch);
+  if (ring) {
+    menuButton(box, 'Xem phân tích quy hoạch', 'sketch-act', 'layers', () => {
+      m.closePopup();
+      openMeasurePlan(ring, m, { title: 'Xem quy hoạch vùng phác thảo' });
+    });
+  }
   if (fg.sketch.tool === 'text' && n <= 1) {
     menuButton(box, 'Sửa chữ', 'sketch-act', 'pen', () => {
       m.closePopup();
@@ -660,6 +680,7 @@ function bindShapeMenu(fg) {
     setHover(null);
   });
   fg.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (measureBlocksSketch()) return;
     // Công cụ đang bật: click trên hình cũ vẫn chấm (kể cả điểm đầu) — hit không bubble lên map
     if (state.sketchTool) {
@@ -1480,12 +1501,9 @@ function areaGeometryFromShapes() {
   shapes.forEach(item => {
     const s = item.sketch;
     if (!s?.pts?.length) return;
-    if (s.tool === 'polygon' && s.pts.length >= 3) {
-      const ring = s.pts.map(p => [p.lng, p.lat]);
-      const a = ring[0];
-      const b = ring[ring.length - 1];
-      if (a[0] !== b[0] || a[1] !== b[1]) ring.push([a[0], a[1]]);
-      if (ring.length >= 4) polys.push([ring]);
+    if (s.tool === 'polygon') {
+      const ring = polygonRing(s);
+      if (ring) polys.push([ring]);
       return;
     }
     if (s.tool === 'circle' && s.pts.length >= 2) {

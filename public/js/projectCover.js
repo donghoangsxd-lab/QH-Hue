@@ -3,33 +3,18 @@
 import { map } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { cachedLots } from './projectFiles.js';
-import { landPatternKey } from './tt16Symbols.js';
-import { reviewRowsFor, REVIEW_ROWS } from './projectReviewCore.js';
+import { reviewRowsFor, REVIEW_ROWS, COVER_TYPE_PATTERNS, coverPatternOf, coverPeopleSplit } from './projectReviewCore.js';
 import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
 
 const COVER_PANE = 'projectCoverPane';
-const COVER_Z = 450;
-const GREEN = { color: '#16a34a', weight: 1, opacity: 0.85, fillColor: '#22c55e', fillOpacity: 0.35 };
-const RED = { color: '#dc2626', weight: 1, opacity: 0.85, fillColor: '#ef4444', fillOpacity: 0.32 };
-
-/** Khóa thẩm định → khóa TT16 trên lô */
-const TYPE_PATTERNS = {
-  '3-MN': ['3-MN'],
-  '4-TH': ['4-TH'],
-  '5-THCS': ['5-THCS'],
-  THPT: ['6-THPT'],
-  YT_DT: ['7-YT'],
-  YT_DV: ['7-YT'],
-  VH_DT: ['8-VH', 'TDTT'],
-  VH_DV: ['8-VH', 'TDTT'],
-  TM_DT: ['9-TM'],
-  TM_DV: ['9-TM'],
-  CV_DT: ['1-CV'],
-  CV_DV: ['1-CV'],
-  BDX_DT: ['2-BDX'],
-  BDX_DV: ['2-BDX']
-};
+// Trên lô đất (z 440) và quầng (z 445), dưới mask ngoài ranh (z 620).
+const COVER_Z = 520;
+const IN_STYLE = { color: '#00c853', weight: 1.25, opacity: 1, fillColor: '#00c853', fillOpacity: 0.9 };
+const OUT_STYLE = { color: '#e53935', weight: 1.25, opacity: 1, fillColor: '#e53935', fillOpacity: 0.9 };
+const ZONE_IN = { stroke: false, fillColor: '#00c853', fillOpacity: 0.5 };
+const ZONE_OUT = { stroke: false, fillColor: '#e53935', fillOpacity: 0.5 };
+const ZONE_EDGE = { color: '#ffffff', weight: 3, opacity: 1, fill: false, dashArray: '10 6' };
 
 const HOUSING_PATTERNS = new Set(['O-NO', 'O-HH', 'O-LX']);
 const ROW_BY_KEY = Object.fromEntries(REVIEW_ROWS.map(r => [r.key, r]));
@@ -37,9 +22,12 @@ const ROW_BY_KEY = Object.fromEntries(REVIEW_ROWS.map(r => [r.key, r]));
 const coverLayers = new Map();
 
 function shownMaps() {
-  const list = [map];
-  if (isLevelPair() && planMap) list.push(planMap);
-  return list.filter(Boolean);
+  const list = [];
+  if (map) list.push(map);
+  // body.plan-on: #mapPlan phủ kín lên #map (z 1). Chia đôi thì isLevelPair. Overlay phải nằm trên bản đồ đang thấy.
+  const planOn = typeof document !== 'undefined' && document.body.classList.contains('plan-on');
+  if (planMap && (planOn || isLevelPair()) && !list.includes(planMap)) list.push(planMap);
+  return list;
 }
 
 function feat(geom) {
@@ -63,6 +51,25 @@ function polyPair(op, a, b) {
   } catch (e2) {
     return null;
   }
+}
+
+let housingMemo = null;
+
+function housingUnionOf(list) {
+  if (housingMemo && housingMemo.list === list) return housingMemo;
+  const housingFeats = [];
+  list.forEach(lot => {
+    if (!lot?.geometry) return;
+    if (!HOUSING_PATTERNS.has(patternOf(lot))) return;
+    try { housingFeats.push(feat(lot.geometry)); } catch (e) { /* bỏ lô lỗi */ }
+  });
+  const housingUnion = unionAll(housingFeats);
+  let housingM2 = 0;
+  if (housingUnion) {
+    try { housingM2 = turf.area(housingUnion); } catch (e) { housingM2 = 0; }
+  }
+  housingMemo = { list, housingUnion, housingM2 };
+  return housingMemo;
 }
 
 function unionAll(features) {
@@ -118,7 +125,7 @@ function radiusForType(typeKey, lot) {
 }
 
 function patternOf(lot) {
-  return landPatternKey(lot.layer, lot.name || lot.lotCode || '');
+  return coverPatternOf(lot.layer, lot.name || lot.lotCode || '');
 }
 
 function reviewKindOf(level) {
@@ -128,17 +135,17 @@ function reviewKindOf(level) {
 /** Options droplist: dòng thẩm định có bán kính, bỏ sumOf / radius 0. */
 export function listCoverTypes(kind, pop) {
   return reviewRowsFor(reviewKindOf(kind), pop)
-    .filter(r => !r.sumOf && Number(r.radius) > 0)
+    .filter(r => !r.sumOf && (Number(r.radius) > 0 || r.key === 'CV_DT'))
     .map(r => ({ key: r.key, label: r.label, radius: r.radius }));
 }
 
 /**
  * Tính vùng phủ / khoảng trống và ước dân số đất ở chưa tiếp cận.
- * @returns {null|{ coveredGeom, gapGeom, housingM2, gapHousingM2, coveredHousingM2, housingCoverPct, density, peopleUnserved, facilityCount, radiusM, popUsed, label }}
+ * @returns {null|{ coveredGeom, gapGeom, housingM2, gapHousingM2, coveredHousingM2, housingCoverPct, densityHa, coveredHa, gapHa, peopleServed, peopleUnserved, facilityCount, radiusM, popUsed, label }}
  */
 export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   if (!boundary || !typeKey || typeof turf === 'undefined') return null;
-  const patterns = TYPE_PATTERNS[typeKey];
+  const patterns = COVER_TYPE_PATTERNS[typeKey];
   if (!patterns?.length) return null;
   const want = new Set(patterns);
   const row = ROW_BY_KEY[typeKey];
@@ -146,14 +153,9 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
   const list = Array.isArray(lots) ? lots : [];
 
   const facilities = [];
-  const housingFeats = [];
   list.forEach(lot => {
     if (!lot?.geometry) return;
-    const key = patternOf(lot);
-    if (HOUSING_PATTERNS.has(key)) {
-      try { housingFeats.push(feat(lot.geometry)); } catch (e) { /* bỏ lô lỗi */ }
-    }
-    if (!want.has(key)) return;
+    if (!want.has(patternOf(lot))) return;
     const center = lotCenter(lot);
     const radius = radiusForType(typeKey, lot);
     if (!center || !(radius > 0)) return;
@@ -175,35 +177,49 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
     gapGeom = geomOf(host);
   }
 
-  const housingUnion = unionAll(housingFeats);
-  let housingM2 = 0;
+  const housed = housingUnionOf(list);
+  const housingUnion = housed.housingUnion;
+  let housingM2 = housed.housingM2;
   let gapHousingM2 = 0;
   let coveredHousingM2 = 0;
+  let housingCoveredGeom = null;
+  let housingGapGeom = null;
   if (housingUnion) {
-    try { housingM2 = turf.area(housingUnion); } catch (e) { housingM2 = 0; }
     if (coveredGeom) {
       const hit = polyPair('intersect', housingUnion, feat(coveredGeom));
-      coveredHousingM2 = hit ? turf.area(hit) : 0;
+      housingCoveredGeom = hit ? geomOf(hit) : null;
+      try { coveredHousingM2 = hit ? turf.area(hit) : 0; } catch (e) { coveredHousingM2 = 0; }
+    }
+    if (gapGeom) {
+      const miss = polyPair('intersect', housingUnion, feat(gapGeom));
+      housingGapGeom = miss ? geomOf(miss) : null;
+    } else if (!coveredGeom) {
+      housingGapGeom = geomOf(housingUnion);
     }
     gapHousingM2 = Math.max(0, housingM2 - coveredHousingM2);
   }
 
-  const density = housingM2 > 0 && people > 0 ? people / housingM2 : null;
-  const peopleUnserved = density != null ? Math.round(density * gapHousingM2) : null;
   const housingCoverPct = housingM2 > 0
     ? Math.round(Math.min(100, coveredHousingM2 / housingM2 * 100) * 10) / 10
     : null;
+  const peopleSplit = coverPeopleSplit(housingM2, coveredHousingM2, people);
+  if (housingCoverPct === 100 && peopleSplit.peopleUnserved != null) {
+    peopleSplit.peopleServed = Math.round(people);
+    peopleSplit.peopleUnserved = 0;
+    peopleSplit.gapHa = 0;
+  }
   const radiusM = row?.radius || (facilities[0]?.radius) || 0;
 
   return {
     coveredGeom,
     gapGeom,
+    housingCoveredGeom,
+    housingGapGeom,
     housingM2,
     gapHousingM2,
     coveredHousingM2,
     housingCoverPct,
-    density,
-    peopleUnserved,
+    ...peopleSplit,
     facilityCount: facilities.length,
     radiusM,
     popUsed: people,
@@ -213,12 +229,23 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
 
 function ensurePane(m) {
   let pane = m.getPane(COVER_PANE);
-  if (!pane) {
-    pane = m.createPane(COVER_PANE);
-    pane.style.zIndex = String(COVER_Z);
-    pane.style.pointerEvents = 'none';
-  }
+  if (!pane) pane = m.createPane(COVER_PANE);
+  pane.style.zIndex = String(COVER_Z);
+  pane.style.pointerEvents = 'none';
   return pane;
+}
+
+function syncCoverLegend(on, label) {
+  const el = document.getElementById('coverLegend');
+  if (!el) return;
+  el.hidden = !on;
+  const title = document.getElementById('coverLegendTitle');
+  if (title) title.textContent = label ? `Độ phủ trên đất ở · ${label}` : 'Độ phủ trên đất ở';
+}
+
+function setLandMuted(on) {
+  if (typeof document === 'undefined') return;
+  document.body.classList.toggle('cover-mode', !!on);
 }
 
 function paintGeom(group, geom, style) {
@@ -236,14 +263,22 @@ function paintGeom(group, geom, style) {
 export function showProjectCover(result) {
   clearProjectCover();
   if (!result) return;
+  const onHousing = result.housingCoveredGeom || result.housingGapGeom;
+  const gap = onHousing ? result.housingGapGeom : result.gapGeom;
+  const covered = onHousing ? result.housingCoveredGeom : result.coveredGeom;
   shownMaps().forEach(m => {
     ensurePane(m);
     const group = L.featureGroup();
-    paintGeom(group, result.gapGeom, RED);
-    paintGeom(group, result.coveredGeom, GREEN);
+    paintGeom(group, result.gapGeom, ZONE_OUT);
+    paintGeom(group, result.coveredGeom, ZONE_IN);
+    paintGeom(group, gap, OUT_STYLE);
+    paintGeom(group, covered, IN_STYLE);
+    paintGeom(group, result.coveredGeom, ZONE_EDGE);
     group.addTo(m);
     coverLayers.set(m, group);
   });
+  setLandMuted(true);
+  syncCoverLegend(true, result.label);
 }
 
 /** Gỡ overlay độ phủ trên mọi bản đồ. */
@@ -255,6 +290,8 @@ export function clearProjectCover() {
     } catch (e) { /* đã gỡ */ }
   });
   coverLayers.clear();
+  setLandMuted(false);
+  syncCoverLegend(false);
 }
 
 /** Lô đã cache của đồ án (HT+QH có geometry). */

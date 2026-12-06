@@ -29,6 +29,7 @@ import {
   vectorContainers, captureVectorGroups, drawMapPaths, drawDom
 } from './printVector.js';
 import { escapeHtml, distanceMeters, loadHtml2Canvas, loadJsPdf, showToast, inlineSpriteIcons } from './utils.js';
+import { attachQhpkPrintLots } from './qhpkTileLayer.js';
 
 const CITY_NAME = 'Thành phố Huế';
 const SKIP_CLASSES = ['leaflet-control-container', 'leaflet-popup-pane', 'leaflet-tooltip-pane'];
@@ -1335,6 +1336,8 @@ async function paintMapCell(pdf, m, full, framePx, targetW) {
   const F = toMm(framePx);
   const size = m.getSize();
   await prepareHatchForPrint(F, size);
+  const printLots = await attachQhpkPrintLots(m);
+  try {
   const groups = captureVectorGroups(m);
   const hatch = showHatch && tt16Detailed(m.getZoom());
   const base = await captureOneMap(m, rasterScale(size, targetW, BASE_MAX_PIXELS), 'base');
@@ -1346,6 +1349,9 @@ async function paintMapCell(pdf, m, full, framePx, targetW) {
     placeRaster(pdf, top, 'PNG', F);
   }
   paintVectors(pdf, m, full, F, groups.filter(g => g.overlay), { patternFromRaster: hatch });
+  } finally {
+    if (printLots) printLots.remove();
+  }
 }
 
 /**
@@ -1410,10 +1416,12 @@ async function drawMapFrame(pdf, rect, sheet) {
   const F = toMm(sheet.frame);
   const targetW = F.w / 25.4 * RASTER_DPI;
   const staged = await stageFrame(rect, targetW, { hatch: showHatch });
+  let printLots = null;
   try {
     const size = staged.size;
     const full = { x: 0, y: 0, w: size.x, h: size.y };
     await prepareHatchForPrint(F, size);
+    printLots = await attachQhpkPrintLots(staged.map);
     const groups = captureVectorGroups(staged.map);
     const hatch = showHatch && tt16Detailed(staged.map.getZoom());
     const base = await captureMapCanvas(rasterScale(size, targetW, BASE_MAX_PIXELS), 'base');
@@ -1427,6 +1435,7 @@ async function drawMapFrame(pdf, rect, sheet) {
     paintVectors(pdf, staged.map, full, F, groups.filter(g => g.overlay), { patternFromRaster: hatch });
     return { grid: computeGrid(full), splitRel: null };
   } finally {
+    if (printLots) printLots.remove();
     staged.restore();
   }
 }

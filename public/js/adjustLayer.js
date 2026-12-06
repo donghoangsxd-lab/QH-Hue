@@ -9,12 +9,13 @@
 import { state } from './state.js';
 import { map } from './mapEngine.js';
 import { planMap, passToolClick, isCompareOn } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { isLayerHidden, projectShown, focusedProjectName } from './projectFiles.js';
 import { geeApi } from './api.js';
 import { escapeHtml, fmtNum, ico, planItems, showToast } from './utils.js';
 import { basemapTileSpec, BASEMAP_EVENT } from './basemap.js';
 import { ScanOverlay, cornersOf, openGeoref, prepareScan, scanProblem } from './scanGeoref.js';
-import { tt16SymbolStyle, landPatternKey, landLabel, layerForPattern, tt16SwatchCss, TT16_STYLES, TT16_LAND_KEYS, LAND_LABELS, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT } from './tt16Symbols.js';
+import { tt16SymbolStyle, landPatternKey, landLabel, layerForPattern, tt16SwatchCss, TT16_STYLES, TT16_LAND_KEYS, LAND_LABELS, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT } from './tt16Symbols.js';
 import { startShapeEdit, vertexCount, SHAPE_MAX_VERTICES } from './lotShapeEdit.js';
 import { savedLandTag } from './projectReviewCore.js';
 import { planLevelOf } from './generalPlan.js';
@@ -648,6 +649,7 @@ function syncFillPointer(L1) {
 }
 
 function onFillClick(m, ev) {
+  if (isMapDragClick()) return;
   if (ev.button != null && ev.button !== 0) return;
   const L1 = layers.get(m);
   if (!L1 || typeof turf === 'undefined') return;
@@ -1301,6 +1303,7 @@ export function initAdjustLayer() {
   document.addEventListener('auth:change', () => { loadAdjustPending(); refreshAdjustLayer(); });
   window.addEventListener('qh:local-adjust-open', loadAdjustPending);
   window.addEventListener(LOT_OPACITY_EVENT, () => { if (active.size) refreshAdjustLayer(); });
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => { if (active.size) refreshAdjustLayer(); });
   window.addEventListener(BASEMAP_EVENT, () => { if (active.size) refreshAdjustLayer(); });
   reloadAdjustments();
 }

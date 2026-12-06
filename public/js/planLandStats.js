@@ -6,12 +6,14 @@
 // Một thửa địa chính (analyzeParcelPlan) ít lô nên cắt hình học chính xác thay cho lấy mẫu, cùng thứ tự ưu tiên.
 import { state, infraLabels, BUFFER_COLORS, layerType, getPlanScenarioList } from './state.js';
 import { planLotsIn } from './projectFiles.js';
-import { landLabel, landColor, landPatternKey, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
+import { landLabel, landColor, landPatternKey, landAliasName, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
 import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
-import { MIX_NOISE_PCT, presentLandMix } from './planMix.js';
+import { parcelMixSlices, landUseHint } from './planMix.js';
+import { clipPriority, subtractMasks } from './planClip.js';
+import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -77,6 +79,8 @@ function lotClass(lot, byId) {
   }
   const key = landPatternKey(lot.layer, lot.name);
   const nhom = lot.nhom || landLabel(lot.layer);
+  const alias = landAliasName(lot.layer, lot.name);
+  if (alias && TT16_STYLES[key]) return { label: alias, color: TT16_STYLES[key].color, key };
   if (nhom === 'Đất khác' && TT16_STYLES[key]) return { label: TT16_STYLES[key].label, color: TT16_STYLES[key].color, key };
   // Giữ key TT16 để ô hatch trong bảng / chú giải pie, dù nhãn đã gom theo nhóm đất.
   return { label: nhom, color: landColor(lot.layer) || (TT16_STYLES[key] || {}).color || '#94a3b8', key: key || '' };
@@ -171,8 +175,6 @@ export async function analyzePlanLand(ring) {
 // Mảnh giao nhỏ hơn ngưỡng là vệt lệch ranh giữa thửa địa chính và lô CAD, không tính thành loại đất
 const SLIVER_M2 = 0.5;
 
-const closeRing = (r) => (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1]) ? [...r, r[0]] : r);
-
 function geomPieces(feature) {
   if (!feature) return [];
   const g = feature.type === 'Feature' ? feature.geometry : feature;
@@ -198,17 +200,31 @@ function nonePieces(rest) {
   }
 }
 
-/** Gắn pickKey từng phần + shapes.byLot để bấm dòng lô tô đúng một ranh (không gộp theo loại đất). */
+/** Gắn pickKey. byLot / byFull dùng geom (phần giao clipPriority), cùng hình với diện tích. */
 function attachLotPicks(res) {
   if (!res) return res;
   const byLot = {};
+  const byFull = {};
+  const seen = new Map();
   (res.parts || []).forEach((p, i) => {
     const id = `lot:${i}`;
     p.pickKey = id;
-    if (p.geom) pushGeom(byLot, id, p.geom);
+    const clip = p.geom;
+    if (clip) pushGeom(byLot, id, clip);
+    const label = p.label;
+    if (!label || !clip) return;
+    let bag = seen.get(label);
+    if (!bag) {
+      bag = new Set();
+      seen.set(label, bag);
+    }
+    if (bag.has(clip)) return;
+    bag.add(clip);
+    pushGeom(byFull, label, clip);
   });
   res.shapes = res.shapes || { byLabel: {}, none: [] };
   res.shapes.byLot = byLot;
+  res.shapes.byFull = byFull;
   return res;
 }
 
@@ -216,24 +232,95 @@ function attachLotPicks(res) {
 export function landGeomsOf(shapes, key) {
   if (!shapes || !key) return [];
   if (key === '__none') return shapes.none || [];
-  return shapes.byLot?.[key] || shapes.byLabel?.[key] || [];
+  return shapes.byLot?.[key] || shapes.byFull?.[key] || shapes.byLabel?.[key] || [];
 }
-const toFeature = (polys) => {
-  const ps = polys.map(p => p.map(closeRing)).filter(p => p[0] && p[0].length >= 4);
-  return ps.length === 1 ? turf.polygon(ps[0]) : turf.multiPolygon(ps);
-};
+
+function boxesHit(a, b) {
+  return a && b && a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+}
+
+let overlapTask = null;
+
+/** Cặp thắng/thua trong public/data/qhpk-overlaps.json, cùng loader với lớp bản đồ. Thiếu file thì mảng rỗng. */
+function loadOverlapPairs() {
+  if (overlapTask) return overlapTask;
+  overlapTask = loadQhpkOverlaps();
+  return overlapTask;
+}
+
+function sideNames(side) {
+  const out = [];
+  if (!side) return out;
+  if (side.name) out.push(String(side.name));
+  if (side.label && side.label !== side.name) out.push(String(side.label));
+  return out;
+}
+
+/**
+ * QHPK/QHCT: trong vùng chồng cùng cấp, bỏ phần lô của đồ án thua (file overlaps đã chọn bên thắng).
+ * Chỉ cắt lô có bbox chạm vùng chồng và vùng chồng chạm vùng đo.
+ */
+async function excludeSuperseded(lots, extras, sketch, level) {
+  const same = { lots, extras, superseded: 0 };
+  if (level !== 'QHPK' && level !== 'QHCT') return same;
+  const pairs = await loadOverlapPairs();
+  if (!pairs.length || !sketch) return same;
+  const sketchBox = boxOf(polysOf(sketch));
+  const masksByName = new Map();
+  for (const pair of pairs) {
+    if (!pair?.geom || !pair.loser) continue;
+    const box = Array.isArray(pair.bbox) ? pair.bbox : boxOf(polysOf(pair.geom));
+    if (!boxesHit(sketchBox, box)) continue;
+    for (const name of sideNames(pair.loser)) {
+      if (!masksByName.has(name)) masksByName.set(name, []);
+      masksByName.get(name).push(pair.geom);
+    }
+  }
+  if (!masksByName.size) return same;
+  const removed = [];
+  const trim = async (geom, file) => {
+    const masks = file && masksByName.get(file);
+    if (!masks || !geom) return geom;
+    const cut = await subtractMasks(geom, masks);
+    if (cut.removed.length) removed.push(...cut.removed);
+    return cut.geom;
+  };
+  const nextLots = [];
+  for (const item of lots) {
+    const geom = await trim(item.lot?.geometry, item.lot?.file);
+    if (!geom) continue;
+    nextLots.push(geom === item.lot.geometry ? item : { ...item, lot: { ...item.lot, geometry: geom } });
+  }
+  const nextExtras = [];
+  for (const item of extras) {
+    const geom = await trim(item.extra?.geometry, item.extra?.file);
+    if (!geom) continue;
+    nextExtras.push(geom === item.extra.geometry ? item : { ...item, extra: { ...item.extra, geometry: geom } });
+  }
+  let superseded = 0;
+  if (removed.length) {
+    const inside = await clipPriority(sketch, removed, { minArea: 0 });
+    superseded = inside.parts.reduce((sum, part) => sum + part.area, 0);
+  }
+  return { lots: nextLots, extras: nextExtras, superseded };
+}
+
+function measuredArea(geometry) {
+  try { return turf.area(geometry) || 0; }
+  catch { return turf.area({ type: 'Feature', properties: {}, geometry }) || 0; }
+}
 
 /**
  * Loại đất QH trên 1 thửa, cắt hình học chính xác: phần thửa còn lại lần lượt giao với lô theo thứ tự ưu tiên.
  * geometry: Polygon | MultiPolygon (WGS84). opts.level / includeHidden truyền cho planLotsIn.
  * opts.extras: lô tĩnh cắt sau đồ án nhập [{ geometry, label, color, key, name, sub, file }].
  * → như analyzePlanLand, thêm exact: true và parts từng lô. Cắt theo cấp thì không lấy mẫu lưới (tránh lẫn cấp khác).
+ * Lô ranh hỏng bị bỏ qua (res.skipped), không làm hỏng cả bảng.
  */
 export async function analyzeParcelPlan(geometry, opts = {}) {
   const polys = polysOf(geometry);
   if (!polys.length) throw new Error('thửa không có hình');
-  const parcel = toFeature(polys);
-  const area = turf.area(parcel);
+  const area = measuredArea(geometry);
   const box = boxOf(polys);
   const { projects, lots, byId } = await lotsInBox(box, opts);
   const extras = (opts.extras || []).flatMap(extra => {
@@ -241,40 +328,23 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
     if (!ep.length) return [];
     const b = boxOf(ep);
     if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) return [];
-    return [{ extra, polys: ep }];
+    return [{ extra }];
   });
 
-  let rest = parcel;
-  const parts = [];
-  try {
-    for (const { lot, polys: lp } of lots) {
-      if (!rest) break;
-      const shape = toFeature(lp);
-      const inter = turf.intersect(rest, shape);
-      const a = inter ? turf.area(inter) : 0;
-      if (a < SLIVER_M2) continue;
-      parts.push({ lot, area: a, geom: inter });
-      rest = turf.difference(rest, shape);
-    }
-    for (const { extra, polys: lp } of extras) {
-      if (!rest) break;
-      try {
-        const shape = toFeature(lp);
-        const inter = turf.intersect(rest, shape);
-        const a = inter ? turf.area(inter) : 0;
-        if (a < SLIVER_M2) continue;
-        parts.push({ extra, area: a, geom: inter });
-        rest = turf.difference(rest, shape) || null;
-      } catch (err) {
-        console.warn('Cắt thửa bỏ qua một lô tĩnh:', err);
-      }
-    }
-  } catch (err) {
-    console.warn('Cắt hình thửa với lô QH lỗi, chuyển sang lấy mẫu lưới:', err);
-    if (opts.level || extras.length) throw err;
-    const res = await analyzePlanLand(closeRing(polys[0][0]));
-    return { ...res, exact: false, parts: [], shapes: { byLabel: {}, byLot: {}, none: [] } };
-  }
+  const shapes = [];
+  const tags = [];
+  const addShape = (geom, tag) => {
+    if (!geom) return;
+    shapes.push(geom);
+    tags.push(tag);
+  };
+  const trimmed = await excludeSuperseded(lots, extras, geometry, opts.level);
+  for (const { lot } of trimmed.lots) addShape(lot.geometry, { lot });
+  for (const { extra } of trimmed.extras) addShape(extra.geometry, { extra });
+  const clipped = await clipPriority(geometry, shapes, { minArea: SLIVER_M2 });
+  if (clipped.skipped) console.warn(`Cắt quy hoạch bỏ qua ${clipped.skipped} lô do ranh không hợp lệ`);
+  const parts = clipped.parts.map((hit) => ({ ...tags[hit.index], area: hit.area, geom: hit.geom }));
+  const rest = clipped.rest;
 
   const files = new Set();
   const rows = new Map();
@@ -317,6 +387,8 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
     lotCount: parts.length,
     projects: projects.map(p => p.tenQH).filter(n => files.has(n)),
     exact: true,
+    skipped: clipped.skipped,
+    superseded: trimmed.superseded,
     parts: detail.sort((a, b) => b.area - a.area),
     shapes: { byLabel, none: nonePieces(rest) }
   });
@@ -327,29 +399,28 @@ export async function analyzeParcelPlan(geometry, opts = {}) {
  * chồng lấn, như khi bấm lô trên bản đồ. classify(f) → { label, color, key, name, sub, desc }.
  * → { area, rows: [{ label, color, key, area, pct, lots }], none, parts: [{ …classify, area, pct }] }
  */
-export function analyzeParcelZones(geometry, features, classify) {
+export async function analyzeParcelZones(geometry, features, classify) {
   const polys = polysOf(geometry);
   if (!polys.length) throw new Error('thửa không có hình');
-  const parcel = toFeature(polys);
-  const area = turf.area(parcel);
+  const area = measuredArea(geometry);
   const box = boxOf(polys);
-  let rest = parcel;
-  const parts = [];
-  const byLabel = {};
-  for (let i = features.length - 1; i >= 0 && rest; i--) {
+  const ordered = [];
+  for (let i = features.length - 1; i >= 0; i--) {
     const fp = polysOf(features[i].geometry);
     if (!fp.length) continue;
     const b = boxOf(fp);
     if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) continue;
-    const shape = toFeature(fp);
-    const inter = turf.intersect(rest, shape);
-    const a = inter ? turf.area(inter) : 0;
-    if (a < SLIVER_M2) continue;
-    const info = classify(features[i]);
-    parts.push({ ...info, area: a, pct: (a / area) * 100, geom: inter });
-    pushGeom(byLabel, info.label, inter);
-    rest = turf.difference(rest, shape);
+    ordered.push(features[i]);
   }
+  const clipped = await clipPriority(geometry, ordered.map((f) => f.geometry), { minArea: SLIVER_M2 });
+  if (clipped.skipped) console.warn(`Cắt vùng quy hoạch bỏ qua ${clipped.skipped} mảnh do ranh không hợp lệ`);
+  const byLabel = {};
+  const parts = clipped.parts.map((hit) => {
+    const info = classify(ordered[hit.index]);
+    pushGeom(byLabel, info.label, hit.geom);
+    return { ...info, area: hit.area, pct: (hit.area / area) * 100, geom: hit.geom };
+  });
+  const rest = clipped.rest;
   const rows = new Map();
   parts.forEach(p => {
     const row = rows.get(p.label) || rows.set(p.label, { label: p.label, color: p.color, key: p.key, area: 0, lots: 0 }).get(p.label);
@@ -361,6 +432,7 @@ export function analyzeParcelZones(geometry, features, classify) {
     area,
     rows: [...rows.values()].map(r => ({ ...r, pct: (r.area / area) * 100 })).sort((a, b) => b.area - a.area),
     none: { area: none, pct: (none / area) * 100 },
+    skipped: clipped.skipped,
     parts: parts.sort((a, b) => b.area - a.area),
     shapes: { byLabel, none: nonePieces(rest) }
   });
@@ -423,18 +495,12 @@ export function planLandHtml(res) {
 // Biểu đồ tròn loại đất trên thửa. mountParcelPies đọc .pls-pie-data sau khi gắn HTML
 const pieCharts = new Set();
 
-function mixEntries(res, noneLabel, noneSub = '') {
-  const slices = (res.rows || []).filter(r => r.area >= SLIVER_M2).map(r => ({
-    key: r.label, label: r.label, color: r.color || '#94a3b8', pattern: r.key || '',
-    area: r.area, pct: r.pct, lots: r.lots
-  }));
-  if (res.none && res.none.area >= SLIVER_M2) {
-    slices.push({
-      key: '__none', label: noneLabel, color: NONE_COLOR, pattern: '',
-      area: res.none.area, pct: res.none.pct, lots: null, sub: noneSub
-    });
-  }
-  return presentLandMix(slices);
+function mixEntries(res, noneLabel, opts) {
+  const parts = res?.parts?.length
+    ? res.parts
+    : (res?.rows || []).map(r => ({ label: r.label, area: r.area, color: r.color, key: r.key }));
+  const flags = opts && typeof opts === 'object' ? opts : undefined;
+  return parcelMixSlices(parts, res?.area, res?.none?.area || 0, noneLabel, NONE_COLOR, flags);
 }
 
 function landMarksHtml(color, pattern) {
@@ -449,16 +515,28 @@ function sliceAreaText(s, areaQhc) {
   return areaQhc ? (formatPlanArea(s.area, true) || '—') : fmtM2(s.area);
 }
 
-function pieHtml(res, noneLabel, where = 'trên thửa', areaQhc = false) {
-  const slices = mixEntries(res, noneLabel);
-  if (!slices.length) return '';
-  const legend = slices.map(s => `<li><button type="button" class="pls-pie-item" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color)}" title="${escapeHtml(s.label)} · ${escapeHtml(sliceAreaText(s, areaQhc))} (${escapeHtml(fmtPct(s.rawPct))}) · bấm để tô vùng trên bản đồ">
+function sliceHint(s, parts) {
+  const names = [];
+  for (const p of parts || []) {
+    if ((p.label || '') !== s.label) continue;
+    if (p.name) names.push(p.name);
+  }
+  return landUseHint(s.label, names);
+}
+
+function pieHtml(res, noneLabel, where = 'trên thửa', areaQhc = false, slices) {
+  const list = slices || mixEntries(res, noneLabel);
+  if (!list.length) return '';
+  const legend = list.map(s => {
+    const hint = `${sliceHint(s, res.parts)} · ${sliceAreaText(s, areaQhc)} (${fmtPct(s.pct)})`;
+    return `<li><button type="button" class="pls-pie-item" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color)}" title="${escapeHtml(hint)} · bấm để tô vùng trên bản đồ">
     ${landMarksHtml(s.color, s.pattern)}<span>${escapeHtml(s.label)}</span><em>${escapeHtml(fmtPct(s.pct))}</em>
-  </button></li>`).join('');
+  </button></li>`;
+  }).join('');
   return `<div class="pls-pie-host"${areaQhc ? ' data-area-qhc="1"' : ''}>
     <div class="pls-pie-box"><canvas aria-label="Tỷ lệ các loại đất ${escapeHtml(where)}"></canvas></div>
     <ul class="pls-pie-legend">${legend}</ul>
-    <div class="pls-pie-data" hidden>${escapeHtml(JSON.stringify(slices))}</div>
+    <div class="pls-pie-data" hidden>${escapeHtml(JSON.stringify(list))}</div>
   </div>`;
 }
 
@@ -585,38 +663,11 @@ function schemeSummary(groups, area) {
   return `<div class="pls-scheme-sum">${named.map(g => `<div><b>${escapeHtml(g.label)}</b><span>${fmtArea(g.area)} · ${fmtPct(g.area / area * 100)}</span></div>`).join('')}</div>`;
 }
 
-function lotBlock(p, scheme) {
-  const stats = planItems(p.lot && p.lot.plan).map(s => `${s.short} ${s.text}`).join(' · ');
-  const own = p.sub || '';
-  const tag = scheme && !own.includes(scheme) ? scheme : '';
-  const sub = [own, p.label && p.label !== p.name ? p.label : '', tag].filter(Boolean).join(' · ');
-  const pick = p.pickKey || p.label;
-  const title = escapeHtml(p.name || p.label);
-  return `<div class="pls-lot" data-land="${escapeHtml(pick)}" data-color="${escapeHtml(p.color || '')}" title="${title} · bấm để tô sáng ranh lô trên bản đồ">
-      <div class="pls-lot-head"><b class="pls-lot-name">${escapeHtml(p.name || p.label)}</b><span>${fmtM2(p.area)}</span></div>
-      ${sub ? `<div class="pls-lot-sub">${escapeHtml(sub)}</div>` : ''}
-      ${p.desc ? `<div class="pls-lot-plan">${escapeHtml(p.desc)}</div>` : ''}
-      ${stats ? `<div class="pls-lot-plan">${escapeHtml(stats)}</div>` : ''}
-      ${p.complianceHtml || ''}
-    </div>`;
-}
-
 function planFieldText(plan, key) {
   const icon = key === 'far' ? 'layers' : key;
   const hit = planItems(plan).find(s => s.icon === icon);
   if (!hit) return '—';
   return String(hit.text || '—').replace(/\s+/g, ' ').trim();
-}
-
-/** Bỏ mảnh < MIX_NOISE_PCT % diện tích thửa (lệch ranh địa chính ↔ lô QH); nếu mọi mảnh đều nhiễu thì giữ nguyên. */
-function audibleParts(parts, totalArea) {
-  if (!parts?.length) return [];
-  const list = parts.map(p => ({
-    ...p,
-    pct: totalArea > 0 ? (p.area / totalArea) * 100 : Number(p.pct) || 0
-  }));
-  const kept = list.filter(p => p.pct >= MIX_NOISE_PCT);
-  return kept.length ? kept : list;
 }
 
 /** Một dòng lô trong bảng thành phần đất. */
@@ -627,7 +678,7 @@ function planLotRowHtml(p, totalArea, areaQhc = false) {
   const name = p.name && p.name !== p.label ? p.name : p.label;
   const area = areaQhc ? (formatPlanArea(p.area, true) || '—') : fmtM2(p.area);
   return `<tr class="pls-tr" data-land="${escapeHtml(pick)}" data-color="${escapeHtml(p.color || '')}" title="${escapeHtml(name)} · ${escapeHtml(area)} · ${escapeHtml(fmtPct(pct))} · bấm để tô sáng ranh lô">
-      <td class="pls-type">${landMarksHtml(p.color, p.key)}<span class="pls-lot-name">${escapeHtml(name)}</span></td>
+      <td class="pls-type">${landMarksHtml(p.color, p.key)}<span class="pls-lot-name">${escapeHtml(name)}</span>${p.complianceHtml || ''}</td>
       <td class="pls-num">${escapeHtml(area)}</td>
       <td class="pls-num">${escapeHtml(planFieldText(plan, 'coverage'))}</td>
       <td class="pls-num">${escapeHtml(planFieldText(plan, 'floors'))}</td>
@@ -635,54 +686,30 @@ function planLotRowHtml(p, totalArea, areaQhc = false) {
     </tr>`;
 }
 
-/** Bảng gọn Loại đất / Diện tích / MĐXD / Tầng cao / HSSDĐ (bỏ Stt để đủ chỗ cột HSSDĐ). */
-function planLotsTable(parts, totalArea, areaQhc = false) {
-  const list = audibleParts(parts, totalArea);
-  if (!list.length) return '';
-  const body = list.map((p) => planLotRowHtml(p, totalArea, areaQhc)).join('');
-  return `<div class="pls-table-wrap"><table class="pls-table">
-    <thead><tr>
-      <th>Loại đất</th><th>Diện tích</th><th>MĐXD</th><th>Tầng cao</th><th>HSSDĐ</th>
-    </tr></thead>
-    <tbody>${body}</tbody>
-  </table></div>`;
-}
-
-/**
- * Gom theo loại đất (tổng diện tích + % + số lô); xổ mới hiện từng lô.
- * Dùng cho ranh dự án đầu tư (nhiều lô cùng loại).
- */
-function planLotsGroupedTable(parts, totalArea) {
-  const list = audibleParts(parts, totalArea);
-  if (!list.length) return '';
-  const by = new Map();
-  list.forEach((p) => {
-    const id = String(p.label || 'Đất khác');
-    let g = by.get(id);
-    if (!g) {
-      g = { label: id, color: p.color || '#94a3b8', key: p.key || '', area: 0, lots: [] };
-      by.set(id, g);
+/** Danh sách loại đất dùng chung: thẻ thửa, ranh dự án đầu tư, vùng đo. Cùng lát với chú giải. */
+function landUseGroupsHtml(slices, totalArea, areaQhc) {
+  if (!slices?.length) return '';
+  const blocks = slices.map((s) => {
+    const area = areaQhc ? (formatPlanArea(s.area, true) || '—') : fmtM2(s.area);
+    const pct = totalArea > 0 ? (s.area / totalArea) * 100 : Number(s.pct) || 0;
+    const lots = s.lots || [];
+    const n = lots.length;
+    const lotWord = n === 1 ? '1 lô' : (n ? `${fmtNum(n)} lô` : '');
+    const hint = `${landUseHint(s.label, lots.map(p => p.name))} · ${area} · ${fmtPct(pct)}`;
+    const meta = `<span class="pls-type-meta"><b>${escapeHtml(area)}</b> · ${escapeHtml(fmtPct(pct))}${lotWord ? ` · ${escapeHtml(lotWord)}` : ''}</span>`;
+    const marks = landMarksHtml(s.color, s.pattern || '');
+    if (s.key === '__none' || !n) {
+      return `<div class="pls-type-group">
+        <div class="pls-type-sum" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color || '')}" title="${escapeHtml(hint)}">
+          ${marks}<span class="pls-type-label">${escapeHtml(s.label)}</span>${meta}
+        </div>
+      </div>`;
     }
-    g.area += p.area;
-    g.lots.push(p);
-    if (p.color) g.color = p.color;
-    if (p.key) g.key = p.key;
-  });
-  const groups = [...by.values()].sort((a, b) => b.area - a.area || a.label.localeCompare(b.label, 'vi'));
-  const blocks = groups.map((g) => {
-    const pct = totalArea > 0 ? (g.area / totalArea) * 100 : 0;
-    const n = g.lots.length;
-    const lotWord = n === 1 ? '1 lô' : `${fmtNum(n)} lô`;
-    const body = g.lots
-      .slice()
-      .sort((a, b) => b.area - a.area)
-      .map((p) => planLotRowHtml(p, totalArea))
-      .join('');
-    return `<details class="pls-type-group">
-      <summary class="pls-type-sum" title="${escapeHtml(g.label)} · ${escapeHtml(fmtPct(pct))} · ${escapeHtml(lotWord)} — bấm để xem từng lô">
-        <button type="button" class="pls-type-pick" data-land="${escapeHtml(g.label)}" data-color="${escapeHtml(g.color)}" title="Tô toàn bộ ${escapeHtml(g.label)} trên bản đồ" aria-label="Tô ${escapeHtml(g.label)}">${landMarksHtml(g.color, g.key)}</button>
-        <span class="pls-type-label">${escapeHtml(g.label)}</span>
-        <span class="pls-type-meta"><b>${fmtM2(g.area)}</b> · ${escapeHtml(fmtPct(pct))} · ${escapeHtml(lotWord)}</span>
+    const body = lots.slice().sort((a, b) => b.area - a.area).map(p => planLotRowHtml(p, totalArea, areaQhc)).join('');
+    return `<details class="pls-type-group pls-measure-group">
+      <summary class="pls-type-sum" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color || '')}" title="${escapeHtml(hint)} — bấm để tô các lô, xổ để xem từng lô">
+        <button type="button" class="pls-type-pick" data-land="${escapeHtml(s.key)}" data-color="${escapeHtml(s.color || '')}" title="${escapeHtml(hint)}" aria-label="Tô ${escapeHtml(s.label)}">${marks}</button>
+        <span class="pls-type-label">${escapeHtml(s.label)}</span>${meta}
       </summary>
       <div class="pls-table-wrap"><table class="pls-table">
         <thead><tr>
@@ -695,65 +722,16 @@ function planLotsGroupedTable(parts, totalArea) {
   return `<div class="pls-type-groups" role="list">${blocks}</div>`;
 }
 
-function zoneRow(p) {
-  const name = p.name || p.label || 'Khu vực';
-  const area = formatPlanArea(p.area, true) || '—';
-  return `<div class="pls-lot pls-zone" data-land="${escapeHtml(p.pickKey || p.label)}" data-color="${escapeHtml(p.color || '')}" title="${escapeHtml(name)} · ${escapeHtml(area)}">
-      <div class="pls-lot-head"><b class="pls-lot-name">${escapeHtml(name)}</b><span>${escapeHtml(area)}</span></div>
-    </div>`;
+function skippedHtml(n) {
+  const count = Number(n) || 0;
+  if (count < 1) return '';
+  return `<p class="pls-skip">Bỏ qua ${fmtNum(count)} lô vì ranh không cắt được.</p>`;
 }
 
-/** Gộp lô vùng đo theo loại đất / khu vực chức năng (cùng khóa với lát pie). */
-function groupPartsByType(parts) {
-  const by = new Map();
-  (parts || []).forEach((p) => {
-    const id = String(p.label || p.name || 'Đất khác');
-    let g = by.get(id);
-    if (!g) {
-      g = { label: id, color: p.color || '#94a3b8', key: p.key || '', area: 0, lots: [] };
-      by.set(id, g);
-    }
-    g.area += Number(p.area) || 0;
-    g.lots.push(p);
-    if (!g.color && p.color) g.color = p.color;
-    if (!g.key && p.key) g.key = p.key;
-  });
-  return [...by.values()].sort((a, b) => b.area - a.area || a.label.localeCompare(b.label, 'vi'));
-}
-
-function groupedMeasureLots(parts, areaQhc) {
-  const groups = groupPartsByType(parts);
-  if (!groups.length) return { html: '', rows: [] };
-  const blocks = groups.map((g) => {
-    const n = g.lots.length;
-    const lotWord = `${fmtNum(n)} lô`;
-    const area = sliceAreaText(g, areaQhc);
-    const lots = g.lots
-      .slice()
-      .sort((a, b) => b.area - a.area)
-      .map((p) => (areaQhc ? zoneRow(p) : lotBlock(p, '')))
-      .join('');
-    return `<details class="pls-type-group pls-measure-group">
-      <summary class="pls-type-sum" title="${escapeHtml(g.label)} · ${escapeHtml(area)} · ${escapeHtml(lotWord)} — bấm để xem từng lô">
-        ${landMarksHtml(g.color, g.key)}
-        <span class="pls-type-label">${escapeHtml(g.label)}</span>
-        <span class="pls-type-meta"><b>${escapeHtml(area)}</b> · ${escapeHtml(lotWord)}</span>
-      </summary>
-      <div class="pls-lots">${lots}</div>
-    </details>`;
-  }).join('');
-  const rows = groups.map(g => ({
-    label: g.label, color: g.color, key: g.key, lots: g.lots.length, area: g.area
-  }));
-  return { html: `<div class="pls-type-groups pls-measure-groups" role="list">${blocks}</div>`, rows };
-}
-
-function measurePieRes(res, rows) {
-  const area = res.area;
-  return {
-    ...res,
-    rows: rows.map(r => ({ ...r, pct: area > 0 ? (r.area / area) * 100 : 0 }))
-  };
+function supersededHtml(m2) {
+  const n = Number(m2) || 0;
+  if (n < 1) return '';
+  return `<p class="pls-skip">Đã loại ${fmtArea(n)} vì đồ án cũ bị thay thế trong vùng chồng.</p>`;
 }
 
 /** Kết quả analyzeParcelPlan. recorded: diện tích hồ sơ địa chính (m²), 0 nếu là vùng đo. opts: title, noneLabel, empty, note, place, extra, compact */
@@ -766,30 +744,26 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
   const noneLabel = opts.noneLabel || 'Chưa có lô quy hoạch';
   const empty = opts.empty || `${w.it} chưa nằm trong lô quy hoạch của đồ án nào đã nhập.`;
-  const note = opts.note || `Cắt hình học ${w.cut} với ranh lô; hình thửa từ tile địa chính (sai số ranh khoảng 0,5 m) nên có thể lệch nhẹ so với diện tích hồ sơ. Đồ án chồng nhau ưu tiên đồ án phạm vi nhỏ hơn; đồ án đang ẩn không tính.`;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
+  const skip = skippedHtml(res.skipped) + supersededHtml(res.superseded);
+  const mixOpts = opts.place === 'measure' ? { keepSmall: true } : undefined;
   if (compact) {
     // Tiêu đề «Thông tin quy hoạch:» + 4 tab nằm ngoài .cad-page; bảng thành phần đất trước, pie sau.
     const head = extra;
     if (!res.parts?.length && !res.rows.length) {
-      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div></div>`;
+      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${skip}</div>`;
     }
-    // Ranh dự án: gom theo loại đất rồi xổ từng lô; thửa giữ bảng phẳng.
-    const groupByType = opts.groupByType === true
-      || (opts.groupByType !== false && opts.place === 'invest');
-    const table = groupByType
-      ? planLotsGroupedTable(res.parts, res.area)
-      : planLotsTable(res.parts, res.area, !!opts.areaQhc);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc)}</div>`;
+    const slices = mixEntries(res, noneLabel, mixOpts);
+    const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
   const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc) + extra;
-  const foot = `<div class="pp-sub" title="${escapeHtml(note)}">${escapeHtml(note)}</div>`;
-  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${foot}</div>`;
+  if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
-  const grouped = groupedMeasureLots(res.parts, !!opts.areaQhc);
+  const slices = mixEntries(res, noneLabel, mixOpts);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
-    ${grouped.html}${pieHtml(measurePieRes(res, grouped.rows), noneLabel, w.pie, !!opts.areaQhc)}${foot}
+    ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}
   </div>`;
 }
 
@@ -804,29 +778,27 @@ export function parcelZonesHtml(res, recorded, opts) {
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
   const covered = res.area - res.none.area;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
+  const skip = skippedHtml(res.skipped) + supersededHtml(res.superseded);
+  const mixOpts = opts.place === 'measure' ? { keepSmall: true } : undefined;
   if (compact) {
     const head = extra;
     if (!res.parts.length) {
-      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div></div>`;
+      return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
     }
-    const groupByType = opts.groupByType === true
-      || (opts.groupByType !== false && opts.place === 'invest');
-    const table = groupByType
-      ? planLotsGroupedTable(res.parts, res.area)
-      : planLotsTable(res.parts, res.area, !!opts.areaQhc);
-    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc)}</div>`;
+    const slices = mixEntries(res, opts.none, mixOpts);
+    const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
+    return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
   const qhc = !!opts.areaQhc;
   const amt = (m2) => (qhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const head = `<div class="pls-head">${escapeHtml(title)}</div>
     <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${amt(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
     <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
-  const note = opts.note ? `<div class="pp-sub" title="${escapeHtml(opts.note)}">${escapeHtml(opts.note)}</div>` : '';
-  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${note}</div>`;
+  if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
-  const grouped = groupedMeasureLots(res.parts, qhc);
+  const slices = mixEntries(res, opts.none, mixOpts);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
-    ${grouped.html}${pieHtml(measurePieRes(res, grouped.rows), opts.none, w.pie, qhc)}${note}
+    ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}${skip}
   </div>`;
 }

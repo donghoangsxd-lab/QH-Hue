@@ -6,6 +6,7 @@ import { attachBasemap, MAP_MAX_ZOOM, geeTileOpts } from './basemap.js';
 import { watchTiles } from './loadProgress.js';
 import { geeTileLayer } from './geeTiles.js';
 import { bindNotchZoom } from './wheelZoom.js';
+import { bindMapGesture, isMapDragClick } from './mapGesture.js';
 
 export let planMap = null;
 let leftMap = null;
@@ -64,10 +65,12 @@ export function initPlanMap(mainMap, mainLayers) {
     maxBoundsViscosity: leftMap.options.maxBoundsViscosity ?? 1.0,
     touchZoom: true,
     zoomSnap: leftMap.options.zoomSnap,
+    zoomDelta: leftMap.options.zoomDelta,
     // Đồng bộ map chính: Shift dùng chọn nhiều lô, không boxZoom.
     boxZoom: false
   }).setView(leftMap.getCenter(), leftMap.getZoom());
   bindNotchZoom(planMap);
+  bindMapGesture(planMap);
 
   attachBasemap(planMap);
 
@@ -152,6 +155,8 @@ export function syncAllPlanLayers() {
  * Trả true khi click đã được xử lý theo công cụ (nơi gọi bỏ hành vi riêng của lô / icon).
  */
 export function passToolClick(m, e, area = true) {
+  // Kéo rồi thả: lớp không chọn, cũng không bắn lại click cho công cụ.
+  if (isMapDragClick()) return true;
   if (state.lotShapeEdit) return true;
   const tool = state.isPickMode || state.activeMeasureType || state.adminDrawMode || state.sketchTool || (area && state.isInspectMode);
   if (!tool) return false;

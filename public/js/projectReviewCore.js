@@ -2,7 +2,7 @@
 // và chấm chỉ tiêu QCVN 01:2026/BXD. Không ghi Sheet, không cộng vào chỉ tiêu phường hay thành phố.
 import { parkTierOf } from './state.js';
 import { tt16Layer, layerToType, LAYER_PREFIXES } from './cadImport.js';
-import { TT16_STYLES } from './tt16Symbols.js';
+import { TT16_STYLES, landPatternKey } from './tt16Symbols.js';
 
 export const REVIEW_MAX_BYTES = 5 * 1024 * 1024;
 export const UNIT_POP = 20000;
@@ -224,6 +224,71 @@ export function savedLandTag(kind, patternKey, infra) {
     else subKey = 'other';
   }
   return { landKey, subKey };
+}
+
+// Mã sau «→» (khớp lúc nhập) → khóa TT16 dùng cho độ phủ. Không lấy type của LAYER_PREFIXES: THPT ở đó đang trỏ 4-TH.
+const COVER_PREFIX = {
+  CV: '1-CV', CV_DT: '1-CV', CV_DV: '1-CV',
+  BDX: '2-BDX', BDX_DT: '2-BDX', BDX_DV: '2-BDX',
+  MN: '3-MN', TH: '4-TH', THCS: '5-THCS', THPT: '6-THPT',
+  YT: '7-YT', YT_DT: '7-YT', YT_DV: '7-YT',
+  VH: '8-VH', VH_DT: '8-VH', VH_DV: '8-VH',
+  TM: '9-TM', TM_DT: '9-TM', TM_DV: '9-TM'
+};
+
+/**
+ * Mật độ bình quân = dân số quy hoạch / diện tích đất ở (ha).
+ * Dân số được phục vụ và chưa được phục vụ = diện tích đất ở trong/ngoài bán kính × mật độ,
+ * làm tròn phần phục vụ, phần còn lại là chưa phục vụ để cộng đúng bằng dân số.
+ * Thiếu dân số hoặc đất ở → mọi số là null.
+ */
+export function coverPeopleSplit(housingM2, coveredHousingM2, people) {
+  const pop = Math.round(Number(people) || 0);
+  const housing = Number(housingM2) || 0;
+  const covered = Math.max(0, Math.min(housing, Number(coveredHousingM2) || 0));
+  if (!(pop > 0) || !(housing > 0)) {
+    return { densityHa: null, coveredHa: null, gapHa: null, peopleServed: null, peopleUnserved: null };
+  }
+  const housingHa = housing / 10000;
+  const coveredHa = covered / 10000;
+  const gapHa = (housing - covered) / 10000;
+  const densityHa = pop / housingHa;
+  const peopleServed = Math.round((covered / housing) * pop);
+  return {
+    densityHa,
+    coveredHa,
+    gapHa,
+    peopleServed,
+    peopleUnserved: pop - peopleServed
+  };
+}
+
+/** Khóa dòng thẩm định → khóa TT16 trên lô (đếm cơ sở độ phủ và cộng quy mô theo loại) */
+export const COVER_TYPE_PATTERNS = {
+  '3-MN': ['3-MN'],
+  '4-TH': ['4-TH'],
+  '5-THCS': ['5-THCS'],
+  THPT: ['6-THPT'],
+  YT_DT: ['7-YT'],
+  YT_DV: ['7-YT'],
+  VH_DT: ['8-VH', 'TDTT'],
+  VH_DV: ['8-VH', 'TDTT'],
+  TM_DT: ['9-TM'],
+  TM_DV: ['9-TM'],
+  CV_DT: ['1-CV'],
+  CV_DV: ['1-CV'],
+  BDX_DT: ['2-BDX'],
+  BDX_DV: ['2-BDX']
+};
+
+/**
+ * Khóa TT16 để đếm cơ sở độ phủ.
+ * Mã sau «→» thắng ký hiệu lô: «Đất văn hóa → VH» tên CC-01 vẫn là văn hóa, không phải công cộng.
+ */
+export function coverPatternOf(layer, name = '') {
+  const arrow = savedLotType(layer, '', false);
+  if (arrow && COVER_PREFIX[arrow.prefix]) return COVER_PREFIX[arrow.prefix];
+  return landPatternKey(layer, name);
 }
 
 /** Loại hạ tầng của lô đã lưu: mã sau "→" > layer TT16 > khóa ký hiệu; lô đất dịch vụ thường không tính chợ / TTTM */
