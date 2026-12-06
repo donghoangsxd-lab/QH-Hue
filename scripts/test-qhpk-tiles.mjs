@@ -225,7 +225,15 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261206l');
+assert.equal(shellV, '20261206m');
+assert.match(layerJs, /qhpkTileStats/);
+assert.match(layerJs, /SLOT_TIMEOUT_MS/);
+assert.match(layerJs, /_qhOnTileUnload/);
+assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /schemeBoxHits/);
+assert.match(layerJs, /scheduleSchemeRedraw/);
+assert.match(layerJs, /1200/);
+assert.match(layerJs, /TILE_CACHE_ALL = 240/);
+
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, /function servePmtiles/);
 assert.doesNotMatch(sw, /wholeArchive/);
