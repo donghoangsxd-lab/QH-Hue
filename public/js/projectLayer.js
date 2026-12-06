@@ -981,10 +981,12 @@ export function exitProjectInfo() {
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
   outsideMask = null;
+  clearPinnedGlow();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -994,20 +996,22 @@ export function exitProjectInfo() {
 }
 
 /**
- * Thoát info → chế độ xem ranh ban đầu (QHPK/QHCT): bỏ mask/brief và bỏ lô đồ án đang xem.
- * × trên brief, Esc, hoặc bấm nền ngoài ranh đồ án đang chọn.
+ * Thoát info → bỏ mask/brief. keepLayers: không gỡ lô/lớp quy hoạch đang bật (Esc, nút X).
+ * × trên brief giữ hành vi cũ (bỏ lô riêng của đồ án đang xem).
  */
 export function exitProjectToBoundary(opts = {}) {
   const keepPopups = !!opts.keepPopups;
   const was = state.focusedProject || focusName;
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
   outsideMask = null;
-  if (was) state.lotProjects.delete(was);
+  if (was && !opts.keepLayers) state.lotProjects.delete(was);
   if (!keepPopups) closeDockedPopups();
+  clearPinnedGlow();
   drawFocus();
   markPicked(null);
   clearProjectCover();
@@ -1022,9 +1026,11 @@ export function clearProjectFocus() {
   const wasQhc = !!(was && projects.some(p => p.name === was && p.level === 'QHC'));
   state.focusedProject = null;
   focusName = null;
+  focusGeomOverride = null;
   focusExtra = null;
   levelPeers = [];
   inspectHostM2 = 0;
+  clearPinnedGlow();
   if (getLevel() === 'qhc10' || wasQhc) {
     projects.forEach(p => { if (p.level === 'QHC') state.lotProjects.delete(p.name); });
   }
@@ -2433,6 +2439,16 @@ function pinGlow(p) {
   shownMaps().forEach(updateGlow);
 }
 
+function clearPinnedGlow() {
+  pinnedName = null;
+  clearTimeout(pinTimer);
+  pinTimer = null;
+  shownMaps().forEach(m => {
+    hovered.delete(m);
+    updateGlow(m);
+  });
+}
+
 // ============================ ĐỒ ÁN ĐANG MỞ: VIỀN ĐẬM + PHỦ TỐI NGOÀI RANH ============================
 
 // Pane trên điểm công trình (markerPane 600) để phủ tối cả icon ngoài ranh, dưới tooltip (650) / popup (700); không bắt chuột
@@ -2449,6 +2465,8 @@ const focusLayers = new Map();
 const glowRenderers = new WeakMap();
 const focusRenderers = new WeakMap();
 let focusName = null;
+// Ranh tĩnh (QHC đô thị) không nằm trong catalog: vẽ viền sáng theo hình này.
+let focusGeomOverride = null;
 // Phủ tối ngoài ranh khi không mở một đồ án nhập (ranh trung tâm QHC 1/10.000). Polygon hoặc MultiPolygon.
 let outsideMask = null;
 
@@ -2556,7 +2574,8 @@ export function setQuietProjectOutline(on) {
 function drawFocus() {
   const extra = !quietOutline ? focusExtra : null;
   const p = !extra && !quietOutline && focusName ? projects.find(x => x.name === focusName) : null;
-  const projectGeom = extra ? (extra.skipMask ? null : extra.geom) : (p && outlineOf(p));
+  const override = !extra && !quietOutline ? focusGeomOverride : null;
+  const projectGeom = extra ? (extra.skipMask ? null : extra.geom) : (override || (p && outlineOf(p)));
   const maskGeom = projectGeom || (!extra && !quietOutline && !p ? outsideMask : null);
   const lines = extra ? extra.lines : (projectGeom ? [projectGeom] : (maskGeom ? [maskGeom] : []));
   shownMaps().forEach(m => {
@@ -2586,6 +2605,31 @@ function drawFocus() {
     if (renderer._container) renderer._container.style.pointerEvents = 'none';
     focusLayers.set(m, group);
   });
+  document.dispatchEvent(new Event('qh:project-focus-paint'));
+}
+
+/** Đang highlight ranh hoặc đang giữ đồ án trong danh sách. */
+export function projectHighlightOn() {
+  return !!(state.focusedProject || focusName || focusGeomOverride);
+}
+
+/**
+ * Chọn đồ án theo ranh có sẵn (lớp tĩnh QHC đô thị). Không bật/tắt lớp quy hoạch.
+ * brief false: người gọi đã mở thẻ (nút thông tin).
+ */
+export function focusBoundary(name, geom, { brief = true } = {}) {
+  const n = String(name || '').trim();
+  if (!n) return;
+  focusExtra = null;
+  levelPeers = [];
+  inspectHostM2 = 0;
+  focusGeomOverride = geom || null;
+  focusName = n;
+  state.focusedProject = n;
+  clearPinnedGlow();
+  drawFocus();
+  markPicked(n);
+  if (brief) document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: n }));
 }
 
 // Đồ án nhỏ nhất chứa điểm (đồ án lồng nhau thì sáng đồ án trong)
