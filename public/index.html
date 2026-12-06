@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261206f"></head>
+  <link rel="stylesheet" href="css/style.css?v=20261206h"></head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -2332,13 +2332,27 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261206f';      if (navigator.serviceWorker) {
+      var purge = '20261206h';
+      if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
           if (data.type !== 'qh-shell' || !data.v) return;
           var src = document.querySelector('script[src*="app.js"]');
           var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
-          if (cur && cur[1] !== data.v) location.reload();
+          if (!cur || cur[1] === data.v || document.getElementById('qhShellOffer')) return;
+          var bar = document.createElement('div');
+          bar.id = 'qhShellOffer';
+          bar.setAttribute('role', 'status');
+          bar.style.cssText = 'position:fixed;z-index:8000;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;';
+          var text = document.createElement('span');
+          text.textContent = 'Đã có bản mới. Tải lại khi xong việc để cập nhật.';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Tải lại';
+          btn.style.cssText = 'margin-left:auto;border:0;border-radius:6px;padding:4px 10px;background:#f59e0b;color:#1c1917;font:inherit;cursor:pointer;';
+          btn.addEventListener('click', function () { location.reload(); });
+          bar.append(text, btn);
+          document.body.appendChild(bar);
         });
       }
       var ready = Promise.resolve();
@@ -2362,5 +2376,5 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261206f"></script></body>
+  <script type="module" src="./js/app.js?v=20261206h"></script></body>
 </html>

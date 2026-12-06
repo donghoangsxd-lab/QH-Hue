@@ -315,6 +315,16 @@ export function tt16Detailed(zoom) {
   return printForceDetail || Number(zoom) >= TT16_PATTERN_ZOOM;
 }
 
+// Viền lô PMTiles dùng cùng ngưỡng với hoa văn (TT16_PATTERN_ZOOM / tt16Detailed).
+// Dưới ngưỡng chỉ nét mảnh để cả thành phố không thành lưới; từ ngưỡng đó giữ bề dày giai đoạn.
+export const LOT_STROKE_THIN_PX = 0.5;
+export function lotFrameWeight(zoom, fullWeight) {
+  const full = Number(fullWeight) || 0;
+  if (!(full > 0)) return 0;
+  if (tt16Detailed(zoom)) return full;
+  return LOT_STROKE_THIN_PX;
+}
+
 // Tỷ lệ ký hiệu: 1pt trong Phụ lục = PT_PX px màn hình; nét hoa văn 0.72pt, chấm r 0.36pt
 const PT_PX = 1.6;
 const LINE_PT = 0.72;
