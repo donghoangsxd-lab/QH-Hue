@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { sameLevelOverlaps, overlapTip, pickPlanningLot, formatOverlapHa } from '../public/js/qhpkOverlap.js';
+import fs from 'node:fs';
+import {
+  sameLevelOverlaps, overlapTip, pickPlanningLot, formatOverlapHa,
+  newerParty, parseDecisionYmd, overlapHides, decisionNumber
+} from '../public/js/qhpkOverlap.js';
 
 const box = (x0, y0, x1, y1) => ({
   type: 'Polygon',
@@ -48,7 +52,7 @@ assert.deepEqual(rows[0].names, ['pk-a', 'pk-b']);
 assert.match(rows[0].tip, /TT phía Tây \(2017\)/);
 assert.match(rows[0].tip, /Thuận Hòa \(2020\)/);
 assert.match(rows[0].tip, /chồng lấn ranh giới/);
-assert.match(rows[0].tip, /Thực hiện theo đồ án được phê duyệt sau và có hiệu lực thay thế/);
+assert.match(rows[0].tip, /Đã được thay thế bởi QHPK Thuận Hòa \(2020\)/);
 assert.doesNotMatch(rows[0].tip, /QHPK QHPK/);
 assert.ok(rows[0].m2 > 200);
 
@@ -61,12 +65,54 @@ assert.match(focused[0].tip, /TT phía Tây \(2017\)/);
 assert.match(focused[0].tip, /Thuận Hòa \(2020\)/);
 assert.equal(
   overlapTip('QHPK A', 'QHPK B', { areaM2: 500000, yearA: 2017, yearB: 2020 }),
-  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Thực hiện theo đồ án được phê duyệt sau và có hiệu lực thay thế'
+  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Đã được thay thế bởi QHPK B (2020)'
 );
 assert.equal(
   overlapTip('QHPK B', 'QHPK A', { areaM2: 500000, yearA: 2020, yearB: 2017 }),
-  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Thực hiện theo đồ án được phê duyệt sau và có hiệu lực thay thế'
+  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Đã được thay thế bởi QHPK B (2020)'
 );
+assert.equal(parseDecisionYmd('2025-06-23'), 20250623);
+assert.equal(parseDecisionYmd('2015-16-12'), 20151216);
+assert.equal(parseDecisionYmd('23/06/2025'), 20250623);
+assert.equal(decisionNumber('1769/QĐ-UBND'), 1769);
+assert.equal(newerParty(
+  { decision: '1769/QĐ-UBND', decisionDate: '2025-06-23', order: 1 },
+  { decision: '2020/QĐ-UBND', decisionDate: '2025-06-30', order: 2 }
+), 'b');
+assert.equal(newerParty(
+  { decision: '100/QĐ-UBND', decisionDate: '2024-01-01', order: 1 },
+  { decision: '200/QĐ-UBND', decisionDate: '2024-01-01', order: 2 }
+), 'b');
+assert.equal(newerParty(
+  { decision: '10/QĐ-UBND', decisionDate: '2020-01-01', order: 9 },
+  { decision: '10/QĐ-UBND', decisionDate: '2020-01-01', order: 3 }
+), 'a');
+assert.equal(overlapHides('old', 'new', 'old', ''), true);
+assert.equal(overlapHides('old', 'new', 'new', ''), false);
+assert.equal(overlapHides('old', 'new', 'old', 'old'), false);
+assert.equal(overlapHides('old', 'new', 'new', 'old'), true);
+assert.equal(
+  overlapTip('Điều chỉnh QHPK khu vực Thủy Xuân', 'Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế', {
+    areaM2: 140000,
+    citeA: '1769/QĐ-UBND ngày 23/06/2025',
+    citeB: '2020/QĐ-UBND ngày 30/06/2025',
+    winner: 'b'
+  }),
+  'Phạm vi 14ha chồng lấn ranh giới Điều chỉnh QHPK khu vực Thủy Xuân (1769/QĐ-UBND ngày 23/06/2025) và Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế (2020/QĐ-UBND ngày 30/06/2025). Đã được thay thế bởi Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế (2020/QĐ-UBND ngày 30/06/2025)'
+);
+
+const overlapDoc = JSON.parse(fs.readFileSync('public/data/qhpk-overlaps.json', 'utf8'));
+const thuy = overlapDoc.pairs.find((p) => p.loser && p.loser.slug === 'qhpk-thuy-xuan-38831d2c' && p.winner && p.winner.slug === 'qhpk-tt-phia-tay-8e910b7b');
+assert.ok(thuy, 'cặp Thủy Xuân / phía Tây');
+assert.ok(thuy.areaM2 > 100000 && thuy.areaM2 < 200000);
+assert.equal(thuy.missingDate, false);
+assert.match(thuy.tip, /Đã được thay thế bởi/);
+assert.match(thuy.tip, /1769\/QĐ-UBND ngày 23\/06\/2025/);
+assert.match(thuy.tip, /2020\/QĐ-UBND ngày 30\/06\/2025/);
+assert.equal(thuy.loser.ma, 'TH.B.016');
+assert.equal(thuy.winner.ma, 'TH.B.017');
+assert.ok(overlapDoc.pairs.length > 1);
+assert.ok(overlapDoc.pairs.some((p) => p.missingDate));
 
 const sliver = sameLevelOverlaps([
   { name: 'pk-a', label: 'A', geom: west },
