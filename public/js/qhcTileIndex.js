@@ -18,5 +18,5 @@ export const QHC_TILE_INDEX = [
   {"slug":"qhc-xa-thuong-long-3f2c4da4","name":"QHC xã Thượng Long","bbox":[107.57382,16.01914,107.6729,16.14831],"root":"qhc10-tiles"},
   {"slug":"qhc-xa-thuong-nhat-550f030f","name":"QHC xã Thượng Nhật","bbox":[107.63925,15.99474,107.758,16.14694],"root":"qhc10-tiles"},
   {"slug":"qhc-xa-thuong-quang-6d7401ee","name":"QHC xã THƯỢNG QUẢNG","bbox":[107.5095,16.01026,107.64306,16.17998],"root":"qhc10-tiles"},
-  {"slug":"qhc-xa-vinh-xuan-d8903193","name":"QHC xã Vinh Xuân","bbox":[107.73162,16.43432,107.79841,16.4847],"root":"qhc10-tiles"}
+  {"slug":"qhc-xa-vinh-xuan-d8903193","name":"QHC xã Vinh Xuân","bbox":[107.73162,16.43433,107.79841,16.4847],"root":"qhc10-tiles"}
 ];

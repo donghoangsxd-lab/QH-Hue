@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   HTKT_GROUPS, SNAP_TOLERANCE_M, SYNTH_LABEL, QHPK_HOOK_ID,
@@ -1817,8 +1817,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261206o/);
-assert.match(html, /js\/app\.js\?v=20261206o/);
+assert.match(html, /css\/style\.css\?v=20261206p/);
+assert.match(html, /js\/app\.js\?v=20261206p/);
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
 assert.equal(HTKT_GROUPS[7].label, 'Tổng hợp đường ống');
@@ -1953,9 +1953,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261206o'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261206p'/);
 assert.match(read('public/css/style.css'), /--bottom-h:\s*25vh/);
-
 assert.doesNotMatch(read('public/css/style.css'), /--bottom-h:\s*max\(20vh,\s*190px\)/);
 assert.match(read('docs/ui-spec.md'), /cao đúng 1\/4 khung nhìn/);
 assert.match(read('public/js/uiComponents.js'), /Thu về 1\/4 màn hình/);
@@ -1976,7 +1975,6 @@ assert.match(read('public/js/introStats.js'), /getLayers/);
 assert.match(read('public/css/style.css'), /\.ov-stats-grid/);
 assert.match(read('docs/ui-spec.md'), /#ovStats/);
 assert.doesNotMatch(read('public/js/introStats.js'), /doAn:\s*\d{2,}/);
-
 assert.match(read('docs/ui-spec.md'), /Mỗi lúc chỉ một cấp bật/);
 assert.match(read('docs/ui-spec.md'), /Không mục «Dữ liệu hiện trạng»/);
 assert.match(read('docs/ui-spec.md'), /Thửa đất địa chính 2016 và Công trình vi phạm chỉ ở Lớp nền/);
