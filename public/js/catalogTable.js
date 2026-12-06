@@ -99,7 +99,7 @@ function syncMaxBtn() {
   if (!btn) return;
   const max = document.body.classList.contains('bottom-max');
   btn.innerHTML = ico(max ? 'minimize' : 'maximize');
-  btn.title = max ? 'Thu về 1/5 màn hình' : 'Phóng to toàn màn hình';
+  btn.title = max ? 'Thu về 1/4 màn hình' : 'Phóng to toàn màn hình';
   btn.setAttribute('aria-label', btn.title);
 }
 
@@ -2160,7 +2160,7 @@ export async function openCatalogTable(opts = {}) {
       : '';
   }
   setCatalogMode(true);
-  // Mặc định dock ~1/5 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
+  // Mặc định dock 1/4 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
   setBottomPanelMaximized(false);
   setBottomPanelCollapsed(false);
   await refresh();

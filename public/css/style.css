@@ -71,7 +71,8 @@
   --ease: 0.2s ease;
 
   --right-w: 340px;
-  --bottom-h: max(20vh, 190px);
+  /* Máy tính: dock dưới đúng 1/4 khung nhìn, kể cả hàng tiêu đề. Điện thoại ghi đè trong @media. */
+  --bottom-h: 25vh;
   --bp-head-h: calc(42px * var(--k));
   --face-w: calc(338px * var(--k));  /* 1 mặt khối xoay cơ cấu / số lượng / giao thông */
   --tb-btn: calc(34px * var(--k));   /* nút thanh công cụ trái */
@@ -85,17 +86,12 @@
 html.title-dismissed { --title-h: 8px; }
 @media (max-width: 1100px) { :root { --ov-w: var(--tb-btn); } }
 /* s < 1700 (laptop 14–17"): giữ nguyên. m < 2300 (21–24"), l ≥ 2300 (27–32").
-   Panel dưới cao đúng N dòng bảng (tiêu đề + 2 dòng đầu bảng + N dòng + dòng tổng), không cắt nửa dòng */
+   Chiều cao dock dưới không đổi theo --k: luôn 25vh trên máy tính. */
 @media (min-width: 1700px) {
   :root { --k: 1.13; }
-  body {
-    --bp-rows: 7; --bp-max-h: 34vh;
-    --bottom-h: min(var(--bp-max-h), calc(var(--bp-head-h) + 10px + (var(--bp-rows) + 3) * var(--row-h)));
-  }
 }
 @media (min-width: 2300px) {
   :root { --k: 1.27; }
-  body { --bp-rows: 12; }
 }
 
 /* Dải sáu trục khi panel thu: mép 8px + hộp 78px (viền, đệm, nút 64px). Bảng lô đứng sau dải, chừa bóng đổ. */
@@ -4059,8 +4055,10 @@ body.catalog-table-on .bp-body {
   /* Chừa mép dưới panel — donut/bar không dính đáy màn hình. */
   padding: 2px 2px 10px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-  flex: 0 0 auto;
+  flex: 0 1 42%;
+  min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 .catalog-charts[hidden] { display: none !important; }
 /* Pie trái | cột phải: cùng hàng; pie nhỏ hơn để còn chỗ nhãn năm của bar. */
@@ -4108,22 +4106,24 @@ body.catalog-table-on .bp-body {
   flex: 0 0 auto;
 }
 .catalog-chart-wrap {
-  height: 84px;
-  flex: 0 0 auto;
-  min-height: 72px;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: 84px;
   position: relative;
 }
-/* Bar: đủ cao cho cột + nhãn năm (không bị cắt dòng dưới). */
+/* Bar co trong dock 1/4; trần 108px để nhãn năm còn chỗ khi dock đủ cao. */
 .catalog-chart-wrap-bar {
-  height: 108px;
+  height: auto;
   flex: 1 1 auto;
-  min-height: 100px;
+  min-height: 0;
+  max-height: 108px;
   position: relative;
-  overflow: visible;
+  overflow: hidden;
 }
+body.bottom-max .catalog-charts { flex: 0 0 auto; max-height: none; overflow: visible; }
 body.bottom-max .catalog-chart-wrap { height: 96px; max-height: 96px; min-height: 84px; }
-body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; }
+body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-height: none; }
 .catalog-chart-summary {
   flex: 1 1 180px;
   min-width: 140px;
@@ -4774,6 +4774,8 @@ body.catalog-link-pick .leaflet-container {
   right: 0;
   bottom: 0;
   height: var(--bottom-h);
+  max-height: var(--bottom-h);
+  min-height: 0;
   z-index: 1100;
   display: flex;
   flex-direction: column;
@@ -4892,6 +4894,8 @@ body.bottom-collapsed:not(.project-review:not(.project-view)) .bottom-panel {
   min-height: 0;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
   box-sizing: border-box;
   z-index: 0;
 }
@@ -4958,24 +4962,37 @@ body.bottom-collapsed:not(.project-review:not(.project-view)) .bottom-panel {
 }
 .bp-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 
-.bp-pie-inner { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 10px; padding: 5px 10px; }
-.bp-part1 .pie-chart-wrap { position: relative; width: calc(117px * var(--k)); height: calc(117px * var(--k)); flex-shrink: 0; align-self: center; }
+.bp-pie-inner { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: stretch; gap: 10px; padding: 4px 8px; overflow: hidden; container-type: size; }
+/* Donut vuông, lấp chiều cao còn lại; bề ngang không nuốt chú giải. */
+.bp-part1 .pie-chart-wrap {
+  position: relative;
+  width: min(100cqh, calc(100cqw - 156px * var(--k)));
+  height: min(100cqh, calc(100cqw - 156px * var(--k)));
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 0;
+  min-height: 0;
+}
 .bp-part1 canvas { width: 100% !important; height: 100% !important; display: block; }
 /* Font chú giải = font nhãn phường/xã trên chart (drawCoverageScaleChart) */
 /* Dòng giãn đều theo chiều cao khung, mỗi dòng tối đa 2em để khung cao (màn 32") không bị thưa */
 #pieLegendDetails {
-  width: calc(180px * var(--k));
-  flex-shrink: 0;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: calc(140px * var(--k));
+  max-width: calc(240px * var(--k));
+  min-height: 0;
   align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: center;
   max-height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   font-size: var(--fs-sm);
   line-height: 1.12;
 }
-#pieLegendDetails > .pie-legend-row { flex: 1 1 auto; max-height: 2em; }
+#pieLegendDetails > .pie-legend-row { flex: 1 1 auto; max-height: 2em; min-height: 1.15em; }
 .pie-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .pie-legend-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pie-legend-row { display: grid; grid-template-columns: minmax(0, 1fr) calc(52px * var(--k)) calc(52px * var(--k)); gap: 4px; align-items: center; }
@@ -5088,9 +5105,17 @@ body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .flip-back-head .bp-pa
 body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .rc-road i { animation: rc-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* MẶT HỆ THỐNG GIAO THÔNG: donut cơ cấu chiều dài + thanh "mặt đường" có vạch kẻ chạy */
-.road-chart { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 3px 10px 2px; box-sizing: border-box; }
-/* Donut co theo chiều cao còn lại (màn thấp không đè khối mật độ / xe buýt), tối đa 112 px */
-.bp-part1 .road-donut-wrap { position: relative; width: auto; height: min(100%, calc(112px * var(--k))); aspect-ratio: 1; }
+.road-chart { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 3px 10px 2px; box-sizing: border-box; container-type: size; }
+/* Donut giao thông lấp chiều cao hàng, không sàn px cứng. */
+.bp-part1 .road-donut-wrap {
+  position: relative;
+  width: min(100cqh, 42cqw);
+  height: min(100cqh, 42cqw);
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+}
 .road-donut-center {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -5584,7 +5609,8 @@ tr.gp-sub td.uc-name { padding-left: 1.4em; }
 .qhc-pop-area b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .qhc-pop-desc { margin: 4px 0 0; color: var(--text-main); }
 .qhc-pop-src { margin-top: 7px; padding-top: 5px; border-top: 1px solid var(--border-soft); color: var(--text-muted); font-size: var(--fs-xs); }
-.bp-chart-wrap { flex: 1; min-height: 0; position: relative; }
+.bp-chart-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.bp-chart-wrap canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 body.bottom-max #cityChartView { flex: 0 0 34%; margin-bottom: 8px; }
 
 /* BẢNG TỔNG HỢP 40 PHƯỜNG XÃ

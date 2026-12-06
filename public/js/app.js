@@ -599,9 +599,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   initGoogleSignIn();
   const map = initMap();
 
-  const mapEl = document.getElementById('map');
-  if (mapEl && window.ResizeObserver) {
-    new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(mapEl);
+  const mapArea = document.getElementById('mapArea');
+  if (mapArea && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      map?.invalidateSize({ pan: false });
+      planMap?.invalidateSize({ pan: false });
+    }).observe(mapArea);
   }
 
   // Mở trang: panel phải và panel dưới ẩn sẵn (class trên <body>), bản đồ toàn TP
