@@ -21,6 +21,8 @@ COPY public/js/bldgParts.js ./public/js/bldgParts.js
 COPY public/js/bldgFloorEdits.js ./public/js/bldgFloorEdits.js
 COPY public/js/touchGroups.js ./public/js/touchGroups.js
 COPY public/data/infra-touch-groups.json ./public/data/infra-touch-groups.json
+# landDedupe.loadLandIndex (publishSchemeDraw). ~76 KiB; thiếu → ENOENT trên /app.
+COPY public/data/su-dung-dat-index.json ./public/data/su-dung-dat-index.json
 
 ENV NODE_ENV=production
 ENV PORT=8080
