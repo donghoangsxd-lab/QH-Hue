@@ -3327,6 +3327,8 @@ function tileSchemesForMap(m) {
   if (!m || !qhpkTilesOn()) return [];
   // Dưới zoom 10 chỉ ranh đồ án. Từ zoom 10 tô màu lô; popup lô vẫn từ zoom 13.
   if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
+  // Lọc bbox để thả cache đồ án ngoài khung (heap). Đổi danh sách không được redraw toàn lưới
+  // (xem syncMap trong qhpkTileLayer.js) — nếu redraw mỗi pan thì tô biến mất sau vài phút.
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
   const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
@@ -3348,7 +3350,7 @@ function tileSchemesForMap(m) {
   return active;
 }
 
-/** Gắn lại lưới tile sau khi kéo / đổi zoom (chỉ đồ án giao khung, từ zoom 10). */
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (đồ án giao khung, từ zoom 10). */
 export function refreshQhpkTiles() {
   [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
 }

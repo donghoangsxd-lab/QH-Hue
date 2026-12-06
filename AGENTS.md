@@ -12,6 +12,8 @@ Quy tắc nghiệp vụ (schema, QCVN, cache, ngôn ngữ) nằm ở `.cursorrul
 
 **GeoJSON → PMTiles:** đọc `.cursor/skills/geojson-to-pmtiles/SKILL.md` khi dựng hoặc đổi tile. QHPK và QHC 1/10.000 cùng một script; thửa 2016 và dấu chân là pipeline khác. Không in nội dung GeoJSON.
 
+**Soak tile bắt buộc:** mọi PR đụng `qhpkTileLayer.js` / lưới PMTiles QHPK·QHC phải chạy `node scripts/test-tiles-soak.mjs` (Playwright headless + `--expose-gc`, lộ trình Huế→Phú Lộc→Chân Mây, stub `/api`, không gọi production). `SOAK_LEVEL=qhc10` (mặc định) tái hiện lỗi; `SOAK_LEVEL=qhpk` so sánh cùng lớp. Báo trong PR bảng `ink`/`heap`/`redraws`/`schemes`/`featsPerTile` trên code cũ (`EXPECT_FAIL=1`) và code mới; heap phút 2→5 ≤ ~20%. Mặc định 5 phút (`SOAK_MS`).
+
 **Click lô chết khi đang chọn đồ án:** đọc `.cursor/skills/lot-click/SKILL.md` rồi sửa theo checklist, không dò lại từ đầu.
 
 **Có gì mới:** PR có tính năng chính người dùng thấy được thì cập nhật `public/data/whats-new.json`: gộp vào nhóm có sẵn (sửa một câu và `updated`; `priority` nhỏ hiện trước), không thêm mục nếu cùng nhóm. Sửa lỗi nhỏ hoặc CSS thì không ghi.

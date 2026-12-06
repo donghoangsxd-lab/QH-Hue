@@ -30,11 +30,12 @@ const LIBS = {
 };
 const PANE = 'qhpkTilePane';
 const PANE_Z = '439';
-const TILE_CACHE = 96;
-const TILE_CACHE_ALL = 1600;
+const TILE_CACHE = 48;
+const TILE_CACHE_ALL = 240;
 const TILE_SLOTS = 6;
 const DRAW_SLICE = 40;
 const COMPOSITE = '*';
+const SLOT_TIMEOUT_MS = 20000;
 
 const layers = new WeakMap();
 const tileCaches = new Map();
@@ -45,6 +46,55 @@ const slotWait = [];
 const readies = new Map();
 let libsP = null;
 let clickBusy = false;
+
+/** Số liệu cho soak test / gỡ lỗi: ô đã tô, hàng đợi slot, cache, đồ án/ô. */
+export function qhpkTileStats() {
+  let painted = 0;
+  let ink = 0;
+  let liveTiles = 0;
+  let schemesActive = 0;
+  let schemesPerTileSum = 0;
+  let featsPerTileSum = 0;
+  let tilesWithFeats = 0;
+  [map, planMap].forEach((m) => {
+    const layer = m && layers.get(m)?.get(COMPOSITE);
+    if (!layer) return;
+    schemesActive = Math.max(schemesActive, (layer.options.schemes || []).length);
+    const tiles = layer._tiles;
+    if (!tiles) return;
+    Object.values(tiles).forEach((rec) => {
+      const el = rec && rec.el;
+      if (!el) return;
+      liveTiles += 1;
+      if (el.dataset && el.dataset.qhPainted === '1') painted += 1;
+      if (el.dataset && el.dataset.qhInk === '1') ink += 1;
+      const groups = el._qhpkGroups;
+      if (Array.isArray(groups)) {
+        schemesPerTileSum += groups.filter((g) => g && g.feats && g.feats.length).length;
+        tilesWithFeats += 1;
+      }
+      const feats = el._qhpkFeats;
+      if (Array.isArray(feats)) featsPerTileSum += feats.length;
+    });
+  });
+  return {
+    slotActive,
+    slotWait: slotWait.length,
+    jobs: jobs.length,
+    cacheEntries: cacheIndex.length,
+    cacheBags: tileCaches.size,
+    cacheCap: TILE_CACHE_ALL,
+    bagCap: TILE_CACHE,
+    slotCap: TILE_SLOTS,
+    liveTiles,
+    painted,
+    ink,
+    schemesActive,
+    schemesPerTile: tilesWithFeats ? Number((schemesPerTileSum / tilesWithFeats).toFixed(2)) : 0,
+    featsPerTile: liveTiles ? Number((featsPerTileSum / liveTiles).toFixed(1)) : 0,
+    readies: readies.size
+  };
+}
 
 function archiveUrl(scheme) {
   const slug = scheme && scheme.slug ? scheme.slug : scheme;
@@ -67,11 +117,34 @@ function withSlot(fn) {
   return new Promise((resolve, reject) => {
     const run = () => {
       slotActive += 1;
-      Promise.resolve().then(fn).then(resolve, reject).finally(() => {
-        slotActive -= 1;
+      let done = false;
+      const free = () => {
+        slotActive = Math.max(0, slotActive - 1);
         const next = slotWait.shift();
         if (next) next();
-      });
+      };
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        free();
+        reject(new Error('PMTiles slot timeout'));
+      }, SLOT_TIMEOUT_MS);
+      Promise.resolve().then(fn).then(
+        (v) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          free();
+          resolve(v);
+        },
+        (e) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          free();
+          reject(e);
+        }
+      );
     };
     if (slotActive < TILE_SLOTS) run();
     else slotWait.push(run);
@@ -544,7 +617,29 @@ function redrawOverlapLayers() {
   });
 }
 
+function releaseTileCanvases(el) {
+  if (!el) return;
+  el.querySelectorAll?.('canvas')?.forEach((c) => {
+    c.width = 0;
+    c.height = 0;
+  });
+  el._qhpkFeats = null;
+  el._qhpkGroups = null;
+  el._qhpkSrc = null;
+}
+
 const QhpkGrid = L.GridLayer.extend({
+  onAdd(mapHost) {
+    L.GridLayer.prototype.onAdd.call(this, mapHost);
+    this.on('tileunload', this._qhOnTileUnload, this);
+  },
+  onRemove(mapHost) {
+    this.off('tileunload', this._qhOnTileUnload, this);
+    L.GridLayer.prototype.onRemove.call(this, mapHost);
+  },
+  _qhOnTileUnload(ev) {
+    releaseTileCanvases(ev && ev.tile);
+  },
   createTile(coords, done) {
     const wrap = document.createElement('div');
     const size = this.getTileSize().x;
@@ -565,8 +660,13 @@ const QhpkGrid = L.GridLayer.extend({
       wrap.dataset.qhPainted = '1';
       done(err, wrap);
     };
+    const abandon = () => {
+      // Không gọi done: _tileReady tra theo coords có thể đánh dấu ô mới (cùng key) là đã tải.
+      wrap.dataset.qhPainted = '1';
+      releaseTileCanvases(wrap);
+    };
     loadGroups(schemes, src.z, src.x, src.y).then((groups) => {
-      if ((this._paintGen || 0) !== token) return;
+      if ((this._paintGen || 0) !== token) { abandon(); return; }
       const kept = groups.filter((g) => g.feats && g.feats.length);
       const feats = [];
       kept.forEach((g) => g.feats.forEach((ft) => feats.push(ft)));
@@ -586,6 +686,7 @@ const QhpkGrid = L.GridLayer.extend({
       });
       const fillCtx = fill.getContext('2d');
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
+      if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let i = 0;
@@ -598,7 +699,7 @@ const QhpkGrid = L.GridLayer.extend({
         if (strokeCtx) punchHoles(strokeCtx, group.scheme, src, size);
       };
       enqueue(() => {
-        if ((this._paintGen || 0) !== token) return false;
+        if ((this._paintGen || 0) !== token) { abandon(); return false; }
         let n = 0;
         while (i < list.length && n < DRAW_SLICE) {
           const row = list[i];
@@ -611,6 +712,7 @@ const QhpkGrid = L.GridLayer.extend({
         }
         if (i < list.length) return true;
         if (openSlug) punchSlug(openSlug);
+        if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
         return false;
       });
@@ -1054,6 +1156,22 @@ function releaseUnused() {
   for (const key of [...tileCaches.keys()]) {
     if (!keep.has(key)) dropBag(key);
   }
+  // Thả archive PMTiles ngoài khung để GC thu heap (điện thoại).
+  for (const key of [...readies.keys()]) {
+    if (!keep.has(key)) readies.delete(key);
+  }
+}
+
+/** Gộp nhiều lần đổi đồ án mép thành một redraw sau khi dừng pan (~1,2s). */
+function scheduleSchemeRedraw(layer) {
+  if (!layer) return;
+  if (layer._qhRedrawTimer) clearTimeout(layer._qhRedrawTimer);
+  layer._qhRedrawTimer = setTimeout(() => {
+    layer._qhRedrawTimer = 0;
+    if (!layer._map) return;
+    layer._paintGen = (layer._paintGen || 0) + 1;
+    layer.redraw();
+  }, 1200);
 }
 
 function syncMap(m, schemes) {
@@ -1092,7 +1210,7 @@ function syncMap(m, schemes) {
       maxZoom: MAP_MAX_ZOOM,
       maxNativeZoom: QHPK_TILE_MAX_Z,
       updateWhenZooming: false,
-      keepBuffer: 1,
+      keepBuffer: 0,
       schemes: want,
       bounds
     });
@@ -1100,11 +1218,12 @@ function syncMap(m, schemes) {
     layer.addTo(m);
     bag.set(COMPOSITE, layer);
   } else if (layer._schemeSig !== sig) {
+    // Cập nhật schemes ngay để ô mới nạp đúng; redraw gộp sau khi dừng pan.
+    // Redraw đồng bộ mỗi moveend hủy canvas liên tục → tô biến mất sau vài phút.
     layer.options.schemes = want;
     layer.options.bounds = bounds;
     layer._schemeSig = sig;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
+    scheduleSchemeRedraw(layer);
   }
   releaseUnused();
 }
