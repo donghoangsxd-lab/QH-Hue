@@ -6102,6 +6102,31 @@ body.print-preview-on .axis-dock { display: none !important; }
   border-radius: var(--r-sm); padding: 2px 6px; font-size: var(--fs-sm); font-weight: 600; box-shadow: var(--shadow-sm);
 }
 .leaflet-tooltip.dot-tip::before { border-top-color: var(--border-color); }
+.leaflet-tooltip.qhpk-overlap-tip {
+  width: max-content;
+  max-width: 380px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: var(--axis-font);
+  font-size: var(--axis-fs-row);
+  font-weight: 400;
+  line-height: 1.35;
+  padding: 6px 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
+}
+.leaflet-tooltip.qhpk-overlap-tip .ov-tip-line {
+  display: block;
+  white-space: normal;
+}
+.leaflet-tooltip-top.qhpk-overlap-tip::before { border-top-color: var(--border-color); }
+.leaflet-tooltip-bottom.qhpk-overlap-tip::before { border-bottom-color: var(--border-color); }
+.leaflet-tooltip-left.qhpk-overlap-tip::before { border-left-color: var(--border-color); }
+.leaflet-tooltip-right.qhpk-overlap-tip::before { border-right-color: var(--border-color); }
 .dot-tip .tip-note { color: var(--accent-cyan); font-weight: 400; }
 
 /* Màu nhấn dùng chung (popup, bảng, thông báo) */
@@ -7940,6 +7965,17 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 .ufb-x { display: inline-flex; flex-shrink: 0; padding: 3px; color: var(--text-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .ufb-x:hover { color: var(--accent-red); background: rgba(255, 255, 255, 0.08); }
 .ufb-x .ico { margin: 0; }
+/* Nút bỏ chọn đồ án: cùng ufb-x, neo trên bản đồ sát góc panel (JS đặt left/top). */
+#btnClearProject {
+  position: absolute;
+  z-index: 1260;
+  margin: 0;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--panel-shadow);
+  touch-action: manipulation;
+}
+#btnClearProject[hidden] { display: none !important; }
 .urban-focused .leaflet-urbanArea-pane,
 .urban-focused .leaflet-urbanTown-pane { opacity: 0; }
 
