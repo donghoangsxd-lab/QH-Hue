@@ -25,9 +25,10 @@ const LIBS = {
 };
 const PANE = 'qhpkTilePane';
 const PANE_Z = '439';
-const TILE_CACHE = 48;
-const TILE_CACHE_ALL = 200;
+const TILE_CACHE = 96;
+const TILE_CACHE_ALL = 1600;
 const TILE_SLOTS = 6;
+const DRAW_SLICE = 40;
 const COMPOSITE = '*';
 
 const layers = new WeakMap();
@@ -93,17 +94,21 @@ function touchCache(bag, key) {
     }
   }
   cacheIndex.push({ bag, key });
-  while (cacheIndex.length > TILE_CACHE_ALL) {
-    const old = cacheIndex.shift();
-    old.bag.delete(old.key);
-  }
-  while (bag.size > TILE_CACHE) {
-    const oldest = cacheIndex.find((it) => it.bag === bag);
-    if (!oldest) break;
-    const idx = cacheIndex.indexOf(oldest);
-    if (idx >= 0) cacheIndex.splice(idx, 1);
-    bag.delete(oldest.key);
-  }
+  const dropSettled = (pred) => {
+    const idx = cacheIndex.findIndex((it) => {
+      const cur = it.bag.get(it.key);
+      if (cur && !cur._qhSettled) return false;
+      return pred(it);
+    });
+    if (idx < 0) return false;
+    const old = cacheIndex[idx];
+    cacheIndex.splice(idx, 1);
+    const cur = old.bag.get(old.key);
+    if (!cur || cur._qhSettled) old.bag.delete(old.key);
+    return true;
+  };
+  while (cacheIndex.length > TILE_CACHE_ALL && dropSettled(() => true)) { /* ô đã xong */ }
+  while (bag.size > TILE_CACHE && dropSettled((it) => it.bag === bag)) { /* trong một file */ }
 }
 
 function latOfTileY(y, n) {
@@ -115,11 +120,12 @@ function tileHitsScheme(z, x, y, scheme) {
   const b = scheme && scheme.bbox;
   if (!b || b.length < 4) return true;
   const n = 2 ** z;
+  const pad = 360 / n / 64;
   const west = (x / n) * 360 - 180;
   const east = ((x + 1) / n) * 360 - 180;
   const north = latOfTileY(y, n);
   const south = latOfTileY(y + 1, n);
-  return b[0] <= east && b[2] >= west && b[1] <= north && b[3] >= south;
+  return b[0] - pad <= east && b[2] + pad >= west && b[1] - pad <= north && b[3] + pad >= south;
 }
 
 function loadGroups(schemes, z, x, y) {
@@ -224,6 +230,8 @@ function loadTile(scheme, z, x, y) {
     }
     return out;
   }));
+  p._qhSettled = false;
+  p.then(() => { p._qhSettled = true; }, () => { p._qhSettled = true; });
   p.catch(() => { if (bag.get(key) === p) bag.delete(key); });
   bag.set(key, p);
   touchCache(bag, key);
@@ -341,11 +349,14 @@ function enqueue(job) {
 
 function runJobs() {
   const t0 = performance.now();
-  while (jobs.length && performance.now() - t0 < FRAME_BUDGET_MS) {
+  let spins = jobs.length;
+  while (jobs.length && spins > 0 && performance.now() - t0 < FRAME_BUDGET_MS) {
+    spins -= 1;
+    const job = jobs.shift();
     let more = false;
-    try { more = jobs[0]() === true; }
+    try { more = job() === true; }
     catch { more = false; }
-    if (!more) jobs.shift();
+    if (more) jobs.push(job);
   }
   if (jobs.length) requestAnimationFrame(runJobs);
   else scheduled = false;
@@ -466,8 +477,13 @@ const QhpkGrid = L.GridLayer.extend({
     const src = sourceOf(coords);
     const schemes = this.options.schemes || [];
     const token = this._paintGen || 0;
+    const finish = (err) => {
+      if (wrap.dataset.qhPainted) return;
+      wrap.dataset.qhPainted = '1';
+      done(err, wrap);
+    };
     loadGroups(schemes, src.z, src.x, src.y).then((groups) => {
-      if ((this._paintGen || 0) !== token) { done(null, wrap); return; }
+      if ((this._paintGen || 0) !== token) return;
       const kept = groups.filter((g) => g.feats && g.feats.length);
       const feats = [];
       kept.forEach((g) => g.feats.forEach((ft) => feats.push(ft)));
@@ -479,7 +495,7 @@ const QhpkGrid = L.GridLayer.extend({
       const flat = mapZ < QHPK_TILE_DETAIL_Z;
       const detailed = !flat && tt16Detailed(mapZ);
       const gaps = !flat && showStampGaps();
-      if (!feats.length) { done(null, wrap); return; }
+      if (!feats.length) { finish(null); return; }
       const list = [];
       kept.forEach((g) => {
         const slug = g.scheme && g.scheme.slug;
@@ -492,19 +508,20 @@ const QhpkGrid = L.GridLayer.extend({
       let i = 0;
       const marked = new Set();
       enqueue(() => {
-        if ((this._paintGen || 0) !== token) { done(null, wrap); return false; }
-        const t0 = performance.now();
-        while (i < list.length && performance.now() - t0 < FRAME_BUDGET_MS) {
+        if ((this._paintGen || 0) !== token) return false;
+        let n = 0;
+        while (i < list.length && n < DRAW_SLICE) {
           const row = list[i];
           drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
           if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
           i += 1;
+          n += 1;
         }
         if (i < list.length) return true;
-        done(null, wrap);
+        finish(null);
         return false;
       });
-    }).catch((err) => done(err, wrap));
+    }).catch((err) => finish(err));
     return wrap;
   }
 });
