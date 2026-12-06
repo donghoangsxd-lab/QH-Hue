@@ -1,8 +1,8 @@
 // Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles nhỏ.
 // Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
 // Không giữ /api (Cloud Run, Apps Script), không giữ đăng nhập Google.
-const SHELL_V = '20261206b';
-const CACHE = 'qh-hue-20261206b';const CAP = 150 * 1024 * 1024;
+const SHELL_V = '20261206g';
+const CACHE = 'qh-hue-20261206g';const CAP = 150 * 1024 * 1024;
 const WHOLE_MAX = 1024 * 1024;
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const INDEX_URL = 'https://qh-cache.invalid/index';

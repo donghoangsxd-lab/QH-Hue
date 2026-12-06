@@ -55,7 +55,7 @@ export function landUseHint(label, names) {
  * Lát thửa cộng đủ diện tích hình. Phần dưới MIX_NOISE_PCT gộp vào «ngoài».
  * % = diện tích / total, không chuẩn hóa lại trên các lát còn lại.
  */
-export function parcelMixSlices(parts, total, noneArea, noneLabel, noneColor = '#475569') {
+export function parcelMixSlices(parts, total, noneArea, noneLabel, noneColor = '#475569', opts = {}) {
   const area = Number(total) || 0;
   const slices = sumLandUses(parts).map((g) => ({
     key: g.label,
@@ -78,6 +78,8 @@ export function parcelMixSlices(parts, total, noneArea, noneLabel, noneColor = '
       lots: []
     });
   }
+  // Vùng đo giữ mọi loại đất nhìn thấy, kể cả dải nhỏ hơn 1% (đường, mẩu lô). Thửa vẫn gộp lệch ranh.
+  if (opts && opts.keepSmall) return slices;
   return balanceParcelMix(slices, area, noneLabel);
 }
 

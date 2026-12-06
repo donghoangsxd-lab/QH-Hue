@@ -207,25 +207,17 @@ export async function qh756LotAt(latlng) {
   return best ? lotOf(best) : null;
 }
 
-function featArea(f) {
-  const n = Number(f?.properties?.area);
-  if (n > 0) return n;
-  try { return turf.area(turf.feature(f.geometry)); } catch { return Number.POSITIVE_INFINITY; }
-}
-
 /**
  * Đối chiếu hình thửa/vùng đo với lớp SDĐ QH tỉnh (QĐ 756).
- * Lô nhỏ hơn ưu tiên khi chồng (cùng quy ước qh756LotAt).
+ * L.geoJSON vẽ đúng thứ tự file (feature sau nằm trên, opacity 100% chỉ thấy lớp trên).
+ * analyzeParcelZones lấy phần tử sau làm lớp trên — không xếp theo diện tích.
  */
 export async function parcelQh756Html(geometry, recorded, place) {
   const w = planPlace(place);
   try { await load(); } catch (err) {
     throw new Error(err?.message || 'Không tải được lớp QHTP (756)');
   }
-  const feats = (fc?.features || [])
-    .filter(f => f?.geometry)
-    .slice()
-    .sort((a, b) => featArea(b) - featArea(a));
+  const feats = (fc?.features || []).filter(f => f?.geometry);
   const res = await analyzeParcelZones(geometry, feats, (f) => {
     const p = f.properties || {};
     const ma = String(p.layer || p.ma || '').trim().toUpperCase();
