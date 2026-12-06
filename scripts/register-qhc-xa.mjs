@@ -1,8 +1,8 @@
-// Đăng ký 4 QHC xã vào catalog Quy hoạch QHC 1/10.000.
+// Đăng ký QHC xã vào catalog Quy hoạch QHC 1/10.000.
 // Ranh và lô trỏ GeoJSON đã có. Không tải lại gisHue, không nhân bản file lô.
 //   node scripts/register-qhc-xa.mjs
 //   node scripts/register-qhc-xa.mjs --gcs
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitProjectName } from '../public/js/projectNames.js';
@@ -12,11 +12,21 @@ const SLUGS = [
   'qhc-xa-thuong-long-3f2c4da4',
   'qhc-xa-huong-huu-cb7f4149',
   'qhc-xa-huong-loc-1487608f',
-  'qhc-xa-thuong-nhat-550f030f'
+  'qhc-xa-thuong-nhat-550f030f',
+  'qhc-xa-quang-an-70f4db91',
+  'qhc-xa-vinh-xuan-d8903193',
+  'qhc-xa-thuong-lo-2f562f5b',
+  'qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1',
+  'qhc-xa-huong-son-442d7813',
+  'qhc-xa-huong-phu-5508dd54',
+  'qhc-xa-thuong-quang-6d7401ee'
 ];
 const WARD = {
   'long-quang': 'Xã Long Quảng',
-  'nam-dong': 'Xã Nam Đông'
+  'nam-dong': 'Xã Nam Đông',
+  'quang-dien': 'Xã Quảng Điền',
+  'phu-vinh': 'Xã Phú Vinh',
+  'khe-tre': 'Xã Khe Tre'
 };
 
 function readJson(rel) {
@@ -57,7 +67,12 @@ function bboxOf(geometry) {
 }
 
 function boundaryOf(file) {
-  const abs = file.startsWith('data/') ? path.join(root, 'public', file) : file;
+  const rel = String(file || '');
+  const candidates = rel.startsWith('data/')
+    ? [path.join(root, 'public', rel), path.join(root, rel)]
+    : [rel, path.join(root, rel)];
+  const abs = candidates.find((p) => existsSync(p));
+  if (!abs) throw new Error(`Không đọc được ranh: ${file}`);
   const doc = JSON.parse(readFileSync(abs, 'utf8'));
   const feature = (doc.features || []).find(f => f && f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'));
   if (!feature) throw new Error(`Không có ranh vùng: ${file}`);
@@ -76,8 +91,12 @@ function retargetSchemes(doc) {
   let n = 0;
   (doc.schemes || []).forEach(row => {
     if (!row || !SLUGS.includes(row.slug)) return;
+    // Giữ tỷ lệ tờ gisHue (tyle) ở sourceScale; catalog luôn QHC 1/10.000.
+    if (row.sourceScale == null && row.scale != null && Number(row.scale) !== 10000) {
+      row.sourceScale = Number(row.scale);
+    }
+    if (row.sourceScale == null) row.sourceScale = 25000;
     row.scale = 10000;
-    row.sourceScale = 25000;
     row.homeLevel = 'QHC10';
     n += 1;
   });
@@ -140,7 +159,7 @@ function buildCatalog(schemesDoc, indexDoc) {
   });
   return {
     v: 1,
-    note: 'Bốn QHC xã là đồ án gốc ở Quy hoạch → QHC 1/10.000. Lô trỏ GeoJSON đã có, không copy sang projects/. Tờ bản vẽ gisHue ghi 1/25.000 (sourceScale); catalog đồ án theo cấp QHC 1/10.000.',
+    note: 'QHC xã là đồ án gốc ở Quy hoạch → QHC 1/10.000. Lô trỏ GeoJSON đã có, không copy sang projects/. Tờ bản vẽ gisHue có thể khác tỷ lệ (sourceScale); catalog đồ án theo cấp QHC 1/10.000.',
     projects
   };
 }

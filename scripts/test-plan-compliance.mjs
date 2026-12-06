@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as turf from '@turf/turf';
 import {
@@ -212,7 +212,7 @@ assert.match(ui, /Kết luận/);
 assert.match(qhctSrc, /annotateCompliance\('QHCT'/);
 assert.match(card, /annotateCompliance\('QHPK'/);
 assert.match(lots, /complianceHtml/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261206m'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261206n'/);
 assert.match(read('rules/tuan-thu-lo/README.md'), /Thêm một nguyên tắc/);
 
 console.log('test-plan-compliance: ok');
