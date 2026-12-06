@@ -51,7 +51,10 @@ import {
   parseNameList, durableLayerKeys, isBoundaryLayerKey
 } from './storageSchema.js';
 import { kmlTextFromFile, boundaryPolygonsFromKml } from './kmlLoad.js';
-import { sameLevelOverlaps } from './qhpkOverlap.js';
+import { pointInGeom } from './qhpkOverlap.js';
+import {
+  coarsePointer, onOverlapReveal, revealRows, revealTip, setOverlapHover, toggleOverlapPin
+} from './qhpkOverlapIndex.js';
 import { clearProjectCover } from './projectCover.js';
 import { bindQhpkBoundary } from './qhpkTileLayer.js';
 
@@ -2656,6 +2659,24 @@ export function planningLineNear(m, latlng, geom) {
   return outlineDegDist(geom, latlng.lng, latlng.lat, cos) <= tolDeg;
 }
 
+function interiorQhpk(m, latlng) {
+  if (!m || !latlng) return null;
+  const x = latlng.lng;
+  const y = latlng.lat;
+  let best = null;
+  let bestSize = Infinity;
+  (labelLists.get(m) || []).forEach((p) => {
+    if (!p || p.level !== 'QHPK') return;
+    const box = p.bbox;
+    if (box && (x < box[0] || x > box[2] || y < box[1] || y > box[3])) return;
+    const geom = outlineOf(p);
+    if (!geom || !pointInGeom(x, y, geom)) return;
+    const size = box ? Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]) : Infinity;
+    if (size < bestSize) { best = p; bestSize = size; }
+  });
+  return best;
+}
+
 function qhpkBoundaryAt(m, latlng) {
   if (!m || !latlng || !qhpkTilesOn()) return null;
   const level = levelKeyOf(sideOf(m)) || levelKeyOf(getLevel());
@@ -2689,15 +2710,24 @@ function qhpkBoundaryAt(m, latlng) {
   });
   if (!best) {
     setHover(m, null);
+    overlapLine.delete(m);
     return null;
   }
   setHover(m, best.name);
+  if (best.level === 'QHPK') overlapLine.set(m, best);
+  else overlapLine.delete(m);
   return { name: best.name, label: escapeHtml(outlineLabelOf(best)), project: best };
 }
 
 function qhpkBoundaryOpen(hit) {
   const p = hit && hit.project;
   if (!p) return;
+  if (coarsePointer() && p.level === 'QHPK') {
+    if (hit.latlng) overlapPointer = hit.latlng;
+    toggleOverlapPin(p);
+    const host = viewHost();
+    if (host && overlapPointer) syncOverlapTip(host, overlapPointer);
+  }
   openOutlineProject(p, viewHost());
   revealInList(p);
 }
@@ -2717,11 +2747,25 @@ function hookHover(m) {
       if (!(qhpkTilesOn() && (lineLevel === 'QHPK' || lineLevel === 'QHC'))) {
         if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
       }
-      syncOverlapTip(m, last);
+      if (qhpkTilesOn() && lineLevel === 'QHPK') {
+        const line = overlapLine.get(m) || null;
+        const proj = line || interiorQhpk(m, last);
+        overlapPointer = last;
+        setOverlapHover(proj);
+        syncOverlapTip(m, last);
+      } else {
+        if (!coarsePointer()) setOverlapHover(null);
+        syncOverlapTip(m, last);
+      }
     });
   });
   m.getContainer().addEventListener('mouseleave', () => {
     setHover(m, null);
+    overlapLine.delete(m);
+    if (!coarsePointer()) {
+      overlapPointer = null;
+      setOverlapHover(null);
+    }
     if (overlapTipMap === m) clearOverlapTip();
   });
 }
@@ -2754,10 +2798,7 @@ function shownOutline(p) {
 // Chỉ sọc của đồ án đang rê ranh hoặc đồ án đang chọn; không tô mọi giao trong khung nhìn.
 const OVERLAP_PANE = 'qhpkOverlapPane';
 const HATCH_STEP = 8;
-const overlapByMap = new Map();
 const hatchLayers = new Map();
-const overlapGen = new Map();
-const intersectMemo = new WeakMap();
 let overlapTip = null;
 let overlapTipMap = null;
 
@@ -2790,7 +2831,7 @@ const HatchCanvas = L.Layer.extend({
   onAdd(map) {
     if (!map.getPane(OVERLAP_PANE)) {
       const pane = map.createPane(OVERLAP_PANE);
-      pane.style.zIndex = '430';
+      pane.style.zIndex = '441';
       pane.style.pointerEvents = 'none';
     }
     this._canvas = document.createElement('canvas');
@@ -2889,112 +2930,21 @@ function clearOverlapTip() {
   overlapTipMap = null;
 }
 
-const overlapShownName = new Map();
-const overlapSchemeLists = new Map();
-const overlapRowsForName = new Map();
+const overlapLine = new Map();
+let overlapPointer = null;
 
 function clearOverlaps(m) {
-  overlapGen.set(m, (overlapGen.get(m) || 0) + 1);
-  overlapByMap.delete(m);
-  overlapSchemeLists.delete(m);
-  overlapRowsForName.delete(m);
-  overlapShownName.delete(m);
   hatchLayers.get(m)?.setRows([]);
   if (overlapTipMap === m) clearOverlapTip();
 }
 
-function overlapFocusName(m) {
-  return hovered.get(m) || state.focusedProject || '';
-}
-
-function overlapCacheKey(schemes, name) {
-  return `${name}\0${(schemes || []).map(s => s.name).join('\0')}`;
-}
-
-function overlapsForFocus(m, name) {
-  if (!name) return [];
-  const schemes = overlapSchemeLists.get(m) || [];
-  const key = overlapCacheKey(schemes, name);
-  const hit = overlapRowsForName.get(m);
-  if (hit && hit.key === key) return hit.rows;
-  let rows = [];
-  if (schemes.length >= 2 && typeof turf !== 'undefined') {
-    try {
-      rows = sameLevelOverlaps(schemes, {
-        intersect: memoIntersect,
-        area: geomArea,
-        onlyName: name
-      });
-    } catch (err) {
-      console.warn('Không vẽ được giao QHPK:', err);
-      rows = [];
-    }
-  }
-  overlapRowsForName.set(m, { key, rows });
-  return rows;
-}
-
-function shownOverlapRows(m) {
-  const name = overlapFocusName(m);
-  if (!name) return [];
-  return overlapsForFocus(m, name);
-}
-
 function applyOverlapHatch(m) {
-  const name = overlapFocusName(m);
-  if ((overlapShownName.get(m) || '') !== name) {
-    overlapShownName.set(m, name);
-    if (overlapTipMap === m) clearOverlapTip();
-  }
-  const shown = shownOverlapRows(m);
+  const shown = revealRows();
   if (!shown.length) {
     hatchLayers.get(m)?.setRows([]);
     return;
   }
   ensureHatch(m).setRows(shown);
-}
-
-function polyOf(hit) {
-  const g = hit && hit.type === 'Feature' ? hit.geometry : hit;
-  if (!g) return null;
-  if (g.type === 'Polygon' || g.type === 'MultiPolygon') return g;
-  if (g.type !== 'GeometryCollection') return null;
-  const parts = (g.geometries || []).filter(x => x && (x.type === 'Polygon' || x.type === 'MultiPolygon'));
-  if (!parts.length) return null;
-  if (parts.length === 1) return parts[0];
-  return {
-    type: 'MultiPolygon',
-    coordinates: parts.flatMap(p => (p.type === 'Polygon' ? [p.coordinates] : p.coordinates))
-  };
-}
-
-function intersectGeoms(ga, gb) {
-  if (typeof turf === 'undefined') return null;
-  const run = (a, b) => polyOf(turf.intersect(a, b));
-  const fa = turf.feature(ga);
-  const fb = turf.feature(gb);
-  try {
-    return run(fa, fb);
-  } catch {
-    try {
-      const opt = { tolerance: 0.00003, highQuality: false };
-      return run(turf.simplify(fa, opt), turf.simplify(fb, opt));
-    } catch {
-      return null;
-    }
-  }
-}
-
-function memoIntersect(ga, gb) {
-  let inner = intersectMemo.get(ga);
-  if (!inner) {
-    inner = new WeakMap();
-    intersectMemo.set(ga, inner);
-  }
-  if (inner.has(gb)) return inner.get(gb);
-  const geom = intersectGeoms(ga, gb);
-  inner.set(gb, geom || null);
-  return geom || null;
 }
 
 function ensureHatch(m) {
@@ -3006,54 +2956,67 @@ function ensureHatch(m) {
   return hatch;
 }
 
+function overlapTipHtml(text) {
+  return String(text || '').split('\n').filter(Boolean)
+    .map((line) => `<span class="ov-tip-line">${escapeHtml(line)}</span>`)
+    .join('');
+}
+
+function overlapTipDirection(m, latlng) {
+  const size = m.getSize();
+  const pt = m.latLngToContainerPoint(latlng);
+  const nearTop = pt.y < 96;
+  const nearBottom = size.y - pt.y < 96;
+  const nearLeft = pt.x < 220;
+  const nearRight = size.x - pt.x < 220;
+  if (nearLeft && !nearRight) return 'right';
+  if (nearRight && !nearLeft) return 'left';
+  if (nearTop && !nearBottom) return 'bottom';
+  return 'top';
+}
+
+function clampOverlapTip(m, tip) {
+  const el = tip && tip.getElement && tip.getElement();
+  if (!el) return;
+  const pad = 8;
+  const mapRect = m.getContainer().getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  let dx = 0;
+  let dy = 0;
+  if (box.left < mapRect.left + pad) dx = mapRect.left + pad - box.left;
+  else if (box.right > mapRect.right - pad) dx = mapRect.right - pad - box.right;
+  if (box.top < mapRect.top + pad) dy = mapRect.top + pad - box.top;
+  else if (box.bottom > mapRect.bottom - pad) dy = mapRect.bottom - pad - box.bottom;
+  if (!dx && !dy) return;
+  const pos = L.DomUtil.getPosition(el);
+  L.DomUtil.setPosition(el, pos.add(L.point(dx, dy)));
+}
+
 function syncOverlapTip(m, latlng) {
-  const rows = shownOverlapRows(m);
-  if (!rows.length || typeof turf === 'undefined') {
+  const text = latlng ? revealTip(latlng.lng, latlng.lat) : '';
+  if (!text) {
     if (overlapTipMap === m) clearOverlapTip();
     return;
   }
-  const pt = [latlng.lng, latlng.lat];
-  let hit = null;
-  for (let i = 0; i < rows.length; i += 1) {
-    try {
-      if (turf.booleanPointInPolygon(pt, turf.feature(rows[i].geom))) { hit = rows[i]; break; }
-    } catch { /* ranh lỗi */ }
-  }
-  if (!hit) {
-    if (overlapTipMap === m) clearOverlapTip();
-    return;
-  }
-  const html = escapeHtml(hit.tip);
+  const html = overlapTipHtml(text);
+  const direction = overlapTipDirection(m, latlng);
   if (!overlapTip || overlapTipMap !== m) {
     clearOverlapTip();
-    overlapTip = L.tooltip({ className: 'dot-tip', opacity: 1, sticky: true, direction: 'top' })
+    overlapTip = L.tooltip({ className: 'qhpk-overlap-tip', opacity: 1, sticky: true, direction })
       .setLatLng(latlng)
       .setContent(html)
       .addTo(m);
     overlapTipMap = m;
+    clampOverlapTip(m, overlapTip);
     return;
   }
+  overlapTip.options.direction = direction;
   overlapTip.setLatLng(latlng);
   if (overlapTip.getContent() !== html) overlapTip.setContent(html);
+  clampOverlapTip(m, overlapTip);
 }
 
-function paintQhpkOverlaps(m, list) {
-  const schemes = [];
-  (list || []).forEach(p => {
-    if (!p || p.level !== 'QHPK') return;
-    const geom = shownOutline(p);
-    if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) return;
-    schemes.push({
-      name: p.name,
-      label: p.full || p.short || p.name,
-      level: 'QHPK',
-      geom,
-      year: decisionYearOfProject(p)
-    });
-  });
-  overlapSchemeLists.set(m, schemes);
-  overlapRowsForName.delete(m);
-  overlapByMap.delete(m);
+function paintQhpkOverlaps(m) {
   applyOverlapHatch(m);
 }
 
@@ -3768,6 +3731,12 @@ export function applyProjectListQuery(text) {
 
 export function initProjectLayer(opts = {}) {
   bindQhpkBoundary({ at: qhpkBoundaryAt, open: qhpkBoundaryOpen });
+  onOverlapReveal(() => {
+    shownMaps().forEach((m) => {
+      applyOverlapHatch(m);
+      if (overlapPointer) syncOverlapTip(m, overlapPointer);
+    });
+  });
   onDeleted = opts.onDeleted || null;
   loadHidden();
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
