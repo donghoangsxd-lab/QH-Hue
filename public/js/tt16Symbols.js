@@ -849,12 +849,14 @@ function drawTile(c, t, k) {
   }
 }
 
-// Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn
+// Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn.
+// Chú giải: nền 50% để đọc được nét hoa văn trên panel tối; nét / chấm vẫn alpha 1.
+export const LEGEND_FILL_ALPHA = 0.5;
 const tileCache = new Map();
-function tileFor(key, wash = false) {
+function tileFor(key, wash = false, { legend = false } = {}) {
   const base = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
-  // wash tách cache: chú giải gọi tileFor(key) nên ô mẫu giữ màu gốc.
-  const cacheKey = wash ? `${base}@wash` : base;
+  // wash / legend tách cache: chú giải không pha wash và nền nhạt hơn ô bản đồ.
+  const cacheKey = wash ? `${base}@wash` : legend ? `${base}@leg` : base;
   if (tileCache.has(cacheKey)) return tileCache.get(cacheKey);
   const s = TT16_STYLES[key];
   const t = s && TILES[s.pattern];
@@ -869,9 +871,11 @@ function tileFor(key, wash = false) {
     cv.height = h * r;
     const c = cv.getContext('2d');
     const ink = wash ? mixWhite(s.color) : s.color;
-    // Nền ô thường = alpha lúc slider 100%; slider nhân tiếp qua fillOpacity.
+    // Nền ô bản đồ = alpha lúc slider 100%; slider nhân tiếp qua fillOpacity.
     // Ô wash để đục: alpha nằm hết ở washFillOpacity, kẻo nhân đôi với alpha sẵn trong ô.
-    c.fillStyle = hexToRgba(ink, wash ? 1 : LOT_FILL_FULL);
+    // Ô chú giải: nền 50%, nét hoa văn giữ alpha 1 (không nhân LOT_FILL_FULL).
+    const fillA = wash ? 1 : (legend ? LEGEND_FILL_ALPHA : LOT_FILL_FULL);
+    c.fillStyle = hexToRgba(ink, fillA);
     c.fillRect(0, 0, cv.width, cv.height);
     c.scale((w * r) / t.w, (h * r) / t.h);
     c.strokeStyle = c.fillStyle = ink;
@@ -966,9 +970,9 @@ function frameStyle(layer, scenario, approved = true, thinLight = false) {
   };
 }
 
-/** Nền CSS ô mẫu hoa văn TT16 (giống ô trong chú giải), '' nếu không có khóa; scale thu nhỏ hoa văn trong ô nhỏ */
+/** Nền CSS ô mẫu hoa văn TT16 (chú giải: nền 50%, nét đủ đậm), '' nếu không có khóa; scale thu nhỏ hoa văn trong ô nhỏ */
 export function tt16SwatchCss(key, scale = 1) {
-  const tile = key ? tileFor(key) : null;
+  const tile = key ? tileFor(key, false, { legend: true }) : null;
   if (!tile) return '';
   if (!tile.dataUrl) tile.dataUrl = tile.canvas.toDataURL();
   const w = +(tile.w * scale).toFixed(1), h = +(tile.h * scale).toFixed(1);

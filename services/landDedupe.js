@@ -32,9 +32,13 @@ function schemeHasLand(index, ids, role) {
   });
 }
 
+let landIndexCache = null;
+
 function loadLandIndex() {
+  if (landIndexCache) return landIndexCache;
   const file = path.join(__dirname, '..', 'public', 'data', 'su-dung-dat-index.json');
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  landIndexCache = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return landIndexCache;
 }
 
 function polygonFeatures(features) {
