@@ -59,8 +59,10 @@ assert.doesNotMatch(
   // Tile QH đang bật vẫn giữ GeoJSON HT (không lọc hết file QHC).
   assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /keepGeo/);
   assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /p\.phase === 'HT'/);
-  // QH phủ kín (#mapPlan): vẽ GeoJSON HT lên planMap, không chỉ #map bị che.
-  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /planShown && isSplitOn/);
+  // QH phủ kín (#mapPlan, không chia đôi): vẽ HT+QH lên planMap; vẫn giữ pick compare cho chia đôi.
+  const engineSrc = fs.readFileSync('public/js/mapEngine.js', 'utf8');
+  assert.match(engineSrc, /compare \? byPhase\(list, phase\) : list/);
+  assert.match(engineSrc, /compare && !isSplitOn\(\)/);
   assert.match(fs.readFileSync('public/js/projectFiles.js', 'utf8'), /qhc-xa-huong-huu-cb7f4149/);
 }
 const withNhat = appendMissingQhcSchemes([

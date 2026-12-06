@@ -3548,20 +3548,16 @@ function redrawLands() {
   }
   const lands = state.showLand ? landAll : landAll.filter(l => projectLotsDrawn(l.file));
   const infra = state.showProjectInfra ? infraAll.filter(l => projectLotsDrawn(l.file)) : [];
-  const planShown = isCompareOn() && !!planMap;
-  const split = planShown && isSplitOn();
-  // Chia đôi: map=HT, planMap=QH. QH phủ kín (#mapPlan): vẽ HT+QH GeoJSON lên planMap (tile vẫn chỉ QH;
-  // drawLandsOn giữ phase HT). Trước đây HT chỉ lên #map bị #mapPlan che → chỉ thấy viền ranh.
-  // view-ht: mọi phase lên map.
-  if (split) {
-    if (map) drawLandsOn(map, byPhase(lands, 'HT'), byPhase(infra, 'HT'));
-    if (planMap) drawLandsOn(planMap, byPhase(lands, 'QH'), byPhase(infra, 'QH'));
-  } else if (planShown) {
-    if (map) drawLandsOn(map, [], []);
-    if (planMap) drawLandsOn(planMap, lands, infra);
-  } else {
-    if (map) drawLandsOn(map, lands, infra);
-    if (planMap) drawLandsOn(planMap, [], []);
+  const compare = isCompareOn() && !!planMap;
+  // Một bản đồ: compose đã lọc theo ô lớp a/b — vẽ cả HT lẫn QH (SDĐ QHPK/QHCT).
+  // Chia đôi HT|QH: mỗi bên một phase. (Trước đây luôn pick HT → lô QH không tương tác.)
+  const pick = (list, phase) => (compare ? byPhase(list, phase) : list);
+  if (map) drawLandsOn(map, pick(lands, 'HT'), pick(infra, 'HT'));
+  // QH phủ kín (#mapPlan, không chia đôi): vẽ đủ HT+QH GeoJSON lên planMap — #map bị che nên
+  // chỉ pick QH sẽ mất tô màu hiện trạng. Chia đôi vẫn tách QH sang planMap qua pick.
+  if (planMap) {
+    if (compare && !isSplitOn()) drawLandsOn(planMap, lands, infra);
+    else drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
   }
   redrawNets();
 }
@@ -3668,17 +3664,11 @@ function redrawNets() {
     return;
   }
   const raw = (state.projectNets || []).filter(f => projectLotsDrawn(f.file));
-  const planShown = compare;
-  const split = planShown && isSplitOn();
-  if (split) {
-    if (map) drawNetsOn(map, raw.filter(f => f.phase === 'HT'));
-    if (planMap) drawNetsOn(planMap, raw.filter(f => f.phase === 'QH'));
-  } else if (planShown) {
-    if (map) drawNetsOn(map, []);
-    if (planMap) drawNetsOn(planMap, raw);
-  } else {
-    if (map) drawNetsOn(map, raw);
-    if (planMap) drawNetsOn(planMap, []);
+  const pick = (phase) => (compare ? raw.filter(f => f.phase === phase) : raw);
+  if (map) drawNetsOn(map, pick('HT'));
+  if (planMap) {
+    if (compare && !isSplitOn()) drawNetsOn(planMap, raw);
+    else drawNetsOn(planMap, compare ? pick('QH') : []);
   }
 }
 
