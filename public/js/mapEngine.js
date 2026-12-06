@@ -3314,17 +3314,25 @@ function stampGapDot(p, m) {
   return mark;
 }
 
+function schemeBoxHits(b, bounds) {
+  if (!b || b.length < 4 || !bounds) return true;
+  return b[0] <= bounds.getEast() && b[2] >= bounds.getWest() && b[1] <= bounds.getNorth() && b[3] >= bounds.getSouth();
+}
+
 function tileSchemesForMap(m) {
   if (!m || !qhpkTilesOn()) return [];
   // Dưới zoom 10 chỉ ranh đồ án. Từ zoom 10 tô màu lô; popup lô vẫn từ zoom 13.
   if (m.getZoom() < QHPK_TILE_MIN_Z) return [];
-  // Không lọc bbox theo khung nhìn: mỗi pan thêm/bớt đồ án mép sẽ đổi chữ ký lưới
-  // và redraw toàn bộ canvas (tô biến mất sau vài phút). Lọc theo ô ở loadGroups.
-  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name));
+  // Lọc bbox để thả cache đồ án ngoài khung (heap). Đổi danh sách không được redraw toàn lưới
+  // (xem syncMap trong qhpkTileLayer.js) — nếu redraw mỗi pan thì tô biến mất sau vài phút.
+  let bounds = null;
+  try { bounds = m.getBounds(); } catch { bounds = null; }
+  const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
   const qhcLevel = isLevelPair() ? sideOf(m) === 'qhc10' : getLevel() === 'qhc10';
   const centerOn = qhcLevel && !!document.getElementById('chk_qhc10')?.checked;
   if (centerOn) {
     QHC_TILE_SCHEMES.forEach((s) => {
+      if (!schemeBoxHits(s.bbox, bounds)) return;
       if (s.center || projectLotsDrawn(s.name)) active.push(s);
     });
   }
@@ -3338,7 +3346,7 @@ function tileSchemesForMap(m) {
   return active;
 }
 
-/** Gắn lại lưới tile sau khi kéo / đổi zoom (từ zoom 10; danh sách đồ án ổn định theo cấp). */
+/** Gắn lại lưới tile sau khi kéo / đổi zoom (đồ án giao khung, từ zoom 10). */
 export function refreshQhpkTiles() {
   [map, planMap].filter(Boolean).forEach(m => noteQhpkTileMap(m, tileSchemesForMap(m)));
 }

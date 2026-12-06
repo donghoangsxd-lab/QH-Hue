@@ -129,7 +129,7 @@ node scripts/test-qhpk-tiles.mjs
 node scripts/test-tiles-soak.mjs
 ```
 
-Test đối số header byte 0–7 = `PMTiles`, zoom 10 và 16, số file khớp index, mỗi file &lt; 25 MiB. Soak (`test-tiles-soak.mjs`): Playwright headless, pan/zoom QHC 1/10.000 rồi QHPK ~3 phút (`SOAK_MS`), stub `/api` local, assert ô đã tô (`ink`/`painted` > 0), `slotActive` về 0 khi dừng, `cacheEntries` ≤ cap, heap không tăng liên tục; chụp trước/sau. Mọi PR đụng `qhpkTileLayer.js` / PMTiles phải chạy soak và báo số liệu đầu–cuối trong mô tả PR. Xem trên web: trục B, cấp QHPK hoặc QHC 1/10.000. `?lotTiles=0` tắt tile (lô GeoJSON). Không curl production để «cho chắc».
+Test đối số header byte 0–7 = `PMTiles`, zoom 10 và 16, số file khớp index, mỗi file &lt; 25 MiB. Soak (`test-tiles-soak.mjs`): Playwright headless + `--expose-gc`, lộ trình Huế → Phú Lộc → Chân Mây (zoom 11–15, click lô), mặc định 5 phút (`SOAK_MS`), stub `/api` local. `SOAK_LEVEL=qhc10` (mặc định) phải FAIL trên code cũ (`EXPECT_FAIL=1`, `thrashRedraw`) và PASS sau sửa; `SOAK_LEVEL=qhpk` để so sánh cùng `qhpkTileLayer` (đồ án/ô, feats/ô, redraw). Assert heap phút 2→5 ≤ ~20% sau GC; chụp trước/sau tại Phú Lộc. Mọi PR đụng `qhpkTileLayer.js` / PMTiles phải chạy soak và báo bảng số liệu. Xem trên web: trục B, cấp QHPK hoặc QHC 1/10.000. `?lotTiles=0` tắt tile (lô GeoJSON). Không curl production để «cho chắc».
 
 ## Thửa 2016 (tham số khác)
 

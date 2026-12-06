@@ -1,7 +1,8 @@
-// Soak PMTiles QHC 1/10.000 + QHPK: pan/zoom vài phút, assert ô vẫn tô.
-// Local static + stub /api (không gọi production). Playwright headless.
+// Soak PMTiles: pan Huế → Phú Lộc → Chân Mây, zoom 11–15, click lô, 3–5 phút.
+// Phải FAIL trên main cũ (tô biến mất / ink sụt) và PASS sau khi sửa.
+// Local static + stub /api (không gọi production). Playwright headless + --expose-gc.
 // Chạy: node scripts/test-tiles-soak.mjs
-// SOAK_MS (mặc định 180000), CHROME_PATH, SHOT_DIR.
+// SOAK_MS (mặc định 300000 = 5 phút), CHROME_PATH, SHOT_DIR, EXPECT_FAIL=1 (code cũ).
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -11,9 +12,22 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
-const SOAK_MS = Math.max(30_000, Number(process.env.SOAK_MS) || 180_000);
+const SOAK_MS = Math.max(60_000, Number(process.env.SOAK_MS) || 300_000);
+const EXPECT_FAIL = /^(1|true|yes)$/i.test(String(process.env.EXPECT_FAIL || ''));
+// qhc10 = tái hiện lỗi (Huế→Phú Lộc→Chân Mây); qhpk = so sánh cùng lớp, không đổi cấp.
+const SOAK_LEVEL = /^(qhpk|qhc10)$/i.test(String(process.env.SOAK_LEVEL || ''))
+  ? String(process.env.SOAK_LEVEL).toLowerCase()
+  : 'qhc10';
 const SHOT_DIR = process.env.SHOT_DIR
   || (fs.existsSync('/opt/cursor/artifacts') ? '/opt/cursor/artifacts' : path.join(root, 'artifacts'));
+const QHPK_WAYPOINTS = [
+  { name: 'hue', lat: 16.4637, lng: 107.5905, z: 13 },
+  { name: 'hue-n', lat: 16.4780, lng: 107.5850, z: 14 },
+  { name: 'hue-e', lat: 16.4550, lng: 107.6150, z: 13 },
+  { name: 'hue-s', lat: 16.4400, lng: 107.5750, z: 14 },
+  { name: 'hue-w', lat: 16.4700, lng: 107.5600, z: 12 },
+  { name: 'hue-shot', lat: 16.4637, lng: 107.5905, z: 14 }
+];
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -27,6 +41,16 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.pmtiles': 'application/octet-stream'
 };
+
+// Huế trung tâm → Phú Lộc → Chân Mây → lại Phú Lộc (đổi nhiều đồ án mép).
+const WAYPOINTS = [
+  { name: 'hue', lat: 16.4637, lng: 107.5905, z: 13 },
+  { name: 'phu-loc', lat: 16.2680, lng: 107.8760, z: 14 },
+  { name: 'chan-may', lat: 16.3300, lng: 108.0150, z: 13 },
+  { name: 'phu-loc-2', lat: 16.2750, lng: 107.8680, z: 13 },
+  { name: 'hue-2', lat: 16.4550, lng: 107.5800, z: 14 },
+  { name: 'phu-loc-shot', lat: 16.2680, lng: 107.8760, z: 14 }
+];
 
 function stubApi(res, url) {
   const empty = JSON.stringify({});
@@ -56,7 +80,6 @@ function startServer() {
       res.end('not found');
       return;
     }
-    // Range PMTiles (Wrangler/local cũng cần).
     const range = req.headers.range;
     const stat = fs.statSync(file);
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
@@ -89,6 +112,12 @@ function startServer() {
   });
 }
 
+function pathToFileUrl(p) {
+  const abs = path.resolve(p);
+  if (process.platform === 'win32') return `file:///${abs.replace(/\\/g, '/')}`;
+  return `file://${abs}`;
+}
+
 async function loadChromium() {
   try {
     const mod = await import('playwright-core');
@@ -110,14 +139,6 @@ async function loadChromium() {
   }
   const mod = await import(pathToFileUrl(candidate));
   return mod.chromium || mod.default.chromium;
-}
-
-function pathToFileUrl(p) {
-  const abs = path.resolve(p);
-  if (process.platform === 'win32') {
-    return `file:///${abs.replace(/\\/g, '/')}`;
-  }
-  return `file://${abs}`;
 }
 
 function chromePath() {
@@ -169,59 +190,9 @@ async function closeIntro(page) {
     sessionStorage.setItem('qh_mobile_fs_dismiss', '1');
     document.getElementById('introOverlay')?.remove();
     document.body.classList.remove('intro-open');
-    document.querySelectorAll('#introPanel, .intro-panel, [data-intro]').forEach((el) => {
-      if (el && el.style) el.style.display = 'none';
-    });
     const btn = document.getElementById('btnIntro');
     if (btn && btn.getAttribute('aria-pressed') === 'true') btn.click();
   });
-}
-
-async function waitTiles(page, minInk = 1) {
-  for (let i = 0; i < 60; i += 1) {
-    const st = await page.evaluate(async () => {
-      try {
-        const { qhpkTileStats } = await import('./js/qhpkTileLayer.js');
-        return qhpkTileStats();
-      } catch {
-        return null;
-      }
-    });
-    if (st && st.ink >= minInk && st.painted >= minInk) return st;
-    await page.waitForTimeout(500);
-  }
-  throw new Error('không thấy ô PMTiles đã tô');
-}
-
-async function readStats(page) {
-  return page.evaluate(async () => {
-    const { qhpkTileStats } = await import('./js/qhpkTileLayer.js');
-    const st = qhpkTileStats();
-    let heap = 0;
-    if (performance.memory) heap = performance.memory.usedJSHeapSize;
-    return { ...st, heap };
-  });
-}
-
-async function panZoomBurst(page, ms) {
-  const t0 = Date.now();
-  let step = 0;
-  while (Date.now() - t0 < ms) {
-    await page.evaluate((n) => {
-      const m = window.__qhSoakMap;
-      if (!m) return;
-      const c = m.getCenter();
-      const z = m.getZoom();
-      const dx = ((n % 5) - 2) * 0.012;
-      const dy = (((n * 3) % 5) - 2) * 0.01;
-      const nz = 12 + (n % 4);
-      m.setView([c.lat + dy, c.lng + dx], Math.min(16, Math.max(11, nz === z ? z + (n % 2 ? 1 : -1) : nz)), {
-        animate: false
-      });
-    }, step);
-    step += 1;
-    await page.waitForTimeout(350);
-  }
 }
 
 async function bindMap(page) {
@@ -232,13 +203,278 @@ async function bindMap(page) {
   });
 }
 
-async function settleSlots(page) {
-  for (let i = 0; i < 40; i += 1) {
-    const st = await readStats(page);
-    if (st.slotActive === 0 && st.slotWait === 0 && st.jobs === 0) return st;
-    await page.waitForTimeout(250);
+/** Đếm ô tô. soft=true: chỉ dataset (nhẹ, không getImageData mỗi bước pan). */
+async function measureInk(page, { soft = false } = {}) {
+  return page.evaluate(async (softMode) => {
+    let mod = null;
+    try { mod = await import('./js/qhpkTileLayer.js'); } catch { mod = null; }
+    const fromMod = mod && typeof mod.qhpkTileStats === 'function' ? mod.qhpkTileStats() : null;
+    const fills = [...document.querySelectorAll('.qhpk-tile-fill')];
+    let ink = 0;
+    let painted = 0;
+    let blank = 0;
+    let withFeats = 0;
+    let schemesPerTileSum = 0;
+    let featsPerTileSum = 0;
+    let tilesSized = 0;
+    let maxCanvasPx = 0;
+    fills.forEach((cv) => {
+      if (!(cv instanceof HTMLCanvasElement) || cv.width < 8 || cv.height < 8) return;
+      const wrap = cv.parentElement;
+      const feats = wrap && wrap._qhpkFeats;
+      const groups = wrap && wrap._qhpkGroups;
+      const hasFeats = Array.isArray(feats) && feats.length > 0;
+      if (!hasFeats && wrap && wrap.dataset && wrap.dataset.qhInk !== '1') return;
+      withFeats += 1;
+      painted += 1;
+      tilesSized += 1;
+      maxCanvasPx = Math.max(maxCanvasPx, cv.width * cv.height);
+      if (Array.isArray(groups)) {
+        schemesPerTileSum += groups.filter((g) => g && g.feats && g.feats.length).length;
+      }
+      if (Array.isArray(feats)) featsPerTileSum += feats.length;
+      if (softMode) {
+        if (wrap.dataset && wrap.dataset.qhInk === '1') ink += 1;
+        else blank += 1;
+        return;
+      }
+      try {
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        if (!ctx) { blank += 1; return; }
+        const w = Math.min(96, cv.width);
+        const h = Math.min(96, cv.height);
+        const { data } = ctx.getImageData(0, 0, w, h);
+        let hit = false;
+        for (let i = 3; i < data.length; i += 16) {
+          if (data[i] > 8) { hit = true; break; }
+        }
+        if (hit) ink += 1;
+        else blank += 1;
+      } catch { blank += 1; }
+    });
+    const domSchemesPerTile = tilesSized ? Number((schemesPerTileSum / tilesSized).toFixed(2)) : 0;
+    const domFeatsPerTile = tilesSized ? Number((featsPerTileSum / tilesSized).toFixed(1)) : 0;
+    let schemesFromMap = 0;
+    try {
+      const m = window.__qhSoakMap;
+      const pane = m && m.getPane && m.getPane('qhpkTilePane');
+      if (pane && m._layers) {
+        Object.values(m._layers).forEach((ly) => {
+          if (ly && ly.options && ly.options.pane === 'qhpkTilePane' && Array.isArray(ly.options.schemes)) {
+            schemesFromMap = Math.max(schemesFromMap, ly.options.schemes.length);
+          }
+        });
+      }
+    } catch { /* bỏ */ }
+    let heap = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    return {
+      ink,
+      painted,
+      blank,
+      withFeats,
+      modInk: fromMod?.ink ?? null,
+      modPainted: fromMod?.painted ?? null,
+      liveTiles: fromMod?.liveTiles ?? painted,
+      slotActive: fromMod?.slotActive ?? 0,
+      slotWait: fromMod?.slotWait ?? 0,
+      jobs: fromMod?.jobs ?? 0,
+      cacheEntries: fromMod?.cacheEntries ?? 0,
+      cacheCap: fromMod?.cacheCap ?? 1600,
+      schemesActive: fromMod?.schemesActive || schemesFromMap,
+      schemesPerTile: fromMod?.schemesPerTile || domSchemesPerTile,
+      featsPerTile: fromMod?.featsPerTile || domFeatsPerTile,
+      tileCanvasPx: maxCanvasPx,
+      readies: fromMod?.readies ?? 0,
+      heap
+    };
+  }, soft);
+}
+
+async function forceGc(page) {
+  await page.evaluate(() => {
+    if (typeof gc === 'function') gc();
+  });
+  await page.waitForTimeout(200);
+}
+
+async function heapAfterGc(page) {
+  await forceGc(page);
+  await forceGc(page);
+  const st = await measureInk(page);
+  return st.heap;
+}
+
+async function waitInk(page, minInk = 6) {
+  let last = null;
+  for (let i = 0; i < 80; i += 1) {
+    last = await measureInk(page);
+    if (last.ink >= minInk) return last;
+    await page.waitForTimeout(400);
   }
-  return readStats(page);
+  throw new Error(`không thấy ô đã tô (ink=${last?.ink})`);
+}
+
+async function goWaypoint(page, wp, { settle = false } = {}) {
+  await page.evaluate((p) => {
+    const m = window.__qhSoakMap;
+    if (!m) return;
+    m.setView([p.lat, p.lng], p.z, { animate: false });
+  }, wp);
+  await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    if (!m) return;
+    m.fire('moveend');
+    m.fire('zoomend');
+  });
+  // settle: chờ > debounce 1,2s để một lần redraw. thrash: không chờ (code cũ vẫn redraw sync).
+  await page.waitForTimeout(settle ? 1600 : 90);
+}
+
+async function clickSomeLots(page) {
+  const box = await page.evaluate(() => {
+    const m = window.__qhSoakMap;
+    if (!m) return null;
+    const r = m.getContainer().getBoundingClientRect();
+    return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.45 };
+  });
+  if (!box) return;
+  for (const [dx, dy] of [[0, 0], [36, -28], [-44, 22]]) {
+    await page.mouse.click(box.x + dx, box.y + dy);
+    await page.waitForTimeout(180);
+  }
+  // Không để focus đồ án thu hẹp danh sách tile.
+  await page.evaluate(async () => {
+    try {
+      const { exitProjectToBoundary, exitProjectInfo } = await import('./js/projectLayer.js');
+      if (typeof exitProjectInfo === 'function') exitProjectInfo();
+      else if (typeof exitProjectToBoundary === 'function') exitProjectToBoundary();
+    } catch { /* không có hàm thoát */ }
+    document.getElementById('btnCloseLotPopup')?.click();
+    document.querySelector('.lp-close, .project-brief-close, #planInfoClose')?.click();
+  });
+  await page.waitForTimeout(200);
+}
+
+async function panAlongRoute(page, durationMs, onTick) {
+  const t0 = Date.now();
+  let step = 0;
+  let peakInk = 0;
+  let minInkAfterPeak = Infinity;
+  let lowStreak = 0;
+  let fadedDuring = false;
+  let maxBlankRatio = 0;
+  let maxSchemesActive = 0;
+  let sumSchemesActive = 0;
+  let sumSchemesPerTile = 0;
+  let sumFeatsPerTile = 0;
+  let metricN = 0;
+  const marks = [];
+  const markAt = [60_000, 120_000, 180_000, 300_000].filter((t) => t <= durationMs + 5_000);
+  const marked = new Set();
+  const routePts = SOAK_LEVEL === 'qhpk' ? QHPK_WAYPOINTS : WAYPOINTS;
+
+  while (Date.now() - t0 < durationMs) {
+    const elapsed = Date.now() - t0;
+    const base = routePts[step % routePts.length];
+    const wp = SOAK_LEVEL === 'qhpk'
+      ? {
+        name: base.name,
+        lat: base.lat + ((step % 7) - 3) * 0.008,
+        lng: base.lng + ((step % 5) - 2) * 0.01,
+        z: 12 + (step % 4)
+      }
+      : { ...base, z: 11 + (step % 5) };
+    await goWaypoint(page, wp, { settle: false });
+    if (step % 5 === 0) await clickSomeLots(page);
+    // moveend dày: code cũ sync redraw mỗi lần; code mới chỉ gộp sau 1,2s dừng.
+    await page.evaluate((n) => {
+      const m = window.__qhSoakMap;
+      if (!m) return;
+      const c = m.getCenter();
+      m.panTo([c.lat + ((n % 3) - 1) * 0.005, c.lng + ((n % 5) - 2) * 0.007], { animate: false });
+      m.fire('moveend');
+      m.panBy([(n % 2 ? 90 : -70), (n % 3 ? -50 : 55)], { animate: false });
+      m.fire('moveend');
+    }, step);
+    await page.waitForTimeout(70);
+
+    const st = await measureInk(page, { soft: true });
+    if (st.ink > peakInk) peakInk = st.ink;
+    if (peakInk >= 6 && elapsed > 40_000 && st.ink < minInkAfterPeak) minInkAfterPeak = st.ink;
+    const br = st.painted > 0 ? st.blank / st.painted : 0;
+    if (br > maxBlankRatio) maxBlankRatio = br;
+    if (st.schemesActive > maxSchemesActive) maxSchemesActive = st.schemesActive;
+    if (st.schemesActive || st.schemesPerTile || st.featsPerTile) {
+      sumSchemesActive += st.schemesActive || 0;
+      sumSchemesPerTile += st.schemesPerTile || 0;
+      sumFeatsPerTile += st.featsPerTile || 0;
+      metricN += 1;
+    }
+    if (elapsed > 50_000 && st.painted >= 5 && (st.ink / st.painted) < 0.35) {
+      lowStreak += 1;
+      if (lowStreak >= 6) fadedDuring = true;
+    } else {
+      lowStreak = 0;
+    }
+
+    for (const t of markAt) {
+      if (!marked.has(t) && elapsed >= t) {
+        marked.add(t);
+        const snapLive = await measureInk(page, { soft: true });
+        const heap = await heapAfterGc(page);
+        const snap = await measureInk(page);
+        marks.push({
+          atMs: t,
+          ink: snap.ink,
+          painted: snap.painted,
+          blank: snap.blank,
+          inkLive: snapLive.ink,
+          blankLive: snapLive.blank,
+          paintedLive: snapLive.painted,
+          cacheEntries: snap.cacheEntries,
+          schemesActive: snap.schemesActive,
+          schemesPerTile: snap.schemesPerTile,
+          featsPerTile: snap.featsPerTile,
+          heap
+        });
+        if (onTick) onTick(marks[marks.length - 1]);
+      }
+    }
+    step += 1;
+  }
+
+  // Luôn ghi mốc cuối (kể cả đúng phút 5) — vòng while có thể thoát trước khi elapsed chạm mốc.
+  {
+    const heap = await heapAfterGc(page);
+    const snap = await measureInk(page);
+    const atMs = Math.max(Date.now() - t0, durationMs);
+    if (!marks.some((m) => Math.abs(m.atMs - atMs) < 5_000)) {
+      marks.push({
+        atMs,
+        ink: snap.ink,
+        painted: snap.painted,
+        blank: snap.blank,
+        cacheEntries: snap.cacheEntries,
+        schemesActive: snap.schemesActive,
+        schemesPerTile: snap.schemesPerTile,
+        featsPerTile: snap.featsPerTile,
+        heap
+      });
+    }
+  }
+
+  return {
+    peakInk,
+    minInkAfterPeak: minInkAfterPeak === Infinity ? peakInk : minInkAfterPeak,
+    fadedDuring,
+    maxBlankRatio,
+    maxSchemesActive,
+    avgSchemesActive: metricN ? Number((sumSchemesActive / metricN).toFixed(2)) : 0,
+    avgSchemesPerTile: metricN ? Number((sumSchemesPerTile / metricN).toFixed(2)) : 0,
+    avgFeatsPerTile: metricN ? Number((sumFeatsPerTile / metricN).toFixed(1)) : 0,
+    marks,
+    steps: step
+  };
 }
 
 const server = await startServer();
@@ -255,7 +491,7 @@ fs.mkdirSync(SHOT_DIR, { recursive: true });
 const browser = await chromium.launch({
   executablePath: chrome,
   headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage']
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--js-flags=--expose-gc']
 });
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -264,6 +500,7 @@ page.on('framenavigated', (frame) => {
   if (frame === page.mainFrame()) reloads.push(frame.url());
 });
 
+let report = null;
 try {
   await page.addInitScript(() => {
     localStorage.setItem('qhhue_intro_off', '1');
@@ -271,76 +508,173 @@ try {
   });
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await closeIntro(page);
-  await page.waitForTimeout(800);
-  await openLevel(page, 'qhc10');
-  await page.evaluate(async () => {
-    const box = document.getElementById('chk_qhc10');
-    if (box && !box.checked) box.click();
-    const { centerOnCity } = await import('./js/mapEngine.js');
-    centerOnCity({ animate: false });
-  });
+  await page.waitForTimeout(600);
+  await openLevel(page, SOAK_LEVEL);
+  if (SOAK_LEVEL === 'qhc10') {
+    await page.evaluate(() => {
+      const box = document.getElementById('chk_qhc10');
+      if (box && !box.checked) box.click();
+    });
+  }
   await bindMap(page);
+
+  // Chỉ đếm redraw lưới lô PMTiles (pane qhpkTilePane), không đếm basemap/khác.
   await page.evaluate(() => {
-    const m = window.__qhSoakMap;
-    if (m) m.setView([16.4637, 107.5905], 13, { animate: false });
+    window.__qhRedraws = 0;
+    if (!window.L?.GridLayer?.prototype || window.__qhRedrawHooked) return;
+    window.__qhRedrawHooked = true;
+    const proto = L.GridLayer.prototype;
+    const orig = proto.redraw;
+    proto.redraw = function redrawHook() {
+      if (this.options && this.options.pane === 'qhpkTilePane') window.__qhRedraws += 1;
+      return orig.apply(this, arguments);
+    };
   });
-  const before = await waitTiles(page, 8);
-  const heapBefore = (await readStats(page)).heap;
-  const beforeShot = path.join(SHOT_DIR, 'tiles-soak-before.png');
+
+  const shotWp = SOAK_LEVEL === 'qhpk'
+    ? QHPK_WAYPOINTS.find((w) => w.name === 'hue-shot')
+    : WAYPOINTS.find((w) => w.name === 'phu-loc');
+  const endWp = SOAK_LEVEL === 'qhpk'
+    ? QHPK_WAYPOINTS.find((w) => w.name === 'hue-shot')
+    : WAYPOINTS.find((w) => w.name === 'phu-loc-shot');
+  const shotTag = SOAK_LEVEL === 'qhpk' ? 'hue' : 'phuloc';
+
+  await goWaypoint(page, shotWp, { settle: true });
+  const before = await waitInk(page, 4);
+  const heap0 = await heapAfterGc(page);
+  const beforeShot = path.join(SHOT_DIR, `tiles-soak-before-${shotTag}.png`);
   await page.screenshot({ path: beforeShot, fullPage: false });
 
-  const half = Math.floor(SOAK_MS / 2);
-  await panZoomBurst(page, half);
-
-  await openLevel(page, 'qhpk');
-  await bindMap(page);
-  await page.evaluate(() => {
-    const m = window.__qhSoakMap;
-    if (m) m.setView([16.4637, 107.5905], 13, { animate: false });
-  });
-  await waitTiles(page, 8);
-  await panZoomBurst(page, SOAK_MS - half);
-
-  await openLevel(page, 'qhc10');
-  await bindMap(page);
-  await page.evaluate(() => {
-    const m = window.__qhSoakMap;
-    if (m) m.setView([16.4637, 107.5905], 13, { animate: false });
-  });
-  await waitTiles(page, 8);
-  const settled = await settleSlots(page);
-  const afterShot = path.join(SHOT_DIR, 'tiles-soak-after.png');
-  await page.screenshot({ path: afterShot, fullPage: false });
-
-  assert.ok(settled.ink > 0, `ink cuối = ${settled.ink}`);
-  assert.ok(settled.painted > 0, `painted cuối = ${settled.painted}`);
-  assert.equal(settled.slotActive, 0, `slotActive còn ${settled.slotActive}`);
-  assert.equal(settled.slotWait, 0, `slotWait còn ${settled.slotWait}`);
-  assert.ok(settled.cacheEntries <= settled.cacheCap, `cache ${settled.cacheEntries} > ${settled.cacheCap}`);
-  assert.ok(reloads.length <= 1, `trang bị reload (${reloads.length})`);
-
-  // Heap không tăng liên tục: sau soak cho phép lệch nhưng không nhân đôi vô hạn.
-  const heapAfter = settled.heap || 0;
-  if (heapBefore > 0 && heapAfter > 0) {
-    assert.ok(heapAfter < heapBefore * 3 + 80 * 1024 * 1024, `heap ${heapBefore} → ${heapAfter}`);
+  let route;
+  try {
+    route = await panAlongRoute(page, SOAK_MS);
+  } catch (routeErr) {
+    const closed = /closed|Target page|browser has been closed/i.test(String(routeErr && routeErr.message || routeErr));
+    if (!closed) throw routeErr;
+    report = {
+      ok: false,
+      expectFail: EXPECT_FAIL,
+      soakLevel: SOAK_LEVEL,
+      soakMs: SOAK_MS,
+      fade: true,
+      thrashRedraw: true,
+      error: String(routeErr && routeErr.message || routeErr),
+      browserCrashed: true,
+      shots: [beforeShot]
+    };
+    console.log(JSON.stringify(report));
+    throw routeErr;
   }
 
-  const report = {
-    ok: true,
+  await openLevel(page, SOAK_LEVEL);
+  await bindMap(page);
+  if (SOAK_LEVEL === 'qhc10') {
+    await page.evaluate(() => {
+      const box = document.getElementById('chk_qhc10');
+      if (box && !box.checked) box.click();
+    });
+  }
+  await goWaypoint(page, endWp, { settle: true });
+  await page.waitForTimeout(800);
+  await waitInk(page, 4).catch(() => null);
+  const after = await measureInk(page);
+  const heapEnd = await heapAfterGc(page);
+  const redraws = await page.evaluate(() => window.__qhRedraws || 0);
+  const afterShot = path.join(SHOT_DIR, `tiles-soak-after-${shotTag}.png`);
+  await page.screenshot({ path: afterShot, fullPage: false });
+
+  const mark2 = route.marks.find((m) => m.atMs >= 120_000) || route.marks[route.marks.length - 1];
+  const mark5 = route.marks.find((m) => m.atMs >= 300_000)
+    || route.marks.find((m) => m.atMs >= 180_000)
+    || route.marks[route.marks.length - 1];
+
+  const inkRatio = after.painted > 0 ? after.ink / after.painted : 0;
+  const blankRatio = after.painted > 0 ? after.blank / after.painted : 0;
+  // Lỗi gốc: sync redraw mỗi moveend. minInk lúc thrash không dùng (ô mới chưa vẽ).
+  const thrashRedraw = redraws >= Math.max(40, Math.floor(route.steps * 0.8));
+  const settleBroken = (
+    after.ink === 0
+    || (before.ink >= 3 && after.ink < Math.max(2, Math.floor(before.ink * 0.45)))
+    || (after.painted >= 5 && inkRatio < 0.5)
+    || (after.painted >= 5 && blankRatio >= 0.45)
+  );
+  // QHC: thrash = lỗi. QHPK so sánh: chỉ coi fade khi settleBroken/fadedDuring (redraw có thể cao nhưng tô hồi).
+  const fade = SOAK_LEVEL === 'qhpk'
+    ? (settleBroken || route.fadedDuring)
+    : (thrashRedraw || settleBroken || route.fadedDuring);
+
+  report = {
+    ok: false,
+    expectFail: EXPECT_FAIL,
+    soakLevel: SOAK_LEVEL,
     soakMs: SOAK_MS,
-    before: { ink: before.ink, painted: before.painted, cacheEntries: before.cacheEntries, heap: heapBefore },
+    fade,
+    thrashRedraw,
+    redraws,
+    fadedDuring: route.fadedDuring,
+    maxBlankRatio: Number(route.maxBlankRatio.toFixed(3)),
+    peakInk: route.peakInk,
+    minInkAfterPeak: route.minInkAfterPeak,
+    maxSchemesActive: route.maxSchemesActive,
+    avgSchemesActive: route.avgSchemesActive,
+    avgSchemesPerTile: route.avgSchemesPerTile,
+    avgFeatsPerTile: route.avgFeatsPerTile,
+    before: { ink: before.ink, painted: before.painted, heap: heap0 },
     after: {
-      ink: settled.ink,
-      painted: settled.painted,
-      slotActive: settled.slotActive,
-      cacheEntries: settled.cacheEntries,
-      cacheCap: settled.cacheCap,
-      heap: heapAfter
+      ink: after.ink,
+      painted: after.painted,
+      blank: after.blank,
+      slotActive: after.slotActive,
+      cacheEntries: after.cacheEntries,
+      cacheCap: after.cacheCap,
+      schemesActive: after.schemesActive,
+      schemesPerTile: after.schemesPerTile,
+      featsPerTile: after.featsPerTile,
+      heap: heapEnd
     },
+    heapMarks: route.marks,
+    heapGrowth2to5: mark2 && mark5 && mark2.heap
+      ? Number((((mark5.heap - mark2.heap) / mark2.heap) * 100).toFixed(1))
+      : null,
+    steps: route.steps,
+    reloads: reloads.length,
     shots: [beforeShot, afterShot]
   };
+
+  if (EXPECT_FAIL) {
+    // Code cũ QHC phải thrash; QHPK EXPECT_FAIL chỉ khi settleBroken (thường không).
+    if (SOAK_LEVEL === 'qhpk') {
+      assert.ok(settleBroken || route.fadedDuring || thrashRedraw,
+        `EXPECT_FAIL QHPK không bắt được tín hiệu (redraws=${redraws}, after=${after.ink})`);
+    } else {
+      assert.ok(thrashRedraw || settleBroken || route.fadedDuring,
+        `EXPECT_FAIL nhưng không bắt được lỗi (redraws=${redraws}/${route.steps}, after=${after.ink})`);
+    }
+    report.ok = true;
+  } else {
+    if (SOAK_LEVEL === 'qhc10') {
+      assert.ok(!thrashRedraw, `redraw quá nhiều (debounce hỏng): ${redraws} / ${route.steps} bước`);
+    }
+    assert.ok(!settleBroken, `tô hỏng sau settle: ink=${after.ink}/${after.painted} blank=${after.blank}`);
+    assert.ok(after.ink >= 4, `ink cuối = ${after.ink}`);
+    assert.equal(after.slotActive, 0, `slotActive còn ${after.slotActive}`);
+    assert.ok(after.cacheEntries <= after.cacheCap, `cache ${after.cacheEntries} > ${after.cacheCap}`);
+    assert.ok(reloads.length <= 1, `trang bị reload (${reloads.length})`);
+
+    if (mark2?.heap && mark5?.heap && mark2.heap > 20 * 1024 * 1024) {
+      const growth = (mark5.heap - mark2.heap) / mark2.heap;
+      assert.ok(growth <= 0.20, `heap phút2→cuối tăng ${(growth * 100).toFixed(1)}% (>20%): ${mark2.heap} → ${mark5.heap}`);
+    }
+    report.ok = true;
+    report.fade = false;
+  }
+
   console.log(JSON.stringify(report));
+} catch (err) {
+  if (report) console.log(JSON.stringify({ ...report, ok: false, error: String(err && err.message || err) }));
+  else console.log(JSON.stringify({ ok: false, expectFail: EXPECT_FAIL, soakLevel: SOAK_LEVEL, error: String(err && err.message || err) }));
+  throw err;
 } finally {
-  await browser.close();
+  try { await browser.close(); } catch { /* đã đóng */ }
   server.close();
 }

@@ -29,8 +29,8 @@ const LIBS = {
 };
 const PANE = 'qhpkTilePane';
 const PANE_Z = '439';
-const TILE_CACHE = 96;
-const TILE_CACHE_ALL = 1600;
+const TILE_CACHE = 48;
+const TILE_CACHE_ALL = 240;
 const TILE_SLOTS = 6;
 const DRAW_SLICE = 40;
 const COMPOSITE = '*';
@@ -46,14 +46,20 @@ const readies = new Map();
 let libsP = null;
 let clickBusy = false;
 
-/** Số liệu cho soak test / gỡ lỗi: ô đã tô, hàng đợi slot, cache. */
+/** Số liệu cho soak test / gỡ lỗi: ô đã tô, hàng đợi slot, cache, đồ án/ô. */
 export function qhpkTileStats() {
   let painted = 0;
   let ink = 0;
   let liveTiles = 0;
+  let schemesActive = 0;
+  let schemesPerTileSum = 0;
+  let featsPerTileSum = 0;
+  let tilesWithFeats = 0;
   [map, planMap].forEach((m) => {
     const layer = m && layers.get(m)?.get(COMPOSITE);
-    const tiles = layer && layer._tiles;
+    if (!layer) return;
+    schemesActive = Math.max(schemesActive, (layer.options.schemes || []).length);
+    const tiles = layer._tiles;
     if (!tiles) return;
     Object.values(tiles).forEach((rec) => {
       const el = rec && rec.el;
@@ -61,6 +67,13 @@ export function qhpkTileStats() {
       liveTiles += 1;
       if (el.dataset && el.dataset.qhPainted === '1') painted += 1;
       if (el.dataset && el.dataset.qhInk === '1') ink += 1;
+      const groups = el._qhpkGroups;
+      if (Array.isArray(groups)) {
+        schemesPerTileSum += groups.filter((g) => g && g.feats && g.feats.length).length;
+        tilesWithFeats += 1;
+      }
+      const feats = el._qhpkFeats;
+      if (Array.isArray(feats)) featsPerTileSum += feats.length;
     });
   });
   return {
@@ -74,7 +87,11 @@ export function qhpkTileStats() {
     slotCap: TILE_SLOTS,
     liveTiles,
     painted,
-    ink
+    ink,
+    schemesActive,
+    schemesPerTile: tilesWithFeats ? Number((schemesPerTileSum / tilesWithFeats).toFixed(2)) : 0,
+    featsPerTile: liveTiles ? Number((featsPerTileSum / liveTiles).toFixed(1)) : 0,
+    readies: readies.size
   };
 }
 
@@ -1138,6 +1155,22 @@ function releaseUnused() {
   for (const key of [...tileCaches.keys()]) {
     if (!keep.has(key)) dropBag(key);
   }
+  // Thả archive PMTiles ngoài khung để GC thu heap (điện thoại).
+  for (const key of [...readies.keys()]) {
+    if (!keep.has(key)) readies.delete(key);
+  }
+}
+
+/** Gộp nhiều lần đổi đồ án mép thành một redraw sau khi dừng pan (~1,2s). */
+function scheduleSchemeRedraw(layer) {
+  if (!layer) return;
+  if (layer._qhRedrawTimer) clearTimeout(layer._qhRedrawTimer);
+  layer._qhRedrawTimer = setTimeout(() => {
+    layer._qhRedrawTimer = 0;
+    if (!layer._map) return;
+    layer._paintGen = (layer._paintGen || 0) + 1;
+    layer.redraw();
+  }, 1200);
 }
 
 function syncMap(m, schemes) {
@@ -1176,7 +1209,7 @@ function syncMap(m, schemes) {
       maxZoom: MAP_MAX_ZOOM,
       maxNativeZoom: QHPK_TILE_MAX_Z,
       updateWhenZooming: false,
-      keepBuffer: 1,
+      keepBuffer: 0,
       schemes: want,
       bounds
     });
@@ -1184,11 +1217,12 @@ function syncMap(m, schemes) {
     layer.addTo(m);
     bag.set(COMPOSITE, layer);
   } else if (layer._schemeSig !== sig) {
+    // Cập nhật schemes ngay để ô mới nạp đúng; redraw gộp sau khi dừng pan.
+    // Redraw đồng bộ mỗi moveend hủy canvas liên tục → tô biến mất sau vài phút.
     layer.options.schemes = want;
     layer.options.bounds = bounds;
     layer._schemeSig = sig;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
+    scheduleSchemeRedraw(layer);
   }
   releaseUnused();
 }
