@@ -14,7 +14,7 @@ const turfApi = {
   featureCollection: turf.featureCollection
 };
 globalThis.turf = turfApi;
-const { clipPriority, sanitizeGeom } = await import('../public/js/planClip.js');
+const { clipPriority, sanitizeGeom, subtractMasks } = await import('../public/js/planClip.js');
 
 function square(x, y, s) {
   return { type: 'Polygon', coordinates: [[[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]]] };
@@ -83,5 +83,43 @@ assert.match(stats, /clipPriority\(geometry, ordered\.map/);
 assert.match(stats, /function skippedHtml/);
 assert.match(stats, /pls-skip/);
 assert.equal((stats.match(/skippedHtml\(res\.skipped\)/g) || []).length, 2);
+assert.match(stats, /const clip = p\.geom/);
+assert.doesNotMatch(stats, /sourceGeom \|\| p\.geom/);
+assert.match(stats, /qhpk-overlaps\.json/);
+assert.match(stats, /Đã loại \$\{fmtArea\(n\)\} vì đồ án cũ bị thay thế/);
+const qh756 = fs.readFileSync(new URL('../public/js/qh756SddLayer.js', import.meta.url), 'utf8');
+assert.doesNotMatch(qh756, /featArea\(b\) - featArea\(a\)/);
+assert.match(qh756, /feature sau nằm trên/);
+
+function rect(x, y, w, h) {
+  return { type: 'Polygon', coordinates: [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]] };
+}
+const sketch = rect(107.5, 16.45, 0.01, 0.01);
+const bottom = rect(107.498, 16.448, 0.014, 0.014);
+const road = rect(107.5, 16.454, 0.01, 0.002);
+const corner = rect(107.5, 16.45, 0.002, 0.002);
+// Thứ tự file: nền, rồi đường, rồi góc (góc nằm trên). clipPriority nhận lớp trên trước.
+const pile = await clipPriority(sketch, [corner, road, bottom], { minArea: 0.5 });
+const covered = pile.parts.reduce((s, p) => s + p.area, 0);
+const geomSum = pile.parts.reduce((s, p) => s + turf.area(p.geom), 0);
+const sketchArea = turf.area(sketch);
+assert.ok(Math.abs(geomSum - covered) / covered < 0.02, 'diện tích hình highlight = phần có lô');
+const restArea = pile.rest ? turf.area(pile.rest) : 0;
+assert.ok(Math.abs(covered + restArea - sketchArea) / sketchArea < 0.03, 'các nhóm cộng phần trống = vùng đo');
+const top = pile.parts.find((p) => p.index === 0);
+const pair = (a, b) => turf.featureCollection([turf.feature(a), turf.feature(b)]);
+const topAlone = turf.area(turf.intersect(pair(sketch, corner)));
+assert.ok(Math.abs(top.area - topAlone) / topAlone < 0.05, 'lớp trên giữ nguyên phần giao');
+const under = pile.parts.find((p) => p.index === 2);
+assert.ok(under.area < turf.area(turf.intersect(pair(sketch, bottom))) * 0.95);
+
+const mask = rect(107.5, 16.45, 0.005, 0.01);
+const cut = await subtractMasks(sketch, [mask]);
+assert.ok(cut.removed.length === 1);
+const left = cut.geom ? turf.area(cut.geom) : 0;
+assert.ok(left > 0 && left < sketchArea * 0.7);
+const removedInside = await clipPriority(sketch, cut.removed, { minArea: 0 });
+const removedArea = removedInside.parts.reduce((s, p) => s + p.area, 0);
+assert.ok(Math.abs(left + removedArea - sketchArea) / sketchArea < 0.03);
 
 console.log('test-plan-clip: ok');

@@ -50,7 +50,8 @@ assert.ok(Math.abs(balanced.reduce((n, s) => n + s.area, 0) - total) < 1e-6);
 assert.ok(Math.abs(balanced.reduce((n, s) => n + s.pct, 0) - 100) < 1e-6);
 
 const src = fs.readFileSync(new URL('../public/js/planLandStats.js', import.meta.url), 'utf8');
-assert.match(src, /parcelMixSlices\(parts, res\?\.area, res\?\.none\?\.area \|\| 0, noneLabel, NONE_COLOR\)/);
+assert.match(src, /parcelMixSlices\(parts, res\?\.area, res\?\.none\?\.area \|\| 0, noneLabel, NONE_COLOR, flags\)/);
+assert.match(src, /keepSmall: true/);
 const groupCalls = src.match(/landUseGroupsHtml\(slices, res\.area/g) || [];
 assert.equal(groupCalls.length, 4, 'thẻ thửa (QH + QHC), ranh dự án và vùng đo cùng một danh sách');
 assert.match(src, /pieHtml\(res, opts\.none, w\.pie, !!opts\.areaQhc, slices\)/);
@@ -79,6 +80,17 @@ assert.equal(landUseHint(duLich, [duLich]), duLich);
 assert.equal(landUseHint('Khác', ['Khác', 'Tên riêng']), 'Khác — Tên riêng');
 assert.match(src, /pls-type-group/);
 assert.match(src, /mixEntries\(res, noneLabel\)/);
+const tiny = parcelMixSlices(
+  [{ label: 'ODT', area: 4, color: '#ffa0ff', key: '' }, { label: 'CKS', area: 996, color: '#ffa0aa', key: '' }],
+  1000, 0, 'Ngoài', '#475569', { keepSmall: true }
+);
+assert.equal(tiny.filter(s => s.label === 'ODT').length, 1);
+assert.equal(tiny.find(s => s.label === 'ODT').lots.length, 1);
+const folded = parcelMixSlices(
+  [{ label: 'ODT', area: 4, color: '#ffa0ff', key: '' }, { label: 'CKS', area: 996, color: '#ffa0aa', key: '' }],
+  1000, 0, 'Ngoài'
+);
+assert.equal(folded.filter(s => s.label === 'ODT').length, 0);
 assert.match(src, /key === '__none'/);
 assert.match(src, /fmtPct\(s\.pct\)/);
 assert.match(src, /s\.rawPct != null \? s\.rawPct : s\.pct/);

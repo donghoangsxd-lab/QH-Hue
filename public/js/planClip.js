@@ -89,6 +89,16 @@ function geomOfMulti(multi) {
   return { type: 'MultiPolygon', coordinates: multi };
 }
 
+function cloneMulti(multi) {
+  if (!multi) return [];
+  return multi.map((poly) => poly.map((ring) => ring.map((pt) => [pt[0], pt[1]])));
+}
+
+// Turf có thể giữ mảng đỉnh dùng chung giữa các lần cắt. Nhân bản lúc lưu để highlight không bị ghi đè thành lô sau.
+function storedGeom(feature) {
+  return geomOfMulti(cloneMulti(multiCoords(feature)));
+}
+
 function asFeature(multi) {
   const turf = turfLib();
   if (!multi || !multi.length) return null;
@@ -210,12 +220,30 @@ export async function clipPriority(subject, shapes, opts = {}) {
     if (!inter.value) continue;
     const hitArea = areaOf(multiCoords(inter.value));
     if (!(hitArea >= minArea)) continue;
+    const hitGeom = storedGeom(inter.value);
     let diff = boolFeatures('difference', rest, clip);
     if (!diff.ok) { skipped += 1; continue; }
-    if (diff.value) rest = diff.value;
-    parts.push({ index: i, geom: geomOfMulti(multiCoords(inter.value)), area: hitArea });
+    // difference trả null khi clip phủ hết phần còn lại. Giữ rest cũ sẽ tính trùng mảnh vừa giao.
+    rest = diff.value || null;
+    parts.push({ index: i, geom: hitGeom, area: hitArea });
+    if (!rest) break;
   }
-  return { parts, rest: geomOfMulti(multiCoords(polishFeature(rest))), skipped, area };
+  return { parts, rest: storedGeom(polishFeature(rest)), skipped, area };
+}
+
+/** Trừ lần lượt từng mask khỏi subject. removed là các mảnh đã bị trừ (đã nhân bản). */
+export async function subtractMasks(subject, masks) {
+  let rest = subject;
+  const removed = [];
+  for (const mask of masks || []) {
+    if (!rest) break;
+    const clipped = await clipPriority(rest, [mask], { minArea: 0 });
+    for (const part of clipped.parts) {
+      if (part.geom) removed.push(part.geom);
+    }
+    rest = clipped.rest;
+  }
+  return { geom: rest, removed };
 }
 
 /** Hình đã làm tròn và bỏ đỉnh trùng / thẳng hàng. Dùng cho kiểm tra. */
