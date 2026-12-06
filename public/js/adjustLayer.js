@@ -9,6 +9,7 @@
 import { state } from './state.js';
 import { map } from './mapEngine.js';
 import { planMap, passToolClick, isCompareOn } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { isLayerHidden, projectShown, focusedProjectName } from './projectFiles.js';
 import { geeApi } from './api.js';
 import { escapeHtml, fmtNum, ico, planItems, showToast } from './utils.js';
@@ -648,6 +649,7 @@ function syncFillPointer(L1) {
 }
 
 function onFillClick(m, ev) {
+  if (isMapDragClick()) return;
   if (ev.button != null && ev.button !== 0) return;
   const L1 = layers.get(m);
   if (!L1 || typeof turf === 'undefined') return;

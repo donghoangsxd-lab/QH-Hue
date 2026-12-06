@@ -17,6 +17,7 @@ import {
   selectAdminWard, selectAdminUrban, closeAdminInfoCard, closeAdminChooser
 } from './adminMapPick.js';
 import { DVHC_CITY } from './dvhcStats.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const NOTE_KEY = 'qhhue_map_notes';
 const LONG_MS = 1500;
@@ -100,6 +101,7 @@ function drawNotes() {
       });
       marker.bindTooltip(escapeHtml(n.text || 'Ghi chú'), { direction: 'top', className: 'dot-tip', opacity: 1 });
       marker.on('click', (e) => {
+        if (isMapDragClick()) return;
         L.DomEvent.stopPropagation(e);
         openNoteEditor({ clientX: e.originalEvent?.clientX || 80, clientY: e.originalEvent?.clientY || 80 }, n);
       });

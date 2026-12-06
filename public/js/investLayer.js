@@ -7,6 +7,7 @@ import { planMap, onCompareChange, isCompareOn, isSplitOn } from './planMap.js';
 import { geeApi, gcsUrl } from './api.js';
 import { state } from './state.js';
 import { canAdminAxis } from './authRole.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, ico, showToast, TOOL_START_EVENT } from './utils.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { applyInspectLevel, geometryPoint, inspectLevelSyncing } from './viewFlow.js';
@@ -1350,7 +1351,7 @@ function investDrawSig(drawFeatures) {
 }
 
 function openFromMark(feature, layer, host, e) {
-  if (toolBusy()) return;
+  if (isMapDragClick() || toolBusy()) return;
   L.DomEvent.stopPropagation(e);
   if (card?.grouping && feature?.geometry) { toggleGroupPick(feature); return; }
   openCard(feature, layer, host);
@@ -2177,6 +2178,7 @@ function drawPendingBoundsOn(host) {
           { sticky: true, className: 'invest-tip', opacity: 0.95 }
         );
         ly.on('click', () => {
+          if (isMapDragClick()) return;
           const hit = projectList().find(p => pendingForProject(p).some(row => row.id === it.id));
           if (hit) openCard(hit.feature, findLayer(hit.feature, host), host);
         });

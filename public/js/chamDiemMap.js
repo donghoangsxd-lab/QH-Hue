@@ -2,6 +2,7 @@
 import { map, WARD_BOUNDS_EVENT } from './mapEngine.js';
 import { state } from './state.js';
 import { wardDrawGeometry } from './wardSeam.js';
+import { isMapDragClick } from './mapGesture.js';
 
 let group = null;
 
@@ -43,6 +44,7 @@ export function paintChamDiemMap(pieces, pick) {
         },
         onEachFeature: (_f, lyr) => {
           lyr.on('click', (e) => {
+            if (isMapDragClick()) return;
             L.DomEvent.stopPropagation(e);
             pick(piece.id);
           });
