@@ -1,4 +1,4 @@
-﻿// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
+// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
@@ -80,6 +80,76 @@ for (const slug of [
 ]) {
   const row = ranhDoc.schemes.find(s => s.slug === slug);
   assert.ok(row && (row.boundary.type === 'Polygon' || row.boundary.type === 'MultiPolygon'), slug);
+}
+
+// QHC tile: mọi scheme trong index phải có file, có lô QH/S*, không còn ph=HT (#240 / đợt 8 QHC xã).
+const lat2yQhc = (lat, n) => {
+  const r = (lat * Math.PI) / 180;
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
+};
+async function qhcPhaseProbe(slug) {
+  const file = path.join('public/data/qhc10-tiles', `${slug}.pmtiles`);
+  assert.ok(fs.existsSync(file), `thieu tile ${slug}`);
+  const st = fs.statSync(file);
+  assert.ok(st.size > 32 && st.size < 25 * 1024 * 1024, slug);
+  const buf = fs.readFileSync(file);
+  assert.equal(buf.subarray(0, 7).toString('ascii'), 'PMTiles');
+  const fd = fs.openSync(file, 'r');
+  try {
+    const archive = new PMTiles({
+      getKey: () => file,
+      getBytes: async (offset, length) => {
+        const chunk = Buffer.alloc(length);
+        fs.readSync(fd, chunk, 0, length, offset);
+        return { data: chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + length) };
+      }
+    });
+    const header = await archive.getHeader();
+    let ht = 0;
+    let qh = 0;
+    const z = Math.max(QHPK_TILE_DETAIL_Z, header.minZoom);
+    const n = 2 ** z;
+    const x0 = Math.floor(((header.minLon + 180) / 360) * n);
+    const x1 = Math.floor(((header.maxLon + 180) / 360) * n);
+    const y0 = lat2yQhc(header.maxLat, n);
+    const y1 = lat2yQhc(header.minLat, n);
+    let tried = 0;
+    for (let x = x0; x <= x1 && tried < 48; x += 1) {
+      for (let y = y0; y <= y1 && tried < 48; y += 1) {
+        tried += 1;
+        const tile = await archive.getZxy(z, x, y);
+        if (!tile?.data) continue;
+        const layer = new VectorTile(new Pbf(new Uint8Array(tile.data))).layers[LAYER];
+        if (!layer) continue;
+        for (let i = 0; i < layer.length; i += 1) {
+          const ph = String(layer.feature(i).properties?.ph || '');
+          if (ph === 'HT') ht += 1;
+          else if (ph === 'QH' || /^S[012]$/.test(ph)) qh += 1;
+        }
+      }
+    }
+    return { slug, ht, qh };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+const qhcBatch = [
+  'qhc-xa-thuong-nhat-550f030f',
+  'qhc-xa-quang-an-70f4db91',
+  'qhc-xa-vinh-xuan-d8903193',
+  'qhc-xa-thuong-lo-2f562f5b',
+  'qhc-xa-huong-son-442d7813',
+  'qhc-xa-huong-phu-5508dd54',
+  'qhc-xa-thuong-quang-6d7401ee',
+  'qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1',
+  'qhc-xa-huong-huu-cb7f4149',
+  'qhc-chan-may-lang-co-a44cfad0'
+];
+for (const slug of qhcBatch) {
+  assert.ok(QHC_TILE_SCHEMES.some((s) => s.slug === slug), `index thieu ${slug}`);
+  const probe = await qhcPhaseProbe(slug);
+  assert.equal(probe.ht, 0, `${slug} con ph=HT`);
+  assert.ok(probe.qh > 0, `${slug} khong co lo QH/S*`);
 }
 assert.equal(qhpkTileLotsDefault(sampleName, ''), true);
 assert.equal(qhpkTileLotsDefault(sampleName, '?lotTiles=lazy'), true);
@@ -225,7 +295,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261206n');
+assert.equal(shellV, '20261206p');
 assert.match(layerJs, /qhpkTileStats/);
 assert.match(layerJs, /SLOT_TIMEOUT_MS/);
 assert.match(layerJs, /_qhOnTileUnload/);
