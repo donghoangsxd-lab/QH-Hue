@@ -13,6 +13,7 @@ import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
 import { parcelMixSlices, landUseHint } from './planMix.js';
 import { clipPriority, subtractMasks } from './planClip.js';
+import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -240,22 +241,10 @@ function boxesHit(a, b) {
 
 let overlapTask = null;
 
-/** Cặp thắng/thua đã chốt trong qhpk-overlaps.json (PR #233). Không có file thì không loại. */
+/** Cặp thắng/thua trong public/data/qhpk-overlaps.json, cùng loader với lớp bản đồ. Thiếu file thì mảng rỗng. */
 function loadOverlapPairs() {
   if (overlapTask) return overlapTask;
-  overlapTask = (async () => {
-    if (typeof fetch !== 'function' || typeof document === 'undefined') return [];
-    try {
-      const url = new URL('data/qhpk-overlaps.json', document.baseURI || location.href);
-      const res = await fetch(url.href);
-      if (!res.ok) return [];
-      const doc = await res.json();
-      return Array.isArray(doc?.pairs) ? doc.pairs : [];
-    } catch (err) {
-      console.warn('Không đọc được vùng chồng QHPK:', err);
-      return [];
-    }
-  })();
+  overlapTask = loadQhpkOverlaps();
   return overlapTask;
 }
 

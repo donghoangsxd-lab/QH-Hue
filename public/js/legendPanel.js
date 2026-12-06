@@ -19,8 +19,7 @@ import { qh756LegendHtml } from './qh756SddLayer.js';
 
 const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 
-// Kéo thanh trượt: số % đổi ngay, tô lại sau khi dừng kéo một nhịp (vẽ lại hàng nghìn lô mỗi bước rất nặng)
-const OPACITY_DELAY_MS = 80;
+// Kéo thanh: số % đổi ngay; áp opacity một lần mỗi khung hình (lô PMTiles chỉ đổi CSS, không vẽ lại tile).
 const LOT_OPACITY_TIP = 'Độ trong suốt phần tô lô quy hoạch. 100% = alpha 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn cùng tỉ lệ. QH 756: 100% = tô đặc (alpha 1).';
 const ADMIN_OPACITY_TIP = 'Độ trong suốt nền tô phân loại trên trục A (đô thị hoặc phường/xã). Viền ranh và ký hiệu giữ nguyên.';
 
@@ -454,18 +453,22 @@ export function initLegendPanel() {
     }
     setLotOpacity(ratio);
   };
-  let timer = 0;
+  let opacityRaf = 0;
   const applySliderDefault = (axisId) => {
     const pct = Math.round(sliderDefaultRatio(axisId) * 100);
     slider.value = String(pct);
     show(pct);
-    clearTimeout(timer);
+    if (opacityRaf) cancelAnimationFrame(opacityRaf);
+    opacityRaf = 0;
     applyOpacity(pct / 100);
   };
   slider.addEventListener('input', () => {
     show(Number(slider.value));
-    clearTimeout(timer);
-    timer = setTimeout(() => applyOpacity(Number(slider.value) / 100), OPACITY_DELAY_MS);
+    if (opacityRaf) return;
+    opacityRaf = requestAnimationFrame(() => {
+      opacityRaf = 0;
+      applyOpacity(Number(slider.value) / 100);
+    });
   });
   // Bấm số % để trả về mặc định của lớp / trục đang mở
   out?.addEventListener('click', () => applySliderDefault());
