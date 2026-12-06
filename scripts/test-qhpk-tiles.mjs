@@ -48,6 +48,18 @@ assert.doesNotMatch(
   fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'),
   /roles = \['su-dung-dat', 'hien-trang'\]/
 );
+{
+  const pf = fs.readFileSync('public/js/projectFiles.js', 'utf8');
+  assert.match(pf, /ensureQhcHtLots/);
+  assert.match(pf, /QHC_STATIC_PACK/);
+  assert.match(pf, /tilePaintsQh/);
+  assert.match(pf, /loadHtParcels/);
+  assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /ensureQhcHtLots/);
+  assert.match(fs.readFileSync('.cursor/skills/geojson-to-pmtiles/SKILL.md', 'utf8'), /ensureQhcHtLots/);
+  // Tile QH đang bật vẫn giữ GeoJSON HT (không lọc hết file QHC).
+  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /keepGeo/);
+  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /p\.phase === 'HT'/);
+}
 const withNhat = appendMissingQhcSchemes([
   { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
 ]);

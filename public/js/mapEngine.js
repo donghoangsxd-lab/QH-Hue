@@ -3357,9 +3357,12 @@ function drawLandsOn(m, list, infra = []) {
       if (hit) markQhpkScheme(s.slug);
     });
   }
+  // Tile QHPK/QHC chỉ vẽ QH — vẫn giữ GeoJSON HT (lớp hien-trang) của đúng đồ án đó.
   if (tilesOn) {
-    list = list.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
-    infra = infra.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
+    const keepGeo = (p) => !p || p.phase === 'HT'
+      || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file));
+    list = list.filter(keepGeo);
+    infra = infra.filter(keepGeo);
   }
   noteQhpkTileMap(m, tileSchemesForMap(m));
   const old = landGroups.get(m);

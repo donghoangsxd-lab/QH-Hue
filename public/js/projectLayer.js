@@ -17,7 +17,7 @@ import {
 } from './mapEngine.js';
 import { planMap, isCompareOn, onCompareChange, passToolClick } from './planMap.js';
 import {
-  projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName,
+  projectLayersOf, removeCachedLayer, layerKey, isLayerHidden, cachedLots, PROJECT_INFO_EVENT, byProjectAreaDesc, focusedProjectName, ensureQhcHtLots,
   wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, schemeInteriorOn, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
@@ -2021,6 +2021,11 @@ function setLayerOn(p, g, on) {
   };
   if (on && g.kind === 'net') {
     ensureProjectNet(p.name, g.key).catch(err => console.warn('Tải bản vẽ:', err)).finally(after);
+    return;
+  }
+  // QHC PMTiles chỉ có QH: bật «Hiện trạng sử dụng đất» thì nạp GeoJSON HT.
+  if (on && g.key === 'hien-trang' && p.level === 'QHC' && qhcTilesLazy() && isQhcTileFile(p.name)) {
+    ensureQhcHtLots(p.name).catch((err) => console.warn('Tải hiện trạng:', err)).finally(after);
     return;
   }
   after();

@@ -4,6 +4,8 @@
 // Đang xem QHC / QHPK / QHCT thì không tải theo ngưỡng zoom hay ô «Ranh lô»: có ranh không đủ để mở nội.
 // Đồ án thư mục (dir) đọc hien-trang.json + su-dung-dat.json. Đồ án file gộp cũ đọc projects/<slug>.json.
 // Đồ án linked (QHC xã) đọc GeoJSON đã có qua linkedLots, ghép từ data/qhc-xa/catalog.json.
+// QHC có PMTiles: tile chỉ lô QH. Hiện trạng (hien-trang) vẫn GeoJSON — bật/tắt bằng isLayerHidden,
+// không gộp vào cùng file tile (lỗi #230 / sửa #240).
 // Điểm chức năng chỉ dùng gợi tên lô lúc nhập, không tải / không vẽ (diem-chuc-nang.json cũ trên bucket bỏ qua).
 // Đồ án chưa chuyển đọc qua API. URL bucket do máy chủ trả về (?v= phiên bản trong danh mục).
 import { state } from './state.js';
@@ -17,7 +19,10 @@ import { planMap } from './planMap.js';
 import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
-import { isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault, qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn, appendMissingQhcSchemes } from './qhpkTiles.js';
+import {
+  isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault,
+  qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn, qhcTilesOn, appendMissingQhcSchemes
+} from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -302,6 +307,24 @@ export const PROJECT_LAYERS = [
 ];
 const LOT_LAYER = { HT: 'hien-trang', QH: 'su-dung-dat' };
 
+/** Pack tĩnh trong repo (Worker phục vụ /data/…) — fallback khi GCS/API không có HT. */
+const QHC_STATIC_PACK = {
+  'qhc-chan-may-lang-co-a44cfad0': 'data/qhc-chan-may',
+  'qhc-tt-phu-loc-19e96a86': 'data/qhc-phu-loc',
+  'qhc-do-thi-moi-vinh-hung-8899f27b': 'data/qhc-vinh-hung'
+};
+
+function tilePaintsQh(tenQH) {
+  if (!tenQH) return false;
+  if (qhcTilesOn() && isQhcTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
+  if (qhpkTilesOn() && isQhpkTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
+  return false;
+}
+
+function wantsHtLots(tenQH) {
+  return !!tenQH && !isLayerHidden(tenQH, LOT_LAYER.HT);
+}
+
 // Danh sách đồ án (projectLayer) → bảng thông tin 1 đồ án (projectReview), detail = tenQH
 export const PROJECT_INFO_EVENT = 'qh:project-info';
 /** Bấm lô khi đang info → thoát mask/brief, giữ lô (chế độ phẳng). detail = tenQH của lô. */
@@ -451,6 +474,50 @@ async function fetchRole(entry, role) {
   return res.json();
 }
 
+async function fetchStaticRole(slug, role) {
+  const dir = QHC_STATIC_PACK[String(slug || '')];
+  if (!dir) return null;
+  const file = `${dir}/${role}.project.json`;
+  const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function withPhase(parcels, phase) {
+  const want = phase === 'HT' ? 'HT' : 'QH';
+  return (parcels || []).filter((p) => p && p.geometry).map((p) => (
+    p.phase === want ? p : { ...p, phase: want }
+  ));
+}
+
+/** Chỉ lô hiện trạng — nguồn linked / pack tĩnh / GCS role / GeoJSON chuyên ngành. */
+async function loadHtParcels(entry) {
+  if (!entry) return [];
+  if (entry.linked && entry.linkedLots && entry.linkedLots[LOT_LAYER.HT]) {
+    const file = entry.linkedLots[LOT_LAYER.HT];
+    const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+    if (res.ok) return parcelsFromCollection(await res.json(), 'HT');
+  }
+  try {
+    const pack = await fetchStaticRole(entry.slug, LOT_LAYER.HT);
+    if (pack && Array.isArray(pack.parcels) && pack.parcels.length) {
+      return withPhase(pack.parcels, 'HT');
+    }
+  } catch (err) {
+    console.warn(`Pack tĩnh HT «${entry.tenQH}» lỗi:`, err);
+  }
+  if (!entry.legacy && entry.slug && base && entry.dir) {
+    try {
+      const ht = await fetchRole(entry, LOT_LAYER.HT);
+      if (ht && Array.isArray(ht.parcels) && ht.parcels.length) return withPhase(ht.parcels, 'HT');
+    } catch (err) {
+      console.warn(`GCS HT «${entry.tenQH}» lỗi:`, err);
+    }
+  }
+  return [];
+}
+
 async function loadDir(entry) {
   const [ht, qh] = await Promise.all([fetchRole(entry, LOT_LAYER.HT), fetchRole(entry, LOT_LAYER.QH)]);
   return { parcels: [...((ht && ht.parcels) || []), ...((qh && qh.parcels) || [])] };
@@ -458,7 +525,14 @@ async function loadDir(entry) {
 
 function isFresh(entry) {
   const prev = cache.get(entry.tenQH);
-  return !!prev && !prev.deferred && prev.saved === (entry.saved || 0) && prev.legacy === !!entry.legacy && Array.isArray(prev.parcels);
+  if (!prev || prev.saved !== (entry.saved || 0) || prev.legacy !== !!entry.legacy || !Array.isArray(prev.parcels)) {
+    return false;
+  }
+  if (!prev.deferred) return true;
+  // Stub PMTiles (chưa/không nạp HT): coi là tươi khi lớp hiện trạng đang tắt — tránh syncLots tải lại mãi.
+  const tiled = (qhcTilesLazy() && isQhcTileFile(entry.tenQH))
+    || (qhpkTilesLazy() && isQhpkTileFile(entry.tenQH));
+  return tiled && !wantsHtLots(entry.tenQH);
 }
 
 // Cùng 1 file đang tải (bấm đồ án = vẽ lô + mở bảng thông tin) thì dùng chung 1 lần tải
@@ -484,8 +558,25 @@ async function parcelsFromLinked(entry) {
 }
 
 async function fetchEntry(entry, opts = {}) {
-  if (!opts.force && ((qhpkTilesLazy() && isQhpkTileFile(entry.tenQH)) || (qhcTilesLazy() && isQhcTileFile(entry.tenQH)))) {
+  const tiledQhc = qhcTilesLazy() && isQhcTileFile(entry.tenQH);
+  const tiledQhpk = qhpkTilesLazy() && isQhpkTileFile(entry.tenQH);
+  if (!opts.force && (tiledQhc || tiledQhpk)) {
     const cur = cache.get(entry.tenQH);
+    // QHC tile: vẫn nạp HT GeoJSON khi lớp hiện trạng đang bật (không gộp vào PMTiles QH).
+    if (tiledQhc && wantsHtLots(entry.tenQH)) {
+      if (cur && !cur.deferred && cur.htLoaded) return cur;
+      const ht = await loadHtParcels(entry);
+      const row = {
+        saved: entry.saved || 0,
+        legacy: !!entry.legacy,
+        parcels: ht,
+        deferred: false,
+        htLoaded: true,
+        htOnly: true
+      };
+      cache.set(entry.tenQH, row);
+      return row;
+    }
     if (cur && !cur.deferred) return cur;
     const row = { saved: entry.saved || 0, legacy: !!entry.legacy, parcels: [], deferred: true };
     cache.set(entry.tenQH, row);
@@ -570,10 +661,13 @@ export function composeNow() {
     const got = cache.get(entry.tenQH);
     if (!got) return;
     const off = { HT: isLayerHidden(entry.tenQH, LOT_LAYER.HT), QH: isLayerHidden(entry.tenQH, LOT_LAYER.QH) };
+    const skipQhGeo = tilePaintsQh(entry.tenQH);
     got.parcels.forEach(p => {
       if (!p || !p.geometry || !p.id) return;
       const phase = p.phase === 'QH' ? 'QH' : 'HT';
       if (off[phase]) return;
+      // Tile đã vẽ QH — không chồng GeoJSON QH (HT vẫn từ GeoJSON khi bật).
+      if (phase === 'QH' && skipQhGeo) return;
       if (p.kind === 'DXF') {
         lands.push({ ...p, file: entry.tenQH, phase });
         return;
@@ -899,6 +993,31 @@ export async function focusProject(tenQH) {
   try { await syncLots(); }
   catch (err) { console.warn('Tải lô đồ án:', err); }
   finally { force.delete(tenQH); }
+}
+
+/** Bật lớp hiện trạng trên đồ án QHC có tile: nạp GeoJSON HT (không đụng PMTiles QH). */
+export async function ensureQhcHtLots(tenQH) {
+  const entry = (state.projectCatalog || []).find((p) => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry || !isQhcTileFile(tenQH)) return;
+  const cur = cache.get(tenQH);
+  if (cur && cur.htLoaded && Array.isArray(cur.parcels) && cur.parcels.some((p) => p && p.phase === 'HT')) {
+    composeNow();
+    return;
+  }
+  if (cur) {
+    cur.deferred = true;
+    cur.htLoaded = false;
+    cur.parcels = [];
+  }
+  force.add(tenQH);
+  try {
+    await loadEntry(entry);
+    composeNow();
+  } catch (err) {
+    console.warn(`Tải hiện trạng «${tenQH}» lỗi:`, err);
+  } finally {
+    force.delete(tenQH);
+  }
 }
 
 // Đồ án cũ (legacy, còn trong cad_parcels.json) đã nhập lại lên bucket dưới tên khác: khung bao gần trùng (IoU) và ranh

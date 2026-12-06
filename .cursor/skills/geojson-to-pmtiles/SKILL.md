@@ -104,12 +104,19 @@ node scripts/build-qhpk-pmtiles.mjs --qhc --schemes slug-a,slug-b
 
 Cùng `buildOne` (zoom, layer, tolerance, buffer). Khác nguồn và nơi ghi.
 
-**Chỉ tile lô quy hoạch.** Khớp web GeoJSON cũ: `composeNow` + `isLayerHidden(tenQH, 'hien-trang')` — lớp `hien-trang` tắt/không nằm trong tile overview; người dùng bật HT thì tải GeoJSON gốc. QHPK vốn chỉ đọc `su-dung-dat.json`; QHC phải cùng quy tắc.
+**HT và QH luôn tách — không bao giờ chung một PMTiles.**
 
-Nguồn QHC (theo thứ tự trong script), **chỉ** file QH:
+| Pha | File tile / nguồn | Hiển thị web |
+|---|---|---|
+| QH (quy hoạch SDĐ) | `qhc10-tiles/<slug>.pmtiles` (`ph=QH` hoặc `S0–S2` trung tâm) | Lớp tile `qhpkTileLayer` khi cấp QHC 1/10.000 |
+| HT (hiện trạng SDĐ) | **Không** vào PMTiles. GeoJSON / `hien-trang.json` / pack `hien-trang.project.json` / `linkedLots` / `QHC_STATIC_PACK` | Bật lớp `hien-trang` (`isLayerHidden` / mắt «Hiện trạng sử dụng đất») → `ensureQhcHtLots` nạp GeoJSON → `composeNow` → `projectInfraLots`/`cadParcels` (chip «Hiện trạng»). `drawLandsOn` **giữ** lô `phase === 'HT'` kể cả khi tile QH đang bật (chỉ lọc GeoJSON QH trùng tile). |
 
-1. GCS / bản sao `projects/<slug>/su-dung-dat.json` (`data/qhc10-src/<slug>/`). **Không** đọc `hien-trang.json`.
-2. Nếu GCS lỗi: pack local `LOCAL_PACK` → chỉ `su-dung-dat.project.json` (`public/data/qhc-chan-may`, `qhc-phu-loc`, `qhc-vinh-hung`). **Không** đọc `hien-trang.project.json`.
+Cách ít rủi ro đang dùng: **(a)** HT = GeoJSON lazy khi bật lớp (pack ~1–2 MB/đồ án). Không dựng `qhc10-tiles-ht/` trừ khi sau này overview HT quá nặng. `composeNow` bỏ GeoJSON QH khi tile đã vẽ QH (`tilePaintsQh`). Không bao giờ vẽ HT chung với QH trong cùng PMTiles.
+
+Nguồn build tile QHC (theo thứ tự trong script), **chỉ** file QH:
+
+1. GCS / bản sao `projects/<slug>/su-dung-dat.json` (`data/qhc10-src/<slug>/`). **Không** đọc `hien-trang.json` vào tile.
+2. Nếu GCS lỗi: pack local `LOCAL_PACK` → chỉ `su-dung-dat.project.json`. File `hien-trang.project.json` giữ cho web HT.
 3. Không có hàng index: `chuyen-nganh/<slug>/sdd/` qua `parcelsFromCollection(..., 'QH')`, bỏ thư mục/file khớp `hien-trang`.
 4. Luôn thêm `qhc-trung-tam` từ `public/data/qhc2045/sdd.json` (giai đoạn `tilePhase` S0/S1/S2 — không phải lớp hiện trạng đồ án).
 
@@ -117,9 +124,9 @@ Mọi nguồn còn lọc `keepQhParcel` (bỏ `phase === 'HT'` trừ khi có `ti
 
 Bỏ QHC tỷ lệ 1/25.000. Ra: `public/data/qhc10-tiles/<slug>.pmtiles` và `public/js/qhcTileIndex.js` (thêm `root: "qhc10-tiles"`; trung tâm có `center: true`). Tóm tắt: `/tmp/qhc-build-summary.json` (có `droppedHt` / `features` từng slug).
 
-#### Lỗi đã gặp (2026-12-05, PR #230)
+#### Lỗi đã gặp (2026-12-05, PR #230 → sửa #240)
 
-Build `--qhc` lần đầu gộp cả `hien-trang` + `su-dung-dat` vào cùng PMTiles. Bản đồ QHC 1/10.000 (Chân Mây – Lăng Cô và mọi pack có HT) hiện trộn nền thửa/đất hiện trạng (nhiều polygon nhỏ, viền xanh lá) với lô quy hoạch. Nguồn gisHue và GeoJSON cũ đúng; lỗi ở bước chuyển tile. Sửa: chỉ lấy QH như trên, dựng lại `qhc10-tiles`, tăng `SHELL_V`.
+Build `--qhc` lần đầu gộp cả `hien-trang` + `su-dung-dat` vào cùng PMTiles → bản đồ trộn nền thửa HT với lô QH. Sửa tile chỉ QH. **Không xóa HT:** web nạp lại HT bằng GeoJSON khi bật lớp hiện trạng (`projectFiles.ensureQhcHtLots` / `QHC_STATIC_PACK`). Nguồn gisHue đúng; lỗi ở bước chuyển tile + thiếu đường HT sau lazy.
 
 ### Đăng ký để web nạp
 
