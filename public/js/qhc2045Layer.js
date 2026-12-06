@@ -25,13 +25,14 @@ import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPA
 import { noteTrafficLayer } from './trafficWash.js';
 import { BASEMAP_EVENT } from './basemap.js';
 import { planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
-import { setOutsideMask, PROJECT_UNFOCUS_EVENT, planningLineNear } from './projectLayer.js';
+import { setOutsideMask, PROJECT_UNFOCUS_EVENT, planningLineNear, focusBoundary } from './projectLayer.js';
+import { getWardDraw } from './wardSeam.js';
 import { analyzeParcelZones, parcelZonesHtml, analyzeParcelPlan, parcelPlanHtml, planPlace } from './planLandStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isLevelPair, sideOf, mapsForLevel, onSplitPair } from './splitPair.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
-  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard, setQhcLandStage,
+  QHC2045, QHC_CENTER_INFO_EVENT, CENTER_UNITS, ZONE_NAMES, STAGE_LAYERS, landOf, bareWard, isCoreWard, isQhcStaticName, setQhcLandStage,
   visionColor, visionLineStyle, zoneAreaHa, WATER_KINDS, GREEN_COLOR, framePointKind, framePointSvg,
   visionParcelFeatures, classifyVisionParcel
 } from './qhc2045.js';
@@ -1666,12 +1667,56 @@ function flyCenter() {
   host.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [28, 28], maxZoom: 13 });
 }
 
-export function initQhc2045Layer() {
-  document.getElementById('qhc10Row')?.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-qhc-center-fly]')) return;
-    e.preventDefault();
-    flyCenter();
+function cityOutlineGeom() {
+  const lines = getWardDraw()?.outer || [];
+  let best = null;
+  lines.forEach(line => {
+    if (Array.isArray(line) && line.length >= 4 && (!best || line.length > best.length)) best = line;
   });
+  if (!best) return null;
+  const ring = best.map(p => [p[0], p[1]]);
+  const a = ring[0];
+  const b = ring[ring.length - 1];
+  if (a && b && (a[0] !== b[0] || a[1] !== b[1])) ring.push([a[0], a[1]]);
+  return { type: 'Polygon', coordinates: [ring] };
+}
+
+function paintStaticPicked(on) {
+  const level = getLevel();
+  document.getElementById('qhc25Row')?.classList.toggle('is-picked', !!(on && level === 'qhc25'));
+  document.getElementById('qhc10Row')?.classList.toggle('is-picked', !!(on && level === 'qhc10'));
+}
+
+/** Chọn đồ án tĩnh QHC đô thị: viền sáng + thẻ, không đổi ô lớp đang bật. */
+async function selectStaticQhc(scale, { fly = false, brief = true } = {}) {
+  if (scale === '10' && fly) flyCenter();
+  let geom = null;
+  if (scale === '10') {
+    try { await load('frame'); } catch { /* ranh trung tâm chưa tải */ }
+    const shape = unionTv();
+    geom = shape?.geometry || null;
+  } else geom = cityOutlineGeom();
+  focusBoundary(QHC2045.short, geom, { brief });
+  paintStaticPicked(true);
+}
+
+export function initQhc2045Layer() {
+  const onStaticName = (scale) => (e) => {
+    if (e.target.closest('input, button, a, .project-tools, .project-layers, .qhc-stages')) return;
+    if (!e.target.closest('.project-name')) return;
+    e.preventDefault();
+    selectStaticQhc(scale, { fly: scale === '10', brief: true });
+  };
+  document.getElementById('qhc25Row')?.addEventListener('click', onStaticName('25'));
+  document.getElementById('qhc10Row')?.addEventListener('click', onStaticName('10'));
+  document.querySelector('[data-qhc-info="25"]')?.addEventListener('click', () => {
+    selectStaticQhc('25', { brief: false });
+  });
+  document.querySelector('[data-qhc-info="10"]')?.addEventListener('click', () => {
+    selectStaticQhc('10', { brief: false });
+  });
+  document.addEventListener(PROJECT_UNFOCUS_EVENT, () => paintStaticPicked(false));
+  document.addEventListener(PROJECT_INFO_EVENT, (e) => paintStaticPicked(isQhcStaticName(e.detail)));
   bindExtraBoundary((m, latlng) => {
     if (!qhcTilesOn() || getLevel() !== 'qhc10') return null;
     if (!document.getElementById('chk_qhc10')?.checked) return null;

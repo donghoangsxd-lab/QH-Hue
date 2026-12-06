@@ -7869,6 +7869,17 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 .ufb-x { display: inline-flex; flex-shrink: 0; padding: 3px; color: var(--text-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .ufb-x:hover { color: var(--accent-red); background: rgba(255, 255, 255, 0.08); }
 .ufb-x .ico { margin: 0; }
+/* Nút bỏ chọn đồ án: cùng ufb-x, neo trên bản đồ sát góc panel (JS đặt left/top). */
+#btnClearProject {
+  position: absolute;
+  z-index: 1260;
+  margin: 0;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--panel-shadow);
+  touch-action: manipulation;
+}
+#btnClearProject[hidden] { display: none !important; }
 .urban-focused .leaflet-urbanArea-pane,
 .urban-focused .leaflet-urbanTown-pane { opacity: 0; }
 
