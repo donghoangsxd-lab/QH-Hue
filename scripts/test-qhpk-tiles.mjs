@@ -42,6 +42,29 @@ assert.equal(isQhpkTileFile(qhcName), false);
 assert.equal(qhcTileLotsDefault(qhcName, ''), true);
 assert.equal(qhcTileLotsDefault(qhcName, '?lotTiles=0'), false);
 assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /--qhc/);
+assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /keepQhParcel/);
+assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /su-dung-dat\.project\.json/);
+assert.doesNotMatch(
+  fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'),
+  /roles = \['su-dung-dat', 'hien-trang'\]/
+);
+{
+  const pf = fs.readFileSync('public/js/projectFiles.js', 'utf8');
+  assert.match(pf, /ensureQhcHtLots/);
+  assert.match(pf, /QHC_STATIC_PACK/);
+  assert.match(pf, /tilePaintsQh/);
+  assert.match(pf, /loadHtParcels/);
+  assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /ensureQhcHtLots/);
+  assert.match(fs.readFileSync('.cursor/skills/geojson-to-pmtiles/SKILL.md', 'utf8'), /ensureQhcHtLots/);
+  // Tile QH đang bật vẫn giữ GeoJSON HT (không lọc hết file QHC).
+  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /keepGeo/);
+  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /p\.phase === 'HT'/);
+  // QH phủ kín (#mapPlan, không chia đôi): vẽ HT+QH lên planMap; vẫn giữ pick compare cho chia đôi.
+  const engineSrc = fs.readFileSync('public/js/mapEngine.js', 'utf8');
+  assert.match(engineSrc, /compare \? byPhase\(list, phase\) : list/);
+  assert.match(engineSrc, /compare && !isSplitOn\(\)/);
+  assert.match(fs.readFileSync('public/js/projectFiles.js', 'utf8'), /qhc-xa-huong-huu-cb7f4149/);
+}
 const withNhat = appendMissingQhcSchemes([
   { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
 ]);
@@ -209,7 +232,8 @@ assert.match(layerJs, /_qhOnTileUnload/);
 assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /schemeBoxHits/);
 assert.match(layerJs, /scheduleSchemeRedraw/);
 assert.match(layerJs, /1200/);
-assert.match(layerJs, /TILE_CACHE_ALL = 720/);
+assert.match(layerJs, /TILE_CACHE_ALL = 240/);
+
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, /function servePmtiles/);
 assert.doesNotMatch(sw, /wholeArchive/);

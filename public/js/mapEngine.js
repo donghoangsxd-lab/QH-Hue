@@ -35,6 +35,7 @@ import { touchPrimary } from './touchGroups.js';
 import { isLevelPair, sideOf, onSplitPair } from './splitPair.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { bindNotchZoom } from './wheelZoom.js';
+import { bindMapGesture, isMapDragClick } from './mapGesture.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
@@ -256,6 +257,7 @@ export function initMap() {
   }).setView(frame.getCenter(), CITY_ZOOM);
   bindShiftKeyTrack(map);
   bindNotchZoom(map);
+  bindMapGesture(map);
   blockPagePinch();
 
   attachBasemap(map);
@@ -1373,6 +1375,7 @@ function stopMeasureEvent(e) {
 }
 
 function onMeasureShapeClick(e, item, hostMap) {
+  if (isMapDragClick()) return;
   stopMeasureEvent(e);
   measureGuardAt = performance.now();
   if (measureLive?.session.isEditing()) return;
@@ -3142,7 +3145,7 @@ let lastLandPickAt = 0;
 
 /** Bấm lô đang vẽ bằng tile: cùng thẻ với polygon (lô hạ tầng kèm công trình nếu có). */
 export function openProjectLotAt(p, m, e) {
-  if (!p || !m) return;
+  if (!p || !m || isMapDragClick()) return;
   if (p.kind && p.kind !== 'DXF') {
     const facilityId = touchPrimary(p.id) || p.id;
     const byId = new Map([...state.rawDataList, ...(state.planDataList || [])].map(it => [it.id, it]));
@@ -3164,7 +3167,7 @@ export function openProjectLotAt(p, m, e) {
  * opts.openSingle(p, m): mở thẻ đúng cấp; mặc định thẻ DXF openLandPopup.
  */
 export function clickLandLot(p, m, e, opts = {}) {
-  if (!p || !m) return;
+  if (!p || !m || isMapDragClick()) return;
   if (e && passToolClick(m, e)) return;
   if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
@@ -3308,6 +3311,7 @@ function stampGapDot(p, m) {
   });
   mark.bindTooltip('Lô chưa có thuộc tính tem — bấm để sửa', { sticky: true, direction: 'top' });
   mark.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (L.DomEvent) L.DomEvent.stop(e);
     openLandPopup(p, m);
   });
@@ -3359,9 +3363,12 @@ function drawLandsOn(m, list, infra = []) {
       if (hit) markQhpkScheme(s.slug);
     });
   }
+  // Tile QHPK/QHC chỉ vẽ QH — vẫn giữ GeoJSON HT (lớp hien-trang) của đúng đồ án đó.
   if (tilesOn) {
-    list = list.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
-    infra = infra.filter(p => !p || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file)));
+    const keepGeo = (p) => !p || p.phase === 'HT'
+      || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file));
+    list = list.filter(keepGeo);
+    infra = infra.filter(keepGeo);
   }
   noteQhpkTileMap(m, tileSchemesForMap(m));
   const old = landGroups.get(m);
@@ -3552,7 +3559,12 @@ function redrawLands() {
   // Chia đôi HT|QH: mỗi bên một phase. (Trước đây luôn pick HT → lô QH không tương tác.)
   const pick = (list, phase) => (compare ? byPhase(list, phase) : list);
   if (map) drawLandsOn(map, pick(lands, 'HT'), pick(infra, 'HT'));
-  if (planMap) drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
+  // QH phủ kín (#mapPlan, không chia đôi): vẽ đủ HT+QH GeoJSON lên planMap — #map bị che nên
+  // chỉ pick QH sẽ mất tô màu hiện trạng. Chia đôi vẫn tách QH sang planMap qua pick.
+  if (planMap) {
+    if (compare && !isSplitOn()) drawLandsOn(planMap, lands, infra);
+    else drawLandsOn(planMap, compare ? pick(lands, 'QH') : [], compare ? pick(infra, 'QH') : []);
+  }
   redrawNets();
 }
 
@@ -3660,7 +3672,10 @@ function redrawNets() {
   const raw = (state.projectNets || []).filter(f => projectLotsDrawn(f.file));
   const pick = (phase) => (compare ? raw.filter(f => f.phase === phase) : raw);
   if (map) drawNetsOn(map, pick('HT'));
-  if (planMap) drawNetsOn(planMap, compare ? pick('QH') : []);
+  if (planMap) {
+    if (compare && !isSplitOn()) drawNetsOn(planMap, raw);
+    else drawNetsOn(planMap, compare ? pick('QH') : []);
+  }
 }
 
 // Qua ngưỡng hoa văn TT16: vẽ lại lô hạ tầng đồ án để đổi kiểu tô

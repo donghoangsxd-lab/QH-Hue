@@ -17,6 +17,7 @@ import {
 } from './projectLayer.js';
 import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis, resetInvestPins } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { setChamDiemOpen } from './chamDiemUi.js';
 import { state } from './state.js';
 import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT, LAYER_SEARCH_EVENT, bindCommitSearch, setCommittedSearch, committedSearchOf } from './utils.js';
@@ -1308,7 +1309,7 @@ function syncArchMarkers() {
         }),
         zIndexOffset: picked ? 500 : 0
       });
-      marker.on('click', () => revealArch(item.id));
+      marker.on('click', () => { if (!isMapDragClick()) revealArch(item.id); });
       const list = archById.get(item.id) || [];
       list.push(marker);
       archById.set(item.id, list);

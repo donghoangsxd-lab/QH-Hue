@@ -104,14 +104,29 @@ node scripts/build-qhpk-pmtiles.mjs --qhc --schemes slug-a,slug-b
 
 Cùng `buildOne` (zoom, layer, tolerance, buffer). Khác nguồn và nơi ghi.
 
-Nguồn, theo thứ tự trong script:
+**HT và QH luôn tách — không bao giờ chung một PMTiles.**
 
-1. `projects/<slug>/su-dung-dat.json` và `hien-trang.json` (bản `data/qhc10-src/<slug>/` hoặc tải GCS).
-2. Nếu GCS lỗi: pack local `LOCAL_PACK` (`public/data/qhc-chan-may`, `qhc-phu-loc`, `qhc-vinh-hung`).
-3. Không có hàng index: `public/data/chuyen-nganh/<slug>/sdd/*su-dung-dat.geojson` qua `parcelsFromCollection`.
-4. Luôn thêm `qhc-trung-tam` từ `public/data/qhc2045/sdd.json`.
+| Pha | File tile / nguồn | Hiển thị web |
+|---|---|---|
+| QH (quy hoạch SDĐ) | `qhc10-tiles/<slug>.pmtiles` (`ph=QH` hoặc `S0–S2` trung tâm) | Lớp tile `qhpkTileLayer` khi cấp QHC 1/10.000 |
+| HT (hiện trạng SDĐ) | **Không** vào PMTiles. GeoJSON / `hien-trang.json` / pack `hien-trang.project.json` / `linkedLots` / `QHC_STATIC_PACK` / chuyên ngành `sdd/hien-trang/*.geojson` | Bật lớp `hien-trang` → `ensureQhcHtLots` → `composeNow` → `landParcels` (DXF) / chip «Hiện trạng». `drawLandsOn` giữ `phase === 'HT'` khi tile QH bật. **Quan trọng:** khi `plan-on` (#mapPlan phủ kín), phải vẽ GeoJSON HT lên `planMap` (không chỉ `#map` bị che — nếu không chỉ còn viền ranh). |
 
-Bỏ QHC tỷ lệ 1/25.000. Ra: `public/data/qhc10-tiles/<slug>.pmtiles` và `public/js/qhcTileIndex.js` (thêm `root: "qhc10-tiles"`; trung tâm có `center: true`). Tóm tắt: `/tmp/qhc-build-summary.json`.
+Cách ít rủi ro đang dùng: **(a)** HT = GeoJSON lazy khi bật lớp (pack ~1–2 MB/đồ án). Không dựng `qhc10-tiles-ht/` trừ khi sau này overview HT quá nặng. `composeNow` bỏ GeoJSON QH khi tile đã vẽ QH (`tilePaintsQh`). Không bao giờ vẽ HT chung với QH trong cùng PMTiles.
+
+Nguồn build tile QHC (theo thứ tự trong script), **chỉ** file QH:
+
+1. GCS / bản sao `projects/<slug>/su-dung-dat.json` (`data/qhc10-src/<slug>/`). **Không** đọc `hien-trang.json` vào tile.
+2. Nếu GCS lỗi: pack local `LOCAL_PACK` → chỉ `su-dung-dat.project.json`. File `hien-trang.project.json` giữ cho web HT.
+3. Không có hàng index: `chuyen-nganh/<slug>/sdd/` qua `parcelsFromCollection(..., 'QH')`, bỏ thư mục/file khớp `hien-trang`.
+4. Luôn thêm `qhc-trung-tam` từ `public/data/qhc2045/sdd.json` (giai đoạn `tilePhase` S0/S1/S2 — không phải lớp hiện trạng đồ án).
+
+Mọi nguồn còn lọc `keepQhParcel` (bỏ `phase === 'HT'` trừ khi có `tilePhase`). Build fail nếu feature tile còn `ph === 'HT'`.
+
+Bỏ QHC tỷ lệ 1/25.000. Ra: `public/data/qhc10-tiles/<slug>.pmtiles` và `public/js/qhcTileIndex.js` (thêm `root: "qhc10-tiles"`; trung tâm có `center: true`). Tóm tắt: `/tmp/qhc-build-summary.json` (có `droppedHt` / `features` từng slug).
+
+#### Lỗi đã gặp (2026-12-05, PR #230 → sửa #240)
+
+Build `--qhc` lần đầu gộp cả `hien-trang` + `su-dung-dat` vào cùng PMTiles → bản đồ trộn nền thửa HT với lô QH. Sửa tile chỉ QH. **Không xóa HT:** web nạp lại HT bằng GeoJSON khi bật lớp hiện trạng (`projectFiles.ensureQhcHtLots` / `QHC_STATIC_PACK`). Nguồn gisHue đúng; lỗi ở bước chuyển tile + thiếu đường HT sau lazy.
 
 ### Đăng ký để web nạp
 
@@ -123,8 +138,18 @@ Không đẩy từng file QHPK/QHC lên GCS trong script này. File nằm trong 
 
 Script tự đọc lại archive bằng thư viện `pmtiles`: mọi `id` phải có ở z16 (`uniqueAt`), thiếu thì fail. Không in từng feature.
 
+**Bắt buộc sau mỗi lần build QHC** (không dán GeoJSON vào hội thoại — chỉ đếm):
+
+1. So số feature tile (`features` / dòng `QH=` trên stdout) với số lô file QH web cũ từng dùng:
+   - pack local: `jq '.parcels | length' public/data/qhc-*/su-dung-dat.project.json`
+   - GCS/backup: `jq '.parcels | length' data/qhc10-src/<slug>/su-dung-dat.json`
+   - chuyên ngành: `jq '.features | length' …/sdd/quy-hoach/*su-dung-dat.geojson`
+2. `droppedHt` (hoặc số feature `hien-trang*.json` / `hien-trang/` bị bỏ) phải &gt; 0 nếu nguồn có HT; tile không được còn `ph=HT`.
+3. QHPK: xác nhận input vẫn chỉ `su-dung-dat.json` (không thêm `hien-trang`).
+
 ```bash
 wc -c public/data/qhpk-pilot/<slug>.pmtiles
+wc -c public/data/qhc10-tiles/<slug>.pmtiles
 node scripts/test-qhpk-tiles.mjs
 node scripts/test-tiles-soak.mjs
 ```

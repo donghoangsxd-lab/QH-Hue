@@ -3,6 +3,7 @@
 // Zoom 10–12 chỉ tô màu phẳng (không hoa văn, không rê, không popup). Bấm vùng màu thì phóng tới zoom 13.
 // Pane z 439, dưới projectLotPane (440).
 import { map, openProjectLotAt, refreshQhpkTiles } from './mapEngine.js';
+import { isMapDragClick } from './mapGesture.js';
 import { planMap } from './planMap.js';
 import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
 import { state } from './state.js';
@@ -1029,7 +1030,7 @@ function bindPointer(m) {
     schemeTip(m, null);
   }, true);
   el.addEventListener('click', (ev) => {
-    if (clickBusy || aboveTiles(ev)) return;
+    if (isMapDragClick() || clickBusy || aboveTiles(ev)) return;
     const line = lineAt(m, ev);
     if (line) {
       ev.stopPropagation();

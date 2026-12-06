@@ -10,6 +10,7 @@ import { GBA_FLOOR_COLORS, FLOOR_LABEL_ZOOM, floorClassIndex } from './gbaStats.
 import {
   FLOOR_M, additionLabel, applyAddition, coverRings, newAdditionId, normalizeRing, parseAdditionPack, ringIssue
 } from './bldgAdditions.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const PART_PANE = 'gbaPartPane';
 const PART_Z = 409;
@@ -151,7 +152,7 @@ function addSaved(m, fc) {
         if (el) el.dataset.bldgAdd = feature.properties.id;
       });
       layer.on('click', (ev) => {
-        if (!clickable(feature)) return;
+        if (isMapDragClick() || !clickable(feature)) return;
         L.DomEvent.stopPropagation(ev);
         const found = pack.features.find((item) => item.id === feature.properties.id);
         if (found) openForm(m, { ...found, tower: found.tower ? { ...found.tower } : null });
@@ -238,6 +239,7 @@ function renderDraft() {
     }).addTo(draftLayer);
     if (first && vertices.length >= 3) {
       marker.on('click', (ev) => {
+        if (isMapDragClick()) return;
         L.DomEvent.stopPropagation(ev);
         closeRing();
       });

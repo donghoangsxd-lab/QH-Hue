@@ -10,6 +10,7 @@ import { postAdmin, refreshRoadsMeta } from './wardRoads.js';
 import { roadWaysAround } from './serviceArea.js';
 import { refreshRoadNetwork } from './roadNetworkLayer.js';
 import { setDrawAssist } from './drawAssist.js';
+import { isMapDragClick } from './mapGesture.js';
 
 const SNAP_M = 1;                   // chỉ bắt dính khi đỉnh cách nút < 1 m (click gần như trùng nút)
 const NET_RADIUS_M = 1000;          // tải mạng lưới quanh đỉnh để bắt dính
@@ -151,7 +152,7 @@ function renderDraft() {
       .on('drag', (e) => { const p = e.target.getLatLng(); added.lat = p.lat; added.lng = p.lng; redrawLines(); })
       .on('dragend', () => resnap(added))
       .on('click', () => {
-        if (added) return;
+        if (isMapDragClick() || added) return;
         vertices.splice(i, 0, { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2, node: null });
         renderDraft();
       })

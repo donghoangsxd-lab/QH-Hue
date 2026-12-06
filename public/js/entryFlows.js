@@ -13,6 +13,7 @@ import { canAdminAxis } from './authRole.js';
 import { FLOW_IDS as REGISTRY_FLOW_IDS } from './entryRegistry.js';
 import { allEntrySteps, visibleEntrySteps, PUBLISH_KIND } from './entrySteps.js';
 import { typeOptionsHtml } from './pointEntrySchema.js';
+import { isMapDragClick } from './mapGesture.js';
 import { EVAL_URBANS, fieldsForScope, gapRows } from './urbanEntrySchema.js';
 import { readUnit, writeUnit, replaceAll, officerCanEdit, readAll } from './urbanInputs.js';
 import {
@@ -1278,7 +1279,7 @@ function bindStampLotPick(bag) {
   setStampLotPickCursor(true);
   if (!stampLotLayers.size) rebuildLotLayerIndex();
   stampLotClick = (e) => {
-    if (!e?.latlng) return;
+    if (isMapDragClick() || !e?.latlng) return;
     const idx = lotIndexAt(bag, e.latlng.lat, e.latlng.lng);
     if (idx < 0) return;
     const feat = bag.features[idx];
@@ -1398,6 +1399,7 @@ function paintStampMarkers(bag, opt = {}) {
       _stampMark: true
     }).bindTooltip(stampLabel(s), { sticky: true });
     mark.on('click', (e) => {
+      if (isMapDragClick()) return;
       if (L.DomEvent) L.DomEvent.stop(e);
       startStampAssignMode(bag, s.id);
     });
