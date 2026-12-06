@@ -7,6 +7,7 @@
 // Không đối số: mọi bản sao đang có. --all: mọi đồ án trong danh sách trục B cấp QHPK
 // (lớp projects/<slug>/su-dung-dat.json, planLevelOf(tên catalog) = QHPK). Thiếu bản sao thì tải GCS rồi dựng.
 // --qhc: mọi đồ án QHC 1/10.000 (kể cả đô thị trung tâm) ra public/data/qhc10-tiles/ và qhcTileIndex.js.
+// QHC chỉ tile lô quy hoạch (su-dung-dat); không gộp hien-trang (lỗi #230).
 // Tên đồ án lấy từ catalog/index (row.name), không lấy doc.tenQH.
 // --from-tiles: thêm zoom 10–12 vào file public/data/qhpk-pilot/*.pmtiles đã có, không tải GCS.
 // writeTileIndex gộp vào index hiện có. Đồ án lỗi lần này không ghi đè mục đã có (vẫn GeoJSON nếu chưa từng dựng).
@@ -616,6 +617,10 @@ async function buildOne(slug, catalogName, pack) {
     walkBbox(f.geometry.coordinates, box);
   });
   if (!features.length) throw fail('empty', `Không có lô vẽ được ${slug}`);
+  const phases = phaseCounts(features);
+  if (pack && pack.qhc && phases.HT > 0) {
+    throw fail('parse', `${slug}: tile còn ${phases.HT} lô HT — chỉ được QH/S0–S2`);
+  }
   const bbox = [box.minx, box.miny, box.maxx, box.maxy];
   const pad = 0.002;
   box.minx -= pad;
@@ -806,54 +811,64 @@ function parcelsOfDoc(doc) {
   return [];
 }
 
+// Tile QHC chỉ lấy lô quy hoạch (su-dung-dat). Hiện trạng (hien-trang) vẫn ở GeoJSON
+// khi bật lớp trong thẻ đồ án — khớp composeNow + isLayerHidden('hien-trang').
+// Lỗi #230 (2026-12-05): gộp cả hien-trang → bản đồ trộn nền thửa HT (viền xanh lá).
+function keepQhParcel(p) {
+  if (!p) return false;
+  if (p.tilePhase) return true;
+  return p.phase !== 'HT';
+}
+
+function dropHtParcels(parcels) {
+  const kept = [];
+  let droppedHt = 0;
+  (parcels || []).forEach((p) => {
+    if (keepQhParcel(p)) kept.push(p);
+    else droppedHt += 1;
+  });
+  return { parcels: kept, droppedHt };
+}
+
+function countHtFile(file) {
+  if (!fs.existsSync(file)) return 0;
+  try {
+    const rows = parcelsOfDoc(JSON.parse(fs.readFileSync(file, 'utf8')));
+    const ht = rows.filter((p) => p && p.phase === 'HT').length;
+    return ht || rows.length;
+  } catch {
+    return 0;
+  }
+}
+
 async function gcsParcels(slug) {
   const dir = path.join(QHC_BACKUP, slug);
-  const roles = ['su-dung-dat', 'hien-trang'];
-  const parcels = [];
-  let bytes = 0;
-  let got = 0;
-  for (const role of roles) {
-    const dest = path.join(dir, `${role}.json`);
-    let buf = null;
-    if (fs.existsSync(dest) && fs.statSync(dest).size > 0) buf = fs.readFileSync(dest);
-    else {
-      try { buf = await fetchGcs(`projects/${slug}/${role}.json`, dest); }
-      catch (err) {
-        if (role === 'su-dung-dat') throw err;
-        continue;
-      }
-    }
-    bytes += buf.length;
-    let doc;
-    try { doc = JSON.parse(buf); } catch { throw fail('parse', `JSON lỗi ${slug}/${role}`); }
-    const rows = parcelsOfDoc(doc);
-    if (rows.length) got += 1;
-    rows.forEach((p) => parcels.push(p));
-  }
+  const dest = path.join(dir, 'su-dung-dat.json');
+  let buf = null;
+  if (fs.existsSync(dest) && fs.statSync(dest).size > 0) buf = fs.readFileSync(dest);
+  else buf = await fetchGcs(`projects/${slug}/su-dung-dat.json`, dest);
+  let doc;
+  try { doc = JSON.parse(buf); } catch { throw fail('parse', `JSON lỗi ${slug}/su-dung-dat`); }
+  const { parcels, droppedHt } = dropHtParcels(parcelsOfDoc(doc));
+  const skippedFile = countHtFile(path.join(dir, 'hien-trang.json'));
   if (!parcels.length) throw fail('empty', `Không có lô ${slug}`);
-  return { parcels, bytes, got };
+  return { parcels, bytes: buf.length, got: 1, droppedHt: droppedHt + skippedFile };
 }
 
 function localPackParcels(slug) {
   const dir = LOCAL_PACK[slug];
   if (!dir) return null;
-  const parcels = [];
-  let bytes = 0;
-  [
-    ['su-dung-dat.project.json', 'QH'],
-    ['hien-trang.project.json', 'HT']
-  ].forEach(([name, phase]) => {
-    const file = path.join(dir, name);
-    if (!fs.existsSync(file)) return;
-    const buf = fs.readFileSync(file);
-    bytes += buf.length;
-    const doc = JSON.parse(buf);
-    parcelsOfDoc(doc).forEach((p) => {
-      if (!p.phase) p.phase = phase;
-      parcels.push(p);
-    });
+  const file = path.join(dir, 'su-dung-dat.project.json');
+  if (!fs.existsSync(file)) return null;
+  const buf = fs.readFileSync(file);
+  const doc = JSON.parse(buf);
+  const rows = parcelsOfDoc(doc).map((p) => {
+    if (!p.phase) p.phase = 'QH';
+    return p;
   });
-  return parcels.length ? { parcels, bytes } : null;
+  const { parcels, droppedHt } = dropHtParcels(rows);
+  const skippedFile = countHtFile(path.join(dir, 'hien-trang.project.json'));
+  return parcels.length ? { parcels, bytes: buf.length, droppedHt: droppedHt + skippedFile } : null;
 }
 
 function walkGeo(dir, out) {
@@ -861,24 +876,63 @@ function walkGeo(dir, out) {
   fs.readdirSync(dir).forEach((name) => {
     const file = path.join(dir, name);
     const st = fs.statSync(file);
-    if (st.isDirectory()) walkGeo(file, out);
-    else if (/su-dung-dat\.geojson$|chuc-nang-su-dung-dat\.geojson$/i.test(name)) out.push(file);
+    if (st.isDirectory()) {
+      if (/hien-trang/i.test(name)) return;
+      walkGeo(file, out);
+      return;
+    }
+    if (/hien-trang/i.test(file)) return;
+    if (/su-dung-dat\.geojson$|chuc-nang-su-dung-dat\.geojson$/i.test(name)) out.push(file);
   });
+}
+
+function countHtGeo(slug) {
+  let n = 0;
+  const roots = [
+    path.join('public/data/chuyen-nganh', slug, 'sdd'),
+    path.join('data/chuyen-nganh', slug, 'sdd')
+  ];
+  const walkHt = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    fs.readdirSync(dir).forEach((name) => {
+      const file = path.join(dir, name);
+      const st = fs.statSync(file);
+      if (st.isDirectory()) {
+        walkHt(file);
+        return;
+      }
+      if (!/hien-trang/i.test(file)) return;
+      if (!/su-dung-dat\.geojson$|chuc-nang-su-dung-dat\.geojson$/i.test(name)) return;
+      try {
+        n += (JSON.parse(fs.readFileSync(file, 'utf8')).features || []).length;
+      } catch { /* bỏ */ }
+    });
+  };
+  roots.forEach(walkHt);
+  return n;
 }
 
 function geoParcels(slug) {
   const files = [];
-  walkGeo(path.join('public/data/chuyen-nganh', slug, 'sdd'), files);
+  const roots = [
+    path.join('public/data/chuyen-nganh', slug, 'sdd'),
+    path.join('data/chuyen-nganh', slug, 'sdd')
+  ];
+  for (const root of roots) {
+    walkGeo(root, files);
+    if (files.length) break;
+  }
   if (!files.length) return null;
   const parcels = [];
   let bytes = 0;
   files.forEach((file) => {
     const buf = fs.readFileSync(file);
     bytes += buf.length;
-    const phase = /hien-trang/i.test(file) ? 'HT' : 'QH';
-    parcels.push(...parcelsFromCollection(JSON.parse(buf), phase));
+    parcels.push(...parcelsFromCollection(JSON.parse(buf), 'QH'));
   });
-  return parcels.length ? { parcels, bytes } : null;
+  const filtered = dropHtParcels(parcels);
+  const droppedHt = filtered.droppedHt + countHtGeo(slug);
+  return filtered.parcels.length ? { parcels: filtered.parcels, bytes, droppedHt } : null;
 }
 
 function qhcCatalog() {
@@ -917,10 +971,17 @@ function indexRowsRaw() {
   return Array.isArray(doc.layers) ? doc.layers : [];
 }
 
+function skippedHtBeside(slug) {
+  const dir = LOCAL_PACK[slug];
+  if (!dir) return countHtGeo(slug);
+  return countHtFile(path.join(dir, 'hien-trang.project.json')) || countHtGeo(slug);
+}
+
 async function parcelsForJob(job) {
   if (job.kind === 'center') {
+    // Trung tâm: giai đoạn S0/S1/S2 (tilePhase), không phải file hien-trang.
     const parcels = centerParcels();
-    return { parcels, bytes: fs.statSync(CENTER_SDD).size };
+    return { parcels, bytes: fs.statSync(CENTER_SDD).size, droppedHt: 0 };
   }
   if (job.kind === 'geo') {
     const hit = geoParcels(job.slug);
@@ -928,12 +989,27 @@ async function parcelsForJob(job) {
     return hit;
   }
   try {
-    return await gcsParcels(job.slug);
+    const hit = await gcsParcels(job.slug);
+    if (!(hit.droppedHt > 0)) hit.droppedHt = (hit.droppedHt || 0) + skippedHtBeside(job.slug);
+    return hit;
   } catch (err) {
     const local = localPackParcels(job.slug);
     if (local) return local;
+    const geo = geoParcels(job.slug);
+    if (geo) return geo;
     throw err;
   }
+}
+
+function phaseCounts(features) {
+  const counts = { QH: 0, HT: 0, other: 0 };
+  (features || []).forEach((f) => {
+    const ph = String(f?.properties?.ph || '');
+    if (ph === 'HT') counts.HT += 1;
+    else if (ph === 'QH' || /^S[0-2]$/.test(ph)) counts.QH += 1;
+    else counts.other += 1;
+  });
+  return counts;
 }
 
 async function buildQhc(args) {
@@ -957,10 +1033,15 @@ async function buildQhc(args) {
         inBytes: loaded.bytes,
         outPath,
         description: desc,
-        center: job.kind === 'center'
+        center: job.kind === 'center',
+        qhc: true
       });
+      summary.droppedHt = Number(loaded.droppedHt) || 0;
+      summary.phases = { QH: summary.features, HT: 0 };
       ok.push(summary);
-      process.stdout.write(`qhc ${job.slug} ${summary.features} lô ${summary.outBytes} B\n`);
+      process.stdout.write(
+        `qhc ${job.slug} QH=${summary.features} dropHT=${summary.droppedHt} ${summary.outBytes} B\n`
+      );
     } catch (err) {
       const kind = fail[err.kind] != null ? err.kind : 'other';
       fail[kind] += 1;
@@ -977,10 +1058,25 @@ async function buildQhc(args) {
     fail,
     failed,
     tileBytes,
-    names: ok.map((r) => ({ slug: r.slug, name: r.name, bytes: r.outBytes, features: r.features, center: !!r.center }))
+    droppedHt: ok.reduce((s, r) => s + (r.droppedHt || 0), 0),
+    names: ok.map((r) => ({
+      slug: r.slug,
+      name: r.name,
+      bytes: r.outBytes,
+      features: r.features,
+      droppedHt: r.droppedHt || 0,
+      center: !!r.center
+    }))
   };
   fs.writeFileSync(QHC_SUMMARY, JSON.stringify(summary));
-  process.stdout.write(`${JSON.stringify({ schemes: summary.schemes, built: summary.built, fail, tileBytes, failed })}\n`);
+  process.stdout.write(`${JSON.stringify({
+    schemes: summary.schemes,
+    built: summary.built,
+    fail,
+    tileBytes,
+    droppedHt: summary.droppedHt,
+    failed
+  })}\n`);
 }
 
 async function main() {

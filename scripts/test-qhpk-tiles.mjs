@@ -42,6 +42,12 @@ assert.equal(isQhpkTileFile(qhcName), false);
 assert.equal(qhcTileLotsDefault(qhcName, ''), true);
 assert.equal(qhcTileLotsDefault(qhcName, '?lotTiles=0'), false);
 assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /--qhc/);
+assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /keepQhParcel/);
+assert.match(fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'), /su-dung-dat\.project\.json/);
+assert.doesNotMatch(
+  fs.readFileSync('scripts/build-qhpk-pmtiles.mjs', 'utf8'),
+  /roles = \['su-dung-dat', 'hien-trang'\]/
+);
 const withNhat = appendMissingQhcSchemes([
   { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
 ]);
@@ -202,7 +208,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261206j');
+assert.equal(shellV, '20261206l');
 const sw = fs.readFileSync('public/sw.js', 'utf8');
 assert.match(sw, /function servePmtiles/);
 assert.doesNotMatch(sw, /wholeArchive/);
