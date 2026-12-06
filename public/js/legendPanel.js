@@ -196,7 +196,7 @@ export function initLegendPanel() {
   };
   const dock = document.getElementById('rpDock');
   const collapseBtn = document.getElementById('btnDockCollapse');
-  // E/F: mỗi lần vào trục thì thu dock (Chú giải / Lớp nền / Lớp môi trường); vẫn mở lại bằng nút.
+  // E/F: mỗi lần vào trục thì thu dock; mở lại bằng nút mũi tên hoặc bằng chính tab.
   const DOCK_COLLAPSE_DEFAULT = new Set(['kientruc', 'dautu']);
   let lastDockAxis = '';
   const setDockCollapsed = (collapsed) => {
@@ -209,6 +209,10 @@ export function initLegendPanel() {
     collapseBtn.querySelector('use')?.setAttribute('href', collapsed ? '#i-chev-up' : '#i-chev-down');
   };
   collapseBtn?.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('is-collapsed')));
+  // Thu gọn: bấm Chú giải / Lớp nền / Lớp môi trường vừa mở dock vừa hiện đúng khung.
+  const openDockIfCollapsed = () => {
+    if (dock?.classList.contains('is-collapsed')) setDockCollapsed(false);
+  };
   const syncDockCollapseForAxis = (axisNow) => {
     if (DOCK_COLLAPSE_DEFAULT.has(axisNow) && lastDockAxis !== axisNow) setDockCollapsed(true);
     lastDockAxis = axisNow;
@@ -370,16 +374,19 @@ export function initLegendPanel() {
   legendTab?.addEventListener('click', () => {
     delete frame?.dataset.userHide;
     if (frame) frame.dataset.dock = 'legend';
+    openDockIfCollapsed();
     syncLegend();
   });
   baseTab?.addEventListener('click', () => {
     if (frame && !legendOff()) frame.dataset.userHide = '1';
     if (frame) frame.dataset.dock = 'base';
+    openDockIfCollapsed();
     syncLegend();
   });
   envTab?.addEventListener('click', () => {
     if (frame && !legendOff()) frame.dataset.userHide = '1';
     if (frame) frame.dataset.dock = 'env';
+    openDockIfCollapsed();
     syncLegend();
   });
   chip?.addEventListener('click', () => {

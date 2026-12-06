@@ -122,8 +122,8 @@ const openSchemes = new Set([
   'qhc-tt-phu-loc-19e96a86', 'qhc-do-thi-moi-vinh-hung-8899f27b', 'qhc-khu-cong-nghiep-phong-dien-f997bd2c',
   'qhc-xa-thuong-long-3f2c4da4'
 ]);
-// Không gian mặc định xổ (lớp chk_qhc25 bật khi mở trang); ngành khác thu, xổ mới thấy lớp con.
-const qhc25OpenSectors = new Set([QHC25_SPACE]);
+// Sơ đồ (#chk_qhc25) bật khi mở trang; fold Không gian và ngành khác mặc định thu — xổ mới thấy lớp thành phần.
+const qhc25OpenSectors = new Set();
 // Đồ án nhập trên B: khóa `${slug}|${kind}|${sector}` — mặc định thu.
 const projectHtktOpen = new Set();
 let gt25ChildrenOpen = false;
@@ -574,7 +574,7 @@ function qhc25SpaceBlock(kind) {
   const head = isQh
     ? `<div data-qhc25-space-mount class="qhc25-space-mount"></div>`
     : `<label><input type="checkbox" data-qhc25-sector="${QHC25_SPACE}"><span>${icon(QHC25_SPACE)}${escapeHtml(label)}</span></label>`;
-  // QH: ô chk_qhc25 nằm trong label mount (cùng cấp ngành, mặc định bật); hàng thêm nút xổ raster.
+  // QH: ô chk_qhc25 nằm trong label mount (cùng cấp ngành, mặc định bật); nút xổ mới hiện raster thành phần.
   const body = open ? `<div class="cn-groups">${rasters || '<p class="cn-empty">Chưa có raster không gian.</p>'}</div>` : '';
   return `<div class="cn-scheme qhc25-sector qhc25-space" data-qhc25-sector-row="${QHC25_SPACE}">
     <div class="cn-scheme-row">
@@ -3011,7 +3011,7 @@ export function initChuyenNganh() {
   });
   document.addEventListener(LEVEL_EVENT, (e) => {
     paintForeignAxes();
-    // QHC 1/25.000 chỉ một đồ án: luôn xổ cây a/b; lớp thành phần bên trong vẫn mặc định thu.
+    // QHC 1/25.000 chỉ một đồ án: luôn xổ cây a/b; fold Không gian / ngành (lớp thành phần) vẫn mặc định thu.
     if (e.detail?.level === 'qhc25') openQhc25Layers();
     if (!listenLevel) return;
     const { level, prev } = e.detail || {};
