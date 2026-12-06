@@ -49,10 +49,10 @@ const rows = sameLevelOverlaps([
 
 assert.equal(rows.length, 1);
 assert.deepEqual(rows[0].names, ['pk-a', 'pk-b']);
-assert.match(rows[0].tip, /TT phía Tây \(2017\)/);
-assert.match(rows[0].tip, /Thuận Hòa \(2020\)/);
-assert.match(rows[0].tip, /chồng lấn ranh giới/);
-assert.match(rows[0].tip, /Đã được thay thế bởi QHPK Thuận Hòa \(2020\)/);
+assert.match(rows[0].tip, /Vùng chồng /);
+assert.match(rows[0].tip, /TT phía Tây – 2017/);
+assert.match(rows[0].tip, /Thuận Hòa – 2020/);
+assert.match(rows[0].tip, /Đã được thay thế bởi QHPK Thuận Hòa – 2020/);
 assert.doesNotMatch(rows[0].tip, /QHPK QHPK/);
 assert.ok(rows[0].m2 > 200);
 
@@ -61,15 +61,15 @@ const focused = sameLevelOverlaps([
   { name: 'pk-b', label: 'Quy hoạch phân khu Thuận Hòa', level: 'QHPK', geom: east, year: 2020 }
 ], { intersect, area, onlyName: 'pk-a' });
 assert.equal(focused.length, 1);
-assert.match(focused[0].tip, /TT phía Tây \(2017\)/);
-assert.match(focused[0].tip, /Thuận Hòa \(2020\)/);
+assert.match(focused[0].tip, /TT phía Tây – 2017/);
+assert.match(focused[0].tip, /Thuận Hòa – 2020/);
 assert.equal(
   overlapTip('QHPK A', 'QHPK B', { areaM2: 500000, yearA: 2017, yearB: 2020 }),
-  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Đã được thay thế bởi QHPK B (2020)'
+  'Vùng chồng 50,00 ha\nQHPK A – 2017\nĐã được thay thế bởi QHPK B – 2020'
 );
 assert.equal(
   overlapTip('QHPK B', 'QHPK A', { areaM2: 500000, yearA: 2020, yearB: 2017 }),
-  'Phạm vi 50ha chồng lấn ranh giới QHPK A (2017) và QHPK B (2020). Đã được thay thế bởi QHPK B (2020)'
+  'Vùng chồng 50,00 ha\nQHPK A – 2017\nĐã được thay thế bởi QHPK B – 2020'
 );
 assert.equal(parseDecisionYmd('2025-06-23'), 20250623);
 assert.equal(parseDecisionYmd('2015-16-12'), 20151216);
@@ -98,7 +98,7 @@ assert.equal(
     citeB: '2020/QĐ-UBND ngày 30/06/2025',
     winner: 'b'
   }),
-  'Phạm vi 14ha chồng lấn ranh giới Điều chỉnh QHPK khu vực Thủy Xuân (1769/QĐ-UBND ngày 23/06/2025) và Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế (2020/QĐ-UBND ngày 30/06/2025). Đã được thay thế bởi Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế (2020/QĐ-UBND ngày 30/06/2025)'
+  'Vùng chồng 14,00 ha\nĐiều chỉnh QHPK khu vực Thủy Xuân – QĐ 1769/QĐ-UBND 23/06/2025\nĐã được thay thế bởi Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế – QĐ 2020/QĐ-UBND 30/06/2025'
 );
 
 const overlapDoc = JSON.parse(fs.readFileSync('public/data/qhpk-overlaps.json', 'utf8'));
@@ -106,13 +106,17 @@ const thuy = overlapDoc.pairs.find((p) => p.loser && p.loser.slug === 'qhpk-thuy
 assert.ok(thuy, 'cặp Thủy Xuân / phía Tây');
 assert.ok(thuy.areaM2 > 100000 && thuy.areaM2 < 200000);
 assert.equal(thuy.missingDate, false);
-assert.match(thuy.tip, /Đã được thay thế bởi/);
-assert.match(thuy.tip, /1769\/QĐ-UBND ngày 23\/06\/2025/);
-assert.match(thuy.tip, /2020\/QĐ-UBND ngày 30\/06\/2025/);
+assert.match(thuy.tip, /^Vùng chồng /);
+assert.match(thuy.tip, /Đã được thay thế bởi /);
+assert.match(thuy.tip, /QĐ 1769\/QĐ-UBND 23\/06\/2025/);
+assert.match(thuy.tip, /QĐ 2020\/QĐ-UBND 30\/06\/2025/);
+assert.equal(thuy.tip.split('\n').length, 3);
 assert.equal(thuy.loser.ma, 'TH.B.016');
 assert.equal(thuy.winner.ma, 'TH.B.017');
 assert.ok(overlapDoc.pairs.length > 1);
 assert.ok(overlapDoc.pairs.some((p) => p.missingDate));
+assert.match(fs.readFileSync('public/css/style.css', 'utf8'), /qhpk-overlap-tip[\s\S]*max-width:\s*380px/);
+assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /overlapTipDirection/);
 
 const sliver = sameLevelOverlaps([
   { name: 'pk-a', label: 'A', geom: west },

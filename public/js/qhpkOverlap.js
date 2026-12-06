@@ -96,26 +96,39 @@ export function newerParty(a, b) {
   return 'b';
 }
 
-function parenOf(cite, year) {
+/** Diện tích chồng đủ 2 số thập phân vi-VN: «13,88 ha». */
+export function formatOverlapHaExact(m2) {
+  const ha = Number(m2) / 10000;
+  if (!(ha > 0)) return '0,00 ha';
+  return `${(Math.round(ha * 100) / 100).toFixed(2).replace('.', ',')} ha`;
+}
+
+function shortCite(cite, year) {
   const c = String(cite || '').trim();
-  if (c) return c;
+  if (c) {
+    const dated = c.match(/^(.+?)\s+ngày\s+(\d{2}\/\d{2}\/\d{4})$/);
+    if (dated) return `QĐ ${dated[1]} ${dated[2]}`;
+    if (/^QĐ\b/i.test(c)) return c;
+    if (/\d+\//.test(c)) return `QĐ ${c}`;
+    return c;
+  }
   const y = Number(year);
   if (Number.isFinite(y) && y >= 1990 && y <= 2035) return String(y);
   return '';
 }
 
-function schemeClause(label, paren) {
+function planLine(label, cite, year) {
   const name = overlapLabel(label);
   const head = /qhpk|quy hoạch phân khu/i.test(name) ? name : `QHPK ${name}`;
-  return paren ? `${head} (${paren})` : head;
+  const extra = shortCite(cite, year);
+  return extra ? `${head} – ${extra}` : head;
 }
 
 /**
- * older trước, newer sau. opts.winner = 'a'|'b' khi đã chốt pháp lý (thắng = mới hơn).
- * Không có winner thì xếp theo năm. Câu cuối nêu đồ án thay thế.
+ * Ba dòng: diện tích, đồ án cũ, đồ án thay thế.
+ * opts.winner = 'a'|'b' khi đã chốt pháp lý (thắng = mới hơn). Không có winner thì xếp theo năm.
  */
 export function overlapTip(labelA, labelB, opts = {}) {
-  const ha = formatOverlapHa(opts.areaM2);
   let older = { label: labelA, cite: opts.citeA, year: opts.yearA };
   let newer = { label: labelB, cite: opts.citeB, year: opts.yearB };
   const swap = () => {
@@ -129,9 +142,11 @@ export function overlapTip(labelA, labelB, opts = {}) {
     const yb = Number(opts.yearB);
     if (Number.isFinite(ya) && Number.isFinite(yb) && ya > yb) swap();
   }
-  const left = schemeClause(older.label, parenOf(older.cite, older.year));
-  const right = schemeClause(newer.label, parenOf(newer.cite, newer.year));
-  return `Phạm vi ${ha} chồng lấn ranh giới ${left} và ${right}. Đã được thay thế bởi ${right}`;
+  return [
+    `Vùng chồng ${formatOverlapHaExact(opts.areaM2)}`,
+    planLine(older.label, older.cite, older.year),
+    `Đã được thay thế bởi ${planLine(newer.label, newer.cite, newer.year)}`
+  ].join('\n');
 }
 
 /** true nếu lô của schemeSlug phải ẩn trong cặp này. revealSlug = đồ án cũ đang được rê/chọn. */

@@ -2956,24 +2956,64 @@ function ensureHatch(m) {
   return hatch;
 }
 
+function overlapTipHtml(text) {
+  return String(text || '').split('\n').filter(Boolean)
+    .map((line) => `<span class="ov-tip-line">${escapeHtml(line)}</span>`)
+    .join('');
+}
+
+function overlapTipDirection(m, latlng) {
+  const size = m.getSize();
+  const pt = m.latLngToContainerPoint(latlng);
+  const nearTop = pt.y < 96;
+  const nearBottom = size.y - pt.y < 96;
+  const nearLeft = pt.x < 220;
+  const nearRight = size.x - pt.x < 220;
+  if (nearLeft && !nearRight) return 'right';
+  if (nearRight && !nearLeft) return 'left';
+  if (nearTop && !nearBottom) return 'bottom';
+  return 'top';
+}
+
+function clampOverlapTip(m, tip) {
+  const el = tip && tip.getElement && tip.getElement();
+  if (!el) return;
+  const pad = 8;
+  const mapRect = m.getContainer().getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  let dx = 0;
+  let dy = 0;
+  if (box.left < mapRect.left + pad) dx = mapRect.left + pad - box.left;
+  else if (box.right > mapRect.right - pad) dx = mapRect.right - pad - box.right;
+  if (box.top < mapRect.top + pad) dy = mapRect.top + pad - box.top;
+  else if (box.bottom > mapRect.bottom - pad) dy = mapRect.bottom - pad - box.bottom;
+  if (!dx && !dy) return;
+  const pos = L.DomUtil.getPosition(el);
+  L.DomUtil.setPosition(el, pos.add(L.point(dx, dy)));
+}
+
 function syncOverlapTip(m, latlng) {
   const text = latlng ? revealTip(latlng.lng, latlng.lat) : '';
   if (!text) {
     if (overlapTipMap === m) clearOverlapTip();
     return;
   }
-  const html = escapeHtml(text);
+  const html = overlapTipHtml(text);
+  const direction = overlapTipDirection(m, latlng);
   if (!overlapTip || overlapTipMap !== m) {
     clearOverlapTip();
-    overlapTip = L.tooltip({ className: 'dot-tip', opacity: 1, sticky: true, direction: 'top' })
+    overlapTip = L.tooltip({ className: 'qhpk-overlap-tip', opacity: 1, sticky: true, direction })
       .setLatLng(latlng)
       .setContent(html)
       .addTo(m);
     overlapTipMap = m;
+    clampOverlapTip(m, overlapTip);
     return;
   }
+  overlapTip.options.direction = direction;
   overlapTip.setLatLng(latlng);
   if (overlapTip.getContent() !== html) overlapTip.setContent(html);
+  clampOverlapTip(m, overlapTip);
 }
 
 function paintQhpkOverlaps(m) {
