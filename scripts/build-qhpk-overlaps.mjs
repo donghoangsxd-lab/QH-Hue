@@ -1,9 +1,11 @@
 // Vùng chồng ranh QHPK 1/2.000: giao từng cặp ranh, chốt đồ án hiệu lực mới hơn, ghi file tĩnh nhỏ.
 //   node scripts/build-qhpk-overlaps.mjs --index /path/projects-index.json
 // Không có --index thì tải một lần projects/index.json (một GET Class B), không ghi file đó vào repo.
-// Ngày và số QĐ lấy từ schemes.json; thiếu ngày thì lấy sổ tay (qh-so-tay.json) cùng số QĐ.
-// Quy tắc thắng: public/js/qhpkOverlap.js newerParty.
+// Ngày QĐ: sổ tay dòng chính, ghép mapTenQH/slug đã gắn, rồi mapid, rồi số QĐ, rồi token tên.
+// Không lấy ngày của dòng ĐCCB con. Quy tắc thắng: public/js/qhpkOverlap.js newerParty.
 import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
 import area from '@turf/area';
 import simplify from '@turf/simplify';
 import { feature, featureCollection } from '@turf/helpers';
@@ -11,7 +13,7 @@ import { intersect } from '@turf/intersect';
 import { planLevelOf } from '../public/js/generalPlan.js';
 import { formatDecisionCite } from '../public/js/decisionCite.js';
 import { newerParty, overlapTip, parseDecisionYmd, pointInGeom } from '../public/js/qhpkOverlap.js';
-import { nameScore, mapIdOf } from '../public/js/soTayMatch.js';
+import { mapIdOf, qdKey, zoneLetter } from '../public/js/soTayMatch.js';
 
 const OUT = 'public/data/qhpk-overlaps.json';
 const SCHEMES = 'public/data/chuyen-nganh/schemes.json';
@@ -105,37 +107,141 @@ function tidy(geom) {
   return roundGeom(cur);
 }
 
-function fold(value) {
+const TOKEN_STOP = new Set([
+  'va', 'tai', 'thuoc', 'khu', 'vuc', 'phuong', 'xa', 'thi', 'tran', 'huyen', 'quan',
+  'thanh', 'pho', 'tp', 'hue', 'do', 'thi', 'cac', 'tren', 'dia', 'ban', 'nay',
+  'mo', 'rong', 'den', 'dai', 'han', 'tam', 'nhin', 'ty', 'le',
+  'qhpk', 'qhpkxd', 'qhctxd', 'qhct', 'qhc', 'xd', 'xay', 'dung', 'dieu', 'chinh'
+]);
+
+function deaccent(value) {
   return String(value || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd').replace(/Đ/g, 'D')
     .toLowerCase();
 }
 
-function tokens(value) {
-  return new Set(fold(value).split(/[^a-z0-9]+/).filter((t) => t.length > 2));
+/** Bỏ dấu, bỏ tiền tố QHPK/QHPKXD/QHCTXD/Điều chỉnh và hậu tố «định hướng thành lập phường». Giữ «nam/bắc». */
+export function planTokens(value) {
+  let s = deaccent(value);
+  s = s
+    .replace(/\bqhctxd\b/g, ' ')
+    .replace(/\bqhpkxd\b/g, ' ')
+    .replace(/\bqhc\s*xd\b/g, ' ')
+    .replace(/\b(quy hoach phan khu|quy hoach chi tiet|quy hoach chung|dieu chinh|xay dung)\b/g, ' ')
+    .replace(/\bdinh huong thanh lap phuong\b/g, ' ')
+    .replace(/\bden nam\b/g, ' ')
+    .replace(/\b(1\s*\/\s*2\.?000|1\s*\/\s*500|1\s*\/\s*10\.?000|1\s*\/\s*25\.?000)\b/g, ' ')
+    .replace(/\b(19|20)\d{2}\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ');
+  return s.split(' ').filter((t) => t && !TOKEN_STOP.has(t) && (t.length > 1 || /^[a-z]$/.test(t)));
 }
 
-function overlapScore(a, b) {
-  const A = tokens(a);
-  const B = tokens(b);
-  let n = 0;
-  A.forEach((t) => { if (B.has(t)) n += 1; });
-  return n;
+function zoneOk(planName, itemTen) {
+  const zone = zoneLetter(planName);
+  if (!zone) return true;
+  return zoneLetter(itemTen) === zone;
 }
 
-function loadSoTay() {
-  const doc = JSON.parse(fs.readFileSync(SO_TAY, 'utf8'));
-  const items = Array.isArray(doc.items) ? doc.items : [];
-  const by = new Map();
-  items.forEach((it) => {
-    const num = String(it.quyetDinh || '').match(/(\d{1,6})/);
-    if (!num) return;
-    const key = num[1];
-    if (!by.has(key)) by.set(key, []);
-    by.get(key).push(it);
+export function tokenJaccard(a, b) {
+  const A = new Set(planTokens(a));
+  const B = new Set(planTokens(b));
+  if (!A.size || !B.size) return 0;
+  let inter = 0;
+  for (const t of A) if (B.has(t)) inter += 1;
+  return inter / (A.size + B.size - inter);
+}
+
+function pushMap(map, key, item) {
+  const id = String(key || '').trim();
+  if (!id) return;
+  if (!map.has(id)) map.set(id, []);
+  const list = map.get(id);
+  if (!list.includes(item)) list.push(item);
+}
+
+/** Chỉ dòng sổ tay cha. Không đưa QĐ của dòng ĐCCB con vào chỉ mục. */
+export function indexSoTayParents(items) {
+  const parents = (Array.isArray(items) ? items : []).filter((it) => it && it.ma && it.loaiDong !== 'dccb');
+  const byMapTen = new Map();
+  const byMapId = new Map();
+  const byQd = new Map();
+  parents.forEach((it) => {
+    pushMap(byMapTen, it.mapTenQH, it);
+    (Array.isArray(it.mapTenQHs) ? it.mapTenQHs : []).forEach((name) => pushMap(byMapTen, name, it));
+    pushMap(byMapTen, it.slug, it);
+    const mid = mapIdOf(it.linkGis) || mapIdOf(it.ghiChu);
+    if (mid) pushMap(byMapId, String(mid), it);
+    const qd = qdKey(it.quyetDinh);
+    if (qd) pushMap(byQd, qd, it);
   });
-  return { by, items };
+  return { parents, byMapTen, byMapId, byQd };
+}
+
+function betterName(ten, score, it, bestScore, best) {
+  if (!best || score > bestScore) return true;
+  if (score < bestScore) return false;
+  const next = parseDecisionYmd(it.ngay) || 0;
+  const prev = parseDecisionYmd(best.ngay) || 0;
+  return next > prev;
+}
+
+function bestByName(ten, rows) {
+  let best = null;
+  let bestScore = -1;
+  rows.forEach((it) => {
+    if (!zoneOk(ten, it.ten)) return;
+    const score = tokenJaccard(ten, it.ten);
+    if (betterName(ten, score, it, bestScore, best)) { best = it; bestScore = score; }
+  });
+  return best;
+}
+
+/**
+ * Ghép một đồ án bản đồ với dòng sổ tay cha.
+ * Ưu tiên mapTenQH / slug đã gắn, rồi mapid, rồi số QĐ, rồi token tên.
+ */
+export function pickSoTayForPlan(project, bag) {
+  const ten = String(project.tenQH || project.name || '').trim();
+  const slug = String(project.slug || '').trim();
+  const linked = [];
+  [ten, slug].forEach((key) => {
+    (bag.byMapTen.get(key) || []).forEach((it) => {
+      if (!linked.includes(it)) linked.push(it);
+    });
+  });
+  if (linked.length === 1) return { item: linked[0], how: 'mapTenQH' };
+  if (linked.length > 1) return { item: bestByName(ten, linked), how: 'mapTenQH' };
+  const mid = String(Number(project.mapid) || mapIdOf(project.linkGis) || '');
+  const byMid = mid && mid !== '0' ? (bag.byMapId.get(mid) || []) : [];
+  if (byMid.length === 1) return { item: byMid[0], how: 'mapid' };
+  if (byMid.length > 1) return { item: bestByName(ten, byMid), how: 'mapid' };
+  const qd = qdKey(project.decision || project.quyetDinh || '');
+  const byQd = qd ? (bag.byQd.get(qd) || []) : [];
+  if (byQd.length === 1) return { item: byQd[0], how: 'qd' };
+  if (byQd.length > 1) {
+    const ranked = byQd.map((it) => ({ it, s: tokenJaccard(ten, it.ten) })).sort((a, b) => b.s - a.s);
+    const gap = ranked[0].s - (ranked[1] ? ranked[1].s : 0);
+    if (ranked[0].s >= 0.35 && gap >= 0.08) return { item: ranked[0].it, how: 'qd' };
+  }
+  let best = null;
+  let bestScore = 0;
+  let second = 0;
+  bag.parents.forEach((it) => {
+    if (!zoneOk(ten, it.ten) && !zoneOk(project.name || '', it.ten)) return;
+    const score = Math.max(tokenJaccard(ten, it.ten), tokenJaccard(project.name || '', it.ten));
+    if (score > bestScore) {
+      second = bestScore;
+      best = it;
+      bestScore = score;
+    } else if (score === bestScore && best && (parseDecisionYmd(it.ngay) || 0) > (parseDecisionYmd(best.ngay) || 0)) {
+      best = it;
+    } else if (score > second && score < bestScore) second = score;
+  });
+  if (best && (bestScore >= 0.72 || (bestScore >= 0.55 && bestScore - second >= 0.08))) {
+    return { item: best, how: 'ten' };
+  }
+  return { item: null, how: '' };
 }
 
 function labelFromItem(scheme, it) {
@@ -147,53 +253,27 @@ function labelFromItem(scheme, it) {
   };
 }
 
-function bestNameItem(scheme, items) {
-  const blob = `${scheme.name || ''} ${scheme.tenQH || ''}`;
-  let best = null;
-  let bestScore = 0;
-  let second = 0;
-  items.forEach((it) => {
-    const score = Math.max(nameScore(blob, it.ten), nameScore(scheme.tenQH || '', it.ten));
-    if (score > bestScore) {
-      second = bestScore;
-      best = it;
-      bestScore = score;
-    } else if (score > second) second = score;
-  });
-  const ok = bestScore >= 0.98 || (bestScore >= 0.75 && bestScore - second >= 0.08);
-  return ok ? best : null;
-}
-
-function labelFor(scheme, soTay, items) {
-  const num = String(scheme.decision || '').match(/(\d{1,6})/);
-  const byNum = num ? (soTay.get(num[1]) || []) : [];
-  let hit = null;
-  let hitScore = 0;
-  byNum.forEach((it) => {
-    const score = overlapScore(`${scheme.name} ${scheme.tenQH}`, it.ten);
-    if (score > hitScore) { hit = it; hitScore = score; }
-  });
-  const mid = Number(scheme.mapid);
-  if (!hit && Number.isFinite(mid) && mid > 0) {
-    const rows = items.filter((it) => (mapIdOf(it.linkGis) || mapIdOf(it.ghiChu)) === mid);
-    if (rows.length === 1) hit = rows[0];
-  }
-  if (!hit) hit = bestNameItem(scheme, items);
-  return labelFromItem(scheme, hit);
-}
-
-function partyOf(row, order, soTay, items) {
-  const named = labelFor(row, soTay, items);
-  let decision = row.decision || '';
-  let decisionDate = row.decisionDate || '';
-  let dateSource = parseDecisionYmd(decisionDate) ? 'schemes' : '';
-  if (!decision && named.soTayDecision) {
-    decision = named.soTayDecision;
-    dateSource = 'so-tay';
-  }
-  if (!parseDecisionYmd(decisionDate) && named.soTayDate) {
+function partyOf(row, order, bag) {
+  const picked = pickSoTayForPlan(row, bag);
+  const named = labelFromItem(row, picked.item);
+  const linked = picked.how === 'mapTenQH' || picked.how === 'mapid' || picked.how === 'qd';
+  let decision = '';
+  let decisionDate = '';
+  let dateSource = '';
+  if (linked && parseDecisionYmd(named.soTayDate)) {
+    decision = named.soTayDecision || row.decision || '';
     decisionDate = named.soTayDate;
-    if (!dateSource) dateSource = 'so-tay';
+    dateSource = `so-tay:${picked.how}`;
+  } else if (parseDecisionYmd(row.decisionDate)) {
+    decision = row.decision || named.soTayDecision || '';
+    decisionDate = row.decisionDate;
+    dateSource = 'schemes';
+  } else if (parseDecisionYmd(named.soTayDate)) {
+    decision = named.soTayDecision || '';
+    decisionDate = named.soTayDate;
+    dateSource = picked.how ? `so-tay:${picked.how}` : 'so-tay';
+  } else {
+    decision = row.decision || named.soTayDecision || '';
   }
   const ymd = parseDecisionYmd(decisionDate);
   if (ymd) {
@@ -237,9 +317,7 @@ async function main() {
   schemes.forEach((row, i) => {
     if (row && row.slug) bySlug.set(row.slug, { row, order: i });
   });
-  const soTayPack = loadSoTay();
-  const soTay = soTayPack.by;
-  const soTayItems = soTayPack.items;
+  const bag = indexSoTayParents(JSON.parse(fs.readFileSync(SO_TAY, 'utf8')).items);
   const list = [];
   projects.forEach((p) => {
     if (!p || !p.slug || !p.tenQH) return;
@@ -259,7 +337,11 @@ async function main() {
       geom,
       box: bboxOf(geom)
     };
-    list.push({ ...row, party: partyOf(row, order, soTay, soTayItems), order });
+    const party = partyOf(row, order, bag);
+    if (!parseDecisionYmd(party.decisionDate)) {
+      console.warn(`CẢNH BÁO: không ghép được QĐ cho «${row.tenQH}» (${row.slug})`);
+    }
+    list.push({ ...row, party, order });
   });
   const pairs = [];
   for (let i = 0; i < list.length; i += 1) {
@@ -333,7 +415,11 @@ async function main() {
   });
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirect = process.argv[1]
+  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isDirect) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
