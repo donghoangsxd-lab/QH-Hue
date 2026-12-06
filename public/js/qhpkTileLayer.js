@@ -17,6 +17,10 @@ import {
 } from './qhpkTiles.js';
 import { qhcLandStageOn } from './qhc2045.js';
 import { realRuns, tileBuffer } from './qhpkTileOutline.js';
+import {
+  coarsePointer, clearOverlapPin, hiddenAt, holesFor, loadQhpkOverlaps,
+  onOverlapReveal, overlapSchemeSlugs
+} from './qhpkOverlapIndex.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -461,6 +465,84 @@ function tileCanvas(size, dpr, className) {
   return canvas;
 }
 
+function yToLat(n) {
+  const merc = Math.PI * (1 - 2 * n);
+  return (180 / Math.PI) * Math.atan(Math.sinh(merc));
+}
+
+function lngLatToCss(lng, lat, src, size) {
+  const n = 2 ** src.z;
+  const gx = ((lng + 180) / 360) * n;
+  const s = Math.sin((lat * Math.PI) / 180);
+  const gy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
+  return [((gx - src.x) * src.f - src.ox) * size, ((gy - src.y) * src.f - src.oy) * size];
+}
+
+function tileHitsBox(src, box) {
+  if (!box || box.length < 4) return true;
+  const n = 2 ** src.z;
+  const x0 = src.x + src.ox / src.f;
+  const x1 = src.x + (src.ox + 1) / src.f;
+  const y0 = src.y + src.oy / src.f;
+  const y1 = src.y + (src.oy + 1) / src.f;
+  const west = (x0 / n) * 360 - 180;
+  const east = (x1 / n) * 360 - 180;
+  const north = yToLat(y0 / n);
+  const south = yToLat(y1 / n);
+  return box[0] <= east && box[2] >= west && box[1] <= north && box[3] >= south;
+}
+
+function punchHoles(ctx, scheme, src, size) {
+  const holes = holesFor(scheme && scheme.slug);
+  if (!holes.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  let any = false;
+  holes.forEach((h) => {
+    if (!h.geom || !tileHitsBox(src, h.bbox)) return;
+    any = true;
+    const polys = h.geom.type === 'Polygon' ? [h.geom.coordinates]
+      : h.geom.type === 'MultiPolygon' ? h.geom.coordinates : [];
+    polys.forEach((poly) => poly.forEach((ring) => {
+      if (!ring || ring.length < 3) return;
+      ring.forEach(([lng, lat], i) => {
+        const pt = lngLatToCss(lng, lat, src, size);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      });
+      ctx.closePath();
+    }));
+  });
+  if (any) ctx.fill('evenodd');
+  ctx.restore();
+}
+
+function ringCentroid(g) {
+  const ring = g && g.type === 'Polygon' ? g.coordinates[0]
+    : g && g.type === 'MultiPolygon' && g.coordinates[0] ? g.coordinates[0][0] : null;
+  if (!ring || ring.length < 4) return null;
+  const closed = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
+  const last = closed ? ring.length - 1 : ring.length;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < last; i += 1) { x += ring[i][0]; y += ring[i][1]; }
+  return last ? [x / last, y / last] : null;
+}
+
+function redrawOverlapLayers() {
+  const want = overlapSchemeSlugs();
+  if (!want.size) return;
+  [map, planMap].forEach((m) => {
+    const layer = m && layers.get(m)?.get(COMPOSITE);
+    if (!layer) return;
+    const schemes = layer.options.schemes || [];
+    if (!schemes.some((s) => want.has(s.slug))) return;
+    layer._paintGen = (layer._paintGen || 0) + 1;
+    layer.redraw();
+  });
+}
+
 const QhpkGrid = L.GridLayer.extend({
   createTile(coords, done) {
     const wrap = document.createElement('div');
@@ -506,18 +588,28 @@ const QhpkGrid = L.GridLayer.extend({
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let i = 0;
+      let openSlug = '';
       const marked = new Set();
+      const punchSlug = (slug) => {
+        const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
+        if (!group) return;
+        punchHoles(fillCtx, group.scheme, src, size);
+        if (strokeCtx) punchHoles(strokeCtx, group.scheme, src, size);
+      };
       enqueue(() => {
         if ((this._paintGen || 0) !== token) return false;
         let n = 0;
         while (i < list.length && n < DRAW_SLICE) {
           const row = list[i];
+          if (openSlug && row.slug !== openSlug) punchSlug(openSlug);
           drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
+          openSlug = row.slug || '';
           if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
           i += 1;
           n += 1;
         }
         if (i < list.length) return true;
+        if (openSlug) punchSlug(openSlug);
         finish(null);
         return false;
       });
@@ -566,11 +658,12 @@ export function bindExtraBoundary(fn) {
 
 function lineAt(m, ev) {
   let hit = null;
+  const latlng = m.mouseEventToLatLng(ev);
   if (boundaryAt) {
-    try { hit = boundaryAt(m, m.mouseEventToLatLng(ev)); }
+    try { hit = boundaryAt(m, latlng); }
     catch { hit = null; }
   }
-  if (hit) return hit;
+  if (hit) return { ...hit, latlng };
   if (!extraBoundary) return null;
   try { return extraBoundary(m, m.mouseEventToLatLng(ev)); }
   catch { return null; }
@@ -755,6 +848,7 @@ function hitOnMap(m, ev, minZoom = QHPK_TILE_DETAIL_Z) {
   groups.forEach((group, order) => {
     const hit = hitAt(group.feats, src, css, css, ox, oy);
     if (!hit) return;
+    if (hiddenAt(group.scheme && group.scheme.slug, ll.lng, ll.lat)) return;
     const rank = lotRank(hit);
     const area = bboxArea(hit);
     const better = !best
@@ -844,14 +938,20 @@ function bindPointer(m) {
     }
     if (m.getZoom() < QHPK_TILE_DETAIL_Z) {
       const low = hitOnMap(m, ev, QHPK_TILE_MIN_Z);
-      if (!low) return;
+      if (!low) {
+        if (coarsePointer()) clearOverlapPin();
+        return;
+      }
       ev.stopPropagation();
       ev.preventDefault();
       m.setView(low.latlng, QHPK_TILE_DETAIL_Z, { animate: true });
       return;
     }
     const hit = hitOnMap(m, ev);
-    if (!hit) return;
+    if (!hit) {
+      if (coarsePointer()) clearOverlapPin();
+      return;
+    }
     ev.stopPropagation();
     ev.preventDefault();
     clickBusy = true;
@@ -907,6 +1007,8 @@ export async function attachQhpkPrintLots(m) {
         phase: p.phase === 'HT' ? 'HT' : 'QH',
         name: String(p.name || '')
       });
+      const mid = ringCentroid(g);
+      if (mid && hiddenAt(scheme.slug, mid[0], mid[1])) return;
       group.addLayer(L.geoJSON(g, { interactive: false, style: () => style }));
       if (!gaps || p.phase === 'HT' || p.kind === 'INFRA') return;
       if (!lotMissingStampAttrs(p) || landPatternKey(p.layer, p.name || '') === 'GT') return;
@@ -1026,6 +1128,8 @@ function onLotOpacity() {
 }
 
 export function initQhpkTileLayer() {
+  onOverlapReveal(() => redrawOverlapLayers());
+  loadQhpkOverlaps().then(() => redrawOverlapLayers());
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, onLotOpacity);

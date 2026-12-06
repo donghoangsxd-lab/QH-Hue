@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261206e"></head>
+  <link rel="stylesheet" href="css/style.css?v=20261206h"></head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -109,6 +109,7 @@
     <symbol id="i-split-offset" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="7.5" cy="12" r="1.7" fill="currentColor"/><circle cx="16.5" cy="12" r="1.7" fill="currentColor"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 2 7 2 9H4c0-2 2-2 2-9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.2v.1"/></symbol>
     <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
@@ -149,6 +150,7 @@
   <!-- VÙNG BẢN ĐỒ (co giãn theo panel phải và panel dưới) -->
   <div id="mapArea">
     <div id="map"></div>
+    <button type="button" class="ufb-x" id="btnClearProject" hidden title="Bỏ chọn đồ án (Esc)" aria-label="Bỏ chọn đồ án"><svg class="ico"><use href="#i-close"/></svg></button>
 
     <!-- BẢN ĐỒ QUY HOẠCH (NỬA PHẢI, CẮT THEO THANH TRƯỢT SO SÁNH) -->
     <div id="mapPlan"></div>
@@ -195,8 +197,9 @@
     <!-- Chip tắt nhanh lớp trục / tab con khác đang còn trên bản đồ (A…F hoặc B.2…; không đổi trục đang chọn). -->
     <div class="axis-foreign-strip" id="axisForeignStrip" hidden role="toolbar" aria-label="Tắt lớp trục hoặc tab khác đang mở"></div>
 
-    <!-- THANH CÔNG CỤ: desktop cột phải, điện thoại cột trái. Giới thiệu là ô đầu, không nút nổi riêng. -->
+    <!-- THANH CÔNG CỤ: cột phải. Chuông Có gì mới là ô đầu; Giới thiệu ngay dưới. Không nút nổi riêng. -->
     <div class="map-toolbar" role="toolbar" aria-label="Công cụ bản đồ" aria-orientation="vertical">
+      <button type="button" class="ui-btn-format wn-launch" id="btnWhatsNew" title="Có gì mới" aria-label="Có gì mới" aria-haspopup="dialog" aria-expanded="false" aria-controls="whatsNewPanel"><svg class="ico"><use href="#i-bell"/></svg><span class="wn-dot" id="whatsNewDot" hidden></span></button>
       <div class="tb-scroll">
       <button type="button" class="ui-btn-format ov-launch" id="btnOverview" title="Giới thiệu tổng quan: mục đích trang web, các nhóm tính năng chính và hướng dẫn sử dụng" aria-label="Giới thiệu" aria-haspopup="dialog" aria-expanded="false"><svg class="ico"><use href="#i-overview"/></svg><span class="ov-launch-text">Giới thiệu</span></button>
       <button type="button" class="ui-btn-format review-launch" id="btnReviewOpen" title="Thẩm định đồ án: cân đối đất theo QCVN, hoặc kiểm tra hồ sơ GIS theo Phụ lục II Thông tư 16/2025" aria-label="Thẩm định đồ án quy hoạch" aria-pressed="false" aria-controls="reviewPanel"><svg class="ico"><use href="#i-table"/></svg></button>
@@ -466,6 +469,14 @@
       <button type="button" class="ui-btn-format bp-expand-btn" id="btnExpandBottomPanel" title="Mở bảng tổng hợp hạ tầng và cơ cấu đất" aria-label="Mở bảng tổng hợp hạ tầng và cơ cấu đất"><svg class="ico"><use href="#i-chev-up"/></svg></button>
       </div>
       <button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen" title="Xoay màn hình" aria-label="Xoay màn hình" aria-pressed="false"><svg class="ico"><use href="#i-rotate"/></svg></button>
+    </div>
+    <div class="whats-new-panel" id="whatsNewPanel" role="dialog" aria-labelledby="whatsNewTitle" hidden>
+      <div class="wn-head">
+        <h2 id="whatsNewTitle">Có gì mới</h2>
+        <button type="button" class="wn-close" id="whatsNewClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="wn-list" id="whatsNewList"></div>
+      <p class="wn-more" id="whatsNewMore" hidden></p>
     </div>
 
     <!-- KHUNG XEM TRƯỚC KHI IN (printLayout.js): kéo bản đồ vào khung, chọn khổ A3 → 4A0 -->
@@ -2321,7 +2332,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261206e';
+      var purge = '20261206h';
       if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
@@ -2365,5 +2376,5 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261206e"></script></body>
+  <script type="module" src="./js/app.js?v=20261206h"></script></body>
 </html>

@@ -106,6 +106,7 @@ import { initTreeLayer } from './treeLayer.js';
 import { initOsmOpen } from './osmOpen.js';
 import { initSketchLayer, handleSketchClick, consumeSketchMapClick } from './sketchLayer.js';
 import { initFaqPanel } from './faqPanel.js';
+import { initWhatsNew } from './whatsNew.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
 import { initMobileShell } from './mobileShell.js';
@@ -596,6 +597,7 @@ function bindPhoneBottomSwipe() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initWhatsNew();
   initGoogleSignIn();
   const map = initMap();
 

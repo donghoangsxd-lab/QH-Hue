@@ -12,6 +12,8 @@ Quy tắc nghiệp vụ (schema, QCVN, cache, ngôn ngữ) nằm ở `.cursorrul
 
 **Click lô chết khi đang chọn đồ án:** đọc `.cursor/skills/lot-click/SKILL.md` rồi sửa theo checklist, không dò lại từ đầu.
 
+**Có gì mới:** PR có tính năng chính người dùng thấy được thì cập nhật `public/data/whats-new.json`: gộp vào nhóm có sẵn (sửa một câu và `updated`; `priority` nhỏ hiện trước), không thêm mục nếu cùng nhóm. Sửa lỗi nhỏ hoặc CSS thì không ghi.
+
 ## Ngân sách / Budget rules
 
 Kiểm soát chi phí là ràng buộc cứng. Không triển khai tính năng đốt CPU, đọc GCS hoặc gọi API bên ngoài rồi mới báo sau.
