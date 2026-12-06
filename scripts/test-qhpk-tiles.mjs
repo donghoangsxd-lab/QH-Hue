@@ -59,6 +59,9 @@ assert.doesNotMatch(
   // Tile QH đang bật vẫn giữ GeoJSON HT (không lọc hết file QHC).
   assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /keepGeo/);
   assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /p\.phase === 'HT'/);
+  // QH phủ kín (#mapPlan): vẽ GeoJSON HT lên planMap, không chỉ #map bị che.
+  assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /planShown && isSplitOn/);
+  assert.match(fs.readFileSync('public/js/projectFiles.js', 'utf8'), /qhc-xa-huong-huu-cb7f4149/);
 }
 const withNhat = appendMissingQhcSchemes([
   { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }

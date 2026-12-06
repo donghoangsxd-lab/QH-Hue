@@ -109,7 +109,7 @@ Cùng `buildOne` (zoom, layer, tolerance, buffer). Khác nguồn và nơi ghi.
 | Pha | File tile / nguồn | Hiển thị web |
 |---|---|---|
 | QH (quy hoạch SDĐ) | `qhc10-tiles/<slug>.pmtiles` (`ph=QH` hoặc `S0–S2` trung tâm) | Lớp tile `qhpkTileLayer` khi cấp QHC 1/10.000 |
-| HT (hiện trạng SDĐ) | **Không** vào PMTiles. GeoJSON / `hien-trang.json` / pack `hien-trang.project.json` / `linkedLots` / `QHC_STATIC_PACK` | Bật lớp `hien-trang` (`isLayerHidden` / mắt «Hiện trạng sử dụng đất») → `ensureQhcHtLots` nạp GeoJSON → `composeNow` → `projectInfraLots`/`cadParcels` (chip «Hiện trạng»). `drawLandsOn` **giữ** lô `phase === 'HT'` kể cả khi tile QH đang bật (chỉ lọc GeoJSON QH trùng tile). |
+| HT (hiện trạng SDĐ) | **Không** vào PMTiles. GeoJSON / `hien-trang.json` / pack `hien-trang.project.json` / `linkedLots` / `QHC_STATIC_PACK` / chuyên ngành `sdd/hien-trang/*.geojson` | Bật lớp `hien-trang` → `ensureQhcHtLots` → `composeNow` → `landParcels` (DXF) / chip «Hiện trạng». `drawLandsOn` giữ `phase === 'HT'` khi tile QH bật. **Quan trọng:** khi `plan-on` (#mapPlan phủ kín), phải vẽ GeoJSON HT lên `planMap` (không chỉ `#map` bị che — nếu không chỉ còn viền ranh). |
 
 Cách ít rủi ro đang dùng: **(a)** HT = GeoJSON lazy khi bật lớp (pack ~1–2 MB/đồ án). Không dựng `qhc10-tiles-ht/` trừ khi sau này overview HT quá nặng. `composeNow` bỏ GeoJSON QH khi tile đã vẽ QH (`tilePaintsQh`). Không bao giờ vẽ HT chung với QH trong cùng PMTiles.
 

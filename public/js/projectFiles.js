@@ -311,7 +311,8 @@ const LOT_LAYER = { HT: 'hien-trang', QH: 'su-dung-dat' };
 const QHC_STATIC_PACK = {
   'qhc-chan-may-lang-co-a44cfad0': 'data/qhc-chan-may',
   'qhc-tt-phu-loc-19e96a86': 'data/qhc-phu-loc',
-  'qhc-do-thi-moi-vinh-hung-8899f27b': 'data/qhc-vinh-hung'
+  'qhc-do-thi-moi-vinh-hung-8899f27b': 'data/qhc-vinh-hung',
+  'qhc-xa-huong-huu-cb7f4149': 'data/qhc-huong-huu'
 };
 
 function tilePaintsQh(tenQH) {
@@ -513,6 +514,19 @@ async function loadHtParcels(entry) {
       if (ht && Array.isArray(ht.parcels) && ht.parcels.length) return withPhase(ht.parcels, 'HT');
     } catch (err) {
       console.warn(`GCS HT «${entry.tenQH}» lỗi:`, err);
+    }
+  }
+  // QHC xã: GeoJSON chuyên ngành sdd/hien-trang (symlink public/data/chuyen-nganh/…).
+  if (entry.slug) {
+    try {
+      const file = `data/chuyen-nganh/${entry.slug}/sdd/hien-trang/hien-trang-su-dung-dat.geojson`;
+      const res = await fetch(linkedAssetHref(file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+      if (res.ok) {
+        const rows = parcelsFromCollection(await res.json(), 'HT');
+        if (rows.length) return rows;
+      }
+    } catch (err) {
+      console.warn(`Chuyên ngành HT «${entry.tenQH}» lỗi:`, err);
     }
   }
   return [];

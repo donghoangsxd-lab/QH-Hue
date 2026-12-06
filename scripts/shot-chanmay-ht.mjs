@@ -1,4 +1,4 @@
-// Chụp 2 ảnh Chân Mây: QH-only vs HT. Cần server tĩnh phục vụ public/.
+// Chụp QHC: QH-only, HT tô màu, chip Hiện trạng; thêm Phú Lộc + Hương Hữu.
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
@@ -7,11 +7,29 @@ const BASE = process.env.SHOT_BASE || 'http://localhost:53744';
 const OUT = process.env.SHOT_OUT || path.resolve('artifacts');
 fs.mkdirSync(OUT, { recursive: true });
 
-const NAME = 'QHC Chân Mây - Lăng Cô';
-const url = `${BASE}/?ll=16.26,108.05,13&lv=qhc10&ly=10&da=${encodeURIComponent(NAME)}`;
+const JOBS = [
+  {
+    key: 'chan-may',
+    name: 'QHC Chân Mây - Lăng Cô',
+    // Zoom ~14, tâm vùng đất màu rõ (không chỉ mặt nước).
+    ll: '16.255,108.04,14',
+    chip: true
+  },
+  {
+    key: 'phu-loc',
+    name: 'QHC TT Phú Lộc',
+    ll: '16.27,107.876,14',
+    chip: false
+  },
+  {
+    key: 'huong-huu',
+    name: 'QHC xã Hương Hữu',
+    ll: '16.133,107.66,14',
+    chip: false
+  }
+];
 
 async function closeIntro(page) {
-  // Không Escape — app bind Esc → leaveProject(), mất focus đồ án.
   await page.evaluate(() => {
     document.querySelectorAll(
       '#overviewPanel, #ovPanel, .ov-panel, .overview-panel, #whatsNewPanel, .wn-panel'
@@ -26,111 +44,152 @@ async function closeIntro(page) {
   });
 }
 
-async function waitLots(page) {
+async function waitTiles(page) {
   await page.waitForFunction(() => {
-    const note = document.getElementById('dataLoadNotice');
-    if (note && note.offsetParent && /đang|tải/i.test(note.textContent || '')) return false;
     const fills = document.querySelectorAll('.qhpk-tile-fill');
-    if (fills.length > 0) return true;
-    const canvases = [...document.querySelectorAll('canvas')];
-    return canvases.some((c) => c.width > 100 && c.height > 100);
+    return fills.length > 0;
   }, { timeout: 90000 }).catch(() => {});
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(2500);
+}
+
+async function enableHt(page, name) {
+  return page.evaluate(async (tenQH) => {
+    const pf = await import('/js/projectFiles.js');
+    const { state } = await import('/js/state.js');
+    const me = await import('/js/mapEngine.js');
+    const { noteQhpkTileMap } = await import('/js/qhpkTiles.js');
+
+    if (!state.focusedProject) state.focusedProject = tenQH;
+    state.hiddenProjectLayers.delete(pf.layerKey(tenQH, 'hien-trang'));
+    try {
+      localStorage.setItem(
+        'qh_hidden_layers',
+        JSON.stringify([...state.hiddenProjectLayers].filter((k) => !String(k).endsWith('|ranh-gioi')))
+      );
+    } catch { /* */ }
+
+    await pf.ensureQhcHtLots(tenQH);
+    pf.composeNow();
+    me.refreshProjectLots();
+
+    // Ảnh HT: ẩn tile QH để chỉ còn tô GeoJSON hiện trạng trên #mapPlan.
+    const targets = [me.map, me.planMap].filter(Boolean);
+    targets.forEach((m) => {
+      noteQhpkTileMap(m, []);
+      const pane = m.getPane && m.getPane('qhpkTilePane');
+      if (pane) {
+        pane.innerHTML = '';
+        pane.style.display = 'none';
+      }
+    });
+    document.querySelectorAll('.qhpk-tile-fill').forEach((c) => c.remove());
+
+    await new Promise((r) => setTimeout(r, 400));
+    me.refreshProjectLots();
+    targets.forEach((m) => {
+      noteQhpkTileMap(m, []);
+      const pane = m.getPane && m.getPane('qhpkTilePane');
+      if (pane) {
+        pane.innerHTML = '';
+        pane.style.display = 'none';
+      }
+    });
+    document.querySelectorAll('.qhpk-tile-fill').forEach((c) => c.remove());
+
+    const ht = pf.cachedLots(tenQH).filter((p) => p && p.phase === 'HT').length;
+    const lands = (state.landParcels || []).filter((p) => p.phase === 'HT' && p.file === tenQH).length;
+    const planOn = document.body.classList.contains('plan-on');
+    return { ht, lands, planOn, focus: state.focusedProject };
+  }, name);
+}
+
+async function clickHtChip(page, name) {
+  return page.evaluate(async (tenQH) => {
+    const { state } = await import('/js/state.js');
+    const { showProjectLot } = await import('/js/mapEngine.js');
+    const { planMap } = await import('/js/planMap.js');
+    // Ưu tiên lô màu sáng (nông nghiệp) để ảnh chip thấy rõ tô màu + nhãn loại đất.
+    const lots = (state.landParcels || []).filter(
+      (p) => p.phase === 'HT' && p.file === tenQH && p.geometry && p.layer && !/giao thông|rừng/i.test(p.layer)
+    );
+    const lot = lots.find((p) => /nông nghiệp|dân cư|dịch vụ/i.test(p.layer)) || lots[0];
+    if (!lot) return { ok: false, reason: 'no-lot', total: (state.landParcels || []).length };
+    showProjectLot(lot);
+    await new Promise((r) => setTimeout(r, 900));
+    const chip = document.querySelector('.lp-phase-ht, .lp-phase');
+    const text = chip ? chip.textContent.trim() : '';
+    const body = document.querySelector('.leaflet-popup-content, .lp-body, .lp-card, #planInfoSlot');
+    return {
+      ok: /Hiện trạng/i.test(text) || /Hiện trạng/i.test(body?.textContent || ''),
+      text,
+      layer: lot.layer || '',
+      hasPlanMap: !!planMap
+    };
+  }, name);
 }
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
-const page = await context.newPage();
-page.setDefaultTimeout(90000);
+const results = [];
 
-await page.addInitScript((name) => {
-  try {
-    localStorage.setItem('qh_hidden_layers', JSON.stringify([`${name}|hien-trang`]));
-    localStorage.setItem('qhhue_whats_new_seen', String(Date.now()));
-  } catch { /* */ }
-}, NAME);
+for (const job of JOBS) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(90000);
 
-await page.goto(url, { waitUntil: 'networkidle' }).catch(() => page.goto(url));
-await closeIntro(page);
-await waitLots(page);
-await closeIntro(page);
+  await page.addInitScript((name) => {
+    try {
+      localStorage.setItem('qh_hidden_layers', JSON.stringify([`${name}|hien-trang`]));
+      localStorage.setItem('qhhue_whats_new_seen', String(Date.now()));
+    } catch { /* */ }
+  }, job.name);
 
-const qhPath = path.join(OUT, 'chan-may-qh-only.png');
-await page.screenshot({ path: qhPath, fullPage: false });
+  const url = `${BASE}/?ll=${job.ll}&lv=qhc10&ly=10&da=${encodeURIComponent(job.name)}`;
+  await page.goto(url, { waitUntil: 'networkidle' }).catch(() => page.goto(url));
+  await closeIntro(page);
+  await waitTiles(page);
+  await closeIntro(page);
 
-const htCount = await page.evaluate(async (name) => {
-  const src = await (await fetch('/js/mapEngine.js')).text();
-  const hasKeep = src.includes('keepGeo');
+  const qhPath = path.join(OUT, `${job.key}-qh-only.png`);
+  await page.screenshot({ path: qhPath, fullPage: false });
 
-  const pf = await import('/js/projectFiles.js');
-  const { noteQhpkTileMap } = await import('/js/qhpkTiles.js');
-  const { state } = await import('/js/state.js');
-  const me = await import('/js/mapEngine.js');
-  const { ensureQhcHtLots, cachedLots, composeNow, layerKey } = pf;
-  const { refreshProjectLots, map } = me;
+  const htInfo = await enableHt(page, job.name);
+  console.log(job.key, 'htInfo', htInfo);
+  await page.waitForTimeout(3500);
+  await closeIntro(page);
 
-  if (!state.focusedProject) state.focusedProject = name;
-  state.hiddenProjectLayers.delete(layerKey(name, 'hien-trang'));
-  try {
-    localStorage.setItem(
-      'qh_hidden_layers',
-      JSON.stringify([...state.hiddenProjectLayers].filter((k) => !String(k).endsWith('|ranh-gioi')))
-    );
-  } catch { /* */ }
+  const htPath = path.join(OUT, `${job.key}-ht.png`);
+  await page.screenshot({ path: htPath, fullPage: false });
 
-  await ensureQhcHtLots(name);
-  composeNow();
-  refreshProjectLots();
-
-  // Gỡ hoàn toàn lưới tile QH (pane + canvas) để ảnh HT chỉ còn GeoJSON.
-  if (map) {
-    noteQhpkTileMap(map, []);
-    map.eachLayer((layer) => {
-      try {
-        if (layer && layer.options && layer.options.pane === 'qhpkTilePane') map.removeLayer(layer);
-      } catch { /* */ }
-    });
-  }
-  document.querySelectorAll('.qhpk-tile-fill').forEach((c) => c.remove());
-  const pane = map && map.getPane && map.getPane('qhpkTilePane');
-  if (pane) {
-    pane.innerHTML = '';
-    pane.style.display = 'none';
-    pane.style.visibility = 'hidden';
+  let chipInfo = null;
+  let chipPath = null;
+  if (job.chip) {
+    chipInfo = await clickHtChip(page, job.name);
+    console.log(job.key, 'chip', chipInfo);
+    await page.waitForTimeout(1000);
+    await closeIntro(page);
+    chipPath = path.join(OUT, `${job.key}-ht-chip.png`);
+    await page.screenshot({ path: chipPath, fullPage: false });
   }
 
-  await new Promise((r) => setTimeout(r, 500));
-  // Vẽ lại lands sau khi gỡ tile (drawLandsOn sẽ cố gắn tile lại → gỡ tiếp).
-  refreshProjectLots();
-  if (map) noteQhpkTileMap(map, []);
-  document.querySelectorAll('.qhpk-tile-fill').forEach((c) => c.remove());
-  if (pane) {
-    pane.innerHTML = '';
-    pane.style.display = 'none';
+  results.push({
+    key: job.key,
+    qhPath,
+    htPath,
+    chipPath,
+    htInfo,
+    chipInfo
+  });
+  await context.close();
+
+  if (!htInfo || !(htInfo.ht > 0) || !(htInfo.lands > 0)) {
+    console.error('FAIL HT lands', job.key, htInfo);
+    process.exitCode = 2;
   }
-
-  const fillsLeft = document.querySelectorAll('.qhpk-tile-fill').length;
-  const landGroups = Object.values(map && map._layers || {})
-    .filter((l) => l && typeof l.getLayers === 'function')
-    .map((l) => l.getLayers().length);
-
-  return {
-    hasKeep,
-    ht: cachedLots(name).filter((p) => p && p.phase === 'HT').length,
-    lands: (state.landParcels || []).filter((p) => p.phase === 'HT' && p.file === name).length,
-    fillsLeft,
-    landGroups,
-    focus: state.focusedProject
-  };
-}, NAME);
-console.log('htInfo', htCount);
-
-await page.waitForTimeout(3500);
-await closeIntro(page);
-
-const htPath = path.join(OUT, 'chan-may-ht.png');
-await page.screenshot({ path: htPath, fullPage: false });
+  if (job.chip && chipInfo && !chipInfo.ok) {
+    console.error('FAIL chip', job.key, chipInfo);
+    process.exitCode = 2;
+  }
+}
 
 await browser.close();
-console.log(JSON.stringify({ qhPath, htPath, htCount }));
-if (!htCount || !htCount.hasKeep || !(htCount.ht > 0) || !(htCount.lands > 0)) process.exitCode = 2;
+console.log(JSON.stringify(results, null, 2));
