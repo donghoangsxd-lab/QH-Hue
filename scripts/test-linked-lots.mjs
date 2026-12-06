@@ -93,9 +93,16 @@ const want = [
   ['qhc-xa-thuong-long-3f2c4da4', 'QHC xã Thượng Long', 'Xã Long Quảng', 20797],
   ['qhc-xa-huong-huu-cb7f4149', 'QHC xã Hương Hữu', 'Xã Nam Đông', 20800],
   ['qhc-xa-huong-loc-1487608f', 'QHC xã Hương Lộc', 'Xã Nam Đông', 20799],
-  ['qhc-xa-thuong-nhat-550f030f', 'QHC xã Thượng Nhật', 'Xã Nam Đông', 20805]
+  ['qhc-xa-thuong-nhat-550f030f', 'QHC xã Thượng Nhật', 'Xã Nam Đông', 20805],
+  ['qhc-xa-quang-an-70f4db91', 'QHC xã Quảng An', 'Xã Quảng Điền', 20788],
+  ['qhc-xa-vinh-xuan-d8903193', 'QHC xã Vinh Xuân', 'Xã Phú Vinh', 20779],
+  ['qhc-xa-thuong-lo-2f562f5b', 'QHC xã Thượng Lộ', 'Xã Khe Tre', 20804],
+  ['qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1', 'QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân', 'Xã Nam Đông', 20803],
+  ['qhc-xa-huong-son-442d7813', 'QHC xã Hương Sơn', 'Xã Nam Đông', 20802],
+  ['qhc-xa-huong-phu-5508dd54', 'QHC xã Hương Phú', 'Xã Khe Tre', 20801],
+  ['qhc-xa-thuong-quang-6d7401ee', 'QHC xã THƯỢNG QUẢNG', 'Xã Long Quảng', 20798]
 ];
-assert.equal(catalog.projects.length, 4);
+assert.equal(catalog.projects.length, want.length);
 want.forEach(([slug, name, ward, mapid]) => {
   const row = catalog.projects.find(p => p.slug === slug);
   assert.ok(row, slug);
@@ -111,16 +118,14 @@ want.forEach(([slug, name, ward, mapid]) => {
   assert.equal(row.bbox.length, 4);
   assert.ok(row.linkedLots['hien-trang']);
   assert.ok(row.linkedLots['su-dung-dat']);
-  assert.equal(JSON.stringify(catalog).includes('Thuong Quang') || JSON.stringify(catalog).includes('Thượng Quảng'), false);
 });
 
 const schemes = JSON.parse(readFileSync('public/data/chuyen-nganh/schemes.json', 'utf8')).schemes;
 want.forEach(([slug]) => {
   const row = schemes.find(s => s.slug === slug);
   assert.equal(row.scale, 10000);
-  assert.equal(row.sourceScale, 25000);
+  assert.ok(row.sourceScale === 25000 || row.sourceScale === 5000, slug);
   assert.equal(row.homeLevel, 'QHC10');
 });
-assert.equal(schemes.some(s => /thuong quang|thượng quảng/i.test(`${s.slug} ${s.name}`)), false);
 
 console.log('linked lots ok');

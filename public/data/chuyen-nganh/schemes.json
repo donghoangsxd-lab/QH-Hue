@@ -1625,6 +1625,127 @@
       "decision": "468 /QĐ-UBND",
       "decisionDate": "2026-28-01",
       "authority": "UỶ BAN NHÂN DÂN XÃ NAM ĐÔNG"
+    },
+    {
+      "slug": "qhc-xa-quang-an-70f4db91",
+      "name": "QHC xã Quảng An",
+      "level": "QHC",
+      "mapid": 20788,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "quang-dien"
+      },
+      "sourceScale": 5000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-xa-vinh-xuan-d8903193",
+      "name": "QHC xã Vinh Xuân",
+      "level": "QHC",
+      "mapid": 20779,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "phu-vinh"
+      },
+      "taskDecision": "4298/QĐ-UBND",
+      "taskDecisionDate": "2021-30-12",
+      "decision": "3378/QĐ-UBND",
+      "decisionDate": "2022-08-12",
+      "authority": "UBND huyện Phú Vang",
+      "sourceScale": 5000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-xa-thuong-lo-2f562f5b",
+      "name": "QHC xã Thượng Lộ",
+      "level": "QHC",
+      "mapid": 20804,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "sourceScale": 25000,
+      "scale": 10000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+      "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+      "level": "QHC",
+      "mapid": 20803,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "nam-dong"
+      },
+      "authority": "UBND huyện Nam Đông",
+      "sourceScale": 25000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-xa-huong-son-442d7813",
+      "name": "QHC xã Hương Sơn",
+      "level": "QHC",
+      "mapid": 20802,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "nam-dong"
+      },
+      "authority": "UBND huyện Nam Đông",
+      "sourceScale": 25000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-xa-huong-phu-5508dd54",
+      "name": "QHC xã Hương Phú",
+      "level": "QHC",
+      "mapid": 20801,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "authority": "UBND huyện Nam Đông",
+      "sourceScale": 25000,
+      "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhc-xa-thuong-quang-6d7401ee",
+      "name": "QHC xã THƯỢNG QUẢNG",
+      "level": "QHC",
+      "mapid": 20798,
+      "parent": null,
+      "overrides": [],
+      "priority": 1,
+      "scale": 10000,
+      "area": {
+        "type": "xa",
+        "code": "long-quang"
+      },
+      "authority": "UBND huyện Nam Đông",
+      "sourceScale": 5000,
+      "homeLevel": "QHC10"
     }
   ]
 }

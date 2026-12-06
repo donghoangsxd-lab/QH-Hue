@@ -1,4 +1,4 @@
-// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
+﻿// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
@@ -68,11 +68,11 @@ assert.doesNotMatch(
 const withNhat = appendMissingQhcSchemes([
   { tenQH: 'QHC xã Thượng Nhật', slug: 'qhc-xa-thuong-nhat-550f030f' }
 ]);
-assert.equal(withNhat.find(p => p.slug === 'qhc-xa-thuong-nhat-550f030f').pointsOnly, true);
+assert.equal(withNhat.find(p => p.slug === 'qhc-xa-thuong-nhat-550f030f').pointsOnly, undefined);
 assert.equal(withNhat.some(p => p.slug === 'qhc-trung-tam'), false);
 assert.ok(withNhat.some(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0' && p.bbox));
 assert.equal(appendMissingQhcSchemes(withNhat).filter(p => p.slug === 'qhc-chan-may-lang-co-a44cfad0').length, 1);
-assert.equal(appendMissingQhcSchemes([]).some(p => p.tenQH === 'QHC xã Thượng Nhật'), false);
+assert.equal(appendMissingQhcSchemes([]).some(p => p.tenQH === 'QHC xã Thượng Nhật'), true);
 const ranhDoc = JSON.parse(fs.readFileSync('public/data/qhc10-ranh.json', 'utf8'));
 for (const slug of [
   'qhc-chan-may-lang-co-a44cfad0',
@@ -225,7 +225,8 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261206n');
+assert.equal(shellV, '20261206o');
+
 assert.match(layerJs, /qhpkTileStats/);
 assert.match(layerJs, /SLOT_TIMEOUT_MS/);
 assert.match(layerJs, /_qhOnTileUnload/);
