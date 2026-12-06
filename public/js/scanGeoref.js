@@ -4,6 +4,7 @@
 // Trước khi ghép đồ án: autoCropWhiteMargins cắt lề trắng rồi nén.
 // Định vị lưu 3 góc ảnh (tl, tr, bl); ScanOverlay dùng CSS matrix.
 import { attachBasemap, detachBasemap, MAP_MAX_ZOOM } from './basemap.js';
+import { isMapDragClick, bindMapGesture } from './mapGesture.js';
 import { escapeHtml, fmtNum, ico, showToast } from './utils.js';
 
 export const SCAN_MAX_BYTES = 2 * 1024 * 1024 - 8192;
@@ -453,6 +454,7 @@ export function openGeoref(opts) {
     const panes = box.querySelector('#sgPanes');
 
     const geoMap = L.map(box.querySelector('#sgMap'), { maxZoom: MAP_MAX_ZOOM, touchZoom: true, attributionControl: false, zoomControl: true, keyboard: false });
+    bindMapGesture(geoMap);
     attachBasemap(geoMap, 'google');
     geoMap.createPane('sgScan').style.zIndex = 390;
     const ring = boundary ? L.geoJSON(boundary, { interactive: false, style: { color: RANH, weight: 3, dashArray: '10 6', fill: false } }) : null;
@@ -617,7 +619,8 @@ export function openGeoref(opts) {
       L.imageOverlay(url, imgBounds).addTo(imgMap);
       imgMap.setMaxBounds(L.latLngBounds(imgBounds).pad(0.3));
       imgPins = L.layerGroup().addTo(imgMap);
-      imgMap.on('click', (e) => addPoint('px', toPx(e.latlng)));
+      bindMapGesture(imgMap);
+      imgMap.on('click', (e) => { if (!isMapDragClick()) addPoint('px', toPx(e.latlng)); });
     }
 
     function snap(latlng) {
@@ -667,7 +670,7 @@ export function openGeoref(opts) {
       drawPairs();
     }
 
-    geoMap.on('click', (e) => addPoint('ll', snap(e.latlng)));
+    geoMap.on('click', (e) => { if (!isMapDragClick()) addPoint('ll', snap(e.latlng)); });
 
     function drawList() {
       const list = box.querySelector('#sgList');

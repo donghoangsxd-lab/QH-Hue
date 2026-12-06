@@ -11,6 +11,7 @@ import { escapeHtml, ico } from './utils.js';
 import { planLevelOf, OPEN_PROJECT_EVENT, GP_SCOPE_EVENT, URBAN_FOCUS_EVENT } from './generalPlan.js';
 import { getLevel, setLevel, LEVEL_EVENT } from './mapLevel.js';
 import { coreFrame } from './qhc2045Layer.js';
+import { isMapDragClick } from './mapGesture.js';
 import { QHC2045 } from './qhc2045.js';
 import { loadQhct } from './qhctLayer.js';
 import { urbanizationRateHt2025 } from './doThiQd756.js';
@@ -214,7 +215,7 @@ function draw(items) {
       layer.bindTooltip(tipHtml(it), tipOpts);
       layer.on('mouseover', () => layer.setStyle({ fillOpacity: AREA_HOVER }));
       layer.on('mouseout', () => layer.setStyle({ fillOpacity: fill }));
-      layer.on('click', () => it.open());
+      layer.on('click', () => { if (!isMapDragClick()) it.open(); });
       layer.addTo(group);
     });
   const rings = polys.flatMap(p => p).map(toLatLngs);

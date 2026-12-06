@@ -20,6 +20,7 @@ import { state } from './state.js';
 import { map, wardNameAt, outerWardLines, openOutlinedPopup, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, getLeftObstruction, getRightObstruction, addPopupCollapseToggle, expandCollapsedPopup, clickLandLot, refreshQhpkTiles } from './mapEngine.js';
 import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
+import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
 import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
 import { noteTrafficLayer } from './trafficWash.js';
@@ -1340,7 +1341,7 @@ function featureAt(features, lng, lat) {
 
 /** Click nền bản đồ m (không bật công cụ): mở popup tuyến giao thông, lô 1/10.000 hoặc vùng 1/25.000 tại điểm bấm. → true khi đã mở */
 export function qhcClick(e, m) {
-  if (!m || !e?.latlng) return false;
+  if (isMapDragClick() || !m || !e?.latlng) return false;
   // Layer đã xử lý cùng DOM click (markQhcLotHandled) — không dò lại (tránh toggle/reset chọn nhiều).
   if (performance.now() - qhcLotHandledAt < 120) return true;
   use(m);

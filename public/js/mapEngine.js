@@ -35,6 +35,7 @@ import { touchPrimary } from './touchGroups.js';
 import { isLevelPair, sideOf, onSplitPair } from './splitPair.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { bindNotchZoom } from './wheelZoom.js';
+import { bindMapGesture, isMapDragClick } from './mapGesture.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
@@ -256,6 +257,7 @@ export function initMap() {
   }).setView(frame.getCenter(), CITY_ZOOM);
   bindShiftKeyTrack(map);
   bindNotchZoom(map);
+  bindMapGesture(map);
   blockPagePinch();
 
   attachBasemap(map);
@@ -1373,6 +1375,7 @@ function stopMeasureEvent(e) {
 }
 
 function onMeasureShapeClick(e, item, hostMap) {
+  if (isMapDragClick()) return;
   stopMeasureEvent(e);
   measureGuardAt = performance.now();
   if (measureLive?.session.isEditing()) return;
@@ -3142,7 +3145,7 @@ let lastLandPickAt = 0;
 
 /** Bấm lô đang vẽ bằng tile: cùng thẻ với polygon (lô hạ tầng kèm công trình nếu có). */
 export function openProjectLotAt(p, m, e) {
-  if (!p || !m) return;
+  if (!p || !m || isMapDragClick()) return;
   if (p.kind && p.kind !== 'DXF') {
     const facilityId = touchPrimary(p.id) || p.id;
     const byId = new Map([...state.rawDataList, ...(state.planDataList || [])].map(it => [it.id, it]));
@@ -3164,7 +3167,7 @@ export function openProjectLotAt(p, m, e) {
  * opts.openSingle(p, m): mở thẻ đúng cấp; mặc định thẻ DXF openLandPopup.
  */
 export function clickLandLot(p, m, e, opts = {}) {
-  if (!p || !m) return;
+  if (!p || !m || isMapDragClick()) return;
   if (e && passToolClick(m, e)) return;
   if (e?.latlng && !allowLotOpen(e.latlng)) return;
   if (!p.pickLevel) p.pickLevel = lotPickLevel(p);
@@ -3308,6 +3311,7 @@ function stampGapDot(p, m) {
   });
   mark.bindTooltip('Lô chưa có thuộc tính tem — bấm để sửa', { sticky: true, direction: 'top' });
   mark.on('click', (e) => {
+    if (isMapDragClick()) return;
     if (L.DomEvent) L.DomEvent.stop(e);
     openLandPopup(p, m);
   });

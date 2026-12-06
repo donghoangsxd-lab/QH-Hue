@@ -13,6 +13,7 @@ import { VISION_REF, VISION_STAGE, VISION_CLAUSE, URBANS_VISION, visionLevel, vi
 import { planUrbanOf } from './urbanClass.js';
 import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
+import { isMapDragClick } from './mapGesture.js';
 import { urbanizationRateHt2025 } from './doThiQd756.js';
 
 // Bấm ký hiệu / nét ranh đô thị: detail = { id, side } — id trong urbanStatus.js (side 'HT') hoặc urbanVision.js (side 'QH');
@@ -268,6 +269,7 @@ function createUrbanLayer(content) {
     const pick = (id) => document.dispatchEvent(new CustomEvent(URBAN_PICK_EVENT, { detail: { id, side: content.side } }));
     // Tab ĐVHC: bấm nét/ký hiệu đô thị vẫn chọn xã dưới điểm (không mở đô thị / QHC).
     const onUrbanClick = (latlng, id) => {
+      if (isMapDragClick()) return;
       if (document.body.classList.contains('dvhc-browse')) {
         document.dispatchEvent(new CustomEvent('qh:dvhc-at', { detail: latlng }));
         return;
