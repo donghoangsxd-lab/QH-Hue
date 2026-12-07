@@ -1126,7 +1126,10 @@ export function tt16ParcelStyle(type, layer, { scenario, detailed, approved, nam
 export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved = true, name = '', geometry = null } = {}) {
   const s = key ? TT16_STYLES[key] : null;
   const fill = tone || (s && s.color) || '#94a3b8';
-  if (isTransportLand(key, layer, name)) return roadLotStyle(s ? s.color : fill);
+  if (isTransportLand(key, layer, name)) {
+    const roadKey = TRANSPORT_KEYS.has(key) ? key : 'GT';
+    return roadLotStyle(TT16_STYLES[roadKey]?.color || '#5b5b5b');
+  }
   const wash = trafficWashOn();
   // Có hoa văn (phóng sát): nền trắng + nét màu + viền màu (Mục 04 PL1).
   // Thu nhỏ: tô đặc màu ký hiệu (không hoa văn).
@@ -1458,9 +1461,29 @@ export function landAliasName(layerName, lotName = '') {
   return own && aliasOf(own) ? own : '';
 }
 
+// Lớp GIS đã ghi rõ giao thông / mặt nước: không để ký hiệu lô loại khác (YT, TM, CX…) đè màu.
+// Ký hiệu cùng họ (BDX trên đất GT, SS/HO/MNC) vẫn được tinh chỉnh. Cây xanh vẫn ưu tiên CXCD trên «công cộng».
+const LAYER_LOCK_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN', 'HO', 'SS', 'MNB', 'C-HO', 'C-SS', 'C-MNB', 'T-HO', 'T-SS', 'T-MNB']);
+const WATER_LOCK_ALLOW = new Set(['HO', 'SS', 'MNB', 'C-HO', 'C-SS', 'C-MNB', 'T-HO', 'T-SS', 'T-MNB', 'TS']);
+const ROAD_LOCK_ALLOW = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN', '2-BDX', 'HTK']);
+const LAYER_LOCK_ALLOW = {
+  GT: ROAD_LOCK_ALLOW, 'T-GT': ROAD_LOCK_ALLOW, 'C-GTDT': ROAD_LOCK_ALLOW, 'C-GTDN': ROAD_LOCK_ALLOW,
+  HO: WATER_LOCK_ALLOW, SS: WATER_LOCK_ALLOW, MNB: WATER_LOCK_ALLOW,
+  'C-HO': WATER_LOCK_ALLOW, 'C-SS': WATER_LOCK_ALLOW, 'C-MNB': WATER_LOCK_ALLOW,
+  'T-HO': WATER_LOCK_ALLOW, 'T-SS': WATER_LOCK_ALLOW, 'T-MNB': WATER_LOCK_ALLOW
+};
+
+function layerLocksOutCode(layerKey, codeKey) {
+  if (!layerKey || !LAYER_LOCK_KEYS.has(layerKey)) return false;
+  if (!codeKey) return true;
+  const allow = LAYER_LOCK_ALLOW[layerKey];
+  return !(allow && allow.has(codeKey));
+}
+
 /** Khóa hoa văn TT16 của tên layer đất (bỏ tiền tố giai đoạn và hậu tố cấp; tên tự do theo từ khóa), '' nếu không có.
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
- *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên). */
+ *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên),
+ *  trừ khi layer đã khóa GT/mặt nước — tránh đường tô y tế/TMDV hay mặt nước tô cây xanh. */
 export function landPatternKey(layerName, lotName = '') {
   // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
   const raw = String(layerName || '').trim();
@@ -1476,8 +1499,10 @@ export function landPatternKey(layerName, lotName = '') {
     core.pop();
   }
   const own = lotName ? lotNameText(lotName, layerName) : '';
+  const fromLayer = freePatternKey(layerName);
   const fromCode = own ? lotCodeKey(own) : '';
-  return fromCode || freePatternKey(layerName) || (own ? freePatternKey(own) : '');
+  if (fromLayer && layerLocksOutCode(fromLayer, fromCode)) return fromLayer;
+  return fromCode || fromLayer || (own ? freePatternKey(own) : '');
 }
 
 /** Các loại đất chọn được khi Admin đổi lớp 1 lô (thứ tự chú giải Mục 04) */
@@ -1506,7 +1531,11 @@ export function layerForPattern(key, oldLayer = '') {
 /** Ranh đất đồ án: thu nhỏ tô đặc màu ký hiệu; phóng tới ngưỡng hoa văn thì kẻ pattern cùng màu */
 export function landParcelStyle(layerName, { detailed = false, phase = 'HT', name = '', geometry = null } = {}) {
   const key = landPatternKey(layerName, name);
-  if (isTransportLand(key, layerName, name)) return roadLotStyle(key && TT16_STYLES[key] ? TT16_STYLES[key].color : '#5b5b5b');
+  if (isTransportLand(key, layerName, name)) {
+    // Lớp/tên giao thông: luôn xám GT — không mượn màu YT/TMDV/CX từ ký hiệu lô lệch.
+    const roadKey = TRANSPORT_KEYS.has(key) ? key : 'GT';
+    return roadLotStyle(TT16_STYLES[roadKey]?.color || '#5b5b5b');
+  }
   if (key && TT16_STYLES[key]) {
     return tt16SymbolStyle(key, TT16_STYLES[key].color, layerName, { scenario: phase, detailed, name, geometry });
   }

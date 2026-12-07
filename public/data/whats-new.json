@@ -37,9 +37,9 @@
     },
     {
       "id": "qhpk-lots",
-      "title": "Lô phân khu hiện ngay",
-      "text": "Ở Quy hoạch phân khu, lô các đồ án hiện cùng lúc; phóng sát (điện thoại zoom cao) nét ranh và hoa văn vẫn sắc; bấm đúng nét ranh để mở thông tin đồ án.",
-      "updated": "2026-12-07T15:30:00+07:00",
+      "title": "Màu lô phân khu đúng lớp",
+      "text": "QHPK: đường giao thông không còn tô nhầm y tế/thương mại; sông suối và mặt nước không tô nhầm cây xanh hay TMDV — ưu tiên tên lớp GIS trước ký hiệu lô lệch.",
+      "updated": "2026-12-07T19:00:00+07:00",
       "priority": 6
     },
     {

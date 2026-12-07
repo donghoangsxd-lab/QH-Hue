@@ -2,7 +2,7 @@
 // Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
 // Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt thành 206 và giữ bản đủ nếu ≤ WHOLE_MAX (LRU theo CAP).
 // Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261207h';
+const SHELL_V = '20261207i';
 const CACHE = 'qh-hue-20261207h';
 const CAP = 150 * 1024 * 1024;
 // Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.

@@ -412,7 +412,8 @@ function styleOf(ft, detailed) {
     });
   }
   if (known && TT16_STYLES[known]) {
-    return landParcelStyle(known, { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
+    // Truyền tên lớp GIS gốc (không chỉ khóa TT16) để khóa GT/mặt nước và isTransportLand đọc đúng.
+    return landParcelStyle(layerName || known, { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
   }
   if (hexTone) {
     return tt16SymbolStyle(null, hexTone, layerName, {
