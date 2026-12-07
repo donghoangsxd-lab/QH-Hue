@@ -1,0 +1,51 @@
+{
+  "thua": {
+    "maxa": "19795",
+    "tenxa": "Phường Trường An",
+    "to": "25",
+    "soThua": "65",
+    "loai": "CQP",
+    "dienTich": 22547.7,
+    "diaChi": "Số đường Phan Bội Châu, tổ 14",
+    "centroid": {
+      "lat": 16.444095,
+      "lon": 107.584023
+    }
+  },
+  "featuresAtPoint": [
+    {
+      "thuTuVe": 1,
+      "cap": "QHCT (cũng nằm trong QHPK tile index)",
+      "doAn": "QHCT (1/2000) Đàn Nam Giao",
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
+      "layer": "Đất giáo dục",
+      "tenLo": "GD-3",
+      "ph": "QH",
+      "interAreaM2Approx": 22539,
+      "keyTT16": "4-TH",
+      "color": "#e25b48",
+      "pattern": "Truonghoc",
+      "landLabelTruoc": "Đất đào tạo, nghiên cứu (sai — LAND_RULES gộp GIAODUC vào dtn)",
+      "landLabelSau": "Đất giáo dục",
+      "note": "Lớp tô đỏ + hatch chấm Truonghoc trên bản đồ"
+    },
+    {
+      "thuTuVe": 2,
+      "cap": "QHCT",
+      "doAn": "QHCT (1/2000) Đàn Nam Giao",
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
+      "layer": "Đất giao thông",
+      "tenLo": "Đất giao thông",
+      "interAreaM2Approx": 100,
+      "keyTT16": "GT",
+      "color": "#5b5b5b",
+      "pattern": "DuongGT",
+      "note": "Viền/giao nhỏ trong thửa"
+    }
+  ],
+  "khongGiao": [
+    "QHPK TT phía Nam (bbox không phủ)",
+    "QHPK Thủy Xuân (0 lô giao hình thửa trong pilot JSON/PMTiles)"
+  ],
+  "ketLuan": "Bản đồ tô 4-TH (đúng GD-3). Popup trước đó lấy landLabel gộp giáo dục→đào tạo NC. Đã tách LAND_RULES gd vs dtn; pie dùng màu TT16."
+}

@@ -1213,7 +1213,9 @@ const LAND_RULES = [
   // Công cộng cấp đô thị / đơn vị ở, "đất dịch vụ công cộng", "đất công cộng dịch vụ"; cây xanh, bãi xe công cộng thuộc loại khác
   { key: 'cc', label: 'Đất công cộng - dịch vụ', color: '#ff0000', re: /(?<!(CAY[\s_.-]?XANH|BAI[\s_.-]?(DO[\s_.-]?)?XE)[\s_.-]*)CONG[\s_.-]?CONG|DAT_CC($|_)|HTCC|DVCC|CCDV/ },
   // Tên layer CAD trước TT16 viết rời, không dấu ("N - QH - dat co quan", "dat di tich", "An ninh", "dat DVTM")
-  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: '#1e3a8a', re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|GIAO[\s_]?DUC|NCKH|DAT_GD/ },
+  // Đào tạo–NC ≠ giáo dục phổ thông (QHCT «Đất giáo dục» / GD-* tô trường học, không nhãn DT-NC)
+  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: '#1e3a8a', re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|NCKH/ },
+  { key: 'gd', label: 'Đất giáo dục', color: '#e25b48', re: /GIAO[\s_]?DUC|DAT_GD|TRUONG[\s_]?HOC|MAM[\s_]?NON|TIEU[\s_]?HOC|(^|[\s_.-])(THCS|THPT)($|[\s_.-])/ },
   { key: 'cq', label: 'Đất cơ quan, trụ sở', color: '#a1887f', re: /CO[\s_]?QUAN|TRU[\s_]?SO|CQNN|HANH[\s_]?CHINH/ },
   { key: 'an', label: 'Đất an ninh, quốc phòng', color: '#d9480f', re: /ANQP|QPAN|(^|[^A-Z])AN[\s_]?NINH|QUOC[\s_]?PHONG/ },
   { key: 'tg', label: 'Đất di tích, tôn giáo', color: '#7f1d1d', re: /DI[\s_]?TICH|TON[\s_]?GIAO|TIN[\s_]?NGUONG/ },
@@ -1234,7 +1236,8 @@ export const LAND_LABELS = [...LAND_RULES.map(r => r.label), 'Đất khác'];
 // null: loại TT16 không thuộc nhóm nào của LAND_RULES (thống kê vào "Đất khác"). Đất ở / chưa sử dụng có mã khớp riêng.
 const KEY_LAND_RULE = {
   'O-HH': 'o', 'O-LX': 'o', 'CC-DV': 'cc', 'CX-HC': null, 'CX-CD': null, 'SX-CN': null, 'SX-VL': null,
-  'DT-NC': 'dtn', CQ: 'cq', DL: 'dv', 'DT-TG': 'tg', AN: 'an', QP: 'an', GT: 'htkt', NTR: 'htkt', HTK: 'htkt',
+  'DT-NC': 'dtn', '3-MN': 'gd', '4-TH': 'gd', '5-THCS': 'gd', '6-THPT': 'gd',
+  CQ: 'cq', DL: 'dv', 'DT-TG': 'tg', AN: 'an', QP: 'an', GT: 'htkt', NTR: 'htkt', HTK: 'htkt',
   NN: null, RSX: null, RPH: null, RDD: null, TS: null, BBC: 'bbc', HO: 'nuoc', SS: 'nuoc', MNB: 'nuoc'
 };
 export const MANUAL_LAND_KEYS = Object.keys(KEY_LAND_RULE);
@@ -1351,7 +1354,8 @@ export function lotCodePatternKey(text) {
 const SCHOOL_WORDS = { TH: '4-TH', MN: '3-MN' };
 // Nhóm đất landRule (tên tách rời: "dat o", "ODT", "N - AO"...) chưa trúng cụm từ trên → ký hiệu TT16 gần nhất
 const RULE_PATTERN = {
-  o: () => 'O-NO', cc: () => 'CC-DV', dv: () => '9-TM', dtn: () => 'DT-NC', cq: () => 'CQ', tg: () => 'DT-TG',
+  o: () => 'O-NO', cc: () => 'CC-DV', dv: () => '9-TM', dtn: () => 'DT-NC', gd: () => '4-TH',
+  cq: () => 'CQ', tg: () => 'DT-TG',
   htkt: () => 'HTK', csd: () => 'DCS', an: () => 'AN', nuoc: () => 'HO', bbc: () => 'BBC'
 };
 

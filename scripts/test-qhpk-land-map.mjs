@@ -67,13 +67,18 @@ const probes = [
   // Lớp trường chung + mã cấp; lớp đã → MN giữ mầm non
   ['Đất HTXH-Đất giáo dục', 'GD-THCS.03', '5-THCS'],
   ['Đất trường THCS_ tiểu học_mầm non → MN', 'GD.A-02', '3-MN'],
-  ['Đất trường THPT', 'GD-01', '6-THPT']
+  ['Đất trường THPT', 'GD-01', '6-THPT'],
+  // QHCT «Đất giáo dục» / GD-* = trường học, không nhãn/hatch DT-NC
+  ['Đất giáo dục', 'GD-3', '4-TH']
 ];
 
 for (const [layer, name, expect] of probes) {
   assert.equal(landPatternKey(layer, name), expect, `${layer} / ${name}`);
   assert.equal(popupKey(layer, name), expect, `popup ${layer} / ${name}`);
 }
+assert.equal(landLabel('Đất giáo dục'), 'Đất giáo dục');
+assert.notEqual(landLabel('Đất giáo dục'), 'Đất đào tạo, nghiên cứu');
+assert.equal(landLabel('Đất đào tạo, nghiên cứu'), 'Đất đào tạo, nghiên cứu');
 
 const roadStyle = landParcelStyle('Đất giao thông', { name: 'YT-3', phase: 'QH' });
 assert.equal(roadStyle.fillColor, TT16_STYLES.GT.color, 'đường không tô màu y tế');
