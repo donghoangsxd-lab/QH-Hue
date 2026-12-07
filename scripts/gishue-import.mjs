@@ -2,6 +2,7 @@
 // node scripts/gishue-import.mjs --mapid 20797 [--mapid 20800] [--dry-run] [--no-gcs]
 // --dry-run không ghi catalog, không sửa đồ án đã xuất bản. Cache thô nằm ở .cache/gishue (gitignore).
 // --no-gcs: không putHeavy; lớp >5MB chỉ ở cache — rút gọn rồi ghi projects/ trước khi lên bucket.
+// --from-cache / --no-download: ủy quyền scripts/import-qhct-from-cache.mjs (QHCT QH+ranh, không tải gisHue).
 // REST trước. TLS gServer từ Node hay bị từ chối thì Edge headless riêng (không đụng tab sẵn có; không dùng Chrome).
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -151,11 +152,15 @@ function parseArgs(argv) {
   let self = false;
   let noGcs = false;
   let cacheSdd = false;
+  let fromCache = false;
+  let cacheDir = '';
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') dry = true;
     else if (a === '--no-gcs') noGcs = true;
     else if (a === '--cache-sdd') cacheSdd = true;
+    else if (a === '--from-cache' || a === '--no-download') fromCache = true;
+    else if (a === '--cache-dir') cacheDir = String(argv[++i] || '');
     else if (a === '--self-test') self = true;
     else if (a === '--mapid') {
       const n = Number(argv[++i]);
@@ -166,7 +171,7 @@ function parseArgs(argv) {
       mapids.length = 0;
     } else throw new Error(`Không hiểu ${a}`);
   }
-  return { mapids, dry, self, noGcs, cacheSdd };
+  return { mapids, dry, self, noGcs, cacheSdd, fromCache, cacheDir };
 }
 
 function parsePayload(text) {
@@ -1239,8 +1244,17 @@ async function main() {
     selfTest();
     return;
   }
+  if (args.fromCache) {
+    const fwd = ['--max-old-space-size=8192', path.join(repo, 'scripts', 'import-qhct-from-cache.mjs')];
+    args.mapids.forEach((id) => { fwd.push('--mapid', String(id)); });
+    if (args.dry) fwd.push('--dry-run');
+    if (args.noGcs) fwd.push('--no-gcs');
+    if (args.cacheDir) fwd.push('--cache-dir', args.cacheDir);
+    const r = spawnSync(process.execPath, fwd, { stdio: 'inherit' });
+    process.exit(r.status == null ? 1 : r.status);
+  }
   if (!args.mapids.length) {
-    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> [--mapid <id> ...] [--dry-run] [--no-gcs] [--cache-sdd]');
+    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> […] [--dry-run] [--no-gcs] [--cache-sdd] [--from-cache|--no-download]');
     process.exit(1);
   }
   const warnings = [];

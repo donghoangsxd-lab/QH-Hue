@@ -54,17 +54,27 @@ const ZONE_TONE = { DD: '#f59e0b', NDD: '#a855f7', NNK: '#65a30d' };
 // Lớp TT16 theo giai đoạn: hiện trạng viền mảnh, ngắn hạn viền liền, dài hạn viền nét đứt (frameStyle trong tt16Symbols.js)
 export const STAGE_LAYERS = ['HT', 'QHDD', 'QHDH'];
 
-// Giai đoạn lô trung tâm đang bật (0 hiện trạng, 1 ngắn hạn, 2 dài hạn). Lớp tile đọc cùng tập này.
+// Ba giai đoạn lô trung tâm luôn bật cùng lúc (một bản đồ QH): S0 giữ nguyên PA, S1 đến 2030, S2 đến 2045.
+// Không còn tab lọc giai đoạn trên panel.
 const landStages = new Set([0, 1, 2]);
 export function qhcLandStageOn(index) {
-  return landStages.has(Number(index));
+  const n = Number(index);
+  if (!Number.isInteger(n) || n < 0 || n > 2) return true;
+  return landStages.has(n);
 }
 export function setQhcLandStage(index, on) {
   const n = Number(index);
-  if (!Number.isInteger(n)) return;
+  if (!Number.isInteger(n) || n < 0 || n > 2) return;
+  // Khóa đủ 0/1/2: không cho tắt từng giai đoạn (UI đã bỏ tab).
   if (on) landStages.add(n);
-  else landStages.delete(n);
+  if (landStages.size < 3) {
+    landStages.add(0);
+    landStages.add(1);
+    landStages.add(2);
+  }
 }
+/** Nhãn giai đoạn lô trung tâm (popup): S0 giữ nguyên PA · S1 đến 2030 · S2 đến 2045 */
+export const QHC_STAGE_LABELS = ['Giữ nguyên PA', 'QH đến 2030', 'QH đến 2045'];
 
 const foldFramePt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 

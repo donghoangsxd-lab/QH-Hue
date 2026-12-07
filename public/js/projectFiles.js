@@ -20,8 +20,9 @@ import { SHELL_V } from './gbaVersion.js';
 import { linkedAssetHref, mergeLinkedProjects, parcelsFromCollection } from './linkedLots.js';
 import { isSchemeArchived } from './schemeValidity.js';
 import {
-  isQhpkTileFile, isQhcTileFile, qhpkTileLotsDefault, qhcTileLotsDefault,
-  qhpkTilesLazy, qhcTilesLazy, qhpkTilesOn, qhcTilesOn, appendMissingQhcSchemes
+  isQhpkTileFile, isQhcTileFile, isQhctTileFile, qhpkTileLotsDefault, qhcTileLotsDefault,
+  qhpkTilesLazy, qhcTilesLazy, qhctTilesLazy, qhpkTilesOn, qhcTilesOn, qhctTilesOn,
+  appendMissingQhcSchemes, appendMissingQhctSchemes
 } from './qhpkTiles.js';
 
 const CITY_NAME = 'Thành phố Huế';
@@ -216,7 +217,11 @@ function wanted() {
       if (level === 'qhc10' || level === 'qhct' || level === 'qhpk') {
         if (state.showLand) return !p.bbox || intersects(p.bbox, bounds);
         if (level === 'qhc10' && kind === 'QHC') return qhcPeerLots(p.tenQH) && lotShown(p.tenQH);
-        if (level === 'qhct' && kind === 'QHCT') return schemeInteriorOn(p.tenQH) && lotShown(p.tenQH);
+        if (level === 'qhct' && kind === 'QHCT') {
+          // PMTiles khi đã tick: không xếp GeoJSON QH vào hàng tải.
+          if (qhctTilesOn() && isQhctTileFile(p.tenQH)) return false;
+          return schemeInteriorOn(p.tenQH) && lotShown(p.tenQH);
+        }
         if (level === 'qhpk' && kind === 'QHPK') {
           // Lazy: lô lấy từ PMTiles. Không xếp file gốc vào hàng tải (tránh ~47 MB).
           if (qhpkTilesLazy() && isQhpkTileFile(p.tenQH)) return false;
@@ -318,6 +323,7 @@ const QHC_STATIC_PACK = {
 function tilePaintsQh(tenQH) {
   if (!tenQH) return false;
   if (qhcTilesOn() && isQhcTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
+  if (qhctTilesOn() && isQhctTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
   if (qhpkTilesOn() && isQhpkTileFile(tenQH) && projectLotsDrawn(tenQH)) return true;
   return false;
 }
@@ -545,7 +551,8 @@ function isFresh(entry) {
   if (!prev.deferred) return true;
   // Stub PMTiles (chưa/không nạp HT): coi là tươi khi lớp hiện trạng đang tắt — tránh syncLots tải lại mãi.
   const tiled = (qhcTilesLazy() && isQhcTileFile(entry.tenQH))
-    || (qhpkTilesLazy() && isQhpkTileFile(entry.tenQH));
+    || (qhpkTilesLazy() && isQhpkTileFile(entry.tenQH))
+    || (qhctTilesOn() && isQhctTileFile(entry.tenQH));
   return tiled && !wantsHtLots(entry.tenQH);
 }
 
@@ -574,10 +581,11 @@ async function parcelsFromLinked(entry) {
 async function fetchEntry(entry, opts = {}) {
   const tiledQhc = qhcTilesLazy() && isQhcTileFile(entry.tenQH);
   const tiledQhpk = qhpkTilesLazy() && isQhpkTileFile(entry.tenQH);
-  if (!opts.force && (tiledQhc || tiledQhpk)) {
+  const tiledQhct = qhctTilesOn() && isQhctTileFile(entry.tenQH);
+  if (!opts.force && (tiledQhc || tiledQhpk || tiledQhct)) {
     const cur = cache.get(entry.tenQH);
-    // QHC tile: vẫn nạp HT GeoJSON khi lớp hiện trạng đang bật (không gộp vào PMTiles QH).
-    if (tiledQhc && wantsHtLots(entry.tenQH)) {
+    // Tile chỉ tô QH. Hiện trạng vẫn GeoJSON khi lớp HT đang bật (QHC / QHCT / QHPK).
+    if ((tiledQhc || tiledQhct || tiledQhpk) && wantsHtLots(entry.tenQH)) {
       if (cur && !cur.deferred && cur.htLoaded) return cur;
       const ht = await loadHtParcels(entry);
       const row = {
@@ -1151,7 +1159,7 @@ async function loadCatalogNow() {
   else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
   base = data.base || '';
   state.projectBase = base;
-  state.projectCatalog = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked)), qhcBounds))
+  state.projectCatalog = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhctSchemes(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))), qhcBounds))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
     .map(trimMinorWards);
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({

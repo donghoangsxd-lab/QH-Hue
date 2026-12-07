@@ -171,6 +171,7 @@ assert.match(progress, /'Thoát nước': '#chk_drainage'/);
 assert.match(progress, /'Lưu vực': '#chk_basin'/);
 assert.match(progress, /'Rủi ro': '#chk_risk'/);
 assert.match(progress, /'Công trình vi phạm': '#chk_violate'/);
+assert.match(progress, /'QH phân lô': '#chk_qh_phanlo'/);
 
 assert.match(read('public/js/floodSim.js'), /watchTiles\(/);
 assert.match(read('public/js/floodSim.js'), /trackWork\('Mô phỏng ngập'/);

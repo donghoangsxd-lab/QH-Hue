@@ -1121,7 +1121,7 @@ const CODE_TOKENS = {
   CXCD: 'CX-CD', CXCL: 'CX-CD', CXHC: 'CX-HC', CXCC: '1-CV', CXDVO: '1-CV', CXDT: '1-CV', CX: '1-CV', CV: '1-CV',
   BDX: '2-BDX', BX: '2-BDX', MN: 'HO', TH: '4-TH', THCS: '5-THCS', THPT: '6-THPT', YT: '7-YT', VH: '8-VH', TDTT: 'TDTT',
   CHO: '9-TM', TM: '9-TM', TMDV: '9-TM', DVTM: '9-TM', TTTM: '9-TM', DV: '9-TM', CC: 'CC-DV', CCDV: 'CC-DV', DVCC: 'CC-DV',
-  HH: 'O-HH', OHT: 'O-NO', OCT: 'O-NO', OM: 'O-NO', ODT: 'O-NO', NO: 'O-NO', NOXH: 'O-NO', TDC: 'O-NO', LK: 'O-NO', BT: 'O-NO',
+  HH: 'O-HH', OHT: 'O-NO', OCT: 'O-NO', OM: 'O-NO', ODT: 'O-NO', NO: 'O-NO', NOXH: 'O-NO', OXH: 'O-NO', TDC: 'O-NO', LK: 'O-NO', BT: 'O-NO',
   OB: 'O-NO', OBT: 'O-NO', OL: 'O-NO', OLK: 'O-NO', OH: 'O-NO',
   ONT: 'O-LX', LX: 'O-LX', CQ: 'CQ', DL: 'DL', DDL: 'DL', DNG: 'DL', TG: 'DT-TG', DTTG: 'DT-TG', TGTN: 'DT-TG', ANQP: 'AN', QP: 'QP',
   GT: 'GT', DGT: 'GT', HTKT: 'HTK', NTR: 'NTR', NTD: 'NTR', CN: 'SX-CN', KCN: 'SX-CN', NN: 'NN', LUA: 'NN', LUC: 'NN',
@@ -1210,7 +1210,13 @@ const LABEL_ALIAS = {
   DATHOAMAU: 'NN',
   DATRUNG: 'RSX',
   DATLAMNGHIEP: 'RSX',
-  NUOCMAT: 'HO'
+  NUOCMAT: 'HO',
+  // QHC trung tâm (nhãn landOf khi không khóa TT16 / tên layer đầy đủ)
+  DATHATANGKYTHUATKHACCAPDOTHI: 'C-HTDT',
+  DATHATANGKYTHUATKHACNGOAIDOTHI: 'C-HTNG',
+  DATDUTRUPHATTRIEN: 'DCS',
+  DATKHUDUTRUPHATTRIEN: 'DCS',
+  DUTRUPHATTRIEN: 'DCS'
 };
 const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
 
@@ -1225,6 +1231,9 @@ export function landAliasName(layerName, lotName = '') {
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
  *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên). */
 export function landPatternKey(layerName, lotName = '') {
+  // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
+  const raw = String(layerName || '').trim();
+  if (raw && TT16_STYLES[raw]) return raw;
   const aliased = aliasOf(layerName) || (lotName ? aliasOf(lotNameText(lotName, layerName)) : '');
   if (aliased) return aliased;
   const t = foldLayer(layerName).split(/[_\s.-]+/).filter(Boolean);
