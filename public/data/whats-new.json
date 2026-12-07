@@ -38,8 +38,8 @@
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
-      "text": "Vùng chồng hai đồ án phân khu hiện lô của đồ án phê duyệt sau; tooltip vùng chồng chỉ khi rê đúng phần giao ranh, không tải lại cả lớp PMTiles.",
-      "updated": "2026-12-07T14:00:00+07:00",
+      "text": "Đồ án phê duyệt sau vẫn đè vùng chồng; lô đồ án cũ giao một phần được cắt giữ phần ngoài (không còn mất cả lô). Tooltip chỉ khi rê đúng phần giao ranh.",
+      "updated": "2026-12-07T22:30:00+07:00",
       "priority": 6
     },
     {

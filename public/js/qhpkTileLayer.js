@@ -656,8 +656,10 @@ function featCenterLngLat(ft, src) {
 }
 
 /**
- * Đường vẽ cũ (tô thẳng lên canvas ô). Không punch destination-out trên canvas chung
- * (tránh đục xuyên lô đồ án mới). Lô đồ án cũ trong vùng chồng: bỏ vẽ qua hiddenAt.
+ * Tô thẳng lên canvas ô. Không punch destination-out trên canvas chung.
+ * Vùng chồng: ẩn feature khi midpoint nằm trong geom giao (hiddenAt) — đồ án thua
+ * đã được cắt phần giao trong pipeline (qhpkSupersedeClip) nên phần ngoài ranh còn vẽ;
+ * trước khi cắt, lô lớn bị ẩn cả polygon → trống phần còn hiệu lực.
  */
 function paintSharedList(fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, shouldAbort) {
   if (!fillCtx || !list.length) return false;
