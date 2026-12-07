@@ -4,10 +4,12 @@
 //   node scripts/build-qhpk-pmtiles.mjs --all
 //   node scripts/build-qhpk-pmtiles.mjs --from-tiles
 //   node scripts/build-qhpk-pmtiles.mjs --qhc
+//   node scripts/build-qhpk-pmtiles.mjs --qhct
 // Không đối số: mọi bản sao đang có. --all: mọi đồ án trong danh sách trục B cấp QHPK
 // (lớp projects/<slug>/su-dung-dat.json, planLevelOf(tên catalog) = QHPK). Thiếu bản sao thì tải GCS rồi dựng.
 // --qhc: mọi đồ án QHC 1/10.000 (kể cả đô thị trung tâm) ra public/data/qhc10-tiles/ và qhcTileIndex.js.
-// QHC chỉ tile lô quy hoạch (su-dung-dat); không gộp hien-trang (lỗi #230).
+// --qhct: mọi đồ án QHCT 1/500 (planLevelOf = QHCT) ra public/data/qhct-tiles/ và qhctTileIndex.js.
+// QHC/QHCT chỉ tile lô quy hoạch (su-dung-dat); không gộp hien-trang (lỗi #230).
 // Tên đồ án lấy từ catalog/index (row.name), không lấy doc.tenQH.
 // --from-tiles: thêm zoom 10–12 vào file public/data/qhpk-pilot/*.pmtiles đã có, không tải GCS.
 // writeTileIndex gộp vào index hiện có. Đồ án lỗi lần này không ghi đè mục đã có (vẫn GeoJSON nếu chưa từng dựng).
@@ -50,6 +52,10 @@ const QHC_OUT = 'public/data/qhc10-tiles';
 const QHC_INDEX_JS = 'public/js/qhcTileIndex.js';
 const QHC_BACKUP = 'data/qhc10-src';
 const QHC_SUMMARY = '/tmp/qhc-build-summary.json';
+const QHCT_OUT = 'public/data/qhct-tiles';
+const QHCT_INDEX_JS = 'public/js/qhctTileIndex.js';
+const QHCT_BACKUP = 'data/qhct-src';
+const QHCT_SUMMARY = path.join('artifacts', 'qhct-build-summary.json');
 const SCHEMES_FILE = 'public/data/chuyen-nganh/schemes.json';
 const CENTER_SLUG = 'qhc-trung-tam';
 const CENTER_SDD = 'public/data/qhc2045/sdd.json';
@@ -220,10 +226,11 @@ async function uniqueAt(file, ids) {
 }
 
 function parseArgs(argv) {
-  const out = { all: false, schemes: null, fromTiles: false, qhc: false };
+  const out = { all: false, schemes: null, fromTiles: false, qhc: false, qhct: false };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === '--all') out.all = true;
     else if (argv[i] === '--qhc') out.qhc = true;
+    else if (argv[i] === '--qhct') out.qhct = true;
     else if (argv[i] === '--from-tiles') out.fromTiles = true;
     else if (argv[i] === '--schemes') {
       out.schemes = String(argv[i + 1] || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -624,7 +631,7 @@ async function buildOne(slug, catalogName, pack) {
   });
   if (!features.length) throw fail('empty', `Không có lô vẽ được ${slug}`);
   const phases = phaseCounts(features);
-  if (pack && pack.qhc && phases.HT > 0) {
+  if (pack && (pack.qhc || pack.qhct) && phases.HT > 0) {
     throw fail('parse', `${slug}: tile còn ${phases.HT} lô HT — chỉ được QH/S0–S2`);
   }
   const bbox = [box.minx, box.miny, box.maxx, box.maxy];
@@ -849,8 +856,8 @@ function countHtFile(file) {
   }
 }
 
-async function gcsParcels(slug) {
-  const dir = path.join(QHC_BACKUP, slug);
+async function gcsParcels(slug, backupRoot = QHC_BACKUP) {
+  const dir = path.join(backupRoot, slug);
   const dest = path.join(dir, 'su-dung-dat.json');
   let buf = null;
   if (fs.existsSync(dest) && fs.statSync(dest).size > 0) buf = fs.readFileSync(dest);
@@ -861,6 +868,19 @@ async function gcsParcels(slug) {
   const skippedFile = countHtFile(path.join(dir, 'hien-trang.json'));
   if (!parcels.length) throw fail('empty', `Không có lô ${slug}`);
   return { parcels, bytes: buf.length, got: 1, droppedHt: droppedHt + skippedFile };
+}
+
+function localQhctParcels(slug) {
+  const file = path.join(QHCT_BACKUP, slug, 'su-dung-dat.json');
+  if (!fs.existsSync(file)) return null;
+  const buf = fs.readFileSync(file);
+  const doc = JSON.parse(buf);
+  const rows = parcelsOfDoc(doc).map((p) => {
+    if (!p.phase) p.phase = 'QH';
+    return p;
+  });
+  const { parcels, droppedHt } = dropHtParcels(rows);
+  return parcels.length ? { parcels, bytes: buf.length, droppedHt } : null;
 }
 
 function localPackParcels(slug) {
@@ -890,7 +910,7 @@ function walkGeo(dir, out) {
       return;
     }
     if (/hien-trang/i.test(file)) return;
-    if (/su-dung-dat\.geojson$|chuc-nang-su-dung-dat\.geojson$/i.test(name)) out.push(file);
+    if (/su-dung-dat.*\.geojson$|chuc-nang-su-dung-dat.*\.geojson$|co-cau-phan-lo.*\.geojson$/i.test(name)) out.push(file);
   });
 }
 
@@ -1087,10 +1107,156 @@ async function buildQhc(args) {
   })}\n`);
 }
 
+function writeQhctIndex(ok, failed) {
+  // Chỉ giữ slug có trong catalog lần build này — bỏ tile mồ côi / slug trùng mapid cũ.
+  const keep = new Set((ok || []).map((r) => r.slug).filter(Boolean));
+  const by = new Map();
+  ok.forEach((r) => {
+    const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
+    by.set(r.slug, { slug: r.slug, name: r.name, bbox, root: 'qhct-tiles' });
+  });
+  (failed || []).forEach((slug) => by.delete(slug));
+  // Xóa file tile không còn trong index
+  if (fs.existsSync(QHCT_OUT)) {
+    fs.readdirSync(QHCT_OUT).forEach((file) => {
+      if (!/\.pmtiles$/i.test(file)) return;
+      const slug = file.replace(/\.pmtiles$/i, '');
+      if (keep.has(slug)) return;
+      try { fs.unlinkSync(path.join(QHCT_OUT, file)); } catch { /* ignore */ }
+    });
+  }
+  const lines = [...by.values()]
+    .sort((a, b) => String(a.slug).localeCompare(String(b.slug)))
+    .map((row) => `  ${JSON.stringify(row)}`);
+  const js = `// Sinh bởi scripts/build-qhpk-pmtiles.mjs --qhct. Đồ án không có ở đây vẫn vẽ GeoJSON.\nexport const QHCT_TILE_INDEX = [\n${lines.join(',\n')}\n];\n`;
+  fs.writeFileSync(QHCT_INDEX_JS, js);
+}
+
+function qhctCatalog() {
+  const bySlug = new Map();
+  const preferSlug = new Map(); // mapid → slug đang có trong schemes.json
+  try {
+    const schemes = readJson(SCHEMES_FILE);
+    (schemes.schemes || []).forEach((s) => {
+      if (!s || s.level !== 'QHCT' || !s.slug) return;
+      if (planLevelOf(s.name || '') !== 'QHCT' && !/^qhct\b/i.test(s.name || '')) return;
+      bySlug.set(s.slug, { slug: s.slug, name: s.name, mapid: s.mapid });
+      if (s.mapid) preferSlug.set(Number(s.mapid), s.slug);
+    });
+  } catch { /* schemes thiếu */ }
+  indexRowsRaw().forEach((row) => {
+    const slug = String(row && row.scheme || '');
+    const name = String(row && row.name || '');
+    if (!slug || row.layer !== 'su-dung-dat') return;
+    if (planLevelOf(name) !== 'QHCT') return;
+    const id = Number(row.mapid) || 0;
+    if (id && preferSlug.has(id) && preferSlug.get(id) !== slug) return;
+    if (!bySlug.has(slug)) bySlug.set(slug, { slug, name, mapid: row.mapid });
+  });
+  // Pack data/qhct-src chỉ dùng làm nguồn lô cho slug đã có trong schemes/index — không tự thêm slug mồ côi.
+  // Một mapid → một job (ưu tiên slug trong schemes.json)
+  const byMap = new Map();
+  const out = [];
+  for (const job of bySlug.values()) {
+    const id = Number(job.mapid) || 0;
+    if (!id) {
+      out.push(job);
+      continue;
+    }
+    if (preferSlug.has(id) && preferSlug.get(id) !== job.slug) continue;
+    if (byMap.has(id)) continue;
+    byMap.set(id, job);
+    out.push(job);
+  }
+  return out.sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
+async function parcelsForQhct(job) {
+  const local = localQhctParcels(job.slug);
+  if (local) return local;
+  try {
+    return await gcsParcels(job.slug, QHCT_BACKUP);
+  } catch (err) {
+    const geo = geoParcels(job.slug);
+    if (geo) return geo;
+    throw err;
+  }
+}
+
+async function buildQhct(args) {
+  let jobs = qhctCatalog();
+  if (args.schemes) {
+    const want = new Set(args.schemes);
+    jobs = jobs.filter((job) => want.has(job.slug));
+  }
+  if (!jobs.length) throw new Error('Không có đồ án QHCT để dựng');
+  fs.mkdirSync(QHCT_OUT, { recursive: true });
+  fs.mkdirSync(path.dirname(QHCT_SUMMARY), { recursive: true });
+  const ok = [];
+  const failed = [];
+  const fail = { download: 0, parse: 0, empty: 0, tiles: 0, size: 0, name: 0, other: 0 };
+  const desc = 'Lô sử dụng đất QHCT 1/500. Zoom 10–12 màu gộp; z13–16 hình đầy đủ.';
+  for (let i = 0; i < jobs.length; i += 1) {
+    const job = jobs[i];
+    const outPath = path.join(QHCT_OUT, `${job.slug}.pmtiles`);
+    try {
+      const loaded = await parcelsForQhct(job);
+      const summary = await buildOne(job.slug, job.name, {
+        parcels: loaded.parcels,
+        inBytes: loaded.bytes,
+        outPath,
+        description: desc,
+        qhct: true
+      });
+      summary.droppedHt = Number(loaded.droppedHt) || 0;
+      ok.push(summary);
+      process.stdout.write(
+        `qhct ${job.slug} QH=${summary.features} dropHT=${summary.droppedHt} ${summary.outBytes} B\n`
+      );
+    } catch (err) {
+      const kind = fail[err.kind] != null ? err.kind : 'other';
+      fail[kind] += 1;
+      failed.push(job.slug);
+      if (fs.existsSync(outPath)) fs.rmSync(outPath);
+      process.stdout.write(`qhct fail ${job.slug} ${err.kind || 'other'} ${err.message}\n`);
+    }
+  }
+  writeQhctIndex(ok, failed);
+  const tileBytes = ok.reduce((s, r) => s + r.outBytes, 0);
+  const summary = {
+    schemes: jobs.length,
+    built: ok.length,
+    fail,
+    failed,
+    tileBytes,
+    droppedHt: ok.reduce((s, r) => s + (r.droppedHt || 0), 0),
+    names: ok.map((r) => ({
+      slug: r.slug,
+      name: r.name,
+      bytes: r.outBytes,
+      features: r.features,
+      droppedHt: r.droppedHt || 0
+    }))
+  };
+  fs.writeFileSync(QHCT_SUMMARY, JSON.stringify(summary));
+  process.stdout.write(`${JSON.stringify({
+    schemes: summary.schemes,
+    built: summary.built,
+    fail,
+    tileBytes,
+    droppedHt: summary.droppedHt,
+    failed
+  })}\n`);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.qhc) {
     await buildQhc(args);
+    return;
+  }
+  if (args.qhct) {
+    await buildQhct(args);
     return;
   }
   if (args.fromTiles) {

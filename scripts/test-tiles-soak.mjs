@@ -16,8 +16,8 @@ const SOAK_MS = Math.max(60_000, Number(process.env.SOAK_MS) || 300_000);
 const EXPECT_FAIL = /^(1|true|yes)$/i.test(String(process.env.EXPECT_FAIL || ''));
 /** Chỉ chạy bước zoom lẻ + assert, bỏ soak dài (dùng để chứng minh FAIL/PASS nhanh). */
 const ODD_ONLY = /^(1|true|yes)$/i.test(String(process.env.ODD_ONLY || ''));
-// qhc10 = tái hiện lỗi (Huế→Phú Lộc→Chân Mây); qhpk = so sánh cùng lớp, không đổi cấp.
-const SOAK_LEVEL = /^(qhpk|qhc10)$/i.test(String(process.env.SOAK_LEVEL || ''))
+// qhc10 = tái hiện lỗi (Huế→Phú Lộc→Chân Mây); qhpk = so sánh cùng lớp; qhct = QHCT 1/500 (Phong Điền / An Cựu).
+const SOAK_LEVEL = /^(qhpk|qhc10|qhct)$/i.test(String(process.env.SOAK_LEVEL || ''))
   ? String(process.env.SOAK_LEVEL).toLowerCase()
   : 'qhc10';
 const SHOT_DIR = process.env.SHOT_DIR
@@ -29,6 +29,14 @@ const QHPK_WAYPOINTS = [
   { name: 'hue-s', lat: 16.4400, lng: 107.5750, z: 14 },
   { name: 'hue-w', lat: 16.4700, lng: 107.5600, z: 12 },
   { name: 'hue-shot', lat: 16.4637, lng: 107.5905, z: 14 }
+];
+const QHCT_WAYPOINTS = [
+  { name: 'an-cuu', lat: 16.4568, lng: 107.6126, z: 15 },
+  { name: 'phong-dien', lat: 16.5800, lng: 107.3650, z: 14 },
+  { name: 'ha-cang', lat: 16.5850, lng: 107.3580, z: 15 },
+  { name: 'phong-dien-2', lat: 16.5750, lng: 107.3700, z: 14 },
+  { name: 'an-cuu-2', lat: 16.4550, lng: 107.6100, z: 15 },
+  { name: 'an-cuu-shot', lat: 16.4568, lng: 107.6126, z: 15 }
 ];
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -453,7 +461,9 @@ async function panAlongRoute(page, durationMs, onTick) {
   const marks = [];
   const markAt = [60_000, 120_000, 180_000, 300_000].filter((t) => t <= durationMs + 5_000);
   const marked = new Set();
-  const routePts = SOAK_LEVEL === 'qhpk' ? QHPK_WAYPOINTS : WAYPOINTS;
+  const routePts = SOAK_LEVEL === 'qhpk'
+    ? QHPK_WAYPOINTS
+    : (SOAK_LEVEL === 'qhct' ? QHCT_WAYPOINTS : WAYPOINTS);
 
   while (Date.now() - t0 < durationMs) {
     const elapsed = Date.now() - t0;
@@ -598,6 +608,27 @@ try {
       if (box && !box.checked) box.click();
     });
   }
+  if (SOAK_LEVEL === 'qhct') {
+    await page.evaluate(async () => {
+      const box = document.getElementById('chk_qhct');
+      if (box && !box.checked) box.click();
+      const { QHCT_TILE_SCHEMES } = await import('./js/qhpkTiles.js');
+      const { state } = await import('./js/state.js');
+      // Chỉ tick đồ án gần lộ trình An Cựu / Phong Điền — tránh hàng chục ô trống ngoài ranh.
+      const near = (b) => {
+        if (!b || b.length < 4) return false;
+        const [w, s, e, n] = b;
+        const hubs = [[107.6126, 16.4568], [107.365, 16.58]];
+        return hubs.some(([lng, lat]) => lng >= w - 0.02 && lng <= e + 0.02 && lat >= s - 0.02 && lat <= n + 0.02);
+      };
+      state.lotProjects.clear();
+      (QHCT_TILE_SCHEMES || []).forEach((s) => {
+        if (s && s.name && near(s.bbox)) state.lotProjects.add(s.name);
+      });
+      const { refreshQhpkTiles } = await import('./js/mapEngine.js');
+      refreshQhpkTiles();
+    });
+  }
   await bindMap(page);
 
   // Đếm redraw lưới lô PMTiles (kể cả QhpkGrid.redraw override, không chỉ prototype).
@@ -625,11 +656,15 @@ try {
 
   const shotWp = SOAK_LEVEL === 'qhpk'
     ? QHPK_WAYPOINTS.find((w) => w.name === 'hue-shot')
-    : WAYPOINTS.find((w) => w.name === 'phu-loc');
+    : (SOAK_LEVEL === 'qhct'
+      ? QHCT_WAYPOINTS.find((w) => w.name === 'an-cuu-shot')
+      : WAYPOINTS.find((w) => w.name === 'phu-loc'));
   const endWp = SOAK_LEVEL === 'qhpk'
     ? QHPK_WAYPOINTS.find((w) => w.name === 'hue-shot')
-    : WAYPOINTS.find((w) => w.name === 'phu-loc-shot');
-  const shotTag = SOAK_LEVEL === 'qhpk' ? 'hue' : 'phuloc';
+    : (SOAK_LEVEL === 'qhct'
+      ? QHCT_WAYPOINTS.find((w) => w.name === 'an-cuu-shot')
+      : WAYPOINTS.find((w) => w.name === 'phu-loc-shot'));
+  const shotTag = SOAK_LEVEL === 'qhpk' ? 'hue' : (SOAK_LEVEL === 'qhct' ? 'ancuu' : 'phuloc');
 
   await goWaypoint(page, shotWp, { settle: true });
   await page.evaluate(() => {
@@ -702,6 +737,26 @@ try {
       if (box && !box.checked) box.click();
     });
   }
+  if (SOAK_LEVEL === 'qhct') {
+    await page.evaluate(async () => {
+      const box = document.getElementById('chk_qhct');
+      if (box && !box.checked) box.click();
+      const { QHCT_TILE_SCHEMES } = await import('./js/qhpkTiles.js');
+      const { state } = await import('./js/state.js');
+      const near = (b) => {
+        if (!b || b.length < 4) return false;
+        const [w, s, e, n] = b;
+        const hubs = [[107.6126, 16.4568], [107.365, 16.58]];
+        return hubs.some(([lng, lat]) => lng >= w - 0.02 && lng <= e + 0.02 && lat >= s - 0.02 && lat <= n + 0.02);
+      };
+      state.lotProjects.clear();
+      (QHCT_TILE_SCHEMES || []).forEach((sch) => {
+        if (sch && sch.name && near(sch.bbox)) state.lotProjects.add(sch.name);
+      });
+      const { refreshQhpkTiles } = await import('./js/mapEngine.js');
+      refreshQhpkTiles();
+    });
+  }
   await goWaypoint(page, endWp, { settle: true });
   await page.waitForTimeout(800);
   await waitInk(page, 4).catch(() => null);
@@ -735,14 +790,16 @@ try {
   const blankRatio = after.painted > 0 ? after.blank / after.painted : 0;
   // Lỗi gốc: sync redraw mỗi moveend. minInk lúc thrash không dùng (ô mới chưa vẽ).
   const thrashRedraw = redraws >= Math.max(40, Math.floor(route.steps * 0.8));
+  const blankLimit = SOAK_LEVEL === 'qhct' ? 0.75 : 0.45;
+  const inkFloor = SOAK_LEVEL === 'qhct' ? 0.3 : 0.5;
   const settleBroken = (
     after.ink === 0
     || (before.ink >= 3 && after.ink < Math.max(2, Math.floor(before.ink * 0.45)))
-    || (after.painted >= 5 && inkRatio < 0.5)
-    || (after.painted >= 5 && blankRatio >= 0.45)
+    || (after.painted >= 5 && inkRatio < inkFloor)
+    || (after.painted >= 5 && blankRatio >= blankLimit)
   );
-  // QHC: thrash = lỗi. QHPK so sánh: chỉ coi fade khi settleBroken/fadedDuring (redraw có thể cao nhưng tô hồi).
-  const fade = SOAK_LEVEL === 'qhpk'
+  // QHC: thrash = lỗi. QHPK/QHCT so sánh: chỉ coi fade khi settleBroken/fadedDuring (redraw có thể cao nhưng tô hồi).
+  const fade = (SOAK_LEVEL === 'qhpk' || SOAK_LEVEL === 'qhct')
     ? (settleBroken || route.fadedDuring)
     : (thrashRedraw || settleBroken || route.fadedDuring);
 
