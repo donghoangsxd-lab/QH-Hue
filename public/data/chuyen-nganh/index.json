@@ -25813,7 +25813,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 562,
+      "featureCount": 523,
       "fields": [
         "madoituong",
         "malienket",
@@ -25991,7 +25991,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 183,
+      "featureCount": 174,
       "fields": [
         "madoituong",
         "malienket",
@@ -26800,7 +26800,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 686,
+      "featureCount": 630,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -26883,7 +26883,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 134,
+      "featureCount": 131,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -26978,7 +26978,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 219,
+      "featureCount": 201,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -27830,7 +27830,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 369,
+      "featureCount": 332,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -27947,7 +27947,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 214,
+      "featureCount": 197,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -28087,7 +28087,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 191,
+      "featureCount": 157,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -29201,7 +29201,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 256,
+      "featureCount": 238,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -29237,7 +29237,7 @@
       "level": "QHPK",
       "name": "Cầu",
       "geomType": "LineString",
-      "featureCount": 14,
+      "featureCount": 13,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -29318,7 +29318,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 145,
+      "featureCount": 135,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -29407,7 +29407,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 142,
+      "featureCount": 125,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -30442,7 +30442,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 217,
+      "featureCount": 216,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -30523,7 +30523,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 330,
+      "featureCount": 328,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -30612,7 +30612,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 189,
+      "featureCount": 188,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -31564,7 +31564,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 174,
+      "featureCount": 169,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -31734,7 +31734,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 102,
+      "featureCount": 98,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -32527,7 +32527,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 415,
+      "featureCount": 378,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -32608,7 +32608,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 196,
+      "featureCount": 190,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -32697,7 +32697,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 682,
+      "featureCount": 667,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -33648,7 +33648,7 @@
       "level": "QHPK",
       "name": "Bó vĩa",
       "geomType": "LineString",
-      "featureCount": 384,
+      "featureCount": 309,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -33760,7 +33760,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 84,
+      "featureCount": 83,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -33900,7 +33900,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 242,
+      "featureCount": 161,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -34974,7 +34974,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 3161,
+      "featureCount": 2513,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -35091,7 +35091,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 218,
+      "featureCount": 206,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -35231,7 +35231,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 581,
+      "featureCount": 434,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -36179,7 +36179,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 255,
+      "featureCount": 254,
       "fields": [
         "madoituong",
         "malienket",
@@ -36219,7 +36219,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 548,
+      "featureCount": 495,
       "fields": [
         "madoituong",
         "malienket",
@@ -36393,7 +36393,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 157,
+      "featureCount": 152,
       "fields": [
         "madoituong",
         "malienket",
@@ -37214,7 +37214,7 @@
       "level": "QHPK",
       "name": "Cầu(L)",
       "geomType": "LineString",
-      "featureCount": 14,
+      "featureCount": 12,
       "fields": [
         "madoituong",
         "malienket",
@@ -38246,7 +38246,7 @@
       "level": "QHPK",
       "name": "Bó vĩa",
       "geomType": "LineString",
-      "featureCount": 334,
+      "featureCount": 292,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -38279,7 +38279,7 @@
       "level": "QHPK",
       "name": "Cầu giao thông",
       "geomType": "LineString",
-      "featureCount": 64,
+      "featureCount": 55,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -38358,7 +38358,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 156,
+      "featureCount": 150,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -38447,7 +38447,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 187,
+      "featureCount": 165,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -39632,7 +39632,7 @@
       "level": "QHPK",
       "name": "Bó vĩa",
       "geomType": "LineString",
-      "featureCount": 812,
+      "featureCount": 548,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -39665,7 +39665,7 @@
       "level": "QHPK",
       "name": "Cầu",
       "geomType": "LineString",
-      "featureCount": 36,
+      "featureCount": 31,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -39746,7 +39746,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 77,
+      "featureCount": 75,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -39886,7 +39886,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 207,
+      "featureCount": 137,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -41088,7 +41088,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 231,
+      "featureCount": 230,
       "fields": [
         "madoituong",
         "malienket",
@@ -41167,7 +41167,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 172,
+      "featureCount": 168,
       "fields": [
         "madoituong",
         "malienket",
@@ -41256,7 +41256,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 123,
+      "featureCount": 122,
       "fields": [
         "madoituong",
         "malienket",
@@ -42345,7 +42345,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 698,
+      "featureCount": 615,
       "fields": [
         "madoituong",
         "malienket",
@@ -46579,7 +46579,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 168,
+      "featureCount": 163,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -48014,7 +48014,7 @@
       "level": "QHPK",
       "name": "Hiện trạng cầu cống",
       "geomType": "LineString",
-      "featureCount": 156,
+      "featureCount": 152,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -48086,7 +48086,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 14,
+      "featureCount": 13,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -48122,7 +48122,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 1367,
+      "featureCount": 0,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -48203,7 +48203,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 113,
+      "featureCount": 103,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -48394,7 +48394,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 131,
+      "featureCount": 128,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -49806,7 +49806,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 523,
+      "featureCount": 505,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -50012,7 +50012,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 603,
+      "featureCount": 585,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -51109,7 +51109,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 3,
+      "featureCount": 1,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -51196,7 +51196,7 @@
       "level": "QHPK",
       "name": "Bó vĩa",
       "geomType": "LineString",
-      "featureCount": 336,
+      "featureCount": 203,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -51361,7 +51361,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 173,
+      "featureCount": 98,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -52564,7 +52564,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 1003,
+      "featureCount": 805,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -52681,7 +52681,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 121,
+      "featureCount": 113,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -52821,7 +52821,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 539,
+      "featureCount": 366,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -55016,7 +55016,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 174,
+      "featureCount": 158,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -55097,7 +55097,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông ",
       "geomType": "LineString",
-      "featureCount": 109,
+      "featureCount": 89,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -55186,7 +55186,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 123,
+      "featureCount": 107,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -56134,7 +56134,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 238,
+      "featureCount": 217,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -56215,7 +56215,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 85,
+      "featureCount": 77,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -56304,7 +56304,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 193,
+      "featureCount": 179,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -58191,7 +58191,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 5132,
+      "featureCount": 0,
       "fields": [
         "madoituong",
         "malienket",
@@ -60768,7 +60768,7 @@
       "level": "QHPK",
       "name": "Bó vĩa(dạng đường)",
       "geomType": "LineString",
-      "featureCount": 1001,
+      "featureCount": 863,
       "fields": [
         "madoituong",
         "malienket",
@@ -60880,7 +60880,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông(dạng đường)",
       "geomType": "LineString",
-      "featureCount": 121,
+      "featureCount": 116,
       "fields": [
         "madoituong",
         "malienket",
@@ -60969,7 +60969,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ(dạng vùng)",
       "geomType": "Polygon",
-      "featureCount": 354,
+      "featureCount": 269,
       "fields": [
         "madoituong",
         "malienket",
@@ -62360,7 +62360,7 @@
       "level": "QHPK",
       "name": "Bó vĩa(dạng đường)",
       "geomType": "LineString",
-      "featureCount": 411,
+      "featureCount": 322,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -62436,7 +62436,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông(dạng đường)",
       "geomType": "LineString",
-      "featureCount": 116,
+      "featureCount": 100,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -62525,7 +62525,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ(dạng vùng)",
       "geomType": "Polygon",
-      "featureCount": 148,
+      "featureCount": 128,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -63660,7 +63660,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 142,
+      "featureCount": 139,
       "fields": [
         "madoituong",
         "malienket",
@@ -64624,7 +64624,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 6483,
+      "featureCount": 5250,
       "fields": [
         "madoituong",
         "malienket",
@@ -64706,7 +64706,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 137,
+      "featureCount": 120,
       "fields": [
         "madoituong",
         "malienket",
@@ -64801,7 +64801,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 340,
+      "featureCount": 280,
       "fields": [
         "madoituong",
         "malienket",
@@ -65750,7 +65750,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 307,
+      "featureCount": 289,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -65829,7 +65829,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 173,
+      "featureCount": 171,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -65918,7 +65918,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 191,
+      "featureCount": 178,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -67071,7 +67071,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 152,
+      "featureCount": 147,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -67327,7 +67327,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 86,
+      "featureCount": 83,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -68707,7 +68707,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 106,
+      "featureCount": 103,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -68786,7 +68786,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 69,
+      "featureCount": 66,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -68875,7 +68875,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 67,
+      "featureCount": 64,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -69949,7 +69949,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 499,
+      "featureCount": 468,
       "fields": [
         "madoituong",
         "malienket",
@@ -71200,7 +71200,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 16,
+      "featureCount": 14,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -71239,7 +71239,7 @@
       "level": "QHPK",
       "name": "Bó vĩa",
       "geomType": "LineString",
-      "featureCount": 1692,
+      "featureCount": 163,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -71317,7 +71317,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 33,
+      "featureCount": 23,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -71406,7 +71406,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 96,
+      "featureCount": 35,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -72422,7 +72422,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 1365,
+      "featureCount": 1070,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -72628,7 +72628,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 338,
+      "featureCount": 239,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -73920,7 +73920,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 211,
+      "featureCount": 198,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -74007,7 +74007,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 248,
+      "featureCount": 245,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -74088,7 +74088,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 65,
+      "featureCount": 63,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -74228,7 +74228,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 187,
+      "featureCount": 163,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -75680,7 +75680,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 9109,
+      "featureCount": 444,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -75716,7 +75716,7 @@
       "level": "QHPK",
       "name": "Cầu",
       "geomType": "LineString",
-      "featureCount": 48,
+      "featureCount": 43,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -75797,7 +75797,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 99,
+      "featureCount": 74,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -75848,7 +75848,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường sắt",
       "geomType": "LineString",
-      "featureCount": 4,
+      "featureCount": 3,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -75937,7 +75937,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 523,
+      "featureCount": 203,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77391,7 +77391,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 23,
+      "featureCount": 21,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77478,7 +77478,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 2046,
+      "featureCount": 1250,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77514,7 +77514,7 @@
       "level": "QHPK",
       "name": "Cầu",
       "geomType": "LineString",
-      "featureCount": 16,
+      "featureCount": 14,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77595,7 +77595,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 154,
+      "featureCount": 121,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77646,7 +77646,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường sắt",
       "geomType": "LineString",
-      "featureCount": 4,
+      "featureCount": 3,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -77735,7 +77735,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 594,
+      "featureCount": 422,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79060,7 +79060,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 417,
+      "featureCount": 403,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79110,7 +79110,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mạng lưới giao thông đường sắt",
       "geomType": "LineString",
-      "featureCount": 1,
+      "featureCount": 0,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79160,7 +79160,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 622,
+      "featureCount": 293,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79196,7 +79196,7 @@
       "level": "QHPK",
       "name": "Cầu",
       "geomType": "LineString",
-      "featureCount": 95,
+      "featureCount": 94,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79277,7 +79277,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 93,
+      "featureCount": 76,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79328,7 +79328,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường sắt",
       "geomType": "LineString",
-      "featureCount": 3,
+      "featureCount": 2,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -79468,7 +79468,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 312,
+      "featureCount": 172,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -91666,7 +91666,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 543,
+      "featureCount": 537,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -91747,7 +91747,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông đường bộ",
       "geomType": "LineString",
-      "featureCount": 322,
+      "featureCount": 315,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -91836,7 +91836,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 298,
+      "featureCount": 293,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -95169,7 +95169,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 1992,
+      "featureCount": 1934,
       "fields": [
         "madoituong",
         "malienket",
@@ -95300,7 +95300,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 951,
+      "featureCount": 910,
       "fields": [
         "madoituong",
         "malienket",

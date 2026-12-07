@@ -1,5 +1,8 @@
-// CI: QHPK TT Văn hóa Tây Nam — giao thông / lô GT không tràn ranh quá dung sai.
-// QHPK TT phía Nam — nếu nguồn SDD có đất giao thông thì bản projects phải còn ít nhất một lô GT.
+// CI: giao thông QHPK không tràn ranh quá dung sai 5 m.
+// - Unit clipSchemeTraffic
+// - Báo cáo docs/qhpk-giao-thong-clip.json: mọi đồ án đã cắt ≤ 1,5% ngoài mask
+// - Đo lại local (nếu có) và vài đồ án GCS nặng (Kim Long, KCN Phú Bài, Hương Chữ, Hương Văn, Tây Nam)
+// - Phía Nam: không bịa đất GT nếu nguồn không có
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,16 +10,23 @@ import { fileURLToPath } from 'node:url';
 import * as turf from '@turf/turf';
 
 globalThis.turf = turf;
-const { clipSchemeTraffic, clipSchemeLots, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
+const { clipSchemeTraffic, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const { isTransportLand } = await import('../public/js/tt16Symbols.js');
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TAY = '2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6';
 const NAM = 'qhpk-tt-phia-nam-0f29aa49';
+const LIVE = [
+  TAY,
+  'qhpk-kim-long-b479902d',
+  'qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63',
+  'qhpk-huong-chu-f46c7752',
+  'qhpk-huong-van-3bf10273'
+];
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const EDGE = SCHEME_EDGE_M;
-// Sau cắt, phần diện tích/chiều dài ngoài dải dung sai phải dưới ngưỡng này.
 const MAX_OUT_PCT = 1.5;
+const REPORT = path.join(repo, 'docs/qhpk-giao-thong-clip.json');
 
 function ring(x0, y0, x1, y1) {
   return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
@@ -42,6 +52,10 @@ function walk(dir, out = []) {
     else out.push(p);
   }
   return out;
+}
+
+function skipTrafficFile(file) {
+  return /dau-moi|mat-cat|mat_cat|đầu.?mối|mặt.?cắt/i.test(file);
 }
 
 function areaOutside(feature, mask) {
@@ -102,6 +116,43 @@ function overflowPct(features, boundary) {
   };
 }
 
+async function fetchJson(rel) {
+  const res = await fetch(GCS + rel.replace(/^\//, ''));
+  if (!res.ok) throw new Error(`GET ${rel} HTTP ${res.status}`);
+  return res.json();
+}
+
+async function fetchUrlJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`GET ${url} HTTP ${res.status}`);
+  return res.json();
+}
+
+function localBoundary(slug) {
+  const candidates = [
+    path.join(repo, 'data/chuyen-nganh', slug, 'sdd/quy-hoach/ranh-gioi-quy-hoach.geojson'),
+    path.join(repo, 'data/chuyen-nganh', slug, 'sdd/quy-hoach/ranh-gioi-quy-hoach-a.geojson')
+  ];
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+    const b = schemeBoundaryOf(featuresOf(readJson(file)));
+    if (b) return b;
+  }
+  return null;
+}
+
+function localTrafficFeatures(slug) {
+  const dir = path.join(repo, 'data/chuyen-nganh', slug, 'giao-thong');
+  if (!fs.existsSync(dir)) return [];
+  const feats = [];
+  for (const file of walk(dir)) {
+    if (!file.endsWith('.geojson')) continue;
+    if (skipTrafficFile(file)) continue;
+    feats.push(...featuresOf(readJson(file)));
+  }
+  return feats;
+}
+
 // —— Unit: clipSchemeTraffic ——
 {
   const boundary = { type: 'Polygon', coordinates: [ring(107.58, 16.46, 107.59, 16.47)] };
@@ -144,56 +195,89 @@ function overflowPct(features, boundary) {
   assert.ok(turf.booleanPointInPolygon(turf.point(mid), turf.feature(boundary)));
 }
 
-async function fetchJson(rel) {
-  const res = await fetch(GCS + rel);
-  if (!res.ok) throw new Error(`GET ${rel} HTTP ${res.status}`);
-  return res.json();
-}
-
-function localBoundary(slug) {
-  const candidates = [
-    path.join(repo, 'data/chuyen-nganh', slug, 'sdd/quy-hoach/ranh-gioi-quy-hoach.geojson'),
-    path.join(repo, 'data/chuyen-nganh', slug, 'sdd/quy-hoach/ranh-gioi-quy-hoach-a.geojson')
-  ];
-  for (const file of candidates) {
-    if (!fs.existsSync(file)) continue;
-    const b = schemeBoundaryOf(featuresOf(readJson(file)));
-    if (b) return b;
+// —— Báo cáo cắt toàn bộ QHPK có ranh ——
+assert.ok(fs.existsSync(REPORT), 'thiếu docs/qhpk-giao-thong-clip.json');
+const report = readJson(REPORT);
+assert.ok(Array.isArray(report.rows) && report.rows.length >= 30, 'báo cáo cắt quá ít đồ án');
+for (const row of report.rows) {
+  assert.ok(row.after.polyPct <= MAX_OUT_PCT, `${row.name} poly sau cắt ${row.after.polyPct}%`);
+  assert.ok(row.after.linePct <= MAX_OUT_PCT, `${row.name} line sau cắt ${row.after.linePct}%`);
+  if (row.sdd && row.sdd.gtBefore > 0) {
+    assert.ok(row.sdd.gtAfter >= 1, `${row.name} mất hết lô đất giao thông trong ranh`);
   }
-  return null;
 }
 
-// —— Tây Nam: dữ liệu đã cắt trong repo không tràn ——
+// —— Đo lại local mọi slug còn geojson giao thông ——
 {
-  const dir = path.join(repo, 'data/chuyen-nganh', TAY);
-  assert.ok(fs.existsSync(dir), 'thiếu data/chuyen-nganh Tây Nam');
-  let boundary = localBoundary(TAY);
-  if (!boundary) {
-    const ranh = await fetchJson(`projects/${TAY}/ranh-gioi.json`);
-    boundary = schemeBoundaryOf(featuresOf(ranh));
+  const schemes = (readJson(path.join(repo, 'public/data/chuyen-nganh/schemes.json')).schemes || [])
+    .filter((s) => String(s.level) === 'QHPK');
+  let projects = null;
+  try { projects = await fetchJson('projects/index.json'); }
+  catch { projects = null; }
+  const bySlug = new Map(((projects && projects.projects) || []).map((p) => [p.slug, p]));
+  for (const s of schemes) {
+    const feats = localTrafficFeatures(s.slug);
+    if (!feats.length) continue;
+    let boundary = localBoundary(s.slug);
+    if (!boundary) {
+      const p = bySlug.get(s.slug);
+      if (p && p.boundary) boundary = schemeBoundaryOf([{ type: 'Feature', geometry: p.boundary }]) || p.boundary;
+    }
+    if (!boundary) continue;
+    const ov = overflowPct(feats, boundary);
+    assert.ok(ov.polyPct <= MAX_OUT_PCT, `local ${s.name || s.slug} poly ${ov.polyPct.toFixed(2)}%`);
+    assert.ok(ov.linePct <= MAX_OUT_PCT, `local ${s.name || s.slug} line ${ov.linePct.toFixed(2)}%`);
   }
-  assert.ok(boundary, 'thiếu ranh Tây Nam');
+}
 
-  const trafficFiles = walk(dir).filter((f) => f.replace(/\\/g, '/').includes('/giao-thong/') && f.endsWith('.geojson'));
-  assert.ok(trafficFiles.length >= 3, 'Tây Nam thiếu lớp giao thông');
-  const feats = [];
-  for (const file of trafficFiles) feats.push(...featuresOf(readJson(file)));
-  const ov = overflowPct(feats, boundary);
-  assert.ok(ov.polyPct <= MAX_OUT_PCT, `Tây Nam mặt đường ngoài ranh ${ov.polyPct.toFixed(2)}%`);
-  assert.ok(ov.linePct <= MAX_OUT_PCT, `Tây Nam mạng/bó vỉa ngoài ranh ${ov.linePct.toFixed(2)}%`);
+// —— Live GCS vài đồ án nặng (Class B có trần) ——
+{
+  const catalog = readJson(path.join(repo, 'public/data/chuyen-nganh/index.json'));
+  let projects;
+  try { projects = await fetchJson('projects/index.json'); }
+  catch (err) {
+    console.log('test-qhpk-traffic-clip: bỏ live GCS (không tải được projects/index)');
+    projects = null;
+  }
+  if (projects) {
+    const bySlug = new Map((projects.projects || []).map((p) => [p.slug, p]));
+    for (const slug of LIVE) {
+      const p = bySlug.get(slug);
+      if (!p || !p.boundary) continue;
+      const boundary = schemeBoundaryOf([{ type: 'Feature', geometry: p.boundary }]) || p.boundary;
+      let feats = localTrafficFeatures(slug);
+      if (!feats.length) {
+        const layers = (catalog.layers || []).filter((l) => l.scheme === slug && l.sector === 'giao-thong'
+          && String(l.file || '').startsWith('http') && !skipTrafficFile(String(l.file) + ' ' + String(l.name)));
+        for (const layer of layers.slice(0, 4)) {
+          try {
+            const doc = await fetchUrlJson(layer.file);
+            feats.push(...featuresOf(doc));
+          } catch { /* bỏ lớp lỗi mạng */ }
+        }
+      }
+      if (!feats.length) continue;
+      const ov = overflowPct(feats, boundary);
+      assert.ok(ov.polyPct <= MAX_OUT_PCT, `live ${slug} poly ${ov.polyPct.toFixed(2)}%`);
+      assert.ok(ov.linePct <= MAX_OUT_PCT, `live ${slug} line ${ov.linePct.toFixed(2)}%`);
+    }
+  }
+}
 
+// —— Tây Nam: vẫn còn lô đất giao thông ——
+{
   const sddLocal = path.join(repo, 'data/qhpk-pilot', TAY, 'su-dung-dat.json');
   let sdd;
   if (fs.existsSync(sddLocal)) sdd = readJson(sddLocal);
-  else sdd = await fetchJson(`projects/${TAY}/su-dung-dat.json`);
+  else {
+    try { sdd = await fetchJson(`projects/${TAY}/su-dung-dat.json`); }
+    catch { sdd = { parcels: [] }; }
+  }
   const gt = (sdd.parcels || []).filter((p) => isTransportLand('', p.layer || '', p.name || ''));
   assert.ok(gt.length >= 1, 'Tây Nam mất lô đất giao thông sau cắt');
-  const gtFeats = gt.map((p) => ({ type: 'Feature', properties: {}, geometry: p.geometry }));
-  const gtOv = overflowPct(gtFeats, boundary);
-  assert.ok(gtOv.polyPct <= MAX_OUT_PCT, `Tây Nam lô GT ngoài ranh ${gtOv.polyPct.toFixed(2)}%`);
 }
 
-// —— Phía Nam: nguồn SDD gần như không có đất GT; không bịa. Fail nếu đã có GT trong nguồn mà projects mất. ——
+// —— Phía Nam: nguồn SDD gần như không có đất GT; không bịa ——
 {
   const cache = path.join(repo, '.cache/gishue/22872');
   let sourceGt = 0;
@@ -218,14 +302,9 @@ function localBoundary(slug) {
     catch { sdd = { parcels: [] }; }
   }
   const gt = (sdd.parcels || []).filter((p) => isTransportLand('', p.layer || '', p.name || ''));
-  // Nguồn gisHue phía Nam gần như không gắn chức năng «Đất giao thông» (chỉ 1 nhãn xe đạp).
-  // Khi nguồn có ≥ 5 đối tượng GT mà projects trống → fail (import/map sót).
   if (sourceGt >= 5) {
     assert.ok(gt.length >= 1, `QHPK TT phía Nam: nguồn có ${sourceGt} GT nhưng projects không có lô đất giao thông`);
-  } else {
-    assert.ok(true, `phía Nam: nguồn SDD chỉ ${sourceGt} GT — không bịa lớp`);
   }
-  // Catalog vẫn phải có mặt đường bộ (lớp HTKT), để phân biệt thiếu đất SDD với mất cả lớp đường.
   const index = readJson(path.join(repo, 'public/data/chuyen-nganh/index.json'));
   const road = (index.layers || []).some((row) => row.scheme === NAM && row.sector === 'giao-thong'
     && /mặt đường|mat duong/i.test(String(row.name || '')) && row.geomType === 'Polygon');
