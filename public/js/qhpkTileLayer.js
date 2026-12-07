@@ -715,7 +715,8 @@ const QhpkGrid = L.GridLayer.extend({
     const wrap = document.createElement('div');
     wrap.style.opacity = '1';
     const size = this.getTileSize().x;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Canvas theo đúng zoom bản đồ (không maxNativeZoom): z>16 vẽ lại từ vector cha z16.
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     const m = this._map;
     const mapZ0 = m?.getZoom?.() ?? coords.z;
     const fill = tileCanvas(size, dpr, 'qhpk-tile-fill');
@@ -764,6 +765,19 @@ const QhpkGrid = L.GridLayer.extend({
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Clip ô con khi overzoom (z>16): vector cha z16 có thể tràn ngoài canvas 256px.
+      if (src.dz > 0) {
+        fillCtx.save();
+        fillCtx.beginPath();
+        fillCtx.rect(0, 0, size, size);
+        fillCtx.clip();
+        if (strokeCtx) {
+          strokeCtx.save();
+          strokeCtx.beginPath();
+          strokeCtx.rect(0, 0, size, size);
+          strokeCtx.clip();
+        }
+      }
       // Buffer tô đặc (alpha 1): lô chồng giai đoạn/đồ án đè nhau, không cộng alpha theo ô.
       const off = document.createElement('canvas');
       off.width = size * dpr;
@@ -771,6 +785,11 @@ const QhpkGrid = L.GridLayer.extend({
       const offCtx = off.getContext('2d');
       if (!offCtx) { finish(new Error('canvas context lost')); return; }
       offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (src.dz > 0) {
+        offCtx.beginPath();
+        offCtx.rect(0, 0, size, size);
+        offCtx.clip();
+      }
       let i = 0;
       let openSlug = '';
       const marked = new Set();
@@ -800,6 +819,10 @@ const QhpkGrid = L.GridLayer.extend({
         fillCtx.drawImage(off, 0, 0);
         fillCtx.globalAlpha = 1;
         fillCtx.restore();
+        if (src.dz > 0) {
+          fillCtx.restore();
+          if (strokeCtx) strokeCtx.restore();
+        }
         off.width = 0;
         off.height = 0;
         if (list.length) wrap.dataset.qhInk = '1';
@@ -954,7 +977,7 @@ function partsOfLot(layer, id, slug) {
 
 function paintHoverBody(m, canvas, hit) {
   const size = m.getSize();
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = Math.max(1, Math.round(size.x * dpr));
   const h = Math.max(1, Math.round(size.y * dpr));
   if (canvas.width !== w || canvas.height !== h) {
@@ -1299,7 +1322,7 @@ function syncMap(m, schemes) {
       pane: PANE,
       minZoom: QHPK_TILE_MIN_Z,
       maxZoom: MAP_MAX_ZOOM,
-      maxNativeZoom: QHPK_TILE_MAX_Z,
+      // Không maxNativeZoom: mỗi mức tới MAP_MAX_ZOOM có canvas riêng; dữ liệu vector vẫn z≤16 (sourceOf).
       updateWhenZooming: false,
       keepBuffer: 0,
       schemes: want,
