@@ -45,8 +45,8 @@
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
-      "text": "QHPK: đường giao thông không còn tô nhầm y tế/thương mại; sông suối và mặt nước không tô nhầm cây xanh hay TMDV — ưu tiên tên lớp GIS trước ký hiệu lô lệch.",
-      "updated": "2026-12-07T19:00:00+07:00",
+      "text": "QHPK/QHCT: tên lớp GIS thắng mã lô lệch — giao thông/mặt nước không tô nhầm; đào tạo–NC và giáo dục (GD) tách nhãn, popup thửa khớp hatch TT16.",
+      "updated": "2026-12-07T22:15:00+07:00",
       "priority": 7
     },
     {
