@@ -3,7 +3,7 @@
 // Khớp tên cache trong sw.js. Đổi số này thì cache vỏ trang và tile cũ bị bỏ.
 export const GBA_V = '20261026';
 // Đối chiếu query trên index.html. Đổi khi muốn cắt URL cũ của app.js / style.css.
-export const SHELL_V = '20261207f';
+export const SHELL_V = '20261207g';
 export function withAssetVersion(href, base) {
   const root = base || (typeof document !== 'undefined' ? document.baseURI : 'https://local.invalid/');
   const u = new URL(href, root);
