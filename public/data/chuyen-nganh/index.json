@@ -43295,7 +43295,7 @@
       "level": "QHPK",
       "name": "Hiện trạng mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 9,
+      "featureCount": 4,
       "fields": [
         "madoituong",
         "malienket",
@@ -43328,7 +43328,7 @@
       "level": "QHPK",
       "name": "Mặt đường bộ",
       "geomType": "Polygon",
-      "featureCount": 54,
+      "featureCount": 38,
       "fields": [
         "madoituong",
         "malienket",
@@ -43364,7 +43364,7 @@
       "level": "QHPK",
       "name": "Bó vỉa",
       "geomType": "LineString",
-      "featureCount": 136,
+      "featureCount": 111,
       "fields": [
         "madoituong",
         "malienket",
@@ -43441,7 +43441,7 @@
       "level": "QHPK",
       "name": "Mạng lưới giao thông",
       "geomType": "LineString",
-      "featureCount": 64,
+      "featureCount": 47,
       "fields": [
         "madoituong",
         "malienket",

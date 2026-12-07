@@ -41,7 +41,7 @@ assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles'));
 
 const mid = pickWhatsNew(items, Date.parse('2026-12-03T00:00:00+07:00'));
 assert.equal(mid.mode, 'new');
-assert.deepEqual(mid.shown.map((it) => it.id), ['propose-compact', 'qhc10-pmtiles', 'qhpk-overlap', 'traffic-wash', 'qhpk-lots']);
+assert.deepEqual(mid.shown.map((it) => it.id), ['qhpk-traffic-clip', 'propose-compact', 'qhc10-pmtiles', 'qhpk-overlap', 'traffic-wash']);
 assert.equal(mid.more, items.length - 5);
 
 assert.equal(hasUnread(items, seenAfterNewest), false);

@@ -1,6 +1,6 @@
 // Sinh bởi scripts/build-qhpk-pmtiles.mjs. Đồ án không có ở đây vẫn vẽ GeoJSON.
 export const QHPK_TILE_INDEX = [
-  {"slug":"2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6","name":"QHPK TT Văn hóa Tây Nam","bbox":[107.58481,16.43918,107.60622,16.45875]},
+  {"slug":"2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6","name":"QHPK TT Văn hóa Tây Nam","bbox":[107.58625,16.43983,107.60379,16.45404]},
   {"slug":"qhct-dan-nam-giao-va-vung-phu-can-a07164ce","name":"QHCT (1/2000) Đàn Nam Giao","bbox":[107.57547,16.42794,107.59386,16.44891]},
   {"slug":"qhct-khu-do-thi-chan-may-cfa632bd","name":"QHCT (1/2000) Đô thị Chân Mây (2012)","bbox":[107.9147,16.24403,107.99104,16.31885]},
   {"slug":"qhct-lang-co-va-lang-chai-87aa3c2b","name":"QHCT (1/2000) thị trấn Lăng Cô","bbox":[108.06959,16.22333,108.09174,16.25236]},

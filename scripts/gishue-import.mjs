@@ -34,7 +34,7 @@ process.emit = (event, warning, ...rest) => {
   return emit(event, warning, ...rest);
 };
 const { vn2000ToWgs84, CRS_PRESETS } = await import('../public/js/cadImport.js');
-const { clipSchemeLots, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
+const { clipSchemeLots, clipSchemeTraffic, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const { CANBO_UNITS } = await import('../public/js/canBoUnits.js');
 
 function strip(s) {
@@ -1168,15 +1168,23 @@ async function importMap(transport, mapid, dry, noGcs = false) {
     let cat = 0;
     let giu = features.length;
     let clip = null;
-    if (landUseName(item.layer.ten) && item.layer.kind === 'polygon' && boundary) {
+    const sector = classifySector(item.layer.ten);
+    if (boundary && landUseName(item.layer.ten) && item.layer.kind === 'polygon') {
       const cut = clipSchemeLots(features, boundary);
       features = cut.features;
       bo = cut.counts ? cut.counts.bo : 0;
       cat = cut.counts ? cut.counts.cat : 0;
       giu = cut.counts ? cut.counts.giu : features.length;
       clip = { bo, cat, giu };
+    } else if (boundary && sector === 'giao-thong') {
+      // Cắt HTKT giao thông theo ranh (điểm/đường/vùng), cùng dung sai 5 m với lô SDD.
+      const cut = clipSchemeTraffic(features, boundary);
+      features = cut.features;
+      bo = cut.counts ? cut.counts.bo : 0;
+      cat = cut.counts ? cut.counts.cat : 0;
+      giu = cut.counts ? cut.counts.giu : features.length;
+      clip = { bo, cat, giu };
     }
-    const sector = classifySector(item.layer.ten);
     if (!sector) warnings.push(`${item.layer.ten}: chưa xếp được ngành`);
     const status = planStatus(item.layer.ten, item.layer.nhom);
     summary.push({

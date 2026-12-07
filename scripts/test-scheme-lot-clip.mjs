@@ -3,7 +3,7 @@ import * as turf from '@turf/turf';
 import { createRequire } from 'node:module';
 
 globalThis.turf = turf;
-const { clipSchemeLots, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
+const { clipSchemeLots, clipSchemeTraffic, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const require = createRequire(import.meta.url);
 const { stageSpec, applyLotKeep } = require('../services/reviewPublish.js');
 
@@ -73,5 +73,14 @@ const emptyOk = stageSpec({
 });
 assert.equal(emptyOk.features.length, 0);
 assert.equal(emptyOk.lotReview.length, 1);
+
+const farLine = {
+  type: 'Feature',
+  properties: { nhan: 'duong-ngoai' },
+  geometry: { type: 'LineString', coordinates: [[107.592, 16.465], [107.594, 16.465]] }
+};
+const traffic = clipSchemeTraffic([farLine, inside], boundary);
+assert.equal(traffic.counts.bo >= 1, true);
+assert.ok(!traffic.features.some((f) => f.properties.nhan === 'duong-ngoai'));
 
 console.log('scheme lot clip ok', clip.counts);
