@@ -603,6 +603,25 @@ const LOOSE_HATCH_KEYS = new Set(['O-NO', 'CC-DV', 'QP', 'HTK']);
 
 // Ô lặp: w × h (pt); segs [x0,y0,x1,y1,…]; dots [x,y,…]; round: đầu nét tròn (hoa văn chấm); dotR: bán kính chấm (pt);
 // scale: tỷ lệ hatch so với Phụ lục (mặc định 1)
+/** Xoay ô 90° (đổi trục x↔y) khi trích PDF bị ngang so với mẫu TT16. */
+function transposeTile(t) {
+  const segs = t.segs || [];
+  const out = [];
+  for (let i = 0; i + 3 < segs.length; i += 4) {
+    out.push(segs[i + 1], segs[i], segs[i + 3], segs[i + 2]);
+  }
+  const dots = t.dots || [];
+  const dout = [];
+  for (let i = 0; i + 1 < dots.length; i += 2) dout.push(dots[i + 1], dots[i]);
+  return {
+    ...t,
+    w: t.h,
+    h: t.w,
+    segs: out,
+    dots: dout.length ? dout : dots
+  };
+}
+
 const TILES = {
   Yte: { w: 5.91, h: 5.88, scale: DENSE_SCALE * NN_DENSE_SCALE,
     segs: [0,4.86,3.38,4.86,5.06,4.86,5.91,4.86,5.06,4.86,5.06,0.54] },
@@ -655,8 +674,9 @@ const TILES = {
   // Mặt nước ven biển không lặp trong ô Phụ lục: lấy trọn bề ngang ô
   C_DVO: { w: 2.12, h: 2.12,
     segs: [0.44,2.12,0.44,0] },
-  C_HH: { w: 14.18, h: 14.16,
-    segs: [10.7,0.44,10.26,0,11.54,0.44,11.13,0,12.5,0.44,12.06,0,0,2.12,14.18,2.12,3.62,7.52,0.02,3.92,4.46,7.52,0.98,3.92,5.42,7.52,1.82,3.92,0,5.72,14.18,5.72,0,9.2,14.18,9.2,10.26,14.16,7.1,11,11.11,14.16,8.06,11,12.06,14.16,8.9,11,0,12.8,14.18,12.8] },
+  // Mục 04 PL1: hỗn hợp = nét dọc. Bản trích PDF Mục 02 bị ngang → transpose 90°.
+  C_HH: transposeTile({ w: 14.18, h: 14.16,
+    segs: [10.7,0.44,10.26,0,11.54,0.44,11.13,0,12.5,0.44,12.06,0,0,2.12,14.18,2.12,3.62,7.52,0.02,3.92,4.46,7.52,0.98,3.92,5.42,7.52,1.82,3.92,0,5.72,14.18,5.72,0,9.2,14.18,9.2,10.26,14.16,7.1,11,11.11,14.16,8.06,11,12.06,14.16,8.9,11,0,12.8,14.18,12.8] }),
   C_DVCC: { w: 3.54, h: 7.1,
     segs: [1.46,7.1,1.46,0,0,2.48,3.54,2.48,0,6.08,3.54,6.08] },
   C_CQDT: { w: 8.86, h: 6.64,
@@ -740,25 +760,6 @@ function parseHexRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function rgbHex(rgb) {
-  const b = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
-  return `#${b(rgb[0])}${b(rgb[1])}${b(rgb[2])}`;
-}
-
-function srgbLum(rgb) {
-  const f = (c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
-}
-
-export function contrastRatioRgb(a, b) {
-  const hi = Math.max(srgbLum(a), srgbLum(b));
-  const lo = Math.min(srgbLum(a), srgbLum(b));
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 /** Màu nét hoa văn chuẩn TT16 (hatchColor riêng nếu có; không tự đổi tông). */
 export function tt16HatchColor(key) {
   const s = key && TT16_STYLES[key];
@@ -766,27 +767,16 @@ export function tt16HatchColor(key) {
   return s.hatchColor || s.color || null;
 }
 
-/** Màu nền tô chuẩn TT16 (fillColor riêng nếu có). */
+/**
+ * Màu nền tô. Mẫu TT16 Mục 04 PL1 (QHPK): ký hiệu có hoa văn = nền trắng + nét màu.
+ * Chỉ dùng fillColor tường minh khi khác trắng; không đoán nền màu nếu thiếu mẫu.
+ */
 export function tt16FillColor(key) {
   const s = key && TT16_STYLES[key];
   if (!s) return null;
-  return s.fillColor || s.color || null;
-}
-
-/** Giữ API cũ: trả đúng màu nét TT16, không làm sáng/sẫm. */
-export function hatchInkHex(hexOrKey) {
-  if (TT16_STYLES[hexOrKey]) return tt16HatchColor(hexOrKey);
-  const rgb = parseHexRgb(hexOrKey);
-  return rgb ? rgbHex(rgb) : null;
-}
-
-/** Halo mảnh bán trong suốt đối lập nét (không thay màu nét). */
-export function hatchHaloRgba(inkHex, alpha = 0.35) {
-  const rgb = parseHexRgb(inkHex);
-  if (!rgb) return `rgba(255,255,255,${alpha})`;
-  return srgbLum(rgb) > 0.45
-    ? `rgba(20,20,20,${alpha})`
-    : `rgba(255,255,255,${alpha})`;
+  if (s.fillColor) return s.fillColor;
+  if (s.pattern) return '#ffffff';
+  return s.color || null;
 }
 
 // Viền sáng hơn màu tô, giữ hue/saturation. Màu đã sáng chỉ nhích nhẹ để không hòa vào nền nhạt.
@@ -959,20 +949,11 @@ function tileFor(key, wash = false, { legend = false, kind = null } = {}) {
       c.clearRect(0, 0, cv.width, cv.height);
     }
     c.scale((w * r) / t.w, (h * r) / t.h);
-    // Nét đúng màu TT16 (opacity 1). Halo ≤ 0.5 CSS px, alpha thấp — không đổi tông nét.
-    const width = hatchLineWidth(k, w, t);
-    const cssToUser = (px) => (px * t.w) / Math.max(w, 1);
-    // Halo ≤ 0,5 CSS px, alpha thấp — chỉ viền mờ, không át màu nét TT16.
-    const haloExtra = printHatchScale === 1 ? cssToUser(0.35) : 0;
+    // Nét đúng màu TT16, opacity 1. Không halo / không đổi tông.
     c.lineCap = t.round ? 'round' : 'butt';
     c.lineJoin = 'round';
-    if (haloExtra > 0) {
-      c.strokeStyle = c.fillStyle = hatchHaloRgba(inkHex, 0.22);
-      c.lineWidth = width + haloExtra * 2;
-      drawTile(c, t, k, haloExtra);
-    }
     c.strokeStyle = c.fillStyle = inkHex;
-    c.lineWidth = width;
+    c.lineWidth = hatchLineWidth(k, w, t);
     drawTile(c, t, k, 0);
     tile = { canvas: cv, w, h, r, pattern: null, mode, inkHex, fillHex };
   }
@@ -1011,7 +992,7 @@ export function hatchColorAudit(keys = null) {
     const standard = tt16HatchColor(key);
     const fill = tt16FillColor(key);
     const tile = typeof document !== 'undefined' ? tileFor(key, false, { kind: 'hatch' }) : null;
-    const drawn = (tile && tile.inkHex) || hatchInkHex(key) || standard;
+    const drawn = (tile && tile.inkHex) || standard;
     const stdRgb = parseHexRgb(standard);
     const drawnRgb = parseHexRgb(drawn);
     let delta = 0;
@@ -1035,10 +1016,62 @@ export function hatchColorAudit(keys = null) {
   });
 }
 
-/** Giữ tên cũ: kiểm tra màu nét; không còn đổi tông để «tăng tương phản». */
-export function measureHatchContrast(key) {
-  const [row] = hatchColorAudit([key]);
-  return row || null;
+/** Tổng độ dài nét ngang / dọc / chéo trong ô pattern (để kiểm hướng). */
+export function patternAxisLengths(patternKey) {
+  const t = TILES[patternKey];
+  if (!t || !t.segs) return { h: 0, v: 0, d: 0 };
+  let h = 0;
+  let v = 0;
+  let d = 0;
+  const segs = t.segs;
+  for (let i = 0; i + 3 < segs.length; i += 4) {
+    const dx = Math.abs(segs[i + 2] - segs[i]);
+    const dy = Math.abs(segs[i + 3] - segs[i + 1]);
+    const len = Math.hypot(dx, dy);
+    if (dx < 1e-6 && dy > 1e-6) v += len;
+    else if (dy < 1e-6 && dx > 1e-6) h += len;
+    else d += len;
+  }
+  return { h, v, d };
+}
+
+export function patternDominantAxis(patternKey) {
+  const { h, v, d } = patternAxisLengths(patternKey);
+  const m = Math.max(h, v, d);
+  if (m < 1e-6) return 'none';
+  if (v >= h && v >= d) return 'v';
+  if (h >= v && h >= d) return 'h';
+  return 'd';
+}
+
+/**
+ * Hướng kỳ vọng theo mẫu TT16 Mục 04 PL1 (ảnh Phụ lục 1) + ô vector đã đối chiếu.
+ * Chỉ các mã đã có mẫu trong repo / ảnh xác nhận; không đoán.
+ */
+export const TT16_PATTERN_AXIS = {
+  Nhomnhao: 'v', // Mục 04: Nhóm nhà ở — nét dọc
+  C_HH: 'v', // Mục 04: Hỗn hợp — nét dọc (đã transpose từ bản trích ngang)
+  Honhop: 'v', // QHCT hỗn hợp / chung cư — vSlashes dọc
+  C_DVO: 'v', // Mục 02 đơn vị ở — nét dọc
+  Langxom: 'd', // Mục 04: làng xóm — chéo
+  C_DCNT: 'd', // điểm dân cư NT — chéo
+  DVCC: 'mixed', // lưới dọc+ngang
+  C_DVCC: 'mixed'
+};
+
+export function patternAxisAudit(keys = null) {
+  const list = keys || Object.keys(TT16_PATTERN_AXIS);
+  return list.map((patternKey) => {
+    const expect = TT16_PATTERN_AXIS[patternKey];
+    const got = patternDominantAxis(patternKey);
+    const lengths = patternAxisLengths(patternKey);
+    let ok = true;
+    if (expect === 'mixed') ok = lengths.h > 0 && lengths.v > 0;
+    else if (expect === 'v') ok = got === 'v' || (lengths.v > lengths.h * 1.5);
+    else if (expect === 'h') ok = got === 'h' || (lengths.h > lengths.v * 1.5);
+    else if (expect === 'd') ok = got === 'd' || (lengths.d >= lengths.h && lengths.d >= lengths.v);
+    return { patternKey, expect, got, lengths, ok };
+  });
 }
 
 export function symbolHatchOpacity(key) {
@@ -1095,11 +1128,13 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
   const fill = tone || (s && s.color) || '#94a3b8';
   if (isTransportLand(key, layer, name)) return roadLotStyle(s ? s.color : fill);
   const wash = trafficWashOn();
-  // Nền = màu đặc (chịu slider). Hatch = pattern nét riêng (không nhân slider).
+  // Có hoa văn (phóng sát): nền trắng + nét màu + viền màu (Mục 04 PL1).
+  // Thu nhỏ: tô đặc màu ký hiệu (không hoa văn).
   const hatch = detailed && s ? hatchPatternFor(key, wash) : null;
-  const paint = s ? (tt16FillColor(key) || s.color) : fill;
+  const ink = s ? (tt16HatchColor(key) || s.color) : fill;
+  const paint = hatch ? (tt16FillColor(key) || '#ffffff') : ink;
   const light = approved && thinLightOutline(key);
-  const stroke = !approved ? '#f87171' : (light ? lightenTone(paint) : paint);
+  const stroke = !approved ? '#f87171' : (light ? lightenTone(ink) : ink);
   return {
     color: wash ? mixWhite(stroke) : stroke,
     opacity: 0.95,

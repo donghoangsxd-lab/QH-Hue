@@ -1,4 +1,4 @@
-// Bảng màu hoa văn TT16: nét đang vẽ phải khớp màu chuẩn (không tự làm sáng).
+// Bảng màu + hướng hoa văn TT16: nét đúng màu chuẩn; nền trắng khi có pattern; hướng khớp Mục 04.
 // Chạy: node scripts/test-hatch-contrast.mjs
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -73,35 +73,71 @@ try {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   rows = await page.evaluate(async () => {
-    const { hatchColorAudit, TT16_STYLES } = await import('./js/tt16Symbols.js');
+    const {
+      hatchColorAudit,
+      patternAxisAudit,
+      TT16_STYLES,
+      tt16SymbolStyle
+    } = await import('./js/tt16Symbols.js');
     const audit = hatchColorAudit();
+    const axis = patternAxisAudit();
     const religion = ['DT-TG', 'T-DTTG', 'C-DTTG'].map((k) => ({
       key: k,
       color: TT16_STYLES[k]?.color || null,
       hatchColor: TT16_STYLES[k]?.hatchColor || null
     }));
-    return { audit, religion };
+    const hhDetailed = tt16SymbolStyle('O-HH', null, 'DAT_O_Honhop_Nhomo', {
+      scenario: 'QH', detailed: true, approved: true
+    });
+    const hhFlat = tt16SymbolStyle('O-HH', null, 'DAT_O_Honhop_Nhomo', {
+      scenario: 'QH', detailed: false, approved: true
+    });
+    return { audit, axis, religion, hhDetailed, hhFlat };
   });
 } finally {
   await browser.close();
   server.close();
 }
 
-const bad = rows.audit.filter((r) => !r.ok);
+const badColor = rows.audit.filter((r) => !r.ok);
 console.log('ký hiệu | chuẩn TT16 | nét đang vẽ | nền');
 for (const r of rows.audit) {
   console.log(`${r.key} | ${r.standard} | ${r.drawn} | ${r.fill}`);
 }
-assert.equal(bad.length, 0, `Màu nét lệch chuẩn: ${JSON.stringify(bad.slice(0, 8))}`);
+assert.equal(badColor.length, 0, `Màu nét lệch chuẩn: ${JSON.stringify(badColor.slice(0, 8))}`);
+
+const whiteFill = rows.audit.filter((r) => String(r.fill).toLowerCase() !== '#ffffff');
+assert.equal(whiteFill.length, 0, `Nền hoa văn phải trắng: ${JSON.stringify(whiteFill.slice(0, 8))}`);
+
+const badAxis = rows.axis.filter((r) => !r.ok);
+console.log('pattern | expect | got | lengths');
+for (const r of rows.axis) {
+  console.log(`${r.patternKey} | ${r.expect} | ${r.got} | ${JSON.stringify(r.lengths)}`);
+}
+assert.equal(badAxis.length, 0, `Hướng pattern lệch mẫu: ${JSON.stringify(badAxis)}`);
+
 for (const r of rows.religion) {
   assert.equal(String(r.color).toLowerCase(), '#7f0000', `${r.key} phải nâu ACI 16 #7f0000`);
 }
-// Không được còn API làm sáng tông.
+
+assert.equal(String(rows.hhDetailed.fillColor).toLowerCase(), '#ffffff', 'O-HH phóng sát: nền trắng');
+assert.equal(String(rows.hhDetailed.color).toLowerCase(), '#cc3200', 'O-HH phóng sát: viền ACI 22');
+assert.ok(rows.hhDetailed.hatchPattern, 'O-HH phóng sát: có hatch');
+assert.equal(String(rows.hhFlat.fillColor).toLowerCase(), '#cc3200', 'O-HH thu nhỏ: tô đặc màu ký hiệu');
+
 const src = fs.readFileSync(path.join(root, 'public/js/tt16Symbols.js'), 'utf8');
 assert.match(src, /tt16HatchColor/);
 assert.match(src, /hatchColorAudit/);
+assert.match(src, /patternAxisAudit/);
+assert.match(src, /transposeTile/);
+assert.match(src, /TT16_PATTERN_AXIS/);
 assert.doesNotMatch(src, /255 - \(255 - c\) \* 0\.12/);
-assert.doesNotMatch(src, /cssToUser\(2\)/);
-assert.doesNotMatch(src, /cssToUser\(1\.8\)/);
-assert.match(src, /cssToUser\(0\.35\)/);
-console.log(JSON.stringify({ ok: true, symbols: rows.audit.length, religion: rows.religion }, null, 2));
+assert.doesNotMatch(src, /hatchHaloRgba/);
+assert.doesNotMatch(src, /cssToUser\(0\.35\)/);
+console.log(JSON.stringify({
+  ok: true,
+  symbols: rows.audit.length,
+  axis: rows.axis.length,
+  religion: rows.religion,
+  rotated: ['C_HH']
+}, null, 2));
