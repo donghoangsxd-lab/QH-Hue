@@ -148,7 +148,7 @@ const profiles = [
   { name: 'phone', viewport: { width: 390, height: 844 }, dpr: 3 }
 ];
 const zooms = [16, 18];
-const opacities = [0.2, 0.8];
+const opacities = [0.2, 0.8, 1];
 
 for (const profile of profiles) {
   const browser = await chromium.launch({

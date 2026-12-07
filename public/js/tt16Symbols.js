@@ -733,6 +733,58 @@ function hslToHex(h, s, l) {
   return `#${byte(hue + 1 / 3)}${byte(hue)}${byte(hue - 1 / 3)}`;
 }
 
+function parseHexRgb(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbHex(rgb) {
+  const b = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${b(rgb[0])}${b(rgb[1])}${b(rgb[2])}`;
+}
+
+function srgbLum(rgb) {
+  const f = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+export function contrastRatioRgb(a, b) {
+  const hi = Math.max(srgbLum(a), srgbLum(b));
+  const lo = Math.min(srgbLum(a), srgbLum(b));
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function blendRgb(fg, bg, a) {
+  return fg.map((c, i) => c * a + bg[i] * (1 - a));
+}
+
+/**
+ * Nét hatch dùng hue TT16. Cùng tông với nền thì chọn bản sẫm hoặc sáng
+ * sao cho tách nền ở slider 100% (alpha nền LOT_FILL_FULL trên xám trung bình).
+ */
+export function hatchInkHex(hex) {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return '#1c1917';
+  const fill = blendRgb(rgb, [96, 96, 96], LOT_FILL_FULL);
+  const dark = rgb.map((c) => c * 0.22);
+  const light = rgb.map((c) => 255 - (255 - c) * 0.12);
+  const cDark = contrastRatioRgb(dark, fill);
+  const cLight = contrastRatioRgb(light, fill);
+  return rgbHex(cDark >= 3 || cDark >= cLight ? dark : light);
+}
+
+/** Viền mảnh đối lập với nét (sáng nếu nét tối, tối nếu nét sáng). */
+export function hatchHaloHex(inkHex) {
+  const rgb = parseHexRgb(inkHex);
+  if (!rgb) return '#ffffff';
+  return srgbLum(rgb) > 0.45 ? '#141414' : '#ffffff';
+}
+
 // Viền sáng hơn màu tô, giữ hue/saturation. Màu đã sáng chỉ nhích nhẹ để không hòa vào nền nhạt.
 export function lightenTone(hex) {
   const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -831,7 +883,7 @@ export function isNarrowStrip(geometry) {
 }
 
 // Vẽ ô lặp 9 lần lệch ±1 ô để nét cắt ở mép ô liền với ô kế bên
-function drawTile(c, t, k) {
+function drawTile(c, t, k, pad = 0, minR = 0) {
   for (let ox = -t.w; ox <= t.w; ox += t.w) {
     for (let oy = -t.h; oy <= t.h; oy += t.h) {
       c.beginPath();
@@ -839,9 +891,10 @@ function drawTile(c, t, k) {
         c.moveTo(ox + t.segs[i], oy + t.segs[i + 1]);
         c.lineTo(ox + t.segs[i + 2], oy + t.segs[i + 3]);
       }
-      c.stroke();
+      if (t.segs && t.segs.length) c.stroke();
       const dots = t.dots || [];
-      const r = (t.dotR || DOT_R_PT) / k;
+      const r = Math.max((t.dotR || DOT_R_PT) / k + pad, minR);
+      if (r <= 0 || !dots.length) continue;
       c.beginPath();
       for (let i = 0; i < dots.length; i += 2) {
         c.moveTo(ox + dots[i] + r, oy + dots[i + 1]);
@@ -901,13 +954,27 @@ function tileFor(key, wash = false, { legend = false, kind = null } = {}) {
       c.clearRect(0, 0, cv.width, cv.height);
     }
     c.scale((w * r) / t.w, (h * r) / t.h);
-    const strokeA = mode === 'hatch'
-      ? (Number.isFinite(s.hatchOpacity) ? s.hatchOpacity : 1)
-      : 1;
-    c.strokeStyle = c.fillStyle = strokeA < 1 ? hexToRgba(ink, strokeA) : ink;
-    c.lineWidth = hatchLineWidth(k, w, t);
+    // Nét tách tông với nền. Viền đối lập chỉ khi bản thân nó cũng tách nền (tránh vành trắng chìm trên nền sáng).
+    const inkHex = hatchInkHex(ink);
+    const haloHex = hatchHaloHex(inkHex);
+    const cssToUser = (px) => (px * t.w) / Math.max(w, 1);
+    const width = Math.max(hatchLineWidth(k, w, t), printHatchScale === 1 ? cssToUser(2) : 0);
+    const inkRgb = parseHexRgb(ink);
+    const fillRgb = inkRgb ? blendRgb(inkRgb, [96, 96, 96], LOT_FILL_FULL) : null;
+    const haloRgb = parseHexRgb(haloHex);
+    const haloOk = !!(fillRgb && haloRgb && contrastRatioRgb(haloRgb, fillRgb) >= 3);
     c.lineCap = t.round ? 'round' : 'butt';
-    drawTile(c, t, k);
+    c.lineJoin = 'round';
+    const dotMin = cssToUser(1.8);
+    if (haloOk) {
+      const haloExtra = cssToUser(1.1);
+      c.strokeStyle = c.fillStyle = haloHex;
+      c.lineWidth = width + haloExtra * 2;
+      drawTile(c, t, k, haloExtra, dotMin + haloExtra);
+    }
+    c.strokeStyle = c.fillStyle = inkHex;
+    c.lineWidth = width;
+    drawTile(c, t, k, 0, dotMin);
     tile = { canvas: cv, w, h, r, pattern: null, mode };
   }
   tileCache.set(cacheKey, tile);
@@ -930,6 +997,42 @@ function patternFromTile(tile) {
 /** Pattern chỉ nét hoa văn (nền trong suốt) — tô đè lên lớp nền; không nhân slider opacity. */
 export function hatchPatternFor(key, wash = false) {
   return patternFromTile(tileFor(key, wash, { kind: 'hatch' }));
+}
+
+/** Đối chiếu pixel: nét hatch (alpha ≥ 160) trên nền slider 100%. */
+export function measureHatchContrast(key) {
+  const s = TT16_STYLES[key];
+  const tile = s && tileFor(key, false, { kind: 'hatch' });
+  if (!s || !tile || typeof document === 'undefined') return null;
+  const w = tile.canvas.width;
+  const h = tile.canvas.height;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = 'rgb(96,96,96)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = hexToRgba(s.color, LOT_FILL_FULL);
+  ctx.fillRect(0, 0, w, h);
+  const fill = ctx.getImageData(0, 0, w, h).data;
+  ctx.drawImage(tile.canvas, 0, 0);
+  const both = ctx.getImageData(0, 0, w, h).data;
+  const srcCtx = tile.canvas.getContext('2d', { willReadFrequently: true });
+  const src = srcCtx.getImageData(0, 0, w, h).data;
+  let considered = 0;
+  let strong = 0;
+  let maxContrast = 0;
+  for (let i = 0; i < src.length; i += 4) {
+    if (src[i + 3] < 160) continue;
+    considered += 1;
+    const ratio = contrastRatioRgb(
+      [both[i], both[i + 1], both[i + 2]],
+      [fill[i], fill[i + 1], fill[i + 2]]
+    );
+    if (ratio > maxContrast) maxContrast = ratio;
+    if (ratio >= 3) strong += 1;
+  }
+  return { key, considered, strong, maxContrast };
 }
 
 export function symbolHatchOpacity(key) {

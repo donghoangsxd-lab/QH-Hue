@@ -843,12 +843,17 @@ const QhpkGrid = L.GridLayer.extend({
     const m = this._map;
     const mapZ0 = m?.getZoom?.() ?? coords.z;
     const fill = tileCanvas(size, dpr, 'qhpk-tile-fill');
-    // Chỉ nền chịu thanh Độ trong suốt; hoa văn ở canvas hatch (opacity 1).
+    // Nền dưới cùng, chịu slider. Hoa văn đè lên (z-index cao hơn), opacity cố định 1.
     fill.style.opacity = String(getLotOpacity());
+    fill.style.zIndex = '1';
     const needDetail = mapZ0 >= QHPK_TILE_DETAIL_Z;
     const hatch = needDetail && tt16Detailed(mapZ0) ? tileCanvas(size, dpr, 'qhpk-tile-hatch') : null;
-    if (hatch) hatch.style.opacity = '1';
+    if (hatch) {
+      hatch.style.opacity = '1';
+      hatch.style.zIndex = '2';
+    }
     const stroke = needDetail ? tileCanvas(size, dpr) : null;
+    if (stroke) stroke.style.zIndex = '3';
     wrap.style.pointerEvents = 'none';
     wrap.append(fill);
     if (hatch) wrap.append(hatch);

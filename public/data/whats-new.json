@@ -10,8 +10,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206, pan cùng zoom không nháy; hoa văn TT16 luôn rõ (không nhạt theo thanh Độ trong suốt — thanh chỉ chỉnh nền).",
-      "updated": "2026-12-07T16:45:00+07:00",
+      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206, pan cùng zoom không nháy; hoa văn TT16 nằm trên nền và tách tông (luôn rõ), thanh Độ trong suốt chỉ chỉnh nền.",
+      "updated": "2026-12-07T17:10:00+07:00",
       "priority": 2
     },
     {
