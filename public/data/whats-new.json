@@ -1,11 +1,18 @@
 {
   "items": [
     {
+      "id": "qhct-pmtiles",
+      "title": "QHCT 1/500 bằng PMTiles",
+      "text": "Trên Quy hoạch chi tiết, tick đồ án để hiện lô (nhiều đồ án mới Phong Điền / An Cựu…); bấm lô xem thông tin, zoom giữ tô như phân khu.",
+      "updated": "2026-12-07T10:00:00+07:00",
+      "priority": 1
+    },
+    {
       "id": "qhc10-pmtiles",
       "title": "Lớp QHC 1/10.000",
       "text": "Mở trục Quy hoạch, chọn QHC 1/10.000 (kể cả QHC xã): lô đất hiện sẵn; lăn chuột zoom nửa bậc vẫn giữ tô, bấm một lô để xem diện tích và chức năng sử dụng đất.",
       "updated": "2026-12-06T23:50:00+07:00",
-      "priority": 1
+      "priority": 2
     },
     {
       "id": "qhpk-overlap",

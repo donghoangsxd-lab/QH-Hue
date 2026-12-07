@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "built": "2026-10-24",
-  "count": 102,
+  "built": "2026-12-07",
+  "count": 116,
   "note": "95 lớp có dữ liệu sử dụng đất. Kỳ vọng khoảng 117 không khớp: projects/index.json có 136 mục, 40 đã xóa, 96 còn lại; 93 đồ án có file projects/<slug>/su-dung-dat.json (lands > 0) và 3 mục sheetOnly không có lô (hai đồ án mapid 21817 và QHC Khu công nghiệp Phong Điền). Cộng 2 lớp tĩnh mapid 21817 (qhc-hue-2045, qhc-trung-tam) thành 95. 91 file hien-trang.json trên bucket đều parcels rỗng nên không tính. cad_parcels.json không còn lô DXF (6675 INFRA và 93 khung PROJECT).",
   "aliases": [
     {
@@ -178,16 +178,6 @@
       "role": "quy-hoach",
       "path": "projects/qhct-don-sam-fef2d27c/su-dung-dat.json",
       "lands": 96,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-do-thi-moi-an-cuu-ed8ebfb2",
-      "name": "QHCT Khu đô thị mới An Cựu",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-do-thi-moi-an-cuu-ed8ebfb2/su-dung-dat.json",
-      "lands": 161,
       "source": "projects"
     },
     {
@@ -1039,6 +1029,156 @@
       "path": "projects/qhc-do-thi-moi-vinh-hung-8899f27b/hien-trang.json",
       "lands": 2433,
       "source": "projects"
+    },
+    {
+      "scheme": "qhct-khu-do-thi-moi-dong-nam-thuy-an-b942153f",
+      "name": "QHCT Khu đô thị mới Đông nam Thúy An",
+      "mapid": 20600,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-do-thi-moi-dong-nam-thuy-an-b942153f/su-dung-dat.json",
+      "lands": 103,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c",
+      "name": "QHCT Quy hoạch, chi tiết xây dựng - Khu đô thị Phú Mỹ An",
+      "mapid": 20639,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c/su-dung-dat.json",
+      "lands": 51,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-tai-dinh-cu-tdc2-thuoc-khu-a-do-thi-moi-an-van-duon-eae6b3af",
+      "name": "QHCT Khu tái định cư TDC2 thuộc khu A- Đô thị mới An Vân Dương",
+      "mapid": 20641,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-tai-dinh-cu-tdc2-thuoc-khu-a-do-thi-moi-an-van-duon-eae6b3af/su-dung-dat.json",
+      "lands": 22,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-tai-dinh-cu-thuy-duong-gd3-5db82381",
+      "name": "QHCT Khu tái định cư Thùy Dương GĐ3",
+      "mapid": 20643,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-tai-dinh-cu-thuy-duong-gd3-5db82381/su-dung-dat.json",
+      "lands": 35,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-do-thi-moi-an-cuu-ed8ebfb2",
+      "name": "QHCT Khu đô thị mới An Cựu",
+      "mapid": 20645,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-do-thi-moi-an-cuu-ed8ebfb2/su-dung-dat.json",
+      "lands": 132,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
+      "name": "QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền",
+      "mapid": 20720,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19/su-dung-dat.json",
+      "lands": 619,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
+      "name": "QHCT Khu đô thị thị trấn Phong Điền",
+      "mapid": 20723,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a/su-dung-dat.json",
+      "lands": 55,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+      "name": "QHCT Điểm thương mại dịch vụ khu vực nước nóng Thanh Tân",
+      "mapid": 20724,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa/su-dung-dat.json",
+      "lands": 33,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+      "name": "QHCT Khu nhà ở xã hội xã Phong Hiền",
+      "mapid": 20727,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4/su-dung-dat.json",
+      "lands": 4084,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718",
+      "name": "QHCT Khu dân cư Hạ Cảng, thị trấn Phong Điền",
+      "mapid": 22858,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718/su-dung-dat.json",
+      "lands": 762,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
+      "name": "QHCT Điều chỉnh cục bộ khu văn hóa thể thao huyện Phong Điền",
+      "mapid": 22891,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1/su-dung-dat.json",
+      "lands": 30,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53",
+      "name": "QHCT Điều chỉnh cục bộ khu nhà ở xã hội xã Phong Hiền",
+      "mapid": 22893,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53/su-dung-dat.json",
+      "lands": 1785,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
+      "name": "QHCT Khu vực cổng chào phía Bắc tỉnh Thừa Thiên Huế",
+      "mapid": 22894,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597/su-dung-dat.json",
+      "lands": 80,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19",
+      "name": "QHCT Quảng trường ven sông tại phố cổ Bao Vinh, phường Hương Vinh và phường Thuận Lộc",
+      "mapid": 22916,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19/su-dung-dat.json",
+      "lands": 25,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
+      "name": "QHCT Dự án Trung tâm Thương mại dịch vụ tại phường Tứ Hạ",
+      "mapid": 22918,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a/su-dung-dat.json",
+      "lands": 7,
+      "source": "qhct-cache"
     }
   ],
   "pairings": [

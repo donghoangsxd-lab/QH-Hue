@@ -2,9 +2,9 @@
 name: geojson-to-pmtiles
 description: >-
   Quy trình đang dùng trong repo để dựng PMTiles từ GeoJSON (hoặc GeoJSONL).
-  Dùng khi được giao chuyển lớp sang PMTiles, dựng lại tile QHPK/QHC, thửa 2016,
+  Dùng khi được giao chuyển lớp sang PMTiles, dựng lại tile QHPK/QHC/QHCT, thửa 2016,
   dấu chân công trình, hoặc hỏi lớp nào đang nạp tile và lớp nào vẫn GeoJSON.
-  Không dùng cho raster QHC, QHCT 1/500, QH756, hay chuyên ngành.
+  Không dùng cho raster QHC, QH756, hay chuyên ngành.
 ---
 
 # GeoJSON → PMTiles
@@ -22,7 +22,7 @@ Cùng lưới zoom và cùng lớp MVT `lots` thì QHPK và QHC 1/10.000 đi **m
 | QHPK 1/2.000 | PMTiles `public/data/qhpk-pilot/<slug>.pmtiles` qua `qhpkTileLayer.js`. `?lotTiles=0` thì chỉ ranh, tick mới tải GeoJSON gốc | `node scripts/build-qhpk-pmtiles.mjs` | z10–16, layer `lots`. Xem mục QHPK/QHC |
 | QHC 1/10.000 (kể cả đô thị trung tâm `qhc-trung-tam`) | Cùng `qhpkTileLayer.js`, file `public/data/qhc10-tiles/<slug>.pmtiles`. `qhc2045Layer.js` bỏ vẽ lô GeoJSON khi tile bật (`dropLand`); ranh/khung/giao thông vẫn JSON | `node scripts/build-qhpk-pmtiles.mjs --qhc` | **Cùng** zoom, layer, geojson-vt với QHPK. Khác đầu vào và thư mục ra |
 | QHCT ghi tỷ lệ 1/2000 | Coi là QHPK (`planLevelOf` trong `generalPlan.js`). Có thể nằm trong `qhpkTileIndex.js` | Cùng lệnh QHPK | Cùng QHPK |
-| QHCT 1/500 | GeoJSON `data/qhct/index.json` (`qhctLayer.js`). Đồ án mở vẫn file lô, không PMTiles | Không có | — |
+| QHCT 1/500 | PMTiles `public/data/qhct-tiles/<slug>.pmtiles` qua `qhpkTileLayer.js` (`QHCT_TILE_SCHEMES`). Tick đồ án mới hiện lô (khác QHPK/QHC lazy). Ranh/GeoJSON khi `?lotTiles=0` hoặc thiếu tile | `node scripts/build-qhpk-pmtiles.mjs --qhct` | Cùng z10–16, layer `lots`, thuộc tính như QHPK; chỉ QH (`dropHt`). Nguồn `data/qhct-src/` hoặc GCS `projects/<slug>/su-dung-dat.json`. Index `qhctTileIndex.js` (`root: "qhct-tiles"`). Nhập cache: `scripts/import-qhct-from-cache.mjs` |
 | QHC 1/25.000 (QĐ 108) | GeoJSON `qhc2045.js` (`dinhhuong.json`, `giaothong25.json`, …) + raster `qhcRasterLayer.js`. `--qhc` bỏ `scale === 25000` và `catalogScheme === 'qhc-hue-2045'` | Không có PMTiles vector | — |
 | QHTP / QH756 | GeoJSON `public/data/qh756/sdd.json` + `labels.json` (`qh756SddLayer.js`) | Không có | — |
 | Thửa địa chính 2016 | PMTiles lớp `thuadat`, URL từ `getCadastreInfo` (`cadastreLayer.js`). Không đi `qhpkTileLayer.js` | `scripts/cadastre-to-pmtiles.mjs` | z15–16, layer `thuadat`. Mục riêng |
@@ -152,9 +152,10 @@ wc -c public/data/qhpk-pilot/<slug>.pmtiles
 wc -c public/data/qhc10-tiles/<slug>.pmtiles
 node scripts/test-qhpk-tiles.mjs
 node scripts/test-tiles-soak.mjs
+SOAK_LEVEL=qhct SOAK_MS=180000 node scripts/test-tiles-soak.mjs
 ```
 
-Test đối số header byte 0–7 = `PMTiles`, zoom 10 và 16, số file khớp index, mỗi file &lt; 25 MiB. Soak (`test-tiles-soak.mjs`): Playwright headless + `--expose-gc`, lộ trình Huế → Phú Lộc → Chân Mây (zoom 11–15, click lô), mặc định 5 phút (`SOAK_MS`), stub `/api` local. `SOAK_LEVEL=qhc10` (mặc định) phải FAIL trên code cũ (`EXPECT_FAIL=1`, `thrashRedraw`) và PASS sau sửa; `SOAK_LEVEL=qhpk` để so sánh cùng `qhpkTileLayer` (đồ án/ô, feats/ô, redraw). Assert heap phút 2→5 ≤ ~20% sau GC; chụp trước/sau tại Phú Lộc. Mọi PR đụng `qhpkTileLayer.js` / PMTiles phải chạy soak và báo bảng số liệu. Xem trên web: trục B, cấp QHPK hoặc QHC 1/10.000. `?lotTiles=0` tắt tile (lô GeoJSON). Không curl production để «cho chắc».
+Test đối số header byte 0–7 = `PMTiles`, zoom 10 và 16, số file khớp index, mỗi file &lt; 25 MiB. Soak (`test-tiles-soak.mjs`): Playwright headless + `--expose-gc`, lộ trình Huế → Phú Lộc → Chân Mây (zoom 11–15, click lô), mặc định 5 phút (`SOAK_MS`), stub `/api` local. `SOAK_LEVEL=qhc10` (mặc định) phải FAIL trên code cũ (`EXPECT_FAIL=1`, `thrashRedraw`) và PASS sau sửa; `SOAK_LEVEL=qhpk` để so sánh cùng `qhpkTileLayer`; `SOAK_LEVEL=qhct` lộ trình An Cựu / Phong Điền (tick lô QHCT). Assert heap phút 2→5 ≤ ~20% sau GC; chụp trước/sau. Mọi PR đụng `qhpkTileLayer.js` / PMTiles phải chạy soak và báo bảng số liệu. Xem trên web: trục B, cấp QHPK / QHC 1/10.000 / QHCT 1/500. `?lotTiles=0` tắt tile (lô GeoJSON). Không curl production để «cho chắc».
 
 ## Thửa 2016 (tham số khác)
 
