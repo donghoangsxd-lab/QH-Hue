@@ -24,10 +24,10 @@ const SHOT_DIR = process.env.SHOT_DIR
   || (fs.existsSync('/opt/cursor/artifacts') ? '/opt/cursor/artifacts' : path.join(root, 'artifacts'));
 const QHPK_WAYPOINTS = [
   { name: 'hue', lat: 16.4637, lng: 107.5905, z: 13 },
-  { name: 'hue-n', lat: 16.4780, lng: 107.5850, z: 14 },
-  { name: 'hue-e', lat: 16.4550, lng: 107.6150, z: 13 },
-  { name: 'hue-s', lat: 16.4400, lng: 107.5750, z: 14 },
-  { name: 'hue-w', lat: 16.4700, lng: 107.5600, z: 12 },
+  { name: 'kim-long', lat: 16.4653, lng: 107.5612, z: 14 },
+  { name: 'huong-van', lat: 16.4987, lng: 107.4792, z: 13 },
+  { name: 'huong-chu', lat: 16.4807, lng: 107.5060, z: 13 },
+  { name: 'phu-bai', lat: 16.3908, lng: 107.6942, z: 14 },
   { name: 'hue-shot', lat: 16.4637, lng: 107.5905, z: 14 }
 ];
 const QHCT_WAYPOINTS = [
