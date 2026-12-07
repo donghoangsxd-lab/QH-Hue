@@ -1,0 +1,34 @@
+bang,ten_goc_hoac_xa,so_lo,dien_tich_ha,xa_hoac_top,goi_y_tt16
+1_theo_ten,(trống),4211,4558.76,"huong-loc, huong-phu, huong-son, quang-an, thuong-long",—
+1_theo_ten,Đất khác,1858,10524.45,"do-an-quy-hoach-chung-xay-dung-xa-huong-xuan, huong-huu, huong-loc, khe-tre, thuong-lo, thuong-long, thuong-quang, tt-phu-loc",—
+1_theo_ten,Đất xây dựng các chức năng khác,17,8.84,"quang-an, thuong-lo",(không rõ — tránh đoán)
+1_theo_ten,Đất xây dựng chức năng khác,3,1.81,huong-phu,(không rõ — tránh đoán)
+1_theo_ten,[loaidat=4],2,20.78,thuong-quang,—
+1_theo_ten,[loaidat=56],1,0.93,quang-an,—
+3_theo_xa,huong-son,1277,,tong=1920;pct=66.5;top=(trống):1277,
+3_theo_xa,huong-phu,1066,,tong=1787;pct=59.7;top=(trống):1063|Đất xây dựng chức năng khác:3,
+3_theo_xa,quang-an,1612,,tong=3514;pct=45.9;top=(trống):1596|Đất xây dựng các chức năng khác:15|[loaidat=56]:1,
+3_theo_xa,thuong-lo,543,,tong=1673;pct=32.5;top=Đất khác:541|Đất xây dựng các chức năng khác:2,
+3_theo_xa,thuong-long,275,,tong=1027;pct=26.8;top=(trống):272|Đất khác:3,
+3_theo_xa,huong-huu,1252,,tong=4743;pct=26.4;top=Đất khác:1252,
+3_theo_xa,do-an-quy-hoach-chung-xay-dung-xa-huong-xuan,46,,tong=1179;pct=3.9;top=Đất khác:46,
+3_theo_xa,khe-tre,2,,tong=158;pct=1.3;top=Đất khác:2,
+3_theo_xa,huong-loc,6,,tong=478;pct=1.3;top=Đất khác:3|(trống):3,
+3_theo_xa,tt-phu-loc,9,,tong=1467;pct=0.6;top=Đất khác:9,
+3_theo_xa,thuong-quang,4,,tong=756;pct=0.5;top=[loaidat=4]:2|Đất khác:2,
+3_theo_xa,do-thi-moi-vinh-hung,0,,tong=321;pct=0.0;top=,
+3_theo_xa,vinh-xuan,0,,tong=319;pct=0.0;top=,
+2a_trong,huong-loc,3,0.09,qhc-xa-huong-loc-1487608f,
+2a_trong,huong-phu,1063,2462.99,qhc-xa-huong-phu-5508dd54,
+2a_trong,huong-son,1277,2072.55,qhc-xa-huong-son-442d7813,
+2a_trong,quang-an,1597,19.66,qhc-xa-quang-an-70f4db91,
+2a_trong,thuong-long,272,4.41,qhc-xa-thuong-long-3f2c4da4,
+2a_trong,thuong-quang,2,20.78,qhc-xa-thuong-quang-6d7401ee,
+2b_dat_khac,do-an-quy-hoach-chung-xay-dung-xa-huong-xuan,46,281.93,qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1,
+2b_dat_khac,khe-tre,2,0.25,qhc-khe-tre-4a4803cd,
+2b_dat_khac,tt-phu-loc,9,58.08,qhc-tt-phu-loc-19e96a86,
+2b_dat_khac,huong-huu,1252,8731.17,qhc-xa-huong-huu-cb7f4149,
+2b_dat_khac,huong-loc,3,3.34,qhc-xa-huong-loc-1487608f,
+2b_dat_khac,thuong-lo,541,1385.61,qhc-xa-thuong-lo-2f562f5b,
+2b_dat_khac,thuong-long,3,5.21,qhc-xa-thuong-long-3f2c4da4,
+2b_dat_khac,thuong-quang,2,58.85,qhc-xa-thuong-quang-6d7401ee,

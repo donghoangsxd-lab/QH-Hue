@@ -19,6 +19,7 @@ globalThis.turf = turf;
 
 const { vn2000ToWgs84 } = await import('../public/js/cadImport.js');
 const { clipSchemeLots, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
+const { outerOutline } = await import('../public/js/schemeOutlineSanitize.js');
 const { CANBO_UNITS } = await import('../public/js/canBoUnits.js');
 
 /** Tên dự phòng khi ranh thiếu tendoan (khớp bbox / tên đã có trên GCS nếu có). */
@@ -312,13 +313,9 @@ function parcelsFromFeatures(features, phase) {
 function combinePolygons(features) {
   const polys = features.filter((f) => featureArea(f) > 0);
   if (!polys.length) return null;
-  if (polys.length === 1) return polys[0].geometry;
-  const coords = [];
-  polys.forEach((f) => {
-    if (f.geometry.type === 'Polygon') coords.push(f.geometry.coordinates);
-    else f.geometry.coordinates.forEach((c) => coords.push(c));
-  });
-  return { type: 'MultiPolygon', coordinates: coords };
+  // Union + vòng ngoài; không nối MultiPolygon thô từ nhiều vùng / ô phố.
+  const united = schemeBoundaryOf(polys) || polys[0].geometry;
+  return outerOutline(united) || united;
 }
 
 function bboxOfGeom(geometry) {

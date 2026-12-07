@@ -39,7 +39,7 @@ const numericOnly = {
     geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }
   }]
 };
-assert.equal(parcelsFromCollection(numericOnly, 'QH')[0].layer, 'Khác');
+assert.equal(parcelsFromCollection(numericOnly, 'QH')[0].layer, 'Chưa xác định');
 
 const numericWithNote = {
   type: 'FeatureCollection',

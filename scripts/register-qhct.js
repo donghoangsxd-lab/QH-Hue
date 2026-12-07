@@ -146,16 +146,61 @@ function featureArea(f) {
   try { return turf.area(f); } catch (err) { return 0; }
 }
 
+function unionGeoms(geoms) {
+  let acc = turf.feature(geoms[0]);
+  for (let i = 1; i < geoms.length; i++) {
+    try {
+      const next = turf.union(turf.featureCollection([acc, turf.feature(geoms[i])]));
+      if (next) acc = next;
+    } catch (err) { /* giữ acc */ }
+  }
+  return acc.geometry || geoms[0];
+}
+
+function ringCentroid(ring) {
+  let x = 0; let y = 0; let n = 0;
+  const last = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]
+    ? ring.length - 1 : ring.length;
+  for (let i = 0; i < last; i++) { x += ring[i][0]; y += ring[i][1]; n += 1; }
+  return n ? [x / n, y / n] : null;
+}
+
+function pointInRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0]; const yi = ring[i][1];
+    const xj = ring[j][0]; const yj = ring[j][1];
+    const hit = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-12) + xi);
+    if (hit) inside = !inside;
+  }
+  return inside;
+}
+
+function outerOf(geometry) {
+  if (!geometry) return null;
+  const polys = geometry.type === 'Polygon' ? [geometry.coordinates]
+    : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  if (!polys.length) return null;
+  if (polys.length === 1) return { type: 'Polygon', coordinates: polys[0] };
+  const ranked = polys.map((poly) => ({
+    poly,
+    area: featureArea(turf.polygon(poly)),
+    c: ringCentroid(poly[0])
+  })).filter((row) => row.area > 0 && row.c).sort((a, b) => b.area - a.area);
+  const keep = [];
+  ranked.forEach((row) => {
+    if (!keep.some((host) => pointInRing(host.poly[0], row.c[0], row.c[1]))) keep.push(row);
+  });
+  if (keep.length === 1) return { type: 'Polygon', coordinates: keep[0].poly };
+  return { type: 'MultiPolygon', coordinates: keep.map((row) => row.poly) };
+}
+
 function combinePolygons(features) {
   const polys = features.filter((f) => featureArea(f) > 0);
   if (!polys.length) return null;
-  if (polys.length === 1) return polys[0].geometry;
-  const coords = [];
-  polys.forEach((f) => {
-    if (f.geometry.type === 'Polygon') coords.push(f.geometry.coordinates);
-    else f.geometry.coordinates.forEach((c) => coords.push(c));
-  });
-  return { type: 'MultiPolygon', coordinates: coords };
+  // Union + bỏ mảnh nằm trong mảnh lớn — không nối MultiPolygon thô (ô phố).
+  const united = polys.length === 1 ? polys[0].geometry : unionGeoms(polys.map((f) => f.geometry));
+  return outerOf(united) || united;
 }
 
 function centroidOf(geometry) {
