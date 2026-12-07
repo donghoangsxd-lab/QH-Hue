@@ -1,4 +1,4 @@
-// Tương phản pixel nét hoa văn vs nền ở slider 100% (đỏ, vàng, xanh).
+// Bảng màu hoa văn TT16: nét đang vẽ phải khớp màu chuẩn (không tự làm sáng).
 // Chạy: node scripts/test-hatch-contrast.mjs
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -9,13 +9,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
-const KEYS = [
-  ['9-TM', 'đỏ'],
-  ['O-HH', 'đỏ'],
-  ['O-NO', 'vàng'],
-  ['1-CV', 'xanh'],
-  ['NN', 'xanh']
-];
 
 function startServer() {
   const server = http.createServer((req, res) => {
@@ -79,20 +72,36 @@ let rows;
 try {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  rows = await page.evaluate(async (keys) => {
-    const { measureHatchContrast } = await import('./js/tt16Symbols.js');
-    return keys.map(([key]) => measureHatchContrast(key));
-  }, KEYS);
+  rows = await page.evaluate(async () => {
+    const { hatchColorAudit, TT16_STYLES } = await import('./js/tt16Symbols.js');
+    const audit = hatchColorAudit();
+    const religion = ['DT-TG', 'T-DTTG', 'C-DTTG'].map((k) => ({
+      key: k,
+      color: TT16_STYLES[k]?.color || null,
+      hatchColor: TT16_STYLES[k]?.hatchColor || null
+    }));
+    return { audit, religion };
+  });
 } finally {
   await browser.close();
   server.close();
 }
 
-for (let i = 0; i < KEYS.length; i += 1) {
-  const [key, tone] = KEYS[i];
-  const row = rows[i];
-  assert.ok(row && row.considered >= 40, `${key} (${tone}) thiếu pixel nét: ${JSON.stringify(row)}`);
-  assert.ok(row.strong >= 40, `${key} (${tone}) thiếu pixel tương phản ≥ 3: ${JSON.stringify(row)}`);
-  assert.ok(row.maxContrast >= 3, `${key} (${tone}) maxContrast < 3: ${JSON.stringify(row)}`);
+const bad = rows.audit.filter((r) => !r.ok);
+console.log('ký hiệu | chuẩn TT16 | nét đang vẽ | nền');
+for (const r of rows.audit) {
+  console.log(`${r.key} | ${r.standard} | ${r.drawn} | ${r.fill}`);
 }
-console.log(JSON.stringify({ ok: true, rows }, null, 2));
+assert.equal(bad.length, 0, `Màu nét lệch chuẩn: ${JSON.stringify(bad.slice(0, 8))}`);
+for (const r of rows.religion) {
+  assert.equal(String(r.color).toLowerCase(), '#7f0000', `${r.key} phải nâu ACI 16 #7f0000`);
+}
+// Không được còn API làm sáng tông.
+const src = fs.readFileSync(path.join(root, 'public/js/tt16Symbols.js'), 'utf8');
+assert.match(src, /tt16HatchColor/);
+assert.match(src, /hatchColorAudit/);
+assert.doesNotMatch(src, /255 - \(255 - c\) \* 0\.12/);
+assert.doesNotMatch(src, /cssToUser\(2\)/);
+assert.doesNotMatch(src, /cssToUser\(1\.8\)/);
+assert.match(src, /cssToUser\(0\.35\)/);
+console.log(JSON.stringify({ ok: true, symbols: rows.audit.length, religion: rows.religion }, null, 2));

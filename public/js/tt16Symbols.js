@@ -759,30 +759,34 @@ export function contrastRatioRgb(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function blendRgb(fg, bg, a) {
-  return fg.map((c, i) => c * a + bg[i] * (1 - a));
+/** Màu nét hoa văn chuẩn TT16 (hatchColor riêng nếu có; không tự đổi tông). */
+export function tt16HatchColor(key) {
+  const s = key && TT16_STYLES[key];
+  if (!s) return null;
+  return s.hatchColor || s.color || null;
 }
 
-/**
- * Nét hatch dùng hue TT16. Cùng tông với nền thì chọn bản sẫm hoặc sáng
- * sao cho tách nền ở slider 100% (alpha nền LOT_FILL_FULL trên xám trung bình).
- */
-export function hatchInkHex(hex) {
-  const rgb = parseHexRgb(hex);
-  if (!rgb) return '#1c1917';
-  const fill = blendRgb(rgb, [96, 96, 96], LOT_FILL_FULL);
-  const dark = rgb.map((c) => c * 0.22);
-  const light = rgb.map((c) => 255 - (255 - c) * 0.12);
-  const cDark = contrastRatioRgb(dark, fill);
-  const cLight = contrastRatioRgb(light, fill);
-  return rgbHex(cDark >= 3 || cDark >= cLight ? dark : light);
+/** Màu nền tô chuẩn TT16 (fillColor riêng nếu có). */
+export function tt16FillColor(key) {
+  const s = key && TT16_STYLES[key];
+  if (!s) return null;
+  return s.fillColor || s.color || null;
 }
 
-/** Viền mảnh đối lập với nét (sáng nếu nét tối, tối nếu nét sáng). */
-export function hatchHaloHex(inkHex) {
+/** Giữ API cũ: trả đúng màu nét TT16, không làm sáng/sẫm. */
+export function hatchInkHex(hexOrKey) {
+  if (TT16_STYLES[hexOrKey]) return tt16HatchColor(hexOrKey);
+  const rgb = parseHexRgb(hexOrKey);
+  return rgb ? rgbHex(rgb) : null;
+}
+
+/** Halo mảnh bán trong suốt đối lập nét (không thay màu nét). */
+export function hatchHaloRgba(inkHex, alpha = 0.35) {
   const rgb = parseHexRgb(inkHex);
-  if (!rgb) return '#ffffff';
-  return srgbLum(rgb) > 0.45 ? '#141414' : '#ffffff';
+  if (!rgb) return `rgba(255,255,255,${alpha})`;
+  return srgbLum(rgb) > 0.45
+    ? `rgba(20,20,20,${alpha})`
+    : `rgba(255,255,255,${alpha})`;
 }
 
 // Viền sáng hơn màu tô, giữ hue/saturation. Màu đã sáng chỉ nhích nhẹ để không hòa vào nền nhạt.
@@ -883,7 +887,7 @@ export function isNarrowStrip(geometry) {
 }
 
 // Vẽ ô lặp 9 lần lệch ±1 ô để nét cắt ở mép ô liền với ô kế bên
-function drawTile(c, t, k, pad = 0, minR = 0) {
+function drawTile(c, t, k, pad = 0) {
   for (let ox = -t.w; ox <= t.w; ox += t.w) {
     for (let oy = -t.h; oy <= t.h; oy += t.h) {
       c.beginPath();
@@ -893,7 +897,7 @@ function drawTile(c, t, k, pad = 0, minR = 0) {
       }
       if (t.segs && t.segs.length) c.stroke();
       const dots = t.dots || [];
-      const r = Math.max((t.dotR || DOT_R_PT) / k + pad, minR);
+      const r = (t.dotR || DOT_R_PT) / k + pad;
       if (r <= 0 || !dots.length) continue;
       c.beginPath();
       for (let i = 0; i < dots.length; i += 2) {
@@ -945,37 +949,32 @@ function tileFor(key, wash = false, { legend = false, kind = null } = {}) {
     cv.width = w * r;
     cv.height = h * r;
     const c = cv.getContext('2d');
-    const ink = wash ? mixWhite(s.color) : s.color;
+    const fillHex = wash ? mixWhite(tt16FillColor(key) || s.color) : (tt16FillColor(key) || s.color);
+    const inkHex = wash ? mixWhite(tt16HatchColor(key) || s.color) : (tt16HatchColor(key) || s.color);
     if (mode !== 'hatch') {
       const fillA = wash ? 1 : (mode === 'legend' ? LEGEND_FILL_ALPHA : LOT_FILL_FULL);
-      c.fillStyle = hexToRgba(ink, fillA);
+      c.fillStyle = hexToRgba(fillHex, fillA);
       c.fillRect(0, 0, cv.width, cv.height);
     } else {
       c.clearRect(0, 0, cv.width, cv.height);
     }
     c.scale((w * r) / t.w, (h * r) / t.h);
-    // Nét tách tông với nền. Viền đối lập chỉ khi bản thân nó cũng tách nền (tránh vành trắng chìm trên nền sáng).
-    const inkHex = hatchInkHex(ink);
-    const haloHex = hatchHaloHex(inkHex);
+    // Nét đúng màu TT16 (opacity 1). Halo ≤ 0.5 CSS px, alpha thấp — không đổi tông nét.
+    const width = hatchLineWidth(k, w, t);
     const cssToUser = (px) => (px * t.w) / Math.max(w, 1);
-    const width = Math.max(hatchLineWidth(k, w, t), printHatchScale === 1 ? cssToUser(2) : 0);
-    const inkRgb = parseHexRgb(ink);
-    const fillRgb = inkRgb ? blendRgb(inkRgb, [96, 96, 96], LOT_FILL_FULL) : null;
-    const haloRgb = parseHexRgb(haloHex);
-    const haloOk = !!(fillRgb && haloRgb && contrastRatioRgb(haloRgb, fillRgb) >= 3);
+    // Halo ≤ 0,5 CSS px, alpha thấp — chỉ viền mờ, không át màu nét TT16.
+    const haloExtra = printHatchScale === 1 ? cssToUser(0.35) : 0;
     c.lineCap = t.round ? 'round' : 'butt';
     c.lineJoin = 'round';
-    const dotMin = cssToUser(1.8);
-    if (haloOk) {
-      const haloExtra = cssToUser(1.1);
-      c.strokeStyle = c.fillStyle = haloHex;
+    if (haloExtra > 0) {
+      c.strokeStyle = c.fillStyle = hatchHaloRgba(inkHex, 0.22);
       c.lineWidth = width + haloExtra * 2;
-      drawTile(c, t, k, haloExtra, dotMin + haloExtra);
+      drawTile(c, t, k, haloExtra);
     }
     c.strokeStyle = c.fillStyle = inkHex;
     c.lineWidth = width;
-    drawTile(c, t, k, 0, dotMin);
-    tile = { canvas: cv, w, h, r, pattern: null, mode };
+    drawTile(c, t, k, 0);
+    tile = { canvas: cv, w, h, r, pattern: null, mode, inkHex, fillHex };
   }
   tileCache.set(cacheKey, tile);
   return tile;
@@ -999,40 +998,47 @@ export function hatchPatternFor(key, wash = false) {
   return patternFromTile(tileFor(key, wash, { kind: 'hatch' }));
 }
 
-/** Đối chiếu pixel: nét hatch (alpha ≥ 160) trên nền slider 100%. */
+/**
+ * Bảng kiểm tra màu: ký hiệu | chuẩn TT16 | nét đang vẽ | nền.
+ * Lệch nét so với chuẩn (kênh RGB > 8) → ok=false.
+ */
+export function hatchColorAudit(keys = null) {
+  const list = keys || Object.keys(TT16_STYLES).filter((k) => {
+    const s = TT16_STYLES[k];
+    return s && s.pattern && TILES[s.pattern];
+  });
+  return list.map((key) => {
+    const standard = tt16HatchColor(key);
+    const fill = tt16FillColor(key);
+    const tile = typeof document !== 'undefined' ? tileFor(key, false, { kind: 'hatch' }) : null;
+    const drawn = (tile && tile.inkHex) || hatchInkHex(key) || standard;
+    const stdRgb = parseHexRgb(standard);
+    const drawnRgb = parseHexRgb(drawn);
+    let delta = 0;
+    if (stdRgb && drawnRgb) {
+      delta = Math.max(
+        Math.abs(stdRgb[0] - drawnRgb[0]),
+        Math.abs(stdRgb[1] - drawnRgb[1]),
+        Math.abs(stdRgb[2] - drawnRgb[2])
+      );
+    } else {
+      delta = 255;
+    }
+    return {
+      key,
+      standard,
+      drawn,
+      fill,
+      delta,
+      ok: delta <= 8
+    };
+  });
+}
+
+/** Giữ tên cũ: kiểm tra màu nét; không còn đổi tông để «tăng tương phản». */
 export function measureHatchContrast(key) {
-  const s = TT16_STYLES[key];
-  const tile = s && tileFor(key, false, { kind: 'hatch' });
-  if (!s || !tile || typeof document === 'undefined') return null;
-  const w = tile.canvas.width;
-  const h = tile.canvas.height;
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  ctx.fillStyle = 'rgb(96,96,96)';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = hexToRgba(s.color, LOT_FILL_FULL);
-  ctx.fillRect(0, 0, w, h);
-  const fill = ctx.getImageData(0, 0, w, h).data;
-  ctx.drawImage(tile.canvas, 0, 0);
-  const both = ctx.getImageData(0, 0, w, h).data;
-  const srcCtx = tile.canvas.getContext('2d', { willReadFrequently: true });
-  const src = srcCtx.getImageData(0, 0, w, h).data;
-  let considered = 0;
-  let strong = 0;
-  let maxContrast = 0;
-  for (let i = 0; i < src.length; i += 4) {
-    if (src[i + 3] < 160) continue;
-    considered += 1;
-    const ratio = contrastRatioRgb(
-      [both[i], both[i + 1], both[i + 2]],
-      [fill[i], fill[i + 1], fill[i + 2]]
-    );
-    if (ratio > maxContrast) maxContrast = ratio;
-    if (ratio >= 3) strong += 1;
-  }
-  return { key, considered, strong, maxContrast };
+  const [row] = hatchColorAudit([key]);
+  return row || null;
 }
 
 export function symbolHatchOpacity(key) {
@@ -1091,7 +1097,7 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
   const wash = trafficWashOn();
   // Nền = màu đặc (chịu slider). Hatch = pattern nét riêng (không nhân slider).
   const hatch = detailed && s ? hatchPatternFor(key, wash) : null;
-  const paint = s ? s.color : fill;
+  const paint = s ? (tt16FillColor(key) || s.color) : fill;
   const light = approved && thinLightOutline(key);
   const stroke = !approved ? '#f87171' : (light ? lightenTone(paint) : paint);
   return {

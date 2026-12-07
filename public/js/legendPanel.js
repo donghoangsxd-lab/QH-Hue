@@ -21,7 +21,7 @@ import { setQhcExtOn, isQhcExtOn, QHC_EXT_TITLE } from './qhc2045Layer.js';
 const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 
 // Kéo thanh: số % đổi ngay; áp opacity một lần mỗi khung hình (lô PMTiles chỉ đổi CSS, không vẽ lại tile).
-const LOT_OPACITY_TIP = 'Độ trong suốt phần tô nền lô quy hoạch. 100% = alpha nền 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn nằm trên nền, luôn rõ (nét tách tông), không nhạt theo thanh này. QH 756: 100% = tô đặc (alpha 1).';
+const LOT_OPACITY_TIP = 'Độ trong suốt phần tô nền lô quy hoạch. 100% = alpha nền 0,80; 50% = 0,40; 0% chỉ còn viền. Hoa văn nằm trên nền, màu đúng TT16, không nhạt theo thanh này. QH 756: 100% = tô đặc (alpha 1).';
 const ADMIN_OPACITY_TIP = 'Độ trong suốt nền tô phân loại trên trục A (đô thị hoặc phường/xã). Viền ranh và ký hiệu giữ nguyên.';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
