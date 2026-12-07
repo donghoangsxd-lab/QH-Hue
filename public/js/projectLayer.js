@@ -273,6 +273,23 @@ function saveShownNets() {
 
 // Danh mục lấy từ index (không cần đã tải ranh từng lô). infra/lands là số đếm { size }.
 // Đồ án chưa có ranh tổng: ranh tạm dựng từ điểm công trình Ten_QH (đã có trong rawDataList)
+/** Cấp từ schemes.json (slug/mapid) thắng planLevelOf(tenQH) — tránh gisHue gắn nhãn QHPK khi catalog đã ghi QHCT (vd. mapid 20638). */
+function schemeCatalogRowFor(p) {
+  const slug = String(p?.slug || '').trim();
+  const mapid = p?.mapid != null ? Number(p.mapid) : NaN;
+  const rows = catalogSchemeRecords() || [];
+  return rows.find((r) => r && (
+    (slug && (r.slug === slug || r.catalogScheme === slug))
+    || (Number.isFinite(mapid) && Number(r.mapid) === mapid)
+  )) || null;
+}
+
+function projectLevelFromCatalog(p, tenQH) {
+  const lv = String(schemeCatalogRowFor(p)?.level || '').toUpperCase();
+  if (lv === 'QHCT' || lv === 'QHPK' || lv === 'QHC') return lv;
+  return planLevelOf(tenQH);
+}
+
 function collectProjects() {
   const pointsOf = new Map();
   [...state.rawDataList, ...state.planDataList].forEach(it => {
@@ -284,11 +301,19 @@ function collectProjects() {
   });
   return assignColors(state.projectCatalog.map(p => {
     const names = namesOfProject(p);
+    const schemeRow = schemeCatalogRowFor(p);
+    const level = projectLevelFromCatalog(p, names.tenQH);
+    // Đổi tiền tố tên khi schemes đã sửa cấp (QHPK… → QHCT…) mà projects/index còn tên cũ.
+    const schemeName = schemeRow && String(schemeRow.name || '').trim();
+    const labeled = schemeName && level && planLevelOf(schemeName) === level
+      ? namesOfProject({ ...p, tenQH: schemeName })
+      : names;
     return {
-    name: names.tenQH,
-    short: names.tenRutGon,
-    full: names.tenDayDu,
-    level: planLevelOf(p.tenQH),
+    name: labeled.tenQH,
+    short: labeled.tenRutGon,
+    full: labeled.tenDayDu,
+    level,
+    mapid: p.mapid != null ? Number(p.mapid) : null,
     wards: Array.isArray(p.wards) ? p.wards : [],
     slug: p.slug || '',
     legacy: !!p.legacy,
@@ -4164,7 +4189,11 @@ export function initProjectLayer(opts = {}) {
     m.on('moveend zoomend', scheduleOutlineForView);
   });
   onCompareChange(redrawOutlines);
-  onFacet((kind) => { if (kind === 'area') renderList(); });
+  onFacet((kind) => {
+    if (kind === 'area') renderList();
+    // schemes.json tải xong (hoặc đổi): gán lại cấp theo catalog, không chỉ theo tiền tố tenQH.
+    if (kind === 'schemes' && state.projectCatalog?.length) rebuild();
+  });
   belowZoom = (() => {
     const host = viewHost();
     return host ? host.getZoom() < PARCEL_MIN_ZOOM : null;
