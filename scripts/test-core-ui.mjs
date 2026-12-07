@@ -1927,6 +1927,14 @@ assert.match(html, /id="entryPickRow"/);
 assert.match(read('public/js/entryFlows.js'), /entryKindSelect|entryFormSelect|paintEntryPicks|data-draw-fmt|drawFmt/);
 assert.match(read('public/js/entryFlows.js'), /hoso-shell|hoso-foot|hoso-draw/);
 assert.match(css, /\.entry-pick-row|\.hoso-shell|\.entry-fmt|\.entry-steps::-webkit-scrollbar/);
+assert.match(css, /body\.propose-open\s+\.install-app|#tabAdd\.propose-sheet\s+\.float-head-title/);
+assert.match(read('public/js/app.js'), /propose-open/);
+{
+  const saveFn = read('public/js/entryFlows.js').match(/async function saveHoSo\([\s\S]*?\n\}/);
+  assert.ok(saveFn, 'saveHoSo');
+  assert.doesNotMatch(saveFn[0], /downloadHoSo\s*\(/);
+  assert.match(saveFn[0], /Đăng nhập Google|signedIn\s*\(/);
+}
 assert.match(read('public/js/entryFlows.js'), /function tipHtml|entry-help-q|hoDanSoHt|hoCapacityInlineHtml/);
 assert.match(read('public/js/entryFlows.js'), /hoNewMetaHtml[\s\S]*entry-row-name-level[\s\S]*hoDanSoQh/);
 assert.doesNotMatch(read('public/js/entryFlows.js'), /label for="hoAreaHa">Diện tích \(ha\)\$\{tipHtml/);

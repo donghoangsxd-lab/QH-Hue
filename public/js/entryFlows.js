@@ -2085,18 +2085,18 @@ function renderActive(previewOpts = {}) {
     : (drawFmt === 'geojson' ? 'GeoJSON (.geojson / .json), tối đa 20 MB' : 'DXF, KML hoặc KMZ, tối đa 20 MB');
   const crsOpts = [
     ['auto', 'Tự nhận'],
-    ['WGS84', 'WGS84 (kinh, vĩ)'],
-    ['HUE_3', 'VN-2000 KTT 107°, múi 3°'],
-    ['HUE_107_45', 'VN-2000 KTT 107°45\', múi 3°'],
-    ['UTM48_6', 'VN-2000 UTM 48, múi 6°'],
-    ['custom', 'Kinh tuyến trục khác']
-  ].map(([id, label]) => `<option value="${id}"${id === crsId ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('');
+    ['WGS84', 'WGS84'],
+    ['HUE_3', 'VN-2000 · 107° / 3°'],
+    ['HUE_107_45', 'VN-2000 · 107°45\' / 3°'],
+    ['UTM48_6', 'VN-2000 · UTM 48 / 6°'],
+    ['custom', 'Kinh tuyến khác']
+  ].map(([id, label]) => `<option value="${id}"${id === crsId ? ' selected' : ''} title="${escapeHtml(label)}">${escapeHtml(label)}</option>`).join('');
   const needCrsUi = step.file === 'draw' && (
     drawFmt === 'dxf' || !!got?.needCrs || (drawFmt === 'geojson' && got?.file && crsId !== 'WGS84' && crsId !== 'auto')
   );
   const crs = needCrsUi ? `<div class="entry-form" id="hoCrsRow">
-      <div class="entry-row">
-        <div class="entry-field">
+      <div class="entry-row entry-row-crs">
+        <div class="entry-field entry-field-crs">
           <label for="hoCrs">Hệ tọa độ</label>
           <select id="hoCrs">${crsOpts}</select>
         </div>
@@ -2441,7 +2441,7 @@ async function saveHoSo() {
       return;
     }
     if (!hasRanhPolygon()) {
-      setStatus('Tải ranh giới quy hoạch trước (DXF/KML/KMZ → vùng khép kín).');
+      setStatus('Tải ranh giới quy hoạch trước (DXF hoặc GeoJSON → vùng khép kín).');
       stepId = 'ranh';
       renderHoSo();
       return;
@@ -2454,9 +2454,18 @@ async function saveHoSo() {
     }
   } else if (!tenQH) {
     setStatus(features.length
-      ? 'Đã có bản vẽ trên máy. Chọn đồ án đã có hoặc nhập tên đồ án mới khi cần ghi bucket.'
-      : 'Chọn ít nhất một file.');
-    if (features.length) downloadHoSo();
+      ? 'Chọn đồ án đã có (hoặc nhập tên khi Đồ án mới) rồi bấm Lưu hồ sơ để ghi lên webapp.'
+      : 'Chọn ít nhất một file bản vẽ.');
+    return;
+  }
+  const area = selectedArea('hoScope', 'hoUnit');
+  const unitKey = area ? unitKeyOf(area.type, area.code) : '';
+  if (!officerCanEdit(unitKey)) {
+    if (!signedIn()) {
+      setStatus('Đăng nhập Google (cán bộ hoặc quản trị) rồi mới Lưu hồ sơ lên webapp.');
+      return;
+    }
+    setStatus('Đơn vị đang chọn không thuộc quyền được giao. Đổi Phạm vi / Đơn vị hoặc đăng nhập tài khoản đúng đơn vị.');
     return;
   }
   if (btn) btn.disabled = true;
@@ -2486,74 +2495,64 @@ async function saveHoSo() {
     if (measured != null) notes.push(`ranh ${fmtNum(Math.round(measured * 100) / 100)} ha`);
     if (parseAreaHaInput(hoExtra.areaHa) > 0) notes.push(`diện tích nhập ${hoExtra.areaHa.trim()} ha`);
     else if (measured != null) notes.push(`diện tích theo ranh ${fmtNum(Math.round(measured * 100) / 100)} ha`);
-    const area = selectedArea('hoScope', 'hoUnit');
-    const unitKey = area ? unitKeyOf(area.type, area.code) : '';
     for (const step of visibleSteps()) {
       if (step.file === 'pdf' && held[step.id]?.file && !held[step.id].error) {
         const saved = await savePdf(step, tenQH, unitKey);
         if (saved) notes.push(saved);
-        else if (!isAdmin()) notes.push(`${step.label} giữ trên máy (chọn đúng đơn vị được giao, PDF tối đa 2 MB)`);
+        else if (!isAdmin()) notes.push(`${step.label} chưa gửi (chọn đúng đơn vị được giao, PDF tối đa 2 MB)`);
       }
     }
-    if (!officerCanEdit(unitKey)) {
-      if (!signedIn()) {
-        notes.push('chưa đăng nhập — chưa ghi lên máy chủ (chỉ tải GeoJSON tạm)');
-      } else {
-        notes.push('đơn vị không được giao — chưa ghi lên máy chủ (chỉ tải GeoJSON tạm)');
+    let wrote = 0;
+    for (const step of visibleSteps()) {
+      const bag = held[step.id];
+      const hasDraw = bag?.features?.length || bag?.review?.length;
+      if (!hasDraw) {
+        if (bag?.counts) notes.push(`${step.label} (${clipSentence(bag.counts)}; không ghi)`);
+        continue;
       }
-    } else {
-      let wrote = 0;
-      for (const step of visibleSteps()) {
-        const bag = held[step.id];
-        const hasDraw = bag?.features?.length || bag?.review?.length;
-        if (!hasDraw) {
-          if (bag?.counts) notes.push(`${step.label} (${clipSentence(bag.counts)}; không ghi)`);
-          continue;
-        }
-        const tagged = tagFeatures(bag.features || [], hoMeta(step));
-        const rows = netPayload(tagged);
-        if (!rows.length) {
-          notes.push(`${step.label} (0 đối tượng sau gắn trục — không ghi)`);
-          continue;
-        }
-        const kind = PUBLISH_KIND[step.id];
-        const review = step.draw === 'land' ? reviewBody(step, bag, tagged) : [];
-        const clipNote = bag.counts ? ` ${clipSentence(bag.counts)}` : '';
-        const stageBody = {
-          kind: kind || 'ban-ve',
-          unitKey,
-          tenQH,
-          role: kind ? '' : (step.role || ''),
-          summary: `${step.label} · ${rows.length} đối tượng${bag.counts ? ` · đỏ ${bag.counts.bo + bag.counts.cat}` : ''}`.slice(0, 180),
-          features: rows,
-          lotReview: review,
-          clip: bag.counts ? { edgeM: SCHEME_EDGE_M, ...bag.counts } : undefined
-        };
-        if (kind) {
-          const { staged, data } = await stageOrPublish({
-            adminFn: () => postJson('publishSchemeDraw', { tenQH, kind, features: rows }),
-            stageFn: () => postJson('submitChoDuyet', stageBody)
-          });
-          wrote += 1;
-          if (staged) notes.push(`${step.label} (chờ duyệt)${bag.counts ? ` — ${clipSentence(bag.counts)}` : ''}`);
-          else notes.push(data?.skipped ? `${step.label} (${data.note || 'đã có lớp'})` : `${step.label} · ${rows.length} đối tượng.${clipNote}`.trim());
-        } else if (step.role) {
-          const { staged } = await stageOrPublish({
-            adminFn: () => postJson('putProjectNet', { tenQH, role: step.role, features: rows }),
-            stageFn: () => postJson('submitChoDuyet', stageBody)
-          });
-          wrote += 1;
-          notes.push(staged ? `${step.label} (chờ duyệt)` : step.label);
-        }
+      const tagged = tagFeatures(bag.features || [], hoMeta(step));
+      const rows = netPayload(tagged);
+      if (!rows.length) {
+        notes.push(`${step.label} (0 đối tượng sau gắn trục — không ghi)`);
+        continue;
       }
-      if (!wrote && !notes.some(n => /không ghi|chờ duyệt|đối tượng/.test(n))) {
-        notes.push('không có lớp bản vẽ nào để ghi (cần ranh và/hoặc sử dụng đất)');
+      const kind = PUBLISH_KIND[step.id];
+      const review = step.draw === 'land' ? reviewBody(step, bag, tagged) : [];
+      const clipNote = bag.counts ? ` ${clipSentence(bag.counts)}` : '';
+      const stageBody = {
+        kind: kind || 'ban-ve',
+        unitKey,
+        tenQH,
+        role: kind ? '' : (step.role || ''),
+        summary: `${step.label} · ${rows.length} đối tượng${bag.counts ? ` · đỏ ${bag.counts.bo + bag.counts.cat}` : ''}`.slice(0, 180),
+        features: rows,
+        lotReview: review,
+        clip: bag.counts ? { edgeM: SCHEME_EDGE_M, ...bag.counts } : undefined
+      };
+      if (kind) {
+        const { staged, data } = await stageOrPublish({
+          adminFn: () => postJson('publishSchemeDraw', { tenQH, kind, features: rows }),
+          stageFn: () => postJson('submitChoDuyet', stageBody)
+        });
+        wrote += 1;
+        if (staged) notes.push(`${step.label} (chờ duyệt)${bag.counts ? ` — ${clipSentence(bag.counts)}` : ''}`);
+        else notes.push(data?.skipped ? `${step.label} (${data.note || 'đã có lớp'})` : `${step.label} · ${rows.length} đối tượng.${clipNote}`.trim());
+      } else if (step.role) {
+        const { staged } = await stageOrPublish({
+          adminFn: () => postJson('putProjectNet', { tenQH, role: step.role, features: rows }),
+          stageFn: () => postJson('submitChoDuyet', stageBody)
+        });
+        wrote += 1;
+        notes.push(staged ? `${step.label} (chờ duyệt)` : step.label);
       }
     }
-    if (features.length) downloadHoSo();
-    setStatus(notes.length ? `Đã xử lý: ${notes.join('; ')}.` : 'Chưa có file hợp lệ.');
+    if (!wrote && !notes.some(n => /không ghi|chờ duyệt|đối tượng|dân số|diện tích|ranh|quy mô/.test(n))) {
+      notes.push('không có lớp bản vẽ nào để ghi (cần ranh và/hoặc sử dụng đất)');
+    }
+    // Tải GeoJSON chỉ qua lựa chọn định dạng GeoJSON → #hoDownload; Lưu hồ sơ chỉ ghi API.
+    setStatus(notes.length ? `Đã lưu: ${notes.join('; ')}.` : 'Chưa có file hợp lệ để ghi.');
   } catch (err) {
-    setStatus(err.message || 'Lưu hồ sơ thất bại.');
+    setStatus(err.message || 'Lưu hồ sơ thất bại (API). Kiểm tra mạng / đăng nhập rồi thử lại.');
   } finally {
     if (btn) btn.disabled = false;
   }
