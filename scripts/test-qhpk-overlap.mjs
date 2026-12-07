@@ -153,13 +153,17 @@ assert.match(fs.readFileSync('public/css/style.css', 'utf8'), /qhpk-overlap-tip[
 assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /overlapTipDirection/);
 
 const tileJs = fs.readFileSync('public/js/qhpkTileLayer.js', 'utf8');
-assert.match(tileJs, /schemeScratchCtx/);
-assert.match(tileJs, /paintCompositeList/);
+assert.match(tileJs, /featCenterLngLat/);
+assert.match(tileJs, /paintSharedList/);
+assert.match(tileJs, /hiddenAt\(row\.slug/);
 assert.match(tileJs, /repaintOverlapLayers/);
+assert.doesNotMatch(tileJs, /schemeScratchCtx/);
+assert.doesNotMatch(tileJs, /paintCompositeList/);
+assert.doesNotMatch(tileJs, /drawImage\(scratch/);
 assert.match(tileJs, /onOverlapReveal\(\(\) => \{\s*overlapHoverRepaints \+= 1;\s*repaintOverlapLayers\(\);/);
-assert.doesNotMatch(tileJs, /onOverlapReveal\(\(\) => redrawOverlapLayers\(\)\)/);
 assert.doesNotMatch(tileJs, /function redrawOverlapLayers/);
-assert.match(tileJs, /drawImage\(scratch\.(fill|stroke)/);
+// Không punch destination-out trên canvas chung trong vòng vẽ ô.
+assert.doesNotMatch(tileJs, /punchSlug\s*=/);
 
 const sliver = sameLevelOverlaps([
   { name: 'pk-a', label: 'A', geom: west },

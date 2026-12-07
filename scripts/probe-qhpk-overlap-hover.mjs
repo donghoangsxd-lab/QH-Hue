@@ -11,27 +11,28 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const TAG = String(process.env.PROBE_TAG || 'after').replace(/[^\w-]+/g, '');
 const SHOT_DIR = process.env.SHOT_DIR
-  || (fs.existsSync('/opt/cursor/artifacts') ? '/opt/cursor/artifacts' : path.join(root, 'artifacts'));
+  || (fs.existsSync('C:\\opt\\cursor\\artifacts') ? 'C:\\opt\\cursor\\artifacts'
+    : fs.existsSync('/opt/cursor/artifacts') ? '/opt/cursor/artifacts'
+      : path.join(root, 'artifacts'));
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const ZONES = [
   {
     id: 'thuy-xuan-phia-tay',
-    // tâm vùng chồng Thủy Xuân (cũ) × TT phía Tây (mới) ~13,88 ha
     lat: 16.4459,
     lng: 107.5680,
     z: 15,
-    // điểm trong ranh đồ án cũ để kích reveal
     hoverLat: 16.4459,
     hoverLng: 107.5680
   },
   {
     id: 'huong-long-kim-long',
-    lat: 16.4716,
-    lng: 107.5543,
+    // lệch vào giữa bbox chồng 30,67 ha (Kim Long × Bắc Hương Long)
+    lat: 16.4715,
+    lng: 107.55435,
     z: 15,
-    hoverLat: 16.4716,
-    hoverLng: 107.5543
+    hoverLat: 16.4715,
+    hoverLng: 107.55435
   },
   {
     id: 'thuy-bieu-vong-canh',
@@ -40,6 +41,15 @@ const ZONES = [
     z: 15,
     hoverLat: 16.4351,
     hoverLng: 107.5575
+  },
+  {
+    // Zoom Kim Long / Kinh thành — chứng minh không mất lô, không mảng ô vuông
+    id: 'kim-long-kinh-thanh',
+    lat: 16.4695,
+    lng: 107.5775,
+    z: 15,
+    hoverLat: 16.4695,
+    hoverLng: 107.5775
   }
 ];
 
@@ -202,19 +212,28 @@ async function openQhpk(page) {
 
 async function waitTiles(page) {
   const t0 = Date.now();
-  while (Date.now() - t0 < 45000) {
-    const s = await page.evaluate(async () => {
+  let last = null;
+  while (Date.now() - t0 < 90000) {
+    last = await page.evaluate(async () => {
       try {
         const mod = await import('./js/qhpkTileLayer.js');
-        return mod.qhpkTileStats();
+        const s = mod.qhpkTileStats();
+        const notice = document.getElementById('dataLoadNotice');
+        const busy = notice && !notice.hidden && getComputedStyle(notice).display !== 'none'
+          && (notice.textContent || '').includes('%')
+          && !(notice.textContent || '').includes('100%');
+        return { ...s, loadBusy: !!busy };
       } catch {
-        return { ink: 0, painted: 0, slotActive: 1 };
+        return { ink: 0, painted: 0, slotActive: 1, jobs: 1, loadBusy: true };
       }
     });
-    if ((s.ink || 0) > 0 && (s.slotActive || 0) === 0) return s;
+    if ((last.ink || 0) >= 4 && (last.slotActive || 0) === 0 && (last.jobs || 0) === 0 && !last.loadBusy) {
+      await page.waitForTimeout(800);
+      return last;
+    }
     await page.waitForTimeout(500);
   }
-  return null;
+  return last;
 }
 
 async function sampleInkAt(page, lat, lng) {
