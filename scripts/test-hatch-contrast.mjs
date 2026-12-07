@@ -53,12 +53,21 @@ async function loadChromium() {
   return mod.chromium || mod.default.chromium;
 }
 
-const chrome = [
-  process.env.CHROME_PATH,
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
-].find((p) => p && fs.existsSync(p));
-if (!chrome) throw new Error('Không tìm thấy Chrome');
+function chromePath() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates = process.platform === 'win32'
+    ? [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+    ]
+    : ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium'];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+const chrome = chromePath();
+if (!chrome) throw new Error('Không tìm thấy Chrome (CHROME_PATH hoặc đường dẫn hệ thống)');
 
 const server = await startServer();
 const port = server.address().port;
