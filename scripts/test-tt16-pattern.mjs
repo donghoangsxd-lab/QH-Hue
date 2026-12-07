@@ -20,4 +20,13 @@ assert.equal(landPatternKey('DAT_Cayxanhchuyendung'), 'CX-CD');
 assert.equal(landPatternKey('42', 'CXCD.01'), 'CX-CD');
 assert.equal(landPatternKey('', 'CXCC.02'), '1-CV');
 
+// Tile QHC trung tâm ghi khóa TT16 sẵn (C-DVO…): không rơi về xám.
+assert.equal(landPatternKey('C-DVO'), 'C-DVO');
+assert.equal(TT16_STYLES[landPatternKey('C-DVO')].color, '#ff7f00');
+assert.equal(landPatternKey('C-HH'), 'C-HH');
+assert.equal(landPatternKey('C-DCNT'), 'C-DCNT');
+assert.equal(landPatternKey('C-HTDT'), 'C-HTDT');
+assert.equal(landPatternKey('Đất hạ tầng kỹ thuật khác cấp đô thị'), 'C-HTDT');
+assert.equal(landPatternKey('Đất dự trữ phát triển'), 'DCS');
+
 console.log('test-tt16-pattern: ok');

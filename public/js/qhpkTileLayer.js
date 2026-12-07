@@ -13,7 +13,7 @@ import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn, tileRootOf
 } from './qhpkTiles.js';
 import { qhcLandStageOn } from './qhc2045.js';
@@ -337,8 +337,14 @@ function bboxArea(ft) {
   return Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
 }
 
+function stageRank(ft) {
+  const stage = stageOf(ft);
+  return stage ? Number(stage[1]) : 1;
+}
+
 function ordered(feats) {
-  return feats.slice().sort((a, b) => lotRank(a) - lotRank(b) || bboxArea(b) - bboxArea(a));
+  // Giai đoạn thấp vẽ trước → S2 đè S1/S0 (tô đặc trên offscreen, không cộng alpha).
+  return feats.slice().sort((a, b) => lotRank(a) - lotRank(b) || stageRank(a) - stageRank(b) || bboxArea(b) - bboxArea(a));
 }
 
 function stageOf(ft) {
@@ -354,19 +360,32 @@ export function lotTileVisible(ft) {
 function styleOf(ft, detailed) {
   const p = ft.props || {};
   const stage = stageOf(ft);
+  const layerName = String(p.l || '');
+  const lotName = String(p.n || '');
+  const tone = p.c != null && String(p.c).trim() ? String(p.c).trim() : '';
+  const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
+  // Ưu tiên khóa TT16 sẵn; không khớp thì landPatternKey; vẫn truyền hex c để ô không ký hiệu (dự trữ/CNC) không xám.
+  const known = (layerName && TT16_STYLES[layerName] ? layerName : '')
+    || landPatternKey(layerName, lotName);
   if (stage) {
     if (!qhcLandStageOn(Number(stage[1]))) return null;
     const layer = ['HT', 'QHDD', 'QHDH'][Number(stage[1])];
-    const key = String(p.l || '');
-    const known = key && TT16_STYLES[key] ? key : '';
-    return tt16SymbolStyle(known || null, p.c || null, layer, {
-      scenario: 'QH', detailed, name: String(p.n || '')
+    return tt16SymbolStyle(known || null, hexTone || null, layer, {
+      scenario: 'QH', detailed, name: lotName
     });
   }
-  return landParcelStyle(String(p.l || ''), {
+  if (known && TT16_STYLES[known]) {
+    return landParcelStyle(known, { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
+  }
+  if (hexTone) {
+    return tt16SymbolStyle(null, hexTone, layerName, {
+      scenario: p.ph === 'HT' ? 'HT' : 'QH', detailed, name: lotName
+    });
+  }
+  return landParcelStyle(layerName, {
     detailed,
     phase: p.ph === 'HT' ? 'HT' : 'QH',
-    name: String(p.n || '')
+    name: lotName
   });
 }
 
@@ -467,7 +486,7 @@ function traceRings(ctx, ft, src, size) {
   });
 }
 
-function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ) {
+function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ, opaqueFill = false) {
   const ext0 = (ft.extent) || 4096;
   const view = {
     minx: (src.ox * ext0) / src.f,
@@ -484,7 +503,8 @@ function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ) 
   if (fillCtx && style.fill !== false) {
     fillCtx.beginPath();
     traceRings(fillCtx, ft, src, size);
-    fillCtx.globalAlpha = fillPaintAlpha(style);
+    // opaqueFill: tô đặc lên buffer rồi blit một alpha — tránh cộng dồn S0+S1/scheme.
+    fillCtx.globalAlpha = opaqueFill ? 1 : fillPaintAlpha(style);
     fillCtx.fillStyle = style.fillColor || style.color || '#94a3b8';
     fillCtx.fill('evenodd');
     fillCtx.globalAlpha = 1;
@@ -685,6 +705,35 @@ const QhpkGrid = L.GridLayer.extend({
   _qhOnTileUnload(ev) {
     releaseTileCanvases(ev && ev.tile);
   },
+  // Không fade wrap: độ đục chỉ trên canvas.qhpk-tile-fill. Fade Leaflet + level cha
+  // còn giữ khi zoom → chồng alpha theo ô vuông (bàn cờ).
+  _updateOpacity() {
+    if (!this._map) return;
+    Object.values(this._tiles || {}).forEach((tile) => {
+      if (!tile?.el) return;
+      tile.el.style.opacity = '1';
+      tile.active = true;
+    });
+    this._qhHideOtherLevels();
+    this._pruneTiles();
+  },
+  _qhHideOtherLevels() {
+    const z = this._tileZoom;
+    Object.keys(this._levels || {}).forEach((key) => {
+      const level = this._levels[key];
+      if (!level?.el) return;
+      if (Number(key) === z) {
+        level.el.style.visibility = '';
+      } else {
+        level.el.style.visibility = 'hidden';
+      }
+    });
+  },
+  _updateLevels() {
+    const out = L.GridLayer.prototype._updateLevels.call(this);
+    this._qhHideOtherLevels();
+    return out;
+  },
   // Leaflet GridLayer.redraw() dùng getZoom() không làm tròn: zoom lẻ (lăn chuột, zoomSnap 0,5)
   // cho tileZoom lẻ → sourceOf() ra z/x/y sai → mọi ô rỗng. _setView luôn Math.round.
   redraw() {
@@ -697,12 +746,14 @@ const QhpkGrid = L.GridLayer.extend({
       this._tileZoom = tileZoom;
       this._updateLevels();
     }
+    this._qhHideOtherLevels();
     this._update();
     pruneSettledCache();
     return this;
   },
   createTile(coords, done) {
     const wrap = document.createElement('div');
+    wrap.style.opacity = '1';
     const size = this.getTileSize().x;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const m = this._map;
@@ -719,7 +770,10 @@ const QhpkGrid = L.GridLayer.extend({
     const finish = (err) => {
       if (wrap.dataset.qhPainted) return;
       wrap.dataset.qhPainted = '1';
+      wrap.style.opacity = '1';
       done(err, wrap);
+      // Ô hiện tại đã tô: ẩn level zoom khác ngay, tránh chồng alpha bàn cờ.
+      try { this._qhHideOtherLevels(); this._pruneTiles(); } catch { /* map gỡ giữa chừng */ }
     };
     const abandon = () => {
       // Không gọi done: _tileReady tra theo coords có thể đánh dấu ô mới (cùng key) là đã tải.
@@ -1137,7 +1191,7 @@ export async function attachQhpkPrintLots(m) {
   if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_DETAIL_Z) return null;
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
-  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES]
+  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES, ...QHCT_TILE_SCHEMES]
     .filter(s => !s.center && projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
   if (!schemes.length) return null;
   const group = L.featureGroup();

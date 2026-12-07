@@ -11,6 +11,7 @@ const ROW = {
   'Tem đường': '#chk_roads',
   'Công trình xây dựng': '#chk_gba',
   'Thửa đất địa chính': '#chk_cadastre',
+  'QH phân lô': '#chk_qh_phanlo',
   'Phân bổ dân cư': '#chk_pop',
   'Độ phủ hạ tầng': '#chk_heat',
   'Ranh giới phường xã': '#chk_bound',
