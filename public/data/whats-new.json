@@ -3,7 +3,7 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Trên QHC 1/10.000 (kể cả QHC xã) và QHCT 1/500, tick đồ án để hiện chức năng sử dụng đất; zoom giữ tô, bấm lô xem diện tích; trong Lớp nền bật «QH phân lô» từ mức 16 để xem ranh và mã từng lô nhà.",
+      "text": "QHC trung tâm gộp S0+S1+S2 một lớp màu từ zoom thành phố, ranh QĐ756 ở Chú giải; QHC 1/10.000 và QHCT 1/500 tick đồ án hiện chức năng SĐĐ, zoom giữ tô; Lớp nền bật «QH phân lô» từ mức 16 để xem ranh và mã lô nhà.",
       "updated": "2026-12-06T23:50:00+07:00",
       "priority": 1
     },

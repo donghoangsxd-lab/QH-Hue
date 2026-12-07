@@ -391,11 +391,17 @@ function dissolveAt(features, z, lat) {
     const p = f.properties || {};
     const l = String(p.l || '');
     const n = String(p.n || '');
-    const ph = p.ph === 'HT' ? 'HT' : 'QH';
+    // Giữ S0/S1/S2 (đô thị trung tâm); không gộp thành QH kẻo mất giai đoạn và lệch tô màu.
+    const ph = /^S[012]$/.test(String(p.ph || '')) ? String(p.ph) : (p.ph === 'HT' ? 'HT' : 'QH');
     const k = p.k === 'I' ? 'I' : 'D';
-    const color = landPatternKey(l, n) || l || n || 'none';
+    const tone = p.c != null && String(p.c).trim() ? String(p.c).trim() : '';
+    // Khóa màu: TT16 → hex c (ô không ký hiệu) → tên layer. Luôn giữ c trong props.
+    const color = landPatternKey(l, n) || (tone && /^#|^rgb/i.test(tone) ? tone : '') || l || n || 'none';
     const key = `${color}|${ph}|${k}`;
-    const props = { i: '', s: String(p.s || ''), l, n, k, ph, g: '0' };
+    const props = {
+      i: '', s: String(p.s || ''), l, n, k, ph, g: '0',
+      ...(tone ? { c: tone } : {})
+    };
     quantizeFeature({ type: 'Feature', properties: props, geometry: f.geometry }, step).forEach((part) => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(part);
@@ -789,13 +795,15 @@ function centerParcels() {
     const land = landOf(zone, prop.c);
     const stage = Number(prop.t);
     const phase = stage === 0 ? 'HT' : 'QH';
+    // c = màu hex khi không có khóa TT16 (dự trữ / CNC…); dissolveAt và styleOf đọc lại ở z10–12.
+    const tone = land.key ? '' : (land.tone || '');
     parcels.push({
       id: `TT-${index}`,
       phase,
       tilePhase: `S${Number.isInteger(stage) && stage >= 0 && stage <= 2 ? stage : 1}`,
       layer: land.key || land.label || 'Khác',
       name: land.label || '',
-      tone: land.key ? '' : (land.tone || ''),
+      tone,
       kind: 'DXF',
       geometry: g
     });
