@@ -1839,8 +1839,9 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES|data-xh-level/);
 assert.match(read('public/js/xahoiList.js'), /project-row xh-item/);
 assert.match(read('docs/ui-spec.md'), /đánh số thứ tự/);
 assert.doesNotMatch(html, /id="pointCatalog"/);
-assert.match(html, /css\/style\.css\?v=20261207b/);
-assert.match(html, /js\/app\.js\?v=20261207b/);
+assert.match(html, /css\/style\.css\?v=20261207d/);
+assert.match(html, /js\/app\.js\?v=20261207d/);
+
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
 assert.equal(HTKT_GROUPS[7].label, 'Tổng hợp đường ống');
@@ -1989,7 +1990,8 @@ assert.match(read('public/js/xahoiList.js'), /SOCIAL_TYPES/);
 assert.match(read('docs/ui-spec.md'), /Ba droplist cùng kiểu HTKT/);
 assert.match(read('docs/ui-spec.md'), /Bản đồ nhiệt mức độ đáp ứng hạ tầng/);
 assert.match(read('docs/ui-spec.md'), /Trạng thái điểm:.*Đã phê duyệt|Giả lập bán kính chung/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261207b'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261207d'/);
+
 assert.match(read('public/css/style.css'), /--bottom-h:\s*25vh/);
 assert.doesNotMatch(read('public/css/style.css'), /--bottom-h:\s*max\(20vh,\s*190px\)/);
 assert.match(read('docs/ui-spec.md'), /cao đúng 1\/4 khung nhìn/);
@@ -2290,7 +2292,11 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
     assert.equal(tt16.landPatternKey(n), k, n);
     assert.equal(tt16.landAliasName(n), n, n);
   });
+  // «Đất khác»/#252: không đoán màu. «Đất quy hoạch» QHCT: mượn DCS, tên hiển thị giữ nguyên.
   assert.equal(tt16.landPatternKey('Đất khác'), '');
+  assert.equal(tt16.landAliasName('Đất khác'), '');
+  assert.equal(tt16.landPatternKey('Đất quy hoạch'), 'DCS');
+  assert.equal(tt16.landAliasName('Đất quy hoạch'), 'Đất quy hoạch');
   assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
   ['mapEngine.js', 'projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /landAliasName/, f));
   assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
