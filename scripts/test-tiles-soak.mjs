@@ -1,6 +1,7 @@
 // Soak PMTiles: pan Huế → Phú Lộc → Chân Mây, zoom 11–15, click lô, 3–5 phút.
 // Phải FAIL trên main cũ (tô biến mất / ink sụt) và PASS sau khi sửa.
 // Local static + stub /api (không gọi production). Playwright headless + --expose-gc.
+// Heap: CDP HeapProfiler.collectGarbage ngay trước mỗi mẫu (không nới ngưỡng 20%).
 // Chạy: node scripts/test-tiles-soak.mjs
 // SOAK_MS (mặc định 300000 = 5 phút), CHROME_PATH, SHOT_DIR, EXPECT_FAIL=1 (code cũ).
 import assert from 'node:assert/strict';
@@ -341,21 +342,85 @@ async function measureInk(page, { soft = false } = {}) {
   }, soft);
 }
 
-async function forceGc(page) {
-  await page.evaluate(() => {
-    if (typeof gc === 'function') gc();
-  });
-  await page.waitForTimeout(200);
+/** CDP session dùng lại cho HeapProfiler.collectGarbage (ổn định hơn page gc()). */
+const cdpByPage = new WeakMap();
+async function cdpSession(page) {
+  let s = cdpByPage.get(page);
+  if (s) return s;
+  s = await page.context().newCDPSession(page);
+  cdpByPage.set(page, s);
+  return s;
 }
 
+async function forceGc(page) {
+  try {
+    const cdp = await cdpSession(page);
+    await cdp.send('HeapProfiler.collectGarbage');
+  } catch {
+    await page.evaluate(() => {
+      if (typeof gc === 'function') gc();
+    });
+  }
+  await page.waitForTimeout(120);
+}
+
+/** Heap ngay sau GC — không đo sau measureInkIdle (canvas làm phình lại). */
 async function heapAfterGc(page) {
   await ensureZoomAtLeast(page, 10);
   await waitSlotsIdle(page, 15000);
   await forceGc(page);
   await forceGc(page);
-  await waitSlotsIdle(page, 8000);
-  const st = await measureInkIdle(page, { soft: true, maxMs: 12000 });
-  return st.heap;
+  await page.waitForTimeout(80);
+  return page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize : 0));
+}
+
+/** Cache Storage dữ liệu (DATA_CACHE hoặc CACHE đơn trên main) + flying từ SW qh-diag. */
+async function measureSwDataDiag(page) {
+  return page.evaluate(async () => {
+    const names = await caches.keys();
+    const dataName = names.find((n) => /qh-hue-data-/.test(n))
+      || names.find((n) => /^qh-hue-20/.test(n))
+      || null;
+    let dataEntries = 0;
+    let dataBytes = 0;
+    if (dataName) {
+      try {
+        const cache = await caches.open(dataName);
+        const keys = await cache.keys();
+        dataEntries = keys.length;
+        for (const req of keys) {
+          const res = await cache.match(req);
+          if (!res) continue;
+          const cl = Number(res.headers.get('content-length') || 0);
+          if (cl > 0) dataBytes += cl;
+        }
+      } catch { /* bỏ */ }
+    }
+    let flying = null;
+    let swError = null;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const ctl = navigator.serviceWorker.controller || (reg && reg.active);
+      if (!ctl) {
+        swError = 'no-sw';
+      } else {
+        flying = await new Promise((resolve) => {
+          const ch = new MessageChannel();
+          const t = setTimeout(() => resolve(null), 2500);
+          ch.port1.onmessage = (ev) => {
+            clearTimeout(t);
+            const d = ev.data || {};
+            resolve(typeof d.flying === 'number' ? d.flying : null);
+          };
+          ctl.postMessage({ type: 'qh-diag' }, [ch.port2]);
+        });
+        if (flying == null) swError = 'no-qh-diag';
+      }
+    } catch (e) {
+      swError = String(e && e.message || e);
+    }
+    return { cacheName: dataName, dataEntries, dataBytes, flying, swError };
+  });
 }
 
 async function waitInk(page, minInk = 6) {
@@ -579,12 +644,14 @@ async function panAlongRoute(page, durationMs, onTick) {
         await goWaypoint(page, { ...markWp, z: Math.max(10, markWp.z || 13) }, { settle: true });
         await ensureZoomAtLeast(page, 10);
         const snapLive = await measureInkIdle(page, { soft: true });
-        const heap = await heapAfterGc(page);
         let snap = await measureInkIdle(page);
         if ((snap.painted || 0) < 2) {
           await waitInk(page, 3).catch(() => null);
           snap = await measureInkIdle(page);
         }
+        // GC + heap sau khi đo ink — tránh canvas measureInkIdle phình heap mẫu.
+        const heap = await heapAfterGc(page);
+        const diag = await measureSwDataDiag(page);
         marks.push({
           atMs: t,
           ink: snap.ink,
@@ -597,7 +664,11 @@ async function panAlongRoute(page, durationMs, onTick) {
           schemesActive: snap.schemesActive,
           schemesPerTile: snap.schemesPerTile,
           featsPerTile: snap.featsPerTile,
-          heap
+          heap,
+          dataCacheName: diag.cacheName,
+          dataEntries: diag.dataEntries,
+          dataBytes: diag.dataBytes,
+          flying: diag.flying
         });
         if (onTick) onTick(marks[marks.length - 1]);
       }
@@ -607,8 +678,9 @@ async function panAlongRoute(page, durationMs, onTick) {
 
   // Luôn ghi mốc cuối (kể cả đúng phút 5) — vòng while có thể thoát trước khi elapsed chạm mốc.
   {
-    const heap = await heapAfterGc(page);
     const snap = await measureInk(page);
+    const heap = await heapAfterGc(page);
+    const diag = await measureSwDataDiag(page);
     const atMs = Math.max(Date.now() - t0, durationMs);
     if (!marks.some((m) => Math.abs(m.atMs - atMs) < 5_000)) {
       marks.push({
@@ -620,7 +692,11 @@ async function panAlongRoute(page, durationMs, onTick) {
         schemesActive: snap.schemesActive,
         schemesPerTile: snap.schemesPerTile,
         featsPerTile: snap.featsPerTile,
-        heap
+        heap,
+        dataCacheName: diag.cacheName,
+        dataEntries: diag.dataEntries,
+        dataBytes: diag.dataBytes,
+        flying: diag.flying
       });
     }
   }
@@ -791,6 +867,7 @@ try {
   await goWaypoint(page, shotWp, { settle: true });
   await waitInk(page, 4).catch(() => null);
   const heap0 = await heapAfterGc(page);
+  const diag0 = await measureSwDataDiag(page);
   const bytes0 = pmtilesBytes;
   const reqs0 = pmtilesReqs;
   const beforeShot = path.join(SHOT_DIR, `tiles-soak-before-${shotTag}.png`);
@@ -867,6 +944,7 @@ try {
   await waitInk(page, 4).catch(() => null);
   const after = await measureInkIdle(page);
   const heapEnd = await heapAfterGc(page);
+  const diagEnd = await measureSwDataDiag(page);
   const bytesEnd = pmtilesBytes;
   const reqsEnd = pmtilesReqs;
   const redraws = await page.evaluate(() => window.__qhRedraws || 0);
@@ -917,7 +995,18 @@ try {
     avgSchemesPerTile: route.avgSchemesPerTile,
     avgFeatsPerTile: route.avgFeatsPerTile,
     oddZoom,
-    before: { ink: before.ink, painted: before.painted, heap: heap0, pmtilesBytes: bytes0, pmtilesReqs: reqs0 },
+    gcMode: 'cdp-HeapProfiler.collectGarbage',
+    before: {
+      ink: before.ink,
+      painted: before.painted,
+      heap: heap0,
+      pmtilesBytes: bytes0,
+      pmtilesReqs: reqs0,
+      dataEntries: diag0.dataEntries,
+      dataBytes: diag0.dataBytes,
+      flying: diag0.flying,
+      dataCacheName: diag0.cacheName
+    },
     after: {
       ink: after.ink,
       painted: after.painted,
@@ -930,7 +1019,11 @@ try {
       featsPerTile: after.featsPerTile,
       heap: heapEnd,
       pmtilesBytes: bytesEnd,
-      pmtilesReqs: reqsEnd
+      pmtilesReqs: reqsEnd,
+      dataEntries: diagEnd.dataEntries,
+      dataBytes: diagEnd.dataBytes,
+      flying: diagEnd.flying,
+      dataCacheName: diagEnd.cacheName
     },
     pmtilesBytesTotal: bytesEnd,
     pmtilesBytesDuringSoak: Math.max(0, bytesEnd - bytes0),
@@ -938,6 +1031,12 @@ try {
     heapMarks: route.marks,
     heapGrowth2to5: mark2 && mark5 && mark2.heap
       ? Number((((mark5.heap - mark2.heap) / mark2.heap) * 100).toFixed(1))
+      : null,
+    dataEntriesGrowth: (diag0.dataEntries != null && diagEnd.dataEntries != null)
+      ? (diagEnd.dataEntries - diag0.dataEntries)
+      : null,
+    dataBytesGrowth: (diag0.dataBytes != null && diagEnd.dataBytes != null)
+      ? (diagEnd.dataBytes - diag0.dataBytes)
       : null,
     steps: route.steps,
     reloads: reloads.length,

@@ -271,6 +271,34 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+// Soak/diag: entries DATA_CACHE + flying (fetchShared) — không giữ Response ngoài Map.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'qh-diag' || !event.ports || !event.ports[0]) return;
+  const port = event.ports[0];
+  (async () => {
+    let dataEntries = 0;
+    let dataBytes = 0;
+    try {
+      const cache = await caches.open(DATA_CACHE);
+      const keys = await cache.keys();
+      dataEntries = keys.length;
+      for (const req of keys) {
+        const res = await cache.match(req);
+        if (!res) continue;
+        const cl = Number(res.headers.get('content-length') || 0);
+        if (cl > 0) dataBytes += cl;
+      }
+    } catch (e) { /* bỏ */ }
+    port.postMessage({
+      flying: flying.size,
+      dataCache: DATA_CACHE,
+      shellCache: SHELL_CACHE,
+      dataEntries,
+      dataBytes
+    });
+  })();
+});
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !cacheable(request.url)) return;
