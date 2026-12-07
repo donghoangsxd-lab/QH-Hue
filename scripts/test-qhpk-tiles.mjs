@@ -1,4 +1,4 @@
-// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
+﻿// PMTiles QHPK: cờ lazy mặc định, index, tile, móc vẽ. Không đọc file lô.
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
@@ -342,8 +342,11 @@ assert.match(symbols, /function lotFrameWeight\(zoom, fullWeight\)[\s\S]*tt16Det
 const shellHtml = fs.readFileSync('public/index.html', 'utf8');
 assert.match(shellHtml, /qhShellOffer/);
 assert.doesNotMatch(shellHtml, /!== data\.v\) location\.reload/);
-assert.match(sw, new RegExp(`const CACHE = 'qh-hue-${shellV}'`));
+assert.match(sw, /const SHELL_CACHE = 'qh-hue-' \+ SHELL_V/);
+assert.match(sw, /const DATA_CACHE = 'qh-hue-data-' \+ DATA_SCHEMA/);
 assert.match(sw, /150 \* 1024 \* 1024/);
+assert.match(layerJs, /searchParams\.set\('v', GBA_V\)/);
+assert.doesNotMatch(layerJs, /searchParams\.set\('v', SHELL_V\)/);
 assert.match(sw, /accounts\.google\.com/);
 assert.match(sw, /script\.google\.com/);
 assert.doesNotMatch(sw, /getBoundaryVector/);

@@ -12,7 +12,7 @@ import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16Sym
 // LOT_FILL_FULL: nền trong pattern cũ; nay nền đặc + CSS opacity slider trên .qhpk-tile-fill.
 import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
-import { SHELL_V } from './gbaVersion.js';
+import { GBA_V } from './gbaVersion.js';
 import {
   QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn, tileRootOf
@@ -129,7 +129,7 @@ function archiveUrl(scheme) {
   const slug = scheme && scheme.slug ? scheme.slug : scheme;
   const root = tileRootOf(scheme && scheme.slug ? scheme : null);
   const u = new URL(`data/${root}/${slug}.pmtiles`, document.baseURI);
-  u.searchParams.set('v', SHELL_V);
+  u.searchParams.set('v', GBA_V);
   return u.href;
 }
 

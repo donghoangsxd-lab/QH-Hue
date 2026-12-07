@@ -1,5 +1,5 @@
 // Vùng chồng QHPK đã tính sẵn (public/data/qhpk-overlaps.json). Không giao ranh lúc rê chuột.
-import { SHELL_V } from './gbaVersion.js';
+import { GBA_V } from './gbaVersion.js';
 import { overlapHides, pointInGeom } from './qhpkOverlap.js';
 
 let pairs = [];
@@ -42,7 +42,7 @@ export function loadQhpkOverlaps() {
     return ready;
   }
   const url = new URL('data/qhpk-overlaps.json', document.baseURI);
-  url.searchParams.set('v', SHELL_V);
+  url.searchParams.set('v', GBA_V);
   ready = fetch(url.href).then(async (res) => {
     if (!res.ok) throw new Error(String(res.status));
     const doc = await res.json();

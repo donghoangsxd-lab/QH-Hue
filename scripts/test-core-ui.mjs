@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   HTKT_GROUPS, SNAP_TOLERANCE_M, SYNTH_LABEL, QHPK_HOOK_ID,

@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+﻿import { readFileSync } from 'fs';
 import {
   createMapGesture, MAP_DRAG_MOUSE_PX, MAP_DRAG_TOUCH_PX
 } from '../public/js/mapGesture.js';

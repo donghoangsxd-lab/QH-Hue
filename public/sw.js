@@ -1,9 +1,12 @@
-// Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles (≤ WHOLE_MAX).
-// Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
+// Bộ nhớ trình duyệt: tách vỏ trang và dữ liệu.
+// SHELL_CACHE gắn SHELL_V — đổi bản vỏ thì activate xóa cache vỏ cũ.
+// DATA_CACHE tên cố định theo DATA_SCHEMA — giữ PMTiles và /data khi chỉ bump SHELL_V.
 // Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt thành 206 và giữ bản đủ nếu ≤ WHOLE_MAX (LRU theo CAP).
 // Không giữ /api, không giữ đăng nhập Google.
 const SHELL_V = '20261207j';
-const CACHE = 'qh-hue-20261207j';
+const SHELL_CACHE = 'qh-hue-' + SHELL_V;
+const DATA_SCHEMA = 'v1';
+const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;
 // Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.
 const WHOLE_MAX = 6 * 1024 * 1024;
@@ -63,6 +66,14 @@ function pmtilesUrl(url) {
   return !!(u && /\.pmtiles$/i.test(u.pathname));
 }
 
+function isShellAsset(url) {
+  return shell(url) || cdnShell(url);
+}
+
+function cacheNameFor(url) {
+  return isShellAsset(url) ? SHELL_CACHE : DATA_CACHE;
+}
+
 const flying = new Map();
 function fetchShared(request) {
   const key = rangeKey(request);
@@ -87,7 +98,7 @@ function cacheable(url) {
 }
 
 function pinOf(url) {
-  return shell(url) || cdnShell(url);
+  return isShellAsset(url);
 }
 
 function longLived(res) {
@@ -196,9 +207,13 @@ function storedResponse(buf, headers, markCache) {
   out.set('Content-Length', String(buf.byteLength));
   const cc = headers.get('cache-control');
   if (cc) out.set('Cache-Control', cc);
-  // Chỉ bản ghi cache. Response mạng trả về trang không gắn cờ, để khung tải lần đầu phân biệt.
+  // Chỉ bản ghi cache. Response mạng trả về trang không gắn cờ, để khung tải phân biệt.
   if (markCache) out.set('X-QH-Cache', 'sw');
   return new Response(buf, { status: 200, headers: out });
+}
+
+function keepCacheName(key) {
+  return key === SHELL_CACHE || key === DATA_CACHE;
 }
 
 self.addEventListener('install', () => { self.skipWaiting(); });
@@ -206,7 +221,8 @@ self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    // Chỉ xóa cache vỏ cũ và cache dữ liệu schema cũ — giữ DATA_CACHE khi đổi SHELL_V.
+    await Promise.all(keys.filter((key) => !keepCacheName(key)).map((key) => caches.delete(key)));
     await self.clients.claim();
     const pages = await self.clients.matchAll({ type: 'window' });
     pages.forEach((page) => page.postMessage({ type: 'qh-shell', v: SHELL_V }));
@@ -268,7 +284,7 @@ async function servePmtiles(cache, request) {
 }
 
 async function serve(request) {
-  const cache = await caches.open(CACHE);
+  const cache = await caches.open(cacheNameFor(request.url));
   const range = request.headers.get('range');
   if (hugeTiles(request.url) && !range) return fetch(request);
   if (pmtilesUrl(request.url)) return servePmtiles(cache, request);
