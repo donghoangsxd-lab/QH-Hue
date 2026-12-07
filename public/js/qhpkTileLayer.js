@@ -598,6 +598,33 @@ function punchHoles(ctx, scheme, src, size) {
   ctx.restore();
 }
 
+/** Canvas tạm theo từng đồ án: punch destination-out không đục xuyên lô đồ án khác trên ô COMPOSITE. */
+let schemeScratch = null;
+function schemeScratchCtx(size, dpr, wantStroke) {
+  if (!schemeScratch || schemeScratch.size !== size || schemeScratch.dpr !== dpr) {
+    const fill = document.createElement('canvas');
+    fill.width = size * dpr;
+    fill.height = size * dpr;
+    const stroke = document.createElement('canvas');
+    stroke.width = size * dpr;
+    stroke.height = size * dpr;
+    schemeScratch = { size, dpr, fill, stroke };
+  }
+  const fillCtx = schemeScratch.fill.getContext('2d');
+  const strokeCtx = wantStroke ? schemeScratch.stroke.getContext('2d') : null;
+  if (fillCtx) {
+    fillCtx.setTransform(1, 0, 0, 1, 0, 0);
+    fillCtx.clearRect(0, 0, size * dpr, size * dpr);
+    fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if (strokeCtx) {
+    strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+    strokeCtx.clearRect(0, 0, size * dpr, size * dpr);
+    strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  return { fillCtx, strokeCtx, fill: schemeScratch.fill, stroke: schemeScratch.stroke };
+}
+
 function ringCentroid(g) {
   const ring = g && g.type === 'Polygon' ? g.coordinates[0]
     : g && g.type === 'MultiPolygon' && g.coordinates[0] ? g.coordinates[0][0] : null;
@@ -610,16 +637,127 @@ function ringCentroid(g) {
   return last ? [x / last, y / last] : null;
 }
 
-function redrawOverlapLayers() {
+let overlapInPlace = 0;
+let overlapHoverRepaints = 0;
+let gridFullRedraws = 0;
+
+/** Số lần tô lại vùng chồng tại chỗ (không _removeAllTiles / không fetch). */
+export function overlapPaintStats() {
+  return { inPlace: overlapInPlace, hoverRepaints: overlapHoverRepaints, fullRedraws: gridFullRedraws };
+}
+
+function paintOptsOf(m, coordsZ) {
+  const mapZ = m?.getZoom?.() ?? coordsZ ?? 0;
+  const flat = mapZ < QHPK_TILE_DETAIL_Z;
+  return {
+    mapZ,
+    flat,
+    detailed: !flat && tt16Detailed(mapZ),
+    gaps: !flat && showStampGaps()
+  };
+}
+
+/**
+ * Vẽ từng đồ án lên scratch rồi blit — punch chỉ xóa pixel của đồ án đó.
+ * list: [{ ft, slug }] theo thứ tự kept (đồ án lớn trước).
+ */
+function paintCompositeList(fillCtx, strokeCtx, list, kept, src, size, dpr, opts, shouldAbort) {
+  if (!fillCtx || !list.length) return false;
+  let i = 0;
+  let openSlug = '';
+  let scratch = null;
+  let useScratch = false;
+  const marked = new Set();
+  const needsScratch = (slug) => {
+    const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
+    return !!(group && holesFor(group.scheme && group.scheme.slug).length);
+  };
+  const flushSlug = (slug) => {
+    if (!slug || !useScratch || !scratch) { scratch = null; useScratch = false; return; }
+    const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
+    if (group) {
+      punchHoles(scratch.fillCtx, group.scheme, src, size);
+      if (scratch.strokeCtx) punchHoles(scratch.strokeCtx, group.scheme, src, size);
+    }
+    fillCtx.setTransform(1, 0, 0, 1, 0, 0);
+    fillCtx.drawImage(scratch.fill, 0, 0);
+    fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (strokeCtx && scratch.strokeCtx) {
+      strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      strokeCtx.drawImage(scratch.stroke, 0, 0);
+      strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    scratch = null;
+    useScratch = false;
+  };
+  const step = () => {
+    if (shouldAbort && shouldAbort()) return false;
+    let n = 0;
+    while (i < list.length && n < DRAW_SLICE) {
+      const row = list[i];
+      if (openSlug && row.slug !== openSlug) flushSlug(openSlug);
+      if (openSlug !== row.slug) {
+        useScratch = needsScratch(row.slug);
+        scratch = useScratch ? schemeScratchCtx(size, dpr, !!strokeCtx) : null;
+      }
+      if (useScratch && scratch) {
+        drawOne(scratch.fillCtx, scratch.strokeCtx, row.ft, src, size, opts.detailed, opts.gaps, opts.flat, opts.mapZ);
+      } else {
+        drawOne(fillCtx, strokeCtx, row.ft, src, size, opts.detailed, opts.gaps, opts.flat, opts.mapZ);
+      }
+      openSlug = row.slug || '';
+      if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
+      i += 1;
+      n += 1;
+    }
+    if (i < list.length) return true;
+    if (openSlug) flushSlug(openSlug);
+    return false;
+  };
+  return step;
+}
+
+/** Tô lại ô đã có _qhpkGroups theo holesFor hiện tại — không xóa tile, không tải lại .pmtiles. */
+function repaintOverlapLayers() {
   const want = overlapSchemeSlugs();
   if (!want.size) return;
+  overlapInPlace += 1;
   [map, planMap].forEach((m) => {
     const layer = m && layers.get(m)?.get(COMPOSITE);
-    if (!layer) return;
+    if (!layer || !layer._tiles) return;
     const schemes = layer.options.schemes || [];
     if (!schemes.some((s) => want.has(s.slug))) return;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
+    const size = layer.getTileSize().x;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const opts = paintOptsOf(m, layer._tileZoom);
+    Object.values(layer._tiles).forEach((rec) => {
+      const el = rec && rec.el;
+      if (!el || !el._qhpkGroups || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
+      const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
+      if (!fill) return;
+      const stroke = [...(el.querySelectorAll?.('canvas') || [])].find((c) => c !== fill) || null;
+      const fillCtx = fill.getContext('2d');
+      if (!fillCtx) return;
+      const strokeCtx = stroke ? stroke.getContext('2d') : null;
+      fillCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fillCtx.clearRect(0, 0, fill.width, fill.height);
+      fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (strokeCtx) {
+        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        strokeCtx.clearRect(0, 0, stroke.width, stroke.height);
+        strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      const kept = el._qhpkGroups;
+      const list = [];
+      kept.forEach((g) => {
+        ordered(g.feats || []).forEach((ft) => list.push({ ft, slug: g.scheme && g.scheme.slug }));
+      });
+      if (!list.length) return;
+      const step = paintCompositeList(fillCtx, strokeCtx, list, kept, el._qhpkSrc, size, dpr, opts, null);
+      if (typeof step === 'function') {
+        while (step()) { /* tô hết ô đang hiện — không enqueue để hover đổi holes đồng bộ */ }
+      }
+    });
   });
 }
 
@@ -651,6 +789,7 @@ const QhpkGrid = L.GridLayer.extend({
   redraw() {
     const mapHost = this._map;
     if (!mapHost) return this;
+    gridFullRedraws += 1;
     this._removeAllTiles();
     const tileZoom = this._clampZoom(Math.round(mapHost.getZoom()));
     if (tileZoom !== this._tileZoom) {
@@ -710,29 +849,16 @@ const QhpkGrid = L.GridLayer.extend({
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      let i = 0;
-      let openSlug = '';
-      const marked = new Set();
-      const punchSlug = (slug) => {
-        const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
-        if (!group) return;
-        punchHoles(fillCtx, group.scheme, src, size);
-        if (strokeCtx) punchHoles(strokeCtx, group.scheme, src, size);
-      };
+      const opts = { mapZ, flat, detailed, gaps };
+      const step = paintCompositeList(
+        fillCtx, strokeCtx, list, kept, src, size, dpr, opts,
+        () => (this._paintGen || 0) !== token
+      );
       enqueue(() => {
         if ((this._paintGen || 0) !== token) { abandon(); return false; }
-        let n = 0;
-        while (i < list.length && n < DRAW_SLICE) {
-          const row = list[i];
-          if (openSlug && row.slug !== openSlug) punchSlug(openSlug);
-          drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
-          openSlug = row.slug || '';
-          if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
-          i += 1;
-          n += 1;
-        }
-        if (i < list.length) return true;
-        if (openSlug) punchSlug(openSlug);
+        const more = step();
+        if (more) return true;
+        if ((this._paintGen || 0) !== token) { abandon(); return false; }
         if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
         return false;
@@ -1270,8 +1396,11 @@ function onLotOpacity() {
 }
 
 export function initQhpkTileLayer() {
-  onOverlapReveal(() => redrawOverlapLayers());
-  loadQhpkOverlaps().then(() => redrawOverlapLayers());
+  onOverlapReveal(() => {
+    overlapHoverRepaints += 1;
+    repaintOverlapLayers();
+  });
+  loadQhpkOverlaps().then(() => repaintOverlapLayers());
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, onLotOpacity);

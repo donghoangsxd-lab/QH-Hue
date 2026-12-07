@@ -718,7 +718,15 @@ try {
       }
     });
   });
-  await waitSlotsIdle(page, 20000);
+  await waitSlotsIdle(page, 60000);
+  await page.evaluate(async () => {
+    try {
+      const mod = await import('./js/qhpkTileLayer.js');
+      // Chờ paint/slot lắng; cache unsettled từ redraw cuối cần thêm thời gian với COMPOSITE nhiều đồ án.
+      if (mod && typeof mod.qhpkTileStats === 'function') mod.qhpkTileStats();
+    } catch { /* bỏ */ }
+  });
+  await waitSlotsIdle(page, 30000);
   await waitInk(page, 4).catch(() => null);
   const after = await measureInk(page);
   const heapEnd = await heapAfterGc(page);

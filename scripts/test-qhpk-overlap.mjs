@@ -152,6 +152,15 @@ assert.equal(byName.how, 'ten');
 assert.match(fs.readFileSync('public/css/style.css', 'utf8'), /qhpk-overlap-tip[\s\S]*max-width:\s*380px/);
 assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /overlapTipDirection/);
 
+const tileJs = fs.readFileSync('public/js/qhpkTileLayer.js', 'utf8');
+assert.match(tileJs, /schemeScratchCtx/);
+assert.match(tileJs, /paintCompositeList/);
+assert.match(tileJs, /repaintOverlapLayers/);
+assert.match(tileJs, /onOverlapReveal\(\(\) => \{\s*overlapHoverRepaints \+= 1;\s*repaintOverlapLayers\(\);/);
+assert.doesNotMatch(tileJs, /onOverlapReveal\(\(\) => redrawOverlapLayers\(\)\)/);
+assert.doesNotMatch(tileJs, /function redrawOverlapLayers/);
+assert.match(tileJs, /drawImage\(scratch\.(fill|stroke)/);
+
 const sliver = sameLevelOverlaps([
   { name: 'pk-a', label: 'A', geom: west },
   { name: 'pk-b', label: 'B', geom: east }
