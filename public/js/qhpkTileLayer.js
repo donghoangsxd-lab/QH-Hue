@@ -647,7 +647,7 @@ function repaintOverlapLayers() {
     const schemes = layer.options.schemes || [];
     if (!schemes.some((s) => want.has(s.slug))) return;
     const size = layer.getTileSize().x;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     const mapZ = m?.getZoom?.() ?? layer._tileZoom ?? 0;
     const flat = mapZ < QHPK_TILE_DETAIL_Z;
     const detailed = !flat && tt16Detailed(mapZ);
@@ -661,6 +661,7 @@ function repaintOverlapLayers() {
       const fillCtx = fill.getContext('2d');
       if (!fillCtx) return;
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
+      const src = el._qhpkSrc;
       fillCtx.setTransform(1, 0, 0, 1, 0, 0);
       fillCtx.clearRect(0, 0, fill.width, fill.height);
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -669,14 +670,36 @@ function repaintOverlapLayers() {
         strokeCtx.clearRect(0, 0, stroke.width, stroke.height);
         strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
+      if (src.dz > 0) {
+        fillCtx.save();
+        fillCtx.beginPath();
+        fillCtx.rect(0, 0, size, size);
+        fillCtx.clip();
+        if (strokeCtx) {
+          strokeCtx.save();
+          strokeCtx.beginPath();
+          strokeCtx.rect(0, 0, size, size);
+          strokeCtx.clip();
+        }
+      }
       const kept = el._qhpkGroups;
       const list = listFromKept(kept);
-      if (!list.length) return;
+      if (!list.length) {
+        if (src.dz > 0) {
+          fillCtx.restore();
+          if (strokeCtx) strokeCtx.restore();
+        }
+        return;
+      }
       const step = paintSharedList(
-        fillCtx, strokeCtx, list, el._qhpkSrc, size, detailed, gaps, flat, mapZ, null
+        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
       );
       if (typeof step === 'function') {
         while (step()) { /* đồng bộ khi đổi holes lúc hover */ }
+      }
+      if (src.dz > 0) {
+        fillCtx.restore();
+        if (strokeCtx) strokeCtx.restore();
       }
     });
   });
@@ -755,7 +778,8 @@ const QhpkGrid = L.GridLayer.extend({
     const wrap = document.createElement('div');
     wrap.style.opacity = '1';
     const size = this.getTileSize().x;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Canvas theo đúng zoom bản đồ (không maxNativeZoom): z>16 vẽ lại từ vector cha z16.
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     const m = this._map;
     const mapZ0 = m?.getZoom?.() ?? coords.z;
     const fill = tileCanvas(size, dpr, 'qhpk-tile-fill');
@@ -800,6 +824,19 @@ const QhpkGrid = L.GridLayer.extend({
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Clip ô con khi overzoom (z>16): vector cha z16 có thể tràn ngoài canvas 256px.
+      if (src.dz > 0) {
+        fillCtx.save();
+        fillCtx.beginPath();
+        fillCtx.rect(0, 0, size, size);
+        fillCtx.clip();
+        if (strokeCtx) {
+          strokeCtx.save();
+          strokeCtx.beginPath();
+          strokeCtx.rect(0, 0, size, size);
+          strokeCtx.clip();
+        }
+      }
       const step = paintSharedList(
         fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
         () => (this._paintGen || 0) !== token
@@ -809,6 +846,10 @@ const QhpkGrid = L.GridLayer.extend({
         const more = step();
         if (more) return true;
         if ((this._paintGen || 0) !== token) { abandon(); return false; }
+        if (src.dz > 0) {
+          fillCtx.restore();
+          if (strokeCtx) strokeCtx.restore();
+        }
         if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
         return false;
@@ -961,7 +1002,7 @@ function partsOfLot(layer, id, slug) {
 
 function paintHoverBody(m, canvas, hit) {
   const size = m.getSize();
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = Math.max(1, Math.round(size.x * dpr));
   const h = Math.max(1, Math.round(size.y * dpr));
   if (canvas.width !== w || canvas.height !== h) {
@@ -1306,7 +1347,7 @@ function syncMap(m, schemes) {
       pane: PANE,
       minZoom: QHPK_TILE_MIN_Z,
       maxZoom: MAP_MAX_ZOOM,
-      maxNativeZoom: QHPK_TILE_MAX_Z,
+      // Không maxNativeZoom: mỗi mức tới MAP_MAX_ZOOM có canvas riêng; dữ liệu vector vẫn z≤16 (sourceOf).
       updateWhenZooming: false,
       keepBuffer: 0,
       schemes: want,

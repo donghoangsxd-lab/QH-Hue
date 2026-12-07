@@ -468,14 +468,16 @@ async function panAlongRoute(page, durationMs, onTick) {
   while (Date.now() - t0 < durationMs) {
     const elapsed = Date.now() - t0;
     const base = routePts[step % routePts.length];
+    // Xen kẽ zoom cao (17–20) để soak overzoom vẽ lại từ cha z16.
+    const hiZ = 17 + (step % 4);
     const wp = SOAK_LEVEL === 'qhpk'
       ? {
         name: base.name,
         lat: base.lat + ((step % 7) - 3) * 0.008,
         lng: base.lng + ((step % 5) - 2) * 0.01,
-        z: 12 + (step % 4)
+        z: step % 3 === 0 ? hiZ : (12 + (step % 4))
       }
-      : { ...base, z: 11 + (step % 5) };
+      : { ...base, z: step % 3 === 0 ? hiZ : (11 + (step % 5)) };
     await goWaypoint(page, wp, { settle: false });
     if (step % 5 === 0) await clickSomeLots(page);
     // moveend dày: code cũ sync redraw mỗi lần; code mới chỉ gộp sau 1,2s dừng.
