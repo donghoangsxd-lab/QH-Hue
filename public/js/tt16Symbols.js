@@ -252,11 +252,14 @@ export const LEGEND_SETS = {
   ])
 };
 
-// Thanh #lotOpacity (0–1). Lô quy hoạch: alpha tô = LOT_FILL_FULL × slider (100% = 0,80, 0% = 0).
-// Hoa văn nhân cùng slider (nền ô đã là 0,80). Viền không nhân. QH 756 dùng thẳng slider (100% = 1).
+// Thanh #lotOpacity (0–1). Lô quy hoạch: chỉ lớp màu nền = LOT_FILL_FULL × slider (100% = 0,80).
+// Hoa văn (hatch) tách pass riêng: opacity cố định theo hatchOpacity ký hiệu (mặc định 1), không nhân slider.
+// Viền không nhân. QH 756 dùng thẳng slider (100% = 1).
 // Mở cấp quy hoạch thường = 0,5; mở QH 756 = 1. Không đọc bản lưu cũ (bản đó là 100% = mẫu ký hiệu).
 export const LOT_OPACITY_EVENT = 'qh:lot-opacity';
 export const LOT_FILL_FULL = 0.8;
+/** Độ dày nét hatch tối thiểu trên màn hình (CSS px), không áp khi xuất PDF (printHatchScale ≠ 1). */
+export const HATCH_MIN_CSS_PX = 1;
 export const LOT_SLIDER_DEFAULT = 0.5;
 export const QH756_SLIDER_DEFAULT = 1;
 let lotOpacity = LOT_SLIDER_DEFAULT;
@@ -851,46 +854,67 @@ function drawTile(c, t, k) {
 
 // Ô mẫu vẽ ở độ phân giải màn hình (retina) để nét không nhòe; printHatchScale co ô khi xuất khổ lớn.
 // Chú giải: nền 50% để đọc được nét hoa văn trên panel tối; nét / chấm vẫn alpha 1.
+// Bản đồ: tách 'fill' (chỉ nền — chịu slider) và 'hatch' (chỉ nét — opacity cố định).
 export const LEGEND_FILL_ALPHA = 0.5;
 const tileCache = new Map();
-function tileFor(key, wash = false, { legend = false } = {}) {
+
+function hatchScaleOf(key, t) {
+  return (t.scale || 1) * (LOOSE_HATCH_KEYS.has(key) ? 2 : 1);
+}
+
+function hatchLineWidth(k, w, t) {
+  // Co ô khi in: không nhân đủ printHatchScale. Màn hình: tối thiểu HATCH_MIN_CSS_PX.
+  const base = LINE_PT / (k * Math.sqrt(printHatchScale));
+  if (printHatchScale !== 1) return base;
+  const minUser = (HATCH_MIN_CSS_PX * t.w) / Math.max(w, 1);
+  return Math.max(base, minUser);
+}
+
+/**
+ * kind: 'hatch' = nền trong suốt + nét; 'legend' = nền LEGEND_FILL_ALPHA + nét (chú giải);
+ * 'combo' = nền LOT_FILL_FULL + nét (swatch/PDF cũ, không dùng tô bản đồ).
+ */
+function tileFor(key, wash = false, { legend = false, kind = null } = {}) {
+  const mode = kind || (legend ? 'legend' : 'combo');
   const base = printHatchScale === 1 ? key : `${key}@${printHatchScale.toFixed(3)}`;
-  // wash / legend tách cache: chú giải không pha wash và nền nhạt hơn ô bản đồ.
-  const cacheKey = wash ? `${base}@wash` : legend ? `${base}@leg` : base;
+  const r = typeof window !== 'undefined' ? Math.max(1, Math.round(window.devicePixelRatio || 1)) : 1;
+  // Cache theo dpr + mode: tránh pattern 1x bị nội suy trên canvas dpr 2–3.
+  const cacheKey = `${base}@${mode}@r${r}${wash ? '@wash' : ''}`;
   if (tileCache.has(cacheKey)) return tileCache.get(cacheKey);
   const s = TT16_STYLES[key];
   const t = s && TILES[s.pattern];
   let tile = null;
   if (t && typeof document !== 'undefined') {
-    const k = (t.scale || 1) * (LOOSE_HATCH_KEYS.has(key) ? 2 : 1);
+    const k = hatchScaleOf(key, t);
     const w = Math.max(4, Math.round(t.w * PT_PX * k * printHatchScale));
     const h = Math.max(4, Math.round(t.h * PT_PX * k * printHatchScale));
-    const r = Math.max(1, Math.round(window.devicePixelRatio || 1));
     const cv = document.createElement('canvas');
     cv.width = w * r;
     cv.height = h * r;
     const c = cv.getContext('2d');
     const ink = wash ? mixWhite(s.color) : s.color;
-    // Nền ô bản đồ = alpha lúc slider 100%; slider nhân tiếp qua fillOpacity.
-    // Ô wash để đục: alpha nằm hết ở washFillOpacity, kẻo nhân đôi với alpha sẵn trong ô.
-    // Ô chú giải: nền 50%, nét hoa văn giữ alpha 1 (không nhân LOT_FILL_FULL).
-    const fillA = wash ? 1 : (legend ? LEGEND_FILL_ALPHA : LOT_FILL_FULL);
-    c.fillStyle = hexToRgba(ink, fillA);
-    c.fillRect(0, 0, cv.width, cv.height);
+    if (mode !== 'hatch') {
+      const fillA = wash ? 1 : (mode === 'legend' ? LEGEND_FILL_ALPHA : LOT_FILL_FULL);
+      c.fillStyle = hexToRgba(ink, fillA);
+      c.fillRect(0, 0, cv.width, cv.height);
+    } else {
+      c.clearRect(0, 0, cv.width, cv.height);
+    }
     c.scale((w * r) / t.w, (h * r) / t.h);
-    c.strokeStyle = c.fillStyle = ink;
-    // Co ô hatch: giữ nét đủ dày trên giấy (không nhân đủ printHatchScale)
-    c.lineWidth = LINE_PT / (k * Math.sqrt(printHatchScale));
+    const strokeA = mode === 'hatch'
+      ? (Number.isFinite(s.hatchOpacity) ? s.hatchOpacity : 1)
+      : 1;
+    c.strokeStyle = c.fillStyle = strokeA < 1 ? hexToRgba(ink, strokeA) : ink;
+    c.lineWidth = hatchLineWidth(k, w, t);
     c.lineCap = t.round ? 'round' : 'butt';
     drawTile(c, t, k);
-    tile = { canvas: cv, w, h, r, pattern: null };
+    tile = { canvas: cv, w, h, r, pattern: null, mode };
   }
   tileCache.set(cacheKey, tile);
   return tile;
 }
 
-function patternFor(key, wash = false) {
-  const tile = tileFor(key, wash);
+function patternFromTile(tile) {
   if (!tile) return null;
   if (!tile.pattern) {
     // Context khác context đã vẽ ô: createPattern trên chính canvas nguồn có bản Chrome trả pattern đen
@@ -901,6 +925,28 @@ function patternFor(key, wash = false) {
     }
   }
   return tile.pattern;
+}
+
+/** Pattern chỉ nét hoa văn (nền trong suốt) — tô đè lên lớp nền; không nhân slider opacity. */
+export function hatchPatternFor(key, wash = false) {
+  return patternFromTile(tileFor(key, wash, { kind: 'hatch' }));
+}
+
+export function symbolHatchOpacity(key) {
+  const s = key && TT16_STYLES[key];
+  if (!s) return 1;
+  return Number.isFinite(s.hatchOpacity) ? s.hatchOpacity : 1;
+}
+
+/** Tách hatch khỏi style Leaflet (nền chịu slider; pass hatch riêng). */
+export function splitHatchStyle(style) {
+  if (!style) return { base: style, hatchPattern: null, hatchOpacity: 0 };
+  const { hatchPattern = null, hatchOpacity = 0, ...base } = style;
+  return { base, hatchPattern, hatchOpacity };
+}
+
+function patternFor(key, wash = false) {
+  return patternFromTile(tileFor(key, wash, { kind: 'combo' }));
 }
 
 // "Văn hóa thể thao" (DAT_NDD_VANHOATHETHAO, nhà văn hóa - thể thao) vẫn là văn hóa; thể thao chỉ khi không kèm văn hóa
@@ -940,16 +986,19 @@ export function tt16SymbolStyle(key, tone, layer, { scenario, detailed, approved
   const fill = tone || (s && s.color) || '#94a3b8';
   if (isTransportLand(key, layer, name)) return roadLotStyle(s ? s.color : fill);
   const wash = trafficWashOn();
-  const pattern = detailed && s ? patternFor(key, wash) : null;
-  const paint = pattern ? s.color : fill;
+  // Nền = màu đặc (chịu slider). Hatch = pattern nét riêng (không nhân slider).
+  const hatch = detailed && s ? hatchPatternFor(key, wash) : null;
+  const paint = s ? s.color : fill;
   const light = approved && thinLightOutline(key);
   const stroke = !approved ? '#f87171' : (light ? lightenTone(paint) : paint);
   return {
     color: wash ? mixWhite(stroke) : stroke,
     opacity: 0.95,
     ...frameStyle(layer, scenario, approved, light),
-    fillColor: pattern || (wash ? mixWhite(paint) : paint),
-    fillOpacity: wash ? washFillOpacity(lotFillAlpha()) : (pattern ? lotOpacity : lotFillAlpha())
+    fillColor: wash ? mixWhite(paint) : paint,
+    fillOpacity: wash ? washFillOpacity(lotFillAlpha()) : lotFillAlpha(),
+    hatchPattern: hatch || null,
+    hatchOpacity: hatch ? 1 : 0
   };
 }
 

@@ -593,6 +593,23 @@ const reloads = [];
 page.on('framenavigated', (frame) => {
   if (frame === page.mainFrame()) reloads.push(frame.url());
 });
+/** Tổng byte body .pmtiles (Content-Length / body size), kể cả khi Range → 206. */
+let pmtilesBytes = 0;
+let pmtilesReqs = 0;
+page.on('response', async (res) => {
+  try {
+    const u = res.url();
+    if (!/\.pmtiles(\?|$)/i.test(u)) return;
+    pmtilesReqs += 1;
+    const len = Number(res.headers()['content-length'] || 0);
+    if (Number.isFinite(len) && len > 0) {
+      pmtilesBytes += len;
+      return;
+    }
+    const buf = await res.body().catch(() => null);
+    if (buf) pmtilesBytes += buf.byteLength;
+  } catch { /* response đã đóng */ }
+});
 
 let report = null;
 try {
@@ -706,6 +723,8 @@ try {
   await goWaypoint(page, shotWp, { settle: true });
   await waitInk(page, 4).catch(() => null);
   const heap0 = await heapAfterGc(page);
+  const bytes0 = pmtilesBytes;
+  const reqs0 = pmtilesReqs;
   const beforeShot = path.join(SHOT_DIR, `tiles-soak-before-${shotTag}.png`);
   await page.screenshot({ path: beforeShot, fullPage: false });
 
@@ -779,6 +798,8 @@ try {
   await waitInk(page, 4).catch(() => null);
   const after = await measureInk(page);
   const heapEnd = await heapAfterGc(page);
+  const bytesEnd = pmtilesBytes;
+  const reqsEnd = pmtilesReqs;
   const redraws = await page.evaluate(() => window.__qhRedraws || 0);
   const afterShot = path.join(SHOT_DIR, `tiles-soak-after-${shotTag}.png`);
   await page.screenshot({ path: afterShot, fullPage: false });
@@ -822,7 +843,7 @@ try {
     avgSchemesPerTile: route.avgSchemesPerTile,
     avgFeatsPerTile: route.avgFeatsPerTile,
     oddZoom,
-    before: { ink: before.ink, painted: before.painted, heap: heap0 },
+    before: { ink: before.ink, painted: before.painted, heap: heap0, pmtilesBytes: bytes0, pmtilesReqs: reqs0 },
     after: {
       ink: after.ink,
       painted: after.painted,
@@ -833,8 +854,13 @@ try {
       schemesActive: after.schemesActive,
       schemesPerTile: after.schemesPerTile,
       featsPerTile: after.featsPerTile,
-      heap: heapEnd
+      heap: heapEnd,
+      pmtilesBytes: bytesEnd,
+      pmtilesReqs: reqsEnd
     },
+    pmtilesBytesTotal: bytesEnd,
+    pmtilesBytesDuringSoak: Math.max(0, bytesEnd - bytes0),
+    pmtilesReqsTotal: reqsEnd,
     heapMarks: route.marks,
     heapGrowth2to5: mark2 && mark5 && mark2.heap
       ? Number((((mark5.heap - mark2.heap) / mark2.heap) * 100).toFixed(1))

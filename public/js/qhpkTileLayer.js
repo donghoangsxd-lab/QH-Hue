@@ -9,6 +9,7 @@ import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from '.
 import { state } from './state.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, getLotOpacity, LOT_FILL_FULL, lotFrameWeight } from './tt16Symbols.js';
+// LOT_FILL_FULL: nền trong pattern cũ; nay nền đặc + CSS opacity slider trên .qhpk-tile-fill.
 import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
@@ -36,6 +37,8 @@ const TILE_SLOTS = 6;
 const DRAW_SLICE = 40;
 const COMPOSITE = '*';
 const SLOT_TIMEOUT_MS = 20000;
+/** Archive PMTiles ngoài khung giữ gần đây (LRU) để pan/zoom không tải lại ~chục MB. */
+const ARCHIVE_LRU = 16;
 
 const layers = new WeakMap();
 const tileCaches = new Map();
@@ -44,8 +47,24 @@ const cacheIndex = [];
 let slotActive = 0;
 const slotWait = [];
 const readies = new Map();
+const archiveAt = new Map();
 let libsP = null;
 let clickBusy = false;
+let tileCacheHits = 0;
+let tileCacheMisses = 0;
+
+/** Layer composite đang gắn map (soak / pan-stable). Không phụ thuộc đối số map — tránh lệch instance khi dynamic import. */
+export function liveQhpkLayer(m) {
+  if (m) {
+    const hit = layers.get(m)?.get(COMPOSITE);
+    if (hit) return hit;
+  }
+  for (const host of [map, planMap]) {
+    const hit = host && layers.get(host)?.get(COMPOSITE);
+    if (hit) return hit;
+  }
+  return null;
+}
 
 /** Số liệu cho soak test / gỡ lỗi: ô đã tô, hàng đợi slot, cache, đồ án/ô. */
 export function qhpkTileStats() {
@@ -92,8 +111,18 @@ export function qhpkTileStats() {
     schemesActive,
     schemesPerTile: tilesWithFeats ? Number((schemesPerTileSum / tilesWithFeats).toFixed(2)) : 0,
     featsPerTile: liveTiles ? Number((featsPerTileSum / liveTiles).toFixed(1)) : 0,
-    readies: readies.size
+    readies: readies.size,
+    archiveLru: ARCHIVE_LRU,
+    tileCacheHits,
+    tileCacheMisses
   };
+}
+
+/** Đặt lại bộ đếm cache ô (probe/test pan ổn định). */
+export function resetTileFetchStats() {
+  tileCacheHits = 0;
+  tileCacheMisses = 0;
+  gridFullRedraws = 0;
 }
 
 function archiveUrl(scheme) {
@@ -265,6 +294,10 @@ function readyKey(scheme) {
   return `${tileRootOf(scheme && scheme.slug ? scheme : null)}/${slug}`;
 }
 
+function touchArchive(key) {
+  archiveAt.set(key, Date.now());
+}
+
 function ensureReady(scheme) {
   const key = readyKey(scheme);
   let ready = readies.get(key);
@@ -276,9 +309,11 @@ function ensureReady(scheme) {
     ready.catch((err) => {
       console.warn(`Không mở được PMTiles ${key}:`, err);
       readies.delete(key);
+      archiveAt.delete(key);
     });
     readies.set(key, ready);
   }
+  touchArchive(key);
   return ready;
 }
 
@@ -298,9 +333,11 @@ function loadTile(scheme, z, x, y) {
   const key = `${z}/${x}/${y}`;
   let p = bag.get(key);
   if (p) {
+    tileCacheHits += 1;
     touchCache(bag, key);
     return p;
   }
+  tileCacheMisses += 1;
   p = withSlot(() => ensureReady(scheme).then(async ({ archive, VectorTile, Pbf }) => {
     const res = await archive.getZxy(z, x, y);
     if (!res || !res.data) return [];
@@ -466,9 +503,12 @@ function runJobs() {
 }
 
 function fillPaintAlpha(style) {
-  const pattern = style.fillColor && typeof style.fillColor !== 'string';
   if (trafficWashOn()) return washFillOpacity(LOT_FILL_FULL);
-  if (pattern) return 1;
+  // Nền đặc: alpha LOT_FILL_FULL trên canvas; slider = CSS opacity .qhpk-tile-fill.
+  if (style && style.fillOpacity != null && Number.isFinite(style.fillOpacity)) {
+    // GeoJSON đã nhân slider vào fillOpacity — canvas tile tự nhân qua CSS.
+    return LOT_FILL_FULL;
+  }
   return LOT_FILL_FULL;
 }
 
@@ -486,7 +526,7 @@ function traceRings(ctx, ft, src, size) {
   });
 }
 
-function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ, opaqueFill = false) {
+function drawOne(fillCtx, hatchCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ, opaqueFill = false) {
   const ext0 = (ft.extent) || 4096;
   const view = {
     minx: (src.ox * ext0) / src.f,
@@ -503,11 +543,25 @@ function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ, 
   if (fillCtx && style.fill !== false) {
     fillCtx.beginPath();
     traceRings(fillCtx, ft, src, size);
-    // opaqueFill: tô đặc lên buffer rồi blit một alpha — tránh cộng dồn S0+S1/scheme.
+    // Nền màu đặc (không pattern). opaqueFill: buffer S0+S1.
+    const fillStyle = typeof style.fillColor === 'string'
+      ? style.fillColor
+      : (style.color || '#94a3b8');
     fillCtx.globalAlpha = opaqueFill ? 1 : fillPaintAlpha(style);
-    fillCtx.fillStyle = style.fillColor || style.color || '#94a3b8';
+    fillCtx.fillStyle = fillStyle;
     fillCtx.fill('evenodd');
     fillCtx.globalAlpha = 1;
+  }
+  // Pass hoa văn: canvas riêng, không chịu CSS opacity slider.
+  if (hatchCtx && !flat && style.hatchPattern) {
+    hatchCtx.beginPath();
+    traceRings(hatchCtx, ft, src, size);
+    hatchCtx.globalAlpha = Number.isFinite(style.hatchOpacity) && style.hatchOpacity > 0
+      ? style.hatchOpacity
+      : 1;
+    hatchCtx.fillStyle = style.hatchPattern;
+    hatchCtx.fill('evenodd');
+    hatchCtx.globalAlpha = 1;
   }
   const weight = lotFrameWeight(mapZ, style.weight);
   if (!flat && strokeCtx && style.stroke !== false && weight) {
@@ -604,7 +658,7 @@ function featCenterLngLat(ft, src) {
  * Đường vẽ cũ (tô thẳng lên canvas ô). Không punch destination-out trên canvas chung
  * (tránh đục xuyên lô đồ án mới). Lô đồ án cũ trong vùng chồng: bỏ vẽ qua hiddenAt.
  */
-function paintSharedList(fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, shouldAbort) {
+function paintSharedList(fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, shouldAbort) {
   if (!fillCtx || !list.length) return false;
   let i = 0;
   const marked = new Set();
@@ -616,7 +670,7 @@ function paintSharedList(fillCtx, strokeCtx, list, src, size, detailed, gaps, fl
       const mid = featCenterLngLat(row.ft, src);
       const skip = mid && hiddenAt(row.slug, mid[0], mid[1]);
       if (!skip) {
-        drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
+        drawOne(fillCtx, hatchCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
       }
       if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
       i += 1;
@@ -657,49 +711,48 @@ function repaintOverlapLayers() {
       if (!el || !el._qhpkGroups || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
       const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
       if (!fill) return;
-      const stroke = [...(el.querySelectorAll?.('canvas') || [])].find((c) => c !== fill) || null;
+      const hatch = el.querySelector?.('.qhpk-tile-hatch') || null;
+      const stroke = [...(el.querySelectorAll?.('canvas') || [])]
+        .find((c) => c !== fill && c !== hatch) || null;
       const fillCtx = fill.getContext('2d');
       if (!fillCtx) return;
+      const hatchCtx = hatch ? hatch.getContext('2d') : null;
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
       const src = el._qhpkSrc;
-      fillCtx.setTransform(1, 0, 0, 1, 0, 0);
-      fillCtx.clearRect(0, 0, fill.width, fill.height);
-      fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (strokeCtx) {
-        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
-        strokeCtx.clearRect(0, 0, stroke.width, stroke.height);
-        strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
+      const resetCtx = (ctx, node) => {
+        if (!ctx || !node) return;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, node.width, node.height);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resetCtx(fillCtx, fill);
+      resetCtx(hatchCtx, hatch);
+      resetCtx(strokeCtx, stroke);
       if (src.dz > 0) {
-        fillCtx.save();
-        fillCtx.beginPath();
-        fillCtx.rect(0, 0, size, size);
-        fillCtx.clip();
-        if (strokeCtx) {
-          strokeCtx.save();
-          strokeCtx.beginPath();
-          strokeCtx.rect(0, 0, size, size);
-          strokeCtx.clip();
-        }
+        [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => {
+          if (!ctx) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, size, size);
+          ctx.clip();
+        });
       }
       const kept = el._qhpkGroups;
       const list = listFromKept(kept);
       if (!list.length) {
         if (src.dz > 0) {
-          fillCtx.restore();
-          if (strokeCtx) strokeCtx.restore();
+          [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
         }
         return;
       }
       const step = paintSharedList(
-        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
+        fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
       );
       if (typeof step === 'function') {
         while (step()) { /* đồng bộ khi đổi holes lúc hover */ }
       }
       if (src.dz > 0) {
-        fillCtx.restore();
-        if (strokeCtx) strokeCtx.restore();
+        [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
       }
     });
   });
@@ -757,6 +810,13 @@ const QhpkGrid = L.GridLayer.extend({
     this._qhHideOtherLevels();
     return out;
   },
+  // Cập nhật danh sách đồ án trước khi GridLayer tạo ô mép — tránh ô mới thiếu scheme
+  // (listener moveend của layer thường chạy trước refreshQhpkTiles ở bindPointer).
+  _onMoveEnd() {
+    if (!this._map || this._map._animatingZoom) return;
+    try { refreshQhpkTiles(); } catch { /* mapEngine chưa sẵn */ }
+    L.GridLayer.prototype._onMoveEnd.call(this);
+  },
   // Leaflet GridLayer.redraw() dùng getZoom() không làm tròn: zoom lẻ (lăn chuột, zoomSnap 0,5)
   // cho tileZoom lẻ → sourceOf() ra z/x/y sai → mọi ô rỗng. _setView luôn Math.round.
   redraw() {
@@ -783,10 +843,15 @@ const QhpkGrid = L.GridLayer.extend({
     const m = this._map;
     const mapZ0 = m?.getZoom?.() ?? coords.z;
     const fill = tileCanvas(size, dpr, 'qhpk-tile-fill');
+    // Chỉ nền chịu thanh Độ trong suốt; hoa văn ở canvas hatch (opacity 1).
     fill.style.opacity = String(getLotOpacity());
-    const stroke = mapZ0 < QHPK_TILE_DETAIL_Z ? null : tileCanvas(size, dpr);
+    const needDetail = mapZ0 >= QHPK_TILE_DETAIL_Z;
+    const hatch = needDetail && tt16Detailed(mapZ0) ? tileCanvas(size, dpr, 'qhpk-tile-hatch') : null;
+    if (hatch) hatch.style.opacity = '1';
+    const stroke = needDetail ? tileCanvas(size, dpr) : null;
     wrap.style.pointerEvents = 'none';
     wrap.append(fill);
+    if (hatch) wrap.append(hatch);
     if (stroke) wrap.append(stroke);
     const src = sourceOf(coords);
     const schemes = this.options.schemes || [];
@@ -820,25 +885,24 @@ const QhpkGrid = L.GridLayer.extend({
       if (!feats.length) { finish(null); return; }
       const list = listFromKept(kept);
       const fillCtx = fill.getContext('2d');
+      const hatchCtx = hatch ? hatch.getContext('2d') : null;
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (hatchCtx) hatchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Clip ô con khi overzoom (z>16): vector cha z16 có thể tràn ngoài canvas 256px.
       if (src.dz > 0) {
-        fillCtx.save();
-        fillCtx.beginPath();
-        fillCtx.rect(0, 0, size, size);
-        fillCtx.clip();
-        if (strokeCtx) {
-          strokeCtx.save();
-          strokeCtx.beginPath();
-          strokeCtx.rect(0, 0, size, size);
-          strokeCtx.clip();
-        }
+        [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => {
+          if (!ctx) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, size, size);
+          ctx.clip();
+        });
       }
       const step = paintSharedList(
-        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
+        fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
         () => (this._paintGen || 0) !== token
       );
       enqueue(() => {
@@ -847,8 +911,7 @@ const QhpkGrid = L.GridLayer.extend({
         if (more) return true;
         if ((this._paintGen || 0) !== token) { abandon(); return false; }
         if (src.dz > 0) {
-          fillCtx.restore();
-          if (strokeCtx) strokeCtx.restore();
+          [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
         }
         if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
@@ -1294,23 +1357,23 @@ function releaseUnused() {
   for (const key of [...tileCaches.keys()]) {
     if (!keep.has(key)) dropBag(key);
   }
-  // Thả archive PMTiles ngoài khung để GC thu heap (điện thoại).
-  for (const key of [...readies.keys()]) {
-    if (!keep.has(key)) readies.delete(key);
+  // Giữ archive đang live + LRU gần đây; chỉ thả phần thừa để khỏi tải lại khi pan.
+  const idle = [...readies.keys()].filter((key) => !keep.has(key));
+  idle.sort((a, b) => (archiveAt.get(b) || 0) - (archiveAt.get(a) || 0));
+  for (const key of idle.slice(ARCHIVE_LRU)) {
+    readies.delete(key);
+    archiveAt.delete(key);
+  }
+  for (const key of [...archiveAt.keys()]) {
+    if (!readies.has(key)) archiveAt.delete(key);
   }
   pruneSettledCache();
 }
 
-/** Gộp nhiều lần đổi đồ án mép thành một redraw sau khi dừng pan (~1,2s). */
-function scheduleSchemeRedraw(layer) {
-  if (!layer) return;
-  if (layer._qhRedrawTimer) clearTimeout(layer._qhRedrawTimer);
-  layer._qhRedrawTimer = setTimeout(() => {
-    layer._qhRedrawTimer = 0;
-    if (!layer._map) return;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
-  }, 1200);
+function cancelSchemeRedraw(layer) {
+  if (!layer || !layer._qhRedrawTimer) return;
+  clearTimeout(layer._qhRedrawTimer);
+  layer._qhRedrawTimer = 0;
 }
 
 function syncMap(m, schemes) {
@@ -1333,6 +1396,7 @@ function syncMap(m, schemes) {
   let layer = bag.get(COMPOSITE);
   if (!want.length) {
     if (layer) {
+      cancelSchemeRedraw(layer);
       layer._paintGen = (layer._paintGen || 0) + 1;
       layer.remove();
       bag.delete(COMPOSITE);
@@ -1357,12 +1421,15 @@ function syncMap(m, schemes) {
     layer.addTo(m);
     bag.set(COMPOSITE, layer);
   } else if (layer._schemeSig !== sig) {
-    // Cập nhật schemes ngay để ô mới nạp đúng; redraw gộp sau khi dừng pan.
-    // Redraw đồng bộ mỗi moveend hủy canvas liên tục → tô biến mất sau vài phút.
+    // Pan / đổi mép đồ án: cập nhật schemes cho ô mới; không _removeAllTiles.
+    // Ô đang hiện giữ nguyên (không bump paintGen, không nháy trắng).
+    cancelSchemeRedraw(layer);
     layer.options.schemes = want;
     layer.options.bounds = bounds;
     layer._schemeSig = sig;
-    scheduleSchemeRedraw(layer);
+    if (layer._map && typeof layer._update === 'function') {
+      try { layer._update(); } catch { /* map gỡ giữa chừng */ }
+    }
   }
   releaseUnused();
 }

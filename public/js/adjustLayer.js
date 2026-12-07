@@ -15,7 +15,7 @@ import { geeApi } from './api.js';
 import { escapeHtml, fmtNum, ico, planItems, showToast } from './utils.js';
 import { basemapTileSpec, BASEMAP_EVENT } from './basemap.js';
 import { ScanOverlay, cornersOf, openGeoref, prepareScan, scanProblem } from './scanGeoref.js';
-import { tt16SymbolStyle, landPatternKey, landLabel, layerForPattern, tt16SwatchCss, TT16_STYLES, TT16_LAND_KEYS, LAND_LABELS, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT } from './tt16Symbols.js';
+import { tt16SymbolStyle, landPatternKey, landLabel, layerForPattern, tt16SwatchCss, TT16_STYLES, TT16_LAND_KEYS, LAND_LABELS, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, splitHatchStyle } from './tt16Symbols.js';
 import { startShapeEdit, vertexCount, SHAPE_MAX_VERTICES } from './lotShapeEdit.js';
 import { savedLandTag } from './projectReviewCore.js';
 import { planLevelOf } from './generalPlan.js';
@@ -223,7 +223,17 @@ export function adjustLotStyle(lot, detailed) {
   const saved = TT16_STYLES[lot.pattern] ? lot.pattern : '';
   const guess = saved || landPatternKey(lot.layer, lot.name || '') || landPatternKey(lot.srcLayer, '');
   const key = TT16_STYLES[guess] ? guess : null;
-  return tt16SymbolStyle(key, key ? TT16_STYLES[key].color : lot.tone || '#94a3b8', 'QH', { scenario: 'QH', detailed, name: lot.name, geometry: lot.geometry });
+  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : lot.tone || '#94a3b8', 'QH', { scenario: 'QH', detailed, name: lot.name, geometry: lot.geometry });
+  // Style chính chỉ nền (slider); caller thêm pass hatch nếu cần.
+  return splitHatchStyle(full).base;
+}
+
+function adjustLotHatch(lot, detailed) {
+  const saved = TT16_STYLES[lot.pattern] ? lot.pattern : '';
+  const guess = saved || landPatternKey(lot.layer, lot.name || '') || landPatternKey(lot.srcLayer, '');
+  const key = TT16_STYLES[guess] ? guess : null;
+  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : lot.tone || '#94a3b8', 'QH', { scenario: 'QH', detailed, name: lot.name, geometry: lot.geometry });
+  return splitHatchStyle(full);
 }
 
 // ============================ NỀN VỆ TINH CẮT THEO RANH ============================
@@ -617,9 +627,19 @@ function drawOn(m) {
     const detail = on ? details.get(it.id)?.value : null;
     if (on && detail) {
       detail.lots.forEach((lot, index) => {
+        const { base, hatchPattern, hatchOpacity } = adjustLotHatch(lot, L1.detailed);
         const shape = L.geoJSON(lot.geometry, {
-          renderer: L1.fillR, bubblingMouseEvents: false, style: adjustLotStyle(lot, L1.detailed)
+          renderer: L1.fillR, bubblingMouseEvents: false, style: base
         });
+        if (hatchPattern) {
+          L1.fills.addLayer(L.geoJSON(lot.geometry, {
+            renderer: L1.fillR, bubblingMouseEvents: false, interactive: false,
+            style: {
+              stroke: false, fill: true, fillColor: hatchPattern,
+              fillOpacity: hatchOpacity > 0 ? hatchOpacity : 1
+            }
+          }));
+        }
         const name = lot.name || lot.label || lot.layer || 'Lô điều chỉnh';
         const kind = lot.nhom && lot.nhom !== name ? ` · ${escapeHtml(lot.nhom)}` : '';
         const src = lot.srcLayer ? `<br><small>Layer DXF: ${escapeHtml(lot.srcLayer)}</small>` : '';

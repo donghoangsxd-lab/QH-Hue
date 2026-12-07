@@ -1,10 +1,12 @@
-// Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles nhỏ.
+// Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles (≤ WHOLE_MAX).
 // Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
-// Range PMTiles đi thẳng (không tải cả file). Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261207a';
-const CACHE = 'qh-hue-20261207a';
+// Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt thành 206 và giữ bản đủ nếu ≤ WHOLE_MAX (LRU theo CAP).
+// Không giữ /api, không giữ đăng nhập Google.
+const SHELL_V = '20261207c';
+const CACHE = 'qh-hue-20261207c';
 const CAP = 150 * 1024 * 1024;
-const WHOLE_MAX = 1024 * 1024;
+// Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.
+const WHOLE_MAX = 6 * 1024 * 1024;
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const INDEX_URL = 'https://qh-cache.invalid/index';
 
@@ -251,6 +253,7 @@ async function servePmtiles(cache, request) {
   }
   const res = await fetchShared(request);
   if (res.type === 'opaque' || res.type === 'opaqueredirect') return res;
+  // Origin (CF Assets) có thể bỏ Range và trả 200 cả file — luôn cắt thành 206 cho client.
   if (res.status === 206) return cacheRange(cache, request, range, res);
   if (!res.ok) return res;
   const buf = await res.arrayBuffer();
