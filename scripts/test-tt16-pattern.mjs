@@ -58,4 +58,17 @@ assert.equal(landPatternKey('Chưa xác định'), '');
 assert.equal(landPatternKey('Đất khác'), '');
 assert.equal(landPatternKey('Đất xây dựng các chức năng khác'), '');
 
+// QHPK: lớp GIS giao thông / mặt nước thắng ký hiệu lô lệch (Vỹ Dạ YT, Phú Hậu TM, mặt nước CX…).
+assert.equal(landPatternKey('Đất giao thông', 'YT-3'), 'GT');
+assert.equal(landPatternKey('Đất giao thông', 'O-TM13'), 'GT');
+assert.equal(landPatternKey('Đất giao thông cấp đô thị', 'CXDT-29'), 'GT');
+assert.equal(landPatternKey('Đất giao thông cấp đô thị', 'TM-04'), 'GT');
+assert.equal(landPatternKey('Đất giao thông', 'BDX5'), '2-BDX');
+assert.equal(landPatternKey('Đất mặt nước', 'CX1-27'), 'HO');
+assert.equal(landPatternKey('Đất mặt nước', 'OH-TM3.11'), 'HO');
+assert.equal(landPatternKey('Sông suối', 'TM-01'), 'SS');
+assert.equal(landPatternKey('Mặt nước', 'MN-17'), 'HO');
+// Vẫn cho CXCD tinh chỉnh lớp cây xanh công cộng (không khóa GT/nước).
+assert.equal(landPatternKey('Cây xanh sử dụng công cộng', 'CXCD.01'), 'CX-CD');
+
 console.log('test-tt16-pattern: ok');
