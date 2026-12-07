@@ -2,8 +2,8 @@
 // SW: network-first (không cache-first vỏ). Client gắn ?v= theo hash từng file.
 export const DATA_MANIFEST_ALGO = 'sha1';
 export const DATA_MANIFEST = {
-  "chuyen-nganh/index.json": "67d29870116d",
-  "chuyen-nganh/schemes.json": "38d2b2749866",
+  "chuyen-nganh/index.json": "9397db199cf3",
+  "chuyen-nganh/schemes.json": "9ae3fa9fa8e1",
   "qhc10-tiles/qhc-chan-may-lang-co-a44cfad0.pmtiles": "68f9d7bf5002",
   "qhc10-tiles/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1.pmtiles": "9e39f0dde6ce",
   "qhc10-tiles/qhc-do-thi-moi-vinh-hung-8899f27b.pmtiles": "bd119b86e703",
@@ -142,7 +142,7 @@ export const DATA_MANIFEST = {
   "qhpk-pilot/qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d.pmtiles": "7914247f66bc",
   "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
   "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
-  "whats-new.json": "8c2f32dd9891"
+  "whats-new.json": "f7fa7791ea4a"
 };
 
 function normKey(hrefOrPath) {
