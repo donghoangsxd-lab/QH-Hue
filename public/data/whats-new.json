@@ -1,18 +1,11 @@
 {
   "items": [
     {
-      "id": "qhct-pmtiles",
-      "title": "QHCT 1/500 và phân lô",
-      "text": "Trên Quy hoạch chi tiết, tick đồ án để hiện chức năng sử dụng đất; trong Lớp nền bật «QH phân lô» (từ mức 16) để xem ranh từng lô nhà và mã lô.",
-      "updated": "2026-12-07T12:30:00+07:00",
-      "priority": 1
-    },
-    {
       "id": "qhc10-pmtiles",
-      "title": "Lớp QHC 1/10.000",
-      "text": "Mở trục Quy hoạch, chọn QHC 1/10.000 (kể cả QHC xã): lô đất hiện sẵn; lăn chuột zoom nửa bậc vẫn giữ tô, bấm một lô để xem diện tích và chức năng sử dụng đất.",
+      "title": "Lô QHC / QHCT bằng PMTiles",
+      "text": "Trên QHC 1/10.000 (kể cả QHC xã) và QHCT 1/500, tick đồ án để hiện chức năng sử dụng đất; zoom giữ tô, bấm lô xem diện tích; trong Lớp nền bật «QH phân lô» từ mức 16 để xem ranh và mã từng lô nhà.",
       "updated": "2026-12-06T23:50:00+07:00",
-      "priority": 2
+      "priority": 1
     },
     {
       "id": "qhpk-overlap",
