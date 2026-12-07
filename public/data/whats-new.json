@@ -1,73 +1,73 @@
 {
   "items": [
     {
-      "id": "propose-compact",
-      "title": "Panel đề xuất gọn hơn",
-      "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
-      "updated": "2026-12-07T09:30:00+07:00",
+      "id": "qhpk-traffic-clip",
+      "title": "Giao thông phân khu trong ranh",
+      "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
+      "updated": "2026-12-07T17:30:00+07:00",
       "priority": 1
+    },
+    {
+      "id": "outline-outer",
+      "title": "Ranh tổng quan chỉ vòng ngoài",
+      "text": "Lớp tổng quan quy hoạch chỉ còn một nhãn và ranh ngoài từng đồ án; bỏ cặp tên trùng (Thanh Thủy / Thủy Thanh) và viền ô phố dính vào ranh.",
+      "updated": "2026-12-07T16:30:00+07:00",
+      "priority": 2
     },
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
       "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04.",
       "updated": "2026-12-07T18:00:00+07:00",
-      "priority": 2
+      "priority": 3
+    },
+    {
+      "id": "propose-compact",
+      "title": "Panel đề xuất gọn hơn",
+      "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
+      "updated": "2026-12-07T09:30:00+07:00",
+      "priority": 4
     },
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
       "text": "Vùng chồng hai đồ án phân khu hiện lô của đồ án phê duyệt sau; tooltip vùng chồng chỉ khi rê đúng phần giao ranh, không tải lại cả lớp PMTiles.",
       "updated": "2026-12-07T14:00:00+07:00",
-      "priority": 3
-    },
-    {
-      "id": "traffic-wash",
-      "title": "Đất nhạt khi xem giao thông",
-      "text": "Bật lớp giao thông thì nền sử dụng đất nhạt đi để còn đọc tuyến đường.",
-      "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 4
+      "priority": 5
     },
     {
       "id": "qhpk-lots",
       "title": "Lô phân khu hiện ngay",
       "text": "Ở Quy hoạch phân khu, lô các đồ án hiện cùng lúc; phóng sát (điện thoại zoom cao) nét ranh và hoa văn vẫn sắc; bấm đúng nét ranh để mở thông tin đồ án.",
       "updated": "2026-12-07T15:30:00+07:00",
-      "priority": 5
+      "priority": 6
+    },
+    {
+      "id": "traffic-wash",
+      "title": "Đất nhạt khi xem giao thông",
+      "text": "Bật lớp giao thông thì nền sử dụng đất nhạt đi để còn đọc tuyến đường.",
+      "updated": "2026-12-05T12:00:00+07:00",
+      "priority": 7
     },
     {
       "id": "plan-dashboard",
       "title": "Dashboard thống kê quy hoạch",
       "text": "Trong Giới thiệu hoặc bảng danh mục trục B, mở Dashboard để lọc thống kê và nhảy tới đồ án trên bản đồ.",
       "updated": "2026-12-03T12:00:00+07:00",
-      "priority": 6
+      "priority": 8
     },
     {
       "id": "scheme-check",
       "title": "Duyệt đồ án theo QCVN",
       "text": "Trong thông tin đồ án, mở bước Hạ tầng xã hội để xem mức đạt và vùng trong hoặc ngoài bán kính phục vụ.",
       "updated": "2026-12-03T12:00:00+07:00",
-      "priority": 7
+      "priority": 9
     },
     {
       "id": "qh756-codes",
       "title": "Mã loại đất trên lô QH 756",
       "text": "Ở cấp QH thành phố Huế, phóng gần để thấy mã loại đất giữa từng lô; bấm lô xem diện tích và tên loại đất.",
       "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 8
-    },
-    {
-      "id": "invest-pins",
-      "title": "Ghim dự án theo nhóm",
-      "text": "Trên trục Dự án đầu tư, ghim tắt sẵn; vào tab Chú giải để bật ghim từng nhóm.",
-      "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 9
-    },
-    {
-      "id": "sketch-plan",
-      "title": "Phân tích vùng phác thảo",
-      "text": "Chuột phải một đa giác phác thảo, chọn Xem phân tích quy hoạch để xem thành phần đất trong vùng vừa vẽ.",
-      "updated": "2026-12-04T12:00:00+07:00",
       "priority": 10
     }
   ]

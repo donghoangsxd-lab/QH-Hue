@@ -24,6 +24,7 @@ import {
   qhpkTilesLazy, qhcTilesLazy, qhctTilesLazy, qhpkTilesOn, qhcTilesOn, qhctTilesOn,
   appendMissingQhcSchemes, appendMissingQhctSchemes
 } from './qhpkTiles.js';
+import { sanitizeProjectCatalog } from './schemeOutlineSanitize.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -1159,9 +1160,11 @@ async function loadCatalogNow() {
   else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
   base = data.base || '';
   state.projectBase = base;
-  state.projectCatalog = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhctSchemes(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))), qhcBounds))
+  const merged = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhctSchemes(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))), qhcBounds))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
     .map(trimMinorWards);
+  // Ranh tổng quan: chỉ vòng ngoài; gộp bản ghi trùng tên gần nhau + chồng bbox (vd. Thanh Thủy / Thủy Thanh).
+  state.projectCatalog = sanitizeProjectCatalog(merged).projects;
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({
     id: p.tenQH,
     kind: 'PROJECT',

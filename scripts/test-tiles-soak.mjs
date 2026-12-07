@@ -24,10 +24,10 @@ const SHOT_DIR = process.env.SHOT_DIR
   || (fs.existsSync('/opt/cursor/artifacts') ? '/opt/cursor/artifacts' : path.join(root, 'artifacts'));
 const QHPK_WAYPOINTS = [
   { name: 'hue', lat: 16.4637, lng: 107.5905, z: 13 },
-  { name: 'hue-n', lat: 16.4780, lng: 107.5850, z: 14 },
-  { name: 'hue-e', lat: 16.4550, lng: 107.6150, z: 13 },
-  { name: 'hue-s', lat: 16.4400, lng: 107.5750, z: 14 },
-  { name: 'hue-w', lat: 16.4700, lng: 107.5600, z: 12 },
+  { name: 'kim-long', lat: 16.4653, lng: 107.5612, z: 14 },
+  { name: 'huong-van', lat: 16.4987, lng: 107.4792, z: 13 },
+  { name: 'huong-chu', lat: 16.4807, lng: 107.5060, z: 13 },
+  { name: 'phu-bai', lat: 16.3908, lng: 107.6942, z: 14 },
   { name: 'hue-shot', lat: 16.4637, lng: 107.5905, z: 14 }
 ];
 const QHCT_WAYPOINTS = [
@@ -228,6 +228,32 @@ async function waitSlotsIdle(page, maxMs = 20000) {
   return last;
 }
 
+/** Đo ink sau khi slotActive/jobs về 0 — tránh flake khi ô còn đang vẽ. */
+async function measureInkIdle(page, { soft = false, maxMs = 25000 } = {}) {
+  await waitSlotsIdle(page, maxMs);
+  let st = await measureInk(page, { soft });
+  if ((st.slotActive || 0) > 0 || (st.jobs || 0) > 0) {
+    await waitSlotsIdle(page, Math.min(15000, maxMs));
+    st = await measureInk(page, { soft });
+  }
+  return st;
+}
+
+async function ensureZoomAtLeast(page, minZ = 10) {
+  const z = await page.evaluate(() => window.__qhSoakMap?.getZoom?.() ?? null);
+  if (z != null && z < minZ) {
+    await page.evaluate((floor) => {
+      const m = window.__qhSoakMap;
+      if (!m) return;
+      const c = m.getCenter();
+      m.setView(c, Math.max(floor, 13), { animate: false });
+      m.fire('moveend');
+      m.fire('zoomend');
+    }, minZ);
+    await page.waitForTimeout(400);
+  }
+}
+
 /** Đếm ô tô. soft=true: chỉ dataset (nhẹ, không getImageData mỗi bước pan). */
 async function measureInk(page, { soft = false } = {}) {
   return page.evaluate(async (softMode) => {
@@ -323,28 +349,62 @@ async function forceGc(page) {
 }
 
 async function heapAfterGc(page) {
+  await ensureZoomAtLeast(page, 10);
+  await waitSlotsIdle(page, 15000);
   await forceGc(page);
   await forceGc(page);
-  const st = await measureInk(page);
+  await waitSlotsIdle(page, 8000);
+  const st = await measureInkIdle(page, { soft: true, maxMs: 12000 });
   return st.heap;
 }
 
 async function waitInk(page, minInk = 6) {
   let last = null;
   for (let i = 0; i < 80; i += 1) {
-    last = await measureInk(page);
+    await ensureZoomAtLeast(page, 10);
+    last = await measureInkIdle(page);
     if (last.ink >= minInk) return last;
     await page.waitForTimeout(400);
   }
   throw new Error(`không thấy ô đã tô (ink=${last?.ink})`);
 }
 
+/** Bấm lô QHC trung tâm (id TT-*) — mở thẻ #planInfoSlot. */
+async function probeTtIndexPopup(page) {
+  await goWaypoint(page, { name: 'hue-tt', lat: 16.4637, lng: 107.5905, z: 14 }, { settle: true });
+  await waitSlotsIdle(page, 25000);
+  await waitInk(page, 3).catch(() => null);
+  const box = await page.evaluate(() => {
+    const el = document.getElementById('map');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  if (!box) return { ok: false, error: 'no-map' };
+  for (const [dx, dy] of [[0, 0], [28, -20], [-32, 24], [40, 18], [-18, -36]]) {
+    await page.mouse.click(box.x + dx, box.y + dy);
+    await page.waitForTimeout(500);
+    const hit = await page.evaluate(() => {
+      const slot = document.getElementById('planInfoSlot');
+      const pop = document.querySelector('#planInfoSlot .land-lot-popup, #planInfoSlot .qhc-popup, .land-lot-popup.qhc-popup');
+      const open = document.body.classList.contains('plan-info-open');
+      const text = (slot && slot.innerText) || (pop && pop.innerText) || '';
+      const hasTt = /TT-\d+/i.test(text) || !!document.querySelector('[data-lot-id^="TT-"], [data-id^="TT-"]');
+      return { open: open || !!pop, hasTt, sample: String(text).slice(0, 120) };
+    });
+    if (hit.open) return { ok: true, ...hit };
+  }
+  return { ok: false, error: 'no-popup' };
+}
+
 async function goWaypoint(page, wp, { settle = false } = {}) {
+  // Lớp PMTiles minZoom = 10: không đo/assert khi zoom < 10 (ink = 0 giả).
+  const z = Math.max(10, Number(wp.z) || 10);
   await page.evaluate((p) => {
     const m = window.__qhSoakMap;
     if (!m) return;
     m.setView([p.lat, p.lng], p.z, { animate: false });
-  }, wp);
+  }, { ...wp, z });
   await page.evaluate(() => {
     const m = window.__qhSoakMap;
     if (!m) return;
@@ -475,9 +535,9 @@ async function panAlongRoute(page, durationMs, onTick) {
         name: base.name,
         lat: base.lat + ((step % 7) - 3) * 0.008,
         lng: base.lng + ((step % 5) - 2) * 0.01,
-        z: step % 3 === 0 ? hiZ : (12 + (step % 4))
+        z: Math.max(10, step % 3 === 0 ? hiZ : (12 + (step % 4)))
       }
-      : { ...base, z: step % 3 === 0 ? hiZ : (11 + (step % 5)) };
+      : { ...base, z: Math.max(10, step % 3 === 0 ? hiZ : (11 + (step % 5))) };
     await goWaypoint(page, wp, { settle: false });
     if (step % 5 === 0) await clickSomeLots(page);
     // moveend dày: code cũ sync redraw mỗi lần; code mới chỉ gộp sau 1,2s dừng.
@@ -514,9 +574,17 @@ async function panAlongRoute(page, durationMs, onTick) {
     for (const t of markAt) {
       if (!marked.has(t) && elapsed >= t) {
         marked.add(t);
-        const snapLive = await measureInk(page, { soft: true });
+        // Về điểm neo có lô rồi đo — tránh heap/ink lúc thrash zoom cao / khung trống.
+        const markWp = routePts.find((w) => /shot$/.test(w.name)) || routePts[0];
+        await goWaypoint(page, { ...markWp, z: Math.max(10, markWp.z || 13) }, { settle: true });
+        await ensureZoomAtLeast(page, 10);
+        const snapLive = await measureInkIdle(page, { soft: true });
         const heap = await heapAfterGc(page);
-        const snap = await measureInk(page);
+        let snap = await measureInkIdle(page);
+        if ((snap.painted || 0) < 2) {
+          await waitInk(page, 3).catch(() => null);
+          snap = await measureInkIdle(page);
+        }
         marks.push({
           atMs: t,
           ink: snap.ink,
@@ -780,6 +848,7 @@ try {
   }
   await goWaypoint(page, endWp, { settle: true });
   await page.waitForTimeout(800);
+  await ensureZoomAtLeast(page, 10);
   await waitInk(page, 4).catch(() => null);
   await waitSlotsIdle(page, 25000);
   // Redraw + pruneSettledCache sau khi slot rảnh (thrash để lại cacheIndex > trần).
@@ -796,13 +865,18 @@ try {
   });
   await waitSlotsIdle(page, 20000);
   await waitInk(page, 4).catch(() => null);
-  const after = await measureInk(page);
+  const after = await measureInkIdle(page);
   const heapEnd = await heapAfterGc(page);
   const bytesEnd = pmtilesBytes;
   const reqsEnd = pmtilesReqs;
   const redraws = await page.evaluate(() => window.__qhRedraws || 0);
   const afterShot = path.join(SHOT_DIR, `tiles-soak-after-${shotTag}.png`);
   await page.screenshot({ path: afterShot, fullPage: false });
+
+  let ttPopup = null;
+  if (SOAK_LEVEL === 'qhc10' && !EXPECT_FAIL) {
+    ttPopup = await probeTtIndexPopup(page);
+  }
 
   const mark2 = route.marks.find((m) => m.atMs >= 120_000) || route.marks[route.marks.length - 1];
   const mark5 = route.marks.find((m) => m.atMs >= 300_000)
@@ -867,6 +941,7 @@ try {
       : null,
     steps: route.steps,
     reloads: reloads.length,
+    ttPopup,
     shots: [oddShot, beforeShot, afterShot]
   };
 
@@ -889,6 +964,9 @@ try {
     assert.equal(after.slotActive, 0, `slotActive còn ${after.slotActive}`);
     assert.ok(after.cacheEntries <= after.cacheCap, `cache ${after.cacheEntries} > ${after.cacheCap}`);
     assert.ok(reloads.length <= 1, `trang bị reload (${reloads.length})`);
+    if (SOAK_LEVEL === 'qhc10') {
+      assert.ok(ttPopup && ttPopup.ok, `popup TT-index: ${ttPopup && ttPopup.error}`);
+    }
 
     if (mark2?.heap && mark5?.heap && mark2.heap > 20 * 1024 * 1024) {
       const growth = (mark5.heap - mark2.heap) / mark2.heap;

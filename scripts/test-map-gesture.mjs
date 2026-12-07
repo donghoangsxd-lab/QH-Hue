@@ -85,5 +85,4 @@ assert(src('qhpkTileLayer.js').includes('isMapDragClick()'), 'canvas QHPK chưa 
 assert(src('qhc2045Layer.js').includes('isMapDragClick()'), 'qhcClick chưa thoát khi kéo');
 assert(src('mapGesture.js').includes('stopImmediatePropagation'), 'thiếu chặn click capture sau kéo');
 assert(src('gbaVersion.js').includes("SHELL_V = '20261207h'"), 'SHELL_V');
-
 console.log('map gesture ok');

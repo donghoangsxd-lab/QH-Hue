@@ -1269,7 +1269,9 @@ const TYPE_CODE_PATTERN = { CV: '1-CV', BDX: '2-BDX', MN: '3-MN', TH: '4-TH', TH
 // thể thao trước văn hóa, hỗn hợp trước dịch vụ ("hỗn hợp nhà ở và dịch vụ"), công cộng trước dịch vụ.
 const SCHOOL_LEVELS = [['6-THPT', /THPT|TRUNGHOCPHOTHONG/], ['5-THCS', /THCS|TRUNGHOCCOSO/], ['4-TH', /TIEUHOC/], ['3-MN', /MAMNON|MAUGIAO|NHATRE/]];
 const PHRASE_RULES = [
-  ['CX-HC', /CAYXANH(SUDUNG)?HANCHE/],
+  // CXHC / trồng cây giá–chá / trồng thuần ngập mặn (QHCT Rú Chá): cây xanh hạn chế — xanh #009900,
+  // không mượn RSX tối (#3f7f4f) kẻo hòa nền vệ tinh rừng và không dùng thinLight (viền trắng nhạt).
+  ['CX-HC', /CAYXANH(SUDUNG)?HANCHE|CAYGIA|CAYCHA|TRONGTHUAN.*NGAPMAN|CAYNGAPMAN|CXNM/],
   // Công viên chủ đề / cây xanh cách ly = chuyên dụng (CXCD); phải trước rule CONGVIEN → 1-CV.
   ['CX-CD', /CAYXANH(CHUYENDUNG|CACHLY|PHONGHO)|CONGVIENCHUDE/],
   ['1-CV', /CAYXANH|CONGVIEN|VUONHOA|DIEMXANH/],
@@ -1278,7 +1280,7 @@ const PHRASE_RULES = [
   ['SCHOOL', /TRUONGHOC|(DAT|KHU)TRUONG|GIAODUC|MAMNON|MAUGIAO|NHATRE|TIEUHOC|THCS|THPT|TRUNGHOC/],
   ['7-YT', /YTE|BENHVIEN|TRAMY|PHONGKHAM/],
   ['TDTT', /THEDUC|THETHAO|TDTT|SANVANDONG/],
-  ['8-VH', /VANHOA/],
+  ['8-VH', /VANHOA|QUANGTRUONG|TUONGDAI|SINHHOATCONGDONG/],
   ['DL', /DULICH|NGHIDUONG|RESORT/],
   ['O-HH', /HONHOP|KETHOP/],
   ['CC-DV', /CONGCONG|DVCC|CCDV|HTCC/],
@@ -1286,32 +1288,33 @@ const PHRASE_RULES = [
   ['O-LX', /LANGXOM|DANCUNONGTHON|DATONONGTHON/],
   ['O-NO', /NHAO|CHUNGCU|BIETTHU|LIENKE|TAIDINHCU|NOXH|DATODOTHI/],
   ['DT-TG', /DITICH|TONGIAO|TINNGUONG|DINHCHUA|LANGTAM|NHATHO/],
-  ['CQ', /COQUAN|TRUSO|HANHCHINH/],
+  ['CQ', /COQUAN|TRUSO|HANHCHINH|SUNGHIEP|CONGTRINHSUNGHIEP/],
   ['AN', /ANNINH/],
   ['QP', /QUOCPHONG/],
   ['DT-NC', /DAOTAO|NGHIENCUU/],
-  ['GT', /GIAOTHONG|BENTHUYEN|BENXE|DUONGPHO|LONGDUONG|LEDUONG|VIAHE|DUONGSAT/],
-  ['NTR', /NGHIA(TRANG|DIA)/],
-  ['HTK', /HTKT|HATANG(KYTHUAT|KHAC)|DAUMOI|XULY(NUOC|RAC)|TRAMBIENAP/],
-  ['SX-CN', /CONGNGHIEP|KHOBAI|TIEUTHUCONG/],
-  ['SX-VL', /KHOANGSAN|VATLIEU/],
+  ['GT', /GIAOTHONG|BENTHUYEN|BENXE|DUONGPHO|DUONGQUYHOACH|LONGDUONG|LEDUONG|VIAHE|DUONGSAT/],
+  ['NTR', /NGHIA(TRANG|DIA)|CATTANG|LUHUONG|HOATANG|TANGLE/],
+  ['HTK', /HTKT|HATANG(KYTHUAT|KHAC)|DAUMOI|XULY(NUOC|RAC|CHATTHAI)|TRAMBIENAP|KHUKYTHUAT|XAYDUNGNGAM|CONGTRINHNGAM|BAITAPKETRAC/],
+  ['SX-CN', /CONGNGHIEP|KHOBAI|KHOTANG|BENBAI|SANBAI|TIEUTHUCONG|LANGNGHE|HATANGSANXUAT/],
+  ['SX-VL', /KHOANGSAN|VATLIEU|BAITAPKETCAT/],
+  // Mặt nước / sông trước rừng: «mặt nước trong rừng ngập mặn» → HO, không RPH
+  ['HO', /MATNUOC|HONUOC|HODIEUHOA|HOAO/],
+  ['SS', /SONG|SUOI|KENH|RACH/],
   ['RDD', /RUNGDACDUNG/],
-  ['RPH', /RUNGPHONGHO/],
+  ['RPH', /RUNGPHONGHO|RUNGNGAPMAN/],
   ['RSX', /RUNGSANXUAT/],
   ['TS', /THUYSAN|NUOITRONG/],
   ['NN', /NONGNGHIEP|TRONGLUA|DATLUA|CAYHANGNAM|CAYLAUNAM/],
   ['BBC', /BAIBOI|BAICAT|CATVENBIEN/],
-  ['HO', /MATNUOC|HONUOC|HODIEUHOA|HOAO/],
-  ['SS', /SONG|SUOI|KENH|RACH/],
-  // Đất dự trữ phát triển: TT16 không có ký hiệu riêng, tô theo đất chưa sử dụng
-  ['DCS', /CHUASUDUNG|BOHOANG|DUTRU/]
+  // Đất trống / dự trữ: TT16 không có ký hiệu riêng, tô theo đất chưa sử dụng
+  ['DCS', /CHUASUDUNG|BOHOANG|DUTRU|DATTRONG/]
 ];
 // Ký hiệu viết tắt đứng riêng (ký hiệu lô "CXCD.A-01", "DDL2", "OHT.C-11"), so trên từng từ đã bỏ số ở cuối.
 // Không nhận AN / TT / SON... vì trùng địa danh (Thuận An, Thanh Sơn) hay từ viết tắt chung.
 // Ký hiệu lô QHPK Huế: MN = mặt nước (mầm non chỉ khi tên có chữ trường, xem SCHOOL_WORDS), CSD = đất bằng chưa sử dụng,
 // DPT = đất dự trữ phát triển, DDL = đất du lịch, DTS = đất nuôi trồng thủy sản
 const CODE_TOKENS = {
-  CXCD: 'CX-CD', CXCL: 'CX-CD', CXHC: 'CX-HC', CXCC: '1-CV', CXDVO: '1-CV', CXDT: '1-CV', CX: '1-CV', CV: '1-CV',
+  CXCD: 'CX-CD', CXCL: 'CX-CD', CXHC: 'CX-HC', CXNM: 'CX-HC', CXCC: '1-CV', CXDVO: '1-CV', CXDT: '1-CV', CX: '1-CV', CV: '1-CV',
   BDX: '2-BDX', BX: '2-BDX', MN: 'HO', TH: '4-TH', THCS: '5-THCS', THPT: '6-THPT', YT: '7-YT', VH: '8-VH', TDTT: 'TDTT',
   CHO: '9-TM', TM: '9-TM', TMDV: '9-TM', DVTM: '9-TM', TTTM: '9-TM', DV: '9-TM', CC: 'CC-DV', CCDV: 'CC-DV', DVCC: 'CC-DV',
   HH: 'O-HH', OHT: 'O-NO', OCT: 'O-NO', OM: 'O-NO', ODT: 'O-NO', NO: 'O-NO', NOXH: 'O-NO', OXH: 'O-NO', TDC: 'O-NO', LK: 'O-NO', BT: 'O-NO',
@@ -1404,6 +1407,26 @@ const LABEL_ALIAS = {
   DATRUNG: 'RSX',
   DATLAMNGHIEP: 'RSX',
   NUOCMAT: 'HO',
+  // QHCT: nhãn gisHue ngoài bảng TT16 — mượn màu/hoa văn, tên hiển thị giữ nguyên (landAliasName)
+  RUNGNGAPMAN: 'RPH',
+  // Rú Chá: ký hiệu lô CXHC/CXNM = cây xanh hạn chế (xanh sáng), không RSX tối trên nền rừng
+  DATTRONGTHUANCAYGIA: 'CX-HC',
+  DATTRONGTHUANCAYNGAPMANKHAC: 'CX-HC',
+  DATKHOTANGBENBAI: 'SX-CN',
+  DATSANBAI: 'SX-CN',
+  DATKHUQUANLY: 'CQ',
+  NHAHOATANG: 'NTR',
+  NHATANGLE: 'NTR',
+  // «Đất quy hoạch» không chức năng chi tiết → DCS; «Đất khác»/#252 để trống (không đoán)
+  DATQUYHOACH: 'DCS',
+  // QHC xã / gisHue: tên rõ nghĩa nhưng không khớp PATTERN_CODES — mượn màu, giữ tên hiển thị.
+  DATTRONG: 'DCS',
+  DATXULYCHATTHAIRAN: 'HTK',
+  HATANGSANXUAT: 'SX-CN',
+  DATSINHHOATCONGDONG: '8-VH',
+  DATLANGNGHE: 'SX-CN',
+  DATBAITAPKETRACTHAIXAYDUNG: 'HTK',
+  DATBAITAPKETCATSAN: 'SX-VL',
   // QHC trung tâm (nhãn landOf khi không khóa TT16 / tên layer đầy đủ)
   DATHATANGKYTHUATKHACCAPDOTHI: 'C-HTDT',
   DATHATANGKYTHUATKHACNGOAIDOTHI: 'C-HTNG',
@@ -1411,7 +1434,22 @@ const LABEL_ALIAS = {
   DATKHUDUTRUPHATTRIEN: 'DCS',
   DUTRUPHATTRIEN: 'DCS'
 };
-const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
+const aliasOf = (text) => {
+  const compact = foldLayer(text).replace(/[^A-Z0-9]+/g, '');
+  if (!compact) return '';
+  if (LABEL_ALIAS[compact]) return LABEL_ALIAS[compact];
+  // Tiền tố nhãn dài (vd. DATTRONGTHUANCAYGIACAYCHA vẫn khớp DATTRONGTHUANCAYGIA)
+  let best = '';
+  let bestKey = '';
+  for (const key of Object.keys(LABEL_ALIAS)) {
+    if (key.length < 12) continue;
+    if (compact.startsWith(key) && key.length > bestKey.length) {
+      bestKey = key;
+      best = LABEL_ALIAS[key];
+    }
+  }
+  return best;
+};
 
 /** Tên gốc của lô mà màu / hoa văn mượn loại đất khác (LABEL_ALIAS), '' nếu lô theo ký hiệu TT16 thường: nơi hiển thị tên loại đất dùng tên này thay nhãn ký hiệu. */
 export function landAliasName(layerName, lotName = '') {
