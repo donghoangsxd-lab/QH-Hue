@@ -136,8 +136,59 @@ let netSector = 'giao-thong';
 let htktPane = 'net';
 let ptTab = 'dvhc';
 let ktMode = 'quyche';
+/** Định dạng bản vẽ hồ sơ: dxf (kèm KML/KMZ) | geojson. */
+let drawFmt = 'dxf';
 let daGeom = null;
 let hoCs = { id: '', parent: '', values: {} };
+
+const KIND_FORMS = {
+  flowPhatTrien: [
+    { value: 'dvhc', label: 'Đơn vị hành chính' },
+    { value: 'dothi', label: 'Đô thị' }
+  ],
+  flowQuyHoach: [
+    { value: 'new', label: 'Đồ án mới' },
+    { value: 'add', label: 'Bổ sung hồ sơ' },
+    { value: 'adjust', label: 'Điều chỉnh cục bộ' }
+  ],
+  flowHtkt: [
+    { value: 'net', label: 'Bản vẽ mạng' },
+    { value: 'diem', label: 'Điểm lẻ' }
+  ],
+  flowKienTruc: [
+    { value: 'quyche', label: 'Quy chế mới' },
+    { value: 'congtrinh', label: 'Công trình có giá trị' }
+  ]
+};
+
+function currentFlowId() {
+  return REGISTRY_FLOW_IDS.find((id) => {
+    const el = $(id);
+    return el && !el.hidden;
+  }) || 'flowPhatTrien';
+}
+
+function formValueOf(flow) {
+  if (flow === 'flowPhatTrien') return ptTab;
+  if (flow === 'flowQuyHoach') return hoMode === 'net' ? 'add' : hoMode;
+  if (flow === 'flowHtkt') return htktPane;
+  if (flow === 'flowKienTruc') return ktMode;
+  return '';
+}
+
+function paintEntryPicks(flow = currentFlowId()) {
+  const kind = $('entryKindSelect');
+  const form = $('entryFormSelect');
+  const field = $('entryFormField');
+  if (kind) kind.value = flow;
+  const opts = KIND_FORMS[flow] || [];
+  if (field) field.hidden = !opts.length;
+  if (!form) return;
+  const cur = formValueOf(flow);
+  form.innerHTML = opts.map((o) =>
+    `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+  ).join('');
+}
 /** Diện tích (ha) / dân số HT·QH tùy chọn — diện tích lệch ranh > 1% thì lỗi. */
 let hoExtra = { areaHa: '', danSoHt: '', danSoQh: '' };
 let crsId = 'HUE_3';
@@ -1797,7 +1848,7 @@ function renderHoSo() {
   if (hoMode === 'new' && !steps.some(s => s.id === stepId)) stepId = 'ranh';
   else if (steps.length && !steps.some(s => s.id === stepId)) stepId = steps[0].id;
   const ranhReady = hasRanhPolygon();
-  const ranhTip = 'Bắt buộc với đồ án mới. DXF / KML / KMZ (ô RG). Polyline chưa khép sẽ tự đóng thành vùng. Bản vẽ VN-2000 cần đúng kinh tuyến trục. Quy ước tên: RG / HT / QH / KH - tên đồ án.';
+  const ranhTip = 'Bắt buộc với đồ án mới. Chọn DXF (hoặc KML/KMZ) hay GeoJSON ở ô RG. Polyline chưa khép sẽ tự đóng thành vùng. Bản vẽ VN-2000 cần đúng kinh tuyến trục. Quy ước tên: RG / HT / QH / KH - tên đồ án.';
   const nav = steps.map((s, i) => {
     const done = held[s.id] && !held[s.id].error && ((held[s.id].features && held[s.id].features.length) || held[s.id].file);
     const lockOpt = hoMode === 'new' && s.id !== 'ranh' && !ranhReady;
@@ -1806,41 +1857,43 @@ function renderHoSo() {
     return `<button type="button" class="entry-step-btn${s.id === stepId ? ' on' : ''}${lockOpt ? ' locked' : ''}" data-step="${s.id}"${lockOpt ? ' disabled title="Tải ranh giới trước"' : ''}><span class="entry-step-label">${i + 1}. ${escapeHtml(s.label)}${req}${done ? ' · có file' : ''}</span>${tip}</button>`;
   }).join('');
   const levels = FACET_LEVELS.map(l => `<option value="${l.id}"${l.id === level ? ' selected' : ''}>${escapeHtml(l.label)}</option>`).join('');
-  const files = `<div class="entry-steps" id="hoNav">${nav}</div>
-    <div id="hoActive"></div>
-    <button type="button" class="btn-submit" id="hoSave">Lưu hồ sơ</button>
-    <button type="button" class="btn-submit btn-secondary" id="hoDownload">Tải GeoJSON đã gắn trục</button>
-    <div id="hoStatus" class="rp-status" role="status"></div>`;
   const clipNote = `Lô sử dụng đất lọc theo ranh đã tải trong hồ sơ: lệch không quá ${SCHEME_EDGE_M} m thì giữ nguyên hình; lô đỏ là lô bị bỏ hoặc bị cắt. Quản trị tick lô đỏ muốn giữ hình gốc khi duyệt.`;
-  const tipNew = `Đồ án mới: (1) tải ranh DXF/KML/KMZ — polyline hở tự khép, bản đồ phóng tới ranh; (2) nhập tên + cấp (bắt buộc). Tối thiểu tên + ranh để hiện trên bản đồ. PDF / sử dụng đất / lớp hạ tầng / dân số / diện tích / công suất là tùy chọn. ${clipNote}`;
+  const tipNew = `Đồ án mới: (1) tải ranh DXF hoặc GeoJSON — polyline hở tự khép, bản đồ phóng tới ranh; (2) nhập tên + cấp (bắt buộc). Tối thiểu tên + ranh để hiện trên bản đồ. PDF / sử dụng đất / lớp hạ tầng / dân số / diện tích / công suất là tùy chọn. ${clipNote}`;
   const tipAdd = `Bổ sung quyết định, quy chế, thuyết minh, ranh, sử dụng đất hoặc lớp hạ tầng vào đồ án đã có. ${clipNote}`;
   const tipAdjust = 'Điều chỉnh cục bộ: chọn đồ án, gửi PDF quyết định / DXF / ảnh scan ở khung bên dưới. Không chấm QCVN; lô gốc đồ án giữ nguyên. Quản trị ghi thẳng, cán bộ vào hàng chờ.';
   let modeTip = '';
-  let body = '';
+  let meta = '';
   if (hoMode === 'adjust') {
     modeTip = tipAdjust;
-    body = '';
+    meta = '';
   } else if (hoMode === 'net') {
     const sectors = `<div class="add-mode-switch entry-sub" id="htktSectors" role="tablist" aria-label="Ngành hạ tầng kỹ thuật">${
       SECTORS.map(s => `<button type="button" class="entry-sub-btn${s.id === netSector ? ' active' : ''}" data-sector="${s.id}">${escapeHtml(s.label)}</button>`).join('')
     }</div>`;
-    body = `<div class="entry-head">${tipHtml('Chọn đồ án đã có, rồi tải bản vẽ hiện trạng hoặc quy hoạch của ngành.')}</div>
+    meta = `<div class="entry-head">${tipHtml('Chọn đồ án đã có, rồi tải bản vẽ hiện trạng hoặc quy hoạch của ngành.')}</div>
       ${sectors}
       ${schemeSearchHtml()}
-      ${hoMetaHtml(locked, scope, unit, levels)}
-      ${files}`;
+      ${hoMetaHtml(locked, scope, unit, levels)}`;
   } else if (hoMode === 'add') {
     modeTip = tipAdd;
-    body = `${schemeSearchHtml()}
+    meta = `${schemeSearchHtml()}
       ${hoMetaHtml(locked, scope, unit, levels)}
-      ${hosoCapacityHtml(hoCs)}
-      ${files}`;
+      ${hosoCapacityHtml(hoCs)}`;
   } else {
     modeTip = tipNew;
-    body = `${hoNewMetaHtml(locked, scope, unit, levels, schemeNew)}
-      ${files}`;
+    meta = `${hoNewMetaHtml(locked, scope, unit, levels, schemeNew)}`;
   }
-  root.innerHTML = body;
+  root.innerHTML = hoMode === 'adjust' ? '' : `<div class="hoso-shell">
+    <div class="hoso-meta">${meta}</div>
+    <div class="hoso-draw">
+      <div class="hoso-active" id="hoActive"></div>
+      <div class="entry-steps" id="hoNav">${nav}</div>
+    </div>
+    <div class="hoso-foot">
+      <button type="button" class="btn-submit" id="hoSave">Lưu hồ sơ</button>
+      <div id="hoStatus" class="rp-status" role="status"></div>
+    </div>
+  </div>`;
   const modeHelp = $('qhModeHelp');
   if (modeHelp) modeHelp.innerHTML = modeTip ? tipHtml(modeTip) : '';
   $('htktSectors')?.addEventListener('click', (e) => {
@@ -1887,7 +1940,6 @@ function renderHoSo() {
     renderHoSo();
   });
   $('hoSave')?.addEventListener('click', saveHoSo);
-  $('hoDownload')?.addEventListener('click', downloadHoSo);
   syncQuyHoachPanels();
   if ($('hoActive')) renderActive();
 }
@@ -1910,6 +1962,29 @@ function paintAdminTools() {
   if (legacy.hidden) legacy.removeAttribute('open');
 }
 
+function drawAccept() {
+  return drawFmt === 'geojson' ? '.geojson,.json,application/geo+json,application/json' : '.dxf,.kml,.kmz';
+}
+
+function drawHint(step) {
+  if (drawFmt === 'geojson') {
+    return step.id === 'ranh' ? 'RG - ….geojson' : '….geojson / .json';
+  }
+  if (step.id === 'ranh') return 'RG - ….dxf';
+  if (step.id === 'dat-ht') return 'HT - ….dxf';
+  if (step.id === 'dat-qh') return 'QH - ….dxf';
+  return '….dxf / .kml / .kmz';
+}
+
+function fmtToggleHtml() {
+  const tagged = taggedCollections().length;
+  return `<div class="entry-fmt" role="group" aria-label="Định dạng bản vẽ">
+      <button type="button" class="entry-fmt-btn${drawFmt === 'dxf' ? ' active' : ''}" data-draw-fmt="dxf">DXF</button>
+      <button type="button" class="entry-fmt-btn${drawFmt === 'geojson' ? ' active' : ''}" data-draw-fmt="geojson">GeoJSON</button>
+    </div>
+    <button type="button" class="hoso-geo-dl" id="hoDownload"${drawFmt === 'geojson' && tagged ? '' : ' hidden'} title="Tải FeatureCollection đã gắn trục">Tải GeoJSON đã gắn trục</button>`;
+}
+
 /** Slot bản vẽ cùng pattern #cad-dxf-slots (RG / HT|QH / KH). */
 function drawSlotsHtml(step, got) {
   if (step.file !== 'draw') return '';
@@ -1917,16 +1992,14 @@ function drawSlotsHtml(step, got) {
     : step.id === 'dat-ht' ? 'Hiện trạng sử dụng đất'
     : step.id === 'dat-qh' ? 'Quy hoạch sử dụng đất'
     : step.label;
-  const mainHint = step.id === 'ranh' ? 'RG - ….dxf'
-    : step.id === 'dat-ht' ? 'HT - ….dxf'
-    : step.id === 'dat-qh' ? 'QH - ….dxf'
-    : '….dxf / .kml / .kmz';
+  const mainHint = drawHint(step);
   const hasMain = !!got?.file;
   const mainName = hasMain
     ? `${got.file.name}${got.warning ? ` — ${got.warning}` : ''}${got.error ? ` — ${got.error}` : ''}${got.features ? ` — ${got.features.length} đối tượng` : ''}`
     : mainHint;
-  let html = `<div class="cad-dxf-slots">`;
-  if (step.draw === 'land') {
+  const accept = drawAccept();
+  let html = `${fmtToggleHtml()}<div class="cad-dxf-slots">`;
+  if (step.draw === 'land' && drawFmt === 'dxf') {
     const hasKh = !!got?.khFile;
     const khName = hasKh
       ? `${got.khFile.name}${got.khStamps?.length ? ` · ${fmtNum(got.khStamps.length)} tem` : ''}${got.khError ? ` · ${got.khError}` : ''}`
@@ -1936,7 +2009,7 @@ function drawSlotsHtml(step, got) {
       <label class="cad-drop cad-slot" for="hoFile">
         <span class="cad-drop-main"><b>${escapeHtml(mainTitle)}</b></span>
         <span class="cad-slot-name">${escapeHtml(mainName)}</span>
-        <input type="file" id="hoFile" accept=".dxf,.kml,.kmz" hidden>
+        <input type="file" id="hoFile" accept="${accept}" hidden>
       </label>
       <button type="button" class="cad-slot-clear" id="hoFileClear"${hasMain ? '' : ' hidden'} title="Bỏ file" aria-label="Bỏ file">×</button>
     </div>
@@ -1956,10 +2029,11 @@ function drawSlotsHtml(step, got) {
       <label class="cad-drop cad-slot" for="hoFile">
         <span class="cad-drop-main"><b>${escapeHtml(mainTitle)}</b></span>
         <span class="cad-slot-name">${escapeHtml(mainName)}</span>
-        <input type="file" id="hoFile" accept=".dxf,.kml,.kmz" hidden>
+        <input type="file" id="hoFile" accept="${accept}" hidden>
       </label>
       <button type="button" class="cad-slot-clear" id="hoFileClear"${hasMain ? '' : ' hidden'} title="Bỏ file" aria-label="Bỏ file">×</button>
     </div>`;
+    if (step.draw === 'land' && drawFmt === 'geojson') html += stampBoxHtml(got);
   }
   html += '</div>';
   return html;
@@ -2008,7 +2082,7 @@ function renderActive(previewOpts = {}) {
   const cap = pdfCap(step);
   const limit = step.file === 'pdf'
     ? (isAdmin() ? `PDF tối đa ${cap / MB} MB, ghi thẳng bucket` : `PDF tối đa ${cap / MB} MB, gửi chờ duyệt`)
-    : 'DXF, KML hoặc KMZ, tối đa 20 MB';
+    : (drawFmt === 'geojson' ? 'GeoJSON (.geojson / .json), tối đa 20 MB' : 'DXF, KML hoặc KMZ, tối đa 20 MB');
   const crsOpts = [
     ['auto', 'Tự nhận'],
     ['WGS84', 'WGS84 (kinh, vĩ)'],
@@ -2017,7 +2091,10 @@ function renderActive(previewOpts = {}) {
     ['UTM48_6', 'VN-2000 UTM 48, múi 6°'],
     ['custom', 'Kinh tuyến trục khác']
   ].map(([id, label]) => `<option value="${id}"${id === crsId ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('');
-  const crs = step.file === 'draw' ? `<div class="entry-form">
+  const needCrsUi = step.file === 'draw' && (
+    drawFmt === 'dxf' || !!got?.needCrs || (drawFmt === 'geojson' && got?.file && crsId !== 'WGS84' && crsId !== 'auto')
+  );
+  const crs = needCrsUi ? `<div class="entry-form" id="hoCrsRow">
       <div class="entry-row">
         <div class="entry-field">
           <label for="hoCrs">Hệ tọa độ</label>
@@ -2039,17 +2116,26 @@ function renderActive(previewOpts = {}) {
       <input type="file" id="hoFile" accept=".pdf" hidden>
     </label>
     ${got ? `<p class="entry-note">${escapeHtml(got.file?.name || '')}${got.error ? ` — ${escapeHtml(got.error)}` : ''}</p>` : ''}` : '';
-  const stepTip = [limit, step.hint || '', step.file === 'draw' && step.id !== 'ranh' ? 'Bản vẽ VN-2000 cần đúng kinh tuyến trục. Quy ước tên: RG / HT / QH / KH - tên đồ án.' : '']
+  const stepTip = [limit, step.hint || '', step.file === 'draw' && step.id !== 'ranh' && drawFmt === 'dxf' ? 'Bản vẽ VN-2000 cần đúng kinh tuyến trục. Quy ước tên: RG / HT / QH / KH - tên đồ án.' : '']
     .filter(Boolean).join(' ');
   // Ranh: tip đã gắn vào nút checklist — không lặp tiêu đề + ? riêng hàng.
   const title = step.id === 'ranh'
     ? ''
     : `<h3 class="entry-step-title">${escapeHtml(step.label)}${tipHtml(stepTip)}</h3>`;
-  box.innerHTML = `${title}
-    ${crs}
-    ${pdfDrop}
-    ${drawSlotsHtml(step, got)}
-    ${clipHtml}`;
+  box.innerHTML = step.file === 'draw'
+    ? `${title}${crs}${drawSlotsHtml(step, got)}${clipHtml}`
+    : `${title}${pdfDrop}${clipHtml}`;
+  box.querySelectorAll('[data-draw-fmt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-draw-fmt') === 'geojson' ? 'geojson' : 'dxf';
+      if (next === drawFmt) return;
+      drawFmt = next;
+      if (drawFmt === 'geojson' && crsId === 'HUE_3') crsId = 'auto';
+      if (drawFmt === 'dxf' && (crsId === 'auto' || crsId === 'WGS84')) crsId = 'HUE_3';
+      renderActive({ fit: false });
+    });
+  });
+  $('hoDownload')?.addEventListener('click', downloadHoSo);
   $('hoCrs')?.addEventListener('change', () => {
     crsId = $('hoCrs').value;
     if ($('hoLon0')) $('hoLon0').disabled = crsId !== 'custom';
@@ -2169,6 +2255,9 @@ function fileError(file, step) {
     if (ext !== 'pdf') return 'Chỉ nhận file PDF.';
     const cap = pdfCap(step);
     if (file.size > cap) return isAdmin() ? `File tối đa ${cap / MB} MB.` : `Cán bộ gửi PDF tối đa ${cap / MB} MB. File lớn hơn để quản trị ghi thẳng.`;
+  } else if (drawFmt === 'geojson') {
+    if (!['geojson', 'json'].includes(ext)) return 'Chỉ nhận GeoJSON (.geojson / .json).';
+    else if (file.size > DRAW_MAX_BYTES) return 'File tối đa 20 MB.';
   } else if (!['dxf', 'kml', 'kmz'].includes(ext)) return 'Chỉ nhận DXF, KML hoặc KMZ.';
   else if (file.size > DRAW_MAX_BYTES) return 'File tối đa 20 MB.';
   if (!(file.size > 0)) return 'File rỗng.';
@@ -2788,13 +2877,41 @@ async function saveDuAn() {
 const FLOW_ALIAS = { flowHanhChinh: 'flowPhatTrien', flowHoSo: 'flowQuyHoach' };
 const FLOW_IDS = REGISTRY_FLOW_IDS;
 
+function applyFormChoice(flow, value) {
+  if (flow === 'flowPhatTrien') {
+    ptTab = value === 'dothi' ? 'dothi' : 'dvhc';
+    renderHanhChinh();
+    return;
+  }
+  if (flow === 'flowQuyHoach') {
+    hoMode = value === 'add' || value === 'adjust' ? value : 'new';
+    landMode = hoMode;
+    if (hoMode === 'new') stepId = 'ranh';
+    renderHoSo();
+    return;
+  }
+  if (flow === 'flowHtkt') {
+    htktPane = value === 'diem' ? 'diem' : 'net';
+    if (htktPane === 'diem') state.pickTarget = 'htkt';
+    else {
+      state.isPickMode = false;
+      state.pickTarget = 'infra';
+    }
+    renderHoSo();
+    return;
+  }
+  if (flow === 'flowKienTruc') {
+    ktMode = value === 'congtrinh' ? 'congtrinh' : 'quyche';
+    if (ktMode !== 'congtrinh') {
+      state.isPickMode = false;
+      state.pickTarget = 'infra';
+    }
+    renderKienTruc();
+  }
+}
+
 export function openEntryFlow(id, opts = {}) {
   const flow = FLOW_ALIAS[id] || id;
-  document.querySelectorAll('.entry-flow-btn').forEach(btn => {
-    const on = btn.dataset.flow === flow;
-    btn.classList.toggle('active', on);
-    btn.setAttribute('aria-selected', String(on));
-  });
   FLOW_IDS.forEach(fid => {
     const el = $(fid);
     if (el) el.hidden = fid !== flow;
@@ -2809,10 +2926,7 @@ export function openEntryFlow(id, opts = {}) {
   }
   if (flow === 'flowHtkt') hoMode = 'net';
   else if (hoMode === 'net') hoMode = landMode;
-  paintGroup('#ptTabs [data-pt]', 'data-pt', ptTab);
-  paintGroup('#qhEntryTabs [data-qmode]', 'data-qmode', hoMode === 'net' ? 'add' : hoMode);
-  paintGroup('#ktTabs [data-kmode]', 'data-kmode', ktMode);
-  paintGroup('#htktPaneTabs [data-htkt-pane]', 'data-htkt-pane', htktPane);
+  paintEntryPicks(flow);
   if (flow === 'flowQuyHoach' || flow === 'flowHtkt') renderHoSo();
   else {
     clearPreview();
@@ -2850,6 +2964,7 @@ export function initEntryFlows(hooks = {}) {
   if (hooks.submitInfraPoint) submitInfraPoint = hooks.submitInfraPoint;
   if (hooks.updateRadiusPreview) updateRadiusPreview = hooks.updateRadiusPreview;
   paintOfficer();
+  paintEntryPicks('flowPhatTrien');
   renderHanhChinh();
   renderHoSo();
   renderKienTruc();
@@ -2861,49 +2976,11 @@ export function initEntryFlows(hooks = {}) {
     renderKienTruc();
     renderDuAn();
   });
-  $('entryFlows')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-flow]');
-    if (!btn) return;
-    openEntryFlow(btn.dataset.flow);
+  $('entryKindSelect')?.addEventListener('change', () => {
+    openEntryFlow($('entryKindSelect').value);
   });
-  $('ptTabs')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-pt]');
-    if (!btn) return;
-    ptTab = btn.dataset.pt;
-    paintGroup('#ptTabs [data-pt]', 'data-pt', ptTab);
-    renderHanhChinh();
-  });
-  $('qhEntryTabs')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-qmode]');
-    if (!btn) return;
-    hoMode = btn.dataset.qmode;
-    landMode = hoMode;
-    if (hoMode === 'new') stepId = 'ranh';
-    paintGroup('#qhEntryTabs [data-qmode]', 'data-qmode', hoMode);
-    renderHoSo();
-  });
-  $('ktTabs')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-kmode]');
-    if (!btn) return;
-    ktMode = btn.dataset.kmode;
-    paintGroup('#ktTabs [data-kmode]', 'data-kmode', ktMode);
-    if (ktMode !== 'congtrinh') {
-      state.isPickMode = false;
-      state.pickTarget = 'infra';
-    }
-    renderKienTruc();
-  });
-  $('htktPaneTabs')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-htkt-pane]');
-    if (!btn) return;
-    htktPane = btn.dataset.htktPane === 'diem' ? 'diem' : 'net';
-    paintGroup('#htktPaneTabs [data-htkt-pane]', 'data-htkt-pane', htktPane);
-    if (htktPane === 'diem') {
-      state.pickTarget = 'htkt';
-    } else {
-      state.isPickMode = false;
-      state.pickTarget = 'infra';
-    }
-    renderHoSo();
+  $('entryFormSelect')?.addEventListener('change', () => {
+    applyFormChoice(currentFlowId(), $('entryFormSelect').value);
+    paintEntryPicks(currentFlowId());
   });
 }

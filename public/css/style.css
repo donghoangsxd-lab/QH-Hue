@@ -3562,6 +3562,52 @@ body.dvhc-browse .ua-badge-name { display: none; }
 }
 .entry-sub-help { align-items: center; }
 .entry-mode-help { display: inline-flex; align-items: center; margin-left: auto; flex-shrink: 0; }
+.entry-pick-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: end;
+  margin: 0 0 6px;
+  font-family: var(--axis-font);
+}
+.entry-pick-row .entry-field { min-width: 0; }
+.entry-pick-row #entryFormField[hidden] { display: none !important; }
+.entry-pick-row:has(#entryFormField[hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.entry-pick-row .entry-mode-help { margin-left: 0; align-self: center; padding-bottom: 2px; }
+.entry-fmt {
+  display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 6px;
+  background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--r-md);
+}
+.entry-fmt-btn {
+  flex: 1 1 0; min-height: var(--axis-chip-h); padding: 2px 8px; border: none; border-radius: var(--r-sm);
+  background: transparent; color: var(--axis-color-muted); cursor: pointer;
+  font-family: var(--axis-font); font-size: var(--axis-fs-chip); font-weight: 700;
+}
+.entry-fmt-btn.active { background: var(--accent-cyan); color: var(--bg-panel); }
+.hoso-shell {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+}
+.hoso-meta { flex: 0 0 auto; }
+.hoso-draw {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+}
+.hoso-active {
+  flex: 0 0 auto; max-height: min(38vh, 280px); overflow: auto; min-height: 0;
+  scrollbar-width: thin; scrollbar-color: #2a3d58 #141c2e;
+}
+.hoso-foot { flex: 0 0 auto; padding-top: 2px; }
+.hoso-foot .btn-submit { margin-top: 4px; }
+.hoso-geo-dl {
+  display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--axis-font); font-size: var(--axis-fs-chip); font-weight: 600;
+  color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 2px;
+}
+.hoso-geo-dl[hidden] { display: none !important; }
 .entry-step-btn .entry-help {
   width: calc(var(--axis-chip-h) - 4px); height: calc(var(--axis-chip-h) - 4px);
   font-size: var(--fs-xs); margin-left: 2px; flex-shrink: 0;
@@ -3622,8 +3668,14 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .lot-keep label { display: flex; gap: 8px; align-items: flex-start; font-size: var(--axis-fs-chip); }
 .entry-steps {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px;
-  max-height: 240px; overflow: auto; margin: 6px 0 4px;
+  flex: 1 1 auto; min-height: 64px; max-height: none;
+  overflow: auto; margin: 4px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3d58 #141c2e;
 }
+.entry-steps::-webkit-scrollbar { width: 5px; }
+.entry-steps::-webkit-scrollbar-track { background: #141c2e; }
+.entry-steps::-webkit-scrollbar-thumb { background: #2a3d58; border-radius: 4px; }
 .entry-step-btn {
   display: inline-flex; align-items: center; gap: 2px;
   min-height: var(--axis-row-h);
@@ -8625,6 +8677,7 @@ body.project-review.la-page #projectReviewHost {
 .bulk-kind-btn:has(input:checked) { background: var(--accent-cyan); color: var(--bg-panel); }
 .bulk-kind-btn:has(input:focus-visible) { outline: 2px solid var(--accent-cyan); outline-offset: 1px; }
 #adjImportBox[hidden] { display: none !important; }
+#flowQuyHoach.qh-adjust-on #hoSoBox .hoso-shell,
 #flowQuyHoach.qh-adjust-on #hoSoBox .entry-steps,
 #flowQuyHoach.qh-adjust-on #hoSoBox #hoActive,
 #flowQuyHoach.qh-adjust-on #hoSoBox #hoSave,
@@ -10527,13 +10580,48 @@ body:not(.bottom-collapsed) #tabLegend.map-float { bottom: calc(var(--bottom-h) 
   max-height: calc(100vh - var(--info-top) - var(--bottom-gap) - 16px);
   height: auto;
   flex: 0 0 auto;
-  overflow: auto;
-  display: block;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding: 0 10px 10px;
   font-family: var(--axis-font);
   font-size: var(--axis-fs-row);
   color: var(--axis-color);
 }
+#tabAdd.propose-sheet > .float-head,
+#tabAdd.propose-sheet > .entry-pick-row { flex: 0 0 auto; }
+#tabAdd.propose-sheet > [id^="flow"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tabAdd.propose-sheet > [id^="flow"][hidden] { display: none !important; }
+#tabAdd.propose-sheet #hoSoBox,
+#tabAdd.propose-sheet #htktBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tabAdd.propose-sheet #flowPhatTrienBody,
+#tabAdd.propose-sheet #ktBody,
+#tabAdd.propose-sheet #flowDuAn,
+#tabAdd.propose-sheet #addSingle {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3d58 #141c2e;
+}
+#tabAdd.propose-sheet #adjImportBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+#tabAdd.propose-sheet #entryLegacy { flex: 0 0 auto; max-height: 28%; overflow: auto; }
 .float-head {
   display: flex;
   align-items: center;

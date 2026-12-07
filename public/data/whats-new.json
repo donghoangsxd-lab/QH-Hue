@@ -1,46 +1,53 @@
 {
   "items": [
     {
+      "id": "propose-compact",
+      "title": "Panel đề xuất gọn hơn",
+      "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
+      "updated": "2026-12-07T09:30:00+07:00",
+      "priority": 1
+    },
+    {
       "id": "qhc10-pmtiles",
       "title": "Lớp QHC 1/10.000",
       "text": "Mở trục Quy hoạch, chọn QHC 1/10.000 (kể cả QHC xã): lô đất hiện sẵn; lăn chuột zoom nửa bậc vẫn giữ tô, bấm một lô để xem diện tích và chức năng sử dụng đất.",
       "updated": "2026-12-06T23:50:00+07:00",
-      "priority": 1
+      "priority": 2
     },
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
       "text": "Rê chuột vùng giao hai đồ án phân khu để xem diện tích chồng lấn và đồ án phê duyệt sau, đang có hiệu lực.",
       "updated": "2026-11-28T12:00:00+07:00",
-      "priority": 2
+      "priority": 3
     },
     {
       "id": "traffic-wash",
       "title": "Đất nhạt khi xem giao thông",
       "text": "Bật lớp giao thông thì nền sử dụng đất nhạt đi để còn đọc tuyến đường.",
       "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 3
+      "priority": 4
     },
     {
       "id": "qhpk-lots",
       "title": "Lô phân khu hiện ngay",
       "text": "Ở Quy hoạch phân khu, lô các đồ án hiện cùng lúc; bấm đúng nét ranh để mở thông tin đồ án.",
       "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 4
+      "priority": 5
     },
     {
       "id": "plan-dashboard",
       "title": "Dashboard thống kê quy hoạch",
       "text": "Trong Giới thiệu hoặc bảng danh mục trục B, mở Dashboard để lọc thống kê và nhảy tới đồ án trên bản đồ.",
       "updated": "2026-12-03T12:00:00+07:00",
-      "priority": 5
+      "priority": 6
     },
     {
       "id": "scheme-check",
       "title": "Duyệt đồ án theo QCVN",
       "text": "Trong thông tin đồ án, mở bước Hạ tầng xã hội để xem mức đạt và vùng trong hoặc ngoài bán kính phục vụ.",
       "updated": "2026-12-03T12:00:00+07:00",
-      "priority": 6
+      "priority": 7
     },
     {
       "id": "qh756-codes",
