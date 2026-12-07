@@ -1225,6 +1225,9 @@ export function landAliasName(layerName, lotName = '') {
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
  *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên). */
 export function landPatternKey(layerName, lotName = '') {
+  // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
+  const raw = String(layerName || '').trim();
+  if (raw && TT16_STYLES[raw]) return raw;
   const aliased = aliasOf(layerName) || (lotName ? aliasOf(lotNameText(lotName, layerName)) : '');
   if (aliased) return aliased;
   const t = foldLayer(layerName).split(/[_\s.-]+/).filter(Boolean);

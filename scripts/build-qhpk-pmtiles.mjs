@@ -384,11 +384,15 @@ function dissolveAt(features, z, lat) {
     const p = f.properties || {};
     const l = String(p.l || '');
     const n = String(p.n || '');
-    const ph = p.ph === 'HT' ? 'HT' : 'QH';
+    // Giữ S0/S1/S2 (đô thị trung tâm); không gộp thành QH kẻo mất giai đoạn và lệch tô màu.
+    const ph = /^S[012]$/.test(String(p.ph || '')) ? String(p.ph) : (p.ph === 'HT' ? 'HT' : 'QH');
     const k = p.k === 'I' ? 'I' : 'D';
     const color = landPatternKey(l, n) || l || n || 'none';
     const key = `${color}|${ph}|${k}`;
-    const props = { i: '', s: String(p.s || ''), l, n, k, ph, g: '0' };
+    const props = {
+      i: '', s: String(p.s || ''), l, n, k, ph, g: '0',
+      ...(p.c ? { c: String(p.c) } : {})
+    };
     quantizeFeature({ type: 'Feature', properties: props, geometry: f.geometry }, step).forEach((part) => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(part);

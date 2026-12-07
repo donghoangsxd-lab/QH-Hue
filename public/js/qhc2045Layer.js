@@ -73,9 +73,13 @@ const MISSING_STYLE = { color: '#ef4444', weight: 2.2, dashArray: '8 5', fillCol
 const EXT_LINE = { color: '#f43f5e', weight: 3, opacity: 1, dashArray: '12 6' };
 // Mở lô TTHuế 2045 (bấm vào ranh khi đang xem QHC 1/10.000): viewFlow.js bỏ đồ án QHC nhập đang chọn
 export const QHC_CORE_EVENT = 'qh:qhc-core-open';
-// Cùng cách ranh QHC nhập (OUTLINE_QHC): viền liền đậm, nền màu đồ án. Xanh nhạt (họ lạnh QHC); nền chỉ khi đang thu gọn (chưa mở lô)
+// Ranh trung tâm khi PMTiles bật: cùng nét QHPK/QHC khác (đỏ #ef4444, chấm-gạch 8 4 1 4, không tô nền vùng).
+const OUTLINE_CENTER = {
+  color: '#ef4444', weight: 3, opacity: 0.95, dashArray: '8 4 1 4',
+  lineCap: 'round', lineJoin: 'round', fill: false, fillOpacity: 0
+};
+// Hover / nhãn (không phải nền vùng ranh).
 const CORE_WASH = '#38bdf8';
-const WASH_FILL = 0.2;
 
 // Mã 31 "Mặt nước ven biển": một khối biển ~55.000 ha phủ kín góc bản đồ, không mang thông tin sử dụng đất
 const SEA_CODE = 31;
@@ -530,8 +534,10 @@ function drawFrame() {
   const lr = ensureLineRenderer(m);
   const lines = L.featureGroup();
   const ptLayer = L.featureGroup();
+  // Khi PMTiles bật: đường bao ngoài do drawWash (OUTLINE_CENTER, cùng nét QHC khác).
+  // Không vẽ đôi nét đen/trắng kiểu «vùng» — trông khác ranh polygon đồ án nhập.
   const outer = unionTv();
-  if (outer) {
+  if (outer && !qhcTilesOn()) {
     const lineOpts = { pane: LINE_PANE[0], renderer: lr, interactive: false };
     L.geoJSON(outer, { ...lineOpts, style: { color: '#0f172a', weight: 5, opacity: 0.45, fill: false } }).addTo(lines);
     L.geoJSON(outer, { ...lineOpts, style: { color: '#f8fafc', weight: 2.4, opacity: 0.95, dashArray: '12 6', fill: false } }).addTo(lines);
@@ -621,13 +627,14 @@ function setCoreHover(on) {
   const shape = unionTv();
   const m = active.m;
   if (!shape || !m) return;
+  // Hover: quầng trắng ngoài nét đỏ, không tô nền vùng.
   layers.hover = L.geoJSON(shape, {
     pane: WASH_PANE[0],
     renderer: ensureWashRenderer(m),
     interactive: false,
     style: {
-      color: '#ffffff', weight: 5.5, opacity: 1, fill: true, fillColor: CORE_WASH, fillOpacity: 0.42,
-      fillRule: 'nonzero', lineJoin: 'round'
+      ...OUTLINE_CENTER,
+      color: '#ffffff', weight: 5.5, opacity: 0.95, dashArray: null
     }
   }).addTo(m);
 }
@@ -661,31 +668,28 @@ function drawWash() {
   layers.wash = null;
   clearCoreHover();
   const m = active?.m;
-  if (!m || (placeLots && !isLevelPair())) return;
+  const tiles = qhcTilesOn();
+  // placeLots: vẫn vẽ nét ranh khi PMTiles (giống outline đồ án QHC khác); GeoJSON cũ thì thôi.
+  if (!m || (placeLots && !isLevelPair() && !tiles)) return;
   if (!qhcOn(m, 'qhc10', 'chk_qhc10')) return;
   const shape = unionTv();
   if (!shape) return;
   ensureWashRenderer(m);
   const pane = m.getPane(WASH_PANE[0]);
-  const tiles = qhcTilesOn();
   if (pane) pane.style.zIndex = tiles ? '442' : String(WASH_PANE[1]);
-  const openFill = collapsed() ? WASH_FILL : 0;
+  // Cùng nét polygon ranh QHC/QHPK (không tô vùng xanh như trước).
   layers.wash = L.geoJSON(shape, {
     pane: WASH_PANE[0],
     renderer: ensureWashRenderer(m),
     interactive: false,
-    style: tiles ? {
-      color: '#ef4444', weight: 3, opacity: 0.95, dashArray: '8 4 1 4',
-      lineCap: 'round', lineJoin: 'round',
-      fill: openFill > 0, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
-    } : {
+    style: tiles ? { ...OUTLINE_CENTER } : {
       color: CORE_WASH, weight: 2.8, opacity: 1, dashArray: null, lineJoin: 'round',
-      fill: true, fillColor: CORE_WASH, fillOpacity: openFill, fillRule: 'nonzero'
+      fill: false, fillOpacity: 0
     }
   }).addTo(m);
 }
 
-// Thu gọn: nhãn tên đồ án ở mép trên. Nền vùng trung tâm là layers.wash
+// Thu gọn: nhãn tên đồ án ở mép trên; ranh là layers.wash (nét, không nền vùng)
 function drawCore() {
   layers.core?.remove();
   layers.core = null;
@@ -728,8 +732,12 @@ function applyCore() {
     layers.core?.remove();
     layers.frame = layers.core = null;
     clearCoreHover();
-    layers.wash?.remove();
-    layers.wash = null;
+    // PMTiles: giữ nét ranh OUTLINE_CENTER như đồ án QHC khác khi đang xem lô.
+    if (qhcTilesOn()) drawWash();
+    else {
+      layers.wash?.remove();
+      layers.wash = null;
+    }
     syncCoreMask();
     return;
   }
@@ -817,8 +825,11 @@ async function setLand(on) {
         layers.core?.remove();
         layers.frame = layers.core = null;
         clearCoreHover();
-        layers.wash?.remove();
-        layers.wash = null;
+        if (qhcTilesOn()) drawWash();
+        else {
+          layers.wash?.remove();
+          layers.wash = null;
+        }
         return;
       }
       if (data.frame) drawFrame();

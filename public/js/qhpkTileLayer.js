@@ -358,7 +358,8 @@ function styleOf(ft, detailed) {
     if (!qhcLandStageOn(Number(stage[1]))) return null;
     const layer = ['HT', 'QHDD', 'QHDH'][Number(stage[1])];
     const key = String(p.l || '');
-    const known = key && TT16_STYLES[key] ? key : '';
+    // Ưu tiên khóa TT16 sẵn trong tile; không khớp thì landPatternKey (tránh xám #94a3b8).
+    const known = (key && TT16_STYLES[key] ? key : '') || landPatternKey(key, String(p.n || ''));
     return tt16SymbolStyle(known || null, p.c || null, layer, {
       scenario: 'QH', detailed, name: String(p.n || '')
     });
