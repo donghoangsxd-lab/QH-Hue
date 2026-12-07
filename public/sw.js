@@ -1,9 +1,15 @@
-// Bộ nhớ trình duyệt: vỏ trang, file /data đã xem, và archive PMTiles (≤ WHOLE_MAX).
-// Tên cache gắn SHELL_V trong gbaVersion.js. Đổi phiên bản thì activate xóa cache cũ.
-// Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt thành 206 và giữ bản đủ nếu ≤ WHOLE_MAX (LRU theo CAP).
+// Bộ nhớ trình duyệt: tách vỏ trang và dữ liệu.
+// SHELL_CACHE gắn SHELL_V — đổi bản vỏ thì activate xóa cache vỏ cũ.
+// DATA_CACHE cố định theo DATA_SCHEMA — giữ khi bump SHELL_V.
+// Cache-first DATA chỉ cho URL có ?v= (hash manifest). Không ?v= → network-first.
+// Đổi ?v= cùng pathname → xóa bản cũ khỏi DATA_CACHE (kèm Range).
+// dataManifest.js / data-manifest.json: network-first (không cache-first).
+// Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt 206; giữ bản đủ ≤ WHOLE_MAX (LRU CAP).
 // Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261207j';
-const CACHE = 'qh-hue-20261207j';
+const SHELL_V = '20261207m';
+const SHELL_CACHE = 'qh-hue-' + SHELL_V;
+const DATA_SCHEMA = 'v1';
+const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;
 // Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.
 const WHOLE_MAX = 6 * 1024 * 1024;
@@ -38,9 +44,28 @@ function versioned(url) {
   return !!(u && u.searchParams.has('v'));
 }
 
+function versionOf(url) {
+  const u = parsed(url);
+  return u ? (u.searchParams.get('v') || '') : '';
+}
+
+function pathKey(url) {
+  const u = parsed(url);
+  return u ? u.origin + u.pathname : '';
+}
+
+/** Manifest hash: luôn lấy mạng, không cache-first (tránh hash cũ sau rebuild). */
+function isDataManifest(url) {
+  const u = parsed(url);
+  if (!u || u.origin !== self.location.origin) return false;
+  return /\/data\/data-manifest\.json$/i.test(u.pathname)
+    || /\/js\/dataManifest\.js$/i.test(u.pathname);
+}
+
 function shell(url) {
   const u = parsed(url);
   if (!u || u.origin !== self.location.origin) return false;
+  if (isDataManifest(url)) return false;
   if (u.pathname === '/' || u.pathname === '/phan-tich-3d') return true;
   return /\.(html|js|mjs|css|webmanifest)$/.test(u.pathname);
 }
@@ -63,6 +88,14 @@ function pmtilesUrl(url) {
   return !!(u && /\.pmtiles$/i.test(u.pathname));
 }
 
+function isShellAsset(url) {
+  return shell(url) || cdnShell(url);
+}
+
+function cacheNameFor(url) {
+  return isShellAsset(url) ? SHELL_CACHE : DATA_CACHE;
+}
+
 const flying = new Map();
 function fetchShared(request) {
   const key = rangeKey(request);
@@ -80,6 +113,7 @@ function hugeTiles(url) {
 
 function cacheable(url) {
   if (blocked(url)) return false;
+  if (isDataManifest(url)) return true;
   if (shell(url) || localData(url) || cdnShell(url)) return true;
   if (hugeTiles(url)) return true;
   if (url.startsWith(GCS)) return true;
@@ -87,7 +121,7 @@ function cacheable(url) {
 }
 
 function pinOf(url) {
-  return shell(url) || cdnShell(url);
+  return isShellAsset(url);
 }
 
 function longLived(res) {
@@ -189,6 +223,27 @@ async function touch(cache, key) {
   });
 }
 
+/** Khi ?v= đổi: xóa mọi entry cùng pathname (kể cả qh-range) phiên bản khác. */
+async function purgeOtherVersions(cache, url) {
+  const path = pathKey(url);
+  const ver = versionOf(url);
+  if (!path || !ver) return;
+  await locked(async () => {
+    const reqs = await cache.keys();
+    const drop = [];
+    for (const req of reqs) {
+      if (req.url === INDEX_URL) continue;
+      if (pathKey(req.url) !== path) continue;
+      if (versionOf(req.url) === ver) continue;
+      drop.push(req.url);
+    }
+    if (!drop.length) return;
+    await Promise.all(drop.map((k) => cache.delete(k)));
+    const items = (await readIndex(cache)).filter((it) => !drop.includes(it.key));
+    await writeIndex(cache, items);
+  });
+}
+
 function storedResponse(buf, headers, markCache) {
   const type = headers.get('content-type') || 'application/octet-stream';
   const out = new Headers();
@@ -196,9 +251,12 @@ function storedResponse(buf, headers, markCache) {
   out.set('Content-Length', String(buf.byteLength));
   const cc = headers.get('cache-control');
   if (cc) out.set('Cache-Control', cc);
-  // Chỉ bản ghi cache. Response mạng trả về trang không gắn cờ, để khung tải lần đầu phân biệt.
   if (markCache) out.set('X-QH-Cache', 'sw');
   return new Response(buf, { status: 200, headers: out });
+}
+
+function keepCacheName(key) {
+  return key === SHELL_CACHE || key === DATA_CACHE;
 }
 
 self.addEventListener('install', () => { self.skipWaiting(); });
@@ -206,11 +264,39 @@ self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => !keepCacheName(key)).map((key) => caches.delete(key)));
     await self.clients.claim();
     const pages = await self.clients.matchAll({ type: 'window' });
     pages.forEach((page) => page.postMessage({ type: 'qh-shell', v: SHELL_V }));
   })());
+});
+
+// Soak/diag: entries DATA_CACHE + flying (fetchShared) — không giữ Response ngoài Map.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'qh-diag' || !event.ports || !event.ports[0]) return;
+  const port = event.ports[0];
+  (async () => {
+    let dataEntries = 0;
+    let dataBytes = 0;
+    try {
+      const cache = await caches.open(DATA_CACHE);
+      const keys = await cache.keys();
+      dataEntries = keys.length;
+      for (const req of keys) {
+        const res = await cache.match(req);
+        if (!res) continue;
+        const cl = Number(res.headers.get('content-length') || 0);
+        if (cl > 0) dataBytes += cl;
+      }
+    } catch (e) { /* bỏ */ }
+    port.postMessage({
+      flying: flying.size,
+      dataCache: DATA_CACHE,
+      shellCache: SHELL_CACHE,
+      dataEntries,
+      dataBytes
+    });
+  })();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -219,59 +305,82 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(serve(request));
 });
 
+async function putVersioned(cache, url, buf, headers, pin) {
+  if (!versioned(url)) return;
+  await purgeOtherVersions(cache, url);
+  await cache.put(url, storedResponse(buf, headers, true));
+  await remember(cache, url, buf.byteLength, !!pin);
+}
+
 async function servePmtiles(cache, request) {
+  // Chỉ cache-first khi có ?v=; không phiên bản → network-first, không ghi DATA_CACHE.
+  const canCache = versioned(request.url);
   const range = request.headers.get('range');
   if (!range) {
-    const hit = await cache.match(request.url);
-    if (hit) {
-      touch(cache, request.url);
-      return hit;
+    if (canCache) {
+      const hit = await cache.match(request.url);
+      if (hit) {
+        touch(cache, request.url);
+        return hit;
+      }
     }
     const res = await fetchShared(request);
     if (!res.ok || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
     const buf = await res.arrayBuffer();
-    if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
-      try {
-        await cache.put(request.url, storedResponse(buf, res.headers, true));
-        await remember(cache, request.url, buf.byteLength, false);
-      } catch (e) { /* quota */ }
+    if (canCache && buf.byteLength && buf.byteLength <= WHOLE_MAX) {
+      try { await putVersioned(cache, request.url, buf, res.headers, false); }
+      catch (e) { /* quota */ }
     }
     return storedResponse(buf, res.headers, false);
   }
-  const ranged = rangeKey(request);
-  const hit = await cache.match(ranged);
-  if (hit) {
-    touch(cache, ranged);
-    const contentRange = hit.headers.get('x-content-range');
-    if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'), true);
-    return hit;
-  }
-  const full = await cache.match(request.url);
-  if (full) {
-    touch(cache, request.url);
-    return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'), true);
+  if (canCache) {
+    const ranged = rangeKey(request);
+    const hit = await cache.match(ranged);
+    if (hit) {
+      touch(cache, ranged);
+      const contentRange = hit.headers.get('x-content-range');
+      if (contentRange) return partial(await hit.arrayBuffer(), contentRange, hit.headers.get('content-type'), true);
+      return hit;
+    }
+    const full = await cache.match(request.url);
+    if (full) {
+      touch(cache, request.url);
+      return sliceRange(await full.arrayBuffer(), range, full.headers.get('content-type'), true);
+    }
   }
   const res = await fetchShared(request);
   if (res.type === 'opaque' || res.type === 'opaqueredirect') return res;
-  // Origin (CF Assets) có thể bỏ Range và trả 200 cả file — luôn cắt thành 206 cho client.
-  if (res.status === 206) return cacheRange(cache, request, range, res);
+  if (res.status === 206) {
+    if (canCache) return cacheRange(cache, request, range, res);
+    return res;
+  }
   if (!res.ok) return res;
   const buf = await res.arrayBuffer();
   const type = res.headers.get('content-type') || 'application/octet-stream';
-  if (buf.byteLength && buf.byteLength <= WHOLE_MAX) {
-    try {
-      await cache.put(request.url, storedResponse(buf, res.headers, true));
-      await remember(cache, request.url, buf.byteLength, false);
-    } catch (e) { /* quota */ }
+  if (canCache && buf.byteLength && buf.byteLength <= WHOLE_MAX) {
+    try { await putVersioned(cache, request.url, buf, res.headers, false); }
+    catch (e) { /* quota */ }
   }
   return sliceRange(buf, range, type, false);
 }
 
+async function serveNetworkFirst(request) {
+  return fetch(request);
+}
+
 async function serve(request) {
-  const cache = await caches.open(CACHE);
+  if (isDataManifest(request.url)) return serveNetworkFirst(request);
+
+  const cache = await caches.open(cacheNameFor(request.url));
   const range = request.headers.get('range');
   if (hugeTiles(request.url) && !range) return fetch(request);
   if (pmtilesUrl(request.url)) return servePmtiles(cache, request);
+
+  // Dữ liệu / GCS không ?v=: network-first — tránh stale vĩnh viễn trong DATA_CACHE.
+  // Nhược điểm: mỗi lần mở trang trả phí mạng cho file chưa gắn hash manifest.
+  if (!isShellAsset(request.url) && !versioned(request.url)) {
+    return serveNetworkFirst(request);
+  }
 
   if (!range) {
     const hit = await cache.match(request);
@@ -305,20 +414,19 @@ async function serve(request) {
     }
     return res;
   }
-  const keep = pinOf(request.url) || versioned(request.url) || request.url.startsWith(self.location.origin) || request.url.startsWith(GCS) || longLived(res);
+  const keep = pinOf(request.url) || versioned(request.url) || longLived(res);
   if (!keep) return res;
   if (res.status === 206) return cacheRange(cache, request, range, res);
   if (!res.ok) return res;
   const buf = await res.clone().arrayBuffer();
   const total = Number((res.headers.get('content-range') || '').split('/')[1]) || buf.byteLength;
-  if (range && total > 0 && total <= WHOLE_MAX) {
+  if (range && total > 0 && total <= WHOLE_MAX && versioned(request.url)) {
     try {
       const full = await fetch(new Request(request.url, { method: 'GET' }));
       if (full.ok && full.status !== 206) {
         const all = await full.arrayBuffer();
         if (all.byteLength <= WHOLE_MAX) {
-          await cache.put(request.url, storedResponse(all, full.headers, true));
-          await remember(cache, request.url, all.byteLength, pinOf(request.url));
+          await putVersioned(cache, request.url, all, full.headers, pinOf(request.url));
           return sliceRange(all, range, full.headers.get('content-type'), false);
         }
       }
@@ -326,8 +434,12 @@ async function serve(request) {
   }
   if (buf.byteLength && buf.byteLength <= CAP) {
     try {
-      await cache.put(request.url, storedResponse(buf, res.headers, true));
-      await remember(cache, request.url, buf.byteLength, pinOf(request.url));
+      if (versioned(request.url) && !pinOf(request.url)) {
+        await putVersioned(cache, request.url, buf, res.headers, false);
+      } else {
+        await cache.put(request.url, storedResponse(buf, res.headers, true));
+        await remember(cache, request.url, buf.byteLength, pinOf(request.url));
+      }
     } catch (e) { /* quota */ }
   }
   return res;
@@ -336,8 +448,9 @@ async function serve(request) {
 async function cacheRange(cache, request, range, res) {
   const contentRange = res.headers.get('content-range');
   const body = res.status === 206 ? res : null;
-  if (res.status === 206 && contentRange) {
+  if (res.status === 206 && contentRange && versioned(request.url)) {
     try {
+      await purgeOtherVersions(cache, request.url);
       const stored = new Response(res.clone().body, {
         status: 200,
         headers: {

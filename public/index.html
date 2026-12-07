@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261207j"></head>
+  <link rel="stylesheet" href="css/style.css?v=20261207m"></head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -188,7 +188,7 @@
 
     <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
       <div class="data-load-line">
-        <p id="dataLoadText">Tải dữ liệu quy hoạch lần đầu…</p>
+        <p id="dataLoadText">Đang tải dữ liệu quy hoạch…</p>
         <span id="dataLoadPct">0%</span>
       </div>
       <div class="data-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải dữ liệu"><i></i></div>
@@ -2337,7 +2337,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261207j';      if (navigator.serviceWorker) {
+      var purge = '20261207m';      if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
           if (data.type !== 'qh-shell' || !data.v) return;
@@ -2380,5 +2380,5 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261207j"></script></body>
+  <script type="module" src="./js/app.js?v=20261207m"></script></body>
 </html>

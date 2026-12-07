@@ -19,13 +19,13 @@ let paintQueued = false;
 let bootFinished = false;
 
 const LABEL = {
-  plan: 'Tải dữ liệu quy hoạch lần đầu…',
-  qhpk: 'Tải lô QHPK 1/2.000 lần đầu…',
-  both: 'Tải dữ liệu quy hoạch và lô QHPK…',
-  qhc: 'Tải lô QHC 1/10.000 lần đầu…',
-  planQhc: 'Tải dữ liệu quy hoạch và lô QHC 1/10.000…',
-  lots: 'Tải lô QHC 1/10.000 và QHPK…',
-  all: 'Tải dữ liệu quy hoạch và lô QHC, QHPK…'
+  plan: 'Đang tải dữ liệu quy hoạch…',
+  qhpk: 'Đang tải lô QHPK 1/2.000…',
+  both: 'Đang tải dữ liệu quy hoạch và lô QHPK…',
+  qhc: 'Đang tải lô QHC 1/10.000…',
+  planQhc: 'Đang tải dữ liệu quy hoạch và lô QHC 1/10.000…',
+  lots: 'Đang tải lô QHC 1/10.000 và QHPK…',
+  all: 'Đang tải dữ liệu quy hoạch và lô QHC, QHPK…'
 };
 
 export function isDataLoadUrl(raw, method = 'GET') {

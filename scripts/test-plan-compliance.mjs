@@ -212,6 +212,6 @@ assert.match(ui, /Kết luận/);
 assert.match(qhctSrc, /annotateCompliance\('QHCT'/);
 assert.match(card, /annotateCompliance\('QHPK'/);
 assert.match(lots, /complianceHtml/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261207j'/);assert.match(read('rules/tuan-thu-lo/README.md'), /Thêm một nguyên tắc/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V = '20261207m'/);assert.match(read('rules/tuan-thu-lo/README.md'), /Thêm một nguyên tắc/);
 
 console.log('test-plan-compliance: ok');

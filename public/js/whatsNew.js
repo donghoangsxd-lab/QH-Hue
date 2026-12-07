@@ -1,6 +1,6 @@
 // Chuông «Có gì mới»: file tĩnh, không gọi máy chủ. Không tự mở panel.
 // Lần đầu ghi lastSeen = nay nên không có chấm đỏ; bấm chuông vẫn xem 5 mục gần nhất.
-import { SHELL_V } from './gbaVersion.js';
+import { dataAssetVersion } from './dataManifest.js';
 import { escapeHtml, announceFloat, FLOAT_OPEN_EVENT } from './utils.js';
 import { pickWhatsNew, hasUnread } from './whatsNewCore.js';
 
@@ -114,7 +114,7 @@ export function initWhatsNew() {
     if (e.detail !== 'whats-new' && !panel.hidden) setOpen(false);
   });
   const url = new URL('data/whats-new.json', document.baseURI);
-  url.searchParams.set('v', SHELL_V);
+  url.searchParams.set('v', dataAssetVersion(url.pathname));
   fetch(url.href)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error('whats-new'))))
     .then((data) => {
