@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -36,19 +37,34 @@ function pathToFileUrl(p) {
   return process.platform === 'win32' ? `file:///${abs.replace(/\\/g, '/')}` : `file://${abs}`;
 }
 
+/** Giống test-bottom-dock / test-title-layout: ưu tiên import package, rồi /tmp (CI Linux). */
+function playwrightPrefix() {
+  if (process.env.PLAYWRIGHT_CORE_PREFIX) return process.env.PLAYWRIGHT_CORE_PREFIX;
+  // CI outlines (ubuntu): /tmp; local Windows: os.tmpdir() + PLAYWRIGHT_CORE_PREFIX tuỳ chọn.
+  return process.platform === 'win32' ? path.join(os.tmpdir(), 'qh-pw-core') : '/tmp';
+}
+
 async function loadChromium() {
   try {
     const mod = await import('playwright-core');
     return mod.chromium || mod.default.chromium;
-  } catch { /* cài tạm */ }
-  const prefix = path.join(process.env.TEMP || 'C:\\Temp', 'qh-pw-core');
+  } catch { /* chưa có trong node_modules (npm test chạy trước bước cài playwright) */ }
+  const prefix = playwrightPrefix();
   const candidate = path.join(prefix, 'node_modules', 'playwright-core', 'index.js');
-  if (!fs.existsSync(candidate)) {
-    fs.mkdirSync(prefix, { recursive: true });
-    spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['install', '--prefix', prefix, 'playwright-core@1.49.1', '--no-save', '--silent'],
-      { stdio: 'inherit' });
-  }
+  try {
+    if (fs.existsSync(candidate)) {
+      const mod = await import(pathToFileUrl(candidate));
+      return mod.chromium || mod.default.chromium;
+    }
+  } catch { /* cài lại */ }
+  fs.mkdirSync(prefix, { recursive: true });
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const inst = spawnSync(
+    npmCmd,
+    ['install', '--prefix', prefix, 'playwright-core@1.49.1', '--no-save', '--silent'],
+    { stdio: 'inherit' }
+  );
+  if (inst.status) throw new Error('không cài được playwright-core');
   const mod = await import(pathToFileUrl(candidate));
   return mod.chromium || mod.default.chromium;
 }
