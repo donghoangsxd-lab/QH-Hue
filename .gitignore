@@ -19,6 +19,7 @@ Thumbs.db
 /data/qhpk-pilot/
 /data/qhc10-src/
 /data/qhct-src/
+/data/qhct-phanlo-src/
 /public/docs/*.pdf
 .vercel
 .env*

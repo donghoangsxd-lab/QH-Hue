@@ -2,9 +2,9 @@
   "items": [
     {
       "id": "qhct-pmtiles",
-      "title": "QHCT 1/500 bằng PMTiles",
-      "text": "Trên Quy hoạch chi tiết, tick đồ án để hiện lô (nhiều đồ án mới Phong Điền / An Cựu…); bấm lô xem thông tin, zoom giữ tô như phân khu.",
-      "updated": "2026-12-07T10:00:00+07:00",
+      "title": "QHCT 1/500 và phân lô",
+      "text": "Trên Quy hoạch chi tiết, tick đồ án để hiện chức năng sử dụng đất; trong Lớp nền bật «QH phân lô» (từ mức 16) để xem ranh từng lô nhà và mã lô.",
+      "updated": "2026-12-07T12:30:00+07:00",
       "priority": 1
     },
     {
