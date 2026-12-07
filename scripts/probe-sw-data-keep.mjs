@@ -50,8 +50,8 @@ function startServer() {
     }
     if (shellOverride && /index\.html$/i.test(file)) {
       let text = body.toString('utf8');
-      text = text.replace(/\?v=20261207j/g, `?v=${shellOverride}`);
-      text = text.replace(/var purge = '20261207j'/, `var purge = '${shellOverride}'`);
+      text = text.replace(/\?v=20261207m/g, `?v=${shellOverride}`);
+      text = text.replace(/var purge = '20261207m'/, `var purge = '${shellOverride}'`);
       body = Buffer.from(text, 'utf8');
     }
     const range = req.headers.range;
@@ -241,7 +241,7 @@ try {
   console.log(JSON.stringify({ ...report, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
   assert.ok(report.cachesAfter.includes('qh-hue-data-v1'), 'DATA_CACHE bị xóa sau bump SHELL_V');
   assert.ok(report.cachesAfter.includes('qh-hue-20261207probe'), 'vỏ trang phải đổi theo SHELL_V mới');
-  assert.ok(!report.cachesAfter.includes('qh-hue-20261207j'), 'cache vỏ cũ phải bị xóa');
+  assert.ok(!report.cachesAfter.includes('qh-hue-20261207m'), 'cache vỏ cũ phải bị xóa');
   assert.ok(report.cachedProbe && report.cachedProbe.ok, 'DATA_CACHE phải còn ít nhất một .pmtiles');
   assert.ok(report.cachedProbe.n >= 1, 'phải có entry PMTiles trong DATA_CACHE');
   assert.equal(report.cachedProbe.cacheHeader, 'sw', 'bản ghi DATA_CACHE phải mang X-QH-Cache: sw');

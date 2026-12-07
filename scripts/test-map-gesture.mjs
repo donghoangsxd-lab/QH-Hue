@@ -1,4 +1,4 @@
-﻿import { readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import {
   createMapGesture, MAP_DRAG_MOUSE_PX, MAP_DRAG_TOUCH_PX
 } from '../public/js/mapGesture.js';
@@ -84,5 +84,5 @@ assert(src('app.js').includes('if (isMapDragClick()) return;'), 'click bản đ�
 assert(src('qhpkTileLayer.js').includes('isMapDragClick()'), 'canvas QHPK chưa thoát khi kéo');
 assert(src('qhc2045Layer.js').includes('isMapDragClick()'), 'qhcClick chưa thoát khi kéo');
 assert(src('mapGesture.js').includes('stopImmediatePropagation'), 'thiếu chặn click capture sau kéo');
-assert(src('gbaVersion.js').includes("SHELL_V = '20261207j'"), 'SHELL_V');
+assert(src('gbaVersion.js').includes("SHELL_V = '20261207m'"), 'SHELL_V');
 console.log('map gesture ok');
