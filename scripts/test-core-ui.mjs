@@ -1260,6 +1260,11 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   const pr = read('public/js/projectReview.js');
   assert.match(pr, /pane: PROJECT_LOT_PANE,\s*renderer: projectLotRenderer\(m\)/);
   assert.match(pr, /onEachFeature: \(_feature, layer\) => layer\.on\('click', openLot\)/);
+  // Đồ án PMTiles: không bỏ qua mọi polygon — chỉ vẽ overlay focus / chờ sửa.
+  assert.match(pr, /const tileOverlayLot = \(lot\)/);
+  assert.match(pr, /if \(tiled && !tileOverlayLot\(lot\)\) return;/);
+  assert.doesNotMatch(pr, /if \(tiled\) return;/);
+  assert.match(pr, /tiledProject[\s\S]{0,80}drawPhase\('HT'\)[\s\S]{0,40}drawPhase\('QH'\)/);
   // Ranh QHCT z 448 nằm trên lô. Canvas phủ kín nuốt click; SVG chỉ bắt nét.
   const qhct = read('public/js/qhctLayer.js');
   assert.match(qhct, /L\.svg\(\{ pane: OUTLINE_PANE \}\)/);
@@ -1938,6 +1943,20 @@ assert.match(css, /\.entry-form|\.entry-row-3|\.entry-help-q|\.float-head-action
 assert.match(css, /#tabAdd\.propose-sheet[\s\S]*?width:\s*min\(var\(--right-w\)/);
 assert.match(css, /#tabAdd\.propose-sheet[\s\S]*?font-size:\s*var\(--axis-fs-row\)/);
 assert.doesNotMatch(css, /#tabAdd\.propose-sheet[^{]*\{[^}]*440px/);
+assert.match(html, /id="entryKindSelect"/);
+assert.match(html, /id="entryFormSelect"/);
+assert.match(html, /id="entryPickRow"/);
+assert.match(read('public/js/entryFlows.js'), /entryKindSelect|entryFormSelect|paintEntryPicks|data-draw-fmt|drawFmt/);
+assert.match(read('public/js/entryFlows.js'), /hoso-shell|hoso-foot|hoso-draw/);
+assert.match(css, /\.entry-pick-row|\.hoso-shell|\.entry-fmt|\.entry-steps::-webkit-scrollbar/);
+assert.match(css, /body\.propose-open\s+\.install-app|#tabAdd\.propose-sheet\s+\.float-head-title/);
+assert.match(read('public/js/app.js'), /propose-open/);
+{
+  const saveFn = read('public/js/entryFlows.js').match(/async function saveHoSo\([\s\S]*?\n\}/);
+  assert.ok(saveFn, 'saveHoSo');
+  assert.doesNotMatch(saveFn[0], /downloadHoSo\s*\(/);
+  assert.match(saveFn[0], /Đăng nhập Google|signedIn\s*\(/);
+}
 assert.match(read('public/js/entryFlows.js'), /function tipHtml|entry-help-q|hoDanSoHt|hoCapacityInlineHtml/);
 assert.match(read('public/js/entryFlows.js'), /hoNewMetaHtml[\s\S]*entry-row-name-level[\s\S]*hoDanSoQh/);
 assert.doesNotMatch(read('public/js/entryFlows.js'), /label for="hoAreaHa">Diện tích \(ha\)\$\{tipHtml/);

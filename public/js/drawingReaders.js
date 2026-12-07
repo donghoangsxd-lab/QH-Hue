@@ -3,6 +3,7 @@
 // Hạ tầng đường/điểm: polyline có layer + block ký hiệu thành điểm công trình đầu mối.
 import { CRS_PRESETS, detectAxes, readDxfBag, vn2000ToWgs84 } from './cadImport.js';
 import { parseKml, unzipKml } from './kmlImport.js';
+import { parseGeoJson } from './geojsonImport.js';
 
 export const DRAW_MAX_BYTES = 20 * 1024 * 1024;
 const HUE = { minLng: 107.0, maxLng: 108.35, minLat: 15.75, maxLat: 16.85 };
@@ -267,18 +268,52 @@ function fromKmlText(text, kind) {
   return readBag(bag, kind, crs, axes);
 }
 
+function geoBag(parsed) {
+  const polygons = [];
+  const lines = [];
+  const inserts = [];
+  (parsed.entities || []).forEach(e => {
+    if (e.kind === 'POLYGON' || e.kind === 'POLYLINE') {
+      polygons.push({ layer: e.layer || e.name || '', rings: e.rings, attrs: e.attrs || {} });
+    } else if (e.kind === 'LINE') {
+      (e.rings || []).forEach(pts => lines.push({ layer: e.layer || e.name || '', pts, attrs: e.attrs || {} }));
+    } else if (e.kind === 'POINT' && e.pt) {
+      inserts.push({ layer: e.layer || '', name: e.name || '', x: e.pt[0], y: e.pt[1], attrs: e.attrs || {} });
+    }
+  });
+  return { polygons, lines, inserts, stats: parsed.stats || {}, wgs84: !!parsed.wgs84 };
+}
+
+function fromGeoJsonText(text, kind, choice) {
+  let parsed;
+  try { parsed = parseGeoJson(text); }
+  catch (err) { return { features: [], stats: {}, error: err.message || 'Không đọc được GeoJSON.' }; }
+  const bag = geoBag(parsed);
+  if (bag.wgs84) {
+    const crs = { wgs84: true, label: 'WGS84' };
+    return readBag(bag, kind, crs, { f: (x, y) => [x, y] });
+  }
+  const picked = resolveCrs(sampleOf(bag), choice && choice.id === 'auto' ? { id: 'HUE_3' } : choice);
+  if (picked.error) return { features: [], stats: bag.stats, error: picked.error, needCrs: true };
+  const axes = picked.axes || { f: (x, y) => [x, y] };
+  return readBag(bag, kind, picked.crs, axes);
+}
+
 /** kind: land | network | boundary. choice: { id, lon0 }. */
 export function readDrawingText(text, ext, kind, choice) {
   const e = String(ext || '').toLowerCase();
   if (e === 'dxf') return fromDxf(text, kind, choice);
   if (e === 'kml') return fromKmlText(text, kind);
-  return { features: [], stats: {}, error: 'Chỉ nhận DXF, KML hoặc KMZ.' };
+  if (e === 'geojson' || e === 'json') return fromGeoJsonText(text, kind, choice);
+  return { features: [], stats: {}, error: 'Chỉ nhận DXF, KML, KMZ hoặc GeoJSON.' };
 }
 
 export async function readDrawingFile(file, kind, choice) {
   const name = String(file && file.name || '');
   const ext = (name.split('.').pop() || '').toLowerCase();
-  if (!['dxf', 'kml', 'kmz'].includes(ext)) return { features: [], stats: {}, error: 'Chỉ nhận DXF, KML hoặc KMZ.' };
+  if (!['dxf', 'kml', 'kmz', 'geojson', 'json'].includes(ext)) {
+    return { features: [], stats: {}, error: 'Chỉ nhận DXF, KML, KMZ hoặc GeoJSON.' };
+  }
   if (file.size > DRAW_MAX_BYTES) return { features: [], stats: {}, error: 'Bản vẽ tối đa 20 MB.' };
   if (ext === 'kmz') {
     const text = await unzipKml(await file.arrayBuffer());

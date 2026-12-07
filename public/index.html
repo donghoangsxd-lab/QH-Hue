@@ -1280,28 +1280,31 @@
             <button type="button" class="float-close" id="btnProposeClose" aria-label="Đóng đề xuất"><svg class="ico"><use href="#i-close"/></svg></button>
           </div>
         </div>
-        <div class="add-mode-switch entry-flows" id="entryFlows" role="tablist" aria-label="Sáu trục đề xuất">
-          <button type="button" class="entry-flow-btn active" data-flow="flowPhatTrien" role="tab" aria-selected="true">Phát triển đô thị</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowQuyHoach" role="tab" aria-selected="false">Quy hoạch</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowHtkt" role="tab" aria-selected="false">Hạ tầng kỹ thuật</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowHtxh" role="tab" aria-selected="false">Hạ tầng xã hội</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowKienTruc" role="tab" aria-selected="false">Kiến trúc</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowDuAn" role="tab" aria-selected="false">Dự án</button>
-        </div>
-        <div id="flowPhatTrien">
-          <div class="add-mode-switch entry-sub" id="ptTabs" role="tablist" aria-label="Thành phần phát triển đô thị">
-            <button type="button" class="entry-sub-btn active" data-pt="dvhc" role="tab" aria-selected="true">Đơn vị hành chính</button>
-            <button type="button" class="entry-sub-btn" data-pt="dothi" role="tab" aria-selected="false">Đô thị</button>
+        <div class="entry-pick-row" id="entryPickRow">
+          <div class="entry-field">
+            <label for="entryKindSelect">Loại dữ liệu</label>
+            <select id="entryKindSelect" aria-label="Loại dữ liệu đề xuất">
+              <option value="flowPhatTrien" selected>Phát triển đô thị</option>
+              <option value="flowQuyHoach">Quy hoạch</option>
+              <option value="flowHtkt">Hạ tầng kỹ thuật</option>
+              <option value="flowHtxh">Hạ tầng xã hội</option>
+              <option value="flowKienTruc">Kiến trúc</option>
+              <option value="flowDuAn">Dự án</option>
+            </select>
           </div>
+          <div class="entry-field" id="entryFormField">
+            <label for="entryFormSelect">Hình thức</label>
+            <select id="entryFormSelect" aria-label="Hình thức"></select>
+          </div>
+          <span id="qhModeHelp" class="entry-mode-help"></span>
+        </div>
+        <div id="entryFlows" hidden aria-hidden="true"></div>
+        <div id="flowPhatTrien">
+          <div id="ptTabs" hidden aria-hidden="true"></div>
           <div id="flowPhatTrienBody"></div>
         </div>
         <div id="flowQuyHoach" hidden>
-          <div class="add-mode-switch entry-sub entry-sub-help" id="qhEntryTabs" role="tablist" aria-label="Thành phần quy hoạch">
-            <button type="button" class="entry-sub-btn active" data-qmode="new" role="tab" aria-selected="true">Đồ án mới</button>
-            <button type="button" class="entry-sub-btn" data-qmode="add" role="tab" aria-selected="false">Bổ sung hồ sơ</button>
-            <button type="button" class="entry-sub-btn" data-qmode="adjust" role="tab" aria-selected="false">Điều chỉnh cục bộ</button>
-            <span id="qhModeHelp" class="entry-mode-help"></span>
-          </div>
+          <div id="qhEntryTabs" hidden aria-hidden="true"></div>
           <div id="hoSoBox"></div>
           <div id="adjImportBox" class="adj-import" hidden>
             <label class="cad-pair" for="adjProjectSearch">Đồ án được điều chỉnh
@@ -1632,10 +1635,7 @@
           </details>
         </div>
         <div id="flowHtkt" hidden>
-          <div class="add-mode-switch entry-sub" id="htktPaneTabs" role="tablist" aria-label="Hạ tầng kỹ thuật">
-            <button type="button" class="entry-sub-btn active" data-htkt-pane="net" role="tab" aria-selected="true">Bản vẽ mạng</button>
-            <button type="button" class="entry-sub-btn" data-htkt-pane="diem" role="tab" aria-selected="false">Điểm lẻ</button>
-          </div>
+          <div id="htktPaneTabs" hidden aria-hidden="true"></div>
           <div id="htktBox"></div>
           <div id="htktPointBox" hidden></div>
         </div>
@@ -1714,10 +1714,7 @@
           </div>
         </div>
         <div id="flowKienTruc" hidden>
-          <div class="add-mode-switch entry-sub" id="ktTabs" role="tablist" aria-label="Thành phần kiến trúc">
-            <button type="button" class="entry-sub-btn active" data-kmode="quyche" role="tab" aria-selected="true">Quy chế mới</button>
-            <button type="button" class="entry-sub-btn" data-kmode="congtrinh" role="tab" aria-selected="false">Công trình có giá trị</button>
-          </div>
+          <div id="ktTabs" hidden aria-hidden="true"></div>
           <div id="ktBody"></div>
         </div>
         <div id="flowDuAn" hidden></div>

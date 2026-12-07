@@ -143,27 +143,44 @@ export function revealRows() {
   return out;
 }
 
-/** Ghi chú vùng chồng dưới con trỏ; không trúng vùng nào thì lấy vùng gần con trỏ nhất. */
+/**
+ * Tooltip vùng chồng: chỉ khi điểm nằm trong geom giao đã cache (qhpk-overlaps.json).
+ * Không fallback «gần nhất» — ngoài phần giao thì để tooltip đồ án/lô bình thường.
+ */
 export function revealTip(lng, lat) {
-  const rows = revealRows();
-  if (!rows.length) return '';
-  for (let i = 0; i < rows.length; i += 1) {
-    if (pointInGeom(lng, lat, rows[i].geom)) return rows[i].tip;
+  if (!pairs.length || !Number.isFinite(lng) || !Number.isFinite(lat)) return '';
+  for (let i = 0; i < pairs.length; i += 1) {
+    const p = pairs[i];
+    if (!p || !p.geom) continue;
+    const b = p.bbox;
+    if (b && (lng < b[0] || lng > b[2] || lat < b[1] || lat > b[3])) continue;
+    if (pointInGeom(lng, lat, p.geom)) return p.tip || '';
   }
-  let best = rows[0];
-  let bestD = centerDist(lng, lat, rows[0]);
-  for (let i = 1; i < rows.length; i += 1) {
-    const d = centerDist(lng, lat, rows[i]);
-    if (d < bestD) { best = rows[i]; bestD = d; }
-  }
-  return best.tip || '';
+  return '';
 }
 
-function centerDist(lng, lat, row) {
-  const b = row && row.bbox;
-  const cx = b ? (b[0] + b[2]) / 2 : lng;
-  const cy = b ? (b[1] + b[3]) / 2 : lat;
-  const dx = lng - cx;
-  const dy = lat - cy;
-  return dx * dx + dy * dy;
+/** Nạp pairs đã cache — dùng trong test Node (không fetch). */
+export function installOverlapPairs(list) {
+  pairs = Array.isArray(list) ? list : [];
+  loserSlugs.clear();
+  involved.clear();
+  nameToSlug.clear();
+  pairs.forEach((p) => {
+    const loser = p && p.loser;
+    const winner = p && p.winner;
+    if (loser && loser.slug) {
+      loserSlugs.add(loser.slug);
+      involved.add(loser.slug);
+      if (loser.name) nameToSlug.set(loser.name, loser.slug);
+    }
+    if (winner && winner.slug) {
+      involved.add(winner.slug);
+      if (winner.name) nameToSlug.set(winner.name, winner.slug);
+    }
+  });
+  ready = Promise.resolve(pairs);
+  revealSlug = '';
+  hoverSlug = '';
+  pinSlug = '';
+  return pairs;
 }

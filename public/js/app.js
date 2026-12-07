@@ -1166,6 +1166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sheet = document.getElementById('tabAdd');
     if (!sheet) return;
     sheet.hidden = !on;
+    document.body.classList.toggle('propose-open', !!on);
     proposeBtn?.classList.toggle('active', on);
     proposeBtn?.setAttribute('aria-pressed', String(on));
     if (on) announceFloat('propose');

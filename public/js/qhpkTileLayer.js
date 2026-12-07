@@ -19,7 +19,7 @@ import {
 import { qhcLandStageOn } from './qhc2045.js';
 import { realRuns, tileBuffer } from './qhpkTileOutline.js';
 import {
-  coarsePointer, clearOverlapPin, hiddenAt, holesFor, loadQhpkOverlaps,
+  coarsePointer, clearOverlapPin, hiddenAt, loadQhpkOverlaps,
   onOverlapReveal, overlapSchemeSlugs
 } from './qhpkOverlapIndex.js';
 
@@ -565,59 +565,6 @@ function tileCanvas(size, dpr, className) {
   return canvas;
 }
 
-function yToLat(n) {
-  const merc = Math.PI * (1 - 2 * n);
-  return (180 / Math.PI) * Math.atan(Math.sinh(merc));
-}
-
-function lngLatToCss(lng, lat, src, size) {
-  const n = 2 ** src.z;
-  const gx = ((lng + 180) / 360) * n;
-  const s = Math.sin((lat * Math.PI) / 180);
-  const gy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-  return [((gx - src.x) * src.f - src.ox) * size, ((gy - src.y) * src.f - src.oy) * size];
-}
-
-function tileHitsBox(src, box) {
-  if (!box || box.length < 4) return true;
-  const n = 2 ** src.z;
-  const x0 = src.x + src.ox / src.f;
-  const x1 = src.x + (src.ox + 1) / src.f;
-  const y0 = src.y + src.oy / src.f;
-  const y1 = src.y + (src.oy + 1) / src.f;
-  const west = (x0 / n) * 360 - 180;
-  const east = (x1 / n) * 360 - 180;
-  const north = yToLat(y0 / n);
-  const south = yToLat(y1 / n);
-  return box[0] <= east && box[2] >= west && box[1] <= north && box[3] >= south;
-}
-
-function punchHoles(ctx, scheme, src, size) {
-  const holes = holesFor(scheme && scheme.slug);
-  if (!holes.length) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  let any = false;
-  holes.forEach((h) => {
-    if (!h.geom || !tileHitsBox(src, h.bbox)) return;
-    any = true;
-    const polys = h.geom.type === 'Polygon' ? [h.geom.coordinates]
-      : h.geom.type === 'MultiPolygon' ? h.geom.coordinates : [];
-    polys.forEach((poly) => poly.forEach((ring) => {
-      if (!ring || ring.length < 3) return;
-      ring.forEach(([lng, lat], i) => {
-        const pt = lngLatToCss(lng, lat, src, size);
-        if (i === 0) ctx.moveTo(pt[0], pt[1]);
-        else ctx.lineTo(pt[0], pt[1]);
-      });
-      ctx.closePath();
-    }));
-  });
-  if (any) ctx.fill('evenodd');
-  ctx.restore();
-}
-
 function ringCentroid(g) {
   const ring = g && g.type === 'Polygon' ? g.coordinates[0]
     : g && g.type === 'MultiPolygon' && g.coordinates[0] ? g.coordinates[0][0] : null;
@@ -630,16 +577,131 @@ function ringCentroid(g) {
   return last ? [x / last, y / last] : null;
 }
 
-function redrawOverlapLayers() {
+let overlapInPlace = 0;
+let overlapHoverRepaints = 0;
+let gridFullRedraws = 0;
+
+/** Số lần tô lại vùng chồng tại chỗ (không _removeAllTiles / không fetch). */
+export function overlapPaintStats() {
+  return { inPlace: overlapInPlace, hoverRepaints: overlapHoverRepaints, fullRedraws: gridFullRedraws };
+}
+
+/** Tâm gần đúng của feature MVT (hệ ô src) → [lng, lat]. */
+function featCenterLngLat(ft, src) {
+  const b = ft && ft.bbox;
+  if (!b || !src) return null;
+  const ext = ft.extent || 4096;
+  const px = (b[0] + b[2]) / 2;
+  const py = (b[1] + b[3]) / 2;
+  const n = 2 ** src.z;
+  const lng = ((src.x + px / ext) / n) * 360 - 180;
+  const merc = Math.PI * (1 - 2 * (src.y + py / ext) / n);
+  const lat = (180 / Math.PI) * Math.atan(Math.sinh(merc));
+  return [lng, lat];
+}
+
+/**
+ * Đường vẽ cũ (tô thẳng lên canvas ô). Không punch destination-out trên canvas chung
+ * (tránh đục xuyên lô đồ án mới). Lô đồ án cũ trong vùng chồng: bỏ vẽ qua hiddenAt.
+ */
+function paintSharedList(fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, shouldAbort) {
+  if (!fillCtx || !list.length) return false;
+  let i = 0;
+  const marked = new Set();
+  const step = () => {
+    if (shouldAbort && shouldAbort()) return false;
+    let n = 0;
+    while (i < list.length && n < DRAW_SLICE) {
+      const row = list[i];
+      const mid = featCenterLngLat(row.ft, src);
+      const skip = mid && hiddenAt(row.slug, mid[0], mid[1]);
+      if (!skip) {
+        drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
+      }
+      if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
+      i += 1;
+      n += 1;
+    }
+    return i < list.length;
+  };
+  return step;
+}
+
+function listFromKept(kept) {
+  const list = [];
+  (kept || []).forEach((g) => {
+    const slug = g.scheme && g.scheme.slug;
+    ordered(g.feats || []).forEach((ft) => list.push({ ft, slug }));
+  });
+  return list;
+}
+
+/** Tô lại ô đã có _qhpkGroups theo holesFor — không xóa tile / không fetch. */
+function repaintOverlapLayers() {
   const want = overlapSchemeSlugs();
   if (!want.size) return;
+  overlapInPlace += 1;
   [map, planMap].forEach((m) => {
     const layer = m && layers.get(m)?.get(COMPOSITE);
-    if (!layer) return;
+    if (!layer || !layer._tiles) return;
     const schemes = layer.options.schemes || [];
     if (!schemes.some((s) => want.has(s.slug))) return;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
+    const size = layer.getTileSize().x;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const mapZ = m?.getZoom?.() ?? layer._tileZoom ?? 0;
+    const flat = mapZ < QHPK_TILE_DETAIL_Z;
+    const detailed = !flat && tt16Detailed(mapZ);
+    const gaps = !flat && showStampGaps();
+    Object.values(layer._tiles).forEach((rec) => {
+      const el = rec && rec.el;
+      if (!el || !el._qhpkGroups || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
+      const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
+      if (!fill) return;
+      const stroke = [...(el.querySelectorAll?.('canvas') || [])].find((c) => c !== fill) || null;
+      const fillCtx = fill.getContext('2d');
+      if (!fillCtx) return;
+      const strokeCtx = stroke ? stroke.getContext('2d') : null;
+      const src = el._qhpkSrc;
+      fillCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fillCtx.clearRect(0, 0, fill.width, fill.height);
+      fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (strokeCtx) {
+        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        strokeCtx.clearRect(0, 0, stroke.width, stroke.height);
+        strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (src.dz > 0) {
+        fillCtx.save();
+        fillCtx.beginPath();
+        fillCtx.rect(0, 0, size, size);
+        fillCtx.clip();
+        if (strokeCtx) {
+          strokeCtx.save();
+          strokeCtx.beginPath();
+          strokeCtx.rect(0, 0, size, size);
+          strokeCtx.clip();
+        }
+      }
+      const kept = el._qhpkGroups;
+      const list = listFromKept(kept);
+      if (!list.length) {
+        if (src.dz > 0) {
+          fillCtx.restore();
+          if (strokeCtx) strokeCtx.restore();
+        }
+        return;
+      }
+      const step = paintSharedList(
+        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
+      );
+      if (typeof step === 'function') {
+        while (step()) { /* đồng bộ khi đổi holes lúc hover */ }
+      }
+      if (src.dz > 0) {
+        fillCtx.restore();
+        if (strokeCtx) strokeCtx.restore();
+      }
+    });
   });
 }
 
@@ -700,6 +762,7 @@ const QhpkGrid = L.GridLayer.extend({
   redraw() {
     const mapHost = this._map;
     if (!mapHost) return this;
+    gridFullRedraws += 1;
     this._removeAllTiles();
     const tileZoom = this._clampZoom(Math.round(mapHost.getZoom()));
     if (tileZoom !== this._tileZoom) {
@@ -755,11 +818,7 @@ const QhpkGrid = L.GridLayer.extend({
       const detailed = !flat && tt16Detailed(mapZ);
       const gaps = !flat && showStampGaps();
       if (!feats.length) { finish(null); return; }
-      const list = [];
-      kept.forEach((g) => {
-        const slug = g.scheme && g.scheme.slug;
-        ordered(g.feats).forEach((ft) => list.push({ ft, slug }));
-      });
+      const list = listFromKept(kept);
       const fillCtx = fill.getContext('2d');
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
@@ -778,53 +837,19 @@ const QhpkGrid = L.GridLayer.extend({
           strokeCtx.clip();
         }
       }
-      // Buffer tô đặc (alpha 1): lô chồng giai đoạn/đồ án đè nhau, không cộng alpha theo ô.
-      const off = document.createElement('canvas');
-      off.width = size * dpr;
-      off.height = size * dpr;
-      const offCtx = off.getContext('2d');
-      if (!offCtx) { finish(new Error('canvas context lost')); return; }
-      offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (src.dz > 0) {
-        offCtx.beginPath();
-        offCtx.rect(0, 0, size, size);
-        offCtx.clip();
-      }
-      let i = 0;
-      let openSlug = '';
-      const marked = new Set();
-      const punchSlug = (slug) => {
-        const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
-        if (!group) return;
-        punchHoles(offCtx, group.scheme, src, size);
-        if (strokeCtx) punchHoles(strokeCtx, group.scheme, src, size);
-      };
+      const step = paintSharedList(
+        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
+        () => (this._paintGen || 0) !== token
+      );
       enqueue(() => {
         if ((this._paintGen || 0) !== token) { abandon(); return false; }
-        let n = 0;
-        while (i < list.length && n < DRAW_SLICE) {
-          const row = list[i];
-          if (openSlug && row.slug !== openSlug) punchSlug(openSlug);
-          drawOne(offCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ, true);
-          openSlug = row.slug || '';
-          if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
-          i += 1;
-          n += 1;
-        }
-        if (i < list.length) return true;
-        if (openSlug) punchSlug(openSlug);
-        fillCtx.save();
-        fillCtx.setTransform(1, 0, 0, 1, 0, 0);
-        fillCtx.globalAlpha = trafficWashOn() ? washFillOpacity(LOT_FILL_FULL) : LOT_FILL_FULL;
-        fillCtx.drawImage(off, 0, 0);
-        fillCtx.globalAlpha = 1;
-        fillCtx.restore();
+        const more = step();
+        if (more) return true;
+        if ((this._paintGen || 0) !== token) { abandon(); return false; }
         if (src.dz > 0) {
           fillCtx.restore();
           if (strokeCtx) strokeCtx.restore();
         }
-        off.width = 0;
-        off.height = 0;
         if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
         return false;
@@ -1362,8 +1387,11 @@ function onLotOpacity() {
 }
 
 export function initQhpkTileLayer() {
-  onOverlapReveal(() => redrawOverlapLayers());
-  loadQhpkOverlaps().then(() => redrawOverlapLayers());
+  onOverlapReveal(() => {
+    overlapHoverRepaints += 1;
+    repaintOverlapLayers();
+  });
+  loadQhpkOverlaps().then(() => repaintOverlapLayers());
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, onLotOpacity);

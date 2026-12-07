@@ -536,12 +536,12 @@ function drawPhase(phase) {
   if (!session || !show[phase] || !m) return;
   hookZoom(m);
   const g = L.featureGroup();
-  // Đồ án pilot: polygon review nhường cho lớp PMTiles (cùng pane lô, nhẹ hơn khi kéo).
+  // Đồ án có PMTiles: nền lô do tile; chỉ vẽ GeoJSON overlay cho focus / nháy / chờ sửa.
   const tiled = qhpkTilesOn() && isPlanningTileFile(session.project) && m.getZoom() >= QHPK_TILE_MIN_Z;
   let drewScheme = false;
   session.lots.forEach(lot => {
     if (lot.phase !== phase || lot.landKey === 'skip') return;
-    if (tiled) return;
+    if (tiled && !tileOverlayLot(lot)) return;
     const geom = geometryOf(lot);
     if (!geom) return;
     const openLot = (e) => {
@@ -645,6 +645,13 @@ const REVIEW_SUM = { DVCC_TOTAL: ['YT_DV', 'VH_DV', 'TM_DV'], DVCC_ALL: ['3-MN',
 const focusDrawsBuffer = (key) => key.startsWith('score:') || key.startsWith('lot:');
 /** Vòng bán kính của nhóm / lô đang chọn vẫn vẽ khi nút vùng phủ của nhóm đang tắt */
 const bufferFocused = (lot) => !!focusKey && focusDrawsBuffer(focusKey) && focusMatch(lot);
+/** Đồ án PMTiles: chỉ cần GeoJSON cho lô đang focus / đang nháy / chờ sửa — nền đã có tile. */
+const tileOverlayLot = (lot) => !!(
+  focusMatch(lot)
+  || lot.ask
+  || isUnresolvedDecision(lot)
+  || (session?.reviewId && lot.id === session.reviewId)
+);
 
 function applyFocus(fit) {
   const bounds = L.latLngBounds([]);
@@ -691,7 +698,14 @@ function flashLot(lot) {
 function focusRow(key, fit = true) {
   const prev = focusKey;
   focusKey = focusKey === key && !fit ? '' : key;
-  if (focusDrawsBuffer(prev) || focusDrawsBuffer(focusKey)) drawPhase('QH');
+  // PMTiles: đổi focus thì vẽ lại overlay GeoJSON (highlight / zoom-to / bấm lô), không vẽ cả đồ án.
+  const tiledProject = !!(session && qhpkTilesOn() && isPlanningTileFile(session.project));
+  if (tiledProject) {
+    drawPhase('HT');
+    drawPhase('QH');
+  } else if (focusDrawsBuffer(prev) || focusDrawsBuffer(focusKey)) {
+    drawPhase('QH');
+  }
   applyFocus(fit);
   if (fit && focusKey.startsWith('lot:')) flashLot(session.byId.get(focusKey.slice(4)));
   else clearFlash();

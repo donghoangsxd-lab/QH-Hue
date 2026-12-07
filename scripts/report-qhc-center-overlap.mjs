@@ -75,6 +75,7 @@ let skippedComplex = 0;
     zone: zones[p.z] || '',
     aHa: Number(p.a) || null,
     multi,
+    origMulti: toMulti(g),
     pts,
     feature,
     minX: b[0], minY: b[1], maxX: b[2], maxY: b[3]
@@ -86,6 +87,7 @@ feats.forEach((row) => byStage[row.t].push(row));
 console.error(`loaded ${feats.length} feats (skipComplex=${skippedComplex}) S0=${byStage[0].length} S1=${byStage[1].length} S2=${byStage[2].length} in ${Date.now() - t0}ms`);
 
 function overlapM2(a, b) {
+  // Quét nhanh trên bản simplify; xác minh lại trên geometry gốc để loại nhiễu simplify.
   let parts;
   try {
     parts = intersection(a.multi, b.multi);
@@ -98,10 +100,29 @@ function overlapM2(a, b) {
       ? { type: 'Polygon', coordinates: parts[0] }
       : { type: 'MultiPolygon', coordinates: parts };
     const m2 = area({ type: 'Feature', properties: {}, geometry: geom });
-    return m2 > MIN_OVERLAP_M2 ? m2 : null;
+    if (!(m2 > MIN_OVERLAP_M2)) return null;
   } catch {
     return null;
   }
+  if (a.origMulti && b.origMulti) {
+    let origParts;
+    try {
+      origParts = intersection(a.origMulti, b.origMulti);
+    } catch {
+      return null;
+    }
+    if (!origParts || !origParts.length) return null;
+    try {
+      const geom = origParts.length === 1
+        ? { type: 'Polygon', coordinates: origParts[0] }
+        : { type: 'MultiPolygon', coordinates: origParts };
+      const m2 = area({ type: 'Feature', properties: {}, geometry: geom });
+      return m2 > MIN_OVERLAP_M2 ? m2 : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function scanCross(left, right, label) {
