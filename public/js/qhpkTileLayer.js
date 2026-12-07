@@ -13,7 +13,7 @@ import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn, tileRootOf
 } from './qhpkTiles.js';
 import { qhcLandStageOn } from './qhc2045.js';
@@ -1184,7 +1184,7 @@ export async function attachQhpkPrintLots(m) {
   if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_DETAIL_Z) return null;
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
-  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES]
+  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES, ...QHCT_TILE_SCHEMES]
     .filter(s => !s.center && projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
   if (!schemes.length) return null;
   const group = L.featureGroup();

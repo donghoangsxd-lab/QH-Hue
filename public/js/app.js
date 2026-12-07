@@ -88,6 +88,7 @@ import { initPopEdits, handlePopDrawClick } from './popEdits.js';
 import { initRoadNetworkLayer } from './roadNetworkLayer.js';
 import { initCadastreLayer } from './cadastreLayer.js';
 import { initQhpkTileLayer } from './qhpkTileLayer.js';
+import { initQhctPhanLoLayer } from './qhctPhanLoLayer.js';
 import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
@@ -648,6 +649,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initRoadNetworkLayer();
   initCadastreLayer();
   initQhpkTileLayer();
+  initQhctPhanLoLayer();
   initGbaLayer();
   initLotBuildup();
   initLotOver();
