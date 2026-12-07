@@ -10,8 +10,8 @@
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
-      "text": "Rê chuột vùng giao hai đồ án phân khu để xem diện tích chồng lấn và đồ án phê duyệt sau, đang có hiệu lực.",
-      "updated": "2026-11-28T12:00:00+07:00",
+      "text": "Vùng chồng hai đồ án phân khu hiện lô của đồ án phê duyệt sau; tooltip vùng chồng chỉ khi rê đúng phần giao ranh, không tải lại cả lớp PMTiles.",
+      "updated": "2026-12-07T14:00:00+07:00",
       "priority": 2
     },
     {
