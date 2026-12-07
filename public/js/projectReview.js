@@ -13,7 +13,7 @@ import { escapeHtml, fmtNum, ico, showToast, loadHtml2Pdf, isApproved, wardStatH
 import { setBottomPanelMaximized, setBottomPanelCollapsed } from './uiComponents.js';
 import { importReviewDossier, rejectPending, REVIEW_DOSSIER_EVENT } from './cadImportUi.js';
 import { setLabelsOverlay, labelsOverlayOn, geeTileOpts, BASEMAP_EVENT } from './basemap.js';
-import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, landPatternKey, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT } from './tt16Symbols.js';
+import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, landPatternKey, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, splitHatchStyle } from './tt16Symbols.js';
 import {
   REVIEW_MAX_BYTES, LANDUSE_TABLES, classifyLand, landChoices, landRowByKey, landUseSummary, landSubKey, importLayerName, decisionKind,
   presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, rowMinSize, newLandControl, residentialSubAreas, landSymbol, UNIT_POP, THPT_POP_MIN,
@@ -559,14 +559,27 @@ function drawPhase(phase) {
       }
       focusRow(lot.ask ? `ask:${lot.layer}` : lot.role === 'score' && lot.phase === 'QH' ? `lot:${lot.id}` : `land:${lot.landKey}`, false);
     };
+    const full = lotStyle(lot);
+    const { base, hatchPattern, hatchOpacity } = splitHatchStyle(full);
     const shape = L.geoJSON(geom, {
-      style: () => lotStyle(lot),
+      style: () => base,
       pane: PROJECT_LOT_PANE,
       renderer: projectLotRenderer(m),
       bubblingMouseEvents: false,
       // Canvas bắn click vào polygon con, không vào group. Gắn trên con thì không phụ thuộc event parent.
       onEachFeature: (_feature, layer) => layer.on('click', openLot)
     });
+    if (hatchPattern) {
+      g.addLayer(L.geoJSON(geom, {
+        style: {
+          stroke: false, fill: true, fillColor: hatchPattern,
+          fillOpacity: hatchOpacity > 0 ? hatchOpacity : 1, interactive: false
+        },
+        pane: PROJECT_LOT_PANE,
+        renderer: projectLotRenderer(m),
+        bubblingMouseEvents: false
+      }));
+    }
     bindLotHover(shape);
     let tipBound = false;
     shape.on('mouseover', (e) => {
@@ -661,7 +674,7 @@ function applyFocus(fit) {
       shape.bringToFront();
       bounds.extend(shape.getBounds());
     } else {
-      shape.setStyle(lotStyle(lot));
+      shape.setStyle(splitHatchStyle(lotStyle(lot)).base);
     }
   });
   document.querySelectorAll('#projectReviewHost [data-focus]').forEach(el => el.classList.toggle('on', el.dataset.focus === focusKey));

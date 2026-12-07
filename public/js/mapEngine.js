@@ -15,7 +15,7 @@ import { showCsdProof, clearCsdProof } from './csdProof.js';
 import { computeServiceArea, computeAccessRoutes } from './serviceArea.js';
 import { startFlowAnimation } from './flowAnimation.js';
 import { clipPathAtParcel, accessLabelAnchor } from './accessRouteGeom.js';
-import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed } from './tt16Symbols.js';
+import { tt16ParcelStyle, infraStyleKey, landParcelStyle, landLabel, landColor, landPatternKey, landAliasName, tt16SwatchCss, TT16_PATTERN_ZOOM, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, splitHatchStyle } from './tt16Symbols.js';
 import { initLegendPanel } from './legendPanel.js';
 import { addIslandFlags } from './islandFlags.js';
 import { attachBasemap, BASEMAP_EVENT, MAP_MAX_ZOOM, geeTileOpts } from './basemap.js';
@@ -2567,6 +2567,28 @@ function polyLayer(geom, opts) {
   return L.geoJSON(geom, { style: opts, pane: opts.pane, renderer: opts.renderer, bubblingMouseEvents: opts.bubblingMouseEvents });
 }
 
+function withHatchOverlay(shape, geom, hatchPattern, hatchOpacity, m) {
+  if (!hatchPattern || !shape) return shape;
+  const hatch = polyLayer(geom, {
+    stroke: false,
+    fill: true,
+    fillColor: hatchPattern,
+    fillOpacity: hatchOpacity > 0 ? hatchOpacity : 1,
+    interactive: false,
+    pane: PROJECT_LOT_PANE,
+    renderer: landRenderer(m),
+    bubblingMouseEvents: false
+  });
+  shape._qhHatch = hatch;
+  shape.on('add', () => {
+    if (hatch && !m.hasLayer(hatch)) hatch.addTo(m);
+  });
+  shape.on('remove', () => {
+    if (hatch && m.hasLayer(hatch)) m.removeLayer(hatch);
+  });
+  return shape;
+}
+
 function infraLotShape(lot, item, m, detailed) {
   const lotName = lot.name || lot.lotCode || item?.name;
   const style = item && !landPatternKey(lot.layer, lotName)
@@ -2574,7 +2596,9 @@ function infraLotShape(lot, item, m, detailed) {
     : landParcelStyle(lot.layer, {
       detailed, phase: lot.phase, name: lotName, geometry: lot.geometry
     });
-  const shape = polyLayer(lot.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
+  const { base, hatchPattern, hatchOpacity } = splitHatchStyle(style);
+  const shape = polyLayer(lot.geometry, { ...base, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
+  withHatchOverlay(shape, lot.geometry, hatchPattern, hatchOpacity, m);
   bindLotHover(shape);
   if (item) bindNameTip(shape, item);
   shape.on('click', (e) => {
@@ -2591,7 +2615,9 @@ function infraLotShape(lot, item, m, detailed) {
 
 function landLotShape(p, m, detailed) {
   const style = landParcelStyle(p.layer, { detailed, phase: p.phase, name: p.name, geometry: p.geometry });
-  const shape = polyLayer(p.geometry, { ...style, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
+  const { base, hatchPattern, hatchOpacity } = splitHatchStyle(style);
+  const shape = polyLayer(p.geometry, { ...base, pane: PROJECT_LOT_PANE, renderer: landRenderer(m), bubblingMouseEvents: false });
+  withHatchOverlay(shape, p.geometry, hatchPattern, hatchOpacity, m);
   bindLotHover(shape);
   shape.on('click', (e) => clickLandLot(p, m, e));
   return shape;

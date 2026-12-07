@@ -24,8 +24,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "QHC 1/10.000 cấp xã: chuẩn hóa tên loại đất để bớt lô xám (thiếu thông tin vẫn «Chưa xác định»); trung tâm gộp S0+S1+S2, giai đoạn sau đè, màu từ zoom thành phố, ranh QĐ756 ở Chú giải; QHCT 1/500 tô đúng SĐĐ (trồng cây giá/ngập mặn → cây xanh hạn chế), tick đồ án hiện chức năng, zoom giữ tô; Lớp nền «QH phân lô» từ mức 16.",
-      "updated": "2026-12-07T17:10:00+07:00",
+      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04.",
+      "updated": "2026-12-07T18:00:00+07:00",
       "priority": 4
     },
     {
