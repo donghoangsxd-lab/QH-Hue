@@ -122,7 +122,9 @@ const houseNear = {
 assert.equal(coverPatternOf('Đất văn hóa → VH', 'CC-01'), '8-VH');
 assert.equal(coverPatternOf('Đất trường mầm non, nhà trẻ → MN', 'MN-01'), '3-MN');
 assert.equal(coverPatternOf('Đất trường THPT → THPT', 'THPT-01'), '6-THPT');
-assert.notEqual(landPatternKey('Đất văn hóa → VH', 'CC-01'), '8-VH');
+// Lớp GIS có → VH thắng mã lô CC (cùng quy tắc landPatternKey khóa lớp rõ)
+assert.equal(landPatternKey('Đất văn hóa → VH', 'CC-01'), '8-VH');
+assert.equal(landPatternKey('Đất văn hóa → VH', 'CC-01'), coverPatternOf('Đất văn hóa → VH', 'CC-01'));
 rebuildSoTayDisplayFromPlanRows([
   { hasBoundary: true, zoomKey: 'QHPK Khu B', name: 'Khu B', danSo: '28.000' },
   { hasBoundary: true, zoomKey: 'QHPK trống dân', name: 'Trống', danSo: '' }

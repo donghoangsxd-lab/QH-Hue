@@ -78,12 +78,13 @@ function lotClass(lot, byId) {
     if (s || code) return { label: s ? s.label : infraLabels[code] || code, color: s ? s.color : BUFFER_COLORS[code] || '#94a3b8', key: s ? key : '' };
   }
   const key = landPatternKey(lot.layer, lot.name);
+  const style = key ? TT16_STYLES[key] : null;
   const nhom = lot.nhom || landLabel(lot.layer);
   const alias = landAliasName(lot.layer, lot.name);
-  if (alias && TT16_STYLES[key]) return { label: alias, color: TT16_STYLES[key].color, key };
-  if (nhom === 'Đất khác' && TT16_STYLES[key]) return { label: TT16_STYLES[key].label, color: TT16_STYLES[key].color, key };
-  // Giữ key TT16 để ô hatch trong bảng / chú giải pie, dù nhãn đã gom theo nhóm đất.
-  return { label: nhom, color: landColor(lot.layer) || (TT16_STYLES[key] || {}).color || '#94a3b8', key: key || '' };
+  if (alias && style) return { label: alias, color: style.color, key };
+  if (nhom === 'Đất khác' && style) return { label: style.label, color: style.color, key };
+  // Màu pie / bảng = màu hatch TT16 khi có khóa (tránh LAND_RULES xanh đậm trong khi bản đồ tô đỏ trường).
+  return { label: nhom, color: (style && style.color) || landColor(lot.layer) || '#94a3b8', key: key || '' };
 }
 
 // Lô QH giao khung box, xếp theo thứ tự ưu tiên (lô đứng trước giữ phần chồng lấn).

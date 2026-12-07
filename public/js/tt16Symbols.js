@@ -1213,7 +1213,10 @@ const LAND_RULES = [
   // Công cộng cấp đô thị / đơn vị ở, "đất dịch vụ công cộng", "đất công cộng dịch vụ"; cây xanh, bãi xe công cộng thuộc loại khác
   { key: 'cc', label: 'Đất công cộng - dịch vụ', color: '#ff0000', re: /(?<!(CAY[\s_.-]?XANH|BAI[\s_.-]?(DO[\s_.-]?)?XE)[\s_.-]*)CONG[\s_.-]?CONG|DAT_CC($|_)|HTCC|DVCC|CCDV/ },
   // Tên layer CAD trước TT16 viết rời, không dấu ("N - QH - dat co quan", "dat di tich", "An ninh", "dat DVTM")
-  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: '#1e3a8a', re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|GIAO[\s_]?DUC|NCKH|DAT_GD/ },
+  // Đào tạo–NC ≠ giáo dục phổ thông (QHCT «Đất giáo dục» / GD-* tô trường học, không nhãn DT-NC)
+  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: TT16_STYLES['DT-NC'].color, re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|NCKH/ },
+  // Màu nhóm gd = TT16_STYLES['4-TH'] (không đoán hex riêng)
+  { key: 'gd', label: 'Đất giáo dục', color: TT16_STYLES['4-TH'].color, re: /GIAO[\s_]?DUC|DAT_GD|TRUONG[\s_]?HOC|MAM[\s_]?NON|TIEU[\s_]?HOC|(^|[\s_.-])(THCS|THPT)($|[\s_.-])/ },
   { key: 'cq', label: 'Đất cơ quan, trụ sở', color: '#a1887f', re: /CO[\s_]?QUAN|TRU[\s_]?SO|CQNN|HANH[\s_]?CHINH/ },
   { key: 'an', label: 'Đất an ninh, quốc phòng', color: '#d9480f', re: /ANQP|QPAN|(^|[^A-Z])AN[\s_]?NINH|QUOC[\s_]?PHONG/ },
   { key: 'tg', label: 'Đất di tích, tôn giáo', color: '#7f1d1d', re: /DI[\s_]?TICH|TON[\s_]?GIAO|TIN[\s_]?NGUONG/ },
@@ -1234,7 +1237,8 @@ export const LAND_LABELS = [...LAND_RULES.map(r => r.label), 'Đất khác'];
 // null: loại TT16 không thuộc nhóm nào của LAND_RULES (thống kê vào "Đất khác"). Đất ở / chưa sử dụng có mã khớp riêng.
 const KEY_LAND_RULE = {
   'O-HH': 'o', 'O-LX': 'o', 'CC-DV': 'cc', 'CX-HC': null, 'CX-CD': null, 'SX-CN': null, 'SX-VL': null,
-  'DT-NC': 'dtn', CQ: 'cq', DL: 'dv', 'DT-TG': 'tg', AN: 'an', QP: 'an', GT: 'htkt', NTR: 'htkt', HTK: 'htkt',
+  'DT-NC': 'dtn', '3-MN': 'gd', '4-TH': 'gd', '5-THCS': 'gd', '6-THPT': 'gd',
+  CQ: 'cq', DL: 'dv', 'DT-TG': 'tg', AN: 'an', QP: 'an', GT: 'htkt', NTR: 'htkt', HTK: 'htkt',
   NN: null, RSX: null, RPH: null, RDD: null, TS: null, BBC: 'bbc', HO: 'nuoc', SS: 'nuoc', MNB: 'nuoc'
 };
 export const MANUAL_LAND_KEYS = Object.keys(KEY_LAND_RULE);
@@ -1351,7 +1355,8 @@ export function lotCodePatternKey(text) {
 const SCHOOL_WORDS = { TH: '4-TH', MN: '3-MN' };
 // Nhóm đất landRule (tên tách rời: "dat o", "ODT", "N - AO"...) chưa trúng cụm từ trên → ký hiệu TT16 gần nhất
 const RULE_PATTERN = {
-  o: () => 'O-NO', cc: () => 'CC-DV', dv: () => '9-TM', dtn: () => 'DT-NC', cq: () => 'CQ', tg: () => 'DT-TG',
+  o: () => 'O-NO', cc: () => 'CC-DV', dv: () => '9-TM', dtn: () => 'DT-NC', gd: () => '4-TH',
+  cq: () => 'CQ', tg: () => 'DT-TG',
   htkt: () => 'HTK', csd: () => 'DCS', an: () => 'AN', nuoc: () => 'HO', bbc: () => 'BBC'
 };
 
@@ -1461,29 +1466,56 @@ export function landAliasName(layerName, lotName = '') {
   return own && aliasOf(own) ? own : '';
 }
 
-// Lớp GIS đã ghi rõ giao thông / mặt nước: không để ký hiệu lô loại khác (YT, TM, CX…) đè màu.
-// Ký hiệu cùng họ (BDX trên đất GT, SS/HO/MNC) vẫn được tinh chỉnh. Cây xanh vẫn ưu tiên CXCD trên «công cộng».
-const LAYER_LOCK_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN', 'HO', 'SS', 'MNB', 'C-HO', 'C-SS', 'C-MNB', 'T-HO', 'T-SS', 'T-MNB']);
-const WATER_LOCK_ALLOW = new Set(['HO', 'SS', 'MNB', 'C-HO', 'C-SS', 'C-MNB', 'T-HO', 'T-SS', 'T-MNB', 'TS']);
-const ROAD_LOCK_ALLOW = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN', '2-BDX', 'HTK']);
+// Lớp GIS đã ánh xạ rõ một loại TT16: thắng mã lô lệch họ (mở rộng khóa GT/mặt nước #257).
+// Chỉ tinh chỉnh thật: BDX trên GT; CXCD/CXHC trên cây xanh công cộng; cấp trường trên lớp trường chung.
+const SCHOOL_KEYS = new Set(['3-MN', '4-TH', '5-THCS', '6-THPT']);
+const ROAD_REFINE = new Set(['2-BDX']);
+const GREEN_UPGRADE = new Set(['CX-CD', 'CX-HC', 'T-CXCD', 'T-CXHC']);
 const LAYER_LOCK_ALLOW = {
-  GT: ROAD_LOCK_ALLOW, 'T-GT': ROAD_LOCK_ALLOW, 'C-GTDT': ROAD_LOCK_ALLOW, 'C-GTDN': ROAD_LOCK_ALLOW,
-  HO: WATER_LOCK_ALLOW, SS: WATER_LOCK_ALLOW, MNB: WATER_LOCK_ALLOW,
-  'C-HO': WATER_LOCK_ALLOW, 'C-SS': WATER_LOCK_ALLOW, 'C-MNB': WATER_LOCK_ALLOW,
-  'T-HO': WATER_LOCK_ALLOW, 'T-SS': WATER_LOCK_ALLOW, 'T-MNB': WATER_LOCK_ALLOW
+  GT: ROAD_REFINE, 'T-GT': ROAD_REFINE, 'C-GTDT': ROAD_REFINE, 'C-GTDN': ROAD_REFINE,
+  // Mặt nước / sông: không đổi họ (SS↛HO). Cây xanh công cộng mới được nâng CXCD/CXHC.
+  '1-CV': GREEN_UPGRADE, 'T-CXCC': GREEN_UPGRADE
 };
 
-function layerLocksOutCode(layerKey, codeKey) {
-  if (!layerKey || !LAYER_LOCK_KEYS.has(layerKey)) return false;
-  if (!codeKey) return true;
+/** Lớp đã nêu đúng một cấp trường (→ MN/TH… hoặc chỉ THPT/THCS/… trong tên): giữ cấp đó. */
+function layerHasExplicitSchoolLevel(layerName) {
+  const typeCode = String(foldLayer(layerName).split('→')[1] || '').trim().replace(/_DT$/, '');
+  if (typeCode && (TYPE_CODE_PATTERN[typeCode] === '3-MN' || TYPE_CODE_PATTERN[typeCode] === '4-TH'
+    || TYPE_CODE_PATTERN[typeCode] === '5-THCS' || TYPE_CODE_PATTERN[typeCode] === '6-THPT'
+    || typeCode === 'THCS' || typeCode === 'THPT')) return true;
+  const compact = foldLayer(layerName).replace(/[^A-Z0-9]+/g, '');
+  const hits = SCHOOL_LEVELS.filter(([, re]) => re.test(compact)).map(([k]) => k);
+  return new Set(hits).size === 1;
+}
+
+function layerLocksOutCode(layerKey, codeKey, layerName = '') {
+  if (!layerKey) return false;
+  if (!codeKey || codeKey === layerKey) return !codeKey;
+  // Trường học chung: mã lô chọn cấp. Lớp đã rõ một cấp thì khóa.
+  if (SCHOOL_KEYS.has(layerKey) && SCHOOL_KEYS.has(codeKey)) {
+    return layerHasExplicitSchoolLevel(layerName);
+  }
   const allow = LAYER_LOCK_ALLOW[layerKey];
-  return !(allow && allow.has(codeKey));
+  if (allow) return !allow.has(codeKey);
+  // Mọi khóa TT16 cụ thể khác (DT-NC, O-NO, SS, HO…): mã lô lệch không được đè.
+  return !!(TT16_STYLES[layerKey] || SCHOOL_KEYS.has(layerKey));
+}
+
+/** Mã lô viết tắt (CXCD.01, TH17, GD.1): CODE_TOKENS rồi LOT_ONLY (GD → cấp trường). */
+function lotNameCodeKey(text) {
+  const byToken = lotCodeKey(text);
+  if (byToken) return byToken;
+  const only = lotCodePatternKey(text);
+  if (!only) return '';
+  if (only !== 'SCHOOL') return only;
+  const words = foldLayer(text).split(/[^A-Z0-9]+/).filter(Boolean);
+  return schoolPatternKey(words.join(''), words);
 }
 
 /** Khóa hoa văn TT16 của tên layer đất (bỏ tiền tố giai đoạn và hậu tố cấp; tên tự do theo từ khóa), '' nếu không có.
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
- *  Ký hiệu lô (CXCD.01…) rõ chức năng hơn mô tả layer kèm theo (vd. «công viên chủ đề» vẫn chứa chữ công viên),
- *  trừ khi layer đã khóa GT/mặt nước — tránh đường tô y tế/TMDV hay mặt nước tô cây xanh. */
+ *  Ký hiệu lô cùng họ được tinh chỉnh (CXCD trên cây xanh công cộng; MN/TH/THCS trên lớp trường chung).
+ *  Lớp đã rõ loại (DAT_DaotaoNC, «Đất đào tạo…», GT, mặt nước…) thắng mã lô lệch họ. */
 export function landPatternKey(layerName, lotName = '') {
   // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
   const raw = String(layerName || '').trim();
@@ -1494,14 +1526,20 @@ export function landPatternKey(layerName, lotName = '') {
   const core = LAYER_STAGE.has(t[0]) ? t.slice(1) : t.slice();
   while (core.length) {
     const hit = patternByCode.get(core.join('_'));
-    if (hit) return hit;
+    if (hit) {
+      // PATTERN_CODES đã rõ loại (DAT_DaotaoNC…): vẫn cho mã lô cùng họ tinh chỉnh, chặn lệch họ.
+      const own = lotName ? lotNameText(lotName, layerName) : '';
+      const fromCode = own ? lotNameCodeKey(own) : '';
+      if (fromCode && !layerLocksOutCode(hit, fromCode, layerName)) return fromCode;
+      return hit;
+    }
     if (core.length <= 2 || !LAYER_LEVEL.has(core[core.length - 1])) break;
     core.pop();
   }
   const own = lotName ? lotNameText(lotName, layerName) : '';
   const fromLayer = freePatternKey(layerName);
-  const fromCode = own ? lotCodeKey(own) : '';
-  if (fromLayer && layerLocksOutCode(fromLayer, fromCode)) return fromLayer;
+  const fromCode = own ? lotNameCodeKey(own) : '';
+  if (fromLayer && layerLocksOutCode(fromLayer, fromCode, layerName)) return fromLayer;
   return fromCode || fromLayer || (own ? freePatternKey(own) : '');
 }
 
