@@ -29,18 +29,21 @@ assert.equal(missed.shown.length, 5);
 assert.equal(missed.more, items.length - 5);
 assert.deepEqual(missed.shown.map((it) => it.priority), [1, 2, 3, 4, 5]);
 
-const seenAll = pickWhatsNew(items, Date.parse('2026-12-07T12:00:00+07:00'));
+// Mốc «đã xem hết»: sau updated mới nhất trong dữ liệu (không gắn ngày cứng).
+const newestMs = Math.max(...items.map((it) => Date.parse(it.updated)));
+const seenAfterNewest = newestMs + 60_000;
+const seenAll = pickWhatsNew(items, seenAfterNewest);
 assert.equal(seenAll.mode, 'recent');
 assert.equal(seenAll.more, 0);
 assert.equal(seenAll.shown.length, 5);
-assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles' && it.updated.startsWith('2026-12-07')));
+assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles'));
 
 const mid = pickWhatsNew(items, Date.parse('2026-12-03T00:00:00+07:00'));
 assert.equal(mid.mode, 'new');
 assert.deepEqual(mid.shown.map((it) => it.id), ['qhc10-pmtiles', 'traffic-wash', 'qhpk-lots', 'plan-dashboard', 'scheme-check']);
 assert.equal(mid.more, 3);
 
-assert.equal(hasUnread(items, Date.parse('2026-12-07T12:00:00+07:00')), false);
+assert.equal(hasUnread(items, seenAfterNewest), false);
 assert.equal(hasUnread(items, null), false);
 assert.equal(hasUnread(items, Date.parse('2026-12-04T00:00:00+07:00')), true);
 assert.equal(pickWhatsNew([{ id: 'a' }], 0).shown.length, 0);

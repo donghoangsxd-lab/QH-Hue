@@ -2,7 +2,7 @@
 //  - chk_qhc25: sơ đồ tổ chức không gian 1/25.000 toàn đô thị (vùng phát triển, mặt nước, cây xanh, ranh khu vực;
 //    chú giải ở tab Chú giải, bộ QHC25 – tt16Symbols.js). Nằm trong dòng «QHC đô thị Huế 2045 (toàn đô thị)»;
 //  - chk_qhc10: sử dụng đất 1/10.000 khu vực trung tâm (lô theo ký hiệu TT16 Mục 02, viền theo giai đoạn) + khung
-//    phân khu, điểm chức năng (không gắn nhãn A1–A4 trên bản đồ). Hàng nút dưới dòng lớp bật/tắt độc lập từng giai đoạn
+//    phân khu, điểm chức năng (không gắn nhãn A1–A4 trên bản đồ). S0+S1+S2 gộp một lớp QH (không tab lọc giai đoạn)
 //    lô và ranh 1/10.000 mở rộng theo QĐ 756 (ranh ngoài các phường vùng lõi + vùng đỏ Hóa Châu, Mỹ Thượng chưa có
 //    trong đồ án cũ). Bật lớp (droplist QHC 1/10.000 hoặc ô «QH sử dụng đất») luôn vẽ lô — khớp trạng thái tích chọn.
 //    Thu gọn lô khi bấm ngoài vùng lõi hoặc mở đồ án QHC khác; lúc đó chỉ còn đường bao vùng lõi + ranh đồ án đã nhập
@@ -62,13 +62,9 @@ const ROAD_PANE = ['qhcRoadPane', 415];
 const ROAD_LABEL_PANE = ['qhcRoadLabelPane', 450];
 const ROAD_HIT_PX = 6;
 const LABEL_MIN_ZOOM = 14;
-const STAGES = [
-  { id: '0', label: 'Hiện trạng' },
-  { id: '1', label: 'Đến 2030' },
-  { id: '2', label: 'Đến 2045' },
-  { id: 'ext', label: 'Ranh QĐ756', title: 'Ranh 1/10.000 mở rộng theo hệ thống đô thị Quyết định 756/QĐ-UBND: ranh ngoài các phường, xã vùng lõi. Vùng đỏ: phần Hóa Châu, Mỹ Thượng chưa có trong đồ án cũ, đang điều chỉnh bổ sung' }
-];
-const STAGE_NAMES = ['Hiện trạng', 'Ngắn hạn đến 2030', 'Dài hạn đến 2045'];
+// Ranh QĐ756 bật/tắt ở Chú giải (#chk_qhcExt). Không còn tab lọc giai đoạn S0/S1/S2 trên panel.
+const STAGE_NAMES = ['Giữ nguyên PA', 'QH đến 2030', 'QH đến 2045'];
+export const QHC_EXT_TITLE = 'Ranh 1/10.000 mở rộng theo hệ thống đô thị Quyết định 756/QĐ-UBND: ranh ngoài các phường, xã vùng lõi. Vùng đỏ: phần Hóa Châu, Mỹ Thượng chưa có trong đồ án cũ, đang điều chỉnh bổ sung';
 const MISSING_STYLE = { color: '#ef4444', weight: 2.2, dashArray: '8 5', fillColor: '#ef4444', fillOpacity: 0.28, interactive: true };
 const EXT_LINE = { color: '#f43f5e', weight: 3, opacity: 1, dashArray: '12 6' };
 // Mở lô TTHuế 2045 (bấm vào ranh khi đang xem QHC 1/10.000): viewFlow.js bỏ đồ án QHC nhập đang chọn
@@ -113,6 +109,7 @@ function use(m) {
   return b;
 }
 let coreUnion = null;
+// Luôn đủ S0+S1+S2 (một lớp QH); không lọc theo tab.
 const shownStages = new Set([0, 1, 2]);
 let extOn = false;
 let detailed = false;
@@ -1529,39 +1526,28 @@ function ensurePlanView() {
   if (planMap && !isSplitOn() && getViewMode() !== 'QH') setViewMode('QH');
 }
 
-// Hàng nút giai đoạn hiện khi bật lô 1/10.000 hoặc chỉ bật giao thông 1/10.000 (lọc cả hai)
+// Đã bỏ hàng tab giai đoạn: luôn ẩn #qhcStages. Ranh QĐ756 điều khiển từ Chú giải.
 function syncStages() {
-  const show = !!$('chk_qhc10')?.checked || !!$(ROAD_CHK[10])?.checked || (isLevelPair() && (mapsForLevel('qhc10') || []).length > 0);
-  $('qhcStages')?.toggleAttribute('hidden', !show);
+  $('qhcStages')?.setAttribute('hidden', '');
+  $('qhcStages') && ($('qhcStages').innerHTML = '');
 }
 
 function initStages() {
-  const box = $('qhcStages');
-  if (!box) return;
-  const isOn = (id) => (id === 'ext' ? extOn : shownStages.has(Number(id)));
-  const paint = () => box.querySelectorAll('[data-qhc-stage]').forEach(b => b.setAttribute('aria-pressed', String(isOn(b.dataset.qhcStage))));
-  box.innerHTML = STAGES.map(s => `<button type="button" data-qhc-stage="${s.id}"${s.id === 'ext' ? ' class="qhc-stage-ext"' : ''}${s.title ? ` title="${escapeHtml(s.title)}"` : ''}>${s.label}</button>`).join('');
-  box.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-qhc-stage]');
-    if (!b) return;
-    const id = b.dataset.qhcStage;
-    if (id === 'ext') {
-      extOn = !extOn;
-      setExt(extVisible());
-    } else {
-      const t = Number(id);
-      if (shownStages.has(t)) shownStages.delete(t); else shownStages.add(t);
-      setQhcLandStage(t, shownStages.has(t));
-      document.dispatchEvent(new Event('qh:qhc-stages'));
-      bagList.forEach(b => {
-        use(b.m);
-        if (b.layers.land) drawLand();
-        if (b.layers.road10) drawRoads('10');
-      });
-    }
-    paint();
-  });
-  paint();
+  syncStages();
+  // Đồng bộ đủ S0+S1+S2 với lớp tile (không lọc).
+  [0, 1, 2].forEach((t) => setQhcLandStage(t, true));
+}
+
+/** Bật/tắt ranh mở rộng QĐ 756 (Chú giải #chk_qhcExt). */
+export function setQhcExtOn(on) {
+  extOn = !!on;
+  setExt(extVisible());
+  const box = $('chk_qhcExt');
+  if (box && box.checked !== extOn) box.checked = extOn;
+}
+
+export function isQhcExtOn() {
+  return extOn;
 }
 
 // ---------- Đô thị trung tâm ----------

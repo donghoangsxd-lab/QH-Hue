@@ -16,6 +16,7 @@ import { paintAptLegendMarks } from './apartmentLayer.js';
 import { setUrbanClassFillOpacity } from './urbanAreaLayer.js';
 import { setDvhcClassFillOpacity } from './dvhcClassLayer.js';
 import { qh756LegendHtml } from './qh756SddLayer.js';
+import { setQhcExtOn, isQhcExtOn, QHC_EXT_TITLE } from './qhc2045Layer.js';
 
 const LEVEL_SET = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK', qhct: 'QHCT' };
 
@@ -340,6 +341,14 @@ export function initLegendPanel() {
     if (main) main.hidden = (xahoi || dautu) ? true : (hatang || hanhchinh ? false : !symbols);
     const display = document.querySelector('#tabLegend .legend-display');
     if (display) display.hidden = hatang || xahoi || dautu || hanhchinh || !land;
+    const extRow = document.getElementById('legendQhcExtRow');
+    const extChk = document.getElementById('chk_qhcExt');
+    const qhcOn = quyhoach && (checked('chk_qhc10') || checked('chk_qhc10head'));
+    if (extRow) {
+      extRow.hidden = !qhcOn || display?.hidden;
+      if (QHC_EXT_TITLE) extRow.title = QHC_EXT_TITLE;
+    }
+    if (extChk && extChk.checked !== isQhcExtOn()) extChk.checked = isQhcExtOn();
     // Trục A: ẩn ô tìm ký hiệu đất (không dùng bộ TT16).
     if (search) search.hidden = hanhchinh || !searchable();
     if (toggle) toggle.style.visibility = hanhchinh || !LEGEND_SETS[active] ? 'hidden' : '';
@@ -400,6 +409,10 @@ export function initLegendPanel() {
     if (e.target?.type === 'file' || e.target?.closest?.('.arch-file, [data-arch-photo], [data-arch-pdf-file]')) return;
     // Ghim trục F tự vẽ lại; dựng lại cả chú giải sẽ kéo lệch cuộn dock.
     if (e.target?.dataset?.investPin) return;
+    if (e.target?.id === 'chk_qhcExt') {
+      setQhcExtOn(!!e.target.checked);
+      return;
+    }
     const mirror = e.target?.dataset?.xhMirror;
     if (mirror) {
       const src = document.getElementById(mirror);

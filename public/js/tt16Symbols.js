@@ -1210,7 +1210,13 @@ const LABEL_ALIAS = {
   DATHOAMAU: 'NN',
   DATRUNG: 'RSX',
   DATLAMNGHIEP: 'RSX',
-  NUOCMAT: 'HO'
+  NUOCMAT: 'HO',
+  // QHC trung tâm (nhãn landOf khi không khóa TT16 / tên layer đầy đủ)
+  DATHATANGKYTHUATKHACCAPDOTHI: 'C-HTDT',
+  DATHATANGKYTHUATKHACNGOAIDOTHI: 'C-HTNG',
+  DATDUTRUPHATTRIEN: 'DCS',
+  DATKHUDUTRUPHATTRIEN: 'DCS',
+  DUTRUPHATTRIEN: 'DCS'
 };
 const aliasOf = (text) => LABEL_ALIAS[foldLayer(text).replace(/[^A-Z0-9]+/g, '')] || '';
 

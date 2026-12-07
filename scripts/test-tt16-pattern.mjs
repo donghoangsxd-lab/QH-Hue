@@ -25,5 +25,8 @@ assert.equal(landPatternKey('C-DVO'), 'C-DVO');
 assert.equal(TT16_STYLES[landPatternKey('C-DVO')].color, '#ff7f00');
 assert.equal(landPatternKey('C-HH'), 'C-HH');
 assert.equal(landPatternKey('C-DCNT'), 'C-DCNT');
+assert.equal(landPatternKey('C-HTDT'), 'C-HTDT');
+assert.equal(landPatternKey('Đất hạ tầng kỹ thuật khác cấp đô thị'), 'C-HTDT');
+assert.equal(landPatternKey('Đất dự trữ phát triển'), 'DCS');
 
 console.log('test-tt16-pattern: ok');
