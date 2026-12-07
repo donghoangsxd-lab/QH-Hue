@@ -131,7 +131,7 @@ Build `--qhc` lần đầu gộp cả `hien-trang` + `su-dung-dat` vào cùng PM
 
 ### Đăng ký để web nạp
 
-Index JS là manifest. `qhpkTiles.js` xuất `QHPK_TILE_SCHEMES` / `QHC_TILE_SCHEMES`. `qhpkTileLayer.js` mở `data/<root>/<slug>.pmtiles?v=SHELL_V` (`root` mặc định `qhpk-pilot`). Cùng lưới z10–16, layer `lots`. Đổi file tile thì tăng `SHELL_V` (`gbaVersion.js`, `sw.js`, `index.html`, test đang khóa chuỗi đó).
+Index JS là danh sách đồ án. `qhpkTiles.js` xuất `QHPK_TILE_SCHEMES` / `QHC_TILE_SCHEMES`. `qhpkTileLayer.js` mở `data/<root>/<slug>.pmtiles?v=<hash>` (`root` mặc định `qhpk-pilot`; hash từ `dataManifest.js`). Cùng lưới z10–16, layer `lots`. **Sau mọi rebuild tile/JSON:** `node scripts/build-data-manifest.mjs` rồi commit `public/data/data-manifest.json` + `public/js/dataManifest.js` (CI `test-data-manifest.mjs`). Không dùng `SHELL_V`/`GBA_V` cho lô QH.
 
 Không đẩy từng file QHPK/QHC lên GCS trong script này. File nằm trong `public/` để Worker phát tĩnh. `data/qhpk-pilot/` và `data/qhc10-src/` là bản sao nguồn, không commit.
 
@@ -209,7 +209,7 @@ Rồi `scripts/apply-gcs-cache.mjs` (`immutable`). Web: `getGbaInfo` + `gbaLayer
 
 Tile là file tĩnh. Trình duyệt kéo HTTP Range, không dựng tile trên Cloud Run hay Worker mỗi request.
 
-- QHPK/QHC: asset trong repo / CDN Worker, mỗi file ≤ 25 MiB, `?v=SHELL_V`. Đổi nội dung thì tăng version, không ghi đè im lặng. Không nhân Class B GCS cho từng ô.
+- QHPK/QHC: asset trong repo / CDN Worker, mỗi file ≤ 25 MiB, `?v=<sha1-12>` từ `build-data-manifest.mjs`. Đổi nội dung thì chạy lại manifest, không ghi đè im lặng. Không nhân Class B GCS cho từng ô.
 - Thửa và dấu chân: GCS `public, max-age=31536000, immutable`. Mỗi ô là Class B (GET Range). `api/pmtilesRange` có trần tần suất (`pmtiles-range`). Đừng tính lại parquet/GeoJSON trên máy chủ.
 - `--all` / `--qhc` thiếu bản sao thì một GET GCS cả file nguồn (Class B), không phải theo ô.
 - Không thêm cron. Không curl vòng lặp vào production.

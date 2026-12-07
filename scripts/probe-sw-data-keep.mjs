@@ -246,7 +246,8 @@ try {
   assert.ok(report.cachedProbe.n >= 1, 'phải có entry PMTiles trong DATA_CACHE');
   assert.equal(report.cachedProbe.cacheHeader, 'sw', 'bản ghi DATA_CACHE phải mang X-QH-Cache: sw');
   assert.equal(report.cachedProbe.shellVInUrl, false, 'URL PMTiles không được gắn SHELL_V');
-  assert.equal(report.cachedProbe.gbaVInUrl, true, 'URL PMTiles gắn GBA_V');
+  assert.equal(report.cachedProbe.gbaVInUrl, false, 'URL PMTiles không dùng GBA_V');
+  assert.ok(/[?&]v=[0-9a-f]{8,}/i.test(report.cachedProbe.url || ''), 'URL PMTiles gắn hash manifest');
   assert.ok(report.afterSw >= 1, `sau bump phải thấy X-QH-Cache: sw (sw=${report.afterSw})`);
   assert.equal(report.noticeVisible, false, `không được hiện thông báo tải khi lấy từ cache (${report.noticeText})`);
   console.log(JSON.stringify({

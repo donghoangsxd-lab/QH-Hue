@@ -2,7 +2,7 @@
 import { map } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { MAP_MAX_ZOOM } from './basemap.js';
-import { GBA_V } from './gbaVersion.js';
+import { dataAssetVersion } from './dataManifest.js';
 import { isMapDragClick } from './mapGesture.js';
 import { watchTiles } from './loadProgress.js';
 import { QHCT_PHANLO_TILE_INDEX } from './qhctPhanLoTileIndex.js';
@@ -35,7 +35,7 @@ let popup = null;
 
 function archiveUrl(slug) {
   const u = new URL(`data/qhct-phanlo-tiles/${slug}.pmtiles`, document.baseURI);
-  u.searchParams.set('v', GBA_V);
+  u.searchParams.set('v', dataAssetVersion(u.pathname));
   return u.href;
 }
 

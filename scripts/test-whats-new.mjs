@@ -57,6 +57,7 @@ assert.ok(init.includes("addEventListener('click'"));
 assert.doesNotMatch(init.split("addEventListener")[0], /setOpen\(true\)|openPanel\(/);
 assert.match(src, /qhhue_whats_new_seen/);
 assert.match(src, /data\/whats-new\.json/);
-assert.match(src, /SHELL_V/);
+assert.match(src, /dataAssetVersion/);
+assert.doesNotMatch(src, /searchParams\.set\('v', SHELL_V\)/);
 
 console.log('test-whats-new: ok');

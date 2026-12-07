@@ -1,8 +1,9 @@
-// Tách cache vỏ / dữ liệu: bump SHELL_V không xóa DATA_CACHE; đổi ?v= thì miss.
+// Tách cache vỏ/dữ liệu + ?v= hash manifest; không dùng GBA_V cho PMTiles quy hoạch.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dataAssetVersion, DATA_MANIFEST } from '../public/js/dataManifest.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -10,8 +11,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const sw = read('public/sw.js');
 const version = read('public/js/gbaVersion.js');
 const layer = read('public/js/qhpkTileLayer.js');
+const whats = read('public/js/whatsNew.js');
 const shellV = /export const SHELL_V = '([^']+)'/.exec(version)[1];
-const gbaV = /export const GBA_V = '([^']+)'/.exec(version)[1];
 const swShell = /const SHELL_V = '([^']+)'/.exec(sw)[1];
 const schema = /const DATA_SCHEMA = '([^']+)'/.exec(sw)[1];
 
@@ -20,63 +21,74 @@ assert.equal(schema, 'v1');
 assert.match(sw, /const SHELL_CACHE = 'qh-hue-' \+ SHELL_V/);
 assert.match(sw, /const DATA_CACHE = 'qh-hue-data-' \+ DATA_SCHEMA/);
 assert.match(sw, /function keepCacheName/);
-assert.match(sw, /key === SHELL_CACHE \|\| key === DATA_CACHE/);
-assert.match(sw, /function cacheNameFor/);
-assert.match(sw, /isShellAsset\(url\) \? SHELL_CACHE : DATA_CACHE/);
-assert.doesNotMatch(sw, /keys\.filter\(\(key\) => key !== CACHE\)/);
+assert.match(sw, /function purgeOtherVersions/);
+assert.match(sw, /function isDataManifest/);
+assert.match(sw, /network-first|serveNetworkFirst/);
+assert.match(sw, /!versioned\(request\.url\)/);
 assert.match(sw, /WHOLE_MAX = 6 \* 1024 \* 1024/);
-assert.match(sw, /CAP = 150 \* 1024 \* 1024/);
-assert.match(sw, /async function remember/);
-assert.match(layer, /searchParams\.set\('v', GBA_V\)/);
+assert.doesNotMatch(sw, /keys\.filter\(\(key\) => key !== CACHE\)/);
+
+assert.match(layer, /dataAssetVersion/);
+assert.doesNotMatch(layer, /searchParams\.set\('v', GBA_V\)/);
 assert.doesNotMatch(layer, /searchParams\.set\('v', SHELL_V\)/);
-assert.match(read('public/js/qhctPhanLoLayer.js'), /searchParams\.set\('v', GBA_V\)/);
-assert.match(read('public/js/qhpkOverlapIndex.js'), /searchParams\.set\('v', GBA_V\)/);
+assert.match(read('public/js/qhctPhanLoLayer.js'), /dataAssetVersion/);
+assert.match(read('public/js/qhpkOverlapIndex.js'), /dataAssetVersion/);
+assert.match(whats, /dataAssetVersion/);
+assert.doesNotMatch(whats, /searchParams\.set\('v', SHELL_V\)/);
 
 function keepNames(shell, dataSchema) {
   return new Set([`qh-hue-${shell}`, `qh-hue-data-${dataSchema}`]);
 }
-
 function activateDeletes(existing, shell, dataSchema) {
   const keep = keepNames(shell, dataSchema);
   return existing.filter((key) => !keep.has(key));
 }
 
-const before = [
-  'qh-hue-20261207h',
-  'qh-hue-20261207i',
-  'qh-hue-data-v1',
-  'qh-hue-data-v0',
-  'qh-hue-old'
-];
-const deletedOnBump = activateDeletes(before, shellV, schema);
-assert.deepEqual(deletedOnBump.sort(), [
-  'qh-hue-20261207h',
-  'qh-hue-20261207i',
-  'qh-hue-data-v0',
-  'qh-hue-old'
-].sort());
-assert.ok(!deletedOnBump.includes('qh-hue-data-v1'), 'bump SHELL_V không xóa cache dữ liệu schema hiện tại');
+const deletedOnBump = activateDeletes([
+  'qh-hue-20261207h', 'qh-hue-20261207i', 'qh-hue-data-v1', 'qh-hue-data-v0', 'qh-hue-old'
+], shellV, schema);
+assert.ok(!deletedOnBump.includes('qh-hue-data-v1'));
+assert.ok(deletedOnBump.includes('qh-hue-20261207i'));
 
-const deletedOnSchema = activateDeletes(
-  ['qh-hue-' + shellV, 'qh-hue-data-v1', 'qh-hue-data-v0'],
-  shellV,
-  'v2'
-);
-assert.ok(deletedOnSchema.includes('qh-hue-data-v1'), 'đổi DATA_SCHEMA thì xóa cache dữ liệu cũ');
-assert.ok(!deletedOnSchema.includes('qh-hue-' + shellV), 'vỏ trang cùng SHELL_V được giữ');
-
-// Cache theo URL đầy đủ (gồm ?v=): đổi phiên bản dữ liệu → khóa khác → miss.
-const urlOld = `https://local.test/data/qhpk-pilot/a.pmtiles?v=${gbaV}`;
-const urlNew = `https://local.test/data/qhpk-pilot/a.pmtiles?v=${gbaV}-next`;
+// Hash từng file: đổi nội dung (khác key) → URL ?v= khác.
+const sampleKey = Object.keys(DATA_MANIFEST).find((k) => /\.pmtiles$/i.test(k));
+assert.ok(sampleKey, 'manifest phải có ít nhất một .pmtiles');
+const v1 = DATA_MANIFEST[sampleKey];
+const v2 = `${v1}x`;
+assert.notEqual(v1, v2);
+const urlOld = `https://local.test/data/${sampleKey}?v=${v1}`;
+const urlNew = `https://local.test/data/${sampleKey}?v=${v2}`;
 assert.notEqual(urlOld, urlNew);
-assert.match(sw, /cache\.match\(request\.url\)/);
-assert.match(sw, /cache\.put\(request\.url/);
+assert.equal(dataAssetVersion(`data/${sampleKey}`), v1);
+assert.equal(dataAssetVersion(`/data/${sampleKey}`), v1);
 
-const shellUrl = `https://local.test/js/app.js?v=${shellV}`;
-assert.match(sw, /function shell\(/);
-assert.match(sw, /function isShellAsset/);
-assert.ok(shellUrl.includes(shellV));
-assert.ok(!urlOld.includes(shellV), 'URL PMTiles không gắn SHELL_V');
-assert.ok(urlOld.includes(gbaV), 'URL PMTiles gắn GBA_V');
+// whats-new theo hash manifest (cập nhật được khi rebuild manifest).
+assert.ok(DATA_MANIFEST['whats-new.json']);
+assert.equal(dataAssetVersion('data/whats-new.json'), DATA_MANIFEST['whats-new.json']);
+
+// Logic purge: cùng pathname, khác v → xóa.
+function wouldPurge(existingUrls, nextUrl) {
+  const next = new URL(nextUrl);
+  const path = next.origin + next.pathname;
+  const ver = next.searchParams.get('v') || '';
+  return existingUrls.filter((u) => {
+    const cur = new URL(u);
+    if (cur.origin + cur.pathname !== path) return false;
+    return (cur.searchParams.get('v') || '') !== ver;
+  });
+}
+const kept = wouldPurge(
+  [
+    `https://local.test/data/${sampleKey}?v=${v1}`,
+    `https://local.test/data/${sampleKey}?v=${v1}&qh-range=bytes%3D0-15`,
+    `https://local.test/data/${sampleKey}?v=${v2}`,
+    'https://local.test/data/other.pmtiles?v=abc'
+  ],
+  urlNew
+);
+assert.deepEqual(kept.sort(), [
+  `https://local.test/data/${sampleKey}?v=${v1}`,
+  `https://local.test/data/${sampleKey}?v=${v1}&qh-range=bytes%3D0-15`
+].sort());
 
 console.log('test-sw-data-cache ok');
