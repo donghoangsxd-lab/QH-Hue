@@ -2,8 +2,8 @@
 // SW: network-first (không cache-first vỏ). Client gắn ?v= theo hash từng file.
 export const DATA_MANIFEST_ALGO = 'sha1';
 export const DATA_MANIFEST = {
-  "chuyen-nganh/index.json": "9397db199cf3",
-  "chuyen-nganh/schemes.json": "9ae3fa9fa8e1",
+  "chuyen-nganh/index.json": "0c1998d7d9ee",
+  "chuyen-nganh/schemes.json": "aab15a751db6",
   "qhc10-tiles/qhc-chan-may-lang-co-a44cfad0.pmtiles": "68f9d7bf5002",
   "qhc10-tiles/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1.pmtiles": "9e39f0dde6ce",
   "qhc10-tiles/qhc-do-thi-moi-vinh-hung-8899f27b.pmtiles": "bd119b86e703",
@@ -63,7 +63,7 @@ export const DATA_MANIFEST = {
   "qhct-tiles/qhct-tram-trung-chuyen-dieu-ap-phu-bai-36fb0207.pmtiles": "757804ae4520",
   "qhct-tiles/qhct-trong-rung-ngap-man-ru-cha-c09cda81.pmtiles": "37c1cd4b00e0",
   "qhct-tiles/qhct-xay-dung-khu-vuc-huong-long-af939c14.pmtiles": "41e23c6f0bbf",
-  "qhpk-overlaps.json": "2bd108d608bc",
+  "qhpk-overlaps.json": "0a59d3fb496c",
   "qhpk-pilot/2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6.pmtiles": "1e9ef647f5e1",
   "qhpk-pilot/qhct-dan-nam-giao-va-vung-phu-can-a07164ce.pmtiles": "f272f60a9ad7",
   "qhpk-pilot/qhct-khu-do-thi-chan-may-cfa632bd.pmtiles": "9f4c25c082df",
@@ -142,7 +142,7 @@ export const DATA_MANIFEST = {
   "qhpk-pilot/qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d.pmtiles": "7914247f66bc",
   "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
   "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
-  "whats-new.json": "f7fa7791ea4a"
+  "whats-new.json": "8c2f32dd9891"
 };
 
 function normKey(hrefOrPath) {

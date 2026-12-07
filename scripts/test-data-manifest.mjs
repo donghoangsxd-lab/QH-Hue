@@ -1,13 +1,16 @@
 // CI: mọi PMTiles/JSON trong manifest phải khớp hash nội dung; file mới trên đĩa phải có trong manifest.
+// Text: hash sau chuẩn hóa LF (khớp blob git / Cloudflare dù worktree Windows CRLF).
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeNewlines } from './build-data-manifest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataRoot = path.join(root, 'public', 'data');
 const HASH_LEN = 12;
+const TEXT_DATA = /\.(json|geojson|csv|txt)$/i;
 
 function relPosix(abs) {
   return path.relative(dataRoot, abs).split(path.sep).join('/');
@@ -25,15 +28,16 @@ function walkPmtiles(dir, out = []) {
 }
 
 function hashFile(abs) {
-  const h = crypto.createHash('sha1');
-  h.update(fs.readFileSync(abs));
-  return h.digest('hex').slice(0, HASH_LEN);
+  let buf = fs.readFileSync(abs);
+  if (TEXT_DATA.test(abs)) buf = normalizeNewlines(buf);
+  return crypto.createHash('sha1').update(buf).digest('hex').slice(0, HASH_LEN);
 }
 
 const doc = JSON.parse(fs.readFileSync(path.join(dataRoot, 'data-manifest.json'), 'utf8'));
 assert.equal(doc.algo, 'sha1');
 assert.equal(doc.hexLen, HASH_LEN);
 assert.ok(doc.files && typeof doc.files === 'object');
+assert.match(String(doc.note || ''), /LF|chuẩn hóa|chuan hoa/i);
 
 const js = fs.readFileSync(path.join(root, 'public', 'js', 'dataManifest.js'), 'utf8');
 assert.match(js, /export const DATA_MANIFEST/);
@@ -68,5 +72,17 @@ const sampleAbs = path.join(dataRoot, sample);
 const real = hashFile(sampleAbs);
 const twisted = crypto.createHash('sha1').update(Buffer.concat([fs.readFileSync(sampleAbs), Buffer.from('x')])).digest('hex').slice(0, HASH_LEN);
 assert.notEqual(real, twisted);
+
+// CRLF trên đĩa không được làm lệch hash text so với bản LF (git/CF).
+const wn = onDisk.find((r) => /\.json$/i.test(r));
+if (wn) {
+  const raw = fs.readFileSync(path.join(dataRoot, wn));
+  const lf = normalizeNewlines(raw);
+  const crlf = Buffer.from(lf.toString('utf8').replace(/\n/g, '\r\n'), 'utf8');
+  const hLf = crypto.createHash('sha1').update(normalizeNewlines(lf)).digest('hex').slice(0, HASH_LEN);
+  const hCrlf = crypto.createHash('sha1').update(normalizeNewlines(crlf)).digest('hex').slice(0, HASH_LEN);
+  assert.equal(hLf, hCrlf, 'hash text phải giống nhau sau chuẩn hóa LF dù input CRLF');
+  assert.equal(doc.files[wn], hLf);
+}
 
 console.log(`test-data-manifest ok (${Object.keys(doc.files).length} file)`);

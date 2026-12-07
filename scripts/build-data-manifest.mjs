@@ -2,6 +2,8 @@
 // Sinh hash nội dung (sha1, 12 hex) cho PMTiles + JSON dữ liệu trong public/data.
 // Chạy sau mỗi lần rebuild tile/JSON: node scripts/build-data-manifest.mjs
 // Ghi: public/data/data-manifest.json + public/js/dataManifest.js
+// Text JSON/geojson/csv/txt: chuẩn hóa CRLF→LF trước khi hash (khớp blob git / Cloudflare).
+// PMTiles: hash nguyên byte trên đĩa (nhị phân).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataRoot = path.join(root, 'public', 'data');
 const HASH_LEN = 12;
 const CHUNK = 1024 * 1024;
+const TEXT_DATA = /\.(json|geojson|csv|txt)$/i;
 
 /** JSON cố định cần ?v= theo nội dung (không gắn SHELL_V/GBA_V). */
 const EXTRA_JSON = [
@@ -35,11 +38,35 @@ function walkPmtiles(dir, out = []) {
   return out;
 }
 
+/** CRLF/CR → LF (khớp nội dung trong git và bản Cloudflare phục vụ). */
+export function normalizeNewlines(buf) {
+  const src = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
+  const out = Buffer.allocUnsafe(src.length);
+  let j = 0;
+  for (let i = 0; i < src.length; i += 1) {
+    const b = src[i];
+    if (b === 0x0d) {
+      if (i + 1 < src.length && src[i + 1] === 0x0a) i += 1;
+      out[j++] = 0x0a;
+    } else {
+      out[j++] = b;
+    }
+  }
+  return out.subarray(0, j);
+}
+
+function hashBuffer(buf) {
+  return crypto.createHash('sha1').update(buf).digest('hex').slice(0, HASH_LEN);
+}
+
 function hashFile(abs) {
+  if (TEXT_DATA.test(abs)) {
+    return Promise.resolve(hashBuffer(normalizeNewlines(fs.readFileSync(abs))));
+  }
   return new Promise((resolve, reject) => {
     const h = crypto.createHash('sha1');
     const stream = fs.createReadStream(abs, { highWaterMark: CHUNK });
-    stream.on('data', (buf) => h.update(buf));
+    stream.on('data', (chunk) => h.update(chunk));
     stream.on('error', reject);
     stream.on('end', () => resolve(h.digest('hex').slice(0, HASH_LEN)));
   });
@@ -62,7 +89,7 @@ async function main() {
   const doc = {
     algo: 'sha1',
     hexLen: HASH_LEN,
-    note: 'Hash toàn bộ nội dung file (stream). Đổi nội dung → đổi ?v=. Không dùng size+mtime.',
+    note: 'Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. Không dùng size+mtime.',
     generatedAt: new Date().toISOString(),
     count: Object.keys(filesMap).length,
     files: filesMap
@@ -111,7 +138,18 @@ async function main() {
   console.log(`data-manifest: ${doc.count} file → ${path.relative(root, jsonPath)} + ${path.relative(root, jsPath)}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const a = path.resolve(process.argv[1]);
+  const b = fileURLToPath(import.meta.url);
+  return process.platform === 'win32'
+    ? a.toLowerCase() === b.toLowerCase()
+    : a === b;
+}
+
+if (isMainModule()) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

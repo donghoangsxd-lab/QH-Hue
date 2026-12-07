@@ -1,0 +1,7 @@
+# Dữ liệu text phục vụ tĩnh: luôn LF trong git và khi checkout (Windows autocrlf).
+# Hash manifest (?v=) khớp blob git / Cloudflare — không CRLF worktree.
+public/data/**/*.json text eol=lf
+public/data/**/*.geojson text eol=lf
+public/data/**/*.csv text eol=lf
+public/data/**/*.txt text eol=lf
+public/js/dataManifest.js text eol=lf
