@@ -1,0 +1,53 @@
+{
+  "generated": "2026-12-07T14:51:28.167Z",
+  "sites": [
+    {
+      "id": "qhpk-daotao-nc",
+      "search": "phía Nam",
+      "lat": 16.45672,
+      "lng": 107.58815,
+      "z": 18,
+      "layer": "HT_DAT_DaotaoNC",
+      "name": "NC.A-06 – QHPK TT phía Nam #486",
+      "keyOld": "DT-NC",
+      "keyNew": "DT-NC",
+      "note": "Phan Boi Chau / Truong An — dien tich pilot 27452 m2 (khong co lo 22400-22700 dao tao)"
+    },
+    {
+      "id": "qhpk-ono-olx",
+      "search": "Thủy Biều",
+      "lat": 16.43598,
+      "lng": 107.54803,
+      "z": 18,
+      "layer": "Đất ở làng xóm chỉnh trang",
+      "name": "OCT27 – QHPK Thủy Biều #56",
+      "keyOld": "O-NO",
+      "keyNew": "O-LX",
+      "note": "TT16 DAT_O_Langxom / token LANGXOM"
+    },
+    {
+      "id": "qhpk-ho-ss",
+      "search": "phía Tây",
+      "lat": 16.45585,
+      "lng": 107.56896,
+      "z": 18,
+      "layer": "Đất sông suối, kênh, rạch",
+      "name": "MN.B-06",
+      "keyOld": "HO",
+      "keyNew": "SS",
+      "note": "TT16 DAT_KHAC_Songsuoi — khong phai mat nuoc HO"
+    },
+    {
+      "id": "qhpk-tm-ono",
+      "search": "Phú Hậu",
+      "lat": 16.48166,
+      "lng": 107.58955,
+      "z": 18,
+      "layer": "Đất ở hiện hữu",
+      "name": "OH-TM1.12",
+      "keyOld": "9-TM",
+      "keyNew": "O-NO",
+      "note": "Lop dat o; ma lo OH-TM* khong duoc khoa 9-TM"
+    }
+  ]
+}

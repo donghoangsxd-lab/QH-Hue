@@ -1,5 +1,6 @@
-// Chụp lô Đất đào tạo/nghiên cứu (An Vân Dương TH17) — trước (main) / sau (nhánh).
+// Chụp lô Đất đào tạo/nghiên cứu (TT phía Nam NC.A-06, Phan Bội Châu) — trước (main) / sau (nhánh).
 // Đóng panel Giới thiệu. Ảnh → docs/screenshots/qhpk-daotao-nc-{before|after}.png
+// (Nhóm O-NO/HO/9-TM: scripts/shot-qhpk-pattern-verify.mjs)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const SHOT_DIR = path.join(root, 'docs/screenshots');
-const SITE = { lat: 16.49745, lng: 107.60678, z: 17 };
+const SITE = { lat: 16.45672, lng: 107.58815, z: 18 };
 const FILES = ['public/js/tt16Symbols.js'];
 
 const TYPES = {
@@ -139,10 +140,15 @@ async function shoot(page, tag) {
     window.__qhMap = map;
     window.__qhRefresh = refreshQhpkTiles;
   });
-  // Mở / tick đồ án An Vân Dương Khu C nếu thấy trong list
+  // Mở / tick đồ án TT phía Nam (NC.A-06 gần Phan Bội Châu)
   await page.evaluate(() => {
+    const search = document.getElementById('layerSearch');
+    if (search) {
+      search.value = 'phía Nam';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     const rows = [...document.querySelectorAll('#projectList .project-row, #projectList [data-tenqh], #projectList label')];
-    const hit = rows.find((el) => /An Vân Dương|an-van|Khu C/i.test(el.textContent || ''));
+    const hit = rows.find((el) => /TT phía Nam|phia Nam|tt-phia-nam/i.test(el.textContent || ''));
     if (hit) {
       const chk = hit.querySelector('input[type=checkbox]') || hit.closest('.project-row')?.querySelector('input[type=checkbox]');
       if (chk && !chk.checked) chk.click();
