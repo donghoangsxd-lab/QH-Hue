@@ -84,6 +84,6 @@ assert(src('app.js').includes('if (isMapDragClick()) return;'), 'click bản đ�
 assert(src('qhpkTileLayer.js').includes('isMapDragClick()'), 'canvas QHPK chưa thoát khi kéo');
 assert(src('qhc2045Layer.js').includes('isMapDragClick()'), 'qhcClick chưa thoát khi kéo');
 assert(src('mapGesture.js').includes('stopImmediatePropagation'), 'thiếu chặn click capture sau kéo');
-assert(src('gbaVersion.js').includes("SHELL_V = '20261206r'"), 'SHELL_V');
+assert(src('gbaVersion.js').includes("SHELL_V = '20261207w'"), 'SHELL_V');
 
 console.log('map gesture ok');
