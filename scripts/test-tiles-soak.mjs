@@ -366,6 +366,7 @@ async function forceGc(page) {
 
 /** Heap ngay sau GC — không đo sau measureInkIdle (canvas làm phình lại). */
 async function heapAfterGc(page) {
+  // Đọc heap ngay sau CDP GC — không đo sau measureInkIdle (canvas phình lại).
   await ensureZoomAtLeast(page, 10);
   await waitSlotsIdle(page, 15000);
   await forceGc(page);

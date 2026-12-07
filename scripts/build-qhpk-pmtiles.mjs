@@ -29,6 +29,9 @@ import { landPatternKey } from '../public/js/tt16Symbols.js';
 import { planLevelOf } from '../public/js/generalPlan.js';
 import { landOf, QHC2045 } from '../public/js/qhc2045.js';
 import { parcelsFromCollection } from '../public/js/linkedLots.js';
+import {
+  masksByLoser, clipParcelsAgainstMask, MIN_KEEP_M2
+} from '../public/js/qhpkSupersedeClip.js';
 
 const require = createRequire(import.meta.url);
 const vtpbf = require('vt-pbf');
@@ -48,6 +51,45 @@ const INDEX_FILE = 'public/data/su-dung-dat-index.json';
 const TILE_INDEX_JS = 'public/js/qhpkTileIndex.js';
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const SUMMARY_FILE = '/tmp/qhpk-build-summary.json';
+const OVERLAPS_FILE = 'public/data/qhpk-overlaps.json';
+let supersedeMasks = null;
+
+function loserMasksOf(slug) {
+  if (!supersedeMasks) {
+    supersedeMasks = new Map();
+    try {
+      const doc = JSON.parse(fs.readFileSync(OVERLAPS_FILE, 'utf8'));
+      const byLoser = masksByLoser(doc.pairs || []);
+      for (const [key, entries] of byLoser) {
+        if (entries && entries.length) supersedeMasks.set(key, entries);
+      }
+    } catch {
+      supersedeMasks = new Map();
+    }
+  }
+  return supersedeMasks.get(slug) || null;
+}
+
+/** Cắt lô đồ án thua trước khi dựng tile (giữ phần ngoài ranh đồ án mới). */
+function applySupersedeClip(slug, parcels) {
+  const masks = loserMasksOf(slug);
+  if (!masks || !Array.isArray(parcels) || !parcels.length) {
+    return { parcels, supersede: null };
+  }
+  const { parcels: next, stats } = clipParcelsAgainstMask(parcels, null, {
+    minKeepM2: MIN_KEEP_M2,
+    masks
+  });
+  return {
+    parcels: next,
+    supersede: {
+      clipped: stats.clipped,
+      droppedWhole: stats.droppedWhole,
+      restoredHa: +(stats.areaRestoredM2 / 1e4).toFixed(4)
+    }
+  };
+}
+
 const QHC_OUT = 'public/data/qhc10-tiles';
 const QHC_INDEX_JS = 'public/js/qhcTileIndex.js';
 const QHC_BACKUP = 'data/qhc10-src';
@@ -598,6 +640,7 @@ async function buildOne(slug, catalogName, pack) {
   const outPath = (pack && pack.outPath) || path.join(OUT_ROOT, `${slug}.pmtiles`);
   let parcels;
   let inBytes = 0;
+  let supersede = null;
   if (pack && Array.isArray(pack.parcels)) {
     parcels = pack.parcels;
     inBytes = Number(pack.inBytes) || 0;
@@ -609,6 +652,11 @@ async function buildOne(slug, catalogName, pack) {
     try { doc = JSON.parse(raw); } catch { throw fail('parse', `JSON lỗi ${slug}`); }
     parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
     inBytes = raw.length;
+  }
+  {
+    const clipped = applySupersedeClip(slug, parcels);
+    parcels = clipped.parcels;
+    supersede = clipped.supersede;
   }
   const features = [];
   const ids = new Set();
@@ -688,6 +736,7 @@ async function buildOne(slug, catalogName, pack) {
   summary.dups = dups;
   summary.gaps = gaps;
   summary.parcels = parcels.length;
+  if (supersede) summary.supersede = supersede;
   return summary;
 }
 
