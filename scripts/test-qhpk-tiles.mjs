@@ -301,7 +301,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261207a');
+assert.equal(shellV, '20261207f');
 assert.match(layerJs, /qhpkTileStats/);
 assert.match(layerJs, /SLOT_TIMEOUT_MS/);
 assert.match(layerJs, /_qhOnTileUnload/);
