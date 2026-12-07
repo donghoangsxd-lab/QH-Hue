@@ -15,17 +15,17 @@
       "priority": 2
     },
     {
-      "id": "qhc10-pmtiles",
-      "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04.",
-      "updated": "2026-12-07T18:00:00+07:00",
-      "priority": 3
-    },
-    {
       "id": "propose-compact",
       "title": "Panel đề xuất gọn hơn",
       "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
       "updated": "2026-12-07T09:30:00+07:00",
+      "priority": 3
+    },
+    {
+      "id": "qhc10-pmtiles",
+      "title": "Lô QHC / QHCT bằng PMTiles",
+      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04.",
+      "updated": "2026-12-07T18:00:00+07:00",
       "priority": 4
     },
     {
