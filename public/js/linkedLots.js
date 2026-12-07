@@ -31,7 +31,8 @@ export function parcelsFromCollection(doc, phase) {
     const g = f && f.geometry;
     if (!g || !POLY.has(g.type)) return;
     n += 1;
-    // Không lấy loaidat thuần số (gisHue) — TT16 không khớp → lô đen trên map.
+    // Không lấy loaidat thuần số (gisHue) — TT16 không khớp → lô xám.
+    // Thiếu chức năng / chỉ còn mã số: ghi «Chưa xác định» (không đoán loại đất).
     const chu = prop(f.properties, ['chucnangsudungdat', 'chucnangsu', 'tendoituong']);
     const loai = prop(f.properties, ['loaidat']);
     const note = prop(f.properties, ['ghichu']);
@@ -40,7 +41,8 @@ export function parcelsFromCollection(doc, phase) {
     if (chu && !numeric.test(chu)) layer = chu;
     else if (loai && !numeric.test(loai)) layer = loai;
     else if (note && !numeric.test(note) && /đất|dat |nhóm|cay xanh|cây xanh|giao thông/i.test(note)) layer = note;
-    else layer = 'Khác';
+    else layer = 'Chưa xác định';
+    if (/^(khác|dat khac|đất khác)$/i.test(layer.trim())) layer = 'Chưa xác định';
     layer = layer.slice(0, 120);
     const code = prop(f.properties, ['kyhieulodat', 'solo']).slice(0, 40);
     const area = Number(prop(f.properties, ['dientich']));

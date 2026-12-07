@@ -29,4 +29,14 @@ assert.equal(landPatternKey('C-HTDT'), 'C-HTDT');
 assert.equal(landPatternKey('Đất hạ tầng kỹ thuật khác cấp đô thị'), 'C-HTDT');
 assert.equal(landPatternKey('Đất dự trữ phát triển'), 'DCS');
 
+// QHC xã: tên gisHue rõ nghĩa — alias / cụm từ; lô trống không đoán màu.
+assert.equal(landPatternKey('Đất trống'), 'DCS');
+assert.equal(landPatternKey('Đất xử lý chất thải rắn'), 'HTK');
+assert.equal(landPatternKey('Hạ tầng sản xuất'), 'SX-CN');
+assert.equal(landPatternKey('Đất sinh hoạt cộng đồng'), '8-VH');
+assert.equal(landPatternKey('Đất làng nghề'), 'SX-CN');
+assert.equal(landPatternKey('Chưa xác định'), '');
+assert.equal(landPatternKey('Đất khác'), '');
+assert.equal(landPatternKey('Đất xây dựng các chức năng khác'), '');
+
 console.log('test-tt16-pattern: ok');
