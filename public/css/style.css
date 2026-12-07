@@ -3562,6 +3562,52 @@ body.dvhc-browse .ua-badge-name { display: none; }
 }
 .entry-sub-help { align-items: center; }
 .entry-mode-help { display: inline-flex; align-items: center; margin-left: auto; flex-shrink: 0; }
+.entry-pick-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: end;
+  margin: 0 0 6px;
+  font-family: var(--axis-font);
+}
+.entry-pick-row .entry-field { min-width: 0; }
+.entry-pick-row #entryFormField[hidden] { display: none !important; }
+.entry-pick-row:has(#entryFormField[hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.entry-pick-row .entry-mode-help { margin-left: 0; align-self: center; padding-bottom: 2px; }
+.entry-fmt {
+  display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 6px;
+  background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--r-md);
+}
+.entry-fmt-btn {
+  flex: 1 1 0; min-height: var(--axis-chip-h); padding: 2px 8px; border: none; border-radius: var(--r-sm);
+  background: transparent; color: var(--axis-color-muted); cursor: pointer;
+  font-family: var(--axis-font); font-size: var(--axis-fs-chip); font-weight: 700;
+}
+.entry-fmt-btn.active { background: var(--accent-cyan); color: var(--bg-panel); }
+.hoso-shell {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+}
+.hoso-meta { flex: 0 0 auto; }
+.hoso-draw {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+}
+.hoso-active {
+  flex: 0 0 auto; max-height: min(38vh, 280px); overflow: auto; min-height: 0;
+  scrollbar-width: thin; scrollbar-color: #2a3d58 #141c2e;
+}
+.hoso-foot { flex: 0 0 auto; padding-top: 2px; }
+.hoso-foot .btn-submit { margin-top: 4px; }
+.hoso-geo-dl {
+  display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--axis-font); font-size: var(--axis-fs-chip); font-weight: 600;
+  color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 2px;
+}
+.hoso-geo-dl[hidden] { display: none !important; }
 .entry-step-btn .entry-help {
   width: calc(var(--axis-chip-h) - 4px); height: calc(var(--axis-chip-h) - 4px);
   font-size: var(--fs-xs); margin-left: 2px; flex-shrink: 0;
@@ -3622,18 +3668,32 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .lot-keep label { display: flex; gap: 8px; align-items: flex-start; font-size: var(--axis-fs-chip); }
 .entry-steps {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px;
-  max-height: 240px; overflow: auto; margin: 6px 0 4px;
+  flex: 1 1 auto; min-height: 64px; max-height: none;
+  overflow: auto; margin: 4px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3d58 #141c2e;
 }
+.entry-steps::-webkit-scrollbar { width: 5px; }
+.entry-steps::-webkit-scrollbar-track { background: #141c2e; }
+.entry-steps::-webkit-scrollbar-thumb { background: #2a3d58; border-radius: 4px; }
 .entry-step-btn {
-  display: inline-flex; align-items: center; gap: 2px;
+  display: inline-flex; align-items: flex-start; gap: 2px;
   min-height: var(--axis-row-h);
   text-align: left; border: 1px solid var(--border-color); background: var(--bg-input);
   color: var(--axis-color); border-radius: var(--r-sm); padding: 3px 6px;
-  font-family: var(--axis-font); font-size: var(--axis-fs-chip); line-height: 1.25; cursor: pointer;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--axis-font); font-size: 10px; line-height: 1.3; cursor: pointer;
+  white-space: normal; overflow: visible; text-overflow: clip;
+  height: auto;
 }
 .entry-step-btn .entry-step-label {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0;
+  white-space: normal; overflow: visible; text-overflow: clip;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.entry-row-crs { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); }
+.entry-field-crs select {
+  font-size: var(--axis-fs-chip);
+  text-overflow: clip;
 }
 .entry-step-btn.on { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 .entry-step-btn.locked,
@@ -8625,6 +8685,7 @@ body.project-review.la-page #projectReviewHost {
 .bulk-kind-btn:has(input:checked) { background: var(--accent-cyan); color: var(--bg-panel); }
 .bulk-kind-btn:has(input:focus-visible) { outline: 2px solid var(--accent-cyan); outline-offset: 1px; }
 #adjImportBox[hidden] { display: none !important; }
+#flowQuyHoach.qh-adjust-on #hoSoBox .hoso-shell,
 #flowQuyHoach.qh-adjust-on #hoSoBox .entry-steps,
 #flowQuyHoach.qh-adjust-on #hoSoBox #hoActive,
 #flowQuyHoach.qh-adjust-on #hoSoBox #hoSave,
@@ -10395,6 +10456,8 @@ html.is-phone.is-landscape .axis-dock button span {
 /* orient-follow-end */
 
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  /* Panel đề xuất mở: ẩn nút Cài ứng dụng để không đè header sheet. */
+  body.propose-open .install-app { display: none !important; }
   .install-app:not([hidden]) {
     display: inline-flex;
     align-items: center;
@@ -10527,18 +10590,53 @@ body:not(.bottom-collapsed) #tabLegend.map-float { bottom: calc(var(--bottom-h) 
   max-height: calc(100vh - var(--info-top) - var(--bottom-gap) - 16px);
   height: auto;
   flex: 0 0 auto;
-  overflow: auto;
-  display: block;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding: 0 10px 10px;
   font-family: var(--axis-font);
   font-size: var(--axis-fs-row);
   color: var(--axis-color);
 }
+#tabAdd.propose-sheet > .float-head,
+#tabAdd.propose-sheet > .entry-pick-row { flex: 0 0 auto; }
+#tabAdd.propose-sheet > [id^="flow"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tabAdd.propose-sheet > [id^="flow"][hidden] { display: none !important; }
+#tabAdd.propose-sheet #hoSoBox,
+#tabAdd.propose-sheet #htktBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tabAdd.propose-sheet #flowPhatTrienBody,
+#tabAdd.propose-sheet #ktBody,
+#tabAdd.propose-sheet #flowDuAn,
+#tabAdd.propose-sheet #addSingle {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3d58 #141c2e;
+}
+#tabAdd.propose-sheet #adjImportBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+#tabAdd.propose-sheet #entryLegacy { flex: 0 0 auto; max-height: 28%; overflow: auto; }
 .float-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin: 0 -10px 6px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-soft);
@@ -10546,23 +10644,37 @@ body:not(.bottom-collapsed) #tabLegend.map-float { bottom: calc(var(--bottom-h) 
   top: 0;
   background: var(--bg-dark);
   z-index: 1;
+  flex-wrap: nowrap;
+  min-height: var(--axis-head-h);
 }
 .float-head-title {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   font-family: var(--axis-font);
   font-size: var(--axis-fs-header);
   font-weight: 800;
   letter-spacing: 0.02em;
-  line-height: 1.25;
+  line-height: 1.2;
   text-transform: uppercase;
   color: var(--text-title);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#tabAdd.propose-sheet .float-head-title {
+  font-size: 11px;
+  letter-spacing: 0;
+  overflow: visible;
 }
 .float-head-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
+}
+#tabAdd.propose-sheet .entry-officer-bar { max-width: 110px; }
+#tabAdd.propose-sheet .entry-badge { max-width: 96px; }
+#tabAdd.propose-sheet .entry-steps {
+  grid-template-columns: 1fr;
 }
 #tabLegend .float-head { margin: 0; }
 .float-close {
@@ -10632,6 +10744,19 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   }
   body:not(.right-collapsed) #tabAdd.propose-sheet {
     max-height: calc(50dvh - var(--info-top) - 8px);
+  }
+  #tabAdd.propose-sheet .float-head-title {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #tabAdd.propose-sheet .entry-steps {
+    grid-template-columns: 1fr;
+  }
+  #tabAdd.propose-sheet .entry-step-btn {
+    font-size: 10px;
+  }
+  #tabAdd.propose-sheet .entry-row-crs {
+    grid-template-columns: 1fr;
   }
   .legend-chip { left: calc(max(8px, env(safe-area-inset-left)) + var(--phone-axis-w) + 8px); right: calc(var(--tb-btn) + 16px); }
   body.right-collapsed .legend-chip { right: auto; }

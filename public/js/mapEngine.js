@@ -27,7 +27,7 @@ import {
   getViewMode, setViewMode, passToolClick, shownMaps, alignPlanView
 } from './planMap.js';
 import { bindMap as bindProjectFiles, onChangeLots, loadCatalog, composeNow, scheduleLots, focusProject, projectLotsDrawn, schemeInteriorOn, infraLotOf, byProjectAreaDesc, lotShown, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT } from './projectFiles.js';
-import { QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, isQhcTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
+import { QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES, QHPK_TILE_MIN_Z, qhpkTilesOn, isQhpkTileFile, isQhcTileFile, isQhctTileFile, noteQhpkTileMap, markQhpkScheme } from './qhpkTiles.js';
 import { addLotEditButton } from './lotEdit.js';
 import { lotMissingStampAttrs } from './landStamp.js';
 import { planLevelOf } from './generalPlan.js';
@@ -3333,6 +3333,7 @@ function tileSchemesForMap(m) {
   try { bounds = m.getBounds(); } catch { bounds = null; }
   const active = QHPK_TILE_SCHEMES.filter(s => projectLotsDrawn(s.name) && schemeBoxHits(s.bbox, bounds));
   const qhcLevel = isLevelPair() ? sideOf(m) === 'qhc10' : getLevel() === 'qhc10';
+  const qhctLevel = isLevelPair() ? sideOf(m) === 'qhct' : getLevel() === 'qhct';
   const centerOn = qhcLevel && !!document.getElementById('chk_qhc10')?.checked;
   if (centerOn) {
     QHC_TILE_SCHEMES.forEach((s) => {
@@ -3340,10 +3341,16 @@ function tileSchemesForMap(m) {
       if (s.center || projectLotsDrawn(s.name)) active.push(s);
     });
   }
+  if (qhctLevel) {
+    QHCT_TILE_SCHEMES.forEach((s) => {
+      if (!schemeBoxHits(s.bbox, bounds)) return;
+      if (projectLotsDrawn(s.name)) active.push(s);
+    });
+  }
   if (!active.length) return [];
   if (isLevelPair()) {
     const side = sideOf(m);
-    if (side !== 'qh' && side !== 'qhpk') return [];
+    if (side !== 'qh' && side !== 'qhpk' && side !== 'qhct') return [];
   } else if (isCompareOn() && planMap) {
     if (m !== planMap) return [];
   } else if (m !== map) return [];
@@ -3363,10 +3370,10 @@ function drawLandsOn(m, list, infra = []) {
       if (hit) markQhpkScheme(s.slug);
     });
   }
-  // Tile QHPK/QHC chỉ vẽ QH — vẫn giữ GeoJSON HT (lớp hien-trang) của đúng đồ án đó.
+  // Tile QHPK/QHC/QHCT chỉ vẽ QH — vẫn giữ GeoJSON HT (lớp hien-trang) của đúng đồ án đó.
   if (tilesOn) {
     const keepGeo = (p) => !p || p.phase === 'HT'
-      || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file));
+      || (!isQhpkTileFile(p.file) && !isQhcTileFile(p.file) && !isQhctTileFile(p.file));
     list = list.filter(keepGeo);
     infra = infra.filter(keepGeo);
   }

@@ -3,6 +3,7 @@
 // Range PMTiles đi thẳng (không tải cả file). Không giữ /api, không giữ đăng nhập Google.
 const SHELL_V = '20261206v';
 const CACHE = 'qh-hue-20261206v';
+
 const CAP = 150 * 1024 * 1024;
 const WHOLE_MAX = 1024 * 1024;
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';

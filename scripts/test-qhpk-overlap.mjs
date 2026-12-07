@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   sameLevelOverlaps, overlapTip, pickPlanningLot, formatOverlapHa,
-  newerParty, parseDecisionYmd, overlapHides, decisionNumber
+  newerParty, parseDecisionYmd, overlapHides, decisionNumber, pointInGeom
 } from '../public/js/qhpkOverlap.js';
+import { installOverlapPairs, revealTip } from '../public/js/qhpkOverlapIndex.js';
 
 const box = (x0, y0, x1, y1) => ({
   type: 'Polygon',
@@ -151,6 +152,34 @@ assert.equal(byName.item && byName.item.ma, 'PL.B.012');
 assert.equal(byName.how, 'ten');
 assert.match(fs.readFileSync('public/css/style.css', 'utf8'), /qhpk-overlap-tip[\s\S]*max-width:\s*380px/);
 assert.match(fs.readFileSync('public/js/projectLayer.js', 'utf8'), /overlapTipDirection/);
+const tipSrc = fs.readFileSync('public/js/qhpkOverlapIndex.js', 'utf8');
+assert.match(tipSrc, /pointInGeom\(lng, lat, p\.geom\)/);
+assert.doesNotMatch(tipSrc, /centerDist|best\.tip/);
+
+// Tooltip chồng: chỉ khi điểm nằm trong geom giao đã cache.
+installOverlapPairs(overlapDoc.pairs);
+const tipInsideLng = 107.56077;
+const tipInsideLat = 16.44541;
+assert.equal(pointInGeom(tipInsideLng, tipInsideLat, thuy.geom), true);
+assert.match(revealTip(tipInsideLng, tipInsideLat), /Vùng chồng/);
+// Trong bbox đồ án gần vùng chồng nhưng ngoài phần giao → không tip chồng.
+const tipOutsideLng = 107.56803;
+const tipOutsideLat = 16.44933;
+assert.equal(pointInGeom(tipOutsideLng, tipOutsideLat, thuy.geom), false);
+assert.equal(revealTip(tipOutsideLng, tipOutsideLat), '');
+
+const tileJs = fs.readFileSync('public/js/qhpkTileLayer.js', 'utf8');
+assert.match(tileJs, /featCenterLngLat/);
+assert.match(tileJs, /paintSharedList/);
+assert.match(tileJs, /hiddenAt\(row\.slug/);
+assert.match(tileJs, /repaintOverlapLayers/);
+assert.doesNotMatch(tileJs, /schemeScratchCtx/);
+assert.doesNotMatch(tileJs, /paintCompositeList/);
+assert.doesNotMatch(tileJs, /drawImage\(scratch/);
+assert.match(tileJs, /onOverlapReveal\(\(\) => \{\s*overlapHoverRepaints \+= 1;\s*repaintOverlapLayers\(\);/);
+assert.doesNotMatch(tileJs, /function redrawOverlapLayers/);
+// Không punch destination-out trên canvas chung trong vòng vẽ ô.
+assert.doesNotMatch(tileJs, /punchSlug\s*=/);
 
 const sliver = sameLevelOverlaps([
   { name: 'pk-a', label: 'A', geom: west },

@@ -4,8 +4,10 @@
 // Danh sách đồ án: qhpkTileIndex.js (đồ án lỗi build không có ở đó, vẫn GeoJSON).
 import { QHPK_TILE_INDEX } from './qhpkTileIndex.js';
 import { QHC_TILE_INDEX } from './qhcTileIndex.js';
+import { QHCT_TILE_INDEX } from './qhctTileIndex.js';
 export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
 export const QHC_TILE_SCHEMES = QHC_TILE_INDEX;
+export const QHCT_TILE_SCHEMES = QHCT_TILE_INDEX;
 export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0]?.name || '';
 export const QHPK_TILE_SLUG = QHPK_TILE_SCHEMES[0]?.slug || '';
 export const QHPK_TILE_LAYER = 'lots';
@@ -17,14 +19,16 @@ export const QHPK_TILE_EVENT = 'qh:qhpk-tiles';
 
 const byName = new Map(QHPK_TILE_SCHEMES.map(s => [s.name, s]));
 const qhcByName = new Map(QHC_TILE_SCHEMES.map(s => [s.name, s]));
+const qhctByName = new Map(QHCT_TILE_SCHEMES.map(s => [s.name, s]));
 const bySlug = new Map([
   ...QHPK_TILE_SCHEMES.map(s => [s.slug, s]),
-  ...QHC_TILE_SCHEMES.map(s => [s.slug, s])
+  ...QHC_TILE_SCHEMES.map(s => [s.slug, s]),
+  ...QHCT_TILE_SCHEMES.map(s => [s.slug, s])
 ]);
 
 export function schemeByName(name) {
   const id = String(name || '');
-  return byName.get(id) || qhcByName.get(id) || null;
+  return byName.get(id) || qhcByName.get(id) || qhctByName.get(id) || null;
 }
 
 export function schemeBySlug(slug) {
@@ -39,8 +43,12 @@ export function isQhcTileFile(name) {
   return qhcByName.has(String(name || ''));
 }
 
+export function isQhctTileFile(name) {
+  return qhctByName.has(String(name || ''));
+}
+
 export function isPlanningTileFile(name) {
-  return isQhpkTileFile(name) || isQhcTileFile(name);
+  return isQhpkTileFile(name) || isQhcTileFile(name) || isQhctTileFile(name);
 }
 
 export function tileRootOf(scheme) {
@@ -85,18 +93,27 @@ export function setQhpkTileLots(name, on) {
   else lotsOff.add(id);
 }
 
-/** Cùng công tắc ?lotTiles= với QHPK: một lớp tile, hai cấp. */
+/** Cùng công tắc ?lotTiles= với QHPK: một lớp tile, QHC và QHCT. */
 export const qhcTilesOn = qhpkTilesOn;
 export const qhcTilesLazy = qhpkTilesLazy;
+export const qhctTilesOn = qhpkTilesOn;
+export const qhctTilesLazy = qhpkTilesLazy;
 
 export function qhcTileLotsDefault(name, search) {
   if (!qhcTilesLazy(search) || !isQhcTileFile(name)) return false;
   return !lotsOff.has(String(name || ''));
 }
 
-export const setQhcTileLots = setQhpkTileLots;
+export function qhctTileLotsDefault(name, search) {
+  // QHCT vẫn tick mới hiện lô (ui-spec); không bật sẵn cả cấp như QHPK/QHC.
+  if (!qhctTilesOn(search) || !isQhctTileFile(name)) return false;
+  return false;
+}
 
-/** Đồ án QHC có tile nhưng chưa có trong danh mục API: thêm dòng danh sách (bbox để bay tới). Không thêm đô thị trung tâm (dòng tĩnh). */
+export const setQhcTileLots = setQhpkTileLots;
+export const setQhctTileLots = setQhpkTileLots;
+
+/** Đồ án QHC/QHCT có tile nhưng chưa có trong danh mục API: thêm dòng danh sách (bbox để bay tới). Không thêm đô thị trung tâm (dòng tĩnh). */
 export function appendMissingQhcSchemes(list, tiles = QHC_TILE_SCHEMES) {
   const rows = Array.isArray(list) ? list.slice() : [];
   const has = (slug, name) => rows.some(p => p && (String(p.slug || '') === slug || String(p.tenQH || '') === name));
@@ -115,6 +132,10 @@ export function appendMissingQhcSchemes(list, tiles = QHC_TILE_SCHEMES) {
     });
   });
   return rows;
+}
+
+export function appendMissingQhctSchemes(list, tiles = QHCT_TILE_SCHEMES) {
+  return appendMissingQhcSchemes(list, tiles);
 }
 
 export function clearQhpkTileLotsOff() {

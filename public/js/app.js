@@ -88,6 +88,7 @@ import { initPopEdits, handlePopDrawClick } from './popEdits.js';
 import { initRoadNetworkLayer } from './roadNetworkLayer.js';
 import { initCadastreLayer } from './cadastreLayer.js';
 import { initQhpkTileLayer } from './qhpkTileLayer.js';
+import { initQhctPhanLoLayer } from './qhctPhanLoLayer.js';
 import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
@@ -648,6 +649,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initRoadNetworkLayer();
   initCadastreLayer();
   initQhpkTileLayer();
+  initQhctPhanLoLayer();
   initGbaLayer();
   initLotBuildup();
   initLotOver();
@@ -1164,6 +1166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sheet = document.getElementById('tabAdd');
     if (!sheet) return;
     sheet.hidden = !on;
+    document.body.classList.toggle('propose-open', !!on);
     proposeBtn?.classList.toggle('active', on);
     proposeBtn?.setAttribute('aria-pressed', String(on));
     if (on) announceFloat('propose');

@@ -40,6 +40,7 @@
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="css/style.css?v=20261206v">
+
 </head>
 <body class="right-collapsed bottom-collapsed">
   <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->
@@ -963,6 +964,11 @@
                 <div class="tt16-row" title="Công trình đề xuất chưa được phê duyệt"><i class="tt16-frame tt16-frame-pending"></i><span>Chờ phê duyệt</span></div>
                 <div class="tt16-row"><i class="tt16-frame tt16-frame-dh"></i><span>QH dài hạn</span></div>
               </div>
+              <label class="tt16-row legend-qhc-ext" id="legendQhcExtRow" hidden title="Ranh 1/10.000 mở rộng theo hệ thống đô thị Quyết định 756/QĐ-UBND">
+                <i class="tt16-frame" style="border:2px dashed #f43f5e;background:transparent"></i>
+                <span>Ranh QĐ756 (QH tỉnh)</span>
+                <input type="checkbox" id="chk_qhcExt" aria-label="Ranh QĐ756 theo QH tỉnh">
+              </label>
             </div>
           </div>
         <div class="layer-tree">
@@ -1086,6 +1092,9 @@
           <div class="layer-row">
             <div><input type="checkbox" id="chk_cadastre"><label for="chk_cadastre" title="Thửa đất địa chính tỉnh Thừa Thiên Huế cũ (gis21.hue.gov.vn, lập năm 2016): số tờ, số thửa, diện tích, loại đất, địa chỉ; không gồm tên chủ sử dụng. Hiện từ mức phóng 15. Chuột trái chọn lô quy hoạch; chuột phải mới xem thửa. Nguồn chưa có Quảng Điền, Phú Lộc, Nam Đông."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Thửa đất địa chính 2016 <small class="layer-hint" id="cadastreHint">(phóng to để xem)</small></label></div>
             <span id="cadastreOpBox" class="layer-slider" style="display:none;"><input type="range" id="cadastreOpacity" class="opacity-slider" min="0" max="100" value="100" title="Độ trong suốt lớp thửa đất" aria-label="Độ trong suốt lớp thửa đất"></span>
+          </div>
+          <div class="layer-row">
+            <div><input type="checkbox" id="chk_qh_phanlo"><label for="chk_qh_phanlo" title="Ranh từng lô nhà từ cơ cấu phân lô của đồ án QHCT (PMTiles riêng, không trộn vào lớp QH sử dụng đất). Chỉ nạp khi bật; hiện từ mức phóng 16. Viền mảnh; mã lô từ mức 17. Bấm lô xem mã và diện tích nếu có."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>QH phân lô <small class="layer-hint" id="qhPhanLoHint">(phóng tới mức 16)</small></label></div>
           </div>
           <div class="layer-row">
             <div><input type="checkbox" id="chk_gba"><label for="chk_gba" title="Dấu chân công trình Global Building Atlas. Ở Huế hầu hết là Google Open Buildings, ảnh đến năm 2021; nhà xây sau đó có thể chưa có dấu chân. Màu theo số tầng = làm tròn (chiều cao ước lượng / 4): 1-2, 3-5, 6-10, 11-50 tầng. Nhà trên 50 tầng cùng nhóm 11-50. Nhà đã công bố số tầng giữ số đó. Hiện từ mức phóng 13. Dưới mức 16 chỉ tô mảng theo nhóm tầng, không viền từng nhà; viền trở lại từ mức 16. Số tầng ghi trắng trên dấu chân từ mức 17; nhà quá nhỏ không ghi. Dấu chân giao thửa địa chính 2016 có mã NTD (kể cả NTD+CLN và CLN+NTD), không kể diện tích hay chiều cao, đã gỡ khỏi dữ liệu đã xuất. Đất nghĩa trang quy hoạch, OSM và cụm sườn vẫn ẩn lúc xem nếu dưới 60 m² và không cao quá 3,5 m. Cụm sườn cao không quá 2,5 m thì ẩn tới dưới 180 m². Đặt enabled = false trong cemetery-mask để vẽ lại phần còn lại. Nhà đã hiệu chỉnh chiều cao dùng số mét đã ghi đè. Tấm xám là dấu chân Microsoft trên 1000 m² chưa có trong GBA và chưa có số tầng. Dấu chân quản trị vẽ thêm nằm cùng lớp, có số tầng, có thể tách đế và tháp."><svg class="ico ico-layer"><use href="#i-parcel"/></svg>Công trình xây dựng (GBA) <small class="layer-hint" id="gbaHint">(phóng tới mức 13)</small></label></div>
@@ -1272,28 +1281,31 @@
             <button type="button" class="float-close" id="btnProposeClose" aria-label="Đóng đề xuất"><svg class="ico"><use href="#i-close"/></svg></button>
           </div>
         </div>
-        <div class="add-mode-switch entry-flows" id="entryFlows" role="tablist" aria-label="Sáu trục đề xuất">
-          <button type="button" class="entry-flow-btn active" data-flow="flowPhatTrien" role="tab" aria-selected="true">Phát triển đô thị</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowQuyHoach" role="tab" aria-selected="false">Quy hoạch</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowHtkt" role="tab" aria-selected="false">Hạ tầng kỹ thuật</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowHtxh" role="tab" aria-selected="false">Hạ tầng xã hội</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowKienTruc" role="tab" aria-selected="false">Kiến trúc</button>
-          <button type="button" class="entry-flow-btn" data-flow="flowDuAn" role="tab" aria-selected="false">Dự án</button>
-        </div>
-        <div id="flowPhatTrien">
-          <div class="add-mode-switch entry-sub" id="ptTabs" role="tablist" aria-label="Thành phần phát triển đô thị">
-            <button type="button" class="entry-sub-btn active" data-pt="dvhc" role="tab" aria-selected="true">Đơn vị hành chính</button>
-            <button type="button" class="entry-sub-btn" data-pt="dothi" role="tab" aria-selected="false">Đô thị</button>
+        <div class="entry-pick-row" id="entryPickRow">
+          <div class="entry-field">
+            <label for="entryKindSelect">Loại dữ liệu</label>
+            <select id="entryKindSelect" aria-label="Loại dữ liệu đề xuất">
+              <option value="flowPhatTrien" selected>Phát triển đô thị</option>
+              <option value="flowQuyHoach">Quy hoạch</option>
+              <option value="flowHtkt">Hạ tầng kỹ thuật</option>
+              <option value="flowHtxh">Hạ tầng xã hội</option>
+              <option value="flowKienTruc">Kiến trúc</option>
+              <option value="flowDuAn">Dự án</option>
+            </select>
           </div>
+          <div class="entry-field" id="entryFormField">
+            <label for="entryFormSelect">Hình thức</label>
+            <select id="entryFormSelect" aria-label="Hình thức"></select>
+          </div>
+          <span id="qhModeHelp" class="entry-mode-help"></span>
+        </div>
+        <div id="entryFlows" hidden aria-hidden="true"></div>
+        <div id="flowPhatTrien">
+          <div id="ptTabs" hidden aria-hidden="true"></div>
           <div id="flowPhatTrienBody"></div>
         </div>
         <div id="flowQuyHoach" hidden>
-          <div class="add-mode-switch entry-sub entry-sub-help" id="qhEntryTabs" role="tablist" aria-label="Thành phần quy hoạch">
-            <button type="button" class="entry-sub-btn active" data-qmode="new" role="tab" aria-selected="true">Đồ án mới</button>
-            <button type="button" class="entry-sub-btn" data-qmode="add" role="tab" aria-selected="false">Bổ sung hồ sơ</button>
-            <button type="button" class="entry-sub-btn" data-qmode="adjust" role="tab" aria-selected="false">Điều chỉnh cục bộ</button>
-            <span id="qhModeHelp" class="entry-mode-help"></span>
-          </div>
+          <div id="qhEntryTabs" hidden aria-hidden="true"></div>
           <div id="hoSoBox"></div>
           <div id="adjImportBox" class="adj-import" hidden>
             <label class="cad-pair" for="adjProjectSearch">Đồ án được điều chỉnh
@@ -1624,10 +1636,7 @@
           </details>
         </div>
         <div id="flowHtkt" hidden>
-          <div class="add-mode-switch entry-sub" id="htktPaneTabs" role="tablist" aria-label="Hạ tầng kỹ thuật">
-            <button type="button" class="entry-sub-btn active" data-htkt-pane="net" role="tab" aria-selected="true">Bản vẽ mạng</button>
-            <button type="button" class="entry-sub-btn" data-htkt-pane="diem" role="tab" aria-selected="false">Điểm lẻ</button>
-          </div>
+          <div id="htktPaneTabs" hidden aria-hidden="true"></div>
           <div id="htktBox"></div>
           <div id="htktPointBox" hidden></div>
         </div>
@@ -1706,10 +1715,7 @@
           </div>
         </div>
         <div id="flowKienTruc" hidden>
-          <div class="add-mode-switch entry-sub" id="ktTabs" role="tablist" aria-label="Thành phần kiến trúc">
-            <button type="button" class="entry-sub-btn active" data-kmode="quyche" role="tab" aria-selected="true">Quy chế mới</button>
-            <button type="button" class="entry-sub-btn" data-kmode="congtrinh" role="tab" aria-selected="false">Công trình có giá trị</button>
-          </div>
+          <div id="ktTabs" hidden aria-hidden="true"></div>
           <div id="ktBody"></div>
         </div>
         <div id="flowDuAn" hidden></div>
@@ -2334,6 +2340,7 @@
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
       var purge = '20261206v';
+
       if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', function (ev) {
           var data = ev.data || {};
@@ -2378,5 +2385,6 @@
     })();
   </script>
   <script type="module" src="./js/app.js?v=20261206v"></script>
+
 </body>
 </html>

@@ -1409,7 +1409,10 @@
       "taskDecisionDate": "2020-13-04",
       "decision": "2330/QĐ-UBND",
       "decisionDate": "2021-20-09",
-      "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế"
+      "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế",
+      "overrideArea": "ranh QHCT",
+      "gcs": "lots",
+      "fresh": true
     },
     {
       "slug": "qhpk-khu-vuc-phia-bac-truc-trung-tam-lang-co-den-khu-vuc-nui-0eb3a44c",
@@ -1746,6 +1749,301 @@
       "authority": "UBND huyện Nam Đông",
       "sourceScale": 5000,
       "homeLevel": "QHC10"
+    },
+    {
+      "slug": "qhct-khu-do-thi-moi-dong-nam-thuy-an-b942153f",
+      "name": "QHCT Khu đô thị mới Đông nam Thúy An",
+      "level": "QHCT",
+      "mapid": 20600,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "thanh-thuy"
+      },
+      "decision": "2230/QĐ-UBND",
+      "decisionDate": "2009-14-10",
+      "taskDecision": "472/QĐ-UB",
+      "taskDecisionDate": "2009-05-03",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c",
+      "name": "QHCT Quy hoạch, chi tiết xây dựng - Khu đô thị Phú Mỹ An",
+      "level": "QHCT",
+      "mapid": 20639,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "an-cuu"
+      },
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-tdc2-thuoc-khu-a-do-thi-moi-an-van-duon-eae6b3af",
+      "name": "QHCT Khu tái định cư TDC2 thuộc khu A- Đô thị mới An Vân Dương",
+      "level": "QHCT",
+      "mapid": 20641,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "an-cuu"
+      }
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-thuy-duong-gd3-5db82381",
+      "name": "QHCT Khu tái định cư Thùy Dương GĐ3",
+      "level": "QHCT",
+      "mapid": 20643,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "thanh-thuy"
+      },
+      "authority": "ủy ban nhân dân tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-khu-do-thi-moi-an-cuu-ed8ebfb2",
+      "name": "QHCT Khu đô thị mới An Cựu",
+      "level": "QHCT",
+      "mapid": 20645,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "an-cuu"
+      }
+    },
+    {
+      "slug": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
+      "name": "QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền",
+      "level": "QHCT",
+      "mapid": 20720,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "decision": "3235/QĐ-UBND",
+      "decisionDate": "2022-27-05",
+      "taskDecision": "3057 /QĐ-UBND",
+      "taskDecisionDate": "2021-11-08",
+      "authority": "UBND huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
+      "name": "QHCT Khu đô thị thị trấn Phong Điền",
+      "level": "QHCT",
+      "mapid": 20723,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "12083",
+      "decisionDate": "2021-31-12",
+      "authority": "UBND huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+      "name": "QHCT Điểm thương mại dịch vụ khu vực nước nóng Thanh Tân",
+      "level": "QHCT",
+      "mapid": 20724,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "decision": "5776 /QĐ-UBND",
+      "decisionDate": "2022-11-07",
+      "authority": "UBND HUYỆN PHONG ĐIỀN"
+    },
+    {
+      "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+      "name": "QHCT Khu nhà ở xã hội xã Phong Hiền",
+      "level": "QHCT",
+      "mapid": 20727,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "taskDecision": "9180/QĐ-UBND",
+      "taskDecisionDate": "2021-24-12",
+      "authority": "UBND huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718",
+      "name": "QHCT Khu dân cư Hạ Cảng, thị trấn Phong Điền",
+      "level": "QHCT",
+      "mapid": 22858,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "2933/QĐ-UBND",
+      "decisionDate": "2024-20-08",
+      "taskDecision": "5303/QĐ-UBND",
+      "taskDecisionDate": "2022-23-09",
+      "authority": "ỦY BAN NHÂN DÂN HUYỆN PHONG ĐIỀN"
+    },
+    {
+      "slug": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
+      "name": "QHCT Điều chỉnh cục bộ khu văn hóa thể thao huyện Phong Điền",
+      "level": "QHCT",
+      "mapid": 22891,
+      "scale": 2000,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "11436/QĐ-UBND",
+      "decisionDate": "2024-25-11",
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53",
+      "name": "QHCT Điều chỉnh cục bộ khu nhà ở xã hội xã Phong Hiền",
+      "level": "QHCT",
+      "mapid": 22893,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-thai"
+      },
+      "decision": "2093/QĐ-UBND",
+      "decisionDate": "2024-06-04"
+    },
+    {
+      "slug": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
+      "name": "QHCT Khu vực cổng chào phía Bắc tỉnh Thừa Thiên Huế",
+      "level": "QHCT",
+      "mapid": 22894,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "17/03/2022",
+      "taskDecision": "2525/QĐ-UBND",
+      "authority": "UBND huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19",
+      "name": "QHCT Quảng trường ven sông tại phố cổ Bao Vinh, phường Hương Vinh và phường Thuận Lộc",
+      "level": "QHCT",
+      "mapid": 22916,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "hoa-chau"
+      },
+      "decision": "557/QĐ-UBND",
+      "decisionDate": "2025-18-02",
+      "authority": "UBND Quận Phú Xuân"
+    },
+    {
+      "slug": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
+      "name": "QHCT Dự án Trung tâm Thương mại dịch vụ tại phường Tứ Hạ",
+      "level": "QHCT",
+      "mapid": 22918,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "huong-tra"
+      },
+      "decision": "276/QĐ-UBND",
+      "decisionDate": "2025-07-03",
+      "authority": "UBND Thị xã Hương Trà"
     }
   ]
 }

@@ -13,13 +13,13 @@ import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
+  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES, QHPK_TILE_LAYER, QHPK_TILE_MIN_Z, QHPK_TILE_DETAIL_Z, QHPK_TILE_MAX_Z,
   QHPK_TILE_EVENT, markQhpkScheme, qhpkTilesOn, tileRootOf
 } from './qhpkTiles.js';
 import { qhcLandStageOn } from './qhc2045.js';
 import { realRuns, tileBuffer } from './qhpkTileOutline.js';
 import {
-  coarsePointer, clearOverlapPin, hiddenAt, holesFor, loadQhpkOverlaps,
+  coarsePointer, clearOverlapPin, hiddenAt, loadQhpkOverlaps,
   onOverlapReveal, overlapSchemeSlugs
 } from './qhpkOverlapIndex.js';
 
@@ -337,8 +337,14 @@ function bboxArea(ft) {
   return Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
 }
 
+function stageRank(ft) {
+  const stage = stageOf(ft);
+  return stage ? Number(stage[1]) : 1;
+}
+
 function ordered(feats) {
-  return feats.slice().sort((a, b) => lotRank(a) - lotRank(b) || bboxArea(b) - bboxArea(a));
+  // Giai đoạn thấp vẽ trước → S2 đè S1/S0 (tô đặc trên offscreen, không cộng alpha).
+  return feats.slice().sort((a, b) => lotRank(a) - lotRank(b) || stageRank(a) - stageRank(b) || bboxArea(b) - bboxArea(a));
 }
 
 function stageOf(ft) {
@@ -354,19 +360,32 @@ export function lotTileVisible(ft) {
 function styleOf(ft, detailed) {
   const p = ft.props || {};
   const stage = stageOf(ft);
+  const layerName = String(p.l || '');
+  const lotName = String(p.n || '');
+  const tone = p.c != null && String(p.c).trim() ? String(p.c).trim() : '';
+  const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
+  // Ưu tiên khóa TT16 sẵn; không khớp thì landPatternKey; vẫn truyền hex c để ô không ký hiệu (dự trữ/CNC) không xám.
+  const known = (layerName && TT16_STYLES[layerName] ? layerName : '')
+    || landPatternKey(layerName, lotName);
   if (stage) {
     if (!qhcLandStageOn(Number(stage[1]))) return null;
     const layer = ['HT', 'QHDD', 'QHDH'][Number(stage[1])];
-    const key = String(p.l || '');
-    const known = key && TT16_STYLES[key] ? key : '';
-    return tt16SymbolStyle(known || null, p.c || null, layer, {
-      scenario: 'QH', detailed, name: String(p.n || '')
+    return tt16SymbolStyle(known || null, hexTone || null, layer, {
+      scenario: 'QH', detailed, name: lotName
     });
   }
-  return landParcelStyle(String(p.l || ''), {
+  if (known && TT16_STYLES[known]) {
+    return landParcelStyle(known, { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
+  }
+  if (hexTone) {
+    return tt16SymbolStyle(null, hexTone, layerName, {
+      scenario: p.ph === 'HT' ? 'HT' : 'QH', detailed, name: lotName
+    });
+  }
+  return landParcelStyle(layerName, {
     detailed,
     phase: p.ph === 'HT' ? 'HT' : 'QH',
-    name: String(p.n || '')
+    name: lotName
   });
 }
 
@@ -467,7 +486,7 @@ function traceRings(ctx, ft, src, size) {
   });
 }
 
-function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ) {
+function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ, opaqueFill = false) {
   const ext0 = (ft.extent) || 4096;
   const view = {
     minx: (src.ox * ext0) / src.f,
@@ -484,7 +503,8 @@ function drawOne(fillCtx, strokeCtx, ft, src, size, detailed, gaps, flat, mapZ) 
   if (fillCtx && style.fill !== false) {
     fillCtx.beginPath();
     traceRings(fillCtx, ft, src, size);
-    fillCtx.globalAlpha = fillPaintAlpha(style);
+    // opaqueFill: tô đặc lên buffer rồi blit một alpha — tránh cộng dồn S0+S1/scheme.
+    fillCtx.globalAlpha = opaqueFill ? 1 : fillPaintAlpha(style);
     fillCtx.fillStyle = style.fillColor || style.color || '#94a3b8';
     fillCtx.fill('evenodd');
     fillCtx.globalAlpha = 1;
@@ -545,59 +565,6 @@ function tileCanvas(size, dpr, className) {
   return canvas;
 }
 
-function yToLat(n) {
-  const merc = Math.PI * (1 - 2 * n);
-  return (180 / Math.PI) * Math.atan(Math.sinh(merc));
-}
-
-function lngLatToCss(lng, lat, src, size) {
-  const n = 2 ** src.z;
-  const gx = ((lng + 180) / 360) * n;
-  const s = Math.sin((lat * Math.PI) / 180);
-  const gy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-  return [((gx - src.x) * src.f - src.ox) * size, ((gy - src.y) * src.f - src.oy) * size];
-}
-
-function tileHitsBox(src, box) {
-  if (!box || box.length < 4) return true;
-  const n = 2 ** src.z;
-  const x0 = src.x + src.ox / src.f;
-  const x1 = src.x + (src.ox + 1) / src.f;
-  const y0 = src.y + src.oy / src.f;
-  const y1 = src.y + (src.oy + 1) / src.f;
-  const west = (x0 / n) * 360 - 180;
-  const east = (x1 / n) * 360 - 180;
-  const north = yToLat(y0 / n);
-  const south = yToLat(y1 / n);
-  return box[0] <= east && box[2] >= west && box[1] <= north && box[3] >= south;
-}
-
-function punchHoles(ctx, scheme, src, size) {
-  const holes = holesFor(scheme && scheme.slug);
-  if (!holes.length) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  let any = false;
-  holes.forEach((h) => {
-    if (!h.geom || !tileHitsBox(src, h.bbox)) return;
-    any = true;
-    const polys = h.geom.type === 'Polygon' ? [h.geom.coordinates]
-      : h.geom.type === 'MultiPolygon' ? h.geom.coordinates : [];
-    polys.forEach((poly) => poly.forEach((ring) => {
-      if (!ring || ring.length < 3) return;
-      ring.forEach(([lng, lat], i) => {
-        const pt = lngLatToCss(lng, lat, src, size);
-        if (i === 0) ctx.moveTo(pt[0], pt[1]);
-        else ctx.lineTo(pt[0], pt[1]);
-      });
-      ctx.closePath();
-    }));
-  });
-  if (any) ctx.fill('evenodd');
-  ctx.restore();
-}
-
 function ringCentroid(g) {
   const ring = g && g.type === 'Polygon' ? g.coordinates[0]
     : g && g.type === 'MultiPolygon' && g.coordinates[0] ? g.coordinates[0][0] : null;
@@ -610,16 +577,108 @@ function ringCentroid(g) {
   return last ? [x / last, y / last] : null;
 }
 
-function redrawOverlapLayers() {
+let overlapInPlace = 0;
+let overlapHoverRepaints = 0;
+let gridFullRedraws = 0;
+
+/** Số lần tô lại vùng chồng tại chỗ (không _removeAllTiles / không fetch). */
+export function overlapPaintStats() {
+  return { inPlace: overlapInPlace, hoverRepaints: overlapHoverRepaints, fullRedraws: gridFullRedraws };
+}
+
+/** Tâm gần đúng của feature MVT (hệ ô src) → [lng, lat]. */
+function featCenterLngLat(ft, src) {
+  const b = ft && ft.bbox;
+  if (!b || !src) return null;
+  const ext = ft.extent || 4096;
+  const px = (b[0] + b[2]) / 2;
+  const py = (b[1] + b[3]) / 2;
+  const n = 2 ** src.z;
+  const lng = ((src.x + px / ext) / n) * 360 - 180;
+  const merc = Math.PI * (1 - 2 * (src.y + py / ext) / n);
+  const lat = (180 / Math.PI) * Math.atan(Math.sinh(merc));
+  return [lng, lat];
+}
+
+/**
+ * Đường vẽ cũ (tô thẳng lên canvas ô). Không punch destination-out trên canvas chung
+ * (tránh đục xuyên lô đồ án mới). Lô đồ án cũ trong vùng chồng: bỏ vẽ qua hiddenAt.
+ */
+function paintSharedList(fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, shouldAbort) {
+  if (!fillCtx || !list.length) return false;
+  let i = 0;
+  const marked = new Set();
+  const step = () => {
+    if (shouldAbort && shouldAbort()) return false;
+    let n = 0;
+    while (i < list.length && n < DRAW_SLICE) {
+      const row = list[i];
+      const mid = featCenterLngLat(row.ft, src);
+      const skip = mid && hiddenAt(row.slug, mid[0], mid[1]);
+      if (!skip) {
+        drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
+      }
+      if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
+      i += 1;
+      n += 1;
+    }
+    return i < list.length;
+  };
+  return step;
+}
+
+function listFromKept(kept) {
+  const list = [];
+  (kept || []).forEach((g) => {
+    const slug = g.scheme && g.scheme.slug;
+    ordered(g.feats || []).forEach((ft) => list.push({ ft, slug }));
+  });
+  return list;
+}
+
+/** Tô lại ô đã có _qhpkGroups theo holesFor — không xóa tile / không fetch. */
+function repaintOverlapLayers() {
   const want = overlapSchemeSlugs();
   if (!want.size) return;
+  overlapInPlace += 1;
   [map, planMap].forEach((m) => {
     const layer = m && layers.get(m)?.get(COMPOSITE);
-    if (!layer) return;
+    if (!layer || !layer._tiles) return;
     const schemes = layer.options.schemes || [];
     if (!schemes.some((s) => want.has(s.slug))) return;
-    layer._paintGen = (layer._paintGen || 0) + 1;
-    layer.redraw();
+    const size = layer.getTileSize().x;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const mapZ = m?.getZoom?.() ?? layer._tileZoom ?? 0;
+    const flat = mapZ < QHPK_TILE_DETAIL_Z;
+    const detailed = !flat && tt16Detailed(mapZ);
+    const gaps = !flat && showStampGaps();
+    Object.values(layer._tiles).forEach((rec) => {
+      const el = rec && rec.el;
+      if (!el || !el._qhpkGroups || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
+      const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
+      if (!fill) return;
+      const stroke = [...(el.querySelectorAll?.('canvas') || [])].find((c) => c !== fill) || null;
+      const fillCtx = fill.getContext('2d');
+      if (!fillCtx) return;
+      const strokeCtx = stroke ? stroke.getContext('2d') : null;
+      fillCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fillCtx.clearRect(0, 0, fill.width, fill.height);
+      fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (strokeCtx) {
+        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        strokeCtx.clearRect(0, 0, stroke.width, stroke.height);
+        strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      const kept = el._qhpkGroups;
+      const list = listFromKept(kept);
+      if (!list.length) return;
+      const step = paintSharedList(
+        fillCtx, strokeCtx, list, el._qhpkSrc, size, detailed, gaps, flat, mapZ, null
+      );
+      if (typeof step === 'function') {
+        while (step()) { /* đồng bộ khi đổi holes lúc hover */ }
+      }
+    });
   });
 }
 
@@ -646,23 +705,55 @@ const QhpkGrid = L.GridLayer.extend({
   _qhOnTileUnload(ev) {
     releaseTileCanvases(ev && ev.tile);
   },
+  // Không fade wrap: độ đục chỉ trên canvas.qhpk-tile-fill. Fade Leaflet + level cha
+  // còn giữ khi zoom → chồng alpha theo ô vuông (bàn cờ).
+  _updateOpacity() {
+    if (!this._map) return;
+    Object.values(this._tiles || {}).forEach((tile) => {
+      if (!tile?.el) return;
+      tile.el.style.opacity = '1';
+      tile.active = true;
+    });
+    this._qhHideOtherLevels();
+    this._pruneTiles();
+  },
+  _qhHideOtherLevels() {
+    const z = this._tileZoom;
+    Object.keys(this._levels || {}).forEach((key) => {
+      const level = this._levels[key];
+      if (!level?.el) return;
+      if (Number(key) === z) {
+        level.el.style.visibility = '';
+      } else {
+        level.el.style.visibility = 'hidden';
+      }
+    });
+  },
+  _updateLevels() {
+    const out = L.GridLayer.prototype._updateLevels.call(this);
+    this._qhHideOtherLevels();
+    return out;
+  },
   // Leaflet GridLayer.redraw() dùng getZoom() không làm tròn: zoom lẻ (lăn chuột, zoomSnap 0,5)
   // cho tileZoom lẻ → sourceOf() ra z/x/y sai → mọi ô rỗng. _setView luôn Math.round.
   redraw() {
     const mapHost = this._map;
     if (!mapHost) return this;
+    gridFullRedraws += 1;
     this._removeAllTiles();
     const tileZoom = this._clampZoom(Math.round(mapHost.getZoom()));
     if (tileZoom !== this._tileZoom) {
       this._tileZoom = tileZoom;
       this._updateLevels();
     }
+    this._qhHideOtherLevels();
     this._update();
     pruneSettledCache();
     return this;
   },
   createTile(coords, done) {
     const wrap = document.createElement('div');
+    wrap.style.opacity = '1';
     const size = this.getTileSize().x;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const m = this._map;
@@ -679,7 +770,10 @@ const QhpkGrid = L.GridLayer.extend({
     const finish = (err) => {
       if (wrap.dataset.qhPainted) return;
       wrap.dataset.qhPainted = '1';
+      wrap.style.opacity = '1';
       done(err, wrap);
+      // Ô hiện tại đã tô: ẩn level zoom khác ngay, tránh chồng alpha bàn cờ.
+      try { this._qhHideOtherLevels(); this._pruneTiles(); } catch { /* map gỡ giữa chừng */ }
     };
     const abandon = () => {
       // Không gọi done: _tileReady tra theo coords có thể đánh dấu ô mới (cùng key) là đã tải.
@@ -700,39 +794,21 @@ const QhpkGrid = L.GridLayer.extend({
       const detailed = !flat && tt16Detailed(mapZ);
       const gaps = !flat && showStampGaps();
       if (!feats.length) { finish(null); return; }
-      const list = [];
-      kept.forEach((g) => {
-        const slug = g.scheme && g.scheme.slug;
-        ordered(g.feats).forEach((ft) => list.push({ ft, slug }));
-      });
+      const list = listFromKept(kept);
       const fillCtx = fill.getContext('2d');
       const strokeCtx = stroke ? stroke.getContext('2d') : null;
       if (!fillCtx) { finish(new Error('canvas context lost')); return; }
       fillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (strokeCtx) strokeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      let i = 0;
-      let openSlug = '';
-      const marked = new Set();
-      const punchSlug = (slug) => {
-        const group = kept.find((g) => g.scheme && g.scheme.slug === slug);
-        if (!group) return;
-        punchHoles(fillCtx, group.scheme, src, size);
-        if (strokeCtx) punchHoles(strokeCtx, group.scheme, src, size);
-      };
+      const step = paintSharedList(
+        fillCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
+        () => (this._paintGen || 0) !== token
+      );
       enqueue(() => {
         if ((this._paintGen || 0) !== token) { abandon(); return false; }
-        let n = 0;
-        while (i < list.length && n < DRAW_SLICE) {
-          const row = list[i];
-          if (openSlug && row.slug !== openSlug) punchSlug(openSlug);
-          drawOne(fillCtx, strokeCtx, row.ft, src, size, detailed, gaps, flat, mapZ);
-          openSlug = row.slug || '';
-          if (row.slug && !marked.has(row.slug)) { marked.add(row.slug); markQhpkScheme(row.slug); }
-          i += 1;
-          n += 1;
-        }
-        if (i < list.length) return true;
-        if (openSlug) punchSlug(openSlug);
+        const more = step();
+        if (more) return true;
+        if ((this._paintGen || 0) !== token) { abandon(); return false; }
         if (list.length) wrap.dataset.qhInk = '1';
         finish(null);
         return false;
@@ -1115,7 +1191,7 @@ export async function attachQhpkPrintLots(m) {
   if (!m || !qhpkTilesOn() || m.getZoom() < QHPK_TILE_DETAIL_Z) return null;
   let bounds = null;
   try { bounds = m.getBounds(); } catch { bounds = null; }
-  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES]
+  const schemes = [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES, ...QHCT_TILE_SCHEMES]
     .filter(s => !s.center && projectLotsDrawn(s.name) && boxHits(s.bbox, bounds));
   if (!schemes.length) return null;
   const group = L.featureGroup();
@@ -1270,8 +1346,11 @@ function onLotOpacity() {
 }
 
 export function initQhpkTileLayer() {
-  onOverlapReveal(() => redrawOverlapLayers());
-  loadQhpkOverlaps().then(() => redrawOverlapLayers());
+  onOverlapReveal(() => {
+    overlapHoverRepaints += 1;
+    repaintOverlapLayers();
+  });
+  loadQhpkOverlaps().then(() => repaintOverlapLayers());
   document.addEventListener(QHPK_TILE_EVENT, (e) => syncMap(e.detail?.map, e.detail?.schemes));
   document.addEventListener('qh:qhc-stages', restyle);
   window.addEventListener(LOT_OPACITY_EVENT, onLotOpacity);
