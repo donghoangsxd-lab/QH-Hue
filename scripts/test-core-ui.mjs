@@ -2290,7 +2290,11 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
     assert.equal(tt16.landPatternKey(n), k, n);
     assert.equal(tt16.landAliasName(n), n, n);
   });
+  // «Đất khác»/#252: không đoán màu. «Đất quy hoạch» QHCT: mượn DCS, tên hiển thị giữ nguyên.
   assert.equal(tt16.landPatternKey('Đất khác'), '');
+  assert.equal(tt16.landAliasName('Đất khác'), '');
+  assert.equal(tt16.landPatternKey('Đất quy hoạch'), 'DCS');
+  assert.equal(tt16.landAliasName('Đất quy hoạch'), 'Đất quy hoạch');
   assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
   ['mapEngine.js', 'projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /landAliasName/, f));
   assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
