@@ -10,8 +10,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "QHC trung tâm gộp S0+S1+S2 một lớp, không chồng khác giai đoạn (ô mới đè ô cũ), màu từ zoom thành phố, ranh QĐ756 ở Chú giải; QHC 1/10.000 và QHCT 1/500 tick đồ án hiện chức năng SĐĐ, zoom giữ tô; Lớp nền bật «QH phân lô» từ mức 16 để xem ranh và mã lô nhà.",
-      "updated": "2026-12-07T15:00:00+07:00",
+      "text": "QHC trung tâm gộp S0+S1+S2 một lớp; QHC 1/10.000 và QHCT 1/500 tô màu chức năng SĐĐ (rừng ngập mặn, kho bãi… khớp TT16); lớp phân lô tách riêng ở Lớp nền, không đè trắng lên lô đất.",
+      "updated": "2026-12-07T16:00:00+07:00",
       "priority": 2
     },
     {

@@ -910,8 +910,18 @@ function walkGeo(dir, out) {
       return;
     }
     if (/hien-trang/i.test(file)) return;
-    if (/su-dung-dat.*\.geojson$|chuc-nang-su-dung-dat.*\.geojson$|co-cau-phan-lo.*\.geojson$/i.test(name)) out.push(file);
+    // Chỉ chức năng SĐĐ. Cơ cấu phân lô / phân ô → scripts/build-qhct-phanlo-pmtiles.mjs (lớp nền riêng).
+    if (/su-dung-dat.*\.geojson$|chuc-nang-su-dung-dat.*\.geojson$/i.test(name)) out.push(file);
   });
+}
+
+/** Lớp ranh / phân lô / mốc — không tô màu TT16; bỏ khỏi tile QHCT SĐĐ. */
+function isNonLandLayer(layer) {
+  const s = String(layer || '').trim();
+  if (!s) return false;
+  if (/cơ cấu phân lô|phan ô|phân ô|mốc giới|moc gioi/i.test(s)) return true;
+  if (/^quy hoạch chi tiết tỷ lệ/i.test(s)) return true;
+  return false;
 }
 
 function countHtGeo(slug) {
@@ -1171,16 +1181,33 @@ function qhctCatalog() {
   return out.sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
+function dropNonLandParcels(parcels) {
+  const kept = [];
+  let dropped = 0;
+  (parcels || []).forEach((p) => {
+    if (isNonLandLayer(p && p.layer)) dropped += 1;
+    else kept.push(p);
+  });
+  return { parcels: kept, droppedNonLand: dropped };
+}
+
 async function parcelsForQhct(job) {
-  const local = localQhctParcels(job.slug);
-  if (local) return local;
-  try {
-    return await gcsParcels(job.slug, QHCT_BACKUP);
-  } catch (err) {
-    const geo = geoParcels(job.slug);
-    if (geo) return geo;
-    throw err;
+  let loaded = localQhctParcels(job.slug);
+  if (!loaded) {
+    try {
+      loaded = await gcsParcels(job.slug, QHCT_BACKUP);
+    } catch (err) {
+      const geo = geoParcels(job.slug);
+      if (geo) loaded = geo;
+      else throw err;
+    }
   }
+  const cleaned = dropNonLandParcels(loaded.parcels);
+  return {
+    ...loaded,
+    parcels: cleaned.parcels,
+    droppedNonLand: cleaned.droppedNonLand
+  };
 }
 
 async function buildQhct(args) {

@@ -1,0 +1,266 @@
+// Rà màu TT16 mọi đồ án QHCT 1/500: nguồn GeoJSON vs thuộc tính tile.
+// Chỉ thống kê (không in geometry). Exit 1 nếu --ci và bất kỳ đồ án >2% lô mất màu.
+//   node scripts/audit-qhct-land-colors.mjs
+//   node scripts/audit-qhct-land-colors.mjs --ci
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { PMTiles } from 'pmtiles';
+import { landPatternKey } from '../public/js/tt16Symbols.js';
+import { parcelsFromCollection } from '../public/js/linkedLots.js';
+import { QHCT_TILE_INDEX } from '../public/js/qhctTileIndex.js';
+
+const require = createRequire(import.meta.url);
+const vtMod = require('@mapbox/vector-tile');
+const VectorTile = vtMod.VectorTile || vtMod.default?.VectorTile;
+const pbfMod = require('pbf');
+const Pbf = pbfMod.default || pbfMod;
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TILE_DIR = path.join(repo, 'public/data/qhct-tiles');
+const DETAIL_Z = 13;
+const CI = process.argv.includes('--ci');
+const LIMIT_PCT = 2;
+const LAYER = 'lots';
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function lat2y(lat, n) {
+  const r = (lat * Math.PI) / 180;
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
+}
+
+function hasColor(layer, name, tone) {
+  if (landPatternKey(layer, name)) return true;
+  return HEX.test(String(tone || '').trim());
+}
+
+function bump(map, key, n = 1) {
+  const k = String(key || '(trống)');
+  map.set(k, (map.get(k) || 0) + n);
+}
+
+function topEntries(map, limit = 12) {
+  return [...map.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'))
+    .slice(0, limit)
+    .map(([value, count]) => ({ value, count }));
+}
+
+function sourceFiles(slug) {
+  const files = [];
+  const roots = [
+    path.join(repo, 'data/qhct-src', slug, 'su-dung-dat.json'),
+    path.join(repo, 'public/data/chuyen-nganh', slug, 'sdd'),
+    path.join(repo, 'data/chuyen-nganh', slug, 'sdd')
+  ];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    const st = fs.statSync(root);
+    if (st.isFile()) {
+      files.push(root);
+      break;
+    }
+    const walk = (dir) => {
+      for (const name of fs.readdirSync(dir)) {
+        const file = path.join(dir, name);
+        const s = fs.statSync(file);
+        if (s.isDirectory()) {
+          if (/hien-trang/i.test(name)) continue;
+          walk(file);
+          continue;
+        }
+        if (/hien-trang|co-cau-phan-lo|phan-lo/i.test(file)) continue;
+        if (/su-dung-dat.*\.geojson$|chuc-nang-su-dung-dat.*\.geojson$/i.test(name)) files.push(file);
+      }
+    };
+    walk(root);
+    if (files.length) break;
+  }
+  return files;
+}
+
+function isNonLandLayer(layer) {
+  const s = String(layer || '').trim();
+  if (!s) return false;
+  if (/cơ cấu phân lô|phan ô|phân ô|mốc giới|moc gioi/i.test(s)) return true;
+  if (/^quy hoạch chi tiết tỷ lệ/i.test(s)) return true;
+  return false;
+}
+
+function auditSource(slug) {
+  const files = sourceFiles(slug);
+  if (!files.length) return { ok: false, reason: 'thieu-nguon', lots: 0, miss: 0, pct: 0, bad: [] };
+  const bad = new Map();
+  let lots = 0;
+  let miss = 0;
+  for (const file of files) {
+    let doc;
+    try {
+      doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      continue;
+    }
+    let parcels = [];
+    if (Array.isArray(doc.parcels)) {
+      parcels = doc.parcels.filter((p) => p && p.phase !== 'HT');
+    } else {
+      parcels = parcelsFromCollection(doc, 'QH');
+    }
+    for (const p of parcels) {
+      const layer = String(p.layer || '');
+      if (isNonLandLayer(layer)) continue;
+      lots += 1;
+      const name = String(p.name || p.lotCode || '');
+      const tone = String(p.tone || '');
+      if (!hasColor(layer, name, tone)) {
+        miss += 1;
+        bump(bad, layer || '(trống)');
+      }
+    }
+  }
+  return {
+    ok: true,
+    files: files.length,
+    lots,
+    miss,
+    pct: lots ? Math.round((10000 * miss) / lots) / 100 : 0,
+    bad: topEntries(bad)
+  };
+}
+
+async function openArchive(file) {
+  const fd = fs.openSync(file, 'r');
+  const archive = new PMTiles({
+    getKey: () => file,
+    getBytes: async (offset, length) => {
+      const buf = Buffer.alloc(length);
+      fs.readSync(fd, buf, 0, length, offset);
+      return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + length) };
+    }
+  });
+  return { fd, archive };
+}
+
+async function auditTile(slug) {
+  const file = path.join(TILE_DIR, `${slug}.pmtiles`);
+  if (!fs.existsSync(file)) return { ok: false, reason: 'thieu-tile', lots: 0, miss: 0, pct: 0, bad: [] };
+  const { fd, archive } = await openArchive(file);
+  try {
+    const header = await archive.getHeader();
+    const z = Math.max(DETAIL_Z, header.minZoom || DETAIL_Z);
+    const n = 2 ** z;
+    const x0 = Math.floor(((header.minLon + 180) / 360) * n);
+    const x1 = Math.floor(((header.maxLon + 180) / 360) * n);
+    const y0 = lat2y(header.maxLat, n);
+    const y1 = lat2y(header.minLat, n);
+    const byId = new Map();
+    for (let x = x0; x <= x1; x += 1) {
+      for (let y = y0; y <= y1; y += 1) {
+        const tile = await archive.getZxy(z, x, y);
+        if (!tile?.data) continue;
+        const layer = new VectorTile(new Pbf(new Uint8Array(tile.data))).layers[LAYER];
+        if (!layer) continue;
+        for (let i = 0; i < layer.length; i += 1) {
+          const p = layer.feature(i).properties || {};
+          const id = String(p.i || `${p.l}\0${p.n}\0${x}\0${y}\0${i}`);
+          if (byId.has(id)) continue;
+          byId.set(id, {
+            l: String(p.l || ''),
+            n: String(p.n || ''),
+            c: String(p.c || '')
+          });
+        }
+      }
+    }
+    const bad = new Map();
+    let miss = 0;
+    let lots = 0;
+    for (const row of byId.values()) {
+      if (isNonLandLayer(row.l)) continue;
+      lots += 1;
+      if (!hasColor(row.l, row.n, row.c)) {
+        miss += 1;
+        bump(bad, row.l || '(trống)');
+      }
+    }
+    return {
+      ok: true,
+      lots,
+      miss,
+      pct: lots ? Math.round((10000 * miss) / lots) / 100 : 0,
+      bad: topEntries(bad),
+      z
+    };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function stageOf(src, tile) {
+  if (!src.ok && !tile.ok) return 'thieu-du-lieu';
+  if (!src.ok) return 'thieu-nguon';
+  if (!tile.ok) return 'thieu-tile';
+  if (src.pct > LIMIT_PCT && tile.pct > LIMIT_PCT) return 'nguon';
+  if (src.pct <= LIMIT_PCT && tile.pct > LIMIT_PCT) return 'build-hoac-ve';
+  if (src.pct > LIMIT_PCT && tile.pct <= LIMIT_PCT) return 've-ok-nguon-kem';
+  return 'ok';
+}
+
+const rows = [];
+for (const scheme of QHCT_TILE_INDEX) {
+  const src = auditSource(scheme.slug);
+  const tile = await auditTile(scheme.slug);
+  rows.push({
+    slug: scheme.slug,
+    name: scheme.name,
+    srcLots: src.lots,
+    srcMiss: src.miss,
+    srcPct: src.pct,
+    srcBad: src.bad,
+    tileLots: tile.lots,
+    tileMiss: tile.miss,
+    tilePct: tile.pct,
+    tileBad: tile.bad,
+    stage: stageOf(src, tile)
+  });
+}
+
+rows.sort((a, b) => b.tilePct - a.tilePct || b.srcPct - a.srcPct || a.slug.localeCompare(b.slug));
+
+const summary = {
+  schemes: rows.length,
+  limitPct: LIMIT_PCT,
+  fail: rows.filter((r) => r.tilePct > LIMIT_PCT || r.srcPct > LIMIT_PCT),
+  rows
+};
+
+const outDir = path.join(repo, 'artifacts');
+fs.mkdirSync(outDir, { recursive: true });
+const outFile = path.join(outDir, 'qhct-land-color-audit.json');
+fs.writeFileSync(outFile, JSON.stringify(summary, null, 2));
+
+const lines = rows.map((r) => (
+  `${String(r.tilePct).padStart(6)}% tile | ${String(r.srcPct).padStart(6)}% src | `
+  + `tile ${String(r.tileMiss).padStart(4)}/${String(r.tileLots).padStart(4)} | `
+  + `src ${String(r.srcMiss).padStart(4)}/${String(r.srcLots).padStart(4)} | `
+  + `${r.stage.padEnd(16)} | ${r.slug}`
+));
+console.log(lines.join('\n'));
+console.log(`\nFail (>${LIMIT_PCT}%): ${summary.fail.length}/${rows.length}`);
+for (const r of summary.fail) {
+  const bad = (r.tileBad.length ? r.tileBad : r.srcBad)
+    .slice(0, 5)
+    .map((x) => `${x.value}×${x.count}`)
+    .join('; ');
+  console.log(`- ${r.slug}: tile ${r.tilePct}% / src ${r.srcPct}% · ${bad || '(không có nhãn)'}`);
+}
+console.log(`Wrote ${path.relative(repo, outFile)}`);
+
+if (CI) {
+  const over = rows.filter((r) => r.tilePct > LIMIT_PCT);
+  if (over.length) {
+    console.error(`CI: ${over.length} đồ án QHCT 1/500 vượt ${LIMIT_PCT}% lô mất màu`);
+    process.exit(1);
+  }
+}

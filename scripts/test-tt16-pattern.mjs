@@ -29,4 +29,21 @@ assert.equal(landPatternKey('C-HTDT'), 'C-HTDT');
 assert.equal(landPatternKey('Đất hạ tầng kỹ thuật khác cấp đô thị'), 'C-HTDT');
 assert.equal(landPatternKey('Đất dự trữ phát triển'), 'DCS');
 
+// QHCT 1/500: nhãn gisHue ngoài TT16 (Rú Chá, nghĩa trang, kho bãi…)
+assert.equal(landPatternKey('Đất trồng thuần cây giá(cây chá)'), 'RSX');
+assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác'), 'RSX');
+assert.equal(landPatternKey('Rừng ngập mặn'), 'RPH');
+assert.equal(landPatternKey('Đất mặt nước trong rừng ngập mặn'), 'HO');
+assert.equal(landPatternKey('Đất đường giao thông trong rừng ngập mặn'), 'GT');
+assert.equal(landPatternKey('Đất kho tàng bến bãi'), 'SX-CN');
+assert.equal(landPatternKey('Đất sân bãi'), 'SX-CN');
+assert.equal(landPatternKey('Đất khác'), 'DCS');
+assert.equal(landPatternKey('Đất quy hoạch'), 'DCS');
+assert.equal(landPatternKey('Nhà tang lễ'), 'NTR');
+assert.equal(landPatternKey('Nhà hỏa táng'), 'NTR');
+assert.equal(landPatternKey('Đất khu quản lý'), 'CQ');
+assert.equal(landPatternKey('đất công trình sự nghiệp'), 'CQ');
+assert.equal(landPatternKey('Công trình xây dựng ngầm'), 'HTK');
+assert.equal(landPatternKey('Quảng trường và tượng đài'), '8-VH');
+
 console.log('test-tt16-pattern: ok');
