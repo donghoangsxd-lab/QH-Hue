@@ -1,5 +1,5 @@
 // Nhập QHCT 1/500 từ .cache/gishue/<mapid>/ — không tải lại gisHue.
-// Chỉ lớp quy hoạch sử dụng đất (chức năng / cơ cấu phân lô) + ranh vùng; loại hiện trạng SDĐ.
+// QH: ưu tiên chức năng sử dụng đất (không trộn HT vào tile QH). HT SDĐ → nhóm Bản đồ hiện trạng (hien-trang).
 //   node scripts/import-qhct-from-cache.mjs --mapid 20600 [--mapid …] [--cache-dir <path>] [--dry-run] [--no-gcs]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -24,6 +24,7 @@ const { CANBO_UNITS } = await import('../public/js/canBoUnits.js');
 /** Tên dự phòng khi ranh thiếu tendoan (khớp bbox / tên đã có trên GCS nếu có). */
 const NAME_FALLBACK = {
   20645: 'QHCT Khu đô thị mới An Cựu',
+  20701: 'QHCT Khu du lịch sinh thái Bãi Chuối',
   20720: 'QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền',
   20723: 'QHCT Khu đô thị thị trấn Phong Điền',
   22891: 'QHCT Điều chỉnh cục bộ khu văn hóa thể thao huyện Phong Điền',
@@ -32,7 +33,8 @@ const NAME_FALLBACK = {
 
 /** Slug đã có trên GCS/repo — cập nhật, không nhân đôi. */
 const SLUG_BY_MAPID = {
-  20645: 'qhct-khu-do-thi-moi-an-cuu-ed8ebfb2'
+  20645: 'qhct-khu-do-thi-moi-an-cuu-ed8ebfb2',
+  20701: 'qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e'
 };
 
 function strip(s) {
@@ -143,12 +145,11 @@ function pickSddFile(files) {
   const qh = files.filter(isSddQhBang);
   if (!qh.length) return null;
   const cocau = qh.filter(isCocauBang);
-  const chuc = qh.filter((f) => !isCocauBang(f));
-  if (cocau.length && chuc.length) {
-    // Cơ cấu phân lô thường chi tiết hơn chức năng — ưu tiên khi có.
-    return cocau[0];
-  }
-  return cocau[0] || chuc[0] || qh[0];
+  const chuc = qh.filter((f) => !isCocauBang(f) && /chuc[\s_-]*nang[\s_-]*su[\s_-]*dung[\s_-]*dat/.test(strip(f)));
+  // Ưu tiên chức năng SĐĐ (tô màu / chú giải). Cơ cấu phân lô chỉ khi không có chức năng
+  // (vd. NOXH 20727: cocau 4k lô mã OXH → một ô tile z14, tô gần như trống).
+  if (chuc.length) return chuc[0];
+  return cocau[0] || qh[0];
 }
 
 function walkParsed(parsed, fn) {
@@ -284,17 +285,18 @@ function parcelsFromFeatures(features, phase) {
     const area = featureArea(f);
     if (!(area > 0)) return;
     n += 1;
-    const layer = lotLayer(f.properties, 'Đất quy hoạch');
+    const layer = lotLayer(f.properties, phase === 'HT' ? 'Đất hiện trạng' : 'Đất quy hoạch');
     const code = attr(f.properties, 'kyhieulodat') || attr(f.properties, 'kyhieukhuquyhoach');
     const dens = Number(attr(f.properties, 'matdoxaydung'));
     const floors = Number(attr(f.properties, 'tangcao'));
     const far = Number(attr(f.properties, 'hesosudungdat'));
+    // Tên hiển thị / màu: ưu tiên chức năng SĐĐ (layer), ký hiệu lô chỉ lưu lotCode.
     const parcel = {
       kind: 'DXF',
       id: `DXF-${n < 1000 ? String(n).padStart(3, '0') : String(n)}`,
       phase,
       layer,
-      name: code || layer,
+      name: layer,
       lotCode: code || '',
       area: Math.round(area * 10) / 10,
       geometry: f.geometry
@@ -457,13 +459,16 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
 
   const sddDoc = readJson(path.join(dir, sddFile));
   const ranhDoc = readJson(path.join(dir, ranhFile));
-  const htDropped = htFiles.map((f) => {
-    const doc = readJson(path.join(dir, f));
+  const htFile = htFiles[0] || null;
+  const htDoc = htFile ? readJson(path.join(dir, htFile)) : null;
+  const htListed = htFiles.map((f) => {
+    const doc = f === htFile ? htDoc : readJson(path.join(dir, f));
     return { file: f, n: Number(doc.total) || (doc.rows || []).length };
   });
 
   const ranhMade = featuresFrom(ranhDoc.rows || []);
   const sddMade = featuresFrom(sddDoc.rows || []);
+  const htMade = htDoc ? featuresFrom(htDoc.rows || []) : { features: [], invalid: 0 };
   const boundary = schemeBoundaryOf(ranhMade.features) || combinePolygons(ranhMade.features);
   if (!boundary) throw new Error(`mapid ${mapid}: không khép được ranh`);
 
@@ -473,6 +478,13 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     const cut = clipSchemeLots(sddFeatures, boundary);
     sddFeatures = cut.features;
     clip = cut.counts || clip;
+  }
+  let htFeatures = htMade.features;
+  let htClip = { bo: 0, cat: 0, giu: htFeatures.length };
+  if (htFeatures.length && boundary) {
+    const cutHt = clipSchemeLots(htFeatures, boundary);
+    htFeatures = cutHt.features;
+    htClip = cutHt.counts || htClip;
   }
 
   const meta = (ranhDoc.rows && ranhDoc.rows[0]) || {};
@@ -490,6 +502,7 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const authority = attr(meta, 'coquanquyetdinh');
   const area = wardOf(boundary);
   const parcels = parcelsFromFeatures(sddFeatures, 'QH');
+  const htParcels = parcelsFromFeatures(htFeatures, 'HT');
   const layerLabel = isCocauBang(sddFile) ? 'Cơ cấu phân lô' : 'Chức năng sử dụng đất';
 
   const summary = {
@@ -498,9 +511,11 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     sddFile,
     layerLabel,
     nQh: parcels.length,
+    nHt: htParcels.length,
     nRaw: sddMade.features.length,
     clip,
-    droppedHt: htDropped,
+    htFile,
+    htListed,
     ranhFile,
     scale,
     decision,
@@ -513,9 +528,12 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     lopLay: layerLabel,
     fileLay: sddFile,
     soLoQh: parcels.length,
-    lopHtLoai: htDropped.map((x) => `${x.file}(${x.n})`),
+    soLoHt: htParcels.length,
+    lopHtNhap: htFile ? `${htFile}(${htParcels.length})` : null,
+    lopHtKhac: htListed.filter((x) => x.file !== htFile).map((x) => `${x.file}(${x.n})`),
     ranh: ranhFile,
-    clip
+    clip,
+    htClip
   }));
 
   if (dry) return { ...summary, slug: null, dry: true };
@@ -551,13 +569,18 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const existing = (schemes.schemes || []).find((row) => row.slug === slugName || Number(row.mapid) === Number(mapid));
   if (existing) {
     Object.assign(existing, schemeRow, {
-      slug: existing.slug,
+      slug: existing.slug || slugName,
       parent: existing.parent || null,
       overrides: existing.overrides || []
     });
   } else {
     schemes.schemes.push(schemeRow);
   }
+  // Mỗi mapid chỉ một dòng catalog
+  schemes.schemes = (schemes.schemes || []).filter((row) => {
+    if (Number(row.mapid) !== Number(mapid)) return true;
+    return row.slug === (existing?.slug || slugName);
+  });
 
   // Ghi geojson ranh + SDD (QH only) vào data/chuyen-nganh
   const sddFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'quy-hoach');
@@ -573,6 +596,7 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const ranhBytes = Buffer.byteLength(ranhBody);
 
   const writeGeo = (folder, stem, body, features, kind) => {
+    const status = /hien-trang/i.test(folder) ? 'hien-trang' : 'quy-hoach';
     const work = Buffer.byteLength(body) > MB5
       ? path.join(repo, '.cache', 'gishue', 'out', String(mapid), stem)
       : folder;
@@ -591,7 +615,7 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     }
     return {
       local: path.join(work, `${stem}.geojson`),
-      rel: path.posix.join('data/chuyen-nganh', slugName, 'sdd', 'quy-hoach', `${stem}.geojson`),
+      rel: path.posix.join('data/chuyen-nganh', slugName, 'sdd', status, `${stem}.geojson`),
       heavy: Buffer.byteLength(body) > MB5,
       bytes: Buffer.byteLength(body)
     };
@@ -600,7 +624,16 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const sddWritten = writeGeo(sddFolder, sddStem, sddBody, sddFeatures, 'polygon');
   const ranhWritten = writeGeo(ranhFolder, ranhStem, ranhBody, ranhMade.features, 'polygon');
 
-  // Pack lô kiểu projects/ — nguồn build PMTiles
+  let htWritten = null;
+  if (htFeatures.length) {
+    const htFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'hien-trang');
+    fs.mkdirSync(htFolder, { recursive: true });
+    const htStem = 'hien-trang-su-dung-dat';
+    const htBody = JSON.stringify({ type: 'FeatureCollection', features: htFeatures });
+    htWritten = writeGeo(htFolder, htStem, htBody, htFeatures, 'polygon');
+  }
+
+  // Pack lô kiểu projects/ — nguồn build PMTiles (chỉ QH). HT riêng, không vào tile.
   const packDir = path.join(repo, 'data', 'qhct-src', slugName);
   fs.mkdirSync(packDir, { recursive: true });
   const savedAt = Date.now();
@@ -622,6 +655,17 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     boundary,
     boundarySource: 'gis'
   }));
+  const htDocOut = {
+    v: 2,
+    role: 'hien-trang',
+    tenQH: name,
+    slug: slugName,
+    saved: savedAt,
+    parcels: htParcels
+  };
+  if (htParcels.length) {
+    fs.writeFileSync(path.join(packDir, 'hien-trang.json'), JSON.stringify(htDocOut));
+  }
 
   const sddPath = sddWritten.heavy
     ? `projects/${slugName}/su-dung-dat.json`
@@ -655,10 +699,29 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
       bbox: bboxOfFeatures(ranhMade.features)
     }
   ];
+  if (htWritten && htFeatures.length) {
+    const htPath = htWritten.heavy
+      ? `projects/${slugName}/hien-trang.json`
+      : htWritten.rel;
+    entries.push({
+      sector: 'sdd',
+      scale,
+      status: 'hien-trang',
+      scheme: slugName,
+      level: 'QHCT',
+      name: 'Hiện trạng sử dụng đất',
+      geomType: 'Polygon',
+      featureCount: htFeatures.length,
+      fields: fieldOrder(htFeatures),
+      file: htPath,
+      bbox: bboxOfFeatures(htFeatures),
+      ref: htPath.startsWith('projects/') ? htPath : undefined
+    });
+  }
   index.layers = (index.layers || []).filter((row) => row.scheme !== slugName).concat(entries);
   index.gaps = (index.gaps || []).filter((row) => row.scheme !== slugName);
 
-  // su-dung-dat-index: chỉ QH
+  // su-dung-dat-index: QH (+ HT riêng, không vào PMTiles)
   landIndex.layers = (landIndex.layers || []).filter((row) => row.scheme !== slugName);
   landIndex.layers.push({
     scheme: slugName,
@@ -670,6 +733,18 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     lands: parcels.length,
     source: 'qhct-cache'
   });
+  if (htParcels.length) {
+    landIndex.layers.push({
+      scheme: slugName,
+      name: 'Hiện trạng sử dụng đất',
+      mapid,
+      layer: 'hien-trang',
+      role: 'hien-trang',
+      path: `projects/${slugName}/hien-trang.json`,
+      lands: htParcels.length,
+      source: 'qhct-cache'
+    });
+  }
   landIndex.count = landIndex.layers.length;
   landIndex.built = new Date().toISOString().slice(0, 10);
 
@@ -728,7 +803,9 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
       await gcs.putJson(`projects/${slugName}/ranh-gioi.json`, JSON.stringify({
         v: 2, role: 'ranh-gioi', tenQH: name, slug: slugName, saved: savedAt, boundary, boundarySource: 'gis'
       }));
-      // Không upload hien-trang — chỉ QH.
+      if (htParcels.length) {
+        await gcs.putJson(`projects/${slugName}/hien-trang.json`, JSON.stringify(htDocOut));
+      }
       const cur = await gcs.readJson('projects/index.json');
       if (!cur || !cur.data || !Array.isArray(cur.data.projects)) throw new Error('projects/index.json lỗi');
       const projects = cur.data.projects;
@@ -743,7 +820,7 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
         mapid,
         wards: area && area.code ? [`${area.type}:${area.code}`] : [],
         infra: 0,
-        lands: parcels.length,
+        lands: parcels.length + htParcels.length,
         time: decisionDate || '',
         boundary,
         boundarySource: 'gis',
@@ -754,9 +831,16 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
         saved: savedAt,
         deleted: false
       };
-      const i = projects.findIndex((p) => p && (p.slug === slugName || strip(p.tenQH) === strip(name)));
-      if (i >= 0) projects[i] = { ...projects[i], ...entry };
+      const i = projects.findIndex((p) => p && (p.slug === slugName || Number(p.mapid) === Number(mapid) || strip(p.tenQH) === strip(name)));
+      if (i >= 0) projects[i] = { ...projects[i], ...entry, slug: projects[i].slug || slugName };
       else projects.push(entry);
+      // Một mapid → một dòng
+      for (let j = projects.length - 1; j >= 0; j -= 1) {
+        if (j === i || j === projects.findIndex((p) => p && p.slug === entry.slug)) continue;
+        if (projects[j] && Number(projects[j].mapid) === Number(mapid) && projects[j].slug !== entry.slug) {
+          projects.splice(j, 1);
+        }
+      }
       await gcs.putJson('projects/index.json', JSON.stringify({ ...cur.data, v: 1, saved: savedAt, projects }), cur.generation);
       try {
         await gcs.patchCacheControl('projects/index.json', 'public, max-age=3600');
@@ -770,7 +854,12 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   return {
     ...summary,
     slug: slugName,
-    bytes: { sdd: sddBytes, ranh: ranhBytes, pack: Buffer.byteLength(JSON.stringify(qhDoc)) },
+    bytes: {
+      sdd: sddBytes,
+      ranh: ranhBytes,
+      pack: Buffer.byteLength(JSON.stringify(qhDoc)),
+      ht: htParcels.length ? Buffer.byteLength(JSON.stringify(htDocOut)) : 0
+    },
     gcsOk
   };
 }
@@ -796,7 +885,9 @@ async function main() {
     slug: r.slug,
     name: r.name,
     nQh: r.nQh,
-    droppedHt: (r.droppedHt || []).map((x) => x.file),
+    nHt: r.nHt,
+    lopLay: r.layerLabel,
+    htFile: r.htFile || null,
     gcsOk: r.gcsOk
   })) }, null, 2));
   if (failed) process.exit(1);

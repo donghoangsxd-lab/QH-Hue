@@ -14,10 +14,9 @@ const SHOT_DIR = fs.existsSync('/opt/cursor/artifacts')
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const TARGETS = [
-  { slug: 'qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718', tag: 'new-ha-cang', z: 15 },
-  { slug: 'qhct-khu-do-thi-moi-an-cuu-ed8ebfb2', tag: 'new-an-cuu', z: 16 },
-  { slug: 'qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4', tag: 'new-noxh', z: 14 },
-  { slug: 'qhct-khu-nha-o-an-dong-e03fe6e1', tag: 'old-an-dong', z: 15 }
+  { slug: 'qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4', tag: 'new-noxh', z: 15 },
+  { slug: 'qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53', tag: 'new-noxh-dc', z: 15 },
+  { slug: 'qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718', tag: 'new-ha-cang', z: 15 }
 ];
 
 const TYPES = {
@@ -160,11 +159,13 @@ try {
       if (z) map.setZoom(z, { animate: false });
       refreshQhpkTiles();
     }, { name: row.name, bbox: row.bbox, z: t.z });
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(3500);
     const out = path.join(SHOT_DIR, `qhct-${t.tag}.png`);
     await page.screenshot({ path: out, fullPage: false });
+    const local = path.join(root, 'artifacts', `qhct-${t.tag}.png`);
+    try { fs.copyFileSync(out, local); } catch { /* ignore */ }
     shots.push(out);
-    console.log(JSON.stringify({ shot: out, slug: t.slug, name: row.name }));
+    console.log(JSON.stringify({ shot: out, local, slug: t.slug, name: row.name }));
   }
 } finally {
   await browser.close();

@@ -584,8 +584,8 @@ async function fetchEntry(entry, opts = {}) {
   const tiledQhct = qhctTilesOn() && isQhctTileFile(entry.tenQH);
   if (!opts.force && (tiledQhc || tiledQhpk || tiledQhct)) {
     const cur = cache.get(entry.tenQH);
-    // QHC tile: vẫn nạp HT GeoJSON khi lớp hiện trạng đang bật (không gộp vào PMTiles QH).
-    if (tiledQhc && wantsHtLots(entry.tenQH)) {
+    // Tile chỉ tô QH. Hiện trạng vẫn GeoJSON khi lớp HT đang bật (QHC / QHCT / QHPK).
+    if ((tiledQhc || tiledQhct || tiledQhpk) && wantsHtLots(entry.tenQH)) {
       if (cur && !cur.deferred && cur.htLoaded) return cur;
       const ht = await loadHtParcels(entry);
       const row = {

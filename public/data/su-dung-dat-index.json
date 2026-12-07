@@ -1,7 +1,7 @@
 {
   "v": 1,
   "built": "2026-12-07",
-  "count": 116,
+  "count": 119,
   "note": "95 lớp có dữ liệu sử dụng đất. Kỳ vọng khoảng 117 không khớp: projects/index.json có 136 mục, 40 đã xóa, 96 còn lại; 93 đồ án có file projects/<slug>/su-dung-dat.json (lands > 0) và 3 mục sheetOnly không có lô (hai đồ án mapid 21817 và QHC Khu công nghiệp Phong Điền). Cộng 2 lớp tĩnh mapid 21817 (qhc-hue-2045, qhc-trung-tam) thành 95. 91 file hien-trang.json trên bucket đều parcels rỗng nên không tính. cad_parcels.json không còn lô DXF (6675 INFRA và 93 khung PROJECT).",
   "aliases": [
     {
@@ -168,86 +168,6 @@
       "role": "quy-hoach",
       "path": "projects/qhct-lang-co-va-lang-chai-87aa3c2b/su-dung-dat.json",
       "lands": 310,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-don-sam-fef2d27c",
-      "name": "QHCT Độn Sầm",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-don-sam-fef2d27c/su-dung-dat.json",
-      "lands": 96,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-do-thi-moi-dong-nam-thuy-an-b2359b2d",
-      "name": "QHCT Khu đô thị mới Đông Nam Thủy An",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-do-thi-moi-dong-nam-thuy-an-b2359b2d/su-dung-dat.json",
-      "lands": 54,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-do-thi-phu-my-an-3e4a832c",
-      "name": "QHCT Khu đô thị Phú Mỹ An",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-do-thi-phu-my-an-3e4a832c/su-dung-dat.json",
-      "lands": 88,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-do-thi-sinh-thai-thuy-thanh-00b303df",
-      "name": "QHCT Khu đô thị sinh thái Thủy Thanh",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-do-thi-sinh-thai-thuy-thanh-00b303df/su-dung-dat.json",
-      "lands": 169,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-tai-dinh-cu-tdc2-khu-a-an-van-duong-b6cab766",
-      "name": "QHCT Khu tái định cư TDC2 khu A An Vân Dương",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-tai-dinh-cu-tdc2-khu-a-an-van-duong-b6cab766/su-dung-dat.json",
-      "lands": 46,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-khu-tai-dinh-cu-thuy-duong-gd3-ff9ee965",
-      "name": "QHCT Khu tái định cư Thủy Dương GĐ3",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-tai-dinh-cu-thuy-duong-gd3-ff9ee965/su-dung-dat.json",
-      "lands": 40,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-quang-truong-ven-song-pho-co-bao-vinh-0b1f45ea",
-      "name": "QHCT Quảng trường ven sông phố cổ Bao Vinh",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-quang-truong-ven-song-pho-co-bao-vinh-0b1f45ea/su-dung-dat.json",
-      "lands": 71,
-      "source": "projects"
-    },
-    {
-      "scheme": "qhct-tt-dao-tao-can-bo-vietinbank-tai-hue-6f6e821e",
-      "name": "QHCT TT đào tạo cán bộ VietinBank tại Huế",
-      "mapid": null,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-tt-dao-tao-can-bo-vietinbank-tai-hue-6f6e821e/su-dung-dat.json",
-      "lands": 34,
       "source": "projects"
     },
     {
@@ -1051,6 +971,16 @@
       "source": "qhct-cache"
     },
     {
+      "scheme": "qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20639,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c/hien-trang.json",
+      "lands": 15,
+      "source": "qhct-cache"
+    },
+    {
       "scheme": "qhct-khu-tai-dinh-cu-tdc2-thuoc-khu-a-do-thi-moi-an-van-duon-eae6b3af",
       "name": "QHCT Khu tái định cư TDC2 thuộc khu A- Đô thị mới An Vân Dương",
       "mapid": 20641,
@@ -1081,6 +1011,26 @@
       "source": "qhct-cache"
     },
     {
+      "scheme": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+      "name": "QHCT Khu du lịch sinh thái Bãi Chuối",
+      "mapid": 20701,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e/su-dung-dat.json",
+      "lands": 412,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20701,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e/hien-trang.json",
+      "lands": 18,
+      "source": "qhct-cache"
+    },
+    {
       "scheme": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
       "name": "QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền",
       "mapid": 20720,
@@ -1088,6 +1038,16 @@
       "role": "quy-hoach",
       "path": "projects/qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19/su-dung-dat.json",
       "lands": 619,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20720,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19/hien-trang.json",
+      "lands": 349,
       "source": "qhct-cache"
     },
     {
@@ -1101,13 +1061,33 @@
       "source": "qhct-cache"
     },
     {
+      "scheme": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20723,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a/hien-trang.json",
+      "lands": 15,
+      "source": "qhct-cache"
+    },
+    {
       "scheme": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
       "name": "QHCT Điểm thương mại dịch vụ khu vực nước nóng Thanh Tân",
       "mapid": 20724,
       "layer": "su-dung-dat",
       "role": "quy-hoach",
       "path": "projects/qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa/su-dung-dat.json",
-      "lands": 33,
+      "lands": 22,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20724,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa/hien-trang.json",
+      "lands": 24,
       "source": "qhct-cache"
     },
     {
@@ -1117,7 +1097,7 @@
       "layer": "su-dung-dat",
       "role": "quy-hoach",
       "path": "projects/qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4/su-dung-dat.json",
-      "lands": 4084,
+      "lands": 202,
       "source": "qhct-cache"
     },
     {
@@ -1127,7 +1107,17 @@
       "layer": "su-dung-dat",
       "role": "quy-hoach",
       "path": "projects/qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718/su-dung-dat.json",
-      "lands": 762,
+      "lands": 82,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22858,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718/hien-trang.json",
+      "lands": 218,
       "source": "qhct-cache"
     },
     {
@@ -1147,7 +1137,17 @@
       "layer": "su-dung-dat",
       "role": "quy-hoach",
       "path": "projects/qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53/su-dung-dat.json",
-      "lands": 1785,
+      "lands": 134,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22893,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53/hien-trang.json",
+      "lands": 16,
       "source": "qhct-cache"
     },
     {
@@ -1161,6 +1161,16 @@
       "source": "qhct-cache"
     },
     {
+      "scheme": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22894,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597/hien-trang.json",
+      "lands": 125,
+      "source": "qhct-cache"
+    },
+    {
       "scheme": "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19",
       "name": "QHCT Quảng trường ven sông tại phố cổ Bao Vinh, phường Hương Vinh và phường Thuận Lộc",
       "mapid": 22916,
@@ -1171,12 +1181,32 @@
       "source": "qhct-cache"
     },
     {
+      "scheme": "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22916,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19/hien-trang.json",
+      "lands": 63,
+      "source": "qhct-cache"
+    },
+    {
       "scheme": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
       "name": "QHCT Dự án Trung tâm Thương mại dịch vụ tại phường Tứ Hạ",
       "mapid": 22918,
       "layer": "su-dung-dat",
       "role": "quy-hoach",
       "path": "projects/qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a/su-dung-dat.json",
+      "lands": 7,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22918,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a/hien-trang.json",
       "lands": 7,
       "source": "qhct-cache"
     }

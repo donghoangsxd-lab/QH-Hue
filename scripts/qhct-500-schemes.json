@@ -393,5 +393,21 @@
     "decision": "276/QĐ-UBND",
     "decisionDate": "2025-07-03",
     "authority": "UBND Thị xã Hương Trà"
+  },
+  {
+    "slug": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+    "name": "QHCT Khu du lịch sinh thái Bãi Chuối",
+    "level": "QHCT",
+    "mapid": 20701,
+    "scale": 2000,
+    "parent": null,
+    "overrides": [],
+    "overrideArea": "ranh QHCT",
+    "priority": 3,
+    "gcs": "lots",
+    "fresh": true,
+    "decision": "2330/QĐ-UBND",
+    "decisionDate": "2021-20-09",
+    "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế"
   }
 ]

@@ -1409,7 +1409,10 @@
       "taskDecisionDate": "2020-13-04",
       "decision": "2330/QĐ-UBND",
       "decisionDate": "2021-20-09",
-      "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế"
+      "authority": "Sở Xây dựng tỉnh Thừa Thiên Huế",
+      "overrideArea": "ranh QHCT",
+      "gcs": "lots",
+      "fresh": true
     },
     {
       "slug": "qhpk-khu-vuc-phia-bac-truc-trung-tam-lang-co-den-khu-vuc-nui-0eb3a44c",

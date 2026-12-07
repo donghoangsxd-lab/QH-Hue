@@ -1100,15 +1100,23 @@ async function buildQhc(args) {
 }
 
 function writeQhctIndex(ok, failed) {
+  // Chỉ giữ slug có trong catalog lần build này — bỏ tile mồ côi / slug trùng mapid cũ.
+  const keep = new Set((ok || []).map((r) => r.slug).filter(Boolean));
   const by = new Map();
-  readNamedIndex(QHCT_INDEX_JS, 'QHCT_TILE_INDEX').forEach((row) => {
-    if (row && row.slug) by.set(row.slug, row);
-  });
-  (failed || []).forEach((slug) => by.delete(slug));
   ok.forEach((r) => {
     const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
     by.set(r.slug, { slug: r.slug, name: r.name, bbox, root: 'qhct-tiles' });
   });
+  (failed || []).forEach((slug) => by.delete(slug));
+  // Xóa file tile không còn trong index
+  if (fs.existsSync(QHCT_OUT)) {
+    fs.readdirSync(QHCT_OUT).forEach((file) => {
+      if (!/\.pmtiles$/i.test(file)) return;
+      const slug = file.replace(/\.pmtiles$/i, '');
+      if (keep.has(slug)) return;
+      try { fs.unlinkSync(path.join(QHCT_OUT, file)); } catch { /* ignore */ }
+    });
+  }
   const lines = [...by.values()]
     .sort((a, b) => String(a.slug).localeCompare(String(b.slug)))
     .map((row) => `  ${JSON.stringify(row)}`);
@@ -1117,37 +1125,42 @@ function writeQhctIndex(ok, failed) {
 }
 
 function qhctCatalog() {
-  const by = new Map();
-  indexRowsRaw().forEach((row) => {
-    const slug = String(row && row.scheme || '');
-    const name = String(row && row.name || '');
-    if (!slug || row.layer !== 'su-dung-dat') return;
-    if (planLevelOf(name) !== 'QHCT') return;
-    if (!by.has(slug)) by.set(slug, { slug, name, mapid: row.mapid });
-  });
+  const bySlug = new Map();
+  const preferSlug = new Map(); // mapid → slug đang có trong schemes.json
   try {
     const schemes = readJson(SCHEMES_FILE);
     (schemes.schemes || []).forEach((s) => {
       if (!s || s.level !== 'QHCT' || !s.slug) return;
       if (planLevelOf(s.name || '') !== 'QHCT' && !/^qhct\b/i.test(s.name || '')) return;
-      if (!by.has(s.slug)) by.set(s.slug, { slug: s.slug, name: s.name, mapid: s.mapid });
-      else if (s.name) by.get(s.slug).name = s.name;
+      bySlug.set(s.slug, { slug: s.slug, name: s.name, mapid: s.mapid });
+      if (s.mapid) preferSlug.set(Number(s.mapid), s.slug);
     });
   } catch { /* schemes thiếu */ }
-  if (fs.existsSync(QHCT_BACKUP)) {
-    fs.readdirSync(QHCT_BACKUP).forEach((slug) => {
-      const pack = path.join(QHCT_BACKUP, slug, 'su-dung-dat.json');
-      if (!fs.existsSync(pack)) return;
-      if (by.has(slug)) return;
-      try {
-        const doc = JSON.parse(fs.readFileSync(pack, 'utf8'));
-        const name = doc.tenQH || slug;
-        if (planLevelOf(name) !== 'QHCT') return;
-        by.set(slug, { slug, name });
-      } catch { /* skip */ }
-    });
+  indexRowsRaw().forEach((row) => {
+    const slug = String(row && row.scheme || '');
+    const name = String(row && row.name || '');
+    if (!slug || row.layer !== 'su-dung-dat') return;
+    if (planLevelOf(name) !== 'QHCT') return;
+    const id = Number(row.mapid) || 0;
+    if (id && preferSlug.has(id) && preferSlug.get(id) !== slug) return;
+    if (!bySlug.has(slug)) bySlug.set(slug, { slug, name, mapid: row.mapid });
+  });
+  // Pack data/qhct-src chỉ dùng làm nguồn lô cho slug đã có trong schemes/index — không tự thêm slug mồ côi.
+  // Một mapid → một job (ưu tiên slug trong schemes.json)
+  const byMap = new Map();
+  const out = [];
+  for (const job of bySlug.values()) {
+    const id = Number(job.mapid) || 0;
+    if (!id) {
+      out.push(job);
+      continue;
+    }
+    if (preferSlug.has(id) && preferSlug.get(id) !== job.slug) continue;
+    if (byMap.has(id)) continue;
+    byMap.set(id, job);
+    out.push(job);
   }
-  return [...by.values()].sort((a, b) => a.slug.localeCompare(b.slug));
+  return out.sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
 async function parcelsForQhct(job) {
