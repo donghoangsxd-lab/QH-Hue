@@ -18,9 +18,7 @@ const SHOT_DIR = process.env.USERPROFILE
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const TARGETS = [
-  { slug: 'qhct-trong-rung-ngap-man-ru-cha-c09cda81', tag: 'ru-cha', z: 17 },
-  { slug: 'qhct-khu-nha-o-an-dong-e03fe6e1', tag: 'an-dong', z: 17 },
-  { slug: 'qhct-khu-do-thi-sinh-thai-thanh-thuy-93bfd064', tag: 'thanh-thuy', z: 17 }
+  { slug: 'qhct-trong-rung-ngap-man-ru-cha-c09cda81', tag: 'ru-cha', z: 17 }
 ];
 
 const TYPES = {
@@ -117,12 +115,7 @@ function readIndex() {
   return m ? JSON.parse(m[1]) : [];
 }
 
-const userShot = path.join(process.env.USERPROFILE || '', 'dong-qhct500.png');
-if (fs.existsSync(userShot)) {
-  const dest = path.join(SHOT_DIR, `ru-cha-${tag}-user.png`);
-  fs.copyFileSync(userShot, dest);
-  console.log(JSON.stringify({ copiedUserShot: dest }));
-}
+// Không copy ảnh người dùng: file *-user.png phải là ảnh chụp thật của khung sau khi sửa.
 
 const server = await startServer();
 const port = server.address().port;
@@ -209,7 +202,10 @@ try {
     const out = path.join(SHOT_DIR, `${t.tag}-${tag}-z17.png`);
     await page.screenshot({ path: out, fullPage: false });
     shots.push(out);
-    console.log(JSON.stringify({ shot: out, slug: t.slug, name: row.name, tag }));
+    const userOut = path.join(SHOT_DIR, `${t.tag}-${tag}-user.png`);
+    await page.screenshot({ path: userOut, fullPage: false });
+    shots.push(userOut);
+    console.log(JSON.stringify({ shot: out, user: userOut, slug: t.slug, name: row.name, tag }));
   }
 } finally {
   await browser.close();

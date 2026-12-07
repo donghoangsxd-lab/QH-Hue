@@ -30,8 +30,11 @@ assert.equal(landPatternKey('Đất hạ tầng kỹ thuật khác cấp đô th
 assert.equal(landPatternKey('Đất dự trữ phát triển'), 'DCS');
 
 // QHCT 1/500: nhãn gisHue ngoài TT16 (Rú Chá, nghĩa trang, kho bãi…)
-assert.equal(landPatternKey('Đất trồng thuần cây giá(cây chá)'), 'RSX');
-assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác'), 'RSX');
+assert.equal(landPatternKey('Đất trồng thuần cây giá(cây chá)'), 'CX-HC');
+assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác'), 'CX-HC');
+assert.equal(landPatternKey('Đất trồng thuần cây giá(cây chá)', 'CXHC-19'), 'CX-HC');
+assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác', 'CXNM-01'), 'CX-HC');
+assert.equal(TT16_STYLES['CX-HC'].color, '#009900');
 assert.equal(landPatternKey('Rừng ngập mặn'), 'RPH');
 assert.equal(landPatternKey('Đất mặt nước trong rừng ngập mặn'), 'HO');
 assert.equal(landPatternKey('Đất đường giao thông trong rừng ngập mặn'), 'GT');

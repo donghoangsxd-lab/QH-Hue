@@ -871,6 +871,10 @@ async function gcsParcels(slug, backupRoot = QHC_BACKUP) {
 }
 
 function localQhctParcels(slug) {
+  // GeoJSON chuyên ngành giữ kyhieulodat (CXHC/CXNM…). Pack qhct-src thường mất mã lô
+  // (name = layer) nên dissolve/màu lệch — chỉ dùng khi không có GeoJSON.
+  const geo = geoParcels(slug);
+  if (geo) return geo;
   const file = path.join(QHCT_BACKUP, slug, 'su-dung-dat.json');
   if (!fs.existsSync(file)) return null;
   const buf = fs.readFileSync(file);
@@ -1117,17 +1121,27 @@ async function buildQhc(args) {
   })}\n`);
 }
 
-function writeQhctIndex(ok, failed) {
-  // Chỉ giữ slug có trong catalog lần build này — bỏ tile mồ côi / slug trùng mapid cũ.
-  const keep = new Set((ok || []).map((r) => r.slug).filter(Boolean));
+function writeQhctIndex(ok, failed, { replaceAll = true } = {}) {
+  // replaceAll=true (build đủ catalog): index = ok, xóa tile ngoài catalog.
+  // replaceAll=false (--schemes một phần): gộp vào index cũ, không xóa tile khác.
   const by = new Map();
+  if (!replaceAll && fs.existsSync(QHCT_INDEX_JS)) {
+    try {
+      const text = fs.readFileSync(QHCT_INDEX_JS, 'utf8');
+      const m = text.match(/export const QHCT_TILE_INDEX = (\[[\s\S]*?\n\]);/);
+      const prev = m ? JSON.parse(m[1]) : [];
+      prev.forEach((row) => {
+        if (row && row.slug) by.set(row.slug, row);
+      });
+    } catch { /* index cũ hỏng → chỉ ghi ok */ }
+  }
   ok.forEach((r) => {
     const bbox = (r.bbox || []).map((n) => Math.round(n * 1e5) / 1e5);
     by.set(r.slug, { slug: r.slug, name: r.name, bbox, root: 'qhct-tiles' });
   });
   (failed || []).forEach((slug) => by.delete(slug));
-  // Xóa file tile không còn trong index
-  if (fs.existsSync(QHCT_OUT)) {
+  if (replaceAll && fs.existsSync(QHCT_OUT)) {
+    const keep = new Set([...by.keys()]);
     fs.readdirSync(QHCT_OUT).forEach((file) => {
       if (!/\.pmtiles$/i.test(file)) return;
       const slug = file.replace(/\.pmtiles$/i, '');
@@ -1194,13 +1208,7 @@ function dropNonLandParcels(parcels) {
 async function parcelsForQhct(job) {
   let loaded = localQhctParcels(job.slug);
   if (!loaded) {
-    try {
-      loaded = await gcsParcels(job.slug, QHCT_BACKUP);
-    } catch (err) {
-      const geo = geoParcels(job.slug);
-      if (geo) loaded = geo;
-      else throw err;
-    }
+    loaded = await gcsParcels(job.slug, QHCT_BACKUP);
   }
   const cleaned = dropNonLandParcels(loaded.parcels);
   return {
@@ -1248,7 +1256,7 @@ async function buildQhct(args) {
       process.stdout.write(`qhct fail ${job.slug} ${err.kind || 'other'} ${err.message}\n`);
     }
   }
-  writeQhctIndex(ok, failed);
+  writeQhctIndex(ok, failed, { replaceAll: !args.schemes });
   const tileBytes = ok.reduce((s, r) => s + r.outBytes, 0);
   const summary = {
     schemes: jobs.length,

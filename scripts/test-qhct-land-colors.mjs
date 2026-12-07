@@ -1,4 +1,4 @@
-// CI: mọi đồ án QHCT 1/500 ≤2% lô không map được màu TT16.
+// CI: mọi đồ án QHCT 1/500 ≤2% lô mất màu và ≤5% diện tích không màu / gần trắng-xám.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
