@@ -1214,8 +1214,9 @@ const LAND_RULES = [
   { key: 'cc', label: 'Đất công cộng - dịch vụ', color: '#ff0000', re: /(?<!(CAY[\s_.-]?XANH|BAI[\s_.-]?(DO[\s_.-]?)?XE)[\s_.-]*)CONG[\s_.-]?CONG|DAT_CC($|_)|HTCC|DVCC|CCDV/ },
   // Tên layer CAD trước TT16 viết rời, không dấu ("N - QH - dat co quan", "dat di tich", "An ninh", "dat DVTM")
   // Đào tạo–NC ≠ giáo dục phổ thông (QHCT «Đất giáo dục» / GD-* tô trường học, không nhãn DT-NC)
-  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: '#1e3a8a', re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|NCKH/ },
-  { key: 'gd', label: 'Đất giáo dục', color: '#e25b48', re: /GIAO[\s_]?DUC|DAT_GD|TRUONG[\s_]?HOC|MAM[\s_]?NON|TIEU[\s_]?HOC|(^|[\s_.-])(THCS|THPT)($|[\s_.-])/ },
+  { key: 'dtn', label: 'Đất đào tạo, nghiên cứu', color: TT16_STYLES['DT-NC'].color, re: /DAO[\s_]?TAO|NGHIEN[\s_]?CUU|NCKH/ },
+  // Màu nhóm gd = TT16_STYLES['4-TH'] (không đoán hex riêng)
+  { key: 'gd', label: 'Đất giáo dục', color: TT16_STYLES['4-TH'].color, re: /GIAO[\s_]?DUC|DAT_GD|TRUONG[\s_]?HOC|MAM[\s_]?NON|TIEU[\s_]?HOC|(^|[\s_.-])(THCS|THPT)($|[\s_.-])/ },
   { key: 'cq', label: 'Đất cơ quan, trụ sở', color: '#a1887f', re: /CO[\s_]?QUAN|TRU[\s_]?SO|CQNN|HANH[\s_]?CHINH/ },
   { key: 'an', label: 'Đất an ninh, quốc phòng', color: '#d9480f', re: /ANQP|QPAN|(^|[^A-Z])AN[\s_]?NINH|QUOC[\s_]?PHONG/ },
   { key: 'tg', label: 'Đất di tích, tôn giáo', color: '#7f1d1d', re: /DI[\s_]?TICH|TON[\s_]?GIAO|TIN[\s_]?NGUONG/ },

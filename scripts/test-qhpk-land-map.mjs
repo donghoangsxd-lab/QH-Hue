@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { landPatternKey, TT16_STYLES, isTransportLand, landParcelStyle, landLabel, landAliasName } from '../public/js/tt16Symbols.js';
+import { landPatternKey, TT16_STYLES, isTransportLand, landParcelStyle, landLabel, landColor, landAliasName } from '../public/js/tt16Symbols.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BAD_ON_ROAD = new Set(['7-YT', 'CC-DV', '9-TM', 'T-TM', 'T-DV', '1-CV', 'CX-HC', 'CX-CD', '8-VH', 'O-NO', 'O-HH', 'CQ', 'DL']);
@@ -79,6 +79,8 @@ for (const [layer, name, expect] of probes) {
 assert.equal(landLabel('Đất giáo dục'), 'Đất giáo dục');
 assert.notEqual(landLabel('Đất giáo dục'), 'Đất đào tạo, nghiên cứu');
 assert.equal(landLabel('Đất đào tạo, nghiên cứu'), 'Đất đào tạo, nghiên cứu');
+assert.equal(TT16_STYLES['4-TH'].color, '#e25b48');
+assert.equal(landColor('Đất giáo dục'), TT16_STYLES['4-TH'].color);
 
 const roadStyle = landParcelStyle('Đất giao thông', { name: 'YT-3', phase: 'QH' });
 assert.equal(roadStyle.fillColor, TT16_STYLES.GT.color, 'đường không tô màu y tế');
