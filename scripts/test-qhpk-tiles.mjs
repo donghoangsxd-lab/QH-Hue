@@ -301,7 +301,7 @@ assert.match(build, /function readTileIndex/);
 assert.doesNotMatch(build, /catalogName \|\| doc\.tenQH/);
 const versionJs = fs.readFileSync('public/js/gbaVersion.js', 'utf8');
 const shellV = /SHELL_V = '([^']+)'/.exec(versionJs)[1];
-assert.equal(shellV, '20261207i');assert.match(layerJs, /qhpkTileStats/);
+assert.equal(shellV, '20261207j');assert.match(layerJs, /qhpkTileStats/);
 assert.match(layerJs, /SLOT_TIMEOUT_MS/);
 assert.match(layerJs, /_qhOnTileUnload/);
 assert.match(fs.readFileSync('public/js/mapEngine.js', 'utf8'), /schemeBoxHits/);

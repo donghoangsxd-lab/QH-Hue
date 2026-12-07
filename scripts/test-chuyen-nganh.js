@@ -66,7 +66,12 @@ const cases = [
   ['Phân khu quy hoạch_A', 'sdd'],
   ['Công trình_A', 'sdd'],
   ['Phân vùng đánh giá_A', 'sdd'],
-  ['Công trình cấp điện', 'cap-dien']
+  ['Công trình cấp điện', 'cap-dien'],
+  ['Công trình hiện trạng', 'sdd'],
+  ['Công trình phòng cháy chữa cháy', 'cap-nuoc'],
+  ['Vùng phòng cháy chữa cháy', 'cap-nuoc'],
+  ['Công trình đầu mối phòng cháy chữa cháy', 'cap-nuoc'],
+  ['Hướng dốc nước thải', 'thoat-nuoc-thai']
 ];
 
 cases.forEach(([name, sector]) => {

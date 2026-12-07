@@ -2044,6 +2044,347 @@
       "decision": "276/QĐ-UBND",
       "decisionDate": "2025-07-03",
       "authority": "UBND Thị xã Hương Trà"
+    },
+    {
+      "slug": "qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc",
+      "name": "QHCT Khu vực phát triển nhà vườn sinh thái phía Tây thị trấn Phong Điền",
+      "level": "QHCT",
+      "mapid": 22919,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "12032/QĐ-UBND",
+      "decisionDate": "2024-25-12",
+      "authority": "UBND huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
+      "name": "QHCT Điểm du lịch sinh thái Thượng nguồn Ô Lâu (Hầm Heo), xã Phong Mỹ",
+      "level": "QHCT",
+      "mapid": 22829,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "taskDecision": "11207 /QĐ-UBND",
+      "taskDecisionDate": "2021-31-12",
+      "authority": "UBND Huyện Phong Điền, tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-khu-vuc-nha-cho-b08f36a2",
+      "name": "QHCT KHU VỰC NHÀ CHỒ",
+      "level": "QHCT",
+      "mapid": 22892,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-quang"
+      },
+      "decision": "3848 /QĐ-UBND",
+      "decisionDate": "2022-07-01"
+    },
+    {
+      "slug": "qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38",
+      "name": "QHCT Hạ tầng cụm công nghiệp Điền Lộc",
+      "level": "QHCT",
+      "mapid": 21823,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-phu"
+      },
+      "authority": "UBND Huyện Phong Điền"
+    },
+    {
+      "slug": "qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4",
+      "name": "QHCT Điểm dân cư Ngũ Hồ, xã Phong Bình",
+      "level": "QHCT",
+      "mapid": 22917,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-dinh"
+      },
+      "taskDecision": "2780/QĐ-UBND",
+      "taskDecisionDate": "2024-05-08",
+      "decision": "1224/QĐ-UBND",
+      "decisionDate": "2025-02-04",
+      "authority": "ỦY BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN"
+    },
+    {
+      "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
+      "name": "QHCT Nhà máy nước Phong Thu, phường Phong Thu",
+      "level": "QHCT",
+      "mapid": 22912,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "phong-dien"
+      },
+      "decision": "1348/QĐ-UBND",
+      "decisionDate": "2025-11-04",
+      "authority": "UBND Thị xã Phong Điền"
+    },
+    {
+      "slug": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
+      "name": "QHCT Khu nuôi tôm siêu thâm canh ứng dụng công nghệ cao tại xã Phong Thạnh",
+      "level": "QHCT",
+      "mapid": 23924,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-phu"
+      },
+      "taskDecision": "814/QĐ-UBND",
+      "taskDecisionDate": "2025-11-03",
+      "decision": "1984/QĐ-UBND",
+      "decisionDate": "2025-22-05",
+      "authority": "UỶ BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN"
+    },
+    {
+      "slug": "qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178",
+      "name": "QHCT DỰ ÁN HẠ TẦNG KỸ THUẬT KẾT HỢP PHÂN LÔ ĐẤT Ở KHU DÂN CƯ THỦ LỄ NAM, THỊ TRẤN SỊA",
+      "level": "QHCT",
+      "mapid": 20752,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "dan-dien"
+      }
+    },
+    {
+      "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
+      "name": "QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi",
+      "level": "QHCT",
+      "mapid": 20751,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "quang-dien"
+      }
+    },
+    {
+      "slug": "qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c",
+      "name": "QHCT Khu dân cư phía Đông đường Nguyễn Vịnh, thị trấn Sịa",
+      "level": "QHCT",
+      "mapid": 20771,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "quang-dien"
+      },
+      "taskDecision": "2547/QĐ-UBND",
+      "taskDecisionDate": "2022-10-10",
+      "decision": "1584 /QĐ-UBND",
+      "decisionDate": "2023-30-06",
+      "authority": "UBND Huyện Quảng Điền"
+    },
+    {
+      "slug": "qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be",
+      "name": "QHCT 1:500 khu công nghiệp Quảng Vinh, xã Quảng Vinh",
+      "level": "QHCT",
+      "mapid": 20755,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "dan-dien"
+      },
+      "decision": "728/QĐ-UBND",
+      "decisionDate": "2023-05-04",
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
+      "name": "QHCT Điểm dịch vụ thôn Tân Thành, xã Quảng Công",
+      "level": "QHCT",
+      "mapid": 23934,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "phong-quang"
+      },
+      "taskDecision": "QĐ số 988/QĐ-UBND",
+      "taskDecisionDate": "2025-04-04",
+      "decision": "1841/QĐ-UBND",
+      "decisionDate": "2025-16-06",
+      "authority": "UBND huyện Quảng Điền"
+    },
+    {
+      "slug": "qhct-khu-dan-cu-xa-quang-loi-afe937bc",
+      "name": "QHCT Khu dân cư xã Quảng Lợi",
+      "level": "QHCT",
+      "mapid": 22913,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "dan-dien"
+      },
+      "taskDecision": "997/QĐ-UBND",
+      "taskDecisionDate": "2024-20-03",
+      "decision": "906/QĐ-UBND",
+      "decisionDate": "2025-02-04"
+    },
+    {
+      "slug": "qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b",
+      "name": "QHCT Khu liên hợp các ngành cơ quan chức năng KCN và XNK khu kinh tế Chân Mây Lăng Cô",
+      "level": "QHCT",
+      "mapid": 20646,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      }
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-loc-vinh-9415476f",
+      "name": "QHCT Khu tái định cư Lộc Vĩnh",
+      "level": "QHCT",
+      "mapid": 20629,
+      "parent": null,
+      "overrides": [],
+      "priority": 3
+    },
+    {
+      "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
+      "name": "QHPK Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+      "level": "QHPK",
+      "mapid": 20638,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "authority": "UBND tỉnh Thừa Thiên Huế"
+    },
+    {
+      "slug": "qhct-xd-khu-tdc-lap-an-6b1a73c1",
+      "name": "QHCT XD khu TĐC Lập An",
+      "level": "QHCT",
+      "mapid": 20630,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "149/QĐ-KKT",
+      "taskDecisionDate": "2007-30-10",
+      "decision": "163/QĐ-KKT",
+      "decisionDate": "2007-15-11",
+      "authority": "UBND tỉnh Thừa Thiên - Huế"
+    },
+    {
+      "slug": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
+      "name": "QHCT Khu trung tâm điều hành khu kinh tế Chân Mây - Lăng Cô",
+      "level": "QHCT",
+      "mapid": 20632,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "70/QĐ-KKT",
+      "taskDecisionDate": "2007-06-07",
+      "decision": "/QĐ-KKT",
+      "decisionDate": "2008-01-05",
+      "authority": "UBND tỉnh Thừa Thiên Huế và Ban quản lý khu KT Chân Mây - Lăng Cô"
+    },
+    {
+      "slug": "qhct-khu-tdc-loc-thuy-45ebdad8",
+      "name": "QHCT Khu TĐC Lộc Thủy",
+      "level": "QHCT",
+      "mapid": 20631,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      }
+    },
+    {
+      "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
+      "name": "QHCT (TỈ LỆ 1:500) DỰ ÁN ĐẦU TƯ XÂY DỰNG BẾN SỐ 2 - CẢNG CHÂN MÂY",
+      "level": "QHCT",
+      "mapid": 20808,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "decision": "158/QĐ-KKTCN",
+      "decisionDate": "2017-18-07",
+      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
+      "name": "QHCT Khu vực Bến số 1 – cảng Chân Mây",
+      "level": "QHCT",
+      "mapid": 20807,
+      "parent": null,
+      "overrides": [],
+      "priority": 3,
+      "scale": 500,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      },
+      "taskDecision": "191/QĐ-KKTCN",
+      "taskDecisionDate": "2021-16-12",
+      "decision": "142/QĐ-KKTCN",
+      "decisionDate": "2022-23-08",
+      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ"
     }
   ]
 }
