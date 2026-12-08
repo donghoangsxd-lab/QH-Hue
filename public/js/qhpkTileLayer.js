@@ -39,17 +39,22 @@ const PANE = 'qhpkTilePane';
 const PANE_Z = '439';
 const TILE_CACHE = 48;
 const TILE_CACHE_ALL = 240;
+/** Trần bộ nhớ ước lượng cho feature đã decode (plan+z/x/y); đuổi theo byte, không chỉ theo số ô. */
+const TILE_CACHE_BYTES = 64 * 1024 * 1024;
 const TILE_SLOTS = 6;
 const DRAW_SLICE = 40;
 const COMPOSITE = '*';
 const SLOT_TIMEOUT_MS = 20000;
 /** Archive PMTiles ngoài khung giữ gần đây (LRU) để pan/zoom không tải lại ~chục MB. */
 const ARCHIVE_LRU = 16;
+/** Ô đệm quanh viewport — pan ngắn không phải tạo lại mép. */
+const TILE_KEEP_BUFFER = 2;
 
 const layers = new WeakMap();
 const tileCaches = new Map();
 const liveByMap = new WeakMap();
 const cacheIndex = [];
+let cacheBytes = 0;
 let slotActive = 0;
 const slotWait = [];
 const readies = new Map();
@@ -109,6 +114,8 @@ export function qhpkTileStats() {
     cacheEntries: cacheIndex.length,
     cacheBags: tileCaches.size,
     cacheCap: TILE_CACHE_ALL,
+    cacheBytes,
+    cacheByteCap: TILE_CACHE_BYTES,
     bagCap: TILE_CACHE,
     slotCap: TILE_SLOTS,
     liveTiles,
@@ -188,7 +195,10 @@ function withSlot(fn) {
 
 function forgetBag(bag) {
   for (let i = cacheIndex.length - 1; i >= 0; i -= 1) {
-    if (cacheIndex[i].bag === bag) cacheIndex.splice(i, 1);
+    if (cacheIndex[i].bag === bag) {
+      cacheBytes = Math.max(0, cacheBytes - (cacheIndex[i].bytes || 0));
+      cacheIndex.splice(i, 1);
+    }
   }
 }
 
@@ -197,6 +207,21 @@ function dropBag(key) {
   if (!bag) return;
   tileCaches.delete(key);
   forgetBag(bag);
+}
+
+function featsByteSize(feats) {
+  if (!Array.isArray(feats) || !feats.length) return 64;
+  let n = 0;
+  for (let i = 0; i < feats.length; i += 1) {
+    const ft = feats[i];
+    n += 64;
+    const rings = ft && ft.rings;
+    if (!rings) continue;
+    for (let r = 0; r < rings.length; r += 1) {
+      n += (rings[r]?.length || 0) * 16;
+    }
+  }
+  return n;
 }
 
 function dropSettledCache(pred) {
@@ -208,25 +233,34 @@ function dropSettledCache(pred) {
   if (idx < 0) return false;
   const old = cacheIndex[idx];
   cacheIndex.splice(idx, 1);
+  cacheBytes = Math.max(0, cacheBytes - (old.bytes || 0));
   const cur = old.bag.get(old.key);
   if (!cur || cur._qhSettled) old.bag.delete(old.key);
   return true;
 }
 
-/** Sau pan/thrash nhiều ô unsettled có thể đẩy cacheIndex quá trần; gọi khi slot đã rảnh. */
-function pruneSettledCache() {
-  while (cacheIndex.length > TILE_CACHE_ALL && dropSettledCache(() => true)) { /* ô đã xong */ }
+function cacheOverCap() {
+  return cacheIndex.length > TILE_CACHE_ALL || cacheBytes > TILE_CACHE_BYTES;
 }
 
-function touchCache(bag, key) {
+/** Sau pan/thrash nhiều ô unsettled có thể đẩy cacheIndex quá trần; gọi khi slot đã rảnh. */
+function pruneSettledCache() {
+  while (cacheOverCap() && dropSettledCache(() => true)) { /* ô đã xong / quá byte */ }
+}
+
+function touchCache(bag, key, byteSize) {
+  let prevBytes = 0;
   for (let i = cacheIndex.length - 1; i >= 0; i -= 1) {
     if (cacheIndex[i].bag === bag && cacheIndex[i].key === key) {
+      prevBytes = cacheIndex[i].bytes || 0;
       cacheIndex.splice(i, 1);
       break;
     }
   }
-  cacheIndex.push({ bag, key });
-  while (cacheIndex.length > TILE_CACHE_ALL && dropSettledCache(() => true)) { /* ô đã xong */ }
+  const bytes = byteSize != null ? byteSize : prevBytes;
+  cacheBytes = Math.max(0, cacheBytes - prevBytes) + (bytes || 0);
+  cacheIndex.push({ bag, key, bytes: bytes || 0 });
+  while (cacheOverCap() && dropSettledCache(() => true)) { /* ô đã xong / quá byte */ }
   while (bag.size > TILE_CACHE && dropSettledCache((it) => it.bag === bag)) { /* trong một file */ }
 }
 
@@ -247,12 +281,15 @@ function tileHitsScheme(z, x, y, scheme) {
   return b[0] - pad <= east && b[2] + pad >= west && b[1] - pad <= north && b[3] + pad >= south;
 }
 
-function loadGroups(schemes, z, x, y) {
+function loadGroups(schemes, z, x, y, signal) {
   const list = (schemes || []).filter((s) => tileHitsScheme(z, x, y, s));
   if (!list.length) return Promise.resolve([]);
-  return Promise.all(list.map((scheme) => loadTile(scheme, z, x, y).then(
+  return Promise.all(list.map((scheme) => loadTile(scheme, z, x, y, signal).then(
     (feats) => ({ scheme, feats: feats || [] }),
-    () => ({ scheme, feats: [] })
+    (err) => {
+      if (err && (err.name === 'AbortError' || signal?.aborted)) throw err;
+      return { scheme, feats: [] };
+    }
   )));
 }
 
@@ -269,15 +306,17 @@ function loadLibs() {
 }
 
 // Asset Worker production trả 206. Wrangler local bỏ Range và trả 200 cả file (~200 KB): cắt trong bộ nhớ.
+// signal: hủy Range khi ô/zoom đã cũ — không để fetch treo chiếm slot.
 function byteSource(url) {
   let whole = null;
   let decided = null;
   return {
     getKey() { return url; },
-    getBytes(offset, length) {
+    getBytes(offset, length, signal) {
+      if (signal?.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
       if (whole) return Promise.resolve({ data: whole.slice(offset, offset + length) });
       if (!decided) {
-        decided = fetch(url, { headers: { Range: `bytes=0-16383` } }).then(async (res) => {
+        decided = fetch(url, { headers: { Range: `bytes=0-16383` }, signal }).then(async (res) => {
           if (!res.ok) throw new Error(`PMTiles HTTP ${res.status}`);
           const declared = Number(res.headers.get('Content-Length') || 0);
           if (res.status === 206 || (declared > 0 && declared <= 16384)) return 'range';
@@ -286,8 +325,12 @@ function byteSource(url) {
         }).catch((err) => { decided = null; throw err; });
       }
       return decided.then(async (kind) => {
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         if (kind === 'buffer') return { data: whole.slice(offset, offset + length) };
-        const res = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+        const res = await fetch(url, {
+          headers: { Range: `bytes=${offset}-${offset + length - 1}` },
+          signal
+        });
         if (!res.ok && res.status !== 206) throw new Error(`PMTiles HTTP ${res.status}`);
         return { data: await res.arrayBuffer() };
       });
@@ -334,16 +377,31 @@ function ringBox(rings) {
   return b;
 }
 
-function loadTile(scheme, z, x, y) {
+function raceAbort(p, signal) {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    p.then(
+      (v) => { signal.removeEventListener('abort', onAbort); resolve(v); },
+      (e) => { signal.removeEventListener('abort', onAbort); reject(e); }
+    );
+  });
+}
+
+function loadTile(scheme, z, x, y, signal) {
   const bag = cacheOf(readyKey(scheme));
   const key = `${z}/${x}/${y}`;
   let p = bag.get(key);
   if (p) {
     tileCacheHits += 1;
-    touchCache(bag, key);
-    return p;
+    touchCache(bag, key, p._qhBytes);
+    return raceAbort(p, signal);
   }
   tileCacheMisses += 1;
+  // Fetch dùng chung (không gắn AbortSignal vào Range): ô khác cùng z/x/y vẫn nhận cache.
+  // Caller hủy bằng raceAbort — createTile abandon / bỏ job vẽ.
   p = withSlot(() => ensureReady(scheme).then(async ({ archive, VectorTile, Pbf }) => {
     const res = await archive.getZxy(z, x, y);
     if (!res || !res.data) return [];
@@ -358,11 +416,16 @@ function loadTile(scheme, z, x, y) {
     return out;
   }));
   p._qhSettled = false;
-  p.then(() => { p._qhSettled = true; }, () => { p._qhSettled = true; });
+  p._qhBytes = 0;
+  p.then((feats) => {
+    p._qhSettled = true;
+    p._qhBytes = featsByteSize(feats);
+    if (bag.get(key) === p) touchCache(bag, key, p._qhBytes);
+  }, () => { p._qhSettled = true; });
   p.catch(() => { if (bag.get(key) === p) bag.delete(key); });
   bag.set(key, p);
-  touchCache(bag, key);
-  return p;
+  touchCache(bag, key, 0);
+  return raceAbort(p, signal);
 }
 
 function lotRank(ft) {
@@ -497,6 +560,12 @@ function enqueue(job) {
     scheduled = true;
     requestAnimationFrame(runJobs);
   }
+}
+
+/** Bỏ job vẽ cũ khi đổi zoom/view — tránh hàng đợi tô ô đã abandon. */
+function flushDrawJobs() {
+  jobs.length = 0;
+  scheduled = false;
 }
 
 function runJobs() {
@@ -885,13 +954,55 @@ const QhpkGrid = L.GridLayer.extend({
   onAdd(mapHost) {
     L.GridLayer.prototype.onAdd.call(this, mapHost);
     this.on('tileunload', this._qhOnTileUnload, this);
+    mapHost.on('zoomstart', this._qhOnZoomStart, this);
+    mapHost.on('zoomend', this._qhOnZoomEnd, this);
   },
   onRemove(mapHost) {
     this.off('tileunload', this._qhOnTileUnload, this);
+    mapHost.off('zoomstart', this._qhOnZoomStart, this);
+    mapHost.off('zoomend', this._qhOnZoomEnd, this);
+    this._qhAbortAllTileFetches();
     L.GridLayer.prototype.onRemove.call(this, mapHost);
   },
   _qhOnTileUnload(ev) {
-    releaseTileCanvases(ev && ev.tile);
+    const tile = ev && ev.tile;
+    if (tile && tile._qhAbort) {
+      try { tile._qhAbort.abort(); } catch { /* đã abort */ }
+      tile._qhAbort = null;
+    }
+    releaseTileCanvases(tile);
+  },
+  _qhAbortAllTileFetches() {
+    Object.values(this._tiles || {}).forEach((rec) => {
+      const el = rec && rec.el;
+      if (el && el._qhAbort) {
+        try { el._qhAbort.abort(); } catch { /* đã abort */ }
+        el._qhAbort = null;
+      }
+    });
+  },
+  _qhOnZoomStart() {
+    // Giữ canvas level cũ (Leaflet CSS-scale); hủy vẽ/fetch ô dở của mức sắp bỏ.
+    this._qhZoomHold = true;
+    flushDrawJobs();
+    this._qhAbortAllTileFetches();
+    this._paintGen = (this._paintGen || 0) + 1;
+  },
+  _qhOnZoomEnd() {
+    this._qhZoomHold = false;
+    try { this._qhHideOtherLevels(); this._pruneTiles(); } catch { /* map gỡ */ }
+  },
+  _qhLevelHasInk(level) {
+    if (!level || !this._tiles) return false;
+    return Object.values(this._tiles).some((rec) => {
+      if (!rec || rec.el == null || rec.coords == null) return false;
+      if (rec.coords.z !== level.zoom && Number(rec.coords.z) !== Number(level.zoom)) {
+        // Leaflet level.zoom khớp coords.z
+      }
+      const z = this._tileZoom;
+      if (rec.coords.z !== z) return false;
+      return rec.el.dataset && rec.el.dataset.qhInk === '1';
+    });
   },
   // Không fade wrap: độ đục chỉ trên canvas.qhpk-tile-fill. Fade Leaflet + level cha
   // còn giữ khi zoom → chồng alpha theo ô vuông (bàn cờ).
@@ -902,15 +1013,30 @@ const QhpkGrid = L.GridLayer.extend({
       tile.el.style.opacity = '1';
       tile.active = true;
     });
+    // Đang zoom: giữ mọi level để CSS-scale, không prune (tránh trắng).
+    if (this._map._animatingZoom || this._qhZoomHold) return;
     this._qhHideOtherLevels();
     this._pruneTiles();
   },
   _qhHideOtherLevels() {
+    const mapHost = this._map;
+    // Zoom đang chạy: Leaflet _setZoomTransform scale level cũ — không ẩn.
+    if (mapHost && (mapHost._animatingZoom || this._qhZoomHold)) {
+      Object.keys(this._levels || {}).forEach((key) => {
+        const level = this._levels[key];
+        if (level?.el) level.el.style.visibility = '';
+      });
+      return;
+    }
     const z = this._tileZoom;
+    const curReady = this._qhLevelHasInk({ zoom: z });
     Object.keys(this._levels || {}).forEach((key) => {
       const level = this._levels[key];
       if (!level?.el) return;
       if (Number(key) === z) {
+        level.el.style.visibility = '';
+      } else if (!curReady) {
+        // Level mới chưa có mực: giữ level cũ (đã CSS-scale) đến khi tô xong.
         level.el.style.visibility = '';
       } else {
         level.el.style.visibility = 'hidden';
@@ -935,6 +1061,8 @@ const QhpkGrid = L.GridLayer.extend({
     const mapHost = this._map;
     if (!mapHost) return this;
     gridFullRedraws += 1;
+    flushDrawJobs();
+    this._qhAbortAllTileFetches();
     this._removeAllTiles();
     const tileZoom = this._clampZoom(Math.round(mapHost.getZoom()));
     if (tileZoom !== this._tileZoom) {
@@ -973,21 +1101,28 @@ const QhpkGrid = L.GridLayer.extend({
     const src = sourceOf(coords);
     const schemes = this.options.schemes || [];
     const token = this._paintGen || 0;
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    wrap._qhAbort = ac;
     const finish = (err) => {
       if (wrap.dataset.qhPainted) return;
       wrap.dataset.qhPainted = '1';
       wrap.style.opacity = '1';
+      wrap._qhAbort = null;
       done(err, wrap);
-      // Ô hiện tại đã tô: ẩn level zoom khác ngay, tránh chồng alpha bàn cờ.
-      try { this._qhHideOtherLevels(); this._pruneTiles(); } catch { /* map gỡ giữa chừng */ }
+      // Ô hiện tại đã tô: ẩn level zoom khác khi đã có mực (giữ level cũ nếu chưa).
+      try { this._qhHideOtherLevels(); if (!this._qhZoomHold) this._pruneTiles(); } catch { /* map gỡ giữa chừng */ }
     };
     const abandon = () => {
       // Không gọi done: _tileReady tra theo coords có thể đánh dấu ô mới (cùng key) là đã tải.
       wrap.dataset.qhPainted = '1';
+      if (ac) {
+        try { ac.abort(); } catch { /* đã abort */ }
+      }
+      wrap._qhAbort = null;
       releaseTileCanvases(wrap);
     };
-    loadGroups(schemes, src.z, src.x, src.y).then((groups) => {
-      if ((this._paintGen || 0) !== token) { abandon(); return; }
+    loadGroups(schemes, src.z, src.x, src.y, ac?.signal).then((groups) => {
+      if ((this._paintGen || 0) !== token || ac?.signal?.aborted) { abandon(); return; }
       // Tick/ẩn trong lúc fetch: chỉ giữ đồ án còn trong options.schemes hiện tại.
       const liveKeys = new Set((this.options.schemes || []).map((s) => readyKey(s)));
       const kept = groups.filter((g) => g.feats && g.feats.length && liveKeys.has(readyKey(g.scheme)));
@@ -1022,13 +1157,13 @@ const QhpkGrid = L.GridLayer.extend({
       }
       const step = paintSharedList(
         fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ,
-        () => (this._paintGen || 0) !== token
+        () => (this._paintGen || 0) !== token || !!ac?.signal?.aborted
       );
       enqueue(() => {
-        if ((this._paintGen || 0) !== token) { abandon(); return false; }
+        if ((this._paintGen || 0) !== token || ac?.signal?.aborted) { abandon(); return false; }
         const more = step();
         if (more) return true;
-        if ((this._paintGen || 0) !== token) { abandon(); return false; }
+        if ((this._paintGen || 0) !== token || ac?.signal?.aborted) { abandon(); return false; }
         if (src.dz > 0) {
           [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
         }
@@ -1036,7 +1171,10 @@ const QhpkGrid = L.GridLayer.extend({
         finish(null);
         return false;
       });
-    }).catch((err) => finish(err));
+    }).catch((err) => {
+      if (err && err.name === 'AbortError') { abandon(); return; }
+      finish(err);
+    });
     return wrap;
   }
 });
@@ -1534,8 +1672,9 @@ function syncMap(m, schemes) {
       minZoom: QHPK_TILE_MIN_Z,
       maxZoom: MAP_MAX_ZOOM,
       // Không maxNativeZoom: mỗi mức tới MAP_MAX_ZOOM có canvas riêng; dữ liệu vector vẫn z≤16 (sourceOf).
+      // false: không tạo ô mới giữa zoom — level cũ CSS-scale (_qhHideOtherLevels giữ hiển thị).
       updateWhenZooming: false,
-      keepBuffer: 0,
+      keepBuffer: TILE_KEEP_BUFFER,
       schemes: want,
       bounds
     });
