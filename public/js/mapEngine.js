@@ -3031,10 +3031,12 @@ function lotCiteEligible(p) {
   return pl === 'QHPK' || pl === 'QHCT';
 }
 
-function bindLotCiteCopy(popup, p, opts) {
-  const btn = popup.getElement()?.querySelector('[data-lot-cite]');
+export function bindLotCiteCopy(popup, p, opts) {
+  const root = popup.getElement();
+  const btn = root?.querySelector('[data-lot-cite]');
   if (!btn || !lotCiteEligible(p)) {
     btn?.remove();
+    root?.classList.remove('pp-has-cite');
     return;
   }
   const facility = opts?.facility || null;
@@ -3065,16 +3067,16 @@ function bindLotCiteCopy(popup, p, opts) {
 
 /**
  * Hàng icon bảng thông tin lô (trái → phải):
- * bán kính phục vụ › mật độ xây dựng › chia sẻ › chỉ đường › chỉnh sửa › xóa › ẩn › tắt.
- * Chỉnh sửa / xóa / ẩn do module khác gắn; đây gắn bán kính, mật độ, chia sẻ, chỉ đường.
+ * bán kính phục vụ › chép thông tin quy hoạch › mật độ xây dựng › chia sẻ › chỉ đường › chỉnh sửa › xóa › ẩn › tắt.
+ * Chỉnh sửa / xóa / ẩn do module khác gắn; đây gắn bán kính, chép (QHPK/QHCT), mật độ, chia sẻ, chỉ đường.
  */
-function addLotLocateTools(popup, {
-  lat, lng, token, project, title, analyzeLabel, analyzeTip, onAnalyze, buildup
+export function addLotLocateTools(popup, {
+  lat, lng, token, project, title, analyzeLabel, analyzeTip, onAnalyze, buildup, cite
 } = {}) {
   const container = popup.getElement();
   if (!container) return;
   const hasPoint = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-  if (hasPoint || typeof onAnalyze === 'function' || buildup) container.classList.add('pp-located');
+  if (hasPoint || typeof onAnalyze === 'function' || buildup || cite) container.classList.add('pp-located');
   const make = (cls, icon, label, attrs = {}) => {
     const btn = L.DomUtil.create('a', cls, container);
     btn.href = '#';
@@ -3094,6 +3096,11 @@ function addLotLocateTools(popup, {
       L.DomEvent.stop(e);
       onAnalyze();
     });
+  }
+  // Chép đứng ngay trái mật độ (CSS right lớn hơn pp-buildup-btn).
+  if (cite) {
+    container.classList.add('pp-has-cite');
+    make('pp-cite-btn', 'copy', 'Chép thông tin quy hoạch', { 'data-lot-cite': '' });
   }
   if (buildup) {
     container.classList.add('pp-has-buildup');
@@ -3372,7 +3379,8 @@ function openLandPopup(p, m, opts) {
     analyzeLabel: analyze?.analyzeLabel || '',
     analyzeTip: analyze?.analyzeTip || '',
     onAnalyze: analyze?.onAnalyze || null,
-    buildup: p.pickLevel !== 'qh756'
+    buildup: p.pickLevel !== 'qh756',
+    cite: lotCiteEligible(p)
   });
   bindLandCardTabs(popup.getElement());
   bindLotCiteCopy(popup, p, opts);

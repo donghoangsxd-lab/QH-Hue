@@ -125,4 +125,25 @@ console.log('schemes decisionDate malformed', JSON.stringify({
   slugs: badDateSchemes
 }, null, 2));
 
+// Nút chép phải gắn trong hàng icon thật (addLotLocateTools), không chỉ mock screenshot.
+const engine = fs.readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
+const start = engine.indexOf('export function addLotLocateTools');
+assert.ok(start >= 0, 'addLotLocateTools missing');
+const end = engine.indexOf('\nfunction decisionFile', start);
+const tools = end > start ? engine.slice(start, end) : engine.slice(start, start + 2500);
+assert.match(tools, /data-lot-cite/);
+assert.match(tools, /pp-cite-btn/);
+assert.match(tools, /pp-buildup-btn/);
+// Thứ tự tạo: chép trước mật độ (CSS đặt chép bên trái mật độ).
+const citeMake = tools.indexOf("make('pp-cite-btn'");
+const buildupMake = tools.indexOf("make('pp-buildup-btn'");
+assert.ok(citeMake >= 0 && buildupMake >= 0, 'cite/buildup make() missing');
+assert.ok(citeMake < buildupMake, 'cite icon must be created before buildup icon');
+assert.match(engine, /cite:\s*lotCiteEligible\(p\)/);
+assert.match(engine, /chép thông tin quy hoạch › mật độ xây dựng/i);
+
+const qhct = fs.readFileSync(new URL('../public/js/qhctLayer.js', import.meta.url), 'utf8');
+assert.match(qhct, /addLotLocateTools\([\s\S]*?cite:\s*true/);
+assert.match(qhct, /bindLotCiteCopy/);
+
 console.log('test-lot-cite: ok');

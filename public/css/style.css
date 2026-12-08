@@ -2021,6 +2021,7 @@ body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-collapse-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn,
+body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-cite-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-edit-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-del-btn {
@@ -2033,15 +2034,25 @@ body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-edit-btn { right:
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn { right: 100px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn { right: 124px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn { right: 148px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-cite-btn { right: 172px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn { right: 172px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located.pp-has-cite a.pp-radius-btn { right: 196px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-route-btn { right: 52px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-share-btn { right: 76px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-buildup-btn { right: 100px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-cite-btn { right: 124px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-radius-btn { right: 124px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable).pp-has-cite a.pp-radius-btn { right: 148px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup) a.pp-cite-btn { right: 148px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup) a.pp-radius-btn { right: 148px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 172px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-cite-btn { right: 100px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-radius-btn { right: 100px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 124px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-radius) a.pp-buildup-btn { right: 148px; }
 body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-buildup-btn { right: 100px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-radius) a.pp-cite-btn { right: 172px; }
+body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-cite-btn { right: 124px; }
 /* Ký hiệu lô (lp-eyebrow) sát mép trên, cùng hàng nút; head không pad-right lớn (chừa chỗ nằm ở .lp-eyebrow). */
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located .lp-head,
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible .lp-head,
@@ -6273,16 +6284,20 @@ body.print-preview-on .axis-dock { display: none !important; }
 .leaflet-container .pp-collapsed a.pp-edit-btn, .leaflet-container .pp-collapsed a.pp-del-btn,
 .dock-card.pp-collapsed a.pp-edit-btn, .dock-card.pp-collapsed a.pp-del-btn,
 .leaflet-container .pp-collapsed a.pp-share-btn, .leaflet-container .pp-collapsed a.pp-route-btn,
-.leaflet-container .pp-collapsed a.pp-radius-btn, .leaflet-container .pp-collapsed a.pp-buildup-btn,
+.leaflet-container .pp-collapsed a.pp-radius-btn, .leaflet-container .pp-collapsed a.pp-cite-btn,
+.leaflet-container .pp-collapsed a.pp-buildup-btn,
 .dock-card.pp-collapsed a.pp-share-btn, .dock-card.pp-collapsed a.pp-route-btn,
-.dock-card.pp-collapsed a.pp-radius-btn, .dock-card.pp-collapsed a.pp-buildup-btn { display: none; }
+.dock-card.pp-collapsed a.pp-radius-btn, .dock-card.pp-collapsed a.pp-cite-btn,
+.dock-card.pp-collapsed a.pp-buildup-btn { display: none; }
 .leaflet-container .pp-located a.pp-share-btn,
 .leaflet-container .pp-located a.pp-route-btn,
 .leaflet-container .pp-located a.pp-radius-btn,
+.leaflet-container .pp-located a.pp-cite-btn,
 .leaflet-container .pp-located a.pp-buildup-btn,
 .dock-card.pp-located a.pp-share-btn,
 .dock-card.pp-located a.pp-route-btn,
 .dock-card.pp-located a.pp-radius-btn,
+.dock-card.pp-located a.pp-cite-btn,
 .dock-card.pp-located a.pp-buildup-btn {
   position: absolute; top: 2px; width: 22px; height: 22px;
   display: flex; align-items: center; justify-content: center;
@@ -6291,16 +6306,20 @@ body.print-preview-on .axis-dock { display: none !important; }
 .leaflet-container .pp-located a.pp-share-btn:hover,
 .leaflet-container .pp-located a.pp-route-btn:hover,
 .leaflet-container .pp-located a.pp-radius-btn:hover,
+.leaflet-container .pp-located a.pp-cite-btn:hover,
 .leaflet-container .pp-located a.pp-buildup-btn:hover,
 .dock-card.pp-located a.pp-share-btn:hover,
 .dock-card.pp-located a.pp-route-btn:hover,
 .dock-card.pp-located a.pp-radius-btn:hover,
+.dock-card.pp-located a.pp-cite-btn:hover,
 .dock-card.pp-located a.pp-buildup-btn:hover { color: var(--accent-cyan); }
 .leaflet-container .pp-located a.pp-radius-btn.is-on,
 .dock-card.pp-located a.pp-radius-btn.is-on,
+.leaflet-container .pp-located a.pp-cite-btn.is-ok,
+.dock-card.pp-located a.pp-cite-btn.is-ok,
 .leaflet-container .pp-located a.pp-buildup-btn.is-on,
 .dock-card.pp-located a.pp-buildup-btn.is-on { color: var(--accent-cyan); }
-.pp-share-btn .ico, .pp-route-btn .ico, .pp-radius-btn .ico, .pp-buildup-btn .ico { width: 14px; height: 14px; margin: 0; }
+.pp-share-btn .ico, .pp-route-btn .ico, .pp-radius-btn .ico, .pp-cite-btn .ico, .pp-buildup-btn .ico { width: 14px; height: 14px; margin: 0; }
 .dock-card.pp-located a.pp-collapse-btn,
 .leaflet-container .pp-located a.pp-collapse-btn { right: 26px; top: 2px; }
 .leaflet-container .pp-located a.pp-del-btn,
@@ -6313,30 +6332,50 @@ body.print-preview-on .axis-dock { display: none !important; }
 .leaflet-container .pp-located a.pp-share-btn { right: 122px; }
 .dock-card.pp-located a.pp-buildup-btn,
 .leaflet-container .pp-located a.pp-buildup-btn { right: 146px; }
+.dock-card.pp-located a.pp-cite-btn,
+.leaflet-container .pp-located a.pp-cite-btn { right: 170px; }
 .dock-card.pp-located a.pp-radius-btn,
 .leaflet-container .pp-located a.pp-radius-btn { right: 170px; }
+.dock-card.pp-located.pp-has-cite a.pp-radius-btn,
+.leaflet-container .pp-located.pp-has-cite a.pp-radius-btn { right: 194px; }
 /* Không sửa/xóa: kéo các icon còn lại sát nút ẩn */
 .pp-located:not(.pp-editable) a.pp-route-btn { right: 50px; }
 .pp-located:not(.pp-editable) a.pp-share-btn { right: 74px; }
 .pp-located:not(.pp-editable) a.pp-buildup-btn { right: 98px; }
+.pp-located:not(.pp-editable) a.pp-cite-btn { right: 122px; }
 .pp-located:not(.pp-editable) a.pp-radius-btn { right: 122px; }
+.pp-located:not(.pp-editable).pp-has-cite a.pp-radius-btn { right: 146px; }
+.pp-located:not(.pp-has-buildup) a.pp-cite-btn { right: 146px; }
 .pp-located:not(.pp-has-buildup) a.pp-radius-btn { right: 146px; }
+.pp-located:not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 170px; }
+.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-cite-btn { right: 98px; }
 .pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-radius-btn { right: 98px; }
+.pp-located:not(.pp-editable):not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 122px; }
 .pp-located:not(.pp-has-radius) a.pp-buildup-btn { right: 146px; }
 .pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-buildup-btn { right: 98px; }
+.pp-located:not(.pp-has-radius) a.pp-cite-btn { right: 170px; }
+.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-cite-btn { right: 122px; }
 /* Infra: tiêu đề cùng hàng icon — chừa padding-right trên cả head. */
 .pp-located .pp-title.lp-head,
 .infra-popup.pp-located .pp-title.lp-head { padding-right: 150px; }
 .pp-located.pp-has-radius .pp-title.lp-head,
 .pp-located.pp-has-buildup .pp-title.lp-head,
+.pp-located.pp-has-cite .pp-title.lp-head,
 .infra-popup.pp-located.pp-has-radius .pp-title.lp-head,
-.infra-popup.pp-located.pp-has-buildup .pp-title.lp-head { padding-right: 200px; }
+.infra-popup.pp-located.pp-has-buildup .pp-title.lp-head,
+.infra-popup.pp-located.pp-has-cite .pp-title.lp-head { padding-right: 200px; }
+.pp-located.pp-has-cite.pp-has-buildup .pp-title.lp-head,
+.infra-popup.pp-located.pp-has-cite.pp-has-buildup .pp-title.lp-head { padding-right: 224px; }
 .pp-located.pp-editable .pp-title.lp-head,
 .infra-popup.pp-located.pp-editable .pp-title.lp-head { padding-right: 200px; }
 .pp-located.pp-editable.pp-has-radius .pp-title.lp-head,
 .pp-located.pp-editable.pp-has-buildup .pp-title.lp-head,
+.pp-located.pp-editable.pp-has-cite .pp-title.lp-head,
 .infra-popup.pp-located.pp-editable.pp-has-radius .pp-title.lp-head,
-.infra-popup.pp-located.pp-editable.pp-has-buildup .pp-title.lp-head { padding-right: 250px; }
+.infra-popup.pp-located.pp-editable.pp-has-buildup .pp-title.lp-head,
+.infra-popup.pp-located.pp-editable.pp-has-cite .pp-title.lp-head { padding-right: 250px; }
+.pp-located.pp-editable.pp-has-cite.pp-has-buildup .pp-title.lp-head,
+.infra-popup.pp-located.pp-editable.pp-has-cite.pp-has-buildup .pp-title.lp-head { padding-right: 274px; }
 .infra-popup.pp-editable .pp-title { padding-right: 70px; }
 /* Lô QH / QHC: icon chỉ chồng dòng cấp — head không pad lớn (tránh cắt tiêu đề dòng 2). */
 .land-lot-popup.pp-located .lp-head,
@@ -6351,25 +6390,42 @@ body.print-preview-on .axis-dock { display: none !important; }
 .qhc-popup.pp-located .lp-eyebrow { padding-right: 124px; }
 .land-lot-popup.pp-located.pp-has-buildup .lp-eyebrow,
 .land-lot-popup.pp-located.pp-has-radius .lp-eyebrow,
+.land-lot-popup.pp-located.pp-has-cite .lp-eyebrow,
 .qhc-popup.pp-located.pp-has-buildup .lp-eyebrow,
-.qhc-popup.pp-located.pp-has-radius .lp-eyebrow { padding-right: 128px; }
+.qhc-popup.pp-located.pp-has-radius .lp-eyebrow,
+.qhc-popup.pp-located.pp-has-cite .lp-eyebrow { padding-right: 128px; }
+.land-lot-popup.pp-located.pp-has-buildup.pp-has-cite .lp-eyebrow,
+.qhc-popup.pp-located.pp-has-buildup.pp-has-cite .lp-eyebrow { padding-right: 152px; }
 .land-lot-popup.pp-located.pp-has-buildup.pp-has-radius .lp-eyebrow,
 .qhc-popup.pp-located.pp-has-buildup.pp-has-radius .lp-eyebrow { padding-right: 152px; }
+.land-lot-popup.pp-located.pp-has-buildup.pp-has-cite.pp-has-radius .lp-eyebrow,
+.qhc-popup.pp-located.pp-has-buildup.pp-has-cite.pp-has-radius .lp-eyebrow { padding-right: 176px; }
 .land-lot-popup.pp-located.pp-editable .lp-eyebrow { padding-right: 148px; }
 .land-lot-popup.pp-located.pp-editable.pp-has-buildup .lp-eyebrow,
-.land-lot-popup.pp-located.pp-editable.pp-has-radius .lp-eyebrow { padding-right: 172px; }
+.land-lot-popup.pp-located.pp-editable.pp-has-radius .lp-eyebrow,
+.land-lot-popup.pp-located.pp-editable.pp-has-cite .lp-eyebrow { padding-right: 172px; }
+.land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-cite .lp-eyebrow { padding-right: 196px; }
 .land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-radius .lp-eyebrow { padding-right: 196px; }
+.land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-cite.pp-has-radius .lp-eyebrow { padding-right: 220px; }
 /* #planInfoSlot: icon lệch vài px so với popup nổi — khớp mép trái cụm nút. */
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located .lp-eyebrow,
 body.plan-info-open #planInfoSlot > .qhc-popup.pp-located .lp-eyebrow { padding-right: 128px; }
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup .lp-eyebrow,
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-radius .lp-eyebrow,
-body.plan-info-open #planInfoSlot > .qhc-popup.pp-located.pp-has-buildup .lp-eyebrow { padding-right: 128px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-cite .lp-eyebrow,
+body.plan-info-open #planInfoSlot > .qhc-popup.pp-located.pp-has-buildup .lp-eyebrow,
+body.plan-info-open #planInfoSlot > .qhc-popup.pp-located.pp-has-cite .lp-eyebrow { padding-right: 128px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup.pp-has-cite .lp-eyebrow,
+body.plan-info-open #planInfoSlot > .qhc-popup.pp-located.pp-has-buildup.pp-has-cite .lp-eyebrow { padding-right: 152px; }
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup.pp-has-radius .lp-eyebrow { padding-right: 152px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-has-buildup.pp-has-cite.pp-has-radius .lp-eyebrow { padding-right: 176px; }
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable .lp-eyebrow { padding-right: 176px; }
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup .lp-eyebrow,
-body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-radius .lp-eyebrow { padding-right: 176px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-radius .lp-eyebrow,
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-cite .lp-eyebrow { padding-right: 176px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-cite .lp-eyebrow { padding-right: 200px; }
 body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-radius .lp-eyebrow { padding-right: 200px; }
+body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-has-buildup.pp-has-cite.pp-has-radius .lp-eyebrow { padding-right: 224px; }
 .lot-edit { min-width: 240px; font-size: var(--fs-sm); }
 .lot-edit-title { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; padding-right: 64px; font-weight: 700; }
 .lot-edit-title small { font-weight: 400; color: var(--text-muted); }
@@ -9420,6 +9476,7 @@ body.project-review.la-page #projectReviewHost {
   .dock-card.pp-located a.pp-route-btn,
   .dock-card.pp-located a.pp-share-btn,
   .dock-card.pp-located a.pp-radius-btn,
+  .dock-card.pp-located a.pp-cite-btn,
   .dock-card.pp-located a.pp-buildup-btn {
     top: 2px; width: 40px; height: 40px;
   }
@@ -9429,11 +9486,15 @@ body.project-review.la-page #projectReviewHost {
   .dock-card.pp-located a.pp-route-btn { right: 168px; }
   .dock-card.pp-located a.pp-share-btn { right: 210px; }
   .dock-card.pp-located a.pp-buildup-btn { right: 252px; }
+  .dock-card.pp-located a.pp-cite-btn { right: 294px; }
   .dock-card.pp-located a.pp-radius-btn { right: 294px; }
+  .dock-card.pp-located.pp-has-cite a.pp-radius-btn { right: 336px; }
   .dock-card.pp-located:not(.pp-editable) a.pp-route-btn { right: 84px; }
   .dock-card.pp-located:not(.pp-editable) a.pp-share-btn { right: 126px; }
   .dock-card.pp-located:not(.pp-editable) a.pp-buildup-btn { right: 168px; }
+  .dock-card.pp-located:not(.pp-editable) a.pp-cite-btn { right: 210px; }
   .dock-card.pp-located:not(.pp-editable) a.pp-radius-btn { right: 210px; }
+  .dock-card.pp-located:not(.pp-editable).pp-has-cite a.pp-radius-btn { right: 252px; }
   .dock-card.infra-popup.pp-located .pp-title.lp-head,
   .dock-card.land-lot-popup.pp-located .lp-head,
   .dock-card.land-lot-popup.pp-located.pp-collapsible .lp-head { padding: 46px 4px 9px 0; }
@@ -11203,6 +11264,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn,
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn,
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn,
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-cite-btn,
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn,
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-edit-btn,
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-del-btn {
@@ -11219,15 +11281,25 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn { right: 154px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-share-btn { right: 192px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-buildup-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-cite-btn { right: 268px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-radius-btn { right: 268px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located.pp-has-cite a.pp-radius-btn { right: 306px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-route-btn { right: 78px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-share-btn { right: 116px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-buildup-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-cite-btn { right: 192px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable) a.pp-radius-btn { right: 192px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable).pp-has-cite a.pp-radius-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup) a.pp-cite-btn { right: 230px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup) a.pp-radius-btn { right: 230px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 268px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-cite-btn { right: 154px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup) a.pp-radius-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-buildup).pp-has-cite a.pp-radius-btn { right: 192px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-radius) a.pp-buildup-btn { right: 230px; }
   body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-buildup-btn { right: 154px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-has-radius) a.pp-cite-btn { right: 268px; }
+  body.plan-info-open #planInfoSlot > .dock-card.pp-located:not(.pp-editable):not(.pp-has-radius) a.pp-cite-btn { right: 192px; }
   body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located .lp-head,
   body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible .lp-head,
   body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-collapsible.pp-has-buildup .lp-head,
@@ -11970,20 +12042,4 @@ html.is-phone .esc-hint {
   left: calc(var(--info-left) + (100vw - var(--info-left) - var(--tb-btn) - 28px) / 2);
   transform: translateX(-50%);
 }
-.lp-cite-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 5px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--r-md);
-  background: rgba(255,255,255,0.04);
-  color: var(--text-main);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.lp-cite-copy .ico { width: 13px; height: 13px; margin: 0; color: var(--text-muted); }
-.lp-cite-copy:hover { background: var(--bg-hover); border-color: rgba(var(--cyan-rgb), 0.55); }
-.lp-cite-copy.is-ok { color: var(--accent-cyan); }
+/* Chép thông tin lô: icon .pp-cite-btn trên hàng công cụ (không nút full-width). */
