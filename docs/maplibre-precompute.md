@@ -1,137 +1,109 @@
 # MapLibre STEP 4 — Precompute (phân tích nặng)
 
 Tài liệu kèm `docs/maplibre-migration.md` mục **11** và bước **4**.  
-PR này **không** nối UI, **không** sửa `index.html` / `whats-new` / `AGENTS.md` / `modules.mdc` / app hiện có.
+PR này **không** nối UI, **không** sửa app hiện có.
 
 ## Phạm vi file
 
 | Thư mục / file | Vai trò |
 |----------------|---------|
-| `public/js/workers/router.js` | Dijkstra dùng chung (Node + browser), không API Node-only |
-| `public/js/workers/router.worker.js` | Web Worker cho điểm giả định (chưa gắn UI) |
-| `scripts/precompute/*` | Fetch OSM, dựng đồ thị, vùng QCVN, lưới phủ, flood, ward_stats |
+| `public/js/workers/router.js` | Dijkstra dùng chung (Node + browser) |
+| `public/js/workers/router.worker.js` | Web Worker (chưa gắn UI) |
+| `scripts/precompute/*` | Fetch GCS roads/v2 + FABDEM, dựng artifact |
 | `docs/maplibre-precompute.md` | File này |
 
-Output ghi vào `scripts/precompute/out/` (gitignore). Cache OSM: `scripts/precompute/cache/` (gitignore).
+Output: `scripts/precompute/out/` (gitignore). Cache: `scripts/precompute/cache/` (gitignore).
 
 ## Chạy lệnh
 
 ```bash
-# Mẫu trung tâm (fixture OSM Lê Lợi + custom kiệt + tim đường QH mẫu) — rẻ, offline sau lần copy fixture
+# Mẫu (fixture Lê Lợi + custom/plan mẫu) — offline sau fixture
 node scripts/precompute/run-all.mjs --sample
 
-# Từng bước
-node scripts/precompute/fetch-osm.mjs --sample
-node scripts/precompute/build-road-graph.mjs --sample
-node scripts/precompute/test-router.mjs
-node scripts/precompute/build-service-areas.mjs --sample
-node scripts/precompute/build-coverage-grid.mjs --sample
-node scripts/precompute/build-flood-table.mjs --sample   # cần devDependency pngjs (Terrarium PNG)
-node scripts/precompute/build-ward-stats.mjs --sample
-
-# Toàn bbox Huế (HUE_BOUNDS): 1 request Overpass — có thể timeout; xem mục Geofabrik
-node scripts/precompute/fetch-osm.mjs          # hoặc --force
+# Full Huế — GET công khai GCS (không auth, không ghi)
+npm install geotiff @turf/turf --no-save   # geotiff cho FABDEM; turf optional
 node scripts/precompute/run-all.mjs --full
+
+# Từng bước full
+node scripts/precompute/fetch-roads-v2.mjs          # ~29 MB, ~40 net_*.json + custom.json
+node scripts/precompute/build-road-graph.mjs
+node scripts/precompute/build-service-areas.mjs [--edges] [--pad=40]
+node scripts/precompute/build-coverage-grid.mjs
+node scripts/precompute/build-flood-table.mjs       # tải FABDEM-Hue.tif ~73 MB lần đầu
+node scripts/precompute/build-ward-stats.mjs
+node scripts/precompute/test-router.mjs
 ```
 
-Cài `pngjs` nếu chưa có (đã khai báo trong `package.json` devDependencies):
+Xóa cache khi hết đĩa: `rm -rf scripts/precompute/cache scripts/precompute/out`.
 
-```bash
-npm ci
-# hoặc tối giản: npm install pngjs@7.0.0 --no-save
-```
+## Nguồn đường — GCS `roads/v2` (không Overpass)
 
-## Outputs (mẫu) — chạy local 2026-12-08
+Khớp app (`wardRoads.js` / `build-main-roads.js` / `serviceArea.js`):
 
-| File | Bytes (mẫu) | Nội dung |
-|------|-------------|----------|
-| `road-graph-sample.json` | ~19 KB | 197 nút / 436 cạnh (OSM fixture + 4 seg kiệt + 5 seg tim QH) |
-| `road-graph-sample.bin` | ~11 KB | Cùng đồ thị, layout QHGR |
-| `service-areas-sample.json` | ~6 KB | 5 cơ sở TRUE, polygon/reach + bảng QCVN từ `constants.js` |
-| `service-areas-sample-edges.json` | ~2 KB | Edge-set theo loại |
-| `coverage-grid-sample.json` | ~9 KB | Lưới 200 m, 102 ô phủ |
-| `flood-table-sample.json` | ~2 KB | 8 điểm, Terrarium z12, bước 0,1 m |
-| `ward-stats-sample.json` | ~1 KB | Skeleton 4 phường mẫu |
-| `run-summary-sample.json` | — | Runtime từng bước |
+| File | Nội dung |
+|------|----------|
+| `roads/v2/index.json` | 40 phường/xã, `parts`, km main/kiet |
+| `roads/v2/net_<slug>_<i>.json` | `ways`: `[id, bridge, nodeIds, flat(lat,lng…), group]` |
+| `roads/v2/custom.json` | Tuyến Admin (kiệt), field `g` = nhóm vẽ, `flat`, `nodes` |
 
-**Runtime mẫu (máy local):** fetch ~0,1 s (fixture), graph ~0,1 s, test router ~0,1 s, service ~0,1 s, coverage ~0,1 s, flood ~2 s (Terrarium), wards ~0,1 s → **tổng ~2,5 s**.
+**Nhóm vẽ `group` / `g`:** 1 trục chính, 2 phố có tên, 0 kiệt/nhỏ, 3 xe đạp.  
+Bucket **không** lưu `width`/`highway` thô — script suy bề rộng mặc định từ nhóm (`classifyGroup` trong `lib/osm-classify.mjs`), cùng logic nhóm với `roadDrawGroup`.
 
-**Full Huế:** Overpass công cộng trả 0 ways / HTTP 429 trong lần thử bbox đô thị (2026-12-08) — **không rẻ / không ổn định**. Dùng Geofabrik `vietnam-latest.osm.pbf` một lần, cắt bbox `HUE_BOUNDS`, xóa PBF; ước lượng đồ thị full có thể **>5–50 MB** JSON → gitignore, chỉ đẩy GCS sau cổng owner.
+Nút nối bằng **OSM node id** (và id custom ≥ 8e15) để ghép phường.
 
-**Không commit** artifact > 5 MB.
+## Kết quả full Huế (chạy local 2026-12-08)
+
+| Artifact | Nodes / khác | Size | Runtime |
+|----------|--------------|------|---------|
+| Fetch roads/v2 | 42 file | **29.2 MB** cache | **~74 s** |
+| `road-graph.json` / `.bin` | **322 375** nút / **673 822** cạnh (75 244 ways + 68 seg custom) | **32.7 MB** / **17.3 MB** | **~1,3 s** |
+| `service-areas.json` (+ edges) | 7 289 cơ sở TRUE, pad 40 m, `grid_buffer_edge_trace` | **87.2 MB** (+ **15.9 MB** edges) | **~166 s** |
+| `coverage-grid.json` | ô 200 m, 56 675 ô phủ | **5.6 MB** | **~0,2 s** |
+| `flood-table.json` | 7 289 điểm, FABDEM, bước 0,1 m | **1.8 MB** (DEM cache 72.6 MB) | **~12 s** (gồm tải TIF) |
+| `ward-stats.json` | 40 phường skeleton | **9 KB** | <0,1 s |
+
+Mọi artifact > 5 MB **gitignore** — không commit.
 
 ## Bán kính QCVN
 
-Lấy từ `config/constants.js` qua `standardRadius` / `defaultRadius` / `PARK_TIERS` / `networkConfig` — script `lib/qcvn-radii.mjs` **không invent** số. Ví dụ đối chiếu: MN/TH/THCS đơn vị ở 1000 m; THPT 2000 m; BUS 500 m; PCCC phường 3000 m / xã 5000 m; vườn hoa 400 m.
+Từ `config/constants.js` qua `standardRadius` / `defaultRadius` — không invent. Chỉ `TrangThai` TRUE.
 
-Chỉ điểm `TrangThai` TRUE (approved) vào service-areas / coverage / flood cơ sở.
+## Hình vùng phục vụ (không convex hull)
 
-## Đồ thị đường
+1. Dijkstra walk trên đồ thị → **tập cạnh** tới được (`--edges` ghi file cạnh).  
+2. **Buffer lưới** quanh các đoạn (~`padM` 40 m, khoảng 25–50) → lần biên ô → Polygon (`grid_buffer_edge_trace`).
 
-Nguồn:
+| Phương pháp | Ưu / nhược |
+|-------------|------------|
+| Convex hull (cũ) | Nhanh nhưng **phóng đại** khoảng trống giữa nhánh |
+| Buffer cạnh + biên lưới (hiện tại) | Bám mạng như `serviceArea.js` (tô đoạn + SIDE_M) |
+| OSRM driving 16-ray + làm mịn | Hình “ngôi sao” theo `ISOCHRONE_CONFIG` 0,9/0,1 — **parity khác** (driving ≠ walk, 16 tia ≠ buffer đoạn) |
 
-1. **OSM** — một lần Overpass (hoặc copy fixture mẫu); cache local.
-2. **Kiệt / tuyến Admin** — `fixtures/sample-custom-roads.json` (dạng gần `roads/v2/custom.json`); khi có file thật truyền `--custom=`.
-3. **Tim đường quy hoạch** — GeoJSON LineString mẫu hoặc `--plan=` nếu có trong repo (script đọc path, không in nội dung GeoJSON vào log).
+## Flood — FABDEM GeoTIFF
 
-Cạnh mang cờ walk / vehicle, `width` (mét, từ `width`/`lanes` hoặc mặc định theo lớp), `cls` (motorway…custom_kiet…plan_centreline).
+- URL: `https://storage.googleapis.com/hue-infra-data-us/dem/FABDEM-Hue.tif`  
+- Đọc bằng **geotiff.js** (không Terrarium/SRTM).  
+- Khớp nguồn production `floodSim` ưu tiên FABDEM.  
+- Ngập khi `elev > 0 && elev < mực` (bước 0,1 m đến 15 m).
 
-## Router dùng chung
+## GEE còn lại (không làm STEP 4)
 
-`public/js/workers/router.js`: `nearestNode`, `dijkstra` (cutoff), `route`, `serviceReach`, `reachPolygon`.  
-Worker: `load` / `route` / `reach`. Test: `scripts/precompute/test-router.mjs` so vài tuyến trên fixture.
+Tile FABDEM runtime qua `getDemTile`, heatmap dân số EE, điền `popHT`/`coverageByCode` vào ward_stats theo kỳ cố định, OSRM 16-ray trên Cloud Run (thay dần bằng đồ thị + Worker).
 
-## Lưới độ phủ
+## Trigger tính lại
 
-Vuông `cellM` (mặc định 200 m), phủ đường chim bay theo bán kính QCVN — **thay heatmap vòng tròn GEE runtime**. Vùng theo mạng nằm ở service-areas. H3 chưa thêm (tránh dependency mới trừ khi owner duyệt).
+Chạy script khi đổi `roads/v2`, điểm TRUE, QCVN trong `constants.js`, hoặc FABDEM — **không cron**. Ghi GCS artifact = cổng owner.
 
-## Flood 0,1 m
+## Rủi ro
 
-`floodSim.js` lấy cao độ Terrarium: ưu tiên **FABDEM qua GEE** (`getDemTile`), fallback **AWS Terrarium SRTM**.  
-Bước 4 **không gọi GEE** → dùng AWS Terrarium z12 (cùng zoom điểm công trình trong floodSim).  
-Bitset: bậc `i` ứng mực `(i+1)*0.1` m; ngập khi `elev > 0 && elev < mực` (giống logic tô ngập: bỏ mặt nước ≤ 0 m).
-
-## GEE còn lại (không làm ở STEP 4)
-
-| Việc | Vì sao cần GEE / kỳ cố định |
-|------|-----------------------------|
-| Tile FABDEM / hillshade chính xác như production | `getDemTile` + pipeline hillshade |
-| Heatmap dân số / trọng số phủ theo raster dân cư | Raster dân số trên EE |
-| Điền `popHT` / `popQH` / `coverageByCode` vào `ward_stats.json` | Thống kê kỳ cố định, không realtime |
-| Isochrone OSRM 16-ray hiện tại trên Cloud Run | Thay dần bằng đồ thị + Worker; parity từng bước |
-
-## Trigger tính lại (đề xuất — không cron)
-
-Chạy script thủ công / CI optional khi:
-
-- Đổi mạng đường OSM hoặc `custom.json` / tim đường QH
-- Đổi điểm hạ tầng TRUE hoặc bảng QCVN trong `constants.js`
-- Đổi DEM (FABDEM kỳ mới)
-
-Ghi `meta.builtAt` + hash nguồn trong report; manifest phiên bản đồ thị gắn `data-manifest` ở bước giao vận sau. **Không** thêm Cloud Scheduler.
-
-## Parity vs Overpass / OSRM 16-ray hiện tại
-
-| Hiện tại | Precompute STEP 4 | Rủi ro lệch |
-|----------|-------------------|-------------|
-| Overpass runtime / roads GCS theo click | Đồ thị tĩnh local | OSM mới hơn/cũ hơn cache; thiếu đoạn nếu Overpass cắt |
-| OSRM `driving` 16 tia + làm mịn (`ISOCHRONE_CONFIG` 0,9/0,1) | Dijkstra trên đồ thị + convex hull cạnh tới được | Hình vùng khác (không còn 16-ray); đi bộ ≠ driving |
-| `serviceArea.js` flood-fill lưới + SIDE_M/CLOSE_M | `reachPolygon` bao lồi + pad | Viền thô hơn, có thể phủ ô trống giữa nhánh |
-| Heatmap GEE vòng tròn | Lưới vuông chim bay | Không còn gradient EE; ô cứng theo `cellM` |
-| FABDEM GEE | SRTM AWS | Cao độ nhà/cây còn trên SRTM → flood lệch |
-
-## Rủi ro / nhược điểm
-
-1. **Overpass full Huế** dễ 429/timeout / `elements: []` — đã gặp 429 trên mirror công cộng; cần Geofabrik PBF một lần rồi xóa; PBF không commit.  
-2. **Bộ nhớ** đồ thị full + Dijkstra nhiều điểm có thể nặng trên máy yếu — chạy batch, không trên main thread UI.  
-3. **Custom roads production** nằm GCS: bước này chỉ đọc path local / fixture; chưa pipeline kéo `custom.json` (tránh nhân Class B nếu không cần).  
-4. **Plan centrelines** đồ án thật là GeoJSON lớn — truyền `--plan` có chủ đích, không quét cả `data/chuyen-nganh`.  
-5. **Chi phí**: Overpass 1 request; Terrarium AWS theo số ô z12 của điểm (mẫu vài ô); **0 GEE**, **0 ghi GCS**.  
-6. Worker chưa gắn app — gọi nhầm từ UI trước bước 7 sẽ không có graph.
+1. Graph / service-areas full **> 5 MB** — chỉ local hoặc GCS sau duyệt.  
+2. `width` suy từ nhóm vẽ, không phải `width`/`lanes` OSM gốc.  
+3. Polygon lưới có răng cưa theo `cellM` (~20 m).  
+4. Worker chưa gắn UI.  
+5. Chi phí: Class B GET roads (~43) + FABDEM 1 lần + infrastructure_hue 1 lần; **0 Class A / 0 ghi**.
 
 ## Tác động chi phí (PR)
 
-- CPU Cloud Run / Workers: **không** (chỉ script local).  
-- GCS Class A/B: **0** ghi; không đọc bucket trong mặc định sample.  
-- API ngoài: Overpass ≤1 (full); Terrarium GET số ô DEM của điểm mẫu/full.  
-- So hạn miễn phí: không đáng kể nếu chỉ sample; full Overpass + Terrarium vẫn ngoài Cloud Run.
+- Cloud Run / Workers CPU: không (script local).  
+- GCS: chỉ **Class B đọc** công khai (đã được owner duyệt); không ghi.  
+- So hạn miễn phí: một lần full ~50 GET + ~100 MB egress — chấp nhận được cho precompute thủ công.

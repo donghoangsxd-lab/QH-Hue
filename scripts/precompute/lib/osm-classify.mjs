@@ -99,13 +99,22 @@ export function classifyWay(tags = {}) {
   };
 }
 
-export function classifyCustom(type) {
-  // customRoads TYPES: 1 trục, 2 khu vực, 0 nội bộ/kiệt, 3 xe đạp
-  const t = Number(type);
-  if (t === 3) return { cls: 'cycleway', clsId: classIndex('cycleway'), walk: true, vehicle: false, width: 2.5, oneway: false };
-  if (t === 1) return { cls: 'primary', clsId: classIndex('primary'), walk: true, vehicle: true, width: 10, oneway: false };
-  if (t === 0) return { cls: 'custom_kiet', clsId: classIndex('custom_kiet'), walk: true, vehicle: true, width: 3, oneway: false };
-  return { cls: 'residential', clsId: classIndex('residential'), walk: true, vehicle: true, width: 5, oneway: false };
+/**
+ * Nhóm vẽ roads/v2 (wardRoads.roadDrawGroup): 
+ * 1 = trục chính, 2 = đường phố có tên, 0 = kiệt/nhỏ, 3 = xe đạp.
+ * Bucket không lưu width/highway thô — suy bề rộng từ nhóm (khớp mặc định classifyWay).
+ */
+export function classifyGroup(group) {
+  const g = Number(group);
+  if (g === 1) return { cls: 'primary', clsId: classIndex('primary'), walk: true, vehicle: true, width: 10, oneway: false };
+  if (g === 2) return { cls: 'residential', clsId: classIndex('residential'), walk: true, vehicle: true, width: 5, oneway: false };
+  if (g === 3) return { cls: 'cycleway', clsId: classIndex('cycleway'), walk: true, vehicle: false, width: 2.5, oneway: false };
+  return { cls: 'custom_kiet', clsId: classIndex('custom_kiet'), walk: true, vehicle: true, width: 3, oneway: false };
+}
+
+export function classifyCustom(typeOrGroup) {
+  // custom.json dùng g (nhóm vẽ); fixture cũ dùng type
+  return classifyGroup(typeOrGroup);
 }
 
 export function classifyPlanCentreline(props = {}) {

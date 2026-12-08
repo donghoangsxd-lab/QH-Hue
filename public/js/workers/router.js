@@ -176,7 +176,7 @@ export function nearestNode(graph, lat, lng, opts = {}) {
 
 /**
  * Dijkstra từ originNode, cắt khi dist > cutoffM.
- * Trả { dist: Float64Array (Inf = không tới), prev: Int32Array (-1), reached: number }
+ * Trả { dist, prev, prevEdge, reached } — prevEdge[v] = chỉ số cạnh vào v (hoặc -1).
  */
 export function dijkstra(graph, originNode, opts = {}) {
   const cutoffM = opts.cutoffM ?? Infinity;
@@ -186,9 +186,11 @@ export function dijkstra(graph, originNode, opts = {}) {
   const n = graph.n;
   const dist = new Float64Array(n);
   const prev = new Int32Array(n);
+  const prevEdge = new Int32Array(n);
   dist.fill(Infinity);
   prev.fill(-1);
-  if (originNode < 0 || originNode >= n) return { dist, prev, reached: 0 };
+  prevEdge.fill(-1);
+  if (originNode < 0 || originNode >= n) return { dist, prev, prevEdge, reached: 0 };
 
   dist[originNode] = 0;
   const heap = new MinHeap();
@@ -205,18 +207,18 @@ export function dijkstra(graph, originNode, opts = {}) {
     for (let i = 0; i < edges.length; i++) {
       const ei = edges[i];
       const v = to[ei];
-      // bảo vệ: cạnh phải xuất phát từ cur
       if (from[ei] !== cur.node) continue;
       const nd = cur.dist + len[ei];
       if (nd > cutoffM) continue;
       if (nd < dist[v]) {
         dist[v] = nd;
         prev[v] = cur.node;
+        prevEdge[v] = ei;
         heap.push(v, nd);
       }
     }
   }
-  return { dist, prev, reached };
+  return { dist, prev, prevEdge, reached };
 }
 
 /**
@@ -256,27 +258,22 @@ export function serviceReach(graph, lat, lng, radiusM, opts = {}) {
   const snap = nearestNode(graph, lat, lng, { maxM: opts.snapMaxM ?? 300 });
   if (!snap) return { nodes: [], edges: [], dist: null, snap: null };
   const mode = opts.mode || 'walk';
-  const { dist, prev } = dijkstra(graph, snap.node, { cutoffM: radiusM, mode });
+  const { dist, prevEdge } = dijkstra(graph, snap.node, { cutoffM: radiusM, mode });
   const nodes = [];
-  for (let i = 0; i < dist.length; i++) if (Number.isFinite(dist[i]) && dist[i] <= radiusM) nodes.push(i);
-  // cạnh: từ prev
   const edgeSet = new Set();
-  const { from, to, m } = graph.edges;
-  // map nhanh from-to → edge index (chỉ khi cần polygon thô)
-  const pair = new Map();
-  for (let i = 0; i < m; i++) pair.set(`${from[i]}>${to[i]}`, i);
-  for (let i = 0; i < nodes.length; i++) {
-    const v = nodes[i];
-    const u = prev[v];
-    if (u < 0) continue;
-    const ei = pair.get(`${u}>${v}`);
-    if (ei != null) edgeSet.add(ei);
+  for (let i = 0; i < dist.length; i++) {
+    if (!Number.isFinite(dist[i]) || dist[i] > radiusM) continue;
+    nodes.push(i);
+    const ei = prevEdge[i];
+    if (ei >= 0) edgeSet.add(ei);
   }
   return { nodes, edges: [...edgeSet], dist, snap };
 }
 
 /**
- * Bao lồi thô các nút tới được → Polygon GeoJSON (đủ cho precompute; parity OSRM 16-ray khác).
+ * Bao lồi thô các nút tới được (tiện dụng nhanh).
+ * Precompute production dùng buffer cạnh (scripts/precompute/lib/buffer-polygon.mjs) —
+ * hull phủ khoảng trống giữa nhánh và lệch OSRM 16-ray / serviceArea SIDE_M.
  */
 export function reachPolygon(graph, reach, padM = 40) {
   if (!reach || !reach.nodes || reach.nodes.length < 3) return null;
