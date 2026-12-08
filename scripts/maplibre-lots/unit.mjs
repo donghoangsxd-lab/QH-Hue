@@ -1,0 +1,71 @@
+/**
+ * Unit (không trình duyệt): ưu tiên thu_tu_uu_tien, bỏ bi_thay_the, diện tích precompute, multi-pick sticky.
+ */
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const pickUrl = pathToFileURL(join(root, 'public/js/maplibre/lots/pick.js')).href;
+const areaUrl = pathToFileURL(join(root, 'public/js/maplibre/lots/area.js')).href;
+
+const {
+  pickTopFeature,
+  isSupersededHidden,
+  featurePickScore,
+  lotPickLevel
+} = await import(pickUrl);
+const { areaM2FromProps, planMetricsFromProps } = await import(areaUrl);
+
+assert.equal(isSupersededHidden({ properties: { bi_thay_the: true } }), true);
+assert.equal(isSupersededHidden({ properties: { bi_thay_the: true } }, { includeSuperseded: true }), false);
+assert.equal(isSupersededHidden({ properties: { bi_thay_the: false } }), false);
+
+const low = { id: 1, source: 'plan-a', properties: { thu_tu_uu_tien: 10, i: 1, l: 'O' } };
+const high = { id: 2, source: 'plan-b', properties: { thu_tu_uu_tien: 99, i: 2, l: 'DGT' } };
+const hidden = { id: 3, source: 'plan-c', properties: { thu_tu_uu_tien: 1000, bi_thay_the: true, i: 3 } };
+assert.equal(pickTopFeature([low, high, hidden]).id, 2);
+assert.equal(featurePickScore(high) > featurePickScore(low), true);
+
+assert.equal(areaM2FromProps({ dien_tich_m2: 1200 }), 1200);
+assert.equal(areaM2FromProps({ area: 500 }), 500);
+assert.equal(areaM2FromProps({}), 0);
+assert.deepEqual(planMetricsFromProps({ mat_do_xd: 40, tang_cao: 5, he_so_sd: 1.2 }), {
+  coverage: 40,
+  floors: 5,
+  far: 1.2
+});
+
+assert.equal(lotPickLevel({ source: 'plan-qhct-x', properties: {} }, []), 'qhct');
+assert.equal(lotPickLevel({ properties: { cap: 'qhpk' } }, []), 'qhpk');
+
+/** Multi-pick sticky ≥2 (cùng quy ước Leaflet isLandMultiPick). */
+function makePicker() {
+  let selected = [];
+  let level = null;
+  const keyOf = (p) => `${p.pickLevel}|${p.id}`;
+  const toggle = (p) => {
+    if (level && level !== p.pickLevel) selected = [];
+    level = p.pickLevel;
+    const key = keyOf(p);
+    const i = selected.findIndex((x) => x.key === key);
+    if (i >= 0) selected.splice(i, 1);
+    else selected.push({ key, p });
+    if (!selected.length) level = null;
+    return selected.length;
+  };
+  const sticky = (p) => selected.length >= 2 && level === p.pickLevel;
+  return { toggle, sticky, count: () => selected.length };
+}
+
+const picker = makePicker();
+const lots = [1, 2, 3].map((id) => ({ id, pickLevel: 'qhpk' }));
+assert.equal(picker.toggle(lots[0]), 1);
+assert.equal(picker.sticky(lots[1]), false);
+assert.equal(picker.toggle(lots[1]), 2);
+assert.equal(picker.sticky(lots[2]), true);
+assert.equal(picker.toggle(lots[2]), 3);
+assert.equal(picker.toggle(lots[1]), 2);
+
+console.log('maplibre-lots unit: OK');

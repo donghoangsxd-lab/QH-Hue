@@ -491,16 +491,20 @@ async function checkLineGradient(page, ctx) {
 async function checkLandMultiPick(page, ctx) {
   const id = 'land-multi-pick';
   const blocked = needMaplibre(ctx, id);
-  // Smoke: chọn nhiều lô (Shift) nằm trong mapEngine.js.
+  // Smoke: Leaflet mapEngine + MapLibre STEP 6 public/js/maplibre/lots/.
   const hint = await page.evaluate(async () => {
     try {
       const t = await fetch('./js/mapEngine.js').then((r) => r.text());
-      return /bindShiftKeyTrack|shiftKeyHeld|lotPickEpoch|Chọn nhiều lô/.test(t);
-    } catch { return false; }
+      const leaflet = /bindShiftKeyTrack|shiftKeyHeld|lotPickEpoch|Chọn nhiều lô/.test(t);
+      if (leaflet) return { ok: true, via: 'mapEngine' };
+      const lots = await fetch('./js/maplibre/lots/index.js').then((r) => (r.ok ? r.text() : ''));
+      const ml = /initLotInteraction|selectedLots|shiftKey/.test(lots);
+      return { ok: ml, via: ml ? 'maplibre/lots' : '' };
+    } catch { return { ok: false, via: '' }; }
   });
-  if (!hint && blocked) return blocked;
-  return hint
-    ? pass(id, 'smoke: Shift multi-pick trong mapEngine.js')
+  if (!hint.ok && blocked) return blocked;
+  return hint.ok
+    ? pass(id, `smoke: multi-pick via ${hint.via}`)
     : (blocked || fail(id, 'không thấy logic multi-pick'));
 }
 

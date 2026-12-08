@@ -1,0 +1,28 @@
+{
+  "attach": {
+    "ok": true,
+    "layers": 32,
+    "hasApi": true
+  },
+  "single": {
+    "visible": true,
+    "hasCard": true,
+    "hasCite": true,
+    "hasBuildup": true,
+    "selection": 1,
+    "htmlLen": 3731
+  },
+  "multi": {
+    "candidates": 3,
+    "selection": 3,
+    "isMulti": true,
+    "hasPct": true,
+    "htmlLen": 2970
+  },
+  "search": {
+    "count": 50,
+    "hasFirst": true
+  },
+  "pageErrors": [],
+  "chrome": "C:\\Users\\User\\AppData\\Local\\ms-playwright\\chromium-1148\\chrome-win\\chrome.exe"
+}
