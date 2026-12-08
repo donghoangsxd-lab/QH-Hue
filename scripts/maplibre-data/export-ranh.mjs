@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+/**
+ * Xuất ranh đồ án → NDJSON (layer ranh) từ qhc10-ranh + bbox tile index.
+ * Không đọc GeoJSON nặng chuyên ngành trừ file ranh nhỏ đã biết.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA, ROOT, parseArgs, ensureDir } from './lib/paths.mjs';
+import { discoverPlans } from './lib/sources.mjs';
+import { thuTuUuTien } from './lib/priority.mjs';
+
+function bboxPolygon(bbox) {
+  if (!Array.isArray(bbox) || bbox.length < 4) return null;
+  const [minx, miny, maxx, maxy] = bbox;
+  return {
+    type: 'Polygon',
+    coordinates: [[
+      [minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]
+    ]]
+  };
+}
+
+function main() {
+  const args = parseArgs();
+  const out = path.resolve(String(args.out || ''));
+  if (!out) {
+    console.error('Usage: node export-ranh.mjs --out file.ndjson');
+    process.exit(2);
+  }
+  ensureDir(path.dirname(out));
+
+  const { plans } = discoverPlans();
+  const bySlug = new Map(plans.map((p) => [p.slug, p]));
+  const features = [];
+
+  const ranhPath = path.join(DATA, 'qhc10-ranh.json');
+  if (fs.existsSync(ranhPath)) {
+    const doc = JSON.parse(fs.readFileSync(ranhPath, 'utf8'));
+    const schemes = Array.isArray(doc.schemes) ? doc.schemes : Object.values(doc.schemes || {});
+    for (const s of schemes) {
+      if (!s?.slug || !s.boundary) continue;
+      const plan = bySlug.get(s.slug) || { slug: s.slug, cap: 'qhc', decision: '', decisionDate: '', catalogOrder: 0 };
+      features.push({
+        type: 'Feature',
+        id: `${s.slug}_ranh`,
+        properties: {
+          id: `${s.slug}_ranh`,
+          ma_do_an: s.slug,
+          cap: plan.cap || 'qhc',
+          thu_tu_uu_tien: thuTuUuTien(plan),
+          trang_thai: 'quy_hoach',
+          loai_dat: 'RANH',
+          dien_tich_m2: null,
+          bi_thay_the: false,
+          name: s.name || s.slug
+        },
+        geometry: s.boundary
+      });
+    }
+  }
+
+  // Bbox từ tile index khi thiếu boundary thật
+  const have = new Set(features.map((f) => f.properties.ma_do_an));
+  for (const plan of plans) {
+    if (have.has(plan.slug) || !plan.bbox) continue;
+    const g = bboxPolygon(plan.bbox);
+    if (!g) continue;
+    features.push({
+      type: 'Feature',
+      id: `${plan.slug}_ranh_bbox`,
+      properties: {
+        id: `${plan.slug}_ranh_bbox`,
+        ma_do_an: plan.slug,
+        cap: plan.cap,
+        thu_tu_uu_tien: thuTuUuTien(plan),
+        trang_thai: 'quy_hoach',
+        loai_dat: 'RANH_BBOX',
+        dien_tich_m2: null,
+        bi_thay_the: false,
+        name: plan.name,
+        approximate: true
+      },
+      geometry: g
+    });
+  }
+
+  const fd = fs.openSync(out, 'w');
+  for (const f of features) fs.writeSync(fd, `${JSON.stringify(f)}\n`);
+  fs.closeSync(fd);
+  process.stdout.write(`${JSON.stringify({ ok: true, features: features.length, out })}\n`);
+}
+
+main();
