@@ -1,0 +1,121 @@
+/**
+ * Unit (không trình duyệt): manifest, height/color/filter expressions, webgl guard stub.
+ *
+ *   node scripts/maplibre-3d/unit.mjs
+ */
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const base = pathToFileURL(join(root, 'public/js/maplibre/buildings3d/')).href;
+
+const {
+  resolveBuildings3dEntry,
+  resolveBuildings3dPmtilesUrl,
+  heightExpr,
+  baseExpr,
+  colorByCExpr,
+  bldgFilter,
+  buildExtrusionLayerDefs,
+  FLOOR_COLORS,
+  LAYER,
+  SOURCE_ID,
+  MIN_ZOOM,
+  MAX_WEBGL_MAPS,
+  buildingCardHtml,
+  canAttachBuildings3d,
+  disabledApi,
+  initBuildings3D
+} = await import(`${base}index.js`);
+
+// --- manifest ---
+assert.equal(resolveBuildings3dEntry(null), null);
+assert.equal(resolveBuildings3dEntry({ files: {} }), null);
+assert.equal(resolveBuildings3dEntry({ files: { 'maplibre/other.abc.pmtiles': 'x' } }), null);
+
+const key = 'maplibre/buildings3d.b6d15ee6bd39.pmtiles';
+const entry = resolveBuildings3dEntry({ files: { [key]: 'b6d15ee6bd39' } });
+assert.equal(entry.key, key);
+assert.equal(entry.hash, 'b6d15ee6bd39');
+assert.equal(entry.urlPath, `/data/${key}`);
+
+const fromLayers = resolveBuildings3dEntry({
+  files: {},
+  layers: { buildings3d: { key, hash: 'b6d15ee6bd39' } }
+});
+assert.equal(fromLayers.key, key);
+
+const pm = resolveBuildings3dPmtilesUrl(
+  { files: { [key]: 'b6d15ee6bd39' } },
+  { baseHref: 'http://127.0.0.1:9/' }
+);
+assert.ok(pm.startsWith('pmtiles://'));
+assert.ok(pm.includes(key));
+assert.ok(pm.includes('v=b6d15ee6bd39'));
+
+const override = resolveBuildings3dPmtilesUrl(null, {
+  url: '/data/maplibre/buildings3d.b6d15ee6bd39.pmtiles',
+  baseHref: 'http://127.0.0.1:9/'
+});
+assert.ok(override.startsWith('pmtiles://http://127.0.0.1:9/'));
+
+// --- expressions ---
+const h = heightExpr();
+assert.equal(h[0], 'coalesce');
+assert.deepEqual(h[1], ['to-number', ['get', 'h']]);
+assert.ok(JSON.stringify(h).includes('3.3') || JSON.stringify(h).includes('tang'));
+
+const b = baseExpr();
+assert.deepEqual(b, ['coalesce', ['to-number', ['get', 'h0']], 0]);
+
+const col = colorByCExpr();
+assert.equal(col[0], 'match');
+assert.ok(FLOOR_COLORS.every((c) => JSON.stringify(col).includes(c)));
+
+const filt = bldgFilter();
+assert.equal(filt[0], 'all');
+assert.ok(JSON.stringify(filt).includes('mo'));
+assert.ok(JSON.stringify(filt).includes('ov'));
+
+const defs = buildExtrusionLayerDefs({ opacity: 0.9 });
+assert.equal(defs.length, 3);
+assert.ok(defs.every((d) => d.type === 'fill-extrusion'));
+assert.equal(defs[0].id, LAYER.bldg);
+assert.equal(defs[0].minzoom, MIN_ZOOM);
+assert.equal(defs[1].paint['fill-extrusion-base'][0], 'coalesce');
+assert.equal(SOURCE_ID, 'maplibre-buildings3d');
+assert.equal(MAX_WEBGL_MAPS, 2);
+
+// --- popup html ---
+const html = buildingCardHtml({ id: 'b1_2_3', tang: 4, h: 14.5, dt: 120, c: 1 }, 'bldg');
+assert.ok(html.includes('b1_2_3'));
+assert.ok(html.includes('14,5') || html.includes('14.5') || html.includes('14'));
+assert.ok(html.includes('fdba74') || html.includes('Nhóm'));
+
+// --- webgl guard / disabled ---
+assert.equal(canAttachBuildings3d(null).ok, false);
+const dead = disabledApi('no-manifest');
+assert.equal(dead.enabled, false);
+dead.show();
+dead.hide();
+dead.setOpacity(1);
+dead.destroy();
+
+// init không tạo map mới khi thiếu map / thiếu manifest
+const noMap = initBuildings3D(null, { manifest: { files: { [key]: 'x' } } });
+assert.equal(noMap.enabled, false);
+
+const fakeMap = {
+  addLayer() { throw new Error('should not add without url'); },
+  addSource() { throw new Error('should not add'); },
+  getLayer() { return null; },
+  getSource() { return null; }
+};
+const silent = initBuildings3D(fakeMap, { manifest: { files: {} } });
+assert.equal(silent.enabled, false);
+assert.equal(silent.reason, 'no-manifest');
+silent.show(); // không throw, không console
+
+console.log('maplibre-3d unit: OK');
