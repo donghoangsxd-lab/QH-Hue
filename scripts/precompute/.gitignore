@@ -1,0 +1,7 @@
+# Cache tải OSM / tạm — không commit
+cache/
+# Artifact precompute (thường >5 MB khi full Huế)
+out/
+*.osm.pbf
+*.pbf
+tmp/

@@ -1,0 +1,8 @@
+{
+  "note": "Lô mẫu để thử flood-table (không đọc GeoJSON đồ án)",
+  "items": [
+    { "id": "LOT-A", "name": "Lô mẫu A", "lat": 16.4635, "lng": 107.5905 },
+    { "id": "LOT-B", "name": "Lô mẫu B", "lat": 16.4648, "lng": 107.5918 },
+    { "id": "LOT-C", "name": "Lô mẫu C", "lat": 16.4620, "lng": 107.5885 }
+  ]
+}

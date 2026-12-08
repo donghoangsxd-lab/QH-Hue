@@ -1,0 +1,71 @@
+{
+  "note": "Điểm mẫu trung tâm Huế — chỉ phục vụ precompute/test STEP 4",
+  "items": [
+    {
+      "id": "MN-SAMPLE-1",
+      "name": "Trường Mầm non mẫu A",
+      "type": "3-MN",
+      "ward": "Phường Thuận Hóa",
+      "status": true,
+      "size": 1200,
+      "lat": 16.4637,
+      "lng": 107.5909,
+      "nhomHaTang": "Cap DVO"
+    },
+    {
+      "id": "TH-SAMPLE-1",
+      "name": "Trường Tiểu học mẫu B",
+      "type": "4-TH",
+      "ward": "Phường Thuận Hóa",
+      "status": true,
+      "size": 3500,
+      "lat": 16.4650,
+      "lng": 107.5925,
+      "nhomHaTang": "Cap DVO"
+    },
+    {
+      "id": "YT-SAMPLE-1",
+      "name": "Trạm y tế mẫu C",
+      "type": "7-YT",
+      "ward": "Phường Thuận Hóa",
+      "status": true,
+      "size": 600,
+      "lat": 16.4625,
+      "lng": 107.5890,
+      "nhomHaTang": "Cap DVO"
+    },
+    {
+      "id": "CV-SAMPLE-1",
+      "name": "Vườn hoa mẫu D",
+      "type": "1-CV",
+      "ward": "Phường Thuận Hóa",
+      "status": true,
+      "size": 800,
+      "lat": 16.4645,
+      "lng": 107.5888,
+      "nhomHaTang": "Cap DVO"
+    },
+    {
+      "id": "BUS-SAMPLE-1",
+      "name": "Trạm xe buýt mẫu E",
+      "type": "13-BUS",
+      "ward": "Phường Thuận Hóa",
+      "status": true,
+      "size": 0,
+      "lat": 16.4638,
+      "lng": 107.5910,
+      "nhomHaTang": "Cap Do Thi"
+    },
+    {
+      "id": "MN-FALSE-1",
+      "name": "Đề xuất chưa duyệt",
+      "type": "3-MN",
+      "ward": "Phường Thuận Hóa",
+      "status": false,
+      "size": 900,
+      "lat": 16.4660,
+      "lng": 107.5930,
+      "nhomHaTang": "Cap DVO"
+    }
+  ]
+}
