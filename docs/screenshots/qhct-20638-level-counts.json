@@ -1,45 +1,114 @@
 {
+  "noteNumbering": "Số trước tên (vd 31.) là idx+1 trong mảng projects toàn catalog, không phải thứ tự trong droplist cấp; số đếm droplist (vd QHCT (29)) mới là số đồ án cấp đó.",
+  "four": {
+    "19168": {
+      "name": "QHCT (1/2000) Hương Long",
+      "level": "QHCT",
+      "scale": 2000,
+      "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14"
+    },
+    "20606": {
+      "name": "QHCT (1/2000) Đàn Nam Giao",
+      "level": "QHCT",
+      "scale": 2000,
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce"
+    },
+    "20635": {
+      "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+      "level": "QHCT",
+      "scale": 2000,
+      "slug": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a"
+    },
+    "20638": {
+      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+      "level": "QHCT",
+      "scale": 500,
+      "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f"
+    }
+  },
   "before": {
-    "qhct": 30,
-    "qhpk": 76
+    "qhct": 28,
+    "qhpk": 80,
+    "note": "main hiện tại (planLevelOf + tên schemes main): 20638 QHPK; ba mã 1/2000 đã QHPK"
   },
   "after": {
     "qhct": 29,
-    "qhpk": 79
+    "qhpk": 79,
+    "labels": {
+      "qhct": "5. Quy hoạch chi tiết (29)",
+      "qhpk": "4. Quy hoạch phân khu (79)"
+    },
+    "catalog": 126,
+    "names": {
+      "19168": {
+        "tenQH": "QHCT (1/2000) Hương Long",
+        "level": "QHPK",
+        "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14"
+      },
+      "20606": {
+        "tenQH": "QHCT (1/2000) Đàn Nam Giao",
+        "level": "QHPK",
+        "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce"
+      },
+      "20635": {
+        "tenQH": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+        "level": "QHPK",
+        "slug": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a"
+      },
+      "20638": {
+        "tenQH": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+        "level": "QHCT",
+        "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f"
+      }
+    }
   },
-  "qhctLabel": "5. Quy hoạch chi tiết (29)",
-  "qhctHas20638": true,
-  "qhpkLabel": "4. Quy hoạch phân khu (79)",
-  "qhpkHas2000": {
-    "namGiao": true,
-    "vongCanh": true,
-    "huongLong": true
+  "shots": [
+    {
+      "file": "qhct-20638-level.png",
+      "level": "5. Quy hoạch chi tiết (29)",
+      "search": "Quảng trường trung tâm",
+      "layerSearchValue": "Quảng trường trung tâm",
+      "rows": [
+        "31. QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền"
+      ]
+    },
+    {
+      "file": "qhpk-20638-level.png",
+      "level": "4. Quy hoạch phân khu (79)",
+      "search": "1/2000",
+      "layerSearchValue": "1/2000",
+      "rows": [
+        "19. QHCTXD (tỷ lệ 1/2000) Đàn Nam Giao và vùng phụ cận · 3 phường, xã",
+        "20. QHCTXD (tỷ lệ 1/2.000) Khu đô thị Chân Mây",
+        "21. QHCTXD (tỷ lệ 1/2000) khu vực đồi Vọng Cảnh",
+        "22. QHCTXD (tỷ lệ 1/2000) phường Hương Long · 2 phường, xã",
+        "23. QHCTXD (tỷ lệ 1/2000) khu vực ven đường phía Tây đầm Lập An",
+        "24. QHCTXD (tỷ lệ 1/2000) thị trấn Lăng Cô và làng Chài"
+      ],
+      "has": {
+        "namGiao": true,
+        "vongCanh": true,
+        "huongLong": true
+      }
+    }
+  ],
+  "mainSchemesWinWouldBe": {
+    "QHCT": 31,
+    "QHPK": 77,
+    "QHC": 18
+  },
+  "hashes": {
+    "qhct": "5E810A040BC413A724AFB4C299C737E3",
+    "qhpk": "7D9A548E69ED6D2B0CDEA5DD09905FBE"
   },
   "delta": {
-    "qhct": -1,
-    "qhpk": 3
+    "qhct": 1,
+    "qhpk": -1
   },
-  "mapCheck": {
-    "hit20638": {
-      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
-      "level": "QHCT"
-    },
-    "three": [
-      {
-        "id": 20606,
-        "name": "QHCT (1/2000) Đàn Nam Giao",
-        "level": "QHPK"
-      },
-      {
-        "id": 20635,
-        "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
-        "level": "QHPK"
-      },
-      {
-        "id": 19168,
-        "name": "QHCT (1/2000) Hương Long",
-        "level": "QHPK"
-      }
-    ]
+  "axisBrowse": {
+    "19168": "QHPK",
+    "20606": "QHPK",
+    "20635": "QHPK",
+    "20638": "QHCT"
   }
 }
