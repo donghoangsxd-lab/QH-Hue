@@ -450,10 +450,10 @@ body.compare-on .map-title {
   margin: 0;
   transform: translateX(-50%);
 }
-/* Ngay dưới thanh tiêu đề, canh giữa thanh đó. Hiện khi đang chọn đồ án, QHC, phường xã hoặc đô thị. */
+/* Dưới thanh tìm nhanh — không đè mép khung tiêu đề. Hiện khi đang chọn đồ án, QHC, phường xã hoặc đô thị. */
 .esc-hint {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(12px + var(--title-h) + 6px + var(--quick-h) + 6px);
   left: 50%;
   transform: translateX(-50%);
   height: auto;
@@ -8972,7 +8972,7 @@ body.project-review.la-page #projectReviewHost {
     --bp-head-h: 40px;
     --face-w: min(240px, calc(100vw - 28px));
     --bottom-h: min(46dvh, 280px);
-    --phone-chrome-top: calc(max(8px, var(--safe-top)) + var(--title-h) + 8px);
+    --phone-chrome-top: calc(max(8px, var(--safe-top)) + var(--title-h) + 8px + var(--quick-h) + 8px);
     /* Thẻ trong #mapArea: đáy mapArea đã nằm trên panel dưới. Panel và dải trục ở mép trái, cột nút ở mép phải. */
     --phone-dock-bottom: max(8px, var(--safe-bottom));
     --phone-tool-left: calc(max(8px, var(--safe-left)) + var(--phone-axis-w) + 12px);
@@ -9059,7 +9059,12 @@ body.project-review.la-page #projectReviewHost {
   .map-intro-line { display: none; }
   .map-title-level-text { display: none; }
   .map-title-level { min-width: 44px; min-height: 40px; padding: 0 6px; }
-  .esc-hint { top: calc(100% + 4px); left: 50%; height: auto; transform: translateX(-50%); }
+  .esc-hint {
+    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 6px + var(--quick-h) + 6px);
+    left: 50%;
+    height: auto;
+    transform: translateX(-50%);
+  }
   .level-item { min-height: 44px; font-size: 13px; padding-top: 8px; padding-bottom: 8px; }
   .bp-expand-btn { top: auto; bottom: max(8px, var(--safe-bottom)); right: max(8px, var(--safe-right)); }
   /* Cột nút sát mép phải, dưới tiêu đề. Không trải ngang đáy. */
@@ -10465,7 +10470,8 @@ html.is-phone.is-landscape .axis-dock button span {
     gap: 8px;
     position: fixed;
     z-index: 1450;
-    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 10px);
+    /* Dưới thanh tìm nhanh — không che #quickLaunch giữa dải trục và cột nút. */
+    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-h) + 20px);
     right: calc(max(8px, env(safe-area-inset-right)) + var(--tb-btn) + 8px);
     height: 40px;
     padding: 0 12px 0 8px;
@@ -11954,9 +11960,15 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 html.is-phone .quick-launch {
   left: var(--info-left);
+  right: calc(var(--tb-btn) + max(8px, env(safe-area-inset-right)) + 8px);
   transform: none;
-  width: calc(100vw - var(--info-left) - var(--tb-btn) - 28px);
+  width: auto;
   max-width: none;
+  z-index: 1460;
+}
+html.is-phone .esc-hint {
+  left: calc(var(--info-left) + (100vw - var(--info-left) - var(--tb-btn) - 28px) / 2);
+  transform: translateX(-50%);
 }
 .lp-cite-copy {
   display: inline-flex;

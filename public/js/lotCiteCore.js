@@ -201,6 +201,13 @@ function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
   return formatVnPlanNumber(v) || MISSING;
 }
 
+/** Tên đã bắt đầu bằng «Quy hoạch» thì không thêm tiền tố nữa. */
+function citeProjectPhrase(project) {
+  const name = String(project || '').trim() || MISSING;
+  if (fold(name).startsWith('quy hoach')) return name;
+  return `Quy hoạch ${name}`;
+}
+
 export function buildLotCiteText(input = {}) {
   const project = String(input.projectFullName || '').trim() || MISSING;
   const agency = String(input.agency || '').trim() || UNKNOWN_AGENCY;
@@ -212,7 +219,7 @@ export function buildLotCiteText(input = {}) {
   const far = metricOrDots(input.far);
 
   return [
-    `Theo Quy hoạch ${project} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`,
+    `Theo ${citeProjectPhrase(project)} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`,
     '',
     `- Chức năng sử dụng đất: Đất ${land}`,
     '',

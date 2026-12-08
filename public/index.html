@@ -185,7 +185,6 @@
         <button type="button" class="map-title-seg" data-split-kind="same" role="radio" aria-checked="true" title="Đồng tâm: chồng lớp cùng tọa độ, kéo thanh trượt để xem thay đổi"><svg class="ico"><use href="#i-split-same"/></svg>Đồng tâm</button>
         <button type="button" class="map-title-seg" data-split-kind="offset" role="radio" aria-checked="false" title="Lệch tâm: hai nửa màn hình cạnh nhau, cùng tâm địa lý; kéo và phóng đồng bộ"><svg class="ico"><use href="#i-split-offset"/></svg>Lệch tâm</button>
       </div>
-      <p class="esc-hint" id="escHint" hidden>Bấm ESC để thoát</p>
     </header>
 
     <div class="quick-launch" id="quickLaunch">
@@ -193,9 +192,10 @@
         <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
         <span class="sr-only">Tìm nhanh phường, xã hoặc đồ án</span>
       </label>
-      <input type="search" id="quickLaunchInput" class="quick-launch-input" placeholder="Tìm phường, xã hoặc đồ án…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="quickLaunchList" aria-expanded="false" role="combobox">
+      <input type="search" id="quickLaunchInput" class="quick-launch-input" placeholder="Tìm phường / đồ án…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="quickLaunchList" aria-expanded="false" role="combobox">
       <div class="quick-launch-list" id="quickLaunchList" role="listbox" hidden></div>
     </div>
+    <p class="esc-hint" id="escHint" hidden>Bấm ESC để thoát</p>
 
     <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
       <div class="data-load-line">

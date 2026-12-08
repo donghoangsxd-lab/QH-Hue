@@ -12,6 +12,73 @@ import {
   buildLotCiteText,
   resolveApprovingAgency
 } from '../public/js/lotCiteCore.js';
+import { projectFullName } from '../public/js/lotPopup.js';
+
+function loadJson(rel) {
+  return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+}
+
+/** Cite demo chỉ lấy tên/QĐ/cơ quan từ sổ tay + schemes — không bịa hồ sơ. */
+function realCiteSamples() {
+  const soTay = loadJson('public/data/qh-so-tay.json');
+  const soRows = Array.isArray(soTay) ? soTay : soTay.items || [];
+  const schemes = loadJson('public/data/chuyen-nganh/schemes.json');
+  const scRows = Array.isArray(schemes) ? schemes : schemes.schemes || [];
+
+  const knownSo = soRows.find((r) => /rú chá|ru cha/i.test(String(r.ten || '')));
+  if (!knownSo) throw new Error('Không thấy sổ tay Rú Chá');
+  const knownAgency = resolveApprovingAgency({
+    coQuan: knownSo.coQuan || '',
+    decision: knownSo.quyetDinh || '',
+    dvhc: knownSo.dvhc || ''
+  });
+  const knownName = projectFullName(knownSo.ten) || knownSo.ten;
+
+  const unknownRows = scRows.filter((r) => {
+    const hit = resolveApprovingAgency({
+      authority: r.authority || '',
+      decision: r.decision || ''
+    });
+    return !hit.certain || hit.text === 'UBND ...';
+  });
+  // Ưu tiên đồ án có số QĐ thật nhưng cơ quan vẫn «UBND ...» (vd QHPK Hương Văn).
+  const unkScheme = unknownRows.find((r) => /hương văn|huong van/i.test(String(r.name || '')) && String(r.decision || '').trim())
+    || unknownRows.find((r) => String(r.decision || '').trim())
+    || unknownRows[0];
+  if (!unkScheme) throw new Error('Không thấy scheme không rõ cơ quan');
+  const unkAgency = resolveApprovingAgency({
+    authority: unkScheme.authority || '',
+    decision: unkScheme.decision || ''
+  });
+  const unkName = projectFullName(unkScheme.name) || unkScheme.name;
+
+  return {
+    known: {
+      projectFullName: knownName,
+      agency: knownAgency.text,
+      decision: knownSo.quyetDinh || '',
+      decisionDate: knownSo.ngay || '',
+      lotCode: 'CX.01',
+      landUse: 'Đất cây xanh (công viên)',
+      coverage: 40,
+      floors: '3-5',
+      far: 1.2,
+      label: knownSo.ten
+    },
+    unknown: {
+      projectFullName: unkName,
+      agency: unkAgency.text,
+      decision: unkScheme.decision || '',
+      decisionDate: unkScheme.decisionDate || '',
+      lotCode: 'A-01',
+      landUse: 'Đất ở',
+      coverage: '',
+      floors: '',
+      far: '',
+      label: unkScheme.name
+    }
+  };
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
@@ -160,43 +227,30 @@ async function typeQuick(page, text) {
   await page.waitForTimeout(600);
 }
 
-async function showCiteDemo(page, { known }) {
-  const agency = known
-    ? resolveApprovingAgency({ authority: 'UBND Phường Hóa Châu', decision: '13/QĐ-UBND', dvhc: 'Phường Hóa Châu' }).text
-    : resolveApprovingAgency({ decision: '999/QĐ-UBND' }).text;
-  const text = buildLotCiteText({
-    projectFullName: known
-      ? 'Quy hoạch chi tiết Trồng rừng ngập mặn Rú Chá'
-      : 'Quy hoạch chi tiết (thiếu hồ sơ phê duyệt)',
-    agency,
-    decision: known ? '13/QĐ-UBND' : '999/QĐ-UBND',
-    decisionDate: known ? '2024-05-10' : '',
-    lotCode: known ? 'CX.01' : 'A-01',
-    landUse: known ? 'Đất cây xanh (công viên)' : 'Đất ở',
-    coverage: known ? 40 : '',
-    floors: known ? '3-5' : '',
-    far: known ? 1.2 : ''
-  });
-  await page.evaluate(({ citeText, agencyLabel }) => {
+async function showCiteDemo(page, sample) {
+  const text = buildLotCiteText(sample);
+  if (/thiếu hồ sơ|999\/QĐ-UBND/i.test(text)) {
+    throw new Error(`Cite demo vẫn chứa dữ liệu giả: ${text.slice(0, 120)}`);
+  }
+  await page.evaluate(({ citeText, agencyLabel, lotCode, known }) => {
     document.body.classList.add('plan-info-open');
-    // Gắn thẻ nổi trên bản đồ để chắc chắn nhìn thấy nút Chép + văn bản (không phụ thuộc panel B).
     document.getElementById('shot-cite-host')?.remove();
     const host = document.createElement('div');
     host.id = 'shot-cite-host';
-    host.style.cssText = 'position:fixed;left:max(12px,var(--info-left,96px));top:calc(12px + var(--title-h,86px) + var(--quick-h,36px) + 16px);z-index:9000;pointer-events:auto;';
+    host.style.cssText = 'position:fixed;left:max(12px,var(--info-left,96px));top:calc(12px + var(--title-h,86px) + var(--quick-h,36px) + 22px);z-index:9000;pointer-events:auto;';
     document.body.appendChild(host);
     const card = document.createElement('div');
     card.className = 'dock-card land-lot-popup pp-located pp-has-buildup';
     card.style.cssText = 'position:relative;width:min(340px,92vw);padding:10px 12px 12px;background:var(--bg-dark);border:1px solid var(--border-color);border-radius:12px;box-shadow:var(--panel-shadow);';
     card.innerHTML = `
       <div class="pp land-popup land-popup-card">
-        <div class="pp-title lp-head"><div class="lp-head-main"><div class="lp-eyebrow"><span class="lp-eyebrow-label">Lô đất ký hiệu ${agencyLabel.includes('...') ? 'A-01' : 'CX.01'}</span></div></div></div>
+        <div class="pp-title lp-head"><div class="lp-head-main"><div class="lp-eyebrow"><span class="lp-eyebrow-label">Lô đất ký hiệu ${lotCode}</span></div></div></div>
         <div class="lp-pane is-on" data-lp-pane="chi-tieu">
           <div class="lp-metrics" role="list">
-            <div class="lp-metric"><span class="lp-metric-body"><small>Diện tích</small><b>1.250 m²</b></span></div>
-            <div class="lp-metric"><span class="lp-metric-body"><small>Mật độ XD</small><b>${agencyLabel.includes('...') ? '...' : '40'} %</b></span></div>
+            <div class="lp-metric"><span class="lp-metric-body"><small>Diện tích</small><b>${known ? '1.250' : '...'} m²</b></span></div>
+            <div class="lp-metric"><span class="lp-metric-body"><small>Mật độ XD</small><b>${known ? '40' : '...'} %</b></span></div>
           </div>
-          <div class="lp-banner"><small>Chức năng SDĐ</small><b>${agencyLabel.includes('...') ? 'Đất ở' : 'Cây xanh · CX.01'}</b></div>
+          <div class="lp-banner"><small>Chức năng SDĐ</small><b>${known ? 'Cây xanh · CX.01' : 'Đất ở'}</b></div>
           <button type="button" class="lp-cite-copy is-ok" data-lot-cite>
             <svg class="ico"><use href="#i-copy"></use></svg><span>Chép thông tin quy hoạch</span>
           </button>
@@ -215,8 +269,14 @@ async function showCiteDemo(page, { known }) {
     toast.className = 'app-toast success show';
     toast.textContent = `Đã chép · ${agencyLabel}`;
     toast.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10000;padding:8px 14px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #22d3ee;font:13px/1.3 system-ui;';
-  }, { citeText: text, agencyLabel: agency });
+  }, {
+    citeText: text,
+    agencyLabel: sample.agency,
+    lotCode: sample.lotCode,
+    known: !String(sample.agency || '').includes('...')
+  });
   await page.waitForTimeout(300);
+  return { project: sample.label || sample.projectFullName, agency: sample.agency, decision: sample.decision };
 }
 
 async function main() {
@@ -334,23 +394,29 @@ async function main() {
       await closeIntro(page);
       results.push(await shot(page, 'quick-search-d-dropdown.png'));
 
-      // e) cite known + unknown
+      // e) cite known + unknown — dữ liệu thật từ sổ tay / schemes
+      const samples = realCiteSamples();
+      console.log('cite-known', samples.known.label, samples.known.agency, samples.known.decision);
+      console.log('cite-unknown', samples.unknown.label, samples.unknown.agency, samples.unknown.decision);
       await page.evaluate(() => {
+        const input = document.getElementById('quickLaunchInput');
+        if (input) input.value = '';
         document.getElementById('quickLaunchList')?.setAttribute('hidden', '');
         document.getElementById('quickLaunch')?.classList.remove('is-open');
+        document.getElementById('escHint')?.removeAttribute('hidden');
       });
-      await showCiteDemo(page, { known: true });
+      await showCiteDemo(page, samples.known);
       await closeIntro(page);
       results.push(await shot(page, 'quick-search-e-cite-known.png'));
 
-      await showCiteDemo(page, { known: false });
+      await showCiteDemo(page, samples.unknown);
       await closeIntro(page);
       results.push(await shot(page, 'quick-search-e-cite-unknown.png'));
 
       await ctx.close();
     }
 
-    // f) mobile 390
+    // f) mobile 390 + dropdown khi gõ
     {
       const ctx = await browser.newContext({
         viewport: { width: 390, height: 844 },
@@ -369,10 +435,24 @@ async function main() {
       await page.evaluate(() => {
         document.documentElement.classList.add('is-phone');
         document.documentElement.classList.remove('title-dismissed');
+        const btn = document.getElementById('btnInstallApp');
+        if (btn) {
+          btn.hidden = false;
+          btn.removeAttribute('hidden');
+        }
       });
       await page.waitForTimeout(800);
       await closeIntro(page);
       results.push(await shot(page, 'quick-search-f-mobile.png'));
+
+      await typeQuick(page, 'quy hoạch');
+      await page.waitForFunction(() => {
+        const list = document.getElementById('quickLaunchList');
+        return list && !list.hidden && list.querySelectorAll('.quick-launch-item').length >= 2;
+      }, { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      await closeIntro(page);
+      results.push(await shot(page, 'quick-search-f-mobile-dropdown.png'));
       await ctx.close();
     }
   } finally {

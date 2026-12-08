@@ -48,10 +48,21 @@ const cite = buildLotCiteText({
   floors: '3-5',
   far: 1.2
 });
+assert.match(cite, /^Theo Quy hoạch chi tiết Trồng rừng ngập mặn Rú Chá đã được/);
+assert.doesNotMatch(cite, /Theo Quy hoạch Quy hoạch/i);
 assert.match(cite, /UBND phường Hóa Châu/);
 assert.match(cite, /13\/QĐ-UBND/);
 assert.match(cite, /Tầng cao xây dựng tối đa: 5 tầng/);
 assert.doesNotMatch(cite, /UBND thành phố Huế phê duyệt/);
+
+const citeNeedPrefix = buildLotCiteText({
+  projectFullName: 'phân khu Hương Vân',
+  agency: 'UBND ...',
+  decision: '',
+  lotCode: 'A-01',
+  landUse: 'Đất ở'
+});
+assert.match(citeNeedPrefix, /^Theo Quy hoạch phân khu Hương Vân đã được/);
 
 const soTay = JSON.parse(fs.readFileSync(new URL('../public/data/qh-so-tay.json', import.meta.url), 'utf8'));
 const soRows = (Array.isArray(soTay) ? soTay : soTay.items || []).map((r) => ({
