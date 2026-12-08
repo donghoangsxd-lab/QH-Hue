@@ -19,7 +19,8 @@
       "title": "Giao thông phân khu trong ranh",
       "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
       "updated": "2026-12-07T17:30:00+07:00",
-      "priority": 3    },
+      "priority": 3
+    },
     {
       "id": "outline-outer",
       "title": "Ranh tổng quan chỉ vòng ngoài",
@@ -51,8 +52,8 @@
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
-      "text": "QHPK/QHCT: tên lớp GIS thắng mã lô lệch — giao thông/mặt nước không tô nhầm; đào tạo–NC và giáo dục (GD) tách nhãn, popup thửa khớp hatch TT16.",
-      "updated": "2026-12-07T22:15:00+07:00",
+      "text": "QHPK/QHCT: bỏ tick đồ án (Hương Hồ, Hương Thọ…) gỡ màu ngay trên ô đang hiện, không cần kéo bản đồ; pan vẫn không tô lại cả lưới.",
+      "updated": "2026-12-08T16:30:00+07:00",
       "priority": 8
     },
     {
