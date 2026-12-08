@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "built": "2026-12-07",
-  "count": 119,
+  "built": "2026-12-08",
+  "count": 141,
   "note": "95 lớp có dữ liệu sử dụng đất. Kỳ vọng khoảng 117 không khớp: projects/index.json có 136 mục, 40 đã xóa, 96 còn lại; 93 đồ án có file projects/<slug>/su-dung-dat.json (lands > 0) và 3 mục sheetOnly không có lô (hai đồ án mapid 21817 và QHC Khu công nghiệp Phong Điền). Cộng 2 lớp tĩnh mapid 21817 (qhc-hue-2045, qhc-trung-tam) thành 95. 91 file hien-trang.json trên bucket đều parcels rỗng nên không tính. cad_parcels.json không còn lô DXF (6675 INFRA và 93 khung PROJECT).",
   "aliases": [
     {
@@ -1208,6 +1208,226 @@
       "role": "hien-trang",
       "path": "projects/qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a/hien-trang.json",
       "lands": 7,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+      "name": "QHCT Cụm công nghiệp Hương Phú- xã Hương Phú",
+      "mapid": 20673,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276/su-dung-dat.json",
+      "lands": 29,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20673,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276/hien-trang.json",
+      "lands": 16,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-truc-trung-tam-do-thi-moi-la-son-b2880597",
+      "name": "QHCT Trục trung tâm đô thị mới La Sơn",
+      "mapid": 20676,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-truc-trung-tam-do-thi-moi-la-son-b2880597/su-dung-dat.json",
+      "lands": 193,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-truc-trung-tam-do-thi-moi-la-son-b2880597",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 20676,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-truc-trung-tam-do-thi-moi-la-son-b2880597/hien-trang.json",
+      "lands": 1382,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Thượng Long",
+      "mapid": 22851,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519/su-dung-dat.json",
+      "lands": 15,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22851,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519/hien-trang.json",
+      "lands": 9,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988",
+      "name": "QHCT Theo quy trình rút gọn Nâng cấp, mở rộng   Trung tâm Y tế huyện Nam Đông tỉnh Thừa Thiên Huế",
+      "mapid": 22862,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988/su-dung-dat.json",
+      "lands": 1,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22862,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988/hien-trang.json",
+      "lands": 2,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Hương Hữu",
+      "mapid": 22867,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d/su-dung-dat.json",
+      "lands": 33,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22867,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d/hien-trang.json",
+      "lands": 6,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+      "name": "QHCT Dự án   Khu chợ thương mại và Bến xe trung tâm thị trấn Khe Tre",
+      "mapid": 22885,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f/su-dung-dat.json",
+      "lands": 46,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22885,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f/hien-trang.json",
+      "lands": 4,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 8, thôn 9, xã Hương Xuân",
+      "mapid": 22900,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6/su-dung-dat.json",
+      "lands": 36,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22900,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6/hien-trang.json",
+      "lands": 118,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 10, xã Hương Xuân",
+      "mapid": 22902,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d/su-dung-dat.json",
+      "lands": 42,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 22902,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d/hien-trang.json",
+      "lands": 12,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
+      "name": "QHCT Khu bảo tồn Làng văn hóa truyền thống dân tộc Cơ Tu, xã Thượng Lộ",
+      "mapid": 23930,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8/su-dung-dat.json",
+      "lands": 41,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
+      "name": "Hiện trạng sử dụng đất",
+      "mapid": 23930,
+      "layer": "hien-trang",
+      "role": "hien-trang",
+      "path": "projects/qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8/hien-trang.json",
+      "lands": 6,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-du-an-nha-may-san-xuat-cao-su-chiu-luc-chat-luong-cao-k-ec9b64a9",
+      "name": "QHCT Dự án nhà máy sản xuất cao su chịu lực chất lượng cao, khu công nghiệp và phi thuế quan Sài Gòn-Chân Mây",
+      "mapid": 23944,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-du-an-nha-may-san-xuat-cao-su-chiu-luc-chat-luong-cao-k-ec9b64a9/su-dung-dat.json",
+      "lands": 7,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-nong-thon-khu-trung-tam-xa-huong-phu-huyen-087ce5e2",
+      "name": "QHCT Điểm dân cư nông thôn Khu trung tâm xã Hương Phú huyện Nam Đông nay là xã Nam Đông",
+      "mapid": 23958,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-diem-dan-cu-nong-thon-khu-trung-tam-xa-huong-phu-huyen-087ce5e2/su-dung-dat.json",
+      "lands": 47,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-diem-dan-cu-va-phat-trien-dich-vu-du-lich-nong-thon-tai-35cbd6a6",
+      "name": "QHCT Điềm dân cư và phát triển dịch vụ du lịch nông thôn tại xã Đan Điền",
+      "mapid": 23959,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-diem-dan-cu-va-phat-trien-dich-vu-du-lich-nong-thon-tai-35cbd6a6/su-dung-dat.json",
+      "lands": 384,
+      "source": "qhct-cache"
+    },
+    {
+      "scheme": "qhct-khu-tai-dinh-cu-niem-pho-xa-quang-dien-c75eac78",
+      "name": "QHCT Khu tái định cư Niêm Phò, xã Quảng Điền",
+      "mapid": 23960,
+      "layer": "su-dung-dat",
+      "role": "quy-hoach",
+      "path": "projects/qhct-khu-tai-dinh-cu-niem-pho-xa-quang-dien-c75eac78/su-dung-dat.json",
+      "lands": 125,
       "source": "qhct-cache"
     }
   ],

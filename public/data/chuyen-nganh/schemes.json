@@ -2385,6 +2385,275 @@
       "decision": "142/QĐ-KKTCN",
       "decisionDate": "2022-23-08",
       "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ"
+    },
+    {
+      "slug": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+      "name": "QHCT Cụm công nghiệp Hương Phú- xã Hương Phú",
+      "level": "QHCT",
+      "mapid": 20673,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "decision": "732/QĐ-UBND",
+      "decisionDate": "2021-28-06"
+    },
+    {
+      "slug": "qhct-truc-trung-tam-do-thi-moi-la-son-b2880597",
+      "name": "QHCT Trục trung tâm đô thị mới La Sơn",
+      "level": "QHCT",
+      "mapid": 20676,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "hung-loc"
+      },
+      "decision": "Số: 3270/QĐ-UBND",
+      "decisionDate": "2021-28-10",
+      "taskDecision": "Số: 2186/QĐ-UBND",
+      "taskDecisionDate": "2020-16-07",
+      "authority": "UBND huyện Phú Lộc"
+    },
+    {
+      "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Thượng Long",
+      "level": "QHCT",
+      "mapid": 22851,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "long-quang"
+      },
+      "decision": "1532/QĐ-UBND",
+      "decisionDate": "2024-14-10",
+      "taskDecision": "1032/QĐ-UBND",
+      "taskDecisionDate": "2024-11-07",
+      "authority": "UBND Huyện Nam Đông"
+    },
+    {
+      "slug": "qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988",
+      "name": "QHCT Theo quy trình rút gọn Nâng cấp, mở rộng   Trung tâm Y tế huyện Nam Đông tỉnh Thừa Thiên Huế",
+      "level": "QHCT",
+      "mapid": 22862,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "decision": "1706/QĐ-UBND",
+      "decisionDate": "2024-21-11",
+      "authority": "UBND huyện Nam Đông"
+    },
+    {
+      "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Hương Hữu",
+      "level": "QHCT",
+      "mapid": 22867,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "long-quang"
+      },
+      "decision": "1531/QĐ-UBND",
+      "decisionDate": "2024-14-10",
+      "taskDecision": "1033/QĐ-UBND",
+      "taskDecisionDate": "2024-11-07",
+      "authority": "UBND Huyện Nam Đông"
+    },
+    {
+      "slug": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+      "name": "QHCT Dự án   Khu chợ thương mại và Bến xe trung tâm thị trấn Khe Tre",
+      "level": "QHCT",
+      "mapid": 22885,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "decision": "1729/QĐ-UBND",
+      "decisionDate": "2024-25-11",
+      "authority": "UBND Huyện Nam Điông"
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 8, thôn 9, xã Hương Xuân",
+      "level": "QHCT",
+      "mapid": 22900,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "nam-dong"
+      },
+      "decision": "2112/QĐ-UBND",
+      "decisionDate": "2024-25-12",
+      "taskDecision": "1359/QĐ-UBND",
+      "taskDecisionDate": "2024-20-09",
+      "authority": "UBND Huyện Nam Đông"
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 10, xã Hương Xuân",
+      "level": "QHCT",
+      "mapid": 22902,
+      "scale": 5000,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "nam-dong"
+      }
+    },
+    {
+      "slug": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
+      "name": "QHCT Khu bảo tồn Làng văn hóa truyền thống dân tộc Cơ Tu, xã Thượng Lộ",
+      "level": "QHCT",
+      "mapid": 23930,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "decision": "2075/QĐ-UBND",
+      "decisionDate": "2024-23-12",
+      "taskDecision": "918/QĐ-UBND",
+      "taskDecisionDate": "2024-28-06",
+      "authority": "UBND xã Thượng Lộ"
+    },
+    {
+      "slug": "qhct-du-an-nha-may-san-xuat-cao-su-chiu-luc-chat-luong-cao-k-ec9b64a9",
+      "name": "QHCT Dự án nhà máy sản xuất cao su chịu lực chất lượng cao, khu công nghiệp và phi thuế quan Sài Gòn-Chân Mây",
+      "level": "QHCT",
+      "mapid": 23944,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "chan-may-lang-co"
+      }
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-trung-tam-xa-huong-phu-huyen-087ce5e2",
+      "name": "QHCT Điểm dân cư nông thôn Khu trung tâm xã Hương Phú huyện Nam Đông nay là xã Nam Đông",
+      "level": "QHCT",
+      "mapid": 23958,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "khe-tre"
+      },
+      "decision": "2103/QĐ-UBND",
+      "decisionDate": "2024-24-12",
+      "taskDecision": "1364/QĐ-UBND",
+      "taskDecisionDate": "2024-23-09",
+      "authority": "UBND huyện Nam Đông nay là UBND xã Nam Đông"
+    },
+    {
+      "slug": "qhct-diem-dan-cu-va-phat-trien-dich-vu-du-lich-nong-thon-tai-35cbd6a6",
+      "name": "QHCT Điềm dân cư và phát triển dịch vụ du lịch nông thôn tại xã Đan Điền",
+      "level": "QHCT",
+      "mapid": 23959,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "dan-dien"
+      },
+      "decision": "Quyết định số 1819/QĐ-UBND",
+      "decisionDate": "2023-24-07",
+      "taskDecision": "Quyết định số 4231/QĐ-UBND",
+      "taskDecisionDate": "2024-31-12",
+      "authority": "UBND Xã Đan Điền"
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-niem-pho-xa-quang-dien-c75eac78",
+      "name": "QHCT Khu tái định cư Niêm Phò, xã Quảng Điền",
+      "level": "QHCT",
+      "mapid": 23960,
+      "scale": 500,
+      "parent": null,
+      "overrides": [],
+      "overrideArea": "ranh QHCT",
+      "priority": 3,
+      "gcs": "lots",
+      "fresh": true,
+      "area": {
+        "type": "xa",
+        "code": "quang-dien"
+      },
+      "decision": "2356/QĐ-UBND",
+      "decisionDate": "2025-23-12",
+      "taskDecision": "1865/QĐ-UBND",
+      "taskDecisionDate": "2025-03-11",
+      "authority": "ỦY BAN NHÂN DÂN XÃ QUẢNG ĐIỀN"
     }
   ]
 }
