@@ -3,8 +3,8 @@
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
-      "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; nút Chép trên thẻ lô QHPK/QHCT ghi đúng cơ quan phê duyệt (tỉnh / thành phố / phường·xã), không cố định UBND TP Huế.",
-      "updated": "2026-12-08T15:00:00+07:00",
+      "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; sổ tay hết hiệu lực hoặc trùng mapid scheme không còn hiện trùng (vd Kinh Thành); nút Chép trên thẻ lô ghi đúng cơ quan phê duyệt.",
+      "updated": "2026-12-08T17:45:00+07:00",
       "priority": 1
     },
     {

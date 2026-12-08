@@ -90,9 +90,26 @@ function pushEntry(list, seen, entry) {
   list.push(entry);
 }
 
+/** mapid gisHue trong linkGis/ghi chú sổ tay («mapid=22898»). */
+function mapIdInText(value) {
+  const m = String(value || '').match(/mapid\s*=\s*(\d+)/i);
+  return m ? m[1] : '';
+}
+/** Dòng sổ tay ghi hết hiệu lực ở ô diện tích. */
+function soTayExpired(row) {
+  return /het hieu luc/.test(foldText(row?.dienTichText));
+}
+
 export function buildQuickIndex(src = {}) {
   const out = [];
   const seen = new Set();
+  const schemeMapIds = new Set();
+  const schemeKeys = new Set();
+  for (const row of Array.isArray(src.schemes) ? src.schemes : []) {
+    if (row?.mapid != null && String(row.mapid).trim()) schemeMapIds.add(String(row.mapid).trim());
+    if (row?.slug) schemeKeys.add(String(row.slug).trim());
+    if (row?.name) schemeKeys.add(foldText(row.name));
+  }
   for (const name of Array.isArray(src.wards) ? src.wards : []) {
     const label = String(name || '').trim();
     if (!label) continue;
@@ -131,6 +148,12 @@ export function buildQuickIndex(src = {}) {
   for (const row of Array.isArray(src.soTay) ? src.soTay : []) {
     const label = String(row?.ten || '').trim();
     if (!label) continue;
+    if (soTayExpired(row)) continue;
+    const mid = mapIdInText(row.linkGis) || mapIdInText(row.ghiChu);
+    if (mid && schemeMapIds.has(mid)) continue;
+    const forced = [row.mapTenQH, ...(Array.isArray(row.mapTenQHs) ? row.mapTenQHs : [])]
+      .map((v) => String(v || '').trim()).filter(Boolean);
+    if (forced.some((v) => schemeKeys.has(v) || schemeKeys.has(foldText(v)))) continue;
     const kind = levelKind(row.cap, row.scale);
     const ma = String(row.ma || '').trim();
     const decision = String(row.quyetDinh || '').trim();
