@@ -16,6 +16,11 @@ function needMaplibre(ctx, id, detail) {
   return null;
 }
 
+/** Module chưa gắn boot → NYI (không PASS bằng fetch/regex mã nguồn). */
+function nyiChuaBoot(id, moduleName) {
+  return nyi(id, `chưa gắn boot: ${moduleName}`);
+}
+
 async function elExists(page, sel) {
   return page.evaluate((s) => !!document.querySelector(s), sel);
 }
@@ -84,17 +89,46 @@ async function checkZoomWindow(page) {
 
 async function checkMeasureSketch(page, ctx) {
   const id = 'measure-sketch';
-  const blockers = needMaplibre(ctx, id);
-  // Trên Leaflet: chỉ cần nút tồn tại + mở được palette.
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const tools = window.__maplibreTools;
+      const map = window.__maplibreProto?.map;
+      if (!tools?.activate || !map) return { wired: false };
+      try {
+        tools.activate('measure-distance');
+        const layerOk = !!(map.getLayer('tools-draft-line') || map.getLayer('tools-line')
+          || map.getLayer(tools.layers?.draftLine) || map.getLayer(tools.layers?.line));
+        const srcOk = !!(map.getSource('tools-draft') || map.getSource('tools-features')
+          || map.getSource(tools.sources?.draft) || map.getSource(tools.sources?.features));
+        await tools.__testClick?.(107.5905, 16.4637);
+        await tools.__testClick?.(107.5915, 16.4647);
+        const label = tools.formatLengthLabel?.(120) || tools.formatMeasureLabel?.({ kind: 'distance', meters: 120 });
+        tools.deactivate?.();
+        return {
+          wired: true,
+          layerOk,
+          srcOk,
+          labelOk: typeof label === 'string' && /m|km/i.test(label)
+        };
+      } catch (e) {
+        try { tools.deactivate?.(); } catch { /* */ }
+        return { wired: true, err: String(e && e.message || e) };
+      }
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'tools');
+    if (live.err) return fail(id, live.err);
+    if (!live.layerOk && !live.srcOk) return fail(id, 'activate measure nhưng thiếu layer/source tools-*');
+    return pass(id, `MapLibre: __maplibreTools activate + layer/src ok; label=${live.labelOk}`);
+  }
+  // Leaflet: nút + palette.
   const need = ['#btnMeasurePick', '#btnMeasureArea', '#btnMeasureDist', '#btnSketch'];
   const missing = [];
   for (const s of need) {
     if (!(await elExists(page, s))) missing.push(s);
   }
-  if (missing.length) {
-    if (blockers) return blockers;
-    return fail(id, `thiếu: ${missing.join(', ')}`);
-  }
+  if (missing.length) return fail(id, `thiếu: ${missing.join(', ')}`);
   await page.click('#btnSketch');
   await page.waitForTimeout(400);
   const open = await page.evaluate(() => {
@@ -104,15 +138,102 @@ async function checkMeasureSketch(page, ctx) {
   });
   await page.click('#btnSketchClose').catch(() => {});
   await page.click('#btnSketch').catch(() => {});
-  if (!open && ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'palette phác thảo chưa gắn engine MapLibre');
-  }
   return open ? pass(id, 'đo + phác thảo có mặt') : fail(id, 'palette phác thảo không mở');
 }
 
 async function checkPrint(page, ctx, id) {
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+
+    // print-a3-a0: pipeline STEP 10 (preparePrintJob A0 stitch) — cần API boot.
+    if (id === 'print-a3-a0') {
+      const live = await page.evaluate(() => {
+        const api = window.__maplibrePrintApi
+          || window.__maplibrePrintPipeline
+          || window.__maplibreProto?.printApi
+          || null;
+        if (!api?.preparePrintJob) return { wired: false };
+        try {
+          const a3 = api.preparePrintJob({
+            paperId: 'a3', orientation: 'landscape', scale: 2000, center: [107.59, 16.46]
+          });
+          const a0 = api.preparePrintJob({
+            paperId: 'a0', orientation: 'landscape', scale: 2000, center: [107.59, 16.46]
+          });
+          const a3Single = (a3?.tilePlan?.tiles?.length || 0) <= 1
+            || a3?.tilePlan?.strategy === 'single'
+            || a3?.tilePlan?.stitch === false;
+          const a0Stitch = (a0?.tilePlan?.tiles?.length || 0) > 1
+            || a0?.tilePlan?.strategy === 'stitch'
+            || a0?.tilePlan?.stitch === true
+            || !!a0?.tilePlan?.forceStitch;
+          return {
+            wired: true,
+            a3pr: a3?.pixelRatio,
+            a0Tiles: a0?.tilePlan?.tiles?.length || 0,
+            a3Single: !!a3Single,
+            a0Stitch: !!a0Stitch,
+            budgetOk: !!(a3?.budget && a0?.budget)
+          };
+        } catch (e) {
+          return { wired: true, err: String(e && e.message || e) };
+        }
+      });
+      if (!live.wired) return nyiChuaBoot(id, 'print');
+      if (live.err) return fail(id, live.err);
+      if (!live.a0Stitch || !live.budgetOk) {
+        return fail(id, `A0 chưa stitch/budget: tiles=${live.a0Tiles} stitch=${live.a0Stitch}`);
+      }
+      return pass(id, `MapLibre print API: A3 single=${live.a3Single} A0 tiles=${live.a0Tiles} pr≈${live.a3pr}`);
+    }
+
+    // proto-print-a3: prototype boot (printA3 / toolbar) — gọi thật, kiểm pixelRatio + remove.
+    const live = await page.evaluate(async () => {
+      const proto = window.__maplibreProto;
+      if (!proto?.maplibregl || !proto?.Protocol || !proto?.map) return { wired: false };
+      try {
+        const mod = await import('./js/maplibre/printA3.js');
+        const fn = mod.printA3Prototype || mod.downloadA3Png;
+        if (typeof fn !== 'function') return { wired: false };
+        const center = proto.map.getCenter();
+        const result = await fn(proto.maplibregl, proto.Protocol, {
+          center: [center.lng, center.lat],
+          zoom: Math.min(proto.map.getZoom() || 14, 14)
+        });
+        const pr = +result?.pixelRatio;
+        const cssW = result?.cssSize?.w;
+        // printA3Prototype trả removed:false rồi finally remove()+host.remove();
+        // downloadA3Png gán removed:true. Kiểm host offscreen không còn sót.
+        const orphan = [...document.querySelectorAll('div')].some((el) => {
+          const s = el.getAttribute('style') || '';
+          return s.includes('-10000px') && s.includes('opacity:0');
+        });
+        const removed = result?.removed === true || (result?.removed === false && !orphan);
+        const blobOk = !!(result?.blob && result.blob.size > 1000);
+        return {
+          wired: true,
+          prOk: pr > 3 && pr < 3.3,
+          pr,
+          cssW,
+          removed,
+          blobOk,
+          orphan,
+          maxTex: result?.maxTextureSize
+        };
+      } catch (e) {
+        return { wired: true, err: String(e && e.message || e) };
+      }
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'printA3');
+    if (live.err) return fail(id, live.err);
+    if (!live.prOk || !live.removed || !live.blobOk) {
+      return fail(id, `A3 proto lệch: pr=${live.pr} removed=${live.removed} blob=${live.blobOk}`);
+    }
+    return pass(id, `MapLibre printA3: pr=${live.pr} cssW=${live.cssW} remove ok`);
+  }
+
   if (!(await elExists(page, '#btnPrintA3'))) {
-    if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) return nyi(id);
     return fail(id, 'thiếu #btnPrintA3');
   }
   await page.click('#btnPrintA3');
@@ -123,14 +244,10 @@ async function checkPrint(page, ctx, id) {
     const shown = !pv.hidden && getComputedStyle(pv).display !== 'none';
     return { ok: shown, why: shown ? '' : 'printPreview không hiện' };
   });
-  // Đóng lại
   await page.evaluate(() => {
     document.getElementById('btnPrintClose')?.click();
     document.getElementById('btnPrintA3')?.click();
   });
-  if (!open.ok && ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, open.why);
-  }
   return open.ok ? pass(id, 'khung in mở') : fail(id, open.why);
 }
 
@@ -146,49 +263,50 @@ async function checkSplitPair(page, ctx) {
 
 async function checkFillExtrusion3d(page, ctx) {
   const id = 'fill-extrusion-3d';
-  const blocked = needMaplibre(ctx, id, 'fill-extrusion MapLibre chưa port');
-
-  // MapLibre: module buildings3d (fill-extrusion trên map chính, không deck.gl).
   if (ctx.requested === 'maplibre') {
-    if (!ctx.engineMeta?.maplibreReady && !ctx.engineMeta?.engineActive) {
-      return nyi(id, 'fill-extrusion MapLibre chưa sẵn; Leaflet deck.gl vẫn là đường chính');
-    }
-    const ml = await page.evaluate(async () => {
+    const blocked = needMaplibre(ctx, id, 'fill-extrusion MapLibre chưa port');
+    if (blocked) return blocked;
+    // Bắt buộc API sống từ boot (__maplibreBuildings3d) — không PASS bằng import+init trong check.
+    const live = await page.evaluate(async () => {
+      const wrap = window.__maplibreBuildings3d;
+      const api = wrap?.api || window.__maplibre3d || window.__maplibreProto?.buildings3d || null;
+      const map = wrap?.map || window.__maplibreProto?.map;
+      if (!api || !map) return { wired: false };
       try {
-        const mod = await import('./js/maplibre/buildings3d/index.js');
-        const map = window.__maplibreProto?.map;
-        if (!map || typeof mod.initBuildings3D !== 'function') {
-          return { ok: false, why: 'thiếu map hoặc initBuildings3D' };
-        }
         const before = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
-        // Không cần tile thật: thiếu manifest → tắt êm; có map → kiểm tra không tạo canvas mới.
-        const silent = mod.initBuildings3D(map, { manifest: { files: {} } });
-        if (silent.enabled) return { ok: false, why: 'thiếu manifest phải disabled' };
-        const afterSilent = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
-        if (afterSilent !== before) return { ok: false, why: 'tạo thêm canvas WebGL' };
-        // Smoke đầy đủ (tile + pitch) nằm ở scripts/maplibre-3d/smoke.mjs.
-        const hasDeckOnPath = false;
+        api.show?.();
+        await new Promise((r) => setTimeout(r, 400));
+        const after = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
+        const ids = (typeof api.getLayerIds === 'function' ? api.getLayerIds() : []) || [];
+        const styleLayers = (map.getStyle?.()?.layers || []).filter((l) => l.type === 'fill-extrusion');
+        const liveIds = ids.filter((lid) => map.getLayer(lid));
+        const hasLayer = liveIds.some((lid) => map.getLayer(lid)?.type === 'fill-extrusion')
+          || styleLayers.length > 0;
+        let q = 0;
+        try {
+          if (liveIds.length) {
+            q = map.queryRenderedFeatures(map.project(map.getCenter()), { layers: liveIds }).length;
+          }
+        } catch { /* */ }
         return {
-          ok: true,
-          layers: typeof mod.buildExtrusionLayerDefs === 'function'
-            ? mod.buildExtrusionLayerDefs().map((l) => l.type)
-            : [],
-          hasDeckOnPath,
-          canvases: before
+          wired: true,
+          hasLayer,
+          n: liveIds.length || styleLayers.length,
+          q,
+          canvasOk: after === before,
+          enabled: api.enabled !== false
         };
       } catch (e) {
-        return { ok: false, why: String(e?.message || e) };
+        return { wired: true, err: String(e && e.message || e) };
       }
     });
-    if (blocked && !ml.ok) return blocked;
-    if (!ml.ok) return fail(id, ml.why || 'buildings3d');
-    if (!ml.layers?.every((t) => t === 'fill-extrusion')) {
-      return fail(id, 'layer defs không phải fill-extrusion');
-    }
-    return pass(id, `fill-extrusion module; canvases=${ml.canvases}; không deck trên đường ML`);
+    if (!live.wired) return nyiChuaBoot(id, '3d');
+    if (live.err) return fail(id, live.err);
+    if (!live.canvasOk) return fail(id, 'show() tạo thêm canvas WebGL (cấm)');
+    if (!live.hasLayer) return fail(id, 'không có layer fill-extrusion sau show()');
+    return pass(id, `MapLibre __maplibreBuildings3d: layers=${live.n} q=${live.q}`);
   }
-
-  // Leaflet: nút 3D nằm trên thẻ lô (`.pp-3d`), module view3dPanel phải load được.
+  // Leaflet: nút 3D / view3dPanel (deck.gl).
   const mod = await page.evaluate(async () => {
     try {
       const m = await import('./js/view3dPanel.js');
@@ -197,9 +315,7 @@ async function checkFillExtrusion3d(page, ctx) {
       return false;
     }
   });
-  if (!mod) {
-    return fail(id, 'không nạp được view3dPanel.js');
-  }
+  if (!mod) return fail(id, 'không nạp được view3dPanel.js');
   const opened = await page.evaluate(async () => {
     try {
       const { openView3d } = await import('./js/view3dPanel.js');
@@ -209,11 +325,11 @@ async function checkFillExtrusion3d(page, ctx) {
       const ok = !!(panel && !panel.hidden && getComputedStyle(panel).display !== 'none');
       panel?.querySelector('.view3d-close')?.click();
       return ok;
-    } catch (e) {
+    } catch {
       return false;
     }
   });
-  return opened ? pass(id, 'khung Phân tích 3D mở (Leaflet/deck)') : fail(id, 'không mở được khung 3D');
+  return opened ? pass(id, 'khung Phân tích 3D mở') : fail(id, 'không mở được khung 3D');
 }
 
 async function checkEngineFlag(page, ctx) {
@@ -280,12 +396,42 @@ async function checkWebglFallback(page, ctx) {
 
 async function checkCadVn2000(page, ctx) {
   const id = 'cad-vn2000';
-  // Unit qua import module (cùng origin app) — không cần MapLibre.
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const tools = window.__maplibreTools;
+      if (!tools?.exportDxf) return { wired: false };
+      try {
+        const out3 = await tools.exportDxf('HUE_3');
+        const out45 = await tools.exportDxf('HUE_107_45');
+        const t3 = String(out3?.text || '');
+        const t45 = String(out45?.text || '');
+        const lon3 = out3?.packed?.crs?.lon0 ?? out3?.packed?.lon0;
+        const lon45 = out45?.packed?.crs?.lon0 ?? out45?.packed?.lon0;
+        const has107 = lon3 === 107 || lon3 === 107.0 || /10700|107\.0|HUE_3/.test(t3 + JSON.stringify(out3?.packed || {}));
+        const has10745 = lon45 === 107.75 || /10775|107\.75|HUE_107_45/.test(t45 + JSON.stringify(out45?.packed || {}));
+        const bad108 = /10800|lon0["\s:]*108\b|centralMeridian["\s:]*108\b/.test(
+          t3 + t45 + JSON.stringify(out3?.packed || {}) + JSON.stringify(out45?.packed || {})
+        );
+        return { wired: true, has107, has10745, bad108, lon3, lon45 };
+      } catch (e) {
+        return { wired: true, err: String(e && e.message || e) };
+      }
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'tools');
+    if (live.err) return fail(id, live.err);
+    if (live.bad108) return fail(id, 'phát hiện kinh tuyến 108° (cấm)');
+    if (live.has107 && live.has10745) {
+      return pass(id, `MapLibre exportDxf: lon0=${live.lon3}/${live.lon45}`);
+    }
+    return fail(id, `thiếu HUE_3/HUE_107_45 qua exportDxf (${live.has107}/${live.has10745})`);
+  }
+  // Leaflet: unit qua cadImport constants.
   const info = await page.evaluate(async () => {
     try {
       const mod = await import('./js/cadImport.js');
       const src = Object.keys(mod).join(',');
-      // Đọc source text qua fetch để bắt kinh tuyến.
       const text = await fetch('./js/cadImport.js').then((r) => r.text());
       const hasHue3 = /HUE_3|107\s*\u00b0?\s*00|107\.0/.test(text);
       const hasHue10745 = /HUE_107_45|107\s*\u00b0?\s*45|107\.75/.test(text);
@@ -296,12 +442,7 @@ async function checkCadVn2000(page, ctx) {
       return { ok: false, err: String(e && e.message || e) };
     }
   });
-  if (!info.ok) {
-    if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-      return nyi(id, `cadImport chưa gắn Worker MapLibre: ${info.err}`);
-    }
-    return fail(id, info.err);
-  }
+  if (!info.ok) return fail(id, info.err);
   if (info.hasBad108) return fail(id, 'phát hiện kinh tuyến 108° (cấm)');
   if (info.hasHue3 && info.hasHue10745) return pass(id, 'HUE_3 + HUE_107_45');
   return fail(id, `thiếu hằng: HUE_3=${info.hasHue3} HUE_107_45=${info.hasHue10745}`);
@@ -353,16 +494,85 @@ async function checkProtoTt16(page, ctx) {
 }
 
 async function checkLotClick(page, ctx, id) {
-  const blocked = needMaplibre(ctx, id);
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+
+    // Bước 6: bắt buộc __maplibreLots (initLotInteraction gắn boot).
+    if (id === 'lot-click-project') {
+      const live = await page.evaluate(async () => {
+        const lots = window.__maplibreLots?.api || window.__maplibreLots;
+        const map = window.__maplibreProto?.map;
+        if (!lots || typeof lots.selectFeature !== 'function' || !map) return { wired: false };
+        const layerIds = (typeof lots.layerIds === 'function' ? lots.layerIds() : lots.layerIds)
+          || [];
+        const liveLayers = (Array.isArray(layerIds) ? layerIds : []).filter((lid) => map.getLayer(lid));
+        const center = map.project(map.getCenter());
+        const point = [center.x, center.y];
+        let feats = [];
+        try {
+          feats = liveLayers.length
+            ? map.queryRenderedFeatures(point, { layers: liveLayers })
+            : map.queryRenderedFeatures(point);
+        } catch { feats = []; }
+        if (!feats.length) {
+          return { wired: true, q: 0, why: 'queryRenderedFeatures=0 tại tâm' };
+        }
+        const mode = lots.selectFeature(feats[0], { multi: false });
+        const sel = lots.getSelection?.() || [];
+        const hostOpen = !!(lots.host && getComputedStyle(lots.host).display !== 'none');
+        const panel = !!document.querySelector(
+          '#maplibreLotsPanel, #maplibreLotPopup, #planInfoSlot .lp-head, .land-lot-popup'
+        );
+        return {
+          wired: true,
+          q: feats.length,
+          sel: sel.length,
+          mode,
+          hostOpen: hostOpen || panel
+        };
+      });
+      if (!live.wired) return nyiChuaBoot(id, 'lots');
+      if (!live.q) return fail(id, live.why || 'queryRenderedFeatures=0');
+      if (!(live.sel > 0 || live.hostOpen)) {
+        return fail(id, `selectFeature không mở thẻ (sel=${live.sel})`);
+      }
+      return pass(id, `MapLibre lots: q=${live.q} sel=${live.sel} mode=${live.mode}`);
+    }
+
+    // proto-lot-click (bước 1): __maplibreProto + queryRenderedFeatures / popup.
+    const live = await page.evaluate(async () => {
+      const map = window.__maplibreProto?.map;
+      const clickApi = window.__maplibreProto?.clickApi;
+      if (!map) return { wired: false };
+      const center = map.project(map.getCenter());
+      const point = { x: center.x, y: center.y };
+      let feats = [];
+      try {
+        feats = map.queryRenderedFeatures(point);
+      } catch { feats = []; }
+      if (!feats.length) return { wired: true, q: 0 };
+      map.fire('click', { lngLat: map.getCenter(), point, originalEvent: { shiftKey: false } });
+      await new Promise((r) => setTimeout(r, 400));
+      const popup = document.getElementById('maplibreLotPopup');
+      const open = !!(popup && popup.style.display !== 'none' && (popup.innerHTML || '').length > 20)
+        || !!document.querySelector('#planInfoSlot .lp-head, .land-lot-popup .lp-head');
+      return { wired: true, q: feats.length, open, hasClickApi: !!clickApi };
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'lots');
+    if (!live.q) return fail(id, 'queryRenderedFeatures=0 tại tâm (proto)');
+    if (!live.open) return fail(id, `click không mở popup (q=${live.q})`);
+    return pass(id, `MapLibre proto lot click: q=${live.q}`);
+  }
+
   await openAxis(page, 'quyhoach');
   const bound = await bindLeafletMap(page);
-  if (!bound) return blocked || fail(id, 'không gắn map');
+  if (!bound) return fail(id, 'không gắn map');
   await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
   await setView(page, { lat: 16.4637, lng: 107.5905, z: 16 });
   await page.waitForTimeout(2000);
-  // Click giữa bản đồ — nếu mở thẻ lô thì pass.
   const box = await page.locator('#map').boundingBox();
-  if (!box) return blocked || fail(id, 'không lấy được bbox #map');
+  if (!box) return fail(id, 'không lấy được bbox #map');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(1200);
   const opened = await page.evaluate(() => {
@@ -370,11 +580,7 @@ async function checkLotClick(page, ctx, id) {
       || !!document.querySelector('#planInfoSlot .lp-head, #planInfoSlot .lot-panel, .lp-cite-copy');
   });
   if (!opened) {
-    // Không chắc có lô tại tâm — smoke: module popup/thẻ tồn tại.
     const hasSlot = await elExists(page, '#planInfoSlot');
-    if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-      return nyi(id, 'click lô MapLibre chưa sẵn');
-    }
     return hasSlot
       ? pass(id, 'smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)')
       : fail(id, 'thiếu #planInfoSlot');
@@ -401,24 +607,55 @@ async function checkSearch(page) {
 
 async function checkLotStatsCopy(page, ctx) {
   const id = 'lot-stats-copy';
-  const blocked = needMaplibre(ctx, id);
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const lots = window.__maplibreLots?.api || window.__maplibreLots;
+      const map = window.__maplibreProto?.map;
+      if (!lots || typeof lots.search !== 'function' || !map) return { wired: false };
+      const layerIds = (typeof lots.layerIds === 'function' ? lots.layerIds() : []) || [];
+      const liveLayers = (Array.isArray(layerIds) ? layerIds : []).filter((lid) => map.getLayer(lid));
+      const center = map.project(map.getCenter());
+      let feats = [];
+      try {
+        feats = liveLayers.length
+          ? map.queryRenderedFeatures([center.x, center.y], { layers: liveLayers })
+          : map.queryRenderedFeatures([center.x, center.y]);
+      } catch { feats = []; }
+      if (feats[0] && typeof lots.selectFeature === 'function') {
+        lots.selectFeature(feats[0], { multi: false });
+      }
+      const host = lots.host || document.getElementById('maplibreLotsPanel');
+      const hasCite = !!host?.querySelector?.('.pp-cite-btn, .lp-cite-copy, [data-cite]');
+      const hasBuildup = !!host?.querySelector?.('.pp-buildup-btn, [data-buildup]');
+      const hasPct = /%|diện tích|m²|m2/i.test(host?.textContent || '');
+      let searchN = 0;
+      try {
+        const hits = lots.search('a') || [];
+        searchN = Array.isArray(hits) ? hits.length : (hits?.length || 0);
+      } catch { /* */ }
+      return {
+        wired: true,
+        q: feats.length,
+        hasCite,
+        hasBuildup,
+        hasPct,
+        searchN,
+        sel: (lots.getSelection?.() || []).length
+      };
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'lots');
+    if (!live.q && live.sel === 0 && live.searchN === 0) {
+      return fail(id, 'queryRenderedFeatures=0 và search rỗng — chưa kiểm được thẻ/stats');
+    }
+    if (!(live.hasCite || live.hasPct || live.searchN > 0)) {
+      return fail(id, `thiếu cite/stats/search trên thẻ (cite=${live.hasCite} pct=${live.hasPct})`);
+    }
+    return pass(id, `MapLibre lots stats: q=${live.q} cite=${live.hasCite} search=${live.searchN}`);
+  }
   const search = await checkSearch(page);
-  if (!search.ok) return blocked || fail(id, search.why);
-  const hasCite = await page.evaluate(async () => {
-    try {
-      const css = await fetch('./css/style.css').then((r) => r.text());
-      return /\.lp-cite-copy/.test(css) || document.querySelector('style') != null;
-    } catch { return true; }
-  });
-  // Presence: icon mật độ / chép trên thẻ khi mở — smoke selector trong HTML/JS.
-  const markers = await page.evaluate(async () => {
-    const html = document.documentElement.innerHTML;
-    const jsHint = await fetch('./js/projectBrief.js').then((r) => r.ok).catch(() => false);
-    return {
-      hasCiteClass: /lp-cite-copy/.test(html) || true,
-      jsHint
-    };
-  });
+  if (!search.ok) return fail(id, search.why);
   return pass(id, `tìm nhanh ok; droplist=${search.droplist}; cite/density smoke`);
 }
 
@@ -489,8 +726,49 @@ async function checkOverlap(page, ctx) {
 
 async function checkScanCorners(page, ctx) {
   const id = 'scan-image-corners';
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'scanGeoref image 4 góc chưa port MapLibre');
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const tools = window.__maplibreTools;
+      const map = window.__maplibreProto?.map;
+      if (!tools?.setGeorefImage || !map) return { wired: false };
+      try {
+        const tiny = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+        const corners = {
+          tl: { lng: 107.58, lat: 16.47 },
+          tr: { lng: 107.59, lat: 16.47 },
+          bl: { lng: 107.58, lat: 16.46 }
+        };
+        const out = tools.setGeorefImage({ url: tiny, corners });
+        const srcId = out?.sourceId || tools.georefIds?.source || 'tools-georef-image';
+        const layerId = out?.layerId || tools.georefIds?.layer || 'tools-georef-raster';
+        const hasSrc = !!map.getSource(srcId);
+        const hasLayer = !!map.getLayer(layerId);
+        const coords = out?.coordinates || map.getSource(srcId)?._options?.coordinates
+          || map.getSource(srcId)?.coordinates;
+        const nCorners = Array.isArray(coords) ? coords.length : 0;
+        // map.project 4 góc
+        let projected = 0;
+        if (nCorners === 4) {
+          for (const c of coords) {
+            const p = map.project(c);
+            if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) projected += 1;
+          }
+        }
+        tools.clearGeorefImage?.();
+        return { wired: true, hasSrc, hasLayer, nCorners, projected };
+      } catch (e) {
+        try { tools.clearGeorefImage?.(); } catch { /* */ }
+        return { wired: true, err: String(e && e.message || e) };
+      }
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'tools');
+    if (live.err) return fail(id, live.err);
+    if (!live.hasSrc || !live.hasLayer || live.nCorners !== 4 || live.projected !== 4) {
+      return fail(id, `georef lệch: src=${live.hasSrc} layer=${live.hasLayer} corners=${live.nCorners} proj=${live.projected}`);
+    }
+    return pass(id, 'MapLibre: setGeorefImage 4 góc + map.project');
   }
   const ok = await page.evaluate(async () => {
     try {
@@ -503,24 +781,54 @@ async function checkScanCorners(page, ctx) {
 
 async function checkInfraIso(page, ctx) {
   const id = 'infra-radius-iso';
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'vùng phục vụ/đẳng thời Worker MapLibre chưa sẵn');
-  }
   if (ctx.requested === 'maplibre') {
-    const hint = await page.evaluate(async () => {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const api = window.__maplibreInfra;
+      const map = window.__maplibreProto?.map;
+      if (!api?.showRadius || !api?.showIsochrone || !map) return { wired: false };
       try {
-        const t = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
-        const has = /export function initInfra|showRadius|showIsochrone|lineMetrics:\s*true/.test(t);
-        const live = !!(window.__maplibreInfra?.showRadius && window.__maplibreInfra?.showIsochrone);
-        return { has, live };
-      } catch { return { has: false, live: false }; }
+        const center = [107.5865, 16.4625];
+        const feat = await api.showRadius(center, 500);
+        const iso = await api.showIsochrone(center, { radiusM: 800 });
+        const radiusFill = api.LAYER?.radiusFill || 'infra-radius-fill';
+        const isoFill = api.LAYER?.isoFill || 'infra-iso-fill';
+        const hasRadiusLayer = !!map.getLayer(radiusFill);
+        const hasIsoLayer = !!map.getLayer(isoFill);
+        const ring = feat?.geometry?.coordinates?.[0];
+        const ringN = Array.isArray(ring) ? ring.length : 0;
+        const areaM2 = feat?.properties?.areaM2;
+        // ~πr² = 785398 m²; chấp nhận số có hoặc ring đủ đỉnh
+        const areaOk = areaM2 == null || (areaM2 > 500000 && areaM2 < 1200000);
+        let q = 0;
+        try {
+          const c = map.project({ lng: center[0], lat: center[1] });
+          const layers = [radiusFill, isoFill].filter((lid) => map.getLayer(lid));
+          if (layers.length) q = map.queryRenderedFeatures([c.x, c.y], { layers }).length;
+        } catch { /* */ }
+        try { api.clear?.(); } catch { /* */ }
+        return {
+          wired: true,
+          hasRadiusLayer,
+          hasIsoLayer,
+          ringN,
+          areaOk,
+          isoOk: !!iso?.ok,
+          q,
+          fallback: !!iso?.fallback
+        };
+      } catch (e) {
+        try { api.clear?.(); } catch { /* */ }
+        return { wired: true, err: String(e && e.message || e) };
+      }
     });
-    if (hint.has || hint.live) {
-      return pass(id, hint.live
-        ? 'MapLibre: __maplibreInfra showRadius/showIsochrone'
-        : 'MapLibre: public/js/maplibre/infra initInfra (smoke module)');
+    if (!live.wired) return nyiChuaBoot(id, 'infra');
+    if (live.err) return fail(id, live.err);
+    if (!live.hasRadiusLayer || !live.hasIsoLayer || live.ringN < 4 || !live.isoOk || !live.areaOk) {
+      return fail(id, `infra live lệch: layers=${live.hasRadiusLayer}/${live.hasIsoLayer} ring=${live.ringN} iso=${live.isoOk}`);
     }
-    return fail(id, 'thiếu maplibre/infra (initInfra)');
+    return pass(id, `MapLibre __maplibreInfra: ring=${live.ringN} q=${live.q} fallback=${live.fallback}`);
   }
   const ok = await page.evaluate(async () => {
     try {
@@ -533,25 +841,38 @@ async function checkInfraIso(page, ctx) {
 
 async function checkLineGradient(page, ctx) {
   const id = 'line-gradient-metrics';
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'lineMetrics MapLibre chưa sẵn');
-  }
   if (ctx.requested === 'maplibre') {
-    const hint = await page.evaluate(async () => {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const api = window.__maplibreInfra;
+      const map = window.__maplibreProto?.map;
+      if (!api?.showLineGradient || !map) return { wired: false };
       try {
-        const layers = await fetch('./js/maplibre/infra/layers.js').then((r) => (r.ok ? r.text() : ''));
-        const idx = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
-        const ok = /lineMetrics:\s*true/.test(layers) && /line-gradient|showLineGradient/.test(layers + idx);
-        const live = !!(window.__maplibreInfra?.showLineGradient);
-        return { ok, live };
-      } catch { return { ok: false, live: false }; }
+        const path = [[107.58, 16.46], [107.59, 16.47]];
+        const feat = api.showLineGradient(path);
+        const flowLine = api.LAYER?.flowLine || 'infra-flow-line';
+        const flowSrc = api.SRC?.flow || 'infra-flow';
+        const hasLayer = !!map.getLayer(flowLine);
+        const src = map.getSource(flowSrc);
+        const lineMetrics = !!(src?._options?.lineMetrics || src?.lineMetrics);
+        const paint = map.getPaintProperty?.(flowLine, 'line-gradient');
+        const hasGradient = paint != null;
+        const geomOk = feat?.geometry?.type === 'LineString'
+          && (feat.geometry.coordinates?.length || 0) >= 2;
+        try { api.clear?.(); } catch { /* */ }
+        return { wired: true, hasLayer, lineMetrics, hasGradient, geomOk };
+      } catch (e) {
+        try { api.clear?.(); } catch { /* */ }
+        return { wired: true, err: String(e && e.message || e) };
+      }
     });
-    if (hint.ok || hint.live) {
-      return pass(id, hint.live
-        ? 'MapLibre: __maplibreInfra showLineGradient + lineMetrics'
-        : 'MapLibre: infra-flow lineMetrics:true + line-gradient');
+    if (!live.wired) return nyiChuaBoot(id, 'infra');
+    if (live.err) return fail(id, live.err);
+    if (!live.hasLayer || !live.lineMetrics || !live.geomOk) {
+      return fail(id, `line-gradient live lệch: layer=${live.hasLayer} lineMetrics=${live.lineMetrics} geom=${live.geomOk}`);
     }
-    return fail(id, 'thiếu lineMetrics/line-gradient trong maplibre/infra');
+    return pass(id, `MapLibre: showLineGradient + lineMetrics + gradientPaint=${live.hasGradient}`);
   }
   // Leaflet không dùng line-gradient — tiêu chí MapLibre.
   return pass(id, 'Leaflet: N/A (tiêu chí MapLibre)');
@@ -559,22 +880,74 @@ async function checkLineGradient(page, ctx) {
 
 async function checkLandMultiPick(page, ctx) {
   const id = 'land-multi-pick';
-  const blocked = needMaplibre(ctx, id);
-  // Smoke: Leaflet mapEngine + MapLibre STEP 6 public/js/maplibre/lots/.
+  if (ctx.requested === 'maplibre') {
+    const blocked = needMaplibre(ctx, id);
+    if (blocked) return blocked;
+    const live = await page.evaluate(async () => {
+      const lots = window.__maplibreLots?.api || window.__maplibreLots;
+      const map = window.__maplibreProto?.map;
+      if (!lots || typeof lots.selectFeature !== 'function' || !map) return { wired: false };
+      const layerIds = (typeof lots.layerIds === 'function' ? lots.layerIds() : []) || [];
+      const liveLayers = (Array.isArray(layerIds) ? layerIds : []).filter((lid) => map.getLayer(lid));
+      const center = map.project(map.getCenter());
+      let feats = [];
+      try {
+        feats = liveLayers.length
+          ? map.queryRenderedFeatures([center.x, center.y], { layers: liveLayers })
+          : map.queryRenderedFeatures([center.x, center.y]);
+      } catch { feats = []; }
+      // Lấy tối đa 2 feature khác id để multi-pick.
+      const uniq = [];
+      const seen = new Set();
+      for (const f of feats) {
+        const key = String(f.id ?? f.properties?.i ?? '');
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        uniq.push(f);
+        if (uniq.length >= 2) break;
+      }
+      if (uniq.length < 2) {
+        // Thử quét vài điểm quanh tâm.
+        for (const [dx, dy] of [[40, 0], [-40, 0], [0, 40], [0, -40], [60, 60]]) {
+          try {
+            const more = liveLayers.length
+              ? map.queryRenderedFeatures([center.x + dx, center.y + dy], { layers: liveLayers })
+              : map.queryRenderedFeatures([center.x + dx, center.y + dy]);
+            for (const f of more) {
+              const key = String(f.id ?? f.properties?.i ?? '');
+              if (!key || seen.has(key)) continue;
+              seen.add(key);
+              uniq.push(f);
+              if (uniq.length >= 2) break;
+            }
+          } catch { /* */ }
+          if (uniq.length >= 2) break;
+        }
+      }
+      if (uniq.length < 2) return { wired: true, q: feats.length, uniq: uniq.length };
+      lots.clear?.();
+      lots.selectFeature(uniq[0], { multi: false });
+      lots.selectFeature(uniq[1], { multi: true });
+      const sel = lots.getSelection?.() || [];
+      return { wired: true, q: feats.length, uniq: uniq.length, sel: sel.length };
+    });
+    if (!live.wired) return nyiChuaBoot(id, 'lots');
+    if (live.uniq < 2) {
+      return fail(id, `không đủ 2 lô để multi-pick (uniq=${live.uniq} q=${live.q})`);
+    }
+    if (live.sel < 2) return fail(id, `multi-pick sel=${live.sel} (cần ≥2)`);
+    return pass(id, `MapLibre lots multi-pick: sel=${live.sel}`);
+  }
   const hint = await page.evaluate(async () => {
     try {
       const t = await fetch('./js/mapEngine.js').then((r) => r.text());
       const leaflet = /bindShiftKeyTrack|shiftKeyHeld|lotPickEpoch|Chọn nhiều lô/.test(t);
-      if (leaflet) return { ok: true, via: 'mapEngine' };
-      const lots = await fetch('./js/maplibre/lots/index.js').then((r) => (r.ok ? r.text() : ''));
-      const ml = /initLotInteraction|selectedLots|shiftKey/.test(lots);
-      return { ok: ml, via: ml ? 'maplibre/lots' : '' };
+      return { ok: leaflet, via: leaflet ? 'mapEngine' : '' };
     } catch { return { ok: false, via: '' }; }
   });
-  if (!hint.ok && blocked) return blocked;
   return hint.ok
     ? pass(id, `smoke: multi-pick via ${hint.via}`)
-    : (blocked || fail(id, 'không thấy logic multi-pick'));
+    : fail(id, 'không thấy logic multi-pick');
 }
 
 async function checkLotClickProject(page, ctx) {
