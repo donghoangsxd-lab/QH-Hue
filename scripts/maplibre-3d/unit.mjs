@@ -17,9 +17,12 @@ const {
   heightExpr,
   baseExpr,
   colorByCExpr,
+  colorByFloorExpr,
+  floorClassExpr,
   bldgFilter,
   buildExtrusionLayerDefs,
   FLOOR_COLORS,
+  VOLUME_FILL_RGBA,
   LAYER,
   SOURCE_ID,
   MIN_ZOOM,
@@ -70,9 +73,28 @@ assert.ok(JSON.stringify(h).includes('3.3') || JSON.stringify(h).includes('tang'
 const b = baseExpr();
 assert.deepEqual(b, ['coalesce', ['to-number', ['get', 'h0']], 0]);
 
-const col = colorByCExpr();
+const col = colorByFloorExpr();
 assert.equal(col[0], 'match');
 assert.ok(FLOOR_COLORS.every((c) => JSON.stringify(col).includes(c)));
+// Không tô theo thuộc tính `c` (phân vị cũ).
+assert.ok(JSON.stringify(col).includes('"fc"') || JSON.stringify(floorClassExpr()).includes('fc'));
+assert.ok(!JSON.stringify(col).includes('["get","c"]') && !JSON.stringify(col).includes("['get','c']"));
+
+const alias = colorByCExpr();
+assert.deepEqual(alias, col);
+
+// VOLUME_FILL RGB khớp hex FLOOR_COLORS
+assert.equal(VOLUME_FILL_RGBA.length, 4);
+for (let i = 0; i < 4; i++) {
+  const [r, g, b] = VOLUME_FILL_RGBA[i];
+  const hex = FLOOR_COLORS[i];
+  const hr = Number.parseInt(hex.slice(1, 3), 16);
+  const hg = Number.parseInt(hex.slice(3, 5), 16);
+  const hb = Number.parseInt(hex.slice(5, 7), 16);
+  assert.equal(r, hr, `VOLUME_FILL[${i}].r`);
+  assert.equal(g, hg, `VOLUME_FILL[${i}].g`);
+  assert.equal(b, hb, `VOLUME_FILL[${i}].b`);
+}
 
 const filt = bldgFilter();
 assert.equal(filt[0], 'all');
@@ -87,12 +109,16 @@ assert.equal(defs[0].minzoom, MIN_ZOOM);
 assert.equal(defs[1].paint['fill-extrusion-base'][0], 'coalesce');
 assert.equal(SOURCE_ID, 'maplibre-buildings3d');
 assert.equal(MAX_WEBGL_MAPS, 2);
+assert.equal(MIN_ZOOM, 15);
 
-// --- popup html ---
-const html = buildingCardHtml({ id: 'b1_2_3', tang: 4, h: 14.5, dt: 120, c: 1 }, 'bldg');
-assert.ok(html.includes('b1_2_3'));
-assert.ok(html.includes('14,5') || html.includes('14.5') || html.includes('14'));
-assert.ok(html.includes('fdba74') || html.includes('Nhóm'));
+// --- popup html: nhóm màu theo fc/tang, không theo c ---
+const htmlFc = buildingCardHtml({ id: 'b1_2_3', tang: 4, h: 14.5, dt: 120, fc: 1, c: 3 }, 'bldg');
+assert.ok(htmlFc.includes('b1_2_3'));
+assert.ok(htmlFc.includes('14,5') || htmlFc.includes('14.5') || htmlFc.includes('14'));
+assert.ok(htmlFc.includes('fdba74'), 'fc=1 → #fdba74, không dùng c=3');
+
+const htmlTang = buildingCardHtml({ id: 'p1', tang: 8, role: 'tower' }, 'parts');
+assert.ok(htmlTang.includes('ea580c') || htmlTang.includes('6–10') || htmlTang.includes('6-10'));
 
 // --- webgl guard / disabled ---
 assert.equal(canAttachBuildings3d(null).ok, false);
@@ -103,7 +129,6 @@ dead.hide();
 dead.setOpacity(1);
 dead.destroy();
 
-// init không tạo map mới khi thiếu map / thiếu manifest
 const noMap = initBuildings3D(null, { manifest: { files: { [key]: 'x' } } });
 assert.equal(noMap.enabled, false);
 
@@ -116,6 +141,6 @@ const fakeMap = {
 const silent = initBuildings3D(fakeMap, { manifest: { files: {} } });
 assert.equal(silent.enabled, false);
 assert.equal(silent.reason, 'no-manifest');
-silent.show(); // không throw, không console
+silent.show();
 
 console.log('maplibre-3d unit: OK');

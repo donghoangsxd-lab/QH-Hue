@@ -25,13 +25,25 @@ export const MIN_ZOOM = 15;
 export const MAX_ZOOM = 16;
 
 /**
- * Bốn nhóm màu theo thuộc tính `c` (0–3) — cùng bảng GBA_FLOOR_COLORS / VOLUME_FILL.
- * Leaflet 2D dùng GBA_FLOOR_COLORS; deck.gl 3D dùng VOLUME_FILL tương đương.
+ * Bốn nhóm tầng — khớp GBA_FLOOR_COLORS (gbaStats.js) và VOLUME_FILL hex (phanTich3d.js).
+ * Tô màu theo `fc` (floorClassIndex), KHÔNG theo `c` (phân vị GBA cũ trong tile nguồn).
+ * Xem bảng đối chiếu docs/maplibre-3d.md.
  */
 export const FLOOR_COLORS = ['#ffedd5', '#fdba74', '#ea580c', '#9a3412'];
 
+/** RGB + alpha deck.gl VOLUME_FILL — cùng hex FLOOR_COLORS (đối chiếu parity). */
+export const VOLUME_FILL_RGBA = [
+  [255, 237, 213, 235],
+  [253, 186, 116, 240],
+  [234, 88, 12, 242],
+  [154, 52, 18, 248]
+];
+
 /** Dấu chân bổ sung (`thieu`) — MISSING_FILL trong bldgMissing.js. */
 export const MISSING_COLOR = '#94a3b8';
+
+/** Nhãn nhóm tầng (GBA_FLOOR_CLASSES). */
+export const FLOOR_CLASS_LABELS = ['1–2 tầng', '3–5 tầng', '6–10 tầng', '11–50 tầng'];
 
 /** Mét/tầng khi thiếu `h` (acceptance bước 8). */
 export const METERS_PER_FLOOR = 3.3;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Smoke STEP 8: gắn initBuildings3D lên ?engine=maplibre (không sửa boot.js).
- * Chụp 2 ảnh 3D nghiêng + (tuỳ chọn) soak heap 5 phút.
+ * Chụp 2 ảnh 3D nghiêng + đo đủ màu 3D on/off + (tuỳ chọn) soak heap 5 phút.
  *
  *   node scripts/maplibre-3d/unit.mjs
  *   node scripts/maplibre-3d/smoke.mjs
@@ -16,6 +16,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { PNG } from 'pngjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '../..');
@@ -28,6 +29,9 @@ const SOAK_MS = Math.max(0, Number(process.env.SOAK_MS || process.env.PARITY_SOA
 const HASH = 'b6d15ee6bd39';
 const MANIFEST_KEY = `maplibre/buildings3d.${HASH}.pmtiles`;
 const TILE_URL_PATH = `/data/${MANIFEST_KEY}`;
+/** boot.js maxPitch=60 — không chụp pitch > 58. */
+const SHOT_A = { center: [107.5790, 16.4678], zoom: 16.2, pitch: 55, bearing: -28, file: 'hue-center-pitch58.png' };
+const SHOT_B = { center: [107.5845, 16.4635], zoom: 16.3, pitch: 58, bearing: 42, file: 'hue-center-pitch62-bear42.png' };
 
 function findTileFile() {
   const candidates = [
@@ -91,12 +95,31 @@ function sendFile(res, file, type, req) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gcs/')) {
+  // Stub API; /gcs chỉ stub JSON — basemap Google tải trực tiếp (không qua /gcs).
+  if (url.pathname.startsWith('/api/')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end('{}');
     return;
   }
-  // Tile nhà 3D local (không nằm trong git / public).
+  if (url.pathname.startsWith('/gcs/')) {
+    // Proxy nhẹ sang production cho asset tĩnh nếu cần; không ghi / không upload.
+    const upstream = `https://qh-hue.donghoangsxd.workers.dev${url.pathname}${url.search}`;
+    fetch(upstream)
+      .then(async (r) => {
+        const buf = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, {
+          'content-type': r.headers.get('content-type') || 'application/octet-stream',
+          'content-length': String(buf.length),
+          'cache-control': 'no-store'
+        });
+        res.end(buf);
+      })
+      .catch(() => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end('{}');
+      });
+    return;
+  }
   if (url.pathname === TILE_URL_PATH || url.pathname === decodeURIComponent(TILE_URL_PATH)) {
     sendFile(res, tileFile, 'application/octet-stream', req);
     return;
@@ -157,89 +180,169 @@ await page.goto(`${base}/?engine=maplibre&ll=16.4678,107.5790,16`, {
   waitUntil: 'load',
   timeout: 120000
 });
-await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
-await page.waitForTimeout(1200);
 
-// Đóng Giới thiệu trước khi chụp.
-await page.evaluate(() => {
-  document.getElementById('overviewModal')?.classList.add('hidden');
-  document.getElementById('btnCloseOverview')?.click();
-  document.querySelector('#overviewModal .ov-close')?.click();
-  const ov = document.getElementById('overviewModal') || document.getElementById('overviewPanel');
-  if (ov) {
-    ov.style.display = 'none';
-    ov.setAttribute('hidden', '');
-    ov.classList.remove('is-open', 'open');
-  }
-  document.body.classList.remove('overview-open');
-});
+// Chờ CSS app (tránh chụp HTML thô khi stylesheet chưa áp).
+await page.waitForFunction(() => {
+  const sheets = [...document.styleSheets];
+  const hasApp = sheets.some((s) => {
+    try { return (s.href || '').includes('style.css'); } catch { return false; }
+  });
+  if (!hasApp) return false;
+  const probe = document.querySelector('#btnOverview, #layerTools, #sidePanel, .maplibregl-ctrl');
+  if (!probe) return true;
+  const cs = getComputedStyle(probe);
+  return cs && cs.display !== 'none' && (cs.fontSize || '').length > 0;
+}, null, { timeout: 60000 });
+
+await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
+await page.waitForTimeout(800);
+
+async function closeIntro() {
+  await page.evaluate(() => {
+    document.getElementById('btnCloseOverview')?.click();
+    document.querySelector('#overviewModal .ov-close')?.click();
+    document.getElementById('btnOverview')?.setAttribute('aria-expanded', 'false');
+    for (const id of ['overviewModal', 'overviewPanel', 'overviewBackdrop']) {
+      const ov = document.getElementById(id);
+      if (!ov) continue;
+      ov.classList.add('hidden');
+      ov.classList.remove('is-open', 'open', 'overview-open', 'ov-open');
+      ov.style.display = 'none';
+      ov.setAttribute('hidden', '');
+      ov.hidden = true;
+    }
+    document.body.classList.remove('overview-open', 'ov-open');
+  });
+}
+await closeIntro();
+
+const bootPaint = await page.evaluate(() => window.__maplibreMetrics?.afterLoad || null);
+console.log('boot paint (badge)', JSON.stringify(bootPaint));
 
 const canvasesBefore = await page.evaluate(
   () => document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length
 );
 
-const attach = await page.evaluate(async ({ key, hash, tilePath }) => {
+/** Chờ idle có trần — pitch cao / tile vệ tinh xa có thể không bao giờ idle. */
+async function waitIdlePage(timeoutMs = 12000) {
+  return page.evaluate(async (ms) => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return false;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (done) return; done = true; resolve(v); };
+      const t = setTimeout(() => finish(false), ms);
+      map.once('idle', () => { clearTimeout(t); finish(true); });
+      try { map.triggerRepaint?.(); } catch { /* */ }
+    });
+  }, timeoutMs);
+}
+
+/** Đo idle tại cùng khung nhìn — trước/sau khi bật 3D. */
+async function measureIdleMs(label) {
+  return page.evaluate(async (lab) => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return { label: lab, ms: null, ok: false };
+    const t0 = performance.now();
+    const ok = await new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (done) return; done = true; resolve(v); };
+      const t = setTimeout(() => finish(false), 12000);
+      map.once('idle', () => { clearTimeout(t); finish(true); });
+      map.triggerRepaint?.();
+    });
+    return { label: lab, ms: Math.round(performance.now() - t0), ok };
+  }, label);
+}
+
+// Gắn module nhưng chưa show — đo nền quy hoạch không 3D.
+const prepare = await page.evaluate(async ({ key, hash, tilePath }) => {
   const map = window.__maplibreProto?.map;
   if (!map) return { ok: false, err: 'no map' };
-
-  // Không kéo deck.gl vào đường MapLibre.
   let deckTouched = false;
-  try {
-    if (window.deck) deckTouched = true;
-  } catch { /* */ }
+  try { if (window.deck) deckTouched = true; } catch { /* */ }
 
   const mod = await import('./js/maplibre/buildings3d/index.js');
   const manifest = {
     files: { [key]: hash },
     layers: {
-      buildings3d: { key, hash, minzoom: 13, maxzoom: 16, sourceLayers: ['bldg', 'parts', 'thieu'], promoteId: 'id' }
+      buildings3d: { key, hash, minzoom: 15, maxzoom: 16, sourceLayers: ['bldg', 'parts', 'thieu'], promoteId: 'id' }
     }
   };
   const api = mod.initBuildings3D(map, {
     manifest,
     url: tilePath,
     exposeGlobal: true,
-    opacity: 0.92
+    opacity: 0.92,
+    deferUntilIdle: false,
+    atmosphere: true
   });
   if (!api.enabled) return { ok: false, err: api.reason || 'disabled', deckTouched };
 
-  api.show();
-  // Trần cache ô — tránh heap leo thang khi pan soak (không phải leak handler).
-  try { map.setMaxTileCacheSize?.(48); } catch { /* */ }
-  map.easeTo({
+  map.jumpTo({
     center: [107.5790, 16.4678],
     zoom: 16.2,
-    pitch: 58,
-    bearing: -28,
-    duration: 0
+    pitch: 55,
+    bearing: -28
   });
-  await new Promise((r) => map.once('idle', r));
-  await new Promise((r) => setTimeout(r, 800));
-  await new Promise((r) => map.once('idle', r));
+  try { map.setMaxTileCacheSize?.(48); } catch { /* */ }
+  await new Promise((r) => {
+    const t = setTimeout(() => r(false), 12000);
+    map.once('idle', () => { clearTimeout(t); r(true); });
+  });
+  return { ok: true, deckTouched, enabled: api.enabled };
+}, { key: MANIFEST_KEY, hash: HASH, tilePath: TILE_URL_PATH });
+
+assert.equal(prepare.ok, true, prepare.err || 'prepare failed');
+assert.equal(prepare.deckTouched, false, 'không dùng deck.gl trên MapLibre');
+
+const paintOff = await measureIdleMs('planning-3d-off');
+console.log('paint 3D off', JSON.stringify(paintOff));
+
+const attach = await page.evaluate(async () => {
+  const map = window.__maplibreProto?.map;
+  const api = window.__maplibreBuildings3d?.api;
+  if (!api) return { ok: false, err: 'no api' };
+  api.show();
+  const waitIdle = (ms = 12000) => new Promise((r) => {
+    const t = setTimeout(() => r(false), ms);
+    map.once('idle', () => { clearTimeout(t); r(true); });
+    try { map.triggerRepaint?.(); } catch { /* */ }
+  });
+  await waitIdle();
+  await new Promise((r) => setTimeout(r, 400));
+  await waitIdle();
 
   const layers = (api.getLayerIds?.() || []).map((id) => {
     const l = map.getStyle()?.layers?.find((x) => x.id === id);
     return { id, type: l?.type || null, vis: map.getLayoutProperty(id, 'visibility') };
   });
   const feats = map.queryRenderedFeatures({ layers: api.getLayerIds() });
+  const colorSample = feats.slice(0, 40).map((f) => ({
+    c: f.properties?.c,
+    fc: f.properties?.fc,
+    tang: f.properties?.tang
+  }));
   return {
     ok: true,
     enabled: api.enabled,
     layers,
     featureCount: feats.length,
-    deckTouched,
     webglMaps: api.webglMapCount?.() ?? null,
     pitch: map.getPitch(),
     bearing: map.getBearing(),
-    zoom: map.getZoom()
+    zoom: map.getZoom(),
+    colorSample
   };
-}, { key: MANIFEST_KEY, hash: HASH, tilePath: TILE_URL_PATH });
+});
 
-console.log('attach', JSON.stringify(attach));
+console.log('attach', JSON.stringify({ ...attach, colorSample: attach.colorSample?.slice(0, 5) }));
 assert.equal(attach.ok, true, attach.err || 'attach failed');
 assert.ok(attach.layers?.every((l) => l.type === 'fill-extrusion'), 'layers must be fill-extrusion');
 assert.ok(attach.pitch >= 45, 'pitch for 3D view');
-assert.equal(attach.deckTouched, false, 'không dùng deck.gl trên MapLibre');
+
+const paintOn = await measureIdleMs('planning-3d-on');
+console.log('paint 3D on', JSON.stringify(paintOn));
 
 const canvasesAfter = await page.evaluate(
   () => document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length
@@ -247,7 +350,6 @@ const canvasesAfter = await page.evaluate(
 assert.equal(canvasesAfter, canvasesBefore, 'không tạo thêm map/canvas WebGL');
 console.log('webgl canvases', canvasesBefore, '→', canvasesAfter);
 
-// Click thử thẻ thông tin (tâm canvas — tránh locator timeout khi map đang idle dài).
 const popup = await page.evaluate(async () => {
   const map = window.__maplibreProto?.map;
   const canvas = map?.getCanvas?.();
@@ -257,7 +359,6 @@ const popup = await page.evaluate(async () => {
     const y = r.top + r.height * 0.55;
     const el = document.elementFromPoint(x, y) || canvas;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
-    // MapLibre nghe trên canvas; kích hoạt qua API nếu có feature.
     try {
       const pt = map.project(map.getCenter());
       const feats = map.queryRenderedFeatures(pt, {
@@ -278,8 +379,9 @@ const popup = await page.evaluate(async () => {
 console.log('popup', JSON.stringify(popup));
 
 async function captureMapPng(filePath) {
-  // WebGL mặc định không preserveDrawingBuffer → canvas.toDataURL đen.
-  // Chụp qua compositor (CDP) đúng frame đang hiện trên màn hình.
+  await closeIntro();
+  await waitIdlePage(10000);
+  await page.waitForTimeout(500);
   await page.evaluate(async () => {
     const map = window.__maplibreProto?.map;
     map?.triggerRepaint?.();
@@ -292,12 +394,67 @@ async function captureMapPng(filePath) {
     captureBeyondViewport: false
   });
   await client.detach().catch(() => {});
-  fs.writeFileSync(filePath, Buffer.from(data, 'base64'));
-  return filePath;
+  const buf = Buffer.from(data, 'base64');
+  fs.writeFileSync(filePath, buf);
+  return buf;
 }
 
+/** Tỷ lệ pixel gần trắng ở dải giữa-trên (địa hình nghiêng, không phải bầu trời). */
+function whiteRatioBand(pngBuf, { y0 = 0.18, y1 = 0.45 } = {}) {
+  const png = PNG.sync.read(pngBuf);
+  const { width: w, height: h, data } = png;
+  const row0 = Math.floor(h * y0);
+  const row1 = Math.floor(h * y1);
+  let n = 0;
+  let white = 0;
+  for (let y = row0; y < row1; y++) {
+    for (let x = Math.floor(w * 0.15); x < Math.floor(w * 0.85); x++) {
+      const i = (w * y + x) << 2;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      n += 1;
+      if (r > 245 && g > 245 && b > 245) white += 1;
+    }
+  }
+  return n ? white / n : 1;
+}
+
+async function cssHealth() {
+  return page.evaluate(() => {
+    const styleHref = [...document.styleSheets].some((s) => {
+      try { return (s.href || '').includes('style.css'); } catch { return false; }
+    });
+    const btn = document.querySelector('#btnOverview');
+    const cs = btn ? getComputedStyle(btn) : null;
+    return {
+      styleHref,
+      overviewClosed: !document.body.classList.contains('overview-open'),
+      btnFont: cs?.fontFamily || null,
+      btnDisplay: cs?.display || null
+    };
+  });
+}
+
+const paintMetrics = {
+  bootAfterLoad: bootPaint,
+  before: paintOff,
+  after3d: paintOn,
+  deltaMs: (paintOn?.ms != null && paintOff?.ms != null) ? paintOn.ms - paintOff.ms : null
+};
+
 if (TAKE_SHOT) {
-  // Giảm tải: chỉ ẩn pattern/fill quy hoạch (giữ raster nền + extrusion).
+  // Đóng thẻ nhà / lô còn mở từ bước click thử — ảnh sạch hơn.
+  await page.evaluate(() => {
+    const host = document.getElementById('maplibreBldgPopup');
+    if (host) { host.style.display = 'none'; host.innerHTML = ''; }
+    document.getElementById('lotPopup')?.remove();
+    document.querySelectorAll('.land-popup, .lp-card').forEach((el) => {
+      if (el.id === 'maplibreBldgPopup') return;
+      try { el.style.display = 'none'; } catch { /* */ }
+    });
+  });
+  // Giảm tải GPU: ẩn fill/line quy hoạch, giữ raster + extrusion.
   await page.evaluate(() => {
     const map = window.__maplibreProto?.map;
     if (!map?.getStyle) return;
@@ -309,26 +466,36 @@ if (TAKE_SHOT) {
       }
     }
   });
-  await page.waitForTimeout(1000);
 
-  const shot1 = path.join(OUT, 'hue-center-pitch58.png');
-  await captureMapPng(shot1);
-  console.log('shot', shot1, fs.statSync(shot1).size);
-
-  await page.evaluate(async () => {
-    const map = window.__maplibreProto.map;
-    map.jumpTo({
-      center: [107.5845, 16.4635],
-      zoom: 16.4,
-      pitch: 62,
-      bearing: 42
-    });
-    map.triggerRepaint();
-    await new Promise((r) => setTimeout(r, 1200));
-  });
-  const shot2 = path.join(OUT, 'hue-center-pitch62-bear42.png');
-  await captureMapPng(shot2);
-  console.log('shot', shot2, fs.statSync(shot2).size);
+  for (const shot of [SHOT_A, SHOT_B]) {
+    await closeIntro();
+    await page.evaluate(async (cam) => {
+      const map = window.__maplibreProto.map;
+      map.jumpTo({
+        center: cam.center,
+        zoom: cam.zoom,
+        pitch: cam.pitch,
+        bearing: cam.bearing
+      });
+      map.triggerRepaint();
+      await new Promise((r) => {
+        const t = setTimeout(() => r(false), 12000);
+        map.once('idle', () => { clearTimeout(t); r(true); });
+      });
+    }, shot);
+    // Cho tile vệ tinh xa thêm thời gian trước khi chụp (không chờ idle vô hạn).
+    await page.waitForTimeout(2500);
+    await waitIdlePage(8000);
+    const out = path.join(OUT, shot.file);
+    const buf = await captureMapPng(out);
+    const white = whiteRatioBand(buf);
+    const health = await cssHealth();
+    console.log('shot', out, fs.statSync(out).size, 'whiteBand=', white.toFixed(3), 'css=', JSON.stringify(health));
+    assert.ok(health.styleHref, 'CSS style.css phải đã nạp khi chụp');
+    assert.ok(health.overviewClosed, 'phải đóng Giới thiệu trước khi chụp');
+    // Dải địa hình nghiêng không được phần lớn trắng (tile nền thiếu).
+    assert.ok(white < 0.45, `${shot.file}: nền vệ tinh thiếu (whiteRatio=${white.toFixed(3)})`);
+  }
 }
 
 const heapSamples = [];
@@ -347,6 +514,7 @@ async function sampleHeap(label) {
 
 await sampleHeap('start');
 
+let soakGrowthPct = null;
 if (SOAK_MS > 0) {
   const t0 = Date.now();
   const centers = [
@@ -362,7 +530,7 @@ if (SOAK_MS > 0) {
       map.easeTo({
         center: c,
         zoom: 15.8 + (i % 3) * 0.3,
-        pitch: 50 + (i % 4) * 4,
+        pitch: 50 + (i % 4) * 2,
         bearing: (i * 37) % 360,
         duration: 400
       });
@@ -374,8 +542,8 @@ if (SOAK_MS > 0) {
   await sampleHeap('end');
   const start = heapSamples.find((s) => s.label === 'start');
   const end = heapSamples.find((s) => s.label === 'end');
-  // Migration §1 / soak: so phút giữa → cuối (≤ ~20%), không so lạnh→nóng (nạp tile).
   const mids = heapSamples.filter((s) => /^soak-/.test(s.label) && s.usedMB != null);
+  // Phút 2→5: lấy mẫu gần 40% và cuối (≤ 20% theo yêu cầu).
   const mid = mids[Math.floor(mids.length * 0.4)] || mids[0];
   if (start?.usedMB != null && end?.usedMB != null) {
     console.log('heap start→end MB', start.usedMB, '→', end.usedMB, `(Δ ${end.usedMB - start.usedMB})`);
@@ -383,11 +551,11 @@ if (SOAK_MS > 0) {
   if (mid?.usedMB != null && end?.usedMB != null) {
     const growth = end.usedMB - mid.usedMB;
     const pct = mid.usedMB > 0 ? growth / mid.usedMB : 0;
+    soakGrowthPct = Math.round(pct * 1000) / 10;
     console.log('heap mid→end MB', mid.usedMB, '→', end.usedMB, `(Δ ${growth}, ${(pct * 100).toFixed(1)}%)`);
-    // Cho phép dao động cache tile; không tăng dần mạnh phút giữa→cuối.
     assert.ok(
-      pct <= 0.25 || growth <= 40,
-      `heap mid→end tăng dần: ${mid.usedMB}→${end.usedMB}`
+      pct <= 0.20 || growth <= 0,
+      `heap mid→end tăng >20%: ${mid.usedMB}→${end.usedMB}`
     );
   }
 }
@@ -397,15 +565,22 @@ const report = {
   canvasesBefore,
   canvasesAfter,
   popup,
+  paintMetrics,
   pageErrors: pageErrors.slice(0, 20),
-  consoleErrors: consoleErrors.filter((t) => !/favicon|404/.test(t)).slice(0, 20),
+  consoleErrors: consoleErrors.filter((t) => !/favicon|404|GSI_LOGGER|origin is not allowed/i.test(t)).slice(0, 20),
   heapSamples,
   soakMs: SOAK_MS,
-  tile: path.basename(tileFile)
+  soakGrowthPct,
+  tile: path.basename(tileFile),
+  notes: {
+    colorAttr: 'fc (không c — c là phân vị GBA cũ)',
+    bootPaintNote: 'Badge «màu sau load» đo lớp quy hoạch lúc boot, trước khi gắn 3D',
+    maxPitchBoot: 60,
+    shotsPitch: [SHOT_A.pitch, SHOT_B.pitch]
+  }
 };
 fs.writeFileSync(path.join(OUT, 'smoke-report.json'), `${JSON.stringify(report, null, 2)}\n`);
 
-// Tắt êm khi thiếu manifest (không lỗi console từ module).
 const silentOk = await page.evaluate(async () => {
   const map = window.__maplibreProto.map;
   const mod = await import('./js/maplibre/buildings3d/index.js');
@@ -425,4 +600,5 @@ assert.equal(pageErrors.length, 0, `pageerror: ${pageErrors.join(' | ')}`);
 await browser.close();
 server.close();
 console.log('maplibre-3d smoke: OK');
+console.log('paintMetrics', JSON.stringify(paintMetrics));
 console.log('parity case: fill-extrusion-3d');

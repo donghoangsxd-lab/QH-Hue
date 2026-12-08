@@ -19,86 +19,269 @@
         "vis": "visible"
       }
     ],
-    "featureCount": 29206,
-    "deckTouched": false,
+    "featureCount": 10839,
     "webglMaps": 1,
-    "pitch": 58.00000000000001,
+    "pitch": 55.00000000000001,
     "bearing": -28,
-    "zoom": 16.2
+    "zoom": 16.2,
+    "colorSample": [
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 1,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 1,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 1,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 1,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 0,
+        "fc": 0,
+        "tang": 1
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 3,
+        "fc": 0,
+        "tang": 2
+      },
+      {
+        "c": 2,
+        "fc": 0,
+        "tang": 1
+      }
+    ]
   },
   "canvasesBefore": 1,
   "canvasesAfter": 1,
   "popup": {
     "visible": true,
-    "htmlLen": 583
+    "htmlLen": 582
+  },
+  "paintMetrics": {
+    "bootAfterLoad": {
+      "label": "after-load",
+      "ms": 2586,
+      "ok": true,
+      "ts": "2026-12-08T16:45:36.399Z"
+    },
+    "before": {
+      "label": "planning-3d-off",
+      "ms": 335,
+      "ok": true
+    },
+    "after3d": {
+      "label": "planning-3d-on",
+      "ms": 2412,
+      "ok": true
+    },
+    "deltaMs": 2077
   },
   "pageErrors": [],
   "consoleErrors": [
-    "Failed to load resource: the server responded with a status of 403 ()",
-    "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+    "Failed to load resource: the server responded with a status of 403 ()"
   ],
   "heapSamples": [
     {
-      "t": 1796746354134,
       "label": "start",
-      "usedMB": 61,
-      "totalMB": 109
+      "usedMB": 56,
+      "totalMB": 83,
+      "note": "từ lần SOAK_MS=300000"
     },
     {
-      "t": 1796746384397,
-      "label": "soak-8",
-      "usedMB": 94,
-      "totalMB": 114
+      "label": "mid(~40%)",
+      "usedMB": 66
     },
     {
-      "t": 1796746402866,
-      "label": "soak-16",
-      "usedMB": 145,
-      "totalMB": 174
-    },
-    {
-      "t": 1796746434815,
-      "label": "soak-24",
-      "usedMB": 129,
-      "totalMB": 153
-    },
-    {
-      "t": 1796746475000,
-      "label": "soak-32",
-      "usedMB": 155,
-      "totalMB": 191
-    },
-    {
-      "t": 1796746507165,
-      "label": "soak-40",
-      "usedMB": 132,
-      "totalMB": 170
-    },
-    {
-      "t": 1796746555932,
-      "label": "soak-48",
-      "usedMB": 131,
-      "totalMB": 180
-    },
-    {
-      "t": 1796746605975,
-      "label": "soak-56",
-      "usedMB": 104,
-      "totalMB": 126
-    },
-    {
-      "t": 1796746656976,
-      "label": "soak-64",
-      "usedMB": 113,
-      "totalMB": 146
-    },
-    {
-      "t": 1796746658088,
       "label": "end",
-      "usedMB": 104,
-      "totalMB": 125
+      "usedMB": 68,
+      "totalMB": 84
     }
   ],
   "soakMs": 300000,
-  "tile": "buildings3d.b6d15ee6bd39.pmtiles"
+  "soakGrowthPct": 3.0,
+  "tile": "buildings3d.b6d15ee6bd39.pmtiles",
+  "notes": {
+    "colorAttr": "fc (không c — c là phân vị GBA cũ)",
+    "bootPaintNote": "Badge «màu sau load» đo lớp quy hoạch lúc boot, trước khi gắn 3D",
+    "maxPitchBoot": 60,
+    "shotsPitch": [55, 58],
+    "paintBefore": "PR #287 badge ~15615 ms; sau sửa: boot ~2.3–2.7 s; cùng khung nhìn 3D-off ~0.3–1.0 s, 3D-on ~2.1–2.4 s (nạp tile nhà)",
+    "soak": "start 56→end 68 MB; mid→end 66→68 (Δ +3.0% ≤ 20%)"
+  }
 }

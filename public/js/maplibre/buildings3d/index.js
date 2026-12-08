@@ -20,6 +20,16 @@ import { buildExtrusionLayerDefs, opacityPaint, queryLayerIds } from './style.js
 import { attachBuildingPointer } from './popup.js';
 import { canAttachBuildings3d, disabledApi } from './webglGuard.js';
 
+/** Fog nhẹ khi nghiêng — tránh dải trắng chân trời khi tile xa chưa về. */
+const FOG_3D = {
+  range: [1.2, 14],
+  color: 'rgba(220, 232, 242, 0.85)',
+  'high-color': '#e8eef5',
+  'space-color': '#f1f5f9',
+  'horizon-blend': 0.18,
+  'star-intensity': 0
+};
+
 function removeLayers(map) {
   for (const id of [...queryLayerIds(), LAYER.hover]) {
     if (map.getLayer?.(id)) {
@@ -34,6 +44,36 @@ function removeSource(map) {
   }
 }
 
+function waitMapIdle(map, timeoutMs = 12000) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    const t = setTimeout(finish, timeoutMs);
+    try {
+      map.once('idle', () => {
+        clearTimeout(t);
+        finish();
+      });
+      map.triggerRepaint?.();
+    } catch {
+      clearTimeout(t);
+      finish();
+    }
+  });
+}
+
+function applyFog(map, on) {
+  if (typeof map?.setFog !== 'function') return;
+  try {
+    if (on) map.setFog(FOG_3D);
+    else map.setFog(null);
+  } catch { /* bản MapLibre cũ */ }
+}
+
 /**
  * @param {object} map MapLibre GL map chính (không tạo map mới)
  * @param {{
@@ -45,7 +85,9 @@ function removeSource(map) {
  *   exposeGlobal?: boolean,
  *   interactive?: boolean,
  *   minzoom?: number,
- *   maxzoom?: number
+ *   maxzoom?: number,
+ *   deferUntilIdle?: boolean,
+ *   atmosphere?: boolean
  * }} [opts]
  */
 export function initBuildings3D(map, opts = {}) {
@@ -67,11 +109,16 @@ export function initBuildings3D(map, opts = {}) {
   let opacity = opts.opacity == null ? 0.92 : Number(opts.opacity);
   let detachPointer = null;
   let destroyed = false;
+  let fogApplied = false;
+  let pendingIdle = null;
 
   const beforeId = opts.beforeId || null;
   const promoteId = opts.promoteId || 'id';
-  const minzoom = opts.minzoom == null ? 13 : opts.minzoom;
+  // Nguồn chỉ nạp từ MIN_ZOOM (15) — tránh tranh hàng đợi tile quy hoạch ở z13–14.
+  const minzoom = opts.minzoom == null ? MIN_ZOOM : opts.minzoom;
   const maxzoom = opts.maxzoom == null ? MAX_ZOOM : opts.maxzoom;
+  const deferUntilIdle = opts.deferUntilIdle !== false;
+  const wantFog = opts.atmosphere !== false;
 
   const ensureSource = () => {
     if (map.getSource(SOURCE_ID)) return;
@@ -112,6 +159,20 @@ export function initBuildings3D(map, opts = {}) {
     }
   };
 
+  const attachNow = () => {
+    if (destroyed) return;
+    ensureLayers();
+    setLayoutVisibility('visible');
+    visible = true;
+    if (wantFog && !fogApplied) {
+      applyFog(map, true);
+      fogApplied = true;
+    }
+    if (opts.interactive !== false && !detachPointer) {
+      detachPointer = attachBuildingPointer(map, { layerIds: queryLayerIds() });
+    }
+  };
+
   const api = {
     enabled: true,
     reason: 'ok',
@@ -123,15 +184,16 @@ export function initBuildings3D(map, opts = {}) {
       if (destroyed) return;
       const again = canAttachBuildings3d(map);
       if (!again.ok) return;
-      ensureLayers();
-      setLayoutVisibility('visible');
-      visible = true;
-      if (opts.interactive !== false && !detachPointer) {
-        detachPointer = attachBuildingPointer(map, { layerIds: queryLayerIds() });
+      if (!deferUntilIdle) {
+        attachNow();
+        return;
       }
-      if (opts.exposeGlobal) {
-        window.__maplibreBuildings3d = { api, map };
-      }
+      // Ưu tiên tile quy hoạch / nền: chờ idle lần đầu rồi mới add source nhà 3D.
+      if (pendingIdle) return;
+      pendingIdle = waitMapIdle(map).then(() => {
+        pendingIdle = null;
+        attachNow();
+      });
     },
 
     hide() {
@@ -142,6 +204,10 @@ export function initBuildings3D(map, opts = {}) {
       }
       setLayoutVisibility('none');
       visible = false;
+      if (fogApplied) {
+        applyFog(map, false);
+        fogApplied = false;
+      }
     },
 
     setOpacity(value) {
@@ -166,15 +232,24 @@ export function initBuildings3D(map, opts = {}) {
       if (destroyed) return;
       destroyed = true;
       visible = false;
+      pendingIdle = null;
       try { detachPointer?.(); } catch { /* */ }
       detachPointer = null;
       removeLayers(map);
       removeSource(map);
+      if (fogApplied) {
+        applyFog(map, false);
+        fogApplied = false;
+      }
       if (opts.exposeGlobal && window.__maplibreBuildings3d?.api === api) {
         try { delete window.__maplibreBuildings3d; } catch { window.__maplibreBuildings3d = undefined; }
       }
     }
   };
+
+  if (opts.exposeGlobal) {
+    window.__maplibreBuildings3d = { api, map };
+  }
 
   return api;
 }
@@ -187,9 +262,20 @@ export {
   heightExpr,
   baseExpr,
   colorByCExpr,
+  colorByFloorExpr,
+  floorClassExpr,
+  floorBinFromTangExpr,
   bldgFilter,
   buildExtrusionLayerDefs
 } from './style.js';
-export { FLOOR_COLORS, LAYER, SOURCE_ID, MIN_ZOOM, MAX_WEBGL_MAPS } from './constants.js';
+export {
+  FLOOR_COLORS,
+  FLOOR_CLASS_LABELS,
+  VOLUME_FILL_RGBA,
+  LAYER,
+  SOURCE_ID,
+  MIN_ZOOM,
+  MAX_WEBGL_MAPS
+} from './constants.js';
 export { buildingCardHtml } from './popup.js';
 export { canAttachBuildings3d, countMapLibreCanvases, disabledApi } from './webglGuard.js';

@@ -2,7 +2,7 @@
  * Hover / click nhà 3D — thẻ thông tin gọn (parity thông tin gbaLayer / parts).
  */
 
-import { FLOOR_COLORS, POPUP_HOST_ID } from './constants.js';
+import { FLOOR_CLASS_LABELS, FLOOR_COLORS, POPUP_HOST_ID } from './constants.js';
 import { queryLayerIds } from './style.js';
 
 function esc(s) {
@@ -22,9 +22,24 @@ function num(v, digits = 1) {
   });
 }
 
-function floorClassLabel(c) {
-  const i = Math.max(0, Math.min(3, Number(c) || 0));
-  return ['1–2 tầng', '3–5 tầng', '6–10 tầng', '11–50 tầng'][i];
+function floorClassLabel(bin) {
+  const i = Math.max(0, Math.min(3, Number(bin) || 0));
+  return FLOOR_CLASS_LABELS[i];
+}
+
+/** Bin nhóm tầng: fc → tang (floorBin) — không dùng `c` (phân vị cũ). */
+function floorBinOf(p) {
+  if (p.fc != null && p.fc !== '' && Number.isFinite(Number(p.fc))) {
+    return Math.max(0, Math.min(3, Number(p.fc)));
+  }
+  const tang = Number(p.tang);
+  if (Number.isFinite(tang) && tang > 0) {
+    if (tang <= 2) return 0;
+    if (tang <= 5) return 1;
+    if (tang <= 10) return 2;
+    return 3;
+  }
+  return null;
 }
 
 /**
@@ -35,21 +50,19 @@ function floorClassLabel(c) {
 export function buildingCardHtml(props = {}, sourceLayer = 'bldg') {
   const p = props || {};
   const title = p.ten || (sourceLayer === 'thieu' ? 'Dấu chân bổ sung' : sourceLayer === 'parts' ? (p.role || 'Khối nhà') : 'Công trình');
-  const c = p.c != null ? Number(p.c) : null;
-  const color = c != null && FLOOR_COLORS[c] ? FLOOR_COLORS[c] : FLOOR_COLORS[1];
+  const bin = floorBinOf(p);
+  const color = bin != null && FLOOR_COLORS[bin] ? FLOOR_COLORS[bin] : FLOOR_COLORS[1];
   const rows = [];
   if (p.id != null && p.id !== '') rows.push(['Mã', esc(p.id)]);
   if (p.tang != null && p.tang !== '') rows.push(['Số tầng', num(p.tang, 0)]);
   if (p.h != null && p.h !== '') rows.push(['Chiều cao', `${num(p.h, 1)} m`]);
   if (p.h0 != null && p.h0 !== '' && Number(p.h0) > 0) rows.push(['Đế (base)', `${num(p.h0, 1)} m`]);
   if (p.dt != null && p.dt !== '') rows.push(['Diện tích', `${num(p.dt, 0)} m²`]);
-  if (c != null) {
+  if (bin != null) {
     rows.push([
       'Nhóm màu',
-      `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:2px;background:${color}"></i>${esc(floorClassLabel(c))}</span>`
+      `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:2px;background:${color}"></i>${esc(floorClassLabel(bin))}</span>`
     ]);
-  } else if (p.fc != null && p.fc !== '') {
-    rows.push(['Nhóm tầng', esc(floorClassLabel(p.fc))]);
   }
   if (p.zn) rows.push(['Nguồn tầng', 'Vùng công bố (overrides)']);
   if (p.role) rows.push(['Vai trò', esc(p.role)]);
@@ -151,10 +164,6 @@ export function attachBuildingPointer(map, opts = {}) {
     showFeat(feats[0], e.lngLat, true);
   };
 
-  const onMapClickAway = () => {
-    // click trống đã xử lý trong onClick khi !feats
-  };
-
   map.on('mousemove', onMove);
   map.on('click', onClick);
   map.on('mouseout', hide);
@@ -167,6 +176,5 @@ export function attachBuildingPointer(map, opts = {}) {
     host.style.display = 'none';
     host.innerHTML = '';
     try { map.getCanvas().style.cursor = ''; } catch { /* */ }
-    void onMapClickAway;
   };
 }
