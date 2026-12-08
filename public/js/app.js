@@ -602,6 +602,20 @@ function bindPhoneBottomSwipe() {
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
+  // STEP 1 MapLibre: chỉ lazy-load khi ?engine=maplibre; không WebGL → notice + Leaflet như cũ.
+  if (new URLSearchParams(location.search).get('engine') === 'maplibre') {
+    try {
+      const { tryBootMapLibre } = await import('./maplibre/boot.js');
+      const ml = await tryBootMapLibre();
+      if (ml?.ok) {
+        window.__qhMapEngine = 'maplibre';
+        return;
+      }
+    } catch (err) {
+      console.error('[maplibre] boot failed, fallback Leaflet', err);
+    }
+    window.__qhMapEngine = 'leaflet';
+  }
   const map = initMap();
 
   const mapArea = document.getElementById('mapArea');

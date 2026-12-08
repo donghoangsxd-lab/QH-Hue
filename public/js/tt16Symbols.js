@@ -214,6 +214,27 @@ PATTERN_CODES.forEach(([key, codes]) => codes.forEach(code => patternByCode.set(
 const LAYER_STAGE = new Set(['HT', 'QHDD', 'QHDH', 'QH']);
 const LAYER_LEVEL = new Set(['QG', 'CV', 'CT', 'CH', 'DVO', 'MN', 'TH', 'THCS', 'CHO', 'TM', 'TTTM', 'KHAC', 'PCCC', 'TANGLE']);
 
+/**
+ * Bảng token → khóa TT16 cho biểu thức MapLibre `match` (upcase `l`).
+ * Gồm khóa TT16, tên layer chuẩn, và PATTERN_CODES — không đoán ngoài định nghĩa hiện có.
+ */
+export function tt16MatchTokens() {
+  const out = new Map();
+  const add = (token, key) => {
+    const t = String(token || '').trim().toUpperCase();
+    if (!t || !TT16_STYLES[key] || out.has(t)) return;
+    out.set(t, key);
+  };
+  for (const key of Object.keys(TT16_STYLES)) {
+    add(key, key);
+    add(TT16_STYLES[key].layer, key);
+  }
+  for (const [key, codes] of PATTERN_CODES) {
+    for (const code of codes) add(code, key);
+  }
+  return [...out.entries()];
+}
+
 // Nhóm và thứ tự chú giải Quy hoạch, theo Mục 04 TT16 (bảng cân đối QHPK). Ba cấp trường tách màu, cùng hoa văn.
 const LEGEND_GROUPS = [
   ['Đất ở', ["O-NO", "O-HH", "O-LX"]],
@@ -1008,6 +1029,12 @@ function patternFromTile(tile) {
 /** Pattern chỉ nét hoa văn (nền trong suốt) — tô đè lên lớp nền; không nhân slider opacity. */
 export function hatchPatternFor(key, wash = false) {
   return patternFromTile(tileFor(key, wash, { kind: 'hatch' }));
+}
+
+/** Canvas ô hatch (nền trong suốt + nét) — MapLibre `addImage` / sprite; cùng pipeline `tileFor`. */
+export function hatchTileCanvas(key, wash = false) {
+  const tile = tileFor(key, wash, { kind: 'hatch' });
+  return tile ? tile.canvas : null;
 }
 
 /**
