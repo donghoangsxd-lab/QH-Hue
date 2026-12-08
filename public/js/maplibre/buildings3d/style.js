@@ -1,6 +1,9 @@
 /**
  * Paint / filter fill-extrusion — height=h (thiếu → tang×3.3), base=h0 cho parts;
- * màu theo `c`; ẩn mo=1 và khối gốc có ov (để parts thay).
+ * màu theo `fc` (floorClassIndex) = Leaflet deck.gl floorBin → VOLUME_FILL;
+ * ẩn mo=1 và khối gốc có ov (để parts thay).
+ *
+ * Thuộc tính `c` trong tile là phân vị GBA cũ — không dùng tô màu tầng (gbaLayer.js).
  */
 
 import {
@@ -28,11 +31,37 @@ export function baseExpr() {
   return ['coalesce', ['to-number', ['get', 'h0']], 0];
 }
 
-/** Màu theo thuộc tính `c` (0–3) — bảng FLOOR_COLORS. */
-export function colorByCExpr() {
+/**
+ * Bin tầng 0–3 từ `tang` — cùng ngưỡng floorClassIndex / floorBin (≤2 / ≤5 / ≤10).
+ */
+export function floorBinFromTangExpr() {
+  return [
+    'case',
+    ['<=', ['coalesce', ['to-number', ['get', 'tang']], 1], 2], 0,
+    ['<=', ['to-number', ['get', 'tang']], 5], 1,
+    ['<=', ['to-number', ['get', 'tang']], 10], 2,
+    3
+  ];
+}
+
+/**
+ * Chỉ số nhóm màu: `fc` → suy từ tang → 0.
+ * Không đọc `c` (phân vị cũ ≠ nhóm tầng Leaflet).
+ */
+export function floorClassExpr() {
+  return [
+    'coalesce',
+    ['to-number', ['get', 'fc']],
+    floorBinFromTangExpr(),
+    0
+  ];
+}
+
+/** Màu theo nhóm tầng — bảng FLOOR_COLORS = GBA_FLOOR_COLORS / VOLUME_FILL. */
+export function colorByFloorExpr() {
   return [
     'match',
-    ['coalesce', ['to-number', ['get', 'c']], 0],
+    floorClassExpr(),
     0, FLOOR_COLORS[0],
     1, FLOOR_COLORS[1],
     2, FLOOR_COLORS[2],
@@ -41,18 +70,16 @@ export function colorByCExpr() {
   ];
 }
 
-/** Parts không có `c` — suy từ tang (cùng ngưỡng floorClassIndex). */
+/** @deprecated Dùng colorByFloorExpr — giữ alias để smoke/unit cũ không gãy tên. */
+export function colorByCExpr() {
+  return colorByFloorExpr();
+}
+
+/** Parts thường không có `fc`/`c` — suy từ tang. */
 export function colorByTangExpr() {
-  const bin = [
-    'case',
-    ['<=', ['coalesce', ['to-number', ['get', 'tang']], 1], 2], 0,
-    ['<=', ['to-number', ['get', 'tang']], 5], 1,
-    ['<=', ['to-number', ['get', 'tang']], 10], 2,
-    3
-  ];
   return [
     'match',
-    bin,
+    floorBinFromTangExpr(),
     0, FLOOR_COLORS[0],
     1, FLOOR_COLORS[1],
     2, FLOOR_COLORS[2],
@@ -96,7 +123,7 @@ export function buildExtrusionLayerDefs(opts = {}) {
       minzoom: MIN_ZOOM,
       filter: bldgFilter(),
       paint: {
-        'fill-extrusion-color': colorByCExpr(),
+        'fill-extrusion-color': colorByFloorExpr(),
         'fill-extrusion-height': heightExpr(),
         'fill-extrusion-base': 0,
         'fill-extrusion-opacity': op
