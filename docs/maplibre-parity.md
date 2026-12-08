@@ -62,7 +62,7 @@ Các case dưới đây trên MapLibre **chỉ PASS** khi gọi API sống trên
 | `scan-image-corners` | `__maplibreTools.setGeorefImage` → 4 góc + `map.project` | pass (smoke `scanGeoref`) | **nyi** `chưa gắn boot: tools` |
 | `proto-print-a3` | boot `printA3` / `printA3Prototype` — `pixelRatio≈3.125`, blob, `remove` | pass (khung in) | **pass** (`pr=3.125`, blob, remove) |
 | `print-a3-a0` | `__maplibrePrintApi.preparePrintJob` — A3 single, A0 stitch | pass (khung in) | **nyi** `chưa gắn boot: print` |
-| `fill-extrusion-3d` | `__maplibre3d` (hoặc API boot) → layer `fill-extrusion` | pass (`view3dPanel`) | **nyi** `chưa gắn boot: 3d` |
+| `fill-extrusion-3d` | `__maplibreBuildings3d` (`show` → layer `fill-extrusion`, không canvas GL mới) | pass (`view3dPanel`) | **nyi** `chưa gắn boot: 3d` |
 
 Chạy trên production `https://qh-hue.donghoangsxd.workers.dev` (main, 2026-12-08): MapLibre **đã active** (`__maplibreProto`); infra/lots/tools/print-pipeline/3D chưa gắn boot → NYI `chưa gắn boot: …` (không còn PASS regex). Leaflet `fail` → exit 1.
 
