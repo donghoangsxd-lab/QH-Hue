@@ -43,6 +43,22 @@ assert.equal(APARTMENT_PIN.noxh, '#144677');
 assert.equal(colorForHtType('3-MN', true), '#ff8f70');
 assert.equal(colorForHtType('3-MN', false), '#f87171');
 
+// Âm bản bán kính = Leaflet SEL_NAVY / OUTER / INNER
+const {
+  RADIUS_FILL,
+  RADIUS_OUTER_OPACITY,
+  RADIUS_INNER_OPACITY,
+  RADIUS_LINE,
+  RADIUS_LINE_WIDTH,
+  RADIUS_LINE_DASH
+} = await import(constantsUrl);
+assert.equal(RADIUS_FILL, '#04112b');
+assert.equal(RADIUS_OUTER_OPACITY, 0.5);
+assert.equal(RADIUS_INNER_OPACITY, 0.84);
+assert.equal(RADIUS_LINE, '#7dd3fc');
+assert.equal(RADIUS_LINE_WIDTH, 1.2);
+assert.deepEqual(RADIUS_LINE_DASH, [4, 5]);
+
 // Vòng bán kính mét (không pixel): chu vi ~ 2πr, diện tích πr²
 const ring = bufferCircle([107.5865, 16.4625], 500, { steps: 64 });
 assert.ok(ring.length >= 65, 'ring closed');

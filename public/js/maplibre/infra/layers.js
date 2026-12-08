@@ -18,8 +18,10 @@ import {
   ISO_LINE,
   RADIUS_LINE,
   RADIUS_FILL,
-  RADIUS_FILL_OPACITY,
+  RADIUS_INNER_OPACITY,
   RADIUS_LINE_OPACITY,
+  RADIUS_LINE_WIDTH,
+  RADIUS_LINE_DASH,
   FLOOD_FILL,
   FLOOD_STROKE,
   PARCEL_FILL_OPACITY,
@@ -166,7 +168,7 @@ export function ensureAnalysisLayers(map, beforeId) {
   }, beforeId);
   layerIds.push(LAYER.investFill, LAYER.investLine);
 
-  // Vòng bán kính mét
+  // Vòng bán kính mét (âm bản Leaflet addNegativeRing — trước slot-tools, trên lớp quy hoạch)
   ensureGeoJson(map, SRC.radius);
   sourceIds.push(SRC.radius);
   addLayer(map, {
@@ -174,19 +176,20 @@ export function ensureAnalysisLayers(map, beforeId) {
     type: 'fill',
     source: SRC.radius,
     paint: {
-      'fill-color': RADIUS_FILL,
-      'fill-opacity': RADIUS_FILL_OPACITY
+      'fill-color': ['coalesce', ['get', 'fill'], RADIUS_FILL],
+      'fill-opacity': ['coalesce', ['get', 'fillOpacity'], RADIUS_INNER_OPACITY]
     }
   }, beforeId);
   addLayer(map, {
     id: LAYER.radiusLine,
     type: 'line',
     source: SRC.radius,
+    filter: ['!=', ['get', 'role'], 'radius-outer'],
     paint: {
       'line-color': RADIUS_LINE,
-      'line-width': 1.2,
+      'line-width': RADIUS_LINE_WIDTH,
       'line-opacity': RADIUS_LINE_OPACITY,
-      'line-dasharray': [2, 2.2]
+      'line-dasharray': RADIUS_LINE_DASH
     }
   }, beforeId);
   layerIds.push(LAYER.radiusFill, LAYER.radiusLine);
@@ -230,7 +233,13 @@ export function ensureAnalysisLayers(map, beforeId) {
     source: SRC.flow,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-width': 3.2,
+      // ~ reach*glow Leaflet ROAD_STYLES named (2.2) + nét nổi trên vệ tinh
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        12, 2.4,
+        14, 4.2,
+        16, 5.5
+      ],
       'line-gradient': FLOW_GRADIENT
     }
   }, beforeId);

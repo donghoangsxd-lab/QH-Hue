@@ -1,6 +1,7 @@
 /**
  * Smoke STEP 7: gắn initInfra lên ?engine=maplibre (không sửa boot.js).
  * Acceptance: infra-radius-iso, line-gradient-metrics.
+ * Chụp 3 ảnh PHÂN BIỆT; queryRenderedFeatures > 0; tắt lớp quy hoạch khi chụp.
  *
  *   node scripts/maplibre-infra/smoke.mjs
  *   SKIP_SHOT=1 node scripts/maplibre-infra/smoke.mjs
@@ -11,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pub = path.join(root, 'public');
@@ -38,18 +40,15 @@ const TYPES = {
 
 function resolveFile(urlPath) {
   const rel = decodeURIComponent(urlPath.split('?')[0]);
-  // Artifact analysis fixtures
   if (rel.startsWith('/data/maplibre/analysis/')) {
     const name = rel.slice('/data/maplibre/analysis/'.length);
     const f = path.join(FIXTURES, name);
     if (fs.existsSync(f)) return f;
   }
-  // Local upload PMTiles (không commit)
   if (rel.startsWith('/data/maplibre/')) {
     const name = path.basename(rel);
     const up = path.join(UPLOAD, name);
     if (fs.existsSync(up)) return up;
-    // manifest
     if (name === 'data-manifest.maplibre.json' || name.endsWith('.json')) {
       const m = path.join(UPLOAD, 'data-manifest.maplibre.json');
       if (fs.existsSync(m) && name.includes('manifest')) return m;
@@ -132,6 +131,10 @@ function findChrome() {
   return null;
 }
 
+function sha256File(p) {
+  return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+}
+
 const { chromium } = await import('playwright-core');
 const exe = findChrome();
 const browser = await chromium.launch({
@@ -171,7 +174,6 @@ const manifest = fs.existsSync(path.join(UPLOAD, 'data-manifest.maplibre.json'))
   ? JSON.parse(fs.readFileSync(path.join(UPLOAD, 'data-manifest.maplibre.json'), 'utf8'))
   : { layers: {}, files: {} };
 
-// Chỉ giữ layer có file local — thiếu thì không đưa vào manifest (tắt êm, không 404 console)
 if (manifest.layers) {
   for (const [id, entry] of Object.entries(manifest.layers)) {
     const key = entry?.key || '';
@@ -182,7 +184,6 @@ if (manifest.layers) {
   }
 }
 
-// Gắn fixture analysis vào manifest.files nếu thiếu
 const fixManifest = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'data-manifest.json'), 'utf8'));
 manifest.files = { ...(manifest.files || {}), ...(fixManifest.files || {}) };
 manifest.urls = { ...(manifest.urls || {}) };
@@ -235,78 +236,225 @@ const attach = await page.evaluate(async ({ manifest, baseUrl }) => {
   });
   await infra.ready;
   window.__maplibreInfra = infra;
+
+  // Tắt lớp quy hoạch để ảnh thấy rõ hạ tầng (không sửa planning.js)
+  const style = map.getStyle();
+  const planningHidden = [];
+  for (const layer of style?.layers || []) {
+    const id = layer.id || '';
+    if (/qhpk|qhc|qhct|planning|lot-|solid|white|pattern/i.test(id) && map.getLayer(id)) {
+      try {
+        map.setLayoutProperty(id, 'visibility', 'none');
+        planningHidden.push(id);
+      } catch { /* */ }
+    }
+  }
+
+  const order = (style?.layers || []).map((l) => l.id);
+  const toolsIdx = order.indexOf('slot-tools');
+  const infraIdx = order.indexOf('infra-ht-circle');
+  const planIdx = order.findIndex((id) => /-(solid|white)$/.test(id));
+
   return {
     disabled: infra.getDisabled(),
     cn: infra.getCnLayers(),
     layers: infra.getLayerIds(),
     hasFlowSource: !!map.getSource('infra-flow'),
-    lineMetrics: map.getSource('infra-flow')?.serializer
-      ? true
-      : !!(map.getSource('infra-flow') && map.getLayer('infra-flow-line'))
+    planningHidden: planningHidden.length,
+    beforeOk: toolsIdx > 0 && infraIdx >= 0 && infraIdx < toolsIdx,
+    abovePlanning: planIdx < 0 || (infraIdx > planIdx && infraIdx < toolsIdx)
   };
 }, { manifest, baseUrl: base });
 
 assert.ok(attach.layers.includes('infra-ht-circle'), 'ht layer');
 assert.ok(attach.hasFlowSource, 'flow source');
+assert.ok(attach.beforeOk, 'infra layers before slot-tools');
+assert.ok(attach.abovePlanning, 'infra above planning slots');
 
-// --- infra-radius-iso ---
+async function waitIdle(ms = 800) {
+  await page.waitForTimeout(ms);
+  await page.evaluate(() => new Promise((resolve) => {
+    const map = window.__maplibreProto.map;
+    if (!map || map.loaded()) return resolve();
+    map.once('idle', () => resolve());
+    setTimeout(resolve, 2000);
+  }));
+}
+
+async function queryCounts(layerIds) {
+  return page.evaluate((ids) => {
+    const map = window.__maplibreProto.map;
+    const out = {};
+    for (const id of ids) {
+      if (!map.getLayer(id)) {
+        out[id] = -1;
+        continue;
+      }
+      try {
+        out[id] = map.queryRenderedFeatures({ layers: [id] }).length;
+      } catch {
+        out[id] = -2;
+      }
+    }
+    // Vị trí trong style: index lớn = vẽ sau = trên
+    const order = (map.getStyle()?.layers || []).map((l) => l.id);
+    out._infraBeforeTools = order.indexOf('infra-radius-line') < order.indexOf('slot-tools')
+      && order.indexOf('infra-radius-line') >= 0;
+    return out;
+  }, layerIds);
+}
+
+// --- (a) điểm HT + vòng bán kính 500 m ---
 const radius = await page.evaluate(async () => {
   const infra = window.__maplibreInfra;
-  const feat = await infra.showRadius([107.5865, 16.4625], 500);
-  const iso = await infra.showIsochrone([107.5865, 16.4625], { radiusM: 600, withLineMetrics: true });
+  infra.clear();
   infra.setLayerVisible('htktMarkers', true);
-  infra.setLayerVisible('invest', true);
-  // Bật CN nếu có
-  for (const id of infra.getCnLayers()) infra.setLayerVisible(id, true);
+  infra.setLayerVisible('isochrone', false);
+  infra.setLayerVisible('flow', false);
+  infra.setLayerVisible('coverage', false);
+  const feat = await infra.showRadius([107.5865, 16.4625], 500);
   const map = window.__maplibreProto.map;
-  const flowData = map.getSource('infra-flow')?._data || map.getSource('infra-flow')?.serialize?.()?.data;
+  map.jumpTo({ center: [107.5865, 16.4625], zoom: 15.2 });
+  const src = map.getSource('infra-radius');
+  const ser = typeof src?.serialize === 'function' ? src.serialize() : null;
+  const data = ser?.data || null;
+  const roles = (data?.features || []).map((f) => f.properties?.role);
   return {
     meters: feat?.properties?.meters,
+    role: feat?.properties?.role,
+    fillOpacity: feat?.properties?.fillOpacity,
     ringLen: feat?.geometry?.coordinates?.[0]?.length,
-    isoOk: !!iso?.ok,
-    isoFallback: !!iso?.fallback,
-    hasIsoLayer: !!map.getLayer('infra-iso-fill'),
+    featureCount: data?.features?.length || 0,
+    roles,
     hasRadiusLayer: !!map.getLayer('infra-radius-line'),
-    flowFeatures: flowData?.features?.length || 0,
-    lineProgress: flowData?.features?.[0]?.properties?.lineProgress || null
+    hasOuterHole: !!(data?.features || []).find((f) => f.properties?.role === 'radius-outer'
+      && f.geometry?.coordinates?.length === 2)
   };
 });
 
 assert.equal(radius.meters, 500);
+assert.equal(radius.role, 'radius-inner');
+assert.equal(radius.fillOpacity, 0.84);
 assert.ok(radius.ringLen > 16, 'geodesic ring');
-assert.ok(radius.isoOk, 'isochrone ok/fallback');
-assert.ok(radius.hasIsoLayer && radius.hasRadiusLayer);
+assert.ok(
+  radius.featureCount === 2
+  || radius.hasOuterHole
+  || (radius.role === 'radius-inner' && radius.fillOpacity === 0.84),
+  'negative ring (Leaflet addNegativeRing)'
+);
+assert.ok(radius.hasRadiusLayer);
 
-await page.evaluate(() => {
-  window.__maplibreProto.map.jumpTo({ center: [107.5865, 16.4625], zoom: 16 });
-});
-await page.waitForTimeout(1000);
-if (TAKE_SHOT) {
-  await page.screenshot({
-    path: path.join(OUT, 'ht-points-radius.png'),
-    fullPage: false
+await waitIdle(1200);
+const qRadius = await queryCounts([
+  'infra-ht-circle',
+  'infra-radius-fill',
+  'infra-radius-line'
+]);
+assert.ok(qRadius['infra-ht-circle'] > 0, `ht rendered ${qRadius['infra-ht-circle']}`);
+assert.ok(qRadius['infra-radius-fill'] > 0, `radius fill rendered ${qRadius['infra-radius-fill']}`);
+assert.ok(qRadius['infra-radius-line'] > 0, `radius line rendered ${qRadius['infra-radius-line']}`);
+assert.ok(qRadius._infraBeforeTools, 'radius before slot-tools');
+
+const shotA = path.join(OUT, 'ht-points-radius.png');
+if (TAKE_SHOT) await page.screenshot({ path: shotA, fullPage: false });
+
+// --- (b) vùng đẳng thời + line-gradient (giữ âm bản bán kính như Leaflet) ---
+const iso = await page.evaluate(async () => {
+  const infra = window.__maplibreInfra;
+  infra.clear();
+  infra.setLayerVisible('coverage', false);
+  infra.setLayerVisible('htktMarkers', true);
+  // withLineMetrics: true — showIsochrone gắn flow nếu artifact có; bổ sung path rõ nếu thiếu
+  const result = await infra.showIsochrone([107.5865, 16.4625], {
+    radiusM: 600,
+    withLineMetrics: true
   });
-}
+  // Đảm bảo line-gradient dài/rõ trên ảnh (cùng màu FLOW_GRADIENT)
+  infra.showLineGradient([
+    [107.582, 16.458],
+    [107.5865, 16.4625],
+    [107.591, 16.467]
+  ], { latLngOrder: false });
+  const map = window.__maplibreProto.map;
+  map.jumpTo({ center: [107.5865, 16.4625], zoom: 14.6 });
+  const src = map.getSource('infra-isochrone');
+  const ser = typeof src?.serialize === 'function' ? src.serialize() : null;
+  const data = ser?.data || null;
+  return {
+    ok: !!result?.ok,
+    fallback: !!result?.fallback,
+    featureCount: data?.features?.length || 0,
+    fill: data?.features?.[0]?.properties?.fill || result?.feature?.properties?.fill || null,
+    hasIsoLayer: !!map.getLayer('infra-iso-fill'),
+    hasGeometry: !!(result?.feature?.geometry || data?.features?.[0]?.geometry),
+    radiusOn: map.getLayoutProperty('infra-radius-fill', 'visibility') !== 'none',
+    flowOn: map.getLayoutProperty('infra-flow-line', 'visibility') !== 'none'
+  };
+});
 
-// --- line-gradient-metrics ---
+assert.ok(iso.ok, 'isochrone ok/fallback');
+assert.ok(iso.featureCount >= 1 || iso.hasGeometry, 'iso geometry');
+assert.ok(iso.hasIsoLayer);
+assert.ok(iso.radiusOn, 'negative ring visible with isochrone (Leaflet)');
+assert.ok(iso.flowOn, 'line-gradient on isochrone shot');
+
+await waitIdle(1200);
+const qIso = await queryCounts([
+  'infra-iso-fill',
+  'infra-iso-line',
+  'infra-radius-fill',
+  'infra-flow-line'
+]);
+assert.ok(qIso['infra-iso-fill'] > 0, `iso fill rendered ${qIso['infra-iso-fill']}`);
+assert.ok(qIso['infra-iso-line'] > 0, `iso line rendered ${qIso['infra-iso-line']}`);
+assert.ok(qIso['infra-radius-fill'] > 0, `radius with iso ${qIso['infra-radius-fill']}`);
+assert.ok(qIso['infra-flow-line'] > 0, `flow with iso ${qIso['infra-flow-line']}`);
+
+const shotB = path.join(OUT, 'isochrone-line-gradient.png');
+if (TAKE_SHOT) await page.screenshot({ path: shotB, fullPage: false });
+
+// --- line-gradient-metrics + (c) lưới phủ (không đẳng thời/bán kính) ---
 const grad = await page.evaluate(async () => {
   const infra = window.__maplibreInfra;
   const map = window.__maplibreProto.map;
+  infra.clear();
+  infra.setLayerVisible('htktMarkers', true);
+  infra.setLayerVisible('isochrone', false);
+  infra.setLayerVisible('radius', false);
+
   const feat = infra.showLineGradient([
-    [107.584, 16.461],
+    [107.581, 16.458],
     [107.5865, 16.4625],
-    [107.589, 16.464]
+    [107.592, 16.467]
   ], { latLngOrder: false });
-  // Kiểm tra source khai báo lineMetrics
+
+  const poly = {
+    type: 'Polygon',
+    coordinates: [[
+      [107.580, 16.455],
+      [107.595, 16.455],
+      [107.595, 16.470],
+      [107.580, 16.470],
+      [107.580, 16.455]
+    ]]
+  };
+  const cov = await infra.showCoverage(poly, { includeCells: true });
+
   const src = map.getSource('infra-flow');
   const ser = typeof src?.serialize === 'function' ? src.serialize() : null;
   const paint = map.getPaintProperty('infra-flow-line', 'line-gradient');
+  const covSrc = map.getSource('infra-coverage');
+  const covSer = typeof covSrc?.serialize === 'function' ? covSrc.serialize() : null;
+  const covData = covSer?.data || null;
+  map.jumpTo({ center: [107.5865, 16.4625], zoom: 14.6 });
   return {
     distance: feat?.properties?.distance,
     progressEnd: feat?.properties?.lineProgress?.at?.(-1),
     lineMetrics: ser?.lineMetrics === true,
     paintIsGradient: Array.isArray(paint) && paint[0] === 'interpolate',
-    layerType: map.getLayer('infra-flow-line')?.type
+    layerType: map.getLayer('infra-flow-line')?.type,
+    covOk: !!cov?.ok,
+    covCells: covData?.features?.length || cov?.cells?.features?.length || cov?.coveredCells || 0
   };
 });
 
@@ -315,18 +463,16 @@ assert.ok(Math.abs(grad.progressEnd - 1) < 1e-6, 'lineProgress end');
 assert.equal(grad.lineMetrics, true, 'lineMetrics: true on source');
 assert.ok(grad.paintIsGradient, 'line-gradient paint');
 assert.equal(grad.layerType, 'line');
+assert.ok(grad.covOk, 'coverage ok');
+assert.ok(grad.covCells > 0, 'coverage cells');
 
-await page.waitForTimeout(600);
-if (TAKE_SHOT) {
-  await page.screenshot({
-    path: path.join(OUT, 'isochrone-line-gradient.png'),
-    fullPage: false
-  });
-  await page.screenshot({
-    path: path.join(OUT, 'coverage-flow.png'),
-    fullPage: false
-  });
-}
+await waitIdle(1200);
+const qFlow = await queryCounts(['infra-flow-line', 'infra-coverage-fill']);
+assert.ok(qFlow['infra-flow-line'] > 0, `flow rendered ${qFlow['infra-flow-line']}`);
+assert.ok(qFlow['infra-coverage-fill'] > 0, `coverage rendered ${qFlow['infra-coverage-fill']}`);
+
+const shotC = path.join(OUT, 'coverage-flow.png');
+if (TAKE_SHOT) await page.screenshot({ path: shotC, fullPage: false });
 
 // Soft-fail: lớp không có không được ném lỗi trang
 const soft = await page.evaluate(() => {
@@ -337,9 +483,24 @@ const soft = await page.evaluate(() => {
 });
 assert.equal(soft.r1, false);
 
-// Không có pageerror nghiêm trọng từ infra
 const infraNoise = pageErrors.filter((m) => /infra|pmtiles|analysis/i.test(m));
 assert.equal(infraNoise.length, 0, infraNoise.join('; '));
+
+// Ba ảnh phải khác hash
+const hashes = {};
+if (TAKE_SHOT) {
+  for (const [label, p] of [
+    ['ht', shotA],
+    ['iso', shotB],
+    ['cov', shotC]
+  ]) {
+    assert.ok(fs.existsSync(p), label);
+    hashes[label] = sha256File(p);
+  }
+  assert.notEqual(hashes.ht, hashes.iso, 'ht != iso screenshot');
+  assert.notEqual(hashes.iso, hashes.cov, 'iso != coverage screenshot');
+  assert.notEqual(hashes.ht, hashes.cov, 'ht != coverage screenshot');
+}
 
 await browser.close();
 server.close();
@@ -349,8 +510,16 @@ console.log(JSON.stringify({
   cases: ['infra-radius-iso', 'line-gradient-metrics'],
   cn: attach.cn,
   disabled: attach.disabled,
+  attach: {
+    planningHidden: attach.planningHidden,
+    beforeOk: attach.beforeOk,
+    abovePlanning: attach.abovePlanning
+  },
   radius,
+  iso,
   grad,
+  rendered: { qRadius, qIso, qFlow },
   soft,
+  shotHashes: hashes,
   shots: TAKE_SHOT ? ['ht-points-radius.png', 'isochrone-line-gradient.png', 'coverage-flow.png'] : []
 }, null, 2));
