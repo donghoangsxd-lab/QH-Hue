@@ -1,0 +1,207 @@
+/**
+ * Nguồn GeoJSON + lớp vẽ/đo — chèn trước slot-tools (§6).
+ * Cập nhật bằng setData; nếu runtime có updateData thì dùng cho diff nhỏ.
+ */
+import {
+  SRC,
+  LAYER,
+  TOOLS_SLOT,
+  EMPTY_FC,
+  DEFAULT_SKETCH_COLOR,
+  MEASURE_COLOR,
+  HOUSE_COLOR,
+  HANDLE_COLOR,
+  SNAP_COLOR
+} from './constants.js';
+
+function beforeId(map) {
+  return map.getLayer(TOOLS_SLOT) ? TOOLS_SLOT : undefined;
+}
+
+function addSrc(map, id) {
+  if (map.getSource(id)) return;
+  map.addSource(id, {
+    type: 'geojson',
+    data: EMPTY_FC,
+    promoteId: 'id'
+  });
+}
+
+function addLayer(map, spec) {
+  if (map.getLayer(spec.id)) return;
+  map.addLayer(spec, beforeId(map));
+}
+
+/** Đăng ký nguồn + lớp công cụ lên map (idempotent). */
+export function ensureToolLayers(map) {
+  addSrc(map, SRC.features);
+  addSrc(map, SRC.draft);
+  addSrc(map, SRC.handles);
+  addSrc(map, SRC.snap);
+
+  addLayer(map, {
+    id: LAYER.fill,
+    type: 'fill',
+    source: SRC.features,
+    filter: ['==', ['geometry-type'], 'Polygon'],
+    paint: {
+      'fill-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
+      'fill-opacity': ['case', ['==', ['get', 'kind'], 'house'], 0.35, 0.22]
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.lineHalo,
+    type: 'line',
+    source: SRC.features,
+    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+    paint: {
+      'line-color': '#020617',
+      'line-width': ['+', ['coalesce', ['get', 'weight'], 3], 3],
+      'line-opacity': 0.45
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' }
+  });
+
+  addLayer(map, {
+    id: LAYER.line,
+    type: 'line',
+    source: SRC.features,
+    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+    paint: {
+      'line-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
+      'line-width': ['coalesce', ['get', 'weight'], 3],
+      'line-opacity': 0.95
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' }
+  });
+
+  addLayer(map, {
+    id: LAYER.point,
+    type: 'circle',
+    source: SRC.features,
+    filter: ['==', ['geometry-type'], 'Point'],
+    paint: {
+      'circle-radius': 6,
+      'circle-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#020617'
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.draftFill,
+    type: 'fill',
+    source: SRC.draft,
+    filter: ['==', ['geometry-type'], 'Polygon'],
+    paint: {
+      'fill-color': ['coalesce', ['get', 'color'], MEASURE_COLOR],
+      'fill-opacity': 0.18
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.draftLine,
+    type: 'line',
+    source: SRC.draft,
+    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+    paint: {
+      'line-color': ['coalesce', ['get', 'color'], MEASURE_COLOR],
+      'line-width': 3,
+      'line-opacity': 0.95,
+      'line-dasharray': ['literal', [1.5, 1.5]]
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' }
+  });
+
+  addLayer(map, {
+    id: LAYER.draftPoint,
+    type: 'circle',
+    source: SRC.draft,
+    filter: ['==', ['geometry-type'], 'Point'],
+    paint: {
+      'circle-radius': 5,
+      'circle-color': '#fff',
+      'circle-stroke-width': 2,
+      'circle-stroke-color': ['coalesce', ['get', 'color'], MEASURE_COLOR]
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.handle,
+    type: 'circle',
+    source: SRC.handles,
+    filter: ['==', ['get', 'role'], 'vertex'],
+    paint: {
+      'circle-radius': 7,
+      'circle-color': HANDLE_COLOR,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#0f172a'
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.handleMid,
+    type: 'circle',
+    source: SRC.handles,
+    filter: ['==', ['get', 'role'], 'mid'],
+    paint: {
+      'circle-radius': 5,
+      'circle-color': '#94a3b8',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#0f172a'
+    }
+  });
+
+  addLayer(map, {
+    id: LAYER.snap,
+    type: 'circle',
+    source: SRC.snap,
+    paint: {
+      'circle-radius': 8,
+      'circle-color': SNAP_COLOR,
+      'circle-opacity': 0.9,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#14532d'
+    }
+  });
+
+  return {
+    sources: { ...SRC },
+    layers: { ...LAYER },
+    houseColor: HOUSE_COLOR
+  };
+}
+
+/**
+ * Ghi FeatureCollection vào nguồn. Ưu tiên updateData nếu có (MapLibre ≥4),
+ * không thì setData.
+ */
+export function writeSource(map, sourceId, fc, { preferUpdate = false } = {}) {
+  const src = map.getSource(sourceId);
+  if (!src) return false;
+  const data = fc || EMPTY_FC;
+  if (preferUpdate && typeof src.updateData === 'function' && data.type === 'FeatureCollection') {
+    try {
+      src.updateData({ add: data.features });
+      return true;
+    } catch {
+      /* fallback setData */
+    }
+  }
+  src.setData(data);
+  return true;
+}
+
+export function clearSource(map, sourceId) {
+  return writeSource(map, sourceId, EMPTY_FC);
+}
+
+export function removeToolLayers(map) {
+  for (const id of Object.values(LAYER)) {
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
+  for (const id of Object.values(SRC)) {
+    if (map.getSource(id)) map.removeSource(id);
+  }
+}

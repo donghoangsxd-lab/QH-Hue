@@ -1,0 +1,312 @@
+/**
+ * Host thẻ lô MapLibre — cùng cấu trúc/class Leaflet dock (#planInfoSlot + leaflet-popup).
+ * CSS nền đục inject từ module (không sửa style.css chung).
+ */
+
+/** Id riêng — không trùng #maplibreLotPopup của prototype bindLotClick. */
+const HOST_ID = 'maplibreLotsPanel';
+const STYLE_ID = 'maplibre-lots-panel-css';
+
+const PANEL_CSS = `
+/* MapLibre STEP 6 — thẻ lô đọc được (parity dock-card Leaflet). */
+#maplibreLotsPanel.maplibre-lots-host.leaflet-popup.dock-card {
+  position: absolute !important;
+  z-index: 5000;
+  display: none;
+  flex-direction: column;
+  pointer-events: auto;
+  text-align: left;
+  margin: 0 !important;
+  transform: none !important;
+  width: min(320px, calc(100% - var(--tb-btn, 48px) - var(--right-w, 56px) - 48px));
+  max-height: calc(100% - var(--info-top, 72px) - var(--info-bottom, 24px) - var(--brief-stack, 0px));
+  height: auto;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible;
+  font-family: var(--axis-font, var(--font-ui, system-ui, sans-serif));
+  font-size: var(--axis-fs-row, 12px);
+  color: var(--text-main, #e2e8f0);
+}
+#maplibreLotsPanel.maplibre-lots-host.is-open {
+  display: flex !important;
+}
+/* Nổi trên bản đồ (chưa vào slot): neo trái như dock-card */
+#mapArea > #maplibreLotsPanel.maplibre-lots-host,
+#map > #maplibreLotsPanel.maplibre-lots-host,
+body > #maplibreLotsPanel.maplibre-lots-host {
+  top: calc(var(--info-top, 72px) + var(--brief-stack, 0px)) !important;
+  left: var(--info-left, 12px) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+/* Trong #planInfoSlot (parity Leaflet): full bề ngang slot */
+#planInfoSlot > #maplibreLotsPanel.maplibre-lots-host {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: 100%;
+  flex: 0 1 auto;
+  align-self: stretch;
+  z-index: auto;
+}
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  /* Nền đục chắc (không alpha) — chữ đọc được trên bản đồ vệ tinh/pattern. */
+  background: #0f172a !important;
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(56, 189, 248, 0.55) !important;
+  border-radius: var(--r-lg, 10px) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+#planInfoSlot > #maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content-wrapper {
+  border: 1px solid rgba(249, 115, 22, 0.55) !important;
+  background: #0f172a !important;
+  background-color: #0f172a !important;
+}
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content {
+  width: auto !important;
+  margin: 8px 10px !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  line-height: 1.3;
+  max-height: min(70vh, 520px);
+  background: transparent !important;
+  color: inherit;
+}
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-tip-container { display: none !important; }
+#maplibreLotsPanel.maplibre-lots-host a.leaflet-popup-close-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+  color: var(--text-muted, #94a3b8);
+  font: 16px/22px Tahoma, Verdana, sans-serif;
+  background: transparent;
+  border-radius: var(--r-sm, 6px);
+}
+#maplibreLotsPanel.maplibre-lots-host a.leaflet-popup-close-button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+#maplibreLotsPanel.maplibre-lots-host .land-popup,
+#maplibreLotsPanel.maplibre-lots-host .pp {
+  color: var(--text-main, #e2e8f0);
+  font-family: var(--axis-font, inherit);
+  font-size: var(--axis-fs-row, 12px);
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-metric,
+#maplibreLotsPanel.maplibre-lots-host .lp-landuse,
+#maplibreLotsPanel.maplibre-lots-host .lp-mix-row,
+#maplibreLotsPanel.maplibre-lots-host .lp-tabs {
+  background-clip: padding-box;
+}
+/* Khi STEP 6 mở: ẩn thẻ prototype trùng giữa bản đồ. */
+body:has(#maplibreLotsPanel.is-open) #maplibreLotPopup {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+`;
+
+export function injectPanelCss() {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = PANEL_CSS;
+  document.head.appendChild(style);
+}
+
+function openQuyHoachPane() {
+  try {
+    document.dispatchEvent(new CustomEvent('qh:axis-tab', {
+      detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
+    }));
+  } catch { /* */ }
+  const pane = document.getElementById('layerPaneQuyHoach');
+  const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+  if (pane) pane.hidden = false;
+  if (panel) {
+    panel.hidden = false;
+    panel.classList.remove('is-collapsed', 'collapsed');
+  }
+  document.body.classList.add('plan-info-open');
+  document.body.classList.remove('panel-collapsed');
+}
+
+function panelShellOpenEnough() {
+  const panel = document.getElementById('layerPanel')
+    || document.querySelector('.layer-panel')
+    || document.getElementById('leftPanel');
+  if (!panel || panel.hidden) return false;
+  if (panel.classList.contains('is-collapsed') || panel.classList.contains('collapsed')) return false;
+  const w = panel.getBoundingClientRect?.().width || 0;
+  return w >= 220;
+}
+
+/**
+ * Ưu tiên #planInfoSlot khi panel trục B đang mở đủ rộng (parity Leaflet).
+ * Bản mẫu MapLibre thường chỉ có dải trục — neo dock-card trái trên #mapArea.
+ */
+export function resolvePanelParent() {
+  const slot = document.getElementById('planInfoSlot');
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (slot && pane && !pane.hidden && panelShellOpenEnough()) {
+    slot.hidden = false;
+    document.body.classList.add('plan-info-open');
+    return slot;
+  }
+  // Thử mở panel; nếu vẫn hẹp thì mapArea.
+  if (slot) {
+    openQuyHoachPane();
+    if (panelShellOpenEnough()) {
+      slot.hidden = false;
+      document.body.classList.add('plan-info-open');
+      return slot;
+    }
+  }
+  return document.getElementById('mapArea')
+    || document.getElementById('map')
+    || document.body;
+}
+
+function bindClose(host, onClose) {
+  const close = host.querySelector('a.leaflet-popup-close-button');
+  if (!close || close.dataset.maplibreLotsClose === '1') return;
+  close.dataset.maplibreLotsClose = '1';
+  close.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof onClose === 'function') onClose();
+    else hideLotPanel(host);
+  });
+}
+
+function buildLotPanelShell(host) {
+  host.className = 'leaflet-popup dock-card land-lot-popup maplibre-lots-host';
+  host.setAttribute('role', 'dialog');
+  host.setAttribute('aria-label', 'Thông tin lô quy hoạch');
+  host.innerHTML = '';
+  host.removeAttribute('style');
+
+  const close = document.createElement('a');
+  close.href = '#';
+  close.className = 'leaflet-popup-close-button';
+  close.setAttribute('role', 'button');
+  close.setAttribute('aria-label', 'Đóng');
+  close.textContent = '×';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'leaflet-popup-content-wrapper';
+  const content = document.createElement('div');
+  content.className = 'leaflet-popup-content';
+  wrap.appendChild(content);
+  host.appendChild(close);
+  host.appendChild(wrap);
+}
+
+export function ensureLotPanelHost({ onClose } = {}) {
+  injectPanelCss();
+  let host = document.getElementById(HOST_ID);
+  if (!host) {
+    host = document.createElement('div');
+    host.id = HOST_ID;
+    buildLotPanelShell(host);
+  } else if (!host.querySelector('.leaflet-popup-content-wrapper')) {
+    // Prototype bindLotClick dùng cùng id nhưng thiếu wrapper → dựng lại.
+    buildLotPanelShell(host);
+  } else {
+    host.classList.add('leaflet-popup', 'dock-card', 'land-lot-popup', 'maplibre-lots-host');
+  }
+  bindClose(host, onClose);
+
+  const parent = resolvePanelParent();
+  if (host.parentElement !== parent) parent.appendChild(host);
+  if (parent.id === 'planInfoSlot') {
+    parent.hidden = false;
+    document.body.classList.add('plan-info-open');
+    try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+  }
+  return host;
+}
+
+export function panelContentEl(host) {
+  return host?.querySelector?.('.leaflet-popup-content') || null;
+}
+
+/** Đảm bảo còn wrapper dù prototype bindLotClick đã ghi đè innerHTML. */
+export function repairLotPanelShell(host, { onClose } = {}) {
+  if (!host) return null;
+  if (!host.querySelector('.leaflet-popup-content-wrapper')) {
+    buildLotPanelShell(host);
+    bindClose(host, onClose);
+  } else {
+    host.classList.add('leaflet-popup', 'dock-card', 'land-lot-popup', 'maplibre-lots-host');
+  }
+  return host.querySelector('.leaflet-popup-content');
+}
+
+export function showLotPanel(host) {
+  if (!host) return;
+  const parent = resolvePanelParent();
+  if (host.parentElement !== parent) parent.appendChild(host);
+  if (parent.id === 'planInfoSlot') {
+    parent.hidden = false;
+    document.body.classList.add('plan-info-open');
+  }
+  // Gỡ inline absolute từ prototype bindLotClick.placePopup.
+  host.style.left = '';
+  host.style.top = '';
+  host.style.right = '';
+  host.style.bottom = '';
+  host.style.transform = '';
+  host.style.position = '';
+  host.style.background = '';
+  host.style.maxWidth = '';
+  host.classList.add('is-open');
+  host.style.display = 'flex';
+}
+
+export function hideLotPanel(host) {
+  if (!host) return;
+  host.classList.remove('is-open');
+  host.style.display = 'none';
+  const content = panelContentEl(host);
+  if (content) content.innerHTML = '';
+}
+
+export function setLotPanelHtml(host, html, { onClose } = {}) {
+  if (!host) return;
+  const content = repairLotPanelShell(host, { onClose });
+  if (!content) return;
+  content.innerHTML = html;
+  showLotPanel(host);
+}
+
+export { HOST_ID };

@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { allow, apiMax, routeKind, objectNameFromPath, proxyApi, proxyGcs, normalizeByteRange, gcsCacheUrl } from '../worker/index.js';
+import {
+  allow,
+  allowRate,
+  apiMax,
+  gcsMaxFor,
+  routeKind,
+  objectNameFromPath,
+  proxyApi,
+  proxyGcs,
+  normalizeByteRange,
+  gcsCacheUrl,
+  shouldBlockMaplibreBot,
+  isKnownBotUa,
+  hasAllowedAppReferrer
+} from '../worker/index.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -21,6 +35,8 @@ assert.equal(apiMax('https://qh-hue.example/api/gee?action=getSatTile'), 2000);
 assert.equal(apiMax('https://qh-hue.example/api/gee?action=getPopRasterTile'), 2000);
 assert.equal(apiMax('https://qh-hue.example/api/osmClip?lat=16.46&lng=107.58&r=300'), 300);
 assert.equal(apiMax('https://qh-hue.example/api/pmtilesRange?file=gba'), 2000);
+assert.equal(gcsMaxFor('maplibre/qhc_10000.2c1f5f71f242.pmtiles'), 1200);
+assert.equal(gcsMaxFor('gba/buildings.pmtiles'), 2000);
 assert.equal(routeKind('/api/gee'), 'api');
 assert.equal(routeKind('/gcs/cadastre/thuadat-2016.pmtiles'), 'gcs');
 assert.equal(routeKind('/data/gba/buildings.pmtiles'), 'large');
@@ -34,6 +50,60 @@ assert.equal(objectNameFromPath('/gcs/projects/_pdf-in/aaaaaaaaaaaaaaaaaaaaaaaaa
 assert.equal(objectNameFromPath('/gcs/projects/do-an/quyet-dinh-cho.pdf', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/docs/614-QD-UBND.pdf', 'gcs'), 'docs/614-QD-UBND.pdf');
 assert.equal(objectNameFromPath('/gcs/docs/108-QD-TTg.pdf', 'gcs'), 'docs/108-QD-TTg.pdf');
+
+assert.equal(isKnownBotUa('curl/8.0'), true);
+assert.equal(isKnownBotUa('Wget/1.21'), true);
+assert.equal(isKnownBotUa('python-requests/2.31.0'), true);
+assert.equal(isKnownBotUa('Go-http-client/2.0'), true);
+assert.equal(isKnownBotUa('Scrapy/2.11'), true);
+assert.equal(isKnownBotUa('Mozilla/5.0 HeadlessChrome/120.0'), true);
+assert.equal(isKnownBotUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0'), false);
+assert.equal(hasAllowedAppReferrer('https://qh-hue.donghoangsxd.workers.dev', null, 'qh-hue.donghoangsxd.workers.dev'), true);
+assert.equal(hasAllowedAppReferrer(null, 'https://qh-hue.donghoangsxd.workers.dev/app', 'qh-hue.donghoangsxd.workers.dev'), true);
+assert.equal(hasAllowedAppReferrer('https://evil.example', null, 'qh-hue.donghoangsxd.workers.dev'), false);
+assert.equal(shouldBlockMaplibreBot({
+  objectName: 'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
+  origin: null,
+  referer: null,
+  userAgent: 'curl/8.5.0',
+  requestHost: 'qh-hue.donghoangsxd.workers.dev'
+}), true);
+assert.equal(shouldBlockMaplibreBot({
+  objectName: 'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
+  origin: 'https://qh-hue.donghoangsxd.workers.dev',
+  referer: null,
+  userAgent: 'curl/8.5.0',
+  requestHost: 'qh-hue.donghoangsxd.workers.dev'
+}), false);
+assert.equal(shouldBlockMaplibreBot({
+  objectName: 'maplibre/roads.e5ccd1eefade.pmtiles',
+  origin: null,
+  referer: null,
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0',
+  requestHost: 'qh-hue.donghoangsxd.workers.dev'
+}), false);
+assert.equal(shouldBlockMaplibreBot({
+  objectName: 'gba/buildings.pmtiles',
+  origin: null,
+  referer: null,
+  userAgent: 'curl/8.5.0',
+  requestHost: 'qh-hue.donghoangsxd.workers.dev'
+}), false);
+
+const bindStore = new Map();
+let bindCalls = 0;
+const fakeLimiter = {
+  async limit() {
+    bindCalls += 1;
+    return { success: bindCalls <= 2 };
+  }
+};
+assert.equal(await allowRate(fakeLimiter, bindStore, 'ip', 0, 99, 1000), true);
+assert.equal(await allowRate(fakeLimiter, bindStore, 'ip', 1, 99, 1000), true);
+assert.equal(await allowRate(fakeLimiter, bindStore, 'ip', 2, 99, 1000), false);
+assert.equal(bindStore.size, 0);
+assert.equal(await allowRate(null, bindStore, 'ip', 0, 1, 1000), true);
+assert.equal(await allowRate(null, bindStore, 'ip', 1, 1, 1000), false);
 
 const missing = await proxyApi(new Request('https://qh-hue.example.workers.dev/api/gee'), {}, null);
 assert.equal(missing.status, 503);
@@ -51,6 +121,9 @@ assert.doesNotMatch(wrangler, /run\.app/);
 assert.match(wrangler, /"main": "worker\/index.js"/);
 assert.match(wrangler, /\/api\/\*/);
 assert.match(wrangler, /buildings\.pmtiles/);
+assert.match(wrangler, /"ratelimits"/);
+assert.match(wrangler, /RATE_GCS_MAPLIBRE/);
+assert.match(wrangler, /"limit": 1200/);
 assert.equal(fs.existsSync(new URL('../vercel.json', import.meta.url)), false);
 assert.doesNotMatch(src, /vercel\.app/);
 // Origin và /api/gee tách từ 7cd8c4e để gcsUrl dùng chung PROD_ORIGIN; URL runtime vẫn là worker production.
@@ -191,6 +264,67 @@ const blocked = await proxyGcs(
   now
 );
 assert.equal(blocked.status, 429);
+
+const ipMl = { 'cf-connecting-ip': '203.0.113.90' };
+const botDenied = await proxyGcs(
+  new Request('https://qh-hue.donghoangsxd.workers.dev/gcs/maplibre/qhc_10000.2c1f5f71f242.pmtiles', {
+    headers: { ...ipMl, 'user-agent': 'curl/8.5.0', range: 'bytes=0-15' }
+  }),
+  drainCtx(),
+  'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
+  now
+);
+assert.equal(botDenied.status, 403);
+
+const appOk = await proxyGcs(
+  new Request('https://qh-hue.donghoangsxd.workers.dev/gcs/maplibre/qhc_10000.2c1f5f71f242.pmtiles', {
+    headers: {
+      ...ipMl,
+      origin: 'https://qh-hue.donghoangsxd.workers.dev',
+      'user-agent': 'Mozilla/5.0 Chrome/120.0.0.0',
+      range: 'bytes=0-15'
+    }
+  }),
+  drainCtx(),
+  'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
+  now
+);
+assert.equal(appOk.status, 206);
+await appOk.arrayBuffer();
+
+// Maplibre trần 1200 (Map fallback khi không có binding).
+const ipBurst = { 'cf-connecting-ip': '203.0.113.91' };
+const mlTile = 'https://qh-hue.donghoangsxd.workers.dev/gcs/maplibre/roads.e5ccd1eefade.pmtiles';
+for (let i = 0; i < 1200; i++) {
+  const end = 30 + i;
+  const ok = await proxyGcs(
+    new Request(mlTile, {
+      headers: {
+        ...ipBurst,
+        origin: 'https://qh-hue.donghoangsxd.workers.dev',
+        range: `bytes=30-${end}`
+      }
+    }),
+    drainCtx(),
+    'maplibre/roads.e5ccd1eefade.pmtiles',
+    now
+  );
+  assert.equal(ok.status, 206, `maplibre allow #${i}`);
+  await ok.arrayBuffer();
+}
+const mlBlocked = await proxyGcs(
+  new Request(mlTile, {
+    headers: {
+      ...ipBurst,
+      origin: 'https://qh-hue.donghoangsxd.workers.dev',
+      range: 'bytes=9000-9007'
+    }
+  }),
+  drainCtx(),
+  'maplibre/roads.e5ccd1eefade.pmtiles',
+  now
+);
+assert.equal(mlBlocked.status, 429);
 
 globalThis.caches = prevCaches;
 globalThis.fetch = prevFetch;

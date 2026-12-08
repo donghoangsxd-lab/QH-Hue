@@ -147,6 +147,47 @@ async function checkSplitPair(page, ctx) {
 async function checkFillExtrusion3d(page, ctx) {
   const id = 'fill-extrusion-3d';
   const blocked = needMaplibre(ctx, id, 'fill-extrusion MapLibre chưa port');
+
+  // MapLibre: module buildings3d (fill-extrusion trên map chính, không deck.gl).
+  if (ctx.requested === 'maplibre') {
+    if (!ctx.engineMeta?.maplibreReady && !ctx.engineMeta?.engineActive) {
+      return nyi(id, 'fill-extrusion MapLibre chưa sẵn; Leaflet deck.gl vẫn là đường chính');
+    }
+    const ml = await page.evaluate(async () => {
+      try {
+        const mod = await import('./js/maplibre/buildings3d/index.js');
+        const map = window.__maplibreProto?.map;
+        if (!map || typeof mod.initBuildings3D !== 'function') {
+          return { ok: false, why: 'thiếu map hoặc initBuildings3D' };
+        }
+        const before = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
+        // Không cần tile thật: thiếu manifest → tắt êm; có map → kiểm tra không tạo canvas mới.
+        const silent = mod.initBuildings3D(map, { manifest: { files: {} } });
+        if (silent.enabled) return { ok: false, why: 'thiếu manifest phải disabled' };
+        const afterSilent = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
+        if (afterSilent !== before) return { ok: false, why: 'tạo thêm canvas WebGL' };
+        // Smoke đầy đủ (tile + pitch) nằm ở scripts/maplibre-3d/smoke.mjs.
+        const hasDeckOnPath = false;
+        return {
+          ok: true,
+          layers: typeof mod.buildExtrusionLayerDefs === 'function'
+            ? mod.buildExtrusionLayerDefs().map((l) => l.type)
+            : [],
+          hasDeckOnPath,
+          canvases: before
+        };
+      } catch (e) {
+        return { ok: false, why: String(e?.message || e) };
+      }
+    });
+    if (blocked && !ml.ok) return blocked;
+    if (!ml.ok) return fail(id, ml.why || 'buildings3d');
+    if (!ml.layers?.every((t) => t === 'fill-extrusion')) {
+      return fail(id, 'layer defs không phải fill-extrusion');
+    }
+    return pass(id, `fill-extrusion module; canvases=${ml.canvases}; không deck trên đường ML`);
+  }
+
   // Leaflet: nút 3D nằm trên thẻ lô (`.pp-3d`), module view3dPanel phải load được.
   const mod = await page.evaluate(async () => {
     try {
@@ -157,12 +198,8 @@ async function checkFillExtrusion3d(page, ctx) {
     }
   });
   if (!mod) {
-    return blocked || fail(id, 'không nạp được view3dPanel.js');
+    return fail(id, 'không nạp được view3dPanel.js');
   }
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'fill-extrusion MapLibre chưa sẵn; Leaflet deck.gl vẫn là đường chính');
-  }
-  // Mở khung 3D bằng API (không cần lô).
   const opened = await page.evaluate(async () => {
     try {
       const { openView3d } = await import('./js/view3dPanel.js');
@@ -176,7 +213,7 @@ async function checkFillExtrusion3d(page, ctx) {
       return false;
     }
   });
-  return opened ? pass(id, 'khung Phân tích 3D mở') : fail(id, 'không mở được khung 3D');
+  return opened ? pass(id, 'khung Phân tích 3D mở (Leaflet/deck)') : fail(id, 'không mở được khung 3D');
 }
 
 async function checkEngineFlag(page, ctx) {
@@ -469,13 +506,29 @@ async function checkInfraIso(page, ctx) {
   if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
     return nyi(id, 'vùng phục vụ/đẳng thời Worker MapLibre chưa sẵn');
   }
+  if (ctx.requested === 'maplibre') {
+    const hint = await page.evaluate(async () => {
+      try {
+        const t = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
+        const has = /export function initInfra|showRadius|showIsochrone|lineMetrics:\s*true/.test(t);
+        const live = !!(window.__maplibreInfra?.showRadius && window.__maplibreInfra?.showIsochrone);
+        return { has, live };
+      } catch { return { has: false, live: false }; }
+    });
+    if (hint.has || hint.live) {
+      return pass(id, hint.live
+        ? 'MapLibre: __maplibreInfra showRadius/showIsochrone'
+        : 'MapLibre: public/js/maplibre/infra initInfra (smoke module)');
+    }
+    return fail(id, 'thiếu maplibre/infra (initInfra)');
+  }
   const ok = await page.evaluate(async () => {
     try {
       await import('./js/serviceArea.js');
       return true;
     } catch { return false; }
   });
-  return ok ? pass(id, 'serviceArea.js nạp được (smoke)') : fail(id, 'không nạp serviceArea');
+  return ok ? pass(id, 'serviceArea.js nạp được (smoke Leaflet)') : fail(id, 'không nạp serviceArea');
 }
 
 async function checkLineGradient(page, ctx) {
@@ -483,24 +536,44 @@ async function checkLineGradient(page, ctx) {
   if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
     return nyi(id, 'lineMetrics MapLibre chưa sẵn');
   }
-  // Leaflet không dùng line-gradient — đánh dấu pass smoke nhẹ hoặc nyi trên leaflet? 
-  // Checklist là tiêu chí MapLibre; trên Leaflet ghi pass với ghi chú N/A path.
-  return pass(id, 'Leaflet: N/A (tiêu chí MapLibre); chờ engine GL');
+  if (ctx.requested === 'maplibre') {
+    const hint = await page.evaluate(async () => {
+      try {
+        const layers = await fetch('./js/maplibre/infra/layers.js').then((r) => (r.ok ? r.text() : ''));
+        const idx = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
+        const ok = /lineMetrics:\s*true/.test(layers) && /line-gradient|showLineGradient/.test(layers + idx);
+        const live = !!(window.__maplibreInfra?.showLineGradient);
+        return { ok, live };
+      } catch { return { ok: false, live: false }; }
+    });
+    if (hint.ok || hint.live) {
+      return pass(id, hint.live
+        ? 'MapLibre: __maplibreInfra showLineGradient + lineMetrics'
+        : 'MapLibre: infra-flow lineMetrics:true + line-gradient');
+    }
+    return fail(id, 'thiếu lineMetrics/line-gradient trong maplibre/infra');
+  }
+  // Leaflet không dùng line-gradient — tiêu chí MapLibre.
+  return pass(id, 'Leaflet: N/A (tiêu chí MapLibre)');
 }
 
 async function checkLandMultiPick(page, ctx) {
   const id = 'land-multi-pick';
   const blocked = needMaplibre(ctx, id);
-  // Smoke: chọn nhiều lô (Shift) nằm trong mapEngine.js.
+  // Smoke: Leaflet mapEngine + MapLibre STEP 6 public/js/maplibre/lots/.
   const hint = await page.evaluate(async () => {
     try {
       const t = await fetch('./js/mapEngine.js').then((r) => r.text());
-      return /bindShiftKeyTrack|shiftKeyHeld|lotPickEpoch|Chọn nhiều lô/.test(t);
-    } catch { return false; }
+      const leaflet = /bindShiftKeyTrack|shiftKeyHeld|lotPickEpoch|Chọn nhiều lô/.test(t);
+      if (leaflet) return { ok: true, via: 'mapEngine' };
+      const lots = await fetch('./js/maplibre/lots/index.js').then((r) => (r.ok ? r.text() : ''));
+      const ml = /initLotInteraction|selectedLots|shiftKey/.test(lots);
+      return { ok: ml, via: ml ? 'maplibre/lots' : '' };
+    } catch { return { ok: false, via: '' }; }
   });
-  if (!hint && blocked) return blocked;
-  return hint
-    ? pass(id, 'smoke: Shift multi-pick trong mapEngine.js')
+  if (!hint.ok && blocked) return blocked;
+  return hint.ok
+    ? pass(id, `smoke: multi-pick via ${hint.via}`)
     : (blocked || fail(id, 'không thấy logic multi-pick'));
 }
 

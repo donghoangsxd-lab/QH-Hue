@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-08T15:35:03.433Z",
+  "baseUrl": "http://127.0.0.1:8790",
+  "checklistSource": "docs/maplibre-migration.md#3",
+  "idCount": 31,
+  "requireEngine": false,
+  "reports": [
+    {
+      "engine": "maplibre",
+      "activeEngine": "maplibre",
+      "engineActive": true,
+      "maplibreReady": true,
+      "engineSkipped": false,
+      "skipReason": null,
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "total": 31,
+      "counts": {
+        "pass": 26,
+        "fail": 5,
+        "not-yet-implemented": 0
+      },
+      "results": [
+        {
+          "id": "proto-tt16-pattern",
+          "status": "fail",
+          "detail": "không thấy canvas lô QHPK"
+        },
+        {
+          "id": "tt16-pixel-symbology",
+          "status": "pass",
+          "detail": "sampled=9/9 matchExpected=100% fallbackPaint=11.1% fsFallback=0% unexpectedFallback=11.1% fallback=#94a3b8"
+        },
+        {
+          "id": "proto-print-a3",
+          "status": "fail",
+          "detail": "printPreview không hiện"
+        },
+        {
+          "id": "proto-lot-click",
+          "status": "pass",
+          "detail": "smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)"
+        },
+        {
+          "id": "proto-paint-soak",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "webgl-fallback",
+          "status": "pass",
+          "detail": "smoke: #map còn sau load"
+        },
+        {
+          "id": "core-ui",
+          "status": "pass",
+          "detail": "A–F + Chú giải/Lớp nền/Lớp môi trường"
+        },
+        {
+          "id": "title-layout",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "map-gesture",
+          "status": "pass",
+          "detail": "pan đổi tâm, không mở thẻ"
+        },
+        {
+          "id": "zoom-window",
+          "status": "pass",
+          "detail": "aria-pressed bật"
+        },
+        {
+          "id": "ward-glow",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "ward-geom",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "lot-click-project",
+          "status": "pass",
+          "detail": "smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)"
+        },
+        {
+          "id": "land-multi-pick",
+          "status": "pass",
+          "detail": "smoke: Shift multi-pick trong mapEngine.js"
+        },
+        {
+          "id": "tt16-pattern",
+          "status": "fail",
+          "detail": "không thấy canvas lô QHPK"
+        },
+        {
+          "id": "qhpk-toggle-repaint",
+          "status": "pass",
+          "detail": "smoke: #btnAxisAll bật/tắt trên QHPK"
+        },
+        {
+          "id": "tiles-soak-5min",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "qhpk-pan-stable",
+          "status": "pass",
+          "detail": "smoke pan z14 (chưa có tile trong khung — không fail cứng)"
+        },
+        {
+          "id": "overlap-supersede",
+          "status": "pass",
+          "detail": "qhpk-overlaps.json n=3 (logic clip kiểm tra sâu ở script riêng)"
+        },
+        {
+          "id": "split-pair",
+          "status": "pass",
+          "detail": "nút chia đôi có mặt (smoke; remove() kiểm tra sâu ở bước 5)"
+        },
+        {
+          "id": "lot-stats-copy",
+          "status": "pass",
+          "detail": "tìm nhanh ok; droplist=false; cite/density smoke"
+        },
+        {
+          "id": "infra-radius-iso",
+          "status": "pass",
+          "detail": "serviceArea.js nạp được (smoke)"
+        },
+        {
+          "id": "line-gradient-metrics",
+          "status": "pass",
+          "detail": "Leaflet: N/A (tiêu chí MapLibre); chờ engine GL"
+        },
+        {
+          "id": "measure-sketch",
+          "status": "fail",
+          "detail": "palette phác thảo không mở"
+        },
+        {
+          "id": "cad-vn2000",
+          "status": "pass",
+          "detail": "HUE_3 + HUE_107_45"
+        },
+        {
+          "id": "scan-image-corners",
+          "status": "pass",
+          "detail": "scanGeoref.js nạp được (smoke Leaflet)"
+        },
+        {
+          "id": "print-a3-a0",
+          "status": "fail",
+          "detail": "printPreview không hiện"
+        },
+        {
+          "id": "fill-extrusion-3d",
+          "status": "pass",
+          "detail": "khung Phân tích 3D mở"
+        },
+        {
+          "id": "data-manifest",
+          "status": "pass",
+          "detail": "manifest 6 khóa"
+        },
+        {
+          "id": "engine-flag",
+          "status": "pass",
+          "detail": "active=maplibre proto=true canvas=true"
+        },
+        {
+          "id": "ci-dual-engine",
+          "status": "pass",
+          "detail": "harness dual-engine + gate engineActive; job CI non-blocking xem docs/maplibre-parity.md"
+        }
+      ],
+      "symbology": {
+        "matchExpectedPct": 100,
+        "fallbackPaintPct": 11.1,
+        "featureStateFallbackPct": 0,
+        "unexpectedFallbackPct": 11.1,
+        "sampledCount": 9,
+        "lotCount": 9,
+        "fallbackColor": "#94a3b8"
+      }
+    }
+  ]
+}
