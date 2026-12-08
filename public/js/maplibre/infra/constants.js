@@ -92,11 +92,24 @@ export const ISO_FALLBACK_FILL = '#38bdf8';
 export const ISO_FALLBACK_LINE = '#7dd3fc';
 export const ISO_FALLBACK_OPACITY = 0.12;
 
-/** addNegativeRing — vòng bán kính mét. */
+/**
+ * addNegativeRing (mapEngine) — vòng bán kính mét.
+ * Ngoài vòng: SEL_NAVY @ SEL_OUTER_OPACITY; trong vòng: SEL_NAVY @ SEL_INNER_OPACITY;
+ * viền nét đứt #7dd3fc weight 1.2 opacity 0.85 dashArray 4,5.
+ */
 export const RADIUS_LINE = '#7dd3fc';
-export const RADIUS_FILL = '#0f172a';
-export const RADIUS_FILL_OPACITY = 0.08;
+export const RADIUS_FILL = '#04112b'; // SEL_NAVY
+export const RADIUS_OUTER_OPACITY = 0.5;
+export const RADIUS_INNER_OPACITY = 0.84;
+/** @deprecated dùng RADIUS_INNER_OPACITY — giữ alias để không gãy import cũ. */
+export const RADIUS_FILL_OPACITY = RADIUS_INNER_OPACITY;
 export const RADIUS_LINE_OPACITY = 0.85;
+export const RADIUS_LINE_WIDTH = 1.2;
+export const RADIUS_LINE_DASH = [4, 5];
+/** Vành GeoJSON lng-lat cho lớp âm bản ngoài vòng (tương đương WORLD_RING Leaflet). */
+export const RADIUS_WORLD_RING = [
+  [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]
+];
 
 /** floodSim.js flooded dots. */
 export const FLOOD_FILL = '#ef4444';

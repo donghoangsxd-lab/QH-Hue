@@ -32,10 +32,11 @@ infra.destroy();
 |----------|----------|
 | Điểm HTXH | GeoJSON `circle` — màu `BUFFER_COLORS` / TT16; FALSE → `#f87171` nét đứt ý nghĩa |
 | Chung cư / đầu tư | `apartment` circle (PIN apartmentLayer); invest fill `#fbbf24` |
-| Vòng bán kính | `geo.circle` / `bufferCircle` **mét** — không `circle-radius` pixel làm bán kính |
+| Vòng bán kính | `geo.circle` / `bufferCircle` **mét** — âm bản Leaflet `addNegativeRing` (ngoài `SEL_NAVY@0.5`, trong `@0.84`, viền `#7dd3fc` nét đứt); không `circle-radius` pixel |
 | Đẳng thời | `createAnalysisClient().isochrone` (artifact hoặc Dijkstra+edge); thiếu → vòng chim bay `#38bdf8` (parity Leaflet fallback), **không** OSRM/GEE |
 | line-gradient | Source `infra-flow` với `lineMetrics: true` + paint `line-gradient` |
 | Lưới phủ / ngập | `coverage` / `floodBins` từ artifact STEP 4 |
+| Thứ tự lớp | `beforeId: 'slot-tools'` — trên lớp quy hoạch (`slot-admin`), dưới tools |
 | Tô thửa | GeoJSON fill/line (hook densify STEP 6 `onBuildup`) |
 | Chuyên ngành | PMTiles `cn_*` từ manifest; thiếu khóa/`probe` fail → `disabled`, tắt êm |
 | WebGL | Chỉ dùng map đã có — không `new maplibregl.Map` |
@@ -64,7 +65,8 @@ node scripts/maplibre-infra/smoke.mjs
 # Soak 5 phút (heap đầu/cuối): SOAK_MS=300000 node scripts/maplibre-infra/soak.mjs
 ```
 
-Ảnh: `docs/screenshots/maplibre-step7/` — đóng Giới thiệu trước khi chụp.
+Ảnh: `docs/screenshots/maplibre-step7/` — đóng Giới thiệu; tắt lớp quy hoạch khi chụp; **ba ảnh phân biệt**:
+`ht-points-radius.png`, `isochrone-line-gradient.png`, `coverage-flow.png` (smoke kiểm hash khác nhau + `queryRenderedFeatures > 0`).
 
 ## File
 

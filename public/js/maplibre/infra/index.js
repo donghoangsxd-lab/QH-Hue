@@ -27,6 +27,10 @@ import {
   ISO_FALLBACK_FILL,
   ISO_FALLBACK_LINE,
   ISO_FALLBACK_OPACITY,
+  RADIUS_FILL,
+  RADIUS_OUTER_OPACITY,
+  RADIUS_INNER_OPACITY,
+  RADIUS_WORLD_RING,
   INFRA_BEFORE_DEFAULT,
   colorForHtType
 } from './constants.js';
@@ -97,9 +101,41 @@ function circlePolygon(lng, lat, meters, steps = 64) {
   const ring = bufferCircle([lng, lat], meters, { steps });
   return {
     type: 'Feature',
-    properties: { meters: +meters, role: 'radius' },
+    properties: { meters: +meters, role: 'radius-inner' },
     geometry: { type: 'Polygon', coordinates: [ring] }
   };
+}
+
+/** Âm bản Leaflet addNegativeRing: phủ ngoài vòng + trong vòng + viền nét đứt. */
+function negativeRingFeatures(lng, lat, meters, ring) {
+  const closed = ring?.length
+    ? ring
+    : bufferCircle([lng, lat], meters, { steps: 64 });
+  const outer = {
+    type: 'Feature',
+    properties: {
+      meters: +meters,
+      role: 'radius-outer',
+      fill: RADIUS_FILL,
+      fillOpacity: RADIUS_OUTER_OPACITY
+    },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [RADIUS_WORLD_RING, closed]
+    }
+  };
+  const inner = {
+    type: 'Feature',
+    properties: {
+      meters: +meters,
+      role: 'radius-inner',
+      fill: RADIUS_FILL,
+      fillOpacity: RADIUS_INNER_OPACITY,
+      areaM2: null
+    },
+    geometry: { type: 'Polygon', coordinates: [closed] }
+  };
+  return { outer, inner, ring: closed };
 }
 
 /**
@@ -237,26 +273,28 @@ export function initInfra(map, opts = {}) {
     const m = +meters;
     if (!ll || !(m > 0)) return null;
 
-    let feat;
+    let ring = null;
+    let areaM2 = null;
     try {
       // Ưu tiên geo Worker (cùng thuật toán turf.circle)
       const circled = await geo.circle([ll.lng, ll.lat], m);
-      const ring = circled?.ring || circled?.coordinates || null;
-      if (ring?.length) {
-        feat = {
-          type: 'Feature',
-          properties: { meters: m, role: 'radius', areaM2: circled.m2 || null },
-          geometry: { type: 'Polygon', coordinates: [ring] }
-        };
-      }
+      ring = circled?.ring || circled?.coordinates || null;
+      areaM2 = circled?.m2 || null;
     } catch {
-      feat = null;
+      ring = null;
     }
-    if (!feat) feat = circlePolygon(ll.lng, ll.lat, m);
+    if (!ring?.length) {
+      const fallback = circlePolygon(ll.lng, ll.lat, m);
+      ring = fallback.geometry.coordinates[0];
+    }
 
-    writeSource(map, SRC.radius, { type: 'FeatureCollection', features: [feat] });
+    const { outer, inner } = negativeRingFeatures(ll.lng, ll.lat, m, ring);
+    if (areaM2 != null) inner.properties.areaM2 = areaM2;
+
+    writeSource(map, SRC.radius, { type: 'FeatureCollection', features: [outer, inner] });
     setLayerVisible('radius', true);
-    return feat;
+    // Trả inner (cùng shape vòng mét) — caller / smoke đọc meters + ringLen
+    return inner;
   }
 
   /**
