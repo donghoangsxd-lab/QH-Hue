@@ -40,7 +40,7 @@ import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs,
-  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot, lotTypeLabel,
+  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot, lotTypeLabel, lotBannerLandUse,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
@@ -2409,9 +2409,8 @@ function landPopupHtml(p, opts) {
   const provincial = p.pickLevel === 'qh756';
   const key = provincial ? null : (landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null));
   const style = key && TT16_STYLES[key];
-  // Cùng lotTypeLabel với % thửa / đo diện tích — không gom LAND_RULES «Đất công cộng - dịch vụ».
-  const rawType = lotTypeLabel(p);
-  const type = shortLandUse(expandPlanWords(rawType));
+  // Cùng lotTypeLabel với % thửa / đo diện tích / chép cite — không gom LAND_RULES.
+  const type = lotBannerLandUse(p);
   const code = lotSymbol(facility ? (facility.name || p.name) : (p.name || landCode(p)), p.lotCode || facility?.lotCode);
   const tone = (style && style.color) || p.fillColor || landColor(p.layer) || '#94a3b8';
   const swatch = tt16SwatchCss(key, 0.6) || `background:${tone};`;
@@ -2763,7 +2762,7 @@ function landLotTypeMeta(p) {
   }
   const key = landPatternKey(p.layer, p.name || p.lotCode);
   const style = key && TT16_STYLES[key];
-  const label = shortLandUse(expandPlanWords(lotTypeLabel(p))) || 'Đất khác';
+  const label = lotBannerLandUse(p) || 'Đất khác';
   const color = (style && style.color) || landColor(p.layer) || '#94a3b8';
   return { id: key || label, label, color };
 }
@@ -3046,14 +3045,15 @@ export function bindLotCiteCopy(popup, p, opts) {
     const projectName = p.file || facility?.tenQH || '';
     const meta = await resolveCiteAgency(projectName);
     const plan = p.plan || facility?.plan || {};
-    const landRaw = lotTypeLabel(p);
+    // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
+    const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
       projectFullName: projectFullName(projectName) || projectName,
       agency: meta.agency,
       decision: meta.decision,
       decisionDate: meta.decisionDate,
       lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
-      landUse: shortLandUse(expandPlanWords(landRaw)),
+      landUse,
       coverage: plan.coverage,
       floors: plan.floors,
       far: plan.far

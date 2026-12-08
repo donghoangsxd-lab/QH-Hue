@@ -236,8 +236,9 @@ async function openLot(page, site) {
       pickLevel: 'qhpk',
       id: 'shot-5-OCT1',
       layer: 'O-NO',
-      name: '5-OCT1',
+      name: 'Nhóm nhà ở 5-OCT1',
       lotCode: '5-OCT1',
+      mixLabel: 'Nhóm nhà ở',
       area: 1250,
       plan: { coverage: 40, floors: '3-5', far: 1.2 }
     };

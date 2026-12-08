@@ -20,7 +20,7 @@ import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml,
-  landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml
+  landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml, lotBannerLandUse
 } from './lotPopup.js';
 
 export const QHCT_URL = 'data/qhct/index.json';
@@ -188,7 +188,12 @@ export async function parcelQhctHtml(geometry, recorded, place) {
 }
 
 function popupHtml(p) {
-  const type = shortLandUse(p.chucNang || 'Lô đất QHCT 1/500');
+  const type = lotBannerLandUse({
+    chucNang: p.chucNang,
+    layer: p.chucNang || '',
+    name: p.chucNang || '',
+    lotCode: p.kyHieu || ''
+  }) || shortLandUse(p.chucNang || 'Lô đất QHCT 1/500');
   const code = lotSymbol(p.chucNang, p.kyHieu);
   const areaText = p.dienTich ? `${fmtNum(Math.round(p.dienTich))} m²` : '';
   const key = landPatternKey([p.chucNang, p.kyHieu].filter(Boolean).join(' '));
