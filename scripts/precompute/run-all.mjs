@@ -47,6 +47,10 @@ if (sample) {
   times.coverage = run('build-coverage-grid.mjs', []); // coverage full cần facilities GCS — script tự fetch nếu không --sample
   times.flood = run('build-flood-table.mjs', []);
   times.wards = run('build-ward-stats.mjs', []);
+  // Gói nhẹ trình duyệt → ~/qh-maplibre-upload/precompute/ (không ghi GCS)
+  if (!process.argv.includes('--no-pack')) {
+    times.packBrowser = run('pack-browser.mjs', []);
+  }
 }
 
 const outDir = path.join(__dirname, 'out');
