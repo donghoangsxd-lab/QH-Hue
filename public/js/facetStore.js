@@ -481,6 +481,7 @@ async function loadFacetCatalogNow(fetchImpl) {
     pullJson(doFetch, 'data/chuyen-nganh/schemes.json')
   ]);
   setSchemeCatalog(schemesDoc);
+  emit('schemes');
   const listed = Array.isArray(doc) ? doc : doc && Array.isArray(doc.layers) ? doc.layers : null;
   const rawLayers = listed ? listed.filter(l => l && !l.ref) : null;
   if (!rawLayers) {

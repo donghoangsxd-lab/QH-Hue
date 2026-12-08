@@ -659,7 +659,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "thuy-xuan"
@@ -678,7 +678,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "thuy-xuan"
@@ -881,7 +881,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "kim-long"
@@ -2288,12 +2288,12 @@
     },
     {
       "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
-      "name": "QHPK Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
-      "level": "QHPK",
+      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+      "level": "QHCT",
       "mapid": 20638,
       "parent": null,
       "overrides": [],
-      "priority": 2,
+      "priority": 3,
       "scale": 500,
       "area": {
         "type": "xa",

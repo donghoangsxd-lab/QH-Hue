@@ -36,6 +36,14 @@ process.emit = (event, warning, ...rest) => {
 const { vn2000ToWgs84, CRS_PRESETS } = await import('../public/js/cadImport.js');
 const { clipSchemeLots, clipSchemeTraffic, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const { CANBO_UNITS } = await import('../public/js/canBoUnits.js');
+const {
+  levelOf,
+  scaleFrom,
+  schemeName,
+  indexSoTayByMapid,
+  resolveSchemeLevel: resolveSchemeLevelCore,
+  retitleSchemeLevel
+} = await import('./scheme-level.mjs');
 
 function strip(s) {
   return String(s || '')
@@ -58,21 +66,18 @@ function projectSlug(name) {
   return `${base}-${hash}`;
 }
 
-function levelOf(loai, title) {
-  const t = strip(`${loai || ''} ${title || ''}`);
-  if (/qhct|chi tiet|tong mat bang/.test(t)) return 'QHCT';
-  if (/qhpk|phan khu/.test(t)) return 'QHPK';
-  if (/qhc|quy hoach chung/.test(t)) return 'QHC';
-  return '';
+let soTayByMapidCache = null;
+
+function loadSoTayByMapid(file = path.join(repo, 'public', 'data', 'qh-so-tay.json')) {
+  if (soTayByMapidCache) return soTayByMapidCache;
+  const doc = readJson(file);
+  soTayByMapidCache = indexSoTayByMapid(doc.items || []);
+  return soTayByMapidCache;
 }
 
-function scaleFrom(text) {
-  const compact = String(text || '').replace(/\s/g, '');
-  const m = compact.match(/1\/(\d{1,3}(?:\.\d{3})+|\d{3,6})/i);
-  if (!m) return null;
-  const n = Number(m[1].replace(/\./g, ''));
-  if (!Number.isFinite(n) || n < 500 || n > 100000) return null;
-  return n;
+function resolveSchemeLevel({ gisLevel, scale, mapid, soTayEntry } = {}) {
+  const entry = soTayEntry || (mapid != null ? loadSoTayByMapid().get(Number(mapid)) : null);
+  return resolveSchemeLevelCore({ gisLevel, scale, soTayEntry: entry });
 }
 
 function placePhrase(tendoan) {
@@ -91,11 +96,6 @@ function placePhrase(tendoan) {
     return s.replace(/^(xã|phường|thị trấn)/i, (w) => w.toLocaleLowerCase('vi'));
   }
   return s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
-}
-
-function schemeName(level, place) {
-  if (level && place && !place.toUpperCase().startsWith(level)) return `${level} ${place}`;
-  return place || level || 'Đồ án';
 }
 
 function planStatus(layerName, groupName) {
@@ -712,19 +712,20 @@ function attr(row, key) {
   return hit ? String(row[hit] ?? '').trim() : '';
 }
 
-function schemeFrom(metaRow, tenBanDo) {
+function schemeFrom(metaRow, tenBanDo, mapid) {
   const tendoan = attr(metaRow, 'tendoan') || tenBanDo || '';
   const loai = attr(metaRow, 'loaiquyhoach');
-  const level = levelOf(loai, tendoan) || levelOf('', tenBanDo);
+  const gisLevel = levelOf(loai, tendoan) || levelOf('', tenBanDo);
   const place = placePhrase(tendoan) || placePhrase(tenBanDo);
-  const name = schemeName(level, place);
   const scale = scaleFrom(attr(metaRow, 'tyle')) || scaleFrom(tendoan) || scaleFrom(tenBanDo);
+  const level = resolveSchemeLevel({ gisLevel, scale, mapid }) || gisLevel || 'QHC';
+  const name = schemeName(level, place);
   const decision = attr(metaRow, 'soquyetdinhpheduyetquyhoach');
   const task = attr(metaRow, 'soquyetdinhpheduyetnhiemvu');
   const authority = attr(metaRow, 'coquanquyetdinh');
   return {
     name,
-    level: level || 'QHC',
+    level,
     scale,
     decision,
     decisionDate: isoDate(attr(metaRow, 'ngayquyetdinhpheduyetquyhoach')),
@@ -1136,7 +1137,7 @@ async function importMap(transport, mapid, dry, noGcs = false) {
   }
   const metaRow = boundarySrc && boundarySrc.doc.rows[0];
   const knownScheme = publishedRows(mapid);
-  let scheme = schemeFrom(metaRow, tenBanDo);
+  let scheme = schemeFrom(metaRow, tenBanDo, mapid);
   if (knownScheme && knownScheme.scheme) {
     const prev = knownScheme.scheme;
     scheme = {
@@ -1150,6 +1151,16 @@ async function importMap(transport, mapid, dry, noGcs = false) {
       taskDecisionDate: prev.taskDecisionDate || scheme.taskDecisionDate,
       authority: prev.authority || scheme.authority
     };
+  }
+  // Sổ tay / scale 500 thắng cả nhãn gisHue và level cũ trong catalog (vd. 20638 từng ghi QHPK).
+  const guarded = resolveSchemeLevel({
+    gisLevel: scheme.level,
+    scale: scheme.scale,
+    mapid
+  });
+  if (guarded && guarded !== scheme.level) {
+    scheme.level = guarded;
+    scheme.name = retitleSchemeLevel(scheme.name, guarded);
   }
   if (!scheme.level) warnings.push('không nhận được cấp đồ án');
   if (scheme.decision && !scheme.decisionDate && scheme.rawDecisionDate) warnings.push('ngày quyết định phê duyệt không đọc được');
@@ -1234,6 +1245,16 @@ function selfTest() {
   if (scaleFrom('1/25000') !== 25000 || scaleFrom('1/2.000') !== 2000) throw new Error('tỷ lệ');
   if (levelOf('Quy hoạch phân khu', '') !== 'QHPK') throw new Error('QHPK');
   if (levelOf('Quy hoạch chi tiết', '') !== 'QHCT') throw new Error('QHCT');
+  if (resolveSchemeLevel({ gisLevel: 'QHPK', scale: 500 }) !== 'QHCT') throw new Error('scale 500 → QHCT');
+  if (resolveSchemeLevel({ gisLevel: 'QHPK', scale: 2000, soTayEntry: { cap: 'QHCT', ten: 'QHCTXD 1/500' } }) !== 'QHCT') {
+    throw new Error('sổ tay QHCT thắng QHPK');
+  }
+  if (resolveSchemeLevel({ gisLevel: 'QHPK', scale: 2000, soTayEntry: { cap: 'QHPK', ten: 'QHPKXD 1/2000' } }) !== 'QHPK') {
+    throw new Error('giữ QHPK khi sổ tay/scale không ép');
+  }
+  if (retitleSchemeLevel('QHPK Khai triển khu vực', 'QHCT') !== 'QHCT Khai triển khu vực') {
+    throw new Error('đổi tiền tố tên');
+  }
   const row = { geom: '', s_geo: 'POINT (107.6 16.4)', ten: 'a' };
   const made = featuresFrom([row]);
   if (made.features.length !== 1 || made.features[0].geometry.type !== 'Point') throw new Error('s_geo');
@@ -1285,7 +1306,10 @@ async function main() {
   if (failed) process.exit(1);
 }
 
-main().catch((err) => {
-  console.error(err.message || err);
-  process.exit(1);
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(err.message || err);
+    process.exit(1);
+  });
+}

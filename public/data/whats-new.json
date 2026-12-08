@@ -31,8 +31,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04.",
-      "updated": "2026-12-07T18:00:00+07:00",
+      "text": "QHC/QHPK/QHCT tô lô PMTiles: cache Range 206; hoa văn TT16 nền trắng + nét đúng màu (không nhạt theo Độ trong suốt); đất hỗn hợp QHPK nét dọc theo Mục 04; đồ án 1/500 (mapid 20638) vào Quy hoạch chi tiết, còn 1/2000 giữ Phân khu dù catalog ghi nhầm QHCT.",
+      "updated": "2026-12-08T14:30:00+07:00",
       "priority": 5
     },
     {
