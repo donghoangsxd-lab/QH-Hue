@@ -24,6 +24,17 @@ const EXTRA_JSON = [
   'chuyen-nganh/schemes.json'
 ];
 
+/**
+ * PMTiles trên GCS (không nằm trong public/data) — hash lấy từ tên file.
+ * Worker phục vụ /gcs/<key>. Giữ khi rebuild để MapLibre đọc bộ gộp.
+ */
+export const EXTERNAL_GCS_FILES = {
+  'maplibre/qhc_10000.2c1f5f71f242.pmtiles': '2c1f5f71f242',
+  'maplibre/qhpk_2000.275837769e98.pmtiles': '275837769e98',
+  'maplibre/qhct_500.be95bcd8293a.pmtiles': 'be95bcd8293a',
+  'maplibre/ranh_do_an.3d9a431a2e61.pmtiles': '3d9a431a2e61'
+};
+
 function relPosix(abs) {
   return path.relative(dataRoot, abs).split(path.sep).join('/');
 }
@@ -86,11 +97,12 @@ async function main() {
     const key = relPosix(abs);
     filesMap[key] = await hashFile(abs);
   }
+  Object.assign(filesMap, EXTERNAL_GCS_FILES);
 
   const doc = {
     algo: 'sha1',
     hexLen: HASH_LEN,
-    note: 'Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. Không dùng size+mtime.',
+    note: 'Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. maplibre/* trên GCS (EXTERNAL_GCS_FILES). Không dùng size+mtime.',
     generatedAt: new Date().toISOString(),
     count: Object.keys(filesMap).length,
     files: filesMap
@@ -117,6 +129,10 @@ async function main() {
     '  } catch { /* giữ chuỗi */ }',
     '  const m = s.match(/\\/data\\/(.+)$/i) || s.match(/(?:^|\\/)data\\/(.+)$/i);',
     '  if (m) s = m[1];',
+    '  else {',
+    '    const g = s.match(/\\/gcs\\/(.+)$/i) || s.match(/(?:^|\\/)gcs\\/(.+)$/i);',
+    '    if (g) s = g[1];',
+    '  }',
     "  return s.replace(/^\\.\\//, '');",
     '}',
     '',

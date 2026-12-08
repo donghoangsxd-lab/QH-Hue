@@ -75,7 +75,7 @@ export const PROTO_PLANS = [
 
 export const PROTO_GAPS = [
   'Tile per-plan (fallback) chưa có thu_tu_uu_tien / bi_thay_the / promoteId toàn cục — sort-key tạm scaleBase + k; filter bi_thay_the no-op đến khi tile STEP 2 có attr.',
-  'Glyph Roboto PBF self-host trong public/fonts; sau STEP 3 chuyển GCS (cần owner duyệt Class A).',
+  'Glyph Roboto PBF qua /gcs/maplibre/glyphs/{fontstack}/{range}.pbf (Worker → GCS).',
   'STEP 5: shell tối thiểu (chú giải/lớp nền/chia đôi/lọc đồ án); đủ sáu trục A–F là bước 11.',
   'planMap lệch tâm (offset) chưa port — chỉ đồng tâm + remove() khi đóng.'
 ];

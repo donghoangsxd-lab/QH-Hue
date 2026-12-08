@@ -1,5 +1,5 @@
 // Style neo: basemap → planning → admin → labels → tools (§6).
-// Glyph Roboto self-host (public/fonts); STEP 3 chuyển GCS sau duyệt owner.
+// Glyph Roboto trên GCS qua Worker /gcs/maplibre/glyphs/….
 
 export const ANCHOR = {
   basemap: 'slot-basemap',
@@ -9,8 +9,9 @@ export const ANCHOR = {
   tools: 'slot-tools'
 };
 
+/** Glyph Roboto trên GCS qua Worker (`/gcs/maplibre/glyphs/…`). Token `{}` giữ nguyên — MapLibre tự thay. */
 export function glyphsUrl() {
-  return './fonts/{fontstack}/{range}.pbf';
+  return '/gcs/maplibre/glyphs/{fontstack}/{range}.pbf';
 }
 
 const EMPTY = {

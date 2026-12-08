@@ -61,25 +61,56 @@ function wireAxisAll(paintInfo) {
 }
 
 function wirePlanFilterUi(paintInfo, plans) {
-  const pane = document.getElementById('planList')
-    || document.getElementById('projectList')
-    || document.querySelector('#axisQuyHoach .project-list');
+  // #projectList flex:1 — nhét filter vào đây, lấp đầy chiều cao (ui-spec), không để khoảng trống phía trên.
+  const projectList = document.getElementById('projectList');
+  if (!projectList) return;
+  Object.assign(projectList.style, {
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: '0',
+    overflow: 'hidden'
+  });
+
   let host = document.getElementById('maplibrePlanFilter');
   if (!host) {
     host = document.createElement('div');
     host.id = 'maplibrePlanFilter';
-    host.className = 'project-list maplibre-plan-filter';
-    host.style.cssText = 'padding:8px 10px;font:12px/1.45 var(--font-ui,system-ui,sans-serif);color:var(--text-main,#e2e8f0)';
-    host.innerHTML = `<div class="legend-sub" style="margin-bottom:6px">Lọc đồ án (MapLibre)</div>`;
+    host.className = 'maplibre-plan-filter';
+    host.style.cssText = [
+      'display:flex',
+      'flex-direction:column',
+      'flex:1 1 auto',
+      'min-height:0',
+      'width:100%',
+      'padding:2px 2px 8px',
+      'font:12px/1.45 var(--font-ui,system-ui,sans-serif)',
+      'color:var(--text-main,#e2e8f0)',
+      'box-sizing:border-box'
+    ].join(';');
+    host.innerHTML = `<div class="legend-sub" style="margin:0 0 6px;flex:0 0 auto">Lọc đồ án (MapLibre)</div>`;
     const list = document.createElement('div');
     list.id = 'maplibrePlanFilterList';
+    list.className = 'project-list';
+    list.style.cssText = 'flex:1 1 auto;min-height:0;overflow-y:auto;margin:0;padding:0';
     host.appendChild(list);
     const supersede = document.createElement('label');
-    supersede.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer';
+    supersede.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer;flex:0 0 auto';
     supersede.innerHTML = `<input type="checkbox" id="chk_hide_superseded" checked><span>Ẩn phần bị thay thế (bi_thay_the)</span>`;
     host.appendChild(supersede);
-    const target = pane?.parentElement || document.getElementById('layerMain') || document.body;
-    target.appendChild(host);
+    projectList.innerHTML = '';
+    projectList.appendChild(host);
+    const search = document.getElementById('projectSearch');
+    if (search) {
+      search.hidden = false;
+      search.placeholder = 'Tìm đồ án…';
+      search.addEventListener('input', () => {
+        const q = String(search.value || '').trim().toLowerCase();
+        list.querySelectorAll('.project-row').forEach((row) => {
+          const t = (row.textContent || '').toLowerCase();
+          row.style.display = !q || t.includes(q) ? '' : 'none';
+        });
+      });
+    }
   }
   const list = document.getElementById('maplibrePlanFilterList');
   if (!list) return;
@@ -94,6 +125,7 @@ function wirePlanFilterUi(paintInfo, plans) {
     chk.checked = paintInfo?.isPlanVisible?.(plan.slug) !== false;
     chk.addEventListener('change', () => {
       paintInfo?.setPlanVisible?.(plan.slug, chk.checked);
+      window.__maplibreProto?.planPaintInfo?.setPlanVisible?.(plan.slug, chk.checked);
     });
     const span = document.createElement('span');
     span.textContent = plan.name || plan.slug;
@@ -101,9 +133,13 @@ function wirePlanFilterUi(paintInfo, plans) {
     row.appendChild(span);
     list.appendChild(row);
   }
-  document.getElementById('chk_hide_superseded')?.addEventListener('change', (e) => {
-    paintInfo?.setHideSuperseded?.(e.target.checked);
-  });
+  const hideChk = document.getElementById('chk_hide_superseded');
+  if (hideChk && !hideChk.dataset.mlBound) {
+    hideChk.dataset.mlBound = '1';
+    hideChk.addEventListener('change', (e) => {
+      paintInfo?.setHideSuperseded?.(e.target.checked);
+    });
+  }
 }
 
 /** Facade Leaflet-like cho parity harness (__qhParityMap). */

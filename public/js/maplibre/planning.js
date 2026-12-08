@@ -8,13 +8,17 @@ import {
   syncFeatureSymbology,
   symbologyStatsReport,
   viewportSymbologyStats,
-  lotFillOpacity
+  lotFillOpacity,
+  clearSymbologyCache
 } from './symbology.js';
 
+/** Layer IDs của map chính (click/parity). Clone planMap không ghi đè. */
 export const PLANNING_LAYER_IDS = [];
 
 export const PATTERN_SOURCE_ID = null;
 export const PATTERN_LAYER_ID = null;
+
+const mapBindings = new WeakMap(); // map → { onSource, onIdle, timer, localIds }
 
 /** Ẩn phần bi_thay_the (so sánh trước/sau: bật hide=false). */
 let hideSuperseded = true;
@@ -102,10 +106,13 @@ function setLayersVisibility(map, slug, visible) {
 
 /**
  * Thêm nguồn + lớp quy hoạch (merged hoặc per-plan proto).
+ * opts.clone: map phụ (planMap) — không đè PLANNING_LAYER_IDS của map chính.
  */
 export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
+  const isClone = !!opts.clone;
   const { registered, missing } = registerTt16Images(map);
-  if (!opts.append) PLANNING_LAYER_IDS.length = 0;
+  const localIds = [];
+  if (!isClone && !opts.append) PLANNING_LAYER_IDS.length = 0;
 
   const ordered = [...plans].sort((a, b) => (a.scaleBase || 0) - (b.scaleBase || 0));
   const counted = new Set();
@@ -113,6 +120,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
+  const trackId = (id) => {
+    localIds.push(id);
+    if (!isClone) PLANNING_LAYER_IDS.push(id);
+  };
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     for (const key of keys) {
@@ -147,13 +158,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       const f = baseFilter();
       if (f) layer.filter = f;
       map.addLayer(layer, before);
-      PLANNING_LAYER_IDS.push(lid);
+      trackId(lid);
       ensuredPat.add(stamp);
       if (!isPlanOn(slug)) map.setLayoutProperty(lid, 'visibility', 'none');
     }
   };
 
+  let destroyed = false;
   const runSync = () => {
+    if (destroyed) return;
+    // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
+    for (const plan of ordered) {
+      if (plan.kind === 'boundary') continue;
+      setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
+    }
     const activePlans = ordered.filter((p) => isPlanOn(p.slug));
     const { stats, patternKeys } = syncFeatureSymbology(map, {
       plans: activePlans,
@@ -162,7 +180,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     });
     if (stats.total > 0) {
       lastReport = symbologyStatsReport(stats);
-      window.__maplibreSymbology = lastReport;
+      if (!isClone) window.__maplibreSymbology = lastReport;
     }
     if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
       for (const plan of ordered) {
@@ -181,10 +199,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         );
       }
     }
-    try {
-      const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
-      window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
-    } catch { /* */ }
+    // Viewport stats chỉ khi parity/probe yêu cầu — tránh queryRenderedFeatures mỗi idle
+    if (!isClone && window.__maplibreNeedViewportStats) {
+      try {
+        const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
+        window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
+      } catch { /* */ }
+    }
   };
 
   for (const plan of ordered) {
@@ -205,7 +226,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       maxzoom: Math.min(maxz, 16)
     });
 
-    const before = ANCHOR.admin;
+    const before = map.getLayer(ANCHOR.admin) ? ANCHOR.admin : undefined;
     const sortKey = sortKeyExpr(plan.scaleBase || 0);
     const filter = baseFilter();
 
@@ -228,7 +249,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           'line-opacity': 0.9
         }
       }, before);
-      PLANNING_LAYER_IDS.push(ids.ranh);
+      trackId(ids.ranh);
       continue;
     }
 
@@ -313,38 +334,44 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
     }, before);
 
-    PLANNING_LAYER_IDS.push(ids.solid, ids.white, ids.line, ids.highlight);
+    trackId(ids.solid);
+    trackId(ids.white);
+    trackId(ids.line);
+    trackId(ids.highlight);
     if (!isPlanOn(plan.slug)) setLayersVisibility(map, plan.slug, false);
   }
 
   let syncTimer = 0;
   const scheduleSync = () => {
-    if (syncTimer) return;
+    if (destroyed || syncTimer) return;
     syncTimer = setTimeout(() => {
       syncTimer = 0;
       runSync();
-    }, 250);
+    }, 400);
   };
 
-  map.on('sourcedata', (e) => {
+  const onSource = (e) => {
     if (!e.isSourceLoaded) return;
     const sid = String(e.sourceId || '');
     if (!sid.startsWith('plan-')) return;
     scheduleSync();
-  });
-  map.on('idle', scheduleSync);
+  };
+  const onIdle = () => scheduleSync();
+  map.on('sourcedata', onSource);
+  map.on('idle', onIdle);
+  mapBindings.set(map, { onSource, onIdle, getTimer: () => syncTimer });
   queueMicrotask(runSync);
 
-  return {
+  const api = {
     registered: [...registered],
     missingPatterns: missing,
     imageIds: [...registered].map(imageIdForKey),
-    layerIds: [...PLANNING_LAYER_IDS],
+    layerIds: [...localIds],
     plans: ordered,
     getSymbologyReport: () => lastReport,
     resync: runSync,
     setOpacity(op) {
-      for (const id of PLANNING_LAYER_IDS) {
+      for (const id of localIds) {
         if (!map.getLayer(id)) continue;
         if (/-(solid|white)$/.test(id)) {
           try { map.setPaintProperty(id, 'fill-opacity', op); } catch { /* */ }
@@ -355,19 +382,35 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     setPlanVisible(slug, visible) {
       planVisibility.set(slug, !!visible);
       setLayersVisibility(map, slug, !!visible);
+      // Đồng bộ visibility trên mọi map đã gắn (chính + planMap)
       runSync();
     },
     setHideSuperseded(hide) {
       hideSuperseded = !!hide;
-      for (const id of PLANNING_LAYER_IDS) applyFilter(map, id);
+      for (const id of localIds) applyFilter(map, id);
       runSync();
     },
     getHideSuperseded: () => hideSuperseded,
     isPlanVisible: isPlanOn,
     cloneTo(otherMap) {
-      return addPlanningLayers(otherMap, ordered, { append: false });
+      return addPlanningLayers(otherMap, ordered, { clone: true });
+    },
+    destroy() {
+      destroyed = true;
+      if (syncTimer) {
+        clearTimeout(syncTimer);
+        syncTimer = 0;
+      }
+      try {
+        map.off('sourcedata', onSource);
+        map.off('idle', onIdle);
+      } catch { /* */ }
+      clearSymbologyCache(map);
+      counted.clear();
+      mapBindings.delete(map);
     }
   };
+  return api;
 }
 
 export function planningQueryLayers() {

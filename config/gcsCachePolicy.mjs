@@ -12,6 +12,9 @@ export function cacheControlFor(name) {
   if (n === 'invest_calls.json' || n === 'invest_edits.json' || n === 'ctptno_edits.json') return INFRA_JSON;
   if (n === 'cadastre/thuadat-2016.pmtiles') return IMMUTABLE;
   if (n === 'gba/buildings.pmtiles') return IMMUTABLE;
+  // Bộ PMTiles + glyph MapLibre gộp (hash trong tên) — immutable.
+  if (/^maplibre\/[a-z0-9_]+\.[a-f0-9]{12}\.pmtiles$/i.test(n)) return IMMUTABLE;
+  if (/^maplibre\/glyphs\/[^/]+\/\d+-\d+\.pbf$/i.test(n)) return IMMUTABLE;
   if (n.startsWith('cache/sat/v1/') && n.endsWith('.png')) return IMMUTABLE;
   if (n.startsWith('chuyen-nganh/v1/')) return IMMUTABLE;
   if (n === 'cho-duyet' || n.startsWith('cho-duyet/')) return 'private, no-store';

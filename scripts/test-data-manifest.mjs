@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeNewlines } from './build-data-manifest.mjs';
+import { normalizeNewlines, EXTERNAL_GCS_FILES } from './build-data-manifest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataRoot = path.join(root, 'public', 'data');
@@ -58,13 +58,21 @@ const missing = onDisk.filter((rel) => !doc.files[rel]);
 assert.equal(missing.length, 0, `Thiếu trong manifest (chạy node scripts/build-data-manifest.mjs): ${missing.slice(0, 8).join(', ')}`);
 
 const stale = [];
+const external = EXTERNAL_GCS_FILES || {};
 for (const [rel, expect] of Object.entries(doc.files)) {
+  if (Object.prototype.hasOwnProperty.call(external, rel)) {
+    assert.equal(expect, external[rel], `GCS external hash lệch: ${rel}`);
+    continue;
+  }
   const abs = path.join(dataRoot, rel);
   assert.ok(fs.existsSync(abs), `manifest trỏ file không tồn tại: ${rel}`);
   const got = hashFile(abs);
   if (got !== expect) stale.push(`${rel}: manifest=${expect} disk=${got}`);
 }
 assert.equal(stale.length, 0, `Hash lệch (quên build-data-manifest sau rebuild):\n${stale.slice(0, 12).join('\n')}`);
+for (const rel of Object.keys(external)) {
+  assert.equal(doc.files[rel], external[rel], `Thiếu EXTERNAL_GCS trong manifest: ${rel}`);
+}
 
 // Đổi nội dung giả → hash khác (không ghi đĩa).
 const sample = onDisk.find((r) => /\.pmtiles$/i.test(r)) || onDisk[0];
