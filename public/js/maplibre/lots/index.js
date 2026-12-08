@@ -14,63 +14,20 @@ import { featurePriority, planningQueryLayers } from '../planning.js';
 import { pickTopFeature } from './pick.js';
 import { createSelectionStore } from './selection.js';
 import { singleLotCardHtml, multiLotCardHtml, bindCardUi } from './card.js';
-import { attachLotTools, searchRenderedLots, lotCenterLngLat } from './tools.js';
+import { attachLotTools, searchRenderedLots } from './tools.js';
+import {
+  ensureLotPanelHost,
+  setLotPanelHtml,
+  hideLotPanel,
+  injectPanelCss,
+  repairLotPanelShell
+} from './panel.js';
 
-const HOST_ID = 'maplibreLotPopup';
 const OUTLINE_SOURCE = 'maplibre-lots-outline';
 const OUTLINE_FILL = 'maplibre-lots-outline-fill';
 const OUTLINE_LINE = 'maplibre-lots-outline-line';
+const OUTLINE_LINE_OUTER = 'maplibre-lots-outline-line-outer';
 const OUTLINE_HOVER = 'maplibre-lots-outline-hover';
-
-function ensureHost() {
-  let host = document.getElementById(HOST_ID);
-  if (host) return host;
-  host = document.createElement('div');
-  host.id = HOST_ID;
-  host.className = 'land-lot-popup dock-card maplibre-lots-host';
-  host.style.cssText = [
-    'position:absolute',
-    'z-index:5000',
-    'max-width:min(360px,92vw)',
-    'pointer-events:auto',
-    'display:none',
-    'background:var(--bg-dark,#0f172a)',
-    'color:var(--text-main,#e2e8f0)',
-    'border:1px solid var(--border-color,#334155)',
-    'border-radius:10px',
-    'box-shadow:0 8px 28px rgba(0,0,0,.35)',
-    'font:13px/1.45 var(--font-ui,system-ui,sans-serif)',
-    'overflow:hidden'
-  ].join(';');
-  const mapEl = document.getElementById('map') || document.body;
-  if (getComputedStyle(mapEl).position === 'static') {
-    mapEl.style.position = 'relative';
-  }
-  mapEl.appendChild(host);
-  return host;
-}
-
-function placeHost(host, point) {
-  const pad = 12;
-  const w = host.offsetWidth || 280;
-  const h = host.offsetHeight || 200;
-  const mapEl = document.getElementById('map');
-  const mw = mapEl?.clientWidth || window.innerWidth;
-  const mh = mapEl?.clientHeight || window.innerHeight;
-  let left = point.x + pad;
-  let top = point.y + pad;
-  if (left + w > mw - 8) left = Math.max(8, point.x - w - pad);
-  if (top + h > mh - 8) top = Math.max(8, point.y - h - pad);
-  host.style.left = `${Math.round(left)}px`;
-  host.style.top = `${Math.round(top)}px`;
-  host.style.display = 'block';
-}
-
-function hideHost(host) {
-  if (!host) return;
-  host.style.display = 'none';
-  host.innerHTML = '';
-}
 
 function ensureOutlineLayers(map) {
   if (!map.getSource(OUTLINE_SOURCE)) {
@@ -87,7 +44,22 @@ function ensureOutlineLayers(map) {
       filter: ['==', ['get', 'role'], 'sel'],
       paint: {
         'fill-color': '#38bdf8',
-        'fill-opacity': 0.12
+        'fill-opacity': 0.18
+      }
+    });
+  }
+  // Viền ngoài đậm hơn để lô đã chọn nổi trên pattern TT16.
+  if (!map.getLayer(OUTLINE_LINE_OUTER)) {
+    map.addLayer({
+      id: OUTLINE_LINE_OUTER,
+      type: 'line',
+      source: OUTLINE_SOURCE,
+      filter: ['==', ['get', 'role'], 'sel'],
+      paint: {
+        'line-color': '#0ea5e9',
+        'line-width': 6,
+        'line-opacity': 0.45,
+        'line-blur': 0.5
       }
     });
   }
@@ -98,9 +70,9 @@ function ensureOutlineLayers(map) {
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
       paint: {
-        'line-color': '#38bdf8',
-        'line-width': 2.5,
-        'line-opacity': 0.95
+        'line-color': '#7dd3fc',
+        'line-width': 3.5,
+        'line-opacity': 1
       }
     });
   }
@@ -112,8 +84,8 @@ function ensureOutlineLayers(map) {
       filter: ['==', ['get', 'role'], 'hover'],
       paint: {
         'line-color': '#f8fafc',
-        'line-width': 1.5,
-        'line-opacity': 0.7
+        'line-width': 2,
+        'line-opacity': 0.85
       }
     });
   }
@@ -141,7 +113,7 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
 }
 
 function removeOutlineLayers(map) {
-  for (const id of [OUTLINE_HOVER, OUTLINE_LINE, OUTLINE_FILL]) {
+  for (const id of [OUTLINE_HOVER, OUTLINE_LINE, OUTLINE_LINE_OUTER, OUTLINE_FILL]) {
     if (map.getLayer(id)) {
       try { map.removeLayer(id); } catch { /* */ }
     }
@@ -178,14 +150,22 @@ export function initLotInteraction(map, opts = {}) {
     return ids.filter((id) => map.getLayer(id));
   };
 
-  const host = ensureHost();
+  injectPanelCss();
   let toolsCleanup = () => {};
   let destroyed = false;
   let lastHoverFeat = null;
+  const store = createSelectionStore({ map, sourceLayer, plans });
+
+  const onPanelClose = () => {
+    toolsCleanup();
+    toolsCleanup = () => {};
+    store.clearAll();
+    hideLotPanel(host);
+    setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
+  };
+  const host = ensureLotPanelHost({ onClose: onPanelClose });
 
   try { ensureOutlineLayers(map); } catch { /* style chưa load — thử lại khi click */ }
-
-  const store = createSelectionStore({ map, sourceLayer, plans });
 
   const pickOpts = {
     plans,
@@ -203,23 +183,23 @@ export function initLotInteraction(map, opts = {}) {
     }
   }
 
-  function renderPopup(mode, point) {
+  function renderPopup(mode) {
     toolsCleanup();
     toolsCleanup = () => {};
+    // Prototype bindLotClick có thể đã phá shell cùng #maplibreLotPopup.
+    repairLotPanelShell(host, { onClose: onPanelClose });
     const lots = store.selectedLots();
     if (!lots.length || mode === 'empty') {
-      hideHost(host);
+      hideLotPanel(host);
       setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
       return;
     }
 
     if (mode === 'multi' || lots.length >= 2) {
       const { html } = multiLotCardHtml(lots, { pickLevel: store.pickLevel });
-      host.innerHTML = html;
-      host.classList.add('land-lot-popup', 'dock-card');
       host.classList.remove('pp-located', 'pp-has-cite', 'pp-has-buildup');
+      setLotPanelHtml(host, html, { onClose: onPanelClose });
       bindCardUi(host);
-      placeHost(host, point || { x: 24, y: 24 });
       setOutlineData(map, {
         selectedFeats: lots.map((l) => l.feat).filter(Boolean),
         hoverFeat: lastHoverFeat
@@ -229,7 +209,7 @@ export function initLotInteraction(map, opts = {}) {
 
     const feat = lots[0].feat;
     const { html } = singleLotCardHtml(feat, plans);
-    host.innerHTML = html;
+    setLotPanelHtml(host, html, { onClose: onPanelClose });
     bindCardUi(host);
     toolsCleanup = attachLotTools(host, {
       feat,
@@ -238,7 +218,6 @@ export function initLotInteraction(map, opts = {}) {
       onBuildup: opts.onBuildup,
       onLocate: opts.onLocate
     }) || (() => {});
-    placeHost(host, point || { x: 24, y: 24 });
     setOutlineData(map, {
       selectedFeats: [feat].filter(Boolean),
       hoverFeat: lastHoverFeat
@@ -259,7 +238,16 @@ export function initLotInteraction(map, opts = {}) {
       e.originalEvent?.stopPropagation?.();
       e.preventDefault?.();
     } catch { /* */ }
-    renderPopup(mode, e.point);
+    renderPopup(mode);
+    // Prototype bindLotClick cùng map có thể vừa mở #maplibreLotPopup — ẩn ngay.
+    try {
+      const proto = document.getElementById('maplibreLotPopup');
+      if (proto) {
+        proto.style.display = 'none';
+        proto.hidden = true;
+        proto.innerHTML = '';
+      }
+    } catch { /* */ }
   };
 
   const onMove = (e) => {
@@ -309,7 +297,7 @@ export function initLotInteraction(map, opts = {}) {
       map.getCanvas().removeEventListener('mouseleave', onLeave);
       toolsCleanup();
       store.clearAll();
-      hideHost(host);
+      hideLotPanel(host);
       removeOutlineLayers(map);
       if (window.__maplibreLots?.api === api) {
         try { delete window.__maplibreLots; } catch { window.__maplibreLots = null; }
@@ -318,7 +306,7 @@ export function initLotInteraction(map, opts = {}) {
     clear() {
       store.clearAll();
       toolsCleanup();
-      hideHost(host);
+      hideLotPanel(host);
       setOutlineData(map, {});
     },
     search(query) {
@@ -333,16 +321,10 @@ export function initLotInteraction(map, opts = {}) {
     },
     layerIds: resolveLayers,
     /** Chọn programatically (smoke / deep-link). */
-    selectFeature(feat, { multi = false, point } = {}) {
+    selectFeature(feat, { multi = false } = {}) {
       const event = multi ? { originalEvent: { shiftKey: true } } : {};
       const mode = store.applyClick(feat, event);
-      const pt = point || (() => {
-        const c = lotCenterLngLat(feat);
-        if (!c) return { x: 40, y: 40 };
-        const p = map.project([c.lng, c.lat]);
-        return { x: p.x, y: p.y };
-      })();
-      renderPopup(mode, pt);
+      renderPopup(mode);
       return mode;
     },
     host,

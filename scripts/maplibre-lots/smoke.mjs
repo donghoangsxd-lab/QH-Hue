@@ -123,19 +123,24 @@ await page.evaluate(() => {
 const attach = await page.evaluate(async () => {
   const map = window.__maplibreProto?.map;
   if (!map) return { ok: false, err: 'no map' };
-  // Gỡ listener prototype cũ nếu có clear — rồi gắn STEP 6.
-  try { window.__maplibreProto.clickApi?.clear?.(); } catch { /* */ }
+  // Ẩn thẻ prototype (#maplibreLotPopup); STEP 6 dùng #maplibreLotsPanel riêng.
+  try {
+    window.__maplibreProto.clickApi?.clear?.();
+    const oldHost = document.getElementById('maplibreLotPopup');
+    if (oldHost) {
+      oldHost.style.display = 'none';
+      oldHost.innerHTML = '';
+      oldHost.setAttribute('hidden', '');
+    }
+  } catch { /* */ }
   const mod = await import('./js/maplibre/lots/index.js');
   const layerIds = window.__maplibreProto.paintInfo?.layerIds
     || map.getStyle().layers.map((l) => l.id).filter((id) => /-(solid|white)$/.test(id) || /-pat-/.test(id));
-  const api = mod.initLotInteraction(map, {
+  mod.initLotInteraction(map, {
     layerIds,
     plans: window.__maplibreProto.plans,
     exposeGlobal: true
   });
-  // Đè click prototype: clear thẻ cũ.
-  document.getElementById('maplibreLotPopup')?.style
-    && (document.getElementById('maplibreLotPopup').style.zIndex = '5100');
   return {
     ok: true,
     layers: layerIds.length,
@@ -161,18 +166,41 @@ await page.mouse.click(cx, cy);
 await page.waitForTimeout(800);
 
 const single = await page.evaluate(() => {
-  const host = document.getElementById('maplibreLotPopup');
-  const visible = host && host.style.display !== 'none' && host.innerHTML.length > 40;
+  // Ẩn mọi thẻ prototype còn sót giữa màn hình.
+  const proto = document.getElementById('maplibreLotPopup');
+  if (proto) { proto.style.display = 'none'; proto.innerHTML = ''; proto.hidden = true; }
+  const host = document.getElementById('maplibreLotsPanel');
+  const wrap = host?.querySelector('.leaflet-popup-content-wrapper');
+  const visible = !!(host && host.classList.contains('is-open')
+    && getComputedStyle(host).display !== 'none');
+  const bg = wrap ? getComputedStyle(wrap).backgroundColor : '';
+  const opaque = (() => {
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)$/.exec(bg || '');
+    if (!m) return !!(bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)');
+    const a = m[4] == null ? 1 : Number(m[4]);
+    return a >= 0.95;
+  })();
+  const rect = host?.getBoundingClientRect?.();
   return {
-    visible: !!visible,
+    visible,
+    opaque,
+    bg,
+    parent: host?.parentElement?.id || host?.parentElement?.className || '',
+    inSlot: host?.parentElement?.id === 'planInfoSlot',
+    hasWrapper: !!wrap,
     hasCard: !!host?.querySelector('.land-popup, .maplibre-lot-card, .lp-metrics'),
     hasCite: !!host?.querySelector('[data-lot-cite], .pp-cite-btn'),
     hasBuildup: !!host?.querySelector('[data-lot-buildup-run], .pp-buildup-btn'),
     selection: window.__maplibreLots?.api?.getSelection?.()?.length || 0,
-    htmlLen: host?.innerHTML?.length || 0
+    htmlLen: host?.querySelector('.leaflet-popup-content')?.innerHTML?.length || 0,
+    box: rect ? { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) } : null,
+    protoVisible: !!(proto && getComputedStyle(proto).display !== 'none' && !proto.hidden)
   };
 });
 console.log('single', JSON.stringify(single));
+if (!single.opaque || !single.hasWrapper || single.protoVisible) {
+  console.error('panel nền chưa đục / thiếu wrapper / prototype còn hiện', single);
+}
 await page.screenshot({ path: path.join(OUT, 'lot-card.png'), fullPage: false });
 
 // Multi-pick: chọn programatically ≥2 lô khác id (tránh xung đột listener prototype cùng host).
@@ -202,13 +230,34 @@ const multi = await page.evaluate(() => {
   if (uniq[0]) api.selectFeature(uniq[0]);
   if (uniq[1]) api.selectFeature(uniq[1], { multi: true });
   if (uniq[2]) api.selectFeature(uniq[2], { multi: true });
-  const host = document.getElementById('maplibreLotPopup');
+  const proto = document.getElementById('maplibreLotPopup');
+  if (proto) { proto.style.display = 'none'; proto.innerHTML = ''; proto.hidden = true; }
+  const host = document.getElementById('maplibreLotsPanel');
+  const wrap = host?.querySelector('.leaflet-popup-content-wrapper');
+  const bg = wrap ? getComputedStyle(wrap).backgroundColor : '';
+  const opaque = (() => {
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)$/.exec(bg || '');
+    if (!m) return !!(bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)');
+    const a = m[4] == null ? 1 : Number(m[4]);
+    return a >= 0.95;
+  })();
+  const rect = host?.getBoundingClientRect?.();
   return {
     candidates: uniq.length,
     selection: api.getSelection()?.length || 0,
     isMulti: !!host?.querySelector('.land-popup-multi, .lp-mix'),
     hasPct: !!host?.querySelector('.lp-mix-pct'),
-    htmlLen: host?.innerHTML?.length || 0
+    opaque,
+    bg,
+    parent: host?.parentElement?.id || '',
+    inSlot: host?.parentElement?.id === 'planInfoSlot',
+    box: rect ? { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) } : null,
+    outlineFeats: map.getSource('maplibre-lots-outline')
+      ? (map.getSource('maplibre-lots-outline')._data?.features?.length
+        || map.getSource('maplibre-lots-outline').serialize?.()?.data?.features?.length
+        || null)
+      : null,
+    htmlLen: host?.querySelector('.leaflet-popup-content')?.innerHTML?.length || 0
   };
 });
 console.log('multi', JSON.stringify(multi));
@@ -232,7 +281,14 @@ const report = {
 };
 fs.writeFileSync(path.join(OUT, 'smoke-report.json'), JSON.stringify(report, null, 2));
 
-const ok = attach.ok && (single.visible || single.selection > 0);
+const ok = attach.ok
+  && single.visible
+  && single.opaque
+  && single.hasWrapper
+  && !single.protoVisible
+  && multi.selection >= 2
+  && multi.isMulti
+  && multi.opaque;
 await browser.close();
 server.close();
 
