@@ -144,10 +144,26 @@ export function revealRows() {
 }
 
 /**
+ * Tooltip chồng lấn QHPK chỉ khi đang ngữ cảnh QHPK (cấp/panel QHPK + lớp đang hiện).
+ * ctx.levelKey / scope: 'QHPK' | 'QHC' | …; ctx.levelId: 'qhpk' | 'qhc10' | …;
+ * ctx.qhpkLayerOn: false thì tắt dù đang cấp QHPK.
+ */
+export function qhpkOverlapTipAllowed(ctx = {}) {
+  const key = String(ctx.levelKey || ctx.scope || '').toUpperCase();
+  const id = String(ctx.levelId || '').toLowerCase();
+  const isQhpk = key === 'QHPK' || id === 'qhpk';
+  if (!isQhpk) return false;
+  if (ctx.qhpkLayerOn === false) return false;
+  return true;
+}
+
+/**
  * Tooltip vùng chồng: chỉ khi điểm nằm trong geom giao đã cache (qhpk-overlaps.json).
  * Không fallback «gần nhất» — ngoài phần giao thì để tooltip đồ án/lô bình thường.
+ * opts / ctx thứ 3: truyền vào qhpkOverlapTipAllowed; thiếu thì chỉ kiểm tra geom (test Node).
  */
-export function revealTip(lng, lat) {
+export function revealTip(lng, lat, ctx) {
+  if (ctx != null && !qhpkOverlapTipAllowed(ctx)) return '';
   if (!pairs.length || !Number.isFinite(lng) || !Number.isFinite(lat)) return '';
   for (let i = 0; i < pairs.length; i += 1) {
     const p = pairs[i];

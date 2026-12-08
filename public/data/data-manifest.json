@@ -2,7 +2,7 @@
   "algo": "sha1",
   "hexLen": 12,
   "note": "Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. Không dùng size+mtime.",
-  "generatedAt": "2026-12-07T15:37:10.613Z",
+  "generatedAt": "2026-12-08T07:15:44.552Z",
   "count": 141,
   "files": {
     "chuyen-nganh/index.json": "0c1998d7d9ee",
@@ -145,6 +145,6 @@
     "qhpk-pilot/qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d.pmtiles": "7914247f66bc",
     "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
     "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
-    "whats-new.json": "cc29202df1fc"
+    "whats-new.json": "3c1edc61960c"
   }
 }
