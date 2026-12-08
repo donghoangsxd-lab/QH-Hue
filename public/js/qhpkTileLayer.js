@@ -8,7 +8,7 @@ import { planMap } from './planMap.js';
 import { cachedLot, ensureCachedLot, parcelsOfScheme, projectLotsDrawn } from './projectFiles.js';
 import { state } from './state.js';
 import { lotMissingStampAttrs } from './landStamp.js';
-import { landParcelStyle, landPatternKey, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, getLotOpacity, LOT_FILL_FULL, lotFrameWeight } from './tt16Symbols.js';
+import { landParcelStyle, landPatternKey, landPatternKeyForScheme, isTransportLand, tt16Detailed, tt16SymbolStyle, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, getLotOpacity, LOT_FILL_FULL, lotFrameWeight } from './tt16Symbols.js';
 // LOT_FILL_FULL: nền trong pattern cũ; nay nền đặc + CSS opacity slider trên .qhpk-tile-fill.
 import { trafficWashOn, washFillOpacity } from './trafficWash.js';
 import { BASEMAP_EVENT, MAP_MAX_ZOOM } from './basemap.js';
@@ -363,7 +363,7 @@ function lotRank(ft) {
   const p = ft.props || {};
   const name = String(p.n || '');
   const layer = String(p.l || '');
-  const key = landPatternKey(layer, name);
+  const key = landPatternKeyForScheme(p.s, layer, name);
   if (p.k === 'I') return 2;
   if (key === 'GT' || isTransportLand(key, layer, name)) return 0;
   return 1;
@@ -402,8 +402,9 @@ function styleOf(ft, detailed) {
   const tone = p.c != null && String(p.c).trim() ? String(p.c).trim() : '';
   const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
   // Ưu tiên khóa TT16 sẵn; không khớp thì landPatternKey; vẫn truyền hex c để ô không ký hiệu (dự trữ/CNC) không xám.
+  const slug = String(p.s || '');
   const known = (layerName && TT16_STYLES[layerName] ? layerName : '')
-    || landPatternKey(layerName, lotName);
+    || landPatternKeyForScheme(slug, layerName, lotName);
   if (stage) {
     if (!qhcLandStageOn(Number(stage[1]))) return null;
     const layer = ['HT', 'QHDD', 'QHDH'][Number(stage[1])];
@@ -412,6 +413,10 @@ function styleOf(ft, detailed) {
     });
   }
   if (known && TT16_STYLES[known]) {
+    // Rú Chá: khóa scheme đã map CX-HC trồng ngập mặn → 1-CV; các đồ án khác giữ layer gốc.
+    if (known === '1-CV' && landPatternKey(layerName, lotName) === 'CX-HC') {
+      return landParcelStyle('1-CV', { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
+    }
     // Truyền tên lớp GIS gốc (không chỉ khóa TT16) để khóa GT/mặt nước và isTransportLand đọc đúng.
     return landParcelStyle(layerName || known, { detailed, phase: p.ph === 'HT' ? 'HT' : 'QH', name: lotName });
   }

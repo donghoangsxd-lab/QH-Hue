@@ -25,7 +25,7 @@ import simplify from '@turf/simplify';
 import { union } from '@turf/union';
 import { featureCollection } from '@turf/helpers';
 import { zxyToTileId, PMTiles } from 'pmtiles';
-import { landPatternKey } from '../public/js/tt16Symbols.js';
+import { landPatternKey, landPatternKeyForScheme } from '../public/js/tt16Symbols.js';
 import { planLevelOf } from '../public/js/generalPlan.js';
 import { landOf, QHC2045 } from '../public/js/qhc2045.js';
 import { parcelsFromCollection } from '../public/js/linkedLots.js';
@@ -438,10 +438,11 @@ function dissolveAt(features, z, lat) {
     const k = p.k === 'I' ? 'I' : 'D';
     const tone = p.c != null && String(p.c).trim() ? String(p.c).trim() : '';
     // Khóa màu: TT16 → hex c (ô không ký hiệu) → tên layer. Luôn giữ c trong props.
-    const color = landPatternKey(l, n) || (tone && /^#|^rgb/i.test(tone) ? tone : '') || l || n || 'none';
+    const slug = String(p.s || '');
+    const color = landPatternKeyForScheme(slug, l, n) || (tone && /^#|^rgb/i.test(tone) ? tone : '') || l || n || 'none';
     const key = `${color}|${ph}|${k}`;
     const props = {
-      i: '', s: String(p.s || ''), l, n, k, ph, g: '0',
+      i: '', s: slug, l, n, k, ph, g: '0',
       ...(tone ? { c: tone } : {})
     };
     quantizeFeature({ type: 'Feature', properties: props, geometry: f.geometry }, step).forEach((part) => {
