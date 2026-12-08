@@ -1,6 +1,6 @@
 # Di chuyển Leaflet → MapLibre GL JS (STEP 0 — inventory & thiết kế)
 
-Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở bước này.** Leaflet giữ production đến hết bước 13. MapLibre GL JS + PMTiles tĩnh dựng sau `?engine=maplibre`. Ngày inventory: 2026-12-08 (worktree từ `origin/main`).
+Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở bước này.** Leaflet giữ production đến hết bước 12; bước 13 mới đổi mặc định sang MapLibre (`?engine=leaflet` để quay lại). MapLibre GL JS + PMTiles tĩnh dựng sau `?engine=maplibre`. Ngày inventory: 2026-12-08 (worktree từ `origin/main`).
 
 Đo đếm tại thời điểm STEP 0 (không đọc nội dung GeoJSON/PMTiles):
 
@@ -23,7 +23,7 @@ Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở b�
 1. **Preview mỗi PR:** mở app local (Wrangler `--local` cổng 8787 hoặc cổng tĩnh đã thống nhất) với `?engine=maplibre` khi bước đó đã có engine; Leaflet PR vẫn preview bình thường. Không gọi production để «cho chắc».
 2. **Ảnh so sánh TT16:** chụp từ app thật, **đóng panel Giới thiệu**, cùng khung nhìn / cùng lô (ưu tiên mẫu đã có trong `scripts/shot-qhpk-*.mjs`). Leaflet vs MapLibre cạnh nhau trong mô tả PR khi đụng hoa văn/lô.
 3. **Soak pan/zoom 5 phút:** không tăng heap đáng kể (cùng tinh thần `scripts/test-tiles-soak.mjs`: heap phút 2→5 ≤ ~20%, stub `/api`). MapLibre bước sau phải có bản soak tương đương.
-4. **CI parity:** các kiểm thử lõi (`test-core-ui.mjs`, gesture/zoom, lot click, TT16 pattern, data-manifest, …) phải xanh trên cả đường Leaflet (mặc định) và đường MapLibre khi feature đã port — tên kiểm thử xem mục 3.
+4. **CI parity:** các kiểm thử lõi phải xanh trên cả hai engine khi đã port (bước 12 so sánh đầy đủ). Leaflet là mặc định đến hết bước 12. Tên kiểm thử xem mục 3.
 5. **Ghi GCS:** mọi Class A (ghi / liệt kê / metadata / copy) cần **owner duyệt trước**. STEP 0 không ghi bucket.
 6. **Song song tối đa 2–3 agent.** Phân thư mục:
    - `public/js/maplibre/` — engine + lớp GL
@@ -41,7 +41,7 @@ Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở b�
 
 | Instance | File | Cách tạo | Ghi chú / đường MapLibre |
 |----------|------|----------|---------------------------|
-| Bản đồ chính | `mapEngine.js` | `L.map('map', …)` | Engine GL chính; `map.remove()` sau in (mục 8–9) |
+| Bản đồ chính | `mapEngine.js` | `L.map('map', …)` | Engine GL chính; `map.remove()` sau in (bước 10; prototype bước 1 cũng gọi sau in A3) |
 | So sánh / chia đôi | `planMap.js` | `L.map('mapPlan', …)` | Đồng bộ tâm/zoom; **`planMap.remove()` khi tắt so sánh** |
 | Định vị ảnh (geo) | `scanGeoref.js` | `L.map('#sgMap', …)` | Bản đồ WGS84 phụ |
 | Định vị ảnh (pixel) | `scanGeoref.js` | `L.map('#sgImg', { crs: L.CRS.Simple, … })` + `L.imageOverlay` | **Có** `latLngToLayerPoint` trên `ScanOverlay._apply` (góc ảnh → điểm layer). `layerPointToLatLng` không dùng trực tiếp; có `project`/`unproject` nội bộ. **Khuyến nghị:** nguồn `image` MapLibre với **4 góc tọa độ địa lý**, hoặc `map.project()` / `unproject()` — bỏ `CRS.Simple` |
@@ -51,65 +51,65 @@ Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở b�
 
 ### 2.2 Bảng file dùng `L.` (app)
 
-Cột **Bước** = bước roadmap port UI (5–11). Rủi ro: T thấp / TB trung bình / C cao.
+Cột **Bước** = số bước lộ trình đã duyệt (mục 12). Prototype khu nhỏ = **1**; dữ liệu = **2–3**; precompute = **4**; UI MapLibre = **5–11**; parity/cắt = **12–14**. Rủi ro: T thấp / TB trung bình / C cao.
 
 | File | MOD | API Leaflet chính | Thay bằng MapLibre / ghi chú | Bước | Rủi ro |
 |------|-----|-------------------|------------------------------|------|--------|
-| `mapEngine.js` | 05/06/08/09/10 | `map`, `layerGroup`, `geoJSON`, `DomEvent`/`DomUtil`, `marker`/`divIcon`/`circleMarker`, `canvas`/`svg`, `polygon`/`polyline`/`circle`, panes | `maplibregl.Map` + sources/layers; marker HTML qua Marker hoặc DOM; buffer = fill/line; đo/popup tách module | 5→9 | C |
-| `planMap.js` | 07 | `map`, `layerGroup`× nhiều, `geoJSON`, `canvas`, `polyline` | Map GL thứ hai + sync move; gỡ khi đóng split | 5,7 | C |
-| `basemap.js` | 05 | `tileLayer`, `GridLayer`, **`maplibreGL` (plugin)** | Nguồn raster/satellite native; Liberty style trực tiếp (bỏ plugin Leaflet) | 5 | TB |
-| `qhpkTileLayer.js` | 07 | `GridLayer.extend`, Canvas2D fill/hatch/stroke, `geoJSON`/`circleMarker`/`tooltip` | PMTiles protocol + fill/line/symbol; hatch TT16 = image/sdf pattern hoặc custom layer; click queryRenderedFeatures | 6 | C |
-| `projectLayer.js` | 07 | `geoJSON`, panes, `featureGroup`, HatchCanvas `Layer` + `latLngToLayerPoint`, `divIcon` | fill/line + filter `bi_thay_the`; outline/glow = line layers; nhãn symbol | 6 | C |
-| `qhc2045Layer.js` | 07 | `geoJSON`, `featureGroup`, `canvas`, `DomEvent`, `latLngToLayerPoint` (hit đường) | vector source + line hit-width; nhãn | 6 | C |
-| `qhctLayer.js` | 07 | `geoJSON`, `DomEvent`, `svg`/`canvas` | PMTiles QHCT + filter | 6 | TB |
-| `qhctPhanLoLayer.js` | 07 | `GridLayer`, `popup` | vector/raster tile riêng z≥16 | 6 | TB |
-| `qh756SddLayer.js` | 07 | `geoJSON`, `Layer`, `latLngToLayerPoint` (nhãn) | GeoJSON/PMTiles + symbol; promoteId | 6 | TB |
-| `qhcRasterLayer.js` | 07 | `TileLayer`/`tileLayer` | `raster` source | 6 | T |
-| `generalPlanUi.js` | 07 | `geoJSON`, `featureGroup` | fill/line | 6 | T |
-| `projectCover.js` | 07 | `geoJSON`, `featureGroup` | fill xanh/đỏ độ phủ | 6 | TB |
-| `projectReview.js` | 07 | `geoJSON`, `circle`/`circleMarker`, `svg` | highlight review | 6 | T |
-| `adjustLayer.js` | 07/11 | `geoJSON`, `TileLayer`, `DomEvent`, `latLngToLayerPoint` | overlay điều chỉnh + scan | 11 | C |
-| `scanGeoref.js` | 07/12 | 2×`map`, `CRS.Simple`, `imageOverlay`, `latLngToLayerPoint`, markers | image source 4 góc **hoặc** `project` | 11 | C |
-| `schemeSddScan.js` | 07 | (qua scanGeoref) | cùng scan | 11 | TB |
-| `localAdjust.js` | 11/12 | `map`, `geoJSON`, `marker` | map phụ GL có trần | 11 | TB |
-| `adjustImport.js` | 11/12 | `geoJSON`, `circleMarker`, `svg`/`canvas` | preview import | 11 | TB |
-| `cadImportUi.js` | 12 | `geoJSON`, `circleMarker`, `featureGroup` | preview DXF đã chuyển WGS84 | 11 | TB |
-| `cadastreLayer.js` | 06/22 | `GridLayer`/PMTiles, `geoJSON`, `svg`, `DomEvent` | vector tile thửa + query | 6 | C |
-| `sketchLayer.js` | 09 | `polygon`/`polyline`/`circle`, `featureGroup`, `DomEvent`, `CRS`, `latLngToLayerPoint` | draw = GeoJSON source động hoặc MapboxDraw-tương đương; snap | 9 | C |
+| `mapEngine.js` | 05/06/08/09/10 | `map`, `layerGroup`, `geoJSON`, `DomEvent`/`DomUtil`, `marker`/`divIcon`/`circleMarker`, `canvas`/`svg`, `polygon`/`polyline`/`circle`, panes | `maplibregl.Map` + sources/layers; marker HTML; buffer mét; đo/popup tách theo bước 6–9 | 5–7,9–11 | C |
+| `planMap.js` | 07 | `map`, `layerGroup`× nhiều, `geoJSON`, `canvas`, `polyline` | Map GL thứ hai + sync; **`remove()` khi đóng** | 5 | C |
+| `basemap.js` | 05 | `tileLayer`, `GridLayer`, **`maplibreGL` (plugin)** | Raster/vệ tinh/địa hình native; Liberty trực tiếp (bỏ plugin) | 1,5 | TB |
+| `qhpkTileLayer.js` | 07 | `GridLayer.extend`, Canvas2D fill/hatch/stroke, `geoJSON`/`circleMarker`/`tooltip` | PMTiles + fill/line/pattern TT16; lọc đồ án; prototype 5–10 đồ án ở bước 1 | 1,5 | C |
+| `projectLayer.js` | 07 | `geoJSON`, panes, `featureGroup`, HatchCanvas + `latLngToLayerPoint`, `divIcon` | fill/line + filter `bi_thay_the` + `fill-sort-key`; outline; nhãn | 5–6 | C |
+| `qhc2045Layer.js` | 07 | `geoJSON`, `featureGroup`, `canvas`, `DomEvent`, `latLngToLayerPoint` | vector + line hit-width; nhãn | 5 | C |
+| `qhctLayer.js` | 07 | `geoJSON`, `DomEvent`, `svg`/`canvas` | PMTiles QHCT + filter đồ án | 5 | TB |
+| `qhctPhanLoLayer.js` | 07 | `GridLayer`, `popup` | Tile phân lô (build bước 3; lớp bước 5) | 3,5 | TB |
+| `qh756SddLayer.js` | 07 | `geoJSON`, `Layer`, `latLngToLayerPoint` | GeoJSON lớn → PMTiles (bước 3); hiển thị bước 5 | 3,5 | TB |
+| `qhcRasterLayer.js` | 07 | `TileLayer`/`tileLayer` | `raster` source (viễn thám/raster QHC) | 5,7 | T |
+| `generalPlanUi.js` | 07 | `geoJSON`, `featureGroup` | fill/line quy hoạch | 5 | T |
+| `projectCover.js` | 07 | `geoJSON`, `featureGroup` | độ phủ / lưới phủ (precompute bước 4) | 4,7 | TB |
+| `projectReview.js` | 07 | `geoJSON`, `circle`/`circleMarker`, `svg` | highlight / thống kê thẩm định | 6 | T |
+| `adjustLayer.js` | 07/11 | `geoJSON`, `TileLayer`, `DomEvent`, `latLngToLayerPoint` | overlay ĐCCB + scan; nguồn `updateData` nhỏ | 5,9 | C |
+| `scanGeoref.js` | 07/12 | 2×`map`, `CRS.Simple`, `imageOverlay`, `latLngToLayerPoint`, markers | **image source 4 góc** hoặc `map.project()` | 9 | C |
+| `schemeSddScan.js` | 07 | (qua scanGeoref) | cùng scan | 9 | TB |
+| `localAdjust.js` | 11/12 | `map`, `geoJSON`, `marker` | map phụ; trần WebGL (bước 10) | 9–10 | TB |
+| `adjustImport.js` | 11/12 | `geoJSON`, `circleMarker`, `svg`/`canvas` | preview import | 9 | TB |
+| `cadImportUi.js` | 12 | `geoJSON`, `circleMarker`, `featureGroup` | preview DXF; CRS trong Worker (107°) | 9 | TB |
+| `cadastreLayer.js` | 06/22 | `GridLayer`/PMTiles, `geoJSON`, `svg`, `DomEvent` | thửa PMTiles (bước 3); tô thửa / query (bước 7) | 3,5,7 | C |
+| `sketchLayer.js` | 09 | `polygon`/`polyline`/`circle`, `featureGroup`, `DomEvent`, `CRS`, `latLngToLayerPoint` | draw + bắt dính; GeoJSON source động | 9 | C |
 | `vertexHandles.js` | 09 | `divIcon`, `marker`, `DomUtil`/`DomEvent` | HTML markers / custom | 9 | TB |
-| `lotShapeEdit.js` / `lotEdit.js` | 11 | `divIcon`, `DomEvent`, `geoJSON` | edit vertices trên GL | 9–11 | C |
-| `bldgDraw.js` | 09/22 | `polygon`/`polyline`, `DomEvent` | draw building | 9 | TB |
+| `lotShapeEdit.js` / `lotEdit.js` | 11 | `divIcon`, `DomEvent`, `geoJSON` | sửa lô trên GL | 9 | C |
+| `bldgDraw.js` | 09/22 | `polygon`/`polyline`, `DomEvent` | vẽ nhà | 9 | TB |
 | `drawAssist.js` | 09 | `point` | helper → `map.project` | 9 | T |
-| `printLayout.js` | 09 | `GridLayer`, `Path` (nhận diện canvas maplibre đã có) | chụp GL `preserveDrawingBuffer` / pixelRatio (mục 9) | 9 | C |
-| `printVector.js` | 09 | `Path`, `LineUtil`, hình học Leaflet | path từ query hoặc raw geom | 9 | TB |
-| `investLayer.js` | 07/23F | `geoJSON`, `marker`/`divIcon`, `canvas` | fill ranh + symbol pin | 8 | TB |
-| `apartmentLayer.js` | 16/23F | `layerGroup`, `divIcon`, `geoJSON` | symbol | 8 | T |
-| `htktMarkers.js` | 23C | `divIcon` | symbol/HTML | 8 | T |
-| `capNuocQhc.js` | 23C | `geoJSON`, `marker` | line/fill/symbol | 8 | T |
-| `chuyenNganh.js` | 07/23 | `geoJSON`, `marker`, `canvas`, `tooltip` | lazy GeoJSON → GL | 8 | TB |
-| `chuongTrinhMap.js` | 07 | `geoJSON` | fill | 8 | T |
-| `urbanAreaLayer.js` / `dvhcClassLayer.js` / `urbanFocus.js` | 23A | `Canvas`/`geoJSON`/`polyline`/`divIcon` | fill + line dash + badge HTML | 7 | TB |
-| `chamDiemMap.js` | 23A | `layerGroup`, `geoJSON`, `DomEvent` | fill theo điểm trên map chính | 7 | T |
-| `wardBalance.js` / `islandFlags.js` | 05 | `geoJSON`/`polyline`/`divIcon` | admin helpers | 7 | T |
-| `hoverTip.js` | 06/10 | `point`, `latLng`, `stamp` | popup/tooltip DOM + `project` | 5 | TB |
-| `mapContext.js` | 10 | `layerGroup`, `marker`, `DomEvent` | menu chuột phải độc lập engine | 5 | T |
-| `zoomWindow.js` / `wheelZoom.js` | 05 | `point`/`latLngBounds`, `DomEvent` | box zoom / notch trên GL | 5 | TB |
-| `viewFlow.js` / `utils.js` / `satLayers.js` / `immIndicators.js` / `lotOver.js` / `view3dPanel.js` / `faqPanel.js` / `streetView.js` / `app.js` | nhiều | rải rác `latLng`/`circle`/`tileLayer`/`layerGroup` | mỏng; gắn adapter | 5–10 | T |
-| `serviceArea` phụ thuộc: `flowAnimation.js` | 08 | `circleMarker`, `canvas` | line-gradient cần `lineMetrics: true` | 8 | TB |
-| `geeTiles.js` / `terrainLayer.js` / `floodSim.js` / `drainageLayer.js` / `basinLayer.js` / `treeLayer.js` / `riskLayer.js` / `popEdits.js` | 16/17 | `GridLayer`, `canvas`, vẽ tay | raster GEE + fill; flood bảng 0,1 m (precompute) | 8–10 | TB |
-| `gbaLayer.js` / `violateLayer.js` / `lotBuildup.js` / `csdProof.js` / `parcelInfra.js` | 22 | `GridLayer`/`geoJSON`/`Layer` | PMTiles dấu chân / vi phạm | 6–8 | TB |
-| `roadNetworkLayer.js` / `customRoads.js` / `osmOpen.js` / `entryFlows.js` / `reviewQueue.js` | 18/11 | `polyline`, `circleMarker`, `geoJSON` | line + edit | 8–11 | TB |
-| `terrainProfile.js` | 09 | `CRS`, markers | profile không cần map CRS Simple | 9 | T |
-| `sketchExport.js` | 09 | `LatLng` | chỉ kiểu tọa độ | 9 | T |
-| `phanTich3d.js` | 09 | *(deck.gl, không `L.` dày)* | `fill-extrusion`; deck chỉ còn `MapboxOverlay` khi cần bóng/.glb | 10 | C |
+| `printLayout.js` | 09 | `GridLayer`, `Path` | pixelRatio cao đến A3 (bước 1 kiểm chứng; đủ A1/A0 bước 10); `remove()` | 1,10 | C |
+| `printVector.js` | 09 | `Path`, `LineUtil`, hình học Leaflet | path từ query / raw geom → PDF | 10 | TB |
+| `investLayer.js` | 07/23F | `geoJSON`, `marker`/`divIcon`, `canvas` | fill ranh + pin; panel F bước 11 | 7,11 | TB |
+| `apartmentLayer.js` | 16/23F | `layerGroup`, `divIcon`, `geoJSON` | symbol điểm | 7,11 | T |
+| `htktMarkers.js` | 23C | `divIcon` | điểm HT + icon | 7 | T |
+| `capNuocQhc.js` | 23C | `geoJSON`, `marker` | tuyến/điểm cấp nước | 7 | T |
+| `chuyenNganh.js` | 07/23 | `geoJSON`, `marker`, `canvas`, `tooltip` | lazy GeoJSON; lọc đồ án bước 5; panel bước 11 | 5,7,11 | TB |
+| `chuongTrinhMap.js` | 07 | `geoJSON` | lớp chương trình / đề án | 11 | T |
+| `urbanAreaLayer.js` / `dvhcClassLayer.js` / `urbanFocus.js` | 23A | `Canvas`/`geoJSON`/`polyline`/`divIcon` | hành chính / đô thị trên trục A | 11 | TB |
+| `chamDiemMap.js` | 23A | `layerGroup`, `geoJSON`, `DomEvent` | tô điểm chấm điểm | 11 | T |
+| `wardBalance.js` / `islandFlags.js` | 05 | `geoJSON`/`polyline`/`divIcon` | ranh / tem hành chính | 5,11 | T |
+| `hoverTip.js` | 06/10 | `point`, `latLng`, `stamp` | tooltip/popup lô | 6 | TB |
+| `mapContext.js` | 10 | `layerGroup`, `marker`, `DomEvent` | menu chuột phải | 6,11 | T |
+| `zoomWindow.js` / `wheelZoom.js` | 05 | `point`/`latLngBounds`, `DomEvent` | box zoom / notch | 5 | TB |
+| `viewFlow.js` / `utils.js` / `satLayers.js` / `immIndicators.js` / `lotOver.js` / `view3dPanel.js` / `faqPanel.js` / `streetView.js` / `app.js` | nhiều | rải rác `latLng`/`circle`/`tileLayer`/`layerGroup` | mỏng; gắn adapter theo bước tương ứng | 5–11 | T |
+| `serviceArea` / `flowAnimation.js` | 08 | `circleMarker`, `canvas` | vùng phục vụ/đẳng thời tính sẵn + Worker; `line-gradient` + `lineMetrics: true` | 4,7 | TB |
+| `geeTiles.js` / `terrainLayer.js` / `floodSim.js` / `drainageLayer.js` / `basinLayer.js` / `treeLayer.js` / `riskLayer.js` / `popEdits.js` | 16/17 | `GridLayer`, `canvas` | địa hình bước 5; ngập/viễn thám/lưới phủ bước 4+7 | 4,5,7 | TB |
+| `gbaLayer.js` / `violateLayer.js` / `lotBuildup.js` / `csdProof.js` / `parcelInfra.js` | 22 | `GridLayer`/`geoJSON`/`Layer` | nhà có chiều cao → PMTiles (bước 3); mật độ/tô bước 6–7 | 3,6–7 | TB |
+| `roadNetworkLayer.js` / `customRoads.js` / `osmOpen.js` / `entryFlows.js` / `reviewQueue.js` | 18/11 | `polyline`, `circleMarker`, `geoJSON` | mạng/điểm; `updateData` nguồn riêng bước 9 | 7,9 | TB |
+| `terrainProfile.js` | 09 | `CRS`, markers | profile công cụ | 9 | T |
+| `sketchExport.js` | 09 | `LatLng` | xuất KML/DXF công cụ | 9–10 | T |
+| `phanTich3d.js` | 09 | *(deck.gl, không `L.` dày)* | `fill-extrusion`; deck chỉ `MapboxOverlay` khi bóng/.glb | 8 | C |
 
 ### 2.3 Scripts có `L.` (không phải runtime app)
 
 | File | Vai trò | Hướng xử lý |
 |------|---------|-------------|
 | `scripts/build-huongthoat.js` | Map Leaflet tạm khi build | Giữ Leaflet hoặc chuyển tooling riêng |
-| `scripts/test-tiles-soak.mjs` | Soak Canvas GridLayer | Bản MapLibre song song sau bước 6 |
-| `scripts/test-qhc-outlines.mjs` / `probe-qhpk-overlap-hover.mjs` / `shot-thua65-giaoduc.mjs` / `test-flow-dots.js` | Kiểm thử / chụp | Đổi sang query GL hoặc giữ Leaflet đến parity |
+| `scripts/test-tiles-soak.mjs` | Soak Canvas GridLayer | Bản MapLibre từ bước 1 (khu nhỏ) và lại ở bước 12 |
+| `scripts/test-qhc-outlines.mjs` / `probe-qhpk-overlap-hover.mjs` / `shot-thua65-giaoduc.mjs` / `test-flow-dots.js` | Kiểm thử / chụp | Đổi sang query GL hoặc giữ Leaflet đến bước 12 |
 
 ### 2.4 Rủi ro inventory (tóm tắt)
 
@@ -126,28 +126,37 @@ Cột **Bước** = bước roadmap port UI (5–11). Rủi ro: T thấp / TB tr
 
 Mỗi mục phải có tên ổn định để CI hoặc checklist PR đánh dấu. Ưu tiên tái sử dụng script hiện có; thêm hậu tố `-maplibre` khi cần chạy hai engine.
 
-| ID | Tiêu chí | Gợi ý kiểm thử |
-|----|----------|----------------|
-| `core-ui` | Panel A–F, droplist, Chú giải/Lớp nền/Lớp môi trường, chuông, Giới thiệu | `scripts/test-core-ui.mjs` |
-| `title-layout` | Tiêu đề / quick search / safe-area | `test-title-layout.mjs` |
-| `map-gesture` | Kéo ≠ click chọn | `test-map-gesture.mjs` |
-| `zoom-window` | `#btnZoomWindow` | `test-zoom-window.mjs` |
-| `ward-glow` / `ward-geom` | Ranh phường, quầng | `test-ward-glow.mjs`, `test-ward-geom.mjs` |
-| `lot-click-project` | Click lô khi đang chọn đồ án (skill lot-click) | checklist + Playwright hẹp |
-| `land-multi-pick` | Shift chọn nhiều lô | `test-land-multi-pick.mjs` |
-| `tt16-pattern` | Hoa văn đúng từ z16; so ảnh | `test-tt16-pattern.mjs`, shot QHPK |
-| `qhpk-toggle-repaint` | Tick đồ án không vẽ đúp / không leak | `test-qhpk-toggle-repaint.mjs` |
-| `tiles-soak-5min` | Pan/zoom 5 phút, heap ổn | `test-tiles-soak.mjs` (+ bản maplibre) |
-| `qhpk-pan-stable` | Pan cùng zoom giữ ô | `test-qhpk-pan-stable.mjs` |
-| `overlap-supersede` | Vùng chồng / ĐCCB ẩn đúng, so sánh bật filter | `test-qhpk-supersede-clip.mjs`, overlap tip |
-| `split-pair` | Đồng tâm / lệch tâm; gỡ planMap | thủ công + smoke |
-| `measure-sketch` | Đo dài/diện tích, phác thảo, clone ranh | smoke MOD-09 |
-| `print-a3` | Xuất A3 đúng khung; A1/A0 stitch | `printLayout` smoke |
-| `heatmap-service-area` | Buffer QCVN + mạng (sau precompute) | `serviceArea` mock |
-| `cad-vn2000` | HUE_3 / HUE_107_45; **không 108°** | unit `cadImport` |
-| `webgl-fallback` | Không WebGL → Leaflet | smoke khởi động |
-| `data-manifest` | Hash LF + `?v=` | `test-data-manifest.mjs` |
-| `engine-flag` | `?engine=maplibre` bật GL; mặc định Leaflet đến bước 13 | smoke |
+| ID | Tiêu chí | Bước chính | Gợi ý kiểm thử |
+|----|----------|------------|----------------|
+| `proto-tt16-pattern` | Pattern TT16 từ z16; dưới đó màu đặc; thiếu ảnh mẫu → màu thay | 1 | `test-tt16-pattern.mjs`, shot QHPK (đóng Giới thiệu) |
+| `proto-print-a3` | In 1 khung pixelRatio cao đến A3 rồi `map.remove()` | 1 | smoke `printLayout` |
+| `proto-lot-click` | Click lô/popup, feature-state, ưu tiên cao nhất | 1 | checklist lot-click |
+| `proto-paint-soak` | Đủ màu &lt;1 s; soak 5 phút không tăng bộ nhớ | 1 | soak khu 5–10 đồ án |
+| `webgl-fallback` | Không WebGL → Leaflet | 1,13 | smoke khởi động |
+| `core-ui` | Panel A–F, droplist, Chú giải/Lớp nền/Lớp môi trường | 11 | `scripts/test-core-ui.mjs` |
+| `title-layout` | Tiêu đề / quick search / safe-area | 11 | `test-title-layout.mjs` |
+| `map-gesture` | Kéo ≠ click chọn | 5 | `test-map-gesture.mjs` |
+| `zoom-window` | `#btnZoomWindow` | 5 | `test-zoom-window.mjs` |
+| `ward-glow` / `ward-geom` | Ranh phường, quầng | 5,11 | `test-ward-glow.mjs`, `test-ward-geom.mjs` |
+| `lot-click-project` | Click lô khi đang chọn đồ án | 6 | skill lot-click + Playwright hẹp |
+| `land-multi-pick` | Shift chọn nhiều lô | 6 | `test-land-multi-pick.mjs` |
+| `tt16-pattern` | Hoa văn đủ lớp (sau prototype) | 5 | `test-tt16-pattern.mjs` |
+| `qhpk-toggle-repaint` | Lọc/tick đồ án không vẽ đúp / không leak | 5 | `test-qhpk-toggle-repaint.mjs` |
+| `tiles-soak-5min` | Pan/zoom 5 phút, heap ổn (toàn thành phố) | 12 | `test-tiles-soak.mjs` (+ maplibre) |
+| `qhpk-pan-stable` | Pan cùng zoom giữ ô | 5,12 | `test-qhpk-pan-stable.mjs` |
+| `overlap-supersede` | `bi_thay_the` / ĐCCB ẩn đúng; so sánh filter | 2,5–6 | `test-qhpk-supersede-clip.mjs` |
+| `split-pair` | Đồng tâm / lệch tâm; `planMap.remove()` | 5 | thủ công + smoke |
+| `lot-stats-copy` | Thống kê %, nút chép, mật độ, định vị, tìm | 6 | smoke thẻ lô |
+| `infra-radius-iso` | Điểm HT, vòng bán kính mét, vùng phục vụ/đẳng thời sẵn | 4,7 | mock + Worker |
+| `line-gradient-metrics` | `line-gradient` với `lineMetrics: true` | 7 | unit/smoke |
+| `measure-sketch` | Đo, phác thảo, sửa lô, vẽ nhà, bắt dính | 9 | smoke MOD-09 |
+| `cad-vn2000` | HUE_3 / HUE_107_45 trong Worker; **không 108°** | 9 | unit `cadImport` |
+| `scan-image-corners` | scanGeoref → image 4 góc / `map.project()` | 9 | smoke định vị ảnh |
+| `print-a3-a0` | A3 một frame; ghép chỉ A1/A0; PDF; `remove()`; trần WebGL | 10 | `printLayout` smoke |
+| `fill-extrusion-3d` | 3D fill-extrusion; deck chỉ overlay bóng/.glb | 8 | smoke 3D |
+| `data-manifest` | Hash LF + `?v=`; CDN; WARN &gt;450 MB | 3 | `test-data-manifest.mjs` |
+| `engine-flag` | `?engine=maplibre` đến hết bước 12; từ bước 13 mặc định MapLibre + `?engine=leaflet` | 12–13 | smoke |
+| `ci-dual-engine` | CI so tính năng hai engine; thử máy cấu hình thấp | 12 | GATE owner |
 
 ---
 
@@ -236,7 +245,7 @@ Thứ tự cố định (dưới → trên). Slot có thể để layer rỗng /
 - **Một frame** trên map kích thước ≈ vùng in, `pixelRatio` cao (~**300/96** ≈ 3,125), không ghép nhiều screenshot DPI thấp cho A3/A2.
 - Tăng / kiểm tra **`maxCanvasSize`** MapLibre và **`MAX_TEXTURE_SIZE`** GPU trước khi render.
 - **Chỉ stitch ô** khi khổ **A1 / A0** (và lớn hơn) vượt trần texture/canvas.
-- Sau in: giải phóng map/WebGL (mục 8).
+- Sau in: giải phóng map/WebGL (mục 8; bước 1 prototype A3 và bước 10 đủ khổ).
 
 ---
 
@@ -265,57 +274,57 @@ Mọi ghi GCS của artifact precompute = cổng duyệt owner.
 
 ---
 
-## 12. Lộ trình 15 bước (0–14), pha A–D
+## 12. Lộ trình 15 bước (0–14), pha A–D (đã duyệt)
 
-### Pha A — Nền tảng & dữ liệu (sóng 1 song song)
+### Pha A — Chuẩn bị
 
 | Bước | Mục tiêu | Output | Acceptance | Cổng duyệt |
 |------|----------|--------|------------|------------|
 | **0** (này) | Inventory + thiết kế | `docs/maplibre-migration.md` + pointer AGENTS/modules | PR chỉ docs; không đổi app | — |
-| **1** | Prototype `?engine=maplibre` (map trống + basemap) | `public/js/maplibre/*` tối thiểu | WebGL ok; fallback Leaflet; preview | **Duyệt prototype sau bước 1** |
-| **2–3** | Pipeline schema + merge PMTiles (`qhc_10000`, `qhpk_2000`, `qhct_500`, ranh) | Script Linux; WARN >450 MB | Manifest hash; không ghi GCS chưa duyệt | **Duyệt dữ liệu trước ghi GCS** |
-| **4** | Precompute (mục 11) | Đồ thị, lưới phủ, flood 0,1 m, ward_stats | Artifact versioned; test unit router | Cùng cổng dữ liệu |
+| **1** | Bản mẫu MapLibre khu nhỏ **5–10 đồ án** sau `?engine=maplibre`: glyph Roboto tiếng Việt, lớp neo, kiểm tra WebGL → fallback Leaflet | `public/js/maplibre/*` prototype + subset PMTiles | Kiểm chứng đủ 4 nghiệp vụ: **(a)** pattern TT16 từ z16, dưới đó màu đặc, thiếu ảnh mẫu dùng màu thay thế; **(b)** in 1 khung pixelRatio cao đến A3 + `map.remove()`; **(c)** click lô/popup, feature-state, ưu tiên cao nhất; **(d)** đủ màu &lt;1 s, soak 5 phút không tăng bộ nhớ | **GATE: owner duyệt bản mẫu** |
 
-**Sóng 1 chạy song song:** bước **1** ‖ **2–3** ‖ **4** (≤3 agent; không đụng file chung).
+### Pha B — Dữ liệu
 
-### Pha B — Port UI (sóng 2)
+| Bước | Mục tiêu | Output | Acceptance | Cổng duyệt |
+|------|----------|--------|------------|------------|
+| **2** | Gộp dữ liệu quy hoạch: chuẩn hóa thuộc tính, tên lớp CAD vào data, `bi_thay_the`, gộp 171+ file → `qhc_10000` / `qhpk_2000` / `qhct_500` / ranh; kiểm tra mã không trùng; sửa quy trình nhập gisHue; **giữ file cũ cho Leaflet** | Script merge Linux + schema | Hash/manifest local; Leaflet vẫn đọc nguồn cũ | (cùng GATE dữ liệu dưới) |
+| **3** | Chuyển lớp lớn khác + CDN: 5 GeoJSON lớn → PMTiles; thửa, phân lô, nhà có chiều cao; glyph lên GCS; `data-manifest.json` + Cloudflare; **WARN &gt;450 MB** | PMTiles versioned + glyph GCS (sau duyệt) | Manifest `max-age` ngắn; immutable theo `?v=` | **GATE: duyệt dữ liệu trên preview trước khi ghi GCS** |
+| **4** | Tính sẵn (mục 11) — **song song với pha C** | Đồ thị walking/vehicle, lưới phủ, flood 0,1 m, ward_stats, cao độ cơ sở | Artifact versioned; router Node + Worker | Cùng GATE dữ liệu trước GCS |
 
-| Bước | Mục tiêu | Output | Acceptance |
-|------|----------|--------|------------|
-| **5** | Shell map: init, basemap, gesture, pane/slot order, context menu | Adapter map chính | `map-gesture`, `zoom-window`, `webgl-fallback` |
-| **6** | Lô quy hoạch + TT16 + overlap/`bi_thay_the` + thửa | Layers GL + query click | `tt16-pattern`, soak, `lot-click-project`, overlap |
-| **7** | Hành chính / đô thị / chấm điểm tô | Fill/line/badge | Đúng ui-spec trục A |
-| **8** | HTKT / HTXH / đầu tư / heatmap precompute | Symbol + buffer + lưới phủ | Parity marker/buffer |
-| **9** | Đo, sketch, in | Draw + print pixelRatio | `measure-sketch`, `print-a3` |
-| **10** | 3D fill-extrusion + môi trường raster | Gỡ deck trừ overlay | Không regress WebGL cap |
-
-**Sóng 2:** làm **bước 5 trước**; rồi **6–10 song song tối đa 3 agent**.
-
-### Pha C — Nhập liệu đặc thù & parity
-
-| Bước | Mục tiêu | Output | Acceptance | Cổng |
-|------|----------|--------|------------|------|
-| **11** | CAD VN-2000, scanGeoref image 4 góc, localAdjust, entry flows | Module maplibre import/scan | `cad-vn2000`; scan không CRS.Simple | — |
-| **12** | Parity đầy đủ checklist mục 3 | Báo cáo CI hai engine | Mọi ID checklist xanh trên maplibre | **Xác nhận parity sau bước 12** |
-
-### Pha D — Cắt Leaflet
+### Pha C — Giao diện MapLibre
 
 | Bước | Mục tiêu | Output | Acceptance |
 |------|----------|--------|------------|
-| **13** | MapLibre mặc định; Leaflet chỉ fallback | Cờ mặc định đổi; docs ui-spec ghi chú engine | Production vẫn an toàn nếu !WebGL |
-| **14** | Gỡ Leaflet khỏi đường chính (giữ fallback tối thiểu nếu cần) | Xóa phụ thuộc nặng; cập nhật modules | Bundle giảm; soak/CI xanh |
+| **5** | Lõi bản đồ: nền, vệ tinh, địa hình, lớp quy hoạch + lọc đồ án + `fill-sort-key`, độ trong suốt, chú giải, `planMap` đồng bộ + `remove` khi đóng, lớp GeoJSON nhỏ cho dữ liệu vừa sửa | Style + sources/layers đầy đủ | `map-gesture`, `split-pair`, `qhpk-toggle-repaint`, chú giải đúng ui-spec |
+| **6** | Tương tác lô: chọn, popup, thống kê %, nút chép, mật độ, định vị, tìm kiếm | Feature-state + thẻ lô | `lot-click-project`, `land-multi-pick`, `lot-stats-copy` |
+| **7** | Hạ tầng & phân tích: điểm HT, vòng bán kính mét, tô thửa, vùng phục vụ/đẳng thời tính sẵn + Worker, `line-gradient` + `lineMetrics`, lưới phủ, ngập, viễn thám | Layers + Worker client | `infra-radius-iso`, `line-gradient-metrics` |
+| **8** | 3D `fill-extrusion`; gỡ deck.gl trừ interleaved khi cần bóng / `.glb` | Module 3D MapLibre | `fill-extrusion-3d`; tôn trọng trần WebGL |
+| **9** | Công cụ: đo, phác thảo, sửa lô, vẽ nhà, nguồn riêng `updateData`, bắt dính; turf/CAD VN-2000 107° trong Worker; `scanGeoref` → image source 4 góc / `map.project()` | `public/js/maplibre/` + `workers/` | `measure-sketch`, `cad-vn2000`, `scan-image-corners` |
+| **10** | In & xuất: pixelRatio cao đến A3, nới `maxCanvasSize`, ghép chỉ A1/A0, PDF, `remove()`, trần số map WebGL | Print pipeline GL | `print-a3-a0` |
+| **11** | Sáu trục A–F và các panel | Wiring facet/panel → lớp GL | `core-ui` (+ hành chính/đầu tư trên đúng trục) |
 
-**11–14 tuần tự** (không song song với nhau).
+### Pha D — Chuyển đổi
+
+| Bước | Mục tiêu | Output | Acceptance | Cổng duyệt |
+|------|----------|--------|------------|------------|
+| **12** | Chạy song song hai engine; CI so tính năng; thử máy cấu hình thấp | Báo cáo parity | Checklist mục 3 xanh trên cả hai đường | **GATE: owner xác nhận đủ tính năng** |
+| **13** | MapLibre mặc định; giữ `?engine=leaflet`; tự về Leaflet khi không có WebGL | Đổi cờ mặc định + ui-spec | `engine-flag`, `webgl-fallback` | — |
+| **14** | Dọn dẹp: gỡ Leaflet, code vẽ thủ công, PMTiles rời, lời gọi GEE/Overpass/OSRM lúc chạy; cập nhật `modules.mdc`, `AGENTS.md`, `ui-spec` | Diff gỡ phụ thuộc | Bundle giảm; CI xanh chỉ MapLibre (+ fallback) | — |
+
+### Song song & cổng
+
+- **Sóng 1:** bước **1** ‖ **2–3** ‖ **4** (tối đa 2–3 agent; không đụng file chung).
+- **Sóng 2:** bước **5 trước**, rồi **6–10 song song tối đa 3 agent** (bước **4 có thể tiếp tục** song song với sóng 2).
+- **11–14 tuần tự.**
+- Leaflet **production đến hết bước 12**; bước **13** mới đổi mặc định.
 
 ```
 Sóng 1:  [1]  [2–3]  [4]
-              ↓ duyệt prototype + dữ liệu
-Sóng 2:  [5] → rồi song song ≤3 trong [6][7][8][9][10]
+              ↓ GATE bản mẫu (1) + GATE dữ liệu preview→GCS (2–4)
+Sóng 2:  [5] → rồi ≤3 agent trong [6][7][8][9][10]  (4 có thể còn chạy)
               ↓
-Tuần tự: [11] → [12] (parity) → [13] → [14]
+Tuần tự: [11] → [12] GATE parity → [13] mặc định MapLibre → [14] dọn
 ```
-
-Leaflet **production đến hết bước 13**; bước 14 mới hạ tầng gỡ.
 
 ---
 
