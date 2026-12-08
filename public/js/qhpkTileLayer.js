@@ -23,6 +23,12 @@ import {
   coarsePointer, clearOverlapPin, hiddenAt, loadQhpkOverlaps,
   onOverlapReveal, overlapSchemeSlugs
 } from './qhpkOverlapIndex.js';
+import {
+  TOGGLE_REPAINT_MS,
+  createToggleRepaintScheduler,
+  diffSchemeSlugs,
+  shouldRepaintForSchemeChange
+} from './qhpkToggleRepaint.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -698,6 +704,55 @@ function listFromKept(kept) {
   return list;
 }
 
+/** Vẽ kept lên canvas ô đã có — clear+draw trong cùng task (không await giữa chừng → không nháy trắng). */
+function paintGroupsOntoTile(el, kept, src, size, dpr, detailed, gaps, flat, mapZ) {
+  const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
+  if (!fill) return;
+  const hatch = el.querySelector?.('.qhpk-tile-hatch') || null;
+  const stroke = [...(el.querySelectorAll?.('canvas') || [])]
+    .find((c) => c !== fill && c !== hatch) || null;
+  const fillCtx = fill.getContext('2d');
+  if (!fillCtx) return;
+  const hatchCtx = hatch ? hatch.getContext('2d') : null;
+  const strokeCtx = stroke ? stroke.getContext('2d') : null;
+  const resetCtx = (ctx, node) => {
+    if (!ctx || !node) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, node.width, node.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resetCtx(fillCtx, fill);
+  resetCtx(hatchCtx, hatch);
+  resetCtx(strokeCtx, stroke);
+  if (src.dz > 0) {
+    [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => {
+      if (!ctx) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, size, size);
+      ctx.clip();
+    });
+  }
+  const list = listFromKept(kept);
+  el._qhpkGroups = kept;
+  el._qhpkFeats = [];
+  kept.forEach((g) => g.feats.forEach((ft) => el._qhpkFeats.push(ft)));
+  if (list.length) {
+    const step = paintSharedList(
+      fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
+    );
+    if (typeof step === 'function') {
+      while (step()) { /* đồng bộ */ }
+    }
+    el.dataset.qhInk = '1';
+  } else {
+    delete el.dataset.qhInk;
+  }
+  if (src.dz > 0) {
+    [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
+  }
+}
+
 /** Tô lại ô đã có _qhpkGroups theo holesFor — không xóa tile / không fetch. */
 function repaintOverlapLayers() {
   const want = overlapSchemeSlugs();
@@ -717,52 +772,101 @@ function repaintOverlapLayers() {
     Object.values(layer._tiles).forEach((rec) => {
       const el = rec && rec.el;
       if (!el || !el._qhpkGroups || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
-      const fill = el.querySelector?.('.qhpk-tile-fill') || el.querySelector?.('canvas');
-      if (!fill) return;
-      const hatch = el.querySelector?.('.qhpk-tile-hatch') || null;
-      const stroke = [...(el.querySelectorAll?.('canvas') || [])]
-        .find((c) => c !== fill && c !== hatch) || null;
-      const fillCtx = fill.getContext('2d');
-      if (!fillCtx) return;
-      const hatchCtx = hatch ? hatch.getContext('2d') : null;
-      const strokeCtx = stroke ? stroke.getContext('2d') : null;
-      const src = el._qhpkSrc;
-      const resetCtx = (ctx, node) => {
-        if (!ctx || !node) return;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, node.width, node.height);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-      resetCtx(fillCtx, fill);
-      resetCtx(hatchCtx, hatch);
-      resetCtx(strokeCtx, stroke);
-      if (src.dz > 0) {
-        [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => {
-          if (!ctx) return;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(0, 0, size, size);
-          ctx.clip();
-        });
-      }
-      const kept = el._qhpkGroups;
-      const list = listFromKept(kept);
-      if (!list.length) {
-        if (src.dz > 0) {
-          [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
-        }
-        return;
-      }
-      const step = paintSharedList(
-        fillCtx, hatchCtx, strokeCtx, list, src, size, detailed, gaps, flat, mapZ, null
-      );
-      if (typeof step === 'function') {
-        while (step()) { /* đồng bộ khi đổi holes lúc hover */ }
-      }
-      if (src.dz > 0) {
-        [fillCtx, hatchCtx, strokeCtx].forEach((ctx) => { if (ctx) ctx.restore(); });
-      }
+      paintGroupsOntoTile(el, el._qhpkGroups, el._qhpkSrc, size, dpr, detailed, gaps, flat, mapZ);
     });
+  });
+}
+
+function schemeBySlug(slug) {
+  const id = String(slug || '');
+  if (!id) return null;
+  return QHPK_TILE_SCHEMES.find((s) => s.slug === id)
+    || QHC_TILE_SCHEMES.find((s) => s.slug === id)
+    || QHCT_TILE_SCHEMES.find((s) => s.slug === id)
+    || null;
+}
+
+/** Chữ ký đồ án đang bật (tick/focus), không lọc bbox — pan không đổi chữ ký này. */
+function visibilitySig() {
+  const keys = [];
+  QHPK_TILE_SCHEMES.forEach((s) => {
+    if (projectLotsDrawn(s.name)) keys.push(readyKey(s));
+  });
+  QHC_TILE_SCHEMES.forEach((s) => {
+    if (s.center) return;
+    if (projectLotsDrawn(s.name)) keys.push(readyKey(s));
+  });
+  QHCT_TILE_SCHEMES.forEach((s) => {
+    if (projectLotsDrawn(s.name)) keys.push(readyKey(s));
+  });
+  try {
+    if (document.getElementById('chk_qhc10')?.checked) {
+      QHC_TILE_SCHEMES.forEach((s) => {
+        if (s.center) keys.push(readyKey(s));
+      });
+    }
+  } catch { /* không có document */ }
+  keys.sort();
+  return keys.join('\n');
+}
+
+function ensureToggleScheduler(layer) {
+  if (layer._qhToggleSched) return layer._qhToggleSched;
+  layer._qhToggleSched = createToggleRepaintScheduler({
+    delay: TOGGLE_REPAINT_MS,
+    repaint: (union) => {
+      layer._qhRedrawTimer = 0;
+      repaintTilesForSlugs(layer, union);
+    }
+  });
+  return layer._qhToggleSched;
+}
+
+/**
+ * Tô lại ô đang hiện giao bbox đồ án vừa tick/bỏ tick.
+ * Bỏ tick: lọc _qhpkGroups sẵn có rồi vẽ đồng bộ — không đụng slot/PMTiles.
+ * Tick thêm: chỉ loadGroups đồ án mới thiếu trên ô (cache hit thì không chiếm slot).
+ */
+function repaintTilesForSlugs(layer, slugs) {
+  if (!layer || !layer._tiles || !slugs?.length) return;
+  const affected = [...new Set(slugs)].map(schemeBySlug).filter(Boolean);
+  if (!affected.length) return;
+  const wantSchemes = layer.options.schemes || [];
+  const wantKeys = new Set(wantSchemes.map((s) => readyKey(s)));
+  const addedKeys = new Set(
+    affected.filter((s) => wantKeys.has(readyKey(s))).map((s) => readyKey(s))
+  );
+  const size = layer.getTileSize().x;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const m = layer._map;
+  const mapZ = m?.getZoom?.() ?? layer._tileZoom ?? 0;
+  const flat = mapZ < QHPK_TILE_DETAIL_Z;
+  const detailed = !flat && tt16Detailed(mapZ);
+  const gaps = !flat && showStampGaps();
+  Object.values(layer._tiles).forEach((rec) => {
+    const el = rec && rec.el;
+    if (!el || !el._qhpkSrc || el.dataset.qhPainted !== '1') return;
+    const src = el._qhpkSrc;
+    if (!affected.some((s) => tileHitsScheme(src.z, src.x, src.y, s))) return;
+    const prev = el._qhpkGroups || [];
+    const kept = prev.filter((g) => g.scheme && wantKeys.has(readyKey(g.scheme)));
+    const have = new Set(kept.map((g) => readyKey(g.scheme)));
+    const toFetch = wantSchemes.filter((s) => (
+      addedKeys.has(readyKey(s))
+      && !have.has(readyKey(s))
+      && tileHitsScheme(src.z, src.x, src.y, s)
+    ));
+    if (!toFetch.length) {
+      paintGroupsOntoTile(el, kept, src, size, dpr, detailed, gaps, flat, mapZ);
+      return;
+    }
+    // Giữ canvas cũ đến khi nhóm mới sẵn sàng rồi clear+draw cùng frame (không nháy trắng).
+    loadGroups(toFetch, src.z, src.x, src.y).then((groups) => {
+      if (!el.isConnected || el.dataset.qhPainted !== '1') return;
+      if (el._qhpkSrc !== src) return;
+      const extra = groups.filter((g) => g.feats && g.feats.length);
+      paintGroupsOntoTile(el, kept.concat(extra), src, size, dpr, detailed, gaps, flat, mapZ);
+    }).catch(() => { /* bỏ qua ô lỗi — pan sau sẽ nạp lại */ });
   });
 }
 
@@ -884,7 +988,9 @@ const QhpkGrid = L.GridLayer.extend({
     };
     loadGroups(schemes, src.z, src.x, src.y).then((groups) => {
       if ((this._paintGen || 0) !== token) { abandon(); return; }
-      const kept = groups.filter((g) => g.feats && g.feats.length);
+      // Tick/ẩn trong lúc fetch: chỉ giữ đồ án còn trong options.schemes hiện tại.
+      const liveKeys = new Set((this.options.schemes || []).map((s) => readyKey(s)));
+      const kept = groups.filter((g) => g.feats && g.feats.length && liveKeys.has(readyKey(g.scheme)));
       const feats = [];
       kept.forEach((g) => g.feats.forEach((ft) => feats.push(ft)));
       wrap._qhpkGroups = kept;
@@ -1384,7 +1490,9 @@ function releaseUnused() {
 }
 
 function cancelSchemeRedraw(layer) {
-  if (!layer || !layer._qhRedrawTimer) return;
+  if (!layer) return;
+  if (layer._qhToggleSched) layer._qhToggleSched.cancel();
+  if (!layer._qhRedrawTimer) return;
   clearTimeout(layer._qhRedrawTimer);
   layer._qhRedrawTimer = 0;
 }
@@ -1406,6 +1514,7 @@ function syncMap(m, schemes) {
     bag.delete(slug);
   }
   const sig = want.map((s) => readyKey(s)).join('\n');
+  const vis = visibilitySig();
   let layer = bag.get(COMPOSITE);
   if (!want.length) {
     if (layer) {
@@ -1431,18 +1540,28 @@ function syncMap(m, schemes) {
       bounds
     });
     layer._schemeSig = sig;
+    layer._visSig = vis;
     layer.addTo(m);
     bag.set(COMPOSITE, layer);
   } else if (layer._schemeSig !== sig) {
-    // Pan / đổi mép đồ án: cập nhật schemes cho ô mới; không _removeAllTiles.
-    // Ô đang hiện giữ nguyên (không bump paintGen, không nháy trắng).
-    cancelSchemeRedraw(layer);
+    // Pan / đổi mép đồ án: cập nhật schemes cho ô mới; không _removeAllTiles / không bump paintGen.
+    // Tick/ẩn đồ án (visibilitySig đổi): debounce tô lại ô đang hiện giao bbox — không nháy trắng, không refetch nếu còn cache.
+    const prevSlugs = (layer.options.schemes || []).map((s) => s.slug);
+    const nextSlugs = want.map((s) => s.slug);
+    const { added, removed } = diffSchemeSlugs(prevSlugs, nextSlugs);
+    const visChanged = layer._visSig !== vis;
     layer.options.schemes = want;
     layer.options.bounds = bounds;
     layer._schemeSig = sig;
+    layer._visSig = vis;
     if (layer._map && typeof layer._update === 'function') {
       try { layer._update(); } catch { /* map gỡ giữa chừng */ }
     }
+    if (shouldRepaintForSchemeChange({ visibilityChanged: visChanged, added, removed })) {
+      ensureToggleScheduler(layer).schedule([...added, ...removed]);
+    }
+  } else {
+    layer._visSig = vis;
   }
   releaseUnused();
 }
