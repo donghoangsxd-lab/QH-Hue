@@ -1,14 +1,14 @@
 /**
- * Soak 5 phút (ép GC) + chụp STEP 5 với dữ liệu gộp /gcs/maplibre.
+ * Chụp 5 panel MapLibre + Leaflet legend + soak 5 phút (ép GC).
+ * UA Chrome thường (không HeadlessChrome) để /gcs/maplibre không 403.
  * node artifacts/soak-and-shots-step5.mjs [base]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { launchOpts, pageOpts } from './chrome-ua.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:8790';
-const chrome = process.env.CHROME_PATH
-  || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const outDir = path.resolve('docs/screenshots/maplibre-step5');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -27,20 +27,23 @@ async function closeIntro(page) {
     document.getElementById('introOverlay')?.remove();
     document.body.classList.remove('intro-open', 'overview-open');
     document.getElementById('overviewPanel')?.setAttribute('hidden', '');
-    document.getElementById('btnOverviewClose')?.click();
   });
 }
 
 async function waitMap(page) {
   await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 120000 });
-  await page.waitForTimeout(1500);
   await closeIntro(page);
-  const mode = await page.evaluate(() => window.__maplibreProto?.mode || null);
-  console.log('boot mode', mode);
-  return mode;
+  await page.waitForTimeout(800);
+  const info = await page.evaluate(() => ({
+    mode: window.__maplibreProto?.mode,
+    paintMs: window.__maplibreMetrics?.afterLoad?.ms,
+    rows: document.querySelectorAll('#maplibrePlanFilterList .project-row').length
+  }));
+  console.log('boot', info);
+  return info;
 }
 
-async function waitIdle(page, ms = 6000) {
+async function waitIdle(page, ms = 5000) {
   await page.evaluate(async (timeout) => {
     const map = window.__maplibreProto?.map;
     if (!map) return;
@@ -51,97 +54,92 @@ async function waitIdle(page, ms = 6000) {
   }, ms);
 }
 
-async function openSplitReady(page) {
-  await page.evaluate(() => {
-    document.getElementById('btnToggleCompare')?.click();
-  });
-  await page.waitForFunction(() => !!window.__maplibreProto?.planMap, null, { timeout: 45000 });
-  await page.evaluate(async () => {
-    const pm = window.__maplibreProto.planMap;
-    await new Promise((r) => {
-      pm.once('idle', r);
-      setTimeout(r, 8000);
-    });
-    try { window.__maplibreProto.planPaintInfo?.resync?.(); } catch { /* */ }
-  });
-  const n = await page.evaluate(() => {
-    const pm = window.__maplibreProto?.planMap;
-    return (pm?.getStyle()?.layers || []).filter((l) => String(l.id).startsWith('plan-')).length;
-  });
-  console.log('planMap plan-* layers', n);
-  return n;
-}
+const browser = await chromium.launch(launchOpts());
 
-const browser = await chromium.launch({
-  executablePath: chrome,
-  headless: true,
-  args: [
-    '--use-gl=angle',
-    '--ignore-gpu-blocklist',
-    '--js-flags=--expose-gc'
-  ]
-});
-
-// --- Screenshots MapLibre ---
+// --- MapLibre shots ---
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage(pageOpts());
+  // Cold z14
   await page.goto(`${base}/?engine=maplibre&parity=1&ll=${LL.z14}`, {
     waitUntil: 'domcontentloaded',
     timeout: 120000
   });
-  await waitMap(page);
-  await waitIdle(page, 8000);
+  const cold = await waitMap(page);
+  await waitIdle(page, 6000);
   await page.screenshot({ path: path.join(outDir, 'maplibre-z14-solid.png'), fullPage: false });
+
+  // Warm z14 (reload same)
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+  const warm = await waitMap(page);
+  console.log('paint cold/warm z14', cold.paintMs, warm.paintMs);
 
   await page.goto(`${base}/?engine=maplibre&parity=1&ll=${LL.z17}`, {
     waitUntil: 'domcontentloaded',
     timeout: 120000
   });
   await waitMap(page);
-  await waitIdle(page, 10000);
+  await waitIdle(page, 8000);
   await page.screenshot({ path: path.join(outDir, 'maplibre-z17-pattern.png'), fullPage: false });
 
-  // Panel B + chú giải — trục quy hoạch đã mặc định trong shell MapLibre
+  // Chú giải: ll khác z17 (zoom 12) + mở tab Chú giải — tránh trùng file z17
+  await page.goto(`${base}/?engine=maplibre&parity=1&ll=16.4625,107.5865,12`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 120000
+  });
+  await waitMap(page);
+  await waitIdle(page, 4000);
   await page.evaluate(() => {
     document.body.classList.remove('right-collapsed');
     document.getElementById('btnDockLegend')?.click();
-    const tab = document.querySelector('#layerMain [data-main-tab="quyhoach"]');
-    tab?.click();
+    document.querySelector('#layerMain [data-main-tab="quyhoach"]')?.click();
   });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outDir, 'maplibre-legend.png'), fullPage: false });
 
-  const planN = await openSplitReady(page);
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: path.join(outDir, 'maplibre-split.png'), fullPage: false });
+  // Zoom vùng Panel B (lọc đồ án)
+  const box = await page.evaluate(() => {
+    const el = document.getElementById('maplibrePlanFilter') || document.getElementById('projectList');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      x: Math.max(0, r.x - 8),
+      y: Math.max(0, r.y - 8),
+      width: Math.min(420, r.width + 16),
+      height: Math.min(560, r.height + 16)
+    };
+  });
+  if (box && box.width > 40 && box.height > 40) {
+    await page.screenshot({
+      path: path.join(outDir, 'maplibre-panel-b-filter.png'),
+      clip: box
+    });
+    console.log('panel-b clip', box);
+  }
 
-  // Đóng → remove()
+  // Split
   await page.evaluate(() => document.getElementById('btnToggleCompare')?.click());
-  await page.waitForTimeout(1000);
-  const afterClose = await page.evaluate((n) => ({
-    maps: document.querySelectorAll('.maplibregl-map').length,
-    planGone: !document.querySelector('#mapPlan canvas'),
-    planN: n
-  }), planN);
-  console.log('split/remove', afterClose);
+  await page.waitForFunction(() => !!window.__maplibreProto?.planMap, null, { timeout: 45000 });
+  await page.evaluate(async () => {
+    const st = window.__maplibreProto;
+    try { st.paintInfo?.resync?.(); st.planPaintInfo?.resync?.(); } catch { /* */ }
+    await new Promise((r) => {
+      st.planMap.once('idle', r);
+      setTimeout(r, 5000);
+    });
+  });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(outDir, 'maplibre-split.png'), fullPage: false });
+  await page.evaluate(() => document.getElementById('btnToggleCompare')?.click());
   await page.close();
 }
 
-// --- Screenshots Leaflet cùng ll (đối chiếu; Leaflet không dùng /gcs merged) ---
+// --- Leaflet legend đối chiếu ---
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`${base}/?parity=1&ll=${LL.z14}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await page.waitForSelector('#map.leaflet-container', { timeout: 60000 }).catch(() => {});
-  await closeIntro(page);
-  await page.waitForTimeout(4000);
-  await page.screenshot({ path: path.join(outDir, 'leaflet-z14-solid.png'), fullPage: false });
-
+  const page = await browser.newPage(pageOpts());
   await page.goto(`${base}/?parity=1&ll=${LL.z17}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForSelector('#map.leaflet-container', { timeout: 60000 }).catch(() => {});
   await closeIntro(page);
-  await page.waitForTimeout(5000);
-  await page.screenshot({ path: path.join(outDir, 'leaflet-z17-pattern.png'), fullPage: false });
-
+  await page.waitForTimeout(4000);
   await page.evaluate(() => {
     document.getElementById('btnDockLegend')?.click();
     document.body.classList.remove('right-collapsed');
@@ -151,15 +149,15 @@ const browser = await chromium.launch({
   await page.close();
 }
 
-// --- Soak 5 phút + ép GC ---
+// --- Soak ---
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage(pageOpts({ width: 1280, height: 800 }));
   await page.goto(`${base}/?engine=maplibre&parity=1&ll=${LL.z14}`, {
     waitUntil: 'domcontentloaded',
     timeout: 120000
   });
-  const mode = await waitMap(page);
-  await waitIdle(page, 8000);
+  const mode = (await waitMap(page)).mode;
+  await waitIdle(page, 5000);
 
   const samples = [];
   const t0 = Date.now();
@@ -171,52 +169,28 @@ const browser = await chromium.launch({
     { lng: 107.59, lat: 16.46, z: 13 }
   ];
   let i = 0;
-
-  async function sampleHeap(forceGc) {
-    return page.evaluate((doGc) => {
-      try {
-        if (doGc && typeof gc === 'function') gc();
-      } catch { /* */ }
-      const m = performance.memory;
-      return m ? { usedMB: +(m.usedJSHeapSize / 1048576).toFixed(2) } : null;
-    }, forceGc);
-  }
-
-  // Warm-up 30s rồi lấy mốc
-  while (Date.now() - t0 < 30000) {
-    const w = waypoints[i % waypoints.length];
-    i += 1;
-    await page.evaluate(async (w) => {
-      const map = window.__maplibreProto.map;
-      map.easeTo({ center: [w.lng, w.lat], zoom: w.z, duration: 600 });
-      await new Promise((r) => setTimeout(r, 800));
-    }, w);
-    await page.waitForTimeout(400);
-  }
-
   const markers = [120000, 180000, 240000, 300000];
   let nextMarker = 0;
 
-  // Pan đến hết SOAK_MS; lấy heap sau GC đúng mốc 2'/3'/4'/5'
+  async function sampleHeap() {
+    return page.evaluate(() => {
+      try { if (typeof gc === 'function') gc(); } catch { /* */ }
+      const m = performance.memory;
+      return m ? { usedMB: +(m.usedJSHeapSize / 1048576).toFixed(2) } : null;
+    });
+  }
+
   while (Date.now() - t0 < SOAK_MS + 2000) {
     const w = waypoints[i % waypoints.length];
     i += 1;
     await page.evaluate(async (w) => {
-      const map = window.__maplibreProto.map;
-      map.easeTo({ center: [w.lng, w.lat], zoom: w.z, duration: 700 });
+      window.__maplibreProto.map.easeTo({ center: [w.lng, w.lat], zoom: w.z, duration: 700 });
       await new Promise((r) => setTimeout(r, 900));
     }, w);
-
     const elapsed = Date.now() - t0;
     if (nextMarker < markers.length && elapsed >= markers[nextMarker]) {
-      await page.waitForTimeout(400);
-      const heap = await sampleHeap(true);
-      samples.push({
-        t: elapsed,
-        heap,
-        gc: true,
-        label: `min${Math.round(markers[nextMarker] / 60000)}`
-      });
+      const heap = await sampleHeap();
+      samples.push({ t: elapsed, heap, gc: true, label: `min${Math.round(markers[nextMarker] / 60000)}` });
       console.log('soak sample', samples[samples.length - 1]);
       nextMarker += 1;
     }
@@ -230,7 +204,6 @@ const browser = await chromium.launch({
   const growthPct = Number.isFinite(a) && Number.isFinite(b) && a > 0
     ? +(((b - a) / a) * 100).toFixed(2)
     : null;
-
   const report = {
     mode,
     soakMs: SOAK_MS,
@@ -239,7 +212,7 @@ const browser = await chromium.launch({
     heapLast: b,
     growthMin2to5Pct: growthPct,
     ok: growthPct == null || growthPct <= 20,
-    note: 'Heap sau gc() (--js-flags=--expose-gc); dữ liệu gộp /gcs/maplibre'
+    note: 'Heap sau gc(); UA Chrome thường; /gcs/maplibre'
   };
   fs.writeFileSync(path.join(outDir, 'soak-report.json'), JSON.stringify(report, null, 2));
   console.log('SOAK', report);

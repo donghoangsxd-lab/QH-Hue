@@ -202,9 +202,22 @@ export async function tryBootMapLibre() {
     }))]
     : resolved.plans;
 
-  const paintInfo = addPlanningLayers(map, plans);
+  // deferSync + chỉ QHPK lúc load: màu loai_dat expr; ít Range hơn; sync pattern sau đo.
+  const paintInfo = addPlanningLayers(map, plans, {
+    deferSync: true,
+    initialVisible: (plan) => {
+      if (resolved.mode !== 'merged') return true;
+      // Chỉ QHPK lúc boot (ranh/QHC/QHCT gắn khi bật cấp) — giảm Range + header PMTiles.
+      return plan.level === 'qhpk';
+    }
+  });
   map.resize();
-  const loadPaint = await measurePaint(map, 'after-load');
+  const loadPaint = await measurePaint(map, 'after-load', {
+    sourceIds: resolved.mode === 'merged' ? ['plan-qhpk_2000'] : plans.slice(0, 1).map((p) => `plan-${p.slug}`)
+  });
+  window.__maplibreMetrics = { afterLoad: loadPaint };
+  // Pattern/TT16 ảnh sau khi đã có màu đặc
+  paintInfo.enableSync?.();
   const clickApi = bindLotClick(map, plans);
 
   closeIntroIfOpen();
@@ -220,8 +233,9 @@ export async function tryBootMapLibre() {
 
   mountToolbar(map, maplibregl, Protocol, resolved.mode);
   const gaps = [...PROTO_GAPS, ...resolved.gaps];
+  const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
   showEngineNotice(
-    `MapLibre STEP 5 · ${resolved.mode} · ${plans.length} nguồn · màu sau load ${loadPaint.ms} ms`
+    `MapLibre STEP 5 · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
   );
 
   protoState = {

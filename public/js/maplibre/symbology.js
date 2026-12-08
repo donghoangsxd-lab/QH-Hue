@@ -26,6 +26,22 @@ export function lotFillOpacity() {
 }
 
 /**
+ * Màu tô theo `loai_dat`/`l` ngay từ tile (không chờ setFeatureState).
+ * feature-state.fill vẫn ghi đè khi đã sync (pattern/ink).
+ */
+let _loaiDatColorExpr = null;
+export function loaiDatColorExpr() {
+  if (_loaiDatColorExpr) return _loaiDatColorExpr;
+  const match = ['match', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']];
+  for (const [key, style] of Object.entries(TT16_STYLES)) {
+    if (style?.color) match.push(key, style.color);
+  }
+  match.push(FALLBACK);
+  _loaiDatColorExpr = ['coalesce', ['feature-state', 'fill'], match];
+  return _loaiDatColorExpr;
+}
+
+/**
  * Cùng logic khóa với qhpkTileLayer.styleOf (known).
  * @returns {string} khóa TT16 hoặc ''
  */

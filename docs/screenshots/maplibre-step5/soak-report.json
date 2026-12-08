@@ -3,41 +3,41 @@
   "soakMs": 300000,
   "samples": [
     {
-      "t": 120891,
+      "t": 134498,
       "heap": {
-        "usedMB": 25.32
+        "usedMB": 60.57
       },
       "gc": true,
       "label": "min2"
     },
     {
-      "t": 180958,
+      "t": 199848,
       "heap": {
-        "usedMB": 24.71
+        "usedMB": 56.43
       },
       "gc": true,
       "label": "min3"
     },
     {
-      "t": 241503,
+      "t": 259296,
       "heap": {
-        "usedMB": 23.22
+        "usedMB": 56.19
       },
       "gc": true,
       "label": "min4"
     },
     {
-      "t": 301863,
+      "t": 317744,
       "heap": {
-        "usedMB": 22.53
+        "usedMB": 56.2
       },
       "gc": true,
       "label": "min5"
     }
   ],
-  "heapAround2min": 25.32,
-  "heapLast": 22.53,
-  "growthMin2to5Pct": -11.02,
+  "heapAround2min": 60.57,
+  "heapLast": 56.2,
+  "growthMin2to5Pct": -7.21,
   "ok": true,
-  "note": "Heap sau gc() (--js-flags=--expose-gc); dữ liệu gộp /gcs/maplibre"
+  "note": "Heap sau gc(); UA Chrome thường; /gcs/maplibre"
 }

@@ -9,6 +9,7 @@ import {
   symbologyStatsReport,
   viewportSymbologyStats,
   lotFillOpacity,
+  loaiDatColorExpr,
   clearSymbologyCache
 } from './symbology.js';
 
@@ -22,8 +23,10 @@ const mapBindings = new WeakMap(); // map → { onSource, onIdle, timer, localId
 
 /** Ẩn phần bi_thay_the (so sánh trước/sau: bật hide=false). */
 let hideSuperseded = true;
-/** slug/key → visible */
+/** slug/key nguồn gộp (qhc_10000…) → visible */
 const planVisibility = new Map();
+/** ma_do_an / slug đồ án → visible (mặc định true) */
+const schemeVisibility = new Map();
 
 function sourceId(slug) {
   return `plan-${slug}`;
@@ -59,16 +62,48 @@ function sortKeyExpr(scaleBase) {
   ];
 }
 
+function allowedSchemeSlugs() {
+  const allowed = [];
+  let anyOff = false;
+  for (const [slug, on] of schemeVisibility) {
+    if (on === false) anyOff = true;
+    else allowed.push(slug);
+  }
+  if (!schemeVisibility.size || !anyOff) return null; // chưa lọc từng đồ án
+  return allowed;
+}
+
 function baseFilter() {
-  if (!hideSuperseded) return null;
-  // Tile STEP 1 không có attr → coalesce false; tile STEP 2+ ẩn bi_thay_the=true.
-  return ['!=', ['to-boolean', ['coalesce', ['get', 'bi_thay_the'], false]], true];
+  const parts = [];
+  if (hideSuperseded) {
+    // Tile STEP 1 không có attr → coalesce false; tile STEP 2+ ẩn bi_thay_the=true.
+    parts.push(['!=', ['to-boolean', ['coalesce', ['get', 'bi_thay_the'], false]], true]);
+  }
+  const allowed = allowedSchemeSlugs();
+  if (allowed) {
+    if (!allowed.length) {
+      parts.push(['==', ['get', 'ma_do_an'], '__none__']);
+    } else {
+      parts.push([
+        'in',
+        ['coalesce', ['get', 'ma_do_an'], ['get', 's'], ''],
+        ['literal', allowed]
+      ]);
+    }
+  }
+  if (!parts.length) return null;
+  if (parts.length === 1) return parts[0];
+  return ['all', ...parts];
 }
 
 function applyFilter(map, layerId) {
   if (!map.getLayer(layerId)) return;
   const f = baseFilter();
   map.setFilter(layerId, f);
+}
+
+function applyAllFilters(map, localIds) {
+  for (const id of localIds) applyFilter(map, id);
 }
 
 function pmtilesUrl(plan) {
@@ -78,7 +113,7 @@ function pmtilesUrl(plan) {
   return `pmtiles://${withDataVersion(abs)}`;
 }
 
-const FS_FILL = ['coalesce', ['feature-state', 'fill'], '#94a3b8'];
+const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
@@ -110,11 +145,20 @@ function setLayersVisibility(map, slug, visible) {
  */
 export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const isClone = !!opts.clone;
-  const { registered, missing } = registerTt16Images(map);
+  // Ảnh pattern TT16 nặng — trì hoãn khi deferSync (màu đặc loai_dat đủ cho first paint).
+  let { registered, missing } = opts.deferSync
+    ? { registered: new Set(), missing: [] }
+    : registerTt16Images(map);
   const localIds = [];
   if (!isClone && !opts.append) PLANNING_LAYER_IDS.length = 0;
 
   const ordered = [...plans].sort((a, b) => (a.scaleBase || 0) - (b.scaleBase || 0));
+  // Ẩn nguồn trước khi addLayer — tránh fetch tile rồi mới set visibility.
+  if (typeof opts.initialVisible === 'function') {
+    for (const plan of ordered) {
+      if (!opts.initialVisible(plan)) planVisibility.set(plan.slug, false);
+    }
+  }
   const counted = new Set();
   let lastReport = null;
   const imageSet = registered;
@@ -165,8 +209,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   };
 
   let destroyed = false;
+  let syncEnabled = !opts.deferSync;
   const runSync = () => {
-    if (destroyed) return;
+    if (destroyed || !syncEnabled) return;
     // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
     for (const plan of ordered) {
       if (plan.kind === 'boundary') continue;
@@ -208,10 +253,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     }
   };
 
-  for (const plan of ordered) {
+  function ensurePlanMounted(plan) {
     const sid = sourceId(plan.slug);
     const ids = layerIds(plan.slug);
-    if (map.getSource(sid)) continue;
+    if (map.getSource(sid)) {
+      setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
+      return;
+    }
 
     const promoteId = plan.promoteId || (plan.merged ? 'id' : 'i');
     const sourceLayer = plan.sourceLayer || QHPK_TILE_LAYER;
@@ -250,7 +298,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         }
       }, before);
       trackId(ids.ranh);
-      continue;
+      return;
     }
 
     const solid = {
@@ -341,6 +389,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (!isPlanOn(plan.slug)) setLayersVisibility(map, plan.slug, false);
   }
 
+  for (const plan of ordered) {
+    // Lazy: chưa bật thì chưa addSource (tránh Range header QHC/QHCT lúc boot).
+    if (!isPlanOn(plan.slug)) continue;
+    ensurePlanMounted(plan);
+  }
+
   let syncTimer = 0;
   const scheduleSync = () => {
     if (destroyed || syncTimer) return;
@@ -360,7 +414,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   map.on('sourcedata', onSource);
   map.on('idle', onIdle);
   mapBindings.set(map, { onSource, onIdle, getTimer: () => syncTimer });
-  queueMicrotask(runSync);
+  if (syncEnabled) queueMicrotask(runSync);
 
   const api = {
     registered: [...registered],
@@ -369,6 +423,19 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     layerIds: [...localIds],
     plans: ordered,
     getSymbologyReport: () => lastReport,
+    enableSync() {
+      if (!registered.size) {
+        const again = registerTt16Images(map);
+        registered = again.registered;
+        missing = again.missing;
+        for (const k of registered) imageSet.add(k);
+        api.registered = [...registered];
+        api.missingPatterns = missing;
+        api.imageIds = [...registered].map(imageIdForKey);
+      }
+      syncEnabled = true;
+      scheduleSync();
+    },
     resync: runSync,
     setOpacity(op) {
       for (const id of localIds) {
@@ -381,17 +448,34 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     },
     setPlanVisible(slug, visible) {
       planVisibility.set(slug, !!visible);
+      if (visible) {
+        const plan = ordered.find((p) => p.slug === slug);
+        if (plan) ensurePlanMounted(plan);
+      }
       setLayersVisibility(map, slug, !!visible);
-      // Đồng bộ visibility trên mọi map đã gắn (chính + planMap)
       runSync();
     },
     setHideSuperseded(hide) {
       hideSuperseded = !!hide;
-      for (const id of localIds) applyFilter(map, id);
+      applyAllFilters(map, localIds);
       runSync();
     },
     getHideSuperseded: () => hideSuperseded,
     isPlanVisible: isPlanOn,
+    isSchemeVisible(slug) {
+      if (!schemeVisibility.has(slug)) return true;
+      return schemeVisibility.get(slug) !== false;
+    },
+    setSchemeVisible(slug, visible) {
+      schemeVisibility.set(slug, !!visible);
+      applyAllFilters(map, localIds);
+      runSync();
+    },
+    setSchemesVisible(slugs, visible) {
+      for (const s of slugs || []) schemeVisibility.set(s, !!visible);
+      applyAllFilters(map, localIds);
+      runSync();
+    },
     cloneTo(otherMap) {
       return addPlanningLayers(otherMap, ordered, { clone: true });
     },

@@ -1,0 +1,22 @@
+{
+  "beforeMs": {
+    "z14": 6005,
+    "z17": 3360,
+    "note": "Badge STEP 5 trước tối ưu (idle cả basemap + 4 nguồn + sync feature-state)"
+  },
+  "after": {
+    "coldMs": 1431,
+    "warmMs": 1056,
+    "sourcesAtBoot": ["plan-qhpk_2000"],
+    "rangeApprox": 15,
+    "optimizations": [
+      "fill-color theo loai_dat (match expr) — không chờ setFeatureState",
+      "chỉ mount nguồn QHPK lúc boot (lazy QHC/QHCT/ranh)",
+      "defer registerTt16Images đến sau first paint",
+      "measurePaint theo isSourceLoaded(plan-qhpk_2000) thay vì idle toàn map"
+    ]
+  },
+  "targetMs": 1000,
+  "metTarget": false,
+  "tippecanoe": "Xem backlog B15: --drop-densest-as-needed / --maximum-tile-bytes cho z≤14 trên qhpk_2000; QHCT minzoom 15"
+}

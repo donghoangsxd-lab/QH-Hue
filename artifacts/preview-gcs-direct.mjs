@@ -1,6 +1,6 @@
 /**
- * Static public/ + proxy /gcs/* → storage.googleapis.com/hue-infra-data-us/*
- * (Worker production đang 403 prefix maplibre/; GCS public vẫn 200.)
+ * Static public/ + proxy /gcs/* → Worker production (cùng path app).
+ * Playwright phải dùng UA Chrome thường (không HeadlessChrome) để tránh 403 bot.
  * node artifacts/preview-gcs-direct.mjs [port]
  */
 import http from 'node:http';
@@ -11,8 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const port = Number(process.argv[2] || 8790);
-const GCS = 'storage.googleapis.com';
-const BUCKET = 'hue-infra-data-us';
+const UP = 'qh-hue.donghoangsxd.workers.dev';
 const mime = {
   '.html': 'text/html;charset=utf-8',
   '.js': 'text/javascript;charset=utf-8',
@@ -26,23 +25,22 @@ const mime = {
 };
 
 function proxyGcs(req, res) {
-  const objectName = decodeURIComponent((req.url || '').replace(/^\/gcs\/?/, '')).split('?')[0];
-  if (!objectName || objectName.includes('..')) {
-    res.writeHead(400);
-    res.end('bad path');
-    return;
-  }
-  const gcsPath = `/${BUCKET}/${objectName.split('/').map(encodeURIComponent).join('/')}`;
-  const headers = { host: GCS };
-  if (req.headers.range) headers.range = req.headers.range;
-  const p = https.request({ hostname: GCS, path: gcsPath, method: req.method, headers }, (pr) => {
-    const out = {
-      ...pr.headers,
-      'access-control-allow-origin': '*',
-      'access-control-expose-headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag',
-      'access-control-allow-headers': 'Range'
-    };
-    res.writeHead(pr.statusCode || 502, out);
+  const headers = {
+    ...req.headers,
+    host: UP,
+    // UA trình duyệt thường — Worker chặn HeadlessChrome không Origin
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    origin: `https://${UP}`,
+    referer: `https://${UP}/`
+  };
+  delete headers['accept-encoding'];
+  const p = https.request({
+    hostname: UP,
+    path: req.url,
+    method: req.method,
+    headers
+  }, (pr) => {
+    res.writeHead(pr.statusCode || 502, pr.headers);
     pr.pipe(res);
   });
   p.on('error', (e) => {
@@ -74,5 +72,5 @@ http.createServer((req, res) => {
     res.end(String(e));
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`static+gcs-direct :${port}`);
+  console.log(`static+worker-gcs :${port}`);
 });

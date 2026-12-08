@@ -16,9 +16,36 @@ export function waitIdle(map, timeoutMs = 15000) {
   });
 }
 
-export async function measurePaint(map, label) {
+export async function measurePaint(map, label, opts = {}) {
   const t0 = performance.now();
-  const ok = await waitIdle(map);
+  const sourceIds = opts.sourceIds || null;
+  let ok = true;
+  if (sourceIds?.length) {
+    // Đo đến khi nguồn quy hoạch load (màu loai_dat) — không chờ hết tile vệ tinh idle.
+    ok = await new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => {
+        if (done) return;
+        done = true;
+        map.off('sourcedata', onSrc);
+        resolve(v);
+      };
+      const ready = () => sourceIds.every((id) => {
+        try { return !!map.getSource(id) && map.isSourceLoaded(id); } catch { return false; }
+      });
+      const onSrc = (e) => {
+        if (!e.isSourceLoaded) return;
+        if (ready()) {
+          requestAnimationFrame(() => finish(true));
+        }
+      };
+      map.on('sourcedata', onSrc);
+      if (ready()) requestAnimationFrame(() => finish(true));
+      setTimeout(() => finish(ready()), opts.timeoutMs || 12000);
+    });
+  } else {
+    ok = await waitIdle(map);
+  }
   const ms = performance.now() - t0;
   const row = { label, ms: Math.round(ms), ok, ts: new Date().toISOString() };
   console.info('[maplibre-metrics]', row);

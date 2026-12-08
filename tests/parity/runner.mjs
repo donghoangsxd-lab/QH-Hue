@@ -54,7 +54,11 @@ function printTable(report) {
 }
 
 async function runEngine(browser, base, engine, ids, { requireEngine }) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    // Worker /gcs chặn HeadlessChrome khi thiếu Origin/Referer cùng host
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  });
   try {
     const url = await gotoApp(page, base, engine);
     await closeIntro(page);

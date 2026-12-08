@@ -2,7 +2,7 @@
   "algo": "sha1",
   "hexLen": 12,
   "note": "Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. maplibre/* trên GCS (EXTERNAL_GCS_FILES). Không dùng size+mtime.",
-  "generatedAt": "2026-12-08T16:13:30.747Z",
+  "generatedAt": "2026-12-08T16:58:04.583Z",
   "count": 180,
   "files": {
     "cad-layer-names.json": "62af0d506665",
