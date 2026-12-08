@@ -21,9 +21,11 @@ const { vn2000ToWgs84 } = await import('../public/js/cadImport.js');
 const { clipSchemeLots, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const { outerOutline } = await import('../public/js/schemeOutlineSanitize.js');
 const { CANBO_UNITS } = await import('../public/js/canBoUnits.js');
+const { buildProjectEntry, upsertProjectsCatalog } = await import('./upsert-project-catalog.mjs');
 
 /** Tên dự phòng khi ranh thiếu tendoan (khớp bbox / tên đã có trên GCS nếu có). */
 const NAME_FALLBACK = {
+  20638: 'QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền',
   20645: 'QHCT Khu đô thị mới An Cựu',
   20701: 'QHCT Khu du lịch sinh thái Bãi Chuối',
   20720: 'QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền',
@@ -34,6 +36,7 @@ const NAME_FALLBACK = {
 
 /** Slug đã có trên GCS/repo — cập nhật, không nhân đôi. */
 const SLUG_BY_MAPID = {
+  20638: 'qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f',
   20645: 'qhct-khu-do-thi-moi-an-cuu-ed8ebfb2',
   20701: 'qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e'
 };
@@ -136,6 +139,36 @@ function isSddQhBang(name) {
 function isRanhABang(name) {
   const t = strip(name);
   return /ranh[\s_-]*gioi[\s_-]*quy[\s_-]*hoach[\s_-]*a/.test(t) && !/ranh[\s_-]*gioi[\s_-]*quy[\s_-]*hoach[\s_-]*l/.test(t);
+}
+
+function isRanhLBang(name) {
+  return /ranh[\s_-]*gioi[\s_-]*quy[\s_-]*hoach[\s_-]*l/.test(strip(name));
+}
+
+/** Ranh polygon không hậu tố A/L (vd. qh_bs1_ranhgioiquyhoach.json). */
+function isRanhPlainBang(name) {
+  const t = strip(name);
+  if (!/ranh[\s_-]*gioi[\s_-]*quy[\s_-]*hoach/.test(t)) return false;
+  if (isRanhABang(t) || isRanhLBang(t)) return false;
+  if (/dinh[\s_-]*vi/.test(t)) return false;
+  return true;
+}
+
+function pickRanhFile(files, dir) {
+  const ranked = [
+    ...files.filter(isRanhABang),
+    ...files.filter(isRanhPlainBang),
+    ...files.filter(isRanhLBang)
+  ];
+  const withRows = ranked.find((f) => {
+    try {
+      const doc = readJson(path.join(dir, f));
+      return Array.isArray(doc.rows) && doc.rows.length > 0;
+    } catch {
+      return false;
+    }
+  });
+  return withRows || ranked[0] || null;
 }
 
 function isCocauBang(name) {
@@ -241,7 +274,7 @@ function featuresFrom(rows) {
       parsed = mapParsed(parsed, (p) => [round6(p[0]), round6(p[1])]);
     }
     const geometry = toGeometry(parsed);
-    if (!geometry || !/Polygon/.test(geometry.type)) {
+    if (!geometry || !/(Polygon|LineString)/.test(geometry.type)) {
       invalid += 1;
       return;
     }
@@ -369,8 +402,30 @@ function titleCaseVi(s) {
   return t;
 }
 
+function schemeNameFromCatalog(mapid) {
+  const files = [
+    path.join(repo, 'public', 'data', 'chuyen-nganh', 'schemes.json'),
+    path.join(repo, '..', 'QH-Hue', 'public', 'data', 'chuyen-nganh', 'schemes.json')
+  ];
+  for (const file of files) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      const schemes = readJson(file);
+      const hit = (schemes.schemes || []).find((row) => Number(row.mapid) === Number(mapid));
+      if (hit && hit.name) {
+        const n = String(hit.name).replace(/\s+/g, ' ').trim();
+        if (/^\s*QHPK\b/i.test(n) && Number(mapid) === 20638) {
+          return n.replace(/^\s*QHPK\b/i, 'QHCT');
+        }
+        return n;
+      }
+    } catch { /* thử file sau */ }
+  }
+  return '';
+}
+
 function schemeNameOf(rawName, mapid, diadiem = '') {
-  const fallback = NAME_FALLBACK[mapid] || '';
+  const fallback = NAME_FALLBACK[mapid] || schemeNameFromCatalog(mapid) || '';
   let src = String(rawName || '').replace(/\s+/g, ' ').trim();
   if (!src || /^quy hoạch chi tiết xây dựng khu đô thị$/i.test(src)) {
     src = fallback || src;
@@ -450,12 +505,11 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
   const htFiles = files.filter(isHtBang).filter((f) => /su[\s_-]*dung[\s_-]*dat/.test(strip(f)));
   const sddFile = pickSddFile(files);
-  const ranhFile = files.find(isRanhABang);
+  const ranhFile = pickRanhFile(files, dir);
   if (!sddFile) throw new Error(`mapid ${mapid}: không có lớp chức năng/cơ cấu phân lô`);
-  if (!ranhFile) throw new Error(`mapid ${mapid}: không có ranh giới quy hoạch A`);
 
   const sddDoc = readJson(path.join(dir, sddFile));
-  const ranhDoc = readJson(path.join(dir, ranhFile));
+  const ranhDoc = ranhFile ? readJson(path.join(dir, ranhFile)) : { rows: [] };
   const htFile = htFiles[0] || null;
   const htDoc = htFile ? readJson(path.join(dir, htFile)) : null;
   const htListed = htFiles.map((f) => {
@@ -466,8 +520,16 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const ranhMade = featuresFrom(ranhDoc.rows || []);
   const sddMade = featuresFrom(sddDoc.rows || []);
   const htMade = htDoc ? featuresFrom(htDoc.rows || []) : { features: [], invalid: 0 };
-  const boundary = schemeBoundaryOf(ranhMade.features) || combinePolygons(ranhMade.features);
+  // Ưu tiên ranh A/plain/L (line → boundaryFromLines trong schemeBoundaryOf); thiếu thì union lô SDD.
+  let boundary = schemeBoundaryOf(ranhMade.features) || combinePolygons(ranhMade.features);
+  let boundarySource = ranhFile ? 'gis' : 'sdd-union';
+  if (!boundary) {
+    boundary = combinePolygons(sddMade.features.filter((f) => /Polygon/.test(f.geometry && f.geometry.type)));
+    boundarySource = 'sdd-union';
+  }
   if (!boundary) throw new Error(`mapid ${mapid}: không khép được ranh`);
+  if (!ranhFile) console.log(`! mapid ${mapid}: không có lớp ranh — dùng union SDD`);
+  else if (boundarySource === 'sdd-union') console.log(`! mapid ${mapid}: ranh ${ranhFile} không khép — dùng union SDD`);
 
   let sddFeatures = sddMade.features;
   let clip = { bo: 0, cat: 0, giu: sddFeatures.length };
@@ -792,56 +854,33 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   }
 
   let gcsOk = false;
+  let catalogEntry = null;
   if (!noGcs) {
     try {
       loadGeeKey(repo);
       const gcs = require('../services/gcsWrite');
       await gcs.putJson(`projects/${slugName}/su-dung-dat.json`, JSON.stringify(qhDoc));
       await gcs.putJson(`projects/${slugName}/ranh-gioi.json`, JSON.stringify({
-        v: 2, role: 'ranh-gioi', tenQH: name, slug: slugName, saved: savedAt, boundary, boundarySource: 'gis'
+        v: 2, role: 'ranh-gioi', tenQH: name, slug: slugName, saved: savedAt, boundary, boundarySource
       }));
       if (htParcels.length) {
         await gcs.putJson(`projects/${slugName}/hien-trang.json`, JSON.stringify(htDocOut));
       }
-      const cur = await gcs.readJson('projects/index.json');
-      if (!cur || !cur.data || !Array.isArray(cur.data.projects)) throw new Error('projects/index.json lỗi');
-      const projects = cur.data.projects;
       const pair = await splitProjectName(name);
-      const entry = {
+      catalogEntry = buildProjectEntry({
         tenQH: name,
         slug: slugName,
         tenDayDu: pair.tenDayDu,
         tenRutGon: pair.tenRutGon,
-        dir: true,
-        file: name,
         mapid,
         wards: area && area.code ? [`${area.type}:${area.code}`] : [],
-        infra: 0,
         lands: parcels.length + htParcels.length,
         time: decisionDate || '',
         boundary,
-        boundarySource: 'gis',
         bbox: bboxOfGeom(boundary),
-        landArea: {},
-        legacy: false,
-        sheetOnly: false,
         saved: savedAt,
-        deleted: false
-      };
-      const i = projects.findIndex((p) => p && (p.slug === slugName || Number(p.mapid) === Number(mapid) || strip(p.tenQH) === strip(name)));
-      if (i >= 0) projects[i] = { ...projects[i], ...entry, slug: projects[i].slug || slugName };
-      else projects.push(entry);
-      // Một mapid → một dòng
-      for (let j = projects.length - 1; j >= 0; j -= 1) {
-        if (j === i || j === projects.findIndex((p) => p && p.slug === entry.slug)) continue;
-        if (projects[j] && Number(projects[j].mapid) === Number(mapid) && projects[j].slug !== entry.slug) {
-          projects.splice(j, 1);
-        }
-      }
-      await gcs.putJson('projects/index.json', JSON.stringify({ ...cur.data, v: 1, saved: savedAt, projects }), cur.generation);
-      try {
-        await gcs.patchCacheControl('projects/index.json', 'public, max-age=3600');
-      } catch { /* optional */ }
+        boundarySource
+      });
       gcsOk = true;
     } catch (err) {
       console.log(`! GCS mapid ${mapid}: ${err.message || err}`);
@@ -857,7 +896,8 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
       pack: Buffer.byteLength(JSON.stringify(qhDoc)),
       ht: htParcels.length ? Buffer.byteLength(JSON.stringify(htDocOut)) : 0
     },
-    gcsOk
+    gcsOk,
+    catalogEntry
   };
 }
 
@@ -877,7 +917,18 @@ async function main() {
       console.log(`! mapid ${mapid}: ${err.message || err}`);
     }
   }
-  console.log(JSON.stringify({ ok: out.length, failed, rows: out.map((r) => ({
+  let catalogWrite = null;
+  const catalogEntries = out.map((r) => r.catalogEntry).filter(Boolean);
+  if (catalogEntries.length && !args.dry && !args.noGcs) {
+    try {
+      catalogWrite = await upsertProjectsCatalog(catalogEntries, { dry: false, repoRoot: repo });
+      console.log(`catalog projects/index.json: ghi 1 lần, ${catalogWrite.count} dòng`);
+    } catch (err) {
+      failed = true;
+      console.log(`! GCS projects/index.json: ${err.message || err}`);
+    }
+  }
+  console.log(JSON.stringify({ ok: out.length, failed, catalogWrite, rows: out.map((r) => ({
     mapid: r.mapid,
     slug: r.slug,
     name: r.name,
@@ -885,7 +936,8 @@ async function main() {
     nHt: r.nHt,
     lopLay: r.layerLabel,
     htFile: r.htFile || null,
-    gcsOk: r.gcsOk
+    gcsOk: r.gcsOk,
+    bytes: r.bytes || null
   })) }, null, 2));
   if (failed) process.exit(1);
 }

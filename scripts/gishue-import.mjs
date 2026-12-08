@@ -3,6 +3,7 @@
 // --dry-run không ghi catalog, không sửa đồ án đã xuất bản. Cache thô nằm ở .cache/gishue (gitignore).
 // --no-gcs: không putHeavy; lớp >5MB chỉ ở cache — rút gọn rồi ghi projects/ trước khi lên bucket.
 // --from-cache / --no-download: ủy quyền scripts/import-qhct-from-cache.mjs (QHCT QH+ranh, không tải gisHue).
+// --no-catalog: không upsert GCS projects/index.json sau khi tải QHCT (mặc định có upsert).
 // REST trước. TLS gServer từ Node hay bị từ chối thì Edge headless riêng (không đụng tab sẵn có; không dùng Chrome).
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -44,6 +45,8 @@ const {
   resolveSchemeLevel: resolveSchemeLevelCore,
   retitleSchemeLevel
 } = await import('./scheme-level.mjs');
+const { buildProjectEntry, upsertProjectsCatalog } = await import('./upsert-project-catalog.mjs');
+const { splitProjectName } = require('../services/projectStore');
 
 function strip(s) {
   return String(s || '')
@@ -151,6 +154,7 @@ function parseArgs(argv) {
   let dry = false;
   let self = false;
   let noGcs = false;
+  let noCatalog = false;
   let cacheSdd = false;
   let fromCache = false;
   let cacheDir = '';
@@ -158,6 +162,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--dry-run') dry = true;
     else if (a === '--no-gcs') noGcs = true;
+    else if (a === '--no-catalog') noCatalog = true;
     else if (a === '--cache-sdd') cacheSdd = true;
     else if (a === '--from-cache' || a === '--no-download') fromCache = true;
     else if (a === '--cache-dir') cacheDir = String(argv[++i] || '');
@@ -171,7 +176,7 @@ function parseArgs(argv) {
       mapids.length = 0;
     } else throw new Error(`Không hiểu ${a}`);
   }
-  return { mapids, dry, self, noGcs, cacheSdd, fromCache, cacheDir };
+  return { mapids, dry, self, noGcs, noCatalog, cacheSdd, fromCache, cacheDir };
 }
 
 function parsePayload(text) {
@@ -1088,7 +1093,7 @@ async function cacheSddOnly(transport, mapid) {
   }
 }
 
-async function importMap(transport, mapid, dry, noGcs = false) {
+async function importMap(transport, mapid, dry, noGcs = false, noCatalog = false) {
   const warnings = [];
   const info = await getJson(transport, `${HOST}/gservices/rest/vectormaps/gsv_system/map/${mapid}`);
   const tenBanDo = info.tenBanDo || '';
@@ -1234,6 +1239,31 @@ async function importMap(transport, mapid, dry, noGcs = false) {
   const result = await publish(mapid, scheme, area, built, dry, noGcs);
   (result.uploaded || []).forEach((item) => console.log(`! GCS ${item.bytes} byte ${item.object}`));
   if (noGcs && !(result.uploaded || []).length) console.log('! --no-gcs: giữ bản thô ở cache, chưa putHeavy');
+  if (!noCatalog && !dry && scheme.level === 'QHCT' && result && result.slug) {
+    try {
+      const lands = built
+        .filter((layer) => landUseName(layer.name) && layer.kind === 'polygon')
+        .reduce((n, layer) => n + (layer.features || []).length, 0);
+      const pair = await splitProjectName(scheme.name);
+      const bbox = boundary ? turf.bbox(turf.feature(boundary)).map((n) => Math.round(n * 1e6) / 1e6) : null;
+      const entry = buildProjectEntry({
+        tenQH: scheme.name,
+        slug: result.slug,
+        tenDayDu: pair.tenDayDu,
+        tenRutGon: pair.tenRutGon,
+        mapid,
+        wards: area && area.code ? [`${area.type}:${area.code}`] : [],
+        lands,
+        time: scheme.decisionDate || '',
+        boundary: boundary || null,
+        bbox
+      });
+      const wrote = await upsertProjectsCatalog([entry], { dry: false, repoRoot: repo });
+      if (wrote.wrote) console.log(`catalog projects/index.json: upsert QHCT mapid ${mapid}`);
+    } catch (err) {
+      console.log(`! catalog QHCT mapid ${mapid}: ${err.message || err}`);
+    }
+  }
   return printed;
 }
 
@@ -1283,7 +1313,7 @@ async function main() {
     process.exit(r.status == null ? 1 : r.status);
   }
   if (!args.mapids.length) {
-    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> […] [--dry-run] [--no-gcs] [--cache-sdd] [--from-cache|--no-download]');
+    console.error('Dùng: node scripts/gishue-import.mjs --mapid <id> […] [--dry-run] [--no-gcs] [--no-catalog] [--cache-sdd] [--from-cache|--no-download]');
     process.exit(1);
   }
   const warnings = [];
@@ -1293,7 +1323,7 @@ async function main() {
     for (const mapid of args.mapids) {
       try {
         if (args.cacheSdd) await cacheSddOnly(transport, mapid);
-        else await importMap(transport, mapid, args.dry, args.noGcs);
+        else await importMap(transport, mapid, args.dry, args.noGcs, args.noCatalog);
       } catch (err) {
         failed = true;
         console.log(`! mapid ${mapid}: ${err.message || err}`);
