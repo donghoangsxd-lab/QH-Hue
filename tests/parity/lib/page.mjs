@@ -105,6 +105,36 @@ export async function detectActiveEngine(page) {
 
 export async function bindLeafletMap(page) {
   return page.evaluate(async () => {
+    // MapLibre STEP 5: facade gắn sẵn trong shell.js
+    if (window.__maplibreProto?.map && window.__qhParityMap?.getCenter) {
+      return typeof window.__qhParityMap.setView === 'function';
+    }
+    if (window.__maplibreProto?.map) {
+      const m = window.__maplibreProto.map;
+      const facade = {
+        getCenter() {
+          const c = m.getCenter();
+          return { lat: c.lat, lng: c.lng };
+        },
+        getZoom() { return m.getZoom(); },
+        setView(latlng, z) {
+          const lat = Array.isArray(latlng) ? latlng[0] : latlng.lat;
+          const lng = Array.isArray(latlng) ? latlng[1] : latlng.lng;
+          m.jumpTo({ center: [lng, lat], zoom: z ?? m.getZoom() });
+          return facade;
+        },
+        getContainer() { return m.getContainer(); },
+        latLngToContainerPoint(latlng) {
+          const lat = Array.isArray(latlng) ? latlng[0] : latlng.lat;
+          const lng = Array.isArray(latlng) ? latlng[1] : latlng.lng;
+          const p = m.project([lng, lat]);
+          return { x: p.x, y: p.y };
+        }
+      };
+      window.__qhParityMap = facade;
+      window.__qhParityBindMap = () => facade;
+      return true;
+    }
     try {
       const { map } = await import('./js/mapEngine.js');
       let planMap = null;

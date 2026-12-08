@@ -1,17 +1,24 @@
-// Bootstrap MapLibre STEP 1 sau ?engine=maplibre. Leaflet giữ nguyên khi không có param.
+// Bootstrap MapLibre STEP 5 sau ?engine=maplibre. Leaflet production giữ nguyên khi không có param.
 
 import { hasWebGL, showEngineNotice } from './webgl.js';
 import { loadMapLibreLibs, MAPLIBRE_VERSION, PMTILES_VERSION } from './loadLibs.js';
-import { buildPrototypeStyle } from './style.js';
+import { buildCoreStyle } from './style.js';
 import { addPlanningLayers } from './planning.js';
+import { resolvePlanningSources } from './manifestPlans.js';
 import { bindLotClick } from './lotClick.js';
 import { downloadA3Png } from './printA3.js';
 import { measurePaint, runSoak, soakGrowth } from './metrics.js';
+import { attachBasemapGl, initBasemapUiGl } from './basemapGl.js';
+import { attachTerrainGl, initTerrainUiGl } from './terrainGl.js';
+import { installOverlaySources, setOverlayData } from './overlay.js';
+import { initPlanMapGl } from './planMapGl.js';
+import { initLegendGl, setLegendPaintInfo } from './legendGl.js';
+import { initZoomWindowGl } from './zoomWindowGl.js';
+import { initMapLibreShell } from './shell.js';
 import {
   PROTO_CENTER,
   PROTO_ZOOM_SOLID,
   PROTO_ZOOM_PATTERN,
-  PROTO_PLANS,
   PROTO_GAPS
 } from './plans.js';
 
@@ -24,13 +31,17 @@ function closeIntroIfOpen() {
     ov.classList.remove('is-open');
   }
   document.getElementById('btnOverview')?.setAttribute('aria-expanded', 'false');
-  // Một số build dùng class open trên overlay
   document.querySelectorAll('.overview-open, .ov-open').forEach((el) => {
     el.classList.remove('overview-open', 'ov-open');
   });
+  try {
+    localStorage.setItem('qhhue_intro_off', '1');
+  } catch { /* */ }
+  document.getElementById('introOverlay')?.remove();
+  document.body.classList.remove('intro-open', 'overview-open');
 }
 
-function mountToolbar(map, maplibregl, Protocol) {
+function mountToolbar(map, maplibregl, Protocol, modeLabel) {
   let bar = document.getElementById('maplibreProtoBar');
   if (bar) bar.remove();
   bar = document.createElement('div');
@@ -43,7 +54,7 @@ function mountToolbar(map, maplibregl, Protocol) {
     'box-shadow:0 8px 28px rgba(0,0,0,.35)'
   ].join(';');
   bar.innerHTML = `
-    <span>MapLibre STEP 1 · GL ${MAPLIBRE_VERSION} · pmtiles ${PMTILES_VERSION}</span>
+    <span>MapLibre STEP 5 · ${modeLabel} · GL ${MAPLIBRE_VERSION} · pmtiles ${PMTILES_VERSION}</span>
     <button type="button" data-act="z14" style="cursor:pointer">z14 đặc</button>
     <button type="button" data-act="z17" style="cursor:pointer">z17 hoa văn</button>
     <button type="button" data-act="print" style="cursor:pointer">In A3 PNG</button>
@@ -113,10 +124,9 @@ export async function tryBootMapLibre() {
     return { ok: false, reason: 'no-container' };
   }
 
-  // Gỡ nội dung Leaflet nếu đã có (không xảy ra khi boot trước initMap).
   container.innerHTML = '';
-  container.classList.add('maplibre-proto');
-  // Early-return bỏ layout Leaflet — ép #map / #mapArea cao đủ để WebGL không ra 0×height.
+  container.classList.add('maplibre-proto', 'maplibre-core');
+  document.documentElement.dataset.engine = 'maplibre';
   const mapArea = document.getElementById('mapArea') || container.parentElement;
   if (mapArea) {
     mapArea.style.position = mapArea.style.position || 'relative';
@@ -133,7 +143,6 @@ export async function tryBootMapLibre() {
   const protocol = new Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
-  // Cùng query `ll=lat,lng,z` như Leaflet viewLink — so sánh 1:1.
   let bootCenter = [PROTO_CENTER.lng, PROTO_CENTER.lat];
   let bootZoom = PROTO_ZOOM_SOLID;
   try {
@@ -151,7 +160,7 @@ export async function tryBootMapLibre() {
 
   const map = new maplibregl.Map({
     container,
-    style: buildPrototypeStyle(),
+    style: buildCoreStyle(),
     center: bootCenter,
     zoom: bootZoom,
     maxPitch: 60,
@@ -172,13 +181,48 @@ export async function tryBootMapLibre() {
     }).observe(mapArea);
   }
 
-  const paintInfo = addPlanningLayers(map, PROTO_PLANS);
+  attachBasemapGl(map);
+  attachTerrainGl(map);
+  installOverlaySources(map);
+
+  const resolved = resolvePlanningSources();
+  const plans = resolved.mode === 'merged'
+    ? [...resolved.plans, ...resolved.layers.filter((l) => l.kind === 'boundary').map((l) => ({
+      slug: l.key,
+      name: 'Ranh đồ án',
+      level: 'ranh',
+      kind: 'boundary',
+      scaleBase: l.scaleBase,
+      sourceLayer: l.sourceLayer,
+      promoteId: l.promoteId,
+      minzoom: l.minzoom,
+      maxzoom: l.maxzoom,
+      url: l.url,
+      merged: true
+    }))]
+    : resolved.plans;
+
+  const paintInfo = addPlanningLayers(map, plans);
   map.resize();
   const loadPaint = await measurePaint(map, 'after-load');
-  const clickApi = bindLotClick(map, PROTO_PLANS);
+  const clickApi = bindLotClick(map, plans);
+
   closeIntroIfOpen();
-  mountToolbar(map, maplibregl, Protocol);
-  showEngineNotice(`MapLibre prototype · ${PROTO_PLANS.length} đồ án · màu sau load ${loadPaint.ms} ms`);
+  initBasemapUiGl();
+  initTerrainUiGl();
+  initLegendGl();
+  setLegendPaintInfo(paintInfo);
+  initZoomWindowGl(map);
+  initPlanMapGl(map, { maplibregl, Protocol }, {
+    clonePlanningLayers: (other) => paintInfo.cloneTo(other)
+  });
+  initMapLibreShell({ map, paintInfo, plans });
+
+  mountToolbar(map, maplibregl, Protocol, resolved.mode);
+  const gaps = [...PROTO_GAPS, ...resolved.gaps];
+  showEngineNotice(
+    `MapLibre STEP 5 · ${resolved.mode} · ${plans.length} nguồn · màu sau load ${loadPaint.ms} ms`
+  );
 
   protoState = {
     map,
@@ -186,16 +230,26 @@ export async function tryBootMapLibre() {
     Protocol,
     paintInfo,
     clickApi,
-    plans: PROTO_PLANS,
-    gaps: PROTO_GAPS
+    plans,
+    mode: resolved.mode,
+    gaps,
+    setOverlayData: (which, data) => setOverlayData(map, which, data)
   };
   window.__maplibreProto = protoState;
+  window.__QH_ENGINE__ = 'maplibre';
   window.__maplibreMetrics = { afterLoad: loadPaint };
 
-  console.info('[maplibre-step1] gaps', PROTO_GAPS);
-  console.info('[maplibre-step1] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
+  console.info('[maplibre-step5] mode', resolved.mode, 'gaps', gaps);
+  console.info('[maplibre-step5] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
 
-  return { ok: true, map, gaps: PROTO_GAPS, paintInfo, metrics: { afterLoad: loadPaint } };
+  return {
+    ok: true,
+    map,
+    gaps,
+    paintInfo,
+    mode: resolved.mode,
+    metrics: { afterLoad: loadPaint }
+  };
 }
 
 export function getMapLibreProto() {

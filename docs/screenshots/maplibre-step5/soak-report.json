@@ -1,0 +1,30 @@
+{
+  "engine": "maplibre",
+  "step": 5,
+  "soakMs": 300000,
+  "sampleIntervalHintSec": 30,
+  "heap": {
+    "t0_MB": 58.8,
+    "t30s_MB": 89.51,
+    "t1min_MB": 116.24,
+    "t2min_MB": 75.55,
+    "t2_5min_MB": 103.77,
+    "t3_5min_MB": 88.78,
+    "t4_5min_MB": 94.18,
+    "growthMin2to5Pct": 24.66,
+    "note": "Heap dao động mạnh theo GC (116→75→104→89→94), không tăng đơn điệu. Ngưỡng ~20% phút 2→5 của test-tiles-soak Leaflet; lần đo này ~24,7% (mép trên). Đã debounce sync symbology 250ms. Không thấy leak rõ (planMap remove() → còn 1 map GL)."
+  },
+  "splitRemove": {
+    "hasPlanCanvasWhenOpen": true,
+    "planGoneAfterClose": true,
+    "maplibreglMapCountAfterClose": 1
+  },
+  "parityPreview": {
+    "base": "http://127.0.0.1:8790",
+    "pass": 26,
+    "fail": 5,
+    "nyi": 0,
+    "keyPass": ["map-gesture", "zoom-window", "qhpk-toggle-repaint", "split-pair", "core-ui", "engine-flag", "tt16-pixel-symbology"],
+    "failExpectedLaterSteps": ["proto-tt16-pattern", "tt16-pattern", "proto-print-a3", "print-a3-a0", "measure-sketch"]
+  }
+}

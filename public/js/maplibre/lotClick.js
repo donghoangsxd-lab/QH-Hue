@@ -2,14 +2,20 @@ import { bindLandCardTabs } from '../lotPopup.js';
 import { PROTO_PLANS } from './plans.js';
 import { featurePriority, planningQueryLayers } from './planning.js';
 import { protoLotPopupHtml } from './lotPopupHtml.js';
+import { bindMapLibreGesture } from './gesture.js';
+import { isZoomWindowGlOn } from './zoomWindowGl.js';
 
-let selected = null; // { source, id }
+let selected = null; // { source, id, sourceLayer }
 
 function clearSelection(map) {
   if (!selected || !map) return;
   try {
     map.setFeatureState(
-      { source: selected.source, sourceLayer: 'lots', id: selected.id },
+      {
+        source: selected.source,
+        sourceLayer: selected.sourceLayer || 'lots',
+        id: selected.id
+      },
       { selected: false }
     );
   } catch { /* source đã gỡ */ }
@@ -66,8 +72,11 @@ function placePopup(host, point) {
 export function bindLotClick(map, plans = PROTO_PLANS) {
   const host = ensurePopupHost();
   const layers = () => planningQueryLayers().filter((id) => map.getLayer(id));
+  const gesture = bindMapLibreGesture(map);
 
   const onClick = (e) => {
+    if (gesture.isDragClick()) return;
+    if (isZoomWindowGlOn()) return;
     const feats = map.queryRenderedFeatures(e.point, { layers: layers() });
     const top = pickTopFeature(feats, plans);
     clearSelection(map);
@@ -77,12 +86,13 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
       return;
     }
     const slug = String(top.source || '').replace(/^plan-/, '');
-    const id = top.id ?? top.properties?.i;
+    const id = top.id ?? top.properties?.id ?? top.properties?.i;
+    const sourceLayer = top.sourceLayer || top.layer?.['source-layer'] || 'lots';
     if (id != null && top.source) {
-      selected = { source: top.source, id };
+      selected = { source: top.source, id, sourceLayer };
       try {
         map.setFeatureState(
-          { source: top.source, sourceLayer: 'lots', id },
+          { source: top.source, sourceLayer, id },
           { selected: true }
         );
       } catch { /* */ }
@@ -94,7 +104,6 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
   };
 
   map.on('click', onClick);
-  map.on('mouseenter', layers()[0], () => { map.getCanvas().style.cursor = 'pointer'; });
   map.getCanvas().addEventListener('mouseleave', () => {
     map.getCanvas().style.cursor = '';
   });
@@ -105,6 +114,7 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
       host.style.display = 'none';
       host.innerHTML = '';
     },
-    host
+    host,
+    gesture
   };
 }

@@ -602,13 +602,15 @@ function bindPhoneBottomSwipe() {
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
-  // STEP 1 MapLibre: chỉ lazy-load khi ?engine=maplibre; không WebGL → notice + Leaflet như cũ.
+  // STEP 5 MapLibre lõi bản đồ: chỉ lazy-load khi ?engine=maplibre; không WebGL → notice + Leaflet như cũ.
   if (new URLSearchParams(location.search).get('engine') === 'maplibre') {
     try {
       const { tryBootMapLibre } = await import('./maplibre/boot.js');
       const ml = await tryBootMapLibre();
       if (ml?.ok) {
         window.__qhMapEngine = 'maplibre';
+        // Shell UI (chú giải / lớp nền / chia đôi / zoom-window / lọc đồ án) gắn trong boot MapLibre.
+        // Leaflet production (không ?engine=maplibre) giữ nguyên đường initMap bên dưới.
         return;
       }
     } catch (err) {

@@ -13,9 +13,13 @@ import {
 
 export const PLANNING_LAYER_IDS = [];
 
-// Không còn GeoJSON pattern (cắt mép tile). Pattern = lớp vector, fill-pattern hằng + FS opacity.
 export const PATTERN_SOURCE_ID = null;
 export const PATTERN_LAYER_ID = null;
+
+/** Ẩn phần bi_thay_the (so sánh trước/sau: bật hide=false). */
+let hideSuperseded = true;
+/** slug/key → visible */
+const planVisibility = new Map();
 
 function sourceId(slug) {
   return `plan-${slug}`;
@@ -26,7 +30,8 @@ function layerIds(slug) {
     solid: `plan-${slug}-solid`,
     white: `plan-${slug}-white`,
     line: `plan-${slug}-line`,
-    highlight: `plan-${slug}-highlight`
+    highlight: `plan-${slug}-highlight`,
+    ranh: `plan-${slug}-ranh`
   };
 }
 
@@ -34,19 +39,39 @@ function patternLayerId(slug, key) {
   return `plan-${slug}-pat-${key}`;
 }
 
+/** fill-sort-key: thu_tu_uu_tien khi có; không thì scaleBase + rank k. */
 function sortKeyExpr(scaleBase) {
   return [
-    '+',
-    scaleBase,
-    ['match', ['coalesce', ['get', 'k'], ''], 'I', 2, 'D', 1, 0]
+    'to-number',
+    [
+      'coalesce',
+      ['get', 'thu_tu_uu_tien'],
+      [
+        '+',
+        scaleBase * 1e6,
+        ['match', ['coalesce', ['get', 'k'], ''], 'I', 2, 'D', 1, 0]
+      ]
+    ]
   ];
 }
 
+function baseFilter() {
+  if (!hideSuperseded) return null;
+  // Tile STEP 1 không có attr → coalesce false; tile STEP 2+ ẩn bi_thay_the=true.
+  return ['!=', ['to-boolean', ['coalesce', ['get', 'bi_thay_the'], false]], true];
+}
+
+function applyFilter(map, layerId) {
+  if (!map.getLayer(layerId)) return;
+  const f = baseFilter();
+  map.setFilter(layerId, f);
+}
+
 function pmtilesUrl(plan) {
+  if (plan.url) return plan.url;
   const rel = `data/${plan.root}/${plan.slug}.pmtiles`;
   const abs = new URL(rel, document.baseURI).href;
-  const versioned = withDataVersion(abs);
-  return `pmtiles://${versioned}`;
+  return `pmtiles://${withDataVersion(abs)}`;
 }
 
 const FS_FILL = ['coalesce', ['feature-state', 'fill'], '#94a3b8'];
@@ -54,26 +79,42 @@ const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 
-/**
- * Thêm nguồn + lớp quy hoạch.
- * z&lt;16: tô đặc. z≥16: nền trắng + pattern (lớp hằng / khóa) trên geometry vector đầy đủ.
- * Giao thông: không pattern, không viền (roadLotStyle).
- */
-export function addPlanningLayers(map, plans = PROTO_PLANS) {
-  const { registered, missing } = registerTt16Images(map);
-  PLANNING_LAYER_IDS.length = 0;
+const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 
-  const ordered = [...plans].sort((a, b) => a.scaleBase - b.scaleBase);
+function isPlanOn(slug) {
+  if (!planVisibility.has(slug)) return true;
+  return planVisibility.get(slug) !== false;
+}
+
+function setLayersVisibility(map, slug, visible) {
+  const ids = layerIds(slug);
+  const vis = visible ? 'visible' : 'none';
+  for (const id of Object.values(ids)) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  }
+  const style = map.getStyle();
+  for (const layer of style?.layers || []) {
+    if (String(layer.id).startsWith(`plan-${slug}-pat-`) && map.getLayer(layer.id)) {
+      map.setLayoutProperty(layer.id, 'visibility', vis);
+    }
+  }
+}
+
+/**
+ * Thêm nguồn + lớp quy hoạch (merged hoặc per-plan proto).
+ */
+export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
+  const { registered, missing } = registerTt16Images(map);
+  if (!opts.append) PLANNING_LAYER_IDS.length = 0;
+
+  const ordered = [...plans].sort((a, b) => (a.scaleBase || 0) - (b.scaleBase || 0));
   const counted = new Set();
   let lastReport = null;
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
 
-  // Không bao giờ gắn fill-pattern cho khóa giao thông (kể cả nếu sync lệch).
-  const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
-
-  const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId) => {
+  const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     for (const key of keys) {
       if (ROAD_PATTERN_KEYS.has(key)) continue;
       const stamp = `${sid}:${key}`;
@@ -84,15 +125,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
         ensuredPat.add(stamp);
         continue;
       }
-      // fill-pattern HẰNG — MapLibre cấm feature-state trên fill-pattern.
-      // Opacity theo FS sk; geometry vector (không clip GeoJSON). Chèn dưới line.
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
-      map.addLayer({
+      const layer = {
         id: lid,
         type: 'fill',
         source: sid,
-        'source-layer': QHPK_TILE_LAYER,
-        minzoom: TT16_PATTERN_ZOOM,
+        'source-layer': sourceLayer,
+        minzoom: Math.max(TT16_PATTERN_ZOOM, minz || 0),
         layout: { 'fill-sort-key': sortKey },
         paint: {
           'fill-pattern': imageIdForKey(key),
@@ -103,15 +142,21 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
             0
           ]
         }
-      }, before);
+      };
+      if (maxz) layer.maxzoom = maxz;
+      const f = baseFilter();
+      if (f) layer.filter = f;
+      map.addLayer(layer, before);
       PLANNING_LAYER_IDS.push(lid);
       ensuredPat.add(stamp);
+      if (!isPlanOn(slug)) map.setLayoutProperty(lid, 'visibility', 'none');
     }
   };
 
   const runSync = () => {
+    const activePlans = ordered.filter((p) => isPlanOn(p.slug));
     const { stats, patternKeys } = syncFeatureSymbology(map, {
-      plans: ordered,
+      plans: activePlans,
       images: imageSet,
       counted
     });
@@ -121,14 +166,18 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
     }
     if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
       for (const plan of ordered) {
+        if (plan.kind === 'boundary') continue;
         const sid = sourceId(plan.slug);
         if (!map.getSource(sid)) continue;
         ensurePatternLayers(
           plan.slug,
           sid,
           patternKeys,
-          sortKeyExpr(plan.scaleBase),
-          layerIds(plan.slug).line
+          sortKeyExpr(plan.scaleBase || 0),
+          layerIds(plan.slug).line,
+          plan.sourceLayer || QHPK_TILE_LAYER,
+          plan.minzoom,
+          plan.maxzoom
         );
       }
     }
@@ -143,36 +192,68 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
     const ids = layerIds(plan.slug);
     if (map.getSource(sid)) continue;
 
+    const promoteId = plan.promoteId || (plan.merged ? 'id' : 'i');
+    const sourceLayer = plan.sourceLayer || QHPK_TILE_LAYER;
+    const minz = plan.minzoom ?? QHPK_TILE_MIN_Z;
+    const maxz = plan.maxzoom ?? 16;
+
     map.addSource(sid, {
       type: 'vector',
       url: pmtilesUrl(plan),
-      promoteId: 'i',
-      minzoom: QHPK_TILE_MIN_Z,
-      maxzoom: 16
+      promoteId,
+      minzoom: minz,
+      maxzoom: Math.min(maxz, 16)
     });
 
     const before = ANCHOR.admin;
-    const sortKey = sortKeyExpr(plan.scaleBase);
+    const sortKey = sortKeyExpr(plan.scaleBase || 0);
+    const filter = baseFilter();
 
-    map.addLayer({
+    if (plan.kind === 'boundary' || plan.level === 'ranh') {
+      map.addLayer({
+        id: ids.ranh,
+        type: 'line',
+        source: sid,
+        'source-layer': sourceLayer,
+        minzoom: minz,
+        maxzoom: maxz,
+        paint: {
+          'line-color': '#f59e0b',
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            9, 1,
+            14, 2.5,
+            16, 3
+          ],
+          'line-opacity': 0.9
+        }
+      }, before);
+      PLANNING_LAYER_IDS.push(ids.ranh);
+      continue;
+    }
+
+    const solid = {
       id: ids.solid,
       type: 'fill',
       source: sid,
-      'source-layer': QHPK_TILE_LAYER,
-      maxzoom: TT16_PATTERN_ZOOM,
+      'source-layer': sourceLayer,
+      minzoom: minz,
+      maxzoom: Math.min(TT16_PATTERN_ZOOM, maxz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
         'fill-opacity': fillOp
       }
-    }, before);
+    };
+    if (filter) solid.filter = filter;
+    map.addLayer(solid, before);
 
-    map.addLayer({
+    const white = {
       id: ids.white,
       type: 'fill',
       source: sid,
-      'source-layer': QHPK_TILE_LAYER,
-      minzoom: TT16_PATTERN_ZOOM,
+      'source-layer': sourceLayer,
+      minzoom: Math.max(TT16_PATTERN_ZOOM, minz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': [
@@ -183,19 +264,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
         ],
         'fill-opacity': fillOp
       }
-    }, before);
+    };
+    if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
+    if (filter) white.filter = filter;
+    map.addLayer(white, before);
 
-    // Pattern layers inserted later (before admin) above white — same before anchor stacks correctly
-    // if added after white: last-added sits on top among same-before siblings? In MapLibre,
-    // addLayer(id, beforeId) inserts immediately below beforeId. So later adds sit above earlier.
-    // Order: solid, white, then pats (on top of white), then line, highlight.
-
-    map.addLayer({
+    const line = {
       id: ids.line,
       type: 'line',
       source: sid,
-      'source-layer': QHPK_TILE_LAYER,
-      minzoom: 13,
+      'source-layer': sourceLayer,
+      minzoom: Math.max(13, minz),
       layout: { 'line-sort-key': sortKey },
       paint: {
         'line-color': FS_INK,
@@ -213,13 +292,15 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
           18, 2
         ]
       }
-    }, before);
+    };
+    if (filter) line.filter = filter;
+    map.addLayer(line, before);
 
     map.addLayer({
       id: ids.highlight,
       type: 'line',
       source: sid,
-      'source-layer': QHPK_TILE_LAYER,
+      'source-layer': sourceLayer,
       paint: {
         'line-color': '#38bdf8',
         'line-width': 3,
@@ -233,18 +314,25 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
     }, before);
 
     PLANNING_LAYER_IDS.push(ids.solid, ids.white, ids.line, ids.highlight);
+    if (!isPlanOn(plan.slug)) setLayersVisibility(map, plan.slug, false);
   }
 
-  // Pre-warm pattern layers for all registered keys on first plan set — avoids flash.
-  // Limit: only when zoom will need them; still lazy via runSync is enough.
+  let syncTimer = 0;
+  const scheduleSync = () => {
+    if (syncTimer) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = 0;
+      runSync();
+    }, 250);
+  };
 
   map.on('sourcedata', (e) => {
     if (!e.isSourceLoaded) return;
     const sid = String(e.sourceId || '');
     if (!sid.startsWith('plan-')) return;
-    runSync();
+    scheduleSync();
   });
-  map.on('idle', runSync);
+  map.on('idle', scheduleSync);
   queueMicrotask(runSync);
 
   return {
@@ -252,8 +340,33 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
     missingPatterns: missing,
     imageIds: [...registered].map(imageIdForKey),
     layerIds: [...PLANNING_LAYER_IDS],
+    plans: ordered,
     getSymbologyReport: () => lastReport,
-    resync: runSync
+    resync: runSync,
+    setOpacity(op) {
+      for (const id of PLANNING_LAYER_IDS) {
+        if (!map.getLayer(id)) continue;
+        if (/-(solid|white)$/.test(id)) {
+          try { map.setPaintProperty(id, 'fill-opacity', op); } catch { /* */ }
+        }
+      }
+      runSync();
+    },
+    setPlanVisible(slug, visible) {
+      planVisibility.set(slug, !!visible);
+      setLayersVisibility(map, slug, !!visible);
+      runSync();
+    },
+    setHideSuperseded(hide) {
+      hideSuperseded = !!hide;
+      for (const id of PLANNING_LAYER_IDS) applyFilter(map, id);
+      runSync();
+    },
+    getHideSuperseded: () => hideSuperseded,
+    isPlanVisible: isPlanOn,
+    cloneTo(otherMap) {
+      return addPlanningLayers(otherMap, ordered, { append: false });
+    }
   };
 }
 
@@ -264,12 +377,24 @@ export function planningQueryLayers() {
 }
 
 export function featurePriority(feat, plans = PROTO_PLANS) {
+  const props = feat?.properties || {};
+  if (props.thu_tu_uu_tien != null && Number.isFinite(Number(props.thu_tu_uu_tien))) {
+    return Number(props.thu_tu_uu_tien);
+  }
   const src = String(feat?.source || '');
   const slug = src.replace(/^plan-/, '');
   const plan = plans.find((p) => p.slug === slug);
   const scale = plan?.scaleBase || 0;
-  const k = feat?.properties?.k;
+  const k = props.k;
   const rank = k === 'I' ? 2 : k === 'D' ? 1 : 0;
   const patBonus = /-pat-/.test(String(feat?.layer?.id || feat?.layer || '')) ? 1 : 0;
   return scale * 10 + rank + patBonus;
+}
+
+export function setAllPlansVisible(map, paintInfo, visible) {
+  const plans = paintInfo?.plans || [];
+  for (const p of plans) {
+    if (p.kind === 'boundary') continue;
+    paintInfo.setPlanVisible?.(p.slug, visible);
+  }
 }

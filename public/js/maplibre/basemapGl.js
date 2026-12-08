@@ -1,0 +1,215 @@
+// Ảnh nền MapLibre native: vệ tinh Google ↔ đường phố (Liberty / Esri fallback).
+// Đồng bộ #basemapSelect trong Lớp nền (ui-spec).
+
+import { preferVietnameseLabels } from '../basemap.js';
+import { ANCHOR } from './style.js';
+
+export const BASEMAP_EVENT = 'qh:basemap';
+
+const GOOGLE_TILES = [
+  'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
+];
+
+const ESRI_LIGHT = {
+  tiles: [
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+  ],
+  attribution: 'Nền © Esri, HERE, Garmin, © OpenStreetMap'
+};
+
+const LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const LABEL_TILES = [
+  'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt1.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt2.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
+  'https://mt3.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}'
+];
+
+let current = 'google';
+let labelsOn = false;
+let maps = [];
+
+function ensureSatSource(map) {
+  if (map.getSource('basemap-sat')) return;
+  map.addSource('basemap-sat', {
+    type: 'raster',
+    tiles: GOOGLE_TILES,
+    tileSize: 256,
+    attribution: 'Ảnh © Google'
+  });
+}
+
+function ensureEsriSource(map) {
+  if (map.getSource('basemap-esri')) return;
+  map.addSource('basemap-esri', {
+    type: 'raster',
+    tiles: ESRI_LIGHT.tiles,
+    tileSize: 256,
+    attribution: ESRI_LIGHT.attribution,
+    maxzoom: 16
+  });
+}
+
+function ensureLabelsSource(map) {
+  if (map.getSource('basemap-labels')) return;
+  map.addSource('basemap-labels', {
+    type: 'raster',
+    tiles: LABEL_TILES,
+    tileSize: 256,
+    attribution: 'Nhãn © Google'
+  });
+}
+
+function setRasterVisibility(map, id, on) {
+  if (!map.getLayer(id)) return;
+  map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+}
+
+function removeLibertyLayers(map) {
+  const style = map.getStyle();
+  if (!style?.layers) return;
+  for (const layer of [...style.layers]) {
+    if (String(layer.id || '').startsWith('ofm-')) {
+      try { map.removeLayer(layer.id); } catch { /* */ }
+    }
+  }
+  for (const sid of Object.keys(style.sources || {})) {
+    if (sid.startsWith('ofm-')) {
+      try { map.removeSource(sid); } catch { /* */ }
+    }
+  }
+}
+
+async function applyLiberty(map) {
+  removeLibertyLayers(map);
+  try {
+    const res = await fetch(LIBERTY_STYLE, { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const style = preferVietnameseLabels(await res.json());
+    const before = map.getLayer(ANCHOR.basemap) ? ANCHOR.basemap : undefined;
+    for (const [sid, src] of Object.entries(style.sources || {})) {
+      const id = `ofm-${sid}`;
+      if (!map.getSource(id)) map.addSource(id, src);
+    }
+    for (const layer of style.layers || []) {
+      if (layer.type === 'background') continue;
+      const id = `ofm-${layer.id}`;
+      if (map.getLayer(id)) continue;
+      const copy = {
+        ...layer,
+        id,
+        source: layer.source ? `ofm-${layer.source}` : undefined
+      };
+      try {
+        map.addLayer(copy, before);
+      } catch (err) {
+        console.warn('[maplibre] liberty layer skip', id, err);
+      }
+    }
+    return true;
+  } catch (err) {
+    console.warn('[maplibre] Liberty lỗi → Esri Light Gray', err);
+    return false;
+  }
+}
+
+function applyMode(map, id) {
+  ensureSatSource(map);
+  ensureEsriSource(map);
+  if (!map.getLayer('basemap-sat-fill') && map.getSource('basemap-sat')) {
+    map.addLayer({
+      id: 'basemap-sat-fill',
+      type: 'raster',
+      source: 'basemap-sat',
+      layout: { visibility: 'none' }
+    }, ANCHOR.basemap);
+  }
+  if (!map.getLayer('basemap-esri-fill') && map.getSource('basemap-esri')) {
+    map.addLayer({
+      id: 'basemap-esri-fill',
+      type: 'raster',
+      source: 'basemap-esri',
+      layout: { visibility: 'none' }
+    }, ANCHOR.basemap);
+  }
+
+  if (id === 'google') {
+    removeLibertyLayers(map);
+    setRasterVisibility(map, 'basemap-sat-fill', true);
+    setRasterVisibility(map, 'basemap-esri-fill', false);
+    return Promise.resolve();
+  }
+
+  // positron / đường phố
+  setRasterVisibility(map, 'basemap-sat-fill', false);
+  return applyLiberty(map).then((ok) => {
+    if (!ok) {
+      setRasterVisibility(map, 'basemap-esri-fill', true);
+    } else {
+      setRasterVisibility(map, 'basemap-esri-fill', false);
+    }
+  });
+}
+
+function syncLabels(map) {
+  ensureLabelsSource(map);
+  if (!map.getLayer('basemap-labels-fill')) {
+    map.addLayer({
+      id: 'basemap-labels-fill',
+      type: 'raster',
+      source: 'basemap-labels',
+      layout: { visibility: 'none' }
+    }, ANCHOR.planning);
+  }
+  setRasterVisibility(map, 'basemap-labels-fill', labelsOn && current === 'google');
+}
+
+export function attachBasemapGl(map) {
+  if (!map || maps.includes(map)) return;
+  maps.push(map);
+  applyMode(map, current).then(() => syncLabels(map));
+}
+
+export function detachBasemapGl(map) {
+  maps = maps.filter((m) => m !== map);
+}
+
+export function selectBasemapGl(id) {
+  current = id === 'positron' ? 'positron' : 'google';
+  const sel = document.getElementById('basemapSelect');
+  if (sel && sel.value !== current) sel.value = current;
+  return Promise.all(maps.map((m) => applyMode(m, current).then(() => syncLabels(m)))).then(() => {
+    document.dispatchEvent(new CustomEvent(BASEMAP_EVENT, { detail: { id: current } }));
+  });
+}
+
+export function setRoadLabelsGl(on) {
+  labelsOn = !!on;
+  maps.forEach(syncLabels);
+}
+
+export function currentBasemapGl() {
+  return current;
+}
+
+export function initBasemapUiGl() {
+  const sel = document.getElementById('basemapSelect');
+  if (sel) {
+    sel.value = current;
+    sel.addEventListener('change', () => {
+      selectBasemapGl(sel.value === 'positron' ? 'positron' : 'google');
+    });
+  }
+  const btnLabels = document.getElementById('btnRoadLabels');
+  if (btnLabels) {
+    btnLabels.addEventListener('click', () => {
+      const next = !labelsOn;
+      setRoadLabelsGl(next);
+      btnLabels.setAttribute('aria-pressed', String(next));
+      btnLabels.classList.toggle('active', next);
+    });
+  }
+}
