@@ -1,0 +1,185 @@
+{
+  "source": "docs/maplibre-migration.md#3",
+  "ids": [
+    {
+      "id": "proto-tt16-pattern",
+      "title": "Pattern TT16 từ z16; dưới đó màu đặc",
+      "step": 1,
+      "kind": "map-visual"
+    },
+    {
+      "id": "proto-print-a3",
+      "title": "In 1 khung pixelRatio cao đến A3 rồi map.remove()",
+      "step": 1,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "proto-lot-click",
+      "title": "Click lô/popup, feature-state, ưu tiên cao nhất",
+      "step": 1,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "proto-paint-soak",
+      "title": "Đủ màu <1 s; soak 5 phút không tăng bộ nhớ",
+      "step": 1,
+      "kind": "perf"
+    },
+    {
+      "id": "webgl-fallback",
+      "title": "Không WebGL → Leaflet",
+      "step": "1,13",
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "core-ui",
+      "title": "Panel A–F, droplist, Chú giải/Lớp nền/Lớp môi trường",
+      "step": 11,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "title-layout",
+      "title": "Tiêu đề / quick search / safe-area",
+      "step": 11,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "map-gesture",
+      "title": "Kéo ≠ click chọn",
+      "step": 5,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "zoom-window",
+      "title": "#btnZoomWindow",
+      "step": 5,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "ward-glow",
+      "title": "Ranh phường, quầng",
+      "step": "5,11",
+      "kind": "map-visual"
+    },
+    {
+      "id": "ward-geom",
+      "title": "Hình học ranh phường",
+      "step": "5,11",
+      "kind": "map-visual"
+    },
+    {
+      "id": "lot-click-project",
+      "title": "Click lô khi đang chọn đồ án",
+      "step": 6,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "land-multi-pick",
+      "title": "Shift chọn nhiều lô",
+      "step": 6,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "tt16-pattern",
+      "title": "Hoa văn đủ lớp (sau prototype)",
+      "step": 5,
+      "kind": "map-visual"
+    },
+    {
+      "id": "qhpk-toggle-repaint",
+      "title": "Lọc/tick đồ án không vẽ đúp / không leak",
+      "step": 5,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "tiles-soak-5min",
+      "title": "Pan/zoom 5 phút, heap ổn",
+      "step": 12,
+      "kind": "perf"
+    },
+    {
+      "id": "qhpk-pan-stable",
+      "title": "Pan cùng zoom giữ ô",
+      "step": "5,12",
+      "kind": "map-interactive"
+    },
+    {
+      "id": "overlap-supersede",
+      "title": "bi_thay_the / ĐCCB ẩn đúng",
+      "step": "2,5-6",
+      "kind": "map-interactive"
+    },
+    {
+      "id": "split-pair",
+      "title": "Đồng tâm / lệch tâm; planMap.remove()",
+      "step": 5,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "lot-stats-copy",
+      "title": "Thống kê %, nút chép, mật độ, định vị, tìm",
+      "step": 6,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "infra-radius-iso",
+      "title": "Điểm HT, vòng bán kính mét, vùng phục vụ/đẳng thời",
+      "step": "4,7",
+      "kind": "map-interactive"
+    },
+    {
+      "id": "line-gradient-metrics",
+      "title": "line-gradient với lineMetrics: true",
+      "step": 7,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "measure-sketch",
+      "title": "Đo, phác thảo, sửa lô, vẽ nhà, bắt dính",
+      "step": 9,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "cad-vn2000",
+      "title": "HUE_3 / HUE_107_45 trong Worker; không 108°",
+      "step": 9,
+      "kind": "unit"
+    },
+    {
+      "id": "scan-image-corners",
+      "title": "scanGeoref → image 4 góc / map.project()",
+      "step": 9,
+      "kind": "map-interactive"
+    },
+    {
+      "id": "print-a3-a0",
+      "title": "A3 một frame; ghép chỉ A1/A0; PDF; remove()",
+      "step": 10,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "fill-extrusion-3d",
+      "title": "3D fill-extrusion; deck chỉ overlay bóng/.glb",
+      "step": 8,
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "data-manifest",
+      "title": "Hash LF + ?v=; CDN; WARN >450 MB",
+      "step": 3,
+      "kind": "unit"
+    },
+    {
+      "id": "engine-flag",
+      "title": "?engine=maplibre đến hết bước 12; từ 13 mặc định MapLibre",
+      "step": "12-13",
+      "kind": "smoke-ui"
+    },
+    {
+      "id": "ci-dual-engine",
+      "title": "CI so tính năng hai engine; thử máy cấu hình thấp",
+      "step": 12,
+      "kind": "meta"
+    }
+  ]
+}
