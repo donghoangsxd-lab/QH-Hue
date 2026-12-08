@@ -15,24 +15,47 @@ export function imageIdForKey(key) {
   return `${IMAGE_PREFIX}${key}`;
 }
 
-/** Đăng ký mọi khóa TT16 có pattern; thiếu canvas → bỏ qua (lớp sẽ màu fallback). */
+/** Đăng ký mọi khóa TT16 có pattern; thiếu/ lỗi ảnh → bỏ qua (lớp dùng màu fallback). */
 export function registerTt16Images(map) {
   const registered = new Set();
   const missing = [];
+  // Sprite 1×: tránh lệch kích thước ImageData khi dpr > 1 trên headless/GPU khác nhau.
+  const prevDpr = window.devicePixelRatio;
+  try {
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1 });
+  } catch { /* */ }
+
   for (const key of Object.keys(TT16_STYLES)) {
     const style = TT16_STYLES[key];
     if (!style?.pattern) continue;
-    const canvas = hatchTileCanvas(key, false);
-    if (!canvas) {
+    let canvas = null;
+    try {
+      canvas = hatchTileCanvas(key, false);
+    } catch {
+      missing.push(key);
+      continue;
+    }
+    if (!canvas || !canvas.width || !canvas.height) {
       missing.push(key);
       continue;
     }
     const id = imageIdForKey(key);
-    if (map.hasImage(id)) map.removeImage(id);
-    const pixelRatio = Math.max(1, Math.round(window.devicePixelRatio || 1));
-    map.addImage(id, canvas, { pixelRatio });
-    registered.add(key);
+    try {
+      if (map.hasImage(id)) map.removeImage(id);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      map.addImage(id, img, { pixelRatio: 1 });
+      registered.add(key);
+    } catch (err) {
+      console.warn('[maplibre] addImage', key, err);
+      missing.push(key);
+    }
   }
+
+  try {
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => prevDpr });
+  } catch { /* */ }
+
   return { registered, missing };
 }
 

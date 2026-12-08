@@ -80,10 +80,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
       source: sid,
       'source-layer': QHPK_TILE_LAYER,
       maxzoom: TT16_PATTERN_ZOOM,
+      layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': colorExpr,
-        'fill-opacity': 0.72,
-        'fill-sort-key': sortKey
+        'fill-opacity': 0.72
       }
     }, before);
 
@@ -94,12 +94,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
       source: sid,
       'source-layer': QHPK_TILE_LAYER,
       minzoom: TT16_PATTERN_ZOOM,
+      layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': hasPat
           ? ['case', hasPat, '#ffffff', colorExpr]
           : colorExpr,
-        'fill-opacity': 0.85,
-        'fill-sort-key': sortKey
+        'fill-opacity': 0.85
       }
     }, before);
 
@@ -111,10 +111,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
         'source-layer': QHPK_TILE_LAYER,
         minzoom: TT16_PATTERN_ZOOM,
         filter: hasPat,
+        layout: { 'fill-sort-key': sortKey },
         paint: {
           'fill-pattern': patternExpr,
-          'fill-opacity': 1,
-          'fill-sort-key': sortKey
+          'fill-opacity': 1
         }
       }, before);
       PLANNING_LAYER_IDS.push(ids.pattern);
@@ -126,6 +126,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
       source: sid,
       'source-layer': QHPK_TILE_LAYER,
       minzoom: 13,
+      layout: { 'line-sort-key': sortKey },
       paint: {
         'line-color': '#0f172a',
         'line-opacity': 0.35,
@@ -133,8 +134,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS) {
           'interpolate', ['linear'], ['zoom'],
           13, 0.2,
           17, 0.8
-        ],
-        'line-sort-key': sortKey
+        ]
       }
     }, before);
 

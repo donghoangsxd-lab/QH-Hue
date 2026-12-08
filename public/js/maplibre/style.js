@@ -10,9 +10,9 @@ export const ANCHOR = {
 };
 
 // Self-host tạm trong repo; STEP 3 chuyển GCS (cần owner duyệt Class A).
+// Không dùng `new URL(...{fontstack}...)` — trình duyệt encode `{}` thành %7B/%7D và MapLibre không nhận token.
 export function glyphsUrl() {
-  const base = typeof document !== 'undefined' ? document.baseURI : import.meta.url;
-  return new URL('fonts/{fontstack}/{range}.pbf', base).href;
+  return './fonts/{fontstack}/{range}.pbf';
 }
 
 const EMPTY = {
