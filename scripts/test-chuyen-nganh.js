@@ -71,7 +71,9 @@ const cases = [
   ['Công trình phòng cháy chữa cháy', 'cap-nuoc'],
   ['Vùng phòng cháy chữa cháy', 'cap-nuoc'],
   ['Công trình đầu mối phòng cháy chữa cháy', 'cap-nuoc'],
-  ['Hướng dốc nước thải', 'thoat-nuoc-thai']
+  ['Hướng dốc nước thải', 'thoat-nuoc-thai'],
+  ['Hiện trạng điểm độ cao', 'san-nen-thoat-mua'],
+  ['Mặt nước_A', 'sdd']
 ];
 
 cases.forEach(([name, sector]) => {
