@@ -1,0 +1,128 @@
+{
+  "generatedAt": "2026-12-08T14:51:49.846Z",
+  "baseUrl": "https://qh-hue.donghoangsxd.workers.dev",
+  "engine": "leaflet",
+  "fullColour": {
+    "ms": 699,
+    "firstFillMs": 699,
+    "timedOut": false,
+    "fills": 28,
+    "hatch": 0,
+    "level": "qhpk"
+  },
+  "panZoom": {
+    "samples": 20,
+    "avgMs": 74.15500000715255,
+    "p50Ms": 74.59999990463257,
+    "p95Ms": 225.90000009536743
+  },
+  "soak": {
+    "heaps": [
+      {
+        "t": 1796741157513,
+        "usedJSHeapBytes": 103527131,
+        "totalJSHeapBytes": 105136111,
+        "label": "t0"
+      },
+      {
+        "t": 1796741159114,
+        "usedJSHeapBytes": 106227215,
+        "totalJSHeapBytes": 107757551,
+        "label": "t2s",
+        "elapsedMs": 1781
+      },
+      {
+        "t": 1796741188197,
+        "usedJSHeapBytes": 82810958,
+        "totalJSHeapBytes": 84688886,
+        "label": "t31s",
+        "elapsedMs": 30794
+      },
+      {
+        "t": 1796741218433,
+        "usedJSHeapBytes": 85633462,
+        "totalJSHeapBytes": 87048182,
+        "label": "t61s",
+        "elapsedMs": 61025
+      },
+      {
+        "t": 1796741248109,
+        "usedJSHeapBytes": 94124742,
+        "totalJSHeapBytes": 95961078,
+        "label": "t91s",
+        "elapsedMs": 90692
+      },
+      {
+        "t": 1796741278632,
+        "usedJSHeapBytes": 106565594,
+        "totalJSHeapBytes": 108281846,
+        "label": "t121s",
+        "elapsedMs": 121206
+      },
+      {
+        "t": 1796741307649,
+        "usedJSHeapBytes": 106074494,
+        "totalJSHeapBytes": 107487202,
+        "label": "t150s",
+        "elapsedMs": 150236
+      },
+      {
+        "t": 1796741337434,
+        "usedJSHeapBytes": 82479018,
+        "totalJSHeapBytes": 83894242,
+        "label": "t180s",
+        "elapsedMs": 180057
+      },
+      {
+        "t": 1796741367919,
+        "usedJSHeapBytes": 85296474,
+        "totalJSHeapBytes": 86515682,
+        "label": "t211s",
+        "elapsedMs": 210514
+      },
+      {
+        "t": 1796741397422,
+        "usedJSHeapBytes": 93745322,
+        "totalJSHeapBytes": 95166434,
+        "label": "t240s",
+        "elapsedMs": 240058
+      },
+      {
+        "t": 1796741428952,
+        "usedJSHeapBytes": 106192162,
+        "totalJSHeapBytes": 108011490,
+        "label": "t272s",
+        "elapsedMs": 271527
+      },
+      {
+        "t": 1796741457557,
+        "usedJSHeapBytes": 106219174,
+        "totalJSHeapBytes": 107487202,
+        "label": "t300s",
+        "elapsedMs": 300058
+      },
+      {
+        "t": 1796741457767,
+        "usedJSHeapBytes": 106219174,
+        "totalJSHeapBytes": 107225058,
+        "label": "tend",
+        "elapsedMs": 300583
+      }
+    ],
+    "longTasks": {
+      "longTasks": 232,
+      "longTaskTotalMs": 48529,
+      "paints": []
+    },
+    "soakMs": 300594
+  },
+  "heapGrowth": {
+    "firstBytes": 103527131,
+    "lastBytes": 106219174,
+    "growthPct": 2.600326092297487,
+    "at2minBytes": 106565594,
+    "at5minBytes": 106219174,
+    "growth2to5Pct": -0.325076778533229
+  },
+  "fullColourNote": "Do lai sau khi sua bind planMap; soak/panZoom giu tu lan chay 5 phut."
+}
