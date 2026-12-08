@@ -1,6 +1,6 @@
 import { bindLandCardTabs } from '../lotPopup.js';
 import { PROTO_PLANS } from './plans.js';
-import { featurePriority, planningQueryLayers, PATTERN_SOURCE_ID } from './planning.js';
+import { featurePriority, planningQueryLayers } from './planning.js';
 import { protoLotPopupHtml } from './lotPopupHtml.js';
 
 let selected = null; // { source, id }
@@ -76,17 +76,13 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
       host.innerHTML = '';
       return;
     }
-    const fromPattern = top.source === PATTERN_SOURCE_ID;
-    const slug = fromPattern
-      ? String(top.properties?.s || '')
-      : String(top.source || '').replace(/^plan-/, '');
+    const slug = String(top.source || '').replace(/^plan-/, '');
     const id = top.id ?? top.properties?.i;
-    const vectorSource = slug ? `plan-${slug}` : top.source;
-    if (id != null && vectorSource) {
-      selected = { source: vectorSource, id };
+    if (id != null && top.source) {
+      selected = { source: top.source, id };
       try {
         map.setFeatureState(
-          { source: vectorSource, sourceLayer: 'lots', id },
+          { source: top.source, sourceLayer: 'lots', id },
           { selected: true }
         );
       } catch { /* */ }

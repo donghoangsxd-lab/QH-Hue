@@ -1,17 +1,22 @@
-// Chụp lại cặp Leaflet/MapLibre cùng tâm/zoom + crop pattern 2×; ghi % fallback.
+// Chụp cặp Leaflet/MapLibre cùng `ll=lat,lng,z` + diff % pixel; ghi fallback + key→axis.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const { PNG } = createRequire(import.meta.url)('pngjs');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const OUT = path.join(root, 'docs', 'screenshots', 'maplibre-step1');
 fs.mkdirSync(OUT, { recursive: true });
 
-const CENTER = { lng: 107.5865, lat: 16.4625 };
-// Cận hoa văn (đất hỗn hợp / ở) trong Kinh thành — cùng khung hai engine.
-const CROP = { lng: 107.5848, lat: 16.4688, zoom: 18.2 };
+// Cùng tâm/zoom — URL `ll` (viewLink Leaflet + boot MapLibre).
+const VIEWS = [
+  { name: 'z14', lat: 16.4625, lng: 107.5865, z: 14 },
+  { name: 'z17', lat: 16.4625, lng: 107.5865, z: 17 },
+  { name: 'z18', lat: 16.4688, lng: 107.5848, z: 18 }
+];
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -71,6 +76,10 @@ async function loadChromium() {
   }
 }
 
+function llQuery({ lat, lng, z }) {
+  return `ll=${lat},${lng},${z}`;
+}
+
 async function newPage(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.addInitScript(() => {
@@ -86,62 +95,126 @@ async function hideChrome(page) {
     const ov = document.getElementById('overviewPanel');
     if (ov) { ov.hidden = true; ov.classList.remove('is-open'); }
     document.getElementById('maplibreProtoBar')?.remove();
+    document.querySelectorAll(
+      '.engine-notice, #engineNotice, [data-engine-notice], .map-status, #mapStatus'
+    ).forEach((el) => { el.style.display = 'none'; });
+    // Banner giữa màn (prototype notice)
+    document.querySelectorAll('body > div').forEach((el) => {
+      const t = el.textContent || '';
+      if (/MapLibre prototype|BẢN ĐỒ QUY HOẠCH/.test(t) && el.querySelector('button') == null) {
+        if (el.id === 'maplibreProtoBar') return;
+        if ((el.style?.position === 'fixed' || getComputedStyle(el).position === 'fixed')
+          && t.length < 200) el.style.display = 'none';
+      }
+    });
   });
 }
 
-async function shotMapLibre(browser, base, { lng, lat, zoom }, name) {
+function diffPct(pathA, pathB) {
+  const a = PNG.sync.read(fs.readFileSync(pathA));
+  const b = PNG.sync.read(fs.readFileSync(pathB));
+  const w = Math.min(a.width, b.width);
+  const h = Math.min(a.height, b.height);
+  let diff = 0;
+  let n = 0;
+  const thr = 28;
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const i = (y * a.width + x) * 4;
+      const j = (y * b.width + x) * 4;
+      const d = Math.abs(a.data[i] - b.data[j])
+        + Math.abs(a.data[i + 1] - b.data[j + 1])
+        + Math.abs(a.data[i + 2] - b.data[j + 2]);
+      n += 1;
+      if (d > thr) diff += 1;
+    }
+  }
+  return Math.round((1000 * diff) / Math.max(1, n)) / 10;
+}
+
+async function shotMapLibre(browser, base, view, fileName) {
   const page = await newPage(browser);
-  await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'load', timeout: 120000 });
+  const q = `engine=maplibre&${llQuery(view)}`;
+  await page.goto(`${base}/?${q}`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
   await hideChrome(page);
-  const stats = await page.evaluate(async ({ lng, lat, zoom }) => {
+  const stats = await page.evaluate(async ({ lat, lng, z }) => {
     const map = window.__maplibreProto.map;
-    const paintInfo = window.__maplibreProto.paintInfo;
-    const t0 = performance.now();
-    map.jumpTo({ center: [lng, lat], zoom });
+    map.jumpTo({ center: [lng, lat], zoom: z });
     await new Promise((r) => map.once('idle', r));
-    paintInfo?.resync?.();
-    await new Promise((r) => setTimeout(r, 400));
+    window.__maplibreProto.paintInfo?.resync?.();
+    await new Promise((r) => setTimeout(r, 600));
     await new Promise((r) => map.once('idle', r));
     return {
-      ms: Math.round(performance.now() - t0),
-      afterLoad: window.__maplibreMetrics?.afterLoad || null,
-      symbology: window.__maplibreSymbology || null,
-      viewport: window.__maplibreViewportSymbology || null,
       center: [map.getCenter().lng, map.getCenter().lat],
-      zoom: map.getZoom()
+      zoom: map.getZoom(),
+      symbology: window.__maplibreSymbology || null,
+      viewport: window.__maplibreViewportSymbology || null
     };
-  }, { lng, lat, zoom });
-  await page.screenshot({ path: path.join(OUT, name), fullPage: false });
+  }, view);
+  await page.screenshot({ path: path.join(OUT, fileName), fullPage: false });
   await page.close();
   return stats;
 }
 
-async function shotLeaflet(browser, base, { lng, lat, zoom }, name) {
+async function shotLeaflet(browser, base, view, fileName) {
   const page = await newPage(browser);
-  await page.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
-  await page.waitForTimeout(2500);
+  // Chỉ ll= — setLevel/chk trong page để tránh viewLink tắt lớp.
+  const q = llQuery(view);
+  await page.goto(`${base}/?${q}`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForTimeout(5000);
   await hideChrome(page);
-  await page.evaluate(async ({ lng, lat, zoom }) => {
+  await page.evaluate(async ({ lat, lng, z }) => {
+    const { setLevel } = await import('./js/mapLevel.js');
+    const { setLotOpacity } = await import('./js/tt16Symbols.js');
     const mod = await import('./js/mapEngine.js');
     const m = mod.map;
-    if (!m) return;
-    // Trục Quy hoạch + cấp QHPK
-    const axis = document.querySelector('[data-axis="qh"], #axisQh, button[data-panel="qh"]');
-    axis?.click?.();
+    try { setLotOpacity(0.5); } catch { /* */ }
+    try { setLevel('qhpk', { keepView: true }); } catch { /* */ }
+    const chk = document.getElementById('chk_projects');
+    if (chk) {
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     const sel = document.getElementById('qhLevelSelect');
     if (sel) {
       sel.value = 'qhpk';
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    m.setView([lat, lng], zoom, { animate: false });
-  }, { lng, lat, zoom });
-  await page.waitForTimeout(9000);
-  await page.screenshot({ path: path.join(OUT, name), fullPage: false });
+    if (m) m.setView([lat, lng], z, { animate: false });
+  }, view);
+  // Chờ pane tile QHPK có canvas
+  try {
+    await page.waitForFunction(() => {
+      const panes = document.querySelectorAll('.leaflet-pane canvas, .qhpk-tile-fill canvas, canvas');
+      return panes.length > 2;
+    }, null, { timeout: 20000 });
+  } catch { /* */ }
+  await page.waitForTimeout(8000);
+  await page.evaluate(({ lat, lng, z }) => import('./js/mapEngine.js').then((mod) => {
+    mod.map?.setView([lat, lng], z, { animate: false });
+  }), view);
+  await page.waitForTimeout(2500);
+  const cam = await page.evaluate(() => import('./js/mapEngine.js').then((mod) => {
+    const map = mod.map;
+    if (!map) return null;
+    const c = map.getCenter();
+    return { lat: c.lat, lng: c.lng, z: map.getZoom() };
+  }));
+  await hideChrome(page);
+  await page.screenshot({ path: path.join(OUT, fileName), fullPage: false });
   await page.close();
+  return cam;
 }
 
 async function main() {
+  let pngjsOk = true;
+  try {
+    await import('pngjs');
+  } catch {
+    pngjsOk = false;
+  }
+
   const server = await startServer();
   const { port } = server.address();
   const base = `http://127.0.0.1:${port}`;
@@ -151,68 +224,49 @@ async function main() {
     args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist']
   });
 
-  const report = {
-    center: CENTER,
-    crop: CROP,
-    takenAt: new Date().toISOString(),
-    metrics: {},
-    fallback: {}
-  };
+  const report = { takenAt: new Date().toISOString(), views: {}, diffs: {} };
 
   try {
-    report.metrics.z14 = await shotMapLibre(browser, base, { ...CENTER, zoom: 14 }, 'maplibre-z14-solid.png');
-    report.fallback.z14 = report.metrics.z14.viewport || report.metrics.z14.symbology;
+    for (const view of VIEWS) {
+      const mlName = view.name === 'z18'
+        ? 'maplibre-z18-pattern-crop.png'
+        : `maplibre-${view.name}-${view.name === 'z14' ? 'solid' : 'pattern'}.png`;
+      const lfName = view.name === 'z18'
+        ? 'leaflet-z18-pattern-crop.png'
+        : `leaflet-${view.name}-${view.name === 'z14' ? 'solid' : 'pattern'}.png`;
 
-    report.metrics.z17 = await shotMapLibre(browser, base, { ...CENTER, zoom: 17 }, 'maplibre-z17-pattern.png');
-    report.fallback.z17 = report.metrics.z17.viewport || report.metrics.z17.symbology;
-
-    report.metrics.crop = await shotMapLibre(browser, base, CROP, 'maplibre-z18-pattern-crop.png');
-    report.fallback.crop = report.metrics.crop.viewport || report.metrics.crop.symbology;
-
-    await shotLeaflet(browser, base, { ...CENTER, zoom: 14 }, 'leaflet-z14-solid.png');
-    await shotLeaflet(browser, base, { ...CENTER, zoom: 17 }, 'leaflet-z17-pattern.png');
-    await shotLeaflet(browser, base, CROP, 'leaflet-z18-pattern-crop.png');
-
-    // Popup nhanh
-    const page = await newPage(browser);
-    await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'load', timeout: 120000 });
-    await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
-    await hideChrome(page);
-    await page.evaluate(async () => {
-      const map = window.__maplibreProto.map;
-      map.jumpTo({ center: [107.5865, 16.4625], zoom: 17 });
-      await new Promise((r) => map.once('idle', r));
-      window.__maplibreProto.paintInfo?.resync?.();
-      const p = map.project([107.5848, 16.4688]);
-      map.fire('click', {
-        lngLat: { lng: 107.5848, lat: 16.4688 },
-        point: p,
-        originalEvent: { preventDefault() {} }
-      });
-    });
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: path.join(OUT, 'maplibre-popup.png'), fullPage: false });
-    await page.close();
+      const ml = await shotMapLibre(browser, base, view, mlName);
+      const lf = await shotLeaflet(browser, base, view, lfName);
+      let diff = null;
+      if (pngjsOk) {
+        try {
+          diff = diffPct(path.join(OUT, mlName), path.join(OUT, lfName));
+        } catch (e) {
+          diff = { error: String(e) };
+        }
+      }
+      report.views[view.name] = {
+        ll: `${view.lat},${view.lng},${view.z}`,
+        maplibre: ml,
+        leaflet: lf,
+        files: { maplibre: mlName, leaflet: lfName }
+      };
+      report.diffs[view.name] = diff;
+      console.log(view.name, 'diff%', diff, 'fallback', ml.viewport?.fallbackPct);
+    }
 
     const prevPath = path.join(OUT, 'metrics.json');
     const prev = fs.existsSync(prevPath) ? JSON.parse(fs.readFileSync(prevPath, 'utf8')) : {};
-    const merged = {
+    fs.writeFileSync(prevPath, JSON.stringify({
       ...prev,
-      ...report,
-      metrics: {
-        ...(prev.metrics || {}),
-        ...report.metrics,
-        note: 'Retake sau fix setFeatureState sourceLayer + landPatternKey; soak/A3 giữ lần trước nếu có.'
-      },
-      fallback: report.fallback
-    };
-    fs.writeFileSync(prevPath, JSON.stringify(merged, null, 2));
-    console.log(JSON.stringify({
-      fallback: report.fallback,
-      z14ms: report.metrics.z14?.ms,
-      z17ms: report.metrics.z17?.ms,
-      cropMs: report.metrics.crop?.ms
+      retake: report,
+      fallback: Object.fromEntries(
+        Object.entries(report.views).map(([k, v]) => [k, v.maplibre?.viewport || v.maplibre?.symbology])
+      ),
+      diffs: report.diffs,
+      note: 'Retake: vector pattern layers (no GeoJSON clip); road no hatch; opacity LOT_FILL×slider; ll= shared camera.'
     }, null, 2));
+    console.log(JSON.stringify({ diffs: report.diffs, fallback: report.views }, null, 2).slice(0, 4000));
   } finally {
     await browser.close();
     server.close();

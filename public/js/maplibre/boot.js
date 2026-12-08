@@ -133,11 +133,27 @@ export async function tryBootMapLibre() {
   const protocol = new Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
+  // Cùng query `ll=lat,lng,z` như Leaflet viewLink — so sánh 1:1.
+  let bootCenter = [PROTO_CENTER.lng, PROTO_CENTER.lat];
+  let bootZoom = PROTO_ZOOM_SOLID;
+  try {
+    const parts = (new URLSearchParams(location.search).get('ll') || '').split(',');
+    if (parts.length === 3) {
+      const lat = Number(parts[0]);
+      const lng = Number(parts[1]);
+      const z = Number(parts[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(z)) {
+        bootCenter = [lng, lat];
+        bootZoom = z;
+      }
+    }
+  } catch { /* */ }
+
   const map = new maplibregl.Map({
     container,
     style: buildPrototypeStyle(),
-    center: [PROTO_CENTER.lng, PROTO_CENTER.lat],
-    zoom: PROTO_ZOOM_SOLID,
+    center: bootCenter,
+    zoom: bootZoom,
     maxPitch: 60,
     attributionControl: true,
     fadeDuration: 0

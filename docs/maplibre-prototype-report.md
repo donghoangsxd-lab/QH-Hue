@@ -1,69 +1,37 @@
 # Báo cáo prototype MapLibre STEP 1
 
-Ngày đo: 2026-12-08 (retake symbology). Nhánh `cursor/maplibre-step1-prototype-b6e8`. Đo local (Playwright + static `public/`). Preview Workers:
+Nhánh `cursor/maplibre-step1-prototype-b6e8`. Preview:
 
 `https://cursor-maplibre-step1-prototype-b6e8-qh-hue.donghoangsxd.workers.dev/?engine=maplibre`
 
-## Khu mẫu (8 đồ án chồng)
+Backlog mắt thường (không chặn khung): [`docs/maplibre-backlog.md`](./maplibre-backlog.md).
 
-Tâm cặp so sánh: `107.5865, 16.4625` (z14 / z17). Crop hoa văn 2×: `107.5848, 16.4688` @ z18.2.
+## Khung mẫu
 
-| slug | cấp |
-|------|-----|
-| qhpk-kinh-thanh-hue-ed57054e | QHPK |
-| qhpk-kim-long-b479902d | QHPK |
-| qhpk-tt-phia-nam-0f29aa49 | QHPK |
-| qhpk-tt-phia-tay-8e910b7b | QHPK |
-| qhpk-tt-phia-dong-26123071 | QHPK |
-| qhpk-vy-da-1b5f0ef9 | QHPK |
-| qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea | QHPK |
-| qhct-dan-nam-giao-va-vung-phu-can-a07164ce | QHCT |
+8 đồ án QHPK/QHCT quanh Kinh Thành. Camera chung qua `ll=lat,lng,z`:
 
-## Symbology (sửa lần review)
+| Cặp | `ll` |
+|-----|------|
+| z14 | `16.4625,107.5865,14` |
+| z17 | `16.4625,107.5865,17` |
+| z18 crop | `16.4688,107.5848,18` |
 
-Không đoán từ khóa. Gọi đúng `landPatternKey` / `landPatternKeyForScheme` / `landParcelStyle` / `tt16SymbolStyle` / `hatchTileCanvas` như Leaflet `qhpkTileLayer.styleOf`.
+## Symbology (framework)
 
-- **z&lt;16:** `fill-color` data-driven qua **feature-state** (`sourceLayer: 'lots'` + `promoteId: 'i'`).
-- **z≥16:** nền trắng (FS) + **fill-pattern** từ GeoJSON tạm `plan-tt16-patterns` với thuộc tính `sk` đã resolve — MapLibre **không** cho `feature-state` trên `fill-pattern`.
-- Sprite: 102 khóa TT16 qua `hatchTileCanvas` → `map.addImage`.
-
-### Fallback % (viewport mẫu)
-
-| Khung | total | fallback | % | unmapped |
-|-------|------:|---------:|--:|----------|
-| z14 cùng tâm | 2767 | 13 | **0,5%** | «Đất đơn vị ở»×11, «Đất công trình khác»×1, «Đất khác»×1 |
-| z17 cùng tâm | 51 | 0 | **0%** | — |
-| crop z18.2 | 16 | 0 | **0%** | — |
-
-Ba mã còn lại cũng không khớp `landPatternKey` trên Leaflet (không có hex `c`) — không đoán thêm.
-
-## Số đo paint
-
-| Chỉ số | Giá trị |
-|--------|---------|
-| Đủ màu sau jump z14 | ~620–670 ms |
-| Đủ màu sau jump z17 | ~1080–1140 ms |
-| Soak 5 phút (lần trước) | heap 48 MB, +0% phút 2→5 |
-| A3 (lần trước) | pixelRatio 3.125; MAX_TEXTURE_SIZE 16384; `map.remove()` |
-| Pattern sprite | 102 khóa; missing 0 |
+- Resolve = Leaflet `styleOf`: `landPatternKey*` / `landParcelStyle` / `hatchTileCanvas`.
+- **z&lt;16:** `fill-color` + feature-state (`sourceLayer: 'lots'`).
+- **z≥16:** nền trắng + **lớp vector** `fill-pattern` **hằng** theo khóa, opacity theo `feature-state.sk` — **không** GeoJSON từ `querySourceFeatures` (tránh cắt mép tile).
+- GT: `isTransportLand` → không pattern, không viền.
+- Opacity nền: `LOT_FILL_FULL ×` slider mặc định (0,4). Viền: `ink` theo loại đất.
 
 ## Ảnh
 
-`docs/screenshots/maplibre-step1/` (cùng tâm/zoom hai engine):
+`docs/screenshots/maplibre-step1/` — cặp MapLibre/Leaflet cùng `ll`; `metrics.json` có `diffs` + `fallback` + `keyAxis`.
 
-- `maplibre-z14-solid.png` / `leaflet-z14-solid.png`
-- `maplibre-z17-pattern.png` / `leaflet-z17-pattern.png`
-- `maplibre-z18-pattern-crop.png` / `leaflet-z18-pattern-crop.png`
-- `maplibre-popup.png`, `maplibre-a3.png`, `metrics.json`
+## Gaps khung
 
-## Gaps còn lại
-
-1. Tile chưa có `thu_tu_uu_tien` / `bi_thay_the` — sort tạm theo cấp + `k`
-2. Chưa port supersede / `hiddenAt` overlap Leaflet
-3. Prototype không nối panel A–F
-4. Glyph Roboto self-host; GCS sau (owner duyệt Class A)
-5. GeoJSON pattern overlay từ `querySourceFeatures` (geometry cắt theo tile) — đủ STEP 1; STEP 2 có thể gắn `sk` vào MVT
+Xem `PROTO_GAPS` / backlog B5–B7 (schema STEP 2, supersede, panel A–F, glyph GCS).
 
 ## Tác động chi phí
 
-Không đáng kể: không endpoint Cloud Run mới; không Class A GCS; Class B = đọc PMTiles tĩnh như Leaflet; CDN jsDelivr khi mở `?engine=maplibre`.
+Không đáng kể: không Cloud Run mới; không Class A; Class B = PMTiles tĩnh; CDN khi `?engine=maplibre`.
