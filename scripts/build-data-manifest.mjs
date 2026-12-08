@@ -19,6 +19,7 @@ const TEXT_DATA = /\.(json|geojson|csv|txt)$/i;
 const EXTRA_JSON = [
   'whats-new.json',
   'qhpk-overlaps.json',
+  'cad-layer-names.json',
   'chuyen-nganh/index.json',
   'chuyen-nganh/schemes.json'
 ];

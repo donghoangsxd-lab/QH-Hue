@@ -3,8 +3,10 @@ import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitItems, limitsHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml,
   dossierButtons, projectValueHtml, pointToken, landToken, parseLotToken,
-  summarizeLotAreas, multiLandCardHtml
+  summarizeLotAreas, multiLandCardHtml, lotTypeLabel, isHumanLandName
 } from '../public/js/lotPopup.js';
+import { cadLayerName } from '../public/js/cadLayerNames.js';
+import fs from 'node:fs';
 
 assert.equal(lotSymbol('Trung tâm dịch vụ, thương mại CC.B-02', 'CC.B-02'), 'CC.B-02');
 assert.equal(lotSymbol('Đất cây xanh CX14 – QHPK Khu A #3', ''), 'CX14');
@@ -138,5 +140,16 @@ assert.match(multi, /Cây xanh/);
 const multiLv = multiLandCardHtml(mix, { eyebrow: 'QHPK 1/2.000 · Đã chọn 3 lô', hint: 'cùng cấp' });
 assert.match(multiLv, /QHPK 1\/2\.000 · Đã chọn 3 lô/);
 assert.match(multiLv, /cùng cấp/);
+
+assert.equal(isHumanLandName('Đất cây xanh sử dụng công cộng'), true);
+assert.equal(isHumanLandName('DAT_HTXH_CayxanhCC'), false);
+assert.equal(isHumanLandName('QH-833'), false);
+assert.equal(lotTypeLabel({ layer: 'Đất cây xanh sử dụng công cộng' }), 'Đất cây xanh sử dụng công cộng');
+assert.equal(lotTypeLabel({ layer: 'Đất cây xanh sử dụng công cộng → CV' }), 'Đất cây xanh sử dụng công cộng');
+assert.equal(lotTypeLabel({ layer: 'DAT_HTXH_CayxanhCC' }), 'Đất cây xanh công cộng');
+assert.equal(cadLayerName('HT_DAT_HTXH_CayxanhCC'), 'Đất cây xanh công cộng');
+assert.equal(lotTypeLabel({ layer: 'DAT_x', chucNang: 'Đất công viên trung tâm' }), 'Đất công viên trung tâm');
+const table = JSON.parse(fs.readFileSync(new URL('../public/data/cad-layer-names.json', import.meta.url), 'utf8'));
+assert.equal(table.DAT_HTXH_CayxanhCC, 'Đất cây xanh công cộng');
 
 console.log('lot popup ok');

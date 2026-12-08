@@ -2,9 +2,54 @@
 import { escapeHtml, fmtNum, formatPlanArea, ico, planItems } from './utils.js';
 import { planLevelOf } from './generalPlan.js';
 import { namesOfProject } from './projectNames.js';
+import { landAliasName, landPatternKey, TT16_STYLES } from './tt16Symbols.js';
+import { cadLayerName } from './cadLayerNames.js';
 
 function fold(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+/** Tên lớp / thuộc tính đọc được như loại đất (tiếng Việt), không phải mã CAD hay tên file đồ án. */
+export function isHumanLandName(text) {
+  const own = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!own) return false;
+  if (/^QH\s*-/i.test(own)) return false;
+  if (/^\d+(\.\d+)?$/.test(own)) return false;
+  // Mã CAD kiểu DAT_HTXH_CayxanhCC / HT_DAT_O_Nhomnhao
+  if (/^[A-Za-z0-9_\- .]+$/.test(own) && (own.includes('_') || /^DAT\b/i.test(own))) return false;
+  return true;
+}
+
+const LAND_ATTR_KEYS = [
+  'mixLabel', 'chucNang', 'chucnang', 'chucNangSuDungDat',
+  'loaiDat', 'loaidat', 'tenLoaiDat', 'tenLoai', 'tenloaidat'
+];
+
+/**
+ * Tên loại đất hiển thị (popup lô / % thửa / đo diện tích) — cùng một nguồn.
+ * Thứ tự: (1) thuộc tính loại đất/chức năng trên lô, (2) tên lớp tiếng Việt,
+ * (3) bảng mã CAD → tên, (4) alias / nhãn TT16 của ký hiệu lô. Không hiện mã CAD thô.
+ */
+export function lotTypeLabel(lot) {
+  if (!lot) return 'Đất khác';
+  for (const key of LAND_ATTR_KEYS) {
+    const v = String(lot[key] || '').replace(/\s+/g, ' ').trim();
+    if (v && isHumanLandName(v)) return v;
+  }
+  const layerRaw = String(lot.layer || '');
+  const own = layerRaw.split('→')[0].replace(/\s+/g, ' ').trim();
+  const name = lot.name || lot.lotCode || '';
+  if (isHumanLandName(own)) return own;
+  const fromCad = cadLayerName(own) || cadLayerName(layerRaw);
+  if (fromCad) return fromCad;
+  const alias = landAliasName(layerRaw, name);
+  if (alias && isHumanLandName(alias)) return alias;
+  const pattern = landPatternKey(layerRaw, name);
+  const style = pattern ? TT16_STYLES[pattern] : null;
+  if (style && style.label) return style.label;
+  const nhom = String(lot.nhom || '').replace(/\s+/g, ' ').trim();
+  if (nhom && isHumanLandName(nhom)) return nhom;
+  return 'Đất khác';
 }
 
 // QHPK, ĐTM, XD… trong câu chữ. Mã lô (CX14) không khớp các mẫu này.

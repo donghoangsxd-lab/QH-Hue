@@ -41,9 +41,11 @@ assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles'));
 
 const mid = pickWhatsNew(items, Date.parse('2026-12-03T00:00:00+07:00'));
 assert.equal(mid.mode, 'new');
-assert.deepEqual(mid.shown.map((it) => it.id), ['quick-search-lot-cite', 'sw-data-cache', 'qhpk-traffic-clip', 'outline-outer', 'propose-compact']);
+assert.deepEqual(mid.shown.map((it) => it.id), ['plan-land-label', 'quick-search-lot-cite', 'qhpk-lots', 'sw-data-cache', 'qhpk-traffic-clip']);
 assert.ok(ids.has('outline-outer'));
 assert.ok(ids.has('qhpk-traffic-clip'));
+assert.ok(ids.has('plan-land-label'));
+assert.ok(ids.has('qhpk-lots'));
 assert.equal(mid.more, items.length - 5);
 
 assert.equal(hasUnread(items, seenAfterNewest), false);

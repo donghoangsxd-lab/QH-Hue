@@ -6,7 +6,7 @@
 // Một thửa địa chính (analyzeParcelPlan) ít lô nên cắt hình học chính xác thay cho lấy mẫu, cùng thứ tự ưu tiên.
 import { state, infraLabels, BUFFER_COLORS, layerType, getPlanScenarioList } from './state.js';
 import { planLotsIn } from './projectFiles.js';
-import { landLabel, landColor, landPatternKey, landAliasName, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
+import { landColor, landPatternKey, infraStyleKey, tt16SwatchCss, TT16_STYLES } from './tt16Symbols.js';
 import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
@@ -14,6 +14,7 @@ import { planLevelOf } from './generalPlan.js';
 import { parcelMixSlices, landUseHint } from './planMix.js';
 import { clipPriority, subtractMasks } from './planClip.js';
 import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
+import { lotTypeLabel } from './lotPopup.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -68,23 +69,28 @@ function boxOf(polys) {
 
 const boxArea = (b) => (Array.isArray(b) ? Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]) : Infinity);
 
-// Loại đất của lô: lô đất đọc như popup lô (nhóm đất, "Đất khác" thì tên ký hiệu TT16); lô công trình theo loại hạ tầng
+// Loại đất của lô: cùng lotTypeLabel với popup; màu pie / bảng = hatch TT16 khi có khóa.
 function lotClass(lot, byId) {
   if (lot.kind !== 'DXF') {
     const item = byId.get(lot.id);
     const code = item ? layerType(item) : '';
     const key = code ? infraStyleKey(code, lot.layer, item.name) : landPatternKey(lot.layer, lot.name);
     const s = key && TT16_STYLES[key];
-    if (s || code) return { label: s ? s.label : infraLabels[code] || code, color: s ? s.color : BUFFER_COLORS[code] || '#94a3b8', key: s ? key : '' };
+    if (s || code) {
+      const fromPopup = lotTypeLabel({ ...lot, name: lot.name || item?.name || '' });
+      const label = fromPopup && fromPopup !== 'Đất khác'
+        ? fromPopup
+        : (s ? s.label : infraLabels[code] || code);
+      return { label, color: s ? s.color : BUFFER_COLORS[code] || '#94a3b8', key: s ? key : '' };
+    }
   }
   const key = landPatternKey(lot.layer, lot.name);
   const style = key ? TT16_STYLES[key] : null;
-  const nhom = lot.nhom || landLabel(lot.layer);
-  const alias = landAliasName(lot.layer, lot.name);
-  if (alias && style) return { label: alias, color: style.color, key };
-  if (nhom === 'Đất khác' && style) return { label: style.label, color: style.color, key };
-  // Màu pie / bảng = màu hatch TT16 khi có khóa (tránh LAND_RULES xanh đậm trong khi bản đồ tô đỏ trường).
-  return { label: nhom, color: (style && style.color) || landColor(lot.layer) || '#94a3b8', key: key || '' };
+  return {
+    label: lotTypeLabel(lot),
+    color: (style && style.color) || landColor(lot.layer) || '#94a3b8',
+    key: key || ''
+  };
 }
 
 // Lô QH giao khung box, xếp theo thứ tự ưu tiên (lô đứng trước giữ phần chồng lấn).
