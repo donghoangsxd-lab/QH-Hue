@@ -12,6 +12,10 @@ export function cacheControlFor(name) {
   if (n === 'invest_calls.json' || n === 'invest_edits.json' || n === 'ctptno_edits.json') return INFRA_JSON;
   if (n === 'cadastre/thuadat-2016.pmtiles') return IMMUTABLE;
   if (n === 'gba/buildings.pmtiles') return IMMUTABLE;
+  // MapLibre: tên có hash phiên bản → immutable; manifest ghi đè cùng khóa.
+  if (/^maplibre\/[^/]+\.[a-f0-9]{8,}\.pmtiles$/i.test(n)) return IMMUTABLE;
+  if (n.startsWith('maplibre/glyphs/') && n.endsWith('.pbf')) return IMMUTABLE;
+  if (/^maplibre\/data-manifest[^/]*\.json$/i.test(n)) return INFRA_JSON;
   if (n.startsWith('cache/sat/v1/') && n.endsWith('.png')) return IMMUTABLE;
   if (n.startsWith('chuyen-nganh/v1/')) return IMMUTABLE;
   if (n === 'cho-duyet' || n.startsWith('cho-duyet/')) return 'private, no-store';

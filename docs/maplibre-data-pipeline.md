@@ -324,3 +324,43 @@ Chạy lại: `OUT=… bash scripts/maplibre-data/build-layers.sh` (hoặc từn
 ### Manifest
 
 `generate-manifest.mjs` nhận `--dir a,b,c`, khóa `files{}` = `maplibre/<tên>.<sha1_12>.pmtiles` (17 file), thêm `layers{}` (tên logic → `key`, `hash`, `bytes`, `minzoom`, `maxzoom`, `bbox`, `sourceLayers`, `promoteId`) đọc từ header PMTiles, và `external{}` (thửa 2016, GBA bản Leaflet). PMTiles: `public, max-age=31536000, immutable`; manifest `no-cache, max-age=60`; mọi file < 450 MB (`warnings: []`).
+
+## Bảo vệ chi phí
+
+Object phiên bản dưới `gs://hue-infra-data-us/maplibre/`; app đọc qua Worker
+`/gcs/maplibre/...` (Range PMTiles).
+
+### Cache-Control (object + mép Worker)
+
+- `maplibre/<tên>.<hash>.pmtiles` và `maplibre/glyphs/**.pbf` → `IMMUTABLE`
+  (`public, max-age=31536000, immutable`) qua `cacheControlFor()`.
+- `maplibre/data-manifest*.json` → `INFRA_JSON` (`max-age=60, must-revalidate`).
+
+### Giới hạn tần suất `/gcs` và `/api`
+
+- Cloudflare Workers Rate Limiting binding (`wrangler.jsonc` → `ratelimits`), khóa
+  `cf-connecting-ip`. Gói Free dùng được.
+- Binding vắng (local/CI) → fallback `Map` trong bộ nhớ isolate.
+- `/gcs/maplibre/*`: **1200 req/phút/IP** — một người pan/zoom nhanh phát vài trăm
+  Range/phút; 1200 chừa dư mà vẫn cắt kéo tile hàng loạt. Không nới ngưỡng `/api`
+  (600 / 2000 tile / 300 osmClip) hay `/gcs` khác (2000).
+
+### Chặn bot rẻ trên `/gcs/maplibre/*`
+
+Worker trả **403** khi không có `Origin`/`Referer` cùng host với request (worker
+đang phục vụ, kể cả preview `*.workers.dev`) **và** `User-Agent` khớp scraper phổ biến
+(`curl`, `wget`, `python-requests`, `Go-http-client`, `scrapy`, `HeadlessChrome`, …).
+Request cùng-origin của app đi bình thường; Range vẫn chuyển tiếp (app PMTiles gửi
+Range kèm Origin). Không mở cửa bot tìm kiếm trên `/gcs`.
+
+### Rủi ro còn lại (chờ quyết định)
+
+URL trực tiếp `https://storage.googleapis.com/hue-infra-data-us/maplibre/...` vẫn
+công khai nếu bucket/object cho anonymous read — bot có thể bỏ qua Worker.
+
+Phương án (chưa làm, **không đổi quyền bucket** trong PR này):
+
+1. Chỉ đọc `maplibre/` qua Worker (signed / authorized bucket read), hoặc
+2. Bỏ public trên prefix `maplibre/` và chỉ proxy từ Worker.
+
+Owner chọn trước khi đụng IAM bucket.

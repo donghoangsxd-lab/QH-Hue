@@ -20,5 +20,34 @@
     // nên CSS/JS tương đối (css/..., js/...) vẫn trỏ đúng thư mục gốc.
     "html_handling": "auto-trailing-slash",
     "run_worker_first": ["/api/*", "/gcs/*", "/data/gba/buildings.pmtiles"]
-  }
+  },
+  // Rate Limiting binding (Workers Free dùng được). namespace_id khác nhau để không chia đếm.
+  // Khi binding vắng (test local/CI), worker/index.js fallback Map trong bộ nhớ.
+  "ratelimits": [
+    {
+      "name": "RATE_GCS_MAPLIBRE",
+      "namespace_id": "7101",
+      "simple": { "limit": 1200, "period": 60 }
+    },
+    {
+      "name": "RATE_GCS",
+      "namespace_id": "7102",
+      "simple": { "limit": 2000, "period": 60 }
+    },
+    {
+      "name": "RATE_API",
+      "namespace_id": "7103",
+      "simple": { "limit": 600, "period": 60 }
+    },
+    {
+      "name": "RATE_API_TILE",
+      "namespace_id": "7104",
+      "simple": { "limit": 2000, "period": 60 }
+    },
+    {
+      "name": "RATE_API_OSM",
+      "namespace_id": "7105",
+      "simple": { "limit": 300, "period": 60 }
+    }
+  ]
 }
