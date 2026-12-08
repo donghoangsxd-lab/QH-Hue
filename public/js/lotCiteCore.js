@@ -224,11 +224,11 @@ function decisionParts(decision, dateText) {
   return { number: number || MISSING, date };
 }
 
+/** Giữ nguyên nhãn banner (vd «Nhóm nhà ở», «Đất cây xanh…»); chỉ bỏ ngoặc giải thích. */
 function landUseForCite(raw) {
   let s = String(raw || '').trim();
   if (!s) return MISSING;
   s = s.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
-  s = s.replace(/^đất\s+/i, '').trim();
   return s || MISSING;
 }
 
@@ -268,7 +268,7 @@ export function buildLotCiteText(input = {}) {
   return [
     `Theo ${citeProjectPhrase(project)} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`,
     '',
-    `- Chức năng sử dụng đất: Đất ${land}`,
+    `- Chức năng sử dụng đất: ${land}`,
     '',
     `- Mật độ xây dựng tối đa: ${coverage} %`,
     `- Tầng cao xây dựng tối đa: ${floors} tầng`,

@@ -9,7 +9,7 @@ function fold(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
-/** Tên lớp / thuộc tính đọc được như loại đất (tiếng Việt), không phải mã CAD hay tên file đồ án. */
+/** Tên lớp / thuộc tính đọc được như loại đất (tiếng Việt), không phải mã CAD / TT16 / tên file đồ án. */
 export function isHumanLandName(text) {
   const own = String(text || '').replace(/\s+/g, ' ').trim();
   if (!own) return false;
@@ -17,6 +17,9 @@ export function isHumanLandName(text) {
   if (/^\d+(\.\d+)?$/.test(own)) return false;
   // Mã CAD kiểu DAT_HTXH_CayxanhCC / HT_DAT_O_Nhomnhao
   if (/^[A-Za-z0-9_\- .]+$/.test(own) && (own.includes('_') || /^DAT\b/i.test(own))) return false;
+  // Mã TT16 ngắn (O-NO, 1-CV, CC-DV…) — lấy nhãn style ở bước sau, không trả mã thô.
+  if (TT16_STYLES[own] || TT16_STYLES[own.toUpperCase()]) return false;
+  if (/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$/.test(own) && !/\s/.test(own) && own.length <= 16) return false;
   return true;
 }
 
@@ -26,7 +29,7 @@ const LAND_ATTR_KEYS = [
 ];
 
 /**
- * Tên loại đất hiển thị (popup lô / % thửa / đo diện tích) — cùng một nguồn.
+ * Tên loại đất hiển thị (popup lô / % thửa / đo diện tích / chép cite) — cùng một nguồn.
  * Thứ tự: (1) thuộc tính loại đất/chức năng trên lô, (2) tên lớp tiếng Việt,
  * (3) bảng mã CAD → tên, (4) alias / nhãn TT16 của ký hiệu lô. Không hiện mã CAD thô.
  */
@@ -50,6 +53,11 @@ export function lotTypeLabel(lot) {
   const nhom = String(lot.nhom || '').replace(/\s+/g, ' ').trim();
   if (nhom && isHumanLandName(nhom)) return nhom;
   return 'Đất khác';
+}
+
+/** Nhãn Chức năng SDĐ trên banner (không kèm ký hiệu lô) — cùng nguồn với thẻ và câu chép. */
+export function lotBannerLandUse(lot) {
+  return shortLandUse(expandPlanWords(lotTypeLabel(lot)));
 }
 
 // QHPK, ĐTM, XD… trong câu chữ. Mã lô (CX14) không khớp các mẫu này.

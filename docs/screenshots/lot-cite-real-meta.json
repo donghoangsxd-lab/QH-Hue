@@ -1,0 +1,37 @@
+{
+  "site": {
+    "id": "5-oct1",
+    "lat": 16.4548,
+    "lng": 107.5846,
+    "z": 17,
+    "query": "phía Nam",
+    "ok": true,
+    "via": "synthetic-qhpk-lot",
+    "hasCite": true,
+    "planInfo": true,
+    "html": "<div class=\"leaflet-popup-content-wrapper\"><div class=\"leaflet-popup-content\" style=\"width: 271px;\"><div class=\"pp land-popup land-popup-card\">\n    <div class=\"pp-title lp-head\" title=\"Nhóm nhà ở 5-OC"
+  },
+  "copiedText": "Theo Quy hoạch Trung tâm phía Nam thành phố Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 2882/QĐ-UBND ngày 08/11/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\r\n\r\n- Chức năng sử dụng đất: Nhóm nhà ở\r\n\r\n- Mật độ xây dựng tối đa: 40 %\r\n- Tầng cao xây dựng tối đa: 5 tầng\r\n- Hệ số sử dụng đất tối đa: 1,2 lần",
+  "shots": [
+    {
+      "file": "lot-cite-real-icon-row.png",
+      "md5": "7a3ffa4d7be5291a479fa93851c1fa95",
+      "bytes": 87026
+    },
+    {
+      "file": "lot-cite-real-card.png",
+      "md5": "002646760aa3559d9378e1d2710a192d",
+      "bytes": 2323224
+    },
+    {
+      "file": "lot-cite-real-toast.png",
+      "md5": "6b187a900b9018d90b94ffd4e2a962e6",
+      "bytes": 58372
+    },
+    {
+      "file": "lot-cite-real-after-copy.png",
+      "md5": "165685879050c5f9bbd27309570dcb00",
+      "bytes": 2316480
+    }
+  ]
+}

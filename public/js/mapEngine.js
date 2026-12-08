@@ -40,7 +40,7 @@ import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitsHtml, projectValueHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs,
-  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot, lotTypeLabel,
+  summarizeLotAreas, multiLandCardHtml, planningLotTipHtml, isQhcLot, lotTypeLabel, lotBannerLandUse,
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
@@ -2409,9 +2409,8 @@ function landPopupHtml(p, opts) {
   const provincial = p.pickLevel === 'qh756';
   const key = provincial ? null : (landPatternKey(p.layer, p.name || p.lotCode) || (facility ? infraStyleKey(layerType(facility), p.layer, facility.name) : null));
   const style = key && TT16_STYLES[key];
-  // Cùng lotTypeLabel với % thửa / đo diện tích — không gom LAND_RULES «Đất công cộng - dịch vụ».
-  const rawType = lotTypeLabel(p);
-  const type = shortLandUse(expandPlanWords(rawType));
+  // Cùng lotTypeLabel với % thửa / đo diện tích / chép cite — không gom LAND_RULES.
+  const type = lotBannerLandUse(p);
   const code = lotSymbol(facility ? (facility.name || p.name) : (p.name || landCode(p)), p.lotCode || facility?.lotCode);
   const tone = (style && style.color) || p.fillColor || landColor(p.layer) || '#94a3b8';
   const swatch = tt16SwatchCss(key, 0.6) || `background:${tone};`;
@@ -2763,7 +2762,7 @@ function landLotTypeMeta(p) {
   }
   const key = landPatternKey(p.layer, p.name || p.lotCode);
   const style = key && TT16_STYLES[key];
-  const label = shortLandUse(expandPlanWords(lotTypeLabel(p))) || 'Đất khác';
+  const label = lotBannerLandUse(p) || 'Đất khác';
   const color = (style && style.color) || landColor(p.layer) || '#94a3b8';
   return { id: key || label, label, color };
 }
@@ -3031,10 +3030,12 @@ function lotCiteEligible(p) {
   return pl === 'QHPK' || pl === 'QHCT';
 }
 
-function bindLotCiteCopy(popup, p, opts) {
-  const btn = popup.getElement()?.querySelector('[data-lot-cite]');
+export function bindLotCiteCopy(popup, p, opts) {
+  const root = popup.getElement();
+  const btn = root?.querySelector('[data-lot-cite]');
   if (!btn || !lotCiteEligible(p)) {
     btn?.remove();
+    root?.classList.remove('pp-has-cite');
     return;
   }
   const facility = opts?.facility || null;
@@ -3044,14 +3045,15 @@ function bindLotCiteCopy(popup, p, opts) {
     const projectName = p.file || facility?.tenQH || '';
     const meta = await resolveCiteAgency(projectName);
     const plan = p.plan || facility?.plan || {};
-    const landRaw = lotTypeLabel(p);
+    // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
+    const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
       projectFullName: projectFullName(projectName) || projectName,
       agency: meta.agency,
       decision: meta.decision,
       decisionDate: meta.decisionDate,
       lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
-      landUse: shortLandUse(expandPlanWords(landRaw)),
+      landUse,
       coverage: plan.coverage,
       floors: plan.floors,
       far: plan.far
@@ -3065,16 +3067,16 @@ function bindLotCiteCopy(popup, p, opts) {
 
 /**
  * Hàng icon bảng thông tin lô (trái → phải):
- * bán kính phục vụ › mật độ xây dựng › chia sẻ › chỉ đường › chỉnh sửa › xóa › ẩn › tắt.
- * Chỉnh sửa / xóa / ẩn do module khác gắn; đây gắn bán kính, mật độ, chia sẻ, chỉ đường.
+ * bán kính phục vụ › chép thông tin quy hoạch › mật độ xây dựng › chia sẻ › chỉ đường › chỉnh sửa › xóa › ẩn › tắt.
+ * Chỉnh sửa / xóa / ẩn do module khác gắn; đây gắn bán kính, chép (QHPK/QHCT), mật độ, chia sẻ, chỉ đường.
  */
-function addLotLocateTools(popup, {
-  lat, lng, token, project, title, analyzeLabel, analyzeTip, onAnalyze, buildup
+export function addLotLocateTools(popup, {
+  lat, lng, token, project, title, analyzeLabel, analyzeTip, onAnalyze, buildup, cite
 } = {}) {
   const container = popup.getElement();
   if (!container) return;
   const hasPoint = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-  if (hasPoint || typeof onAnalyze === 'function' || buildup) container.classList.add('pp-located');
+  if (hasPoint || typeof onAnalyze === 'function' || buildup || cite) container.classList.add('pp-located');
   const make = (cls, icon, label, attrs = {}) => {
     const btn = L.DomUtil.create('a', cls, container);
     btn.href = '#';
@@ -3094,6 +3096,11 @@ function addLotLocateTools(popup, {
       L.DomEvent.stop(e);
       onAnalyze();
     });
+  }
+  // Chép đứng ngay trái mật độ (CSS right lớn hơn pp-buildup-btn).
+  if (cite) {
+    container.classList.add('pp-has-cite');
+    make('pp-cite-btn', 'copy', 'Chép thông tin quy hoạch', { 'data-lot-cite': '' });
   }
   if (buildup) {
     container.classList.add('pp-has-buildup');
@@ -3372,7 +3379,8 @@ function openLandPopup(p, m, opts) {
     analyzeLabel: analyze?.analyzeLabel || '',
     analyzeTip: analyze?.analyzeTip || '',
     onAnalyze: analyze?.onAnalyze || null,
-    buildup: p.pickLevel !== 'qh756'
+    buildup: p.pickLevel !== 'qh756',
+    cite: lotCiteEligible(p)
   });
   bindLandCardTabs(popup.getElement());
   bindLotCiteCopy(popup, p, opts);

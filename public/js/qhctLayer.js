@@ -5,7 +5,10 @@
 // Tổng quan QHPK 1/2.000 (chỉ ranh các đồ án) và chọn phường không vẽ các ranh này.
 // Nhịp nét lệch nửa chu kỳ với ranh điều chỉnh cục bộ (adjustLayer.js, cyan, z 449) nên chỗ trùng ranh hiện xen kẽ tím / cyan.
 import { state } from './state.js';
-import { map, addPopupCollapseToggle, expandCollapsedPopup, syncFocusedProjectToLot, openDockPopup, attachSelectionOutline, ensureQuyHoachPane, clickLandLot } from './mapEngine.js';
+import {
+  map, addPopupCollapseToggle, expandCollapsedPopup, syncFocusedProjectToLot, openDockPopup,
+  attachSelectionOutline, ensureQuyHoachPane, clickLandLot, addLotLocateTools, bindLotCiteCopy
+} from './mapEngine.js';
 import { planMap, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
 import { escapeHtml, fmtNum } from './utils.js';
@@ -16,8 +19,8 @@ import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, lot
 import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import {
-  lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml, landCardTabsHtml,
-  regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml
+  lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml,
+  landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml, lotBannerLandUse
 } from './lotPopup.js';
 
 export const QHCT_URL = 'data/qhct/index.json';
@@ -185,7 +188,12 @@ export async function parcelQhctHtml(geometry, recorded, place) {
 }
 
 function popupHtml(p) {
-  const type = shortLandUse(p.chucNang || 'Lô đất QHCT 1/500');
+  const type = lotBannerLandUse({
+    chucNang: p.chucNang,
+    layer: p.chucNang || '',
+    name: p.chucNang || '',
+    lotCode: p.kyHieu || ''
+  }) || shortLandUse(p.chucNang || 'Lô đất QHCT 1/500');
   const code = lotSymbol(p.chucNang, p.kyHieu);
   const areaText = p.dienTich ? `${fmtNum(Math.round(p.dienTich))} m²` : '';
   const key = landPatternKey([p.chucNang, p.kyHieu].filter(Boolean).join(' '));
@@ -276,12 +284,23 @@ function openQhctPopup(m, f, latlng, opts) {
   if (!opts?.hideProject && props.tenQH) syncFocusedProjectToLot(props.tenQH);
   ensureQuyHoachPane();
   const popup = openDockPopup(m, 'qhct-popup land-lot-popup', popupHtml(props));
+  const lot = qhctLot(f, latlng);
   attachSelectionOutline(m, f.geometry, popup, {
     kind: 'qhct',
     label: props.chucNang || props.kyHieu || props.tenQH || 'Lô quy hoạch',
-    tipHtml: planningLotTipHtml(qhctLot(f, latlng))
+    tipHtml: planningLotTipHtml(lot)
   });
   qhctLotPop = { popup, f, map: m };
+  const center = latlngOfQhct(lot, latlng);
+  addLotLocateTools(popup, {
+    lat: center?.lat,
+    lng: center?.lng,
+    token: landTokenQhct(lot),
+    project: props.tenQH || '',
+    title: lotHeading(props.chucNang || '', props.kyHieu || '', ''),
+    buildup: true,
+    cite: true
+  });
   attachLotBuildup(popup, {
     geometry: f.geometry,
     plan: null,
@@ -292,8 +311,13 @@ function openQhctPopup(m, f, latlng, opts) {
     name: props.chucNang || ''
   });
   bindLandCardTabs(popup.getElement());
+  bindLotCiteCopy(popup, lot, opts);
   addPopupCollapseToggle(popup, 'viền lô', 'Bấm lại vào lô · giữ Shift để chọn thêm lô');
   popup.on('remove', () => { if (qhctLotPop?.popup === popup) qhctLotPop = null; });
+}
+
+function landTokenQhct(lot) {
+  return ['qhct', lot?.file || '', lot?.id || lot?.lotCode || ''].join(':');
 }
 
 const qhctFeatIds = new WeakMap();
