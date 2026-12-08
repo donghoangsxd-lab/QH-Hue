@@ -53,7 +53,8 @@ import {
 import { kmlTextFromFile, boundaryPolygonsFromKml } from './kmlLoad.js';
 import { pointInGeom } from './qhpkOverlap.js';
 import {
-  coarsePointer, onOverlapReveal, revealRows, revealTip, setOverlapHover, toggleOverlapPin
+  coarsePointer, onOverlapReveal, qhpkOverlapTipAllowed, revealRows, revealTip,
+  setOverlapHover, toggleOverlapPin
 } from './qhpkOverlapIndex.js';
 import { clearProjectCover } from './projectCover.js';
 import { bindQhpkBoundary } from './qhpkTileLayer.js';
@@ -2781,6 +2782,25 @@ function qhpkBoundaryOpen(hit) {
   revealInList(p);
 }
 
+function overlapTipCtx(m) {
+  const levelId = sideOf(m) || getLevel();
+  const levelKey = levelKeyOf(levelId);
+  return {
+    levelId,
+    levelKey,
+    scope: levelKey,
+    qhpkLayerOn: !!(qhpkTilesOn() && levelKey === 'QHPK')
+  };
+}
+
+function clearQhpkOverlapUi(m) {
+  if (!coarsePointer()) setOverlapHover(null);
+  overlapPointer = null;
+  overlapLine.delete(m);
+  hatchLayers.get(m)?.setRows([]);
+  if (overlapTipMap === m) clearOverlapTip();
+}
+
 // Từ ngưỡng lô ranh tổng không bắt chuột (lô nằm trên) → dò điểm theo mousemove, gộp 1 lần / khung hình
 function hookHover(m) {
   let raf = 0;
@@ -2796,15 +2816,15 @@ function hookHover(m) {
       if (!(qhpkTilesOn() && (lineLevel === 'QHPK' || lineLevel === 'QHC'))) {
         if (m.getZoom() >= PARCEL_MIN_ZOOM) setHover(m, projectAt(m, last));
       }
-      if (qhpkTilesOn() && lineLevel === 'QHPK') {
+      // Tooltip / hatch chồng lấn QHPK chỉ khi đang cấp QHPK — không để sót khi sang QHC.
+      if (qhpkOverlapTipAllowed(overlapTipCtx(m))) {
         const line = overlapLine.get(m) || null;
         const proj = line || interiorQhpk(m, last);
         overlapPointer = last;
         setOverlapHover(proj);
         syncOverlapTip(m, last);
       } else {
-        if (!coarsePointer()) setOverlapHover(null);
-        syncOverlapTip(m, last);
+        clearQhpkOverlapUi(m);
       }
     });
   });
@@ -3042,7 +3062,12 @@ function clampOverlapTip(m, tip) {
 }
 
 function syncOverlapTip(m, latlng) {
-  const text = latlng ? revealTip(latlng.lng, latlng.lat) : '';
+  const ctx = overlapTipCtx(m);
+  if (!qhpkOverlapTipAllowed(ctx)) {
+    if (overlapTipMap === m) clearOverlapTip();
+    return;
+  }
+  const text = latlng ? revealTip(latlng.lng, latlng.lat, ctx) : '';
   if (!text) {
     if (overlapTipMap === m) clearOverlapTip();
     return;
@@ -3782,6 +3807,10 @@ export function initProjectLayer(opts = {}) {
   bindQhpkBoundary({ at: qhpkBoundaryAt, open: qhpkBoundaryOpen });
   onOverlapReveal(() => {
     shownMaps().forEach((m) => {
+      if (!qhpkOverlapTipAllowed(overlapTipCtx(m))) {
+        clearQhpkOverlapUi(m);
+        return;
+      }
       applyOverlapHatch(m);
       if (overlapPointer) syncOverlapTip(m, overlapPointer);
     });
@@ -4094,7 +4123,13 @@ export function initProjectLayer(opts = {}) {
   document.addEventListener('auth:change', renderList);
   document.addEventListener(ADJUST_CHANGE_EVENT, renderList);
   document.addEventListener(SOTAY_VALIDITY_EVENT, () => { refreshAll(); });
-  document.addEventListener(LEVEL_EVENT, focusLevelGroup);
+  document.addEventListener(LEVEL_EVENT, () => {
+    focusLevelGroup();
+    // Đổi sang QHC / cấp khác: gỡ tip + hatch + hover QHPK còn sót từ lần rê trước.
+    if (levelKeyOf(getLevel()) !== 'QHPK') {
+      shownMaps().forEach((m) => clearQhpkOverlapUi(m));
+    }
+  });
   let placeZoom = (() => {
     const host = viewHost();
     return host ? host.getZoom() >= PLACE_DETAIL_ZOOM : null;

@@ -38,8 +38,8 @@
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
-      "text": "Đồ án phê duyệt sau vẫn đè vùng chồng; lô đồ án cũ giao một phần được cắt giữ phần ngoài (không mất cả lô), tooltip chỉ khi rê đúng phần giao ranh.",
-      "updated": "2026-12-07T22:30:00+07:00",
+      "text": "Tooltip chồng lấn QHPK chỉ hiện khi đang xem cấp QHPK; sang QHC không còn tip phân khu đè lên.",
+      "updated": "2026-12-08T14:30:00+07:00",
       "priority": 6
     },
     {

@@ -4,7 +4,9 @@ import {
   sameLevelOverlaps, overlapTip, pickPlanningLot, formatOverlapHa,
   newerParty, parseDecisionYmd, overlapHides, decisionNumber, pointInGeom
 } from '../public/js/qhpkOverlap.js';
-import { installOverlapPairs, revealTip } from '../public/js/qhpkOverlapIndex.js';
+import {
+  installOverlapPairs, qhpkOverlapTipAllowed, revealTip
+} from '../public/js/qhpkOverlapIndex.js';
 
 const box = (x0, y0, x1, y1) => ({
   type: 'Polygon',
@@ -167,6 +169,27 @@ const tipOutsideLng = 107.56803;
 const tipOutsideLat = 16.44933;
 assert.equal(pointInGeom(tipOutsideLng, tipOutsideLat, thuy.geom), false);
 assert.equal(revealTip(tipOutsideLng, tipOutsideLat), '');
+
+// Tip chồng chỉ khi ngữ cảnh QHPK (cấp/panel + lớp đang hiện); QHC không hiện tip QHPK.
+assert.equal(qhpkOverlapTipAllowed({ levelKey: 'QHPK', qhpkLayerOn: true }), true);
+assert.equal(qhpkOverlapTipAllowed({ levelId: 'qhpk', qhpkLayerOn: true }), true);
+assert.equal(qhpkOverlapTipAllowed({ levelKey: 'QHC', qhpkLayerOn: true }), false);
+assert.equal(qhpkOverlapTipAllowed({ levelId: 'qhc10', qhpkLayerOn: true }), false);
+assert.equal(qhpkOverlapTipAllowed({ levelId: 'qhc25' }), false);
+assert.equal(qhpkOverlapTipAllowed({ levelKey: 'QHPK', qhpkLayerOn: false }), false);
+assert.equal(qhpkOverlapTipAllowed({}), false);
+assert.equal(revealTip(tipInsideLng, tipInsideLat, { levelKey: 'QHC' }), '');
+assert.equal(revealTip(tipInsideLng, tipInsideLat, { levelId: 'qhc10' }), '');
+assert.match(revealTip(tipInsideLng, tipInsideLat, { levelKey: 'QHPK', qhpkLayerOn: true }), /Vùng chồng/);
+
+const projectJs = fs.readFileSync('public/js/projectLayer.js', 'utf8');
+assert.match(projectJs, /qhpkOverlapTipAllowed/);
+assert.match(projectJs, /overlapTipCtx/);
+assert.match(projectJs, /clearQhpkOverlapUi/);
+assert.match(projectJs, /revealTip\(latlng\.lng, latlng\.lat, ctx\)/);
+// Không còn gọi syncOverlapTip khi đang ngoài ngữ cảnh QHPK (nhánh else cũ).
+assert.match(projectJs, /clearQhpkOverlapUi\(m\)/);
+assert.match(projectJs, /levelKeyOf\(getLevel\(\)\) !== 'QHPK'/);
 
 const tileJs = fs.readFileSync('public/js/qhpkTileLayer.js', 'utf8');
 assert.match(tileJs, /featCenterLngLat/);
