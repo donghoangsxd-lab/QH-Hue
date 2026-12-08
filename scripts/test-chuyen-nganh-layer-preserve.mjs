@@ -1,11 +1,13 @@
-// Mọi scheme có trên origin/main: số lớp index không được giảm so với main.
+// Mọi scheme trong baseline: số lớp index hiện tại không được giảm (chỉ cho phép tăng).
+// Baseline = scripts/fixtures/chuyen-nganh-layer-baseline.json (đếm từ main, không raw).
+// Không gọi git — CI shallow checkout không có ref main.
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const baselinePath = path.join(repo, 'scripts/fixtures/chuyen-nganh-layer-baseline.json');
 
 function byScheme(index) {
   const m = new Map();
@@ -16,38 +18,31 @@ function byScheme(index) {
   return m;
 }
 
-function loadMainIndex() {
-  try {
-    return JSON.parse(execSync('git show origin/main:public/data/chuyen-nganh/index.json', {
-      cwd: repo,
-      maxBuffer: 80e6,
-      encoding: 'utf8'
-    }));
-  } catch {
-    return JSON.parse(execSync('git show main:public/data/chuyen-nganh/index.json', {
-      cwd: repo,
-      maxBuffer: 80e6,
-      encoding: 'utf8'
-    }));
-  }
-}
+const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+const counts = baseline.counts || {};
+assert.ok(Object.keys(counts).length > 0, 'baseline.counts trống');
 
-const main = loadMainIndex();
 const cur = JSON.parse(fs.readFileSync(path.join(repo, 'public/data/chuyen-nganh/index.json'), 'utf8'));
-const a = byScheme(main);
-const b = byScheme(cur);
+const now = byScheme(cur);
 const drops = [];
-for (const [slug, n0] of a) {
-  const n1 = b.get(slug) || 0;
-  if (n1 < n0) drops.push({ slug, main: n0, now: n1 });
+for (const [slug, n0] of Object.entries(counts)) {
+  const n1 = now.get(slug) || 0;
+  if (n1 < Number(n0)) drops.push({ slug, baseline: n0, now: n1 });
 }
-assert.equal(drops.length, 0, `Số lớp giảm so với main:\n${drops.map((d) => `${d.slug}: ${d.main}→${d.now}`).join('\n')}`);
-assert.ok((cur.layers || []).length >= (main.layers || []).length,
-  `Tổng layers ${(cur.layers || []).length} < main ${(main.layers || []).length}`);
+assert.equal(
+  drops.length,
+  0,
+  `Số lớp giảm so với baseline:\n${drops.map((d) => `${d.slug}: ${d.baseline}→${d.now}`).join('\n')}`
+);
+const baselineTotal = Number(baseline.mainLayers) || Object.values(counts).reduce((a, n) => a + Number(n), 0);
+assert.ok(
+  (cur.layers || []).length >= baselineTotal,
+  `Tổng layers ${(cur.layers || []).length} < baseline ${baselineTotal}`
+);
 console.log(JSON.stringify({
   ok: true,
-  mainLayers: (main.layers || []).length,
+  baselineLayers: baselineTotal,
   curLayers: (cur.layers || []).length,
-  mainSchemes: a.size,
-  curSchemes: b.size
+  baselineSchemes: Object.keys(counts).length,
+  curSchemes: now.size
 }));
