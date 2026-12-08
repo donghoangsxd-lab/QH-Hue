@@ -116,6 +116,19 @@ export async function tryBootMapLibre() {
   // Gỡ nội dung Leaflet nếu đã có (không xảy ra khi boot trước initMap).
   container.innerHTML = '';
   container.classList.add('maplibre-proto');
+  // Early-return bỏ layout Leaflet — ép #map / #mapArea cao đủ để WebGL không ra 0×height.
+  const mapArea = document.getElementById('mapArea') || container.parentElement;
+  if (mapArea) {
+    mapArea.style.position = mapArea.style.position || 'relative';
+    mapArea.style.minHeight = mapArea.style.minHeight || '100vh';
+  }
+  Object.assign(container.style, {
+    position: 'absolute',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    minHeight: '100%'
+  });
 
   const protocol = new Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -136,7 +149,15 @@ export async function tryBootMapLibre() {
     map.once('error', (e) => reject(e?.error || e));
   });
 
+  map.resize();
+  if (mapArea && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      try { map.resize(); } catch { /* map đã remove */ }
+    }).observe(mapArea);
+  }
+
   const paintInfo = addPlanningLayers(map, PROTO_PLANS);
+  map.resize();
   const loadPaint = await measurePaint(map, 'after-load');
   const clickApi = bindLotClick(map, PROTO_PLANS);
   closeIntroIfOpen();

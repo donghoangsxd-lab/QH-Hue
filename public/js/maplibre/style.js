@@ -39,10 +39,13 @@ export function buildPrototypeStyle() {
       'basemap-sat': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+          'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+          'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+          'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
+          'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
         ],
         tileSize: 256,
-        attribution: 'Esri World Imagery'
+        attribution: 'Ảnh &copy; Google'
       },
       'anchor-empty': {
         type: 'geojson',

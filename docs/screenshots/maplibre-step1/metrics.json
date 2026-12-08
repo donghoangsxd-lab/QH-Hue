@@ -1,0 +1,139 @@
+{
+  "base": "http://127.0.0.1:62393",
+  "metrics": {
+    "z14": {
+      "ms": 11,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 1102,
+        "ok": true,
+        "ts": "2026-12-08T14:32:22.750Z"
+      }
+    },
+    "z17": {
+      "ms": 807,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 708,
+        "ok": true,
+        "ts": "2026-12-08T14:32:29.745Z"
+      }
+    },
+    "afterLoad": {
+      "label": "after-load",
+      "ms": 1159,
+      "ok": true,
+      "ts": "2026-12-08T14:42:21.625Z"
+    },
+    "afterZoomZ17": {
+      "ms": 731
+    },
+    "note": "Soak/A3 giữ từ lần đo trước; ảnh z14/z17/popup cập nhật sau fix resize+màu."
+  },
+  "soak": {
+    "samples": [
+      {
+        "tSec": 0,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 32,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 60,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 92,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 120,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 152,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 180,
+        "zoom": 15,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 212,
+        "zoom": 15,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 240,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 273,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      }
+    ],
+    "growth": {
+      "a": {
+        "tSec": 120,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      "b": {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      "growthPct": 0
+    }
+  },
+  "print": {
+    "maxTextureSize": 16384,
+    "pixelRatio": 3.125,
+    "cssSize": {
+      "w": 1587,
+      "h": 1123
+    },
+    "canvasSize": {
+      "w": 4096,
+      "h": 2898
+    },
+    "bytes": 15934112,
+    "removed": true
+  },
+  "errors": []
+}

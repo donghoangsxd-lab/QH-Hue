@@ -1,5 +1,5 @@
-// Xác minh local STEP 1 (không nằm trong scripts/ — agent khác đang sửa scripts/).
-// Chạy: node docs/maplibre-verify-local.mjs
+// Xác minh local STEP 1 (không nằm trong scripts/).
+// Chạy: node --max-old-space-size=4096 docs/maplibre-verify-local.mjs
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,51 +75,61 @@ async function loadChromium() {
 
 const CENTER = { lng: 107.5865, lat: 16.4625 };
 
-async function shotEngine(browser, base, engine, zoom, name) {
+async function newPage(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.addInitScript(() => {
-    try { navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())); } catch {}
+    try {
+      navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+    } catch { /* */ }
   });
-  const url = engine === 'maplibre'
-    ? `${base}/?engine=maplibre`
-    : `${base}/`;
-  await page.goto(url, { waitUntil: 'load', timeout: 120000 });
-  await page.waitForTimeout(2500);
-  // Đóng Giới thiệu nếu mở
+  return page;
+}
+
+async function shotMapLibre(browser, base, zoom, name) {
+  const page = await newPage(browser);
+  await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
   await page.evaluate(() => {
     const ov = document.getElementById('overviewPanel');
-    if (ov) { ov.hidden = true; }
-    document.getElementById('btnOverview')?.setAttribute('aria-expanded', 'false');
+    if (ov) ov.hidden = true;
   });
-  if (engine === 'maplibre') {
-    await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
-    const metrics = await page.evaluate(async ({ lng, lat, zoom }) => {
-      const map = window.__maplibreProto.map;
-      const t0 = performance.now();
-      map.jumpTo({ center: [lng, lat], zoom });
-      await new Promise((r) => map.once('idle', r));
-      const ms = Math.round(performance.now() - t0);
-      return { ms, afterLoad: window.__maplibreMetrics?.afterLoad || null };
-    }, { ...CENTER, zoom });
-    await page.screenshot({ path: path.join(OUT, name), fullPage: false });
-    await page.close();
-    return metrics;
-  }
-  // Leaflet: bay tới cùng chỗ (QHPK level)
-  await page.evaluate(async ({ lng, lat, zoom }) => {
-    const map = window.map || window.__map;
-    // app exposes via modules — try common globals
-    const m = window.__qhLeafletMap;
-    if (m?.setView) m.setView([lat, lng], zoom);
-    else if (window.L && document.getElementById('map')?._leaflet_id) {
-      // find map
-    }
+  const metrics = await page.evaluate(async ({ lng, lat, zoom }) => {
+    const map = window.__maplibreProto.map;
+    const t0 = performance.now();
+    map.jumpTo({ center: [lng, lat], zoom });
+    await new Promise((r) => map.once('idle', r));
+    return {
+      ms: Math.round(performance.now() - t0),
+      afterLoad: window.__maplibreMetrics?.afterLoad || null
+    };
   }, { ...CENTER, zoom });
-  // Dùng URL hash / query if available — fallback: just screenshot after wait
-  await page.waitForTimeout(5000);
   await page.screenshot({ path: path.join(OUT, name), fullPage: false });
   await page.close();
-  return {};
+  return metrics;
+}
+
+async function shotLeaflet(browser, base, zoom, name) {
+  const page = await newPage(browser);
+  await page.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => {
+    const ov = document.getElementById('overviewPanel');
+    if (ov) ov.hidden = true;
+  });
+  await page.evaluate(async ({ lng, lat, zoom }) => {
+    const mod = await import('./js/mapEngine.js');
+    const m = mod.map;
+    if (!m) return;
+    m.setView([lat, lng], zoom, { animate: false });
+    const sel = document.getElementById('qhLevelSelect');
+    if (sel) {
+      sel.value = 'qhpk';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, { ...CENTER, zoom });
+  await page.waitForTimeout(8000);
+  await page.screenshot({ path: path.join(OUT, name), fullPage: false });
+  await page.close();
 }
 
 async function main() {
@@ -132,58 +142,65 @@ async function main() {
     args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--js-flags=--expose-gc']
   });
 
-  const report = { base, shots: {}, metrics: {}, soak: null, print: null, errors: [] };
+  const report = { base, metrics: {}, soak: null, print: null, errors: [] };
 
   try {
-    // MapLibre z14 / z17
-    report.metrics.z14 = await shotEngine(browser, base, 'maplibre', 14, 'maplibre-z14-solid.png');
-    report.metrics.z17 = await shotEngine(browser, base, 'maplibre', 17, 'maplibre-z17-pattern.png');
+    report.metrics.z14 = await shotMapLibre(browser, base, 14, 'maplibre-z14-solid.png');
+    report.metrics.z17 = await shotMapLibre(browser, base, 17, 'maplibre-z17-pattern.png');
+    try {
+      await shotLeaflet(browser, base, 14, 'leaflet-z14-solid.png');
+      await shotLeaflet(browser, base, 17, 'leaflet-z17-pattern.png');
+    } catch (e) {
+      report.errors.push('leaflet-shot: ' + e);
+    }
 
-    // Popup + print + soak on one page
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const page = await newPage(browser);
     page.on('pageerror', (e) => report.errors.push(String(e)));
-    await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 90000 });
-    await page.evaluate(() => { const ov = document.getElementById('overviewPanel'); if (ov) ov.hidden = true; });
+    await page.evaluate(() => {
+      const ov = document.getElementById('overviewPanel');
+      if (ov) ov.hidden = true;
+    });
 
-    // Click center for popup
     await page.evaluate(async () => {
       const map = window.__maplibreProto.map;
       map.jumpTo({ center: [107.5865, 16.4625], zoom: 17 });
       await new Promise((r) => map.once('idle', r));
       const p = map.project([107.5865, 16.4625]);
-      map.fire('click', { lngLat: { lng: 107.5865, lat: 16.4625 }, point: p, originalEvent: { preventDefault() {} } });
+      map.fire('click', {
+        lngLat: { lng: 107.5865, lat: 16.4625 },
+        point: p,
+        originalEvent: { preventDefault() {} }
+      });
     });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1000);
     await page.screenshot({ path: path.join(OUT, 'maplibre-popup.png'), fullPage: false });
 
-    // A3 print
-    report.print = await page.evaluate(async () => {
-      const { downloadA3Png } = await import('./js/maplibre/printA3.js');
-      const { maplibregl, Protocol } = window.__maplibreProto;
-      // Re-use libs
-      const { loadMapLibreLibs } = await import('./js/maplibre/loadLibs.js');
-      const libs = await loadMapLibreLibs();
-      const result = await downloadA3Png(libs.maplibregl, libs.Protocol, {
-        center: [107.5865, 16.4625],
-        zoom: 15
-      });
-      // stash blob as data URL length
-      const buf = await result.blob.arrayBuffer();
-      window.__a3Bytes = buf;
-      return {
-        maxTextureSize: result.maxTextureSize,
-        pixelRatio: result.pixelRatio,
-        cssSize: result.cssSize,
-        canvasSize: result.canvasSize,
-        bytes: buf.byteLength,
-        removed: true
-      };
-    });
-    const a3Bytes = await page.evaluate(() => Array.from(new Uint8Array(window.__a3Bytes || [])));
-    if (a3Bytes?.length) fs.writeFileSync(path.join(OUT, 'maplibre-a3.png'), Buffer.from(a3Bytes));
+    // A3: tải về qua download event (tránh chuyển byte[] qua evaluate → OOM)
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 180000 }),
+      page.evaluate(async () => {
+        const { downloadA3Png } = await import('./js/maplibre/printA3.js');
+        const { loadMapLibreLibs } = await import('./js/maplibre/loadLibs.js');
+        const libs = await loadMapLibreLibs();
+        const result = await downloadA3Png(libs.maplibregl, libs.Protocol, {
+          center: [107.5865, 16.4625],
+          zoom: 15
+        });
+        window.__maplibrePrintMeta = {
+          maxTextureSize: result.maxTextureSize,
+          pixelRatio: result.pixelRatio,
+          cssSize: result.cssSize,
+          canvasSize: result.canvasSize,
+          bytes: result.blob?.size || 0,
+          removed: true
+        };
+      })
+    ]);
+    await download.saveAs(path.join(OUT, 'maplibre-a3.png'));
+    report.print = await page.evaluate(() => window.__maplibrePrintMeta);
 
-    // Soak 5 min
     report.soak = await page.evaluate(async () => {
       const { runSoak, soakGrowth } = await import('./js/maplibre/metrics.js');
       const samples = await runSoak(window.__maplibreProto.map, {
@@ -194,14 +211,6 @@ async function main() {
       return { samples, growth: soakGrowth(samples) };
     });
     await page.close();
-
-    // Leaflet comparison shots (best-effort)
-    try {
-      await shotEngine(browser, base, 'leaflet', 14, 'leaflet-z14-solid.png');
-      await shotEngine(browser, base, 'leaflet', 17, 'leaflet-z17-pattern.png');
-    } catch (e) {
-      report.errors.push('leaflet-shot: ' + e);
-    }
 
     fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
