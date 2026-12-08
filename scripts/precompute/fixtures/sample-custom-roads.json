@@ -1,0 +1,23 @@
+{
+  "note": "Tuyến Admin vẽ bổ sung (kiệt) — dạng gần custom.json trên bucket",
+  "roads": [
+    {
+      "id": "custom-kiet-1",
+      "type": 0,
+      "flat": [
+        16.4644, 107.5893,
+        16.46425, 107.58955,
+        16.4641, 107.58975
+      ]
+    },
+    {
+      "id": "custom-area-1",
+      "type": 2,
+      "flat": [
+        16.4639, 107.5902,
+        16.4642, 107.5905,
+        16.4645, 107.5908
+      ]
+    }
+  ]
+}

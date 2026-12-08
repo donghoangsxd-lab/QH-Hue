@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "note": "Tim đường quy hoạch mẫu (LineString) — không phải file đồ án thật",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "c": "dothi", "name": "Trục mẫu QH" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [107.5880, 16.4620],
+          [107.5895, 16.4630],
+          [107.5910, 16.4640],
+          [107.5925, 16.4650]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "c": "kv", "name": "Nhánh khu vực mẫu" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [107.5910, 16.4640],
+          [107.5915, 16.4632],
+          [107.5920, 16.4625]
+        ]
+      }
+    }
+  ]
+}

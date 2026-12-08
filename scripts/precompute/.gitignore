@@ -1,0 +1,8 @@
+# Cache tải GCS / tạm — không commit
+cache/
+# Artifact precompute (thường >5 MB khi full Huế)
+out/
+*.osm.pbf
+*.pbf
+*.tif
+tmp/
