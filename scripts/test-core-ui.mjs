@@ -825,6 +825,12 @@ assert.doesNotMatch(read('public/js/violateLayer.js'), /loadPack\(\)\.then/);
 
 const title = innerById(html, 'mapTitle');
 assert.match(html, /<header class="map-title map-intro" id="mapTitle"/);
+assert.match(html, /id="quickLaunch"/);
+assert.match(html, /id="quickLaunchInput"/);
+assert.match(html, /id="i-copy"/);
+assert.match(css, /\.quick-launch/);
+assert.match(css, /--quick-h/);
+assert.match(css, /\.lp-cite-copy/);
 assert.match(title, /class="map-intro-kicker"/);
 assert.match(title, /id="mapTitleText"/);
 assert.match(title, /class="map-intro-line"/);

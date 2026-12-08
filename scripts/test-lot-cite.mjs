@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  resolveApprovingAgency,
+  inferAgencyFromDecision,
+  maxFloorsValue,
+  buildLotCiteText,
+  summarizeAgencySources
+} from '../public/js/lotCiteCore.js';
+
+const tinh = resolveApprovingAgency({ coQuan: 'UBND tỉnh', decision: '2603/QĐ-UBND' });
+assert.equal(tinh.text, 'UBND tỉnh Thừa Thiên Huế');
+assert.equal(tinh.source, 'coQuan');
+assert.equal(tinh.certain, true);
+
+const tp = resolveApprovingAgency({ authority: 'UBND thành phố Huế', decision: '193/QĐ-UBND' });
+assert.equal(tp.text, 'UBND thành phố Huế');
+assert.equal(tp.source, 'authority');
+
+const phuong = resolveApprovingAgency({
+  authority: 'UBND Phường Hóa Châu',
+  decision: '13/QĐ-UBND',
+  dvhc: 'Phường Hóa Châu'
+});
+assert.equal(phuong.text, 'UBND phường Hóa Châu');
+assert.equal(phuong.certain, true);
+
+const unknown = resolveApprovingAgency({ decision: '13/QĐ-UBND' });
+assert.equal(unknown.text, 'UBND ...');
+assert.equal(unknown.source, 'unknown');
+assert.equal(unknown.certain, false);
+
+assert.equal(inferAgencyFromDecision('108/QĐ-TTg')?.text, 'Thủ tướng Chính phủ');
+assert.equal(inferAgencyFromDecision('1101/QĐ-UBND'), null);
+
+const floors = maxFloorsValue('3-5');
+assert.equal(floors.display, '5');
+assert.match(floors.note, /tối đa 5/);
+
+const cite = buildLotCiteText({
+  projectFullName: 'Quy hoạch chi tiết Trồng rừng ngập mặn Rú Chá',
+  agency: phuong.text,
+  decision: '13/QĐ-UBND',
+  decisionDate: '2024-05-10',
+  lotCode: 'CX.01',
+  landUse: 'Đất cây xanh (công viên)',
+  coverage: 40,
+  floors: '3-5',
+  far: 1.2
+});
+assert.match(cite, /UBND phường Hóa Châu/);
+assert.match(cite, /13\/QĐ-UBND/);
+assert.match(cite, /Tầng cao xây dựng tối đa: 5 tầng/);
+assert.doesNotMatch(cite, /UBND thành phố Huế phê duyệt/);
+
+const soTay = JSON.parse(fs.readFileSync(new URL('../public/data/qh-so-tay.json', import.meta.url), 'utf8'));
+const soRows = (Array.isArray(soTay) ? soTay : soTay.items || []).map((r) => ({
+  coQuan: r.coQuan || '',
+  decision: r.quyetDinh || '',
+  dvhc: r.dvhc || ''
+}));
+const soStats = summarizeAgencySources(soRows);
+assert.ok(soStats.total === soRows.length);
+console.log('so-tay agencies', JSON.stringify({
+  total: soStats.total,
+  unknown: soStats.unknown,
+  fromField: soStats.fromField,
+  fromDecision: soStats.fromDecision,
+  top: Object.entries(soStats.byText).sort((a, b) => b[1] - a[1]).slice(0, 12)
+}, null, 2));
+
+const schemes = JSON.parse(fs.readFileSync(new URL('../public/data/chuyen-nganh/schemes.json', import.meta.url), 'utf8'));
+const scRows = (Array.isArray(schemes) ? schemes : schemes.schemes || []).map((r) => ({
+  authority: r.authority || '',
+  decision: r.decision || '',
+  dvhc: ''
+}));
+const scStats = summarizeAgencySources(scRows);
+console.log('schemes agencies', JSON.stringify({
+  total: scStats.total,
+  unknown: scStats.unknown,
+  fromField: scStats.fromField,
+  fromDecision: scStats.fromDecision,
+  top: Object.entries(scStats.byText).sort((a, b) => b[1] - a[1]).slice(0, 12)
+}, null, 2));
+
+console.log('test-lot-cite: ok');

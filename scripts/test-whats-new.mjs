@@ -41,7 +41,7 @@ assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles'));
 
 const mid = pickWhatsNew(items, Date.parse('2026-12-03T00:00:00+07:00'));
 assert.equal(mid.mode, 'new');
-assert.deepEqual(mid.shown.map((it) => it.id), ['sw-data-cache', 'qhpk-traffic-clip', 'outline-outer', 'propose-compact', 'qhc10-pmtiles']);
+assert.deepEqual(mid.shown.map((it) => it.id), ['quick-search-lot-cite', 'sw-data-cache', 'qhpk-traffic-clip', 'outline-outer', 'propose-compact']);
 assert.ok(ids.has('outline-outer'));
 assert.ok(ids.has('qhpk-traffic-clip'));
 assert.equal(mid.more, items.length - 5);
