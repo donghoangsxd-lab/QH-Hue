@@ -80,7 +80,8 @@ async function main() {
     ? JSON.parse(fs.readFileSync(existingPath, 'utf8'))
     : { files: {} };
 
-  const files = walk(scanDir, (name) => /\.pmtiles$/i.test(name) || /data-manifest|glyphs/i.test(name));
+  // Không liệt kê chính manifest (bản chạy trước) trong files{}
+  const files = walk(scanDir, (name) => /\.pmtiles$/i.test(name));
   // Dry-run: nếu chưa có out, liệt kê mục tiêu gộp
   const planned = [
     'maplibre/qhc_10000.<hash>.pmtiles',

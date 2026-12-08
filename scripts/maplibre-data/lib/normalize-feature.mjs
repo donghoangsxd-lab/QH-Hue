@@ -18,12 +18,18 @@ function ringAreaM2(ring) {
 
 export function geometryAreaM2(geom) {
   if (!geom) return null;
+  // LOCAL PATCH: trừ lỗ (ring[1..]) — bản gốc chỉ tính ring ngoài
+  const polyArea = (rings) => {
+    let a = ringAreaM2(rings[0] || []);
+    for (let i = 1; i < rings.length; i += 1) a -= ringAreaM2(rings[i] || []);
+    return Math.max(a, 0);
+  };
   if (geom.type === 'Polygon') {
-    return ringAreaM2(geom.coordinates[0] || []);
+    return polyArea(geom.coordinates || []);
   }
   if (geom.type === 'MultiPolygon') {
     let a = 0;
-    for (const poly of geom.coordinates) a += ringAreaM2(poly[0] || []);
+    for (const poly of geom.coordinates) a += polyArea(poly || []);
     return a;
   }
   return null;
@@ -79,10 +85,14 @@ export function normalizeFeature(raw, plan, { biThayThe = false } = {}) {
     decision: plan.decision || '',
     decision_date: plan.decisionDate || ''
   };
+  // Màu hex ghi sẵn trong tile gốc (thuộc tính `c`): Leaflet (qhpkTileLayer.styleOf) dùng khi không có khóa TT16.
+  const tone = String(raw.tone || '').trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone)) props.mau_goc = tone;
 
+  // Không đặt `id` ở cấp Feature: tippecanoe cảnh báo "Can't represent non-numeric feature ID" cho mỗi lô.
+  // promoteId của MapLibre đọc properties.id.
   return {
     type: 'Feature',
-    id, // promoteId
     properties: props,
     geometry: raw.geometry || null
   };
