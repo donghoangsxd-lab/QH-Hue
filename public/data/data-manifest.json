@@ -2,7 +2,7 @@
   "algo": "sha1",
   "hexLen": 12,
   "note": "Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. Không dùng size+mtime.",
-  "generatedAt": "2026-12-08T07:33:05.355Z",
+  "generatedAt": "2026-12-08T07:48:08.939Z",
   "count": 175,
   "files": {
     "chuyen-nganh/index.json": "cc4673fa7d34",
