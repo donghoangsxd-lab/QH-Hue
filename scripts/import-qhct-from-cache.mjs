@@ -1,5 +1,7 @@
 // Nhập QHCT 1/500 từ .cache/gishue/<mapid>/ — không tải lại gisHue.
 // QH: ưu tiên chức năng sử dụng đất (không trộn HT vào tile QH). HT SDĐ → nhóm Bản đồ hiện trạng (hien-trang).
+// Catalog local: chỉ GHI MỚI đồ án chưa có lớp trong index.json; đồ án đã có thì giữ nguyên layers/gaps/file
+// (không filter(scheme) rồi thay 2–3 lớp SDD — tránh mất giao thông/cấp nước/…). GCS projects/ vẫn upsert được.
 //   node scripts/import-qhct-from-cache.mjs --mapid 20600 [--mapid …] [--cache-dir <path>] [--dry-run] [--no-gcs]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -641,10 +643,10 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     return row.slug === (existing?.slug || slugName);
   });
 
-  // Ghi geojson ranh + SDD (QH only) vào data/chuyen-nganh
-  const sddFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'quy-hoach');
-  const ranhFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'quy-hoach');
-  fs.mkdirSync(sddFolder, { recursive: true });
+  const priorLayers = (index.layers || []).filter((row) => row && row.scheme === slugName);
+  // Đồ án đã có lớp trong catalog: không ghi đè data/chuyen-nganh hay cắt layers/gaps.
+  const preserveLocalCatalog = priorLayers.length > 0;
+
   const sddStem = slug(layerLabel) || 'chuc-nang-su-dung-dat';
   const ranhStem = 'ranh-gioi-quy-hoach-a';
   const sddFc = { type: 'FeatureCollection', features: sddFeatures };
@@ -654,7 +656,7 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
   const sddBytes = Buffer.byteLength(sddBody);
   const ranhBytes = Buffer.byteLength(ranhBody);
 
-  const writeGeo = (folder, stem, body, features, kind) => {
+  const writeGeo = (folder, stem, body, features) => {
     const status = /hien-trang/i.test(folder) ? 'hien-trang' : 'quy-hoach';
     const work = Buffer.byteLength(body) > MB5
       ? path.join(repo, '.cache', 'gishue', 'out', String(mapid), stem)
@@ -669,8 +671,6 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
       fs.copyFileSync(path.join(work, `${stem}.geojson`), path.join(folder, `${stem}.geojson`));
       const zipSrc = path.join(work, `${stem}.zip`);
       if (fs.existsSync(zipSrc)) fs.copyFileSync(zipSrc, path.join(folder, `${stem}.zip`));
-    } else if (work === folder) {
-      /* geojson đã ghi qua writeLayer */
     }
     return {
       local: path.join(work, `${stem}.geojson`),
@@ -680,16 +680,23 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     };
   };
 
-  const sddWritten = writeGeo(sddFolder, sddStem, sddBody, sddFeatures, 'polygon');
-  const ranhWritten = writeGeo(ranhFolder, ranhStem, ranhBody, ranhMade.features, 'polygon');
-
+  let sddWritten = null;
+  let ranhWritten = null;
   let htWritten = null;
-  if (htFeatures.length) {
-    const htFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'hien-trang');
-    fs.mkdirSync(htFolder, { recursive: true });
-    const htStem = 'hien-trang-su-dung-dat';
-    const htBody = JSON.stringify({ type: 'FeatureCollection', features: htFeatures });
-    htWritten = writeGeo(htFolder, htStem, htBody, htFeatures, 'polygon');
+  if (!preserveLocalCatalog) {
+    const sddFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'quy-hoach');
+    fs.mkdirSync(sddFolder, { recursive: true });
+    sddWritten = writeGeo(sddFolder, sddStem, sddBody, sddFeatures);
+    ranhWritten = writeGeo(sddFolder, ranhStem, ranhBody, ranhMade.features);
+    if (htFeatures.length) {
+      const htFolder = path.join(repo, 'data', 'chuyen-nganh', slugName, 'sdd', 'hien-trang');
+      fs.mkdirSync(htFolder, { recursive: true });
+      const htStem = 'hien-trang-su-dung-dat';
+      const htBody = JSON.stringify({ type: 'FeatureCollection', features: htFeatures });
+      htWritten = writeGeo(htFolder, htStem, htBody, htFeatures);
+    }
+  } else {
+    console.log(`! giữ catalog local mapid ${mapid} slug ${slugName}: ${priorLayers.length} lớp sẵn có`);
   }
 
   // Pack lô kiểu projects/ — nguồn build PMTiles (chỉ QH). HT riêng, không vào tile.
@@ -726,86 +733,97 @@ async function importOne(mapid, cacheDir, dry, noGcs) {
     fs.writeFileSync(path.join(packDir, 'hien-trang.json'), JSON.stringify(htDocOut));
   }
 
-  const sddPath = sddWritten.heavy
-    ? `projects/${slugName}/su-dung-dat.json`
-    : sddWritten.rel;
-  const entries = [
-    {
-      sector: 'sdd',
-      scale,
-      status: 'quy-hoach',
-      scheme: slugName,
-      level: 'QHCT',
-      name: layerLabel,
-      geomType: 'Polygon',
-      featureCount: sddFeatures.length,
-      fields: fieldOrder(sddFeatures),
-      file: sddPath,
-      bbox: bboxOfFeatures(sddFeatures),
-      ref: sddPath.startsWith('projects/') ? sddPath : undefined
-    },
-    {
-      sector: 'sdd',
-      scale,
-      status: 'quy-hoach',
-      scheme: slugName,
-      level: 'QHCT',
-      name: 'Ranh giới quy hoạch',
-      geomType: 'Polygon',
-      featureCount: ranhMade.features.length,
-      fields: fieldOrder(ranhMade.features),
-      file: ranhWritten.heavy ? ranhWritten.local.replace(/\\/g, '/') : ranhWritten.rel,
-      bbox: bboxOfFeatures(ranhMade.features)
+  if (!preserveLocalCatalog && sddWritten && ranhWritten) {
+    const sddPath = sddWritten.heavy
+      ? `projects/${slugName}/su-dung-dat.json`
+      : sddWritten.rel;
+    const entries = [
+      {
+        sector: 'sdd',
+        scale,
+        status: 'quy-hoach',
+        scheme: slugName,
+        level: 'QHCT',
+        name: layerLabel,
+        geomType: 'Polygon',
+        featureCount: sddFeatures.length,
+        fields: fieldOrder(sddFeatures),
+        file: sddPath,
+        bbox: bboxOfFeatures(sddFeatures),
+        ref: sddPath.startsWith('projects/') ? sddPath : undefined
+      },
+      {
+        sector: 'sdd',
+        scale,
+        status: 'quy-hoach',
+        scheme: slugName,
+        level: 'QHCT',
+        name: 'Ranh giới quy hoạch',
+        geomType: 'Polygon',
+        featureCount: ranhMade.features.length,
+        fields: fieldOrder(ranhMade.features),
+        file: ranhWritten.heavy ? ranhWritten.local.replace(/\\/g, '/') : ranhWritten.rel,
+        bbox: bboxOfFeatures(ranhMade.features)
+      }
+    ];
+    if (htWritten && htFeatures.length) {
+      const htPath = htWritten.heavy
+        ? `projects/${slugName}/hien-trang.json`
+        : htWritten.rel;
+      entries.push({
+        sector: 'sdd',
+        scale,
+        status: 'hien-trang',
+        scheme: slugName,
+        level: 'QHCT',
+        name: 'Hiện trạng sử dụng đất',
+        geomType: 'Polygon',
+        featureCount: htFeatures.length,
+        fields: fieldOrder(htFeatures),
+        file: htPath,
+        bbox: bboxOfFeatures(htFeatures),
+        ref: htPath.startsWith('projects/') ? htPath : undefined
+      });
     }
-  ];
-  if (htWritten && htFeatures.length) {
-    const htPath = htWritten.heavy
-      ? `projects/${slugName}/hien-trang.json`
-      : htWritten.rel;
-    entries.push({
-      sector: 'sdd',
-      scale,
-      status: 'hien-trang',
-      scheme: slugName,
-      level: 'QHCT',
-      name: 'Hiện trạng sử dụng đất',
-      geomType: 'Polygon',
-      featureCount: htFeatures.length,
-      fields: fieldOrder(htFeatures),
-      file: htPath,
-      bbox: bboxOfFeatures(htFeatures),
-      ref: htPath.startsWith('projects/') ? htPath : undefined
+    // Chỉ thêm lớp SDD của đồ án mới — không xóa layers/gaps của scheme khác hay scheme đã có.
+    const entryKey = (row) => [row.scheme, row.sector, row.status, row.name].join('\0');
+    const incoming = new Set(entries.map(entryKey));
+    index.layers = (index.layers || [])
+      .filter((row) => !(row.scheme === slugName && incoming.has(entryKey(row))))
+      .concat(entries);
+    index.gaps = (index.gaps || []).filter((gap) => {
+      if (gap.scheme !== slugName) return true;
+      return !entries.some((e) => e.sector === gap.sector && e.status === gap.status
+        && (!gap.name || gap.name === e.name));
     });
-  }
-  index.layers = (index.layers || []).filter((row) => row.scheme !== slugName).concat(entries);
-  index.gaps = (index.gaps || []).filter((row) => row.scheme !== slugName);
 
-  // su-dung-dat-index: QH (+ HT riêng, không vào PMTiles)
-  landIndex.layers = (landIndex.layers || []).filter((row) => row.scheme !== slugName);
-  landIndex.layers.push({
-    scheme: slugName,
-    name,
-    mapid,
-    layer: 'su-dung-dat',
-    role: 'quy-hoach',
-    path: `projects/${slugName}/su-dung-dat.json`,
-    lands: parcels.length,
-    source: 'qhct-cache'
-  });
-  if (htParcels.length) {
+    // su-dung-dat-index: QH (+ HT riêng, không vào PMTiles)
+    landIndex.layers = (landIndex.layers || []).filter((row) => row.scheme !== slugName);
     landIndex.layers.push({
       scheme: slugName,
-      name: 'Hiện trạng sử dụng đất',
+      name,
       mapid,
-      layer: 'hien-trang',
-      role: 'hien-trang',
-      path: `projects/${slugName}/hien-trang.json`,
-      lands: htParcels.length,
+      layer: 'su-dung-dat',
+      role: 'quy-hoach',
+      path: `projects/${slugName}/su-dung-dat.json`,
+      lands: parcels.length,
       source: 'qhct-cache'
     });
+    if (htParcels.length) {
+      landIndex.layers.push({
+        scheme: slugName,
+        name: 'Hiện trạng sử dụng đất',
+        mapid,
+        layer: 'hien-trang',
+        role: 'hien-trang',
+        path: `projects/${slugName}/hien-trang.json`,
+        lands: htParcels.length,
+        source: 'qhct-cache'
+      });
+    }
+    landIndex.count = landIndex.layers.length;
+    landIndex.built = new Date().toISOString().slice(0, 10);
   }
-  landIndex.count = landIndex.layers.length;
-  landIndex.built = new Date().toISOString().slice(0, 10);
 
   writePretty(schemesFile, schemes);
   writePretty(indexFile, index);

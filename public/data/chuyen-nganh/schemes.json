@@ -2060,10 +2060,7 @@
       },
       "decision": "12032/QĐ-UBND",
       "decisionDate": "2024-25-12",
-      "authority": "UBND huyện Phong Điền",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND huyện Phong Điền"
     },
     {
       "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
@@ -2080,14 +2077,11 @@
       },
       "taskDecision": "11207 /QĐ-UBND",
       "taskDecisionDate": "2021-31-12",
-      "authority": "UBND Huyện Phong Điền, tỉnh Thừa Thiên Huế",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND Huyện Phong Điền, tỉnh Thừa Thiên Huế"
     },
     {
       "slug": "qhct-khu-vuc-nha-cho-b08f36a2",
-      "name": "QHCT Khu Vực Nhà Chồ",
+      "name": "QHCT KHU VỰC NHÀ CHỒ",
       "level": "QHCT",
       "mapid": 22892,
       "parent": null,
@@ -2099,10 +2093,7 @@
         "code": "phong-quang"
       },
       "decision": "3848 /QĐ-UBND",
-      "decisionDate": "2022-07-01",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "decisionDate": "2022-07-01"
     },
     {
       "slug": "qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38",
@@ -2117,10 +2108,7 @@
         "type": "xa",
         "code": "phong-phu"
       },
-      "authority": "UBND Huyện Phong Điền",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND Huyện Phong Điền"
     },
     {
       "slug": "qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4",
@@ -2139,10 +2127,7 @@
       "taskDecisionDate": "2024-05-08",
       "decision": "1224/QĐ-UBND",
       "decisionDate": "2025-02-04",
-      "authority": "ỦY BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "ỦY BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN"
     },
     {
       "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
@@ -2158,11 +2143,7 @@
       },
       "decision": "1348/QĐ-UBND",
       "decisionDate": "2025-11-04",
-      "authority": "UBND Thị xã Phong Điền",
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND Thị xã Phong Điền"
     },
     {
       "slug": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
@@ -2181,14 +2162,11 @@
       "taskDecisionDate": "2025-11-03",
       "decision": "1984/QĐ-UBND",
       "decisionDate": "2025-22-05",
-      "authority": "UỶ BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UỶ BAN NHÂN DÂN THỊ XÃ PHONG ĐIỀN"
     },
     {
       "slug": "qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178",
-      "name": "QHCT Dự Án Hạ Tầng Kỹ Thuật Kết Hợp Phân Lô Đất Ở Khu Dân Cư Thủ Lễ Nam, Thị Trấn Sịa",
+      "name": "QHCT DỰ ÁN HẠ TẦNG KỸ THUẬT KẾT HỢP PHÂN LÔ ĐẤT Ở KHU DÂN CƯ THỦ LỄ NAM, THỊ TRẤN SỊA",
       "level": "QHCT",
       "mapid": 20752,
       "parent": null,
@@ -2198,10 +2176,7 @@
       "area": {
         "type": "xa",
         "code": "dan-dien"
-      },
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      }
     },
     {
       "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
@@ -2215,10 +2190,7 @@
       "area": {
         "type": "xa",
         "code": "quang-dien"
-      },
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      }
     },
     {
       "slug": "qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c",
@@ -2237,10 +2209,7 @@
       "taskDecisionDate": "2022-10-10",
       "decision": "1584 /QĐ-UBND",
       "decisionDate": "2023-30-06",
-      "authority": "UBND Huyện Quảng Điền",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND Huyện Quảng Điền"
     },
     {
       "slug": "qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be",
@@ -2256,11 +2225,7 @@
       },
       "decision": "728/QĐ-UBND",
       "decisionDate": "2023-05-04",
-      "authority": "UBND Tỉnh Thừa Thiên Huế",
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND Tỉnh Thừa Thiên Huế"
     },
     {
       "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
@@ -2279,10 +2244,7 @@
       "taskDecisionDate": "2025-04-04",
       "decision": "1841/QĐ-UBND",
       "decisionDate": "2025-16-06",
-      "authority": "UBND huyện Quảng Điền",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND huyện Quảng Điền"
     },
     {
       "slug": "qhct-khu-dan-cu-xa-quang-loi-afe937bc",
@@ -2300,10 +2262,7 @@
       "taskDecision": "997/QĐ-UBND",
       "taskDecisionDate": "2024-20-03",
       "decision": "906/QĐ-UBND",
-      "decisionDate": "2025-02-04",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "decisionDate": "2025-02-04"
     },
     {
       "slug": "qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b",
@@ -2316,33 +2275,16 @@
       "area": {
         "type": "xa",
         "code": "chan-may-lang-co"
-      },
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      }
     },
     {
       "slug": "qhct-khu-tai-dinh-cu-loc-vinh-9415476f",
-      "name": "QHCT Khu TĐC Lộc Vĩnh tỷ lệ 1:500",
+      "name": "QHCT Khu tái định cư Lộc Vĩnh",
       "level": "QHCT",
       "mapid": 20629,
       "parent": null,
       "overrides": [],
-      "priority": 3,
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true,
-      "area": {
-        "type": "xa",
-        "code": "chan-may-lang-co"
-      },
-      "decision": "47/QĐ-KKT",
-      "decisionDate": "2007-04-05",
-      "taskDecision": "62/QĐ-KKT",
-      "taskDecisionDate": "2006-10-06",
-      "authority": "Ban QL khu Kinh tế Chân Mây - Lăng Cô"
+      "priority": 3
     },
     {
       "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
@@ -2357,10 +2299,7 @@
         "type": "xa",
         "code": "chan-may-lang-co"
       },
-      "authority": "UBND tỉnh Thừa Thiên Huế",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND tỉnh Thừa Thiên Huế"
     },
     {
       "slug": "qhct-xd-khu-tdc-lap-an-6b1a73c1",
@@ -2378,11 +2317,7 @@
       "taskDecisionDate": "2007-30-10",
       "decision": "163/QĐ-KKT",
       "decisionDate": "2007-15-11",
-      "authority": "UBND tỉnh Thừa Thiên - Huế",
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND tỉnh Thừa Thiên - Huế"
     },
     {
       "slug": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
@@ -2400,11 +2335,7 @@
       "taskDecisionDate": "2007-06-07",
       "decision": "/QĐ-KKT",
       "decisionDate": "2008-01-05",
-      "authority": "UBND tỉnh Thừa Thiên Huế và Ban quản lý khu KT Chân Mây - Lăng Cô",
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "UBND tỉnh Thừa Thiên Huế và Ban quản lý khu KT Chân Mây - Lăng Cô"
     },
     {
       "slug": "qhct-khu-tdc-loc-thuy-45ebdad8",
@@ -2417,15 +2348,11 @@
       "area": {
         "type": "xa",
         "code": "chan-may-lang-co"
-      },
-      "scale": 500,
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      }
     },
     {
       "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
-      "name": "QHCT (tỉ Lệ 1:500) Dự Án Đầu Tư Xây Dựng Bến Số 2 - Cảng Chân Mây",
+      "name": "QHCT (TỈ LỆ 1:500) DỰ ÁN ĐẦU TƯ XÂY DỰNG BẾN SỐ 2 - CẢNG CHÂN MÂY",
       "level": "QHCT",
       "mapid": 20808,
       "parent": null,
@@ -2438,10 +2365,7 @@
       },
       "decision": "158/QĐ-KKTCN",
       "decisionDate": "2017-18-07",
-      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ"
     },
     {
       "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
@@ -2460,10 +2384,7 @@
       "taskDecisionDate": "2021-16-12",
       "decision": "142/QĐ-KKTCN",
       "decisionDate": "2022-23-08",
-      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ",
-      "overrideArea": "ranh QHCT",
-      "gcs": "lots",
-      "fresh": true
+      "authority": "BAN QUẢN LÝ KHU KINH TẾ, CÔNG NGHIỆP TỈNH THỪA THIÊN HUẾ"
     },
     {
       "slug": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",

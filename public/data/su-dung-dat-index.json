@@ -1,7 +1,7 @@
 {
   "v": 1,
   "built": "2026-12-08",
-  "count": 179,
+  "count": 141,
   "note": "95 lớp có dữ liệu sử dụng đất. Kỳ vọng khoảng 117 không khớp: projects/index.json có 136 mục, 40 đã xóa, 96 còn lại; 93 đồ án có file projects/<slug>/su-dung-dat.json (lands > 0) và 3 mục sheetOnly không có lô (hai đồ án mapid 21817 và QHC Khu công nghiệp Phong Điền). Cộng 2 lớp tĩnh mapid 21817 (qhc-hue-2045, qhc-trung-tam) thành 95. 91 file hien-trang.json trên bucket đều parcels rỗng nên không tính. cad_parcels.json không còn lô DXF (6675 INFRA và 93 khung PROJECT).",
   "aliases": [
     {
@@ -1211,86 +1211,6 @@
       "source": "qhct-cache"
     },
     {
-      "scheme": "qhct-khu-tai-dinh-cu-loc-vinh-9415476f",
-      "name": "QHCT Khu TĐC Lộc Vĩnh tỷ lệ 1:500",
-      "mapid": 20629,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-tai-dinh-cu-loc-vinh-9415476f/su-dung-dat.json",
-      "lands": 45,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-xd-khu-tdc-lap-an-6b1a73c1",
-      "name": "QHCT XD khu TĐC Lập An",
-      "mapid": 20630,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-xd-khu-tdc-lap-an-6b1a73c1/su-dung-dat.json",
-      "lands": 87,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-tdc-loc-thuy-45ebdad8",
-      "name": "QHCT Khu TĐC Lộc Thủy",
-      "mapid": 20631,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-tdc-loc-thuy-45ebdad8/su-dung-dat.json",
-      "lands": 744,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
-      "name": "QHCT Khu trung tâm điều hành khu kinh tế Chân Mây - Lăng Cô",
-      "mapid": 20632,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb/su-dung-dat.json",
-      "lands": 50,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20632,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb/hien-trang.json",
-      "lands": 132,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
-      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
-      "mapid": 20638,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f/su-dung-dat.json",
-      "lands": 84,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b",
-      "name": "QHCT Khu liên hợp các ngành cơ quan chức năng KCN và XNK khu kinh tế Chân Mây Lăng Cô",
-      "mapid": 20646,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b/su-dung-dat.json",
-      "lands": 39,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20646,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b/hien-trang.json",
-      "lands": 10,
-      "source": "qhct-cache"
-    },
-    {
       "scheme": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
       "name": "QHCT Cụm công nghiệp Hương Phú- xã Hương Phú",
       "mapid": 20673,
@@ -1328,166 +1248,6 @@
       "role": "hien-trang",
       "path": "projects/qhct-truc-trung-tam-do-thi-moi-la-son-b2880597/hien-trang.json",
       "lands": 1382,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
-      "name": "QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi",
-      "mapid": 20751,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1/su-dung-dat.json",
-      "lands": 17,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20751,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1/hien-trang.json",
-      "lands": 11,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178",
-      "name": "QHCT Dự Án Hạ Tầng Kỹ Thuật Kết Hợp Phân Lô Đất Ở Khu Dân Cư Thủ Lễ Nam, Thị Trấn Sịa",
-      "mapid": 20752,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178/su-dung-dat.json",
-      "lands": 13,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20752,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178/hien-trang.json",
-      "lands": 1,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be",
-      "name": "QHCT 1:500 khu công nghiệp Quảng Vinh, xã Quảng Vinh",
-      "mapid": 20755,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be/su-dung-dat.json",
-      "lands": 28,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20755,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be/hien-trang.json",
-      "lands": 91,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c",
-      "name": "QHCT Khu dân cư phía Đông đường Nguyễn Vịnh, thị trấn Sịa",
-      "mapid": 20771,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c/su-dung-dat.json",
-      "lands": 69,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20771,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c/hien-trang.json",
-      "lands": 57,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
-      "name": "QHCT Khu vực Bến số 1 – cảng Chân Mây",
-      "mapid": 20807,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf/su-dung-dat.json",
-      "lands": 26,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20807,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf/hien-trang.json",
-      "lands": 26,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
-      "name": "QHCT (tỉ Lệ 1:500) Dự Án Đầu Tư Xây Dựng Bến Số 2 - Cảng Chân Mây",
-      "mapid": 20808,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b/su-dung-dat.json",
-      "lands": 10,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 20808,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b/hien-trang.json",
-      "lands": 3,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38",
-      "name": "QHCT Hạ tầng cụm công nghiệp Điền Lộc",
-      "mapid": 21823,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38/su-dung-dat.json",
-      "lands": 17,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 21823,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38/hien-trang.json",
-      "lands": 3,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
-      "name": "QHCT Điểm du lịch sinh thái Thượng nguồn Ô Lâu (Hầm Heo), xã Phong Mỹ",
-      "mapid": 22829,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07/su-dung-dat.json",
-      "lands": 174,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22829,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07/hien-trang.json",
-      "lands": 17,
       "source": "qhct-cache"
     },
     {
@@ -1571,26 +1331,6 @@
       "source": "qhct-cache"
     },
     {
-      "scheme": "qhct-khu-vuc-nha-cho-b08f36a2",
-      "name": "QHCT Khu Vực Nhà Chồ",
-      "mapid": 22892,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-vuc-nha-cho-b08f36a2/su-dung-dat.json",
-      "lands": 23,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-vuc-nha-cho-b08f36a2",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22892,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-vuc-nha-cho-b08f36a2/hien-trang.json",
-      "lands": 27,
-      "source": "qhct-cache"
-    },
-    {
       "scheme": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6",
       "name": "QHCT Điểm dân cư nông thôn khu vực thôn 8, thôn 9, xã Hương Xuân",
       "mapid": 22900,
@@ -1631,106 +1371,6 @@
       "source": "qhct-cache"
     },
     {
-      "scheme": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
-      "name": "QHCT Nhà máy nước Phong Thu, phường Phong Thu",
-      "mapid": 22912,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490/su-dung-dat.json",
-      "lands": 55,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22912,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490/hien-trang.json",
-      "lands": 69,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-dan-cu-xa-quang-loi-afe937bc",
-      "name": "QHCT Khu dân cư xã Quảng Lợi",
-      "mapid": 22913,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-dan-cu-xa-quang-loi-afe937bc/su-dung-dat.json",
-      "lands": 29,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-dan-cu-xa-quang-loi-afe937bc",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22913,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-dan-cu-xa-quang-loi-afe937bc/hien-trang.json",
-      "lands": 29,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4",
-      "name": "QHCT Điểm dân cư Ngũ Hồ, xã Phong Bình",
-      "mapid": 22917,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4/su-dung-dat.json",
-      "lands": 224,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22917,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4/hien-trang.json",
-      "lands": 121,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc",
-      "name": "QHCT Khu vực phát triển nhà vườn sinh thái phía Tây thị trấn Phong Điền",
-      "mapid": 22919,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc/su-dung-dat.json",
-      "lands": 37,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 22919,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc/hien-trang.json",
-      "lands": 37,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
-      "name": "QHCT Khu nuôi tôm siêu thâm canh ứng dụng công nghệ cao tại xã Phong Thạnh",
-      "mapid": 23924,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940/su-dung-dat.json",
-      "lands": 71,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 23924,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940/hien-trang.json",
-      "lands": 84,
-      "source": "qhct-cache"
-    },
-    {
       "scheme": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
       "name": "QHCT Khu bảo tồn Làng văn hóa truyền thống dân tộc Cơ Tu, xã Thượng Lộ",
       "mapid": 23930,
@@ -1748,26 +1388,6 @@
       "role": "hien-trang",
       "path": "projects/qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8/hien-trang.json",
       "lands": 6,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
-      "name": "QHCT Điểm dịch vụ thôn Tân Thành, xã Quảng Công",
-      "mapid": 23934,
-      "layer": "su-dung-dat",
-      "role": "quy-hoach",
-      "path": "projects/qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86/su-dung-dat.json",
-      "lands": 20,
-      "source": "qhct-cache"
-    },
-    {
-      "scheme": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
-      "name": "Hiện trạng sử dụng đất",
-      "mapid": 23934,
-      "layer": "hien-trang",
-      "role": "hien-trang",
-      "path": "projects/qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86/hien-trang.json",
-      "lands": 3,
       "source": "qhct-cache"
     },
     {
