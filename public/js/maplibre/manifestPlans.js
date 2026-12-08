@@ -1,0 +1,129 @@
+// URL PMTiles quy hoạch: ưu tiên data-manifest mục maplibre/* → /gcs/maplibre/…;
+// chưa có → KNOWN_GCS (đã upload) → fallback subset STEP 1 (PROTO_PLANS).
+
+import { DATA_MANIFEST, withDataVersion } from '../dataManifest.js';
+import { PROTO_PLANS } from './plans.js';
+
+export const MERGED_LAYER_DEFS = [
+  {
+    key: 'qhc_10000',
+    level: 'qhc',
+    sourceLayer: 'lots',
+    minzoom: 10,
+    maxzoom: 16,
+    scaleBase: 100,
+    promoteId: 'id'
+  },
+  {
+    key: 'qhpk_2000',
+    level: 'qhpk',
+    sourceLayer: 'lots',
+    minzoom: 11,
+    maxzoom: 18,
+    scaleBase: 200,
+    promoteId: 'id'
+  },
+  {
+    key: 'qhct_500',
+    level: 'qhct',
+    sourceLayer: 'lots',
+    minzoom: 14,
+    maxzoom: 20,
+    scaleBase: 300,
+    promoteId: 'id'
+  },
+  {
+    key: 'ranh_do_an',
+    level: 'ranh',
+    sourceLayer: 'ranh',
+    minzoom: 9,
+    maxzoom: 16,
+    scaleBase: 50,
+    promoteId: 'id',
+    kind: 'boundary'
+  }
+];
+
+/** Hash đã có trên GCS (worker /gcs/maplibre/). Cập nhật khi build mới. */
+export const KNOWN_GCS_MERGED = {
+  qhc_10000: 'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
+  qhpk_2000: 'maplibre/qhpk_2000.275837769e98.pmtiles',
+  qhct_500: 'maplibre/qhct_500.be95bcd8293a.pmtiles',
+  ranh_do_an: 'maplibre/ranh_do_an.3d9a431a2e61.pmtiles'
+};
+
+const MERGED_PREFIX = 'maplibre/';
+
+/** Tìm khóa manifest dạng maplibre/<key>.<hash>.pmtiles hoặc maplibre/<key>.pmtiles. */
+export function findMergedManifestKey(layerKey) {
+  const files = DATA_MANIFEST || {};
+  const exact = `${MERGED_PREFIX}${layerKey}.pmtiles`;
+  if (files[exact]) return exact;
+  const re = new RegExp(`^${MERGED_PREFIX}${layerKey}\\.[a-f0-9]+\\.pmtiles$`, 'i');
+  const hit = Object.keys(files).find((k) => re.test(k));
+  if (hit) return hit;
+  return KNOWN_GCS_MERGED[layerKey] || null;
+}
+
+/** Đường tương đối /gcs/… — chạy được trên Worker và preview (proxy /gcs). */
+export function gcsHrefForKey(relPosix) {
+  const rel = String(relPosix || '').replace(/^\/+/, '');
+  return new URL(`/gcs/${rel}`, document.baseURI).href;
+}
+
+export function mergedPmtilesUrl(layerKey) {
+  const rel = findMergedManifestKey(layerKey);
+  if (!rel) return null;
+  // File versioned trên GCS: hash trong tên; vẫn gắn ?v= nếu có trong DATA_MANIFEST.
+  const abs = gcsHrefForKey(rel);
+  const versioned = DATA_MANIFEST?.[rel] ? withDataVersion(abs) : abs;
+  return `pmtiles://${versioned}`;
+}
+
+/**
+ * @returns {{ mode: 'merged'|'proto', layers: object[], plans: object[], gaps: string[] }}
+ */
+export function resolvePlanningSources() {
+  const layers = [];
+  const gaps = [];
+  for (const def of MERGED_LAYER_DEFS) {
+    const url = mergedPmtilesUrl(def.key);
+    if (url) {
+      layers.push({ ...def, url, mode: 'merged', rel: findMergedManifestKey(def.key) });
+    }
+  }
+  if (layers.length >= 3) {
+    return {
+      mode: 'merged',
+      layers,
+      plans: layers.filter((l) => l.kind !== 'boundary').map((l) => ({
+        slug: l.key,
+        name: l.key === 'qhc_10000' ? 'QHC 1/10.000'
+          : l.key === 'qhpk_2000' ? 'QH phân khu 1/2.000'
+            : l.key === 'qhct_500' ? 'QH chi tiết 1/500'
+              : l.key,
+        root: 'maplibre',
+        level: l.level,
+        scaleBase: l.scaleBase,
+        merged: true,
+        sourceLayer: l.sourceLayer,
+        promoteId: l.promoteId,
+        minzoom: l.minzoom,
+        maxzoom: l.maxzoom,
+        url: l.url
+      })),
+      gaps: [
+        'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.'
+      ]
+    };
+  }
+  gaps.push(
+    'Manifest/GCS chưa đủ qhc_10000|qhpk_2000|qhct_500 — fallback subset PMTiles bản mẫu bước 1.'
+  );
+  return {
+    mode: 'proto',
+    layers: [],
+    plans: PROTO_PLANS.map((p) => ({ ...p, merged: false, promoteId: 'i', sourceLayer: 'lots' })),
+    gaps
+  };
+}

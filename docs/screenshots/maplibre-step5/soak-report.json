@@ -1,0 +1,43 @@
+{
+  "mode": "merged",
+  "soakMs": 300000,
+  "samples": [
+    {
+      "t": 134498,
+      "heap": {
+        "usedMB": 60.57
+      },
+      "gc": true,
+      "label": "min2"
+    },
+    {
+      "t": 199848,
+      "heap": {
+        "usedMB": 56.43
+      },
+      "gc": true,
+      "label": "min3"
+    },
+    {
+      "t": 259296,
+      "heap": {
+        "usedMB": 56.19
+      },
+      "gc": true,
+      "label": "min4"
+    },
+    {
+      "t": 317744,
+      "heap": {
+        "usedMB": 56.2
+      },
+      "gc": true,
+      "label": "min5"
+    }
+  ],
+  "heapAround2min": 60.57,
+  "heapLast": 56.2,
+  "growthMin2to5Pct": -7.21,
+  "ok": true,
+  "note": "Heap sau gc(); UA Chrome thường; /gcs/maplibre"
+}

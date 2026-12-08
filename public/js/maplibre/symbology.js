@@ -26,13 +26,35 @@ export function lotFillOpacity() {
 }
 
 /**
+ * Màu tô theo `loai_dat`/`l` ngay từ tile (không chờ setFeatureState).
+ * feature-state.fill vẫn ghi đè khi đã sync (pattern/ink).
+ */
+let _loaiDatColorExpr = null;
+export function loaiDatColorExpr() {
+  if (_loaiDatColorExpr) return _loaiDatColorExpr;
+  const match = ['match', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']];
+  for (const [key, style] of Object.entries(TT16_STYLES)) {
+    if (style?.color) match.push(key, style.color);
+  }
+  match.push(FALLBACK);
+  _loaiDatColorExpr = ['coalesce', ['feature-state', 'fill'], match];
+  return _loaiDatColorExpr;
+}
+
+/**
  * Cùng logic khóa với qhpkTileLayer.styleOf (known).
  * @returns {string} khóa TT16 hoặc ''
  */
+/** Chuẩn hóa props tile STEP 1 (l/n/s) và schema gộp STEP 2 (loai_dat/ma_do_an). */
+export function lotProps(props = {}) {
+  const layerName = String(props.l || props.loai_dat || props.loaiDat || '');
+  const lotName = String(props.n || props.ten || props.name || '');
+  const slug = String(props.s || props.ma_do_an || props.maDoAn || '');
+  return { layerName, lotName, slug, phase: props.ph === 'HT' || props.trang_thai === 'hien_trang' ? 'HT' : 'QH' };
+}
+
 export function resolveLotKey(props = {}) {
-  const layerName = String(props.l || '');
-  const lotName = String(props.n || '');
-  const slug = String(props.s || '');
+  const { layerName, lotName, slug } = lotProps(props);
   if (layerName && TT16_STYLES[layerName]) return layerName;
   return landPatternKeyForScheme(slug, layerName, lotName)
     || landPatternKey(layerName, lotName)
@@ -44,12 +66,9 @@ export function resolveLotKey(props = {}) {
  * Giao thông: roadLotStyle — không hatch, không viền (giống Leaflet).
  */
 export function resolveLotPaint(props = {}, { images } = {}) {
-  const layerName = String(props.l || '');
-  const lotName = String(props.n || '');
-  const slug = String(props.s || '');
+  const { layerName, lotName, slug, phase } = lotProps(props);
   const tone = props.c != null && String(props.c).trim() ? String(props.c).trim() : '';
   const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
-  const phase = props.ph === 'HT' ? 'HT' : 'QH';
   const cacheKey = `${slug}\0${layerName}\0${lotName}\0${hexTone}\0${phase}`;
   if (paintCache.has(cacheKey)) {
     const cached = paintCache.get(cacheKey);
@@ -111,6 +130,14 @@ export function resolveLotPaint(props = {}, { images } = {}) {
     unmappedCode: !mapped ? (layerName || lotName || '(empty)') : null
   };
   paintCache.set(cacheKey, base);
+  if (paintCache.size > 2500) {
+    const drop = paintCache.size - 2000;
+    let i = 0;
+    for (const k of paintCache.keys()) {
+      paintCache.delete(k);
+      if (++i >= drop) break;
+    }
+  }
 
   const imageOk = !!(
     base.key
@@ -126,33 +153,70 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   };
 }
 
+/** Cache trạng thái đã gán — tránh setFeatureState lặp mỗi idle (rò heap khi pan). */
+const featureStateCache = new WeakMap(); // map → Map(stamp → sig)
+
+function stateSig(paint) {
+  return [
+    paint.solidColor || '',
+    paint.key || '',
+    paint.hasPattern ? 1 : 0,
+    paint.ink || '',
+    paint.strokeOn ? 1 : 0
+  ].join('\0');
+}
+
 /**
  * Gán feature-state cho vector lots (fill/sk/hp/ink/st).
- * Trả về Set khóa pattern đã gặp (để đảm bảo lớp fill-pattern hằng).
+ * Chỉ gọi setFeatureState khi giá trị đổi. Trả về Set khóa pattern đã gặp.
  */
 export function syncFeatureSymbology(map, { plans, images, counted }) {
   const stats = { total: 0, fallback: 0, patterned: 0, keys: new Map(), unmapped: new Map() };
   const seen = counted || new Set();
   const patternKeys = new Set();
+  let cache = featureStateCache.get(map);
+  if (!cache) {
+    cache = new Map();
+    featureStateCache.set(map, cache);
+  }
 
+  // querySourceFeatures theo nguồn đã load — chỉ xử lý feature chưa cache (trần 5k/lần/nguồn)
+  // để pan soak trên dữ liệu gộp không iterate + resolveLotPaint hàng chục nghìn lô mỗi idle.
   for (const plan of plans) {
+    if (plan.kind === 'boundary' || plan.level === 'ranh') continue;
     const sid = `plan-${plan.slug}`;
     if (!map.getSource(sid)) continue;
+    const sourceLayer = plan.sourceLayer || 'lots';
     let feats = [];
     try {
-      feats = map.querySourceFeatures(sid, { sourceLayer: 'lots' });
+      const all = map.querySourceFeatures(sid, { sourceLayer }) || [];
+      for (const f of all) {
+        const id = f.id ?? f.properties?.id ?? f.properties?.i;
+        if (id == null) continue;
+        const stamp = `${sid}:${id}`;
+        if (cache.has(stamp)) {
+          const parts = String(cache.get(stamp) || '').split('\0');
+          if (parts[2] === '1' && parts[1]) patternKeys.add(parts[1]);
+          continue;
+        }
+        feats.push(f);
+        if (feats.length >= 5000) break;
+      }
     } catch {
       continue;
     }
     for (const f of feats) {
-      const id = f.id ?? f.properties?.i;
+      const id = f.id ?? f.properties?.id ?? f.properties?.i;
       if (id == null) continue;
-      const paint = resolveLotPaint(f.properties || {}, { images });
       const fid = f.id != null ? f.id : id;
+      const stamp = `${sid}:${fid}`;
+      const paint = resolveLotPaint(f.properties || {}, { images });
       if (paint.hasPattern && paint.key) patternKeys.add(paint.key);
+
+      const sig = stateSig(paint);
       try {
         map.setFeatureState(
-          { source: sid, sourceLayer: 'lots', id: fid },
+          { source: sid, sourceLayer, id: fid },
           {
             fill: paint.solidColor,
             sk: paint.key || '',
@@ -161,12 +225,14 @@ export function syncFeatureSymbology(map, { plans, images, counted }) {
             st: paint.strokeOn ? 1 : 0
           }
         );
+        cache.set(stamp, sig);
       } catch {
         continue;
       }
 
-      const stamp = `${sid}:${id}`;
       if (seen.has(stamp)) continue;
+      if (seen.size > 20000) seen.clear();
+      if (cache.size > 25000) cache.clear();
       seen.add(stamp);
       stats.total += 1;
       if (paint.fallback) {
@@ -180,6 +246,11 @@ export function syncFeatureSymbology(map, { plans, images, counted }) {
   }
 
   return { counted: seen, stats, patternKeys };
+}
+
+/** Gỡ cache symbology khi map.remove(). */
+export function clearSymbologyCache(map) {
+  featureStateCache.delete(map);
 }
 
 /** Thống kê viewport + danh sách key→axis cho báo cáo hướng hoa văn. */

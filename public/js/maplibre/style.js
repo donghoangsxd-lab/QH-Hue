@@ -1,5 +1,5 @@
-// Style neo: basemap → planning → admin → labels → tools.
-// Glyph Roboto self-host (public/fonts); STEP 3 chuyển GCS sau duyệt owner.
+// Style neo: basemap → planning → admin → labels → tools (§6).
+// Glyph Roboto trên GCS qua Worker /gcs/maplibre/glyphs/….
 
 export const ANCHOR = {
   basemap: 'slot-basemap',
@@ -9,10 +9,9 @@ export const ANCHOR = {
   tools: 'slot-tools'
 };
 
-// Self-host tạm trong repo; STEP 3 chuyển GCS (cần owner duyệt Class A).
-// Không dùng `new URL(...{fontstack}...)` — trình duyệt encode `{}` thành %7B/%7D và MapLibre không nhận token.
+/** Glyph Roboto trên GCS qua Worker (`/gcs/maplibre/glyphs/…`). Token `{}` giữ nguyên — MapLibre tự thay. */
 export function glyphsUrl() {
-  return './fonts/{fontstack}/{range}.pbf';
+  return '/gcs/maplibre/glyphs/{fontstack}/{range}.pbf';
 }
 
 const EMPTY = {
@@ -29,11 +28,11 @@ function slotLayer(id) {
   };
 }
 
-/** Style tối thiểu: nền vệ tinh Esri + slot neo + glyphs Roboto. */
-export function buildPrototypeStyle() {
+/** Style lõi STEP 5: vệ tinh + slot neo + glyphs. Basemap đường phố gắn runtime. */
+export function buildCoreStyle() {
   return {
     version: 8,
-    name: 'qh-hue-maplibre-step1',
+    name: 'qh-hue-maplibre-step5',
     glyphs: glyphsUrl(),
     sources: {
       'basemap-sat': {
@@ -64,7 +63,7 @@ export function buildPrototypeStyle() {
       slotLayer(ANCHOR.planning),
       slotLayer(ANCHOR.admin),
       {
-        id: 'proto-label-sample',
+        id: 'core-label-sample',
         type: 'symbol',
         source: 'anchor-empty',
         layout: {
@@ -83,4 +82,9 @@ export function buildPrototypeStyle() {
       slotLayer(ANCHOR.tools)
     ]
   };
+}
+
+/** @deprecated alias STEP 1 */
+export function buildPrototypeStyle() {
+  return buildCoreStyle();
 }
