@@ -44,6 +44,8 @@ import {
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
+import { resolveApprovingAgency, buildLotCiteText } from './lotCiteCore.js';
+import { schemeRecords } from './facetStore.js';
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -2961,6 +2963,110 @@ async function copyPlain(text) {
   }
 }
 
+let citeMetaCache = null;
+async function loadCiteMetaCatalog() {
+  if (citeMetaCache) return citeMetaCache;
+  let schemes = [];
+  let soTay = [];
+  try {
+    const res = await fetch('data/chuyen-nganh/schemes.json');
+    if (res.ok) {
+      const data = await res.json();
+      schemes = Array.isArray(data) ? data : (data.schemes || []);
+    }
+  } catch { /* giữ rỗng */ }
+  try {
+    const res = await fetch('data/qh-so-tay.json');
+    if (res.ok) {
+      const data = await res.json();
+      soTay = Array.isArray(data) ? data : (data.items || []);
+    }
+  } catch { /* giữ rỗng */ }
+  citeMetaCache = { schemes, soTay };
+  return citeMetaCache;
+}
+
+function foldCiteKey(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function resolveCiteAgency(projectName) {
+  const { schemes, soTay } = await loadCiteMetaCatalog();
+  const key = foldCiteKey(projectName);
+  const display = projectFullName(projectName) || projectName;
+  const so = soTay.find((r) => r && (
+    foldCiteKey(r.ten) === key
+    || foldCiteKey(r.ten) === foldCiteKey(display)
+    || (r.ma && foldCiteKey(r.ma) === key)
+  ));
+  const scheme = schemes.find((r) => r && (
+    foldCiteKey(r.name) === key
+    || foldCiteKey(r.name) === foldCiteKey(display)
+    || foldCiteKey(r.slug) === key
+  )) || (schemeRecords() || []).find((r) => r && foldCiteKey(r.name) === key);
+  const agency = resolveApprovingAgency({
+    coQuan: so?.coQuan || '',
+    authority: scheme?.authority || '',
+    decision: so?.quyetDinh || scheme?.decision || '',
+    dvhc: so?.dvhc || ''
+  });
+  return {
+    agency: agency.text,
+    decision: so?.quyetDinh || scheme?.decision || '',
+    decisionDate: so?.ngay || scheme?.decisionDate || '',
+    source: agency.source
+  };
+}
+
+function lotCiteEligible(p) {
+  const lvl = String(p?.pickLevel || '').toLowerCase();
+  if (lvl === 'qhpk' || lvl === 'qhct') return true;
+  const file = p?.file || p?.tenQH || '';
+  const pl = planLevelOf(file);
+  return pl === 'QHPK' || pl === 'QHCT';
+}
+
+function bindLotCiteCopy(popup, p, opts) {
+  const btn = popup.getElement()?.querySelector('[data-lot-cite]');
+  if (!btn || !lotCiteEligible(p)) {
+    btn?.remove();
+    return;
+  }
+  const facility = opts?.facility || null;
+  L.DomEvent.disableClickPropagation(btn);
+  L.DomEvent.on(btn, 'click', async (e) => {
+    L.DomEvent.stop(e);
+    const projectName = p.file || facility?.tenQH || '';
+    const meta = await resolveCiteAgency(projectName);
+    const plan = p.plan || facility?.plan || {};
+    const landRaw = landAliasName(p.layer, p.name || p.lotCode)
+      || p.nhom
+      || landLabel(p.layer)
+      || '';
+    const text = buildLotCiteText({
+      projectFullName: projectFullName(projectName) || projectName,
+      agency: meta.agency,
+      decision: meta.decision,
+      decisionDate: meta.decisionDate,
+      lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
+      landUse: shortLandUse(expandPlanWords(landRaw)),
+      coverage: plan.coverage,
+      floors: plan.floors,
+      far: plan.far
+    });
+    const ok = await copyPlain(text);
+    btn.classList.toggle('is-ok', ok);
+    showToast(ok ? 'Đã chép thông tin quy hoạch lô' : 'Không chép được văn bản', ok ? 'success' : 'error');
+  });
+}
+
+
 /**
  * Hàng icon bảng thông tin lô (trái → phải):
  * bán kính phục vụ › mật độ xây dựng › chia sẻ › chỉ đường › chỉnh sửa › xóa › ẩn › tắt.
@@ -3273,6 +3379,7 @@ function openLandPopup(p, m, opts) {
     buildup: p.pickLevel !== 'qh756'
   });
   bindLandCardTabs(popup.getElement());
+  bindLotCiteCopy(popup, p, opts);
   if (!opts?.hideProject) bindDossier(popup, projectName);
   if (facility) {
     addLotEditButton(popup, { kind: 'INFRA', item: facility });

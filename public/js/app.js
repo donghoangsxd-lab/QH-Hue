@@ -93,6 +93,7 @@ import { initGbaLayer, gbaFloorEditClick } from './gbaLayer.js';
 import { handleBldgDrawClick } from './bldgDraw.js';
 import { initLotBuildup } from './lotBuildup.js';
 import { initLotOver } from './lotOver.js';
+import { initQuickSearch } from './quickSearch.js';
 import { initViolateLayer } from './violateLayer.js';
 import { initApartmentLayer } from './apartmentLayer.js';
 import { initParcelInfra } from './parcelInfra.js';
@@ -653,6 +654,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initGbaLayer();
   initLotBuildup();
   initLotOver();
+  initQuickSearch();
   initViolateLayer();
   initApartmentLayer();
   initParcelInfra();

@@ -1,72 +1,72 @@
 {
   "items": [
     {
+      "id": "quick-search-lot-cite",
+      "title": "Tìm nhanh và chép thông tin lô",
+      "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; nút Chép trên thẻ lô QHPK/QHCT ghi đúng cơ quan phê duyệt (tỉnh / thành phố / phường·xã), không cố định UBND TP Huế.",
+      "updated": "2026-12-08T15:00:00+07:00",
+      "priority": 1
+    },
+    {
       "id": "sw-data-cache",
       "title": "Giữ cache lô khi cập nhật giao diện",
       "text": "Mở lại trang sau cập nhật không còn tải lại cả lô QHPK/QHC; thông báo chỉ còn «Đang tải…» khi thật sự kéo mạng.",
       "updated": "2026-12-07T21:00:00+07:00",
-      "priority": 1
+      "priority": 2
     },
     {
       "id": "qhpk-traffic-clip",
       "title": "Giao thông phân khu trong ranh",
       "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
       "updated": "2026-12-07T17:30:00+07:00",
-      "priority": 2
+      "priority": 3
     },
     {
       "id": "outline-outer",
       "title": "Ranh tổng quan chỉ vòng ngoài",
       "text": "Lớp tổng quan quy hoạch chỉ còn một nhãn và ranh ngoài từng đồ án; bỏ cặp tên trùng (Thanh Thủy / Thủy Thanh) và viền ô phố dính vào ranh.",
       "updated": "2026-12-07T16:30:00+07:00",
-      "priority": 3
+      "priority": 4
     },
     {
       "id": "propose-compact",
       "title": "Panel đề xuất gọn hơn",
       "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
       "updated": "2026-12-07T09:30:00+07:00",
-      "priority": 4
+      "priority": 5
     },
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
       "text": "Danh mục QHCT trên GCS đã bổ sung hàng chục đồ án 1/500 (panel B mục 5); mapid 20638 vào QHCT, còn 1/2000 giữ Phân khu; lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16.",
       "updated": "2026-12-08T14:30:00+07:00",
-      "priority": 5
+      "priority": 6
     },
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
       "text": "Tooltip chồng lấn QHPK chỉ hiện khi đang xem cấp QHPK; sang QHC không còn tip phân khu đè lên.",
       "updated": "2026-12-08T14:30:00+07:00",
-      "priority": 6
+      "priority": 7
     },
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
       "text": "QHPK/QHCT: tên lớp GIS thắng mã lô lệch — giao thông/mặt nước không tô nhầm; đào tạo–NC và giáo dục (GD) tách nhãn, popup thửa khớp hatch TT16.",
       "updated": "2026-12-07T22:15:00+07:00",
-      "priority": 7
+      "priority": 8
     },
     {
       "id": "traffic-wash",
       "title": "Đất nhạt khi xem giao thông",
       "text": "Bật lớp giao thông thì nền sử dụng đất nhạt đi để còn đọc tuyến đường.",
       "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 8
+      "priority": 9
     },
     {
       "id": "plan-dashboard",
       "title": "Dashboard thống kê quy hoạch",
       "text": "Trong Giới thiệu hoặc bảng danh mục trục B, mở Dashboard để lọc thống kê và nhảy tới đồ án trên bản đồ.",
-      "updated": "2026-12-03T12:00:00+07:00",
-      "priority": 9
-    },
-    {
-      "id": "scheme-check",
-      "title": "Duyệt đồ án theo QCVN",
-      "text": "Trong thông tin đồ án, mở bước Hạ tầng xã hội để xem mức đạt và vùng trong hoặc ngoài bán kính phục vụ.",
       "updated": "2026-12-03T12:00:00+07:00",
       "priority": 10
     }
