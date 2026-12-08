@@ -1,0 +1,74 @@
+{
+  "fallbackColor": "#94a3b8",
+  "note": "Centroids lấy từ queryRenderedFeatures trên preview STEP 1; màu kỳ vọng = resolveLotPaint (tt16Symbols) lúc tạo fixture — runtime vẫn gọi lại resolver của app.",
+  "spots": [
+    { "id": "hue-center", "name": "Huế / TT phía Nam", "lat": 16.4625, "lng": 107.5865 },
+    { "id": "kim-long", "name": "Kim Long", "lat": 16.4653, "lng": 107.5612 },
+    { "id": "vy-da", "name": "Vỹ Dạ", "lat": 16.4785, "lng": 107.5985 }
+  ],
+  "lots": [
+    {
+      "id": "YT-108",
+      "spot": "hue-center",
+      "lat": 16.46294,
+      "lng": 107.58690,
+      "props": { "l": "HT_DAT_HTXH_Yte", "n": "YT.A-01", "s": "qhpk-tt-phia-nam-0f29aa49", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-48",
+      "spot": "kim-long",
+      "lat": 16.46540,
+      "lng": 107.56121,
+      "props": { "l": "Đất ở hiện trạng", "n": "OCT2.15", "s": "qhpk-kim-long-b479902d", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-52",
+      "spot": "kim-long",
+      "lat": 16.46540,
+      "lng": 107.56162,
+      "props": { "l": "Đất ở hiện trạng", "n": "OCT2.12", "s": "qhpk-kim-long-b479902d", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-124",
+      "spot": "kim-long",
+      "lat": 16.46541,
+      "lng": 107.56064,
+      "props": { "l": "Đất ở hiện trạng", "n": "OCT2.16", "s": "qhpk-kim-long-b479902d", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-51",
+      "spot": "kim-long",
+      "lat": 16.46477,
+      "lng": 107.56147,
+      "props": { "l": "Đất ở hiện trạng", "n": "OCT2.13", "s": "qhpk-kim-long-b479902d", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-267",
+      "spot": "vy-da",
+      "lat": 16.47838,
+      "lng": 107.59882,
+      "props": { "l": "Đất đào tạo, dạy nghề", "n": "GD-3", "s": "qhpk-vy-da-1b5f0ef9", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-354",
+      "spot": "vy-da",
+      "lat": 16.47895,
+      "lng": 107.59656,
+      "props": { "l": "Đất giao thông", "n": "Đất giao thông", "s": "qhpk-vy-da-1b5f0ef9", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-87",
+      "spot": "vy-da",
+      "lat": 16.47890,
+      "lng": 107.59841,
+      "props": { "l": "Đất tín ngưỡng", "n": "TIN-10", "s": "qhpk-vy-da-1b5f0ef9", "c": "", "ph": "QH" }
+    },
+    {
+      "id": "QH-146",
+      "spot": "vy-da",
+      "lat": 16.47953,
+      "lng": 107.59692,
+      "props": { "l": "Đất ở hiện trạng chỉnh trang", "n": "OCT-28", "s": "qhpk-vy-da-1b5f0ef9", "c": "", "ph": "QH" }
+    }
+  ]
+}

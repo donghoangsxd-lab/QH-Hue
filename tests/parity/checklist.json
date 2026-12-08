@@ -8,6 +8,12 @@
       "kind": "map-visual"
     },
     {
+      "id": "tt16-pixel-symbology",
+      "title": "Pixel màu lô vs resolver TT16; % tô fallback #94a3b8",
+      "step": 1,
+      "kind": "map-visual"
+    },
+    {
       "id": "proto-print-a3",
       "title": "In 1 khung pixelRatio cao đến A3 rồi map.remove()",
       "step": 1,

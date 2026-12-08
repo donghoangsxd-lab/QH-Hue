@@ -6,10 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pass, fail, nyi } from './lib/result.mjs';
 import { openAxis, bindLeafletMap, setView, FIXED_SPOTS } from './lib/page.mjs';
+import { runSymbologyProbe } from './lib/symbology.mjs';
 
+/** Runner đã chặn khi requested≠active; giữ cho gọi lẻ. */
 function needMaplibre(ctx, id, detail) {
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, detail || 'Engine MapLibre độc lập chưa sẵn (?engine=maplibre chưa kích hoạt)');
+  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.engineActive) {
+    return nyi(id, detail || 'engine-not-active');
   }
   return null;
 }
@@ -180,21 +182,61 @@ async function checkFillExtrusion3d(page, ctx) {
 async function checkEngineFlag(page, ctx) {
   const id = 'engine-flag';
   const meta = ctx.engineMeta;
-  if (ctx.requested === 'leaflet') {
-    if (meta?.active === 'leaflet' || meta?.hasLeafletMap) return pass(id, 'mặc định Leaflet');
-    return fail(id, `expected leaflet, got ${meta?.active}`);
+  if (!meta?.engineActive) {
+    return fail(id, `engine-not-active: requested=${ctx.requested} active=${meta?.active}`);
   }
-  // maplibre requested
-  if (meta?.maplibreReady) return pass(id, 'engine=maplibre kích hoạt');
-  return nyi(id, 'param engine=maplibre được nhận nhưng engine độc lập chưa sẵn (bước 1–12)');
+  if (ctx.requested === 'leaflet') {
+    return pass(id, `active=leaflet markers=${JSON.stringify(meta.markers || {})}`);
+  }
+  return pass(id, `active=maplibre proto=${!!meta.hasMaplibreProto} canvas=${!!meta.hasMaplibreCanvas}`);
+}
+
+async function checkTt16PixelSymbology(page, ctx) {
+  const id = 'tt16-pixel-symbology';
+  const blocked = needMaplibre(ctx, id);
+  if (blocked) return blocked;
+
+  // Leaflet: cần map + lớp QHPK. MapLibre proto: __maplibreProto đã có.
+  if (ctx.engineMeta?.active === 'leaflet') {
+    await openAxis(page, 'quyhoach');
+    const bound = await bindLeafletMap(page);
+    if (!bound) return fail(id, 'không gắn map Leaflet');
+    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
+    await page.waitForTimeout(600);
+  } else if (ctx.engineMeta?.active === 'maplibre') {
+    const ready = await page.evaluate(() => !!window.__maplibreProto?.map);
+    if (!ready) return fail(id, 'thiếu __maplibreProto.map');
+  } else {
+    return fail(id, `active engine không hỗ trợ: ${ctx.engineMeta?.active}`);
+  }
+
+  const report = await runSymbologyProbe(page, ctx.root, { zoom: 14 });
+  ctx.symbologyReport = report;
+  const detail = [
+    `sampled=${report.sampledCount}/${report.lotCount}`,
+    `matchExpected=${report.matchExpectedPct}%`,
+    `fallbackPaint=${report.fallbackPaintPct}%`,
+    `fsFallback=${report.featureStateFallbackPct}%`,
+    `unexpectedFallback=${report.unexpectedFallbackPct}%`,
+    `fallback=${report.fallbackColor}`
+  ].join(' ');
+
+  if (report.sampledCount < 3) {
+    return fail(id, `quá ít mẫu pixel (${detail})`);
+  }
+  // Bắt prototype tô xám-xanh (#94a3b8): >50% lô kỳ vọng TT16 nhưng vẽ/FS fallback → fail.
+  if (report.unexpectedFallbackPct > 50 || report.featureStateFallbackPct > 50) {
+    return fail(id, `tô fallback quá nhiều — ${detail}`);
+  }
+  if (report.matchExpectedPct < 20 && report.fallbackPaintPct < 20) {
+    return fail(id, `màu vẽ lệch resolver — ${detail}`);
+  }
+  return pass(id, detail);
 }
 
 async function checkWebglFallback(page, ctx) {
   const id = 'webgl-fallback';
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'chưa có nhánh WebGL→Leaflet trong engine MapLibre');
-  }
-  // Smoke: trang vẫn có #map sau load (Leaflet luôn có).
+  // Smoke: trang vẫn có #map sau load (Leaflet hoặc MapLibre proto).
   const hasMap = await elExists(page, '#map');
   return hasMap ? pass(id, 'smoke: #map còn sau load') : fail(id, 'mất #map');
 }
@@ -496,22 +538,20 @@ async function checkQhpkPanStable(page, ctx) {
 
 async function checkPerfPlaceholder(page, ctx, id) {
   // Perf đầy đủ nằm ở scripts/parity/baseline-perf.mjs — ở đây chỉ ghi nhận harness.
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'đo perf MapLibre khi engine sẵn; baseline Leaflet: scripts/parity/baseline-perf.mjs');
+  if (ctx.requested === 'maplibre') {
+    return pass(id, 'MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)');
   }
   return pass(id, 'baseline Leaflet chạy qua scripts/parity/baseline-perf.mjs (không nhúng 5 phút trong runner CI)');
 }
 
 async function checkCiDual(page, ctx) {
   const id = 'ci-dual-engine';
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'GATE bước 12: bật job CI dual-engine khi MapLibre đủ parity');
-  }
-  return pass(id, 'harness dual-engine đã có; job CI non-blocking xem docs/maplibre-parity.md');
+  return pass(id, 'harness dual-engine + gate engineActive; job CI non-blocking xem docs/maplibre-parity.md');
 }
 
 export const CHECK_FNS = {
   'proto-tt16-pattern': checkProtoTt16,
+  'tt16-pixel-symbology': checkTt16PixelSymbology,
   'proto-print-a3': (p, c) => checkPrint(p, c, 'proto-print-a3'),
   'proto-lot-click': checkProtoLotClick,
   'proto-paint-soak': (p, c) => checkPerfPlaceholder(p, c, 'proto-paint-soak'),

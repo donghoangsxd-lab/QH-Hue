@@ -19,22 +19,33 @@ Biến môi trường: `PARITY_BASE_URL`, `PARITY_SOAK_MS` (mặc định 300000
 
 Cần Chrome + `playwright-core@1.49.1` (cùng cách cài tạm như `scripts/test-hatch-contrast.mjs` / job outlines).
 
+## Engine thật (bắt buộc)
+
+Mỗi lần chạy `detectActiveEngine` ghi vào report:
+
+- `requested` (CLI / `?engine=`)
+- `active` — `maplibre` chỉ khi có `__maplibreProto` / `#map.maplibre-proto` / `canvas.maplibregl-canvas` **và** không còn `#map.leaflet-container` (basemap plugin không tính)
+- `engineActive` = `requested === active`
+
+Nếu **không** active: **mọi** check = `not-yet-implemented` (`engine-not-active: …`), **không** PASS.  
+Cờ `--require-engine` (hoặc `PARITY_REQUIRE_ENGINE=1`): cùng tình huống → `fail` thay vì NYI.
+
 ## Checklist coverage
 
-File nguồn ID: `tests/parity/checklist.json` (đủ mọi hàng mục 3; `ward-glow` và `ward-geom` tách hai ID).
+File nguồn ID: `tests/parity/checklist.json` (mục 3 + `tt16-pixel-symbology`; `ward-glow` / `ward-geom` tách).
 
 | Nhóm | IDs | Cách tự động hoá hiện tại |
 |------|-----|---------------------------|
 | Smoke UI | `core-ui`, `title-layout`, `zoom-window`, `measure-sketch`, `proto-print-a3`, `print-a3-a0`, `split-pair`, `fill-extrusion-3d`, `webgl-fallback`, `engine-flag` | DOM / mở panel / nút |
 | Map interactive | `map-gesture`, `proto-lot-click`, `lot-click-project`, `lot-stats-copy`, `qhpk-toggle-repaint`, `qhpk-pan-stable`, `land-multi-pick`, `ward-*`, `overlap-supersede`, … | Playwright trên app thật |
-| Visual TT16 | `proto-tt16-pattern`, `tt16-pattern` | Đếm canvas fill/hatch z14/z17 |
+| Visual TT16 | `proto-tt16-pattern`, `tt16-pattern`, **`tt16-pixel-symbology`** | Canvas + **pixel vs `resolveLotPaint` / `%` fallback `#94a3b8`** |
 | Unit | `cad-vn2000`, `data-manifest` | Fetch module / JSON |
 | Perf | `proto-paint-soak`, `tiles-soak-5min` | Runner đánh dấu; đo đầy đủ qua `baseline-perf.mjs` |
-| Meta | `ci-dual-engine`, `line-gradient-metrics`, `scan-image-corners`, `infra-radius-iso` | Smoke hoặc **not-yet-implemented** khi chưa có engine MapLibre |
+| Meta | `ci-dual-engine`, `line-gradient-metrics`, `scan-image-corners`, `infra-radius-iso` | Smoke / NYI khi engine-not-active |
 
-**Tổng ID checklist:** 30 (mọi ID mục 3, kể cả tách ward).
+**Tổng ID:** 31.
 
-Khi `?engine=maplibre` chưa kích hoạt engine độc lập, các check sâu MapLibre trả `not-yet-implemented` — **không** làm đỏ CI. Mọi `fail` trên Leaflet → exit 1.
+Production `?engine=maplibre` (chưa có engine) → 31× NYI, 0 PASS. Preview STEP 1 có `__maplibreProto` mới được chạy check MapLibre. Leaflet `fail` → exit 1.
 
 ## Baseline Leaflet (production)
 
@@ -51,6 +62,18 @@ Chạy một lần chống `https://qh-hue.donghoangsxd.workers.dev` (Leaflet m�
 | Heap phút 2→5 | **−0.3%** (dưới ngưỡng ~20%) |
 | Long tasks (≥50 ms) | **232** (tổng ~48.5 s) |
 <!-- BASELINE_NUMBERS:end -->
+
+## STEP 1 preview (`?engine=maplibre`)
+
+Base: `https://cursor-maplibre-step1-prototype-b6e8-qh-hue.donghoangsxd.workers.dev`
+
+| | Giá trị |
+|--|---------|
+| `active` | **maplibre** (`__maplibreProto`, `#map.maplibre-proto`, canvas GL) |
+| Checklist | 20 pass / 11 fail / 0 NYI (fail = shell Leaflet chưa port — không chặn CI) |
+| **tt16-pixel-symbology** | sampled **9/9** · matchExpected **100%** · fallbackPaint **0%** · fsFallback **0%** · unexpectedFallback **0%** · fallback `#94a3b8` |
+
+Production `?engine=maplibre` (chưa có engine): **31× NYI `engine-not-active`**, 0 PASS.
 
 ## Ảnh so sánh
 

@@ -36,52 +36,69 @@ export async function gotoApp(page, baseUrl, engine, { timeout = 120000 } = {}) 
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
   await closeIntro(page);
   await page.waitForSelector('#map', { timeout: 60000 }).catch(() => {});
+  // MapLibre STEP 1: chờ bootstrap __maplibreProto (hoặc rõ ràng vẫn Leaflet).
+  if (engine === 'maplibre') {
+    await page.waitForFunction(() => {
+      if (window.__maplibreProto?.map) return true;
+      if (document.querySelector('#map.leaflet-container') && !document.querySelector('canvas.maplibregl-canvas')) {
+        return true; // param bị bỏ qua → Leaflet
+      }
+      return false;
+    }, null, { timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(800);
+  }
   await closeIntro(page);
   return url;
 }
 
 /**
- * Engine đang chạy trên trang.
- * - leaflet: container Leaflet chính (mặc định production)
- * - maplibre: engine GL độc lập (public/js/maplibre) — chưa có thì null
+ * Engine đang chạy trên trang (không tin param URL một mình).
+ * MapLibre độc lập: __maplibreProto / #map.maplibre-proto / canvas.maplibregl-canvas
+ *   và KHÔNG còn #map.leaflet-container.
  * Basemap MapLibre nhúng trong Leaflet không tính là engine=maplibre.
  */
 export async function detectActiveEngine(page) {
-  return page.evaluate(async () => {
+  return page.evaluate(() => {
     const param = new URLSearchParams(location.search).get('engine') || 'leaflet';
-    const hasLeafletMap = !!(
-      document.querySelector('#map.leaflet-container')
-      || (window.L && document.getElementById('map')?.classList?.contains('leaflet-container'))
+    const mapEl = document.getElementById('map');
+    const hasLeafletContainer = !!(
+      mapEl?.classList?.contains('leaflet-container')
+      || document.querySelector('#map.leaflet-container')
     );
-    let maplibreModule = false;
-    try {
-      await import('./js/maplibre/engine.js');
-      maplibreModule = true;
-    } catch {
-      try {
-        await import('./js/maplibre/index.js');
-        maplibreModule = true;
-      } catch { /* chưa có */ }
-    }
-    const hasNativeGl =
-      !!document.querySelector('#map.maplibregl-map')
-      || !!document.querySelector('#map > .maplibregl-canvas-container')
-      || !!(window.__QH_ENGINE__ === 'maplibre')
-      || !!(document.documentElement.dataset.engine === 'maplibre');
-
-    const active = (param === 'maplibre' && (hasNativeGl || maplibreModule) && !hasLeafletMap)
+    const hasMaplibreCanvas = !!document.querySelector(
+      '#map canvas.maplibregl-canvas, #map .maplibregl-canvas, canvas.maplibregl-canvas'
+    );
+    const hasMaplibreProtoMarker = !!(
+      window.__maplibreProto?.map
+      || mapEl?.classList?.contains('maplibre-proto')
+      || mapEl?.classList?.contains('maplibregl-map')
+      || document.getElementById('maplibreProtoBar')
+      || window.__QH_ENGINE__ === 'maplibre'
+      || document.documentElement.dataset.engine === 'maplibre'
+    );
+    // Basemap plugin: canvas maplibre nằm trong pane Leaflet — vẫn có leaflet-container.
+    const nativeMaplibre = hasMaplibreProtoMarker || (hasMaplibreCanvas && !hasLeafletContainer);
+    const active = nativeMaplibre
       ? 'maplibre'
-      : hasLeafletMap
+      : hasLeafletContainer
         ? 'leaflet'
-        : (hasNativeGl ? 'maplibre' : 'unknown');
+        : (hasMaplibreCanvas ? 'maplibre' : 'unknown');
 
     return {
       requested: param,
       active,
-      maplibreReady: param === 'maplibre' && active === 'maplibre',
-      hasLeafletMap,
-      hasNativeGl,
-      maplibreModule
+      engineActive: active === param,
+      maplibreReady: active === 'maplibre',
+      hasLeafletMap: hasLeafletContainer,
+      hasNativeGl: nativeMaplibre,
+      hasMaplibreCanvas,
+      hasMaplibreProto: !!window.__maplibreProto?.map,
+      markers: {
+        __maplibreProto: !!window.__maplibreProto,
+        maplibreProtoClass: !!mapEl?.classList?.contains('maplibre-proto'),
+        maplibreProtoBar: !!document.getElementById('maplibreProtoBar'),
+        leafletContainer: hasLeafletContainer
+      }
     };
   });
 }
@@ -110,7 +127,22 @@ export async function bindLeafletMap(page) {
 }
 
 export async function setView(page, { lat, lng, z }) {
-  await page.evaluate(({ lat, lng, z }) => {
+  await page.evaluate(async ({ lat, lng, z }) => {
+    if (window.__maplibreProto?.map) {
+      const map = window.__maplibreProto.map;
+      map.jumpTo({ center: [lng, lat], zoom: z });
+      await new Promise((r) => {
+        if (map.loaded() && !map.isMoving()) {
+          map.once('idle', r);
+          // idle có thể đã qua
+          setTimeout(r, 400);
+        } else {
+          map.once('idle', r);
+          setTimeout(r, 2500);
+        }
+      });
+      return;
+    }
     const m = (typeof window.__qhParityBindMap === 'function'
       ? window.__qhParityBindMap()
       : window.__qhParityMap);
@@ -143,6 +175,61 @@ export async function openAxis(page, axis = 'quyhoach') {
   }
 }
 
+/**
+ * Đọc màu pixel đã composite tại lat/lng.
+ * WebGL (MapLibre) không đọc được qua drawImage khi preserveDrawingBuffer=false —
+ * dùng screenshot clip CSS (Playwright) + giải PNG.
+ */
+export async function samplePixelColor(page, { lat, lng }) {
+  const loc = await page.evaluate(({ lat, lng }) => {
+    if (window.__maplibreProto?.map) {
+      const map = window.__maplibreProto.map;
+      const pt = map.project([lng, lat]);
+      const canvas = map.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      return {
+        engine: 'maplibre',
+        x: rect.left + pt.x,
+        y: rect.top + pt.y,
+        ok: Number.isFinite(pt.x) && Number.isFinite(pt.y)
+      };
+    }
+    const m = window.__qhParityMap || window.__qhParityBindMap?.();
+    if (m && typeof m.latLngToContainerPoint === 'function') {
+      const pt = m.latLngToContainerPoint([lat, lng]);
+      const mapEl = document.getElementById('map');
+      const rect = mapEl.getBoundingClientRect();
+      return {
+        engine: 'leaflet',
+        x: rect.left + pt.x,
+        y: rect.top + pt.y,
+        ok: true
+      };
+    }
+    return { engine: 'unknown', ok: false };
+  }, { lat, lng });
+
+  if (!loc?.ok) {
+    return { engine: loc?.engine || 'unknown', hex: null, error: 'no-map-project' };
+  }
+
+  const { centerPixelHex } = await import('./png-pixel.mjs');
+  const size = 7;
+  const clip = {
+    x: Math.max(0, Math.floor(loc.x - Math.floor(size / 2))),
+    y: Math.max(0, Math.floor(loc.y - Math.floor(size / 2))),
+    width: size,
+    height: size
+  };
+  try {
+    const buf = await page.screenshot({ type: 'png', clip });
+    const pix = centerPixelHex(buf);
+    return { engine: loc.engine, ...pix, clip };
+  } catch (err) {
+    return { engine: loc.engine, hex: null, error: String(err && err.message || err), clip };
+  }
+}
+
 export const FIXED_SPOTS = [
   { id: 'hue-center', name: 'Huế trung tâm', lat: 16.4637, lng: 107.5905 },
   { id: 'kim-long', name: 'Kim Long', lat: 16.4653, lng: 107.5612 },
@@ -156,3 +243,6 @@ export const SOAK_WAYPOINTS = [
   { name: 'phu-loc-2', lat: 16.2750, lng: 107.8680, z: 13 },
   { name: 'hue-2', lat: 16.4550, lng: 107.5800, z: 14 }
 ];
+
+/** Màu fallback tô đặc khi feature-state thiếu (MapLibre STEP 1). */
+export const TT16_FALLBACK_HEX = '#94a3b8';
