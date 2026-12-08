@@ -27,7 +27,7 @@ JS giao diện nằm dưới `public/js/`. File lớn: `rg` tên hàm hoặc `ac
 
 ## MOD-05 Bản đồ Leaflet, ranh giới
 
-Di chuyển MapLibre: `docs/maplibre-migration.md` (STEP 0); prototype STEP 1 `public/js/maplibre/` (`boot.js` `planning.js` `tt16Images.js` `lotClick.js` `printA3.js` `metrics.js`, glyphs `public/fonts/Roboto Regular/`, `?engine=maplibre` từ `app.js`); báo cáo `docs/maplibre-prototype-report.md`.
+Di chuyển MapLibre: `docs/maplibre-migration.md` (STEP 0); prototype STEP 1 `public/js/maplibre/` (`boot.js` `planning.js` `symbology.js` `tt16Images.js` `lotClick.js` `printA3.js` `metrics.js`, glyphs `public/fonts/Roboto Regular/`, `?engine=maplibre` từ `app.js`); báo cáo `docs/maplibre-prototype-report.md`.
 
 `mapEngine.js`: `initMap`, `loadBoundaryLayer`, `centerOnCity`, `flyToVisible`, `highlightWardBoundary`, `highlightWardNames`, `focusWard`, `clearWardHighlight`, `wardNameAt`, `outerWardLines`. `mapGesture.js` `bindMapGesture` `isMapDragClick` `createMapGesture` (kéo chuột hơn 5 px hoặc cảm ứng hơn 10 px, hoặc `dragstart` / `movestart` khi đang giữ, thì click sau đó không chọn). `wardSeam.js` `prepareWardDraw`, `sealWardDraw`. `scripts/repair-ward-boundary.mjs`, `scripts/ward-boundary-repairs.json`, `scripts/test-ward-geom.mjs`, `scripts/test-ward-glow.mjs`. `islandFlags.js` `addIslandFlags`. `boundaryLines.js` `boundaryFromLines`. `parcelWardClip.js`. `basemap.js` `initBasemapUi`, `selectBasemap`. `wheelZoom.js` `bindNotchZoom` `setNotchZoomBlocked`. `zoomWindow.js` `initZoomWindow` `zoomToFitBox` (`#btnZoomWindow`). `scripts/test-zoom-window.mjs`, `scripts/test-map-gesture.mjs`.
 

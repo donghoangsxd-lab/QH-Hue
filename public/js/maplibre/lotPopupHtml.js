@@ -10,9 +10,9 @@ import {
   regulationsPaneHtml,
   shortLandUse
 } from '../lotPopup.js';
-import { TT16_STYLES, landPatternKey, tt16SwatchCss } from '../tt16Symbols.js';
+import { TT16_STYLES, tt16SwatchCss } from '../tt16Symbols.js';
 import { formatPlanArea } from '../utils.js';
-import { resolveLandKey } from './tt16Images.js';
+import { resolveLotKey } from './symbology.js';
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -32,7 +32,7 @@ const LEVEL_EYEBROW = {
 export function protoLotPopupHtml(props, meta = {}) {
   const layer = String(props.l || '');
   const name = String(props.n || '');
-  const key = resolveLandKey(props) || landPatternKey(layer, name);
+  const key = resolveLotKey(props);
   const style = key && TT16_STYLES[key];
   const p = {
     layer,

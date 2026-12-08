@@ -2,22 +2,73 @@
   "base": "http://127.0.0.1:62393",
   "metrics": {
     "z14": {
-      "ms": 11,
+      "ms": 620,
       "afterLoad": {
         "label": "after-load",
-        "ms": 1102,
+        "ms": 944,
         "ok": true,
-        "ts": "2026-12-08T14:32:22.750Z"
-      }
+        "ts": "2026-12-08T14:55:03.625Z"
+      },
+      "symbology": {
+        "total": 191,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 191,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 2767,
+        "fallback": 13,
+        "fallbackPct": 0.5,
+        "patterned": 2754,
+        "unmapped": [
+          {
+            "code": "Đất đơn vị ở",
+            "n": 11
+          },
+          {
+            "code": "Đất công trình khác",
+            "n": 1
+          },
+          {
+            "code": "Đất khác",
+            "n": 1
+          }
+        ]
+      },
+      "center": [
+        107.5865,
+        16.4625
+      ],
+      "zoom": 14
     },
     "z17": {
-      "ms": 807,
+      "ms": 1080,
       "afterLoad": {
         "label": "after-load",
-        "ms": 708,
+        "ms": 799,
         "ok": true,
-        "ts": "2026-12-08T14:32:29.745Z"
-      }
+        "ts": "2026-12-08T14:55:08.624Z"
+      },
+      "symbology": {
+        "total": 188,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 188,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 51,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 51,
+        "unmapped": []
+      },
+      "center": [
+        107.5865,
+        16.4625
+      ],
+      "zoom": 17
     },
     "afterLoad": {
       "label": "after-load",
@@ -28,7 +79,35 @@
     "afterZoomZ17": {
       "ms": 731
     },
-    "note": "Soak/A3 giữ từ lần đo trước; ảnh z14/z17/popup cập nhật sau fix resize+màu."
+    "note": "Retake sau fix setFeatureState sourceLayer + landPatternKey; soak/A3 giữ lần trước nếu có.",
+    "crop": {
+      "ms": 988,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 702,
+        "ok": true,
+        "ts": "2026-12-08T14:55:13.214Z"
+      },
+      "symbology": {
+        "total": 191,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 191,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 16,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 16,
+        "unmapped": []
+      },
+      "center": [
+        107.5848,
+        16.4688
+      ],
+      "zoom": 18.2
+    }
   },
   "soak": {
     "samples": [
@@ -135,5 +214,51 @@
     "bytes": 15934112,
     "removed": true
   },
-  "errors": []
+  "errors": [],
+  "center": {
+    "lng": 107.5865,
+    "lat": 16.4625
+  },
+  "crop": {
+    "lng": 107.5848,
+    "lat": 16.4688,
+    "zoom": 18.2
+  },
+  "takenAt": "2026-12-08T14:54:59.703Z",
+  "fallback": {
+    "z14": {
+      "total": 2767,
+      "fallback": 13,
+      "fallbackPct": 0.5,
+      "patterned": 2754,
+      "unmapped": [
+        {
+          "code": "Đất đơn vị ở",
+          "n": 11
+        },
+        {
+          "code": "Đất công trình khác",
+          "n": 1
+        },
+        {
+          "code": "Đất khác",
+          "n": 1
+        }
+      ]
+    },
+    "z17": {
+      "total": 51,
+      "fallback": 0,
+      "fallbackPct": 0,
+      "patterned": 51,
+      "unmapped": []
+    },
+    "crop": {
+      "total": 16,
+      "fallback": 0,
+      "fallbackPct": 0,
+      "patterned": 16,
+      "unmapped": []
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import { bindLandCardTabs } from '../lotPopup.js';
 import { PROTO_PLANS } from './plans.js';
-import { featurePriority, planningQueryLayers } from './planning.js';
+import { featurePriority, planningQueryLayers, PATTERN_SOURCE_ID } from './planning.js';
 import { protoLotPopupHtml } from './lotPopupHtml.js';
 
 let selected = null; // { source, id }
@@ -9,7 +9,7 @@ function clearSelection(map) {
   if (!selected || !map) return;
   try {
     map.setFeatureState(
-      { source: selected.source, id: selected.id },
+      { source: selected.source, sourceLayer: 'lots', id: selected.id },
       { selected: false }
     );
   } catch { /* source đã gỡ */ }
@@ -76,12 +76,21 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
       host.innerHTML = '';
       return;
     }
+    const fromPattern = top.source === PATTERN_SOURCE_ID;
+    const slug = fromPattern
+      ? String(top.properties?.s || '')
+      : String(top.source || '').replace(/^plan-/, '');
     const id = top.id ?? top.properties?.i;
-    if (id != null && top.source) {
-      selected = { source: top.source, id };
-      map.setFeatureState({ source: top.source, id }, { selected: true });
+    const vectorSource = slug ? `plan-${slug}` : top.source;
+    if (id != null && vectorSource) {
+      selected = { source: vectorSource, id };
+      try {
+        map.setFeatureState(
+          { source: vectorSource, sourceLayer: 'lots', id },
+          { selected: true }
+        );
+      } catch { /* */ }
     }
-    const slug = String(top.source || '').replace(/^plan-/, '');
     const meta = plans.find((p) => p.slug === slug) || { slug, name: slug, level: 'qhpk' };
     host.innerHTML = protoLotPopupHtml(top.properties || {}, meta);
     bindLandCardTabs(host);

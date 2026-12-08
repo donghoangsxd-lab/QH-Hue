@@ -1,0 +1,635 @@
+﻿[console] Failed to load resource: the server responded with a status of 403 ()
+[console] [GSI_LOGGER]: The given origin is not allowed for the given client ID.
+{
+  "registered": 102,
+  "missing": [],
+  "withId": 240,
+  "withoutId": 0,
+  "fsOkSample": 25,
+  "sampleProps": [
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-165",
+      "idType": "string",
+      "l": "Đất nhóm nhà ở chỉnh trang",
+      "n": "5-OCT1",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#cc9900",
+        "sk": "O-NO",
+        "pat": "tt16-O-NO",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-251",
+      "idType": "string",
+      "l": "Đất nhóm nhà ở chỉnh trang",
+      "n": "5-OCT1",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#cc9900",
+        "sk": "O-NO",
+        "pat": "tt16-O-NO",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-501",
+      "idType": "string",
+      "l": "Đất giao thông",
+      "n": "Đất giao thông",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#5b5b5b",
+        "sk": "GT",
+        "pat": "tt16-GT",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-958",
+      "idType": "string",
+      "l": "Đất giao thông",
+      "n": "Đất giao thông",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#5b5b5b",
+        "sk": "GT",
+        "pat": "tt16-GT",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-965",
+      "idType": "string",
+      "l": "Đất giao thông",
+      "n": "Đất giao thông",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#5b5b5b",
+        "sk": "GT",
+        "pat": "tt16-GT",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-968",
+      "idType": "string",
+      "l": "Đất giao thông",
+      "n": "Đất giao thông",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#5b5b5b",
+        "sk": "GT",
+        "pat": "tt16-GT",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-971",
+      "idType": "string",
+      "l": "Đất giao thông",
+      "n": "Đất giao thông",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#5b5b5b",
+        "sk": "GT",
+        "pat": "tt16-GT",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-508",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-639",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-673",
+      "idType": "string",
+      "l": "Đất di tích",
+      "n": "5-DT3",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#7f0000",
+        "sk": "DT-TG",
+        "pat": "tt16-DT-TG",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-674",
+      "idType": "string",
+      "l": "Sông, suối, kênh, rạch",
+      "n": "Sông, suối, kênh, rạch",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#0066cc",
+        "sk": "SS",
+        "pat": "tt16-SS",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-676",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-677",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-678",
+      "idType": "string",
+      "l": "Đất di tích",
+      "n": "5-DT4",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#7f0000",
+        "sk": "DT-TG",
+        "pat": "tt16-DT-TG",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-679",
+      "idType": "string",
+      "l": "Hồ, ao, đầm",
+      "n": "Hồ, ao, đầm",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#004c99",
+        "sk": "HO",
+        "pat": "tt16-HO",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-680",
+      "idType": "string",
+      "l": "Hồ, ao, đầm",
+      "n": "Hồ, ao, đầm",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#004c99",
+        "sk": "HO",
+        "pat": "tt16-HO",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-681",
+      "idType": "string",
+      "l": "Đất di tích",
+      "n": "5-DT5",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#7f0000",
+        "sk": "DT-TG",
+        "pat": "tt16-DT-TG",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-682",
+      "idType": "string",
+      "l": "Sông, suối, kênh, rạch",
+      "n": "Sông, suối, kênh, rạch",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#0066cc",
+        "sk": "SS",
+        "pat": "tt16-SS",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-683",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-685",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-687",
+      "idType": "string",
+      "l": "Đất di tích",
+      "n": "5-DT6",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#7f0000",
+        "sk": "DT-TG",
+        "pat": "tt16-DT-TG",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-688",
+      "idType": "string",
+      "l": "Sông, suối, kênh, rạch",
+      "n": "Sông, suối, kênh, rạch",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#0066cc",
+        "sk": "SS",
+        "pat": "tt16-SS",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-689",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-690",
+      "idType": "string",
+      "l": "Đất cây xanh sử dụng công cộng",
+      "n": "Đất cây xanh sử dụng công cộng",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#66cc00",
+        "sk": "1-CV",
+        "pat": "tt16-1-CV",
+        "hp": 1
+      }
+    },
+    {
+      "sid": "plan-qhpk-kinh-thanh-hue-ed57054e",
+      "id": "QH-691",
+      "idType": "string",
+      "l": "Đất di tích",
+      "n": "5-DT7",
+      "s": "qhpk-kinh-thanh-hue-ed57054e",
+      "state": {
+        "fill": "#7f0000",
+        "sk": "DT-TG",
+        "pat": "tt16-DT-TG",
+        "hp": 1
+      }
+    }
+  ],
+  "hasImages": [
+    {
+      "key": "1-CV",
+      "id": "tt16-1-CV",
+      "has": true
+    },
+    {
+      "key": "2-BDX",
+      "id": "tt16-2-BDX",
+      "has": true
+    },
+    {
+      "key": "3-MN",
+      "id": "tt16-3-MN",
+      "has": true
+    },
+    {
+      "key": "4-TH",
+      "id": "tt16-4-TH",
+      "has": true
+    },
+    {
+      "key": "5-THCS",
+      "id": "tt16-5-THCS",
+      "has": true
+    }
+  ],
+  "symbology": {
+    "total": 191,
+    "fallback": 0,
+    "fallbackPct": 0,
+    "patterned": 191,
+    "unmapped": []
+  },
+  "viewport": {
+    "total": 51,
+    "fallback": 0,
+    "fallbackPct": 0,
+    "patterned": 51,
+    "unmapped": []
+  },
+  "renderedCount": 154,
+  "patternPaint": {
+    "pattern": [
+      "match",
+      [
+        "coalesce",
+        [
+          "feature-state",
+          "sk"
+        ],
+        ""
+      ],
+      "1-CV",
+      "tt16-1-CV",
+      "2-BDX",
+      "tt16-2-BDX",
+      "3-MN",
+      "tt16-3-MN",
+      "4-TH",
+      "tt16-4-TH",
+      "5-THCS",
+      "tt16-5-THCS",
+      "6-THPT",
+      "tt16-6-THPT",
+      "7-YT",
+      "tt16-7-YT",
+      "8-VH",
+      "tt16-8-VH",
+      "TDTT",
+      "tt16-TDTT",
+      "9-TM",
+      "tt16-9-TM",
+      "12-CSD",
+      "tt16-12-CSD",
+      "O-NO",
+      "tt16-O-NO",
+      "O-HH",
+      "tt16-O-HH",
+      "O-LX",
+      "tt16-O-LX",
+      "CX-HC",
+      "tt16-CX-HC",
+      "CX-CD",
+      "tt16-CX-CD",
+      "SX-CN",
+      "tt16-SX-CN",
+      "SX-VL",
+      "tt16-SX-VL",
+      "CC-DV",
+      "tt16-CC-DV",
+      "DT-NC",
+      "tt16-DT-NC",
+      "CQ",
+      "tt16-CQ",
+      "DL",
+      "tt16-DL",
+      "DT-TG",
+      "tt16-DT-TG",
+      "AN",
+      "tt16-AN",
+      "QP",
+      "tt16-QP",
+      "GT",
+      "tt16-GT",
+      "NTR",
+      "tt16-NTR",
+      "HTK",
+      "tt16-HTK",
+      "NN",
+      "tt16-NN",
+      "RDD",
+      "tt16-RDD",
+      "RPH",
+      "tt16-RPH",
+      "RSX",
+      "tt16-RSX",
+      "TS",
+      "tt16-TS",
+      "HO",
+      "tt16-HO",
+      "SS",
+      "tt16-SS",
+      "MNB",
+      "tt16-MNB",
+      "DCS",
+      "tt16-DCS",
+      "C-DVO",
+      "tt16-C-DVO",
+      "C-HH",
+      "tt16-C-HH",
+      "C-DVCC",
+      "tt16-C-DVCC",
+      "C-CQDT",
+      "tt16-C-CQDT",
+      "C-CXDT",
+      "tt16-C-CXDT",
+      "C-GTDT",
+      "tt16-C-GTDT",
+      "C-HTDT",
+      "tt16-C-HTDT",
+      "C-CN",
+      "tt16-C-CN",
+      "C-DT",
+      "tt16-C-DT",
+      "C-CQ",
+      "tt16-C-CQ",
+      "C-DL",
+      "tt16-C-DL",
+      "C-YT",
+      "tt16-C-YT",
+      "C-VHTT",
+      "tt16-C-VHTT",
+      "C-CXHC",
+      "tt16-C-CXHC",
+      "C-CXCD",
+      "tt16-C-CXCD",
+      "C-DTTG",
+      "tt16-C-DTTG",
+      "C-DCNT",
+      "tt16-C-DCNT",
+      "C-AN",
+      "tt16-C-AN",
+      "C-QP",
+      "tt16-C-QP",
+      "C-GTDN",
+      "tt16-C-GTDN",
+      "C-HTNG",
+      "tt16-C-HTNG",
+      "C-NN",
+      "tt16-C-NN",
+      "C-RDD",
+      "tt16-C-RDD",
+      "C-RPH",
+      "tt16-C-RPH",
+      "C-RSX",
+      "tt16-C-RSX",
+      "C-TS",
+      "tt16-C-TS",
+      "C-CSD",
+      "tt16-C-CSD",
+      "C-HO",
+      "tt16-C-HO",
+      "C-SS",
+      "tt16-C-SS",
+      "C-MNB",
+      "tt16-C-MNB",
+      "T-LK",
+      "tt16-T-LK",
+      "T-BT",
+      "tt16-T-BT",
+      "T-CC",
+      "tt16-T-CC",
+      "T-CCHH",
+      "tt16-T-CCHH",
+      "T-NT",
+      "tt16-T-NT",
+      "T-VH",
+      "tt16-T-VH",
+      "T-YT",
+      "tt16-T-YT",
+      "T-TH",
+      "tt16-T-TH",
+      "T-THPT",
+      "tt16-T-THPT",
+      "T-TDTT",
+      "tt16-T-TDTT",
+      "T-CXCC",
+      "tt16-T-CXCC",
+      "T-TM",
+      "tt16-T-TM",
+      "T-CN",
+      "tt16-T-CN",
+      "T-DT",
+      "tt16-T-DT",
+      "T-CQ",
+      "tt16-T-CQ",
+      "T-DV",
+      "tt16-T-DV",
+      "T-DL",
+      "tt16-T-DL",
+      "T-DTTG",
+      "tt16-T-DTTG",
+      "T-CXHC",
+      "tt16-T-CXHC",
+      "T-CXCD",
+      "tt16-T-CXCD",
+      "T-AN",
+      "tt16-T-AN",
+      "T-QP",
+      "tt16-T-QP",
+      "T-GT",
+      "tt16-T-GT",
+      "T-BDX",
+      "tt16-T-BDX",
+      "T-NTR",
+      "tt16-T-NTR",
+      "T-HTK",
+      "tt16-T-HTK",
+      "T-NN",
+      "tt16-T-NN",
+      "T-RDD",
+      "tt16-T-RDD",
+      "T-RPH",
+      "tt16-T-RPH",
+      "T-RSX",
+      "tt16-T-RSX",
+      "T-TS",
+      "tt16-T-TS",
+      "T-CSD",
+      "tt16-T-CSD",
+      "T-HO",
+      "tt16-T-HO",
+      "T-SS",
+      "tt16-T-SS",
+      "T-MNB",
+      "tt16-T-MNB",
+      "tt16-none"
+    ],
+    "opacity": [
+      "case",
+      [
+        "==",
+        [
+          "feature-state",
+          "hp"
+        ],
+        1
+      ],
+      1,
+      0
+    ]
+  },
+  "zoom": 17
+}

@@ -76,7 +76,6 @@ export const PROTO_PLANS = [
 export const PROTO_GAPS = [
   'Tile hiện tại chưa có thuộc tính thu_tu_uu_tien / bi_thay_the / promoteId toàn cục (schema STEP 2) — sort-key tạm theo scaleBase cấp QH + rank k (I/D).',
   'Chưa port filter supersede / hiddenAt chồng đồ án (Leaflet qhpkOverlapIndex).',
-  'Nhiều thuộc tính l là tên tự do / hậu tố → CODE — khớp một phần trong style GL, chưa đủ landPatternKey đầy đủ.',
   'Glyph Roboto PBF self-host trong public/fonts; sau STEP 3 chuyển GCS (cần owner duyệt Class A).',
   'Prototype không nối đủ panel A–F / Leaflet layers — chỉ lớp quy hoạch khu mẫu + click/popup/in A3.'
 ];

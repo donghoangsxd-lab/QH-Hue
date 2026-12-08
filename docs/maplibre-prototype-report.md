@@ -1,12 +1,12 @@
 # Báo cáo prototype MapLibre STEP 1
 
-Ngày đo: 2026-12-08. Nhánh `cursor/maplibre-step1-prototype-b6e8`. Đo local (Playwright headless + static server `public/`, stub `/api`). Preview Workers:
+Ngày đo: 2026-12-08 (retake symbology). Nhánh `cursor/maplibre-step1-prototype-b6e8`. Đo local (Playwright + static `public/`). Preview Workers:
 
 `https://cursor-maplibre-step1-prototype-b6e8-qh-hue.donghoangsxd.workers.dev/?engine=maplibre`
 
 ## Khu mẫu (8 đồ án chồng)
 
-Tâm ≈ `107.5865, 16.4625` (Kinh Thành – TT – Vỹ Dạ – Nam Giao):
+Tâm cặp so sánh: `107.5865, 16.4625` (z14 / z17). Crop hoa văn 2×: `107.5848, 16.4688` @ z18.2.
 
 | slug | cấp |
 |------|-----|
@@ -19,53 +19,51 @@ Tâm ≈ `107.5865, 16.4625` (Kinh Thành – TT – Vỹ Dạ – Nam Giao):
 | qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea | QHPK |
 | qhct-dan-nam-giao-va-vung-phu-can-a07164ce | QHCT |
 
-PMTiles sẵn có (`qhpk-pilot` / `qhct-tiles`), không ghi GCS.
+## Symbology (sửa lần review)
 
-## Số đo
+Không đoán từ khóa. Gọi đúng `landPatternKey` / `landPatternKeyForScheme` / `landParcelStyle` / `tt16SymbolStyle` / `hatchTileCanvas` như Leaflet `qhpkTileLayer.styleOf`.
+
+- **z&lt;16:** `fill-color` data-driven qua **feature-state** (`sourceLayer: 'lots'` + `promoteId: 'i'`).
+- **z≥16:** nền trắng (FS) + **fill-pattern** từ GeoJSON tạm `plan-tt16-patterns` với thuộc tính `sk` đã resolve — MapLibre **không** cho `feature-state` trên `fill-pattern`.
+- Sprite: 102 khóa TT16 qua `hatchTileCanvas` → `map.addImage`.
+
+### Fallback % (viewport mẫu)
+
+| Khung | total | fallback | % | unmapped |
+|-------|------:|---------:|--:|----------|
+| z14 cùng tâm | 2767 | 13 | **0,5%** | «Đất đơn vị ở»×11, «Đất công trình khác»×1, «Đất khác»×1 |
+| z17 cùng tâm | 51 | 0 | **0%** | — |
+| crop z18.2 | 16 | 0 | **0%** | — |
+
+Ba mã còn lại cũng không khớp `landPatternKey` trên Leaflet (không có hex `c`) — không đoán thêm.
+
+## Số đo paint
 
 | Chỉ số | Giá trị |
 |--------|---------|
-| Đủ màu sau load (idle) | **708–1159 ms** (lạnh ~1,1 s; ấm ~0,7–0,85 s) |
-| Đủ màu sau zoom 14→17 | **731–807 ms** |
-| Soak 5 phút, heap mỗi ~30 s | **48 MB ổn định** |
-| Heap phút 2 → 5 | **+0%** (48 → 48 MB) |
-| A3 `pixelRatio` | **3.125** (= 300/96) |
-| A3 `MAX_TEXTURE_SIZE` | **16384** |
-| A3 canvas | 4096×2898 CSS 1587×1123; PNG ~15,9 MB; `map.remove()` sau xuất |
-| Pattern sprite đăng ký | **102** khóa TT16; missing canvas: 0 |
-
-Mục tiêu &lt; 1 s: đạt sau zoom; sau load lần đầu có thể ~1,1 s (CDN MapLibre + PMTiles lạnh).
+| Đủ màu sau jump z14 | ~620–670 ms |
+| Đủ màu sau jump z17 | ~1080–1140 ms |
+| Soak 5 phút (lần trước) | heap 48 MB, +0% phút 2→5 |
+| A3 (lần trước) | pixelRatio 3.125; MAX_TEXTURE_SIZE 16384; `map.remove()` |
+| Pattern sprite | 102 khóa; missing 0 |
 
 ## Ảnh
 
-Thư mục `docs/screenshots/maplibre-step1/` (Giới thiệu đóng):
+`docs/screenshots/maplibre-step1/` (cùng tâm/zoom hai engine):
 
-- `maplibre-z14-solid.png` — màu đặc
-- `maplibre-z17-pattern.png` — cận z17 (pattern khi khóa/`→ CODE` khớp)
-- `leaflet-z14-solid.png` / `leaflet-z17-pattern.png` — cùng chỗ Leaflet
-- `maplibre-popup.png` — click lô + thẻ
-- `maplibre-a3.png` — khung in A3
-- `metrics.json` — số thô
+- `maplibre-z14-solid.png` / `leaflet-z14-solid.png`
+- `maplibre-z17-pattern.png` / `leaflet-z17-pattern.png`
+- `maplibre-z18-pattern-crop.png` / `leaflet-z18-pattern-crop.png`
+- `maplibre-popup.png`, `maplibre-a3.png`, `metrics.json`
 
-## Kỹ thuật
+## Gaps còn lại
 
-- MapLibre GL **5.24.0** + pmtiles **4.5.0** (jsDelivr), lazy chỉ khi `?engine=maplibre`
-- Glyph Roboto PBF `public/fonts/Roboto Regular/{0-255,256-511,7680-7935}.pbf` — self-host tạm; **GCS sau (owner duyệt Class A)**
-- Lớp neo: basemap → planning → admin → labels → tools
-- WebGL fail → notice + Leaflet
-- z&lt;16: fill đặc; z≥16: nền trắng + `fill-pattern` từ `hatchTileCanvas` (cùng TT16); thiếu ảnh → màu
-- `fill-sort-key` / `line-sort-key` (layout): `scaleBase` cấp QH + rank `k` (gap schema STEP 2)
-- Click: `queryRenderedFeatures` → ưu tiên cao nhất → popup (`lotPopup` helpers) + feature-state
-
-## Gaps
-
-1. Tile chưa có `thu_tu_uu_tien` / `bi_thay_the` / promoteId toàn cục — sort tạm theo cấp + `k`
+1. Tile chưa có `thu_tu_uu_tien` / `bi_thay_the` — sort tạm theo cấp + `k`
 2. Chưa port supersede / `hiddenAt` overlap Leaflet
-3. Nhiều `l` trên tile là tên tự do / `→ VH` — khớp một phần bằng hậu tố + từ khóa; chưa ngang `landPatternKey` đầy đủ → vài lô vẫn xám / pattern chưa đủ
-4. Prototype không nối panel A–F / lớp Leaflet khác
-5. Glyph chưa lên GCS
-6. Canvas A3 bị trần ~4096 px cạnh (GPU/`maxCanvasSize`); vẫn một frame + `remove()`
+3. Prototype không nối panel A–F
+4. Glyph Roboto self-host; GCS sau (owner duyệt Class A)
+5. GeoJSON pattern overlay từ `querySourceFeatures` (geometry cắt theo tile) — đủ STEP 1; STEP 2 có thể gắn `sk` vào MVT
 
 ## Tác động chi phí
 
-Không đáng kể: không endpoint Cloud Run mới; không Class A GCS; Class B = đọc PMTiles tĩnh như Leaflet; CDN jsDelivr + ảnh Google khi mở `?engine=maplibre`.
+Không đáng kể: không endpoint Cloud Run mới; không Class A GCS; Class B = đọc PMTiles tĩnh như Leaflet; CDN jsDelivr khi mở `?engine=maplibre`.
