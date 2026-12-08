@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import {
   DATA,
   GEOJSON_CANDIDATES,
+  GCS_CACHE_DIR,
+  RANH_CANDIDATES,
   ROOT,
   TILE_ROOTS,
   fileSize,
@@ -62,6 +64,21 @@ function findGeojson(slug) {
     if (fs.existsSync(p) && fs.statSync(p).isFile()) {
       return { path: p, bytes: fileSize(p) };
     }
+  }
+  return null;
+}
+
+/** ranh-gioi.json thật (GCS projects/<slug>/) nếu đã tải: { path, boundary } */
+export function findRanhGioi(slug) {
+  for (const p of RANH_CANDIDATES(slug)) {
+    if (!fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
+    try {
+      const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+      const g = doc && doc.boundary;
+      if (g && (g.type === 'Polygon' || g.type === 'MultiPolygon')) {
+        return { path: p, boundary: g, name: doc.tenQH || '', source: doc.boundarySource || '' };
+      }
+    } catch { /* bỏ qua file hỏng */ }
   }
   return null;
 }
@@ -157,6 +174,41 @@ export function discoverPlans() {
     }
   }
 
+  // Đồ án chỉ có nguồn GCS (su-dung-dat.json trong .cache/gishue do fetch-gcs-sources.mjs tải), chưa có PMTiles/index.
+  let gcsOnly = 0;
+  if (fs.existsSync(GCS_CACHE_DIR)) {
+    for (const slug of fs.readdirSync(GCS_CACHE_DIR)) {
+      if (bySlug.has(slug)) continue;
+      const geo = findGeojson(slug);
+      if (!geo) continue;
+      let tenQH = '';
+      try {
+        tenQH = String(JSON.parse(fs.readFileSync(geo.path, 'utf8')).tenQH || '');
+      } catch { /* */ }
+      const sch = schemes.get(slug);
+      const cap = sch ? capFromLevel(sch.level, sch.scale) : capFromSlug(slug);
+      bySlug.set(slug, {
+        slug,
+        name: tenQH || sch?.name || slug,
+        cap,
+        bbox: null,
+        tileRoot: null,
+        pmtiles: null,
+        geojson: { path: geo.path, rel: relPosix(geo.path), bytes: geo.bytes },
+        sourceKind: 'geojson',
+        gcsOnly: true,
+        decision: sch?.decision || '',
+        decisionDate: sch?.decisionDate || '',
+        authority: sch?.authority || '',
+        mapid: sch?.mapid || null,
+        catalogOrder: sch?.catalogOrder ?? 0,
+        scale: sch?.scale || '',
+        level: sch?.level || cap
+      });
+      gcsOnly += 1;
+    }
+  }
+
   const plans = [...bySlug.values()].sort((a, b) => a.slug.localeCompare(b.slug));
 
   // Đếm mọi file .pmtiles (kể cả phanlo / trùng slug khác thư mục)
@@ -178,6 +230,7 @@ export function discoverPlans() {
     stats: {
       total: plans.length,
       rawPmtilesFiles,
+      gcsOnly,
       withGeojson: plans.filter((p) => p.geojson).length,
       withPmtiles: plans.filter((p) => p.pmtiles).length,
       pmtilesOnly: plans.filter((p) => p.sourceKind === 'pmtiles').length,

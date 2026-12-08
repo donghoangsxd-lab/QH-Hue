@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { PMTiles } from 'pmtiles';
+import { union } from '@turf/union';
+import { featureCollection } from '@turf/helpers';
 
 const require = createRequire(import.meta.url);
 const { VectorTile } = require('@mapbox/vector-tile');
@@ -59,7 +61,16 @@ export async function readPmtilesAttrs(file, { layerName = 'lots', withGeometry 
           Object.keys(p).forEach((k) => propKeys.add(k));
           const rawId = p.i != null ? String(p.i) : (p.id != null ? String(p.id) : '');
           if (!rawId) continue;
-          if (byId.has(rawId)) continue;
+          if (byId.has(rawId)) {
+            // LOCAL PATCH: gom mảnh hình học của cùng lô ở các tile khác nhau
+            if (withGeometry) {
+              try {
+                const g2 = feat.toGeoJSON(x, y, z).geometry;
+                if (g2) byId.get(rawId)._frags.push(g2);
+              } catch { /* */ }
+            }
+            continue;
+          }
           const row = {
             rawId,
             layer: p.l != null ? String(p.l) : '',
@@ -72,12 +83,28 @@ export async function readPmtilesAttrs(file, { layerName = 'lots', withGeometry 
           };
           if (withGeometry) {
             try {
-              row.geometry = feat.toGeoJSON(x, y, z);
+              // LOCAL PATCH: toGeoJSON trả Feature -> lấy .geometry (bản gốc gán nguyên Feature)
+              row.geometry = feat.toGeoJSON(x, y, z).geometry;
+              row._frags = row.geometry ? [row.geometry] : [];
             } catch {
               row.geometry = null;
+              row._frags = [];
             }
           }
           byId.set(rawId, row);
+        }
+      }
+    }
+
+    if (withGeometry) {
+      for (const row of byId.values()) {
+        const frags = row._frags || [];
+        delete row._frags;
+        if (frags.length > 1) {
+          try {
+            const u = union(featureCollection(frags.map((g) => ({ type: 'Feature', properties: {}, geometry: g }))));
+            if (u && u.geometry) row.geometry = u.geometry;
+          } catch { /* giữ mảnh đầu */ }
         }
       }
     }

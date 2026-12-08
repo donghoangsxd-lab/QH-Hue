@@ -27,6 +27,18 @@ export const GEOJSON_CANDIDATES = (slug) => [
   path.join(DATA, 'chuyen-nganh', slug, 'sdd', 'quy-hoach', 'chuc-nang-su-dung-dat.geojson')
 ];
 
+/** Thư mục chứa su-dung-dat.json (GCS projects/<slug>/) → cùng chỗ với ranh-gioi.json. */
+export const GCS_CACHE_DIR = path.join(ROOT, '.cache', 'gishue');
+export const GCS_BUCKET_URL = 'https://storage.googleapis.com/hue-infra-data-us';
+
+export const RANH_CANDIDATES = (slug) => [
+  path.join(ROOT, 'data', 'qhpk-pilot', slug, 'ranh-gioi.json'),
+  path.join(ROOT, 'data', 'qhc10-src', slug, 'ranh-gioi.json'),
+  path.join(ROOT, 'data', 'qhct-src', slug, 'ranh-gioi.json'),
+  path.join(ROOT, 'public', 'data', 'projects', slug, 'ranh-gioi.json'),
+  path.join(GCS_CACHE_DIR, slug, 'ranh-gioi.json')
+];
+
 export function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
   return dir;

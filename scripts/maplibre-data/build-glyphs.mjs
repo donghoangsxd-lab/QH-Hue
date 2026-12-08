@@ -38,7 +38,8 @@ function codepointsInRanges(sample, ranges) {
 async function tryFontnik(fontPath, outDir) {
   let fontnik;
   try {
-    fontnik = await import('fontnik');
+    const mod = await import('fontnik');
+    fontnik = mod.default || mod; // CJS interop: namespace không có .range
   } catch {
     return { ok: false, reason: 'fontnik chưa cài (npm i fontnik) — chạy trên Linux' };
   }

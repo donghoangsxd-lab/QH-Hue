@@ -19,6 +19,12 @@ import { normalizeFeature } from './lib/normalize-feature.mjs';
 import { validateFeatures, mergeValidation } from './lib/validate.mjs';
 import { estimatePmtilesBytes, formatBytes, warnIfOverLimit } from './lib/size-estimate.mjs';
 import { TIPPECANOE } from './lib/schema.mjs';
+import { masksByLoser, clipParcelAgainstMasks, MIN_KEEP_M2 } from '../../public/js/qhpkSupersedeClip.js';
+import { difference } from '@turf/difference';
+import { featureCollection } from '@turf/helpers';
+import { geometryAreaM2 } from './lib/normalize-feature.mjs';
+
+const MASKS_BY_LOSER = masksByLoser(loadOverlaps().pairs || []);
 
 function supersededSlugSet() {
   const overlaps = loadOverlaps();
@@ -65,12 +71,36 @@ async function normalizePlan(plan, opts) {
   const older = opts.olderSlugs;
   const loaded = await loadRawFeatures(plan, { withGeometry: opts.withGeometry });
   const features = [];
+  const masks = loaded.kind === 'geojson' ? (MASKS_BY_LOSER.get(plan.slug) || []) : [];
   for (const raw of loaded.raw) {
-    // Khi đọc PMTiles đã clip: bi_thay_the=false (geometry gốc không còn).
-    // Khi có GeoJSON gốc + scheme nằm trong overlaps/clip report: đánh dấu true ở feature level
-    // (chi tiết intersection để Linux build khi có geometry đầy đủ).
-    const bi = loaded.kind === 'geojson' && older.has(plan.slug);
-    features.push(normalizeFeature(raw, plan, { biThayThe: bi }));
+    if (!masks.length || !raw.geometry) {
+      features.push(normalizeFeature(raw, plan, { biThayThe: false }));
+      continue;
+    }
+    // LOCAL PATCH: bi_thay_the theo hình học (cùng logic clip-qhpk-superseded-lots.mjs),
+    // GIỮ geometry gốc: phần còn hiệu lực = id gốc (false), phần bị thay thế = id + '~bt' (true).
+    const hit = clipParcelAgainstMasks(raw.geometry, masks, { minKeepM2: MIN_KEEP_M2 });
+    if (hit.status === 'keep') {
+      features.push(normalizeFeature(raw, plan, { biThayThe: false }));
+    } else if (hit.status === 'drop') {
+      features.push(normalizeFeature(raw, plan, { biThayThe: true }));
+    } else {
+      // clip: tách đôi
+      const keepRaw = { ...raw, geometry: hit.geometry, area_m2: null };
+      features.push(normalizeFeature(keepRaw, plan, { biThayThe: false }));
+      let rest = null;
+      try {
+        const d = difference(featureCollection([
+          { type: 'Feature', properties: {}, geometry: raw.geometry },
+          { type: 'Feature', properties: {}, geometry: hit.geometry }
+        ]));
+        rest = d && d.geometry;
+      } catch { rest = null; }
+      if (rest && (geometryAreaM2(rest) || 0) >= 1) {
+        const restRaw = { ...raw, rawId: `${raw.rawId}~bt`, geometry: rest, area_m2: null };
+        features.push(normalizeFeature(restRaw, plan, { biThayThe: true }));
+      }
+    }
   }
   const validation = validateFeatures(features);
   return {
@@ -103,7 +133,7 @@ function writeNdjson(outDir, cap, features, { dropGeom }) {
   const fd = fs.openSync(file, 'w');
   try {
     for (const f of features) {
-      const row = dropGeom ? { type: 'Feature', id: f.id, properties: f.properties, geometry: null } : f;
+      const row = dropGeom ? { type: 'Feature', properties: f.properties, geometry: null } : f;
       fs.writeSync(fd, `${JSON.stringify(row)}\n`);
     }
   } finally {

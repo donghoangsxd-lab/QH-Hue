@@ -27,7 +27,11 @@ export function validateFeatures(features) {
     }
     if (p.loai_dat_known === false) {
       const code = String(p.loai_dat || 'UNKNOWN');
-      unknownCodes.set(code, (unknownCodes.get(code) || 0) + 1);
+      const row = unknownCodes.get(code) || { n: 0, slugs: {} };
+      row.n += 1;
+      const slug = String(p.ma_do_an || '?');
+      row.slugs[slug] = (row.slugs[slug] || 0) + 1;
+      unknownCodes.set(code, row);
     }
     if (p.bi_thay_the) biThayThe += 1;
   }
@@ -45,10 +49,10 @@ export function validateFeatures(features) {
     missingSoftCount: missingSoft.length,
     missingSoftSample: missingSoft.slice(0, 20),
     unknownCodeCount: unknownCodes.size,
+    // Không cắt ở 40: danh sách đầy đủ (bản cũ cắt top-40 mỗi lần gộp nên báo sai số mã chưa map)
     unknownCodes: [...unknownCodes.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 40)
-      .map(([code, n]) => ({ code, n })),
+      .sort((a, b) => b[1].n - a[1].n)
+      .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs })),
     biThayTheCount: biThayThe
   };
 }
@@ -70,12 +74,14 @@ export function mergeValidation(a, b) {
   };
   const codeMap = new Map();
   for (const row of [...(a.unknownCodes || []), ...(b.unknownCodes || [])]) {
-    codeMap.set(row.code, (codeMap.get(row.code) || 0) + row.n);
+    const cur = codeMap.get(row.code) || { n: 0, slugs: {} };
+    cur.n += row.n;
+    for (const [slug, n] of Object.entries(row.slugs || {})) cur.slugs[slug] = (cur.slugs[slug] || 0) + n;
+    codeMap.set(row.code, cur);
   }
   out.unknownCodes = [...codeMap.entries()]
-    .sort((x, y) => y[1] - x[1])
-    .slice(0, 40)
-    .map(([code, n]) => ({ code, n }));
+    .sort((x, y) => y[1].n - x[1].n)
+    .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs }));
   out.unknownCodeCount = codeMap.size;
   return out;
 }

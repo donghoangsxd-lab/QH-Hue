@@ -183,3 +183,50 @@ node scripts/maplibre-data/generate-manifest.mjs \
 - **Không** thêm request Cloud Run, GCS Class A/B, hay CDN lúc runtime.
 - Artifact PMTiles/glyph versioned sau GATE owner mới upload (immutable); manifest `max-age=60`.
 - So với hiện trạng Leaflet (171 PMTiles rời): gộp 4 file + lớp lớn → ít Range request hơn khi xem toàn TP; ước lượng gộp ≪ 450 MB nên không tách vùng ở lần đo này.
+
+
+## Cập nhật sau lần build thật trên Linux (2026-12-08)
+
+Đã chạy toàn bộ pipeline trên máy Linux (tippecanoe v2.82.0, fontnik 0.7.7, Node 24), nguồn gốc lấy **chỉ đọc** từ bucket công khai `hue-infra-data-us`. Không ghi GCS.
+
+### Nguồn dữ liệu
+
+| Bước | Lệnh | Ghi chú |
+|------|------|---------|
+| Tải nguồn gốc (trước clip) | `node scripts/maplibre-data/fetch-gcs-sources.mjs --chuyen-nganh` | `projects/<slug>/su-dung-dat.json` + `ranh-gioi.json` → `.cache/gishue/<slug>/`; `--chuyen-nganh` thêm `chuyen-nganh/v1/<slug>/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson` cho slug có PMTiles mà không có su-dung-dat |
+| Chuẩn hóa | `node scripts/maplibre-data/normalize.mjs --out .cache/maplibre-data/normalized --write-geojson --geom --write-merged-ndjson` | `discoverPlans()` nay quét cả `.cache/gishue/*` nên lấy luôn đồ án chỉ có nguồn GCS (chưa có PMTiles/index) |
+| Gộp | `bash scripts/maplibre-data/build-merged.sh` | `OUT_DIR=…` đổi thư mục ra |
+| Đối chiếu mã chưa map | `node scripts/maplibre-data/audit-unmapped.mjs --in … --out unmapped-after-app-resolver.csv` | chạy từng lô qua `landPatternKeyForScheme` của Leaflet |
+
+Thứ tự ưu tiên nguồn mỗi đồ án: `su-dung-dat.json` (GCS) → `chuc-nang-su-dung-dat.geojson` (chuyen-nganh) → decode PMTiles (chỉ còn khi không có nguồn nào khác; hình học là mảnh tile đã hợp nhất, lượng tử hóa).
+
+### `bi_thay_the` (hình học, giữ nguyên bản gốc)
+
+Mỗi lô của đồ án thua (`public/data/qhpk-overlaps.json`) chạy qua `clipParcelAgainstMasks` (cùng logic `scripts/clip-qhpk-superseded-lots.mjs`, MIN_KEEP 50 m²):
+
+- `keep` → giữ nguyên, `bi_thay_the=false`;
+- `drop` (nằm trọn trong vùng của đồ án thắng) → giữ cả lô, `bi_thay_the=true`;
+- `clip` (giao một phần) → **2 feature**: phần còn hiệu lực giữ id gốc (`false`) và phần bị thay thế id `<id>~bt` (`true`). Hợp hai phần = hình gốc (sai lệch diện tích 0,00 %).
+
+Filter MapLibre: `['!=', ['get','bi_thay_the'], true]`.
+
+### Thay đổi schema nhỏ
+
+- Feature **không** còn `id` cấp trên (tippecanoe cảnh báo "Can't represent non-numeric feature ID" mỗi lô); `promoteId` đọc `properties.id`.
+- `mau_goc` (hex, tùy chọn): màu hex ghi sẵn trong tile gốc (`c`), Leaflet dùng khi không có khóa TT16 (`qhpkTileLayer.styleOf`). Chỉ có với đồ án đọc từ PMTiles.
+- `dien_tich_m2` trừ lỗ (ring trong); lô diện tích 0 (hình suy biến) bị tippecanoe loại ở zoom tối đa — chủ yếu QHC.
+
+### Mã `loai_dat` chưa map
+
+`lib/loai-dat.mjs` đã gọi đúng `landPatternKey(layer, name)` như Leaflet nên không có mã nào app nhận được mà pipeline không nhận. `audit-unmapped.mjs` đối chiếu lại bằng `landPatternKeyForScheme` (lời gọi của `qhpkTileLayer`) và ghi CSV chỉ gồm mã app CŨNG không nhận ra, kèm thứ Leaflet đang hiển thị (màu hex tile `c`, nhóm `landRule`, hoặc «Đất khác» xám `#94a3b8`). Không đoán mã TT16.
+
+### Sửa lỗi script
+
+- `normalize.mjs`: `bi_thay_the` theo lô (trước đây gắn cho cả đồ án thua).
+- `lib/read-pmtiles.mjs`: `toGeoJSON().geometry` (trước là cả Feature); hợp nhất mảnh của cùng lô ở nhiều tile.
+- `lib/validate.mjs`: bỏ giới hạn top-40 khi gộp (số mã chưa map luôn báo 40); thêm đếm theo đồ án.
+- `lib/normalize-feature.mjs`: diện tích trừ lỗ; bỏ `id` cấp Feature; `mau_goc`.
+- `build-merged.sh`: tạo thư mục tạm của tippecanoe.
+- `build-glyphs.mjs`: `fontnik` qua `mod.default`.
+- `export-ranh.mjs`: ranh thật `ranh-gioi.json` (ưu tiên) → `qhc10-ranh.json` → bbox.
+- `generate-manifest.mjs`: không liệt kê manifest của lần chạy trước.

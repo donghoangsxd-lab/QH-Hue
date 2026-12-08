@@ -98,6 +98,7 @@ build_layer() {
     fs.closeSync(out);
   "
 
+  mkdir -p "$TMP/tip-${name}"
   tippecanoe \
     -o "$raw_pmt" \
     --force \
