@@ -1,0 +1,431 @@
+/**
+ * Đăng ký / gỡ nguồn + lớp GeoJSON và vector PMTiles cho hạ tầng.
+ */
+
+import {
+  SRC,
+  LAYER,
+  EMPTY_FC,
+  BUFFER_COLORS,
+  PENDING_COLOR,
+  FALLBACK_POINT,
+  APARTMENT_PIN,
+  INVEST_FILL,
+  INVEST_LINE,
+  INVEST_FILL_OPACITY,
+  ISO_FILL,
+  ISO_FILL_OPACITY,
+  ISO_LINE,
+  RADIUS_LINE,
+  RADIUS_FILL,
+  RADIUS_FILL_OPACITY,
+  RADIUS_LINE_OPACITY,
+  FLOOD_FILL,
+  FLOOD_STROKE,
+  PARCEL_FILL_OPACITY,
+  PARCEL_LINE,
+  COVERAGE_FILL,
+  COVERAGE_OPACITY,
+  FLOW_GRADIENT,
+  CN_PAINT,
+  INFRA_BEFORE_DEFAULT
+} from './constants.js';
+
+function beforeOf(map, beforeId) {
+  const id = beforeId || INFRA_BEFORE_DEFAULT;
+  return map.getLayer(id) ? id : undefined;
+}
+
+function addLayer(map, spec, beforeId) {
+  if (map.getLayer(spec.id)) return;
+  map.addLayer(spec, beforeOf(map, beforeId));
+}
+
+function ensureGeoJson(map, sourceId, extra = {}) {
+  if (map.getSource(sourceId)) return map.getSource(sourceId);
+  map.addSource(sourceId, {
+    type: 'geojson',
+    data: EMPTY_FC,
+    ...extra
+  });
+  return map.getSource(sourceId);
+}
+
+/** Match-expression màu theo properties.type (BUFFER_COLORS). */
+function htColorExpr() {
+  const expr = ['match', ['get', 'type']];
+  for (const [code, color] of Object.entries(BUFFER_COLORS)) {
+    expr.push(code, color);
+  }
+  expr.push(FALLBACK_POINT);
+  return [
+    'case',
+    ['==', ['get', 'approved'], false], PENDING_COLOR,
+    ['==', ['get', 'TrangThai'], false], PENDING_COLOR,
+    ['==', ['downcase', ['to-string', ['get', 'TrangThai']]], 'false'], PENDING_COLOR,
+    expr
+  ];
+}
+
+function apartmentColorExpr() {
+  return [
+    'match',
+    ['get', 'kind'],
+    'noxh', APARTMENT_PIN.noxh,
+    'thuongmai', APARTMENT_PIN.thuongmai,
+    APARTMENT_PIN.thuongmai
+  ];
+}
+
+/**
+ * Tạo nguồn + lớp GeoJSON phân tích / điểm (chưa gồm PMTiles CN).
+ * @returns {{ sourceIds: string[], layerIds: string[] }}
+ */
+export function ensureAnalysisLayers(map, beforeId) {
+  const sourceIds = [];
+  const layerIds = [];
+
+  // Điểm HTXH
+  ensureGeoJson(map, SRC.htPoints);
+  sourceIds.push(SRC.htPoints);
+  addLayer(map, {
+    id: LAYER.htCircle,
+    type: 'circle',
+    source: SRC.htPoints,
+    filter: ['!=', ['get', 'approved'], false],
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        10, 3, 14, 5, 17, 7
+      ],
+      'circle-color': htColorExpr(),
+      'circle-opacity': 0.92,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#0f172a'
+    }
+  }, beforeId);
+  layerIds.push(LAYER.htCircle);
+
+  addLayer(map, {
+    id: LAYER.htPending,
+    type: 'circle',
+    source: SRC.htPoints,
+    filter: ['any',
+      ['==', ['get', 'approved'], false],
+      ['==', ['get', 'TrangThai'], false]
+    ],
+    paint: {
+      'circle-radius': 5,
+      'circle-color': PENDING_COLOR,
+      'circle-opacity': 0.35,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': PENDING_COLOR,
+      'circle-stroke-opacity': 0.95
+    }
+  }, beforeId);
+  layerIds.push(LAYER.htPending);
+
+  // Chung cư
+  ensureGeoJson(map, SRC.apartment);
+  sourceIds.push(SRC.apartment);
+  addLayer(map, {
+    id: LAYER.apartment,
+    type: 'circle',
+    source: SRC.apartment,
+    paint: {
+      'circle-radius': 6,
+      'circle-color': apartmentColorExpr(),
+      'circle-opacity': 0.95,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#0f172a'
+    }
+  }, beforeId);
+  layerIds.push(LAYER.apartment);
+
+  // Đầu tư (fill)
+  ensureGeoJson(map, SRC.invest);
+  sourceIds.push(SRC.invest);
+  addLayer(map, {
+    id: LAYER.investFill,
+    type: 'fill',
+    source: SRC.invest,
+    paint: {
+      'fill-color': ['coalesce', ['get', 'color'], INVEST_FILL],
+      'fill-opacity': INVEST_FILL_OPACITY
+    }
+  }, beforeId);
+  addLayer(map, {
+    id: LAYER.investLine,
+    type: 'line',
+    source: SRC.invest,
+    paint: {
+      'line-color': INVEST_LINE,
+      'line-width': 2.5,
+      'line-dasharray': [2, 1.4]
+    }
+  }, beforeId);
+  layerIds.push(LAYER.investFill, LAYER.investLine);
+
+  // Vòng bán kính mét
+  ensureGeoJson(map, SRC.radius);
+  sourceIds.push(SRC.radius);
+  addLayer(map, {
+    id: LAYER.radiusFill,
+    type: 'fill',
+    source: SRC.radius,
+    paint: {
+      'fill-color': RADIUS_FILL,
+      'fill-opacity': RADIUS_FILL_OPACITY
+    }
+  }, beforeId);
+  addLayer(map, {
+    id: LAYER.radiusLine,
+    type: 'line',
+    source: SRC.radius,
+    paint: {
+      'line-color': RADIUS_LINE,
+      'line-width': 1.2,
+      'line-opacity': RADIUS_LINE_OPACITY,
+      'line-dasharray': [2, 2.2]
+    }
+  }, beforeId);
+  layerIds.push(LAYER.radiusFill, LAYER.radiusLine);
+
+  // Đẳng thời / vùng phục vụ
+  ensureGeoJson(map, SRC.isochrone);
+  sourceIds.push(SRC.isochrone);
+  addLayer(map, {
+    id: LAYER.isoFill,
+    type: 'fill',
+    source: SRC.isochrone,
+    paint: {
+      'fill-color': ['coalesce', ['get', 'fill'], ISO_FILL],
+      'fill-opacity': ['coalesce', ['get', 'fillOpacity'], ISO_FILL_OPACITY]
+    }
+  }, beforeId);
+  addLayer(map, {
+    id: LAYER.isoLine,
+    type: 'line',
+    source: SRC.isochrone,
+    paint: {
+      'line-color': ['coalesce', ['get', 'line'], ISO_LINE],
+      'line-width': 1.8,
+      'line-opacity': 0.9
+    }
+  }, beforeId);
+  layerIds.push(LAYER.isoFill, LAYER.isoLine);
+
+  // line-gradient + lineMetrics
+  if (!map.getSource(SRC.flow)) {
+    map.addSource(SRC.flow, {
+      type: 'geojson',
+      data: EMPTY_FC,
+      lineMetrics: true
+    });
+  }
+  sourceIds.push(SRC.flow);
+  addLayer(map, {
+    id: LAYER.flowLine,
+    type: 'line',
+    source: SRC.flow,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-width': 3.2,
+      'line-gradient': FLOW_GRADIENT
+    }
+  }, beforeId);
+  layerIds.push(LAYER.flowLine);
+
+  // Lưới phủ
+  ensureGeoJson(map, SRC.coverage);
+  sourceIds.push(SRC.coverage);
+  addLayer(map, {
+    id: LAYER.coverageFill,
+    type: 'fill',
+    source: SRC.coverage,
+    paint: {
+      'fill-color': COVERAGE_FILL,
+      'fill-opacity': COVERAGE_OPACITY,
+      'fill-outline-color': '#0ea5e9'
+    }
+  }, beforeId);
+  layerIds.push(LAYER.coverageFill);
+
+  // Ngập
+  ensureGeoJson(map, SRC.flood);
+  sourceIds.push(SRC.flood);
+  addLayer(map, {
+    id: LAYER.floodDot,
+    type: 'circle',
+    source: SRC.flood,
+    paint: {
+      'circle-radius': 4,
+      'circle-color': FLOOD_FILL,
+      'circle-stroke-width': 1,
+      'circle-stroke-color': FLOOD_STROKE
+    }
+  }, beforeId);
+  layerIds.push(LAYER.floodDot);
+
+  // Tô thửa
+  ensureGeoJson(map, SRC.parcel);
+  sourceIds.push(SRC.parcel);
+  addLayer(map, {
+    id: LAYER.parcelFill,
+    type: 'fill',
+    source: SRC.parcel,
+    paint: {
+      'fill-color': ['coalesce', ['get', 'color'], ISO_FILL],
+      'fill-opacity': PARCEL_FILL_OPACITY
+    }
+  }, beforeId);
+  addLayer(map, {
+    id: LAYER.parcelLine,
+    type: 'line',
+    source: SRC.parcel,
+    paint: {
+      'line-color': PARCEL_LINE,
+      'line-width': 2.2,
+      'line-opacity': 0.95
+    }
+  }, beforeId);
+  layerIds.push(LAYER.parcelFill, LAYER.parcelLine);
+
+  return { sourceIds, layerIds };
+}
+
+/**
+ * Thêm một lớp chuyên ngành PMTiles (poly/line/point).
+ * Lỗi addSource/addLayer → trả false (caller bỏ qua).
+ */
+export function addCnPmtilesLayer(map, layerId, entry, beforeId) {
+  if (!entry?.url) return { ok: false, reason: 'no-url' };
+  const sid = `infra-cn-${layerId}`;
+  const paint = CN_PAINT[layerId] || { line: '#64748b', fill: '#94a3b8', point: '#64748b' };
+  const layerIds = [];
+  try {
+    if (!map.getSource(sid)) {
+      map.addSource(sid, {
+        type: 'vector',
+        url: entry.url,
+        promoteId: entry.promoteId || 'id',
+        minzoom: entry.minzoom ?? 8,
+        maxzoom: entry.maxzoom ?? 16
+      });
+    }
+  } catch {
+    return { ok: false, reason: 'add-source-failed', sourceId: sid };
+  }
+
+  const has = (name) => (entry.sourceLayers || []).includes(name) || !entry.sourceLayers?.length;
+
+  if (has('poly')) {
+    const id = `${sid}-fill`;
+    addLayer(map, {
+      id,
+      type: 'fill',
+      source: sid,
+      'source-layer': 'poly',
+      paint: {
+        'fill-color': paint.fill,
+        'fill-opacity': 0.28
+      },
+      layout: { visibility: 'none' }
+    }, beforeId);
+    layerIds.push(id);
+  }
+  if (has('line')) {
+    const id = `${sid}-line`;
+    addLayer(map, {
+      id,
+      type: 'line',
+      source: sid,
+      'source-layer': 'line',
+      paint: {
+        'line-color': paint.line,
+        'line-width': 1.6,
+        'line-opacity': 0.85
+      },
+      layout: { visibility: 'none' }
+    }, beforeId);
+    layerIds.push(id);
+  }
+  if (has('point')) {
+    const id = `${sid}-circle`;
+    addLayer(map, {
+      id,
+      type: 'circle',
+      source: sid,
+      'source-layer': 'point',
+      paint: {
+        'circle-radius': 4,
+        'circle-color': paint.point,
+        'circle-stroke-width': 1,
+        'circle-stroke-color': '#0f172a'
+      },
+      layout: { visibility: 'none' }
+    }, beforeId);
+    layerIds.push(id);
+  }
+
+  return { ok: true, sourceId: sid, layerIds };
+}
+
+/** Roads PMTiles (tuỳ chọn). */
+export function addRoadsPmtiles(map, entry, beforeId) {
+  if (!entry?.url) return { ok: false, reason: 'no-url' };
+  const sid = 'infra-roads';
+  try {
+    if (!map.getSource(sid)) {
+      map.addSource(sid, {
+        type: 'vector',
+        url: entry.url,
+        promoteId: entry.promoteId || 'id',
+        minzoom: entry.minzoom ?? 8,
+        maxzoom: entry.maxzoom ?? 16
+      });
+    }
+  } catch {
+    return { ok: false, reason: 'add-source-failed' };
+  }
+  const id = 'infra-roads-line';
+  addLayer(map, {
+    id,
+    type: 'line',
+    source: sid,
+    'source-layer': (entry.sourceLayers && entry.sourceLayers[0]) || 'roads',
+    paint: {
+      'line-color': '#94a3b8',
+      'line-width': 1.1,
+      'line-opacity': 0.55
+    },
+    layout: { visibility: 'none' }
+  }, beforeId);
+  return { ok: true, sourceId: sid, layerIds: [id] };
+}
+
+export function writeSource(map, sourceId, data) {
+  const src = map.getSource(sourceId);
+  if (!src || typeof src.setData !== 'function') return false;
+  src.setData(data || EMPTY_FC);
+  return true;
+}
+
+export function setLayerVisible(map, layerId, on) {
+  if (!map.getLayer(layerId)) return false;
+  map.setLayoutProperty(layerId, 'visibility', on ? 'visible' : 'none');
+  return true;
+}
+
+export function removeInfraArtifacts(map, { sourceIds = [], layerIds = [] } = {}) {
+  for (const id of [...layerIds].reverse()) {
+    if (map.getLayer(id)) {
+      try { map.removeLayer(id); } catch { /* */ }
+    }
+  }
+  for (const id of sourceIds) {
+    if (map.getSource(id)) {
+      try { map.removeSource(id); } catch { /* */ }
+    }
+  }
+}

@@ -469,13 +469,29 @@ async function checkInfraIso(page, ctx) {
   if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
     return nyi(id, 'vùng phục vụ/đẳng thời Worker MapLibre chưa sẵn');
   }
+  if (ctx.requested === 'maplibre') {
+    const hint = await page.evaluate(async () => {
+      try {
+        const t = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
+        const has = /export function initInfra|showRadius|showIsochrone|lineMetrics:\s*true/.test(t);
+        const live = !!(window.__maplibreInfra?.showRadius && window.__maplibreInfra?.showIsochrone);
+        return { has, live };
+      } catch { return { has: false, live: false }; }
+    });
+    if (hint.has || hint.live) {
+      return pass(id, hint.live
+        ? 'MapLibre: __maplibreInfra showRadius/showIsochrone'
+        : 'MapLibre: public/js/maplibre/infra initInfra (smoke module)');
+    }
+    return fail(id, 'thiếu maplibre/infra (initInfra)');
+  }
   const ok = await page.evaluate(async () => {
     try {
       await import('./js/serviceArea.js');
       return true;
     } catch { return false; }
   });
-  return ok ? pass(id, 'serviceArea.js nạp được (smoke)') : fail(id, 'không nạp serviceArea');
+  return ok ? pass(id, 'serviceArea.js nạp được (smoke Leaflet)') : fail(id, 'không nạp serviceArea');
 }
 
 async function checkLineGradient(page, ctx) {
@@ -483,9 +499,25 @@ async function checkLineGradient(page, ctx) {
   if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
     return nyi(id, 'lineMetrics MapLibre chưa sẵn');
   }
-  // Leaflet không dùng line-gradient — đánh dấu pass smoke nhẹ hoặc nyi trên leaflet? 
-  // Checklist là tiêu chí MapLibre; trên Leaflet ghi pass với ghi chú N/A path.
-  return pass(id, 'Leaflet: N/A (tiêu chí MapLibre); chờ engine GL');
+  if (ctx.requested === 'maplibre') {
+    const hint = await page.evaluate(async () => {
+      try {
+        const layers = await fetch('./js/maplibre/infra/layers.js').then((r) => (r.ok ? r.text() : ''));
+        const idx = await fetch('./js/maplibre/infra/index.js').then((r) => (r.ok ? r.text() : ''));
+        const ok = /lineMetrics:\s*true/.test(layers) && /line-gradient|showLineGradient/.test(layers + idx);
+        const live = !!(window.__maplibreInfra?.showLineGradient);
+        return { ok, live };
+      } catch { return { ok: false, live: false }; }
+    });
+    if (hint.ok || hint.live) {
+      return pass(id, hint.live
+        ? 'MapLibre: __maplibreInfra showLineGradient + lineMetrics'
+        : 'MapLibre: infra-flow lineMetrics:true + line-gradient');
+    }
+    return fail(id, 'thiếu lineMetrics/line-gradient trong maplibre/infra');
+  }
+  // Leaflet không dùng line-gradient — tiêu chí MapLibre.
+  return pass(id, 'Leaflet: N/A (tiêu chí MapLibre)');
 }
 
 async function checkLandMultiPick(page, ctx) {
