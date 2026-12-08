@@ -280,6 +280,7 @@ async function showCiteDemo(page, sample) {
 }
 
 async function main() {
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
   const chrome = chromePath();
   if (!chrome) throw new Error('Không thấy Chrome');
   const chromium = await loadChromium();
@@ -294,8 +295,10 @@ async function main() {
   });
 
   try {
-    // Desktop a/b/c/d/e
-    {
+    const runDesktop = !only || only.startsWith('e-') || only === 'a' || only === 'b' || only === 'c' || only === 'd' || only === 'all';
+    const runMobile = !only || only.startsWith('f-') || only === 'f' || only === 'all';
+
+    if (runDesktop) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       await page.addInitScript(() => {
@@ -313,111 +316,114 @@ async function main() {
       });
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
       await waitReady(page);
-      await page.waitForTimeout(1200);
-      // Chặn SW đăng ký lại trong phiên chụp (tránh toast «bản mới»).
+      await page.waitForTimeout(800);
       await page.evaluate(() => {
         if (navigator.serviceWorker?.register) {
           navigator.serviceWorker.register = async () => ({ unregister: async () => true });
         }
       });
 
-      // a) title on
-      await setTitleVisible(page, true);
-      await closeIntro(page);
-      await page.waitForTimeout(400);
-      results.push(await shot(page, 'quick-search-a-desktop-title.png'));
+      if (!only || only === 'a' || only === 'all') {
+        await setTitleVisible(page, true);
+        await closeIntro(page);
+        await page.waitForTimeout(400);
+        results.push(await shot(page, 'quick-search-a-desktop-title.png'));
+      }
 
-      // b) title off — thanh tìm lên sát mép trên
-      await setTitleVisible(page, false);
-      await closeIntro(page);
-      await page.waitForTimeout(350);
-      results.push(await shot(page, 'quick-search-b-desktop-title-off.png'));
+      if (!only || only === 'b' || only === 'all') {
+        await setTitleVisible(page, false);
+        await closeIntro(page);
+        await page.waitForTimeout(350);
+        results.push(await shot(page, 'quick-search-b-desktop-title-off.png'));
+        await setTitleVisible(page, true);
+      }
 
-      // restore title for later
-      await setTitleVisible(page, true);
+      if (!only || only === 'c' || only === 'all') {
+        await setTitleVisible(page, true);
+        await typeQuick(page, 'Phường Thuận Hóa');
+        await page.waitForTimeout(700);
+        const hasList = await page.evaluate(() => {
+          const list = document.getElementById('quickLaunchList');
+          return !!(list && !list.hidden && list.querySelectorAll('.quick-launch-item').length);
+        });
+        if (hasList) {
+          await page.evaluate(() => {
+            const items = [...document.querySelectorAll('.quick-launch-item')];
+            const hit = items.find((el) => /Phường Thuận Hóa/i.test(el.textContent || '')) || items[0];
+            hit?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+          });
+        }
+        await page.waitForTimeout(2800);
+        await page.evaluate(async () => {
+          if (document.querySelector('.admin-info-card')) return;
+          try {
+            const { ensureAdminTab } = await import('./js/chuyenNganh.js');
+            const { selectAdminWard, openAdminInfoCard } = await import('./js/adminMapPick.js');
+            document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id: 'hanhchinh', keepCamera: true } }));
+            ensureAdminTab('dvhc');
+            selectAdminWard('Phường Thuận Hóa', { zoom: true, infoEv: {} });
+            if (!document.querySelector('.admin-info-card')) {
+              openAdminInfoCard({ kind: 'ward', name: 'Phường Thuận Hóa' }, {});
+            }
+          } catch (err) {
+            console.warn('ward fallback', err);
+          }
+        });
+        await page.waitForTimeout(1500);
+        await closeIntro(page);
+        results.push(await shot(page, 'quick-search-c-thuan-hoa.png'));
+      }
 
-      // c) gõ đủ «Phường Thuận Hóa» → 1 kết quả tự mở; fallback mousedown (handler droplist)
-      await typeQuick(page, 'Phường Thuận Hóa');
-      await page.waitForTimeout(700);
-      const hasList = await page.evaluate(() => {
-        const list = document.getElementById('quickLaunchList');
-        return !!(list && !list.hidden && list.querySelectorAll('.quick-launch-item').length);
-      });
-      if (hasList) {
+      if (!only || only === 'd' || only === 'all') {
+        await typeQuick(page, 'Rú Chá');
+        await page.waitForTimeout(700);
         await page.evaluate(() => {
           const items = [...document.querySelectorAll('.quick-launch-item')];
-          const hit = items.find((el) => /Phường Thuận Hóa/i.test(el.textContent || '')) || items[0];
-          hit?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+          const hit = items.find((el) => /rú chá|ru cha/i.test(el.textContent || '')) || items[0];
+          hit?.click();
         });
+        await page.keyboard.press('Enter').catch(() => {});
+        await page.waitForTimeout(2200);
+        await closeIntro(page);
+        results.push(await shot(page, 'quick-search-d-ru-cha.png'));
+
+        await typeQuick(page, 'quy hoạch');
+        await page.waitForFunction(() => {
+          const list = document.getElementById('quickLaunchList');
+          return list && !list.hidden && list.querySelectorAll('.quick-launch-item').length >= 2;
+        }, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        await closeIntro(page);
+        results.push(await shot(page, 'quick-search-d-dropdown.png'));
       }
-      await page.waitForTimeout(2800);
-      // Bổ sung: nếu chưa có thẻ admin thì gọi trực tiếp chọn phường (vẫn qua UI search đã điền).
-      await page.evaluate(async () => {
-        if (document.querySelector('.admin-info-card')) return;
-        try {
-          const { ensureAdminTab } = await import('./js/chuyenNganh.js');
-          const { selectAdminWard, openAdminInfoCard } = await import('./js/adminMapPick.js');
-          document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id: 'hanhchinh', keepCamera: true } }));
-          ensureAdminTab('dvhc');
-          selectAdminWard('Phường Thuận Hóa', { zoom: true, infoEv: {} });
-          if (!document.querySelector('.admin-info-card')) {
-            openAdminInfoCard({ kind: 'ward', name: 'Phường Thuận Hóa' }, {});
-          }
-        } catch (err) {
-          console.warn('ward fallback', err);
+
+      if (!only || only.startsWith('e-') || only === 'all') {
+        const samples = realCiteSamples();
+        console.log('cite-known', samples.known.label, samples.known.agency, samples.known.decision);
+        console.log('cite-unknown', samples.unknown.label, samples.unknown.agency, samples.unknown.decision);
+        await page.evaluate(() => {
+          const input = document.getElementById('quickLaunchInput');
+          if (input) input.value = '';
+          document.getElementById('quickLaunchList')?.setAttribute('hidden', '');
+          document.getElementById('quickLaunch')?.classList.remove('is-open');
+          document.getElementById('escHint')?.removeAttribute('hidden');
+        });
+        if (!only || only === 'e-known' || only === 'e' || only === 'all') {
+          await showCiteDemo(page, samples.known);
+          await closeIntro(page);
+          results.push(await shot(page, 'quick-search-e-cite-known.png'));
         }
-      });
-      await page.waitForTimeout(1500);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-c-thuan-hoa.png'));
-
-      // d1) Rú Chá
-      await typeQuick(page, 'Rú Chá');
-      await page.waitForTimeout(700);
-      await page.evaluate(() => {
-        const items = [...document.querySelectorAll('.quick-launch-item')];
-        const hit = items.find((el) => /rú chá|ru cha/i.test(el.textContent || '')) || items[0];
-        hit?.click();
-      });
-      await page.keyboard.press('Enter').catch(() => {});
-      await page.waitForTimeout(2200);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-d-ru-cha.png'));
-
-      // d2) dropdown ≥2
-      await typeQuick(page, 'quy hoạch');
-      await page.waitForFunction(() => {
-        const list = document.getElementById('quickLaunchList');
-        return list && !list.hidden && list.querySelectorAll('.quick-launch-item').length >= 2;
-      }, { timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(400);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-d-dropdown.png'));
-
-      // e) cite known + unknown — dữ liệu thật từ sổ tay / schemes
-      const samples = realCiteSamples();
-      console.log('cite-known', samples.known.label, samples.known.agency, samples.known.decision);
-      console.log('cite-unknown', samples.unknown.label, samples.unknown.agency, samples.unknown.decision);
-      await page.evaluate(() => {
-        const input = document.getElementById('quickLaunchInput');
-        if (input) input.value = '';
-        document.getElementById('quickLaunchList')?.setAttribute('hidden', '');
-        document.getElementById('quickLaunch')?.classList.remove('is-open');
-        document.getElementById('escHint')?.removeAttribute('hidden');
-      });
-      await showCiteDemo(page, samples.known);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-e-cite-known.png'));
-
-      await showCiteDemo(page, samples.unknown);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-e-cite-unknown.png'));
+        if (!only || only === 'e-unknown' || only === 'e' || only === 'all') {
+          await showCiteDemo(page, samples.unknown);
+          await closeIntro(page);
+          results.push(await shot(page, 'quick-search-e-cite-unknown.png'));
+        }
+      }
 
       await ctx.close();
     }
 
-    // f) mobile 390 + dropdown khi gõ
-    {
+    if (runMobile) {
       const ctx = await browser.newContext({
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 1,
@@ -443,16 +449,19 @@ async function main() {
       });
       await page.waitForTimeout(800);
       await closeIntro(page);
-      results.push(await shot(page, 'quick-search-f-mobile.png'));
-
-      await typeQuick(page, 'quy hoạch');
-      await page.waitForFunction(() => {
-        const list = document.getElementById('quickLaunchList');
-        return list && !list.hidden && list.querySelectorAll('.quick-launch-item').length >= 2;
-      }, { timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(400);
-      await closeIntro(page);
-      results.push(await shot(page, 'quick-search-f-mobile-dropdown.png'));
+      if (!only || only === 'f' || only === 'f-mobile' || only === 'all') {
+        results.push(await shot(page, 'quick-search-f-mobile.png'));
+      }
+      if (!only || only === 'f' || only === 'f-mobile-dropdown' || only === 'all') {
+        await typeQuick(page, 'quy hoạch');
+        await page.waitForFunction(() => {
+          const list = document.getElementById('quickLaunchList');
+          return list && !list.hidden && list.querySelectorAll('.quick-launch-item').length >= 2;
+        }, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        await closeIntro(page);
+        results.push(await shot(page, 'quick-search-f-mobile-dropdown.png'));
+      }
       await ctx.close();
     }
   } finally {

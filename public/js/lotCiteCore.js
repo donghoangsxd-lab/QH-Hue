@@ -157,24 +157,71 @@ function expandAgencyLabel(raw, dvhc) {
   return raw;
 }
 
+/** Chuẩn hoá ngày về dd/mm/yyyy. «Tháng» > 12 và «ngày» ≤ 12 → đảo (vd 2024-27-06 → 27/06/2024). */
+export function formatCiteDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return MISSING;
+  let y = 0;
+  let a = 0;
+  let b = 0;
+  const iso = s.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+  if (iso) {
+    y = Number(iso[1]);
+    a = Number(iso[2]);
+    b = Number(iso[3]);
+  } else {
+    const dmy = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+    if (!dmy) return MISSING;
+    a = Number(dmy[2]);
+    b = Number(dmy[1]);
+    y = Number(dmy[3]);
+  }
+  let month = a;
+  let day = b;
+  // Nguồn ghi nhầm YYYY-DD-MM: phần «tháng» > 12, phần «ngày» ≤ 12 → đảo.
+  if (month > 12 && day >= 1 && day <= 12) {
+    const swap = month;
+    month = day;
+    day = swap;
+  }
+  if (!Number.isFinite(y) || y < 1900 || y > 2100) return MISSING;
+  if (!Number.isFinite(month) || month < 1 || month > 12) return MISSING;
+  if (!Number.isFinite(day) || day < 1 || day > 31) return MISSING;
+  return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${y}`;
+}
+
+/** decisionDate nguồn lệch định dạng (tháng thô > 12 hoặc không chuẩn hoá được). */
+export function isMalformedDecisionDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  const iso = s.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+  if (iso) {
+    const a = Number(iso[2]);
+    if (a > 12) return true;
+    return formatCiteDate(s) === MISSING;
+  }
+  const dmy = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (dmy) {
+    const month = Number(dmy[2]);
+    if (month > 12) return true;
+    return formatCiteDate(s) === MISSING;
+  }
+  return /\d/.test(s);
+}
+
 function decisionParts(decision, dateText) {
   const text = String(decision || '').replace(/\.pdf$/i, '').trim();
   let number = '';
   const hit = text.match(/(\d{1,6})\s*\/\s*([A-Za-zĐđ][A-Za-z0-9Đđ-]*)/);
   if (hit) number = `${hit[1]}/${hit[2].replace(/^qd/i, 'QĐ')}`;
   else if (text) number = text;
-  let date = '';
-  const iso = String(dateText || text).match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) date = `${iso[3]}/${iso[2]}/${iso[1]}`;
-  else {
-    const dmy = String(dateText || text).match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
-    if (dmy) {
-      const day = String(dmy[1]).padStart(2, '0');
-      const month = String(dmy[2]).padStart(2, '0');
-      date = `${day}/${month}/${dmy[3]}`;
-    }
-  }
-  return { number: number || MISSING, date: date || MISSING };
+  const dateSrc = String(dateText || '').trim();
+  const date = dateSrc
+    ? formatCiteDate(dateSrc)
+    : (/\d{4}[./-]\d{1,2}[./-]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4}/.test(text)
+      ? formatCiteDate(text)
+      : MISSING);
+  return { number: number || MISSING, date };
 }
 
 function landUseForCite(raw) {

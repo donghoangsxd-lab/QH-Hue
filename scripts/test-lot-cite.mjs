@@ -5,6 +5,8 @@ import {
   inferAgencyFromDecision,
   maxFloorsValue,
   buildLotCiteText,
+  formatCiteDate,
+  isMalformedDecisionDate,
   summarizeAgencySources
 } from '../public/js/lotCiteCore.js';
 
@@ -64,6 +66,23 @@ const citeNeedPrefix = buildLotCiteText({
 });
 assert.match(citeNeedPrefix, /^Theo Quy hoạch phân khu Hương Vân đã được/);
 
+assert.equal(formatCiteDate('2024-05-10'), '10/05/2024');
+assert.equal(formatCiteDate('2024-27-06'), '27/06/2024');
+assert.equal(formatCiteDate('10/05/2024'), '10/05/2024');
+assert.equal(formatCiteDate('2024-40-06'), '...');
+assert.equal(isMalformedDecisionDate('2024-27-06'), true);
+assert.equal(isMalformedDecisionDate('2024-06-27'), false);
+const citeSwapDate = buildLotCiteText({
+  projectFullName: 'Quy hoạch phân khu Hương Văn',
+  agency: 'UBND ...',
+  decision: '1749/QĐ-UBND',
+  decisionDate: '2024-27-06',
+  lotCode: 'A-01',
+  landUse: 'Đất ở'
+});
+assert.match(citeSwapDate, /ngày 27\/06\/2024/);
+assert.doesNotMatch(citeSwapDate, /06\/27\/2024/);
+
 const soTay = JSON.parse(fs.readFileSync(new URL('../public/data/qh-so-tay.json', import.meta.url), 'utf8'));
 const soRows = (Array.isArray(soTay) ? soTay : soTay.items || []).map((r) => ({
   coQuan: r.coQuan || '',
@@ -81,7 +100,8 @@ console.log('so-tay agencies', JSON.stringify({
 }, null, 2));
 
 const schemes = JSON.parse(fs.readFileSync(new URL('../public/data/chuyen-nganh/schemes.json', import.meta.url), 'utf8'));
-const scRows = (Array.isArray(schemes) ? schemes : schemes.schemes || []).map((r) => ({
+const schemeList = Array.isArray(schemes) ? schemes : schemes.schemes || [];
+const scRows = schemeList.map((r) => ({
   authority: r.authority || '',
   decision: r.decision || '',
   dvhc: ''
@@ -93,6 +113,16 @@ console.log('schemes agencies', JSON.stringify({
   fromField: scStats.fromField,
   fromDecision: scStats.fromDecision,
   top: Object.entries(scStats.byText).sort((a, b) => b[1] - a[1]).slice(0, 12)
+}, null, 2));
+
+const badDateSchemes = schemeList
+  .filter((r) => isMalformedDecisionDate(r.decisionDate || ''))
+  .map((r) => r.slug || r.name || String(r.mapid || r.id || ''))
+  .filter(Boolean)
+  .sort();
+console.log('schemes decisionDate malformed', JSON.stringify({
+  count: badDateSchemes.length,
+  slugs: badDateSchemes
 }, null, 2));
 
 console.log('test-lot-cite: ok');
