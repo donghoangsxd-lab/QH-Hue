@@ -17,8 +17,8 @@
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
-      "text": "QHPK/QHCT: bỏ tick đồ án (Hương Hồ, Hương Thọ…) gỡ màu ngay trên ô đang hiện, không cần kéo bản đồ; pan vẫn không tô lại cả lưới.",
-      "updated": "2026-12-08T16:30:00+07:00",
+      "text": "QHPK/QHCT: bỏ tick gỡ màu ngay; kéo/zoom nhiều đồ án giữ canvas cũ (CSS-scale) và đệm ô quanh khung, bớt trắng chờ tô lại.",
+      "updated": "2026-12-08T20:00:00+07:00",
       "priority": 3
     },
     {
