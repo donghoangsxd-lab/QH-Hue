@@ -377,3 +377,84 @@ export function clipSchemeTraffic(features, boundary) {
   });
   return { features: out, review, counts, edgeM: SCHEME_EDGE_M };
 }
+
+function areaM2OfGeoms(features) {
+  let a = 0;
+  for (const f of features || []) {
+    const g = f && f.geometry;
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) continue;
+    try { a += turfOf().area(asFeature(g)); } catch { /* skip */ }
+  }
+  return a;
+}
+
+/**
+ * Cắt một nhóm lô trong doc.parcels theo predicate (đất GT, mặt nước…).
+ * Chỉ đụng lô khớp predicate; lô khác giữ nguyên hình và thứ tự tương đối.
+ * Dùng chung cho clip giao thông / mặt nước — không copy-paste.
+ */
+export function clipSddParcelsBy(doc, boundary, isTargetParcel) {
+  const parcels = Array.isArray(doc && doc.parcels) ? doc.parcels : [];
+  const pred = typeof isTargetParcel === 'function' ? isTargetParcel : () => false;
+  const idx = [];
+  const feats = [];
+  for (let i = 0; i < parcels.length; i++) {
+    if (!pred(parcels[i])) continue;
+    if (!parcels[i].geometry) continue;
+    idx.push(i);
+    const props = { ...parcels[i] };
+    delete props.geometry;
+    feats.push({ type: 'Feature', properties: props, geometry: parcels[i].geometry });
+  }
+  if (!feats.length) {
+    return {
+      doc,
+      before: parcels.length,
+      after: parcels.length,
+      targetBefore: 0,
+      targetAfter: 0,
+      counts: { giu: 0, bo: 0, cat: 0 },
+      changed: false,
+      areaBefore: 0,
+      areaAfter: 0
+    };
+  }
+  const areaBefore = areaM2OfGeoms(feats);
+  const clip = clipSchemeLots(feats, boundary);
+  const next = parcels.slice();
+  for (let k = idx.length - 1; k >= 0; k--) next.splice(idx[k], 1);
+  const insertAt = idx[0] || 0;
+  const rebuilt = clip.features.map((f, i) => {
+    const prev = f.properties || {};
+    const out = {
+      kind: prev.kind || 'DXF',
+      id: prev.id || `LO-${String(i + 1).padStart(3, '0')}`,
+      phase: prev.phase || 'QH',
+      layer: prev.layer || '',
+      area: prev.area == null ? null : prev.area,
+      geometry: f.geometry
+    };
+    if (prev.name) out.name = prev.name;
+    if (prev.lotCode) out.lotCode = prev.lotCode;
+    if (prev.plan) out.plan = prev.plan;
+    if (prev.tilePhase) out.tilePhase = prev.tilePhase;
+    try {
+      const a = turfOf().area(asFeature(f.geometry));
+      if (Number.isFinite(a) && a > 0) out.area = Math.round(a * 10) / 10;
+    } catch { /* giữ */ }
+    return out;
+  });
+  next.splice(insertAt, 0, ...rebuilt);
+  const areaAfter = areaM2OfGeoms(rebuilt.map((p) => ({ type: 'Feature', geometry: p.geometry })));
+  return {
+    doc: { ...doc, parcels: next, saved: new Date().toISOString() },
+    before: parcels.length,
+    after: next.length,
+    targetBefore: feats.length,
+    targetAfter: rebuilt.length,
+    counts: clip.counts,
+    changed: clip.counts.bo > 0 || clip.counts.cat > 0,
+    areaBefore,
+    areaAfter
+  };
+}

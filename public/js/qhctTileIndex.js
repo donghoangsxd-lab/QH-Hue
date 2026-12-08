@@ -62,5 +62,4 @@ export const QHCT_TILE_INDEX = [
   {"slug":"qhct-truc-trung-tam-do-thi-moi-la-son-b2880597","name":"QHCT Trục trung tâm đô thị mới La Sơn","bbox":[107.73346,16.32374,107.75594,16.3418],"root":"qhct-tiles"},
   {"slug":"qhct-xay-dung-khu-vuc-huong-long-af939c14","name":"QHCT (1/2000) Hương Long","bbox":[107.52266,16.44751,107.56433,16.48749],"root":"qhct-tiles"},
   {"slug":"qhct-xd-khu-tdc-lap-an-6b1a73c1","name":"QHCT XD khu TĐC Lập An","bbox":[108.04358,16.26306,108.05083,16.26895],"root":"qhct-tiles"},
-  {"slug":"qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f","name":"QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền","bbox":[108.0497,16.2628,108.06206,16.27208],"root":"qhct-tiles"}
-];
+  {"slug":"qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f","name":"QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền","bbox":[108.0497,16.2628,108.06206,16.27208],"root":"qhct-tiles"}];

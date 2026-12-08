@@ -19,8 +19,7 @@
       "title": "Giao thông phân khu trong ranh",
       "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
       "updated": "2026-12-07T17:30:00+07:00",
-      "priority": 3
-    },
+      "priority": 3    },
     {
       "id": "outline-outer",
       "title": "Ranh tổng quan chỉ vòng ngoài",

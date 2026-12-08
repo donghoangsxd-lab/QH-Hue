@@ -807,12 +807,43 @@ export function thinLightOutline(key) {
 // Đất giao thông: không viền, không quầng, mọi nền và mọi mức phóng. Tô mờ để còn thấy mặt đường.
 const TRANSPORT_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 const TRANSPORT_RE = /GIAOTHONG|DUONGGT|DUONGGIAO|DUONGPHO|LONGDUONG|LEDUONG|VIAHE|DUONGSAT|BENTHUYEN|BENXE/;
+// Mặt nước: sông, suối, đầm, hồ, kênh, mặt nước chuyên dùng / ven biển (TT16 HO/SS/MNB và biến thể cấp).
+const WATER_KEYS = new Set(['HO', 'SS', 'MNB', 'C-HO', 'C-SS', 'C-MNB', 'T-HO', 'T-SS', 'T-MNB']);
+const WATER_RE = /MATNUOC|HONUOC|HODIEUHOA|HOAO|NUOCMAT|SONG|SUOI|KENH|RACH|DAMHO|SMN|MNC/;
 const STRIP_WIDTH_M = 18;
 
 export function isTransportLand(key, layerName = '', lotName = '') {
   if (key && TRANSPORT_KEYS.has(key)) return true;
   const blob = foldLayer(`${layerName} ${lotName}`).replace(/[^A-Z0-9]/g, '');
   return TRANSPORT_RE.test(blob);
+}
+
+export function isWaterLand(key, layerName = '', lotName = '') {
+  if (key && WATER_KEYS.has(key)) return true;
+  const blob = foldLayer(`${layerName} ${lotName}`).replace(/[^A-Z0-9]/g, '');
+  // Không nhận thủy sản / rừng ngập mặn làm mặt nước cắt ranh.
+  if (/THUYSAN|NUOITRONG|RUNGNGAPMAN/.test(blob) && !/MATNUOC/.test(blob)) return false;
+  if (WATER_RE.test(blob)) return true;
+  // Chỉ gọi landPatternKey khi tên gợi ý nước (tránh quét cả đồ án hàng nghìn lô).
+  if (!/(NUOC|SONG|SUOI|KENH|RACH|HO|DAM|AO|SMN|MNC)/.test(blob)) return false;
+  const fromKey = landPatternKey(layerName, lotName);
+  return !!(fromKey && WATER_KEYS.has(fromKey));
+}
+
+/** QHCT Rú Chá: vùng trồng thuần cây giá/chá / ngập mặn → ký hiệu cây xanh công viên (1-CV), không đổi mapping chung. */
+export const RU_CHA_SLUG = 'qhct-trong-rung-ngap-man-ru-cha-c09cda81';
+
+export function isRuChaMangrovePlanting(layerName, lotName = '') {
+  const key = landPatternKey(layerName, lotName);
+  if (key !== 'CX-HC') return false;
+  const blob = foldLayer(`${layerName} ${lotName}`).replace(/[^A-Z0-9]/g, '');
+  return /CAYGIA|CAYCHA|TRONGTHUAN.*NGAPMAN|CAYNGAPMAN|CXNM|CXHC/.test(blob);
+}
+
+export function landPatternKeyForScheme(slug, layerName, lotName = '') {
+  const key = landPatternKey(layerName, lotName);
+  if (slug === RU_CHA_SLUG && isRuChaMangrovePlanting(layerName, lotName)) return '1-CV';
+  return key;
 }
 
 function roadLotStyle(fill) {

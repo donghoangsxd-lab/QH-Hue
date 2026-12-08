@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.turf = turf;
-const { clipSchemeLots, clipSchemeTraffic, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
+const { clipSchemeTraffic, clipSddParcelsBy, schemeBoundaryOf, SCHEME_EDGE_M } = await import('../public/js/schemeLotClip.js');
 const { isTransportLand } = await import('../public/js/tt16Symbols.js');
 
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
@@ -161,68 +161,11 @@ function rebuildTiles(slugs) {
 }
 
 function clipSddGtOnly(doc, boundary) {
-  const parcels = Array.isArray(doc.parcels) ? doc.parcels : [];
-  const gtIdx = [];
-  const gtFeats = [];
-  for (let i = 0; i < parcels.length; i++) {
-    if (!isGtParcel(parcels[i])) continue;
-    if (!parcels[i].geometry) continue;
-    gtIdx.push(i);
-    const props = { ...parcels[i] };
-    delete props.geometry;
-    gtFeats.push({ type: 'Feature', properties: props, geometry: parcels[i].geometry });
-  }
-  if (!gtFeats.length) {
-    return {
-      doc,
-      before: parcels.length,
-      after: parcels.length,
-      gtBefore: 0,
-      gtAfter: 0,
-      counts: { giu: 0, bo: 0, cat: 0 },
-      changed: false,
-      areaBefore: 0,
-      areaAfter: 0
-    };
-  }
-  const areaBefore = areaM2(gtFeats);
-  const clip = clipSchemeLots(gtFeats, boundary);
-  const next = parcels.slice();
-  // Xóa các lô GT cũ, chèn lại bản đã cắt (giữ thứ tự tương đối).
-  for (let k = gtIdx.length - 1; k >= 0; k--) next.splice(gtIdx[k], 1);
-  const insertAt = gtIdx[0] || 0;
-  const rebuilt = clip.features.map((f, i) => {
-    const prev = f.properties || {};
-    const out = {
-      kind: prev.kind || 'DXF',
-      id: prev.id || `GT-${String(i + 1).padStart(3, '0')}`,
-      phase: prev.phase || 'QH',
-      layer: prev.layer || '',
-      area: prev.area == null ? null : prev.area,
-      geometry: f.geometry
-    };
-    if (prev.name) out.name = prev.name;
-    if (prev.lotCode) out.lotCode = prev.lotCode;
-    if (prev.plan) out.plan = prev.plan;
-    if (prev.tilePhase) out.tilePhase = prev.tilePhase;
-    try {
-      const a = turf.area(turf.feature(f.geometry));
-      if (Number.isFinite(a) && a > 0) out.area = Math.round(a * 10) / 10;
-    } catch { /* giữ */ }
-    return out;
-  });
-  next.splice(insertAt, 0, ...rebuilt);
-  const areaAfter = areaM2(rebuilt.map((p) => ({ type: 'Feature', geometry: p.geometry })));
+  const hit = clipSddParcelsBy(doc, boundary, isGtParcel);
   return {
-    doc: { ...doc, parcels: next, saved: new Date().toISOString() },
-    before: parcels.length,
-    after: next.length,
-    gtBefore: gtFeats.length,
-    gtAfter: rebuilt.length,
-    counts: clip.counts,
-    changed: clip.counts.bo > 0 || clip.counts.cat > 0,
-    areaBefore,
-    areaAfter
+    ...hit,
+    gtBefore: hit.targetBefore,
+    gtAfter: hit.targetAfter
   };
 }
 

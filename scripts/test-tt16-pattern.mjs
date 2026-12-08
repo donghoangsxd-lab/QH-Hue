@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { landPatternKey, TT16_STYLES } from '../public/js/tt16Symbols.js';
+import {
+  landPatternKey,
+  landPatternKeyForScheme,
+  isRuChaMangrovePlanting,
+  RU_CHA_SLUG,
+  TT16_STYLES
+} from '../public/js/tt16Symbols.js';
 
 const labelOf = (layer, name = '') => TT16_STYLES[landPatternKey(layer, name)]?.label || null;
 
@@ -35,6 +41,13 @@ assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác'), '
 assert.equal(landPatternKey('Đất trồng thuần cây giá(cây chá)', 'CXHC-19'), 'CX-HC');
 assert.equal(landPatternKey('Đất trồng thuần cây ngập mặn khác', 'CXNM-01'), 'CX-HC');
 assert.equal(TT16_STYLES['CX-HC'].color, '#009900');
+// Rú Chá (scheme): trồng ngập mặn → cây xanh công viên 1-CV (#66cc00, CayxanhCC); đồ án khác giữ CX-HC.
+assert.equal(isRuChaMangrovePlanting('Đất trồng thuần cây giá(cây chá)', 'CXHC-19'), true);
+assert.equal(landPatternKeyForScheme(RU_CHA_SLUG, 'Đất trồng thuần cây giá(cây chá)', 'CXHC-19'), '1-CV');
+assert.equal(landPatternKeyForScheme(RU_CHA_SLUG, 'Đất trồng thuần cây ngập mặn khác', 'CXNM-01'), '1-CV');
+assert.equal(landPatternKeyForScheme('qhpk-vy-da-1b5f0ef9', 'Đất trồng thuần cây giá(cây chá)', 'CXHC-19'), 'CX-HC');
+assert.equal(TT16_STYLES['1-CV'].color, '#66cc00');
+assert.equal(TT16_STYLES['1-CV'].pattern, 'CayxanhCC');
 assert.equal(landPatternKey('Rừng ngập mặn'), 'RPH');
 assert.equal(landPatternKey('Đất mặt nước trong rừng ngập mặn'), 'HO');
 assert.equal(landPatternKey('Đất đường giao thông trong rừng ngập mặn'), 'GT');
