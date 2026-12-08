@@ -1,0 +1,58 @@
+{
+  "v": 1,
+  "step": 0.1,
+  "maxM": 15,
+  "dem": {
+    "source": "fixture",
+    "note": "Synthetic FABDEM-shaped elev — offline tests only"
+  },
+  "count": 4,
+  "withElev": 4,
+  "builtAt": "2026-12-08T00:00:00.000Z",
+  "rows": [
+    {
+      "kind": "facility",
+      "id": "MN-SAMPLE-1",
+      "name": "Trường Mầm non mẫu A",
+      "type": "3-MN",
+      "lat": 16.4637,
+      "lng": 107.5909,
+      "elevM": 4.2,
+      "bitsHex": "0000000000fcffffffffffffffffffffffff3f",
+      "firstFloodM": 4.3
+    },
+    {
+      "kind": "facility",
+      "id": "TH-SAMPLE-1",
+      "name": "Trường Tiểu học mẫu B",
+      "type": "4-TH",
+      "lat": 16.465,
+      "lng": 107.5925,
+      "elevM": 5,
+      "bitsHex": "000000000000fcffffffffffffffffffffff3f",
+      "firstFloodM": 5.1
+    },
+    {
+      "kind": "facility",
+      "id": "YT-SAMPLE-1",
+      "name": "Trạm y tế mẫu C",
+      "type": "7-YT",
+      "lat": 16.4625,
+      "lng": 107.589,
+      "elevM": 3.1,
+      "bitsHex": "00000080ffffffffffffffffffffffffffff3f",
+      "firstFloodM": 3.2
+    },
+    {
+      "kind": "lot",
+      "id": "LOT-1",
+      "name": "Lô mẫu",
+      "type": null,
+      "lat": 16.464,
+      "lng": 107.591,
+      "elevM": 2.5,
+      "bitsHex": "000000feffffffffffffffffffffffffffff3f",
+      "firstFloodM": 2.6
+    }
+  ]
+}

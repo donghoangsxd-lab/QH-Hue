@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "kind": "ward_stats_skeleton",
+  "note": "Skeleton bước 4 MapLibre. Không gọi GEE. GEE còn lại (mục 11 migration): tile theo kỳ cố định + điền pop/coverage vào file này. Trigger tính lại: đổi điểm TRUE, QCVN, mạng đường, hoặc DEM — chạy script thủ công, không cron.",
+  "qcvnCodes": [
+    "1-CV",
+    "2-BDX",
+    "3-MN",
+    "4-TH",
+    "5-THCS",
+    "7-YT",
+    "8-VH",
+    "9-TM"
+  ],
+  "builtAt": "2026-12-08T15:04:04.200Z",
+  "wardCount": 4,
+  "wards": [
+    {
+      "name": "Phường Vỹ Dạ",
+      "areaKm2": 8.93,
+      "profile": "DT",
+      "popHT": null,
+      "popQH": null,
+      "coverageByCode": null,
+      "roadKm": null,
+      "geePeriod": null
+    },
+    {
+      "name": "Phường Thuận Hóa",
+      "areaKm2": 7.57,
+      "profile": "DT",
+      "popHT": null,
+      "popQH": null,
+      "coverageByCode": null,
+      "roadKm": null,
+      "geePeriod": null
+    },
+    {
+      "name": "Phường An Cựu",
+      "areaKm2": 16.71,
+      "profile": "DT",
+      "popHT": null,
+      "popQH": null,
+      "coverageByCode": null,
+      "roadKm": null,
+      "geePeriod": null
+    },
+    {
+      "name": "Phường Phú Xuân",
+      "areaKm2": 10.38,
+      "profile": "DT",
+      "popHT": null,
+      "popQH": null,
+      "coverageByCode": null,
+      "roadKm": null,
+      "geePeriod": null
+    }
+  ]
+}
