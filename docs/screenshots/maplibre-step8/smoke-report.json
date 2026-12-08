@@ -1,0 +1,104 @@
+{
+  "attach": {
+    "ok": true,
+    "enabled": true,
+    "layers": [
+      {
+        "id": "maplibre-bldg-extrusion",
+        "type": "fill-extrusion",
+        "vis": "visible"
+      },
+      {
+        "id": "maplibre-bldg-parts-extrusion",
+        "type": "fill-extrusion",
+        "vis": "visible"
+      },
+      {
+        "id": "maplibre-bldg-thieu-extrusion",
+        "type": "fill-extrusion",
+        "vis": "visible"
+      }
+    ],
+    "featureCount": 29206,
+    "deckTouched": false,
+    "webglMaps": 1,
+    "pitch": 58.00000000000001,
+    "bearing": -28,
+    "zoom": 16.2
+  },
+  "canvasesBefore": 1,
+  "canvasesAfter": 1,
+  "popup": {
+    "visible": true,
+    "htmlLen": 583
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()",
+    "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+  ],
+  "heapSamples": [
+    {
+      "t": 1796746354134,
+      "label": "start",
+      "usedMB": 61,
+      "totalMB": 109
+    },
+    {
+      "t": 1796746384397,
+      "label": "soak-8",
+      "usedMB": 94,
+      "totalMB": 114
+    },
+    {
+      "t": 1796746402866,
+      "label": "soak-16",
+      "usedMB": 145,
+      "totalMB": 174
+    },
+    {
+      "t": 1796746434815,
+      "label": "soak-24",
+      "usedMB": 129,
+      "totalMB": 153
+    },
+    {
+      "t": 1796746475000,
+      "label": "soak-32",
+      "usedMB": 155,
+      "totalMB": 191
+    },
+    {
+      "t": 1796746507165,
+      "label": "soak-40",
+      "usedMB": 132,
+      "totalMB": 170
+    },
+    {
+      "t": 1796746555932,
+      "label": "soak-48",
+      "usedMB": 131,
+      "totalMB": 180
+    },
+    {
+      "t": 1796746605975,
+      "label": "soak-56",
+      "usedMB": 104,
+      "totalMB": 126
+    },
+    {
+      "t": 1796746656976,
+      "label": "soak-64",
+      "usedMB": 113,
+      "totalMB": 146
+    },
+    {
+      "t": 1796746658088,
+      "label": "end",
+      "usedMB": 104,
+      "totalMB": 125
+    }
+  ],
+  "soakMs": 300000,
+  "tile": "buildings3d.b6d15ee6bd39.pmtiles"
+}
