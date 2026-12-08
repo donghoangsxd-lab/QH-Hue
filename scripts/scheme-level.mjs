@@ -58,12 +58,37 @@ export function soTayForcesQhct(entry) {
 }
 
 /**
- * Cấp catalog: sổ tay QHCT/1/500 hoặc scale 500 → QHCT; không thì theo nhãn gisHue.
+ * Cấp catalog khi import: sổ tay QHCT/1/500 hoặc scale 500 → QHCT; không thì theo nhãn gisHue.
  * Tránh mapid bị xếp QHPK khi gisHue gắn nhãn phân khu nhưng tỷ lệ 1/500 (vd. 20638).
+ * Scale 2000 (không bị sổ tay ép QHCT) giữ nhãn gisHue — không nâng QHCT.
  */
 export function resolveSchemeLevel({ gisLevel, scale, soTayEntry } = {}) {
-  if (soTayForcesQhct(soTayEntry) || Number(scale) === 500) return 'QHCT';
+  if (soTayForcesQhct(soTayEntry)) return 'QHCT';
+  if (Number(scale) === 2000 || scaleFrom(soTayEntry?.ten) === 2000) return gisLevel || 'QHPK';
+  if (Number(scale) === 500) return 'QHCT';
   return gisLevel || '';
+}
+
+const SCALE_2000_RE = /1\s*\/\s*2\.?000\b/;
+const QHC_NAME_RE = /^\s*(QHC(?![A-Z])|quy hoạch chung(\s|$))/i;
+const QHCT_NAME_RE = /^\s*(\d+[.)]?\s+)?(điều chỉnh\s+)?(cục bộ\s+)?(QHCT(?![A-Z])|quy hoạch chi tiết)/i;
+
+export function isScale2000Text(text) {
+  return SCALE_2000_RE.test(String(text || ''));
+}
+
+/**
+ * Cấp trục B (danh sách đồ án): tên có 1/2000 luôn QHPK (planLevelOf thắng);
+ * schemes chỉ nâng QHPK→QHCT khi scale catalog thật sự 500.
+ */
+export function axisBrowseLevel({ tenQH, schemeLevel, schemeScale, schemeName } = {}) {
+  const name = String(tenQH || '');
+  const sName = String(schemeName || '');
+  if (QHC_NAME_RE.test(name)) return 'QHC';
+  if (isScale2000Text(name) || isScale2000Text(sName)) return 'QHPK';
+  if (Number(schemeScale) === 500 && String(schemeLevel || '').toUpperCase() === 'QHCT') return 'QHCT';
+  if (QHCT_NAME_RE.test(name) && !isScale2000Text(name)) return 'QHCT';
+  return 'QHPK';
 }
 
 export function retitleSchemeLevel(name, level) {

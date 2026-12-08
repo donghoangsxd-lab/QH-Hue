@@ -1,0 +1,45 @@
+{
+  "before": {
+    "qhct": 30,
+    "qhpk": 76
+  },
+  "after": {
+    "qhct": 29,
+    "qhpk": 79
+  },
+  "qhctLabel": "5. Quy hoạch chi tiết (29)",
+  "qhctHas20638": true,
+  "qhpkLabel": "4. Quy hoạch phân khu (79)",
+  "qhpkHas2000": {
+    "namGiao": true,
+    "vongCanh": true,
+    "huongLong": true
+  },
+  "delta": {
+    "qhct": -1,
+    "qhpk": 3
+  },
+  "mapCheck": {
+    "hit20638": {
+      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+      "level": "QHCT"
+    },
+    "three": [
+      {
+        "id": 20606,
+        "name": "QHCT (1/2000) Đàn Nam Giao",
+        "level": "QHPK"
+      },
+      {
+        "id": 20635,
+        "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+        "level": "QHPK"
+      },
+      {
+        "id": 19168,
+        "name": "QHCT (1/2000) Hương Long",
+        "level": "QHPK"
+      }
+    ]
+  }
+}

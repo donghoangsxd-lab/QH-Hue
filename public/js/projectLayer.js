@@ -273,7 +273,7 @@ function saveShownNets() {
 
 // Danh mục lấy từ index (không cần đã tải ranh từng lô). infra/lands là số đếm { size }.
 // Đồ án chưa có ranh tổng: ranh tạm dựng từ điểm công trình Ten_QH (đã có trong rawDataList)
-/** Cấp từ schemes.json (slug/mapid) thắng planLevelOf(tenQH) — tránh gisHue gắn nhãn QHPK khi catalog đã ghi QHCT (vd. mapid 20638). */
+/** Khớp schemes.json theo slug/mapid (cùng quy tắc axisBrowseLevel). */
 function schemeCatalogRowFor(p) {
   const slug = String(p?.slug || '').trim();
   const mapid = p?.mapid != null ? Number(p.mapid) : NaN;
@@ -284,10 +284,22 @@ function schemeCatalogRowFor(p) {
   )) || null;
 }
 
+const AXIS_SCALE_2000_RE = /1\s*\/\s*2\.?000\b/;
+
+/**
+ * Cấp trục B: tên (hoặc tên schemes) có 1/2000 → luôn QHPK (planLevelOf thắng);
+ * schemes chỉ nâng QHPK→QHCT khi scale catalog thật sự 500
+ * (tránh 20606/20635/19168 nhảy sang QHCT vì schemes.level sai).
+ */
 function projectLevelFromCatalog(p, tenQH) {
-  const lv = String(schemeCatalogRowFor(p)?.level || '').toUpperCase();
-  if (lv === 'QHCT' || lv === 'QHPK' || lv === 'QHC') return lv;
-  return planLevelOf(tenQH);
+  const row = schemeCatalogRowFor(p);
+  const name = String(tenQH || '');
+  const sName = String(row?.name || '');
+  const scale = Number(row?.scale);
+  if (planLevelOf(name) === 'QHC') return 'QHC';
+  if (AXIS_SCALE_2000_RE.test(name) || AXIS_SCALE_2000_RE.test(sName)) return 'QHPK';
+  if (scale === 500 && String(row?.level || '').toUpperCase() === 'QHCT') return 'QHCT';
+  return planLevelOf(name);
 }
 
 function collectProjects() {

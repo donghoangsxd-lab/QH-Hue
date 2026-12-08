@@ -659,7 +659,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "thuy-xuan"
@@ -678,7 +678,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "thuy-xuan"
@@ -881,7 +881,7 @@
       "parent": null,
       "overrides": [],
       "priority": 3,
-      "scale": 500,
+      "scale": 2000,
       "area": {
         "type": "xa",
         "code": "kim-long"

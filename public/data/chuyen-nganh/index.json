@@ -44507,7 +44507,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44544,7 +44544,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44586,7 +44586,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44638,7 +44638,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44677,7 +44677,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44714,7 +44714,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44754,7 +44754,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44791,7 +44791,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44830,7 +44830,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44871,7 +44871,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44912,7 +44912,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44953,7 +44953,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -44997,7 +44997,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45037,7 +45037,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45082,7 +45082,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45125,7 +45125,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45168,7 +45168,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45207,7 +45207,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45249,7 +45249,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45288,7 +45288,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45335,7 +45335,7 @@
     },
     {
       "sector": "chat-thai-ran-nghia-trang",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45377,7 +45377,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45416,7 +45416,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45457,7 +45457,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45498,7 +45498,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45535,7 +45535,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45587,7 +45587,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
       "level": "QHCT",
@@ -45639,7 +45639,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45677,7 +45677,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45730,7 +45730,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45770,7 +45770,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45808,7 +45808,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45847,7 +45847,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45887,7 +45887,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45929,7 +45929,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -45971,7 +45971,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46016,7 +46016,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46057,7 +46057,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46095,7 +46095,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46141,7 +46141,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46181,7 +46181,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46221,7 +46221,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46261,7 +46261,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46299,7 +46299,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -46352,7 +46352,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "level": "QHCT",
@@ -59472,7 +59472,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59511,7 +59511,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59559,7 +59559,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59592,7 +59592,7 @@
     },
     {
       "sector": "giao-thong",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59627,7 +59627,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59662,7 +59662,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59696,7 +59696,7 @@
     },
     {
       "sector": "cap-nuoc",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59732,7 +59732,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59769,7 +59769,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59806,7 +59806,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59840,7 +59840,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59878,7 +59878,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59915,7 +59915,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59952,7 +59952,7 @@
     },
     {
       "sector": "cap-dien",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -59985,7 +59985,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60020,7 +60020,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60060,7 +60060,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60095,7 +60095,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60131,7 +60131,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60167,7 +60167,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60199,7 +60199,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60232,7 +60232,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60266,7 +60266,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60308,7 +60308,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60343,7 +60343,7 @@
     },
     {
       "sector": "san-nen-thoat-mua",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60378,7 +60378,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60414,7 +60414,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60447,7 +60447,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60490,7 +60490,7 @@
     },
     {
       "sector": "thoat-nuoc-thai",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60529,7 +60529,7 @@
     },
     {
       "sector": "chat-thai-ran-nghia-trang",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60566,7 +60566,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60599,7 +60599,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "hien-trang",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60631,7 +60631,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60663,7 +60663,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
@@ -60712,7 +60712,7 @@
     },
     {
       "sector": "sdd",
-      "scale": 500,
+      "scale": 2000,
       "status": "quy-hoach",
       "scheme": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
       "level": "QHCT",
