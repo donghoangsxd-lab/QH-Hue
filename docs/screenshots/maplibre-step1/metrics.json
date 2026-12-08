@@ -1,0 +1,932 @@
+{
+  "base": "http://127.0.0.1:62393",
+  "metrics": {
+    "z14": {
+      "ms": 620,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 944,
+        "ok": true,
+        "ts": "2026-12-08T14:55:03.625Z"
+      },
+      "symbology": {
+        "total": 191,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 191,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 2767,
+        "fallback": 13,
+        "fallbackPct": 0.5,
+        "patterned": 2754,
+        "unmapped": [
+          {
+            "code": "Đất đơn vị ở",
+            "n": 11
+          },
+          {
+            "code": "Đất công trình khác",
+            "n": 1
+          },
+          {
+            "code": "Đất khác",
+            "n": 1
+          }
+        ]
+      },
+      "center": [
+        107.5865,
+        16.4625
+      ],
+      "zoom": 14
+    },
+    "z17": {
+      "ms": 1080,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 799,
+        "ok": true,
+        "ts": "2026-12-08T14:55:08.624Z"
+      },
+      "symbology": {
+        "total": 188,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 188,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 51,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 51,
+        "unmapped": []
+      },
+      "center": [
+        107.5865,
+        16.4625
+      ],
+      "zoom": 17
+    },
+    "afterLoad": {
+      "label": "after-load",
+      "ms": 1159,
+      "ok": true,
+      "ts": "2026-12-08T14:42:21.625Z"
+    },
+    "afterZoomZ17": {
+      "ms": 731
+    },
+    "note": "Retake sau fix setFeatureState sourceLayer + landPatternKey; soak/A3 giữ lần trước nếu có.",
+    "crop": {
+      "ms": 988,
+      "afterLoad": {
+        "label": "after-load",
+        "ms": 702,
+        "ok": true,
+        "ts": "2026-12-08T14:55:13.214Z"
+      },
+      "symbology": {
+        "total": 191,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 191,
+        "unmapped": []
+      },
+      "viewport": {
+        "total": 16,
+        "fallback": 0,
+        "fallbackPct": 0,
+        "patterned": 16,
+        "unmapped": []
+      },
+      "center": [
+        107.5848,
+        16.4688
+      ],
+      "zoom": 18.2
+    }
+  },
+  "soak": {
+    "samples": [
+      {
+        "tSec": 0,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 32,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 60,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 92,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 120,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 152,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 180,
+        "zoom": 15,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 212,
+        "zoom": 15,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 240,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 273,
+        "zoom": 14,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      }
+    ],
+    "growth": {
+      "a": {
+        "tSec": 120,
+        "zoom": 16,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      "b": {
+        "tSec": 301,
+        "zoom": 17,
+        "usedJSHeapMB": 48,
+        "totalJSHeapMB": 61
+      },
+      "growthPct": 0
+    }
+  },
+  "print": {
+    "maxTextureSize": 16384,
+    "pixelRatio": 3.125,
+    "cssSize": {
+      "w": 1587,
+      "h": 1123
+    },
+    "canvasSize": {
+      "w": 4096,
+      "h": 2898
+    },
+    "bytes": 15934112,
+    "removed": true
+  },
+  "errors": [],
+  "center": {
+    "lng": 107.5865,
+    "lat": 16.4625
+  },
+  "crop": {
+    "lng": 107.5848,
+    "lat": 16.4688,
+    "zoom": 18.2
+  },
+  "takenAt": "2026-12-08T14:54:59.703Z",
+  "fallback": {
+    "z14": {
+      "total": 2767,
+      "fallback": 13,
+      "fallbackPct": 0.5,
+      "patterned": 2430,
+      "unmapped": [
+        {
+          "code": "Đất đơn vị ở",
+          "n": 11
+        },
+        {
+          "code": "Đất công trình khác",
+          "n": 1
+        },
+        {
+          "code": "Đất khác",
+          "n": 1
+        }
+      ],
+      "keyAxis": [
+        {
+          "key": "1-CV",
+          "pattern": "CayxanhCC",
+          "axis": "none",
+          "transport": false
+        },
+        {
+          "key": "2-BDX",
+          "pattern": "Baidoxe",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "3-MN",
+          "pattern": "Truonghoc",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "4-TH",
+          "pattern": "Truonghoc",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "5-THCS",
+          "pattern": "Truonghoc",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "6-THPT",
+          "pattern": "THPT",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "7-YT",
+          "pattern": "Yte",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "8-VH",
+          "pattern": "Vanhoa",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "9-TM",
+          "pattern": "Dichvu",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "AN",
+          "pattern": "C_AN",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "CC-DV",
+          "pattern": "DVCC",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "CQ",
+          "pattern": "Coquan",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "CX-CD",
+          "pattern": "Cayxanhchuyendung",
+          "axis": "none",
+          "transport": false
+        },
+        {
+          "key": "DCS",
+          "pattern": "Chuasudung",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "DT-NC",
+          "pattern": "DaotaoNC",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "DT-TG",
+          "pattern": "C_DTTG",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "GT",
+          "pattern": "DuongGT",
+          "axis": "d",
+          "transport": true
+        },
+        {
+          "key": "HO",
+          "pattern": "Honuoc",
+          "axis": "none",
+          "transport": false
+        },
+        {
+          "key": "HTK",
+          "pattern": "Hatangkhac",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "O-HH",
+          "pattern": "C_HH",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "O-LX",
+          "pattern": "Langxom",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "O-NO",
+          "pattern": "Nhomnhao",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "QP",
+          "pattern": "Quocphong",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "SS",
+          "pattern": "Songsuoi",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "TDTT",
+          "pattern": "TDTT",
+          "axis": "d",
+          "transport": false
+        }
+      ]
+    },
+    "z17": {
+      "total": 51,
+      "fallback": 0,
+      "fallbackPct": 0,
+      "patterned": 51,
+      "unmapped": [],
+      "keyAxis": [
+        {
+          "key": "1-CV",
+          "pattern": "CayxanhCC",
+          "axis": "none",
+          "transport": false
+        },
+        {
+          "key": "2-BDX",
+          "pattern": "Baidoxe",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "6-THPT",
+          "pattern": "THPT",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "7-YT",
+          "pattern": "Yte",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "8-VH",
+          "pattern": "Vanhoa",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "9-TM",
+          "pattern": "Dichvu",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "CQ",
+          "pattern": "Coquan",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "DT-NC",
+          "pattern": "DaotaoNC",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "DT-TG",
+          "pattern": "C_DTTG",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "O-NO",
+          "pattern": "Nhomnhao",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "SS",
+          "pattern": "Songsuoi",
+          "axis": "h",
+          "transport": false
+        }
+      ]
+    },
+    "z18": {
+      "total": 20,
+      "fallback": 0,
+      "fallbackPct": 0,
+      "patterned": 18,
+      "unmapped": [],
+      "keyAxis": [
+        {
+          "key": "1-CV",
+          "pattern": "CayxanhCC",
+          "axis": "none",
+          "transport": false
+        },
+        {
+          "key": "2-BDX",
+          "pattern": "Baidoxe",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "4-TH",
+          "pattern": "Truonghoc",
+          "axis": "h",
+          "transport": false
+        },
+        {
+          "key": "8-VH",
+          "pattern": "Vanhoa",
+          "axis": "d",
+          "transport": false
+        },
+        {
+          "key": "DT-TG",
+          "pattern": "C_DTTG",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "GT",
+          "pattern": "DuongGT",
+          "axis": "d",
+          "transport": true
+        },
+        {
+          "key": "O-NO",
+          "pattern": "Nhomnhao",
+          "axis": "v",
+          "transport": false
+        },
+        {
+          "key": "SS",
+          "pattern": "Songsuoi",
+          "axis": "h",
+          "transport": false
+        }
+      ]
+    }
+  },
+  "retake": {
+    "takenAt": "2026-12-08T15:11:54.234Z",
+    "views": {
+      "z14": {
+        "ll": "16.4625,107.5865,14",
+        "maplibre": {
+          "center": [
+            107.5865,
+            16.4625
+          ],
+          "zoom": 14,
+          "symbology": {
+            "total": 191,
+            "fallback": 0,
+            "fallbackPct": 0,
+            "patterned": 186,
+            "unmapped": []
+          },
+          "viewport": {
+            "total": 2767,
+            "fallback": 13,
+            "fallbackPct": 0.5,
+            "patterned": 2430,
+            "unmapped": [
+              {
+                "code": "Đất đơn vị ở",
+                "n": 11
+              },
+              {
+                "code": "Đất công trình khác",
+                "n": 1
+              },
+              {
+                "code": "Đất khác",
+                "n": 1
+              }
+            ],
+            "keyAxis": [
+              {
+                "key": "1-CV",
+                "pattern": "CayxanhCC",
+                "axis": "none",
+                "transport": false
+              },
+              {
+                "key": "2-BDX",
+                "pattern": "Baidoxe",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "3-MN",
+                "pattern": "Truonghoc",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "4-TH",
+                "pattern": "Truonghoc",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "5-THCS",
+                "pattern": "Truonghoc",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "6-THPT",
+                "pattern": "THPT",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "7-YT",
+                "pattern": "Yte",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "8-VH",
+                "pattern": "Vanhoa",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "9-TM",
+                "pattern": "Dichvu",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "AN",
+                "pattern": "C_AN",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "CC-DV",
+                "pattern": "DVCC",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "CQ",
+                "pattern": "Coquan",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "CX-CD",
+                "pattern": "Cayxanhchuyendung",
+                "axis": "none",
+                "transport": false
+              },
+              {
+                "key": "DCS",
+                "pattern": "Chuasudung",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "DT-NC",
+                "pattern": "DaotaoNC",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "DT-TG",
+                "pattern": "C_DTTG",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "GT",
+                "pattern": "DuongGT",
+                "axis": "d",
+                "transport": true
+              },
+              {
+                "key": "HO",
+                "pattern": "Honuoc",
+                "axis": "none",
+                "transport": false
+              },
+              {
+                "key": "HTK",
+                "pattern": "Hatangkhac",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "O-HH",
+                "pattern": "C_HH",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "O-LX",
+                "pattern": "Langxom",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "O-NO",
+                "pattern": "Nhomnhao",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "QP",
+                "pattern": "Quocphong",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "SS",
+                "pattern": "Songsuoi",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "TDTT",
+                "pattern": "TDTT",
+                "axis": "d",
+                "transport": false
+              }
+            ]
+          }
+        },
+        "leaflet": {
+          "lat": 16.46250915588769,
+          "lng": 107.58653640747072,
+          "z": 14
+        },
+        "files": {
+          "maplibre": "maplibre-z14-solid.png",
+          "leaflet": "leaflet-z14-solid.png"
+        }
+      },
+      "z17": {
+        "ll": "16.4625,107.5865,17",
+        "maplibre": {
+          "center": [
+            107.5865,
+            16.4625
+          ],
+          "zoom": 17,
+          "symbology": {
+            "total": 4,
+            "fallback": 0,
+            "fallbackPct": 0,
+            "patterned": 3,
+            "unmapped": []
+          },
+          "viewport": {
+            "total": 51,
+            "fallback": 0,
+            "fallbackPct": 0,
+            "patterned": 51,
+            "unmapped": [],
+            "keyAxis": [
+              {
+                "key": "1-CV",
+                "pattern": "CayxanhCC",
+                "axis": "none",
+                "transport": false
+              },
+              {
+                "key": "2-BDX",
+                "pattern": "Baidoxe",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "6-THPT",
+                "pattern": "THPT",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "7-YT",
+                "pattern": "Yte",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "8-VH",
+                "pattern": "Vanhoa",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "9-TM",
+                "pattern": "Dichvu",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "CQ",
+                "pattern": "Coquan",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "DT-NC",
+                "pattern": "DaotaoNC",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "DT-TG",
+                "pattern": "C_DTTG",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "O-NO",
+                "pattern": "Nhomnhao",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "SS",
+                "pattern": "Songsuoi",
+                "axis": "h",
+                "transport": false
+              }
+            ]
+          }
+        },
+        "leaflet": {
+          "lat": 16.462498866876004,
+          "lng": 107.58650422096254,
+          "z": 17
+        },
+        "files": {
+          "maplibre": "maplibre-z17-pattern.png",
+          "leaflet": "leaflet-z17-pattern.png"
+        }
+      },
+      "z18": {
+        "ll": "16.4688,107.5848,18",
+        "maplibre": {
+          "center": [
+            107.5848,
+            16.4688
+          ],
+          "zoom": 18,
+          "symbology": {
+            "total": 2,
+            "fallback": 0,
+            "fallbackPct": 0,
+            "patterned": 2,
+            "unmapped": []
+          },
+          "viewport": {
+            "total": 20,
+            "fallback": 0,
+            "fallbackPct": 0,
+            "patterned": 18,
+            "unmapped": [],
+            "keyAxis": [
+              {
+                "key": "1-CV",
+                "pattern": "CayxanhCC",
+                "axis": "none",
+                "transport": false
+              },
+              {
+                "key": "2-BDX",
+                "pattern": "Baidoxe",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "4-TH",
+                "pattern": "Truonghoc",
+                "axis": "h",
+                "transport": false
+              },
+              {
+                "key": "8-VH",
+                "pattern": "Vanhoa",
+                "axis": "d",
+                "transport": false
+              },
+              {
+                "key": "DT-TG",
+                "pattern": "C_DTTG",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "GT",
+                "pattern": "DuongGT",
+                "axis": "d",
+                "transport": true
+              },
+              {
+                "key": "O-NO",
+                "pattern": "Nhomnhao",
+                "axis": "v",
+                "transport": false
+              },
+              {
+                "key": "SS",
+                "pattern": "Songsuoi",
+                "axis": "h",
+                "transport": false
+              }
+            ]
+          }
+        },
+        "leaflet": {
+          "lat": 16.468800784274386,
+          "lng": 107.58479833602907,
+          "z": 18
+        },
+        "files": {
+          "maplibre": "maplibre-z18-pattern-crop.png",
+          "leaflet": "leaflet-z18-pattern-crop.png"
+        }
+      }
+    },
+    "diffs": {
+      "z14": 89.4,
+      "z17": 89,
+      "z18": 88.9
+    }
+  },
+  "diffs": {
+    "z14": 89.4,
+    "z17": 89,
+    "z18": 88.9
+  },
+  "note": "Retake: vector pattern layers (no GeoJSON clip); road no hatch; opacity LOT_FILL×slider; ll= shared camera."
+}

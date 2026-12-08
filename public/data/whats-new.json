@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Danh mục QHCT trên GCS đã bổ sung hàng chục đồ án 1/500 (panel B mục 5); mapid 20638 vào QHCT, còn 1/2000 giữ Phân khu; lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16.",
-      "updated": "2026-12-08T14:30:00+07:00",
+      "text": "Lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16; thử bản mẫu MapLibre khu trung tâm Huế bằng ?engine=maplibre (hoa văn từ z16, click lô, in A3).",
+      "updated": "2026-12-08T21:30:00+07:00",
       "priority": 8
     },
     {
