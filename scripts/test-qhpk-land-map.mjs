@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { landPatternKey, TT16_STYLES, isTransportLand, landParcelStyle, landLabel, landColor, landAliasName } from '../public/js/tt16Symbols.js';
+import { lotTypeLabel } from '../public/js/lotPopup.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BAD_ON_ROAD = new Set(['7-YT', 'CC-DV', '9-TM', 'T-TM', 'T-DV', '1-CV', 'CX-HC', 'CX-CD', '8-VH', 'O-NO', 'O-HH', 'CQ', 'DL']);
@@ -38,11 +39,11 @@ function family(key) {
   return key;
 }
 
-/** Cùng logic nhãn popup (landPopupHtml): khóa TT16 → style.label. */
+/** Cùng logic nhãn popup (lotTypeLabel): khóa TT16 theo lớp / mã lô. */
 function popupKey(layer, name, nhom = '') {
   const key = landPatternKey(layer, name) || '';
   if (key && TT16_STYLES[key]) return key;
-  const raw = landAliasName(layer, name) || nhom || landLabel(layer);
+  const raw = lotTypeLabel({ layer, name, nhom });
   return landPatternKey(raw, '') || landPatternKey(layer, '') || '';
 }
 
@@ -81,6 +82,13 @@ assert.notEqual(landLabel('Đất giáo dục'), 'Đất đào tạo, nghiên c�
 assert.equal(landLabel('Đất đào tạo, nghiên cứu'), 'Đất đào tạo, nghiên cứu');
 assert.equal(TT16_STYLES['4-TH'].color, '#e25b48');
 assert.equal(landColor('Đất giáo dục'), TT16_STYLES['4-TH'].color);
+
+// Thống kê / popup: giữ tên lớp cây xanh, màu 1-CV — không gom «Đất công cộng - dịch vụ»
+assert.equal(lotTypeLabel({ layer: 'Đất cây xanh sử dụng công cộng' }), 'Đất cây xanh sử dụng công cộng');
+assert.equal(landPatternKey('Đất cây xanh sử dụng công cộng'), '1-CV');
+assert.equal(TT16_STYLES[landPatternKey('Đất cây xanh sử dụng công cộng')].color, '#66cc00');
+assert.equal(lotTypeLabel({ layer: 'DAT_HTXH_CayxanhCC' }), 'Đất cây xanh công cộng');
+assert.notEqual(lotTypeLabel({ layer: 'Đất cây xanh sử dụng công cộng' }), landLabel('Đất cây xanh sử dụng công cộng'));
 
 const roadStyle = landParcelStyle('Đất giao thông', { name: 'YT-3', phase: 'QH' });
 assert.equal(roadStyle.fillColor, TT16_STYLES.GT.color, 'đường không tô màu y tế');

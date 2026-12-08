@@ -2305,7 +2305,11 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   });
   assert.equal(tt16.landPatternKey('Đất khác'), '');
   assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
-  ['mapEngine.js', 'projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /landAliasName/, f));
+  // Popup / % thửa: mapEngine + list/stats gọi lotTypeLabel; lotPopup định nghĩa và vẫn dùng landAliasName.
+  assert.match(read('public/js/mapEngine.js'), /lotTypeLabel/);
+  assert.match(read('public/js/lotPopup.js'), /landAliasName/);
+  assert.match(read('public/js/lotPopup.js'), /export function lotTypeLabel/);
+  ['projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /lotTypeLabel/, f));
   assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
 }
 

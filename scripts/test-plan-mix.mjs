@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MIX_NOISE_PCT, presentLandMix, balanceParcelMix, sumLandUses, landUseHint, parcelMixSlices } from '../public/js/planMix.js';
+import { lotTypeLabel } from '../public/js/lotPopup.js';
+import { landPatternKey, TT16_STYLES, landLabel } from '../public/js/tt16Symbols.js';
+import { cadLayerName } from '../public/js/cadLayerNames.js';
 
 assert.equal(MIX_NOISE_PCT, 1);
 
@@ -94,5 +97,17 @@ assert.equal(folded.filter(s => s.label === 'ODT').length, 0);
 assert.match(src, /key === '__none'/);
 assert.match(src, /fmtPct\(s\.pct\)/);
 assert.match(src, /s\.rawPct != null \? s\.rawPct : s\.pct/);
+assert.match(src, /lotTypeLabel/);
+assert.doesNotMatch(src, /landLabel\(lot\.layer\)/);
+
+// % thửa / đo: tên loại đất = tên trên bản đồ, không gom LAND_RULES
+const greenLayer = 'Đất cây xanh sử dụng công cộng';
+assert.equal(landLabel(greenLayer), 'Đất công cộng - dịch vụ', 'LAND_RULES vẫn gom sai — không đổi');
+assert.equal(lotTypeLabel({ layer: greenLayer }), greenLayer);
+assert.equal(landPatternKey(greenLayer), '1-CV');
+assert.equal(TT16_STYLES['1-CV'].color, '#66cc00');
+assert.equal(lotTypeLabel({ layer: 'DAT_HTXH_CayxanhCC' }), 'Đất cây xanh công cộng');
+assert.equal(cadLayerName('QHDD_DAT_HTXH_CayxanhCC'), 'Đất cây xanh công cộng');
+assert.notEqual(lotTypeLabel({ layer: greenLayer }), 'Đất công cộng - dịch vụ');
 
 console.log('test-plan-mix ok');

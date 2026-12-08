@@ -1,0 +1,1551 @@
+{
+  "generatedAt": "2026-12-08T11:00:53.966Z",
+  "note": "Mã lớp CAD không phải tên loại đất. Bảng cad-layer-names.json chỉ gồm mã đọc rõ từ chính mã; còn lại tạm lấy nhãn TT16 của ký hiệu lô — owner xác nhận lúc nhập sau.",
+  "scannedSchemes": 42,
+  "schemesWithCadLikeLayers": 16,
+  "cadLayerNamesProposed": [
+    {
+      "code": "DAT_Anninh",
+      "proposedName": "Đất an ninh"
+    },
+    {
+      "code": "DAT_Cayxanhchuyendung",
+      "proposedName": "Đất cây xanh chuyên dụng"
+    },
+    {
+      "code": "DAT_Cayxanhhanche",
+      "proposedName": "Đất cây xanh sử dụng hạn chế"
+    },
+    {
+      "code": "DAT_CCDV",
+      "proposedName": "Đất công cộng - dịch vụ"
+    },
+    {
+      "code": "DAT_Congcong",
+      "proposedName": "Đất công cộng"
+    },
+    {
+      "code": "DAT_Coquan",
+      "proposedName": "Đất cơ quan, trụ sở"
+    },
+    {
+      "code": "DAT_CT_Anninh",
+      "proposedName": "Đất an ninh"
+    },
+    {
+      "code": "DAT_CT_Cayxanhchuyendung",
+      "proposedName": "Đất cây xanh chuyên dụng"
+    },
+    {
+      "code": "DAT_CT_Cayxanhhanche",
+      "proposedName": "Đất cây xanh sử dụng hạn chế"
+    },
+    {
+      "code": "DAT_CT_Coquan",
+      "proposedName": "Đất cơ quan, trụ sở"
+    },
+    {
+      "code": "DAT_CT_Daotaonghiencuu",
+      "proposedName": "Đất đào tạo, nghiên cứu"
+    },
+    {
+      "code": "DAT_CT_Dichvu",
+      "proposedName": "Đất dịch vụ"
+    },
+    {
+      "code": "DAT_CT_Ditichtongiao",
+      "proposedName": "Đất di tích, tôn giáo"
+    },
+    {
+      "code": "DAT_CT_Dulich",
+      "proposedName": "Đất du lịch"
+    },
+    {
+      "code": "DAT_CT_Quocphong",
+      "proposedName": "Đất quốc phòng"
+    },
+    {
+      "code": "DAT_CTHTKT_Baidoxe",
+      "proposedName": "Đất bãi đỗ xe"
+    },
+    {
+      "code": "DAT_CTHTKT_DuongGT",
+      "proposedName": "Đất đường giao thông"
+    },
+    {
+      "code": "DAT_CTHTKT_Hatangkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_CTHTKT_Nghiatrang",
+      "proposedName": "Đất nghĩa trang"
+    },
+    {
+      "code": "DAT_CTHTXD_ThuongmaiDV",
+      "proposedName": "Đất thương mại dịch vụ"
+    },
+    {
+      "code": "DAT_CTHTXH_CayxanhCC",
+      "proposedName": "Đất cây xanh công cộng"
+    },
+    {
+      "code": "DAT_CTHTXH_Theducthethao",
+      "proposedName": "Đất thể dục thể thao"
+    },
+    {
+      "code": "DAT_CTHTXH_Truonghoc",
+      "proposedName": "Đất trường học"
+    },
+    {
+      "code": "DAT_CTHTXH_TruongTHPT",
+      "proposedName": "Đất trường THPT"
+    },
+    {
+      "code": "DAT_CTHTXH_Vanhoa",
+      "proposedName": "Đất văn hóa"
+    },
+    {
+      "code": "DAT_CTHTXH_Yte",
+      "proposedName": "Đất y tế"
+    },
+    {
+      "code": "DAT_CTSX_Congnghiep",
+      "proposedName": "Đất công nghiệp, TTCN, kho tàng"
+    },
+    {
+      "code": "DAT_DaotaoNC",
+      "proposedName": "Đất đào tạo, nghiên cứu"
+    },
+    {
+      "code": "DAT_DD_CayxanhCCdothi",
+      "proposedName": "Đất cây xanh công cộng đô thị"
+    },
+    {
+      "code": "DAT_DD_Coquandothi",
+      "proposedName": "Đất cơ quan, trụ sở đô thị"
+    },
+    {
+      "code": "DAT_DD_Donvio",
+      "proposedName": "Đất đơn vị ở"
+    },
+    {
+      "code": "DAT_DD_DVCC",
+      "proposedName": "Đất dịch vụ công cộng"
+    },
+    {
+      "code": "DAT_DD_DVCCdothi",
+      "proposedName": "Đất dịch vụ - công cộng đô thị"
+    },
+    {
+      "code": "DAT_DD_Giaothongdothi",
+      "proposedName": "Đất giao thông đô thị"
+    },
+    {
+      "code": "DAT_DD_Honhop",
+      "proposedName": "Đất hỗn hợp"
+    },
+    {
+      "code": "DAT_DD_HTkhacdothi",
+      "proposedName": "Đất hạ tầng kỹ thuật khác cấp đô thị"
+    },
+    {
+      "code": "DAT_DD_Truonghoc_MN",
+      "proposedName": "Đất trường mầm non"
+    },
+    {
+      "code": "DAT_DD_Truonghoc_TH",
+      "proposedName": "Đất trường tiểu học"
+    },
+    {
+      "code": "DAT_DD_Truonghoc_THCS",
+      "proposedName": "Đất trường THCS"
+    },
+    {
+      "code": "DAT_DD_TruongTHPT",
+      "proposedName": "Đất trường THPT"
+    },
+    {
+      "code": "DAT_Dichvu",
+      "proposedName": "Đất dịch vụ (chợ, TTTM)"
+    },
+    {
+      "code": "DAT_Ditich_tongiao",
+      "proposedName": "Đất di tích, tôn giáo"
+    },
+    {
+      "code": "DAT_Ditichtongiao",
+      "proposedName": "Đất di tích, tôn giáo"
+    },
+    {
+      "code": "DAT_Dulich",
+      "proposedName": "Đất khu dịch vụ du lịch"
+    },
+    {
+      "code": "DAT_DVCC",
+      "proposedName": "Đất dịch vụ công cộng"
+    },
+    {
+      "code": "DAT_HTCC",
+      "proposedName": "Đất hạ tầng công cộng"
+    },
+    {
+      "code": "DAT_HTKT_Baidoxe",
+      "proposedName": "Đất bãi đỗ xe"
+    },
+    {
+      "code": "DAT_HTKT_DuongGT",
+      "proposedName": "Đất đường giao thông"
+    },
+    {
+      "code": "DAT_HTKT_Hatangkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_HTKT_HTKTkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_HTKT_Khac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_HTKT_Nghiatrang",
+      "proposedName": "Đất nghĩa trang"
+    },
+    {
+      "code": "DAT_HTXH_CayxanhCC",
+      "proposedName": "Đất cây xanh công cộng"
+    },
+    {
+      "code": "DAT_HTXH_Theducthethao",
+      "proposedName": "Đất thể dục thể thao"
+    },
+    {
+      "code": "DAT_HTXH_Truonghoc_MN",
+      "proposedName": "Đất trường mầm non"
+    },
+    {
+      "code": "DAT_HTXH_Truonghoc_TH",
+      "proposedName": "Đất trường tiểu học"
+    },
+    {
+      "code": "DAT_HTXH_Truonghoc_THCS",
+      "proposedName": "Đất trường THCS"
+    },
+    {
+      "code": "DAT_HTXH_TruongTHPT",
+      "proposedName": "Đất trường THPT"
+    },
+    {
+      "code": "DAT_HTXH_Vanhoa",
+      "proposedName": "Đất văn hóa"
+    },
+    {
+      "code": "DAT_HTXH_Yte",
+      "proposedName": "Đất y tế"
+    },
+    {
+      "code": "DAT_KHAC_Baiboi",
+      "proposedName": "Đất bãi bồi, bãi cát"
+    },
+    {
+      "code": "DAT_KHAC_Baicat",
+      "proposedName": "Đất bãi bồi, bãi cát"
+    },
+    {
+      "code": "DAT_KHAC_Chuasudung",
+      "proposedName": "Đất chưa sử dụng"
+    },
+    {
+      "code": "DAT_KHAC_Honuoc",
+      "proposedName": "Đất hồ, ao, đầm"
+    },
+    {
+      "code": "DAT_KHAC_Matnuocbien",
+      "proposedName": "Đất mặt nước ven biển"
+    },
+    {
+      "code": "DAT_KHAC_Songsuoi",
+      "proposedName": "Đất sông, suối, kênh, rạch"
+    },
+    {
+      "code": "DAT_NDD_Anninh",
+      "proposedName": "Đất an ninh"
+    },
+    {
+      "code": "DAT_NDD_CayxanhCD",
+      "proposedName": "Đất cây xanh chuyên dụng"
+    },
+    {
+      "code": "DAT_NDD_CayxanhSDHC",
+      "proposedName": "Đất cây xanh sử dụng hạn chế"
+    },
+    {
+      "code": "DAT_NDD_Congnghiep",
+      "proposedName": "Đất sản xuất công nghiệp, kho tàng"
+    },
+    {
+      "code": "DAT_NDD_Coquan",
+      "proposedName": "Đất cơ quan, trụ sở ngoài đô thị"
+    },
+    {
+      "code": "DAT_NDD_DancuNT",
+      "proposedName": "Đất điểm dân cư nông thôn"
+    },
+    {
+      "code": "DAT_NDD_Daotao",
+      "proposedName": "Đất trung tâm đào tạo, nghiên cứu"
+    },
+    {
+      "code": "DAT_NDD_Ditich",
+      "proposedName": "Đất di tích, tôn giáo"
+    },
+    {
+      "code": "DAT_NDD_Dulich",
+      "proposedName": "Đất dịch vụ, du lịch"
+    },
+    {
+      "code": "DAT_NDD_Giaothong",
+      "proposedName": "Đất giao thông"
+    },
+    {
+      "code": "DAT_NDD_GiaothongDN",
+      "proposedName": "Đất giao thông đối ngoại"
+    },
+    {
+      "code": "DAT_NDD_Giaothongdoingoai",
+      "proposedName": "Đất giao thông đối ngoại"
+    },
+    {
+      "code": "DAT_NDD_Hatangkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_NDD_HTkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_NDD_HTkhacdoingoai",
+      "proposedName": "Đất hạ tầng kỹ thuật khác ngoài đô thị"
+    },
+    {
+      "code": "DAT_NDD_HTKTkhac",
+      "proposedName": "Đất hạ tầng kỹ thuật khác"
+    },
+    {
+      "code": "DAT_NDD_Quocphong",
+      "proposedName": "Đất quốc phòng"
+    },
+    {
+      "code": "DAT_NDD_Vanhoathethao",
+      "proposedName": "Đất văn hóa, thể dục thể thao"
+    },
+    {
+      "code": "DAT_NDD_Yte",
+      "proposedName": "Đất y tế"
+    },
+    {
+      "code": "DAT_NLK_Baiboi",
+      "proposedName": "Đất bãi bồi, bãi cát"
+    },
+    {
+      "code": "DAT_NLK_Chuasudung",
+      "proposedName": "Đất chưa sử dụng"
+    },
+    {
+      "code": "DAT_NLK_Honuoc",
+      "proposedName": "Đất hồ, ao, đầm"
+    },
+    {
+      "code": "DAT_NLK_Matnuocbien",
+      "proposedName": "Đất mặt nước ven biển"
+    },
+    {
+      "code": "DAT_NLK_Nongnghiep",
+      "proposedName": "Đất nông nghiệp"
+    },
+    {
+      "code": "DAT_NLK_Rungdacdung",
+      "proposedName": "Đất rừng đặc dụng"
+    },
+    {
+      "code": "DAT_NLK_Rungphongho",
+      "proposedName": "Đất rừng phòng hộ"
+    },
+    {
+      "code": "DAT_NLK_Rungsanxuat",
+      "proposedName": "Đất rừng sản xuất"
+    },
+    {
+      "code": "DAT_NLK_Songsuoi",
+      "proposedName": "Đất sông, suối, kênh, rạch"
+    },
+    {
+      "code": "DAT_NLK_Thuysan",
+      "proposedName": "Đất nuôi trồng thủy sản"
+    },
+    {
+      "code": "DAT_NN_Baiboi",
+      "proposedName": "Đất bãi bồi, bãi cát"
+    },
+    {
+      "code": "DAT_NN_Nongnghiep",
+      "proposedName": "Đất sản xuất nông nghiệp"
+    },
+    {
+      "code": "DAT_NN_Rungdacdung",
+      "proposedName": "Đất rừng đặc dụng"
+    },
+    {
+      "code": "DAT_NN_Rungphongho",
+      "proposedName": "Đất rừng phòng hộ"
+    },
+    {
+      "code": "DAT_NN_Rungsanxuat",
+      "proposedName": "Đất rừng sản xuất"
+    },
+    {
+      "code": "DAT_NN_Thuysan",
+      "proposedName": "Đất nuôi trồng thủy sản"
+    },
+    {
+      "code": "DAT_NNK_Baiboi",
+      "proposedName": "Đất bãi bồi, bãi cát"
+    },
+    {
+      "code": "DAT_NNK_Chuasudung",
+      "proposedName": "Đất chưa sử dụng"
+    },
+    {
+      "code": "DAT_NNK_Honuoc",
+      "proposedName": "Đất hồ, ao, đầm"
+    },
+    {
+      "code": "DAT_NNK_Matnuocbien",
+      "proposedName": "Đất mặt nước ven biển"
+    },
+    {
+      "code": "DAT_NNK_Nongnghiep",
+      "proposedName": "Đất sản xuất nông nghiệp"
+    },
+    {
+      "code": "DAT_NNK_Rungdacdung",
+      "proposedName": "Đất rừng đặc dụng"
+    },
+    {
+      "code": "DAT_NNK_Rungphongho",
+      "proposedName": "Đất rừng phòng hộ"
+    },
+    {
+      "code": "DAT_NNK_Rungsanxuat",
+      "proposedName": "Đất rừng sản xuất"
+    },
+    {
+      "code": "DAT_NNK_Songsuoi",
+      "proposedName": "Đất sông, suối, kênh, rạch"
+    },
+    {
+      "code": "DAT_NNK_Thuysan",
+      "proposedName": "Đất nuôi trồng thủy sản"
+    },
+    {
+      "code": "DAT_NO_Nhaobietthu",
+      "proposedName": "Đất nhà ở biệt thự"
+    },
+    {
+      "code": "DAT_NO_Nhaochungcu",
+      "proposedName": "Đất nhà ở chung cư"
+    },
+    {
+      "code": "DAT_NO_NhaochungcuHH",
+      "proposedName": "Đất nhà chung cư hỗn hợp"
+    },
+    {
+      "code": "DAT_NO_Nhaolienke",
+      "proposedName": "Đất nhà ở liền kề"
+    },
+    {
+      "code": "DAT_NO_Nhaonongthon",
+      "proposedName": "Đất nhà ở nông thôn"
+    },
+    {
+      "code": "DAT_O_Honhop",
+      "proposedName": "Đất hỗn hợp"
+    },
+    {
+      "code": "DAT_O_Honhop_Nhomo",
+      "proposedName": "Đất hỗn hợp nhóm nhà ở và dịch vụ"
+    },
+    {
+      "code": "DAT_O_Langxom",
+      "proposedName": "Đất làng xóm, dân cư nông thôn"
+    },
+    {
+      "code": "DAT_O_Nhomnhao",
+      "proposedName": "Đất nhóm nhà ở"
+    },
+    {
+      "code": "DAT_Quocphong",
+      "proposedName": "Đất quốc phòng"
+    },
+    {
+      "code": "DAT_SX_Congnghiep",
+      "proposedName": "Đất sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "code": "DAT_SX_Vatlieu",
+      "proposedName": "Đất khai thác khoáng sản, VLXD"
+    }
+  ],
+  "perScheme": [
+    {
+      "scheme": "qhpk-a-6cfacf24",
+      "layers": [
+        {
+          "layer": "DAT_HTXH_TRUONGHOC_THCS",
+          "count": 1,
+          "label": "Đất trường THCS",
+          "tt16Key": "5-THCS",
+          "tt16Label": "Trường THCS",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+      "layers": [
+        {
+          "layer": "QH-QHPK D, Đô thị mới An Vân Dương",
+          "count": 36,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "layers": [
+        {
+          "layer": "QH-QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghi",
+          "count": 16,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "layers": [
+        {
+          "layer": "QH-QHPK Hương Chữ",
+          "count": 67,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-huong-toan-55617930",
+      "layers": [
+        {
+          "layer": "QH-QHPK Hương Toàn",
+          "count": 44,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-huong-van-3bf10273",
+      "layers": [
+        {
+          "layer": "QH-QHPK Hương Văn",
+          "count": 56,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-huong-van-89c88354",
+      "layers": [
+        {
+          "layer": "QH-QHPK Hương Vân",
+          "count": 49,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "layers": [
+        {
+          "layer": "QH-QHPK Hương Xuân",
+          "count": 10,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+      "layers": [
+        {
+          "layer": "QH-QHPK Khu đô thị sinh thái Thanh Tiên",
+          "count": 93,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
+      "layers": [
+        {
+          "layer": "QH-QHPK Khu đô thị ven biển Thuận An",
+          "count": 6,
+          "label": "Đất bãi đỗ xe",
+          "tt16Key": "2-BDX",
+          "tt16Label": "Đất bãi đỗ xe",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QH-DAT_HTKT_DuongGT",
+          "count": 1,
+          "label": "Đất đường giao thông",
+          "tt16Key": "GT",
+          "tt16Label": "Đường giao thông",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "layers": [
+        {
+          "layer": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+          "count": 317,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QH-DAT_NN_Nongnghiep",
+          "count": 4,
+          "label": "Đất sản xuất nông nghiệp",
+          "tt16Key": "NN",
+          "tt16Label": "Sản xuất nông nghiệp",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QH-DAT_HTKT_DuongGT",
+          "count": 1,
+          "label": "Đất đường giao thông",
+          "tt16Key": "GT",
+          "tt16Label": "Đường giao thông",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-thuy-bieu-3c2fbc98",
+      "layers": [
+        {
+          "layer": "QH-QHPK Thủy Biều",
+          "count": 19,
+          "label": "Khu dịch vụ du lịch",
+          "tt16Key": "DL",
+          "tt16Label": "Khu dịch vụ du lịch",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QH-DAT_HTKT_DuongGT",
+          "count": 1,
+          "label": "Đất đường giao thông",
+          "tt16Key": "GT",
+          "tt16Label": "Đường giao thông",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QH-DAT_KHAC_Chuasudung",
+          "count": 1,
+          "label": "Đất chưa sử dụng",
+          "tt16Key": "DCS",
+          "tt16Label": "Đất chưa sử dụng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "layers": [
+        {
+          "layer": "HT_DAT_O_Nhomnhao",
+          "count": 102,
+          "label": "Đất nhóm nhà ở",
+          "tt16Key": "O-NO",
+          "tt16Label": "Nhóm nhà ở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_KHAC_Songsuoi",
+          "count": 85,
+          "label": "Đất sông, suối, kênh, rạch",
+          "tt16Key": "SS",
+          "tt16Label": "Sông, suối, kênh, rạch",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_CayxanhCC",
+          "count": 80,
+          "label": "Đất cây xanh công cộng",
+          "tt16Key": "1-CV",
+          "tt16Label": "Cây xanh sử dụng công cộng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Ditich_tongiao",
+          "count": 75,
+          "label": "Đất di tích, tôn giáo",
+          "tt16Key": "DT-TG",
+          "tt16Label": "Di tích, tôn giáo",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_NN_Nongnghiep",
+          "count": 57,
+          "label": "Đất sản xuất nông nghiệp",
+          "tt16Key": "NN",
+          "tt16Label": "Sản xuất nông nghiệp",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_O_Honhop_Nhomo",
+          "count": 32,
+          "label": "Đất hỗn hợp nhóm nhà ở và dịch vụ",
+          "tt16Key": "O-HH",
+          "tt16Label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Dichvu",
+          "count": 30,
+          "label": "Đất dịch vụ (chợ, TTTM)",
+          "tt16Key": "9-TM",
+          "tt16Label": "Khu dịch vụ (chợ, TTTM)",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_O_Nhomnhao",
+          "count": 19,
+          "label": "Đất nhóm nhà ở",
+          "tt16Key": "O-NO",
+          "tt16Label": "Nhóm nhà ở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Cayxanhhanche",
+          "count": 15,
+          "label": "Đất cây xanh sử dụng hạn chế",
+          "tt16Key": "CX-HC",
+          "tt16Label": "Cây xanh sử dụng hạn chế",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTKT_Baidoxe",
+          "count": 15,
+          "label": "Đất bãi đỗ xe",
+          "tt16Key": "2-BDX",
+          "tt16Label": "Đất bãi đỗ xe",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_Theducthethao",
+          "count": 12,
+          "label": "Đất thể dục thể thao",
+          "tt16Key": "TDTT",
+          "tt16Label": "Thể dục thể thao",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Vanhoa",
+          "count": 9,
+          "label": "Đất văn hóa",
+          "tt16Key": "8-VH",
+          "tt16Label": "Văn hóa",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_Truonghoc",
+          "count": 7,
+          "label": "Trường mầm non",
+          "tt16Key": "3-MN",
+          "tt16Label": "Trường mầm non",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_NN_Rungsanxuat",
+          "count": 7,
+          "label": "Đất rừng sản xuất",
+          "tt16Key": "RSX",
+          "tt16Label": "Rừng sản xuất",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Dichvu",
+          "count": 6,
+          "label": "Đất dịch vụ (chợ, TTTM)",
+          "tt16Key": "9-TM",
+          "tt16Label": "Khu dịch vụ (chợ, TTTM)",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Coquan",
+          "count": 5,
+          "label": "Đất cơ quan, trụ sở",
+          "tt16Key": "CQ",
+          "tt16Label": "Cơ quan, trụ sở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Truonghoc",
+          "count": 5,
+          "label": "Trường mầm non",
+          "tt16Key": "3-MN",
+          "tt16Label": "Trường mầm non",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Coquan",
+          "count": 4,
+          "label": "Đất cơ quan, trụ sở",
+          "tt16Key": "CQ",
+          "tt16Label": "Cơ quan, trụ sở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Dulich",
+          "count": 4,
+          "label": "Đất khu dịch vụ du lịch",
+          "tt16Key": "DL",
+          "tt16Label": "Khu dịch vụ du lịch",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_NNK_Nongnghiep",
+          "count": 4,
+          "label": "Đất sản xuất nông nghiệp",
+          "tt16Key": "NN",
+          "tt16Label": "Sản xuất nông nghiệp",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_Quocphong",
+          "count": 4,
+          "label": "Đất quốc phòng",
+          "tt16Key": "QP",
+          "tt16Label": "Quốc phòng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_Vanhoa",
+          "count": 3,
+          "label": "Đất văn hóa",
+          "tt16Key": "8-VH",
+          "tt16Label": "Văn hóa",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_Yte",
+          "count": 2,
+          "label": "Đất y tế",
+          "tt16Key": "7-YT",
+          "tt16Label": "Y tế",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_KHAC_Chuasudung",
+          "count": 2,
+          "label": "Đất chưa sử dụng",
+          "tt16Key": "DCS",
+          "tt16Label": "Đất chưa sử dụng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_KHAC_Honuoc",
+          "count": 2,
+          "label": "Đất hồ, ao, đầm",
+          "tt16Key": "HO",
+          "tt16Label": "Hồ, ao, đầm",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTKT_Hatangkhac",
+          "count": 1,
+          "label": "Đất hạ tầng kỹ thuật khác",
+          "tt16Key": "HTK",
+          "tt16Label": "Hạ tầng kỹ thuật khác",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_HTXH_TruongTHPT",
+          "count": 1,
+          "label": "Đất trường THPT",
+          "tt16Key": "6-THPT",
+          "tt16Label": "Trường THPT",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "DAT_SX_Congnghiep",
+          "count": 1,
+          "label": "Đất sản xuất công nghiệp, kho bãi",
+          "tt16Key": "SX-CN",
+          "tt16Label": "Sản xuất công nghiệp, kho bãi",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_anninh",
+          "count": 1,
+          "label": "Đất an ninh",
+          "tt16Key": "AN",
+          "tt16Label": "An ninh",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTKT_Nghiatrang",
+          "count": 1,
+          "label": "Đất nghĩa trang",
+          "tt16Key": "NTR",
+          "tt16Label": "Nghĩa trang",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_TruongTHPT",
+          "count": 1,
+          "label": "Đất trường THPT",
+          "tt16Key": "6-THPT",
+          "tt16Label": "Trường THPT",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Yte",
+          "count": 1,
+          "label": "Đất y tế",
+          "tt16Key": "7-YT",
+          "tt16Label": "Y tế",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "layers": [
+        {
+          "layer": "QH-QHPK Thủy Xuân",
+          "count": 91,
+          "label": "Đất khác",
+          "tt16Key": "",
+          "tt16Label": "",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-tt-phia-dong-26123071",
+      "layers": [
+        {
+          "layer": "QH - dat hon hop",
+          "count": 5,
+          "label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+          "tt16Key": "O-HH",
+          "tt16Label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Ditich_tongiao",
+          "count": 1,
+          "label": "Đất di tích, tôn giáo",
+          "tt16Key": "DT-TG",
+          "tt16Label": "Di tích, tôn giáo",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    },
+    {
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "layers": [
+        {
+          "layer": "HT_DAT_O_Nhomnhao",
+          "count": 126,
+          "label": "Đất nhóm nhà ở",
+          "tt16Key": "O-NO",
+          "tt16Label": "Nhóm nhà ở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Dichvu",
+          "count": 80,
+          "label": "Đất dịch vụ (chợ, TTTM)",
+          "tt16Key": "9-TM",
+          "tt16Label": "Khu dịch vụ (chợ, TTTM)",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_Dichvu",
+          "count": 35,
+          "label": "Đất dịch vụ (chợ, TTTM)",
+          "tt16Key": "9-TM",
+          "tt16Label": "Khu dịch vụ (chợ, TTTM)",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Ditich_tongiao",
+          "count": 33,
+          "label": "Đất di tích, tôn giáo",
+          "tt16Key": "DT-TG",
+          "tt16Label": "Di tích, tôn giáo",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Coquan",
+          "count": 24,
+          "label": "Đất cơ quan, trụ sở",
+          "tt16Key": "CQ",
+          "tt16Label": "Cơ quan, trụ sở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Vanhoa",
+          "count": 21,
+          "label": "Đất văn hóa",
+          "tt16Key": "8-VH",
+          "tt16Label": "Văn hóa",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_KHAC_Songsuoi",
+          "count": 21,
+          "label": "Đất sông, suối, kênh, rạch",
+          "tt16Key": "SS",
+          "tt16Label": "Sông, suối, kênh, rạch",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_HTKT_Baidoxe",
+          "count": 18,
+          "label": "Đất bãi đỗ xe",
+          "tt16Key": "2-BDX",
+          "tt16Label": "Đất bãi đỗ xe",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_DaotaoNC",
+          "count": 17,
+          "label": "Đất đào tạo, nghiên cứu",
+          "tt16Key": "DT-NC",
+          "tt16Label": "Đào tạo, nghiên cứu",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Truonghoc",
+          "count": 14,
+          "label": "Trường tiểu học",
+          "tt16Key": "4-TH",
+          "tt16Label": "Trường tiểu học",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Yte",
+          "count": 11,
+          "label": "Đất y tế",
+          "tt16Key": "7-YT",
+          "tt16Label": "Y tế",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_O_Nhomnhao",
+          "count": 11,
+          "label": "Đất nhóm nhà ở",
+          "tt16Key": "O-NO",
+          "tt16Label": "Nhóm nhà ở",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_Anninh",
+          "count": 9,
+          "label": "Đất an ninh",
+          "tt16Key": "AN",
+          "tt16Label": "An ninh",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTKT_Baidoxe",
+          "count": 6,
+          "label": "Đất bãi đỗ xe",
+          "tt16Key": "2-BDX",
+          "tt16Label": "Đất bãi đỗ xe",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_NDD_Quocphong",
+          "count": 4,
+          "label": "Đất quốc phòng",
+          "tt16Key": "QP",
+          "tt16Label": "Quốc phòng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_DD_DVCCdothi",
+          "count": 4,
+          "label": "Đất dịch vụ - công cộng đô thị",
+          "tt16Key": "CC-DV",
+          "tt16Label": "Công cộng - dịch vụ",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_Theducthethao",
+          "count": 3,
+          "label": "Đất thể dục thể thao",
+          "tt16Key": "TDTT",
+          "tt16Label": "Thể dục thể thao",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTXH_TruongTHPT",
+          "count": 3,
+          "label": "Đất trường THPT",
+          "tt16Key": "6-THPT",
+          "tt16Label": "Trường THPT",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_DaotaoNC",
+          "count": 3,
+          "label": "Đất đào tạo, nghiên cứu",
+          "tt16Key": "DT-NC",
+          "tt16Label": "Đào tạo, nghiên cứu",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_O_Honhop_Nhomo",
+          "count": 3,
+          "label": "Đất hỗn hợp nhóm nhà ở và dịch vụ",
+          "tt16Key": "O-HH",
+          "tt16Label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "HT_DAT_HTKT_Hatangkhac",
+          "count": 2,
+          "label": "Đất hạ tầng kỹ thuật khác",
+          "tt16Key": "HTK",
+          "tt16Label": "Hạ tầng kỹ thuật khác",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_HTXH_Yte",
+          "count": 2,
+          "label": "Đất y tế",
+          "tt16Key": "7-YT",
+          "tt16Label": "Y tế",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_Anninh",
+          "count": 1,
+          "label": "Đất an ninh",
+          "tt16Key": "AN",
+          "tt16Label": "An ninh",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_HTKT_DuongGT",
+          "count": 1,
+          "label": "Đất đường giao thông",
+          "tt16Key": "GT",
+          "tt16Label": "Đường giao thông",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_HTXH_CayxanhCC",
+          "count": 1,
+          "label": "Đất cây xanh công cộng",
+          "tt16Key": "1-CV",
+          "tt16Label": "Cây xanh sử dụng công cộng",
+          "fromTable": true,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        },
+        {
+          "layer": "QHDD_DAT_HTXH_Truonghoc",
+          "count": 1,
+          "label": "Trường THCS",
+          "tt16Key": "5-THCS",
+          "tt16Label": "Trường THCS",
+          "fromTable": false,
+          "fallbackTt16": false,
+          "needsConfirm": true
+        }
+      ]
+    }
+  ],
+  "flaggedFallbackTt16": [
+    {
+      "scheme": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+      "layer": "QH-QHPK D, Đô thị mới An Vân Dương",
+      "count": 36,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "layer": "QH-QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghi",
+      "count": 16,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "layer": "QH-QHPK Hương Chữ",
+      "count": 67,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-huong-toan-55617930",
+      "layer": "QH-QHPK Hương Toàn",
+      "count": 44,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-huong-van-3bf10273",
+      "layer": "QH-QHPK Hương Văn",
+      "count": 56,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-huong-van-89c88354",
+      "layer": "QH-QHPK Hương Vân",
+      "count": 49,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "layer": "QH-QHPK Hương Xuân",
+      "count": 10,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+      "layer": "QH-QHPK Khu đô thị sinh thái Thanh Tiên",
+      "count": 93,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
+      "layer": "QH-QHPK Khu đô thị ven biển Thuận An",
+      "count": 6,
+      "label": "Đất bãi đỗ xe",
+      "tt16Key": "2-BDX",
+      "tt16Label": "Đất bãi đỗ xe",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "layer": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+      "count": 317,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-thuy-bieu-3c2fbc98",
+      "layer": "QH-QHPK Thủy Biều",
+      "count": 19,
+      "label": "Khu dịch vụ du lịch",
+      "tt16Key": "DL",
+      "tt16Label": "Khu dịch vụ du lịch",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "layer": "DAT_HTXH_Truonghoc",
+      "count": 7,
+      "label": "Trường mầm non",
+      "tt16Key": "3-MN",
+      "tt16Label": "Trường mầm non",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "layer": "HT_DAT_HTXH_Truonghoc",
+      "count": 5,
+      "label": "Trường mầm non",
+      "tt16Key": "3-MN",
+      "tt16Label": "Trường mầm non",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "layer": "QH-QHPK Thủy Xuân",
+      "count": 91,
+      "label": "Đất khác",
+      "tt16Key": "",
+      "tt16Label": "",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-tt-phia-dong-26123071",
+      "layer": "QH - dat hon hop",
+      "count": 5,
+      "label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+      "tt16Key": "O-HH",
+      "tt16Label": "Hỗn hợp nhóm nhà ở và dịch vụ",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "layer": "HT_DAT_HTXH_Truonghoc",
+      "count": 14,
+      "label": "Trường tiểu học",
+      "tt16Key": "4-TH",
+      "tt16Label": "Trường tiểu học",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    },
+    {
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "layer": "QHDD_DAT_HTXH_Truonghoc",
+      "count": 1,
+      "label": "Trường THCS",
+      "tt16Key": "5-THCS",
+      "tt16Label": "Trường THCS",
+      "fromTable": false,
+      "fallbackTt16": false,
+      "needsConfirm": true
+    }
+  ]
+}
