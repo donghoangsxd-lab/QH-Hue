@@ -5,10 +5,14 @@ import { cacheControlFor, edgeCacheable } from '../config/gcsCachePolicy.mjs';
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const LARGE = new Set(['data/gba/buildings.pmtiles']);
 const GCS_MAX = 2000;
+/** MapLibre PMTiles: pan/zoom nhanh ~vài trăm Range/phút; 1200 chừa dư, vẫn cắt bot kéo tile. */
+const GCS_MAPLIBRE_MAX = 1200;
 const WINDOW_MS = 60 * 1000;
 const STORE_MAX = 8_000_000;
 const apiHits = new Map();
 const gcsHits = new Map();
+
+const BOT_UA_RE = /(?:^|[\s\/(])(?:curl|wget|python-requests|python-urllib|Go-http-client|scrapy|httpie|libwww-perl|okhttp|node-fetch|undici|axios\/)|HeadlessChrome|Java\/\d|bot\b|spider\b|crawler\b/i;
 
 export function allow(store, key, now, max, windowMs) {
   const list = (store.get(key) || []).filter((t) => now - t < windowMs);
@@ -22,6 +26,19 @@ export function allow(store, key, now, max, windowMs) {
   return true;
 }
 
+/** Binding CF Rate Limiting nếu có; không thì Map trong bộ nhớ (local/CI). */
+export async function allowRate(limiter, store, key, now, max, windowMs) {
+  if (limiter && typeof limiter.limit === 'function') {
+    try {
+      const out = await limiter.limit({ key: String(key || 'unknown') });
+      return !!(out && out.success);
+    } catch (e) {
+      // Binding lỗi → fallback Map, không mở cổng.
+    }
+  }
+  return allow(store, key, now, max, windowMs);
+}
+
 export function apiMax(url) {
   const u = new URL(url, 'https://qh-hue.example/');
   if (u.pathname === '/api/pmtilesRange') return 2000;
@@ -29,6 +46,53 @@ export function apiMax(url) {
   const action = u.searchParams.get('action') || '';
   if (action === 'getSatTile' || action === 'getPopRasterTile') return 2000;
   return 600;
+}
+
+export function apiRateBinding(env, url) {
+  const max = apiMax(url);
+  if (!env) return null;
+  if (max >= 2000) return env.RATE_API_TILE || null;
+  if (max <= 300) return env.RATE_API_OSM || null;
+  return env.RATE_API || null;
+}
+
+export function gcsRateBinding(env, objectName) {
+  if (!env) return null;
+  if (String(objectName || '').startsWith('maplibre/')) return env.RATE_GCS_MAPLIBRE || null;
+  return env.RATE_GCS || null;
+}
+
+export function gcsMaxFor(objectName) {
+  return String(objectName || '').startsWith('maplibre/') ? GCS_MAPLIBRE_MAX : GCS_MAX;
+}
+
+export function isKnownBotUa(userAgent) {
+  const ua = String(userAgent || '').trim();
+  if (!ua) return false;
+  return BOT_UA_RE.test(ua);
+}
+
+export function hasAllowedAppReferrer(origin, referer, requestHost) {
+  const host = String(requestHost || '').toLowerCase();
+  if (!host) return false;
+  for (const raw of [origin, referer]) {
+    if (!raw) continue;
+    try {
+      const u = new URL(String(raw));
+      if (u.hostname.toLowerCase() === host) return true;
+    } catch (e) { /* bỏ URL hỏng */ }
+  }
+  return false;
+}
+
+/**
+ * Chặn bot rẻ trên /gcs/maplibre/*: không Origin/Referer cùng host worker VÀ UA bot/scraper.
+ * Không chặn cùng-origin app; không coi Range là lý do chặn (app PMTiles dùng Range + Origin).
+ */
+export function shouldBlockMaplibreBot({ objectName, origin, referer, userAgent, requestHost }) {
+  if (!String(objectName || '').startsWith('maplibre/')) return false;
+  if (hasAllowedAppReferrer(origin, referer, requestHost)) return false;
+  return isKnownBotUa(userAgent);
 }
 
 export function routeKind(pathname) {
@@ -133,8 +197,16 @@ async function asJsonIfGatewayError(res) {
 }
 
 export async function proxyApi(request, env, ctx, now = Date.now()) {
-  if (request.method !== 'OPTIONS' && !allow(apiHits, clientIp(request), now, apiMax(request.url), WINDOW_MS)) {
-    return limited('Quá nhiều yêu cầu, vui lòng chậm lại');
+  if (request.method !== 'OPTIONS') {
+    const ok = await allowRate(
+      apiRateBinding(env, request.url),
+      apiHits,
+      clientIp(request),
+      now,
+      apiMax(request.url),
+      WINDOW_MS
+    );
+    if (!ok) return limited('Quá nhiều yêu cầu, vui lòng chậm lại');
   }
   const upstream = String((env && env.API_UPSTREAM) || '').trim().replace(/\/$/, '');
   if (!upstream) {
@@ -210,7 +282,7 @@ async function remember(cache, key, res) {
   if (res.status === 200) await cache.put(key, res);
 }
 
-export async function proxyGcs(request, ctx, objectName, now = Date.now()) {
+export async function proxyGcs(request, ctx, objectName, now = Date.now(), env = null) {
   if (request.method === 'OPTIONS') {
     const headers = cors(new Headers());
     headers.set('access-control-allow-methods', 'GET, HEAD');
@@ -221,6 +293,20 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now()) {
     return new Response('Method Not Allowed', { status: 405, headers: { 'cache-control': 'no-store' } });
   }
   if (!objectName) return new Response('Đường dẫn không hợp lệ', { status: 400, headers: { 'cache-control': 'no-store' } });
+  let requestHost = '';
+  try { requestHost = new URL(request.url).hostname; } catch (e) { requestHost = ''; }
+  if (shouldBlockMaplibreBot({
+    objectName,
+    origin: request.headers.get('origin'),
+    referer: request.headers.get('referer'),
+    userAgent: request.headers.get('user-agent'),
+    requestHost
+  })) {
+    return new Response(JSON.stringify({ error: true, message: 'Từ chối truy cập' }), {
+      status: 403,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+    });
+  }
   const policy = cacheControlFor(objectName) || 'public, max-age=3600';
   const rawRange = request.headers.get('range');
   const normalized = rawRange ? normalizeByteRange(rawRange) : '';
@@ -235,9 +321,17 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now()) {
       if (hit) return fromCache(hit);
     } catch (e) { /* biên lỗi thì đọc GCS */ }
   }
-  if (!allow(gcsHits, clientIp(request), now, GCS_MAX, WINDOW_MS)) {
-    return limited('Quá nhiều ô bản đồ, vui lòng chậm lại');
-  }
+  const ip = clientIp(request);
+  const rateKey = String(objectName).startsWith('maplibre/') ? `ml:${ip}` : `gcs:${ip}`;
+  const ok = await allowRate(
+    gcsRateBinding(env, objectName),
+    gcsHits,
+    rateKey,
+    now,
+    gcsMaxFor(objectName),
+    WINDOW_MS
+  );
+  if (!ok) return limited('Quá nhiều ô bản đồ, vui lòng chậm lại');
   const target = GCS + objectName.split('/').map((part) => encodeURIComponent(part)).join('/');
   const headers = new Headers();
   if (rawRange) headers.set('range', normalized || rawRange);
@@ -274,6 +368,6 @@ export default {
     const kind = routeKind(url.pathname);
     if (kind === 'asset') return env.ASSETS.fetch(request);
     if (kind === 'api') return proxyApi(request, env, ctx);
-    return proxyGcs(request, ctx, objectNameFromPath(url.pathname, kind));
+    return proxyGcs(request, ctx, objectNameFromPath(url.pathname, kind), Date.now(), env);
   }
 };

@@ -17,6 +17,12 @@ assert.doesNotMatch(revisionUrl(base, '171'), /Date\.now|v=\d{13}/);
 
 assert.equal(cacheControlFor('cadastre/thuadat-2016.pmtiles'), IMMUTABLE);
 assert.equal(cacheControlFor('gba/buildings.pmtiles'), IMMUTABLE);
+assert.equal(cacheControlFor('maplibre/qhc_10000.2c1f5f71f242.pmtiles'), IMMUTABLE);
+assert.equal(cacheControlFor('maplibre/roads.e5ccd1eefade.pmtiles'), IMMUTABLE);
+assert.equal(cacheControlFor('maplibre/glyphs/Roboto Regular/0-255.pbf'), IMMUTABLE);
+assert.equal(cacheControlFor('maplibre/data-manifest.maplibre.json'), INFRA_JSON);
+assert.equal(cacheControlFor('maplibre/data-manifest.json'), INFRA_JSON);
+assert.equal(cacheControlFor('maplibre/plain.pmtiles'), '');
 assert.equal(cacheControlFor('cache/sat/v1/ndvi/2024/12/1/2.png'), IMMUTABLE);
 assert.equal(cacheControlFor('chuyen-nganh/v1/qhc/sdd/hien-trang/a.geojson'), IMMUTABLE);
 assert.equal(cacheControlFor('infrastructure_hue.json'), INFRA_JSON);
