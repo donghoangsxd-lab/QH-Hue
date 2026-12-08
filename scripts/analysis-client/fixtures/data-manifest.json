@@ -1,0 +1,34 @@
+{
+  "algo": "sha1",
+  "hexLen": 12,
+  "generatedAt": "2026-12-08T15:04:26.841Z",
+  "cacheControl": {
+    "manifest": "no-cache, max-age=60",
+    "artifact": "public, max-age=31536000, immutable"
+  },
+  "files": {
+    "maplibre/analysis/service-areas.json": "13150c69997e",
+    "maplibre/analysis/coverage-grid.json": "d250da28ca05",
+    "maplibre/analysis/flood-table.json": "62efab57de33",
+    "maplibre/analysis/ward-stats.json": "32bb992b9ca5",
+    "maplibre/analysis/road-graph.bin": "f1422e2170ab",
+    "maplibre/analysis/road-graph.json": "7155ba41c5ce"
+  },
+  "sizes": {
+    "maplibre/analysis/service-areas.json": 32688,
+    "maplibre/analysis/coverage-grid.json": 9182,
+    "maplibre/analysis/flood-table.json": 1324,
+    "maplibre/analysis/ward-stats.json": 1387,
+    "maplibre/analysis/road-graph.bin": 11014,
+    "maplibre/analysis/road-graph.json": 19096
+  },
+  "urls": {
+    "maplibre/analysis/service-areas.json": "fixture://service-areas.json?v=13150c69997e",
+    "maplibre/analysis/coverage-grid.json": "fixture://coverage-grid.json?v=d250da28ca05",
+    "maplibre/analysis/flood-table.json": "fixture://flood-table.json?v=62efab57de33",
+    "maplibre/analysis/ward-stats.json": "fixture://ward-stats.json?v=32bb992b9ca5",
+    "maplibre/analysis/road-graph.bin": "fixture://road-graph.bin?v=f1422e2170ab",
+    "maplibre/analysis/road-graph.json": "fixture://road-graph.json?v=7155ba41c5ce"
+  },
+  "note": "analysis-client offline fixture"
+}
