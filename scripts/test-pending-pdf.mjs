@@ -80,12 +80,34 @@ assert.match(store, /rewriteObject/);
 const viewer = read('public/js/decisionViewer.js');
 assert.match(viewer, /data-propose-slots/);
 assert.match(viewer, /data-propose-role="\$\{slot\.id\}"/);
-assert.match(viewer, /id: 'phe-duyet'/);
-assert.match(viewer, /id: 'quy-dinh'/);
-assert.match(viewer, /id: 'thuyet-minh'/);
+assert.match(viewer, /id: 'phe-duyet', label: 'Quyết định phê duyệt', required: true/);
+assert.match(viewer, /id: 'quy-dinh', label: 'Quy định quản lý', required: false/);
+assert.match(viewer, /id: 'thuyet-minh', label: 'Thuyết minh', required: false/);
+// Guest / chưa Admin: 3 ô chọn, hạn 2 MB từng file (không cộng tổng), POST không kèm Bearer.
+assert.match(viewer, /Chọn PDF ≤ 2 MB/);
+assert.match(viewer, /mỗi file tối đa 2 MB/);
+assert.match(viewer, /pendingPropose\['phe-duyet']/);
+assert.match(viewer, /postJson\('submitDecisionProposal', body, false\)/);
+assert.match(viewer, /Nội dung không phải file PDF/);
+assert.match(viewer, /openProposalReview/);
+assert.match(viewer, /data-proposal-view/);
+assert.doesNotMatch(viewer, /data-propose-clear/);
 assert.match(viewer, /body\.docs/);
 assert.match(gee, /body\.docs/);
 assert.match(gee, /docRole/);
+assert.match(gee, /checkDecisionProposalRate/);
+assert.match(gee, /Mỗi máy chỉ gửi được 4 file quyết định mỗi giờ/);
+assert.match(store, /if \(!pdfOk\(doc\.buffer, pdfLimits\.PDF_USER_MAX_BYTES\)\)/);
+assert.match(store, /pendingDocObject\(slug, role\)/);
+{
+  const secret = 'test-pending-pdf-hmac';
+  const qd = pendingDecisionObject('qhc-hue-2045', secret);
+  const qdinh = pendingDocObject('qhc-hue-2045', 'quy-dinh', secret);
+  const tm = pendingDocObject('qhc-hue-2045', 'thuyet-minh', secret);
+  assert.notEqual(qd, qdinh);
+  assert.notEqual(qdinh, tm);
+  assert.notEqual(qd, tm);
+}
 assert.match(script, /"van-ban": true/);
 assert.match(script, /"quy-che": true/);
 assert.ok(script.includes('cho-duyet\\/[a-f0-9]{32}\\.pdf'));
