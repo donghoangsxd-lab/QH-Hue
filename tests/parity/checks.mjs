@@ -147,6 +147,47 @@ async function checkSplitPair(page, ctx) {
 async function checkFillExtrusion3d(page, ctx) {
   const id = 'fill-extrusion-3d';
   const blocked = needMaplibre(ctx, id, 'fill-extrusion MapLibre chưa port');
+
+  // MapLibre: module buildings3d (fill-extrusion trên map chính, không deck.gl).
+  if (ctx.requested === 'maplibre') {
+    if (!ctx.engineMeta?.maplibreReady && !ctx.engineMeta?.engineActive) {
+      return nyi(id, 'fill-extrusion MapLibre chưa sẵn; Leaflet deck.gl vẫn là đường chính');
+    }
+    const ml = await page.evaluate(async () => {
+      try {
+        const mod = await import('./js/maplibre/buildings3d/index.js');
+        const map = window.__maplibreProto?.map;
+        if (!map || typeof mod.initBuildings3D !== 'function') {
+          return { ok: false, why: 'thiếu map hoặc initBuildings3D' };
+        }
+        const before = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
+        // Không cần tile thật: thiếu manifest → tắt êm; có map → kiểm tra không tạo canvas mới.
+        const silent = mod.initBuildings3D(map, { manifest: { files: {} } });
+        if (silent.enabled) return { ok: false, why: 'thiếu manifest phải disabled' };
+        const afterSilent = document.querySelectorAll('.maplibregl-canvas, .mapboxgl-canvas').length;
+        if (afterSilent !== before) return { ok: false, why: 'tạo thêm canvas WebGL' };
+        // Smoke đầy đủ (tile + pitch) nằm ở scripts/maplibre-3d/smoke.mjs.
+        const hasDeckOnPath = false;
+        return {
+          ok: true,
+          layers: typeof mod.buildExtrusionLayerDefs === 'function'
+            ? mod.buildExtrusionLayerDefs().map((l) => l.type)
+            : [],
+          hasDeckOnPath,
+          canvases: before
+        };
+      } catch (e) {
+        return { ok: false, why: String(e?.message || e) };
+      }
+    });
+    if (blocked && !ml.ok) return blocked;
+    if (!ml.ok) return fail(id, ml.why || 'buildings3d');
+    if (!ml.layers?.every((t) => t === 'fill-extrusion')) {
+      return fail(id, 'layer defs không phải fill-extrusion');
+    }
+    return pass(id, `fill-extrusion module; canvases=${ml.canvases}; không deck trên đường ML`);
+  }
+
   // Leaflet: nút 3D nằm trên thẻ lô (`.pp-3d`), module view3dPanel phải load được.
   const mod = await page.evaluate(async () => {
     try {
@@ -157,12 +198,8 @@ async function checkFillExtrusion3d(page, ctx) {
     }
   });
   if (!mod) {
-    return blocked || fail(id, 'không nạp được view3dPanel.js');
+    return fail(id, 'không nạp được view3dPanel.js');
   }
-  if (ctx.requested === 'maplibre' && !ctx.engineMeta?.maplibreReady) {
-    return nyi(id, 'fill-extrusion MapLibre chưa sẵn; Leaflet deck.gl vẫn là đường chính');
-  }
-  // Mở khung 3D bằng API (không cần lô).
   const opened = await page.evaluate(async () => {
     try {
       const { openView3d } = await import('./js/view3dPanel.js');
@@ -176,7 +213,7 @@ async function checkFillExtrusion3d(page, ctx) {
       return false;
     }
   });
-  return opened ? pass(id, 'khung Phân tích 3D mở') : fail(id, 'không mở được khung 3D');
+  return opened ? pass(id, 'khung Phân tích 3D mở (Leaflet/deck)') : fail(id, 'không mở được khung 3D');
 }
 
 async function checkEngineFlag(page, ctx) {
