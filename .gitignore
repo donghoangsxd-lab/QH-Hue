@@ -25,3 +25,6 @@ Thumbs.db
 .env*
 /optimistic-yew-*.json
 /apps-script/doiTenQHHuongXuan.gs
+
+.tools/
+
