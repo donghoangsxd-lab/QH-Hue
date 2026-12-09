@@ -1,6 +1,6 @@
 {
   "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
-  "at": "2026-12-09T03:42:06.407Z",
+  "at": "2026-12-09T03:50:56.562Z",
   "engines": {
     "maplibre": {
       "results": [
@@ -114,8 +114,8 @@
           "axis": "dautu",
           "file": "maplibre-f-dau-tu.png",
           "active": "dautu",
-          "textLen": 20713,
-          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "textLen": 19,
+          "head": "Đang tải danh sách.",
           "probe": {
             "ok": true,
             "satVis": "visible",
@@ -136,15 +136,9 @@
           "file": "maplibre-c-after-toggle.png",
           "toggled": {
             "ok": true,
-            "id": "cn-api",
-            "was": true,
-            "now": false,
-            "beforeVis": {
-              "cn_giao_thong": [],
-              "cn_cap_nuoc": [],
-              "cn_sdd": [],
-              "cn_cap_dien": []
-            }
+            "via": "btnAxisAll",
+            "beforeFeats": 409,
+            "afterFeats": 0
           },
           "beforeProbe": {
             "ok": true,
@@ -152,9 +146,9 @@
             "planOn": false,
             "compareOn": false,
             "covered": false,
-            "feats": 6,
-            "planFeats": 6,
-            "qhpk": false,
+            "feats": 409,
+            "planFeats": 409,
+            "qhpk": true,
             "qhc": false,
             "level": "qhpk",
             "active": "hatang"
@@ -165,8 +159,8 @@
             "planOn": false,
             "compareOn": false,
             "covered": false,
-            "feats": 6,
-            "planFeats": 6,
+            "feats": 0,
+            "planFeats": 0,
             "qhpk": false,
             "qhc": false,
             "level": "qhpk",
@@ -182,8 +176,8 @@
             "planOn": false,
             "compareOn": false,
             "covered": false,
-            "feats": 6,
-            "planFeats": 6,
+            "feats": 0,
+            "planFeats": 0,
             "qhpk": false,
             "qhc": false,
             "level": "qhc25",
@@ -195,8 +189,8 @@
             "planOn": false,
             "compareOn": false,
             "covered": false,
-            "feats": 1107,
-            "planFeats": 1107,
+            "feats": 409,
+            "planFeats": 409,
             "qhpk": true,
             "qhc": false,
             "level": "qhpk",
@@ -204,7 +198,7 @@
           }
         }
       ],
-      "paintMs": 718
+      "paintMs": 1030
     },
     "leaflet": {
       "results": [
@@ -258,8 +252,8 @@
           "axis": "dautu",
           "file": "leaflet-f-dau-tu.png",
           "active": "dautu",
-          "textLen": 20713,
-          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "textLen": 19,
+          "head": "Đang tải danh sách.",
           "probe": null
         },
         {

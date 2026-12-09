@@ -98,7 +98,7 @@ Root cause trên production sau #293: `app.js` `return` sớm sau boot MapLibre 
 | Droplist B | kẹt QHPK 78 đồ án | `togglePlanTab` + `LEVEL_EVENT` → `setPlanVisible` |
 | Bản đồ đen B–F | `#mapPlan` trống (`body.plan-on` từ `setViewMode('QH')`) | MapLibre: `plan-on` chỉ khi chia đôi (`planMap.js`) |
 | Soak heap 2→5 | +3.9% | **−38.7%** (≤ ~20%) |
-| Màu sau load | đo lại cùng máy | `scripts/maplibre-axes/measure-paint.mjs` (main vs PR Workers) |
+| Màu sau load | Workers cùng máy | main **793 ms** · PR **672 ms** (PR không chậm hơn; `bootAxesUi` lazy) |
 
 Ảnh: `docs/screenshots/maplibre-axes/` — chụp trên **Workers preview** PR (UA Chrome), sau `idle`; A–F + `b-qhc25`/`b-qhpk` + toggle C. Script: `scripts/maplibre-axes/shot-axes.mjs`.
 
