@@ -45,7 +45,28 @@ File nguồn ID: `tests/parity/checklist.json` (mục 3 + `tt16-pixel-symbology`
 
 **Tổng ID:** 31.
 
-Production `?engine=maplibre` (chưa có engine) → 31× NYI, 0 PASS. Preview STEP 1 có `__maplibreProto` mới được chạy check MapLibre. Leaflet `fail` → exit 1.
+### Cổng live API (bước 12) — không PASS bằng fetch/regex module
+
+Các case dưới đây trên MapLibre **chỉ PASS** khi gọi API sống trên trang và kiểm chứng được (`getLayer`, `queryRenderedFeatures > 0`, số đo/CRS đúng…). Module chưa gắn `boot` → `nyi('chưa gắn boot: <module>')`. Không nới ngưỡng; không biến fail → pass.
+
+| Case | API sống cần có | Trạng thái trên main (Leaflet) | Trạng thái trên main (MapLibre) |
+|------|-----------------|--------------------------------|--------------------------------|
+| `infra-radius-iso` | `window.__maplibreInfra.showRadius` / `showIsochrone` → layer `infra-radius-*` / `infra-iso-*`, ring ≥4 | pass (smoke `serviceArea.js`) | **nyi** `chưa gắn boot: infra` |
+| `line-gradient-metrics` | `__maplibreInfra.showLineGradient` → `infra-flow` `lineMetrics: true` + layer | pass (N/A Leaflet) | **nyi** `chưa gắn boot: infra` |
+| `lot-click-project` | `__maplibreLots` (`selectFeature`) + `queryRenderedFeatures > 0` | pass (smoke `#planInfoSlot`) | **nyi** `chưa gắn boot: lots` |
+| `land-multi-pick` | `__maplibreLots.selectFeature(..., {multi:true})` → `getSelection().length ≥ 2` | pass (smoke `mapEngine`) | **nyi** `chưa gắn boot: lots` |
+| `lot-stats-copy` | `__maplibreLots` thẻ cite/% + `search` | pass (smoke tìm nhanh) | **nyi** `chưa gắn boot: lots` |
+| `proto-lot-click` | `__maplibreProto` click/popup + `queryRenderedFeatures > 0` | pass (smoke slot) | **pass** (`q>0` + popup) |
+| `measure-sketch` | `__maplibreTools.activate` + layer/source `tools-*` | pass (palette) | **nyi** `chưa gắn boot: tools` |
+| `cad-vn2000` | `__maplibreTools.exportDxf('HUE_3'\|'HUE_107_45')` — cấm 108° | pass (`cadImport`) | **nyi** `chưa gắn boot: tools` |
+| `scan-image-corners` | `__maplibreTools.setGeorefImage` → 4 góc + `map.project` | pass (smoke `scanGeoref`) | **nyi** `chưa gắn boot: tools` |
+| `proto-print-a3` | boot `printA3` / `printA3Prototype` — `pixelRatio≈3.125`, blob, `remove` | pass (khung in) | **pass** (`pr=3.125`, blob, remove) |
+| `print-a3-a0` | `__maplibrePrintApi.preparePrintJob` — A3 single, A0 stitch | pass (khung in) | **nyi** `chưa gắn boot: print` |
+| `fill-extrusion-3d` | `__maplibreBuildings3d` (`show` → layer `fill-extrusion`, không canvas GL mới) | pass (`view3dPanel`) | **nyi** `chưa gắn boot: 3d` |
+
+Chạy trên production `https://qh-hue.donghoangsxd.workers.dev` (main, 2026-12-08): MapLibre **đã active** (`__maplibreProto`); infra/lots/tools/print-pipeline/3D chưa gắn boot → NYI `chưa gắn boot: …` (không còn PASS regex). Leaflet `fail` → exit 1.
+
+**Tổng harness (cùng lần chạy):** Leaflet **31 pass / 0 fail / 0 nyi**; MapLibre **15 pass / 6 fail / 10 nyi**. Sáu fail MapLibre ngoài cổng live API (vẫn dùng `bindLeafletMap` / click DOM shell): `proto-tt16-pattern`, `tt16-pattern`, `map-gesture`, `zoom-window`, `qhpk-toggle-repaint`, `qhpk-pan-stable` — Backlog bước 5/`page.mjs`, không sửa trong PR này.
 
 ## Baseline Leaflet (production)
 
