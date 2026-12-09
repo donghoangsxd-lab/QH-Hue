@@ -304,6 +304,12 @@ function setPlanSourcesVisible(which) {
     info.setPlanVisible(slug, which === slug);
   }
   info.setPlanVisible?.('ranh_do_an', which != null && which !== 'none');
+  // QHCT: ranh magenta Leaflet (#c084fc/#d946ef); các cấp khác cam mặc định.
+  const cap = which === 'qhct_500' ? 'qhct'
+    : which === 'qhpk_2000' ? 'qhpk'
+      : which === 'qhc_10000' ? 'qhc'
+        : null;
+  try { info.styleRanhForCap?.(cap); } catch { /* */ }
 }
 
 /** Raster QHC: không vẽ trên MapLibre; NYI pháp lý + ghi chú panel. */
@@ -359,22 +365,30 @@ async function ensureArch() {
   } else {
     map.getSource(SRC.arch).setData(archFc);
   }
+  // Màu ghim Leaflet ARCH_DROP (#c2410c); bán kính theo zoom (ẩn tên khi z<16 trên Leaflet).
+  const archPaint = {
+    'circle-radius': [
+      'interpolate', ['linear'], ['zoom'],
+      9, 5,
+      12, 7,
+      16, 10
+    ],
+    'circle-color': '#c2410c',
+    'circle-stroke-width': 2,
+    'circle-stroke-color': '#fff'
+  };
   if (!map.getLayer(LYR.arch)) {
     map.addLayer({
       id: LYR.arch,
       type: 'circle',
       source: SRC.arch,
-      paint: {
-        'circle-radius': 9,
-        'circle-color': '#ef4444',
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#fff'
-      },
+      paint: archPaint,
       layout: { visibility: 'none' }
     });
   } else {
-    map.setPaintProperty(LYR.arch, 'circle-radius', 9);
-    map.setPaintProperty(LYR.arch, 'circle-color', '#ef4444');
+    for (const [k, v] of Object.entries(archPaint)) {
+      try { map.setPaintProperty(LYR.arch, k, v); } catch { /* */ }
+    }
   }
   return { ok: true, n: archFc.features.length, layer: LYR.arch };
 }
@@ -603,14 +617,24 @@ export async function syncAxisLayers(axis, opts = {}) {
       : level === 'qhpk' ? 'qhpk_2000'
         : null;
     if (slug) {
+      // QHCT tổng quan Leaflet: ranh vàng ward + ranh đồ án magenta (không chỉ bbox cam).
+      if (level === 'qhct') {
+        await ensureQhc25Boundaries().catch(() => {});
+      }
       setPlanSourcesVisible(slug);
       await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
-        .filter((id) => id.startsWith(`plan-${slug}`) || id.includes(slug));
+        .filter((id) => id.startsWith(`plan-${slug}`)
+          || id.startsWith('plan-ranh_do_an')
+          || id.includes(slug));
       const n = countRendered(mapLayers);
-      report.layers.push({ id: slug, n, ok: n > 0 });
-      if (!(n > 0)) report.gaps.push({ layer: slug, note: '0 feature trong viewport' });
+      const ranhN = countRendered(['plan-ranh_do_an-ranh', 'plan-ranh_do_an-ranh-fill']);
+      report.layers.push({ id: slug, n, ok: n > 0 || (level === 'qhct' && ranhN > 0) });
+      if (level === 'qhct') report.layers.push({ id: 'ranh_do_an', n: ranhN, ok: ranhN > 0 });
+      if (!(n > 0) && !(level === 'qhct' && ranhN > 0)) {
+        report.gaps.push({ layer: slug, note: '0 feature trong viewport' });
+      }
     } else {
       report.gaps.push({ layer: level, note: 'Chưa có nguồn MapLibre riêng cho cấp này' });
       report.layers.push({ id: level, ok: false, nyi: true });
@@ -672,12 +696,22 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
 
   if (axis === 'kientruc') {
+    // Leaflet E: ranh vàng ward + ghim toàn tỉnh (27 công trình).
+    const bound = await ensureQhc25Boundaries().catch((e) => ({ ok: false, n: 0, err: String(e) }));
     const a = await ensureArch().catch((e) => ({ ok: false, err: String(e) }));
     setLayerVis(LYR.arch, true);
     await waitIdle(1200);
     const n = countRendered([LYR.arch]);
-    report.layers.push({ id: LYR.arch, n: n || a.n || 0, ok: !!a.ok && ((n || a.n || 0) > 0) });
+    const boundN = countRendered(['overlay-admin-line']) || bound.n || 0;
+    report.layers.push({ id: 'kientruc-bound', n: boundN, ok: boundN > 0 });
+    report.layers.push({
+      id: LYR.arch,
+      n: n || a.n || 0,
+      total: a.n || 0,
+      ok: !!a.ok && ((n || a.n || 0) > 0)
+    });
     if (!a.ok || !(n > 0 || a.n > 0)) report.gaps.push({ layer: LYR.arch, err: a.err || 'empty' });
+    if (!(boundN > 0)) report.gaps.push({ layer: 'overlay-admin-line', note: 'thiếu ranh vàng E' });
     return report;
   }
 
@@ -730,7 +764,9 @@ export function countAxisFeatures(axis) {
     return { n: countRendered(layers), layers };
   }
   if (axis === 'kientruc') {
-    return { n: countRendered([LYR.arch]), layers: [LYR.arch] };
+    const layers = [LYR.arch, 'overlay-admin-line'].filter((id) => map.getLayer(id)
+      && map.getLayoutProperty(id, 'visibility') !== 'none');
+    return { n: countRendered(layers), layers };
   }
   if (axis === 'dautu') {
     const layers = [INFRA_LAYER.investFill, INFRA_LAYER.investLine, LYR.investPts]
@@ -752,7 +788,13 @@ export function countAxisFeatures(axis) {
     const slug = level === 'qhc10' ? 'qhc_10000' : level === 'qhct' ? 'qhct_500' : 'qhpk_2000';
     const layers = (map.getStyle()?.layers || [])
       .map((l) => l.id)
-      .filter((id) => id.includes(slug) && map.getLayoutProperty(id, 'visibility') !== 'none');
+      .filter((id) => {
+        if (map.getLayoutProperty(id, 'visibility') === 'none') return false;
+        if (id.includes(slug)) return true;
+        // QHCT tổng quan: ranh magenta + ward vàng cũng là đặc trưng.
+        if (level === 'qhct' && (id.startsWith('plan-ranh_do_an') || id === 'overlay-admin-line')) return true;
+        return false;
+      });
     return {
       n: countRendered(layers),
       layers,

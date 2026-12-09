@@ -224,6 +224,44 @@ async function checkCoreUi(page, ctx) {
     if (!(qhctList.n > 0) || qhctList.textLen < 20) {
       axisFails.push(`droplist:qhct-list-empty n=${qhctList.n} len=${qhctList.textLen}`);
     }
+    // Khung fitCity: so bounds MapLibre với CITY_BOUNDS (Leaflet centerOnCity) — lệch ≤ 5% chiều rộng.
+    const frame = await page.evaluate(() => {
+      window.__maplibreAxes?.fitCityFrameGl?.({ animate: false });
+      const b = window.__maplibreAxes?.getCityFrameBoundsGl?.();
+      const CITY = { west: 107.034, south: 15.995, east: 108.195, north: 16.743 };
+      if (!b) return { ok: false, why: 'no-bounds' };
+      const cityW = CITY.east - CITY.west;
+      // Viewport phải chứa CITY_BOUNDS; độ rộng thừa ≤ 5% chiều rộng thành phố là quá chặt (cắt mép).
+      const covers = b.west <= CITY.west + cityW * 0.02
+        && b.east >= CITY.east - cityW * 0.02
+        && b.south <= CITY.south + (CITY.north - CITY.south) * 0.02
+        && b.north >= CITY.north - (CITY.north - CITY.south) * 0.02;
+      const tight = b.widthDeg < cityW * 0.95;
+      return {
+        ok: covers && !tight,
+        covers,
+        tight,
+        widthDeg: b.widthDeg,
+        cityW,
+        zoom: b.zoom,
+        b
+      };
+    });
+    if (!frame.ok) {
+      axisFails.push(`droplist:fit-city-frame covers=${frame.covers} tight=${frame.tight} w=${frame.widthDeg?.toFixed?.(3)}`);
+    }
+    // QHCT ranh phải magenta (#d946ef), không cam bbox mặc định.
+    const ranhPaint = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      if (!map?.getPaintProperty) return { ok: false };
+      let color = '';
+      try { color = String(map.getPaintProperty('plan-ranh_do_an-ranh', 'line-color') || ''); } catch { /* */ }
+      const n = window.__maplibreAxes?.countAxisFeatures?.('quyhoach')?.n || 0;
+      return { ok: /d946ef|c084fc/i.test(color), color, n };
+    });
+    if (!ranhPaint.ok) {
+      axisFails.push(`droplist:qhct-ranh-not-magenta color=${ranhPaint.color}`);
+    }
   }
 
   // Toggle C: tắt CN → feats đặc trưng về 0 (không dùng QHPK).

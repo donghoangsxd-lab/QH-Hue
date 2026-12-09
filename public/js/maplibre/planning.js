@@ -29,6 +29,8 @@ let hideSuperseded = true;
 const planVisibility = new Map();
 /** ma_do_an / slug đồ án → visible (mặc định true) */
 const schemeVisibility = new Map();
+/** Lọc ranh theo cấp (qhct/qhpk/qhc) — giữ khi applyAllFilters. */
+let ranhCap = null;
 
 function sourceId(slug) {
   return `plan-${slug}`;
@@ -100,7 +102,11 @@ function baseFilter() {
 
 function applyFilter(map, layerId) {
   if (!map.getLayer(layerId)) return;
-  const f = baseFilter();
+  let f = baseFilter();
+  if (/plan-ranh_do_an-ranh/.test(layerId) && ranhCap) {
+    const capF = ['==', ['get', 'cap'], ranhCap];
+    f = f ? ['all', f, capF] : capF;
+  }
   map.setFilter(layerId, f);
 }
 
@@ -138,11 +144,64 @@ function setLayersVisibility(map, slug, visible) {
   for (const id of Object.values(ids)) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
   }
+  // Fill ranh (plan-ranh_do_an-ranh-fill) — không nằm trong layerIds().
+  const ranhFill = `${ids.ranh}-fill`;
+  if (map.getLayer(ranhFill)) map.setLayoutProperty(ranhFill, 'visibility', vis);
   const style = map.getStyle();
   for (const layer of style?.layers || []) {
     if (String(layer.id).startsWith(`plan-${slug}-pat-`) && map.getLayer(layer.id)) {
       map.setLayoutProperty(layer.id, 'visibility', vis);
     }
+  }
+}
+
+/**
+ * Style + lọc ranh đồ án theo cấp.
+ * QHCT: màu Leaflet projectLayer (`#c084fc` / `#d946ef` dash), lọc cap=qhct.
+ * cap null → cam mặc định, không lọc.
+ * @param {'qhct'|'qhpk'|'qhc'|null} cap
+ */
+export function applyRanhCapStyle(map, cap) {
+  if (!map) return;
+  ranhCap = cap || null;
+  const lineId = 'plan-ranh_do_an-ranh';
+  const fillId = 'plan-ranh_do_an-ranh-fill';
+  for (const id of [lineId, fillId]) applyFilter(map, id);
+  // projectLayer.js OUTLINE_FILL / palette QHCT + qhctLayer OUTLINE_STYLE
+  if (cap === 'qhct') {
+    if (map.getLayer(fillId)) {
+      try {
+        map.setPaintProperty(fillId, 'fill-color', '#c084fc');
+        map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+      } catch { /* */ }
+    }
+    if (map.getLayer(lineId)) {
+      try {
+        map.setPaintProperty(lineId, 'line-color', '#d946ef');
+        map.setPaintProperty(lineId, 'line-opacity', 1);
+        map.setPaintProperty(lineId, 'line-width', [
+          'interpolate', ['linear'], ['zoom'],
+          9, 1.6,
+          14, 2.4,
+          16, 3
+        ]);
+        map.setPaintProperty(lineId, 'line-dasharray', [2.2, 1.4]);
+      } catch { /* */ }
+    }
+    return;
+  }
+  if (map.getLayer(fillId)) {
+    try {
+      map.setPaintProperty(fillId, 'fill-color', '#f59e0b');
+      map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+    } catch { /* */ }
+  }
+  if (map.getLayer(lineId)) {
+    try {
+      map.setPaintProperty(lineId, 'line-color', '#f59e0b');
+      map.setPaintProperty(lineId, 'line-opacity', 0.95);
+      map.setPaintProperty(lineId, 'line-dasharray', [1, 0]);
+    } catch { /* */ }
   }
 }
 
@@ -295,6 +354,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const filter = baseFilter();
 
     if (plan.kind === 'boundary' || plan.level === 'ranh') {
+      // Nền mờ + viền — mặc định cam (QHPK); QHCT đổi magenta qua styleRanhForCap.
+      const fillId = `${ids.ranh}-fill`;
+      map.addLayer({
+        id: fillId,
+        type: 'fill',
+        source: sid,
+        'source-layer': sourceLayer,
+        minzoom: minz,
+        maxzoom: maxz,
+        paint: {
+          'fill-color': '#f59e0b',
+          'fill-opacity': 0.14
+        }
+      }, before);
       map.addLayer({
         id: ids.ranh,
         type: 'line',
@@ -306,13 +379,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           'line-color': '#f59e0b',
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            9, 1,
+            9, 1.4,
             14, 2.5,
             16, 3
           ],
-          'line-opacity': 0.9
+          'line-opacity': 0.95
         }
       }, before);
+      trackId(fillId);
       trackId(ids.ranh);
       return;
     }
@@ -478,6 +552,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
       setLayersVisibility(map, slug, !!visible);
       runSync();
+    },
+    styleRanhForCap(cap) {
+      applyRanhCapStyle(map, cap);
     },
     setHideSuperseded(hide) {
       hideSuperseded = !!hide;

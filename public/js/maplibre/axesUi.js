@@ -152,6 +152,11 @@ function applyLevelToGl(level) {
   }
   // Raster QHC pháp lý: NYI trên MapLibre (không thay bằng vector). qhc10 vẫn hiện lô qhc_10000.
   info.setPlanVisible?.('ranh_do_an', want != null);
+  const cap = level === 'qhct' ? 'qhct'
+    : level === 'qhpk' ? 'qhpk'
+      : level === 'qhc10' ? 'qhc'
+        : null;
+  try { info.styleRanhForCap?.(cap); } catch { /* */ }
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
   ensureQhc10RasterNyi(level === 'qhc10');
 }
@@ -304,18 +309,88 @@ async function loadInfraForGl() {
 
 /** Khớp CITY_BOUNDS Leaflet (mapEngine) — [west,south]→[east,north] cho MapLibre. */
 const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
+/** Cùng CITY_FRAME_SLACK / CITY_FRAME_MIN_PAD trong mapEngine.js. */
+const CITY_FRAME_SLACK = 0.16;
+const CITY_FRAME_MIN_PAD = 28;
 
-/** Fit khung toàn thành phố (Leaflet centerOnCity). */
+/** Đo panel trái / cột nút phải như Leaflet getLeftObstruction / getRightObstruction. */
+function glSidePad() {
+  const map = mapGl();
+  const host = map?.getContainer?.() || document.getElementById('map') || document.body;
+  const mr = host.getBoundingClientRect?.() || { left: 0, right: window.innerWidth, width: window.innerWidth, top: 0, bottom: window.innerHeight };
+  let left = 0;
+  let right = 0;
+  const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+  if (panel && !panel.hidden && !document.body.classList.contains('right-collapsed')) {
+    const pr = panel.getBoundingClientRect();
+    if (pr.width > 40 && pr.right > mr.left && pr.left < mr.left + mr.width * 0.55) {
+      left = Math.max(0, Math.round(pr.right - mr.left));
+    }
+  }
+  const tools = document.getElementById('rightTools') || document.querySelector('.right-tools, #toolColumn, #mapTools');
+  if (tools) {
+    const tr = tools.getBoundingClientRect();
+    if (tr.width > 24 && tr.left < mr.right && tr.right > mr.left + mr.width * 0.55) {
+      right = Math.max(0, Math.round(mr.right - tr.left));
+    }
+  }
+  if (!right) right = 56;
+  if (!left) left = 280;
+  return { left, right };
+}
+
+/** Padding pixel khớp Leaflet cityFramePadding (slack 16% + che panel). */
+export function cityFramePaddingGl() {
+  const map = mapGl();
+  const canvas = map?.getCanvas?.() || map?.getContainer?.();
+  const w = canvas?.clientWidth || window.innerWidth || 1440;
+  const h = canvas?.clientHeight || window.innerHeight || 900;
+  const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(w * CITY_FRAME_SLACK / 2));
+  const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
+  const side = glSidePad();
+  return {
+    top: y,
+    bottom: y,
+    left: x + side.left,
+    right: x + side.right
+  };
+}
+
+/** Fit khung toàn thành phố — cùng bounds + padding Leaflet centerOnCity. */
 export function fitCityFrameGl({ animate = false } = {}) {
   const map = mapGl();
-  if (!map?.fitBounds) return;
+  if (!map?.fitBounds) return null;
+  const padding = cityFramePaddingGl();
   try {
     map.fitBounds(CITY_BOUNDS_GL, {
-      padding: { top: 40, bottom: 48, left: 280, right: 56 },
+      padding,
       duration: animate ? 500 : 0,
       essential: true
     });
   } catch { /* */ }
+  return getCityFrameBoundsGl();
+}
+
+/** Bounds địa lý đang hiện (sau fit) — parity so với Leaflet ≤ 5% chiều rộng. */
+export function getCityFrameBoundsGl() {
+  const map = mapGl();
+  if (!map?.getBounds) return null;
+  try {
+    const b = map.getBounds();
+    const west = b.getWest();
+    const east = b.getEast();
+    const south = b.getSouth();
+    const north = b.getNorth();
+    return {
+      west, south, east, north,
+      widthDeg: east - west,
+      heightDeg: north - south,
+      zoom: map.getZoom?.() ?? null,
+      padding: cityFramePaddingGl()
+    };
+  } catch {
+    return null;
+  }
 }
 
 function zoomToSchemeBbox(slug) {
@@ -526,6 +601,8 @@ export async function bootAxesUi(bootCtx) {
     countAxisFeatures,
     paintMergedSchemeList,
     fitCityFrameGl,
+    getCityFrameBoundsGl,
+    cityFramePaddingGl,
     gaps: AXIS_DATA_GAPS,
     version: 11
   };
