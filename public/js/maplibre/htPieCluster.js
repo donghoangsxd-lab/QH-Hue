@@ -12,7 +12,7 @@
  */
 
 import { state, ICON_GROUP_KEYS, layerType, ntKindOf } from '../state.js';
-import { wardNameAt } from '../mapEngine.js';
+import { wardNameAt, outerWardLines } from '../mapEngine.js';
 import { browseState } from '../facetStore.js';
 import {
   BUFFER_COLORS,
@@ -38,6 +38,9 @@ const CITY_NAME = 'Thành phố Huế';
 export const PIE_SRC = 'infra-ht-pie';
 export const PIE_LAYER = 'infra-ht-pie';
 export const PIE_LAYER_LABEL = 'infra-ht-pie-label';
+export const CITY_OUTLINE_SRC = 'infra-ht-city-outline';
+export const CITY_OUTLINE_GLOW = 'infra-ht-city-outline-glow';
+export const CITY_OUTLINE_LINE = 'infra-ht-city-outline-line';
 
 const TYPE_ORDER = Object.keys(ICON_GROUP_KEYS);
 const PIXEL_RATIO = 2;
@@ -62,7 +65,7 @@ const CHK_TO_TYPES = {
   chk_c14: ['14-NOXH']
 };
 
-function activeTypes() {
+export function activeTypesFromChecks() {
   const types = new Set();
   for (const [chk, codes] of Object.entries(CHK_TO_TYPES)) {
     if (!document.getElementById(chk)?.checked) continue;
@@ -72,12 +75,75 @@ function activeTypes() {
 }
 
 /** mapEngine ntPointVisible. */
-function ntPointVisible(p) {
+export function ntPointVisible(p) {
   if (layerType(p) !== '11-NT' && p.type !== '11-NT') return true;
   const kind = p.ntKind || ntKindOf(p);
   const funeral = kind === 'funeral' || kind === 'crematorium';
   const box = document.getElementById(funeral ? 'chk_nt_funeral' : 'chk_nt_grave');
   return !box || box.checked;
+}
+
+/**
+ * Đếm pie giống Leaflet createRenderer: chỉ wardNameAt (không Ten_XaPhuong),
+ * chỉ nhóm checkbox đang bật + ntPointVisible.
+ * @returns {{ total: number, byType: Record<string, number>, byWard: Record<string, { total: number, byType: Record<string, number> }} }
+ */
+export function computePieCensus(list, active = activeTypesFromChecks()) {
+  const byWard = new Map();
+  const byType = {};
+  let total = 0;
+  for (const p of list || []) {
+    const type = layerType(p) || p.type || '';
+    if (!active.has(type) || !ntPointVisible(p)) continue;
+    const lat = +p.lat || +p.Latitude;
+    const lng = +p.lng || +p.Longitude;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // Khớp Leaflet: chỉ hình học ranh — không dùng p.ward / Ten_XaPhuong (lệch tên → mất điểm ở pie phường).
+    const name = wardNameAt(lat, lng);
+    if (!name) continue;
+    const counts = byWard.get(name) || {};
+    counts[type] = (counts[type] || 0) + 1;
+    byWard.set(name, counts);
+    byType[type] = (byType[type] || 0) + 1;
+    total += 1;
+  }
+  const byWardOut = {};
+  for (const [name, counts] of byWard) {
+    byWardOut[name] = {
+      total: Object.values(counts).reduce((s, n) => s + n, 0),
+      byType: { ...counts }
+    };
+  }
+  return { total, byType, byWard: byWardOut };
+}
+
+/** Tâm pie TP = cityShapeOf Leaflet (trọng tâm diện tích phường; lệch CITY_CENTER cố định). */
+function cityPieAnchor() {
+  const wards = state.wardLabelsList || [];
+  const turf = typeof window !== 'undefined' ? window.turf : null;
+  let sx = 0;
+  let sy = 0;
+  let sa = 0;
+  if (turf?.area && turf?.centroid) {
+    for (const w of wards) {
+      if (!w.geometry) continue;
+      try {
+        const area = turf.area(w.geometry);
+        const [x, y] = turf.centroid(w.geometry).geometry.coordinates;
+        sx += x * area;
+        sy += y * area;
+        sa += area;
+      } catch { /* */ }
+    }
+  }
+  let center = sa ? { lat: sy / sa, lng: sx / sa } : { ...CITY_CENTER };
+  if (!wardNameAt(center.lat, center.lng)) {
+    const near = wards.filter((w) => w.lat != null && w.lng != null)
+      .sort((a, b) => ((a.lat - center.lat) ** 2 + (a.lng - center.lng) ** 2)
+        - ((b.lat - center.lat) ** 2 + (b.lng - center.lng) ** 2))[0];
+    if (near) center = { lat: +near.lat, lng: +near.lng };
+  }
+  return center;
 }
 
 function orderedCounts(counts) {
@@ -160,8 +226,76 @@ function beforeOf(map) {
   return map.getLayer(INFRA_BEFORE_DEFAULT) ? INFRA_BEFORE_DEFAULT : undefined;
 }
 
+function ensureCityOutline(map) {
+  if (!map.getSource(CITY_OUTLINE_SRC)) {
+    map.addSource(CITY_OUTLINE_SRC, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] }
+    });
+  }
+  if (!map.getLayer(CITY_OUTLINE_GLOW)) {
+    map.addLayer({
+      id: CITY_OUTLINE_GLOW,
+      type: 'line',
+      source: CITY_OUTLINE_SRC,
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#facc15',
+        'line-width': 11,
+        'line-opacity': 0.45,
+        'line-blur': 3
+      }
+    }, beforeOf(map));
+  }
+  if (!map.getLayer(CITY_OUTLINE_LINE)) {
+    map.addLayer({
+      id: CITY_OUTLINE_LINE,
+      type: 'line',
+      source: CITY_OUTLINE_SRC,
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 2.4,
+        'line-opacity': 1
+      }
+    }, beforeOf(map));
+  }
+}
+
+function setCityOutline(map, on) {
+  ensureCityOutline(map);
+  const host = map.getContainer?.() || document.getElementById('map');
+  host?.classList?.toggle('city-pie-mode', !!on);
+  if (!on) {
+    for (const id of [CITY_OUTLINE_GLOW, CITY_OUTLINE_LINE]) {
+      if (map.getLayer(id)) {
+        try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
+      }
+    }
+    return;
+  }
+  const lines = outerWardLines(state.wardLabelsList || []) || [];
+  const features = lines.map((ring) => ({
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'LineString',
+      // outerWardLines: [[lat,lng],...] → GeoJSON [lng,lat]
+      coordinates: (ring || []).map((p) => [p[1], p[0]])
+    }
+  })).filter((f) => f.geometry.coordinates.length >= 2);
+  try {
+    map.getSource(CITY_OUTLINE_SRC)?.setData({ type: 'FeatureCollection', features });
+  } catch { /* */ }
+  for (const id of [CITY_OUTLINE_GLOW, CITY_OUTLINE_LINE]) {
+    if (!map.getLayer(id)) continue;
+    try { map.setLayoutProperty(id, 'visibility', features.length ? 'visible' : 'none'); } catch { /* */ }
+  }
+}
+
 function ensurePieLayers(map) {
   ensurePieSource(map);
+  ensureCityOutline(map);
   if (!map.getLayer(PIE_LAYER)) {
     map.addLayer({
       id: PIE_LAYER,
@@ -185,10 +319,11 @@ function ensurePieLayers(map) {
       source: PIE_SRC,
       layout: {
         'text-field': ['get', 'label'],
+        // Leaflet .city-pie-icon .ward-pie-name: bottom calc(100% + 6px) → nhãn TRÊN pie, không đè.
         'text-size': ['case', ['==', ['get', 'city'], true], 16, 11],
         'text-font': ['Roboto Regular'],
         'text-anchor': 'bottom',
-        'text-offset': [0, -1.55],
+        'text-offset': ['case', ['==', ['get', 'city'], true], ['literal', [0, -2.9]], ['literal', [0, -1.55]]],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
         'text-optional': true,
@@ -339,6 +474,7 @@ export function initHtPieCluster(map) {
   let points = [];
   let pieKey = null;
   let mode = null;
+  let lastCensus = null;
   let destroyed = false;
   let refreshTimer = 0;
 
@@ -360,7 +496,9 @@ export function initHtPieCluster(map) {
       map.getSource(PIE_SRC)?.setData({ type: 'FeatureCollection', features: [] });
     } catch { /* */ }
     setPieVisible(map, false);
+    setCityOutline(map, false);
     pieKey = null;
+    lastCensus = null;
     document.getElementById('map')?.classList.remove('ward-pie-mode');
     document.body.classList.remove('ward-pie-mode');
   }
@@ -371,24 +509,14 @@ export function initHtPieCluster(map) {
   }
 
   function buildPies(list, active, cityPie) {
-    const byWard = new Map();
-    for (const p of list) {
-      if (!active.has(p.type) || !ntPointVisible(p)) continue;
-      const name = p.ward || wardNameAt(p.lat, p.lng);
-      if (!name) continue;
-      const counts = byWard.get(name) || {};
-      counts[p.type] = (counts[p.type] || 0) + 1;
-      byWard.set(name, counts);
-    }
+    const census = computePieCensus(list, active);
+    lastCensus = census;
     const features = [];
     if (cityPie) {
-      const cityCounts = {};
-      byWard.forEach((counts) => {
-        Object.entries(counts).forEach(([t, n]) => { cityCounts[t] = (cityCounts[t] || 0) + n; });
-      });
-      const ordered = orderedCounts(cityCounts);
-      const total = Object.values(ordered).reduce((s, n) => s + n, 0);
+      const ordered = orderedCounts(census.byType);
+      const total = census.total;
       if (!total) return [];
+      const anchor = cityPieAnchor();
       const icon = ensureImage(renderPieImage(ordered, total, CITY_PIE_PX, true));
       if (!icon) return [];
       features.push({
@@ -398,24 +526,21 @@ export function initHtPieCluster(map) {
           label: CITY_NAME.toUpperCase(),
           total,
           city: true,
-          lat: CITY_CENTER.lat,
-          lng: CITY_CENTER.lng
+          lat: anchor.lat,
+          lng: anchor.lng
         },
-        geometry: { type: 'Point', coordinates: [CITY_CENTER.lng, CITY_CENTER.lat] }
+        geometry: { type: 'Point', coordinates: [anchor.lng, anchor.lat] }
       });
       return features;
     }
-    const totals = new Map([...byWard].map(([name, counts]) => [
-      name,
-      Object.values(counts).reduce((s, n) => s + n, 0)
-    ]));
-    const maxTotal = Math.max(1, ...totals.values());
+    const wardEntries = Object.entries(census.byWard);
+    const maxTotal = Math.max(1, ...wardEntries.map(([, w]) => w.total));
     for (const ward of state.wardLabelsList || []) {
-      const counts = byWard.get(ward.name);
-      if (!counts || ward.lat == null || ward.lng == null) continue;
-      const total = totals.get(ward.name);
+      const row = census.byWard[ward.name];
+      if (!row || ward.lat == null || ward.lng == null) continue;
+      const total = row.total;
       const size = Math.round(PIE_MIN_PX + (PIE_MAX_PX - PIE_MIN_PX) * Math.sqrt(total / maxTotal));
-      const ordered = orderedCounts(counts);
+      const ordered = orderedCounts(row.byType);
       const icon = ensureImage(renderPieImage(ordered, total, size, false));
       if (!icon) continue;
       features.push({
@@ -444,7 +569,7 @@ export function initHtPieCluster(map) {
     if (!points.length && (state.rawDataList || []).length) {
       points = normalizePoints(state.rawDataList);
     }
-    const active = activeTypes();
+    const active = activeTypesFromChecks();
     const list = pointPool();
     const wantPie = shouldPie(map, list, active);
 
@@ -453,6 +578,7 @@ export function initHtPieCluster(map) {
       mode = 'icon';
       setHtIconVisible(map, active.size > 0);
       setPieVisible(map, false);
+      setCityOutline(map, false);
       return;
     }
 
@@ -468,6 +594,7 @@ export function initHtPieCluster(map) {
     if (key === pieKey && mode === 'pie') {
       setHtIconVisible(map, false);
       setPieVisible(map, true);
+      setCityOutline(map, cityPie);
       return;
     }
 
@@ -483,6 +610,7 @@ export function initHtPieCluster(map) {
     mode = 'pie';
     setHtIconVisible(map, false);
     setPieVisible(map, true);
+    setCityOutline(map, cityPie);
     document.getElementById('map')?.classList.add('ward-pie-mode');
     document.body.classList.add('ward-pie-mode');
     try {
@@ -536,6 +664,8 @@ export function initHtPieCluster(map) {
       scheduleRefresh();
     },
     getMode: () => mode,
+    getCensus: () => lastCensus,
+    computeCensus: () => computePieCensus(pointPool(), activeTypesFromChecks()),
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -547,7 +677,10 @@ export function initHtPieCluster(map) {
       try {
         if (map.getLayer(PIE_LAYER_LABEL)) map.removeLayer(PIE_LAYER_LABEL);
         if (map.getLayer(PIE_LAYER)) map.removeLayer(PIE_LAYER);
+        if (map.getLayer(CITY_OUTLINE_LINE)) map.removeLayer(CITY_OUTLINE_LINE);
+        if (map.getLayer(CITY_OUTLINE_GLOW)) map.removeLayer(CITY_OUTLINE_GLOW);
         if (map.getSource(PIE_SRC)) map.removeSource(PIE_SRC);
+        if (map.getSource(CITY_OUTLINE_SRC)) map.removeSource(CITY_OUTLINE_SRC);
       } catch { /* */ }
       for (const id of imageCache.keys()) {
         try { if (map.hasImage(id)) map.removeImage(id); } catch { /* */ }

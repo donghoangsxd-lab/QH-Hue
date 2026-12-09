@@ -838,6 +838,11 @@ function setAllCn(on) {
 function setHtVisible(on) {
   const api = infraApi();
   const map = mapGl();
+  // Đang pie cụm D → giữ ẩn icon; syncAxisLayers từng ép visible đè lên htPieCluster.
+  if (on && window.__maplibreHtPie?.getMode?.() === 'pie') {
+    try { window.__maplibreHtPie.refresh?.(); } catch { /* */ }
+    return;
+  }
   if (api) {
     api.setLayerVisible?.(INFRA_LAYER.htCircle, on);
     api.setLayerVisible?.(INFRA_LAYER.htPending, on);
