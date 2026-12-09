@@ -211,7 +211,7 @@ function featureId(feat) {
 function buildShareUrl(center, token, project) {
   try {
     const u = new URL(window.location.href);
-    u.searchParams.set('engine', 'maplibre');
+    // Không gắn cứng ?engine=maplibre — mặc định đã là MapLibre; giữ ?engine=leaflet nếu URL đang có.
     u.searchParams.set('ll', `${center.lat.toFixed(6)},${center.lng.toFixed(6)},17`);
     if (token) u.searchParams.set('lot', token);
     if (project) u.searchParams.set('project', project);

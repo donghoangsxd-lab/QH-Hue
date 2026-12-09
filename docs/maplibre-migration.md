@@ -308,7 +308,7 @@ Mọi ghi GCS của artifact precompute = cổng duyệt owner.
 | Bước | Mục tiêu | Output | Acceptance | Cổng duyệt |
 |------|----------|--------|------------|------------|
 | **12** | Chạy song song hai engine; CI so tính năng; thử máy cấu hình thấp | Báo cáo parity | Checklist mục 3 xanh trên cả hai đường | **GATE: owner xác nhận đủ tính năng** |
-| **13** | MapLibre mặc định; giữ `?engine=leaflet`; tự về Leaflet khi không có WebGL (hoặc mất context lúc boot); ẩn thanh wiring trừ `?debug=1` | `mapEngineFlag.js` + `app.js` / `maplibre/boot.js` + ui-spec | `engine-flag`, `webgl-fallback` (`scripts/test-engine-flag.mjs`) | Chờ GATE bước 12 |
+| **13** | MapLibre mặc định; giữ `?engine=leaflet`; tự về Leaflet khi không có WebGL (hoặc mất context lúc boot); ẩn thanh wiring trừ `?debug=1` | `mapEngineFlag.js` + `app.js` / `maplibre/boot.js` + ui-spec | `engine-flag`, `webgl-fallback` (`scripts/test-engine-flag.mjs`) | Owner duyệt GATE 12 (9/12 17:40) |
 | **14** | Dọn dẹp: gỡ Leaflet, code vẽ thủ công, PMTiles rời, lời gọi GEE/Overpass/OSRM lúc chạy; cập nhật `modules.mdc`, `AGENTS.md`, `ui-spec` | Diff gỡ phụ thuộc | Bundle giảm; CI xanh chỉ MapLibre (+ fallback) | — |
 
 ### Song song & cổng
