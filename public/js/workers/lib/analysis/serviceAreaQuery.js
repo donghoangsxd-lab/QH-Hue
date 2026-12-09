@@ -38,7 +38,8 @@ export async function queryServiceArea(store, query = {}) {
   const padM = query.padM ?? 40;
 
   if (query.facilityId) {
-    const loaded = await store.loadServiceAreas(signal);
+    // Index + 1 shard khi có serviceAreasIndex; không thì monolith analysis/*
+    const loaded = await store.loadServiceAreasForFacility(query.facilityId, signal);
     if (!loaded.ok) return loaded.status === STATUS.NOT_AVAILABLE
       ? notAvailable(loaded.reason || 'service_areas_missing')
       : loaded;
@@ -47,11 +48,14 @@ export async function queryServiceArea(store, query = {}) {
     const { item, geometry } = found;
     if (!geometry) return notAvailable(`facility_polygon_missing:${query.facilityId}`);
     const areaM2 = polygonAreaM2(geometry);
-    const radiusM = item.radiusM || query.radiusM || 0;
+    const radiusM = item.radiusM || query.radiusM || loaded.facilityMeta?.radiusM || 0;
     return {
       ok: true,
       status: STATUS.OK,
       source: 'artifact',
+      artifactMode: loaded.mode || 'monolith',
+      indexKey: loaded.indexKey || null,
+      shardKey: loaded.shardKey || null,
       polygonMethod: loaded.data.polygonMethod || 'grid_buffer_edge_trace',
       facility: {
         id: item.id,
@@ -76,7 +80,11 @@ export async function queryServiceArea(store, query = {}) {
       radiusM,
       reachedNodes: item.reachedNodes ?? null,
       reachedEdges: item.reachedEdges ?? null,
-      note: 'Polygon buffer cạnh precompute (STEP 4). Khác OSRM 16-ray driving.'
+      bytesIndex: loaded.bytesIndex ?? null,
+      bytesShard: loaded.bytesShard ?? null,
+      note: loaded.mode === 'shard'
+        ? 'Polygon từ index + 1 shard (pack-browser). Khác OSRM 16-ray driving.'
+        : 'Polygon buffer cạnh precompute (STEP 4 monolith). Khác OSRM 16-ray driving.'
     };
   }
 

@@ -1,8 +1,18 @@
 /**
  * Nạp artifact phân tích từ data-manifest.json (no-cache) + URL versioned immutable.
  * Bộ nhớ + Cache Storage; abort; ngân sách byte. Không gọi GEE/Overpass/OSRM.
+ *
+ * service-areas: ưu tiên index + 1 shard theo facilityId; thiếu khóa precompute → monolith.
+ * road-graph: ưu tiên .bin (precompute rồi analysis); JSON chỉ khi không có .bin (gói cũ).
  */
-import { ARTIFACT_KEYS, DEFAULT_BYTE_BUDGET, STATUS, notAvailable } from './keys.js';
+import {
+  ARTIFACT_KEYS,
+  DEFAULT_BYTE_BUDGET,
+  PRECOMPUTE_PREFIX,
+  STATUS,
+  notAvailable,
+  serviceAreaShardKey
+} from './keys.js';
 import { decodeRoadGraphBin, decodeRoadGraphJson } from './decodeGraph.js';
 
 const CACHE_NAME = 'qh-hue-analysis-artifacts-v1';
@@ -29,7 +39,7 @@ export class ArtifactStore {
    * @param {string} [opts.manifestUrl]
    * @param {number} [opts.byteBudget]
    * @param {typeof fetch} [opts.fetch]
-   * @param {object} [opts.artifactUrls] — ghi đè URL tuyệt đối theo ARTIFACT_KEYS value
+   * @param {object} [opts.artifactUrls] — ghi đè URL tuyệt đối theo ARTIFACT_KEYS value / khóa versioned
    * @param {boolean} [opts.useCacheStorage]
    * @param {string} [opts.dataBase] — gốc phục vụ /data/ (mặc định relative)
    */
@@ -59,6 +69,62 @@ export class ArtifactStore {
     return this.manifest;
   }
 
+  /** Mọi khóa trong files ∪ urls ∪ artifactUrls. */
+  _allManifestKeys() {
+    const out = new Set();
+    if (this.artifactUrls) {
+      for (const k of Object.keys(this.artifactUrls)) out.add(k);
+    }
+    if (!this.manifest) return out;
+    const files = this.manifest.files || this.manifest;
+    if (files && typeof files === 'object') {
+      for (const k of Object.keys(files)) out.add(k);
+    }
+    if (this.manifest.urls && typeof this.manifest.urls === 'object') {
+      for (const k of Object.keys(this.manifest.urls)) out.add(k);
+    }
+    return out;
+  }
+
+  /** Tìm khóa khớp predicate (hash-in-name pack-browser). */
+  findManifestKey(predicate) {
+    for (const k of this._allManifestKeys()) {
+      if (predicate(k)) return k;
+    }
+    return null;
+  }
+
+  /**
+   * Khóa index service-areas: alias ổn định hoặc `…/service-areas-index.<hash12>.json`.
+   * @returns {string|null}
+   */
+  resolveServiceAreasIndexKey() {
+    const alias = ARTIFACT_KEYS.serviceAreasIndex;
+    if (this.hasKey(alias)) return alias;
+    return this.findManifestKey((k) =>
+      /^maplibre\/precompute\/service-areas-index(\.[0-9a-f]{12})?\.json$/i.test(k)
+    );
+  }
+
+  /**
+   * Khóa road-graph.bin: precompute versioned → analysis cũ.
+   * @returns {string|null}
+   */
+  resolveRoadGraphBinKey() {
+    const preAlias = ARTIFACT_KEYS.roadGraphBinPrecompute;
+    if (this.hasKey(preAlias)) return preAlias;
+    const preVersioned = this.findManifestKey((k) =>
+      /^maplibre\/precompute\/road-graph(\.[0-9a-f]{12})?\.bin$/i.test(k)
+    );
+    if (preVersioned) return preVersioned;
+    if (this.hasKey(ARTIFACT_KEYS.roadGraphBin)) return ARTIFACT_KEYS.roadGraphBin;
+    return null;
+  }
+
+  hasPrecomputeServiceAreas() {
+    return !!this.resolveServiceAreasIndexKey();
+  }
+
   /** Resolve URL versioned cho khóa artifact. */
   resolveUrl(key) {
     if (this.artifactUrls && this.artifactUrls[key]) return this.artifactUrls[key];
@@ -85,6 +151,7 @@ export class ArtifactStore {
   }
 
   hasKey(key) {
+    if (!key) return false;
     if (this.artifactUrls && this.artifactUrls[key]) return true;
     if (!this.manifest) return false;
     const files = this.manifest.files || this.manifest;
@@ -143,7 +210,7 @@ export class ArtifactStore {
   }
 
   /**
-   * @param {string} key — ARTIFACT_KEYS.*
+   * @param {string} key — ARTIFACT_KEYS.* hoặc khóa versioned
    * @param {object} [opts]
    * @param {AbortSignal} [opts.signal]
    * @param {'json'|'arrayBuffer'|'text'} [opts.as]
@@ -152,7 +219,7 @@ export class ArtifactStore {
     const as = opts.as || 'json';
     const signal = opts.signal;
     const cached = this.getCached(key);
-    if (cached != null) return { ok: true, status: STATUS.OK, data: cached, from: 'memory' };
+    if (cached != null) return { ok: true, status: STATUS.OK, data: cached, from: 'memory', bytes: this.mem.get(key)?.bytes || 0 };
 
     if (this._inflight.has(key)) return this._inflight.get(key);
 
@@ -209,8 +276,91 @@ export class ArtifactStore {
     return job;
   }
 
+  async loadServiceAreasIndex(signal) {
+    await this.ensureManifest(signal);
+    const key = this.resolveServiceAreasIndexKey();
+    if (!key) return notAvailable('service_areas_index_missing');
+    const loaded = await this.load(key, { signal, as: 'json' });
+    if (loaded.ok) loaded.indexKey = key;
+    return loaded;
+  }
+
+  /**
+   * Nạp đúng một shard theo tên file trong index.byId (cache bộ nhớ theo khóa shard).
+   * @param {string} fileName — ví dụ service-areas.1-CV.0.<hash>.json
+   */
+  async loadServiceAreaShard(fileName, signal) {
+    const key = serviceAreaShardKey(fileName);
+    if (!key) return notAvailable('service_area_shard_name_empty');
+    await this.ensureManifest(signal);
+    if (!this.hasKey(key)) {
+      // artifactUrls có thể gắn theo basename
+      const base = String(fileName).replace(/^.*\//, '');
+      if (this.artifactUrls && this.artifactUrls[base]) {
+        this.artifactUrls[key] = this.artifactUrls[base];
+      } else if (!this.hasKey(key)) {
+        return notAvailable(`missing_manifest_key:${key}`);
+      }
+    }
+    const loaded = await this.load(key, { signal, as: 'json' });
+    if (loaded.ok) loaded.shardKey = key;
+    return loaded;
+  }
+
+  /**
+   * facilityId → index.byId → một shard (không nạp monolith).
+   * Thiếu index → fallback monolith analysis/service-areas.json.
+   * @returns {{ ok, data, mode: 'shard'|'monolith', indexKey?, shardKey?, bytes?, from? }}
+   */
+  async loadServiceAreasForFacility(facilityId, signal) {
+    await this.ensureManifest(signal);
+    const indexKey = this.resolveServiceAreasIndexKey();
+    if (indexKey) {
+      const indexLoad = await this.load(indexKey, { signal, as: 'json' });
+      if (!indexLoad.ok) return indexLoad;
+      const id = String(facilityId);
+      const meta = indexLoad.data?.byId?.[id];
+      if (!meta?.file) {
+        return notAvailable(`facility_not_in_index:${id}`);
+      }
+      const shardLoad = await this.loadServiceAreaShard(meta.file, signal);
+      if (!shardLoad.ok) return shardLoad;
+      return {
+        ok: true,
+        status: STATUS.OK,
+        data: shardLoad.data,
+        mode: 'shard',
+        indexKey,
+        shardKey: shardLoad.shardKey || serviceAreaShardKey(meta.file),
+        facilityMeta: meta,
+        bytes: (indexLoad.from === 'memory' ? 0 : (indexLoad.bytes || 0))
+          + (shardLoad.from === 'memory' ? 0 : (shardLoad.bytes || 0)),
+        bytesIndex: indexLoad.bytes || 0,
+        bytesShard: shardLoad.bytes || 0,
+        fromIndex: indexLoad.from,
+        fromShard: shardLoad.from,
+        from: shardLoad.from
+      };
+    }
+    // Fallback gói cũ (production chưa upload precompute)
+    return this.loadServiceAreasMonolith(signal);
+  }
+
+  async loadServiceAreasMonolith(signal) {
+    const loaded = await this.load(ARTIFACT_KEYS.serviceAreas, { signal, as: 'json' });
+    if (loaded.ok) {
+      loaded.mode = 'monolith';
+    }
+    return loaded;
+  }
+
+  /** @deprecated Dùng loadServiceAreasForFacility khi có facilityId. Monolith / index thô. */
   async loadServiceAreas(signal) {
-    return this.load(ARTIFACT_KEYS.serviceAreas, { signal, as: 'json' });
+    await this.ensureManifest(signal);
+    if (this.hasPrecomputeServiceAreas()) {
+      return this.loadServiceAreasIndex(signal);
+    }
+    return this.loadServiceAreasMonolith(signal);
   }
 
   async loadCoverageGrid(signal) {
@@ -225,7 +375,10 @@ export class ArtifactStore {
     return this.load(ARTIFACT_KEYS.wardStats, { signal, as: 'json' });
   }
 
-  /** Ưu tiên .bin; fallback .json. Trả graph đã normalize. */
+  /**
+   * Ưu tiên road-graph.bin (precompute rồi analysis).
+   * JSON chỉ khi không có .bin nào (manifest gói cũ) — không dùng JSON nếu đã có precompute bin.
+   */
   async loadRoadGraph(signal) {
     const memKey = ARTIFACT_KEYS.roadGraphBin;
     const hit = this.getCached(memKey);
@@ -234,13 +387,28 @@ export class ArtifactStore {
     }
 
     await this.ensureManifest(signal);
-    if (this.hasKey(ARTIFACT_KEYS.roadGraphBin) || (this.artifactUrls && this.artifactUrls[ARTIFACT_KEYS.roadGraphBin])) {
-      const bin = await this.load(ARTIFACT_KEYS.roadGraphBin, { signal, as: 'arrayBuffer' });
+    const binKey = this.resolveRoadGraphBinKey();
+    if (binKey) {
+      const bin = await this.load(binKey, { signal, as: 'arrayBuffer' });
       if (bin.ok) {
         try {
           const graph = decodeRoadGraphBin(bin.data);
+          // Chuẩn hóa cache dưới roadGraphBin để lần sau hit memory
+          const prev = this.mem.get(binKey);
+          if (prev) {
+            this.bytesUsed -= prev.bytes || 0;
+            this.mem.delete(binKey);
+          }
           this.mem.set(memKey, { parsed: graph, bytes: bin.bytes || 0, at: Date.now() });
-          return { ok: true, status: STATUS.OK, data: graph, from: bin.from, bytes: bin.bytes };
+          this.bytesUsed += bin.bytes || 0;
+          return {
+            ok: true,
+            status: STATUS.OK,
+            data: graph,
+            from: bin.from,
+            bytes: bin.bytes,
+            graphKey: binKey
+          };
         } catch (err) {
           return { ok: false, status: STATUS.ERROR, reason: String(err.message || err) };
         }
@@ -248,13 +416,14 @@ export class ArtifactStore {
       if (bin.status !== STATUS.NOT_AVAILABLE) return bin;
     }
 
-    if (this.hasKey(ARTIFACT_KEYS.roadGraphJson) || (this.artifactUrls && this.artifactUrls[ARTIFACT_KEYS.roadGraphJson])) {
+    // Fallback JSON chỉ khi chưa có khóa .bin (manifest cũ)
+    if (this.hasKey(ARTIFACT_KEYS.roadGraphJson)) {
       const js = await this.load(ARTIFACT_KEYS.roadGraphJson, { signal, as: 'json' });
       if (!js.ok) return js;
       try {
         const graph = decodeRoadGraphJson(js.data);
         this.mem.set(memKey, { parsed: graph, bytes: js.bytes || 0, at: Date.now() });
-        return { ok: true, status: STATUS.OK, data: graph, from: js.from, bytes: js.bytes };
+        return { ok: true, status: STATUS.OK, data: graph, from: js.from, bytes: js.bytes, graphKey: ARTIFACT_KEYS.roadGraphJson };
       } catch (err) {
         return { ok: false, status: STATUS.ERROR, reason: String(err.message || err) };
       }
@@ -273,4 +442,4 @@ export class ArtifactStore {
   }
 }
 
-export { ARTIFACT_KEYS, CACHE_NAME };
+export { ARTIFACT_KEYS, CACHE_NAME, PRECOMPUTE_PREFIX, serviceAreaShardKey };

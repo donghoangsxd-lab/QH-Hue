@@ -63,19 +63,19 @@ Monolith `service-areas.json` (~87 MB) và `road-graph.json` (~33 MB) **không**
 
 Egress GCS free ~100 GB/tháng: với ~2 MB/lượt vùng phục vụ → cỡ **50 000** lượt; với graph ~4–7 MB/lượt đẳng thời điểm click → cỡ **14 000–25 000** lượt (sau cache CDN/browser còn cao hơn).
 
-### Đề xuất đổi client (`analysis.js`) — không sửa trong PR này
+### Client (`public/js/workers/lib/analysis/*`) — đã nối
 
-Khóa hiện tại: `maplibre/analysis/service-areas.json`, `road-graph.bin` (+ json fallback).
+Chi tiết API: `docs/maplibre-analysis-client.md`.
 
-Đề xuất:
+1. `ARTIFACT_KEYS.serviceAreasIndex` → tìm `maplibre/precompute/service-areas-index.<hash>.json`
+2. Shard → `maplibre/precompute/service-areas.<code>[.<n>].<hash>.json` (shape `items` + `byType`)
+3. `facilityId`: index → `byId[id].file` → **một** shard (cache bộ nhớ)
+4. `isochrone` / router: chỉ `road-graph.bin` (precompute ưu tiên); JSON chỉ khi không có `.bin`
+5. Thiếu khóa precompute → fallback monolith `maplibre/analysis/*`
+6. Muốn đẳng thời điểm click < 2 MB: tách graph theo ô — chưa bắt buộc (brotli ~4,2 MB)
 
-1. `serviceAreasIndex` → `maplibre/precompute/service-areas-index.<hash>.json`
-2. Shard → `maplibre/precompute/service-areas.<code>[.<n>].<hash>.json` (cùng shape `items` + `byType` để `findFacility` giữ nguyên)
-3. `facilityId`: nạp index → `byId[id].file` → **một** shard (không nạp 87 MB)
-4. `isochrone(lat,lng)`: chỉ `road-graph.bin`; **bỏ** `road-graph.json` trên CDN
-5. Muốn đẳng thời điểm click **&lt; 2 MB**: tách graph theo ô (tile bbox) — Worker chỉ GET ô quanh điểm; brotli hiện **4,2 MB &lt; 8 MB** nên chưa bắt buộc theo ngưỡng bước 4
+**PMTiles:** chưa dựng. Tách loại+shard giữ JSON khớp loader.
 
-**PMTiles:** chưa dựng (không tippecanoe trên máy đóng gói). Tách loại+shard giữ JSON khớp loader hiện có. Chuyển PMTiles khi cần truy vấn không gian nhiều feature/lượt (đổi loader → `pmtiles` + thuộc tính tối thiểu `id` / `type` / `radiusM`).
 
 ## Kết quả full Huế (build thô, 2026-12-08)
 
