@@ -209,6 +209,12 @@ export async function tryBootMapLibre() {
     }))]
     : resolved.plans;
 
+  // MapLibre: mặc định nền hoa văn trong suốt (slider 0) — set trước khi gắn lớp.
+  try {
+    const { setLotOpacity } = await import('../tt16Symbols.js');
+    setLotOpacity(0);
+  } catch { /* */ }
+
   // deferSync + chỉ QHPK lúc load: màu loai_dat expr; ít Range hơn; sync pattern sau đo.
   const paintInfo = addPlanningLayers(map, plans, {
     deferSync: true,

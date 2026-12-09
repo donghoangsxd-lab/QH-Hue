@@ -1,17 +1,12 @@
 {
-  "generatedAt": "2026-12-09T09:47:00.969Z",
-  "base": "http://127.0.0.1:8793",
+  "generatedAt": "2026-12-09T10:04:22.982Z",
+  "base": "http://127.0.0.1:8792",
   "viewport": {
     "width": 1280,
     "height": 800
   },
-  "zoomLeaflet": 17,
   "zoomMaplibre": 16,
-  "zoom": 16,
-  "opacity": "100% (#lotOpacity=100; MapLibre white-pattern opacity=1; Leaflet .qhpk-tile-fill opacity=1)",
-  "buildings": "hidden",
-  "droplist": "closed + right-collapsed",
-  "note": "pair-*: trái Leaflet z17, phải MapLibre z16 (Leaflet−1); cùng lat/lng; crop theo #map từng engine",
+  "note": "pair-*-slider0-vs-100: trái MapLibre slider 0 (nền trong suốt), phải slider 100 (nền trắng)",
   "spots": [
     {
       "id": "dat-hon-hop",
@@ -46,102 +41,112 @@
     {
       "id": "dat-hon-hop",
       "key": "O-HH",
-      "llMaplibre": [
+      "ll": [
         16.467797635623626,
         107.59296029806137,
         16
       ],
-      "llLeaflet": [
-        16.467797635623626,
-        107.59296029806137,
-        17
-      ],
-      "viewMaplibre": {
-        "lat": 16.467797635623626,
-        "lng": 107.59296029806137,
-        "z": 16
-      },
-      "viewLeaflet": {
-        "lat": 16.467797635623622,
-        "lng": 107.5929629802704,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
       "id": "dat-o",
       "key": "O-NO",
-      "llMaplibre": [
+      "ll": [
         16.461962551385838,
         107.5890040397644,
         16
       ],
-      "llLeaflet": [
-        16.461962551385838,
-        107.5890040397644,
-        17
-      ],
-      "viewMaplibre": {
-        "lat": 16.461962551385838,
-        "lng": 107.5890040397644,
-        "z": 16
-      },
-      "viewLeaflet": {
-        "lat": 16.46196383751588,
-        "lng": 107.58900403976442,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
       "id": "cay-xanh",
       "key": "1-CV",
-      "llMaplibre": [
+      "ll": [
         16.463500000000494,
         107.58530000000098,
         16
       ],
-      "llLeaflet": [
-        16.463500000000494,
-        107.58530000000098,
-        17
-      ],
-      "viewMaplibre": {
-        "lat": 16.463500000000494,
-        "lng": 107.58530000000098,
-        "z": 16
-      },
-      "viewLeaflet": {
-        "lat": 16.4634968984675,
-        "lng": 107.58530259132387,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
       "id": "dat-cong-cong",
       "key": "CQ",
-      "llMaplibre": [
+      "ll": [
         16.46223468704811,
         107.58550000000139,
         16
       ],
-      "llLeaflet": [
-        16.46223468704811,
-        107.58550000000139,
-        17
-      ],
-      "viewMaplibre": {
-        "lat": 16.46223468704811,
-        "lng": 107.58550000000139,
-        "z": 16
-      },
-      "viewLeaflet": {
-        "lat": 16.462231352380485,
-        "lng": 107.58549571037294,
-        "z": 17
-      },
       "fromQuery": true
+    }
+  ],
+  "selfCheck": [
+    {
+      "id": "dat-hon-hop",
+      "key": "O-HH",
+      "slider0": {
+        "white": 7,
+        "n": 2304,
+        "ratio": 0.0030381944444444445
+      },
+      "slider100": {
+        "white": 985,
+        "n": 2304,
+        "ratio": 0.4275173611111111
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "dat-o",
+      "key": "O-NO",
+      "slider0": {
+        "white": 5,
+        "n": 2304,
+        "ratio": 0.002170138888888889
+      },
+      "slider100": {
+        "white": 484,
+        "n": 2304,
+        "ratio": 0.21006944444444445
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "cay-xanh",
+      "key": "1-CV",
+      "slider0": {
+        "white": 0,
+        "n": 2304,
+        "ratio": 0
+      },
+      "slider100": {
+        "white": 1170,
+        "n": 2304,
+        "ratio": 0.5078125
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "dat-cong-cong",
+      "key": "CQ",
+      "slider0": {
+        "white": 0,
+        "n": 2304,
+        "ratio": 0
+      },
+      "slider100": {
+        "white": 515,
+        "n": 2304,
+        "ratio": 0.22352430555555555
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
     }
   ]
 }

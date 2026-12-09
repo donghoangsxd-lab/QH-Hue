@@ -238,8 +238,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
-  // Nền trắng dưới pattern: theo slider (100% = 1) — khoảng giữa nét gần trắng;
-  // tô đặc / không pattern vẫn LOT_FILL_FULL × slider.
+  // Nền trắng dưới pattern: theo slider (mặc định 0 = trong suốt; 100% = trắng đặc).
+  // Lô trơn: LOT_FILL_FULL × slider. Nét pat giữ fill-opacity 1.
   const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);

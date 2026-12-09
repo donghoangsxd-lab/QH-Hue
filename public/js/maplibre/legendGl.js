@@ -3,11 +3,12 @@
 import {
   renderTt16Legend,
   setLotOpacity,
-  getLotOpacity,
-  LEGEND_SETS,
-  LOT_SLIDER_DEFAULT
+  LEGEND_SETS
 } from '../tt16Symbols.js';
 import { lotFillOpacity } from './symbology.js';
+
+/** MapLibre: mặc định 0 — lô hoa văn chỉ nét; kéo lên thì nền trắng đặc dần. */
+export const LOT_WHITE_SLIDER_DEFAULT = 0;
 
 let paintInfoRef = null;
 
@@ -17,7 +18,7 @@ export function setLegendPaintInfo(paintInfo) {
 
 function applyOpacityFromSlider() {
   const slider = document.getElementById('lotOpacity');
-  const ratio = slider ? Number(slider.value) / 100 : LOT_SLIDER_DEFAULT;
+  const ratio = slider ? Number(slider.value) / 100 : LOT_WHITE_SLIDER_DEFAULT;
   setLotOpacity(ratio);
   const op = lotFillOpacity();
   paintInfoRef?.setOpacity?.(op);
@@ -89,9 +90,12 @@ export function initLegendGl() {
   const out = document.getElementById('lotOpacityValue');
   if (slider) {
     const show = (v) => { if (out) out.textContent = `${v}%`; };
-    const pct = Math.round((typeof getLotOpacity === 'function' ? getLotOpacity() : LOT_SLIDER_DEFAULT) * 100);
+    // Mặc định MapLibre: 0% — nền hoa văn trong suốt; lô trơn vẫn LOT_FILL_FULL×slider.
+    setLotOpacity(LOT_WHITE_SLIDER_DEFAULT);
+    const pct = Math.round(LOT_WHITE_SLIDER_DEFAULT * 100);
     slider.value = String(pct);
     show(pct);
+    applyOpacityFromSlider();
     let raf = 0;
     slider.addEventListener('input', () => {
       show(Number(slider.value));
@@ -102,7 +106,7 @@ export function initLegendGl() {
       });
     });
     out?.addEventListener('click', () => {
-      slider.value = String(Math.round(LOT_SLIDER_DEFAULT * 100));
+      slider.value = String(Math.round(LOT_WHITE_SLIDER_DEFAULT * 100));
       show(slider.value);
       applyOpacityFromSlider();
     });

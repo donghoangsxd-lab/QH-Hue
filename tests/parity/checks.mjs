@@ -948,35 +948,52 @@ async function checkProtoTt16(page, ctx) {
       );
     }
 
-    // Opacity 100% + tắt nhà 3D — lấy mẫu pixel giữa nét: kỳ vọng gần trắng (≥235).
-    await page.evaluate(async () => {
-      const range = document.getElementById('lotOpacity');
-      if (range) {
-        range.value = '100';
-        range.dispatchEvent(new Event('input', { bubbles: true }));
-        range.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      try {
-        const mod = await import('./js/tt16Symbols.js');
-        mod.setLotOpacity?.(1);
-      } catch { /* */ }
-      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
-      await new Promise((r) => setTimeout(r, 80));
-      try { window.__maplibreProto?.paintInfo?.setOpacity?.(0.8); } catch { /* */ }
-      window.__maplibreProto?.paintInfo?.resync?.();
-    });
-    await page.waitForTimeout(900);
+    // Tắt nhà 3D; mẫu pixel giữa nét: slider 0 → gap trong suốt; slider 100 → gap trắng.
+    async function setLotSliderPct(pct) {
+      await page.evaluate(async (v) => {
+        const range = document.getElementById('lotOpacity');
+        if (range) {
+          range.value = String(v);
+          range.dispatchEvent(new Event('input', { bubbles: true }));
+          range.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        try {
+          const mod = await import('./js/tt16Symbols.js');
+          mod.setLotOpacity?.(v / 100);
+        } catch { /* */ }
+        try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+        await new Promise((r) => setTimeout(r, 80));
+        const solidOp = 0.8 * (v / 100);
+        try { window.__maplibreProto?.paintInfo?.setOpacity?.(solidOp); } catch { /* */ }
+        window.__maplibreProto?.paintInfo?.resync?.();
+      }, pct);
+      await page.waitForTimeout(700);
+    }
 
-    const gap = await page.evaluate(() => {
+    const findGap = async () => page.evaluate(() => {
       const map = window.__maplibreProto?.map;
       if (!map) return { ok: false };
       const patIds = (map.getStyle()?.layers || [])
         .map((l) => l.id)
         .filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
       if (!patIds.length) return { ok: false, why: 'no-pat' };
+      const whiteIds = (map.getStyle()?.layers || [])
+        .map((l) => l.id)
+        .filter((lid) => /-(white)$/.test(lid) && map.getLayer(lid));
+      let whitePatOp = null;
+      try {
+        if (whiteIds.length) {
+          const expr = map.getPaintProperty(whiteIds[0], 'fill-opacity');
+          // case [WHITE_WHEN_PATTERN, patOp, solidOp] → patOp là số tại index 2
+          if (Array.isArray(expr) && expr[0] === 'case' && typeof expr[2] === 'number') {
+            whitePatOp = expr[2];
+          } else if (typeof expr === 'number') {
+            whitePatOp = expr;
+          }
+        }
+      } catch { /* */ }
       const w = map.getContainer().clientWidth;
       const h = map.getContainer().clientHeight;
-      // Quét lưới tâm — tìm lô pattern có fill-opacity > 0
       let hit = null;
       for (let fy = 0.35; fy <= 0.65 && !hit; fy += 0.05) {
         for (let fx = 0.35; fx <= 0.65 && !hit; fx += 0.05) {
@@ -984,8 +1001,6 @@ async function checkProtoTt16(page, ctx) {
           let feats = [];
           try { feats = map.queryRenderedFeatures(pt, { layers: patIds }); } catch { feats = []; }
           for (const f of feats) {
-            const op = map.getPaintProperty(f.layer.id, 'fill-opacity');
-            // opacity expr — chỉ cần có feature trên lớp pat
             const sk = map.getFeatureState({
               source: f.source,
               sourceLayer: f.sourceLayer,
@@ -998,30 +1013,29 @@ async function checkProtoTt16(page, ctx) {
           }
         }
       }
-      if (!hit) return { ok: false, why: 'no-feat' };
+      if (!hit) return { ok: false, why: 'no-feat', whitePatOp };
       const canvas = map.getCanvas();
       const rect = canvas.getBoundingClientRect();
       return {
         ok: true,
         key: hit.key,
         cssX: rect.left + hit.x,
-        cssY: rect.top + hit.y
+        cssY: rect.top + hit.y,
+        whitePatOp
       };
     });
-    if (!gap.ok) {
-      return fail(id, `không lấy được điểm lô pattern để mẫu pixel (${gap.why || '?'})`);
-    }
-    const clipSize = 56;
-    const clip = {
-      x: Math.max(0, Math.floor(gap.cssX - clipSize / 2)),
-      y: Math.max(0, Math.floor(gap.cssY - clipSize / 2)),
-      width: clipSize,
-      height: clipSize
-    };
-    let whiteGaps = 0;
-    let sampled = 0;
-    let best = null;
-    try {
+
+    const sampleGapClip = async (gap) => {
+      const clipSize = 56;
+      const clip = {
+        x: Math.max(0, Math.floor(gap.cssX - clipSize / 2)),
+        y: Math.max(0, Math.floor(gap.cssY - clipSize / 2)),
+        width: clipSize,
+        height: clipSize
+      };
+      let whiteGaps = 0;
+      let sampled = 0;
+      let best = null;
       const buf = await page.screenshot({ type: 'png', clip });
       const { width, height, bpp, rows } = readPngPixels(buf);
       for (let y = 2; y < height - 2; y += 2) {
@@ -1038,13 +1052,55 @@ async function checkProtoTt16(page, ctx) {
           }
         }
       }
+      return { whiteGaps, sampled, best };
+    };
+
+    // Slider 0 (mặc định): nền trắng opacity 0 → gap trong suốt (không gần trắng).
+    await setLotSliderPct(0);
+    const gap0 = await findGap();
+    if (!gap0.ok) {
+      return fail(id, `không lấy được điểm lô pattern @slider0 (${gap0.why || '?'})`);
+    }
+    if (typeof gap0.whitePatOp === 'number' && gap0.whitePatOp > 0.05) {
+      return fail(id, `slider0: whitePatOp phải ~0, được ${gap0.whitePatOp}`);
+    }
+    let gapTrans;
+    try {
+      gapTrans = await sampleGapClip(gap0);
+    } catch (err) {
+      return fail(id, `đọc PNG mẫu gap trong suốt thất bại: ${err.message || err}`);
+    }
+    if (gapTrans.whiteGaps >= 3) {
+      return fail(
+        id,
+        `slider0: gap phải trong suốt (không gần trắng ≥${WHITE_GAP_MIN}): gaps=${gapTrans.whiteGaps}/${gapTrans.sampled} key=${gap0.key}`
+      );
+    }
+
+    // Slider 100: nền trắng đặc → gap gần trắng.
+    await setLotSliderPct(100);
+    const gap = await findGap();
+    if (!gap.ok) {
+      return fail(id, `không lấy được điểm lô pattern @slider100 (${gap.why || '?'})`);
+    }
+    if (typeof gap.whitePatOp === 'number' && gap.whitePatOp < 0.95) {
+      return fail(id, `slider100: whitePatOp phải ~1, được ${gap.whitePatOp}`);
+    }
+    let whiteGaps = 0;
+    let sampled = 0;
+    let best = null;
+    try {
+      const s = await sampleGapClip(gap);
+      whiteGaps = s.whiteGaps;
+      sampled = s.sampled;
+      best = s.best;
     } catch (err) {
       return fail(id, `đọc PNG mẫu nền trắng thất bại: ${err.message || err}`);
     }
     if (whiteGaps < 3) {
       return fail(
         id,
-        `nền giữa nét chưa gần trắng (≥${WHITE_GAP_MIN}): gaps=${whiteGaps}/${sampled} key=${gap.key}`
+        `slider100: nền giữa nét chưa gần trắng (≥${WHITE_GAP_MIN}): gaps=${whiteGaps}/${sampled} key=${gap.key}`
       );
     }
     const fiveLog = (diversity.five || [])
@@ -1052,7 +1108,7 @@ async function checkProtoTt16(page, ctx) {
       .join(', ');
     return pass(
       id,
-      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}; pats=${diversity.patterns} imgs=[${fiveLog}]`
+      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gap0=${gapTrans.whiteGaps}/${gapTrans.sampled}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}; pats=${diversity.patterns} imgs=[${fiveLog}]`
     );
   }
 
