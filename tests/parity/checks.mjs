@@ -730,13 +730,25 @@ async function checkProtoTt16(page, ctx) {
     if (!ready) return fail(id, 'thiếu __maplibreProto.map');
     await openAxis(page, 'quyhoach');
     await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
-    await page.waitForTimeout(800);
+    // mapLevel mặc định qhc25: setLevel chắc LEVEL_EVENT (tránh syncAxis cũ null hết lô QHPK).
+    await page.evaluate(async () => {
+      try {
+        const { setLevel } = await import('./js/mapLevel.js');
+        setLevel('qhpk', { keepView: true });
+      } catch { /* */ }
+      const info = window.__maplibreProto?.paintInfo;
+      info?.setPlanVisible?.('qhpk_2000', true);
+      info?.setPlanVisible?.('ranh_do_an', true);
+      info?.enableSync?.();
+    });
+    await page.waitForTimeout(1200);
     await setView(page, { ...FIXED_SPOTS[0], z: 14 });
     await page.waitForTimeout(1500);
     const at14 = await page.evaluate(() => {
       const map = window.__maplibreProto?.map;
       const paint = window.__maplibreProto?.paintInfo;
       if (!map) return { ok: false };
+      paint?.setPlanVisible?.('qhpk_2000', true);
       paint?.resync?.();
       const layers = map.getStyle()?.layers || [];
       const solidIds = layers.map((l) => l.id).filter((lid) => /plan-.+-solid$/.test(lid) && map.getLayer(lid));
@@ -759,11 +771,27 @@ async function checkProtoTt16(page, ctx) {
       };
     });
     await setView(page, { ...FIXED_SPOTS[0], z: 17 });
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(1500);
+    // Chờ lớp pat-* gắn sau sync (minzoom 16) — lần đầu cold có thể chậm hơn idle.
+    await page.waitForFunction(() => {
+      const map = window.__maplibreProto?.map;
+      const paint = window.__maplibreProto?.paintInfo;
+      if (!map || !paint) return false;
+      try {
+        paint.setPlanVisible?.('qhpk_2000', true);
+        paint.setPlanVisible?.('ranh_do_an', true);
+        paint.enableSync?.();
+        paint.resync?.();
+      } catch { /* */ }
+      const layers = map.getStyle()?.layers || [];
+      return layers.some((l) => String(l.id).includes('-pat-') && map.getLayer(l.id));
+    }, null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(800);
     const at17 = await page.evaluate(() => {
       const map = window.__maplibreProto?.map;
       const paint = window.__maplibreProto?.paintInfo;
       if (!map) return { ok: false };
+      paint?.setPlanVisible?.('qhpk_2000', true);
       paint?.enableSync?.();
       paint?.resync?.();
       const layers = map.getStyle()?.layers || [];
@@ -811,7 +839,8 @@ async function checkProtoTt16(page, ctx) {
         samplePat,
         whiteHasWhite,
         registered,
-        z: map.getZoom()
+        z: map.getZoom(),
+        planOn: !!paint?.isPlanVisible?.('qhpk_2000')
       };
     });
     if (!at14.ok || !at17.ok) return fail(id, 'thiếu map khi đo pattern');

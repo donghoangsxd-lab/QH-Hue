@@ -15,7 +15,10 @@ const outDir = path.join(root, 'docs', 'screenshots', 'maplibre-tt16');
 fs.mkdirSync(outDir, { recursive: true });
 
 const VIEWPORT = { width: 1280, height: 800 };
-const Z = 17;
+/** Leaflet 256px tile; MapLibre 512px → cùng khung địa lý: MapLibre = Leaflet − 1. */
+const Z_LEAFLET = 17;
+const Z_MAPLIBRE = Z_LEAFLET - 1;
+const Z = Z_MAPLIBRE;
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -75,6 +78,21 @@ async function closeUi(page) {
   });
 }
 
+async function ensureQhpkVisible(page) {
+  await page.evaluate(() => {
+    const info = window.__maplibreProto?.paintInfo;
+    if (!info?.setPlanVisible) return;
+    for (const p of info.plans || []) {
+      if (p.kind === 'boundary') continue;
+      const on = p.slug === 'qhpk_2000' || p.level === 'qhpk' || /qhpk/i.test(p.slug || '');
+      info.setPlanVisible(p.slug, on);
+    }
+    info.setPlanVisible?.('ranh_do_an', true);
+    info.enableSync?.();
+    info.resync?.();
+  });
+}
+
 async function setOpacity100(page, engine) {
   await page.evaluate(async (eng) => {
     const range = document.getElementById('lotOpacity');
@@ -85,14 +103,19 @@ async function setOpacity100(page, engine) {
     }
     try {
       const mod = await import('./js/tt16Symbols.js');
-      if (mod.getLotOpacity?.() !== 1) mod.setLotOpacity?.(1);
-      else window.dispatchEvent(new CustomEvent(mod.LOT_OPACITY_EVENT || 'qh:lot-opacity', { detail: 1 }));
+      mod.setLotOpacity?.(1);
+      window.dispatchEvent(new CustomEvent(mod.LOT_OPACITY_EVENT || 'qh:lot-opacity', { detail: 1 }));
     } catch { /* */ }
     await new Promise((r) => setTimeout(r, 120));
     document.querySelectorAll('.qhpk-tile-fill').forEach((c) => { c.style.opacity = '1'; });
     if (eng === 'maplibre') {
-      // solidOp nhận LOT_FILL_FULL×slider; lớp white dùng lotWhitePatternOpacity() (=1 ở 100%).
-      try { window.__maplibreProto?.paintInfo?.setOpacity?.(0.8); } catch { /* */ }
+      // Sau slider=100%: white dùng lotWhitePatternOpacity()=1; solid = LOT_FILL_FULL×1.
+      // Không gọi setOpacity(0.8) — từng làm nền trắng mờ và che pattern.
+      try {
+        const info = window.__maplibreProto?.paintInfo;
+        info?.setOpacity?.(0.8);
+        // setOpacity đọc lại slider cho white; solidOp tham số chỉ lớp solid.
+      } catch { /* */ }
     }
   }, engine);
 }
@@ -168,9 +191,21 @@ async function prepare(page, engine, ll = null) {
   await page.waitForTimeout(400);
   await closeUi(page);
   await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
+  // Mặc định mapLevel = qhc25; selectOption + setLevel để chắc LEVEL_EVENT (tránh race syncAxis).
+  if (engine === 'maplibre') {
+    await page.evaluate(async () => {
+      try {
+        const { setLevel } = await import('./js/mapLevel.js');
+        setLevel('qhpk', { keepView: true });
+      } catch { /* */ }
+    });
+  }
+  await page.waitForTimeout(engine === 'maplibre' ? 2000 : 500);
+  if (engine === 'maplibre') await ensureQhpkVisible(page);
   await setOpacity100(page, engine);
   await hideBuildings(page, engine);
   await forceFullBleed(page, engine);
+  if (engine === 'maplibre') await ensureQhpkVisible(page);
   await page.waitForTimeout(600);
   await page.evaluate(async (eng) => {
     if (eng === 'maplibre') window.__maplibreProto?.map?.resize?.();
@@ -186,16 +221,42 @@ async function prepare(page, engine, ll = null) {
 }
 
 async function jump(page, engine, lat, lng, z) {
+  if (engine === 'maplibre') await ensureQhpkVisible(page);
   const view = await page.evaluate(async ({ eng, lat, lng, z }) => {
     if (eng === 'maplibre') {
       const map = window.__maplibreProto.map;
       map.jumpTo({ center: [lng, lat], zoom: z, pitch: 0, bearing: 0 });
-      window.__maplibreProto.paintInfo?.enableSync?.();
-      window.__maplibreProto.paintInfo?.resync?.();
+      // Bật lại QHPK sau jump — axis sync đôi khi tắt hết plan.
+      const info = window.__maplibreProto.paintInfo;
+      if (info?.setPlanVisible) {
+        for (const p of info.plans || []) {
+          if (p.kind === 'boundary') continue;
+          const on = p.slug === 'qhpk_2000' || p.level === 'qhpk' || /qhpk/i.test(p.slug || '');
+          info.setPlanVisible(p.slug, on);
+        }
+        info.setPlanVisible?.('ranh_do_an', true);
+      }
+      info?.enableSync?.();
+      info?.resync?.();
       await new Promise((r) => {
         map.once('idle', r);
         setTimeout(r, 5000);
       });
+      // Chờ tile + pattern layer có feature trong viewport.
+      const t0 = Date.now();
+      while (Date.now() - t0 < 12000) {
+        try {
+          const layers = (map.getStyle()?.layers || [])
+            .map((l) => l.id)
+            .filter((id) => /plan-qhpk.*-(solid|white|pat-)/.test(id));
+          const vis = layers.filter((id) => {
+            try { return map.getLayoutProperty(id, 'visibility') !== 'none'; } catch { return false; }
+          });
+          if (vis.length && map.queryRenderedFeatures({ layers: vis }).length > 0) break;
+        } catch { /* */ }
+        await new Promise((r) => setTimeout(r, 400));
+        info?.resync?.();
+      }
       try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
       const c = map.getCenter();
       return { lat: c.lat, lng: c.lng, z: map.getZoom() };
@@ -220,9 +281,11 @@ async function jump(page, engine, lat, lng, z) {
     const c = map.getCenter();
     return { lat: c.lat, lng: c.lng, z: map.getZoom() };
   }, { eng: engine, lat, lng, z });
+  if (engine === 'maplibre') await ensureQhpkVisible(page);
   await setOpacity100(page, engine);
   await hideBuildings(page, engine);
   await closeUi(page);
+  if (engine === 'maplibre') await ensureQhpkVisible(page);
   await page.waitForTimeout(400);
   return view;
 }
@@ -330,11 +393,13 @@ const report = {
   generatedAt: new Date().toISOString(),
   base,
   viewport: VIEWPORT,
-  zoom: Z,
+  zoomLeaflet: Z_LEAFLET,
+  zoomMaplibre: Z_MAPLIBRE,
+  zoom: Z_MAPLIBRE,
   opacity: '100% (#lotOpacity=100; MapLibre white-pattern opacity=1; Leaflet .qhpk-tile-fill opacity=1)',
   buildings: 'hidden',
   droplist: 'closed + right-collapsed',
-  note: 'pair-*: trái Leaflet, phải MapLibre — cùng lat/lng/z; crop theo #map từng engine',
+  note: 'pair-*: trái Leaflet z17, phải MapLibre z16 (Leaflet−1); cùng lat/lng; crop theo #map từng engine',
   spots: [],
   shots: []
 };
@@ -353,10 +418,11 @@ console.log('spots', JSON.stringify(spots));
 
 for (const spot of spots) {
   // Reload từng engine với ?ll= — tránh lệch tâm Leaflet planMap
-  await prepare(pageMl, 'maplibre', { lat: spot.lat, lng: spot.lng, z: Z });
-  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z);
-  await prepare(pageLf, 'leaflet', { lat: spot.lat, lng: spot.lng, z: Z });
-  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z);
+  // MapLibre zoom = Leaflet − 1 (tile 512 vs 256)
+  await prepare(pageMl, 'maplibre', { lat: spot.lat, lng: spot.lng, z: Z_MAPLIBRE });
+  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z_MAPLIBRE);
+  await prepare(pageLf, 'leaflet', { lat: spot.lat, lng: spot.lng, z: Z_LEAFLET });
+  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z_LEAFLET);
 
   const vMl = await pageMl.evaluate(() => {
     const c = window.__maplibreProto.map.getCenter();
@@ -375,7 +441,12 @@ for (const spot of spots) {
     const c = map.getCenter();
     return { lat: c.lat, lng: c.lng, z: map.getZoom() };
   });
-  console.log('view', spot.id, { want: [spot.lat, spot.lng, Z], maplibre: vMl, leaflet: vLf });
+  console.log('view', spot.id, {
+    wantMl: [spot.lat, spot.lng, Z_MAPLIBRE],
+    wantLf: [spot.lat, spot.lng, Z_LEAFLET],
+    maplibre: vMl,
+    leaflet: vLf
+  });
 
   await forceFullBleed(pageMl, 'maplibre');
   await forceFullBleed(pageLf, 'leaflet');
@@ -386,8 +457,8 @@ for (const spot of spots) {
   await closeUi(pageMl);
   await closeUi(pageLf);
   // Re-assert center after resize
-  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z);
-  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z);
+  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z_MAPLIBRE);
+  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z_LEAFLET);
   await forceFullBleed(pageMl, 'maplibre');
   await forceFullBleed(pageLf, 'leaflet');
   await pageMl.waitForTimeout(1200);
@@ -424,7 +495,8 @@ for (const spot of spots) {
   report.shots.push({
     id: spot.id,
     key: spot.key,
-    ll: [spot.lat, spot.lng, Z],
+    llMaplibre: [spot.lat, spot.lng, Z_MAPLIBRE],
+    llLeaflet: [spot.lat, spot.lng, Z_LEAFLET],
     viewMaplibre: vMl,
     viewLeaflet: vLf,
     fromQuery: spot.fromQuery

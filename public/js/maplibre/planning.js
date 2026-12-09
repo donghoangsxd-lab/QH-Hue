@@ -3,7 +3,7 @@ import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
 import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
-import { registerTt16Images, imageIdForKey } from './tt16Images.js';
+import { registerTt16Images, imageIdForKey, WHITE_LAYER_COLOR } from './tt16Images.js';
 import {
   syncFeatureSymbology,
   symbologyStatsReport,
@@ -413,11 +413,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
-        // raster vệ tinh (WebGL); #ffffee (255,255,238) vẫn ≥235 từng kênh khi opacity 1.
+        // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': [
           'case',
           WHITE_WHEN_PATTERN,
-          '#ffffee',
+          WHITE_LAYER_COLOR,
           FS_FILL
         ],
         'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
