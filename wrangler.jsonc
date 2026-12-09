@@ -19,7 +19,7 @@
     // / phục vụ index.html. /phan-tich-3d.html chuyển 307 tới /phan-tich-3d, không thêm dấu / cuối
     // nên CSS/JS tương đối (css/..., js/...) vẫn trỏ đúng thư mục gốc.
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/gcs/*", "/gis-hue/*", "/data/gba/buildings.pmtiles"]
+    "run_worker_first": ["/api/*", "/gcs/*", "/data/gba/buildings.pmtiles"]
   },
   // Rate Limiting binding (Workers Free dùng được). namespace_id khác nhau để không chia đếm.
   // Khi binding vắng (test local/CI), worker/index.js fallback Map trong bộ nhớ.

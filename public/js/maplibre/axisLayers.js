@@ -1,45 +1,54 @@
 /**
  * STEP 11 — Đồng bộ lớp GL theo trục A–F (ẩn QHPK khi không phải B; bật lớp đặc trưng).
- * QHC 1/25.000: không có PMTiles — dùng raster XYZ gisHue (catalog qhc-raster), giống Leaflet.
+ * QHC 1/25.000: không có PMTiles; không proxy gisHue (IP VN) — NYI + ghi chú panel.
  */
 
 import { setOverlayData } from './overlay.js';
 import { LAYER as INFRA_LAYER, CN_LAYER_KEYS } from './infra/constants.js';
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
+import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
 let lastSyncedLevel = null;
 
 const WARD_URL = 'data/ward-boundary.json';
+const URBAN_URL = 'data/urban614.geojson';
 const ARCH_URL = 'data/kien-truc/cong-trinh.json';
-/** Ranh dự án đầu tư (KML→GeoJSON) — sheet không có lat/lng. */
 const INVEST_BOUND = 'data/invest-boundary.geojson';
-const QHC_RASTER_CAT = 'data/qhc-raster/catalog.json';
-/** Proxy Worker (ACAO *) — gisHue gốc không CORS nên MapLibre không ăn được tile trực tiếp. */
-const GIS_PROXY = '/gis-hue';
+
+/** Màu tô ĐVHC khớp urbanAreaLayer.js (QĐ 614). */
+const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
+const RURAL_FILL = '#4ade80';
+const URBAN_LINE = '#f8fafc';
 
 const SRC = {
-  arch: 'axis-arch-points'
+  arch: 'axis-arch-points',
+  urbanPts: 'axis-urban-pts',
+  investPts: 'axis-invest-pts'
 };
 const LYR = {
   arch: 'axis-arch-circle',
-  qhc25: 'axis-qhc25-raster'
+  urbanCircle: 'axis-urban-circle',
+  urbanLabel: 'axis-urban-label',
+  investPts: 'axis-invest-circle'
 };
 
-/** Gaps dữ liệu — core-ui / báo cáo dùng tên lớp này khi NYI. */
+/** Gaps dữ liệu — core-ui / báo cáo dùng khi NYI (không pass giả). */
 export const AXIS_DATA_GAPS = {
-  qhc25_pmtiles: {
-    layer: 'qhc25 / QHC 1/25.000 PMTiles',
-    note: 'Không có file PMTiles QHC 1/25.000 trên GCS. Leaflet: raster gisHue trực tiếp (catalog qhc-raster, mapid 21817). MapLibre: cùng catalog qua proxy Worker /gis-hue/* (gisHue không ACAO). PMTiles vector có: qhc_10000, qhpk_2000, qhct_500, ranh_do_an.'
+  qhc25_raster: {
+    layer: 'qhc25',
+    note: 'QHC 1/25.000 raster gisHue: cần CORS, chưa có PMTiles',
+    detail: 'Leaflet dùng catalog public/data/qhc-raster (mapid 21817) từ gissonganh.hue.gov.vn (IP VN). MapLibre chưa có PMTiles; không proxy Worker (egress CF ngoài VN). PR khác: tải ô bằng máy VN → PMTiles raster GCS.'
   }
 };
 
 let adminFc = null;
+let urbanFc = null;
+let urbanPtsFc = null;
 let archFc = null;
 let investFc = null;
-let rasterCat = null;
-let rasterReady = false;
+let investPtsFc = null;
 
 function mapGl() {
   return window.__maplibreProto?.map || null;
@@ -63,24 +72,173 @@ async function fetchJson(url) {
   return res.json();
 }
 
+function ringCentroid(ring) {
+  if (!ring?.length) return null;
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const p of ring) {
+    if (!Array.isArray(p) || p.length < 2) continue;
+    sx += +p[0];
+    sy += +p[1];
+    n += 1;
+  }
+  if (!n) return null;
+  return [sx / n, sy / n];
+}
+
+function geomCentroid(geom) {
+  if (!geom) return null;
+  if (geom.type === 'Point') return geom.coordinates;
+  if (geom.type === 'Polygon') return ringCentroid(geom.coordinates?.[0]);
+  if (geom.type === 'MultiPolygon') return ringCentroid(geom.coordinates?.[0]?.[0]);
+  return null;
+}
+
+/** Dòng nhỏ trên panel B khi chọn qhc25. */
+export function setQhc25NyiNotice(on) {
+  let el = document.getElementById('maplibreQhc25Nyi');
+  if (!on) {
+    if (el) el.hidden = true;
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'maplibreQhc25Nyi';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'margin:6px 8px 4px;padding:6px 8px;border-radius:6px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);font-size:12px;line-height:1.35;color:#fde68a';
+    const host = document.getElementById('projectList')
+      || document.getElementById('qhc25Layers')
+      || document.querySelector('#layerMain [data-main-pane="quyhoach"]');
+    if (host) host.prepend(el);
+    else document.body.appendChild(el);
+  }
+  el.textContent = 'Lớp QHC 1/25.000 chưa có trên bản đồ mới';
+  el.hidden = false;
+}
+
+function styleAdminLayers(map) {
+  if (map.getLayer('overlay-admin-fill')) {
+    map.setPaintProperty('overlay-admin-fill', 'fill-color', [
+      'coalesce', ['get', 'fillColor'], RURAL_FILL
+    ]);
+    map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+  }
+  if (map.getLayer('overlay-admin-line')) {
+    map.setPaintProperty('overlay-admin-line', 'line-color', URBAN_LINE);
+    map.setPaintProperty('overlay-admin-line', 'line-width', 1.8);
+    map.setPaintProperty('overlay-admin-line', 'line-dasharray', [2, 1.4]);
+    map.setPaintProperty('overlay-admin-line', 'line-opacity', 0.95);
+  }
+}
+
+function ensureUrbanBadgeLayers(map) {
+  if (!map.getSource(SRC.urbanPts)) {
+    map.addSource(SRC.urbanPts, { type: 'geojson', data: emptyFc() });
+  }
+  if (!map.getLayer(LYR.urbanCircle)) {
+    map.addLayer({
+      id: LYR.urbanCircle,
+      type: 'circle',
+      source: SRC.urbanPts,
+      paint: {
+        'circle-radius': [
+          'match', ['get', 'cls'],
+          'I', 9,
+          'II', 7,
+          6
+        ],
+        'circle-color': [
+          'match', ['get', 'cls'],
+          'I', '#ef4444',
+          'II', '#ef4444',
+          '#fb923c'
+        ],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#fff'
+      },
+      layout: { visibility: 'none' }
+    });
+  }
+  if (!map.getLayer(LYR.urbanLabel)) {
+    map.addLayer({
+      id: LYR.urbanLabel,
+      type: 'symbol',
+      source: SRC.urbanPts,
+      layout: {
+        'text-field': ['get', 'cls'],
+        'text-size': 11,
+        'text-font': ['Roboto Regular'],
+        'text-offset': [0, 1.35],
+        'text-anchor': 'top',
+        visibility: 'none'
+      },
+      paint: {
+        'text-color': '#fff',
+        'text-halo-color': '#0f172a',
+        'text-halo-width': 1.2
+      }
+    });
+  }
+}
+
 export async function ensureAdminOverlay() {
   const map = mapGl();
   if (!map) return { ok: false, n: 0 };
   if (!adminFc) {
     const raw = await fetchJson(WARD_URL);
-    adminFc = raw?.type === 'FeatureCollection' ? raw : emptyFc();
+    const feats = (raw?.features || []).map((f) => {
+      const name = f.properties?.tenXa || f.properties?.name || '';
+      const lvl = wardLevel614(name)?.level || null;
+      return {
+        ...f,
+        properties: {
+          ...(f.properties || {}),
+          fillColor: lvl ? (LEVEL_FILL[lvl] || RURAL_FILL) : RURAL_FILL,
+          level: lvl || 'rural'
+        }
+      };
+    });
+    adminFc = { type: 'FeatureCollection', features: feats };
+  }
+  if (!urbanPtsFc) {
+    const urban = await fetchJson(URBAN_URL).catch(() => emptyFc());
+    urbanFc = urban?.type === 'FeatureCollection' ? urban : emptyFc();
+    const byId = new Map(URBANS_614.map((u) => [u.id, u]));
+    const pts = [];
+    for (const f of urbanFc.features || []) {
+      const u = byId.get(f.properties?.id);
+      if (!u) continue;
+      const anchor = Array.isArray(f.properties?.anchor)
+        ? f.properties.anchor
+        : geomCentroid(f.geometry);
+      if (!anchor || !Number.isFinite(+anchor[0]) || !Number.isFinite(+anchor[1])) continue;
+      pts.push({
+        type: 'Feature',
+        properties: { id: u.id, name: u.name, cls: u.cls },
+        geometry: { type: 'Point', coordinates: [+anchor[0], +anchor[1]] }
+      });
+    }
+    urbanPtsFc = { type: 'FeatureCollection', features: pts };
   }
   setOverlayData(map, 'admin', adminFc);
-  for (const id of ['overlay-admin-fill', 'overlay-admin-line']) {
+  styleAdminLayers(map);
+  ensureUrbanBadgeLayers(map);
+  map.getSource(SRC.urbanPts)?.setData(urbanPtsFc);
+  for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
   }
-  return { ok: true, n: adminFc.features?.length || 0, layer: 'overlay-admin' };
+  return {
+    ok: true,
+    n: (adminFc.features?.length || 0) + (urbanPtsFc.features?.length || 0),
+    layer: 'overlay-admin+urban-badge'
+  };
 }
 
 function setAdminVisible(on) {
   const map = mapGl();
   if (!map) return;
-  for (const id of ['overlay-admin-fill', 'overlay-admin-line']) {
+  for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   }
 }
@@ -88,7 +246,6 @@ function setAdminVisible(on) {
 function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
-  // which: null = tắt hết lô gộp; string sourceSlug = chỉ bật một; 'none' = tắt kể cả ranh
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
   for (const slug of all) {
     info.setPlanVisible(slug, which === slug);
@@ -96,60 +253,21 @@ function setPlanSourcesVisible(which) {
   info.setPlanVisible?.('ranh_do_an', which != null && which !== 'none');
 }
 
+/** QHC25: không vẽ raster; chỉ NYI + ghi chú panel. */
 export async function ensureQhc25Raster(on) {
+  setQhc25NyiNotice(!!on);
   const map = mapGl();
-  if (!map) return { ok: false };
-  if (!on) {
-    if (map.getLayer(LYR.qhc25)) map.setLayoutProperty(LYR.qhc25, 'visibility', 'none');
-    return { ok: true, visible: false, layer: LYR.qhc25, via: 'raster-gisHue' };
+  if (map?.getLayer?.(LYR.arch) && map.getLayer('axis-qhc25-raster')) {
+    try { map.setLayoutProperty('axis-qhc25-raster', 'visibility', 'none'); } catch { /* */ }
   }
-  if (!rasterCat) {
-    rasterCat = await fetchJson(QHC_RASTER_CAT);
-  }
-  // Ưu tiên bản đồ định hướng không gian QH 1/25.000 (Leaflet mặc định nhóm a/b).
-  const entry = (rasterCat.layers || []).find((l) => l.level === 'qhc25' && l.phase === 'QH' && !l.sector)
-    || (rasterCat.layers || []).find((l) => l.level === 'qhc25' && l.phase === 'QH');
-  if (!entry?.path) {
-    return { ok: false, gap: 'qhc25_pmtiles', layer: 'qhc25-raster' };
-  }
-  const path = String(entry.path)
-    .replace(/^\//, '')
-    .replace(/\$\{z\}/g, '{z}')
-    .replace(/\$\{x\}/g, '{x}')
-    .replace(/\$\{y\}/g, '{y}');
-  // Cùng origin Worker `/gis-hue/*` (ACAO *) — gisHue gốc hay thiếu/CORS lỗi với WebGL.
-  const tiles = [`${GIS_PROXY}/${path}`];
-  const sid = 'axis-qhc25-raster-src';
-  if (!map.getSource(sid)) {
-    map.addSource(sid, {
-      type: 'raster',
-      tiles,
-      tileSize: 256,
-      minzoom: entry.zMin || 9,
-      maxzoom: entry.zMax || 17,
-      attribution: 'gisHue QHC 1/25.000 (proxy)'
-    });
-  } else {
-    // Source đã có — đảm bảo hiện (đổi URL cần reload trang nếu catalog đổi).
-  }
-  if (!map.getLayer(LYR.qhc25)) {
-    const before = map.getLayer('slot-planning') ? 'slot-planning' : undefined;
-    map.addLayer({
-      id: LYR.qhc25,
-      type: 'raster',
-      source: sid,
-      paint: { 'raster-opacity': 0.72 }
-    }, before);
-  }
-  map.setLayoutProperty(LYR.qhc25, 'visibility', 'visible');
-  rasterReady = true;
+  if (!on) return { ok: true, visible: false, nyi: false };
   return {
-    ok: true,
-    visible: true,
-    layer: LYR.qhc25,
-    sourceId: entry.id,
-    via: 'raster-gisHue',
-    gapNote: AXIS_DATA_GAPS.qhc25_pmtiles.note
+    ok: false,
+    visible: false,
+    nyi: true,
+    gap: 'qhc25_raster',
+    layer: 'qhc25',
+    note: AXIS_DATA_GAPS.qhc25_raster.note
   };
 }
 
@@ -183,13 +301,16 @@ async function ensureArch() {
       type: 'circle',
       source: SRC.arch,
       paint: {
-        'circle-radius': 7,
-        'circle-color': '#c2410c',
-        'circle-stroke-width': 1.5,
+        'circle-radius': 9,
+        'circle-color': '#ef4444',
+        'circle-stroke-width': 2,
         'circle-stroke-color': '#fff'
       },
       layout: { visibility: 'none' }
     });
+  } else {
+    map.setPaintProperty(LYR.arch, 'circle-radius', 9);
+    map.setPaintProperty(LYR.arch, 'circle-color', '#ef4444');
   }
   return { ok: true, n: archFc.features.length, layer: LYR.arch };
 }
@@ -201,17 +322,60 @@ async function ensureInvest() {
   if (!investFc) {
     const raw = await fetchJson(INVEST_BOUND);
     investFc = raw?.type === 'FeatureCollection' ? raw : emptyFc();
+    const pts = [];
+    for (const f of investFc.features || []) {
+      const c = geomCentroid(f.geometry);
+      if (!c) continue;
+      pts.push({
+        type: 'Feature',
+        properties: { name: f.properties?.name || '' },
+        geometry: { type: 'Point', coordinates: c }
+      });
+    }
+    investPtsFc = { type: 'FeatureCollection', features: pts };
   }
   if (api?.setInvest) {
     api.setInvest(investFc);
     api.setLayerVisible?.(INFRA_LAYER.investFill, true);
     api.setLayerVisible?.(INFRA_LAYER.investLine, true);
+    // Magenta giống Leaflet (đè paint mặc định nếu layer đã tạo trước).
+    try {
+      if (map.getLayer(INFRA_LAYER.investFill)) {
+        map.setPaintProperty(INFRA_LAYER.investFill, 'fill-color', '#ff00ff');
+        map.setPaintProperty(INFRA_LAYER.investFill, 'fill-opacity', 0.18);
+      }
+      if (map.getLayer(INFRA_LAYER.investLine)) {
+        map.setPaintProperty(INFRA_LAYER.investLine, 'line-color', '#ff00ff');
+        map.setPaintProperty(INFRA_LAYER.investLine, 'line-width', 2.6);
+      }
+    } catch { /* */ }
   } else {
     return { ok: false, n: 0, err: 'infra.setInvest missing', layer: INFRA_LAYER.investFill };
   }
+  if (!map.getSource(SRC.investPts)) {
+    map.addSource(SRC.investPts, { type: 'geojson', data: investPtsFc });
+  } else {
+    map.getSource(SRC.investPts).setData(investPtsFc);
+  }
+  if (!map.getLayer(LYR.investPts)) {
+    map.addLayer({
+      id: LYR.investPts,
+      type: 'circle',
+      source: SRC.investPts,
+      paint: {
+        'circle-radius': 8,
+        'circle-color': '#ec4899',
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#fff'
+      },
+      layout: { visibility: 'visible' }
+    });
+  } else {
+    map.setLayoutProperty(LYR.investPts, 'visibility', 'visible');
+  }
   return {
     ok: true,
-    n: investFc.features?.length || 0,
+    n: (investFc.features?.length || 0) + (investPtsFc.features?.length || 0),
     layer: INFRA_LAYER.investFill
   };
 }
@@ -255,7 +419,6 @@ function countRendered(layerIds) {
     const canvas = map.getCanvas();
     const w = canvas?.width || 800;
     const h = canvas?.height || 600;
-    // Toàn viewport (pixel) — không hẹp box tâm.
     return map.queryRenderedFeatures([[0, 0], [w, h]], { layers: live }).length;
   } catch {
     return 0;
@@ -309,30 +472,32 @@ export async function syncAxisLayers(axis, opts = {}) {
   const map = mapGl();
   const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhpk';
   lastSyncedLevel = level;
-  // Giữ droplist khớp cấp đang sync (tránh countAxisFeatures đọc qhc25 khi đang vẽ qhpk).
   if (opts.level && getLevel() !== opts.level) {
     try { setLevel(opts.level, { keepView: true, fromHold: true }); } catch { /* */ }
   }
   const report = { axis, level, layers: [], gaps: [] };
 
-  // Mặc định tắt hết lớp trục trước khi bật đúng nhóm.
   setAdminVisible(false);
   setAllCn(false);
   setHtVisible(false);
   setLayerVis(LYR.arch, false);
+  setLayerVis(LYR.investPts, false);
   {
     const api = infraApi();
     api?.setLayerVisible?.(INFRA_LAYER.investFill, false);
     api?.setLayerVisible?.(INFRA_LAYER.investLine, false);
   }
+  // Luôn ẩn ghi chú QHC25 trước; chỉ bật lại khi level === qhc25.
+  setQhc25NyiNotice(false);
   await ensureQhc25Raster(false);
   setPlanSourcesVisible(null);
 
   if (axis === 'hanhchinh') {
     const a = await ensureAdminOverlay().catch((e) => ({ ok: false, err: String(e) }));
     await waitIdle(1500);
-    const n = countRendered(['overlay-admin-fill', 'overlay-admin-line']);
-    report.layers.push({ id: 'overlay-admin', n: n || a.n || 0, ok: !!a.ok && ((n || a.n || 0) > 0) });
+    const layers = ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel];
+    const n = countRendered(layers);
+    report.layers.push({ id: 'overlay-admin+badge', n: n || a.n || 0, ok: !!a.ok && ((n || a.n || 0) > 0) });
     if (!a.ok || !(n > 0 || a.n > 0)) {
       report.gaps.push({ layer: 'overlay-admin', err: a.err || 'empty' });
     }
@@ -342,14 +507,9 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'quyhoach') {
     if (level === 'qhc25') {
       const r = await ensureQhc25Raster(true);
-      report.layers.push({
-        id: LYR.qhc25,
-        ok: !!r.ok,
-        via: r.via,
-        sourceId: r.sourceId,
-        note: 'QHC 1/25.000 = raster gisHue (không PMTiles)'
-      });
-      report.gaps.push({ ...AXIS_DATA_GAPS.qhc25_pmtiles, mitigated: 'raster-xyz' });
+      report.layers.push({ id: 'qhc25', ok: false, nyi: true, note: r.note });
+      report.gaps.push({ ...AXIS_DATA_GAPS.qhc25_raster });
+      report.nyi = true;
       setPlanSourcesVisible(null);
       return report;
     }
@@ -359,16 +519,17 @@ export async function syncAxisLayers(axis, opts = {}) {
           : null;
     if (slug) {
       setPlanSourcesVisible(slug);
-      const lidPrefix = `plan-${slug}`;
+      await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
-        .filter((id) => id.startsWith(lidPrefix) || id.includes(slug));
-      const n = countRendered(mapLayers.length ? mapLayers : undefined);
-      report.layers.push({ id: slug, n, ok: true });
+        .filter((id) => id.startsWith(`plan-${slug}`) || id.includes(slug));
+      const n = countRendered(mapLayers);
+      report.layers.push({ id: slug, n, ok: n > 0 });
+      if (!(n > 0)) report.gaps.push({ layer: slug, note: '0 feature trong viewport' });
     } else {
-      // qh756 / urban / ctkh — chưa có nguồn GL đặc trưng trong STEP 11
       report.gaps.push({ layer: level, note: 'Chưa có nguồn MapLibre riêng cho cấp này' });
       report.layers.push({ id: level, ok: false, nyi: true });
+      report.nyi = true;
     }
     return report;
   }
@@ -399,10 +560,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'xahoi') {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
-    // Chờ điểm HT nếu axesUi đang nạp (tối đa ~8s).
-    if (!(stateHasHt())) {
-      await waitEvent('infra:ready', 8000);
-    }
+    if (!(stateHasHt())) await waitEvent('infra:ready', 8000);
     setHtVisible(true);
     const on = ['c1', 'c2', 'c3', 'c4', 'c5', 'c10', 'c6', 'c7', 'c8', 'c9', 'c11', 'c12', 'c13']
       .filter((k) => document.getElementById(`chk_${k}`)?.checked).length;
@@ -415,10 +573,7 @@ export async function syncAxisLayers(axis, opts = {}) {
         }
       }
     }
-    // Áp filter sau khi tick checkbox.
-    try {
-      window.__maplibreAxes?.applyHtPointFilter?.();
-    } catch { /* */ }
+    try { window.__maplibreAxes?.applyHtPointFilter?.(); } catch { /* */ }
     await waitIdle(1200);
     const n = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
     report.layers.push({ id: INFRA_LAYER.htCircle, n, ok: n > 0 });
@@ -434,19 +589,25 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'kientruc') {
     const a = await ensureArch().catch((e) => ({ ok: false, err: String(e) }));
     setLayerVis(LYR.arch, true);
-    report.layers.push({ id: LYR.arch, n: a.n || 0, ok: !!a.ok && (a.n || 0) > 0 });
-    if (!a.ok || !(a.n > 0)) report.gaps.push({ layer: LYR.arch, err: a.err || 'empty' });
+    await waitIdle(1200);
+    const n = countRendered([LYR.arch]);
+    report.layers.push({ id: LYR.arch, n: n || a.n || 0, ok: !!a.ok && ((n || a.n || 0) > 0) });
+    if (!a.ok || !(n > 0 || a.n > 0)) report.gaps.push({ layer: LYR.arch, err: a.err || 'empty' });
     return report;
   }
 
   if (axis === 'dautu') {
     const a = await ensureInvest().catch((e) => ({ ok: false, err: String(e) }));
+    await waitIdle(1500);
+    const layers = [INFRA_LAYER.investFill, INFRA_LAYER.investLine, LYR.investPts]
+      .filter((id) => mapGl()?.getLayer(id));
+    const n = countRendered(layers);
     report.layers.push({
       id: INFRA_LAYER.investFill,
-      n: a.n || 0,
-      ok: !!a.ok && (a.n || 0) > 0
+      n: n || a.n || 0,
+      ok: !!a.ok && ((n || a.n || 0) > 0)
     });
-    if (!a.ok || !(a.n > 0)) {
+    if (!a.ok || !(n > 0 || a.n > 0)) {
       report.gaps.push({ layer: INFRA_LAYER.investFill, err: a.err || 'empty' });
     }
     return report;
@@ -460,7 +621,8 @@ export function countAxisFeatures(axis) {
   const map = mapGl();
   if (!map) return { n: 0, layers: [] };
   if (axis === 'hanhchinh') {
-    const layers = ['overlay-admin-fill', 'overlay-admin-line'].filter((id) => map.getLayer(id));
+    const layers = ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]
+      .filter((id) => map.getLayer(id));
     return { n: countRendered(layers), layers };
   }
   if (axis === 'hatang') {
@@ -469,7 +631,6 @@ export function countAxisFeatures(axis) {
     const layers = [];
     for (const key of ready) {
       const ids = api.getLayerIds?.()?.filter((id) => String(id).includes(key)) || [];
-      // fallback: convention infra-cn-<key>-*
       for (const suffix of ['-fill', '-line', '-circle']) {
         const id = `infra-cn-${key}${suffix}`;
         if (map.getLayer(id)) layers.push(id);
@@ -487,16 +648,19 @@ export function countAxisFeatures(axis) {
     return { n: countRendered([LYR.arch]), layers: [LYR.arch] };
   }
   if (axis === 'dautu') {
-    const layers = [INFRA_LAYER.investFill, INFRA_LAYER.investLine].filter((id) => map.getLayer(id));
+    const layers = [INFRA_LAYER.investFill, INFRA_LAYER.investLine, LYR.investPts]
+      .filter((id) => map.getLayer(id));
     return { n: countRendered(layers), layers };
   }
   if (axis === 'quyhoach') {
     const level = lastSyncedLevel || getLevel() || document.getElementById('qhLevelSelect')?.value;
     if (level === 'qhc25') {
-      const vis = map.getLayer(LYR.qhc25)
-        ? map.getLayoutProperty(LYR.qhc25, 'visibility')
-        : 'missing';
-      return { n: vis === 'visible' ? 1 : 0, layers: [LYR.qhc25], raster: true, via: 'raster-gisHue' };
+      return {
+        n: 0,
+        layers: [],
+        nyi: true,
+        note: AXIS_DATA_GAPS.qhc25_raster.note
+      };
     }
     const slug = level === 'qhc10' ? 'qhc_10000' : level === 'qhct' ? 'qhct_500' : 'qhpk_2000';
     const layers = (map.getStyle()?.layers || [])

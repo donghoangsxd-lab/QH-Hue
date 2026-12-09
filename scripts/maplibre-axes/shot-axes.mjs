@@ -33,8 +33,9 @@ const AXES = [
   { id: 'quyhoach', file: 'b-quy-hoach', level: 'qhpk', leafletZ: 13, maplibreZ: 12 },
   { id: 'hatang', file: 'c-htkt' },
   { id: 'xahoi', file: 'd-htxh' },
-  { id: 'kientruc', file: 'e-kien-truc' },
-  { id: 'dautu', file: 'f-dau-tu' }
+  // E/F: zoom nội thành để thấy điểm (vẫn ML = Leaflet − 1).
+  { id: 'kientruc', file: 'e-kien-truc', leafletZ: 13, maplibreZ: 12 },
+  { id: 'dautu', file: 'f-dau-tu', leafletZ: 13, maplibreZ: 12 }
 ];
 
 async function loadPw() {
@@ -90,14 +91,11 @@ async function openAxis(page, axis) {
       axis
     );
     if (on) return;
-    // Droplist mag (desktop) — #axisDock thường ẩn. Click DOM trực tiếp ổn định hơn locator.
-    await page.evaluate((want) => {
-      document.querySelector('#layerMagTrack .is-current')?.click();
-      const menu = document.getElementById('layerMagMenu');
-      if (menu) menu.hidden = false;
-      document.querySelector(`#layerMagMenu [data-mag-go="${want}"]`)?.click();
-    }, axis);
-    await page.waitForTimeout(300);
+    // Droplist mag (desktop) — #axisDock thường ẩn.
+    await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
+    await page.waitForTimeout(200);
+    await page.locator(`#layerMagMenu [data-mag-go="${axis}"]`).click({ force: true }).catch(() => {});
+    await page.waitForTimeout(350);
   }
 }
 

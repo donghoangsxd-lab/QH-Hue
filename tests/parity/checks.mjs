@@ -130,12 +130,12 @@ async function checkCoreUi(page, ctx) {
     if (ctx.requested === 'maplibre' && snap.mapOk) {
       if (snap.mapOk.covered) axisFails.push(`${axis}:mapPlan-covers-map`);
       if (snap.mapOk.satVis === 'none') axisFails.push(`${axis}:basemap-off`);
-      // Đặc trưng trục: phải có feature (hoặc raster QHC25). Thiếu nguồn → NYI, không pass giả.
-      if (!(snap.mapOk.feats > 0) && !snap.mapOk.raster) {
+      // Đặc trưng trục: phải có feature. Thiếu nguồn → NYI kèm tên lớp (không pass giả).
+      if (!(snap.mapOk.feats > 0)) {
         const gap = await page.evaluate((ax) => {
           const last = window.__maplibreAxesLast;
           const gaps = window.__maplibreAxes?.gaps || {};
-          if (ax === 'quyhoach' && gaps.qhc25_pmtiles) return gaps.qhc25_pmtiles;
+          if (ax === 'quyhoach' && gaps.qhc25_raster) return gaps.qhc25_raster;
           return last?.gaps?.[0] || { layer: ax, note: 'feats=0' };
         }, axis);
         axisNyis.push(`${axis}:nyi:${gap.layer || axis}:${gap.note || gap.err || 'no-feats'}`);
@@ -187,13 +187,24 @@ async function checkCoreUi(page, ctx) {
   }
   if (ctx.requested === 'maplibre' && pick === 'qhc25') {
     const rast = await page.evaluate(async () => {
-      await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc25' });
-      const c = window.__maplibreAxes?.countAxisFeatures?.('quyhoach');
-      return c || { n: 0 };
+      const rep = await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc25' });
+      const c = window.__maplibreAxes?.countAxisFeatures?.('quyhoach') || { n: 0 };
+      const notice = document.getElementById('maplibreQhc25Nyi');
+      return {
+        n: c.n || 0,
+        nyi: !!(c.nyi || rep?.nyi),
+        note: c.note || rep?.gaps?.[0]?.note || '',
+        notice: (notice && !notice.hidden) ? (notice.textContent || '') : ''
+      };
     });
-    if (!(rast.n > 0) && !rast.raster) {
-      axisNyis.push('qhc25:nyi:qhc25_pmtiles:không PMTiles — cần raster gisHue');
-      axisFails.push('droplist:qhc25-no-layer');
+    // Không pass giả: QHC25 trên MapLibre là NYI (chưa PMTiles, không proxy gisHue).
+    const nyiMsg = 'QHC 1/25.000 raster gisHue: cần CORS, chưa có PMTiles';
+    if (rast.nyi || !(rast.n > 0)) {
+      axisNyis.push(`qhc25:nyi:${nyiMsg}`);
+      axisFails.push('droplist:qhc25-nyi');
+    }
+    if (!/QHC 1\/25\.000 chưa có trên bản đồ mới/.test(rast.notice || '')) {
+      axisFails.push('droplist:qhc25-missing-panel-note');
     }
   }
 

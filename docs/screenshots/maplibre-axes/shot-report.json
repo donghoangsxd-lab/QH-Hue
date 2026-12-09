@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:8787",
-  "at": "2026-12-09T04:18:31.754Z",
+  "at": "2026-12-09T05:02:46.173Z",
   "frame": {
     "lat": 16.4637,
     "lng": 107.5905,
@@ -14,14 +14,16 @@
           "engine": "maplibre",
           "axis": "hanhchinh",
           "file": "maplibre-a-hanh-chinh.png",
-          "active": "quyhoach",
+          "active": "hanhchinh",
           "textLen": 2103,
           "head": "Hiện trạng (2025)Đô thịDân sốkm²Loại I (1)1.Đô thị Huế1.452.6834.947,14Loại III (13)2.Đô thị Hương T",
           "counted": {
-            "n": 146,
+            "n": 173,
             "layers": [
               "overlay-admin-fill",
-              "overlay-admin-line"
+              "overlay-admin-line",
+              "axis-urban-circle",
+              "axis-urban-label"
             ]
           },
           "last": {
@@ -29,8 +31,8 @@
             "level": "urban",
             "layers": [
               {
-                "id": "overlay-admin",
-                "n": 146,
+                "id": "overlay-admin+badge",
+                "n": 173,
                 "ok": true
               }
             ],
@@ -70,8 +72,8 @@
             "level": "urban",
             "layers": [
               {
-                "id": "overlay-admin",
-                "n": 146,
+                "id": "overlay-admin+badge",
+                "n": 173,
                 "ok": true
               }
             ],
@@ -132,7 +134,7 @@
             "layers": [
               {
                 "id": "cn_*",
-                "n": 236573,
+                "n": 157567,
                 "ready": [
                   "cn_giao_thong",
                   "cn_cap_nuoc",
@@ -247,10 +249,11 @@
           "textLen": 22087,
           "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
           "counted": {
-            "n": 450,
+            "n": 331,
             "layers": [
               "infra-invest-fill",
-              "infra-invest-line"
+              "infra-invest-line",
+              "axis-invest-circle"
             ]
           },
           "last": {
@@ -259,7 +262,7 @@
             "layers": [
               {
                 "id": "infra-invest-fill",
-                "n": 226,
+                "n": 331,
                 "ok": true
               }
             ],
@@ -300,15 +303,13 @@
           "axis": "b-levels",
           "qhc25": {
             "active": "quyhoach",
-            "textLen": 219,
-            "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển ",
+            "textLen": 260,
+            "head": "Lớp QHC 1/25.000 chưa có trên bản đồ mới QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng ",
             "counted": {
-              "n": 1,
-              "layers": [
-                "axis-qhc25-raster"
-              ],
-              "raster": true,
-              "via": "raster-gisHue"
+              "n": 0,
+              "layers": [],
+              "nyi": true,
+              "note": "QHC 1/25.000 raster gisHue: cần CORS, chưa có PMTiles"
             },
             "last": {
               "axis": "quyhoach",
@@ -317,10 +318,15 @@
                 {
                   "id": "qhpk_2000",
                   "n": 0,
-                  "ok": true
+                  "ok": false
                 }
               ],
-              "gaps": []
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
             },
             "cnReady": [
               "cn_giao_thong",
@@ -355,10 +361,15 @@
                 {
                   "id": "qhpk_2000",
                   "n": 0,
-                  "ok": true
+                  "ok": false
                 }
               ],
-              "gaps": []
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
             },
             "cnReady": [
               "cn_giao_thong",
@@ -393,10 +404,15 @@
                 {
                   "id": "qhpk_2000",
                   "n": 0,
-                  "ok": true
+                  "ok": false
                 }
               ],
-              "gaps": []
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
             },
             "cnReady": [
               "cn_giao_thong",
@@ -431,10 +447,15 @@
                 {
                   "id": "qhpk_2000",
                   "n": 0,
-                  "ok": true
+                  "ok": false
                 }
               ],
-              "gaps": []
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
             },
             "cnReady": [
               "cn_giao_thong",
@@ -451,7 +472,7 @@
           }
         }
       ],
-      "paintMs": 651,
+      "paintMs": 624,
       "frame": {
         "lat": 16.4637,
         "lng": 107.5905,
@@ -465,8 +486,8 @@
           "engine": "leaflet",
           "axis": "hanhchinh",
           "file": "leaflet-a-hanh-chinh.png",
-          "active": "quyhoach",
-          "head": "\n            \n              \n            Quy hoạchĐến 2030Sau 2030Đô thịDân sốkm"
+          "active": "hanhchinh",
+          "head": "HIỆN TRẠNG (2025)\nĐô thị\nDân số\nkm²\nLOẠI I (1)\n1.\nĐô thị Huế\n1.452.683\n4.947,14\n"
         },
         {
           "engine": "leaflet",
@@ -479,29 +500,29 @@
           "engine": "leaflet",
           "axis": "hatang",
           "file": "leaflet-c-htkt.png",
-          "active": "quyhoach",
-          "head": "\n            \n            Dữ liệu hiện trạngMạng lưới đườngĐường sắt hiện trạngĐ"
+          "active": "hatang",
+          "head": "QHC đô thị Huế 2045\nCó dữ liệu\nHiện trạng khi lập đồ án\nHiện trạng công trình đầ"
         },
         {
           "engine": "leaflet",
           "axis": "xahoi",
           "file": "leaflet-d-htxh.png",
-          "active": "quyhoach",
-          "head": "\n            \n              Phạm vi: Toàn thành phố\n              \n             "
+          "active": "xahoi",
+          "head": "Đang hiện 0/13 nhóm điểm\nTất cả\n\nChưa tải danh sách công trình.\n\nQUỸ ĐẤT VÀ CÔNG"
         },
         {
           "engine": "leaflet",
           "axis": "kientruc",
           "file": "leaflet-e-kien-truc.png",
-          "active": "quyhoach",
-          "head": "\n            \n          "
+          "active": "kientruc",
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND)\nA. Cơ quan nhà n"
         },
         {
           "engine": "leaflet",
           "axis": "dautu",
           "file": "leaflet-f-dau-tu.png",
-          "active": "quyhoach",
-          "head": "\n            \n              \n              \n              \n              \n      "
+          "active": "dautu",
+          "head": "SÂN GÔN\n11\n\tTên dự án\tDT\tQuy mô\t\n1\t\nA51. Khu du lịch nghỉ dưỡng và sân gôn La Vâ"
         },
         {
           "engine": "leaflet",

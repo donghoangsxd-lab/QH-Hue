@@ -79,9 +79,10 @@ export const APARTMENT_PIN = {
 };
 
 /** investLayer.js — vùng kêu gọi / chọn. */
-export const INVEST_FILL = '#fbbf24';
-export const INVEST_LINE = '#fde047';
-export const INVEST_FILL_OPACITY = 0.14;
+/** Khớp investLayer.js BASE magenta (điểm / ranh kêu gọi đầu tư). */
+export const INVEST_FILL = '#ff00ff';
+export const INVEST_LINE = '#ff00ff';
+export const INVEST_FILL_OPACITY = 0.18;
 
 /** mapEngine SEL_ACCENT / highlightSingleIsochrone. */
 export const ISO_FILL = '#22d3ee';

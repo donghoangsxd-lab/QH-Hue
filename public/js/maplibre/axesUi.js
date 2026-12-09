@@ -149,7 +149,7 @@ function applyLevelToGl(level) {
   for (const row of mergedSourceLevels()) {
     info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
   }
-  // qhc25 không có PMTiles — ranh có thể tắt; raster gắn trong syncAxisLayers.
+  // qhc25: không PMTiles / không proxy gisHue — syncAxisLayers gắn NYI + ghi chú panel.
   info.setPlanVisible?.('ranh_do_an', want != null);
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
 }
