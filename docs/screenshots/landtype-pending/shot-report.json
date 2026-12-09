@@ -1,0 +1,79 @@
+{
+  "base": "http://127.0.0.1:54369/",
+  "shots": {
+    "benSo1": {
+      "pair": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\ben-so-1-container-leaflet-maplibre-z17.png",
+      "infoL": {
+        "key": "SX-CN",
+        "expectKey": "SX-CN",
+        "keyOk": true,
+        "label": "Đất bãi container và bãi chứa hàng",
+        "alias": "Đất bãi container và bãi chứa hàng",
+        "color": "#6600cc",
+        "popupHasLayer": true,
+        "popupText": "LÔ ĐẤT KÝ HIỆU BB\nChỉ tiêu\nQuy định\nDiện tích\n—\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nĐất bãi container và bãi chứa hàng · BB\n×",
+        "cardFound": true,
+        "zoom": 18,
+        "center": {
+          "lat": 16.330909975125543,
+          "lng": 108.02212044596672
+        }
+      },
+      "infoM": {
+        "key": "SX-CN",
+        "expectKey": "SX-CN",
+        "keyOk": true,
+        "label": "Đất bãi container và bãi chứa hàng",
+        "alias": "Đất bãi container và bãi chứa hàng",
+        "color": "#6600cc",
+        "popupHasLayer": true,
+        "popupText": "×\nLÔ ĐẤT KÝ HIỆU BB\nChỉ tiêu\nQuy định\nDiện tích\n—\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nĐất bãi container và bãi chứa hàng · BB\nĐồ án\nQHCT khu vực bến số 1 Cảng Chân Mây\nLớp\nĐất bãi container và bãi chứa hàng",
+        "cardFound": true,
+        "zoom": 16,
+        "center": {
+          "lat": 16.330866712485726,
+          "lng": 108.0217416272091
+        }
+      },
+      "leftFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\ben-so-1-container-leaflet.png",
+      "rightFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\ben-so-1-container-maplibre.png"
+    },
+    "kimLong": {
+      "pair": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\kim-long-dvo-leaflet-maplibre-z17.png",
+      "infoL": {
+        "key": "C-DVO",
+        "expectKey": "C-DVO",
+        "keyOk": true,
+        "label": "Đất đơn vị ở",
+        "alias": "Đất đơn vị ở",
+        "color": "#ff7f00",
+        "popupHasLayer": true,
+        "popupText": "LÔ ĐẤT KÝ HIỆU ĐẤT ĐƠN VỊ Ở\nChỉ tiêu\nQuy định\nDiện tích\n—\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nĐất đơn vị ở\n×",
+        "cardFound": true,
+        "zoom": 18,
+        "center": {
+          "lat": 16.46712565157288,
+          "lng": 107.55490511655807
+        }
+      },
+      "infoM": {
+        "key": "C-DVO",
+        "expectKey": "C-DVO",
+        "keyOk": true,
+        "label": "Đất đơn vị ở",
+        "alias": "Đất đơn vị ở",
+        "color": "#ff7f00",
+        "popupHasLayer": true,
+        "popupText": "×\nLÔ ĐẤT KÝ HIỆU ĐẤT ĐƠN VỊ Ở\nChỉ tiêu\nQuy định\nDiện tích\n—\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nĐất đơn vị ở\nĐồ án\nQHPK Kim Long\nLớp\nĐất đơn vị ở",
+        "cardFound": true,
+        "zoom": 16,
+        "center": {
+          "lat": 16.46716092037643,
+          "lng": 107.55489005492284
+        }
+      },
+      "leftFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\kim-long-dvo-leaflet.png",
+      "rightFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-landtype-shot\\docs\\screenshots\\landtype-pending\\kim-long-dvo-maplibre.png"
+    }
+  }
+}
