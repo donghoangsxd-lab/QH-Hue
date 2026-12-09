@@ -42,13 +42,14 @@ const LYR = {
 };
 
 /**
- * Khớp projectLayer.js OUTLINE_STYLE + OUTLINE_FILL.QHCT + palette QHCT.
- * dashArray Leaflet «6 4» (px) / weight 1.6 → MapLibre [6/1.6, 4/1.6].
+ * Nét: qhctLayer.js OUTLINE_STYLE (weight 2, opacity 1, dashArray «10 6»).
+ * Fill: projectLayer.js OUTLINE_FILL.QHCT 0.14 + palette màu.
+ * dashArray Leaflet px / weight → MapLibre [10/2, 6/2].
  */
 const QHCT_OUTLINE = {
-  weight: 1.6,
-  opacity: 0.9,
-  dash: [6 / 1.6, 4 / 1.6],
+  weight: 2,
+  opacity: 1,
+  dash: [10 / 2, 6 / 2],
   fillOpacity: 0.14
 };
 const QHCT_PALETTE = [
@@ -329,11 +330,30 @@ function bboxPolygon(bbox) {
   };
 }
 
+/** Geom từ PMTiles ranh_do_an (đã load tile) — ưu tiên hơn bbox index. */
+function ranhDoAnGeomBySlug(map) {
+  const out = new Map();
+  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
+  try {
+    const feats = map.querySourceFeatures('plan-ranh_do_an', {
+      sourceLayer: 'ranh',
+      filter: ['==', ['get', 'cap'], 'qhct']
+    }) || [];
+    for (const f of feats) {
+      const slug = f.properties?.ma_do_an || f.properties?.slug;
+      if (!slug || !f.geometry || out.has(slug)) continue;
+      if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
+      out.set(String(slug), f.geometry);
+    }
+  } catch { /* */ }
+  return out;
+}
+
 /**
  * Đúng danh sách QHCT index (cùng panel 63 đồ án).
- * Ưu tiên boundary catalog Leaflet; thiếu thì bbox index — không vượt số index.
+ * Ưu tiên: catalog Leaflet → geom PMTiles ranh_do_an → bbox index.
  */
-function buildQhctRanhFeatures() {
+function buildQhctRanhFeatures(map) {
   const bySlug = new Map();
   const byName = new Map();
   for (const p of state.projectCatalog || []) {
@@ -344,12 +364,22 @@ function buildQhctRanhFeatures() {
     if (p.slug) bySlug.set(p.slug, p);
     if (name) byName.set(name, p);
   }
+  const fromRanh = ranhDoAnGeomBySlug(map);
   const rows = schemesForLevel('qhct');
   const feats = [];
   rows.forEach((row, i) => {
     if (!row?.slug) return;
     const hit = bySlug.get(row.slug) || byName.get(row.name);
-    const geom = hit?.boundary || bboxPolygon(row.bbox);
+    let geom = hit?.boundary || null;
+    let source = 'catalog';
+    if (!geom && fromRanh.has(row.slug)) {
+      geom = fromRanh.get(row.slug);
+      source = 'ranh_do_an';
+    }
+    if (!geom) {
+      geom = bboxPolygon(row.bbox);
+      source = 'index-bbox';
+    }
     if (!geom) return;
     feats.push({
       type: 'Feature',
@@ -358,8 +388,8 @@ function buildQhctRanhFeatures() {
         slug: row.slug,
         name: row.name || hit?.tenQH || row.slug,
         color: QHCT_PALETTE[i % QHCT_PALETTE.length],
-        source: hit?.boundary ? 'catalog' : 'index-bbox',
-        approximate: !hit?.boundary
+        source,
+        approximate: source === 'index-bbox'
       },
       geometry: geom
     });
@@ -390,8 +420,12 @@ export async function ensureQhctCatalogRanh(on) {
   if (!(state.projectCatalog || []).length) {
     try { await loadCatalog(); } catch { /* */ }
   }
+  // Bật PMTiles ranh tạm để querySourceFeatures lấy geom thật trước khi dựng GeoJSON.
+  try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
+  try { paintInfo()?.styleRanhForCap?.('qhct'); } catch { /* */ }
+  await waitIdle(1500);
   const expected = schemesForLevel('qhct').length;
-  const feats = buildQhctRanhFeatures();
+  const feats = buildQhctRanhFeatures(map);
   qhctRanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
   try {

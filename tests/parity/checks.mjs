@@ -266,7 +266,7 @@ async function checkCoreUi(page, ctx) {
       try { opacity = map.getPaintProperty(lineId, 'line-opacity'); } catch { /* */ }
       const cnt = window.__maplibreAxes?.countQhctRanhProjects?.() || { n: 0, expected: 0 };
       const magenta = /d946ef|c084fc|a855f7|8b5cf6|e879f9|a78bfa|f0abfc|7c3aed|c026d3|get.*color/i.test(color);
-      const styleOk = magenta && Number(width) === 1.6 && Number(opacity) === 0.9;
+      const styleOk = magenta && Number(width) === 2 && Number(opacity) === 1;
       return { ok: styleOk && cnt.ok, styleOk, magenta, color, width, opacity, cnt };
     });
     if (!ranhPaint.ok) {

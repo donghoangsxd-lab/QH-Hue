@@ -168,7 +168,7 @@ export function applyRanhCapStyle(map, cap) {
   const lineId = 'plan-ranh_do_an-ranh';
   const fillId = 'plan-ranh_do_an-ranh-fill';
   for (const id of [lineId, fillId]) applyFilter(map, id);
-  // projectLayer.js: OUTLINE_STYLE + OUTLINE_FILL.QHCT (+ palette[0] khi không data-driven)
+  // qhctLayer.js OUTLINE_STYLE + projectLayer OUTLINE_FILL.QHCT
   if (cap === 'qhct') {
     if (map.getLayer(fillId)) {
       try {
@@ -179,10 +179,10 @@ export function applyRanhCapStyle(map, cap) {
     if (map.getLayer(lineId)) {
       try {
         map.setPaintProperty(lineId, 'line-color', '#d946ef');
-        map.setPaintProperty(lineId, 'line-opacity', 0.9);
-        map.setPaintProperty(lineId, 'line-width', 1.6);
-        // Leaflet dashArray '6 4' (px) / weight 1.6 → đơn vị line-width MapLibre
-        map.setPaintProperty(lineId, 'line-dasharray', [6 / 1.6, 4 / 1.6]);
+        map.setPaintProperty(lineId, 'line-opacity', 1);
+        map.setPaintProperty(lineId, 'line-width', 2);
+        // Leaflet dashArray '10 6' (px) / weight 2 → đơn vị line-width MapLibre
+        map.setPaintProperty(lineId, 'line-dasharray', [10 / 2, 6 / 2]);
       } catch { /* */ }
     }
     return;
