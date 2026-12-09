@@ -14,6 +14,13 @@ import {
 } from './infra/icons.js';
 import { sectorOf } from '../investPinLook.js';
 import { classifyInvestGroup } from '../investClassify.js';
+import {
+  BRIDGE_LAYER_SIDES,
+  BRIDGE_LAYER_SIDES_CASING,
+  BRIDGE_LAYER_FLARE,
+  BRIDGE_LAYER_FLARE_CASING,
+  BRIDGE_LAYER_HIT
+} from './bridgeLayer.js';
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
@@ -25,6 +32,8 @@ import { schemesForLevel } from './planCatalog.js';
 let lastSyncedLevel = null;
 /** Chống race: showAxis(qhc25) await rồi setPlanSourcesVisible(null) đè mất cấp qhpk mới chọn. */
 let syncAxisGen = 0;
+/** Trục lần sync gần nhất — cầu chỉ hiện ở hatang + cn_giao_thong. */
+let lastSyncedAxis = null;
 
 const WARD_URL = 'data/ward-boundary.json';
 const URBAN_URL = 'data/urban614.geojson';
@@ -102,6 +111,54 @@ function paintInfo() {
 
 function infraApi() {
   return window.__maplibreInfra || null;
+}
+
+function bridgesApi() {
+  return window.__maplibreBridges || null;
+}
+
+function setBridgesVisible(on) {
+  const api = bridgesApi();
+  if (api?.setVisible) {
+    api.setVisible(!!on);
+    return;
+  }
+  const map = mapGl();
+  if (!map) return;
+  for (const id of [
+    BRIDGE_LAYER_SIDES_CASING,
+    BRIDGE_LAYER_FLARE_CASING,
+    BRIDGE_LAYER_SIDES,
+    BRIDGE_LAYER_FLARE,
+    BRIDGE_LAYER_HIT
+  ]) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    }
+  }
+}
+
+/** true nếu lớp line cn_giao_thong đang visible (cùng cơ chế bật GT). */
+export function isCnGiaoThongOn() {
+  const map = mapGl();
+  if (!map) return false;
+  const id = 'infra-cn-cn_giao_thong-line';
+  if (!map.getLayer(id)) {
+    // Chưa mount PMTiles CN — coi như bật khi đang sync hatang + setAllCn.
+    return lastSyncedAxis === 'hatang';
+  }
+  try {
+    return map.getLayoutProperty(id, 'visibility') !== 'none';
+  } catch {
+    return false;
+  }
+}
+
+/** Cầu chỉ khi trục C + lớp giao thông đang bật. */
+export function syncBridgesToTraffic() {
+  const on = lastSyncedAxis === 'hatang' && isCnGiaoThongOn();
+  setBridgesVisible(on);
+  return on;
 }
 
 function emptyFc() {
@@ -772,6 +829,7 @@ function setAllCn(on) {
     try { api.setLayerVisible(key, on && ready.includes(key)); } catch { /* */ }
   }
   try { api.setLayerVisible('roads', !!on); } catch { /* */ }
+  syncBridgesToTraffic();
   return { ok: ready.length > 0, n: ready.length, layers: ready };
 }
 
@@ -851,6 +909,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   lastSyncedLevel = level;
   const gen = ++syncAxisGen;
   const stale = () => gen !== syncAxisGen;
+  lastSyncedAxis = axis;
   if (opts.level && getLevel() !== opts.level) {
     try { setLevel(opts.level, { keepView: true, fromHold: true }); } catch { /* */ }
   }
@@ -859,6 +918,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   setAdminVisible(false);
   setAllCn(false);
   setHtVisible(false);
+  setBridgesVisible(false);
   setLayerVis(LYR.arch, false);
   setLayerVis(LYR.investPts, false);
   {
@@ -885,6 +945,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
 
   if (axis === 'quyhoach') {
+    // Cầu không hiện ở trục quy hoạch — chỉ HTKT + lớp giao thông.
     if (level === 'qhc25') {
       // Raster pháp lý = DOM overlay; vẫn hiện ranh vàng tỉnh/huyện.
       const r = await ensureQhc25Raster(true);
@@ -962,15 +1023,20 @@ export async function syncAxisLayers(axis, opts = {}) {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
     const cn = setAllCn(true);
+    const bridgesOn = syncBridgesToTraffic();
     await waitIdle(2500);
     const counted = countAxisFeatures('hatang');
+    const bridgeN = bridgesOn
+      ? countRendered([BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE])
+      : 0;
     report.layers.push({
       id: 'cn_*',
       n: counted.n,
       ready: cn.layers,
-      ok: counted.n > 0
+      ok: counted.n > 0 || bridgeN > 0
     });
-    if (!(counted.n > 0)) {
+    report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0, gated: 'hatang+cn_giao_thong' });
+    if (!(counted.n > 0) && !(bridgeN > 0)) {
       report.gaps.push({
         layer: 'cn_giao_thong…',
         note: cn.ok

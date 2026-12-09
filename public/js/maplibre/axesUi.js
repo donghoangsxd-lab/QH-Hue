@@ -17,6 +17,7 @@ import { LAYER as INFRA_LAYER } from './infra/constants.js';
 import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
 import {
   syncAxisLayers,
+  syncBridgesToTraffic,
   countAxisFeatures,
   countQhctRanhProjects,
   ensureQhctCatalogRanh,
@@ -174,6 +175,10 @@ function applySectorCn(sector, on) {
     api.setLayerVisible(key, !!on);
   } catch (err) {
     console.warn('[maplibre-axes] cn layer', key, err);
+  }
+  // Cầu theo lớp giao thông (cn_giao_thong), chỉ khi đang trục HTKT.
+  if (sector === 'giao-thong' || key === 'cn_giao_thong') {
+    try { syncBridgesToTraffic(); } catch { /* */ }
   }
 }
 
