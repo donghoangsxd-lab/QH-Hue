@@ -25,6 +25,15 @@ export function lotFillOpacity() {
   return LOT_FILL_FULL * (Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT);
 }
 
+/** Khóa TT16 có hoa văn, trừ giao thông (Leaflet: không hatch GT). */
+const TRANSPORT_PATTERN_SKIP = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
+
+export function patternedLandKeys() {
+  return Object.keys(TT16_STYLES).filter(
+    (k) => TT16_STYLES[k]?.pattern && !TRANSPORT_PATTERN_SKIP.has(k)
+  );
+}
+
 /**
  * Màu tô theo `loai_dat`/`l` ngay từ tile (không chờ setFeatureState).
  * feature-state.fill vẫn ghi đè khi đã sync (pattern/ink).
@@ -39,6 +48,25 @@ export function loaiDatColorExpr() {
   match.push(FALLBACK);
   _loaiDatColorExpr = ['coalesce', ['feature-state', 'fill'], match];
   return _loaiDatColorExpr;
+}
+
+/**
+ * true khi loai_dat/l là khóa có pattern TT16 (nền trắng từ z16, không chờ feature-state).
+ * Không đoán: chỉ khóa có trong TT16_STYLES.pattern.
+ */
+let _hasPatternLandExpr = null;
+export function hasPatternLandExpr() {
+  if (_hasPatternLandExpr) return _hasPatternLandExpr;
+  const keys = patternedLandKeys();
+  if (!keys.length) {
+    _hasPatternLandExpr = false;
+    return _hasPatternLandExpr;
+  }
+  const match = ['match', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']];
+  for (const k of keys) match.push(k, true);
+  match.push(false);
+  _hasPatternLandExpr = match;
+  return _hasPatternLandExpr;
 }
 
 /**

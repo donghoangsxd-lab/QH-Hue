@@ -72,15 +72,17 @@ Chạy trên production `https://qh-hue.donghoangsxd.workers.dev` (main, 2026-12
 
 Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, UA Chrome thường). API gắn qua `public/js/maplibre/wireBoot.js` sau `measurePaint`.
 
-| | MapLibre trước (main #289) | MapLibre sau (wiring) |
-|--|----------------------------|------------------------|
-| pass / fail / NYI | **15 / 6 / 10** | **29 / 2 / 0** |
-| NYI `chưa gắn boot` | infra, lots, tools, print, 3d (+ liên quan) | **0** |
-| Fail còn lại | pattern canvas Leaflet + vài smoke shell | chỉ `proto-tt16-pattern`, `tt16-pattern` (canvas Leaflet) |
-| Màu sau load cold / warm | STEP 5: **1431 / 1056 ms** | **635 / 447 ms** (tốt hơn; không tệ hơn 10%) |
-| Soak heap phút 2→5 | STEP 5 ≈ **−7%** | **+3.9%** (≤ ~20%) |
+| | MapLibre trước (main #289) | MapLibre sau (wiring) | Sau fix TT16 pattern |
+|--|----------------------------|------------------------|----------------------|
+| pass / fail / NYI | **15 / 6 / 10** | **29 / 2 / 0** | **31 / 0 / 0** (2 ID pattern) |
+| NYI `chưa gắn boot` | infra, lots, tools, print, 3d (+ liên quan) | **0** | **0** |
+| Fail còn lại | pattern canvas Leaflet + vài smoke shell | chỉ `proto-tt16-pattern`, `tt16-pattern` (canvas Leaflet) | **0** — check MapLibre: solid z14, white+`fill-pattern` z17 |
+| Màu sau load cold / warm | STEP 5: **1431 / 1056 ms** | **635 / 447 ms** (tốt hơn; không tệ hơn 10%) | (giữ wiring) |
+| Soak heap phút 2→5 | STEP 5 ≈ **−7%** | **+3.9%** (≤ ~20%) | **+10.0%** (`docs/screenshots/maplibre-tt16/soak-report.json`) |
 
-Ảnh: `docs/screenshots/maplibre-wiring/` (5 panel A–E đúng tiêu đề + infra / lots / đo / in A3 / 3D). Báo cáo: `wiring-report.json`, `parity-report.json`.
+Ảnh wiring: `docs/screenshots/maplibre-wiring/`. Ảnh TT16 pattern (MapLibre ↔ Leaflet z17 + crop): `docs/screenshots/maplibre-tt16/`.
+
+**Fix pattern:** nền trắng từ z16 (`hasPatternLandExpr` / `feature-state.hp`); sprite `hatchTileCanvas` nền trong suốt + nét TT16 (không xoay thêm; C_HH giữ nét dọc); check parity không còn đếm `.qhpk-tile-fill` trên MapLibre.
 
 Sửa wiring follow-up: thẻ lô MapLibre neo `#mapArea` (không bật `plan-info-open` lúc boot — tránh ẩn `#projectList`); shell đổi trục cập nhật mag A–F; đo nổi trên 3D + điểm nút; analysis `manifestUrl` mặc định `/gcs/maplibre/data-manifest.json` (fallback `data/data-manifest.json`).
 

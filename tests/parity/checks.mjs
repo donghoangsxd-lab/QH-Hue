@@ -468,6 +468,125 @@ async function checkDataManifest(page, ctx) {
 async function checkProtoTt16(page, ctx) {
   const id = 'proto-tt16-pattern';
   const blocked = needMaplibre(ctx, id, 'pattern TT16 MapLibre chưa port');
+
+  // MapLibre: solid z<16, nền trắng + fill-pattern từ z16 (không đếm canvas Leaflet).
+  if (ctx.requested === 'maplibre') {
+    if (blocked) return blocked;
+    const ready = await page.evaluate(() => !!window.__maplibreProto?.map);
+    if (!ready) return fail(id, 'thiếu __maplibreProto.map');
+    await openAxis(page, 'quyhoach');
+    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
+    await page.waitForTimeout(800);
+    await setView(page, { ...FIXED_SPOTS[0], z: 14 });
+    await page.waitForTimeout(1500);
+    const at14 = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      const paint = window.__maplibreProto?.paintInfo;
+      if (!map) return { ok: false };
+      paint?.resync?.();
+      const layers = map.getStyle()?.layers || [];
+      const solidIds = layers.map((l) => l.id).filter((lid) => /plan-.+-solid$/.test(lid) && map.getLayer(lid));
+      const patIds = layers.map((l) => l.id).filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      let solidQ = 0;
+      let patQ = 0;
+      try {
+        if (solidIds.length) solidQ = map.queryRenderedFeatures({ layers: solidIds }).length;
+      } catch { /* */ }
+      try {
+        if (patIds.length) patQ = map.queryRenderedFeatures({ layers: patIds }).length;
+      } catch { /* */ }
+      return {
+        ok: true,
+        solid: solidIds.length,
+        solidQ,
+        pat: patIds.length,
+        patQ,
+        z: map.getZoom()
+      };
+    });
+    await setView(page, { ...FIXED_SPOTS[0], z: 17 });
+    await page.waitForTimeout(2500);
+    const at17 = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      const paint = window.__maplibreProto?.paintInfo;
+      if (!map) return { ok: false };
+      paint?.enableSync?.();
+      paint?.resync?.();
+      const layers = map.getStyle()?.layers || [];
+      const solidIds = layers.map((l) => l.id).filter((lid) => /plan-.+-solid$/.test(lid) && map.getLayer(lid));
+      const whiteIds = layers.map((l) => l.id).filter((lid) => /plan-.+-white$/.test(lid) && map.getLayer(lid));
+      const patIds = layers.map((l) => l.id).filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      let solidQ = 0;
+      let whiteQ = 0;
+      let patQ = 0;
+      try {
+        if (solidIds.length) solidQ = map.queryRenderedFeatures({ layers: solidIds }).length;
+      } catch { /* */ }
+      try {
+        if (whiteIds.length) whiteQ = map.queryRenderedFeatures({ layers: whiteIds }).length;
+      } catch { /* */ }
+      try {
+        if (patIds.length) patQ = map.queryRenderedFeatures({ layers: patIds }).length;
+      } catch { /* */ }
+      let samplePat = null;
+      let whitePaint = null;
+      for (const lid of patIds) {
+        try {
+          samplePat = map.getPaintProperty(lid, 'fill-pattern');
+          if (samplePat) break;
+        } catch { /* */ }
+      }
+      for (const lid of whiteIds) {
+        try {
+          whitePaint = map.getPaintProperty(lid, 'fill-color');
+          break;
+        } catch { /* */ }
+      }
+      const registered = Array.isArray(paint?.registered) ? paint.registered.length : 0;
+      const whiteHasWhite = JSON.stringify(whitePaint || '').includes('#ffffff');
+      return {
+        ok: true,
+        solid: solidIds.length,
+        solidQ,
+        white: whiteIds.length,
+        whiteQ,
+        pat: patIds.length,
+        patQ,
+        samplePat,
+        whiteHasWhite,
+        registered,
+        z: map.getZoom()
+      };
+    });
+    if (!at14.ok || !at17.ok) return fail(id, 'thiếu map khi đo pattern');
+    if (!(at14.solid > 0 || at14.solidQ > 0)) {
+      return fail(id, `z14 không có lớp solid QHPK (solid=${at14.solid} q=${at14.solidQ})`);
+    }
+    // z14: pattern chưa hiện (minzoom 16) — cho phép lớp đã gắn nhưng queryRendered=0.
+    if (at14.patQ > 0) {
+      return fail(id, `z14 vẫn vẽ fill-pattern (patQ=${at14.patQ}) — kỳ vọng màu đặc`);
+    }
+    if (!(at17.registered > 0)) {
+      return fail(id, 'chưa đăng ký ảnh TT16 pattern');
+    }
+    if (!(at17.pat > 0)) {
+      return fail(id, `z17 thiếu lớp fill-pattern (pat=${at17.pat} registered=${at17.registered})`);
+    }
+    if (!at17.samplePat) {
+      return fail(id, 'lớp pattern thiếu paint fill-pattern');
+    }
+    if (!(at17.white > 0) || !at17.whiteHasWhite) {
+      return fail(id, 'z17 thiếu nền trắng cho lô có pattern');
+    }
+    if (!(at17.whiteQ > 0 || at17.patQ > 0)) {
+      return fail(id, `z17 không render white/pattern (whiteQ=${at17.whiteQ} patQ=${at17.patQ})`);
+    }
+    return pass(
+      id,
+      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}`
+    );
+  }
+
   await openAxis(page, 'quyhoach');
   const bound = await bindLeafletMap(page);
   if (!bound) return blocked || fail(id, 'không gắn map Leaflet');

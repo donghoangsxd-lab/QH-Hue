@@ -1,0 +1,114 @@
+{
+  "base": "http://127.0.0.1:8792",
+  "generatedAt": "2026-12-09T02:50:00.788Z",
+  "shots": [
+    "maplibre-dat-hon-hop-z17.png",
+    "maplibre-dat-hon-hop-z17-crop.png",
+    "maplibre-dat-o-z17.png",
+    "maplibre-dat-o-z17-crop.png",
+    "maplibre-cay-xanh-z17.png",
+    "maplibre-cay-xanh-z17-crop.png",
+    "maplibre-dat-cong-cong-z17.png",
+    "maplibre-dat-cong-cong-z17-crop.png",
+    "leaflet-dat-hon-hop-z17.png",
+    "leaflet-dat-hon-hop-z17-crop.png",
+    "leaflet-dat-o-z17.png",
+    "leaflet-dat-o-z17-crop.png",
+    "leaflet-cay-xanh-z17.png",
+    "leaflet-cay-xanh-z17-crop.png",
+    "leaflet-dat-cong-cong-z17.png",
+    "leaflet-dat-cong-cong-z17-crop.png"
+  ],
+  "keyAxis": [
+    {
+      "key": "1-CV",
+      "pattern": "CayxanhCC",
+      "axis": "none",
+      "transport": false
+    },
+    {
+      "key": "3-MN",
+      "pattern": "Truonghoc",
+      "axis": "h",
+      "transport": false
+    },
+    {
+      "key": "4-TH",
+      "pattern": "Truonghoc",
+      "axis": "h",
+      "transport": false
+    },
+    {
+      "key": "5-THCS",
+      "pattern": "Truonghoc",
+      "axis": "h",
+      "transport": false
+    },
+    {
+      "key": "6-THPT",
+      "pattern": "THPT",
+      "axis": "h",
+      "transport": false
+    },
+    {
+      "key": "7-YT",
+      "pattern": "Yte",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "8-VH",
+      "pattern": "Vanhoa",
+      "axis": "d",
+      "transport": false
+    },
+    {
+      "key": "9-TM",
+      "pattern": "Dichvu",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "CC-DV",
+      "pattern": "DVCC",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "CQ",
+      "pattern": "Coquan",
+      "axis": "h",
+      "transport": false
+    },
+    {
+      "key": "DT-NC",
+      "pattern": "DaotaoNC",
+      "axis": "d",
+      "transport": false
+    },
+    {
+      "key": "DT-TG",
+      "pattern": "C_DTTG",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "O-HH",
+      "pattern": "C_HH",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "O-NO",
+      "pattern": "Nhomnhao",
+      "axis": "v",
+      "transport": false
+    },
+    {
+      "key": "QP",
+      "pattern": "Quocphong",
+      "axis": "d",
+      "transport": false
+    }
+  ]
+}

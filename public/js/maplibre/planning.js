@@ -10,6 +10,7 @@ import {
   viewportSymbologyStats,
   lotFillOpacity,
   loaiDatColorExpr,
+  hasPatternLandExpr,
   clearSymbologyCache
 } from './symbology.js';
 
@@ -115,10 +116,29 @@ function pmtilesUrl(plan) {
 
 const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
+const LOAI_HAS_PATTERN = hasPatternLandExpr();
+/** Nền trắng khi đã sync hp=1 hoặc loai_dat/l đã là khóa có pattern TT16. */
+const WHITE_WHEN_PATTERN = LOAI_HAS_PATTERN
+  ? ['any', FS_HAS_PATTERN, LOAI_HAS_PATTERN]
+  : FS_HAS_PATTERN;
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 
 const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
+
+/** Hiện pattern khi feature-state.sk khớp hoặc loai_dat/l đúng khóa (không chờ sync). */
+function patternOpacityExpr(key) {
+  return [
+    'case',
+    [
+      'any',
+      ['==', ['coalesce', ['feature-state', 'sk'], ''], key],
+      ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key]
+    ],
+    1,
+    0
+  ];
+}
 
 function isPlanOn(slug) {
   if (!planVisibility.has(slug)) return true;
@@ -189,13 +209,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         minzoom: Math.max(TT16_PATTERN_ZOOM, minz || 0),
         layout: { 'fill-sort-key': sortKey },
         paint: {
+          // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
           'fill-pattern': imageIdForKey(key),
-          'fill-opacity': [
-            'case',
-            ['==', ['coalesce', ['feature-state', 'sk'], ''], key],
-            1,
-            0
-          ]
+          'fill-opacity': patternOpacityExpr(key)
         }
       };
       if (maxz) layer.maxzoom = maxz;
@@ -227,9 +243,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       lastReport = symbologyStatsReport(stats);
       if (!isClone) window.__maplibreSymbology = lastReport;
     }
+    // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
+    // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
     if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
       for (const plan of ordered) {
         if (plan.kind === 'boundary') continue;
+        if (!isPlanOn(plan.slug)) continue;
         const sid = sourceId(plan.slug);
         if (!map.getSource(sid)) continue;
         ensurePatternLayers(
@@ -325,9 +344,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       minzoom: Math.max(TT16_PATTERN_ZOOM, minz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
+        // z≥16: nền trắng + pattern đè (tt16FillColor); không tô nền bằng màu pattern.
         'fill-color': [
           'case',
-          FS_HAS_PATTERN,
+          WHITE_WHEN_PATTERN,
           '#ffffff',
           FS_FILL
         ],
