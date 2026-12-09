@@ -5,3 +5,5 @@ public/data/**/*.geojson text eol=lf
 public/data/**/*.csv text eol=lf
 public/data/**/*.txt text eol=lf
 public/js/dataManifest.js text eol=lf
+
+data/cham-diem/**/*.csv text eol=lf

@@ -1,206 +1,10 @@
 {
-  "generatedAt": "2026-12-08T16:57:54.621Z",
+  "generatedAt": "2026-12-09T01:52:26.638Z",
   "baseUrl": "http://127.0.0.1:8790",
   "checklistSource": "docs/maplibre-migration.md#3",
   "idCount": 31,
   "requireEngine": false,
   "reports": [
-    {
-      "engine": "leaflet",
-      "activeEngine": "leaflet",
-      "engineActive": true,
-      "maplibreReady": false,
-      "engineSkipped": false,
-      "skipReason": null,
-      "engineMeta": {
-        "requested": "leaflet",
-        "active": "leaflet",
-        "engineActive": true,
-        "maplibreReady": false,
-        "hasLeafletMap": true,
-        "hasNativeGl": false,
-        "hasMaplibreCanvas": false,
-        "hasMaplibreProto": false,
-        "markers": {
-          "__maplibreProto": false,
-          "maplibreProtoClass": false,
-          "maplibreProtoBar": false,
-          "leafletContainer": true
-        }
-      },
-      "total": 31,
-      "counts": {
-        "pass": 31,
-        "fail": 0,
-        "not-yet-implemented": 0
-      },
-      "results": [
-        {
-          "id": "proto-tt16-pattern",
-          "status": "pass",
-          "detail": "z14 fill=28 hatch=0; z17 fill=35 hatch=35"
-        },
-        {
-          "id": "tt16-pixel-symbology",
-          "status": "pass",
-          "detail": "sampled=9/9 matchExpected=11.1% fallbackPaint=44.4% fsFallback=0% unexpectedFallback=44.4% fallback=#94a3b8"
-        },
-        {
-          "id": "proto-print-a3",
-          "status": "pass",
-          "detail": "khung in mở"
-        },
-        {
-          "id": "proto-lot-click",
-          "status": "pass",
-          "detail": "smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)"
-        },
-        {
-          "id": "proto-paint-soak",
-          "status": "pass",
-          "detail": "baseline Leaflet chạy qua scripts/parity/baseline-perf.mjs (không nhúng 5 phút trong runner CI)"
-        },
-        {
-          "id": "webgl-fallback",
-          "status": "pass",
-          "detail": "smoke: #map còn sau load"
-        },
-        {
-          "id": "core-ui",
-          "status": "pass",
-          "detail": "A–F + Chú giải/Lớp nền/Lớp môi trường"
-        },
-        {
-          "id": "title-layout",
-          "status": "pass",
-          "detail": ""
-        },
-        {
-          "id": "map-gesture",
-          "status": "pass",
-          "detail": "pan đổi tâm, không mở thẻ"
-        },
-        {
-          "id": "zoom-window",
-          "status": "pass",
-          "detail": "aria-pressed bật"
-        },
-        {
-          "id": "ward-glow",
-          "status": "pass",
-          "detail": "checkbox ranh/ĐVHC có mặt"
-        },
-        {
-          "id": "ward-geom",
-          "status": "pass",
-          "detail": "checkbox ranh/ĐVHC có mặt"
-        },
-        {
-          "id": "lot-click-project",
-          "status": "pass",
-          "detail": "smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)"
-        },
-        {
-          "id": "land-multi-pick",
-          "status": "pass",
-          "detail": "smoke: multi-pick via mapEngine"
-        },
-        {
-          "id": "tt16-pattern",
-          "status": "pass",
-          "detail": "z14 fill=28 hatch=0; z17 fill=35 hatch=35"
-        },
-        {
-          "id": "qhpk-toggle-repaint",
-          "status": "pass",
-          "detail": "smoke: #btnAxisAll bật/tắt trên QHPK"
-        },
-        {
-          "id": "tiles-soak-5min",
-          "status": "pass",
-          "detail": "baseline Leaflet chạy qua scripts/parity/baseline-perf.mjs (không nhúng 5 phút trong runner CI)"
-        },
-        {
-          "id": "qhpk-pan-stable",
-          "status": "pass",
-          "detail": "tile fill trước=28 sau=28"
-        },
-        {
-          "id": "overlap-supersede",
-          "status": "pass",
-          "detail": "qhpk-overlaps.json n=3 (logic clip kiểm tra sâu ở script riêng)"
-        },
-        {
-          "id": "split-pair",
-          "status": "pass",
-          "detail": "nút chia đôi có mặt (smoke; remove() kiểm tra sâu ở bước 5)"
-        },
-        {
-          "id": "lot-stats-copy",
-          "status": "pass",
-          "detail": "tìm nhanh ok; droplist=true; cite/density smoke"
-        },
-        {
-          "id": "infra-radius-iso",
-          "status": "pass",
-          "detail": "serviceArea.js nạp được (smoke Leaflet)"
-        },
-        {
-          "id": "line-gradient-metrics",
-          "status": "pass",
-          "detail": "Leaflet: N/A (tiêu chí MapLibre)"
-        },
-        {
-          "id": "measure-sketch",
-          "status": "pass",
-          "detail": "đo + phác thảo có mặt"
-        },
-        {
-          "id": "cad-vn2000",
-          "status": "pass",
-          "detail": "HUE_3 + HUE_107_45"
-        },
-        {
-          "id": "scan-image-corners",
-          "status": "pass",
-          "detail": "scanGeoref.js nạp được (smoke Leaflet)"
-        },
-        {
-          "id": "print-a3-a0",
-          "status": "pass",
-          "detail": "khung in mở"
-        },
-        {
-          "id": "fill-extrusion-3d",
-          "status": "pass",
-          "detail": "khung Phân tích 3D mở (Leaflet/deck)"
-        },
-        {
-          "id": "data-manifest",
-          "status": "pass",
-          "detail": "manifest 6 khóa"
-        },
-        {
-          "id": "engine-flag",
-          "status": "pass",
-          "detail": "active=leaflet markers={\"__maplibreProto\":false,\"maplibreProtoClass\":false,\"maplibreProtoBar\":false,\"leafletContainer\":true}"
-        },
-        {
-          "id": "ci-dual-engine",
-          "status": "pass",
-          "detail": "harness dual-engine + gate engineActive; job CI non-blocking xem docs/maplibre-parity.md"
-        }
-      ],
-      "symbology": {
-        "matchExpectedPct": 11.1,
-        "fallbackPaintPct": 44.4,
-        "featureStateFallbackPct": 0,
-        "unexpectedFallbackPct": 44.4,
-        "sampledCount": 9,
-        "lotCount": 9,
-        "fallbackColor": "#94a3b8"
-      }
-    },
     {
       "engine": "maplibre",
       "activeEngine": "maplibre",
@@ -226,8 +30,8 @@
       },
       "total": 31,
       "counts": {
-        "pass": 25,
-        "fail": 6,
+        "pass": 29,
+        "fail": 2,
         "not-yet-implemented": 0
       },
       "results": [
@@ -243,13 +47,13 @@
         },
         {
           "id": "proto-print-a3",
-          "status": "fail",
-          "detail": "printPreview không hiện"
+          "status": "pass",
+          "detail": "MapLibre printA3: pr=3.125 cssW=1587 remove ok"
         },
         {
           "id": "proto-lot-click",
-          "status": "fail",
-          "detail": "locator.boundingBox: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#map')\n    - locator resolved to visible <div id=\"map\" class=\"maplibre-proto maplibre-core maplibregl-map\">…</div>\n"
+          "status": "pass",
+          "detail": "MapLibre proto lot click: q=10604"
         },
         {
           "id": "proto-paint-soak",
@@ -294,12 +98,12 @@
         {
           "id": "lot-click-project",
           "status": "pass",
-          "detail": "smoke: #planInfoSlot có; click tâm không mở lô (có thể ngoài đồ án)"
+          "detail": "MapLibre lots: q=3 sel=1 mode=single"
         },
         {
           "id": "land-multi-pick",
           "status": "pass",
-          "detail": "smoke: multi-pick via mapEngine"
+          "detail": "MapLibre lots multi-pick: sel=2"
         },
         {
           "id": "tt16-pattern",
@@ -334,42 +138,42 @@
         {
           "id": "lot-stats-copy",
           "status": "pass",
-          "detail": "tìm nhanh ok; droplist=false; cite/density smoke"
+          "detail": "MapLibre lots stats: q=3 cite=false search=0"
         },
         {
           "id": "infra-radius-iso",
           "status": "pass",
-          "detail": "MapLibre: public/js/maplibre/infra initInfra (smoke module)"
+          "detail": "MapLibre __maplibreInfra: ring=65 q=0 fallback=false"
         },
         {
           "id": "line-gradient-metrics",
           "status": "pass",
-          "detail": "MapLibre: infra-flow lineMetrics:true + line-gradient"
+          "detail": "MapLibre: showLineGradient + lineMetrics + gradientPaint=true"
         },
         {
           "id": "measure-sketch",
-          "status": "fail",
-          "detail": "palette phác thảo không mở"
+          "status": "pass",
+          "detail": "MapLibre: __maplibreTools activate + layer/src ok; label=true"
         },
         {
           "id": "cad-vn2000",
           "status": "pass",
-          "detail": "HUE_3 + HUE_107_45"
+          "detail": "MapLibre exportDxf: lon0=107/107.75"
         },
         {
           "id": "scan-image-corners",
           "status": "pass",
-          "detail": "scanGeoref.js nạp được (smoke Leaflet)"
+          "detail": "MapLibre: setGeorefImage 4 góc + map.project"
         },
         {
           "id": "print-a3-a0",
-          "status": "fail",
-          "detail": "printPreview không hiện"
+          "status": "pass",
+          "detail": "MapLibre print API: A3 single=true A0 tiles=1 pr≈3.125"
         },
         {
           "id": "fill-extrusion-3d",
           "status": "pass",
-          "detail": "fill-extrusion module; canvases=1; không deck trên đường ML"
+          "detail": "MapLibre __maplibreBuildings3d: layers=3 q=0"
         },
         {
           "id": "data-manifest",

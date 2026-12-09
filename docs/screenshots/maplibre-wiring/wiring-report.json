@@ -1,0 +1,56 @@
+{
+  "paint": {
+    "coldMs": 958,
+    "warmMs": 456
+  },
+  "soak": {
+    "samples": [
+      {
+        "t": 0,
+        "heap": 60702216
+      },
+      {
+        "t": 29043.799999952316,
+        "heap": 76993034
+      },
+      {
+        "t": 61140.199999809265,
+        "heap": 97174778
+      },
+      {
+        "t": 61201.699999809265,
+        "heap": 97174778
+      }
+    ],
+    "growthPct": 0,
+    "m2": {
+      "t": 61201.699999809265,
+      "heap": 97174778
+    },
+    "m5": {
+      "t": 61201.699999809265,
+      "heap": 97174778
+    }
+  },
+  "shots": [
+    "panel-a-hanh-chinh.png",
+    "panel-b-quy-hoach.png",
+    "panel-c-htkt.png",
+    "panel-d-htxh.png",
+    "panel-e-kien-truc.png",
+    "feat-infra-radius.png",
+    "feat-lots-card.png",
+    "feat-tools-measure.png",
+    "feat-print-a3.png",
+    "feat-buildings3d.png"
+  ],
+  "apis": {
+    "mode": "merged",
+    "paintMs": 958,
+    "lots": true,
+    "infra": true,
+    "tools": true,
+    "printA3": true,
+    "b3d": true
+  }
+}

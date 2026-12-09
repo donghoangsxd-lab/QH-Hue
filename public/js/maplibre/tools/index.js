@@ -93,57 +93,74 @@ function collectSnapVertices(fc) {
   return out;
 }
 
-function itemToFeature(it) {
+function itemToFeatures(it) {
   const color = it.color || (it.kind === 'measure' ? MEASURE_COLOR : DEFAULT_SKETCH_COLOR);
+  const isMeasure = it.kind === 'measure' || String(it.tool || '').startsWith('measure');
   const base = {
     id: it.id,
     kind: it.kind || it.tool,
     tool: it.tool,
     color,
-    weight: it.weight || (it.kind === 'measure' ? 3 : 3),
+    weight: it.weight || (isMeasure ? 5 : 3),
     dash: !!it.dash,
     label: it.label || '',
     selected: !!it.selected
   };
   const pts = it.pts || [];
-  if (it.tool === 'point' || (pts.length === 1 && it.tool !== 'circle')) {
+  const out = [];
+  if (it.tool === 'point' || (pts.length === 1 && it.tool !== 'circle' && !isMeasure)) {
     const p = pts[0];
-    return {
+    out.push({
       type: 'Feature',
       id: it.id,
       properties: base,
       geometry: { type: 'Point', coordinates: [p.lng, p.lat] }
-    };
+    });
+    return out;
   }
   if (it.tool === 'circle' && it.ring?.length) {
-    return {
+    out.push({
       type: 'Feature',
       id: it.id,
       properties: { ...base, tool: 'circle' },
       geometry: { type: 'Polygon', coordinates: [it.ring] }
-    };
+    });
+    return out;
   }
   if (it.tool === 'polygon' || it.tool === 'house' || it.tool === 'measure-area') {
     const ring = pts.map((p) => [p.lng, p.lat]);
     if (ring.length && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) {
       ring.push(ring[0]);
     }
-    return {
+    out.push({
       type: 'Feature',
       id: it.id,
       properties: { ...base, kind: it.tool === 'house' ? 'house' : base.kind },
       geometry: { type: 'Polygon', coordinates: [ring] }
-    };
+    });
+  } else {
+    out.push({
+      type: 'Feature',
+      id: it.id,
+      properties: base,
+      geometry: {
+        type: 'LineString',
+        coordinates: pts.map((p) => [p.lng, p.lat])
+      }
+    });
   }
-  return {
-    type: 'Feature',
-    id: it.id,
-    properties: base,
-    geometry: {
-      type: 'LineString',
-      coordinates: pts.map((p) => [p.lng, p.lat])
-    }
-  };
+  // Điểm nút đo — circle layer đọc Point; nổi trên fill/3D.
+  if (isMeasure) {
+    pts.forEach((p, i) => {
+      out.push({
+        type: 'Feature',
+        id: `${it.id}-v${i}`,
+        properties: { ...base, id: `${it.id}-v${i}`, role: 'vertex' },
+        geometry: { type: 'Point', coordinates: [p.lng, p.lat] }
+      });
+    });
+  }
+  return out;
 }
 
 function draftFeatures(tool, pts, cursor, color) {
@@ -270,9 +287,17 @@ export function initTools(map, opts = {}) {
   function syncFeatures() {
     const fc = {
       type: 'FeatureCollection',
-      features: state.items.map(itemToFeature)
+      features: state.items.flatMap(itemToFeatures)
     };
     writeSource(map, SRC.features, fc);
+  }
+
+  /** Đưa lớp đo/vẽ lên trên cùng (trên fill planning + extrude 3D). */
+  function raiseToolLayers() {
+    for (const id of Object.values(LAYER)) {
+      if (!map.getLayer(id)) continue;
+      try { map.moveLayer(id); } catch { /* */ }
+    }
   }
 
   function syncDraft() {
@@ -739,6 +764,7 @@ export function initTools(map, opts = {}) {
       if (state.editSession?.isEditing()) commitEdit();
     }
     state.tool = tool;
+    raiseToolLayers();
     container.classList.add('tools-active');
     container.dataset.tool = tool;
     if (tool === 'edit-vertices') {
