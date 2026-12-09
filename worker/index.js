@@ -133,8 +133,15 @@ function limited(message) {
 
 function cors(headers) {
   headers.set('access-control-allow-origin', '*');
-  headers.set('access-control-expose-headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag, Cache-Control, cf-cache-status, x-qh-cache');
+  headers.set('access-control-expose-headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type, Content-Encoding, ETag, Cache-Control, Vary, cf-cache-status, x-qh-cache');
   return headers;
+}
+
+/** Response đã nén sẵn (GCS Content-Encoding) → encodeBody manual, tránh Workers nén lại. */
+function gcsOutbound(body, status, headers, encoding) {
+  const init = { status, headers };
+  if (encoding) init.encodeBody = 'manual';
+  return new Response(body, init);
 }
 
 // Chỉ nhận một đoạn đóng bytes=start-end, không quá STORE_MAX. bytes=0- và nhiều đoạn không lưu.
@@ -259,15 +266,23 @@ function fromCache(hit) {
   if (type) headers.set('content-type', type);
   const len = hit.headers.get('content-length');
   if (len) headers.set('content-length', len);
+  const encoding = hit.headers.get('content-encoding');
+  if (encoding) headers.set('content-encoding', encoding);
+  const etag = hit.headers.get('etag');
+  if (etag) headers.set('etag', etag);
+  const vary = hit.headers.get('vary');
+  if (vary) headers.set('vary', vary);
   const cc = hit.headers.get('cache-control');
   if (cc) headers.set('cache-control', cc);
   headers.set('accept-ranges', 'bytes');
   if (partial) headers.set('content-range', hit.headers.get('x-content-range') || '');
   stampCache(headers, 'HIT');
-  return new Response(hit.body, { status: partial ? 206 : (hit.status || 200), headers });
+  return gcsOutbound(hit.body, partial ? 206 : (hit.status || 200), headers, encoding);
 }
 
 async function remember(cache, key, res) {
+  // Object GCS đã gzip (Content-Encoding) không đưa vào caches.default — tránh lệch length/encoding khi HIT.
+  if (res.headers.get('content-encoding')) return;
   if (res.status === 206) {
     const headers = {
       'content-type': res.headers.get('content-type') || 'application/octet-stream',
@@ -336,6 +351,12 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   const target = GCS + objectName.split('/').map((part) => encodeURIComponent(part)).join('/');
   const headers = new Headers();
   if (rawRange) headers.set('range', normalized || rawRange);
+  // Full GET/HEAD: chuyển Accept-Encoding client → GCS trả object đã gắn Content-Encoding (gzip) nguyên bản.
+  // Range (PMTiles): không gửi AE — object không nén, giữ đường cũ + cache biên.
+  if (!rawRange) {
+    const ae = String(request.headers.get('accept-encoding') || '').trim();
+    headers.set('accept-encoding', ae || 'gzip');
+  }
   // maplibre/: khi GCS_MAPLIBRE_AUTH=1 + secret → Bearer SA; thiếu secret → công khai + warn.
   // Không bao giờ đưa token/signed URL ra trình duyệt (chỉ gắn khi Worker gọi GCS).
   try {
@@ -352,7 +373,8 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   }
   let res;
   try {
-    res = await fetch(target, { method: request.method, headers });
+    // encodeResponseBody:manual (workerd): không giải nén body khi origin có Content-Encoding.
+    res = await fetch(target, { method: request.method, headers, encodeResponseBody: 'manual' });
   } catch (err) {
     return new Response(JSON.stringify({ error: true, message: 'Không đọc được bucket' }), {
       status: 502,
@@ -362,17 +384,27 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   const outHeaders = new Headers();
   const type = res.headers.get('content-type');
   if (type) outHeaders.set('content-type', type);
+  const encoding = res.headers.get('content-encoding');
+  if (encoding) outHeaders.set('content-encoding', encoding);
   const len = res.headers.get('content-length');
   if (len) outHeaders.set('content-length', len);
+  const etag = res.headers.get('etag');
+  if (etag) outHeaders.set('etag', etag);
   const contentRange = res.headers.get('content-range');
   if (contentRange) outHeaders.set('content-range', contentRange);
   outHeaders.set('accept-ranges', 'bytes');
+  if (!rawRange) outHeaders.set('vary', 'Accept-Encoding');
   outHeaders.set('cache-control', (res.status === 200 || res.status === 206) ? policy : 'no-store');
   stampCache(outHeaders, cache ? 'MISS' : 'BYPASS');
   cors(outHeaders);
-  const out = new Response(request.method === 'HEAD' ? null : res.body, { status: res.status, headers: outHeaders });
+  const out = gcsOutbound(
+    request.method === 'HEAD' ? null : res.body,
+    res.status,
+    outHeaders,
+    encoding
+  );
   const size = Number(len || 0);
-  const store = cache && Number.isFinite(size) && size > 0 && size <= STORE_MAX && (res.status === 206 || res.status === 200);
+  const store = cache && !encoding && Number.isFinite(size) && size > 0 && size <= STORE_MAX && (res.status === 206 || res.status === 200);
   if (store && ctx && ctx.waitUntil) ctx.waitUntil(remember(cache, cacheKey, out.clone()).catch(() => {}));
   return out;
 }
