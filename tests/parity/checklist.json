@@ -134,6 +134,12 @@
       "kind": "map-interactive"
     },
     {
+      "id": "htxh-pie-counts",
+      "title": "Pie cụm D: tổng TP + 3 phường khớp census (lệch 0)",
+      "step": 7,
+      "kind": "map-visual"
+    },
+    {
       "id": "line-gradient-metrics",
       "title": "line-gradient với lineMetrics: true",
       "step": 7,

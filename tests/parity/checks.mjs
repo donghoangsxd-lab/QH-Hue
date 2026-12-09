@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pass, fail, nyi } from './lib/result.mjs';
-import { openAxis, bindLeafletMap, setView, FIXED_SPOTS } from './lib/page.mjs';
+import { openAxis, bindLeafletMap, setView } from './lib/page.mjs';
 import { runSymbologyProbe } from './lib/symbology.mjs';
 import { readPngPixels } from './lib/png-pixel.mjs';
 
@@ -1534,6 +1534,185 @@ async function checkScanCorners(page, ctx) {
   return ok ? pass(id, 'scanGeoref.js nạp được (smoke Leaflet)') : fail(id, 'không nạp scanGeoref');
 }
 
+/** Pie cụm D: census wardNameAt + checkbox khớp số vẽ (TP + 3 phường), lệch 0. */
+async function checkHtxhPieCounts(page, ctx) {
+  const id = 'htxh-pie-counts';
+  const WARDS = ['Phường Phú Xuân', 'Phường Kim Long', 'Phường An Cựu'];
+  const blocked = needMaplibre(ctx, id);
+  if (blocked && ctx.requested === 'maplibre') return blocked;
+
+  await openAxis(page, 'xahoi');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    for (const k of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9']) {
+      const el = document.getElementById(`chk_${k}`);
+      if (el && !el.checked) {
+        el.checked = true;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    for (const k of ['c10', 'c11', 'c12', 'c13', 'c14']) {
+      const el = document.getElementById(`chk_${k}`);
+      if (el?.checked) {
+        el.checked = false;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  });
+
+  if (ctx.requested === 'maplibre') {
+    await page.evaluate(async () => {
+      try { await window.__maplibreAxes?.syncAxisLayers?.('xahoi'); } catch { /* */ }
+      const { state } = await import('./js/state.js');
+      const list = state.rawDataList || [];
+      if (list.length) {
+        window.__maplibreInfra?.setHtPoints?.(list);
+        window.__maplibreHtPie?.setPoints?.(list);
+      }
+      window.__maplibreAxes?.applyHtPointFilter?.();
+      window.__maplibreHtPie?.refresh?.();
+    });
+    for (let i = 0; i < 30; i++) {
+      const n = await page.evaluate(async () => {
+        const { state } = await import('./js/state.js');
+        return (state.rawDataList || []).length;
+      });
+      if (n > 100) break;
+      await page.waitForTimeout(500);
+    }
+  } else {
+    await bindLeafletMap(page);
+    await page.evaluate(async () => {
+      const { state, bumpDataVersion } = await import('./js/state.js');
+      const me = await import('./js/mapEngine.js');
+      if (!(state.rawDataList || []).length) {
+        let res = await fetch('/api/gee').catch(() => null);
+        if (!res?.ok) res = await fetch('https://qh-hue.donghoangsxd.workers.dev/api/gee');
+        if (res?.ok) {
+          const data = await res.json();
+          const { applyTouchGroups, setTouchAlias } = await import('./js/touchGroups.js');
+          let groups = [];
+          try {
+            const g = await (await fetch('data/infra-touch-groups.json')).json();
+            groups = g.groups || [];
+          } catch { /* */ }
+          setTouchAlias(groups);
+          state.rawDataList = applyTouchGroups(data.rawDataList || [], groups);
+          state.planDataList = applyTouchGroups(data.planDataList || [], groups);
+          bumpDataVersion();
+        }
+      }
+      if (!(state.wardLabelsList || []).some((w) => w.geometry)) await me.loadBoundaryLayer?.();
+      me.renderGroupedPoints?.();
+    });
+    await page.waitForTimeout(1200);
+  }
+
+  // City pie zoom
+  if (ctx.requested === 'maplibre') {
+    await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      map?.jumpTo?.({ center: [107.5905, 16.4637], zoom: 9, pitch: 0 });
+      window.__maplibreHtPie?.refresh?.();
+    });
+  } else {
+    await setView(page, { lat: 16.4637, lng: 107.5905, z: 10 });
+  }
+  await page.waitForTimeout(900);
+
+  const citySnap = await page.evaluate(async (engine) => {
+    const { state, layerType, ICON_GROUP_KEYS } = await import('./js/state.js');
+    const { wardNameAt } = await import('./js/mapEngine.js');
+    const active = new Set();
+    for (const [type, key] of Object.entries(ICON_GROUP_KEYS)) {
+      if (document.getElementById(`chk_${key}`)?.checked) active.add(type);
+    }
+    let expected = 0;
+    const byType = {};
+    const byWard = {};
+    for (const p of state.rawDataList || []) {
+      const t = layerType(p) || p.type || '';
+      if (!active.has(t)) continue;
+      const name = wardNameAt(+p.lat || +p.Latitude, +p.lng || +p.Longitude);
+      if (!name) continue;
+      expected += 1;
+      byType[t] = (byType[t] || 0) + 1;
+      byWard[name] = (byWard[name] || 0) + 1;
+    }
+    let rendered = null;
+    if (engine === 'maplibre') {
+      rendered = window.__maplibreHtPie?.getCensus?.()?.total
+        ?? window.__maplibreHtPie?.computeCensus?.()?.total
+        ?? null;
+    } else {
+      const el = document.querySelector('#map .city-pie-icon .ward-pie span, #map .ward-pie-icon.city-pie-icon .ward-pie span');
+      rendered = el ? Number(el.textContent.trim()) : null;
+    }
+    return { expected, rendered, byType, byWard, listLen: (state.rawDataList || []).length };
+  }, ctx.requested);
+
+  if (!(citySnap.listLen > 100)) {
+    return fail(id, `rawDataList rỗng (${citySnap.listLen})`);
+  }
+  if (citySnap.rendered !== citySnap.expected) {
+    return fail(id, `city pie rendered=${citySnap.rendered} expected=${citySnap.expected} byType=${JSON.stringify(citySnap.byType)}`);
+  }
+
+  // Ward pie zoom
+  if (ctx.requested === 'maplibre') {
+    await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      map?.jumpTo?.({ center: [107.5905, 16.4637], zoom: 11, pitch: 0 });
+      window.__maplibreHtPie?.refresh?.();
+    });
+  } else {
+    await setView(page, { lat: 16.4637, lng: 107.5905, z: 12 });
+  }
+  await page.waitForTimeout(900);
+
+  const wardSnap = await page.evaluate(async ({ engine, wards }) => {
+    const { state, layerType, ICON_GROUP_KEYS } = await import('./js/state.js');
+    const { wardNameAt } = await import('./js/mapEngine.js');
+    const active = new Set();
+    for (const [type, key] of Object.entries(ICON_GROUP_KEYS)) {
+      if (document.getElementById(`chk_${key}`)?.checked) active.add(type);
+    }
+    const expected = {};
+    for (const w of wards) expected[w] = 0;
+    for (const p of state.rawDataList || []) {
+      const t = layerType(p) || p.type || '';
+      if (!active.has(t)) continue;
+      const name = wardNameAt(+p.lat || +p.Latitude, +p.lng || +p.Longitude);
+      if (name && Object.prototype.hasOwnProperty.call(expected, name)) expected[name] += 1;
+    }
+    const rendered = {};
+    if (engine === 'maplibre') {
+      const census = window.__maplibreHtPie?.getCensus?.() || window.__maplibreHtPie?.computeCensus?.();
+      for (const w of wards) rendered[w] = census?.byWard?.[w]?.total || 0;
+    } else {
+      for (const w of wards) rendered[w] = 0;
+      document.querySelectorAll('#map .ward-pie-icon:not(.city-pie-icon)').forEach((el) => {
+        const name = el.querySelector('.ward-pie-name')?.textContent?.trim();
+        const n = Number(el.querySelector('.ward-pie span')?.textContent?.trim());
+        if (name && Object.prototype.hasOwnProperty.call(rendered, name) && Number.isFinite(n)) {
+          rendered[name] = n;
+        }
+      });
+    }
+    return { expected, rendered };
+  }, { engine: ctx.requested, wards: WARDS });
+
+  const wardFails = [];
+  for (const w of WARDS) {
+    if ((wardSnap.rendered[w] || 0) !== (wardSnap.expected[w] || 0)) {
+      wardFails.push(`${w}: rendered=${wardSnap.rendered[w]} expected=${wardSnap.expected[w]}`);
+    }
+  }
+  if (wardFails.length) return fail(id, `ward pie ${wardFails.join('; ')}`);
+
+  return pass(id, `city=${citySnap.rendered}; wards=${WARDS.map((w) => `${w}=${wardSnap.rendered[w]}`).join(', ')}`);
+}
+
 async function checkInfraIso(page, ctx) {
   const id = 'infra-radius-iso';
   if (ctx.requested === 'maplibre') {
@@ -1777,6 +1956,7 @@ export const CHECK_FNS = {
   'split-pair': checkSplitPair,
   'lot-stats-copy': checkLotStatsCopy,
   'infra-radius-iso': checkInfraIso,
+  'htxh-pie-counts': checkHtxhPieCounts,
   'line-gradient-metrics': checkLineGradient,
   'measure-sketch': checkMeasureSketch,
   'cad-vn2000': checkCadVn2000,

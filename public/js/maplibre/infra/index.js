@@ -49,6 +49,8 @@ import {
   removeInfraArtifacts
 } from './layers.js';
 import { registerInfraIcons, htIconId } from './icons.js';
+import { initHtPieCluster } from '../htPieCluster.js';
+import { isApproved } from '../../utils.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -65,13 +67,23 @@ function lngLatPair(lngLat) {
   return null;
 }
 
+/**
+ * Ghim đỏ = chưa duyệt — khớp Leaflet createPointMarker → isApproved(p.status).
+ * rawDataList mang `status` (TRUE/FALSE); không đoán từ type.
+ */
+function resolveApproved(p) {
+  if (p.approved != null) return isApproved(p.approved);
+  // status boolean / TRUE|FALSE (HTXH); bỏ qua 'quy_hoach' của chung cư.
+  if (p.status != null && p.status !== 'quy_hoach') return isApproved(p.status);
+  if (p.TrangThai != null) return isApproved(p.TrangThai);
+  return true;
+}
+
 function pointFeature(p) {
   const lng = +p.lng ?? +p.Longitude;
   const lat = +p.lat ?? +p.Latitude;
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
-  const approved = p.approved != null
-    ? !!p.approved
-    : !(p.TrangThai === false || p.TrangThai === 'FALSE' || p.TrangThai === 'false');
+  const approved = resolveApproved(p);
   const type = p.type || p.Nhom_HaTang || p.code || '';
   const kind = p.kind || '';
   const plan = p.status === 'quy_hoach' || p.plan === true;
@@ -82,7 +94,7 @@ function pointFeature(p) {
       name: p.name || p.Ten_CongTrinh || '',
       type,
       kind,
-      status: p.status || '',
+      status: p.status ?? '',
       plan,
       approved,
       TrangThai: approved,
@@ -262,7 +274,13 @@ export function initInfra(map, opts = {}) {
 
   const ready = Promise.all([iconsReady, mountPmtiles()]).then(([, ]) => undefined);
 
-  if (opts.htPoints) writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
+  // Pie / cụm phường trục D (Leaflet createRenderer) — module riêng, hook 1 dòng.
+  const htPie = initHtPieCluster(map);
+
+  if (opts.htPoints) {
+    writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
+    htPie.setPoints?.(opts.htPoints);
+  }
   if (opts.apartments) writeSource(map, SRC.apartment, toPointFc(opts.apartments));
   if (opts.investFc) writeSource(map, SRC.invest, opts.investFc);
 
@@ -498,7 +516,11 @@ export function initInfra(map, opts = {}) {
   function setHtPoints(listOrFc) {
     if (destroyed) return false;
     const fc = listOrFc?.type === 'FeatureCollection' ? listOrFc : toPointFc(listOrFc);
-    return writeSource(map, SRC.htPoints, fc);
+    const ok = writeSource(map, SRC.htPoints, fc);
+    // Pie cluster D: đồng bộ danh sách đầy đủ (ntKind / ward) khi caller truyền mảng.
+    if (Array.isArray(listOrFc)) htPie?.setPoints?.(listOrFc);
+    else htPie?.scheduleRefresh?.();
+    return ok;
   }
 
   function setApartments(listOrFc) {
@@ -537,6 +559,7 @@ export function initInfra(map, opts = {}) {
     if (destroyed) return;
     destroyed = true;
     try { map.off('click', onInfraClick); } catch { /* */ }
+    try { htPie?.destroy?.(); } catch { /* */ }
     clear();
     writeSource(map, SRC.htPoints, EMPTY_FC);
     writeSource(map, SRC.apartment, EMPTY_FC);
@@ -565,6 +588,7 @@ export function initInfra(map, opts = {}) {
     ready,
     analysis,
     geo,
+    htPie,
     getDisabled: () => [...disabled],
     getCnLayers: () => [...cnReady],
     getLayerIds: () => [...layerIds],
