@@ -14,7 +14,7 @@ import { planLevelOf } from './generalPlan.js';
 import { parcelMixSlices, landUseHint } from './planMix.js';
 import { clipPriority, subtractMasks } from './planClip.js';
 import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
-import { lotTypeLabel } from './lotPopup.js';
+import { landStatLabel, PENDING_LAND_STAT_LABEL } from './lotPopup.js';
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -69,7 +69,8 @@ function boxOf(polys) {
 
 const boxArea = (b) => (Array.isArray(b) ? Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]) : Infinity);
 
-// Loại đất của lô: cùng lotTypeLabel với popup; màu pie / bảng = hatch TT16 khi có khóa.
+// Loại đất thống kê: landStatLabel (tách pending khỏi Đất khác); màu pie / bảng = hatch TT16 khi có khóa.
+const PENDING_STAT_COLOR = '#b45309';
 function lotClass(lot, byId) {
   if (lot.kind !== 'DXF') {
     const item = byId.get(lot.id);
@@ -77,18 +78,24 @@ function lotClass(lot, byId) {
     const key = code ? infraStyleKey(code, lot.layer, item.name) : landPatternKey(lot.layer, lot.name);
     const s = key && TT16_STYLES[key];
     if (s || code) {
-      const fromPopup = lotTypeLabel({ ...lot, name: lot.name || item?.name || '' });
-      const label = fromPopup && fromPopup !== 'Đất khác'
-        ? fromPopup
+      const label = landStatLabel({ ...lot, name: lot.name || item?.name || '' });
+      if (label === PENDING_LAND_STAT_LABEL) {
+        return { label, color: PENDING_STAT_COLOR, key: '' };
+      }
+      const shown = label && label !== 'Đất khác'
+        ? label
         : (s ? s.label : infraLabels[code] || code);
-      return { label, color: s ? s.color : BUFFER_COLORS[code] || '#94a3b8', key: s ? key : '' };
+      return { label: shown, color: s ? s.color : BUFFER_COLORS[code] || '#94a3b8', key: s ? key : '' };
     }
   }
   const key = landPatternKey(lot.layer, lot.name);
   const style = key ? TT16_STYLES[key] : null;
+  const label = landStatLabel(lot);
   return {
-    label: lotTypeLabel(lot),
-    color: (style && style.color) || landColor(lot.layer) || '#94a3b8',
+    label,
+    color: label === PENDING_LAND_STAT_LABEL
+      ? PENDING_STAT_COLOR
+      : ((style && style.color) || landColor(lot.layer) || '#94a3b8'),
     key: key || ''
   };
 }

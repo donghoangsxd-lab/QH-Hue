@@ -55,6 +55,44 @@ export function lotTypeLabel(lot) {
   return 'Đất khác';
 }
 
+/** Nhóm thống kê riêng — không trộn «Đất khác» khi đồ án ghi đúng đất khác. */
+export const PENDING_LAND_STAT_LABEL = 'Chưa xác định loại đất (cần xử lý)';
+
+function foldLandStat(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+/** Đồ án ghi đúng «Đất khác» / «ĐẤT KHÁC» — giữ nhóm Đất khác trong thống kê. */
+export function isTrueDatKhacLabel(text) {
+  const key = foldLandStat(text);
+  return key === 'datkhac';
+}
+
+/**
+ * Nhãn loại đất cho mọi bảng / pie thống kê (% thửa, đo vùng, thống kê đồ án…).
+ * Lô đã có khóa TT16 → lotTypeLabel; «Đất khác» nguồn → Đất khác;
+ * còn lại (trống, Chưa xác định, QH-*, [loaidat=…], chờ xác nhận) → PENDING_LAND_STAT_LABEL.
+ */
+export function landStatLabel(lot) {
+  if (!lot) return PENDING_LAND_STAT_LABEL;
+  const layerRaw = String(lot.layer || '');
+  const own = layerRaw.split('→')[0].replace(/\s+/g, ' ').trim();
+  const name = lot.name || lot.lotCode || '';
+  for (const key of LAND_ATTR_KEYS) {
+    const v = String(lot[key] || '').replace(/\s+/g, ' ').trim();
+    if (v && isTrueDatKhacLabel(v)) return 'Đất khác';
+  }
+  if (isTrueDatKhacLabel(own)) return 'Đất khác';
+  const pattern = landPatternKey(layerRaw, name);
+  if (pattern && TT16_STYLES[pattern]) return lotTypeLabel(lot);
+  return PENDING_LAND_STAT_LABEL;
+}
+
 /** Nhãn Chức năng SDĐ trên banner (không kèm ký hiệu lô) — cùng nguồn với thẻ và câu chép. */
 export function lotBannerLandUse(lot) {
   return shortLandUse(expandPlanWords(lotTypeLabel(lot)));
