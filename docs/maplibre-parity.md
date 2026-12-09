@@ -139,6 +139,10 @@ Chạy một lần chống `https://qh-hue.donghoangsxd.workers.dev` (Leaflet m�
 | Long tasks (≥50 ms) | **232** (tổng ~48.5 s) |
 <!-- BASELINE_NUMBERS:end -->
 
+## Bước 13 — mặc định MapLibre
+
+Từ bước 13: không `?engine=` → MapLibre; `?engine=leaflet` → Leaflet; không WebGL → Leaflet. CI: `scripts/test-engine-flag.mjs` (`engine-flag`, `webgl-fallback`). Parity `engineUrl` luôn ghi rõ `engine=` (không còn «xóa param = Leaflet»).
+
 ## STEP 1 preview (`?engine=maplibre`)
 
 Base: `https://cursor-maplibre-step1-prototype-b6e8-qh-hue.donghoangsxd.workers.dev`

@@ -10,6 +10,13 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const root = path.join(REPO_ROOT, 'public');
 const shotDir = process.env.QHC_SHOT_DIR || '/opt/cursor/artifacts';
 const LIVE_ORIGIN = 'https://qh-hue.donghoangsxd.workers.dev';
+// Test đếm ranh Leaflet (projectLayer / mapEngine) — ép engine=leaflet (mặc định bước 13 = MapLibre).
+const LEAFLET_ENGINE = 'leaflet';
+function withLeafletEngine(url) {
+  const u = new URL(url, 'http://127.0.0.1');
+  u.searchParams.set('engine', LEAFLET_ENGINE);
+  return u.toString();
+}
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -75,7 +82,14 @@ async function loadPlaywright() {
 function chromePath() {
   const fromEnv = process.env.CHROME_PATH;
   if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
-  return ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p)) || null;
+  const candidates = process.platform === 'win32'
+    ? [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe')
+    ]
+    : ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium'];
+  return candidates.find(p => p && fs.existsSync(p)) || null;
 }
 
 async function waitCatalog(page) {
@@ -192,7 +206,7 @@ async function openAxisPanel(page) {
 }
 
 async function staleDesktop(page, base, { qhc, panel, shot }) {
-  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.goto(withLeafletEngine(base), { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitCatalog(page);
   if (panel) {
     await openAxisPanel(page);
@@ -279,7 +293,8 @@ async function openLevel(page, id) {
 }
 
 async function scene(page, name) {
-  await page.goto(page.url().split('#')[0].replace(/\?.*$/, '/'), { waitUntil: 'domcontentloaded', timeout: 45000 });
+  const origin = new URL(page.url());
+  await page.goto(withLeafletEngine(`${origin.origin}/`), { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitCatalog(page);
   // Khung mở trang là ranh thành phố (gồm Chân Mây). Zoom 13 tại tâm cũ không phủ đông nam.
   await page.evaluate(async () => {
@@ -377,7 +392,7 @@ async function main() {
       localStorage.setItem('qhhue_intro_off', '1');
       sessionStorage.setItem('qh_mobile_fs_dismiss', '1');
     });
-    await deskPage.goto(base, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await deskPage.goto(withLeafletEngine(base), { waitUntil: 'domcontentloaded', timeout: 45000 });
     await scene(deskPage, 'qhc-desktop.png');
     await desk.close();
 
@@ -406,7 +421,7 @@ async function main() {
       localStorage.setItem('qhhue_intro_off', '1');
       sessionStorage.setItem('qh_mobile_fs_dismiss', '1');
     });
-    await phonePage.goto(base, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await phonePage.goto(withLeafletEngine(base), { waitUntil: 'domcontentloaded', timeout: 45000 });
     await scene(phonePage, 'qhc-phone-land.png');
     await phone.close();
   } finally {

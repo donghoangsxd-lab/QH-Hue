@@ -239,6 +239,15 @@ function wireAdminOverlay() {
   const map = mapGl();
   if (!map) return;
   const sync = () => {
+    // QHC25 (trục B) tự bật ranh vàng qua ensureQhc25Boundaries — không để chk_urban/dvhc tắt.
+    const axis = browseState()?.axis
+      || document.getElementById('layerMain')?.dataset?.active
+      || 'quyhoach';
+    const level = getLevel();
+    if (axis === 'quyhoach' && level === 'qhc25') {
+      syncWardLabelVisibility();
+      return;
+    }
     const urban = !!document.getElementById('chk_urban')?.checked;
     const dvhc = !!document.getElementById('chk_dvhc')?.checked;
     const vis = urban || dvhc;
@@ -612,6 +621,14 @@ export async function bootAxesUi(bootCtx) {
   const stub = document.getElementById('maplibrePlanFilter');
   if (stub) stub.remove();
 
+  // Gắn LEVEL_EVENT trước initMapLevel để không bỏ lỡ lần setLevel mặc định (qhc25).
+  wireLevelToGl();
+  wireHtEyeButtons();
+  wireAdminOverlay();
+  wireInvestLayers();
+  wireInvestPinLegend();
+  wireCnLayerChecks();
+
   initMapLevel();
   initLegendPanel();
   initChuongTrinh();
@@ -653,13 +670,6 @@ export async function bootAxesUi(bootCtx) {
     }
   });
 
-  wireLevelToGl();
-  wireHtEyeButtons();
-  wireAdminOverlay();
-  wireInvestLayers();
-  wireInvestPinLegend();
-  wireCnLayerChecks();
-
   // Tránh #mapPlan trống phủ #map khi setViewMode('QH') từ chuyenNganh (Leaflet dual-map).
   if (!document.body.classList.contains('compare-on')) {
     document.body.classList.remove('plan-on');
@@ -682,7 +692,10 @@ export async function bootAxesUi(bootCtx) {
   await syncAxisLayers(axis0, { level: getLevel() || DEFAULT_LEVEL }).catch((err) => {
     console.warn('[maplibre-axes] sync0', err);
   });
+  // Fit lại sau khi panel/trục ổn định (padding trái khớp Leaflet).
+  fitCityFrameGl({ animate: false });
   paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
+  try { syncWardLabelVisibility(); } catch { /* */ }
 
   document.body.classList.remove('right-collapsed');
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');

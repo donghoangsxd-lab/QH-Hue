@@ -12,7 +12,7 @@ Quy tắc nghiệp vụ (schema, QCVN, cache, ngôn ngữ) nằm ở `.cursorrul
 
 **GeoJSON → PMTiles:** đọc `.cursor/skills/geojson-to-pmtiles/SKILL.md` khi dựng hoặc đổi tile. QHPK và QHC 1/10.000 cùng một script; thửa 2016 và dấu chân là pipeline khác. Không in nội dung GeoJSON.
 
-**MapLibre (di chuyển engine):** thiết kế STEP 0 ở `docs/maplibre-migration.md`; bản mẫu STEP 1 trong `public/js/maplibre/` sau `?engine=maplibre` (WebGL fail → Leaflet); báo cáo prototype `docs/maplibre-prototype-report.md`. Leaflet production đến hết bước 12; bước 13 mới mặc định MapLibre. Không đọc file migration thay cho ui-spec khi sửa panel.
+**MapLibre (di chuyển engine):** thiết kế STEP 0 ở `docs/maplibre-migration.md`; engine mặc định MapLibre (bước 13); `?engine=leaflet` quay lại Leaflet; không WebGL → Leaflet. Báo cáo prototype `docs/maplibre-prototype-report.md`. Không đọc file migration thay cho ui-spec khi sửa panel.
 
 **Manifest dữ liệu (bắt buộc sau rebuild):** sau khi rebuild/ghi đè PMTiles hoặc JSON trong `public/data` (QHPK/QHC/QHCT, whats-new, overlaps…), chạy `node scripts/build-data-manifest.mjs` rồi commit `public/data/data-manifest.json` + `public/js/dataManifest.js`. Client gắn `?v=<sha1-12>`; SW chỉ cache-first URL có `?v=`. Hash text (json/…) chuẩn hóa LF trước khi băm (khớp blob git / Cloudflare; `.gitattributes` `eol=lf` cho `public/data/**/*.json`…). `scripts/test-data-manifest.mjs` (trong `npm test`) đỏ nếu hash lệch hoặc thiếu file. Không dùng `GBA_V`/`SHELL_V` cho lô quy hoạch.
 

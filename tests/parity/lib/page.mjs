@@ -3,7 +3,9 @@
 export function engineUrl(baseUrl, engine) {
   const u = new URL(baseUrl.includes('://') ? baseUrl : `https://${baseUrl}`);
   if (!u.pathname || u.pathname === '') u.pathname = '/';
-  if (engine && engine !== 'leaflet') u.searchParams.set('engine', engine);
+  // Bước 13: mặc định MapLibre. Leaflet phải ép ?engine=leaflet (không còn dựa vào «không có param»).
+  if (engine === 'leaflet') u.searchParams.set('engine', 'leaflet');
+  else if (engine === 'maplibre') u.searchParams.set('engine', 'maplibre');
   else u.searchParams.delete('engine');
   // Tránh intro auto + PWA prompt khi đo.
   u.searchParams.set('parity', '1');
@@ -59,7 +61,8 @@ export async function gotoApp(page, baseUrl, engine, { timeout = 120000 } = {}) 
  */
 export async function detectActiveEngine(page) {
   return page.evaluate(() => {
-    const param = new URLSearchParams(location.search).get('engine') || 'leaflet';
+    const raw = String(new URLSearchParams(location.search).get('engine') || '').toLowerCase();
+    const param = (raw === 'leaflet' || raw === 'maplibre') ? raw : 'maplibre';
     const mapEl = document.getElementById('map');
     const hasLeafletContainer = !!(
       mapEl?.classList?.contains('leaflet-container')
@@ -74,6 +77,7 @@ export async function detectActiveEngine(page) {
       || mapEl?.classList?.contains('maplibregl-map')
       || document.getElementById('maplibreProtoBar')
       || window.__QH_ENGINE__ === 'maplibre'
+      || window.__qhMapEngine === 'maplibre'
       || document.documentElement.dataset.engine === 'maplibre'
     );
     // Basemap plugin: canvas maplibre nằm trong pane Leaflet — vẫn có leaflet-container.

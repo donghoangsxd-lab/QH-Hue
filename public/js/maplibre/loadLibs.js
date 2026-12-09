@@ -1,4 +1,4 @@
-// Pin MapLibre GL + pmtiles (CDN ESM). Chỉ nạp khi ?engine=maplibre.
+// Pin MapLibre GL + pmtiles (CDN ESM). Nạp khi boot MapLibre (mặc định bước 13; ?engine=maplibre vẫn chạy).
 
 export const MAPLIBRE_VERSION = '5.24.0';
 export const PMTILES_VERSION = '4.5.0';
