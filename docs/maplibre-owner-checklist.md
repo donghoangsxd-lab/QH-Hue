@@ -37,5 +37,5 @@ Mở hai tab cạnh nhau:
 
 - PR bước 12 chỉ chuẩn bị báo cáo + công cụ (`docs/maplibre-parity.md`, `docs/maplibre-lowend-report.md`, `scripts/maplibre-lowend/`). Không đổi mặc định sang MapLibre (đó là bước 13).
 - Trục A–F đầy đủ trên MapLibre phụ thuộc PR bước 11 (axes); nếu droplist chưa đổi panel trên production, ghi lại và chờ merge bước 11 trước khi duyệt GATE.
-- **Mục 19 (raster pháp lý QHC) bắt buộc cho GATE** — phụ thuộc PR lớp raster pháp lý (đang làm). Chưa có trên MapLibre thì **chưa duyệt GATE**, vì đây là hồ sơ bắt buộc.
+- **Mục 19 (raster pháp lý QHC) bắt buộc cho GATE** — MapLibre: DOM overlay `qhcRasterOverlay.js` (gisHue `<img>`, Google dưới → raster → vector). Ảnh/soak: `docs/screenshots/maplibre-qhc-raster/`. Owner vẫn xác nhận tay mục 19 trên máy thật.
 - Khi đủ mục xanh trên máy thật của chủ dự án → xác nhận GATE bước 12.

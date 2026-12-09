@@ -1,0 +1,238 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "at": "2026-12-09T05:50:42.818Z",
+  "shots": [
+    {
+      "file": "leaflet-06-qhc25-wide.png",
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": null,
+        "active": null,
+        "overlay": false
+      },
+      "meta": {
+        "center": null
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-06-qhc25-wide.png",
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": 0,
+        "active": true,
+        "overlay": true
+      },
+      "meta": {
+        "zoom": 11,
+        "center": {
+          "lat": 16.4637,
+          "lng": 107.5905
+        },
+        "bearing": 0,
+        "pitch": 0,
+        "imgs": 126,
+        "satHidden": "none"
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "leaflet-06-qhc25-close.png",
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "kind": "close",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": null,
+        "active": null,
+        "overlay": false
+      },
+      "meta": {
+        "center": null
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-06-qhc25-close.png",
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "kind": "close",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": 0,
+        "active": true,
+        "overlay": true
+      },
+      "meta": {
+        "zoom": 14,
+        "center": {
+          "lat": 16.4637,
+          "lng": 107.5905
+        },
+        "bearing": 0,
+        "pitch": 0,
+        "imgs": 126,
+        "satHidden": "none"
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "leaflet-09-qhc10-wide.png",
+      "engine": "leaflet",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": null,
+        "active": null,
+        "overlay": false
+      },
+      "meta": {
+        "center": null
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-09-qhc10-wide.png",
+      "engine": "maplibre",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": 0,
+        "active": true,
+        "overlay": true
+      },
+      "meta": {
+        "zoom": 12,
+        "center": {
+          "lat": 16.4637,
+          "lng": 107.5905
+        },
+        "bearing": 0,
+        "pitch": 0,
+        "imgs": 126,
+        "satHidden": "none"
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "leaflet-09-qhc10-close.png",
+      "engine": "leaflet",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "close",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": null,
+        "active": null,
+        "overlay": false
+      },
+      "meta": {
+        "center": null
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-09-qhc10-close.png",
+      "engine": "maplibre",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "close",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "imgs": 0,
+        "active": true,
+        "overlay": true
+      },
+      "meta": {
+        "zoom": 15,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.579
+        },
+        "bearing": 0,
+        "pitch": 0,
+        "imgs": 126,
+        "satHidden": "none"
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-stack-vector-over-raster-over-sat.png",
+      "beforeFile": "maplibre-before-raster-same-frame.png",
+      "afterFile": "maplibre-after-raster-same-frame.png",
+      "beforeMeta": {
+        "satVis": "visible",
+        "underlay": "google-dom-img",
+        "active": false
+      },
+      "meta": {
+        "satZ": "0",
+        "rasZ": "1",
+        "canvasZ": "2",
+        "satImgs": 63,
+        "rasImgs": 63,
+        "satVis": "none",
+        "imgs": 126,
+        "underlay": {
+          "mode": "google-dom-img",
+          "reason": "Giữ Google vệ tinh (cùng mt*.google.com như basemapGl) dạng <img> DOM dưới raster để thanh opacity 0–100% lộ hiện trạng; Esri chỉ khi Google thật sự kẹt.",
+          "provider": "google"
+        },
+        "attrib": null
+      }
+    },
+    {
+      "file": "maplibre-06-qhc25-opacity-100.png",
+      "pct": 100,
+      "op": {
+        "slider": 100,
+        "sampleOpacity": [
+          "1",
+          "1",
+          "1"
+        ],
+        "imgs": 126
+      }
+    },
+    {
+      "file": "maplibre-06-qhc25-opacity-50.png",
+      "pct": 50,
+      "op": {
+        "slider": 50,
+        "sampleOpacity": [
+          "0.5",
+          "0.5",
+          "0.5"
+        ],
+        "imgs": 126
+      }
+    },
+    {
+      "file": "maplibre-06-qhc25-opacity-20.png",
+      "pct": 20,
+      "op": {
+        "slider": 20,
+        "sampleOpacity": [
+          "0.2",
+          "0.2",
+          "0.2"
+        ],
+        "imgs": 126
+      }
+    }
+  ]
+}

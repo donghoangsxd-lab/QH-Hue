@@ -6,12 +6,14 @@ import { ANCHOR } from './style.js';
 
 export const BASEMAP_EVENT = 'qh:basemap';
 
-const GOOGLE_TILES = [
+/** Cùng nguồn vệ tinh Google như style MapLibre / Leaflet — dùng lại cho DOM <img> khi bật raster QHC. */
+export const GOOGLE_SAT_TILES = [
   'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
   'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
   'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
   'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
 ];
+const GOOGLE_TILES = GOOGLE_SAT_TILES;
 
 const ESRI_LIGHT = {
   tiles: [

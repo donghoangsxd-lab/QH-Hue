@@ -8,9 +8,12 @@ import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 
 const PANE = 'qhcRasterPane';
 const PANE_Z = 250;
-const HOST = 'https://gissonganh.hue.gov.vn';
+/** Host gisHue — dùng chung Leaflet + MapLibre DOM overlay (không crossOrigin). */
+export const QHC_RASTER_HOST = 'https://gissonganh.hue.gov.vn';
+const HOST = QHC_RASTER_HOST;
 const CAT = 'data/qhc-raster/catalog.json?v=20261124b';
-const DEFAULT_OPACITY = 70;
+export const QHC_RASTER_DEFAULT_OPACITY = 70;
+const DEFAULT_OPACITY = QHC_RASTER_DEFAULT_OPACITY;
 const SLOT = {
   qhc25: { HT: 'qhcRasterSlot25Ht', QH: 'qhcRasterSlot25Qh' },
   qhc10: { HT: 'qhcRasterSlot10Ht', QH: 'qhcRasterSlot10Qh' }
@@ -46,9 +49,48 @@ function bag(m) {
   return b;
 }
 
-function tileUrl(entry) {
+export function tileUrl(entry) {
   const path = String(entry.path || '').replace(/\$\{z\}/g, '{z}').replace(/\$\{x\}/g, '{x}').replace(/\$\{y\}/g, '{y}');
   return `${HOST}${path}`;
+}
+
+/** URL XYZ cụ thể (DOM <img>). */
+export function tileUrlAt(entry, z, x, y) {
+  return tileUrl(entry)
+    .replace(/\{z\}/g, String(z))
+    .replace(/\{x\}/g, String(x))
+    .replace(/\{y\}/g, String(y));
+}
+
+export function listQhcRasterLayers() {
+  return layerList();
+}
+
+export function getQhcRasterOpacity(id) {
+  return opacityOf(id);
+}
+
+export function qhcRasterWantedIds() {
+  return wantedIds();
+}
+
+export function isQhcRasterEngineMapLibre() {
+  return window.__qhMapEngine === 'maplibre'
+    || document.documentElement?.dataset?.engine === 'maplibre';
+}
+
+function notifyMapLibreOverlay(kind = 'sync', id = null) {
+  try {
+    const api = window.__maplibreQhcRaster;
+    if (!api) return;
+    if (kind === 'opacity' && id && api.applyOverlayOpacity) {
+      api.applyOverlayOpacity(id);
+      return;
+    }
+    api.syncFromPanel?.();
+  } catch (err) {
+    console.warn('[qhc-raster] overlay sync', err);
+  }
 }
 
 function chkId(id) {
@@ -114,6 +156,12 @@ function paintOne(m, id) {
 }
 
 function paintAll() {
+  if (isQhcRasterEngineMapLibre()) {
+    // MapLibre: ô DOM trong qhcRasterOverlay.js (CORS WebGL không dùng được).
+    notifyMapLibreOverlay();
+    syncOpBoxes();
+    return;
+  }
   const want = new Set(wantedIds());
   hosts().forEach((m) => {
     const b = bag(m);
@@ -132,6 +180,10 @@ function paintAll() {
 }
 
 function applyOpacity(id) {
+  if (isQhcRasterEngineMapLibre()) {
+    notifyMapLibreOverlay('opacity', id);
+    return;
+  }
   const o = opacityOf(id);
   hosts().forEach((m) => {
     const layer = bag(m).get(id);

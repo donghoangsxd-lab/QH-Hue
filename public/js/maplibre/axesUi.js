@@ -24,6 +24,8 @@ import {
   ensureQhc25Raster,
   ensureQhc10RasterNyi
 } from './axisLayers.js';
+import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
+import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -442,6 +444,19 @@ function paintMergedSchemeList(level) {
   const label = catLevel === 'qhpk' ? 'QH phân khu 1/2.000'
     : catLevel === 'qhc' ? 'QHC 1/10.000'
       : 'QH chi tiết';
+  // QHC 1/10.000: hiện dòng raster pháp lý trên danh sách đồ án (panel B).
+  if (catLevel === 'qhc') {
+    ['qhcRasterSlot10Ht', 'qhcRasterSlot10Qh'].forEach((sid) => {
+      const slot = document.getElementById(sid);
+      if (slot) {
+        slot.innerHTML = '';
+        slot.hidden = true;
+      }
+    });
+  }
+  const rasterBlock = catLevel === 'qhc'
+    ? (rasterRowsHtml('qhc10', 'QH', '') + rasterRowsHtml('qhc10', 'HT', ''))
+    : '';
   const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
     return `<label class="project-row" data-ml-row="${s.slug}" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0;cursor:pointer">
@@ -450,9 +465,11 @@ function paintMergedSchemeList(level) {
     </label>`;
   }).join('');
   box.innerHTML = `<div class="project-list" id="maplibreSchemeList" style="overflow:auto;min-height:0;flex:1">
+    ${rasterBlock ? `<div style="opacity:.75;font-size:11px;margin:0 0 4px">Raster pháp lý QHC</div>${rasterBlock}` : ''}
     <div style="opacity:.75;font-size:11px;margin:0 0 4px">${label}: ${schemes.length} đồ án</div>
     ${rows}
   </div>`;
+  try { refreshQhcRasterPaint(); } catch { /* */ }
   if (!box.dataset.mlSchemeWire) {
     box.dataset.mlSchemeWire = '1';
     box.addEventListener('change', (e) => {
@@ -537,6 +554,16 @@ export async function bootAxesUi(bootCtx) {
   }
 
   await loadFacetCatalog().catch((err) => console.warn('[maplibre-axes] facet', err));
+  // Overlay/catalog có thể đã gắn từ boot.js — gọi lại an toàn (idempotent).
+  try {
+    const map = mapGl();
+    if (map) initQhcRasterOverlay(map);
+  } catch (err) {
+    console.warn('[maplibre-axes] qhcRasterOverlay', err);
+  }
+  try { initQhcRasterLayer(); } catch (err) {
+    console.warn('[maplibre-axes] initQhcRasterLayer', err);
+  }
   initChuyenNganh();
   // Tab Đô thị (A): danh sách gpList — Leaflet nạp qua uiComponents; MapLibre gọi trực tiếp.
   try { refreshGeneralPlanPanel(); } catch (err) {
