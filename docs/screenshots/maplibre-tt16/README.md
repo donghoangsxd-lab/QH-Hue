@@ -9,7 +9,9 @@ Chụp sau khi sửa parity `proto-tt16-pattern` / `tt16-pattern`.
 - **Đóng** panel Giới thiệu + droplist trục (`layerMagMenu` / `mag-open`).
 - **Tắt nhà / 3D** trên cả hai engine (MapLibre: `buildings3d.hide` + ẩn layer building; Leaflet: tắt `chk_gba` nếu có) — tránh khối kem che pattern.
 - **Opacity 100%** (`#lotOpacity=100`). Nền trắng: sprite hatch nhúng `#ffffff` + lớp `*-white` `#ffffee` (pure `#ffffff` fill-color không hiện trên sat WebGL). Tô đặc vẫn `LOT_FILL_FULL×slider`.
+- Sprite MapLibre: `tt16PatternsGl.js` `addImage` **pixelRatio 2** (cùng `hatchTileCanvas`).
 - Leaflet QH: chụp `#mapPlan` (không phải `#map` HT).
+- Bảng đối chiếu loại đất: `docs/maplibre-tt16-patterns.md`.
 - Script: `node artifacts/shot-maplibre-tt16-pattern.mjs http://127.0.0.1:8792`
 
 ## File

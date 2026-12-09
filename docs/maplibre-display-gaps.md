@@ -13,7 +13,7 @@ Kiểm kê từ ảnh thật / click thật, đóng panel Giới thiệu. Zoom M
 | Lớp nền | z≥15 | **Công trình (GBA / fill-extrusion)** MapLibre hiện sẵn; Leaflet `#chk_gba` **tắt mặc định** | **Cao** | **Đã sửa** — `wireBoot` chỉ `show` khi `#chk_gba` hoặc pitch 3D |
 | D | z thấp (TP) | Leaflet **cluster hình tròn** (số lượng + biểu đồ nhóm / pie); MapLibre hiện từng icon (có collision) — chưa có cluster tương đương | **Trung** | **Còn lại (đợt sau)** — không làm trong PR này |
 | UI | popup HT | Nút **«Xem 3D»**: Leaflet mở iframe `phan-tich-3d`; MapLibre phải nghiêng map (`pitch` ~60) + extrusion, bấm lại `pitch` 0 | Trung | **Đã sửa** — `view3dPanel.js` nhánh MapLibre; Leaflet giữ iframe |
-| B | z≥16 | Hoa văn TT16 | Trung | Giữ wiring hiện có |
+| B | z≥16 | Hoa văn TT16 | Trung | **Đã đối chiếu** — `tt16PatternsGl.js` nền trắng + nét TT16, `C_HH` dọc, `pixelRatio` 2; bảng `docs/maplibre-tt16-patterns.md` |
 | B | TP / cận | Nhãn đồ án / lô / đường | Trung | Đợt sau |
 | A–F | mọi mức | Ranh hành chính vàng / trắng đứt | Trung | Đã có `overlay-admin-line` |
 | A–F | UI | Chú giải / font / viền chọn | Trung–thấp | Đợt sau nếu lệch |

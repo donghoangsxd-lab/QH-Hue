@@ -26,12 +26,12 @@ export function lotFillOpacity() {
 }
 
 /**
- * Opacity lớp nền trắng dưới pattern: theo slider (100% = 1).
- * Khác tô đặc (LOT_FILL_FULL × slider) để khoảng giữa nét gần trắng thật ở 100%.
+ * Opacity lớp nền trắng dưới pattern: theo slider 0→1 (mặc định 0 = trong suốt).
+ * Lô trơn vẫn LOT_FILL_FULL × slider. Nét pattern (fill-opacity lớp pat) không theo slider này.
  */
 export function lotWhitePatternOpacity() {
-  const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : LOT_SLIDER_DEFAULT;
-  const s = Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT;
+  const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : 0;
+  const s = Number.isFinite(slider) ? slider : 0;
   return Math.min(1, Math.max(0, s));
 }
 

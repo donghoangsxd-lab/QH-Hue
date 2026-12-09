@@ -3,7 +3,7 @@ import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
 import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
-import { registerTt16Images, imageIdForKey } from './tt16Images.js';
+import { registerTt16Images, imageIdForKey, WHITE_LAYER_COLOR } from './tt16Images.js';
 import {
   syncFeatureSymbology,
   symbologyStatsReport,
@@ -100,12 +100,23 @@ function baseFilter() {
   return ['all', ...parts];
 }
 
+/** Lớp pat-* gắn filter loai_dat/l = khóa — applyAllFilters không được nuốt mất. */
+function patternKeyFromLayerId(layerId) {
+  const m = String(layerId || '').match(/-pat-(.+)$/);
+  return m ? m[1] : null;
+}
+
 function applyFilter(map, layerId) {
   if (!map.getLayer(layerId)) return;
   let f = baseFilter();
   if (/plan-ranh_do_an-ranh/.test(layerId) && ranhCap) {
     const capF = ['==', ['get', 'cap'], ranhCap];
     f = f ? ['all', f, capF] : capF;
+  }
+  const patKey = patternKeyFromLayerId(layerId);
+  if (patKey) {
+    const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+    f = f ? ['all', f, keyFilter] : keyFilter;
   }
   map.setFilter(layerId, f);
 }
@@ -227,8 +238,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
-  // Nền trắng dưới pattern: theo slider (100% = 1) — khoảng giữa nét gần trắng;
-  // tô đặc / không pattern vẫn LOT_FILL_FULL × slider.
+  // Nền trắng dưới pattern: theo slider (mặc định 0 = trong suốt; 100% = trắng đặc).
+  // Lô trơn: LOT_FILL_FULL × slider. Nét pat giữ fill-opacity 1.
   const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
@@ -247,6 +258,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       if (!imageSet.has(key) || !map.hasImage(imageIdForKey(key))) continue;
       const lid = patternLayerId(slug, key);
       if (map.getLayer(lid)) {
+        // Chữa filter bị applyAllFilters nuốt key (trước khi có patternKeyFromLayerId).
+        applyFilter(map, lid);
         ensuredPat.add(stamp);
         continue;
       }
@@ -413,11 +426,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
-        // raster vệ tinh (WebGL); #ffffee (255,255,238) vẫn ≥235 từng kênh khi opacity 1.
+        // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': [
           'case',
           WHITE_WHEN_PATTERN,
-          '#ffffee',
+          WHITE_LAYER_COLOR,
           FS_FILL
         ],
         'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)

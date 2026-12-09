@@ -23,6 +23,8 @@ import { schemesForLevel } from './planCatalog.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
 let lastSyncedLevel = null;
+/** Chống race: showAxis(qhc25) await rồi setPlanSourcesVisible(null) đè mất cấp qhpk mới chọn. */
+let syncAxisGen = 0;
 
 const WARD_URL = 'data/ward-boundary.json';
 const URBAN_URL = 'data/urban614.geojson';
@@ -847,6 +849,8 @@ export async function syncAxisLayers(axis, opts = {}) {
   const map = mapGl();
   const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhpk';
   lastSyncedLevel = level;
+  const gen = ++syncAxisGen;
+  const stale = () => gen !== syncAxisGen;
   if (opts.level && getLevel() !== opts.level) {
     try { setLevel(opts.level, { keepView: true, fromHold: true }); } catch { /* */ }
   }
@@ -865,6 +869,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   setQhcRasterNyiNotice('qhc25', false);
   setQhcRasterNyiNotice('qhc10', false);
   await ensureQhc25Raster(false);
+  if (stale()) return { ...report, stale: true };
   setPlanSourcesVisible(null);
 
   if (axis === 'hanhchinh') {
@@ -883,8 +888,11 @@ export async function syncAxisLayers(axis, opts = {}) {
     if (level === 'qhc25') {
       // Raster pháp lý = DOM overlay; vẫn hiện ranh vàng tỉnh/huyện.
       const r = await ensureQhc25Raster(true);
+      if (stale()) return { ...report, stale: true };
       const bound = await ensureQhc25Boundaries().catch((e) => ({ ok: false, n: 0, err: String(e) }));
+      if (stale()) return { ...report, stale: true };
       await waitIdle(1200);
+      if (stale()) return { ...report, stale: true };
       const boundN = countRendered(['overlay-admin-line']) || bound.n || 0;
       report.layers.push({ id: 'qhc25-bound', n: boundN, ok: boundN > 0 });
       report.layers.push({ id: 'qhc25-raster', ok: true, nyi: false, overlay: true, n: r.n || 0 });

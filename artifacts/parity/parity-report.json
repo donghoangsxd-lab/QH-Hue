@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-09T03:35:30.110Z",
+  "generatedAt": "2026-12-09T10:07:19.235Z",
   "baseUrl": "http://127.0.0.1:8792",
   "checklistSource": "docs/maplibre-migration.md#3",
-  "idCount": 2,
+  "idCount": 1,
   "requireEngine": true,
   "reports": [
     {
@@ -28,9 +28,9 @@
           "leafletContainer": false
         }
       },
-      "total": 2,
+      "total": 1,
       "counts": {
-        "pass": 2,
+        "pass": 1,
         "fail": 0,
         "not-yet-implemented": 0
       },
@@ -38,12 +38,7 @@
         {
           "id": "proto-tt16-pattern",
           "status": "pass",
-          "detail": "z14 solid=1/3851 patQ=0; z17 white=1/137 pat=23/137 img=102; gapWhite=359 rgb=255,255,255"
-        },
-        {
-          "id": "tt16-pattern",
-          "status": "pass",
-          "detail": "z14 solid=1/3851 patQ=0; z17 white=1/137 pat=23/137 img=102; gapWhite=359 rgb=255,255,255"
+          "detail": "z14 solid=1/3851 patQ=0; z17 white=1/137 pat=23/137 img=98; gap0=1/676; gapWhite=307 rgb=255,255,238; pats=16 imgs=[DT-TG→tt16-DT-TG, 1-CV→tt16-1-CV, SS→tt16-SS, O-NO→tt16-O-NO, 2-BDX→tt16-2-BDX]"
         }
       ]
     }

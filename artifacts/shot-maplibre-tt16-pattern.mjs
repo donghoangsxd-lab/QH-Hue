@@ -1,6 +1,6 @@
 /**
- * Chụp MapLibre ↔ Leaflet CÙNG khung (cùng lat/lng/z17, cùng viewport), tắt nhà/3D,
- * đóng droplist, opacity 100%. Mỗi loại: pair ghép cạnh (trái Leaflet, phải MapLibre).
+ * Chụp MapLibre hoa văn TT16: mặc định slider 0 (nền trong suốt) và slider 100 (nền trắng).
+ * Cặp cạnh: trái = 0%, phải = 100%. Tắt nhà/3D, đóng droplist.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,9 @@ const outDir = path.join(root, 'docs', 'screenshots', 'maplibre-tt16');
 fs.mkdirSync(outDir, { recursive: true });
 
 const VIEWPORT = { width: 1280, height: 800 };
-const Z = 17;
+const Z_LEAFLET = 17;
+const Z_MAPLIBRE = Z_LEAFLET - 1;
+const Z = Z_MAPLIBRE;
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -51,6 +53,29 @@ function sideBySide(leftBuf, rightBuf) {
   return PNG.sync.write(out);
 }
 
+/** Đếm pixel gần trắng trong crop tâm — tự soi trước khi push. */
+function countNearWhite(buf, min = 235) {
+  const png = PNG.sync.read(buf);
+  let white = 0;
+  let n = 0;
+  const { width, height, data } = png;
+  const x0 = Math.floor(width * 0.35);
+  const x1 = Math.floor(width * 0.65);
+  const y0 = Math.floor(height * 0.35);
+  const y1 = Math.floor(height * 0.65);
+  for (let y = y0; y < y1; y += 2) {
+    for (let x = x0; x < x1; x += 2) {
+      const i = (width * y + x) << 2;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      n += 1;
+      if (r >= min && g >= min && b >= min) white += 1;
+    }
+  }
+  return { white, n, ratio: n ? white / n : 0 };
+}
+
 async function closeUi(page) {
   await page.evaluate(() => {
     try {
@@ -75,41 +100,52 @@ async function closeUi(page) {
   });
 }
 
-async function setOpacity100(page, engine) {
-  await page.evaluate(async (eng) => {
+async function ensureQhpkVisible(page) {
+  await page.evaluate(() => {
+    const info = window.__maplibreProto?.paintInfo;
+    if (!info?.setPlanVisible) return;
+    for (const p of info.plans || []) {
+      if (p.kind === 'boundary') continue;
+      const on = p.slug === 'qhpk_2000' || p.level === 'qhpk' || /qhpk/i.test(p.slug || '');
+      info.setPlanVisible(p.slug, on);
+    }
+    info.setPlanVisible?.('ranh_do_an', true);
+    info.enableSync?.();
+    info.resync?.();
+  });
+}
+
+async function setOpacityPct(page, pct) {
+  await page.evaluate(async (v) => {
     const range = document.getElementById('lotOpacity');
     if (range) {
-      range.value = '100';
+      range.value = String(v);
       range.dispatchEvent(new Event('input', { bubbles: true }));
       range.dispatchEvent(new Event('change', { bubbles: true }));
     }
     try {
       const mod = await import('./js/tt16Symbols.js');
-      if (mod.getLotOpacity?.() !== 1) mod.setLotOpacity?.(1);
-      else window.dispatchEvent(new CustomEvent(mod.LOT_OPACITY_EVENT || 'qh:lot-opacity', { detail: 1 }));
+      mod.setLotOpacity?.(v / 100);
     } catch { /* */ }
     await new Promise((r) => setTimeout(r, 120));
-    document.querySelectorAll('.qhpk-tile-fill').forEach((c) => { c.style.opacity = '1'; });
-    if (eng === 'maplibre') {
-      // solidOp nhận LOT_FILL_FULL×slider; lớp white dùng lotWhitePatternOpacity() (=1 ở 100%).
-      try { window.__maplibreProto?.paintInfo?.setOpacity?.(0.8); } catch { /* */ }
-    }
-  }, engine);
+    try {
+      const info = window.__maplibreProto?.paintInfo;
+      info?.setOpacity?.(0.8 * (v / 100));
+    } catch { /* */ }
+  }, pct);
 }
 
-async function hideBuildings(page, engine) {
-  await page.evaluate((eng) => {
-    if (eng === 'maplibre') {
-      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
-      try {
-        const map = window.__maplibreProto?.map;
-        for (const l of map?.getStyle()?.layers || []) {
-          if (/bldg|building|gba|fill-extrusion|nha/i.test(l.id) && map.getLayer(l.id)) {
-            try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch { /* */ }
-          }
+async function hideBuildings(page) {
+  await page.evaluate(() => {
+    try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+    try {
+      const map = window.__maplibreProto?.map;
+      for (const l of map?.getStyle()?.layers || []) {
+        if (/bldg|building|gba|fill-extrusion|nha/i.test(l.id) && map.getLayer(l.id)) {
+          try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch { /* */ }
         }
-      } catch { /* */ }
-    }
+      }
+    } catch { /* */ }
     for (const id of ['chk_gba', 'chk_bldg', 'chk_buildings', 'chk_nha']) {
       const el = document.getElementById(id);
       if (el?.checked) {
@@ -117,11 +153,11 @@ async function hideBuildings(page, engine) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
-  }, engine);
+  });
 }
 
-async function forceFullBleed(page, engine) {
-  await page.evaluate((eng) => {
+async function forceFullBleed(page) {
+  await page.evaluate(() => {
     document.body.classList.add('right-collapsed', 'panel-collapsed');
     document.getElementById('rpDock')?.classList.add('is-collapsed');
     for (const sel of ['#axisPanel', '.axis-panel', '#maplibreProtoBar', '#engineNotice', '.engine-notice']) {
@@ -129,100 +165,110 @@ async function forceFullBleed(page, engine) {
         el.style.display = 'none';
       });
     }
-    // Cùng kích thước viewport — tránh crop 320px lệch phạm vi địa lý
-    for (const id of ['map', 'mapPlan']) {
-      const el = document.getElementById(id);
-      if (!el) continue;
+    const el = document.getElementById('map');
+    if (el) {
       el.style.setProperty('position', 'fixed', 'important');
       el.style.setProperty('left', '0', 'important');
       el.style.setProperty('top', '0', 'important');
       el.style.setProperty('width', '1280px', 'important');
       el.style.setProperty('height', '800px', 'important');
       el.style.setProperty('margin', '0', 'important');
-      el.style.setProperty('z-index', id === 'mapPlan' && eng === 'leaflet' ? '5' : '1', 'important');
+      el.style.setProperty('z-index', '1', 'important');
     }
-    if (eng === 'maplibre') window.__maplibreProto?.map?.resize?.();
-    else window.dispatchEvent(new Event('resize'));
-  }, engine);
+    window.__maplibreProto?.map?.resize?.();
+  });
 }
 
-async function prepare(page, engine, ll = null) {
+async function waitMap(page) {
+  await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 120000 });
+}
+
+async function prepare(page, ll = null) {
   const bust = Date.now();
   const q = ll
-    ? `?engine=${engine}&parity=1&ll=${ll.lat},${ll.lng},${ll.z || Z}&_=${bust}`
-    : `?engine=${engine}&parity=1&_=${bust}`;
+    ? `?engine=maplibre&parity=1&ll=${ll.lat},${ll.lng},${ll.z || Z}&_=${bust}`
+    : `?engine=maplibre&parity=1&_=${bust}`;
   await page.goto(`${base}/${q}`, {
     waitUntil: 'domcontentloaded',
     timeout: 120000
   });
-  if (engine === 'maplibre') {
-    await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 120000 });
-  } else {
-    await page.waitForTimeout(2500);
-  }
+  await waitMap(page);
+  await page.waitForTimeout(800);
   await closeUi(page);
-  await page.evaluate(() => {
-    if (typeof window.__maplibreShowAxis === 'function') window.__maplibreShowAxis('quyhoach');
-    else document.querySelector('#axisDock [data-axis-dock="quyhoach"]')?.click();
-  });
+  try {
+    await page.evaluate(() => {
+      if (typeof window.__maplibreShowAxis === 'function') window.__maplibreShowAxis('quyhoach');
+      else document.querySelector('#axisDock [data-axis-dock="quyhoach"]')?.click();
+    });
+  } catch { /* navigation race */ }
+  await waitMap(page);
   await page.waitForTimeout(400);
   await closeUi(page);
   await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
-  await setOpacity100(page, engine);
-  await hideBuildings(page, engine);
-  await forceFullBleed(page, engine);
-  await page.waitForTimeout(600);
-  await page.evaluate(async (eng) => {
-    if (eng === 'maplibre') window.__maplibreProto?.map?.resize?.();
-    else {
+  try {
+    await page.evaluate(async () => {
       try {
-        const pm = await import('./js/planMap.js');
-        pm.planMap?.invalidateSize?.(true);
+        const { setLevel } = await import('./js/mapLevel.js');
+        setLevel('qhpk', { keepView: true });
       } catch { /* */ }
-      window.dispatchEvent(new Event('resize'));
-    }
-  }, engine);
+    });
+  } catch { /* */ }
+  await waitMap(page);
+  await page.waitForTimeout(2000);
+  await ensureQhpkVisible(page);
+  await hideBuildings(page);
+  await forceFullBleed(page);
+  await ensureQhpkVisible(page);
+  await page.waitForTimeout(600);
+  try {
+    await page.evaluate(() => window.__maplibreProto?.map?.resize?.());
+  } catch { /* */ }
+  await waitMap(page);
   await page.waitForTimeout(400);
 }
 
-async function jump(page, engine, lat, lng, z) {
-  const view = await page.evaluate(async ({ eng, lat, lng, z }) => {
-    if (eng === 'maplibre') {
-      const map = window.__maplibreProto.map;
-      map.jumpTo({ center: [lng, lat], zoom: z, pitch: 0, bearing: 0 });
-      window.__maplibreProto.paintInfo?.enableSync?.();
-      window.__maplibreProto.paintInfo?.resync?.();
-      await new Promise((r) => {
-        map.once('idle', r);
-        setTimeout(r, 5000);
-      });
-      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
-      const c = map.getCenter();
-      return { lat: c.lat, lng: c.lng, z: map.getZoom() };
+async function jump(page, lat, lng, z) {
+  await ensureQhpkVisible(page);
+  const view = await page.evaluate(async ({ lat, lng, z }) => {
+    const map = window.__maplibreProto.map;
+    map.jumpTo({ center: [lng, lat], zoom: z, pitch: 0, bearing: 0 });
+    const info = window.__maplibreProto.paintInfo;
+    if (info?.setPlanVisible) {
+      for (const p of info.plans || []) {
+        if (p.kind === 'boundary') continue;
+        const on = p.slug === 'qhpk_2000' || p.level === 'qhpk' || /qhpk/i.test(p.slug || '');
+        info.setPlanVisible(p.slug, on);
+      }
+      info.setPlanVisible?.('ranh_do_an', true);
     }
-    let map = null;
-    try {
-      const pm = await import('./js/planMap.js');
-      pm.setViewMode?.('QH');
-      await new Promise((r) => setTimeout(r, 600));
-      map = pm.planMap;
-      map?.invalidateSize?.(true);
-    } catch { /* */ }
-    if (!map) {
-      const m = await import('./js/mapEngine.js');
-      map = m.map;
+    info?.enableSync?.();
+    info?.resync?.();
+    await new Promise((r) => {
+      map.once('idle', r);
+      setTimeout(r, 5000);
+    });
+    const t0 = Date.now();
+    while (Date.now() - t0 < 12000) {
+      try {
+        const layers = (map.getStyle()?.layers || [])
+          .map((l) => l.id)
+          .filter((id) => /plan-qhpk.*-(solid|white|pat-)/.test(id));
+        const vis = layers.filter((id) => {
+          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; } catch { return false; }
+        });
+        if (vis.length && map.queryRenderedFeatures({ layers: vis }).length > 0) break;
+      } catch { /* */ }
+      await new Promise((r) => setTimeout(r, 400));
+      info?.resync?.();
     }
-    map.setView([lat, lng], z, { animate: false });
-    await new Promise((r) => setTimeout(r, 4500));
-    // Đồng bộ lại sau invalidate (tránh #map HT lệch #mapPlan)
-    map.setView([lat, lng], z, { animate: false });
-    await new Promise((r) => setTimeout(r, 800));
+    try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
     const c = map.getCenter();
     return { lat: c.lat, lng: c.lng, z: map.getZoom() };
-  }, { eng: engine, lat, lng, z });
-  await setOpacity100(page, engine);
-  await hideBuildings(page, engine);
+  }, { lat, lng, z });
+  await ensureQhpkVisible(page);
+  await hideBuildings(page);
   await closeUi(page);
+  await ensureQhpkVisible(page);
   await page.waitForTimeout(400);
   return view;
 }
@@ -230,7 +276,8 @@ async function jump(page, engine, lat, lng, z) {
 async function findSpot(page, target) {
   const want = target.keys;
   for (const [lng, lat] of target.search) {
-    await jump(page, 'maplibre', lat, lng, Z);
+    await jump(page, lat, lng, Z);
+    await setOpacityPct(page, 100);
     const hit = await page.evaluate((keys) => {
       const map = window.__maplibreProto?.map;
       if (!map) return null;
@@ -258,7 +305,6 @@ async function findSpot(page, target) {
           }
         }
       }
-      // Fallback: querySourceFeatures đã load
       try {
         const srcs = (map.getStyle()?.sources || {});
         for (const sid of Object.keys(srcs)) {
@@ -285,35 +331,12 @@ async function findSpot(page, target) {
   return { id: target.id, key: want[0], lat, lng, fromQuery: false };
 }
 
-/** Leaflet QH dùng #mapPlan; MapLibre canvas trong #map. */
-async function visibleMapSel(page) {
-  return page.evaluate(() => {
-    const plan = document.getElementById('mapPlan');
-    const main = document.getElementById('map');
-    const vis = (el) => {
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      const st = getComputedStyle(el);
-      return r.width > 80 && r.height > 80 && st.visibility !== 'hidden' && st.display !== 'none' && st.opacity !== '0';
-    };
-    if (vis(plan)) return '#mapPlan';
-    if (vis(main)) return '#map';
-    const canvas = document.querySelector('canvas.maplibregl-canvas');
-    if (canvas) return 'canvas.maplibregl-canvas';
-    return '#map';
-  });
-}
-
 async function mapShot(page, cropSide = null) {
-  const sel = await visibleMapSel(page);
-  const map = page.locator(sel).first();
+  const map = page.locator('#map').first();
   await map.waitFor({ state: 'visible', timeout: 30000 });
-  if (!cropSide) {
-    return map.screenshot({ type: 'png' });
-  }
+  if (!cropSide) return map.screenshot({ type: 'png' });
   const box = await map.boundingBox();
   if (!box) return map.screenshot({ type: 'png' });
-  // Cùng kích thước CSS px cho cả hai engine → cùng phạm vi địa lý khi cùng z/center.
   const side = Math.min(cropSide, Math.floor(box.width) - 4, Math.floor(box.height) - 4);
   return page.screenshot({
     type: 'png',
@@ -330,103 +353,73 @@ const report = {
   generatedAt: new Date().toISOString(),
   base,
   viewport: VIEWPORT,
-  zoom: Z,
-  opacity: '100% (#lotOpacity=100; MapLibre white-pattern opacity=1; Leaflet .qhpk-tile-fill opacity=1)',
-  buildings: 'hidden',
-  droplist: 'closed + right-collapsed',
-  note: 'pair-*: trái Leaflet, phải MapLibre — cùng lat/lng/z; crop theo #map từng engine',
+  zoomMaplibre: Z_MAPLIBRE,
+  note: 'pair-*-slider0-vs-100: trái MapLibre slider 0 (nền trong suốt), phải slider 100 (nền trắng)',
   spots: [],
-  shots: []
+  shots: [],
+  selfCheck: []
 };
 
 const browser = await launchBrowser({
   args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist']
 });
-const pageMl = await browser.newPage({ viewport: VIEWPORT, userAgent: UA });
-const pageLf = await browser.newPage({ viewport: VIEWPORT, userAgent: UA });
+const page = await browser.newPage({ viewport: VIEWPORT, userAgent: UA });
 
-await prepare(pageMl, 'maplibre');
+await prepare(page);
 const spots = [];
-for (const t of TARGETS) spots.push(await findSpot(pageMl, t));
+for (const t of TARGETS) spots.push(await findSpot(page, t));
 report.spots = spots;
 console.log('spots', JSON.stringify(spots));
 
+let failSelf = 0;
 for (const spot of spots) {
-  // Reload từng engine với ?ll= — tránh lệch tâm Leaflet planMap
-  await prepare(pageMl, 'maplibre', { lat: spot.lat, lng: spot.lng, z: Z });
-  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z);
-  await prepare(pageLf, 'leaflet', { lat: spot.lat, lng: spot.lng, z: Z });
-  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z);
+  await prepare(page, { lat: spot.lat, lng: spot.lng, z: Z_MAPLIBRE });
+  await jump(page, spot.lat, spot.lng, Z_MAPLIBRE);
+  await forceFullBleed(page);
+  await hideBuildings(page);
+  await closeUi(page);
+  await jump(page, spot.lat, spot.lng, Z_MAPLIBRE);
+  await forceFullBleed(page);
 
-  const vMl = await pageMl.evaluate(() => {
-    const c = window.__maplibreProto.map.getCenter();
-    return { lat: c.lat, lng: c.lng, z: window.__maplibreProto.map.getZoom() };
-  });
-  const vLf = await pageLf.evaluate(async () => {
-    let map = null;
-    try {
-      const pm = await import('./js/planMap.js');
-      map = pm.planMap;
-    } catch { /* */ }
-    if (!map) {
-      const m = await import('./js/mapEngine.js');
-      map = m.map;
-    }
-    const c = map.getCenter();
-    return { lat: c.lat, lng: c.lng, z: map.getZoom() };
-  });
-  console.log('view', spot.id, { want: [spot.lat, spot.lng, Z], maplibre: vMl, leaflet: vLf });
+  await setOpacityPct(page, 0);
+  await page.waitForTimeout(1000);
+  const full0 = await mapShot(page);
+  const crop0 = await mapShot(page, 320);
 
-  await forceFullBleed(pageMl, 'maplibre');
-  await forceFullBleed(pageLf, 'leaflet');
-  await setOpacity100(pageMl, 'maplibre');
-  await setOpacity100(pageLf, 'leaflet');
-  await hideBuildings(pageMl, 'maplibre');
-  await hideBuildings(pageLf, 'leaflet');
-  await closeUi(pageMl);
-  await closeUi(pageLf);
-  // Re-assert center after resize
-  await jump(pageMl, 'maplibre', spot.lat, spot.lng, Z);
-  await jump(pageLf, 'leaflet', spot.lat, spot.lng, Z);
-  await forceFullBleed(pageMl, 'maplibre');
-  await forceFullBleed(pageLf, 'leaflet');
-  await pageMl.waitForTimeout(1200);
-  await pageLf.waitForTimeout(1200);
+  await setOpacityPct(page, 100);
+  await page.waitForTimeout(1000);
+  const full100 = await mapShot(page);
+  const crop100 = await mapShot(page, 320);
 
-  const boxes = {
-    maplibre: await pageMl.evaluate(() => {
-      const el = document.getElementById('map');
-      const r = el?.getBoundingClientRect();
-      return r ? { w: r.width, h: r.height, sel: '#map' } : null;
-    }),
-    leaflet: await pageLf.evaluate(() => {
-      const plan = document.getElementById('mapPlan');
-      const main = document.getElementById('map');
-      const el = (plan && plan.getBoundingClientRect().width > 80) ? plan : main;
-      const r = el?.getBoundingClientRect();
-      return r ? { w: r.width, h: r.height, sel: el?.id } : null;
-    })
+  fs.writeFileSync(path.join(outDir, `pair-${spot.id}-slider0-vs-100.png`), sideBySide(full0, full100));
+  fs.writeFileSync(path.join(outDir, `pair-${spot.id}-slider0-vs-100-crop.png`), sideBySide(crop0, crop100));
+  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-slider0.png`), full0);
+  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-slider100.png`), full100);
+  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-slider0-crop.png`), crop0);
+  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-slider100-crop.png`), crop100);
+
+  const c0 = countNearWhite(crop0);
+  const c100 = countNearWhite(crop100);
+  // Slider 0: ít pixel trắng (nền trong suốt). Slider 100: nhiều hơn rõ.
+  const ok0 = c0.ratio < 0.35;
+  const ok100 = c100.ratio > c0.ratio + 0.08 || c100.white >= 8;
+  const check = {
+    id: spot.id,
+    key: spot.key,
+    slider0: c0,
+    slider100: c100,
+    ok0,
+    ok100,
+    ok: ok0 && ok100
   };
-  console.log('boxes', spot.id, boxes);
-
-  const fullMl = await mapShot(pageMl);
-  const fullLf = await mapShot(pageLf);
-  const cropMl = await mapShot(pageMl, 320);
-  const cropLf = await mapShot(pageLf, 320);
-
-  fs.writeFileSync(path.join(outDir, `pair-${spot.id}-z17.png`), sideBySide(fullLf, fullMl));
-  fs.writeFileSync(path.join(outDir, `pair-${spot.id}-z17-crop.png`), sideBySide(cropLf, cropMl));
-  fs.writeFileSync(path.join(outDir, `leaflet-${spot.id}-z17.png`), fullLf);
-  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-z17.png`), fullMl);
-  fs.writeFileSync(path.join(outDir, `leaflet-${spot.id}-z17-crop.png`), cropLf);
-  fs.writeFileSync(path.join(outDir, `maplibre-${spot.id}-z17-crop.png`), cropMl);
+  report.selfCheck.push(check);
+  if (!check.ok) failSelf += 1;
+  console.log('self-check', spot.id, check);
 
   report.shots.push({
     id: spot.id,
     key: spot.key,
-    ll: [spot.lat, spot.lng, Z],
-    viewMaplibre: vMl,
-    viewLeaflet: vLf,
+    ll: [spot.lat, spot.lng, Z_MAPLIBRE],
     fromQuery: spot.fromQuery
   });
   console.log('shot', spot.id, spot.key);
@@ -434,4 +427,5 @@ for (const spot of spots) {
 
 fs.writeFileSync(path.join(outDir, 'shot-report.json'), JSON.stringify(report, null, 2));
 await browser.close();
-console.log('done', report.shots.length, 'pairs');
+console.log('done', report.shots.length, 'pairs; selfFail=', failSelf);
+if (failSelf) process.exitCode = 1;

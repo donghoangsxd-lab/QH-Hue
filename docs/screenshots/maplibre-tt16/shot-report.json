@@ -1,21 +1,18 @@
 {
-  "generatedAt": "2026-12-09T03:37:30.345Z",
+  "generatedAt": "2026-12-09T10:04:22.982Z",
   "base": "http://127.0.0.1:8792",
   "viewport": {
     "width": 1280,
     "height": 800
   },
-  "zoom": 17,
-  "opacity": "100% (#lotOpacity=100; MapLibre white-pattern opacity=1; Leaflet .qhpk-tile-fill opacity=1)",
-  "buildings": "hidden",
-  "droplist": "closed + right-collapsed",
-  "note": "pair-*: trái Leaflet, phải MapLibre — cùng lat/lng/z; crop theo #map từng engine",
+  "zoomMaplibre": 16,
+  "note": "pair-*-slider0-vs-100: trái MapLibre slider 0 (nền trong suốt), phải slider 100 (nền trắng)",
   "spots": [
     {
       "id": "dat-hon-hop",
       "key": "O-HH",
-      "lat": 16.462262219456505,
-      "lng": 107.59423702955246,
+      "lat": 16.467797635623626,
+      "lng": 107.59296029806137,
       "fromQuery": true
     },
     {
@@ -28,15 +25,15 @@
     {
       "id": "cay-xanh",
       "key": "1-CV",
-      "lat": 16.46391155791548,
-      "lng": 107.58632996826219,
+      "lat": 16.463500000000494,
+      "lng": 107.58530000000098,
       "fromQuery": true
     },
     {
       "id": "dat-cong-cong",
       "key": "CQ",
-      "lat": 16.46182312557228,
-      "lng": 107.58481335449346,
+      "lat": 16.46223468704811,
+      "lng": 107.58550000000139,
       "fromQuery": true
     }
   ],
@@ -45,20 +42,10 @@
       "id": "dat-hon-hop",
       "key": "O-HH",
       "ll": [
-        16.462262219456505,
-        107.59423702955246,
-        17
+        16.467797635623626,
+        107.59296029806137,
+        16
       ],
-      "viewMaplibre": {
-        "lat": 16.462262219456505,
-        "lng": 107.59423702955246,
-        "z": 17
-      },
-      "viewLeaflet": {
-        "lat": 16.4622622194565,
-        "lng": 107.59423971176149,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
@@ -67,59 +54,99 @@
       "ll": [
         16.461962551385838,
         107.5890040397644,
-        17
+        16
       ],
-      "viewMaplibre": {
-        "lat": 16.461962551385838,
-        "lng": 107.5890040397644,
-        "z": 17
-      },
-      "viewLeaflet": {
-        "lat": 16.46196383751588,
-        "lng": 107.58900403976442,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
       "id": "cay-xanh",
       "key": "1-CV",
       "ll": [
-        16.46391155791548,
-        107.58632996826219,
-        17
+        16.463500000000494,
+        107.58530000000098,
+        16
       ],
-      "viewMaplibre": {
-        "lat": 16.46391155791548,
-        "lng": 107.58632996826219,
-        "z": 17
-      },
-      "viewLeaflet": {
-        "lat": 16.463908456390605,
-        "lng": 107.58633255958559,
-        "z": 17
-      },
       "fromQuery": true
     },
     {
       "id": "dat-cong-cong",
       "key": "CQ",
       "ll": [
-        16.46182312557228,
-        107.58481335449346,
-        17
+        16.46223468704811,
+        107.58550000000139,
+        16
       ],
-      "viewMaplibre": {
-        "lat": 16.46182312557228,
-        "lng": 107.58481335449346,
-        "z": 17
-      },
-      "viewLeaflet": {
-        "lat": 16.46181979089745,
-        "lng": 107.58480906486513,
-        "z": 17
-      },
       "fromQuery": true
+    }
+  ],
+  "selfCheck": [
+    {
+      "id": "dat-hon-hop",
+      "key": "O-HH",
+      "slider0": {
+        "white": 7,
+        "n": 2304,
+        "ratio": 0.0030381944444444445
+      },
+      "slider100": {
+        "white": 985,
+        "n": 2304,
+        "ratio": 0.4275173611111111
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "dat-o",
+      "key": "O-NO",
+      "slider0": {
+        "white": 5,
+        "n": 2304,
+        "ratio": 0.002170138888888889
+      },
+      "slider100": {
+        "white": 484,
+        "n": 2304,
+        "ratio": 0.21006944444444445
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "cay-xanh",
+      "key": "1-CV",
+      "slider0": {
+        "white": 0,
+        "n": 2304,
+        "ratio": 0
+      },
+      "slider100": {
+        "white": 1170,
+        "n": 2304,
+        "ratio": 0.5078125
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
+    },
+    {
+      "id": "dat-cong-cong",
+      "key": "CQ",
+      "slider0": {
+        "white": 0,
+        "n": 2304,
+        "ratio": 0
+      },
+      "slider100": {
+        "white": 515,
+        "n": 2304,
+        "ratio": 0.22352430555555555
+      },
+      "ok0": true,
+      "ok100": true,
+      "ok": true
     }
   ]
 }
