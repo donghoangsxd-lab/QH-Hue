@@ -49,6 +49,11 @@ const bootSrc = read('public/js/maplibre/boot.js');
 assert.match(bootSrc, /maplibreDebugEnabled/);
 assert.match(bootSrc, /webglcontextlost/);
 assert.match(bootSrc, /if \(maplibreDebugEnabled\(\)\)/);
+assert.match(bootSrc, /await bootAxesUi/, 'boot phải await axes (cold-open QHC+ranh+khung)');
+
+const axisSrc = read('public/js/maplibre/axisLayers.js');
+assert.match(axisSrc, /ensureQhc25Vision/, 'MapLibre phải có lớp vision QHC25');
+assert.match(axisSrc, /axis-qhc25-vision-fill/);
 
 const pageSrc = read('tests/parity/lib/page.mjs');
 assert.match(pageSrc, /engine === 'leaflet'\) u\.searchParams\.set\('engine', 'leaflet'\)/);
@@ -181,6 +186,71 @@ try {
     if (state.engine === 'maplibre') {
       assert.ok(state.maplibre, 'mặc định MapLibre phải gắn proto/canvas');
       assert.equal(state.protoBar, false, 'ẩn thanh wiring khi không ?debug=1');
+      // Cold-open parity Leaflet: QHC25 vision + ranh phường + khung CITY_BOUNDS.
+      await page.waitForFunction(() => {
+        const map = window.__maplibreProto?.map;
+        if (!map?.getLayer) return false;
+        const vis = (id) => {
+          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; }
+          catch { return false; }
+        };
+        if (!vis('axis-qhc25-vision-fill') || !vis('overlay-admin-line')) return false;
+        if (!window.__maplibreAxes?.fitCityFrameGl) return false;
+        return true;
+      }, null, { timeout: 120000 }).catch(() => {});
+      await page.evaluate(() => new Promise((resolve) => {
+        const map = window.__maplibreProto?.map;
+        if (!map) return resolve();
+        const t = setTimeout(resolve, 8000);
+        try {
+          map.once('idle', () => { clearTimeout(t); resolve(); });
+        } catch {
+          clearTimeout(t);
+          resolve();
+        }
+      }));
+      const cold = await page.evaluate(() => {
+        const map = window.__maplibreProto?.map;
+        if (!map) return { ok: false };
+        const vis = (id) => {
+          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; }
+          catch { return false; }
+        };
+        const canvas = map.getCanvas?.();
+        const w = canvas?.width || 800;
+        const h = canvas?.height || 600;
+        const qRendered = (layers) => {
+          try {
+            return map.queryRenderedFeatures([[0, 0], [w, h]], { layers }).length;
+          } catch { return 0; }
+        };
+        const visionLayers = [
+          'axis-qhc25-vision-fill',
+          'axis-qhc25-vision-water',
+          'axis-qhc25-vision-green'
+        ].filter((id) => map.getLayer(id));
+        const c = map.getCenter?.();
+        return {
+          ok: true,
+          visionVis: vis('axis-qhc25-vision-fill'),
+          boundVis: vis('overlay-admin-line'),
+          visionN: qRendered(visionLayers),
+          boundN: qRendered(['overlay-admin-line'].filter((id) => map.getLayer(id))),
+          lat: c?.lat ?? null,
+          lng: c?.lng ?? null,
+          zoom: map.getZoom?.() ?? null
+        };
+      });
+      assert.ok(cold.ok, 'default MapLibre: có map');
+      assert.equal(cold.visionVis, true, 'default MapLibre: layer QHC vision visible');
+      assert.equal(cold.boundVis, true, 'default MapLibre: layer ranh phường visible');
+      assert.ok(cold.visionN > 0, `default MapLibre: QHC vision có feature render (n=${cold.visionN})`);
+      assert.ok(cold.boundN > 0, `default MapLibre: ranh phường có feature render (n=${cold.boundN})`);
+      // Khớp khung Leaflet centerOnCity (CITY_CENTER ≈ 16.4637, 107.5905; fit CITY_BOUNDS → z≈9–11).
+      assert.ok(Number.isFinite(cold.lat) && Number.isFinite(cold.lng), 'default MapLibre: có center');
+      assert.ok(Math.abs(cold.lat - 16.4637) < 0.35, `default MapLibre: lat lệch CITY_CENTER (${cold.lat})`);
+      assert.ok(Math.abs(cold.lng - 107.5905) < 0.55, `default MapLibre: lng lệch CITY_CENTER (${cold.lng})`);
+      assert.ok(cold.zoom >= 8 && cold.zoom <= 11.5, `default MapLibre: zoom khung thành phố (${cold.zoom})`);
     } else {
       assert.ok(state.leaflet, 'fallback Leaflet khi không boot được MapLibre');
     }

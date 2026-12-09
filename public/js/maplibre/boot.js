@@ -317,17 +317,20 @@ export async function tryBootMapLibre() {
     console.warn('[maplibre-wire] gắn module thất bại', err);
   }
 
-  // STEP 11: panel A–F — không await (nạp lười; không chặn return sau màu đầu).
-  bootAxesUi({ map, paintInfo, plans }).catch((err) => {
-    console.warn('[maplibre-axes] boot UI thất bại', err);
-  });
-
-  // Raster pháp lý QHC — DOM overlay (gisHue), gắn sớm để checkbox panel B sync được.
+  // Raster pháp lý QHC — DOM overlay (gisHue), gắn trước axes để checkbox panel B sync được.
   try { initQhcRasterOverlay(map); } catch (err) {
     console.warn('[maplibre] qhcRasterOverlay', err);
   }
   try { initQhcRasterLayer(); } catch (err) {
     console.warn('[maplibre] initQhcRasterLayer', err);
+  }
+
+  // Cold-open parity Leaflet: await trục A–F (QHC25 vision + ranh + khung CITY_BOUNDS)
+  // trước khi app.js return — tránh lần tải đầu chỉ còn vệ tinh / PROTO z14.
+  try {
+    await bootAxesUi({ map, paintInfo, plans });
+  } catch (err) {
+    console.warn('[maplibre-axes] boot UI thất bại', err);
   }
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);
