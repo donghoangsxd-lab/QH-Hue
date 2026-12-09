@@ -1,10 +1,10 @@
 {
   "items": [
     {
-      "id": "plan-land-label",
-      "title": "Tên loại đất đúng bản đồ",
-      "text": "Phần trăm thửa và đo diện tích dùng đúng tên loại đất trên bản đồ (vd cây xanh sử dụng công cộng), không gom nhầm sang công cộng–dịch vụ.",
-      "updated": "2026-12-08T18:30:00+07:00",
+      "id": "plan-dashboard-age",
+      "title": "Dashboard: phủ thật và đồ án cũ",
+      "text": "Dashboard quy hoạch hiện % phủ thật (vượt 100% ghi chồng lấn ranh) và danh sách đồ án phê duyệt quá 5 năm cần rà soát.",
+      "updated": "2026-12-09T18:00:00+07:00",
       "priority": 1
     },
     {

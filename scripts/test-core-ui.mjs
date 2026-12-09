@@ -2319,9 +2319,14 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
 {
   assert.match(html, /id="btnOpenPlanDashboard"/);
   assert.match(html, /id="planDashModal"/);
+  assert.match(html, /id="pdAgeList"/);
+  assert.match(html, /id="pdAgeHeadline"/);
   assert.ok(html.indexOf('id="btnOpenPlanDashboard"') < html.indexOf('id="btnCatalogFlipChart"'));
   assert.match(read('public/js/overview.js'), /id="btnOverviewPlanDashboard"/);
   assert.match(read('docs/ui-spec.md'), /planDashModal|btnOpenPlanDashboard|Dashboard thống kê quy hoạch/);
+  assert.match(read('docs/ui-spec.md'), /chồng lấn ranh|pdAgeList/);
+  assert.match(read('public/js/planningDashboardCore.js'), /coverRatioPct|isPlanOverFiveYears|coverOverlapNote/);
+  assert.doesNotMatch(read('public/js/qhpkCover.js'), /Math\.min\(covered,\s*total\)/);
 }
 
 console.log('core ui ok');
