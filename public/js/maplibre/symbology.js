@@ -25,6 +25,16 @@ export function lotFillOpacity() {
   return LOT_FILL_FULL * (Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT);
 }
 
+/**
+ * Opacity lớp nền trắng dưới pattern: theo slider (100% = 1).
+ * Khác tô đặc (LOT_FILL_FULL × slider) để khoảng giữa nét gần trắng thật ở 100%.
+ */
+export function lotWhitePatternOpacity() {
+  const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : LOT_SLIDER_DEFAULT;
+  const s = Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT;
+  return Math.min(1, Math.max(0, s));
+}
+
 /** Khóa TT16 có hoa văn, trừ giao thông (Leaflet: không hatch GT). */
 const TRANSPORT_PATTERN_SKIP = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 

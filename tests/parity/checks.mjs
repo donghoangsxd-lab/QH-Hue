@@ -7,6 +7,9 @@ import path from 'node:path';
 import { pass, fail, nyi } from './lib/result.mjs';
 import { openAxis, bindLeafletMap, setView, FIXED_SPOTS } from './lib/page.mjs';
 import { runSymbologyProbe } from './lib/symbology.mjs';
+import { readPngPixels } from './lib/png-pixel.mjs';
+
+const WHITE_GAP_MIN = 235;
 
 /** Runner đã chặn khi requested≠active; giữ cho gọi lẻ. */
 function needMaplibre(ctx, id, detail) {
@@ -543,7 +546,9 @@ async function checkProtoTt16(page, ctx) {
         } catch { /* */ }
       }
       const registered = Array.isArray(paint?.registered) ? paint.registered.length : 0;
-      const whiteHasWhite = JSON.stringify(whitePaint || '').includes('#ffffff');
+      // Nền pattern: #ffffee (gần trắng, kênh ≥235) — pure #ffffff fill không hiện trên sat GL.
+      const paintStr = JSON.stringify(whitePaint || '');
+      const whiteHasWhite = paintStr.includes('#ffffee') || paintStr.includes('#ffffff');
       return {
         ok: true,
         solid: solidIds.length,
@@ -581,9 +586,109 @@ async function checkProtoTt16(page, ctx) {
     if (!(at17.whiteQ > 0 || at17.patQ > 0)) {
       return fail(id, `z17 không render white/pattern (whiteQ=${at17.whiteQ} patQ=${at17.patQ})`);
     }
+
+    // Opacity 100% + tắt nhà 3D — lấy mẫu pixel giữa nét: kỳ vọng gần trắng (≥235).
+    await page.evaluate(async () => {
+      const range = document.getElementById('lotOpacity');
+      if (range) {
+        range.value = '100';
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        range.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      try {
+        const mod = await import('./js/tt16Symbols.js');
+        mod.setLotOpacity?.(1);
+      } catch { /* */ }
+      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+      await new Promise((r) => setTimeout(r, 80));
+      try { window.__maplibreProto?.paintInfo?.setOpacity?.(0.8); } catch { /* */ }
+      window.__maplibreProto?.paintInfo?.resync?.();
+    });
+    await page.waitForTimeout(900);
+
+    const gap = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      if (!map) return { ok: false };
+      const patIds = (map.getStyle()?.layers || [])
+        .map((l) => l.id)
+        .filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      if (!patIds.length) return { ok: false, why: 'no-pat' };
+      const w = map.getContainer().clientWidth;
+      const h = map.getContainer().clientHeight;
+      // Quét lưới tâm — tìm lô pattern có fill-opacity > 0
+      let hit = null;
+      for (let fy = 0.35; fy <= 0.65 && !hit; fy += 0.05) {
+        for (let fx = 0.35; fx <= 0.65 && !hit; fx += 0.05) {
+          const pt = [w * fx, h * fy];
+          let feats = [];
+          try { feats = map.queryRenderedFeatures(pt, { layers: patIds }); } catch { feats = []; }
+          for (const f of feats) {
+            const op = map.getPaintProperty(f.layer.id, 'fill-opacity');
+            // opacity expr — chỉ cần có feature trên lớp pat
+            const sk = map.getFeatureState({
+              source: f.source,
+              sourceLayer: f.sourceLayer,
+              id: f.id
+            });
+            if (sk?.hp === 1 || sk?.sk || f.properties?.loai_dat || f.properties?.l) {
+              hit = { x: pt[0], y: pt[1], key: sk?.sk || f.properties?.loai_dat || f.properties?.l };
+              break;
+            }
+          }
+        }
+      }
+      if (!hit) return { ok: false, why: 'no-feat' };
+      const canvas = map.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      return {
+        ok: true,
+        key: hit.key,
+        cssX: rect.left + hit.x,
+        cssY: rect.top + hit.y
+      };
+    });
+    if (!gap.ok) {
+      return fail(id, `không lấy được điểm lô pattern để mẫu pixel (${gap.why || '?'})`);
+    }
+    const clipSize = 56;
+    const clip = {
+      x: Math.max(0, Math.floor(gap.cssX - clipSize / 2)),
+      y: Math.max(0, Math.floor(gap.cssY - clipSize / 2)),
+      width: clipSize,
+      height: clipSize
+    };
+    let whiteGaps = 0;
+    let sampled = 0;
+    let best = null;
+    try {
+      const buf = await page.screenshot({ type: 'png', clip });
+      const { width, height, bpp, rows } = readPngPixels(buf);
+      for (let y = 2; y < height - 2; y += 2) {
+        const row = rows[y];
+        for (let x = 2; x < width - 2; x += 2) {
+          const i = x * bpp;
+          const r = row[i];
+          const g = row[i + 1];
+          const b = bpp >= 3 ? row[i + 2] : r;
+          sampled += 1;
+          if (r >= WHITE_GAP_MIN && g >= WHITE_GAP_MIN && b >= WHITE_GAP_MIN) {
+            whiteGaps += 1;
+            if (!best || r + g + b > best.r + best.g + best.b) best = { r, g, b };
+          }
+        }
+      }
+    } catch (err) {
+      return fail(id, `đọc PNG mẫu nền trắng thất bại: ${err.message || err}`);
+    }
+    if (whiteGaps < 3) {
+      return fail(
+        id,
+        `nền giữa nét chưa gần trắng (≥${WHITE_GAP_MIN}): gaps=${whiteGaps}/${sampled} key=${gap.key}`
+      );
+    }
     return pass(
       id,
-      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}`
+      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}`
     );
   }
 

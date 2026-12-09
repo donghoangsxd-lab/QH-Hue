@@ -9,6 +9,7 @@ import {
   symbologyStatsReport,
   viewportSymbologyStats,
   lotFillOpacity,
+  lotWhitePatternOpacity,
   loaiDatColorExpr,
   hasPatternLandExpr,
   clearSymbologyCache
@@ -126,20 +127,6 @@ const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 
 const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 
-/** Hiện pattern khi feature-state.sk khớp hoặc loai_dat/l đúng khóa (không chờ sync). */
-function patternOpacityExpr(key) {
-  return [
-    'case',
-    [
-      'any',
-      ['==', ['coalesce', ['feature-state', 'sk'], ''], key],
-      ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key]
-    ],
-    1,
-    0
-  ];
-}
-
 function isPlanOn(slug) {
   if (!planVisibility.has(slug)) return true;
   return planVisibility.get(slug) !== false;
@@ -184,10 +171,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
+  // Nền trắng dưới pattern: theo slider (100% = 1) — khoảng giữa nét gần trắng;
+  // tô đặc / không pattern vẫn LOT_FILL_FULL × slider.
+  const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
     if (!isClone) PLANNING_LAYER_IDS.push(id);
   };
+
+  function whiteFillOpacityExpr(patOp, solidOp) {
+    return ['case', WHITE_WHEN_PATTERN, patOp, solidOp];
+  }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     for (const key of keys) {
@@ -201,6 +195,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         continue;
       }
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
+      // Filter theo loai_dat/l — tránh nhiều lớp pat opacity 0 ghi stencil đục nền.
+      // (filter không hỗ trợ feature-state; sk lệch tên lớp vẫn hiện qua lớp white.)
+      const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key];
       const layer = {
         id: lid,
         type: 'fill',
@@ -211,12 +208,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         paint: {
           // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
           'fill-pattern': imageIdForKey(key),
-          'fill-opacity': patternOpacityExpr(key)
+          'fill-opacity': 1
         }
       };
       if (maxz) layer.maxzoom = maxz;
       const f = baseFilter();
-      if (f) layer.filter = f;
+      layer.filter = f ? ['all', f, keyFilter] : keyFilter;
       map.addLayer(layer, before);
       trackId(lid);
       ensuredPat.add(stamp);
@@ -344,14 +341,15 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       minzoom: Math.max(TT16_PATTERN_ZOOM, minz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
-        // z≥16: nền trắng + pattern đè (tt16FillColor); không tô nền bằng màu pattern.
+        // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
+        // raster vệ tinh (WebGL); #ffffee (255,255,238) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': [
           'case',
           WHITE_WHEN_PATTERN,
-          '#ffffff',
+          '#ffffee',
           FS_FILL
         ],
-        'fill-opacity': fillOp
+        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
       }
     };
     if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
@@ -458,11 +456,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     },
     resync: runSync,
     setOpacity(op) {
+      const solidOp = Number.isFinite(op) ? op : lotFillOpacity();
+      const patOp = lotWhitePatternOpacity();
       for (const id of localIds) {
         if (!map.getLayer(id)) continue;
-        if (/-(solid|white)$/.test(id)) {
-          try { map.setPaintProperty(id, 'fill-opacity', op); } catch { /* */ }
-        }
+        try {
+          if (/-(solid)$/.test(id)) {
+            map.setPaintProperty(id, 'fill-opacity', solidOp);
+          } else if (/-(white)$/.test(id)) {
+            map.setPaintProperty(id, 'fill-opacity', whiteFillOpacityExpr(patOp, solidOp));
+          }
+        } catch { /* */ }
       }
       runSync();
     },

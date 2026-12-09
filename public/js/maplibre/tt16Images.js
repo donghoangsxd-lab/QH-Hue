@@ -10,9 +10,9 @@ export function imageIdForKey(key) {
 }
 
 /**
- * Đăng ký mọi khóa TT16 có pattern qua hatchTileCanvas (nền trong suốt + nét màu).
- * Hướng ô giữ nguyên từ TILES (vd. C_HH = nét dọc sau transpose Mục 04) — không xoay thêm.
- * Nền trắng do lớp `*-white` MapLibre; không nhúng màu pattern vào nền sprite.
+ * Đăng ký sprite TT16: nền #ffffff đặc + nét hatch (cùng hatchTileCanvas).
+ * Pure fill-color #ffffff trên sat WebGL không hiện; nhúng trắng vào sprite thì hiện.
+ * Hướng ô giữ nguyên từ TILES (C_HH/O-HH = nét dọc) — không xoay thêm.
  */
 export function registerTt16Images(map) {
   const registered = new Set();
@@ -57,8 +57,15 @@ export function registerTt16Images(map) {
     const id = imageIdForKey(key);
     try {
       if (map.hasImage(id)) map.removeImage(id);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      // Nền trắng đặc dưới nét — khoảng giữa nét = #ffffff thật trên sat.
+      const baked = document.createElement('canvas');
+      baked.width = canvas.width;
+      baked.height = canvas.height;
+      const bctx = baked.getContext('2d', { willReadFrequently: true });
+      bctx.fillStyle = '#ffffff';
+      bctx.fillRect(0, 0, baked.width, baked.height);
+      bctx.drawImage(canvas, 0, 0);
+      const img = bctx.getImageData(0, 0, baked.width, baked.height);
       // pixelRatio 1: ô pt→px đã trong hatchTileCanvas; MapLibre không xoay sprite.
       map.addImage(id, img, { pixelRatio: 1 });
       registered.add(key);

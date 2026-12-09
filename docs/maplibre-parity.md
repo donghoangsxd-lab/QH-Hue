@@ -82,7 +82,7 @@ Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, UA Chrom
 
 Ảnh wiring: `docs/screenshots/maplibre-wiring/`. Ảnh TT16 pattern (MapLibre ↔ Leaflet z17 + crop): `docs/screenshots/maplibre-tt16/`.
 
-**Fix pattern:** nền trắng từ z16 (`hasPatternLandExpr` / `feature-state.hp`); sprite `hatchTileCanvas` nền trong suốt + nét TT16 (không xoay thêm; C_HH giữ nét dọc); check parity không còn đếm `.qhpk-tile-fill` trên MapLibre.
+**Fix pattern:** nền trắng từ z16 — sprite TT16 **nhúng `#ffffff`** dưới nét (pure `fill-color #ffffff` không hiện trên sat WebGL; lớp `*-white` dùng `#ffffee`); filter từng lớp `pat-*` theo `loai_dat`; C_HH/O-HH nét dọc. Check: solid z14 + white/pattern z17 + **pixel giữa nét ≥235**. Ảnh: `docs/screenshots/maplibre-tt16/` (`pair-*`, `proof-white-ono-gap.png`).
 
 Sửa wiring follow-up: thẻ lô MapLibre neo `#mapArea` (không bật `plan-info-open` lúc boot — tránh ẩn `#projectList`); shell đổi trục cập nhật mag A–F; đo nổi trên 3D + điểm nút; analysis `manifestUrl` mặc định `/gcs/maplibre/data-manifest.json` (fallback `data/data-manifest.json`).
 
