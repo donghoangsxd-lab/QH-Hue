@@ -36,6 +36,7 @@ function ensureOutlineLayers(map) {
       data: { type: 'FeatureCollection', features: [] }
     });
   }
+  // Parity Leaflet LOT_EDGE / LOT_HOVER: nét trắng mép ngoài, không tô, không quầng cyan.
   if (!map.getLayer(OUTLINE_FILL)) {
     map.addLayer({
       id: OUTLINE_FILL,
@@ -43,25 +44,35 @@ function ensureOutlineLayers(map) {
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
       paint: {
-        'fill-color': '#38bdf8',
-        'fill-opacity': 0.18
+        'fill-color': '#ffffff',
+        'fill-opacity': 0
       }
     });
+  } else {
+    try {
+      map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#ffffff');
+      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
+    } catch { /* */ }
   }
-  // Viền ngoài đậm hơn để lô đã chọn nổi trên pattern TT16.
   if (!map.getLayer(OUTLINE_LINE_OUTER)) {
     map.addLayer({
       id: OUTLINE_LINE_OUTER,
       type: 'line',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
+      layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
-        'line-color': '#0ea5e9',
-        'line-width': 6,
-        'line-opacity': 0.45,
-        'line-blur': 0.5
+        'line-color': '#ffffff',
+        'line-width': 5,
+        'line-opacity': 1
       }
     });
+  } else {
+    try {
+      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
+      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 5);
+      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
+    } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_LINE)) {
     map.addLayer({
@@ -69,10 +80,11 @@ function ensureOutlineLayers(map) {
       type: 'line',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
+      layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
-        'line-color': '#7dd3fc',
-        'line-width': 3.5,
-        'line-opacity': 1
+        'line-color': '#ffffff',
+        'line-width': 5,
+        'line-opacity': 0
       }
     });
   }
@@ -82,12 +94,28 @@ function ensureOutlineLayers(map) {
       type: 'line',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'hover'],
+      layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
-        'line-color': '#f8fafc',
-        'line-width': 2,
-        'line-opacity': 0.85
+        'line-color': '#ffffff',
+        'line-width': 3,
+        'line-opacity': 1
       }
     });
+  } else {
+    try {
+      map.setPaintProperty(OUTLINE_HOVER, 'line-color', '#ffffff');
+      map.setPaintProperty(OUTLINE_HOVER, 'line-width', 3);
+      map.setPaintProperty(OUTLINE_HOVER, 'line-opacity', 1);
+    } catch { /* */ }
+  }
+  raiseOutlineLayers(map);
+}
+
+function raiseOutlineLayers(map) {
+  // Lớp plan-* lazy-add sau boot → đè outline; mỗi lần cập nhật đưa outline lên trên cùng.
+  for (const id of [OUTLINE_FILL, OUTLINE_LINE_OUTER, OUTLINE_LINE, OUTLINE_HOVER]) {
+    if (!map.getLayer(id)) continue;
+    try { map.moveLayer(id); } catch { /* */ }
   }
 }
 
@@ -110,6 +138,7 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
     });
   }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
+  raiseOutlineLayers(map);
 }
 
 function removeOutlineLayers(map) {

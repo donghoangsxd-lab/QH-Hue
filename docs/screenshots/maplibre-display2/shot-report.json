@@ -1,0 +1,405 @@
+{
+  "base": "http://127.0.0.1:8792",
+  "at": "2026-12-09T14:59:14.848Z",
+  "shots": [
+    {
+      "file": "leaflet-legend-a.png",
+      "axis": "hanhchinh",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-legend-b.png",
+      "axis": "quyhoach",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-legend-c.png",
+      "axis": "hatang",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-legend-d.png",
+      "axis": "xahoi",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-legend-e.png",
+      "axis": "kientruc",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-legend-f.png",
+      "axis": "dautu",
+      "kind": "legend"
+    },
+    {
+      "file": "leaflet-lot-select-z17.png",
+      "kind": "lot-select"
+    },
+    {
+      "file": "leaflet-lot-gt-z17.png",
+      "kind": "lot-gt"
+    },
+    {
+      "file": "leaflet-slider-50.png",
+      "kind": "slider-50",
+      "pct": 50
+    },
+    {
+      "file": "maplibre-legend-a.png",
+      "axis": "hanhchinh",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-legend-b.png",
+      "axis": "quyhoach",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-legend-c.png",
+      "axis": "hatang",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-legend-d.png",
+      "axis": "xahoi",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-legend-e.png",
+      "axis": "kientruc",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-legend-f.png",
+      "axis": "dautu",
+      "kind": "legend"
+    },
+    {
+      "file": "maplibre-lot-select-z17.png",
+      "kind": "lot-select"
+    },
+    {
+      "file": "maplibre-lot-gt-z17.png",
+      "kind": "lot-gt"
+    },
+    {
+      "file": "maplibre-slider-50.png",
+      "kind": "slider-50",
+      "pct": 50,
+      "layers": [
+        {
+          "id": "plan-qhpk_2000-solid",
+          "opacity": [
+            "case",
+            [
+              "any",
+              [
+                "==",
+                [
+                  "feature-state",
+                  "tr"
+                ],
+                1
+              ],
+              [
+                "match",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "loai_dat"
+                  ],
+                  [
+                    "get",
+                    "l"
+                  ],
+                  ""
+                ],
+                "GT",
+                true,
+                "T-GT",
+                true,
+                "C-GTDT",
+                true,
+                "C-GTDN",
+                true,
+                false
+              ]
+            ],
+            0,
+            0.4
+          ]
+        },
+        {
+          "id": "plan-qhpk_2000-white",
+          "opacity": [
+            "case",
+            [
+              "any",
+              [
+                "==",
+                [
+                  "feature-state",
+                  "tr"
+                ],
+                1
+              ],
+              [
+                "match",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "loai_dat"
+                  ],
+                  [
+                    "get",
+                    "l"
+                  ],
+                  ""
+                ],
+                "GT",
+                true,
+                "T-GT",
+                true,
+                "C-GTDT",
+                true,
+                "C-GTDN",
+                true,
+                false
+              ]
+            ],
+            0,
+            [
+              "any",
+              [
+                "==",
+                [
+                  "feature-state",
+                  "hp"
+                ],
+                1
+              ],
+              [
+                "match",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "loai_dat"
+                  ],
+                  [
+                    "get",
+                    "l"
+                  ],
+                  ""
+                ],
+                "1-CV",
+                true,
+                "2-BDX",
+                true,
+                "3-MN",
+                true,
+                "4-TH",
+                true,
+                "5-THCS",
+                true,
+                "6-THPT",
+                true,
+                "7-YT",
+                true,
+                "8-VH",
+                true,
+                "TDTT",
+                true,
+                "9-TM",
+                true,
+                "12-CSD",
+                true,
+                "O-NO",
+                true,
+                "O-HH",
+                true,
+                "O-LX",
+                true,
+                "CX-HC",
+                true,
+                "CX-CD",
+                true,
+                "SX-CN",
+                true,
+                "SX-VL",
+                true,
+                "CC-DV",
+                true,
+                "DT-NC",
+                true,
+                "CQ",
+                true,
+                "DL",
+                true,
+                "DT-TG",
+                true,
+                "AN",
+                true,
+                "QP",
+                true,
+                "NTR",
+                true,
+                "HTK",
+                true,
+                "NN",
+                true,
+                "RDD",
+                true,
+                "RPH",
+                true,
+                "RSX",
+                true,
+                "TS",
+                true,
+                "HO",
+                true,
+                "SS",
+                true,
+                "MNB",
+                true,
+                "DCS",
+                true,
+                "C-DVO",
+                true,
+                "C-HH",
+                true,
+                "C-DVCC",
+                true,
+                "C-CQDT",
+                true,
+                "C-CXDT",
+                true,
+                "C-HTDT",
+                true,
+                "C-CN",
+                true,
+                "C-DT",
+                true,
+                "C-CQ",
+                true,
+                "C-DL",
+                true,
+                "C-YT",
+                true,
+                "C-VHTT",
+                true,
+                "C-CXHC",
+                true,
+                "C-CXCD",
+                true,
+                "C-DTTG",
+                true,
+                "C-DCNT",
+                true,
+                "C-AN",
+                true,
+                "C-QP",
+                true,
+                "C-HTNG",
+                true,
+                "C-NN",
+                true,
+                "C-RDD",
+                true,
+                "C-RPH",
+                true,
+                "C-RSX",
+                true,
+                "C-TS",
+                true,
+                "C-CSD",
+                true,
+                "C-HO",
+                true,
+                "C-SS",
+                true,
+                "C-MNB",
+                true,
+                "T-LK",
+                true,
+                "T-BT",
+                true,
+                "T-CC",
+                true,
+                "T-CCHH",
+                true,
+                "T-NT",
+                true,
+                "T-VH",
+                true,
+                "T-YT",
+                true,
+                "T-TH",
+                true,
+                "T-THPT",
+                true,
+                "T-TDTT",
+                true,
+                "T-CXCC",
+                true,
+                "T-TM",
+                true,
+                "T-CN",
+                true,
+                "T-DT",
+                true,
+                "T-CQ",
+                true,
+                "T-DV",
+                true,
+                "T-DL",
+                true,
+                "T-DTTG",
+                true,
+                "T-CXHC",
+                true,
+                "T-CXCD",
+                true,
+                "T-AN",
+                true,
+                "T-QP",
+                true,
+                "T-BDX",
+                true,
+                "T-NTR",
+                true,
+                "T-HTK",
+                true,
+                "T-NN",
+                true,
+                "T-RDD",
+                true,
+                "T-RPH",
+                true,
+                "T-RSX",
+                true,
+                "T-TS",
+                true,
+                "T-CSD",
+                true,
+                "T-HO",
+                true,
+                "T-SS",
+                true,
+                "T-MNB",
+                true,
+                false
+              ]
+            ],
+            0.4,
+            0.4
+          ]
+        }
+      ],
+      "formula": "LOT_FILL_FULL×slider"
+    }
+  ]
+}

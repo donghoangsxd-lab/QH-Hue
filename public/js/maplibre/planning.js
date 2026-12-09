@@ -12,6 +12,7 @@ import {
   lotWhitePatternOpacity,
   loaiDatColorExpr,
   hasPatternLandExpr,
+  transportLandExpr,
   clearSymbologyCache
 } from './symbology.js';
 
@@ -141,6 +142,12 @@ const WHITE_WHEN_PATTERN = LOAI_HAS_PATTERN
   : FS_HAS_PATTERN;
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
+const FS_TRANSPORT = ['==', ['feature-state', 'tr'], 1];
+const LOAI_TRANSPORT = transportLandExpr();
+/** Lô GT: fill-opacity 0 (Leaflet gần như không tô). */
+const IS_TRANSPORT = LOAI_TRANSPORT
+  ? ['any', FS_TRANSPORT, LOAI_TRANSPORT]
+  : FS_TRANSPORT;
 
 const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 
@@ -238,16 +245,25 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
-  // Nền trắng dưới pattern: theo slider (mặc định 0 = trong suốt; 100% = trắng đặc).
-  // Lô trơn: LOT_FILL_FULL × slider. Nét pat giữ fill-opacity 1.
+  // Nền trắng + lô trơn: LOT_FILL_FULL × slider (MapLibre mặc định slider 0 → trong suốt).
+  // Nét pat giữ fill-opacity 1. Lô GT: fill 0.
   const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
     if (!isClone) PLANNING_LAYER_IDS.push(id);
   };
 
+  function solidFillOpacityExpr(solidOp) {
+    return ['case', IS_TRANSPORT, 0, solidOp];
+  }
+
   function whiteFillOpacityExpr(patOp, solidOp) {
-    return ['case', WHITE_WHEN_PATTERN, patOp, solidOp];
+    return [
+      'case',
+      IS_TRANSPORT, 0,
+      WHITE_WHEN_PATTERN, patOp,
+      solidOp
+    ];
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
@@ -411,7 +427,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
-        'fill-opacity': fillOp
+        'fill-opacity': solidFillOpacityExpr(fillOp)
       }
     };
     if (filter) solid.filter = filter;
@@ -455,11 +471,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           0.95,
           0
         ],
+        // Mảnh hơn GL anti-alias: dưới z16 ≈ LOT_STROKE_THIN; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
         'line-width': [
           'interpolate', ['linear'], ['zoom'],
-          13, 0.5,
-          TT16_PATTERN_ZOOM - 0.01, 0.5,
-          TT16_PATTERN_ZOOM, 2,
+          13, 0.35,
+          15.5, 0.35,
+          TT16_PATTERN_ZOOM - 0.01, 0.4,
+          TT16_PATTERN_ZOOM, 1.55,
+          17, 1.85,
           18, 2
         ]
       }
@@ -467,20 +486,16 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (filter) line.filter = filter;
     map.addLayer(line, before);
 
+    // Viền chọn thật nằm ở maplibre-lots-outline (LOT_EDGE trắng); lớp này tắt để khỏi cyan đè.
     map.addLayer({
       id: ids.highlight,
       type: 'line',
       source: sid,
       'source-layer': sourceLayer,
       paint: {
-        'line-color': '#38bdf8',
-        'line-width': 3,
-        'line-opacity': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          1,
-          0
-        ]
+        'line-color': '#ffffff',
+        'line-width': 5,
+        'line-opacity': 0
       }
     }, before);
 
@@ -546,7 +561,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         if (!map.getLayer(id)) continue;
         try {
           if (/-(solid)$/.test(id)) {
-            map.setPaintProperty(id, 'fill-opacity', solidOp);
+            map.setPaintProperty(id, 'fill-opacity', solidFillOpacityExpr(solidOp));
           } else if (/-(white)$/.test(id)) {
             map.setPaintProperty(id, 'fill-opacity', whiteFillOpacityExpr(patOp, solidOp));
           }

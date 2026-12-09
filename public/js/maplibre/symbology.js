@@ -19,20 +19,36 @@ import { imageIdForKey } from './tt16Images.js';
 const FALLBACK = '#94a3b8';
 const paintCache = new Map();
 
-/** Độ mờ nền mặc định = Leaflet LOT_FILL_FULL × slider mặc định (0,8 × 0,5). */
+/** Độ mờ nền = Leaflet `lotFillAlpha` = LOT_FILL_FULL × slider. */
 export function lotFillOpacity() {
   const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : LOT_SLIDER_DEFAULT;
   return LOT_FILL_FULL * (Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT);
 }
 
 /**
- * Opacity lớp nền trắng dưới pattern: theo slider 0→1 (mặc định 0 = trong suốt).
- * Lô trơn vẫn LOT_FILL_FULL × slider. Nét pattern (fill-opacity lớp pat) không theo slider này.
+ * Nền trắng dưới pattern: cùng LOT_FILL_FULL × slider (parity Leaflet).
+ * MapLibre mặc định slider 0 → nền trong suốt, chỉ còn nét; kéo lên thì nền trắng đặc dần.
+ * Nét pattern (lớp pat) giữ fill-opacity 1, không nhân slider.
  */
 export function lotWhitePatternOpacity() {
-  const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : 0;
-  const s = Number.isFinite(slider) ? slider : 0;
-  return Math.min(1, Math.max(0, s));
+  return lotFillOpacity();
+}
+
+/** Khóa loai_dat giao thông — tô fill-opacity 0 (Leaflet gần như không thấy tô). */
+export function transportLandKeys() {
+  return ['GT', 'T-GT', 'C-GTDT', 'C-GTDN'];
+}
+
+/** Expr match loai_dat/l ∈ TRANSPORT (trước khi sync feature-state.tr). */
+let _transportLandExpr = null;
+export function transportLandExpr() {
+  if (_transportLandExpr) return _transportLandExpr;
+  const keys = transportLandKeys();
+  const match = ['match', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']];
+  for (const k of keys) match.push(k, true);
+  match.push(false);
+  _transportLandExpr = match;
+  return _transportLandExpr;
 }
 
 /** Khóa TT16 có hoa văn, trừ giao thông (Leaflet: không hatch GT). */
@@ -200,7 +216,8 @@ function stateSig(paint) {
     paint.key || '',
     paint.hasPattern ? 1 : 0,
     paint.ink || '',
-    paint.strokeOn ? 1 : 0
+    paint.strokeOn ? 1 : 0,
+    paint.transport ? 1 : 0
   ].join('\0');
 }
 
@@ -260,7 +277,8 @@ export function syncFeatureSymbology(map, { plans, images, counted }) {
             sk: paint.key || '',
             hp: paint.hasPattern ? 1 : 0,
             ink: paint.ink || paint.solidColor,
-            st: paint.strokeOn ? 1 : 0
+            st: paint.strokeOn ? 1 : 0,
+            tr: paint.transport ? 1 : 0
           }
         );
         cache.set(stamp, sig);
