@@ -1,6 +1,6 @@
 {
   "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
-  "at": "2026-12-09T05:32:15.615Z",
+  "at": "2026-12-09T05:44:55.636Z",
   "frame": {
     "lat": 16.4637,
     "lng": 107.5905,
@@ -162,7 +162,7 @@
             "layers": [
               {
                 "id": "cn_*",
-                "n": 225625,
+                "n": 16751,
                 "ready": [
                   "cn_giao_thong",
                   "cn_cap_nuoc",
@@ -239,9 +239,10 @@
           "textLen": 880,
           "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
           "counted": {
-            "n": 27,
+            "n": 79,
             "layers": [
-              "axis-arch-circle"
+              "axis-arch-circle",
+              "overlay-admin-line"
             ]
           },
           "last": {
@@ -249,8 +250,14 @@
             "level": "qhpk",
             "layers": [
               {
+                "id": "kientruc-bound",
+                "n": 73,
+                "ok": true
+              },
+              {
                 "id": "axis-arch-circle",
                 "n": 27,
+                "total": 27,
                 "ok": true
               }
             ],
@@ -464,12 +471,15 @@
             "textLen": 3480,
             "head": "QH chi tiết: 63 đồ án 1. QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi 2. QHCT 1:500 khu c",
             "counted": {
-              "n": 0,
+              "n": 200,
               "layers": [
+                "plan-ranh_do_an-ranh-fill",
+                "plan-ranh_do_an-ranh",
                 "plan-qhct_500-solid",
                 "plan-qhct_500-white",
                 "plan-qhct_500-line",
-                "plan-qhct_500-highlight"
+                "plan-qhct_500-highlight",
+                "overlay-admin-line"
               ]
             },
             "last": {
@@ -504,7 +514,7 @@
           }
         }
       ],
-      "paintMs": 1130,
+      "paintMs": 1417,
       "frame": {
         "lat": 16.4637,
         "lng": 107.5905,
@@ -567,17 +577,17 @@
           "qhpk": {
             "active": "quyhoach",
             "head": "1. QHPK phường An Tây\n· 2 phường, xã\n2. QHPKXD Trung tâm Bảo tồn tài nguyên thiên nhiên Việt Nam\n3. QHPKXD Các điểm du l",
-            "textLen": 3777
+            "textLen": 3779
           },
           "qhc10": {
             "active": "quyhoach",
-            "head": "QHC đô thị TTHuế 2045 (đang tải…)\n1. Chân Mây – Lăng Cô\n2. Đồ án Quy hoạch chung xây dựng xã Hương Xuân\n3. Quy hoạch chu",
-            "textLen": 562
+            "head": "QHC đô thị TTHuế 2045 (Trung tâm)\n1. Điều chỉnh QHCXD Khu kinh tế Chân Mây - Lăng Cô\n2. QHCXD xã Hương Xuân đến năm 2030",
+            "textLen": 756
           },
           "qhct": {
             "active": "quyhoach",
             "head": "1. QHCTXD (tỷ lệ 1/500) KCN Quảng Vinh\n2. QHCTXD Điểm dân cư Đông Quảng Lợi\n3. QHCTXD Khu vực Bến số 1 – cảng Chân Mây\n4",
-            "textLen": 2886
+            "textLen": 2928
           }
         }
       ],
