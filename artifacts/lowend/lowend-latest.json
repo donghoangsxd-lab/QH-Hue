@@ -1,0 +1,1551 @@
+{
+  "generatedAt": "2026-12-09T05:39:44.808Z",
+  "baseUrl": "http://127.0.0.1:8790",
+  "viewport": {
+    "width": 1366,
+    "height": 768,
+    "deviceScaleFactor": 1
+  },
+  "soakMs": 300000,
+  "fpsMs": 30000,
+  "thresholds": {
+    "paintFirstColourMs": 1000,
+    "heapGrowth2to5MaxPct": 20
+  },
+  "runs": [
+    {
+      "engine": "leaflet",
+      "profile": "baseline",
+      "cpu": 1,
+      "network": "none",
+      "url": "http://127.0.0.1:8790/?parity=1",
+      "engineMeta": {
+        "requested": "leaflet",
+        "active": "leaflet",
+        "engineActive": true,
+        "maplibreReady": false,
+        "hasLeafletMap": true,
+        "hasNativeGl": false,
+        "hasMaplibreCanvas": false,
+        "hasMaplibreProto": false,
+        "markers": {
+          "__maplibreProto": false,
+          "maplibreProtoClass": false,
+          "maplibreProtoBar": false,
+          "leafletContainer": true
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 774,
+        "warmMs": 760,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": 28,
+        "warmFills": 28,
+        "coldMetricsMs": null,
+        "coldUnder1s": true,
+        "warmUnder1s": true
+      },
+      "fps": {
+        "fpsAvg": 45.7,
+        "fpsP5": 15,
+        "frames": 1260,
+        "samples": 1247,
+        "durationMs": 30000
+      },
+      "startupBytes": 11792707,
+      "startupRequests": 20068,
+      "soak": {
+        "soakMs": 300883,
+        "heaps": [
+          {
+            "t": 1796788326817,
+            "usedJSHeapBytes": 73062797,
+            "totalJSHeapBytes": 76541929,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796788328372,
+            "usedJSHeapBytes": 79931884,
+            "totalJSHeapBytes": 82234112,
+            "label": "t2s",
+            "elapsedMs": 1557
+          },
+          {
+            "t": 1796788356991,
+            "usedJSHeapBytes": 70285494,
+            "totalJSHeapBytes": 72060954,
+            "label": "t30s",
+            "elapsedMs": 30230
+          },
+          {
+            "t": 1796788387572,
+            "usedJSHeapBytes": 70330846,
+            "totalJSHeapBytes": 71798810,
+            "label": "t61s",
+            "elapsedMs": 60868
+          },
+          {
+            "t": 1796788417165,
+            "usedJSHeapBytes": 69130977,
+            "totalJSHeapBytes": 70205233,
+            "label": "t90s",
+            "elapsedMs": 90467
+          },
+          {
+            "t": 1796788446654,
+            "usedJSHeapBytes": 66108067,
+            "totalJSHeapBytes": 67795179,
+            "label": "t120s",
+            "elapsedMs": 120027
+          },
+          {
+            "t": 1796788476975,
+            "usedJSHeapBytes": 66128467,
+            "totalJSHeapBytes": 67533035,
+            "label": "t150s",
+            "elapsedMs": 150327
+          },
+          {
+            "t": 1796788507824,
+            "usedJSHeapBytes": 66140683,
+            "totalJSHeapBytes": 67533035,
+            "label": "t181s",
+            "elapsedMs": 181175
+          },
+          {
+            "t": 1796788537741,
+            "usedJSHeapBytes": 87202628,
+            "totalJSHeapBytes": 92260072,
+            "label": "t211s",
+            "elapsedMs": 210863
+          },
+          {
+            "t": 1796788567289,
+            "usedJSHeapBytes": 80718406,
+            "totalJSHeapBytes": 82501210,
+            "label": "t240s",
+            "elapsedMs": 240476
+          },
+          {
+            "t": 1796788597875,
+            "usedJSHeapBytes": 81179894,
+            "totalJSHeapBytes": 83918998,
+            "label": "t271s",
+            "elapsedMs": 271060
+          },
+          {
+            "t": 1796788627257,
+            "usedJSHeapBytes": 70167186,
+            "totalJSHeapBytes": 71791254,
+            "label": "t301s",
+            "elapsedMs": 300544
+          },
+          {
+            "t": 1796788627374,
+            "usedJSHeapBytes": 70167186,
+            "totalJSHeapBytes": 71266966,
+            "label": "tend",
+            "elapsedMs": 300882
+          }
+        ],
+        "growth2to5Pct": 22.8,
+        "at2minMB": 63,
+        "at5minMB": 77.4,
+        "pass2to5": false
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "leaflet",
+      "profile": "cpu4-fast3g",
+      "cpu": 4,
+      "network": "fast-3g",
+      "url": "http://127.0.0.1:8790/?parity=1",
+      "engineMeta": {
+        "requested": "leaflet",
+        "active": "leaflet",
+        "engineActive": true,
+        "maplibreReady": false,
+        "hasLeafletMap": true,
+        "hasNativeGl": false,
+        "hasMaplibreCanvas": false,
+        "hasMaplibreProto": false,
+        "markers": {
+          "__maplibreProto": false,
+          "maplibreProtoClass": false,
+          "maplibreProtoBar": false,
+          "leafletContainer": true
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 2539,
+        "warmMs": 3163,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": 28,
+        "warmFills": 28,
+        "coldMetricsMs": null,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 10.7,
+        "fpsP5": 5.3,
+        "frames": 231,
+        "samples": 189,
+        "durationMs": 30000
+      },
+      "startupBytes": 10650914,
+      "startupRequests": 7648,
+      "soak": {
+        "soakMs": 303509,
+        "heaps": [
+          {
+            "t": 1796788746952,
+            "usedJSHeapBytes": 72405931,
+            "totalJSHeapBytes": 73872395,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796788749301,
+            "usedJSHeapBytes": 69118395,
+            "totalJSHeapBytes": 71505007,
+            "label": "t2s",
+            "elapsedMs": 2210
+          },
+          {
+            "t": 1796788777638,
+            "usedJSHeapBytes": 66252441,
+            "totalJSHeapBytes": 67292481,
+            "label": "t31s",
+            "elapsedMs": 30990
+          },
+          {
+            "t": 1796788808733,
+            "usedJSHeapBytes": 70809034,
+            "totalJSHeapBytes": 72927594,
+            "label": "t62s",
+            "elapsedMs": 61910
+          },
+          {
+            "t": 1796788838327,
+            "usedJSHeapBytes": 96715184,
+            "totalJSHeapBytes": 98289880,
+            "label": "t90s",
+            "elapsedMs": 90347
+          },
+          {
+            "t": 1796788867563,
+            "usedJSHeapBytes": 71494504,
+            "totalJSHeapBytes": 72548288,
+            "label": "t120s",
+            "elapsedMs": 120436
+          },
+          {
+            "t": 1796788897263,
+            "usedJSHeapBytes": 68287425,
+            "totalJSHeapBytes": 69865057,
+            "label": "t150s",
+            "elapsedMs": 150428
+          },
+          {
+            "t": 1796788928583,
+            "usedJSHeapBytes": 72655277,
+            "totalJSHeapBytes": 73731729,
+            "label": "t181s",
+            "elapsedMs": 180864
+          },
+          {
+            "t": 1796788959142,
+            "usedJSHeapBytes": 101943605,
+            "totalJSHeapBytes": 104060197,
+            "label": "t211s",
+            "elapsedMs": 210572
+          },
+          {
+            "t": 1796788988160,
+            "usedJSHeapBytes": 92502571,
+            "totalJSHeapBytes": 97035139,
+            "label": "t240s",
+            "elapsedMs": 240406
+          },
+          {
+            "t": 1796789019482,
+            "usedJSHeapBytes": 84258515,
+            "totalJSHeapBytes": 85447519,
+            "label": "t271s",
+            "elapsedMs": 271445
+          },
+          {
+            "t": 1796789048599,
+            "usedJSHeapBytes": 80291615,
+            "totalJSHeapBytes": 81171099,
+            "label": "t301s",
+            "elapsedMs": 301244
+          },
+          {
+            "t": 1796789049559,
+            "usedJSHeapBytes": 80879231,
+            "totalJSHeapBytes": 81969139,
+            "label": "tend",
+            "elapsedMs": 303508
+          }
+        ],
+        "growth2to5Pct": 17.9,
+        "at2minMB": 68.2,
+        "at5minMB": 80.4,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "leaflet",
+      "profile": "cpu6-fast3g",
+      "cpu": 6,
+      "network": "fast-3g",
+      "url": "http://127.0.0.1:8790/?parity=1",
+      "engineMeta": {
+        "requested": "leaflet",
+        "active": "leaflet",
+        "engineActive": true,
+        "maplibreReady": false,
+        "hasLeafletMap": true,
+        "hasNativeGl": false,
+        "hasMaplibreCanvas": false,
+        "hasMaplibreProto": false,
+        "markers": {
+          "__maplibreProto": false,
+          "maplibreProtoClass": false,
+          "maplibreProtoBar": false,
+          "leafletContainer": true
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 3709,
+        "warmMs": 3780,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": 28,
+        "warmFills": 28,
+        "coldMetricsMs": null,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 7.2,
+        "fpsP5": 5,
+        "frames": 97,
+        "samples": 18,
+        "durationMs": 30000
+      },
+      "startupBytes": 12409337,
+      "startupRequests": 4276,
+      "soak": {
+        "soakMs": 303255,
+        "heaps": [
+          {
+            "t": 1796789186520,
+            "usedJSHeapBytes": 66716003,
+            "totalJSHeapBytes": 67574579,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796789189433,
+            "usedJSHeapBytes": 66969232,
+            "totalJSHeapBytes": 67804192,
+            "label": "t4s",
+            "elapsedMs": 3528
+          },
+          {
+            "t": 1796789217489,
+            "usedJSHeapBytes": 72858117,
+            "totalJSHeapBytes": 73687181,
+            "label": "t31s",
+            "elapsedMs": 30987
+          },
+          {
+            "t": 1796789248248,
+            "usedJSHeapBytes": 75893220,
+            "totalJSHeapBytes": 77047272,
+            "label": "t62s",
+            "elapsedMs": 61604
+          },
+          {
+            "t": 1796789280289,
+            "usedJSHeapBytes": 97436583,
+            "totalJSHeapBytes": 98864063,
+            "label": "t90s",
+            "elapsedMs": 90442
+          },
+          {
+            "t": 1796789307046,
+            "usedJSHeapBytes": 67418436,
+            "totalJSHeapBytes": 69063056,
+            "label": "t120s",
+            "elapsedMs": 120100
+          },
+          {
+            "t": 1796789338076,
+            "usedJSHeapBytes": 89949888,
+            "totalJSHeapBytes": 91025620,
+            "label": "t152s",
+            "elapsedMs": 151587
+          },
+          {
+            "t": 1796789365808,
+            "usedJSHeapBytes": 83006000,
+            "totalJSHeapBytes": 84693980,
+            "label": "t180s",
+            "elapsedMs": 180262
+          },
+          {
+            "t": 1796789398428,
+            "usedJSHeapBytes": 72689355,
+            "totalJSHeapBytes": 74787759,
+            "label": "t210s",
+            "elapsedMs": 210186
+          },
+          {
+            "t": 1796789428532,
+            "usedJSHeapBytes": 98221320,
+            "totalJSHeapBytes": 100073496,
+            "label": "t242s",
+            "elapsedMs": 241900
+          },
+          {
+            "t": 1796789459077,
+            "usedJSHeapBytes": 91239379,
+            "totalJSHeapBytes": 95247395,
+            "label": "t271s",
+            "elapsedMs": 270706
+          },
+          {
+            "t": 1796789487190,
+            "usedJSHeapBytes": 89061004,
+            "totalJSHeapBytes": 89938268,
+            "label": "t300s",
+            "elapsedMs": 300160
+          },
+          {
+            "t": 1796789488270,
+            "usedJSHeapBytes": 86208686,
+            "totalJSHeapBytes": 87349634,
+            "label": "tend",
+            "elapsedMs": 303255
+          }
+        ],
+        "growth2to5Pct": 35.3,
+        "at2minMB": 64.3,
+        "at5minMB": 87,
+        "pass2to5": false
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "leaflet",
+      "profile": "cpu4-4g",
+      "cpu": 4,
+      "network": "4g",
+      "url": "http://127.0.0.1:8790/?parity=1",
+      "engineMeta": {
+        "requested": "leaflet",
+        "active": "leaflet",
+        "engineActive": true,
+        "maplibreReady": false,
+        "hasLeafletMap": true,
+        "hasNativeGl": false,
+        "hasMaplibreCanvas": false,
+        "hasMaplibreProto": false,
+        "markers": {
+          "__maplibreProto": false,
+          "maplibreProtoClass": false,
+          "maplibreProtoBar": false,
+          "leafletContainer": true
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 2580,
+        "warmMs": 2173,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": 28,
+        "warmFills": 28,
+        "coldMetricsMs": null,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 10.1,
+        "fpsP5": 5.6,
+        "frames": 223,
+        "samples": 179,
+        "durationMs": 30000
+      },
+      "startupBytes": 12965322,
+      "startupRequests": 7749,
+      "soak": {
+        "soakMs": 305668,
+        "heaps": [
+          {
+            "t": 1796789575476,
+            "usedJSHeapBytes": 70421899,
+            "totalJSHeapBytes": 72543451,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796789578141,
+            "usedJSHeapBytes": 71768624,
+            "totalJSHeapBytes": 72771444,
+            "label": "t2s",
+            "elapsedMs": 2490
+          },
+          {
+            "t": 1796789607309,
+            "usedJSHeapBytes": 82275768,
+            "totalJSHeapBytes": 83658540,
+            "label": "t31s",
+            "elapsedMs": 30914
+          },
+          {
+            "t": 1796789635614,
+            "usedJSHeapBytes": 66647216,
+            "totalJSHeapBytes": 68051748,
+            "label": "t60s",
+            "elapsedMs": 60170
+          },
+          {
+            "t": 1796789669582,
+            "usedJSHeapBytes": 72250212,
+            "totalJSHeapBytes": 73410152,
+            "label": "t93s",
+            "elapsedMs": 93219
+          },
+          {
+            "t": 1796789696825,
+            "usedJSHeapBytes": 72442041,
+            "totalJSHeapBytes": 73325897,
+            "label": "t121s",
+            "elapsedMs": 121383
+          },
+          {
+            "t": 1796789725567,
+            "usedJSHeapBytes": 91041017,
+            "totalJSHeapBytes": 92776565,
+            "label": "t150s",
+            "elapsedMs": 150071
+          },
+          {
+            "t": 1796789756774,
+            "usedJSHeapBytes": 74726697,
+            "totalJSHeapBytes": 79973657,
+            "label": "t180s",
+            "elapsedMs": 180112
+          },
+          {
+            "t": 1796789785646,
+            "usedJSHeapBytes": 87272825,
+            "totalJSHeapBytes": 89138721,
+            "label": "t210s",
+            "elapsedMs": 210226
+          },
+          {
+            "t": 1796789816266,
+            "usedJSHeapBytes": 90439628,
+            "totalJSHeapBytes": 91833724,
+            "label": "t240s",
+            "elapsedMs": 240488
+          },
+          {
+            "t": 1796789845652,
+            "usedJSHeapBytes": 82885944,
+            "totalJSHeapBytes": 84700060,
+            "label": "t270s",
+            "elapsedMs": 270193
+          },
+          {
+            "t": 1796789879521,
+            "usedJSHeapBytes": 102324411,
+            "totalJSHeapBytes": 104598603,
+            "label": "t302s",
+            "elapsedMs": 302443
+          },
+          {
+            "t": 1796789880261,
+            "usedJSHeapBytes": 102457952,
+            "totalJSHeapBytes": 103477632,
+            "label": "tend",
+            "elapsedMs": 305668
+          }
+        ],
+        "growth2to5Pct": 14.4,
+        "at2minMB": 69.1,
+        "at5minMB": 79,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "leaflet",
+      "profile": "cpu6-4g",
+      "cpu": 6,
+      "network": "4g",
+      "url": "http://127.0.0.1:8790/?parity=1",
+      "engineMeta": {
+        "requested": "leaflet",
+        "active": "leaflet",
+        "engineActive": true,
+        "maplibreReady": false,
+        "hasLeafletMap": true,
+        "hasNativeGl": false,
+        "hasMaplibreCanvas": false,
+        "hasMaplibreProto": false,
+        "markers": {
+          "__maplibreProto": false,
+          "maplibreProtoClass": false,
+          "maplibreProtoBar": false,
+          "leafletContainer": true
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 5480,
+        "warmMs": 3395,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": 28,
+        "warmFills": 28,
+        "coldMetricsMs": null,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 6.9,
+        "fpsP5": 5,
+        "frames": 105,
+        "samples": 33,
+        "durationMs": 30000
+      },
+      "startupBytes": 12862079,
+      "startupRequests": 2084,
+      "soak": {
+        "soakMs": 313768,
+        "heaps": [
+          {
+            "t": 1796790015018,
+            "usedJSHeapBytes": 67178864,
+            "totalJSHeapBytes": 68318220,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796790017955,
+            "usedJSHeapBytes": 66962091,
+            "totalJSHeapBytes": 67541343,
+            "label": "t3s",
+            "elapsedMs": 3431
+          },
+          {
+            "t": 1796790045564,
+            "usedJSHeapBytes": 78456000,
+            "totalJSHeapBytes": 80267184,
+            "label": "t30s",
+            "elapsedMs": 30007
+          },
+          {
+            "t": 1796790080632,
+            "usedJSHeapBytes": 78798768,
+            "totalJSHeapBytes": 80502028,
+            "label": "t64s",
+            "elapsedMs": 63744
+          },
+          {
+            "t": 1796790300840,
+            "usedJSHeapBytes": 89907664,
+            "totalJSHeapBytes": 91149148,
+            "label": "t284s",
+            "elapsedMs": 283722
+          },
+          {
+            "t": 1796790305059,
+            "usedJSHeapBytes": 91893220,
+            "totalJSHeapBytes": 92960164,
+            "label": "t290s",
+            "elapsedMs": 289972
+          },
+          {
+            "t": 1796790308677,
+            "usedJSHeapBytes": 95947130,
+            "totalJSHeapBytes": 97522974,
+            "label": "t293s",
+            "elapsedMs": 293364
+          },
+          {
+            "t": 1796790312966,
+            "usedJSHeapBytes": 99049758,
+            "totalJSHeapBytes": 100836766,
+            "label": "t298s",
+            "elapsedMs": 297927
+          },
+          {
+            "t": 1796790325844,
+            "usedJSHeapBytes": 100223935,
+            "totalJSHeapBytes": 101500203,
+            "label": "t302s",
+            "elapsedMs": 301918
+          },
+          {
+            "t": 1796790327384,
+            "usedJSHeapBytes": 102790947,
+            "totalJSHeapBytes": 104419531,
+            "label": "tend",
+            "elapsedMs": 313767
+          }
+        ],
+        "growth2to5Pct": 0,
+        "at2minMB": 85.7,
+        "at5minMB": 85.7,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "maplibre",
+      "profile": "baseline",
+      "cpu": 1,
+      "network": "none",
+      "url": "http://127.0.0.1:8790/?engine=maplibre&parity=1",
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 925,
+        "warmMs": 1047,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": null,
+        "warmFills": 3157,
+        "coldMetricsMs": 925,
+        "coldUnder1s": true,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 80.3,
+        "fpsP5": 45,
+        "frames": 2429,
+        "samples": 2428,
+        "durationMs": 30000
+      },
+      "startupBytes": 1754812,
+      "startupRequests": 1945,
+      "soak": {
+        "soakMs": 300236,
+        "heaps": [
+          {
+            "t": 1796793003916,
+            "usedJSHeapBytes": 61641903,
+            "totalJSHeapBytes": 62663067,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796793005289,
+            "usedJSHeapBytes": 61490947,
+            "totalJSHeapBytes": 62479059,
+            "label": "t1s",
+            "elapsedMs": 1441
+          },
+          {
+            "t": 1796793034332,
+            "usedJSHeapBytes": 65790249,
+            "totalJSHeapBytes": 66985109,
+            "label": "t30s",
+            "elapsedMs": 30481
+          },
+          {
+            "t": 1796793064688,
+            "usedJSHeapBytes": 65772221,
+            "totalJSHeapBytes": 66978453,
+            "label": "t61s",
+            "elapsedMs": 60836
+          },
+          {
+            "t": 1796793094043,
+            "usedJSHeapBytes": 65814925,
+            "totalJSHeapBytes": 66978453,
+            "label": "t90s",
+            "elapsedMs": 90189
+          },
+          {
+            "t": 1796793124608,
+            "usedJSHeapBytes": 65852121,
+            "totalJSHeapBytes": 67240213,
+            "label": "t121s",
+            "elapsedMs": 120761
+          },
+          {
+            "t": 1796793153911,
+            "usedJSHeapBytes": 65862437,
+            "totalJSHeapBytes": 66978453,
+            "label": "t150s",
+            "elapsedMs": 150061
+          },
+          {
+            "t": 1796793184325,
+            "usedJSHeapBytes": 65852217,
+            "totalJSHeapBytes": 66978069,
+            "label": "t180s",
+            "elapsedMs": 180471
+          },
+          {
+            "t": 1796793215044,
+            "usedJSHeapBytes": 65920617,
+            "totalJSHeapBytes": 67240597,
+            "label": "t211s",
+            "elapsedMs": 211194
+          },
+          {
+            "t": 1796793244375,
+            "usedJSHeapBytes": 65957901,
+            "totalJSHeapBytes": 67247253,
+            "label": "t241s",
+            "elapsedMs": 240525
+          },
+          {
+            "t": 1796793274784,
+            "usedJSHeapBytes": 65943633,
+            "totalJSHeapBytes": 66978453,
+            "label": "t271s",
+            "elapsedMs": 270936
+          },
+          {
+            "t": 1796793303998,
+            "usedJSHeapBytes": 65944909,
+            "totalJSHeapBytes": 66978453,
+            "label": "t300s",
+            "elapsedMs": 300149
+          },
+          {
+            "t": 1796793304034,
+            "usedJSHeapBytes": 65944909,
+            "totalJSHeapBytes": 66978453,
+            "label": "tend",
+            "elapsedMs": 300235
+          }
+        ],
+        "growth2to5Pct": 0.1,
+        "at2minMB": 62.8,
+        "at5minMB": 62.9,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "maplibre",
+      "profile": "cpu4-fast3g",
+      "cpu": 4,
+      "network": "fast-3g",
+      "url": "http://127.0.0.1:8790/?engine=maplibre&parity=1",
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 3860,
+        "warmMs": 1173,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": null,
+        "warmFills": 3157,
+        "coldMetricsMs": 3860,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 39.7,
+        "fpsP5": 12.9,
+        "frames": 1058,
+        "samples": 1047,
+        "durationMs": 30000
+      },
+      "startupBytes": 3345000,
+      "startupRequests": 660,
+      "soak": {
+        "soakMs": 300745,
+        "heaps": [
+          {
+            "t": 1796793388836,
+            "usedJSHeapBytes": 41169020,
+            "totalJSHeapBytes": 42823620,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796793392649,
+            "usedJSHeapBytes": 42054676,
+            "totalJSHeapBytes": 43356464,
+            "label": "t4s",
+            "elapsedMs": 3894
+          },
+          {
+            "t": 1796793419776,
+            "usedJSHeapBytes": 53624540,
+            "totalJSHeapBytes": 54811084,
+            "label": "t31s",
+            "elapsedMs": 30997
+          },
+          {
+            "t": 1796793449885,
+            "usedJSHeapBytes": 53880083,
+            "totalJSHeapBytes": 54953067,
+            "label": "t61s",
+            "elapsedMs": 61146
+          },
+          {
+            "t": 1796793480845,
+            "usedJSHeapBytes": 59805100,
+            "totalJSHeapBytes": 61133020,
+            "label": "t92s",
+            "elapsedMs": 91757
+          },
+          {
+            "t": 1796793509836,
+            "usedJSHeapBytes": 71195627,
+            "totalJSHeapBytes": 77137619,
+            "label": "t121s",
+            "elapsedMs": 120903
+          },
+          {
+            "t": 1796793540502,
+            "usedJSHeapBytes": 65480883,
+            "totalJSHeapBytes": 66912851,
+            "label": "t152s",
+            "elapsedMs": 151556
+          },
+          {
+            "t": 1796793570023,
+            "usedJSHeapBytes": 65503691,
+            "totalJSHeapBytes": 66912851,
+            "label": "t181s",
+            "elapsedMs": 181055
+          },
+          {
+            "t": 1796793598950,
+            "usedJSHeapBytes": 67094503,
+            "totalJSHeapBytes": 69004115,
+            "label": "t210s",
+            "elapsedMs": 210173
+          },
+          {
+            "t": 1796793628877,
+            "usedJSHeapBytes": 65498443,
+            "totalJSHeapBytes": 66905811,
+            "label": "t240s",
+            "elapsedMs": 240153
+          },
+          {
+            "t": 1796793660061,
+            "usedJSHeapBytes": 65555267,
+            "totalJSHeapBytes": 66912851,
+            "label": "t271s",
+            "elapsedMs": 271238
+          },
+          {
+            "t": 1796793689144,
+            "usedJSHeapBytes": 65537999,
+            "totalJSHeapBytes": 66643667,
+            "label": "t300s",
+            "elapsedMs": 300359
+          },
+          {
+            "t": 1796793689304,
+            "usedJSHeapBytes": 65537999,
+            "totalJSHeapBytes": 66643667,
+            "label": "tend",
+            "elapsedMs": 300745
+          }
+        ],
+        "growth2to5Pct": -7.9,
+        "at2minMB": 67.9,
+        "at5minMB": 62.5,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "maplibre",
+      "profile": "cpu6-fast3g",
+      "cpu": 6,
+      "network": "fast-3g",
+      "url": "http://127.0.0.1:8790/?engine=maplibre&parity=1",
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 3933,
+        "warmMs": 2317,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": null,
+        "warmFills": 3157,
+        "coldMetricsMs": 3933,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 17,
+        "fpsP5": 6.4,
+        "frames": 352,
+        "samples": 317,
+        "durationMs": 30000
+      },
+      "startupBytes": 3345007,
+      "startupRequests": 671,
+      "soak": {
+        "soakMs": 300862,
+        "heaps": [
+          {
+            "t": 1796793752051,
+            "usedJSHeapBytes": 40551909,
+            "totalJSHeapBytes": 42090057,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796793756059,
+            "usedJSHeapBytes": 41800254,
+            "totalJSHeapBytes": 42545082,
+            "label": "t4s",
+            "elapsedMs": 3992
+          },
+          {
+            "t": 1796793783575,
+            "usedJSHeapBytes": 58814669,
+            "totalJSHeapBytes": 66030021,
+            "label": "t31s",
+            "elapsedMs": 31303
+          },
+          {
+            "t": 1796793814296,
+            "usedJSHeapBytes": 53547705,
+            "totalJSHeapBytes": 54811481,
+            "label": "t62s",
+            "elapsedMs": 62251
+          },
+          {
+            "t": 1796793842861,
+            "usedJSHeapBytes": 53645697,
+            "totalJSHeapBytes": 54818161,
+            "label": "t91s",
+            "elapsedMs": 90835
+          },
+          {
+            "t": 1796793872881,
+            "usedJSHeapBytes": 53576017,
+            "totalJSHeapBytes": 54811481,
+            "label": "t121s",
+            "elapsedMs": 120762
+          },
+          {
+            "t": 1796793904574,
+            "usedJSHeapBytes": 53591957,
+            "totalJSHeapBytes": 55073625,
+            "label": "t152s",
+            "elapsedMs": 152405
+          },
+          {
+            "t": 1796793933985,
+            "usedJSHeapBytes": 53679577,
+            "totalJSHeapBytes": 54818161,
+            "label": "t182s",
+            "elapsedMs": 181956
+          },
+          {
+            "t": 1796793964198,
+            "usedJSHeapBytes": 53617889,
+            "totalJSHeapBytes": 55073625,
+            "label": "t212s",
+            "elapsedMs": 212037
+          },
+          {
+            "t": 1796793995650,
+            "usedJSHeapBytes": 53605633,
+            "totalJSHeapBytes": 55335769,
+            "label": "t243s",
+            "elapsedMs": 243482
+          },
+          {
+            "t": 1796794025549,
+            "usedJSHeapBytes": 53724829,
+            "totalJSHeapBytes": 55080305,
+            "label": "t274s",
+            "elapsedMs": 273518
+          },
+          {
+            "t": 1796794052168,
+            "usedJSHeapBytes": 53740789,
+            "totalJSHeapBytes": 55342449,
+            "label": "t300s",
+            "elapsedMs": 300112
+          },
+          {
+            "t": 1796794052547,
+            "usedJSHeapBytes": 53740789,
+            "totalJSHeapBytes": 55080305,
+            "label": "tend",
+            "elapsedMs": 300861
+          }
+        ],
+        "growth2to5Pct": 0.3,
+        "at2minMB": 51.1,
+        "at5minMB": 51.2,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "maplibre",
+      "profile": "cpu4-4g",
+      "cpu": 4,
+      "network": "4g",
+      "url": "http://127.0.0.1:8790/?engine=maplibre&parity=1",
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 1435,
+        "warmMs": 947,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": null,
+        "warmFills": 3157,
+        "coldMetricsMs": 1435,
+        "coldUnder1s": false,
+        "warmUnder1s": true
+      },
+      "fps": {
+        "fpsAvg": 31.1,
+        "fpsP5": 10,
+        "frames": 833,
+        "samples": 818,
+        "durationMs": 30000
+      },
+      "startupBytes": 3351515,
+      "startupRequests": 1131,
+      "soak": {
+        "soakMs": 303047,
+        "heaps": [
+          {
+            "t": 1796794094884,
+            "usedJSHeapBytes": 40593940,
+            "totalJSHeapBytes": 42105516,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796794099082,
+            "usedJSHeapBytes": 52600447,
+            "totalJSHeapBytes": 57227303,
+            "label": "t4s",
+            "elapsedMs": 3946
+          },
+          {
+            "t": 1796794125295,
+            "usedJSHeapBytes": 65099705,
+            "totalJSHeapBytes": 66910573,
+            "label": "t30s",
+            "elapsedMs": 30369
+          },
+          {
+            "t": 1796794156965,
+            "usedJSHeapBytes": 65230833,
+            "totalJSHeapBytes": 66917613,
+            "label": "t62s",
+            "elapsedMs": 62020
+          },
+          {
+            "t": 1796794187032,
+            "usedJSHeapBytes": 65214377,
+            "totalJSHeapBytes": 66386669,
+            "label": "t92s",
+            "elapsedMs": 92015
+          },
+          {
+            "t": 1796794216794,
+            "usedJSHeapBytes": 65224753,
+            "totalJSHeapBytes": 66910957,
+            "label": "t122s",
+            "elapsedMs": 121844
+          },
+          {
+            "t": 1796794247500,
+            "usedJSHeapBytes": 65314797,
+            "totalJSHeapBytes": 66655469,
+            "label": "t152s",
+            "elapsedMs": 152431
+          },
+          {
+            "t": 1796794277545,
+            "usedJSHeapBytes": 65282009,
+            "totalJSHeapBytes": 66648813,
+            "label": "t183s",
+            "elapsedMs": 182664
+          },
+          {
+            "t": 1796794305750,
+            "usedJSHeapBytes": 65366741,
+            "totalJSHeapBytes": 66910573,
+            "label": "t211s",
+            "elapsedMs": 210927
+          },
+          {
+            "t": 1796794335582,
+            "usedJSHeapBytes": 65365117,
+            "totalJSHeapBytes": 66910957,
+            "label": "t241s",
+            "elapsedMs": 240632
+          },
+          {
+            "t": 1796794366377,
+            "usedJSHeapBytes": 65413341,
+            "totalJSHeapBytes": 66655469,
+            "label": "t272s",
+            "elapsedMs": 271547
+          },
+          {
+            "t": 1796794397384,
+            "usedJSHeapBytes": 65382501,
+            "totalJSHeapBytes": 66910957,
+            "label": "t302s",
+            "elapsedMs": 302295
+          },
+          {
+            "t": 1796794397601,
+            "usedJSHeapBytes": 65382501,
+            "totalJSHeapBytes": 66648813,
+            "label": "tend",
+            "elapsedMs": 303046
+          }
+        ],
+        "growth2to5Pct": 0.3,
+        "at2minMB": 62.2,
+        "at5minMB": 62.4,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    },
+    {
+      "engine": "maplibre",
+      "profile": "cpu6-4g",
+      "cpu": 6,
+      "network": "4g",
+      "url": "http://127.0.0.1:8790/?engine=maplibre&parity=1",
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768,
+        "deviceScaleFactor": 1
+      },
+      "paint": {
+        "coldMs": 1292,
+        "warmMs": 1920,
+        "coldTimedOut": false,
+        "warmTimedOut": false,
+        "coldFills": null,
+        "warmFills": 3157,
+        "coldMetricsMs": 1292,
+        "coldUnder1s": false,
+        "warmUnder1s": false
+      },
+      "fps": {
+        "fpsAvg": 13.4,
+        "fpsP5": 5.6,
+        "frames": 250,
+        "samples": 206,
+        "durationMs": 30000
+      },
+      "startupBytes": 3344990,
+      "startupRequests": 1026,
+      "soak": {
+        "soakMs": 302996,
+        "heaps": [
+          {
+            "t": 1796794461644,
+            "usedJSHeapBytes": 39718267,
+            "totalJSHeapBytes": 41699859,
+            "label": "t0",
+            "elapsedMs": 0
+          },
+          {
+            "t": 1796794467438,
+            "usedJSHeapBytes": 51473005,
+            "totalJSHeapBytes": 53556805,
+            "label": "t6s",
+            "elapsedMs": 5718
+          },
+          {
+            "t": 1796794491854,
+            "usedJSHeapBytes": 65531151,
+            "totalJSHeapBytes": 68706159,
+            "label": "t30s",
+            "elapsedMs": 30384
+          },
+          {
+            "t": 1796794524128,
+            "usedJSHeapBytes": 64490315,
+            "totalJSHeapBytes": 66024655,
+            "label": "t63s",
+            "elapsedMs": 63182
+          },
+          {
+            "t": 1796794553466,
+            "usedJSHeapBytes": 66980699,
+            "totalJSHeapBytes": 73883471,
+            "label": "t92s",
+            "elapsedMs": 92150
+          },
+          {
+            "t": 1796794581498,
+            "usedJSHeapBytes": 64548275,
+            "totalJSHeapBytes": 65755855,
+            "label": "t121s",
+            "elapsedMs": 120886
+          },
+          {
+            "t": 1796794612954,
+            "usedJSHeapBytes": 64627463,
+            "totalJSHeapBytes": 65755855,
+            "label": "t152s",
+            "elapsedMs": 152086
+          },
+          {
+            "t": 1796794640954,
+            "usedJSHeapBytes": 64644919,
+            "totalJSHeapBytes": 65755471,
+            "label": "t180s",
+            "elapsedMs": 180370
+          },
+          {
+            "t": 1796794672690,
+            "usedJSHeapBytes": 64678915,
+            "totalJSHeapBytes": 66024655,
+            "label": "t212s",
+            "elapsedMs": 211940
+          },
+          {
+            "t": 1796794702289,
+            "usedJSHeapBytes": 64674159,
+            "totalJSHeapBytes": 65755855,
+            "label": "t242s",
+            "elapsedMs": 241563
+          },
+          {
+            "t": 1796794733740,
+            "usedJSHeapBytes": 64702519,
+            "totalJSHeapBytes": 66017999,
+            "label": "t273s",
+            "elapsedMs": 272829
+          },
+          {
+            "t": 1796794762512,
+            "usedJSHeapBytes": 64731787,
+            "totalJSHeapBytes": 66017999,
+            "label": "t302s",
+            "elapsedMs": 301935
+          },
+          {
+            "t": 1796794763033,
+            "usedJSHeapBytes": 68015835,
+            "totalJSHeapBytes": 71524175,
+            "label": "tend",
+            "elapsedMs": 302994
+          }
+        ],
+        "growth2to5Pct": 0.2,
+        "at2minMB": 61.6,
+        "at5minMB": 61.7,
+        "pass2to5": true
+      },
+      "thresholds": {
+        "paintMs": 1000,
+        "heap2to5MaxPct": 20
+      }
+    }
+  ],
+  "webglOff": [
+    {
+      "mode": "disable-gpu-swiftshader",
+      "requested": "maplibre",
+      "active": "maplibre",
+      "engineActive": true,
+      "glInfo": {
+        "webgl": true,
+        "vendor": "Google Inc. (Microsoft)",
+        "renderer": "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "usable": true
+    },
+    {
+      "mode": "webgl-blocked-init",
+      "requested": "maplibre",
+      "active": "leaflet",
+      "engineActive": false,
+      "fallbackLeaflet": true,
+      "notice": "Máy không hỗ trợ WebGL — dùng Leaflet (bỏ qua ?engine=maplibre).",
+      "usable": true
+    }
+  ],
+  "note": "Leaflet+MapLibre: paint/FPS từ matrix skip-soak; soak 5 phút đủ 5 profile/engine; WebGL từ lần đo --disable-gpu + block getContext",
+  "summary": {
+    "paintBaselineUnder1s": true,
+    "soakAllPass": false,
+    "webglFallbackOk": true,
+    "swiftshaderUsable": true,
+    "paintFailProfiles": [],
+    "soakFailProfiles": [
+      "leaflet/baseline:22.8%",
+      "leaflet/cpu6-fast3g:35.3%"
+    ]
+  }
+}
