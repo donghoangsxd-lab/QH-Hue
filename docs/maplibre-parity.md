@@ -86,6 +86,27 @@ Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, UA Chrom
 
 Sửa wiring follow-up: thẻ lô MapLibre neo `#mapArea` (không bật `plan-info-open` lúc boot — tránh ẩn `#projectList`); shell đổi trục cập nhật mag A–F; đo nổi trên 3D + điểm nút; analysis `manifestUrl` mặc định `/gcs/maplibre/data-manifest.json` (fallback `data/data-manifest.json`).
 
+### Bước 12 — parity song song (main sau #295)
+
+Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, commit `095c6da7` = main sau merge TT16 pattern). UA Chrome thường. `--require-engine`. JSON: `artifacts/parity/step12/parity-report.json`.
+
+| Engine | pass | fail | nyi | `active` |
+|--------|------|------|-----|----------|
+| Leaflet | **31** | **0** | **0** | leaflet |
+| MapLibre | **31** | **0** | **0** | maplibre (`__maplibreProto`) |
+
+Checklist mục 3 (`tests/parity/checklist.json`, 31 ID): **xanh trên cả hai đường** trong harness lần này. Không nới ngưỡng.
+
+| Ghi chú harness | Chi tiết |
+|-----------------|----------|
+| Live API MapLibre | Sau wiring #293 + TT16 #295: infra / lots / tools / print / 3d đều **pass** (không còn NYI `chưa gắn boot`) |
+| `proto-paint-soak` / `tiles-soak-5min` | Harness chỉ placeholder — đo thật ở `scripts/maplibre-lowend/run.mjs` + `docs/maplibre-lowend-report.md` |
+| `webgl-fallback` | Harness smoke `#map`; ép WebGL tắt / SwiftShader đo trong báo cáo máy yếu |
+| `ci-dual-engine` | Pass meta; GATE owner xác nhận tay qua `docs/maplibre-owner-checklist.md` |
+| Mục đỏ còn lại | **Không** (0 fail / 0 nyi cả hai engine trên base local main) |
+
+Máy yếu + checklist owner: `docs/maplibre-lowend-report.md`, `docs/maplibre-owner-checklist.md`. **Không đổi engine mặc định** (bước 13).
+
 ## Baseline Leaflet (production)
 
 Chạy một lần chống `https://qh-hue.donghoangsxd.workers.dev` (Leaflet mặc định). Chi tiết: `docs/parity-baseline/leaflet-baseline-latest.json`.
