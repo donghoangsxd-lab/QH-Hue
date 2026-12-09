@@ -167,16 +167,28 @@ globalThis.fetch = async (url, init) => {
   const start = m ? Number(m[1]) : 0;
   const end = m ? Number(m[2]) : 15;
   const len = end - start + 1;
-  // Object giả lập đã nén gzip trên GCS (road-graph.bin): chỉ khi không Range + client nhận gzip.
+  const gzMagic = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+  // Object .gz thường (không Content-Encoding): trả nguyên byte gzip.
+  if (!m && /\.gz(\?|$)/i.test(String(url))) {
+    return new Response(gzMagic, {
+      status: 200,
+      headers: {
+        'content-type': 'application/gzip',
+        'content-length': String(gzMagic.byteLength),
+        etag: '"raw-gz-fixture-1"',
+        'accept-ranges': 'bytes'
+      }
+    });
+  }
+  // Object giả lập đã gắn Content-Encoding gzip trên GCS (thử passthrough CE).
   const wantsGzip = !m && /gzip/i.test(ae);
   if (wantsGzip && /road-graph|precompute/i.test(String(url))) {
-    const gz = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
-    return new Response(gz, {
+    return new Response(gzMagic, {
       status: 200,
       headers: {
         'content-type': 'application/octet-stream',
         'content-encoding': 'gzip',
-        'content-length': String(gz.byteLength),
+        'content-length': String(gzMagic.byteLength),
         etag: '"gzip-fixture-1"',
         'accept-ranges': 'bytes',
         'cache-control': 'public, max-age=31536000, immutable'
@@ -408,6 +420,32 @@ assert.equal(rangePm.headers.get('content-range'), 'bytes 50-65/99');
 assert.equal(rangePm.headers.get('vary'), null);
 await rangePm.arrayBuffer();
 assert.match(fetches[fetches.length - 1], /thuadat-2016\.pmtiles\|bytes=50-65\|ae=\|enc=manual$/);
+
+// Object .gz thường: không forward Accept-Encoding; body gzip magic; không Content-Encoding.
+const rawGzIp = { 'cf-connecting-ip': '203.0.113.94' };
+const rawGz = await proxyGcs(
+  new Request('https://qh-hue.donghoangsxd.workers.dev/gcs/maplibre/precompute/road-graph.aaaaaaaaaaaa.bin.gz?v=1', {
+    headers: {
+      ...rawGzIp,
+      origin: 'https://qh-hue.donghoangsxd.workers.dev',
+      'user-agent': 'Mozilla/5.0 Chrome/120.0.0.0',
+      'accept-encoding': 'gzip, br'
+    }
+  }),
+  drainCtx(),
+  'maplibre/precompute/road-graph.aaaaaaaaaaaa.bin.gz',
+  nowGzip
+);
+assert.equal(rawGz.status, 200);
+assert.equal(rawGz.headers.get('content-encoding'), null);
+assert.equal(rawGz.headers.get('x-qh-cache'), 'MISS');
+assert.equal(rawGz.headers.get('vary'), null);
+assert.equal(rawGz.headers.get('content-type'), 'application/gzip');
+assert.equal(rawGz.headers.get('content-length'), '20');
+const rawGzBody = new Uint8Array(await rawGz.arrayBuffer());
+assert.equal(rawGzBody[0], 0x1f);
+assert.equal(rawGzBody[1], 0x8b);
+assert.match(fetches[fetches.length - 1], /\.bin\.gz.*\|ae=\|enc=manual$/);
 
 globalThis.caches = prevCaches;
 globalThis.fetch = prevFetch;

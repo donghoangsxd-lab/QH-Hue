@@ -52,7 +52,7 @@ Gắn chú giải trục D (`#chk_heat`, `#isoSlotXaHoi`, giả lập bán kính
 
 Heatmap GEE dùng buffer tròn. Bám đường là Dijkstra `computeServiceArea` trên trình duyệt. Đẳng thời là `calculateNetworkIsochrone16` (16 tia OSRM).
 
-MapLibre STEP 7 analysis client (không UI): `public/js/workers/analysis.js`, `analysis.worker.js`, `public/js/workers/lib/analysis/*` (`keys.js` `loader.js` `serviceAreaQuery.js` `handlers.js` …). Artifact pack-browser: `serviceAreasIndex` → `byId` → 1 shard; đẳng thời/`isochrone` dùng `road-graph.bin` (precompute ưu tiên). Docs: `docs/maplibre-analysis-client.md`, `docs/maplibre-precompute.md`. Test: `scripts/analysis-client/test-analysis-client.mjs`, `test-service-areas-shards.mjs`, `test-precompute-local-shard.mjs` (artifact local, không GCS).
+MapLibre STEP 7 analysis client (không UI): `public/js/workers/analysis.js`, `analysis.worker.js`, `public/js/workers/lib/analysis/*` (`keys.js` `loader.js` `serviceAreaQuery.js` `handlers.js` …). Artifact pack-browser: `serviceAreasIndex` → `byId` → 1 shard; đẳng thời/`isochrone` ưu tiên `road-graph.*.bin.gz` (client `DecompressionStream`, thiếu API → `.bin`) rồi `.bin`. Docs: `docs/maplibre-analysis-client.md`, `docs/maplibre-precompute.md`. Test: `scripts/analysis-client/test-analysis-client.mjs`, `test-road-graph-gz.mjs`, `test-service-areas-shards.mjs`, `test-precompute-local-shard.mjs` (artifact local, không GCS).
 
 ## MOD-09 Đo, phác thảo, in, 3D
 
