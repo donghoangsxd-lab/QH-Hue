@@ -1,37 +1,150 @@
 {
   "base": "http://127.0.0.1:8792",
-  "at": "2026-12-09T08:03:36.121Z",
+  "at": "2026-12-09T08:24:39.387Z",
   "shots": [
     {
       "file": "leaflet-c-htkt.png",
       "axis": "hatang",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 13,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "engine": "leaflet",
+      "zoom": 12.235150848019638,
+      "center": {
+        "lat": 16.267893460656268,
+        "lng": 108.00103950000003
+      },
+      "gbaChecked": false
+    },
+    {
+      "file": "leaflet-c-htkt-crop.png",
+      "axis": "hatang",
+      "crop": true,
       "engine": "leaflet"
     },
     {
       "file": "leaflet-d-htxh.png",
       "axis": "xahoi",
-      "engine": "leaflet"
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 13,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "engine": "leaflet",
+      "zoom": 13,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "gbaChecked": false
     },
     {
       "file": "leaflet-d-htxh-close.png",
       "axis": "xahoi",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 17,
+        "maplibreZ": 16
+      },
+      "view": {
+        "zoom": 17,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "engine": "leaflet",
+      "zoom": 17,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "gbaChecked": false
+    },
+    {
+      "file": "leaflet-d-htxh-close-crop.png",
+      "axis": "xahoi",
+      "crop": true,
       "engine": "leaflet"
     },
     {
       "file": "leaflet-f-dau-tu.png",
       "axis": "dautu",
-      "engine": "leaflet"
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 13,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "engine": "leaflet",
+      "zoom": 13,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "gbaChecked": false
     },
     {
       "file": "leaflet-e-kien-truc.png",
       "axis": "kientruc",
-      "engine": "leaflet"
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 13,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "engine": "leaflet",
+      "zoom": 13,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "gbaChecked": false
     },
     {
       "file": "maplibre-c-htkt.png",
       "axis": "hatang",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 12,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
       "engine": "maplibre",
       "zoom": 12,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "pitch": 0,
       "symbolLayers": [
         "infra-ht-circle",
         "infra-ht-pending",
@@ -45,7 +158,9 @@
         "infra-cn-cn_thong_tin_lien_lac-circle",
         "infra-cn-cn_sdd-circle"
       ],
-      "renderedIcons": 308,
+      "renderedIcons": 307,
+      "buildings3dVisible": false,
+      "gbaChecked": false,
       "iconsMeta": {
         "ok": 62,
         "fail": 0,
@@ -53,10 +168,32 @@
       }
     },
     {
+      "file": "maplibre-c-htkt-crop.png",
+      "axis": "hatang",
+      "crop": true,
+      "engine": "maplibre"
+    },
+    {
       "file": "maplibre-d-htxh.png",
       "axis": "xahoi",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 12,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
       "engine": "maplibre",
       "zoom": 12,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "pitch": 0,
       "symbolLayers": [
         "infra-ht-circle",
         "infra-ht-pending",
@@ -71,6 +208,8 @@
         "infra-cn-cn_sdd-circle"
       ],
       "renderedIcons": 185,
+      "buildings3dVisible": false,
+      "gbaChecked": false,
       "iconsMeta": {
         "ok": 62,
         "fail": 0,
@@ -80,8 +219,24 @@
     {
       "file": "maplibre-d-htxh-close.png",
       "axis": "xahoi",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 17,
+        "maplibreZ": 16
+      },
+      "view": {
+        "zoom": 16,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
       "engine": "maplibre",
       "zoom": 16,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "pitch": 0,
       "symbolLayers": [
         "infra-ht-circle",
         "infra-ht-pending",
@@ -96,6 +251,8 @@
         "infra-cn-cn_sdd-circle"
       ],
       "renderedIcons": 151,
+      "buildings3dVisible": false,
+      "gbaChecked": false,
       "iconsMeta": {
         "ok": 62,
         "fail": 0,
@@ -103,10 +260,32 @@
       }
     },
     {
+      "file": "maplibre-d-htxh-close-crop.png",
+      "axis": "xahoi",
+      "crop": true,
+      "engine": "maplibre"
+    },
+    {
       "file": "maplibre-f-dau-tu.png",
       "axis": "dautu",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 12,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
       "engine": "maplibre",
       "zoom": 12,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "pitch": 0,
       "symbolLayers": [
         "infra-ht-circle",
         "infra-ht-pending",
@@ -122,6 +301,8 @@
         "axis-invest-circle"
       ],
       "renderedIcons": 64,
+      "buildings3dVisible": false,
+      "gbaChecked": false,
       "iconsMeta": {
         "ok": 62,
         "fail": 0,
@@ -131,8 +312,24 @@
     {
       "file": "maplibre-e-kien-truc.png",
       "axis": "kientruc",
+      "wanted": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 13,
+        "maplibreZ": 12
+      },
+      "view": {
+        "zoom": 12,
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
       "engine": "maplibre",
       "zoom": 12,
+      "center": {
+        "lat": 16.4637,
+        "lng": 107.5905
+      },
+      "pitch": 0,
       "symbolLayers": [
         "infra-ht-circle",
         "infra-ht-pending",
@@ -149,11 +346,28 @@
         "axis-arch-circle"
       ],
       "renderedIcons": 7,
+      "buildings3dVisible": false,
+      "gbaChecked": false,
       "iconsMeta": {
         "ok": 62,
         "fail": 0,
         "failIds": []
       }
+    },
+    {
+      "file": "maplibre-d-htxh-close-gba-on.png",
+      "zoom": 16,
+      "gba": true,
+      "b3d": true
+    },
+    {
+      "file": "maplibre-pitch-3d.png",
+      "zoom": 16,
+      "pitch": 60,
+      "pitchMode": true,
+      "b3d": true,
+      "gba": false,
+      "hasIframe": false
     }
   ]
 }

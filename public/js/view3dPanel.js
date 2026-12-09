@@ -284,6 +284,41 @@ export function openView3d(lat, lng, radius, targetMap) {
   placeRing(la, ln, r, targetMap);
 }
 
+function isMapLibreEngine() {
+  return window.__qhMapEngine === 'maplibre' || !!window.__maplibreProto?.map;
+}
+
+/** MapLibre: nghiêng map chính + fill-extrusion — không iframe phan-tich-3d. */
+function toggleMapLibrePitch3d(lat, lng) {
+  const map = window.__maplibreProto?.map;
+  if (!map) return false;
+  const slot = window.__maplibreBuildings3d || (window.__maplibreBuildings3d = {});
+  const b3d = slot.api || window.__maplibreProto?.buildings3d;
+  const on = !slot.pitchMode;
+  slot.pitchMode = on;
+  if (on) {
+    slot.gbaWasChecked = !!document.getElementById('chk_gba')?.checked;
+    const la = Number(lat);
+    const ln = Number(lng);
+    const z = Math.max(map.getZoom() || 0, 15);
+    const ease = { pitch: 60, duration: 700, zoom: z };
+    if (Number.isFinite(la) && Number.isFinite(ln)) {
+      ease.center = [ln, la];
+    }
+    try { map.easeTo(ease); } catch { /* */ }
+    try { b3d?.show?.(); } catch { /* */ }
+  } else {
+    try { map.easeTo({ pitch: 0, duration: 500 }); } catch { /* */ }
+    const keep = !!slot.gbaWasChecked;
+    slot.gbaWasChecked = false;
+    try {
+      if (keep) b3d?.show?.();
+      else b3d?.hide?.();
+    } catch { /* */ }
+  }
+  return true;
+}
+
 export function initView3d(maps) {
   document.addEventListener(FLOAT_OPEN_EVENT, (e) => { if (e.detail !== 'view3d') closePanel(); });
   const list = (maps || []).filter(Boolean);
@@ -291,6 +326,11 @@ export function initView3d(maps) {
     const btn = e.target.closest?.('.pp-3d');
     if (!btn) return;
     e.preventDefault();
+    if (isMapLibreEngine()) {
+      e.stopPropagation();
+      toggleMapLibrePitch3d(btn.dataset.lat, btn.dataset.lng);
+      return;
+    }
     openView3d(btn.dataset.lat, btn.dataset.lng, btn.dataset.r, mapOf(btn, list));
   }, true);
   document.addEventListener('keydown', (e) => {

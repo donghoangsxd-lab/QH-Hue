@@ -1,7 +1,11 @@
-# MapLibre polish đợt 1 — icon điểm C/D/F (+E)
+# MapLibre polish đợt 1
 
-Ảnh trước (chấm tròn) / sau (sprite Leaflet) / Leaflet cùng khung. Xem bảng trong `docs/maplibre-display-gaps.md`.
+Cặp Leaflet / after cùng tâm (ML zoom = Leaflet − 1), Giới thiệu đóng.
 
-- `shot-icons-report.json` — số icon render + sprite 62/0
-- `soak-report.json` — heap phút 2→5
-- `parity/parity-report.json` — harness MapLibre local
+- `leaflet-*.png` / `after-maplibre-*.png` / `before-maplibre-*.png`
+- `*-crop.png` — phóng to trung tâm (C, D cận)
+- `maplibre-d-htxh-close-gba-on.png` — bật `#chk_gba`
+- `maplibre-pitch-3d.png` — «Xem 3D» pitch ~60 + extrusion (không iframe)
+- `shot-icons-report.json`, `soak-report.json`, `parity/`
+
+Chi tiết lệch: `docs/maplibre-display-gaps.md`.
