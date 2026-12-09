@@ -29,53 +29,46 @@
       "priority": 4
     },
     {
-      "id": "sw-data-cache",
-      "title": "Giữ cache lô khi cập nhật giao diện",
-      "text": "Mở lại trang sau cập nhật không còn tải lại cả lô QHPK/QHC; thông báo chỉ còn «Đang tải…» khi thật sự kéo mạng.",
-      "updated": "2026-12-07T21:00:00+07:00",
-      "priority": 5
-    },
-    {
       "id": "qhpk-traffic-clip",
       "title": "Giao thông phân khu trong ranh",
       "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
       "updated": "2026-12-07T17:30:00+07:00",
-      "priority": 6
+      "priority": 5
     },
     {
       "id": "outline-outer",
       "title": "Ranh tổng quan chỉ vòng ngoài",
       "text": "Lớp tổng quan quy hoạch chỉ còn một nhãn và ranh ngoài từng đồ án; bỏ cặp tên trùng (Thanh Thủy / Thủy Thanh) và viền ô phố dính vào ranh.",
       "updated": "2026-12-07T16:30:00+07:00",
-      "priority": 7
+      "priority": 6
     },
     {
       "id": "propose-compact",
       "title": "Panel đề xuất gọn hơn",
       "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
       "updated": "2026-12-07T09:30:00+07:00",
-      "priority": 8
+      "priority": 7
     },
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
       "text": "Bản đồ MapLibre là giao diện chính; bản cũ Leaflet vẫn mở được bằng ?engine=leaflet; lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16 với sáu trục A–F, nhãn đồ án/mã lô trục B và ký hiệu cầu theo tim đường (z≥14).",
       "updated": "2026-12-09T17:45:00+07:00",
-      "priority": 9
+      "priority": 8
     },
     {
       "id": "qhpk-overlap",
       "title": "Vùng chồng lấn phân khu",
       "text": "Tooltip chồng lấn QHPK chỉ hiện khi đang xem cấp QHPK; sang QHC không còn tip phân khu đè lên.",
       "updated": "2026-12-08T14:30:00+07:00",
-      "priority": 10
+      "priority": 9
     },
     {
       "id": "traffic-wash",
       "title": "Đất nhạt khi xem giao thông",
       "text": "Bật lớp giao thông thì nền sử dụng đất nhạt đi để còn đọc tuyến đường.",
       "updated": "2026-12-05T12:00:00+07:00",
-      "priority": 11
+      "priority": 10
     }
   ]
 }
