@@ -408,18 +408,20 @@ export async function ensureQhc25Boundaries() {
   };
 }
 
-/** Tem phường/xã: khớp body.ward-names-off (nút Aa Lớp nền). */
+/** Tem phường/xã: khớp body.ward-names-off (nút Aa Lớp nền). Ẩn khi pie HTXH (ward-pie-mode). */
 export function syncWardLabelVisibility() {
   const map = mapGl();
   if (!map?.getLayer('axis-ward-label')) return;
   const namesOn = !document.body.classList.contains('ward-names-off');
+  const pieOn = document.body.classList.contains('ward-pie-mode')
+    || document.getElementById('map')?.classList.contains('ward-pie-mode');
   const adminOn = map.getLayoutProperty('overlay-admin-line', 'visibility') !== 'none'
     || map.getLayoutProperty('overlay-admin-fill', 'visibility') !== 'none';
   try {
     map.setLayoutProperty(
       'axis-ward-label',
       'visibility',
-      namesOn && adminOn ? 'visible' : 'none'
+      namesOn && adminOn && !pieOn ? 'visible' : 'none'
     );
   } catch { /* */ }
 }
@@ -919,6 +921,8 @@ export async function syncAxisLayers(axis, opts = {}) {
   setAllCn(false);
   setHtVisible(false);
   setBridgesVisible(false);
+  // Ẩn pie cụm D khi rời trục xahoi (trước khi nhánh D bật lại).
+  try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
   setLayerVis(LYR.arch, false);
   setLayerVis(LYR.investPts, false);
   {
@@ -1064,10 +1068,21 @@ export async function syncAxisLayers(axis, opts = {}) {
       }
     }
     try { window.__maplibreAxes?.applyHtPointFilter?.(); } catch { /* */ }
+    try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
     await waitIdle(1200);
-    const n = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
-    report.layers.push({ id: INFRA_LAYER.htCircle, n, ok: n > 0 });
-    if (n === 0) {
+    const pieId = window.__maplibreHtPie?.PIE_LAYER || 'infra-ht-pie';
+    const nIcon = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
+    const nPie = countRendered([pieId]);
+    const n = nIcon + nPie;
+    report.layers.push({
+      id: INFRA_LAYER.htCircle,
+      n,
+      nIcon,
+      nPie,
+      pieMode: window.__maplibreHtPie?.getMode?.() || null,
+      ok: n > 0 || stateHasHt()
+    });
+    if (n === 0 && !stateHasHt()) {
       report.gaps.push({
         layer: INFRA_LAYER.htCircle,
         note: 'Chưa có điểm HTXH trên nguồn (infraListUrl / setHtPoints)'
@@ -1141,7 +1156,10 @@ export function countAxisFeatures(axis) {
     return { n: countRendered(uniq), layers: uniq };
   }
   if (axis === 'xahoi') {
-    const layers = [INFRA_LAYER.htCircle, INFRA_LAYER.htPending].filter((id) => map.getLayer(id));
+    // Pie cụm D (htPieCluster) ẩn icon ở zoom thấp — vẫn đếm là đặc trưng trục.
+    const pieId = window.__maplibreHtPie?.PIE_LAYER || 'infra-ht-pie';
+    const layers = [INFRA_LAYER.htCircle, INFRA_LAYER.htPending, pieId]
+      .filter((id) => map.getLayer(id));
     return { n: countRendered(layers), layers };
   }
   if (axis === 'kientruc') {

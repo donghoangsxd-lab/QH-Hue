@@ -1,0 +1,84 @@
+{
+  "base": "http://127.0.0.1:8795",
+  "frames": [
+    {
+      "engine": "leaflet",
+      "name": "city-pie",
+      "targetZ": 10,
+      "got": {
+        "zoom": 10,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "pie",
+        "axis": "xahoi",
+        "ok": true
+      }
+    },
+    {
+      "engine": "leaflet",
+      "name": "ward-pie",
+      "targetZ": 12,
+      "got": {
+        "zoom": 12,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "pie",
+        "axis": "xahoi",
+        "ok": true
+      }
+    },
+    {
+      "engine": "leaflet",
+      "name": "icons",
+      "targetZ": 16,
+      "got": {
+        "zoom": 16,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "icon",
+        "axis": "xahoi",
+        "ok": true
+      }
+    },
+    {
+      "engine": "maplibre",
+      "name": "city-pie",
+      "targetZ": 9,
+      "got": {
+        "zoom": 9,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "pie",
+        "axis": "xahoi",
+        "ok": true
+      }
+    },
+    {
+      "engine": "maplibre",
+      "name": "ward-pie",
+      "targetZ": 11,
+      "got": {
+        "zoom": 11,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "pie",
+        "axis": "xahoi",
+        "ok": true
+      }
+    },
+    {
+      "engine": "maplibre",
+      "name": "icons",
+      "targetZ": 15,
+      "got": {
+        "zoom": 15,
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "mode": "icon",
+        "axis": "xahoi",
+        "ok": true
+      }
+    }
+  ],
+  "at": "2026-12-09T09:23:18.616Z"
+}

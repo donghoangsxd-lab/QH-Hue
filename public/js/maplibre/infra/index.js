@@ -49,6 +49,7 @@ import {
   removeInfraArtifacts
 } from './layers.js';
 import { registerInfraIcons, htIconId } from './icons.js';
+import { initHtPieCluster } from '../htPieCluster.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -262,7 +263,13 @@ export function initInfra(map, opts = {}) {
 
   const ready = Promise.all([iconsReady, mountPmtiles()]).then(([, ]) => undefined);
 
-  if (opts.htPoints) writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
+  // Pie / cụm phường trục D (Leaflet createRenderer) — module riêng, hook 1 dòng.
+  const htPie = initHtPieCluster(map);
+
+  if (opts.htPoints) {
+    writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
+    htPie.setPoints?.(opts.htPoints);
+  }
   if (opts.apartments) writeSource(map, SRC.apartment, toPointFc(opts.apartments));
   if (opts.investFc) writeSource(map, SRC.invest, opts.investFc);
 
@@ -498,7 +505,11 @@ export function initInfra(map, opts = {}) {
   function setHtPoints(listOrFc) {
     if (destroyed) return false;
     const fc = listOrFc?.type === 'FeatureCollection' ? listOrFc : toPointFc(listOrFc);
-    return writeSource(map, SRC.htPoints, fc);
+    const ok = writeSource(map, SRC.htPoints, fc);
+    // Pie cluster D: đồng bộ danh sách đầy đủ (ntKind / ward) khi caller truyền mảng.
+    if (Array.isArray(listOrFc)) htPie?.setPoints?.(listOrFc);
+    else htPie?.scheduleRefresh?.();
+    return ok;
   }
 
   function setApartments(listOrFc) {
@@ -537,6 +548,7 @@ export function initInfra(map, opts = {}) {
     if (destroyed) return;
     destroyed = true;
     try { map.off('click', onInfraClick); } catch { /* */ }
+    try { htPie?.destroy?.(); } catch { /* */ }
     clear();
     writeSource(map, SRC.htPoints, EMPTY_FC);
     writeSource(map, SRC.apartment, EMPTY_FC);
@@ -565,6 +577,7 @@ export function initInfra(map, opts = {}) {
     ready,
     analysis,
     geo,
+    htPie,
     getDisabled: () => [...disabled],
     getCnLayers: () => [...cnReady],
     getLayerIds: () => [...layerIds],

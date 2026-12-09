@@ -145,8 +145,17 @@ function applyHtPointFilter() {
     if (!map.getLayer(lid)) continue;
     try {
       map.setFilter(lid, filter);
-      map.setLayoutProperty(lid, 'visibility', allowed.length ? 'visible' : 'none');
     } catch { /* */ }
+  }
+  // Checkbox → pie; visibility icon do htPieCluster (ẩn khi pie, hiện khi bung).
+  try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
+  if (window.__maplibreHtPie?.getMode?.() !== 'pie') {
+    for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
+      if (!map.getLayer(lid)) continue;
+      try {
+        map.setLayoutProperty(lid, 'visibility', allowed.length ? 'visible' : 'none');
+      } catch { /* */ }
+    }
   }
 }
 

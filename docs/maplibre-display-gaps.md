@@ -11,7 +11,7 @@ Kiểm kê từ ảnh thật / click thật, đóng panel Giới thiệu. Zoom M
 | A | Toàn tỉnh | Nhãn đô thị thiếu tên «ĐÔ THỊ …» | Cao | **Đã sửa** — `axis-urban-label` |
 | F | TP / cận | Ghim đầu tư bật sẵn trong khi Leaflet tắt | Cao | **Đã sửa** — mặc định `none` + `data-invest-pin` |
 | Lớp nền | z≥15 | **Công trình (GBA / fill-extrusion)** MapLibre hiện sẵn; Leaflet `#chk_gba` **tắt mặc định** | **Cao** | **Đã sửa** — `wireBoot` chỉ `show` khi `#chk_gba` hoặc pitch 3D |
-| D | z thấp (TP) | Leaflet **cluster hình tròn** (số lượng + biểu đồ nhóm / pie); MapLibre hiện từng icon (có collision) — chưa có cluster tương đương | **Trung** | **Còn lại (đợt sau)** — không làm trong PR này |
+| D | z thấp (TP) | Leaflet **pie theo phường** (số + lát màu nhóm `BUFFER_COLORS`); MapLibre trước chỉ icon | **Trung** | **Đã sửa** — `htPieCluster.js` (ngưỡng mapEngine: `PIE_MAX_ZOOM=12`, `CITY_PIE_MAX_ZOOM=10`, `PIE_CLICK_ZOOM=15`, `PIE_ICON_LIMIT=200`; click zoom; checkbox Chú giải; icon sprite #303 khi bung) |
 | UI | popup HT | Nút **«Xem 3D»**: Leaflet mở iframe `phan-tich-3d`; MapLibre phải nghiêng map (`pitch` ~60) + extrusion, bấm lại `pitch` 0 | Trung | **Đã sửa** — `view3dPanel.js` nhánh MapLibre; Leaflet giữ iframe |
 | B | z≥16 | Hoa văn TT16 | Trung | **Đã đối chiếu** — `tt16PatternsGl.js` nền trắng + nét TT16, `C_HH` dọc, `pixelRatio` 2; bảng `docs/maplibre-tt16-patterns.md` |
 | B | TP / cận | Nhãn đồ án / lô / đường | Trung | **Đã sửa (đợt nhãn B)** — `planLabelsB.js`; đường/`kyHieu` xem `docs/maplibre-labels-b.md` |
@@ -39,7 +39,9 @@ Không thấy lớp nền khác MapLibre bật sẵn trong khi Leaflet tắt (sa
 
 Nguồn Leaflet: `ICON_FILES`, `htktDropSvg`, `sectorDropSvg`/`GROUP_LOOK`, `ARCH_DROP`, apartment droplet. MapLibre: `registerInfraIcons` canvas `pixelRatio: 2` → `addImage`; symbol + collision; giữ bật/tắt checkbox.
 
-**Cluster D:** Leaflet marker cluster (số + pie nhóm) ở zoom thấp; MapLibre chưa port — ghi ưu tiên Trung đợt sau.
+**Cluster D:** Leaflet không dùng `MarkerClusterGroup` khoảng cách — `mapEngine.createRenderer` vẽ **pie theo phường** (≤`CITY_PIE_MAX_ZOOM` = 1 pie TP; ≤`PIE_MAX_ZOOM` hoặc &lt;`PIE_CLICK_ZOOM` + &gt;`PIE_ICON_LIMIT` điểm trong khung = pie từng phường; cỡ `PIE_MIN_PX`…`PIE_MAX_PX`; màu `BUFFER_COLORS`; click → `PIE_CLICK_ZOOM`). MapLibre: `public/js/maplibre/htPieCluster.js` + canvas `addImage` + lớp `infra-ht-pie`; ẩn `infra-ht-circle`/`pending` khi pie; bung icon `infra/icons.js`. Nhóm tắt ở Chú giải không vào pie (`applyHtPointFilter` → `refresh`).
+
+**Trục E / F:** Leaflet **không** pie-cluster điểm kiến trúc (E) hay ghim đầu tư/chung cư (F) — chỉ HTXH (D) qua `createRenderer`. Không áp cluster E/F.
 
 ## «Xem 3D» (MapLibre)
 
@@ -50,8 +52,11 @@ Nguồn Leaflet: `ICON_FILES`, `htktDropSvg`, `sectorDropSvg`/`GROUP_LOOK`, `ARC
 
 `docs/screenshots/maplibre-polish/` — cặp leaflet/after cùng tâm; crop C/D; `maplibre-d-htxh-close-gba-on.png`; `maplibre-pitch-3d.png`.
 
+**Cluster D:** `docs/screenshots/maplibre-cluster/` — cặp Leaflet ↔ MapLibre (city-pie / ward-pie / icons), MapLibre zoom = Leaflet − 1; crop 420×420; `shot-report.json` + `soak-report.json`. Script: `scripts/maplibre-cluster/shot-cluster.mjs`, `soak.mjs`.
+
 ## Soak / CI
 
-- Soak 5 phút: heap phút 2→5 **−6.78%** — `soak-report.json`.
-- Parity local MapLibre: 25 pass / 6 fail sẵn có — `parity/parity-report.json`.
-- CI job `outlines` (= `npm test` trước `test:qhc-outlines`): fail vì `test-core-ui` đọc `investLayer.js` thiếu chuỗi glyph `culture|cart|parking|golf|scale(1.5)` sau khi chuyển `sectorDropSvg` sang `investPinLook.js` — **đã khôi phục** `DROP_GLYPH` + `sectorDropSvg` trong `investLayer.js` (giữ bản dùng chung ở `investPinLook` cho MapLibre).
+- Soak 5 phút (polish): heap phút 2→5 **−6.78%** — `docs/screenshots/maplibre-polish/soak-report.json`.
+- Soak 5 phút (cluster D, pan/zoom pie↔icon): heap phút 2→5 **0%** (≤20%) — `docs/screenshots/maplibre-cluster/soak-report.json`.
+- Parity local MapLibre (preview tĩnh): 25 pass / 6 fail sẵn có (TT16 tile / lot-click môi trường) — không nới ngưỡng; `countAxisFeatures('xahoi')` đếm cả `infra-ht-pie`.
+- `npm run test:qhc-outlines`: **ok** (cục bộ).
