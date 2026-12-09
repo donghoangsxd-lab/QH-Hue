@@ -126,9 +126,66 @@ Quét thuộc tính từ (1) `data/chuyen-nganh/*/sdd/**/chuc-nang-su-dung-dat.{
 | Đường dạo nội bộ | 36 | GT | có thể |
 | QH-QHPK D, Đô thị mới An Vân Dương | 36 | — | không rõ |
 
+## Nguồn chức năng thật
+
+Điều tra follow-up (script `scripts/probe-landtype-source-fields.mjs`, máy `docs/landtype-source-probe.json`): **không đổi ánh xạ màu / dữ liệu**. Chỉ trả lời: còn trường nào khác mang chức năng không, hay nguồn trống / cần lấy lại.
+
+### 1) Lớp `QH-QHC …` / `QH-QHPK …` (tên đồ án làm loại đất)
+
+| Nhóm | Số lô (audit) | Nguồn đã mở | Trường có trên tile / file | Kết luận |
+| --- | ---: | --- | --- | --- |
+| QH-QHC Quảng Phú | 646 | chỉ PMTiles (`l,n,k,ph,s,g,i`) | `l`/`n` = tên đồ án + `#id`; không GeoJSON/DBF gốc trên máy | **Không sửa được** bằng đọc trường khác — cần tải lại nguồn gisHue/CAD (chức năng thật) hoặc anh xác nhận bỏ tô |
+| QH-QHPK Phú Mậu – Phú Thanh – Phú Dương | 291 | chỉ PMTiles | như trên; vài lô `n` khớp nhầm regex TT16 (không phải chức năng) | **Không sửa được** từ attrs hiện có — cần nguồn gốc |
+| QH-QHPK Phong An | 155 | chỉ PMTiles | như trên | **Không sửa được** |
+| QH-QHPK Hương Chữ / Văn / Vân / Toàn / Xuân / Thủy Xuân / Thủy Biều / An Vân Dương / Phú Bài… | ~400 cộng dồn | chỉ PMTiles | như trên | **Không sửa được** |
+| Lớp `QH-DAT_*` (ví dụ `QH-DAT_NN_Nongnghiep`, `QH-DAT_HTKT_DuongGT`) | vài chục | PMTiles + `cad-layer-names.json` | Đây là mã CAD chuẩn, `landPatternKey` đã nhận | Không thuộc nhóm «tên đồ án»; đã/ có thể tô đúng — không phải lỗ hổng B8 |
+
+**Tóm lại nhóm 1 (~1 480 lô tên đồ án):** không có trường `chucnang` / `ma_dat` / label khác trên PMTiles; file nguồn chữ không nằm trong repo/cache máy này → **cần số hóa lại / import lại**, không map mù từ tên `QH-QHPK…`.
+
+### 2) «Chưa xác định» / «(trống)» / «Đất khác»
+
+| Nhóm | Số lô | Nguồn | Trường liên quan | Kết luận |
+| --- | ---: | --- | --- | --- |
+| Chưa xác định (5 QHC xã: Quảng An, Hương Sơn, Hương Phú, Thượng Lộ, + tile) | 4482 | chủ yếu PMTiles; thiếu GeoJSON gốc trên máy cho Quảng An / Hương Sơn / Hương Phú / Thượng Lộ | Tile: `l`=`n`=`Chưa xác định` | **Nguồn trên tile đã trống chức năng**; không còn trường khác. Cần GeoJSON gốc hoặc anh xác nhận |
+| (trống) — Thượng Long | ~272 trên file | GeoJSON `chuc-nang-su-dung-dat.geojson` | Không `chucnangsudungdat` / `loaidat` chữ; chỉ id, toạ độ, diện tích… | **Nguồn thật sự trống** — không sửa bằng trường khác |
+| Đất khác — Hương Hữu | 1252 | GeoJSON đủ | `chucnangsudungdat`=`Đất khác` (1252); `loaidat`=`30` (1252); không `kyhieulodat` / `autocad_la` / `ghichu` chữ chức năng | **Nguồn ghi đúng «Đất khác»** — không có trường chữ khác để suy chức năng; `loaidat=30` **không** dùng được như `LAND_CODES` QHC 1/25.000 (xem mục 3) |
+| Đất khác — Thượng Long | 3 | GeoJSON | giống Hương Hữu (`Đất khác` + `loaidat=30`) | như trên |
+
+**Tóm lại nhóm 2 (~6 300 lô):** không cứu được bằng đổi trường đọc — hoặc thiếu file gốc, hoặc GIS đã ghi «Đất khác»/trống.
+
+### 3) Mã số `[loaidat=N]` (49 / 26 / 37 / …)
+
+Tra trong repo:
+
+| Nơi | Có bảng `loaidat` số → tên? |
+| --- | --- |
+| `scripts/gishue-import.mjs` | Không — chỉ lọc lớp sử dụng đất theo tên layer |
+| `public/js/qh756LandNames.js` | Mã chữ (LUA, ODT…) — **không** phải số 26/49 |
+| `public/js/qhc2045.js` → `LAND_CODES` | Có số 2…41 nhưng là **chú giải gServer QHC 1/25.000 (map 21817)**, không phải từ điển chung mọi đồ án QHCT/QHC xã |
+
+Đối chiếu thực tế trên GeoJSON QHCT (cùng mã số, khác nghĩa theo đồ án):
+
+| `loaidat` | Phong Hiền (QHCT) | Nước Nóng / Hương Hữu / khác | `LAND_CODES` (QHC 1/25k) |
+| ---: | --- | --- | --- |
+| 26 | «Bãi xe» (34) hoặc trống (4) | «Đất giao thông» (nhiều đồ án) | C-RSX «rừng sản xuất» — **lệch** |
+| 30 | «Đất văn hóa» (2) | «Đất khác» (Hương Hữu 1252) | C-SS sông/suối — **lệch** |
+| 49 | trống chức năng (38); 2 lô có `kyhieulodat=VH-1` | — | **không có** trong bảng |
+| 37 | — | Đông Quảng Lợi: trống chức năng; `kyhieu` A1/A2… (mã lô, không phải loại đất) | **không có** |
+| 13 | — | VHTT Phong Điền: trống; 1 lô `TN2` | C-YT — **không chắc** áp cho QHCT |
+
+**Kết luận nhóm 3:** không có từ điển gisHue `loaidat` số ổn định trong repo. **Không** được gán theo `LAND_CODES` QHC 1/25k. Khi thiếu `chucnangsudungdat`: gần như không sửa được (trừ vài lô có `kyhieulodat` đọc được, ví dụ `VH-1` → có thể `8-VH`, quy mô vài lô). Cần chú giải từng mapid gisHue hoặc số hóa lại chữ chức năng.
+
+### Tổng hợp: nhóm nào «sửa được»?
+
+| Cách | Số lô ước lượng | Việc tiếp theo |
+| --- | ---: | --- |
+| Đọc trường khác trên dữ liệu sẵn có | **≈ 0** (ngoài vài `kyhieulodat` lẻ) | Không mở PR mapping từ trường phụ |
+| Tải lại GeoJSON/CAD gốc (nhóm QH-* + QHC xã thiếu file) | ~1 480 (QH-*) + ~4 480 (Chưa xác định thiếu nguồn) | Import / pipeline nguồn |
+| Anh xác nhận hoặc chấp nhận xám | «Đất khác» / trống / `loaidat` không chú giải (~1 800+) | Giữ `#94a3b8` hoặc tô tay |
+
 ## Ghi chú
 
 - Ưu tiên GeoJSON/DBF; PMTiles chỉ bổ sung đồ án thiếu nguồn chữ. Backlog B8 ước ~95 mã trên pipeline normalize đầy đủ.
 - `docs/plan-land-label-audit.json` là audit lớp CAD pilot (tên lớp DXF), bổ sung chứ không thay bảng này.
-- File máy: `docs/landtype-unmapped-audit.json`.
+- File máy: `docs/landtype-unmapped-audit.json`; probe nguồn: `docs/landtype-source-probe.json`.
 

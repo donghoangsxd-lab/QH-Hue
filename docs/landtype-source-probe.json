@@ -1,0 +1,6250 @@
+{
+  "generatedAt": "2026-12-09T15:03:50.010Z",
+  "qhCadLayers": [
+    {
+      "slug": "qhc-quang-phu-9156e437",
+      "qhLotsOnTile": 646,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhc10-tiles/qhc-quang-phu-9156e437.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 646,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 646,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 646
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 646,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 646
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 646,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHC Quảng Phú",
+                "count": 646
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 646,
+            "distinct": 646,
+            "samples": [
+              {
+                "value": "QH-QHC Quảng Phú – QHC Quảng Phú #1717",
+                "count": 1
+              },
+              {
+                "value": "QH-QHC Quảng Phú – QHC Quảng Phú #1722",
+                "count": 1
+              },
+              {
+                "value": "QH-QHC Quảng Phú – QHC Quảng Phú #1723",
+                "count": 1
+              },
+              {
+                "value": "QH-QHC Quảng Phú – QHC Quảng Phú #1724",
+                "count": 1
+              },
+              {
+                "value": "QH-QHC Quảng Phú – QHC Quảng Phú #1725",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 646,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 646
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 646,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhc-quang-phu-9156e437",
+                "count": 646
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "qhLotsOnTile": 296,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-phu-mau-phu-thanh-phu-duong-79657619.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 296,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 296,
+            "distinct": 2,
+            "samples": [
+              {
+                "value": "1",
+                "count": 184
+              },
+              {
+                "value": "0",
+                "count": 112
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 296,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 296
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 296,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+                "count": 291
+              },
+              {
+                "value": "QH-DAT_NN_Nongnghiep",
+                "count": 4
+              },
+              {
+                "value": "QH-DAT_HTKT_DuongGT",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 296,
+            "distinct": 296,
+            "samples": [
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương – QHPK Phú Mậu - Phú Thanh - Phú Dươn...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương – QHPK Phú Mậu - Phú Thanh - Phú Dươn...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương – QHPK Phú Mậu - Phú Thanh - Phú Dươn...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương – QHPK Phú Mậu - Phú Thanh - Phú Dươn...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương – QHPK Phú Mậu - Phú Thanh - Phú Dươn...",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 296,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 296
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 296,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+                "count": 296
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
+      "qhLotsOnTile": 155,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 155,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 155,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 155
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 155,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 155
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 155,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường)",
+                "count": 155
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 155,
+            "distinct": 155,
+            "samples": [
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường) – QHPK Phong An (Định hướng th...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường) – QHPK Phong An (Định hướng th...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường) – QHPK Phong An (Định hướng th...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường) – QHPK Phong An (Định hướng th...",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Phong An (Định hướng thành lập phường) – QHPK Phong An (Định hướng th...",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 155,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 155
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 155,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
+                "count": 155
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-huong-chu-f46c7752",
+      "qhLotsOnTile": 67,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-huong-chu-f46c7752.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 67,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 67,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 67
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 67,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 67
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 67,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Chữ",
+                "count": 67
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 67,
+            "distinct": 67,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Chữ – QHPK Hương Chữ #332",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Chữ – QHPK Hương Chữ #333",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Chữ – QHPK Hương Chữ #334",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Chữ – QHPK Hương Chữ #335",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Chữ – QHPK Hương Chữ #336",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 67,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 67
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 67,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-huong-chu-f46c7752",
+                "count": 67
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-huong-van-3bf10273",
+      "qhLotsOnTile": 56,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-huong-van-3bf10273.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 56,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 56,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 56
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 56,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 56
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 56,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Văn",
+                "count": 56
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 56,
+            "distinct": 56,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Văn – QHPK Hương Văn #424",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Văn – QHPK Hương Văn #427",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Văn – QHPK Hương Văn #428",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Văn – QHPK Hương Văn #429",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Văn – QHPK Hương Văn #430",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 56,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 56
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 56,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-huong-van-3bf10273",
+                "count": 56
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-huong-van-89c88354",
+      "qhLotsOnTile": 49,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-huong-van-89c88354.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 49,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 49,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 49
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 49,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 49
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 49,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Vân",
+                "count": 49
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 49,
+            "distinct": 49,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Vân – QHPK Hương Vân #401",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Vân – QHPK Hương Vân #407",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Vân – QHPK Hương Vân #408",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Vân – QHPK Hương Vân #410",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Vân – QHPK Hương Vân #411",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 49,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 49
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 49,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-huong-van-89c88354",
+                "count": 49
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-huong-toan-55617930",
+      "qhLotsOnTile": 44,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-huong-toan-55617930.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 44,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 44,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 44
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 44,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 44
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 44,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Toàn",
+                "count": 44
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 44,
+            "distinct": 44,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Toàn – QHPK Hương Toàn #363",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Toàn – QHPK Hương Toàn #364",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Toàn – QHPK Hương Toàn #365",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Toàn – QHPK Hương Toàn #366",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Toàn – QHPK Hương Toàn #367",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 44,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 44
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 44,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-huong-toan-55617930",
+                "count": 44
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+      "qhLotsOnTile": 36,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-d-do-thi-moi-an-van-duong-44e6f969.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 36,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 36,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 36
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 36,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 36
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 36,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương",
+                "count": 36
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 36,
+            "distinct": 36,
+            "samples": [
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương – QHPK D, Đô thị mới An Vân Dương #150",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương – QHPK D, Đô thị mới An Vân Dương #151",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương – QHPK D, Đô thị mới An Vân Dương #152",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương – QHPK D, Đô thị mới An Vân Dương #153",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK D, Đô thị mới An Vân Dương – QHPK D, Đô thị mới An Vân Dương #154",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 36,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 36
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 36,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+                "count": 36
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-thuy-xuan-38831d2c",
+      "qhLotsOnTile": 91,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-thuy-xuan-38831d2c.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 91,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 91,
+            "distinct": 2,
+            "samples": [
+              {
+                "value": "0",
+                "count": 81
+              },
+              {
+                "value": "1",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 91,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 91
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 91,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Thủy Xuân",
+                "count": 91
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 91,
+            "distinct": 91,
+            "samples": [
+              {
+                "value": "Điểm di tích CXHC.A-02",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #100",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #102",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #242",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #324",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 91,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 91
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 91,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-thuy-xuan-38831d2c",
+                "count": 91
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-huong-xuan-c682ec7d",
+      "qhLotsOnTile": 10,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-huong-xuan-c682ec7d.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 10,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 10,
+            "distinct": 2,
+            "samples": [
+              {
+                "value": "1",
+                "count": 9
+              },
+              {
+                "value": "0",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 10,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 10,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Xuân",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 10,
+            "distinct": 10,
+            "samples": [
+              {
+                "value": "QH-QHPK Hương Xuân – QHPK Hương Xuân #175",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Xuân – QHPK Hương Xuân #176",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Xuân – QHPK Hương Xuân #177",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Xuân – QHPK Hương Xuân #182",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Hương Xuân – QHPK Hương Xuân #227",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 10,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 10,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-huong-xuan-c682ec7d",
+                "count": 10
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-thuy-bieu-3c2fbc98",
+      "qhLotsOnTile": 21,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-thuy-bieu-3c2fbc98.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 21,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 21,
+            "distinct": 2,
+            "samples": [
+              {
+                "value": "0",
+                "count": 17
+              },
+              {
+                "value": "1",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 21,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 21
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 21,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "QH-QHPK Thủy Biều",
+                "count": 19
+              },
+              {
+                "value": "QH-DAT_HTKT_DuongGT",
+                "count": 1
+              },
+              {
+                "value": "QH-DAT_KHAC_Chuasudung",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 21,
+            "distinct": 17,
+            "samples": [
+              {
+                "value": "Trung tâm du lịch nghĩ dưỡng",
+                "count": 5
+              },
+              {
+                "value": "QH-QHPK Thủy Biều – QHPK Thủy Biều #191",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Biều – QHPK Thủy Biều #210",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Biều – QHPK Thủy Biều #213",
+                "count": 1
+              },
+              {
+                "value": "QH-QHPK Thủy Biều – QHPK Thủy Biều #247",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 21,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 21
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 21,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-thuy-bieu-3c2fbc98",
+                "count": 21
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-thuan-an-f9e5ffc1",
+      "qhLotsOnTile": 0,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-thuan-an-f9e5ffc1.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 0,
+        "fields": []
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "Không tìm thấy nguồn ngoài PMTiles",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "qhLotsOnTile": 14,
+      "tilePropKeys": [
+        "g",
+        "i",
+        "k",
+        "l",
+        "n",
+        "ph",
+        "s"
+      ],
+      "tileSource": "public/data/qhpk-pilot/qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63.pmtiles",
+      "fileSource": null,
+      "fileKind": null,
+      "landishFieldsOnFile": null,
+      "landishFieldsOnQhLotsTile": {
+        "matchedLots": 14,
+        "fields": [
+          {
+            "field": "g",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 14
+              }
+            ]
+          },
+          {
+            "field": "k",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "D",
+                "count": 14
+              }
+            ]
+          },
+          {
+            "field": "l",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghi",
+                "count": 14
+              }
+            ]
+          },
+          {
+            "field": "n",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH-QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đ...",
+                "count": 14
+              }
+            ]
+          },
+          {
+            "field": "ph",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "QH",
+                "count": 14
+              }
+            ]
+          },
+          {
+            "field": "s",
+            "filled": 14,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+                "count": 14
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "PMTiles chỉ còn attrs ngắn (l/n/k/…); `l` = tên đồ án. Không còn GeoJSON/DBF gốc trên máy → cần lấy lại nguồn gisHue/CAD hoặc anh xác nhận",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    }
+  ],
+  "emptyOrDatKhac": [
+    {
+      "slug": "qhc-xa-quang-an-70f4db91",
+      "chuaXdOrDatKhacOnTile": 1597,
+      "fileSource": null,
+      "fileKind": null,
+      "datKhacLots": 0,
+      "emptyChuLots": 0,
+      "landishFields": null,
+      "datKhacFieldSummary": null,
+      "emptyChuFieldSummary": null,
+      "verdict": {
+        "fixable": false,
+        "how": "Tile đã ghi «Chưa xác định»; không có GeoJSON/DBF gốc trên máy",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhc-xa-huong-son-442d7813",
+      "chuaXdOrDatKhacOnTile": 1277,
+      "fileSource": null,
+      "fileKind": null,
+      "datKhacLots": 0,
+      "emptyChuLots": 0,
+      "landishFields": null,
+      "datKhacFieldSummary": null,
+      "emptyChuFieldSummary": null,
+      "verdict": {
+        "fixable": false,
+        "how": "Tile đã ghi «Chưa xác định»; không có GeoJSON/DBF gốc trên máy",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhc-xa-huong-phu-5508dd54",
+      "chuaXdOrDatKhacOnTile": 1063,
+      "fileSource": null,
+      "fileKind": null,
+      "datKhacLots": 0,
+      "emptyChuLots": 0,
+      "landishFields": null,
+      "datKhacFieldSummary": null,
+      "emptyChuFieldSummary": null,
+      "verdict": {
+        "fixable": false,
+        "how": "Tile đã ghi «Chưa xác định»; không có GeoJSON/DBF gốc trên máy",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhc-xa-thuong-lo-2f562f5b",
+      "chuaXdOrDatKhacOnTile": 541,
+      "fileSource": null,
+      "fileKind": null,
+      "datKhacLots": 0,
+      "emptyChuLots": 0,
+      "landishFields": null,
+      "datKhacFieldSummary": null,
+      "emptyChuFieldSummary": null,
+      "verdict": {
+        "fixable": false,
+        "how": "Tile đã ghi «Chưa xác định»; không có GeoJSON/DBF gốc trên máy",
+        "fields": [
+          "g",
+          "i",
+          "k",
+          "l",
+          "n",
+          "ph",
+          "s"
+        ]
+      }
+    },
+    {
+      "slug": "qhc-xa-thuong-long-3f2c4da4",
+      "chuaXdOrDatKhacOnTile": 275,
+      "fileSource": "data/chuyen-nganh/qhc-xa-thuong-long-3f2c4da4/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson",
+      "fileKind": "geojson",
+      "datKhacLots": 3,
+      "emptyChuLots": 272,
+      "landishFields": {
+        "matchedLots": 1027,
+        "fields": [
+          {
+            "field": "danso",
+            "filled": 1027,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 1027
+              }
+            ]
+          },
+          {
+            "field": "dientich",
+            "filled": 1027,
+            "distinct": 755,
+            "samples": [
+              {
+                "value": "0",
+                "count": 273
+              },
+              {
+                "value": "10110.3710001",
+                "count": 1
+              },
+              {
+                "value": "10111.09105",
+                "count": 1
+              },
+              {
+                "value": "10114.8009216",
+                "count": 1
+              },
+              {
+                "value": "10120.4252999",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "madoituong",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "10",
+                "count": 1
+              },
+              {
+                "value": "100",
+                "count": 1
+              },
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              },
+              {
+                "value": "1002",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "malienket",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "003CA5A4-9434-48D7-AA79-87A48F967EAF",
+                "count": 1
+              },
+              {
+                "value": "00B643B2-5E31-48F7-A896-10C79CBDC667",
+                "count": 1
+              },
+              {
+                "value": "00B981E0-AC50-4376-8243-46AD86E2995F",
+                "count": 1
+              },
+              {
+                "value": "011C5E12-7D63-494A-9F74-898181E1154B",
+                "count": 1
+              },
+              {
+                "value": "0141B2E7-DC6D-443A-B9B9-4BD063967402",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "objectid",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "10",
+                "count": 1
+              },
+              {
+                "value": "100",
+                "count": 1
+              },
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              },
+              {
+                "value": "1002",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_xdaidien",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "562421.456551886",
+                "count": 1
+              },
+              {
+                "value": "565313.650573825",
+                "count": 1
+              },
+              {
+                "value": "565406.298264276",
+                "count": 1
+              },
+              {
+                "value": "565687.4808",
+                "count": 1
+              },
+              {
+                "value": "565779.787733391",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_ydaidien",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "1776962.84694463",
+                "count": 1
+              },
+              {
+                "value": "1778846.74991273",
+                "count": 1
+              },
+              {
+                "value": "1779014.18749643",
+                "count": 1
+              },
+              {
+                "value": "1779114.83192076",
+                "count": 1
+              },
+              {
+                "value": "1779216.19780117",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "tangcao",
+            "filled": 1027,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 1027
+              }
+            ]
+          },
+          {
+            "field": "trangthai",
+            "filled": 1027,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 1027
+              }
+            ]
+          },
+          {
+            "field": "xdaidien",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "107.58525914206",
+                "count": 1
+              },
+              {
+                "value": "107.612342239796",
+                "count": 1
+              },
+              {
+                "value": "107.613218354507",
+                "count": 1
+              },
+              {
+                "value": "107.615863402191",
+                "count": 1
+              },
+              {
+                "value": "107.616730130473",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ydaidien",
+            "filled": 1027,
+            "distinct": 1027,
+            "samples": [
+              {
+                "value": "16.0659382624606",
+                "count": 1
+              },
+              {
+                "value": "16.0828878333533",
+                "count": 1
+              },
+              {
+                "value": "16.0843271192471",
+                "count": 1
+              },
+              {
+                "value": "16.0852840213811",
+                "count": 1
+              },
+              {
+                "value": "16.0862240806697",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "chucnangsudungdat",
+            "filled": 755,
+            "distinct": 17,
+            "samples": [
+              {
+                "value": "Đất trồng trọt",
+                "count": 198
+              },
+              {
+                "value": "Đất ở nông thôn",
+                "count": 164
+              },
+              {
+                "value": "Đất trồng lúa",
+                "count": 142
+              },
+              {
+                "value": "Đất giao thông",
+                "count": 74
+              },
+              {
+                "value": "Nuôi trồng thủy sản",
+                "count": 33
+              }
+            ]
+          },
+          {
+            "field": "loaidat",
+            "filled": 755,
+            "distinct": 16,
+            "samples": [
+              {
+                "value": "4",
+                "count": 340
+              },
+              {
+                "value": "2",
+                "count": 164
+              },
+              {
+                "value": "26",
+                "count": 74
+              },
+              {
+                "value": "15",
+                "count": 34
+              },
+              {
+                "value": "24",
+                "count": 33
+              }
+            ]
+          },
+          {
+            "field": "ghichu",
+            "filled": 1,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "Lề đường",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "datKhacFieldSummary": {
+        "matchedLots": 3,
+        "fields": [
+          {
+            "field": "chucnangsudungdat",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "Đất khác",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "danso",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "dientich",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "2297.64024654",
+                "count": 1
+              },
+              {
+                "value": "49047.8156212",
+                "count": 1
+              },
+              {
+                "value": "786.476297435",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "loaidat",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "30",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "madoituong",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "772",
+                "count": 1
+              },
+              {
+                "value": "773",
+                "count": 1
+              },
+              {
+                "value": "774",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "malienket",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "129A59C7-0416-4A83-9FBB-68108A8AF5C4",
+                "count": 1
+              },
+              {
+                "value": "2690DB35-A967-4EB5-8397-209359035F57",
+                "count": 1
+              },
+              {
+                "value": "A6753D90-00C3-473C-ACC6-80BD36A419B0",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "objectid",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "772",
+                "count": 1
+              },
+              {
+                "value": "773",
+                "count": 1
+              },
+              {
+                "value": "774",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_xdaidien",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "571215.677212943",
+                "count": 1
+              },
+              {
+                "value": "571329.53239885",
+                "count": 1
+              },
+              {
+                "value": "571389.87330497",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_ydaidien",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "1781579.11525614",
+                "count": 1
+              },
+              {
+                "value": "1781601.07676638",
+                "count": 1
+              },
+              {
+                "value": "1781743.74765607",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "tangcao",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "trangthai",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "trangthaiquyhoach",
+            "filled": 3,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "field": "xdaidien",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "107.667590988957",
+                "count": 1
+              },
+              {
+                "value": "107.668655985441",
+                "count": 1
+              },
+              {
+                "value": "107.669224382817",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ydaidien",
+            "filled": 3,
+            "distinct": 3,
+            "samples": [
+              {
+                "value": "16.10741520876",
+                "count": 1
+              },
+              {
+                "value": "16.1076103458",
+                "count": 1
+              },
+              {
+                "value": "16.1088978984087",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "emptyChuFieldSummary": {
+        "matchedLots": 272,
+        "fields": [
+          {
+            "field": "danso",
+            "filled": 272,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 272
+              }
+            ]
+          },
+          {
+            "field": "dientich",
+            "filled": 272,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 272
+              }
+            ]
+          },
+          {
+            "field": "madoituong",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              },
+              {
+                "value": "1002",
+                "count": 1
+              },
+              {
+                "value": "1003",
+                "count": 1
+              },
+              {
+                "value": "1004",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "malienket",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "00B643B2-5E31-48F7-A896-10C79CBDC667",
+                "count": 1
+              },
+              {
+                "value": "00B981E0-AC50-4376-8243-46AD86E2995F",
+                "count": 1
+              },
+              {
+                "value": "0141B2E7-DC6D-443A-B9B9-4BD063967402",
+                "count": 1
+              },
+              {
+                "value": "018378C4-55E4-4C9C-B2CF-31C6C63C2FD2",
+                "count": 1
+              },
+              {
+                "value": "02D06F07-E14F-419F-B2CC-F65D0F9218A9",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "objectid",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              },
+              {
+                "value": "1002",
+                "count": 1
+              },
+              {
+                "value": "1003",
+                "count": 1
+              },
+              {
+                "value": "1004",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_xdaidien",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "566257.6969",
+                "count": 1
+              },
+              {
+                "value": "566270.674377603",
+                "count": 1
+              },
+              {
+                "value": "566279.054966667",
+                "count": 1
+              },
+              {
+                "value": "566312.733833333",
+                "count": 1
+              },
+              {
+                "value": "566349.414466667",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_ydaidien",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "1779481.78728092",
+                "count": 1
+              },
+              {
+                "value": "1779521.78791554",
+                "count": 1
+              },
+              {
+                "value": "1779622.76715417",
+                "count": 1
+              },
+              {
+                "value": "1779683.64626667",
+                "count": 1
+              },
+              {
+                "value": "1779685.88646607",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "tangcao",
+            "filled": 272,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 272
+              }
+            ]
+          },
+          {
+            "field": "trangthai",
+            "filled": 272,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 272
+              }
+            ]
+          },
+          {
+            "field": "xdaidien",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "107.621219194279",
+                "count": 1
+              },
+              {
+                "value": "107.621338257775",
+                "count": 1
+              },
+              {
+                "value": "107.621414994717",
+                "count": 1
+              },
+              {
+                "value": "107.62172858569",
+                "count": 1
+              },
+              {
+                "value": "107.622070672469",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "ydaidien",
+            "filled": 272,
+            "distinct": 272,
+            "samples": [
+              {
+                "value": "16.0885891144311",
+                "count": 1
+              },
+              {
+                "value": "16.0889407372541",
+                "count": 1
+              },
+              {
+                "value": "16.0898622265143",
+                "count": 1
+              },
+              {
+                "value": "16.090414541177",
+                "count": 1
+              },
+              {
+                "value": "16.0904419587356",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "Nguồn ghi đúng «Đất khác»/mã số — không có trường chữ chức năng khác; cần số hóa lại hoặc anh xác nhận",
+        "fields": [
+          "chucnangsudungdat",
+          "danso",
+          "dientich",
+          "loaidat",
+          "madoituong",
+          "malienket",
+          "objectid",
+          "s_xdaidien",
+          "s_ydaidien",
+          "tangcao",
+          "trangthai",
+          "trangthaiquyhoach",
+          "xdaidien",
+          "ydaidien"
+        ]
+      }
+    },
+    {
+      "slug": "qhc-xa-huong-huu-cb7f4149",
+      "chuaXdOrDatKhacOnTile": 1252,
+      "fileSource": "data/chuyen-nganh/qhc-xa-huong-huu-cb7f4149/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson",
+      "fileKind": "geojson",
+      "datKhacLots": 1252,
+      "emptyChuLots": 0,
+      "landishFields": {
+        "matchedLots": 4743,
+        "fields": [
+          {
+            "field": "chucnangsudungdat",
+            "filled": 4743,
+            "distinct": 17,
+            "samples": [
+              {
+                "value": "Đất trồng lúa",
+                "count": 2114
+              },
+              {
+                "value": "Đất khác",
+                "count": 1252
+              },
+              {
+                "value": "Đất ở",
+                "count": 616
+              },
+              {
+                "value": "Đất nuôi trồng thủy sản",
+                "count": 268
+              },
+              {
+                "value": "Đất trồng trọt khác",
+                "count": 236
+              }
+            ]
+          },
+          {
+            "field": "danso",
+            "filled": 4743,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 4743
+              }
+            ]
+          },
+          {
+            "field": "dientich",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "0.00017052004",
+                "count": 1
+              },
+              {
+                "value": "0.00018999997",
+                "count": 1
+              },
+              {
+                "value": "0.00023892503",
+                "count": 1
+              },
+              {
+                "value": "0.00025688001",
+                "count": 1
+              },
+              {
+                "value": "0.00031492005",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "madoituong",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "1",
+                "count": 1
+              },
+              {
+                "value": "10",
+                "count": 1
+              },
+              {
+                "value": "100",
+                "count": 1
+              },
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "malienket",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "000D6405-FF3D-4272-8300-D1FE296BC49E",
+                "count": 1
+              },
+              {
+                "value": "001C80FF-6D46-4256-9D47-6BCF341035C2",
+                "count": 1
+              },
+              {
+                "value": "001D128B-42EF-4B4D-8C77-1D5FF5AAF9F2",
+                "count": 1
+              },
+              {
+                "value": "00475610-B649-463D-8C95-998D915A5FE0",
+                "count": 1
+              },
+              {
+                "value": "007B2544-D1AB-41AA-AB88-88ED36ECFA85",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "objectid",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "1",
+                "count": 1
+              },
+              {
+                "value": "10",
+                "count": 1
+              },
+              {
+                "value": "100",
+                "count": 1
+              },
+              {
+                "value": "1000",
+                "count": 1
+              },
+              {
+                "value": "1001",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_xdaidien",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "568640.757734292",
+                "count": 1
+              },
+              {
+                "value": "569188.924609604",
+                "count": 1
+              },
+              {
+                "value": "569513.395392893",
+                "count": 1
+              },
+              {
+                "value": "569591.408509522",
+                "count": 1
+              },
+              {
+                "value": "569649.942702097",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_ydaidien",
+            "filled": 4743,
+            "distinct": 4743,
+            "samples": [
+              {
+                "value": "1782048.90314405",
+                "count": 1
+              },
+              {
+                "value": "1782148.57996667",
+                "count": 1
+              },
+              {
+                "value": "1782174.1597877",
+                "count": 1
+              },
+              {
+                "value": "1782200.02117459",
+                "count": 1
+              },
+              {
+                "value": "1782272.5433347",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "tangcao",
+            "filled": 4743,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 4743
+              }
+            ]
+          },
+          {
+            "field": "trangthai",
+            "filled": 4743,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 4743
+              }
+            ]
+          },
+          {
+            "field": "loaidat",
+            "filled": 4742,
+            "distinct": 13,
+            "samples": [
+              {
+                "value": "4",
+                "count": 2357
+              },
+              {
+                "value": "30",
+                "count": 1252
+              },
+              {
+                "value": "2",
+                "count": 616
+              },
+              {
+                "value": "24",
+                "count": 268
+              },
+              {
+                "value": "17",
+                "count": 117
+              }
+            ]
+          },
+          {
+            "field": "ghichu",
+            "filled": 1,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "1",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "datKhacFieldSummary": {
+        "matchedLots": 1252,
+        "fields": [
+          {
+            "field": "chucnangsudungdat",
+            "filled": 1252,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "Đất khác",
+                "count": 1252
+              }
+            ]
+          },
+          {
+            "field": "danso",
+            "filled": 1252,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 1252
+              }
+            ]
+          },
+          {
+            "field": "dientich",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "0.00017052004",
+                "count": 1
+              },
+              {
+                "value": "0.00018999997",
+                "count": 1
+              },
+              {
+                "value": "0.00023892503",
+                "count": 1
+              },
+              {
+                "value": "0.00025688001",
+                "count": 1
+              },
+              {
+                "value": "0.00031492005",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "loaidat",
+            "filled": 1252,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "30",
+                "count": 1252
+              }
+            ]
+          },
+          {
+            "field": "madoituong",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "3542",
+                "count": 1
+              },
+              {
+                "value": "3550",
+                "count": 1
+              },
+              {
+                "value": "3551",
+                "count": 1
+              },
+              {
+                "value": "3552",
+                "count": 1
+              },
+              {
+                "value": "3553",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "malienket",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "00A763AC-0F96-46D0-8A18-D87FA32F3918",
+                "count": 1
+              },
+              {
+                "value": "00D43762-0D3C-4A3C-9BA5-D9D6C5FE7379",
+                "count": 1
+              },
+              {
+                "value": "00F36DBD-95BB-47CA-87EE-6EB7FF34F73D",
+                "count": 1
+              },
+              {
+                "value": "01446E7B-816B-4D3D-AA3C-AE2CE6A797C5",
+                "count": 1
+              },
+              {
+                "value": "01ADFB06-B7D0-4B31-A5D9-9644D8BA50C4",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "objectid",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "3542",
+                "count": 1
+              },
+              {
+                "value": "3550",
+                "count": 1
+              },
+              {
+                "value": "3551",
+                "count": 1
+              },
+              {
+                "value": "3552",
+                "count": 1
+              },
+              {
+                "value": "3553",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_xdaidien",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "569704.494698937",
+                "count": 1
+              },
+              {
+                "value": "569716.528916743",
+                "count": 1
+              },
+              {
+                "value": "569764.044619745",
+                "count": 1
+              },
+              {
+                "value": "569785.359848492",
+                "count": 1
+              },
+              {
+                "value": "569878.273213511",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "s_ydaidien",
+            "filled": 1252,
+            "distinct": 1252,
+            "samples": [
+              {
+                "value": "1782148.57996667",
+                "count": 1
+              },
+              {
+                "value": "1782315.39894877",
+                "count": 1
+              },
+              {
+                "value": "1782422.40466667",
+                "count": 1
+              },
+              {
+                "value": "1782434.89090617",
+                "count": 1
+              },
+              {
+                "value": "1782445.94147085",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "field": "tangcao",
+            "filled": 1252,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "0",
+                "count": 1252
+              }
+            ]
+          },
+          {
+            "field": "trangthai",
+            "filled": 1252,
+            "distinct": 1,
+            "samples": [
+              {
+                "value": "2",
+                "count": 1252
+              }
+            ]
+          }
+        ]
+      },
+      "emptyChuFieldSummary": {
+        "matchedLots": 0,
+        "fields": []
+      },
+      "verdict": {
+        "fixable": false,
+        "how": "Nguồn ghi đúng «Đất khác»/mã số — không có trường chữ chức năng khác; cần số hóa lại hoặc anh xác nhận",
+        "fields": [
+          "chucnangsudungdat",
+          "danso",
+          "dientich",
+          "loaidat",
+          "madoituong",
+          "malienket",
+          "objectid",
+          "s_xdaidien",
+          "s_ydaidien",
+          "tangcao",
+          "trangthai"
+        ]
+      }
+    }
+  ],
+  "loaidatNumeric": {
+    "note": "So LAND_CODES (public/js/qhc2045.js — chú giải gServer QHC 1/25.000 map 21817). Không phải bảng QH756. Mã ngoài bảng = không có trong repo.",
+    "codes": {
+      "4": {
+        "in_qhc2045_LAND_CODES": true,
+        "label": "Đất cơ quan, trụ sở đô thị",
+        "tt16": "C-CQDT",
+        "tone": null
+      },
+      "13": {
+        "in_qhc2045_LAND_CODES": true,
+        "label": "Đất trung tâm y tế",
+        "tt16": "C-YT",
+        "tone": null
+      },
+      "26": {
+        "in_qhc2045_LAND_CODES": true,
+        "label": "Đất lâm nghiệp rừng sản xuất",
+        "tt16": "C-RSX",
+        "tone": null
+      },
+      "29": {
+        "in_qhc2045_LAND_CODES": true,
+        "label": "Hồ, ao, đầm",
+        "tt16": "C-HO",
+        "tone": null
+      },
+      "30": {
+        "in_qhc2045_LAND_CODES": true,
+        "label": "Sông, suối, kênh, rạch",
+        "tt16": "C-SS",
+        "tone": null
+      },
+      "37": {
+        "in_qhc2045_LAND_CODES": false,
+        "label": null,
+        "tt16": null,
+        "note": "Không có trong LAND_CODES / QH756_LAND_NAMES / gishue-import"
+      },
+      "49": {
+        "in_qhc2045_LAND_CODES": false,
+        "label": null,
+        "tt16": null,
+        "note": "Không có trong LAND_CODES / QH756_LAND_NAMES / gishue-import"
+      },
+      "56": {
+        "in_qhc2045_LAND_CODES": false,
+        "label": null,
+        "tt16": null,
+        "note": "Không có trong LAND_CODES / QH756_LAND_NAMES / gishue-import"
+      }
+    },
+    "probes": [
+      {
+        "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+        "fileSource": "data/chuyen-nganh/qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4/sdd/quy-hoach/chuc-nang-su-dung-dat-a.geojson",
+        "fileKind": "geojson",
+        "n": 202,
+        "landishFields": {
+          "matchedLots": 202,
+          "fields": [
+            {
+              "field": "loaidat",
+              "filled": 202,
+              "distinct": 7,
+              "samples": [
+                {
+                  "value": "42",
+                  "count": 98
+                },
+                {
+                  "value": "26",
+                  "count": 38
+                },
+                {
+                  "value": "49",
+                  "count": 38
+                },
+                {
+                  "value": "39",
+                  "count": 22
+                },
+                {
+                  "value": "29",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "madoituong",
+              "filled": 202,
+              "distinct": 202,
+              "samples": [
+                {
+                  "value": "1",
+                  "count": 1
+                },
+                {
+                  "value": "10",
+                  "count": 1
+                },
+                {
+                  "value": "100",
+                  "count": 1
+                },
+                {
+                  "value": "102",
+                  "count": 1
+                },
+                {
+                  "value": "103",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "malienket",
+              "filled": 202,
+              "distinct": 202,
+              "samples": [
+                {
+                  "value": "008D68C4-403D-4714-9EA7-2F0EDDC5C9F7",
+                  "count": 1
+                },
+                {
+                  "value": "00B277D0-FE17-49A5-8045-99BE253E587F",
+                  "count": 1
+                },
+                {
+                  "value": "01A1FDAD-3970-4B1F-9158-4D458E235E33",
+                  "count": 1
+                },
+                {
+                  "value": "033383C6-AF0D-45C7-BFA4-664F9EB3CE0D",
+                  "count": 1
+                },
+                {
+                  "value": "03E25D34-7303-4559-94EA-351ECA474BF0",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "objectid",
+              "filled": 202,
+              "distinct": 101,
+              "samples": [
+                {
+                  "value": "2525",
+                  "count": 2
+                },
+                {
+                  "value": "2526",
+                  "count": 2
+                },
+                {
+                  "value": "2527",
+                  "count": 2
+                },
+                {
+                  "value": "2528",
+                  "count": 2
+                },
+                {
+                  "value": "2529",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "s_xdaidien",
+              "filled": 202,
+              "distinct": 101,
+              "samples": [
+                {
+                  "value": "541944.816437436",
+                  "count": 2
+                },
+                {
+                  "value": "541989.894669514",
+                  "count": 2
+                },
+                {
+                  "value": "541999.369801014",
+                  "count": 2
+                },
+                {
+                  "value": "542008.732258334",
+                  "count": 2
+                },
+                {
+                  "value": "542009.018048986",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "s_ydaidien",
+              "filled": 202,
+              "distinct": 101,
+              "samples": [
+                {
+                  "value": "1834364.5477506",
+                  "count": 2
+                },
+                {
+                  "value": "1834380.5934642",
+                  "count": 2
+                },
+                {
+                  "value": "1834393.0946622",
+                  "count": 2
+                },
+                {
+                  "value": "1834396.91629128",
+                  "count": 2
+                },
+                {
+                  "value": "1834411.49884446",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "trangthai",
+              "filled": 202,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 202
+                }
+              ]
+            },
+            {
+              "field": "trangthaiquyhoach",
+              "filled": 202,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 202
+                }
+              ]
+            },
+            {
+              "field": "xdaidien",
+              "filled": 202,
+              "distinct": 101,
+              "samples": [
+                {
+                  "value": "107.39492956301",
+                  "count": 2
+                },
+                {
+                  "value": "107.395338887066",
+                  "count": 2
+                },
+                {
+                  "value": "107.395433299302",
+                  "count": 2
+                },
+                {
+                  "value": "107.395513840011",
+                  "count": 2
+                },
+                {
+                  "value": "107.39552443474",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "ydaidien",
+              "filled": 202,
+              "distinct": 101,
+              "samples": [
+                {
+                  "value": "16.5851228767938",
+                  "count": 2
+                },
+                {
+                  "value": "16.5852665873994",
+                  "count": 2
+                },
+                {
+                  "value": "16.5853829093351",
+                  "count": 2
+                },
+                {
+                  "value": "16.5854157879679",
+                  "count": 2
+                },
+                {
+                  "value": "16.5855486192436",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "chucnangsudungdat",
+              "filled": 156,
+              "distinct": 4,
+              "samples": [
+                {
+                  "value": "Đất nhà ở xã hội",
+                  "count": 98
+                },
+                {
+                  "value": "Bãi xe",
+                  "count": 34
+                },
+                {
+                  "value": "Đất nhà ở thương mại",
+                  "count": 22
+                },
+                {
+                  "value": "Đất văn hóa",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "kyhieulodat",
+              "filled": 126,
+              "distinct": 63,
+              "samples": [
+                {
+                  "value": "GD-1",
+                  "count": 2
+                },
+                {
+                  "value": "OTM-1",
+                  "count": 2
+                },
+                {
+                  "value": "OTM-10",
+                  "count": 2
+                },
+                {
+                  "value": "OTM-11",
+                  "count": 2
+                },
+                {
+                  "value": "OTM-2",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "byLoaidat": {
+          "26": {
+            "matchedLots": 38,
+            "fields": [
+              {
+                "field": "loaidat",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "26",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 38,
+                "distinct": 38,
+                "samples": [
+                  {
+                    "value": "170",
+                    "count": 1
+                  },
+                  {
+                    "value": "171",
+                    "count": 1
+                  },
+                  {
+                    "value": "172",
+                    "count": 1
+                  },
+                  {
+                    "value": "173",
+                    "count": 1
+                  },
+                  {
+                    "value": "174",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 38,
+                "distinct": 38,
+                "samples": [
+                  {
+                    "value": "0DC22736-0988-4506-9431-E22338A65F1E",
+                    "count": 1
+                  },
+                  {
+                    "value": "14793F8F-ADD3-4DC9-B2C4-61C8745700C3",
+                    "count": 1
+                  },
+                  {
+                    "value": "189DD7C8-5B9C-42B8-A208-42F103BC9F13",
+                    "count": 1
+                  },
+                  {
+                    "value": "1D3F2777-DAD3-4AE1-8BE6-9DB87EC42069",
+                    "count": 1
+                  },
+                  {
+                    "value": "1F1EDACC-9B39-4734-9E5E-FE27492D77D6",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "2591",
+                    "count": 2
+                  },
+                  {
+                    "value": "2592",
+                    "count": 2
+                  },
+                  {
+                    "value": "2593",
+                    "count": 2
+                  },
+                  {
+                    "value": "2594",
+                    "count": 2
+                  },
+                  {
+                    "value": "2595",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "541944.816437436",
+                    "count": 2
+                  },
+                  {
+                    "value": "541999.369801014",
+                    "count": 2
+                  },
+                  {
+                    "value": "542009.018048986",
+                    "count": 2
+                  },
+                  {
+                    "value": "542016.690503807",
+                    "count": 2
+                  },
+                  {
+                    "value": "542028.508719319",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "1834615.85238986",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834656.22948372",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834657.66195",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834702.52470019",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834792.61681533",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "107.39492956301",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.395433299302",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.39552443474",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.395597306249",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.395708525465",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "16.5873950289053",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5877587638653",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5877711973583",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5881801207916",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.588994259764",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "chucnangsudungdat",
+                "filled": 34,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "Bãi xe",
+                    "count": 34
+                  }
+                ]
+              }
+            ]
+          },
+          "29": {
+            "matchedLots": 2,
+            "fields": [
+              {
+                "field": "kyhieulodat",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "TMDV-1",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "29",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "167",
+                    "count": 1
+                  },
+                  {
+                    "value": "64",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "D9AA7A0A-4C1A-44FE-A487-9C556E01B21B",
+                    "count": 1
+                  },
+                  {
+                    "value": "FF222CF8-F1FC-4657-B835-C5D09C007A7E",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "matdoxaydung",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "60",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2588",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "542189.169739286",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "1834785.77989926",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "tangcao",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "5",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "107.397211510642",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "16.5889305080267",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          },
+          "49": {
+            "matchedLots": 38,
+            "fields": [
+              {
+                "field": "loaidat",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "49",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 38,
+                "distinct": 38,
+                "samples": [
+                  {
+                    "value": "100",
+                    "count": 1
+                  },
+                  {
+                    "value": "102",
+                    "count": 1
+                  },
+                  {
+                    "value": "103",
+                    "count": 1
+                  },
+                  {
+                    "value": "166",
+                    "count": 1
+                  },
+                  {
+                    "value": "168",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 38,
+                "distinct": 38,
+                "samples": [
+                  {
+                    "value": "01A1FDAD-3970-4B1F-9158-4D458E235E33",
+                    "count": 1
+                  },
+                  {
+                    "value": "0A42D92C-D242-4FA8-B7C4-D24C6CFF3391",
+                    "count": 1
+                  },
+                  {
+                    "value": "0A5C8814-7921-4D98-ADBA-665F2E934BF3",
+                    "count": 1
+                  },
+                  {
+                    "value": "0E4B5E02-AD78-4F15-92FC-67CB5388BAA6",
+                    "count": 1
+                  },
+                  {
+                    "value": "0F69E454-9504-4BA7-A8DC-43CC33A88359",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "2587",
+                    "count": 2
+                  },
+                  {
+                    "value": "2589",
+                    "count": 2
+                  },
+                  {
+                    "value": "2590",
+                    "count": 2
+                  },
+                  {
+                    "value": "2610",
+                    "count": 2
+                  },
+                  {
+                    "value": "2611",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "542008.732258334",
+                    "count": 2
+                  },
+                  {
+                    "value": "542013.411607742",
+                    "count": 2
+                  },
+                  {
+                    "value": "542084.053736567",
+                    "count": 2
+                  },
+                  {
+                    "value": "542127.712075395",
+                    "count": 2
+                  },
+                  {
+                    "value": "542189.156638175",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "1834364.5477506",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834380.5934642",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834393.0946622",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834422.66654883",
+                    "count": 2
+                  },
+                  {
+                    "value": "1834443.1890679",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 38,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 38
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "107.395513840011",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.395566315777",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.396233598404",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.396628288693",
+                    "count": 2
+                  },
+                  {
+                    "value": "107.397218099498",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 38,
+                "distinct": 19,
+                "samples": [
+                  {
+                    "value": "16.5851228767938",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5852665873994",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5853829093351",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.5856522724165",
+                    "count": 2
+                  },
+                  {
+                    "value": "16.585831984832",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "kyhieulodat",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "VH-1",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
+        "fileSource": "data/chuyen-nganh/qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson",
+        "fileKind": "geojson",
+        "n": 17,
+        "landishFields": {
+          "matchedLots": 17,
+          "fields": [
+            {
+              "field": "dientich",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "1181.07732635382",
+                  "count": 1
+                },
+                {
+                  "value": "1302.58730444742",
+                  "count": 1
+                },
+                {
+                  "value": "1333.90857859063",
+                  "count": 1
+                },
+                {
+                  "value": "1354.90688038453",
+                  "count": 1
+                },
+                {
+                  "value": "1449.99769998509",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "loaidat",
+              "filled": 17,
+              "distinct": 2,
+              "samples": [
+                {
+                  "value": "37",
+                  "count": 9
+                },
+                {
+                  "value": "26",
+                  "count": 8
+                }
+              ]
+            },
+            {
+              "field": "madoituong",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "1",
+                  "count": 1
+                },
+                {
+                  "value": "10",
+                  "count": 1
+                },
+                {
+                  "value": "11",
+                  "count": 1
+                },
+                {
+                  "value": "12",
+                  "count": 1
+                },
+                {
+                  "value": "13",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "malienket",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "135BA39D-76F1-4C83-A4CE-EA268727B072",
+                  "count": 1
+                },
+                {
+                  "value": "148357BA-2D3F-409E-AFC9-CCDFCB439960",
+                  "count": 1
+                },
+                {
+                  "value": "15BE03D6-49B2-4704-88C6-08E12792E45B",
+                  "count": 1
+                },
+                {
+                  "value": "2A560355-DE03-40B0-BCD1-69FCEA1497A9",
+                  "count": 1
+                },
+                {
+                  "value": "38CFA5A5-1B68-49B5-A107-91264CCE01D8",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "objectid",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "5844",
+                  "count": 1
+                },
+                {
+                  "value": "5845",
+                  "count": 1
+                },
+                {
+                  "value": "5846",
+                  "count": 1
+                },
+                {
+                  "value": "5847",
+                  "count": 1
+                },
+                {
+                  "value": "5848",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_xdaidien",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "553743.528843669",
+                  "count": 1
+                },
+                {
+                  "value": "553751.068007573",
+                  "count": 1
+                },
+                {
+                  "value": "553804.726215559",
+                  "count": 1
+                },
+                {
+                  "value": "553864.972567718",
+                  "count": 1
+                },
+                {
+                  "value": "553894.51744351",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_ydaidien",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "1835664.07321646",
+                  "count": 1
+                },
+                {
+                  "value": "1835686.19421755",
+                  "count": 1
+                },
+                {
+                  "value": "1835686.34146674",
+                  "count": 1
+                },
+                {
+                  "value": "1835707.93720098",
+                  "count": 1
+                },
+                {
+                  "value": "1835728.7355171",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "trangthai",
+              "filled": 17,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 17
+                }
+              ]
+            },
+            {
+              "field": "trangthaiquyhoach",
+              "filled": 17,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 17
+                }
+              ]
+            },
+            {
+              "field": "xdaidien",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "107.505512668475",
+                  "count": 1
+                },
+                {
+                  "value": "107.505583846558",
+                  "count": 1
+                },
+                {
+                  "value": "107.506086718248",
+                  "count": 1
+                },
+                {
+                  "value": "107.506651840551",
+                  "count": 1
+                },
+                {
+                  "value": "107.50692950004",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "ydaidien",
+              "filled": 17,
+              "distinct": 17,
+              "samples": [
+                {
+                  "value": "16.5966326554876",
+                  "count": 1
+                },
+                {
+                  "value": "16.5968323878199",
+                  "count": 1
+                },
+                {
+                  "value": "16.5968324958018",
+                  "count": 1
+                },
+                {
+                  "value": "16.5970262787776",
+                  "count": 1
+                },
+                {
+                  "value": "16.5972128928256",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "kyhieulodat",
+              "filled": 9,
+              "distinct": 9,
+              "samples": [
+                {
+                  "value": "A1",
+                  "count": 1
+                },
+                {
+                  "value": "A2",
+                  "count": 1
+                },
+                {
+                  "value": "A3",
+                  "count": 1
+                },
+                {
+                  "value": "A4",
+                  "count": 1
+                },
+                {
+                  "value": "B1",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "byLoaidat": {
+          "26": {
+            "matchedLots": 8,
+            "fields": [
+              {
+                "field": "dientich",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "1455.06727144452",
+                    "count": 1
+                  },
+                  {
+                    "value": "2775.42895982647",
+                    "count": 1
+                  },
+                  {
+                    "value": "437.221598677009",
+                    "count": 1
+                  },
+                  {
+                    "value": "454.183103392594",
+                    "count": 1
+                  },
+                  {
+                    "value": "5031.20494312115",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 8,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "26",
+                    "count": 8
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "10",
+                    "count": 1
+                  },
+                  {
+                    "value": "11",
+                    "count": 1
+                  },
+                  {
+                    "value": "12",
+                    "count": 1
+                  },
+                  {
+                    "value": "13",
+                    "count": 1
+                  },
+                  {
+                    "value": "14",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "135BA39D-76F1-4C83-A4CE-EA268727B072",
+                    "count": 1
+                  },
+                  {
+                    "value": "4F11D359-A9AD-4310-B24C-03FBACC3A259",
+                    "count": 1
+                  },
+                  {
+                    "value": "58A98322-3636-415C-B8E3-32C779257FEB",
+                    "count": 1
+                  },
+                  {
+                    "value": "59D2074A-3F08-4072-B283-977575FA4791",
+                    "count": 1
+                  },
+                  {
+                    "value": "725E7487-BB0D-4D32-90B4-4962ABE78865",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "5853",
+                    "count": 1
+                  },
+                  {
+                    "value": "5854",
+                    "count": 1
+                  },
+                  {
+                    "value": "5855",
+                    "count": 1
+                  },
+                  {
+                    "value": "5856",
+                    "count": 1
+                  },
+                  {
+                    "value": "5857",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "553751.068007573",
+                    "count": 1
+                  },
+                  {
+                    "value": "553894.51744351",
+                    "count": 1
+                  },
+                  {
+                    "value": "553961.367565557",
+                    "count": 1
+                  },
+                  {
+                    "value": "554045.634722402",
+                    "count": 1
+                  },
+                  {
+                    "value": "554081.272387788",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "1835686.19421755",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835738.13042842",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835740.58063983",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835754.3900957",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835770.95567397",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 8,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 8
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 8,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 8
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "107.505583846558",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.50692950004",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.507556328452",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.508346451282",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.508679657844",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 8,
+                "distinct": 8,
+                "samples": [
+                  {
+                    "value": "16.5968323878199",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5972941830562",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5973205979709",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5974438645366",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5975916362596",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "37": {
+            "matchedLots": 9,
+            "fields": [
+              {
+                "field": "dientich",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "1181.07732635382",
+                    "count": 1
+                  },
+                  {
+                    "value": "1302.58730444742",
+                    "count": 1
+                  },
+                  {
+                    "value": "1333.90857859063",
+                    "count": 1
+                  },
+                  {
+                    "value": "1354.90688038453",
+                    "count": 1
+                  },
+                  {
+                    "value": "1449.99769998509",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "kyhieulodat",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "A1",
+                    "count": 1
+                  },
+                  {
+                    "value": "A2",
+                    "count": 1
+                  },
+                  {
+                    "value": "A3",
+                    "count": 1
+                  },
+                  {
+                    "value": "A4",
+                    "count": 1
+                  },
+                  {
+                    "value": "B1",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 9,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "37",
+                    "count": 9
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "1",
+                    "count": 1
+                  },
+                  {
+                    "value": "2",
+                    "count": 1
+                  },
+                  {
+                    "value": "3",
+                    "count": 1
+                  },
+                  {
+                    "value": "4",
+                    "count": 1
+                  },
+                  {
+                    "value": "5",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "148357BA-2D3F-409E-AFC9-CCDFCB439960",
+                    "count": 1
+                  },
+                  {
+                    "value": "15BE03D6-49B2-4704-88C6-08E12792E45B",
+                    "count": 1
+                  },
+                  {
+                    "value": "2A560355-DE03-40B0-BCD1-69FCEA1497A9",
+                    "count": 1
+                  },
+                  {
+                    "value": "38CFA5A5-1B68-49B5-A107-91264CCE01D8",
+                    "count": 1
+                  },
+                  {
+                    "value": "51F89E7E-EC1F-4FFF-9FB4-BB7A7CE1ED2A",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "matdoxaydung",
+                "filled": 9,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "80",
+                    "count": 9
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "5844",
+                    "count": 1
+                  },
+                  {
+                    "value": "5845",
+                    "count": 1
+                  },
+                  {
+                    "value": "5846",
+                    "count": 1
+                  },
+                  {
+                    "value": "5847",
+                    "count": 1
+                  },
+                  {
+                    "value": "5848",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "553743.528843669",
+                    "count": 1
+                  },
+                  {
+                    "value": "553804.726215559",
+                    "count": 1
+                  },
+                  {
+                    "value": "553864.972567718",
+                    "count": 1
+                  },
+                  {
+                    "value": "553923.523051782",
+                    "count": 1
+                  },
+                  {
+                    "value": "553991.041261605",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "1835664.07321646",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835686.34146674",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835707.93720098",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835728.7355171",
+                    "count": 1
+                  },
+                  {
+                    "value": "1835746.02015668",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 9,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 9
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 9,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 9
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "107.505512668475",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.506086718248",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.506651840551",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.507201051835",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.507834223808",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 9,
+                "distinct": 9,
+                "samples": [
+                  {
+                    "value": "16.5966326554876",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5968324958018",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5970262787776",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5972128928256",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5973675476094",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+        "fileSource": "data/chuyen-nganh/qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson",
+        "fileKind": "geojson",
+        "n": 22,
+        "landishFields": {
+          "matchedLots": 22,
+          "fields": [
+            {
+              "field": "loaidat",
+              "filled": 22,
+              "distinct": 3,
+              "samples": [
+                {
+                  "value": "26",
+                  "count": 16
+                },
+                {
+                  "value": "2",
+                  "count": 3
+                },
+                {
+                  "value": "29",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "field": "madoituong",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "1",
+                  "count": 1
+                },
+                {
+                  "value": "10",
+                  "count": 1
+                },
+                {
+                  "value": "11",
+                  "count": 1
+                },
+                {
+                  "value": "12",
+                  "count": 1
+                },
+                {
+                  "value": "13",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "malienket",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "0073D227-7506-4F6D-807A-0DA2F3F9EEAD",
+                  "count": 1
+                },
+                {
+                  "value": "0C57E544-C089-47BC-A43D-BD467D6F8735",
+                  "count": 1
+                },
+                {
+                  "value": "1101500B-F98E-416B-912F-E2603D1C5628",
+                  "count": 1
+                },
+                {
+                  "value": "19EDCA20-569C-48C5-B207-8C2D5AE7C1B5",
+                  "count": 1
+                },
+                {
+                  "value": "21991786-65C5-41B8-AEE6-EC547DB219EE",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "objectid",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "64",
+                  "count": 1
+                },
+                {
+                  "value": "65",
+                  "count": 1
+                },
+                {
+                  "value": "66",
+                  "count": 1
+                },
+                {
+                  "value": "67",
+                  "count": 1
+                },
+                {
+                  "value": "68",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_xdaidien",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "540619.567695561",
+                  "count": 1
+                },
+                {
+                  "value": "540641.005827455",
+                  "count": 1
+                },
+                {
+                  "value": "540652.016970261",
+                  "count": 1
+                },
+                {
+                  "value": "540658.019344223",
+                  "count": 1
+                },
+                {
+                  "value": "540664.237781658",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_ydaidien",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "1823852.50203765",
+                  "count": 1
+                },
+                {
+                  "value": "1823854.42836298",
+                  "count": 1
+                },
+                {
+                  "value": "1823893.19114991",
+                  "count": 1
+                },
+                {
+                  "value": "1823895.46467002",
+                  "count": 1
+                },
+                {
+                  "value": "1823895.73591873",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "trangthai",
+              "filled": 22,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 22
+                }
+              ]
+            },
+            {
+              "field": "trangthaiquyhoach",
+              "filled": 22,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 22
+                }
+              ]
+            },
+            {
+              "field": "xdaidien",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "107.382309410047",
+                  "count": 1
+                },
+                {
+                  "value": "107.38251018525",
+                  "count": 1
+                },
+                {
+                  "value": "107.382612695612",
+                  "count": 1
+                },
+                {
+                  "value": "107.382668787185",
+                  "count": 1
+                },
+                {
+                  "value": "107.382726905129",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "ydaidien",
+              "filled": 22,
+              "distinct": 22,
+              "samples": [
+                {
+                  "value": "16.4901511577657",
+                  "count": 1
+                },
+                {
+                  "value": "16.490169651042",
+                  "count": 1
+                },
+                {
+                  "value": "16.4905194090562",
+                  "count": 1
+                },
+                {
+                  "value": "16.4905389523849",
+                  "count": 1
+                },
+                {
+                  "value": "16.4905412899476",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "chucnangsudungdat",
+              "filled": 20,
+              "distinct": 3,
+              "samples": [
+                {
+                  "value": "Đất giao thông",
+                  "count": 16
+                },
+                {
+                  "value": "Đất ở",
+                  "count": 3
+                },
+                {
+                  "value": "Đất thương mại dịch vụ",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "kyhieulodat",
+              "filled": 6,
+              "distinct": 6,
+              "samples": [
+                {
+                  "value": "Khu A",
+                  "count": 1
+                },
+                {
+                  "value": "Khu B",
+                  "count": 1
+                },
+                {
+                  "value": "Khu C",
+                  "count": 1
+                },
+                {
+                  "value": "Khu D",
+                  "count": 1
+                },
+                {
+                  "value": "Khu E",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "byLoaidat": {
+          "26": {
+            "matchedLots": 16,
+            "fields": [
+              {
+                "field": "chucnangsudungdat",
+                "filled": 16,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "Đất giao thông",
+                    "count": 16
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 16,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "26",
+                    "count": 16
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "10",
+                    "count": 1
+                  },
+                  {
+                    "value": "11",
+                    "count": 1
+                  },
+                  {
+                    "value": "12",
+                    "count": 1
+                  },
+                  {
+                    "value": "13",
+                    "count": 1
+                  },
+                  {
+                    "value": "14",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "0073D227-7506-4F6D-807A-0DA2F3F9EEAD",
+                    "count": 1
+                  },
+                  {
+                    "value": "0C57E544-C089-47BC-A43D-BD467D6F8735",
+                    "count": 1
+                  },
+                  {
+                    "value": "1101500B-F98E-416B-912F-E2603D1C5628",
+                    "count": 1
+                  },
+                  {
+                    "value": "19EDCA20-569C-48C5-B207-8C2D5AE7C1B5",
+                    "count": 1
+                  },
+                  {
+                    "value": "246A01E3-0322-4740-86A0-0A711A6028E0",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "70",
+                    "count": 1
+                  },
+                  {
+                    "value": "71",
+                    "count": 1
+                  },
+                  {
+                    "value": "72",
+                    "count": 1
+                  },
+                  {
+                    "value": "73",
+                    "count": 1
+                  },
+                  {
+                    "value": "74",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "540641.005827455",
+                    "count": 1
+                  },
+                  {
+                    "value": "540652.016970261",
+                    "count": 1
+                  },
+                  {
+                    "value": "540658.019344223",
+                    "count": 1
+                  },
+                  {
+                    "value": "540664.237781658",
+                    "count": 1
+                  },
+                  {
+                    "value": "540687.545771482",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "1823854.42836298",
+                    "count": 1
+                  },
+                  {
+                    "value": "1823895.46467002",
+                    "count": 1
+                  },
+                  {
+                    "value": "1823895.73591873",
+                    "count": 1
+                  },
+                  {
+                    "value": "1823896.31183561",
+                    "count": 1
+                  },
+                  {
+                    "value": "1823915.33150025",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 16,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 16
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 16,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 16
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "107.38251018525",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.382612695612",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.382668787185",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.382726905129",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.382944141259",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 16,
+                "distinct": 16,
+                "samples": [
+                  {
+                    "value": "16.490169651042",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4905389523849",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4905412899476",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4905476564701",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4907204385068",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "29": {
+            "matchedLots": 3,
+            "fields": [
+              {
+                "field": "dientich",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "3100.84933817365",
+                    "count": 1
+                  },
+                  {
+                    "value": "4012.26749949493",
+                    "count": 1
+                  },
+                  {
+                    "value": "4066.12436138553",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "kyhieulodat",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "Khu A",
+                    "count": 1
+                  },
+                  {
+                    "value": "Khu E",
+                    "count": 1
+                  },
+                  {
+                    "value": "Khu F",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 3,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "29",
+                    "count": 3
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "4",
+                    "count": 1
+                  },
+                  {
+                    "value": "5",
+                    "count": 1
+                  },
+                  {
+                    "value": "6",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "3B01FC61-6050-4395-905E-5B8236C04E35",
+                    "count": 1
+                  },
+                  {
+                    "value": "80A83D98-7492-4183-B15C-77BAA09751E5",
+                    "count": 1
+                  },
+                  {
+                    "value": "9A905820-6E38-4A0D-8280-CC8E1BBAF6A1",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "matdoxaydung",
+                "filled": 3,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "50",
+                    "count": 2
+                  },
+                  {
+                    "value": "70",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "objectid",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "67",
+                    "count": 1
+                  },
+                  {
+                    "value": "68",
+                    "count": 1
+                  },
+                  {
+                    "value": "69",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "540619.567695561",
+                    "count": 1
+                  },
+                  {
+                    "value": "540673.519929187",
+                    "count": 1
+                  },
+                  {
+                    "value": "540784.946391491",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "1823930.62411485",
+                    "count": 1
+                  },
+                  {
+                    "value": "1823967.07726811",
+                    "count": 1
+                  },
+                  {
+                    "value": "1824023.22004925",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "tangcao",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "1",
+                    "count": 1
+                  },
+                  {
+                    "value": "3",
+                    "count": 1
+                  },
+                  {
+                    "value": "5",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 3,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 3
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 3,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 3
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "107.382309410047",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.382815765632",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.383857823476",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 3,
+                "distinct": 3,
+                "samples": [
+                  {
+                    "value": "16.4908565676617",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4911888353005",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.4916952786945",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "chucnangsudungdat",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "Đất thương mại dịch vụ",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "slug": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
+        "fileSource": "data/chuyen-nganh/qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1/sdd/quy-hoach/chuc-nang-su-dung-dat.geojson",
+        "fileKind": "geojson",
+        "n": 30,
+        "landishFields": {
+          "matchedLots": 30,
+          "fields": [
+            {
+              "field": "danso",
+              "filled": 30,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "0",
+                  "count": 30
+                }
+              ]
+            },
+            {
+              "field": "dientich",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "10426.5757867",
+                  "count": 1
+                },
+                {
+                  "value": "109.886095384",
+                  "count": 1
+                },
+                {
+                  "value": "1116.22437034",
+                  "count": 1
+                },
+                {
+                  "value": "1192.96643384",
+                  "count": 1
+                },
+                {
+                  "value": "1204.71194047",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "hesosudungdat",
+              "filled": 30,
+              "distinct": 6,
+              "samples": [
+                {
+                  "value": "0",
+                  "count": 19
+                },
+                {
+                  "value": "1",
+                  "count": 4
+                },
+                {
+                  "value": "1.8",
+                  "count": 3
+                },
+                {
+                  "value": "1.2",
+                  "count": 2
+                },
+                {
+                  "value": "0.4",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "loaidat",
+              "filled": 30,
+              "distinct": 8,
+              "samples": [
+                {
+                  "value": "48",
+                  "count": 15
+                },
+                {
+                  "value": "19",
+                  "count": 5
+                },
+                {
+                  "value": "1",
+                  "count": 2
+                },
+                {
+                  "value": "13",
+                  "count": 2
+                },
+                {
+                  "value": "17",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "madoituong",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "1",
+                  "count": 1
+                },
+                {
+                  "value": "10",
+                  "count": 1
+                },
+                {
+                  "value": "11",
+                  "count": 1
+                },
+                {
+                  "value": "12",
+                  "count": 1
+                },
+                {
+                  "value": "13",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "malienket",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "0487BDC8-1B14-4690-AE52-78AC7033C351",
+                  "count": 1
+                },
+                {
+                  "value": "148C9C41-FA9C-4AF8-95CF-9E103E437400",
+                  "count": 1
+                },
+                {
+                  "value": "24109FD3-0614-444B-A220-22D4919C26F2",
+                  "count": 1
+                },
+                {
+                  "value": "24B27AE0-97EA-4777-95B4-DF00DA571C96",
+                  "count": 1
+                },
+                {
+                  "value": "3CE7FAC7-BFDA-48E4-8C5C-B944463EE1C1",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "matdoxaydung",
+              "filled": 30,
+              "distinct": 5,
+              "samples": [
+                {
+                  "value": "0",
+                  "count": 19
+                },
+                {
+                  "value": "60",
+                  "count": 5
+                },
+                {
+                  "value": "100",
+                  "count": 4
+                },
+                {
+                  "value": "40",
+                  "count": 1
+                },
+                {
+                  "value": "50",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_xdaidien",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "539789.124708226",
+                  "count": 1
+                },
+                {
+                  "value": "539824.68679818",
+                  "count": 1
+                },
+                {
+                  "value": "539837.491937675",
+                  "count": 1
+                },
+                {
+                  "value": "539847.647482329",
+                  "count": 1
+                },
+                {
+                  "value": "539878.231415071",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "s_ydaidien",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "1833026.86021478",
+                  "count": 1
+                },
+                {
+                  "value": "1833034.97388028",
+                  "count": 1
+                },
+                {
+                  "value": "1833044.61683981",
+                  "count": 1
+                },
+                {
+                  "value": "1833066.06167986",
+                  "count": 1
+                },
+                {
+                  "value": "1833106.88182255",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "tangcao",
+              "filled": 30,
+              "distinct": 4,
+              "samples": [
+                {
+                  "value": "0",
+                  "count": 22
+                },
+                {
+                  "value": "1",
+                  "count": 3
+                },
+                {
+                  "value": "3",
+                  "count": 3
+                },
+                {
+                  "value": "2",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "field": "trangthai",
+              "filled": 30,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 30
+                }
+              ]
+            },
+            {
+              "field": "trangthaiquyhoach",
+              "filled": 30,
+              "distinct": 1,
+              "samples": [
+                {
+                  "value": "2",
+                  "count": 30
+                }
+              ]
+            },
+            {
+              "field": "xdaidien",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "107.374691283526",
+                  "count": 1
+                },
+                {
+                  "value": "107.375025359256",
+                  "count": 1
+                },
+                {
+                  "value": "107.375144585075",
+                  "count": 1
+                },
+                {
+                  "value": "107.375238592424",
+                  "count": 1
+                },
+                {
+                  "value": "107.375527068418",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "ydaidien",
+              "filled": 30,
+              "distinct": 30,
+              "samples": [
+                {
+                  "value": "16.5730724525079",
+                  "count": 1
+                },
+                {
+                  "value": "16.5731475613352",
+                  "count": 1
+                },
+                {
+                  "value": "16.5732333065907",
+                  "count": 1
+                },
+                {
+                  "value": "16.5734292048875",
+                  "count": 1
+                },
+                {
+                  "value": "16.573797980644",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "chucnangsudungdat",
+              "filled": 28,
+              "distinct": 8,
+              "samples": [
+                {
+                  "value": "Cây xanh cảnh quan, chuyên đề",
+                  "count": 15
+                },
+                {
+                  "value": "Đất cây xanh công viên_thể dục thể thao",
+                  "count": 5
+                },
+                {
+                  "value": "Bãi xe",
+                  "count": 2
+                },
+                {
+                  "value": "Mặt nước",
+                  "count": 2
+                },
+                {
+                  "value": "Cây xanh kết hợp bãi xe",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "field": "kyhieulodat",
+              "filled": 28,
+              "distinct": 25,
+              "samples": [
+                {
+                  "value": "CX13",
+                  "count": 3
+                },
+                {
+                  "value": "MN",
+                  "count": 2
+                },
+                {
+                  "value": "BX1",
+                  "count": 1
+                },
+                {
+                  "value": "BX2",
+                  "count": 1
+                },
+                {
+                  "value": "CC",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "byLoaidat": {
+          "13": {
+            "matchedLots": 2,
+            "fields": [
+              {
+                "field": "danso",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "dientich",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "232.686966267",
+                    "count": 1
+                  },
+                  {
+                    "value": "318.796395949",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "hesosudungdat",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "13",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "6",
+                    "count": 1
+                  },
+                  {
+                    "value": "7",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "0487BDC8-1B14-4690-AE52-78AC7033C351",
+                    "count": 1
+                  },
+                  {
+                    "value": "8BCA7C9D-0B90-4F29-BC38-5C6E08EB97FB",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "matdoxaydung",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "539789.124708226",
+                    "count": 1
+                  },
+                  {
+                    "value": "539953.105019961",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "1833170.24220558",
+                    "count": 1
+                  },
+                  {
+                    "value": "1833212.00790183",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "tangcao",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 2,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "107.374691283526",
+                    "count": 1
+                  },
+                  {
+                    "value": "107.376228640691",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 2,
+                "distinct": 2,
+                "samples": [
+                  {
+                    "value": "16.5743725658941",
+                    "count": 1
+                  },
+                  {
+                    "value": "16.5747472334586",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "kyhieulodat",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "TN2",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "26": {
+            "matchedLots": 1,
+            "fields": [
+              {
+                "field": "chucnangsudungdat",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "Đường giao thông",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "danso",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "dientich",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "109.886095384",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "hesosudungdat",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "loaidat",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "26",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "madoituong",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "25",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "malienket",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "EA8C51AD-A6AE-46CB-A210-166DF83519AA",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "matdoxaydung",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_xdaidien",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "540149.993668246",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "s_ydaidien",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "1833138.49061202",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "tangcao",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "0",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthai",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "trangthaiquyhoach",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "2",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "xdaidien",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "107.378072347828",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "field": "ydaidien",
+                "filled": 1,
+                "distinct": 1,
+                "samples": [
+                  {
+                    "value": "16.574079513851",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

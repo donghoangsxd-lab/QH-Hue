@@ -2795,5 +2795,17 @@
       "ly_do": "Gợi ý lâm viên / vườn thực vật / vườn ươm → CX-CD",
       "tt16_label": "Cây xanh chuyên dụng"
     }
-  ]
+  ],
+  "sourceInvestigation": {
+    "generatedAt": "2026-12-09T15:03:50.010Z",
+    "probeFile": "docs/landtype-source-probe.json",
+    "summary": {
+      "qhCadLotsOnTile": 1485,
+      "qhFixableByOtherField": 0,
+      "emptyOrDatKhacFixable": 0,
+      "loaidat49_37_notInLandCodes": true,
+      "loaidat26_29_13_inLandCodesButUnsafe": true,
+      "note": "Xem muc Nguồn chức năng thật trong docs/landtype-unmapped-audit.md"
+    }
+  }
 }
