@@ -185,27 +185,24 @@ export async function setView(page, { lat, lng, z }) {
 }
 
 export async function openAxis(page, axis = 'quyhoach') {
-  // Click thật: ưu tiên dock; không thì droplist mag (không gọi __maplibreShowAxis / showAxis).
-  const dock = page.locator(`#axisDock [data-axis-dock="${axis}"]`);
-  if (await dock.count().catch(() => 0)) {
-    await dock.first().click({ force: true }).catch(() => {});
-  }
+  // Click thật: droplist mag (desktop — #axisDock thường ẩn); không gọi showAxis nội bộ.
   await page.waitForFunction(
     () => !document.body.classList.contains('right-collapsed'),
     null,
     { timeout: 10000 }
   ).catch(() => {});
-  const onAxis = await page.evaluate(
-    (want) => document.getElementById('layerMain')?.dataset?.active === want
-      || document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
-    axis
-  );
-  if (!onAxis) {
-    await page.locator('#layerMagTrack .is-current, #layerMag [data-main-tab].is-current').first()
+  for (let i = 0; i < 3; i++) {
+    const onAxis = await page.evaluate(
+      (want) => document.getElementById('layerMain')?.dataset?.active === want
+        || document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
+      axis
+    );
+    if (onAxis) return;
+    await page.locator('#layerMagTrack .is-current, #layerTitleBtn, #layerMagBtn').first()
       .click({ force: true }).catch(() => {});
-    await page.waitForTimeout(150);
-    await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${axis}"]`).click({ force: true }).catch(() => {});
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(120);
+    await page.locator(`#layerMagMenu [data-mag-go="${axis}"]`).first().click({ force: true }).catch(() => {});
+    await page.waitForTimeout(220);
   }
 }
 

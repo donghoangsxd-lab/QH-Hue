@@ -100,8 +100,70 @@ export function routeKind(pathname) {
   const path = String(pathname || '');
   if (path === '/api' || path.startsWith('/api/')) return 'api';
   if (path === '/gcs' || path.startsWith('/gcs/')) return 'gcs';
+  // Proxy ô raster gisHue (QHC 1/25.000) — MapLibre cần ACAO; Leaflet không.
+  if (path === '/gis-hue' || path.startsWith('/gis-hue/')) return 'gis-hue';
   if (LARGE.has(path.replace(/^\//, ''))) return 'large';
   return 'asset';
+}
+
+const GIS_HUE_HOST = 'https://gissonganh.hue.gov.vn';
+/** Chỉ tile PNG dưới /gservices/rest/maps/… — chặn path traversal. */
+export function gisHueUpstreamPath(pathname) {
+  let raw = String(pathname || '').replace(/^\/gis-hue\/?/, '');
+  if (!raw || raw.includes('..') || raw.includes('\\') || raw.includes('\0')) return '';
+  try { raw = raw.split('/').map((p) => decodeURIComponent(p)).join('/'); } catch { return ''; }
+  if (!raw.startsWith('gservices/rest/maps/')) return '';
+  if (!/\.png$/i.test(raw)) return '';
+  return raw;
+}
+
+async function proxyGisHue(request, ctx, env) {
+  const url = new URL(request.url);
+  const rel = gisHueUpstreamPath(url.pathname);
+  if (!rel) return new Response('Not found', { status: 404 });
+  const now = Date.now();
+  const ip = clientIp(request);
+  const ok = await allowRate(env?.RATE_GCS, gcsHits, `gis:${ip}`, now, 600, WINDOW_MS);
+  if (!ok) return limited('Quá nhiều ô gisHue — thử lại sau.');
+  const target = `${GIS_HUE_HOST}/${rel}`;
+  const cache = caches?.default;
+  const cacheKey = new Request(new URL(url.pathname, url.origin), { method: 'GET' });
+  if (cache && request.method === 'GET') {
+    const hit = await cache.match(cacheKey).catch(() => null);
+    if (hit) {
+      const h = new Headers(hit.headers);
+      stampCache(h, 'HIT');
+      cors(h);
+      return new Response(hit.body, { status: hit.status, headers: h });
+    }
+  }
+  let res;
+  try {
+    res = await fetch(target, {
+      method: 'GET',
+      headers: { accept: 'image/png,*/*', 'user-agent': 'qh-hue-gis-hue-proxy/1' }
+    });
+  } catch (err) {
+    return new Response(`gisHue upstream error: ${err?.message || err}`, { status: 502 });
+  }
+  if (!res.ok && res.status >= 500) {
+    return new Response(`gisHue upstream ${res.status}`, { status: 502 });
+  }
+  const outHeaders = new Headers();
+  outHeaders.set('content-type', res.headers.get('content-type') || 'image/png');
+  const len = res.headers.get('content-length');
+  if (len) outHeaders.set('content-length', len);
+  outHeaders.set('cache-control', 'public, max-age=86400');
+  stampCache(outHeaders, cache ? 'MISS' : 'BYPASS');
+  cors(outHeaders);
+  const out = new Response(request.method === 'HEAD' ? null : res.body, {
+    status: res.status,
+    headers: outHeaders
+  });
+  if (cache && ctx?.waitUntil && res.status === 200) {
+    ctx.waitUntil(cache.put(cacheKey, out.clone()).catch(() => {}));
+  }
+  return out;
 }
 
 export function objectNameFromPath(pathname, kind) {
@@ -383,6 +445,7 @@ export default {
     const kind = routeKind(url.pathname);
     if (kind === 'asset') return env.ASSETS.fetch(request);
     if (kind === 'api') return proxyApi(request, env, ctx);
+    if (kind === 'gis-hue') return proxyGisHue(request, ctx, env);
     return proxyGcs(request, ctx, objectNameFromPath(url.pathname, kind), Date.now(), env);
   }
 };

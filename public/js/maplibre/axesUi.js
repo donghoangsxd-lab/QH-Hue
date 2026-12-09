@@ -263,10 +263,13 @@ function wireCnLayerChecks() {
 
 async function loadInfraForGl() {
   try {
-    const [res, groups] = await Promise.all([
-      fetch(infraListUrl()),
-      loadTouchGroups()
-    ]);
+    const groupsP = loadTouchGroups();
+    let res = await fetch(infraListUrl());
+    // Wrangler local (:8787) thường 503 khi chưa có API_UPSTREAM — fallback production.
+    if (!res.ok) {
+      res = await fetch('https://qh-hue.donghoangsxd.workers.dev/api/gee');
+    }
+    const groups = await groupsP;
     if (!res.ok) throw new Error(`infra ${res.status}`);
     const data = await res.json();
     let raw = data.rawDataList || [];

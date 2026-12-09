@@ -1,6 +1,12 @@
 {
-  "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
-  "at": "2026-12-09T03:50:56.562Z",
+  "base": "http://127.0.0.1:8787",
+  "at": "2026-12-09T04:18:31.754Z",
+  "frame": {
+    "lat": 16.4637,
+    "lng": 107.5905,
+    "leafletZ": 11,
+    "maplibreZ": 10
+  },
   "engines": {
     "maplibre": {
       "results": [
@@ -8,22 +14,40 @@
           "engine": "maplibre",
           "axis": "hanhchinh",
           "file": "maplibre-a-hanh-chinh.png",
-          "active": "hanhchinh",
-          "textLen": 680,
-          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô ",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 2,
-            "planFeats": 2,
-            "qhpk": false,
-            "qhc": false,
-            "level": "qhc25",
-            "active": "hanhchinh"
-          }
+          "active": "quyhoach",
+          "textLen": 2103,
+          "head": "Hiện trạng (2025)Đô thịDân sốkm²Loại I (1)1.Đô thị Huế1.452.6834.947,14Loại III (13)2.Đô thị Hương T",
+          "counted": {
+            "n": 146,
+            "layers": [
+              "overlay-admin-fill",
+              "overlay-admin-line"
+            ]
+          },
+          "last": {
+            "axis": "hanhchinh",
+            "level": "urban",
+            "layers": [
+              {
+                "id": "overlay-admin",
+                "n": 146,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhc25"
         },
         {
           "engine": "maplibre",
@@ -32,61 +56,150 @@
           "active": "quyhoach",
           "textLen": 2408,
           "head": "QH phân khu 1/2.000: 78 đồ án QHPK TT Văn hóa Tây Nam QHCT (1/2000) Đàn Nam Giao QHCT (1/2000) Đô th",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 222,
-            "planFeats": 222,
-            "qhpk": true,
-            "qhc": false,
-            "level": "qhpk",
-            "active": "quyhoach"
-          }
+          "counted": {
+            "n": 29501,
+            "layers": [
+              "plan-qhpk_2000-solid",
+              "plan-qhpk_2000-white",
+              "plan-qhpk_2000-line",
+              "plan-qhpk_2000-highlight"
+            ]
+          },
+          "last": {
+            "axis": "hanhchinh",
+            "level": "urban",
+            "layers": [
+              {
+                "id": "overlay-admin",
+                "n": 146,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
         },
         {
           "engine": "maplibre",
           "axis": "hatang",
           "file": "maplibre-c-htkt.png",
           "active": "hatang",
-          "textLen": 3303,
+          "textLen": 3324,
           "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 ",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 222,
-            "planFeats": 222,
-            "qhpk": true,
-            "qhc": false,
+          "counted": {
+            "n": 42145,
+            "layers": [
+              "infra-cn-cn_giao_thong-fill",
+              "infra-cn-cn_giao_thong-line",
+              "infra-cn-cn_giao_thong-circle",
+              "infra-cn-cn_cap_nuoc-fill",
+              "infra-cn-cn_cap_nuoc-line",
+              "infra-cn-cn_cap_nuoc-circle",
+              "infra-cn-cn_cap_dien-fill",
+              "infra-cn-cn_cap_dien-line",
+              "infra-cn-cn_cap_dien-circle",
+              "infra-cn-cn_san_nen_thoat_mua-fill",
+              "infra-cn-cn_san_nen_thoat_mua-line",
+              "infra-cn-cn_san_nen_thoat_mua-circle",
+              "infra-cn-cn_thoat_nuoc_thai-fill",
+              "infra-cn-cn_thoat_nuoc_thai-line",
+              "infra-cn-cn_thoat_nuoc_thai-circle",
+              "infra-cn-cn_chat_thai_ran_nghia_trang-fill",
+              "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+              "infra-cn-cn_thong_tin_lien_lac-fill",
+              "infra-cn-cn_thong_tin_lien_lac-line",
+              "infra-cn-cn_thong_tin_lien_lac-circle",
+              "infra-cn-cn_sdd-fill",
+              "infra-cn-cn_sdd-line",
+              "infra-cn-cn_sdd-circle",
+              "infra-roads-line"
+            ]
+          },
+          "last": {
+            "axis": "hatang",
             "level": "qhpk",
-            "active": "hatang"
-          }
+            "layers": [
+              {
+                "id": "cn_*",
+                "n": 236573,
+                "ready": [
+                  "cn_giao_thong",
+                  "cn_cap_nuoc",
+                  "cn_cap_dien",
+                  "cn_san_nen_thoat_mua",
+                  "cn_thoat_nuoc_thai",
+                  "cn_chat_thai_ran_nghia_trang",
+                  "cn_thong_tin_lien_lac",
+                  "cn_sdd",
+                  "roads"
+                ],
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
         },
         {
           "engine": "maplibre",
           "axis": "xahoi",
           "file": "maplibre-d-htxh.png",
           "active": "xahoi",
-          "textLen": 239750,
-          "head": "Đang hiện 0/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 222,
-            "planFeats": 222,
-            "qhpk": true,
-            "qhc": false,
+          "textLen": 239752,
+          "head": "Đang hiện 9/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
+          "counted": {
+            "n": 4150,
+            "layers": [
+              "infra-ht-circle",
+              "infra-ht-pending"
+            ]
+          },
+          "last": {
+            "axis": "xahoi",
             "level": "qhpk",
-            "active": "xahoi"
-          }
+            "layers": [
+              {
+                "id": "infra-ht-circle",
+                "n": 4150,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
         },
         {
           "engine": "maplibre",
@@ -95,110 +208,256 @@
           "active": "kientruc",
           "textLen": 880,
           "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 222,
-            "planFeats": 222,
-            "qhpk": true,
-            "qhc": false,
+          "counted": {
+            "n": 27,
+            "layers": [
+              "axis-arch-circle"
+            ]
+          },
+          "last": {
+            "axis": "kientruc",
             "level": "qhpk",
-            "active": "kientruc"
-          }
+            "layers": [
+              {
+                "id": "axis-arch-circle",
+                "n": 27,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
         },
         {
           "engine": "maplibre",
           "axis": "dautu",
           "file": "maplibre-f-dau-tu.png",
           "active": "dautu",
-          "textLen": 19,
-          "head": "Đang tải danh sách.",
-          "probe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 222,
-            "planFeats": 222,
-            "qhpk": true,
-            "qhc": false,
+          "textLen": 22087,
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "counted": {
+            "n": 450,
+            "layers": [
+              "infra-invest-fill",
+              "infra-invest-line"
+            ]
+          },
+          "last": {
+            "axis": "dautu",
             "level": "qhpk",
-            "active": "dautu"
-          }
+            "layers": [
+              {
+                "id": "infra-invest-fill",
+                "n": 226,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
         },
         {
           "engine": "maplibre",
           "axis": "hatang-toggle",
-          "file": "maplibre-c-after-toggle.png",
-          "toggled": {
-            "ok": true,
-            "via": "btnAxisAll",
-            "beforeFeats": 409,
-            "afterFeats": 0
-          },
-          "beforeProbe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 409,
-            "planFeats": 409,
-            "qhpk": true,
-            "qhc": false,
-            "level": "qhpk",
-            "active": "hatang"
-          },
-          "afterProbe": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 0,
-            "planFeats": 0,
-            "qhpk": false,
-            "qhc": false,
-            "level": "qhpk",
-            "active": "hatang"
-          }
+          "beforeFeats": 42145,
+          "afterFeats": 0,
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ]
         },
         {
           "engine": "maplibre",
           "axis": "b-levels",
           "qhc25": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 0,
-            "planFeats": 0,
-            "qhpk": false,
-            "qhc": false,
-            "level": "qhc25",
-            "active": "quyhoach"
+            "active": "quyhoach",
+            "textLen": 219,
+            "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển ",
+            "counted": {
+              "n": 1,
+              "layers": [
+                "axis-qhc25-raster"
+              ],
+              "raster": true,
+              "via": "raster-gisHue"
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": true
+                }
+              ],
+              "gaps": []
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhc25"
           },
           "qhpk": {
-            "ok": true,
-            "satVis": "visible",
-            "planOn": false,
-            "compareOn": false,
-            "covered": false,
-            "feats": 409,
-            "planFeats": 409,
-            "qhpk": true,
-            "qhc": false,
-            "level": "qhpk",
-            "active": "quyhoach"
+            "active": "quyhoach",
+            "textLen": 2408,
+            "head": "QH phân khu 1/2.000: 78 đồ án QHPK TT Văn hóa Tây Nam QHCT (1/2000) Đàn Nam Giao QHCT (1/2000) Đô th",
+            "counted": {
+              "n": 29501,
+              "layers": [
+                "plan-qhpk_2000-solid",
+                "plan-qhpk_2000-white",
+                "plan-qhpk_2000-line",
+                "plan-qhpk_2000-highlight"
+              ]
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": true
+                }
+              ],
+              "gaps": []
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhpk"
+          },
+          "qhc10": {
+            "active": "quyhoach",
+            "textLen": 33,
+            "head": "QHC đô thị TTHuế 2045 (Trung tâm)",
+            "counted": {
+              "n": 30228,
+              "layers": [
+                "plan-qhc_10000-solid",
+                "plan-qhc_10000-white",
+                "plan-qhc_10000-line",
+                "plan-qhc_10000-highlight"
+              ]
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": true
+                }
+              ],
+              "gaps": []
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhc10"
+          },
+          "qhct": {
+            "active": "quyhoach",
+            "textLen": 0,
+            "head": "",
+            "counted": {
+              "n": 2691,
+              "layers": [
+                "plan-qhct_500-solid",
+                "plan-qhct_500-white",
+                "plan-qhct_500-line",
+                "plan-qhct_500-highlight"
+              ]
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": true
+                }
+              ],
+              "gaps": []
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhct"
           }
         }
       ],
-      "paintMs": 1030
+      "paintMs": 651,
+      "frame": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 11,
+        "maplibreZ": 10
+      }
     },
     "leaflet": {
       "results": [
@@ -206,64 +465,60 @@
           "engine": "leaflet",
           "axis": "hanhchinh",
           "file": "leaflet-a-hanh-chinh.png",
-          "active": "hanhchinh",
-          "textLen": 680,
-          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô ",
-          "probe": null
+          "active": "quyhoach",
+          "head": "\n            \n              \n            Quy hoạchĐến 2030Sau 2030Đô thịDân sốkm"
         },
         {
           "engine": "leaflet",
           "axis": "quyhoach",
           "file": "leaflet-b-quy-hoach.png",
           "active": "quyhoach",
-          "textLen": 219,
-          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển ",
-          "probe": null
+          "head": "1. QHPK QHCT (1/2000) Đàn Nam Giao\n2. QHPK QHCT (1/2000) đồi Vọng Cảnh (2015)\n3."
         },
         {
           "engine": "leaflet",
           "axis": "hatang",
           "file": "leaflet-c-htkt.png",
-          "active": "hatang",
-          "textLen": 3303,
-          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 ",
-          "probe": null
+          "active": "quyhoach",
+          "head": "\n            \n            Dữ liệu hiện trạngMạng lưới đườngĐường sắt hiện trạngĐ"
         },
         {
           "engine": "leaflet",
           "axis": "xahoi",
           "file": "leaflet-d-htxh.png",
-          "active": "xahoi",
-          "textLen": 239750,
-          "head": "Đang hiện 0/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
-          "probe": null
+          "active": "quyhoach",
+          "head": "\n            \n              Phạm vi: Toàn thành phố\n              \n             "
         },
         {
           "engine": "leaflet",
           "axis": "kientruc",
           "file": "leaflet-e-kien-truc.png",
-          "active": "kientruc",
-          "textLen": 880,
-          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
-          "probe": null
+          "active": "quyhoach",
+          "head": "\n            \n          "
         },
         {
           "engine": "leaflet",
           "axis": "dautu",
           "file": "leaflet-f-dau-tu.png",
-          "active": "dautu",
-          "textLen": 19,
-          "head": "Đang tải danh sách.",
-          "probe": null
+          "active": "quyhoach",
+          "head": "\n            \n              \n              \n              \n              \n      "
         },
         {
           "engine": "leaflet",
           "axis": "b-levels",
           "qhc25": null,
-          "qhpk": null
+          "qhpk": null,
+          "qhc10": null,
+          "qhct": null
         }
       ],
-      "paintMs": null
+      "paintMs": null,
+      "frame": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 11,
+        "maplibreZ": 10
+      }
     }
   }
 }

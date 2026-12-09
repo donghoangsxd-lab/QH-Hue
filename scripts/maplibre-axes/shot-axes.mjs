@@ -29,7 +29,8 @@ const FRAME = { lat: 16.4637, lng: 107.5905, leafletZ: 11, maplibreZ: 10 };
 
 const AXES = [
   { id: 'hanhchinh', file: 'a-hanh-chinh' },
-  { id: 'quyhoach', file: 'b-quy-hoach', level: 'qhpk' },
+  // QHPK cần zoom ≥12 (ML) mới đủ tile trong viewport trung tâm.
+  { id: 'quyhoach', file: 'b-quy-hoach', level: 'qhpk', leafletZ: 13, maplibreZ: 12 },
   { id: 'hatang', file: 'c-htkt' },
   { id: 'xahoi', file: 'd-htxh' },
   { id: 'kientruc', file: 'e-kien-truc' },
@@ -50,8 +51,10 @@ async function closeIntro(page) {
   });
 }
 
-async function setFrame(page, engine) {
-  const z = engine === 'maplibre' ? FRAME.maplibreZ : FRAME.leafletZ;
+async function setFrame(page, engine, zoomOverride = null) {
+  const z = zoomOverride != null
+    ? zoomOverride
+    : (engine === 'maplibre' ? FRAME.maplibreZ : FRAME.leafletZ);
   await page.evaluate(({ lat, lng, z, engine }) => {
     if (engine === 'maplibre') {
       const map = window.__maplibreProto?.map;
@@ -81,17 +84,20 @@ async function waitIdle(page, engine, ms = 8000) {
 }
 
 async function openAxis(page, axis) {
-  const dock = page.locator(`#axisDock [data-axis-dock="${axis}"]`);
-  if (await dock.count()) await dock.first().click({ force: true }).catch(() => {});
-  await page.waitForTimeout(200);
-  const on = await page.evaluate(
-    (want) => document.getElementById('layerMain')?.dataset?.active === want,
-    axis
-  );
-  if (!on) {
-    await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
-    await page.waitForTimeout(100);
-    await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${axis}"]`).click({ force: true }).catch(() => {});
+  for (let i = 0; i < 3; i++) {
+    const on = await page.evaluate(
+      (want) => document.getElementById('layerMain')?.dataset?.active === want,
+      axis
+    );
+    if (on) return;
+    // Droplist mag (desktop) — #axisDock thường ẩn. Click DOM trực tiếp ổn định hơn locator.
+    await page.evaluate((want) => {
+      document.querySelector('#layerMagTrack .is-current')?.click();
+      const menu = document.getElementById('layerMagMenu');
+      if (menu) menu.hidden = false;
+      document.querySelector(`#layerMagMenu [data-mag-go="${want}"]`)?.click();
+    }, axis);
+    await page.waitForTimeout(300);
   }
 }
 
@@ -134,9 +140,13 @@ async function probe(page, axis) {
 
 async function shotEngine(browser, engine) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, userAgent: UA });
+  await page.addInitScript(() => {
+    try { navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())); } catch { /* */ }
+  });
+  const bust = Date.now();
   const url = engine === 'maplibre'
-    ? `${BASE}/?engine=maplibre&intro=0`
-    : `${BASE}/?intro=0`;
+    ? `${BASE}/?engine=maplibre&intro=0&_=${bust}`
+    : `${BASE}/?intro=0&_=${bust}`;
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
   if (engine === 'maplibre') {
     await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 180000 });
@@ -154,8 +164,13 @@ async function shotEngine(browser, engine) {
     if (engine === 'maplibre') {
       if (ax.level) await page.locator('#qhLevelSelect').selectOption(ax.level).catch(() => {});
       await syncAxis(page, ax.id, ax.level);
+    } else if (ax.level) {
+      await page.locator('#qhLevelSelect').selectOption(ax.level).catch(() => {});
     }
-    await setFrame(page, engine);
+    const zShot = engine === 'maplibre'
+      ? (ax.maplibreZ ?? FRAME.maplibreZ)
+      : (ax.leafletZ ?? FRAME.leafletZ);
+    await setFrame(page, engine, zShot);
     await waitIdle(page, engine, 8000);
     const meta = engine === 'maplibre' ? await probe(page, ax.id) : {
       active: await page.evaluate((a) => document.getElementById('layerMain')?.dataset?.active, ax.id),
@@ -192,30 +207,35 @@ async function shotEngine(browser, engine) {
     });
   }
 
-  // B: qhc25 (raster) vs qhpk (PMTiles)
+  // B: qhc25 (raster) / qhpk / qhc10 / qhct — cùng tâm; qhct cần zoom cao hơn (tile 1/500).
   await openAxis(page, 'quyhoach');
-  if (engine === 'maplibre') {
-    await page.locator('#qhLevelSelect').selectOption('qhc25').catch(() => {});
-    await syncAxis(page, 'quyhoach', 'qhc25');
-  } else {
-    await page.locator('#qhLevelSelect').selectOption('qhc25').catch(() => {});
+  const levelShots = [
+    { level: 'qhc25', file: 'b-qhc25', leafletZ: FRAME.leafletZ, maplibreZ: FRAME.maplibreZ },
+    { level: 'qhpk', file: 'b-qhpk', leafletZ: 13, maplibreZ: 12 },
+    { level: 'qhc10', file: 'b-qhc10', leafletZ: FRAME.leafletZ, maplibreZ: FRAME.maplibreZ },
+    { level: 'qhct', file: 'b-qhct', leafletZ: 15, maplibreZ: 14 }
+  ];
+  const levelMeta = {};
+  for (const row of levelShots) {
+    await page.locator('#qhLevelSelect').selectOption(row.level).catch(() => {});
+    if (engine === 'maplibre') await syncAxis(page, 'quyhoach', row.level);
+    await page.evaluate(({ lat, lng, z, engine: eng }) => {
+      if (eng === 'maplibre') {
+        try { window.__maplibreProto?.map?.jumpTo?.({ center: [lng, lat], zoom: z }); } catch { /* */ }
+        return;
+      }
+      try { (window.__qhParityMap || window.map)?.setView?.([lat, lng], z, { animate: false }); } catch { /* */ }
+    }, {
+      lat: FRAME.lat,
+      lng: FRAME.lng,
+      z: engine === 'maplibre' ? row.maplibreZ : row.leafletZ,
+      engine
+    });
+    await waitIdle(page, engine, 10000);
+    levelMeta[row.level] = engine === 'maplibre' ? await probe(page, 'quyhoach') : null;
+    await page.screenshot({ path: path.join(OUT, `${engine}-${row.file}.png`), fullPage: false });
   }
-  await setFrame(page, engine);
-  await waitIdle(page, engine, 8000);
-  const p25 = engine === 'maplibre' ? await probe(page, 'quyhoach') : null;
-  await page.screenshot({ path: path.join(OUT, `${engine}-b-qhc25.png`), fullPage: false });
-
-  if (engine === 'maplibre') {
-    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
-    await syncAxis(page, 'quyhoach', 'qhpk');
-  } else {
-    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
-  }
-  await setFrame(page, engine);
-  await waitIdle(page, engine, 10000);
-  const ppk = engine === 'maplibre' ? await probe(page, 'quyhoach') : null;
-  await page.screenshot({ path: path.join(OUT, `${engine}-b-qhpk.png`), fullPage: false });
-  results.push({ engine, axis: 'b-levels', qhc25: p25, qhpk: ppk });
+  results.push({ engine, axis: 'b-levels', ...levelMeta });
 
   const paintMs = engine === 'maplibre'
     ? await page.evaluate(() => window.__maplibreMetrics?.afterLoad?.ms ?? null)

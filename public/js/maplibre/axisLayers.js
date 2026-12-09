@@ -6,13 +6,18 @@
 import { setOverlayData } from './overlay.js';
 import { LAYER as INFRA_LAYER, CN_LAYER_KEYS } from './infra/constants.js';
 import { state } from '../state.js';
+import { getLevel, setLevel } from '../mapLevel.js';
+
+/** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
+let lastSyncedLevel = null;
 
 const WARD_URL = 'data/ward-boundary.json';
 const ARCH_URL = 'data/kien-truc/cong-trinh.json';
 /** Ranh dự án đầu tư (KML→GeoJSON) — sheet không có lat/lng. */
 const INVEST_BOUND = 'data/invest-boundary.geojson';
 const QHC_RASTER_CAT = 'data/qhc-raster/catalog.json';
-const GIS_HOST = 'https://gissonganh.hue.gov.vn';
+/** Proxy Worker (ACAO *) — gisHue gốc không CORS nên MapLibre không ăn được tile trực tiếp. */
+const GIS_PROXY = '/gis-hue';
 
 const SRC = {
   arch: 'axis-arch-points'
@@ -26,7 +31,7 @@ const LYR = {
 export const AXIS_DATA_GAPS = {
   qhc25_pmtiles: {
     layer: 'qhc25 / QHC 1/25.000 PMTiles',
-    note: 'Không có file PMTiles QHC 1/25.000 trên GCS. Leaflet dùng raster gisHue (public/data/qhc-raster/catalog.json, mapid 21817). MapLibre STEP 11 gắn raster XYZ cùng catalog. PMTiles vector chỉ có: qhc_10000, qhpk_2000, qhct_500, ranh_do_an.'
+    note: 'Không có file PMTiles QHC 1/25.000 trên GCS. Leaflet: raster gisHue trực tiếp (catalog qhc-raster, mapid 21817). MapLibre: cùng catalog qua proxy Worker /gis-hue/* (gisHue không ACAO). PMTiles vector có: qhc_10000, qhpk_2000, qhct_500, ranh_do_an.'
   }
 };
 
@@ -107,8 +112,13 @@ export async function ensureQhc25Raster(on) {
   if (!entry?.path) {
     return { ok: false, gap: 'qhc25_pmtiles', layer: 'qhc25-raster' };
   }
-  const path = String(entry.path).replace(/\$\{z\}/g, '{z}').replace(/\$\{x\}/g, '{x}').replace(/\$\{y\}/g, '{y}');
-  const tiles = [`${GIS_HOST}${path}`];
+  const path = String(entry.path)
+    .replace(/^\//, '')
+    .replace(/\$\{z\}/g, '{z}')
+    .replace(/\$\{x\}/g, '{x}')
+    .replace(/\$\{y\}/g, '{y}');
+  // Cùng origin Worker `/gis-hue/*` (ACAO *) — gisHue gốc hay thiếu/CORS lỗi với WebGL.
+  const tiles = [`${GIS_PROXY}/${path}`];
   const sid = 'axis-qhc25-raster-src';
   if (!map.getSource(sid)) {
     map.addSource(sid, {
@@ -117,8 +127,10 @@ export async function ensureQhc25Raster(on) {
       tileSize: 256,
       minzoom: entry.zMin || 9,
       maxzoom: entry.zMax || 17,
-      attribution: 'gisHue QHC 1/25.000'
+      attribution: 'gisHue QHC 1/25.000 (proxy)'
     });
+  } else {
+    // Source đã có — đảm bảo hiện (đổi URL cần reload trang nếu catalog đổi).
   }
   if (!map.getLayer(LYR.qhc25)) {
     const before = map.getLayer('slot-planning') ? 'slot-planning' : undefined;
@@ -295,7 +307,12 @@ function waitIdle(ms) {
  */
 export async function syncAxisLayers(axis, opts = {}) {
   const map = mapGl();
-  const level = opts.level || document.getElementById('qhLevelSelect')?.value || 'qhpk';
+  const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhpk';
+  lastSyncedLevel = level;
+  // Giữ droplist khớp cấp đang sync (tránh countAxisFeatures đọc qhc25 khi đang vẽ qhpk).
+  if (opts.level && getLevel() !== opts.level) {
+    try { setLevel(opts.level, { keepView: true, fromHold: true }); } catch { /* */ }
+  }
   const report = { axis, level, layers: [], gaps: [] };
 
   // Mặc định tắt hết lớp trục trước khi bật đúng nhóm.
@@ -474,7 +491,7 @@ export function countAxisFeatures(axis) {
     return { n: countRendered(layers), layers };
   }
   if (axis === 'quyhoach') {
-    const level = document.getElementById('qhLevelSelect')?.value;
+    const level = lastSyncedLevel || getLevel() || document.getElementById('qhLevelSelect')?.value;
     if (level === 'qhc25') {
       const vis = map.getLayer(LYR.qhc25)
         ? map.getLayoutProperty(LYR.qhc25, 'visibility')
