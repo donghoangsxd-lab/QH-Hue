@@ -236,16 +236,21 @@ export async function wireMapLibreModules(ctx) {
   window.__maplibreLots = window.__maplibreLots || { api: lotsApi, version: 6 };
   wired.lots = true;
 
-  // Infra: GeoJSON analysis layers (nhẹ); PMTiles chuyên ngành không probe lúc boot.
+  // Infra: GeoJSON analysis + PMTiles CN trên /gcs/maplibre/* (không probe HEAD — Worker Range OK).
   const { initInfra } = await import('./infra/index.js');
   const infraApi = initInfra(map, {
     manifest,
     beforeId,
+    dataBase: '/gcs/',
     probePmtiles: false,
     exposeGlobal: true
   });
   window.__maplibreInfra = infraApi;
   wired.infra = true;
+  // Chờ mount CN xong để panel C bật được lớp.
+  try { await infraApi.ready; } catch (err) {
+    console.warn('[maplibre-wire] infra CN mount', err);
+  }
 
   const ensureLots = async () => lotsApi;
   const ensureInfra = async () => infraApi;

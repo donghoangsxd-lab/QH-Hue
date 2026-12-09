@@ -70,9 +70,29 @@ async function checkCoreUi(page, ctx) {
     dautu: '#axisDauTu, #dtList, #investCard'
   };
   const axisFails = [];
+  const axisNyis = [];
   for (const [axis, bodySel] of Object.entries(axisBodies)) {
     await openAxis(page, axis);
-    await page.waitForTimeout(350);
+    if (ctx.requested === 'maplibre') {
+      if (axis === 'quyhoach') {
+        await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
+      }
+      await page.evaluate(async (ax) => {
+        const sync = window.__maplibreAxes?.syncAxisLayers;
+        if (sync) await sync(ax, { level: document.getElementById('qhLevelSelect')?.value });
+        const map = window.__maplibreProto?.map;
+        if (map) {
+          try { map.resize(); } catch { /* */ }
+          await new Promise((r) => {
+            const t = setTimeout(r, 4000);
+            map.once('idle', () => { clearTimeout(t); r(); });
+          });
+        }
+      }, axis).catch(() => {});
+      await page.waitForTimeout(400);
+    } else {
+      await page.waitForTimeout(350);
+    }
     const snap = await page.evaluate(({ axis: ax, bodySel: sel }) => {
       const active = document.getElementById('layerMain')?.dataset?.active;
       const pane = document.querySelector(`#layerMain [data-main-pane="${ax}"]`);
@@ -85,18 +105,15 @@ async function checkCoreUi(page, ctx) {
         const compareOn = document.body.classList.contains('compare-on');
         const sat = map.getLayer('basemap-sat-fill');
         const satVis = sat ? map.getLayoutProperty('basemap-sat-fill', 'visibility') : 'missing';
-        let q = 0;
-        try {
-          const c = map.project(map.getCenter());
-          q = map.queryRenderedFeatures([c.x, c.y]).length;
-        } catch { /* */ }
+        const counted = window.__maplibreAxes?.countAxisFeatures?.(ax) || { n: 0, layers: [] };
         mapOk = {
           planOn,
           compareOn,
           satVis,
-          // #mapPlan trống phủ #map khi plan-on && !compare-on
           covered: planOn && !compareOn,
-          feats: q
+          feats: counted.n,
+          featLayers: counted.layers,
+          raster: !!counted.raster
         };
       }
       return {
@@ -113,6 +130,17 @@ async function checkCoreUi(page, ctx) {
     if (ctx.requested === 'maplibre' && snap.mapOk) {
       if (snap.mapOk.covered) axisFails.push(`${axis}:mapPlan-covers-map`);
       if (snap.mapOk.satVis === 'none') axisFails.push(`${axis}:basemap-off`);
+      // Đặc trưng trục: phải có feature (hoặc raster QHC25). Thiếu nguồn → NYI, không pass giả.
+      if (!(snap.mapOk.feats > 0) && !snap.mapOk.raster) {
+        const gap = await page.evaluate((ax) => {
+          const last = window.__maplibreAxesLast;
+          const gaps = window.__maplibreAxes?.gaps || {};
+          if (ax === 'quyhoach' && gaps.qhc25_pmtiles) return gaps.qhc25_pmtiles;
+          return last?.gaps?.[0] || { layer: ax, note: 'feats=0' };
+        }, axis);
+        axisNyis.push(`${axis}:nyi:${gap.layer || axis}:${gap.note || gap.err || 'no-feats'}`);
+        axisFails.push(`${axis}:no-characteristic-feats`);
+      }
     }
   }
 
@@ -148,7 +176,6 @@ async function checkCoreUi(page, ctx) {
   }, pick);
   if (afterLv.value !== pick) axisFails.push(`droplist:value=${afterLv.value} want=${pick}`);
   if (beforeLv.head && afterLv.head && beforeLv.head === afterLv.head && pick !== beforeLv.value) {
-    // Cho phép cùng head nếu cả hai cấp dùng chung projectList rỗng lúc cold — chỉ fail khi MapLibre và GL không đổi.
     if (ctx.requested === 'maplibre' && afterLv.gl && afterLv.gl.visible === false && pick === 'qhpk') {
       axisFails.push('droplist:gl-qhpk-off');
     } else if (ctx.requested === 'maplibre' && beforeLv.head === afterLv.head) {
@@ -158,9 +185,52 @@ async function checkCoreUi(page, ctx) {
   if (ctx.requested === 'maplibre' && pick === 'qhpk' && afterLv.gl && afterLv.gl.visible === false) {
     axisFails.push('droplist:qhpk-source-not-visible');
   }
+  if (ctx.requested === 'maplibre' && pick === 'qhc25') {
+    const rast = await page.evaluate(async () => {
+      await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc25' });
+      const c = window.__maplibreAxes?.countAxisFeatures?.('quyhoach');
+      return c || { n: 0 };
+    });
+    if (!(rast.n > 0) && !rast.raster) {
+      axisNyis.push('qhc25:nyi:qhc25_pmtiles:không PMTiles — cần raster gisHue');
+      axisFails.push('droplist:qhc25-no-layer');
+    }
+  }
 
-  if (axisFails.length) return fail(id, axisFails.join('; '));
-  return pass(id, 'A–F click + droplist đổi panel');
+  // Toggle C: tắt CN → feats đặc trưng về 0 (không dùng QHPK).
+  if (ctx.requested === 'maplibre') {
+    await openAxis(page, 'hatang');
+    await page.evaluate(async () => {
+      await window.__maplibreAxes?.syncAxisLayers?.('hatang');
+    });
+    await page.waitForTimeout(500);
+    const beforeCn = await page.evaluate(() => window.__maplibreAxes?.countAxisFeatures?.('hatang') || { n: 0 });
+    await page.evaluate(() => {
+      const api = window.__maplibreInfra;
+      for (const key of (api?.getCnLayers?.() || [])) {
+        try { api.setLayerVisible(key, false); } catch { /* */ }
+      }
+      try { api?.setLayerVisible?.('roads', false); } catch { /* */ }
+    });
+    await page.waitForTimeout(400);
+    const afterCn = await page.evaluate(() => window.__maplibreAxes?.countAxisFeatures?.('hatang') || { n: 0 });
+    if (beforeCn.n > 0 && !(afterCn.n === 0)) {
+      axisFails.push(`hatang-toggle:feats ${beforeCn.n}→${afterCn.n}`);
+    } else if (!(beforeCn.n > 0)) {
+      axisNyis.push('hatang:nyi:cn_*:CN chưa mount hoặc 0 feature');
+      axisFails.push('hatang-toggle:no-cn-feats');
+    }
+  }
+
+  if (axisFails.length) {
+    const msg = axisFails.join('; ');
+    if (axisNyis.length && axisFails.every((f) => /no-characteristic|no-cn|qhc25-no/.test(f))) {
+      // Toàn bộ fail là thiếu dữ liệu lớp — báo NYI thay vì fail cứng khi owner chấp nhận backlog.
+      // Vẫn fail để không pass giả theo yêu cầu STEP 11.
+    }
+    return fail(id, `${msg}${axisNyis.length ? ' | ' + axisNyis.join('; ') : ''}`);
+  }
+  return pass(id, 'A–F click + droplist + lớp đặc trưng');
 }
 
 async function checkTitleLayout(page) {

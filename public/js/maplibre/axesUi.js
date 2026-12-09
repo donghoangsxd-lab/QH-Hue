@@ -15,6 +15,12 @@ import { applyQhClassification } from '../qhClass.js';
 import { refreshGeneralPlanPanel } from '../generalPlanUi.js';
 import { LAYER as INFRA_LAYER } from './infra/constants.js';
 import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
+import {
+  syncAxisLayers,
+  countAxisFeatures,
+  AXIS_DATA_GAPS,
+  ensureQhc25Raster
+} from './axisLayers.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -143,7 +149,9 @@ function applyLevelToGl(level) {
   for (const row of mergedSourceLevels()) {
     info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
   }
-  info.setPlanVisible?.('ranh_do_an', true);
+  // qhc25 không có PMTiles — ranh có thể tắt; raster gắn trong syncAxisLayers.
+  info.setPlanVisible?.('ranh_do_an', want != null);
+  ensureQhc25Raster(level === 'qhc25').catch(() => {});
 }
 
 function applySectorCn(sector, on) {
@@ -342,6 +350,12 @@ function wireLevelToGl() {
     const level = e.detail?.level || getLevel();
     applyLevelToGl(level);
     paintMergedSchemeList(level);
+    const axis = browseState()?.axis
+      || document.getElementById('layerMain')?.dataset?.active
+      || 'quyhoach';
+    if (axis === 'quyhoach') {
+      syncAxisLayers('quyhoach', { level }).catch(() => {});
+    }
   });
 }
 
@@ -383,8 +397,15 @@ export async function bootAxesUi(bootCtx) {
     console.warn('[maplibre-axes] gpList', err);
   }
   document.addEventListener('qh:axis-shown', (e) => {
-    if (e.detail?.id !== 'hanhchinh') return;
-    try { refreshGeneralPlanPanel(); } catch { /* */ }
+    const id = e.detail?.id;
+    if (id === 'hanhchinh') {
+      try { refreshGeneralPlanPanel(); } catch { /* */ }
+    }
+    if (id) {
+      syncAxisLayers(id, { level: getLevel() }).then((rep) => {
+        window.__maplibreAxesLast = rep;
+      }).catch((err) => console.warn('[maplibre-axes] sync', err));
+    }
   });
 
   wireLevelToGl();
@@ -393,16 +414,27 @@ export async function bootAxesUi(bootCtx) {
   wireInvestLayers();
   wireCnLayerChecks();
 
-  applyLevelToGl(getLevel() || DEFAULT_LEVEL);
-  paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
-
   // Tránh #mapPlan trống phủ #map khi setViewMode('QH') từ chuyenNganh (Leaflet dual-map).
   if (!document.body.classList.contains('compare-on')) {
     document.body.classList.remove('plan-on');
   }
 
   // Infra điểm lazy — không chặn boot; panel D cập nhật khi xong.
-  loadInfraForGl().catch(() => {});
+  loadInfraForGl().then(() => {
+    const ax = browseState()?.axis || document.getElementById('layerMain')?.dataset?.active;
+    if (ax === 'xahoi' || ax === 'dautu') {
+      syncAxisLayers(ax, { level: getLevel() }).catch(() => {});
+    }
+  }).catch(() => {});
+
+  // Đồng bộ lớp theo trục đang mở (sau initChuyenNganh thường là quyhoach).
+  const axis0 = browseState()?.axis
+    || document.getElementById('layerMain')?.dataset?.active
+    || 'quyhoach';
+  await syncAxisLayers(axis0, { level: getLevel() || DEFAULT_LEVEL }).catch((err) => {
+    console.warn('[maplibre-axes] sync0', err);
+  });
+  paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
 
   document.body.classList.remove('right-collapsed');
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
@@ -415,9 +447,12 @@ export async function bootAxesUi(bootCtx) {
     applyLevelToGl,
     applyHtPointFilter,
     syncLayerCount,
+    syncAxisLayers,
+    countAxisFeatures,
+    gaps: AXIS_DATA_GAPS,
     version: 11
   };
   return { ok: true };
 }
 
-export { LEVEL_TO_SOURCE, CHK_TO_TYPES, applyLevelToGl, applyHtPointFilter };
+export { LEVEL_TO_SOURCE, CHK_TO_TYPES, applyLevelToGl, applyHtPointFilter, syncAxisLayers, countAxisFeatures };
