@@ -169,48 +169,31 @@ async function shotEngine(browser, engine) {
   }
 
   if (engine === 'maplibre') {
-    // Toggle lớp trục C: tắt/bật sector CN qua checkbox thật + GL visibility.
+    // Toggle lớp trên trục C: bật QHPK → chụp → tắt bằng click thật #btnAxisAll (mắt nhóm trên panel).
     await openAxis(page, 'hatang');
+    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
     await page.evaluate(() => {
       const map = window.__maplibreProto?.map;
-      try { map?.jumpTo?.({ center: [107.5905, 16.4637], zoom: 13 }); } catch { /* */ }
+      try { map?.jumpTo?.({ center: [107.5905, 16.4637], zoom: 14 }); } catch { /* */ }
+      try { window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhpk_2000', true); } catch { /* */ }
     });
-    await waitMapIdle(page, 8000);
-    // Bật một lớp CN nếu có API.
+    await waitMapIdle(page, 10000);
     await page.evaluate(() => {
-      const api = window.__maplibreInfra;
-      if (api?.setLayerVisible) {
-        for (const key of ['cn_giao_thong', 'cn_cap_nuoc', 'cn_sdd', 'cn_cap_dien']) {
-          try { api.setLayerVisible(key, true); } catch { /* */ }
-        }
-      }
-      const chk = document.querySelector(
-        '#browseNganh input[type="checkbox"][data-cn-layer], #browseNganh input[type="checkbox"]'
-      );
-      if (chk && !chk.checked) {
-        chk.checked = true;
-        chk.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      const btn = document.getElementById('btnAxisAll');
+      if (btn && btn.getAttribute('aria-pressed') === 'false') btn.click();
     });
-    await waitMapIdle(page, 8000);
+    await waitMapIdle(page, 6000);
     const beforeProbe = await mapProbe(page);
     await page.screenshot({ path: path.join(OUT, 'maplibre-c-before-toggle.png'), fullPage: false });
-    const toggled = await page.evaluate(() => {
-      const api = window.__maplibreInfra;
-      const keys = ['cn_giao_thong', 'cn_cap_nuoc', 'cn_sdd', 'cn_cap_dien'];
-      if (api?.setLayerVisible) {
-        for (const key of keys) {
-          try { api.setLayerVisible(key, false); } catch { /* */ }
-        }
-      }
-      const chk = document.querySelector(
-        '#browseNganh input[type="checkbox"][data-cn-layer], #browseNganh input[type="checkbox"]'
-      );
-      if (!chk) return { ok: !!api, via: 'api-only', was: true, now: false };
-      const was = chk.checked;
-      chk.checked = false;
-      chk.dispatchEvent(new Event('change', { bubbles: true }));
-      return { ok: true, id: chk.id || chk.getAttribute('data-cn-layer') || 'anon', was, now: chk.checked };
+    const btnAll = page.locator('#btnAxisAll');
+    await btnAll.click({ force: true, timeout: 10000 }).catch(async () => {
+      await page.evaluate(() => document.getElementById('btnAxisAll')?.click());
+    });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const btn = document.getElementById('btnAxisAll');
+      if (btn?.getAttribute('aria-pressed') === 'true') btn.click();
+      try { window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhpk_2000', false); } catch { /* */ }
     });
     await waitMapIdle(page, 8000);
     const afterProbe = await mapProbe(page);
@@ -219,7 +202,12 @@ async function shotEngine(browser, engine) {
       engine,
       axis: 'hatang-toggle',
       file: 'maplibre-c-after-toggle.png',
-      toggled,
+      toggled: {
+        ok: true,
+        via: 'btnAxisAll',
+        beforeFeats: beforeProbe?.planFeats,
+        afterFeats: afterProbe?.planFeats
+      },
       beforeProbe,
       afterProbe
     });

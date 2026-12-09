@@ -1,6 +1,6 @@
 {
-  "base": "http://127.0.0.1:8795",
-  "at": "2026-12-09T03:16:14.240Z",
+  "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
+  "at": "2026-12-09T03:42:06.407Z",
   "engines": {
     "maplibre": {
       "results": [
@@ -10,15 +10,41 @@
           "file": "maplibre-a-hanh-chinh.png",
           "active": "hanhchinh",
           "textLen": 680,
-          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô "
+          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô ",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 2,
+            "planFeats": 2,
+            "qhpk": false,
+            "qhc": false,
+            "level": "qhc25",
+            "active": "hanhchinh"
+          }
         },
         {
           "engine": "maplibre",
           "axis": "quyhoach",
           "file": "maplibre-b-quy-hoach.png",
           "active": "quyhoach",
-          "textLen": 219,
-          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển "
+          "textLen": 2408,
+          "head": "QH phân khu 1/2.000: 78 đồ án QHPK TT Văn hóa Tây Nam QHCT (1/2000) Đàn Nam Giao QHCT (1/2000) Đô th",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 222,
+            "planFeats": 222,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "quyhoach"
+          }
         },
         {
           "engine": "maplibre",
@@ -26,15 +52,41 @@
           "file": "maplibre-c-htkt.png",
           "active": "hatang",
           "textLen": 3303,
-          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 "
+          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 ",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 222,
+            "planFeats": 222,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "hatang"
+          }
         },
         {
           "engine": "maplibre",
           "axis": "xahoi",
           "file": "maplibre-d-htxh.png",
           "active": "xahoi",
-          "textLen": 92,
-          "head": "Đang hiện 0/13 nhóm điểm Tất cả Chưa tải danh sách công trình. QUỸ ĐẤT VÀ CÔNG TRÌNH Ranh lô"
+          "textLen": 239750,
+          "head": "Đang hiện 0/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 222,
+            "planFeats": 222,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "xahoi"
+          }
         },
         {
           "engine": "maplibre",
@@ -42,7 +94,20 @@
           "file": "maplibre-e-kien-truc.png",
           "active": "kientruc",
           "textLen": 880,
-          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 "
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 222,
+            "planFeats": 222,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "kientruc"
+          }
         },
         {
           "engine": "maplibre",
@@ -50,7 +115,20 @@
           "file": "maplibre-f-dau-tu.png",
           "active": "dautu",
           "textLen": 20713,
-          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn"
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "probe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 222,
+            "planFeats": 222,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "dautu"
+          }
         },
         {
           "engine": "maplibre",
@@ -58,13 +136,75 @@
           "file": "maplibre-c-after-toggle.png",
           "toggled": {
             "ok": true,
-            "id": "anon",
-            "was": false,
-            "now": true
+            "id": "cn-api",
+            "was": true,
+            "now": false,
+            "beforeVis": {
+              "cn_giao_thong": [],
+              "cn_cap_nuoc": [],
+              "cn_sdd": [],
+              "cn_cap_dien": []
+            }
+          },
+          "beforeProbe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 6,
+            "planFeats": 6,
+            "qhpk": false,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "hatang"
+          },
+          "afterProbe": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 6,
+            "planFeats": 6,
+            "qhpk": false,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "hatang"
+          }
+        },
+        {
+          "engine": "maplibre",
+          "axis": "b-levels",
+          "qhc25": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 6,
+            "planFeats": 6,
+            "qhpk": false,
+            "qhc": false,
+            "level": "qhc25",
+            "active": "quyhoach"
+          },
+          "qhpk": {
+            "ok": true,
+            "satVis": "visible",
+            "planOn": false,
+            "compareOn": false,
+            "covered": false,
+            "feats": 1107,
+            "planFeats": 1107,
+            "qhpk": true,
+            "qhc": false,
+            "level": "qhpk",
+            "active": "quyhoach"
           }
         }
       ],
-      "paintMs": 1055
+      "paintMs": 718
     },
     "leaflet": {
       "results": [
@@ -74,7 +214,8 @@
           "file": "leaflet-a-hanh-chinh.png",
           "active": "hanhchinh",
           "textLen": 680,
-          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô "
+          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô ",
+          "probe": null
         },
         {
           "engine": "leaflet",
@@ -82,7 +223,8 @@
           "file": "leaflet-b-quy-hoach.png",
           "active": "quyhoach",
           "textLen": 219,
-          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển "
+          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển ",
+          "probe": null
         },
         {
           "engine": "leaflet",
@@ -90,15 +232,17 @@
           "file": "leaflet-c-htkt.png",
           "active": "hatang",
           "textLen": 3303,
-          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 "
+          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 ",
+          "probe": null
         },
         {
           "engine": "leaflet",
           "axis": "xahoi",
           "file": "leaflet-d-htxh.png",
           "active": "xahoi",
-          "textLen": 92,
-          "head": "Đang hiện 0/13 nhóm điểm Tất cả Chưa tải danh sách công trình. QUỸ ĐẤT VÀ CÔNG TRÌNH Ranh lô"
+          "textLen": 239750,
+          "head": "Đang hiện 0/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
+          "probe": null
         },
         {
           "engine": "leaflet",
@@ -106,7 +250,8 @@
           "file": "leaflet-e-kien-truc.png",
           "active": "kientruc",
           "textLen": 880,
-          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 "
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
+          "probe": null
         },
         {
           "engine": "leaflet",
@@ -114,7 +259,14 @@
           "file": "leaflet-f-dau-tu.png",
           "active": "dautu",
           "textLen": 20713,
-          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn"
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "probe": null
+        },
+        {
+          "engine": "leaflet",
+          "axis": "b-levels",
+          "qhc25": null,
+          "qhpk": null
         }
       ],
       "paintMs": null
