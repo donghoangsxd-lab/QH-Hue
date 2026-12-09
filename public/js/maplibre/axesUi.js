@@ -19,7 +19,8 @@ import {
   syncAxisLayers,
   countAxisFeatures,
   AXIS_DATA_GAPS,
-  ensureQhc25Raster
+  ensureQhc25Raster,
+  ensureQhc10RasterNyi
 } from './axisLayers.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
@@ -149,9 +150,10 @@ function applyLevelToGl(level) {
   for (const row of mergedSourceLevels()) {
     info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
   }
-  // qhc25: không PMTiles / không proxy gisHue — syncAxisLayers gắn NYI + ghi chú panel.
+  // Raster QHC pháp lý: NYI trên MapLibre (không thay bằng vector). qhc10 vẫn hiện lô qhc_10000.
   info.setPlanVisible?.('ranh_do_an', want != null);
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
+  ensureQhc10RasterNyi(level === 'qhc10');
 }
 
 function applySectorCn(sector, on) {
@@ -300,7 +302,46 @@ async function loadInfraForGl() {
   }
 }
 
-/** Khi projectLayer chưa có catalog nhập: liệt kê đồ án từ index tile (giống stub STEP 5, nhưng sau LEVEL_EVENT thật). */
+/** Khớp CITY_BOUNDS Leaflet (mapEngine) — [west,south]→[east,north] cho MapLibre. */
+const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
+
+/** Fit khung toàn thành phố (Leaflet centerOnCity). */
+export function fitCityFrameGl({ animate = false } = {}) {
+  const map = mapGl();
+  if (!map?.fitBounds) return;
+  try {
+    map.fitBounds(CITY_BOUNDS_GL, {
+      padding: { top: 40, bottom: 48, left: 280, right: 56 },
+      duration: animate ? 500 : 0,
+      essential: true
+    });
+  } catch { /* */ }
+}
+
+function zoomToSchemeBbox(slug) {
+  const map = mapGl();
+  if (!map || !slug) return;
+  const row = schemesForLevel('qhct').concat(schemesForLevel('qhpk'), schemesForLevel('qhc'))
+    .find((s) => s.slug === slug);
+  const b = row?.bbox;
+  if (!Array.isArray(b) || b.length < 4) return;
+  const [w, s, e, n] = b.map(Number);
+  if (![w, s, e, n].every(Number.isFinite)) return;
+  try {
+    map.fitBounds([[w, s], [e, n]], {
+      padding: 48,
+      maxZoom: 16,
+      duration: 450,
+      essential: true
+    });
+  } catch { /* */ }
+}
+
+/**
+ * Khi projectLayer chưa có catalog nhập (MapLibre không loadCadParcels):
+ * liệt kê đồ án từ index tile. Luôn dựng lại cho qhc/qhpk/qhct — QHCT tĩnh
+ * chỉ có #chk_qhct ẩn nên panel Leaflet trống nếu không backfill.
+ */
 function paintMergedSchemeList(level) {
   const box = document.getElementById('projectList');
   if (!box || browseState()?.axis !== 'quyhoach') return;
@@ -312,23 +353,23 @@ function paintMergedSchemeList(level) {
   if (!catLevel) return;
   const schemes = schemesForLevel(catLevel);
   if (!schemes.length) return;
-  // Chỉ thay khi list đang trống / thông báo «Chưa có đồ án».
-  const cur = (box.innerText || '').trim();
-  if (cur && !/Chưa có đồ án/i.test(cur) && box.querySelector('[data-ml-scheme]')) {
-    // Đã có list ML — dựng lại.
-  } else if (cur && !/Chưa có đồ án/i.test(cur) && box.querySelector('.project-row, .pl-group, [data-project]')) {
-    return; // projectLayer đã có dữ liệu nhập
-  }
+  // Đã có hàng đồ án nhập (data-project) — giữ projectLayer; còn không thì backfill ML.
+  const imported = box.querySelectorAll('[data-project]');
+  if (imported.length > 0 && !box.querySelector('[data-ml-scheme]')) return;
+
   const info = paintInfo();
   info?.setSchemesVisible?.(schemes.map((s) => s.slug), true);
+  // Trả ô tĩnh (#chk_qhct…) về #planStaticRows trước khi innerHTML (giống parkStatic).
+  document.getElementById('planStaticRows')
+    ?.append(...box.querySelectorAll('[data-plan-static]'));
   const label = catLevel === 'qhpk' ? 'QH phân khu 1/2.000'
     : catLevel === 'qhc' ? 'QHC 1/10.000'
-      : 'QH chi tiết 1/500';
-  const rows = schemes.map((s) => {
+      : 'QH chi tiết';
+  const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
-    return `<label class="project-row" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0;cursor:pointer">
+    return `<label class="project-row" data-ml-row="${s.slug}" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0;cursor:pointer">
       <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
-      <span>${s.name}</span>
+      <span data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
     </label>`;
   }).join('');
   box.innerHTML = `<div class="project-list" id="maplibreSchemeList" style="overflow:auto;min-height:0;flex:1">
@@ -340,7 +381,20 @@ function paintMergedSchemeList(level) {
     box.addEventListener('change', (e) => {
       const chk = e.target?.closest?.('[data-ml-scheme]');
       if (!chk) return;
-      paintInfo()?.setSchemeVisible?.(chk.getAttribute('data-ml-scheme'), chk.checked);
+      const slug = chk.getAttribute('data-ml-scheme');
+      paintInfo()?.setSchemeVisible?.(slug, chk.checked);
+      if (chk.checked) zoomToSchemeBbox(slug);
+    });
+    box.addEventListener('click', (e) => {
+      const zoomEl = e.target?.closest?.('[data-ml-zoom]');
+      if (!zoomEl || e.target?.closest?.('input')) return;
+      const slug = zoomEl.getAttribute('data-ml-zoom');
+      const chk = box.querySelector(`[data-ml-scheme="${slug}"]`);
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        paintInfo()?.setSchemeVisible?.(slug, true);
+      }
+      zoomToSchemeBbox(slug);
     });
   }
 }
@@ -352,13 +406,25 @@ function wireLevelToGl() {
     if (!isMapLibre()) return;
     const level = e.detail?.level || getLevel();
     applyLevelToGl(level);
-    paintMergedSchemeList(level);
+    // Sau projectLayer.renderList (cùng tick) — queueMicrotask để backfill QHCT không bị xoá.
+    queueMicrotask(() => paintMergedSchemeList(level));
     const axis = browseState()?.axis
       || document.getElementById('layerMain')?.dataset?.active
       || 'quyhoach';
     if (axis === 'quyhoach') {
       syncAxisLayers('quyhoach', { level }).catch(() => {});
     }
+  });
+  // projectLayer có thể paint lại sau LEVEL_EVENT (async) — dựng lại list ML nếu bị trống.
+  document.addEventListener('qh:project-list-painted', () => {
+    if (!isMapLibre()) return;
+    if (browseState()?.axis !== 'quyhoach') return;
+    const level = getLevel();
+    if (!LEVEL_TO_SOURCE[level]) return;
+    const box = document.getElementById('projectList');
+    const hasMl = !!box?.querySelector('[data-ml-scheme]');
+    const hasImported = !!box?.querySelector('[data-project]');
+    if (!hasMl && !hasImported) paintMergedSchemeList(level);
   });
 }
 
@@ -401,6 +467,10 @@ export async function bootAxesUi(bootCtx) {
   }
   document.addEventListener('qh:axis-shown', (e) => {
     const id = e.detail?.id;
+    // Khớp Leaflet: chỉ A gọi centerOnCity; Mag/shell truyền keepCamera thì giữ khung.
+    if (id === 'hanhchinh' && !e.detail?.keepCamera && !e.detail?.keepView) {
+      requestAnimationFrame(() => fitCityFrameGl({ animate: false }));
+    }
     if (id === 'hanhchinh') {
       try { refreshGeneralPlanPanel(); } catch { /* */ }
     }
@@ -434,6 +504,8 @@ export async function bootAxesUi(bootCtx) {
   const axis0 = browseState()?.axis
     || document.getElementById('layerMain')?.dataset?.active
     || 'quyhoach';
+  // Boot Leaflet mở trang ≈ fit CITY_BOUNDS; MapLibre mặc định PROTO z14 — kéo về cùng khung.
+  fitCityFrameGl({ animate: false });
   await syncAxisLayers(axis0, { level: getLevel() || DEFAULT_LEVEL }).catch((err) => {
     console.warn('[maplibre-axes] sync0', err);
   });
@@ -452,10 +524,20 @@ export async function bootAxesUi(bootCtx) {
     syncLayerCount,
     syncAxisLayers,
     countAxisFeatures,
+    paintMergedSchemeList,
+    fitCityFrameGl,
     gaps: AXIS_DATA_GAPS,
     version: 11
   };
   return { ok: true };
 }
 
-export { LEVEL_TO_SOURCE, CHK_TO_TYPES, applyLevelToGl, applyHtPointFilter, syncAxisLayers, countAxisFeatures };
+export {
+  LEVEL_TO_SOURCE,
+  CHK_TO_TYPES,
+  applyLevelToGl,
+  applyHtPointFilter,
+  syncAxisLayers,
+  countAxisFeatures,
+  paintMergedSchemeList
+};

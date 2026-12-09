@@ -185,26 +185,44 @@ async function checkCoreUi(page, ctx) {
   if (ctx.requested === 'maplibre' && pick === 'qhpk' && afterLv.gl && afterLv.gl.visible === false) {
     axisFails.push('droplist:qhpk-source-not-visible');
   }
-  if (ctx.requested === 'maplibre' && pick === 'qhc25') {
+  if (ctx.requested === 'maplibre') {
     const rast = await page.evaluate(async () => {
       const rep = await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc25' });
       const c = window.__maplibreAxes?.countAxisFeatures?.('quyhoach') || { n: 0 };
       const notice = document.getElementById('maplibreQhc25Nyi');
       return {
         n: c.n || 0,
+        boundN: rep?.boundN || c.n || 0,
         nyi: !!(c.nyi || rep?.nyi),
         note: c.note || rep?.gaps?.[0]?.note || '',
-        notice: (notice && !notice.hidden) ? (notice.textContent || '') : ''
+        notice: (notice && !notice.hidden) ? (notice.textContent || '') : '',
+        listHead: (document.getElementById('projectList')?.innerText || '').slice(0, 80)
       };
     });
-    // Không pass giả: QHC25 trên MapLibre là NYI (chưa PMTiles, không proxy gisHue).
-    const nyiMsg = 'QHC 1/25.000 raster gisHue: cần CORS, chưa có PMTiles';
-    if (rast.nyi || !(rast.n > 0)) {
-      axisNyis.push(`qhc25:nyi:${nyiMsg}`);
-      axisFails.push('droplist:qhc25-nyi');
-    }
-    if (!/QHC 1\/25\.000 chưa có trên bản đồ mới/.test(rast.notice || '')) {
+    // Raster pháp lý = NYI; ranh vàng vector phải hiện; panel ghi chú Leaflet.
+    const nyiMsg = 'QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ';
+    if (rast.nyi) axisNyis.push(`qhc25:nyi:${nyiMsg}`);
+    else axisFails.push('droplist:qhc25-should-nyi-raster');
+    if (!(rast.boundN > 0)) axisFails.push('droplist:qhc25-missing-bound');
+    if (!/bản vẽ pháp lý|engine=leaflet/i.test(rast.notice || '')) {
       axisFails.push('droplist:qhc25-missing-panel-note');
+    }
+    // QHCT: panel phải có danh sách đồ án (backfill index tile).
+    await page.locator('#qhLevelSelect').selectOption('qhct').catch(() => {});
+    await page.waitForTimeout(400);
+    await page.evaluate(async () => {
+      await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhct' });
+      window.__maplibreAxes?.paintMergedSchemeList?.('qhct');
+    });
+    await page.waitForTimeout(300);
+    const qhctList = await page.evaluate(() => {
+      const box = document.getElementById('projectList');
+      const n = box?.querySelectorAll('[data-ml-scheme], [data-project]')?.length || 0;
+      const text = (box?.innerText || '').replace(/\s+/g, ' ').trim();
+      return { n, textLen: text.length, head: text.slice(0, 80) };
+    });
+    if (!(qhctList.n > 0) || qhctList.textLen < 20) {
+      axisFails.push(`droplist:qhct-list-empty n=${qhctList.n} len=${qhctList.textLen}`);
     }
   }
 

@@ -634,6 +634,12 @@ function cityFrameZoom(bounds, padding) {
 // Thấy trọn ranh thành phố trong phần bản đồ không bị cột nút che. Bản đồ quy hoạch (đang hiện khi mở trang) nhận cùng khung.
 // Zoom out tối đa = MAP_BOUNDS (thành phố + ~100 km mỗi phía) để nhìn liên vùng; khung mở trang vẫn vừa CITY_BOUNDS.
 export function centerOnCity(options = { animate: false }) {
+  // MapLibre: cùng CITY_BOUNDS (fitBounds GL); không dùng L.map.
+  if (typeof document !== 'undefined'
+    && (document.documentElement.dataset.engine === 'maplibre' || window.__qhMapEngine === 'maplibre')) {
+    try { window.__maplibreAxes?.fitCityFrameGl?.(options); } catch { /* */ }
+    return;
+  }
   if (!map) return;
   const bounds = L.latLngBounds(CITY_BOUNDS);
   const { tl, br } = cityFramePadding();

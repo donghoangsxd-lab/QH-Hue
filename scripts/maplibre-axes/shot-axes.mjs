@@ -24,17 +24,22 @@ const BASE = (arg('base') || process.env.PARITY_BASE_URL
 const OUT = arg('out') || path.join(root, 'docs/screenshots/maplibre-axes');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-/** Cùng khung: tâm Huế; Leaflet z=11 → MapLibre z=10 (tile 512 vs 256). */
+/**
+ * Cùng khung toàn tỉnh (CITY_BOUNDS): Leaflet z=11 → MapLibre z=10 (tile 512 vs 256).
+ * A / B-qhct / E dùng khung này — không bay sát nội thành.
+ */
 const FRAME = { lat: 16.4637, lng: 107.5905, leafletZ: 11, maplibreZ: 10 };
+/** Khớp mapEngine CITY_BOUNDS [[lat,lng] SW→NE]. */
+const CITY_BOUNDS = [[15.995, 107.034], [16.743, 108.195]];
 
 const AXES = [
-  { id: 'hanhchinh', file: 'a-hanh-chinh' },
+  { id: 'hanhchinh', file: 'a-hanh-chinh', fitCity: true },
   // QHPK cần zoom ≥12 (ML) mới đủ tile trong viewport trung tâm.
   { id: 'quyhoach', file: 'b-quy-hoach', level: 'qhpk', leafletZ: 13, maplibreZ: 12 },
   { id: 'hatang', file: 'c-htkt' },
   { id: 'xahoi', file: 'd-htxh' },
-  // E/F: zoom nội thành để thấy điểm (vẫn ML = Leaflet − 1).
-  { id: 'kientruc', file: 'e-kien-truc', leafletZ: 13, maplibreZ: 12 },
+  // E: cùng khung tỉnh với Leaflet (không z13 nội thành).
+  { id: 'kientruc', file: 'e-kien-truc', fitCity: true },
   { id: 'dautu', file: 'f-dau-tu', leafletZ: 13, maplibreZ: 12 }
 ];
 
@@ -52,20 +57,39 @@ async function closeIntro(page) {
   });
 }
 
-async function setFrame(page, engine, zoomOverride = null) {
+async function setFrame(page, engine, zoomOverride = null, { fitCity = false } = {}) {
   const z = zoomOverride != null
     ? zoomOverride
     : (engine === 'maplibre' ? FRAME.maplibreZ : FRAME.leafletZ);
-  await page.evaluate(({ lat, lng, z, engine }) => {
+  await page.evaluate(({ lat, lng, z, engine, fitCity, CITY_BOUNDS }) => {
     if (engine === 'maplibre') {
       const map = window.__maplibreProto?.map;
-      try { map?.jumpTo?.({ center: [lng, lat], zoom: z }); } catch { /* */ }
+      if (fitCity && window.__maplibreAxes?.fitCityFrameGl) {
+        try { window.__maplibreAxes.fitCityFrameGl({ animate: false }); } catch { /* */ }
+      } else if (fitCity && map?.fitBounds) {
+        try {
+          map.fitBounds(
+            [[CITY_BOUNDS[0][1], CITY_BOUNDS[0][0]], [CITY_BOUNDS[1][1], CITY_BOUNDS[1][0]]],
+            { padding: 40, duration: 0 }
+          );
+        } catch { /* */ }
+      } else {
+        try { map?.jumpTo?.({ center: [lng, lat], zoom: z }); } catch { /* */ }
+      }
       if (!document.body.classList.contains('compare-on')) document.body.classList.remove('plan-on');
       return;
     }
     const m = window.__qhParityMap || window.map;
-    try { m?.setView?.([lat, lng], z, { animate: false }); } catch { /* */ }
-  }, { ...FRAME, z, engine });
+    if (fitCity && m?.fitBounds && typeof L !== 'undefined') {
+      try {
+        m.fitBounds(L.latLngBounds(CITY_BOUNDS), { animate: false, padding: [40, 40] });
+      } catch {
+        try { m?.setView?.([lat, lng], z, { animate: false }); } catch { /* */ }
+      }
+    } else {
+      try { m?.setView?.([lat, lng], z, { animate: false }); } catch { /* */ }
+    }
+  }, { ...FRAME, z, engine, fitCity, CITY_BOUNDS });
 }
 
 async function waitIdle(page, engine, ms = 8000) {
@@ -162,14 +186,20 @@ async function shotEngine(browser, engine) {
     if (engine === 'maplibre') {
       if (ax.level) await page.locator('#qhLevelSelect').selectOption(ax.level).catch(() => {});
       await syncAxis(page, ax.id, ax.level);
+      if (ax.level === 'qhct' || ax.level === 'qhpk' || ax.level === 'qhc10') {
+        await page.evaluate((lv) => window.__maplibreAxes?.paintMergedSchemeList?.(lv), ax.level);
+      }
     } else if (ax.level) {
       await page.locator('#qhLevelSelect').selectOption(ax.level).catch(() => {});
     }
-    const zShot = engine === 'maplibre'
-      ? (ax.maplibreZ ?? FRAME.maplibreZ)
-      : (ax.leafletZ ?? FRAME.leafletZ);
-    await setFrame(page, engine, zShot);
+    const zShot = ax.fitCity
+      ? null
+      : (engine === 'maplibre' ? (ax.maplibreZ ?? FRAME.maplibreZ) : (ax.leafletZ ?? FRAME.leafletZ));
+    await setFrame(page, engine, zShot, { fitCity: !!ax.fitCity });
     await waitIdle(page, engine, 8000);
+    // Sau openAxis (A gọi centerOnCity) — khóa lại khung chụp.
+    await setFrame(page, engine, zShot, { fitCity: !!ax.fitCity });
+    await page.waitForTimeout(200);
     const meta = engine === 'maplibre' ? await probe(page, ax.id) : {
       active: await page.evaluate((a) => document.getElementById('layerMain')?.dataset?.active, ax.id),
       head: await page.evaluate((a) => (document.querySelector(`#layerMain [data-main-pane="${a}"]`)?.innerText || '').slice(0, 80), ax.id)
@@ -205,32 +235,38 @@ async function shotEngine(browser, engine) {
     });
   }
 
-  // B: qhc25 (raster) / qhpk / qhc10 / qhct — cùng tâm; qhct cần zoom cao hơn (tile 1/500).
+  // B: qhc25 / qhpk / qhc10 / qhct — A/qhct/qhc25 cùng khung tỉnh; qhpk zoom gần hơn.
   await openAxis(page, 'quyhoach');
   const levelShots = [
-    { level: 'qhc25', file: 'b-qhc25', leafletZ: FRAME.leafletZ, maplibreZ: FRAME.maplibreZ },
+    { level: 'qhc25', file: 'b-qhc25', fitCity: true },
     { level: 'qhpk', file: 'b-qhpk', leafletZ: 13, maplibreZ: 12 },
-    { level: 'qhc10', file: 'b-qhc10', leafletZ: FRAME.leafletZ, maplibreZ: FRAME.maplibreZ },
-    { level: 'qhct', file: 'b-qhct', leafletZ: 15, maplibreZ: 14 }
+    { level: 'qhc10', file: 'b-qhc10', fitCity: true },
+    { level: 'qhct', file: 'b-qhct', fitCity: true }
   ];
   const levelMeta = {};
   for (const row of levelShots) {
     await page.locator('#qhLevelSelect').selectOption(row.level).catch(() => {});
-    if (engine === 'maplibre') await syncAxis(page, 'quyhoach', row.level);
-    await page.evaluate(({ lat, lng, z, engine: eng }) => {
-      if (eng === 'maplibre') {
-        try { window.__maplibreProto?.map?.jumpTo?.({ center: [lng, lat], zoom: z }); } catch { /* */ }
-        return;
+    if (engine === 'maplibre') {
+      await syncAxis(page, 'quyhoach', row.level);
+      if (row.level === 'qhct' || row.level === 'qhpk' || row.level === 'qhc10') {
+        await page.evaluate((lv) => {
+          window.__maplibreAxes?.paintMergedSchemeList?.(lv);
+        }, row.level);
+        await page.waitForTimeout(200);
       }
-      try { (window.__qhParityMap || window.map)?.setView?.([lat, lng], z, { animate: false }); } catch { /* */ }
-    }, {
-      lat: FRAME.lat,
-      lng: FRAME.lng,
-      z: engine === 'maplibre' ? row.maplibreZ : row.leafletZ,
-      engine
-    });
+    }
+    const zShot = row.fitCity
+      ? null
+      : (engine === 'maplibre' ? row.maplibreZ : row.leafletZ);
+    await setFrame(page, engine, zShot, { fitCity: !!row.fitCity });
     await waitIdle(page, engine, 10000);
-    levelMeta[row.level] = engine === 'maplibre' ? await probe(page, 'quyhoach') : null;
+    await setFrame(page, engine, zShot, { fitCity: !!row.fitCity });
+    await page.waitForTimeout(200);
+    levelMeta[row.level] = engine === 'maplibre' ? await probe(page, 'quyhoach') : {
+      active: await page.evaluate(() => document.getElementById('layerMain')?.dataset?.active),
+      head: await page.evaluate(() => (document.getElementById('projectList')?.innerText || '').slice(0, 120)),
+      textLen: await page.evaluate(() => (document.getElementById('projectList')?.innerText || '').length)
+    };
     await page.screenshot({ path: path.join(OUT, `${engine}-${row.file}.png`), fullPage: false });
   }
   results.push({ engine, axis: 'b-levels', ...levelMeta });

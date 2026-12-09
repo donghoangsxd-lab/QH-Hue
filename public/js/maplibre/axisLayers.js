@@ -1,6 +1,7 @@
 /**
  * STEP 11 — Đồng bộ lớp GL theo trục A–F (ẩn QHPK khi không phải B; bật lớp đặc trưng).
- * QHC 1/25.000: không có PMTiles; không proxy gisHue (IP VN) — NYI + ghi chú panel.
+ * Raster QHC (catalog qhc-raster): bản vẽ pháp lý — NYI trên MapLibre; PR riêng hiển thị.
+ * QHC25 vẫn hiện ranh vàng tỉnh/huyện (vector ward). Không thay raster bằng vector khác.
  */
 
 import { setOverlayData } from './overlay.js';
@@ -34,12 +35,19 @@ const LYR = {
   investPts: 'axis-invest-circle'
 };
 
-/** Gaps dữ liệu — core-ui / báo cáo dùng khi NYI (không pass giả). */
+/** Gaps — raster QHC pháp lý chưa hiển thị trên MapLibre (không thay bằng vector). */
+export const QHC_RASTER_NYI_NOTE = 'bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ';
+
 export const AXIS_DATA_GAPS = {
   qhc25_raster: {
     layer: 'qhc25',
-    note: 'QHC 1/25.000 raster gisHue: cần CORS, chưa có PMTiles',
-    detail: 'Leaflet dùng catalog public/data/qhc-raster (mapid 21817) từ gissonganh.hue.gov.vn (IP VN). MapLibre chưa có PMTiles; không proxy Worker (egress CF ngoài VN). PR khác: tải ô bằng máy VN → PMTiles raster GCS.'
+    note: `QHC 1/25.000 raster: ${QHC_RASTER_NYI_NOTE}`,
+    detail: 'Catalog public/data/qhc-raster (13 bản 1/25.000) là bản scan đóng dấu. Hiển thị raster: PR riêng.'
+  },
+  qhc10_raster: {
+    layer: 'qhc10',
+    note: `QHC 1/10.000 raster: ${QHC_RASTER_NYI_NOTE}`,
+    detail: 'Catalog public/data/qhc-raster (14 bản 1/10.000) là bản scan đóng dấu. Hiển thị raster: PR riêng.'
   }
 };
 
@@ -95,40 +103,61 @@ function geomCentroid(geom) {
   return null;
 }
 
-/** Dòng nhỏ trên panel B khi chọn qhc25. */
-export function setQhc25NyiNotice(on) {
-  let el = document.getElementById('maplibreQhc25Nyi');
+/**
+ * Ghi chú NYI cho mục raster catalog (giữ tên mục; không đổi thành vector).
+ * @param {'qhc25'|'qhc10'} level
+ */
+export function setQhcRasterNyiNotice(level, on) {
+  const id = level === 'qhc10' ? 'maplibreQhc10Nyi' : 'maplibreQhc25Nyi';
+  let el = document.getElementById(id);
   if (!on) {
     if (el) el.hidden = true;
     return;
   }
   if (!el) {
     el = document.createElement('div');
-    el.id = 'maplibreQhc25Nyi';
+    el.id = id;
     el.setAttribute('role', 'status');
     el.style.cssText = 'margin:6px 8px 4px;padding:6px 8px;border-radius:6px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);font-size:12px;line-height:1.35;color:#fde68a';
-    const host = document.getElementById('projectList')
-      || document.getElementById('qhc25Layers')
+    const host = document.getElementById(level === 'qhc10' ? 'qhc10Layers' : 'qhc25Layers')
+      || document.getElementById('projectList')
       || document.querySelector('#layerMain [data-main-pane="quyhoach"]');
     if (host) host.prepend(el);
     else document.body.appendChild(el);
   }
-  el.textContent = 'Lớp QHC 1/25.000 chưa có trên bản đồ mới';
+  const scale = level === 'qhc10' ? '1/10.000' : '1/25.000';
+  el.textContent = `Bản đồ raster QHC ${scale}: ${QHC_RASTER_NYI_NOTE}`;
   el.hidden = false;
 }
 
-function styleAdminLayers(map) {
+export function setQhc25NyiNotice(on) {
+  setQhcRasterNyiNotice('qhc25', on);
+}
+
+/** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). */
+function styleAdminLayers(map, mode = 'urban') {
   if (map.getLayer('overlay-admin-fill')) {
-    map.setPaintProperty('overlay-admin-fill', 'fill-color', [
-      'coalesce', ['get', 'fillColor'], RURAL_FILL
-    ]);
-    map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+    if (mode === 'qhc25') {
+      map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
+    } else {
+      map.setPaintProperty('overlay-admin-fill', 'fill-color', [
+        'coalesce', ['get', 'fillColor'], RURAL_FILL
+      ]);
+      map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+    }
   }
   if (map.getLayer('overlay-admin-line')) {
-    map.setPaintProperty('overlay-admin-line', 'line-color', URBAN_LINE);
-    map.setPaintProperty('overlay-admin-line', 'line-width', 1.8);
-    map.setPaintProperty('overlay-admin-line', 'line-dasharray', [2, 1.4]);
-    map.setPaintProperty('overlay-admin-line', 'line-opacity', 0.95);
+    if (mode === 'qhc25') {
+      map.setPaintProperty('overlay-admin-line', 'line-color', '#fde68a');
+      map.setPaintProperty('overlay-admin-line', 'line-width', 2.2);
+      map.setPaintProperty('overlay-admin-line', 'line-opacity', 1);
+      try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1, 0]); } catch { /* */ }
+    } else {
+      map.setPaintProperty('overlay-admin-line', 'line-color', URBAN_LINE);
+      map.setPaintProperty('overlay-admin-line', 'line-width', 1.8);
+      map.setPaintProperty('overlay-admin-line', 'line-dasharray', [2, 1.4]);
+      map.setPaintProperty('overlay-admin-line', 'line-opacity', 0.95);
+    }
   }
 }
 
@@ -222,7 +251,7 @@ export async function ensureAdminOverlay() {
     urbanPtsFc = { type: 'FeatureCollection', features: pts };
   }
   setOverlayData(map, 'admin', adminFc);
-  styleAdminLayers(map);
+  styleAdminLayers(map, 'urban');
   ensureUrbanBadgeLayers(map);
   map.getSource(SRC.urbanPts)?.setData(urbanPtsFc);
   for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
@@ -235,9 +264,33 @@ export async function ensureAdminOverlay() {
   };
 }
 
+/** Ranh vàng QHC25 (Leaflet ward line) — không thay raster. */
+export async function ensureQhc25Boundaries() {
+  const map = mapGl();
+  if (!map) return { ok: false, n: 0 };
+  await ensureAdminOverlay().catch(() => {});
+  styleAdminLayers(map, 'qhc25');
+  if (map.getLayer('overlay-admin-fill')) {
+    map.setLayoutProperty('overlay-admin-fill', 'visibility', 'none');
+  }
+  if (map.getLayer('overlay-admin-line')) {
+    map.setLayoutProperty('overlay-admin-line', 'visibility', 'visible');
+  }
+  for (const id of [LYR.urbanCircle, LYR.urbanLabel]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+  }
+  const n = countRendered(['overlay-admin-line']);
+  return {
+    ok: n > 0 || !!(adminFc?.features?.length),
+    n: n || (adminFc?.features?.length || 0),
+    layer: 'overlay-admin-line'
+  };
+}
+
 function setAdminVisible(on) {
   const map = mapGl();
   if (!map) return;
+  if (on) styleAdminLayers(map, 'urban');
   for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   }
@@ -253,11 +306,12 @@ function setPlanSourcesVisible(which) {
   info.setPlanVisible?.('ranh_do_an', which != null && which !== 'none');
 }
 
-/** QHC25: không vẽ raster; chỉ NYI + ghi chú panel. */
+/** Raster QHC: không vẽ trên MapLibre; NYI pháp lý + ghi chú panel. */
 export async function ensureQhc25Raster(on) {
-  setQhc25NyiNotice(!!on);
+  setQhcRasterNyiNotice('qhc25', !!on);
+  if (!on) setQhcRasterNyiNotice('qhc10', false);
   const map = mapGl();
-  if (map?.getLayer?.(LYR.arch) && map.getLayer('axis-qhc25-raster')) {
+  if (map?.getLayer?.('axis-qhc25-raster')) {
     try { map.setLayoutProperty('axis-qhc25-raster', 'visibility', 'none'); } catch { /* */ }
   }
   if (!on) return { ok: true, visible: false, nyi: false };
@@ -268,6 +322,16 @@ export async function ensureQhc25Raster(on) {
     gap: 'qhc25_raster',
     layer: 'qhc25',
     note: AXIS_DATA_GAPS.qhc25_raster.note
+  };
+}
+
+export function ensureQhc10RasterNyi(on) {
+  setQhcRasterNyiNotice('qhc10', !!on);
+  return {
+    ok: !on,
+    nyi: !!on,
+    gap: 'qhc10_raster',
+    note: AXIS_DATA_GAPS.qhc10_raster.note
   };
 }
 
@@ -487,8 +551,8 @@ export async function syncAxisLayers(axis, opts = {}) {
     api?.setLayerVisible?.(INFRA_LAYER.investFill, false);
     api?.setLayerVisible?.(INFRA_LAYER.investLine, false);
   }
-  // Luôn ẩn ghi chú QHC25 trước; chỉ bật lại khi level === qhc25.
-  setQhc25NyiNotice(false);
+  setQhcRasterNyiNotice('qhc25', false);
+  setQhcRasterNyiNotice('qhc10', false);
   await ensureQhc25Raster(false);
   setPlanSourcesVisible(null);
 
@@ -506,17 +570,38 @@ export async function syncAxisLayers(axis, opts = {}) {
 
   if (axis === 'quyhoach') {
     if (level === 'qhc25') {
+      // Raster pháp lý = NYI; vẫn hiện ranh vàng tỉnh/huyện.
       const r = await ensureQhc25Raster(true);
-      report.layers.push({ id: 'qhc25', ok: false, nyi: true, note: r.note });
+      const bound = await ensureQhc25Boundaries().catch((e) => ({ ok: false, n: 0, err: String(e) }));
+      await waitIdle(1200);
+      const boundN = countRendered(['overlay-admin-line']) || bound.n || 0;
+      report.layers.push({ id: 'qhc25-bound', n: boundN, ok: boundN > 0 });
+      report.layers.push({ id: 'qhc25-raster', ok: false, nyi: true, note: r.note });
       report.gaps.push({ ...AXIS_DATA_GAPS.qhc25_raster });
       report.nyi = true;
+      report.boundN = boundN;
       setPlanSourcesVisible(null);
       return report;
     }
-    const slug = level === 'qhc10' ? 'qhc_10000'
-      : level === 'qhct' ? 'qhct_500'
-        : level === 'qhpk' ? 'qhpk_2000'
-          : null;
+    if (level === 'qhc10') {
+      // Lô vector QHC 1/10.000 (chk_qhc10) giữ như cũ; mục raster catalog = NYI pháp lý.
+      ensureQhc10RasterNyi(true);
+      setPlanSourcesVisible('qhc_10000');
+      await waitIdle(2000);
+      const mapLayers = (map?.getStyle()?.layers || [])
+        .map((l) => l.id)
+        .filter((id) => id.startsWith('plan-qhc_10000') || id.includes('qhc_10000'));
+      const n = countRendered(mapLayers);
+      report.layers.push({ id: 'qhc_10000', n, ok: n > 0 });
+      report.layers.push({ id: 'qhc10-raster', ok: false, nyi: true, note: AXIS_DATA_GAPS.qhc10_raster.note });
+      report.gaps.push({ ...AXIS_DATA_GAPS.qhc10_raster });
+      report.nyi = true;
+      if (!(n > 0)) report.gaps.push({ layer: 'qhc_10000', note: '0 feature trong viewport' });
+      return report;
+    }
+    const slug = level === 'qhct' ? 'qhct_500'
+      : level === 'qhpk' ? 'qhpk_2000'
+        : null;
     if (slug) {
       setPlanSourcesVisible(slug);
       await waitIdle(2000);
@@ -655,9 +740,11 @@ export function countAxisFeatures(axis) {
   if (axis === 'quyhoach') {
     const level = lastSyncedLevel || getLevel() || document.getElementById('qhLevelSelect')?.value;
     if (level === 'qhc25') {
+      const layers = ['overlay-admin-line'].filter((id) => map.getLayer(id)
+        && map.getLayoutProperty(id, 'visibility') !== 'none');
       return {
-        n: 0,
-        layers: [],
+        n: countRendered(layers),
+        layers,
         nyi: true,
         note: AXIS_DATA_GAPS.qhc25_raster.note
       };
@@ -666,7 +753,11 @@ export function countAxisFeatures(axis) {
     const layers = (map.getStyle()?.layers || [])
       .map((l) => l.id)
       .filter((id) => id.includes(slug) && map.getLayoutProperty(id, 'visibility') !== 'none');
-    return { n: countRendered(layers), layers };
+    return {
+      n: countRendered(layers),
+      layers,
+      ...(level === 'qhc10' ? { nyi: true, note: AXIS_DATA_GAPS.qhc10_raster.note } : {})
+    };
   }
   return { n: 0, layers: [] };
 }
