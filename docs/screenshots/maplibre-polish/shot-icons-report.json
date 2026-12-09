@@ -1,0 +1,159 @@
+{
+  "base": "http://127.0.0.1:8792",
+  "at": "2026-12-09T08:03:36.121Z",
+  "shots": [
+    {
+      "file": "leaflet-c-htkt.png",
+      "axis": "hatang",
+      "engine": "leaflet"
+    },
+    {
+      "file": "leaflet-d-htxh.png",
+      "axis": "xahoi",
+      "engine": "leaflet"
+    },
+    {
+      "file": "leaflet-d-htxh-close.png",
+      "axis": "xahoi",
+      "engine": "leaflet"
+    },
+    {
+      "file": "leaflet-f-dau-tu.png",
+      "axis": "dautu",
+      "engine": "leaflet"
+    },
+    {
+      "file": "leaflet-e-kien-truc.png",
+      "axis": "kientruc",
+      "engine": "leaflet"
+    },
+    {
+      "file": "maplibre-c-htkt.png",
+      "axis": "hatang",
+      "engine": "maplibre",
+      "zoom": 12,
+      "symbolLayers": [
+        "infra-ht-circle",
+        "infra-ht-pending",
+        "infra-apartment-circle",
+        "infra-cn-cn_giao_thong-circle",
+        "infra-cn-cn_cap_nuoc-circle",
+        "infra-cn-cn_cap_dien-circle",
+        "infra-cn-cn_san_nen_thoat_mua-circle",
+        "infra-cn-cn_thoat_nuoc_thai-circle",
+        "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+        "infra-cn-cn_thong_tin_lien_lac-circle",
+        "infra-cn-cn_sdd-circle"
+      ],
+      "renderedIcons": 308,
+      "iconsMeta": {
+        "ok": 62,
+        "fail": 0,
+        "failIds": []
+      }
+    },
+    {
+      "file": "maplibre-d-htxh.png",
+      "axis": "xahoi",
+      "engine": "maplibre",
+      "zoom": 12,
+      "symbolLayers": [
+        "infra-ht-circle",
+        "infra-ht-pending",
+        "infra-apartment-circle",
+        "infra-cn-cn_giao_thong-circle",
+        "infra-cn-cn_cap_nuoc-circle",
+        "infra-cn-cn_cap_dien-circle",
+        "infra-cn-cn_san_nen_thoat_mua-circle",
+        "infra-cn-cn_thoat_nuoc_thai-circle",
+        "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+        "infra-cn-cn_thong_tin_lien_lac-circle",
+        "infra-cn-cn_sdd-circle"
+      ],
+      "renderedIcons": 185,
+      "iconsMeta": {
+        "ok": 62,
+        "fail": 0,
+        "failIds": []
+      }
+    },
+    {
+      "file": "maplibre-d-htxh-close.png",
+      "axis": "xahoi",
+      "engine": "maplibre",
+      "zoom": 16,
+      "symbolLayers": [
+        "infra-ht-circle",
+        "infra-ht-pending",
+        "infra-apartment-circle",
+        "infra-cn-cn_giao_thong-circle",
+        "infra-cn-cn_cap_nuoc-circle",
+        "infra-cn-cn_cap_dien-circle",
+        "infra-cn-cn_san_nen_thoat_mua-circle",
+        "infra-cn-cn_thoat_nuoc_thai-circle",
+        "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+        "infra-cn-cn_thong_tin_lien_lac-circle",
+        "infra-cn-cn_sdd-circle"
+      ],
+      "renderedIcons": 151,
+      "iconsMeta": {
+        "ok": 62,
+        "fail": 0,
+        "failIds": []
+      }
+    },
+    {
+      "file": "maplibre-f-dau-tu.png",
+      "axis": "dautu",
+      "engine": "maplibre",
+      "zoom": 12,
+      "symbolLayers": [
+        "infra-ht-circle",
+        "infra-ht-pending",
+        "infra-apartment-circle",
+        "infra-cn-cn_giao_thong-circle",
+        "infra-cn-cn_cap_nuoc-circle",
+        "infra-cn-cn_cap_dien-circle",
+        "infra-cn-cn_san_nen_thoat_mua-circle",
+        "infra-cn-cn_thoat_nuoc_thai-circle",
+        "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+        "infra-cn-cn_thong_tin_lien_lac-circle",
+        "infra-cn-cn_sdd-circle",
+        "axis-invest-circle"
+      ],
+      "renderedIcons": 64,
+      "iconsMeta": {
+        "ok": 62,
+        "fail": 0,
+        "failIds": []
+      }
+    },
+    {
+      "file": "maplibre-e-kien-truc.png",
+      "axis": "kientruc",
+      "engine": "maplibre",
+      "zoom": 12,
+      "symbolLayers": [
+        "infra-ht-circle",
+        "infra-ht-pending",
+        "infra-apartment-circle",
+        "infra-cn-cn_giao_thong-circle",
+        "infra-cn-cn_cap_nuoc-circle",
+        "infra-cn-cn_cap_dien-circle",
+        "infra-cn-cn_san_nen_thoat_mua-circle",
+        "infra-cn-cn_thoat_nuoc_thai-circle",
+        "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+        "infra-cn-cn_thong_tin_lien_lac-circle",
+        "infra-cn-cn_sdd-circle",
+        "axis-invest-circle",
+        "axis-arch-circle"
+      ],
+      "renderedIcons": 7,
+      "iconsMeta": {
+        "ok": 62,
+        "fail": 0,
+        "failIds": []
+      }
+    }
+  ]
+}

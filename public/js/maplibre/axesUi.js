@@ -22,7 +22,8 @@ import {
   ensureQhctCatalogRanh,
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
-  ensureQhc10RasterNyi
+  ensureQhc10RasterNyi,
+  syncWardLabelVisibility
 } from './axisLayers.js';
 import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
@@ -223,6 +224,7 @@ function wireAdminOverlay() {
         map.setLayoutProperty(id, 'visibility', vis ? 'visible' : 'none');
       } catch { /* */ }
     }
+    syncWardLabelVisibility();
   };
   ['chk_urban', 'chk_dvhc'].forEach((id) => {
     const el = document.getElementById(id);
@@ -230,7 +232,49 @@ function wireAdminOverlay() {
     el.dataset.mlAxes = '1';
     el.addEventListener('change', sync);
   });
+  const btnNames = document.getElementById('btnWardNames');
+  if (btnNames && !btnNames.dataset.mlAxes) {
+    btnNames.dataset.mlAxes = '1';
+    btnNames.addEventListener('click', () => {
+      // basemap.setWardNames đã đổi class; đợi microtask rồi sync GL.
+      queueMicrotask(() => syncWardLabelVisibility());
+    });
+  }
   sync();
+}
+
+/** Ghim đầu tư: Leaflet pinGroupsOn — mặc định tắt; tick Chú giải mới hiện symbol. */
+function wireInvestPinLegend() {
+  const map = mapGl();
+  if (!map || document.documentElement.dataset.mlInvestPin) return;
+  document.documentElement.dataset.mlInvestPin = '1';
+  const syncPins = () => {
+    const layerId = 'axis-invest-circle';
+    if (!map.getLayer(layerId)) return;
+    const boxes = [...document.querySelectorAll('#legendDauTu input[data-invest-pin]')];
+    const any = boxes.some((el) => el.checked && el.getAttribute('data-invest-pin') !== 'all');
+    const allBox = document.querySelector('#legendDauTu input[data-invest-pin="all"]');
+    const on = any || !!allBox?.checked;
+    try {
+      map.setLayoutProperty(layerId, 'visibility', on ? 'visible' : 'none');
+    } catch { /* */ }
+    if (!on) return;
+    const allowed = boxes
+      .filter((el) => el.checked && el.getAttribute('data-invest-pin') !== 'all')
+      .map((el) => el.getAttribute('data-invest-pin'));
+    const filter = allowed.length
+      ? ['in', ['get', 'dtGroup'], ['literal', allowed]]
+      : ['==', ['get', 'dtGroup'], '__none__'];
+    try { map.setFilter(layerId, filter); } catch { /* */ }
+  };
+  document.addEventListener('change', (e) => {
+    if (!isMapLibre()) return;
+    const t = e.target;
+    if (t?.matches?.('input[data-invest-pin]')) syncPins();
+  });
+  document.addEventListener('qh:axis-shown', (e) => {
+    if (e.detail?.id === 'dautu') queueMicrotask(syncPins);
+  });
 }
 
 function wireInvestLayers() {
@@ -589,6 +633,7 @@ export async function bootAxesUi(bootCtx) {
   wireHtEyeButtons();
   wireAdminOverlay();
   wireInvestLayers();
+  wireInvestPinLegend();
   wireCnLayerChecks();
 
   // Tránh #mapPlan trống phủ #map khi setViewMode('QH') từ chuyenNganh (Leaflet dual-map).

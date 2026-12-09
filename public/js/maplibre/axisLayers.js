@@ -6,6 +6,14 @@
 
 import { setOverlayData } from './overlay.js';
 import { LAYER as INFRA_LAYER, CN_LAYER_KEYS } from './infra/constants.js';
+import {
+  registerInfraIcons,
+  archIconId,
+  investIconImageExpr,
+  investGroupIconId
+} from './infra/icons.js';
+import { sectorOf } from '../investPinLook.js';
+import { classifyInvestGroup } from '../investClassify.js';
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
@@ -199,23 +207,67 @@ function ensureUrbanBadgeLayers(map) {
       layout: { visibility: 'none' }
     });
   }
+  // Leaflet: số I/II/III trong vòng tròn + tên đô thị (.ua-badge-name) dưới badge.
   if (!map.getLayer(LYR.urbanLabel)) {
     map.addLayer({
       id: LYR.urbanLabel,
       type: 'symbol',
       source: SRC.urbanPts,
       layout: {
-        'text-field': ['get', 'cls'],
-        'text-size': 11,
+        'text-field': [
+          'format',
+          ['get', 'cls'], { 'font-scale': 1.05 },
+          '\n', {},
+          ['upcase', ['coalesce', ['get', 'name'], '']], { 'font-scale': 0.85 }
+        ],
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          9, 10,
+          12, 12,
+          15, 14
+        ],
         'text-font': ['Roboto Regular'],
-        'text-offset': [0, 1.35],
+        'text-offset': [0, 1.15],
         'text-anchor': 'top',
+        'text-line-height': 1.15,
+        'text-max-width': 10,
+        'text-optional': true,
+        'text-allow-overlap': false,
         visibility: 'none'
       },
       paint: {
         'text-color': '#fff',
         'text-halo-color': '#0f172a',
-        'text-halo-width': 1.2
+        'text-halo-width': 1.35
+      }
+    });
+  }
+  // Tem tên 40 phường/xã — Leaflet .ward-label-text (pane wardLabelPane).
+  if (!map.getLayer('axis-ward-label') && map.getSource('overlay-admin')) {
+    map.addLayer({
+      id: 'axis-ward-label',
+      type: 'symbol',
+      source: 'overlay-admin',
+      minzoom: 11,
+      layout: {
+        'text-field': ['coalesce', ['get', 'tenXa'], ['get', 'name'], ''],
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          11, 8,
+          14, 12,
+          17, 16
+        ],
+        'text-font': ['Roboto Regular'],
+        'text-anchor': 'center',
+        'text-optional': true,
+        'text-allow-overlap': false,
+        'text-padding': 2,
+        visibility: 'none'
+      },
+      paint: {
+        'text-color': '#f8fafc',
+        'text-halo-color': 'rgba(15,23,42,0.85)',
+        'text-halo-width': 1.4
       }
     });
   }
@@ -297,6 +349,22 @@ export async function ensureQhc25Boundaries() {
   };
 }
 
+/** Tem phường/xã: khớp body.ward-names-off (nút Aa Lớp nền). */
+export function syncWardLabelVisibility() {
+  const map = mapGl();
+  if (!map?.getLayer('axis-ward-label')) return;
+  const namesOn = !document.body.classList.contains('ward-names-off');
+  const adminOn = map.getLayoutProperty('overlay-admin-line', 'visibility') !== 'none'
+    || map.getLayoutProperty('overlay-admin-fill', 'visibility') !== 'none';
+  try {
+    map.setLayoutProperty(
+      'axis-ward-label',
+      'visibility',
+      namesOn && adminOn ? 'visible' : 'none'
+    );
+  } catch { /* */ }
+}
+
 function setAdminVisible(on) {
   const map = mapGl();
   if (!map) return;
@@ -304,6 +372,7 @@ function setAdminVisible(on) {
   for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   }
+  syncWardLabelVisibility();
 }
 
 function bboxPolygon(bbox) {
@@ -554,30 +623,38 @@ async function ensureArch() {
   } else {
     map.getSource(SRC.arch).setData(archFc);
   }
-  // Màu ghim Leaflet ARCH_DROP (#c2410c); bán kính theo zoom (ẩn tên khi z<16 trên Leaflet).
-  const archPaint = {
-    'circle-radius': [
-      'interpolate', ['linear'], ['zoom'],
-      9, 5,
-      12, 7,
-      16, 10
-    ],
-    'circle-color': '#c2410c',
-    'circle-stroke-width': 2,
-    'circle-stroke-color': '#fff'
-  };
+  await registerInfraIcons(map).catch(() => {});
   if (!map.getLayer(LYR.arch)) {
     map.addLayer({
       id: LYR.arch,
-      type: 'circle',
+      type: 'symbol',
       source: SRC.arch,
-      paint: archPaint,
-      layout: { visibility: 'none' }
+      minzoom: 10,
+      layout: {
+        'icon-image': archIconId(),
+        'icon-size': 1,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': [
+          'step', ['zoom'], false, 14, true
+        ],
+        'text-field': [
+          'step', ['zoom'],
+          '',
+          16, ['coalesce', ['get', 'name'], '']
+        ],
+        'text-size': 11,
+        'text-font': ['Roboto Regular'],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.3],
+        'text-optional': true,
+        visibility: 'none'
+      },
+      paint: {
+        'text-color': '#fff',
+        'text-halo-color': '#0f172a',
+        'text-halo-width': 1.2
+      }
     });
-  } else {
-    for (const [k, v] of Object.entries(archPaint)) {
-      try { map.setPaintProperty(LYR.arch, k, v); } catch { /* */ }
-    }
   }
   return { ok: true, n: archFc.features.length, layer: LYR.arch };
 }
@@ -593,14 +670,27 @@ async function ensureInvest() {
     for (const f of investFc.features || []) {
       const c = geomCentroid(f.geometry);
       if (!c) continue;
+      const name = f.properties?.name || '';
+      const dtGroup = f.properties?.dtGroup
+        || f.properties?.groupId
+        || classifyInvestGroup(f.properties || {}, name)
+        || 'khac';
+      const look = sectorOf(f.properties?.linhVuc || '', dtGroup, name);
       pts.push({
         type: 'Feature',
-        properties: { name: f.properties?.name || '' },
+        properties: {
+          name,
+          dtGroup: dtGroup || 'khac',
+          groupId: dtGroup || 'khac',
+          icon: investGroupIconId(dtGroup || 'khac'),
+          lookIcon: look?.icon || 'layers'
+        },
         geometry: { type: 'Point', coordinates: c }
       });
     }
     investPtsFc = { type: 'FeatureCollection', features: pts };
   }
+  await registerInfraIcons(map).catch(() => {});
   if (api?.setInvest) {
     api.setInvest(investFc);
     api.setLayerVisible?.(INFRA_LAYER.investFill, true);
@@ -624,21 +714,39 @@ async function ensureInvest() {
   } else {
     map.getSource(SRC.investPts).setData(investPtsFc);
   }
+  // Leaflet: ghim nhóm tắt sẵn (pinGroupsOn rỗng); chỉ hiện khi user tick Chú giải.
   if (!map.getLayer(LYR.investPts)) {
     map.addLayer({
       id: LYR.investPts,
-      type: 'circle',
+      type: 'symbol',
       source: SRC.investPts,
-      paint: {
-        'circle-radius': 8,
-        'circle-color': '#ec4899',
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#fff'
+      minzoom: 11,
+      layout: {
+        'icon-image': investIconImageExpr(),
+        'icon-size': 1,
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': [
+          'step', ['zoom'], false, 14, true
+        ],
+        'text-field': [
+          'step', ['zoom'],
+          '',
+          15, ['coalesce', ['get', 'name'], '']
+        ],
+        'text-size': 11,
+        'text-font': ['Roboto Regular'],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.3],
+        'text-optional': true,
+        'text-max-width': 12,
+        visibility: 'none'
       },
-      layout: { visibility: 'visible' }
+      paint: {
+        'text-color': '#fff',
+        'text-halo-color': '#0f172a',
+        'text-halo-width': 1.2
+      }
     });
-  } else {
-    map.setLayoutProperty(LYR.investPts, 'visibility', 'visible');
   }
   return {
     ok: true,

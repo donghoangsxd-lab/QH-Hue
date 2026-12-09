@@ -48,6 +48,7 @@ import {
   setLayerVisible as setVis,
   removeInfraArtifacts
 } from './layers.js';
+import { registerInfraIcons, htIconId } from './icons.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -72,17 +73,26 @@ function pointFeature(p) {
     ? !!p.approved
     : !(p.TrangThai === false || p.TrangThai === 'FALSE' || p.TrangThai === 'false');
   const type = p.type || p.Nhom_HaTang || p.code || '';
+  const kind = p.kind || '';
+  const plan = p.status === 'quy_hoach' || p.plan === true;
   return {
     type: 'Feature',
     properties: {
       id: p.id || p.ID_DoiTuong || '',
       name: p.name || p.Ten_CongTrinh || '',
       type,
+      kind,
+      status: p.status || '',
+      plan,
       approved,
       TrangThai: approved,
       color: p.color || colorForHtType(type, approved),
+      icon: htIconId(type, approved),
       sector: p.sector || '',
-      radiusM: p.radiusM || p.radius || null
+      dtGroup: p.dtGroup || p.groupId || '',
+      groupId: p.groupId || p.dtGroup || '',
+      radiusM: p.radiusM || p.radius || null,
+      sort: approved ? 1 : 0
     },
     geometry: { type: 'Point', coordinates: [lng, lat] }
   };
@@ -182,6 +192,11 @@ export function initInfra(map, opts = {}) {
   }
   const analysis = opts.analysis || createAnalysisClient(analysisOpts);
 
+  const iconsReady = registerInfraIcons(map).catch((err) => {
+    console.warn('[maplibre-infra] registerInfraIcons', err);
+    return { ok: [], fail: [String(err)] };
+  });
+
   const base = ensureAnalysisLayers(map, beforeId);
   sourceIds.push(...base.sourceIds);
   layerIds.push(...base.layerIds);
@@ -245,13 +260,36 @@ export function initInfra(map, opts = {}) {
     await tryMount('roads', roads, (e) => addRoadsPmtiles(map, e, beforeId));
   }
 
-  const ready = mountPmtiles();
+  const ready = Promise.all([iconsReady, mountPmtiles()]).then(([, ]) => undefined);
 
   if (opts.htPoints) writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
   if (opts.apartments) writeSource(map, SRC.apartment, toPointFc(opts.apartments));
   if (opts.investFc) writeSource(map, SRC.invest, opts.investFc);
 
   let destroyed = false;
+
+  /** Click icon → cùng onPointClick Leaflet (thẻ thông tin). */
+  const onInfraClick = (e) => {
+    if (destroyed) return;
+    const layers = [LAYER.htCircle, LAYER.htPending, LAYER.apartment]
+      .filter((id) => map.getLayer(id));
+    if (!layers.length) return;
+    let feats = [];
+    try { feats = map.queryRenderedFeatures(e.point, { layers }) || []; } catch { return; }
+    if (!feats.length) return;
+    const props = feats[0].properties || {};
+    const id = props.id;
+    if (!id) return;
+    Promise.all([
+      import('../../state.js'),
+      import('../../mapEngine.js')
+    ]).then(([{ state }, me]) => {
+      const list = [...(state.rawDataList || []), ...(state.planDataList || [])];
+      const hit = list.find((p) => p.id === id || p.ID_DoiTuong === id);
+      if (hit && typeof me.onPointClick === 'function') me.onPointClick(hit);
+    }).catch(() => {});
+  };
+  map.on('click', onInfraClick);
 
   function setLayerVisible(id, on) {
     if (destroyed) return false;
@@ -498,6 +536,7 @@ export function initInfra(map, opts = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    try { map.off('click', onInfraClick); } catch { /* */ }
     clear();
     writeSource(map, SRC.htPoints, EMPTY_FC);
     writeSource(map, SRC.apartment, EMPTY_FC);
@@ -530,6 +569,7 @@ export function initInfra(map, opts = {}) {
     getCnLayers: () => [...cnReady],
     getLayerIds: () => [...layerIds],
     getSourceIds: () => [...sourceIds],
+    iconsReady,
     SRC,
     LAYER
   };
