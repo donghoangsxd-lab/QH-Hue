@@ -1,0 +1,62 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "at": "2026-12-09T07:26:05.931Z",
+  "onlyTag": "09-qhc10",
+  "shots": [
+    {
+      "file": "leaflet-09-qhc10-wide.png",
+      "engine": "leaflet",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "click": "real",
+        "imgs": null,
+        "active": null,
+        "overlay": false
+      },
+      "meta": {
+        "center": null,
+        "tileWait": {
+          "engine": "leaflet"
+        }
+      },
+      "consoleErr": []
+    },
+    {
+      "file": "maplibre-09-qhc10-wide.png",
+      "engine": "maplibre",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "kind": "wide",
+      "enable": {
+        "ok": true,
+        "checked": true,
+        "click": "real",
+        "imgs": 102,
+        "active": true,
+        "overlay": true
+      },
+      "meta": {
+        "zoom": 14,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "bearing": 0,
+        "pitch": 0,
+        "imgs": 111,
+        "ready": 48,
+        "pending": 0,
+        "satHidden": "none",
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 48,
+          "ms": 7832
+        }
+      },
+      "consoleErr": []
+    }
+  ]
+}

@@ -17,6 +17,8 @@ import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
 import { wireMapLibreModules } from './wireBoot.js';
 import { bootAxesUi } from './axesUi.js';
+import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
+import { initQhcRasterLayer } from '../qhcRasterLayer.js';
 import {
   PROTO_CENTER,
   PROTO_ZOOM_SOLID,
@@ -277,6 +279,14 @@ export async function tryBootMapLibre() {
   bootAxesUi({ map, paintInfo, plans }).catch((err) => {
     console.warn('[maplibre-axes] boot UI thất bại', err);
   });
+
+  // Raster pháp lý QHC — DOM overlay (gisHue), gắn sớm để checkbox panel B sync được.
+  try { initQhcRasterOverlay(map); } catch (err) {
+    console.warn('[maplibre] qhcRasterOverlay', err);
+  }
+  try { initQhcRasterLayer(); } catch (err) {
+    console.warn('[maplibre] initQhcRasterLayer', err);
+  }
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);
   console.info('[maplibre-wiring] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
