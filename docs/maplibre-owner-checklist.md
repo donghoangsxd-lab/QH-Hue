@@ -31,9 +31,11 @@ Mở hai tab cạnh nhau:
 | 16 | Thu/mở panel trái, droplist tiêu đề | Layout không vỡ; nút chuông / Giới thiệu vẫn góc phải | Cùng |
 | 17 | Máy yếu / mạng chậm (nếu có): mở lại cold | Màu lô vẫn lên; ghi nhận nếu &gt; 1 s | So thời gian cảm nhận |
 | 18 | Tắt tăng tốc phần cứng Chrome (hoặc máy không WebGL) | Thông báo fallback → Leaflet, hoặc SwiftShader vẫn xem được MapLibre | Leaflet luôn dùng được |
+| 19 | Trục B: bật từng bản đồ raster pháp lý QHC 1/25.000 (**13** bản) và 1/10.000 (**14** bản) | Ảnh scan có dấu hiện đúng vị trí; thứ tự lớp: nền vệ tinh dưới → raster giữa → vector trên; zoom gần đọc được dấu | Cùng bản, cùng vị trí |
 
 **Ghi chú GATE**
 
 - PR bước 12 chỉ chuẩn bị báo cáo + công cụ (`docs/maplibre-parity.md`, `docs/maplibre-lowend-report.md`, `scripts/maplibre-lowend/`). Không đổi mặc định sang MapLibre (đó là bước 13).
 - Trục A–F đầy đủ trên MapLibre phụ thuộc PR bước 11 (axes); nếu droplist chưa đổi panel trên production, ghi lại và chờ merge bước 11 trước khi duyệt GATE.
+- **Mục 19 (raster pháp lý QHC) bắt buộc cho GATE** — phụ thuộc PR lớp raster pháp lý (đang làm). Chưa có trên MapLibre thì **chưa duyệt GATE**, vì đây là hồ sơ bắt buộc.
 - Khi đủ mục xanh trên máy thật của chủ dự án → xác nhận GATE bước 12.
