@@ -31,33 +31,83 @@ function closeIntro() {
   document.body.classList.remove('intro-open', 'overview-open');
 }
 
-function resolveMaplibreManifest() {
-  if (window.__maplibreManifest) return window.__maplibreManifest;
-  if (window.__dataManifest) return window.__dataManifest;
+const GCS_MANIFEST_URL = '/gcs/maplibre/data-manifest.json';
+const LOCAL_MANIFEST_URL = 'data/data-manifest.json';
+
+function buildLocalManifestFallback() {
   const files = { ...(DATA_MANIFEST || {}) };
   if (!Object.keys(files).some((k) => /buildings3d\./.test(k))) {
     files[BUILDINGS3D_FALLBACK_KEY] = BUILDINGS3D_FALLBACK_HASH;
   }
-  const layers = {
-    buildings3d: {
-      key: BUILDINGS3D_FALLBACK_KEY,
-      hash: BUILDINGS3D_FALLBACK_HASH,
-      minzoom: 15,
-      maxzoom: 16,
-      sourceLayers: ['bldg', 'parts', 'thieu'],
-      promoteId: 'id'
-    }
-  };
-  // GCS path (Worker /gcs/maplibre/…) — app không gọi thẳng storage.googleapis.com
-  const manifest = {
+  return {
     files,
-    layers,
+    layers: {
+      buildings3d: {
+        key: BUILDINGS3D_FALLBACK_KEY,
+        hash: BUILDINGS3D_FALLBACK_HASH,
+        minzoom: 15,
+        maxzoom: 16,
+        sourceLayers: ['bldg', 'parts', 'thieu'],
+        promoteId: 'id'
+      }
+    },
     urls: {
       [BUILDINGS3D_FALLBACK_KEY]: `/gcs/maplibre/buildings3d.${BUILDINGS3D_FALLBACK_HASH}.pmtiles`
     }
   };
+}
+
+function resolveMaplibreManifest() {
+  if (window.__maplibreManifest) return window.__maplibreManifest;
+  if (window.__dataManifest) return window.__dataManifest;
+  // Đồng bộ với analysis client: ưu tiên GCS, fallback DATA_MANIFEST tĩnh.
+  const manifest = buildLocalManifestFallback();
   window.__maplibreManifest = manifest;
   return manifest;
+}
+
+/** Nạp /gcs/maplibre/data-manifest.json (precompute); lỗi → giữ fallback local. */
+async function hydrateMaplibreManifest() {
+  const current = resolveMaplibreManifest();
+  try {
+    const res = await fetch(GCS_MANIFEST_URL, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const remote = await res.json();
+    const merged = {
+      ...current,
+      ...remote,
+      files: { ...(current.files || {}), ...(remote.files || {}) },
+      layers: { ...(current.layers || {}), ...(remote.layers || {}) },
+      urls: { ...(current.urls || {}), ...(remote.urls || {}) }
+    };
+    if (!merged.urls[BUILDINGS3D_FALLBACK_KEY]) {
+      merged.urls[BUILDINGS3D_FALLBACK_KEY] =
+        `/gcs/maplibre/buildings3d.${BUILDINGS3D_FALLBACK_HASH}.pmtiles`;
+    }
+    window.__maplibreManifest = merged;
+    return merged;
+  } catch (err) {
+    console.warn('[maplibre-wire] GCS manifest fallback local', err?.message || err);
+    try {
+      const res = await fetch(LOCAL_MANIFEST_URL, { cache: 'no-store' });
+      if (res.ok) {
+        const local = await res.json();
+        const merged = {
+          ...current,
+          ...local,
+          files: { ...(current.files || {}), ...(local.files || {}) },
+          layers: { ...(current.layers || {}), ...(local.layers || {}) },
+          urls: { ...(current.urls || {}), ...(local.urls || {}) }
+        };
+        window.__maplibreManifest = merged;
+        return merged;
+      }
+    } catch { /* giữ current */ }
+    return current;
+  }
 }
 
 function setPrintPreview(open) {
@@ -97,7 +147,7 @@ export async function wireMapLibreModules(ctx) {
   const { map, maplibregl, Protocol, paintInfo, plans } = ctx;
   if (!map) return { ok: false, reason: 'no-map' };
 
-  const manifest = resolveMaplibreManifest();
+  const manifest = await hydrateMaplibreManifest();
   const beforeId = ANCHOR.tools;
   const wired = {
     lots: false,

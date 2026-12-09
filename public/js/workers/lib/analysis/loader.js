@@ -44,7 +44,9 @@ export class ArtifactStore {
    * @param {string} [opts.dataBase] — gốc phục vụ /data/ (mặc định relative)
    */
   constructor(opts = {}) {
-    this.manifestUrl = opts.manifestUrl || 'data/data-manifest.json';
+    // GCS MapLibre (precompute) trước; fallback bản tĩnh repo nếu lỗi mạng/403.
+    this.manifestUrl = opts.manifestUrl || '/gcs/maplibre/data-manifest.json';
+    this.manifestFallbackUrl = opts.manifestFallbackUrl || 'data/data-manifest.json';
     this.byteBudget = opts.byteBudget ?? DEFAULT_BYTE_BUDGET;
     this.fetchFn = opts.fetch || defaultFetch;
     this.artifactUrls = opts.artifactUrls || null;
@@ -59,14 +61,30 @@ export class ArtifactStore {
 
   async ensureManifest(signal) {
     if (this.manifest) return this.manifest;
-    const res = await this.fetchFn(this.manifestUrl, {
-      cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
-      signal
-    });
-    if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
-    this.manifest = await res.json();
-    return this.manifest;
+    const urls = [this.manifestUrl];
+    if (this.manifestFallbackUrl && this.manifestFallbackUrl !== this.manifestUrl) {
+      urls.push(this.manifestFallbackUrl);
+    }
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const res = await this.fetchFn(url, {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+          signal
+        });
+        if (!res.ok) {
+          lastErr = new Error(`manifest HTTP ${res.status} @ ${url}`);
+          continue;
+        }
+        this.manifest = await res.json();
+        this.manifestUrl = url;
+        return this.manifest;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('manifest unavailable');
   }
 
   /** Mọi khóa trong files ∪ urls ∪ artifactUrls. */

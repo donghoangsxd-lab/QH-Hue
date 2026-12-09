@@ -9,12 +9,38 @@ import {
   levelMeta
 } from './planCatalog.js';
 
+const MAG_ORDER = ['hanhchinh', 'quyhoach', 'hatang', 'xahoi', 'kientruc', 'dautu'];
+
+function paintMagTrack(id) {
+  const track = document.getElementById('layerMagTrack');
+  if (!track) return;
+  const cur = Math.max(0, MAG_ORDER.indexOf(id || 'quyhoach'));
+  [...track.querySelectorAll('[data-main-tab]')].forEach((btn, i) => {
+    const on = i === cur;
+    btn.classList.toggle('is-current', on);
+    btn.classList.toggle('is-before', i < cur);
+    btn.classList.toggle('is-after', i > cur);
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', String(on));
+    if (i !== cur) btn.dataset.dist = String(Math.abs(i - cur));
+    else delete btn.dataset.dist;
+  });
+  document.querySelectorAll('#axisDock [data-axis-dock]').forEach((btn) => {
+    const on = btn.dataset.axisDock === id;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', String(on));
+  });
+}
+
 function wireAxisTabs() {
   const root = document.getElementById('layerMain');
   if (!root || root.dataset.mlShell) return;
   root.dataset.mlShell = '1';
   const tabs = [...root.querySelectorAll('[data-main-tab]')];
-  const show = (id) => {
+  const show = (rawId) => {
+    // Alias cũ trong script chụp / docs: htkt → hatang
+    const id = rawId === 'htkt' ? 'hatang' : rawId;
+    if (!id || !MAG_ORDER.includes(id)) return;
     tabs.forEach((btn) => {
       const on = btn.dataset.mainTab === id;
       btn.classList.toggle('active', on);
@@ -25,9 +51,13 @@ function wireAxisTabs() {
       pane.hidden = pane.dataset.mainPane !== id;
     });
     root.dataset.active = id;
-    document.querySelectorAll('#layerMagTrack [data-main-tab]').forEach((el) => {
-      el.classList.toggle('is-current', el.dataset.mainTab === id);
-    });
+    paintMagTrack(id);
+    document.body.classList.remove('right-collapsed');
+    const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+    if (panel) {
+      panel.hidden = false;
+      panel.classList.remove('is-collapsed', 'collapsed');
+    }
   };
   tabs.forEach((btn) => {
     btn.addEventListener('click', () => show(btn.dataset.mainTab));
@@ -36,11 +66,12 @@ function wireAxisTabs() {
     el.addEventListener('click', () => show(el.dataset.magGo));
   });
   document.querySelectorAll('#axisDock [data-axis-dock]').forEach((el) => {
-    el.addEventListener('click', () => {
-      document.body.classList.remove('right-collapsed');
-      show(el.dataset.axisDock);
-    });
+    el.addEventListener('click', () => show(el.dataset.axisDock));
   });
+  document.querySelectorAll('#layerMagTrack [data-main-tab]').forEach((el) => {
+    el.addEventListener('click', () => show(el.dataset.mainTab));
+  });
+  window.__maplibreShowAxis = show;
   show('quyhoach');
 }
 

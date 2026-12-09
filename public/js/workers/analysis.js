@@ -37,6 +37,7 @@ export function createAnalysisClient(opts = {}) {
   const forceInline = !!opts.forceInline || !canUseWorker();
   const storeOpts = {
     manifestUrl: opts.manifestUrl,
+    manifestFallbackUrl: opts.manifestFallbackUrl,
     byteBudget: opts.byteBudget,
     fetch: opts.fetch,
     artifactUrls: opts.artifactUrls,
@@ -78,6 +79,7 @@ export function createAnalysisClient(opts = {}) {
       });
       worker.postMessage({ id: cfgId, type: 'configure', opts: {
         manifestUrl: storeOpts.manifestUrl,
+        manifestFallbackUrl: storeOpts.manifestFallbackUrl,
         byteBudget: storeOpts.byteBudget,
         artifactUrls: storeOpts.artifactUrls,
         useCacheStorage: storeOpts.useCacheStorage,

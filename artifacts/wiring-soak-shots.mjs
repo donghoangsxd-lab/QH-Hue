@@ -1,5 +1,5 @@
 /**
- * Wiring boot: 5 panel + 5 tính năng + cold/warm paint + soak 5 phút.
+ * Wiring boot: 5 panel + 5 tính năng + cold/warm paint + soak.
  * UA Chrome thường. Không gọi thẳng storage.googleapis.com.
  *
  *   node artifacts/preview-gcs-direct.mjs 8790
@@ -17,6 +17,15 @@ fs.mkdirSync(outDir, { recursive: true });
 const SOAK_MS = Number(process.env.PARITY_SOAK_MS || process.env.SOAK_MS || 300000);
 const LL = '16.4625,107.5865,15';
 
+const AXIS_TITLE = {
+  hanhchinh: /Hệ thống đô thị|nông thôn/i,
+  quyhoach: /Hệ thống quy hoạch|quy hoạch/i,
+  hatang: /Hạ tầng kỹ thuật|kỹ thuật/i,
+  xahoi: /Hạ tầng xã hội|xã hội/i,
+  kientruc: /kiến trúc/i,
+  dautu: /đầu tư/i
+};
+
 async function closeIntro(page) {
   await page.evaluate(() => {
     try {
@@ -31,11 +40,32 @@ async function closeIntro(page) {
   });
 }
 
+async function closeOverlayCards(page) {
+  await page.evaluate(() => {
+    try { window.__maplibreLots?.api?.clear?.(); } catch { /* */ }
+    try { window.__maplibreLots?.api?.hide?.(); } catch { /* */ }
+    document.getElementById('maplibreLotsPanel')?.classList.remove('is-open');
+    const lot = document.getElementById('maplibreLotsPanel');
+    if (lot) {
+      lot.style.display = 'none';
+      lot.classList.remove('is-open');
+    }
+    document.querySelectorAll('.maplibre-bldg-card, .maplibre-bldg-popup, #maplibreBldgPopup').forEach((el) => {
+      el.remove?.() || (el.style.display = 'none');
+    });
+    document.body.classList.remove('plan-info-open');
+    const slot = document.getElementById('planInfoSlot');
+    if (slot) slot.hidden = true;
+    document.getElementById('printPreview')?.setAttribute('hidden', '');
+    const pv = document.getElementById('printPreview');
+    if (pv) { pv.hidden = true; pv.style.display = 'none'; }
+  });
+}
+
 async function waitMap(page) {
   await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 120000 });
   await closeIntro(page);
   await page.waitForTimeout(1000);
-  // Chờ lots/tools stub tối thiểu
   await page.waitForFunction(() => typeof window.printA3 === 'function' && !!window.__maplibreInfra, null, {
     timeout: 30000
   }).catch(() => {});
@@ -62,17 +92,39 @@ async function waitIdle(page, ms = 5000) {
 }
 
 async function openAxis(page, key) {
-  await page.evaluate(() => {
+  const want = key === 'htkt' ? 'hatang' : key;
+  await page.evaluate((id) => {
     document.body.classList.remove('right-collapsed');
-  });
-  await page.evaluate((want) => {
-    document.querySelector(`#axisDock [data-axis-dock="${want}"]`)?.click();
-    document.querySelector(`#layerMagMenu [data-mag-go="${want}"]`)?.click();
-    document.querySelector(`#layerMagTrack [data-main-tab="${want}"]`)?.click();
-  }, key);
-  await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
-  await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${key}"]`).click().catch(() => {});
-  await page.waitForTimeout(600);
+    if (typeof window.__maplibreShowAxis === 'function') {
+      window.__maplibreShowAxis(id);
+      return;
+    }
+    document.querySelector(`#axisDock [data-axis-dock="${id}"]`)?.click();
+    document.querySelector(`#layerMagMenu [data-mag-go="${id}"]`)?.click();
+    document.querySelector(`#layerMagTrack [data-main-tab="${id}"]`)?.click();
+  }, want);
+  await page.waitForFunction((id) => {
+    const cur = document.querySelector('#layerMagTrack .is-current');
+    return cur?.dataset?.mainTab === id;
+  }, want, { timeout: 8000 }).catch(() => {});
+  const re = AXIS_TITLE[want];
+  if (re) {
+    await page.waitForFunction((pat) => {
+      const t = document.querySelector('#layerMagTrack .is-current .layer-main-label')?.textContent || '';
+      return new RegExp(pat, 'i').test(t);
+    }, re.source, { timeout: 8000 }).catch(() => {});
+  }
+  // Panel B: chờ danh sách đồ án hiện (không bị plan-info-open ẩn)
+  if (want === 'quyhoach') {
+    await page.waitForFunction(() => {
+      if (document.body.classList.contains('plan-info-open')) return false;
+      const rows = document.querySelectorAll('#maplibrePlanFilterList .project-row');
+      if (!rows.length) return false;
+      const cs = getComputedStyle(rows[0]);
+      return cs.visibility !== 'hidden' && rows[0].getBoundingClientRect().height > 0;
+    }, null, { timeout: 10000 }).catch(() => {});
+  }
+  await page.waitForTimeout(400);
 }
 
 const browser = await chromium.launch(launchOpts());
@@ -81,7 +133,6 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
 {
   const page = await browser.newPage(pageOpts());
 
-  // Cold load
   await page.goto(`${base}/?engine=maplibre&parity=1&ll=${LL}`, {
     waitUntil: 'domcontentloaded',
     timeout: 120000
@@ -92,14 +143,12 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
   console.log('cold', JSON.stringify(cold));
   await waitIdle(page, 6000);
 
-  // Warm
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
   const warm = await waitMap(page);
   report.paint.warmMs = warm.paintMs;
   console.log('warm', JSON.stringify(warm));
   await waitIdle(page, 5000);
 
-  // Đợi modules lazy
   await page.evaluate(async () => {
     await window.__maplibreProto?.ensureLots?.();
     await window.__maplibreProto?.ensureTools?.();
@@ -108,19 +157,22 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
       await new Promise((r) => setTimeout(r, 200));
     }
   });
+  await closeOverlayCards(page);
 
-  // 5 panel (+ kiến trúc = đủ A–F trừ 1 nếu thiếu chỗ; chụp 5: A B C D E hoặc A B C D F)
   const panels = [
     { key: 'hanhchinh', file: 'panel-a-hanh-chinh.png' },
     { key: 'quyhoach', file: 'panel-b-quy-hoach.png' },
-    { key: 'htkt', file: 'panel-c-htkt.png' },
+    { key: 'hatang', file: 'panel-c-htkt.png' },
     { key: 'xahoi', file: 'panel-d-htxh.png' },
     { key: 'kientruc', file: 'panel-e-kien-truc.png' }
   ];
   for (const p of panels) {
     await closeIntro(page);
+    await closeOverlayCards(page);
     await openAxis(page, p.key);
-    await page.waitForTimeout(500);
+    const title = await page.evaluate(() =>
+      document.querySelector('#layerMagTrack .is-current .layer-main-label')?.textContent || '');
+    console.log('axis', p.key, '→', title.trim());
     const fp = path.join(outDir, p.file);
     await page.screenshot({ path: fp, fullPage: false });
     report.shots.push(p.file);
@@ -128,7 +180,8 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
   }
 
   // Feature: hạ tầng
-  await openAxis(page, 'htkt');
+  await closeOverlayCards(page);
+  await openAxis(page, 'hatang');
   await page.evaluate(async () => {
     const infra = await window.__maplibreProto.ensureInfra();
     await infra.showRadius([107.5865, 16.4625], 500);
@@ -139,33 +192,61 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
   await page.screenshot({ path: path.join(outDir, 'feat-infra-radius.png'), fullPage: false });
   report.shots.push('feat-infra-radius.png');
 
-  // Feature: lô đất
+  // Feature: lô đất — chỉ thẻ lô, không thẻ công trình
+  await closeOverlayCards(page);
   await openAxis(page, 'quyhoach');
   await page.evaluate(async () => {
     await window.__maplibreProto.ensureLots();
     const map = window.__maplibreProto.map;
-    map.jumpTo({ center: [107.5865, 16.4625], zoom: 17 });
+    map.jumpTo({ center: [107.5865, 16.4625], zoom: 17, pitch: 0, bearing: 0 });
+    try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
   });
   await waitIdle(page, 5000);
   const box = await page.locator('#map').boundingBox();
-  if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  if (box) await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.55);
   await page.waitForTimeout(900);
+  await page.evaluate(() => {
+    document.querySelectorAll('.maplibre-bldg-card, #maplibreBldgPopup').forEach((el) => {
+      el.remove?.() || (el.style.display = 'none');
+    });
+  });
   await page.screenshot({ path: path.join(outDir, 'feat-lots-card.png'), fullPage: false });
   report.shots.push('feat-lots-card.png');
 
-  // Feature: đo
+  // Feature: đo — đóng thẻ lô/3D, đường nhiều điểm + nút rõ trên cùng
+  await closeOverlayCards(page);
   await page.evaluate(async () => {
+    try { window.__maplibreLots?.api?.clear?.(); } catch { /* */ }
+    try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+    const map = window.__maplibreProto.map;
+    map.jumpTo({ center: [107.5862, 16.4622], zoom: 16.2, pitch: 0, bearing: 0 });
     const t = await window.__maplibreProto.ensureTools();
+    t.deactivate?.();
     t.activate('measure-distance');
-    await t.__testClick(107.585, 16.462);
-    await t.__testClick(107.588, 16.464);
+    const pts = [
+      [107.5835, 16.4610],
+      [107.5855, 16.4625],
+      [107.5875, 16.4618],
+      [107.5890, 16.4635]
+    ];
+    for (const [lng, lat] of pts) {
+      await t.__testClick(lng, lat);
+    }
     await t.__testFinish();
   });
-  await page.waitForTimeout(400);
+  await waitIdle(page, 4000);
+  await page.waitForFunction(() => {
+    const map = window.__maplibreProto?.map;
+    if (!map?.getLayer?.('tools-line')) return false;
+    const feats = map.queryRenderedFeatures({ layers: ['tools-line'] });
+    return feats.length > 0;
+  }, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(outDir, 'feat-tools-measure.png'), fullPage: false });
   report.shots.push('feat-tools-measure.png');
 
   // Feature: in A3 preview
+  await closeOverlayCards(page);
   await page.click('#btnPrintA3');
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outDir, 'feat-print-a3.png'), fullPage: false });
@@ -176,8 +257,22 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
     if (pv && !pv.hidden) document.getElementById('btnPrintA3')?.click();
   });
 
-  // Feature: 3D
+  // Feature: 3D — chỉ nhà 3D, không thẻ lô / đường đo
+  await closeOverlayCards(page);
   await page.evaluate(async () => {
+    try { window.__maplibreLots?.api?.clear?.(); } catch { /* */ }
+    try {
+      const t = window.__maplibreTools;
+      t?.deactivate?.();
+      t?.clearItems?.();
+      document.querySelectorAll('.maplibre-tools-measure-label').forEach((el) => {
+        el.style.display = 'none';
+        el.textContent = '';
+      });
+    } catch { /* */ }
+    document.getElementById('maplibreLotsPanel')?.classList.remove('is-open');
+    const lot = document.getElementById('maplibreLotsPanel');
+    if (lot) lot.style.display = 'none';
     for (let i = 0; i < 40 && !window.__maplibreBuildings3d?.api; i += 1) {
       await new Promise((r) => setTimeout(r, 250));
     }
@@ -190,7 +285,6 @@ const report = { paint: {}, soak: null, shots: [], apis: null };
   await page.screenshot({ path: path.join(outDir, 'feat-buildings3d.png'), fullPage: false });
   report.shots.push('feat-buildings3d.png');
 
-  // Soak 5 phút
   console.log('soak start', SOAK_MS);
   const soak = await page.evaluate(async (ms) => {
     const map = window.__maplibreProto.map;

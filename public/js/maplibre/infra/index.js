@@ -169,6 +169,9 @@ export function initInfra(map, opts = {}) {
   const analysisOpts = {
     forceInline: !!opts.forceInlineAnalysis,
     dataBase,
+    // UI mặc định: GCS MapLibre (precompute); ArtifactStore fallback data/data-manifest.json.
+    manifestUrl: opts.manifestUrl || '/gcs/maplibre/data-manifest.json',
+    manifestFallbackUrl: opts.manifestFallbackUrl || 'data/data-manifest.json',
     ...(opts.analysisOpts || {})
   };
   if (manifest) {

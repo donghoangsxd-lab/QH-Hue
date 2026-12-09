@@ -143,6 +143,12 @@ export function injectPanelCss() {
   document.head.appendChild(style);
 }
 
+function isMapLibreEngine() {
+  return document.documentElement?.dataset?.engine === 'maplibre'
+    || window.__qhMapEngine === 'maplibre'
+    || window.__QH_ENGINE__ === 'maplibre';
+}
+
 function openQuyHoachPane() {
   try {
     document.dispatchEvent(new CustomEvent('qh:axis-tab', {
@@ -156,7 +162,6 @@ function openQuyHoachPane() {
     panel.hidden = false;
     panel.classList.remove('is-collapsed', 'collapsed');
   }
-  document.body.classList.add('plan-info-open');
   document.body.classList.remove('panel-collapsed');
 }
 
@@ -170,20 +175,33 @@ function panelShellOpenEnough() {
   return w >= 220;
 }
 
+function clearPlanInfoOpen() {
+  document.body.classList.remove('plan-info-open');
+  const slot = document.getElementById('planInfoSlot');
+  if (slot && !slot.querySelector('.maplibre-lots-host.is-open')) {
+    slot.hidden = true;
+  }
+}
+
 /**
- * Ưu tiên #planInfoSlot khi panel trục B đang mở đủ rộng (parity Leaflet).
- * Bản mẫu MapLibre thường chỉ có dải trục — neo dock-card trái trên #mapArea.
+ * MapLibre: luôn neo thẻ trên #mapArea — #planInfoSlot + body.plan-info-open
+ * ẩn #projectList (CSS ui-spec), làm trống «Lọc đồ án».
+ * Leaflet: ưu tiên #planInfoSlot khi panel B đủ rộng.
  */
-export function resolvePanelParent() {
+export function resolvePanelParent({ forShow = false } = {}) {
+  if (isMapLibreEngine()) {
+    return document.getElementById('mapArea')
+      || document.getElementById('map')
+      || document.body;
+  }
   const slot = document.getElementById('planInfoSlot');
   const pane = document.getElementById('layerPaneQuyHoach');
-  if (slot && pane && !pane.hidden && panelShellOpenEnough()) {
+  if (forShow && slot && pane && !pane.hidden && panelShellOpenEnough()) {
     slot.hidden = false;
     document.body.classList.add('plan-info-open');
     return slot;
   }
-  // Thử mở panel; nếu vẫn hẹp thì mapArea.
-  if (slot) {
+  if (forShow && slot) {
     openQuyHoachPane();
     if (panelShellOpenEnough()) {
       slot.hidden = false;
@@ -246,13 +264,9 @@ export function ensureLotPanelHost({ onClose } = {}) {
   }
   bindClose(host, onClose);
 
-  const parent = resolvePanelParent();
+  // Chỉ gắn host — không bật plan-info-open (tránh ẩn danh sách đồ án lúc boot).
+  const parent = resolvePanelParent({ forShow: false });
   if (host.parentElement !== parent) parent.appendChild(host);
-  if (parent.id === 'planInfoSlot') {
-    parent.hidden = false;
-    document.body.classList.add('plan-info-open');
-    try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
-  }
   return host;
 }
 
@@ -274,11 +288,14 @@ export function repairLotPanelShell(host, { onClose } = {}) {
 
 export function showLotPanel(host) {
   if (!host) return;
-  const parent = resolvePanelParent();
+  const parent = resolvePanelParent({ forShow: true });
   if (host.parentElement !== parent) parent.appendChild(host);
   if (parent.id === 'planInfoSlot') {
     parent.hidden = false;
     document.body.classList.add('plan-info-open');
+    try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+  } else {
+    clearPlanInfoOpen();
   }
   // Gỡ inline absolute từ prototype bindLotClick.placePopup.
   host.style.left = '';
@@ -299,6 +316,7 @@ export function hideLotPanel(host) {
   host.style.display = 'none';
   const content = panelContentEl(host);
   if (content) content.innerHTML = '';
+  clearPlanInfoOpen();
 }
 
 export function setLotPanelHtml(host, html, { onClose } = {}) {

@@ -80,7 +80,9 @@ Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, UA Chrom
 | Màu sau load cold / warm | STEP 5: **1431 / 1056 ms** | **635 / 447 ms** (tốt hơn; không tệ hơn 10%) |
 | Soak heap phút 2→5 | STEP 5 ≈ **−7%** | **+3.9%** (≤ ~20%) |
 
-Ảnh: `docs/screenshots/maplibre-wiring/` (5 panel + infra / lots / đo / in A3 / 3D). Báo cáo: `wiring-report.json`, `parity-report.json`.
+Ảnh: `docs/screenshots/maplibre-wiring/` (5 panel A–E đúng tiêu đề + infra / lots / đo / in A3 / 3D). Báo cáo: `wiring-report.json`, `parity-report.json`.
+
+Sửa wiring follow-up: thẻ lô MapLibre neo `#mapArea` (không bật `plan-info-open` lúc boot — tránh ẩn `#projectList`); shell đổi trục cập nhật mag A–F; đo nổi trên 3D + điểm nút; analysis `manifestUrl` mặc định `/gcs/maplibre/data-manifest.json` (fallback `data/data-manifest.json`).
 
 ## Baseline Leaflet (production)
 

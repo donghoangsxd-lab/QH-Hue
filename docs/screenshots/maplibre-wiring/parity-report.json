@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T01:30:10.302Z",
+  "generatedAt": "2026-12-09T01:52:26.638Z",
   "baseUrl": "http://127.0.0.1:8790",
   "checklistSource": "docs/maplibre-migration.md#3",
   "idCount": 31,
@@ -78,7 +78,7 @@
         {
           "id": "map-gesture",
           "status": "pass",
-          "detail": "pan đổi tâm (thẻ có thể đã mở từ trước)"
+          "detail": "pan đổi tâm, không mở thẻ"
         },
         {
           "id": "zoom-window",
@@ -98,7 +98,7 @@
         {
           "id": "lot-click-project",
           "status": "pass",
-          "detail": "MapLibre lots: q=2 sel=1 mode=single"
+          "detail": "MapLibre lots: q=3 sel=1 mode=single"
         },
         {
           "id": "land-multi-pick",
@@ -143,7 +143,7 @@
         {
           "id": "infra-radius-iso",
           "status": "pass",
-          "detail": "MapLibre __maplibreInfra: ring=65 q=1 fallback=true"
+          "detail": "MapLibre __maplibreInfra: ring=65 q=0 fallback=false"
         },
         {
           "id": "line-gradient-metrics",
