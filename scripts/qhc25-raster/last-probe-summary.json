@@ -1,0 +1,380 @@
+{
+  "generatedAt": "2026-12-09T05:11:07.378Z",
+  "source": {
+    "host": "https://gissonganh.hue.gov.vn",
+    "mapid": 21817,
+    "format": "png",
+    "crsTiles": "EPSG:3857",
+    "pathPattern": "/gservices/rest/maps/<id>/tile/{z}/{x}/{y}.png",
+    "leafletZoom": {
+      "min": 9,
+      "max": 17,
+      "maxNativeZoom": 17
+    },
+    "maplibreSuggestZoom": {
+      "min": 10,
+      "max": 17
+    },
+    "bbox": {
+      "west": 107.034,
+      "south": 15.995,
+      "east": 108.195,
+      "north": 16.743
+    },
+    "bboxNote": "CITY_BOUNDS mapEngine.js [[15.995,107.034],[16.743,108.195]]",
+    "via": "edge"
+  },
+  "probe": {
+    "seed": 42,
+    "delayMs": 250,
+    "requestCount": 160,
+    "layerIds": [
+      "bando_dh_ptkh_kvtdt_1_25n"
+    ],
+    "ok": 114,
+    "empty": 46,
+    "error": 0,
+    "emptyPct": 28.8,
+    "errorPct": 0,
+    "avgOkBytes": 95051,
+    "medianOkBytes": 89211,
+    "avgMs": 362,
+    "byZoom": [
+      {
+        "z": 9,
+        "n": 1,
+        "ok": 1,
+        "empty": 0,
+        "error": 0,
+        "avgOkBytes": 121493,
+        "avgMs": 1460,
+        "emptyPct": 0,
+        "errorPct": 0
+      },
+      {
+        "z": 10,
+        "n": 1,
+        "ok": 1,
+        "empty": 0,
+        "error": 0,
+        "avgOkBytes": 84038,
+        "avgMs": 101,
+        "emptyPct": 0,
+        "errorPct": 0
+      },
+      {
+        "z": 11,
+        "n": 1,
+        "ok": 1,
+        "empty": 0,
+        "error": 0,
+        "avgOkBytes": 127528,
+        "avgMs": 226,
+        "emptyPct": 0,
+        "errorPct": 0
+      },
+      {
+        "z": 12,
+        "n": 3,
+        "ok": 3,
+        "empty": 0,
+        "error": 0,
+        "avgOkBytes": 127876,
+        "avgMs": 184,
+        "emptyPct": 0,
+        "errorPct": 0
+      },
+      {
+        "z": 13,
+        "n": 5,
+        "ok": 3,
+        "empty": 2,
+        "error": 0,
+        "avgOkBytes": 123921,
+        "avgMs": 114,
+        "emptyPct": 40,
+        "errorPct": 0
+      },
+      {
+        "z": 14,
+        "n": 10,
+        "ok": 8,
+        "empty": 2,
+        "error": 0,
+        "avgOkBytes": 145051,
+        "avgMs": 667,
+        "emptyPct": 20,
+        "errorPct": 0
+      },
+      {
+        "z": 15,
+        "n": 20,
+        "ok": 12,
+        "empty": 8,
+        "error": 0,
+        "avgOkBytes": 150044,
+        "avgMs": 578,
+        "emptyPct": 40,
+        "errorPct": 0
+      },
+      {
+        "z": 16,
+        "n": 40,
+        "ok": 30,
+        "empty": 10,
+        "error": 0,
+        "avgOkBytes": 98250,
+        "avgMs": 564,
+        "emptyPct": 25,
+        "errorPct": 0
+      },
+      {
+        "z": 17,
+        "n": 79,
+        "ok": 55,
+        "empty": 24,
+        "error": 0,
+        "avgOkBytes": 69799,
+        "avgMs": 181,
+        "emptyPct": 30.4,
+        "errorPct": 0
+      }
+    ]
+  },
+  "tileCounts": [
+    {
+      "z": 9,
+      "count": 4
+    },
+    {
+      "z": 10,
+      "count": 12
+    },
+    {
+      "z": 11,
+      "count": 40
+    },
+    {
+      "z": 12,
+      "count": 150
+    },
+    {
+      "z": 13,
+      "count": 532
+    },
+    {
+      "z": 14,
+      "count": 1998
+    },
+    {
+      "z": 15,
+      "count": 7704
+    },
+    {
+      "z": 16,
+      "count": 30459
+    },
+    {
+      "z": 17,
+      "count": 120840
+    }
+  ],
+  "estimate": {
+    "avgOkBytes": 95051,
+    "emptyRate": 0.173,
+    "oneLayerLeaflet": {
+      "tiles": 161739,
+      "bytesEst": 9107128296,
+      "pmtilesBytes": 9289270862,
+      "perZ": [
+        {
+          "z": 9,
+          "tiles": 4,
+          "fillRate": 1,
+          "avgOkBytes": 121493,
+          "estBytes": 485972
+        },
+        {
+          "z": 10,
+          "tiles": 12,
+          "fillRate": 1,
+          "avgOkBytes": 84038,
+          "estBytes": 1008456
+        },
+        {
+          "z": 11,
+          "tiles": 40,
+          "fillRate": 1,
+          "avgOkBytes": 127528,
+          "estBytes": 5101120
+        },
+        {
+          "z": 12,
+          "tiles": 150,
+          "fillRate": 1,
+          "avgOkBytes": 127876,
+          "estBytes": 19181450
+        },
+        {
+          "z": 13,
+          "tiles": 532,
+          "fillRate": 0.6,
+          "avgOkBytes": 123921,
+          "estBytes": 39530905
+        },
+        {
+          "z": 14,
+          "tiles": 1998,
+          "fillRate": 0.8,
+          "avgOkBytes": 145051,
+          "estBytes": 231791898
+        },
+        {
+          "z": 15,
+          "tiles": 7704,
+          "fillRate": 0.6,
+          "avgOkBytes": 150044,
+          "estBytes": 693503753
+        },
+        {
+          "z": 16,
+          "tiles": 30459,
+          "fillRate": 0.75,
+          "avgOkBytes": 98250,
+          "estBytes": 2244416908
+        },
+        {
+          "z": 17,
+          "tiles": 120840,
+          "fillRate": 0.696,
+          "avgOkBytes": 69799,
+          "estBytes": 5872107834
+        }
+      ],
+      "allLayersTiles": 2102607,
+      "allLayersBytesEst": 118392667848,
+      "allLayersPmtilesBytes": 120760521206
+    },
+    "oneLayerMaplibre": {
+      "tiles": 161735,
+      "bytesEst": 9106642324,
+      "pmtilesBytes": 9288775171,
+      "perZ": [
+        {
+          "z": 10,
+          "tiles": 12,
+          "fillRate": 1,
+          "avgOkBytes": 84038,
+          "estBytes": 1008456
+        },
+        {
+          "z": 11,
+          "tiles": 40,
+          "fillRate": 1,
+          "avgOkBytes": 127528,
+          "estBytes": 5101120
+        },
+        {
+          "z": 12,
+          "tiles": 150,
+          "fillRate": 1,
+          "avgOkBytes": 127876,
+          "estBytes": 19181450
+        },
+        {
+          "z": 13,
+          "tiles": 532,
+          "fillRate": 0.6,
+          "avgOkBytes": 123921,
+          "estBytes": 39530905
+        },
+        {
+          "z": 14,
+          "tiles": 1998,
+          "fillRate": 0.8,
+          "avgOkBytes": 145051,
+          "estBytes": 231791898
+        },
+        {
+          "z": 15,
+          "tiles": 7704,
+          "fillRate": 0.6,
+          "avgOkBytes": 150044,
+          "estBytes": 693503753
+        },
+        {
+          "z": 16,
+          "tiles": 30459,
+          "fillRate": 0.75,
+          "avgOkBytes": 98250,
+          "estBytes": 2244416908
+        },
+        {
+          "z": 17,
+          "tiles": 120840,
+          "fillRate": 0.696,
+          "avgOkBytes": 69799,
+          "estBytes": 5872107834
+        }
+      ],
+      "allLayersTiles": 2102555,
+      "allLayersBytesEst": 118386350212,
+      "allLayersPmtilesBytes": 120754077223
+    },
+    "layerCount": 13,
+    "timing": {
+      "politeRps": {
+        "min": 3,
+        "max": 5
+      },
+      "oneLayerLeafletSec": {
+        "at3": 53913,
+        "at5": 32348
+      },
+      "oneLayerMaplibreSec": {
+        "at3": 53912,
+        "at5": 32347
+      },
+      "allLayersLeafletSec": {
+        "at3": 700869,
+        "at5": 420522
+      },
+      "allLayersMaplibreSec": {
+        "at3": 700852,
+        "at5": 420511
+      }
+    },
+    "gcsOneLayerLeaflet": {
+      "gb": 8.651,
+      "storageUsdPerMonth": 0.173,
+      "uploadClassAUsdOnce": 0.000005,
+      "note": "Giả định Standard asia-southeast1; Cloudflare cache phía trước → Class B/egress GCS chủ yếu miss. Không gồm CPU Worker."
+    },
+    "gcsOneLayerMaplibre": {
+      "gb": 8.651,
+      "storageUsdPerMonth": 0.173,
+      "uploadClassAUsdOnce": 0.000005,
+      "note": "Giả định Standard asia-southeast1; Cloudflare cache phía trước → Class B/egress GCS chủ yếu miss. Không gồm CPU Worker."
+    },
+    "gcsAllLayersLeaflet": {
+      "gb": 112.467,
+      "storageUsdPerMonth": 2.2493,
+      "uploadClassAUsdOnce": 0.000005,
+      "note": "Giả định Standard asia-southeast1; Cloudflare cache phía trước → Class B/egress GCS chủ yếu miss. Không gồm CPU Worker."
+    },
+    "gcsAllLayersMaplibre": {
+      "gb": 112.461,
+      "storageUsdPerMonth": 2.2492,
+      "uploadClassAUsdOnce": 0.000005,
+      "note": "Giả định Standard asia-southeast1; Cloudflare cache phía trước → Class B/egress GCS chủ yếu miss. Không gồm CPU Worker."
+    }
+  },
+  "risks": [
+    "Ô ảnh có thể đổi khi gisHue cập nhật mapid 21817 — PMTiles cần phiên bản/ngày.",
+    "Quyền/giấy phép dữ liệu Sở: cần chủ dự án xác nhận trước khi đóng gói công khai trên GCS.",
+    "Tải toàn bộ (hàng chục–trăm nghìn GET) có thể làm nặng server gisHue — chỉ chạy từ IP VN, lịch sự 3–5 req/s, ngoài giờ cao điểm.",
+    "CORS gisHue lỗi → MapLibre không proxy trực tiếp; PMTiles/GCS là hướng né CORS.",
+    "Node fetch tới /tile thường ECONNRESET; script mặc định đo qua Edge CDP (cùng kiểu gishue-raster-tiles.mjs).",
+    "Nhiều ô trống ngoài phạm vi đồ án — ước lượng đã nhân fillRate từ mẫu."
+  ]
+}
