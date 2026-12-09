@@ -26,7 +26,7 @@ Inventory mã: `origin/main` @ `095c6da7` (+ nhánh #297 khi merge). Đo dòng/b
 
 ## 3. Bảng inventory — gỡ / giữ / thay
 
-Ước lượng dòng ≈ LOC nguồn; KB ≈ UTF-8 nguồn (chưa gzip). CDN: Leaflet 1.9.4 ~147 KB JS + ~10 KB CSS (unpkg); plugin `maplibre-gl-leaflet@0.1.4` nhỏ; MapLibre GL giữ.
+Ước lượng dòng ≈ LOC nguồn; KB ≈ UTF-8 nguồn (chưa gzip). CDN đo download (jsDelivr/unpkg): Leaflet JS ~144 KB + CSS ~14 KB; `maplibre-gl-leaflet` ~9 KB; MapLibre GL JS ~1032 KB + CSS ~68 KB (giữ); `pmtiles` ESM ~20 KB (giữ); deck.gl trên `phan-tich-3d.html` ~1586 KB (gỡ path chính).
 
 ### 3.1 Engine & cầu nối
 
@@ -55,11 +55,13 @@ Inventory mã: `origin/main` @ `095c6da7` (+ nhánh #297 khi merge). Đo dòng/b
 |------------------|------|--------------|----------------------------|---------|
 | Overpass (hedged) lấy ways | `serviceArea.js` | Có | **Không** — `createAnalysisClient` + artifact | **Gỡ khỏi path mặc định**; F2 xóa hoặc không import |
 | `geeApi(action=getRoads)` | `serviceArea.js` | Có (proxy GCS/Overpass) | Không | Cùng trên |
-| Vùng phục vụ / 16 hướng flow | `serviceArea.js` + `flowAnimation.js` | Local sau Overpass («OSRM 16-ray» chỉ là mô tả parity cũ) | Artifact / Dijkstra `road-graph.bin` | Gỡ Overpass; **không còn URL OSRM** trong repo (đã xác nhận `git grep`) |
-| Overpass khối nhà | `phanTich3d.js` | Có | `fill-extrusion` + PMTiles buildings3d | **Gỡ** khi bỏ deck path; F2 không 3D |
+| OSRM 16-ray server | `api/gee.js` `calculateNetworkIsochrone16` → `https://router.project-osrm.org/route/v1/driving/...`; action `getSingleIsochrone` | Client Leaflet ít gọi trực tiếp; iso chính = Overpass/`getRoads` | Artifact / Dijkstra `road-graph.bin` (cố ý khác OSRM) | **DROP** trên path ML; F2/đủ precompute: ngừng gọi OSRM (có thể để dead code rồi xóa endpoint) |
+| Vùng phục vụ / 16 hướng flow UI | `serviceArea.js` + `flowAnimation.js` | Local sau Overpass | Cùng analysis client | Gỡ Overpass trên path mặc định |
+| Overpass khối nhà / cây 3D | `phanTich3d.js` | Có | `fill-extrusion` + PMTiles buildings3d | **Gỡ** khi bỏ deck path; F2 không 3D |
 | `getHeatmapTile`, `analyzePoint`, `analyzeCSD`, `getPopRasterTile` | `mapEngine.js` → Cloud Run/GEE | Có | Precompute / không port heatmap GEE (`maplibre-infra.md`) | MapLibre: không gọi. Leaflet F1: giữ. F2: tắt phân tích nặng |
 | `getFloodBins&dem=fabdem` | `floodSim.js` | Có | `analysis.floodBins` | Giống trên |
 | `getSatTile` (ô năm live) | `geeTiles.js` | Có | Raster tĩnh / GL | **Không gỡ hết** — vẫn phục vụ lớp năm chưa cache; chỉ giảm khi đã PNG bucket |
+| Overpass **admin/tool** (`osmImport`, `wardRoads`, gợi ý `cadImportUi`) | services + UI nhập | Có | Không thay bằng analysis client | **GIỮ có chủ đích** — không gộp DROP phân tích |
 | CRUD/`geeApi` Sheet, PDF, chỉnh sửa… | Nhiều file | Có | Có (cùng API) | **GIỮ** — không phải mục «OSRM/Overpass/GEE phân tích» |
 
 ### 3.4 Lớp / panel Leaflet-heavy (tóm tắt)
@@ -75,7 +77,7 @@ Inventory mã: `origin/main` @ `095c6da7` (+ nhánh #297 khi merge). Đo dòng/b
 
 | Script | Vai trò | Đổi ở bước 14 |
 |--------|---------|---------------|
-| `scripts/test-tiles-soak.mjs` | Soak **bắt buộc** AGENTS khi đụng `qhpkTileLayer` | Sau F2: soak MapLibre (đã có bước 1/12) là bắt buộc; Leaflet soak chỉ khi còn F1 |
+| `scripts/test-tiles-soak.mjs` | Soak **bắt buộc AGENTS** khi đụng `qhpkTileLayer` (**không** nằm trong `npm test`) | Sau F2: soak MapLibre (bước 1/12) bắt buộc; Leaflet soak chỉ khi còn F1 |
 | `test-qhpk-tiles.mjs`, `test-qhpk-toggle-repaint.mjs`, `test-hatch-contrast.mjs`… | Canvas/TT16 Leaflet | Chuyển assert sang GL / giữ unit bảng màu không `L.` |
 | `test-engine-flag.mjs` (#297) | `engine-flag`, `webgl-fallback` | **GIỮ**; F2: assert banner tối giản thay vì full QHPK |
 | `test-core-ui.mjs` | Panel A–F | Chạy trên MapLibre mặc định; không nới |
@@ -85,10 +87,11 @@ Inventory mã: `origin/main` @ `095c6da7` (+ nhánh #297 khi merge). Đo dòng/b
 
 | Hạng mục | Ước giảm khi F1 (lazy) | Thêm khi F2 (gỡ cứng) |
 |----------|------------------------|------------------------|
-| CDN Leaflet + CSS | ~157 KB không tải trên path MapLibre | Cộng plugin không còn |
+| CDN Leaflet + CSS | ~158 KB không tải trên path MapLibre | Cộng plugin ~9 KB |
+| deck.gl (`phan-tich-3d.html`) | 0 nếu trang 3D không mở | **~1,6 MB** khi gỡ trang/deck path |
 | Không parse sớm `qhpkTileLayer`+tt16 canvas+projectLayer… | Parse/compile sớm ↓ (khó đo KB gzip; hàng chục–trăm KB nguồn) | Xóa hẳn ~200–400+ KB nguồn layer L. khỏi deploy |
 | 171 PMTiles rời khỏi Worker | 0 (F1 vẫn cần nếu `?engine=leaflet`) | **Hàng trăm MB** artifact Worker / clone — lớn nhất về kích thước gói, không phải JS |
-| Overpass/GEE analysis | 0 KB bundle; **giảm chi phí chạy** (mục 5) | Cùng |
+| Overpass/GEE/OSRM analysis | 0 KB bundle; **giảm chi phí chạy** (mục 5) | Cùng |
 
 ## 4. Chia PR thực thi bước 14 (4 PR nhỏ)
 
@@ -98,7 +101,7 @@ Thứ tự tuần tự sau khi #296 + GATE 12 + #297 merge. Mỗi PR một tiêu
 
 | | |
 |--|--|
-| Phạm vi | `index.html` / boot: không sync-load Leaflet khi engine=maplibre; `import()` fallback. Đảm bảo path MapLibre **không** import `serviceArea.js` Overpass / `phanTich3d` Overpass. (Leaflet F1 vẫn gọi được khi fallback.) |
+| Phạm vi | `index.html` / boot: không sync-load Leaflet khi engine=maplibre; `import()` fallback. Path MapLibre **không** import `serviceArea.js` Overpass / `phanTich3d` Overpass và **không** gọi `getSingleIsochrone`/OSRM. (Leaflet F1 vẫn gọi được khi fallback.) |
 | Không làm | Xóa `qhpkTileLayer`, xóa 171 PMTiles, đổi ui-spec lớn |
 | CI | `test-engine-flag` (maplibre mặc định + fallback); `test-core-ui`; soak MapLibre hiện có; **không** bỏ test Leaflet soak nếu còn F1 |
 | Rủi ro | TB — race boot fallback |
@@ -139,10 +142,10 @@ Có thể gộp 14.2 vào 14.1 nếu diff nhỏ; **không** gộp 14.3 với 14.
 
 | Lời gọi | Ai trả | Hướng giảm |
 |---------|--------|------------|
-| Overpass công cộng (trình duyệt) | Bên thứ ba / rate-limit | Hết trên MapLibre; hết hoàn toàn sau F2 |
+| Overpass công cộng (trình duyệt) | Bên thứ ba / rate-limit | Hết trên MapLibre; hết hoàn toàn sau F2 (trừ admin/tool) |
 | `getRoads` qua `/api/gee` | Cloud Run + có thể Overpass phía server (`services`) | Ít request Class B/CPU khi user dùng đẳng thời/vùng phủ |
 | `getHeatmapTile` / `analyzePoint` / `getFloodBins` (GEE) | Cloud Run + Earth Engine | MapLibre dùng artifact tĩnh; heatmap GEE **không port** |
-| OSRM hosted | — | **Không có** trong codebase hiện tại; chỉ còn thuật ngữ parity «16-ray» |
+| OSRM `router.project-osrm.org` (16 tia trong `api/gee.js`) | Bên thứ ba + CPU Cloud Run khi gọi `getSingleIsochrone` / nhánh analyze | **DROP** path ML; sau F2/precompute đủ: ngừng gọi — **không** dựng OSRM tự host |
 
 ### Giữ / tăng có kiểm soát
 
@@ -157,7 +160,7 @@ Có thể gộp 14.2 vào 14.1 nếu diff nhỏ; **không** gộp 14.3 với 14.
 1. Xóa hoặc ngừng phân phối **171 PMTiles rời** (repo/Worker/GCS).  
 2. Mọi Class A GCS (ghi manifest/precompute mới) — đã có cổng từ bước 3–4.  
 3. Chốt **F2** (mất QH đầy đủ trên máy không WebGL).  
-4. **Không** đề xuất server OSRM/Overpass mới; không endpoint Cloud Run mới cho bước 14.
+4. **Không** đề xuất server OSRM/Overpass mới (kể cả thay `project-osrm.org`); không endpoint Cloud Run mới cho bước 14.
 
 ## 6. Cập nhật tài liệu (khi PR 14.x merge)
 
