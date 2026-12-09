@@ -396,7 +396,12 @@ export async function bootAxesUi(bootCtx) {
   applyLevelToGl(getLevel() || DEFAULT_LEVEL);
   paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
 
-  // Infra điểm ngay sau boot (không chờ idle dài) — panel D / layerCount.
+  // Tránh #mapPlan trống phủ #map khi setViewMode('QH') từ chuyenNganh (Leaflet dual-map).
+  if (!document.body.classList.contains('compare-on')) {
+    document.body.classList.remove('plan-on');
+  }
+
+  // Infra điểm lazy — không chặn boot; panel D cập nhật khi xong.
   loadInfraForGl().catch(() => {});
 
   document.body.classList.remove('right-collapsed');

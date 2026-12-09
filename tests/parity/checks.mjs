@@ -78,16 +78,42 @@ async function checkCoreUi(page, ctx) {
       const pane = document.querySelector(`#layerMain [data-main-pane="${ax}"]`);
       const body = document.querySelector(sel);
       const text = (body?.innerText || pane?.innerText || '').replace(/\s+/g, ' ').trim();
+      const map = window.__maplibreProto?.map;
+      let mapOk = null;
+      if (map) {
+        const planOn = document.body.classList.contains('plan-on');
+        const compareOn = document.body.classList.contains('compare-on');
+        const sat = map.getLayer('basemap-sat-fill');
+        const satVis = sat ? map.getLayoutProperty('basemap-sat-fill', 'visibility') : 'missing';
+        let q = 0;
+        try {
+          const c = map.project(map.getCenter());
+          q = map.queryRenderedFeatures([c.x, c.y]).length;
+        } catch { /* */ }
+        mapOk = {
+          planOn,
+          compareOn,
+          satVis,
+          // #mapPlan trống phủ #map khi plan-on && !compare-on
+          covered: planOn && !compareOn,
+          feats: q
+        };
+      }
       return {
         active,
         paneOk: !!pane && pane.hidden !== true,
         textLen: text.length,
-        textHead: text.slice(0, 80)
+        textHead: text.slice(0, 80),
+        mapOk
       };
     }, { axis, bodySel });
     if (snap.active !== axis) axisFails.push(`${axis}:active=${snap.active}`);
     else if (!snap.paneOk) axisFails.push(`${axis}:pane-hidden`);
     else if (snap.textLen < 8) axisFails.push(`${axis}:body-empty`);
+    if (ctx.requested === 'maplibre' && snap.mapOk) {
+      if (snap.mapOk.covered) axisFails.push(`${axis}:mapPlan-covers-map`);
+      if (snap.mapOk.satVis === 'none') axisFails.push(`${axis}:basemap-off`);
+    }
   }
 
   // Droplist cấp B: đổi mục → panel + (MapLibre) nguồn GL đổi.

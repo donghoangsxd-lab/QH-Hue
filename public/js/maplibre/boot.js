@@ -273,12 +273,10 @@ export async function tryBootMapLibre() {
     console.warn('[maplibre-wire] gắn module thất bại', err);
   }
 
-  // STEP 11: panel A–F + droplist thật (chuyenNganh/mapLevel) → lớp GL.
-  try {
-    await bootAxesUi({ map, paintInfo, plans });
-  } catch (err) {
+  // STEP 11: panel A–F — không await (nạp lười; không chặn return sau màu đầu).
+  bootAxesUi({ map, paintInfo, plans }).catch((err) => {
     console.warn('[maplibre-axes] boot UI thất bại', err);
-  }
+  });
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);
   console.info('[maplibre-wiring] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);

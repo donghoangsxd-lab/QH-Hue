@@ -93,13 +93,14 @@ Root cause trên production sau #293: `app.js` `return` sớm sau boot MapLibre 
 | | MapLibre trước (main #293 wiring) | MapLibre sau (bước 11 axes) |
 |--|-----------------------------------|----------------------------|
 | pass / fail / NYI | **29 / 2 / 0** | **29 / 2 / 0** (tt16 canvas Leaflet-only; `core-ui` click thật xanh) |
-| `core-ui` | DOM ids A–F | + **click thật** từng trục + droplist cấp → panel/GL đổi |
+| `core-ui` | DOM ids A–F | + **click thật** từng trục + droplist cấp → panel/GL đổi; assert không `plan-on` phủ `#map` + basemap visible |
 | Panel A/C/D/E | trống / «0/13» | thân panel từ `chuyenNganh` + infra `infra:ready` |
 | Droplist B | kẹt QHPK 78 đồ án | `togglePlanTab` + `LEVEL_EVENT` → `setPlanVisible` |
+| Bản đồ đen B–F | `#mapPlan` trống (`body.plan-on` từ `setViewMode('QH')`) | MapLibre: `plan-on` chỉ khi chia đôi (`planMap.js`) |
 | Soak heap 2→5 | +3.9% | **−38.7%** (≤ ~20%) |
-| Màu sau load | 635 / 447 ms | **~961–1400 ms** paint (smoke/shot; ≤ +10% so main khi so cùng máy) |
+| Màu sau load | đo lại cùng máy | `scripts/maplibre-axes/measure-paint.mjs` (main vs PR Workers) |
 
-Ảnh: `docs/screenshots/maplibre-axes/` — mỗi trục A–F một cặp MapLibre/Leaflet **sau click dock/mag**; thêm bật/tắt lớp C; `b-qhc25` / `b-qhpk` sau `selectOption`. Script: `scripts/maplibre-axes/shot-axes.mjs` (UA Chrome thường).
+Ảnh: `docs/screenshots/maplibre-axes/` — chụp trên **Workers preview** PR (UA Chrome), sau `idle`; A–F + `b-qhc25`/`b-qhpk` + toggle C. Script: `scripts/maplibre-axes/shot-axes.mjs`.
 
 ### Bước 12 — parity song song (main sau #295)
 
