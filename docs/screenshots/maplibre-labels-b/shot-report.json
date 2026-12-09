@@ -1,0 +1,41 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "shots": [
+    {
+      "name": "b-scheme-qhpk",
+      "engine": "maplibre",
+      "rebuild": 46,
+      "srcN": 94,
+      "rendered": 32,
+      "sample": "KĐT phía Bắc – An Hòa – Hương Vinh",
+      "zoom": 12
+    },
+    {
+      "name": "b-lot-close",
+      "engine": "maplibre",
+      "rendered": 51,
+      "sample": [
+        "5-P3",
+        "5-DT4",
+        "5-OCT1",
+        "1-DT5",
+        "5-DT5",
+        "5-DT5"
+      ],
+      "zoom": 16,
+      "badLandTypeLabels": [],
+      "pass": true
+    },
+    {
+      "name": "b-scheme-qhpk",
+      "engine": "leaflet",
+      "schemeDom": 0,
+      "zoom": 13
+    },
+    {
+      "name": "b-lot-close",
+      "engine": "leaflet",
+      "zoom": 17
+    }
+  ]
+}

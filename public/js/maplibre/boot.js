@@ -16,6 +16,7 @@ import { initLegendGl, setLegendPaintInfo } from './legendGl.js';
 import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
 import { wireMapLibreModules } from './wireBoot.js';
+import { initPlanLabelsB } from './planLabelsB.js';
 import { bootAxesUi } from './axesUi.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { initQhcRasterLayer } from '../qhcRasterLayer.js';
@@ -231,6 +232,10 @@ export async function tryBootMapLibre() {
   window.__maplibreMetrics = { afterLoad: loadPaint };
   // Pattern/TT16 ảnh sau khi đã có màu đặc — đo màu xong mới gắn module phụ (wiring).
   paintInfo.enableSync?.();
+  // Nhãn đồ án / mã lô trục B (module riêng — tránh xung đột polish/cluster).
+  try { initPlanLabelsB(map, { paintInfo }); } catch (err) {
+    console.warn('[maplibre] planLabelsB', err);
+  }
   // Prototype click tạm; wireBoot thay bằng lots/ sau idle.
   const clickApi = bindLotClick(map, plans);
 

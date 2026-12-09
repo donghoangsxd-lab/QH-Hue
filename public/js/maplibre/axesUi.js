@@ -28,6 +28,7 @@ import {
 } from './axisLayers.js';
 import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
+import { syncPlanLabelsB } from './planLabelsB.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -163,6 +164,7 @@ function applyLevelToGl(level) {
       : level === 'qhc10' ? 'qhc'
         : null;
   try { info.styleRanhForCap?.(cap); } catch { /* */ }
+  try { syncPlanLabelsB(mapGl(), { cap, paintInfo: info }); } catch { /* */ }
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
   ensureQhc10RasterNyi(level === 'qhc10');
 }

@@ -4,9 +4,10 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.join(REPO_ROOT, 'public');
 const shotDir = process.env.QHC_SHOT_DIR || '/opt/cursor/artifacts';
 const LIVE_ORIGIN = 'https://qh-hue.donghoangsxd.workers.dev';
 const TYPES = {
@@ -63,7 +64,11 @@ async function loadPlaywright() {
   try {
     return (await import('playwright-core')).default;
   } catch {
-    return (await import('/tmp/node_modules/playwright-core/index.js')).default;
+    try {
+      return (await import(pathToFileURL(path.join(REPO_ROOT, 'node_modules/playwright-core/index.js')).href)).default;
+    } catch {
+      return (await import('/tmp/node_modules/playwright-core/index.js')).default;
+    }
   }
 }
 
