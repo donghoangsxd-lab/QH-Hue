@@ -17,10 +17,20 @@ export const ARTIFACT_KEYS = Object.freeze({
   wardStats: 'maplibre/analysis/ward-stats.json',
   /** Alias ổn định; pack dùng road-graph.<hash12>.bin */
   roadGraphBinPrecompute: 'maplibre/precompute/road-graph.bin',
+  /**
+   * Object .gz thường trên GCS (Content-Type application/gzip, KHÔNG Content-Encoding).
+   * Client tự DecompressionStream; thiếu API → fallback .bin.
+   */
+  roadGraphBinGzPrecompute: 'maplibre/precompute/road-graph.bin.gz',
   roadGraphBin: 'maplibre/analysis/road-graph.bin',
   /** Chỉ fallback khi chưa có bất kỳ .bin nào (gói cũ). */
   roadGraphJson: 'maplibre/analysis/road-graph.json'
 });
+
+/** Khóa precompute road-graph.*.bin.gz (hash trong tên). */
+export const ROAD_GRAPH_GZ_RE = /^maplibre\/precompute\/road-graph(\.[0-9a-f]{12})?\.bin\.gz$/i;
+/** Khóa precompute road-graph.*.bin (không .gz). */
+export const ROAD_GRAPH_BIN_RE = /^maplibre\/precompute\/road-graph(\.[0-9a-f]{12})?\.bin$/i;
 
 /** Prefix manifest pack-browser (hash nằm trong tên file). */
 export const PRECOMPUTE_PREFIX = 'maplibre/precompute/';

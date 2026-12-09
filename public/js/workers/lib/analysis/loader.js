@@ -3,12 +3,14 @@
  * Bộ nhớ + Cache Storage; abort; ngân sách byte. Không gọi GEE/Overpass/OSRM.
  *
  * service-areas: ưu tiên index + 1 shard theo facilityId; thiếu khóa precompute → monolith.
- * road-graph: ưu tiên .bin (precompute rồi analysis); JSON chỉ khi không có .bin (gói cũ).
+ * road-graph: ưu tiên .bin.gz (client gunzip) → .bin; JSON chỉ khi không có .bin (gói cũ).
  */
 import {
   ARTIFACT_KEYS,
   DEFAULT_BYTE_BUDGET,
   PRECOMPUTE_PREFIX,
+  ROAD_GRAPH_BIN_RE,
+  ROAD_GRAPH_GZ_RE,
   STATUS,
   notAvailable,
   serviceAreaShardKey
@@ -19,6 +21,31 @@ const CACHE_NAME = 'qh-hue-analysis-artifacts-v1';
 
 function defaultFetch(...args) {
   return fetch(...args);
+}
+
+/** URL/path kết thúc .gz (bỏ query). */
+export function urlLooksGzip(url) {
+  const s = String(url || '');
+  try {
+    return /\.gz$/i.test(new URL(s, 'https://qh.invalid').pathname);
+  } catch {
+    return /\.gz(\?|#|$)/i.test(s);
+  }
+}
+
+export function hasGunzipStream() {
+  return typeof DecompressionStream === 'function';
+}
+
+/** Fetch đã có body gzip (object .gz thường) → ArrayBuffer đã giải nén. */
+export async function gunzipArrayBuffer(buf) {
+  if (!hasGunzipStream()) {
+    const err = new Error('no_decompression_stream');
+    err.code = 'no_decompression_stream';
+    throw err;
+  }
+  const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
 }
 
 function entryHash(entry) {
@@ -125,15 +152,23 @@ export class ArtifactStore {
   }
 
   /**
-   * Khóa road-graph.bin: precompute versioned → analysis cũ.
+   * Khóa road-graph.bin.gz (object thường trên GCS, không Content-Encoding).
+   * @returns {string|null}
+   */
+  resolveRoadGraphGzKey() {
+    const alias = ARTIFACT_KEYS.roadGraphBinGzPrecompute;
+    if (this.hasKey(alias)) return alias;
+    return this.findManifestKey((k) => ROAD_GRAPH_GZ_RE.test(k));
+  }
+
+  /**
+   * Khóa road-graph.bin: precompute versioned → analysis cũ (không khớp .bin.gz).
    * @returns {string|null}
    */
   resolveRoadGraphBinKey() {
     const preAlias = ARTIFACT_KEYS.roadGraphBinPrecompute;
     if (this.hasKey(preAlias)) return preAlias;
-    const preVersioned = this.findManifestKey((k) =>
-      /^maplibre\/precompute\/road-graph(\.[0-9a-f]{12})?\.bin$/i.test(k)
-    );
+    const preVersioned = this.findManifestKey((k) => ROAD_GRAPH_BIN_RE.test(k));
     if (preVersioned) return preVersioned;
     if (this.hasKey(ARTIFACT_KEYS.roadGraphBin)) return ARTIFACT_KEYS.roadGraphBin;
     return null;
@@ -264,7 +299,11 @@ export class ArtifactStore {
         let bytes = Number(res.headers?.get?.('content-length')) || 0;
         let parsed;
         if (as === 'arrayBuffer') {
-          const buf = await res.arrayBuffer();
+          let buf = await res.arrayBuffer();
+          // Object .gz thường (không Content-Encoding): client tự giải nén.
+          if (urlLooksGzip(url) || /\.gz$/i.test(String(key))) {
+            buf = await gunzipArrayBuffer(buf);
+          }
           bytes = buf.byteLength;
           parsed = buf;
         } else if (as === 'text') {
@@ -394,8 +433,9 @@ export class ArtifactStore {
   }
 
   /**
-   * Ưu tiên road-graph.bin (precompute rồi analysis).
-   * JSON chỉ khi không có .bin nào (manifest gói cũ) — không dùng JSON nếu đã có precompute bin.
+   * Ưu tiên road-graph.bin.gz (client gunzip) → .bin (precompute rồi analysis).
+   * Thiếu DecompressionStream mà chỉ có .gz → tải lại .bin nếu có.
+   * JSON chỉ khi không có .bin/.gz (gói cũ).
    */
   async loadRoadGraph(signal) {
     const memKey = ARTIFACT_KEYS.roadGraphBin;
@@ -405,36 +445,52 @@ export class ArtifactStore {
     }
 
     await this.ensureManifest(signal);
+    const gzKey = this.resolveRoadGraphGzKey();
     const binKey = this.resolveRoadGraphBinKey();
-    if (binKey) {
-      const bin = await this.load(binKey, { signal, as: 'arrayBuffer' });
-      if (bin.ok) {
-        try {
-          const graph = decodeRoadGraphBin(bin.data);
-          // Chuẩn hóa cache dưới roadGraphBin để lần sau hit memory
-          const prev = this.mem.get(binKey);
-          if (prev) {
-            this.bytesUsed -= prev.bytes || 0;
-            this.mem.delete(binKey);
-          }
-          this.mem.set(memKey, { parsed: graph, bytes: bin.bytes || 0, at: Date.now() });
-          this.bytesUsed += bin.bytes || 0;
-          return {
-            ok: true,
-            status: STATUS.OK,
-            data: graph,
-            from: bin.from,
-            bytes: bin.bytes,
-            graphKey: binKey
-          };
-        } catch (err) {
-          return { ok: false, status: STATUS.ERROR, reason: String(err.message || err) };
+
+    const tryBinKey = async (key) => {
+      const bin = await this.load(key, { signal, as: 'arrayBuffer' });
+      if (!bin.ok) return bin;
+      try {
+        const graph = decodeRoadGraphBin(bin.data);
+        const prev = this.mem.get(key);
+        if (prev) {
+          this.bytesUsed -= prev.bytes || 0;
+          this.mem.delete(key);
         }
+        this.mem.set(memKey, { parsed: graph, bytes: bin.bytes || 0, at: Date.now() });
+        this.bytesUsed += bin.bytes || 0;
+        return {
+          ok: true,
+          status: STATUS.OK,
+          data: graph,
+          from: bin.from,
+          bytes: bin.bytes,
+          graphKey: key
+        };
+      } catch (err) {
+        return { ok: false, status: STATUS.ERROR, reason: String(err.message || err) };
       }
+    };
+
+    if (gzKey && hasGunzipStream()) {
+      const gz = await tryBinKey(gzKey);
+      if (gz.ok) return gz;
+      if (gz.status !== STATUS.NOT_AVAILABLE && gz.reason !== 'no_decompression_stream') {
+        // Lỗi giải nén/HTTP: thử .bin nếu còn
+        if (!binKey) return gz;
+      }
+    } else if (gzKey && !hasGunzipStream() && !binKey) {
+      return notAvailable('road_graph_gz_needs_decompression_stream');
+    }
+
+    if (binKey) {
+      const bin = await tryBinKey(binKey);
+      if (bin.ok) return bin;
       if (bin.status !== STATUS.NOT_AVAILABLE) return bin;
     }
 
-    // Fallback JSON chỉ khi chưa có khóa .bin (manifest cũ)
+    // Fallback JSON chỉ khi chưa có khóa .bin/.gz (manifest cũ)
     if (this.hasKey(ARTIFACT_KEYS.roadGraphJson)) {
       const js = await this.load(ARTIFACT_KEYS.roadGraphJson, { signal, as: 'json' });
       if (!js.ok) return js;

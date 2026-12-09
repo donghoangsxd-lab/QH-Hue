@@ -351,9 +351,9 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   const target = GCS + objectName.split('/').map((part) => encodeURIComponent(part)).join('/');
   const headers = new Headers();
   if (rawRange) headers.set('range', normalized || rawRange);
-  // Full GET/HEAD: chuyển Accept-Encoding client → GCS trả object đã gắn Content-Encoding (gzip) nguyên bản.
-  // Range (PMTiles): không gửi AE — object không nén, giữ đường cũ + cache biên.
-  if (!rawRange) {
+  // Full GET/HEAD: chuyển Accept-Encoding (thử passthrough object Content-Encoding trên GCS).
+  // Range (PMTiles) và object .gz thường (application/gzip, không CE): không gửi AE — giữ nguyên byte.
+  if (!rawRange && !/\.gz$/i.test(objectName)) {
     const ae = String(request.headers.get('accept-encoding') || '').trim();
     headers.set('accept-encoding', ae || 'gzip');
   }
@@ -393,7 +393,8 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   const contentRange = res.headers.get('content-range');
   if (contentRange) outHeaders.set('content-range', contentRange);
   outHeaders.set('accept-ranges', 'bytes');
-  if (!rawRange) outHeaders.set('vary', 'Accept-Encoding');
+  // Chỉ Vary khi đã forward AE (full object không phải .gz).
+  if (!rawRange && !/\.gz$/i.test(objectName)) outHeaders.set('vary', 'Accept-Encoding');
   outHeaders.set('cache-control', (res.status === 200 || res.status === 206) ? policy : 'no-store');
   stampCache(outHeaders, cache ? 'MISS' : 'BYPASS');
   cors(outHeaders);
