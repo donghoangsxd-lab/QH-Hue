@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-09T08:03:44.404Z",
+  "built_at": "2026-12-09T08:24:27.074Z",
   "data_root": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue",
   "out_dir": "public/data/bridges",
   "format": "geojson",
@@ -9,17 +9,20 @@
     "min_span_m": 8,
     "flare_m": 10,
     "flare_deg": 45,
-    "default_width_m": 8
+    "default_width_m": 12
   },
   "count_rules": {
-    "bridges_file": "Mỗi cầu = 1 feature LineString trong bridges.geojson; đếm features.length.",
-    "flares_file": "bridges-flare.geojson chỉ hình vẽ; không đếm là cầu.",
+    "bridges_file": "Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.",
+    "sides_file": "bridges-sides.geojson: hai nét ±nua_be_rong_m đối xứng qua tim (turf dương=trái); không đếm.",
+    "flares_file": "bridges-flare.geojson: loe 45° ra ngoài từ đầu mỗi nét biên; không đếm.",
     "dedup": "Gộp ứng viên có tâm cách nhau ≤ 55 m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.",
     "remote_skipped": "Lớp chỉ có URL GCS không tải trong bản build này."
   },
   "totals": {
     "bridges": 510,
-    "flares_segments": 2040,
+    "side_segments": 1020,
+    "flares_segments": 4080,
+    "side_build_fail": 0,
     "raw_candidates": 584,
     "clusters": 510,
     "failed_build": 0,
@@ -211,8 +214,9 @@
   ],
   "failed_sample": [],
   "bytes": {
-    "bridges_geojson": 263480,
-    "flares_geojson": 430191
+    "bridges_geojson": 263990,
+    "sides_geojson": 565287,
+    "flares_geojson": 923595
   },
   "famous_sample": [
     {

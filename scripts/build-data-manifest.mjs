@@ -23,6 +23,7 @@ const EXTRA_JSON = [
   'chuyen-nganh/index.json',
   'chuyen-nganh/schemes.json',
   'bridges/bridges.geojson',
+  'bridges/bridges-sides.geojson',
   'bridges/bridges-flare.geojson',
   'bridges/bridges-summary.json'
 ];

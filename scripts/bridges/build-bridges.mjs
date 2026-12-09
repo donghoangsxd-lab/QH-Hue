@@ -22,7 +22,8 @@ const POINT_SNAP_M = 45;
 const MIN_SPAN_M = 8;
 const FLARE_M = 10;
 const FLARE_DEG = 45;
-const DEFAULT_WIDTH_M = 8;
+/** Bề rộng mặt cầu mặc định khi thiếu chieurong — đủ ôm lòng cầu đô thị trên vệ tinh. */
+const DEFAULT_WIDTH_M = 12;
 const GEOJSON_SOFT_MAX = 300 * 1024;
 
 const SCHEME_RANK = {
@@ -180,17 +181,48 @@ function bearingOfLine(coords) {
   return turf.bearing(turf.point(a), turf.point(b));
 }
 
-function flareSegments(coords, bridgeId) {
-  if (!coords || coords.length < 2) return [];
-  const start = coords[0];
-  const end = coords[coords.length - 1];
-  const brg = bearingOfLine(coords);
+/**
+ * Dời LineString sang trái/phải tim đường theo mét (turf.lineOffset: dương = trái theo chiều vẽ).
+ * Fallback từng đỉnh nếu lineOffset lỗi.
+ */
+function offsetLineCoords(coords, distM) {
+  if (!coords || coords.length < 2 || !(Math.abs(distM) > 0)) return null;
+  try {
+    const shifted = turf.lineOffset(turf.lineString(coords), distM / 1000, { units: 'kilometers' });
+    const c = shifted?.geometry?.coordinates;
+    if (c && c.length >= 2) return c;
+  } catch { /* fallback */ }
+  const out = [];
+  for (let i = 0; i < coords.length; i += 1) {
+    const a = coords[Math.max(0, i - 1)];
+    const b = coords[Math.min(coords.length - 1, i + 1)];
+    const brg = turf.bearing(turf.point(a), turf.point(b));
+    // Trái theo chiều vẽ = bearing − 90°; distM > 0 → trái, < 0 → phải.
+    const sideBrg = brg + (distM >= 0 ? -90 : 90);
+    const p = turf.destination(turf.point(coords[i]), Math.abs(distM) / 1000, sideBrg, { units: 'kilometers' });
+    out.push(p.geometry.coordinates);
+  }
+  return out.length >= 2 ? out : null;
+}
+
+/** Loe 45° hướng RA NGOÀI tim cầu từ hai đầu mỗi nét biên. */
+function flareOutward(sideCoords, side, bridgeId) {
+  if (!sideCoords || sideCoords.length < 2) return [];
+  const brg = bearingOfLine(sideCoords);
+  // Nét trái (offset +): ra ngoài = trái = brg−90; nét phải (offset −): ra ngoài = phải = brg+90.
+  const outward = side === 'left' ? brg - 90 : brg + 90;
   const outs = [];
-  for (const [pt, base] of [[start, brg + 180], [end, brg]]) {
-    for (const sign of [-1, 1]) {
-      const dest = turf.destination(turf.point(pt), FLARE_M / 1000, base + sign * FLARE_DEG, { units: 'kilometers' });
+  for (const pt of [sideCoords[0], sideCoords[sideCoords.length - 1]]) {
+    for (const delta of [-FLARE_DEG, FLARE_DEG]) {
+      const dest = turf.destination(
+        turf.point(pt),
+        FLARE_M / 1000,
+        outward + delta,
+        { units: 'kilometers' }
+      );
       outs.push(turf.lineString([pt, dest.geometry.coordinates], {
         role: 'flare',
+        side,
         bridge_id: bridgeId
       }));
     }
@@ -472,10 +504,12 @@ function main() {
   const bridges = groups.map(mergeGroup);
 
   const bodyFeatures = [];
+  const sideFeatures = [];
   const flareFeatures = [];
   const byWard = {};
   const bySource = {};
   const byCach = { doan_goc: 0, cat_tim_duong_mat_nuoc: 0 };
+  let sideFail = 0;
 
   for (const b of bridges) {
     const xa = wardOf(turf.point([b.lng, b.lat]), wards);
@@ -483,6 +517,7 @@ function main() {
     bySource[b.nguon] = (bySource[b.nguon] || 0) + 1;
     byCach[b.cach_dung] = (byCach[b.cach_dung] || 0) + 1;
 
+    const half = Math.round((b.be_rong_m / 2) * 10) / 10;
     const props = {
       bridge_id: b.bridge_id,
       loai: 'cau',
@@ -491,24 +526,39 @@ function main() {
       cach_dung: b.cach_dung,
       dai_m: b.dai_m,
       be_rong_m: b.be_rong_m,
-      nua_be_rong_m: Math.round((b.be_rong_m / 2) * 10) / 10,
+      nua_be_rong_m: half,
       xa_phuong: xa,
       lat: Math.round(b.lat * 1e6) / 1e6,
       lng: Math.round(b.lng * 1e6) / 1e6
     };
+    // Một feature/cầu (tim) — đếm/click; hai nét biên + loe là file phụ không đếm.
     bodyFeatures.push(turf.lineString(b.coords, props));
-    flareFeatures.push(...flareSegments(b.coords, b.bridge_id));
+
+    const left = offsetLineCoords(b.coords, half);
+    const right = offsetLineCoords(b.coords, -half);
+    if (!left || !right) {
+      sideFail += 1;
+      continue;
+    }
+    sideFeatures.push(turf.lineString(left, { ...props, role: 'side', side: 'left' }));
+    sideFeatures.push(turf.lineString(right, { ...props, role: 'side', side: 'right' }));
+    flareFeatures.push(...flareOutward(left, 'left', b.bridge_id));
+    flareFeatures.push(...flareOutward(right, 'right', b.bridge_id));
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const bodyFc = { type: 'FeatureCollection', features: bodyFeatures };
+  const sideFc = { type: 'FeatureCollection', features: sideFeatures };
   const flareFc = { type: 'FeatureCollection', features: flareFeatures };
   const bodyPath = path.join(OUT_DIR, 'bridges.geojson');
+  const sidePath = path.join(OUT_DIR, 'bridges-sides.geojson');
   const flarePath = path.join(OUT_DIR, 'bridges-flare.geojson');
   fs.writeFileSync(bodyPath, JSON.stringify(bodyFc));
+  fs.writeFileSync(sidePath, JSON.stringify(sideFc));
   fs.writeFileSync(flarePath, JSON.stringify(flareFc));
 
   const bodyBytes = fs.statSync(bodyPath).size;
+  const sideBytes = fs.statSync(sidePath).size;
   const flareBytes = fs.statSync(flarePath).size;
   const format = bodyBytes < GEOJSON_SOFT_MAX ? 'geojson' : 'geojson_over_300kb_keep_geojson';
 
@@ -526,14 +576,17 @@ function main() {
       default_width_m: DEFAULT_WIDTH_M
     },
     count_rules: {
-      bridges_file: 'Mỗi cầu = 1 feature LineString trong bridges.geojson; đếm features.length.',
-      flares_file: 'bridges-flare.geojson chỉ hình vẽ; không đếm là cầu.',
+      bridges_file: 'Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.',
+      sides_file: 'bridges-sides.geojson: hai nét ±nua_be_rong_m đối xứng qua tim (turf dương=trái); không đếm.',
+      flares_file: 'bridges-flare.geojson: loe 45° ra ngoài từ đầu mỗi nét biên; không đếm.',
       dedup: `Gộp ứng viên có tâm cách nhau ≤ ${DEDUP_M} m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.`,
       remote_skipped: 'Lớp chỉ có URL GCS không tải trong bản build này.'
     },
     totals: {
       bridges: bodyFeatures.length,
+      side_segments: sideFeatures.length,
       flares_segments: flareFeatures.length,
+      side_build_fail: sideFail,
       raw_candidates: cands.length,
       clusters: groups.length,
       failed_build: failed.length,
@@ -547,7 +600,7 @@ function main() {
     source_layers: sourceStats,
     remote_skipped: skippedRemote,
     failed_sample: failed.slice(0, 40),
-    bytes: { bridges_geojson: bodyBytes, flares_geojson: flareBytes },
+    bytes: { bridges_geojson: bodyBytes, sides_geojson: sideBytes, flares_geojson: flareBytes },
     famous_sample: bodyFeatures
       .filter((f) => /trường tiền|phú xuân|dã viên|tràng tiền|bạch hổ/i.test(String(f.properties.ten || '')))
       .map((f) => ({

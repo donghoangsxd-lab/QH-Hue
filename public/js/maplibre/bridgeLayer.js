@@ -1,52 +1,38 @@
 /**
- * MapLibre — ký hiệu cầu «] [» (hai nét song song + vạch xòe đầu cầu).
+ * MapLibre — ký hiệu cầu «] [» (hai nét đối xứng qua tim + loe ra ngoài).
  * Module riêng: không sửa symbology/icon/nhãn chung.
- * Màu nét: SECTOR_COLORS['giao-thong'] / CN_PAINT.cn_giao_thong = #0284c7
- * (Leaflet điểm GT cùng màu; chưa có mẫu TT16 line riêng cho cầu — chờ duyệt).
- * Độ dày tham chiếu mapEngine netWeight(Cầu)=3.2.
+ * Hình học nét biên/loe tính sẵn (mét) trong build-bridges — không dùng line-offset
+ * (tránh lệch cùng một phía). Màu trắng #ffffff, nét dày trên vệ tinh.
+ * Chỉ hiện khi trục HTKT + lớp cn_giao_thong bật (xem axisLayers / axesUi).
  */
 
-import { SECTOR_COLORS } from './infra/constants.js';
-
 export const BRIDGE_SRC = 'bridges-body';
+export const BRIDGE_SIDES_SRC = 'bridges-sides';
 export const BRIDGE_FLARE_SRC = 'bridges-flare';
-export const BRIDGE_LAYER_LEFT = 'bridges-side-left';
-export const BRIDGE_LAYER_RIGHT = 'bridges-side-right';
+export const BRIDGE_LAYER_SIDES = 'bridges-sides-line';
 export const BRIDGE_LAYER_FLARE = 'bridges-flare-line';
 export const BRIDGE_LAYER_HIT = 'bridges-hit';
 
-const BRIDGE_COLOR = SECTOR_COLORS['giao-thong'] || '#0284c7';
+/** Alias cũ (axisLayers) — cùng lớp nét biên. */
+export const BRIDGE_LAYER_LEFT = BRIDGE_LAYER_SIDES;
+export const BRIDGE_LAYER_RIGHT = BRIDGE_LAYER_SIDES;
+
+const BRIDGE_COLOR = '#ffffff';
 const MINZOOM = 14;
 const BODY_URL = 'data/bridges/bridges.geojson';
+const SIDES_URL = 'data/bridges/bridges-sides.geojson';
 const FLARE_URL = 'data/bridges/bridges-flare.geojson';
-
-/**
- * line-offset (px) theo nua_be_rong_m + zoom.
- * Hệ số hơi lớn hơn thuần m/px (lat ~16.5°) để hai nét tách được ở z14–16;
- * chờ duyệt nếu cần khít mét tuyệt đối.
- */
-function offsetExpr(sign) {
-  const half = ['coalesce', ['get', 'nua_be_rong_m'], 4];
-  return [
-    'interpolate',
-    ['exponential', 2],
-    ['zoom'],
-    14, ['*', half, 0.55 * sign],
-    15, ['*', half, 0.85 * sign],
-    16, ['*', half, 1.25 * sign],
-    17, ['*', half, 1.9 * sign],
-    18, ['*', half, 2.8 * sign]
-  ];
-}
 
 const WIDTH_EXPR = [
   'interpolate',
   ['linear'],
   ['zoom'],
-  14, 1.6,
-  16, 2.6,
-  18, 3.4
+  14, 3,
+  17, 5,
+  19, 7
 ];
+
+const DRAW_LAYER_IDS = [BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT];
 
 function emptyFc() {
   return { type: 'FeatureCollection', features: [] };
@@ -94,12 +80,13 @@ function popupHtml(p) {
 export function initBridgeLayer(map, opts = {}) {
   if (!map) return { ok: false, reason: 'no-map' };
   const beforeId = opts.beforeId || 'slot-tools';
-  const visible = opts.visible !== false;
+  // Mặc định ẩn — chỉ bật khi trục HTKT + lớp giao thông.
+  const visible = opts.visible === true;
   let destroyed = false;
   let popup = null;
 
   const setVisible = (on) => {
-    for (const id of [BRIDGE_LAYER_LEFT, BRIDGE_LAYER_RIGHT, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT]) {
+    for (const id of DRAW_LAYER_IDS) {
       if (map.getLayer(id)) {
         map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       }
@@ -108,9 +95,9 @@ export function initBridgeLayer(map, opts = {}) {
 
   const mountLayers = () => {
     addLine(map, {
-      id: BRIDGE_LAYER_LEFT,
+      id: BRIDGE_LAYER_SIDES,
       type: 'line',
-      source: BRIDGE_SRC,
+      source: BRIDGE_SIDES_SRC,
       minzoom: MINZOOM,
       layout: {
         visibility: visible ? 'visible' : 'none',
@@ -120,26 +107,7 @@ export function initBridgeLayer(map, opts = {}) {
       paint: {
         'line-color': BRIDGE_COLOR,
         'line-width': WIDTH_EXPR,
-        'line-opacity': 0.95,
-        'line-offset': offsetExpr(1)
-      }
-    }, beforeId);
-
-    addLine(map, {
-      id: BRIDGE_LAYER_RIGHT,
-      type: 'line',
-      source: BRIDGE_SRC,
-      minzoom: MINZOOM,
-      layout: {
-        visibility: visible ? 'visible' : 'none',
-        'line-cap': 'butt',
-        'line-join': 'miter'
-      },
-      paint: {
-        'line-color': BRIDGE_COLOR,
-        'line-width': WIDTH_EXPR,
-        'line-opacity': 0.95,
-        'line-offset': offsetExpr(-1)
+        'line-opacity': 0.98
       }
     }, beforeId);
 
@@ -156,11 +124,10 @@ export function initBridgeLayer(map, opts = {}) {
       paint: {
         'line-color': BRIDGE_COLOR,
         'line-width': WIDTH_EXPR,
-        'line-opacity': 0.95
+        'line-opacity': 0.98
       }
     }, beforeId);
 
-    // Lớp hit rộng hơn để click dễ
     addLine(map, {
       id: BRIDGE_LAYER_HIT,
       type: 'line',
@@ -173,7 +140,7 @@ export function initBridgeLayer(map, opts = {}) {
       },
       paint: {
         'line-color': BRIDGE_COLOR,
-        'line-width': 14,
+        'line-width': 16,
         'line-opacity': 0
       }
     }, beforeId);
@@ -200,12 +167,14 @@ export function initBridgeLayer(map, opts = {}) {
   };
 
   const ready = (async () => {
-    const [body, flare] = await Promise.all([
+    const [body, sides, flare] = await Promise.all([
       fetchFc(BODY_URL).catch(() => emptyFc()),
+      fetchFc(SIDES_URL).catch(() => emptyFc()),
       fetchFc(FLARE_URL).catch(() => emptyFc())
     ]);
     if (destroyed) return { ok: false, reason: 'destroyed' };
     ensureSource(map, BRIDGE_SRC, body);
+    ensureSource(map, BRIDGE_SIDES_SRC, sides);
     ensureSource(map, BRIDGE_FLARE_SRC, flare);
     mountLayers();
     map.on('click', BRIDGE_LAYER_HIT, onClick);
@@ -226,12 +195,12 @@ export function initBridgeLayer(map, opts = {}) {
       try { popup.remove(); } catch { /* */ }
       popup = null;
     }
-    for (const id of [BRIDGE_LAYER_HIT, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_RIGHT, BRIDGE_LAYER_LEFT]) {
+    for (const id of [...DRAW_LAYER_IDS].reverse()) {
       if (map.getLayer(id)) {
         try { map.removeLayer(id); } catch { /* */ }
       }
     }
-    for (const id of [BRIDGE_FLARE_SRC, BRIDGE_SRC]) {
+    for (const id of [BRIDGE_FLARE_SRC, BRIDGE_SIDES_SRC, BRIDGE_SRC]) {
       if (map.getSource(id)) {
         try { map.removeSource(id); } catch { /* */ }
       }

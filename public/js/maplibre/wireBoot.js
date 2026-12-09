@@ -259,7 +259,7 @@ export async function wireMapLibreModules(ctx) {
     bridgesApi = initBridgeLayer(map, {
       beforeId,
       maplibregl: window.maplibregl,
-      visible: true,
+      visible: false,
       exposeGlobal: true
     });
     wired.bridges = true;
