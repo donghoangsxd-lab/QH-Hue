@@ -1,6 +1,7 @@
 // Proxy /api sang Cloud Run và file >25 MiB sang GCS, có cache biên.
 // Đường tĩnh khác vẫn do asset phục vụ (run_worker_first không gọi file này).
 import { cacheControlFor, edgeCacheable } from '../config/gcsCachePolicy.mjs';
+import { resolveMaplibreGcsAuth } from './gcsReaderAuth.js';
 
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/';
 const LARGE = new Set(['data/gba/buildings.pmtiles']);
@@ -335,6 +336,20 @@ export async function proxyGcs(request, ctx, objectName, now = Date.now(), env =
   const target = GCS + objectName.split('/').map((part) => encodeURIComponent(part)).join('/');
   const headers = new Headers();
   if (rawRange) headers.set('range', normalized || rawRange);
+  // maplibre/: khi GCS_MAPLIBRE_AUTH=1 + secret → Bearer SA; thiếu secret → công khai + warn.
+  // Không bao giờ đưa token/signed URL ra trình duyệt (chỉ gắn khi Worker gọi GCS).
+  try {
+    const auth = await resolveMaplibreGcsAuth(env, objectName);
+    for (const [k, v] of Object.entries(auth.headers || {})) headers.set(k, v);
+  } catch (err) {
+    return new Response(JSON.stringify({
+      error: true,
+      message: 'Không lấy được quyền đọc maplibre từ GCS'
+    }), {
+      status: 502,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+    });
+  }
   let res;
   try {
     res = await fetch(target, { method: request.method, headers });
