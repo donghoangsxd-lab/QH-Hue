@@ -7,6 +7,9 @@ import path from 'node:path';
 import { pass, fail, nyi } from './lib/result.mjs';
 import { openAxis, bindLeafletMap, setView, FIXED_SPOTS } from './lib/page.mjs';
 import { runSymbologyProbe } from './lib/symbology.mjs';
+import { readPngPixels } from './lib/png-pixel.mjs';
+
+const WHITE_GAP_MIN = 235;
 
 /** Runner đã chặn khi requested≠active; giữ cho gọi lẻ. */
 function needMaplibre(ctx, id, detail) {
@@ -468,6 +471,227 @@ async function checkDataManifest(page, ctx) {
 async function checkProtoTt16(page, ctx) {
   const id = 'proto-tt16-pattern';
   const blocked = needMaplibre(ctx, id, 'pattern TT16 MapLibre chưa port');
+
+  // MapLibre: solid z<16, nền trắng + fill-pattern từ z16 (không đếm canvas Leaflet).
+  if (ctx.requested === 'maplibre') {
+    if (blocked) return blocked;
+    const ready = await page.evaluate(() => !!window.__maplibreProto?.map);
+    if (!ready) return fail(id, 'thiếu __maplibreProto.map');
+    await openAxis(page, 'quyhoach');
+    await page.locator('#qhLevelSelect').selectOption('qhpk').catch(() => {});
+    await page.waitForTimeout(800);
+    await setView(page, { ...FIXED_SPOTS[0], z: 14 });
+    await page.waitForTimeout(1500);
+    const at14 = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      const paint = window.__maplibreProto?.paintInfo;
+      if (!map) return { ok: false };
+      paint?.resync?.();
+      const layers = map.getStyle()?.layers || [];
+      const solidIds = layers.map((l) => l.id).filter((lid) => /plan-.+-solid$/.test(lid) && map.getLayer(lid));
+      const patIds = layers.map((l) => l.id).filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      let solidQ = 0;
+      let patQ = 0;
+      try {
+        if (solidIds.length) solidQ = map.queryRenderedFeatures({ layers: solidIds }).length;
+      } catch { /* */ }
+      try {
+        if (patIds.length) patQ = map.queryRenderedFeatures({ layers: patIds }).length;
+      } catch { /* */ }
+      return {
+        ok: true,
+        solid: solidIds.length,
+        solidQ,
+        pat: patIds.length,
+        patQ,
+        z: map.getZoom()
+      };
+    });
+    await setView(page, { ...FIXED_SPOTS[0], z: 17 });
+    await page.waitForTimeout(2500);
+    const at17 = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      const paint = window.__maplibreProto?.paintInfo;
+      if (!map) return { ok: false };
+      paint?.enableSync?.();
+      paint?.resync?.();
+      const layers = map.getStyle()?.layers || [];
+      const solidIds = layers.map((l) => l.id).filter((lid) => /plan-.+-solid$/.test(lid) && map.getLayer(lid));
+      const whiteIds = layers.map((l) => l.id).filter((lid) => /plan-.+-white$/.test(lid) && map.getLayer(lid));
+      const patIds = layers.map((l) => l.id).filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      let solidQ = 0;
+      let whiteQ = 0;
+      let patQ = 0;
+      try {
+        if (solidIds.length) solidQ = map.queryRenderedFeatures({ layers: solidIds }).length;
+      } catch { /* */ }
+      try {
+        if (whiteIds.length) whiteQ = map.queryRenderedFeatures({ layers: whiteIds }).length;
+      } catch { /* */ }
+      try {
+        if (patIds.length) patQ = map.queryRenderedFeatures({ layers: patIds }).length;
+      } catch { /* */ }
+      let samplePat = null;
+      let whitePaint = null;
+      for (const lid of patIds) {
+        try {
+          samplePat = map.getPaintProperty(lid, 'fill-pattern');
+          if (samplePat) break;
+        } catch { /* */ }
+      }
+      for (const lid of whiteIds) {
+        try {
+          whitePaint = map.getPaintProperty(lid, 'fill-color');
+          break;
+        } catch { /* */ }
+      }
+      const registered = Array.isArray(paint?.registered) ? paint.registered.length : 0;
+      // Nền pattern: #ffffee (gần trắng, kênh ≥235) — pure #ffffff fill không hiện trên sat GL.
+      const paintStr = JSON.stringify(whitePaint || '');
+      const whiteHasWhite = paintStr.includes('#ffffee') || paintStr.includes('#ffffff');
+      return {
+        ok: true,
+        solid: solidIds.length,
+        solidQ,
+        white: whiteIds.length,
+        whiteQ,
+        pat: patIds.length,
+        patQ,
+        samplePat,
+        whiteHasWhite,
+        registered,
+        z: map.getZoom()
+      };
+    });
+    if (!at14.ok || !at17.ok) return fail(id, 'thiếu map khi đo pattern');
+    if (!(at14.solid > 0 || at14.solidQ > 0)) {
+      return fail(id, `z14 không có lớp solid QHPK (solid=${at14.solid} q=${at14.solidQ})`);
+    }
+    // z14: pattern chưa hiện (minzoom 16) — cho phép lớp đã gắn nhưng queryRendered=0.
+    if (at14.patQ > 0) {
+      return fail(id, `z14 vẫn vẽ fill-pattern (patQ=${at14.patQ}) — kỳ vọng màu đặc`);
+    }
+    if (!(at17.registered > 0)) {
+      return fail(id, 'chưa đăng ký ảnh TT16 pattern');
+    }
+    if (!(at17.pat > 0)) {
+      return fail(id, `z17 thiếu lớp fill-pattern (pat=${at17.pat} registered=${at17.registered})`);
+    }
+    if (!at17.samplePat) {
+      return fail(id, 'lớp pattern thiếu paint fill-pattern');
+    }
+    if (!(at17.white > 0) || !at17.whiteHasWhite) {
+      return fail(id, 'z17 thiếu nền trắng cho lô có pattern');
+    }
+    if (!(at17.whiteQ > 0 || at17.patQ > 0)) {
+      return fail(id, `z17 không render white/pattern (whiteQ=${at17.whiteQ} patQ=${at17.patQ})`);
+    }
+
+    // Opacity 100% + tắt nhà 3D — lấy mẫu pixel giữa nét: kỳ vọng gần trắng (≥235).
+    await page.evaluate(async () => {
+      const range = document.getElementById('lotOpacity');
+      if (range) {
+        range.value = '100';
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        range.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      try {
+        const mod = await import('./js/tt16Symbols.js');
+        mod.setLotOpacity?.(1);
+      } catch { /* */ }
+      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+      await new Promise((r) => setTimeout(r, 80));
+      try { window.__maplibreProto?.paintInfo?.setOpacity?.(0.8); } catch { /* */ }
+      window.__maplibreProto?.paintInfo?.resync?.();
+    });
+    await page.waitForTimeout(900);
+
+    const gap = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      if (!map) return { ok: false };
+      const patIds = (map.getStyle()?.layers || [])
+        .map((l) => l.id)
+        .filter((lid) => String(lid).includes('-pat-') && map.getLayer(lid));
+      if (!patIds.length) return { ok: false, why: 'no-pat' };
+      const w = map.getContainer().clientWidth;
+      const h = map.getContainer().clientHeight;
+      // Quét lưới tâm — tìm lô pattern có fill-opacity > 0
+      let hit = null;
+      for (let fy = 0.35; fy <= 0.65 && !hit; fy += 0.05) {
+        for (let fx = 0.35; fx <= 0.65 && !hit; fx += 0.05) {
+          const pt = [w * fx, h * fy];
+          let feats = [];
+          try { feats = map.queryRenderedFeatures(pt, { layers: patIds }); } catch { feats = []; }
+          for (const f of feats) {
+            const op = map.getPaintProperty(f.layer.id, 'fill-opacity');
+            // opacity expr — chỉ cần có feature trên lớp pat
+            const sk = map.getFeatureState({
+              source: f.source,
+              sourceLayer: f.sourceLayer,
+              id: f.id
+            });
+            if (sk?.hp === 1 || sk?.sk || f.properties?.loai_dat || f.properties?.l) {
+              hit = { x: pt[0], y: pt[1], key: sk?.sk || f.properties?.loai_dat || f.properties?.l };
+              break;
+            }
+          }
+        }
+      }
+      if (!hit) return { ok: false, why: 'no-feat' };
+      const canvas = map.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      return {
+        ok: true,
+        key: hit.key,
+        cssX: rect.left + hit.x,
+        cssY: rect.top + hit.y
+      };
+    });
+    if (!gap.ok) {
+      return fail(id, `không lấy được điểm lô pattern để mẫu pixel (${gap.why || '?'})`);
+    }
+    const clipSize = 56;
+    const clip = {
+      x: Math.max(0, Math.floor(gap.cssX - clipSize / 2)),
+      y: Math.max(0, Math.floor(gap.cssY - clipSize / 2)),
+      width: clipSize,
+      height: clipSize
+    };
+    let whiteGaps = 0;
+    let sampled = 0;
+    let best = null;
+    try {
+      const buf = await page.screenshot({ type: 'png', clip });
+      const { width, height, bpp, rows } = readPngPixels(buf);
+      for (let y = 2; y < height - 2; y += 2) {
+        const row = rows[y];
+        for (let x = 2; x < width - 2; x += 2) {
+          const i = x * bpp;
+          const r = row[i];
+          const g = row[i + 1];
+          const b = bpp >= 3 ? row[i + 2] : r;
+          sampled += 1;
+          if (r >= WHITE_GAP_MIN && g >= WHITE_GAP_MIN && b >= WHITE_GAP_MIN) {
+            whiteGaps += 1;
+            if (!best || r + g + b > best.r + best.g + best.b) best = { r, g, b };
+          }
+        }
+      }
+    } catch (err) {
+      return fail(id, `đọc PNG mẫu nền trắng thất bại: ${err.message || err}`);
+    }
+    if (whiteGaps < 3) {
+      return fail(
+        id,
+        `nền giữa nét chưa gần trắng (≥${WHITE_GAP_MIN}): gaps=${whiteGaps}/${sampled} key=${gap.key}`
+      );
+    }
+    return pass(
+      id,
+      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}`
+    );
+  }
+
   await openAxis(page, 'quyhoach');
   const bound = await bindLeafletMap(page);
   if (!bound) return blocked || fail(id, 'không gắn map Leaflet');

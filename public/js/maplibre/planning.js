@@ -9,7 +9,9 @@ import {
   symbologyStatsReport,
   viewportSymbologyStats,
   lotFillOpacity,
+  lotWhitePatternOpacity,
   loaiDatColorExpr,
+  hasPatternLandExpr,
   clearSymbologyCache
 } from './symbology.js';
 
@@ -115,6 +117,11 @@ function pmtilesUrl(plan) {
 
 const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
+const LOAI_HAS_PATTERN = hasPatternLandExpr();
+/** Nền trắng khi đã sync hp=1 hoặc loai_dat/l đã là khóa có pattern TT16. */
+const WHITE_WHEN_PATTERN = LOAI_HAS_PATTERN
+  ? ['any', FS_HAS_PATTERN, LOAI_HAS_PATTERN]
+  : FS_HAS_PATTERN;
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 
@@ -164,10 +171,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const imageSet = registered;
   const ensuredPat = new Set();
   const fillOp = lotFillOpacity();
+  // Nền trắng dưới pattern: theo slider (100% = 1) — khoảng giữa nét gần trắng;
+  // tô đặc / không pattern vẫn LOT_FILL_FULL × slider.
+  const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
     if (!isClone) PLANNING_LAYER_IDS.push(id);
   };
+
+  function whiteFillOpacityExpr(patOp, solidOp) {
+    return ['case', WHITE_WHEN_PATTERN, patOp, solidOp];
+  }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     for (const key of keys) {
@@ -181,6 +195,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         continue;
       }
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
+      // Filter theo loai_dat/l — tránh nhiều lớp pat opacity 0 ghi stencil đục nền.
+      // (filter không hỗ trợ feature-state; sk lệch tên lớp vẫn hiện qua lớp white.)
+      const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key];
       const layer = {
         id: lid,
         type: 'fill',
@@ -189,18 +206,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         minzoom: Math.max(TT16_PATTERN_ZOOM, minz || 0),
         layout: { 'fill-sort-key': sortKey },
         paint: {
+          // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
           'fill-pattern': imageIdForKey(key),
-          'fill-opacity': [
-            'case',
-            ['==', ['coalesce', ['feature-state', 'sk'], ''], key],
-            1,
-            0
-          ]
+          'fill-opacity': 1
         }
       };
       if (maxz) layer.maxzoom = maxz;
       const f = baseFilter();
-      if (f) layer.filter = f;
+      layer.filter = f ? ['all', f, keyFilter] : keyFilter;
       map.addLayer(layer, before);
       trackId(lid);
       ensuredPat.add(stamp);
@@ -227,9 +240,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       lastReport = symbologyStatsReport(stats);
       if (!isClone) window.__maplibreSymbology = lastReport;
     }
+    // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
+    // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
     if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
       for (const plan of ordered) {
         if (plan.kind === 'boundary') continue;
+        if (!isPlanOn(plan.slug)) continue;
         const sid = sourceId(plan.slug);
         if (!map.getSource(sid)) continue;
         ensurePatternLayers(
@@ -325,13 +341,15 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       minzoom: Math.max(TT16_PATTERN_ZOOM, minz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
+        // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
+        // raster vệ tinh (WebGL); #ffffee (255,255,238) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': [
           'case',
-          FS_HAS_PATTERN,
-          '#ffffff',
+          WHITE_WHEN_PATTERN,
+          '#ffffee',
           FS_FILL
         ],
-        'fill-opacity': fillOp
+        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
       }
     };
     if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
@@ -438,11 +456,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     },
     resync: runSync,
     setOpacity(op) {
+      const solidOp = Number.isFinite(op) ? op : lotFillOpacity();
+      const patOp = lotWhitePatternOpacity();
       for (const id of localIds) {
         if (!map.getLayer(id)) continue;
-        if (/-(solid|white)$/.test(id)) {
-          try { map.setPaintProperty(id, 'fill-opacity', op); } catch { /* */ }
-        }
+        try {
+          if (/-(solid)$/.test(id)) {
+            map.setPaintProperty(id, 'fill-opacity', solidOp);
+          } else if (/-(white)$/.test(id)) {
+            map.setPaintProperty(id, 'fill-opacity', whiteFillOpacityExpr(patOp, solidOp));
+          }
+        } catch { /* */ }
       }
       runSync();
     },

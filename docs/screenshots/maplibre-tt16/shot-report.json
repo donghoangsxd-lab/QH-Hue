@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-09T03:37:30.345Z",
+  "base": "http://127.0.0.1:8792",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "zoom": 17,
+  "opacity": "100% (#lotOpacity=100; MapLibre white-pattern opacity=1; Leaflet .qhpk-tile-fill opacity=1)",
+  "buildings": "hidden",
+  "droplist": "closed + right-collapsed",
+  "note": "pair-*: trái Leaflet, phải MapLibre — cùng lat/lng/z; crop theo #map từng engine",
+  "spots": [
+    {
+      "id": "dat-hon-hop",
+      "key": "O-HH",
+      "lat": 16.462262219456505,
+      "lng": 107.59423702955246,
+      "fromQuery": true
+    },
+    {
+      "id": "dat-o",
+      "key": "O-NO",
+      "lat": 16.461962551385838,
+      "lng": 107.5890040397644,
+      "fromQuery": true
+    },
+    {
+      "id": "cay-xanh",
+      "key": "1-CV",
+      "lat": 16.46391155791548,
+      "lng": 107.58632996826219,
+      "fromQuery": true
+    },
+    {
+      "id": "dat-cong-cong",
+      "key": "CQ",
+      "lat": 16.46182312557228,
+      "lng": 107.58481335449346,
+      "fromQuery": true
+    }
+  ],
+  "shots": [
+    {
+      "id": "dat-hon-hop",
+      "key": "O-HH",
+      "ll": [
+        16.462262219456505,
+        107.59423702955246,
+        17
+      ],
+      "viewMaplibre": {
+        "lat": 16.462262219456505,
+        "lng": 107.59423702955246,
+        "z": 17
+      },
+      "viewLeaflet": {
+        "lat": 16.4622622194565,
+        "lng": 107.59423971176149,
+        "z": 17
+      },
+      "fromQuery": true
+    },
+    {
+      "id": "dat-o",
+      "key": "O-NO",
+      "ll": [
+        16.461962551385838,
+        107.5890040397644,
+        17
+      ],
+      "viewMaplibre": {
+        "lat": 16.461962551385838,
+        "lng": 107.5890040397644,
+        "z": 17
+      },
+      "viewLeaflet": {
+        "lat": 16.46196383751588,
+        "lng": 107.58900403976442,
+        "z": 17
+      },
+      "fromQuery": true
+    },
+    {
+      "id": "cay-xanh",
+      "key": "1-CV",
+      "ll": [
+        16.46391155791548,
+        107.58632996826219,
+        17
+      ],
+      "viewMaplibre": {
+        "lat": 16.46391155791548,
+        "lng": 107.58632996826219,
+        "z": 17
+      },
+      "viewLeaflet": {
+        "lat": 16.463908456390605,
+        "lng": 107.58633255958559,
+        "z": 17
+      },
+      "fromQuery": true
+    },
+    {
+      "id": "dat-cong-cong",
+      "key": "CQ",
+      "ll": [
+        16.46182312557228,
+        107.58481335449346,
+        17
+      ],
+      "viewMaplibre": {
+        "lat": 16.46182312557228,
+        "lng": 107.58481335449346,
+        "z": 17
+      },
+      "viewLeaflet": {
+        "lat": 16.46181979089745,
+        "lng": 107.58480906486513,
+        "z": 17
+      },
+      "fromQuery": true
+    }
+  ]
+}

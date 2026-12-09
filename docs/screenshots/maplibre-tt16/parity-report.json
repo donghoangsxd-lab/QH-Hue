@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-09T03:35:30.110Z",
+  "baseUrl": "http://127.0.0.1:8792",
+  "checklistSource": "docs/maplibre-migration.md#3",
+  "idCount": 2,
+  "requireEngine": true,
+  "reports": [
+    {
+      "engine": "maplibre",
+      "activeEngine": "maplibre",
+      "engineActive": true,
+      "maplibreReady": true,
+      "engineSkipped": false,
+      "skipReason": null,
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "total": 2,
+      "counts": {
+        "pass": 2,
+        "fail": 0,
+        "not-yet-implemented": 0
+      },
+      "results": [
+        {
+          "id": "proto-tt16-pattern",
+          "status": "pass",
+          "detail": "z14 solid=1/3851 patQ=0; z17 white=1/137 pat=23/137 img=102; gapWhite=359 rgb=255,255,255"
+        },
+        {
+          "id": "tt16-pattern",
+          "status": "pass",
+          "detail": "z14 solid=1/3851 patQ=0; z17 white=1/137 pat=23/137 img=102; gapWhite=359 rgb=255,255,255"
+        }
+      ]
+    }
+  ]
+}
