@@ -29,10 +29,10 @@ Thuộc tính tối thiểu: `bridge_id`, `loai='cau'`, `ten`, `nguon`, `cach_du
 
 ### Đối xứng hình học «] l [»
 
-- Tim `l` ở giữa; hai nét biên ±`d` (`d = nua_be_rong_m`) đối xứng qua tim. Offset offline: ưu tiên `@turf/turf` `lineOffset` (mét), fallback dịch theo pháp tuyến trục start→end (densify 5 m); nếu lineOffset đảo trái/phải thì `orientSides` đổi lại theo khoảng cách có dấu. **Không** dùng `line-offset` MapLibre.
-- Kiểm tự động: nét `left` phải có s≈`+d`, `right` s≈`−d` (tol ≤ 1 m). Cầu nổi tiếng (SAT_MID_REF) fail → build đỏ; vài đoạn dị dạng (Cảng/Bến) bỏ nét biên, vẫn giữ tim. Loe lấy pháp tuyến từ vị trí nét so với tim (không tin nhãn).
-- `d` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **12 m**.
-- Loe «] l [»: mỗi nét biên là dấu ngoặc hai đầu **bẻ ra ngoài, xa tim**. Mỗi đầu một đoạn ~(0.6–1)·`d`, góc ~45° hướng ra bờ (ra khỏi nhịp). Cầu nằm ngang: nét trên `\____/` (hai đầu bẻ lên); nét dưới `/‾‾‾‾\` (hai đầu bẻ xuống). Hai nét đối xứng qua tim. Pháp tuyến lấy từ **tim**, gắn vào đầu nét biên. Minh họa cũ (bẻ ngược) đã bỏ.
+- Tim `l` ở giữa; hai nét biên ±`d` (`d = nua_be_rong_m`) đối xứng qua tim. Offset offline: ưu tiên `@turf/turf` `lineOffset` (mét), fallback pháp tuyến trục; `orientSides` nếu đảo trái/phải. **Không** dùng `line-offset` MapLibre.
+- Kiểm: `left` s≈`+d`, `right` s≈`−d` (tol ≤ 1 m). Cầu nổi tiếng fail → build đỏ.
+- `d` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **18 m** → `d ≈ 9 m` (ôm hai mép mặt cầu).
+- Loe «] l [»: `P_hook = P + L·(t + n)/√2` (`scripts/bridges/flare-math.mjs`). `t` ra ngoài cầu; `n_trái` từ tim→nét (bỏ thành phần dọc); `n_phải = −n_trái` → ở mỗi đầu hai móc đối xứng gương, loe chữ V ra ngoài. Unit: `node scripts/bridges/test-flare-geometry.mjs`.
 - Lệch GIS / vệ tinh (chỉ báo, **không dịch**): Trường Tiền ~54 m (bearing sat→GIS ≈ −14°); Phú Xuân ~4,5 m; Dã Viên ~14 m. Chi tiết `gis_vs_sat_notes` trong `bridges-summary.json`.
 
 ## 3. Cách đếm

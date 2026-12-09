@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-09T09:17:33.236Z",
+  "built_at": "2026-12-09T09:39:46.872Z",
   "data_root": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue",
   "out_dir": "public/data/bridges",
   "format": "geojson_over_300kb_keep_geojson",
@@ -7,25 +7,25 @@
     "dedup_m": 55,
     "point_snap_m": 45,
     "min_span_m": 8,
-    "flare_len_factor": 0.8,
-    "flare_deg": 45,
+    "flare_len_factor": 1,
+    "flare_formula": "P + L*(t+n)/sqrt(2)",
     "side_sym_tol_m": 1,
-    "default_width_m": 12
+    "default_width_m": 18
   },
   "count_rules": {
     "bridges_file": "Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.",
-    "sides_file": "bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert |s|≈d ngược dấu (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.",
-    "flares_file": "bridges-flare.geojson: «] l [» — ngoặc bẻ ra ngoài xa tim; ngang: trên \\____/ , dưới /‾‾‾‾\\ ; ~(0.6–1)·d @45°; không đếm.",
+    "sides_file": "bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert left≈+d, right≈−d (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.",
+    "flares_file": "bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2; t ra ngoài cầu, n từ tim→nét; không đếm.",
     "dedup": "Gộp ứng viên có tâm cách nhau ≤ 55 m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.",
     "remote_skipped": "Lớp chỉ có URL GCS không tải trong bản build này.",
     "gis_vs_sat": "SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ."
   },
   "totals": {
     "bridges": 510,
-    "side_segments": 1014,
-    "flares_segments": 2028,
-    "side_build_fail": 3,
-    "side_symmetry_fail": 3,
+    "side_segments": 1002,
+    "flares_segments": 2004,
+    "side_build_fail": 9,
+    "side_symmetry_fail": 9,
     "raw_candidates": 584,
     "clusters": 510,
     "failed_build": 0,
@@ -48,9 +48,9 @@
       "offset_m": 54.1,
       "bearing_sat_to_gis_deg": -14,
       "side_signed_m": {
-        "left": 5.89,
-        "right": -5.89,
-        "d": 6
+        "left": 8.83,
+        "right": -8.83,
+        "d": 9
       },
       "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
     },
@@ -68,9 +68,9 @@
       "offset_m": 4.5,
       "bearing_sat_to_gis_deg": 71,
       "side_signed_m": {
-        "left": 5.86,
-        "right": -5.86,
-        "d": 6
+        "left": 8.79,
+        "right": -8.79,
+        "d": 9
       },
       "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
     },
@@ -88,9 +88,9 @@
       "offset_m": 13.9,
       "bearing_sat_to_gis_deg": -94,
       "side_signed_m": {
-        "left": 5.81,
-        "right": -5.81,
-        "d": 6
+        "left": 8.72,
+        "right": -8.72,
+        "d": 9
       },
       "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
     }
@@ -280,8 +280,8 @@
   "failed_sample": [],
   "bytes": {
     "bridges_geojson": 835287,
-    "sides_geojson": 1654650,
-    "flares_geojson": 459191
+    "sides_geojson": 1560030,
+    "flares_geojson": 453701
   },
   "famous_sample": [
     {

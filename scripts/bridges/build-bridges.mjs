@@ -13,6 +13,7 @@ import path from 'path';
 import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 import * as turf from '@turf/turf';
+import { flareHookLocal, unit as unitVec } from './flare-math.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WT = path.resolve(__dirname, '../..');
@@ -21,12 +22,14 @@ const DEDUP_M = 55;
 const POINT_SNAP_M = 45;
 const MIN_SPAN_M = 8;
 /** Hệ số độ dài loe so với nửa bề rộng d (= nua_be_rong_m). */
-const FLARE_LEN_FACTOR = 0.8;
-const FLARE_DEG = 45;
+const FLARE_LEN_FACTOR = 1.0;
 /** Sai số tối đa (m) khi kiểm ±d hai nét tới tim. */
 const SIDE_SYM_TOL_M = 1;
-/** Bề rộng mặt cầu mặc định khi thiếu chieurong — đủ ôm lòng cầu đô thị trên vệ tinh. */
-const DEFAULT_WIDTH_M = 12;
+/**
+ * Bề rộng mặt cầu mặc định (m) khi thiếu chieurong.
+ * d = nửa bề rộng ≈ 8–10 m → full ≈ 16–20 m.
+ */
+const DEFAULT_WIDTH_M = 18;
 const GEOJSON_SOFT_MAX = 300 * 1024;
 /**
  * Điểm giữa nhịp trên ảnh vệ tinh (ước lượng tay gần mặt cầu nhìn thấy,
@@ -352,41 +355,84 @@ function assertSideSymmetry(centerCoords, leftCoords, rightCoords, d) {
   };
 }
 
-function angDist(a, b) {
-  let d = Math.abs(a - b) % 360;
-  if (d > 180) d = 360 - d;
-  return d;
+/** Bearing → vector đơn vị local {e=đông, n=bắc}. */
+function bearingToEN(brgDeg) {
+  const r = (brgDeg * Math.PI) / 180;
+  return { e: Math.sin(r), n: Math.cos(r) };
+}
+
+/** Vector mét (đông/bắc) từ a → b. */
+function enFromTo(a, b) {
+  const dist = turf.distance(turf.point(a), turf.point(b), { units: 'meters' });
+  if (!(dist > 0)) return { e: 0, n: 0 };
+  const brg = turf.bearing(turf.point(a), turf.point(b));
+  const u = bearingToEN(brg);
+  return { e: u.e * dist, n: u.n * dist };
+}
+
+/** Bỏ thành phần song song t (đơn vị) — giữ pháp tuyến ngang. */
+function rejectAlong(v, tHat) {
+  const dot = v.e * tHat.e + v.n * tHat.n;
+  return { e: v.e - dot * tHat.e, n: v.n - dot * tHat.n };
 }
 
 /**
- * Loe «] l [»: mỗi đầu mỗi nét biên MỘT đoạn ~(0.6–1)·d, góc 45° với trục,
- * hướng RA NGOÀI xa tim + ra phía bờ (ra khỏi nhịp).
- * Ngang: trên \____/ ; dưới /‾‾‾‾\ . Pháp tuyến lấy từ vị trí nét so với TIM
- * (không tin nhãn side — tránh lineOffset đảo trái/phải).
+ * Dời điểm theo delta local mét — một destination theo bearing tổng.
  */
-function flareBrackets(centerCoords, sideCoords, side, bridgeId, d) {
-  if (!centerCoords || centerCoords.length < 2 || !sideCoords || sideCoords.length < 2) return [];
+function displaceEN(coord, enM) {
+  const len = Math.hypot(enM.e, enM.n);
+  if (!(len > 1e-9)) return coord;
+  const brg = (Math.atan2(enM.e, enM.n) * 180) / Math.PI;
+  return turf.destination(turf.point(coord), len / 1000, brg, { units: 'kilometers' })
+    .geometry.coordinates;
+}
+
+/**
+ * Loe «] l [» cả hai nét tại một đầu: P_hook = P + L·(t + n)/√2
+ * t ra ngoài cầu; n_trái từ hình học (bỏ thành phần dọc tim); n_phải = −n_trái.
+ */
+function flareBothSidesAtEnds(centerCoords, leftCoords, rightCoords, bridgeId, d) {
+  if (!centerCoords || centerCoords.length < 2) return [];
+  if (!leftCoords || leftCoords.length < 2 || !rightCoords || rightCoords.length < 2) return [];
   const brg = bearingOfLine(centerCoords);
-  // + = trái (brg−90); − = phải (brg+90). Lấy theo hình học thật của nét.
-  const sideSign = signedDistAxis(midCoord(sideCoords), centerCoords);
-  const outward = sideSign >= 0 ? brg - 90 : brg + 90;
-  const flareLenKm = (FLARE_LEN_FACTOR * d) / 1000;
+  const L = FLARE_LEN_FACTOR * d;
+  const leftFallback = unitVec(bearingToEN(brg - 90));
   const outs = [];
   const ends = [
-    { pt: sideCoords[0], alongOut: brg + 180 },
-    { pt: sideCoords[sideCoords.length - 1], alongOut: brg }
+    {
+      label: 'start',
+      tBrg: brg + 180,
+      pTim: centerCoords[0],
+      pL: leftCoords[0],
+      pR: rightCoords[0]
+    },
+    {
+      label: 'end',
+      tBrg: brg,
+      pTim: centerCoords[centerCoords.length - 1],
+      pL: leftCoords[leftCoords.length - 1],
+      pR: rightCoords[rightCoords.length - 1]
+    }
   ];
-  for (const { pt, alongOut } of ends) {
-    const candA = alongOut + FLARE_DEG;
-    const candB = alongOut - FLARE_DEG;
-    // Chọn hướng 45° gần pháp tuyến ra ngoài hơn → bẻ xa tim.
-    const flareBrg = angDist(candA, outward) <= angDist(candB, outward) ? candA : candB;
-    const dest = turf.destination(turf.point(pt), flareLenKm, flareBrg, { units: 'kilometers' });
-    outs.push(turf.lineString([pt, dest.geometry.coordinates], {
-      role: 'flare',
-      side,
-      bridge_id: bridgeId
-    }));
+  for (const { tBrg, pTim, pL, pR } of ends) {
+    const t = unitVec(bearingToEN(tBrg));
+    // n từ tim → nét trái, chỉ giữ thành phần vuông góc t.
+    const latL = rejectAlong(enFromTo(pTim, pL), t);
+    let nL = Math.hypot(latL.e, latL.n) > 0.2 ? unitVec(latL) : leftFallback;
+    // Đảm bảo nL cùng phía trái (brg−90); nR = −nL → gương qua tim.
+    if (nL.e * leftFallback.e + nL.n * leftFallback.n < 0) {
+      nL = { e: -nL.e, n: -nL.n };
+    }
+    const nR = { e: -nL.e, n: -nL.n };
+    for (const [side, pt, n] of [['left', pL, nL], ['right', pR, nR]]) {
+      const delta = flareHookLocal({ e: 0, n: 0 }, t, n, L);
+      const hook = displaceEN(pt, delta);
+      outs.push(turf.lineString([pt, hook], {
+        role: 'flare',
+        side,
+        bridge_id: bridgeId
+      }));
+    }
   }
   return outs;
 }
@@ -717,8 +763,7 @@ function main() {
     } else {
       sideFeatures.push(turf.lineString(built.left, { ...props, role: 'side', side: 'left' }));
       sideFeatures.push(turf.lineString(built.right, { ...props, role: 'side', side: 'right' }));
-      flareFeatures.push(...flareBrackets(center, built.left, 'left', b.bridge_id, half));
-      flareFeatures.push(...flareBrackets(center, built.right, 'right', b.bridge_id, half));
+      flareFeatures.push(...flareBothSidesAtEnds(center, built.left, built.right, b.bridge_id, half));
     }
 
     const sat = b.ten && SAT_MID_REF[b.ten];
@@ -766,14 +811,14 @@ function main() {
       point_snap_m: POINT_SNAP_M,
       min_span_m: MIN_SPAN_M,
       flare_len_factor: FLARE_LEN_FACTOR,
-      flare_deg: FLARE_DEG,
+      flare_formula: 'P + L*(t+n)/sqrt(2)',
       side_sym_tol_m: SIDE_SYM_TOL_M,
       default_width_m: DEFAULT_WIDTH_M
     },
     count_rules: {
       bridges_file: 'Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.',
-      sides_file: 'bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert |s|≈d ngược dấu (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.',
-      flares_file: 'bridges-flare.geojson: «] l [» — ngoặc bẻ ra ngoài xa tim; ngang: trên \\____/ , dưới /‾‾‾‾\\ ; ~(0.6–1)·d @45°; không đếm.',
+      sides_file: 'bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert left≈+d, right≈−d (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.',
+      flares_file: 'bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2; t ra ngoài cầu, n từ tim→nét; không đếm.',
       dedup: `Gộp ứng viên có tâm cách nhau ≤ ${DEDUP_M} m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.`,
       remote_skipped: 'Lớp chỉ có URL GCS không tải trong bản build này.',
       gis_vs_sat: 'SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ.'

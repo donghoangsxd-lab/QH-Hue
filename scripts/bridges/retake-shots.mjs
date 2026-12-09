@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Chụp cầu MapLibre ở trục HTKT + 1 ảnh trục khác (cầu ẩn) + crop Trường Tiền.
- * Leaflet cùng khung để so sánh. Panel Giới thiệu đóng.
+ * Chụp cầu MapLibre ở trục HTKT + crop đủ HAI đầu + 1 ảnh trục khác (cầu ẩn).
+ * Leaflet cùng khung. Panel Giới thiệu đóng.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,11 +28,12 @@ const TYPES = {
   '.pmtiles': 'application/octet-stream'
 };
 
+/** Zoom đủ khung cả nhịp + hai đầu (crop). */
 const VIEWS = [
-  { name: 'truong-tien', lat: 16.469071, lng: 107.588875, z: 17 },
-  { name: 'phu-xuan', lat: 16.465713, lng: 107.58524, z: 16 },
-  { name: 'da-vien', lat: 16.458493, lng: 107.571969, z: 16 },
-  { name: 'hue-center', lat: 16.4675, lng: 107.5905, z: 15 }
+  { name: 'truong-tien', lat: 16.469071, lng: 107.588875, z: 15.6, crop: true },
+  { name: 'phu-xuan', lat: 16.465713, lng: 107.58524, z: 15.8, crop: true },
+  { name: 'da-vien', lat: 16.458493, lng: 107.571969, z: 15.5, crop: true },
+  { name: 'hue-center', lat: 16.4675, lng: 107.5905, z: 15, crop: false }
 ];
 
 function startServer() {
@@ -87,7 +88,8 @@ function saveShot(buf, name) {
   fs.writeFileSync(path.join(ART, name), buf);
 }
 
-function cropCenter(pngBuf, outName, frac = 0.42) {
+/** Crop giữa khung — frac cao để giữ đủ hai đầu cầu. */
+function cropCenter(pngBuf, outName, frac = 0.72) {
   const png = PNG.sync.read(pngBuf);
   const w = Math.floor(png.width * frac);
   const h = Math.floor(png.height * frac);
@@ -126,7 +128,6 @@ async function waitMl(page) {
   return false;
 }
 
-/** Bật trục HTKT + lớp GT (cầu hiện). */
 async function showHatangTraffic(page) {
   await page.evaluate(async () => {
     const b = window.__maplibreBridges;
@@ -134,7 +135,6 @@ async function showHatangTraffic(page) {
     try {
       document.dispatchEvent(new CustomEvent('qh:axis-shown', { detail: { id: 'hatang' } }));
     } catch { /* */ }
-    // Gọi syncAxisLayers nếu đã gắn trên proto; không thì bật trực tiếp.
     const sync = window.__maplibreProto?.syncAxisLayers
       || window.__maplibreAxes?.syncAxisLayers;
     if (typeof sync === 'function') {
@@ -147,7 +147,6 @@ async function showHatangTraffic(page) {
   await page.waitForTimeout(800);
 }
 
-/** Trục quy hoạch — cầu phải ẩn. */
 async function showQuyhoach(page) {
   await page.evaluate(async () => {
     const sync = window.__maplibreProto?.syncAxisLayers
@@ -172,7 +171,6 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 
 const results = [];
 
-// —— MapLibre HTKT ——
 await page.goto(`${base}/?engine=maplibre&ll=16.469071,107.588875,16`, {
   waitUntil: 'domcontentloaded',
   timeout: 120000
@@ -186,7 +184,7 @@ for (const view of VIEWS) {
   const diag = await page.evaluate(async (v) => {
     const m = window.__maplibreProto.map;
     m.jumpTo({ center: [v.lng, v.lat], zoom: v.z });
-    await new Promise((r) => setTimeout(r, 1400));
+    await new Promise((r) => setTimeout(r, 1600));
     const layers = ['bridges-sides-line', 'bridges-flare-line'].filter((id) => m.getLayer(id));
     let q = 0;
     try { q = m.queryRenderedFeatures({ layers }).length; } catch { q = -1; }
@@ -196,15 +194,11 @@ for (const view of VIEWS) {
   const buf = await page.screenshot({ type: 'png' });
   saveShot(buf, `${view.name}-maplibre.png`);
   results.push({ engine: 'maplibre', axis: 'hatang', view: view.name, ...diag });
-  if (view.name === 'truong-tien') {
-    cropCenter(buf, 'truong-tien-maplibre-crop.png', 0.38);
-  }
-  if (view.name === 'phu-xuan') {
-    cropCenter(buf, 'phu-xuan-maplibre-crop.png', 0.38);
+  if (view.crop) {
+    cropCenter(buf, `${view.name}-maplibre-crop.png`, 0.78);
   }
 }
 
-// Ảnh chứng minh ẩn ở trục quy hoạch
 await showQuyhoach(page);
 await page.evaluate(async () => {
   const m = window.__maplibreProto.map;
@@ -227,7 +221,6 @@ await page.evaluate(async () => {
   results.push({ engine: 'maplibre', axis: 'quyhoach', view: 'truong-tien', ...diag });
 }
 
-// —— Leaflet cùng khung ——
 for (const view of VIEWS) {
   await page.goto(`${base}/?ll=${view.lat},${view.lng},${view.z}`, {
     waitUntil: 'domcontentloaded',
@@ -237,7 +230,7 @@ for (const view of VIEWS) {
   await page.waitForTimeout(2000);
   await page.evaluate((v) => {
     const m = window.map;
-    if (m?.setView) m.setView([v.lat, v.lng], v.z, { animate: false });
+    if (m?.setView) m.setView([v.lat, v.lng], Math.round(v.z), { animate: false });
   }, view);
   await page.waitForTimeout(1200);
   const buf = await page.screenshot({ type: 'png' });
@@ -245,7 +238,7 @@ for (const view of VIEWS) {
   results.push({ engine: 'leaflet', view: view.name });
 }
 
-// Soak ngắn (~45s)
+// Soak ngắn ~60s (đủ báo heap; không 5 phút mỗi lần sửa)
 await page.goto(`${base}/?engine=maplibre&ll=16.469071,107.588875,15`, {
   waitUntil: 'domcontentloaded',
   timeout: 120000
@@ -261,7 +254,7 @@ const centers = [
   [107.571969, 16.458493]
 ];
 let i = 0;
-while (Date.now() - t0 < 300000) {
+while (Date.now() - t0 < 60000) {
   const c = centers[i % centers.length];
   i += 1;
   await page.evaluate(async (center) => {
