@@ -100,12 +100,23 @@ function baseFilter() {
   return ['all', ...parts];
 }
 
+/** Lớp pat-* gắn filter loai_dat/l = khóa — applyAllFilters không được nuốt mất. */
+function patternKeyFromLayerId(layerId) {
+  const m = String(layerId || '').match(/-pat-(.+)$/);
+  return m ? m[1] : null;
+}
+
 function applyFilter(map, layerId) {
   if (!map.getLayer(layerId)) return;
   let f = baseFilter();
   if (/plan-ranh_do_an-ranh/.test(layerId) && ranhCap) {
     const capF = ['==', ['get', 'cap'], ranhCap];
     f = f ? ['all', f, capF] : capF;
+  }
+  const patKey = patternKeyFromLayerId(layerId);
+  if (patKey) {
+    const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+    f = f ? ['all', f, keyFilter] : keyFilter;
   }
   map.setFilter(layerId, f);
 }
@@ -247,6 +258,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       if (!imageSet.has(key) || !map.hasImage(imageIdForKey(key))) continue;
       const lid = patternLayerId(slug, key);
       if (map.getLayer(lid)) {
+        // Chữa filter bị applyAllFilters nuốt key (trước khi có patternKeyFromLayerId).
+        applyFilter(map, lid);
         ensuredPat.add(stamp);
         continue;
       }

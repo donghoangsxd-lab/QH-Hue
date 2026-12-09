@@ -867,6 +867,87 @@ async function checkProtoTt16(page, ctx) {
       return fail(id, `z17 không render white/pattern (whiteQ=${at17.whiteQ} patQ=${at17.patQ})`);
     }
 
+    // Bắt buộc: mỗi lớp pat-* chỉ một loai_dat; không được một image phủ mọi lô (chấm xanh).
+    const diversity = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      if (!map) return { ok: false, why: 'no-map' };
+      const layers = (map.getStyle()?.layers || [])
+        .map((l) => l.id)
+        .filter((lid) => /-pat-/.test(lid) && map.getLayer(lid));
+      const rows = [];
+      const filtBad = [];
+      for (const lid of layers) {
+        const m = lid.match(/-pat-(.+)$/);
+        const expectKey = m?.[1];
+        if (!expectKey) continue;
+        let filter = null;
+        try { filter = map.getFilter(lid); } catch { /* */ }
+        const fstr = JSON.stringify(filter || null);
+        // Filter phải khóa loai_dat/l = expectKey (không chỉ bi_thay_the).
+        if (!fstr.includes(`"${expectKey}"`)) {
+          filtBad.push({ lid, filter });
+        }
+        let feats = [];
+        try { feats = map.queryRenderedFeatures({ layers: [lid] }); } catch { feats = []; }
+        if (!feats.length) continue;
+        const pattern = map.getPaintProperty(lid, 'fill-pattern');
+        const keys = new Set();
+        for (const f of feats.slice(0, 40)) {
+          keys.add(String(f.properties?.loai_dat || f.properties?.l || ''));
+        }
+        const foreign = [...keys].filter((k) => k && k !== expectKey);
+        rows.push({
+          lid,
+          expectKey,
+          pattern,
+          hasImage: typeof pattern === 'string' ? map.hasImage(pattern) : false,
+          featKeys: [...keys],
+          foreign,
+          n: feats.length
+        });
+      }
+      if (filtBad.length) {
+        return {
+          ok: false,
+          why: 'filter-missing-key',
+          filtBad: filtBad.slice(0, 5),
+          sample: rows.slice(0, 5)
+        };
+      }
+      const withForeign = rows.filter((r) => r.foreign.length);
+      if (withForeign.length) {
+        return {
+          ok: false,
+          why: 'cross-key-paint',
+          bad: withForeign.slice(0, 5),
+          sample: rows.slice(0, 5)
+        };
+      }
+      const patterns = new Set(rows.map((r) => r.pattern).filter(Boolean));
+      if (rows.length >= 3 && patterns.size < 2) {
+        return {
+          ok: false,
+          why: 'single-pattern-all',
+          patterns: [...patterns],
+          sample: rows.slice(0, 8)
+        };
+      }
+      // Log 5 tên image thực dùng (đối chiếu thủ công).
+      const five = rows.slice(0, 5).map((r) => ({
+        key: r.expectKey,
+        image: r.pattern,
+        has: r.hasImage,
+        n: r.n
+      }));
+      return { ok: true, layers: rows.length, patterns: patterns.size, five };
+    });
+    if (!diversity.ok) {
+      return fail(
+        id,
+        `hoa văn không phân loại (${diversity.why}): ${JSON.stringify(diversity.five || diversity.bad || diversity.filtBad || diversity.sample).slice(0, 280)}`
+      );
+    }
+
     // Opacity 100% + tắt nhà 3D — lấy mẫu pixel giữa nét: kỳ vọng gần trắng (≥235).
     await page.evaluate(async () => {
       const range = document.getElementById('lotOpacity');
@@ -966,9 +1047,12 @@ async function checkProtoTt16(page, ctx) {
         `nền giữa nét chưa gần trắng (≥${WHITE_GAP_MIN}): gaps=${whiteGaps}/${sampled} key=${gap.key}`
       );
     }
+    const fiveLog = (diversity.five || [])
+      .map((x) => `${x.key}→${x.image}`)
+      .join(', ');
     return pass(
       id,
-      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}`
+      `z14 solid=${at14.solid}/${at14.solidQ} patQ=${at14.patQ}; z17 white=${at17.white}/${at17.whiteQ} pat=${at17.pat}/${at17.patQ} img=${at17.registered}; gapWhite=${whiteGaps} rgb=${best.r},${best.g},${best.b}; pats=${diversity.patterns} imgs=[${fiveLog}]`
     );
   }
 

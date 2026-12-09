@@ -13,6 +13,7 @@
 | Nét | Đúng màu TT16 (`tt16HatchColor` / ACI); opacity nét = 1; không halo, không làm đậm/nhạt |
 | Opacity 100% | Slider → nền trắng opacity 1 (không giới hạn `LOT_FILL_FULL` trên lớp white); nét hòa vào nền trắng |
 | Sprite | `fill-pattern` + `addImage` **pixelRatio 2**; ô lặp liền mạch từ cùng `hatchTileCanvas` |
+| Filter lớp `pat-*` | Bắt buộc `loai_dat`/`l` = khóa loại đất; `applyAllFilters` phải giữ filter này (không chỉ `bi_thay_the`) |
 | Hướng | Giữ nguyên ô TILES — **không xoay thêm**. Đất hỗn hợp `C_HH` / `O-HH` = nét **dọc** (transpose trong TILES vì bản trích PDF Mục 02 từng bị ngang) |
 | Giao thông | Không gắn pattern (`GT` / `C-GTDT` / …) — giống Leaflet |
 
