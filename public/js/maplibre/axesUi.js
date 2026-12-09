@@ -138,13 +138,21 @@ function applyHtPointFilter() {
   if (!map) return;
   const { types } = activeHtTypes();
   const allowed = [...types];
-  const filter = allowed.length
+  const typeFilter = allowed.length
     ? ['in', ['get', 'type'], ['literal', allowed]]
     : ['==', ['get', 'type'], '__none__'];
+  // Giữ tách approved/pending như layers.js — không đè mất filter duyệt.
+  const approveFilter = {
+    [INFRA_LAYER.htCircle]: ['!=', ['get', 'approved'], false],
+    [INFRA_LAYER.htPending]: ['any',
+      ['==', ['get', 'approved'], false],
+      ['==', ['get', 'TrangThai'], false]
+    ]
+  };
   for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
     if (!map.getLayer(lid)) continue;
     try {
-      map.setFilter(lid, filter);
+      map.setFilter(lid, ['all', typeFilter, approveFilter[lid]]);
     } catch { /* */ }
   }
   // Checkbox → pie; visibility icon do htPieCluster (ẩn khi pie, hiện khi bung).

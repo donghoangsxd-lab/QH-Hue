@@ -50,6 +50,7 @@ import {
 } from './layers.js';
 import { registerInfraIcons, htIconId } from './icons.js';
 import { initHtPieCluster } from '../htPieCluster.js';
+import { isApproved } from '../../utils.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -66,13 +67,23 @@ function lngLatPair(lngLat) {
   return null;
 }
 
+/**
+ * Ghim đỏ = chưa duyệt — khớp Leaflet createPointMarker → isApproved(p.status).
+ * rawDataList mang `status` (TRUE/FALSE); không đoán từ type.
+ */
+function resolveApproved(p) {
+  if (p.approved != null) return isApproved(p.approved);
+  // status boolean / TRUE|FALSE (HTXH); bỏ qua 'quy_hoach' của chung cư.
+  if (p.status != null && p.status !== 'quy_hoach') return isApproved(p.status);
+  if (p.TrangThai != null) return isApproved(p.TrangThai);
+  return true;
+}
+
 function pointFeature(p) {
   const lng = +p.lng ?? +p.Longitude;
   const lat = +p.lat ?? +p.Latitude;
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
-  const approved = p.approved != null
-    ? !!p.approved
-    : !(p.TrangThai === false || p.TrangThai === 'FALSE' || p.TrangThai === 'false');
+  const approved = resolveApproved(p);
   const type = p.type || p.Nhom_HaTang || p.code || '';
   const kind = p.kind || '';
   const plan = p.status === 'quy_hoach' || p.plan === true;
@@ -83,7 +94,7 @@ function pointFeature(p) {
       name: p.name || p.Ten_CongTrinh || '',
       type,
       kind,
-      status: p.status || '',
+      status: p.status ?? '',
       plan,
       approved,
       TrangThai: approved,

@@ -93,12 +93,14 @@ async function syncSharedLayers(page, engine) {
       bound.checked = true;
       bound.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    document.body.classList.add('plan-on');
+    // Trục D: không bật lô QH — Leaflet không tô QHPK khi đang HTXH; MapLibre từng lệch.
+    document.body.classList.remove('plan-on');
     if (engine === 'maplibre') {
       try {
-        // Cùng nền lô QHPK như Leaflet body.plan-on khi đang trục D.
-        window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhpk_2000', true);
-        window.__maplibreAxes?.applyLevelToGl?.('qhpk');
+        const info = window.__maplibreProto?.paintInfo;
+        info?.setPlanVisible?.('qhpk_2000', false);
+        info?.setPlanVisible?.('qhc_10000', false);
+        info?.setPlanVisible?.('qhct_500', false);
       } catch { /* */ }
       try {
         if (window.__maplibreProto?.map?.getLayer?.('overlay-admin-line')) {
@@ -107,6 +109,17 @@ async function syncSharedLayers(page, engine) {
       } catch { /* */ }
     }
   }, engine);
+}
+
+/** Thu panel trục (body.right-collapsed) + đóng Giới thiệu — crop ward-pie không bị che. */
+async function collapseSidePanels(page) {
+  await page.evaluate(() => {
+    document.body.classList.add('right-collapsed');
+    document.getElementById('overviewPanel')?.setAttribute('hidden', '');
+    document.getElementById('introOverlay')?.remove();
+    document.body.classList.remove('intro-open', 'overview-open');
+    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+  });
 }
 
 async function openXahoi(page, engine) {
@@ -213,6 +226,7 @@ async function openXahoi(page, engine) {
   await syncSharedLayers(page, engine);
   await enableHtGroups(page);
   await hideMapPlan(page);
+  await collapseSidePanels(page);
   await page.waitForTimeout(400);
 }
 
@@ -446,6 +460,9 @@ async function main() {
         }).catch(() => {});
         await p.waitForTimeout(400);
       }
+      await collapseSidePanels(p);
+      await hideMapPlan(p);
+      await p.waitForTimeout(300);
       const file = path.join(OUT, `${engine}-${frame.name}.png`);
       await p.locator('#map').screenshot({ path: file, type: 'png' });
       const crop = path.join(OUT, `${engine}-${frame.name}-crop.png`);
