@@ -47,23 +47,28 @@ function beforeLabels(map) {
   return undefined;
 }
 
+/** Chỉ field ten_lo — không coalesce n/name (dễ kéo tên lớp GIS). */
 function lotTextField() {
-  return [
-    'coalesce',
-    ['get', 'ten_lo'],
-    ['get', 'n'],
-    ['get', 'name'],
-    ''
-  ];
+  return ['to-string', ['coalesce', ['get', 'ten_lo'], '']];
 }
 
+/**
+ * Mã lô thật (5-OCT1, VH.C-02…): không khoảng trắng / dấu phẩy / cụm «Đất…» / «Đường…».
+ * Tên loại đất chung («Đất giao thông», «Đất mặt nước», «Hồ, ao, đầm») → không ghi; màu đã đủ.
+ */
 function lotFilter() {
   const field = lotTextField();
   return [
     'all',
     ['!=', ['to-boolean', ['coalesce', ['get', 'bi_thay_the'], false]], true],
-    ['>', ['length', ['to-string', field]], 0],
-    ['<=', ['length', ['to-string', field]], 18]
+    ['>', ['length', field], 0],
+    ['<=', ['length', field], 18],
+    ['!', ['in', ' ', field]],
+    ['!', ['in', ',', field]],
+    ['!', ['in', 'Đất', field]],
+    ['!', ['in', 'đất', field]],
+    ['!', ['in', 'Đường', field]],
+    ['!', ['in', 'đường', field]]
   ];
 }
 
