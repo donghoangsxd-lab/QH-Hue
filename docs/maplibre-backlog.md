@@ -18,7 +18,7 @@ Các mục dưới **không** sửa trong vòng STEP 5 (owner: ưu tiên khung t
 
 | # | Mục | Ghi chú |
 |---|-----|---------|
-| B8 | ~95 mã `loai_dat` chưa ánh xạ TT16 → màu thay «Đất khác» (`#94a3b8` / LAND_RULES) giống Leaflet | Không đoán màu; đợi audit `docs/plan-land-label-audit.json` + mapping |
+| B8 | ~95 mã `loai_dat` chưa ánh xạ TT16 → màu thay «Đất khác» (`#94a3b8` / LAND_RULES) giống Leaflet | Kiểm kê: `docs/landtype-unmapped-audit.md` (+ `.json`, script `scripts/audit-unmapped-landtypes.mjs`); không đoán màu — đợi owner duyệt đề xuất «chắc» rồi mới mapping |
 | B9 | Opacity nền / hoa văn lệch nhẹ vs Leaflet ở cùng slider 50% (composite GL vs canvas) | Ưu tiên cùng công thức `LOT_FILL_FULL × slider`; tinh chỉnh sau |
 | B10 | Viền lô + anti-alias khi zoom lẻ (z15.3) hơi dày hơn canvas | Giữ interpolate hiện tại |
 | B11 | Hướng / mật độ hatch một số khóa (tiếp B1) trên preview full-city khi có tile gộp | Retake sau GATE dữ liệu |
