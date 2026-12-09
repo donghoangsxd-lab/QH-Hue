@@ -13,16 +13,18 @@
     {
       "name": "b-lot-close",
       "engine": "maplibre",
-      "rendered": 67,
+      "rendered": 51,
       "sample": [
+        "5-P3",
         "5-DT4",
         "5-OCT1",
         "1-DT5",
         "5-DT5",
-        "5-DT5",
-        "Hồ, ao, đầm"
+        "5-DT5"
       ],
-      "zoom": 16
+      "zoom": 16,
+      "badLandTypeLabels": [],
+      "pass": true
     },
     {
       "name": "b-scheme-qhpk",
