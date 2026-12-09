@@ -1498,7 +1498,37 @@ const LABEL_ALIAS = {
   DATHATANGKYTHUATKHACNGOAIDOTHI: 'C-HTNG',
   DATDUTRUPHATTRIEN: 'DCS',
   DATKHUDUTRUPHATTRIEN: 'DCS',
-  DUTRUPHATTRIEN: 'DCS'
+  DUTRUPHATTRIEN: 'DCS',
+  // B8 owner duyệt 29 tên (không gồm HG bảo tồn) — mượn màu/hoa văn, giữ tên hiển thị
+  DATDONVIODATNHOMOHIENHUUCAITAO: 'C-DVO', // Đất đơn vị ở - Đất nhóm ở hiện hữu, cải tạo
+  DATXAYDUNGCONGTRINHNHADIEUHANH: 'CQ', // Đất xây dựng công trình nhà điều hành
+  DATBAICONTAINERVABAICHUAHANG: 'SX-CN', // Đất bãi container và bãi chứa hàng
+  DATDUKIENXAYDUNGBENCAPTAUMOI: 'HTK', // Đất dữ kiến xây dựng bến cập tàu mới
+  DATKHUKINHDOANHNGOAITROI: '9-TM', // Đất khu kinh doanh ngoài trời
+  DATNUOITHADONGVATHOANGDA: 'TS', // Đất nuôi thả động vật hoang dã
+  DATNHAXUONGHIENTRANG: 'SX-CN', // Đất nhà xưởng hiện trạng
+  DATXDNHAMAYXINGHIEP: 'SX-CN', // Đất XD nhà máy, xí nghiệp
+  DATKHACHSANCAOTANG: 'DL', // Đất khách sạn cao tầng
+  DATLAMVIENCANHQUAN: 'CX-CD', // Đất lâm viên cảnh quan
+  DATKHUCONGNGHECAO: 'SX-CN', // Đất khu công nghệ cao
+  DATNHAKHONHAXUONG: 'SX-CN', // Đất nhà kho, nhà xưởng
+  DATRUNGDEBAOTON: 'RPH', // Đất rừng dẻ bảo tồn
+  BUNGALOW01TANG: 'DL', // Bungalow 01 tầng
+  DATCONGTRINHDE: 'HTK', // Đất công trình đê
+  DATRUNGTUNHIEN: 'RPH', // Đất rừng tự nhiên
+  DATVUONTHUCVAT: 'CX-CD', // Đất vườn thực vật
+  DATKHAIKHOANG: 'SX-VL', // Đất khai khoáng
+  DUONGDAONOIBO: 'GT', // Đường dạo nội bộ
+  DATNANGLUONG: 'HTK', // Đất năng lượng
+  DATCAULACBO: '8-VH', // Đất câu lạc bộ
+  DATDIEUHANH: 'CQ', // Đất điều hành
+  DATNHAXUONG: 'SX-CN', // Đất nhà xưởng
+  DATCAUCANG: 'HTK', // Đất cầu cảng
+  BENCAPTAU: 'HTK', // Bến cập tàu
+  DATDONVIO: 'C-DVO', // Đất đơn vị ở
+  DATKEDA: 'HTK', // Đất kè đá
+  DATKIOT: '9-TM', // Đất Ki-ốt
+  VUONUOM: 'CX-CD' // vuonuom
 };
 const aliasOf = (text) => {
   const compact = foldLayer(text).replace(/[^A-Z0-9]+/g, '');

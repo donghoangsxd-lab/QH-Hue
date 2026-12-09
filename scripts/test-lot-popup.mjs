@@ -3,7 +3,8 @@ import {
   expandPlanWords, projectFullName, placeField, lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, limitItems, limitsHtml,
   metricGridHtml, landUseBannerHtml, landCardTabsHtml, regulationsPaneHtml,
   dossierButtons, projectValueHtml, pointToken, landToken, parseLotToken,
-  summarizeLotAreas, multiLandCardHtml, lotTypeLabel, isHumanLandName
+  summarizeLotAreas, multiLandCardHtml, lotTypeLabel, isHumanLandName,
+  landStatLabel, PENDING_LAND_STAT_LABEL, isTrueDatKhacLabel
 } from '../public/js/lotPopup.js';
 import { cadLayerName } from '../public/js/cadLayerNames.js';
 import fs from 'node:fs';
@@ -151,5 +152,17 @@ assert.equal(cadLayerName('HT_DAT_HTXH_CayxanhCC'), 'Đất cây xanh công cộ
 assert.equal(lotTypeLabel({ layer: 'DAT_x', chucNang: 'Đất công viên trung tâm' }), 'Đất công viên trung tâm');
 const table = JSON.parse(fs.readFileSync(new URL('../public/data/cad-layer-names.json', import.meta.url), 'utf8'));
 assert.equal(table.DAT_HTXH_CayxanhCC, 'Đất cây xanh công cộng');
+
+assert.equal(isTrueDatKhacLabel('Đất khác'), true);
+assert.equal(isTrueDatKhacLabel('ĐẤT KHÁC'), true);
+assert.equal(isTrueDatKhacLabel('Khác'), false);
+assert.equal(landStatLabel({ layer: 'Đất khác' }), 'Đất khác');
+assert.equal(landStatLabel({ layer: 'Chưa xác định' }), PENDING_LAND_STAT_LABEL);
+assert.equal(landStatLabel({ layer: '' }), PENDING_LAND_STAT_LABEL);
+assert.equal(landStatLabel({ layer: 'QH-QHC Quảng Phú' }), PENDING_LAND_STAT_LABEL);
+assert.equal(landStatLabel({ layer: '[loaidat=49]' }), PENDING_LAND_STAT_LABEL);
+assert.equal(landStatLabel({ layer: 'HG - khu bao ton thien nhien' }), PENDING_LAND_STAT_LABEL);
+assert.equal(landStatLabel({ layer: 'Đất khai khoáng' }), 'Đất khai khoáng');
+assert.equal(landStatLabel({ layer: 'Đất giao thông' }), 'Đất giao thông');
 
 console.log('lot popup ok');

@@ -3,8 +3,8 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "Phần trăm thửa và đo diện tích dùng đúng tên loại đất trên bản đồ (vd cây xanh sử dụng công cộng), không gom nhầm sang công cộng–dịch vụ.",
-      "updated": "2026-12-08T18:30:00+07:00",
+      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác.",
+      "updated": "2026-12-09T22:30:00+07:00",
       "priority": 1
     },
     {

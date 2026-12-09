@@ -41,6 +41,16 @@ const numericOnly = {
 };
 assert.equal(parcelsFromCollection(numericOnly, 'QH')[0].layer, 'Chưa xác định');
 
+const datKhac = {
+  type: 'FeatureCollection',
+  features: [{
+    type: 'Feature',
+    properties: { chucnangsudungdat: 'Đất khác', kyhieulodat: 'DK-1' },
+    geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }
+  }]
+};
+assert.equal(parcelsFromCollection(datKhac, 'QH')[0].layer, 'Đất khác');
+
 const numericWithNote = {
   type: 'FeatureCollection',
   features: [{

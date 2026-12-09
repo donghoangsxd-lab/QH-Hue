@@ -42,7 +42,7 @@ export function parcelsFromCollection(doc, phase) {
     else if (loai && !numeric.test(loai)) layer = loai;
     else if (note && !numeric.test(note) && /đất|dat |nhóm|cay xanh|cây xanh|giao thông/i.test(note)) layer = note;
     else layer = 'Chưa xác định';
-    if (/^(khác|dat khac|đất khác)$/i.test(layer.trim())) layer = 'Chưa xác định';
+    // Giữ nguyên «Đất khác» khi đồ án ghi đúng — thống kê tách nhóm pending, không đổi tên nguồn.
     layer = layer.slice(0, 120);
     const code = prop(f.properties, ['kyhieulodat', 'solo']).slice(0, 40);
     const area = Number(prop(f.properties, ['dientich']));
