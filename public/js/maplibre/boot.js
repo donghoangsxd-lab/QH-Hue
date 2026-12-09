@@ -15,6 +15,7 @@ import { initPlanMapGl } from './planMapGl.js';
 import { initLegendGl, setLegendPaintInfo } from './legendGl.js';
 import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
+import { wireMapLibreModules } from './wireBoot.js';
 import {
   PROTO_CENTER,
   PROTO_ZOOM_SOLID,
@@ -54,7 +55,7 @@ function mountToolbar(map, maplibregl, Protocol, modeLabel) {
     'box-shadow:0 8px 28px rgba(0,0,0,.35)'
   ].join(';');
   bar.innerHTML = `
-    <span>MapLibre STEP 5 · ${modeLabel} · GL ${MAPLIBRE_VERSION} · pmtiles ${PMTILES_VERSION}</span>
+    <span>MapLibre wiring · ${modeLabel} · GL ${MAPLIBRE_VERSION} · pmtiles ${PMTILES_VERSION}</span>
     <button type="button" data-act="z14" style="cursor:pointer">z14 đặc</button>
     <button type="button" data-act="z17" style="cursor:pointer">z17 hoa văn</button>
     <button type="button" data-act="print" style="cursor:pointer">In A3 PNG</button>
@@ -77,7 +78,10 @@ function mountToolbar(map, maplibregl, Protocol, modeLabel) {
     if (act === 'print') {
       showEngineNotice('Đang xuất A3…');
       try {
-        const result = await downloadA3Png(maplibregl, Protocol, {
+        const run = typeof window.printA3 === 'function'
+          ? window.printA3
+          : (view) => downloadA3Png(maplibregl, Protocol, view);
+        const result = await run({
           center: [map.getCenter().lng, map.getCenter().lat],
           zoom: map.getZoom()
         });
@@ -216,8 +220,9 @@ export async function tryBootMapLibre() {
     sourceIds: resolved.mode === 'merged' ? ['plan-qhpk_2000'] : plans.slice(0, 1).map((p) => `plan-${p.slug}`)
   });
   window.__maplibreMetrics = { afterLoad: loadPaint };
-  // Pattern/TT16 ảnh sau khi đã có màu đặc
+  // Pattern/TT16 ảnh sau khi đã có màu đặc — đo màu xong mới gắn module phụ (wiring).
   paintInfo.enableSync?.();
+  // Prototype click tạm; wireBoot thay bằng lots/ sau idle.
   const clickApi = bindLotClick(map, plans);
 
   closeIntroIfOpen();
@@ -235,7 +240,7 @@ export async function tryBootMapLibre() {
   const gaps = [...PROTO_GAPS, ...resolved.gaps];
   const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
   showEngineNotice(
-    `MapLibre STEP 5 · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
+    `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
   );
 
   protoState = {
@@ -253,8 +258,22 @@ export async function tryBootMapLibre() {
   window.__QH_ENGINE__ = 'maplibre';
   window.__maplibreMetrics = { afterLoad: loadPaint };
 
-  console.info('[maplibre-step5] mode', resolved.mode, 'gaps', gaps);
-  console.info('[maplibre-step5] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
+  // Gắn lots/infra/tools/print/buildings3d — lazy, không làm chậm màu đầu.
+  try {
+    await wireMapLibreModules({
+      map,
+      maplibregl,
+      Protocol,
+      paintInfo,
+      plans,
+      clickApi
+    });
+  } catch (err) {
+    console.warn('[maplibre-wire] gắn module thất bại', err);
+  }
+
+  console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);
+  console.info('[maplibre-wiring] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
 
   return {
     ok: true,

@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-09T01:30:10.302Z",
+  "baseUrl": "http://127.0.0.1:8790",
+  "checklistSource": "docs/maplibre-migration.md#3",
+  "idCount": 31,
+  "requireEngine": false,
+  "reports": [
+    {
+      "engine": "maplibre",
+      "activeEngine": "maplibre",
+      "engineActive": true,
+      "maplibreReady": true,
+      "engineSkipped": false,
+      "skipReason": null,
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "total": 31,
+      "counts": {
+        "pass": 29,
+        "fail": 2,
+        "not-yet-implemented": 0
+      },
+      "results": [
+        {
+          "id": "proto-tt16-pattern",
+          "status": "fail",
+          "detail": "không thấy canvas lô QHPK"
+        },
+        {
+          "id": "tt16-pixel-symbology",
+          "status": "pass",
+          "detail": "sampled=9/9 matchExpected=100% fallbackPaint=11.1% fsFallback=0% unexpectedFallback=11.1% fallback=#94a3b8"
+        },
+        {
+          "id": "proto-print-a3",
+          "status": "pass",
+          "detail": "MapLibre printA3: pr=3.125 cssW=1587 remove ok"
+        },
+        {
+          "id": "proto-lot-click",
+          "status": "pass",
+          "detail": "MapLibre proto lot click: q=10604"
+        },
+        {
+          "id": "proto-paint-soak",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "webgl-fallback",
+          "status": "pass",
+          "detail": "smoke: #map còn sau load"
+        },
+        {
+          "id": "core-ui",
+          "status": "pass",
+          "detail": "A–F + Chú giải/Lớp nền/Lớp môi trường"
+        },
+        {
+          "id": "title-layout",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "map-gesture",
+          "status": "pass",
+          "detail": "pan đổi tâm (thẻ có thể đã mở từ trước)"
+        },
+        {
+          "id": "zoom-window",
+          "status": "pass",
+          "detail": "aria-pressed bật"
+        },
+        {
+          "id": "ward-glow",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "ward-geom",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "lot-click-project",
+          "status": "pass",
+          "detail": "MapLibre lots: q=2 sel=1 mode=single"
+        },
+        {
+          "id": "land-multi-pick",
+          "status": "pass",
+          "detail": "MapLibre lots multi-pick: sel=2"
+        },
+        {
+          "id": "tt16-pattern",
+          "status": "fail",
+          "detail": "không thấy canvas lô QHPK"
+        },
+        {
+          "id": "qhpk-toggle-repaint",
+          "status": "pass",
+          "detail": "smoke: #btnAxisAll bật/tắt trên QHPK"
+        },
+        {
+          "id": "tiles-soak-5min",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "qhpk-pan-stable",
+          "status": "pass",
+          "detail": "smoke pan z14 (chưa có tile trong khung — không fail cứng)"
+        },
+        {
+          "id": "overlap-supersede",
+          "status": "pass",
+          "detail": "qhpk-overlaps.json n=3 (logic clip kiểm tra sâu ở script riêng)"
+        },
+        {
+          "id": "split-pair",
+          "status": "pass",
+          "detail": "nút chia đôi có mặt (smoke; remove() kiểm tra sâu ở bước 5)"
+        },
+        {
+          "id": "lot-stats-copy",
+          "status": "pass",
+          "detail": "MapLibre lots stats: q=3 cite=false search=0"
+        },
+        {
+          "id": "infra-radius-iso",
+          "status": "pass",
+          "detail": "MapLibre __maplibreInfra: ring=65 q=1 fallback=true"
+        },
+        {
+          "id": "line-gradient-metrics",
+          "status": "pass",
+          "detail": "MapLibre: showLineGradient + lineMetrics + gradientPaint=true"
+        },
+        {
+          "id": "measure-sketch",
+          "status": "pass",
+          "detail": "MapLibre: __maplibreTools activate + layer/src ok; label=true"
+        },
+        {
+          "id": "cad-vn2000",
+          "status": "pass",
+          "detail": "MapLibre exportDxf: lon0=107/107.75"
+        },
+        {
+          "id": "scan-image-corners",
+          "status": "pass",
+          "detail": "MapLibre: setGeorefImage 4 góc + map.project"
+        },
+        {
+          "id": "print-a3-a0",
+          "status": "pass",
+          "detail": "MapLibre print API: A3 single=true A0 tiles=1 pr≈3.125"
+        },
+        {
+          "id": "fill-extrusion-3d",
+          "status": "pass",
+          "detail": "MapLibre __maplibreBuildings3d: layers=3 q=0"
+        },
+        {
+          "id": "data-manifest",
+          "status": "pass",
+          "detail": "manifest 6 khóa"
+        },
+        {
+          "id": "engine-flag",
+          "status": "pass",
+          "detail": "active=maplibre proto=true canvas=true"
+        },
+        {
+          "id": "ci-dual-engine",
+          "status": "pass",
+          "detail": "harness dual-engine + gate engineActive; job CI non-blocking xem docs/maplibre-parity.md"
+        }
+      ],
+      "symbology": {
+        "matchExpectedPct": 100,
+        "fallbackPaintPct": 11.1,
+        "featureStateFallbackPct": 0,
+        "unexpectedFallbackPct": 11.1,
+        "sampledCount": 9,
+        "lotCount": 9,
+        "fallbackColor": "#94a3b8"
+      }
+    }
+  ]
+}

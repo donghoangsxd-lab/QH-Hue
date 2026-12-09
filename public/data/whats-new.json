@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16; ?engine=maplibre dùng bộ PMTiles gộp đầy đủ trên GCS (nền/vệ tinh/địa hình, lọc đồ án, chú giải, chia đôi, hoa văn từ z16).",
-      "updated": "2026-12-08T23:15:00+07:00",
+      "text": "Lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16; ?engine=maplibre dùng bộ PMTiles gộp đầy đủ trên GCS (nền/vệ tinh/địa hình, lọc đồ án, chú giải, chia đôi, hoa văn từ z16) và đã gắn lô/hạ tầng/đo–phác thảo/in A3/nhà 3D vào boot (lazy).",
+      "updated": "2026-12-09T08:30:00+07:00",
       "priority": 8
     },
     {

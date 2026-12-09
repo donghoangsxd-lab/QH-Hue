@@ -1,0 +1,84 @@
+{
+  "paint": {
+    "coldMs": 635,
+    "warmMs": 447
+  },
+  "soak": {
+    "samples": [
+      {
+        "t": 0,
+        "heap": 88513197
+      },
+      {
+        "t": 31290.39999985695,
+        "heap": 58102531
+      },
+      {
+        "t": 60167.299999952316,
+        "heap": 45879963
+      },
+      {
+        "t": 96913.39999985695,
+        "heap": 120425382
+      },
+      {
+        "t": 127795.89999985695,
+        "heap": 97184121
+      },
+      {
+        "t": 173076.29999995232,
+        "heap": 92164262
+      },
+      {
+        "t": 203547.89999985695,
+        "heap": 110108804
+      },
+      {
+        "t": 232925.29999995232,
+        "heap": 111431661
+      },
+      {
+        "t": 269693.7999999523,
+        "heap": 100039449
+      },
+      {
+        "t": 302959.09999990463,
+        "heap": 100945791
+      },
+      {
+        "t": 303004.39999985695,
+        "heap": 100945791
+      }
+    ],
+    "growthPct": 3.8706631919838017,
+    "m2": {
+      "t": 127795.89999985695,
+      "heap": 97184121
+    },
+    "m5": {
+      "t": 302959.09999990463,
+      "heap": 100945791
+    }
+  },
+  "shots": [
+    "panel-a-hanh-chinh.png",
+    "panel-b-quy-hoach.png",
+    "panel-c-htkt.png",
+    "panel-d-htxh.png",
+    "panel-e-kien-truc.png",
+    "feat-infra-radius.png",
+    "feat-lots-card.png",
+    "feat-tools-measure.png",
+    "feat-print-a3.png",
+    "feat-buildings3d.png"
+  ],
+  "apis": {
+    "mode": "merged",
+    "paintMs": 635,
+    "lots": true,
+    "infra": true,
+    "tools": true,
+    "printA3": true,
+    "b3d": true
+  }
+}
