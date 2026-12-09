@@ -158,19 +158,39 @@ globalThis.caches = {
   }
 };
 globalThis.fetch = async (url, init) => {
-  const range = init && init.headers && init.headers.get ? init.headers.get('range') : '';
-  fetches.push(String(url) + '|' + (range || ''));
+  const h = init && init.headers && init.headers.get ? init.headers : null;
+  const range = h ? (h.get('range') || '') : '';
+  const ae = h ? (h.get('accept-encoding') || '') : '';
+  const encManual = init && init.encodeResponseBody === 'manual';
+  fetches.push(`${String(url)}|${range}|ae=${ae}|enc=${encManual ? 'manual' : '-'}`);
   const m = /^bytes=(\d+)-(\d+)$/.exec(range || '');
   const start = m ? Number(m[1]) : 0;
   const end = m ? Number(m[2]) : 15;
   const len = end - start + 1;
+  // Object giả lập đã nén gzip trên GCS (road-graph.bin): chỉ khi không Range + client nhận gzip.
+  const wantsGzip = !m && /gzip/i.test(ae);
+  if (wantsGzip && /road-graph|precompute/i.test(String(url))) {
+    const gz = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    return new Response(gz, {
+      status: 200,
+      headers: {
+        'content-type': 'application/octet-stream',
+        'content-encoding': 'gzip',
+        'content-length': String(gz.byteLength),
+        etag: '"gzip-fixture-1"',
+        'accept-ranges': 'bytes',
+        'cache-control': 'public, max-age=31536000, immutable'
+      }
+    });
+  }
   return new Response(new Uint8Array(len), {
     status: m ? 206 : 200,
     headers: {
       'content-type': 'application/octet-stream',
       'content-length': String(len),
       'content-range': m ? `bytes ${start}-${end}/99` : undefined,
-      'accept-ranges': 'bytes'
+      'accept-ranges': 'bytes',
+      etag: m ? undefined : '"plain-1"'
     }
   });
 };
@@ -183,6 +203,7 @@ function drainCtx() {
   };
 }
 
+const WINDOW_MS_TEST = 60 * 1000;
 const ip = { 'cf-connecting-ip': '203.0.113.8' };
 const now = 1_700_000_000_000;
 const tile = 'https://qh-hue.donghoangsxd.workers.dev/data/gba/buildings.pmtiles?v=rel-1&utm=noise';
@@ -195,7 +216,7 @@ assert.equal(first.headers.get('content-range'), 'bytes 0-15/99');
 await first.arrayBuffer();
 await ctx1.done();
 assert.equal(fetches.length, 1);
-assert.match(fetches[0], /\/gba\/buildings\.pmtiles\|bytes=0-15$/);
+assert.match(fetches[0], /\/gba\/buildings\.pmtiles\|bytes=0-15\|ae=\|enc=manual$/);
 
 const second = await proxyGcs(new Request(tile, { headers: { ...ip, range: 'BYTES=0-15' } }), drainCtx(), 'gba/buildings.pmtiles', now);
 assert.equal(second.status, 206);
@@ -325,6 +346,68 @@ const mlBlocked = await proxyGcs(
   now
 );
 assert.equal(mlBlocked.status, 429);
+
+// Gzip passthrough: full GET road-graph.bin → Content-Encoding + body nén + Vary; không Range AE.
+// now mới để cửa sổ rate-limit trước đó không ảnh hưởng.
+const nowGzip = now + WINDOW_MS_TEST;
+const gzipIp = { 'cf-connecting-ip': '203.0.113.92' };
+const gzipUrl = 'https://qh-hue.donghoangsxd.workers.dev/gcs/maplibre/precompute/road-graph.38578315e05d.bin?v=1';
+const gzipFetchesBefore = fetches.length;
+const gzipRes = await proxyGcs(
+  new Request(gzipUrl, {
+    headers: {
+      ...gzipIp,
+      origin: 'https://qh-hue.donghoangsxd.workers.dev',
+      'user-agent': 'Mozilla/5.0 Chrome/120.0.0.0',
+      'accept-encoding': 'gzip, deflate, br'
+    }
+  }),
+  drainCtx(),
+  'maplibre/precompute/road-graph.38578315e05d.bin',
+  nowGzip
+);
+assert.equal(gzipRes.status, 200);
+assert.equal(gzipRes.headers.get('content-encoding'), 'gzip');
+assert.equal(gzipRes.headers.get('vary'), 'Accept-Encoding');
+assert.equal(gzipRes.headers.get('etag'), '"gzip-fixture-1"');
+assert.equal(gzipRes.headers.get('content-length'), '20');
+const gzipBody = new Uint8Array(await gzipRes.arrayBuffer());
+assert.equal(gzipBody[0], 0x1f);
+assert.equal(gzipBody[1], 0x8b);
+assert.equal(fetches.length, gzipFetchesBefore + 1);
+assert.match(fetches[fetches.length - 1], /road-graph.*\|ae=gzip, deflate, br\|enc=manual/);
+
+// Object không nén (full GET): không Content-Encoding, vẫn Vary; Accept-Encoding vẫn forward.
+const plainIp = { 'cf-connecting-ip': '203.0.113.93' };
+const plainFull = await proxyGcs(
+  new Request(tile, {
+    headers: { ...plainIp, 'accept-encoding': 'gzip' }
+  }),
+  drainCtx(),
+  'gba/buildings.pmtiles',
+  nowGzip
+);
+assert.equal(plainFull.status, 200);
+assert.equal(plainFull.headers.get('content-encoding'), null);
+assert.equal(plainFull.headers.get('vary'), 'Accept-Encoding');
+await plainFull.arrayBuffer();
+assert.match(fetches[fetches.length - 1], /buildings\.pmtiles\|\|ae=gzip\|enc=manual/);
+
+// PMTiles Range: không gửi Accept-Encoding lên GCS; không Content-Encoding về client.
+const rangePm = await proxyGcs(
+  new Request('https://qh-hue.donghoangsxd.workers.dev/gcs/cadastre/thuadat-2016.pmtiles', {
+    headers: { ...plainIp, range: 'bytes=50-65', 'accept-encoding': 'gzip, br' }
+  }),
+  drainCtx(),
+  'cadastre/thuadat-2016.pmtiles',
+  nowGzip
+);
+assert.equal(rangePm.status, 206);
+assert.equal(rangePm.headers.get('content-encoding'), null);
+assert.equal(rangePm.headers.get('content-range'), 'bytes 50-65/99');
+assert.equal(rangePm.headers.get('vary'), null);
+await rangePm.arrayBuffer();
+assert.match(fetches[fetches.length - 1], /thuadat-2016\.pmtiles\|bytes=50-65\|ae=\|enc=manual$/);
 
 globalThis.caches = prevCaches;
 globalThis.fetch = prevFetch;
