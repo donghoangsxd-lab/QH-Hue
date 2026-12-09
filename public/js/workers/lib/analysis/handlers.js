@@ -47,7 +47,11 @@ export async function handleAnalysisMessage(store, msg = {}) {
     const man = await store.ensureManifest(msg.signal);
     return {
       ok: true,
-      keys: Object.keys(man.files || man).filter(k => String(k).includes('analysis')),
+      keys: Object.keys(man.files || man).filter(k =>
+        /analysis|precompute/i.test(String(k))
+      ),
+      serviceAreasIndexKey: store.resolveServiceAreasIndexKey?.() || null,
+      roadGraphBinKey: store.resolveRoadGraphBinKey?.() || null,
       generatedAt: man.generatedAt || null
     };
   }

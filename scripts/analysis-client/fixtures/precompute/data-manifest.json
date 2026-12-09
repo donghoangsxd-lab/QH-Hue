@@ -1,0 +1,21 @@
+{
+  "algo": "sha1",
+  "hexLen": 12,
+  "generatedAt": "2026-12-09T00:00:00.000Z",
+  "note": "Tiny precompute shard fixture for unit tests",
+  "files": {
+    "maplibre/precompute/service-areas-index.db5e4ab220b5.json": "db5e4ab220b5",
+    "maplibre/precompute/service-areas.3-MN.14b74a66fa8c.json": "14b74a66fa8c",
+    "maplibre/precompute/service-areas.1-CV.8f97e60cb003.json": "8f97e60cb003"
+  },
+  "sizes": {
+    "maplibre/precompute/service-areas-index.db5e4ab220b5.json": 636,
+    "maplibre/precompute/service-areas.3-MN.14b74a66fa8c.json": 506,
+    "maplibre/precompute/service-areas.1-CV.8f97e60cb003.json": 507
+  },
+  "urls": {
+    "maplibre/precompute/service-areas-index.db5e4ab220b5.json": "fixture://precompute/service-areas-index.db5e4ab220b5.json?v=db5e4ab220b5",
+    "maplibre/precompute/service-areas.3-MN.14b74a66fa8c.json": "fixture://precompute/service-areas.3-MN.14b74a66fa8c.json?v=14b74a66fa8c",
+    "maplibre/precompute/service-areas.1-CV.8f97e60cb003.json": "fixture://precompute/service-areas.1-CV.8f97e60cb003.json?v=8f97e60cb003"
+  }
+}
