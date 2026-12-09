@@ -272,7 +272,7 @@ async function checkCoreUi(page, ctx) {
     if (!ranhPaint.ok) {
       axisFails.push(
         `droplist:qhct-ranh-parity styleOk=${ranhPaint.styleOk} n=${ranhPaint.cnt?.n}`
-        + ` expected=${ranhPaint.cnt?.expected} leafletN=${ranhPaint.cnt?.leafletN}`
+        + ` expected=${ranhPaint.cnt?.expected} hasLayer=${ranhPaint.cnt?.hasLayer}`
         + ` w=${ranhPaint.width} op=${ranhPaint.opacity}`
       );
     }
