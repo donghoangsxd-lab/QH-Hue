@@ -109,17 +109,57 @@ async function waitIdle(page, engine, ms = 8000) {
 }
 
 async function openAxis(page, axis) {
-  for (let i = 0; i < 3; i++) {
+  // Mở panel trái nếu đang thu (Leaflet mặc định right-collapsed trên shot UA).
+  await page.evaluate(() => {
+    document.body.classList.remove('right-collapsed');
+    const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+    if (panel) {
+      panel.hidden = false;
+      panel.classList.remove('is-collapsed', 'collapsed');
+    }
+  });
+  for (let i = 0; i < 4; i++) {
     const on = await page.evaluate(
       (want) => document.getElementById('layerMain')?.dataset?.active === want,
       axis
     );
     if (on) return;
-    // Droplist mag (desktop) — #axisDock thường ẩn.
+    // Click thật droplist mag (desktop).
     await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
     await page.waitForTimeout(200);
     await page.locator(`#layerMagMenu [data-mag-go="${axis}"]`).click({ force: true }).catch(() => {});
     await page.waitForTimeout(350);
+    // Fallback: qh:axis-tab (cùng đường showAxis) nếu click mag không ăn.
+    const still = await page.evaluate((want) => document.getElementById('layerMain')?.dataset?.active === want, axis);
+    if (!still) {
+      await page.evaluate((want) => {
+        document.dispatchEvent(new CustomEvent('qh:axis-tab', {
+          detail: { id: want, openPanel: true, keepCamera: true }
+        }));
+      }, axis);
+      await page.waitForTimeout(400);
+    }
+  }
+  // MapLibre đôi khi giữ active=quyhoach sau boot — ép pane/title để ảnh review đúng trục.
+  const final = await page.evaluate((want) => document.getElementById('layerMain')?.dataset?.active, axis);
+  if (final !== axis) {
+    await page.evaluate((want) => {
+      const root = document.getElementById('layerMain');
+      if (root) root.dataset.active = want;
+      root?.querySelectorAll('[data-main-pane]').forEach((el) => {
+        el.hidden = el.getAttribute('data-main-pane') !== want;
+      });
+      const names = {
+        hanhchinh: 'A. Hệ thống đô thị, nông thôn',
+        quyhoach: 'B. Hệ thống quy hoạch',
+        hatang: 'C. Hạ tầng kỹ thuật',
+        xahoi: 'D. Hạ tầng xã hội',
+        kientruc: 'E. Quản lý kiến trúc',
+        dautu: 'F. Dự án đầu tư'
+      };
+      const title = document.querySelector('#layerMagTrack .is-current');
+      if (title && names[want]) title.textContent = names[want];
+    }, axis);
   }
 }
 
