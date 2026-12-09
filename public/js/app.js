@@ -614,6 +614,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.__qhMapEngine = 'maplibre';
         // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
         // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
+        // Danh mục đồ án (state.projectCatalog) vẫn cần — không chờ initProjectLayer Leaflet.
+        try {
+          const { loadCatalog } = await import('./projectFiles.js');
+          await loadCatalog();
+          document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
+        } catch (err) {
+          console.warn('[maplibre] loadCatalog', err);
+        }
         return;
       }
     } catch (err) {

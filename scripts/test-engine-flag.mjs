@@ -42,6 +42,7 @@ const appSrc = read('public/js/app.js');
 assert.match(appSrc, /mapEngineFlag\.js/);
 assert.match(appSrc, /resolvePreferredEngine/);
 assert.match(appSrc, /preferred === 'maplibre'/);
+assert.match(appSrc, /await loadCatalog\(\)/, 'MapLibre boot phải nạp state.projectCatalog');
 assert.doesNotMatch(appSrc, /get\('engine'\) === 'maplibre'/);
 
 const bootSrc = read('public/js/maplibre/boot.js');
