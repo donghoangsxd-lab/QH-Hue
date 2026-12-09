@@ -22,6 +22,7 @@ function arg(name, fallback = '') {
 
 const BASE = (arg('base') || process.env.PARITY_BASE_URL || 'http://127.0.0.1:8795').replace(/\/$/, '');
 const OUT = arg('out') || path.join(root, 'docs/screenshots/maplibre-cluster');
+const ONLY_ENGINE = (arg('engine') || '').toLowerCase(); // leaflet | maplibre | ''
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const SAMPLE_WARDS = ['Phường Phú Xuân', 'Phường Kim Long', 'Phường An Cựu'];
 
@@ -35,6 +36,8 @@ async function loadPw() {
   const candidates = [
     path.join(root, 'node_modules/playwright-core'),
     path.join(root, '../QH-Hue/node_modules/playwright-core'),
+    path.join(root, '../QH-Hue-wt-labels-b-1c25/node_modules/playwright-core'),
+    'D:/QH-Hue-maplibre-step1/node_modules/playwright-core',
     'playwright-core'
   ];
   let last;
@@ -119,6 +122,14 @@ async function collapseSidePanels(page) {
     document.getElementById('introOverlay')?.remove();
     document.body.classList.remove('intro-open', 'overview-open');
     try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+    // Cột sáu nút trục khi panel thu vẫn che mép trái crop — ẩn khi chụp.
+    const dock = document.getElementById('axisDock');
+    if (dock) {
+      dock.style.visibility = 'hidden';
+      dock.style.pointerEvents = 'none';
+    }
+    const mag = document.getElementById('layerMag');
+    if (mag) mag.style.visibility = 'hidden';
   });
 }
 
@@ -431,6 +442,7 @@ async function main() {
   const report = { base: BASE, frames: [], census: {}, at: new Date().toISOString() };
 
   for (const engine of ['leaflet', 'maplibre']) {
+    if (ONLY_ENGINE && ONLY_ENGINE !== engine) continue;
     const page = await browser.newPage ? null : null;
     void page;
     const p = await openPage(browser, engine);

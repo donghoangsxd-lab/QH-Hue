@@ -39,7 +39,7 @@ Không thấy lớp nền khác MapLibre bật sẵn trong khi Leaflet tắt (sa
 
 Nguồn Leaflet: `ICON_FILES`, `htktDropSvg`, `sectorDropSvg`/`GROUP_LOOK`, `ARCH_DROP`, apartment droplet. MapLibre: `registerInfraIcons` canvas `pixelRatio: 2` → `addImage`; symbol + collision; giữ bật/tắt checkbox.
 
-**Cluster D:** Leaflet không dùng `MarkerClusterGroup` khoảng cách — `mapEngine.createRenderer` vẽ **pie theo phường** (≤`CITY_PIE_MAX_ZOOM` = 1 pie TP; ≤`PIE_MAX_ZOOM` hoặc &lt;`PIE_CLICK_ZOOM` + &gt;`PIE_ICON_LIMIT` điểm trong khung = pie từng phường; cỡ `PIE_MIN_PX`…`PIE_MAX_PX`; màu `BUFFER_COLORS`; click → `PIE_CLICK_ZOOM`). MapLibre: `public/js/maplibre/htPieCluster.js` + canvas `addImage` + lớp `infra-ht-pie`; ẩn `infra-ht-circle`/`pending` khi pie; bung icon `infra/icons.js`. Nhóm tắt ở Chú giải không vào pie (`applyHtPointFilter` → `refresh`).
+**Cluster D:** Leaflet không dùng `MarkerClusterGroup` khoảng cách — `mapEngine.createRenderer` vẽ **pie theo phường** (≤`CITY_PIE_MAX_ZOOM` = 1 pie TP; ≤`PIE_MAX_ZOOM` hoặc &lt;`PIE_CLICK_ZOOM` + &gt;`PIE_ICON_LIMIT` điểm trong khung = pie từng phường; cỡ `PIE_MIN_PX`…`PIE_MAX_PX`; màu `BUFFER_COLORS`; click → `PIE_CLICK_ZOOM`). MapLibre: `public/js/maplibre/htPieCluster.js` + canvas `addImage` + lớp `infra-ht-pie`; ẩn `infra-ht-circle`/`pending` khi pie; bung icon `infra/icons.js`. Nhóm tắt ở Chú giải không vào pie (`applyHtPointFilter` → `refresh`). Ghim đỏ = chưa duyệt: Leaflet `createPointMarker` → `isApproved(p.status)` + `ICON_FILES.*.pending` (`Park2.png`…); MapLibre `pointFeature`/`resolveApproved` cùng `isApproved` trên `status` (không đoán type).
 
 **Trục E / F:** Leaflet **không** pie-cluster điểm kiến trúc (E) hay ghim đầu tư/chung cư (F) — chỉ HTXH (D) qua `createRenderer`. Không áp cluster E/F.
 
