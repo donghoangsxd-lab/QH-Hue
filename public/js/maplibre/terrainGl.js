@@ -8,10 +8,10 @@ const LAYER = 'terrain-color-relief';
 const SHADE = 'terrain-hillshade';
 const ATTR = 'Cao độ bề mặt: SRTM/GMTED qua AWS Terrain Tiles (LUT màu khớp FABDEM Leaflet)';
 
-// Khớp STOPS Leaflet; vùng thấp hơi đậm hơn một bậc để color-relief GL (không multiply canvas) gần Leaflet+shade.
+// Khớp STOPS Leaflet (terrainLayer.js): đồng bằng xanh lơ–xanh lam, núi cam–đỏ đậm.
 const STOPS = [
-  [0, '#02101f'], [2, '#041e3a'], [4, '#073356'], [7, '#0f4f78'], [10, '#1a6b88'],
-  [15, '#1f8570'], [25, '#4e9a48'], [50, '#8fb038'], [100, '#d4c03c'], [200, '#e09030'],
+  [0, '#08306b'], [2, '#08519c'], [4, '#2171b5'], [7, '#4292c6'], [10, '#4fb3d9'],
+  [15, '#3cb8a0'], [25, '#7ccf6a'], [50, '#c7e35a'], [100, '#ffe14d'], [200, '#fdb240'],
   [400, '#f7772f'], [700, '#e0402a'], [1100, '#b3151b'], [1700, '#67000d']
 ];
 const LEGEND_TICKS = [0, 10, 50, 200, 700, 1700];
@@ -31,10 +31,9 @@ let shadeOn = true;
 
 function opacity() {
   const el = document.getElementById('terrainOpacity');
-  // Mặc định 0.55 khớp Leaflet; khi có hillshade hơi hạ để vùng thấp không cháy sáng.
+  // Khớp Leaflet mặc định 0.55; hillshade GL thay nhân canvas nên giữ đủ đậm núi cam–đỏ.
   const raw = el ? Number(el.value) / 100 : 0.55;
-  const base = Number.isFinite(raw) ? raw : 0.55;
-  return shadeWanted() ? Math.min(base, 0.42) : base;
+  return Number.isFinite(raw) ? raw : 0.55;
 }
 
 function shadeWanted() {

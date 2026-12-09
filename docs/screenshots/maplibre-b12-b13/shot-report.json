@@ -8,14 +8,14 @@
                                      "nL":  110,
                                      "nR":  105,
                                      "centerDelta":  0,
-                                     "zoomL":  8.334476846885407,
-                                     "zoomR":  8.334476846885407,
+                                     "zoomL":  8.334476846885408,
+                                     "zoomR":  8.334476846885408,
                                      "cL":  {
-                                                "lng":  107.61449999999991,
+                                                "lng":  107.61450000000002,
                                                 "lat":  16.36935854551956
                                             },
                                      "cR":  {
-                                                "lng":  107.61449999999991,
+                                                "lng":  107.61450000000002,
                                                 "lat":  16.36935854551956
                                             }
                                  }
@@ -35,7 +35,36 @@
                                     "layer":  true,
                                     "shadeLayer":  "visible",
                                     "vis":  "visible",
-                                    "zoom":  10
+                                    "zoom":  10,
+                                    "hid":  {
+                                                "hidden":  35,
+                                                "sample":  [
+                                                               "overlay-ranh-fill",
+                                                               "overlay-ranh-line",
+                                                               "overlay-adjust-fill",
+                                                               "overlay-adjust-line",
+                                                               "axis-qhc25-vision-fill",
+                                                               "axis-qhc25-vision-water",
+                                                               "axis-qhc25-vision-green",
+                                                               "axis-qhc25-vision-line",
+                                                               "overlay-admin-line",
+                                                               "overlay-tools-fill",
+                                                               "overlay-tools-line",
+                                                               "tools-fill"
+                                                           ]
+                                            },
+                                    "hid2":  {
+                                                 "hidden":  0,
+                                                 "sample":  [
+
+                                                            ]
+                                             },
+                                    "hid3":  {
+                                                 "hidden":  0,
+                                                 "sample":  [
+
+                                                            ]
+                                             }
                                 },
                       "cam":  {
                                   "lng":  107.55,

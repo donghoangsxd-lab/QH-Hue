@@ -295,12 +295,43 @@ async function assertSplitParity(page) {
   return result;
 }
 
+/** Chỉ trong script chụp: ẩn mọi layer GL trừ nền + địa hình (không sửa app — hotfix khác xử lý checkbox). */
+async function hideNonTerrainLayersGl(page) {
+  return page.evaluate(() => {
+    const keep = new Set([
+      'terrain-color-relief',
+      'terrain-hillshade',
+      'terrain-dem-fill'
+    ]);
+    const maps = [
+      window.__maplibreProto?.map,
+      window.__maplibreProto?.planMap || window.__maplibreProto?.getPlanMapGl?.()
+    ].filter(Boolean);
+    const hidden = [];
+    for (const map of maps) {
+      for (const layer of map.getStyle()?.layers || []) {
+        const id = String(layer.id || '');
+        if (keep.has(id)) continue;
+        // Giữ lớp nền vệ tinh / positron / raster basemap
+        if (/^basemap-|^sat-|^bm-|^google|^positron|^raster-basemap|^background$/i.test(id)) continue;
+        if (layer.type === 'background') continue;
+        try {
+          if (map.getLayoutProperty(id, 'visibility') !== 'none') {
+            map.setLayoutProperty(id, 'visibility', 'none');
+            hidden.push(id);
+          }
+        } catch { /* */ }
+      }
+    }
+    return { hidden: hidden.length, sample: hidden.slice(0, 12) };
+  });
+}
+
 async function enableTerrain(page, engine, cam) {
   await page.evaluate(() => {
     document.getElementById('btnDockEnv')?.click();
   });
   await page.waitForTimeout(400);
-  // Tắt lớp quy hoạch/vision để so màu địa hình thuần.
   await page.evaluate(() => {
     for (const id of ['chk_qhc25', 'chk_bound', 'chk_parcel']) {
       const el = document.getElementById(id);
@@ -332,36 +363,36 @@ async function enableTerrain(page, engine, cam) {
       const map = window.__maplibreProto.map;
       map.jumpTo({ center: [c.lng, c.lat], zoom: c.z });
       await window.__maplibreProto?.setSplitGl?.(false);
-      // Ẩn fill lô quy hoạch nếu còn
-      const style = map.getStyle?.();
-      for (const layer of style?.layers || []) {
-        if (/^plan-/.test(layer.id) && /fill/i.test(layer.id)) {
-          try { map.setLayoutProperty(layer.id, 'visibility', 'none'); } catch { /* */ }
-        }
-      }
-      await new Promise((r) => { map.once('idle', r); setTimeout(r, 10000); });
-    } else if (window.L) {
-      const mapEl = document.getElementById('map');
-      const leaf = mapEl?._leaflet_id != null
-        ? Object.values(window).find?.(() => false)
-        : null;
-      void leaf;
-      // Leaflet: setView qua URL ll đã set; ép lại nếu có map global
-      try {
-        const maps = [];
-        document.querySelectorAll('.leaflet-container').forEach((el) => {
-          // eslint-disable-next-line no-underscore-dangle
-          const id = el._leaflet_id;
-          if (id != null && window.L?.Map) maps.push(el);
-        });
-      } catch { /* */ }
     }
   }, { eng: engine, cam });
-  // Leaflet camera via evaluate on leaflet map from app
+  if (engine === 'maplibre') {
+    const hid = await hideNonTerrainLayersGl(page);
+    await waitIdle(page, engine);
+    // Ẩn lại sau idle (axes/sync có thể bật lại lớp)
+    const hid2 = await hideNonTerrainLayersGl(page);
+    await waitIdle(page, engine);
+    await page.evaluate((c) => {
+      window.__maplibreProto?.map?.jumpTo({ center: [c.lng, c.lat], zoom: c.z });
+    }, cam);
+    await waitIdle(page, engine);
+    await hideChrome(page);
+    return page.evaluate((extra) => {
+      const map = window.__maplibreProto?.map;
+      return {
+        checked: !!document.getElementById('chk_terrain')?.checked,
+        opacity: document.getElementById('terrainOpacity')?.value,
+        shade: !!document.getElementById('chk_hillshade')?.checked,
+        layer: !!map?.getLayer?.('terrain-color-relief'),
+        shadeLayer: map?.getLayoutProperty?.('terrain-hillshade', 'visibility'),
+        vis: map?.getLayoutProperty?.('terrain-color-relief', 'visibility'),
+        zoom: map?.getZoom?.(),
+        ...extra
+      };
+    }, { hid, hid2 });
+  }
   if (engine === 'leaflet') {
     await page.evaluate((c) => {
       const el = document.getElementById('map');
-      // Leaflet gắn map trên container; thử vài đường
       const map = el?.__leaflet_map
         || window.map
         || (typeof window.getMap === 'function' ? window.getMap() : null);
@@ -451,7 +482,20 @@ for (const engine of ['maplibre', 'leaflet']) {
   }
   const st = await enableTerrain(page, engine, cam);
   await hideChrome(page);
+  if (engine === 'maplibre') {
+    // Chụp ngay sau khi ẩn lại — axes/idle có thể bật lớp giữa enableTerrain và shot.
+    const hid3 = await hideNonTerrainLayersGl(page);
+    st.hid3 = hid3;
+    await page.evaluate(() => {
+      // DOM overlay raster QHC (không phải GL layer) — chỉ ẩn trong script chụp.
+      document.querySelectorAll(
+        '[id*="qhcRaster"], [class*="qhc-raster"], .qhc-raster-host, #qhcRasterHost, #map .qhc-raster-tile'
+      ).forEach((el) => { el.style.display = 'none'; el.hidden = true; });
+    });
+    await page.waitForTimeout(200);
+  }
   await shot(page, `${engine}-terrain.png`);
+  if (engine === 'maplibre') await hideNonTerrainLayersGl(page);
   await cropCenter(page, `${engine}-terrain-crop.png`, 420);
   report.shots.push({ engine, kind: 'terrain', state: st, cam });
   if (engine === 'maplibre' && SOAK_MS > 0) {
