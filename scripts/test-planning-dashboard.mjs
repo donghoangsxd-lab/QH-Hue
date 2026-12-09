@@ -13,7 +13,11 @@ import {
   normalizeAuthority,
   filterDashboardPlans,
   computeDashboardMetrics,
-  buildDashboardCsv
+  buildDashboardCsv,
+  coverRatioPct,
+  coverOverlapNote,
+  planApprovalDateMs,
+  isPlanOverFiveYears
 } from '../public/js/planningDashboardCore.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,6 +51,23 @@ assert.equal(normalizeAuthority('BQLKKTCN'), 'BQL KKT, CN');
 assert.equal(normalizeAuthority('UBND TPTW'), 'UBND TP Huế (TPTW)');
 assert.equal(normalizeAuthority('Thủ tướng Chính phủ'), 'Thủ tướng CP');
 assert.equal(normalizeAuthority(''), 'Chưa rõ');
+
+// 2b. Tỉ lệ phủ không kẹp 100%; >100% kèm ghi chú chồng lấn
+assert.equal(coverRatioPct(80, 100), 80);
+assert.equal(coverRatioPct(120, 100), 120);
+assert.equal(coverRatioPct(null, 100), null);
+assert.equal(coverOverlapNote(100), '');
+assert.equal(coverOverlapNote(100.1), '(chồng lấn ranh)');
+assert.equal(coverOverlapNote(80), '');
+
+// 2c. Đồ án quá 5 năm theo ngày phê duyệt (không theo năm lịch đơn thuần)
+const refAge = new Date(2026, 11, 9); // 09/12/2026 local
+assert.equal(planApprovalDateMs('15/06/2018'), Date.UTC(2018, 5, 15));
+assert.equal(planApprovalDateMs(''), null);
+assert.equal(isPlanOverFiveYears('09/12/2021', refAge), false); // đúng 5 năm → chưa «quá»
+assert.equal(isPlanOverFiveYears('08/12/2021', refAge), true);
+assert.equal(isPlanOverFiveYears('05/05/2024', refAge), false);
+assert.equal(isPlanOverFiveYears('', refAge), null);
 
 // 3. Kiểm tra lọc chéo trên dữ liệu giả lập có kiểm soát
 const sampleRows = [
@@ -112,7 +133,8 @@ const mSample = computeDashboardMetrics({
   qd1372: readJson('public/data/chuong-trinh/qd1372-chuyen-tiep.json'),
   urbanizationHt2025: urbanizationRateHt2025(),
   filter: { validity: 'all' },
-  refYear: 2026
+  refYear: 2026,
+  refDate: new Date(2026, 11, 9)
 });
 
 assert.equal(mSample.kpi.plans.total, 3);
@@ -120,10 +142,35 @@ assert.equal(mSample.kpi.adjustments.dccb, 2);
 assert.equal(mSample.kpi.adjustments.dinhChinh, 1);
 assert.equal(mSample.kpi.docs.allThree, 1);
 assert.equal(mSample.kpi.gis.mappedCount, 2);
-// Tuổi: 2018 (8 năm >5), 2024 (2 năm <3), 2012 (14 năm >10) => 2/3 quá 5 năm
+// Tuổi theo ngày: 15/06/2018 và 01/02/2012 quá 5 năm; 05/05/2024 chưa → 2/3
 assert.equal(mSample.progress.age.overFiveCount, 2);
+assert.equal(mSample.progress.age.knownDateCount, 3);
+assert.equal(mSample.progress.age.unknownDateCount, 0);
+assert.equal(mSample.progress.age.overFivePlans.length, 2);
+assert.ok(mSample.progress.age.overFivePlans.every((p) => p.name && Number.isFinite(p.year)));
 assert.equal(mSample.progress.topDccb[0].id, 'QH-1');
 assert.equal(mSample.progress.topDccb[0].totalChildren, 3);
+
+// Phủ QHPK: ratio thô >1 không bị kẹp 100 trong summarize
+const mCover = computeDashboardMetrics({
+  planRows: sampleRows,
+  snapshot: snap,
+  filter: { validity: 'all' },
+  qhpkCoverLive: {
+    qhpkCount: 1,
+    rows: [{
+      label: snap.qhpkScopes[0].label,
+      total: 10000,
+      covered: 12500,
+      ratio: 1.25,
+      projects: 1
+    }]
+  }
+});
+const coverRow = mCover.spatial.qhpkCover.find((r) => r.label === snap.qhpkScopes[0].label);
+assert.equal(coverRow.ratioPct, 125);
+assert.equal(coverRow.overlapNote, '(chồng lấn ranh)');
+assert.equal(coverRow.exceeds100, true);
 // Trần HTKT QĐ 108: đúng 2 ngành chốt trần (cấp nước 600.000, cấp điện 3.000)
 const setCeilings = mSample.linked.htktCeilings.filter((t) => t.status === 'da-dien');
 assert.equal(setCeilings.length, 2);
@@ -149,13 +196,21 @@ const mReal = computeDashboardMetrics({
   qd3474: readJson('public/data/chuong-trinh/qd3474-chi-tieu.json'),
   qd1372: readJson('public/data/chuong-trinh/qd1372-chuyen-tiep.json'),
   urbanizationHt2025: urbanizationRateHt2025(),
-  refYear: 2026
+  refYear: 2026,
+  refDate: new Date(2026, 11, 9)
 });
 assert.equal(mReal.kpi.plans.total, 583);
 assert.equal(mReal.kpi.plans.byLevel.QHC + mReal.kpi.plans.byLevel.QHPK + mReal.kpi.plans.byLevel.QHCT, 583);
 assert.equal(mReal.spatial.wards.length, 40);
 assert.ok(mReal.progress.timeline.length >= 20, 'Chuỗi năm phải trải >= 20 năm');
 assert.ok(mReal.progress.byLoai.some((x) => x.label === 'Đô thị' && x.count === 282));
+assert.equal(mReal.progress.age.overFiveCount, 304);
+assert.equal(mReal.progress.age.unknownDateCount, 2);
+assert.equal(mReal.progress.age.overFivePlans.length, 304);
+assert.equal(
+  mReal.progress.age.knownDateCount + mReal.progress.age.unknownDateCount,
+  mReal.kpi.plans.total
+);
 
 // 6. Xuất CSV
 const csv = buildDashboardCsv(mReal);

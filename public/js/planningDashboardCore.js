@@ -44,6 +44,46 @@ const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const pctOf = (part, total) => (total > 0 ? round1((part / total) * 100) : null);
 
+/** Tỉ lệ phủ % từ diện tích (không kẹp 100). */
+export function coverRatioPct(covered, total) {
+  if (covered == null || total == null) return null;
+  const c = Number(covered);
+  const t = Number(total);
+  if (!(t > 0) || !Number.isFinite(c)) return null;
+  return round1((c / t) * 100);
+}
+
+/** Ghi chú khi % phủ > 100 (ranh QHPK chồng vượt mẫu số QHC). */
+export function coverOverlapNote(ratioPct) {
+  return ratioPct != null && ratioPct > 100 ? '(chồng lấn ranh)' : '';
+}
+
+/** Ngày phê duyệt UTC midnight từ chuỗi dd/mm/yyyy; thiếu hoặc lệch → null. */
+export function planApprovalDateMs(ngay) {
+  const m = String(ngay || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const d = Number(m[1]);
+  const mo = Number(m[2]);
+  const y = Number(m[3]);
+  if (y < 1990 || y > 2035 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const ms = Date.UTC(y, mo - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return ms;
+}
+
+/**
+ * Đồ án có ngày duyệt cách refDate > 5 năm lịch (đúng ngày).
+ * Không có ngày hợp lệ → null (gọi bên ngoài đếm «chưa rõ ngày»).
+ */
+export function isPlanOverFiveYears(ngay, refDate = new Date()) {
+  const approved = planApprovalDateMs(ngay);
+  if (approved == null) return null;
+  const ref = refDate instanceof Date ? refDate : new Date(refDate);
+  const cutoff = Date.UTC(ref.getFullYear() - 5, ref.getMonth(), ref.getDate());
+  return approved < cutoff;
+}
+
 function parseNumberLoose(raw) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
   const s = String(raw ?? '').trim();
@@ -239,7 +279,7 @@ function summarizeByLoai(rows) {
     .sort((a, b) => b.count - a.count);
 }
 
-function summarizeAges(rows, refYear) {
+function summarizeAges(rows, refYear, refDate = new Date()) {
   const buckets = AGE_BUCKET_DEFS.map((d) => ({
     key: d.key,
     label: d.label,
@@ -251,29 +291,58 @@ function summarizeAges(rows, refYear) {
   }));
   let overFiveCount = 0;
   let knownYearCount = 0;
+  let knownDateCount = 0;
+  let unknownDateCount = 0;
+  const overFivePlans = [];
+
+  const ref = refDate instanceof Date ? refDate : new Date(refDate);
+  // Đồng bộ năm tham chiếu với ngày (ưu tiên ngày thật nếu gọi kèm refDate).
+  const yearRef = Number.isFinite(refYear) ? refYear : ref.getFullYear();
 
   for (const r of rows) {
     let idx = 4;
+    const overFiveFlag = isPlanOverFiveYears(r.ngay, ref);
+    if (overFiveFlag == null) {
+      unknownDateCount += 1;
+    } else {
+      knownDateCount += 1;
+      if (overFiveFlag) {
+        overFiveCount += 1;
+        overFivePlans.push({
+          id: r.id,
+          maDoAn: r.maDoAn || '',
+          name: r.name || r.fullName || '',
+          level: r.level || '',
+          year: Number.isFinite(r._year) ? r._year : planYearOf(r.ngay),
+          ngay: r.ngay || ''
+        });
+      }
+    }
+
     if (Number.isFinite(r._year)) {
       knownYearCount += 1;
-      const age = Math.max(0, refYear - r._year);
+      const age = Math.max(0, yearRef - r._year);
       if (age < 3) idx = 0;
       else if (age <= 5) idx = 1;
       else if (age <= 10) idx = 2;
       else idx = 3;
-      if (age > 5) overFiveCount += 1;
     }
     const b = buckets[idx];
     b.count += 1;
     if (Object.prototype.hasOwnProperty.call(b, r.level)) b[r.level] += 1;
   }
 
+  overFivePlans.sort((a, b) => (a.year || 9999) - (b.year || 9999) || String(a.name).localeCompare(String(b.name), 'vi'));
+
   const total = rows.length;
   return {
     buckets: buckets.map((b) => ({ ...b, pct: pctOf(b.count, total) ?? 0 })),
     overFiveCount,
     knownYearCount,
-    overFivePct: pctOf(overFiveCount, knownYearCount)
+    knownDateCount,
+    unknownDateCount,
+    overFivePct: pctOf(overFiveCount, knownDateCount),
+    overFivePlans
   };
 }
 
@@ -448,7 +517,11 @@ function summarizeQhpkCover(snapshotScopes, liveCover, filteredRows) {
     const live = liveByLabel.get(s.label) || null;
     const totalHa = live && live.total > 0 ? round2(live.total / 10000) : s.totalHa;
     const coveredHa = live && live.covered != null ? round2(live.covered / 10000) : null;
-    const ratioPct = live && live.ratio != null ? round1(live.ratio * 100) : null;
+    // Ưu tiên covered/total thô (không kẹp); fallback ratio nếu chỉ còn tỉ lệ.
+    const ratioPct = live && live.covered != null && live.total > 0
+      ? coverRatioPct(live.covered, live.total)
+      : (live && live.ratio != null ? round1(live.ratio * 100) : null);
+    const overlapNote = coverOverlapNote(ratioPct);
 
     let soTayFiltered = s.soTayQhpkCount ?? 0;
     if (Array.isArray(filteredRows)) {
@@ -472,6 +545,8 @@ function summarizeQhpkCover(snapshotScopes, liveCover, filteredRows) {
       totalHa,
       coveredHa,
       ratioPct,
+      overlapNote,
+      exceeds100: !!overlapNote,
       gisProjects: live ? (live.projects ?? null) : null,
       soTayProjects: soTayFiltered,
       hasLiveRatio: ratioPct != null
@@ -678,11 +753,13 @@ export function computeDashboardMetrics({
   urbanizationHt2025 = null,
   qhpkCoverLive = null,
   filter = DASH_DEFAULT_FILTER,
-  refYear = new Date().getFullYear()
+  refYear = new Date().getFullYear(),
+  refDate = null
 } = {}) {
   const allPlans = Array.isArray(planRows) ? planRows : [];
   const activeRawPlans = allPlans.filter((r) => r && r.hieuLuc !== false).length;
   const expiredRawPlans = allPlans.length - activeRawPlans;
+  const ageRefDate = refDate instanceof Date ? refDate : new Date();
 
   const filtered = filterDashboardPlans(allPlans, filter);
   const { rows, matchedChildren, ranged } = filtered;
@@ -766,7 +843,7 @@ export function computeDashboardMetrics({
       timeline: summarizeTimeline(rows, matchedChildren, ranged),
       authorities: summarizeAuthorities(rows),
       byLoai: summarizeByLoai(rows),
-      age: summarizeAges(rows, refYear),
+      age: summarizeAges(rows, refYear, ageRefDate),
       topDccb: summarizeTopDccb(rows, 10)
     },
     spatial: {

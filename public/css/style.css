@@ -11776,6 +11776,75 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   min-height: 0;
   overflow-y: auto;
 }
+.pd-age-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: var(--accent-orange);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pd-age-link b { font-weight: 700; color: var(--text-strong); }
+.pd-age-link:hover { color: var(--text-strong); }
+.pd-age-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+  margin: 0 0 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.55);
+  font-size: 11px;
+}
+.pd-age-list[hidden] { display: none !important; }
+.pd-age-list-head {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.pd-age-list-ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pd-age-list-ul li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.35;
+}
+.pd-age-list-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-main);
+}
+.pd-age-list-year {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.pd-cover-note {
+  color: var(--accent-orange);
+  font-weight: 500;
+  margin-left: 2px;
+}
+.pd-table tr.pd-cover-over td { color: var(--text-main); }
 .pd-age-row, .pd-doc-bar-row {
   display: grid;
   grid-template-columns: minmax(76px, 112px) 1fr auto;

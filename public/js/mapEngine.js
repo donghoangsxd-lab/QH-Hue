@@ -242,6 +242,7 @@ function blockPagePinch() {
   });
 }
 
+/** Leaflet: gọi từ app.js khi ?engine=leaflet hoặc MapLibre không boot được (bước 13; cờ ở mapEngineFlag.js). */
 export function initMap() {
   const frame = L.latLngBounds(CITY_BOUNDS);
   map = L.map('map', {
