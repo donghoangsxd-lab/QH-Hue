@@ -86,6 +86,21 @@ Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, UA Chrom
 
 Sửa wiring follow-up: thẻ lô MapLibre neo `#mapArea` (không bật `plan-info-open` lúc boot — tránh ẩn `#projectList`); shell đổi trục cập nhật mag A–F; đo nổi trên 3D + điểm nút; analysis `manifestUrl` mặc định `/gcs/maplibre/data-manifest.json` (fallback `data/data-manifest.json`).
 
+### Bước 11 — sáu trục A–F (bảng trước / sau)
+
+Root cause trên production sau #293: `app.js` `return` sớm sau boot MapLibre → không chạy `initChuyenNganh` / `initMapLevel`; `shell.js` stub chiếm `#qhLevelSelect` và map `qhc25`→`qhpk` nên droplist/tab không đổi panel.
+
+| | MapLibre trước (main #293 wiring) | MapLibre sau (bước 11 axes) |
+|--|-----------------------------------|----------------------------|
+| pass / fail / NYI | **29 / 2 / 0** | **29 / 2 / 0** (tt16 canvas Leaflet-only; `core-ui` click thật xanh) |
+| `core-ui` | DOM ids A–F | + **click thật** từng trục + droplist cấp → panel/GL đổi |
+| Panel A/C/D/E | trống / «0/13» | thân panel từ `chuyenNganh` + infra `infra:ready` |
+| Droplist B | kẹt QHPK 78 đồ án | `togglePlanTab` + `LEVEL_EVENT` → `setPlanVisible` |
+| Soak heap 2→5 | +3.9% | **−38.7%** (≤ ~20%) |
+| Màu sau load | 635 / 447 ms | **~961–1400 ms** paint (smoke/shot; ≤ +10% so main khi so cùng máy) |
+
+Ảnh: `docs/screenshots/maplibre-axes/` — mỗi trục A–F một cặp MapLibre/Leaflet **sau click dock/mag**; thêm bật/tắt lớp C; `b-qhc25` / `b-qhpk` sau `selectOption`. Script: `scripts/maplibre-axes/shot-axes.mjs` (UA Chrome thường).
+
 ### Bước 12 — parity song song (main sau #295)
 
 Base local `http://127.0.0.1:8790` (`artifacts/preview-gcs-direct.mjs`, commit `095c6da7` = main sau merge TT16 pattern). UA Chrome thường. `--require-engine`. JSON: `artifacts/parity/step12/parity-report.json`.

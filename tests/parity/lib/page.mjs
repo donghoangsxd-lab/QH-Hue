@@ -185,23 +185,27 @@ export async function setView(page, { lat, lng, z }) {
 }
 
 export async function openAxis(page, axis = 'quyhoach') {
-  await page.evaluate((want) => {
-    if (document.body.classList.contains('right-collapsed')) {
-      document.querySelector(`#axisDock [data-axis-dock="${want}"]`)?.click();
-    }
-  }, axis);
+  // Click thật: ưu tiên dock; không thì droplist mag (không gọi __maplibreShowAxis / showAxis).
+  const dock = page.locator(`#axisDock [data-axis-dock="${axis}"]`);
+  if (await dock.count().catch(() => 0)) {
+    await dock.first().click({ force: true }).catch(() => {});
+  }
   await page.waitForFunction(
     () => !document.body.classList.contains('right-collapsed'),
     null,
     { timeout: 10000 }
   ).catch(() => {});
   const onAxis = await page.evaluate(
-    (want) => document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
+    (want) => document.getElementById('layerMain')?.dataset?.active === want
+      || document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
     axis
   );
   if (!onAxis) {
-    await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
-    await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${axis}"]`).click().catch(() => {});
+    await page.locator('#layerMagTrack .is-current, #layerMag [data-main-tab].is-current').first()
+      .click({ force: true }).catch(() => {});
+    await page.waitForTimeout(150);
+    await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${axis}"]`).click({ force: true }).catch(() => {});
+    await page.waitForTimeout(200);
   }
 }
 

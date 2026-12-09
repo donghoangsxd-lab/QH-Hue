@@ -4810,7 +4810,16 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
 
 // Bay tới công trình (từ bảng chi tiết phường) rồi mở popup của nó
 export function zoomToPoint(lat, lng, name) {
-  if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  // MapLibre: fly bằng GL map (không có Leaflet map).
+  const ml = typeof window !== 'undefined' && window.__maplibreProto?.map;
+  if (!map && ml) {
+    try {
+      ml.flyTo({ center: [lng, lat], zoom: Math.max(ml.getZoom(), 16), duration: 600 });
+    } catch { /* */ }
+    return;
+  }
+  if (!map) return;
   map.closePopup();
   if (planMap) planMap.closePopup();
   const near = (it) => Math.abs(Number(it.lat) - lat) < 1e-5 && Math.abs(Number(it.lng) - lng) < 1e-5;

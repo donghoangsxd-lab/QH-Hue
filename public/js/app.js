@@ -609,8 +609,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const ml = await tryBootMapLibre();
       if (ml?.ok) {
         window.__qhMapEngine = 'maplibre';
-        // Shell UI (chú giải / lớp nền / chia đôi / zoom-window / lọc đồ án) gắn trong boot MapLibre.
-        // Leaflet production (không ?engine=maplibre) giữ nguyên đường initMap bên dưới.
+        // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
+        // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
         return;
       }
     } catch (err) {

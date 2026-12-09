@@ -1,0 +1,418 @@
+// STEP 11 — Sáu trục A–F trên MapLibre: dùng lại panel Leaflet (chuyenNganh / mapLevel),
+// nối droplist + checkbox → lớp GL. Không chiếm DOM bằng shell stub.
+
+import { initMapLevel, getLevel, LEVEL_EVENT, DEFAULT_LEVEL } from '../mapLevel.js';
+import { initChuyenNganh } from '../chuyenNganh.js';
+import { loadFacetCatalog, browseState } from '../facetStore.js';
+import { initLegendPanel } from '../legendPanel.js';
+import { initProjectLayer } from '../projectLayer.js';
+import { initChuongTrinh } from '../chuongTrinh.js';
+import { state, parkTierOf, bumpDataVersion } from '../state.js';
+import { infraListUrl } from '../api.js';
+import { withAssetVersion } from '../gbaVersion.js';
+import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
+import { applyQhClassification } from '../qhClass.js';
+import { refreshGeneralPlanPanel } from '../generalPlanUi.js';
+import { LAYER as INFRA_LAYER } from './infra/constants.js';
+import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
+
+/** chk_* HTXH → mã type điểm (TT16). */
+const CHK_TO_TYPES = {
+  chk_c1: ['1-CV'],
+  chk_c2: ['2-BDX'],
+  chk_c3: ['3-MN'],
+  chk_c4: ['4-TH'],
+  chk_c5: ['5-THCS'],
+  chk_c10: ['6-THPT'],
+  chk_c6: ['7-YT'],
+  chk_c7: ['8-VH'],
+  chk_c8: ['9-TM'],
+  chk_c9: ['12-CSD'],
+  chk_c11: ['13-BUS'],
+  chk_c12: ['10-PCCC'],
+  chk_c13: ['11-NT'],
+  chk_nt_grave: ['11-NT'],
+  chk_nt_funeral: ['11-NT'],
+  chk_c14: ['14-NOXH']
+};
+
+const ICON_GROUPS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c10', 'c6', 'c7', 'c8', 'c9', 'c11', 'c12', 'c13'];
+
+/** Cấp droplist Leaflet → slug nguồn PMTiles gộp (null = tắt lô gộp). */
+const LEVEL_TO_SOURCE = {
+  urban: null,
+  qh756: null,
+  qhc25: null,
+  qhc10: 'qhc_10000',
+  qhpk: 'qhpk_2000',
+  qhct: 'qhct_500',
+  ctkh: null
+};
+
+const SECTOR_TO_CN = {
+  'giao-thong': 'cn_giao_thong',
+  'cap-nuoc': 'cn_cap_nuoc',
+  'cap-dien': 'cn_cap_dien',
+  'san-nen-thoat-mua': 'cn_san_nen_thoat_mua',
+  'thoat-nuoc-thai': 'cn_thoat_nuoc_thai',
+  'chat-thai-ran-nghia-trang': 'cn_chat_thai_ran_nghia_trang',
+  'thong-tin-lien-lac': 'cn_thong_tin_lien_lac',
+  sdd: 'cn_sdd'
+};
+
+let booted = false;
+let ctx = null;
+
+function isMapLibre() {
+  return window.__qhMapEngine === 'maplibre' || document.documentElement.dataset.engine === 'maplibre';
+}
+
+function paintInfo() {
+  return ctx?.paintInfo || window.__maplibreProto?.paintInfo || null;
+}
+
+function infraApi() {
+  return window.__maplibreInfra || window.__maplibreProto?.infraApi || null;
+}
+
+function mapGl() {
+  return ctx?.map || window.__maplibreProto?.map || null;
+}
+
+function withMergedRadius(list, qh) {
+  return (list || []).map((it) => {
+    if (!it.touchIds || it.type !== '1-CV') return it;
+    const size = qh ? (Number(it.sizeQH) || 0) : (Number(it.sizeHT) || Number(it.size) || 0);
+    if (!(size > 0)) return it;
+    return { ...it, radius: parkTierOf(size, it.nhomHaTang).radius };
+  });
+}
+
+async function loadTouchGroups() {
+  try {
+    const res = await fetch('data/infra-touch-groups.json');
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.groups) ? data.groups : [];
+  } catch {
+    return [];
+  }
+}
+
+function syncLayerCount() {
+  const layerCount = document.getElementById('layerCount');
+  const tabCount = document.getElementById('infraTabCount');
+  const on = ICON_GROUPS.filter((k) => document.getElementById(`chk_${k}`)?.checked).length;
+  if (layerCount) {
+    layerCount.textContent = `${on}/${ICON_GROUPS.length}`;
+    layerCount.classList.toggle('none', on === 0);
+  }
+  if (tabCount) tabCount.textContent = `(${on}/${ICON_GROUPS.length})`;
+}
+
+function activeHtTypes() {
+  const types = new Set();
+  for (const [chk, codes] of Object.entries(CHK_TO_TYPES)) {
+    if (!document.getElementById(chk)?.checked) continue;
+    codes.forEach((c) => types.add(c));
+  }
+  return { types };
+}
+
+function applyHtPointFilter() {
+  const map = mapGl();
+  if (!map) return;
+  const { types } = activeHtTypes();
+  const allowed = [...types];
+  const filter = allowed.length
+    ? ['in', ['get', 'type'], ['literal', allowed]]
+    : ['==', ['get', 'type'], '__none__'];
+  for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
+    if (!map.getLayer(lid)) continue;
+    try {
+      map.setFilter(lid, filter);
+      map.setLayoutProperty(lid, 'visibility', allowed.length ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+}
+
+function applyLevelToGl(level) {
+  const info = paintInfo();
+  if (!info?.setPlanVisible) return;
+  const want = LEVEL_TO_SOURCE[level] ?? null;
+  for (const row of mergedSourceLevels()) {
+    info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
+  }
+  info.setPlanVisible?.('ranh_do_an', true);
+}
+
+function applySectorCn(sector, on) {
+  const api = infraApi();
+  const key = SECTOR_TO_CN[sector];
+  if (!api || !key) return;
+  try {
+    api.setLayerVisible(key, !!on);
+  } catch (err) {
+    console.warn('[maplibre-axes] cn layer', key, err);
+  }
+}
+
+function wireHtEyeButtons() {
+  const btnEye = document.getElementById('btnToggleAllIcons');
+  if (btnEye && !btnEye.dataset.mlAxes) {
+    btnEye.dataset.mlAxes = '1';
+    btnEye.addEventListener('click', () => {
+      const allOn = ICON_GROUPS.every((k) => document.getElementById(`chk_${k}`)?.checked);
+      ICON_GROUPS.forEach((k) => {
+        const chk = document.getElementById(`chk_${k}`);
+        if (!chk || chk.checked === !allOn) return;
+        chk.checked = !allOn;
+        chk.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      syncLayerCount();
+      applyHtPointFilter();
+    });
+  }
+  ICON_GROUPS.forEach((k) => {
+    const chk = document.getElementById(`chk_${k}`);
+    if (!chk || chk.dataset.mlAxes) return;
+    chk.dataset.mlAxes = '1';
+    chk.addEventListener('change', () => {
+      syncLayerCount();
+      applyHtPointFilter();
+    });
+  });
+  ['chk_nt_grave', 'chk_nt_funeral'].forEach((id) => {
+    const chk = document.getElementById(id);
+    if (!chk || chk.dataset.mlAxes) return;
+    chk.dataset.mlAxes = '1';
+    chk.addEventListener('change', () => applyHtPointFilter());
+  });
+  syncLayerCount();
+}
+
+function wireAdminOverlay() {
+  const map = mapGl();
+  if (!map) return;
+  const sync = () => {
+    const urban = !!document.getElementById('chk_urban')?.checked;
+    const dvhc = !!document.getElementById('chk_dvhc')?.checked;
+    const vis = urban || dvhc;
+    for (const id of ['overlay-admin-fill', 'overlay-admin-line']) {
+      if (!map.getLayer(id)) continue;
+      try {
+        map.setLayoutProperty(id, 'visibility', vis ? 'visible' : 'none');
+      } catch { /* */ }
+    }
+  };
+  ['chk_urban', 'chk_dvhc'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.mlAxes) return;
+    el.dataset.mlAxes = '1';
+    el.addEventListener('change', sync);
+  });
+  sync();
+}
+
+function wireInvestLayers() {
+  const api = infraApi();
+  if (!api) return;
+  const sync = () => {
+    const invest = !!document.getElementById('chk_invest')?.checked;
+    const apt = !!document.getElementById('chk_c14')?.checked;
+    api.setLayerVisible?.(INFRA_LAYER.investFill, invest);
+    api.setLayerVisible?.(INFRA_LAYER.investLine, invest);
+    api.setLayerVisible?.(INFRA_LAYER.apartment, apt);
+  };
+  ['chk_invest', 'chk_c14'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.mlAxes) return;
+    el.dataset.mlAxes = '1';
+    el.addEventListener('change', sync);
+  });
+  sync();
+}
+
+function wireCnLayerChecks() {
+  if (document.documentElement.dataset.mlCnWire) return;
+  document.documentElement.dataset.mlCnWire = '1';
+  document.addEventListener('change', (e) => {
+    if (!isMapLibre()) return;
+    const t = e.target;
+    if (!t || t.type !== 'checkbox') return;
+    if (t.hasAttribute('data-cn-layer') || t.hasAttribute('data-cn-scheme')) {
+      const sector = browseState()?.sector;
+      if (sector) applySectorCn(sector, t.checked);
+    }
+  });
+  document.addEventListener('qh:axis-shown', (e) => {
+    if (e.detail?.id === 'hatang') {
+      const sector = browseState()?.sector;
+      if (sector) applySectorCn(sector, true);
+    }
+  });
+}
+
+async function loadInfraForGl() {
+  try {
+    const [res, groups] = await Promise.all([
+      fetch(infraListUrl()),
+      loadTouchGroups()
+    ]);
+    if (!res.ok) throw new Error(`infra ${res.status}`);
+    const data = await res.json();
+    let raw = data.rawDataList || [];
+    let plan = data.planDataList || [];
+    if (!data.qhApplied) {
+      try {
+        const pack = await fetch(withAssetVersion('data/gba/qh-hientrang.json')).then((r) => (r.ok ? r.json() : null));
+        if (pack) {
+          const applied = applyQhClassification(raw, plan, pack);
+          raw = applied.raw;
+          plan = applied.plan;
+        }
+      } catch { /* */ }
+    }
+    setTouchAlias(groups);
+    raw = withMergedRadius(applyTouchGroups(raw, groups), false);
+    plan = withMergedRadius(applyTouchGroups(plan, groups), true);
+    state.rawDataList = raw;
+    state.planDataList = plan;
+    bumpDataVersion();
+
+    const api = infraApi();
+    if (api?.setHtPoints) api.setHtPoints(raw);
+    applyHtPointFilter();
+    document.dispatchEvent(new CustomEvent('infra:ready'));
+  } catch (err) {
+    console.warn('[maplibre-axes] loadInfra', err);
+  }
+}
+
+/** Khi projectLayer chưa có catalog nhập: liệt kê đồ án từ index tile (giống stub STEP 5, nhưng sau LEVEL_EVENT thật). */
+function paintMergedSchemeList(level) {
+  const box = document.getElementById('projectList');
+  if (!box || browseState()?.axis !== 'quyhoach') return;
+  const glLevel = LEVEL_TO_SOURCE[level];
+  const catLevel = glLevel === 'qhc_10000' ? 'qhc'
+    : glLevel === 'qhct_500' ? 'qhct'
+      : glLevel === 'qhpk_2000' ? 'qhpk'
+        : null;
+  if (!catLevel) return;
+  const schemes = schemesForLevel(catLevel);
+  if (!schemes.length) return;
+  // Chỉ thay khi list đang trống / thông báo «Chưa có đồ án».
+  const cur = (box.innerText || '').trim();
+  if (cur && !/Chưa có đồ án/i.test(cur) && box.querySelector('[data-ml-scheme]')) {
+    // Đã có list ML — dựng lại.
+  } else if (cur && !/Chưa có đồ án/i.test(cur) && box.querySelector('.project-row, .pl-group, [data-project]')) {
+    return; // projectLayer đã có dữ liệu nhập
+  }
+  const info = paintInfo();
+  info?.setSchemesVisible?.(schemes.map((s) => s.slug), true);
+  const label = catLevel === 'qhpk' ? 'QH phân khu 1/2.000'
+    : catLevel === 'qhc' ? 'QHC 1/10.000'
+      : 'QH chi tiết 1/500';
+  const rows = schemes.map((s) => {
+    const on = info?.isSchemeVisible?.(s.slug) !== false;
+    return `<label class="project-row" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0;cursor:pointer">
+      <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
+      <span>${s.name}</span>
+    </label>`;
+  }).join('');
+  box.innerHTML = `<div class="project-list" id="maplibreSchemeList" style="overflow:auto;min-height:0;flex:1">
+    <div style="opacity:.75;font-size:11px;margin:0 0 4px">${label}: ${schemes.length} đồ án</div>
+    ${rows}
+  </div>`;
+  if (!box.dataset.mlSchemeWire) {
+    box.dataset.mlSchemeWire = '1';
+    box.addEventListener('change', (e) => {
+      const chk = e.target?.closest?.('[data-ml-scheme]');
+      if (!chk) return;
+      paintInfo()?.setSchemeVisible?.(chk.getAttribute('data-ml-scheme'), chk.checked);
+    });
+  }
+}
+
+function wireLevelToGl() {
+  if (document.documentElement.dataset.mlLevelGl) return;
+  document.documentElement.dataset.mlLevelGl = '1';
+  document.addEventListener(LEVEL_EVENT, (e) => {
+    if (!isMapLibre()) return;
+    const level = e.detail?.level || getLevel();
+    applyLevelToGl(level);
+    paintMergedSchemeList(level);
+  });
+}
+
+/**
+ * Boot UI sáu trục sau MapLibre map sẵn sàng.
+ * @param {{ map: object, paintInfo: object }} bootCtx
+ */
+export async function bootAxesUi(bootCtx) {
+  if (booted) return { ok: true, already: true };
+  booted = true;
+  ctx = bootCtx || {};
+  window.__qhMapEngine = 'maplibre';
+
+  // Gỡ stub shell STEP 5 chiếm droplist / trục — chuyenNganh + mapLevel mới là nguồn sự thật.
+  const sel = document.getElementById('qhLevelSelect');
+  if (sel) delete sel.dataset.mlShell;
+  const main = document.getElementById('layerMain');
+  if (main) delete main.dataset.mlShell;
+  const btnAll = document.getElementById('btnAxisAll');
+  if (btnAll) delete btnAll.dataset.mlShell;
+
+  // Gỡ host lọc đồ án stub (tránh che #projectList thật của projectLayer).
+  const stub = document.getElementById('maplibrePlanFilter');
+  if (stub) stub.remove();
+
+  initMapLevel();
+  initLegendPanel();
+  initChuongTrinh();
+  try {
+    initProjectLayer({});
+  } catch (err) {
+    console.warn('[maplibre-axes] initProjectLayer', err);
+  }
+
+  await loadFacetCatalog().catch((err) => console.warn('[maplibre-axes] facet', err));
+  initChuyenNganh();
+  // Tab Đô thị (A): danh sách gpList — Leaflet nạp qua uiComponents; MapLibre gọi trực tiếp.
+  try { refreshGeneralPlanPanel(); } catch (err) {
+    console.warn('[maplibre-axes] gpList', err);
+  }
+  document.addEventListener('qh:axis-shown', (e) => {
+    if (e.detail?.id !== 'hanhchinh') return;
+    try { refreshGeneralPlanPanel(); } catch { /* */ }
+  });
+
+  wireLevelToGl();
+  wireHtEyeButtons();
+  wireAdminOverlay();
+  wireInvestLayers();
+  wireCnLayerChecks();
+
+  applyLevelToGl(getLevel() || DEFAULT_LEVEL);
+  paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
+
+  // Infra điểm ngay sau boot (không chờ idle dài) — panel D / layerCount.
+  loadInfraForGl().catch(() => {});
+
+  document.body.classList.remove('right-collapsed');
+  const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+  if (panel) {
+    panel.hidden = false;
+    panel.classList.remove('is-collapsed', 'collapsed');
+  }
+
+  window.__maplibreAxes = {
+    applyLevelToGl,
+    applyHtPointFilter,
+    syncLayerCount,
+    version: 11
+  };
+  return { ok: true };
+}
+
+export { LEVEL_TO_SOURCE, CHK_TO_TYPES, applyLevelToGl, applyHtPointFilter };

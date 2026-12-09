@@ -16,6 +16,7 @@ import { initLegendGl, setLegendPaintInfo } from './legendGl.js';
 import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
 import { wireMapLibreModules } from './wireBoot.js';
+import { bootAxesUi } from './axesUi.js';
 import {
   PROTO_CENTER,
   PROTO_ZOOM_SOLID,
@@ -270,6 +271,13 @@ export async function tryBootMapLibre() {
     });
   } catch (err) {
     console.warn('[maplibre-wire] gắn module thất bại', err);
+  }
+
+  // STEP 11: panel A–F + droplist thật (chuyenNganh/mapLevel) → lớp GL.
+  try {
+    await bootAxesUi({ map, paintInfo, plans });
+  } catch (err) {
+    console.warn('[maplibre-axes] boot UI thất bại', err);
   }
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);

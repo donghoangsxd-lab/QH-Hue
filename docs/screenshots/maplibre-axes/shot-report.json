@@ -1,0 +1,123 @@
+{
+  "base": "http://127.0.0.1:8795",
+  "at": "2026-12-09T03:16:14.240Z",
+  "engines": {
+    "maplibre": {
+      "results": [
+        {
+          "engine": "maplibre",
+          "axis": "hanhchinh",
+          "file": "maplibre-a-hanh-chinh.png",
+          "active": "hanhchinh",
+          "textLen": 680,
+          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô "
+        },
+        {
+          "engine": "maplibre",
+          "axis": "quyhoach",
+          "file": "maplibre-b-quy-hoach.png",
+          "active": "quyhoach",
+          "textLen": 219,
+          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển "
+        },
+        {
+          "engine": "maplibre",
+          "axis": "hatang",
+          "file": "maplibre-c-htkt.png",
+          "active": "hatang",
+          "textLen": 3303,
+          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 "
+        },
+        {
+          "engine": "maplibre",
+          "axis": "xahoi",
+          "file": "maplibre-d-htxh.png",
+          "active": "xahoi",
+          "textLen": 92,
+          "head": "Đang hiện 0/13 nhóm điểm Tất cả Chưa tải danh sách công trình. QUỸ ĐẤT VÀ CÔNG TRÌNH Ranh lô"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "kientruc",
+          "file": "maplibre-e-kien-truc.png",
+          "active": "kientruc",
+          "textLen": 880,
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 "
+        },
+        {
+          "engine": "maplibre",
+          "axis": "dautu",
+          "file": "maplibre-f-dau-tu.png",
+          "active": "dautu",
+          "textLen": 20713,
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "hatang-toggle",
+          "file": "maplibre-c-after-toggle.png",
+          "toggled": {
+            "ok": true,
+            "id": "anon",
+            "was": false,
+            "now": true
+          }
+        }
+      ],
+      "paintMs": 1055
+    },
+    "leaflet": {
+      "results": [
+        {
+          "engine": "leaflet",
+          "axis": "hanhchinh",
+          "file": "leaflet-a-hanh-chinh.png",
+          "active": "hanhchinh",
+          "textLen": 680,
+          "head": "HIỆN TRẠNG (2025) Đô thị Dân số km² LOẠI I (1) 1. Đô thị Huế 1.452.683 4.947,14 LOẠI III (13) 2. Đô "
+        },
+        {
+          "engine": "leaflet",
+          "axis": "quyhoach",
+          "file": "leaflet-b-quy-hoach.png",
+          "active": "quyhoach",
+          "textLen": 219,
+          "head": "QHC đô thị Huế 2045 (toàn đô thị) a. Các bản đồ hiện trạng b. Các bản đồ quy hoạch Sơ đồ phát triển "
+        },
+        {
+          "engine": "leaflet",
+          "axis": "hatang",
+          "file": "leaflet-c-htkt.png",
+          "active": "hatang",
+          "textLen": 3303,
+          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 "
+        },
+        {
+          "engine": "leaflet",
+          "axis": "xahoi",
+          "file": "leaflet-d-htxh.png",
+          "active": "xahoi",
+          "textLen": 92,
+          "head": "Đang hiện 0/13 nhóm điểm Tất cả Chưa tải danh sách công trình. QUỸ ĐẤT VÀ CÔNG TRÌNH Ranh lô"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "kientruc",
+          "file": "leaflet-e-kien-truc.png",
+          "active": "kientruc",
+          "textLen": 880,
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 "
+        },
+        {
+          "engine": "leaflet",
+          "axis": "dautu",
+          "file": "leaflet-f-dau-tu.png",
+          "active": "dautu",
+          "textLen": 20713,
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn"
+        }
+      ],
+      "paintMs": null
+    }
+  }
+}
