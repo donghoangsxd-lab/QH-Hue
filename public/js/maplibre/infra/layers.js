@@ -32,6 +32,53 @@ import {
   CN_PAINT,
   INFRA_BEFORE_DEFAULT
 } from './constants.js';
+import {
+  htIconImageExpr,
+  apartmentIconImageExpr,
+  cnSectorIconId
+} from './icons.js';
+
+/** Symbol layout chung: collision ở zoom thấp, nhãn tên chỉ gần. */
+function pointSymbolLayout(iconImage, {
+  minzoom = 11,
+  textMinzoom = 16,
+  overlapFromZoom = 15
+} = {}) {
+  return {
+    'icon-image': iconImage,
+    'icon-size': 1,
+    'icon-anchor': 'bottom',
+    'icon-allow-overlap': [
+      'step', ['zoom'],
+      false,
+      overlapFromZoom, true
+    ],
+    'icon-ignore-placement': false,
+    'icon-padding': 2,
+    'text-field': [
+      'step', ['zoom'],
+      '',
+      textMinzoom, ['coalesce', ['get', 'name'], '']
+    ],
+    'text-size': 11,
+    'text-font': ['Roboto Regular'],
+    'text-anchor': 'top',
+    'text-offset': [0, 0.35],
+    'text-optional': true,
+    'text-allow-overlap': false,
+    'symbol-sort-key': ['coalesce', ['get', 'sort'], 0],
+    visibility: 'none'
+  };
+}
+
+function pointSymbolPaint() {
+  return {
+    'text-color': '#ffffff',
+    'text-halo-color': '#0f172a',
+    'text-halo-width': 1.25,
+    'icon-opacity': 1
+  };
+}
 
 function beforeOf(map, beforeId) {
   const id = beforeId || INFRA_BEFORE_DEFAULT;
@@ -87,60 +134,59 @@ export function ensureAnalysisLayers(map, beforeId) {
   const sourceIds = [];
   const layerIds = [];
 
-  // Điểm HTXH
+  // Điểm HTXH — symbol icon Leaflet ./icons (approved / pending)
   ensureGeoJson(map, SRC.htPoints);
   sourceIds.push(SRC.htPoints);
   addLayer(map, {
     id: LAYER.htCircle,
-    type: 'circle',
+    type: 'symbol',
     source: SRC.htPoints,
+    minzoom: 11,
     filter: ['!=', ['get', 'approved'], false],
-    paint: {
-      'circle-radius': [
-        'interpolate', ['linear'], ['zoom'],
-        10, 3, 14, 5, 17, 7
-      ],
-      'circle-color': htColorExpr(),
-      'circle-opacity': 0.92,
-      'circle-stroke-width': 1.5,
-      'circle-stroke-color': '#0f172a'
-    }
+    layout: pointSymbolLayout(htIconImageExpr(), {
+      minzoom: 11,
+      textMinzoom: 16,
+      overlapFromZoom: 15
+    }),
+    paint: pointSymbolPaint()
   }, beforeId);
   layerIds.push(LAYER.htCircle);
 
   addLayer(map, {
     id: LAYER.htPending,
-    type: 'circle',
+    type: 'symbol',
     source: SRC.htPoints,
+    minzoom: 11,
     filter: ['any',
       ['==', ['get', 'approved'], false],
       ['==', ['get', 'TrangThai'], false]
     ],
+    layout: pointSymbolLayout(htIconImageExpr(), {
+      minzoom: 11,
+      textMinzoom: 16,
+      overlapFromZoom: 14
+    }),
     paint: {
-      'circle-radius': 5,
-      'circle-color': PENDING_COLOR,
-      'circle-opacity': 0.35,
-      'circle-stroke-width': 2,
-      'circle-stroke-color': PENDING_COLOR,
-      'circle-stroke-opacity': 0.95
+      ...pointSymbolPaint(),
+      'icon-opacity': 0.92
     }
   }, beforeId);
   layerIds.push(LAYER.htPending);
 
-  // Chung cư
+  // Chung cư — giọt nước apartmentLayer.js
   ensureGeoJson(map, SRC.apartment);
   sourceIds.push(SRC.apartment);
   addLayer(map, {
     id: LAYER.apartment,
-    type: 'circle',
+    type: 'symbol',
     source: SRC.apartment,
-    paint: {
-      'circle-radius': 6,
-      'circle-color': apartmentColorExpr(),
-      'circle-opacity': 0.95,
-      'circle-stroke-width': 1.5,
-      'circle-stroke-color': '#0f172a'
-    }
+    minzoom: 12,
+    layout: pointSymbolLayout(apartmentIconImageExpr(), {
+      minzoom: 12,
+      textMinzoom: 16,
+      overlapFromZoom: 15
+    }),
+    paint: pointSymbolPaint()
   }, beforeId);
   layerIds.push(LAYER.apartment);
 
@@ -361,18 +407,26 @@ export function addCnPmtilesLayer(map, layerId, entry, beforeId) {
   }
   if (has('point')) {
     const id = `${sid}-circle`;
+    const iconId = cnSectorIconId(layerId);
     addLayer(map, {
       id,
-      type: 'circle',
+      type: 'symbol',
       source: sid,
       'source-layer': 'point',
-      paint: {
-        'circle-radius': 4,
-        'circle-color': paint.point,
-        'circle-stroke-width': 1,
-        'circle-stroke-color': '#0f172a'
+      minzoom: 12,
+      layout: {
+        ...pointSymbolLayout(iconId, {
+          minzoom: 12,
+          textMinzoom: 16,
+          overlapFromZoom: 15
+        }),
+        'text-field': [
+          'step', ['zoom'],
+          '',
+          16, ['coalesce', ['get', 'name'], ['get', 'ten'], '']
+        ]
       },
-      layout: { visibility: 'none' }
+      paint: pointSymbolPaint()
     }, beforeId);
     layerIds.push(id);
   }

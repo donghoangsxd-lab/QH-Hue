@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-09T08:16:09.519Z",
+  "baseUrl": "http://127.0.0.1:8792",
+  "checklistSource": "docs/maplibre-migration.md#3",
+  "idCount": 31,
+  "requireEngine": true,
+  "reports": [
+    {
+      "engine": "maplibre",
+      "activeEngine": "maplibre",
+      "engineActive": true,
+      "maplibreReady": true,
+      "engineSkipped": false,
+      "skipReason": null,
+      "engineMeta": {
+        "requested": "maplibre",
+        "active": "maplibre",
+        "engineActive": true,
+        "maplibreReady": true,
+        "hasLeafletMap": false,
+        "hasNativeGl": true,
+        "hasMaplibreCanvas": true,
+        "hasMaplibreProto": true,
+        "markers": {
+          "__maplibreProto": true,
+          "maplibreProtoClass": true,
+          "maplibreProtoBar": true,
+          "leafletContainer": false
+        }
+      },
+      "total": 31,
+      "counts": {
+        "pass": 25,
+        "fail": 6,
+        "not-yet-implemented": 0
+      },
+      "results": [
+        {
+          "id": "proto-tt16-pattern",
+          "status": "fail",
+          "detail": "z17 thiếu lớp fill-pattern (pat=0 registered=102)"
+        },
+        {
+          "id": "tt16-pixel-symbology",
+          "status": "pass",
+          "detail": "sampled=9/9 matchExpected=11.1% fallbackPaint=33.3% fsFallback=0% unexpectedFallback=33.3% fallback=#94a3b8"
+        },
+        {
+          "id": "proto-print-a3",
+          "status": "pass",
+          "detail": "MapLibre printA3: pr=3.125 cssW=1587 remove ok"
+        },
+        {
+          "id": "proto-lot-click",
+          "status": "pass",
+          "detail": "MapLibre proto lot click: q=3"
+        },
+        {
+          "id": "proto-paint-soak",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "webgl-fallback",
+          "status": "pass",
+          "detail": "smoke: #map còn sau load"
+        },
+        {
+          "id": "core-ui",
+          "status": "fail",
+          "detail": "hanhchinh:active=quyhoach; quyhoach:no-characteristic-feats; xahoi:no-characteristic-feats; droplist:qhc25-should-nyi-raster; droplist:qhc25-missing-panel-note | quyhoach:nyi:qhc25:QHC 1/25.000 raster: DOM overlay gisHue (ô <img>) dưới vector, trên vệ tinh; xahoi:nyi:infra-ht-circle:Chưa có điểm HTXH trên nguồn (infraListUrl / setHtPoints)"
+        },
+        {
+          "id": "title-layout",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "map-gesture",
+          "status": "pass",
+          "detail": "pan đổi tâm, không mở thẻ"
+        },
+        {
+          "id": "zoom-window",
+          "status": "pass",
+          "detail": "aria-pressed bật"
+        },
+        {
+          "id": "ward-glow",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "ward-geom",
+          "status": "pass",
+          "detail": "checkbox ranh/ĐVHC có mặt"
+        },
+        {
+          "id": "lot-click-project",
+          "status": "fail",
+          "detail": "queryRenderedFeatures=0 tại tâm"
+        },
+        {
+          "id": "land-multi-pick",
+          "status": "fail",
+          "detail": "không đủ 2 lô để multi-pick (uniq=0 q=0)"
+        },
+        {
+          "id": "tt16-pattern",
+          "status": "fail",
+          "detail": "z17 không render white/pattern (whiteQ=0 patQ=0)"
+        },
+        {
+          "id": "qhpk-toggle-repaint",
+          "status": "pass",
+          "detail": "smoke: #btnAxisAll bật/tắt trên QHPK"
+        },
+        {
+          "id": "tiles-soak-5min",
+          "status": "pass",
+          "detail": "MapLibre: đo soak/paint qua scripts/parity/baseline-perf.mjs khi cần (không nhúng 5 phút trong runner)"
+        },
+        {
+          "id": "qhpk-pan-stable",
+          "status": "pass",
+          "detail": "smoke pan z14 (chưa có tile trong khung — không fail cứng)"
+        },
+        {
+          "id": "overlap-supersede",
+          "status": "pass",
+          "detail": "qhpk-overlaps.json n=3 (logic clip kiểm tra sâu ở script riêng)"
+        },
+        {
+          "id": "split-pair",
+          "status": "pass",
+          "detail": "nút chia đôi có mặt (smoke; remove() kiểm tra sâu ở bước 5)"
+        },
+        {
+          "id": "lot-stats-copy",
+          "status": "fail",
+          "detail": "queryRenderedFeatures=0 và search rỗng — chưa kiểm được thẻ/stats"
+        },
+        {
+          "id": "infra-radius-iso",
+          "status": "pass",
+          "detail": "MapLibre __maplibreInfra: ring=65 q=1 fallback=false"
+        },
+        {
+          "id": "line-gradient-metrics",
+          "status": "pass",
+          "detail": "MapLibre: showLineGradient + lineMetrics + gradientPaint=true"
+        },
+        {
+          "id": "measure-sketch",
+          "status": "pass",
+          "detail": "MapLibre: __maplibreTools activate + layer/src ok; label=true"
+        },
+        {
+          "id": "cad-vn2000",
+          "status": "pass",
+          "detail": "MapLibre exportDxf: lon0=107/107.75"
+        },
+        {
+          "id": "scan-image-corners",
+          "status": "pass",
+          "detail": "MapLibre: setGeorefImage 4 góc + map.project"
+        },
+        {
+          "id": "print-a3-a0",
+          "status": "pass",
+          "detail": "MapLibre print API: A3 single=true A0 tiles=1 pr≈3.125"
+        },
+        {
+          "id": "fill-extrusion-3d",
+          "status": "pass",
+          "detail": "MapLibre __maplibreBuildings3d: layers=3 q=0"
+        },
+        {
+          "id": "data-manifest",
+          "status": "pass",
+          "detail": "manifest 6 khóa"
+        },
+        {
+          "id": "engine-flag",
+          "status": "pass",
+          "detail": "active=maplibre proto=true canvas=true"
+        },
+        {
+          "id": "ci-dual-engine",
+          "status": "pass",
+          "detail": "harness dual-engine + gate engineActive; job CI non-blocking xem docs/maplibre-parity.md"
+        }
+      ],
+      "symbology": {
+        "matchExpectedPct": 11.1,
+        "fallbackPaintPct": 33.3,
+        "featureStateFallbackPct": 0,
+        "unexpectedFallbackPct": 33.3,
+        "sampledCount": 9,
+        "lotCount": 9,
+        "fallbackColor": "#94a3b8"
+      }
+    }
+  ]
+}

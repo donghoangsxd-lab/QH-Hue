@@ -32,29 +32,6 @@ import { setQuietProjectOutline, restoreInspectFocus } from './projectLayer.js';
 import { metricCellsHtml } from './lotPopup.js';
 import { GROUP_LOOK, lookOf, sectorOf, groupPinIcon } from './investPinLook.js';
 
-const INVEST_SHEET_URL = './data/invest-sheet.json';
-const INVEST_BOUND_URL = './data/invest-boundary.geojson';
-const INVEST_GCS_SHEET = 'invest_calls.json';
-const INVEST_GCS_EDITS = 'invest_edits.json';
-const INVEST_GCS_PENDING = 'invest_bound_pending.json';
-const PENDING_BOUND_STYLE = {
-  color: '#fbbf24', weight: 2.5, opacity: 0.95, dashArray: '7 5',
-  fillColor: '#fbbf24', fillOpacity: 0.14, interactive: true
-};
-
-const PANE = 'investPane';
-// Trên lớp đô thị đang chọn (urbanFocus 444–446, hover 449) để bấm được ranh dự án.
-const PANE_Z = 460;
-const HL_PANE = 'investHighlightPane';
-const HL_PANE_Z = 628;
-const MARK_PANE = 'investMarkPane';
-const MARK_PANE_Z = 640;
-const PICK = {
-  color: '#22d3ee', weight: 3, opacity: 1, dashArray: null,
-  fillColor: '#22d3ee', fillOpacity: 0.22, fillRule: 'nonzero', lineJoin: 'round'
-};
-const GROUP_STORE = 'qh_invest_groups';
-// Giọt nước cùng khung 70×96 với Noxh / HTXH; màu tươi theo lĩnh vực / nhóm tab.
 const DROP_PATH = 'M35 2C16.8 2 2 16.8 2 35c0 21 24 41 31 57a2.2 2.2 0 004 0c7-16 31-36 31-57C68 16.8 53.2 2 35 2z';
 // Glyph viewBox 24×24; vẽ trong vòng trắng rồi scale 1.5 tại tâm giọt.
 const DROP_GLYPH = {
@@ -81,6 +58,43 @@ const DROP_GLYPH = {
   layers: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="m12 4-8.5 4.5L12 13l8.5-4.5z"/><path d="m3.5 13 8.5 4.5 8.5-4.5"/><path d="m3.5 16.8 8.5 4.2 8.5-4.2"/></g>',
   pin: '<g fill="none" stroke="C" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-6-5.2-6-9.5a6 6 0 0 1 12 0c0 4.3-6 9.5-6 9.5z"/><circle cx="12" cy="11" r="2.2"/></g>'
 };
+
+/** Giọt nước SVG: thân màu ngành, vòng trắng + glyph ×1.5 (cùng mô típ Noxh / HTXH). */
+function sectorDropSvg(sector, className = 'invest-drop') {
+  const fill = sector?.color || '#64748b';
+  const edge = sector?.edge || '#334155';
+  const raw = DROP_GLYPH[sector?.icon] || DROP_GLYPH.layers;
+  const glyph = raw.replaceAll('C', fill).replaceAll('E', edge);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 96" class="${className}" aria-hidden="true">
+    <path d="${DROP_PATH}" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>
+    <circle cx="35" cy="35" r="26" fill="#fff"/>
+    <g transform="translate(35 35) scale(1.5) translate(-12 -12)">${glyph}</g>
+  </svg>`;
+}
+
+
+const INVEST_SHEET_URL = './data/invest-sheet.json';
+const INVEST_BOUND_URL = './data/invest-boundary.geojson';
+const INVEST_GCS_SHEET = 'invest_calls.json';
+const INVEST_GCS_EDITS = 'invest_edits.json';
+const INVEST_GCS_PENDING = 'invest_bound_pending.json';
+const PENDING_BOUND_STYLE = {
+  color: '#fbbf24', weight: 2.5, opacity: 0.95, dashArray: '7 5',
+  fillColor: '#fbbf24', fillOpacity: 0.14, interactive: true
+};
+
+const PANE = 'investPane';
+// Trên lớp đô thị đang chọn (urbanFocus 444–446, hover 449) để bấm được ranh dự án.
+const PANE_Z = 460;
+const HL_PANE = 'investHighlightPane';
+const HL_PANE_Z = 628;
+const MARK_PANE = 'investMarkPane';
+const MARK_PANE_Z = 640;
+const PICK = {
+  color: '#22d3ee', weight: 3, opacity: 1, dashArray: null,
+  fillColor: '#22d3ee', fillOpacity: 0.22, fillRule: 'nonzero', lineJoin: 'round'
+};
+const GROUP_STORE = 'qh_invest_groups';
 const MAGENTA = '#ff00ff';
 const BASE = {
   color: MAGENTA, weight: 2.4, opacity: 1, dashArray: '8 5',
@@ -230,19 +244,6 @@ function featureKey(feature) {
   const ring = geom?.type === 'Polygon' ? geom.coordinates?.[0] : geom?.type === 'MultiPolygon' ? geom.coordinates?.[0]?.[0] : null;
   const pt = ring && ring[0] ? ring[0] : [0, 0];
   return `${name}|${Number(pt[0]).toFixed(5)},${Number(pt[1]).toFixed(5)}`;
-}
-
-/** Giọt nước SVG: thân màu ngành, vòng trắng + glyph ×1.5 (cùng mô típ Noxh / HTXH). */
-function sectorDropSvg(sector, className = 'invest-drop') {
-  const fill = sector?.color || '#64748b';
-  const edge = sector?.edge || '#334155';
-  const raw = DROP_GLYPH[sector?.icon] || DROP_GLYPH.layers;
-  const glyph = raw.replaceAll('C', fill).replaceAll('E', edge);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 96" class="${className}" aria-hidden="true">
-    <path d="${DROP_PATH}" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>
-    <circle cx="35" cy="35" r="26" fill="#fff"/>
-    <g transform="translate(35 35) scale(1.5) translate(-12 -12)">${glyph}</g>
-  </svg>`;
 }
 
 /** Nhóm đang hiện ghim. Rỗng khi mở trục F — không dựng marker rồi giấu. */

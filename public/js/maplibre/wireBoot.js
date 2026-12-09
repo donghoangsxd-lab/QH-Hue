@@ -275,13 +275,28 @@ export async function wireMapLibreModules(ctx) {
     wired.buildings3d = true;
     if (window.__maplibreProto) window.__maplibreProto.buildings3d = b3d;
 
+    // Khớp Leaflet #chk_gba: mặc định tắt. «Xem 3D» (pitchMode) buộc hiện khối đến khi tắt.
+    const gbaOn = () => !!document.getElementById('chk_gba')?.checked;
+    const pitchMode = () => !!window.__maplibreBuildings3d?.pitchMode;
     const maybeShow = () => {
-      if (map.getZoom() < 15) {
+      if (pitchMode()) {
+        if (map.getZoom() < 15) {
+          try { map.easeTo({ zoom: 15, pitch: Math.max(map.getPitch() || 0, 45), duration: 0 }); } catch { /* */ }
+        }
+        b3d.show?.();
+        return;
+      }
+      if (!gbaOn() || map.getZoom() < 15) {
         b3d.hide?.();
         return;
       }
       b3d.show?.();
     };
+    const chkGba = document.getElementById('chk_gba');
+    if (chkGba && !chkGba.dataset.mlB3d) {
+      chkGba.dataset.mlB3d = '1';
+      chkGba.addEventListener('change', maybeShow);
+    }
     map.on('zoomend', maybeShow);
     scheduleIdle(maybeShow, 2000);
     return b3d;
