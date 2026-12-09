@@ -1,0 +1,2811 @@
+{
+  "generatedAt": "2026-12-09T14:58:23.733Z",
+  "backlog": "B8",
+  "note": "Kiểm kê mã/tên loại đất chưa có khóa TT16 (landPatternKey rỗng). Không sửa ánh xạ màu. Đề xuất chỉ mang tính gợi ý; mục «không rõ» để anh xác nhận.",
+  "fallbackColor": "#94a3b8",
+  "sources": {
+    "schemesScanned": 159,
+    "lotsScanned": 75314,
+    "lotsMappedTt16": 67123,
+    "lotsUnmapped": 8191,
+    "featureHitsBySource": {
+      "geojson": 18585,
+      "dbf-zip": 1072,
+      "pmtiles-attrs": 55657
+    }
+  },
+  "summary": {
+    "unmappedCodes": 83,
+    "codesSure": 8,
+    "codesMaybe": 22,
+    "codesUnclear": 53,
+    "codesFallToDatKhacGray": 83
+  },
+  "top15": [
+    {
+      "ten_goc": "Chưa xác định",
+      "lots": 4482,
+      "schemeCount": 5,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "Đất khác",
+      "lots": 1533,
+      "schemeCount": 14,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHC Quảng Phú",
+      "lots": 646,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "(trống)",
+      "lots": 326,
+      "schemeCount": 9,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+      "lots": 291,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Phong An (Định hướng thành lập phường)",
+      "lots": 155,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Chữ",
+      "lots": 67,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Văn",
+      "lots": 56,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Vân",
+      "lots": 49,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Toàn",
+      "lots": 44,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "Đất năng lượng",
+      "lots": 41,
+      "schemeCount": 1,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể"
+    },
+    {
+      "ten_goc": "Khác",
+      "lots": 41,
+      "schemeCount": 3,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "[loaidat=49]",
+      "lots": 36,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    },
+    {
+      "ten_goc": "Đường dạo nội bộ",
+      "lots": 36,
+      "schemeCount": 1,
+      "de_xuat_tt16": "GT",
+      "confidence": "có thể"
+    },
+    {
+      "ten_goc": "QH-QHPK D, Đô thị mới An Vân Dương",
+      "lots": 36,
+      "schemeCount": 1,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ"
+    }
+  ],
+  "codes": [
+    {
+      "ten_goc": "Chưa xác định",
+      "lots": 4482,
+      "schemeCount": 5,
+      "schemes": [
+        {
+          "slug": "qhc-xa-quang-an-70f4db91",
+          "lots": 1597
+        },
+        {
+          "slug": "qhc-xa-huong-son-442d7813",
+          "lots": 1277
+        },
+        {
+          "slug": "qhc-xa-huong-phu-5508dd54",
+          "lots": 1063
+        },
+        {
+          "slug": "qhc-xa-thuong-lo-2f562f5b",
+          "lots": 541
+        },
+        {
+          "slug": "qhc-xa-thuong-quang-6d7401ee",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Chưa xác định",
+          "n": 4482
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất khác",
+      "lots": 1533,
+      "schemeCount": 14,
+      "schemes": [
+        {
+          "slug": "qhc-xa-huong-huu-cb7f4149",
+          "lots": 1252
+        },
+        {
+          "slug": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
+          "lots": 190
+        },
+        {
+          "slug": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+          "lots": 46
+        },
+        {
+          "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
+          "lots": 10
+        },
+        {
+          "slug": "qhpk-hai-duong-huong-phong-484db23b",
+          "lots": 10
+        },
+        {
+          "slug": "qhc-tt-phu-loc-19e96a86",
+          "lots": 9
+        },
+        {
+          "slug": "qhc-xa-huong-loc-1487608f",
+          "lots": 3
+        },
+        {
+          "slug": "qhc-xa-thuong-long-3f2c4da4",
+          "lots": 3
+        },
+        {
+          "slug": "qhpk-thuy-luong-fb46573d",
+          "lots": 3
+        },
+        {
+          "slug": "qhc-khe-tre-4a4803cd",
+          "lots": 2
+        },
+        {
+          "slug": "qhct-lang-co-va-lang-chai-87aa3c2b",
+          "lots": 2
+        },
+        {
+          "slug": "qhc-quang-phu-9156e437",
+          "lots": 1
+        },
+        {
+          "slug": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
+          "lots": 1
+        },
+        {
+          "slug": "qhpk-tt-phia-nam-0f29aa49",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất khác",
+          "n": 49
+        },
+        {
+          "ten": "Đất khác – QHPK Hải Dương - Hương Phong ",
+          "n": 10
+        },
+        {
+          "ten": "Đất khác – QHCT Lăng Cô và Làng Chài #39",
+          "n": 2
+        },
+        {
+          "ten": "Đất khác – QHC Quảng Phú #1652",
+          "n": 1
+        },
+        {
+          "ten": "Đất khác – QHPK TT phía Nam #11",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "30",
+          "n": 1460
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHC Quảng Phú",
+      "lots": 646,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhc-quang-phu-9156e437",
+          "lots": 646
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHC Quảng Phú – QHC Quảng Phú #1717",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHC Quảng Phú – QHC Quảng Phú #1722",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHC Quảng Phú – QHC Quảng Phú #1723",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHC Quảng Phú – QHC Quảng Phú #1724",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHC Quảng Phú – QHC Quảng Phú #1725",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "(trống)",
+      "lots": 326,
+      "schemeCount": 9,
+      "schemes": [
+        {
+          "slug": "qhc-xa-thuong-long-3f2c4da4",
+          "lots": 272
+        },
+        {
+          "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
+          "lots": 18
+        },
+        {
+          "slug": "qhc-khu-cong-nghiep-phong-dien-f997bd2c",
+          "lots": 12
+        },
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 10
+        },
+        {
+          "slug": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+          "lots": 6
+        },
+        {
+          "slug": "qhc-xa-huong-loc-1487608f",
+          "lots": 3
+        },
+        {
+          "slug": "qhc-chan-may-lang-co-a44cfad0",
+          "lots": 2
+        },
+        {
+          "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
+          "lots": 2
+        },
+        {
+          "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "0 – QHPK An Tây #285",
+          "n": 1
+        },
+        {
+          "ten": "0 – QHPK An Tây #286",
+          "n": 1
+        },
+        {
+          "ten": "0 – QHPK An Tây #287",
+          "n": 1
+        },
+        {
+          "ten": "0 – QHPK An Tây #288",
+          "n": 1
+        },
+        {
+          "ten": "0 – QHPK An Tây #325",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+      "lots": 291,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+          "lots": 291
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương ",
+          "n": 291
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Phong An (Định hướng thành lập phường)",
+      "lots": 155,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
+          "lots": 155
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Phong An (Định hướng thành lập p",
+          "n": 154
+        },
+        {
+          "ten": "Trạm xăng dầu",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Chữ",
+      "lots": 67,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-chu-f46c7752",
+          "lots": 67
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Hương Chữ – QHPK Hương Chữ #332",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Chữ – QHPK Hương Chữ #333",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Chữ – QHPK Hương Chữ #334",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Chữ – QHPK Hương Chữ #335",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Chữ – QHPK Hương Chữ #336",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Văn",
+      "lots": 56,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-van-3bf10273",
+          "lots": 56
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Hương Văn – QHPK Hương Văn #424",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Văn – QHPK Hương Văn #427",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Văn – QHPK Hương Văn #428",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Văn – QHPK Hương Văn #429",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Văn – QHPK Hương Văn #430",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Vân",
+      "lots": 49,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-van-89c88354",
+          "lots": 49
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Hương Vân – QHPK Hương Vân #401",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Vân – QHPK Hương Vân #407",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Vân – QHPK Hương Vân #408",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Vân – QHPK Hương Vân #410",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Vân – QHPK Hương Vân #411",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Toàn",
+      "lots": 44,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-toan-55617930",
+          "lots": 44
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Hương Toàn – QHPK Hương Toàn #38",
+          "n": 10
+        },
+        {
+          "ten": "QH-QHPK Hương Toàn – QHPK Hương Toàn #39",
+          "n": 10
+        },
+        {
+          "ten": "QH-QHPK Hương Toàn – QHPK Hương Toàn #37",
+          "n": 8
+        },
+        {
+          "ten": "QH-QHPK Hương Toàn – QHPK Hương Toàn #36",
+          "n": 7
+        },
+        {
+          "ten": "QH-QHPK Hương Toàn – QHPK Hương Toàn #40",
+          "n": 5
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất năng lượng",
+      "lots": 41,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
+          "lots": 41
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý đất năng lượng / điện lực → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "Khác",
+      "lots": 41,
+      "schemeCount": 3,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-vinh-b96cb01b",
+          "lots": 29
+        },
+        {
+          "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+          "lots": 11
+        },
+        {
+          "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Khác",
+          "n": 41
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "[loaidat=49]",
+      "lots": 36,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+          "lots": 36
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [
+        {
+          "ma": "49",
+          "n": 36
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đường dạo nội bộ",
+      "lots": 36,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
+          "lots": 36
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [
+        {
+          "ma": "26",
+          "n": 36
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "GT",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý đường dạo / nội bộ → GT",
+      "tt16_label": "Đường giao thông"
+    },
+    {
+      "ten_goc": "QH-QHPK D, Đô thị mới An Vân Dương",
+      "lots": 36,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+          "lots": 36
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK D, Đô thị mới An Vân Dương – QHP",
+          "n": 36
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất khai khoáng",
+      "lots": 33,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
+          "lots": 33
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-VL",
+      "confidence": "chắc",
+      "ly_do": "Khai khoáng → SX-VL",
+      "tt16_label": "Khai thác khoáng sản, VLXD"
+    },
+    {
+      "ten_goc": "Đất xây dựng công trình chính",
+      "lots": 26,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
+          "lots": 26
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "CT01",
+          "n": 2
+        },
+        {
+          "ten": "CT02",
+          "n": 2
+        },
+        {
+          "ten": "CT03",
+          "n": 2
+        },
+        {
+          "ten": "CT04",
+          "n": 1
+        },
+        {
+          "ten": "CT05",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "27",
+          "n": 25
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "nen",
+      "lots": 22,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 22
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "nen – QHPK An Tây #290",
+          "n": 1
+        },
+        {
+          "ten": "nen – QHPK An Tây #291",
+          "n": 1
+        },
+        {
+          "ten": "nen – QHPK An Tây #292",
+          "n": 1
+        },
+        {
+          "ten": "nen – QHPK An Tây #293",
+          "n": 1
+        },
+        {
+          "ten": "nen – QHPK An Tây #294",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất xây dựng các chức năng khác",
+      "lots": 17,
+      "schemeCount": 2,
+      "schemes": [
+        {
+          "slug": "qhc-xa-quang-an-70f4db91",
+          "lots": 15
+        },
+        {
+          "slug": "qhc-xa-thuong-lo-2f562f5b",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất xây dựng các chức năng khác",
+          "n": 17
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "[loaidat=26]",
+      "lots": 16,
+      "schemeCount": 5,
+      "schemes": [
+        {
+          "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
+          "lots": 8
+        },
+        {
+          "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+          "lots": 4
+        },
+        {
+          "slug": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
+          "lots": 2
+        },
+        {
+          "slug": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
+          "lots": 1
+        },
+        {
+          "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [
+        {
+          "ma": "26",
+          "n": 16
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất đơn vị ở",
+      "lots": 14,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-kim-long-b479902d",
+          "lots": 14
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất đơn vị ở",
+          "n": 14
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "C-DVO",
+      "confidence": "chắc",
+      "ly_do": "Đất đơn vị ở → C-DVO (TT16 Mục 02)",
+      "tt16_label": "Đơn vị ở"
+    },
+    {
+      "ten_goc": "QH-QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghi",
+      "lots": 14,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+          "lots": 14
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Điều chỉnh Quy hoạch phân khu xâ",
+          "n": 14
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất XD nhà máy, xí nghiệp",
+      "lots": 12,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-xay-dung-khu-cong-nghiep-so-02-03-tai-khu-kinh-te-chan-819fb047",
+          "lots": 12
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất XD nhà máy, xí nghiệp",
+          "n": 12
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "chắc",
+      "ly_do": "Nhà máy / xí nghiệp → SX-CN",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "nha-dt",
+      "lots": 12,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 12
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "nha-dt – QHPK An Tây #315",
+          "n": 1
+        },
+        {
+          "ten": "nha-dt – QHPK An Tây #316",
+          "n": 1
+        },
+        {
+          "ten": "nha-dt – QHPK An Tây #317",
+          "n": 1
+        },
+        {
+          "ten": "nha-dt – QHPK An Tây #318",
+          "n": 1
+        },
+        {
+          "ten": "nha-dt – QHPK An Tây #319",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "vien-sdd",
+      "lots": 12,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 12
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "vien-sdd – QHPK An Tây #238",
+          "n": 1
+        },
+        {
+          "ten": "vien-sdd – QHPK An Tây #239",
+          "n": 1
+        },
+        {
+          "ten": "vien-sdd – QHPK An Tây #240",
+          "n": 1
+        },
+        {
+          "ten": "vien-sdd – QHPK An Tây #241",
+          "n": 1
+        },
+        {
+          "ten": "vien-sdd – QHPK An Tây #242",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Thủy Xuân",
+      "lots": 11,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-thuy-xuan-38831d2c",
+          "lots": 11
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #100",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #102",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #242",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #324",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Xuân – QHPK Thủy Xuân #376",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Hương Xuân",
+      "lots": 10,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-xuan-c682ec7d",
+          "lots": 10
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Hương Xuân – QHPK Hương Xuân #17",
+          "n": 3
+        },
+        {
+          "ten": "QH-QHPK Hương Xuân – QHPK Hương Xuân #46",
+          "n": 2
+        },
+        {
+          "ten": "QH-QHPK Hương Xuân – QHPK Hương Xuân #18",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Xuân – QHPK Hương Xuân #22",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Hương Xuân – QHPK Hương Xuân #24",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "[loaidat=37]",
+      "lots": 9,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
+          "lots": 9
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "A1",
+          "n": 1
+        },
+        {
+          "ten": "A2",
+          "n": 1
+        },
+        {
+          "ten": "A3",
+          "n": 1
+        },
+        {
+          "ten": "A4",
+          "n": 1
+        },
+        {
+          "ten": "B1",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "37",
+          "n": 9
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất điều hành",
+      "lots": 8,
+      "schemeCount": 2,
+      "schemes": [
+        {
+          "slug": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+          "lots": 4
+        },
+        {
+          "slug": "qhct-xay-dung-khu-du-lich-sinh-thai-bai-chuoi-9595d752",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "T-DCC_hatch",
+          "n": 4
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "1",
+          "n": 4
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "CQ",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý cơ quan / điều hành → CQ",
+      "tt16_label": "Cơ quan, trụ sở"
+    },
+    {
+      "ten_goc": "Đất xây dựng công trình",
+      "lots": 7,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
+          "lots": 7
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "CT",
+          "n": 7
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "32",
+          "n": 7
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Level 30",
+      "lots": 7,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 7
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Level 30 – QHPK An Tây #170",
+          "n": 1
+        },
+        {
+          "ten": "Level 30 – QHPK An Tây #493",
+          "n": 1
+        },
+        {
+          "ten": "Level 30 – QHPK An Tây #94",
+          "n": 1
+        },
+        {
+          "ten": "Level 30 – QHPK An Tây #95",
+          "n": 1
+        },
+        {
+          "ten": "Level 30 – QHPK An Tây #96",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây",
+      "lots": 7,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-cang-chan-may-xa-f0b20f4f",
+          "lots": 7
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Điều chỉnh Quy hoạch Phân khu Xâ",
+          "n": 7
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Bungalow 01 tầng",
+      "lots": 6,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
+          "lots": 6
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BGL",
+          "n": 6
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "10",
+          "n": 6
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "DL",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý du lịch / bungalow → DL",
+      "tt16_label": "Khu dịch vụ du lịch"
+    },
+    {
+      "ten_goc": "QH-QHPK Khu đô thị ven biển Thuận An",
+      "lots": 6,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
+          "lots": 6
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Khu đô thị ven biển Thuận An – Q",
+          "n": 4
+        },
+        {
+          "ten": "QH-QHPK Khu đô thị ven biển Thuận An A-B",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Khu đô thị ven biển Thuận An B-M",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất lâm viên cảnh quan",
+      "lots": 5,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhp-1-557fea01",
+          "lots": 5
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "h_lam_vien_hatch",
+          "n": 5
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "CX-CD",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý lâm viên / vườn thực vật / vườn ươm → CX-CD",
+      "tt16_label": "Cây xanh chuyên dụng"
+    },
+    {
+      "ten_goc": "Đất nhà kho, nhà xưởng",
+      "lots": 5,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
+          "lots": 5
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NK",
+          "n": 5
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "9",
+          "n": 5
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "chắc",
+      "ly_do": "Nhà kho / nhà xưởng → SX-CN (cùng họ kho bãi)",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "HG - khu bao ton thien nhien",
+      "lots": 5,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 5
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "HG - khu bao ton thien nhien – QHPK An T",
+          "n": 5
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "RPH",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý rừng / bảo tồn — có thể RPH hoặc RDD",
+      "tt16_label": "Rừng phòng hộ"
+    },
+    {
+      "ten_goc": "CUA",
+      "lots": 4,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "CUA – QHPK An Tây #309",
+          "n": 1
+        },
+        {
+          "ten": "CUA – QHPK An Tây #310",
+          "n": 1
+        },
+        {
+          "ten": "CUA – QHPK An Tây #311",
+          "n": 1
+        },
+        {
+          "ten": "CUA – QHPK An Tây #312",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất bãi container và bãi chứa hàng",
+      "lots": 4,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BB",
+          "n": 4
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "9",
+          "n": 4
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "chắc",
+      "ly_do": "Bãi container / chứa hàng → SX-CN",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "Đất nhà xưởng",
+      "lots": 4,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NX-1",
+          "n": 1
+        },
+        {
+          "ten": "NX-2",
+          "n": 1
+        },
+        {
+          "ten": "NX-3",
+          "n": 1
+        },
+        {
+          "ten": "NX-4",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "8",
+          "n": 4
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "chắc",
+      "ly_do": "Nhà kho / nhà xưởng → SX-CN (cùng họ kho bãi)",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "QH-QHPK Thủy Biều",
+      "lots": 4,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-thuy-bieu-3c2fbc98",
+          "lots": 4
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Thủy Biều – QHPK Thủy Biều #210",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Biều – QHPK Thủy Biều #213",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Biều – QHPK Thủy Biều #247",
+          "n": 1
+        },
+        {
+          "ten": "QH-QHPK Thủy Biều – QHPK Thủy Biều #250",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất công trình",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "TS1",
+          "n": 1
+        },
+        {
+          "ten": "TS2",
+          "n": 1
+        },
+        {
+          "ten": "TS3",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "6",
+          "n": 3
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất công trình đê",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-cang-chan-may-xa-f0b20f4f",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất công trình đê CTD-1 – QHPK Điều chỉn",
+          "n": 1
+        },
+        {
+          "ten": "Đất công trình đê CTD-2 – QHPK Điều chỉn",
+          "n": 1
+        },
+        {
+          "ten": "Đất công trình đê CTD-3 – QHPK Điều chỉn",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý đê / kè → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "ĐẤT KHÁC",
+      "lots": 3,
+      "schemeCount": 2,
+      "schemes": [
+        {
+          "slug": "qhpk-tt-phong-dien-phong-thu-dinh-huong-thanh-lap-phuong-f058bfe9",
+          "lots": 2
+        },
+        {
+          "slug": "qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-2c3fe249",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "ĐẤT KHÁC – QHPK TT Phong Điền – Phong Th",
+          "n": 2
+        },
+        {
+          "ten": "ĐẤT KHÁC – QHPK Quy hoạch phân khu Khu v",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất khách sạn cao tầng",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhp-1-557fea01",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "h_khach_san_hatch",
+          "n": 3
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "DL",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý khách sạn → DL",
+      "tt16_label": "Khu dịch vụ du lịch"
+    },
+    {
+      "ten_goc": "Đất khu công nghệ cao",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhc-trung-tam",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất khu công nghệ cao",
+          "n": 3
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý khu công nghệ cao → SX-CN (hoặc DT-NC nếu thiên nghiên cứu)",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "Đất Ki-ốt",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "KO.B-01",
+          "n": 1
+        },
+        {
+          "ten": "KO.B-02",
+          "n": 1
+        },
+        {
+          "ten": "KO.B-03",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "41",
+          "n": 3
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "9-TM",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý thương mại / ki-ốt / kinh doanh → 9-TM",
+      "tt16_label": "Khu dịch vụ (chợ, TTTM)"
+    },
+    {
+      "ten_goc": "Đất nhà xưởng hiện trạng",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NXHT-1",
+          "n": 1
+        },
+        {
+          "ten": "NXHT-2",
+          "n": 1
+        },
+        {
+          "ten": "NXHT-3",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "8",
+          "n": 3
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "SX-CN",
+      "confidence": "chắc",
+      "ly_do": "Nhà kho / nhà xưởng → SX-CN (cùng họ kho bãi)",
+      "tt16_label": "Sản xuất công nghiệp, kho bãi"
+    },
+    {
+      "ten_goc": "Đất nuôi thả động vật hoang dã",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất nuôi thả động vật hoang dã K7A – QHP",
+          "n": 1
+        },
+        {
+          "ten": "Đất nuôi thả động vật hoang dã K7B – QHP",
+          "n": 1
+        },
+        {
+          "ten": "Đất nuôi thả động vật hoang dã K8-F – QH",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "TS",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý nuôi thả động vật — gần TS / có thể RDD nếu bảo tồn",
+      "tt16_label": "Nuôi trồng thủy sản"
+    },
+    {
+      "ten_goc": "Đất rừng dẻ bảo tồn",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhp-1-557fea01",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "a_h_rung_de_hatch",
+          "n": 3
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "RPH",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý rừng / bảo tồn — có thể RPH hoặc RDD",
+      "tt16_label": "Rừng phòng hộ"
+    },
+    {
+      "ten_goc": "Đất vườn thực vật",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất vườn thực vật K3A – QHP~1 #2",
+          "n": 1
+        },
+        {
+          "ten": "Đất vườn thực vật K3B – QHP~1 #3",
+          "n": 1
+        },
+        {
+          "ten": "Đất vườn thực vật K8-H – QHP~1 #12",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "CX-CD",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý lâm viên / vườn thực vật / vườn ươm → CX-CD",
+      "tt16_label": "Cây xanh chuyên dụng"
+    },
+    {
+      "ten_goc": "Đất xây dựng chức năng khác",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhc-xa-huong-phu-5508dd54",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất xây dựng chức năng khác",
+          "n": 3
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "vien",
+      "lots": 3,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 3
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "vien – QHPK An Tây #252",
+          "n": 1
+        },
+        {
+          "ten": "vien – QHPK An Tây #253",
+          "n": 1
+        },
+        {
+          "ten": "vien – QHPK An Tây #254",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "[loaidat=29]",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Khu E",
+          "n": 1
+        },
+        {
+          "ten": "Khu F",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "29",
+          "n": 2
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất chưa xác định",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-do-thi-vinh-thanh-va-vung-phu-can-5e9961cc",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất chưa xác định – QHPK Đô thị Vinh Tha",
+          "n": 2
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất rừng tự nhiên",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [
+        {
+          "ma": "54",
+          "n": 2
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "RPH",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý rừng / bảo tồn — có thể RPH hoặc RDD",
+      "tt16_label": "Rừng phòng hộ"
+    },
+    {
+      "ten_goc": "Đất trung tâm lưu trữ mẫu vật quốc gia và hệ thống thiết bị",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất trung tâm lưu trữ mẫu vật quốc gia v",
+          "n": 2
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "hat",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "hat – QHPK An Tây #23",
+          "n": 1
+        },
+        {
+          "ten": "hat – QHPK An Tây #25",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "RANH QH",
+      "lots": 2,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 2
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "RANH QH – QHPK An Tây #24",
+          "n": 1
+        },
+        {
+          "ten": "RANH QH – QHPK An Tây #26",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "[loaidat=13]",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [],
+      "loaidat_gisHue": [
+        {
+          "ma": "13",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Bãi số 01",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BB-02",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "9",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Bãi số 2",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BB-03",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "9",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Bến cập tàu",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BB-01",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "26",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý hạ tầng / cầu cảng / bến tàu → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "c",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-do-thi-moi-dong-nam-thuy-an-b942153f",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "XLNT",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "1",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất cầu cảng",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "BC",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "26",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý hạ tầng / cầu cảng / bến tàu → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "Đất câu lạc bộ",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "CLB",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "55",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "8-VH",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý câu lạc bộ → 8-VH (có thể TDTT tùy công năng)",
+      "tt16_label": "Văn hóa"
+    },
+    {
+      "ten_goc": "Đất công trình khác",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-vy-da-1b5f0ef9",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "DCC-1",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất dữ kiến xây dựng bến cập tàu mới",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-kdt-sinh-thai-va-nghi-duong-ven-bien-tai-xa-vinh-hai-va-b22e2941",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Bến cảng; Cảng cá Vinh Hiền",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý hạ tầng / cầu cảng / bến tàu → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "Đất đơn vị ở - Đất nhóm ở hiện hữu, cải tạo",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-huong-vinh-b96cb01b",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "0CT.23",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "C-DVO",
+      "confidence": "chắc",
+      "ly_do": "Đất đơn vị ở → C-DVO (TT16 Mục 02)",
+      "tt16_label": "Đơn vị ở"
+    },
+    {
+      "ten_goc": "Đất kè đá",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-kdt-sinh-thai-va-nghi-duong-ven-bien-tai-xa-vinh-hai-va-b22e2941",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất kè đá – QHPK KĐT sinh thái và nghỉ d",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "HTK",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý đê / kè → HTK",
+      "tt16_label": "Hạ tầng kỹ thuật khác"
+    },
+    {
+      "ten_goc": "Đất khu kinh doanh ngoài trời",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NT.B-01",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "41",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "9-TM",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý thương mại / ki-ốt / kinh doanh → 9-TM",
+      "tt16_label": "Khu dịch vụ (chợ, TTTM)"
+    },
+    {
+      "ten_goc": "Đất khu vực thiết lập ô đinh vị",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "Đất khu vực thiết lập ô đinh vị K1 – QHP",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "Đất xây dựng công trình nhà điều hành",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhct-du-an-nha-may-san-xuat-cao-su-chiu-luc-chat-luong-cao-k-ec9b64a9",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NDH",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [
+        {
+          "ma": "6",
+          "n": 1
+        }
+      ],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "CQ",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý cơ quan / điều hành → CQ",
+      "tt16_label": "Cơ quan, trụ sở"
+    },
+    {
+      "ten_goc": "huegroup",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "huegroup – QHPK An Tây #453",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "kt",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "kt – QHPK An Tây #308",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "nen hien trang an tay",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "nen hien trang an tay – QHPK An Tây #194",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "nenantaymoi",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "nenantaymoi – QHPK An Tây #609",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "NETMANH",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "NETMANH – QHPK An Tây #35",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "nha-tam",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "nha-tam – QHPK An Tây #12",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "QH-QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương m",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "QH-QHPK Xây dựng Khu trung tâm tiếp vận ",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "RANH GIOI",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "RANH GIOI – QHPK An Tây #284",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Cố ý trống / lớp CAD–ranh / mã số gisHue / nhiễu layer — cần anh xác nhận, không đoán",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "T-Vong tron",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "T-Vong tron – QHPK An Tây #674",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": null,
+      "confidence": "không rõ",
+      "ly_do": "Không khớp cụm từ rõ — cần anh xác nhận",
+      "tt16_label": null
+    },
+    {
+      "ten_goc": "vuonuom",
+      "lots": 1,
+      "schemeCount": 1,
+      "schemes": [
+        {
+          "slug": "qhpk-an-tay-6d71f2e1",
+          "lots": 1
+        }
+      ],
+      "sampleLotNames": [
+        {
+          "ten": "vuonuom – QHPK An Tây #17",
+          "n": 1
+        }
+      ],
+      "loaidat_gisHue": [],
+      "leafletGroup": "Đất khác",
+      "leafletColor": "#94a3b8",
+      "fallsToDatKhacGray": true,
+      "de_xuat_tt16": "CX-CD",
+      "confidence": "có thể",
+      "ly_do": "Gợi ý lâm viên / vườn thực vật / vườn ươm → CX-CD",
+      "tt16_label": "Cây xanh chuyên dụng"
+    }
+  ],
+  "sourceInvestigation": {
+    "generatedAt": "2026-12-09T15:03:50.010Z",
+    "probeFile": "docs/landtype-source-probe.json",
+    "summary": {
+      "qhCadLotsOnTile": 1485,
+      "qhFixableByOtherField": 0,
+      "emptyOrDatKhacFixable": 0,
+      "loaidat49_37_notInLandCodes": true,
+      "loaidat26_29_13_inLandCodesButUnsafe": true,
+      "note": "Xem muc Nguồn chức năng thật trong docs/landtype-unmapped-audit.md"
+    }
+  }
+}
