@@ -157,8 +157,9 @@ function setLayersVisibility(map, slug, visible) {
 
 /**
  * Style + lọc ranh đồ án theo cấp.
- * QHCT: màu Leaflet projectLayer (`#c084fc` / `#d946ef` dash), lọc cap=qhct.
- * cap null → cam mặc định, không lọc.
+ * QHCT: khớp projectLayer.js OUTLINE_STYLE + OUTLINE_FILL.QHCT (weight 1.6, opacity 0.9,
+ * dashArray «6 4», fill 0.14, màu palette tím). MapLibre dasharray tính theo bề rộng nét
+ * → [6/1.6, 4/1.6]. cap null → cam mặc định, không lọc.
  * @param {'qhct'|'qhpk'|'qhc'|null} cap
  */
 export function applyRanhCapStyle(map, cap) {
@@ -167,7 +168,7 @@ export function applyRanhCapStyle(map, cap) {
   const lineId = 'plan-ranh_do_an-ranh';
   const fillId = 'plan-ranh_do_an-ranh-fill';
   for (const id of [lineId, fillId]) applyFilter(map, id);
-  // projectLayer.js OUTLINE_FILL / palette QHCT + qhctLayer OUTLINE_STYLE
+  // projectLayer.js: OUTLINE_STYLE + OUTLINE_FILL.QHCT (+ palette[0] khi không data-driven)
   if (cap === 'qhct') {
     if (map.getLayer(fillId)) {
       try {
@@ -178,14 +179,10 @@ export function applyRanhCapStyle(map, cap) {
     if (map.getLayer(lineId)) {
       try {
         map.setPaintProperty(lineId, 'line-color', '#d946ef');
-        map.setPaintProperty(lineId, 'line-opacity', 1);
-        map.setPaintProperty(lineId, 'line-width', [
-          'interpolate', ['linear'], ['zoom'],
-          9, 1.6,
-          14, 2.4,
-          16, 3
-        ]);
-        map.setPaintProperty(lineId, 'line-dasharray', [2.2, 1.4]);
+        map.setPaintProperty(lineId, 'line-opacity', 0.9);
+        map.setPaintProperty(lineId, 'line-width', 1.6);
+        // Leaflet dashArray '6 4' (px) / weight 1.6 → đơn vị line-width MapLibre
+        map.setPaintProperty(lineId, 'line-dasharray', [6 / 1.6, 4 / 1.6]);
       } catch { /* */ }
     }
     return;

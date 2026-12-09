@@ -18,6 +18,8 @@ import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
 import {
   syncAxisLayers,
   countAxisFeatures,
+  countQhctRanhProjects,
+  ensureQhctCatalogRanh,
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
   ensureQhc10RasterNyi
@@ -599,6 +601,8 @@ export async function bootAxesUi(bootCtx) {
     syncLayerCount,
     syncAxisLayers,
     countAxisFeatures,
+    countQhctRanhProjects,
+    ensureQhctCatalogRanh,
     paintMergedSchemeList,
     fitCityFrameGl,
     getCityFrameBoundsGl,

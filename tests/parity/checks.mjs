@@ -250,17 +250,31 @@ async function checkCoreUi(page, ctx) {
     if (!frame.ok) {
       axisFails.push(`droplist:fit-city-frame covers=${frame.covers} tight=${frame.tight} w=${frame.widthDeg?.toFixed?.(3)}`);
     }
-    // QHCT ranh phải magenta (#d946ef), không cam bbox mặc định.
-    const ranhPaint = await page.evaluate(() => {
+    // QHCT ranh: màu palette tím Leaflet + đủ số đồ án (parity catalog ↔ Leaflet/index).
+    const ranhPaint = await page.evaluate(async () => {
+      await window.__maplibreAxes?.ensureQhctCatalogRanh?.(true);
       const map = window.__maplibreProto?.map;
       if (!map?.getPaintProperty) return { ok: false };
       let color = '';
-      try { color = String(map.getPaintProperty('plan-ranh_do_an-ranh', 'line-color') || ''); } catch { /* */ }
-      const n = window.__maplibreAxes?.countAxisFeatures?.('quyhoach')?.n || 0;
-      return { ok: /d946ef|c084fc/i.test(color), color, n };
+      let width = null;
+      let opacity = null;
+      const lineId = map.getLayer('axis-qhct-catalog-ranh-line')
+        ? 'axis-qhct-catalog-ranh-line'
+        : 'plan-ranh_do_an-ranh';
+      try { color = JSON.stringify(map.getPaintProperty(lineId, 'line-color') || ''); } catch { /* */ }
+      try { width = map.getPaintProperty(lineId, 'line-width'); } catch { /* */ }
+      try { opacity = map.getPaintProperty(lineId, 'line-opacity'); } catch { /* */ }
+      const cnt = window.__maplibreAxes?.countQhctRanhProjects?.() || { n: 0, expected: 0 };
+      const magenta = /d946ef|c084fc|a855f7|8b5cf6|e879f9|a78bfa|f0abfc|7c3aed|c026d3|get.*color/i.test(color);
+      const styleOk = magenta && Number(width) === 1.6 && Number(opacity) === 0.9;
+      return { ok: styleOk && cnt.ok, styleOk, magenta, color, width, opacity, cnt };
     });
     if (!ranhPaint.ok) {
-      axisFails.push(`droplist:qhct-ranh-not-magenta color=${ranhPaint.color}`);
+      axisFails.push(
+        `droplist:qhct-ranh-parity styleOk=${ranhPaint.styleOk} n=${ranhPaint.cnt?.n}`
+        + ` expected=${ranhPaint.cnt?.expected} leafletN=${ranhPaint.cnt?.leafletN}`
+        + ` w=${ranhPaint.width} op=${ranhPaint.opacity}`
+      );
     }
   }
 
