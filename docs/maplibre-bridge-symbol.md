@@ -27,13 +27,13 @@ Ngày khảo sát / build: 2026-12-09 (sửa đối xứng + màu trắng + ch�
 
 Thuộc tính tối thiểu: `bridge_id`, `loai='cau'`, `ten`, `nguon`, `cach_dung`, `dai_m`, `xa_phuong`, `lat`, `lng`.
 
-### Đối xứng hình học
+### Đối xứng hình học «] l [»
 
-- Dời mét bằng `turf.lineOffset`: **dương = trái theo chiều vẽ**, âm = phải.
-- Nét trái: `+nua_be_rong_m`; nét phải: `−nua_be_rong_m` (cùng `|d|`, ngược dấu) → trung điểm hai nét = tim (đã kiểm `d_center_to_midLR ≈ 0`).
-- `nua_be_rong_m` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **12 m** (ôm lòng cầu đô thị khi sheet để 0).
-- Loe: từ mỗi đầu nét biên, hai đoạn ngắn theo pháp tuyến **ra ngoài** ± 45° (trái loe sang trái, phải loe sang phải).
-- **Không** dùng `line-offset` MapLibre để vẽ hai bên (tránh lệch cùng một phía).
+- Tim `l` ở giữa; hai nét biên ±`d` (`d = nua_be_rong_m`) đối xứng qua tim. Offset offline: ưu tiên `@turf/turf` `lineOffset` (mét), fallback dịch theo pháp tuyến trục start→end (densify 5 m); nếu lineOffset đảo trái/phải thì `orientSides` đổi lại theo khoảng cách có dấu. **Không** dùng `line-offset` MapLibre.
+- Kiểm tự động: nét `left` phải có s≈`+d`, `right` s≈`−d` (tol ≤ 1 m). Cầu nổi tiếng (SAT_MID_REF) fail → build đỏ; vài đoạn dị dạng (Cảng/Bến) bỏ nét biên, vẫn giữ tim. Loe lấy pháp tuyến từ vị trí nét so với tim (không tin nhãn).
+- `d` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **12 m**.
+- Loe «] l [»: mỗi nét biên là dấu ngoặc hai đầu **bẻ ra ngoài, xa tim**. Mỗi đầu một đoạn ~(0.6–1)·`d`, góc ~45° hướng ra bờ (ra khỏi nhịp). Cầu nằm ngang: nét trên `\____/` (hai đầu bẻ lên); nét dưới `/‾‾‾‾\` (hai đầu bẻ xuống). Hai nét đối xứng qua tim. Pháp tuyến lấy từ **tim**, gắn vào đầu nét biên. Minh họa cũ (bẻ ngược) đã bỏ.
+- Lệch GIS / vệ tinh (chỉ báo, **không dịch**): Trường Tiền ~54 m (bearing sat→GIS ≈ −14°); Phú Xuân ~4,5 m; Dã Viên ~14 m. Chi tiết `gis_vs_sat_notes` trong `bridges-summary.json`.
 
 ## 3. Cách đếm
 

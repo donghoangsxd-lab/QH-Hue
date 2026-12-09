@@ -12,7 +12,7 @@ import { PNG } from 'pngjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pub = path.join(root, 'public');
 const OUT = path.join(root, 'docs/screenshots/maplibre-bridges');
-const ART = 'C:\\opt\\cursor\\artifacts';
+const ART = path.join(root, 'artifacts', 'bridges');
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(ART, { recursive: true });
 
@@ -29,7 +29,7 @@ const TYPES = {
 };
 
 const VIEWS = [
-  { name: 'truong-tien', lat: 16.469071, lng: 107.588875, z: 16 },
+  { name: 'truong-tien', lat: 16.469071, lng: 107.588875, z: 17 },
   { name: 'phu-xuan', lat: 16.465713, lng: 107.58524, z: 16 },
   { name: 'da-vien', lat: 16.458493, lng: 107.571969, z: 16 },
   { name: 'hue-center', lat: 16.4675, lng: 107.5905, z: 15 }
@@ -199,6 +199,9 @@ for (const view of VIEWS) {
   if (view.name === 'truong-tien') {
     cropCenter(buf, 'truong-tien-maplibre-crop.png', 0.38);
   }
+  if (view.name === 'phu-xuan') {
+    cropCenter(buf, 'phu-xuan-maplibre-crop.png', 0.38);
+  }
 }
 
 // Ảnh chứng minh ẩn ở trục quy hoạch
@@ -258,7 +261,7 @@ const centers = [
   [107.571969, 16.458493]
 ];
 let i = 0;
-while (Date.now() - t0 < 45000) {
+while (Date.now() - t0 < 300000) {
   const c = centers[i % centers.length];
   i += 1;
   await page.evaluate(async (center) => {

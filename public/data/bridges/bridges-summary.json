@@ -1,28 +1,31 @@
 {
-  "built_at": "2026-12-09T08:24:27.074Z",
+  "built_at": "2026-12-09T09:17:33.236Z",
   "data_root": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue",
   "out_dir": "public/data/bridges",
-  "format": "geojson",
+  "format": "geojson_over_300kb_keep_geojson",
   "thresholds": {
     "dedup_m": 55,
     "point_snap_m": 45,
     "min_span_m": 8,
-    "flare_m": 10,
+    "flare_len_factor": 0.8,
     "flare_deg": 45,
+    "side_sym_tol_m": 1,
     "default_width_m": 12
   },
   "count_rules": {
     "bridges_file": "Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.",
-    "sides_file": "bridges-sides.geojson: hai nét ±nua_be_rong_m đối xứng qua tim (turf dương=trái); không đếm.",
-    "flares_file": "bridges-flare.geojson: loe 45° ra ngoài từ đầu mỗi nét biên; không đếm.",
+    "sides_file": "bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert |s|≈d ngược dấu (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.",
+    "flares_file": "bridges-flare.geojson: «] l [» — ngoặc bẻ ra ngoài xa tim; ngang: trên \\____/ , dưới /‾‾‾‾\\ ; ~(0.6–1)·d @45°; không đếm.",
     "dedup": "Gộp ứng viên có tâm cách nhau ≤ 55 m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.",
-    "remote_skipped": "Lớp chỉ có URL GCS không tải trong bản build này."
+    "remote_skipped": "Lớp chỉ có URL GCS không tải trong bản build này.",
+    "gis_vs_sat": "SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ."
   },
   "totals": {
     "bridges": 510,
-    "side_segments": 1020,
-    "flares_segments": 4080,
-    "side_build_fail": 0,
+    "side_segments": 1014,
+    "flares_segments": 2028,
+    "side_build_fail": 3,
+    "side_symmetry_fail": 3,
     "raw_candidates": 584,
     "clusters": 510,
     "failed_build": 0,
@@ -30,6 +33,68 @@
     "point_attempts": 0,
     "point_built": 0
   },
+  "gis_vs_sat_notes": [
+    {
+      "ten": "Cầu Trường Tiền",
+      "bridge_id": "cau_3077243a8f94dbbc",
+      "gis_mid": [
+        107.588874,
+        16.469071
+      ],
+      "sat_mid_ref": [
+        107.589,
+        16.4686
+      ],
+      "offset_m": 54.1,
+      "bearing_sat_to_gis_deg": -14,
+      "side_signed_m": {
+        "left": 5.89,
+        "right": -5.89,
+        "d": 6
+      },
+      "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
+    },
+    {
+      "ten": "Cầu Phú Xuân",
+      "bridge_id": "cau_d7d558c311b3ca17",
+      "gis_mid": [
+        107.58524,
+        16.465713
+      ],
+      "sat_mid_ref": [
+        107.5852,
+        16.4657
+      ],
+      "offset_m": 4.5,
+      "bearing_sat_to_gis_deg": 71,
+      "side_signed_m": {
+        "left": 5.86,
+        "right": -5.86,
+        "d": 6
+      },
+      "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
+    },
+    {
+      "ten": "Cầu Dã Viên (Bạch Hổ)",
+      "bridge_id": "cau_af9a5f8028972238",
+      "gis_mid": [
+        107.57197,
+        16.458492
+      ],
+      "sat_mid_ref": [
+        107.5721,
+        16.4585
+      ],
+      "offset_m": 13.9,
+      "bearing_sat_to_gis_deg": -94,
+      "side_signed_m": {
+        "left": 5.81,
+        "right": -5.81,
+        "d": 6
+      },
+      "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
+    }
+  ],
   "by_cach_dung": {
     "doan_goc": 510,
     "cat_tim_duong_mat_nuoc": 0
@@ -214,9 +279,9 @@
   ],
   "failed_sample": [],
   "bytes": {
-    "bridges_geojson": 263990,
-    "sides_geojson": 565287,
-    "flares_geojson": 923595
+    "bridges_geojson": 835287,
+    "sides_geojson": 1654650,
+    "flares_geojson": 459191
   },
   "famous_sample": [
     {
@@ -224,7 +289,7 @@
       "ten": "Cầu Trường Tiền",
       "dai_m": 471.9,
       "lat": 16.469071,
-      "lng": 107.588875
+      "lng": 107.588874
     },
     {
       "bridge_id": "cau_d7d558c311b3ca17",
@@ -237,8 +302,8 @@
       "bridge_id": "cau_af9a5f8028972238",
       "ten": "Cầu Dã Viên (Bạch Hổ)",
       "dai_m": 582.7,
-      "lat": 16.458493,
-      "lng": 107.571969
+      "lat": 16.458492,
+      "lng": 107.57197
     }
   ]
 }

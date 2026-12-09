@@ -2,10 +2,10 @@
 // SW: network-first (không cache-first vỏ). Client gắn ?v= theo hash từng file.
 export const DATA_MANIFEST_ALGO = 'sha1';
 export const DATA_MANIFEST = {
-  "bridges/bridges-flare.geojson": "a51d2887f09c",
-  "bridges/bridges-sides.geojson": "0520db722b58",
-  "bridges/bridges-summary.json": "030cbbe10adb",
-  "bridges/bridges.geojson": "7f5298231067",
+  "bridges/bridges-flare.geojson": "2933ef256f49",
+  "bridges/bridges-sides.geojson": "87f230982837",
+  "bridges/bridges-summary.json": "7f91e0a55adc",
+  "bridges/bridges.geojson": "02388a5d0441",
   "cad-layer-names.json": "62af0d506665",
   "chuyen-nganh/index.json": "0e964cd0b476",
   "chuyen-nganh/schemes.json": "ee82f23b348c",

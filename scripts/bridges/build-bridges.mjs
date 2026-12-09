@@ -20,11 +20,23 @@ const WT = path.resolve(__dirname, '../..');
 const DEDUP_M = 55;
 const POINT_SNAP_M = 45;
 const MIN_SPAN_M = 8;
-const FLARE_M = 10;
+/** Hệ số độ dài loe so với nửa bề rộng d (= nua_be_rong_m). */
+const FLARE_LEN_FACTOR = 0.8;
 const FLARE_DEG = 45;
+/** Sai số tối đa (m) khi kiểm ±d hai nét tới tim. */
+const SIDE_SYM_TOL_M = 1;
 /** Bề rộng mặt cầu mặc định khi thiếu chieurong — đủ ôm lòng cầu đô thị trên vệ tinh. */
 const DEFAULT_WIDTH_M = 12;
 const GEOJSON_SOFT_MAX = 300 * 1024;
+/**
+ * Điểm giữa nhịp trên ảnh vệ tinh (ước lượng tay gần mặt cầu nhìn thấy,
+ * chỉ để báo lệch tim GIS — KHÔNG dịch dữ liệu).
+ */
+const SAT_MID_REF = {
+  'Cầu Trường Tiền': [107.5890, 16.4686],
+  'Cầu Phú Xuân': [107.5852, 16.4657],
+  'Cầu Dã Viên (Bạch Hổ)': [107.5721, 16.4585]
+};
 
 const SCHEME_RANK = {
   'qhc-trung-tam': 100,
@@ -181,51 +193,200 @@ function bearingOfLine(coords) {
   return turf.bearing(turf.point(a), turf.point(b));
 }
 
+function densifyCoords(coords, stepM = 5) {
+  if (!coords || coords.length < 2) return coords;
+  try {
+    const line = turf.lineString(coords);
+    const len = turf.length(line, { units: 'meters' });
+    if (!(len > stepM * 2)) return coords;
+    const out = [];
+    for (let d = 0; d <= len; d += stepM) {
+      const p = turf.along(line, d, { units: 'meters' });
+      out.push(p.geometry.coordinates);
+    }
+    const last = coords[coords.length - 1];
+    const prev = out[out.length - 1];
+    if (!prev || prev[0] !== last[0] || prev[1] !== last[1]) out.push(last);
+    return out.length >= 2 ? out : coords;
+  } catch {
+    return coords;
+  }
+}
+
+/** Dịch mọi đỉnh theo pháp tuyến trục start→end (song song tuyệt đối). */
+function offsetByAxisNormal(dense, distM) {
+  const brg = bearingOfLine(dense);
+  const sideBrg = brg + (distM >= 0 ? -90 : 90);
+  const absM = Math.abs(distM);
+  return dense.map((c) => {
+    const p = turf.destination(turf.point(c), absM / 1000, sideBrg, { units: 'kilometers' });
+    return p.geometry.coordinates;
+  });
+}
+
 /**
- * Dời LineString sang trái/phải tim đường theo mét (turf.lineOffset: dương = trái theo chiều vẽ).
- * Fallback từng đỉnh nếu lineOffset lỗi.
+ * Dời LineString ±mét qua tim.
+ * Ưu tiên turf.lineOffset (mét); fallback pháp tuyến trục.
+ * distM > 0 → trái theo chiều vẽ; distM < 0 → phải.
  */
 function offsetLineCoords(coords, distM) {
   if (!coords || coords.length < 2 || !(Math.abs(distM) > 0)) return null;
+  const dense = densifyCoords(coords, 5);
   try {
-    const shifted = turf.lineOffset(turf.lineString(coords), distM / 1000, { units: 'kilometers' });
+    const shifted = turf.lineOffset(turf.lineString(dense), distM, { units: 'meters' });
     const c = shifted?.geometry?.coordinates;
     if (c && c.length >= 2) return c;
   } catch { /* fallback */ }
-  const out = [];
-  for (let i = 0; i < coords.length; i += 1) {
-    const a = coords[Math.max(0, i - 1)];
-    const b = coords[Math.min(coords.length - 1, i + 1)];
-    const brg = turf.bearing(turf.point(a), turf.point(b));
-    // Trái theo chiều vẽ = bearing − 90°; distM > 0 → trái, < 0 → phải.
-    const sideBrg = brg + (distM >= 0 ? -90 : 90);
-    const p = turf.destination(turf.point(coords[i]), Math.abs(distM) / 1000, sideBrg, { units: 'kilometers' });
-    out.push(p.geometry.coordinates);
-  }
-  return out.length >= 2 ? out : null;
+  return offsetByAxisNormal(dense, distM);
 }
 
-/** Loe 45° hướng RA NGOÀI tim cầu từ hai đầu mỗi nét biên. */
-function flareOutward(sideCoords, side, bridgeId) {
-  if (!sideCoords || sideCoords.length < 2) return [];
-  const brg = bearingOfLine(sideCoords);
-  // Nét trái (offset +): ra ngoài = trái = brg−90; nét phải (offset −): ra ngoài = phải = brg+90.
-  const outward = side === 'left' ? brg - 90 : brg + 90;
-  const outs = [];
-  for (const pt of [sideCoords[0], sideCoords[sideCoords.length - 1]]) {
-    for (const delta of [-FLARE_DEG, FLARE_DEG]) {
-      const dest = turf.destination(
-        turf.point(pt),
-        FLARE_M / 1000,
-        outward + delta,
-        { units: 'kilometers' }
-      );
-      outs.push(turf.lineString([pt, dest.geometry.coordinates], {
-        role: 'flare',
-        side,
-        bridge_id: bridgeId
-      }));
+/**
+ * Gán lại nhãn left/right theo khoảng cách có dấu tới tim
+ * (+ = trái theo chiều vẽ). lineOffset đôi khi đảo phía so với bearing.
+ */
+function orientSides(centerCoords, leftCoords, rightCoords) {
+  if (!leftCoords || !rightCoords) return { left: leftCoords, right: rightCoords, swapped: false };
+  const sA = signedDistAxis(midCoord(leftCoords), centerCoords);
+  const sB = signedDistAxis(midCoord(rightCoords), centerCoords);
+  if (sA < sB) {
+    return { left: rightCoords, right: leftCoords, swapped: true };
+  }
+  return { left: leftCoords, right: rightCoords, swapped: false };
+}
+
+/** Thử lineOffset rồi axis-normal; trả {left,right} đạt đối xứng hoặc null. */
+function buildSymmetricSides(center, d) {
+  const attempts = [];
+  const dense = densifyCoords(center, 5);
+  try {
+    const L = turf.lineOffset(turf.lineString(dense), d, { units: 'meters' })?.geometry?.coordinates;
+    const R = turf.lineOffset(turf.lineString(dense), -d, { units: 'meters' })?.geometry?.coordinates;
+    if (L && R) attempts.push({ left: L, right: R, how: 'lineOffset' });
+  } catch { /* */ }
+  attempts.push({
+    left: offsetByAxisNormal(dense, d),
+    right: offsetByAxisNormal(dense, -d),
+    how: 'axisNormal'
+  });
+  for (const a of attempts) {
+    if (!a.left || !a.right) continue;
+    const oriented = orientSides(dense, a.left, a.right);
+    const sym = assertSideSymmetry(dense, oriented.left, oriented.right, d);
+    if (sym.ok) {
+      return {
+        left: oriented.left,
+        right: oriented.right,
+        how: oriented.swapped ? `${a.how}+swap` : a.how,
+        sym,
+        center: dense
+      };
     }
+  }
+  const last = attempts[attempts.length - 1];
+  const oriented = last ? orientSides(dense, last.left, last.right) : null;
+  return {
+    left: null,
+    right: null,
+    how: 'fail',
+    sym: oriented ? assertSideSymmetry(dense, oriented.left, oriented.right, d) : null,
+    center: dense
+  };
+}
+
+function midCoord(coords) {
+  try {
+    const line = turf.lineString(coords);
+    const len = turf.length(line, { units: 'meters' });
+    return turf.along(line, len / 2, { units: 'meters' }).geometry.coordinates;
+  } catch {
+    return coords[Math.floor(coords.length / 2)];
+  }
+}
+
+/**
+ * Khoảng cách có dấu (m) từ điểm tới điểm giữa tim, chiếu lên pháp tuyến trục
+ * (cùng quy ước offset): + = trái (brg−90), − = phải.
+ */
+function signedDistAxis(ptCoord, centerCoords) {
+  const cMid = midCoord(centerCoords);
+  const brg = bearingOfLine(centerCoords);
+  const leftN = brg - 90;
+  const dist = turf.distance(turf.point(cMid), turf.point(ptCoord), { units: 'meters' });
+  if (!(dist > 0)) return 0;
+  const toPt = turf.bearing(turf.point(cMid), turf.point(ptCoord));
+  const rad = ((toPt - leftN) * Math.PI) / 180;
+  return dist * Math.cos(rad);
+}
+
+/**
+ * Kiểm hai nét đối xứng qua tim: khoảng cách từ mid tim tới mỗi nét ≈ d,
+ * và khoảng cách có dấu trái/phải ngược nhau (+d / −d), sai số ≤ SIDE_SYM_TOL_M.
+ */
+function assertSideSymmetry(centerCoords, leftCoords, rightCoords, d) {
+  const cMid = midCoord(centerCoords);
+  const cPt = turf.point(cMid);
+  const lNear = turf.nearestPointOnLine(turf.lineString(leftCoords), cPt, { units: 'meters' });
+  const rNear = turf.nearestPointOnLine(turf.lineString(rightCoords), cPt, { units: 'meters' });
+  const distL = lNear.properties.dist;
+  const distR = rNear.properties.dist;
+  let sL = signedDistAxis(lNear.geometry.coordinates, centerCoords);
+  let sR = signedDistAxis(rNear.geometry.coordinates, centerCoords);
+  // Chuẩn hóa về ±dist (giữ dấu pháp tuyến trục).
+  if (Math.abs(sL) > 1e-6) sL = Math.sign(sL) * distL;
+  else sL = distL;
+  if (Math.abs(sR) > 1e-6) sR = Math.sign(sR) * distR;
+  else sR = -distR;
+  // left phải ở phía + (trái), right ở phía −.
+  const okSign = sL > 0 && sR < 0;
+  const okAbsL = Math.abs(distL - d) <= SIDE_SYM_TOL_M;
+  const okAbsR = Math.abs(distR - d) <= SIDE_SYM_TOL_M;
+  const ok = okSign && okAbsL && okAbsR;
+  return {
+    ok,
+    sL: Math.round(sL * 100) / 100,
+    sR: Math.round(sR * 100) / 100,
+    d,
+    lMid: lNear.geometry.coordinates,
+    rMid: rNear.geometry.coordinates,
+    cMid
+  };
+}
+
+function angDist(a, b) {
+  let d = Math.abs(a - b) % 360;
+  if (d > 180) d = 360 - d;
+  return d;
+}
+
+/**
+ * Loe «] l [»: mỗi đầu mỗi nét biên MỘT đoạn ~(0.6–1)·d, góc 45° với trục,
+ * hướng RA NGOÀI xa tim + ra phía bờ (ra khỏi nhịp).
+ * Ngang: trên \____/ ; dưới /‾‾‾‾\ . Pháp tuyến lấy từ vị trí nét so với TIM
+ * (không tin nhãn side — tránh lineOffset đảo trái/phải).
+ */
+function flareBrackets(centerCoords, sideCoords, side, bridgeId, d) {
+  if (!centerCoords || centerCoords.length < 2 || !sideCoords || sideCoords.length < 2) return [];
+  const brg = bearingOfLine(centerCoords);
+  // + = trái (brg−90); − = phải (brg+90). Lấy theo hình học thật của nét.
+  const sideSign = signedDistAxis(midCoord(sideCoords), centerCoords);
+  const outward = sideSign >= 0 ? brg - 90 : brg + 90;
+  const flareLenKm = (FLARE_LEN_FACTOR * d) / 1000;
+  const outs = [];
+  const ends = [
+    { pt: sideCoords[0], alongOut: brg + 180 },
+    { pt: sideCoords[sideCoords.length - 1], alongOut: brg }
+  ];
+  for (const { pt, alongOut } of ends) {
+    const candA = alongOut + FLARE_DEG;
+    const candB = alongOut - FLARE_DEG;
+    // Chọn hướng 45° gần pháp tuyến ra ngoài hơn → bẻ xa tim.
+    const flareBrg = angDist(candA, outward) <= angDist(candB, outward) ? candA : candB;
+    const dest = turf.destination(turf.point(pt), flareLenKm, flareBrg, { units: 'kilometers' });
+    outs.push(turf.lineString([pt, dest.geometry.coordinates], {
+      role: 'flare',
+      side,
+      bridge_id: bridgeId
+    }));
   }
   return outs;
 }
@@ -510,6 +671,8 @@ function main() {
   const bySource = {};
   const byCach = { doan_goc: 0, cat_tim_duong_mat_nuoc: 0 };
   let sideFail = 0;
+  const symFail = [];
+  const gisSatNotes = [];
 
   for (const b of bridges) {
     const xa = wardOf(turf.point([b.lng, b.lat]), wards);
@@ -518,6 +681,9 @@ function main() {
     byCach[b.cach_dung] = (byCach[b.cach_dung] || 0) + 1;
 
     const half = Math.round((b.be_rong_m / 2) * 10) / 10;
+    const built = buildSymmetricSides(b.coords, half);
+    const center = built.center || densifyCoords(b.coords, 5);
+    const cMid = midCoord(center);
     const props = {
       bridge_id: b.bridge_id,
       loai: 'cau',
@@ -528,22 +694,50 @@ function main() {
       be_rong_m: b.be_rong_m,
       nua_be_rong_m: half,
       xa_phuong: xa,
-      lat: Math.round(b.lat * 1e6) / 1e6,
-      lng: Math.round(b.lng * 1e6) / 1e6
+      lat: Math.round(cMid[1] * 1e6) / 1e6,
+      lng: Math.round(cMid[0] * 1e6) / 1e6
     };
     // Một feature/cầu (tim) — đếm/click; hai nét biên + loe là file phụ không đếm.
-    bodyFeatures.push(turf.lineString(b.coords, props));
+    bodyFeatures.push(turf.lineString(center, props));
 
-    const left = offsetLineCoords(b.coords, half);
-    const right = offsetLineCoords(b.coords, -half);
-    if (!left || !right) {
+    const famous = !!(b.ten && SAT_MID_REF[b.ten]);
+    if (!built.left || !built.right || !built.sym?.ok) {
       sideFail += 1;
-      continue;
+      symFail.push({
+        bridge_id: b.bridge_id,
+        ten: b.ten,
+        sL: built.sym?.sL,
+        sR: built.sym?.sR,
+        d: half,
+        how: built.how
+      });
+      if (famous) {
+        throw new Error(`Side symmetry fail (cầu nổi tiếng): ${b.ten} sL=${built.sym?.sL} sR=${built.sym?.sR}`);
+      }
+    } else {
+      sideFeatures.push(turf.lineString(built.left, { ...props, role: 'side', side: 'left' }));
+      sideFeatures.push(turf.lineString(built.right, { ...props, role: 'side', side: 'right' }));
+      flareFeatures.push(...flareBrackets(center, built.left, 'left', b.bridge_id, half));
+      flareFeatures.push(...flareBrackets(center, built.right, 'right', b.bridge_id, half));
     }
-    sideFeatures.push(turf.lineString(left, { ...props, role: 'side', side: 'left' }));
-    sideFeatures.push(turf.lineString(right, { ...props, role: 'side', side: 'right' }));
-    flareFeatures.push(...flareOutward(left, 'left', b.bridge_id));
-    flareFeatures.push(...flareOutward(right, 'right', b.bridge_id));
+
+    const sat = b.ten && SAT_MID_REF[b.ten];
+    if (sat) {
+      const dist = turf.distance(turf.point(cMid), turf.point(sat), { units: 'meters' });
+      const brg = turf.bearing(turf.point(sat), turf.point(cMid));
+      gisSatNotes.push({
+        ten: b.ten,
+        bridge_id: b.bridge_id,
+        gis_mid: [Math.round(cMid[0] * 1e6) / 1e6, Math.round(cMid[1] * 1e6) / 1e6],
+        sat_mid_ref: sat,
+        offset_m: Math.round(dist * 10) / 10,
+        bearing_sat_to_gis_deg: Math.round(brg),
+        side_signed_m: built.sym
+          ? { left: built.sym.sL, right: built.sym.sR, d: half }
+          : null,
+        note: 'Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo.'
+      });
+    }
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -571,22 +765,25 @@ function main() {
       dedup_m: DEDUP_M,
       point_snap_m: POINT_SNAP_M,
       min_span_m: MIN_SPAN_M,
-      flare_m: FLARE_M,
+      flare_len_factor: FLARE_LEN_FACTOR,
       flare_deg: FLARE_DEG,
+      side_sym_tol_m: SIDE_SYM_TOL_M,
       default_width_m: DEFAULT_WIDTH_M
     },
     count_rules: {
       bridges_file: 'Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.',
-      sides_file: 'bridges-sides.geojson: hai nét ±nua_be_rong_m đối xứng qua tim (turf dương=trái); không đếm.',
-      flares_file: 'bridges-flare.geojson: loe 45° ra ngoài từ đầu mỗi nét biên; không đếm.',
+      sides_file: 'bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert |s|≈d ngược dấu (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.',
+      flares_file: 'bridges-flare.geojson: «] l [» — ngoặc bẻ ra ngoài xa tim; ngang: trên \\____/ , dưới /‾‾‾‾\\ ; ~(0.6–1)·d @45°; không đếm.',
       dedup: `Gộp ứng viên có tâm cách nhau ≤ ${DEDUP_M} m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.`,
-      remote_skipped: 'Lớp chỉ có URL GCS không tải trong bản build này.'
+      remote_skipped: 'Lớp chỉ có URL GCS không tải trong bản build này.',
+      gis_vs_sat: 'SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ.'
     },
     totals: {
       bridges: bodyFeatures.length,
       side_segments: sideFeatures.length,
       flares_segments: flareFeatures.length,
       side_build_fail: sideFail,
+      side_symmetry_fail: symFail.length,
       raw_candidates: cands.length,
       clusters: groups.length,
       failed_build: failed.length,
@@ -594,6 +791,7 @@ function main() {
       point_attempts: pointAttempts,
       point_built: pointOk
     },
+    gis_vs_sat_notes: gisSatNotes,
     by_cach_dung: byCach,
     by_xa_phuong: Object.fromEntries(Object.entries(byWard).sort((a, b) => b[1] - a[1])),
     by_nguon: Object.fromEntries(Object.entries(bySource).sort((a, b) => b[1] - a[1])),
@@ -621,7 +819,8 @@ function main() {
     format,
     famous: summary.famous_sample.length,
     failed: failed.length,
-    remote_skipped: skippedRemote.length
+    remote_skipped: skippedRemote.length,
+    gis_vs_sat: gisSatNotes
   }));
 }
 
