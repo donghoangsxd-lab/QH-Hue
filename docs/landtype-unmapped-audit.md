@@ -183,9 +183,31 @@ Tra trong repo:
 | Tải lại GeoJSON/CAD gốc (nhóm QH-* + QHC xã thiếu file) | ~1 480 (QH-*) + ~4 480 (Chưa xác định thiếu nguồn) | Import / pipeline nguồn |
 | Anh xác nhận hoặc chấp nhận xám | «Đất khác» / trống / `loaidat` không chú giải (~1 800+) | Giữ `#94a3b8` hoặc tô tay |
 
+## Quyết định owner (2026-12-09) — danh sách chờ xác nhận
+
+PR mapping (`cursor/landtype-tt16-mapping`) đã nhận **29 alias** owner duyệt (không gồm **HG bảo tồn**). Các mục còn lại **không map mù**; giữ hiển thị như hiện nay, thống kê gom «Chưa xác định loại đất (cần xử lý)», theo dõi ở `public/data/landtype-pending.json` (kèm mapid/linkGis catalog).
+
+### Đã duyệt alias TT16 (29) — không cần xác nhận thêm
+
+Đất khai khoáng → SX-VL · Đất đơn vị ở / nhóm ở hiện hữu cải tạo → C-DVO · Đất XD nhà máy/xí nghiệp · nhà kho/xưởng · xưởng hiện trạng · bãi container → SX-CN · Đất năng lượng · công trình đê · cầu cảng · bến cập tàu · kè đá · dữ kiến bến cập tàu → HTK · Đường dạo nội bộ → GT · Đất điều hành · nhà điều hành → CQ · Bungalow · khách sạn cao tầng → DL · Lâm viên · vườn thực vật · vuonuom → CX-CD · Ki-ốt · khu kinh doanh ngoài trời → 9-TM · Nuôi thả ĐV hoang dã → TS · Rừng dẻ bảo tồn · rừng tự nhiên → RPH · Câu lạc bộ → 8-VH · Khu công nghệ cao → SX-CN.
+
+### Chờ xác nhận / tra lại gisHue (không đoán)
+
+| Nhóm | Ví dụ | Hướng xử lý |
+| --- | --- | --- |
+| Trống chức năng | Chưa xác định (~4482), (trống) | Tra `linkGis`/mapid từng đồ án (vd Quảng An **20788**); **không** tải lại trong PR mapping |
+| Tên đồ án làm lớp | QH-QHC… / QH-QHPK… (~1 480+) | Import lại chức năng từ gisHue (`chucnangsudungdat`) |
+| Mã số | `[loaidat=49|26|37|…]` | Chú giải theo **từng mapid** — không dùng `LAND_CODES` QHC 1/25k |
+| HG bảo tồn | `HG - khu bao ton thien nhien` | Owner chưa duyệt alias — giữ pending |
+| Tên mơ hồ | Đất xây dựng các chức năng khác · Đất xây dựng công trình( chính) · Khác · nen / nha-dt / Level 30… | Xác nhận tay hoặc tra gisHue |
+| «Đất khác» nguồn thật | ~1536 lô | **Không** vào pending; thống kê giữ nhóm «Đất khác» |
+
+Nguồn quan trọng nhất theo chủ dự án: **LINK GIS / mapid** trong catalog (`chuyen-nganh/schemes.json`, sổ tay). `scripts/gishue-import.mjs` lấy thuộc tính qua `propsOf` (giữ cột hàng): ưu tiên `chucnangsudungdat`, rồi `loaidat` chữ, `kyhieulodat`. **Chưa gọi gisHue** trong lần chạy audit/mapping này.
+
 ## Ghi chú
 
 - Ưu tiên GeoJSON/DBF; PMTiles chỉ bổ sung đồ án thiếu nguồn chữ. Backlog B8 ước ~95 mã trên pipeline normalize đầy đủ.
 - `docs/plan-land-label-audit.json` là audit lớp CAD pilot (tên lớp DXF), bổ sung chứ không thay bảng này.
 - File máy: `docs/landtype-unmapped-audit.json`; probe nguồn: `docs/landtype-source-probe.json`.
+- Theo dõi sau mapping: `public/data/landtype-pending.json` (PR mapping).
 
