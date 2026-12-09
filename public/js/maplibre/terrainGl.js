@@ -1,16 +1,17 @@
 // Địa hình MapLibre: raster-dem Terrarium (AWS) + color-relief theo LUT FABDEM của Leaflet (terrainLayer.js).
-// Không proxy server / không GCS / không nguồn trả phí. Rủi ro: mỗi map (chính + planMap) giữ texture DEM;
-// pan/zoom tải thêm ô AWS — GPU decode Terrarium rẻ hơn canvas CPU Leaflet, nhưng 2 map × DEM tăng VRAM.
+// Hillshade GL (cùng nguồn DEM) thay đổ bóng GCS khi không có API — làm tối vùng thấp gần Leaflet.
+// Không proxy server / không GCS / không nguồn trả phí.
 
 const AWS_URL = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
 const SRC = 'terrain-dem';
 const LAYER = 'terrain-color-relief';
+const SHADE = 'terrain-hillshade';
 const ATTR = 'Cao độ bề mặt: SRTM/GMTED qua AWS Terrain Tiles (LUT màu khớp FABDEM Leaflet)';
 
-// Khớp STOPS trong terrainLayer.js (Leaflet canvas LUT 0..2000 m)
+// Khớp STOPS Leaflet; vùng thấp hơi đậm hơn một bậc để color-relief GL (không multiply canvas) gần Leaflet+shade.
 const STOPS = [
-  [0, '#08306b'], [2, '#08519c'], [4, '#2171b5'], [7, '#4292c6'], [10, '#4fb3d9'],
-  [15, '#3cb8a0'], [25, '#7ccf6a'], [50, '#c7e35a'], [100, '#ffe14d'], [200, '#fdb240'],
+  [0, '#02101f'], [2, '#041e3a'], [4, '#073356'], [7, '#0f4f78'], [10, '#1a6b88'],
+  [15, '#1f8570'], [25, '#4e9a48'], [50, '#8fb038'], [100, '#d4c03c'], [200, '#e09030'],
   [400, '#f7772f'], [700, '#e0402a'], [1100, '#b3151b'], [1700, '#67000d']
 ];
 const LEGEND_TICKS = [0, 10, 50, 200, 700, 1700];
@@ -26,10 +27,19 @@ export function fabdemColorReliefExpr() {
 
 let maps = [];
 let on = false;
+let shadeOn = true;
 
 function opacity() {
   const el = document.getElementById('terrainOpacity');
-  return el ? Number(el.value) / 100 : 0.55;
+  // Mặc định 0.55 khớp Leaflet; khi có hillshade hơi hạ để vùng thấp không cháy sáng.
+  const raw = el ? Number(el.value) / 100 : 0.55;
+  const base = Number.isFinite(raw) ? raw : 0.55;
+  return shadeWanted() ? Math.min(base, 0.42) : base;
+}
+
+function shadeWanted() {
+  const chk = document.getElementById('chk_hillshade');
+  return chk ? !!chk.checked : shadeOn;
 }
 
 function ensure(map) {
@@ -43,12 +53,28 @@ function ensure(map) {
       attribution: ATTR
     });
   }
+  const before = map.getLayer('slot-planning') ? 'slot-planning' : undefined;
+  if (map.getLayer('terrain-dem-fill')) {
+    try { map.removeLayer('terrain-dem-fill'); } catch { /* */ }
+  }
+  // Hillshade dưới color-relief: bóng làm tối LUT khi color-relief bán trong suốt.
+  if (!map.getLayer(SHADE)) {
+    map.addLayer({
+      id: SHADE,
+      type: 'hillshade',
+      source: SRC,
+      paint: {
+        'hillshade-exaggeration': 0.55,
+        'hillshade-shadow-color': '#0b1220',
+        'hillshade-highlight-color': '#ffffff',
+        'hillshade-accent-color': '#1e293b',
+        'hillshade-illumination-direction': 315,
+        'hillshade-illumination-anchor': 'map'
+      },
+      layout: { visibility: 'none' }
+    }, before);
+  }
   if (!map.getLayer(LAYER)) {
-    const before = map.getLayer('slot-planning') ? 'slot-planning' : undefined;
-    // Gỡ lớp raster cũ (bản STEP 5) nếu còn sót khi hot-reload
-    if (map.getLayer('terrain-dem-fill')) {
-      try { map.removeLayer('terrain-dem-fill'); } catch { /* */ }
-    }
     map.addLayer({
       id: LAYER,
       type: 'color-relief',
@@ -59,12 +85,19 @@ function ensure(map) {
       },
       layout: { visibility: 'none' }
     }, before);
+  } else {
+    try {
+      map.setPaintProperty(LAYER, 'color-relief-color', fabdemColorReliefExpr());
+    } catch { /* */ }
   }
 }
 
 function syncOne(map) {
   ensure(map);
-  map.setLayoutProperty(LAYER, 'visibility', on ? 'visible' : 'none');
+  const vis = on ? 'visible' : 'none';
+  const shadeVis = on && shadeWanted() ? 'visible' : 'none';
+  try { map.setLayoutProperty(SHADE, 'visibility', shadeVis); } catch { /* */ }
+  try { map.setLayoutProperty(LAYER, 'visibility', vis); } catch { /* */ }
   try {
     map.setPaintProperty(LAYER, 'color-relief-opacity', opacity());
   } catch { /* */ }
@@ -102,6 +135,7 @@ export function detachTerrainGl(map) {
 
 export function setTerrainVisibleGl(want) {
   on = !!want;
+  shadeOn = shadeWanted();
   maps.forEach(syncOne);
   const chk = document.getElementById('chk_terrain');
   if (chk && chk.checked !== on) chk.checked = on;
@@ -125,6 +159,14 @@ export function initTerrainUiGl() {
   if (slider && !slider.dataset.mlTerrain) {
     slider.dataset.mlTerrain = '1';
     slider.addEventListener('input', syncOpacity);
+  }
+  const shade = document.getElementById('chk_hillshade');
+  if (shade && !shade.dataset.mlTerrain) {
+    shade.dataset.mlTerrain = '1';
+    shade.addEventListener('change', () => {
+      shadeOn = !!shade.checked;
+      maps.forEach(syncOne);
+    });
   }
   setTerrainVisibleGl(!!chk?.checked);
 }

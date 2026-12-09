@@ -172,6 +172,110 @@ function syncFrom(src, dst) {
   }
 }
 
+/** Khớp CITY_BOUNDS Leaflet — [west,south]→[east,north]. */
+const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
+
+/** Padding trong từng nửa khung (lệch tâm): slack + phần panel/cột nút đè lên container. */
+function halfPanePadding(map, side) {
+  const el = map?.getContainer?.() || (side === 'left'
+    ? document.getElementById('map')
+    : document.getElementById('mapPlan'));
+  const w = el?.clientWidth || 640;
+  const h = el?.clientHeight || 800;
+  const slack = Math.max(24, Math.round(Math.min(w, h) * 0.08));
+  let left = slack;
+  let right = slack;
+  const mr = el?.getBoundingClientRect?.();
+  if (side === 'left' && mr) {
+    const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+    if (panel && !panel.hidden && !document.body.classList.contains('right-collapsed')) {
+      const pr = panel.getBoundingClientRect();
+      if (pr.width > 40 && pr.right > mr.left) {
+        left = Math.max(left, Math.round(pr.right - mr.left) + 8);
+      }
+    }
+  }
+  if (side === 'right' && mr) {
+    const tools = document.getElementById('rightTools')
+      || document.querySelector('.right-tools, #toolColumn, #mapTools');
+    if (tools) {
+      const tr = tools.getBoundingClientRect();
+      if (tr.width > 24 && tr.left < mr.right) {
+        right = Math.max(right, Math.round(mr.right - tr.left) + 8);
+      }
+    } else {
+      right = Math.max(right, 56);
+    }
+  }
+  return { top: slack, bottom: slack, left, right };
+}
+
+/**
+ * Fit cùng CITY_BOUNDS vào phần nhìn thấy mỗi khung (padding nửa màn),
+ * rồi đồng bộ tâm/zoom hai chiều (parity Leaflet offset).
+ */
+export function alignSplitCityFrames() {
+  if (!mainMap || !planMap || !split) return null;
+  try {
+    mainMap.resize();
+    planMap.resize();
+  } catch { /* */ }
+  syncing = true;
+  try {
+    const padL = halfPanePadding(mainMap, 'left');
+    const padR = halfPanePadding(planMap, 'right');
+    // Cùng slack tương đối: fit trái rồi nhảy phải cùng tâm/zoom → lệch tâm <1%.
+    mainMap.fitBounds(CITY_BOUNDS_GL, { padding: padL, duration: 0, essential: true });
+    const c = mainMap.getCenter();
+    const z = mainMap.getZoom();
+    const b = mainMap.getBearing?.() || 0;
+    const p = mainMap.getPitch?.() || 0;
+    planMap.jumpTo({ center: c, zoom: z, bearing: b, pitch: p });
+    // Nếu phải lệch nhiều do pad khác: fit phải rồi lấy trung bình zoom nhỏ hơn (giữ cả thành phố).
+    try {
+      const before = planMap.getZoom();
+      planMap.fitBounds(CITY_BOUNDS_GL, { padding: padR, duration: 0, essential: true });
+      const zR = planMap.getZoom();
+      const zUse = Math.min(before, zR);
+      const cUse = mainMap.getCenter();
+      mainMap.jumpTo({ center: cUse, zoom: zUse, bearing: b, pitch: p });
+      planMap.jumpTo({ center: cUse, zoom: zUse, bearing: b, pitch: p });
+    } catch { /* */ }
+  } catch { /* */ }
+  finally {
+    requestAnimationFrame(() => { syncing = false; });
+  }
+  const lc = mainMap.getCenter();
+  const rc = planMap.getCenter();
+  return {
+    left: { lng: lc.lng, lat: lc.lat, zoom: mainMap.getZoom() },
+    right: { lng: rc.lng, lat: rc.lat, zoom: planMap.getZoom() },
+    pad: { left: halfPanePadding(mainMap, 'left'), right: halfPanePadding(planMap, 'right') }
+  };
+}
+
+/** Tô HT|QH đô thị lên hai khung khi trục A + chia đôi. */
+async function paintUrbanPairIfNeeded() {
+  const axis = window.__maplibreAxesLast?.axis
+    || document.getElementById('layerMain')?.dataset?.active
+    || document.body.dataset?.axis;
+  const onAdmin = axis === 'hanhchinh'
+    || document.body.classList.contains('admin-urban-split')
+    || document.getElementById('adminTabSelect')?.value === 'dothi';
+  if (!mainMap || !planMap) return null;
+  // Shot B12 / trục A: luôn tô khi đang chia đôi và (đô thị hoặc đã chọn A).
+  if (!onAdmin && !split) return null;
+  if (!onAdmin) return null;
+  try {
+    document.body.classList.add('admin-urban-split');
+    const { paintUrbanSplitPair } = await import('./axisLayers.js');
+    return await paintUrbanSplitPair(mainMap, planMap);
+  } catch (err) {
+    console.warn('[maplibre] paintUrbanSplitPair', err);
+    return null;
+  }
+}
+
 function bindSync(a, b) {
   const onMove = () => {
     if (syncing || !split) return;
@@ -275,6 +379,13 @@ async function createPlanMap() {
   unbindA = bindSync(mainMap, planMap);
   unbindB = bindSync(planMap, mainMap);
 
+  try { await paintUrbanPairIfNeeded(); } catch { /* */ }
+  if (splitKind === 'offset') {
+    try { alignSplitCityFrames(); } catch { /* */ }
+  } else {
+    syncFrom(mainMap, planMap);
+  }
+
   if (window.__maplibreProto) {
     window.__maplibreProto.planMap = planMap;
     window.__maplibreProto.planPaintInfo = planPaintInfo;
@@ -336,14 +447,15 @@ export async function setSplitKindGl(kind) {
   applyChrome();
   await new Promise((r) => requestAnimationFrame(r));
   try {
-    const focus = mainMap?.getCenter();
-    const zoom = mainMap?.getZoom();
     mainMap?.resize();
     planMap?.resize();
-    if (mainMap && planMap && focus != null) {
+    await paintUrbanPairIfNeeded();
+    if (k === 'offset') alignSplitCityFrames();
+    else if (mainMap && planMap) {
+      const focus = mainMap.getCenter();
+      const zoom = mainMap.getZoom();
       syncing = true;
       try {
-        mainMap.jumpTo({ center: focus, zoom });
         planMap.jumpTo({ center: focus, zoom });
       } finally {
         requestAnimationFrame(() => { syncing = false; });
@@ -360,13 +472,14 @@ export async function setSplitGl(want) {
   if (split) {
     await createPlanMap();
     applyChrome();
-    requestAnimationFrame(() => {
-      try {
-        mainMap?.resize();
-        planMap?.resize();
-        if (mainMap && planMap) syncFrom(mainMap, planMap);
-      } catch { /* */ }
-    });
+    await new Promise((r) => requestAnimationFrame(r));
+    try {
+      mainMap?.resize();
+      planMap?.resize();
+      await paintUrbanPairIfNeeded();
+      if (splitKind === 'offset') alignSplitCityFrames();
+      else if (mainMap && planMap) syncFrom(mainMap, planMap);
+    } catch { /* */ }
   } else {
     destroyPlanMap();
     applyChrome();
@@ -516,6 +629,8 @@ export function attachPlanMapGlApi(target) {
   t.getSplitKindGl = getSplitKindGl;
   t.isSplitGlOn = isSplitGlOn;
   t.getPlanMapGl = getPlanMapGl;
+  t.alignSplitCityFrames = alignSplitCityFrames;
+  t.paintUrbanPairIfNeeded = paintUrbanPairIfNeeded;
   if (planMap) t.planMap = planMap;
   return t;
 }
