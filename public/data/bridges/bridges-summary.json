@@ -1,52 +1,64 @@
 {
-  "built_at": "2026-12-09T09:39:46.872Z",
-  "data_root": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue",
+  "built_at": "2026-12-09T10:11:08.962Z",
+  "data_root": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-bridge-8464",
   "out_dir": "public/data/bridges",
-  "format": "geojson_over_300kb_keep_geojson",
+  "format": "geojson",
   "thresholds": {
     "dedup_m": 55,
     "point_snap_m": 45,
     "min_span_m": 8,
-    "flare_len_factor": 1,
-    "flare_formula": "P + L*(t+n)/sqrt(2)",
+    "flare_len_factor": 1.5,
+    "flare_formula": "P + L*(t+n)/sqrt(2), L=1.5*d",
     "side_sym_tol_m": 1,
-    "default_width_m": 18
+    "default_width_m": 18,
+    "waterway_buf_m": 100
   },
   "count_rules": {
-    "bridges_file": "Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.",
+    "bridges_file": "Mỗi cầu = 1 feature LineString thẳng (nhịp vượt sông) trong bridges.geojson; đếm features.length.",
     "sides_file": "bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert left≈+d, right≈−d (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.",
-    "flares_file": "bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2; t ra ngoài cầu, n từ tim→nét; không đếm.",
+    "flares_file": "bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2, L=1.5·d; n_phải=−n_trái; không đếm.",
+    "span": "clipAndStraighten: cắt theo mặt nước/buffer đường thủy rồi 2 đỉnh; fallback cạnh dài nhất (bỏ stub bờ).",
     "dedup": "Gộp ứng viên có tâm cách nhau ≤ 55 m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.",
     "remote_skipped": "Lớp chỉ có URL GCS không tải trong bản build này.",
     "gis_vs_sat": "SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ."
   },
   "totals": {
-    "bridges": 510,
-    "side_segments": 1002,
-    "flares_segments": 2004,
-    "side_build_fail": 9,
-    "side_symmetry_fail": 9,
-    "raw_candidates": 584,
-    "clusters": 510,
+    "bridges": 482,
+    "side_segments": 964,
+    "flares_segments": 1928,
+    "side_build_fail": 0,
+    "side_symmetry_fail": 0,
+    "raw_candidates": 497,
+    "clusters": 482,
     "failed_build": 0,
-    "remote_layers_skipped": 16,
+    "remote_layers_skipped": 20,
     "point_attempts": 0,
-    "point_built": 0
+    "point_built": 0,
+    "water_polys": 247,
+    "waterway_bufs": 57,
+    "span_how": {
+      "longest_edge_straight": 443,
+      "chord_straight": 25,
+      "clip_waterway_buf": 4,
+      "clip_water_poly": 10
+    }
   },
   "gis_vs_sat_notes": [
     {
       "ten": "Cầu Trường Tiền",
       "bridge_id": "cau_3077243a8f94dbbc",
       "gis_mid": [
-        107.588874,
-        16.469071
+        107.588883,
+        16.469063
       ],
       "sat_mid_ref": [
         107.589,
         16.4686
       ],
-      "offset_m": 54.1,
+      "offset_m": 53,
       "bearing_sat_to_gis_deg": -14,
+      "span_how": "longest_edge_straight",
+      "dai_m": 338.7,
       "side_signed_m": {
         "left": 8.83,
         "right": -8.83,
@@ -58,15 +70,17 @@
       "ten": "Cầu Phú Xuân",
       "bridge_id": "cau_d7d558c311b3ca17",
       "gis_mid": [
-        107.58524,
-        16.465713
+        107.585252,
+        16.4657
       ],
       "sat_mid_ref": [
         107.5852,
         16.4657
       ],
-      "offset_m": 4.5,
-      "bearing_sat_to_gis_deg": 71,
+      "offset_m": 5.5,
+      "bearing_sat_to_gis_deg": 90,
+      "span_how": "longest_edge_straight",
+      "dai_m": 299.7,
       "side_signed_m": {
         "left": 8.79,
         "right": -8.79,
@@ -78,25 +92,27 @@
       "ten": "Cầu Dã Viên (Bạch Hổ)",
       "bridge_id": "cau_af9a5f8028972238",
       "gis_mid": [
-        107.57197,
-        16.458492
+        107.571304,
+        16.459795
       ],
       "sat_mid_ref": [
         107.5721,
         16.4585
       ],
-      "offset_m": 13.9,
-      "bearing_sat_to_gis_deg": -94,
+      "offset_m": 167.1,
+      "bearing_sat_to_gis_deg": -31,
+      "span_how": "chord_straight",
+      "dai_m": 167.3,
       "side_signed_m": {
-        "left": 8.72,
-        "right": -8.72,
+        "left": 8.7,
+        "right": -8.7,
         "d": 9
       },
       "note": "Tim GIS có thể lệch ảnh vệ tinh; KHÔNG tự dịch dữ liệu — chỉ báo."
     }
   ],
   "by_cach_dung": {
-    "doan_goc": 510,
+    "doan_goc": 482,
     "cat_tim_duong_mat_nuoc": 0
   },
   "by_xa_phuong": {
@@ -105,24 +121,24 @@
     "Phường Kim Trà": 43,
     "Phường Hương Trà": 39,
     "Phường Phú Bài": 35,
-    "Xã Chân Mây - Lăng Cô": 34,
-    "Phường Hương Thủy": 32,
     "Phường Hương An": 31,
     "Phường Dương Nỗ": 29,
     "Phường Thủy Xuân": 28,
+    "Phường Hương Thủy": 25,
     "Phường Phú Xuân": 23,
+    "Xã Chân Mây - Lăng Cô": 22,
     "Phường Hóa Châu": 20,
     "Phường Mỹ Thượng": 20,
     "Phường Vỹ Dạ": 19,
     "Phường An Cựu": 15,
-    "Phường Phong Thái": 11,
     "Xã Bình Điền": 10,
     "Phường Thuận An": 8,
     "(chưa gắn)": 6,
     "Phường Thuận Hóa": 5,
+    "Phường Phong Thái": 4,
     "Xã Quảng Điền": 4,
-    "Xã Vinh Lộc": 4,
     "Xã Hưng Lộc": 2,
+    "Xã Vinh Lộc": 2,
     "Xã Đan Điền": 1,
     "Xã Phú Vang": 1,
     "Xã Phú Lộc": 1
@@ -130,11 +146,7 @@
   "by_nguon": {
     "qhc-trung-tam/Cầu giao thông dạng đường": 449,
     "qhc-chan-may-lang-co-a44cfad0/Cầu giao thông dạng đường": 30,
-    "qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613/Cầu": 18,
-    "qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3/Cầu": 7,
     "qhc-hue-2045/Cầu giao thông dạng đường": 2,
-    "qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4/Cầu": 2,
-    "qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094/Cầu": 1,
     "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19/Cầu": 1
   },
   "source_layers": {
@@ -157,34 +169,6 @@
       "name": "Cầu giao thông dạng đường",
       "raw": 31,
       "kept": 31,
-      "kind": "doan"
-    },
-    "qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3::Cầu": {
-      "scheme": "qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3",
-      "name": "Cầu",
-      "raw": 8,
-      "kept": 8,
-      "kind": "doan"
-    },
-    "qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094::Cầu": {
-      "scheme": "qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094",
-      "name": "Cầu",
-      "raw": 2,
-      "kept": 2,
-      "kind": "doan"
-    },
-    "qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4::Cầu": {
-      "scheme": "qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4",
-      "name": "Cầu",
-      "raw": 4,
-      "kept": 4,
-      "kind": "doan"
-    },
-    "qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613::Cầu": {
-      "scheme": "qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613",
-      "name": "Cầu",
-      "raw": 73,
-      "kept": 73,
       "kind": "doan"
     },
     "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19::Cầu": {
@@ -275,35 +259,55 @@
       "scheme": "qhpk-huong-toan-55617930",
       "name": "Cầu",
       "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhpk-huong-toan-55617930/giao-thong/quy-hoach/cau.geojs"
+    },
+    {
+      "scheme": "qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3",
+      "name": "Cầu",
+      "file": "data/chuyen-nganh/qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3/giao-thong/quy-hoach/cau.geojson"
+    },
+    {
+      "scheme": "qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094",
+      "name": "Cầu",
+      "file": "data/chuyen-nganh/qhpk-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-chan-may-la-02646094/giao-thong/quy-hoach/cau.geojson"
+    },
+    {
+      "scheme": "qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4",
+      "name": "Cầu",
+      "file": "data/chuyen-nganh/qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4/giao-thong/quy-hoach/cau.geojson"
+    },
+    {
+      "scheme": "qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613",
+      "name": "Cầu",
+      "file": "data/chuyen-nganh/qhpk-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-19ffb613/giao-thong/quy-hoach/cau.geojson"
     }
   ],
   "failed_sample": [],
   "bytes": {
-    "bridges_geojson": 835287,
-    "sides_geojson": 1560030,
-    "flares_geojson": 453701
+    "bridges_geojson": 218712,
+    "sides_geojson": 1034629,
+    "flares_geojson": 436545
   },
   "famous_sample": [
     {
       "bridge_id": "cau_3077243a8f94dbbc",
       "ten": "Cầu Trường Tiền",
-      "dai_m": 471.9,
-      "lat": 16.469071,
-      "lng": 107.588874
+      "dai_m": 338.7,
+      "lat": 16.469063,
+      "lng": 107.588883
     },
     {
       "bridge_id": "cau_d7d558c311b3ca17",
       "ten": "Cầu Phú Xuân",
-      "dai_m": 436.5,
-      "lat": 16.465713,
-      "lng": 107.58524
+      "dai_m": 299.7,
+      "lat": 16.4657,
+      "lng": 107.585252
     },
     {
       "bridge_id": "cau_af9a5f8028972238",
       "ten": "Cầu Dã Viên (Bạch Hổ)",
-      "dai_m": 582.7,
-      "lat": 16.458492,
-      "lng": 107.57197
+      "dai_m": 167.3,
+      "lat": 16.459795,
+      "lng": 107.571304
     }
   ]
 }

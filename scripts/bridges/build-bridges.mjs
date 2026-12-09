@@ -21,8 +21,15 @@ const WT = path.resolve(__dirname, '../..');
 const DEDUP_M = 55;
 const POINT_SNAP_M = 45;
 const MIN_SPAN_M = 8;
-/** Hệ số độ dài loe so với nửa bề rộng d (= nua_be_rong_m). */
-const FLARE_LEN_FACTOR = 1.0;
+/** Hệ số độ dài loe so với nửa bề rộng d (= nua_be_rong_m). L ≈ 1,5·d. */
+const FLARE_LEN_FACTOR = 1.5;
+/** Buffer (m) quanh đường thủy khi thiếu polygon mặt nước. */
+const WATERWAY_BUF_M = 100;
+/** Thu hai đầu nhịp vào phía giữa (m) — nhịp chỉ trên mặt nước, tránh abutment/bờ. */
+const SPAN_INSET_M = 28;
+/** Cầu dài (≥220 m): inset thêm theo tỷ lệ để chắc chắn khỏi bờ khi thiếu polygon mặt nước. */
+const SPAN_INSET_LONG_FRAC = 0.11;
+const SPAN_INSET_LONG_MAX_M = 55;
 /** Sai số tối đa (m) khi kiểm ±d hai nét tới tim. */
 const SIDE_SYM_TOL_M = 1;
 /**
@@ -89,9 +96,18 @@ function isBridgeLayer(l) {
 function isWaterPolyLayer(l) {
   const n = String(l.name || '').toLowerCase();
   const f = String(l.file || '').toLowerCase();
-  if (/hướng dòng|huong-dong-chay/.test(n) || /huong-dong-chay/.test(f)) return false;
+  if (/hướng dòng|huong-dong|thoát nước|thoat nuoc|cấp nước|cap nuoc|nước thải|nuoc thai/.test(n + f)) {
+    return false;
+  }
   return /mặt nước|mat nuoc|không gian mặt nước|khong gian mat nuoc/.test(n)
     || /mat-nuoc|khong-gian-mat-nuoc/.test(f);
+}
+
+function isWaterwayLineLayer(l) {
+  const n = String(l.name || '').toLowerCase();
+  const f = String(l.file || '').toLowerCase();
+  return /đường thủy|duong thuy/.test(n)
+    || /duong-thuy|mang-luoi-giao-thong-duong-thuy/.test(f);
 }
 
 function isDauMoiGt(l) {
@@ -532,6 +548,168 @@ function fromLineFeature(line, meta) {
   };
 }
 
+function pointInAnyWater(coord, waters) {
+  if (!waters?.length) return false;
+  const pt = turf.point(coord);
+  for (const w of waters) {
+    try {
+      if (turf.booleanPointInPolygon(pt, w)) return true;
+    } catch { /* */ }
+  }
+  return false;
+}
+
+/** Cạnh dài nhất (bỏ đỉnh approach ngắn trên bờ). */
+function longestEdgeSpan(coords) {
+  if (!coords || coords.length < 2) return null;
+  let best = null;
+  let bestL = 0;
+  for (let i = 0; i < coords.length - 1; i += 1) {
+    const L = turf.distance(turf.point(coords[i]), turf.point(coords[i + 1]), { units: 'meters' });
+    if (L > bestL) {
+      bestL = L;
+      best = [coords[i], coords[i + 1]];
+    }
+  }
+  return bestL >= MIN_SPAN_M ? { coords: best, dai_m: bestL } : null;
+}
+
+/**
+ * Phạm vi mặt nước trên polyline densify.
+ * mode=extent: đỉnh nước đầu–cuối (chấp nhận lỗ hổng nhỏ).
+ * mode=run: run liên tục dài nhất.
+ */
+function waterSpanOnLine(coords, waters, { mode = 'extent', stepM = 5 } = {}) {
+  if (!waters?.length || !coords || coords.length < 2) return null;
+  const dense = densifyCoords(coords, stepM);
+  const flags = dense.map((c) => pointInAnyWater(c, waters));
+  const waterCount = flags.filter(Boolean).length;
+  if (waterCount < 2) return null;
+
+  let a = -1;
+  let b = -1;
+  if (mode === 'run') {
+    let bestStart = -1;
+    let bestLen = 0;
+    let runStart = -1;
+    let runLen = 0;
+    for (let i = 0; i <= flags.length; i += 1) {
+      if (i < flags.length && flags[i]) {
+        if (runStart < 0) runStart = i;
+        runLen += 1;
+      } else if (runStart >= 0) {
+        if (runLen > bestLen) {
+          bestLen = runLen;
+          bestStart = runStart;
+        }
+        runStart = -1;
+        runLen = 0;
+      }
+    }
+    if (bestStart < 0 || bestLen < 2) return null;
+    a = bestStart;
+    b = bestStart + bestLen - 1;
+  } else {
+    a = flags.indexOf(true);
+    b = flags.lastIndexOf(true);
+    if (a < 0 || b <= a) return null;
+  }
+
+  const straight = [dense[a], dense[b]];
+  const dai = turf.distance(turf.point(straight[0]), turf.point(straight[1]), { units: 'meters' });
+  if (dai < MIN_SPAN_M) return null;
+  return {
+    coords: straight,
+    dai_m: Math.round(dai * 10) / 10,
+    cover: waterCount / dense.length
+  };
+}
+
+function candidateSpan(coords) {
+  const edge = longestEdgeSpan(coords);
+  if (edge) return edge;
+  if (!coords || coords.length < 2) return null;
+  const straight = [coords[0], coords[coords.length - 1]];
+  const dai = turf.distance(turf.point(straight[0]), turf.point(straight[1]), { units: 'meters' });
+  return dai >= MIN_SPAN_M ? { coords: straight, dai_m: dai } : null;
+}
+
+/**
+ * Cắt nhịp vượt sông rồi làm thẳng (đúng 2 đỉnh).
+ * 1) Polygon mặt nước (extent đầu–cuối trên nước).
+ * 2) Buffer đường thủy chỉ khi phủ ≥ 55% chiều dài ứng viên (tránh cắt ngắn kênh hẹp).
+ * 3) Fallback: cạnh dài nhất / chord — đoạn cầu GIS (bridge) đã là nhịp; inset bờ sau.
+ */
+function clipAndStraighten(coords, waterPolys, waterwayBufs) {
+  if (!coords || coords.length < 2) {
+    return { coords, how: 'empty', dai_m: 0 };
+  }
+
+  const base = candidateSpan(coords);
+  if (!base) {
+    return { coords, how: 'empty', dai_m: 0 };
+  }
+
+  const polyHit = waterSpanOnLine(base.coords, waterPolys, { mode: 'extent' })
+    || waterSpanOnLine(coords, waterPolys, { mode: 'extent' });
+  if (polyHit && polyHit.dai_m >= Math.min(base.dai_m * 0.45, base.dai_m - 5)) {
+    return { coords: polyHit.coords, how: 'clip_water_poly', dai_m: polyHit.dai_m };
+  }
+
+  // Buffer đường thủy hẹp — chỉ dùng khi gần phủ cả nhịp (tránh cắt còn < nửa sông).
+  const bufHit = waterSpanOnLine(base.coords, waterwayBufs, { mode: 'extent' });
+  if (bufHit && bufHit.cover >= 0.7 && bufHit.dai_m >= base.dai_m * 0.7) {
+    return { coords: bufHit.coords, how: 'clip_waterway_buf', dai_m: bufHit.dai_m };
+  }
+
+  return {
+    coords: base.coords,
+    how: base.coords === coords || (coords.length <= 8) ? 'longest_edge_straight' : 'chord_straight',
+    dai_m: Math.round(base.dai_m * 10) / 10
+  };
+}
+
+/** Thu hai đầu vào giữa — nhịp rõ trên mặt nước (cầu dài inset mạnh hơn). */
+function insetSpanEnds(coords, insetM = SPAN_INSET_M) {
+  if (!coords || coords.length < 2) return coords;
+  const line = turf.lineString(coords);
+  const len = turf.length(line, { units: 'meters' });
+  let inset = insetM;
+  if (len >= 220) {
+    inset = Math.max(insetM, Math.min(SPAN_INSET_LONG_MAX_M, len * SPAN_INSET_LONG_FRAC));
+  }
+  if (!(len > inset * 2 + MIN_SPAN_M)) return coords;
+  const a = turf.along(line, inset, { units: 'meters' }).geometry.coordinates;
+  const b = turf.along(line, len - inset, { units: 'meters' }).geometry.coordinates;
+  return [a, b];
+}
+
+/** Gom polygon mặt nước và buffer đường thủy (tách — poly ưu tiên khi cắt nhịp). */
+function loadWaterMasks(layers) {
+  const polys = [];
+  const wayBufs = [];
+  for (const l of layers.filter(isWaterPolyLayer)) {
+    const fp = resolveLocal(l.file);
+    if (!fp) continue;
+    const fc = readFc(fp);
+    for (const f of fc.features || []) {
+      const t = f.geometry?.type;
+      if (t === 'Polygon' || t === 'MultiPolygon') polys.push(f);
+    }
+  }
+  for (const l of layers.filter(isWaterwayLineLayer)) {
+    const fp = resolveLocal(l.file);
+    if (!fp) continue;
+    for (const line of flattenLines(readFc(fp))) {
+      try {
+        const buf = turf.buffer(line, WATERWAY_BUF_M / 1000, { units: 'kilometers' });
+        if (buf) wayBufs.push(buf);
+      } catch { /* */ }
+    }
+  }
+  return { polys, wayBufs, polyN: polys.length, wayN: wayBufs.length };
+}
+
 function clipPointToRoadWater(ptFeat, roads, waters, meta) {
   const pt = turf.point(ptFeat.geometry.coordinates);
   let bestRoad = null;
@@ -618,11 +796,13 @@ function main() {
   const waterLayers = layers.filter(isWaterPolyLayer);
   const dauMoiLayers = layers.filter(isDauMoiGt);
   const roadLayers = layers.filter(isRoadLineLayer);
+  const waterMask = loadWaterMasks(layers);
 
   const skippedRemote = [];
   const cands = [];
   const failed = [];
   const sourceStats = {};
+  const spanHow = {};
 
   for (const l of bridgeLayers) {
     const fp = resolveLocal(l.file);
@@ -663,6 +843,19 @@ function main() {
     const arr = watersByScheme.get(l.scheme) || [];
     arr.push(...polys);
     watersByScheme.set(l.scheme, arr);
+  }
+  // Bổ sung buffer đường thủy vào mask theo scheme (điểm đầu mối).
+  for (const l of layers.filter(isWaterwayLineLayer)) {
+    const fp = resolveLocal(l.file);
+    if (!fp) continue;
+    const arr = watersByScheme.get(l.scheme) || [];
+    for (const line of flattenLines(readFc(fp))) {
+      try {
+        const buf = turf.buffer(line, WATERWAY_BUF_M / 1000, { units: 'kilometers' });
+        if (buf) arr.push(buf);
+      } catch { /* */ }
+    }
+    if (arr.length) watersByScheme.set(l.scheme, arr);
   }
 
   const roadsByScheme = new Map();
@@ -726,25 +919,32 @@ function main() {
     bySource[b.nguon] = (bySource[b.nguon] || 0) + 1;
     byCach[b.cach_dung] = (byCach[b.cach_dung] || 0) + 1;
 
+    // Chỉ nhịp vượt sông, thẳng — không kéo lên bờ / theo cua đường.
+    const span = clipAndStraighten(b.coords, waterMask.polys, waterMask.wayBufs);
+    spanHow[span.how] = (spanHow[span.how] || 0) + 1;
+    const straight = insetSpanEnds(span.coords, SPAN_INSET_M);
+    const daiFinal = turf.distance(turf.point(straight[0]), turf.point(straight[1]), { units: 'meters' });
+    span.dai_m = Math.round(daiFinal * 10) / 10;
     const half = Math.round((b.be_rong_m / 2) * 10) / 10;
-    const built = buildSymmetricSides(b.coords, half);
-    const center = built.center || densifyCoords(b.coords, 5);
-    const cMid = midCoord(center);
+    const built = buildSymmetricSides(straight, half);
+    const sideCenter = built.center || densifyCoords(straight, 5);
+    const cMid = midCoord(straight);
     const props = {
       bridge_id: b.bridge_id,
       loai: 'cau',
       ten: b.ten,
       nguon: b.nguon,
       cach_dung: b.cach_dung,
-      dai_m: b.dai_m,
+      span_how: span.how,
+      dai_m: span.dai_m || b.dai_m,
       be_rong_m: b.be_rong_m,
       nua_be_rong_m: half,
       xa_phuong: xa,
       lat: Math.round(cMid[1] * 1e6) / 1e6,
       lng: Math.round(cMid[0] * 1e6) / 1e6
     };
-    // Một feature/cầu (tim) — đếm/click; hai nét biên + loe là file phụ không đếm.
-    bodyFeatures.push(turf.lineString(center, props));
+    // Tim thẳng 2 đỉnh (nhịp); sides/flare từ offset của tim đã densify.
+    bodyFeatures.push(turf.lineString(straight, props));
 
     const famous = !!(b.ten && SAT_MID_REF[b.ten]);
     if (!built.left || !built.right || !built.sym?.ok) {
@@ -763,7 +963,7 @@ function main() {
     } else {
       sideFeatures.push(turf.lineString(built.left, { ...props, role: 'side', side: 'left' }));
       sideFeatures.push(turf.lineString(built.right, { ...props, role: 'side', side: 'right' }));
-      flareFeatures.push(...flareBothSidesAtEnds(center, built.left, built.right, b.bridge_id, half));
+      flareFeatures.push(...flareBothSidesAtEnds(sideCenter, built.left, built.right, b.bridge_id, half));
     }
 
     const sat = b.ten && SAT_MID_REF[b.ten];
@@ -777,6 +977,8 @@ function main() {
         sat_mid_ref: sat,
         offset_m: Math.round(dist * 10) / 10,
         bearing_sat_to_gis_deg: Math.round(brg),
+        span_how: span.how,
+        dai_m: span.dai_m,
         side_signed_m: built.sym
           ? { left: built.sym.sL, right: built.sym.sR, d: half }
           : null,
@@ -811,14 +1013,16 @@ function main() {
       point_snap_m: POINT_SNAP_M,
       min_span_m: MIN_SPAN_M,
       flare_len_factor: FLARE_LEN_FACTOR,
-      flare_formula: 'P + L*(t+n)/sqrt(2)',
+      flare_formula: 'P + L*(t+n)/sqrt(2), L=1.5*d',
       side_sym_tol_m: SIDE_SYM_TOL_M,
-      default_width_m: DEFAULT_WIDTH_M
+      default_width_m: DEFAULT_WIDTH_M,
+      waterway_buf_m: WATERWAY_BUF_M
     },
     count_rules: {
-      bridges_file: 'Mỗi cầu = 1 feature LineString (tim) trong bridges.geojson; đếm features.length.',
+      bridges_file: 'Mỗi cầu = 1 feature LineString thẳng (nhịp vượt sông) trong bridges.geojson; đếm features.length.',
       sides_file: 'bridges-sides.geojson: hai nét ±d đối xứng qua tim; không đếm. Assert left≈+d, right≈−d (tol 1 m); cầu nổi tiếng fail → đỏ; đoạn dị dạng bỏ sides.',
-      flares_file: 'bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2; t ra ngoài cầu, n từ tim→nét; không đếm.',
+      flares_file: 'bridges-flare.geojson: «] l [» — P_hook=P+L*(t+n)/√2, L=1.5·d; n_phải=−n_trái; không đếm.',
+      span: 'clipAndStraighten: cắt theo mặt nước/buffer đường thủy rồi 2 đỉnh; fallback cạnh dài nhất (bỏ stub bờ).',
       dedup: `Gộp ứng viên có tâm cách nhau ≤ ${DEDUP_M} m; giữ thuộc tính bản điểm cao hơn (tên > chiều dài > hạng đồ án). bridge_id = sha1(lat5,lng5) của tâm cụm.`,
       remote_skipped: 'Lớp chỉ có URL GCS không tải trong bản build này.',
       gis_vs_sat: 'SAT_MID_REF chỉ để báo lệch tim GIS / ảnh; không dịch tọa độ.'
@@ -834,7 +1038,10 @@ function main() {
       failed_build: failed.length,
       remote_layers_skipped: skippedRemote.length,
       point_attempts: pointAttempts,
-      point_built: pointOk
+      point_built: pointOk,
+      water_polys: waterMask.polyN,
+      waterway_bufs: waterMask.wayN,
+      span_how: spanHow
     },
     gis_vs_sat_notes: gisSatNotes,
     by_cach_dung: byCach,

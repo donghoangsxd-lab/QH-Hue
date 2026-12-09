@@ -14,7 +14,13 @@ import {
 } from './infra/icons.js';
 import { sectorOf } from '../investPinLook.js';
 import { classifyInvestGroup } from '../investClassify.js';
-import { BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT } from './bridgeLayer.js';
+import {
+  BRIDGE_LAYER_SIDES,
+  BRIDGE_LAYER_SIDES_CASING,
+  BRIDGE_LAYER_FLARE,
+  BRIDGE_LAYER_FLARE_CASING,
+  BRIDGE_LAYER_HIT
+} from './bridgeLayer.js';
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
@@ -119,7 +125,13 @@ function setBridgesVisible(on) {
   }
   const map = mapGl();
   if (!map) return;
-  for (const id of [BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT]) {
+  for (const id of [
+    BRIDGE_LAYER_SIDES_CASING,
+    BRIDGE_LAYER_FLARE_CASING,
+    BRIDGE_LAYER_SIDES,
+    BRIDGE_LAYER_FLARE,
+    BRIDGE_LAYER_HIT
+  ]) {
     if (map.getLayer(id)) {
       map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     }

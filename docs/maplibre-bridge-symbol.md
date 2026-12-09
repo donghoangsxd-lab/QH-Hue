@@ -31,9 +31,10 @@ Thuộc tính tối thiểu: `bridge_id`, `loai='cau'`, `ten`, `nguon`, `cach_du
 
 - Tim `l` ở giữa; hai nét biên ±`d` (`d = nua_be_rong_m`) đối xứng qua tim. Offset offline: ưu tiên `@turf/turf` `lineOffset` (mét), fallback pháp tuyến trục; `orientSides` nếu đảo trái/phải. **Không** dùng `line-offset` MapLibre.
 - Kiểm: `left` s≈`+d`, `right` s≈`−d` (tol ≤ 1 m). Cầu nổi tiếng fail → build đỏ.
-- `d` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **18 m** → `d ≈ 9 m` (ôm hai mép mặt cầu).
-- Loe «] l [»: `P_hook = P + L·(t + n)/√2` (`scripts/bridges/flare-math.mjs`). `t` ra ngoài cầu; `n_trái` từ tim→nét (bỏ thành phần dọc); `n_phải = −n_trái` → ở mỗi đầu hai móc đối xứng gương, loe chữ V ra ngoài. Unit: `node scripts/bridges/test-flare-geometry.mjs`.
-- Lệch GIS / vệ tinh (chỉ báo, **không dịch**): Trường Tiền ~54 m (bearing sat→GIS ≈ −14°); Phú Xuân ~4,5 m; Dã Viên ~14 m. Chi tiết `gis_vs_sat_notes` trong `bridges-summary.json`.
+- `d` = nửa `chieurong` nếu > 1 m; không thì mặc định bề rộng **18 m** → `d ≈ 9 m`.
+- **Nhịp thẳng vượt sông:** `clipAndStraighten` ưu tiên extent trên **polygon mặt nước**; buffer đường thủy (100 m) chỉ khi phủ ≥ 70% chiều dài ứng viên (tránh cắt ngắn kênh hẹp). Không có mặt nước → cạnh dài nhất / chord của đoạn cầu GIS (đã là nhịp), rồi `insetSpanEnds` (~28 m mỗi đầu). Luôn **2 đỉnh thẳng** — không theo cua đường lên bờ.
+- Loe «] l [»: `P_hook = P + L·(t + n)/√2`, **L = 1,5·d** (~13,5 m). `n_phải = −n_trái`. Unit: `test-flare-geometry.mjs`. Diag không nền: `export-flare-diag.mjs` → `phu-xuan-flares-diag.svg/png`. Crop đầu cầu: `shot-flare-proof.mjs` / `shot-bridges-only.mjs`.
+- Lệch GIS / vệ tinh (chỉ báo, **không dịch**): xem `gis_vs_sat_notes` trong `bridges-summary.json`.
 
 ## 3. Cách đếm
 

@@ -7,7 +7,7 @@ import { horizontalBridgeFlares, flareHookLocal } from './flare-math.mjs';
 
 const TOL = 1e-9;
 const d = 9;
-const L = 0.8 * d;
+const L = 1.5 * d;
 const f = horizontalBridgeFlares({ len: 100, d, L });
 
 function assert(cond, msg) {

@@ -10,7 +10,9 @@ export const BRIDGE_SRC = 'bridges-body';
 export const BRIDGE_SIDES_SRC = 'bridges-sides';
 export const BRIDGE_FLARE_SRC = 'bridges-flare';
 export const BRIDGE_LAYER_SIDES = 'bridges-sides-line';
+export const BRIDGE_LAYER_SIDES_CASING = 'bridges-sides-casing';
 export const BRIDGE_LAYER_FLARE = 'bridges-flare-line';
+export const BRIDGE_LAYER_FLARE_CASING = 'bridges-flare-casing';
 export const BRIDGE_LAYER_HIT = 'bridges-hit';
 
 /** Alias cũ (axisLayers) — cùng lớp nét biên. */
@@ -18,10 +20,9 @@ export const BRIDGE_LAYER_LEFT = BRIDGE_LAYER_SIDES;
 export const BRIDGE_LAYER_RIGHT = BRIDGE_LAYER_SIDES;
 
 const BRIDGE_COLOR = '#ffffff';
+/** Viền tối dưới nét trắng — đọc được trên mặt cầu sáng. */
+const CASING_COLOR = '#0b1220';
 const MINZOOM = 14;
-const BODY_URL = 'data/bridges/bridges.geojson';
-const SIDES_URL = 'data/bridges/bridges-sides.geojson';
-const FLARE_URL = 'data/bridges/bridges-flare.geojson';
 
 const WIDTH_EXPR = [
   'interpolate',
@@ -32,14 +33,46 @@ const WIDTH_EXPR = [
   19, 7
 ];
 
-const DRAW_LAYER_IDS = [BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT];
+const CASING_WIDTH_EXPR = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  14, 5,
+  17, 8,
+  19, 11
+];
+
+const DRAW_LAYER_IDS = [
+  BRIDGE_LAYER_SIDES_CASING,
+  BRIDGE_LAYER_FLARE_CASING,
+  BRIDGE_LAYER_SIDES,
+  BRIDGE_LAYER_FLARE,
+  BRIDGE_LAYER_HIT
+];
 
 function emptyFc() {
   return { type: 'FeatureCollection', features: [] };
 }
 
+async function bridgeUrls() {
+  try {
+    const { withDataVersion } = await import('../dataManifest.js');
+    return {
+      body: withDataVersion('data/bridges/bridges.geojson'),
+      sides: withDataVersion('data/bridges/bridges-sides.geojson'),
+      flare: withDataVersion('data/bridges/bridges-flare.geojson')
+    };
+  } catch {
+    return {
+      body: 'data/bridges/bridges.geojson',
+      sides: 'data/bridges/bridges-sides.geojson',
+      flare: 'data/bridges/bridges-flare.geojson'
+    };
+  }
+}
+
 async function fetchFc(url) {
-  const res = await fetch(url, { cache: 'force-cache' });
+  const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   return res.json();
 }
@@ -94,47 +127,68 @@ export function initBridgeLayer(map, opts = {}) {
   };
 
   const mountLayers = () => {
+    const vis = visible ? 'visible' : 'none';
+    const lineLayout = {
+      visibility: vis,
+      'line-cap': 'butt',
+      'line-join': 'miter'
+    };
+    // Casing trước (dưới), nét trắng sau — tương phản trên mặt cầu sáng.
+    addLine(map, {
+      id: BRIDGE_LAYER_SIDES_CASING,
+      type: 'line',
+      source: BRIDGE_SIDES_SRC,
+      minzoom: MINZOOM,
+      layout: lineLayout,
+      paint: {
+        'line-color': CASING_COLOR,
+        'line-width': CASING_WIDTH_EXPR,
+        'line-opacity': 0.9
+      }
+    }, beforeId);
+    addLine(map, {
+      id: BRIDGE_LAYER_FLARE_CASING,
+      type: 'line',
+      source: BRIDGE_FLARE_SRC,
+      minzoom: MINZOOM,
+      layout: lineLayout,
+      paint: {
+        'line-color': CASING_COLOR,
+        'line-width': CASING_WIDTH_EXPR,
+        'line-opacity': 0.9
+      }
+    }, beforeId);
     addLine(map, {
       id: BRIDGE_LAYER_SIDES,
       type: 'line',
       source: BRIDGE_SIDES_SRC,
       minzoom: MINZOOM,
-      layout: {
-        visibility: visible ? 'visible' : 'none',
-        'line-cap': 'butt',
-        'line-join': 'miter'
-      },
+      layout: lineLayout,
       paint: {
         'line-color': BRIDGE_COLOR,
         'line-width': WIDTH_EXPR,
         'line-opacity': 0.98
       }
     }, beforeId);
-
     addLine(map, {
       id: BRIDGE_LAYER_FLARE,
       type: 'line',
       source: BRIDGE_FLARE_SRC,
       minzoom: MINZOOM,
-      layout: {
-        visibility: visible ? 'visible' : 'none',
-        'line-cap': 'butt',
-        'line-join': 'miter'
-      },
+      layout: lineLayout,
       paint: {
         'line-color': BRIDGE_COLOR,
         'line-width': WIDTH_EXPR,
         'line-opacity': 0.98
       }
     }, beforeId);
-
     addLine(map, {
       id: BRIDGE_LAYER_HIT,
       type: 'line',
       source: BRIDGE_SRC,
       minzoom: MINZOOM,
       layout: {
-        visibility: visible ? 'visible' : 'none',
+        visibility: vis,
         'line-cap': 'round',
         'line-join': 'round'
       },
@@ -167,10 +221,11 @@ export function initBridgeLayer(map, opts = {}) {
   };
 
   const ready = (async () => {
+    const urls = await bridgeUrls();
     const [body, sides, flare] = await Promise.all([
-      fetchFc(BODY_URL).catch(() => emptyFc()),
-      fetchFc(SIDES_URL).catch(() => emptyFc()),
-      fetchFc(FLARE_URL).catch(() => emptyFc())
+      fetchFc(urls.body).catch(() => emptyFc()),
+      fetchFc(urls.sides).catch(() => emptyFc()),
+      fetchFc(urls.flare).catch(() => emptyFc())
     ]);
     if (destroyed) return { ok: false, reason: 'destroyed' };
     ensureSource(map, BRIDGE_SRC, body);

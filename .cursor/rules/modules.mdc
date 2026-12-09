@@ -99,7 +99,7 @@ Hợp đồng nhập theo sáu trục (`entryRegistry` / `entryKernel`); gắn p
 
 ## MOD-18 Giao thông
 
-`services/roadsService.js`: `waysAround`, `mainRoadLines`, `readCustomRoads`. `wardRoads.js`, `customRoads.js` `initCustomRoads`, `roadNetworkLayer.js` `initRoadNetworkLayer`, `roadSections.js`, `qhcRoads.js`. `trafficWash.js` `setTrafficFlag` (catalog `sector === giao-thong`) và `noteTrafficLayer('chk_gt10')`. `api/gee.js` `action ===`: `getRoads`, `getWardRoads`, `getMainRoads`, `getRoadPart`, `getCustomRoads`, `saveCustomRoads`, `saveRoadNetwork`, `saveWardRoads`. `scripts/build-main-roads.js`. MapLibre ký hiệu cầu: `public/js/maplibre/bridgeLayer.js`, `scripts/bridges/build-bridges.mjs` + `flare-math.mjs` + `test-flare-geometry.mjs` → `public/data/bridges/*`, `docs/maplibre-bridge-symbol.md` (nối `wireBoot.js` / `axisLayers.js` / `axesUi.js`).
+`services/roadsService.js`: `waysAround`, `mainRoadLines`, `readCustomRoads`. `wardRoads.js`, `customRoads.js` `initCustomRoads`, `roadNetworkLayer.js` `initRoadNetworkLayer`, `roadSections.js`, `qhcRoads.js`. `trafficWash.js` `setTrafficFlag` (catalog `sector === giao-thong`) và `noteTrafficLayer('chk_gt10')`. `api/gee.js` `action ===`: `getRoads`, `getWardRoads`, `getMainRoads`, `getRoadPart`, `getCustomRoads`, `saveCustomRoads`, `saveRoadNetwork`, `saveWardRoads`. `scripts/build-main-roads.js`. MapLibre ký hiệu cầu: `public/js/maplibre/bridgeLayer.js`, `scripts/bridges/build-bridges.mjs` + `flare-math.mjs` + `test-flare-geometry.mjs` + `export-flare-diag.mjs` + `shot-flare-proof.mjs` + `shot-bridges-only.mjs` + `retake-end-crops.mjs` → `public/data/bridges/*`, `docs/maplibre-bridge-symbol.md` (nối `wireBoot.js` / `axisLayers.js` / `axesUi.js`).
 
 ## MOD-19 Rate-limit, CORS, cache API
 
