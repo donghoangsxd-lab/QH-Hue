@@ -252,9 +252,28 @@ export async function wireMapLibreModules(ctx) {
     console.warn('[maplibre-wire] infra CN mount', err);
   }
 
+  // Ký hiệu cầu (module riêng) — GeoJSON tĩnh public/data/bridges/.
+  let bridgesApi = null;
+  try {
+    const { initBridgeLayer } = await import('./bridgeLayer.js');
+    bridgesApi = initBridgeLayer(map, {
+      beforeId,
+      maplibregl: window.maplibregl,
+      visible: true,
+      exposeGlobal: true
+    });
+    wired.bridges = true;
+    try { await bridgesApi.ready; } catch (err) {
+      console.warn('[maplibre-wire] bridges ready', err);
+    }
+  } catch (err) {
+    console.warn('[maplibre-wire] bridges', err);
+  }
+
   const ensureLots = async () => lotsApi;
   const ensureInfra = async () => infraApi;
   const ensureTools = async () => toolsApi;
+  const ensureBridges = async () => bridgesApi;
 
   // buildings3d: deferUntilIdle + chỉ show khi z≥15 (không tranh tile màu đầu).
   const wireBuildings = async () => {
@@ -311,12 +330,14 @@ export async function wireMapLibreModules(ctx) {
       lotsApi,
       infraApi,
       toolsApi,
+      bridgesApi,
       ensureLots,
       ensureInfra,
-      ensureTools
+      ensureTools,
+      ensureBridges
     });
   }
 
   closeIntro();
-  return { ok: true, wired, printA3, ensureLots, ensureInfra, ensureTools };
+  return { ok: true, wired, printA3, ensureLots, ensureInfra, ensureTools, ensureBridges };
 }

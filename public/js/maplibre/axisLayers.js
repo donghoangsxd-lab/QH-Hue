@@ -14,6 +14,7 @@ import {
 } from './infra/icons.js';
 import { sectorOf } from '../investPinLook.js';
 import { classifyInvestGroup } from '../investClassify.js';
+import { BRIDGE_LAYER_LEFT, BRIDGE_LAYER_RIGHT, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT } from './bridgeLayer.js';
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
@@ -102,6 +103,25 @@ function paintInfo() {
 
 function infraApi() {
   return window.__maplibreInfra || null;
+}
+
+function bridgesApi() {
+  return window.__maplibreBridges || null;
+}
+
+function setBridgesVisible(on) {
+  const api = bridgesApi();
+  if (api?.setVisible) {
+    api.setVisible(!!on);
+    return;
+  }
+  const map = mapGl();
+  if (!map) return;
+  for (const id of [BRIDGE_LAYER_LEFT, BRIDGE_LAYER_RIGHT, BRIDGE_LAYER_FLARE, BRIDGE_LAYER_HIT]) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    }
+  }
 }
 
 function emptyFc() {
@@ -859,6 +879,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   setAdminVisible(false);
   setAllCn(false);
   setHtVisible(false);
+  setBridgesVisible(false);
   setLayerVis(LYR.arch, false);
   setLayerVis(LYR.investPts, false);
   {
@@ -885,6 +906,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
 
   if (axis === 'quyhoach') {
+    setBridgesVisible(true);
     if (level === 'qhc25') {
       // Raster pháp lý = DOM overlay; vẫn hiện ranh vàng tỉnh/huyện.
       const r = await ensureQhc25Raster(true);
@@ -962,15 +984,18 @@ export async function syncAxisLayers(axis, opts = {}) {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
     const cn = setAllCn(true);
+    setBridgesVisible(true);
     await waitIdle(2500);
     const counted = countAxisFeatures('hatang');
+    const bridgeN = countRendered([BRIDGE_LAYER_LEFT, BRIDGE_LAYER_RIGHT]);
     report.layers.push({
       id: 'cn_*',
       n: counted.n,
       ready: cn.layers,
-      ok: counted.n > 0
+      ok: counted.n > 0 || bridgeN > 0
     });
-    if (!(counted.n > 0)) {
+    report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0 });
+    if (!(counted.n > 0) && !(bridgeN > 0)) {
       report.gaps.push({
         layer: 'cn_giao_thong…',
         note: cn.ok
