@@ -1,0 +1,45 @@
+{
+  "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
+  "wantShell": "20261210h",
+  "at": "2026-12-09T07:19:26.497Z",
+  "shots": [
+    {
+      "engine": "maplibre",
+      "file": "maplibre-b-qhct.png",
+      "shell": "20261210h",
+      "shellHint": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev/js/app.js?v=20261210h",
+      "zoom": 9.04797459362683,
+      "cnt": {
+        "n": 63,
+        "expected": 63,
+        "hasLayer": true,
+        "ok": true
+      },
+      "paint": {
+        "id": "axis-qhct-catalog-ranh-line",
+        "color": [
+          "coalesce",
+          [
+            "get",
+            "color"
+          ],
+          "#d946ef"
+        ],
+        "width": 2,
+        "opacity": 1
+      },
+      "listN": 63,
+      "head": "QH chi tiết: 63 đồ án 1. QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi 2. QHCT 1:500 khu công nghiệp Quảng Vin"
+    },
+    {
+      "engine": "leaflet",
+      "file": "leaflet-b-qhct.png",
+      "shell": "20261210h",
+      "shellHint": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev/js/app.js?v=20261210h",
+      "cnt": null,
+      "paint": null,
+      "listN": 62,
+      "head": "1. QHCTXD (tỷ lệ 1/500) KCN Quảng Vinh 2. QHCTXD Điểm dân cư Đông Quảng Lợi 3. QHCTXD Khu vực Bến số 1 – cảng Chân Mây 4"
+    }
+  ]
+}

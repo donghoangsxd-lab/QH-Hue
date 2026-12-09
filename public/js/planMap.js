@@ -415,6 +415,13 @@ function initDividerDrag() {
   });
 }
 
+function isMapLibreEngine() {
+  return window.__qhMapEngine === 'maplibre'
+    || window.__QH_ENGINE__ === 'maplibre'
+    || document.documentElement.dataset.engine === 'maplibre'
+    || !!window.__maplibreProto?.map;
+}
+
 // compareOn phải bật SAU khi planMap đã khớp view, nếu không sự kiện move của invalidateSize sẽ kéo bản đồ kia đi
 function applyState(next) {
   compareOn = false;
@@ -424,7 +431,10 @@ function applyState(next) {
   const shown = split || viewMode === 'QH';
   const offset = split && splitKind === 'offset';
   const body = document.body.classList;
-  body.toggle('plan-on', shown);
+  // MapLibre: lớp QH nằm trên #map chính; #mapPlan chỉ khi chia đôi (planMapGl).
+  // Bật plan-on khi QH không-split → #mapPlan trống phủ kín → bản đồ đen (STEP 11).
+  const showPlanEl = isMapLibreEngine() ? split : shown;
+  body.toggle('plan-on', showPlanEl);
   body.toggle('compare-on', split);
   body.toggle('split-offset', offset);
   body.toggle('view-ht', !shown);

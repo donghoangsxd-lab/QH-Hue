@@ -36,7 +36,8 @@ export const MERGED_LAYER_DEFS = [
     key: 'ranh_do_an',
     level: 'ranh',
     sourceLayer: 'ranh',
-    minzoom: 9,
+    // 0: hiện ở khung tỉnh (fitCity ~z8–10); tippecanoe vẫn min 9 nhưng overzoom client OK.
+    minzoom: 0,
     maxzoom: 16,
     scaleBase: 50,
     promoteId: 'id',

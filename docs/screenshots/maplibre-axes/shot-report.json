@@ -1,0 +1,603 @@
+{
+  "base": "https://cursor-maplibre-axes-panels-188c-qh-hue.donghoangsxd.workers.dev",
+  "at": "2026-12-09T05:44:55.636Z",
+  "frame": {
+    "lat": 16.4637,
+    "lng": 107.5905,
+    "leafletZ": 11,
+    "maplibreZ": 10
+  },
+  "engines": {
+    "maplibre": {
+      "results": [
+        {
+          "engine": "maplibre",
+          "axis": "hanhchinh",
+          "file": "maplibre-a-hanh-chinh.png",
+          "active": "quyhoach",
+          "textLen": 2103,
+          "head": "Hiện trạng (2025)Đô thịDân sốkm²Loại I (1)1.Đô thị Huế1.452.6834.947,14Loại III (13)2.Đô thị Hương T",
+          "counted": {
+            "n": 52,
+            "layers": [
+              "overlay-admin-fill",
+              "overlay-admin-line",
+              "axis-urban-circle",
+              "axis-urban-label"
+            ]
+          },
+          "last": {
+            "axis": "quyhoach",
+            "level": "qhc25",
+            "layers": [
+              {
+                "id": "qhc25-bound",
+                "n": 52,
+                "ok": true
+              },
+              {
+                "id": "qhc25-raster",
+                "ok": false,
+                "nyi": true,
+                "note": "QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ"
+              }
+            ],
+            "gaps": [
+              {
+                "layer": "qhc25",
+                "note": "QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ",
+                "detail": "Catalog public/data/qhc-raster (13 bản 1/25.000) là bản scan đóng dấu. Hiển thị raster: PR riêng."
+              }
+            ],
+            "nyi": true,
+            "boundN": 52
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhc25"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "quyhoach",
+          "file": "maplibre-b-quy-hoach.png",
+          "active": "quyhoach",
+          "textLen": 2711,
+          "head": "QH phân khu 1/2.000: 78 đồ án 1. QHPK TT Văn hóa Tây Nam 2. QHCT (1/2000) Đàn Nam Giao 3. QHCT (1/20",
+          "counted": {
+            "n": 29501,
+            "layers": [
+              "plan-qhpk_2000-solid",
+              "plan-qhpk_2000-white",
+              "plan-qhpk_2000-line",
+              "plan-qhpk_2000-highlight"
+            ]
+          },
+          "last": {
+            "axis": "quyhoach",
+            "level": "qhc25",
+            "layers": [
+              {
+                "id": "qhc25-bound",
+                "n": 52,
+                "ok": true
+              },
+              {
+                "id": "qhc25-raster",
+                "ok": false,
+                "nyi": true,
+                "note": "QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ"
+              }
+            ],
+            "gaps": [
+              {
+                "layer": "qhc25",
+                "note": "QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ",
+                "detail": "Catalog public/data/qhc-raster (13 bản 1/25.000) là bản scan đóng dấu. Hiển thị raster: PR riêng."
+              }
+            ],
+            "nyi": true,
+            "boundN": 52
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "hatang",
+          "file": "maplibre-c-htkt.png",
+          "active": "hatang",
+          "textLen": 3324,
+          "head": "QHC đô thị Huế 2045 Có dữ liệu Hiện trạng khi lập đồ án Hiện trạng công trình đầu mối giao thông 24 ",
+          "counted": {
+            "n": 42145,
+            "layers": [
+              "infra-cn-cn_giao_thong-fill",
+              "infra-cn-cn_giao_thong-line",
+              "infra-cn-cn_giao_thong-circle",
+              "infra-cn-cn_cap_nuoc-fill",
+              "infra-cn-cn_cap_nuoc-line",
+              "infra-cn-cn_cap_nuoc-circle",
+              "infra-cn-cn_cap_dien-fill",
+              "infra-cn-cn_cap_dien-line",
+              "infra-cn-cn_cap_dien-circle",
+              "infra-cn-cn_san_nen_thoat_mua-fill",
+              "infra-cn-cn_san_nen_thoat_mua-line",
+              "infra-cn-cn_san_nen_thoat_mua-circle",
+              "infra-cn-cn_thoat_nuoc_thai-fill",
+              "infra-cn-cn_thoat_nuoc_thai-line",
+              "infra-cn-cn_thoat_nuoc_thai-circle",
+              "infra-cn-cn_chat_thai_ran_nghia_trang-fill",
+              "infra-cn-cn_chat_thai_ran_nghia_trang-circle",
+              "infra-cn-cn_thong_tin_lien_lac-fill",
+              "infra-cn-cn_thong_tin_lien_lac-line",
+              "infra-cn-cn_thong_tin_lien_lac-circle",
+              "infra-cn-cn_sdd-fill",
+              "infra-cn-cn_sdd-line",
+              "infra-cn-cn_sdd-circle",
+              "infra-roads-line"
+            ]
+          },
+          "last": {
+            "axis": "hatang",
+            "level": "qhpk",
+            "layers": [
+              {
+                "id": "cn_*",
+                "n": 16751,
+                "ready": [
+                  "cn_giao_thong",
+                  "cn_cap_nuoc",
+                  "cn_cap_dien",
+                  "cn_san_nen_thoat_mua",
+                  "cn_thoat_nuoc_thai",
+                  "cn_chat_thai_ran_nghia_trang",
+                  "cn_thong_tin_lien_lac",
+                  "cn_sdd",
+                  "roads"
+                ],
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "xahoi",
+          "file": "maplibre-d-htxh.png",
+          "active": "xahoi",
+          "textLen": 239752,
+          "head": "Đang hiện 9/13 nhóm điểm Tất cả Công viên, điểm xanh · 2732 công trình · - 1. Công viên chưa xác địn",
+          "counted": {
+            "n": 4150,
+            "layers": [
+              "infra-ht-circle",
+              "infra-ht-pending"
+            ]
+          },
+          "last": {
+            "axis": "xahoi",
+            "level": "qhpk",
+            "layers": [
+              {
+                "id": "infra-ht-circle",
+                "n": 4150,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "kientruc",
+          "file": "maplibre-e-kien-truc.png",
+          "active": "kientruc",
+          "textLen": 880,
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND) A. Cơ quan nhà nước đang quản lý 11 ",
+          "counted": {
+            "n": 79,
+            "layers": [
+              "axis-arch-circle",
+              "overlay-admin-line"
+            ]
+          },
+          "last": {
+            "axis": "kientruc",
+            "level": "qhpk",
+            "layers": [
+              {
+                "id": "kientruc-bound",
+                "n": 73,
+                "ok": true
+              },
+              {
+                "id": "axis-arch-circle",
+                "n": 27,
+                "total": 27,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "dautu",
+          "file": "maplibre-f-dau-tu.png",
+          "active": "dautu",
+          "textLen": 22087,
+          "head": "SÂN GÔN 11 Tên dự án DT Quy mô 1 A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thàn",
+          "counted": {
+            "n": 331,
+            "layers": [
+              "infra-invest-fill",
+              "infra-invest-line",
+              "axis-invest-circle"
+            ]
+          },
+          "last": {
+            "axis": "dautu",
+            "level": "qhpk",
+            "layers": [
+              {
+                "id": "infra-invest-fill",
+                "n": 662,
+                "ok": true
+              }
+            ],
+            "gaps": []
+          },
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ],
+          "level": "qhpk"
+        },
+        {
+          "engine": "maplibre",
+          "axis": "hatang-toggle",
+          "beforeFeats": 42145,
+          "afterFeats": 0,
+          "cnReady": [
+            "cn_giao_thong",
+            "cn_cap_nuoc",
+            "cn_cap_dien",
+            "cn_san_nen_thoat_mua",
+            "cn_thoat_nuoc_thai",
+            "cn_chat_thai_ran_nghia_trang",
+            "cn_thong_tin_lien_lac",
+            "cn_sdd",
+            "roads"
+          ]
+        },
+        {
+          "engine": "maplibre",
+          "axis": "b-levels",
+          "qhc25": {
+            "active": "quyhoach",
+            "textLen": 313,
+            "head": "QHC đô thị Huế 2045 (toàn đô thị) Bản đồ raster QHC 1/25.000: bản vẽ pháp lý — xem trên Leaflet (?en",
+            "counted": {
+              "n": 52,
+              "layers": [
+                "overlay-admin-line"
+              ],
+              "nyi": true,
+              "note": "QHC 1/25.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ"
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": false
+                }
+              ],
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhc25"
+          },
+          "qhpk": {
+            "active": "quyhoach",
+            "textLen": 2711,
+            "head": "QH phân khu 1/2.000: 78 đồ án 1. QHPK TT Văn hóa Tây Nam 2. QHCT (1/2000) Đàn Nam Giao 3. QHCT (1/20",
+            "counted": {
+              "n": 29501,
+              "layers": [
+                "plan-qhpk_2000-solid",
+                "plan-qhpk_2000-white",
+                "plan-qhpk_2000-line",
+                "plan-qhpk_2000-highlight"
+              ]
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": false
+                }
+              ],
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhpk"
+          },
+          "qhc10": {
+            "active": "quyhoach",
+            "textLen": 514,
+            "head": "QHC 1/10.000: 19 đồ án 1. QHC Chân Mây - Lăng Cô 2. QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+            "counted": {
+              "n": 0,
+              "layers": [
+                "plan-qhc_10000-solid",
+                "plan-qhc_10000-white",
+                "plan-qhc_10000-line",
+                "plan-qhc_10000-highlight"
+              ],
+              "nyi": true,
+              "note": "QHC 1/10.000 raster: bản vẽ pháp lý — xem trên Leaflet (?engine=leaflet) trong khi chờ"
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": false
+                }
+              ],
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhc10"
+          },
+          "qhct": {
+            "active": "quyhoach",
+            "textLen": 3480,
+            "head": "QH chi tiết: 63 đồ án 1. QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi 2. QHCT 1:500 khu c",
+            "counted": {
+              "n": 200,
+              "layers": [
+                "plan-ranh_do_an-ranh-fill",
+                "plan-ranh_do_an-ranh",
+                "plan-qhct_500-solid",
+                "plan-qhct_500-white",
+                "plan-qhct_500-line",
+                "plan-qhct_500-highlight",
+                "overlay-admin-line"
+              ]
+            },
+            "last": {
+              "axis": "quyhoach",
+              "level": "qhpk",
+              "layers": [
+                {
+                  "id": "qhpk_2000",
+                  "n": 0,
+                  "ok": false
+                }
+              ],
+              "gaps": [
+                {
+                  "layer": "qhpk_2000",
+                  "note": "0 feature trong viewport"
+                }
+              ]
+            },
+            "cnReady": [
+              "cn_giao_thong",
+              "cn_cap_nuoc",
+              "cn_cap_dien",
+              "cn_san_nen_thoat_mua",
+              "cn_thoat_nuoc_thai",
+              "cn_chat_thai_ran_nghia_trang",
+              "cn_thong_tin_lien_lac",
+              "cn_sdd",
+              "roads"
+            ],
+            "level": "qhct"
+          }
+        }
+      ],
+      "paintMs": 1417,
+      "frame": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 11,
+        "maplibreZ": 10
+      }
+    },
+    "leaflet": {
+      "results": [
+        {
+          "engine": "leaflet",
+          "axis": "hanhchinh",
+          "file": "leaflet-a-hanh-chinh.png",
+          "active": "hanhchinh",
+          "head": "HIỆN TRẠNG (2025)\nĐô thị\nDân số\nkm²\nLOẠI I (1)\n1.\nĐô thị Huế\n1.452.683\n4.947,14\n"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "quyhoach",
+          "file": "leaflet-b-quy-hoach.png",
+          "active": "quyhoach",
+          "head": "1. QHPK phường An Tây\n· 2 phường, xã\n2. QHPKXD Trung tâm Bảo tồn tài nguyên thiê"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "hatang",
+          "file": "leaflet-c-htkt.png",
+          "active": "hatang",
+          "head": "QHC đô thị Huế 2045\nCó dữ liệu\nHiện trạng khi lập đồ án\nHiện trạng công trình đầ"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "xahoi",
+          "file": "leaflet-d-htxh.png",
+          "active": "xahoi",
+          "head": "Đang hiện 0/13 nhóm điểm\nTất cả\n\nCông viên, điểm xanh · 2732 công trình · -\n\n1. "
+        },
+        {
+          "engine": "leaflet",
+          "axis": "kientruc",
+          "file": "leaflet-e-kien-truc.png",
+          "active": "kientruc",
+          "head": "Danh mục công trình kiến trúc Pháp (Quyết định số 1152/QĐ-UBND)\nA. Cơ quan nhà n"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "dautu",
+          "file": "leaflet-f-dau-tu.png",
+          "active": "dautu",
+          "head": "SÂN GÔN\n11\n\tTên dự án\tDT\tQuy mô\t\n1\t\nA51. Khu du lịch nghỉ dưỡng và sân gôn La Vâ"
+        },
+        {
+          "engine": "leaflet",
+          "axis": "b-levels",
+          "qhc25": {
+            "active": "quyhoach",
+            "head": "QHC đô thị Huế 2045 (toàn đô thị)\na. Các bản đồ hiện trạng\nb. Các bản đồ quy hoạch\nSơ đồ phát triển không gian TP\nGiao t",
+            "textLen": 219
+          },
+          "qhpk": {
+            "active": "quyhoach",
+            "head": "1. QHPK phường An Tây\n· 2 phường, xã\n2. QHPKXD Trung tâm Bảo tồn tài nguyên thiên nhiên Việt Nam\n3. QHPKXD Các điểm du l",
+            "textLen": 3779
+          },
+          "qhc10": {
+            "active": "quyhoach",
+            "head": "QHC đô thị TTHuế 2045 (Trung tâm)\n1. Điều chỉnh QHCXD Khu kinh tế Chân Mây - Lăng Cô\n2. QHCXD xã Hương Xuân đến năm 2030",
+            "textLen": 756
+          },
+          "qhct": {
+            "active": "quyhoach",
+            "head": "1. QHCTXD (tỷ lệ 1/500) KCN Quảng Vinh\n2. QHCTXD Điểm dân cư Đông Quảng Lợi\n3. QHCTXD Khu vực Bến số 1 – cảng Chân Mây\n4",
+            "textLen": 2928
+          }
+        }
+      ],
+      "paintMs": null,
+      "frame": {
+        "lat": 16.4637,
+        "lng": 107.5905,
+        "leafletZ": 11,
+        "maplibreZ": 10
+      }
+    }
+  }
+}

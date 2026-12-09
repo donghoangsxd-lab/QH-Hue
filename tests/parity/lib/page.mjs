@@ -185,23 +185,24 @@ export async function setView(page, { lat, lng, z }) {
 }
 
 export async function openAxis(page, axis = 'quyhoach') {
-  await page.evaluate((want) => {
-    if (document.body.classList.contains('right-collapsed')) {
-      document.querySelector(`#axisDock [data-axis-dock="${want}"]`)?.click();
-    }
-  }, axis);
+  // Click thật: droplist mag (desktop — #axisDock thường ẩn); không gọi showAxis nội bộ.
   await page.waitForFunction(
     () => !document.body.classList.contains('right-collapsed'),
     null,
     { timeout: 10000 }
   ).catch(() => {});
-  const onAxis = await page.evaluate(
-    (want) => document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
-    axis
-  );
-  if (!onAxis) {
-    await page.locator('#layerMagTrack .is-current').click({ force: true }).catch(() => {});
-    await page.locator(`#layerMagMenu:not([hidden]) [data-mag-go="${axis}"]`).click().catch(() => {});
+  for (let i = 0; i < 3; i++) {
+    const onAxis = await page.evaluate(
+      (want) => document.getElementById('layerMain')?.dataset?.active === want
+        || document.querySelector('#layerMagTrack .is-current')?.dataset.mainTab === want,
+      axis
+    );
+    if (onAxis) return;
+    await page.locator('#layerMagTrack .is-current, #layerTitleBtn, #layerMagBtn').first()
+      .click({ force: true }).catch(() => {});
+    await page.waitForTimeout(120);
+    await page.locator(`#layerMagMenu [data-mag-go="${axis}"]`).first().click({ force: true }).catch(() => {});
+    await page.waitForTimeout(220);
   }
 }
 
