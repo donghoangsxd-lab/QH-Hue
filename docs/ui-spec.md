@@ -1,6 +1,12 @@
 # Đặc tả giao diện lõi
 
-Hợp đồng đã thống nhất. Sửa layout, panel, chú giải, lớp nền hoặc danh sách trục thì giữ đúng file này. Kiểm tra: `scripts/test-core-ui.mjs`.
+Hợp đồng đã thống nhất. Sửa layout, panel, chú giải, lớp nền hoặc danh sách trục thì giữ đúng file này. Kiểm tra: `scripts/test-core-ui.mjs`. Engine bản đồ: `scripts/test-engine-flag.mjs`.
+
+## Engine bản đồ
+
+- **Mặc định MapLibre** (bước 13 lộ trình `docs/maplibre-migration.md`). `?engine=maplibre` vẫn chạy; `?engine=leaflet` ép Leaflet. Tham số URL luôn thắng `localStorage` (`qhhue_map_engine`) nếu có.
+- Không có WebGL, tạo context lỗi, hoặc mất WebGL lúc khởi động → tự về Leaflet, không để màn hình đen. Kiểm thử: `engine-flag`, `webgl-fallback`.
+- Thanh/dev overlay «MapLibre wiring · … · In A3 PNG · Soak…» (`#maplibreProtoBar`) chỉ hiện khi `?debug=1`.
 
 ## Bố cục (desktop)
 

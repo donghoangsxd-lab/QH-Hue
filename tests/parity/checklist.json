@@ -183,7 +183,7 @@
     },
     {
       "id": "engine-flag",
-      "title": "?engine=maplibre đến hết bước 12; từ 13 mặc định MapLibre",
+      "title": "Mặc định MapLibre; ?engine=leaflet ép Leaflet (bước 13)",
       "step": "12-13",
       "kind": "smoke-ui"
     },

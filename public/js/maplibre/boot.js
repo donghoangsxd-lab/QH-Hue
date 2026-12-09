@@ -1,4 +1,4 @@
-// Bootstrap MapLibre STEP 5 sau ?engine=maplibre. Leaflet production giữ nguyên khi không có param.
+// Bootstrap MapLibre (bước 13 mặc định). ?engine=leaflet hoặc mất WebGL → Leaflet qua app.js.
 
 import { hasWebGL, showEngineNotice } from './webgl.js';
 import { loadMapLibreLibs, MAPLIBRE_VERSION, PMTILES_VERSION } from './loadLibs.js';
@@ -20,6 +20,7 @@ import { initPlanLabelsB } from './planLabelsB.js';
 import { bootAxesUi } from './axesUi.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { initQhcRasterLayer } from '../qhcRasterLayer.js';
+import { maplibreDebugEnabled } from '../mapEngineFlag.js';
 import {
   PROTO_CENTER,
   PROTO_ZOOM_SOLID,
@@ -112,7 +113,7 @@ function mountToolbar(map, maplibregl, Protocol, modeLabel) {
  */
 export async function tryBootMapLibre() {
   if (!hasWebGL()) {
-    showEngineNotice('Máy không hỗ trợ WebGL — dùng Leaflet (bỏ qua ?engine=maplibre).');
+    showEngineNotice('Máy không hỗ trợ WebGL — dùng Leaflet.');
     return { ok: false, reason: 'no-webgl' };
   }
 
@@ -177,10 +178,37 @@ export async function tryBootMapLibre() {
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
 
-  await new Promise((resolve, reject) => {
-    map.once('load', resolve);
-    map.once('error', (e) => reject(e?.error || e));
-  });
+  let contextLost = false;
+  const onContextLost = (e) => {
+    contextLost = true;
+    try { e?.preventDefault?.(); } catch { /* */ }
+  };
+  try {
+    map.getCanvas()?.addEventListener('webglcontextlost', onContextLost, { once: true });
+  } catch { /* canvas chưa sẵn */ }
+
+  try {
+    await new Promise((resolve, reject) => {
+      map.once('load', resolve);
+      map.once('error', (e) => reject(e?.error || e));
+    });
+  } catch (err) {
+    try { map.remove(); } catch { /* */ }
+    container.innerHTML = '';
+    container.classList.remove('maplibre-proto', 'maplibre-core');
+    delete document.documentElement.dataset.engine;
+    showEngineNotice('MapLibre lỗi khởi tạo — fallback Leaflet.');
+    return { ok: false, reason: 'boot-error', error: err };
+  }
+
+  if (contextLost) {
+    try { map.remove(); } catch { /* */ }
+    container.innerHTML = '';
+    container.classList.remove('maplibre-proto', 'maplibre-core');
+    delete document.documentElement.dataset.engine;
+    showEngineNotice('Mất WebGL lúc khởi động — dùng Leaflet.');
+    return { ok: false, reason: 'webgl-context-lost' };
+  }
 
   map.resize();
   if (mapArea && typeof ResizeObserver !== 'undefined') {
@@ -250,12 +278,15 @@ export async function tryBootMapLibre() {
   });
   initMapLibreShell({ map, paintInfo, plans });
 
-  mountToolbar(map, maplibregl, Protocol, resolved.mode);
   const gaps = [...PROTO_GAPS, ...resolved.gaps];
   const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
-  showEngineNotice(
-    `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
-  );
+  // Thanh/dev overlay chỉ khi ?debug=1 — production không hiện «MapLibre wiring…».
+  if (maplibreDebugEnabled()) {
+    mountToolbar(map, maplibregl, Protocol, resolved.mode);
+    showEngineNotice(
+      `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
+    );
+  }
 
   protoState = {
     map,

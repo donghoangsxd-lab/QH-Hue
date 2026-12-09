@@ -1,6 +1,6 @@
 # Di chuyển Leaflet → MapLibre GL JS (STEP 0 — inventory & thiết kế)
 
-Tài liệu chỉ mô tả thiết kế. **Không đổi mã ứng dụng ở bước này.** Leaflet giữ production đến hết bước 12; bước 13 mới đổi mặc định sang MapLibre (`?engine=leaflet` để quay lại). MapLibre GL JS + PMTiles tĩnh dựng sau `?engine=maplibre`. Ngày inventory: 2026-12-08 (worktree từ `origin/main`).
+Inventory + lộ trình MapLibre. Leaflet production đến hết bước 12; **bước 13** đổi mặc định sang MapLibre (`?engine=leaflet` để quay lại; không WebGL → Leaflet). Ngày inventory: 2026-12-08.
 
 Đo đếm tại thời điểm STEP 0 (không đọc nội dung GeoJSON/PMTiles):
 
@@ -155,7 +155,7 @@ Mỗi mục phải có tên ổn định để CI hoặc checklist PR đánh d�
 | `print-a3-a0` | A3 một frame; ghép chỉ A1/A0; PDF; `remove()`; trần WebGL | 10 | `printLayout` smoke |
 | `fill-extrusion-3d` | 3D fill-extrusion; deck chỉ overlay bóng/.glb | 8 | smoke 3D |
 | `data-manifest` | Hash LF + `?v=`; CDN; WARN &gt;450 MB | 3 | `test-data-manifest.mjs` |
-| `engine-flag` | `?engine=maplibre` đến hết bước 12; từ bước 13 mặc định MapLibre + `?engine=leaflet` | 12–13 | smoke |
+| `engine-flag` | Đến hết bước 12: `?engine=maplibre`; từ bước 13: mặc định MapLibre + `?engine=leaflet` | 12–13 | `scripts/test-engine-flag.mjs` + parity |
 | `ci-dual-engine` | CI so tính năng hai engine; thử máy cấu hình thấp | 12 | GATE owner |
 
 ---
@@ -308,7 +308,7 @@ Mọi ghi GCS của artifact precompute = cổng duyệt owner.
 | Bước | Mục tiêu | Output | Acceptance | Cổng duyệt |
 |------|----------|--------|------------|------------|
 | **12** | Chạy song song hai engine; CI so tính năng; thử máy cấu hình thấp | Báo cáo parity | Checklist mục 3 xanh trên cả hai đường | **GATE: owner xác nhận đủ tính năng** |
-| **13** | MapLibre mặc định; giữ `?engine=leaflet`; tự về Leaflet khi không có WebGL | Đổi cờ mặc định + ui-spec | `engine-flag`, `webgl-fallback` | — |
+| **13** | MapLibre mặc định; giữ `?engine=leaflet`; tự về Leaflet khi không có WebGL (hoặc mất context lúc boot); ẩn thanh wiring trừ `?debug=1` | `mapEngineFlag.js` + `app.js` / `maplibre/boot.js` + ui-spec | `engine-flag`, `webgl-fallback` (`scripts/test-engine-flag.mjs`) | Chờ GATE bước 12 |
 | **14** | Dọn dẹp: gỡ Leaflet, code vẽ thủ công, PMTiles rời, lời gọi GEE/Overpass/OSRM lúc chạy; cập nhật `modules.mdc`, `AGENTS.md`, `ui-spec` | Diff gỡ phụ thuộc | Bundle giảm; CI xanh chỉ MapLibre (+ fallback) | — |
 
 ### Song song & cổng
