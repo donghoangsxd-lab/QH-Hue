@@ -2346,7 +2346,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261210u';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;
+      var purge = '20261210aa';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;
           var src = document.querySelector('script[src*="app.js"]');
           var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
           if (!cur || cur[1] === data.v || document.getElementById('qhShellOffer')) return;
