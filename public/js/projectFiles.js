@@ -920,8 +920,16 @@ export function removeCachedLot(tenQH, { kind, id, phase }, saved) {
  * Các lớp chính của 1 đồ án theo PROJECT_LAYERS (tải file đồ án nếu chưa có):
  * [{ ...định nghĩa lớp, present, lands, infra, area, count, source }]
  */
-export async function projectLayersOf(tenQH) {
-  const entry = state.projectCatalog.find(p => p && p.tenQH === tenQH && !p.sheetOnly);
+export async function projectLayersOf(tenQH, hint = null) {
+  const want = String(tenQH || '').trim();
+  const slug = String(hint?.slug || '').trim();
+  const entry = state.projectCatalog.find((p) => {
+    if (!p || p.sheetOnly) return false;
+    if (want && p.tenQH === want) return true;
+    if (slug && String(p.slug || '') === slug) return true;
+    if (want && String(p.slug || '') === want) return true;
+    return false;
+  });
   if (!entry) return [];
   const row = await loadEntry(entry);
   const list = PROJECT_LAYERS.map(def => {

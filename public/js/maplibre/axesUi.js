@@ -37,6 +37,7 @@ import {
   ensureQhc25Raster,
   ensureQhc10RasterNyi,
   ensureQh756Sdd,
+  syncQh756Outlines,
   syncWardLabelVisibility,
   applyBaseBoundVisibility
 } from './axisLayers.js';
@@ -46,11 +47,6 @@ import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
-import { qhctPhanLoBySlug } from '../qhctPhanLoCore.js';
-import { setQhctPhanLoSlugs } from '../qhctPhanLoLayer.js';
-
-/** Slug đồ án QHCT đang bật «Bản đồ phân lô» trên list MapLibre. */
-const mlPhanLoSlugs = new Set();
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -684,9 +680,12 @@ function paintMergedSchemeList(level) {
   if (!catLevel) return;
   const schemes = schemesForLevel(catLevel);
   if (!schemes.length) return;
-  // Đã có hàng đồ án nhập (data-project) — giữ projectLayer; còn không thì backfill ML.
+  // Đã có hàng đồ án (data-project) — giữ projectLayer (có expand lớp, gồm Bản đồ phân lô).
+  // Không chèn «Bản đồ phân lô» dưới tên đồ án trong list phẳng ML.
   const imported = box.querySelectorAll('[data-project]');
-  if (imported.length > 0 && !box.querySelector('[data-ml-scheme]')) return;
+  if (imported.length > 0) return;
+  // QHCT: không backfill list phẳng ML — cần nút expand + danh sách lớp (QH SĐĐ / phân lô…).
+  if (catLevel === 'qhct') return;
 
   const info = paintInfo();
   info?.setSchemesVisible?.(schemes.map((s) => s.slug), true);
@@ -711,23 +710,11 @@ function paintMergedSchemeList(level) {
     : '';
   const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
-    const hasPhanLo = catLevel === 'qhct' && !!qhctPhanLoBySlug(s.slug);
-    const phanLoOn = hasPhanLo && mlPhanLoSlugs.has(s.slug);
-    const phanLoRow = hasPhanLo
-      ? `<div class="project-layer${phanLoOn ? '' : ' is-off'}" data-ml-phanlo-row="${s.slug}">
-          <label class="project-layer-name" title="Cơ cấu phân lô — viền từ mức 16, mã lô từ mức 17">
-            <input type="checkbox" data-phanlo-layer data-phanlo-slug="${s.slug}"${phanLoOn ? ' checked' : ''}>
-            <i class="project-layer-dot phanlo" style="--dot:#94a3b8"></i>
-            <span>Bản đồ phân lô</span><small>PMTiles</small>
-          </label>
-        </div>`
-      : '';
     return `<div class="project-row-wrap" data-ml-wrap="${s.slug}">
       <label class="project-row" data-ml-row="${s.slug}">
         <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
         <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
       </label>
-      ${phanLoRow}
     </div>`;
   }).join('');
   box.innerHTML = `<div class="project-list" id="maplibreSchemeList">
@@ -739,15 +726,6 @@ function paintMergedSchemeList(level) {
   if (!box.dataset.mlSchemeWire) {
     box.dataset.mlSchemeWire = '1';
     box.addEventListener('change', (e) => {
-      const phanlo = e.target?.closest?.('[data-phanlo-layer]');
-      if (phanlo) {
-        const slug = phanlo.getAttribute('data-phanlo-slug');
-        if (phanlo.checked) mlPhanLoSlugs.add(slug);
-        else mlPhanLoSlugs.delete(slug);
-        setQhctPhanLoSlugs([...mlPhanLoSlugs]);
-        phanlo.closest('.project-layer')?.classList.toggle('is-off', !phanlo.checked);
-        return;
-      }
       const chk = e.target?.closest?.('[data-ml-scheme]');
       if (!chk) return;
       const slug = chk.getAttribute('data-ml-scheme');
@@ -952,6 +930,8 @@ export async function bootAxesUi(bootCtx) {
     countQhc10RanhProjects,
     ensureQhctCatalogRanh,
     ensureQhc10CatalogRanh,
+    ensureQh756Sdd,
+    syncQh756Outlines,
     paintMergedSchemeList,
     paintUrbanSplitPair,
     paintUrbanOnMap,

@@ -1,6 +1,7 @@
 /**
- * Chụp docs/screenshots/qhct-phanlo/: Lớp nền không còn ô; panel đồ án có/không có
- * «Bản đồ phân lô»; bật z17 thấy lô+mã. Cùng fitBounds bbox+padding MapLibre & Leaflet.
+ * Chụp docs/screenshots/qhct-phanlo/: Lớp nền không còn ô; panel đồ án đã expand
+ * danh sách lớp (Bản đồ phân lô ngay dưới QH sử dụng đất); bật z17 thấy lô+mã.
+ * Cùng fitBounds bbox+padding MapLibre & Leaflet.
  *   node scripts/shot-qhct-phanlo-project.mjs
  */
 import http from 'node:http';
@@ -40,9 +41,25 @@ const TYPES = {
 function startServer() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
+    // Catalog đồ án: proxy production để appendMissing + API đủ danh sách QHCT (có expand lớp).
+    if (url.pathname.startsWith('/api/') && /getProjectIndex|getProjectLots/i.test(url.search || '')) {
+      const dest = `https://qh-hue.donghoangsxd.workers.dev${url.pathname}${url.search}`;
+      fetch(dest).then(async (up) => {
+        const buf = Buffer.from(await up.arrayBuffer());
+        res.writeHead(up.status, {
+          'content-type': up.headers.get('content-type') || 'application/json',
+          'content-length': String(buf.length)
+        });
+        res.end(buf);
+      }).catch(() => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ projects: [], schemes: [], parcels: [] }));
+      });
+      return;
+    }
     if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gcs/')) {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ projects: [], schemes: [] }));
+      res.end(JSON.stringify({ projects: [], schemes: [], parcels: [] }));
       return;
     }
     let rel = decodeURIComponent(url.pathname);
@@ -115,31 +132,44 @@ async function closeIntro(page) {
 }
 
 async function openQhct(page, engine) {
-  await page.evaluate(async (engineName) => {
+  await page.evaluate(() => {
     document.body.classList.remove('right-collapsed');
     try { window.__maplibreShowAxis?.('quyhoach'); } catch { /* */ }
     try { window.showAxis?.('quyhoach'); } catch { /* */ }
     document.querySelector('#axisDock [data-axis-dock="quyhoach"]')?.click();
     const main = document.getElementById('layerMain');
     if (main) main.dataset.active = 'quyhoach';
-    const sel = document.getElementById('qhLevelSelect');
-    if (sel) {
-      sel.value = 'qhct';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    try { window.setLevel?.('qhct'); } catch { /* */ }
-    if (engineName === 'maplibre') {
-      try { window.__maplibreAxes?.applyLevelToGl?.('qhct'); } catch { /* */ }
-      try { window.__maplibreAxes?.paintMergedSchemeList?.('qhct'); } catch { /* */ }
-    }
-  }, engine);
-  await page.waitForTimeout(engine === 'maplibre' ? 3500 : 1200);
-  if (engine === 'maplibre') {
-    await page.evaluate(() => {
-      try { window.__maplibreAxes?.paintMergedSchemeList?.('qhct'); } catch { /* */ }
-    });
-    await page.waitForTimeout(800);
+  });
+  // Đổi cấp sang QHCT — lặp đến khi droplist + danh sách đồ án khớp.
+  const deadline = Date.now() + (engine === 'maplibre' ? 35000 : 15000);
+  while (Date.now() < deadline) {
+    try {
+      await page.selectOption('#qhLevelSelect', 'qhct', { timeout: 2000 });
+    } catch { /* */ }
+    const ok = await page.evaluate((engineName) => {
+      const sel = document.getElementById('qhLevelSelect');
+      if (sel) {
+        sel.value = 'qhct';
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const chk = document.getElementById('chk_qhct');
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        chk.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (engineName === 'maplibre') {
+        try { window.__maplibreAxes?.applyLevelToGl?.('qhct'); } catch { /* */ }
+      }
+      const n = document.querySelectorAll('#projectList [data-project]').length;
+      const hasPhong = !!document.querySelector('#projectList [data-scheme-slug="qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4"]');
+      const anyQhct = [...document.querySelectorAll('#projectList .project-row')].some((el) => /QHCT|1\/500/i.test(el.textContent || ''));
+      return { level: sel?.value || null, bodyLevel: document.body.dataset.level || null, n, hasPhong, anyQhct };
+    }, engine);
+    if ((ok.level === 'qhct' || ok.bodyLevel === 'qhct') && (ok.n >= 10 || ok.hasPhong || ok.anyQhct)) break;
+    await page.waitForTimeout(700);
   }
+  await page.waitForTimeout(1000);
 }
 
 async function fitProject(page, engine, bbox) {
@@ -168,20 +198,71 @@ async function fitProject(page, engine, bbox) {
   }
 }
 
-async function expandProjectByName(page, name) {
-  return page.evaluate((ten) => {
-    const needle = ten.replace(/^QHCT\s+/i, '');
-    const rows = [...document.querySelectorAll('#projectList .project-row')];
-    const hit = rows.find((el) => {
-      const t = el.textContent || '';
-      return t.includes(ten) || t.includes(needle);
-    });
-    if (!hit) return { ok: false, reason: 'row-missing', count: rows.length };
+async function expandProjectBySlugOrName(page, { slug, name }) {
+  return page.evaluate(({ slug: s, ten }) => {
+    const needle = String(ten || '').replace(/^QHCT\s+/i, '');
+    let hit = null;
+    if (s) {
+      const chk = document.querySelector(`#projectList [data-scheme-slug="${s}"]`);
+      hit = chk?.closest?.('.project-row') || null;
+    }
+    if (!hit) {
+      const rows = [...document.querySelectorAll('#projectList .project-row')];
+      hit = rows.find((el) => {
+        const t = el.textContent || '';
+        return t.includes(ten) || (needle && t.includes(needle));
+      }) || null;
+    }
+    if (!hit) {
+      return {
+        ok: false,
+        reason: 'row-missing',
+        count: document.querySelectorAll('#projectList .project-row').length,
+        projects: document.querySelectorAll('#projectList [data-project]').length
+      };
+    }
+    hit.scrollIntoView?.({ block: 'center' });
     const expand = hit.querySelector('[data-expand]');
     if (expand && expand.getAttribute('aria-expanded') !== 'true') expand.click();
-    else if (expand) expand.click();
     return { ok: !!expand, text: (hit.textContent || '').slice(0, 120), idx: expand?.dataset?.expand || null };
-  }, name);
+  }, { slug, ten: name });
+}
+
+async function openQuyHoachLayerGroup(page) {
+  await page.evaluate(() => {
+    document.querySelectorAll('#projectList .project-map-group.is-collapsed [data-map-group-toggle]').forEach((btn) => {
+      const t = btn.textContent || '';
+      if (/quy hoạch|Quy hoạch/i.test(t)) btn.click();
+    });
+  });
+  await page.waitForTimeout(400);
+}
+
+/** Kiểm tra «Bản đồ phân lô» trong panel lớp của đồ án (slug), ngay dưới QH sử dụng đất. */
+async function phanLoPlacement(page, slug) {
+  return page.evaluate((s) => {
+    const chk = s ? document.querySelector(`#projectList [data-scheme-slug="${s}"]`) : null;
+    const row = chk?.closest?.('.project-row');
+    // layersHtml là sibling ngay sau .project-row
+    let scope = row?.nextElementSibling;
+    if (!scope || !scope.classList?.contains('project-layers')) {
+      scope = document.querySelector('#projectList .project-layers');
+    }
+    const layers = [...(scope?.querySelectorAll?.('.project-layer') || [])];
+    const labels = layers.map((el) => (el.querySelector('.project-layer-name span')?.textContent || '').trim());
+    const phanloIdx = labels.findIndex((t) => /Bản đồ phân lô/i.test(t));
+    const sddIdx = labels.findIndex((t) => t === 'Quy hoạch sử dụng đất' || /^Quy hoạch sử dụng đất$/i.test(t));
+    const flatUnderName = !!document.querySelector('[data-ml-phanlo-row]');
+    return {
+      labels: labels.slice(0, 12),
+      phanloIdx,
+      sddIdx,
+      immediatelyAfterSdd: phanloIdx >= 0 && sddIdx >= 0 && phanloIdx === sddIdx + 1,
+      flatUnderName,
+      inExpanded: !!scope?.querySelector?.('[data-phanlo-layer]'),
+      hasRow: phanloIdx >= 0
+    };
+  }, slug || null);
 }
 
 async function enablePhanLo(page) {
@@ -273,45 +354,50 @@ async function runEngine(browser, base, engine) {
   const baseOk = !/QH phân lô|chk_qh_phanlo/.test(baseText);
   const baseShot = await saveShot(page, `${engine}-lop-nen-no-phanlo`);
 
-  // 2) Đồ án có phân lô — hiện mục
+  // 2) Đồ án có phân lô — expand danh sách lớp (không hàng dưới tên trong list 63)
   await page.evaluate(() => document.getElementById('btnDockLegend')?.click());
   await fitProject(page, engine, WITH.bbox);
-  if (engine === 'maplibre') {
-    await page.evaluate((slug) => {
-      try { window.__maplibreAxes?.paintMergedSchemeList?.('qhct'); } catch { /* */ }
-      const row = document.querySelector(`[data-ml-wrap="${slug}"], [data-ml-row="${slug}"]`);
-      row?.scrollIntoView?.({ block: 'center' });
-    }, WITH.slug);
-  } else {
-    let expand = await expandProjectByName(page, WITH.name);
-    if (!expand.ok) expand = await expandProjectByName(page, 'Phong Hiền');
-    await page.waitForTimeout(800);
-    await page.evaluate(() => {
-      document.querySelectorAll('#projectList .project-map-group.is-collapsed [data-map-group-toggle]').forEach((btn) => {
-        if ((btn.textContent || '').includes('quy hoạch')) btn.click();
-      });
-    });
-  }
-  await page.waitForTimeout(800);
-  const withRow = await hasPhanLoRow(page);
-  // cuộn tới ô phân lô nếu có
+  // Cuộn tới / tìm theo slug trước khi expand
   await page.evaluate((slug) => {
-    const el = document.querySelector(`[data-phanlo-slug="${slug}"], [data-phanlo-layer]`);
-    el?.scrollIntoView?.({ block: 'center' });
+    document.querySelector(`#projectList [data-scheme-slug="${slug}"]`)
+      ?.closest?.('.project-row')
+      ?.scrollIntoView?.({ block: 'center' });
   }, WITH.slug);
+  let expand = await expandProjectBySlugOrName(page, WITH);
+  if (!expand.ok) expand = await expandProjectBySlugOrName(page, { slug: '', name: 'Phong Hiền' });
+  // Chờ projectLayersOf xong (có .project-layer hoặc hết «Đang tải»).
+  const loadDeadline = Date.now() + 20000;
+  while (Date.now() < loadDeadline) {
+    const ready = await page.evaluate(() => {
+      const box = document.querySelector('#projectList .project-layers');
+      if (!box) return false;
+      const txt = box.textContent || '';
+      if (/Đang tải/.test(txt)) return false;
+      return !!box.querySelector('.project-layer');
+    });
+    if (ready) break;
+    await page.waitForTimeout(400);
+  }
+  await openQuyHoachLayerGroup(page);
+  await page.waitForTimeout(400);
+  const place = await phanLoPlacement(page, WITH.slug);
+  const withRow = place.hasRow && place.immediatelyAfterSdd && !place.flatUnderName;
+  await page.evaluate(() => {
+    const el = document.querySelector('#projectList .project-layer [data-phanlo-layer]');
+    el?.closest?.('.project-layer')?.scrollIntoView?.({ block: 'center' });
+  });
   const panelShot = await saveShot(page, `${engine}-panel-co-phanlo`);
 
   // 3) Bật phân lô + zoom cao
-  const en = await page.evaluate((slug) => {
-    const box = document.querySelector(`[data-phanlo-slug="${slug}"]`)
-      || document.querySelector('[data-phanlo-layer]');
+  const en = await page.evaluate(() => {
+    const box = document.querySelector('#projectList .project-layer [data-phanlo-layer]');
     if (!box) return { ok: false };
     if (!box.checked) {
       box.click();
       box.dispatchEvent(new Event('change', { bubbles: true }));
     }
     return { ok: true, checked: !!box.checked };
-  }, WITH.slug);
+  });
   await fitProject(page, engine, WITH.bbox);
   // ép zoom ~17 tương đương bằng cách fit rồi jump nếu cần
   if (engine === 'maplibre') {
@@ -336,37 +422,29 @@ async function runEngine(browser, base, engine) {
   await closeIntro(page);
   const onShot = await saveShot(page, `${engine}-phanlo-z17`, '#map');
 
-  // 4) Đồ án không có phân lô
+  // 4) Đồ án không có phân lô — expand lớp vẫn không có dòng Bản đồ phân lô
   await fitProject(page, engine, WITHOUT.bbox);
-  if (engine === 'maplibre') {
-    await page.evaluate((slug) => {
-      try { window.__maplibreAxes?.paintMergedSchemeList?.('qhct'); } catch { /* */ }
-      document.querySelector(`[data-ml-wrap="${slug}"]`)?.scrollIntoView?.({ block: 'center' });
-    }, WITHOUT.slug);
-  } else {
-    await expandProjectByName(page, WITHOUT.name).catch(() => ({ ok: false }));
-    await expandProjectByName(page, 'Tân Thành').catch(() => ({ ok: false }));
-    await page.waitForTimeout(800);
-    await page.evaluate(() => {
-      document.querySelectorAll('#projectList .project-map-group.is-collapsed [data-map-group-toggle]').forEach((btn) => {
-        if ((btn.textContent || '').includes('quy hoạch')) btn.click();
-      });
+  let expand2 = await expandProjectBySlugOrName(page, WITHOUT);
+  if (!expand2.ok) expand2 = await expandProjectBySlugOrName(page, { slug: '', name: 'Tân Thành' });
+  await page.waitForTimeout(800);
+  await openQuyHoachLayerGroup(page);
+  await page.waitForTimeout(400);
+  // Đóng đồ án có phân lô trước khi kiểm tra đồ án không có.
+  await page.evaluate((slug) => {
+    document.querySelectorAll('#projectList [data-expand][aria-expanded="true"]').forEach((btn) => {
+      const row = btn.closest('.project-row');
+      const s = row?.querySelector?.('[data-scheme-slug]')?.getAttribute('data-scheme-slug');
+      if (s && s !== slug) btn.click();
     });
-  }
-  await page.waitForTimeout(600);
-  const withoutHas = await page.evaluate(({ ten, slug }) => {
-    if (slug) {
-      const wrap = document.querySelector(`[data-ml-wrap="${slug}"]`);
-      if (wrap) {
-        return { foundRow: true, hasPhanLo: !!wrap.querySelector('[data-phanlo-layer]') };
-      }
-    }
-    const rows = [...document.querySelectorAll('#projectList .project-row')];
-    const hit = rows.find((el) => (el.textContent || '').includes(ten) || (el.textContent || '').includes('Tân Thành'));
-    if (!hit) return { foundRow: false, hasPhanLo: null };
-    const wrap = hit.closest('.project-row-wrap') || hit;
-    return { foundRow: true, hasPhanLo: !!wrap.querySelector('[data-phanlo-layer]') };
-  }, { ten: WITHOUT.name, slug: WITHOUT.slug });
+  }, WITHOUT.slug);
+  await page.waitForTimeout(400);
+  const withoutPlace = await phanLoPlacement(page, WITHOUT.slug);
+  const withoutHas = {
+    foundRow: expand2.ok,
+    hasPhanLo: withoutPlace.hasRow,
+    expand: expand2,
+    place: withoutPlace
+  };
   const withoutShot = await saveShot(page, `${engine}-panel-khong-phanlo`);
 
   await context.close();
@@ -374,6 +452,7 @@ async function runEngine(browser, base, engine) {
     engine,
     baseOk,
     withRow,
+    place,
     enable: en,
     withoutHas,
     shots: [baseShot, panelShot, onShot, withoutShot]

@@ -1781,7 +1781,7 @@ function layerCount(g, projectName) {
   }
   if (g.kind === 'phanlo') {
     return {
-      short: 'PMTiles',
+      short: '',
       full: 'Cơ cấu phân lô QHCT — viền từ mức phóng 16, mã lô từ mức 17; bấm lô xem mã và diện tích'
     };
   }
@@ -2056,7 +2056,7 @@ async function loadLayers(p, force = false) {
   layerInfo.set(p.name, { loading: true });
   renderList();
   try {
-    layerInfo.set(p.name, { list: await projectLayersOf(p.name) });
+    layerInfo.set(p.name, { list: await projectLayersOf(p.name, p) });
   } catch (err) {
     layerInfo.set(p.name, { error: err.message || 'lỗi tải file đồ án' });
   }

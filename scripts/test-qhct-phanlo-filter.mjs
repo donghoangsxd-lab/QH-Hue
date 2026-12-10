@@ -53,6 +53,22 @@ assert.match(layerJs, /setQhctPhanLoSlugs/);
 assert.match(layerJs, /filterPhanLoSchemes/);
 assert.doesNotMatch(layerJs, /chk_qh_phanlo/);
 
+const filesJs = readFileSync(path.join(root, 'public/js/projectFiles.js'), 'utf8');
+assert.match(filesJs, /key === 'su-dung-dat'/);
+assert.match(filesJs, /splice\(at \+ 1, 0, rowPhanLo\)/);
+
+const projectLayerJs = readFileSync(path.join(root, 'public/js/projectLayer.js'), 'utf8');
+assert.match(projectLayerJs, /kind === 'phanlo'/);
+assert.doesNotMatch(projectLayerJs, /short:\s*'PMTiles'/);
+
+const axesUi = readFileSync(path.join(root, 'public/js/maplibre/axesUi.js'), 'utf8');
+assert.doesNotMatch(axesUi, /data-ml-phanlo-row|data-phanlo-slug/);
+assert.doesNotMatch(axesUi, /<span>Bản đồ phân lô<\/span>/);
+
+const uiSpec = readFileSync(path.join(root, 'docs/ui-spec.md'), 'utf8');
+assert.match(uiSpec, /ngay dưới «QH sử dụng đất»/);
+assert.match(uiSpec, /không đặt dưới tên đồ án/);
+
 console.log(JSON.stringify({
   ok: true,
   schemes: QHCT_PHANLO_TILE_INDEX.length,
