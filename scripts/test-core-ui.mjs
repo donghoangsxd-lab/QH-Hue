@@ -1017,6 +1017,14 @@ assert.match(read('public/js/app.js'), /Brief đồ án vào #planBriefSlot/);
 assert.match(read('public/js/app.js'), /slot\.appendChild\(brief\)/);
 assert.match(read('public/js/app.js'), /qhcClick\(e, targetMap\)\) return;[\s\S]{0,220}popupAt < 300/);
 assert.doesNotMatch(read('public/js/app.js'), /không dock vào #planBriefSlot/);
+// CB-130: MapLibre return sớm vẫn init brief; click lô bắn PROJECT_INFO_EVENT → thẻ đồ án trên thẻ lô.
+assert.match(read('public/js/app.js'), /wirePlanBriefDockMl/);
+assert.match(read('public/js/app.js'), /initProjectBrief\(\);\s*\n\s*wirePlanBriefDockMl\(\)/);
+assert.match(read('public/js/maplibre/lots/index.js'), /openBriefAboveLot/);
+assert.match(read('public/js/maplibre/lots/index.js'), /PROJECT_INFO_EVENT/);
+assert.match(read('public/js/maplibre/lots/enrich.js'), /projectNameForFeat/);
+assert.match(read('public/js/maplibre/lots/enrich.js'), /level === 'qhc25'/);
+assert.match(read('public/js/maplibre/lots/enrich.js'), /level === 'qh756'/);
 assert.match(read('public/css/style.css'), /z-index: 4/);
 assert.match(read('public/css/style.css'), /body\.plan-info-open #planInfoSlot/);
 assert.match(read('public/css/style.css'), /body\.plan-info-open #planListPane > :not\(#planInfoSlot\)/);

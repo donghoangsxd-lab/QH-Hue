@@ -266,8 +266,8 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
       </div>`;
   } else {
     metrics = metricGridHtml(areaText, model.plan);
+    // Không dòng Đồ án: tên đã hiện ở #projectBrief phía trên (ui-spec).
     metaBlock = `<div class="lp-meta lp-info">
-        <div class="pp-row"><span class="pp-k">Đồ án</span><span class="pp-v">${escape(model.file)}</span></div>
         <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.layer || '—')}</span></div>
       </div>`;
   }

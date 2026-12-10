@@ -1,0 +1,58 @@
+{
+  "base": "http://127.0.0.1:8813",
+  "at": "2026-12-10T15:16:08.613Z",
+  "cases": [
+    {
+      "engine": "maplibre",
+      "tag": "qhpk-oht",
+      "ok": true,
+      "briefOn": true,
+      "briefInSlot": true,
+      "lotInSlot": true,
+      "briefLabel": "Thông tin đồ án quy hoạch",
+      "eyebrow": "Lô đất ký hiệu HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
+      "briefText": "QHPKTrung tâm phía Nam thành phố Huế\n×",
+      "via": "HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
+      "featN": 601
+    },
+    {
+      "engine": "maplibre",
+      "tag": "qhct",
+      "ok": true,
+      "briefOn": true,
+      "briefInSlot": true,
+      "lotInSlot": true,
+      "briefLabel": "Thông tin đồ án quy hoạch",
+      "eyebrow": "Lô đất ký hiệu Đất giao thông",
+      "briefText": "QHPKĐàn Nam Giao\n×",
+      "via": "Đất giao thông",
+      "featN": 2
+    },
+    {
+      "engine": "leaflet",
+      "tag": "qhpk-oht",
+      "ok": false,
+      "briefOn": true,
+      "briefInSlot": true,
+      "lotInSlot": false,
+      "briefLabel": "Thông tin đồ án quy hoạch",
+      "eyebrow": "",
+      "briefText": "QHPKTrung tâm phía Nam thành phố Huế\n×",
+      "via": "event-only",
+      "featN": 0
+    },
+    {
+      "engine": "leaflet",
+      "tag": "qhct",
+      "ok": false,
+      "briefOn": true,
+      "briefInSlot": true,
+      "lotInSlot": false,
+      "briefLabel": "Thông tin đồ án quy hoạch",
+      "eyebrow": "",
+      "briefText": "QHCTQuy hoạch chi tiết\n×",
+      "via": "event-only",
+      "featN": 0
+    }
+  ]
+}

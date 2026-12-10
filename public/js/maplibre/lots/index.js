@@ -22,6 +22,7 @@ import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
 import { enrichLotMetrics, projectNameForFeat } from './enrich.js';
 import { state } from '../../state.js';
+import { PROJECT_INFO_EVENT } from '../../projectFiles.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -29,6 +30,19 @@ import {
   injectPanelCss,
   repairLotPanelShell
 } from './panel.js';
+
+/**
+ * Mở #projectBrief trong #planBriefSlot khi chọn một lô (ui-spec: brief ngay trên thẻ lô).
+ * Chỉ bắn PROJECT_INFO_EVENT — không openProject/mask (tránh thoát brief khi bấm lô tiếp).
+ */
+function openBriefAboveLot(projectName) {
+  const name = String(projectName || '').trim();
+  if (!name) return;
+  const brief = document.getElementById('projectBrief');
+  if (brief && !brief.hidden && brief.dataset?.briefName === name) return;
+  if (brief) brief.dataset.briefName = name;
+  document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+}
 
 function geomCoordCount(geom) {
   if (!geom?.coordinates) return 0;
@@ -363,6 +377,8 @@ export function initLotInteraction(map, opts = {}) {
     const feat = lots[0].feat;
     const projectName = projectNameForFeat(feat, plans);
     const dossierEntry = dossierEntryForProject(projectName);
+    // Thẻ đồ án ngay trên thẻ lô (QHC / QHPK / QHCT; QH756 bỏ qua).
+    openBriefAboveLot(projectName);
     const paint = (cardOpts = {}) => {
       const { html } = singleLotCardHtml(feat, plans, {
         dossierEntry,
