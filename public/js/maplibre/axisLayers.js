@@ -31,7 +31,7 @@ import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
 import { visionLevel, URBANS_VISION } from '../urbanVision.js';
 import { planLevelOf } from '../generalPlan.js';
 import { loadCatalog } from '../projectFiles.js';
-import { schemesForLevel } from './planCatalog.js';
+import { schemesForLevel, sourcesForLevel, allSchemeCatalog } from './planCatalog.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { isLayerOn, getLayers } from '../facetStore.js';
 import {
@@ -41,7 +41,8 @@ import {
   WATER_KINDS,
   GREEN_COLOR
 } from '../qhc2045.js';
-import { lotFillAlpha, washFillOpacity, washTone } from '../tt16Symbols.js';
+import { lotFillAlpha, washFillOpacity, washTone, getLotOpacity } from '../tt16Symbols.js';
+import { QH756_COLORS, qh756LegendHtml } from '../qh756SddLayer.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
 let lastSyncedLevel = null;
@@ -110,7 +111,9 @@ const SRC = {
   urbanOutline: 'axis-urban-outline',
   investPts: 'axis-invest-pts',
   qhctRanh: 'axis-qhct-catalog-ranh',
-  qhc25Vision: 'axis-qhc25-vision'
+  qhc10Ranh: 'axis-qhc10-catalog-ranh',
+  qhc25Vision: 'axis-qhc25-vision',
+  qh756: 'axis-qh756-sdd'
 };
 const LYR = {
   arch: 'axis-arch-circle',
@@ -121,13 +124,23 @@ const LYR = {
   investPts: 'axis-invest-circle',
   qhctRanhFill: 'axis-qhct-catalog-ranh-fill',
   qhctRanhLine: 'axis-qhct-catalog-ranh-line',
+  qhc10RanhFill: 'axis-qhc10-catalog-ranh-fill',
+  qhc10RanhLine: 'axis-qhc10-catalog-ranh-line',
+  qhc10RanhLabel: 'axis-qhc10-catalog-ranh-label',
   qhc25VisionFill: 'axis-qhc25-vision-fill',
   qhc25VisionWater: 'axis-qhc25-vision-water',
   qhc25VisionGreen: 'axis-qhc25-vision-green',
-  qhc25VisionLine: 'axis-qhc25-vision-line'
+  qhc25VisionLine: 'axis-qhc25-vision-line',
+  qh756Fill: 'axis-qh756-sdd-fill',
+  qh756Line: 'axis-qh756-sdd-line'
 };
 /** Ranh vàng ward — khớp WARD_BOUNDARY_LINE_STYLE (#fde68a, weight 2). */
 const WARD_LINE = '#fde68a';
+
+const QH756_LAYERS = [LYR.qh756Fill, LYR.qh756Line];
+const QH756_FALLBACK = '#94a3b8';
+let qh756Fc = null;
+let qh756Load = null;
 
 /** Lớp vision QHC25 (sơ đồ tổ chức không gian) — parity Leaflet setVision/chk_qhc25. */
 const QHC25_VISION_LAYERS = [
@@ -156,6 +169,18 @@ const QHCT_PALETTE = [
   '#a78bfa', '#f0abfc', '#7c3aed', '#c026d3'
 ];
 
+/**
+ * QHC 1/10.000 overview = projectLayer OUTLINE_QHPK khi có tile:
+ * đỏ #ef4444, dash «8 4 1 4», fill 0 — không dùng bbox index.
+ */
+const QHC10_OUTLINE = {
+  color: '#ef4444',
+  weight: 3,
+  opacity: 0.95,
+  dash: [8 / 3, 4 / 3, 1 / 3, 4 / 3],
+  fillOpacity: 0
+};
+
 /** Gaps cũ (NYI) — raster đã có DOM overlay; giữ key để báo cáo cũ không vỡ. */
 export const QHC_RASTER_NYI_NOTE = 'DOM overlay gisHue (ô <img>) dưới vector, trên vệ tinh';
 
@@ -180,6 +205,8 @@ let investFc = null;
 let investPtsFc = null;
 /** Số đồ án trong nguồn axis-qhct-catalog-ranh lần nạp gần nhất. */
 let qhctRanhLastN = 0;
+/** Số đồ án axis-qhc10-catalog-ranh (polygon thật, không bbox). */
+let qhc10RanhLastN = 0;
 
 function mapGl() {
   return window.__maplibreProto?.map || null;
@@ -932,21 +959,240 @@ export function countQhctRanhProjects() {
   };
 }
 
+/** Geom PMTiles ranh_do_an cap=qhc — bỏ RANH_BBOX. */
+function ranhDoAnQhcGeomBySlug(map) {
+  const out = new Map();
+  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
+  try {
+    const feats = map.querySourceFeatures('plan-ranh_do_an', {
+      sourceLayer: 'ranh',
+      filter: ['==', ['get', 'cap'], 'qhc']
+    }) || [];
+    for (const f of feats) {
+      const slug = f.properties?.ma_do_an || f.properties?.slug;
+      if (!slug || !f.geometry || out.has(slug)) continue;
+      if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
+      out.set(String(slug), f.geometry);
+    }
+  } catch { /* */ }
+  return out;
+}
+
+/**
+ * Ranh QHC 1/10.000 overview = cùng nguồn Leaflet (projectCatalog.boundary:
+ * qhc10-ranh.json + qhc-xa/catalog.json + getProjectIndex). Không dùng bbox.
+ */
+function buildQhc10RanhFeatures(map) {
+  const bySlug = new Map();
+  const byName = new Map();
+  for (const p of state.projectCatalog || []) {
+    if (!p?.boundary) continue;
+    const name = p.tenQH || p.name || '';
+    const levelHint = String(p.level || '').toUpperCase();
+    if (planLevelOf(name) !== 'QHC' && levelHint !== 'QHC') continue;
+    if (p.slug) bySlug.set(p.slug, p);
+    if (name) byName.set(name, p);
+  }
+  const fromRanh = ranhDoAnQhcGeomBySlug(map);
+  const rows = schemesForLevel('qhc');
+  const feats = [];
+  for (const row of rows) {
+    if (!row?.slug) continue;
+    const hit = bySlug.get(row.slug) || byName.get(row.name);
+    let geom = hit?.boundary || null;
+    let source = 'catalog';
+    if (!geom && fromRanh.has(row.slug)) {
+      geom = fromRanh.get(row.slug);
+      source = 'ranh_do_an';
+    }
+    if (!geom) continue;
+    const name = row.name || hit?.tenQH || row.slug;
+    const short = String(name)
+      .replace(/^QHC\s+/i, '')
+      .replace(/^Đồ án\s+/i, '')
+      .trim() || name;
+    feats.push({
+      type: 'Feature',
+      properties: {
+        id: row.slug,
+        slug: row.slug,
+        name,
+        short,
+        ma_do_an: row.slug,
+        cap: 'qhc',
+        source,
+        approximate: false
+      },
+      geometry: geom
+    });
+  }
+  return feats;
+}
+
+function setQhc10CatalogRanhVisible(on) {
+  const map = mapGl();
+  if (!map) return;
+  const vis = on ? 'visible' : 'none';
+  for (const id of [LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  }
+}
+
+/**
+ * Overview QHC 1/10.000: polygon ranh thật + nhãn (parity Leaflet đỏ đứt).
+ * Ẩn PMTiles ranh_do_an (toàn khung bbox cam) khi lớp catalog đã gắn.
+ */
+export async function ensureQhc10CatalogRanh(on) {
+  const map = mapGl();
+  const expected = schemesForLevel('qhc').length;
+  if (!map) return { n: 0, expected };
+  if (!on) {
+    setQhc10CatalogRanhVisible(false);
+    return { n: 0, expected };
+  }
+  if (!(state.projectCatalog || []).length) {
+    try { await loadCatalog(); } catch { /* */ }
+  }
+  try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
+  try { paintInfo()?.styleRanhForCap?.('qhc'); } catch { /* */ }
+  await waitIdle(1500);
+  const feats = buildQhc10RanhFeatures(map);
+  qhc10RanhLastN = feats.length;
+  const fc = { type: 'FeatureCollection', features: feats };
+  try {
+    if (!map.getSource(SRC.qhc10Ranh)) {
+      map.addSource(SRC.qhc10Ranh, { type: 'geojson', data: fc });
+    } else {
+      map.getSource(SRC.qhc10Ranh).setData(fc);
+    }
+  } catch (err) {
+    return { n: 0, expected, err: String(err?.message || err) };
+  }
+  const before = map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill' : undefined;
+  const add = (def) => {
+    if (map.getLayer(def.id)) return true;
+    try {
+      map.addLayer(def, before);
+      return !!map.getLayer(def.id);
+    } catch {
+      try {
+        map.addLayer(def);
+        return !!map.getLayer(def.id);
+      } catch (err2) {
+        console.warn('[qhc10-ranh]', def.id, err2);
+        return false;
+      }
+    }
+  };
+  const fillOk = add({
+    id: LYR.qhc10RanhFill,
+    type: 'fill',
+    source: SRC.qhc10Ranh,
+    paint: {
+      'fill-color': QHC10_OUTLINE.color,
+      'fill-opacity': QHC10_OUTLINE.fillOpacity
+    }
+  });
+  const lineOk = add({
+    id: LYR.qhc10RanhLine,
+    type: 'line',
+    source: SRC.qhc10Ranh,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': QHC10_OUTLINE.color,
+      'line-width': QHC10_OUTLINE.weight,
+      'line-opacity': QHC10_OUTLINE.opacity,
+      'line-dasharray': QHC10_OUTLINE.dash
+    }
+  });
+  const labelOk = add({
+    id: LYR.qhc10RanhLabel,
+    type: 'symbol',
+    source: SRC.qhc10Ranh,
+    layout: {
+      'text-field': ['coalesce', ['get', 'short'], ['get', 'name']],
+      'text-size': 12,
+      'text-font': ['Noto Sans Regular'],
+      'text-anchor': 'center',
+      'text-max-width': 10,
+      'text-allow-overlap': false,
+      'symbol-placement': 'point'
+    },
+    paint: {
+      'text-color': '#fecaca',
+      'text-halo-color': '#0f172a',
+      'text-halo-width': 1.2
+    }
+  });
+  setQhc10CatalogRanhVisible(fillOk || lineOk);
+  // Ẩn khung bbox cam PMTiles khi đã có polygon catalog.
+  if (feats.length) {
+    try { paintInfo()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
+  }
+  return {
+    n: feats.length,
+    real: feats.length,
+    bbox: 0,
+    expected,
+    layers: { fillOk, lineOk, labelOk }
+  };
+}
+
+export function countQhc10RanhProjects() {
+  const map = mapGl();
+  const expected = schemesForLevel('qhc').length;
+  let n = qhc10RanhLastN;
+  if ((!n || !map?.getLayer?.(LYR.qhc10RanhLine)) && map?.querySourceFeatures && map.getSource?.(SRC.qhc10Ranh)) {
+    try {
+      const ids = new Set();
+      for (const f of map.querySourceFeatures(SRC.qhc10Ranh) || []) {
+        const id = f.properties?.id || f.properties?.slug || f.id;
+        if (id != null) ids.add(String(id));
+      }
+      if (ids.size) n = ids.size;
+    } catch { /* */ }
+  }
+  const hasLayer = !!(map?.getLayer?.(LYR.qhc10RanhLine) || map?.getLayer?.(LYR.qhc10RanhFill));
+  return { n, expected, hasLayer, ok: hasLayer && n > 0 };
+}
+
 function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
+  // QHPK: bật thêm qhct_500 cho QHCT pilot trong QHPK_TILE_INDEX (đồng bộ Leaflet).
+  let needed = new Set();
+  if (which === 'qhpk_2000') {
+    for (const s of sourcesForLevel('qhpk')) needed.add(s);
+  } else if (which && which !== 'none') {
+    needed.add(which);
+  }
   for (const slug of all) {
-    info.setPlanVisible(slug, which === slug);
+    info.setPlanVisible(slug, needed.has(slug));
+  }
+  if (which === 'qhpk_2000') {
+    info.setSchemeAllowlist?.(
+      schemesForLevel('qhpk').map((s) => s.slug),
+      allSchemeCatalog().map((s) => s.slug)
+    );
+  } else {
+    info.clearSchemeVisibility?.();
   }
   const isQhct = which === 'qhct_500';
+  const isQhc10 = which === 'qhc_10000';
   const map = mapGl();
-  const catalogOn = isQhct && !!(map?.getLayer?.(LYR.qhctRanhLine) || map?.getLayer?.(LYR.qhctRanhFill));
-  // QHCT: ưu tiên catalog GeoJSON; chỉ ẩn PMTiles khi catalog đã gắn lớp.
-  info.setPlanVisible?.('ranh_do_an', which != null && which !== 'none' && !catalogOn);
+  const qhctCatalogOn = isQhct && !!(map?.getLayer?.(LYR.qhctRanhLine) || map?.getLayer?.(LYR.qhctRanhFill));
+  const qhc10CatalogOn = isQhc10 && !!(map?.getLayer?.(LYR.qhc10RanhLine) || map?.getLayer?.(LYR.qhc10RanhFill));
+  // Catalog GeoJSON ưu tiên hơn PMTiles ranh (tránh khung bbox cam).
+  info.setPlanVisible?.(
+    'ranh_do_an',
+    which != null && which !== 'none' && !qhctCatalogOn && !qhc10CatalogOn
+  );
   if (!isQhct) setQhctCatalogRanhVisible(false);
+  if (!isQhc10) setQhc10CatalogRanhVisible(false);
+  // QHPK + QHCT pilot: cap=null bên dưới — ranh đồ án trong allowlist hiện đủ.
   const cap = isQhct ? 'qhct'
-    : which === 'qhpk_2000' ? 'qhpk'
+    : which === 'qhpk_2000' ? null
       : which === 'qhc_10000' ? 'qhc'
         : null;
   try { info.styleRanhForCap?.(cap); } catch { /* */ }
@@ -957,6 +1203,7 @@ function enrichVisionFeatures(fc) {
   const zones = cats.zones || [];
   const lines = cats.lines || [];
   const features = [];
+  let i = 0;
   for (const f of fc?.features || []) {
     const p = f?.properties || {};
     const L = p.L;
@@ -976,19 +1223,30 @@ function enrichVisionFeatures(fc) {
       line = st.color || line;
       lineW = st.weight || lineW;
     }
+    i += 1;
     features.push({
       type: 'Feature',
+      id: i,
       geometry: f.geometry,
       properties: {
+        // Giữ n/f/a để thẻ click (classifyVisionParcel / diện tích) giống Leaflet.
         L,
         k: p.k,
+        n: p.n,
+        f: p.f,
+        a: p.a,
+        id: i,
+        cap: 'qhc25',
+        pickLevel: 'qhc25',
+        ma_do_an: 'qhc-hue-2045',
+        ten_do_an: QHC2045.short || 'QHC đô thị TT-Huế 1/25.000',
         _fill: fill,
         _line: line,
         _lineW: lineW
       }
     });
   }
-  return { type: 'FeatureCollection', features };
+  return { type: 'FeatureCollection', features, cats };
 }
 
 async function loadVisionFc() {
@@ -997,6 +1255,7 @@ async function loadVisionFc() {
     visionLoad = fetchJson(withAssetVersion(QHC2045.urls.vision))
       .then((raw) => {
         visionFc = enrichVisionFeatures(raw);
+        try { window.__maplibreQhc25Cats = visionFc.cats || raw?.cats || {}; } catch { /* */ }
         return visionFc;
       })
       .finally(() => { visionLoad = null; });
@@ -1035,7 +1294,7 @@ export async function ensureQhc25Vision(on) {
       : undefined;
   const alpha = washFillOpacity(lotFillAlpha());
   if (!map.getSource(SRC.qhc25Vision)) {
-    map.addSource(SRC.qhc25Vision, { type: 'geojson', data: fc });
+    map.addSource(SRC.qhc25Vision, { type: 'geojson', data: fc, generateId: true });
   } else {
     map.getSource(SRC.qhc25Vision).setData(fc);
   }
@@ -1109,6 +1368,141 @@ export function ensureQhc10RasterNyi(on) {
   const sync = window.__maplibreQhcRaster?.syncFromPanel?.();
   const n = sync?.ids?.length || window.__maplibreQhcRaster?.imgCount?.() || 0;
   return { ok: true, visible: !!on && n > 0, nyi: false, overlay: true, n };
+}
+
+function qh756ColorExpr() {
+  const entries = Object.entries(QH756_COLORS || {});
+  const match = ['match', ['upcase', ['coalesce', ['get', 'ma'], '']]];
+  for (const [ma, color] of entries) {
+    match.push(ma, color);
+  }
+  match.push(QH756_FALLBACK);
+  return match;
+}
+
+function setQh756Visible(on) {
+  const map = mapGl();
+  if (!map) return;
+  const vis = on ? 'visible' : 'none';
+  for (const id of QH756_LAYERS) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  }
+}
+
+function ensureQh756Legend() {
+  const list = document.getElementById('parcelLegend');
+  if (!list || list.querySelector('[data-legend-pane="QH756"]')) return;
+  try {
+    list.insertAdjacentHTML('beforeend', qh756LegendHtml());
+  } catch { /* */ }
+}
+
+async function loadQh756Fc() {
+  if (qh756Fc) return qh756Fc;
+  if (!qh756Load) {
+    qh756Load = fetchJson(withAssetVersion('data/qh756/sdd.json'))
+      .then((doc) => {
+        qh756Fc = doc;
+        return doc;
+      })
+      .finally(() => { qh756Load = null; });
+  }
+  return qh756Load;
+}
+
+/**
+ * Tab B → QH756: lớp SDĐ tỉnh (cùng data/qh756/sdd.json như Leaflet qh756SddLayer).
+ */
+export async function ensureQh756Sdd(on) {
+  const map = mapGl();
+  if (!map) return { ok: false, n: 0, visible: false };
+  if (!on) {
+    setQh756Visible(false);
+    return { ok: true, n: qh756Fc?.features?.length || 0, visible: false };
+  }
+  let fc;
+  try {
+    fc = await loadQh756Fc();
+  } catch (err) {
+    console.warn('[maplibre-axes] qh756', err);
+    return { ok: false, n: 0, visible: false, err: String(err) };
+  }
+  ensureQh756Legend();
+  const before = map.getLayer('overlay-admin-line') ? 'overlay-admin-line'
+    : map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill'
+      : undefined;
+  const alpha = washFillOpacity(
+    typeof getLotOpacity === 'function' ? Math.max(getLotOpacity(), 0.5) * 0.8 : lotFillAlpha()
+  );
+  if (!map.getSource(SRC.qh756)) {
+    map.addSource(SRC.qh756, { type: 'geojson', data: fc, generateId: true });
+  } else {
+    map.getSource(SRC.qh756).setData(fc);
+  }
+  const add = (spec) => {
+    if (map.getLayer(spec.id)) return;
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  };
+  // Leaflet styleOf: weight 0.4 — overview gần như không thấy nét.
+  // Outline cùng màu fill (không navy/#334155) + antialias off → tránh lưới tối toàn tỉnh.
+  // Nét line riêng chỉ từ z11.
+  const fillColor = qh756ColorExpr();
+  add({
+    id: LYR.qh756Fill,
+    type: 'fill',
+    source: SRC.qh756,
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-color': fillColor,
+      'fill-opacity': alpha,
+      'fill-outline-color': fillColor,
+      'fill-antialias': false
+    }
+  });
+  add({
+    id: LYR.qh756Line,
+    type: 'line',
+    source: SRC.qh756,
+    minzoom: 11,
+    layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
+    paint: {
+      'line-color': washTone('#334155'),
+      'line-opacity': 0.55,
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        11, 0.15,
+        13, 0.4,
+        16, 0.55
+      ]
+    }
+  });
+  try {
+    if (map.getLayer(LYR.qh756Fill)) {
+      const fc = qh756ColorExpr();
+      map.setPaintProperty(LYR.qh756Fill, 'fill-color', fc);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-outline-color', fc);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-opacity', alpha);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-antialias', false);
+    }
+    if (map.getLayer(LYR.qh756Line)) {
+      map.setLayerZoomRange(LYR.qh756Line, 11, 24);
+      map.setPaintProperty(LYR.qh756Line, 'line-width', [
+        'interpolate', ['linear'], ['zoom'],
+        11, 0.15,
+        13, 0.4,
+        16, 0.55
+      ]);
+    }
+  } catch { /* */ }
+  setQh756Visible(true);
+  // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab).
+  const chk = document.getElementById('chk_qh756');
+  if (chk && !chk.checked) {
+    chk.checked = true;
+  }
+  const n = countRendered(QH756_LAYERS) || fc.features?.length || 0;
+  return { ok: true, n, visible: true, layers: QH756_LAYERS.slice() };
 }
 
 async function ensureArch() {
@@ -1451,6 +1845,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   setQhcRasterNyiNotice('qhc10', false);
   await ensureQhc25Vision(false);
   await ensureQhc25Raster(false);
+  await ensureQh756Sdd(false);
   if (stale()) return { ...report, stale: true };
   setPlanSourcesVisible(null);
 
@@ -1476,6 +1871,17 @@ export async function syncAxisLayers(axis, opts = {}) {
 
   if (axis === 'quyhoach') {
     // Cầu không hiện ở trục quy hoạch — chỉ HTKT + lớp giao thông.
+    if (level === 'qh756') {
+      const r = await ensureQh756Sdd(true).catch((e) => ({ ok: false, n: 0, err: String(e) }));
+      if (stale()) return { ...report, stale: true };
+      await waitIdle(2000);
+      if (stale()) return { ...report, stale: true };
+      const n = countRendered(QH756_LAYERS) || r.n || 0;
+      report.layers.push({ id: 'qh756-sdd', n, ok: n > 0 });
+      if (!(n > 0)) report.gaps.push({ layer: 'qh756-sdd', note: r.err || '0 feature' });
+      setPlanSourcesVisible(null);
+      return report;
+    }
     if (level === 'qhc25') {
       // Vector sơ đồ tổ chức không gian (Leaflet setVision) + ranh vàng; raster pháp lý = DOM overlay.
       const vision = await ensureQhc25Vision(true).catch((e) => ({ ok: false, n: 0, err: String(e) }));
@@ -1497,17 +1903,41 @@ export async function syncAxisLayers(axis, opts = {}) {
       return report;
     }
     if (level === 'qhc10') {
-      // Lô vector QHC 1/10.000 + raster catalog DOM overlay.
+      // Overview: ranh polygon catalog + tô SDĐ mọi đồ án đang tick (parity Leaflet).
       const r = ensureQhc10RasterNyi(true);
+      const qhc10Ranh = await ensureQhc10CatalogRanh(true).catch(() => ({ n: 0 }));
       setPlanSourcesVisible('qhc_10000');
+      const peers = schemesForLevel('qhc');
+      try { paintInfo()?.setSchemesVisible?.(peers.map((s) => s.slug), true); } catch { /* */ }
+      // Ẩn lại PMTiles ranh sau setPlanSourcesVisible nếu catalog đã có.
+      if (qhc10Ranh?.n > 0) {
+        try { paintInfo()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
+        setQhc10CatalogRanhVisible(true);
+      }
+      // Tile qhc_10000 header minZoom=10 — dưới đó không có MVT → chỉ thấy ranh đỏ.
+      try {
+        if (map.getZoom() < 10) map.jumpTo({ center: map.getCenter(), zoom: 10 });
+      } catch { /* */ }
       await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
-        .filter((id) => id.startsWith('plan-qhc_10000') || id.includes('qhc_10000'));
+        .filter((id) => id.startsWith('plan-qhc_10000')
+          || id.startsWith('axis-qhc10-catalog-ranh')
+          || id.includes('qhc_10000'));
       const n = countRendered(mapLayers);
-      report.layers.push({ id: 'qhc_10000', n, ok: n > 0 });
+      const catalogN = qhc10Ranh?.n || countQhc10RanhProjects().n || 0;
+      report.layers.push({ id: 'qhc_10000', n, ok: n > 0 || catalogN > 0 });
+      report.layers.push({
+        id: 'qhc10-catalog-ranh',
+        n: catalogN,
+        expected: qhc10Ranh?.expected || schemesForLevel('qhc').length,
+        ok: catalogN > 0
+      });
       report.layers.push({ id: 'qhc10-raster', ok: true, nyi: false, overlay: true, n: r.n || 0 });
-      if (!(n > 0)) report.gaps.push({ layer: 'qhc_10000', note: '0 feature trong viewport' });
+      report.qhc10Ranh = countQhc10RanhProjects();
+      if (!(n > 0) && !(catalogN > 0)) {
+        report.gaps.push({ layer: 'qhc_10000', note: '0 feature / ranh trong viewport' });
+      }
       return report;
     }
     const slug = level === 'qhct' ? 'qhct_500'
@@ -1521,6 +1951,12 @@ export async function syncAxisLayers(axis, opts = {}) {
         qhctRanh = await ensureQhctCatalogRanh(true).catch(() => ({ n: 0 }));
       }
       setPlanSourcesVisible(slug);
+      // QHCT: parity Leaflet — lô tắt sẵn, tick/click ranh mới lọc ma_do_an.
+      if (level === 'qhct') {
+        const info = paintInfo();
+        const peers = schemesForLevel('qhct');
+        try { info?.setSchemesVisible?.(peers.map((s) => s.slug), false); } catch { /* */ }
+      }
       await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
@@ -1715,6 +2151,11 @@ export function countAxisFeatures(axis) {
   }
   if (axis === 'quyhoach') {
     const level = lastSyncedLevel || getLevel() || document.getElementById('qhLevelSelect')?.value;
+    if (level === 'qh756') {
+      const layers = QH756_LAYERS.filter((id) => map.getLayer(id)
+        && map.getLayoutProperty(id, 'visibility') !== 'none');
+      return { n: countRendered(layers), layers };
+    }
     if (level === 'qhc25') {
       const layers = ['overlay-admin-line'].filter((id) => map.getLayer(id)
         && map.getLayoutProperty(id, 'visibility') !== 'none');

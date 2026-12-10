@@ -64,17 +64,21 @@ export function pickTopFeature(features, opts = {}) {
 
 export function lotPickLevel(feat, plans = []) {
   const props = feat?.properties || {};
+  const srcRaw = String(feat?.source || '');
+  if (srcRaw === 'axis-qhc25-vision' || /qhc25-vision/.test(String(feat?.layer?.id || ''))) {
+    return 'qhc25';
+  }
   const cap = String(props.cap || props.pickLevel || '').toLowerCase();
   if (cap === 'qhct' || cap === 'qhpk' || cap === 'qh756') return cap;
   if (cap === 'qhc' || cap === 'qhc10' || cap === 'qhc_10000') return 'qhc10';
   if (cap === 'qhc25' || cap === 'qhc_25000') return 'qhc25';
-  const src = String(feat?.source || '').replace(/^plan-/, '');
+  const src = srcRaw.replace(/^plan-/, '');
   const plan = plans.find((p) => p.slug === src || p.slug === props.s || p.slug === props.ma_do_an);
   if (plan?.level === 'qhct') return 'qhct';
   if (plan?.level === 'qhc') return 'qhc10';
   if (plan?.level === 'qh756') return 'qh756';
   if (/^qhct-/.test(src)) return 'qhct';
-  if (/^qhc-/.test(src)) return 'qhc10';
+  if (/^qhc-/.test(src) || src === 'qhc_10000') return 'qhc10';
   return 'qhpk';
 }
 
