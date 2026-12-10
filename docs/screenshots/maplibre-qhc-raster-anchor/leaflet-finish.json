@@ -1,0 +1,19 @@
+{
+  "wFit": {
+    "ok": false,
+    "mapType": "object",
+    "keys": [
+      "_leaflet_events",
+      "_leaflet_id"
+    ]
+  },
+  "cFit": {
+    "ok": false,
+    "mapType": "object",
+    "keys": [
+      "_leaflet_events",
+      "_leaflet_id"
+    ]
+  },
+  "at": "2026-12-10T09:41:42.866Z"
+}
