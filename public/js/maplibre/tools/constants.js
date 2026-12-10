@@ -28,9 +28,9 @@ export const MEASURE_DUP_PX = 4;
 export const MEASURE_CLOSE_PX = 10;
 export const MEASURE_HIT_PX = 12;
 export const VERTEX_HIT_PX = 16;
+export const SELECT_HIT_PX = 18;
 
-/** Khớp sketchLayer COLORS[0] (đỏ) — không dùng cyan cứng khi palette chọn màu khác. */
-export const DEFAULT_SKETCH_COLOR = '#f43f5e';
+export const DEFAULT_SKETCH_COLOR = '#22d3ee';
 export const MEASURE_COLOR = '#38bdf8';
 export const HOUSE_COLOR = '#fbbf24';
 export const HANDLE_COLOR = '#f8fafc';
@@ -55,12 +55,19 @@ export const TOOL_ALIASES = Object.freeze({
   'sketch-polygon': 'sketch-polygon',
   circle: 'sketch-circle',
   'sketch-circle': 'sketch-circle',
+  text: 'sketch-text',
+  'sketch-text': 'sketch-text',
+  select: 'select',
+  'edit-select': 'select',
   house: 'draw-house',
   'draw-house': 'draw-house',
   've-nha': 'draw-house',
   edit: 'edit-vertices',
   'edit-vertices': 'edit-vertices',
-  handles: 'edit-vertices'
+  handles: 'edit-vertices',
+  // Palette Leaflet: spline/arrow tạm map đường (chưa densify/mũi trên GL)
+  spline: 'sketch-line',
+  arrow: 'sketch-line'
 });
 
 export const DRAW_TOOLS = new Set([
@@ -71,6 +78,13 @@ export const DRAW_TOOLS = new Set([
   'sketch-polygon',
   'sketch-circle',
   'draw-house'
+]);
+
+export const SESSION_TOOLS = new Set([
+  ...DRAW_TOOLS,
+  'sketch-text',
+  'select',
+  'edit-vertices'
 ]);
 
 export const DEFAULT_SNAP_TOLERANCE_M = 2;

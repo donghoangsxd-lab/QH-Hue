@@ -1691,7 +1691,13 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 .sketch-color.active { box-shadow: 0 0 0 2px var(--accent-cyan); }
 #map.sketch-mode, #mapPlan.sketch-mode { cursor: crosshair !important; }
-#map.sketch-text-mode, #mapPlan.sketch-text-mode { cursor: text !important; }
+#map.sketch-text-mode, #mapPlan.sketch-text-mode,
+.maplibregl-map.sketch-text-mode,
+.maplibre-tools.sketch-text-mode { cursor: text !important; }
+.maplibre-sketch-texts { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.maplibre-sketch-text { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+.maplibre-tools.sketch-moving,
+#map.sketch-moving { cursor: move !important; }
 .sketch-popup .leaflet-popup-content { margin: 6px; }
 .sketch-menu { display: flex; flex-direction: column; gap: 4px; }
 .sketch-del { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-red); font-size: var(--fs-sm); padding: 4px 8px; }
