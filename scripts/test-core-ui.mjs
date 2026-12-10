@@ -1754,6 +1754,12 @@ assert.match(read('public/css/style.css'), /detail-locked[\s\S]*marker-pane > \.
 assert.match(read('public/css/style.css'), /detail-locked[\s\S]*drawMarkPane-pane > \.sketch-text/);
 assert.match(read('public/css/style.css'), /path\.sketch-hit-area/);
 assert.match(read('docs/ui-spec.md'), /detail-locked/);
+// MapLibre phác thảo: chữ + chọn/xóa (CB-132)
+assert.match(read('public/js/maplibre/tools/constants.js'), /sketch-text/);
+assert.match(read('public/js/maplibre/tools/index.js'), /createTextOverlay|deleteSelected|setSessionActive/);
+assert.match(read('public/js/maplibre/tools/sketchModel.js'), /makeTextItem|createHistory/);
+assert.match(read('public/js/maplibre/toolbarWire.js'), /text:\s*'sketch-text'/);
+assert.match(read('public/css/style.css'), /maplibre-sketch-texts|maplibre-sketch-text/);
 
 const linePts = [
   { lat: 16.46, lng: 107.58 },

@@ -41,7 +41,7 @@ assert.ok(seenAll.shown.some((it) => it.id === 'qhc10-pmtiles'));
 
 const mid = pickWhatsNew(items, Date.parse('2026-12-03T00:00:00+07:00'));
 assert.equal(mid.mode, 'new');
-assert.deepEqual(mid.shown.map((it) => it.id), ['toolbar-merge', 'plan-land-label', 'plan-dashboard-age', 'quick-search-lot-cite', 'qhpk-lots']);
+assert.deepEqual(mid.shown.map((it) => it.id), ['toolbar-merge', 'qhc10-pmtiles', 'plan-land-label', 'plan-dashboard-age', 'quick-search-lot-cite']);
 assert.ok(ids.has('outline-outer'));
 assert.ok(ids.has('qhpk-traffic-clip'));
 assert.ok(ids.has('plan-dashboard-age'));

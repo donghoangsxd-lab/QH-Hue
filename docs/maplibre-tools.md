@@ -87,13 +87,20 @@ window.__maplibreTools = toolsApi;
 
 Nút `#btnMeasureDist` / `#btnMeasureArea` / `#btnSketch` gọi `toolsApi.activate(...)` thay (hoặc song song) Leaflet khi `?engine=maplibre`. Không đụng `SHELL_V` / `whats-new` trong PR tools.
 
+## CB-132 — chữ / chọn / sửa (MapLibre)
+
+- `sketch-text`: click đặt chữ, Enter ghi, double-click sửa; cỡ/màu/đậm/nghiêng/gạch chân qua palette.
+- Chọn hình (tool `select` / `edit-vertices`): highlight + tay nắm đỉnh/giữa cạnh; kéo đỉnh, thêm giữa cạnh, kéo cả hình; `setPaintStyle` màu/độ dày/đứt/độ mờ; Delete xóa; Esc bỏ chọn.
+- Undo/redo (history trong `initTools`); xuất KML giữ chữ (`ExtendedData`).
+- `setSessionActive(false)` khi đóng palette — không nuốt click lô khi không phác thảo.
+- Unit: `scripts/maplibre-tools/test-sketch-edit.mjs`; ảnh `docs/screenshots/sketch-maplibre/`.
+- Không thêm thư viện draw nặng.
+
 ## Việc cố ý chưa làm / Backlog
 
-- Nối palette phác thảo đầy đủ (spline, mũi tên, chữ, undo 20, Telex, Nhân bản ranh, Đầu tư Admin).
+- Spline densify / mũi tên đầu riêng (palette tạm map `sketch-line`); Telex; Nhân bản ranh; Đầu tư Admin trên GL.
 - Profile lát cắt địa hình (`btnMeasureProfile`).
 - UI georef đủ GCP như `openGeoref` Leaflet (chỉ API 4 góc + unit).
-- Sửa `boot.js` / `style.js` / `planning.js` / `index.html` (thuộc bước 5).
-- Đổi `modules.mdc` / `whats-new` (file chung — một agent).
 
 ## Tác động chi phí
 

@@ -10,7 +10,7 @@ import path from 'node:path';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const unitOnly = process.argv.includes('--unit-only');
 const tests = unitOnly
-  ? ['test-format.mjs', 'test-cad-vn2000.mjs', 'test-georef.mjs']
+  ? ['test-format.mjs', 'test-cad-vn2000.mjs', 'test-georef.mjs', 'test-sketch-edit.mjs']
   : ['smoke.mjs'];
 
 let code = 0;

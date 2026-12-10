@@ -17,9 +17,11 @@ import {
   LAYER,
   TOOL_ALIASES,
   DRAW_TOOLS,
+  SESSION_TOOLS,
   MEASURE_DUP_PX,
   MEASURE_CLOSE_PX,
   VERTEX_HIT_PX,
+  SELECT_HIT_PX,
   DEFAULT_SKETCH_COLOR,
   MEASURE_COLOR,
   HOUSE_COLOR,
@@ -56,6 +58,13 @@ import {
   isMeasureItem,
   withoutMeasureItems
 } from './measureClear.js';
+import {
+  makeTextItem,
+  applyItemStyle,
+  translatePts,
+  TEXT_SIZES
+} from './sketchModel.js';
+import { createTextOverlay } from './textOverlay.js';
 
 let seq = 0;
 function nextId(prefix) {
@@ -101,6 +110,8 @@ function collectSnapVertices(fc) {
 function itemToFeatures(it) {
   const color = it.color || (it.kind === 'measure' ? MEASURE_COLOR : DEFAULT_SKETCH_COLOR);
   const isMeasure = it.kind === 'measure' || String(it.tool || '').startsWith('measure');
+  // Chữ = HTML overlay, không đưa vào GeoJSON point (tránh chấm đè chữ).
+  if (it.tool === 'text') return [];
   const base = {
     id: it.id,
     kind: it.kind || it.tool,
@@ -108,6 +119,7 @@ function itemToFeatures(it) {
     color,
     weight: it.weight || (isMeasure ? 5 : 3),
     dash: !!it.dash,
+    opacity: it.opacity == null ? 1 : +it.opacity,
     label: it.label || '',
     selected: !!it.selected
   };
@@ -220,19 +232,26 @@ export function initTools(map, opts = {}) {
 
   const state = {
     tool: null,
+    sessionActive: false,
     draftPts: [],
     cursor: null,
     items: [],
     selectedId: null,
     editSession: null,
     draggingHandle: null,
+    moving: null,
     destroyed: false,
     lastLabel: '',
     lastMeasure: null,
     paint: {
       color: opts.color || DEFAULT_SKETCH_COLOR,
       weight: Number(opts.weight) > 0 ? Number(opts.weight) : 3,
-      dash: !!opts.dash
+      dash: !!opts.dash,
+      opacity: opts.opacity == null ? 1 : +opts.opacity,
+      sizePx: Number(opts.sizePx) > 0 ? Number(opts.sizePx) : 16,
+      bold: !!opts.bold,
+      italic: !!opts.italic,
+      underline: !!opts.underline
     },
     history: [[]],
     historyIndex: 0
@@ -242,7 +261,12 @@ export function initTools(map, opts = {}) {
     return {
       color: state.paint.color || DEFAULT_SKETCH_COLOR,
       weight: Number(state.paint.weight) > 0 ? Number(state.paint.weight) : 3,
-      dash: !!state.paint.dash
+      dash: !!state.paint.dash,
+      opacity: state.paint.opacity == null ? 1 : +state.paint.opacity,
+      sizePx: Number(state.paint.sizePx) > 0 ? Number(state.paint.sizePx) : 16,
+      bold: !!state.paint.bold,
+      italic: !!state.paint.italic,
+      underline: !!state.paint.underline
     };
   }
 
@@ -250,9 +274,50 @@ export function initTools(map, opts = {}) {
     return (list || []).map((it) => ({
       ...it,
       pts: (it.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng })),
-      ring: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : it.ring
+      ring: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : it.ring,
+      text: it.text,
+      sizePx: it.sizePx,
+      bold: it.bold,
+      italic: it.italic,
+      underline: it.underline,
+      opacity: it.opacity
     }));
   }
+
+  const texts = createTextOverlay(map, {
+    onSelect(id) {
+      if (!state.sessionActive && !state.tool) return;
+      startEdit(id);
+    },
+    onPlace(lngLat, text, style) {
+      const it = makeTextItem({
+        id: nextId('txt'),
+        lng: lngLat.lng,
+        lat: lngLat.lat,
+        text,
+        color: style?.color || state.paint.color,
+        sizePx: style?.sizePx || state.paint.sizePx,
+        bold: style?.bold ?? state.paint.bold,
+        italic: style?.italic ?? state.paint.italic,
+        underline: style?.underline ?? state.paint.underline,
+        opacity: state.paint.opacity
+      });
+      state.items.push(it);
+      pushHistory();
+      state.selectedId = it.id;
+      syncFeatures();
+      notify();
+    },
+    onCommitEdit(id, text) {
+      const it = state.items.find((x) => x.id === id);
+      if (!it || it.tool !== 'text') return;
+      it.text = text;
+      pushHistory();
+      syncFeatures();
+      notify();
+    }
+  });
+
 
   function pushHistory() {
     const snap = cloneItems(state.items);
@@ -335,9 +400,14 @@ export function initTools(map, opts = {}) {
   function syncFeatures() {
     const fc = {
       type: 'FeatureCollection',
-      features: state.items.flatMap(itemToFeatures)
+      features: state.items.flatMap((it) => itemToFeatures({
+        ...it,
+        selected: it.id === state.selectedId,
+        opacity: it.opacity == null ? 1 : it.opacity
+      }))
     };
     writeSource(map, SRC.features, fc);
+    texts.sync(state.items, state.selectedId);
     // Lớp quy hoạch/infra có thể thêm sau slot-tools — đưa nét phác thảo lên trên.
     raiseToolLayers();
   }
@@ -537,9 +607,11 @@ export function initTools(map, opts = {}) {
       } catch (err) {
         console.warn('[maplibre-tools] finalize measure', err?.message || err);
       }
+      item.opacity = paint.opacity;
       // Luôn ghi hình (kể cả khi đo/vòng lỗi) — màu/nét đã gắn từ paint.
       state.items.push(item);
       pushHistory();
+      if (item.kind !== 'measure') state.selectedId = item.id;
       syncFeatures();
       // Nhãn «Chiều dài/Diện tích» chỉ cho đo; phác thảo giữ màu/nét trên map.
       if (item.kind === 'measure' && item.label && item.pts.length) {
@@ -563,15 +635,21 @@ export function initTools(map, opts = {}) {
       state.paint.weight = Number(partial.weight);
     }
     if (partial.dash != null) state.paint.dash = !!partial.dash;
-    // Đổi màu/nét đang vẽ (draft) ngay.
+    if (partial.opacity != null) {
+      state.paint.opacity = Math.max(0, Math.min(1, +partial.opacity));
+    }
+    if (partial.sizePx != null && Number(partial.sizePx) > 0) {
+      state.paint.sizePx = Number(partial.sizePx);
+    }
+    if (partial.bold != null) state.paint.bold = !!partial.bold;
+    if (partial.italic != null) state.paint.italic = !!partial.italic;
+    if (partial.underline != null) state.paint.underline = !!partial.underline;
     syncDraft();
-    // Đổi luôn hình đang chọn (khớp Leaflet sketchLayer applyColor).
     if (state.selectedId) {
       const it = state.items.find((x) => x.id === state.selectedId);
       if (it && it.kind !== 'measure') {
-        it.color = state.paint.color;
-        it.weight = state.paint.weight;
-        it.dash = state.paint.dash;
+        applyItemStyle(it, sketchPaint());
+        pushHistory();
         syncFeatures();
       }
     }
@@ -579,12 +657,97 @@ export function initTools(map, opts = {}) {
     return sketchPaint();
   }
 
+  function findHitItem(e, maxPx = SELECT_HIT_PX) {
+    const ll = lngLatOf(e);
+    let best = null;
+    let bestD = maxPx;
+    for (const it of state.items) {
+      if (it.tool === 'text') {
+        const p = it.pts?.[0];
+        if (!p) continue;
+        const d = pxDist(map, ll, p);
+        if (d < bestD + 12) {
+          bestD = d;
+          best = it;
+        }
+        continue;
+      }
+      for (const p of it.pts || []) {
+        const d = pxDist(map, ll, p);
+        if (d < bestD) {
+          bestD = d;
+          best = it;
+        }
+      }
+      // Cạnh đường/vùng: nới hit theo từng đoạn
+      const pts = it.pts || [];
+      for (let i = 1; i < pts.length; i++) {
+        const mid = {
+          lng: (pts[i - 1].lng + pts[i].lng) / 2,
+          lat: (pts[i - 1].lat + pts[i].lat) / 2
+        };
+        const d = pxDist(map, ll, mid);
+        if (d < bestD) {
+          bestD = d;
+          best = it;
+        }
+      }
+    }
+    return best;
+  }
+
+  function clearSelection() {
+    if (state.editSession?.isEditing()) commitEdit();
+    state.selectedId = null;
+    state.editSession = null;
+    state.moving = null;
+    container.classList.remove('tools-editing');
+    map.dragPan.enable();
+    syncHandles();
+    syncFeatures();
+    notify();
+  }
+
+  function deleteSelected() {
+    if (!state.selectedId) return false;
+    state.items = state.items.filter((it) => it.id !== state.selectedId);
+    state.selectedId = null;
+    state.editSession = null;
+    state.moving = null;
+    container.classList.remove('tools-editing');
+    map.dragPan.enable();
+    pushHistory();
+    syncFeatures();
+    syncHandles();
+    notify();
+    return true;
+  }
+
   async function onClick(e) {
-    if (state.destroyed || !state.tool) return;
-    if (state.tool === 'edit-vertices') {
-      pickForEdit(e);
+    if (state.destroyed) return;
+    // Không bắt click khi không ở phiên phác thảo / tool — tránh nuốt click lô.
+    if (!state.tool && !state.sessionActive) return;
+    if (texts.isEditing()) return;
+
+    if (state.tool === 'edit-vertices' || state.tool === 'select') {
+      const hit = findHitItem(e);
+      if (hit) startEdit(hit.id);
+      else clearSelection();
       return;
     }
+
+    if (state.tool === 'sketch-text') {
+      const ll = lngLatOf(e);
+      texts.openEditor(ll, {
+        color: state.paint.color,
+        sizePx: state.paint.sizePx,
+        bold: state.paint.bold,
+        italic: state.paint.italic,
+        underline: state.paint.underline
+      });
+      return;
+    }
+
     if (!DRAW_TOOLS.has(state.tool)) return;
 
     let ll = lngLatOf(e);
@@ -622,12 +785,16 @@ export function initTools(map, opts = {}) {
   }
 
   async function onMove(e) {
-    if (state.destroyed || !state.tool) return;
+    if (state.destroyed) return;
+    if (state.moving) {
+      onMoveShape(e);
+      return;
+    }
     if (state.draggingHandle) {
       onHandleMove(e);
       return;
     }
-    if (!DRAW_TOOLS.has(state.tool) || !state.draftPts.length) return;
+    if (!state.tool || !DRAW_TOOLS.has(state.tool) || !state.draftPts.length) return;
     let ll = lngLatOf(e);
     ll = await maybeSnap(ll);
     state.cursor = ll;
@@ -647,6 +814,14 @@ export function initTools(map, opts = {}) {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
 
     if (e.key === 'Escape') {
+      if (texts.isEditing()) {
+        texts.closeEditor(false);
+        return;
+      }
+      if (state.moving) {
+        cancelMove();
+        return;
+      }
       if (state.editSession?.isEditing()) {
         cancelEdit();
         return;
@@ -656,6 +831,17 @@ export function initTools(map, opts = {}) {
         state.cursor = null;
         syncDraft();
         setLabel('', null);
+        notify();
+        return;
+      }
+      if (state.selectedId) {
+        clearSelection();
+        return;
+      }
+      if (state.sessionActive) {
+        // Giữ palette; chỉ bỏ tool đang vẽ.
+        state.tool = 'select';
+        container.dataset.tool = 'select';
         notify();
         return;
       }
@@ -681,30 +867,14 @@ export function initTools(map, opts = {}) {
     }
     if (e.key === 'Delete') {
       if (state.selectedId) {
-        state.items = state.items.filter((it) => it.id !== state.selectedId);
-        state.selectedId = null;
-        state.editSession = null;
-        syncFeatures();
-        syncHandles();
-        notify();
+        e.preventDefault();
+        deleteSelected();
       }
     }
   }
 
   function pickForEdit(e) {
-    const ll = lngLatOf(e);
-    // Chọn item gần nhất theo hit pixel
-    let best = null;
-    let bestD = MEASURE_CLOSE_PX + 8;
-    for (const it of state.items) {
-      for (const p of it.pts || []) {
-        const d = pxDist(map, ll, p);
-        if (d < bestD) {
-          bestD = d;
-          best = it;
-        }
-      }
-    }
+    const best = findHitItem(e);
     if (!best) return;
     startEdit(best.id);
   }
@@ -712,19 +882,81 @@ export function initTools(map, opts = {}) {
   function startEdit(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) return false;
+    state.selectedId = it.id;
+    state.sessionActive = true;
+    if (it.tool === 'text' || it.tool === 'point') {
+      state.editSession = null;
+      state.tool = 'select';
+      container.classList.add('tools-active');
+      container.classList.remove('tools-editing');
+      container.dataset.tool = 'select';
+      map.dragPan.enable();
+      syncHandles();
+      syncFeatures();
+      notify();
+      return true;
+    }
     const editTool = it.tool === 'measure-area' || it.tool === 'polygon' || it.tool === 'house'
       ? 'polygon'
       : it.tool === 'circle' ? 'circle' : 'polyline';
-    state.selectedId = it.id;
     state.editSession = createSketchEditSession(it.pts, editTool);
     state.editSession.select();
     state.editSession.startAdjust();
     state.tool = 'edit-vertices';
-    container.classList.add('tools-editing');
+    container.classList.add('tools-active', 'tools-editing');
+    container.dataset.tool = 'edit-vertices';
     map.dragPan.disable();
     syncHandles();
+    syncFeatures();
     notify();
     return true;
+  }
+
+  function onMoveShape(e) {
+    if (!state.moving) return;
+    const ll = lngLatOf(e);
+    const dLng = ll.lng - state.moving.start.lng;
+    const dLat = ll.lat - state.moving.start.lat;
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it) return;
+    it.pts = translatePts(state.moving.originPts, dLng, dLat);
+    if (state.moving.originRing) {
+      it.ring = state.moving.originRing.map(([lng, lat]) => [lng + dLng, lat + dLat]);
+    }
+    if (state.editSession?.isEditing()) {
+      state.editSession = createSketchEditSession(it.pts, state.editSession.tool);
+      state.editSession.select();
+      state.editSession.startAdjust();
+    }
+    syncFeatures();
+    syncHandles();
+    notify();
+  }
+
+  function cancelMove() {
+    if (!state.moving) return;
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (it) {
+      it.pts = state.moving.originPts.map((p) => ({ ...p }));
+      if (state.moving.originRing) it.ring = state.moving.originRing.map((c) => c.slice());
+    }
+    state.moving = null;
+    container.classList.remove('sketch-moving');
+    map.dragPan.enable();
+    syncFeatures();
+    syncHandles();
+    notify();
+  }
+
+  function finishMove() {
+    if (!state.moving) return;
+    state.moving = null;
+    container.classList.remove('sketch-moving');
+    pushHistory();
+    if (state.tool === 'edit-vertices') map.dragPan.disable();
+    else map.dragPan.enable();
+    syncFeatures();
+    notify();
   }
 
   function commitEdit() {
@@ -753,6 +985,7 @@ export function initTools(map, opts = {}) {
     syncHandles();
     container.classList.remove('tools-editing');
     map.dragPan.enable();
+    pushHistory();
     syncFeatures();
   }
 
@@ -801,11 +1034,27 @@ export function initTools(map, opts = {}) {
   }
 
   function onHandleDown(e) {
-    if (state.tool !== 'edit-vertices') return;
+    if (state.tool !== 'edit-vertices' && state.tool !== 'select') return;
+    if (!state.selectedId) return;
     const hit = hitHandle(e);
-    if (!hit) return;
+    if (hit) {
+      e.preventDefault?.();
+      state.draggingHandle = hit;
+      map.dragPan.disable();
+      return;
+    }
+    // Kéo cả hình (không trúng núm đỉnh)
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it) return;
+    const near = findHitItem(e, SELECT_HIT_PX + 10);
+    if (!near || near.id !== it.id) return;
     e.preventDefault?.();
-    state.draggingHandle = hit;
+    state.moving = {
+      start: lngLatOf(e),
+      originPts: (it.pts || []).map((p) => ({ lat: p.lat, lng: p.lng })),
+      originRing: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : null
+    };
+    container.classList.add('sketch-moving');
     map.dragPan.disable();
   }
 
@@ -839,8 +1088,13 @@ export function initTools(map, opts = {}) {
   }
 
   function onHandleUp() {
+    if (state.moving) {
+      finishMove();
+      return;
+    }
     if (!state.draggingHandle) return;
     state.draggingHandle = null;
+    if (state.editSession?.isEditing()) pushHistory();
     if (state.tool === 'edit-vertices') {
       /* giữ dragPan tắt đến khi Esc/Enter */
     } else {
@@ -887,6 +1141,7 @@ export function initTools(map, opts = {}) {
       clearMeasureGraphics();
     }
     state.tool = tool;
+    if (SESSION_TOOLS.has(tool) || tool === 'select') state.sessionActive = true;
     raiseToolLayers();
     container.classList.add('tools-active');
     container.dataset.tool = tool;
@@ -896,18 +1151,39 @@ export function initTools(map, opts = {}) {
       container.classList.remove('tools-editing');
       map.dragPan.enable();
     }
-    // Tắt double-click zoom khi đo/vẽ (khớp Leaflet)
-    if (DRAW_TOOLS.has(tool)) {
+    // Tắt double-click zoom khi đo/vẽ/chữ (khớp Leaflet)
+    if (DRAW_TOOLS.has(tool) || tool === 'sketch-text') {
       map.doubleClickZoom?.disable?.();
     }
+    if (tool === 'sketch-text') container.classList.add('sketch-text-mode');
+    else container.classList.remove('sketch-text-mode');
     syncDraft();
     notify();
     return true;
   }
 
+  function setSessionActive(on) {
+    state.sessionActive = !!on;
+    if (on) {
+      container.classList.add('tools-active');
+      if (!state.tool) {
+        state.tool = 'select';
+        container.dataset.tool = 'select';
+      }
+    } else if (!state.tool || state.tool === 'select') {
+      state.tool = null;
+      delete container.dataset.tool;
+      container.classList.remove('tools-active', 'tools-editing', 'sketch-text-mode');
+      clearSelection();
+    }
+    notify();
+    return state.sessionActive;
+  }
+
   function deactivate() {
     if (state.destroyed) return;
     const wasMeasure = isMeasureTool(state.tool);
+    if (texts.isEditing()) texts.closeEditor(false);
     if (state.editSession?.isEditing()) {
       if (wasMeasure || isMeasureItem(state.items.find((it) => it.id === state.selectedId))) {
         cancelEdit();
@@ -917,11 +1193,17 @@ export function initTools(map, opts = {}) {
     }
     if (wasMeasure) clearMeasureGraphics();
     state.tool = null;
+    state.sessionActive = false;
     state.draftPts = [];
     state.cursor = null;
+    state.selectedId = null;
+    state.editSession = null;
+    state.moving = null;
     clearSnapMark();
     syncDraft();
-    container.classList.remove('tools-active', 'tools-editing');
+    syncHandles();
+    syncFeatures();
+    container.classList.remove('tools-active', 'tools-editing', 'sketch-text-mode', 'sketch-moving');
     delete container.dataset.tool;
     map.dragPan.enable();
     map.doubleClickZoom?.enable?.();
@@ -937,6 +1219,7 @@ export function initTools(map, opts = {}) {
     map.off('mousedown', onHandleDown);
     map.off('mouseup', onHandleUp);
     window.removeEventListener('keydown', onKey);
+    texts.destroy();
     removeToolLayers(map);
     clearGeorefImage(map);
     labelEl?.remove();
@@ -944,7 +1227,7 @@ export function initTools(map, opts = {}) {
     state.items = [];
     state.destroyed = true;
     if (ownGeo) geo.dispose?.();
-    container.classList.remove('maplibre-tools', 'tools-active', 'tools-editing');
+    container.classList.remove('maplibre-tools', 'tools-active', 'tools-editing', 'sketch-text-mode');
   }
 
   // Bind
@@ -986,21 +1269,39 @@ export function initTools(map, opts = {}) {
 
     /** Thêm hình có sẵn (test / clone). */
     addItem(raw) {
-      const it = {
-        id: raw.id || nextId('item'),
-        tool: raw.tool || 'polyline',
-        kind: raw.kind || 'sketch',
-        pts: (raw.pts || []).map((p) => ({
+      let it;
+      if (raw.tool === 'text') {
+        const p = (raw.pts || [])[0] || { lat: raw.lat, lng: raw.lng };
+        it = makeTextItem({
+          id: raw.id || nextId('txt'),
+          lng: p.lng != null ? +p.lng : +p[0],
           lat: p.lat != null ? +p.lat : +p[1],
-          lng: p.lng != null ? +p.lng : +p[0]
-        })),
-        color: raw.color || DEFAULT_SKETCH_COLOR,
-        weight: raw.weight,
-        dash: raw.dash,
-        label: raw.label || '',
-        name: raw.name,
-        ring: raw.ring
-      };
+          text: raw.text || '',
+          color: raw.color || DEFAULT_SKETCH_COLOR,
+          sizePx: raw.sizePx,
+          bold: raw.bold,
+          italic: raw.italic,
+          underline: raw.underline,
+          opacity: raw.opacity
+        });
+      } else {
+        it = {
+          id: raw.id || nextId('item'),
+          tool: raw.tool || 'polyline',
+          kind: raw.kind || 'sketch',
+          pts: (raw.pts || []).map((p) => ({
+            lat: p.lat != null ? +p.lat : +p[1],
+            lng: p.lng != null ? +p.lng : +p[0]
+          })),
+          color: raw.color || DEFAULT_SKETCH_COLOR,
+          weight: raw.weight,
+          dash: raw.dash,
+          opacity: raw.opacity == null ? 1 : +raw.opacity,
+          label: raw.label || '',
+          name: raw.name,
+          ring: raw.ring
+        };
+      }
       state.items.push(it);
       pushHistory();
       syncFeatures();
@@ -1025,9 +1326,15 @@ export function initTools(map, opts = {}) {
       notify();
     },
 
+    setSessionActive,
+    isSessionActive: () => !!state.sessionActive,
+    getSelectedId: () => state.selectedId,
+    clearSelection,
+    deleteSelected,
     startEdit,
     commitEdit,
     cancelEdit,
+    TEXT_SIZES,
 
     async exportKml() {
       return buildKml(toSketchItems(state.items));
