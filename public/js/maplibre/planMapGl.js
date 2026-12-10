@@ -588,7 +588,7 @@ function initCompareChooserGl() {
   });
 
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#tbComparePick, #compareChooser, #btnToggleCompare')) return;
+    if (e.target.closest('#tbViewPick, #compareChooser, #btnToggleCompare, #viewChooser')) return;
     close();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });

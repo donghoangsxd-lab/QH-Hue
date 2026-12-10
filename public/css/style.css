@@ -1408,20 +1408,25 @@ body.compare-on .map-title-split { display: inline-flex; }
 }
 .map-toolbar .ui-btn-format:hover { background: rgba(30, 41, 59, 0.98); border-color: var(--accent-cyan); }
 .tb-phone-pick { display: none; }
-.tb-compare-pick { position: relative; display: flex; flex: 0 0 var(--tb-btn); width: var(--tb-btn); }
-.tb-compare-pick .ui-btn-format { width: 100%; height: var(--tb-btn); }
+.tb-group-pick { position: relative; display: flex; flex: 0 0 var(--tb-btn); width: var(--tb-btn); }
+.tb-group-pick .ui-btn-format { width: 100%; height: var(--tb-btn); }
+.tb-group-pick .ui-btn-format[aria-expanded="true"] { border-color: var(--accent-cyan); }
 .tb-chooser {
-  position: fixed; z-index: 1400; display: flex; flex-direction: column; min-width: 148px; padding: 4px;
+  position: fixed; z-index: 1400; display: flex; flex-direction: column; min-width: 168px; padding: 4px;
   background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--r-md); box-shadow: var(--panel-shadow);
+  font-family: var(--axis-font); font-size: var(--axis-fs-row);
 }
 .tb-chooser[hidden] { display: none !important; }
-.tb-chooser button {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
-  background: none; color: var(--text-strong); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer;
+.tb-chooser button, .tb-chooser .tb-menu-item {
+  display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
+  box-sizing: border-box; background: none; color: var(--text-strong); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer;
 }
-.tb-chooser button .ico { width: 1.1em; height: 1.1em; flex: none; }
-.tb-chooser button:hover, .tb-chooser button:focus-visible { background: var(--bg-hover); outline: none; }
-.tb-chooser button[aria-checked="true"] { color: var(--accent-cyan); font-weight: 700; }
+.tb-chooser button .ico, .tb-chooser .tb-menu-item .ico { width: 1.1em; height: 1.1em; flex: none; }
+.tb-chooser button:hover, .tb-chooser button:focus-visible,
+.tb-chooser .tb-menu-item:hover, .tb-chooser .tb-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
+.tb-chooser button[aria-checked="true"], .tb-chooser .tb-menu-item.active { color: var(--accent-cyan); font-weight: 700; }
+/* MapLibre NavigationControl: desktop ẩn (cột nút che); điện thoại giữ +/- */
+.maplibregl-ctrl-top-right { display: none !important; }
 .tb-rotate { display: none; }
 .tb-scroll { display: contents; }
 .install-app, .install-guide { display: none; }
@@ -9165,10 +9170,12 @@ body.project-review.la-page #projectReviewHost {
   }
   body:not(.bottom-collapsed) .map-toolbar { bottom: 8px; }
   .map-toolbar .ui-btn-format { touch-action: manipulation; flex: 0 0 var(--tb-btn); }
-  #btnReviewOpen, #reviewPanel, #btnPrintA3, #btnExportBottomPdf { display: none !important; }
+  #btnExportBottomPdf { display: none !important; }
   /* Điện thoại: một nút Đo và một nút Tra cứu, mỗi nút mở menu. Nút gốc giữ cho desktop và cho script bấm hộ. */
-  .tb-phone-pick { display: flex; position: relative; flex: 0 0 var(--tb-btn); width: var(--tb-btn); min-height: 0; }
-  .tb-phone-pick .ui-btn-format { width: 100%; height: 100%; }
+  .tb-phone-pick, .tb-group-pick { display: flex; position: relative; flex: 0 0 var(--tb-btn); width: var(--tb-btn); min-height: 0; }
+  .tb-phone-pick .ui-btn-format, .tb-group-pick .ui-btn-format { width: 100%; height: 100%; }
+  html.is-phone .maplibregl-ctrl-top-right { display: block !important; }
+  html.is-phone .maplibregl-ctrl-compass { display: none !important; }
   /* phone-tool-scroll */
   .tb-scroll {
     display: flex;
@@ -9192,7 +9199,7 @@ body.project-review.la-page #projectReviewHost {
     z-index: 2;
   }
   /* phone-tool-scroll-end */
-  #btnMeasureArea, #btnMeasureDist, #btnLocateGPS, #btnInspectMode { display: none !important; }
+  #btnMeasureArea, #btnMeasureDist, #btnInspectMode { display: none !important; }
   .tb-chooser {
     position: fixed; z-index: 1400; display: flex; flex-direction: column; min-width: 168px; padding: 4px;
     background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--r-md); box-shadow: var(--panel-shadow);
@@ -10510,6 +10517,7 @@ html.is-phone.is-landscape .map-toolbar {
 }
 html.is-phone.is-landscape .map-toolbar .ui-btn-format,
 html.is-phone.is-landscape .map-toolbar .tb-phone-pick,
+html.is-phone.is-landscape .map-toolbar .tb-group-pick,
 html.is-phone.is-landscape .map-toolbar .tb-rotate {
   flex: 0 0 var(--tb-btn);
   width: 100%;

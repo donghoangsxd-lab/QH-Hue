@@ -71,6 +71,7 @@ import { initProjectBrief } from './projectBrief.js';
 import { initSchemeSddScan } from './schemeSddScan.js';
 import { initQhcRasterLayer } from './qhcRasterLayer.js';
 import { initProjectReview } from './projectReview.js';
+import { wireToolbarGroupMenus, closeToolbarMenus } from './toolbarMenus.js';
 import { initLocalAdjust } from './localAdjust.js';
 import { initAdjustLayer } from './adjustLayer.js';
 import { initAdjustImport } from './adjustImport.js';
@@ -689,6 +690,51 @@ function wireBottomPanelChrome() {
  * MapLibre return sớm: gắn panel dưới + catalog + overview (không initMap Leaflet).
  * Dữ liệu lọc theo phường/xã; fitBounds qua adapter GL trong highlightWardBoundary.
  */
+function wireProposeSheet() {
+  if (window.__qhProposeWired) return;
+  window.__qhProposeWired = true;
+  const proposeBtn = document.getElementById('btnPropose');
+  const setPropose = (on) => {
+    const sheet = document.getElementById('tabAdd');
+    if (!sheet) return;
+    sheet.hidden = !on;
+    document.body.classList.toggle('propose-open', !!on);
+    proposeBtn?.classList.toggle('active', on);
+    proposeBtn?.setAttribute('aria-pressed', String(on));
+    if (on) announceFloat('propose');
+    else state.isPickMode = false;
+  };
+  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
+    const sheet = document.getElementById('tabAdd');
+    if (e.detail !== 'propose' && sheet && !sheet.hidden) setPropose(false);
+  });
+  const showRightTab = (tabId, open = true) => {
+    if (tabId === 'tabAdd') {
+      setPropose(open !== false);
+      return;
+    }
+    if (tabId === 'tabLegend') {
+      const frame = document.getElementById('tabLegend');
+      if (frame && open !== false) delete frame.dataset.userHide;
+      document.dispatchEvent(new CustomEvent('qh:legend-sync'));
+      return;
+    }
+    if (open) {
+      document.body.classList.toggle('right-collapsed', false);
+      document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    }
+  };
+  proposeBtn?.addEventListener('click', () => {
+    const sheet = document.getElementById('tabAdd');
+    setPropose(!!sheet?.hidden);
+  });
+  document.getElementById('btnProposeClose')?.addEventListener('click', () => setPropose(false));
+  document.addEventListener(RIGHT_TAB_EVENT, (e) => {
+    const { tab, open } = e.detail || {};
+    if (tab) showRightTab(tab, open !== false);
+  });
+}
+
 async function bootBottomPanelMapLibre() {
   // Gắn chrome trước (cờ __qhBottomPanelWired) — không để init* khác chặn smoke CI.
   wireBottomPanelChrome();
@@ -776,6 +822,7 @@ function wirePlanBriefDockMl() {
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
+  wireToolbarGroupMenus();
   // Bước 13: mặc định MapLibre; ?engine=leaflet ép Leaflet; không WebGL / boot lỗi → Leaflet (không màn hình đen).
   const { resolvePreferredEngine } = await import('./mapEngineFlag.js');
   const preferred = resolvePreferredEngine();
@@ -788,6 +835,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       await bootBottomPanelMapLibre();
     } catch (err) {
       console.warn('[maplibre] bootBottomPanel', err);
+    }
+    // Thẩm định / Đề xuất: gắn trước tryBootMapLibre (không chờ map load) — cùng lớp lỗi #337.
+    try {
+      wireProposeSheet();
+      initProjectReview();
+    } catch (err) {
+      console.warn('[maplibre] review/propose', err);
+    }
+    try {
+      initEntryFlows({ submitInfraPoint, updateRadiusPreview });
+    } catch (err) {
+      console.warn('[maplibre] initEntryFlows (phan CAD preview co the can Leaflet)', err);
     }
     try {
       const { tryBootMapLibre } = await import('./maplibre/boot.js');
@@ -1076,23 +1135,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!isSplitOn()) close();
     });
     document.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#tbComparePick')) return;
+      if (e.target.closest('#btnToggleCompare, #compareChooser, #tbViewPick')) return;
       close();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
 
   function initPhoneToolMenus() {
+    // Đo: toolbarMenus (desktop + điện thoại). Tra cứu ẩn tạm — giữ wiring khi bật lại.
     const menus = [
-      { btn: 'btnMeasurePick', menu: 'measureChooser', target: { distance: 'btnMeasureDist', area: 'btnMeasureArea' } },
       { btn: 'btnInspectPick', menu: 'inspectChooser', target: { point: 'btnInspectMode', gps: 'btnLocateGPS' } }
     ];
-    const closeAll = () => menus.forEach(m => {
-      const menu = document.getElementById(m.menu);
-      const btn = document.getElementById(m.btn);
-      if (menu) menu.hidden = true;
-      btn?.setAttribute('aria-expanded', 'false');
-    });
+    const closeAll = () => {
+      closeToolbarMenus();
+      menus.forEach(m => {
+        const menu = document.getElementById(m.menu);
+        const btn = document.getElementById(m.btn);
+        if (menu) menu.hidden = true;
+        btn?.setAttribute('aria-expanded', 'false');
+      });
+    };
     menus.forEach(m => {
       const btn = document.getElementById(m.btn);
       const menu = document.getElementById(m.menu);
@@ -1102,12 +1164,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const willOpen = menu.hidden;
         closeAll();
         if (!willOpen) return;
-        if (m.menu === 'measureChooser') {
-          menu.querySelectorAll('[data-tb-value]').forEach(el => {
-            el.setAttribute('aria-checked', String(el.dataset.tbValue === state.activeMeasureType));
-          });
-        }
-        // Cột nút mép phải: mở menu sang trái (giống compareChooser), kẹp trong khung nhìn.
         menu.hidden = false;
         const r = btn.getBoundingClientRect();
         const pad = 4;
@@ -1126,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     });
     document.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.tb-phone-pick')) return;
+      if (e.target.closest('.tb-phone-pick, .tb-group-pick, .tb-chooser')) return;
       closeAll();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
@@ -1386,43 +1442,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncPlanInfoDock();
     syncInvestInfoDock();
   });
-  const proposeBtn = document.getElementById('btnPropose');
-  const setPropose = (on) => {
-    const sheet = document.getElementById('tabAdd');
-    if (!sheet) return;
-    sheet.hidden = !on;
-    document.body.classList.toggle('propose-open', !!on);
-    proposeBtn?.classList.toggle('active', on);
-    proposeBtn?.setAttribute('aria-pressed', String(on));
-    if (on) announceFloat('propose');
-    else state.isPickMode = false;
-  };
-  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
-    const sheet = document.getElementById('tabAdd');
-    if (e.detail !== 'propose' && sheet && !sheet.hidden) setPropose(false);
-  });
-  const showRightTab = (tabId, open = true) => {
-    if (tabId === 'tabAdd') {
-      setPropose(open !== false);
-      return;
-    }
-    if (tabId === 'tabLegend') {
-      const frame = document.getElementById('tabLegend');
-      if (frame && open !== false) delete frame.dataset.userHide;
-      document.dispatchEvent(new CustomEvent('qh:legend-sync'));
-      return;
-    }
-    if (open) setRightPanelCollapsed(false);
-  };
-  proposeBtn?.addEventListener('click', () => {
-    const sheet = document.getElementById('tabAdd');
-    setPropose(!!sheet?.hidden);
-  });
-  document.getElementById('btnProposeClose')?.addEventListener('click', () => setPropose(false));
-  document.addEventListener(RIGHT_TAB_EVENT, (e) => {
-    const { tab, open } = e.detail || {};
-    if (tab) showRightTab(tab, open !== false);
-  });
+  wireProposeSheet();
 
   document.getElementById('btnCollapseRightPanel')?.addEventListener('click', () => setRightPanelCollapsed(true));
   const sheetHandle = document.getElementById('btnSheetHandle');

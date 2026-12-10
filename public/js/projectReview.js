@@ -2084,6 +2084,8 @@ export function dismissReviewHost() {
 }
 
 export function initProjectReview() {
+  if (window.__qhProjectReviewWired) return;
+  window.__qhProjectReviewWired = true;
   document.addEventListener(QHC_CENTER_INFO_EVENT, () => openQhcCenterInfo());
   $('btnReviewOpen')?.addEventListener('click', () => togglePanel());
   document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
