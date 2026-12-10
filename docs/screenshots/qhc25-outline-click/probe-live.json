@@ -1,0 +1,126 @@
+[
+  {
+    "id": "axis-qhc25-vision-fill",
+    "vis": "visible"
+  },
+  {
+    "id": "axis-qhc25-vision-water",
+    "vis": "visible"
+  },
+  {
+    "id": "axis-qhc25-vision-green",
+    "vis": "visible"
+  },
+  {
+    "id": "axis-qhc25-vision-line",
+    "vis": "visible",
+    "dash": [
+      1,
+      0
+    ],
+    "color": [
+      "coalesce",
+      [
+        "get",
+        "_line"
+      ],
+      "#e2e8f0"
+    ],
+    "width": [
+      "interpolate",
+      [
+        "linear"
+      ],
+      [
+        "zoom"
+      ],
+      9,
+      [
+        "*",
+        [
+          "coalesce",
+          [
+            "get",
+            "_lineW"
+          ],
+          1.5
+        ],
+        0.65
+      ],
+      12,
+      [
+        "coalesce",
+        [
+          "get",
+          "_lineW"
+        ],
+        1.5
+      ],
+      16,
+      [
+        "coalesce",
+        [
+          "get",
+          "_lineW"
+        ],
+        1.5
+      ]
+    ]
+  },
+  {
+    "id": "axis-qhc25-vision-line-dash",
+    "vis": "visible",
+    "dash": [
+      4,
+      2.5
+    ],
+    "color": [
+      "coalesce",
+      [
+        "get",
+        "_line"
+      ],
+      "#e2e8f0"
+    ],
+    "width": [
+      "interpolate",
+      [
+        "linear"
+      ],
+      [
+        "zoom"
+      ],
+      9,
+      [
+        "*",
+        [
+          "coalesce",
+          [
+            "get",
+            "_lineW"
+          ],
+          1.5
+        ],
+        0.65
+      ],
+      12,
+      [
+        "coalesce",
+        [
+          "get",
+          "_lineW"
+        ],
+        1.5
+      ],
+      16,
+      [
+        "coalesce",
+        [
+          "get",
+          "_lineW"
+        ],
+        1.5
+      ]
+    ]
+  }
+]

@@ -32,6 +32,14 @@ function addLayer(map, spec) {
   map.addLayer(spec, beforeId(map));
 }
 
+const lineWidthExpr = [
+  '+',
+  ['coalesce', ['get', 'weight'], 3],
+  ['case', ['==', ['get', 'selected'], true], 1, 0]
+];
+
+const lineOpacityExpr = ['coalesce', ['get', 'opacity'], 0.95];
+
 /** Đăng ký nguồn + lớp công cụ lên map (idempotent). */
 export function ensureToolLayers(map) {
   addSrc(map, SRC.features);
@@ -46,7 +54,14 @@ export function ensureToolLayers(map) {
     filter: ['==', ['geometry-type'], 'Polygon'],
     paint: {
       'fill-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
-      'fill-opacity': ['case', ['==', ['get', 'kind'], 'house'], 0.35, 0.22]
+      'fill-opacity': [
+        '*',
+        ['coalesce', ['get', 'opacity'], 1],
+        ['case',
+          ['==', ['get', 'kind'], 'house'], 0.35,
+          ['==', ['get', 'selected'], true], 0.32,
+          0.22]
+      ]
     }
   });
 
@@ -56,9 +71,13 @@ export function ensureToolLayers(map) {
     source: SRC.features,
     filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
     paint: {
-      'line-color': '#020617',
-      'line-width': ['+', ['coalesce', ['get', 'weight'], 3], 3],
-      'line-opacity': 0.45
+      'line-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#020617'],
+      'line-width': [
+        '+',
+        ['coalesce', ['get', 'weight'], 3],
+        ['case', ['==', ['get', 'selected'], true], 5, 3]
+      ],
+      'line-opacity': ['case', ['==', ['get', 'selected'], true], 0.85, 0.45]
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
   });
@@ -74,8 +93,8 @@ export function ensureToolLayers(map) {
     ],
     paint: {
       'line-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
-      'line-width': ['coalesce', ['get', 'weight'], 3],
-      'line-opacity': 0.95
+      'line-width': lineWidthExpr,
+      'line-opacity': lineOpacityExpr
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
   });
@@ -92,8 +111,8 @@ export function ensureToolLayers(map) {
     ],
     paint: {
       'line-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
-      'line-width': ['coalesce', ['get', 'weight'], 3],
-      'line-opacity': 0.95,
+      'line-width': lineWidthExpr,
+      'line-opacity': lineOpacityExpr,
       'line-dasharray': [2.2, 1.6]
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
@@ -103,12 +122,17 @@ export function ensureToolLayers(map) {
     id: LAYER.point,
     type: 'circle',
     source: SRC.features,
-    filter: ['==', ['geometry-type'], 'Point'],
+    filter: [
+      'all',
+      ['==', ['geometry-type'], 'Point'],
+      ['!=', ['get', 'tool'], 'text']
+    ],
     paint: {
-      'circle-radius': 6,
+      'circle-radius': ['case', ['==', ['get', 'selected'], true], 8, 6],
       'circle-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
-      'circle-stroke-width': 2,
-      'circle-stroke-color': '#020617'
+      'circle-opacity': ['coalesce', ['get', 'opacity'], 1],
+      'circle-stroke-width': ['case', ['==', ['get', 'selected'], true], 3, 2],
+      'circle-stroke-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#020617']
     }
   });
 

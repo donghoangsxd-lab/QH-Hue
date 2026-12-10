@@ -42,10 +42,15 @@ function asLatLngPts(it) {
 
 function kmlPlacemark(it) {
   const pts = asLatLngPts(it);
-  const name = it.name || it.tool || 'shape';
+  const name = it.name || (it.tool === 'text' ? (it.text || 'Chữ') : (it.tool || 'shape'));
   const style = `#c${String(it.color || '#22d3ee').slice(1)}_w${Number(it.weight) > 0 ? Number(it.weight) : 3}`;
   let geom = '';
-  if (it.tool === 'point' || pts.length === 1) {
+  if (it.tool === 'text') {
+    const p = pts[0] || { lng: 0, lat: 0 };
+    geom = `<Point><coordinates>${p.lng},${p.lat},0</coordinates></Point>`
+      + `<ExtendedData><Data name="sketch-text"><value>${xml(it.text || '')}</value></Data>`
+      + `<Data name="sizePx"><value>${Number(it.sizePx) || 16}</value></Data></ExtendedData>`;
+  } else if (it.tool === 'point' || pts.length === 1) {
     geom = `<Point><coordinates>${pts[0].lng},${pts[0].lat},0</coordinates></Point>`;
   } else if (it.tool === 'polygon' || it.tool === 'house' || it.tool === 'circle') {
     const ring = it.tool === 'circle' && it.ring
@@ -144,8 +149,19 @@ export function buildDxfFromVn2000(packed) {
  */
 export function toSketchItems(items) {
   return (items || []).map((it) => {
-    const tool = it.tool === 'house' ? 'polygon' : (it.tool === 'point' ? 'polyline' : it.tool);
     const pts = asLatLngPts(it);
+    if (it.tool === 'text') {
+      return {
+        tool: 'text',
+        color: it.color,
+        pts,
+        text: it.text || '',
+        sizePx: it.sizePx || 16,
+        heightM: it.heightM,
+        name: it.name || it.text
+      };
+    }
+    const tool = it.tool === 'house' ? 'polygon' : (it.tool === 'point' ? 'polyline' : it.tool);
     // point đơn: Worker polyline cần ≥2 — nhân đôi đỉnh
     if (it.tool === 'point' && pts.length === 1) {
       return { tool: 'polyline', color: it.color, pts: [pts[0], pts[0]], weight: it.weight, dash: it.dash };

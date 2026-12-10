@@ -29,7 +29,18 @@ let noteEditor = null;
 const noteGroups = new Map();
 let notes = [];
 
-const mapsOf = () => [map, planMap].filter(Boolean);
+const isMapLibreHost = (m) => !!(m?._maplibre || (m && typeof m.getCanvas === 'function' && !m.eachLayer));
+
+const mapsOf = () => {
+  const list = [map, planMap, window.__maplibreContext?.facade].filter(Boolean);
+  const seen = new Set();
+  return list.filter((m) => {
+    const key = m._maplibre || m;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 
 function loadNotes() {
   try {
@@ -76,6 +87,7 @@ function closeNoteEditor(commit) {
 }
 
 function groupFor(m) {
+  if (isMapLibreHost(m)) return null;
   let g = noteGroups.get(m);
   if (!g) {
     g = L.layerGroup().addTo(m);
@@ -84,9 +96,57 @@ function groupFor(m) {
   return g;
 }
 
+const NOTE_GL_SRC = 'map-ctx-notes';
+const NOTE_GL_LYR = 'map-ctx-notes-circle';
+
+function drawNotesMapLibre(facade) {
+  const gl = facade?._maplibre;
+  if (!gl?.getSource) return;
+  const fc = {
+    type: 'FeatureCollection',
+    features: notes.map((n) => ({
+      type: 'Feature',
+      properties: { id: n.id, text: n.text || 'Ghi chú' },
+      geometry: { type: 'Point', coordinates: [n.lng, n.lat] }
+    }))
+  };
+  if (!gl.getSource(NOTE_GL_SRC)) {
+    gl.addSource(NOTE_GL_SRC, { type: 'geojson', data: fc });
+    gl.addLayer({
+      id: NOTE_GL_LYR,
+      type: 'circle',
+      source: NOTE_GL_SRC,
+      paint: {
+        'circle-radius': 6,
+        'circle-color': '#fbbf24',
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#0f172a'
+      }
+    });
+    gl.on('click', NOTE_GL_LYR, (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      const id = f.properties?.id;
+      const row = notes.find((n) => n.id === id);
+      if (!row) return;
+      openNoteEditor({
+        clientX: e.originalEvent?.clientX || 80,
+        clientY: e.originalEvent?.clientY || 80
+      }, row);
+    });
+  } else {
+    gl.getSource(NOTE_GL_SRC).setData(fc);
+  }
+}
+
 function drawNotes() {
   mapsOf().forEach(m => {
+    if (isMapLibreHost(m)) {
+      drawNotesMapLibre(m);
+      return;
+    }
     const g = groupFor(m);
+    if (!g) return;
     g.clearLayers();
     notes.forEach(n => {
       const marker = L.marker([n.lat, n.lng], {
@@ -212,6 +272,29 @@ function openPlace(ev, latlng) {
 }
 
 function startMeasure(type, latlng, m) {
+  // MapLibre: tools/index.js (không dùng toggleMeasure Leaflet — app early-return).
+  if (isMapLibreHost(m) || window.__qhMapEngine === 'maplibre') {
+    const tools = window.__maplibreTools;
+    const tool = type === 'area' ? 'measure-area' : 'measure-distance';
+    if (tools?.activate) {
+      tools.activate(tool);
+      // Điểm đầu: mô phỏng click tại toạ độ menu (cùng luồng onClick của tools).
+      try {
+        const gl = m?._maplibre || window.__maplibreProto?.map;
+        if (gl && latlng && tools.handleMapClickAt) {
+          tools.handleMapClickAt({ lng: latlng.lng, lat: latlng.lat });
+        } else if (gl && latlng) {
+          const pt = gl.project([latlng.lng, latlng.lat]);
+          gl.fire('click', {
+            lngLat: { lng: latlng.lng, lat: latlng.lat },
+            point: pt,
+            originalEvent: { button: 0, preventDefault() {}, stopPropagation() {} }
+          });
+        }
+      } catch { /* tools tự nhận click tiếp theo */ }
+      return;
+    }
+  }
   if (state.activeMeasureType !== type) toggleMeasure(type);
   handleMeasureClick(latlng, m);
 }
@@ -382,13 +465,22 @@ async function openMenu(ev, latlng, targetMap) {
         await selectWardDetail(name);
       })();
     } else if (act === 'access') {
-      inspectAccessAt(latlng.lat, latlng.lng, targetMap);
+      try {
+        inspectAccessAt(latlng.lat, latlng.lng, targetMap);
+      } catch (err) {
+        console.warn('[map-ctx] access', err);
+        showToast('Chưa tra được khả năng tiếp cận tại điểm này.', 'info');
+      }
     } else if (act === 'place') {
       openPlace(ev, latlng);
     } else if (act === 'note') {
       openNoteEditor(ev, { lat: latlng.lat, lng: latlng.lng });
     } else if (act === 'sketch-clone') {
-      cloneSelectionToSketch();
+      try { cloneSelectionToSketch(); }
+      catch (err) {
+        console.warn('[map-ctx] sketch-clone', err);
+        showToast('Chưa nhân bản được ranh đang chọn.', 'info');
+      }
     } else if (act === 'dist') {
       startMeasure('distance', latlng, targetMap);
     } else if (act === 'area') {

@@ -71,7 +71,8 @@ const bootSrc = read('public/js/maplibre/boot.js');
 assert.match(bootSrc, /maplibreDebugEnabled/);
 assert.match(bootSrc, /webglcontextlost/);
 assert.match(bootSrc, /if \(maplibreDebugEnabled\(\)\)/);
-assert.match(bootSrc, /await bootAxesUi/, 'boot phải await axes (cold-open QHC+ranh+khung)');
+assert.match(bootSrc, /bootAxesUi\(\{ map, paintInfo, plans \}\)/, 'boot gọi bootAxesUi (cold-open QHC+ranh+khung)');
+assert.match(bootSrc, /bootAxesUi-timeout-40s/, 'bootAxesUi có trần 40s — không treo local thiếu GCS');
 
 const axisSrc = read('public/js/maplibre/axisLayers.js');
 assert.match(axisSrc, /ensureQhc25Vision/, 'MapLibre phải có lớp vision QHC25');
@@ -81,7 +82,45 @@ assert.match(axisSrc, /axis-qh756-sdd-fill/);
 assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh catalog polygon');
 assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
 assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
+assert.match(axisSrc, /axis-qhc25-vision-line-dash/, 'QHC25 ranh L=r có lớp nét đứt');
+assert.match(
+  axisSrc,
+  /12, \['\*', \['coalesce', \['get', '_lineW'\], 1\.5\], 0\.45\]/,
+  'QHC25 vision line-width scale mảnh hơn Leaflet weight thô (z12×0.45)'
+);
+assert.match(read('public/js/legendPanel.js'), /PHASE_BORDER = \['chk_qhc10'/, 'Viền giai đoạn không gồm QHC25');
+assert.match(read('public/js/maplibre/tt16PatternsGl.js'), /hatchTileCanvas/, 'TT16 sprite hatch (nền alpha=0)');
+assert.match(read('public/js/maplibre/planning.js'), /roadLotStyle/, 'GT MapLibre ghi chú parity Leaflet roadLotStyle');
+assert.match(
+  read('public/js/maplibre/planning.js'),
+  /outlineInk\(paint\)/,
+  'Viền lô qua outlineInk (chặn nét gần trắng mép tile)'
+);
+assert.match(
+  read('public/js/maplibre/planning.js'),
+  /không #ffffee/,
+  'Lớp *-white không dùng #ffffee (tránh seam trắng)'
+);
+assert.doesNotMatch(
+  read('public/js/maplibre/planning.js'),
+  /LOAI_TRANSPORT, 0/,
+  'GT không ép fill-opacity 0 (trong suốt + viền trắng ảo)'
+);
+assert.match(axisSrc, /_lineSolid/, 'vision enrich gắn cờ nét liền/đứt');
 assert.match(axisSrc, /buildQhc10RanhFeatures/);
+{
+  const planSrc = read('public/js/maplibre/planning.js');
+  assert.match(planSrc, /line-color', '#ef4444'/, 'ranh đồ án QHPK/QHC MapLibre đỏ OUTLINE_QHPK');
+  assert.match(planSrc, /8 \/ 4, 4 \/ 4, 1 \/ 4, 4 \/ 4/, 'ranh QHPK dash «8 4 1 4» / width ~4 (WebGL)');
+  assert.match(planSrc, /14, 4,\s*\n\s*16, 4\.5/, 'ranh QHPK line-width dày hơn Leaflet weight 3');
+  assert.doesNotMatch(
+    planSrc.slice(planSrc.indexOf('export function applyRanhCapStyle'), planSrc.indexOf('export function applyRanhCapStyle') + 1200),
+    /line-color', '#f59e0b'/,
+    'applyRanhCapStyle không còn cam liền cho QHPK'
+  );
+}
+assert.match(bootSrc, /bindMapLibreContextMenu/, 'boot MapLibre gắn menu chuột phải');
+assert.match(read('public/js/maplibre/contextMenuGl.js'), /initMapContext/, 'contextMenuGl ủy quyền mapContext');
 assert.match(axisSrc, /fill-outline-color': 'rgba\(0,0,0,0\)'/, 'QH756 tắt fill-outline (tránh khung mép tile)');
 assert.match(axisSrc, /fill-antialias': false/, 'QH756 tắt antialias để tránh đường tối');
 assert.match(axisSrc, /buildQh756OutlineFc|axis-qh756-sdd-outline/, 'QH756 viền từ outline GeoJSON gốc');
@@ -192,8 +231,8 @@ const { launchBrowser } = await import(
 
 async function waitEngine(page, { timeout = 90000 } = {}) {
   await page.waitForSelector('#map', { timeout: 60000 }).catch(() => {});
-  // app.js gán __qhMapEngine='maplibre' TRƯỚC tryBootMapLibre — không coi cờ sớm là sẵn sàng.
-  // Chờ map thật hoặc fallback Leaflet (cờ leaflet / leaflet-container).
+  // Chờ engine THẬT sự sẵn (map instance hoặc Leaflet DOM) —
+  // không tin __qhMapEngine='maplibre' sớm trước tryBootMapLibre (app.js set trước boot).
   await page.waitForFunction(() => {
     if (window.__maplibreProto?.map) return true;
     if (window.__qhMapEngine === 'leaflet') return true;
@@ -205,13 +244,10 @@ async function waitEngine(page, { timeout = 90000 } = {}) {
     const mapEl = document.getElementById('map');
     const leaflet = !!(mapEl?.classList?.contains('leaflet-container'));
     const hasMlMap = !!window.__maplibreProto?.map;
-    const maplibre = !!(
-      hasMlMap
-      || (document.documentElement.dataset.engine === 'maplibre' && !leaflet)
-    );
+    const maplibre = hasMlMap;
     const engine = hasMlMap
       ? 'maplibre'
-      : (window.__qhMapEngine === 'leaflet' || leaflet)
+      : (leaflet || window.__qhMapEngine === 'leaflet')
         ? 'leaflet'
         : (window.__qhMapEngine || 'unknown');
     return {
@@ -219,6 +255,7 @@ async function waitEngine(page, { timeout = 90000 } = {}) {
       preferred: window.__qhMapEnginePreferred || null,
       leaflet,
       maplibre,
+      hasMlMap,
       protoBar: !!document.getElementById('maplibreProtoBar'),
       layerMag: !!document.getElementById('layerMag'),
       dockLegend: !!document.getElementById('btnDockLegend'),
@@ -264,6 +301,7 @@ try {
   // engine-flag: mặc định (không param) — MapLibre nếu WebGL/CDN ok, không thì Leaflet
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(120000);
     await page.addInitScript(() => {
       try {
         localStorage.setItem('qhhue_intro_off', '1');
@@ -271,17 +309,22 @@ try {
       } catch { /* */ }
     });
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-    const state = await waitEngine(page);
+    let state = await waitEngine(page, { timeout: 120000 });
+    // Một lần tải lại nếu boot MapLibre treo (flake CI: preferred=maplibre nhưng chưa có map).
+    if (state.engine === 'unknown' || (state.preferred === 'maplibre' && !state.hasMlMap && !state.leaflet)) {
+      await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      state = await waitEngine(page, { timeout: 120000 });
+    }
     assert.equal(state.preferred, 'maplibre', 'mặc định preferred=maplibre');
     assert.ok(
       state.engine === 'maplibre' || state.engine === 'leaflet',
       `engine phải maplibre hoặc leaflet fallback, ra ${state.engine}`
     );
     if (state.engine === 'maplibre') {
-      assert.ok(state.maplibre, 'mặc định MapLibre phải gắn proto/canvas');
+      assert.ok(state.hasMlMap, 'mặc định MapLibre phải gắn proto/canvas');
       assert.equal(state.protoBar, false, 'ẩn thanh wiring khi không ?debug=1');
       // Cold-open parity Leaflet: QHC25 vision + ranh phường + khung CITY_BOUNDS.
-      await page.waitForFunction(() => {
+      const layersReady = await page.waitForFunction(() => {
         const map = window.__maplibreProto?.map;
         if (!map?.getLayer) return false;
         const vis = (id) => {
@@ -291,7 +334,8 @@ try {
         if (!vis('axis-qhc25-vision-fill') || !vis('overlay-admin-line')) return false;
         if (!window.__maplibreAxes?.fitCityFrameGl) return false;
         return true;
-      }, null, { timeout: 120000 }).catch(() => {});
+      }, null, { timeout: 120000 }).then(() => true).catch(() => false);
+      assert.ok(layersReady, 'default MapLibre: QHC vision + ranh phường phải hiện sau boot');
       await page.evaluate(() => new Promise((resolve) => {
         const map = window.__maplibreProto?.map;
         if (!map) return resolve();

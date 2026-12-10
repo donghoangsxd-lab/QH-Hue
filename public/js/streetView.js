@@ -16,7 +16,20 @@ export const streetViewUrl = (ll) => panoUrl(ll);
 const embedUrl = (ll) => `${EMBED_URL}?${new URLSearchParams({ layer: 'c', cbll: fmt(ll), cbp: '11,0,0,0,0', hl: 'vi', output: 'svembed' })}`;
 
 function placeMarker(latlng, targetMap) {
-  marker?.remove();
+  marker?.remove?.();
+  marker = null;
+  // MapLibre: không dùng L.marker (app early-return không có Leaflet map).
+  const gl = targetMap?._maplibre || (window.__qhMapEngine === 'maplibre' && window.__maplibreProto?.map);
+  const ML = window.maplibregl;
+  if (gl && ML?.Marker) {
+    try {
+      marker = new ML.Marker({ color: '#38bdf8' })
+        .setLngLat([latlng.lng, latlng.lat])
+        .addTo(gl);
+      return;
+    } catch { /* fallback DOM-free */ }
+  }
+  if (!targetMap?.addLayer || targetMap._maplibre) return;
   marker = L.marker(latlng, {
     icon: L.divIcon({ className: 'sv-pin', iconSize: [16, 16], iconAnchor: [8, 8] }),
     interactive: false,
