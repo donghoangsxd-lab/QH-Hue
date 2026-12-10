@@ -14,7 +14,13 @@ import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
 import { applyQhClassification } from '../qhClass.js';
 import { refreshGeneralPlanPanel, initGeneralPlanEvents } from '../generalPlanUi.js';
 import { LAYER as INFRA_LAYER, HEATMAP_OPACITY } from './infra/constants.js';
-import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
+import {
+  schemesForLevel,
+  mergedSourceLevels,
+  sourcesForLevel,
+  catalogLevelFromUi,
+  allSchemeCatalog
+} from './planCatalog.js';
 import {
   syncAxisLayers,
   syncBridgesToTraffic,
@@ -179,14 +185,24 @@ function applyLevelToGl(level) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const want = LEVEL_TO_SOURCE[level] ?? null;
+  const catLevel = catalogLevelFromUi(level);
+  // QHPK index Leaflet gồm QHCT pilot → cần bật cả qhct_500 (lô không nằm trong qhpk_2000).
+  const needed = new Set(catLevel ? sourcesForLevel(catLevel) : []);
   for (const row of mergedSourceLevels()) {
-    info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
+    info.setPlanVisible(row.sourceSlug, needed.has(row.sourceSlug));
   }
-  // QHC10/QHCT: ranh catalog GeoJSON; ẩn PMTiles ranh (tránh bbox cam).
+  if (catLevel === 'qhpk') {
+    const allow = schemesForLevel('qhpk').map((s) => s.slug);
+    info.setSchemeAllowlist?.(allow, allSchemeCatalog().map((s) => s.slug));
+  } else {
+    info.clearSchemeVisibility?.();
+  }
+  // QHC10/QHCT: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam).
+  // QHPK: bật ranh khi needed (gồm qhct_500 pilot); không khóa cap=qhpk.
   const useCatalogRanh = level === 'qhc10' || level === 'qhct';
-  info.setPlanVisible?.('ranh_do_an', want != null && !useCatalogRanh);
+  info.setPlanVisible?.('ranh_do_an', (want != null || needed.size > 0) && !useCatalogRanh);
   const cap = level === 'qhct' ? 'qhct'
-    : level === 'qhpk' ? 'qhpk'
+    : level === 'qhpk' ? null
       : level === 'qhc10' ? 'qhc'
         : null;
   try { info.styleRanhForCap?.(cap); } catch { /* */ }
@@ -629,6 +645,14 @@ function zoomToSchemeBbox(slug) {
       duration: 450,
       essential: true
     });
+    // qhct_500 minzoom=14 — bbox rộng (Hương Long) có thể fit dưới 14 → lô biến mất.
+    const bump = () => {
+      if (typeof map.getZoom !== 'function') return;
+      if (map.getZoom() >= 14.2) return;
+      map.jumpTo({ center: map.getCenter(), zoom: 14.5 });
+    };
+    map.once?.('moveend', bump);
+    bump();
   } catch { /* */ }
 }
 

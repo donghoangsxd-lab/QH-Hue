@@ -31,7 +31,7 @@ import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
 import { visionLevel, URBANS_VISION } from '../urbanVision.js';
 import { planLevelOf } from '../generalPlan.js';
 import { loadCatalog } from '../projectFiles.js';
-import { schemesForLevel } from './planCatalog.js';
+import { schemesForLevel, sourcesForLevel, allSchemeCatalog } from './planCatalog.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { isLayerOn, getLayers } from '../facetStore.js';
 import {
@@ -1160,8 +1160,23 @@ function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
+  // QHPK: bật thêm qhct_500 cho QHCT pilot trong QHPK_TILE_INDEX (đồng bộ Leaflet).
+  let needed = new Set();
+  if (which === 'qhpk_2000') {
+    for (const s of sourcesForLevel('qhpk')) needed.add(s);
+  } else if (which && which !== 'none') {
+    needed.add(which);
+  }
   for (const slug of all) {
-    info.setPlanVisible(slug, which === slug);
+    info.setPlanVisible(slug, needed.has(slug));
+  }
+  if (which === 'qhpk_2000') {
+    info.setSchemeAllowlist?.(
+      schemesForLevel('qhpk').map((s) => s.slug),
+      allSchemeCatalog().map((s) => s.slug)
+    );
+  } else {
+    info.clearSchemeVisibility?.();
   }
   const isQhct = which === 'qhct_500';
   const isQhc10 = which === 'qhc_10000';
@@ -1175,8 +1190,9 @@ function setPlanSourcesVisible(which) {
   );
   if (!isQhct) setQhctCatalogRanhVisible(false);
   if (!isQhc10) setQhc10CatalogRanhVisible(false);
+  // QHPK + QHCT pilot: cap=null bên dưới — ranh đồ án trong allowlist hiện đủ.
   const cap = isQhct ? 'qhct'
-    : which === 'qhpk_2000' ? 'qhpk'
+    : which === 'qhpk_2000' ? null
       : which === 'qhc_10000' ? 'qhc'
         : null;
   try { info.styleRanhForCap?.(cap); } catch { /* */ }

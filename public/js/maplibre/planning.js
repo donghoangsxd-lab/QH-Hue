@@ -598,6 +598,24 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       applyAllFilters(map, localIds);
       runSync();
     },
+    /** Chỉ hiện các slug trong allow; known (toàn catalog) → false. Xóa lọc khi allow rỗng. */
+    setSchemeAllowlist(allowedSlugs, knownSlugs) {
+      const allow = new Set(allowedSlugs || []);
+      if (!allow.size) {
+        schemeVisibility.clear();
+      } else {
+        const known = knownSlugs?.length ? knownSlugs : [...schemeVisibility.keys()];
+        for (const s of known) schemeVisibility.set(s, allow.has(s));
+        for (const s of allow) schemeVisibility.set(s, true);
+      }
+      applyAllFilters(map, localIds);
+      runSync();
+    },
+    clearSchemeVisibility() {
+      schemeVisibility.clear();
+      applyAllFilters(map, localIds);
+      runSync();
+    },
     cloneTo(otherMap) {
       return addPlanningLayers(otherMap, ordered, { clone: true });
     },
