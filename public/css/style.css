@@ -77,14 +77,20 @@
   --face-w: calc(338px * var(--k));  /* 1 mặt khối xoay cơ cấu / số lượng / giao thông */
   --tb-btn: calc(34px * var(--k));   /* nút thanh công cụ trái */
   --ov-w: var(--tb-btn);             /* nút Giới thiệu thu về ô vuông, cùng bề rộng thanh công cụ */
-  --title-h: calc(86px * var(--k));  /* tiêu đề gộp giới thiệu, giữa trên bản đồ */
+  --title-h: calc(58px * var(--k));  /* tiêu đề gộp giới thiệu; JS syncTitleBox đo lại offsetHeight */
   --quick-h: 36px;
+  --map-title-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  --quick-gap: 6px; /* khe tiêu đề → ô tìm; title-dismissed = 0 */
   --info-top: calc(12px + var(--title-h) + 8px + var(--quick-h) + 8px); /* dưới tiêu đề + tìm nhanh */
   --info-bottom: 12px;
   --info-left: calc(12px + var(--right-w) + 16px); /* sát phải panel trục bên trái */
   --info-card-w: min(320px, calc(100% - var(--tb-btn) - var(--right-w) - 48px));
 }
-html.title-dismissed { --title-h: 8px; }
+/* Tiêu đề tắt: bỏ khe 6px; --title-h = 0 (JS/notice solo có thể ghi đè). Ô tìm lên mép 12px như panel. */
+html.title-dismissed {
+  --title-h: 0px;
+  --quick-gap: 0px;
+}
 @media (max-width: 1100px) { :root { --ov-w: var(--tb-btn); } }
 /* s < 1700 (laptop 14–17"): giữ nguyên. m < 2300 (21–24"), l ≥ 2300 (27–32").
    Chiều cao dock dưới không đổi theo --k: luôn 25vh trên máy tính. */
@@ -12019,14 +12025,17 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 
 
-/* Thanh tìm nhanh dưới tiêu đề; khi ẩn tiêu đề (--title-h nhỏ) tự dịch lên. Không che #dataLoadNotice (notice docked cộng vào --title-h). */
+/* Thanh tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng bề rộng #mapTitle qua --map-title-w (syncTitleBox).
+   html.title-dismissed: --quick-gap 0 + --title-h 0 → mép trên 12px. Không che #dataLoadNotice (cộng vào --title-h). */
 .quick-launch {
   position: absolute;
-  top: calc(12px + var(--title-h) + 6px);
+  top: calc(12px + var(--title-h) + var(--quick-gap));
   left: 50%;
   transform: translateX(-50%);
   z-index: 560;
-  width: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  box-sizing: border-box;
+  width: var(--map-title-w);
+  max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
   display: flex;
   align-items: center;
   gap: 6px;

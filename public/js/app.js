@@ -413,10 +413,13 @@ function initMapTitle() {
     document.documentElement.classList.toggle('title-dismissed', off);
     const launch = document.getElementById('btnOverview');
     if (launch) launch.hidden = false;
-    if (off) document.documentElement.style.setProperty('--title-h', '8px');
-    else {
+    if (off) {
+      document.documentElement.style.setProperty('--title-h', '0px');
+    } else {
       const h = root.offsetHeight;
+      const w = root.offsetWidth;
       if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
+      if (w > 8) document.documentElement.style.setProperty('--map-title-w', `${Math.ceil(w)}px`);
     }
     syncDataLoadFrame();
   };
@@ -622,6 +625,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
         }
+        // Tiêu đề / ô tìm: Leaflet initMapTitle + initQuickSearch nằm sau nhánh này — gắn lại cho MapLibre.
+        initMapTitle();
+        initQuickSearch();
         return;
       }
     } catch (err) {
