@@ -1,0 +1,824 @@
+{
+  "ml": {
+    "engine": "maplibre",
+    "engGot": "maplibre",
+    "schemes": {
+      "huong-son": {
+        "shot": "/tmp/worktrees/ml-qhc10-frame/docs/screenshots/ml-qhc10-frame/before-maplibre-huong-son.png",
+        "probe": {
+          "layers": [
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight",
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "axis-qhc25-vision-fill",
+            "axis-qhc25-vision-water",
+            "axis-qhc25-vision-green",
+            "axis-qhc25-vision-line",
+            "axis-urban-outline-line",
+            "axis-urban-circle",
+            "axis-urban-label",
+            "axis-ward-label"
+          ],
+          "bboxN": 52,
+          "ranhN": 2,
+          "samples": [
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-trung-tam",
+              "name": "QHC đô thị TT Huế 2045",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-xa-huong-son-442d7813",
+              "name": "QHC xã Hương Sơn",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+              "name": "QHC xã Hương Phú",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-trung-tam",
+              "name": "QHC đô thị TT Huế 2045",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-xa-huong-son-442d7813",
+              "name": "QHC xã Hương Sơn",
+              "approximate": true
+            }
+          ],
+          "edges": [
+            {
+              "edge": "west",
+              "n": 3,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-RPH",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "Polygon"
+                }
+              ]
+            },
+            {
+              "edge": "east",
+              "n": 8,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "MultiPolygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "south",
+              "n": 5,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-huu-cb7f4149",
+                  "name": "QHC xã Hương Hữu",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-thuong-quang-6d7401ee",
+                  "name": "QHC xã THƯỢNG QUẢNG",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-huu-cb7f4149",
+                  "geomType": "Polygon"
+                }
+              ]
+            },
+            {
+              "edge": "north",
+              "n": 4,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-RPH",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "nw",
+              "n": 3,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-RPH",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "se",
+              "n": 6,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-son-442d7813",
+                  "name": "QHC xã Hương Sơn",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "geomType": "MultiPolygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-LX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "geomType": "MultiPolygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-highlight",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "geomType": "MultiPolygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-LX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "khe-tre": {
+        "shot": "/tmp/worktrees/ml-qhc10-frame/docs/screenshots/ml-qhc10-frame/before-maplibre-khe-tre.png",
+        "probe": {
+          "layers": [
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight",
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "axis-qhc25-vision-fill",
+            "axis-qhc25-vision-water",
+            "axis-qhc25-vision-green",
+            "axis-qhc25-vision-line",
+            "axis-urban-outline-line",
+            "axis-urban-circle",
+            "axis-urban-label",
+            "axis-ward-label"
+          ],
+          "bboxN": 46,
+          "ranhN": 8,
+          "samples": [
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+              "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+              "name": "QHC xã Hương Phú",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-trung-tam",
+              "name": "QHC đô thị TT Huế 2045",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-xa-huong-loc-1487608f",
+              "name": "QHC xã Hương Lộc",
+              "approximate": true
+            },
+            {
+              "loai_dat": "RANH_BBOX",
+              "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+              "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+              "approximate": true
+            }
+          ],
+          "edges": [
+            {
+              "edge": "west",
+              "n": 5,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "C-HO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "east",
+              "n": 8,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "name": "QHC xã Hương Lộc",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "name": "QHC xã Hương Lộc",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "RSX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "geomType": "Polygon"
+                }
+              ]
+            },
+            {
+              "edge": "south",
+              "n": 4,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-thuong-lo-2f562f5b",
+                  "name": "QHC xã Thượng Lộ",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-LX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+                  "geomType": "Polygon"
+                }
+              ]
+            },
+            {
+              "edge": "north",
+              "n": 3,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-NO",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "nw",
+              "n": 3,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "name": "QHC xã Hương Phú",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "NN",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-phu-5508dd54",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            },
+            {
+              "edge": "se",
+              "n": 8,
+              "hits": [
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-thuong-lo-2f562f5b",
+                  "name": "QHC xã Thượng Lộ",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "name": "QHC xã Hương Lộc",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-thuong-lo-2f562f5b",
+                  "name": "QHC xã Thượng Lộ",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "name": "QHC xã Hương Lộc",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-ranh_do_an-ranh-fill",
+                  "source": "plan-ranh_do_an",
+                  "sourceLayer": "ranh",
+                  "loai_dat": "RANH_BBOX",
+                  "approximate": true,
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-trung-tam",
+                  "name": "QHC đô thị TT Huế 2045",
+                  "geomType": "Polygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-LX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "geomType": "MultiPolygon"
+                },
+                {
+                  "layer": "plan-qhc_10000-solid",
+                  "source": "plan-qhc_10000",
+                  "sourceLayer": "lots",
+                  "loai_dat": "O-LX",
+                  "cap": "qhc",
+                  "ma_do_an": "qhc-xa-huong-loc-1487608f",
+                  "geomType": "MultiPolygon"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "lf": {
+    "engine": "leaflet",
+    "engGot": "leaflet",
+    "schemes": {
+      "huong-son": {
+        "shot": "/tmp/worktrees/ml-qhc10-frame/docs/screenshots/ml-qhc10-frame/before-leaflet-huong-son.png",
+        "probe": null
+      },
+      "khe-tre": {
+        "shot": "/tmp/worktrees/ml-qhc10-frame/docs/screenshots/ml-qhc10-frame/before-leaflet-khe-tre.png",
+        "probe": null
+      }
+    }
+  }
+}
