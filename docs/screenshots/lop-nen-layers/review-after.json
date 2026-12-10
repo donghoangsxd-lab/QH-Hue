@@ -7,98 +7,36 @@
     "width": 1400,
     "height": 900
   },
-  "pairs": {
-    "cadastre": {
-      "ml": {
-        "zoom": 18,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 122,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 18,
-        "lng": 107.58319973945619,
-        "lat": 16.458799931796626,
-        "feats": null,
-        "skipped": null
-      }
+  "cropSize": 360,
+  "zoomRule": "MapLibre = Leaflet − 1 (cùng khung vệ tinh tileSize 256)",
+  "layers": [
+    {
+      "key": "gba",
+      "leafletZoom": 17,
+      "maplibreZoom": 16,
+      "id": "chk_gba"
     },
+    {
+      "key": "violate",
+      "leafletZoom": 16,
+      "maplibreZoom": 15,
+      "id": "chk_violate"
+    }
+  ],
+  "pairs": {
     "gba": {
       "ml": {
-        "zoom": 17,
+        "zoom": 16,
+        "leafletZoom": 17,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 842,
+        "feats": 0,
         "skipped": null
       },
       "lf": {
         "zoom": 17,
+        "leafletZoom": 17,
         "lng": 107.58319973945619,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "pop": {
-      "ml": {
-        "zoom": 14,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 14,
-        "lng": 107.58318901062013,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "newdev": {
-      "ml": {
-        "zoom": 13,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 13,
-        "lng": 107.5832748413086,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "terrain": {
-      "ml": {
-        "zoom": 12,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 12,
-        "lng": 107.5832748413086,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "drainage": {
-      "ml": {
-        "zoom": 15,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 109,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 15,
-        "lng": 107.58318901062013,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
@@ -106,31 +44,17 @@
     },
     "violate": {
       "ml": {
-        "zoom": 16,
+        "zoom": 15,
+        "leafletZoom": 16,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 194,
+        "feats": 1331,
         "skipped": null
       },
       "lf": {
         "zoom": 16,
+        "leafletZoom": 16,
         "lng": 107.58321046829225,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "osm-rail": {
-      "ml": {
-        "zoom": 13,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 13,
-        "lng": 107.5832748413086,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
@@ -138,158 +62,43 @@
     }
   },
   "sameFrame": {
-    "cadastre": {
-      "ok": true,
-      "ml": {
-        "zoom": 18,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 122,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 18,
-        "lng": 107.58319973945619,
-        "lat": 16.458799931796626,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 2.605438140790284e-7,
-      "dLat": 6.82033736154608e-8
-    },
     "gba": {
       "ok": true,
       "ml": {
-        "zoom": 17,
+        "zoom": 16,
+        "leafletZoom": 17,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 842,
+        "feats": 0,
         "skipped": null
       },
       "lf": {
         "zoom": 17,
+        "leafletZoom": 17,
         "lng": 107.58319973945619,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
-      },
-      "dLng": 2.605438140790284e-7,
-      "dLat": 0.000005076400665160463
-    },
-    "pop": {
-      "ok": true,
-      "ml": {
-        "zoom": 14,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 14,
-        "lng": 107.58318901062013,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 0.000010989379873649341,
-      "dLat": 0.000005076400665160463
-    },
-    "newdev": {
-      "ok": true,
-      "ml": {
-        "zoom": 13,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 13,
-        "lng": 107.5832748413086,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 0.0000748413085887023,
-      "dLat": 0.000005076400665160463
-    },
-    "terrain": {
-      "ok": true,
-      "ml": {
-        "zoom": 12,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 12,
-        "lng": 107.5832748413086,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 0.0000748413085887023,
-      "dLat": 0.000005076400665160463
-    },
-    "drainage": {
-      "ok": true,
-      "ml": {
-        "zoom": 15,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 109,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 15,
-        "lng": 107.58318901062013,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 0.000010989379873649341,
-      "dLat": 0.000005076400665160463
+      }
     },
     "violate": {
       "ok": true,
       "ml": {
-        "zoom": 16,
+        "zoom": 15,
+        "leafletZoom": 16,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 194,
+        "feats": 1331,
         "skipped": null
       },
       "lf": {
         "zoom": 16,
+        "leafletZoom": 16,
         "lng": 107.58321046829225,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
-      },
-      "dLng": 0.000010468292245491284,
-      "dLat": 0.000005076400665160463
-    },
-    "osm-rail": {
-      "ok": true,
-      "ml": {
-        "zoom": 13,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 0,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 13,
-        "lng": 107.5832748413086,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      },
-      "dLng": 0.0000748413085887023,
-      "dLat": 0.000005076400665160463
+      }
     }
-  },
-  "note": "tolerance lng/lat 1e-4 (~11m) vi Leaflet lam tron projection"
+  }
 }

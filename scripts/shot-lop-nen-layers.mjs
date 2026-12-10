@@ -42,9 +42,19 @@ const AWS_DEM = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}
 /**
  * Cùng tâm cho cả hai engine. Thửa: khu dân cư có lưới thửa rõ (không khách sạn/sông).
  * Thoát nước/GBA/violate: gần trung tâm có mạng dòng + dấu chân.
+ *
+ * Zoom: số trong LAYERS là zoom Leaflet. MapLibre cùng khung vệ tinh = Leaflet − 1
+ * (googleRasterTiles.js / flyToVisibleGl: tileSize 256 → coveringZoom ≈ mapZoom+1).
  */
 const CENTER = { lng: 107.5832, lat: 16.4588 };
 const VIEWPORT = { width: 1400, height: 900 };
+const CROP_SIZE = 360;
+
+function engineZoom(engine, leafletZoom) {
+  const z = Number(leafletZoom);
+  if (engine === 'maplibre') return Math.max(0, z - 1);
+  return z;
+}
 
 function proxyHttps(targetUrl, req, res) {
   const headers = { 'user-agent': 'qh-hue-shot/1' };
@@ -271,17 +281,26 @@ const ALL_LAYER_CHKS = [
   'chk_projects', 'chk_qh756', 'chk_qhct', 'chk_qhc25'
 ];
 
-/** Thửa z18 (lớp thật sự hiện ranh); GBA z17; newdev/terrain z13/z12; pop z14; thoát nước z15; violate z16. */
-const LAYERS = [
+/** zoom = Leaflet. ML dùng zoom−1. Thửa L18; GBA L17; violate L16; … */
+const LAYERS_ALL = [
   { id: 'chk_cadastre', key: 'cadastre', pane: 'base', zoom: 18, wait: 14000, needGcs: 'cadastre' },
-  { id: 'chk_gba', key: 'gba', pane: 'base', zoom: 17, wait: 10000, needGcs: 'gba' },
+  { id: 'chk_gba', key: 'gba', pane: 'base', zoom: 17, wait: 12000, needGcs: 'gba' },
   { id: 'chk_pop', key: 'pop', pane: 'base', zoom: 14, wait: 7000 },
   { id: 'chk_newdev', key: 'newdev', pane: 'base', zoom: 13, wait: 12000 },
   { id: 'chk_terrain', key: 'terrain', pane: 'env', zoom: 12, wait: 5000 },
   { id: 'chk_drainage', key: 'drainage', pane: 'env', zoom: 15, wait: 12000 },
-  { id: 'chk_violate', key: 'violate', pane: 'base', zoom: 16, wait: 8000 },
+  { id: 'chk_violate', key: 'violate', pane: 'base', zoom: 16, wait: 9000 },
   { id: 'chk_osmRail', key: 'osm-rail', pane: 'base', zoom: 13, wait: 4000, prep: async (p) => setChk(p, 'chk_roads', true) }
 ];
+const ONLY_KEYS = new Set(
+  String(process.env.SHOT_KEYS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+const LAYERS = ONLY_KEYS.size
+  ? LAYERS_ALL.filter((l) => ONLY_KEYS.has(l.key))
+  : LAYERS_ALL;
 
 async function closeIntro(page) {
   await page.evaluate(() => {
@@ -365,8 +384,9 @@ async function openEnv(page) {
   });
 }
 
-async function setView(page, engine, zoom) {
-  const want = { ...CENTER, zoom };
+async function setView(page, engine, leafletZoom) {
+  const zoom = engineZoom(engine, leafletZoom);
+  const want = { ...CENTER, zoom, leafletZoom };
   if (engine === 'maplibre') {
     await page.evaluate(({ lng, lat, zoom: z }) => {
       const map = window.__maplibreProto?.map;
@@ -493,7 +513,7 @@ async function shot(page, name) {
   await page.locator('#map').screenshot({ path: path.join(outDir, name) });
 }
 
-async function crop(page, name, size = 360) {
+async function crop(page, name, size = CROP_SIZE) {
   const box = await page.locator('#map').boundingBox();
   if (!box) return;
   await page.screenshot({
@@ -552,12 +572,15 @@ async function runEngine(engine) {
         await page.evaluate(async (key) => {
           if (key === 'drainage') await window.__maplibreDrainage?.refreshArrows?.();
           if (key === 'violate') window.__maplibreViolate?.sync?.();
+          if (key === 'gba') window.__maplibreGba?.sync?.();
           if (key === 'cadastre') {
             window.__maplibreProto?.map?.fire?.('idle');
           }
         }, layer.key);
       } catch { /* */ }
-      await page.waitForTimeout(layer.key === 'drainage' || layer.key === 'cadastre' ? 2000 : 600);
+      await page.waitForTimeout(
+        layer.key === 'drainage' || layer.key === 'cadastre' || layer.key === 'gba' ? 2500 : 600
+      );
     } else {
       // Leaflet: kích redraw canvas sau jump
       try {
@@ -582,8 +605,15 @@ async function runEngine(engine) {
       const c = map?.getCenter?.();
       return { zoom: map?.getZoom?.(), lng: c?.lng, lat: c?.lat };
     }, engine);
-    shotMeta.push({ engine: tag, key: layer.key, view, ready });
-    console.log('shot', tag, layer.key, 'z', view?.zoom, 'feats', ready?.feats);
+    shotMeta.push({
+      engine: tag,
+      key: layer.key,
+      leafletZoom: layer.zoom,
+      engineZoom: engineZoom(engine, layer.zoom),
+      view,
+      ready
+    });
+    console.log('shot', tag, layer.key, 'L', layer.zoom, 'engZ', view?.zoom, 'feats', ready?.feats);
     await setChk(page, layer.id, false);
   }
   await page.close();
@@ -644,6 +674,7 @@ if (!soakOnly) {
     if (!pairs[k]) pairs[k] = {};
     pairs[k][row.engine] = {
       zoom: row.view?.zoom,
+      leafletZoom: row.leafletZoom,
       lng: row.view?.lng,
       lat: row.view?.lat,
       feats: row.ready?.feats ?? null,
@@ -653,14 +684,18 @@ if (!soakOnly) {
   const review = {
     center: CENTER,
     viewport: VIEWPORT,
-    layers: LAYERS.map((l) => ({ key: l.key, zoom: l.zoom, id: l.id })),
+    cropSize: CROP_SIZE,
+    zoomRule: 'MapLibre = Leaflet − 1 (cùng khung vệ tinh tileSize 256)',
+    layers: LAYERS.map((l) => ({ key: l.key, leafletZoom: l.zoom, maplibreZoom: l.zoom - 1, id: l.id })),
     pairs,
     sameFrame: Object.fromEntries(Object.entries(pairs).map(([k, p]) => {
       const ml = p.ml;
       const lf = p.lf;
       if (!ml || !lf) return [k, { ok: false, reason: 'missing engine' }];
-      // Leaflet WebMercator làm tròn tâm (~1e-5…1e-4°); 1e-4 ≈ 11 m.
-      const ok = Math.abs((ml.zoom ?? 0) - (lf.zoom ?? 0)) < 0.05
+      // Cùng khung: LF.z ≈ ML.z + 1; tâm lệch ≤ 1e-4° (~11 m, Leaflet projection).
+      const zoomOk = Math.abs((lf.zoom ?? 0) - ((ml.zoom ?? 0) + 1)) < 0.05
+        || Math.abs((lf.leafletZoom ?? 0) - (ml.leafletZoom ?? -1)) < 0.05;
+      const ok = zoomOk
         && Math.abs((ml.lng ?? 0) - (lf.lng ?? 0)) < 1e-4
         && Math.abs((ml.lat ?? 0) - (lf.lat ?? 0)) < 1e-4;
       return [k, { ok, ml, lf }];

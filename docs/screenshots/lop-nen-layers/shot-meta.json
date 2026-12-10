@@ -1,33 +1,17 @@
 [
   {
     "engine": "ml",
-    "key": "cadastre",
-    "view": {
-      "zoom": 18,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 122,
-      "zoom": 18,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "base-cadastre-fill"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
     "key": "gba",
+    "leafletZoom": 17,
+    "engineZoom": 16,
     "view": {
-      "zoom": 17,
+      "zoom": 16,
       "lng": 107.5832,
       "lat": 16.4588
     },
     "ready": {
-      "feats": 842,
-      "zoom": 17,
+      "feats": 0,
+      "zoom": 16,
       "lng": 107.5832,
       "lat": 16.4588,
       "layerOn": [
@@ -37,89 +21,17 @@
   },
   {
     "engine": "ml",
-    "key": "pop",
-    "view": {
-      "zoom": 14,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 0,
-      "zoom": 14,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "base-pop-raster"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
-    "key": "newdev",
-    "view": {
-      "zoom": 13,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 0,
-      "zoom": 13,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "base-newdev-raster"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
-    "key": "terrain",
-    "view": {
-      "zoom": 12,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 0,
-      "zoom": 12,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "terrain-dem-fill"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
-    "key": "drainage",
-    "view": {
-      "zoom": 15,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 109,
-      "zoom": 15,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "env-drainage-line",
-        "env-drainage-arrow-body",
-        "env-drainage-arrow-head"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
     "key": "violate",
+    "leafletZoom": 16,
+    "engineZoom": 15,
     "view": {
-      "zoom": 16,
+      "zoom": 15,
       "lng": 107.5832,
       "lat": 16.4588
     },
     "ready": {
-      "feats": 194,
-      "zoom": 16,
+      "feats": 1331,
+      "zoom": 15,
       "lng": 107.5832,
       "lat": 16.4588,
       "layerOn": [
@@ -128,36 +40,10 @@
     }
   },
   {
-    "engine": "ml",
-    "key": "osm-rail",
-    "view": {
-      "zoom": 13,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 0,
-      "zoom": 13,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": []
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "cadastre",
-    "view": {
-      "zoom": 18,
-      "lng": 107.58319973945619,
-      "lat": 16.458799931796626
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
     "engine": "lf",
     "key": "gba",
+    "leafletZoom": 17,
+    "engineZoom": 17,
     "view": {
       "zoom": 17,
       "lng": 107.58319973945619,
@@ -169,70 +55,12 @@
   },
   {
     "engine": "lf",
-    "key": "pop",
-    "view": {
-      "zoom": 14,
-      "lng": 107.58318901062013,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "newdev",
-    "view": {
-      "zoom": 13,
-      "lng": 107.5832748413086,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "terrain",
-    "view": {
-      "zoom": 12,
-      "lng": 107.5832748413086,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "drainage",
-    "view": {
-      "zoom": 15,
-      "lng": 107.58318901062013,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
     "key": "violate",
+    "leafletZoom": 16,
+    "engineZoom": 16,
     "view": {
       "zoom": 16,
       "lng": 107.58321046829225,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "osm-rail",
-    "view": {
-      "zoom": 13,
-      "lng": 107.5832748413086,
       "lat": 16.458805076400665
     },
     "ready": {

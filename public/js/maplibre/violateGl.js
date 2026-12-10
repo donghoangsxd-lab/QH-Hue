@@ -33,10 +33,12 @@ let lineP = null;
 let popup = null;
 
 function colorOf(reason) {
-  const corridor = reason & REASON_CORRIDOR;
-  const forest = reason & REASON_FOREST;
-  const road = reason & REASON_ROAD;
-  const green = reason & REASON_GREEN;
+  // GeoJSON / feature-state có thể stringify — ép số như Leaflet.
+  const r = Number(reason) || 0;
+  const corridor = r & REASON_CORRIDOR;
+  const forest = r & REASON_FOREST;
+  const road = r & REASON_ROAD;
+  const green = r & REASON_GREEN;
   const n = (corridor ? 1 : 0) + (forest ? 1 : 0) + (road ? 1 : 0) + (green ? 1 : 0);
   if (n > 1) return '#c084fc';
   if (corridor) return '#f87171';
@@ -47,16 +49,20 @@ function colorOf(reason) {
 }
 
 function parseRow(row, wards, version) {
+  // Khớp violateLayer.js: v≥5 hoặc hàng ≥8 cột → reason ở [6] (bit GREEN=16, ROAD=8…).
   if ((version >= 5) || row.length >= 8) {
     return {
-      lng: row[0], lat: row[1], ac: row[2], af: row[3],
-      ar: row[4], ag: row[5], reason: row[6],
+      lng: Number(row[0]), lat: Number(row[1]),
+      ac: Number(row[2]) || 0, af: Number(row[3]) || 0,
+      ar: Number(row[4]) || 0, ag: Number(row[5]) || 0,
+      reason: Number(row[6]) || 0,
       ward: wards[row[7]] ? wards[row[7]].name : ''
     };
   }
   return {
-    lng: row[0], lat: row[1], ac: row[2], af: row[3],
-    ar: 0, ag: 0, reason: row[4],
+    lng: Number(row[0]), lat: Number(row[1]),
+    ac: Number(row[2]) || 0, af: Number(row[3]) || 0,
+    ar: 0, ag: 0, reason: Number(row[4]) || 0,
     ward: wards[row[5]] ? wards[row[5]].name : ''
   };
 }
@@ -86,12 +92,19 @@ function cellsInBounds(bounds) {
 }
 
 function pointsInBounds(bounds) {
+  // Khớp Leaflet: pointsIn(m.getBounds().pad(0.2)) — pad tỷ lệ cạnh khung.
   if (!pack?.grid) return [];
   const pad = 0.2;
-  const w = bounds.getWest() - (bounds.getEast() - bounds.getWest()) * pad;
-  const e = bounds.getEast() + (bounds.getEast() - bounds.getWest()) * pad;
-  const s = bounds.getSouth() - (bounds.getNorth() - bounds.getSouth()) * pad;
-  const n = bounds.getNorth() + (bounds.getNorth() - bounds.getSouth()) * pad;
+  const w0 = bounds.getWest();
+  const e0 = bounds.getEast();
+  const s0 = bounds.getSouth();
+  const n0 = bounds.getNorth();
+  const dx = (e0 - w0) * pad;
+  const dy = (n0 - s0) * pad;
+  const w = w0 - dx;
+  const e = e0 + dx;
+  const s = s0 - dy;
+  const n = n0 + dy;
   const out = [];
   const keys = cellsInBounds({ getWest: () => w, getEast: () => e, getSouth: () => s, getNorth: () => n });
   keys.forEach((key) => {
@@ -210,10 +223,11 @@ function ensureLayers(map) {
       minzoom: MIN_CLICK_Z,
       layout: { visibility: 'none' },
       paint: {
-        // Leaflet canvas: r=3 khi z<16, r=5 khi z≥16.
+        // Leaflet: r=3 khi Lz<16, r=5 khi Lz≥16. MapLibre cùng khung = Lz−1
+        // → ML z≥15 tương đương Leaflet z≥16.
         'circle-radius': [
           'interpolate', ['linear'], ['zoom'],
-          14, 3, 15.99, 3, 16, 5
+          14, 3, 14.99, 3, 15, 5
         ],
         'circle-color': ['get', 'fill'],
         'circle-stroke-color': '#7f1d1d',
@@ -234,9 +248,9 @@ function writePoints(map) {
     return;
   }
   const pts = pointsInBounds(map.getBounds());
-  // Giống Leaflet canvas: chỉ lấy mẫu khi >4000 và zoom < 16.
+  // Leaflet: subsample khi >4000 và Lz<16. ML cùng khung = Lz−1 → ngưỡng z<15.
   const zoom = map.getZoom() || 0;
-  const step = pts.length > MAX_MARKS && zoom < 16 ? Math.ceil(pts.length / MAX_MARKS) : 1;
+  const step = pts.length > MAX_MARKS && zoom < 15 ? Math.ceil(pts.length / MAX_MARKS) : 1;
   const picked = step === 1 ? pts : pts.filter((_, i) => i % step === 0);
   src.setData({
     type: 'FeatureCollection',
