@@ -113,6 +113,10 @@ export function shownMaps() {
 }
 
 export function isSplitOn() {
+  // MapLibre: trạng thái thật nằm ở planMapGl (setSplitGl), không dùng cờ Leaflet local.
+  if (typeof window !== 'undefined' && window.__maplibreProto?.isSplitGlOn) {
+    try { return !!window.__maplibreProto.isSplitGlOn(); } catch { /* */ }
+  }
   return split;
 }
 
@@ -492,3 +496,17 @@ export function setSplitKind(kind) {
 }
 
 export const toggleCompareMode = toggleSplit;
+
+// MapLibre planMapGl phát qh:view-change — đồng bộ cờ + viewListeners (splitPair nhãn HT|QH).
+if (typeof document !== 'undefined') {
+  document.addEventListener('qh:view-change', (e) => {
+    if (e.detail?.engine !== 'maplibre') return;
+    split = !!e.detail.split;
+    splitKind = e.detail.kind === 'offset' ? 'offset' : 'same';
+    compareOn = split;
+    const info = { view: viewMode, split, kind: splitKind };
+    viewListeners.forEach((fn) => {
+      try { fn(info); } catch { /* */ }
+    });
+  });
+}
