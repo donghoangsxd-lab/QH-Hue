@@ -1,4 +1,4 @@
-// Hộp tiêu đề căn giữa màn hình, không đè cột nút, nút Giới thiệu hay panel trục; rộng vừa chữ.
+// Hộp tiêu đề căn giữa màn hình, không đè cột nút; cùng --top-card-w với ô tìm.
 // Không còn nút «>>» góc trên trái. Mỏ bảng tổng hợp cùng bề rộng và cùng mép phải cột nút.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -125,7 +125,8 @@ try {
         assert.ok(row.text >= 240, `${w} ${row.name} tiêu đề rộng ${row.text}`);
         assert.equal(row.clipped, false, `${w} ${row.name} cụt chữ`);
         assert.ok(row.width > row.text, `${w} ${row.name} hộp ${row.width} hẹp hơn chữ ${row.text}`);
-        assert.ok(row.slack < 20, `${w} ${row.name} khoảng trống phải ${row.slack}`);
+        // --top-card-w cố định (tới 420px): slack có thể lớn hơn khi chữ ngắn hơn hộp.
+        assert.ok(row.slack >= -0.5, `${w} ${row.name} chữ tràn phải ${row.slack}`);
       }
       assert.ok(row.right < slotRight - 8, `${w} ${row.name} mép phải ${row.right} kéo tới ${slotRight}`);
       assert.deepEqual(row.tools, [], `${w} ${row.name} đè nút ${row.tools}`);
@@ -202,16 +203,13 @@ try {
       const row = await page.evaluate((cls) => {
         document.body.className = cls;
         document.documentElement.classList.add('is-phone');
-        // đồng bộ như syncTitleBox
+        // Chỉ --title-h (cao); bề rộng/mép trái lấy từ CSS --top-card-w, không ghi --map-title-w.
         const title = document.getElementById('mapTitle');
         const h1 = document.getElementById('mapTitleText');
         const xBtn = document.querySelector('.map-title-x');
         const tool = document.querySelector('.map-toolbar');
-        const box = title.getBoundingClientRect();
         document.documentElement.classList.remove('title-dismissed');
-        document.documentElement.style.setProperty('--title-h', `${Math.round(box.height)}px`);
-        document.documentElement.style.setProperty('--map-title-w', `${Math.round(box.width)}px`);
-        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+        document.documentElement.style.setProperty('--title-h', `${Math.round(title.getBoundingClientRect().height)}px`);
         const t = title.getBoundingClientRect();
         const q = document.getElementById('quickLaunch').getBoundingClientRect();
         const xr = xBtn ? xBtn.getBoundingClientRect() : null;

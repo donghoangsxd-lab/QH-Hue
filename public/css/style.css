@@ -79,7 +79,9 @@
   --ov-w: var(--tb-btn);             /* nút Giới thiệu thu về ô vuông, cùng bề rộng thanh công cụ */
   --title-h: calc(58px * var(--k));  /* tiêu đề gộp giới thiệu; JS syncTitleBox đo lại offsetHeight */
   --quick-h: 36px;
-  --map-title-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  /* Cùng bề rộng #mapTitle + #quickLaunch từ khung hình đầu — không ghi đè bằng JS/font. */
+  --top-card-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  --map-title-w: var(--top-card-w);
   --quick-gap: 6px; /* khe tiêu đề → ô tìm; title-dismissed = 0 */
   --info-top: calc(12px + var(--title-h) + 8px + var(--quick-h) + 8px); /* dưới tiêu đề + tìm nhanh */
   --info-bottom: 12px;
@@ -283,14 +285,14 @@ body.split-offset .swipe-handle { display: none; }
 body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
 .leaflet-control-zoom { display: none !important; }
 
-/* Hộp tiêu đề vừa chữ, căn giữa ngang màn hình (desktop). Không kéo tới cột nút. */
+/* Hộp tiêu đề căn giữa ngang; cùng --top-card-w với ô tìm (không fit-content → không lệch lúc font/JS). */
 .map-title {
   --tone: var(--orange-rgb);
   position: absolute;
   top: 12px;
   left: 50%;
   right: auto;
-  width: fit-content;
+  width: var(--top-card-w);
   max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
   margin: 0;
   transform: translateX(-50%);
@@ -451,7 +453,7 @@ body.bottom-collapsed .map-title,
 body.compare-on .map-title {
   left: 50%;
   right: auto;
-  width: fit-content;
+  width: var(--top-card-w);
   max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
   margin: 0;
   transform: translateX(-50%);
@@ -9049,6 +9051,8 @@ body.project-review.la-page #projectReviewHost {
     --info-left: var(--phone-tool-left);
     --phone-panel-w: min(300px, calc(100vw - var(--tb-btn) - 28px));
     --phone-title-fit: 1;
+    --top-card-w: min(420px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
+    --map-title-w: var(--top-card-w);
   }
   /* Điện thoại: dải trục ở mép trái, cột nút ở mép phải. */
   body.right-collapsed { --info-left: var(--phone-tool-left); }
@@ -9091,6 +9095,7 @@ body.project-review.la-page #projectReviewHost {
     border-radius: 4px;
     background: rgba(148, 163, 184, 0.85);
   }
+  /* Điện thoại: cùng --top-card-w với ô tìm; mép trái theo dải trục (không đo JS). */
   body .map-title,
   body.right-collapsed .map-title,
   body.bottom-collapsed .map-title,
@@ -9099,17 +9104,17 @@ body.project-review.la-page #projectReviewHost {
     left: calc(max(8px, var(--safe-left)) + var(--phone-axis-w) + 8px);
     right: auto;
     transform: none;
-    width: fit-content;
+    width: var(--top-card-w);
     min-width: 0;
-    max-width: calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right)));
+    max-width: var(--top-card-w);
     height: auto;
     gap: 4px;
     padding: 4px 6px 5px;
     overflow: hidden; /* chữ không tràn ra ngoài khung / đè nút × */
   }
-  /* Panel đang mở: tiêu đề sát mép trái, dừng trước cột nút bên phải. */
+  /* Panel đang mở: --phone-axis-w = 0 → --top-card-w đã nới; giữ cùng biến. */
   body:not(.right-collapsed) .map-title {
-    max-width: calc(100vw - var(--tb-btn) - 36px - max(8px, var(--safe-right)));
+    max-width: var(--top-card-w);
   }
   .map-title-body { flex: 1 1 auto; min-width: 0; overflow: hidden; padding-right: 22px; }
   /* Chữ gọn trong hộp (360/390/414): clamp cỡ + xuống 2 dòng; không cắt chữ, không đè ×. */
@@ -12035,7 +12040,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 
 
-/* Thanh tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng bề rộng #mapTitle qua --map-title-w (syncTitleBox).
+/* Thanh tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng --top-card-w với #mapTitle (CSS sớm, không JS).
    html.title-dismissed: --quick-gap 0 + --title-h 0 → mép trên 12px. Không che #dataLoadNotice (cộng vào --title-h). */
 .quick-launch {
   position: absolute;
@@ -12044,7 +12049,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   transform: translateX(-50%);
   z-index: 560;
   box-sizing: border-box;
-  width: var(--map-title-w);
+  width: var(--top-card-w);
   max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
   display: flex;
   align-items: center;
@@ -12119,15 +12124,15 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 /* Điện thoại: đặt SAU khối .quick-launch desktop để không bị left:50%/translateX đè.
-   Rộng = --map-title-w (đo từ #mapTitle); max-width:none để không kẹp hẹp hơn tiêu đề khi mở panel. */
+   Cùng left + --top-card-w với .map-title (không --map-title-left từ JS). */
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .quick-launch,
   html.is-phone .quick-launch {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap));
-    left: var(--map-title-left, calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px));
+    left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
     right: auto;
     transform: none;
-    width: var(--map-title-w);
+    width: var(--top-card-w);
     max-width: none;
     z-index: 1460;
   }

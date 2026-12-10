@@ -406,8 +406,7 @@ function initMapTitle() {
   const titleOff = () => {
     try { return localStorage.getItem(TITLE_OFF_KEY) === '1'; } catch { return false; }
   };
-  // CSS giữ hộp trong khoảng panel trái và cột nút phải. Không ghi left/width/maxWidth:
-  // fitTitle cũ đo cột nút như mép trái và panel như mép phải, nên co hộp và nhảy giữa màn hình.
+  // Chiều cao --title-h cho ô tìm / --info-top. Bề rộng tiêu đề+ô tìm chỉ từ CSS sớm (không đo/ghi width).
   const syncTitleBox = () => {
     const off = titleOff();
     document.documentElement.classList.toggle('title-dismissed', off);
@@ -416,15 +415,8 @@ function initMapTitle() {
     if (off) {
       document.documentElement.style.setProperty('--title-h', '0px');
     } else {
-      // getBoundingClientRect: đúng bề rộng đang vẽ (sau max-width / đổi panel).
-      const box = root.getBoundingClientRect();
-      const h = Math.round(box.height);
-      const w = Math.round(box.width);
+      const h = Math.round(root.getBoundingClientRect().height);
       if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
-      if (w > 8) {
-        document.documentElement.style.setProperty('--map-title-w', `${w}px`);
-        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
-      }
     }
     syncDataLoadFrame();
   };
@@ -481,9 +473,8 @@ function initMapTitle() {
   });
   syncTitleBox();
   window.addEventListener('resize', syncTitleBox);
-  // html.class (title-dismissed). Panel thu/mở: ResizeObserver + sự kiện qh-title-sync (không MutationObserver body).
+  // html.class (title-dismissed). Panel thu/mở: ResizeObserver + qh-title-sync → chỉ cập nhật --title-h.
   new MutationObserver(syncTitleBox).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  // Đổi max-width CSS của .map-title → cập nhật --map-title-w/left.
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => syncTitleBox()).observe(root);
   }
