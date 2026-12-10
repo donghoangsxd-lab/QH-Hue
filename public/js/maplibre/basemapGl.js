@@ -3,8 +3,10 @@
 
 import { preferVietnameseLabels } from '../basemap.js';
 import { ANCHOR } from './style.js';
+import { GOOGLE_RASTER_TILE_SIZE } from './googleRasterTiles.js';
 
 export const BASEMAP_EVENT = 'qh:basemap';
+export { GOOGLE_RASTER_TILE_SIZE, googleSatTileZoom } from './googleRasterTiles.js';
 
 /** Cùng nguồn vệ tinh Google như style MapLibre / Leaflet — dùng lại cho DOM <img> khi bật raster QHC. */
 export const GOOGLE_SAT_TILES = [
@@ -39,7 +41,7 @@ function ensureSatSource(map) {
   map.addSource('basemap-sat', {
     type: 'raster',
     tiles: GOOGLE_TILES,
-    tileSize: 256,
+    tileSize: GOOGLE_RASTER_TILE_SIZE,
     attribution: 'Ảnh © Google'
   });
 }
@@ -60,7 +62,8 @@ function ensureLabelsSource(map) {
   map.addSource('basemap-labels', {
     type: 'raster',
     tiles: LABEL_TILES,
-    tileSize: 256,
+    // Cùng tileSize vệ tinh — nhãn Google khớp cấp ảnh nền.
+    tileSize: GOOGLE_RASTER_TILE_SIZE,
     attribution: 'Nhãn © Google'
   });
 }

@@ -1,0 +1,37 @@
+{
+  "task": "CB-125",
+  "hypothesis": "Leaflet detectRetina xin z+1 trên DPR>1; MapLibre tileSize 256 xin thấp hơn → nhiều mây hơn",
+  "verdict": "SAI (đảo chiều / không đúng Google hiện tại)",
+  "measurements": {
+    "viewport": "1366x768",
+    "leaflet_google_detectRetina": false,
+    "same_numeric_zoom": {
+      "leaflet_mapZoom_15_tileZ": [15],
+      "maplibre_mapZoom_15_tileSize_256_tileZ": [16],
+      "note": "MapLibre xin CAO hơn 1 cấp, không thấp hơn"
+    },
+    "same_fitBounds_frame": {
+      "hue_dpr1": {
+        "leaflet_zoom": 14.18,
+        "maplibre_zoom": 13.18,
+        "zoom_delta": 1.0,
+        "maplibre_tileSize_256_expected_tileZ": 14,
+        "note": "Cùng khung: ML zoom = LF zoom − 1; tileSize 256 → covering +1 → cùng z tile Leaflet"
+      },
+      "aloi_dpr1": {
+        "leaflet_zoom": 13.01,
+        "maplibre_zoom": 12.01,
+        "maplibre_observed_tileZ": [13]
+      }
+    },
+    "dpr": "Leaflet DPR 1 và 2 cùng xin đúng z map; không tăng z theo retina"
+  },
+  "fix": {
+    "keep_GOOGLE_RASTER_TILE_SIZE": 256,
+    "reject_tileSize_128": "sẽ xin z+2 so với mapZoom → lệch Leaflet cùng khung",
+    "reject_tileSize_512": "sẽ xin thấp hơn Leaflet cùng khung → dễ mây hơn",
+    "dom_sat_underlay": "trước: floor(mapZoom); sau: floor(mapZoom)+1 khớp WebGL/Leaflet cùng khung",
+    "bandwidth": "WebGL basemap không đổi số request. Dom sat khi bật raster QHC tăng ~4× (trước thiếu 1 cấp). Google tile phía trình duyệt, không GCS/GCP."
+  },
+  "shell_v": "20261210au"
+}

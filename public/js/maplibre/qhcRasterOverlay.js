@@ -16,6 +16,7 @@ import {
   qhcRasterWantedIds
 } from '../qhcRasterLayer.js';
 import { GOOGLE_SAT_TILES, currentBasemapGl } from './basemapGl.js';
+import { googleSatTileZoom } from './googleRasterTiles.js';
 
 const MAX_NATIVE_Z = 18;
 /** Trần ô DOM sống mỗi lưới — tránh nặng khi zoom xa. */
@@ -88,7 +89,8 @@ function tileNwLngLat(z, tx, ty) {
 }
 
 function clampTileZ(zoom, zMin, zMax) {
-  // Chỉ xin z trong [zMin, zMax] catalog/server; scale CSS bù phần lẻ / overzoom.
+  // Vệ tinh DOM: +1 qua googleSatTileZoom — khớp basemap-sat tileSize 256 / Leaflet cùng khung.
+  // Raster gisHue: giữ floor(zoom) trong [zMin,zMax] catalog (không +1).
   const hi = Math.max(0, Math.min(zMax ?? MAX_NATIVE_Z, MAX_NATIVE_Z));
   const lo = Math.max(0, Math.min(zMin ?? 0, hi));
   let z = Math.floor(Number(zoom) + 1e-6);
@@ -96,6 +98,10 @@ function clampTileZ(zoom, zMin, zMax) {
   if (z > hi) z = hi;
   if (z < lo) z = lo;
   return z;
+}
+
+function clampSatTileZ(zoom, zMin, zMax) {
+  return googleSatTileZoom(zoom, { zMin: zMin ?? 0, zMax: zMax ?? MAX_NATIVE_Z });
 }
 
 /**
@@ -139,7 +145,7 @@ function quadMatrix3d(w, h, p0, p1, p2, p3) {
 class DomTileGrid {
   /**
    * @param {HTMLElement} pane
-   * @param {{ urlAt: (z:number,x:number,y:number)=>string, opacity?: number, zMin?: number, zMax?: number, maxTiles?: number }} opts
+   * @param {{ urlAt: (z:number,x:number,y:number)=>string, opacity?: number, zMin?: number, zMax?: number, maxTiles?: number, zoomMode?: 'sat'|'native' }} opts
    */
   constructor(pane, opts) {
     this.pane = pane;
@@ -148,6 +154,8 @@ class DomTileGrid {
     this.zMin = opts.zMin ?? 0;
     this.zMax = opts.zMax ?? MAX_NATIVE_Z;
     this.maxTiles = opts.maxTiles ?? MAX_TILES_RASTER;
+    // sat: +1 khớp basemap WebGL; native: floor(zoom) cho raster gisHue.
+    this.zoomMode = opts.zoomMode === 'sat' ? 'sat' : 'native';
     /** @type {Map<string, HTMLImageElement>} */
     this.live = new Map();
     /** @type {HTMLImageElement[]} */
@@ -299,7 +307,9 @@ class DomTileGrid {
     const w = map.getContainer().clientWidth || 1;
     const h = map.getContainer().clientHeight || 1;
     if (w < 8 || h < 8) return;
-    const tileZ = clampTileZ(zoom, this.zMin, this.zMax);
+    const tileZ = this.zoomMode === 'sat'
+      ? clampSatTileZ(zoom, this.zMin, this.zMax)
+      : clampTileZ(zoom, this.zMin, this.zMax);
     const bearing = Number(map.getBearing?.() || 0);
     const pitch = Number(map.getPitch?.() || 0);
     const needQuad = Math.abs(bearing) > 0.05 || Math.abs(pitch) > 0.05;
@@ -526,11 +536,14 @@ function ensureSatGrid() {
       opacity: 1,
       zMin: 0,
       zMax: satProvider === 'esri' ? ESRI_WORLD_IMAGERY.maxNativeZoom : 20,
-      maxTiles: MAX_TILES_SAT
+      maxTiles: MAX_TILES_SAT,
+      zoomMode: satProvider === 'esri' ? 'native' : 'sat'
     });
   } else {
     satGrid.urlAt = satTileUrl;
     satGrid.maxTiles = MAX_TILES_SAT;
+    satGrid.zMax = satProvider === 'esri' ? ESRI_WORLD_IMAGERY.maxNativeZoom : 20;
+    satGrid.zoomMode = satProvider === 'esri' ? 'native' : 'sat';
   }
 }
 
