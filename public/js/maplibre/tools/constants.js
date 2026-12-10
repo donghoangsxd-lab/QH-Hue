@@ -12,6 +12,7 @@ export const SRC = Object.freeze({
 export const LAYER = Object.freeze({
   fill: 'tools-fill',
   line: 'tools-line',
+  lineDash: 'tools-line-dash',
   lineHalo: 'tools-line-halo',
   point: 'tools-point',
   draftFill: 'tools-draft-fill',
@@ -28,7 +29,8 @@ export const MEASURE_CLOSE_PX = 10;
 export const MEASURE_HIT_PX = 12;
 export const VERTEX_HIT_PX = 16;
 
-export const DEFAULT_SKETCH_COLOR = '#22d3ee';
+/** Khớp sketchLayer COLORS[0] (đỏ) — không dùng cyan cứng khi palette chọn màu khác. */
+export const DEFAULT_SKETCH_COLOR = '#f43f5e';
 export const MEASURE_COLOR = '#38bdf8';
 export const HOUSE_COLOR = '#fbbf24';
 export const HANDLE_COLOR = '#f8fafc';
