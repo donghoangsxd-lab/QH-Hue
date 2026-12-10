@@ -1,0 +1,86 @@
+{
+  "base": "http://127.0.0.1:8791",
+  "note": "QHC25 MapLibre = vector vision (axis-qhc25-vision), không chỉ raster; raster overlay pointer-events:none.",
+  "cases": [
+    {
+      "level": "qhc25",
+      "engine": "maplibre",
+      "click": {
+        "ok": true,
+        "point": {
+          "x": 219.4930539890572,
+          "y": 23.102464418676163
+        },
+        "screen": {
+          "x": 219.4930539890572,
+          "y": 23.102464418676163
+        },
+        "layer": "axis-qhc25-vision-green",
+        "props": {
+          "L": "x",
+          "cap": "qhc25",
+          "id": 6191
+        },
+        "visionInResolve": [
+          "axis-qhc25-vision-fill",
+          "axis-qhc25-vision-water",
+          "axis-qhc25-vision-green"
+        ],
+        "queryHasVision": true
+      },
+      "panel": {
+        "visible": true,
+        "text": "×\nQUY HOẠCH CHUNG 1/25.000\nTổ chức không gian\nChỉ tiêu\nQuy định\nDiện tích\n2,12 ha\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nKhông gian cây xanh\nĐồ án\nQHC đô thị TT Huế 2045\nLớp\nKhông gian cây xanh",
+        "hasArea": true,
+        "hasLevel": true,
+        "hasLand": true,
+        "outlineN": 1,
+        "selN": 1
+      }
+    },
+    {
+      "level": "qhc10",
+      "engine": "maplibre",
+      "click": {
+        "ok": true,
+        "point": {
+          "x": -29.24305428681552,
+          "y": -234.68744909780997
+        },
+        "screen": {
+          "x": -29.24305428681552,
+          "y": -234.68744909780997
+        },
+        "layer": "plan-qhc_10000-solid",
+        "loai": "C-GTDN",
+        "ma": "qhc-trung-tam",
+        "queryHasQhc": true
+      },
+      "panel": {
+        "visible": true,
+        "text": "×\nQHC 1/10.000\nChỉ tiêu\nQuy định\nDiện tích\n4.075,06 ha\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nGiao thông đối ngoại\nĐồ án\nqhc-trung-tam\nLớp\nC-GTDN",
+        "hasArea": true,
+        "hasLevel": true,
+        "hasLand": true,
+        "outlineN": 1,
+        "selN": 1
+      }
+    },
+    {
+      "level": "qhc25",
+      "engine": "leaflet",
+      "click": {
+        "x": 792.0000000000001,
+        "y": 405
+      }
+    },
+    {
+      "level": "qhc10",
+      "engine": "leaflet",
+      "click": {
+        "x": 720,
+        "y": 450
+      }
+    }
+  ]
+}

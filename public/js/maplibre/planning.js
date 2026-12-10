@@ -622,6 +622,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 /** Lớp fill QHC 1/25.000 (vision GeoJSON) — click vùng tổ chức không gian như Leaflet. */
 export const QHC25_PICK_LAYERS = [
   'axis-qhc25-vision-fill',
+  'axis-qhc25-vision-water',
   'axis-qhc25-vision-green'
 ];
 
