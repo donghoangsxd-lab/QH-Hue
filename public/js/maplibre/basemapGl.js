@@ -3,16 +3,13 @@
 
 import { preferVietnameseLabels } from '../basemap.js';
 import { ANCHOR } from './style.js';
+import { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
 export const BASEMAP_EVENT = 'qh:basemap';
+export { GOOGLE_RASTER_TILE_SIZE, googleSatTileZoom, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
-/** Cùng nguồn vệ tinh Google như style MapLibre / Leaflet — dùng lại cho DOM <img> khi bật raster QHC. */
-export const GOOGLE_SAT_TILES = [
-  'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
-];
+/** Cùng URL Leaflet basemap.js (lyrs=s, không hl) — dùng lại DOM sat khi bật raster QHC. */
+export const GOOGLE_SAT_TILES = GOOGLE_SAT_TILE_URLS;
 const GOOGLE_TILES = GOOGLE_SAT_TILES;
 
 const ESRI_LIGHT = {
@@ -20,6 +17,15 @@ const ESRI_LIGHT = {
     'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
   ],
   attribution: 'Nền © Esri, HERE, Garmin, © OpenStreetMap'
+};
+
+/** World Imagery công khai — tuỳ chọn vệ tinh thay Google (không API key). */
+const ESRI_SAT = {
+  tiles: [
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+  ],
+  attribution: 'Ảnh © Esri',
+  maxzoom: 19
 };
 
 const LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -39,7 +45,7 @@ function ensureSatSource(map) {
   map.addSource('basemap-sat', {
     type: 'raster',
     tiles: GOOGLE_TILES,
-    tileSize: 256,
+    tileSize: GOOGLE_RASTER_TILE_SIZE,
     attribution: 'Ảnh © Google'
   });
 }
@@ -55,12 +61,24 @@ function ensureEsriSource(map) {
   });
 }
 
+function ensureEsriSatSource(map) {
+  if (map.getSource('basemap-esri-sat')) return;
+  map.addSource('basemap-esri-sat', {
+    type: 'raster',
+    tiles: ESRI_SAT.tiles,
+    tileSize: 256,
+    attribution: ESRI_SAT.attribution,
+    maxzoom: ESRI_SAT.maxzoom
+  });
+}
+
 function ensureLabelsSource(map) {
   if (map.getSource('basemap-labels')) return;
   map.addSource('basemap-labels', {
     type: 'raster',
     tiles: LABEL_TILES,
-    tileSize: 256,
+    // Cùng tileSize vệ tinh — nhãn Google khớp cấp ảnh nền.
+    tileSize: GOOGLE_RASTER_TILE_SIZE,
     attribution: 'Nhãn © Google'
   });
 }
@@ -160,6 +178,7 @@ async function applyLiberty(map) {
 function applyMode(map, id) {
   ensureSatSource(map);
   ensureEsriSource(map);
+  ensureEsriSatSource(map);
   ensureStreetBg(map);
   if (!map.getLayer('basemap-sat-fill') && map.getSource('basemap-sat')) {
     map.addLayer({
@@ -177,17 +196,36 @@ function applyMode(map, id) {
       layout: { visibility: 'none' }
     }, ANCHOR.basemap);
   }
+  if (!map.getLayer('basemap-esri-sat-fill') && map.getSource('basemap-esri-sat')) {
+    map.addLayer({
+      id: 'basemap-esri-sat-fill',
+      type: 'raster',
+      source: 'basemap-esri-sat',
+      layout: { visibility: 'none' }
+    }, ANCHOR.basemap);
+  }
 
   if (id === 'google') {
     removeLibertyLayers(map);
     setStreetBg(map, false);
     setRasterVisibility(map, 'basemap-sat-fill', true);
     setRasterVisibility(map, 'basemap-esri-fill', false);
+    setRasterVisibility(map, 'basemap-esri-sat-fill', false);
+    return Promise.resolve();
+  }
+
+  if (id === 'esri') {
+    removeLibertyLayers(map);
+    setStreetBg(map, false);
+    setRasterVisibility(map, 'basemap-sat-fill', false);
+    setRasterVisibility(map, 'basemap-esri-fill', false);
+    setRasterVisibility(map, 'basemap-esri-sat-fill', true);
     return Promise.resolve();
   }
 
   // positron / đường phố — tông sáng như Leaflet (Liberty hoặc Esri Light Gray).
   setRasterVisibility(map, 'basemap-sat-fill', false);
+  setRasterVisibility(map, 'basemap-esri-sat-fill', false);
   setStreetBg(map, true);
   return applyLiberty(map).then((ok) => {
     if (!ok) {
@@ -222,7 +260,7 @@ export function detachBasemapGl(map) {
 }
 
 export function selectBasemapGl(id) {
-  current = id === 'positron' ? 'positron' : 'google';
+  current = id === 'positron' ? 'positron' : (id === 'esri' ? 'esri' : 'google');
   const sel = document.getElementById('basemapSelect');
   if (sel && sel.value !== current) sel.value = current;
   return Promise.all(maps.map((m) => applyMode(m, current).then(() => syncLabels(m)))).then(() => {
@@ -244,7 +282,8 @@ export function initBasemapUiGl() {
   if (sel) {
     sel.value = current;
     sel.addEventListener('change', () => {
-      selectBasemapGl(sel.value === 'positron' ? 'positron' : 'google');
+      const v = sel.value;
+      selectBasemapGl(v === 'positron' ? 'positron' : (v === 'esri' ? 'esri' : 'google'));
     });
   }
   const btnLabels = document.getElementById('btnRoadLabels');
