@@ -317,7 +317,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
   function whiteFillOpacityExpr(patOp, solidOp) {
     // z≥16 parity Leaflet: GT → solidOp xám; có pattern → patOp (mặc định 0 = nền trong suốt + hatch);
-    // không pattern → solidOp. Không tô #ffffee (tránh seam mép tile).
+    // không pattern → solidOp. Lớp *-white không #ffffee (tránh seam trắng mép tile).
     const expr = ['case'];
     if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, solidOp);
     expr.push(FS_TRANSPORT, solidOp);
@@ -328,7 +328,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
   function whiteFillColorExpr() {
     // GT / lô thường: FS_FILL (GT = #5b5b5b). Pattern: màu không quan trọng khi patOp≈0.
-    // Không WHITE_LAYER_COLOR #ffffee — seam tuyệt đối khi slider > 0.
+    // không #ffffee — tránh seam tuyệt đối khi slider > 0 (không WHITE_LAYER_COLOR).
     return FS_FILL;
   }
 
