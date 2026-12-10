@@ -93,7 +93,7 @@ export function initLegendGl() {
   const out = document.getElementById('lotOpacityValue');
   if (slider) {
     const show = (v) => { if (out) out.textContent = `${v}%`; };
-    // Mặc định MapLibre: 0% nền trắng hoa văn; tô đặc giữ LOT_SLIDER_DEFAULT qua lotFillOpacity().
+    // Mặc định MapLibre: 0% nền hoa văn trong suốt (chỉ nét); tô đặc giữ LOT_SLIDER_DEFAULT qua lotFillOpacity().
     setLotOpacity(LOT_WHITE_SLIDER_DEFAULT);
     const pct = Math.round(LOT_WHITE_SLIDER_DEFAULT * 100);
     slider.value = String(pct);

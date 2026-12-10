@@ -12,6 +12,7 @@ import {
   lotWhitePatternOpacity,
   loaiDatColorExpr,
   hasPatternLandExpr,
+  transportLandExpr,
   clearSymbologyCache
 } from './symbology.js';
 
@@ -135,12 +136,14 @@ function pmtilesUrl(plan) {
 const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
 const LOAI_HAS_PATTERN = hasPatternLandExpr();
-/** Nền trắng khi đã sync hp=1 hoặc loai_dat/l đã là khóa có pattern TT16. */
-const WHITE_WHEN_PATTERN = LOAI_HAS_PATTERN
-  ? ['any', FS_HAS_PATTERN, LOAI_HAS_PATTERN]
-  : FS_HAS_PATTERN;
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
+const FS_TRANSPORT = ['==', ['feature-state', 'tr'], 1];
+const LOAI_TRANSPORT = transportLandExpr();
+/**
+ * Không bọc feature-state trong any() cùng match loai_dat — trên WebGL nhánh
+ * feature-state chưa gán có thể làm cả any() thành false → tô nhầm màu đất thay vì trắng.
+ */
 
 const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 
@@ -152,8 +155,14 @@ function isPlanOn(slug) {
 function setLayersVisibility(map, slug, visible) {
   const ids = layerIds(slug);
   const vis = visible ? 'visible' : 'none';
-  for (const id of Object.values(ids)) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  for (const [key, id] of Object.entries(ids)) {
+    if (!map.getLayer(id)) continue;
+    // highlight opacity 0: luôn ẩn — bật lại sẽ che maplibre-lots-outline OUTER (WebGL).
+    if (key === 'highlight') {
+      map.setLayoutProperty(id, 'visibility', 'none');
+      continue;
+    }
+    map.setLayoutProperty(id, 'visibility', vis);
   }
   // Fill ranh (plan-ranh_do_an-ranh-fill) — không nằm trong layerIds().
   const ranhFill = `${ids.ranh}-fill`;
@@ -237,17 +246,35 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   let lastReport = null;
   const imageSet = registered;
   const ensuredPat = new Set();
-  const fillOp = lotFillOpacity();
-  // Nền trắng dưới pattern: theo slider (mặc định 0 = trong suốt; 100% = trắng đặc).
-  // Lô trơn: LOT_FILL_FULL × slider. Nét pat giữ fill-opacity 1.
-  const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
     if (!isClone) PLANNING_LAYER_IDS.push(id);
   };
+  // Opacity lấy lúc gắn lớp (live) — tránh stale closure khi lazy mount QHPK.
+
+  function solidFillOpacityExpr(solidOp) {
+    // GT: loai_dat trước, feature-state sau — tránh any()+feature-state.
+    const expr = ['case'];
+    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
+    expr.push(FS_TRANSPORT, 0, solidOp);
+    return expr;
+  }
 
   function whiteFillOpacityExpr(patOp, solidOp) {
-    return ['case', WHITE_WHEN_PATTERN, patOp, solidOp];
+    // Pattern: nền trắng = patOp (slider); không pattern: solidOp màu đất.
+    const expr = ['case'];
+    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
+    expr.push(FS_TRANSPORT, 0);
+    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, patOp);
+    expr.push(FS_HAS_PATTERN, patOp, solidOp);
+    return expr;
+  }
+
+  function whiteFillColorExpr() {
+    const expr = ['case'];
+    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, WHITE_LAYER_COLOR);
+    expr.push(FS_HAS_PATTERN, WHITE_LAYER_COLOR, FS_FILL);
+    return expr;
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
@@ -408,6 +435,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       return;
     }
 
+    const fillOp = lotFillOpacity();
+    const whitePatOp = lotWhitePatternOpacity();
     // QHC 1/10.000: hạ minzoom lớp tô (không dưới 8) để overview tỉnh thấy fill khi tick.
     const fillMinZ = plan.level === 'qhc' || plan.slug === 'qhc_10000'
       ? Math.min(minz, 8)
@@ -422,7 +451,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
-        'fill-opacity': fillOp
+        'fill-opacity': solidFillOpacityExpr(fillOp)
       }
     };
     if (filter) solid.filter = filter;
@@ -438,12 +467,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       paint: {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
         // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
-        'fill-color': [
-          'case',
-          WHITE_WHEN_PATTERN,
-          WHITE_LAYER_COLOR,
-          FS_FILL
-        ],
+        'fill-color': whiteFillColorExpr(),
         'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
       }
     };
@@ -466,11 +490,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           0.95,
           0
         ],
+        // Mảnh hơn GL anti-alias: dưới z16 ≈ LOT_STROKE_THIN; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
         'line-width': [
           'interpolate', ['linear'], ['zoom'],
-          13, 0.5,
-          TT16_PATTERN_ZOOM - 0.01, 0.5,
-          TT16_PATTERN_ZOOM, 2,
+          13, 0.35,
+          15.5, 0.35,
+          TT16_PATTERN_ZOOM - 0.01, 0.4,
+          TT16_PATTERN_ZOOM, 1.55,
+          17, 1.85,
           18, 2
         ]
       }
@@ -478,20 +505,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (filter) line.filter = filter;
     map.addLayer(line, before);
 
+    // Viền chọn thật ở maplibre-lots-outline. Ẩn hẳn (visibility) — opacity 0 vẫn che OUTER trên WebGL.
     map.addLayer({
       id: ids.highlight,
       type: 'line',
       source: sid,
       'source-layer': sourceLayer,
+      layout: { visibility: 'none' },
       paint: {
-        'line-color': '#38bdf8',
-        'line-width': 3,
-        'line-opacity': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          1,
-          0
-        ]
+        'line-color': '#ffffff',
+        'line-width': 5,
+        'line-opacity': 0
       }
     }, before);
 
@@ -557,7 +581,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         if (!map.getLayer(id)) continue;
         try {
           if (/-(solid)$/.test(id)) {
-            map.setPaintProperty(id, 'fill-opacity', solidOp);
+            map.setPaintProperty(id, 'fill-opacity', solidFillOpacityExpr(solidOp));
           } else if (/-(white)$/.test(id)) {
             map.setPaintProperty(id, 'fill-opacity', whiteFillOpacityExpr(patOp, solidOp));
           }

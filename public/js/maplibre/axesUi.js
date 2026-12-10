@@ -699,14 +699,14 @@ function paintMergedSchemeList(level) {
     : '';
   const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
-    return `<label class="project-row" data-ml-row="${s.slug}" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0;cursor:pointer">
+    return `<label class="project-row" data-ml-row="${s.slug}">
       <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
-      <span data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
+      <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
     </label>`;
   }).join('');
-  box.innerHTML = `<div class="project-list" id="maplibreSchemeList" style="overflow:auto;min-height:0;flex:1">
-    ${rasterBlock ? `<div style="opacity:.75;font-size:11px;margin:0 0 4px">Raster pháp lý QHC</div>${rasterBlock}` : ''}
-    <div style="opacity:.75;font-size:11px;margin:0 0 4px">${label}: ${schemes.length} đồ án</div>
+  box.innerHTML = `<div class="project-list" id="maplibreSchemeList">
+    ${rasterBlock ? `<div class="axis-group-title">Raster pháp lý QHC</div>${rasterBlock}` : ''}
+    <div class="axis-group-title">${label}: ${schemes.length} đồ án</div>
     ${rows}
   </div>`;
   try { refreshQhcRasterPaint(); } catch { /* */ }
