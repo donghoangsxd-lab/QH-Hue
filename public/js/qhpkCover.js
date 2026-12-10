@@ -145,11 +145,12 @@ export function qhpkCoverRows(onProgress = null) {
       await sleep(0);
       const total = def.shape ? turf.area(def.shape) : null;
       const covered = def.shape ? coveredIn(def.shape, cover) : null;
+      // Không kẹp covered ≤ total: dashboard hiện % thật; >100% = chồng lấn ranh.
       rows.push({
         group: def.group, label: def.label, depth: def.depth, source: def.source, from614: !!def.from614,
         projects: def.units !== undefined ? countByUnits(def.units, members) : countByShape(def.shape, qhpk),
-        total, covered: covered == null ? null : Math.min(covered, total),
-        ratio: total > 0 && covered != null ? Math.min(covered, total) / total : null
+        total, covered,
+        ratio: total > 0 && covered != null ? covered / total : null
       });
     }
     return { rows, qhpkCount: all.length };

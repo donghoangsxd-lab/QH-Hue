@@ -70,6 +70,23 @@ assert.equal(landPatternKey('Đất làng nghề'), 'SX-CN');
 assert.equal(landPatternKey('Chưa xác định'), '');
 assert.equal(landPatternKey('Đất khác'), '');
 assert.equal(landPatternKey('Đất xây dựng các chức năng khác'), '');
+// HG bảo tồn — owner chưa duyệt alias
+assert.equal(landPatternKey('HG - khu bao ton thien nhien'), '');
+
+// B8: 29 alias owner duyệt
+assert.equal(landPatternKey('Đất khai khoáng'), 'SX-VL');
+assert.equal(landPatternKey('Đất đơn vị ở'), 'C-DVO');
+assert.equal(landPatternKey('Đất XD nhà máy, xí nghiệp'), 'SX-CN');
+assert.equal(landPatternKey('Đất nhà kho, nhà xưởng'), 'SX-CN');
+assert.equal(landPatternKey('Đất năng lượng'), 'HTK');
+assert.equal(landPatternKey('Đường dạo nội bộ'), 'GT');
+assert.equal(landPatternKey('Đất điều hành'), 'CQ');
+assert.equal(landPatternKey('Bungalow 01 tầng'), 'DL');
+assert.equal(landPatternKey('Đất lâm viên cảnh quan'), 'CX-CD');
+assert.equal(landPatternKey('Đất Ki-ốt'), '9-TM');
+assert.equal(landPatternKey('vuonuom'), 'CX-CD');
+assert.equal(landPatternKey('Đất rừng dẻ bảo tồn'), 'RPH');
+assert.equal(landPatternKey('Đất rừng tự nhiên'), 'RPH');
 
 // QHPK: lớp GIS giao thông / mặt nước thắng ký hiệu lô lệch (Vỹ Dạ YT, Phú Hậu TM, mặt nước CX…).
 assert.equal(landPatternKey('Đất giao thông', 'YT-3'), 'GT');

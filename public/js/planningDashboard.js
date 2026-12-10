@@ -34,6 +34,7 @@ let filter = { ...DASH_DEFAULT_FILTER };
 let activeTab = 'progress';
 let landTab = 'qh756';
 let wardShowAll = false;
+let ageListOpen = false;
 let charts = {};
 let staticBundlePromise = null;
 let liveCoverCache = null;
@@ -392,9 +393,34 @@ function renderBlock2(m) {
   // 2.4 Tuổi đồ án & Top 10 ĐCCB
   const ageHead = $('pdAgeHeadline');
   if (ageHead) {
-    ageHead.textContent = age.knownYearCount > 0
-      ? `Quá 5 năm (cần rà soát): ${fmtInt(age.overFiveCount)}/${fmtInt(age.knownYearCount)} đồ án (${fmtPct(age.overFivePct)})`
-      : 'Chưa có dữ liệu năm phê duyệt';
+    const known = age.knownDateCount ?? age.knownYearCount;
+    const unknown = age.unknownDateCount || 0;
+    if (known > 0 || unknown > 0) {
+      const unknownBit = unknown > 0 ? ` · chưa rõ ngày: ${fmtInt(unknown)}` : '';
+      ageHead.innerHTML = `<button type="button" class="pd-age-link" id="pdAgeListToggle" aria-expanded="${ageListOpen ? 'true' : 'false'}">Quá 5 năm (cần rà soát): <b>${fmtInt(age.overFiveCount)}</b>/${fmtInt(known)} đồ án (${fmtPct(age.overFivePct)})</button>${unknownBit}`;
+    } else {
+      ageHead.textContent = 'Chưa có dữ liệu ngày phê duyệt';
+    }
+  }
+  const ageList = $('pdAgeList');
+  if (ageList) {
+    const plans = Array.isArray(age.overFivePlans) ? age.overFivePlans : [];
+    ageList.hidden = !ageListOpen;
+    if (!plans.length) {
+      ageList.innerHTML = '<p class="pd-empty">Không có đồ án quá 5 năm trong phạm vi lọc.</p>';
+    } else {
+      ageList.innerHTML = `
+        <div class="pd-age-list-head">Tên đồ án · năm duyệt (${fmtInt(plans.length)})</div>
+        <ul class="pd-age-list-ul">
+          ${plans.map((p) => `
+            <li>
+              <span class="pd-age-list-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+              <span class="pd-age-list-year">${p.year || '—'}</span>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    }
   }
   const ageBars = $('pdAgeBars');
   if (ageBars) {
@@ -550,11 +576,12 @@ function renderBlock3(m) {
       coverBody.innerHTML = qhpkCover.map((r) => {
         const pct = r.ratioPct;
         const pad = r.depth ? `style="padding-left:${10 + r.depth * 14}px"` : '';
+        const note = r.overlapNote || (pct != null && pct > 100 ? '(chồng lấn ranh)' : '');
         const barHtml = pct != null
-          ? `<div class="pd-cover-bar"><div class="pd-bar-track"><div class="pd-bar-fill pd-bar-cyan" style="width:${Math.min(100, pct)}%"></div></div><span>${fmtPct(pct)}</span></div>`
+          ? `<div class="pd-cover-bar"><div class="pd-bar-track"><div class="pd-bar-fill pd-bar-cyan" style="width:${Math.min(100, pct)}%"></div></div><span>${fmtPct(pct)}${note ? ` <small class="pd-cover-note">${escapeHtml(note)}</small>` : ''}</span></div>`
           : '<span class="pd-muted">—</span>';
         return `
-          <tr class="${r.depth === 0 ? 'pd-cover-top' : ''}">
+          <tr class="${r.depth === 0 ? 'pd-cover-top' : ''}${r.exceeds100 ? ' pd-cover-over' : ''}">
             <td ${pad}>${escapeHtml(r.label)}</td>
             <td class="num">${fmtInt(r.totalHa)}</td>
             <td class="num">${r.coveredHa != null ? fmtInt(r.coveredHa) : '—'}</td>
@@ -915,6 +942,13 @@ function wireEvents() {
   });
 
   $('pdBody')?.addEventListener('click', (e) => {
+    const ageToggle = e.target.closest('#pdAgeListToggle');
+    if (ageToggle) {
+      ageListOpen = !ageListOpen;
+      void renderAll();
+      return;
+    }
+
     const landBtn = e.target.closest('[data-pd-land]');
     if (landBtn) {
       landTab = landBtn.dataset.pdLand === 'qhc108' ? 'qhc108' : 'qh756';

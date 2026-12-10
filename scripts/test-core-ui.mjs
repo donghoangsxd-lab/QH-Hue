@@ -2307,11 +2307,13 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   });
   assert.equal(tt16.landPatternKey('Đất khác'), '');
   assert.equal(tt16.landAliasName('HT_DAT_DD_Donvio'), '');
-  // Popup / % thửa: mapEngine + list/stats gọi lotTypeLabel; lotPopup định nghĩa và vẫn dùng landAliasName.
+  // Popup: lotTypeLabel; % thửa / đo: landStatLabel (tách pending); lotPopup vẫn dùng landAliasName.
   assert.match(read('public/js/mapEngine.js'), /lotTypeLabel/);
   assert.match(read('public/js/lotPopup.js'), /landAliasName/);
   assert.match(read('public/js/lotPopup.js'), /export function lotTypeLabel/);
-  ['projectLayer.js', 'planLandStats.js'].forEach(f => assert.match(read(`public/js/${f}`), /lotTypeLabel/, f));
+  assert.match(read('public/js/lotPopup.js'), /export function landStatLabel/);
+  assert.match(read('public/js/projectLayer.js'), /lotTypeLabel/);
+  assert.match(read('public/js/planLandStats.js'), /landStatLabel/);
   assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
 }
 
@@ -2319,9 +2321,14 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
 {
   assert.match(html, /id="btnOpenPlanDashboard"/);
   assert.match(html, /id="planDashModal"/);
+  assert.match(html, /id="pdAgeList"/);
+  assert.match(html, /id="pdAgeHeadline"/);
   assert.ok(html.indexOf('id="btnOpenPlanDashboard"') < html.indexOf('id="btnCatalogFlipChart"'));
   assert.match(read('public/js/overview.js'), /id="btnOverviewPlanDashboard"/);
   assert.match(read('docs/ui-spec.md'), /planDashModal|btnOpenPlanDashboard|Dashboard thống kê quy hoạch/);
+  assert.match(read('docs/ui-spec.md'), /chồng lấn ranh|pdAgeList/);
+  assert.match(read('public/js/planningDashboardCore.js'), /coverRatioPct|isPlanOverFiveYears|coverOverlapNote/);
+  assert.doesNotMatch(read('public/js/qhpkCover.js'), /Math\.min\(covered,\s*total\)/);
 }
 
 console.log('core ui ok');

@@ -1,6 +1,12 @@
 # Đặc tả giao diện lõi
 
-Hợp đồng đã thống nhất. Sửa layout, panel, chú giải, lớp nền hoặc danh sách trục thì giữ đúng file này. Kiểm tra: `scripts/test-core-ui.mjs`.
+Hợp đồng đã thống nhất. Sửa layout, panel, chú giải, lớp nền hoặc danh sách trục thì giữ đúng file này. Kiểm tra: `scripts/test-core-ui.mjs`. Engine bản đồ: `scripts/test-engine-flag.mjs`.
+
+## Engine bản đồ
+
+- **Mặc định MapLibre** (bước 13 lộ trình `docs/maplibre-migration.md`). `?engine=maplibre` vẫn chạy; `?engine=leaflet` ép Leaflet. Tham số URL luôn thắng `localStorage` (`qhhue_map_engine`) nếu có.
+- Không có WebGL, tạo context lỗi, hoặc mất WebGL lúc khởi động → tự về Leaflet, không để màn hình đen. Kiểm thử: `engine-flag`, `webgl-fallback`.
+- Thanh/dev overlay «MapLibre wiring · … · In A3 PNG · Soak…» (`#maplibreProtoBar`) chỉ hiện khi `?debug=1`.
 
 ## Bố cục (desktop)
 
@@ -22,7 +28,7 @@ Một khung `#dataLoadNotice` duy nhất, không đè thanh tiêu đề và khô
 
 ## Giới thiệu tổng quan
 
-Hộp mở từ nút Giới thiệu (`overview.js`). Khối `#ovStats` nằm dưới đoạn giới thiệu (ẩn khi đang xem chi tiết một mục). Lưới 3×2, số và nhãn: Đồ án quy hoạch, QĐ phê duyệt, Quy định quản lý, Thuyết minh, Lớp dữ liệu, Lớp bản đồ nền. Số tính lúc mở hộp, không ghi cứng: sổ tay `qh-so-tay.json` gộp sửa admin và tab SoTayQH khi máy chủ trả về; file hồ sơ trên `projects/decisions.json` cộng QĐ lớp đã gắn sẵn; catalog lớp (`getLayers`); danh sách ảnh nền (`basemapIds`). Dòng «cập nhật đến dd/mm/yyyy». Thiếu nguồn thì «—» hoặc «ước tính», không bịa số. Ngay dưới `#ovStats` có nút mở nhanh `#btnOverviewPlanDashboard` vào Dashboard thống kê quy hoạch (`#planDashModal`, cùng mở từ `#btnOpenPlanDashboard` trên toolbar bảng danh mục B trước `#btnCatalogFlipChart`; tải snapshot tĩnh `public/data/planning-dashboard.json` kết hợp dữ liệu sống, 6 khối thống kê + lọc chéo + tương tác 2 chiều sang bảng B / bản đồ / Trục F).
+Hộp mở từ nút Giới thiệu (`overview.js`). Khối `#ovStats` nằm dưới đoạn giới thiệu (ẩn khi đang xem chi tiết một mục). Lưới 3×2, số và nhãn: Đồ án quy hoạch, QĐ phê duyệt, Quy định quản lý, Thuyết minh, Lớp dữ liệu, Lớp bản đồ nền. Số tính lúc mở hộp, không ghi cứng: sổ tay `qh-so-tay.json` gộp sửa admin và tab SoTayQH khi máy chủ trả về; file hồ sơ trên `projects/decisions.json` cộng QĐ lớp đã gắn sẵn; catalog lớp (`getLayers`); danh sách ảnh nền (`basemapIds`). Dòng «cập nhật đến dd/mm/yyyy». Thiếu nguồn thì «—» hoặc «ước tính», không bịa số. Ngay dưới `#ovStats` có nút mở nhanh `#btnOverviewPlanDashboard` vào Dashboard thống kê quy hoạch (`#planDashModal`, cùng mở từ `#btnOpenPlanDashboard` trên toolbar bảng danh mục B trước `#btnCatalogFlipChart`; tải snapshot tĩnh `public/data/planning-dashboard.json` kết hợp dữ liệu sống, 6 khối thống kê + lọc chéo + tương tác 2 chiều sang bảng B / bản đồ / Trục F). Tỉ lệ phủ QHPK hiện số thật (không kẹp 100%); vượt 100% thì ghi chú nhỏ «(chồng lấn ranh)», thanh tiến độ vẫn đầy khung. Khối tuổi đồ án: dòng «Quá 5 năm (cần rà soát)» bấm mở `#pdAgeList` (tên + năm duyệt); đồ án thiếu ngày đếm riêng «chưa rõ ngày».
 
 ## Sáu trục
 

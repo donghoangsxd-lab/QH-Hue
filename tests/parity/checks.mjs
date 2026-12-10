@@ -592,8 +592,15 @@ async function checkEngineFlag(page, ctx) {
   if (!meta?.engineActive) {
     return fail(id, `engine-not-active: requested=${ctx.requested} active=${meta?.active}`);
   }
+  // Bước 13: mặc định MapLibre; ?engine=leaflet vẫn ép Leaflet.
   if (ctx.requested === 'leaflet') {
+    if (meta.active !== 'leaflet') {
+      return fail(id, `?engine=leaflet nhưng active=${meta.active}`);
+    }
     return pass(id, `active=leaflet markers=${JSON.stringify(meta.markers || {})}`);
+  }
+  if (meta.active !== 'maplibre') {
+    return fail(id, `kỳ vọng maplibre (mặc định/?engine=maplibre) nhưng active=${meta.active}`);
   }
   return pass(id, `active=maplibre proto=${!!meta.hasMaplibreProto} canvas=${!!meta.hasMaplibreCanvas}`);
 }
@@ -643,9 +650,61 @@ async function checkTt16PixelSymbology(page, ctx) {
 
 async function checkWebglFallback(page, ctx) {
   const id = 'webgl-fallback';
-  // Smoke: trang vẫn có #map sau load (Leaflet hoặc MapLibre proto).
+  // Smoke trên trang hiện tại + (khi được) kiểm tra stub không-WebGL → Leaflet.
   const hasMap = await elExists(page, '#map');
-  return hasMap ? pass(id, 'smoke: #map còn sau load') : fail(id, 'mất #map');
+  if (!hasMap) return fail(id, 'mất #map');
+
+  // Chỉ chạy stub khi đang ở request MapLibre (tránh đụng session Leaflet).
+  if (ctx.requested !== 'maplibre') {
+    return pass(id, 'smoke: #map còn sau load');
+  }
+
+  const browser = page.context()?.browser?.();
+  if (!browser) return pass(id, 'smoke: #map còn (không tạo được context stub)');
+
+  const stub = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await stub.addInitScript(() => {
+      const proto = HTMLCanvasElement.prototype;
+      const orig = proto.getContext;
+      proto.getContext = function getContext(type, attrs) {
+        const t = String(type || '').toLowerCase();
+        if (t === 'webgl' || t === 'webgl2' || t === 'experimental-webgl') return null;
+        return orig.call(this, type, attrs);
+      };
+    });
+    const base = ctx.baseUrl || ctx.base || page.url();
+    const u = new URL(base);
+    u.searchParams.set('engine', 'maplibre');
+    u.searchParams.set('parity', '1');
+    await stub.goto(u.toString(), { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await stub.waitForSelector('#map', { timeout: 60000 }).catch(() => {});
+    await stub.waitForTimeout(2500);
+    const state = await stub.evaluate(() => {
+      const mapEl = document.getElementById('map');
+      return {
+        leaflet: !!(mapEl?.classList?.contains('leaflet-container') || document.querySelector('#map.leaflet-container')),
+        maplibre: !!(window.__maplibreProto?.map || document.documentElement.dataset.engine === 'maplibre'),
+        engine: window.__qhMapEngine || null,
+        hasLayerMag: !!document.getElementById('layerMag'),
+        hasDockLegend: !!document.getElementById('btnDockLegend'),
+        hasDockBase: !!document.getElementById('btnDockBase'),
+        hasDockEnv: !!document.getElementById('btnDockEnv')
+      };
+    });
+    if (state.maplibre) return fail(id, 'stub không-WebGL vẫn boot MapLibre');
+    if (!state.leaflet && state.engine !== 'leaflet') {
+      return fail(id, `không về Leaflet (engine=${state.engine})`);
+    }
+    if (!state.hasLayerMag || !state.hasDockLegend || !state.hasDockBase || !state.hasDockEnv) {
+      return fail(id, 'fallback Leaflet thiếu lõi UI (layerMag/dock)');
+    }
+    return pass(id, 'stub không-WebGL → Leaflet + core-ui DOM');
+  } catch (err) {
+    return fail(id, String(err && err.message || err));
+  } finally {
+    await stub.close().catch(() => {});
+  }
 }
 
 async function checkCadVn2000(page, ctx) {

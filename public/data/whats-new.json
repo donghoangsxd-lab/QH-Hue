@@ -3,29 +3,29 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "Phần trăm thửa và đo diện tích dùng đúng tên loại đất trên bản đồ (vd cây xanh sử dụng công cộng), không gom nhầm sang công cộng–dịch vụ.",
-      "updated": "2026-12-08T18:30:00+07:00",
+      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác.",
+      "updated": "2026-12-09T22:30:00+07:00",
       "priority": 1
+    },
+    {
+      "id": "plan-dashboard-age",
+      "title": "Dashboard: phủ thật và đồ án cũ",
+      "text": "Dashboard quy hoạch hiện % phủ thật (vượt 100% ghi chồng lấn ranh) và danh sách đồ án phê duyệt quá 5 năm cần rà soát.",
+      "updated": "2026-12-09T18:00:00+07:00",
+      "priority": 2
     },
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
       "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; sổ tay hết hiệu lực hoặc trùng mapid không hiện trùng; icon Chép trên hàng công cụ thẻ lô QHPK/QHCT (ngay trái mật độ) ghi đúng cơ quan phê duyệt và chức năng SDĐ (cùng banner).",
       "updated": "2026-12-08T19:45:00+07:00",
-      "priority": 2
+      "priority": 3
     },
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
       "text": "QHPK/QHCT: bỏ tick đồ án (Hương Hồ, Hương Thọ…) gỡ màu ngay trên ô đang hiện, không cần kéo bản đồ; pan vẫn không tô lại cả lưới.",
       "updated": "2026-12-08T16:30:00+07:00",
-      "priority": 3
-    },
-    {
-      "id": "sw-data-cache",
-      "title": "Giữ cache lô khi cập nhật giao diện",
-      "text": "Mở lại trang sau cập nhật không còn tải lại cả lô QHPK/QHC; thông báo chỉ còn «Đang tải…» khi thật sự kéo mạng.",
-      "updated": "2026-12-07T21:00:00+07:00",
       "priority": 4
     },
     {
@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16; ?engine=maplibre: sáu trục A–F, nhãn đồ án/mã lô trục B (glyph tiếng Việt), droplist cấp quy hoạch đổi panel/lớp GL như Leaflet (click thật), kèm lô/hạ tầng/đo–in/3D lazy; ký hiệu cầu «] [» theo tim đường (z≥14).",
-      "updated": "2026-12-09T17:35:00+07:00",
+      "text": "Bản đồ MapLibre là giao diện chính; bản cũ Leaflet vẫn mở được bằng ?engine=leaflet; lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16 với sáu trục A–F, nhãn đồ án/mã lô trục B và ký hiệu cầu theo tim đường (z≥14).",
+      "updated": "2026-12-09T17:45:00+07:00",
       "priority": 8
     },
     {

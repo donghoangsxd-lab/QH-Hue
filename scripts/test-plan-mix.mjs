@@ -97,7 +97,7 @@ assert.equal(folded.filter(s => s.label === 'ODT').length, 0);
 assert.match(src, /key === '__none'/);
 assert.match(src, /fmtPct\(s\.pct\)/);
 assert.match(src, /s\.rawPct != null \? s\.rawPct : s\.pct/);
-assert.match(src, /lotTypeLabel/);
+assert.match(src, /landStatLabel/);
 assert.doesNotMatch(src, /landLabel\(lot\.layer\)/);
 
 // % thửa / đo: tên loại đất = tên trên bản đồ, không gom LAND_RULES
