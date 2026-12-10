@@ -150,12 +150,25 @@ export function createSelectionStore({
     });
   }
 
+  /** Cập nhật geometry/props đã ghép đủ mảnh tile (giữ cùng key/id). */
+  function replaceFeats(feats) {
+    const list = Array.isArray(feats) ? feats : [];
+    for (const feat of list) {
+      const ref = featRef(feat);
+      if (!ref) continue;
+      const i = selected.findIndex((x) => x.key === ref.key);
+      if (i < 0) continue;
+      selected[i] = { ...selected[i], ...ref, key: selected[i].key };
+    }
+  }
+
   return {
     clearAll,
     clearHover,
     setHover,
     applyClick,
     selectedLots,
+    replaceFeats,
     get pickLevel() { return pickLevel; },
     get pickEpoch() { return pickEpoch; },
     get count() { return selected.length; }
