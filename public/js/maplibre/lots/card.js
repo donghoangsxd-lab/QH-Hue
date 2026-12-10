@@ -19,6 +19,7 @@ import { TT16_STYLES, tt16SwatchCss, landPatternKey } from '../../tt16Symbols.js
 import { formatPlanArea, escapeHtml } from '../../utils.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { resolveLotKey } from '../symbology.js';
+import { allSchemeCatalog } from '../planCatalog.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
 
@@ -31,17 +32,48 @@ function escape(s) {
     .replace(/"/g, '&quot;');
 }
 
+/** slug kiểu qhc-trung-tam — không dùng làm nhãn Đồ án. */
+function looksLikeSchemeSlug(s) {
+  const t = String(s || '').trim();
+  if (!t || /\s/.test(t)) return false;
+  return /^[a-z0-9]+(?:-[a-z0-9]+)+$/i.test(t);
+}
+
+let _catalogBySlug = null;
+function catalogBySlug() {
+  if (!_catalogBySlug) {
+    _catalogBySlug = new Map(
+      allSchemeCatalog().map((row) => [String(row.slug), row])
+    );
+  }
+  return _catalogBySlug;
+}
+
+/** Tên đồ án hiển thị: catalog (Leaflet) → plans/meta; không trả slug thô. */
+function schemeDisplayName(slug, props = {}, plans = []) {
+  const key = String(slug || '');
+  const fromCat = catalogBySlug().get(key);
+  if (fromCat?.name && !looksLikeSchemeSlug(fromCat.name)) return String(fromCat.name);
+  const fromPlans = plans.find((p) => p.slug === key);
+  if (fromPlans?.name && !looksLikeSchemeSlug(fromPlans.name)) return String(fromPlans.name);
+  const ten = props.ten_do_an || props.tenDoAn || '';
+  if (ten && !looksLikeSchemeSlug(ten)) return String(ten);
+  return fromCat?.name || fromPlans?.name || ten || '';
+}
+
 function metaForFeat(feat, plans = []) {
   const props = feat?.properties || {};
   const slug = String(
     props.ma_do_an || props.s || String(feat?.source || '').replace(/^plan-/, '')
   );
-  const plan = plans.find((p) => p.slug === slug) || {
+  const fromCat = catalogBySlug().get(slug);
+  const fromPlans = plans.find((p) => p.slug === slug);
+  const name = schemeDisplayName(slug, props, plans) || fromCat?.name || fromPlans?.name || '';
+  return {
     slug,
-    name: props.ten_do_an || slug,
-    level: props.cap || 'qhpk'
+    name,
+    level: fromCat?.level || fromPlans?.level || props.cap || 'qhpk'
   };
-  return plan;
 }
 
 function isQhc25VisionFeat(feat) {
@@ -101,7 +133,8 @@ function lotModelFromFeat(feat, plans = []) {
     mixColor: (style && style.color) || '#94a3b8',
     area,
     phase: props.ph === 'HT' || props.trang_thai === 'hien_trang' ? 'HT' : 'QH',
-    file: meta.name || props.ten_do_an || meta.slug || '',
+    // Tên hiển thị từ planCatalog; không ghi slug thô (qhc-trung-tam…).
+    file: meta.name || '',
     pickLevel,
     plan,
     props,

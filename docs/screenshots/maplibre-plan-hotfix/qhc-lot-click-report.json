@@ -34,6 +34,7 @@
         "hasArea": true,
         "hasLevel": true,
         "hasLand": true,
+        "doAn": "QHC đô thị TT Huế 2045",
         "outlineN": 1,
         "selN": 1
       }
@@ -44,24 +45,27 @@
       "click": {
         "ok": true,
         "point": {
-          "x": -29.24305428681552,
-          "y": -234.68744909780997
+          "x": 28.297760032371237,
+          "y": 63.80000090987593
         },
         "screen": {
-          "x": -29.24305428681552,
-          "y": -234.68744909780997
+          "x": 28.297760032371237,
+          "y": 63.80000090987593
         },
         "layer": "plan-qhc_10000-solid",
-        "loai": "C-GTDN",
+        "loai": "C-DVO",
         "ma": "qhc-trung-tam",
+        "areaM2": 100319.51,
+        "selectMode": "single",
         "queryHasQhc": true
       },
       "panel": {
         "visible": true,
-        "text": "×\nQHC 1/10.000\nChỉ tiêu\nQuy định\nDiện tích\n4.075,06 ha\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nGiao thông đối ngoại\nĐồ án\nqhc-trung-tam\nLớp\nC-GTDN",
+        "text": "×\nQHC 1/10.000\nChỉ tiêu\nQuy định\nDiện tích\n10,03 ha\nMật độ XD\n—\nChiều cao tối đa\n—\nHệ số sử dụng\n—\nChức năng SDĐ\nĐơn vị ở\nĐồ án\nQHC đô thị TT Huế 2045\nLớp\nC-DVO",
         "hasArea": true,
         "hasLevel": true,
         "hasLand": true,
+        "doAn": "QHC đô thị TT Huế 2045",
         "outlineN": 1,
         "selN": 1
       }

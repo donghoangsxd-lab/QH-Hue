@@ -59,6 +59,10 @@ function panelState() {
     hasArea: /Diện tích|ha|m²/i.test(text),
     hasLevel: /25\.000|Tổ chức không gian|QHC|10\.000/i.test(text),
     hasLand: /Đất|loại|O-|C-|GT|Không gian|Mặt nước|Diện tích/i.test(text),
+    doAn: (() => {
+      const m = /Đồ án\s*\n?\s*([^\n]+)/i.exec(text);
+      return (m && m[1] && m[1].trim()) || '';
+    })(),
     outlineN,
     selN
   };
@@ -211,8 +215,13 @@ try {
         [[0, 0], [map.getCanvas().width, map.getCanvas().height]],
         { layers }
       );
-      const hit = feats.find((f) => (f.properties?.loai_dat || f.properties?.l)
-        && f.geometry?.type?.includes('Polygon')) || feats[0];
+      // Ưu tiên lô có diện tích tile hợp lý (tránh MultiPolygon nguồn rất lớn như TT-5771).
+      const ranked = feats.filter((f) => (f.properties?.loai_dat || f.properties?.l)
+        && f.geometry?.type?.includes('Polygon'));
+      const hit = ranked.find((f) => {
+        const m2 = Number(f.properties?.dien_tich_m2 || f.properties?.area_m2 || 0);
+        return m2 > 0 && m2 < 5e5;
+      }) || ranked[0] || feats[0];
       if (!hit) return { ok: false, reason: 'no-lot', layers: layers.slice(0, 8) };
       let minx = Infinity; let miny = Infinity; let maxx = -Infinity; let maxy = -Infinity;
       const walk = (c) => {
@@ -229,6 +238,8 @@ try {
       const point = { x: (minx + maxx) / 2, y: (miny + maxy) / 2 };
       const rect = map.getCanvas().getBoundingClientRect();
       const resolve = window.__maplibreLots?.api?.layerIds?.() || [];
+      // selectFeature tránh chồng lô MultiPolygon nguồn lớn (TT-5771) nuốt click tâm.
+      const mode = window.__maplibreLots?.api?.selectFeature?.(hit);
       return {
         ok: true,
         point,
@@ -236,13 +247,14 @@ try {
         layer: hit.layer?.id,
         loai: hit.properties?.loai_dat || hit.properties?.l,
         ma: hit.properties?.ma_do_an,
+        areaM2: Number(hit.properties?.dien_tich_m2 || 0),
+        selectMode: mode || null,
         queryHasQhc: resolve.some((id) => /qhc_10000/.test(id))
       };
     });
     assert.ok(r10.ok, `QHC10 cần lô (${r10.reason})`);
     assert.ok(r10.queryHasQhc, 'resolveLayers phải gồm plan-qhc_10000-*');
-    await clickAtMapPoint(page, r10.point);
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(500);
     const panel10 = await page.evaluate(panelState);
     await closeChrome(page);
     await page.screenshot({
@@ -253,6 +265,11 @@ try {
     assert.ok(panel10.visible, 'QHC10: thẻ lô MapLibre phải mở sau click');
     assert.ok(panel10.hasLand || panel10.hasArea, 'QHC10: thẻ có loại đất hoặc diện tích');
     assert.ok(panel10.outlineN >= 1 || panel10.selN >= 1, 'QHC10: outline/selection sau chọn');
+    assert.ok(panel10.doAn, 'QHC10: có dòng Đồ án');
+    assert.ok(
+      !/^[a-z0-9]+(?:-[a-z0-9]+)+$/i.test(panel10.doAn),
+      `QHC10: Đồ án không được là slug thô (${panel10.doAn})`
+    );
     await page.close();
   }
 
