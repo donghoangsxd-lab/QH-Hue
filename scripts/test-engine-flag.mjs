@@ -98,9 +98,12 @@ assert.match(axisSrc, /buildQhc10RanhFeatures/);
 }
 assert.match(bootSrc, /bindMapLibreContextMenu/, 'boot MapLibre gắn menu chuột phải');
 assert.match(read('public/js/maplibre/contextMenuGl.js'), /initMapContext/, 'contextMenuGl ủy quyền mapContext');
-assert.match(axisSrc, /fill-outline-color': fillColor/, 'QH756 outline cùng màu fill (không navy)');
+assert.match(axisSrc, /fill-outline-color': 'rgba\(0,0,0,0\)'/, 'QH756 tắt fill-outline (tránh khung mép tile)');
 assert.match(axisSrc, /fill-antialias': false/, 'QH756 tắt antialias để tránh đường tối');
-assert.match(axisSrc, /minzoom: 11/, 'QH756 line chỉ từ z11');
+assert.match(axisSrc, /buildQh756OutlineFc|axis-qh756-sdd-outline/, 'QH756 viền từ outline GeoJSON gốc');
+assert.match(axisSrc, /QH756_OUTLINE_MIN_Z|minzoom: QH756_OUTLINE_MIN_Z/, 'QH756 line chỉ từ z11');
+assert.match(read('public/js/maplibre/qh756Pick.js'), /axis-qh756-sdd-fill/, 'qh756Pick cho click');
+assert.match(read('public/js/maplibre/lots/index.js'), /QH756_PICK_LAYERS/, 'lots nối QH756 pick');
 assert.match(axisSrc, /getZoom\(\) < 10/, 'QHC10 kẹp zoom ≥ 10 để có tile fill');
 {
   const i = axisSrc.indexOf('function buildQhc10RanhFeatures');

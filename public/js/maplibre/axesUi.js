@@ -38,6 +38,7 @@ import {
   ensureQhc25Vision,
   ensureQhc10RasterNyi,
   ensureQh756Sdd,
+  syncQh756Outlines,
   syncWardLabelVisibility,
   applyBaseBoundVisibility
 } from './axisLayers.js';
