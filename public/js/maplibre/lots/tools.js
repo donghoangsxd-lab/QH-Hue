@@ -110,11 +110,34 @@ export function attachLotTools(host, {
   const citeOk = model.pickLevel === 'qhpk' || model.pickLevel === 'qhct';
   const buildupOk = model.pickLevel !== 'qh756';
 
-  host.classList.add('pp-located', 'land-lot-popup', 'dock-card');
+  host.classList.add('pp-located', 'land-lot-popup', 'dock-card', 'pp-collapsible');
   if (citeOk) host.classList.add('pp-has-cite');
   if (buildupOk) host.classList.add('pp-has-buildup');
 
   const cleaners = [];
+
+  // Parity Leaflet addPopupCollapseToggle: nút mắt gạch ẩn bảng (giữ viền lô).
+  {
+    const btn = makeBtn(host, 'pp-collapse-btn', 'eye-off', 'Ẩn bảng thông tin (giữ viền lô trên bản đồ)');
+    const onCollapse = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      host.classList.add('pp-collapsed');
+    };
+    const onExpand = (e) => {
+      if (!host.classList.contains('pp-collapsed')) return;
+      if (e.target.closest?.('a, button, [data-lp-tab]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      host.classList.remove('pp-collapsed');
+    };
+    btn.addEventListener('click', onCollapse);
+    host.addEventListener('click', onExpand);
+    cleaners.push(() => {
+      btn.removeEventListener('click', onCollapse);
+      host.removeEventListener('click', onExpand);
+    });
+  }
 
   if (citeOk) {
     const btn = makeBtn(host, 'pp-cite-btn', 'copy', 'Chép thông tin quy hoạch', { 'data-lot-cite': '' });
@@ -199,8 +222,9 @@ export function attachLotTools(host, {
 
   return () => {
     cleaners.forEach((fn) => { try { fn(); } catch { /* */ } });
-    host.querySelectorAll('.pp-cite-btn, .pp-buildup-btn, .pp-share-btn, .pp-route-btn').forEach((el) => el.remove());
-    host.classList.remove('pp-located', 'pp-has-cite', 'pp-has-buildup');
+    host.querySelectorAll('.pp-cite-btn, .pp-buildup-btn, .pp-share-btn, .pp-route-btn, .pp-collapse-btn')
+      .forEach((el) => el.remove());
+    host.classList.remove('pp-located', 'pp-has-cite', 'pp-has-buildup', 'pp-collapsible', 'pp-collapsed');
   };
 }
 

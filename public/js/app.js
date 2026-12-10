@@ -798,11 +798,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         bar.id = 'maplibreProtoBar';
         document.body.appendChild(bar);
       }
-      try {
-        await bootBottomPanelMapLibre();
-      } catch (err) {
+      // void (không await): tránh chặn tryBootMapLibre khi ward-stats/GEE chậm — test-engine-flag.
+      // Wire sync sớm trong bootBottomPanel → smoke core-ui thấy __qhBottomPanelWired.
+      void bootBottomPanelMapLibre().catch((err) => {
         console.warn('[maplibre] bootBottomPanel', err);
-      }
+      });
       try {
         const { tryBootMapLibre } = await import('./maplibre/boot.js');
         const ml = await tryBootMapLibre();
@@ -821,6 +821,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             wirePlanBriefDockMl();
           } catch (err) {
             console.warn('[maplibre] initProjectBrief', err);
+          }
+          // Sổ tay (tên đầy đủ / dân số QH): bootBottomPanelMapLibre đã gọi initCatalogTable;
+          // gọi lại an toàn (idempotent) nếu chrome panel dưới lỗi sớm.
+          try {
+            initCatalogTable();
+          } catch (err) {
+            console.warn('[maplibre] initCatalogTable', err);
           }
           initMobileShell();
           initMapTitle();

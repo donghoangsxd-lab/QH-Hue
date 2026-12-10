@@ -187,4 +187,16 @@ assert.deepEqual(planMetricsFromProps({ MatDoXD: '40', TangCao: '7', HeSoSDD: '2
 assert.equal(rawLotIdFromProps({ id: 'qhpk-tt-phia-nam-0f29aa49_YT-108', ma_do_an: 'qhpk-tt-phia-nam-0f29aa49' }), 'YT-108');
 assert.equal(rawLotIdFromProps({ id: 'YT.A-01' }), 'YT.A-01');
 
+/** CB-130: chọn lô MapLibre mở brief đồ án (PROJECT_INFO_EVENT) phía trên thẻ lô. */
+{
+  const { readFileSync } = await import('node:fs');
+  const idx = readFileSync(join(root, 'public/js/maplibre/lots/index.js'), 'utf8');
+  assert.match(idx, /function openBriefAboveLot/);
+  assert.match(idx, /PROJECT_INFO_EVENT/);
+  assert.match(idx, /openBriefAboveLot\(projectName\)/);
+  const enrichSrc = readFileSync(join(root, 'public/js/maplibre/lots/enrich.js'), 'utf8');
+  assert.match(enrichSrc, /level === 'qh756'\) return ''/);
+  assert.match(enrichSrc, /level === 'qhc25'\) return QHC2045\.short/);
+}
+
 console.log('maplibre-lots unit: OK');

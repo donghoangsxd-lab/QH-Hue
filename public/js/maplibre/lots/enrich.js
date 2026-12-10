@@ -7,7 +7,9 @@
 import { state } from '../../state.js';
 import { schemeBySlug } from '../../qhpkTiles.js';
 import { ensureCachedLot } from '../../projectFiles.js';
+import { QHC2045 } from '../../qhc2045.js';
 import { planMetricsFromProps, rawLotIdFromProps } from './area.js';
+import { lotPickLevel } from './pick.js';
 
 export { rawLotIdFromProps };
 
@@ -58,14 +60,44 @@ export function findFacilityByLotId(rawId) {
   return null;
 }
 
+/** tenQH catalog (cùng khóa Leaflet / sổ tay / dân số); không dùng tên rút PROTO_PLANS. */
+export function catalogTenQHForSlug(slug, fallbackName = '') {
+  const id = String(slug || '').trim();
+  const tip = String(fallbackName || '').trim();
+  const cat = state.projectCatalog || [];
+  if (id) {
+    const bySlug = cat.find((p) => p && String(p.slug || '') === id);
+    if (bySlug?.tenQH) return bySlug.tenQH;
+  }
+  if (tip) {
+    const byName = cat.find((p) => p && p.tenQH === tip);
+    if (byName?.tenQH) return byName.tenQH;
+  }
+  const row = id ? schemeBySlug(id) : null;
+  if (row?.name) {
+    const hit = cat.find((p) => p && p.tenQH === row.name);
+    return hit?.tenQH || row.name;
+  }
+  return tip || '';
+}
+
+/**
+ * Tên đồ án để mở #projectBrief khi chọn lô (parity Leaflet: brief phía trên thẻ lô).
+ * QH756: Leaflet không mở brief khi bấm lô tỉnh → trả ''.
+ * QHC 1/25.000: brief tĩnh QHC2045.
+ */
 export function projectNameForFeat(feat, plans = []) {
   const props = feat?.properties || {};
+  const level = lotPickLevel(feat, plans);
+  if (level === 'qh756') return '';
+  if (level === 'qhc25') return QHC2045.short || 'QHC đô thị TT Huế 2045';
   const slug = String(props.ma_do_an || props.s || '').trim();
-  if (!slug) return '';
-  const row = schemeBySlug(slug);
-  if (row?.name) return row.name;
-  const fromPlans = (plans || []).find((p) => p.slug === slug);
-  return fromPlans?.name || props.ten_do_an || props.tenDoAn || '';
+  const tip = String(props.ten_do_an || props.tenDoAn || props.tenQH || '').trim();
+  if (slug) {
+    const fromPlans = (plans || []).find((p) => p.slug === slug);
+    return catalogTenQHForSlug(slug, tip || fromPlans?.name || '');
+  }
+  return tip;
 }
 
 /**
