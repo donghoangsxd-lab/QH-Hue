@@ -143,10 +143,12 @@ export function injectPanelCss() {
   document.head.appendChild(style);
 }
 
-function isMapLibreEngine() {
-  return document.documentElement?.dataset?.engine === 'maplibre'
-    || window.__qhMapEngine === 'maplibre'
-    || window.__QH_ENGINE__ === 'maplibre';
+function axisPanelEl() {
+  return document.getElementById('rightPanel')
+    || document.getElementById('layerPanel')
+    || document.querySelector('.right-panel')
+    || document.querySelector('.layer-panel')
+    || document.getElementById('leftPanel');
 }
 
 function openQuyHoachPane() {
@@ -156,23 +158,25 @@ function openQuyHoachPane() {
     }));
   } catch { /* */ }
   const pane = document.getElementById('layerPaneQuyHoach');
-  const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
+  const panel = axisPanelEl();
   if (pane) pane.hidden = false;
   if (panel) {
     panel.hidden = false;
     panel.classList.remove('is-collapsed', 'collapsed');
   }
-  document.body.classList.remove('panel-collapsed');
+  // Cùng shell MapLibre / syncPlanInfoDock: mở panel trái đủ rộng cho #planInfoSlot.
+  document.body.classList.remove('panel-collapsed', 'right-collapsed');
 }
 
+/** Panel trục (#rightPanel) đủ rộng — parity deskPlanSlot + syncPlanInfoDock. */
 function panelShellOpenEnough() {
-  const panel = document.getElementById('layerPanel')
-    || document.querySelector('.layer-panel')
-    || document.getElementById('leftPanel');
+  if (document.body.classList.contains('right-collapsed')) return false;
+  const panel = axisPanelEl();
   if (!panel || panel.hidden) return false;
   if (panel.classList.contains('is-collapsed') || panel.classList.contains('collapsed')) return false;
   const w = panel.getBoundingClientRect?.().width || 0;
-  return w >= 220;
+  // CSS --right-w ~320; khi mới gỡ right-collapsed layout có thể chưa đo kịp.
+  return w >= 180 || panel.offsetWidth >= 180;
 }
 
 function clearPlanInfoOpen() {
@@ -184,30 +188,25 @@ function clearPlanInfoOpen() {
 }
 
 /**
- * MapLibre: luôn neo thẻ trên #mapArea — #planInfoSlot + body.plan-info-open
- * ẩn #projectList (CSS ui-spec), làm trống «Lọc đồ án».
- * Leaflet: ưu tiên #planInfoSlot khi panel B đủ rộng.
+ * Cùng Leaflet openDockPopup/deskPlanSlot: thẻ lô vào #planInfoSlot khi trục B mở
+ * (ui-spec — trong panel trái). Fallback #mapArea khi panel thu.
  */
 export function resolvePanelParent({ forShow = false } = {}) {
-  if (isMapLibreEngine()) {
+  const slot = document.getElementById('planInfoSlot');
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (!forShow || !slot) {
     return document.getElementById('mapArea')
       || document.getElementById('map')
       || document.body;
   }
-  const slot = document.getElementById('planInfoSlot');
-  const pane = document.getElementById('layerPaneQuyHoach');
-  if (forShow && slot && pane && !pane.hidden && panelShellOpenEnough()) {
+  if (!pane || pane.hidden || !panelShellOpenEnough()) {
+    openQuyHoachPane();
+  }
+  const paneNow = document.getElementById('layerPaneQuyHoach');
+  if (paneNow && !paneNow.hidden && (panelShellOpenEnough() || !document.body.classList.contains('right-collapsed'))) {
     slot.hidden = false;
     document.body.classList.add('plan-info-open');
     return slot;
-  }
-  if (forShow && slot) {
-    openQuyHoachPane();
-    if (panelShellOpenEnough()) {
-      slot.hidden = false;
-      document.body.classList.add('plan-info-open');
-      return slot;
-    }
   }
   return document.getElementById('mapArea')
     || document.getElementById('map')

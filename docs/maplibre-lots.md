@@ -31,7 +31,7 @@ const lots = initLotInteraction(map, {
 | Hover / chọn | `map.setFeatureState` qua promoteId (`i` / `id`) + lớp outline GeoJSON riêng (không cần sửa paint planning) |
 | Click | Trong các feature trúng điểm: bỏ `bi_thay_the` ẩn, chọn **thu_tu_uu_tien** cao nhất (fallback `featurePriority`) |
 | Multi-pick | Shift+click; khi ≥2 lô cùng cấp thì click tiếp không cần Shift (parity Leaflet) |
-| Thẻ lô | Host `#maplibreLotsPanel` (tránh trùng `#maplibreLotPopup` prototype): cấu trúc `.leaflet-popup.dock-card.land-lot-popup` + wrapper/content; neo `#planInfoSlot` hoặc trái `#mapArea`. Nền đục `#0f172a` inject từ `panel.js` |
+| Thẻ lô | Host `#maplibreLotsPanel` (tránh trùng `#maplibreLotPopup` prototype): cấu trúc `.leaflet-popup.dock-card.land-lot-popup` + wrapper/content; neo `#planInfoSlot` trong panel trái (parity Leaflet); fallback `#mapArea` khi panel thu. Nền đục `#0f172a` inject từ `panel.js` |
 | Diện tích | `dien_tich_m2` / `area_m2` / `area` từ tile — **không** turf mỗi click |
 | Chép | Nút `pp-cite-btn` → `buildLotCiteText` (QHPK/QHCT) |
 | Mật độ | Nút `pp-buildup-btn` (hook `onBuildup`; mặc định toast chờ STEP 7) |
