@@ -28,6 +28,10 @@ import {
   injectPanelCss,
   repairLotPanelShell
 } from './panel.js';
+import {
+  ringLineFeaturesFromGeom,
+  outlineFeaturesFromPolygon
+} from '../tileEdgeLine.js';
 
 function geomCoordCount(geom) {
   if (!geom?.coordinates) return 0;
@@ -82,15 +86,21 @@ function ensureOutlineLayers(map) {
       id: OUTLINE_FILL,
       type: 'fill',
       source: OUTLINE_SOURCE,
-      filter: ['==', ['get', 'role'], 'sel'],
+      // Polygon tô nhẹ — tách role khỏi LineString viền (tránh stroke mép tile).
+      filter: ['==', ['get', 'role'], 'sel-fill'],
       layout: { visibility: 'none' },
       paint: {
         'fill-color': '#ffffff',
-        'fill-opacity': 0
+        'fill-opacity': 0,
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     });
   } else {
-    try { map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none'); } catch { /* */ }
+    try {
+      map.setFilter(OUTLINE_FILL, ['==', ['get', 'role'], 'sel-fill']);
+      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
+    } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_LINE_OUTER)) {
     map.addLayer({
@@ -107,6 +117,7 @@ function ensureOutlineLayers(map) {
     });
   } else {
     try {
+      map.setFilter(OUTLINE_LINE_OUTER, ['==', ['get', 'role'], 'sel']);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 5);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
@@ -127,7 +138,10 @@ function ensureOutlineLayers(map) {
       }
     });
   } else {
-    try { map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none'); } catch { /* */ }
+    try {
+      map.setFilter(OUTLINE_LINE, ['==', ['get', 'role'], 'sel']);
+      map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
+    } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_HOVER)) {
     map.addLayer({
@@ -144,6 +158,7 @@ function ensureOutlineLayers(map) {
     });
   } else {
     try {
+      map.setFilter(OUTLINE_HOVER, ['==', ['get', 'role'], 'hover']);
       map.setPaintProperty(OUTLINE_HOVER, 'line-color', '#ffffff');
       map.setPaintProperty(OUTLINE_HOVER, 'line-width', 3);
       map.setPaintProperty(OUTLINE_HOVER, 'line-opacity', 1);
@@ -159,34 +174,43 @@ function raiseOutlineLayers(map) {
   }
 }
 
+function outlineLineFeats(map, feat, role) {
+  const g = feat?.geometry;
+  if (!g) return [];
+  const z = Math.floor(Number(map?.getZoom?.()) || 14);
+  // MultiPolygon / mảnh cắt tile → lọc mép; Polygon đủ lô → ring LineString.
+  if (g.type === 'MultiPolygon') {
+    return outlineFeaturesFromPolygon(feat, z, { role });
+  }
+  return ringLineFeaturesFromGeom(g, { role });
+}
+
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
   let selMulti = false;
   for (const f of selectedFeats) {
     if (!f?.geometry) continue;
-    if (f.geometry.type === 'MultiPolygon') selMulti = true;
-    features.push({
-      type: 'Feature',
-      properties: { role: 'sel' },
-      geometry: f.geometry
-    });
+    if (f.geometry.type === 'MultiPolygon') {
+      selMulti = true;
+      features.push({
+        type: 'Feature',
+        properties: { role: 'sel-fill' },
+        geometry: f.geometry
+      });
+    }
+    features.push(...outlineLineFeats(map, f, 'sel'));
   }
   if (hoverFeat?.geometry) {
-    features.push({
-      type: 'Feature',
-      properties: { role: 'hover' },
-      geometry: hoverFeat.geometry
-    });
+    features.push(...outlineLineFeats(map, hoverFeat, 'hover'));
   }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
-  // MultiPolygon = còn mép cắt tile: tô fill đủ lô, ẩn line (tránh «tam giác» mép tile).
   try {
     if (selMulti) {
       map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'visible');
       map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#f8fafc');
       map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0.28);
-      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'none');
+      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
     } else {
       map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
       map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);

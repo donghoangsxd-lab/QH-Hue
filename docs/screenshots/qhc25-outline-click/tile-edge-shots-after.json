@@ -1,0 +1,47 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "phase": "after",
+  "at": "2026-12-10T14:06:14.933Z",
+  "shots": [
+    {
+      "tab": "qhc25",
+      "z": 14,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc25-z14-after.png"
+    },
+    {
+      "tab": "qhc25",
+      "z": 16,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc25-z16-after.png"
+    },
+    {
+      "tab": "qhc10",
+      "z": 14,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc10-z14-after.png"
+    },
+    {
+      "tab": "qhc10",
+      "z": 16,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc10-z16-after.png"
+    },
+    {
+      "tab": "qhpk",
+      "z": 14,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhpk-z14-after.png"
+    },
+    {
+      "tab": "qhpk",
+      "z": 16,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhpk-z16-after.png"
+    },
+    {
+      "tab": "qhct",
+      "z": 14,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhct-z14-after.png"
+    },
+    {
+      "tab": "qhct",
+      "z": 16,
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhct-z16-after.png"
+    }
+  ]
+}

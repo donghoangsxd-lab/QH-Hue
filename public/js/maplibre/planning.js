@@ -334,6 +334,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         // Chữa filter bị applyAllFilters nuốt key (trước khi có patternKeyFromLayerId).
         applyFilter(map, lid);
         try { map.setLayerZoomRange(lid, patMinZ, patMaxZ); } catch { /* */ }
+        try {
+          map.setPaintProperty(lid, 'fill-outline-color', 'rgba(0,0,0,0)');
+          map.setPaintProperty(lid, 'fill-antialias', false);
+        } catch { /* */ }
         ensuredPat.add(stamp);
         continue;
       }
@@ -352,7 +356,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         paint: {
           // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
           'fill-pattern': imageIdForKey(key),
-          'fill-opacity': 1
+          'fill-opacity': 1,
+          'fill-antialias': false,
+          'fill-outline-color': 'rgba(0,0,0,0)'
         }
       };
       const f = baseFilter();
@@ -579,7 +585,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         paint: {
           'fill-color': '#ef4444',
           // >0 để queryRenderedFeatures còn trả polygon (Leaflet fillOpacity 0).
-          'fill-opacity': 0.08
+          'fill-opacity': 0.08,
+          'fill-antialias': false,
+          // Mặc định MapLibre = fill-color → stroke mép tile trắng/sáng.
+          'fill-outline-color': 'rgba(0,0,0,0)'
         }
       }, before);
       map.addLayer({
@@ -625,7 +634,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
-        'fill-opacity': solidFillOpacityExpr(fillOp)
+        'fill-opacity': solidFillOpacityExpr(fillOp),
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     };
     if (filter) solid.filter = filter;
@@ -642,7 +653,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
         // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': whiteFillColorExpr(),
-        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
+        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp),
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     };
     if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
@@ -674,12 +687,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
     }, before);
 
-    // Neo z-order / tương thích cũ — ẩn hẳn; viền chọn ở maplibre-lots-outline.
+    // Neo z-order — cùng nguồn outline GeoJSON (không stroke polygon PMTiles).
     map.addLayer({
       id: ids.highlight,
       type: 'line',
-      source: sid,
-      'source-layer': sourceLayer,
+      source: oid,
       layout: { visibility: 'none' },
       paint: {
         'line-color': '#ffffff',

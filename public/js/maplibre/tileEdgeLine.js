@@ -135,4 +135,115 @@ export function outlineFeaturesFromPolygon(feat, z, props = null) {
   }));
 }
 
+/**
+ * Polygon đầy đủ (catalog / vision GeoJSON) → LineString từng vòng.
+ * Không lọc mép clip — tránh mất cạnh thật trùng lưới tile; LineString không bị
+ * geojson-vt thêm cạnh dọc mép ô như khi stroke Polygon đã cắt.
+ */
+export function ringLineFeaturesFromGeom(geom, props = {}) {
+  const out = [];
+  const pushRing = (ring) => {
+    if (!ring || ring.length < 2) return;
+    const coords = [];
+    for (const p of ring) {
+      if (!p || p.length < 2) continue;
+      const lng = Number(p[0]);
+      const lat = Number(p[1]);
+      if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+      coords.push([lng, lat]);
+    }
+    if (coords.length < 2) return;
+    const a = coords[0];
+    const b = coords[coords.length - 1];
+    if (a[0] !== b[0] || a[1] !== b[1]) coords.push([a[0], a[1]]);
+    out.push({
+      type: 'Feature',
+      properties: { ...props },
+      geometry: { type: 'LineString', coordinates: coords }
+    });
+  };
+  if (!geom) return out;
+  if (geom.type === 'Polygon') {
+    for (const ring of geom.coordinates || []) pushRing(ring);
+  } else if (geom.type === 'MultiPolygon') {
+    for (const poly of geom.coordinates || []) {
+      for (const ring of poly || []) pushRing(ring);
+    }
+  } else if (geom.type === 'LineString' || geom.type === 'MultiLineString') {
+    out.push({ type: 'Feature', properties: { ...props }, geometry: geom });
+  }
+  return out;
+}
+
+/**
+ * Ranh catalog: polygon đầy đủ → ring lines; mảnh PMTiles đã clip → tileEdgeLine.
+ * @param {'full'|'clipped'} mode
+ */
+export function ranhOutlineFeatures(feat, z, mode = 'full') {
+  if (!feat?.geometry) return [];
+  const props = feat.properties || {};
+  if (mode === 'clipped') return outlineFeaturesFromPolygon(feat, z, props);
+  return ringLineFeaturesFromGeom(feat.geometry, props);
+}
+
+function nearMultiple(v, step, eps) {
+  const k = Math.round(v / step);
+  return Math.abs(v - k * step) <= eps;
+}
+
+/**
+ * Đoạn LineString có hai đầu nằm trên cùng một đường x hoặc y = k×4096 (mép ô).
+ * Dùng quét queryRenderedFeatures — phải = 0 sau khi viền chỉ còn LineString đã lọc.
+ */
+export function segmentOnTileGrid(lng0, lat0, lng1, lat1, z, eps = 3) {
+  const zoom = Math.max(0, Math.min(22, Math.floor(Number(z) || 0)));
+  const [x0, y0] = lngLatToTilePx(lng0, lat0, zoom);
+  const [x1, y1] = lngLatToTilePx(lng1, lat1, zoom);
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  if (len < 12) return false;
+  if (
+    nearMultiple(x0, TILE_EXTENT, eps)
+    && nearMultiple(x1, TILE_EXTENT, eps)
+    && Math.round(x0 / TILE_EXTENT) === Math.round(x1 / TILE_EXTENT)
+  ) return true;
+  if (
+    nearMultiple(y0, TILE_EXTENT, eps)
+    && nearMultiple(y1, TILE_EXTENT, eps)
+    && Math.round(y0 / TILE_EXTENT) === Math.round(y1 / TILE_EXTENT)
+  ) return true;
+  return false;
+}
+
+/** Đếm đoạn line render trùng mép tile (bội 4096) trên các layer id cho trước. */
+export function countTileEdgeSegments(map, layerIds, z = null) {
+  if (!map?.queryRenderedFeatures) return { n: 0, layers: [], zoom: 0 };
+  const ids = (layerIds || []).filter((id) => map.getLayer?.(id));
+  const zoom = z != null ? Math.floor(Number(z)) : Math.floor(Number(map.getZoom?.()) || 0);
+  if (!ids.length) return { n: 0, layers: [], zoom };
+  let feats = [];
+  try {
+    feats = map.queryRenderedFeatures({ layers: ids }) || [];
+  } catch {
+    return { n: 0, layers: ids, zoom, err: 'query' };
+  }
+  let n = 0;
+  const walkLine = (coords) => {
+    for (let i = 0; i < coords.length - 1; i += 1) {
+      const a = coords[i];
+      const b = coords[i + 1];
+      if (!a || !b || a.length < 2 || b.length < 2) continue;
+      if (segmentOnTileGrid(a[0], a[1], b[0], b[1], zoom)) n += 1;
+    }
+  };
+  for (const f of feats) {
+    const g = f?.geometry;
+    if (!g) continue;
+    if (g.type === 'LineString') walkLine(g.coordinates || []);
+    else if (g.type === 'MultiLineString') {
+      for (const line of g.coordinates || []) walkLine(line || []);
+    }
+  }
+  return { n, layers: ids, zoom, feats: feats.length };
+}
+
 export const EMPTY_OUTLINE_FC = { type: 'FeatureCollection', features: [] };

@@ -52,7 +52,7 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "MapLibre: QHC 1/25 click + menu chuột phải; ranh đỏ chấm-gạch; viền lô/ranh không khung mép tile; brief đồ án + chỉ tiêu QHPK; ô mẫu Chú giải nền trắng; QH756 tô SDD; Leaflet ?engine=leaflet.",
+      "text": "MapLibre: QHC 1/25 click + menu chuột phải; ranh đỏ chấm-gạch; hết đường trắng mép tile trên cả bốn tab quy hoạch (QHC 1/25·1/10, QHPK, QHCT); brief đồ án + chỉ tiêu QHPK; ô mẫu Chú giải nền trắng; QH756 tô SDD; Leaflet ?engine=leaflet.",
       "updated": "2026-12-10T21:00:00+07:00",
       "priority": 8
     },
