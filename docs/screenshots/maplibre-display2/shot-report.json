@@ -1,12 +1,22 @@
 {
   "base": "http://127.0.0.1:8792",
-  "at": "2026-12-09T15:41:13.413Z",
+  "at": "2026-12-09T16:05:33.977Z",
   "shots": [
     {
       "file": "maplibre-lot-select-z17.png",
       "engine": "maplibre",
       "kind": "lot-select",
-      "features": 303
+      "features": 291,
+      "pin": {
+        "lat": 16.46826133,
+        "lng": 107.57411132
+      },
+      "select": {
+        "ok": true,
+        "ten": "4-OCT29",
+        "code": "O-NO",
+        "zoom": 16
+      }
     },
     {
       "file": "maplibre-lot-gt-z17.png",
@@ -287,76 +297,32 @@
       "features": 205
     },
     {
-      "file": "leaflet-legend-a.png",
+      "file": "leaflet-lot-select-z17.png",
       "engine": "leaflet",
-      "kind": "legend",
-      "axis": "hanhchinh"
+      "kind": "lot-select",
+      "features": 43,
+      "pin": {
+        "lat": 16.46826133,
+        "lng": 107.57411132
+      },
+      "select": {
+        "ok": true,
+        "zoom": 17
+      }
     },
     {
-      "file": "leaflet-legend-b.png",
+      "file": "leaflet-lot-gt-z17.png",
       "engine": "leaflet",
-      "kind": "legend",
-      "axis": "quyhoach"
+      "kind": "lot-gt",
+      "gt": null,
+      "features": 43
     },
     {
-      "file": "leaflet-legend-c.png",
+      "file": "leaflet-slider-50.png",
       "engine": "leaflet",
-      "kind": "legend",
-      "axis": "hatang"
-    },
-    {
-      "file": "leaflet-legend-d.png",
-      "engine": "leaflet",
-      "kind": "legend",
-      "axis": "xahoi"
-    },
-    {
-      "file": "leaflet-legend-e.png",
-      "engine": "leaflet",
-      "kind": "legend",
-      "axis": "kientruc"
-    },
-    {
-      "file": "leaflet-legend-f.png",
-      "engine": "leaflet",
-      "kind": "legend",
-      "axis": "dautu"
-    },
-    {
-      "file": "maplibre-legend-a.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "hanhchinh"
-    },
-    {
-      "file": "maplibre-legend-b.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "quyhoach"
-    },
-    {
-      "file": "maplibre-legend-c.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "hatang"
-    },
-    {
-      "file": "maplibre-legend-d.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "xahoi"
-    },
-    {
-      "file": "maplibre-legend-e.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "kientruc"
-    },
-    {
-      "file": "maplibre-legend-f.png",
-      "engine": "maplibre",
-      "kind": "legend",
-      "axis": "dautu"
+      "kind": "slider-50",
+      "pct": 50,
+      "features": 43
     }
   ]
 }

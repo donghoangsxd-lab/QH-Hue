@@ -113,7 +113,8 @@ function ensureOutlineLayers(map) {
 
 function raiseOutlineLayers(map) {
   // Lớp plan-* lazy-add sau boot → đè outline; mỗi lần cập nhật đưa outline lên trên cùng.
-  for (const id of [OUTLINE_FILL, OUTLINE_LINE_OUTER, OUTLINE_LINE, OUTLINE_HOVER]) {
+  // OUTER (trắng 5px, opacity 1) phải trên cùng — LINE opacity 0 nếu đứng trên sẽ che mất viền.
+  for (const id of [OUTLINE_FILL, OUTLINE_LINE, OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
     if (!map.getLayer(id)) continue;
     try { map.moveLayer(id); } catch { /* */ }
   }
