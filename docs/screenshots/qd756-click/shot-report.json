@@ -1,0 +1,54 @@
+{
+  "base": "http://127.0.0.1:8795",
+  "shots": [
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\b-labels-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\a-click-panel-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\c-legend-qh756-only.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\d-legend-qhpk-phase.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\e-opacity-100.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\f-opacity-40.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\tile-edge-before-z14.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\tile-edge-after-z14.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\tile-edge-before-z16.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\tile-edge-after-z16.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qd756-4381\\docs\\screenshots\\qd756-click\\a-click-panel-leaflet.png"
+  ],
+  "open": {
+    "level": "qh756",
+    "chk": true,
+    "layers": [
+      {
+        "id": "qh756-sdd",
+        "n": 12380,
+        "ok": true
+      }
+    ],
+    "ensure": {
+      "ok": true,
+      "n": 12380,
+      "visible": true,
+      "layers": [
+        "axis-qh756-sdd-fill",
+        "axis-qh756-sdd-line",
+        "axis-qh756-sdd-label"
+      ]
+    },
+    "fillVis": "visible",
+    "lineSrc": "axis-qh756-sdd-outline"
+  },
+  "click": {
+    "ok": true,
+    "text": "×\nQH756\nChỉ tiêu\nQuy định\nDiện tích\n3,73 ha\nChức năng SDĐ\nĐất ở tại đô thị · ODT\nLớp\nQHTP (756/QĐ)",
+    "ma": "ODT"
+  },
+  "legend756": {
+    "hidden": true,
+    "sub": "Viền lô theo giai đoạn",
+    "hasPhase": false
+  },
+  "legendQhpk": {
+    "hidden": false,
+    "sub": "Viền lô theo giai đoạn",
+    "hasPhase": true
+  }
+}
