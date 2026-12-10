@@ -1,37 +1,58 @@
 {
-  "task": "CB-125",
-  "hypothesis": "Leaflet detectRetina xin z+1 trên DPR>1; MapLibre tileSize 256 xin thấp hơn → nhiều mây hơn",
-  "verdict": "SAI (đảo chiều / không đúng Google hiện tại)",
-  "measurements": {
-    "viewport": "1366x768",
-    "leaflet_google_detectRetina": false,
-    "same_numeric_zoom": {
-      "leaflet_mapZoom_15_tileZ": [15],
-      "maplibre_mapZoom_15_tileSize_256_tileZ": [16],
-      "note": "MapLibre xin CAO hơn 1 cấp, không thấp hơn"
-    },
-    "same_fitBounds_frame": {
-      "hue_dpr1": {
-        "leaflet_zoom": 14.18,
-        "maplibre_zoom": 13.18,
-        "zoom_delta": 1.0,
-        "maplibre_tileSize_256_expected_tileZ": 14,
-        "note": "Cùng khung: ML zoom = LF zoom − 1; tileSize 256 → covering +1 → cùng z tile Leaflet"
-      },
-      "aloi_dpr1": {
-        "leaflet_zoom": 13.01,
-        "maplibre_zoom": 12.01,
-        "maplibre_observed_tileZ": [13]
-      }
-    },
-    "dpr": "Leaflet DPR 1 và 2 cùng xin đúng z map; không tăng z theo retina"
+  "task": "CB-125 review-fix",
+  "shell_v": "20261210au",
+  "verdict": {
+    "hypothesis_detectRetina": false,
+    "same_frame_tile_z": "khớp khi ML zoom = LF zoom − 1 và tileSize 256",
+    "url_hl_vi": "hl=vi không đổi ảnh sat (cùng byte length JPEG với/không hl trên cùng z/x/y)",
+    "cloud_reproduction": "Không tái hiện ổn định «ML nhiều mây hơn LF» khi cùng khung (sameScale). Điểm mây sat-only Phong Điền z12: LF 2.45 ≈ ML 2.49. Cùng số zoom (sameNumber) ML xin z+1 → ảnh khác niên đại/chi tiết — đây là lệch hay gặp khi so số zoom."
   },
-  "fix": {
-    "keep_GOOGLE_RASTER_TILE_SIZE": 256,
-    "reject_tileSize_128": "sẽ xin z+2 so với mapZoom → lệch Leaflet cùng khung",
-    "reject_tileSize_512": "sẽ xin thấp hơn Leaflet cùng khung → dễ mây hơn",
-    "dom_sat_underlay": "trước: floor(mapZoom); sau: floor(mapZoom)+1 khớp WebGL/Leaflet cùng khung",
-    "bandwidth": "WebGL basemap không đổi số request. Dom sat khi bật raster QHC tăng ~4× (trước thiếu 1 cấp). Google tile phía trình duyệt, không GCS/GCP."
+  "fix_applied": {
+    "GOOGLE_SAT_TILE_URLS": "mt0-3.google.com/vt/lyrs=s&x={x}&y={y}&z={z} — bỏ &hl=vi, khớp Leaflet basemap.js",
+    "GOOGLE_RASTER_TILE_SIZE": 256,
+    "dom_sat_zoom": "floor(mapZoom)+1 (googleSatTileZoom)",
+    "not_applied": "không đổi sang Esri mặc định; đề xuất Esri World Imagery như tùy chọn nếu vẫn thấy mây với cùng URL/z"
   },
-  "shell_v": "20261210au"
+  "tile_url_table": [
+    {
+      "frame": "phongdien LF z12 / ML z11 (sameScale)",
+      "leaflet_template": "https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+      "leaflet_expected_z": 12,
+      "maplibre_observed": "https://mt1.google.com/vt/lyrs=s&x=3269&y=1856&z=12",
+      "maplibre_host": "mt1.google.com",
+      "lyrs": "s",
+      "hl": "",
+      "scale": "",
+      "v": "",
+      "note": "Cùng z=12; hl rỗng sau fix"
+    },
+    {
+      "frame": "aloi LF z12 / ML z11",
+      "maplibre_observed": "https://mt0.google.com/vt/lyrs=s&x=3268&y=1860&z=12",
+      "hl": "",
+      "leaflet_expected_z": 12
+    },
+    {
+      "frame": "hue LF z11 / ML z10",
+      "maplibre_observed": "https://mt1.google.com/vt/lyrs=s&x=1636&y=929&z=11",
+      "hl": "",
+      "leaflet_expected_z": 11
+    },
+    {
+      "frame": "sameNumber phongdien cả hai zoom=12",
+      "maplibre_observed": "https://mt0.google.com/vt/lyrs=s&x=6539&y=3713&z=13",
+      "note": "ML xin z=13 trong khi LF xin z=12 — ảnh khác cấp"
+    }
+  ],
+  "hl_byte_check": {
+    "url_no_hl": "https://mt1.google.com/vt/lyrs=s&x=3269&y=1856&z=12",
+    "url_hl_vi": "https://mt1.google.com/vt/lyrs=s&hl=vi&x=3269&y=1856&z=12",
+    "bytes_both": 21812,
+    "conclusion": "hl không đổi payload sat"
+  },
+  "screenshots": {
+    "proof_sat": "proof-*-sat-{leaflet|maplibre}(-crop).png",
+    "proof_qhc": "proof-*-qhc-{leaflet|maplibre}(-crop).png",
+    "scan_v2": "v2-sameScale-* / v2-sameNumber-*"
+  }
 }

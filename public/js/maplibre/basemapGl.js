@@ -3,18 +3,13 @@
 
 import { preferVietnameseLabels } from '../basemap.js';
 import { ANCHOR } from './style.js';
-import { GOOGLE_RASTER_TILE_SIZE } from './googleRasterTiles.js';
+import { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
 export const BASEMAP_EVENT = 'qh:basemap';
-export { GOOGLE_RASTER_TILE_SIZE, googleSatTileZoom } from './googleRasterTiles.js';
+export { GOOGLE_RASTER_TILE_SIZE, googleSatTileZoom, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
-/** Cùng nguồn vệ tinh Google như style MapLibre / Leaflet — dùng lại cho DOM <img> khi bật raster QHC. */
-export const GOOGLE_SAT_TILES = [
-  'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
-];
+/** Cùng URL Leaflet basemap.js (lyrs=s, không hl) — dùng lại DOM sat khi bật raster QHC. */
+export const GOOGLE_SAT_TILES = GOOGLE_SAT_TILE_URLS;
 const GOOGLE_TILES = GOOGLE_SAT_TILES;
 
 const ESRI_LIGHT = {

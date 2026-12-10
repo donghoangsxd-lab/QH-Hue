@@ -1,17 +1,21 @@
 /**
- * CB-125 — z tile Google vệ tinh trên MapLibre.
+ * CB-125 — z tile + URL Google vệ tinh trên MapLibre khớp Leaflet cùng khung.
  *
- * Leaflet (không detectRetina cho Google): cùng khung fitBounds → zoom số Z, xin tile z=Z.
- * MapLibre: cùng khung → zoom số ≈ Z−1 (world 512px vs Leaflet 256px).
- * Nguồn raster tileSize 256 → coveringZoom ≈ mapZoom+1 → xin đúng z=Z như Leaflet.
- * tileSize 512 → xin z=mapZoom (thấp hơn Leaflet, dễ mây hơn).
- * tileSize 128 → xin z=mapZoom+2 (cao hơn Leaflet; không dùng).
- *
- * Đo DPR 1/2 viewport 1366×768: Leaflet không tăng z theo DPR; giả thuyết detectRetina sai với Google hiện tại.
+ * Leaflet (không detectRetina): zoom Z → tile z=Z; URL mt{s}.google.com/vt/lyrs=s&x=&y=&z= (không hl).
+ * MapLibre cùng khung: zoom ≈ Z−1; tileSize 256 → coveringZoom ≈ mapZoom+1 → tile z=Z.
+ * Cùng template URL (không &hl=) để Google không chọn lớp ảnh khác.
  */
 
-/** Khớp Leaflet cùng khung — giữ 256, không đổi 128/512. */
+/** Khớp Leaflet cùng khung — giữ 256. */
 export const GOOGLE_RASTER_TILE_SIZE = 256;
+
+/** Cùng template Leaflet `basemap.js` (lyrs=s, không hl/scale/v). */
+export const GOOGLE_SAT_TILE_URLS = [
+  'https://mt0.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  'https://mt2.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  'https://mt3.google.com/vt/lyrs=s&x={x}&y={y}&z={z}'
+];
 
 /**
  * z XYZ cho lưới DOM vệ tinh (qhcRasterOverlay) — cùng quy ước basemap-sat tileSize 256.
