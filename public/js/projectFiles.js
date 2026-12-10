@@ -25,6 +25,7 @@ import {
   appendMissingQhcSchemes, appendMissingQhctSchemes
 } from './qhpkTiles.js';
 import { sanitizeProjectCatalog } from './schemeOutlineSanitize.js';
+import { PHANLO_LAYER_KEY, PHANLO_LABEL, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -923,7 +924,7 @@ export async function projectLayersOf(tenQH) {
   const entry = state.projectCatalog.find(p => p && p.tenQH === tenQH && !p.sheetOnly);
   if (!entry) return [];
   const row = await loadEntry(entry);
-  return PROJECT_LAYERS.map(def => {
+  const list = PROJECT_LAYERS.map(def => {
     const out = { ...def, present: false, lands: 0, infra: 0, area: 0, count: 0, source: null };
     if (def.kind === 'lots') {
       row.parcels.forEach(p => {
@@ -942,6 +943,28 @@ export async function projectLayersOf(tenQH) {
     out.present = out.count > 0;
     return out;
   });
+  // Bản đồ phân lô: chỉ đồ án QHCT có PMTiles trong qhctPhanLoTileIndex (mặc định tắt ở UI).
+  const phanlo = qhctPhanLoForEntry(entry);
+  if (phanlo) {
+    const rowPhanLo = {
+      key: PHANLO_LAYER_KEY,
+      phase: 'QH',
+      kind: 'phanlo',
+      label: PHANLO_LABEL,
+      color: '#94a3b8',
+      present: true,
+      lands: 0,
+      infra: 0,
+      area: 0,
+      count: 1,
+      source: 'pmtiles',
+      slug: phanlo.slug
+    };
+    const at = list.findIndex((g) => g.key === 'su-dung-dat');
+    if (at >= 0) list.splice(at + 1, 0, rowPhanLo);
+    else list.push(rowPhanLo);
+  }
+  return list;
 }
 
 /** Lô (HT + QH) của đồ án đã tải (projectLayersOf tải trước); chưa tải → [] */

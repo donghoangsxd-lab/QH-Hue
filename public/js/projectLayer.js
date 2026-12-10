@@ -38,6 +38,8 @@ import { pickDecisionCite } from './decisionCite.js';
 import { namesOfProject, withLevelPrefix } from './projectNames.js';
 import { consumeCatalogLinkPick } from './catalogLinkPick.js';
 import { displayNameForTenQH, displayNameOfProject, decisionYearForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
+import { PHANLO_LAYER_KEY, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
+import { setQhctPhanLoSlugs } from './qhctPhanLoLayer.js';
 import { isSchemeArchived, SOTAY_VALIDITY_EVENT } from './schemeValidity.js';
 import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
@@ -1777,6 +1779,12 @@ function layerCount(g, projectName) {
     if (!g.present) return { short: 'chưa có', full: 'Chưa có ranh — đang dùng ranh tạm (bao lồi). Nhập file ranh giới để có ranh đúng.' };
     return g.source === 'gis' ? { short: 'GIS', full: 'Ranh từ file GIS' } : { short: 'tự dựng', full: 'Ranh tự dựng từ các lô' };
   }
+  if (g.kind === 'phanlo') {
+    return {
+      short: 'PMTiles',
+      full: 'Cơ cấu phân lô QHCT — viền từ mức phóng 16, mã lô từ mức 17; bấm lô xem mã và diện tích'
+    };
+  }
   if (g.kind === 'net') {
     if (!g.present) return { short: 'trống', full: 'Chưa có bản vẽ. Admin thêm GeoJSON đường hoặc vùng (kinh độ, vĩ độ). Lớp này bổ trợ sử dụng đất, lưu riêng đồ án.' };
     return { short: fmtNum(g.count), full: `${fmtNum(g.count)} đối tượng — bật để xem cùng lớp sử dụng đất` };
@@ -1787,10 +1795,27 @@ function layerCount(g, projectName) {
   return { short: fmtNum(g.count), full: parts.join(' · ') };
 }
 
+function layerOptIn(g) {
+  return g.kind === 'net' || g.kind === 'phanlo';
+}
+
+function syncPhanLoLayers() {
+  const slugs = [];
+  for (const key of state.shownProjectNets) {
+    if (!String(key).endsWith(`|${PHANLO_LAYER_KEY}`)) continue;
+    const tenQH = String(key).slice(0, -(PHANLO_LAYER_KEY.length + 1));
+    const p = projects.find((row) => row && row.name === tenQH);
+    const hit = qhctPhanLoForEntry(p || { tenQH, name: tenQH });
+    if (hit?.slug) slugs.push(hit.slug);
+  }
+  setQhctPhanLoSlugs(slugs);
+}
+
 function layerRowHtml(p, idx, projectOn, admin, g, li, { note = false } = {}) {
   if (g.kind === 'net' && !g.present && !admin) return '';
+  if (g.kind === 'phanlo' && !g.present) return '';
   const key = layerKey(p.name, g.key);
-  const on = g.kind === 'net' ? state.shownProjectNets.has(key) : !state.hiddenProjectLayers.has(key);
+  const on = layerOptIn(g) ? state.shownProjectNets.has(key) : !state.hiddenProjectLayers.has(key);
   const toggleable = g.present || g.kind === 'boundary';
   const count = layerCount(g, p.name);
   const deleting = layerBusy === key;
@@ -1805,13 +1830,14 @@ function layerRowHtml(p, idx, projectOn, admin, g, li, { note = false } = {}) {
   const kmlBtn = admin && g.kind === 'boundary' && !p.legacy
     ? `<button type="button" class="project-kml-btn" data-kml-boundary="${idx}" title="Nhập file KML hoặc KMZ (WGS84) làm ranh đồ án. Không ghi lại các lô."${layerBusy || busy ? ' disabled' : ''}>Nhập KML/KMZ</button>`
     : '';
+  const phanloAttr = g.kind === 'phanlo' ? ' data-phanlo-layer' : '';
   return `${noteHtml}<div class="project-layer${on && projectOn && g.present ? '' : ' is-off'}">
     <label class="project-layer-name" title="${escapeHtml(g.label)} (${tip}) — ${escapeHtml(count.full)}">
-      <input type="checkbox" data-layer="${idx}:${li}"${on ? ' checked' : ''}${toggleable ? '' : ' disabled'}>
+      <input type="checkbox" data-layer="${idx}:${li}"${phanloAttr}${on ? ' checked' : ''}${toggleable ? '' : ' disabled'}>
       <i class="project-layer-dot ${g.kind}" style="--dot:${g.kind === 'boundary' ? p.color : g.color}"></i>
       <span>${escapeHtml(g.label)}</span><small>${escapeHtml(count.short)}</small></label>
     ${addNet}
-    ${admin && g.present && !p.legacy ? `<button type="button" class="project-btn danger" data-layer-del="${idx}:${li}" title="Xóa lớp ${escapeHtml(g.label)} khỏi đồ án" aria-label="Xóa lớp"${layerBusy || busy ? ' disabled' : ''}>${deleting ? '…' : ico('trash')}</button>` : ''}
+    ${admin && g.present && g.kind !== 'phanlo' && !p.legacy ? `<button type="button" class="project-btn danger" data-layer-del="${idx}:${li}" title="Xóa lớp ${escapeHtml(g.label)} khỏi đồ án" aria-label="Xóa lớp"${layerBusy || busy ? ' disabled' : ''}>${deleting ? '…' : ico('trash')}</button>` : ''}
   </div>${kmlBtn}`;
 }
 
@@ -2049,14 +2075,15 @@ function toggleExpand(p) {
 
 function setLayerOn(p, g, on) {
   const key = layerKey(p.name, g.key);
-  if (g.kind === 'net') {
+  if (layerOptIn(g)) {
     if (on) state.shownProjectNets.add(key);
     else state.shownProjectNets.delete(key);
     saveShownNets();
   } else if (on) state.hiddenProjectLayers.delete(key);
   else state.hiddenProjectLayers.add(key);
-  if (g.kind !== 'net') saveHiddenLayers();
+  if (!layerOptIn(g)) saveHiddenLayers();
   const after = () => {
+    if (g.kind === 'phanlo') syncPhanLoLayers();
     if (on && !projectShown(p.name)) { showProject(p); return; }
     refreshAll();
   };
@@ -3845,6 +3872,8 @@ export function applyProjectListQuery(text) {
 
 export function initProjectLayer(opts = {}) {
   bindQhpkBoundary({ at: qhpkBoundaryAt, open: qhpkBoundaryOpen });
+  // Khôi phục lớp phân lô đã bật (shownProjectNets) sau khi tải localStorage.
+  queueMicrotask(() => { try { syncPhanLoLayers(); } catch (err) { console.warn('[phanlo]', err); } });
   onOverlapReveal(() => {
     shownMaps().forEach((m) => {
       if (!qhpkOverlapTipAllowed(overlapTipCtx(m))) {

@@ -46,6 +46,11 @@ import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
+import { qhctPhanLoBySlug } from '../qhctPhanLoCore.js';
+import { setQhctPhanLoSlugs } from '../qhctPhanLoLayer.js';
+
+/** Slug đồ án QHCT đang bật «Bản đồ phân lô» trên list MapLibre. */
+const mlPhanLoSlugs = new Set();
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -706,10 +711,24 @@ function paintMergedSchemeList(level) {
     : '';
   const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
-    return `<label class="project-row" data-ml-row="${s.slug}">
-      <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
-      <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
-    </label>`;
+    const hasPhanLo = catLevel === 'qhct' && !!qhctPhanLoBySlug(s.slug);
+    const phanLoOn = hasPhanLo && mlPhanLoSlugs.has(s.slug);
+    const phanLoRow = hasPhanLo
+      ? `<div class="project-layer${phanLoOn ? '' : ' is-off'}" data-ml-phanlo-row="${s.slug}">
+          <label class="project-layer-name" title="Cơ cấu phân lô — viền từ mức 16, mã lô từ mức 17">
+            <input type="checkbox" data-phanlo-layer data-phanlo-slug="${s.slug}"${phanLoOn ? ' checked' : ''}>
+            <i class="project-layer-dot phanlo" style="--dot:#94a3b8"></i>
+            <span>Bản đồ phân lô</span><small>PMTiles</small>
+          </label>
+        </div>`
+      : '';
+    return `<div class="project-row-wrap" data-ml-wrap="${s.slug}">
+      <label class="project-row" data-ml-row="${s.slug}">
+        <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
+        <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
+      </label>
+      ${phanLoRow}
+    </div>`;
   }).join('');
   box.innerHTML = `<div class="project-list" id="maplibreSchemeList">
     ${rasterBlock ? `<div class="axis-group-title">Raster pháp lý QHC</div>${rasterBlock}` : ''}
@@ -720,6 +739,15 @@ function paintMergedSchemeList(level) {
   if (!box.dataset.mlSchemeWire) {
     box.dataset.mlSchemeWire = '1';
     box.addEventListener('change', (e) => {
+      const phanlo = e.target?.closest?.('[data-phanlo-layer]');
+      if (phanlo) {
+        const slug = phanlo.getAttribute('data-phanlo-slug');
+        if (phanlo.checked) mlPhanLoSlugs.add(slug);
+        else mlPhanLoSlugs.delete(slug);
+        setQhctPhanLoSlugs([...mlPhanLoSlugs]);
+        phanlo.closest('.project-layer')?.classList.toggle('is-off', !phanlo.checked);
+        return;
+      }
       const chk = e.target?.closest?.('[data-ml-scheme]');
       if (!chk) return;
       const slug = chk.getAttribute('data-ml-scheme');
@@ -828,6 +856,12 @@ export async function bootAxesUi(bootCtx) {
     initSchemeBridgeGl(mapGl());
   } catch (err) {
     console.warn('[maplibre-axes] schemeBridge', err);
+  }
+  try {
+    const { initQhctPhanLoGl } = await import('./qhctPhanLoGl.js');
+    initQhctPhanLoGl(mapGl());
+  } catch (err) {
+    console.warn('[maplibre-axes] qhctPhanLoGl', err);
   }
   // Checkbox QH756 tĩnh → lớp GL.
   const chk756 = document.getElementById('chk_qh756');
