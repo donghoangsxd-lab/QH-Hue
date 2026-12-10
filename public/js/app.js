@@ -606,6 +606,123 @@ function bindPhoneBottomSwipe() {
   });
 }
 
+/** Nạp tên 40 phường/xã vào state khi MapLibre bỏ loadBoundaryLayer Leaflet. */
+async function ensureWardLabelsForBottomPanel() {
+  if ((state.wardLabelsList || []).some((w) => w?.name)) return state.wardLabelsList;
+  try {
+    const res = await fetch('data/ward-boundary.json');
+    if (!res.ok) return state.wardLabelsList || [];
+    const data = await res.json();
+    const labels = (data.features || []).filter((f) => f?.geometry).map((f) => {
+      const props = f.properties || {};
+      return {
+        name: props.tenXa || props.NAME_2 || props.name || 'Phường',
+        geometry: f.geometry
+      };
+    });
+    if (labels.length) state.wardLabelsList = labels;
+  } catch (err) {
+    console.warn('[maplibre] ward-boundary panel', err);
+  }
+  return state.wardLabelsList || [];
+}
+
+function fillWardSelectorOptions() {
+  const wardSelector = document.getElementById('wardSelector');
+  if (!wardSelector) return;
+  wardSelector.innerHTML = '';
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = CITY_NAME;
+  defaultOpt.textContent = CITY_NAME.toUpperCase();
+  defaultOpt.selected = true;
+  wardSelector.appendChild(defaultOpt);
+  state.selectedWard = CITY_NAME;
+  (state.wardLabelsList || [])
+    .slice()
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'))
+    .forEach((item) => {
+      if (!item.name || item.name === CITY_NAME) return;
+      const opt = document.createElement('option');
+      opt.value = item.name;
+      opt.textContent = item.name.toUpperCase();
+      wardSelector.appendChild(opt);
+    });
+}
+
+/** Nút mở/thu/phóng + pager panel dưới — dùng chung Leaflet và MapLibre. */
+function wireBottomPanelChrome() {
+  if (window.__qhBottomPanelWired) return;
+  window.__qhBottomPanelWired = true;
+  document.getElementById('btnToggleBottomMax')?.addEventListener('click', toggleBottomPanelMaximized);
+  document.getElementById('btnCollapseBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(true));
+  bindPhoneBottomSwipe();
+  const markBpPage = (index) => {
+    document.querySelectorAll('#bpPhonePager button').forEach((b) => {
+      b.classList.toggle('is-on', Number(b.dataset.bpPage) === index);
+    });
+  };
+  document.getElementById('bpPhonePager')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-bp-page]');
+    if (!btn) return;
+    const body = document.getElementById('bpBody');
+    const part = body?.querySelectorAll('.bp-part')[Number(btn.dataset.bpPage)];
+    part?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'auto' });
+    markBpPage(Number(btn.dataset.bpPage));
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  });
+  document.getElementById('bpBody')?.addEventListener('scroll', () => {
+    const body = document.getElementById('bpBody');
+    if (!body || body.clientWidth < 1) return;
+    markBpPage(Math.round(body.scrollLeft / body.clientWidth));
+  }, { passive: true });
+  document.getElementById('btnExpandBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(false));
+  const phoneBottomMq = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+  phoneBottomMq.addEventListener('change', () => {
+    if (phoneBottomShell() && !document.body.classList.contains('bottom-collapsed')) setBottomPanelMaximized(true);
+  });
+  document.getElementById('btnToggleStatTable')?.addEventListener('click', toggleStatTable);
+  document.getElementById('btnExportBottomPdf')?.addEventListener('click', exportBottomPanelPdf);
+  document.getElementById('wardSelector')?.addEventListener('change', (e) => chooseWard(e.target.value || CITY_NAME));
+}
+
+/**
+ * MapLibre return sớm: gắn panel dưới + catalog + overview (không initMap Leaflet).
+ * Dữ liệu lọc theo phường/xã; fitBounds qua adapter GL trong highlightWardBoundary.
+ */
+async function bootBottomPanelMapLibre() {
+  // Gắn chrome trước (cờ __qhBottomPanelWired) — không để init* khác chặn smoke CI.
+  wireBottomPanelChrome();
+  if (!window.__qhBottomPanelEvents) { window.__qhBottomPanelEvents = true; initBottomPanelEvents(); }
+  initCatalogTable();
+  initOverview();
+  initFaqPanel();
+  await ensureWardLabelsForBottomPanel();
+  fillWardSelectorOptions();
+  const paintPanel = async () => {
+    try {
+      await ensureWardStats();
+    } catch (err) {
+      console.warn('[maplibre] ensureWardStats', err);
+    }
+    renderGroupedPoints();
+    await renderBottomPanel();
+    try {
+      startBackgroundCoverageFill();
+    } catch (err) {
+      console.warn('[maplibre] coverage fill', err);
+    }
+  };
+  // Infra điểm GL lazy — cập nhật pie khi state.rawDataList sẵn sàng.
+  if ((state.rawDataList || []).length) {
+    await paintPanel();
+  } else {
+    const once = () => { document.removeEventListener('infra:ready', once); void paintPanel(); };
+    document.addEventListener('infra:ready', once);
+    // Không chờ vô hạn: vẫn dựng bảng thống kê (GEE) nếu infra chậm.
+    void paintPanel();
+  }
+}
+
 /** MapLibre return sớm: neo #projectBrief vào #planBriefSlot (parity syncPlanBriefDock Leaflet). */
 function wirePlanBriefDockMl() {
   if (window.__qhPlanBriefDockMl) return;
@@ -664,14 +781,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   const preferred = resolvePreferredEngine();
   window.__qhMapEnginePreferred = preferred;
   if (preferred === 'maplibre') {
+    // Panel dưới: wire ngay (DOM + ward stats) — KHÔNG chờ map 'load'/WebGL.
+    // fitBounds/zoom mới cần map (highlightWardBoundary → fitWardBoundsGl).
+    window.__qhMapEngine = 'maplibre';
+    try {
+      await bootBottomPanelMapLibre();
+    } catch (err) {
+      console.warn('[maplibre] bootBottomPanel', err);
+    }
     try {
       const { tryBootMapLibre } = await import('./maplibre/boot.js');
       const ml = await tryBootMapLibre();
       if (ml?.ok) {
-        window.__qhMapEngine = 'maplibre';
         // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
         // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
-        // Danh mục đồ án (state.projectCatalog) vẫn cần — không chờ initProjectLayer Leaflet.
         try {
           const { loadCatalog } = await import('./projectFiles.js');
           await loadCatalog();
@@ -679,20 +802,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
         }
-        // Brief đồ án (#planBriefSlot): Leaflet gắn sau nhánh này — MapLibre return sớm nên gắn tại đây.
         try {
           initProjectBrief();
           wirePlanBriefDockMl();
         } catch (err) {
           console.warn('[maplibre] initProjectBrief', err);
         }
-        // Sổ tay + tên đầy đủ / dân số QH (cùng nguồn Leaflet catalogTable) — return sớm trước đây bỏ qua.
+        // Sổ tay (tên đầy đủ / dân số QH): bootBottomPanelMapLibre đã gọi initCatalogTable;
+        // gọi lại an toàn (idempotent) nếu chrome panel dưới lỗi sớm.
         try {
           initCatalogTable();
         } catch (err) {
           console.warn('[maplibre] initCatalogTable', err);
         }
-        // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
         initMobileShell();
         initMapTitle();
         initQuickSearch();
@@ -719,7 +841,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPlanMap(map, layers);
   initZoomWindow([map, planMap]);
   if (!hasSharedCamera()) centerOnCity();
-  initBottomPanelEvents();
+  if (!window.__qhBottomPanelEvents) {
+    window.__qhBottomPanelEvents = true;
+    initBottomPanelEvents();
+  }
   initViewFlow();
   initMapLevel();
   initChuongTrinh();
@@ -1337,35 +1462,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  document.getElementById('btnToggleBottomMax')?.addEventListener('click', toggleBottomPanelMaximized);
-  document.getElementById('btnCollapseBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(true));
-  bindPhoneBottomSwipe();
-  const markBpPage = (index) => {
-    document.querySelectorAll('#bpPhonePager button').forEach(b => {
-      b.classList.toggle('is-on', Number(b.dataset.bpPage) === index);
-    });
-  };
-  document.getElementById('bpPhonePager')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-bp-page]');
-    if (!btn) return;
-    const body = document.getElementById('bpBody');
-    const part = body?.querySelectorAll('.bp-part')[Number(btn.dataset.bpPage)];
-    part?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'auto' });
-    markBpPage(Number(btn.dataset.bpPage));
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  });
-  document.getElementById('bpBody')?.addEventListener('scroll', () => {
-    const body = document.getElementById('bpBody');
-    if (!body || body.clientWidth < 1) return;
-    markBpPage(Math.round(body.scrollLeft / body.clientWidth));
-  }, { passive: true });
-  document.getElementById('btnExpandBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(false));
-  const phoneBottomMq = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
-  phoneBottomMq.addEventListener('change', () => {
-    if (phoneBottomShell() && !document.body.classList.contains('bottom-collapsed')) setBottomPanelMaximized(true);
-  });
-  document.getElementById('btnToggleStatTable')?.addEventListener('click', toggleStatTable);
-  document.getElementById('btnExportBottomPdf')?.addEventListener('click', exportBottomPanelPdf);
+  wireBottomPanelChrome();
 
   // Bán kính chung: chặn trong khoảng hợp lệ; buffer vẽ lại nhanh (client), heatmap gọi GEE thì đợi lâu hơn
   let bufferDebounce = null;
@@ -1418,7 +1515,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (bufferKey) toggleBuffer(bufferKey, btn);
   });
 
-  document.getElementById('wardSelector')?.addEventListener('change', (e) => chooseWard(e.target.value || CITY_NAME));
+  // wardSelector change: wireBottomPanelChrome()
 
   // ---------- Đăng nhập quản trị ----------
   document.getElementById('btnAuth')?.addEventListener('click', toggleAuthModal);

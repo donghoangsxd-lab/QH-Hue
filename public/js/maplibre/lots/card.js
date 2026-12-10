@@ -8,6 +8,7 @@ import {
   lotEyebrowLabel,
   landUseBannerHtml,
   landUseWithSymbol,
+  lotSymbol,
   metricGridHtml,
   metricCellsHtml,
   landCardTabsHtml,
@@ -180,8 +181,14 @@ function lotModelFromFeat(feat, plans = []) {
   const key = resolveLotKey(props);
   const style = key && TT16_STYLES[key];
   const layer = String(props.loai_dat || props.l || props.layer_goc || '');
-  // Schema MapLibre: ten_lo; Leaflet tile: n / ky_hieu.
-  const name = String(props.n || props.ky_hieu || props.ten_lo || props.lotCode || '').trim();
+  // Schema MapLibre: ten_lo dài (HT_DAT_… OHT.B-10 – … #277); Leaflet dùng lotSymbol → OHT.B-10 / OCT.
+  const rawName = String(props.n || props.ky_hieu || props.ten_lo || props.lotCode || '').trim();
+  let name = lotSymbol(rawName, '');
+  if (!name) {
+    // Mã ngắn không số (OCT, GT…); không lấy chuỗi CAD có khoảng trắng / _DAT_.
+    if (rawName && rawName.length <= 16 && !/\s/.test(rawName) && !/_DAT_/i.test(rawName)) name = rawName;
+  }
+  if (!name) name = rawName;
   const area = areaM2FromProps(props);
   const plan = planMetricsFromProps(props);
   const pickLevel = level === 'qhc10' || meta.level === 'qhc'
@@ -213,7 +220,8 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   if (opts.plan) model.plan = opts.plan;
   if (opts.facilityName && !model.name) model.name = opts.facilityName;
   const type = lotBannerLandUse(model) || (model.style && model.style.label) || model.layer || 'Lô quy hoạch';
-  const code = model.name || '';
+  // Cùng Leaflet landPopupHtml: chỉ ký hiệu lô (OHT.B-10), không chuỗi CAD/ten_lo dài.
+  const code = lotSymbol(model.name || '', model.lotCode || '') || model.lotCode || model.name || '';
   const tone = (model.style && model.style.color) || '#94a3b8';
   const swatch = tt16SwatchCss(model.key, 0.6) || `background:${tone};`;
   const levelEye = PICK_LEVEL_LABEL[model.pickLevel]
@@ -266,10 +274,8 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
       </div>`;
   } else {
     metrics = metricGridHtml(areaText, model.plan);
-    // Không dòng Đồ án: tên đã hiện ở #projectBrief phía trên (ui-spec).
-    metaBlock = `<div class="lp-meta lp-info">
-        <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.layer || '—')}</span></div>
-      </div>`;
+    // Parity Leaflet landPopupHtml: không dòng «Lớp O-NO» / Đồ án (đã có #projectBrief).
+    metaBlock = '';
   }
 
   const dossierEntry = opts.dossierEntry || null;

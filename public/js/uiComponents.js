@@ -207,7 +207,7 @@ export function signOutAdmin() {
   updateAuthUi();
   document.dispatchEvent(new CustomEvent('qh-admin-changed'));
   if (wasStaff) {
-    map.closePopup();
+    map?.closePopup?.();
     renderGroupedPoints();
   }
 }
@@ -1690,7 +1690,7 @@ export const WARD_SELECT_EVENT = 'qh:ward-select';
 
 export function selectWardDetail(wardName, { fitView = true } = {}) {
   setBottomPanelMaximized(false);
-  map.closePopup();
+  map?.closePopup?.();
   const focusDone = focusWard(wardName, { fitView });
   document.dispatchEvent(new CustomEvent(WARD_SELECT_EVENT, { detail: state.selectedWard }));
   renderBottomPanel();

@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: Lớp nền, lô QHC và phân lô",
-      "text": "MapLibre: tab Lớp nền bật/tắt được ranh 40 phường xã, Aa tên, mạng lưới đường và nền đường phố sáng; thêm tuỳ chọn «Esri vệ tinh» (World Imagery) khi Google nhiều mây — mặc định vẫn Google; QHCT pilot giữ lô zoom 12–20; QHPK Thủy Thanh hiện đủ; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; bấm lô QHC/QHPK/QHCT mở thẻ «Thông tin đồ án» ngay trên thẻ lô; QH 756 click mở thẻ lô (mã loại đất), nhãn mã trên bản đồ, thanh Độ trong suốt đúng tô đặc 100%, viền không khung mép tile; mục Viền lô theo giai đoạn chỉ hiện khi bật QHC/QHPK/QHCT; Leaflet ?engine=leaflet; «Bản đồ phân lô» nằm trong danh sách lớp khi mở đồ án QHCT (ngay dưới QH sử dụng đất), không còn ô Lớp nền, mặc định tắt, z16+/mã z17+.",
-      "updated": "2026-12-10T22:30:00+07:00",
+      "text": "MapLibre: panel dưới (cơ cấu đất, biểu đồ/độ phủ, danh mục đồ án, Dashboard) khởi tạo đủ như Leaflet; tab Lớp nền bật/tắt được ranh 40 phường xã, Aa tên, mạng lưới đường và nền đường phố sáng; thêm tuỳ chọn «Esri vệ tinh» (World Imagery) khi Google nhiều mây — mặc định vẫn Google; QHCT pilot giữ lô zoom 12–20; QHPK Thủy Thanh hiện đủ; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; bấm lô QHC/QHPK/QHCT mở thẻ «Thông tin đồ án» ngay trên thẻ lô; QH 756 click mở thẻ lô (mã loại đất), nhãn mã trên bản đồ, thanh Độ trong suốt đúng tô đặc 100%, viền không khung mép tile; mục Viền lô theo giai đoạn chỉ hiện khi bật QHC/QHPK/QHCT; Leaflet ?engine=leaflet; «Bản đồ phân lô» nằm trong danh sách lớp khi mở đồ án QHCT (ngay dưới QH sử dụng đất), không còn ô Lớp nền, mặc định tắt, z16+/mã z17+.",
+      "updated": "2026-12-10T23:30:00+07:00",
       "priority": 8
     },
     {

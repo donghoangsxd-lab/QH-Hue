@@ -2352,4 +2352,260 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.doesNotMatch(read('public/js/qhpkCover.js'), /Math\.min\(covered,\s*total\)/);
 }
 
+// Panel dưới lõi (không được xoá) + MapLibre phải boot (app.js return sớm không bỏ wiring).
+{
+  const appJs = read('public/js/app.js');
+  assert.match(html, /id="bottomPanel"/);
+  assert.match(html, /id="btnExpandBottomPanel"/);
+  assert.match(html, /id="infraPieChart"/);
+  assert.match(html, /id="infraChart"/);
+  assert.match(html, /id="statTableBody"/);
+  assert.match(html, /id="catalogTableHost"/);
+  assert.match(html, /id="btnOpenPlanDashboard"/);
+  assert.match(html, /id="planDashModal"/);
+  assert.match(html, /CƠ CẤU ĐẤT HẠ TẦNG/);
+  assert.match(html, /BẢNG TỔNG HỢP HẠ TẦNG/);
+  assert.match(html, /Độ phủ/);
+  assert.match(appJs, /function bootBottomPanelMapLibre/);
+  assert.match(appJs, /function wireBottomPanelChrome/);
+  assert.match(appJs, /await bootBottomPanelMapLibre\(\)/);
+  assert.match(appJs, /initBottomPanelEvents\(\)/);
+  assert.match(appJs, /initCatalogTable\(\)/);
+  assert.match(appJs, /initOverview\(\)/);
+  assert.match(appJs, /renderBottomPanel/);
+  assert.match(appJs, /ensureWardStats/);
+  assert.match(read('public/js/mapEngine.js'), /fitWardBoundsGl|geomBboxGl/);
+  assert.match(read('public/js/mapEngine.js'), /MapLibre không có L\.map: vẫn cập nhật pie/);
+  assert.match(read('.cursor/rules/modules.mdc'), /bootBottomPanelMapLibre|wireBottomPanelChrome/);
+  assert.match(read('.cursor/rules/modules.mdc'), /bottomPanel.*infraPieChart|infraPieChart.*bottomPanel|#bottomPanel/);
+}
+
 console.log('core ui ok');
+
+// Smoke MapLibre: mở panel dưới — tab/pie/biểu đồ/catalog/dashboard không rỗng.
+if (process.env.CORE_UI_SKIP_BROWSER === '1') {
+  console.log('core ui browser skipped');
+} else {
+  const http = await import('node:http');
+  const path = await import('node:path');
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const { createRequire } = await import('node:module');
+  const pubDir = new URL('../public/', import.meta.url);
+  const rootDir = new URL('..', import.meta.url);
+  const TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+    '.pmtiles': 'application/octet-stream',
+    '.pbf': 'application/x-protobuf'
+  };
+  const sampleWard = {
+    data: [{
+      Ten_Phuong: 'Phường Thuận Hóa',
+      Dan_So_Vector: 12000,
+      Dan_So_QH: 15000,
+      Dien_Tich_Km2: 2.4,
+      Cov_HT: { '1-CV': 40 },
+      Cov_QH: { '1-CV': 55 },
+      Scale_HT: { '1-CV': 80 },
+      Scale_QH: { '1-CV': 90 }
+    }],
+    network: null
+  };
+  const pubPath = fileURLToPath(pubDir);
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname.startsWith('/api/')) {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      if (url.searchParams.get('action') === 'getWardStats') {
+        res.end(JSON.stringify(sampleWard));
+        return;
+      }
+      res.end('{}');
+      return;
+    }
+    if (url.pathname.startsWith('/gcs/')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+      return;
+    }
+    let rel = decodeURIComponent(url.pathname);
+    if (rel.endsWith('/')) rel += 'index.html';
+    const file = path.normalize(path.join(pubPath, rel));
+    if (!file.startsWith(pubPath) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404);
+      res.end('nf');
+      return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let chromium;
+  try {
+    try {
+      ({ chromium } = await import('playwright-core'));
+    } catch {
+      const cand = path.join(fileURLToPath(rootDir), '../QH-Hue/.cache/playwright-core/node_modules/playwright-core/index.js');
+      if (fs.existsSync(cand)) ({ chromium } = await import(pathToFileURL(cand).href));
+      else ({ chromium } = createRequire(path.join(fileURLToPath(rootDir), 'package.json'))('playwright-core'));
+    }
+  } catch (err) {
+    server.close();
+    throw new Error(`core-ui browser: thiếu playwright-core (${err.message})`);
+  }
+  // CI (qhc-outlines) cài Google Chrome hệ thống, không tải Playwright browser
+  // — cùng kiểu test-qhc-outlines / test-title-layout / test-bottom-dock.
+  const localApp = process.env.LOCALAPPDATA || '';
+  const pwRoot = path.join(localApp, 'ms-playwright');
+  const chromeDirs = fs.existsSync(pwRoot)
+    ? fs.readdirSync(pwRoot).filter((d) => /^chromium-\d+/.test(d)).sort()
+    : [];
+  const lastChrome = chromeDirs.at(-1);
+  const exeCandidates = [
+    process.env.CHROME_PATH,
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    ...(lastChrome ? [
+      path.join(pwRoot, lastChrome, 'chrome-win64', 'chrome.exe'),
+      path.join(pwRoot, lastChrome, 'chrome-win', 'chrome.exe')
+    ] : []),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ].filter(Boolean);
+  const exePath = exeCandidates.find((p) => fs.existsSync(p));
+  assert.ok(exePath, `core-ui browser: thiếu Chrome (đã thử ${exeCandidates.slice(0, 5).join(', ')}…)`);
+  // Khớp test-qhc-outlines / test-bottom-dock: Chrome hệ thống + --no-sandbox.
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: exePath,
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', (e) => console.warn('[core-ui pageerror]', e.message || e));
+  await page.addInitScript(() => {
+    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+  });
+  // Panel wire độc lập map load (app.js bootBottomPanel trước tryBootMapLibre).
+  await page.goto(`${base}/?engine=maplibre&intro=0`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const dumpFlags = () => page.evaluate(() => ({
+    engine: window.__qhMapEngine,
+    preferred: window.__qhMapEnginePreferred,
+    wired: !!window.__qhBottomPanelWired,
+    hasMap: !!window.__maplibreProto?.map,
+    tableLen: (document.getElementById('statTableBody')?.innerText || '').trim().length
+  }));
+  try {
+    await page.waitForFunction(() => window.__qhBottomPanelWired === true, null, { timeout: 60000 });
+  } catch (err) {
+    const diag = await dumpFlags().catch(() => ({}));
+    console.error('core-ui fail flags:', diag);
+    await browser.close();
+    server.close();
+    throw new Error(
+      `wireBottomPanel timeout — __qhMapEngine=${JSON.stringify(diag.engine)} __qhBottomPanelWired=${JSON.stringify(diag.wired)} (${err.message})`
+    );
+  }
+  try {
+    await page.waitForFunction(
+      () => (document.getElementById('statTableBody')?.innerText || '').trim().length > 0,
+      null,
+      { timeout: 60000 }
+    );
+  } catch (err) {
+    const diag = await dumpFlags().catch(() => ({}));
+    console.error('core-ui fail flags:', diag);
+    await browser.close();
+    server.close();
+    throw new Error(
+      `bảng tổng hợp timeout — __qhMapEngine=${JSON.stringify(diag.engine)} __qhBottomPanelWired=${JSON.stringify(diag.wired)} (${err.message})`
+    );
+  }
+  await page.evaluate(() => {
+    document.querySelectorAll('.ov-root, #overviewPanel, #whatsNewPanel').forEach((el) => {
+      el.hidden = true;
+      el.style.display = 'none';
+    });
+    document.getElementById('btnCloseOverview')?.click();
+    document.getElementById('whatsNewClose')?.click();
+  });
+  await page.evaluate(() => document.getElementById('btnExpandBottomPanel')?.click());
+  await page.waitForFunction(() => !document.body.classList.contains('bottom-collapsed'), null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const snap = await page.evaluate(async () => {
+    const engine = window.__qhMapEngine;
+    const preferred = window.__qhMapEnginePreferred;
+    const wired = !!window.__qhBottomPanelWired;
+    const part1 = document.getElementById('bpPart1Title')?.textContent || '';
+    const part2 = document.getElementById('bpPart2Title')?.textContent || '';
+    const legend = (document.getElementById('pieLegendDetails')?.innerText || '').trim();
+    const tableText = (document.getElementById('statTableBody')?.innerText || '').trim();
+    const chart = document.getElementById('infraChart');
+    const pie = document.getElementById('infraPieChart');
+    const catalogBtn = document.getElementById('btnOpenCatalogPlan');
+    const dashBtn = document.getElementById('btnOpenPlanDashboard');
+    document.body.classList.remove('bottom-collapsed');
+    let catalogRows = 0;
+    let dashVisible = false;
+    let catalogOpen = false;
+    try {
+      document.dispatchEvent(new CustomEvent('qh:axis-tab', {
+        detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
+      }));
+      await new Promise((r) => setTimeout(r, 400));
+      catalogBtn?.click();
+      await new Promise((r) => setTimeout(r, 1000));
+      catalogRows = document.querySelectorAll('#catalogTableBody tr').length;
+      const host = document.getElementById('catalogTableHost');
+      catalogOpen = !!(host && !host.hidden);
+      dashBtn?.click();
+      await new Promise((r) => setTimeout(r, 800));
+      const modal = document.getElementById('planDashModal');
+      dashVisible = !!(modal && !modal.hidden);
+      document.getElementById('btnPlanDashClose')?.click();
+      document.getElementById('btnCatalogClose')?.click();
+    } catch (err) {
+      return {
+        engine, preferred, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
+        tableText: tableText.slice(0, 160), hasChart: !!chart, hasPie: !!pie,
+        catalogOpen, catalogRows, dashVisible,
+        hasCatalogBtn: !!catalogBtn, hasDashBtn: !!dashBtn, err: String(err)
+      };
+    }
+    return {
+      engine, preferred, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
+      tableText: tableText.slice(0, 160), hasChart: !!chart, hasPie: !!pie,
+      catalogOpen, catalogRows, dashVisible,
+      hasCatalogBtn: !!catalogBtn, hasDashBtn: !!dashBtn
+    };
+  });
+  await browser.close();
+  server.close();
+  console.log('core-ui flags:', { engine: snap.engine, preferred: snap.preferred, wired: snap.wired });
+  assert.equal(snap.wired, true, `wireBottomPanelChrome — __qhMapEngine=${snap.engine} __qhBottomPanelWired=${snap.wired}`);
+  assert.ok(
+    snap.engine === 'maplibre' || snap.engine === 'leaflet',
+    `__qhMapEngine chưa set trên CI: ${JSON.stringify(snap.engine)} (wired=${snap.wired})`
+  );
+  assert.equal(snap.preferred, 'maplibre', `preferred phải maplibre, got ${snap.preferred}`);
+  assert.match(snap.part1, /CƠ CẤU ĐẤT HẠ TẦNG/);
+  assert.match(snap.part2, /BẢNG TỔNG HỢP HẠ TẦNG/);
+  assert.ok(snap.hasPie && snap.hasChart, 'thiếu canvas pie/biểu đồ hạ tầng');
+  assert.ok(snap.tableLen > 0, `bảng tổng hợp rỗng: ${snap.tableText || '(empty)'}`);
+  assert.ok(snap.hasCatalogBtn, 'thiếu nút danh sách đồ án');
+  assert.ok(snap.hasDashBtn, 'thiếu nút Dashboard');
+  assert.ok(snap.catalogOpen, 'không mở được catalogTableHost');
+  console.log('core ui maplibre bottom-panel ok', {
+    engine: snap.engine, tableLen: snap.tableLen, legendLen: snap.legendLen,
+    catalogRows: snap.catalogRows, dashVisible: snap.dashVisible
+  });
+}
