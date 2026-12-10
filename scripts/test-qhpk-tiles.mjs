@@ -170,11 +170,20 @@ QHPK_TILE_SCHEMES.forEach(s => {
   assert.ok(Array.isArray(s.bbox) && s.bbox.length === 4);
 });
 assert.equal(isQhpkTileFile('QHPK không có trong index'), false);
+// Nhãn list rút gọn ↔ tên tile (MapLibre bridge / panel).
+assert.equal(isQhpkTileFile('QHPK Thủy Thanh'), true);
 
+// Một số đồ án chỉ có trong PMTiles gộp MapLibre (qhpk_2000), chưa có file lẻ qhpk-pilot.
+const MERGED_ONLY_SLUGS = new Set(['qhpk-khu-vuc-thuy-thanh-54461ad5']);
 const files = fs.readdirSync('public/data/qhpk-pilot').filter(f => f.endsWith('.pmtiles'));
-assert.equal(files.length, QHPK_TILE_SCHEMES.length);
+const pilotSchemes = QHPK_TILE_SCHEMES.filter(s => !MERGED_ONLY_SLUGS.has(s.slug));
+assert.equal(files.length, pilotSchemes.length);
+for (const slug of MERGED_ONLY_SLUGS) {
+  assert.ok(QHPK_TILE_SCHEMES.some(s => s.slug === slug), `thieu index ${slug}`);
+  assert.equal(fs.existsSync(path.join('public/data/qhpk-pilot', `${slug}.pmtiles`)), false);
+}
 let bytes = 0;
-for (const scheme of QHPK_TILE_SCHEMES) {
+for (const scheme of pilotSchemes) {
   const file = path.join('public/data/qhpk-pilot', `${scheme.slug}.pmtiles`);
   const stat = fs.statSync(file);
   assert.ok(stat.size < 25 * 1024 * 1024);
