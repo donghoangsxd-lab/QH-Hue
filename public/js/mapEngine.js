@@ -689,8 +689,58 @@ export function clearWardHighlight() {
   highlightPlanWard('');
 }
 
+/** Bbox [west,south,east,north] từ GeoJSON — dùng fitBounds MapLibre khi không có L.map. */
+function geomBboxGl(geom) {
+  if (!geom) return null;
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  const walk = (node) => {
+    if (!node) return;
+    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+      const lng = +node[0];
+      const lat = +node[1];
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      if (lng < w) w = lng;
+      if (lat < s) s = lat;
+      if (lng > e) e = lng;
+      if (lat > n) n = lat;
+      return;
+    }
+    if (Array.isArray(node)) node.forEach(walk);
+  };
+  if (geom.type === 'GeometryCollection') (geom.geometries || []).forEach((g) => walk(g.coordinates));
+  else walk(geom.coordinates);
+  if (![w, s, e, n].every(Number.isFinite) || w > e || s > n) return null;
+  return [w, s, e, n];
+}
+
+function fitWardBoundsGl(wardInfo, { animate = true } = {}) {
+  const gl = window.__maplibreProto?.map;
+  if (!gl?.fitBounds || !wardInfo) return false;
+  const box = geomBboxGl(wardInfo.geometry);
+  if (!box) return false;
+  const pad = {
+    top: 20,
+    bottom: 20,
+    left: 20 + (typeof getLeftObstruction === 'function' ? getLeftObstruction() : 0),
+    right: 20 + (typeof getRightObstruction === 'function' ? getRightObstruction() : 0)
+  };
+  try {
+    gl.fitBounds([[box[0], box[1]], [box[2], box[3]]], {
+      padding: pad,
+      maxZoom: 15,
+      duration: animate ? 800 : 0
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function highlightWardBoundary(wardName, { fitView = true } = {}) {
-  // MapLibre: chưa có highlight polygon; vẫn phóng tới tâm phường/toàn TP.
+  // MapLibre: chưa tô polygon; fitBounds theo ranh (adapter GL) hoặc tâm phường / toàn TP.
   if (!map) {
     if (!fitView) return;
     if (!wardName || wardName === CITY_NAME) {
@@ -698,6 +748,7 @@ export function highlightWardBoundary(wardName, { fitView = true } = {}) {
       return;
     }
     const wardInfo = state.wardLabelsList?.find((w) => w.name === wardName);
+    if (wardInfo && fitWardBoundsGl(wardInfo)) return;
     if (wardInfo?.lat != null && wardInfo?.lng != null) {
       flyToVisible([wardInfo.lat, wardInfo.lng], 14);
     }
@@ -2291,7 +2342,7 @@ function wardAreaList(fullList, filtered, partKey) {
 }
 
 export function renderGroupedPoints() {
-  if (!map) return;
+  // MapLibre không có L.map: vẫn cập nhật pie / số lượng panel dưới; bỏ marker Leaflet.
   const sourceList = getWardFilteredList(state.rawDataList);
   const planFull = getPlanScenarioList();
   const planList = getWardFilteredList(planFull);
@@ -2299,6 +2350,7 @@ export function renderGroupedPoints() {
     ht: wardAreaList(state.rawDataList, sourceList, 'sizeHT'),
     qh: wardAreaList(planFull, planList, 'sizeQH')
   });
+  if (!map) return;
   const leftList = isLevelPair() ? infraListFor(sideOf(map), sourceList, planList) : sourceList;
   const rightList = isLevelPair() ? infraListFor(sideOf(planMap), sourceList, planList) : planList;
   leftRenderer.setList(leftList);

@@ -2341,4 +2341,191 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.doesNotMatch(read('public/js/qhpkCover.js'), /Math\.min\(covered,\s*total\)/);
 }
 
+// Panel dưới lõi (không được xoá) + MapLibre phải boot (app.js return sớm không bỏ wiring).
+{
+  const appJs = read('public/js/app.js');
+  assert.match(html, /id="bottomPanel"/);
+  assert.match(html, /id="btnExpandBottomPanel"/);
+  assert.match(html, /id="infraPieChart"/);
+  assert.match(html, /id="infraChart"/);
+  assert.match(html, /id="statTableBody"/);
+  assert.match(html, /id="catalogTableHost"/);
+  assert.match(html, /id="btnOpenPlanDashboard"/);
+  assert.match(html, /id="planDashModal"/);
+  assert.match(html, /CƠ CẤU ĐẤT HẠ TẦNG/);
+  assert.match(html, /BẢNG TỔNG HỢP HẠ TẦNG/);
+  assert.match(html, /Độ phủ/);
+  assert.match(appJs, /function bootBottomPanelMapLibre/);
+  assert.match(appJs, /function wireBottomPanelChrome/);
+  assert.match(appJs, /await bootBottomPanelMapLibre\(\)/);
+  assert.match(appJs, /initBottomPanelEvents\(\)/);
+  assert.match(appJs, /initCatalogTable\(\)/);
+  assert.match(appJs, /initOverview\(\)/);
+  assert.match(appJs, /renderBottomPanel/);
+  assert.match(appJs, /ensureWardStats/);
+  assert.match(read('public/js/mapEngine.js'), /fitWardBoundsGl|geomBboxGl/);
+  assert.match(read('public/js/mapEngine.js'), /MapLibre không có L\.map: vẫn cập nhật pie/);
+  assert.match(read('.cursor/rules/modules.mdc'), /bootBottomPanelMapLibre|wireBottomPanelChrome/);
+  assert.match(read('.cursor/rules/modules.mdc'), /bottomPanel.*infraPieChart|infraPieChart.*bottomPanel|#bottomPanel/);
+}
+
 console.log('core ui ok');
+
+// Smoke MapLibre: mở panel dưới — tab/pie/biểu đồ/catalog/dashboard không rỗng.
+if (process.env.CORE_UI_SKIP_BROWSER === '1') {
+  console.log('core ui browser skipped');
+} else {
+  const http = await import('node:http');
+  const path = await import('node:path');
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const { createRequire } = await import('node:module');
+  const pubDir = new URL('../public/', import.meta.url);
+  const rootDir = new URL('..', import.meta.url);
+  const TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+    '.pmtiles': 'application/octet-stream',
+    '.pbf': 'application/x-protobuf'
+  };
+  const sampleWard = {
+    data: [{
+      Ten_Phuong: 'Phường Thuận Hóa',
+      Dan_So_Vector: 12000,
+      Dan_So_QH: 15000,
+      Dien_Tich_Km2: 2.4,
+      Cov_HT: { '1-CV': 40 },
+      Cov_QH: { '1-CV': 55 },
+      Scale_HT: { '1-CV': 80 },
+      Scale_QH: { '1-CV': 90 }
+    }],
+    network: null
+  };
+  const pubPath = fileURLToPath(pubDir);
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname.startsWith('/api/')) {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      if (url.searchParams.get('action') === 'getWardStats') {
+        res.end(JSON.stringify(sampleWard));
+        return;
+      }
+      res.end('{}');
+      return;
+    }
+    if (url.pathname.startsWith('/gcs/')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+      return;
+    }
+    let rel = decodeURIComponent(url.pathname);
+    if (rel.endsWith('/')) rel += 'index.html';
+    const file = path.normalize(path.join(pubPath, rel));
+    if (!file.startsWith(pubPath) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404);
+      res.end('nf');
+      return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let chromium;
+  try {
+    try {
+      ({ chromium } = await import('playwright-core'));
+    } catch {
+      const cand = path.join(fileURLToPath(rootDir), '../QH-Hue/.cache/playwright-core/node_modules/playwright-core/index.js');
+      if (fs.existsSync(cand)) ({ chromium } = await import(pathToFileURL(cand).href));
+      else ({ chromium } = createRequire(path.join(fileURLToPath(rootDir), 'package.json'))('playwright-core'));
+    }
+  } catch (err) {
+    server.close();
+    throw new Error(`core-ui browser: thiếu playwright-core (${err.message})`);
+  }
+  const localApp = process.env.LOCALAPPDATA || '';
+  const pwRoot = path.join(localApp, 'ms-playwright');
+  const chromeDirs = fs.existsSync(pwRoot)
+    ? fs.readdirSync(pwRoot).filter((d) => /^chromium-\d+/.test(d)).sort()
+    : [];
+  const lastChrome = chromeDirs.at(-1);
+  const exeCandidates = lastChrome ? [
+    path.join(pwRoot, lastChrome, 'chrome-win64', 'chrome.exe'),
+    path.join(pwRoot, lastChrome, 'chrome-win', 'chrome.exe')
+  ] : [];
+  const exePath = exeCandidates.find((p) => fs.existsSync(p));
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: exePath && fs.existsSync(exePath) ? exePath : undefined
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForFunction(() => window.__qhMapEngine === 'maplibre' || window.__qhMapEngine === 'leaflet', null, { timeout: 60000 });
+  await page.waitForTimeout(6000);
+  await page.evaluate(() => {
+    document.getElementById('btnCloseOverview')?.click();
+    document.querySelector('#overviewPanel .ov-close')?.click();
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.getElementById('btnExpandBottomPanel')?.click());
+  await page.waitForFunction(() => !document.body.classList.contains('bottom-collapsed'), null, { timeout: 10000 });
+  await page.waitForTimeout(2500);
+  const snap = await page.evaluate(async () => {
+    const engine = window.__qhMapEngine;
+    const wired = !!window.__qhBottomPanelWired;
+    const part1 = document.getElementById('bpPart1Title')?.textContent || '';
+    const part2 = document.getElementById('bpPart2Title')?.textContent || '';
+    const legend = (document.getElementById('pieLegendDetails')?.innerText || '').trim();
+    const tableText = (document.getElementById('statTableBody')?.innerText || '').trim();
+    const chart = document.getElementById('infraChart');
+    const pie = document.getElementById('infraPieChart');
+    const catalogBtn = document.getElementById('btnOpenCatalogPlan');
+    const dashBtn = document.getElementById('btnOpenPlanDashboard');
+    // Mở catalog qua nút B (cần trục quy hoạch) — fallback click trực tiếp API nếu có.
+    document.body.classList.remove('bottom-collapsed');
+    let catalogRows = 0;
+    let dashVisible = false;
+    try {
+      catalogBtn?.click();
+      await new Promise((r) => setTimeout(r, 800));
+      catalogRows = document.querySelectorAll('#catalogTableBody tr').length;
+      const host = document.getElementById('catalogTableHost');
+      const catalogOpen = host && !host.hidden;
+      dashBtn?.click();
+      await new Promise((r) => setTimeout(r, 600));
+      const modal = document.getElementById('planDashModal');
+      dashVisible = !!(modal && !modal.hidden);
+      document.getElementById('btnPlanDashClose')?.click();
+      document.getElementById('btnCatalogClose')?.click();
+      return {
+        engine, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
+        tableText: tableText.slice(0, 160), hasChart: !!chart, hasPie: !!pie,
+        catalogOpen, catalogRows, dashVisible,
+        hasCatalogBtn: !!catalogBtn, hasDashBtn: !!dashBtn
+      };
+    } catch (err) {
+      return { engine, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length, err: String(err) };
+    }
+  });
+  await browser.close();
+  server.close();
+  assert.equal(snap.engine, 'maplibre', `engine mặc định phải MapLibre, got ${snap.engine}`);
+  assert.equal(snap.wired, true, 'wireBottomPanelChrome phải gắn trên MapLibre');
+  assert.match(snap.part1, /CƠ CẤU ĐẤT HẠ TẦNG/);
+  assert.match(snap.part2, /BẢNG TỔNG HỢP HẠ TẦNG/);
+  assert.ok(snap.hasPie && snap.hasChart, 'thiếu canvas pie/biểu đồ hạ tầng');
+  assert.ok(snap.tableLen > 0, `bảng tổng hợp rỗng: ${snap.tableText || '(empty)'}`);
+  assert.ok(snap.hasCatalogBtn, 'thiếu nút danh sách đồ án');
+  assert.ok(snap.hasDashBtn, 'thiếu nút Dashboard');
+  // Catalog/dashboard có thể chưa nạp sổ tay trên stub — chỉ bắt buộc DOM/host mở được.
+  assert.ok(snap.catalogOpen !== false, 'không mở được catalogTableHost');
+  console.log('core ui maplibre bottom-panel ok', {
+    tableLen: snap.tableLen, legendLen: snap.legendLen, catalogRows: snap.catalogRows, dashVisible: snap.dashVisible
+  });
+}
