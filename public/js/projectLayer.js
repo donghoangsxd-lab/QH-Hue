@@ -490,7 +490,15 @@ function ensureFullLots() {
 
 function zoomTo(p) {
   const b = boundsOf(p);
-  if (!b || !b.isValid() || !map) return;
+  if (!b || !b.isValid()) return;
+  // MapLibre: map Leaflet = null — vẫn neo focusedProject / lotProjects cho brief + đóng ×.
+  if (!map) {
+    if (state.focusedProject !== p.name) state.focusedProject = p.name;
+    if (p.level === 'QHPK' || p.level === 'QHCT') {
+      if (!state.lotProjects.has(p.name)) state.lotProjects.add(p.name);
+    }
+    return;
+  }
   let changed = false;
   if (state.focusedProject !== p.name) { state.focusedProject = p.name; changed = true; }
   if (!kindOn(p.name)) { turnKindOn(p, () => setMaster(true)); changed = true; }

@@ -17,7 +17,7 @@ const {
   featurePickScore,
   lotPickLevel
 } = await import(pickUrl);
-const { areaM2FromProps, planMetricsFromProps, geometryAreaM2 } = await import(areaUrl);
+const { areaM2FromProps, planMetricsFromProps, geometryAreaM2, rawLotIdFromProps } = await import(areaUrl);
 const {
   assembleLotGeometry,
   unionLotGeometry,
@@ -177,5 +177,14 @@ assert.equal(picker.toggle(lots[1]), 2);
   assert.equal(/Mật độ XD/.test(html), false);
   assert.equal(/Hệ số sử dụng/.test(html), false);
 }
+
+
+assert.deepEqual(planMetricsFromProps({ MatDoXD: '40', TangCao: '7', HeSoSDD: '2.8' }), {
+  coverage: 40,
+  floors: 7,
+  far: 2.8
+});
+assert.equal(rawLotIdFromProps({ id: 'qhpk-tt-phia-nam-0f29aa49_YT-108', ma_do_an: 'qhpk-tt-phia-nam-0f29aa49' }), 'YT-108');
+assert.equal(rawLotIdFromProps({ id: 'YT.A-01' }), 'YT.A-01');
 
 console.log('maplibre-lots unit: OK');
