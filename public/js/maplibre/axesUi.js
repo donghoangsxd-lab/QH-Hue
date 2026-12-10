@@ -12,8 +12,8 @@ import { infraListUrl } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
 import { applyQhClassification } from '../qhClass.js';
-import { refreshGeneralPlanPanel } from '../generalPlanUi.js';
-import { LAYER as INFRA_LAYER } from './infra/constants.js';
+import { refreshGeneralPlanPanel, initGeneralPlanEvents } from '../generalPlanUi.js';
+import { LAYER as INFRA_LAYER, HEATMAP_OPACITY } from './infra/constants.js';
 import {
   schemesForLevel,
   mergedSourceLevels,
@@ -24,6 +24,10 @@ import {
 import {
   syncAxisLayers,
   syncBridgesToTraffic,
+  syncCnFromCheckboxes,
+  setAdminUrbanSide,
+  countAdminUrbanFills,
+  countDLayersVisible,
   countAxisFeatures,
   countQhctRanhProjects,
   ensureQhctCatalogRanh,
@@ -206,15 +210,113 @@ function applySectorCn(sector, on) {
   const api = infraApi();
   const key = SECTOR_TO_CN[sector];
   if (!api || !key) return;
-  try {
-    api.setLayerVisible(key, !!on);
-  } catch (err) {
-    console.warn('[maplibre-axes] cn layer', key, err);
+  // Tôn trọng on nếu gọi tường minh; mặc định đồng bộ từ mọi checkbox ngành.
+  const want = on == null ? undefined : !!on;
+  if (want != null) {
+    try { api.setLayerVisible(key, want); } catch (err) {
+      console.warn('[maplibre-axes] cn layer', key, err);
+    }
+  } else {
+    syncCnFromCheckboxes();
+    return;
   }
-  // Cầu theo lớp giao thông (cn_giao_thong), chỉ khi đang trục HTKT.
   if (sector === 'giao-thong' || key === 'cn_giao_thong') {
     try { syncBridgesToTraffic(); } catch { /* */ }
   }
+}
+
+/**
+ * Bay tới điểm — zoom MapLibre = Leaflet − 1; lệch panel trái/phải như Leaflet flyToVisible.
+ * @param {number} lat
+ * @param {number} lng
+ * @param {number} [leafletZoom=17]
+ * @param {{ duration?: number, animate?: boolean }} [opts]
+ */
+export function flyToVisibleGl(lat, lng, leafletZoom = 17, opts = {}) {
+  const map = mapGl();
+  if (!map || !Number.isFinite(+lat) || !Number.isFinite(+lng)) return false;
+  const zoom = Math.max(0, Number(leafletZoom) - 1);
+  const { left, right } = glSidePad();
+  const shift = (left - right) / 2;
+  let center = [+lng, +lat];
+  try {
+    if (shift && typeof map.project === 'function' && typeof map.unproject === 'function') {
+      const p = map.project(center, zoom);
+      const shifted = map.unproject([p.x - shift, p.y], zoom);
+      center = [shifted.lng, shifted.lat];
+    }
+  } catch { /* */ }
+  const ms = opts.animate === false ? 0 : Math.round((opts.duration ?? 0.8) * 1000);
+  try {
+    map.flyTo({ center, zoom, duration: ms, essential: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function setHeatVisibleGl(on) {
+  const api = infraApi();
+  const map = mapGl();
+  const id = INFRA_LAYER.heatmap;
+  // Bảo đảm nguồn điểm đã nạp (loadInfraForGl có thể xong sau boot).
+  if (on && api?.setHtPoints && Array.isArray(state.rawDataList) && state.rawDataList.length) {
+    try { api.setHtPoints(state.rawDataList); } catch { /* */ }
+  }
+  try { api?.setLayerVisible?.('heatmap', !!on); } catch { /* */ }
+  if (map?.getLayer(id)) {
+    try { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+  }
+  const heatBox = document.getElementById('heatBox');
+  const heatLegend = document.getElementById('heatLegend');
+  if (heatBox) heatBox.style.display = on ? '' : 'none';
+  if (heatLegend) heatLegend.hidden = !on;
+  return !!on;
+}
+
+function setHeatOpacityGl(val) {
+  const map = mapGl();
+  const id = INFRA_LAYER.heatmap;
+  const opacity = Math.max(0, Math.min(1, Number(val)));
+  if (!map?.getLayer(id) || !Number.isFinite(opacity)) return;
+  try { map.setPaintProperty(id, 'heatmap-opacity', opacity); } catch { /* */ }
+}
+
+function wireHeatmap() {
+  const chk = document.getElementById('chk_heat');
+  if (chk && !chk.dataset.mlHeat) {
+    chk.dataset.mlHeat = '1';
+    chk.addEventListener('change', () => setHeatVisibleGl(!!chk.checked));
+  }
+  const slider = document.getElementById('heatOpacity');
+  if (slider && !slider.dataset.mlHeat) {
+    slider.dataset.mlHeat = '1';
+    slider.addEventListener('input', () => setHeatOpacityGl(Number(slider.value) / 100));
+  }
+  setHeatVisibleGl(!!chk?.checked);
+  if (slider) setHeatOpacityGl(Number(slider.value) / 100);
+  else setHeatOpacityGl(HEATMAP_OPACITY);
+}
+
+function wireArchClicks() {
+  const map = mapGl();
+  if (!map || map.__archClickBound) return;
+  map.__archClickBound = true;
+  map.on('click', 'axis-arch-circle', (e) => {
+    const id = e.features?.[0]?.properties?.id;
+    if (!id) return;
+    e.originalEvent?.stopPropagation?.();
+    import('../chuyenNganh.js').then((m) => {
+      if (typeof m.revealArch === 'function') m.revealArch(id);
+      else if (typeof m.focusArch === 'function') m.focusArch(id);
+    }).catch(() => {});
+  });
+  map.on('mouseenter', 'axis-arch-circle', () => {
+    try { map.getCanvas().style.cursor = 'pointer'; } catch { /* */ }
+  });
+  map.on('mouseleave', 'axis-arch-circle', () => {
+    try { map.getCanvas().style.cursor = ''; } catch { /* */ }
+  });
 }
 
 function wireHtEyeButtons() {
@@ -352,15 +454,28 @@ function wireCnLayerChecks() {
     if (!isMapLibre()) return;
     const t = e.target;
     if (!t || t.type !== 'checkbox') return;
-    if (t.hasAttribute('data-cn-layer') || t.hasAttribute('data-cn-scheme')) {
-      const sector = browseState()?.sector;
-      if (sector) applySectorCn(sector, t.checked);
+    if (t.hasAttribute('data-cn-layer') || t.hasAttribute('data-cn-scheme')
+      || t.hasAttribute('data-htkt-sector') || t.hasAttribute('data-qhc25-sector')) {
+      // Đồng bộ theo cờ facetStore sau khi chuyenNganh setLayerOn.
+      queueMicrotask(() => syncCnFromCheckboxes());
     }
   });
   document.addEventListener('qh:axis-shown', (e) => {
     if (e.detail?.id === 'hatang') {
-      const sector = browseState()?.sector;
-      if (sector) applySectorCn(sector, true);
+      queueMicrotask(() => syncCnFromCheckboxes());
+    }
+  });
+  // PMTiles CN mount xong (async) — chỉ áp checkbox khi đang trục C; không thì giữ tắt.
+  document.addEventListener('maplibre-infra:cn-ready', () => {
+    if (!isMapLibre()) return;
+    const ax = browseState()?.axis || document.getElementById('layerMain')?.dataset?.active;
+    if (ax === 'hatang') syncCnFromCheckboxes();
+    else {
+      const api = infraApi();
+      for (const key of api?.getCnLayers?.() || []) {
+        try { api.setLayerVisible(key, false); } catch { /* */ }
+      }
+      try { api?.setLayerVisible?.('roads', false); } catch { /* */ }
     }
   });
 }
@@ -652,6 +767,8 @@ export async function bootAxesUi(bootCtx) {
   wireInvestLayers();
   wireInvestPinLegend();
   wireCnLayerChecks();
+  wireHeatmap();
+  wireArchClicks();
 
   initMapLevel();
   initLegendPanel();
@@ -674,9 +791,16 @@ export async function bootAxesUi(bootCtx) {
     console.warn('[maplibre-axes] initQhcRasterLayer', err);
   }
   initChuyenNganh();
-  // Tab Đô thị (A): danh sách gpList — Leaflet nạp qua uiComponents; MapLibre gọi trực tiếp.
-  try { refreshGeneralPlanPanel(); } catch (err) {
-    console.warn('[maplibre-axes] gpList', err);
+  // Tab Đô thị (A): gpList + listener qh:view-column (Leaflet gắn qua initBottomPanelEvents).
+  try {
+    initGeneralPlanEvents(document.getElementById('gpView'), () => {
+      try { refreshGeneralPlanPanel(); } catch { /* */ }
+    });
+  } catch (err) {
+    console.warn('[maplibre-axes] gpEvents', err);
+    try { refreshGeneralPlanPanel(); } catch (e2) {
+      console.warn('[maplibre-axes] gpList', e2);
+    }
   }
   document.addEventListener('qh:axis-shown', (e) => {
     const id = e.detail?.id;
@@ -734,6 +858,11 @@ export async function bootAxesUi(bootCtx) {
     applyHtPointFilter,
     syncLayerCount,
     syncAxisLayers,
+    syncCnFromCheckboxes,
+    syncBridgesToTraffic,
+    setAdminUrbanSide,
+    countAdminUrbanFills,
+    countDLayersVisible,
     countAxisFeatures,
     countQhctRanhProjects,
     ensureQhctCatalogRanh,
@@ -741,10 +870,13 @@ export async function bootAxesUi(bootCtx) {
     paintUrbanSplitPair,
     paintUrbanOnMap,
     fitCityFrameGl,
+    flyToVisibleGl,
     getCityFrameBoundsGl,
     cityFramePaddingGl,
+    setHeatVisible: setHeatVisibleGl,
+    setHeatOpacity: setHeatOpacityGl,
     gaps: AXIS_DATA_GAPS,
-    version: 11
+    version: 12
   };
   return { ok: true };
 }

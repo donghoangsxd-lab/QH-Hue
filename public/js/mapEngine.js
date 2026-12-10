@@ -665,6 +665,15 @@ export function centerOnCity(options = { animate: false }) {
 }
 
 export function flyToVisible(latlng, zoom, options) {
+  // MapLibre: zoom GL = Leaflet − 1; lệch panel qua flyToVisibleGl.
+  if (typeof document !== 'undefined'
+    && (document.documentElement.dataset.engine === 'maplibre' || window.__qhMapEngine === 'maplibre')) {
+    const lat = Array.isArray(latlng) ? +latlng[0] : +latlng?.lat;
+    const lng = Array.isArray(latlng) ? +latlng[1] : +latlng?.lng;
+    try {
+      if (window.__maplibreAxes?.flyToVisibleGl?.(lat, lng, zoom, options)) return;
+    } catch { /* */ }
+  }
   if (!map) return;
   const shift = (getLeftObstruction() - getRightObstruction()) / 2;
   if (!shift) {
@@ -681,7 +690,20 @@ export function clearWardHighlight() {
 }
 
 export function highlightWardBoundary(wardName, { fitView = true } = {}) {
-  if (!layers.highlightWard || !map) return;
+  // MapLibre: chưa có highlight polygon; vẫn phóng tới tâm phường/toàn TP.
+  if (!map) {
+    if (!fitView) return;
+    if (!wardName || wardName === CITY_NAME) {
+      centerOnCity({});
+      return;
+    }
+    const wardInfo = state.wardLabelsList?.find((w) => w.name === wardName);
+    if (wardInfo?.lat != null && wardInfo?.lng != null) {
+      flyToVisible([wardInfo.lat, wardInfo.lng], 14);
+    }
+    return;
+  }
+  if (!layers.highlightWard) return;
   layers.highlightWard.clearLayers();
   highlightPlanWard(wardName);
 
@@ -761,7 +783,17 @@ function updateWardLabelFontSize() {
 }
 
 export function toggleLayer(layerKey, isChecked) {
-  if (!map) return;
+  if (!map) {
+    if (layerKey === 'heatmap'
+      && (window.__qhMapEngine === 'maplibre' || document.documentElement.dataset.engine === 'maplibre')) {
+      try { window.__maplibreAxes?.setHeatVisible?.(!!isChecked); } catch { /* */ }
+      const heatBox = document.getElementById('heatBox');
+      const heatLegend = document.getElementById('heatLegend');
+      if (heatBox) heatBox.style.display = isChecked ? '' : 'none';
+      if (heatLegend) heatLegend.hidden = !isChecked;
+    }
+    return;
+  }
   if (layerKey === 'heatmap' && reviewScope) reviewScope.onHeat?.(!!isChecked);
   if (isChecked) {
     if (layerKey === 'heatmap') {
@@ -3963,6 +3995,10 @@ function setLeftHeatUrl(url) {
 }
 
 export function setHeatOpacity(val) {
+  if (typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre' || document.documentElement?.dataset?.engine === 'maplibre')) {
+    try { window.__maplibreAxes?.setHeatOpacity?.(val); } catch { /* */ }
+  }
   if (tileHeatmapLayer) tileHeatmapLayer.setOpacity(val);
   setPlanHeatOpacity(val);
   reviewScope?.onHeatOpacity?.(val);
@@ -4818,12 +4854,16 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
 // Bay tới công trình (từ bảng chi tiết phường) rồi mở popup của nó
 export function zoomToPoint(lat, lng, name) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-  // MapLibre: fly bằng GL map (không có Leaflet map).
-  const ml = typeof window !== 'undefined' && window.__maplibreProto?.map;
-  if (!map && ml) {
-    try {
-      ml.flyTo({ center: [lng, lat], zoom: Math.max(ml.getZoom(), 16), duration: 600 });
-    } catch { /* */ }
+  // MapLibre: fly + mở popup điểm HT nếu có trong state.
+  const mlOn = typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre' || document.documentElement?.dataset?.engine === 'maplibre');
+  if (!map && mlOn) {
+    const near = (it) => Math.abs(Number(it.lat) - lat) < 1e-5 && Math.abs(Number(it.lng) - lng) < 1e-5;
+    const item = (state.rawDataList || []).find(near) || getPlanScenarioList().find(near);
+    flyToVisible([lat, lng], 17, { animate: true, duration: 0.8 });
+    if (item) {
+      try { onPointClick(item); } catch { /* */ }
+    }
     return;
   }
   if (!map) return;

@@ -576,7 +576,9 @@ export function initHtPieCluster(map) {
     if (!wantPie) {
       if (mode === 'pie') clearPies();
       mode = 'icon';
-      setHtIconVisible(map, active.size > 0);
+      // Ngoài trục D: bắt buộc ẩn icon/pie (không để marker trường học lẫn sang A/C/E).
+      const showIcons = axisIsXaHoi() && active.size > 0;
+      setHtIconVisible(map, showIcons);
       setPieVisible(map, false);
       setCityOutline(map, false);
       return;
@@ -604,7 +606,7 @@ export function initHtPieCluster(map) {
     if (!features.length) {
       clearPies();
       mode = 'icon';
-      setHtIconVisible(map, active.size > 0);
+      setHtIconVisible(map, axisIsXaHoi() && active.size > 0);
       return;
     }
     mode = 'pie';
