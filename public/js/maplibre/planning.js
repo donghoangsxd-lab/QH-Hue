@@ -456,54 +456,75 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     });
   }
 
+  /** Mẫu thời gian runSync (idle) — soak / __maplibrePlanSync. */
+  const syncMsLog = [];
+
   const runSync = () => {
     if (destroyed || !syncEnabled) return;
-    // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
-    for (const plan of ordered) {
-      if (plan.kind === 'boundary') continue;
-      setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
-    }
-    const activePlans = ordered.filter((p) => isPlanOn(p.slug));
-    const { stats, patternKeys } = syncFeatureSymbology(map, {
-      plans: activePlans,
-      images: imageSet,
-      counted
-    });
-    if (stats.total > 0) {
-      lastReport = symbologyStatsReport(stats);
-      if (!isClone) window.__maplibreSymbology = lastReport;
-    }
-    // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
-    // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
-    if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    try {
+      // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
       for (const plan of ordered) {
         if (plan.kind === 'boundary') continue;
-        if (!isPlanOn(plan.slug)) continue;
-        const sid = sourceId(plan.slug);
-        if (!map.getSource(sid)) continue;
-        ensurePatternLayers(
-          plan.slug,
-          sid,
-          patternKeys,
-          sortKeyExpr(plan.scaleBase || 0),
-          layerIds(plan.slug).line,
-          plan.sourceLayer || QHPK_TILE_LAYER,
-          plan.minzoom,
-          plan.maxzoom
-        );
+        setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
       }
-    }
-    for (const plan of ordered) {
-      if (!isPlanOn(plan.slug)) continue;
-      if (!map.getSource(sourceId(plan.slug))) continue;
-      try { syncPlanOutlines(plan); } catch { /* */ }
-    }
-    // Viewport stats chỉ khi parity/probe yêu cầu — tránh queryRenderedFeatures mỗi idle
-    if (!isClone && window.__maplibreNeedViewportStats) {
-      try {
-        const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
-        window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
-      } catch { /* */ }
+      const activePlans = ordered.filter((p) => isPlanOn(p.slug));
+      const { stats, patternKeys } = syncFeatureSymbology(map, {
+        plans: activePlans,
+        images: imageSet,
+        counted
+      });
+      if (stats.total > 0) {
+        lastReport = symbologyStatsReport(stats);
+        if (!isClone) window.__maplibreSymbology = lastReport;
+      }
+      // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
+      // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
+      if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
+        for (const plan of ordered) {
+          if (plan.kind === 'boundary') continue;
+          if (!isPlanOn(plan.slug)) continue;
+          const sid = sourceId(plan.slug);
+          if (!map.getSource(sid)) continue;
+          ensurePatternLayers(
+            plan.slug,
+            sid,
+            patternKeys,
+            sortKeyExpr(plan.scaleBase || 0),
+            layerIds(plan.slug).line,
+            plan.sourceLayer || QHPK_TILE_LAYER,
+            plan.minzoom,
+            plan.maxzoom
+          );
+        }
+      }
+      for (const plan of ordered) {
+        if (!isPlanOn(plan.slug)) continue;
+        if (!map.getSource(sourceId(plan.slug))) continue;
+        try { syncPlanOutlines(plan); } catch { /* */ }
+      }
+      // Viewport stats chỉ khi parity/probe yêu cầu — tránh queryRenderedFeatures mỗi idle
+      if (!isClone && window.__maplibreNeedViewportStats) {
+        try {
+          const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
+          window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
+        } catch { /* */ }
+      }
+    } finally {
+      const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const ms = Math.round((t1 - t0) * 100) / 100;
+      syncMsLog.push(ms);
+      if (syncMsLog.length > 180) syncMsLog.shift();
+      if (!isClone) {
+        const sum = syncMsLog.reduce((a, b) => a + b, 0);
+        window.__maplibrePlanSync = {
+          lastMs: ms,
+          n: syncMsLog.length,
+          maxMs: Math.max(...syncMsLog),
+          avgMs: Math.round((sum / syncMsLog.length) * 100) / 100,
+          samples: syncMsLog.slice()
+        };
+      }
     }
   };
 
