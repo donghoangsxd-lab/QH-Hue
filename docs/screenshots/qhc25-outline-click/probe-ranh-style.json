@@ -1,18 +1,26 @@
 {
-  "has": true,
-  "layers": [
-    "overlay-ranh-fill",
-    "overlay-ranh-line",
-    "plan-ranh_do_an-ranh-fill",
-    "plan-ranh_do_an-ranh"
-  ],
+  "ok": true,
   "vis": "visible",
   "color": "#ef4444",
-  "dash": [
-    2.6666666666666665,
-    1.3333333333333333,
-    0.3333333333333333,
-    1.3333333333333333
+  "width": [
+    "interpolate",
+    [
+      "linear"
+    ],
+    [
+      "zoom"
+    ],
+    10,
+    2.8,
+    14,
+    4,
+    16,
+    4.5
   ],
-  "n": 42
+  "dash": [
+    2,
+    1,
+    0.25,
+    1
+  ]
 }

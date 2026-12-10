@@ -1,3 +1,30 @@
 {
-  "ok": false
+  "ok": true,
+  "zoom": 10.29582858605058,
+  "tiles": true,
+  "layers": [
+    {
+      "id": "axis-qhc25-vision-fill",
+      "vis": "visible",
+      "dash": null
+    },
+    {
+      "id": "axis-qhc25-vision-water",
+      "vis": "visible",
+      "dash": null
+    },
+    {
+      "id": "axis-qhc25-vision-green",
+      "vis": "visible",
+      "dash": null
+    },
+    {
+      "id": "axis-qhc25-vision-line",
+      "vis": "visible",
+      "dash": [
+        1,
+        0
+      ]
+    }
+  ]
 }

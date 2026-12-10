@@ -1,47 +1,10 @@
-[
-  {
-    "x": 648,
-    "y": 405,
-    "feats": [
-      {
-        "layer": "axis-qhc25-vision-fill",
-        "source": "axis-qhc25-vision",
-        "L": "v",
-        "k": 12,
-        "_line": "#e2e8f0",
-        "_lineW": 1.5,
-        "_lineSolid": 1
-      }
-    ]
-  },
-  {
-    "x": 792.0000000000001,
-    "y": 450,
-    "feats": [
-      {
-        "layer": "axis-qhc25-vision-fill",
-        "source": "axis-qhc25-vision",
-        "L": "v",
-        "k": 13,
-        "_line": "#e2e8f0",
-        "_lineW": 1.5,
-        "_lineSolid": 1
-      }
-    ]
-  },
-  {
-    "x": 576,
-    "y": 495.00000000000006,
-    "feats": [
-      {
-        "layer": "axis-qhc25-vision-fill",
-        "source": "axis-qhc25-vision",
-        "L": "v",
-        "k": 4,
-        "_line": "#e2e8f0",
-        "_lineW": 1.5,
-        "_lineSolid": 1
-      }
-    ]
+{
+  "dashHit": {
+    "x": 688,
+    "y": 380,
+    "color": "#38bdf8",
+    "w": 3.5,
+    "solid": 1,
+    "layer": "axis-qhc25-vision-line"
   }
-]
+}

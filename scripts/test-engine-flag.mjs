@@ -88,7 +88,8 @@ assert.match(axisSrc, /buildQhc10RanhFeatures/);
 {
   const planSrc = read('public/js/maplibre/planning.js');
   assert.match(planSrc, /line-color', '#ef4444'/, 'ranh đồ án QHPK/QHC MapLibre đỏ OUTLINE_QHPK');
-  assert.match(planSrc, /8 \/ 3, 4 \/ 3, 1 \/ 3, 4 \/ 3/, 'ranh QHPK dash «8 4 1 4» / weight 3');
+  assert.match(planSrc, /8 \/ 4, 4 \/ 4, 1 \/ 4, 4 \/ 4/, 'ranh QHPK dash «8 4 1 4» / width ~4 (WebGL)');
+  assert.match(planSrc, /14, 4,\s*\n\s*16, 4\.5/, 'ranh QHPK line-width dày hơn Leaflet weight 3');
   assert.doesNotMatch(
     planSrc.slice(planSrc.indexOf('export function applyRanhCapStyle'), planSrc.indexOf('export function applyRanhCapStyle') + 1200),
     /line-color', '#f59e0b'/,

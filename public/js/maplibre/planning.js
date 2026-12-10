@@ -220,8 +220,8 @@ export function applyRanhCapStyle(map, cap) {
     }
     return;
   }
-  // QHPK / QHC (có tile): projectLayer OUTLINE_QHPK — đỏ #ef4444, weight 3,
-  // dashArray «8 4 1 4», fillOpacity 0 (không tô vùng). Trước đây MapLibre vẽ cam liền.
+  // QHPK / QHC (có tile): projectLayer OUTLINE_QHPK — đỏ #ef4444, dash «8 4 1 4».
+  // WebGL thường nhìn mảnh hơn Leaflet weight 3 → line-width ~4px; dash = Leaflet px / width.
   if (map.getLayer(fillId)) {
     try {
       map.setPaintProperty(fillId, 'fill-color', '#ef4444');
@@ -234,12 +234,11 @@ export function applyRanhCapStyle(map, cap) {
       map.setPaintProperty(lineId, 'line-opacity', 0.95);
       map.setPaintProperty(lineId, 'line-width', [
         'interpolate', ['linear'], ['zoom'],
-        10, 2.2,
-        14, 3,
-        16, 3.2
+        10, 2.8,
+        14, 4,
+        16, 4.5
       ]);
-      // Leaflet px / weight 3 → đơn vị line-width
-      map.setPaintProperty(lineId, 'line-dasharray', [8 / 3, 4 / 3, 1 / 3, 4 / 3]);
+      map.setPaintProperty(lineId, 'line-dasharray', [8 / 4, 4 / 4, 1 / 4, 4 / 4]);
     } catch { /* */ }
   }
 }
@@ -449,12 +448,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           'line-color': '#ef4444',
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            10, 2.2,
-            14, 3,
-            16, 3.2
+            10, 2.8,
+            14, 4,
+            16, 4.5
           ],
           'line-opacity': 0.95,
-          'line-dasharray': [8 / 3, 4 / 3, 1 / 3, 4 / 3]
+          'line-dasharray': [8 / 4, 4 / 4, 1 / 4, 4 / 4]
         }
       }, before);
       trackId(fillId);

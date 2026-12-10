@@ -1,0 +1,28 @@
+{
+  "n": 0,
+  "sample": null,
+  "zoom": 16.076702303532677,
+  "vis": "visible",
+  "color": "#ef4444",
+  "width": [
+    "interpolate",
+    [
+      "linear"
+    ],
+    [
+      "zoom"
+    ],
+    10,
+    2.8,
+    14,
+    4,
+    16,
+    4.5
+  ],
+  "dash": [
+    2,
+    1,
+    0.25,
+    1
+  ]
+}

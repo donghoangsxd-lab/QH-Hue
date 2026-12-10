@@ -184,9 +184,10 @@ const QHCT_PALETTE = [
  */
 const QHC10_OUTLINE = {
   color: '#ef4444',
-  weight: 3,
+  // Khớp planning.js ranh QHPK: ~4px (Leaflet weight 3 nhìn dày hơn trên WebGL).
+  weight: 4,
   opacity: 0.95,
-  dash: [8 / 3, 4 / 3, 1 / 3, 4 / 3],
+  dash: [8 / 4, 4 / 4, 1 / 4, 4 / 4],
   fillOpacity: 0
 };
 
@@ -1260,7 +1261,9 @@ function enrichVisionFeatures(fc) {
         _d1: dashGl?.[1] ?? 0,
         _d2: dashGl?.[2] ?? 0,
         _d3: dashGl?.[3] ?? 0,
-        _dashN: dashGl ? dashGl.length : 0
+        _dashN: dashGl ? dashGl.length : 0,
+        // Mảng dash cho line-dasharray data-driven (MapLibre get array).
+        _dash: dashGl || [1, 0]
       }
     });
   }
@@ -1385,7 +1388,7 @@ export async function ensureQhc25Vision(on) {
       'line-color': ['coalesce', ['get', '_line'], '#e2e8f0'],
       'line-width': lineWidthExpr,
       'line-opacity': 0.95,
-      // Mẫu đứt phổ biến «8 5» / weight ~2 (Leaflet). Chi tiết theo từng loại đã quy về _lineSolid.
+      // «8 5» / weight 2 (phát triển đô thị) — mẫu đứt phổ biến; tách lớp khỏi nét liền.
       'line-dasharray': [4, 2.5]
     }
   });
