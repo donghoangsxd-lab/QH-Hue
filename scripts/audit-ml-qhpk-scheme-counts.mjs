@@ -192,6 +192,13 @@ for (const r of rows) {
       map.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 16, duration: 0 });
       setTimeout(resolve, 5000);
     });
+    if (map.getZoom() < 14.2) {
+      map.jumpTo({ center: map.getCenter(), zoom: 14.5 });
+      await new Promise((resolve) => {
+        map.once('idle', resolve);
+        setTimeout(resolve, 4000);
+      });
+    }
     await new Promise((x) => setTimeout(x, 800));
     const layers = (map.getStyle()?.layers || []).map((l) => l.id)
       .filter((id) => /plan-qh(ct_500|pk_2000)-(solid|white|pat-)/.test(id));
