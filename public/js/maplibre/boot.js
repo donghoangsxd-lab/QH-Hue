@@ -187,10 +187,14 @@ export async function tryBootMapLibre() {
     map.getCanvas()?.addEventListener('webglcontextlost', onContextLost, { once: true });
   } catch { /* canvas chưa sẵn */ }
 
+  // CI/headless không GPU: 'load' có thể không bao giờ tới — trần 12s rồi fallback Leaflet.
+  // Panel dưới đã wire ở app.js trước tryBootMapLibre; chỉ map/fitBounds cần sự kiện này.
+  const MAP_LOAD_MS = 12000;
   try {
     await new Promise((resolve, reject) => {
-      map.once('load', resolve);
-      map.once('error', (e) => reject(e?.error || e));
+      const timer = setTimeout(() => reject(new Error('map-load-timeout')), MAP_LOAD_MS);
+      map.once('load', () => { clearTimeout(timer); resolve(); });
+      map.once('error', (e) => { clearTimeout(timer); reject(e?.error || e); });
     });
   } catch (err) {
     try { map.remove(); } catch { /* */ }
