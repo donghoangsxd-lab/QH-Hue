@@ -280,6 +280,30 @@ function wireSketchPalette(api) {
       return;
     }
 
+    const opacityBtn = e.target.closest('[data-opacity]');
+    if (opacityBtn || e.target.closest('#btnSketchOpacity')) {
+      let opacity = opacityBtn ? Number(opacityBtn.dataset.opacity) : null;
+      if (opacity == null || Number.isNaN(opacity)) {
+        const cur = Number(t.getPaintStyle?.()?.opacity);
+        const cycle = [1, 0.7, 0.4];
+        const i = cycle.findIndex((v) => Math.abs(v - (Number.isFinite(cur) ? cur : 1)) < 0.05);
+        opacity = cycle[(i + 1) % cycle.length];
+      }
+      t.setPaintStyle?.({ opacity });
+      const pct = `${Math.round(opacity * 100)}%`;
+      const main = $('btnSketchOpacity');
+      if (main) {
+        main.textContent = pct;
+        main.title = `Độ mờ tô/nét: ${pct}`;
+        main.setAttribute('aria-label', `Độ mờ tô và nét: ${pct}`);
+      }
+      document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
+        const on = Math.abs(Number(b.dataset.opacity) - opacity) < 0.05;
+        b.setAttribute('aria-pressed', String(on));
+      });
+      return;
+    }
+
     if (e.target.closest('#btnSketchUndo')) {
       if (!t.undo?.()) showToast('Không còn bước để hoàn tác', 'info');
       return;

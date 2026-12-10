@@ -30,7 +30,7 @@ export const MEASURE_HIT_PX = 12;
 export const VERTEX_HIT_PX = 16;
 export const SELECT_HIT_PX = 18;
 
-export const DEFAULT_SKETCH_COLOR = '#22d3ee';
+export const DEFAULT_SKETCH_COLOR = '#f43f5e';
 export const MEASURE_COLOR = '#38bdf8';
 export const HOUSE_COLOR = '#fbbf24';
 export const HANDLE_COLOR = '#f8fafc';

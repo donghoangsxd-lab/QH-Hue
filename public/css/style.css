@@ -1750,6 +1750,15 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   border-radius: var(--r-sm);
 }
 .sketch-btn.sketch-telex, .sketch-btn.sketch-export { width: auto; height: 28px; padding: 0 8px; font-size: var(--fs-sm); font-weight: 600; border-color: var(--border-color); }
+#sketchOpacityRow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--border-color);
+}
+#sketchOpacityRow .sketch-sub-label {
+  font-size: var(--fs-sm); color: var(--text-muted); margin-right: 2px;
+}
+#sketchOpacityRow .sketch-btn { min-width: 36px; height: 26px; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600; }
+#sketchOpacityRow .sketch-btn[aria-pressed="true"] { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 .sketch-lock {
   display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
   color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;
