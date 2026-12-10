@@ -196,6 +196,10 @@ export function resolveLotArea(map, feat, opts = {}) {
  */
 export function enrichLotFeature(map, feat, opts = {}) {
   if (!feat) return null;
+  const src = String(feat.source || '');
+  if (src === 'axis-qhc25-vision' || (src.startsWith('axis-') && !src.startsWith('plan-'))) {
+    return feat;
+  }
   const { areaM2, geometry } = resolveLotArea(map, feat, opts);
   const props = { ...(feat.properties || {}) };
   if (!(areaM2FromProps(props) > 0) && areaM2 > 0) {

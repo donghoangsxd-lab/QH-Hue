@@ -18,6 +18,7 @@ import { attachLotTools, searchRenderedLots } from './tools.js';
 import { enrichLotFeature } from './fullLot.js';
 import { areaM2FromProps } from './area.js';
 import { featureStableId } from './pick.js';
+import { ensureWardsLoaded } from '../htPieCluster.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -265,6 +266,11 @@ export function initLotInteraction(map, opts = {}) {
 
   function enrich(feat) {
     if (!feat) return null;
+    // GeoJSON vision QHC25 / nguồn không-tile: không ghép mảnh PMTiles (tránh nhầm id).
+    const src = String(feat.source || '');
+    if (src === 'axis-qhc25-vision' || src.startsWith('axis-qhc25') || !src.startsWith('plan-')) {
+      return feat;
+    }
     return enrichLotFeature(map, feat, { sourceLayer }) || feat;
   }
 
@@ -286,6 +292,27 @@ export function initLotInteraction(map, opts = {}) {
     toolsCleanup = () => {};
     // Prototype bindLotClick có thể đã phá shell cùng #maplibreLotPopup.
     repairLotPanelShell(host, { onClose: onPanelClose });
+    const lots = store.selectedLots();
+    if (!lots.length || mode === 'empty') {
+      hideLotPanel(host);
+      setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
+      return;
+    }
+
+    // QHC 1/25.000 cần wardNameAt — nạp ranh phường nếu boot MapLibre bỏ loadBoundaryLayer.
+    if (store.pickLevel === 'qhc25') {
+      ensureWardsLoaded().then((ok) => {
+        if (!ok || destroyed) return;
+        if (store.pickLevel !== 'qhc25' || !store.selectedLots().length) return;
+        paintPopup(mode === 'multi' || store.selectedLots().length >= 2 ? 'multi' : 'single');
+      });
+    }
+    paintPopup(mode);
+  }
+
+  function paintPopup(mode) {
+    toolsCleanup();
+    toolsCleanup = () => {};
     const lots = store.selectedLots();
     if (!lots.length || mode === 'empty') {
       hideLotPanel(host);

@@ -163,4 +163,19 @@ assert.equal(picker.sticky(lots[2]), true);
 assert.equal(picker.toggle(lots[2]), 3);
 assert.equal(picker.toggle(lots[1]), 2);
 
+/** QHC 1/25.000: thẻ chỉ Diện tích + Phường/xã (parity Leaflet qhcVisionCardHtml). */
+{
+  const lotPopupUrl = pathToFileURL(join(root, 'public/js/lotPopup.js')).href;
+  const { metricCellsHtml } = await import(lotPopupUrl);
+  const html = metricCellsHtml([
+    { tone: 'area', icon: 'ruler', label: 'Diện tích', value: '12,3 ha' },
+    { tone: 'floors', icon: 'map', label: 'Phường, xã', value: 'Phường Phú Xuân' }
+  ]);
+  assert.match(html, /Diện tích/);
+  assert.match(html, /Phường, xã/);
+  assert.match(html, /Phường Phú Xuân/);
+  assert.equal(/Mật độ XD/.test(html), false);
+  assert.equal(/Hệ số sử dụng/.test(html), false);
+}
+
 console.log('maplibre-lots unit: OK');

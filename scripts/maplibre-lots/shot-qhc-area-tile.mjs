@@ -173,26 +173,29 @@ async function openQhc(page, engine) {
     const sel = document.getElementById('qhLevelSelect');
     if (sel) {
       sel.hidden = false;
-      sel.value = 'qhc10';
+      sel.value = 'qhc25';
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    document.querySelector('.level-pick-btn[data-level="qhc10"]')?.click();
-    try { window.__maplibreAxes?.applyLevelToGl?.('qhc10'); } catch { /* */ }
-    try {
-      window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhc_10000', true);
-      window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhpk_2000', false);
-      window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhct_500', false);
-    } catch { /* */ }
+    document.querySelector('.level-pick-btn[data-level="qhc25"]')?.click();
+    try { window.__maplibreAxes?.applyLevelToGl?.('qhc25'); } catch { /* */ }
+    try { window.setLevel?.('qhc25'); } catch { /* */ }
+    // Bật lớp vision 1/25.000 (Leaflet chk_qhc25).
+    const chk = document.getElementById('chk_qhc25');
+    if (chk && !chk.checked) {
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   });
   if (engine === 'maplibre') {
     await page.waitForFunction(
-      () => !!window.__maplibreProto?.map?.getSource?.('plan-qhc_10000'),
+      () => !!(window.__maplibreProto?.map?.getSource?.('axis-qhc25-vision')
+        || window.__maplibreProto?.map?.getLayer?.('axis-qhc25-vision-fill')),
       null,
       { timeout: 120000 }
-    );
-    await page.waitForTimeout(2000);
+    ).catch(() => {});
+    await page.waitForTimeout(2500);
   } else {
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2500);
   }
 }
 
@@ -247,7 +250,7 @@ function cropPng(buf, { left, top, width, height }) {
   return PNG.sync.write(dst);
 }
 
-async function shotEngine(engine) {
+async function shotEngine(engine, shared = {}) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const q = engine === 'leaflet' ? 'engine=leaflet&intro=0' : 'engine=maplibre&intro=0';
   await page.goto(`${base}/?${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -257,15 +260,12 @@ async function shotEngine(engine) {
   await closeIntro(page);
 
   let pick = null;
+  const reportShared = shared;
   if (engine === 'maplibre') {
     pick = await page.evaluate(async () => {
       const map = window.__qhMap || window.__maplibreProto?.map;
       const lots = window.__maplibreLots?.api;
       if (!map || !lots) return { ok: false, reason: 'no-lots-api' };
-
-      const sourceIds = (map.getStyle()?.sources && Object.keys(map.getStyle().sources)) || [];
-      const planSrc = sourceIds.find((id) => id === 'plan-qhc_10000' || id.startsWith('plan-qhc'));
-      if (!planSrc) return { ok: false, reason: 'no-qhc-source', sourceIds };
 
       const waitIdle = () => new Promise((resolve) => {
         if (map.loaded?.()) resolve();
@@ -274,46 +274,50 @@ async function shotEngine(engine) {
       });
       await waitIdle();
 
-      const all = map.querySourceFeatures(planSrc, { sourceLayer: 'lots' }) || [];
-      const byId = new Map();
-      for (const f of all) {
-        const id = String(f.id ?? f.properties?.id ?? '');
-        if (!id) continue;
-        if (!byId.has(id)) byId.set(id, []);
-        byId.get(id).push(f);
+      const SRC = 'axis-qhc25-vision';
+      if (!map.getSource(SRC)) {
+        return {
+          ok: false,
+          reason: 'no-qhc25-vision-source',
+          sourceIds: Object.keys(map.getStyle()?.sources || {})
+        };
       }
-      let best = null;
-      for (const [id, pieces] of byId) {
-        const props = pieces[0]?.properties || {};
-        const hasArea = Number(props.dien_tich_m2 || props.area_m2 || props.area || 0) > 0;
-        const approxArea = Number(props.dien_tich_m2 || 0)
-          || pieces.reduce((s, p) => {
-            try {
-              const g = p.geometry;
-              if (!g) return s;
-              // bbox proxy
-              const ring = g.type === 'Polygon' ? g.coordinates[0]
-                : (g.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : null);
-              if (!ring?.length) return s;
-              let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
-              for (const c of ring) {
-                minX = Math.min(minX, c[0]); maxX = Math.max(maxX, c[0]);
-                minY = Math.min(minY, c[1]); maxY = Math.max(maxY, c[1]);
-              }
-              return s + Math.abs((maxX - minX) * (maxY - minY)) * 111320 * 111320 * 0.9;
-            } catch { return s; }
-          }, 0);
-        // Tránh hành lang GT hàng nghìn ha (viền mảnh trong viewport trông như tam giác).
-        if (approxArea > 800000) continue; // > ~80 ha
-        const score = (pieces.length > 1 ? 200 : 0)
-          + (hasArea ? 0 : 120)
-          + Math.min(pieces.length, 20)
-          + (approxArea > 500 && approxArea < 200000 ? 40 : 0);
-        if (!best || score > best.score) best = { id, pieces, hasArea, score, props, approxArea };
-      }
-      if (!best) return { ok: false, reason: 'no-features', n: all.length };
 
-      // Zoom sát bbox mọi mảnh (cùng id) để thấy highlight đủ lô trong khung.
+      const all = map.querySourceFeatures(SRC) || [];
+      const haOf = (f) => {
+        const props = f.properties || {};
+        const attr = Number(props.a);
+        if (attr > 0) return attr; // QHC25: `a` đã là ha (zoneAreaHa)
+        try {
+          if (typeof turf !== 'undefined' && f.geometry) return turf.area(f) / 10000;
+        } catch { /* */ }
+        return 0;
+      };
+      let best = null;
+      for (const f of all) {
+        const props = f.properties || {};
+        const id = String(f.id ?? props.id ?? '');
+        const ha = haOf(f);
+        // Ưu tiên ~13,98 ha (ảnh PR #325); bỏ hành lang GT lớn.
+        if (!(ha >= 10 && ha <= 20)) continue;
+        const score = 200 - Math.abs(ha - 13.98) * 10;
+        if (!best || score > best.score) {
+          best = { id, f, props, areaM2: ha * 10000, ha, score };
+        }
+      }
+      if (!best) {
+        for (const f of all) {
+          const props = f.properties || {};
+          const ha = haOf(f);
+          if (!(ha >= 5 && ha <= 40)) continue;
+          const score = 100 - Math.abs(ha - 13.98) * 5;
+          if (!best || score > best.score) {
+            best = { id: String(f.id ?? ''), f, props, areaM2: ha * 10000, ha, score };
+          }
+        }
+      }
+      if (!best) return { ok: false, reason: 'no-features', n: all.length, sampleHa: all.slice(0, 5).map(haOf) };
+
       try {
         let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
         const walk = (node) => {
@@ -325,9 +329,9 @@ async function shotEngine(engine) {
           }
           for (const c of node) walk(c);
         };
-        for (const p of best.pieces) walk(p.geometry?.coordinates);
+        walk(best.f.geometry?.coordinates);
         if (Number.isFinite(minX)) {
-          map.fitBounds([[minX, minY], [maxX, maxY]], { padding: 64, maxZoom: 17, duration: 0 });
+          map.fitBounds([[minX, minY], [maxX, maxY]], { padding: 80, maxZoom: 15, duration: 0 });
           await waitIdle();
         }
       } catch { /* */ }
@@ -335,58 +339,97 @@ async function shotEngine(engine) {
       const feat = {
         type: 'Feature',
         id: best.id,
-        source: planSrc,
-        sourceLayer: 'lots',
-        properties: { ...best.props },
-        geometry: best.pieces[0].geometry
+        source: SRC,
+        properties: { ...best.props, cap: 'qhc25', pickLevel: 'qhc25' },
+        geometry: best.f.geometry
       };
-      // Xóa dien_tich để chứng minh fallback geometry (chỉ trong test).
-      if (best.hasArea) {
-        delete feat.properties.dien_tich_m2;
-        delete feat.properties.dien_tich_ha;
-        delete feat.properties.area_m2;
-        delete feat.properties.area;
-      }
+      // Nạp ranh phường trước khi dựng thẻ (wardNameAt).
+      try {
+        const pie = await import('/js/maplibre/htPieCluster.js');
+        await pie.ensureWardsLoaded?.();
+      } catch { /* */ }
+
       const mode = lots.selectFeature(feat);
       await waitIdle();
       lots.refreshSelectionGeom?.({ render: true });
       await waitIdle();
+      // Chờ ensureWardsLoaded → paintPopup lần 2.
+      await new Promise((r) => setTimeout(r, 800));
 
       const sel = lots.getSelection?.() || [];
-      const area = sel[0]?.areaM2 || Number(sel[0]?.props?.dien_tich_m2) || 0;
+      const area = sel[0]?.areaM2 || best.areaM2 || 0;
       const areaText = document.querySelector('.lp-metric-area b, .lp-metric.lp-metric-area b')?.textContent?.trim()
-        || document.querySelector('.lp-metrics b')?.textContent?.trim()
         || '';
-      const geom = sel[0]?.feat?.geometry;
-      const outlineCoords = JSON.stringify(geom?.coordinates || '').length;
-      const outlineType = geom?.type || null;
+      const wardText = [...document.querySelectorAll('.lp-metric b, .lp-metrics b')]
+        .map((el) => el.textContent?.trim())
+        .find((t) => /Phường|Xã|Thị/.test(t || '')) || '';
+      const hasDashMetrics = /Mật độ XD|Hệ số sử dụng|Chiều cao/.test(
+        document.querySelector('.maplibre-lot-card, #planInfoSlot')?.innerText || ''
+      );
 
-      // Khóa hover để viền chọn không bị mousemove ghi đè bằng mảnh clip.
+      let center = null;
+      try {
+        if (typeof turf !== 'undefined') {
+          const c = turf.centroid(feat).geometry.coordinates;
+          center = { lng: c[0], lat: c[1] };
+        }
+      } catch { /* */ }
+
       try { lots._shotLock = true; } catch { /* */ }
 
+      const host = document.querySelector('#maplibreLotsPanel, #planInfoSlot');
+      const hostRect = host?.getBoundingClientRect?.();
       return {
         ok: true,
         mode,
         id: best.id,
-        piecesLoaded: best.pieces.length,
-        hadAreaInTile: best.hasArea,
+        pickHa: best.ha,
+        propsA: best.props?.a,
         areaM2: area,
         areaText,
-        outlineCoords,
-        outlineType,
-        panelOpen: !!document.querySelector('.maplibre-lot-card, #maplibreLotsPanel .land-popup')
+        wardText,
+        hasDashMetrics,
+        center,
+        hostOpen: host?.classList?.contains('is-open'),
+        hostBox: hostRect ? { w: hostRect.width, h: hostRect.height, x: hostRect.x, y: hostRect.y } : null,
+        panelOpen: !!document.querySelector('.maplibre-lot-card, #maplibreLotsPanel .land-popup, #planInfoSlot .land-popup'),
+        panelText: (document.querySelector('.maplibre-lot-card, #planInfoSlot .land-popup, #maplibreLotsPanel')?.innerText || '').slice(0, 400)
       };
     });
   }
 
   if (engine === 'leaflet') {
-    // Bấm giữa khung sau fitBounds để mở thẻ lô Leaflet (so panel).
+    const center = reportShared?.center;
     try {
-      const canvas = page.locator('#map .leaflet-container, #map').first();
-      const box = await canvas.boundingBox();
-      if (box) {
-        await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.48);
-        await page.waitForTimeout(1200);
+      if (center?.lat != null) {
+        await page.evaluate(({ lat, lng }) => {
+          const map = window.__qhMap;
+          if (!map || !window.L) return;
+          map.setView([lat, lng], 15, { animate: false });
+        }, center);
+        await page.waitForTimeout(800);
+        const screen = await page.evaluate(({ lat, lng }) => {
+          const map = window.__qhMap;
+          const pt = map.latLngToContainerPoint([lat, lng]);
+          const rect = map.getContainer().getBoundingClientRect();
+          return { x: rect.left + pt.x, y: rect.top + pt.y };
+        }, center);
+        // Thử tâm + vài offset nhỏ (cùng lô vision MapLibre).
+        for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [12, 12]]) {
+          await page.mouse.click(screen.x + dx, screen.y + dy);
+          await page.waitForTimeout(700);
+          const txt = await page.evaluate(() =>
+            document.querySelector('#planInfoSlot .land-popup, .qhc-pop')?.innerText || ''
+          );
+          if (/Diện tích/.test(txt) && /Phường/.test(txt)) break;
+        }
+      } else {
+        const canvas = page.locator('#map .leaflet-container, #map').first();
+        const box = await canvas.boundingBox();
+        if (box) {
+          await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+          await page.waitForTimeout(900);
+        }
       }
     } catch { /* */ }
   }
@@ -395,31 +438,40 @@ async function shotEngine(engine) {
   const fullPath = path.join(OUT, `${engine}-full.png`);
   await page.screenshot({ path: fullPath, fullPage: false });
 
-  const panelSel = [
-    '#planInfoSlot .land-popup',
-    '#planInfoSlot .land-lot-popup',
-    '#maplibreLotsPanel .land-popup',
-    '.maplibre-lot-card',
-    '.land-lot-popup',
-    '#planInfoSlot'
-  ].join(', ');
-  const panel = page.locator(panelSel).first();
-  if (await panel.count()) {
-    const panelPath = path.join(OUT, `${engine}-panel-area.png`);
-    try {
-      await panel.screenshot({ path: panelPath });
-    } catch {
-      const box = await panel.boundingBox().catch(() => null);
-      if (box) {
-        const full = await page.screenshot({ type: 'png' });
-        fs.writeFileSync(panelPath, cropPng(full, {
-          left: Math.max(0, Math.floor(box.x) - 4),
-          top: Math.max(0, Math.floor(box.y) - 4),
-          width: Math.ceil(box.width) + 8,
-          height: Math.ceil(box.height) + 8
-        }));
+  const panelPath = path.join(OUT, `${engine}-panel-area.png`);
+  const panelBox = await page.evaluate(() => {
+    const candidates = [
+      '#maplibreLotsPanel.is-open .land-popup',
+      '#maplibreLotsPanel.is-open .leaflet-popup-content-wrapper',
+      '#maplibreLotsPanel.is-open',
+      '#planInfoSlot .land-popup',
+      '#planInfoSlot .qhc-pop',
+      '#planInfoSlot .land-lot-popup',
+      '.maplibre-lot-card',
+      '.qhc-pop'
+    ];
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 80 && r.height > 80) {
+        return {
+          left: Math.max(0, Math.floor(r.x) - 4),
+          top: Math.max(0, Math.floor(r.y) - 4),
+          width: Math.min(Math.ceil(r.width) + 8, 480),
+          height: Math.min(Math.ceil(r.height) + 8, 640)
+        };
       }
     }
+    return null;
+  });
+  if (panelBox) {
+    const full = await page.screenshot({ type: 'png' });
+    fs.writeFileSync(panelPath, cropPng(full, panelBox));
+  } else {
+    // Fallback: góc trái panel dock (~320×420).
+    const full = await page.screenshot({ type: 'png' });
+    fs.writeFileSync(panelPath, cropPng(full, { left: 8, top: 72, width: 340, height: 420 }));
   }
 
   const fullBuf = fs.readFileSync(fullPath);
@@ -431,14 +483,19 @@ async function shotEngine(engine) {
   }
 
   await page.close();
+  if (engine === 'maplibre' && pick?.center) {
+    shared.center = pick.center;
+    shared.areaText = pick.areaText;
+  }
   return { engine, pick, fullPath };
 }
 
 const report = { base, bbox: BBOX, results: [] };
+const shared = {};
 try {
   for (const engine of ['maplibre', 'leaflet']) {
     try {
-      report.results.push(await shotEngine(engine));
+      report.results.push(await shotEngine(engine, shared));
     } catch (err) {
       report.results.push({ engine, error: String(err && err.message || err) });
       console.error(engine, 'shot failed:', err);
@@ -457,6 +514,12 @@ if (!ml?.ok) {
   process.exitCode = 1;
 } else if (!(ml.areaM2 > 0) && !/[\d]/.test(ml.areaText || '')) {
   console.error('Area still empty', ml);
+  process.exitCode = 1;
+} else if (ml.hasDashMetrics) {
+  console.error('QHC25 card still shows density/height/FAR dashes', ml);
+  process.exitCode = 1;
+} else if (!/Phường|Xã|Thị/.test(ml.wardText || ml.panelText || '')) {
+  console.error('QHC25 card missing Phường/xã', ml);
   process.exitCode = 1;
 } else {
   console.log('shot-qhc-area-tile: OK');

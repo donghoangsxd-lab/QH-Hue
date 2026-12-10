@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:55427",
+  "base": "http://127.0.0.1:58800",
   "bbox": [
     107.575,
     16.455,
@@ -12,14 +12,25 @@
       "pick": {
         "ok": true,
         "mode": "single",
-        "id": "qhc-trung-tam_TT-1537",
-        "piecesLoaded": 4,
-        "hadAreaInTile": true,
-        "areaM2": 138122.96,
-        "areaText": "13,81 ha",
-        "outlineCoords": 1303,
-        "outlineType": "Polygon",
-        "panelOpen": true
+        "id": "4377",
+        "pickHa": 14.070931416950444,
+        "areaM2": 140709.31416950445,
+        "areaText": "14,07 ha",
+        "wardText": "Phường Phú Xuân",
+        "hasDashMetrics": false,
+        "center": {
+          "lng": 107.57980567793692,
+          "lat": 16.467983605845877
+        },
+        "hostOpen": false,
+        "hostBox": {
+          "w": 336,
+          "h": 497.671875,
+          "x": 15,
+          "y": 93
+        },
+        "panelOpen": true,
+        "panelText": "×\nQUY HOẠCH CHUNG 1/25.000\nTổ chức không gian\nChỉ tiêu\nQuy định\nDiện tích\n14,07 ha\nPhường, xã\nPhường Phú Xuân\nChức năng SDĐ\nGiao thông"
       },
       "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc-area-e55d\\docs\\screenshots\\maplibre-qhc-area-tile\\maplibre-full.png"
     },
