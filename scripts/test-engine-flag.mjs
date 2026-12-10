@@ -192,9 +192,11 @@ const { launchBrowser } = await import(
 
 async function waitEngine(page, { timeout = 90000 } = {}) {
   await page.waitForSelector('#map', { timeout: 60000 }).catch(() => {});
+  // app.js gán __qhMapEngine='maplibre' TRƯỚC tryBootMapLibre — không coi cờ sớm là sẵn sàng.
+  // Chờ map thật hoặc fallback Leaflet (cờ leaflet / leaflet-container).
   await page.waitForFunction(() => {
-    if (window.__qhMapEngine === 'leaflet' || window.__qhMapEngine === 'maplibre') return true;
     if (window.__maplibreProto?.map) return true;
+    if (window.__qhMapEngine === 'leaflet') return true;
     if (document.querySelector('#map.leaflet-container')) return true;
     return false;
   }, null, { timeout }).catch(() => {});
@@ -202,13 +204,18 @@ async function waitEngine(page, { timeout = 90000 } = {}) {
   return page.evaluate(() => {
     const mapEl = document.getElementById('map');
     const leaflet = !!(mapEl?.classList?.contains('leaflet-container'));
+    const hasMlMap = !!window.__maplibreProto?.map;
     const maplibre = !!(
-      window.__maplibreProto?.map
-      || document.documentElement.dataset.engine === 'maplibre'
-      || window.__qhMapEngine === 'maplibre'
+      hasMlMap
+      || (document.documentElement.dataset.engine === 'maplibre' && !leaflet)
     );
+    const engine = hasMlMap
+      ? 'maplibre'
+      : (window.__qhMapEngine === 'leaflet' || leaflet)
+        ? 'leaflet'
+        : (window.__qhMapEngine || 'unknown');
     return {
-      engine: window.__qhMapEngine || (maplibre ? 'maplibre' : leaflet ? 'leaflet' : 'unknown'),
+      engine,
       preferred: window.__qhMapEnginePreferred || null,
       leaflet,
       maplibre,
