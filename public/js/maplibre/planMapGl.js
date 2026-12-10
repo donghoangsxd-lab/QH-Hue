@@ -90,6 +90,7 @@ function applyChrome() {
   body.toggle('plan-on', split);
   body.toggle('compare-on', split);
   body.toggle('split-offset', offset);
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
   body.remove('map-split');
   if (area) area.classList.remove('is-split');
 
