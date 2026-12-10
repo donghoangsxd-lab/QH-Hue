@@ -194,6 +194,7 @@ try {
   await phone.close();
 
   // Ô tìm ↔ hộp tiêu đề: cùng mép trái/phải (±1px) trên 360 / 390 / 414 (đứng).
+  // Chữ tiêu đề không tràn ngang (scrollWidth ≤ clientWidth); hộp không chạm cột nút; × không bị đè.
   for (const w of [360, 390, 414]) {
     const page = await browser.newPage({ viewport: { width: w, height: 844 } });
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
@@ -203,6 +204,9 @@ try {
         document.documentElement.classList.add('is-phone');
         // đồng bộ như syncTitleBox
         const title = document.getElementById('mapTitle');
+        const h1 = document.getElementById('mapTitleText');
+        const xBtn = document.querySelector('.map-title-x');
+        const tool = document.querySelector('.map-toolbar');
         const box = title.getBoundingClientRect();
         document.documentElement.classList.remove('title-dismissed');
         document.documentElement.style.setProperty('--title-h', `${Math.round(box.height)}px`);
@@ -210,18 +214,30 @@ try {
         document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
         const t = title.getBoundingClientRect();
         const q = document.getElementById('quickLaunch').getBoundingClientRect();
+        const xr = xBtn ? xBtn.getBoundingClientRect() : null;
+        const tr = tool ? tool.getBoundingClientRect() : null;
+        const textR = h1.getBoundingClientRect();
         return {
           body: cls,
           dL: q.left - t.left,
           dR: q.right - t.right,
           gap: q.top - t.bottom,
           tw: t.width,
-          qw: q.width
+          qw: q.width,
+          scrollW: h1.scrollWidth,
+          clientW: h1.clientWidth,
+          full: (h1.textContent || '').trim(),
+          xClear: !xr || (textR.right <= xr.left + 0.5),
+          toolClear: !tr || (t.right <= tr.left - 4)
         };
       }, bodyCls);
       assert.ok(Math.abs(row.dL) <= 1, `${w} ${row.body} left Δ=${row.dL}`);
       assert.ok(Math.abs(row.dR) <= 1, `${w} ${row.body} right Δ=${row.dR} (title ${row.tw} search ${row.qw})`);
       assert.ok(row.gap >= 5 && row.gap <= 8, `${w} ${row.body} gap ${row.gap}`);
+      assert.equal(row.full, 'BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ', `${w} ${row.body} mất chữ`);
+      assert.ok(row.scrollW <= row.clientW + 1, `${w} ${row.body} tràn chữ scroll=${row.scrollW} client=${row.clientW}`);
+      assert.equal(row.xClear, true, `${w} ${row.body} chữ đè nút ×`);
+      assert.equal(row.toolClear, true, `${w} ${row.body} hộp chạm cột nút`);
       console.log(JSON.stringify({ w, ...row, dL: +row.dL.toFixed(2), dR: +row.dR.toFixed(2), gap: +row.gap.toFixed(2) }));
     }
     await page.close();

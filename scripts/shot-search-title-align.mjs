@@ -101,8 +101,9 @@ async function closeIntro(page) {
     document.getElementById('overview')?.classList.remove('is-open');
     document.body.classList.remove('overview-open');
     document.getElementById('whatsNewPanel')?.setAttribute('hidden', '');
-    document.querySelectorAll('.sw-update, .app-toast, [class*="toast"]').forEach((el) => {
+    document.querySelectorAll('.sw-update, .app-toast, [class*="toast"], .install-app, #installApp').forEach((el) => {
       el.style.display = 'none';
+      el.setAttribute('hidden', '');
     });
   });
   await page.waitForTimeout(200);
@@ -130,8 +131,12 @@ async function clearDataLoadNotice(page) {
 
 async function setTitleVisible(page, on) {
   await clearDataLoadNotice(page);
-  await page.evaluate((show) => {
+  const vp = page.viewportSize() || { width: 1440 };
+  const phone = vp.width <= 500;
+  await page.evaluate(({ show, phone: isPhone }) => {
     try { localStorage.setItem('qhhue_title_off', show ? '0' : '1'); } catch { /* ignore */ }
+    document.body.className = 'right-collapsed bottom-collapsed';
+    document.documentElement.classList.toggle('is-phone', isPhone);
     document.documentElement.classList.toggle('title-dismissed', !show);
     const title = document.getElementById('mapTitle');
     if (!show) {
@@ -141,17 +146,21 @@ async function setTitleVisible(page, on) {
     }
     document.documentElement.style.removeProperty('--quick-gap');
     if (title) {
-      const box = title.getBoundingClientRect();
-      const h = Math.round(box.height || 58);
-      const w = Math.round(box.width || 0);
-      if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
-      if (w > 8) {
-        document.documentElement.style.setProperty('--map-title-w', `${w}px`);
-        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
-      }
+      const sync = () => {
+        const box = title.getBoundingClientRect();
+        const h = Math.round(box.height || 58);
+        const w = Math.round(box.width || 0);
+        if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
+        if (w > 8) {
+          document.documentElement.style.setProperty('--map-title-w', `${w}px`);
+          document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+        }
+      };
+      sync();
+      requestAnimationFrame(sync);
     }
-  }, on);
-  await page.waitForTimeout(250);
+  }, { show: on, phone });
+  await page.waitForTimeout(350);
 }
 
 async function measure(page) {
@@ -175,17 +184,33 @@ async function waitMapIdle(page) {
   await page.waitForFunction(() => !!document.getElementById('mapTitle'), { timeout: 30000 });
   await closeIntro(page);
   await page.waitForTimeout(1500);
+  // Chờ tile MapLibre/Leaflet — tránh chụp nền đen trên mobile.
   await page.evaluate(async () => {
     const ml = window.__maplibreMap || window.__qhMapLibre?.map;
     if (ml && typeof ml.once === 'function') {
-      if (ml.loaded && ml.loaded()) return;
-      await new Promise((resolve) => {
+      const waitIdle = () => new Promise((resolve) => {
         const done = () => resolve();
+        if (ml.loaded && ml.loaded()) {
+          ml.once('idle', done);
+          setTimeout(done, 2500);
+          return;
+        }
         ml.once('idle', done);
-        setTimeout(done, 4000);
+        setTimeout(done, 8000);
       });
+      await waitIdle();
+      // Thêm một nhịp idle sau khi canvas đã vẽ.
+      await new Promise((r) => setTimeout(r, 800));
+      if (!ml.loaded || !ml.loaded()) await waitIdle();
+      return;
+    }
+    const Lmap = window.__leafletMap || window.map;
+    if (Lmap && typeof Lmap.whenReady === 'function') {
+      await new Promise((resolve) => Lmap.whenReady(resolve));
+      await new Promise((r) => setTimeout(r, 2000));
     }
   }).catch(() => {});
+  await page.waitForTimeout(600);
 }
 
 async function shotCrop(page, fullPath, cropPath) {
@@ -257,15 +282,20 @@ const local = `http://127.0.0.1:${port}`;
 
 try {
   const page = await browser.newPage();
-  // Before: production (main). After: local worktree.
-  for (const [tag, base] of [['before', LIVE], ['after', local]]) {
-    for (const engine of ['maplibre', 'leaflet']) {
-      for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-        try {
-          await runBase(page, base, engine, tag, viewport);
-        } catch (err) {
-          console.warn('shot fail', tag, engine, viewport.width, err && err.message || err);
-        }
+  // After local: desktop + mobile 360/390/414 (MapLibre). Leaflet chỉ 1440 + 390 để đối chiếu.
+  const afterViews = [
+    { width: 1440, height: 900 },
+    { width: 360, height: 844 },
+    { width: 390, height: 844 },
+    { width: 414, height: 844 }
+  ];
+  for (const engine of ['maplibre', 'leaflet']) {
+    const views = engine === 'maplibre' ? afterViews : [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+    for (const viewport of views) {
+      try {
+        await runBase(page, local, engine, 'after', viewport);
+      } catch (err) {
+        console.warn('shot fail', 'after', engine, viewport.width, err && err.message || err);
       }
     }
   }

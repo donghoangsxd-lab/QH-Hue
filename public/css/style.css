@@ -1596,13 +1596,14 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .faq-gap summary { cursor: pointer; color: var(--text-main); }
 .faq-gap p { margin: 6px 0; }
 
-/* PHÁC THẢO: bảng công cụ mở ngang cạnh nút (top đặt theo nút trong sketchLayer.js) */
+/* PHÁC THẢO: bảng công cụ mở ngang cạnh nút (top đặt theo nút trong sketchLayer.js).
+   Dưới hộp in (.print-preview 1300) — mở in phải đóng palette (toolbarWire / FLOAT_OPEN). */
 .sketch-palette {
   position: absolute;
   left: auto;
   right: calc(var(--tb-btn) + 8px);
   top: calc(var(--info-top) - 12px);
-  z-index: 2;
+  z-index: 1100;
   width: max-content;
   max-width: calc(100vw - var(--info-left) - var(--info-col, 0px) - var(--tb-btn) - 36px);
   overflow: visible;
@@ -5958,9 +5959,10 @@ table.ward-table th {
 .bp-body.pdf-export .p2-face { position: static; transform: none; perspective: none; }
 .bp-body.pdf-export .p2-face[aria-hidden="true"] { display: none; }
 
-/* KHUNG XEM TRƯỚC KHI IN (printLayout.js): vùng tối ngoài khung, bản đồ phía dưới vẫn kéo được */
+/* KHUNG XEM TRƯỚC KHI IN (printLayout.js): vùng tối ngoài khung, bản đồ phía dưới vẫn kéo được.
+   Trên map-toolbar (kể cả phone z-index 1300) và sketch-palette để hộp «Xuất bản đồ» không bị che. */
 .print-preview {
-  position: absolute; inset: 0; z-index: 950; overflow: hidden; pointer-events: none;
+  position: absolute; inset: 0; z-index: 1450; overflow: hidden; pointer-events: none;
 }
 .print-preview[hidden] { display: none; }
 /* Mở xuất bản đồ: thu panel trái + ẩn sáu nút trục → nới khung tới ranh đỏ (#printMaxGuide) */
@@ -5968,6 +5970,8 @@ body.print-preview-on {
   --info-left: calc(max(8px, env(safe-area-inset-left)) + 12px);
 }
 body.print-preview-on .axis-dock { display: none !important; }
+/* Phone media đặt .map-toolbar z-index 1300 — giữ dưới hộp in khi đang xuất. */
+body.print-preview-on .map-toolbar { z-index: 1000; }
 .print-max-guide {
   position: absolute; z-index: 0; box-sizing: border-box;
   border: 2px dashed #ef4444;
@@ -6007,11 +6011,12 @@ body.print-preview-on .axis-dock { display: none !important; }
 .print-corner.br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; cursor: nwse-resize; }
 .print-frames { flex-wrap: wrap; }
 .print-frames button { flex: 1 1 40%; font-size: var(--fs-sm); padding: 0 4px; }
-/* Bảng xuất bản đồ: cột phải gọn, phía trên bảng tổng hợp (ui-spec) */
+/* Bảng xuất bản đồ: cột phải gọn, phía trên bảng tổng hợp (ui-spec).
+   right khớp .map-toolbar (right:12px) + bề rộng nút + khe — tránh đè mép A1/4A0. */
 .print-dock {
   position: absolute; z-index: 2;
   top: calc(var(--info-top) - 12px);
-  right: calc(var(--tb-btn) + 8px);
+  right: calc(12px + var(--tb-btn) + 10px);
   left: auto; bottom: auto;
   width: min(300px, calc(100vw - var(--info-left) - var(--info-col, 0px) - var(--tb-btn) - 48px));
   max-height: calc(100vh - var(--info-top) - var(--bottom-gap) - 16px);
@@ -9100,22 +9105,27 @@ body.project-review.la-page #projectReviewHost {
     height: auto;
     gap: 4px;
     padding: 4px 6px 5px;
+    overflow: hidden; /* chữ không tràn ra ngoài khung / đè nút × */
   }
   /* Panel đang mở: tiêu đề sát mép trái, dừng trước cột nút bên phải. */
   body:not(.right-collapsed) .map-title {
     max-width: calc(100vw - var(--tb-btn) - 36px - max(8px, var(--safe-right)));
   }
-  .map-title-body { flex: 0 1 auto; min-width: 0; }
+  .map-title-body { flex: 1 1 auto; min-width: 0; overflow: hidden; padding-right: 22px; }
+  /* Chữ gọn trong hộp (360/390/414): clamp cỡ + xuống 2 dòng; không cắt chữ, không đè ×. */
   .map-title-text {
-    font-size: 13px;
+    font-size: clamp(9.5px, 2.55vw, 12px);
     letter-spacing: 0;
-    white-space: nowrap;
-    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    line-height: 1.22;
     display: block;
-    -webkit-line-clamp: unset;
-    line-clamp: unset;
-    text-wrap: nowrap;
-    text-overflow: ellipsis;
+    max-height: calc(1.22em * 2);
+    overflow: hidden;
+    text-overflow: clip;
+    text-wrap: pretty;
+    max-width: 100%;
   }
   .map-intro-kicker { display: none; }
   .map-intro-line { display: none; }
