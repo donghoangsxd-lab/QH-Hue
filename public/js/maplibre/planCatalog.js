@@ -3,6 +3,7 @@
 import { QHC_TILE_INDEX } from '../qhcTileIndex.js';
 import { QHPK_TILE_INDEX } from '../qhpkTileIndex.js';
 import { QHCT_TILE_INDEX } from '../qhctTileIndex.js';
+import { DATA_MANIFEST } from '../dataManifest.js';
 
 const LEVEL_META = {
   qhc: { label: 'QHC 1/10.000', sourceSlug: 'qhc_10000' },
@@ -10,12 +11,48 @@ const LEVEL_META = {
   qhct: { label: 'QH chi tiết 1/500', sourceSlug: 'qhct_500' }
 };
 
+/** QHCT 1/2000 nằm trong QHPK_TILE_INDEX (Leaflet vẽ từ qhpk-pilot z10–16). */
+export function qhctPilotsInQhpkIndex() {
+  return (QHPK_TILE_INDEX || []).filter((row) => String(row?.slug || '').startsWith('qhct-'));
+}
+
+function hasQhpkPilotTile(slug) {
+  const key = `qhpk-pilot/${slug}.pmtiles`;
+  return !!(DATA_MANIFEST && Object.prototype.hasOwnProperty.call(DATA_MANIFEST, key));
+}
+
+/**
+ * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — chỉ z10–13.
+ * z≥14: handoff sang qhct_500 (tile gốc đến z20); tránh overzoom pilot (header max 16) mất lô z18–19.
+ */
+export function qhpkPilotBridgePlans() {
+  return qhctPilotsInQhpkIndex()
+    .filter((row) => hasQhpkPilotTile(row.slug))
+    .map((row) => ({
+      slug: row.slug,
+      name: row.name || row.slug,
+      root: 'qhpk-pilot',
+      level: 'qhpk',
+      scaleBase: 200,
+      bbox: row.bbox || null,
+      merged: false,
+      pilotBridge: true,
+      sourceLayer: 'lots',
+      promoteId: 'i',
+      minzoom: 10,
+      // maxzoom exclusive → còn hiện tới z13; z14+ do qhct_500.
+      maxzoom: 14,
+      sourceMaxZoom: 16
+    }));
+}
+
 /**
  * QHPK_TILE_INDEX Leaflet gồm cả vài QHCT pilot (Nam Giao, Hương Long…).
- * Lô các slug qhct-* nằm ở nguồn gộp qhct_500, không phải qhpk_2000.
+ * Cấp QHPK: slug tự nguồn (qhpk-pilot bridge). Cấp QHCT: vẫn qhct_500.
  */
 export function sourceSlugForScheme(slug, level) {
   const s = String(slug || '');
+  if (s.startsWith('qhct-') && level === 'qhpk' && hasQhpkPilotTile(s)) return s;
   if (s.startsWith('qhct-')) return 'qhct_500';
   if (s.startsWith('qhc-')) return 'qhc_10000';
   if (s.startsWith('qhpk-') || s.startsWith('qhp-')) return 'qhpk_2000';
@@ -32,7 +69,7 @@ function rowsFrom(index, level) {
   }));
 }
 
-/** Nguồn PMTiles gộp cần bật cho cấp UI (QHPK → qhpk_2000 + qhct_500 nếu index có QHCT). */
+/** Nguồn PMTiles gộp cần bật cho cấp UI (QHPK → qhpk_2000 + bridge + qhct_500 nếu có pilot). */
 export function sourcesForLevel(level) {
   const schemes = schemesForLevel(level);
   const needed = new Set();
@@ -41,6 +78,10 @@ export function sourcesForLevel(level) {
   }
   const primary = LEVEL_META[level]?.sourceSlug;
   if (primary) needed.add(primary);
+  // QHPK: kèm qhct_500 khi index có QHCT pilot — handoff z≥14 (bridge chỉ z10–13).
+  if (level === 'qhpk' && qhctPilotsInQhpkIndex().some((row) => hasQhpkPilotTile(row.slug))) {
+    needed.add('qhct_500');
+  }
   return [...needed];
 }
 

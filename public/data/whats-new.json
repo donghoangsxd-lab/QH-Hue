@@ -52,7 +52,7 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "MapLibre QH 756: click mở thẻ lô (mã loại đất), nhãn mã trên bản đồ, thanh Độ trong suốt đúng tô đặc 100%, viền không khung mép tile; mục Viền lô theo giai đoạn chỉ hiện khi bật QHC/QHPK/QHCT.",
+      "text": "MapLibre: QHCT pilot (Nam Giao, Hương Long, Vọng Cảnh) giữ lô liên tục zoom 12–20 (bridge + handoff qhct_500); QHPK Thủy Thanh hiện đủ; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; QH 756 click mở thẻ lô (mã loại đất), nhãn mã trên bản đồ, thanh Độ trong suốt đúng tô đặc 100%, viền không khung mép tile; mục Viền lô theo giai đoạn chỉ hiện khi bật QHC/QHPK/QHCT; Leaflet ?engine=leaflet.",
       "updated": "2026-12-10T21:30:00+07:00",
       "priority": 8
     },

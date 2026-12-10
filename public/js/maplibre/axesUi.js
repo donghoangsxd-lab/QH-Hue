@@ -187,19 +187,37 @@ function applyLevelToGl(level) {
   if (!info?.setPlanVisible) return;
   const want = LEVEL_TO_SOURCE[level] ?? null;
   const catLevel = catalogLevelFromUi(level);
-  // QHPK index Leaflet gồm QHCT pilot → cần bật cả qhct_500 (lô không nằm trong qhpk_2000).
+  // QHPK: qhpk_2000 + bridge qhpk-pilot (z10–13) + qhct_500 (z≥14 handoff).
   const needed = new Set(catLevel ? sourcesForLevel(catLevel) : []);
+  const knownMerged = new Set(mergedSourceLevels().map((row) => row.sourceSlug));
   for (const row of mergedSourceLevels()) {
     info.setPlanVisible(row.sourceSlug, needed.has(row.sourceSlug));
+  }
+  // Bật/tắt nguồn bridge lẻ (slug qhct-* → plan-<slug>).
+  for (const sid of needed) {
+    if (knownMerged.has(sid)) continue;
+    info.setPlanVisible(sid, true);
+  }
+  if (info.plans) {
+    for (const plan of info.plans) {
+      if (!plan?.pilotBridge) continue;
+      if (!needed.has(plan.slug)) info.setPlanVisible(plan.slug, false);
+    }
   }
   if (catLevel === 'qhpk') {
     const allow = schemesForLevel('qhpk').map((s) => s.slug);
     info.setSchemeAllowlist?.(allow, allSchemeCatalog().map((s) => s.slug));
   } else {
     info.clearSchemeVisibility?.();
+    // Rời QHPK → tắt bridge để khỏi đè QHCT gộp / tốn Range.
+    if (info.plans) {
+      for (const plan of info.plans) {
+        if (plan?.pilotBridge) info.setPlanVisible(plan.slug, false);
+      }
+    }
   }
   // QHC10/QHCT: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam).
-  // QHPK: bật ranh khi needed (gồm qhct_500 pilot); không khóa cap=qhpk.
+  // QHPK: bật ranh khi needed; không khóa cap=qhpk.
   const useCatalogRanh = level === 'qhc10' || level === 'qhct';
   info.setPlanVisible?.('ranh_do_an', (want != null || needed.size > 0) && !useCatalogRanh);
   const cap = level === 'qhct' ? 'qhct'

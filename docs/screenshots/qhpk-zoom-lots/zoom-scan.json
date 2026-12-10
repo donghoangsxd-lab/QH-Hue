@@ -1,0 +1,657 @@
+{
+  "after": {
+    "maplibre:nam-giao": {
+      "z12": {
+        "n": 93,
+        "zoom": 12,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 93
+        },
+        "layers": 10
+      },
+      "z13": {
+        "n": 123,
+        "zoom": 13,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 252
+        },
+        "layers": 10
+      },
+      "z14": {
+        "n": 123,
+        "zoom": 14,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct_500": 256
+        },
+        "layers": 10
+      },
+      "z16": {
+        "n": 124,
+        "zoom": 16,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 92,
+          "plan-qhct_500": 262
+        },
+        "layers": 112
+      },
+      "z17": {
+        "n": 50,
+        "zoom": 17,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 31,
+          "plan-qhct_500": 133
+        },
+        "layers": 112
+      },
+      "z18": {
+        "n": 18,
+        "zoom": 18,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 12,
+          "plan-qhct_500": 97
+        },
+        "layers": 112
+      },
+      "z19": {
+        "n": 8,
+        "zoom": 19,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 4,
+          "plan-qhct_500": 60
+        },
+        "layers": 112
+      },
+      "z20": {
+        "n": 8,
+        "zoom": 20,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce": 4,
+          "plan-qhct_500": 51
+        },
+        "layers": 112
+      }
+    },
+    "maplibre:huong-long": {
+      "z12": {
+        "n": 219,
+        "zoom": 12,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 219
+        },
+        "layers": 112
+      },
+      "z13": {
+        "n": 202,
+        "zoom": 13,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 454
+        },
+        "layers": 112
+      },
+      "z14": {
+        "n": 202,
+        "zoom": 14,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct_500": 464
+        },
+        "layers": 112
+      },
+      "z16": {
+        "n": 104,
+        "zoom": 16,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 71,
+          "plan-qhct_500": 206
+        },
+        "layers": 112
+      },
+      "z17": {
+        "n": 34,
+        "zoom": 17,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 24,
+          "plan-qhct_500": 82
+        },
+        "layers": 112
+      },
+      "z18": {
+        "n": 14,
+        "zoom": 18,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 13,
+          "plan-qhct_500": 65
+        },
+        "layers": 112
+      },
+      "z19": {
+        "n": 8,
+        "zoom": 19,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 7,
+          "plan-qhct_500": 47
+        },
+        "layers": 112
+      },
+      "z20": {
+        "n": 3,
+        "zoom": 20,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-xay-dung-khu-vuc-huong-long-af939c14": 3,
+          "plan-qhct_500": 36
+        },
+        "layers": 112
+      }
+    },
+    "maplibre:vong-canh": {
+      "z12": {
+        "n": 18,
+        "zoom": 12,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 18
+        },
+        "layers": 112
+      },
+      "z13": {
+        "n": 26,
+        "zoom": 13,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 64
+        },
+        "layers": 112
+      },
+      "z14": {
+        "n": 27,
+        "zoom": 14,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct_500": 84
+        },
+        "layers": 112
+      },
+      "z16": {
+        "n": 19,
+        "zoom": 16,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 19,
+          "plan-qhct_500": 54
+        },
+        "layers": 112
+      },
+      "z17": {
+        "n": 13,
+        "zoom": 17,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 11,
+          "plan-qhct_500": 43
+        },
+        "layers": 112
+      },
+      "z18": {
+        "n": 2,
+        "zoom": 18,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 2,
+          "plan-qhct_500": 15
+        },
+        "layers": 112
+      },
+      "z19": {
+        "n": 2,
+        "zoom": 19,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 2,
+          "plan-qhct_500": 18
+        },
+        "layers": 112
+      },
+      "z20": {
+        "n": 2,
+        "zoom": 20,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": true,
+        "qhctOn": true,
+        "bySrc": {
+          "plan-qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a": 1,
+          "plan-qhct_500": 12
+        },
+        "layers": 112
+      }
+    },
+    "leaflet:nam-giao": {
+      "z12": {
+        "n": 1,
+        "zoom": 12,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z13": {
+        "n": 1,
+        "zoom": 13,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z14": {
+        "n": 1,
+        "zoom": 14,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z16": {
+        "n": 1,
+        "zoom": 16,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z17": {
+        "n": 1,
+        "zoom": 17,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z18": {
+        "n": 1,
+        "zoom": 18,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z19": {
+        "n": 1,
+        "zoom": 19,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z20": {
+        "n": 1,
+        "zoom": 20,
+        "center": {
+          "lng": 107.584665,
+          "lat": 16.438425000000002
+        },
+        "bridge": null,
+        "layers": null
+      }
+    },
+    "leaflet:huong-long": {
+      "z12": {
+        "n": 1,
+        "zoom": 12,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z13": {
+        "n": 1,
+        "zoom": 13,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z14": {
+        "n": 1,
+        "zoom": 14,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z16": {
+        "n": 1,
+        "zoom": 16,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z17": {
+        "n": 1,
+        "zoom": 17,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z18": {
+        "n": 1,
+        "zoom": 18,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z19": {
+        "n": 1,
+        "zoom": 19,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z20": {
+        "n": 1,
+        "zoom": 20,
+        "center": {
+          "lng": 107.54349500000001,
+          "lat": 16.4675
+        },
+        "bridge": null,
+        "layers": null
+      }
+    },
+    "leaflet:vong-canh": {
+      "z12": {
+        "n": 1,
+        "zoom": 12,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z13": {
+        "n": 1,
+        "zoom": 13,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z14": {
+        "n": 1,
+        "zoom": 14,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z16": {
+        "n": 1,
+        "zoom": 16,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z17": {
+        "n": 1,
+        "zoom": 17,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z18": {
+        "n": 1,
+        "zoom": 18,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z19": {
+        "n": 1,
+        "zoom": 19,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      },
+      "z20": {
+        "n": 1,
+        "zoom": 20,
+        "center": {
+          "lng": 107.562655,
+          "lat": 16.425150000000002
+        },
+        "bridge": null,
+        "layers": null
+      }
+    }
+  },
+  "shots": [
+    "nam-giao-maplibre-z12.png",
+    "nam-giao-maplibre-z13.png",
+    "nam-giao-maplibre-z14.png",
+    "nam-giao-maplibre-z16.png",
+    "nam-giao-maplibre-z17.png",
+    "nam-giao-maplibre-z18.png",
+    "nam-giao-maplibre-z19.png",
+    "nam-giao-maplibre-z20.png",
+    "huong-long-maplibre-z12.png",
+    "huong-long-maplibre-z13.png",
+    "huong-long-maplibre-z14.png",
+    "huong-long-maplibre-z16.png",
+    "huong-long-maplibre-z17.png",
+    "huong-long-maplibre-z18.png",
+    "huong-long-maplibre-z19.png",
+    "huong-long-maplibre-z20.png",
+    "vong-canh-maplibre-z12.png",
+    "vong-canh-maplibre-z13.png",
+    "vong-canh-maplibre-z14.png",
+    "vong-canh-maplibre-z16.png",
+    "vong-canh-maplibre-z17.png",
+    "vong-canh-maplibre-z18.png",
+    "vong-canh-maplibre-z19.png",
+    "vong-canh-maplibre-z20.png",
+    "nam-giao-leaflet-z12.png",
+    "nam-giao-leaflet-z13.png",
+    "nam-giao-leaflet-z14.png",
+    "nam-giao-leaflet-z16.png",
+    "nam-giao-leaflet-z17.png",
+    "nam-giao-leaflet-z18.png",
+    "nam-giao-leaflet-z19.png",
+    "nam-giao-leaflet-z20.png",
+    "huong-long-leaflet-z12.png",
+    "huong-long-leaflet-z13.png",
+    "huong-long-leaflet-z14.png",
+    "huong-long-leaflet-z16.png",
+    "huong-long-leaflet-z17.png",
+    "huong-long-leaflet-z18.png",
+    "huong-long-leaflet-z19.png",
+    "huong-long-leaflet-z20.png",
+    "vong-canh-leaflet-z12.png",
+    "vong-canh-leaflet-z13.png",
+    "vong-canh-leaflet-z14.png",
+    "vong-canh-leaflet-z16.png",
+    "vong-canh-leaflet-z17.png",
+    "vong-canh-leaflet-z18.png",
+    "vong-canh-leaflet-z19.png",
+    "vong-canh-leaflet-z20.png"
+  ]
+}

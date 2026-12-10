@@ -27,18 +27,33 @@ const PILOT_QHCT = [
   const catalog = fs.readFileSync(path.join(pub, 'js/maplibre/planCatalog.js'), 'utf8');
   assert.match(catalog, /sourceSlugForScheme/, 'planCatalog có sourceSlugForScheme');
   assert.match(catalog, /sourcesForLevel/, 'planCatalog có sourcesForLevel');
-  assert.match(catalog, /qhct-.*qhct_500|startsWith\('qhct-'\)/, 'QHCT slug → qhct_500');
+  assert.match(catalog, /qhpkPilotBridgePlans/, 'planCatalog bridge qhpk-pilot cho QHCT pilot');
+  assert.match(catalog, /level === 'qhpk'.*hasQhpkPilotTile|hasQhpkPilotTile\(s\)/, 'QHPK: qhct-* → slug bridge');
+  assert.match(catalog, /needed\.add\('qhct_500'\)/, 'QHPK sourcesForLevel kèm qhct_500 (handoff z≥14)');
+  assert.match(catalog, /maxzoom:\s*14/, 'bridge pilot maxzoom 14 (exclusive → z10–13)');
+  assert.match(catalog, /qhct_500/, 'QHCT cấp UI vẫn qhct_500');
 
   const axes = fs.readFileSync(path.join(pub, 'js/maplibre/axesUi.js'), 'utf8');
   assert.match(axes, /sourcesForLevel/, 'axesUi bật nguồn theo sourcesForLevel');
   assert.match(axes, /setSchemeAllowlist/, 'axesUi allowlist khi QHPK');
+  assert.match(axes, /pilotBridge/, 'axesUi bật/tắt bridge pilot');
 
   const axisLayers = fs.readFileSync(path.join(pub, 'js/maplibre/axisLayers.js'), 'utf8');
-  assert.match(axisLayers, /sourcesForLevel\('qhpk'\)/, 'axisLayers QHPK bật companion qhct');
+  assert.match(axisLayers, /sourcesForLevel\('qhpk'\)/, 'axisLayers QHPK bật bridge/companion');
   assert.match(axisLayers, /setSchemeAllowlist/, 'axisLayers allowlist QHPK');
+  assert.match(axisLayers, /pilotBridge/, 'axisLayers bật bridge pilot');
 
   const planning = fs.readFileSync(path.join(pub, 'js/maplibre/planning.js'), 'utf8');
   assert.match(planning, /setSchemeAllowlist/, 'planning API setSchemeAllowlist');
+  assert.match(planning, /sourceMaxZoom/, 'planning tôn trọng plan.sourceMaxZoom (bridge overzoom)');
+  assert.match(
+    fs.readFileSync(path.join(pub, 'js/qhpkTileIndex.js'), 'utf8'),
+    /qhpk-khu-vuc-thuy-thanh-54461ad5/,
+    'QHPK Thủy Thanh trong QHPK_TILE_INDEX (allowlist MapLibre)'
+  );
+
+  const manifest = fs.readFileSync(path.join(pub, 'js/maplibre/manifestPlans.js'), 'utf8');
+  assert.match(manifest, /qhpkPilotBridgePlans/, 'manifestPlans gắn bridge plans');
 
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
   const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
@@ -180,9 +195,13 @@ const idxTxt = fs.readFileSync(path.join(pub, 'js/qhpkTileIndex.js'), 'utf8');
 const idx = JSON.parse(idxTxt.match(/export const QHPK_TILE_INDEX = (\[[\s\S]*?\]);/)[1]);
 const bboxBySlug = Object.fromEntries(idx.map((r) => [r.slug, r.bbox]));
 
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 800 },
+  serviceWorkers: 'block'
+});
+const page = await context.newPage();
 await page.goto(`${base}/?engine=maplibre&intro=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-await page.waitForFunction(() => !!window.__maplibreProto?.map, { timeout: 120000 });
+await page.waitForFunction(() => !!window.__maplibreProto?.map, { timeout: 180000 });
 await page.evaluate(() => {
   try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
   document.querySelectorAll('.ov-root, #overviewPanel, #introOverlay, #whatsNewPanel').forEach((el) => {
@@ -207,12 +226,19 @@ await page.evaluate(async () => {
   try { window.__maplibreAxes?.applyLevelToGl?.('qhpk'); } catch { /* */ }
   const info = window.__maplibreProto?.paintInfo;
   info?.setPlanVisible?.('qhpk_2000', true);
-  info?.setPlanVisible?.('qhct_500', true);
+  for (const slug of [
+    'qhct-dan-nam-giao-va-vung-phu-can-a07164ce',
+    'qhct-xay-dung-khu-vuc-huong-long-af939c14',
+    'qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a'
+  ]) {
+    info?.setPlanVisible?.(slug, true);
+  }
 });
 await page.waitForFunction(() => {
   const map = window.__maplibreProto?.map;
   const info = window.__maplibreProto?.paintInfo;
-  return !!map?.getSource?.('plan-qhct_500') && info?.isPlanVisible?.('qhct_500') !== false;
+  const slug = 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce';
+  return !!map?.getSource?.(`plan-${slug}`) && info?.isPlanVisible?.(slug) !== false;
 }, { timeout: 60000 });
 
 const counts = {};
@@ -224,7 +250,7 @@ for (const slug of PILOT_QHCT) {
     const info = window.__maplibreProto?.paintInfo;
     if (!map || !info) return { n: -1, reason: 'no-map' };
     info.setPlanVisible?.('qhpk_2000', true);
-    info.setPlanVisible?.('qhct_500', true);
+    info.setPlanVisible?.(s, true);
     try { window.__maplibreAxes?.applyLevelToGl?.('qhpk'); } catch { /* */ }
     const [w, sLat, e, nLat] = b;
     await new Promise((resolve) => {
@@ -232,10 +258,9 @@ for (const slug of PILOT_QHCT) {
       map.fitBounds([[w, sLat], [e, nLat]], { padding: 48, maxZoom: 16, duration: 0 });
       setTimeout(resolve, 10000);
     });
-    // qhct_500 minzoom=14 — bbox rộng (Hương Long) có thể fit dưới 14.
-    if (map.getZoom() < 14.2) {
-      const c = map.getCenter();
-      map.jumpTo({ center: c, zoom: 14.5 });
+    // Bridge z10–16: giữ zoom thấp (12–13) vẫn phải có lô — không bump lên 14.5.
+    if (map.getZoom() < 12) {
+      map.jumpTo({ center: map.getCenter(), zoom: 12.5 });
       await new Promise((resolve) => {
         map.once('idle', resolve);
         setTimeout(resolve, 5000);
@@ -244,43 +269,44 @@ for (const slug of PILOT_QHCT) {
     await new Promise((r) => setTimeout(r, 1500));
     const layers = (map.getStyle()?.layers || [])
       .map((l) => l.id)
-      .filter((id) => /plan-qhct_500-(solid|white|pat-)/.test(id) || /plan-qhpk_2000-(solid|white|pat-)/.test(id));
+      .filter((id) => id.startsWith(`plan-${s}-`) || /plan-qhpk_2000-(solid|white|pat-)/.test(id));
     const feats = map.queryRenderedFeatures({ layers });
     const ids = new Set();
     let matched = 0;
     for (const f of feats) {
       const ma = f.properties?.ma_do_an || f.properties?.s || '';
       if (ma !== s) continue;
-      const id = String(f.properties?.id || f.id || matched);
+      const id = String(f.properties?.id || f.properties?.i || f.id || matched);
       if (ids.has(id)) continue;
       ids.add(id);
       matched += 1;
     }
     let srcN = 0;
     const srcIds = new Set();
-    for (const sid of ['plan-qhct_500', 'plan-qhpk_2000']) {
+    for (const sid of [`plan-${s}`, 'plan-qhpk_2000', 'plan-qhct_500']) {
       if (!map.getSource(sid)) continue;
       for (const f of map.querySourceFeatures(sid, { sourceLayer: 'lots' }) || []) {
         const ma = f.properties?.ma_do_an || f.properties?.s || '';
         if (ma !== s) continue;
         if (f.properties?.bi_thay_the === true) continue;
-        const id = String(f.properties?.id || f.id || srcN);
+        const id = String(f.properties?.id || f.properties?.i || f.id || srcN);
         if (srcIds.has(id)) continue;
         srcIds.add(id);
         srcN += 1;
       }
     }
     const vis = {
-      solid: map.getLayoutProperty?.('plan-qhct_500-solid', 'visibility'),
-      hasSource: !!map.getSource('plan-qhct_500'),
-      layerCount: layers.length
+      solid: map.getLayoutProperty?.(`plan-${s}-solid`, 'visibility'),
+      hasSource: !!map.getSource(`plan-${s}`),
+      layerCount: layers.length,
+      zoom: map.getZoom()
     };
     return {
       n: matched,
       srcN,
       layers: layers.length,
       hideSuperseded: info.getHideSuperseded?.(),
-      qhctOn: info.isPlanVisible?.('qhct_500'),
+      bridgeOn: info.isPlanVisible?.(s),
       qhpkOn: info.isPlanVisible?.('qhpk_2000'),
       vis
     };

@@ -1290,7 +1290,7 @@ function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
-  // QHPK: bật thêm qhct_500 cho QHCT pilot trong QHPK_TILE_INDEX (đồng bộ Leaflet).
+  // QHPK: qhpk_2000 + bridge qhpk-pilot (z10–13) + qhct_500 (handoff z≥14).
   let needed = new Set();
   if (which === 'qhpk_2000') {
     for (const s of sourcesForLevel('qhpk')) needed.add(s);
@@ -1298,6 +1298,10 @@ function setPlanSourcesVisible(which) {
     needed.add(which);
   }
   for (const slug of all) {
+    info.setPlanVisible(slug, needed.has(slug));
+  }
+  const bridgeSlugs = (info.plans || []).filter((p) => p?.pilotBridge).map((p) => p.slug);
+  for (const slug of bridgeSlugs) {
     info.setPlanVisible(slug, needed.has(slug));
   }
   if (which === 'qhpk_2000') {
