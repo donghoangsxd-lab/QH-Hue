@@ -51,8 +51,12 @@
     "conclusion": "hl không đổi payload sat"
   },
   "screenshots": {
-    "proof_sat": "proof-*-sat-{leaflet|maplibre}(-crop).png",
-    "proof_qhc": "proof-*-qhc-{leaflet|maplibre}(-crop).png",
-    "scan_v2": "v2-sameScale-* / v2-sameNumber-*"
+    "kept": [
+      "after-phongdien-z12-sat-leaflet-crop.jpg",
+      "after-phongdien-z12-sat-maplibre-crop.jpg",
+      "after-aloi-z12-sat-leaflet-crop.jpg",
+      "after-aloi-z12-sat-maplibre-crop.jpg"
+    ],
+    "note": "Repo chỉ giữ crop JPEG ≤300KB + FINDINGS; xem thêm FINDINGS-phubai.json"
   }
 }

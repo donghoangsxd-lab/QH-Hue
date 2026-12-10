@@ -44,9 +44,9 @@
     }
   ],
   "screenshots": {
-    "google_lf": "phubai-z13-google-leaflet(-crop).png",
-    "google_ml": "phubai-z13-google-maplibre(-crop).png",
-    "esri_lf": "phubai-z13-esri-leaflet(-crop).png",
-    "esri_ml": "phubai-z13-esri-maplibre(-crop).png"
+    "google_lf": "phubai-z13-google-leaflet-crop.jpg",
+    "google_ml": "phubai-z13-google-maplibre-crop.jpg",
+    "esri_lf": "phubai-z13-esri-leaflet-crop.jpg",
+    "esri_ml": "phubai-z13-esri-maplibre-crop.jpg"
   }
 }
