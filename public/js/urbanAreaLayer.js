@@ -28,7 +28,8 @@ const WARD_HOVER_MAX_ZOOM = 12;
 const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 const RURAL_FILL = '#4ade80';
 // Một kiểu ranh nét đứt cho mọi cấp đô thị (không phân solid/dash theo loại).
-const URBAN_LINE = { color: '#f8fafc', weight: 2.5, dashArray: '7 5' };
+/** Viền trắng vùng đô thị — nét liền (parity MapLibre axis-urban-outline). */
+const URBAN_LINE = { color: '#f8fafc', weight: 2.5 };
 const LINE_STYLE = { I: URBAN_LINE, II: URBAN_LINE, III: URBAN_LINE };
 const CLS_RANK = { I: 0, II: 1, III: 2 };
 // Thu nhỏ (≤ 12) tô đậm như bản đồ phân vùng; phóng to thì nhạt dần để không che công trình.

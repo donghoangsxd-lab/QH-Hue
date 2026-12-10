@@ -325,28 +325,66 @@ function styleAdminLayers(map, mode = 'urban') {
     }
   }
   if (map.getLayer('overlay-admin-line')) {
-    // Trục A + QHC25: luôn ranh vàng ward nét liền (Leaflet WARD_BOUNDARY_LINE_STYLE).
-    // Viền trắng vùng đô thị nằm ở LYR.urbanOutline — không dùng dash trên admin-line.
+    // Trục A + QHC25: ranh vàng ward nét liền (Leaflet WARD_BOUNDARY_LINE_STYLE).
+    // Viền trắng vùng đô thị = LYR.urbanOutline (solid, vẽ trên ward).
     map.setPaintProperty('overlay-admin-line', 'line-color', WARD_LINE);
-    map.setPaintProperty('overlay-admin-line', 'line-width', mode === 'qhc25' ? 2.2 : 1.6);
+    map.setPaintProperty('overlay-admin-line', 'line-width', mode === 'qhc25' ? 2.2 : 2);
     map.setPaintProperty('overlay-admin-line', 'line-opacity', 1);
-    try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1, 0]); } catch { /* */ }
+    try {
+      // Bỏ dash — [1,0] vẫn có thể lệch nét trên một số bản MapLibre.
+      map.setPaintProperty('overlay-admin-line', 'line-dasharray', null);
+    } catch {
+      try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1]); } catch { /* */ }
+    }
   }
   if (map.getLayer(LYR.urbanOutline)) {
     try {
       map.setLayoutProperty(LYR.urbanOutline, 'visibility', mode === 'urban' ? 'visible' : 'none');
-    } catch { /* */ }
+      map.setPaintProperty(LYR.urbanOutline, 'line-dasharray', null);
+    } catch {
+      try { map.setPaintProperty(LYR.urbanOutline, 'line-dasharray', [1]); } catch { /* */ }
+    }
   }
 }
 
-/** Viền trắng vùng đô thị (solid) — parity Leaflet groups.lines. */
+/** Đổi polygon đô thị → MultiLineString vành ngoài (nét liền ổn định hơn stroke polygon). */
+function urbanOutlineLines(fc) {
+  const feats = [];
+  for (const f of fc?.features || []) {
+    const g = f.geometry;
+    if (!g) continue;
+    const rings = [];
+    if (g.type === 'Polygon') {
+      if (g.coordinates?.[0]?.length >= 2) rings.push(g.coordinates[0]);
+    } else if (g.type === 'MultiPolygon') {
+      for (const poly of g.coordinates || []) {
+        if (poly?.[0]?.length >= 2) rings.push(poly[0]);
+      }
+    } else if (g.type === 'LineString' || g.type === 'MultiLineString') {
+      feats.push({ type: 'Feature', properties: f.properties || {}, geometry: g });
+      continue;
+    }
+    if (!rings.length) continue;
+    feats.push({
+      type: 'Feature',
+      properties: f.properties || {},
+      geometry: rings.length === 1
+        ? { type: 'LineString', coordinates: rings[0] }
+        : { type: 'MultiLineString', coordinates: rings }
+    });
+  }
+  return { type: 'FeatureCollection', features: feats };
+}
+
+/** Viền trắng vùng đô thị (solid) — parity Leaflet groups.lines; vẽ trên ranh vàng ward. */
 function ensureUrbanOutlineLayer(map) {
   if (!map.getSource(SRC.urbanOutline)) {
     map.addSource(SRC.urbanOutline, { type: 'geojson', data: emptyFc() });
   }
   if (!map.getLayer(LYR.urbanOutline)) {
-    const before = map.getLayer('overlay-admin-line') ? 'overlay-admin-line'
-      : map.getLayer(LYR.urbanCircle) ? LYR.urbanCircle
+    // Sau overlay-admin-line → trắng đè vàng chỗ trùng; trước badge.
+    const before = map.getLayer(LYR.urbanCircle) ? LYR.urbanCircle
+      : map.getLayer(LYR.urbanLabel) ? LYR.urbanLabel
         : undefined;
     const spec = {
       id: LYR.urbanOutline,
@@ -355,8 +393,8 @@ function ensureUrbanOutlineLayer(map) {
       layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': URBAN_LINE,
-        'line-width': 2.4,
-        'line-opacity': 0.95
+        'line-width': 2.8,
+        'line-opacity': 1
       }
     };
     if (before) map.addLayer(spec, before);
@@ -368,7 +406,7 @@ function setUrbanOutlineData(map, fc) {
   ensureUrbanOutlineLayer(map);
   const src = map.getSource(SRC.urbanOutline);
   if (src && typeof src.setData === 'function') {
-    src.setData(fc?.type === 'FeatureCollection' ? fc : emptyFc());
+    src.setData(urbanOutlineLines(fc?.type === 'FeatureCollection' ? fc : emptyFc()));
   }
 }
 
