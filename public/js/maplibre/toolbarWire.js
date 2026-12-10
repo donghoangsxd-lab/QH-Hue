@@ -3,8 +3,30 @@
  * Phạm vi: cột nút phải + palette phác thảo; không đụng trục A–F.
  */
 
-import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT } from '../utils.js';
+import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT, ico } from '../utils.js';
 import { isSplitGlOn, setSplitGl } from './planMapGl.js';
+
+const MEASURE_BTN = {
+  'measure-distance': ['btnMeasureDist', 'ruler'],
+  'measure-area': ['btnMeasureArea', 'area']
+};
+
+function syncMeasureButtons(tool) {
+  for (const [name, [id, icon]] of Object.entries(MEASURE_BTN)) {
+    const btn = $(id);
+    if (!btn) continue;
+    const on = tool === name;
+    btn.classList.toggle('active', on);
+    btn.innerHTML = ico(on ? 'close' : icon);
+  }
+  const pick = $('btnMeasurePick');
+  if (pick) {
+    const on = tool === 'measure-distance' || tool === 'measure-area';
+    pick.classList.toggle('active', on);
+    pick.setAttribute('aria-pressed', String(on));
+    pick.innerHTML = ico(on ? 'close' : 'ruler');
+  }
+}
 
 /** Khớp CITY_BOUNDS Leaflet / axesUi — tránh import axesUi (boot nặng). */
 const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
@@ -348,9 +370,14 @@ function wireCompareChooser() {
 
 function wireMeasureButtons(api) {
   const activate = (name) => {
-    announceTool('measure');
-    setSketchPalette(false);
+    const cur = api?.getTool?.();
+    // Bấm lại nút đang bật → activate tự xóa nét đo + tắt (ui-spec).
+    if (cur !== name) {
+      announceTool('measure');
+      setSketchPalette(false);
+    }
     api?.activate?.(name);
+    syncMeasureButtons(api?.getTool?.() || null);
   };
   $('btnMeasureDist')?.addEventListener('click', () => activate('measure-distance'));
   $('btnMeasureArea')?.addEventListener('click', () => activate('measure-area'));
@@ -361,6 +388,15 @@ function wireMeasureButtons(api) {
     pick.dataset.mlWired = '1';
     pick.addEventListener('click', (e) => {
       e.stopPropagation();
+      // Đang đo → bấm lại nút gộp để tắt và xóa nét.
+      const cur = api?.getTool?.();
+      if (cur === 'measure-distance' || cur === 'measure-area') {
+        api?.activate?.(cur);
+        syncMeasureButtons(api?.getTool?.() || null);
+        menu.hidden = true;
+        pick.setAttribute('aria-expanded', 'false');
+        return;
+      }
       const willOpen = menu.hidden;
       menu.hidden = !willOpen;
       pick.setAttribute('aria-expanded', String(willOpen));
@@ -567,6 +603,9 @@ export async function wireMapLibreToolbar(ctx = {}) {
 
   wireSketchFloatExclusive();
 
+  window.__maplibreSyncMeasureButtons = syncMeasureButtons;
+  syncMeasureButtons(api?.getTool?.() || null);
+
   if (api) {
     wireMeasureButtons(api);
     wireSketchPalette(api);
@@ -581,8 +620,10 @@ export async function wireMapLibreToolbar(ctx = {}) {
         if (open) {
           syncToolUi('polygon');
           api.activate?.('sketch-polygon');
+          syncMeasureButtons(api.getTool?.() || null);
         } else {
           api.deactivate?.();
+          syncMeasureButtons(null);
         }
       });
     }

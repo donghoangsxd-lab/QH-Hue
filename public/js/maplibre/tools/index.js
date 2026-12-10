@@ -51,6 +51,11 @@ import {
   createSketchEditSession,
   segmentMidpoints
 } from '../../sketchEdit.js';
+import {
+  isMeasureTool,
+  isMeasureItem,
+  withoutMeasureItems
+} from './measureClear.js';
 
 let seq = 0;
 function nextId(prefix) {
@@ -843,14 +848,43 @@ export function initTools(map, opts = {}) {
     }
   }
 
+  /** Xóa nét đo + nhãn + đỉnh; giữ sketch/nhà. Khớp Leaflet wipeMeasure / ui-spec. */
+  function clearMeasureGraphics() {
+    const next = withoutMeasureItems(state.items);
+    const dropped = next.length !== state.items.length;
+    state.items = next;
+    if (state.selectedId && !state.items.some((it) => it.id === state.selectedId)) {
+      state.selectedId = null;
+      state.editSession = null;
+    }
+    state.draftPts = [];
+    state.cursor = null;
+    state.lastMeasure = null;
+    clearSnapMark();
+    syncDraft();
+    if (dropped) syncFeatures();
+    syncHandles();
+    setLabel('', null);
+  }
+
   function activate(toolName) {
     if (state.destroyed) return false;
     const tool = normalizeTool(toolName);
     if (!tool) return false;
+    // Bấm lại nút đo đang bật → xóa mọi phép đo và tắt (ui-spec).
+    if (isMeasureTool(tool) && state.tool === tool) {
+      clearMeasureGraphics();
+      deactivate();
+      return false;
+    }
     if (state.tool && state.tool !== tool) {
       state.draftPts = [];
       state.cursor = null;
       if (state.editSession?.isEditing()) commitEdit();
+      // Đổi tool khác (area/select/sketch) hoặc đổi loại đo → gỡ nét đo cũ.
+      if (isMeasureTool(state.tool) || isMeasureTool(tool)) clearMeasureGraphics();
+    } else if (isMeasureTool(tool) && state.items.some(isMeasureItem)) {
+      clearMeasureGraphics();
     }
     state.tool = tool;
     raiseToolLayers();
@@ -873,7 +907,15 @@ export function initTools(map, opts = {}) {
 
   function deactivate() {
     if (state.destroyed) return;
-    if (state.editSession?.isEditing()) commitEdit();
+    const wasMeasure = isMeasureTool(state.tool);
+    if (state.editSession?.isEditing()) {
+      if (wasMeasure || isMeasureItem(state.items.find((it) => it.id === state.selectedId))) {
+        cancelEdit();
+      } else {
+        commitEdit();
+      }
+    }
+    if (wasMeasure) clearMeasureGraphics();
     state.tool = null;
     state.draftPts = [];
     state.cursor = null;
@@ -977,6 +1019,12 @@ export function initTools(map, opts = {}) {
       notify();
     },
 
+    /** Xóa mọi phép đo (giữ sketch); dùng khi tắt tool đo. */
+    clearMeasure() {
+      clearMeasureGraphics();
+      notify();
+    },
+
     startEdit,
     commitEdit,
     cancelEdit,
@@ -1064,5 +1112,8 @@ export {
   imagePixelToLngLat,
   TOOL_ALIASES,
   SRC,
-  LAYER
+  LAYER,
+  isMeasureTool,
+  isMeasureItem,
+  withoutMeasureItems
 };

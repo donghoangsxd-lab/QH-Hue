@@ -7,6 +7,22 @@
 import { ANCHOR } from './style.js';
 import { downloadA3Png } from './printA3.js';
 import { DATA_MANIFEST } from '../dataManifest.js';
+import { ico } from '../utils.js';
+
+/** Đồng bộ icon nút đo (fallback khi toolbarWire lỗi). */
+function syncMeasureButtonsFallback(tool) {
+  const pairs = [
+    ['measure-distance', 'btnMeasureDist', 'ruler'],
+    ['measure-area', 'btnMeasureArea', 'area']
+  ];
+  for (const [name, id, icon] of pairs) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    const on = tool === name;
+    btn.classList.toggle('active', on);
+    btn.innerHTML = ico(on ? 'close' : icon);
+  }
+}
 
 const BUILDINGS3D_FALLBACK_KEY = 'maplibre/buildings3d.b6d15ee6bd39.pmtiles';
 const BUILDINGS3D_FALLBACK_HASH = 'b6d15ee6bd39';
@@ -180,7 +196,12 @@ export async function wireMapLibreModules(ctx) {
   wired.print = true;
 
   const { initTools } = await import('./tools/index.js');
-  const toolsApi = initTools(map, {});
+  const toolsApi = initTools(map, {
+    onChange: ({ tool }) => {
+      try { window.__maplibreSyncMeasureButtons?.(tool); } catch { /* */ }
+      syncMeasureButtonsFallback(tool);
+    }
+  });
   window.__maplibreTools = toolsApi;
   wired.tools = true;
 
@@ -192,7 +213,10 @@ export async function wireMapLibreModules(ctx) {
   } catch (err) {
     console.warn('[maplibre-wire] toolbar', err);
     // Fallback tối thiểu nếu toolbarWire lỗi.
-    const activateTool = (name) => toolsApi.activate(name);
+    const activateTool = (name) => {
+      toolsApi.activate(name);
+      syncMeasureButtonsFallback(toolsApi.getTool?.() || null);
+    };
     document.getElementById('btnMeasureDist')?.addEventListener('click', () => activateTool('measure-distance'));
     document.getElementById('btnMeasureArea')?.addEventListener('click', () => activateTool('measure-area'));
     document.getElementById('btnSketch')?.addEventListener('click', () => {
@@ -200,7 +224,10 @@ export async function wireMapLibreModules(ctx) {
       const open = !pal || pal.hidden || getComputedStyle(pal).display === 'none';
       setSketchPalette(open);
       if (open) activateTool('sketch-polygon');
-      else toolsApi.deactivate?.();
+      else {
+        toolsApi.deactivate?.();
+        syncMeasureButtonsFallback(null);
+      }
     });
   }
 

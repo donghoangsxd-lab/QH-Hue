@@ -6,7 +6,8 @@
 // dataManifest.js / data-manifest.json: network-first (không cache-first).
 // Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt 206; giữ bản đủ ≤ WHOLE_MAX (LRU CAP).
 // Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261210al';const SHELL_CACHE = 'qh-hue-' + SHELL_V;const DATA_SCHEMA = 'v1';const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
+const SHELL_V = '20261210al';
+const SHELL_CACHE = 'qh-hue-' + SHELL_V;const DATA_SCHEMA = 'v1';const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;
 // Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.
 const WHOLE_MAX = 6 * 1024 * 1024;
