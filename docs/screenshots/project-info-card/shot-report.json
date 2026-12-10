@@ -1,58 +1,288 @@
 {
-  "base": "http://127.0.0.1:8813",
-  "at": "2026-12-10T15:16:08.613Z",
+  "base": "http://127.0.0.1:8814",
+  "at": "2026-12-10T15:42:21.049Z",
   "cases": [
     {
-      "engine": "maplibre",
       "tag": "qhpk-oht",
-      "ok": true,
-      "briefOn": true,
-      "briefInSlot": true,
-      "lotInSlot": true,
-      "briefLabel": "Thông tin đồ án quy hoạch",
-      "eyebrow": "Lô đất ký hiệu HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
-      "briefText": "QHPKTrung tâm phía Nam thành phố Huế\n×",
-      "via": "HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
-      "featN": 601
+      "maplibre": {
+        "ok": true,
+        "briefOn": true,
+        "briefInSlot": true,
+        "lotInSlot": true,
+        "briefLabel": "Thông tin đồ án quy hoạch",
+        "eyebrow": "Lô đất ký hiệu HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
+        "briefText": "QHPKTrung tâm phía Nam thành phố Huế ×",
+        "metricsText": "Diện tích 4.546 m² Mật độ XD ≤ 60% Chiều cao tối đa ≤ 6 tầng Hệ số sử dụng ≤ 3,6 lần",
+        "via": "HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
+        "featN": 601,
+        "lng": 107.59500304093727,
+        "lat": 16.465442688858836,
+        "rawId": "DXF-217",
+        "projectName": "QHPK TT phía Nam",
+        "layer": "O-NO",
+        "area": 4546.4,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                107.5947117805481,
+                16.466083268283498
+              ],
+              [
+                107.59475469589233,
+                16.466130854078173
+              ],
+              [
+                107.5950376689434,
+                16.466147573408662
+              ],
+              [
+                107.59505107998848,
+                16.46601639093069
+              ],
+              [
+                107.59505778551102,
+                16.465955944072746
+              ],
+              [
+                107.5950725376606,
+                16.465763028442552
+              ],
+              [
+                107.59507790207863,
+                16.46567428718818
+              ],
+              [
+                107.59508192539215,
+                16.465629273492922
+              ],
+              [
+                107.59510204195976,
+                16.465454363034922
+              ],
+              [
+                107.59543597698212,
+                16.465486515704484
+              ],
+              [
+                107.5954520702362,
+                16.465238296957153
+              ],
+              [
+                107.59544402360916,
+                16.465237010848824
+              ],
+              [
+                107.59535953402519,
+                16.465228008090293
+              ],
+              [
+                107.59512349963188,
+                16.465211288680507
+              ],
+              [
+                107.59510338306427,
+                16.465211288680507
+              ],
+              [
+                107.59510472416878,
+                16.465180422073985
+              ],
+              [
+                107.59510472416878,
+                16.465175277639105
+              ],
+              [
+                107.59500816464424,
+                16.465168847095285
+              ],
+              [
+                107.59501084685326,
+                16.46512897771892
+              ],
+              [
+                107.59498804807663,
+                16.465127691609865
+              ],
+              [
+                107.59499207139015,
+                16.465086536115706
+              ],
+              [
+                107.59499207139015,
+                16.465086536115706
+              ],
+              [
+                107.59499609470367,
+                16.465027375077526
+              ],
+              [
+                107.59477883577347,
+                16.465010655650417
+              ],
+              [
+                107.59477749466896,
+                16.4650350917357
+              ],
+              [
+                107.59477749466896,
+                16.4650350917357
+              ],
+              [
+                107.59475469589233,
+                16.465377196606212
+              ],
+              [
+                107.59488075971603,
+                16.46538619935781
+              ],
+              [
+                107.59488344192505,
+                16.46538619935781
+              ],
+              [
+                107.5948928296566,
+                16.465387485465158
+              ],
+              [
+                107.59509265422821,
+                16.46540420485975
+              ],
+              [
+                107.59509935975075,
+                16.46540420485975
+              ],
+              [
+                107.59509533643723,
+                16.465455649141788
+              ],
+              [
+                107.59508460760117,
+                16.465585545893205
+              ],
+              [
+                107.59490355849266,
+                16.465572684832594
+              ],
+              [
+                107.5948029756546,
+                16.46556625430196
+              ],
+              [
+                107.59477615356445,
+                16.465563682089666
+              ],
+              [
+                107.59474396705627,
+                16.465562395983483
+              ],
+              [
+                107.5947117805481,
+                16.466083268283498
+              ]
+            ]
+          ]
+        },
+        "tenLo": "HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277"
+      },
+      "leaflet": {
+        "ok": true,
+        "briefOn": true,
+        "briefInSlot": true,
+        "lotInSlot": true,
+        "briefLabel": "Thông tin đồ án quy hoạch",
+        "eyebrow": "Lô đất ký hiệu OHT.B-10",
+        "briefText": "QHPKĐiều chỉnh QHPK khu trung tâm phía Nam thành phố Huế ×",
+        "metricsText": "Diện tích 4.546 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng —",
+        "via": "DXF-217",
+        "featN": 1,
+        "lng": 107.59500304093727,
+        "lat": 16.465442688858836,
+        "openErr": "",
+        "projectName": "QHPK TT phía Nam"
+      }
     },
     {
-      "engine": "maplibre",
       "tag": "qhct",
-      "ok": true,
-      "briefOn": true,
-      "briefInSlot": true,
-      "lotInSlot": true,
-      "briefLabel": "Thông tin đồ án quy hoạch",
-      "eyebrow": "Lô đất ký hiệu Đất giao thông",
-      "briefText": "QHPKĐàn Nam Giao\n×",
-      "via": "Đất giao thông",
-      "featN": 2
-    },
-    {
-      "engine": "leaflet",
-      "tag": "qhpk-oht",
-      "ok": false,
-      "briefOn": true,
-      "briefInSlot": true,
-      "lotInSlot": false,
-      "briefLabel": "Thông tin đồ án quy hoạch",
-      "eyebrow": "",
-      "briefText": "QHPKTrung tâm phía Nam thành phố Huế\n×",
-      "via": "event-only",
-      "featN": 0
-    },
-    {
-      "engine": "leaflet",
-      "tag": "qhct",
-      "ok": false,
-      "briefOn": true,
-      "briefInSlot": true,
-      "lotInSlot": false,
-      "briefLabel": "Thông tin đồ án quy hoạch",
-      "eyebrow": "",
-      "briefText": "QHCTQuy hoạch chi tiết\n×",
-      "via": "event-only",
-      "featN": 0
+      "maplibre": {
+        "ok": true,
+        "briefOn": true,
+        "briefInSlot": true,
+        "lotInSlot": true,
+        "briefLabel": "Thông tin đồ án quy hoạch",
+        "eyebrow": "Lô đất ký hiệu OCT",
+        "briefText": "QHPKĐàn Nam Giao ×",
+        "metricsText": "Diện tích 3.595 m² Mật độ XD ≤ 75% Chiều cao tối đa ≤ 4 tầng Hệ số sử dụng —",
+        "via": "OCT",
+        "featN": 57,
+        "lng": 107.57806524634361,
+        "lat": 16.446192812441858,
+        "rawId": "QH-21",
+        "projectName": "QHCT (1/2000) Đàn Nam Giao",
+        "layer": "O-NO",
+        "area": 3595.44,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                107.57805123925209,
+                16.446521945543594
+              ],
+              [
+                107.578125,
+                16.44650007959119
+              ],
+              [
+                107.5782322883606,
+                16.446365025124592
+              ],
+              [
+                107.5782322883606,
+                16.445926419018306
+              ],
+              [
+                107.578125,
+                16.445862107189186
+              ],
+              [
+                107.5780700147152,
+                16.44582995126666
+              ],
+              [
+                107.57807672023773,
+                16.445820947607388
+              ],
+              [
+                107.57762342691422,
+                16.44638689109223
+              ],
+              [
+                107.57805123925209,
+                16.446521945543594
+              ]
+            ]
+          ]
+        },
+        "tenLo": "OCT"
+      },
+      "leaflet": {
+        "ok": true,
+        "briefOn": true,
+        "briefInSlot": true,
+        "lotInSlot": true,
+        "briefLabel": "Thông tin đồ án quy hoạch",
+        "eyebrow": "Lô đất ký hiệu OCT",
+        "briefText": "QHPKQHCTXD (tỷ lệ 1/2000) Đàn Nam Giao và vùng phụ cận ×",
+        "metricsText": "Diện tích 3.595 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng —",
+        "via": "QH-21",
+        "featN": 1,
+        "lng": 107.57806524634361,
+        "lat": 16.446192812441858,
+        "openErr": "",
+        "projectName": "QHCT (1/2000) Đàn Nam Giao"
+      }
     }
   ]
 }

@@ -38,7 +38,7 @@ const QHCT = {
   name: 'QHCT (1/2000) Đàn Nam Giao',
   slug: 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce',
   code: '',
-  bbox: { west: 107.5780, south: 16.4480, east: 107.5920, north: 16.4620 },
+  bbox: { west: 107.5755, south: 16.4450, east: 107.5815, north: 16.4500 },
   padding: 48
 };
 
@@ -130,13 +130,13 @@ async function fitBbox(page, engine, caseDef) {
   await page.waitForTimeout(1500);
 }
 
-function featCentroid(feat) {
+function geomCentroid(g) {
   try {
-    const g = feat?.geometry;
     if (!g) return null;
     if (g.type === 'Point') return { lng: g.coordinates[0], lat: g.coordinates[1] };
-    const ring = g.coordinates?.[0]?.[0] || g.coordinates?.[0];
-    if (!Array.isArray(ring?.[0])) return null;
+    // Polygon: coordinates[0]; MultiPolygon: coordinates[0][0]
+    const ring = g.type === 'MultiPolygon' ? g.coordinates?.[0]?.[0] : g.coordinates?.[0];
+    if (!Array.isArray(ring?.[0]) || typeof ring[0][0] !== 'number') return null;
     let sx = 0; let sy = 0; let n = 0;
     for (const p of ring) { sx += p[0]; sy += p[1]; n += 1; }
     return n ? { lng: sx / n, lat: sy / n } : null;
@@ -193,9 +193,13 @@ async function selectLotMl(page, caseDef) {
     const brief = document.getElementById('projectBrief');
     const host = document.getElementById('maplibreLotsPanel');
     const props = hit.properties || {};
-    const ring = hit.geometry?.coordinates?.[0]?.[0] || hit.geometry?.coordinates?.[0];
+    // Polygon: coordinates[0] = ring; MultiPolygon: coordinates[0][0] = ring.
+    const g = hit.geometry;
+    let ring = null;
+    if (g?.type === 'MultiPolygon') ring = g.coordinates?.[0]?.[0];
+    else ring = g?.coordinates?.[0];
     let lng = null; let lat = null;
-    if (Array.isArray(ring?.[0])) {
+    if (Array.isArray(ring?.[0]) && typeof ring[0][0] === 'number') {
       let sx = 0; let sy = 0; let n = 0;
       for (const p of ring) { sx += p[0]; sy += p[1]; n += 1; }
       if (n) { lng = sx / n; lat = sy / n; }
@@ -203,6 +207,7 @@ async function selectLotMl(page, caseDef) {
     const rawId = String(props.id || props.i || '');
     const ma = String(props.ma_do_an || props.s || '');
     const shortId = ma && rawId.startsWith(`${ma}_`) ? rawId.slice(ma.length + 1) : rawId;
+    const tenLo = String(props.ten_lo || props.n || props.ky_hieu || c.code || '').trim();
 
     return {
       ok: !!(host && host.classList.contains('is-open')),
@@ -213,12 +218,16 @@ async function selectLotMl(page, caseDef) {
       eyebrow: host?.querySelector('.lp-eyebrow-label')?.textContent?.trim() || '',
       briefText: (brief?.innerText || '').replace(/\s+/g, ' ').slice(0, 160),
       metricsText: host?.querySelector('.lp-metrics')?.innerText?.replace(/\s+/g, ' ').slice(0, 200) || '',
-      via: props.ten_lo || props.n || shortId,
+      via: tenLo || shortId,
       featN: feats.length,
       lng,
       lat,
       rawId: shortId || rawId,
-      projectName: c.name
+      projectName: c.name,
+      layer: String(props.loai_dat || props.l || props.layer || ''),
+      area: Number(props.dien_tich_m2 || props.area || 0) || 0,
+      geometry: hit.geometry || null,
+      tenLo
     };
   }, caseDef);
 }
@@ -230,62 +239,82 @@ async function selectLotLf(page, caseDef, fromMl) {
     const stateMod = await import('/js/state.js');
     const state = stateMod.state;
 
-    // Bật lô đồ án (không mask info).
-    state.lotProjects.add(c.name);
-    try {
-      await pf.focusProject?.(c.name);
-    } catch { /* */ }
-    try {
-      document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
-    } catch { /* */ }
-    await new Promise((r) => setTimeout(r, 2500));
+    // Chỉ khớp đúng tên hoặc slug — không fuzzy «phía Nam» (dễ trúng nghĩa trang / đồ án khác).
+    const cat = state.projectCatalog || [];
+    const catHit = cat.find((p) => String(p?.tenQH || p?.name || '') === c.name)
+      || (c.slug ? cat.find((p) => String(p?.slug || '') === c.slug) : null)
+      || (c.slug ? cat.find((p) => String(p?.slug || '').includes(c.slug)) : null);
+    const projectName = catHit?.tenQH || c.name;
 
-    let lot = null;
-    const ids = [
-      fromMl?.rawId,
-      c.code,
-      c.code?.replace(/\./g, '-'),
-      'OHT.B-10',
-      'OHT-B-10'
-    ].filter(Boolean);
-    for (const id of ids) {
-      try {
-        lot = await pf.ensureCachedLot(c.name, id);
-        if (lot) break;
-      } catch { /* */ }
-    }
+    state.lotProjects.add(projectName);
+    try { await pf.focusProject?.(projectName); } catch { /* */ }
+    await new Promise((r) => setTimeout(r, 2000));
 
-    // Fallback: lấy parcel đầu trong cache đồ án.
+    // Brief trước (parity MapLibre openBriefAboveLot), rồi mới mở thẻ lô.
+    document.dispatchEvent(new CustomEvent(pf.PROJECT_INFO_EVENT, { detail: projectName }));
+    await new Promise((r) => setTimeout(r, 600));
+
+    const codeGuess = c.code
+      || String(fromMl?.tenLo || '').split(/\s+/).find((t) => /\./.test(t))
+      || fromMl?.tenLo
+      || '';
+
+    // Ưu tiên cùng geometry MapLibre (đúng lô đã click).
+    let lot = fromMl?.geometry ? {
+      id: fromMl.rawId || 'shot-lot',
+      name: fromMl.tenLo || c.code || 'Lô',
+      lotCode: codeGuess,
+      file: projectName,
+      layer: fromMl.layer || '',
+      phase: 'QH',
+      area: fromMl.area || 0,
+      geometry: fromMl.geometry,
+      pickLevel: c.level === 'qhct' ? 'qhct' : (c.level === 'qhpk' ? 'qhpk' : c.level)
+    } : null;
+
     if (!lot) {
-      try {
-        const all = await pf.cachedLots?.(c.name);
-        const list = Array.isArray(all) ? all : (all?.parcels || []);
-        lot = list.find((p) => {
-          const n = String(p.lotCode || p.name || p.n || p.id || '');
-          return c.code ? n.toUpperCase().includes(String(c.code).toUpperCase()) : !!p.geometry;
-        }) || list[0] || null;
-      } catch { /* */ }
+      const ids = [fromMl?.rawId, c.code].filter(Boolean);
+      for (const id of ids) {
+        try {
+          lot = await pf.ensureCachedLot(projectName, id);
+          if (lot) break;
+        } catch { /* */ }
+      }
     }
 
     const map = mapMod.map;
-    const lng = fromMl?.lng ?? ((c.bbox.west + c.bbox.east) / 2);
-    const lat = fromMl?.lat ?? ((c.bbox.south + c.bbox.north) / 2);
-
-    if (lot && map && mapMod.openProjectLotAt) {
-      mapMod.openProjectLotAt(lot, map, { latlng: { lat, lng } });
-    } else if (lot && map && mapMod.openLotPopup) {
-      mapMod.openLotPopup(lot, map, { lat, lng });
-    } else if (map && mapMod.clickLandLot && lot) {
-      mapMod.clickLandLot(lot, map, { latlng: { lat, lng } });
+    let lng = fromMl?.lng;
+    let lat = fromMl?.lat;
+    if (!(Number.isFinite(lng) && Number.isFinite(lat)) && fromMl?.geometry) {
+      const g = fromMl.geometry;
+      const ring = g.type === 'MultiPolygon' ? g.coordinates?.[0]?.[0] : g.coordinates?.[0];
+      if (Array.isArray(ring?.[0]) && typeof ring[0][0] === 'number') {
+        let sx = 0; let sy = 0; let n = 0;
+        for (const p of ring) { sx += p[0]; sy += p[1]; n += 1; }
+        if (n) { lng = sx / n; lat = sy / n; }
+      }
+    }
+    if (!(Number.isFinite(lng) && Number.isFinite(lat))) {
+      lng = (c.bbox.west + c.bbox.east) / 2;
+      lat = (c.bbox.south + c.bbox.north) / 2;
     }
 
-    // Brief phía trên thẻ lô.
-    document.dispatchEvent(new CustomEvent(pf.PROJECT_INFO_EVENT, { detail: c.name }));
-    await new Promise((r) => setTimeout(r, 800));
+    let openErr = '';
+    if (lot && map) {
+      try {
+        // e=null: tránh passToolClick/allowLotOpen/trySwitchProjectAt nuốt click giả.
+        mapMod.clickLandLot(lot, map, null);
+      } catch (err) {
+        openErr = String(err?.message || err);
+        console.warn('leaflet open lot', err);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1200));
 
     const brief = document.getElementById('projectBrief');
     const slot = document.getElementById('planInfoSlot');
-    const popup = slot?.querySelector('.land-lot-popup, .land-popup, .leaflet-popup, .pp');
+    const popup = slot?.querySelector('.land-lot-popup, .land-popup, .leaflet-popup, .pp')
+      || document.querySelector('#planInfoSlot .land-lot-popup, .leaflet-popup.dock-card.land-lot-popup');
     return {
       ok: !!popup,
       briefOn: !!(brief && !brief.hidden),
@@ -298,7 +327,9 @@ async function selectLotLf(page, caseDef, fromMl) {
       via: lot?.id || lot?.lotCode || fromMl?.rawId || 'miss',
       featN: lot ? 1 : 0,
       lng,
-      lat
+      lat,
+      openErr,
+      projectName
     };
   }, { c: caseDef, fromMl });
 }
@@ -410,14 +441,15 @@ try {
 await writeFile(path.join(OUT, 'shot-report.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 
-const mlQhpk = report.cases.find((c) => c.tag === 'qhpk-oht')?.maplibre;
-const lfQhpk = report.cases.find((c) => c.tag === 'qhpk-oht')?.leaflet;
-if (!mlQhpk?.briefOn || !mlQhpk?.briefInSlot || !mlQhpk?.ok) {
-  console.error('FAIL: MapLibre QHPK thiếu brief/thẻ lô');
-  process.exit(1);
-}
-if (!lfQhpk?.briefOn || !lfQhpk?.ok) {
-  console.error('FAIL: Leaflet QHPK thiếu brief/thẻ lô đã click');
-  process.exit(1);
+for (const tag of ['qhpk-oht', 'qhct']) {
+  const row = report.cases.find((c) => c.tag === tag);
+  if (!row?.maplibre?.briefOn || !row?.maplibre?.ok) {
+    console.error(`FAIL: MapLibre ${tag} thiếu brief/thẻ lô`);
+    process.exit(1);
+  }
+  if (!row?.leaflet?.briefOn || !row?.leaflet?.ok) {
+    console.error(`FAIL: Leaflet ${tag} thiếu brief/thẻ lô đã click`);
+    process.exit(1);
+  }
 }
 console.log('shot-project-info-card: OK');
