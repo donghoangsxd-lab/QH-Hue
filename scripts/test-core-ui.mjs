@@ -791,6 +791,8 @@ assert.match(legend, /Viền lô theo giai đoạn/);
 assert.match(legend, /Độ trong suốt/);
 assert.ok(legend.indexOf('Viền lô theo giai đoạn') < legend.indexOf('id="lotOpacity"'), 'Độ trong suốt phải dưới Viền lô');
 assert.ok(legend.indexOf('id="parcelLegend"') < legend.indexOf('id="lotOpacity"'), 'Độ trong suốt phải dưới danh sách ký hiệu');
+assert.match(read('public/js/legendPanel.js'), /PHASE_BORDER/, 'Viền giai đoạn chỉ khi QHC/QHPK/QHCT');
+assert.match(read('public/js/legendPanel.js'), /phaseBorderOn/);
 assert.doesNotMatch(legend, /Quyết định phê duyệt/);
 const base = innerById(html, 'layerPaneBase');
 assert.doesNotMatch(base, /Quyết định phê duyệt/);

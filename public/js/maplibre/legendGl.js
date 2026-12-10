@@ -3,15 +3,22 @@
 import {
   renderTt16Legend,
   setLotOpacity,
-  LEGEND_SETS
+  LEGEND_SETS,
+  QH756_SLIDER_DEFAULT
 } from '../tt16Symbols.js';
+import { getLevel } from '../mapLevel.js';
 import { lotFillOpacity } from './symbology.js';
 
 /**
  * MapLibre: mặc định 0 — nền trắng dưới hoa văn trong suốt (chỉ nét).
  * Tô đặc lô vẫn LOT_FILL_FULL×LOT_SLIDER_DEFAULT khi slider=0 (symbology.lotFillOpacity).
+ * QH756: mặc định 100% = tô đặc (không nhân LOT_FILL_FULL).
  */
 export const LOT_WHITE_SLIDER_DEFAULT = 0;
+
+function sliderDefaultRatio() {
+  return getLevel() === 'qh756' ? QH756_SLIDER_DEFAULT : LOT_WHITE_SLIDER_DEFAULT;
+}
 
 let paintInfoRef = null;
 
@@ -93,9 +100,10 @@ export function initLegendGl() {
   const out = document.getElementById('lotOpacityValue');
   if (slider) {
     const show = (v) => { if (out) out.textContent = `${v}%`; };
-    // Mặc định MapLibre: 0% nền hoa văn trong suốt (chỉ nét); tô đặc giữ LOT_SLIDER_DEFAULT qua lotFillOpacity().
-    setLotOpacity(LOT_WHITE_SLIDER_DEFAULT);
-    const pct = Math.round(LOT_WHITE_SLIDER_DEFAULT * 100);
+    // Mặc định MapLibre: 0% nền hoa văn trong suốt; cấp QH756 → 100% tô đặc.
+    const boot = sliderDefaultRatio();
+    setLotOpacity(boot);
+    const pct = Math.round(boot * 100);
     slider.value = String(pct);
     show(pct);
     applyOpacityFromSlider();
@@ -109,7 +117,8 @@ export function initLegendGl() {
       });
     });
     out?.addEventListener('click', () => {
-      slider.value = String(Math.round(LOT_WHITE_SLIDER_DEFAULT * 100));
+      const def = sliderDefaultRatio();
+      slider.value = String(Math.round(def * 100));
       show(slider.value);
       applyOpacityFromSlider();
     });

@@ -1,6 +1,7 @@
 import { bindLandCardTabs } from '../lotPopup.js';
 import { PROTO_PLANS } from './plans.js';
 import { featurePriority, planningQueryLayers } from './planning.js';
+import { QH756_PICK_LAYERS } from './qh756Pick.js';
 import { protoLotPopupHtml } from './lotPopupHtml.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isZoomWindowGlOn } from './zoomWindowGl.js';
@@ -71,7 +72,11 @@ function placePopup(host, point) {
 
 export function bindLotClick(map, plans = PROTO_PLANS) {
   const host = ensurePopupHost();
-  const layers = () => planningQueryLayers().filter((id) => map.getLayer(id));
+  const layers = () => {
+    const base = typeof planningQueryLayers === 'function' ? planningQueryLayers() : [];
+    const qh756 = Array.isArray(QH756_PICK_LAYERS) ? QH756_PICK_LAYERS : [];
+    return [...new Set([...base, ...qh756])].filter((id) => map.getLayer(id));
+  };
   const gesture = bindMapLibreGesture(map);
 
   const onClick = (e) => {

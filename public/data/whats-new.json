@@ -3,8 +3,8 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác.",
-      "updated": "2026-12-09T22:30:00+07:00",
+      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác; bản đồ bỏ lô chưa xác định loại đất không diện tích hoặc dưới 10 m².",
+      "updated": "2026-12-10T13:15:00+07:00",
       "priority": 1
     },
     {
@@ -51,9 +51,9 @@
     },
     {
       "id": "qhc10-pmtiles",
-      "title": "MapLibre: Lớp nền và môi trường",
-      "text": "MapLibre: tab Lớp nền và Lớp môi trường bật được thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM sắt/thủy, địa hình, thoát nước, lưu vực, ngập, NDVI/LST/rừng và rủi ro (cùng nguồn Leaflet); ranh/Aa/đường đã có từ trước.",
-      "updated": "2026-12-10T21:30:00+07:00",
+      "title": "MapLibre: Lớp nền, môi trường và lô QH",
+      "text": "MapLibre: tab Lớp nền/môi trường bật thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM, địa hình, thoát nước, lưu vực, ngập, NDVI/LST/rừng, rủi ro; ranh/Aa/đường; QH 756 click thẻ lô + nhãn mã, Độ trong suốt đúng 100%, không khung mép tile; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T22:00:00+07:00",
       "priority": 8
     },
     {

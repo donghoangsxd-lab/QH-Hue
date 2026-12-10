@@ -24,6 +24,8 @@ import { resolveLotKey } from '../symbology.js';
 import { allSchemeCatalog } from '../planCatalog.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
+import { QH756_COLORS } from '../../qh756SddLayer.js';
+import { qh756LandName } from '../../qh756LandNames.js';
 
 /** Tâm (hoặc điểm đầu) geometry → wardNameAt như Leaflet qhcVisionCardHtml. */
 function featLatLng(feat) {
@@ -107,9 +109,41 @@ function isQhc25VisionFeat(feat) {
   return src === 'axis-qhc25-vision' || /qhc25-vision/.test(lid) || cap === 'qhc25';
 }
 
+function isQh756Feat(feat) {
+  const src = String(feat?.source || '');
+  const lid = String(feat?.layer?.id || '');
+  const cap = String(feat?.properties?.cap || feat?.properties?.pickLevel || '');
+  return src === 'axis-qh756-sdd' || /qh756-sdd/.test(lid) || cap === 'qh756';
+}
+
 function lotModelFromFeat(feat, plans = []) {
   const props = feat?.properties || {};
   const level = lotPickLevel(feat, plans);
+
+  // QH756: mã loại đất tỉnh (ma/ten/area) — không map TT16.
+  if (isQh756Feat(feat) || level === 'qh756') {
+    const ma = String(props.ma || props.layer || props.l || '').trim().toUpperCase();
+    const ten = qh756LandName(ma) || String(props.ten || ma || 'Lô QH756');
+    const color = (QH756_COLORS && QH756_COLORS[ma]) || '#94a3b8';
+    const area = areaM2FromProps(props);
+    return {
+      layer: ma || String(props.layer || ''),
+      name: ma,
+      lotCode: ma,
+      mixLabel: ten,
+      mixId: ma || ten,
+      mixColor: color,
+      area,
+      phase: 'QH',
+      file: 'QHTP (756/QĐ)',
+      pickLevel: 'qh756',
+      plan: null,
+      props,
+      meta: { slug: 'qh756', name: 'QH756', level: 'qh756' },
+      key: '',
+      style: { color, label: ten }
+    };
+  }
 
   // QHC 1/25.000: vùng tổ chức không gian (vision GeoJSON) — không phải lô TT16 tile.
   if (isQhc25VisionFeat(feat) || level === 'qhc25') {
@@ -185,7 +219,8 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   const levelEye = PICK_LEVEL_LABEL[model.pickLevel]
     || (model.meta.level === 'qhc' ? 'QHC' : String(model.meta.level || 'Quy hoạch').toUpperCase());
   const eyebrow = lotEyebrowLabel(code, levelEye);
-  const areaQhc = model.pickLevel === 'qhc10' || model.pickLevel === 'qhc25' || model.meta.level === 'qhc';
+  const areaQhc = model.pickLevel === 'qhc10' || model.pickLevel === 'qhc25'
+    || model.pickLevel === 'qh756' || model.meta.level === 'qhc';
   const areaText = model.pickLevel === 'qhc25' && model.areaHa > 0
     ? formatPlanArea(model.areaHa, true, 'ha')
     : (model.area > 0 ? formatPlanArea(model.area, areaQhc) : '');
@@ -194,7 +229,7 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
     : (model.phase === 'HT'
       ? '<span class="lp-phase lp-phase-ht">Hiện trạng</span>'
       : '');
-  const swatchEl = model.pickLevel === 'qhc25'
+  const swatchEl = (model.pickLevel === 'qhc25' || model.pickLevel === 'qh756')
     ? `<i class="qhc-sw lp-swatch" style="background:${tone}"></i>`
     : `<i class="lp-swatch" style="${swatch}"></i>`;
   const banner = model.pickLevel === 'qhc25'
@@ -203,12 +238,13 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   const tip = [code, model.layer, model.file].filter(Boolean).join(' · ');
   const eyeLabel = model.pickLevel === 'qhc25'
     ? 'Quy hoạch chung 1/25.000'
-    : eyebrow;
+    : (model.pickLevel === 'qh756' ? 'QH756' : eyebrow);
   const descHtml = model.visionDesc
     ? `<p class="qhc-pop-desc lp-meta">${escape(model.visionDesc)}</p>`
     : '';
 
   // Parity Leaflet qhcVisionCardHtml: chỉ Diện tích | Phường, xã — không ô mật độ/tầng/hệ số «—».
+  // QH756: chỉ diện tích (ha) + dải loại đất — không mật độ / tầng / hệ số.
   let metrics;
   let metaBlock = '';
   if (model.pickLevel === 'qhc25') {
@@ -221,6 +257,13 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
       { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText || '—' },
       { tone: 'floors', icon: 'map', label: 'Phường, xã', value: ward || '—' }
     ]);
+  } else if (model.pickLevel === 'qh756') {
+    metrics = metricCellsHtml([
+      { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText || '—' }
+    ]);
+    metaBlock = `<div class="lp-meta lp-info">
+        <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.file)}</span></div>
+      </div>`;
   } else {
     metrics = metricGridHtml(areaText, model.plan);
     metaBlock = `<div class="lp-meta lp-info">

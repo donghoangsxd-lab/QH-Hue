@@ -37,6 +37,7 @@ import {
   ensureQhc25Raster,
   ensureQhc10RasterNyi,
   ensureQh756Sdd,
+  syncQh756Outlines,
   syncWardLabelVisibility,
   applyBaseBoundVisibility
 } from './axisLayers.js';
@@ -947,6 +948,8 @@ export async function bootAxesUi(bootCtx) {
     countQhc10RanhProjects,
     ensureQhctCatalogRanh,
     ensureQhc10CatalogRanh,
+    ensureQh756Sdd,
+    syncQh756Outlines,
     paintMergedSchemeList,
     paintUrbanSplitPair,
     paintUrbanOnMap,
