@@ -109,6 +109,9 @@ const browser = await chromium.launch({
   executablePath,
   args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--js-flags=--expose-gc']
 });
+// Soak ≥3 phút nằm trong page.evaluate — cần timeout cao hơn mặc định 30s.
+const context = await browser.newContext({ viewport: VIEW });
+context.setDefaultTimeout(Math.max(300000, SOAK_MS + 120000));
 
 async function hideChrome(page) {
   await page.evaluate(() => {
@@ -129,7 +132,7 @@ async function hideChrome(page) {
 }
 
 async function prepPage(engine, cam) {
-  const page = await browser.newPage({ viewport: VIEW });
+  const page = await context.newPage();
   await page.addInitScript(() => {
     try {
       navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
@@ -499,66 +502,76 @@ for (const engine of ['maplibre', 'leaflet']) {
   await cropCenter(page, `${engine}-terrain-crop.png`, 420);
   report.shots.push({ engine, kind: 'terrain', state: st, cam });
   if (engine === 'maplibre' && SOAK_MS > 0) {
-    const soak = await page.evaluate(async ({ ms, cam: c }) => {
-      const map = window.__maplibreProto.map;
-      const t0 = performance.now();
-      const samples = [];
-      let moves = 0;
-      let errors = 0;
-      const onErr = () => { errors += 1; };
-      map.on('error', onErr);
-      const mem0 = performance.memory ? performance.memory.usedJSHeapSize : null;
-      let heapAt1min = null;
-      const pathPts = [
-        { lng: c.lng, lat: c.lat, z: c.z },
-        { lng: c.lng + 0.15, lat: c.lat - 0.08, z: c.z + 1 },
-        { lng: c.lng - 0.1, lat: c.lat + 0.05, z: c.z },
-        { lng: c.lng + 0.05, lat: c.lat + 0.12, z: c.z + 2 },
-        { lng: c.lng - 0.2, lat: c.lat - 0.05, z: c.z + 1 },
-        { lng: c.lng, lat: c.lat, z: c.z }
-      ];
-      while (performance.now() - t0 < ms) {
-        for (const p of pathPts) {
-          if (performance.now() - t0 >= ms) break;
-          const stepT = performance.now();
-          map.jumpTo({ center: [p.lng, p.lat], zoom: p.z });
-          await new Promise((r) => { map.once('idle', r); setTimeout(r, 4000); });
-          moves += 1;
-          const heap = performance.memory ? performance.memory.usedJSHeapSize : null;
-          const t = Math.round(performance.now() - t0);
-          if (heapAt1min == null && t >= 60000) heapAt1min = heap;
-          samples.push({ t, moveMs: Math.round(performance.now() - stepT), heap, z: p.z });
+    try {
+      const soak = await page.evaluate(async ({ ms, cam: c }) => {
+        const map = window.__maplibreProto.map;
+        const t0 = performance.now();
+        const samples = [];
+        let moves = 0;
+        let errors = 0;
+        const onErr = () => { errors += 1; };
+        map.on('error', onErr);
+        const mem0 = performance.memory ? performance.memory.usedJSHeapSize : null;
+        let heapAt1min = null;
+        const pathPts = [
+          { lng: c.lng, lat: c.lat, z: c.z },
+          { lng: c.lng + 0.15, lat: c.lat - 0.08, z: c.z + 1 },
+          { lng: c.lng - 0.1, lat: c.lat + 0.05, z: c.z },
+          { lng: c.lng + 0.05, lat: c.lat + 0.12, z: c.z + 2 },
+          { lng: c.lng - 0.2, lat: c.lat - 0.05, z: c.z + 1 },
+          { lng: c.lng, lat: c.lat, z: c.z }
+        ];
+        while (performance.now() - t0 < ms) {
+          for (const p of pathPts) {
+            if (performance.now() - t0 >= ms) break;
+            const stepT = performance.now();
+            map.jumpTo({ center: [p.lng, p.lat], zoom: p.z });
+            await new Promise((r) => { map.once('idle', r); setTimeout(r, 4000); });
+            moves += 1;
+            const heap = performance.memory ? performance.memory.usedJSHeapSize : null;
+            const t = Math.round(performance.now() - t0);
+            if (heapAt1min == null && t >= 60000) heapAt1min = heap;
+            samples.push({ t, moveMs: Math.round(performance.now() - stepT), heap, z: p.z });
+          }
         }
-      }
-      map.off('error', onErr);
-      const mem1 = performance.memory ? performance.memory.usedJSHeapSize : null;
-      return {
-        durationMs: Math.round(performance.now() - t0),
-        moves,
-        errors,
-        heapStart: mem0,
-        heapAt1min,
-        heapEnd: mem1,
-        heapDeltaPct: mem0 && mem1 ? Math.round(((mem1 - mem0) / mem0) * 1000) / 10 : null,
-        samples
+        map.off('error', onErr);
+        const mem1 = performance.memory ? performance.memory.usedJSHeapSize : null;
+        return {
+          durationMs: Math.round(performance.now() - t0),
+          moves,
+          errors,
+          heapStart: mem0,
+          heapAt1min,
+          heapEnd: mem1,
+          heapDeltaPct: mem0 && mem1 ? Math.round(((mem1 - mem0) / mem0) * 1000) / 10 : null,
+          samples
+        };
+      }, { ms: SOAK_MS, cam: TERRAIN_ML });
+      report.soak = {
+        ...soak,
+        heapStartMB: soak.heapStart != null ? Math.round(soak.heapStart / 1048576 * 10) / 10 : null,
+        heapAt1minMB: soak.heapAt1min != null ? Math.round(soak.heapAt1min / 1048576 * 10) / 10 : null,
+        heapEndMB: soak.heapEnd != null ? Math.round(soak.heapEnd / 1048576 * 10) / 10 : null,
+        note: 'color-relief + hillshade + raster-dem Terrarium AWS. Soak ≥3 phút.',
+        layer: 'terrain-color-relief',
+        source: 'raster-dem terrarium AWS'
       };
-    }, { ms: SOAK_MS, cam: TERRAIN_ML });
-    report.soak = {
-      ...soak,
-      heapStartMB: soak.heapStart != null ? Math.round(soak.heapStart / 1048576 * 10) / 10 : null,
-      heapAt1minMB: soak.heapAt1min != null ? Math.round(soak.heapAt1min / 1048576 * 10) / 10 : null,
-      heapEndMB: soak.heapEnd != null ? Math.round(soak.heapEnd / 1048576 * 10) / 10 : null,
-      note: 'color-relief + hillshade + raster-dem Terrarium AWS. Soak ≥3 phút.',
-      layer: 'terrain-color-relief',
-      source: 'raster-dem terrarium AWS'
-    };
-    fs.writeFileSync(path.join(OUT, 'soak.json'), JSON.stringify(report.soak, null, 2));
+      fs.writeFileSync(path.join(OUT, 'soak.json'), JSON.stringify(report.soak, null, 2));
+    } catch (err) {
+      report.soak = {
+        error: String(err?.message || err),
+        note: 'SOAK evaluate failed — browser closed mid-soak'
+      };
+      fs.writeFileSync(path.join(OUT, 'soak.json'), JSON.stringify(report.soak, null, 2));
+      console.error('SOAK evaluate failed', err);
+    }
   }
-  await page.close();
+  try { await page.close(); } catch { /* */ }
 }
 
 fs.writeFileSync(path.join(OUT, 'shot-report.json'), JSON.stringify(report, null, 2));
-await browser.close();
+await context.close().catch(() => {});
+await browser.close().catch(() => {});
 server.close();
 console.log(JSON.stringify({
   out: OUT,
