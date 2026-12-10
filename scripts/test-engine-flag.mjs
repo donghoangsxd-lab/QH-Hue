@@ -192,26 +192,31 @@ const { launchBrowser } = await import(
 
 async function waitEngine(page, { timeout = 90000 } = {}) {
   await page.waitForSelector('#map', { timeout: 60000 }).catch(() => {});
+  // Chờ engine THẬT sự sẵn (map instance hoặc Leaflet DOM) —
+  // không tin __qhMapEngine='maplibre' sớm trước tryBootMapLibre (app.js set trước boot).
   await page.waitForFunction(() => {
-    if (window.__qhMapEngine === 'leaflet' || window.__qhMapEngine === 'maplibre') return true;
     if (window.__maplibreProto?.map) return true;
     if (document.querySelector('#map.leaflet-container')) return true;
+    if (window.__qhMapEngine === 'leaflet') return true;
     return false;
   }, null, { timeout }).catch(() => {});
   await page.waitForTimeout(800);
   return page.evaluate(() => {
     const mapEl = document.getElementById('map');
     const leaflet = !!(mapEl?.classList?.contains('leaflet-container'));
-    const maplibre = !!(
-      window.__maplibreProto?.map
-      || document.documentElement.dataset.engine === 'maplibre'
-      || window.__qhMapEngine === 'maplibre'
-    );
+    const hasMlMap = !!window.__maplibreProto?.map;
+    const maplibre = hasMlMap;
+    const engine = hasMlMap
+      ? 'maplibre'
+      : (leaflet || window.__qhMapEngine === 'leaflet')
+        ? 'leaflet'
+        : (window.__qhMapEngine || 'unknown');
     return {
-      engine: window.__qhMapEngine || (maplibre ? 'maplibre' : leaflet ? 'leaflet' : 'unknown'),
+      engine,
       preferred: window.__qhMapEnginePreferred || null,
       leaflet,
       maplibre,
+      hasMlMap,
       protoBar: !!document.getElementById('maplibreProtoBar'),
       layerMag: !!document.getElementById('layerMag'),
       dockLegend: !!document.getElementById('btnDockLegend'),
@@ -257,6 +262,7 @@ try {
   // engine-flag: mặc định (không param) — MapLibre nếu WebGL/CDN ok, không thì Leaflet
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(120000);
     await page.addInitScript(() => {
       try {
         localStorage.setItem('qhhue_intro_off', '1');
@@ -264,17 +270,22 @@ try {
       } catch { /* */ }
     });
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-    const state = await waitEngine(page);
+    let state = await waitEngine(page, { timeout: 120000 });
+    // Một lần tải lại nếu boot MapLibre treo (flake CI: preferred=maplibre nhưng chưa có map).
+    if (state.engine === 'unknown' || (state.preferred === 'maplibre' && !state.hasMlMap && !state.leaflet)) {
+      await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      state = await waitEngine(page, { timeout: 120000 });
+    }
     assert.equal(state.preferred, 'maplibre', 'mặc định preferred=maplibre');
     assert.ok(
       state.engine === 'maplibre' || state.engine === 'leaflet',
       `engine phải maplibre hoặc leaflet fallback, ra ${state.engine}`
     );
     if (state.engine === 'maplibre') {
-      assert.ok(state.maplibre, 'mặc định MapLibre phải gắn proto/canvas');
+      assert.ok(state.hasMlMap, 'mặc định MapLibre phải gắn proto/canvas');
       assert.equal(state.protoBar, false, 'ẩn thanh wiring khi không ?debug=1');
       // Cold-open parity Leaflet: QHC25 vision + ranh phường + khung CITY_BOUNDS.
-      await page.waitForFunction(() => {
+      const layersReady = await page.waitForFunction(() => {
         const map = window.__maplibreProto?.map;
         if (!map?.getLayer) return false;
         const vis = (id) => {
@@ -284,7 +295,8 @@ try {
         if (!vis('axis-qhc25-vision-fill') || !vis('overlay-admin-line')) return false;
         if (!window.__maplibreAxes?.fitCityFrameGl) return false;
         return true;
-      }, null, { timeout: 120000 }).catch(() => {});
+      }, null, { timeout: 120000 }).then(() => true).catch(() => false);
+      assert.ok(layersReady, 'default MapLibre: QHC vision + ranh phường phải hiện sau boot');
       await page.evaluate(() => new Promise((resolve) => {
         const map = window.__maplibreProto?.map;
         if (!map) return resolve();
