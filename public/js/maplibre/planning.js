@@ -3,7 +3,7 @@ import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
 import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
-import { registerTt16Images, imageIdForKey, WHITE_LAYER_COLOR } from './tt16Images.js';
+import { registerTt16Images, imageIdForKey } from './tt16Images.js';
 import {
   syncFeatureSymbology,
   symbologyStatsReport,
@@ -295,29 +295,36 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   };
   // Opacity lấy lúc gắn lớp (live) — tránh stale closure khi lazy mount QHPK.
 
+  /** Viền GeoJSON: màu stroke Leaflet; gần trắng → slate (tránh dải sáng tuyệt đối khi sót mép tile). */
+  function outlineInk(paint) {
+    const raw = String(paint?.strokeColor || paint?.solidColor || paint?.ink || '#334155').trim();
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+    if (!m) return raw || '#334155';
+    let hex = m[1];
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    const n = parseInt(hex, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    if (r >= 220 && g >= 220 && b >= 220) return '#334155';
+    return `#${hex}`;
+  }
+
   function solidFillOpacityExpr(solidOp) {
-    // GT: loai_dat trước, feature-state sau — tránh any()+feature-state.
-    const expr = ['case'];
-    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
-    expr.push(FS_TRANSPORT, 0, solidOp);
-    return expr;
+    // GT: tô solidOp như Leaflet roadLotStyle (xám #5b5b5b) — không ép 0 (trước đây trong suốt + viền trắng ảo).
+    return solidOp;
   }
 
   function whiteFillOpacityExpr(patOp, solidOp) {
-    // Pattern: nền trắng = patOp (slider); không pattern: solidOp màu đất.
-    const expr = ['case'];
-    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
-    expr.push(FS_TRANSPORT, 0);
-    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, patOp);
-    expr.push(FS_HAS_PATTERN, patOp, solidOp);
-    return expr;
+    // z≥16: mọi lô (kể cả GT + có pattern) tô solidOp — không #ffffee (dải seam trắng mép tile).
+    // Pattern: màu đất + hatch đè; GT: xám roadLotStyle.
+    void patOp;
+    return solidOp;
   }
 
   function whiteFillColorExpr() {
-    const expr = ['case'];
-    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, WHITE_LAYER_COLOR);
-    expr.push(FS_HAS_PATTERN, WHITE_LAYER_COLOR, FS_FILL);
-    return expr;
+    // Luôn màu đất / GT xám — không WHITE_LAYER_COLOR #ffffee.
+    return FS_FILL;
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
@@ -359,7 +366,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         maxzoom: patMaxZ,
         layout: { 'fill-sort-key': sortKey },
         paint: {
-          // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
+          // Sprite combo (nền + nét TT16); không xoay thêm. Lớp *-white opacity 0 với pattern.
           'fill-pattern': imageIdForKey(key),
           'fill-opacity': 1,
           'fill-antialias': false,
@@ -451,7 +458,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
         if (seen.has(sig)) continue;
         seen.add(sig);
-        out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: paint.ink }));
+        // Leaflet strokeCtx dùng style.color; chặn ink gần trắng (dải sáng mép tile khi clip sót).
+        out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: outlineInk(paint) }));
         if (out.length >= OUTLINE_FEAT_CAP) break;
         continue;
       }

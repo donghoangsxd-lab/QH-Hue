@@ -11,7 +11,7 @@ const ROW = {
   'Tem đường': '#chk_roads',
   'Công trình xây dựng': '#chk_gba',
   'Thửa đất địa chính': '#chk_cadastre',
-  'QH phân lô': '#chk_qh_phanlo',
+  'Bản đồ phân lô': '[data-phanlo-layer]',
   'Phân bổ dân cư': '#chk_pop',
   'Độ phủ hạ tầng': '#chk_heat',
   'Ranh giới phường xã': '#chk_bound',
@@ -234,7 +234,7 @@ export function setBootProgress(pct) {
 function rowOf(name) {
   const sel = ROW[name];
   const anchor = sel && document.querySelector(sel);
-  return anchor ? anchor.closest('.layer-row, .basemap-pick') : null;
+  return anchor ? anchor.closest('.layer-row, .basemap-pick, .project-layer') : null;
 }
 
 function badgeOf(name, row) {

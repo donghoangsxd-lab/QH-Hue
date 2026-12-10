@@ -230,8 +230,8 @@ export function initLegendPanel() {
     QHPK: ['chk_projects'],
     QHCT: ['chk_qhct']
   };
-  // Viền lô theo giai đoạn chỉ có nghĩa với QHC / QHPK / QHCT — ẩn khi chỉ bật QH756 (hoặc thửa…).
-  const PHASE_BORDER = ['chk_qhc25', 'chk_qhc10', 'chk_qhc25head', 'chk_qhc10head', 'chk_projects', 'chk_qhct'];
+  // Viền lô theo giai đoạn (HT/QHDD/QHDH) — QHC10/QHPK/QHCT; không áp QHC25 (ranh không gian L=r) hay QH756.
+  const PHASE_BORDER = ['chk_qhc10', 'chk_qhc10head', 'chk_projects', 'chk_qhct'];
   let sectorOn = false;
   let prefer = null;
   const selectSet = (set) => {

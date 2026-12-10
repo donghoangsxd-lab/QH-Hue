@@ -83,6 +83,29 @@ assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh 
 assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
 assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
 assert.match(axisSrc, /axis-qhc25-vision-line-dash/, 'QHC25 ranh L=r có lớp nét đứt');
+assert.match(
+  axisSrc,
+  /12, \['\*', \['coalesce', \['get', '_lineW'\], 1\.5\], 0\.45\]/,
+  'QHC25 vision line-width scale mảnh hơn Leaflet weight thô (z12×0.45)'
+);
+assert.match(read('public/js/legendPanel.js'), /PHASE_BORDER = \['chk_qhc10'/, 'Viền giai đoạn không gồm QHC25');
+assert.match(read('public/js/maplibre/tt16PatternsGl.js'), /hatchTileCanvas/, 'TT16 sprite hatch (nền alpha=0)');
+assert.match(read('public/js/maplibre/planning.js'), /roadLotStyle/, 'GT MapLibre ghi chú parity Leaflet roadLotStyle');
+assert.match(
+  read('public/js/maplibre/planning.js'),
+  /outlineInk\(paint\)/,
+  'Viền lô qua outlineInk (chặn nét gần trắng mép tile)'
+);
+assert.match(
+  read('public/js/maplibre/planning.js'),
+  /không #ffffee/,
+  'Lớp *-white không dùng #ffffee (tránh seam trắng)'
+);
+assert.doesNotMatch(
+  read('public/js/maplibre/planning.js'),
+  /LOAI_TRANSPORT, 0/,
+  'GT không ép fill-opacity 0 (trong suốt + viền trắng ảo)'
+);
 assert.match(axisSrc, /_lineSolid/, 'vision enrich gắn cờ nét liền/đứt');
 assert.match(axisSrc, /buildQhc10RanhFeatures/);
 {

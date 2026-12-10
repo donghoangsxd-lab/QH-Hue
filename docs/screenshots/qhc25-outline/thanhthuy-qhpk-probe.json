@@ -1,0 +1,17 @@
+{
+  "center": {
+    "lng": 107.6,
+    "lat": 16.43
+  },
+  "zoom": 17,
+  "qhpkVisible": false,
+  "planLayers": [],
+  "seamHits": [],
+  "gtHits": [],
+  "gtLayerCounts": {},
+  "white": {
+    "id": "plan-qhpk_2000-white",
+    "vis": "none",
+    "opacity": 0.4
+  }
+}

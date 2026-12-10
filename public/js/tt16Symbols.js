@@ -1038,6 +1038,15 @@ export function hatchTileCanvas(key, wash = false) {
 }
 
 /**
+ * Canvas ô combo (nền LOT_FILL_FULL + nét) — MapLibre fill-pattern không cần lớp *-white riêng
+ * (tránh đường seam trắng mép tile WebGL khi tô #ffffee đa giác clip).
+ */
+export function comboTileCanvas(key, wash = false) {
+  const tile = tileFor(key, wash, { kind: 'combo' });
+  return tile ? tile.canvas : null;
+}
+
+/**
  * Bảng kiểm tra màu: ký hiệu | chuẩn TT16 | nét đang vẽ | nền.
  * Lệch nét so với chuẩn (kênh RGB > 8) → ok=false.
  */

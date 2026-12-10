@@ -1588,12 +1588,40 @@ export async function ensureQhc25Vision(on) {
       map.setPaintProperty(id, 'fill-opacity', alpha);
     } catch { /* */ }
   }
-  // Ranh L=r: hai lớp (liền / đứt) — Leaflet visionLineStyle.dashArray; trước đây MapLibre vẽ liền hết.
+  // Ranh L=r: hai lớp (liền / đứt) — Leaflet visionLineStyle.dashArray.
+  // Leaflet weight 2–3.5 trên path SVG trông mảnh hơn MapLibre line-width cùng số → hệ số ~0.5–0.6.
   const lineWidthExpr = [
     'interpolate', ['linear'], ['zoom'],
-    9, ['*', ['coalesce', ['get', '_lineW'], 1.5], 0.65],
-    12, ['coalesce', ['get', '_lineW'], 1.5],
-    16, ['coalesce', ['get', '_lineW'], 1.5]
+    9, ['*', ['coalesce', ['get', '_lineW'], 1.5], 0.35],
+    12, ['*', ['coalesce', ['get', '_lineW'], 1.5], 0.45],
+    16, ['*', ['coalesce', ['get', '_lineW'], 1.5], 0.55]
+  ];
+  // Dash theo loại ranh (dashToGl → _d0…); fallback «8 5»/w2 = [4, 2.5].
+  const dashExpr = [
+    'case',
+    ['==', ['get', '_dashN'], 4],
+    [
+      'literal',
+      [
+        // Nông thôn có kiểm soát «10 4 2 4» / 1.8 ≈ [5.56, 2.22, 1.11, 2.22]
+        5.56, 2.22, 1.11, 2.22
+      ]
+    ],
+    ['==', ['get', '_dashN'], 2],
+    [
+      'case',
+      // «4 4»/2 → [2,2]; «3 3»/1 → [3,3]; còn lại «8 5»/2 → [4, 2.5]
+      ['all', ['==', ['get', '_d0'], 2], ['==', ['get', '_d1'], 2]],
+      ['literal', [2, 2]],
+      ['all', ['==', ['get', '_d0'], 3], ['==', ['get', '_d1'], 3]],
+      ['literal', [3, 3]],
+      ['all', ['>', ['get', '_d0'], 4.5], ['<', ['get', '_d1'], 1.8]],
+      ['literal', [4.8, 1.6]],
+      ['all', ['>', ['get', '_d0'], 2.5], ['<', ['get', '_d0'], 3.5]],
+      ['literal', [3, 2]],
+      ['literal', [4, 2.5]]
+    ],
+    ['literal', [4, 2.5]]
   ];
   add({
     id: LYR.qhc25VisionLine,
@@ -1618,10 +1646,17 @@ export async function ensureQhc25Vision(on) {
       'line-color': ['coalesce', ['get', '_line'], '#e2e8f0'],
       'line-width': lineWidthExpr,
       'line-opacity': 0.95,
-      // «8 5» / weight 2 (phát triển đô thị) — mẫu đứt phổ biến; tách lớp khỏi nét liền.
-      'line-dasharray': [4, 2.5]
+      'line-dasharray': dashExpr
     }
   });
+  // Lớp cũ từ session trước: ép lại bề dày mảnh (tránh giữ width = Leaflet weight thô).
+  for (const id of [LYR.qhc25VisionLine, LYR.qhc25VisionLineDash]) {
+    if (!map.getLayer(id)) continue;
+    try { map.setPaintProperty(id, 'line-width', lineWidthExpr); } catch { /* */ }
+  }
+  if (map.getLayer(LYR.qhc25VisionLineDash)) {
+    try { map.setPaintProperty(LYR.qhc25VisionLineDash, 'line-dasharray', dashExpr); } catch { /* */ }
+  }
   setQhc25VisionVisible(true);
   const n = countRendered(QHC25_VISION_LAYERS) || fc.features.length;
   return { ok: true, n, visible: true, layer: LYR.qhc25VisionFill };

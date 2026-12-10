@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: Lớp nền và hết mép tile",
-      "text": "MapLibre: tab Lớp nền bật/tắt ranh 40 phường xã, Aa tên, mạng lưới đường và nền phố sáng; hết đường trắng mép tile trên bốn tab quy hoạch (QHC25/QHC10/QHPK/QHCT) và QH 756; QHC 1/25 click + menu chuột phải; ranh đỏ chấm-gạch; QHCT pilot giữ lô zoom 12–20; QH 756 click mở thẻ lô + nhãn mã; Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T21:40:00+07:00",
+      "text": "MapLibre: tab Lớp nền bật/tắt ranh 40 phường xã, Aa tên, mạng lưới đường và nền phố sáng; hết đường trắng mép tile trên bốn tab quy hoạch và QH 756; ranh không gian QHC25 nét mảnh như Leaflet; QHCT pilot; QH 756 click thẻ lô; «Bản đồ phân lô» trong danh sách lớp khi mở đồ án QHCT; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T22:10:00+07:00",
       "priority": 8
     },
     {

@@ -1,0 +1,225 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "center": {
+    "lng": 107.65,
+    "lat": 16.5,
+    "z": 12
+  },
+  "at": "2026-12-10T14:51:26.137Z",
+  "shots": [
+    {
+      "name": "phuvang-before-maplibre.png",
+      "probe": {
+        "engine": "maplibre",
+        "layers": {
+          "axis-qhc25-vision-line": {
+            "vis": "visible",
+            "width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.65
+              ],
+              12,
+              [
+                "coalesce",
+                [
+                  "get",
+                  "_lineW"
+                ],
+                1.5
+              ],
+              16,
+              [
+                "coalesce",
+                [
+                  "get",
+                  "_lineW"
+                ],
+                1.5
+              ]
+            ],
+            "n": 12
+          },
+          "axis-qhc25-vision-line-dash": {
+            "vis": "visible",
+            "width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.65
+              ],
+              12,
+              [
+                "coalesce",
+                [
+                  "get",
+                  "_lineW"
+                ],
+                1.5
+              ],
+              16,
+              [
+                "coalesce",
+                [
+                  "get",
+                  "_lineW"
+                ],
+                1.5
+              ]
+            ],
+            "n": 59
+          }
+        }
+      }
+    },
+    {
+      "name": "phuvang-after-maplibre.png",
+      "probe": {
+        "engine": "maplibre",
+        "layers": {
+          "axis-qhc25-vision-line": {
+            "vis": "visible",
+            "width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.35
+              ],
+              12,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.45
+              ],
+              16,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.55
+              ]
+            ],
+            "n": 12
+          },
+          "axis-qhc25-vision-line-dash": {
+            "vis": "visible",
+            "width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.35
+              ],
+              12,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.45
+              ],
+              16,
+              [
+                "*",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "_lineW"
+                  ],
+                  1.5
+                ],
+                0.55
+              ]
+            ],
+            "n": 59
+          }
+        }
+      }
+    },
+    {
+      "name": "phuvang-leaflet.png",
+      "probe": {
+        "engine": "leaflet"
+      }
+    }
+  ]
+}
