@@ -24,6 +24,7 @@ const pub = path.join(root, 'public');
   assert.match(wire, /wireMapLibreToolbar/, 'có toolbarWire');
   const menus = fs.readFileSync(path.join(pub, 'js/toolbarMenus.js'), 'utf8');
   assert.match(menus, /wireToolbarGroupMenus/, 'toolbarMenus nhóm cột nút');
+  assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/zoomWindowGl.js'), 'utf8'), /Phóng theo khung/, 'ZoomWindow GL giữ nhãn menu');
   assert.match(wire, /announceFloat\('print'\)/, 'mở in báo float để đóng palette');
   assert.match(wire, /FLOAT_OPEN_EVENT/, 'đóng palette khi float khác mở');
   const boot = fs.readFileSync(path.join(pub, 'js/maplibre/wireBoot.js'), 'utf8');
@@ -32,6 +33,7 @@ const pub = path.join(root, 'public');
   assert.match(toolsSrc, /raiseToolLayers\(\)/, 'syncFeatures nâng lớp nét');
   const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
   assert.match(css, /\.print-preview\s*\{[^}]*z-index:\s*1450/s, 'print-preview trên sketch-palette/toolbar');
+  assert.match(css, /#btnMeasureDist[\s\S]*#btnMeasureArea[\s\S]*display:\s*none\s*!important/, 'ẩn Dist/Area khỏi cột nút');
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
   const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
   assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
@@ -242,6 +244,62 @@ async function check(id, fn, label = id) {
     document.body.classList.remove('print-preview-on', 'inspect-on');
   });
   return status;
+}
+
+
+// Cột nút desktop MapLibre: đúng 9 nút đã duyệt; mọi mục menu có nhãn chữ.
+{
+  await page.evaluate(() => {
+    document.body.classList.add('bottom-collapsed');
+    document.querySelectorAll('.ov-root, #whatsNewPanel, #introOverlay').forEach((el) => {
+      el.hidden = true;
+      el.style.display = 'none';
+    });
+  });
+  const visible = await page.evaluate(() => {
+    const bar = document.querySelector('.map-toolbar');
+    if (!bar) return [];
+    // Một querySelectorAll (dấu phẩy) giữ thứ tự DOM: WhatsNew → … → Expand.
+    const tops = [...bar.querySelectorAll(
+      ':scope > button.ui-btn-format, :scope > .tb-scroll > button.ui-btn-format, :scope > .tb-scroll > .tb-group-pick > button.ui-btn-format'
+    )];
+    return tops
+      .filter((b) => {
+        if (b.hidden) return false;
+        const st = getComputedStyle(b);
+        return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+      })
+      .map((b) => b.id);
+  });
+  assert.deepEqual(visible, [
+    'btnWhatsNew', 'btnOverview', 'btnBizMenu', 'btnViewMenu', 'btnExportMenu',
+    'btnMeasurePick', 'btnFaq', 'btnSketch', 'btnExpandBottomPanel'
+  ], 'desktop MapLibre phải đúng 9 nút: ' + JSON.stringify(visible));
+  results.push({ id: 'desktop-toolbar-count', status: 'ok', detail: String(visible.length) });
+
+  const labels = await page.evaluate(() => {
+    const out = {};
+    for (const menuId of ['bizChooser', 'viewChooser', 'exportChooser', 'measureChooser']) {
+      const menu = document.getElementById(menuId);
+      if (!menu) { out[menuId] = null; continue; }
+      out[menuId] = [...menu.querySelectorAll('button')].map((b) => {
+        const text = (b.textContent || '').replace(/\s+/g, ' ').trim();
+        return { id: b.id || b.dataset.tbValue || '', text };
+      });
+    }
+    return out;
+  });
+  for (const [menuId, items] of Object.entries(labels)) {
+    assert.ok(Array.isArray(items) && items.length > 0, menuId + ' thiếu mục');
+    for (const it of items) {
+      assert.ok(it.text.length > 0, menuId + ' mục thiếu nhãn: ' + JSON.stringify(it));
+    }
+  }
+  assert.ok(
+    labels.viewChooser.some((it) => it.id === 'btnZoomWindow' && /Phóng theo khung/.test(it.text)),
+    'ZoomWindow thiếu nhãn «Phóng theo khung»'
+  );
+  results.push({ id: 'menu-labels', status: 'ok', detail: 'biz/view/export/measure' });
 }
 
 await check('btnWhatsNew', () => {

@@ -1407,6 +1407,14 @@ body.compare-on .map-title-split { display: inline-flex; }
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 .map-toolbar .ui-btn-format:hover { background: rgba(30, 41, 59, 0.98); border-color: var(--accent-cyan); }
+/* Nút đo Dist/Area + Tra cứu + pin phác thảo: ẩn cột (đã vào menu hoặc ẩn tạm). display:inline-flex của .ui-btn-format đè [hidden]. */
+.map-toolbar #btnMeasureDist,
+.map-toolbar #btnMeasureArea,
+.map-toolbar #btnInspectMode,
+.map-toolbar #tbInspectPick,
+.map-toolbar #btnSketchPin {
+  display: none !important;
+}
 .tb-phone-pick { display: none; }
 .tb-group-pick { position: relative; display: flex; flex: 0 0 var(--tb-btn); width: var(--tb-btn); }
 .tb-group-pick .ui-btn-format { width: 100%; height: var(--tb-btn); }
