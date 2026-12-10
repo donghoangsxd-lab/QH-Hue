@@ -231,6 +231,8 @@ export function initLotInteraction(map, opts = {}) {
     try { ensureOutlineLayers(map); } catch { /* */ }
     const feats = queryAt(e.point);
     const top = pickTopFeature(feats, pickOpts);
+    // Không có lô → để handler ranh đồ án (schemeBridge) nhận click.
+    if (!top) return;
     const mode = store.applyClick(top, e);
     // Chặn listener prototype (bindLotClick) cùng map khi cả hai còn gắn tạm.
     try {

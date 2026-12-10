@@ -19,15 +19,21 @@ import { imageIdForKey } from './tt16Images.js';
 const FALLBACK = '#94a3b8';
 const paintCache = new Map();
 
-/** Độ mờ nền mặc định = Leaflet LOT_FILL_FULL × slider mặc định (0,8 × 0,5). */
+/**
+ * Độ mờ tô đặc lô (solid / white-khi-không-pattern).
+ * Slider 0 trên MapLibre = chế độ «chỉ nét» hoa văn (nền trắng trong suốt) —
+ * lô tô đặc vẫn giữ LOT_FILL_FULL × LOT_SLIDER_DEFAULT như Leaflet (tránh khung ranh trống).
+ * Kéo slider > 0 → tô đặc theo slider (parity thanh Độ trong suốt).
+ */
 export function lotFillOpacity() {
   const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : LOT_SLIDER_DEFAULT;
-  return LOT_FILL_FULL * (Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT);
+  const s = Number.isFinite(slider) ? slider : LOT_SLIDER_DEFAULT;
+  return LOT_FILL_FULL * (s <= 0 ? LOT_SLIDER_DEFAULT : s);
 }
 
 /**
  * Opacity lớp nền trắng dưới pattern: theo slider 0→1 (mặc định 0 = trong suốt).
- * Lô trơn vẫn LOT_FILL_FULL × slider. Nét pattern (fill-opacity lớp pat) không theo slider này.
+ * Nét pattern (fill-opacity lớp pat) không theo slider này.
  */
 export function lotWhitePatternOpacity() {
   const slider = typeof getLotOpacity === 'function' ? getLotOpacity() : 0;

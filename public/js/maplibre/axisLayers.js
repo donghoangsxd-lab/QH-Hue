@@ -35,7 +35,8 @@ import {
   WATER_KINDS,
   GREEN_COLOR
 } from '../qhc2045.js';
-import { lotFillAlpha, washFillOpacity, washTone } from '../tt16Symbols.js';
+import { lotFillAlpha, washFillOpacity, washTone, getLotOpacity } from '../tt16Symbols.js';
+import { QH756_COLORS, qh756LegendHtml } from '../qh756SddLayer.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
 let lastSyncedLevel = null;
@@ -59,7 +60,8 @@ const SRC = {
   urbanPts: 'axis-urban-pts',
   investPts: 'axis-invest-pts',
   qhctRanh: 'axis-qhct-catalog-ranh',
-  qhc25Vision: 'axis-qhc25-vision'
+  qhc25Vision: 'axis-qhc25-vision',
+  qh756: 'axis-qh756-sdd'
 };
 const LYR = {
   arch: 'axis-arch-circle',
@@ -71,8 +73,15 @@ const LYR = {
   qhc25VisionFill: 'axis-qhc25-vision-fill',
   qhc25VisionWater: 'axis-qhc25-vision-water',
   qhc25VisionGreen: 'axis-qhc25-vision-green',
-  qhc25VisionLine: 'axis-qhc25-vision-line'
+  qhc25VisionLine: 'axis-qhc25-vision-line',
+  qh756Fill: 'axis-qh756-sdd-fill',
+  qh756Line: 'axis-qh756-sdd-line'
 };
+
+const QH756_LAYERS = [LYR.qh756Fill, LYR.qh756Line];
+const QH756_FALLBACK = '#94a3b8';
+let qh756Fc = null;
+let qh756Load = null;
 
 /** Lớp vision QHC25 (sơ đồ tổ chức không gian) — parity Leaflet setVision/chk_qhc25. */
 const QHC25_VISION_LAYERS = [
@@ -902,6 +911,112 @@ export function ensureQhc10RasterNyi(on) {
   return { ok: true, visible: !!on && n > 0, nyi: false, overlay: true, n };
 }
 
+function qh756ColorExpr() {
+  const entries = Object.entries(QH756_COLORS || {});
+  const match = ['match', ['upcase', ['coalesce', ['get', 'ma'], '']]];
+  for (const [ma, color] of entries) {
+    match.push(ma, color);
+  }
+  match.push(QH756_FALLBACK);
+  return match;
+}
+
+function setQh756Visible(on) {
+  const map = mapGl();
+  if (!map) return;
+  const vis = on ? 'visible' : 'none';
+  for (const id of QH756_LAYERS) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  }
+}
+
+function ensureQh756Legend() {
+  const list = document.getElementById('parcelLegend');
+  if (!list || list.querySelector('[data-legend-pane="QH756"]')) return;
+  try {
+    list.insertAdjacentHTML('beforeend', qh756LegendHtml());
+  } catch { /* */ }
+}
+
+async function loadQh756Fc() {
+  if (qh756Fc) return qh756Fc;
+  if (!qh756Load) {
+    qh756Load = fetchJson(withAssetVersion('data/qh756/sdd.json'))
+      .then((doc) => {
+        qh756Fc = doc;
+        return doc;
+      })
+      .finally(() => { qh756Load = null; });
+  }
+  return qh756Load;
+}
+
+/**
+ * Tab B → QH756: lớp SDĐ tỉnh (cùng data/qh756/sdd.json như Leaflet qh756SddLayer).
+ */
+export async function ensureQh756Sdd(on) {
+  const map = mapGl();
+  if (!map) return { ok: false, n: 0, visible: false };
+  if (!on) {
+    setQh756Visible(false);
+    return { ok: true, n: qh756Fc?.features?.length || 0, visible: false };
+  }
+  let fc;
+  try {
+    fc = await loadQh756Fc();
+  } catch (err) {
+    console.warn('[maplibre-axes] qh756', err);
+    return { ok: false, n: 0, visible: false, err: String(err) };
+  }
+  ensureQh756Legend();
+  const before = map.getLayer('overlay-admin-line') ? 'overlay-admin-line'
+    : map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill'
+      : undefined;
+  const alpha = washFillOpacity(
+    typeof getLotOpacity === 'function' ? Math.max(getLotOpacity(), 0.5) * 0.8 : lotFillAlpha()
+  );
+  if (!map.getSource(SRC.qh756)) {
+    map.addSource(SRC.qh756, { type: 'geojson', data: fc, generateId: true });
+  } else {
+    map.getSource(SRC.qh756).setData(fc);
+  }
+  const add = (spec) => {
+    if (map.getLayer(spec.id)) return;
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  };
+  add({
+    id: LYR.qh756Fill,
+    type: 'fill',
+    source: SRC.qh756,
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-color': qh756ColorExpr(),
+      'fill-opacity': alpha,
+      'fill-outline-color': washTone('#334155')
+    }
+  });
+  add({
+    id: LYR.qh756Line,
+    type: 'line',
+    source: SRC.qh756,
+    layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
+    paint: {
+      'line-color': washTone('#334155'),
+      'line-width': 0.4,
+      'line-opacity': 0.7
+    }
+  });
+  setQh756Visible(true);
+  // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab).
+  const chk = document.getElementById('chk_qh756');
+  if (chk && !chk.checked) {
+    chk.checked = true;
+  }
+  const n = countRendered(QH756_LAYERS) || fc.features?.length || 0;
+  return { ok: true, n, visible: true, layers: QH756_LAYERS.slice() };
+}
+
 async function ensureArch() {
   const map = mapGl();
   if (!map) return { ok: false, n: 0 };
@@ -1181,6 +1296,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   setQhcRasterNyiNotice('qhc10', false);
   await ensureQhc25Vision(false);
   await ensureQhc25Raster(false);
+  await ensureQh756Sdd(false);
   if (stale()) return { ...report, stale: true };
   setPlanSourcesVisible(null);
 
@@ -1204,6 +1320,17 @@ export async function syncAxisLayers(axis, opts = {}) {
 
   if (axis === 'quyhoach') {
     // Cầu không hiện ở trục quy hoạch — chỉ HTKT + lớp giao thông.
+    if (level === 'qh756') {
+      const r = await ensureQh756Sdd(true).catch((e) => ({ ok: false, n: 0, err: String(e) }));
+      if (stale()) return { ...report, stale: true };
+      await waitIdle(2000);
+      if (stale()) return { ...report, stale: true };
+      const n = countRendered(QH756_LAYERS) || r.n || 0;
+      report.layers.push({ id: 'qh756-sdd', n, ok: n > 0 });
+      if (!(n > 0)) report.gaps.push({ layer: 'qh756-sdd', note: r.err || '0 feature' });
+      setPlanSourcesVisible(null);
+      return report;
+    }
     if (level === 'qhc25') {
       // Vector sơ đồ tổ chức không gian (Leaflet setVision) + ranh vàng; raster pháp lý = DOM overlay.
       const vision = await ensureQhc25Vision(true).catch((e) => ({ ok: false, n: 0, err: String(e) }));
@@ -1249,6 +1376,12 @@ export async function syncAxisLayers(axis, opts = {}) {
         qhctRanh = await ensureQhctCatalogRanh(true).catch(() => ({ n: 0 }));
       }
       setPlanSourcesVisible(slug);
+      // QHCT: parity Leaflet — lô tắt sẵn, tick/click ranh mới lọc ma_do_an.
+      if (level === 'qhct') {
+        const info = paintInfo();
+        const peers = schemesForLevel('qhct');
+        try { info?.setSchemesVisible?.(peers.map((s) => s.slug), false); } catch { /* */ }
+      }
       await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
@@ -1433,6 +1566,11 @@ export function countAxisFeatures(axis) {
   }
   if (axis === 'quyhoach') {
     const level = lastSyncedLevel || getLevel() || document.getElementById('qhLevelSelect')?.value;
+    if (level === 'qh756') {
+      const layers = QH756_LAYERS.filter((id) => map.getLayer(id)
+        && map.getLayoutProperty(id, 'visibility') !== 'none');
+      return { n: countRendered(layers), layers };
+    }
     if (level === 'qhc25') {
       const layers = ['overlay-admin-line'].filter((id) => map.getLayer(id)
         && map.getLayoutProperty(id, 'visibility') !== 'none');

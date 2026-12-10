@@ -24,11 +24,13 @@ import {
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
   ensureQhc10RasterNyi,
+  ensureQh756Sdd,
   syncWardLabelVisibility
 } from './axisLayers.js';
 import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { syncPlanLabelsB } from './planLabelsB.js';
+import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -184,6 +186,7 @@ function applyLevelToGl(level) {
   try { syncPlanLabelsB(mapGl(), { cap, paintInfo: info }); } catch { /* */ }
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
   ensureQhc10RasterNyi(level === 'qhc10');
+  ensureQh756Sdd(level === 'qh756').catch(() => {});
 }
 
 function applySectorCn(sector, on) {
@@ -648,6 +651,20 @@ export async function bootAxesUi(bootCtx) {
   }
   try { initQhcRasterLayer(); } catch (err) {
     console.warn('[maplibre-axes] initQhcRasterLayer', err);
+  }
+  try {
+    initSchemeBridgeGl(mapGl());
+  } catch (err) {
+    console.warn('[maplibre-axes] schemeBridge', err);
+  }
+  // Checkbox QH756 tĩnh → lớp GL.
+  const chk756 = document.getElementById('chk_qh756');
+  if (chk756 && !chk756.dataset.mlQh756) {
+    chk756.dataset.mlQh756 = '1';
+    chk756.addEventListener('change', () => {
+      if (!isMapLibre()) return;
+      ensureQh756Sdd(!!chk756.checked && getLevel() === 'qh756').catch(() => {});
+    });
   }
   initChuyenNganh();
   // Tab Đô thị (A): danh sách gpList — Leaflet nạp qua uiComponents; MapLibre gọi trực tiếp.
