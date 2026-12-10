@@ -70,6 +70,31 @@ function setRasterVisibility(map, id, on) {
   map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
 
+/** Nền sáng khi đường phố (Liberty bỏ background → canvas MapLibre mặc định đen). */
+const STREET_BG = '#f8f9fa';
+
+function ensureStreetBg(map) {
+  if (map.getLayer('basemap-street-bg')) return;
+  const before = map.getLayer('basemap-sat-fill')
+    ? 'basemap-sat-fill'
+    : (map.getLayer(ANCHOR.basemap) ? ANCHOR.basemap : undefined);
+  const spec = {
+    id: 'basemap-street-bg',
+    type: 'background',
+    paint: { 'background-color': STREET_BG },
+    layout: { visibility: 'none' }
+  };
+  try {
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  } catch { /* */ }
+}
+
+function setStreetBg(map, on) {
+  ensureStreetBg(map);
+  setRasterVisibility(map, 'basemap-street-bg', on);
+}
+
 function removeLibertyLayers(map) {
   const style = map.getStyle();
   if (!style?.layers) return;
@@ -85,18 +110,32 @@ function removeLibertyLayers(map) {
   }
 }
 
+function libertyBackgroundColor(style) {
+  for (const layer of style?.layers || []) {
+    if (layer.type !== 'background') continue;
+    const c = layer.paint?.['background-color'];
+    if (typeof c === 'string' && c) return c;
+  }
+  return STREET_BG;
+}
+
 async function applyLiberty(map) {
   removeLibertyLayers(map);
   try {
     const res = await fetch(LIBERTY_STYLE, { cache: 'force-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const style = preferVietnameseLabels(await res.json());
+    const bg = libertyBackgroundColor(style);
+    ensureStreetBg(map);
+    try { map.setPaintProperty('basemap-street-bg', 'background-color', bg); } catch { /* */ }
+    setStreetBg(map, true);
     const before = map.getLayer(ANCHOR.basemap) ? ANCHOR.basemap : undefined;
     for (const [sid, src] of Object.entries(style.sources || {})) {
       const id = `ofm-${sid}`;
       if (!map.getSource(id)) map.addSource(id, src);
     }
     for (const layer of style.layers || []) {
+      // Nền đã gắn basemap-street-bg (tránh canvas đen); không nhân đôi layer background.
       if (layer.type === 'background') continue;
       const id = `ofm-${layer.id}`;
       if (map.getLayer(id)) continue;
@@ -121,6 +160,7 @@ async function applyLiberty(map) {
 function applyMode(map, id) {
   ensureSatSource(map);
   ensureEsriSource(map);
+  ensureStreetBg(map);
   if (!map.getLayer('basemap-sat-fill') && map.getSource('basemap-sat')) {
     map.addLayer({
       id: 'basemap-sat-fill',
@@ -140,13 +180,15 @@ function applyMode(map, id) {
 
   if (id === 'google') {
     removeLibertyLayers(map);
+    setStreetBg(map, false);
     setRasterVisibility(map, 'basemap-sat-fill', true);
     setRasterVisibility(map, 'basemap-esri-fill', false);
     return Promise.resolve();
   }
 
-  // positron / đường phố
+  // positron / đường phố — tông sáng như Leaflet (Liberty hoặc Esri Light Gray).
   setRasterVisibility(map, 'basemap-sat-fill', false);
+  setStreetBg(map, true);
   return applyLiberty(map).then((ok) => {
     if (!ok) {
       setRasterVisibility(map, 'basemap-esri-fill', true);
