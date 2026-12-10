@@ -23,6 +23,8 @@ export const SRC = {
 export const LAYER = {
   htCircle: 'infra-ht-circle',
   htPending: 'infra-ht-pending',
+  /** Bản đồ nhiệt HTXH — type heatmap client (không GEE). */
+  heatmap: 'infra-ht-heatmap',
   apartment: 'infra-apartment-circle',
   investFill: 'infra-invest-fill',
   investLine: 'infra-invest-line',
@@ -36,6 +38,9 @@ export const LAYER = {
   parcelFill: 'infra-parcel-fill',
   parcelLine: 'infra-parcel-line'
 };
+
+/** Cùng INFRA_CODES Leaflet heatmapGroups (mapEngine). */
+export const HEAT_TYPE_CODES = ['1-CV', '2-BDX', '3-MN', '4-TH', '5-THCS', '7-YT', '8-VH', '9-TM'];
 
 /** state.js BUFFER_COLORS — mã nhóm HTXH / TT16. */
 export const BUFFER_COLORS = {
@@ -123,6 +128,9 @@ export const PARCEL_LINE = '#ffffff';
 /** Lưới phủ — dùng màu accent nhẹ (không heatmap GEE). */
 export const COVERAGE_FILL = '#38bdf8';
 export const COVERAGE_OPACITY = 0.22;
+
+/** Heatmap MapLibre — opacity mặc định khớp #heatOpacity=30. */
+export const HEATMAP_OPACITY = 0.3;
 
 /** line-gradient flow (flowAnimation / SEL_ACCENT họ xanh). */
 export const FLOW_GRADIENT = [

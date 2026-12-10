@@ -220,6 +220,7 @@ export function initInfra(map, opts = {}) {
   };
   register('htktMarkers', [LAYER.htCircle, LAYER.htPending]);
   register('ht', [LAYER.htCircle, LAYER.htPending]);
+  register('heatmap', [LAYER.heatmap]);
   register('apartmentLayer', [LAYER.apartment]);
   register('apartment', [LAYER.apartment]);
   register('investLayer', [LAYER.investFill, LAYER.investLine]);
@@ -272,7 +273,13 @@ export function initInfra(map, opts = {}) {
     await tryMount('roads', roads, (e) => addRoadsPmtiles(map, e, beforeId));
   }
 
-  const ready = Promise.all([iconsReady, mountPmtiles()]).then(([, ]) => undefined);
+  const ready = Promise.all([iconsReady, mountPmtiles()]).then(() => {
+    try {
+      document.dispatchEvent(new CustomEvent('maplibre-infra:cn-ready', {
+        detail: { cn: [...cnReady] }
+      }));
+    } catch { /* */ }
+  });
 
   // Pie / cụm phường trục D (Leaflet createRenderer) — module riêng, hook 1 dòng.
   const htPie = initHtPieCluster(map);

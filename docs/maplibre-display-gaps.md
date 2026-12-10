@@ -16,7 +16,10 @@ Kiểm kê từ ảnh thật / click thật, đóng panel Giới thiệu. Zoom M
 | B | z≥16 | Hoa văn TT16 | Trung | **Đã đối chiếu** — `tt16PatternsGl.js` nền trắng + nét TT16, `C_HH` dọc, `pixelRatio` 2; bảng `docs/maplibre-tt16-patterns.md` |
 | B | TP / cận | Nhãn đồ án / lô / đường | Trung | **Đã sửa (đợt nhãn B)** — `planLabelsB.js`; đường/`kyHieu` xem `docs/maplibre-labels-b.md` |
 | A–F | mọi mức | Ranh hành chính vàng / trắng đứt | Trung | Đã có `overlay-admin-line` |
-| A–F | UI | Chú giải / font / viền chọn | Trung–thấp | Đợt sau nếu lệch |
+| A–F | UI | Chú giải / font / viền chọn | Trung–thấp | **Đã sửa (đợt 2)** — outline trắng `LOT_EDGE` (5px, không tô/quầng); danh sách B dùng `.project-row` / `.axis-group-title`; opacity nền `LOT_FILL_FULL × slider`; ảnh `docs/screenshots/maplibre-display2/` |
+| B | z≥16 | Lô GT tô xám nhạt (B2) | Trung | **Đã sửa (đợt 2)** — `fill-opacity` 0 khi `tr` / khóa GT |
+| B | slider 50% | Opacity nền/hoa văn lệch (B9) | Trung | **Đã sửa (đợt 2)** — `lotWhitePatternOpacity` = `LOT_FILL_FULL × slider` |
+| B | zoom lẻ | Viền lô hơi dày (B10) | Trung–thấp | **Đã sửa (đợt 2)** — `line-width` interpolate mảnh hơn |
 | B8 backlog | — | ~95 mã `loai_dat` → `#94a3b8` | Thấp | Không đoán màu |
 
 ## Lớp nền — audit mặc định (Leaflet HTML → MapLibre)
@@ -53,6 +56,8 @@ Nguồn Leaflet: `ICON_FILES`, `htktDropSvg`, `sectorDropSvg`/`GROUP_LOOK`, `ARC
 `docs/screenshots/maplibre-polish/` — cặp leaflet/after cùng tâm; crop C/D; `maplibre-d-htxh-close-gba-on.png`; `maplibre-pitch-3d.png`.
 
 **Cluster D:** `docs/screenshots/maplibre-cluster/` — cặp Leaflet ↔ MapLibre (city-pie / ward-pie / icons), MapLibre zoom = Leaflet − 1; crop 420×420; `shot-report.json` + `soak-report.json`. Script: `scripts/maplibre-cluster/shot-cluster.mjs`, `soak.mjs`.
+
+**Đợt 2 (chú giải / viền chọn / GT / opacity):** `docs/screenshots/maplibre-display2/` — `*-legend-a..f.png`, `*-lot-select-z17(-crop).png`, `*-lot-gt-z17(-crop).png`, `*-slider-50(-crop).png`; script `scripts/maplibre-display2/shot-display2.mjs`.
 
 ## Soak / CI
 

@@ -7,7 +7,10 @@ import {
 } from '../tt16Symbols.js';
 import { lotFillOpacity } from './symbology.js';
 
-/** MapLibre: mặc định 0 — lô hoa văn chỉ nét; kéo lên thì nền trắng đặc dần. */
+/**
+ * MapLibre: mặc định 0 — nền trắng dưới hoa văn trong suốt (chỉ nét).
+ * Tô đặc lô vẫn LOT_FILL_FULL×LOT_SLIDER_DEFAULT khi slider=0 (symbology.lotFillOpacity).
+ */
 export const LOT_WHITE_SLIDER_DEFAULT = 0;
 
 let paintInfoRef = null;
@@ -90,7 +93,7 @@ export function initLegendGl() {
   const out = document.getElementById('lotOpacityValue');
   if (slider) {
     const show = (v) => { if (out) out.textContent = `${v}%`; };
-    // Mặc định MapLibre: 0% — nền hoa văn trong suốt; lô trơn vẫn LOT_FILL_FULL×slider.
+    // Mặc định MapLibre: 0% nền hoa văn trong suốt (chỉ nét); tô đặc giữ LOT_SLIDER_DEFAULT qua lotFillOpacity().
     setLotOpacity(LOT_WHITE_SLIDER_DEFAULT);
     const pct = Math.round(LOT_WHITE_SLIDER_DEFAULT * 100);
     slider.value = String(pct);

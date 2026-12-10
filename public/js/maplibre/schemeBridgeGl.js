@@ -1,0 +1,269 @@
+/**
+ * Cầu chọn đồ án Leaflet (projectLayer) → lọc/zoom/lô MapLibre.
+ * Click ranh (PMTiles ranh_do_an hoặc catalog QHCT) chọn đồ án khi không trúng lô.
+ */
+import { getLevel } from '../mapLevel.js';
+import { schemeByName, schemeBySlug } from '../qhpkTiles.js';
+import { schemesForLevel } from './planCatalog.js';
+import { planningQueryLayers } from './planning.js';
+
+const RANH_LAYER_IDS = [
+  'axis-qhct-catalog-ranh-fill',
+  'axis-qhct-catalog-ranh-line',
+  'axis-qhc10-catalog-ranh-fill',
+  'axis-qhc10-catalog-ranh-line',
+  'plan-ranh_do_an-ranh-fill',
+  'plan-ranh_do_an-ranh'
+];
+
+let mapRef = null;
+let wired = false;
+let lastSelectedSlug = null;
+
+function isMapLibre() {
+  return window.__qhMapEngine === 'maplibre'
+    || document.documentElement.dataset.engine === 'maplibre';
+}
+
+function paintInfo() {
+  return window.__maplibreProto?.paintInfo || null;
+}
+
+function mapGl() {
+  return mapRef || window.__maplibreProto?.map || null;
+}
+
+function levelToCat(level) {
+  if (level === 'qhc10') return 'qhc';
+  if (level === 'qhpk') return 'qhpk';
+  if (level === 'qhct') return 'qhct';
+  return null;
+}
+
+function sourceSlugForLevel(level) {
+  if (level === 'qhc10') return 'qhc_10000';
+  if (level === 'qhpk') return 'qhpk_2000';
+  if (level === 'qhct') return 'qhct_500';
+  return null;
+}
+
+function resolveSlug(raw) {
+  const id = String(raw || '').trim();
+  if (!id) return null;
+  if (schemeBySlug(id)) return id;
+  const byName = schemeByName(id);
+  if (byName?.slug) return byName.slug;
+  const cat = levelToCat(getLevel());
+  if (!cat) return id;
+  const hit = schemesForLevel(cat).find((s) => s.slug === id || s.name === id);
+  return hit?.slug || id;
+}
+
+function zoomToSlug(slug) {
+  const map = mapGl();
+  if (!map || !slug) return;
+  const row = schemesForLevel('qhct')
+    .concat(schemesForLevel('qhpk'), schemesForLevel('qhc'))
+    .find((s) => s.slug === slug);
+  const b = row?.bbox;
+  if (!Array.isArray(b) || b.length < 4) return;
+  const [w, s, e, n] = b.map(Number);
+  if (![w, s, e, n].every(Number.isFinite)) return;
+  try {
+    map.fitBounds([[w, s], [e, n]], {
+      padding: 48,
+      maxZoom: 17,
+      duration: 450,
+      essential: true
+    });
+  } catch { /* */ }
+}
+
+/**
+ * Bật/tắt lô theo slug trên nguồn gộp đang mở.
+ * QHCT: mặc định Leaflet chỉ hiện lô khi tick — MapLibre lọc exclusive khi chọn.
+ */
+export function setSchemeLotsGl(slugOrName, on, opts = {}) {
+  const info = paintInfo();
+  if (!info?.setSchemeVisible) return { ok: false, reason: 'no-paint' };
+  const slug = resolveSlug(slugOrName);
+  if (!slug) return { ok: false, reason: 'no-slug' };
+  const level = opts.level || getLevel();
+  const src = sourceSlugForLevel(level);
+  if (src) info.setPlanVisible?.(src, true);
+
+  const cat = levelToCat(level);
+  const peers = cat ? schemesForLevel(cat) : [];
+  if (opts.exclusive && on) {
+    for (const s of peers) {
+      info.setSchemeVisible(s.slug, s.slug === slug);
+    }
+  } else if (peers.length) {
+    // Seed mọi đồ án cấp này vào map trước khi tắt/bật một slug
+    // (tránh allowed=[] khi chỉ ghi một key = false).
+    for (const s of peers) {
+      if (s.slug === slug) info.setSchemeVisible(s.slug, !!on);
+      else info.setSchemeVisible(s.slug, info.isSchemeVisible(s.slug) !== false);
+    }
+  } else {
+    info.setSchemeVisible(slug, !!on);
+  }
+
+  if (on && opts.zoom !== false) zoomToSlug(slug);
+  if (on) lastSelectedSlug = slug;
+  else if (lastSelectedSlug === slug) lastSelectedSlug = null;
+
+  // Đồng bộ checkbox danh sách Leaflet nếu có.
+  try {
+    const box = document.getElementById('projectList');
+    const ml = box?.querySelector(`[data-ml-scheme="${slug}"]`);
+    if (ml && ml.checked !== !!on) ml.checked = !!on;
+  } catch { /* */ }
+
+  return { ok: true, slug, on: !!on };
+}
+
+export function selectedSchemeSlug() {
+  return lastSelectedSlug;
+}
+
+function syncFromProjectCheckbox(input) {
+  if (!isMapLibre() || !input) return;
+  if (!Number.isFinite(Number(input.getAttribute('data-project')))) return;
+  // projectLayer giữ projects private — đọc tên từ DOM.
+  const row = input.closest('.project-row');
+  const label = row?.querySelector('[data-focus]')?.textContent || '';
+  const name = String(label).replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
+  if (!name) return;
+  const level = getLevel();
+  const exclusive = level === 'qhct';
+  setSchemeLotsGl(name, input.checked, { exclusive, zoom: input.checked });
+}
+
+function onRanhClick(e) {
+  if (!isMapLibre()) return;
+  const map = mapGl();
+  if (!map) return;
+  if (e?.originalEvent?.defaultPrevented) return;
+
+  // Ưu tiên lô nếu có trong point (handler lots đã return sớm khi không có lô).
+  const lotIds = (typeof planningQueryLayers === 'function' ? planningQueryLayers() : [])
+    .filter((id) => map.getLayer(id));
+  if (lotIds.length) {
+    try {
+      if (map.queryRenderedFeatures(e.point, { layers: lotIds }).length) return;
+    } catch { /* */ }
+  }
+
+  const ranhIds = RANH_LAYER_IDS.filter((id) => {
+    try {
+      return !!map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none';
+    } catch {
+      return false;
+    }
+  });
+  if (!ranhIds.length) return;
+
+  let feats = [];
+  try {
+    feats = map.queryRenderedFeatures(e.point, { layers: ranhIds }) || [];
+  } catch {
+    return;
+  }
+  const top = feats[0];
+  if (!top) return;
+  const props = top.properties || {};
+  const slug = resolveSlug(props.ma_do_an || props.slug || props.id || props.name);
+  if (!slug) return;
+
+  const level = getLevel();
+  const exclusive = level === 'qhct' || level === 'qhpk' || level === 'qhc10';
+  const res = setSchemeLotsGl(slug, true, { exclusive, zoom: true, level });
+  if (!res.ok) return;
+
+  // Đánh dấu dòng danh sách (không gọi openProject Leaflet — map L = null trên ML).
+  try {
+    const row = schemesForLevel(levelToCat(level) || 'qhpk')
+      .find((s) => s.slug === slug);
+    const box = document.getElementById('projectList');
+    if (box && row) {
+      box.querySelectorAll('.project-row.is-picked').forEach((r) => r.classList.remove('is-picked'));
+      const focus = [...box.querySelectorAll('[data-focus]')].find((el) => {
+        const t = String(el.textContent || '').replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
+        return t === row.name || t.includes(row.name.slice(0, 24));
+      });
+      focus?.closest('.project-row')?.classList.add('is-picked');
+      const chk = focus?.closest('.project-row')?.querySelector('[data-project]');
+      if (chk && !chk.checked) {
+        chk.checked = true;
+      }
+    }
+    document.dispatchEvent(new CustomEvent('qh:maplibre-scheme-selected', {
+      detail: { slug, name: row?.name || slug, level }
+    }));
+  } catch { /* */ }
+
+  try {
+    e.originalEvent?.stopImmediatePropagation?.();
+    e.originalEvent?.stopPropagation?.();
+    e.preventDefault?.();
+  } catch { /* */ }
+}
+
+function onAxisChange(e) {
+  if (!isMapLibre()) return;
+  const input = e.target?.closest?.('[data-project]');
+  if (!input || input.type !== 'checkbox') return;
+  syncFromProjectCheckbox(input);
+}
+
+function onAxisClick(e) {
+  if (!isMapLibre()) return;
+  // Bấm tên đồ án (data-focus) — Leaflet openProject; bổ sung zoom/lô GL.
+  const focus = e.target?.closest?.('[data-focus]');
+  if (!focus || e.target?.closest?.('input')) return;
+  const row = focus.closest('.project-row');
+  const box = row?.querySelector('[data-project]');
+  if (!box) return;
+  // Cho Leaflet xử lý trước; sau đó đảm bảo lô GL.
+  queueMicrotask(() => {
+    if (!box.checked) {
+      box.checked = true;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      syncFromProjectCheckbox(box);
+    }
+  });
+}
+
+/**
+ * @param {object} map MapLibre map
+ */
+export function initSchemeBridgeGl(map) {
+  mapRef = map || mapGl();
+  if (wired) return { ok: true, already: true };
+  wired = true;
+
+  document.getElementById('axisQuyHoach')?.addEventListener('change', onAxisChange);
+  document.getElementById('axisQuyHoach')?.addEventListener('click', onAxisClick);
+
+  const m = mapRef;
+  if (m?.on) m.on('click', onRanhClick);
+
+  window.__maplibreSchemeBridge = {
+    setSchemeLotsGl,
+    selectedSchemeSlug,
+    version: 1
+  };
+  return { ok: true };
+}
+
+export function destroySchemeBridgeGl() {
+  document.getElementById('axisQuyHoach')?.removeEventListener('change', onAxisChange);
+  document.getElementById('axisQuyHoach')?.removeEventListener('click', onAxisClick);
+  try { mapRef?.off?.('click', onRanhClick); } catch { /* */ }
+  mapRef = null;
+  wired = false;
+  lastSelectedSlug = null;
+  try { delete window.__maplibreSchemeBridge; } catch { /* */ }
+}
