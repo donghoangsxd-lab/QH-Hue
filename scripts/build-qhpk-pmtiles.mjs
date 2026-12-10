@@ -32,6 +32,8 @@ import { parcelsFromCollection } from '../public/js/linkedLots.js';
 import {
   masksByLoser, clipParcelsAgainstMask, MIN_KEEP_M2
 } from '../public/js/qhpkSupersedeClip.js';
+import { filterPendingSlivers } from './lib/pending-sliver-filter.mjs';
+import { pathToFileURL } from 'url';
 
 const require = createRequire(import.meta.url);
 const vtpbf = require('vt-pbf');
@@ -659,6 +661,13 @@ async function buildOne(slug, catalogName, pack) {
     parcels = clipped.parcels;
     supersede = clipped.supersede;
   }
+  // Bỏ lô pending (chưa xác định loại đất) không diện tích hoặc < 10 m² — giữ lô đã có loại đất.
+  let pendingSliver = null;
+  {
+    const filtered = filterPendingSlivers(parcels);
+    parcels = filtered.parcels;
+    pendingSliver = filtered.stats;
+  }
   const features = [];
   const ids = new Set();
   const box = { minx: 180, miny: 90, maxx: -180, maxy: -90 };
@@ -737,6 +746,15 @@ async function buildOne(slug, catalogName, pack) {
   summary.dups = dups;
   summary.gaps = gaps;
   summary.parcels = parcels.length;
+  if (pendingSliver) {
+    summary.pendingSliver = {
+      pending: pendingSliver.pending,
+      droppedNoArea: pendingSliver.droppedNoArea,
+      droppedLtMin: pendingSliver.droppedLtMin,
+      dropped: pendingSliver.dropped,
+      keptPending: pendingSliver.keptPending
+    };
+  }
   if (supersede) summary.supersede = supersede;
   return summary;
 }
@@ -1424,7 +1442,13 @@ async function main() {
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
-main().catch((err) => {
-  console.error(err && err.message ? err.message : err);
-  process.exit(1);
-});
+export { buildOne, filterPendingSlivers };
+
+const isMain = process.argv[1]
+  && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isMain) {
+  main().catch((err) => {
+    console.error(err && err.message ? err.message : err);
+    process.exit(1);
+  });
+}

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T15:13:20.867Z",
-  "note": "Lô chưa có chức năng hợp lệ sau LABEL_ALIAS B8. Không tải lại đồ án; không gọi gisHue khi sinh file. Thống kê UI gom vào «Chưa xác định loại đất (cần xử lý)»; «Đất khác» nguồn thật không nằm đây.",
+  "generatedAt": "2026-12-10T06:12:03.592Z",
+  "note": "Lô chưa có chức năng hợp lệ sau LABEL_ALIAS B8. Không tải lại đồ án; không gọi gisHue khi sinh file. Đã bỏ pending không diện tích hoặc < 10 m² (khớp filter tile). Thống kê UI gom vào «Chưa xác định loại đất (cần xử lý)»; «Đất khác» nguồn thật không nằm đây.",
   "gishue": {
     "host": "https://gissonganh.hue.gov.vn",
     "importScript": "scripts/gishue-import.mjs",
@@ -14,15 +14,15 @@
     "how": "gishue-import tải lớp polygon sử dụng đất (landUseName) qua gservices/rest/geodatas; propsOf giữ nguyên mọi cột hàng (trừ geom). parcelsFromCollection / audit đọc chucnangsudungdat trước, rồi loaidat chữ, rồi ghi chú. Bước sau: mở linkGis từng mapid hoặc --cache-sdd / import lại để lấy chức năng thật."
   },
   "summary": {
-    "scannedLots": 74293,
-    "mappedLots": 66223,
-    "trueDatKhacLots": 1536,
-    "pendingLots": 6534,
-    "pendingSchemes": 46,
-    "schemesWithMapid": 40,
+    "scannedLots": 69532,
+    "mappedLots": 66286,
+    "trueDatKhacLots": 293,
+    "pendingLots": 2953,
+    "pendingSchemes": 40,
+    "schemesWithMapid": 34,
     "schemesWithoutMapid": 6,
-    "pendingLotsWithMapid": 5635,
-    "pendingLotsWithoutMapid": 899
+    "pendingLotsWithMapid": 2318,
+    "pendingLotsWithoutMapid": 635
   },
   "schemes": [
     {
@@ -30,11 +30,11 @@
       "mapid": 20788,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20788",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 1612,
+      "lots": 556,
       "names": [
         {
           "ten_goc": "Chưa xác định",
-          "lots": 1597,
+          "lots": 541,
           "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         },
@@ -47,15 +47,75 @@
       ]
     },
     {
+      "slug": "qhc-xa-huong-huu-cb7f4149",
+      "mapid": 20800,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20800",
+      "mapidSource": "chuyen-nganh/schemes.json",
+      "lots": 553,
+      "names": [
+        {
+          "ten_goc": "Chưa xác định",
+          "lots": 553,
+          "reason": "Nguồn ghi «Chưa xác định»",
+          "suggest": null
+        }
+      ]
+    },
+    {
+      "slug": "qhc-quang-phu-9156e437",
+      "mapid": null,
+      "linkGis": null,
+      "mapidSource": null,
+      "lots": 394,
+      "names": [
+        {
+          "ten_goc": "QH-QHC Quảng Phú",
+          "lots": 394,
+          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
+          "suggest": null
+        }
+      ]
+    },
+    {
+      "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "mapid": 22856,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22856",
+      "mapidSource": "chuyen-nganh/schemes.json",
+      "lots": 287,
+      "names": [
+        {
+          "ten_goc": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
+          "lots": 287,
+          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
+          "suggest": null
+        }
+      ]
+    },
+    {
+      "slug": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
+      "mapid": null,
+      "linkGis": null,
+      "mapidSource": null,
+      "lots": 148,
+      "names": [
+        {
+          "ten_goc": "QH-QHPK Phong An (Định hướng thành lập phường)",
+          "lots": 148,
+          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
+          "suggest": null
+        }
+      ]
+    },
+    {
       "slug": "qhc-xa-huong-son-442d7813",
       "mapid": 20802,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20802",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 1277,
+      "lots": 135,
       "names": [
         {
           "ten_goc": "Chưa xác định",
-          "lots": 1277,
+          "lots": 135,
           "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
@@ -66,11 +126,11 @@
       "mapid": 20801,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20801",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 1066,
+      "lots": 116,
       "names": [
         {
           "ten_goc": "Chưa xác định",
-          "lots": 1063,
+          "lots": 113,
           "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         },
@@ -83,82 +143,16 @@
       ]
     },
     {
-      "slug": "qhc-quang-phu-9156e437",
-      "mapid": null,
-      "linkGis": null,
-      "mapidSource": null,
-      "lots": 646,
-      "names": [
-        {
-          "ten_goc": "QH-QHC Quảng Phú",
-          "lots": 646,
-          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhc-xa-thuong-lo-2f562f5b",
-      "mapid": 20804,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20804",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 543,
-      "names": [
-        {
-          "ten_goc": "Chưa xác định",
-          "lots": 541,
-          "reason": "Nguồn ghi «Chưa xác định»",
-          "suggest": null
-        },
-        {
-          "ten_goc": "Đất xây dựng các chức năng khác",
-          "lots": 2,
-          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
-      "mapid": 22856,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22856",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 291,
-      "names": [
-        {
-          "ten_goc": "QH-QHPK Phú Mậu - Phú Thanh - Phú Dương",
-          "lots": 291,
-          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
-          "suggest": null
-        }
-      ]
-    },
-    {
       "slug": "qhc-xa-thuong-long-3f2c4da4",
       "mapid": 20797,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20797",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 272,
+      "lots": 106,
       "names": [
         {
-          "ten_goc": "(trống)",
-          "lots": 272,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
-      "mapid": null,
-      "linkGis": null,
-      "mapidSource": null,
-      "lots": 155,
-      "names": [
-        {
-          "ten_goc": "QH-QHPK Phong An (Định hướng thành lập phường)",
-          "lots": 155,
-          "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
+          "ten_goc": "Chưa xác định",
+          "lots": 106,
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -168,11 +162,11 @@
       "mapid": 22876,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22876",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 88,
+      "lots": 87,
       "names": [
         {
           "ten_goc": "QH-QHPK Khu đô thị sinh thái Thanh Tiên",
-          "lots": 88,
+          "lots": 87,
           "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
           "suggest": null
         }
@@ -183,7 +177,7 @@
       "mapid": null,
       "linkGis": null,
       "mapidSource": null,
-      "lots": 87,
+      "lots": 82,
       "names": [
         {
           "ten_goc": "nen",
@@ -219,12 +213,6 @@
           "ten_goc": "HG - khu bao ton thien nhien",
           "lots": 5,
           "reason": "HG bảo tồn — owner chưa duyệt alias TT16",
-          "suggest": null
-        },
-        {
-          "ten_goc": "CUA",
-          "lots": 4,
-          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
           "suggest": null
         },
         {
@@ -270,12 +258,6 @@
           "suggest": null
         },
         {
-          "ten_goc": "NETMANH",
-          "lots": 1,
-          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
-          "suggest": null
-        },
-        {
           "ten_goc": "nha-tam",
           "lots": 1,
           "reason": "Chưa có khóa TT16 — chờ xác nhận hoặc tra gisHue theo mapid",
@@ -291,6 +273,27 @@
           "ten_goc": "T-Vong tron",
           "lots": 1,
           "reason": "Chưa có khóa TT16 — chờ xác nhận hoặc tra gisHue theo mapid",
+          "suggest": null
+        }
+      ]
+    },
+    {
+      "slug": "qhc-xa-thuong-lo-2f562f5b",
+      "mapid": 20804,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20804",
+      "mapidSource": "chuyen-nganh/schemes.json",
+      "lots": 68,
+      "names": [
+        {
+          "ten_goc": "Chưa xác định",
+          "lots": 66,
+          "reason": "Nguồn ghi «Chưa xác định»",
+          "suggest": null
+        },
+        {
+          "ten_goc": "Đất xây dựng các chức năng khác",
+          "lots": 2,
+          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
           "suggest": null
         }
       ]
@@ -315,11 +318,11 @@
       "mapid": 22865,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22865",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 56,
+      "lots": 55,
       "names": [
         {
           "ten_goc": "QH-QHPK Hương Văn",
-          "lots": 56,
+          "lots": 55,
           "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
           "suggest": null
         }
@@ -341,27 +344,6 @@
       ]
     },
     {
-      "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
-      "mapid": 22912,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22912",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 44,
-      "names": [
-        {
-          "ten_goc": "Đất xây dựng công trình chính",
-          "lots": 26,
-          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
-          "suggest": null
-        },
-        {
-          "ten_goc": "(trống)",
-          "lots": 18,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
-          "suggest": null
-        }
-      ]
-    },
-    {
       "slug": "qhpk-huong-toan-55617930",
       "mapid": 22920,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22920",
@@ -377,27 +359,6 @@
       ]
     },
     {
-      "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
-      "mapid": 20727,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20727",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 40,
-      "names": [
-        {
-          "ten_goc": "[loaidat=49]",
-          "lots": 36,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
-          "suggest": null
-        },
-        {
-          "ten_goc": "[loaidat=26]",
-          "lots": 4,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
-          "suggest": null
-        }
-      ]
-    },
-    {
       "slug": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
       "mapid": 22903,
       "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22903",
@@ -408,6 +369,27 @@
           "ten_goc": "QH-QHPK D, Đô thị mới An Vân Dương",
           "lots": 36,
           "reason": "Tên lớp = tên đồ án (QH-*) — cần tra lại chức năng từ gisHue",
+          "suggest": null
+        }
+      ]
+    },
+    {
+      "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
+      "mapid": 22912,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22912",
+      "mapidSource": "chuyen-nganh/schemes.json",
+      "lots": 29,
+      "names": [
+        {
+          "ten_goc": "Đất xây dựng công trình chính",
+          "lots": 23,
+          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
+          "suggest": null
+        },
+        {
+          "ten_goc": "Chưa xác định",
+          "lots": 6,
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -435,15 +417,9 @@
       "lots": 17,
       "names": [
         {
-          "ten_goc": "[loaidat=37]",
-          "lots": 9,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
-          "suggest": null
-        },
-        {
-          "ten_goc": "[loaidat=26]",
-          "lots": 8,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
+          "ten_goc": "Chưa xác định",
+          "lots": 17,
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -471,23 +447,8 @@
       "lots": 12,
       "names": [
         {
-          "ten_goc": "(trống)",
-          "lots": 12,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
-      "mapid": 23927,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23927",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 11,
-      "names": [
-        {
           "ten_goc": "Khác",
-          "lots": 11,
+          "lots": 12,
           "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
           "suggest": null
         }
@@ -524,15 +485,15 @@
       ]
     },
     {
-      "slug": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
-      "mapid": 23930,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23930",
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "mapid": 23927,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23927",
       "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 7,
+      "lots": 9,
       "names": [
         {
-          "ten_goc": "Đất xây dựng công trình",
-          "lots": 7,
+          "ten_goc": "Khác",
+          "lots": 9,
           "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
           "suggest": null
         }
@@ -599,36 +560,6 @@
       ]
     },
     {
-      "slug": "qhc-xa-huong-loc-1487608f",
-      "mapid": 20799,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20799",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 3,
-      "names": [
-        {
-          "ten_goc": "(trống)",
-          "lots": 3,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
-      "mapid": 23924,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23924",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 3,
-      "names": [
-        {
-          "ten_goc": "Đất công trình",
-          "lots": 3,
-          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
-          "suggest": null
-        }
-      ]
-    },
-    {
       "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
       "mapid": null,
       "linkGis": null,
@@ -657,54 +588,24 @@
       "lots": 2,
       "names": [
         {
-          "ten_goc": "(trống)",
+          "ten_goc": "Khác",
           "lots": 2,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
+          "reason": "Tên mơ hồ / nhiễu CAD — chờ xác nhận hoặc tra gisHue",
           "suggest": null
         }
       ]
     },
     {
-      "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
-      "mapid": 23934,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23934",
+      "slug": "qhc-xa-huong-loc-1487608f",
+      "mapid": 20799,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20799",
       "mapidSource": "chuyen-nganh/schemes.json",
       "lots": 2,
       "names": [
         {
-          "ten_goc": "(trống)",
+          "ten_goc": "Chưa xác định",
           "lots": 2,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
-      "mapid": 20724,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20724",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 2,
-      "names": [
-        {
-          "ten_goc": "[loaidat=29]",
-          "lots": 2,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
-      "mapid": 20723,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20723",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 2,
-      "names": [
-        {
-          "ten_goc": "[loaidat=26]",
-          "lots": 2,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -746,31 +647,16 @@
       ]
     },
     {
-      "slug": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
-      "mapid": 22891,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22891",
+      "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
+      "mapid": 23934,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=23934",
       "mapidSource": "chuyen-nganh/schemes.json",
       "lots": 1,
       "names": [
         {
-          "ten_goc": "[loaidat=13]",
+          "ten_goc": "Chưa xác định",
           "lots": 1,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
-          "suggest": null
-        }
-      ]
-    },
-    {
-      "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
-      "mapid": 22867,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22867",
-      "mapidSource": "chuyen-nganh/schemes.json",
-      "lots": 1,
-      "names": [
-        {
-          "ten_goc": "(trống)",
-          "lots": 1,
-          "reason": "Tên trống / thiếu chức năng trên nguồn hiện có",
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -791,16 +677,16 @@
       ]
     },
     {
-      "slug": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
-      "mapid": 22894,
-      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=22894",
+      "slug": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
+      "mapid": 20632,
+      "linkGis": "https://gissonganh.hue.gov.vn/geditor.aspx?mapid=20632",
       "mapidSource": "chuyen-nganh/schemes.json",
       "lots": 1,
       "names": [
         {
-          "ten_goc": "[loaidat=26]",
+          "ten_goc": "Chưa xác định",
           "lots": 1,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]
@@ -828,9 +714,9 @@
       "lots": 1,
       "names": [
         {
-          "ten_goc": "[loaidat=26]",
+          "ten_goc": "Chưa xác định",
           "lots": 1,
-          "reason": "Chỉ còn mã số loaidat gisHue — cần chú giải theo mapid",
+          "reason": "Nguồn ghi «Chưa xác định»",
           "suggest": null
         }
       ]

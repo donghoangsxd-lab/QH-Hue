@@ -12,6 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { landPatternKey, TT16_STYLES } from '../public/js/tt16Symbols.js';
 import { readPmtilesAttrs } from './maplibre-data/lib/read-pmtiles.mjs';
+import {
+  filterPendingSlivers,
+  isPendingLand,
+  parcelAreaM2,
+  PENDING_SLIVER_MIN_M2
+} from './lib/pending-sliver-filter.mjs';
 
 const require = createRequire(import.meta.url);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,8 +148,29 @@ function* iterPropsFromGeojson(file) {
   for (const f of features || []) {
     const g = f && f.geometry;
     if (g && !POLY.has(g.type)) continue;
-    yield f?.properties || {};
+    const props = f?.properties || {};
+    const layer = layerFromProps(props);
+    const name = lotNameFromProps(props);
+    // Khớp lọc tile: bỏ pending không diện tích / < 10 m²
+    if (isPendingLand(layer, name)) {
+      const parcel = {
+        layer,
+        name,
+        area: props.dientich != null ? props.dientich : props.DienTich,
+        geometry: g || null
+      };
+      if (!(parcelAreaM2(parcel) >= PENDING_SLIVER_MIN_M2)) continue;
+    }
+    yield props;
   }
+}
+
+function keepDbfPending(props) {
+  const layer = layerFromProps(props);
+  const name = lotNameFromProps(props);
+  if (!isPendingLand(layer, name)) return true;
+  const parcel = { layer, name, area: props.dientich || props.DienTich || props.DIENTICH };
+  return parcelAreaM2(parcel) >= PENDING_SLIVER_MIN_M2;
 }
 
 function listPmtiles() {
@@ -170,8 +197,38 @@ async function* iterSourceProps() {
   const zips = walkFiles(root, (p, name) => name === 'chuc-nang-su-dung-dat.zip');
   const covered = new Set();
 
+  // Ưu tiên PMTiles (đã lọc sliver) khi có — khớp dữ liệu hiển thị trên bản đồ.
+  const tiles = listPmtiles();
+  for (const [slug, file] of [...tiles.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'))) {
+    let dec;
+    try {
+      dec = await readPmtilesAttrs(file, { layerName: 'lots', withGeometry: true });
+    } catch {
+      continue;
+    }
+    covered.add(slug);
+    const parcels = (dec.features || []).map((row) => ({
+      layer: row.layer || '',
+      name: row.name || '',
+      geometry: row.geometry || null
+    }));
+    const kept = filterPendingSlivers(parcels).parcels;
+    for (const row of kept) {
+      yield {
+        slug,
+        props: {
+          chucnangsudungdat: row.layer || '',
+          kyhieulodat: row.name || '',
+          loaidat: ''
+        },
+        source: 'pmtiles-attrs'
+      };
+    }
+  }
+
   for (const file of geos) {
     const slug = slugOf(file);
+    if (covered.has(slug)) continue;
     covered.add(slug);
     for (const props of iterPropsFromGeojson(file)) {
       yield { slug, props, source: 'geojson' };
@@ -184,29 +241,9 @@ async function* iterSourceProps() {
     const rows = dbfFromZip(file);
     if (!rows) continue;
     covered.add(slug);
-    for (const props of rows) yield { slug, props, source: 'dbf-zip' };
-  }
-
-  const tiles = listPmtiles();
-  for (const [slug, file] of [...tiles.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'))) {
-    if (covered.has(slug)) continue;
-    let dec;
-    try {
-      dec = await readPmtilesAttrs(file, { layerName: 'lots', withGeometry: false });
-    } catch {
-      continue;
-    }
-    covered.add(slug);
-    for (const row of dec.features || []) {
-      yield {
-        slug,
-        props: {
-          chucnangsudungdat: row.layer || '',
-          kyhieulodat: row.name || '',
-          loaidat: ''
-        },
-        source: 'pmtiles-attrs'
-      };
+    for (const props of rows) {
+      if (!keepDbfPending(props)) continue;
+      yield { slug, props, source: 'dbf-zip' };
     }
   }
 }
@@ -359,7 +396,7 @@ async function main() {
 
   const report = {
     generatedAt: new Date().toISOString(),
-    note: 'Lô chưa có chức năng hợp lệ sau LABEL_ALIAS B8. Không tải lại đồ án; không gọi gisHue khi sinh file. Thống kê UI gom vào «Chưa xác định loại đất (cần xử lý)»; «Đất khác» nguồn thật không nằm đây.',
+    note: `Lô chưa có chức năng hợp lệ sau LABEL_ALIAS B8. Không tải lại đồ án; không gọi gisHue khi sinh file. Đã bỏ pending không diện tích hoặc < ${PENDING_SLIVER_MIN_M2} m² (khớp filter tile). Thống kê UI gom vào «Chưa xác định loại đất (cần xử lý)»; «Đất khác» nguồn thật không nằm đây.`,
     gishue: {
       host: GIS_HOST,
       importScript: 'scripts/gishue-import.mjs',

@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-12-10T08:42:29.643Z",
+  "note": "PR cập nhật manifestPlans.js cho qhc_10000 + qhpk_2000. File >25MiB — KHÔNG commit Worker; upload GCS thủ công. qhct_500 bỏ rebuild (14 drop).",
+  "results": [
+    {
+      "key": "qhc_10000",
+      "hashIn": "2c1f5f71f242",
+      "hashOut": "894f684c2302",
+      "dropped": 3618,
+      "outPath": "D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles",
+      "outBytes": 36270233,
+      "gcsObject": "maplibre/qhc_10000.894f684c2302.pmtiles",
+      "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhc_10000.894f684c2302.pmtiles\""
+    },
+    {
+      "key": "qhpk_2000",
+      "hashIn": "275837769e98",
+      "hashOut": "988651d23494",
+      "dropped": 34,
+      "outPath": "D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles",
+      "outBytes": 90331546,
+      "gcsObject": "maplibre/qhpk_2000.988651d23494.pmtiles",
+      "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhpk_2000.988651d23494.pmtiles\""
+    },
+    {
+      "key": "qhct_500",
+      "hashIn": "be95bcd8293a",
+      "hashOut": "be95bcd8293a",
+      "dropped": 14,
+      "skippedRebuild": true,
+      "note": "Chỉ 14 lô pending <10m² — giữ hash GCS cũ, không rebuild local (maxZoom 20 nặng).",
+      "outPath": null,
+      "outBytes": null,
+      "gcsObject": "maplibre/qhct_500.be95bcd8293a.pmtiles",
+      "uploadCmd": null
+    }
+  ],
+  "uploadAll": [
+    "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhc_10000.894f684c2302.pmtiles\"",
+    "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhpk_2000.988651d23494.pmtiles\""
+  ]
+}
