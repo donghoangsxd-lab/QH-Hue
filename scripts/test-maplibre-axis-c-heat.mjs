@@ -256,6 +256,64 @@ const archClick = await page.evaluate(async () => {
 });
 assert(archClick.ok && archClick.picked, `E icon click panel: ${JSON.stringify(archClick)}`);
 
+// --- C: tick «Cầu giao thông dạng đường» → ký hiệu cầu ở z≥14 ---
+await openAxis('hatang');
+const bridgeTick = await page.evaluate(async () => {
+  const labels = [...document.querySelectorAll('#layerMain label')];
+  const hit = labels.find((l) => /Cầu giao thông dạng đường/i.test(l.textContent || ''));
+  const input = hit?.querySelector('input[type="checkbox"]');
+  if (!input) return { ok: false, reason: 'no-bridge-checkbox' };
+  if (!input.checked) {
+    input.checked = true;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  window.__maplibreAxes?.syncCnFromCheckboxes?.();
+  await window.__maplibreAxes?.syncAxisLayers?.('hatang');
+  window.__maplibreProto.map.jumpTo({ center: [107.588883, 16.469063], zoom: 15 });
+  await new Promise((r) => {
+    const t = setTimeout(r, 3000);
+    window.__maplibreProto.map.once('idle', () => { clearTimeout(t); r(); });
+  });
+  const map = window.__maplibreProto.map;
+  const live = ['bridges-sides-line', 'bridges-flare-line'].filter((id) => map.getLayer(id));
+  const vis = live.map((id) => map.getLayoutProperty(id, 'visibility'));
+  let n = 0;
+  try { n = map.queryRenderedFeatures({ layers: live }).length; } catch { n = -1; }
+  return {
+    ok: true,
+    id: input.dataset.cnLayer,
+    bridgesOn: window.__maplibreAxes?.syncBridgesToTraffic?.(),
+    vis,
+    n
+  };
+});
+assert(bridgeTick.ok, `C bridge tick: ${bridgeTick.reason || 'ok'}`);
+assert(bridgeTick.vis?.length && bridgeTick.vis.every((v) => v === 'visible'),
+  `C bridge vis=${JSON.stringify(bridgeTick.vis)} on=${bridgeTick.bridgesOn}`);
+assert(bridgeTick.n > 0, `C bridge rendered features=${bridgeTick.n} on=${bridgeTick.bridgesOn}`);
+
+// --- D → A: lớp D phải tắt ---
+await openAxis('xahoi');
+await page.evaluate(() => {
+  const chk = document.getElementById('chk_heat');
+  if (chk && !chk.checked) {
+    chk.checked = true;
+    chk.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  window.__maplibreAxes?.setHeatVisible?.(true);
+});
+await page.waitForTimeout(600);
+const dOn = await page.evaluate(() => window.__maplibreAxes?.countDLayersVisible?.() ?? -1);
+assert(dOn > 0, `D layers visible before leave = ${dOn}`);
+await openAxis('hanhchinh');
+await page.evaluate(async () => {
+  await window.__maplibreAxes?.syncAxisLayers?.('hanhchinh');
+});
+await page.waitForTimeout(500);
+const dAfter = await page.evaluate(() => window.__maplibreAxes?.countDLayersVisible?.() ?? -1);
+assert(dAfter === 0, `D→A: expect 0 D layers visible, got ${dAfter}`);
+
 // --- A: QH fill = vision (Leaflet parity) — 21 HT / 33 QH ---
 await openAxis('hanhchinh');
 await page.evaluate(async () => {
@@ -315,6 +373,17 @@ assert(urban.paintUiQh, 'A UI QH không setPaintProperty fillColorQh');
 assert(urban.afterUiQh === urban.expectQh, `A UI QH count ${urban.afterUiQh} != ${urban.expectQh}`);
 
 await browser.close();
-const report = { base: BASE, fails, afterOpen, afterTick, heatOn, arch, archClick, urban };
+const report = {
+  base: BASE,
+  fails,
+  afterOpen,
+  afterTick,
+  heatOn,
+  arch,
+  archClick,
+  dOn,
+  dAfter,
+  urban
+};
 console.log(JSON.stringify(report, null, 2));
 process.exit(fails.length ? 1 : 0);

@@ -329,6 +329,13 @@ function gt25CanvasKind(layer) {
   return '';
 }
 
+function isMapLibreEngine() {
+  return typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre'
+      || document.documentElement?.dataset?.engine === 'maplibre'
+      || !!window.__maplibreProto?.map);
+}
+
 async function setLayerOn(layer, on, { frame = false } = {}) {
   setLayerFlag(layer.id, on);
   if (layer.bind) reflectBind(layer.bind, on);
@@ -339,7 +346,10 @@ async function setLayerOn(layer, on, { frame = false } = {}) {
     if (!gt25HeadApplying) await refreshGt25Roads();
   } else if (!layer.bind) {
     if (!on) clearDrawn(layer.id);
-    else {
+    else if (isMapLibreEngine()) {
+      // MapLibre: CN/cầu qua PMTiles + bridgeLayer — giữ cờ, không vẽ Leaflet GeoJSON
+      // (showFile fail sẽ xóa cờ → tick «Cầu…» không bật cn_giao_thong/bridges).
+    } else {
       try { await showFile(layer, frame); }
       catch (err) {
         setLayerFlag(layer.id, false);
@@ -1306,7 +1316,7 @@ function syncArchMarkersGl() {
   } catch { /* */ }
 }
 
-function syncArchMarkers() {
+export function syncArchMarkers() {
   clearArchLayers();
   syncArchMarkersGl();
   if (browseState().axis !== 'kientruc' || typeof L === 'undefined' || !map) return;

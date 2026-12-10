@@ -82,8 +82,9 @@ function levelFill(level) {
 }
 
 /**
- * Checkbox HTKT / CN đang tick cho ngành — không lẫn lớp quy hoạch (sdd25/gt25)
- * hay lớp nền (base-roads) cùng sector.
+ * Checkbox HTKT / CN đang tick cho ngành — gồm cả lớp CN quy hoạch
+ * (vd. «Cầu giao thông dạng đường»), không lẫn sdd25/gt25 (axes chỉ quyhoach)
+ * hay lớp nền (base-roads).
  */
 function sectorHasOnLayer(sector) {
   try {
@@ -95,7 +96,6 @@ function sectorHasOnLayer(sector) {
       l.sector === sector
       && isLayerOn(l.id)
       && !l.base
-      && l.kind !== 'quy-hoach'
       && (l.axes == null || l.axes.includes('hatang'))
     ));
   } catch {
@@ -237,8 +237,8 @@ export function isCnGiaoThongOn() {
   if (!map) return false;
   const id = 'infra-cn-cn_giao_thong-line';
   if (!map.getLayer(id)) {
-    // Chưa mount PMTiles CN — coi như bật khi đang sync hatang + setAllCn.
-    return lastSyncedAxis === 'hatang';
+    // Chưa mount PMTiles CN — bật theo checkbox ngành giao thông (vd. «Cầu…»).
+    return lastSyncedAxis === 'hatang' && sectorHasOnLayer('giao-thong');
   }
   try {
     return map.getLayoutProperty(id, 'visibility') !== 'none';
@@ -247,9 +247,10 @@ export function isCnGiaoThongOn() {
   }
 }
 
-/** Cầu chỉ khi trục C + lớp giao thông đang bật. */
+/** Cầu chỉ khi trục C + lớp giao thông đang bật (CN PMTiles hoặc checkbox ngành). */
 export function syncBridgesToTraffic() {
-  const on = lastSyncedAxis === 'hatang' && isCnGiaoThongOn();
+  const on = lastSyncedAxis === 'hatang'
+    && (isCnGiaoThongOn() || sectorHasOnLayer('giao-thong'));
   setBridgesVisible(on);
   return on;
 }
@@ -997,19 +998,19 @@ async function ensureArch() {
         'icon-image': archIconId(),
         'icon-size': 1,
         'icon-anchor': 'bottom',
-        'icon-allow-overlap': [
-          'step', ['zoom'], false, 14, true
-        ],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
         'text-field': [
           'step', ['zoom'],
           '',
-          16, ['coalesce', ['get', 'name'], '']
+          13, ['coalesce', ['get', 'name'], '']
         ],
-        'text-size': 11,
+        'text-size': 12,
         'text-font': ['Roboto Regular'],
         'text-anchor': 'top',
-        'text-offset': [0, 0.3],
+        'text-offset': [0, 0.35],
         'text-optional': true,
+        'text-allow-overlap': true,
         visibility: 'none'
       },
       paint: {
@@ -1018,6 +1019,16 @@ async function ensureArch() {
         'text-halo-width': 1.2
       }
     });
+  } else {
+    // Lớp đã có — cập nhật nhãn sớm hơn + overlap; visibility do syncAxisLayers.
+    try {
+      map.setFilter(LYR.arch, null);
+      map.setLayoutProperty(LYR.arch, 'icon-allow-overlap', true);
+      map.setLayoutProperty(LYR.arch, 'text-field', [
+        'step', ['zoom'], '', 13, ['coalesce', ['get', 'name'], '']
+      ]);
+      map.setLayoutProperty(LYR.arch, 'visibility', 'none');
+    } catch { /* */ }
   }
   return { ok: true, n: archFc.features.length, layer: LYR.arch };
 }
@@ -1146,12 +1157,63 @@ function setHtVisible(on) {
     return;
   }
   if (api) {
-    api.setLayerVisible?.(INFRA_LAYER.htCircle, on);
-    api.setLayerVisible?.(INFRA_LAYER.htPending, on);
+    api.setLayerVisible?.(INFRA_LAYER.htCircle, !!on);
+    api.setLayerVisible?.(INFRA_LAYER.htPending, !!on);
   }
-  if (map?.getLayer(INFRA_LAYER.htCircle) && on) {
-    map.setLayoutProperty(INFRA_LAYER.htCircle, 'visibility', 'visible');
+  for (const id of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
+    if (map?.getLayer(id)) {
+      try { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+    }
   }
+}
+
+/** Ẩn heatmap + pie D khi rời trục xahoi (độc lập checkbox chk_heat). */
+function setHeatAndPieVisible(on) {
+  const map = mapGl();
+  const api = infraApi();
+  const heatId = INFRA_LAYER.heatmap;
+  try { api?.setLayerVisible?.('heatmap', !!on); } catch { /* */ }
+  if (map?.getLayer(heatId)) {
+    try { map.setLayoutProperty(heatId, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+  }
+  if (!on) {
+    try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
+    for (const id of [
+      'infra-ht-pie',
+      'infra-ht-pie-label',
+      'infra-ht-city-outline-glow',
+      'infra-ht-city-outline-line'
+    ]) {
+      if (map?.getLayer(id)) {
+        try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
+      }
+    }
+    const heatBox = document.getElementById('heatBox');
+    const heatLegend = document.getElementById('heatLegend');
+    if (heatBox) heatBox.style.display = 'none';
+    if (heatLegend) heatLegend.hidden = true;
+  }
+}
+
+/** Số lớp D (heatmap / ht icon / pie) đang visible — dùng assertion đổi trục. */
+export function countDLayersVisible() {
+  const map = mapGl();
+  if (!map) return 0;
+  const ids = [
+    INFRA_LAYER.heatmap,
+    INFRA_LAYER.htCircle,
+    INFRA_LAYER.htPending,
+    'infra-ht-pie',
+    'infra-ht-pie-label'
+  ];
+  let n = 0;
+  for (const id of ids) {
+    if (!map.getLayer(id)) continue;
+    try {
+      if (map.getLayoutProperty(id, 'visibility') !== 'none') n += 1;
+    } catch { /* */ }
+  }
+  return n;
 }
 
 function countRendered(layerIds) {
@@ -1228,8 +1290,8 @@ export async function syncAxisLayers(axis, opts = {}) {
   setAllCn(false);
   setHtVisible(false);
   setBridgesVisible(false);
-  // Ẩn pie cụm D khi rời trục xahoi (trước khi nhánh D bật lại).
-  try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
+  // Luôn tắt heatmap/pie D trước — rồi nhánh xahoi bật lại theo checkbox.
+  setHeatAndPieVisible(false);
   setLayerVis(LYR.arch, false);
   setLayerVis(LYR.investPts, false);
   {
@@ -1382,6 +1444,10 @@ export async function syncAxisLayers(axis, opts = {}) {
     }
     try { window.__maplibreAxes?.applyHtPointFilter?.(); } catch { /* */ }
     try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
+    // Heatmap theo checkbox — đã tắt ở đầu sync, bật lại nếu chk_heat.
+    const heatOn = !!document.getElementById('chk_heat')?.checked;
+    try { window.__maplibreAxes?.setHeatVisible?.(heatOn); } catch { /* */ }
+    if (heatOn) setHeatAndPieVisible(true);
     await waitIdle(1200);
     const pieId = window.__maplibreHtPie?.PIE_LAYER || 'infra-ht-pie';
     const nIcon = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
@@ -1408,6 +1474,12 @@ export async function syncAxisLayers(axis, opts = {}) {
     // Leaflet E: ranh vàng ward + ghim toàn tỉnh (27 công trình).
     const bound = await ensureQhc25Boundaries().catch((e) => ({ ok: false, n: 0, err: String(e) }));
     const a = await ensureArch().catch((e) => ({ ok: false, err: String(e) }));
+    setLayerVis(LYR.arch, true);
+    // Đồng bộ filter/visibility với danh mục (parity syncArchMarkersGl).
+    try {
+      const { syncArchMarkers } = await import('../chuyenNganh.js');
+      syncArchMarkers?.();
+    } catch { /* */ }
     setLayerVis(LYR.arch, true);
     await waitIdle(1200);
     const n = countRendered([LYR.arch]);

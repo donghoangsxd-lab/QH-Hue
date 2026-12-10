@@ -12,7 +12,7 @@ import { infraListUrl } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
 import { applyQhClassification } from '../qhClass.js';
-import { refreshGeneralPlanPanel } from '../generalPlanUi.js';
+import { refreshGeneralPlanPanel, initGeneralPlanEvents } from '../generalPlanUi.js';
 import { LAYER as INFRA_LAYER, HEATMAP_OPACITY } from './infra/constants.js';
 import { schemesForLevel, mergedSourceLevels } from './planCatalog.js';
 import {
@@ -21,6 +21,7 @@ import {
   syncCnFromCheckboxes,
   setAdminUrbanSide,
   countAdminUrbanFills,
+  countDLayersVisible,
   countAxisFeatures,
   countQhctRanhProjects,
   ensureQhctCatalogRanh,
@@ -766,9 +767,16 @@ export async function bootAxesUi(bootCtx) {
     console.warn('[maplibre-axes] initQhcRasterLayer', err);
   }
   initChuyenNganh();
-  // Tab Đô thị (A): danh sách gpList — Leaflet nạp qua uiComponents; MapLibre gọi trực tiếp.
-  try { refreshGeneralPlanPanel(); } catch (err) {
-    console.warn('[maplibre-axes] gpList', err);
+  // Tab Đô thị (A): gpList + listener qh:view-column (Leaflet gắn qua initBottomPanelEvents).
+  try {
+    initGeneralPlanEvents(document.getElementById('gpView'), () => {
+      try { refreshGeneralPlanPanel(); } catch { /* */ }
+    });
+  } catch (err) {
+    console.warn('[maplibre-axes] gpEvents', err);
+    try { refreshGeneralPlanPanel(); } catch (e2) {
+      console.warn('[maplibre-axes] gpList', e2);
+    }
   }
   document.addEventListener('qh:axis-shown', (e) => {
     const id = e.detail?.id;
@@ -826,8 +834,10 @@ export async function bootAxesUi(bootCtx) {
     syncLayerCount,
     syncAxisLayers,
     syncCnFromCheckboxes,
+    syncBridgesToTraffic,
     setAdminUrbanSide,
     countAdminUrbanFills,
+    countDLayersVisible,
     countAxisFeatures,
     countQhctRanhProjects,
     ensureQhctCatalogRanh,
