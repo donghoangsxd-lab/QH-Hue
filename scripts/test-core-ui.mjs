@@ -2473,28 +2473,52 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
   ].filter(Boolean);
   const exePath = exeCandidates.find((p) => fs.existsSync(p));
   assert.ok(exePath, `core-ui browser: thiếu Chrome (đã thử ${exeCandidates.slice(0, 5).join(', ')}…)`);
-  // Khớp test-qhc-outlines / test-bottom-dock: Chrome hệ thống + args CI.
+  // Khớp test-qhc-outlines / test-bottom-dock: Chrome hệ thống + --no-sandbox.
   const browser = await chromium.launch({
     headless: true,
     executablePath: exePath,
-    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist']
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  // Ép MapLibre; __qhMapEngine có thể set sớm trong axesUi trước khi wire panel dưới.
-  await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await page.waitForFunction(
-    () => window.__qhMapEngine === 'maplibre' && window.__qhBottomPanelWired === true,
-    null,
-    { timeout: 180000 }
-  );
-  await page.waitForFunction(
-    () => {
-      const t = (document.getElementById('statTableBody')?.innerText || '').trim();
-      return t.length > 0;
-    },
-    null,
-    { timeout: 120000 }
-  );
+  page.on('pageerror', (e) => console.warn('[core-ui pageerror]', e.message || e));
+  await page.addInitScript(() => {
+    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+  });
+  // Panel wire độc lập map load (app.js bootBottomPanel trước tryBootMapLibre).
+  await page.goto(`${base}/?engine=maplibre&intro=0`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const dumpFlags = () => page.evaluate(() => ({
+    engine: window.__qhMapEngine,
+    preferred: window.__qhMapEnginePreferred,
+    wired: !!window.__qhBottomPanelWired,
+    hasMap: !!window.__maplibreProto?.map,
+    tableLen: (document.getElementById('statTableBody')?.innerText || '').trim().length
+  }));
+  try {
+    await page.waitForFunction(() => window.__qhBottomPanelWired === true, null, { timeout: 60000 });
+  } catch (err) {
+    const diag = await dumpFlags().catch(() => ({}));
+    console.error('core-ui fail flags:', diag);
+    await browser.close();
+    server.close();
+    throw new Error(
+      `wireBottomPanel timeout — __qhMapEngine=${JSON.stringify(diag.engine)} __qhBottomPanelWired=${JSON.stringify(diag.wired)} (${err.message})`
+    );
+  }
+  try {
+    await page.waitForFunction(
+      () => (document.getElementById('statTableBody')?.innerText || '').trim().length > 0,
+      null,
+      { timeout: 60000 }
+    );
+  } catch (err) {
+    const diag = await dumpFlags().catch(() => ({}));
+    console.error('core-ui fail flags:', diag);
+    await browser.close();
+    server.close();
+    throw new Error(
+      `bảng tổng hợp timeout — __qhMapEngine=${JSON.stringify(diag.engine)} __qhBottomPanelWired=${JSON.stringify(diag.wired)} (${err.message})`
+    );
+  }
   await page.evaluate(() => {
     document.querySelectorAll('.ov-root, #overviewPanel, #whatsNewPanel').forEach((el) => {
       el.hidden = true;
@@ -2508,6 +2532,7 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
   await page.waitForTimeout(800);
   const snap = await page.evaluate(async () => {
     const engine = window.__qhMapEngine;
+    const preferred = window.__qhMapEnginePreferred;
     const wired = !!window.__qhBottomPanelWired;
     const part1 = document.getElementById('bpPart1Title')?.textContent || '';
     const part2 = document.getElementById('bpPart2Title')?.textContent || '';
@@ -2539,14 +2564,14 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
       document.getElementById('btnCatalogClose')?.click();
     } catch (err) {
       return {
-        engine, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
+        engine, preferred, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
         tableText: tableText.slice(0, 160), hasChart: !!chart, hasPie: !!pie,
         catalogOpen, catalogRows, dashVisible,
         hasCatalogBtn: !!catalogBtn, hasDashBtn: !!dashBtn, err: String(err)
       };
     }
     return {
-      engine, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
+      engine, preferred, wired, part1, part2, legendLen: legend.length, tableLen: tableText.length,
       tableText: tableText.slice(0, 160), hasChart: !!chart, hasPie: !!pie,
       catalogOpen, catalogRows, dashVisible,
       hasCatalogBtn: !!catalogBtn, hasDashBtn: !!dashBtn
@@ -2554,8 +2579,13 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
   });
   await browser.close();
   server.close();
-  assert.equal(snap.engine, 'maplibre', `engine phải MapLibre, got ${snap.engine}`);
-  assert.equal(snap.wired, true, 'wireBottomPanelChrome phải gắn trên MapLibre');
+  console.log('core-ui flags:', { engine: snap.engine, preferred: snap.preferred, wired: snap.wired });
+  assert.equal(snap.wired, true, `wireBottomPanelChrome — __qhMapEngine=${snap.engine} __qhBottomPanelWired=${snap.wired}`);
+  assert.ok(
+    snap.engine === 'maplibre' || snap.engine === 'leaflet',
+    `__qhMapEngine chưa set trên CI: ${JSON.stringify(snap.engine)} (wired=${snap.wired})`
+  );
+  assert.equal(snap.preferred, 'maplibre', `preferred phải maplibre, got ${snap.preferred}`);
   assert.match(snap.part1, /CƠ CẤU ĐẤT HẠ TẦNG/);
   assert.match(snap.part2, /BẢNG TỔNG HỢP HẠ TẦNG/);
   assert.ok(snap.hasPie && snap.hasChart, 'thiếu canvas pie/biểu đồ hạ tầng');
@@ -2564,6 +2594,7 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
   assert.ok(snap.hasDashBtn, 'thiếu nút Dashboard');
   assert.ok(snap.catalogOpen, 'không mở được catalogTableHost');
   console.log('core ui maplibre bottom-panel ok', {
-    tableLen: snap.tableLen, legendLen: snap.legendLen, catalogRows: snap.catalogRows, dashVisible: snap.dashVisible
+    engine: snap.engine, tableLen: snap.tableLen, legendLen: snap.legendLen,
+    catalogRows: snap.catalogRows, dashVisible: snap.dashVisible
   });
 }

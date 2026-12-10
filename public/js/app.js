@@ -690,11 +690,12 @@ function wireBottomPanelChrome() {
  * Dữ liệu lọc theo phường/xã; fitBounds qua adapter GL trong highlightWardBoundary.
  */
 async function bootBottomPanelMapLibre() {
-  initBottomPanelEvents();
+  // Gắn chrome trước (cờ __qhBottomPanelWired) — không để init* khác chặn smoke CI.
+  wireBottomPanelChrome();
+  if (!window.__qhBottomPanelEvents) { window.__qhBottomPanelEvents = true; initBottomPanelEvents(); }
   initCatalogTable();
   initOverview();
   initFaqPanel();
-  wireBottomPanelChrome();
   await ensureWardLabelsForBottomPanel();
   fillWardSelectorOptions();
   const paintPanel = async () => {
@@ -780,14 +781,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   const preferred = resolvePreferredEngine();
   window.__qhMapEnginePreferred = preferred;
   if (preferred === 'maplibre') {
+    // Panel dưới: wire ngay (DOM + ward stats) — KHÔNG chờ map 'load'/WebGL.
+    // fitBounds/zoom mới cần map (highlightWardBoundary → fitWardBoundsGl).
+    window.__qhMapEngine = 'maplibre';
+    try {
+      await bootBottomPanelMapLibre();
+    } catch (err) {
+      console.warn('[maplibre] bootBottomPanel', err);
+    }
     try {
       const { tryBootMapLibre } = await import('./maplibre/boot.js');
       const ml = await tryBootMapLibre();
       if (ml?.ok) {
-        window.__qhMapEngine = 'maplibre';
         // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
         // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
-        // Danh mục đồ án (state.projectCatalog) vẫn cần — không chờ initProjectLayer Leaflet.
         try {
           const { loadCatalog } = await import('./projectFiles.js');
           await loadCatalog();
@@ -795,24 +802,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
         }
-        // Brief đồ án (#planBriefSlot): Leaflet gắn sau nhánh này — MapLibre return sớm nên gắn tại đây.
         try {
           initProjectBrief();
           wirePlanBriefDockMl();
         } catch (err) {
           console.warn('[maplibre] initProjectBrief', err);
         }
-        // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
         initMobileShell();
         initMapTitle();
         initQuickSearch();
-        // Panel dưới + catalog + overview: app.js return sớm nên không chờ nhánh Leaflet.
-        // (Giống #333: wiring chung bị bỏ khi không chạy initMap.)
-        try {
-          await bootBottomPanelMapLibre();
-        } catch (err) {
-          console.warn('[maplibre] bootBottomPanel', err);
-        }
         return;
       }
     } catch (err) {
@@ -836,7 +834,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPlanMap(map, layers);
   initZoomWindow([map, planMap]);
   if (!hasSharedCamera()) centerOnCity();
-  initBottomPanelEvents();
+  if (!window.__qhBottomPanelEvents) {
+    window.__qhBottomPanelEvents = true;
+    initBottomPanelEvents();
+  }
   initViewFlow();
   initMapLevel();
   initChuongTrinh();
