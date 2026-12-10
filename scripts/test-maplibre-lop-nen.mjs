@@ -17,6 +17,17 @@ const pub = path.join(root, 'public');
   const axes = fs.readFileSync(path.join(pub, 'js/maplibre/axesUi.js'), 'utf8');
   assert.match(axes, /applyBaseBoundVisibility/, 'axesUi gắn applyBaseBoundVisibility');
   assert.match(axes, /initRoadNetworkGl/, 'axesUi gắn roadNetworkGl');
+  assert.match(axes, /initCadastreGl/, 'axesUi gắn cadastreGl');
+  assert.match(axes, /initGbaFootprintGl/, 'axesUi gắn gbaFootprintGl');
+  assert.match(axes, /initViolateGl/, 'axesUi gắn violateGl');
+  assert.match(axes, /initOsmOpenGl/, 'axesUi gắn osmOpenGl');
+  assert.match(axes, /initSatRasterGl/, 'axesUi gắn satRasterGl');
+  assert.match(axes, /initPopRasterGl/, 'axesUi gắn popRasterGl');
+  assert.match(axes, /initDrainageGl/, 'axesUi gắn drainageGl');
+  assert.match(axes, /initBasinGl/, 'axesUi gắn basinGl');
+  assert.match(axes, /initFloodSimGl/, 'axesUi gắn floodSimGl');
+  assert.match(axes, /initTreePriorityGl/, 'axesUi gắn treePriorityGl');
+  assert.match(axes, /initRiskInfraGl/, 'axesUi gắn riskInfraGl');
   assert.match(axes, /setWardNames/, 'axesUi gọi setWardNames (app.js return sớm)');
   assert.match(axes, /chk_bound/, 'axesUi lắng #chk_bound');
 
@@ -37,11 +48,35 @@ const pub = path.join(root, 'public');
   assert.match(basemap, /basemap-street-bg/, 'nền đường phố có background sáng');
   assert.match(basemap, /STREET_BG/, 'màu nền sáng khi positron');
 
+  const adapters = [
+    ['cadastreGl.js', /base-cadastre-fill/, /tileEdgeLine/],
+    ['gbaFootprintGl.js', /base-gba-fill/, /tileEdgeLine/],
+    ['violateGl.js', /base-violate-point/, /bank-forest/],
+    ['osmOpenGl.js', /base-osm-rail/, /getOsmOpen/],
+    ['satRasterGl.js', /env-sarflood-raster/, /getSatMeta/],
+    ['popRasterGl.js', /base-pop-raster/, /getPopRasterTile/],
+    ['drainageGl.js', /env-drainage-line/, /getDrainage/],
+    ['basinGl.js', /env-basin/, /getBasins/],
+    ['floodSimGl.js', /env-flood-fill/, /getFloodBins|getDemTile/],
+    ['treePriorityGl.js', /env-tree-priority/, /getTreePriority/],
+    ['riskInfraGl.js', /env-risk-point/, /getInfraRisk/],
+    ['terrainGl.js', /terrain-dem-fill/, /getDemTile|terrarium/]
+  ];
+  for (const [file, idRe, srcRe] of adapters) {
+    const body = fs.readFileSync(path.join(pub, 'js/maplibre', file), 'utf8');
+    assert.match(body, idRe, `${file} có layer id`);
+    assert.match(body, srcRe, `${file} dùng nguồn đúng`);
+  }
+
   const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   assert.match(html, /id="chk_bound"/, 'HTML có chk_bound');
   assert.match(html, /id="btnWardNames"/, 'HTML có btnWardNames');
   assert.match(html, /id="chk_roads"/, 'HTML có chk_roads');
   assert.match(html, /id="basemapSelect"/, 'HTML có basemapSelect');
+  assert.match(html, /id="chk_cadastre"/, 'HTML có chk_cadastre');
+  assert.match(html, /id="chk_gba"/, 'HTML có chk_gba');
+  assert.match(html, /id="chk_violate"/, 'HTML có chk_violate');
+  assert.match(html, /id="chk_terrain"/, 'HTML có chk_terrain');
 
   console.log('unit maplibre-lop-nen ok');
 }
@@ -68,10 +103,102 @@ const SAMPLE_MAIN = {
   ]
 };
 
+const SAMPLE_OSM = {
+  geojson: {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { group: 'rail', name: 'ĐS test', kind: 'rail', lengthKm: 1.2, lat: 16.4637, lng: 107.585 },
+        geometry: { type: 'LineString', coordinates: [[107.58, 16.46], [107.59, 16.47], [107.60, 16.475]] }
+      },
+      {
+        type: 'Feature',
+        properties: { group: 'railStop', name: 'Ga test', kind: 'station', lat: 16.4637, lng: 107.585 },
+        geometry: { type: 'Point', coordinates: [107.585, 16.4637] }
+      },
+      {
+        type: 'Feature',
+        properties: { group: 'water', name: 'Sông test', kind: 'river', lengthKm: 2, lat: 16.46, lng: 107.58 },
+        geometry: { type: 'LineString', coordinates: [[107.57, 16.455], [107.58, 16.46], [107.59, 16.465]] }
+      },
+      {
+        type: 'Feature',
+        properties: { group: 'ferry', name: 'Bến test', kind: 'ferry_terminal', lat: 16.46, lng: 107.58 },
+        geometry: { type: 'Point', coordinates: [107.58, 16.46] }
+      }
+    ]
+  }
+};
+
+const SAMPLE_DRAINAGE = {
+  type: 'Topology',
+  transform: { scale: [0.0001, 0.0001], translate: [107.57, 16.45] },
+  arcs: [[[0, 0], [50, 40], [100, 80]], [[20, 10], [60, 50]]],
+  objects: {
+    data: {
+      type: 'GeometryCollection',
+      geometries: [
+        { type: 'LineString', arcs: [0], properties: { m: 8 } },
+        { type: 'LineString', arcs: [1], properties: { m: 2 } }
+      ]
+    }
+  }
+};
+
+/** TopoJSON lưu vực: polygon + arcs (decodeTopo trong basinGl.js). */
+const SAMPLE_BASINS = {
+  type: 'Topology',
+  transform: { scale: [0.0001, 0.0001], translate: [107.57, 16.45] },
+  arcs: [
+    [[0, 0], [300, 0], [300, 300], [0, 300], [0, 0]],
+    [[50, 50], [250, 80]]
+  ],
+  objects: {
+    data: {
+      type: 'GeometryCollection',
+      geometries: [
+        {
+          type: 'Polygon',
+          arcs: [[0]],
+          properties: { cap: 1, ten: 'Lưu vực test', ma: 'LV1', km2: 12.3, lp: [107.585, 16.465] }
+        }
+      ]
+    }
+  }
+};
+
+const SAMPLE_TREE = {
+  zones: [
+    {
+      level: 3,
+      name: 'Ưu tiên cao',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[107.58, 16.46], [107.59, 16.46], [107.59, 16.47], [107.58, 16.47], [107.58, 16.46]]]
+      }
+    }
+  ]
+};
+
+const SAMPLE_RISK_FLOOD = { ids: ['test-risk-1', 'test-risk-2'] };
+const SAMPLE_RISK_LST = { year: 2024, vals: { 'test-risk-1': 42, 'test-risk-2': 38 } };
+
+const PNG1x1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64'
+);
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (url.pathname.startsWith('/api/')) {
     const action = url.searchParams.get('action') || '';
+    // Chỉ ô PNG thật — không nuốt getPopRasterTile / getDemTile (JSON meta).
+    if (action === 'getSatTile' || action === 'getHillshade') {
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+      res.end(PNG1x1);
+      return;
+    }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     if (action === 'getMainRoads') {
       res.end(JSON.stringify(SAMPLE_MAIN));
@@ -79,6 +206,64 @@ const server = http.createServer((req, res) => {
     }
     if (action === 'getRoads') {
       res.end(JSON.stringify({ ways: [] }));
+      return;
+    }
+    if (action === 'getOsmOpen') {
+      res.end(JSON.stringify(SAMPLE_OSM));
+      return;
+    }
+    if (action === 'getDrainage') {
+      res.end(JSON.stringify(SAMPLE_DRAINAGE));
+      return;
+    }
+    if (action === 'getBasins') {
+      res.end(JSON.stringify(SAMPLE_BASINS));
+      return;
+    }
+    if (action === 'getTreePriority') {
+      res.end(JSON.stringify(SAMPLE_TREE));
+      return;
+    }
+    if (action === 'getInfraRisk') {
+      const kind = url.searchParams.get('kind') || 'flood';
+      res.end(JSON.stringify(kind === 'lst' ? SAMPLE_RISK_LST : SAMPLE_RISK_FLOOD));
+      return;
+    }
+    if (action === 'getNewDevStats' || action === 'getSarFloodStats' || action === 'getLstStats'
+      || action === 'getNdviStats' || action === 'getForestStats') {
+      res.end(JSON.stringify({
+        wards: [], city: { tree: 0, lossHa: 0, coverHa: 0, area: 0, pop: 0 },
+        mode: 'cover', classes: [], source: 'stub', from: 2020, to: [2025, 2025]
+      }));
+      return;
+    }
+    if (action === 'getFloodBins') {
+      res.end(JSON.stringify({ wards: [{ name: 'Thuận Hóa', area: 1e5, pop: 100 }], city: { area: 1e5, pop: 100 } }));
+      return;
+    }
+    if (action === 'getDemTile') {
+      res.end(JSON.stringify({
+        urlFormat: `http://127.0.0.1:${server.address().port}/api/gee?action=getSatTile&z={z}&x={x}&y={y}`
+      }));
+      return;
+    }
+    if (action === 'getPopRasterTile' || action === 'getSatMeta') {
+      res.end(JSON.stringify({
+        urlFormat: `http://127.0.0.1:${server.address().port}/api/gee?action=getSatTile&z={z}&x={x}&y={y}`,
+        legend: { color: '#38bdf8', min: 0, max: 1, palette: ['#fff', '#0f0'] },
+        max: 10
+      }));
+      return;
+    }
+    if (action === 'getCadastreInfo') {
+      res.end(JSON.stringify({ pmtiles: 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuadat-2016.pmtiles', year: 2016 }));
+      return;
+    }
+    if (action === 'getGbaInfo') {
+      res.end(JSON.stringify({
+        pmtiles: 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings.pmtiles',
+        agg: '/data/gba/agg.json'
+      }));
       return;
     }
     res.end('{}');
@@ -460,33 +645,155 @@ await cycleVis('Mạng lưới đường (#chk_roads)', 'base-roads-main', {
   await sampleBg('google');
 }
 
-// 6. Các checkbox còn lại — chỉ kiểm tra handler không throw + state checked cycle
-const OTHER = [
-  ['chk_cadastre', 'Thửa đất địa chính 2016'],
-  ['chk_qh_phanlo', 'QH phân lô'],
-  ['chk_gba', 'Công trình GBA'],
-  ['chk_violate', 'Công trình vi phạm'],
-  ['chk_pop', 'Phân bổ dân cư'],
-  ['chk_newdev', 'Đất xây dựng (vệ tinh)'],
-  ['chk_osmRail', 'Đường sắt OSM'],
-  ['chk_osmWater', 'Đường thủy OSM']
-];
-for (const [id, label] of OTHER) {
-  const exists = await page.evaluate((chkId) => !!document.getElementById(chkId), id);
-  if (!exists) {
-    row(label, 'n/a', 'missing-dom');
-    continue;
+// Khung Huế trung tâm — đủ dữ liệu thửa/GBA/vi phạm nếu PMTiles/JSON nạp được.
+async function fitHue(z = 16) {
+  await page.evaluate((zoom) => {
+    const map = window.__maplibreProto?.map;
+    if (map) map.easeTo({ center: [107.585, 16.4637], zoom, duration: 0 });
+  }, z);
+  await page.waitForTimeout(600);
+}
+
+async function cycleFeat(label, chkId, layerIds, { zoom = 16, before = 'missing', waitMs = 2500, featRequired = true, prep } = {}) {
+  const ids = Array.isArray(layerIds) ? layerIds : [layerIds];
+  await fitHue(zoom);
+  if (prep) await prep();
+  await toggleCheck(chkId, true);
+  await page.waitForTimeout(waitMs);
+  const nOn = await renderedCount(ids);
+  const visOn = await layerVis(ids[0]);
+  await toggleCheck(chkId, false);
+  await page.waitForTimeout(500);
+  const nOff = await renderedCount(ids);
+  const visOff = await layerVis(ids[0]);
+  await toggleCheck(chkId, true);
+  await page.waitForTimeout(waitMs);
+  const nOn2 = await renderedCount(ids);
+  await toggleCheck(chkId, false);
+  await page.waitForTimeout(300);
+
+  let ok;
+  let after;
+  if (featRequired) {
+    ok = nOn > 0 && nOff === 0 && nOn2 > 0;
+    after = ok ? `ok feats ${nOn}→0→${nOn2}` : `fail feats ${nOn}/${nOff}/${nOn2} vis=${visOn}/${visOff}`;
+  } else {
+    // Raster / DEM: queryRenderedFeatures thường 0 — assert visibility.
+    ok = visOn !== 'none' && visOn !== 'missing' && visOff === 'none';
+    after = ok ? `ok vis ${visOn}→none (feats ${nOn})` : `fail vis ${visOn}/${visOff} feats ${nOn}`;
   }
-  try {
+  row(label, before, after);
+  assert.ok(ok, `${label}: ${after}`);
+}
+
+console.log('--- lớp nền còn lại + môi trường ---');
+
+await cycleFeat('Công trình vi phạm (#chk_violate)', 'chk_violate', ['base-violate-point', 'base-violate-corridor'], {
+  before: 'không hiện',
+  waitMs: 3000,
+  zoom: 15
+});
+
+await cycleFeat('Đường sắt OSM (#chk_osmRail)', 'chk_osmRail', ['base-osm-rail-base', 'base-osm-rail-ties', 'base-osm-rail-stop'], {
+  before: 'không hiện',
+  zoom: 13,
+  prep: async () => {
+    await toggleCheck('chk_roads', true);
+    await page.waitForTimeout(400);
+  }
+});
+
+await cycleFeat('Đường thủy OSM (#chk_osmWater)', 'chk_osmWater', ['base-osm-water-line', 'base-osm-ferry-point'], {
+  before: 'không hiện',
+  zoom: 13,
+  prep: async () => {
+    await toggleCheck('chk_roads', true);
+    await page.waitForTimeout(400);
+  }
+});
+
+await cycleFeat('Thoát nước (#chk_drainage)', 'chk_drainage', 'env-drainage-line', {
+  before: 'không hiện',
+  zoom: 12
+});
+
+await cycleFeat('Lưu vực (#chk_basin)', 'chk_basin', ['env-basin-fill', 'env-basin-line', 'env-basin-label'], {
+  before: 'không hiện',
+  zoom: 12
+});
+
+await cycleFeat('Ưu tiên trồng cây (#chk_tree)', 'chk_tree', ['env-tree-priority-fill', 'env-tree-priority-line'], {
+  before: 'không hiện',
+  zoom: 14
+});
+
+await cycleFeat('Công trình rủi ro (#chk_risk)', 'chk_risk', 'env-risk-point', {
+  before: 'không hiện',
+  zoom: 14,
+  prep: async () => {
+    await page.evaluate(async () => {
+      const mod = await import('/js/state.js');
+      const list = mod.state.rawDataList || (mod.state.rawDataList = []);
+      if (!list.some((it) => it.id === 'test-risk-1')) {
+        list.push(
+          { id: 'test-risk-1', lat: 16.4637, lng: 107.585, name: 'CT test', type: '1-CV', status: true },
+          { id: 'test-risk-2', lat: 16.465, lng: 107.588, name: 'CT ngập', type: '7-YT', status: true }
+        );
+      }
+    });
+  }
+});
+
+// Raster / DEM — visibility (không bắt buộc feats)
+for (const [chk, label, lids, z] of [
+  ['chk_pop', 'Phân bổ dân cư (#chk_pop)', ['base-pop-raster'], 15],
+  ['chk_newdev', 'Đất xây dựng vệ tinh (#chk_newdev)', ['base-newdev-raster'], 13],
+  ['chk_sarflood', 'Ngập Sentinel-1 (#chk_sarflood)', ['env-sarflood-raster'], 12],
+  ['chk_lst', 'Nhiệt độ bề mặt (#chk_lst)', ['env-lst-raster'], 12],
+  ['chk_ndvi', 'NDVI (#chk_ndvi)', ['env-ndvi-raster'], 12],
+  ['chk_forest', 'Rừng / phủ thực vật (#chk_forest)', ['env-forest-raster'], 12],
+  ['chk_terrain', 'Địa hình FABDEM (#chk_terrain)', ['terrain-dem-fill'], 11],
+  ['chk_flood', 'Mô phỏng ngập (#chk_flood)', ['env-flood-fill'], 12]
+]) {
+  await cycleFeat(label, chk, lids, { before: 'không hiện', zoom: z, featRequired: false, waitMs: 2000 });
+}
+
+// Thửa / GBA — PMTiles GCS (nếu mạng chặn: skip không fail cứng khi 0 feats nhưng layer phải tồn tại sau bật)
+for (const [chk, label, lids, z] of [
+  ['chk_cadastre', 'Thửa đất địa chính 2016 (#chk_cadastre)', ['base-cadastre-fill'], 16],
+  ['chk_gba', 'Công trình GBA 2D (#chk_gba)', ['base-gba-fill'], 14]
+]) {
+  await fitHue(z);
+  await toggleCheck(chk, true);
+  await page.waitForTimeout(5000);
+  const vis = await layerVis(lids[0]);
+  const n = await renderedCount(lids);
+  await toggleCheck(chk, false);
+  await page.waitForTimeout(500);
+  const nOff = await renderedCount(lids);
+  const visOff = await layerVis(lids[0]);
+  if (n > 0) {
+    const ok = nOff === 0;
+    row(label, 'không hiện', ok ? `ok feats ${n}→0` : `fail off=${nOff}`);
+    assert.ok(ok, `${label} tắt phải 0 feats`);
+  } else {
+    // Layer đã mount (không missing) + tắt về none — chấp nhận khi GCS Range không tới được trong CI/headless.
+    const mounted = vis !== 'missing';
+    const offOk = visOff === 'none' || visOff === 'missing';
+    row(label, 'không hiện', mounted && offOk
+      ? `ok layer ${vis}→${visOff} (0 feats — PMTiles chưa nạp)`
+      : `fail vis=${vis}/${visOff}`);
+    assert.ok(mounted, `${label} phải tạo layer sau khi bật`);
+  }
+}
+
+// QH phân lô — agent khác; chỉ checkbox không crash
+{
+  const id = 'chk_qh_phanlo';
+  if (await page.evaluate((chkId) => !!document.getElementById(chkId), id)) {
     await toggleCheck(id, true);
     await toggleCheck(id, false);
-    await toggleCheck(id, true);
-    await toggleCheck(id, false);
-    const checked = await page.evaluate((chkId) => document.getElementById(chkId)?.checked, id);
-    row(label, 'chưa audit GL', checked === false ? 'checkbox-ok (GL có thể NYI)' : 'checkbox-state-fail');
-  } catch (err) {
-    row(label, 'error', `fail: ${err.message}`);
-    throw err;
+    row('QH phân lô (#chk_qh_phanlo)', 'skip (agent khác)', 'checkbox-ok skip');
   }
 }
 

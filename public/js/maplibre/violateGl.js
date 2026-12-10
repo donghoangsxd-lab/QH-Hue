@@ -229,19 +229,13 @@ function writePoints(map) {
     src.setData(emptyFc());
     return;
   }
-  const z = map.getZoom() || 0;
-  if (z < MIN_CLICK_Z) {
-    src.setData(emptyFc());
-    return;
-  }
   const pts = pointsInBounds(map.getBounds());
-  if (pts.length > MAX_MARKS) {
-    src.setData(emptyFc());
-    return;
-  }
+  // Giống Leaflet canvas: luôn hiện điểm; khi quá dày thì lấy mẫu đều.
+  const step = pts.length > MAX_MARKS ? Math.ceil(pts.length / MAX_MARKS) : 1;
+  const picked = step === 1 ? pts : pts.filter((_, i) => i % step === 0);
   src.setData({
     type: 'FeatureCollection',
-    features: pts.map((pt) => ({
+    features: picked.map((pt) => ({
       type: 'Feature',
       properties: { fill: colorOf(pt.reason), ...pt },
       geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] }

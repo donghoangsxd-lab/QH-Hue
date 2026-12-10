@@ -14,7 +14,8 @@ import { ANCHOR } from './style.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_LIST = 150;
-const HUE_BOUNDS = [[106.9, 15.9], [108.3, 16.9]];
+/** [west, south, east, north] — MapLibre raster bounds. */
+const HUE_BOUNDS = [106.9, 15.9, 108.3, 16.9];
 const SERVER_PCT = 50;
 const SERVER_TAU_MS = 4000;
 

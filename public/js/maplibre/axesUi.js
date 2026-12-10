@@ -46,6 +46,10 @@ import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
+import { initCadastreGl } from './cadastreGl.js';
+import { initGbaFootprintGl } from './gbaFootprintGl.js';
+import { initViolateGl } from './violateGl.js';
+import { initOsmOpenGl } from './osmOpenGl.js';
 import { initSatRasterGl } from './satRasterGl.js';
 import { initPopRasterGl } from './popRasterGl.js';
 import { initDrainageGl } from './drainageGl.js';
@@ -807,6 +811,10 @@ export async function bootAxesUi(bootCtx) {
   }
   const mlMap = mapGl();
   for (const [label, fn] of [
+    ['cadastreGl', () => initCadastreGl(mlMap)],
+    ['gbaFootprintGl', () => initGbaFootprintGl(mlMap)],
+    ['violateGl', () => initViolateGl(mlMap)],
+    ['osmOpenGl', () => initOsmOpenGl(mlMap)],
     ['satRasterGl', () => initSatRasterGl(mlMap)],
     ['popRasterGl', () => initPopRasterGl(mlMap)],
     ['drainageGl', () => initDrainageGl(mlMap)],

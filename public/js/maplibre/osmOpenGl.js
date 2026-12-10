@@ -43,7 +43,9 @@ function boundariesReady() {
 }
 
 function hueFeatures() {
-  if (!raw || !boundariesReady()) return null;
+  if (!raw) return null;
+  // Chưa có ranh: hiện raw để lớp không trống khi MapLibre boot trước ward.
+  if (!boundariesReady()) return raw;
   if (clipped && clippedSource === state.wardLabelsList) return clipped;
   const geometries = (state.wardLabelsList || []).map((w) => w.geometry).filter(Boolean);
   clipped = clipOsmFeatures(raw, geometries);

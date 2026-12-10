@@ -51,9 +51,9 @@
     },
     {
       "id": "qhc10-pmtiles",
-      "title": "MapLibre: Lớp nền và lô QHC",
-      "text": "MapLibre: tab Lớp nền bật/tắt được ranh 40 phường xã, Aa tên, mạng lưới đường và nền đường phố sáng; QHCT pilot giữ lô zoom 12–20; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T21:10:00+07:00",
+      "title": "MapLibre: Lớp nền và môi trường",
+      "text": "MapLibre: tab Lớp nền và Lớp môi trường bật được thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM sắt/thủy, địa hình, thoát nước, lưu vực, ngập, NDVI/LST/rừng và rủi ro (cùng nguồn Leaflet); ranh/Aa/đường đã có từ trước.",
+      "updated": "2026-12-10T21:30:00+07:00",
       "priority": 8
     },
     {
