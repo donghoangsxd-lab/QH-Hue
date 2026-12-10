@@ -1344,12 +1344,14 @@ export function setBottomPanelMaximized(maximized) {
     if (maximized) setPart1Turn(0);
     syncBottomMaxButton(maximized);
     setBottomPanelHeader(isCityMode() ? CITY_NAME : state.selectedWard);
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
     return;
   }
   document.body.classList.toggle('bottom-max', maximized);
   if (maximized) setPart1Turn(0);
   syncBottomMaxButton(maximized);
   setBottomPanelHeader(isCityMode() ? CITY_NAME : state.selectedWard);
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
 }
 
 export function toggleBottomPanelMaximized() {
@@ -1369,6 +1371,7 @@ export function setBottomPanelCollapsed(collapsed) {
   }
   if (collapsed && document.body.classList.contains('bottom-max')) setBottomPanelMaximized(false);
   document.body.classList.toggle('bottom-collapsed', collapsed);
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
 }
 
 let cityTableOn = false;
