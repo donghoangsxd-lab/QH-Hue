@@ -784,11 +784,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Panel dưới: wire ngay (DOM + ward stats) — KHÔNG chờ map 'load'/WebGL.
     // fitBounds/zoom mới cần map (highlightWardBoundary → fitWardBoundsGl).
     window.__qhMapEngine = 'maplibre';
-    try {
-      await bootBottomPanelMapLibre();
-    } catch (err) {
+    // Panel dưới: khởi động song song (wire sync ngay trong bootBottomPanel) — không await
+    // trước tryBootMapLibre; await sẽ chặn map khi ensureWardStats/GEE chậm → test-engine-flag đỏ
+    // (cùng lỗi trên main #337). Smoke core-ui vẫn thấy __qhBottomPanelWired sớm.
+    void bootBottomPanelMapLibre().catch((err) => {
       console.warn('[maplibre] bootBottomPanel', err);
-    }
+    });
     try {
       const { tryBootMapLibre } = await import('./maplibre/boot.js');
       const ml = await tryBootMapLibre();
