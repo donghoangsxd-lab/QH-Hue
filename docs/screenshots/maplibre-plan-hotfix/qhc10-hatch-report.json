@@ -1,0 +1,283 @@
+{
+  "base": "http://127.0.0.1:8791",
+  "center": [
+    [
+      107.565,
+      16.45
+    ],
+    [
+      107.605,
+      16.48
+    ]
+  ],
+  "hatch": {
+    "lng": 107.584,
+    "lat": 16.463,
+    "z": 16.4
+  },
+  "engines": {
+    "leaflet": {
+      "open": {
+        "level": "qhc10",
+        "body": "qhc10"
+      },
+      "fit": {
+        "z": 15.141390723719136,
+        "c": [
+          107.58499999999998,
+          16.46500058030942
+        ]
+      },
+      "hatchJump": {
+        "z": 16.4
+      },
+      "overview": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-center-leaflet.png",
+      "hatchFull": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-hatch-leaflet.png",
+      "hatchCrop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-hatch-leaflet-crop.png",
+      "stats": null
+    },
+    "maplibre": {
+      "open": {
+        "level": "qhc10",
+        "repLevel": "qhc10",
+        "layers": [
+          {
+            "id": "qhc_10000",
+            "n": 28122,
+            "ok": true
+          },
+          {
+            "id": "qhc10-catalog-ranh",
+            "n": 18,
+            "expected": 19,
+            "ok": true
+          },
+          {
+            "id": "qhc10-raster",
+            "ok": true,
+            "nyi": false,
+            "overlay": true,
+            "n": 0
+          }
+        ]
+      },
+      "fit": {
+        "z": 14.141390723719935,
+        "c": [
+          107.58017528752839,
+          16.46500058030942
+        ]
+      },
+      "hatchJump": {
+        "z": 16.4
+      },
+      "overview": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-center-maplibre.png",
+      "hatchFull": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-hatch-maplibre.png",
+      "hatchCrop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\f-qhc10-hatch-maplibre-crop.png",
+      "stats": {
+        "schemes": [
+          {
+            "slug": "qhc-chan-may-lang-co-a44cfad0",
+            "name": "QHC Chân Mây - Lăng Cô",
+            "total": 2521,
+            "fill": 2337,
+            "hatch": 184,
+            "unknown": 0,
+            "renderedFill": 1620,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+            "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+            "total": 10103,
+            "fill": 9630,
+            "hatch": 473,
+            "unknown": 0,
+            "renderedFill": 6652,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-do-thi-moi-vinh-hung-8899f27b",
+            "name": "QHC Đô thị mới Vinh Hưng",
+            "total": 1210,
+            "fill": 968,
+            "hatch": 242,
+            "unknown": 0,
+            "renderedFill": 649,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
+            "name": "QHC Đô thị Phong Điền đến năm 2030 tầm nhìn đến năm 2045",
+            "total": 13177,
+            "fill": 12381,
+            "hatch": 796,
+            "unknown": 0,
+            "renderedFill": 10670,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-khe-tre-4a4803cd",
+            "name": "QHC Khe Tre",
+            "total": 1516,
+            "fill": 1476,
+            "hatch": 40,
+            "unknown": 0,
+            "renderedFill": 895,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-khu-cong-nghiep-phong-dien-f997bd2c",
+            "name": "QHC Khu công nghiệp Phong Điền",
+            "total": 438,
+            "fill": 306,
+            "hatch": 132,
+            "unknown": 0,
+            "renderedFill": 449,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-quang-phu-9156e437",
+            "name": "QHC Quảng Phú",
+            "total": 4828,
+            "fill": 4547,
+            "hatch": 281,
+            "unknown": 0,
+            "renderedFill": 4214,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-trung-tam",
+            "name": "QHC đô thị TT Huế 2045",
+            "total": 12270,
+            "fill": 1325,
+            "hatch": 10945,
+            "unknown": 0,
+            "renderedFill": 10884,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-tt-phu-loc-19e96a86",
+            "name": "QHC TT Phú Lộc",
+            "total": 4839,
+            "fill": 4653,
+            "hatch": 186,
+            "unknown": 0,
+            "renderedFill": 2315,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-huong-huu-cb7f4149",
+            "name": "QHC xã Hương Hữu",
+            "total": 31054,
+            "fill": 30825,
+            "hatch": 229,
+            "unknown": 0,
+            "renderedFill": 21995,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-huong-loc-1487608f",
+            "name": "QHC xã Hương Lộc",
+            "total": 3378,
+            "fill": 3321,
+            "hatch": 57,
+            "unknown": 0,
+            "renderedFill": 2003,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-huong-phu-5508dd54",
+            "name": "QHC xã Hương Phú",
+            "total": 7573,
+            "fill": 7474,
+            "hatch": 99,
+            "unknown": 0,
+            "renderedFill": 2677,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-huong-son-442d7813",
+            "name": "QHC xã Hương Sơn",
+            "total": 6975,
+            "fill": 6471,
+            "hatch": 504,
+            "unknown": 0,
+            "renderedFill": 3612,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-quang-an-70f4db91",
+            "name": "QHC xã Quảng An",
+            "total": 3618,
+            "fill": 3545,
+            "hatch": 73,
+            "unknown": 0,
+            "renderedFill": 3617,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-thuong-lo-2f562f5b",
+            "name": "QHC xã Thượng Lộ",
+            "total": 9422,
+            "fill": 9422,
+            "hatch": 0,
+            "unknown": 0,
+            "renderedFill": 6596,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-thuong-long-3f2c4da4",
+            "name": "QHC xã Thượng Long",
+            "total": 4805,
+            "fill": 4611,
+            "hatch": 194,
+            "unknown": 0,
+            "renderedFill": 3409,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-thuong-nhat-550f030f",
+            "name": "QHC xã Thượng Nhật",
+            "total": 20344,
+            "fill": 20143,
+            "hatch": 201,
+            "unknown": 0,
+            "renderedFill": 15551,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-thuong-quang-6d7401ee",
+            "name": "QHC xã THƯỢNG QUẢNG",
+            "total": 4211,
+            "fill": 3972,
+            "hatch": 239,
+            "unknown": 0,
+            "renderedFill": 3337,
+            "renderedPat": 0
+          },
+          {
+            "slug": "qhc-xa-vinh-xuan-d8903193",
+            "name": "QHC xã Vinh Xuân",
+            "total": 1161,
+            "fill": 1093,
+            "hatch": 68,
+            "unknown": 0,
+            "renderedFill": 551,
+            "renderedPat": 0
+          }
+        ],
+        "schemeCount": 19,
+        "patLayers": 24,
+        "totals": {
+          "total": 143443,
+          "fill": 128500,
+          "hatch": 14943,
+          "unknown": 0,
+          "renderedFill": 101696,
+          "renderedPat": 0
+        }
+      }
+    }
+  }
+}

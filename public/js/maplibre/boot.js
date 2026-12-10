@@ -270,8 +270,9 @@ export async function tryBootMapLibre() {
   closeIntroIfOpen();
   initBasemapUiGl();
   initTerrainUiGl();
-  initLegendGl();
+  // paintInfo trước initLegendGl — applyOpacityFromSlider gọi được setOpacity(0).
   setLegendPaintInfo(paintInfo);
+  initLegendGl();
   initZoomWindowGl(map);
   initPlanMapGl(map, { maplibregl, Protocol }, {
     clonePlanningLayers: (other) => paintInfo.cloneTo(other)
