@@ -1,7 +1,7 @@
 {
   "soakMs": 240000,
-  "steps": 196,
-  "heapStart": 169168369,
-  "heapEnd": 113237351,
-  "heapDeltaPct": -33.1
+  "steps": 197,
+  "heapStart": 214584916,
+  "heapEnd": 172327699,
+  "heapDeltaPct": -19.7
 }

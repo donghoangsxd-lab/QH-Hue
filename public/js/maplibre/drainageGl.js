@@ -10,6 +10,7 @@ import { ANCHOR } from './style.js';
 
 const SRC = 'env-drainage';
 const LINE = 'env-drainage-line';
+const LINE_CASING = 'env-drainage-line-casing';
 const ARROW_SRC = 'env-drainage-arrows';
 const ARROW_BODY = 'env-drainage-arrow-body';
 const ARROW_HEAD = 'env-drainage-arrow-head';
@@ -184,6 +185,22 @@ function ensureLayers(map) {
   if (!map.getSource(SRC)) {
     map.addSource(SRC, { type: 'geojson', data: fc || emptyFc() });
   }
+  if (!map.getLayer(LINE_CASING)) {
+    map.addLayer({
+      id: LINE_CASING,
+      type: 'line',
+      source: SRC,
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': 'rgba(34, 211, 238, 0.22)',
+        'line-width': [
+          'interpolate', ['linear'], ['get', 'm'],
+          1, 3.2, 2, 4.5, 8, 7, 64, 10
+        ],
+        'line-opacity': 1
+      }
+    }, before);
+  }
   if (!map.getLayer(LINE)) {
     map.addLayer({
       id: LINE,
@@ -191,10 +208,15 @@ function ensureLayers(map) {
       source: SRC,
       layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
       paint: {
+        // Khớp CLASSES Leaflet (w 1.1 / 1.7 / 2.5 / 3.6 theo bậc Shreve).
+        // dasharray MapLibre = bội số line-width — giữ ngắn để khe nhỏ vẫn thấy.
         'line-color': '#67e8f9',
-        'line-width': ['interpolate', ['linear'], ['get', 'm'], 1, 1.1, 8, 2, 64, 3.2],
-        'line-opacity': 0.85,
-        'line-dasharray': [4, 6]
+        'line-width': [
+          'interpolate', ['linear'], ['get', 'm'],
+          1, 1.1, 2, 1.7, 8, 2.5, 64, 3.6
+        ],
+        'line-opacity': 0.95,
+        'line-dasharray': [2.2, 1.8]
       }
     }, before);
   }
@@ -210,10 +232,11 @@ function ensureLayers(map) {
       filter: ['all', ['==', ['get', 'kind'], 'body'], ['!', ['to-boolean', ['get', 'flag']]]],
       layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
       paint: {
+        // SURFACE Leaflet w=2.5
         'line-color': '#22d3ee',
-        'line-width': 1.6,
+        'line-width': 2.5,
         'line-opacity': 0.95,
-        'line-dasharray': [1.2, 2.4]
+        'line-dasharray': [2.8, 2.4]
       }
     }, arrowBefore);
   }
@@ -226,9 +249,9 @@ function ensureLayers(map) {
       layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': '#fbbf24',
-        'line-width': 1.6,
+        'line-width': 2.5,
         'line-opacity': 0.95,
-        'line-dasharray': [1.2, 2.4]
+        'line-dasharray': [2.8, 2.4]
       }
     }, arrowBefore);
   }
@@ -379,10 +402,12 @@ function setStatus(text, warn) {
 }
 
 function setVis(on) {
-  if (!mapRef?.getLayer(LINE)) return;
-  try {
-    mapRef.setLayoutProperty(LINE, 'visibility', on ? 'visible' : 'none');
-  } catch { /* */ }
+  for (const id of [LINE_CASING, LINE]) {
+    if (!mapRef?.getLayer(id)) continue;
+    try {
+      mapRef.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    } catch { /* */ }
+  }
 }
 
 export function setDrainageVisibleGl(on) {
@@ -412,7 +437,7 @@ export function setDrainageVisibleGl(on) {
 }
 
 export function drainageGlLayerIds() {
-  return [LINE, ARROW_BODY, ARROW_BODY_F, ARROW_HEAD, ARROW_HEAD_F];
+  return [LINE_CASING, LINE, ARROW_BODY, ARROW_BODY_F, ARROW_HEAD, ARROW_HEAD_F];
 }
 
 export function initDrainageGl(map) {

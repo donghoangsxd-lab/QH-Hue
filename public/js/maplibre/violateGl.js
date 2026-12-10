@@ -11,9 +11,9 @@ const SRC_PT = 'base-violate-points';
 const SRC_CORRIDOR = 'base-violate-corridor';
 const LAYER_PT = 'base-violate-point';
 const LAYER_CORRIDOR = 'base-violate-corridor';
-const MIN_CLICK_Z = 16;
+const MIN_CLICK_Z = 14;
 const CELL = 0.008;
-const MAX_MARKS = 1500;
+const MAX_MARKS = 4000;
 
 const REASON_CORRIDOR = 1;
 const REASON_FOREST = 6;
@@ -210,7 +210,11 @@ function ensureLayers(map) {
       minzoom: MIN_CLICK_Z,
       layout: { visibility: 'none' },
       paint: {
-        'circle-radius': 6,
+        // Leaflet canvas: r=3 khi z<16, r=5 khi z≥16.
+        'circle-radius': [
+          'interpolate', ['linear'], ['zoom'],
+          14, 3, 15.99, 3, 16, 5
+        ],
         'circle-color': ['get', 'fill'],
         'circle-stroke-color': '#7f1d1d',
         'circle-stroke-width': 1,
@@ -230,8 +234,9 @@ function writePoints(map) {
     return;
   }
   const pts = pointsInBounds(map.getBounds());
-  // Giống Leaflet canvas: luôn hiện điểm; khi quá dày thì lấy mẫu đều.
-  const step = pts.length > MAX_MARKS ? Math.ceil(pts.length / MAX_MARKS) : 1;
+  // Giống Leaflet canvas: chỉ lấy mẫu khi >4000 và zoom < 16.
+  const zoom = map.getZoom() || 0;
+  const step = pts.length > MAX_MARKS && zoom < 16 ? Math.ceil(pts.length / MAX_MARKS) : 1;
   const picked = step === 1 ? pts : pts.filter((_, i) => i % step === 0);
   src.setData({
     type: 'FeatureCollection',
@@ -390,4 +395,10 @@ export function initViolateGl(map) {
     if (chk.checked) chk.checked = false;
     chk.addEventListener('change', (ev) => setViolateVisibleGl(!!ev.target.checked));
   }
+
+  window.__maplibreViolate = {
+    setVisible: setViolateVisibleGl,
+    layerIds: violateGlLayerIds,
+    sync: () => syncData()
+  };
 }

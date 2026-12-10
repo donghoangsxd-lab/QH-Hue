@@ -35,11 +35,15 @@ const GCS = {
   cadastre: 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuadat-2016.pmtiles',
   gba: 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings.pmtiles'
 };
+const GCS_BUCKET = 'https://storage.googleapis.com/hue-infra-data-us/';
 const PROD_API = 'https://qh-hue.donghoangsxd.workers.dev/api/gee';
 const AWS_DEM = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
 
-/** Trung tâm nội đô (tránh sông) — thửa/GBA dày, mũi tên thoát nước có ô 12_3271_1857. */
-const CENTER = { lng: 107.5908, lat: 16.4672 };
+/**
+ * Cùng tâm cho cả hai engine. Thửa: khu dân cư có lưới thửa rõ (không khách sạn/sông).
+ * Thoát nước/GBA/violate: gần trung tâm có mạng dòng + dấu chân.
+ */
+const CENTER = { lng: 107.5832, lat: 16.4588 };
 const VIEWPORT = { width: 1400, height: 900 };
 
 function proxyHttps(targetUrl, req, res) {
@@ -86,6 +90,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // /gcs/* → GCS (CORS cùng origin cho MapLibre WebGL sat/pop tiles).
+  if (url.pathname.startsWith('/gcs/')) {
+    const objectPath = decodeURIComponent(url.pathname.slice('/gcs/'.length));
+    proxyHttps(GCS_BUCKET + objectPath, req, res);
+    return;
+  }
+
   if (url.pathname.startsWith('/api/')) {
     const action = url.searchParams.get('action') || '';
 
@@ -113,8 +124,36 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    // Proxy production cho sat/pop/drainage/arrows (dữ liệu thật, không stub màu giả).
-    if (/^(getSatMeta|getSatTile|getPopRasterTile|getDrainage|getDrainArrows|getOsmOpen|getHillshade)$/.test(action)) {
+    // getSatMeta: rewrite GCS → /gcs/ cùng origin (MapLibre cần CORS).
+    if (action === 'getSatMeta' || action === 'getPopRasterTile') {
+      https.get(`${PROD_API}?${url.searchParams.toString()}`, { timeout: 25000 }, (up) => {
+        let body = '';
+        up.setEncoding('utf8');
+        up.on('data', (c) => { body += c; });
+        up.on('end', () => {
+          try {
+            const j = JSON.parse(body);
+            if (typeof j.urlFormat === 'string' && j.urlFormat.startsWith(GCS_BUCKET)) {
+              j.urlFormat = `/gcs/${j.urlFormat.slice(GCS_BUCKET.length)}`;
+            }
+            if (typeof j.fallbackFormat === 'string' && j.fallbackFormat.startsWith('/api/gee')) {
+              j.fallbackFormat = j.fallbackFormat; // giữ relative — cùng origin shot server
+            }
+            res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+            res.end(JSON.stringify(j));
+          } catch {
+            res.writeHead(up.statusCode || 502, { 'content-type': 'application/json' });
+            res.end(body || '{}');
+          }
+        });
+      }).on('error', (err) => {
+        res.writeHead(502);
+        res.end(JSON.stringify({ error: true, message: String(err.message) }));
+      });
+      return;
+    }
+
+    if (/^(getSatTile|getDrainage|getDrainArrows|getOsmOpen|getHillshade)$/.test(action)) {
       const qs = url.searchParams.toString();
       proxyHttps(`${PROD_API}?${qs}`, req, res);
       return;
@@ -232,16 +271,16 @@ const ALL_LAYER_CHKS = [
   'chk_projects', 'chk_qh756', 'chk_qhct', 'chk_qhc25'
 ];
 
-/** thửa/GBA z17; đất XD/địa hình z12–13; dân cư minZoom 14; thoát nước z15 (mũi tên ≥14). */
+/** Thửa z18 (lớp thật sự hiện ranh); GBA z17; newdev/terrain z13/z12; pop z14; thoát nước z15; violate z16. */
 const LAYERS = [
-  { id: 'chk_cadastre', key: 'cadastre', pane: 'base', zoom: 17, wait: 9000, needGcs: 'cadastre' },
-  { id: 'chk_gba', key: 'gba', pane: 'base', zoom: 17, wait: 9000, needGcs: 'gba' },
+  { id: 'chk_cadastre', key: 'cadastre', pane: 'base', zoom: 18, wait: 14000, needGcs: 'cadastre' },
+  { id: 'chk_gba', key: 'gba', pane: 'base', zoom: 17, wait: 10000, needGcs: 'gba' },
   { id: 'chk_pop', key: 'pop', pane: 'base', zoom: 14, wait: 7000 },
-  { id: 'chk_newdev', key: 'newdev', pane: 'base', zoom: 13, wait: 7000 },
+  { id: 'chk_newdev', key: 'newdev', pane: 'base', zoom: 13, wait: 12000 },
   { id: 'chk_terrain', key: 'terrain', pane: 'env', zoom: 12, wait: 5000 },
-  { id: 'chk_drainage', key: 'drainage', pane: 'env', zoom: 15, wait: 8000 },
-  { id: 'chk_violate', key: 'violate', pane: 'base', zoom: 16, wait: 4000 },
-  { id: 'chk_osmRail', key: 'osm-rail', pane: 'base', zoom: 13, wait: 3500, prep: async (p) => setChk(p, 'chk_roads', true) }
+  { id: 'chk_drainage', key: 'drainage', pane: 'env', zoom: 15, wait: 12000 },
+  { id: 'chk_violate', key: 'violate', pane: 'base', zoom: 16, wait: 8000 },
+  { id: 'chk_osmRail', key: 'osm-rail', pane: 'base', zoom: 13, wait: 4000, prep: async (p) => setChk(p, 'chk_roads', true) }
 ];
 
 async function closeIntro(page) {
@@ -327,30 +366,23 @@ async function openEnv(page) {
 }
 
 async function setView(page, engine, zoom) {
-  await page.evaluate(({ eng, lng, lat, zoom: z }) => {
-    if (eng === 'maplibre') {
+  const want = { ...CENTER, zoom };
+  if (engine === 'maplibre') {
+    await page.evaluate(({ lng, lat, zoom: z }) => {
       const map = window.__maplibreProto?.map;
-      if (!map) return;
-      map.jumpTo({ center: [lng, lat], zoom: z });
-      return;
-    }
-    const Lmap = window.__leafletMap || window.__qhLeafletMap;
-    if (Lmap?.setView) {
-      Lmap.setView([lat, lng], z, { animate: false });
-      return;
-    }
-  }, { eng: engine, ...CENTER, zoom });
-  // Leaflet: import map nếu chưa expose
-  if (engine === 'leaflet') {
+      if (!map) throw new Error('no ml map');
+      map.jumpTo({ center: [lng, lat], zoom: z, bearing: 0, pitch: 0 });
+    }, want);
+  } else {
     await page.evaluate(async ({ lng, lat, zoom: z }) => {
-      try {
-        const { map } = await import('./js/mapEngine.js');
-        map?.setView?.([lat, lng], z, { animate: false });
-        window.__leafletMap = map;
-      } catch { /* */ }
-    }, { ...CENTER, zoom });
+      const { map } = await import('./js/mapEngine.js');
+      if (!map?.setView) throw new Error('no lf map');
+      map.setView([lat, lng], z, { animate: false });
+      if (map.setBearing) map.setBearing(0);
+      window.__leafletMap = map;
+    }, want);
   }
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(500);
   try {
     await page.waitForFunction((eng) => {
       if (eng === 'maplibre') {
@@ -360,6 +392,17 @@ async function setView(page, engine, zoom) {
       return true;
     }, engine, { timeout: 8000 });
   } catch { /* */ }
+  // Ép lại lần 2 — tránh layer fitBounds/fly làm lệch khung.
+  if (engine === 'maplibre') {
+    await page.evaluate(({ lng, lat, zoom: z }) => {
+      window.__maplibreProto?.map?.jumpTo?.({ center: [lng, lat], zoom: z, bearing: 0, pitch: 0 });
+    }, want);
+  } else {
+    await page.evaluate(({ lng, lat, zoom: z }) => {
+      window.__leafletMap?.setView?.([lat, lng], z, { animate: false });
+    }, want);
+  }
+  await page.waitForTimeout(300);
 }
 
 async function setChk(page, id, on) {
@@ -504,15 +547,27 @@ async function runEngine(engine) {
     const ready = await waitLayerReady(page, engine, layer);
     // Ép lại cùng tâm/zoom sau khi layer load (tránh fitBounds lệch).
     await setView(page, engine, layer.zoom);
-    await hideClutter(page, engine);
-    await page.waitForTimeout(800);
-    if (engine === 'maplibre' && layer.key === 'drainage') {
+    if (engine === 'maplibre') {
       try {
-        await page.evaluate(async () => {
-          await window.__maplibreDrainage?.refreshArrows?.();
-        });
-        await page.waitForTimeout(1500);
+        await page.evaluate(async (key) => {
+          if (key === 'drainage') await window.__maplibreDrainage?.refreshArrows?.();
+          if (key === 'violate') window.__maplibreViolate?.sync?.();
+          if (key === 'cadastre') {
+            window.__maplibreProto?.map?.fire?.('idle');
+          }
+        }, layer.key);
       } catch { /* */ }
+      await page.waitForTimeout(layer.key === 'drainage' || layer.key === 'cadastre' ? 2000 : 600);
+    } else {
+      // Leaflet: kích redraw canvas sau jump
+      try {
+        await page.evaluate(() => {
+          const map = window.__leafletMap;
+          map?.fire?.('moveend');
+          map?.invalidateSize?.(false);
+        });
+      } catch { /* */ }
+      await page.waitForTimeout(800);
     }
     await hideClutter(page, engine);
     await shot(page, `${tag}-${layer.key}.png`);
@@ -582,8 +637,39 @@ if (!soakOnly) {
   if (only !== 'leaflet') await runEngine('maplibre');
   if (only !== 'maplibre') await runEngine('leaflet');
   fs.writeFileSync(path.join(outDir, 'shot-meta.json'), JSON.stringify(shotMeta, null, 2));
+  // review-after: cặp LF/ML cùng center+zoom
+  const pairs = {};
+  for (const row of shotMeta) {
+    const k = row.key;
+    if (!pairs[k]) pairs[k] = {};
+    pairs[k][row.engine] = {
+      zoom: row.view?.zoom,
+      lng: row.view?.lng,
+      lat: row.view?.lat,
+      feats: row.ready?.feats ?? null,
+      skipped: row.skipped || null
+    };
+  }
+  const review = {
+    center: CENTER,
+    viewport: VIEWPORT,
+    layers: LAYERS.map((l) => ({ key: l.key, zoom: l.zoom, id: l.id })),
+    pairs,
+    sameFrame: Object.fromEntries(Object.entries(pairs).map(([k, p]) => {
+      const ml = p.ml;
+      const lf = p.lf;
+      if (!ml || !lf) return [k, { ok: false, reason: 'missing engine' }];
+      // Leaflet WebMercator làm tròn tâm (~1e-5…1e-4°); 1e-4 ≈ 11 m.
+      const ok = Math.abs((ml.zoom ?? 0) - (lf.zoom ?? 0)) < 0.05
+        && Math.abs((ml.lng ?? 0) - (lf.lng ?? 0)) < 1e-4
+        && Math.abs((ml.lat ?? 0) - (lf.lat ?? 0)) < 1e-4;
+      return [k, { ok, ml, lf }];
+    }))
+  };
+  fs.writeFileSync(path.join(outDir, 'review-after.json'), JSON.stringify(review, null, 2));
+  console.log('review-after sameFrame', review.sameFrame);
 }
-const soakReport = await soak();
+const soakReport = process.env.SKIP_SOAK === '1' ? null : await soak();
 
 await browser.close();
 server.close();

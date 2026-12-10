@@ -3,15 +3,15 @@
     "engine": "ml",
     "key": "cadastre",
     "view": {
-      "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "zoom": 18,
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
-      "feats": 348,
-      "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "feats": 122,
+      "zoom": 18,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "base-cadastre-fill"
       ]
@@ -22,14 +22,14 @@
     "key": "gba",
     "view": {
       "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
-      "feats": 502,
+      "feats": 842,
       "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "base-gba-fill"
       ]
@@ -40,14 +40,14 @@
     "key": "pop",
     "view": {
       "zoom": 14,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
       "feats": 0,
       "zoom": 14,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "base-pop-raster"
       ]
@@ -58,14 +58,14 @@
     "key": "newdev",
     "view": {
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
       "feats": 0,
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "base-newdev-raster"
       ]
@@ -76,14 +76,14 @@
     "key": "terrain",
     "view": {
       "zoom": 12,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
       "feats": 0,
       "zoom": 12,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "terrain-dem-fill"
       ]
@@ -94,14 +94,14 @@
     "key": "drainage",
     "view": {
       "zoom": 15,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
-      "feats": 117,
+      "feats": 109,
       "zoom": 15,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "env-drainage-line",
         "env-drainage-arrow-body",
@@ -114,14 +114,14 @@
     "key": "violate",
     "view": {
       "zoom": 16,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
-      "feats": 241,
+      "feats": 194,
       "zoom": 16,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": [
         "base-violate-point"
       ]
@@ -132,14 +132,14 @@
     "key": "osm-rail",
     "view": {
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832,
+      "lat": 16.4588
     },
     "ready": {
       "feats": 0,
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672,
+      "lng": 107.5832,
+      "lat": 16.4588,
       "layerOn": []
     }
   },
@@ -147,9 +147,9 @@
     "engine": "lf",
     "key": "cadastre",
     "view": {
-      "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "zoom": 18,
+      "lng": 107.58319973945619,
+      "lat": 16.458799931796626
     },
     "ready": {
       "feats": null
@@ -160,8 +160,8 @@
     "key": "gba",
     "view": {
       "zoom": 17,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.58319973945619,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -172,8 +172,8 @@
     "key": "pop",
     "view": {
       "zoom": 14,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.58318901062013,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -184,8 +184,8 @@
     "key": "newdev",
     "view": {
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832748413086,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -196,8 +196,8 @@
     "key": "terrain",
     "view": {
       "zoom": 12,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832748413086,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -208,8 +208,8 @@
     "key": "drainage",
     "view": {
       "zoom": 15,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.58318901062013,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -220,8 +220,8 @@
     "key": "violate",
     "view": {
       "zoom": 16,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.58321046829225,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null
@@ -232,8 +232,8 @@
     "key": "osm-rail",
     "view": {
       "zoom": 13,
-      "lng": 107.5908,
-      "lat": 16.4672
+      "lng": 107.5832748413086,
+      "lat": 16.458805076400665
     },
     "ready": {
       "feats": null

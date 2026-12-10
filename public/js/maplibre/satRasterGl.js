@@ -3,7 +3,7 @@
  * Chỉ gọi getSatMeta / thống kê khi bật checkbox; ẩn layer (visibility) khi tắt, giữ source theo năm.
  */
 
-import { geeApi } from '../api.js';
+import { geeApi, gcsUrl } from '../api.js';
 import { popQuery } from '../popMethod.js';
 import { escapeHtml, fmtNum, startTaskProgress } from '../utils.js';
 import {
@@ -16,8 +16,27 @@ const $ = (id) => document.getElementById(id);
 const MAX_LIST = 150;
 /** [west, south, east, north] — MapLibre raster bounds. */
 const HUE_BOUNDS = [106.9, 15.9, 108.3, 16.9];
+const GCS_PREFIX = 'https://storage.googleapis.com/hue-infra-data-us/';
 const SERVER_PCT = 50;
 const SERVER_TAU_MS = 4000;
+
+/**
+ * MapLibre WebGL cần CORS — không dùng URL GCS trần (Leaflet <img> thì được).
+ * Ưu tiên /gcs/… cùng origin; không có thì fallbackFormat /api/gee?action=getSatTile…
+ */
+function maplibreTileTemplate(tile) {
+  const gcs = tile?.urlFormat;
+  if (typeof gcs === 'string' && gcs.startsWith(GCS_PREFIX)) {
+    return gcsUrl(gcs.slice(GCS_PREFIX.length));
+  }
+  const fb = tile?.fallbackFormat;
+  if (typeof fb === 'string' && fb.includes('action=getSatTile')) {
+    const q = fb.replace(/^\/?api\/gee\?/, '').replace(/^\?/, '');
+    return geeApi(q);
+  }
+  if (typeof gcs === 'string' && gcs) return gcs;
+  throw new Error('máy chủ chưa hỗ trợ lớp này');
+}
 
 export function seasonYears(first, startMMDD, endMMDD) {
   const now = new Date();
@@ -305,13 +324,14 @@ async function show(key) {
   task.creep(SERVER_PCT, SERVER_TAU_MS);
   try {
     const tile = await cached(rt.tiles, year, () => getJson(cfg.tileQuery(year)).then((d) => {
-      if (!d.urlFormat) throw new Error('máy chủ chưa hỗ trợ lớp này');
+      if (!d.urlFormat && !d.fallbackFormat) throw new Error('máy chủ chưa hỗ trợ lớp này');
       return d;
     }));
     if (seq !== rt.seq || !rt.visible) { task.cancel(); return; }
     task.done();
-    rt.url = tile.urlFormat;
-    if (mapRef) ensureRaster(mapRef, key, tile.urlFormat, cfg);
+    const tpl = maplibreTileTemplate(tile);
+    rt.url = tpl;
+    if (mapRef) ensureRaster(mapRef, key, tpl, cfg);
     setLayerVis(mapRef, key, true);
     rt.legend = tile.legend;
     if (legendEl) legendEl.innerHTML = cfg.renderLegend(tile.legend, year);

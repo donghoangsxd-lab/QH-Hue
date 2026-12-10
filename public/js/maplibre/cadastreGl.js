@@ -177,8 +177,8 @@ function ensureLayers(map) {
       layout: { visibility: 'none' },
       paint: {
         'line-color': 'rgba(124, 45, 18, 0.75)',
-        'line-width': 1.2,
-        'line-opacity': 0.9
+        'line-width': 1.6,
+        'line-opacity': 0.95
       }
     };
     if (before) map.addLayer(spec, before);

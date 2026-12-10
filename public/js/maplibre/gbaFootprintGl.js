@@ -172,8 +172,9 @@ async function mountSource(map) {
       maxzoom: 22,
       layout: { visibility: 'none' },
       paint: {
+        // Leaflet canvas globalAlpha 0.72; WebGL đậm hơn cùng số — ~0.55 khớp cam nhạt.
         'fill-color': floorColorExpr(),
-        'fill-opacity': 0.72
+        'fill-opacity': 0.55
       }
     };
     if (before) map.addLayer(spec, before);

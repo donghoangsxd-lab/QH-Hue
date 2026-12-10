@@ -2,10 +2,18 @@
  * Phân bổ dân cư — raster MapLibre (parity loadPopulationLayer trong mapEngine.js).
  */
 
-import { geeApi } from '../api.js';
+import { geeApi, gcsUrl } from '../api.js';
 import { popQuery, POP_METHOD_EVENT } from '../popMethod.js';
 import { startTaskProgress } from '../utils.js';
 import { ANCHOR } from './style.js';
+
+const GCS_PREFIX = 'https://storage.googleapis.com/hue-infra-data-us/';
+function maplibrePopTiles(urlFormat) {
+  if (typeof urlFormat === 'string' && urlFormat.startsWith(GCS_PREFIX)) {
+    return gcsUrl(urlFormat.slice(GCS_PREFIX.length));
+  }
+  return urlFormat;
+}
 
 const SRC = 'base-pop-raster-src';
 const LAYER = 'base-pop-raster';
@@ -105,7 +113,7 @@ async function loadTiles(pv) {
     if (hint) hint.textContent = popLayerHintText(data);
     paintPopLegend(data);
     if (mapRef) {
-      ensureLayer(mapRef, data.urlFormat);
+      ensureLayer(mapRef, maplibrePopTiles(data.urlFormat));
       try { mapRef.setPaintProperty(LAYER, 'raster-opacity', opacity()); } catch { /* */ }
       if (visible) setVis(true);
     }
