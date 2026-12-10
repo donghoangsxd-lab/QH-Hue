@@ -136,18 +136,14 @@ function pmtilesUrl(plan) {
 const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
 const LOAI_HAS_PATTERN = hasPatternLandExpr();
-/** Nền trắng khi đã sync hp=1 hoặc loai_dat/l đã là khóa có pattern TT16. */
-const WHITE_WHEN_PATTERN = LOAI_HAS_PATTERN
-  ? ['any', FS_HAS_PATTERN, LOAI_HAS_PATTERN]
-  : FS_HAS_PATTERN;
 const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
 const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 const FS_TRANSPORT = ['==', ['feature-state', 'tr'], 1];
 const LOAI_TRANSPORT = transportLandExpr();
-/** Lô GT: fill-opacity 0 (Leaflet gần như không tô). */
-const IS_TRANSPORT = LOAI_TRANSPORT
-  ? ['any', FS_TRANSPORT, LOAI_TRANSPORT]
-  : FS_TRANSPORT;
+/**
+ * Không bọc feature-state trong any() cùng match loai_dat — trên WebGL nhánh
+ * feature-state chưa gán có thể làm cả any() thành false → tô nhầm màu đất thay vì trắng.
+ */
 
 const ROAD_PATTERN_KEYS = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
 
@@ -250,26 +246,35 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   let lastReport = null;
   const imageSet = registered;
   const ensuredPat = new Set();
-  const fillOp = lotFillOpacity();
-  // Nền trắng + lô trơn: LOT_FILL_FULL × slider (MapLibre mặc định slider 0 → trong suốt).
-  // Nét pat giữ fill-opacity 1. Lô GT: fill 0.
-  const whitePatOp = lotWhitePatternOpacity();
   const trackId = (id) => {
     localIds.push(id);
     if (!isClone) PLANNING_LAYER_IDS.push(id);
   };
+  // Opacity lấy lúc gắn lớp (live) — tránh stale closure khi lazy mount QHPK.
 
   function solidFillOpacityExpr(solidOp) {
-    return ['case', IS_TRANSPORT, 0, solidOp];
+    // GT: loai_dat trước, feature-state sau — tránh any()+feature-state.
+    const expr = ['case'];
+    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
+    expr.push(FS_TRANSPORT, 0, solidOp);
+    return expr;
   }
 
   function whiteFillOpacityExpr(patOp, solidOp) {
-    return [
-      'case',
-      IS_TRANSPORT, 0,
-      WHITE_WHEN_PATTERN, patOp,
-      solidOp
-    ];
+    // Pattern: nền trắng = patOp (slider); không pattern: solidOp màu đất.
+    const expr = ['case'];
+    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
+    expr.push(FS_TRANSPORT, 0);
+    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, patOp);
+    expr.push(FS_HAS_PATTERN, patOp, solidOp);
+    return expr;
+  }
+
+  function whiteFillColorExpr() {
+    const expr = ['case'];
+    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, WHITE_LAYER_COLOR);
+    expr.push(FS_HAS_PATTERN, WHITE_LAYER_COLOR, FS_FILL);
+    return expr;
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
@@ -423,6 +428,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       return;
     }
 
+    const fillOp = lotFillOpacity();
+    const whitePatOp = lotWhitePatternOpacity();
     const solid = {
       id: ids.solid,
       type: 'fill',
@@ -449,12 +456,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       paint: {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
         // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
-        'fill-color': [
-          'case',
-          WHITE_WHEN_PATTERN,
-          WHITE_LAYER_COLOR,
-          FS_FILL
-        ],
+        'fill-color': whiteFillColorExpr(),
         'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
       }
     };

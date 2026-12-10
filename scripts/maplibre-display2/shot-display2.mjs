@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Chụp cặp Leaflet ↔ MapLibre — đợt 2 (chú giải, viền chọn, lô GT, opacity 50%).
- * Cùng tâm qua ll=; MapLibre zoom = Leaflet − 1; đóng Giới thiệu; chờ idle + feature lô > 0.
+ * Chụp cặp Leaflet ↔ MapLibre — đợt 2 (chú giải, viền chọn, lô GT, opacity).
+ * Mặc định slider 0% (nền trong suốt, chỉ nét pattern); thêm slider-0/50/100.
+ * lot-select: cùng fitBounds bbox + padding; lệch kích thước lô ≤5%.
+ * Đóng Giới thiệu; chờ idle + feature lô > 0.
  *
  *   node scripts/maplibre-display2/shot-display2.mjs --base=http://127.0.0.1:8792
  */
@@ -267,7 +269,48 @@ async function setLotSlider(page, pct) {
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     slider.dispatchEvent(new Event('change', { bubbles: true }));
   }, pct);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(700);
+  const got = await page.evaluate(() => Number(document.getElementById('lotOpacity')?.value));
+  if (got !== pct) console.warn('setLotSlider mismatch want', pct, 'got', got);
+}
+
+/** Screen-pixel bbox của geometry (cùng công thức hai engine). */
+async function lotScreenSize(page, engine, geometry) {
+  return page.evaluate(({ engine, geometry }) => {
+    if (!geometry) return null;
+    const rings = geometry.type === 'Polygon'
+      ? [geometry.coordinates[0]]
+      : geometry.type === 'MultiPolygon'
+        ? geometry.coordinates.map((p) => p[0])
+        : null;
+    if (!rings?.length) return null;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const project = (lng, lat) => {
+      if (engine === 'maplibre') {
+        const pt = window.__maplibreProto?.map?.project?.([lng, lat]);
+        return pt ? { x: pt.x, y: pt.y } : null;
+      }
+      const p = window.__qhParityMap?.latLngToContainerPoint?.([lat, lng]);
+      return p ? { x: p.x, y: p.y } : null;
+    };
+    for (const ring of rings) {
+      for (const c of ring) {
+        const pt = project(c[0], c[1]);
+        if (!pt) continue;
+        minX = Math.min(minX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxX = Math.max(maxX, pt.x);
+        maxY = Math.max(maxY, pt.y);
+      }
+    }
+    if (!Number.isFinite(minX)) return null;
+    const w = maxX - minX;
+    const h = maxY - minY;
+    return { w, h, area: w * h, minX, minY, maxX, maxY };
+  }, { engine, geometry });
 }
 
 /** Ẩn thẻ lô nhưng giữ selection/outline (click X sẽ clear store → mất viền trắng). */
@@ -316,24 +359,35 @@ async function shotMap(page, outPath) {
   return true;
 }
 
-/** fitBounds cùng bbox + padding (maxZoom 16 khớp vector QHPK). */
+/**
+ * fitBounds cùng bbox + padding.
+ * MapLibre z16 ≈ Leaflet z17 (cùng thước độ → px); maxZoom lệch 1 để lô cùng cỡ.
+ */
 async function fitSharedBbox(page, engine, bbox = SELECT_BBOX, padding = FIT_PADDING) {
   const view = await page.evaluate(({ engine, bbox, padding }) => {
     const { west, south, east, north } = bbox;
-    const maxZoom = 16;
+    // Leaflet zoom số = MapLibre + 1 để cùng tỷ lệ mét/px.
+    const maxZoom = engine === 'maplibre' ? 16 : 17;
     if (engine === 'maplibre') {
       const map = window.__maplibreProto?.map;
       if (!map) return null;
       map.stop?.();
+      map.resize?.();
       map.fitBounds([[west, south], [east, north]], {
         padding, duration: 0, essential: true, maxZoom
       });
       document.body.classList.remove('plan-on', 'compare-on', 'map-split');
       const c = map.getCenter();
-      return { z: map.getZoom(), lat: c.lat, lng: c.lng };
+      const pin = map.project([(west + east) / 2, (south + north) / 2]);
+      return {
+        z: map.getZoom(), lat: c.lat, lng: c.lng,
+        container: { w: map.getContainer().clientWidth, h: map.getContainer().clientHeight },
+        midPt: { x: pin.x, y: pin.y }
+      };
     }
     const m = window.__qhParityMap;
     if (!m?.fitBounds) return null;
+    try { m.invalidateSize?.(true); } catch { /* */ }
     try {
       const b = window.L?.latLngBounds
         ? window.L.latLngBounds([south, west], [north, east])
@@ -343,7 +397,12 @@ async function fitSharedBbox(page, engine, bbox = SELECT_BBOX, padding = FIT_PAD
       m.setView([(south + north) / 2, (west + east) / 2], maxZoom, { animate: false });
     }
     const c = m.getCenter();
-    return { z: m.getZoom(), lat: c?.lat, lng: c?.lng };
+    const mid = m.latLngToContainerPoint?.([(south + north) / 2, (west + east) / 2]);
+    return {
+      z: m.getZoom(), lat: c?.lat, lng: c?.lng,
+      container: { w: m.getContainer()?.clientWidth, h: m.getContainer()?.clientHeight },
+      midPt: mid ? { x: mid.x, y: mid.y } : null
+    };
   }, { engine, bbox, padding });
   console.log(engine, 'fitBounds', view);
   await page.waitForTimeout(400);
@@ -561,17 +620,22 @@ async function shootLotPair(browser, report) {
   });
 
   const engines = (arg('engines') || 'maplibre,leaflet').split(',').map((s) => s.trim()).filter(Boolean);
+  /** geometry lô chọn — dùng chung đo kích thước hai engine. */
+  let sharedSelectGeom = null;
+  const selectSizes = {};
+
   for (const engine of engines) {
     const page = await openEngine(context, engine, FRAME_LOT);
     await openQhpk(page, engine);
-    await setLotSlider(page, 50);
+    // Mặc định: 0% — nền trong suốt, chỉ nét pattern (quy tắc 09/12).
+    await setLotSlider(page, 0);
     await lockZoom(page, engine, FRAME_LOT);
     await waitIdle(page, engine, 18000);
     await lockZoom(page, engine, FRAME_LOT);
     const featN = await assertLotsReady(page, engine, 5);
     console.log(engine, 'lot features', featN);
 
-    // (a) chọn cùng 1 pin — giữ khung, đóng thẻ trước khi chụp để lộ viền trắng 5px
+    // (a) chọn cùng 1 pin — fitBounds chung, đóng thẻ trước khi chụp để lộ viền trắng 5px
     const sel = await selectLotAtPin(page, engine, SELECT_PIN);
     console.log(engine, 'select', {
       ok: sel.ok, code: sel.code, ten: sel.ten, outlineN: sel.outlineN, zoom: sel.zoom, center: sel.center
@@ -579,6 +643,7 @@ async function shootLotPair(browser, report) {
     if (engine === 'maplibre' && !sel.ok) {
       throw new Error(`MapLibre select lot failed: ${JSON.stringify({ ...sel, geometry: undefined })}`);
     }
+    if (engine === 'maplibre' && sel.geometry) sharedSelectGeom = sel.geometry;
     // MapLibre: ẩn thẻ giữ store. Leaflet: closeLotPanel cũ (giữ LOT_EDGE).
     if (engine === 'maplibre') await hideLotPanelVisual(page);
     else await closeLotPanel(page);
@@ -652,6 +717,11 @@ async function shootLotPair(browser, report) {
     const afterSel = await countLotFeatures(page, engine);
     if (afterSel < 1) console.warn(engine, 'lot features after fitBounds =', afterSel);
 
+    const geomForSize = sel.geometry || sharedSelectGeom;
+    const size = await lotScreenSize(page, engine, geomForSize);
+    selectSizes[engine] = size;
+    console.log(engine, 'lot screen size', size);
+
     const selectFocus = await page.evaluate(({ engine, pin }) => {
       if (engine === 'maplibre') {
         const pt = window.__maplibreProto?.map?.project?.([pin.lng, pin.lat]);
@@ -685,6 +755,7 @@ async function shootLotPair(browser, report) {
       }, sel.geometry);
       await page.waitForTimeout(300);
     }
+    await hideToastsAndIntro(page);
     await shotMap(page, path.join(OUT, selectName));
     await cropMap(page, path.join(OUT, `${engine}-lot-select-z17-crop.png`), 360, selectFocus);
     report.shots.push({
@@ -693,13 +764,15 @@ async function shootLotPair(browser, report) {
       kind: 'lot-select',
       features: afterSel,
       pin: SELECT_PIN,
-      select: { ok: !!sel.ok, ten: sel.ten, code: sel.code, zoom: sel.zoom }
+      select: { ok: !!sel.ok, ten: sel.ten, code: sel.code, zoom: sel.zoom },
+      lotScreen: size
     });
 
     // Xóa chọn trước GT/slider
     await closeLotPanel(page);
     await page.evaluate(() => {
       try { window.__maplibreLots?.api?.clearSelection?.(); } catch { /* */ }
+      if (window.__maplibreLots?.api) window.__maplibreLots.api._shotLock = false;
       const map = window.__maplibreProto?.map;
       const src = map?.getSource?.('maplibre-lots-outline');
       try {
@@ -708,10 +781,12 @@ async function shootLotPair(browser, report) {
     });
     await page.waitForTimeout(300);
 
-    // (b) khu GT — về FRAME_LOT (Kinh Thành có lô GT)
+    // (b) khu GT — slider 0, FRAME_LOT (Kinh Thành có lô GT)
+    await setLotSlider(page, 0);
     await lockZoom(page, engine, FRAME_LOT);
     await waitIdle(page, engine, 8000);
     const afterGtFrame = await assertLotsReady(page, engine, 5);
+    await hideToastsAndIntro(page);
     const gtName = `${engine}-lot-gt-z17.png`;
     await shotMap(page, path.join(OUT, gtName));
     await cropMap(page, path.join(OUT, `${engine}-lot-gt-z17-crop.png`));
@@ -725,37 +800,61 @@ async function shootLotPair(browser, report) {
           const c = String(f.properties?.loai_dat || f.properties?.l || '');
           if (c === 'GT' || c === 'T-GT' || c === 'C-GTDT' || c === 'C-GTDN') gt += 1;
         }
-        return { gt };
+        const white = (map.getStyle()?.layers || []).find((l) => /-white$/.test(l.id));
+        return {
+          gt,
+          pct: Number(document.getElementById('lotOpacity')?.value),
+          whiteOpacity: white ? map.getPaintProperty(white.id, 'fill-opacity') : null,
+          whiteColor: white ? map.getPaintProperty(white.id, 'fill-color') : null
+        };
       })
-      : { gt: null };
+      : { gt: null, pct: Number(await page.evaluate(() => document.getElementById('lotOpacity')?.value)) };
     if (engine === 'maplibre' && !(gtMeta.gt > 0)) {
       throw new Error(`MapLibre GT lots in view = ${gtMeta.gt}`);
     }
     report.shots.push({ file: gtName, engine, kind: 'lot-gt', ...gtMeta, features: afterGtFrame });
 
-    // (c) slider 50%
-    await setLotSlider(page, 50);
-    await lockZoom(page, engine, FRAME_LOT);
-    await waitIdle(page, engine, 4000);
-    const afterOp = await assertLotsReady(page, engine, 5);
-    const opName = `${engine}-slider-50.png`;
-    await shotMap(page, path.join(OUT, opName));
-    await cropMap(page, path.join(OUT, `${engine}-slider-50-crop.png`));
-    const opMeta = await page.evaluate((engine) => {
-      const pct = Number(document.getElementById('lotOpacity')?.value);
-      if (engine !== 'maplibre') return { pct };
-      const map = window.__maplibreProto?.map;
-      const white = (map.getStyle()?.layers || []).find((l) => /-white$/.test(l.id));
-      return {
-        pct,
-        whiteOpacity: white ? map.getPaintProperty(white.id, 'fill-opacity') : null
-      };
-    }, engine);
-    report.shots.push({ file: opName, engine, kind: 'slider-50', ...opMeta, features: afterOp });
-    console.log(engine, 'slider', opMeta);
+    // (c) slider 0 / 50 / 100 — nền trắng tăng dần (không trùng md5 với GT nếu %)
+    for (const pct of [0, 50, 100]) {
+      await setLotSlider(page, pct);
+      await lockZoom(page, engine, FRAME_LOT);
+      await waitIdle(page, engine, 4000);
+      const afterOp = await assertLotsReady(page, engine, 5);
+      await hideToastsAndIntro(page);
+      const opName = `${engine}-slider-${pct}.png`;
+      await shotMap(page, path.join(OUT, opName));
+      await cropMap(page, path.join(OUT, `${engine}-slider-${pct}-crop.png`));
+      const opMeta = await page.evaluate((engine) => {
+        const v = Number(document.getElementById('lotOpacity')?.value);
+        if (engine !== 'maplibre') return { pct: v };
+        const map = window.__maplibreProto?.map;
+        const white = (map.getStyle()?.layers || []).find((l) => /-white$/.test(l.id));
+        return {
+          pct: v,
+          whiteOpacity: white ? map.getPaintProperty(white.id, 'fill-opacity') : null,
+          whiteColor: white ? map.getPaintProperty(white.id, 'fill-color') : null
+        };
+      }, engine);
+      report.shots.push({ file: opName, engine, kind: `slider-${pct}`, ...opMeta, features: afterOp });
+      console.log(engine, `slider-${pct}`, opMeta);
+    }
 
     await page.close();
   }
+
+  const ml = selectSizes.maplibre;
+  const lf = selectSizes.leaflet;
+  if (ml?.area > 0 && lf?.area > 0) {
+    const delta = Math.abs(ml.area - lf.area) / Math.max(ml.area, lf.area);
+    report.lotSelectDelta = { maplibre: ml, leaflet: lf, areaDelta: delta };
+    console.log('lot-select area delta', (delta * 100).toFixed(2) + '%', { ml, lf });
+    if (delta > 0.05) {
+      throw new Error(`lot-select size delta ${(delta * 100).toFixed(2)}% > 5% (ml=${ml.w.toFixed(1)}x${ml.h.toFixed(1)} lf=${lf.w.toFixed(1)}x${lf.h.toFixed(1)})`);
+    }
+  } else if (engines.includes('maplibre') && engines.includes('leaflet')) {
+    console.warn('lot-select size compare skipped', selectSizes);
+  }
+
   await context.close();
 }
 
