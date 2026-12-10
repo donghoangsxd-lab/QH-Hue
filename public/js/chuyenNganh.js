@@ -2,7 +2,7 @@
 // lớp catalog chỉ tải GeoJSON khi bật và gỡ layer khi tắt.
 import {
   map, focusWard, clearWardHighlight, centerOnCity, wardNameAt, getLeftObstruction, getRightObstruction,
-  highlightWardNames, isShiftClick, renderGroupedPoints, refreshHeatmapOnly
+  highlightWardNames, isShiftClick, renderGroupedPoints, refreshHeatmapOnly, flyToVisible
 } from './mapEngine.js';
 import { showUrbanPlanOnBase } from './urbanAreaLayer.js';
 import {
@@ -1288,9 +1288,28 @@ function watchArchZoom(m) {
   paint();
 }
 
+function syncArchMarkersGl() {
+  const mlMap = typeof window !== 'undefined' && window.__maplibreProto?.map;
+  if (!mlMap?.getLayer?.('axis-arch-circle')) return;
+  const onAxis = browseState().axis === 'kientruc';
+  const items = archItems().filter((it) => !archHidden.has(it.id));
+  const ids = items.map((it) => it.id);
+  try {
+    mlMap.setFilter('axis-arch-circle', ids.length
+      ? ['in', ['get', 'id'], ['literal', ids]]
+      : ['==', ['get', 'id'], '__none__']);
+    mlMap.setLayoutProperty(
+      'axis-arch-circle',
+      'visibility',
+      onAxis && ids.length ? 'visible' : 'none'
+    );
+  } catch { /* */ }
+}
+
 function syncArchMarkers() {
   clearArchLayers();
-  if (browseState().axis !== 'kientruc' || typeof L === 'undefined') return;
+  syncArchMarkersGl();
+  if (browseState().axis !== 'kientruc' || typeof L === 'undefined' || !map) return;
   const items = archItems().filter(it => !archHidden.has(it.id));
   hosts().forEach(m => {
     watchArchZoom(m);
@@ -1444,7 +1463,7 @@ function scrollArchNearest(el) {
   else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4;
 }
 
-function revealArch(id) {
+export function revealArch(id) {
   const item = archByKey(id);
   if (!item) return;
   archPicked = id;
@@ -1464,7 +1483,7 @@ function revealArch(id) {
   restyleArchMarkers();
 }
 
-function focusArch(id) {
+export function focusArch(id) {
   const item = archByKey(id);
   if (!item) return;
   const wasHidden = archHidden.has(id);
@@ -1477,16 +1496,10 @@ function focusArch(id) {
   else restyleArchMarkers();
   const lat = Number(item.lat);
   const lng = Number(item.lng);
-  const host = shownHost();
-  if (host && Number.isFinite(lat) && Number.isFinite(lng)) {
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
     try {
-      const opts = { animate: true, duration: 0.8 };
-      const shift = (getLeftObstruction() - getRightObstruction()) / 2;
-      if (!shift || typeof L === 'undefined') host.flyTo([lat, lng], 17, opts);
-      else {
-        const target = host.project(L.latLng(lat, lng), 17).subtract([shift, 0]);
-        host.flyTo(host.unproject(target, 17), 17, opts);
-      }
+      // MapLibre-aware (flyToVisibleGl); Leaflet dùng cùng API khi có map.
+      flyToVisible([lat, lng], 17, { animate: true, duration: 0.8 });
     } catch (err) {
       console.warn('Không phóng tới công trình', err);
     }

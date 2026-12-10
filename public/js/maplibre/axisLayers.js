@@ -5,12 +5,16 @@
  */
 
 import { setOverlayData } from './overlay.js';
-import { LAYER as INFRA_LAYER, CN_LAYER_KEYS } from './infra/constants.js';
+import {
+  LAYER as INFRA_LAYER,
+  CN_LAYER_KEYS
+} from './infra/constants.js';
 import {
   registerInfraIcons,
   archIconId,
   investIconImageExpr,
-  investGroupIconId
+  investGroupIconId,
+  urbanBadgeImageExpr
 } from './infra/icons.js';
 import { sectorOf } from '../investPinLook.js';
 import { classifyInvestGroup } from '../investClassify.js';
@@ -24,10 +28,12 @@ import {
 import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
+import { visionLevel, URBANS_VISION } from '../urbanVision.js';
 import { planLevelOf } from '../generalPlan.js';
 import { loadCatalog } from '../projectFiles.js';
 import { schemesForLevel } from './planCatalog.js';
 import { withAssetVersion } from '../gbaVersion.js';
+import { isLayerOn, getLayers } from '../facetStore.js';
 import {
   QHC2045,
   visionColor,
@@ -46,13 +52,56 @@ let lastSyncedAxis = null;
 
 const WARD_URL = 'data/ward-boundary.json';
 const URBAN_URL = 'data/urban614.geojson';
+const URBAN_VISION_URL = 'data/urbanVision.geojson';
 const ARCH_URL = 'data/kien-truc/cong-trinh.json';
 const INVEST_BOUND = 'data/invest-boundary.geojson';
 
-/** Màu tô ĐVHC khớp urbanAreaLayer.js (QĐ 614). */
+/** Màu tô ĐVHC khớp urbanAreaLayer.js (QĐ 614 / 756). */
 const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 const RURAL_FILL = '#4ade80';
 const URBAN_LINE = '#f8fafc';
+
+/** HT (QĐ 614) | QH (QĐ 756 vision). */
+let adminUrbanSide = 'HT';
+let urbanPtsFcHt = null;
+let urbanPtsFcQh = null;
+
+const SECTOR_TO_CN = {
+  'giao-thong': 'cn_giao_thong',
+  'cap-nuoc': 'cn_cap_nuoc',
+  'cap-dien': 'cn_cap_dien',
+  'san-nen-thoat-mua': 'cn_san_nen_thoat_mua',
+  'thoat-nuoc-thai': 'cn_thoat_nuoc_thai',
+  'chat-thai-ran-nghia-trang': 'cn_chat_thai_ran_nghia_trang',
+  'thong-tin-lien-lac': 'cn_thong_tin_lien_lac',
+  sdd: 'cn_sdd'
+};
+
+function levelFill(level) {
+  return level && LEVEL_FILL[level] ? LEVEL_FILL[level] : RURAL_FILL;
+}
+
+/**
+ * Checkbox HTKT / CN đang tick cho ngành — không lẫn lớp quy hoạch (sdd25/gt25)
+ * hay lớp nền (base-roads) cùng sector.
+ */
+function sectorHasOnLayer(sector) {
+  try {
+    const sectorBox = document.querySelector(
+      `#layerMain input[data-htkt-sector="${sector}"]`
+    );
+    if (sectorBox?.checked) return true;
+    return getLayers().some((l) => (
+      l.sector === sector
+      && isLayerOn(l.id)
+      && !l.base
+      && l.kind !== 'quy-hoach'
+      && (l.axes == null || l.axes.includes('hatang'))
+    ));
+  } catch {
+    return false;
+  }
+}
 
 const SRC = {
   arch: 'axis-arch-points',
@@ -136,6 +185,25 @@ function paintInfo() {
 
 function infraApi() {
   return window.__maplibreInfra || null;
+}
+
+/** Visibility CN theo checkbox panel — không bật cả cụm khi vào trục C. */
+export function syncCnFromCheckboxes() {
+  const api = infraApi();
+  if (!api) return { ok: false, n: 0, layers: [] };
+  const ready = api.getCnLayers?.() || [];
+  const onKeys = [];
+  for (const [sector, key] of Object.entries(SECTOR_TO_CN)) {
+    const on = sectorHasOnLayer(sector);
+    if (!ready.includes(key)) continue;
+    try { api.setLayerVisible(key, on); } catch { /* */ }
+    if (on) onKeys.push(key);
+  }
+  const roadsOn = !!document.getElementById('chk_roads')?.checked
+    || sectorHasOnLayer('giao-thong');
+  try { api.setLayerVisible('roads', roadsOn); } catch { /* */ }
+  syncBridgesToTraffic();
+  return { ok: true, n: onKeys.length, layers: onKeys, ready };
 }
 
 function bridgesApi() {
@@ -242,8 +310,9 @@ function styleAdminLayers(map, mode = 'urban') {
     if (mode === 'qhc25') {
       map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
     } else {
+      const fillProp = adminUrbanSide === 'QH' ? 'fillColorQh' : 'fillColorHt';
       map.setPaintProperty('overlay-admin-fill', 'fill-color', [
-        'coalesce', ['get', 'fillColor'], RURAL_FILL
+        'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
       ]);
       map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
     }
@@ -263,66 +332,69 @@ function styleAdminLayers(map, mode = 'urban') {
   }
 }
 
-function ensureUrbanBadgeLayers(map) {
+async function ensureUrbanBadgeLayers(map) {
   if (!map.getSource(SRC.urbanPts)) {
     map.addSource(SRC.urbanPts, { type: 'geojson', data: emptyFc() });
+  }
+  await registerInfraIcons(map).catch(() => {});
+  // Badge I/II/III = sprite SVG raster (khớp .ua-badge Leaflet); không dùng circle tô đặc.
+  if (map.getLayer(LYR.urbanCircle) && map.getLayer(LYR.urbanCircle)?.type === 'circle') {
+    try { map.removeLayer(LYR.urbanCircle); } catch { /* */ }
   }
   if (!map.getLayer(LYR.urbanCircle)) {
     map.addLayer({
       id: LYR.urbanCircle,
-      type: 'circle',
+      type: 'symbol',
       source: SRC.urbanPts,
-      paint: {
-        'circle-radius': [
+      layout: {
+        'icon-image': urbanBadgeImageExpr(),
+        'icon-size': 1,
+        'icon-anchor': 'bottom',
+        'icon-offset': [0, -2],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': false,
+        'symbol-sort-key': [
           'match', ['get', 'cls'],
-          'I', 9,
-          'II', 7,
-          6
+          'I', 0,
+          'II', 1,
+          2
         ],
-        'circle-color': [
-          'match', ['get', 'cls'],
-          'I', '#ef4444',
-          'II', '#ef4444',
-          '#fb923c'
-        ],
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#fff'
-      },
-      layout: { visibility: 'none' }
+        visibility: 'none'
+      }
     });
   }
-  // Leaflet: số I/II/III trong vòng tròn + tên đô thị (.ua-badge-name) dưới badge.
+  // Tên đô thị dưới badge — khớp .ua-badge-name (không nhét số La Mã vào text).
   if (!map.getLayer(LYR.urbanLabel)) {
     map.addLayer({
       id: LYR.urbanLabel,
       type: 'symbol',
       source: SRC.urbanPts,
       layout: {
-        'text-field': [
-          'format',
-          ['get', 'cls'], { 'font-scale': 1.05 },
-          '\n', {},
-          ['upcase', ['coalesce', ['get', 'name'], '']], { 'font-scale': 0.85 }
-        ],
+        'text-field': ['upcase', ['coalesce', ['get', 'name'], '']],
         'text-size': [
-          'interpolate', ['linear'], ['zoom'],
-          9, 10,
-          12, 12,
-          15, 14
+          'match', ['get', 'cls'],
+          'I', 12,
+          'II', 11,
+          11
         ],
-        'text-font': ['Roboto Regular'],
-        'text-offset': [0, 1.15],
+        'text-font': ['Roboto Bold', 'Roboto Regular'],
+        'text-offset': [
+          'match', ['get', 'cls'],
+          'I', ['literal', [0, 0.55]],
+          'II', ['literal', [0, 0.45]],
+          ['literal', [0, 0.4]]
+        ],
         'text-anchor': 'top',
-        'text-line-height': 1.15,
-        'text-max-width': 10,
+        'text-max-width': 12,
         'text-optional': true,
         'text-allow-overlap': false,
+        'text-letter-spacing': 0.02,
         visibility: 'none'
       },
       paint: {
-        'text-color': '#fff',
-        'text-halo-color': '#0f172a',
-        'text-halo-width': 1.35
+        'text-color': '#ffffff',
+        'text-halo-color': '#000000',
+        'text-halo-width': 1.4
       }
     });
   }
@@ -359,6 +431,71 @@ function ensureUrbanBadgeLayers(map) {
   }
 }
 
+function buildUrbanPts(fc, urbans) {
+  const byId = new Map((urbans || []).map((u) => [u.id, u]));
+  const pts = [];
+  for (const f of fc?.features || []) {
+    const u = byId.get(f.properties?.id);
+    if (!u) continue;
+    const anchor = Array.isArray(f.properties?.anchor)
+      ? f.properties.anchor
+      : geomCentroid(f.geometry);
+    if (!anchor || !Number.isFinite(+anchor[0]) || !Number.isFinite(+anchor[1])) continue;
+    pts.push({
+      type: 'Feature',
+      properties: { id: u.id, name: u.name, cls: u.cls },
+      geometry: { type: 'Point', coordinates: [+anchor[0], +anchor[1]] }
+    });
+  }
+  return { type: 'FeatureCollection', features: pts };
+}
+
+/**
+ * Đổi tô phường + badge đô thị HT⇄QH (parity showUrbanPlanOnBase).
+ * Dùng setPaintProperty + setData — không chỉ lúc boot.
+ */
+export async function setAdminUrbanSide(side) {
+  const map = mapGl();
+  adminUrbanSide = side === 'QH' ? 'QH' : 'HT';
+  if (!map) return { ok: false, side: adminUrbanSide };
+  if (map.getLayer('overlay-admin-fill')) {
+    const fillProp = adminUrbanSide === 'QH' ? 'fillColorQh' : 'fillColorHt';
+    try {
+      map.setPaintProperty('overlay-admin-fill', 'fill-color', [
+        'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
+      ]);
+    } catch { /* */ }
+  }
+  if (!urbanPtsFcHt && urbanPtsFc) urbanPtsFcHt = urbanPtsFc;
+  if (adminUrbanSide === 'QH') {
+    if (!urbanPtsFcQh) {
+      const raw = await fetchJson(URBAN_VISION_URL).catch(() => emptyFc());
+      const fc = raw?.type === 'FeatureCollection' ? raw : emptyFc();
+      urbanPtsFcQh = buildUrbanPts(fc, URBANS_VISION);
+    }
+    map.getSource(SRC.urbanPts)?.setData(urbanPtsFcQh);
+  } else if (urbanPtsFcHt) {
+    map.getSource(SRC.urbanPts)?.setData(urbanPtsFcHt);
+  }
+  return {
+    ok: true,
+    side: adminUrbanSide,
+    urbanN: (adminUrbanSide === 'QH' ? urbanPtsFcQh : urbanPtsFcHt)?.features?.length || 0,
+    coloredWards: countAdminUrbanFills(adminUrbanSide)
+  };
+}
+
+/** Số phường/xã đang tô đỏ/cam (không xanh xã) theo side. */
+export function countAdminUrbanFills(side = adminUrbanSide) {
+  const prop = side === 'QH' ? 'fillColorQh' : 'fillColorHt';
+  let n = 0;
+  for (const f of adminFc?.features || []) {
+    const c = f.properties?.[prop] || f.properties?.fillColor;
+    if (c && c !== RURAL_FILL) n += 1;
+  }
+  return n;
+}
+
 export async function ensureAdminOverlay() {
   const map = mapGl();
   if (!map) return { ok: false, n: 0 };
@@ -366,13 +503,19 @@ export async function ensureAdminOverlay() {
     const raw = await fetchJson(WARD_URL);
     const feats = (raw?.features || []).map((f) => {
       const name = f.properties?.tenXa || f.properties?.name || '';
-      const lvl = wardLevel614(name)?.level || null;
+      const lvlHt = wardLevel614(name)?.level || null;
+      const lvlQh = visionLevel(name)?.level || null;
+      const fillHt = levelFill(lvlHt);
+      const fillQh = levelFill(lvlQh);
       return {
         ...f,
         properties: {
           ...(f.properties || {}),
-          fillColor: lvl ? (LEVEL_FILL[lvl] || RURAL_FILL) : RURAL_FILL,
-          level: lvl || 'rural'
+          fillColorHt: fillHt,
+          fillColorQh: fillQh,
+          fillColor: fillHt,
+          level: lvlHt || 'rural',
+          levelQh: lvlQh || 'rural'
         }
       };
     });
@@ -381,33 +524,21 @@ export async function ensureAdminOverlay() {
   if (!urbanPtsFc) {
     const urban = await fetchJson(URBAN_URL).catch(() => emptyFc());
     urbanFc = urban?.type === 'FeatureCollection' ? urban : emptyFc();
-    const byId = new Map(URBANS_614.map((u) => [u.id, u]));
-    const pts = [];
-    for (const f of urbanFc.features || []) {
-      const u = byId.get(f.properties?.id);
-      if (!u) continue;
-      const anchor = Array.isArray(f.properties?.anchor)
-        ? f.properties.anchor
-        : geomCentroid(f.geometry);
-      if (!anchor || !Number.isFinite(+anchor[0]) || !Number.isFinite(+anchor[1])) continue;
-      pts.push({
-        type: 'Feature',
-        properties: { id: u.id, name: u.name, cls: u.cls },
-        geometry: { type: 'Point', coordinates: [+anchor[0], +anchor[1]] }
-      });
-    }
-    urbanPtsFc = { type: 'FeatureCollection', features: pts };
+    urbanPtsFc = buildUrbanPts(urbanFc, URBANS_614);
+    urbanPtsFcHt = urbanPtsFc;
   }
   setOverlayData(map, 'admin', adminFc);
   styleAdminLayers(map, 'urban');
-  ensureUrbanBadgeLayers(map);
-  map.getSource(SRC.urbanPts)?.setData(urbanPtsFc);
+  await ensureUrbanBadgeLayers(map);
+  await setAdminUrbanSide(adminUrbanSide);
   for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
   }
   return {
     ok: true,
-    n: (adminFc.features?.length || 0) + (urbanPtsFc.features?.length || 0),
+    n: (adminFc.features?.length || 0) + (urbanPtsFc?.features?.length || 0),
+    colored: countAdminUrbanFills(adminUrbanSide),
+    side: adminUrbanSide,
     layer: 'overlay-admin+urban-badge'
   };
 }
@@ -1208,7 +1339,8 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'hatang') {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
-    const cn = setAllCn(true);
+    // Chỉ hiện CN theo checkbox đang tick — không setAllCn(true).
+    const cn = syncCnFromCheckboxes();
     const bridgesOn = syncBridgesToTraffic();
     await waitIdle(2500);
     const counted = countAxisFeatures('hatang');
@@ -1218,16 +1350,15 @@ export async function syncAxisLayers(axis, opts = {}) {
     report.layers.push({
       id: 'cn_*',
       n: counted.n,
-      ready: cn.layers,
-      ok: counted.n > 0 || bridgeN > 0
+      ready: cn.ready,
+      visible: cn.layers,
+      ok: cn.n === 0 ? counted.n === 0 : (counted.n > 0 || bridgeN > 0)
     });
-    report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0, gated: 'hatang+cn_giao_thong' });
-    if (!(counted.n > 0) && !(bridgeN > 0)) {
+    report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0 || !cn.layers.includes('cn_giao_thong'), gated: 'hatang+cn_giao_thong' });
+    if (cn.n > 0 && !(counted.n > 0) && !(bridgeN > 0)) {
       report.gaps.push({
-        layer: 'cn_giao_thong…',
-        note: cn.ok
-          ? 'CN đã mount nhưng 0 feature trong viewport'
-          : 'PMTiles CN chưa mount (kiểm tra /gcs/maplibre/data-manifest.json + dataBase=/gcs/)'
+        layer: 'cn_*',
+        note: 'Checkbox đã tick nhưng 0 feature trong viewport'
       });
     }
     return report;

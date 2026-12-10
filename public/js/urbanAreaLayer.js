@@ -455,6 +455,13 @@ async function setVisible(on, { fit = false } = {}) {
 export function showUrbanPlanOnBase(on) {
   planOnBase = !!on;
   document.body.classList.toggle('urban-plan-on-base', planOnBase);
+  // MapLibre: đổi fillColorHt⇄fillColorQh + badge vision (không chỉ Leaflet).
+  try {
+    if (typeof window !== 'undefined'
+      && (window.__qhMapEngine === 'maplibre' || document.documentElement.dataset.engine === 'maplibre')) {
+      window.__maplibreAxes?.setAdminUrbanSide?.(planOnBase ? 'QH' : 'HT');
+    }
+  } catch { /* */ }
   return applyUrbanVisible(urbanWanted());
 }
 

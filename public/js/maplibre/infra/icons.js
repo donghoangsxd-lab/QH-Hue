@@ -84,6 +84,43 @@ export function archIconId() {
   return 'arch-drop';
 }
 
+/** Badge đô thị trục A — khớp .ua-badge / .ua-badge-I|II|III (style.css). */
+export function urbanBadgeIconId(cls = 'III') {
+  const c = cls === 'I' || cls === 'II' ? cls : 'III';
+  return `urban-badge-${c}`;
+}
+
+/**
+ * SVG vòng trắng viền đỏ + số La Mã đỏ đậm (Times).
+ * Kích thước CSS: I 40, II 34, III 28; pad ngoài cho vòng sáng.
+ */
+export function urbanBadgeSvg(cls = 'III') {
+  const spec = cls === 'I'
+    ? { d: 40, font: 16, border: 4 }
+    : cls === 'II'
+      ? { d: 34, font: 13, border: 3 }
+      : { d: 28, font: 11, border: 3 };
+  const pad = 6;
+  const vb = spec.d + pad * 2;
+  const c = vb / 2;
+  const r = spec.d / 2;
+  const label = cls === 'I' || cls === 'II' ? cls : 'III';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${vb}" height="${vb}" aria-hidden="true">
+  <circle cx="${c}" cy="${c}" r="${r + 3}" fill="rgba(220,38,38,0.55)"/>
+  <circle cx="${c}" cy="${c}" r="${r + 1}" fill="#ffffff"/>
+  <circle cx="${c}" cy="${c}" r="${r - spec.border / 2}" fill="#ffffff" stroke="#dc2626" stroke-width="${spec.border}"/>
+  <text x="${c}" y="${c}" text-anchor="middle" dominant-baseline="central"
+    font-family="Times New Roman, Times, serif" font-weight="800" font-size="${spec.font}" fill="#b91c1c">${label}</text>
+</svg>`;
+}
+
+/** Kích thước CSS (có pad glow) để rasterize — icon-size 1 = đúng pixel màn hình. */
+export function urbanBadgeDisplay(cls = 'III') {
+  const d = cls === 'I' ? 40 : cls === 'II' ? 34 : 28;
+  const vb = d + 12;
+  return { w: vb, h: vb };
+}
+
 function aptDropSvg(kind, plan) {
   const [pin, edge] = APT_PIN[kind === 'thuongmai' ? 'thuongmai' : 'noxh'];
   const dash = plan ? ' stroke-dasharray="14 8"' : '';
@@ -165,7 +202,12 @@ function addImageSafe(map, id, packed) {
 
 async function registerOne(map, id, src, size) {
   try {
-    const packed = await rasterizeToImageData(src, size);
+    const packed = await rasterizeToImageData(src, {
+      w: size.w,
+      h: size.h,
+      pixelRatio: size.pixelRatio || PIXEL_RATIO,
+      shadow: size.shadow !== false
+    });
     return addImageSafe(map, id, packed);
   } catch (err) {
     console.warn('[maplibre-icons]', id, err);
@@ -233,6 +275,19 @@ export function registerInfraIcons(map) {
       else fail.push(id);
     }
 
+    // Trục A: badge I/II/III — pixelRatio theo device (sắc trên HiDPI), sdf=false.
+    {
+      const pr = (typeof window !== 'undefined' && window.devicePixelRatio)
+        ? Math.max(1, Math.min(3, Math.round(window.devicePixelRatio)))
+        : PIXEL_RATIO;
+      for (const cls of ['I', 'II', 'III']) {
+        const id = urbanBadgeIconId(cls);
+        const size = { ...urbanBadgeDisplay(cls), pixelRatio: pr, shadow: false };
+        if (await registerOne(map, id, urbanBadgeSvg(cls), size)) ok.push(id);
+        else fail.push(id);
+      }
+    }
+
     if (typeof window !== 'undefined') {
       window.__maplibreInfraIcons = { ok: ok.length, fail: fail.length, failIds: fail.slice(0, 12) };
     }
@@ -242,6 +297,16 @@ export function registerInfraIcons(map) {
     throw err;
   });
   return registerPromise;
+}
+
+/** Match-expression icon-image theo properties.cls (I/II/III). */
+export function urbanBadgeImageExpr() {
+  return [
+    'match', ['get', 'cls'],
+    'I', urbanBadgeIconId('I'),
+    'II', urbanBadgeIconId('II'),
+    urbanBadgeIconId('III')
+  ];
 }
 
 /** Match-expression icon-image theo properties.type + approved (điểm HTXH). */
