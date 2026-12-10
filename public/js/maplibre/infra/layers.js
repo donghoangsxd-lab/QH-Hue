@@ -30,7 +30,9 @@ import {
   COVERAGE_OPACITY,
   FLOW_GRADIENT,
   CN_PAINT,
-  INFRA_BEFORE_DEFAULT
+  INFRA_BEFORE_DEFAULT,
+  HEAT_TYPE_CODES,
+  HEATMAP_OPACITY
 } from './constants.js';
 import {
   htIconImageExpr,
@@ -137,6 +139,56 @@ export function ensureAnalysisLayers(map, beforeId) {
   // Điểm HTXH — symbol icon Leaflet ./icons (approved / pending)
   ensureGeoJson(map, SRC.htPoints);
   sourceIds.push(SRC.htPoints);
+
+  // Bản đồ nhiệt client (type heatmap) — cùng nguồn điểm; không gọi GEE.
+  addLayer(map, {
+    id: LAYER.heatmap,
+    type: 'heatmap',
+    source: SRC.htPoints,
+    maxzoom: 18,
+    filter: [
+      'all',
+      ['!=', ['get', 'approved'], false],
+      ['in', ['get', 'type'], ['literal', HEAT_TYPE_CODES]]
+    ],
+    layout: { visibility: 'none' },
+    paint: {
+      'heatmap-weight': [
+        'interpolate', ['linear'],
+        ['coalesce', ['to-number', ['get', 'radiusM']], 300],
+        0, 0,
+        200, 0.35,
+        500, 0.7,
+        1200, 1
+      ],
+      'heatmap-intensity': [
+        'interpolate', ['linear'], ['zoom'],
+        9, 0.45,
+        12, 0.85,
+        15, 1.35
+      ],
+      'heatmap-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        9, 10,
+        12, 22,
+        15, 36
+      ],
+      'heatmap-opacity': HEATMAP_OPACITY,
+      'heatmap-color': [
+        'interpolate', ['linear'], ['heatmap-density'],
+        0, 'rgba(0,0,0,0)',
+        0.12, '#5dade2',
+        0.28, '#2ecc71',
+        0.45, '#f1c40f',
+        0.62, '#f39c12',
+        0.78, '#e67e22',
+        0.9, '#e74c3c',
+        1, '#900c3f'
+      ]
+    }
+  }, beforeId);
+  layerIds.push(LAYER.heatmap);
+
   addLayer(map, {
     id: LAYER.htCircle,
     type: 'symbol',
@@ -424,7 +476,8 @@ export function addCnPmtilesLayer(map, layerId, entry, beforeId) {
           'step', ['zoom'],
           '',
           16, ['coalesce', ['get', 'name'], ['get', 'ten'], '']
-        ]
+        ],
+        visibility: 'none'
       },
       paint: pointSymbolPaint()
     }, beforeId);
