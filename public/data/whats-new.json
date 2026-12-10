@@ -1,59 +1,59 @@
 {
   "items": [
     {
+      "id": "qhc10-pmtiles",
+      "title": "MapLibre: phác thảo, lớp nền và lô QH",
+      "text": "MapLibre: phác thảo đặt chữ (cỡ/màu), chọn hình có tay nắm đỉnh, kéo sửa/di chuyển, Delete/Esc và hoàn tác; panel dưới (cơ cấu đất, biểu đồ/độ phủ, danh mục, Dashboard) khởi tạo đủ; Lớp nền bật ranh 40 phường xã, Aa tên, mạng đường; Esri vệ tinh khi Google nhiều mây; QHCT pilot giữ lô zoom 12–20; QHPK Thủy Thanh hiện đủ; QH 756 click mở thẻ lô, nhãn mã, Độ trong suốt đúng tô đặc 100%; viền không khung mép tile trên bốn tab quy hoạch; ranh không gian QHC25 nét mảnh như Leaflet; Viền lô theo giai đoạn chỉ khi bật QHC/QHPK/QHCT; «Bản đồ phân lô» trong danh sách lớp QHCT; QHPK lô giao thông tô xám như Leaflet, hatch nền trong suốt.",
+      "updated": "2026-12-11T00:20:00+07:00",
+      "priority": 1
+    },
+    {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
       "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác; bản đồ bỏ lô chưa xác định loại đất không diện tích hoặc dưới 10 m².",
       "updated": "2026-12-10T13:15:00+07:00",
-      "priority": 1
+      "priority": 2
     },
     {
       "id": "plan-dashboard-age",
       "title": "Dashboard: phủ thật và đồ án cũ",
       "text": "Dashboard quy hoạch hiện % phủ thật (vượt 100% ghi chồng lấn ranh) và danh sách đồ án phê duyệt quá 5 năm cần rà soát.",
       "updated": "2026-12-09T18:00:00+07:00",
-      "priority": 2
+      "priority": 3
     },
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
       "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; sổ tay hết hiệu lực hoặc trùng mapid không hiện trùng; icon Chép trên hàng công cụ thẻ lô QHPK/QHCT (ngay trái mật độ) ghi đúng cơ quan phê duyệt và chức năng SDĐ (cùng banner).",
       "updated": "2026-12-08T19:45:00+07:00",
-      "priority": 3
+      "priority": 4
     },
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
       "text": "QHPK/QHCT: bỏ tick đồ án (Hương Hồ, Hương Thọ…) gỡ màu ngay trên ô đang hiện, không cần kéo bản đồ; pan vẫn không tô lại cả lưới.",
       "updated": "2026-12-08T16:30:00+07:00",
-      "priority": 4
+      "priority": 5
     },
     {
       "id": "qhpk-traffic-clip",
       "title": "Giao thông phân khu trong ranh",
       "text": "Mọi QHPK có ranh: lớp giao thông và lô đất giao thông đã cắt theo ranh đồ án (dung sai 5 m); mở lớp giao thông không còn tràn ra ngoài.",
       "updated": "2026-12-07T17:30:00+07:00",
-      "priority": 5
+      "priority": 6
     },
     {
       "id": "outline-outer",
       "title": "Ranh tổng quan chỉ vòng ngoài",
       "text": "Lớp tổng quan quy hoạch chỉ còn một nhãn và ranh ngoài từng đồ án; bỏ cặp tên trùng (Thanh Thủy / Thủy Thanh) và viền ô phố dính vào ranh.",
       "updated": "2026-12-07T16:30:00+07:00",
-      "priority": 6
+      "priority": 7
     },
     {
       "id": "propose-compact",
       "title": "Panel đề xuất gọn hơn",
       "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
       "updated": "2026-12-07T09:30:00+07:00",
-      "priority": 7
-    },
-    {
-      "id": "qhc10-pmtiles",
-      "title": "MapLibre: Lớp nền, lô QHC và phân lô",
-      "text": "MapLibre: panel dưới (cơ cấu đất, biểu đồ/độ phủ, danh mục đồ án, Dashboard) khởi tạo đủ như Leaflet; tab Lớp nền bật/tắt được ranh 40 phường xã, Aa tên, mạng lưới đường và nền đường phố sáng; thêm tuỳ chọn «Esri vệ tinh» (World Imagery) khi Google nhiều mây — mặc định vẫn Google; QHCT pilot giữ lô zoom 12–20; QHPK Thủy Thanh hiện đủ; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; QH 756 click mở thẻ lô (mã loại đất), nhãn mã trên bản đồ, thanh Độ trong suốt đúng tô đặc 100%, viền không khung mép tile trên bốn tab quy hoạch; ranh không gian QHC25 nét mảnh như Leaflet; mục Viền lô theo giai đoạn chỉ hiện khi bật QHC/QHPK/QHCT; Leaflet ?engine=leaflet; «Bản đồ phân lô» nằm trong danh sách lớp khi mở đồ án QHCT (ngay dưới QH sử dụng đất), không còn ô Lớp nền, mặc định tắt, z16+/mã z17+; QHPK lô giao thông tô xám như Leaflet (không trong suốt), hatch nền trong suốt.",
-      "updated": "2026-12-10T23:35:00+07:00",
       "priority": 8
     },
     {
