@@ -4,6 +4,7 @@
  */
 import { getLevel } from '../mapLevel.js';
 import { schemeByName, schemeBySlug } from '../qhpkTiles.js';
+import { state } from '../state.js';
 import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
 
@@ -181,9 +182,10 @@ function onRanhClick(e) {
   const res = setSchemeLotsGl(slug, true, { exclusive, zoom: true, level });
   if (!res.ok) return;
 
-  // Đánh dấu dòng danh sách (không gọi openProject Leaflet — map L = null trên ML).
+  // Đánh dấu dòng danh sách + mở #projectBrief (#planBriefSlot) như Leaflet openProject.
+  let row = null;
   try {
-    const row = schemesForLevel(levelToCat(level) || 'qhpk')
+    row = schemesForLevel(levelToCat(level) || 'qhpk')
       .find((s) => s.slug === slug);
     const box = document.getElementById('projectList');
     if (box && row) {
@@ -203,6 +205,8 @@ function onRanhClick(e) {
     }));
   } catch { /* */ }
 
+  openBriefForScheme(row?.name || slug);
+
   try {
     e.originalEvent?.stopImmediatePropagation?.();
     e.originalEvent?.stopPropagation?.();
@@ -219,13 +223,14 @@ function onAxisChange(e) {
 
 function onAxisClick(e) {
   if (!isMapLibre()) return;
-  // Bấm tên đồ án (data-focus) — Leaflet openProject; bổ sung zoom/lô GL.
+  // Bấm tên đồ án (data-focus) — Leaflet openProject; bổ sung zoom/lô GL + brief.
   const focus = e.target?.closest?.('[data-focus]');
   if (!focus || e.target?.closest?.('input')) return;
   const row = focus.closest('.project-row');
   const box = row?.querySelector('[data-project]');
   if (!box) return;
-  // Cho Leaflet xử lý trước; sau đó đảm bảo lô GL.
+  const label = String(focus.textContent || '').replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
+  // Cho Leaflet xử lý trước; sau đó đảm bảo lô GL và bảng đồ án trong #planBriefSlot.
   queueMicrotask(() => {
     if (!box.checked) {
       box.checked = true;
@@ -233,7 +238,34 @@ function onAxisClick(e) {
     } else {
       syncFromProjectCheckbox(box);
     }
+    if (label) openBriefForScheme(label);
   });
+}
+
+/** Mở #projectBrief trong #planBriefSlot (parity Leaflet PROJECT_INFO_EVENT). */
+function openBriefForScheme(nameOrSlug) {
+  const wanted = String(nameOrSlug || '').trim();
+  if (!wanted) return;
+  Promise.all([
+    import('../projectLayer.js'),
+    import('../projectFiles.js')
+  ]).then(([mod, files]) => {
+    const row = schemesForLevel('qhpk')
+      .concat(schemesForLevel('qhct'), schemesForLevel('qhc'))
+      .find((s) => s.slug === wanted || s.name === wanted);
+    const name = row?.name || wanted;
+    let ok = false;
+    if (typeof mod.openProjectByName === 'function') {
+      ok = !!mod.openProjectByName(name);
+    }
+    // zoomTo Leaflet return sớm khi map=null; catalog chưa sẵn → vẫn bắn PROJECT_INFO_EVENT.
+    if (!ok && files.PROJECT_INFO_EVENT) {
+      document.dispatchEvent(new CustomEvent(files.PROJECT_INFO_EVENT, { detail: name }));
+    }
+    if (ok || row || name) {
+      if (state.focusedProject !== name) state.focusedProject = name;
+    }
+  }).catch(() => { /* brief tùy chọn */ });
 }
 
 /**

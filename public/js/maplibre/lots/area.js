@@ -55,24 +55,31 @@ export function geometryAreaM2(geom) {
   return null;
 }
 
-/** Chỉ tiêu mật độ / tầng / hệ số nếu có trong tile. */
+/** Chỉ tiêu mật độ / tầng / hệ số: tile MapLibre, parcel.plan, hoặc cột Sheet facility. */
 export function planMetricsFromProps(props = {}) {
+  const nested = props.plan && typeof props.plan === 'object' ? props.plan : null;
   const coverage = firstDefined(
     props.mat_do_xd,
     props.matDoXd,
+    props.MatDoXD,
     props.coverage,
+    nested?.coverage,
     props.md
   );
   const floors = firstDefined(
     props.tang_cao,
     props.tangCao,
+    props.TangCao,
     props.floors,
+    nested?.floors,
     props.tc
   );
   const far = firstDefined(
     props.he_so_sd,
     props.heSoSd,
+    props.HeSoSDD,
     props.far,
+    nested?.far,
     props.hs
   );
   const plan = {};
@@ -91,4 +98,13 @@ function firstDefined(...vals) {
     if (s) return s;
   }
   return null;
+}
+
+/** promoteId `ma_do_an_rawId` → rawId (Leaflet props.i / parcel.id). */
+export function rawLotIdFromProps(props = {}) {
+  const id = String(props.id || props.i || '').trim();
+  if (!id) return '';
+  const ma = String(props.ma_do_an || props.s || '').trim();
+  if (ma && id.startsWith(`${ma}_`)) return id.slice(ma.length + 1);
+  return id;
 }

@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+/**
+ * Unit: lọc cạnh clip tile cho viền MapLibre (parity Leaflet qhpkTileOutline).
+ * node scripts/test-tile-edge-line.mjs
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  TILE_EXTENT,
+  tileBuffer,
+  isClipEdge,
+  realRuns
+} from '../public/js/qhpkTileOutline.js';
+import {
+  lngLatToTilePx,
+  tilePxToLngLat,
+  fitTileOrigin,
+  realLineStringsFromRing,
+  realLineStringsFromGeom,
+  outlineFeaturesFromPolygon
+} from '../public/js/maplibre/tileEdgeLine.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+const z = 16;
+const buffer = tileBuffer(z);
+assert.equal(buffer, 64);
+
+// Roundtrip lng/lat ↔ tile px (Huế trung tâm).
+const lng0 = 107.584, lat0 = 16.468;
+const [x0, y0] = lngLatToTilePx(lng0, lat0, z);
+const [lng1, lat1] = tilePxToLngLat(x0, y0, z);
+assert.ok(Math.abs(lng1 - lng0) < 1e-7, 'roundtrip lng');
+assert.ok(Math.abs(lat1 - lat0) < 1e-7, 'roundtrip lat');
+
+// Vòng local có cạnh clip trái (giống test-qhpk-tiles).
+const cutLocal = [[-buffer, 100], [2000, 100], [2000, 3000], [-buffer, 3000]];
+assert.equal(isClipEdge(cutLocal[3], cutLocal[0], TILE_EXTENT, buffer), true);
+const runs = realRuns(cutLocal, TILE_EXTENT, buffer);
+assert.equal(runs.length, 1);
+assert.equal(runs[0].closed, false);
+
+// Đưa vòng đó ra lng/lat thuộc một ô Huế rồi lọc lại.
+const tx = Math.floor(x0 / TILE_EXTENT);
+const ty = Math.floor(y0 / TILE_EXTENT);
+const ox = tx * TILE_EXTENT;
+const oy = ty * TILE_EXTENT;
+const cutLngLat = cutLocal.map(([x, y]) => tilePxToLngLat(x + ox, y + oy, z));
+// Đóng vòng
+cutLngLat.push(cutLngLat[0]);
+const lines = realLineStringsFromRing(cutLngLat, z);
+assert.ok(lines.length >= 1, 'phải còn cạnh thật sau lọc');
+for (const line of lines) {
+  assert.equal(line.type, 'LineString');
+  assert.ok(line.coordinates.length >= 2);
+}
+
+// Polygon đầy đủ trong ô (không chạm mép) → 1 vòng đóng.
+const wholeLocal = [[10, 10], [20, 10], [20, 30], [10, 30], [10, 10]];
+const wholeLngLat = wholeLocal.map(([x, y]) => tilePxToLngLat(x + ox, y + oy, z));
+const wholeLines = realLineStringsFromRing(wholeLngLat, z);
+assert.equal(wholeLines.length, 1);
+assert.ok(wholeLines[0].coordinates.length >= 4);
+
+// fitTileOrigin chọn đúng ô chứa mảnh clip.
+const world = cutLocal.map(([x, y]) => [x + ox, y + oy]);
+const origin = fitTileOrigin(world, z);
+assert.equal(origin.ox, ox);
+assert.equal(origin.oy, oy);
+
+const geomLines = realLineStringsFromGeom({ type: 'Polygon', coordinates: [cutLngLat] }, z);
+assert.ok(geomLines.length >= 1);
+
+const feats = outlineFeaturesFromPolygon(
+  { type: 'Feature', properties: { ink: '#abc' }, geometry: { type: 'Polygon', coordinates: [cutLngLat] } },
+  z
+);
+assert.ok(feats.length >= 1);
+assert.equal(feats[0].properties.ink, '#abc');
+assert.equal(feats[0].geometry.type, 'LineString');
+
+// planning.js không còn line trực tiếp trên source-layer polygon lô.
+const planning = read('public/js/maplibre/planning.js');
+assert.match(planning, /tileEdgeLine/, 'planning import tileEdgeLine');
+assert.match(planning, /outlineSourceId|plan-\$\{slug\}-outline/, 'có nguồn outline GeoJSON');
+assert.match(planning, /syncPlanOutlines/, 'đồng bộ viền đã lọc mép');
+assert.doesNotMatch(
+  planning,
+  /id: ids\.line[\s\S]{0,120}'source-layer': sourceLayer/,
+  'ids.line không gắn source-layer polygon PMTiles'
+);
+assert.doesNotMatch(
+  planning,
+  /id: ids\.ranh[\s\S]{0,120}'source-layer': sourceLayer/,
+  'ids.ranh không gắn source-layer polygon PMTiles'
+);
+
+// Viền chọn vẫn để lots/ (PR #325) — PR này không import ghép mảnh chọn lô.
+assert.doesNotMatch(planning, /from '\.\/lots\/fullLot/, 'không import lots/fullLot');
+assert.ok(fs.existsSync(path.join(root, 'public/js/maplibre/tileEdgeLine.js')));
+
+console.log('test-tile-edge-line: ok');

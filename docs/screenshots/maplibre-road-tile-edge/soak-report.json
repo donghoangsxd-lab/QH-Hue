@@ -1,0 +1,1035 @@
+{
+  "soakMs": 240000,
+  "sampleMs": 8000,
+  "area": "Phu Xuan / Kinh thanh",
+  "layers": [
+    "qhc_10000",
+    "qhpk_2000",
+    "cn_giao_thong"
+  ],
+  "zoomRange": "12-18",
+  "route": [
+    {
+      "lng": 107.5845,
+      "lat": 16.4678,
+      "z": 12
+    },
+    {
+      "lng": 107.586,
+      "lat": 16.469,
+      "z": 13.5
+    },
+    {
+      "lng": 107.5825,
+      "lat": 16.4665,
+      "z": 14.5
+    },
+    {
+      "lng": 107.5855,
+      "lat": 16.4685,
+      "z": 15.5
+    },
+    {
+      "lng": 107.5835,
+      "lat": 16.4672,
+      "z": 16.5
+    },
+    {
+      "lng": 107.5848,
+      "lat": 16.4688,
+      "z": 17.2
+    },
+    {
+      "lng": 107.583,
+      "lat": 16.4668,
+      "z": 17.8
+    },
+    {
+      "lng": 107.585,
+      "lat": 16.4675,
+      "z": 16.2
+    },
+    {
+      "lng": 107.5815,
+      "lat": 16.4695,
+      "z": 15
+    },
+    {
+      "lng": 107.587,
+      "lat": 16.4655,
+      "z": 14
+    },
+    {
+      "lng": 107.584,
+      "lat": 16.468,
+      "z": 18
+    },
+    {
+      "lng": 107.5845,
+      "lat": 16.4678,
+      "z": 12.5
+    }
+  ],
+  "heap": {
+    "first": 139000000,
+    "mid": 139000000,
+    "last": 139000000,
+    "growthMidToEnd": 0,
+    "ok": true
+  },
+  "outlineFeaturesPeak": {
+    "qhpk_2000": 5779,
+    "qhc_10000": 1628,
+    "qhct_500": null,
+    "ranh_do_an": null
+  },
+  "outlineFeaturesLast": {
+    "qhpk_2000": 268,
+    "qhc_10000": 0,
+    "qhct_500": null,
+    "ranh_do_an": null
+  },
+  "syncIdle": {
+    "n": 32,
+    "maxMs": 557.2,
+    "avgMs": 46.77,
+    "lastMsMax": 177.4,
+    "lastWindow": {
+      "lastMs": 25.4,
+      "maxMs": 181.1,
+      "avgMs": 35.01,
+      "n": 180
+    },
+    "note": "maxMs = peak rolling max trong soak; avgMs = trung binh lastMs moi mau sau idle"
+  },
+  "consoleErrorCount": 747,
+  "samples": [
+    {
+      "t": 9078,
+      "step": {
+        "lng": 107.5845,
+        "lat": 16.4678,
+        "z": 12
+      },
+      "zoom": 12,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 177.4,
+        "maxMs": 536.2,
+        "avgMs": 217.88,
+        "n": 21
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 20785,
+      "step": {
+        "lng": 107.586,
+        "lat": 16.469,
+        "z": 13.5
+      },
+      "zoom": 8.807866584642554,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 1.7,
+        "maxMs": 557.2,
+        "avgMs": 116.23,
+        "n": 58
+      },
+      "qhpkVis": false,
+      "qhcVis": false
+    },
+    {
+      "t": 28905,
+      "step": {
+        "lng": 107.5825,
+        "lat": 16.4665,
+        "z": 14.5
+      },
+      "zoom": 14.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 2.1,
+        "maxMs": 557.2,
+        "avgMs": 94.79,
+        "n": 72
+      },
+      "qhpkVis": false,
+      "qhcVis": false
+    },
+    {
+      "t": 36653,
+      "step": {
+        "lng": 107.5855,
+        "lat": 16.4685,
+        "z": 15.5
+      },
+      "zoom": 15.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 869,
+        "qhc_10000": 481,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 69.7,
+        "maxMs": 557.2,
+        "avgMs": 84.84,
+        "n": 89
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 46812,
+      "step": {
+        "lng": 107.5835,
+        "lat": 16.4672,
+        "z": 16.5
+      },
+      "zoom": 16.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 257,
+        "qhc_10000": 198,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 22.6,
+        "maxMs": 557.2,
+        "avgMs": 81.85,
+        "n": 101
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 50532,
+      "step": {
+        "lng": 107.5848,
+        "lat": 16.4688,
+        "z": 17.2
+      },
+      "zoom": 17.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 177,
+        "qhc_10000": 151,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 14.6,
+        "maxMs": 557.2,
+        "avgMs": 77.2,
+        "n": 110
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 53796,
+      "step": {
+        "lng": 107.583,
+        "lat": 16.4668,
+        "z": 17.8
+      },
+      "zoom": 17.8,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 90,
+        "qhc_10000": 69,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 13.8,
+        "maxMs": 557.2,
+        "avgMs": 72.76,
+        "n": 119
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 58676,
+      "step": {
+        "lng": 107.585,
+        "lat": 16.4675,
+        "z": 16.2
+      },
+      "zoom": 16.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 419,
+        "qhc_10000": 315,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 21.8,
+        "maxMs": 557.2,
+        "avgMs": 68.77,
+        "n": 130
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 61432,
+      "step": {
+        "lng": 107.5815,
+        "lat": 16.4695,
+        "z": 15
+      },
+      "zoom": 15,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 1542,
+        "qhc_10000": 657,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 90.1,
+        "maxMs": 557.2,
+        "avgMs": 68.23,
+        "n": 137
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 70102,
+      "step": {
+        "lng": 107.587,
+        "lat": 16.4655,
+        "z": 14
+      },
+      "zoom": 14,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 5779,
+        "qhc_10000": 1628,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 162.6,
+        "maxMs": 557.2,
+        "avgMs": 79.28,
+        "n": 149
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 78774,
+      "step": {
+        "lng": 107.584,
+        "lat": 16.468,
+        "z": 18
+      },
+      "zoom": 18,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 89,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 12.5,
+        "maxMs": 557.2,
+        "avgMs": 72.7,
+        "n": 170
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 86967,
+      "step": {
+        "lng": 107.5845,
+        "lat": 16.4678,
+        "z": 12.5
+      },
+      "zoom": 12.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 10.5,
+        "maxMs": 557.2,
+        "avgMs": 52.42,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 93751,
+      "step": {
+        "lng": 107.5845,
+        "lat": 16.4678,
+        "z": 12
+      },
+      "zoom": 12,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 7.6,
+        "maxMs": 286.5,
+        "avgMs": 33.33,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 102177,
+      "step": {
+        "lng": 107.586,
+        "lat": 16.469,
+        "z": 13.5
+      },
+      "zoom": 13.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 3539,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 77.1,
+        "maxMs": 286.5,
+        "avgMs": 40.47,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 110827,
+      "step": {
+        "lng": 107.5825,
+        "lat": 16.4665,
+        "z": 14.5
+      },
+      "zoom": 14.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 1910,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 62.1,
+        "maxMs": 286.5,
+        "avgMs": 46.08,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 119334,
+      "step": {
+        "lng": 107.5855,
+        "lat": 16.4685,
+        "z": 15.5
+      },
+      "zoom": 15.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 686,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 114.9,
+        "maxMs": 286.5,
+        "avgMs": 50.38,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 125734,
+      "step": {
+        "lng": 107.5835,
+        "lat": 16.4672,
+        "z": 16.5
+      },
+      "zoom": 16.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 155,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 38.9,
+        "maxMs": 285.9,
+        "avgMs": 48.04,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 134333,
+      "step": {
+        "lng": 107.5848,
+        "lat": 16.4688,
+        "z": 17.2
+      },
+      "zoom": 17.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 143,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 55,
+        "maxMs": 285.9,
+        "avgMs": 49.14,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 142740,
+      "step": {
+        "lng": 107.583,
+        "lat": 16.4668,
+        "z": 17.8
+      },
+      "zoom": 17.8,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 64,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 36.1,
+        "maxMs": 285.9,
+        "avgMs": 50.39,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 149774,
+      "step": {
+        "lng": 107.585,
+        "lat": 16.4675,
+        "z": 16.2
+      },
+      "zoom": 16.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 268,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 34.2,
+        "maxMs": 257.3,
+        "avgMs": 40.46,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 158193,
+      "step": {
+        "lng": 107.5815,
+        "lat": 16.4695,
+        "z": 15
+      },
+      "zoom": 15,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 945,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 56.2,
+        "maxMs": 120.3,
+        "avgMs": 42.13,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 167216,
+      "step": {
+        "lng": 107.587,
+        "lat": 16.4655,
+        "z": 14
+      },
+      "zoom": 14,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 2413,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 124.3,
+        "maxMs": 290.6,
+        "avgMs": 52.16,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 176086,
+      "step": {
+        "lng": 107.584,
+        "lat": 16.468,
+        "z": 18
+      },
+      "zoom": 18,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 89,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 10.2,
+        "maxMs": 290.6,
+        "avgMs": 54.71,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 184289,
+      "step": {
+        "lng": 107.5845,
+        "lat": 16.4678,
+        "z": 12.5
+      },
+      "zoom": 12.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 10.9,
+        "maxMs": 290.6,
+        "avgMs": 50.52,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 190678,
+      "step": {
+        "lng": 107.5845,
+        "lat": 16.4678,
+        "z": 12
+      },
+      "zoom": 12,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 9.2,
+        "maxMs": 290.6,
+        "avgMs": 45.37,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 199272,
+      "step": {
+        "lng": 107.586,
+        "lat": 16.469,
+        "z": 13.5
+      },
+      "zoom": 13.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 3539,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 101,
+        "maxMs": 290.6,
+        "avgMs": 50.7,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 208072,
+      "step": {
+        "lng": 107.5825,
+        "lat": 16.4665,
+        "z": 14.5
+      },
+      "zoom": 14.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 1910,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 69.9,
+        "maxMs": 290.6,
+        "avgMs": 52.96,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 216622,
+      "step": {
+        "lng": 107.5855,
+        "lat": 16.4685,
+        "z": 15.5
+      },
+      "zoom": 15.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 686,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 25.7,
+        "maxMs": 290.6,
+        "avgMs": 53.1,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 221703,
+      "step": {
+        "lng": 107.5835,
+        "lat": 16.4672,
+        "z": 16.5
+      },
+      "zoom": 16.5,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 155,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 16.6,
+        "maxMs": 290.6,
+        "avgMs": 51.65,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 229988,
+      "step": {
+        "lng": 107.5848,
+        "lat": 16.4688,
+        "z": 17.2
+      },
+      "zoom": 17.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 143,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 15,
+        "maxMs": 290.6,
+        "avgMs": 49.37,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 238284,
+      "step": {
+        "lng": 107.583,
+        "lat": 16.4668,
+        "z": 17.8
+      },
+      "zoom": 17.8,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 64,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 6.8,
+        "maxMs": 290.6,
+        "avgMs": 44.22,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    },
+    {
+      "t": 244757,
+      "step": {
+        "lng": 107.585,
+        "lat": 16.4675,
+        "z": 16.2
+      },
+      "zoom": 16.2,
+      "heap": {
+        "used": 139000000,
+        "total": 167000000
+      },
+      "outline": {
+        "qhpk_2000": 268,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "sync": {
+        "lastMs": 25.4,
+        "maxMs": 181.1,
+        "avgMs": 35.01,
+        "n": 180
+      },
+      "qhpkVis": true,
+      "qhcVis": true
+    }
+  ],
+  "ok": true,
+  "console": {
+    "totalCount": 747,
+    "breakdown": {
+      "403": 1,
+      "404": 1,
+      "ERR_CONNECTION_REFUSED": 23,
+      "bare_Error_pageerror": 22,
+      "503_Service_Unavailable": 2,
+      "GSI_LOGGER": 1
+    },
+    "ambientLocalApi": true,
+    "appCritical": 0,
+    "note": "Wrangler local thieu API_UPSTREAM → CONNECTION_REFUSED/503; GSI origin; pageerror Error tu fetch fail. Khong lien quan outline/PMTiles."
+  },
+  "durationSec": 240,
+  "summary": {
+    "heapMB": {
+      "first": 139,
+      "mid": 139,
+      "last": 139,
+      "growthMidToEnd": 0
+    },
+    "outlinePeak": {
+      "qhpk_2000": 5779,
+      "qhc_10000": 1628,
+      "qhct_500": null,
+      "ranh_do_an": null
+    },
+    "outlineLast": {
+      "qhpk_2000": 268,
+      "qhc_10000": 0,
+      "qhct_500": null,
+      "ranh_do_an": null
+    },
+    "outlineAt": {
+      "first": {
+        "qhpk_2000": 0,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "mid": {
+        "qhpk_2000": 155,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      },
+      "last": {
+        "qhpk_2000": 268,
+        "qhc_10000": 0,
+        "qhct_500": null,
+        "ranh_do_an": null
+      }
+    },
+    "syncIdleMs": {
+      "max": 557.2,
+      "avg": 46.77
+    },
+    "consoleErrorCount": 747,
+    "consoleAppCritical": 0,
+    "ok": true
+  }
+}

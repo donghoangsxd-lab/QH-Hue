@@ -249,7 +249,9 @@ export function searchRenderedLots(map, {
     const p = f.properties || {};
     const id = String(f.id ?? p.i ?? p.id ?? '');
     if (id && seen.has(id)) continue;
-    const hay = fold([p.n, p.l, p.loai_dat, p.s, p.ma_do_an, p.ten_do_an].filter(Boolean).join(' '));
+    const hay = fold([
+      p.n, p.ten_lo, p.l, p.loai_dat, p.layer_goc, p.s, p.ma_do_an, p.ten_do_an, p.id
+    ].filter(Boolean).join(' '));
     if (!hay.includes(q)) continue;
     if (id) seen.add(id);
     hits.push(f);

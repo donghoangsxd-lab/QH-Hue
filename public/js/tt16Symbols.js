@@ -1230,7 +1230,7 @@ export function tt16SwatchCss(key, scale = 1) {
   if (!tile) return '';
   if (!tile.dataUrl) tile.dataUrl = tile.canvas.toDataURL();
   const w = +(tile.w * scale).toFixed(1), h = +(tile.h * scale).toFixed(1);
-  return `background-image:url(${tile.dataUrl});background-size:${w}px ${h}px;`;
+  return `background-color:#fff;background-image:url(${tile.dataUrl});background-size:${w}px ${h}px;`;
 }
 
 /** keys: khóa TT16_STYLES hoặc dòng màu đặc { label, color } (bộ QHC25 không theo ký hiệu TT16) */
@@ -1241,7 +1241,7 @@ function legendGroupHtml([name, keys]) {
       <i class="tt16-swatch" style="background:${key.color};border-color:${key.color};"></i><span>${key.label}</span></div>`;
     }
     const s = TT16_STYLES[key];
-    // Có hoa văn: chỉ background-image (nền UI tối lộ qua alpha ô). Không gắn background-color = màu ký hiệu —
+    // Có hoa văn: background-image trên nền trắng (#tabLegend / .tt16-swatch). Không gắn background-color = màu ký hiệu —
     // nét pattern cùng màu sẽ biến mất, ô chỉ còn màu đặc.
     const bg = tt16SwatchCss(key) || `background:${s.color};`;
     const aci = s.aci != null ? ` · ACI ${s.aci}` : '';

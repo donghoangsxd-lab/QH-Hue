@@ -3348,7 +3348,8 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .tt16-row[hidden] { display: none; }
 .tt16-group .tt16-row:hover { background: var(--axis-bg-hover); }
 .tt16-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tt16-swatch { width: 28px; height: 14px; box-sizing: border-box; flex-shrink: 0; border: 1.3px solid; border-radius: 2px; background-color: rgba(15, 23, 42, 0.6); }
+/* Nền trắng TT16 (Phụ lục): nét pattern giữ màu ký hiệu; không dùng nền xám panel. */
+.tt16-swatch { width: 28px; height: 14px; box-sizing: border-box; flex-shrink: 0; border: 1.3px solid; border-radius: 2px; background-color: #ffffff; }
 /* QH756: ô chữ nhật tô màu lớp, mã 3 ký tự căn giữa (kiểu chú giải CAD). */
 .qh756-sw {
   display: inline-flex;

@@ -1,0 +1,6 @@
+{
+  "at": "2026-12-10T12:58:21.085Z",
+  "note": "9/9 facility match across 3 QHPK schemes (see probe run)",
+  "causeB": "INFRA lots (YT.A-01→YT-108) lack mat_do_xd on qhpk_2000 tile; metrics live on Sheet facility.plan",
+  "gcs": false
+}

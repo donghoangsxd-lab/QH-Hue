@@ -145,8 +145,9 @@ function lotModelFromFeat(feat, plans = []) {
   const meta = metaForFeat(feat, plans);
   const key = resolveLotKey(props);
   const style = key && TT16_STYLES[key];
-  const layer = String(props.loai_dat || props.l || '');
-  const name = String(props.n || props.ky_hieu || '');
+  const layer = String(props.loai_dat || props.l || props.layer_goc || '');
+  // Schema MapLibre: ten_lo; Leaflet tile: n / ky_hieu.
+  const name = String(props.n || props.ky_hieu || props.ten_lo || props.lotCode || '').trim();
   const area = areaM2FromProps(props);
   const plan = planMetricsFromProps(props);
   const pickLevel = level === 'qhc10' || meta.level === 'qhc'
@@ -172,9 +173,11 @@ function lotModelFromFeat(feat, plans = []) {
   };
 }
 
-/** Thẻ một lô (Chỉ tiêu / Quy định). */
-export function singleLotCardHtml(feat, plans = []) {
+/** Thẻ một lô (Chỉ tiêu / Quy định). opts.plan / opts.dossierEntry ghi đè khi đã enrich. */
+export function singleLotCardHtml(feat, plans = [], opts = {}) {
   const model = lotModelFromFeat(feat, plans);
+  if (opts.plan) model.plan = opts.plan;
+  if (opts.facilityName && !model.name) model.name = opts.facilityName;
   const type = lotBannerLandUse(model) || (model.style && model.style.label) || model.layer || 'Lô quy hoạch';
   const code = model.name || '';
   const tone = (model.style && model.style.color) || '#94a3b8';
@@ -226,6 +229,7 @@ export function singleLotCardHtml(feat, plans = []) {
       </div>`;
   }
 
+  const dossierEntry = opts.dossierEntry || null;
   return {
     html: `<div class="pp land-popup land-popup-card maplibre-lot-card">
     <div class="pp-title lp-head" title="${escape(tip)}">
