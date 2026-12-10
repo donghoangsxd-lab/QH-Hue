@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Bản đồ MapLibre là giao diện chính; bản cũ Leaflet vẫn mở được bằng ?engine=leaflet; lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16; QHCT pilot (Nam Giao, Hương Long, Vọng Cảnh) giữ lô liên tục zoom 12–20 (bridge + handoff qhct_500) và QHPK Thủy Thanh hiện đủ trên MapLibre.",
-      "updated": "2026-12-10T20:30:00+07:00",
+      "text": "MapLibre: QHCT pilot (Nam Giao, Hương Long, Vọng Cảnh) giữ lô liên tục zoom 12–20 (bridge + handoff qhct_500); QHPK Thủy Thanh hiện đủ; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; viền không khung mép tile; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T20:35:00+07:00",
       "priority": 8
     },
     {

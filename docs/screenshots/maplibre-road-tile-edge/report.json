@@ -1,0 +1,61 @@
+{
+  "base": "http://127.0.0.1:8793",
+  "bbox": {
+    "mid": [
+      [
+        107.5755,
+        16.462
+      ],
+      [
+        107.5925,
+        16.4755
+      ]
+    ],
+    "pattern": [
+      [
+        107.5795,
+        16.4655
+      ],
+      [
+        107.5865,
+        16.471
+      ]
+    ]
+  },
+  "pad": {
+    "top": 48,
+    "bottom": 48,
+    "left": 48,
+    "right": 48
+  },
+  "shots": [
+    {
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-maplibre-mid-full.png",
+      "cropPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-maplibre-mid-crop.png",
+      "measure": null,
+      "engine": "maplibre",
+      "tag": "after-maplibre-mid"
+    },
+    {
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-leaflet-mid-full.png",
+      "cropPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-leaflet-mid-crop.png",
+      "measure": null,
+      "engine": "leaflet",
+      "tag": "after-leaflet-mid"
+    },
+    {
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-maplibre-pattern-full.png",
+      "cropPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-maplibre-pattern-crop.png",
+      "measure": null,
+      "engine": "maplibre",
+      "tag": "after-maplibre-pattern"
+    },
+    {
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-leaflet-pattern-full.png",
+      "cropPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-tile-edge-9b91\\docs\\screenshots\\maplibre-road-tile-edge\\after-leaflet-pattern-crop.png",
+      "measure": null,
+      "engine": "leaflet",
+      "tag": "after-leaflet-pattern"
+    }
+  ]
+}

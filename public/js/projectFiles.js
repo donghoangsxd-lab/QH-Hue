@@ -1150,11 +1150,17 @@ export async function loadCatalog() {
 }
 
 async function loadCatalogNow() {
-  const [res, linked, qhcBounds] = await Promise.all([
+  const [res0, linked, qhcBounds] = await Promise.all([
     fetch(geeApi('action=getProjectIndex')).catch(() => null),
     fetchLinkedCatalog(),
     fetchQhcBoundaries()
   ]);
+  // Wrangler local thường 503 khi chưa API_UPSTREAM — fallback production (cùng loadInfraForGl).
+  let res = res0;
+  if (!res || !res.ok) {
+    res = await fetch('https://qh-hue.donghoangsxd.workers.dev/api/gee?action=getProjectIndex')
+      .catch(() => null);
+  }
   let data = { projects: [], base: '' };
   if (res && res.ok) data = await res.json().catch(() => data);
   else console.warn('Không tải được danh mục đồ án:', res ? res.status : 'mạng');
