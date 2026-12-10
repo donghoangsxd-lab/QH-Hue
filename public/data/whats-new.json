@@ -3,8 +3,8 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác.",
-      "updated": "2026-12-09T22:30:00+07:00",
+      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác. Bản đồ bỏ lô chưa xác định loại đất không diện tích hoặc dưới 10 m².",
+      "updated": "2026-12-10T13:15:00+07:00",
       "priority": 1
     },
     {

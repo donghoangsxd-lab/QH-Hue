@@ -1,0 +1,83 @@
+{
+  "tag": "before",
+  "slug": "qhc-xa-huong-son-442d7813",
+  "bounds": [
+    107.632,
+    16.178,
+    107.648,
+    16.192
+  ],
+  "pad": {
+    "top": 48,
+    "bottom": 48,
+    "left": 48,
+    "right": 48
+  },
+  "crop": {
+    "x": 420,
+    "y": 160,
+    "width": 520,
+    "height": 480
+  },
+  "maplibre": {
+    "engine": "maplibre",
+    "open": {
+      "engine": "maplibre",
+      "level": "qhc10",
+      "stale": false
+    },
+    "sel": {
+      "ok": true
+    },
+    "fit": {
+      "ok": true,
+      "zoom": 16.5,
+      "center": [
+        107.64,
+        16.185000000000002
+      ],
+      "bounds": [
+        107.63453776843352,
+        16.18172138198581,
+        107.64546223156736,
+        16.18827856356151
+      ]
+    },
+    "lots": {
+      "n": 0,
+      "layers": []
+    },
+    "full": "D:\\QH-Hue-drop-slivers-e5c8\\docs\\screenshots\\ml-drop-slivers\\huong-son-before-maplibre.png",
+    "crop": "D:\\QH-Hue-drop-slivers-e5c8\\docs\\screenshots\\ml-drop-slivers\\huong-son-before-maplibre-crop.png"
+  },
+  "leaflet": {
+    "engine": "leaflet",
+    "open": {
+      "engine": "leaflet",
+      "level": "qhc10"
+    },
+    "sel": {
+      "ok": true,
+      "checked": true
+    },
+    "fit": {
+      "ok": true,
+      "zoom": 16.242991419777365,
+      "center": [
+        107.64000000000003,
+        16.185000124109543
+      ],
+      "bounds": [
+        107.62693855901733,
+        16.177158414022873,
+        107.65304798902487,
+        16.192830056260046
+      ]
+    },
+    "lots": {
+      "n": -1
+    },
+    "full": "D:\\QH-Hue-drop-slivers-e5c8\\docs\\screenshots\\ml-drop-slivers\\huong-son-before-leaflet.png",
+    "crop": "D:\\QH-Hue-drop-slivers-e5c8\\docs\\screenshots\\ml-drop-slivers\\huong-son-before-leaflet-crop.png"
+  }
+}
