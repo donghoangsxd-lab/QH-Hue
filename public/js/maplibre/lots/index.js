@@ -145,8 +145,11 @@ export function initLotInteraction(map, opts = {}) {
   const includeSuperseded = !!opts.includeSuperseded;
   const getPriority = opts.getPriority || ((feat, pl) => featurePriority(feat, pl));
   const resolveLayers = () => {
-    const fromOpt = Array.isArray(opts.layerIds) ? opts.layerIds : null;
-    const ids = fromOpt || (typeof planningQueryLayers === 'function' ? planningQueryLayers() : []);
+    // Luôn lấy planningQueryLayers() sống (gồm QHC10 solid/pat mới mount + QHC25 vision).
+    // Không khóa snapshot layerIds lúc wireBoot — trước đây QHC10 click chết vì thiếu id.
+    const live = typeof planningQueryLayers === 'function' ? planningQueryLayers() : [];
+    const fromOpt = Array.isArray(opts.layerIds) ? opts.layerIds : [];
+    const ids = [...new Set([...live, ...fromOpt])];
     return ids.filter((id) => map.getLayer(id));
   };
 

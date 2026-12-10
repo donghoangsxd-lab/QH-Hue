@@ -82,12 +82,27 @@ assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh 
 assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
 assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
 assert.match(axisSrc, /buildQhc10RanhFeatures/);
+assert.match(axisSrc, /fill-outline-color': fillColor/, 'QH756 outline cùng màu fill (không navy)');
+assert.match(axisSrc, /fill-antialias': false/, 'QH756 tắt antialias để tránh đường tối');
+assert.match(axisSrc, /minzoom: 11/, 'QH756 line chỉ từ z11');
+assert.match(axisSrc, /getZoom\(\) < 10/, 'QHC10 kẹp zoom ≥ 10 để có tile fill');
 {
   const i = axisSrc.indexOf('function buildQhc10RanhFeatures');
   const chunk = i >= 0 ? axisSrc.slice(i, i + 1400) : '';
   assert.ok(chunk, 'có buildQhc10RanhFeatures');
   assert.doesNotMatch(chunk, /bboxPolygon\(row\.bbox\)/, 'QHC10 overview không fallback bbox');
 }
+{
+  const man = read('public/js/maplibre/manifestPlans.js');
+  assert.match(man, /minzoom: 8/, 'QHC10 fill minzoom 8 cho overview');
+  const i = man.indexOf("key: 'qhc_10000'");
+  const chunk = i >= 0 ? man.slice(i, i + 400) : '';
+  assert.match(chunk, /maxzoom:\s*18/, 'QHC10 maxzoom 18 để hatch z≥16 (không kẹt maxzoom=minzoom=16)');
+}
+assert.match(read('public/js/maplibre/planning.js'), /TT16_PATTERN_ZOOM \+ 2/, 'pat maxzoom > PATTERN_ZOOM');
+assert.match(read('public/js/maplibre/planning.js'), /QHC25_PICK_LAYERS/, 'planningQueryLayers gồm QHC25 vision');
+assert.match(read('public/js/maplibre/lots/index.js'), /planningQueryLayers\(\)/, 'lots resolveLayers sống, không snapshot');
+assert.match(read('public/js/maplibre/axisLayers.js'), /cap: 'qhc25'/, 'vision feature gắn cap qhc25 để pick');
 assert.match(read('public/js/maplibre/schemeBridgeGl.js'), /initSchemeBridgeGl/);
 assert.match(read('public/js/maplibre/axesUi.js'), /initSchemeBridgeGl/);
 assert.match(read('public/js/gbaVersion.js'), /20261210x/);

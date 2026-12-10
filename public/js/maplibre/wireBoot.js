@@ -212,8 +212,9 @@ export async function wireMapLibreModules(ctx) {
     oldHost.innerHTML = '';
     oldHost.setAttribute('hidden', '');
   }
+  // Không truyền snapshot paintInfo.layerIds — lots/index resolveLayers() đọc planningQueryLayers() sống
+  // (QHC10 mount muộn + QHC25 vision). Snapshot boot khiến click QHC chết.
   const lotsApi = initLotInteraction(map, {
-    layerIds: paintInfo?.layerIds || null,
     plans,
     exposeGlobal: true
   });

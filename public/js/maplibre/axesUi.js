@@ -461,6 +461,21 @@ export function fitCityFrameGl({ animate = false } = {}) {
   return getCityFrameBoundsGl();
 }
 
+/**
+ * PMTiles qhc_10000 header minZoom=10 — dưới đó không có tile → chỉ thấy ranh đỏ.
+ * Kẹp zoom ≥ 10 (giữ tâm) khi đang xem QHC 1/10.000 để tô SDĐ như Leaflet tile.
+ */
+export function ensureQhc10FillZoomGl() {
+  const map = mapGl();
+  if (!map?.getZoom) return null;
+  const z = map.getZoom();
+  if (!(z < 10)) return { zoom: z, bumped: false };
+  try {
+    map.jumpTo({ center: map.getCenter(), zoom: 10 });
+  } catch { /* */ }
+  return { zoom: map.getZoom(), bumped: true };
+}
+
 /** Bounds địa lý đang hiện (sau fit) — parity so với Leaflet ≤ 5% chiều rộng. */
 export function getCityFrameBoundsGl() {
   const map = mapGl();
@@ -742,6 +757,7 @@ export async function bootAxesUi(bootCtx) {
     paintUrbanSplitPair,
     paintUrbanOnMap,
     fitCityFrameGl,
+    ensureQhc10FillZoomGl,
     getCityFrameBoundsGl,
     cityFramePaddingGl,
     gaps: AXIS_DATA_GAPS,

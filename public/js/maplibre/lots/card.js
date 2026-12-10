@@ -17,9 +17,10 @@ import {
 } from '../../lotPopup.js';
 import { TT16_STYLES, tt16SwatchCss, landPatternKey } from '../../tt16Symbols.js';
 import { formatPlanArea, escapeHtml } from '../../utils.js';
+import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { resolveLotKey } from '../symbology.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
-import { PICK_LEVEL_LABEL } from './pick.js';
+import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
 
 function escape(s) {
   if (typeof escapeHtml === 'function') return escapeHtml(s);
@@ -43,8 +44,44 @@ function metaForFeat(feat, plans = []) {
   return plan;
 }
 
+function isQhc25VisionFeat(feat) {
+  const src = String(feat?.source || '');
+  const lid = String(feat?.layer?.id || '');
+  const cap = String(feat?.properties?.cap || feat?.properties?.pickLevel || '');
+  return src === 'axis-qhc25-vision' || /qhc25-vision/.test(lid) || cap === 'qhc25';
+}
+
 function lotModelFromFeat(feat, plans = []) {
   const props = feat?.properties || {};
+  const level = lotPickLevel(feat, plans);
+
+  // QHC 1/25.000: vùng tổ chức không gian (vision GeoJSON) — không phải lô TT16 tile.
+  if (isQhc25VisionFeat(feat) || level === 'qhc25') {
+    const cats = window.__maplibreQhc25Cats || {};
+    const info = classifyVisionParcel(feat, cats);
+    const ha = zoneAreaHa(props);
+    const areaM2 = ha > 0 ? ha * 10000 : 0;
+    return {
+      layer: info.label || 'Tổ chức không gian',
+      name: info.name || info.label || '',
+      lotCode: info.name || '',
+      mixLabel: info.label || info.name || '',
+      mixId: info.label || 'qhc25',
+      mixColor: info.color || '#94a3b8',
+      area: areaM2,
+      areaHa: ha,
+      phase: 'QH',
+      file: info.file || QHC2045.short || 'QHC đô thị TT-Huế',
+      pickLevel: 'qhc25',
+      plan: null,
+      props,
+      meta: { slug: 'qhc-hue-2045', name: QHC2045.short, level: 'qhc25' },
+      key: '',
+      style: { color: info.color, label: info.label },
+      visionDesc: info.desc || ''
+    };
+  }
+
   const meta = metaForFeat(feat, plans);
   const key = resolveLotKey(props);
   const style = key && TT16_STYLES[key];
@@ -52,6 +89,9 @@ function lotModelFromFeat(feat, plans = []) {
   const name = String(props.n || props.ky_hieu || '');
   const area = areaM2FromProps(props);
   const plan = planMetricsFromProps(props);
+  const pickLevel = level === 'qhc10' || meta.level === 'qhc'
+    ? 'qhc10'
+    : (level || (meta.level === 'qhc' ? 'qhc10' : (meta.level || 'qhpk')));
   return {
     layer,
     name,
@@ -61,8 +101,8 @@ function lotModelFromFeat(feat, plans = []) {
     mixColor: (style && style.color) || '#94a3b8',
     area,
     phase: props.ph === 'HT' || props.trang_thai === 'hien_trang' ? 'HT' : 'QH',
-    file: meta.name || meta.slug || '',
-    pickLevel: meta.level === 'qhc' ? 'qhc10' : (meta.level || 'qhpk'),
+    file: meta.name || props.ten_do_an || meta.slug || '',
+    pickLevel,
     plan,
     props,
     meta,
@@ -82,20 +122,30 @@ export function singleLotCardHtml(feat, plans = []) {
     || (model.meta.level === 'qhc' ? 'QHC' : String(model.meta.level || 'Quy hoạch').toUpperCase());
   const eyebrow = lotEyebrowLabel(code, levelEye);
   const areaQhc = model.pickLevel === 'qhc10' || model.pickLevel === 'qhc25' || model.meta.level === 'qhc';
-  const areaText = model.area > 0 ? formatPlanArea(model.area, areaQhc) : '';
-  const phaseHtml = model.phase === 'HT'
-    ? '<span class="lp-phase lp-phase-ht">Hiện trạng</span>'
-    : '';
+  const areaText = model.pickLevel === 'qhc25' && model.areaHa > 0
+    ? formatPlanArea(model.areaHa, true, 'ha')
+    : (model.area > 0 ? formatPlanArea(model.area, areaQhc) : '');
+  const phaseHtml = model.pickLevel === 'qhc25'
+    ? '<span class="lp-phase lp-phase-qh">Tổ chức không gian</span>'
+    : (model.phase === 'HT'
+      ? '<span class="lp-phase lp-phase-ht">Hiện trạng</span>'
+      : '');
   const swatchEl = `<i class="lp-swatch" style="${swatch}"></i>`;
   const banner = landUseBannerHtml(landUseWithSymbol(type, code), swatchEl);
   const metrics = metricGridHtml(areaText, model.plan);
   const tip = [code, model.layer, model.file].filter(Boolean).join(' · ');
+  const eyeLabel = model.pickLevel === 'qhc25'
+    ? 'Quy hoạch chung 1/25.000'
+    : eyebrow;
+  const descHtml = model.visionDesc
+    ? `<p class="qhc-pop-desc lp-meta">${escape(model.visionDesc)}</p>`
+    : '';
   return {
     html: `<div class="pp land-popup land-popup-card maplibre-lot-card">
     <div class="pp-title lp-head" title="${escape(tip)}">
       <div class="lp-head-main">
         <div class="lp-eyebrow">
-          <span class="lp-eyebrow-label">${escape(eyebrow)}</span>
+          <span class="lp-eyebrow-label">${escape(eyeLabel)}</span>
           ${phaseHtml}
         </div>
       </div>
@@ -104,6 +154,7 @@ export function singleLotCardHtml(feat, plans = []) {
     <div class="lp-pane is-on" data-lp-pane="chi-tieu" role="tabpanel">
       ${metrics}
       ${banner}
+      ${descHtml}
       <div class="lp-meta lp-info">
         <div class="pp-row"><span class="pp-k">Đồ án</span><span class="pp-v">${escape(model.file)}</span></div>
         <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.layer || '—')}</span></div>

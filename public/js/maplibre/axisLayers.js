@@ -978,6 +978,7 @@ function enrichVisionFeatures(fc) {
   const zones = cats.zones || [];
   const lines = cats.lines || [];
   const features = [];
+  let i = 0;
   for (const f of fc?.features || []) {
     const p = f?.properties || {};
     const L = p.L;
@@ -997,19 +998,30 @@ function enrichVisionFeatures(fc) {
       line = st.color || line;
       lineW = st.weight || lineW;
     }
+    i += 1;
     features.push({
       type: 'Feature',
+      id: i,
       geometry: f.geometry,
       properties: {
+        // Giữ n/f/a để thẻ click (classifyVisionParcel / diện tích) giống Leaflet.
         L,
         k: p.k,
+        n: p.n,
+        f: p.f,
+        a: p.a,
+        id: i,
+        cap: 'qhc25',
+        pickLevel: 'qhc25',
+        ma_do_an: 'qhc-hue-2045',
+        ten_do_an: QHC2045.short || 'QHC đô thị TT-Huế 1/25.000',
         _fill: fill,
         _line: line,
         _lineW: lineW
       }
     });
   }
-  return { type: 'FeatureCollection', features };
+  return { type: 'FeatureCollection', features, cats };
 }
 
 async function loadVisionFc() {
@@ -1018,6 +1030,7 @@ async function loadVisionFc() {
     visionLoad = fetchJson(withAssetVersion(QHC2045.urls.vision))
       .then((raw) => {
         visionFc = enrichVisionFeatures(raw);
+        try { window.__maplibreQhc25Cats = visionFc.cats || raw?.cats || {}; } catch { /* */ }
         return visionFc;
       })
       .finally(() => { visionLoad = null; });
@@ -1056,7 +1069,7 @@ export async function ensureQhc25Vision(on) {
       : undefined;
   const alpha = washFillOpacity(lotFillAlpha());
   if (!map.getSource(SRC.qhc25Vision)) {
-    map.addSource(SRC.qhc25Vision, { type: 'geojson', data: fc });
+    map.addSource(SRC.qhc25Vision, { type: 'geojson', data: fc, generateId: true });
   } else {
     map.getSource(SRC.qhc25Vision).setData(fc);
   }
@@ -1206,28 +1219,57 @@ export async function ensureQh756Sdd(on) {
     if (before) map.addLayer(spec, before);
     else map.addLayer(spec);
   };
+  // Leaflet styleOf: weight 0.4 — overview gần như không thấy nét.
+  // Outline cùng màu fill (không navy/#334155) + antialias off → tránh lưới tối toàn tỉnh.
+  // Nét line riêng chỉ từ z11.
+  const fillColor = qh756ColorExpr();
   add({
     id: LYR.qh756Fill,
     type: 'fill',
     source: SRC.qh756,
     layout: { visibility: 'none' },
     paint: {
-      'fill-color': qh756ColorExpr(),
+      'fill-color': fillColor,
       'fill-opacity': alpha,
-      'fill-outline-color': washTone('#334155')
+      'fill-outline-color': fillColor,
+      'fill-antialias': false
     }
   });
   add({
     id: LYR.qh756Line,
     type: 'line',
     source: SRC.qh756,
+    minzoom: 11,
     layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
     paint: {
       'line-color': washTone('#334155'),
-      'line-width': 0.4,
-      'line-opacity': 0.7
+      'line-opacity': 0.55,
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        11, 0.15,
+        13, 0.4,
+        16, 0.55
+      ]
     }
   });
+  try {
+    if (map.getLayer(LYR.qh756Fill)) {
+      const fc = qh756ColorExpr();
+      map.setPaintProperty(LYR.qh756Fill, 'fill-color', fc);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-outline-color', fc);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-opacity', alpha);
+      map.setPaintProperty(LYR.qh756Fill, 'fill-antialias', false);
+    }
+    if (map.getLayer(LYR.qh756Line)) {
+      map.setLayerZoomRange(LYR.qh756Line, 11, 24);
+      map.setPaintProperty(LYR.qh756Line, 'line-width', [
+        'interpolate', ['linear'], ['zoom'],
+        11, 0.15,
+        13, 0.4,
+        16, 0.55
+      ]);
+    }
+  } catch { /* */ }
   setQh756Visible(true);
   // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab).
   const chk = document.getElementById('chk_qh756');
@@ -1573,15 +1615,21 @@ export async function syncAxisLayers(axis, opts = {}) {
       return report;
     }
     if (level === 'qhc10') {
-      // Overview: ranh polygon catalog (Leaflet); lô chỉ khi tick đồ án.
+      // Overview: ranh polygon catalog + tô SDĐ mọi đồ án đang tick (parity Leaflet).
       const r = ensureQhc10RasterNyi(true);
       const qhc10Ranh = await ensureQhc10CatalogRanh(true).catch(() => ({ n: 0 }));
       setPlanSourcesVisible('qhc_10000');
+      const peers = schemesForLevel('qhc');
+      try { paintInfo()?.setSchemesVisible?.(peers.map((s) => s.slug), true); } catch { /* */ }
       // Ẩn lại PMTiles ranh sau setPlanSourcesVisible nếu catalog đã có.
       if (qhc10Ranh?.n > 0) {
         try { paintInfo()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
         setQhc10CatalogRanhVisible(true);
       }
+      // Tile qhc_10000 header minZoom=10 — dưới đó không có MVT → chỉ thấy ranh đỏ.
+      try {
+        if (map.getZoom() < 10) map.jumpTo({ center: map.getCenter(), zoom: 10 });
+      } catch { /* */ }
       await waitIdle(2000);
       const mapLayers = (map?.getStyle()?.layers || [])
         .map((l) => l.id)
