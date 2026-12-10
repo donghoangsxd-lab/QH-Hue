@@ -691,9 +691,12 @@ function paintMergedSchemeList(level) {
   if (!catLevel) return;
   const schemes = schemesForLevel(catLevel);
   if (!schemes.length) return;
-  // Đã có hàng đồ án nhập (data-project) — giữ projectLayer; còn không thì backfill ML.
+  // Đã có hàng đồ án (data-project) — giữ projectLayer (có expand lớp, gồm Bản đồ phân lô).
+  // Không chèn «Bản đồ phân lô» dưới tên đồ án trong list phẳng ML.
   const imported = box.querySelectorAll('[data-project]');
-  if (imported.length > 0 && !box.querySelector('[data-ml-scheme]')) return;
+  if (imported.length > 0) return;
+  // QHCT: không backfill list phẳng ML — cần nút expand + danh sách lớp (QH SĐĐ / phân lô…).
+  if (catLevel === 'qhct') return;
 
   const info = paintInfo();
   info?.setSchemesVisible?.(schemes.map((s) => s.slug), true);
@@ -718,10 +721,12 @@ function paintMergedSchemeList(level) {
     : '';
   const rows = schemes.map((s, i) => {
     const on = info?.isSchemeVisible?.(s.slug) !== false;
-    return `<label class="project-row" data-ml-row="${s.slug}">
-      <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
-      <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
-    </label>`;
+    return `<div class="project-row-wrap" data-ml-wrap="${s.slug}">
+      <label class="project-row" data-ml-row="${s.slug}">
+        <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
+        <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
+      </label>
+    </div>`;
   }).join('');
   box.innerHTML = `<div class="project-list" id="maplibreSchemeList">
     ${rasterBlock ? `<div class="axis-group-title">Raster pháp lý QHC</div>${rasterBlock}` : ''}
@@ -858,6 +863,12 @@ export async function bootAxesUi(bootCtx) {
     initSchemeBridgeGl(mapGl());
   } catch (err) {
     console.warn('[maplibre-axes] schemeBridge', err);
+  }
+  try {
+    const { initQhctPhanLoGl } = await import('./qhctPhanLoGl.js');
+    initQhctPhanLoGl(mapGl());
+  } catch (err) {
+    console.warn('[maplibre-axes] qhctPhanLoGl', err);
   }
   // Checkbox QH756 tĩnh → lớp GL.
   const chk756 = document.getElementById('chk_qh756');

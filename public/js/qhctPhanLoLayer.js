@@ -1,11 +1,11 @@
-// Lớp «QH phân lô»: PMTiles riêng từ cơ cấu phân lô (z16+). Chỉ nạp khi bật công tắc.
+// Lớp «Bản đồ phân lô» theo từng đồ án QHCT: PMTiles riêng (z16+), mặc định tắt.
 import { map } from './mapEngine.js';
 import { planMap } from './planMap.js';
 import { MAP_MAX_ZOOM } from './basemap.js';
 import { dataAssetVersion } from './dataManifest.js';
 import { isMapDragClick } from './mapGesture.js';
 import { watchTiles } from './loadProgress.js';
-import { QHCT_PHANLO_TILE_INDEX } from './qhctPhanLoTileIndex.js';
+import { PHANLO_LABEL, filterPhanLoSchemes } from './qhctPhanLoCore.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -22,9 +22,8 @@ const TILE_CACHE = 96;
 const STROKE = '#0f172a';
 const FILL = 'rgba(248, 250, 252, 0.08)';
 
-const $ = (id) => document.getElementById(id);
-
 let on = false;
+let enabledSlugs = new Set();
 let libsP = null;
 const archives = new Map();
 const tileBag = new Map();
@@ -32,6 +31,7 @@ let layerL = null;
 let layerR = null;
 let clickBound = false;
 let popup = null;
+let mlSync = null;
 
 function archiveUrl(slug) {
   const u = new URL(`data/qhct-phanlo-tiles/${slug}.pmtiles`, document.baseURI);
@@ -98,13 +98,27 @@ function tileBounds(z, x, y) {
   return [west, south, east, north];
 }
 
-function bboxHit(a, b) {
-  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+function schemesForTile(z, x, y) {
+  return filterPhanLoSchemes(enabledSlugs, tileBounds(z, x, y));
 }
 
-function schemesForTile(z, x, y) {
-  const tb = tileBounds(z, x, y);
-  return QHCT_PHANLO_TILE_INDEX.filter((s) => Array.isArray(s.bbox) && s.bbox.length === 4 && bboxHit(s.bbox, tb));
+function isMapLibreEngine() {
+  return window.__qhMapEngine === 'maplibre'
+    || document.documentElement?.dataset?.engine === 'maplibre';
+}
+
+async function syncMapLibre() {
+  if (!isMapLibreEngine()) return;
+  if (!mlSync) {
+    mlSync = import('./maplibre/qhctPhanLoGl.js')
+      .then((mod) => mod.syncQhctPhanLoGl)
+      .catch((err) => {
+        mlSync = null;
+        throw err;
+      });
+  }
+  const sync = await mlSync;
+  sync(enabledSlugs);
 }
 
 function lngLatOf(z, x, y, px, py, ext) {
@@ -265,15 +279,8 @@ function makeLayer(m) {
       updateWhenZooming: false,
       keepBuffer: 1
     }),
-    'QH phân lô'
+    PHANLO_LABEL
   ).addTo(m);
-}
-
-function setHint() {
-  const hint = $('qhPhanLoHint');
-  if (!hint) return;
-  const z = map && map.getZoom();
-  hint.textContent = on && z != null && z < MIN_ZOOM ? '(phóng tới mức 16)' : '';
 }
 
 function clearPopup() {
@@ -336,52 +343,59 @@ function bindClick(m) {
   m.on('click', m._qhPhanLoClick);
 }
 
-function syncLayers() {
+function redrawLeaflet() {
+  if (layerL) {
+    layerL.remove();
+    layerL = null;
+  }
+  if (layerR) {
+    layerR.remove();
+    layerR = null;
+  }
+  tileBag.clear();
+  if (!on || isMapLibreEngine()) {
+    clearPopup();
+    if (!on) archives.clear();
+    return;
+  }
   [map, planMap].forEach((m, i) => {
     if (!m) return;
-    const cur = i === 0 ? layerL : layerR;
-    if (on) {
-      if (!cur) {
-        const layer = makeLayer(m);
-        if (i === 0) layerL = layer;
-        else layerR = layer;
-      }
-      bindClick(m);
-    } else if (cur) {
-      cur.remove();
-      if (i === 0) layerL = null;
-      else layerR = null;
-    }
+    const layer = makeLayer(m);
+    if (i === 0) layerL = layer;
+    else layerR = layer;
+    bindClick(m);
   });
-  if (!on) {
-    clearPopup();
-    archives.clear();
-    tileBag.clear();
-  }
-  setHint();
 }
 
-export function setQhPhanLoVisible(want) {
-  on = !!want;
-  const chk = $('chk_qh_phanlo');
-  if (chk) chk.checked = on;
+function syncLayers() {
+  redrawLeaflet();
+  syncMapLibre().catch((err) => console.warn('[phanlo] MapLibre', err));
+}
+
+/** Bật/tắt theo tập slug đồ án (mặc định rỗng = ẩn). */
+export function setQhctPhanLoSlugs(slugs) {
+  enabledSlugs = new Set([...(slugs || [])].map((s) => String(s || '').trim()).filter(Boolean));
+  on = enabledSlugs.size > 0;
   syncLayers();
 }
 
+export function getQhctPhanLoSlugs() {
+  return [...enabledSlugs];
+}
+
+/** Tương thích cũ: true = giữ slug đang bật; false = tắt hết. */
+export function setQhPhanLoVisible(want) {
+  if (!want) setQhctPhanLoSlugs([]);
+  else if (!enabledSlugs.size) syncLayers();
+  else setQhctPhanLoSlugs([...enabledSlugs]);
+}
+
 export function initQhctPhanLoLayer() {
-  const chk = $('chk_qh_phanlo');
-  if (chk) {
-    chk.checked = false;
-    chk.addEventListener('change', (e) => setQhPhanLoVisible(e.target.checked));
-  }
-  [map, planMap].forEach((m) => {
-    if (!m) return;
-    m.on('zoomend', setHint);
-  });
   if (!clickBound) {
     clickBound = true;
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') clearPopup();
     });
   }
+  redrawLeaflet();
 }
