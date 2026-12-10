@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Regression CI: thanh công cụ phải + phác thảo trên MapLibre.
  * Unit (luôn chạy) + Playwright MapLibre (bấm nút, màu, đo).
  *
@@ -31,7 +31,13 @@ const pub = path.join(root, 'public');
   const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
   assert.match(css, /\.print-preview\s*\{[^}]*z-index:\s*1450/s, 'print-preview trên sketch-palette/toolbar');
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
-  assert.match(gba, /SHELL_V = '20261210v2'/);
+  const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
+  assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
+  const shellV = shellM[1];
+  const indexHtml = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+  const swJs = fs.readFileSync(path.join(pub, 'sw.js'), 'utf8');
+  assert.ok(indexHtml.includes(shellV), `index.html phải chứa SHELL_V=${shellV}`);
+  assert.ok(swJs.includes(shellV), `sw.js phải chứa SHELL_V=${shellV}`);
   const viewLink = fs.readFileSync(path.join(pub, 'js/viewLink.js'), 'utf8');
   assert.match(viewLink, /cameraSource|__qhParityMap/, 'chia sẻ link đọc camera MapLibre');
   console.log('unit maplibre-toolbar ok');
