@@ -13,7 +13,12 @@ const BASE = (process.argv.find((a) => a.startsWith('--base='))?.slice(7)
   || 'http://127.0.0.1:8787').replace(/\/$/, '');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-const pw = require(path.join(root, 'node_modules/playwright-core'));
+let pw;
+try {
+  pw = require(path.join(root, 'node_modules/playwright-core'));
+} catch {
+  pw = require(path.join(root, '../QH-Hue/node_modules/playwright-core'));
+}
 const chromePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   || process.env.CHROME_PATH
   || null;

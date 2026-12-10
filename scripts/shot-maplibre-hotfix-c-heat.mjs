@@ -15,7 +15,12 @@ const BASE = (process.argv.find((a) => a.startsWith('--base='))?.slice(7)
 const OUT = path.join(root, 'docs/screenshots/maplibre-hotfix-c-heat');
 fs.mkdirSync(OUT, { recursive: true });
 
-const pw = require(path.join(root, 'node_modules/playwright-core'));
+let pw;
+try {
+  pw = require(path.join(root, 'node_modules/playwright-core'));
+} catch {
+  pw = require(path.join(root, '../QH-Hue/node_modules/playwright-core'));
+}
 const chromePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   || process.env.CHROME_PATH
   || null;
