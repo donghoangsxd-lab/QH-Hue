@@ -2449,20 +2449,34 @@ if (process.env.CORE_UI_SKIP_BROWSER === '1') {
     server.close();
     throw new Error(`core-ui browser: thiếu playwright-core (${err.message})`);
   }
+  // CI (qhc-outlines) cài Google Chrome hệ thống, không tải Playwright browser
+  // — cùng kiểu test-qhc-outlines / test-title-layout / test-bottom-dock.
   const localApp = process.env.LOCALAPPDATA || '';
   const pwRoot = path.join(localApp, 'ms-playwright');
   const chromeDirs = fs.existsSync(pwRoot)
     ? fs.readdirSync(pwRoot).filter((d) => /^chromium-\d+/.test(d)).sort()
     : [];
   const lastChrome = chromeDirs.at(-1);
-  const exeCandidates = lastChrome ? [
-    path.join(pwRoot, lastChrome, 'chrome-win64', 'chrome.exe'),
-    path.join(pwRoot, lastChrome, 'chrome-win', 'chrome.exe')
-  ] : [];
+  const exeCandidates = [
+    process.env.CHROME_PATH,
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    ...(lastChrome ? [
+      path.join(pwRoot, lastChrome, 'chrome-win64', 'chrome.exe'),
+      path.join(pwRoot, lastChrome, 'chrome-win', 'chrome.exe')
+    ] : []),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ].filter(Boolean);
   const exePath = exeCandidates.find((p) => fs.existsSync(p));
+  assert.ok(exePath, `core-ui browser: thiếu Chrome (đã thử ${exeCandidates.slice(0, 5).join(', ')}…)`);
   const browser = await chromium.launch({
     headless: true,
-    executablePath: exePath && fs.existsSync(exePath) ? exePath : undefined
+    executablePath: exePath,
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
