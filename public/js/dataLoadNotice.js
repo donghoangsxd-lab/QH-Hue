@@ -308,6 +308,14 @@ export function syncDataLoadFrame() {
     el.style.top = '';
     el.style.width = '';
     el.style.transform = '';
+    // Trả --title-h về đúng cao tiêu đề (hoặc 0 khi tắt) — không giữ chiều cao khung tải.
+    if (titleDismissed()) root.style.setProperty('--title-h', '0px');
+    else if (title) {
+      const h = Math.ceil(title.offsetHeight);
+      if (h > 8) root.style.setProperty('--title-h', `${h}px`);
+      const w = Math.ceil(title.offsetWidth);
+      if (w > 8) root.style.setProperty('--map-title-w', `${w}px`);
+    }
     return;
   }
   if (!docked) {

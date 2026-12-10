@@ -108,15 +108,38 @@ async function closeIntro(page) {
   await page.waitForTimeout(200);
 }
 
+/** Chờ khung tải biến hoặc ẩn hẳn — tránh --title-h bị cộng chiều cao notice. */
+async function clearDataLoadNotice(page) {
+  try {
+    await page.waitForFunction(() => {
+      const el = document.getElementById('dataLoadNotice');
+      if (!el) return true;
+      return el.hidden || el.getAttribute('aria-hidden') === 'true' || el.classList.contains('is-fading');
+    }, { timeout: 12000 });
+  } catch { /* hết hạn → ẩn tay */ }
+  await page.evaluate(() => {
+    const el = document.getElementById('dataLoadNotice');
+    if (!el) return;
+    el.hidden = true;
+    el.classList.remove('is-docked', 'is-solo', 'is-fading');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.display = 'none';
+  });
+  await page.waitForTimeout(100);
+}
+
 async function setTitleVisible(page, on) {
+  await clearDataLoadNotice(page);
   await page.evaluate((show) => {
     try { localStorage.setItem('qhhue_title_off', show ? '0' : '1'); } catch { /* ignore */ }
     document.documentElement.classList.toggle('title-dismissed', !show);
     const title = document.getElementById('mapTitle');
     if (!show) {
       document.documentElement.style.setProperty('--title-h', '0px');
+      document.documentElement.style.setProperty('--quick-gap', '0px');
       return;
     }
+    document.documentElement.style.removeProperty('--quick-gap');
     if (title) {
       const h = Math.ceil(title.offsetHeight || 58);
       const w = Math.ceil(title.offsetWidth || 0);
@@ -124,7 +147,7 @@ async function setTitleVisible(page, on) {
       if (w > 8) document.documentElement.style.setProperty('--map-title-w', `${w}px`);
     }
   }, on);
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(250);
 }
 
 async function measure(page) {

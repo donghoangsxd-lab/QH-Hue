@@ -625,7 +625,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
         }
-        // Tiêu đề / ô tìm: Leaflet initMapTitle + initQuickSearch nằm sau nhánh này — gắn lại cho MapLibre.
+        // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
+        initMobileShell();
         initMapTitle();
         initQuickSearch();
         return;
