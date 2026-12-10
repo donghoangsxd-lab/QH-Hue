@@ -1689,13 +1689,19 @@ function savePop(project, popHT, popQH) {
 
 /** Dân số HT / QH: số sửa trên máy này, rồi danh mục, rồi cột Dân số sổ tay (quy hoạch) khi đã ghép ranh. */
 export function projectPopulation(name) {
-  const stored = loadPops()[name];
-  const entry = (state.projectCatalog || []).find(p => p && p.tenQH === name) || {};
+  const key = String(name || '').trim();
+  const stored = loadPops()[key];
+  const entry = (state.projectCatalog || []).find((p) => p && (p.tenQH === key || p.slug === key)) || {};
   const typed = (v) => v != null && v !== '';
   const ht = stored && typed(stored.ht) ? (Number(stored.ht) || 0) : (Number(entry.popHT) || 0);
+  // Cùng nguồn Leaflet: sổ tay theo tenQH rồi slug (khi ghép ranh).
   const qh = stored && typed(stored.qh)
     ? (Number(stored.qh) || 0)
-    : (Number(entry.popQH) || plannedPopForTenQH(name) || 0);
+    : (Number(entry.popQH)
+      || plannedPopForTenQH(key)
+      || plannedPopForTenQH(entry.tenQH)
+      || plannedPopForTenQH(entry.slug)
+      || 0);
   return { ht, qh };
 }
 

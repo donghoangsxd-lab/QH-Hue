@@ -1,0 +1,122 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "at": "2026-12-10T14:06:27.466Z",
+  "tabs": [
+    {
+      "id": "qhc25",
+      "level": "qhc25",
+      "zooms": {
+        "14": {
+          "n": 0,
+          "layers": [
+            "axis-qhc25-vision-line",
+            "axis-qhc25-vision-line-dash"
+          ],
+          "hidden": [
+            "plan-qhpk_2000-line"
+          ],
+          "zoom": 14,
+          "feats": 12
+        },
+        "16": {
+          "n": 0,
+          "layers": [
+            "axis-qhc25-vision-line",
+            "axis-qhc25-vision-line-dash"
+          ],
+          "hidden": [
+            "plan-qhpk_2000-line"
+          ],
+          "zoom": 16,
+          "feats": 11
+        }
+      }
+    },
+    {
+      "id": "qhc10",
+      "level": "qhc10",
+      "zooms": {
+        "14": {
+          "n": 0,
+          "layers": [
+            "plan-qhc_10000-line",
+            "axis-qhc10-catalog-ranh-line"
+          ],
+          "hidden": [
+            "plan-ranh_do_an-ranh"
+          ],
+          "zoom": 14,
+          "feats": 1006
+        },
+        "16": {
+          "n": 0,
+          "layers": [
+            "plan-qhc_10000-line",
+            "axis-qhc10-catalog-ranh-line"
+          ],
+          "hidden": [
+            "plan-ranh_do_an-ranh"
+          ],
+          "zoom": 16,
+          "feats": 243
+        }
+      }
+    },
+    {
+      "id": "qhpk",
+      "level": "qhpk",
+      "zooms": {
+        "14": {
+          "n": 0,
+          "layers": [
+            "plan-qhpk_2000-line",
+            "plan-ranh_do_an-ranh"
+          ],
+          "hidden": [],
+          "zoom": 14,
+          "feats": 0
+        },
+        "16": {
+          "n": 0,
+          "layers": [
+            "plan-qhpk_2000-line",
+            "plan-ranh_do_an-ranh"
+          ],
+          "hidden": [],
+          "zoom": 16,
+          "feats": 0
+        }
+      }
+    },
+    {
+      "id": "qhct",
+      "level": "qhct",
+      "zooms": {
+        "14": {
+          "n": 0,
+          "layers": [
+            "plan-qhct_500-line",
+            "axis-qhct-catalog-ranh-line"
+          ],
+          "hidden": [
+            "plan-ranh_do_an-ranh"
+          ],
+          "zoom": 14,
+          "feats": 4
+        },
+        "16": {
+          "n": 0,
+          "layers": [
+            "plan-qhct_500-line",
+            "axis-qhct-catalog-ranh-line"
+          ],
+          "hidden": [
+            "plan-ranh_do_an-ranh"
+          ],
+          "zoom": 16,
+          "feats": 0
+        }
+      }
+    }
+  ]
+}

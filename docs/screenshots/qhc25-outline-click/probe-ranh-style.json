@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "vis": "visible",
+  "color": "#ef4444",
+  "width": [
+    "interpolate",
+    [
+      "linear"
+    ],
+    [
+      "zoom"
+    ],
+    10,
+    2.8,
+    14,
+    4,
+    16,
+    4.5
+  ],
+  "dash": [
+    2,
+    1,
+    0.25,
+    1
+  ]
+}

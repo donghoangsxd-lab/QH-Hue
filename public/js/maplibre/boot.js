@@ -286,11 +286,20 @@ export async function tryBootMapLibre() {
   const gaps = [...PROTO_GAPS, ...resolved.gaps];
   const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
   // Thanh/dev overlay chỉ khi ?debug=1 — production không hiện «MapLibre wiring…».
+  // Gắn trước await contextMenu/wireBoot để không bị treo mất thanh debug.
   if (maplibreDebugEnabled()) {
     mountToolbar(map, maplibregl, Protocol, resolved.mode);
     showEngineNotice(
       `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
     );
+  }
+
+  // Menu chuột phải sớm (trước wireBoot) — wire infra có thể treo khi thiếu GCS local.
+  try {
+    const { bindMapLibreContextMenu } = await import('./contextMenuGl.js');
+    bindMapLibreContextMenu(map);
+  } catch (err) {
+    console.warn('[maplibre] contextMenu early', err);
   }
 
   protoState = {
@@ -323,6 +332,14 @@ export async function tryBootMapLibre() {
     console.warn('[maplibre-wire] gắn module thất bại', err);
   }
 
+  // Menu chuột phải / long-press — app.js early-return không gọi initMapContext Leaflet.
+  try {
+    const { bindMapLibreContextMenu } = await import('./contextMenuGl.js');
+    bindMapLibreContextMenu(map);
+  } catch (err) {
+    console.warn('[maplibre] contextMenu', err);
+  }
+
   // Raster pháp lý QHC — DOM overlay (gisHue), gắn trước axes để checkbox panel B sync được.
   try { initQhcRasterOverlay(map); } catch (err) {
     console.warn('[maplibre] qhcRasterOverlay', err);
@@ -333,10 +350,18 @@ export async function tryBootMapLibre() {
 
   // Cold-open parity Leaflet: await trục A–F (QHC25 vision + ranh + khung CITY_BOUNDS)
   // trước khi app.js return — tránh lần tải đầu chỉ còn vệ tinh / PROTO z14.
+  // Trần 40s: syncAxisLayers có thể chờ tile/GCS; local không được treo menu/click vô hạn.
+  const axesBoot = bootAxesUi({ map, paintInfo, plans });
   try {
-    await bootAxesUi({ map, paintInfo, plans });
+    await Promise.race([
+      axesBoot,
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('bootAxesUi-timeout-40s')), 40000);
+      })
+    ]);
   } catch (err) {
-    console.warn('[maplibre-axes] boot UI thất bại', err);
+    console.warn('[maplibre-axes] boot UI thất bại / timeout — tiếp tục nền', err);
+    axesBoot.catch((e2) => console.warn('[maplibre-axes] boot UI nền', e2));
   }
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);

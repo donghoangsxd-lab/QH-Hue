@@ -861,7 +861,54 @@ function frameParcel(targetMap, bounds) {
   nudgeParcel(targetMap, bounds);
 }
 
+function drawHighlightGl(shape, tipHtml, opts = {}) {
+  const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
+  if (!map?.getSource) return null;
+  const SRC = 'cadastre-hl-gl';
+  const LYR = 'cadastre-hl-gl-line';
+  const geom = shape?.type === 'Feature' ? shape : { type: 'Feature', properties: {}, geometry: shape?.geometry || shape };
+  clearHighlight();
+  highlightGeom = geom.geometry || geom;
+  if (!map.getSource(SRC)) {
+    map.addSource(SRC, { type: 'geojson', data: geom });
+    map.addLayer({
+      id: LYR,
+      type: 'line',
+      source: SRC,
+      paint: {
+        'line-color': '#f8fafc',
+        'line-width': 2.4,
+        'line-opacity': 0.95
+      }
+    });
+  } else {
+    map.getSource(SRC).setData(geom);
+    if (map.getLayer(LYR)) map.setLayoutProperty(LYR, 'visibility', 'visible');
+  }
+  highlight = {
+    remove() {
+      try {
+        if (map.getLayer(LYR)) map.setLayoutProperty(LYR, 'visibility', 'none');
+        map.getSource(SRC)?.setData({ type: 'FeatureCollection', features: [] });
+      } catch { /* */ }
+    }
+  };
+  if (cardState) {
+    cardState.map = window.__maplibreContext?.facade || targetMapStub();
+    cardState.bounds = null;
+  }
+  return null;
+}
+
+function targetMapStub() {
+  return window.__maplibreContext?.facade || null;
+}
+
 function drawHighlight(shape, targetMap, tipHtml, opts = {}) {
+  if (targetMap?._maplibre || window.__qhMapEngine === 'maplibre') {
+    try { return drawHighlightGl(shape, tipHtml, opts); }
+    catch (err) { console.warn('[cadastre] highlight GL', err); return null; }
+  }
   const renderer = highlightRenderer(targetMap);
   clearHighlight();
   highlightGeom = shape?.type === 'Feature' ? shape.geometry : (shape?.geometry || shape);

@@ -1,0 +1,258 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "soakMs": 240000,
+  "at": "2026-12-10T13:54:52.904Z",
+  "heapStart": {
+    "usedMB": 36.7,
+    "totalMB": 135
+  },
+  "heapEnd": {
+    "usedMB": 102.8,
+    "totalMB": 224.8
+  },
+  "syncMaxMs": 319.7,
+  "syncAvgMs": 18.85,
+  "samples": [
+    {
+      "t": 1796910661482,
+      "level": "qhc25",
+      "zoom": 8.807866584642543,
+      "heapMB": 80.9,
+      "syncMaxMs": 319.7,
+      "syncAvgMs": 37.45,
+      "syncLastMs": 0.8,
+      "syncN": 52
+    },
+    {
+      "t": 1796910674255,
+      "level": "qhc10",
+      "zoom": 13.5,
+      "heapMB": 270.3,
+      "syncMaxMs": 319.7,
+      "syncAvgMs": 31.09,
+      "syncLastMs": 44.8,
+      "syncN": 97
+    },
+    {
+      "t": 1796910685182,
+      "level": "qhpk",
+      "zoom": 14.5,
+      "heapMB": 138.3,
+      "syncMaxMs": 319.7,
+      "syncAvgMs": 37.88,
+      "syncLastMs": 112.8,
+      "syncN": 130
+    },
+    {
+      "t": 1796910695724,
+      "level": "qhct",
+      "zoom": 15.5,
+      "heapMB": 158.9,
+      "syncMaxMs": 319.7,
+      "syncAvgMs": 32.64,
+      "syncLastMs": 1.2,
+      "syncN": 171
+    },
+    {
+      "t": 1796910705882,
+      "level": "qhc25",
+      "zoom": 16.5,
+      "heapMB": 129.8,
+      "syncMaxMs": 216,
+      "syncAvgMs": 20.49,
+      "syncLastMs": 1.8,
+      "syncN": 180
+    },
+    {
+      "t": 1796910716652,
+      "level": "qhc10",
+      "zoom": 17.2,
+      "heapMB": 148.3,
+      "syncMaxMs": 216,
+      "syncAvgMs": 21.58,
+      "syncLastMs": 4,
+      "syncN": 180
+    },
+    {
+      "t": 1796910725951,
+      "level": "qhpk",
+      "zoom": 14,
+      "heapMB": 194.1,
+      "syncMaxMs": 216,
+      "syncAvgMs": 24.83,
+      "syncLastMs": 142.5,
+      "syncN": 180
+    },
+    {
+      "t": 1796910736320,
+      "level": "qhct",
+      "zoom": 15,
+      "heapMB": 313,
+      "syncMaxMs": 213,
+      "syncAvgMs": 15.95,
+      "syncLastMs": 1.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910746457,
+      "level": "qhc25",
+      "zoom": 16,
+      "heapMB": 132.7,
+      "syncMaxMs": 213,
+      "syncAvgMs": 15.92,
+      "syncLastMs": 2.2,
+      "syncN": 180
+    },
+    {
+      "t": 1796910757668,
+      "level": "qhc10",
+      "zoom": 13,
+      "heapMB": 264.3,
+      "syncMaxMs": 213,
+      "syncAvgMs": 21.1,
+      "syncLastMs": 59.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910769169,
+      "level": "qhpk",
+      "zoom": 12,
+      "heapMB": 230.6,
+      "syncMaxMs": 310,
+      "syncAvgMs": 27.66,
+      "syncLastMs": 33.4,
+      "syncN": 180
+    },
+    {
+      "t": 1796910778760,
+      "level": "qhct",
+      "zoom": 13.5,
+      "heapMB": 233.3,
+      "syncMaxMs": 310,
+      "syncAvgMs": 15.68,
+      "syncLastMs": 0.9,
+      "syncN": 180
+    },
+    {
+      "t": 1796910788962,
+      "level": "qhc25",
+      "zoom": 14.5,
+      "heapMB": 327,
+      "syncMaxMs": 310,
+      "syncAvgMs": 15.44,
+      "syncLastMs": 3.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910798796,
+      "level": "qhc10",
+      "zoom": 15.5,
+      "heapMB": 343.5,
+      "syncMaxMs": 310,
+      "syncAvgMs": 16.67,
+      "syncLastMs": 9.5,
+      "syncN": 180
+    },
+    {
+      "t": 1796910809711,
+      "level": "qhpk",
+      "zoom": 16.5,
+      "heapMB": 373.8,
+      "syncMaxMs": 310,
+      "syncAvgMs": 14.9,
+      "syncLastMs": 13.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910819289,
+      "level": "qhct",
+      "zoom": 17.2,
+      "heapMB": 98.3,
+      "syncMaxMs": 173.6,
+      "syncAvgMs": 6.98,
+      "syncLastMs": 4.4,
+      "syncN": 180
+    },
+    {
+      "t": 1796910830056,
+      "level": "qhc25",
+      "zoom": 14,
+      "heapMB": 157.8,
+      "syncMaxMs": 173.6,
+      "syncAvgMs": 7.15,
+      "syncLastMs": 2.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910840438,
+      "level": "qhc10",
+      "zoom": 15,
+      "heapMB": 182.8,
+      "syncMaxMs": 173.6,
+      "syncAvgMs": 9.06,
+      "syncLastMs": 15.7,
+      "syncN": 180
+    },
+    {
+      "t": 1796910850683,
+      "level": "qhpk",
+      "zoom": 16,
+      "heapMB": 198.8,
+      "syncMaxMs": 173.6,
+      "syncAvgMs": 11.18,
+      "syncLastMs": 16.4,
+      "syncN": 180
+    },
+    {
+      "t": 1796910860203,
+      "level": "qhct",
+      "zoom": 13,
+      "heapMB": 224.2,
+      "syncMaxMs": 62.3,
+      "syncAvgMs": 8.1,
+      "syncLastMs": 4.6,
+      "syncN": 180
+    },
+    {
+      "t": 1796910870587,
+      "level": "qhc25",
+      "zoom": 12,
+      "heapMB": 121.3,
+      "syncMaxMs": 62.3,
+      "syncAvgMs": 7.77,
+      "syncLastMs": 2,
+      "syncN": 180
+    },
+    {
+      "t": 1796910881724,
+      "level": "qhc10",
+      "zoom": 13.5,
+      "heapMB": 209,
+      "syncMaxMs": 102.6,
+      "syncAvgMs": 13.49,
+      "syncLastMs": 51.9,
+      "syncN": 180
+    },
+    {
+      "t": 1796910892454,
+      "level": "qhpk",
+      "zoom": 14.5,
+      "heapMB": 156.7,
+      "syncMaxMs": 249.2,
+      "syncAvgMs": 20.6,
+      "syncLastMs": 139.9,
+      "syncN": 180
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()",
+    "[GSI_LOGGER]: The given origin is not allowed for the given client ID.",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

@@ -19,7 +19,10 @@ import {
   fitTileOrigin,
   realLineStringsFromRing,
   realLineStringsFromGeom,
-  outlineFeaturesFromPolygon
+  outlineFeaturesFromPolygon,
+  ringLineFeaturesFromGeom,
+  ranhOutlineFeatures,
+  segmentOnTileGrid
 } from '../public/js/maplibre/tileEdgeLine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -97,6 +100,43 @@ assert.doesNotMatch(
   /id: ids\.ranh[\s\S]{0,120}'source-layer': sourceLayer/,
   'ids.ranh không gắn source-layer polygon PMTiles'
 );
+assert.doesNotMatch(
+  planning,
+  /id: ids\.highlight[\s\S]{0,160}'source-layer': sourceLayer/,
+  'ids.highlight không gắn source-layer polygon PMTiles'
+);
+
+const axes = read('public/js/maplibre/axisLayers.js');
+assert.match(axes, /ranhOutlineFeatures|tileEdgeLine/, 'axisLayers dùng outline ranh');
+assert.match(
+  axes,
+  /noOutlinePaint|fill-outline-color': 'rgba\(0,0,0,0\)'/,
+  'vision fill tắt outline mặc định (tránh mép tile)'
+);
+assert.match(
+  planning,
+  /fill-outline-color': 'rgba\(0,0,0,0\)'/,
+  'planning fill tắt outline mặc định'
+);
+assert.match(axes, /qhctRanhOutline|qhc10RanhOutline/, 'ranh catalog có nguồn LineString riêng');
+
+// Polygon đầy đủ → LineString vòng (không lọc clip).
+const fullPoly = {
+  type: 'Polygon',
+  coordinates: [[
+    [107.58, 16.46], [107.581, 16.46], [107.581, 16.461], [107.58, 16.461], [107.58, 16.46]
+  ]]
+};
+const ringFeats = ringLineFeaturesFromGeom(fullPoly, { ink: '#111' });
+assert.equal(ringFeats.length, 1);
+assert.equal(ringFeats[0].geometry.type, 'LineString');
+assert.equal(ranhOutlineFeatures({ type: 'Feature', properties: { a: 1 }, geometry: fullPoly }, z, 'full').length, 1);
+
+// Đoạn nằm đúng mép ô (x = k×4096) → segmentOnTileGrid true.
+const [eLng0, eLat0] = tilePxToLngLat(ox, oy + 100, z);
+const [eLng1, eLat1] = tilePxToLngLat(ox, oy + 2000, z);
+assert.equal(segmentOnTileGrid(eLng0, eLat0, eLng1, eLat1, z), true);
+assert.equal(segmentOnTileGrid(lng0, lat0, lng0 + 0.001, lat0 + 0.001, z), false);
 
 // Viền chọn vẫn để lots/ (PR #325) — PR này không import ghép mảnh chọn lô.
 assert.doesNotMatch(planning, /from '\.\/lots\/fullLot/, 'không import lots/fullLot');

@@ -20,8 +20,10 @@ import { enrichLotFeature } from './fullLot.js';
 import { areaM2FromProps } from './area.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
-import { enrichLotMetrics, projectNameForFeat } from './enrich.js';
+import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enrich.js';
 import { state } from '../../state.js';
+import { PROJECT_INFO_EVENT } from '../../projectFiles.js';
+import { displayNameForTenQH, plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from '../../soTayDisplay.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -29,6 +31,50 @@ import {
   injectPanelCss,
   repairLotPanelShell
 } from './panel.js';
+import {
+  ringLineFeaturesFromGeom,
+  outlineFeaturesFromPolygon
+} from '../tileEdgeLine.js';
+
+/** tenQH catalog — cùng khóa Leaflet dùng cho tên sổ tay + dân số QH. */
+function resolveBriefTenQH(projectName) {
+  const raw = String(projectName || '').trim();
+  if (!raw) return '';
+  const cat = state.projectCatalog || [];
+  const exact = cat.find((p) => p && p.tenQH === raw);
+  if (exact?.tenQH) return exact.tenQH;
+  const bySlug = cat.find((p) => p && String(p.slug || '') === raw);
+  if (bySlug?.tenQH) return bySlug.tenQH;
+  return catalogTenQHForSlug(raw, raw) || raw;
+}
+
+/**
+ * Mở #projectBrief trong #planBriefSlot khi chọn một lô (ui-spec: brief ngay trên thẻ lô).
+ * Chỉ bắn PROJECT_INFO_EVENT — không openProject/mask (tránh thoát brief khi bấm lô tiếp).
+ * Đợi sổ tay (cùng nguồn Leaflet) nếu tên đầy đủ / dân số QH chưa sẵn.
+ */
+function openBriefAboveLot(projectName) {
+  const name = resolveBriefTenQH(projectName);
+  if (!name) return;
+  const fire = () => {
+    const brief = document.getElementById('projectBrief');
+    if (brief) brief.dataset.briefName = name;
+    document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+  };
+  const brief = document.getElementById('projectBrief');
+  const already = brief && !brief.hidden && brief.dataset?.briefName === name
+    && displayNameForTenQH(name) && plannedPopForTenQH(name) > 0;
+  if (already) return;
+  fire();
+  if (displayNameForTenQH(name) && plannedPopForTenQH(name) > 0) return;
+  const onSoTay = () => {
+    if (!displayNameForTenQH(name) && !(plannedPopForTenQH(name) > 0)) return;
+    document.removeEventListener(SOTAY_DISPLAY_EVENT, onSoTay);
+    fire();
+  };
+  document.addEventListener(SOTAY_DISPLAY_EVENT, onSoTay);
+  setTimeout(() => document.removeEventListener(SOTAY_DISPLAY_EVENT, onSoTay), 15000);
+}
 
 function geomCoordCount(geom) {
   if (!geom?.coordinates) return 0;
@@ -83,15 +129,21 @@ function ensureOutlineLayers(map) {
       id: OUTLINE_FILL,
       type: 'fill',
       source: OUTLINE_SOURCE,
-      filter: ['==', ['get', 'role'], 'sel'],
+      // Polygon tô nhẹ — tách role khỏi LineString viền (tránh stroke mép tile).
+      filter: ['==', ['get', 'role'], 'sel-fill'],
       layout: { visibility: 'none' },
       paint: {
         'fill-color': '#ffffff',
-        'fill-opacity': 0
+        'fill-opacity': 0,
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     });
   } else {
-    try { map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none'); } catch { /* */ }
+    try {
+      map.setFilter(OUTLINE_FILL, ['==', ['get', 'role'], 'sel-fill']);
+      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
+    } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_LINE_OUTER)) {
     map.addLayer({
@@ -108,6 +160,7 @@ function ensureOutlineLayers(map) {
     });
   } else {
     try {
+      map.setFilter(OUTLINE_LINE_OUTER, ['==', ['get', 'role'], 'sel']);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 5);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
@@ -128,7 +181,10 @@ function ensureOutlineLayers(map) {
       }
     });
   } else {
-    try { map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none'); } catch { /* */ }
+    try {
+      map.setFilter(OUTLINE_LINE, ['==', ['get', 'role'], 'sel']);
+      map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
+    } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_HOVER)) {
     map.addLayer({
@@ -145,6 +201,7 @@ function ensureOutlineLayers(map) {
     });
   } else {
     try {
+      map.setFilter(OUTLINE_HOVER, ['==', ['get', 'role'], 'hover']);
       map.setPaintProperty(OUTLINE_HOVER, 'line-color', '#ffffff');
       map.setPaintProperty(OUTLINE_HOVER, 'line-width', 3);
       map.setPaintProperty(OUTLINE_HOVER, 'line-opacity', 1);
@@ -172,6 +229,17 @@ function geomForOutline(feat) {
   return feat.geometry;
 }
 
+function outlineLineFeats(map, feat, role) {
+  const g = geomForOutline(feat);
+  if (!g) return [];
+  const z = Math.floor(Number(map?.getZoom?.()) || 14);
+  // MultiPolygon / mảnh cắt tile → lọc mép; Polygon đủ lô → ring LineString.
+  if (g.type === 'MultiPolygon') {
+    return outlineFeaturesFromPolygon({ type: 'Feature', properties: feat.properties || {}, geometry: g }, z, { role });
+  }
+  return ringLineFeaturesFromGeom(g, { role });
+}
+
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
@@ -179,31 +247,26 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   for (const f of selectedFeats) {
     const geometry = geomForOutline(f);
     if (!geometry) continue;
-    if (geometry.type === 'MultiPolygon') selMulti = true;
-    features.push({
-      type: 'Feature',
-      properties: { role: 'sel' },
-      geometry
-    });
-  }
-  if (hoverFeat) {
-    const hg = geomForOutline(hoverFeat);
-    if (hg) {
+    if (geometry.type === 'MultiPolygon') {
+      selMulti = true;
       features.push({
         type: 'Feature',
-        properties: { role: 'hover' },
-        geometry: hg
+        properties: { role: 'sel-fill' },
+        geometry
       });
     }
+    features.push(...outlineLineFeats(map, f, 'sel'));
+  }
+  if (hoverFeat) {
+    features.push(...outlineLineFeats(map, hoverFeat, 'hover'));
   }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
-  // MultiPolygon = còn mép cắt tile: tô fill đủ lô, ẩn line (tránh «tam giác» mép tile).
   try {
     if (selMulti) {
       map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'visible');
       map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#f8fafc');
       map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0.28);
-      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'none');
+      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
     } else {
       map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
       map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
@@ -363,6 +426,8 @@ export function initLotInteraction(map, opts = {}) {
     const feat = lots[0].feat;
     const projectName = projectNameForFeat(feat, plans);
     const dossierEntry = dossierEntryForProject(projectName);
+    // Thẻ đồ án ngay trên thẻ lô (QHC / QHPK / QHCT; QH756 bỏ qua).
+    openBriefAboveLot(projectName);
     const paint = (cardOpts = {}) => {
       const { html } = singleLotCardHtml(feat, plans, {
         dossierEntry,
