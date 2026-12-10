@@ -1,14 +1,22 @@
 /**
  * Thoát nước, khe tụ thủy — MapLibre line (parity drainageLayer.js, bỏ animation canvas).
- * Mũi tên getDrainArrows @ z≥14: NYI pass 1 — Leaflet dùng canvas theo ô; xem ghi chú cuối file.
+ * Mũi tên getDrainArrows @ z≥14: GeoJSON thân + đầu (cyan / amber khi flag).
  */
 
 import { geeApi } from '../api.js';
 import { trackWork } from '../loadProgress.js';
+import { mercXY } from '../drainageNorm.js';
 import { ANCHOR } from './style.js';
 
 const SRC = 'env-drainage';
 const LINE = 'env-drainage-line';
+const ARROW_SRC = 'env-drainage-arrows';
+const ARROW_BODY = 'env-drainage-arrow-body';
+const ARROW_HEAD = 'env-drainage-arrow-head';
+const ARROW_BODY_F = 'env-drainage-arrow-body-flag';
+const ARROW_HEAD_F = 'env-drainage-arrow-head-flag';
+const ARROW_MIN_ZOOM = 14;
+const PAD = 0.12;
 const $ = (id) => document.getElementById(id);
 
 const emptyFc = () => ({ type: 'FeatureCollection', features: [] });
@@ -18,6 +26,13 @@ let wired = false;
 let visible = false;
 let dataPromise = null;
 let fc = null;
+
+let arrowIndex = null;
+let arrowIndexPromise = null;
+const arrowCache = new Map();
+const arrowInflight = new Set();
+let arrowRefreshTimer = null;
+let moveHandler = null;
 
 function beforeLabels(map) {
   return map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
@@ -97,6 +112,73 @@ function loadDrainage() {
   return dataPromise;
 }
 
+function fetchJson(url) {
+  return fetch(url).then(async (r) => {
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.message || `HTTP ${r.status}`);
+    }
+    return r.json();
+  });
+}
+
+function ensureArrowIndex() {
+  if (arrowIndex) return Promise.resolve(arrowIndex);
+  if (!arrowIndexPromise) {
+    arrowIndexPromise = fetchJson(geeApi('action=getDrainArrows&t=index'))
+      .then((idx) => {
+        arrowIndex = { z: Number(idx.z) || 12, at: String(idx.at || ''), tiles: idx.tiles || {} };
+        return arrowIndex;
+      })
+      .catch((err) => {
+        console.warn('[drainageGl] mũi tên index:', err.message);
+        arrowIndex = { z: 12, at: '', tiles: {} };
+        return arrowIndex;
+      });
+  }
+  return arrowIndexPromise;
+}
+
+/** Ô: { a: [[x0,y0,dx1,dy1,…]] } kinh/vĩ ×1e5, đỉnh sau là độ lệch. */
+function decodeArrowTile(tile) {
+  return (tile && Array.isArray(tile.a) ? tile.a : []).map((a) => {
+    const ll = [];
+    let x = 0;
+    let y = 0;
+    for (let k = 0; k + 1 < a.length; k += 2) {
+      x += a[k];
+      y += a[k + 1];
+      ll.push([x / 1e5, y / 1e5]);
+    }
+    return ll;
+  }).filter((ll) => ll.length >= 2);
+}
+
+function headTriangle(a, b, zoom) {
+  const [lng0, lat0] = a;
+  const [lng1, lat1] = b;
+  const dx = lng1 - lng0;
+  const dy = lat1 - lat0;
+  const len = Math.hypot(dx, dy) || 1e-12;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  // ~6–10 px đầu mũi tên Leaflet → độ dài địa lý theo zoom
+  const mPerPx = 156543.03392 * Math.cos(lat1 * Math.PI / 180) / Math.pow(2, zoom);
+  const tipM = Math.max(8, Math.min(18, 9 * mPerPx));
+  const tipDeg = tipM / 111320;
+  const halfW = tipDeg * 0.45;
+  const baseLng = lng1 - ux * tipDeg;
+  const baseLat = lat1 - uy * tipDeg;
+  return [
+    [lng1, lat1],
+    [baseLng + px * halfW, baseLat + py * halfW],
+    [baseLng - px * halfW, baseLat - py * halfW],
+    [lng1, lat1]
+  ];
+}
+
 function ensureLayers(map) {
   const before = beforeLabels(map);
   if (!map.getSource(SRC)) {
@@ -116,6 +198,165 @@ function ensureLayers(map) {
       }
     }, before);
   }
+  if (!map.getSource(ARROW_SRC)) {
+    map.addSource(ARROW_SRC, { type: 'geojson', data: emptyFc() });
+  }
+  const arrowBefore = map.getLayer(LINE) ? LINE : before;
+  if (!map.getLayer(ARROW_BODY)) {
+    map.addLayer({
+      id: ARROW_BODY,
+      type: 'line',
+      source: ARROW_SRC,
+      filter: ['all', ['==', ['get', 'kind'], 'body'], ['!', ['to-boolean', ['get', 'flag']]]],
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#22d3ee',
+        'line-width': 1.6,
+        'line-opacity': 0.95,
+        'line-dasharray': [1.2, 2.4]
+      }
+    }, arrowBefore);
+  }
+  if (!map.getLayer(ARROW_BODY_F)) {
+    map.addLayer({
+      id: ARROW_BODY_F,
+      type: 'line',
+      source: ARROW_SRC,
+      filter: ['all', ['==', ['get', 'kind'], 'body'], ['to-boolean', ['get', 'flag']]],
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#fbbf24',
+        'line-width': 1.6,
+        'line-opacity': 0.95,
+        'line-dasharray': [1.2, 2.4]
+      }
+    }, arrowBefore);
+  }
+  if (!map.getLayer(ARROW_HEAD)) {
+    map.addLayer({
+      id: ARROW_HEAD,
+      type: 'fill',
+      source: ARROW_SRC,
+      filter: ['all', ['==', ['get', 'kind'], 'head'], ['!', ['to-boolean', ['get', 'flag']]]],
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': '#22d3ee',
+        'fill-opacity': 0.95,
+        'fill-outline-color': '#083344'
+      }
+    }, arrowBefore);
+  }
+  if (!map.getLayer(ARROW_HEAD_F)) {
+    map.addLayer({
+      id: ARROW_HEAD_F,
+      type: 'fill',
+      source: ARROW_SRC,
+      filter: ['all', ['==', ['get', 'kind'], 'head'], ['to-boolean', ['get', 'flag']]],
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': '#fbbf24',
+        'fill-opacity': 0.95,
+        'fill-outline-color': '#083344'
+      }
+    }, arrowBefore);
+  }
+}
+
+function setArrowVis(on) {
+  if (!mapRef) return;
+  for (const id of [ARROW_BODY, ARROW_BODY_F, ARROW_HEAD, ARROW_HEAD_F]) {
+    if (!mapRef.getLayer(id)) continue;
+    try {
+      mapRef.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+}
+
+function clearArrows() {
+  const src = mapRef?.getSource(ARROW_SRC);
+  if (src && typeof src.setData === 'function') src.setData(emptyFc());
+}
+
+function tilesForBounds(bounds, z) {
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  const south = bounds.getSouth();
+  const north = bounds.getNorth();
+  const padLng = (east - west) * PAD;
+  const padLat = (north - south) * PAD;
+  const [minX, yS] = mercXY(west - padLng, south - padLat);
+  const [maxX, yN] = mercXY(east + padLng, north + padLat);
+  const minY = Math.min(yN, yS);
+  const maxY = Math.max(yN, yS);
+  const n = Math.pow(2, z) / 256;
+  const out = [];
+  for (let tx = Math.floor(minX * n); tx <= Math.floor(maxX * n); tx++) {
+    for (let ty = Math.floor(minY * n); ty <= Math.floor(maxY * n); ty++) {
+      out.push(`${z}_${tx}_${ty}`);
+    }
+  }
+  return out;
+}
+
+async function refreshArrows() {
+  if (!visible || !mapRef) return;
+  ensureLayers(mapRef);
+  const zMap = mapRef.getZoom();
+  if (zMap < ARROW_MIN_ZOOM) {
+    clearArrows();
+    setArrowVis(false);
+    return;
+  }
+  const idx = await ensureArrowIndex();
+  if (!visible || !mapRef) return;
+  const z = idx.z || 12;
+  const want = tilesForBounds(mapRef.getBounds(), z).filter((k) => idx.tiles?.[k]);
+  const features = [];
+  await Promise.all(want.map(async (key) => {
+    try {
+      let list = arrowCache.get(key);
+      if (!list) {
+        if (arrowInflight.has(key)) return;
+        arrowInflight.add(key);
+        const tile = await fetchJson(
+          geeApi(`action=getDrainArrows&t=${key}&v=${encodeURIComponent(idx.at || '')}`)
+        );
+        list = decodeArrowTile(tile);
+        arrowCache.set(key, list);
+        arrowInflight.delete(key);
+      }
+      for (const pts of list) {
+        if (pts.length < 2) continue;
+        features.push({
+          type: 'Feature',
+          properties: { kind: 'body', flag: false },
+          geometry: { type: 'LineString', coordinates: pts }
+        });
+        const a = pts[pts.length - 2];
+        const b = pts[pts.length - 1];
+        features.push({
+          type: 'Feature',
+          properties: { kind: 'head', flag: false },
+          geometry: { type: 'Polygon', coordinates: [headTriangle(a, b, zMap)] }
+        });
+      }
+    } catch (err) {
+      arrowInflight.delete(key);
+      console.warn(`[drainageGl] ô mũi tên ${key}:`, err.message);
+    }
+  }));
+  if (!visible || !mapRef?.getSource(ARROW_SRC)) return;
+  mapRef.getSource(ARROW_SRC).setData({ type: 'FeatureCollection', features });
+  setArrowVis(true);
+}
+
+function scheduleArrowRefresh() {
+  if (!visible) return;
+  if (arrowRefreshTimer) clearTimeout(arrowRefreshTimer);
+  arrowRefreshTimer = setTimeout(() => {
+    arrowRefreshTimer = null;
+    refreshArrows().catch(() => {});
+  }, 120);
 }
 
 function applyZoomFilter() {
@@ -150,6 +391,8 @@ export function setDrainageVisibleGl(on) {
   if (legend) legend.style.display = visible ? '' : 'none';
   if (!visible) {
     setVis(false);
+    setArrowVis(false);
+    clearArrows();
     setStatus('');
     return;
   }
@@ -159,7 +402,9 @@ export function setDrainageVisibleGl(on) {
     ensureLayers(mapRef);
     applyZoomFilter();
     setVis(true);
-    setStatus('Mạng lưới thoát nước (nét đứt xanh; mũi tên hướng chưa có bản MapLibre).');
+    setStatus('Mạng lưới thoát nước (nét đứt xanh; mũi tên hướng từ z14).');
+    scheduleArrowRefresh();
+    ensureArrowIndex().then(() => scheduleArrowRefresh());
   }).catch((err) => {
     console.warn('[drainageGl]', err);
     setStatus(`Chưa tải được: ${err.message}`, true);
@@ -167,7 +412,7 @@ export function setDrainageVisibleGl(on) {
 }
 
 export function drainageGlLayerIds() {
-  return [LINE];
+  return [LINE, ARROW_BODY, ARROW_BODY_F, ARROW_HEAD, ARROW_HEAD_F];
 }
 
 export function initDrainageGl(map) {
@@ -176,7 +421,13 @@ export function initDrainageGl(map) {
   if (wired) return;
   wired = true;
   ensureLayers(map);
-  map.on('zoomend', () => { if (visible && fc) applyZoomFilter(); });
+  map.on('zoomend', () => {
+    if (!visible) return;
+    if (fc) applyZoomFilter();
+    scheduleArrowRefresh();
+  });
+  moveHandler = () => { if (visible) scheduleArrowRefresh(); };
+  map.on('moveend', moveHandler);
 
   const chk = $('chk_drainage');
   if (chk && !chk.dataset.mlDrain) {
@@ -187,11 +438,7 @@ export function initDrainageGl(map) {
 
   window.__maplibreDrainage = {
     setVisible: setDrainageVisibleGl,
-    layerIds: drainageGlLayerIds
+    layerIds: drainageGlLayerIds,
+    refreshArrows: () => refreshArrows()
   };
 }
-
-/**
- * TODO pass 2: mũi tên thoát mặt (getDrainArrows) — Leaflet vẽ canvas theo ô z≥14;
- * MapLibre có thể dùng symbol-layer hướng từ segment hoặc custom layer.
- */

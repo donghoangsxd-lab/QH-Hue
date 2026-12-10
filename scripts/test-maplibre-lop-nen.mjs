@@ -56,6 +56,7 @@ const pub = path.join(root, 'public');
     ['satRasterGl.js', /env-sarflood-raster/, /getSatMeta/],
     ['popRasterGl.js', /base-pop-raster/, /getPopRasterTile/],
     ['drainageGl.js', /env-drainage-line/, /getDrainage/],
+    ['drainageGl.js', /env-drainage-arrow-body/, /getDrainArrows/],
     ['basinGl.js', /env-basin/, /getBasins/],
     ['floodSimGl.js', /env-flood-fill/, /getFloodBins|getDemTile/],
     ['treePriorityGl.js', /env-tree-priority/, /getTreePriority/],

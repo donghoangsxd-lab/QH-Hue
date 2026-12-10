@@ -1,9 +1,11 @@
 /**
- * Ảnh chứng minh Lớp nền / môi trường MapLibre ↔ Leaflet (cùng fitBounds).
- * Lưu docs/screenshots/lop-nen-layers/
+ * Ảnh chứng minh Lớp nền / môi trường MapLibre ↔ Leaflet.
+ * Tắt mọi lớp quy hoạch, nền vệ tinh, cùng tâm + cùng zoom, chỉ 1 lớp.
+ * Thửa/GBA: proxy PMTiles GCS thật. DEM: fallback AWS (không stub 1×1).
+ * Sat/pop/drainage/arrows: proxy API production.
  *
  *   node scripts/shot-lop-nen-layers.mjs
- *   SOAK_ONLY=1 node scripts/shot-lop-nen-layers.mjs   # chỉ soak 4 phút Thửa+GBA
+ *   SOAK_ONLY=1 node scripts/shot-lop-nen-layers.mjs
  */
 import http from 'node:http';
 import https from 'node:https';
@@ -33,95 +35,92 @@ const GCS = {
   cadastre: 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuadat-2016.pmtiles',
   gba: 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings.pmtiles'
 };
+const PROD_API = 'https://qh-hue.donghoangsxd.workers.dev/api/gee';
+const AWS_DEM = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
 
-const PNG1x1 = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
+/** Trung tâm nội đô (tránh sông) — thửa/GBA dày, mũi tên thoát nước có ô 12_3271_1857. */
+const CENTER = { lng: 107.5908, lat: 16.4672 };
+const VIEWPORT = { width: 1400, height: 900 };
 
-function proxyGcs(gcsUrl, req, res) {
-  const headers = {};
+function proxyHttps(targetUrl, req, res) {
+  const headers = { 'user-agent': 'qh-hue-shot/1' };
   if (req.headers.range) headers.Range = req.headers.range;
-  https.get(gcsUrl, { headers }, (up) => {
+  if (req.headers.accept) headers.Accept = req.headers.accept;
+  const upReq = https.get(targetUrl, { headers, timeout: 20000 }, (up) => {
     const out = {
-      'content-type': up.headers['content-type'] || 'application/octet-stream',
-      'accept-ranges': 'bytes',
       'access-control-allow-origin': '*',
-      'cache-control': 'public, max-age=3600'
+      'access-control-expose-headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag',
+      'cache-control': up.headers['cache-control'] || 'public, max-age=300'
     };
+    if (up.headers['content-type']) out['content-type'] = up.headers['content-type'];
+    if (up.headers['accept-ranges']) out['accept-ranges'] = up.headers['accept-ranges'];
     if (up.headers['content-range']) out['content-range'] = up.headers['content-range'];
     if (up.headers['content-length']) out['content-length'] = up.headers['content-length'];
+    if (up.headers.etag) out.etag = up.headers.etag;
     res.writeHead(up.statusCode || 200, out);
     up.pipe(res);
-  }).on('error', (err) => {
-    res.writeHead(502);
+  });
+  upReq.on('timeout', () => {
+    upReq.destroy();
+    if (!res.headersSent) res.writeHead(504, { 'content-type': 'text/plain' });
+    res.end('proxy timeout');
+  });
+  upReq.on('error', (err) => {
+    if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
     res.end(String(err.message));
   });
 }
 
 let port = 0;
+const gcsStats = { cadastre: { ok: 0, fail: 0 }, gba: { ok: 0, fail: 0 } };
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (url.pathname === '/proxy/cadastre.pmtiles') return proxyGcs(GCS.cadastre, req, res);
-  if (url.pathname === '/proxy/gba.pmtiles') return proxyGcs(GCS.gba, req, res);
+
+  if (url.pathname === '/proxy/cadastre.pmtiles') {
+    proxyHttps(GCS.cadastre, req, res);
+    return;
+  }
+  if (url.pathname === '/proxy/gba.pmtiles') {
+    proxyHttps(GCS.gba, req, res);
+    return;
+  }
 
   if (url.pathname.startsWith('/api/')) {
     const action = url.searchParams.get('action') || '';
-    if (action === 'getSatTile' || action === 'getHillshade') {
-      res.writeHead(200, { 'content-type': 'image/png', 'access-control-allow-origin': '*' });
-      res.end(PNG1x1);
+
+    // DEM: trả AWS terrarium — tránh stub PNG 1×1 làm color-relief đỏ/cam toàn màn.
+    if (action === 'getDemTile') {
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      res.end(JSON.stringify({ urlFormat: AWS_DEM, source: 'aws-terrarium-shot' }));
       return;
     }
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    const tileUrl = `http://127.0.0.1:${port}/api/gee?action=getSatTile&z={z}&x={x}&y={y}`;
+
     if (action === 'getCadastreInfo') {
-      res.end(JSON.stringify({ pmtiles: `http://127.0.0.1:${port}/proxy/cadastre.pmtiles`, year: 2016 }));
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      res.end(JSON.stringify({
+        pmtiles: `http://127.0.0.1:${port}/proxy/cadastre.pmtiles`,
+        year: 2016
+      }));
       return;
     }
     if (action === 'getGbaInfo') {
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
       res.end(JSON.stringify({
         pmtiles: `http://127.0.0.1:${port}/proxy/gba.pmtiles`,
-        agg: '/data/gba/agg.json'
+        agg: 'https://storage.googleapis.com/hue-infra-data-us/gba/agg.json'
       }));
       return;
     }
-    if (action === 'getOsmOpen') {
-      res.end(JSON.stringify({
-        geojson: {
-          type: 'FeatureCollection',
-          features: [
-            {
-              type: 'Feature',
-              properties: { group: 'rail', name: 'ĐS', kind: 'rail', lengthKm: 1, lat: 16.4637, lng: 107.585 },
-              geometry: { type: 'LineString', coordinates: [[107.58, 16.46], [107.59, 16.47]] }
-            },
-            {
-              type: 'Feature',
-              properties: { group: 'water', name: 'Sông', kind: 'river', lengthKm: 1, lat: 16.46, lng: 107.58 },
-              geometry: { type: 'LineString', coordinates: [[107.57, 16.455], [107.59, 16.465]] }
-            }
-          ]
-        }
-      }));
+
+    // Proxy production cho sat/pop/drainage/arrows (dữ liệu thật, không stub màu giả).
+    if (/^(getSatMeta|getSatTile|getPopRasterTile|getDrainage|getDrainArrows|getOsmOpen|getHillshade)$/.test(action)) {
+      const qs = url.searchParams.toString();
+      proxyHttps(`${PROD_API}?${qs}`, req, res);
       return;
     }
-    if (action === 'getDrainage') {
-      res.end(JSON.stringify({
-        type: 'Topology',
-        transform: { scale: [0.0001, 0.0001], translate: [107.57, 16.45] },
-        arcs: [[[0, 0], [80, 60], [160, 100]]],
-        objects: { data: { type: 'GeometryCollection', geometries: [{ type: 'LineString', arcs: [0], properties: { m: 8 } }] } }
-      }));
-      return;
-    }
-    if (action === 'getDemTile' || action === 'getPopRasterTile' || action === 'getSatMeta') {
-      res.end(JSON.stringify({ urlFormat: tileUrl, legend: { color: '#38bdf8', min: 0, max: 1, palette: ['#fff', '#0f0'] }, max: 10 }));
-      return;
-    }
-    if (action === 'getMainRoads') {
-      res.end(JSON.stringify({ lines: [[[16.4637, 107.585], [16.47, 107.59]]] }));
-      return;
-    }
+
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end('{}');
     return;
   }
@@ -164,10 +163,33 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 port = server.address().port;
 const base = `http://127.0.0.1:${port}`;
 
+// Probe GCS trước khi chụp
+async function probeGcs() {
+  const report = {};
+  for (const [key, u] of Object.entries(GCS)) {
+    try {
+      const ok = await new Promise((resolve) => {
+        https.get(u, { method: 'HEAD', headers: { Range: 'bytes=0-7' } }, (res) => {
+          report[key] = { status: res.statusCode, length: res.headers['content-length'] || null };
+          resolve(res.statusCode === 200 || res.statusCode === 206);
+          res.resume();
+        }).on('error', (err) => {
+          report[key] = { error: err.message };
+          resolve(false);
+        });
+      });
+      if (!ok) console.warn('GCS unreadable', key, report[key]);
+    } catch (e) {
+      report[key] = { error: String(e.message || e) };
+    }
+  }
+  fs.writeFileSync(path.join(outDir, 'gcs-probe.json'), JSON.stringify(report, null, 2));
+  return report;
+}
+
 async function loadPw() {
   const { createRequire } = await import('node:module');
   const { pathToFileURL } = await import('node:url');
-  const local = process.env.LOCALAPPDATA || '';
   const tries = [
     () => import('playwright-core'),
     () => import('playwright'),
@@ -194,6 +216,9 @@ function findChrome() {
   return undefined;
 }
 
+const gcsProbe = await probeGcs();
+console.log('gcs-probe', gcsProbe);
+
 const pw = await loadPw();
 const browser = await pw.chromium.launch({
   headless: true,
@@ -201,20 +226,86 @@ const browser = await pw.chromium.launch({
   args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
 });
 
-/** Thuận Hóa / trung tâm — cùng khung hai engine. */
-const BBOX = { w: 107.575, s: 16.455, e: 107.595, n: 16.475 };
-const PAD = 40;
+const ALL_LAYER_CHKS = [
+  'chk_violate', 'chk_cadastre', 'chk_gba', 'chk_osmRail', 'chk_osmWater', 'chk_roads',
+  'chk_pop', 'chk_newdev', 'chk_terrain', 'chk_hillshade', 'chk_drainage', 'chk_bound',
+  'chk_projects', 'chk_qh756', 'chk_qhct', 'chk_qhc25'
+];
+
+/** thửa/GBA z17; đất XD/địa hình z12–13; dân cư minZoom 14; thoát nước z15 (mũi tên ≥14). */
+const LAYERS = [
+  { id: 'chk_cadastre', key: 'cadastre', pane: 'base', zoom: 17, wait: 9000, needGcs: 'cadastre' },
+  { id: 'chk_gba', key: 'gba', pane: 'base', zoom: 17, wait: 9000, needGcs: 'gba' },
+  { id: 'chk_pop', key: 'pop', pane: 'base', zoom: 14, wait: 7000 },
+  { id: 'chk_newdev', key: 'newdev', pane: 'base', zoom: 13, wait: 7000 },
+  { id: 'chk_terrain', key: 'terrain', pane: 'env', zoom: 12, wait: 5000 },
+  { id: 'chk_drainage', key: 'drainage', pane: 'env', zoom: 15, wait: 8000 },
+  { id: 'chk_violate', key: 'violate', pane: 'base', zoom: 16, wait: 4000 },
+  { id: 'chk_osmRail', key: 'osm-rail', pane: 'base', zoom: 13, wait: 3500, prep: async (p) => setChk(p, 'chk_roads', true) }
+];
 
 async function closeIntro(page) {
   await page.evaluate(() => {
-    document.querySelectorAll('.ov-root, #overviewPanel, #whatsNewPanel, #maplibreProtoBar, .toast').forEach((el) => {
+    document.querySelectorAll(
+      '.ov-root, #overviewPanel, #whatsNewPanel, #maplibreProtoBar, .toast, #introOverlay, #helpOverlay'
+    ).forEach((el) => {
       el.hidden = true;
       el.style.display = 'none';
+      el.remove?.();
     });
     document.body.classList.remove('intro-open', 'overview-open');
-    document.getElementById('introOverlay')?.remove();
-    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+    try {
+      localStorage.setItem('qhhue_intro_off', '1');
+      localStorage.setItem('qh_whats_new_seen', '1');
+    } catch { /* */ }
   });
+}
+
+async function setSatellite(page) {
+  await page.evaluate(() => {
+    const sel = document.getElementById('basemapSelect');
+    if (sel) {
+      sel.value = 'google';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.__maplibreBasemap?.setBasemap?.('google');
+  });
+}
+
+/** Rời trục quy hoạch → tắt QHC/QHPK; sang kiến trúc để không bật pie HTXH. */
+async function leavePlanning(page, engine) {
+  await page.evaluate(async (eng) => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelector('#layerMagTrack .is-current')?.click?.();
+    await sleep(120);
+    document.querySelector('#layerMagMenu [data-mag-go="kientruc"]')?.click?.();
+    await sleep(500);
+    if (eng === 'maplibre') {
+      try { await window.__maplibreAxes?.syncAxisLayers?.('kientruc'); } catch { /* */ }
+      const info = window.__maplibreProto?.paintInfo;
+      try {
+        for (const slug of ['qhc_10000', 'qhpk_2000', 'qhct_500', 'ranh_do_an']) {
+          info?.setPlanVisible?.(slug, false);
+        }
+        info?.clearSchemeVisibility?.();
+      } catch { /* */ }
+      try {
+        const api = window.__maplibreInfra || window.__maplibreProto?.infraApi;
+        for (const id of ['infra-ht-circle', 'infra-ht-pending', 'infra-heatmap']) {
+          api?.setLayerVisible?.(id, false);
+        }
+      } catch { /* */ }
+    } else {
+      // Leaflet: tắt mọi checkbox đồ án / HT đang bật
+      document.querySelectorAll('#schemeList input[type=checkbox], #planStaticRows input[type=checkbox]').forEach((el) => {
+        if (el.checked) {
+          el.checked = false;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+  }, engine);
+  await page.waitForTimeout(400);
 }
 
 async function openBase(page) {
@@ -235,34 +326,40 @@ async function openEnv(page) {
   });
 }
 
-async function fitMl(page, zHint) {
-  await page.evaluate(({ w, s, e, n, pad, zHint: z }) => {
-    const map = window.__maplibreProto?.map;
-    if (!map) return;
-    map.fitBounds([[w, s], [e, n]], { padding: pad, duration: 0, essential: true, maxZoom: z || 18 });
-  }, { ...BBOX, pad: PAD, zHint });
-  await page.waitForTimeout(1000);
-  try {
-    await page.waitForFunction(() => {
+async function setView(page, engine, zoom) {
+  await page.evaluate(({ eng, lng, lat, zoom: z }) => {
+    if (eng === 'maplibre') {
       const map = window.__maplibreProto?.map;
-      return map && !map.isMoving?.();
-    }, null, { timeout: 10000 });
+      if (!map) return;
+      map.jumpTo({ center: [lng, lat], zoom: z });
+      return;
+    }
+    const Lmap = window.__leafletMap || window.__qhLeafletMap;
+    if (Lmap?.setView) {
+      Lmap.setView([lat, lng], z, { animate: false });
+      return;
+    }
+  }, { eng: engine, ...CENTER, zoom });
+  // Leaflet: import map nếu chưa expose
+  if (engine === 'leaflet') {
+    await page.evaluate(async ({ lng, lat, zoom: z }) => {
+      try {
+        const { map } = await import('./js/mapEngine.js');
+        map?.setView?.([lat, lng], z, { animate: false });
+        window.__leafletMap = map;
+      } catch { /* */ }
+    }, { ...CENTER, zoom });
+  }
+  await page.waitForTimeout(600);
+  try {
+    await page.waitForFunction((eng) => {
+      if (eng === 'maplibre') {
+        const map = window.__maplibreProto?.map;
+        return map && !map.isMoving?.() && !map.isZooming?.();
+      }
+      return true;
+    }, engine, { timeout: 8000 });
   } catch { /* */ }
-  await page.waitForTimeout(500);
-}
-
-async function fitLf(page, zHint) {
-  await page.evaluate(async ({ w, s, e, n, pad, zHint: z }) => {
-    const { map } = await import('./js/mapEngine.js');
-    const Lref = window.L;
-    if (!map || !Lref) throw new Error('leaflet missing');
-    map.fitBounds(Lref.latLngBounds([s, w], [n, e]), {
-      padding: [pad, pad],
-      animate: false,
-      maxZoom: z || 18
-    });
-  }, { ...BBOX, pad: PAD, zHint });
-  await page.waitForTimeout(1200);
 }
 
 async function setChk(page, id, on) {
@@ -274,14 +371,86 @@ async function setChk(page, id, on) {
       el.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }, { id, on });
-  await page.waitForTimeout(800);
+}
+
+async function allLayersOff(page) {
+  for (const id of ALL_LAYER_CHKS) await setChk(page, id, false);
+  await page.waitForTimeout(200);
+}
+
+/** Ẩn marker HT / nhãn để crop chỉ còn lớp đang test + nền vệ tinh. */
+async function hideClutter(page, engine) {
+  await page.evaluate((eng) => {
+    document.getElementById('btnWardNames')?.classList.remove('active');
+    document.querySelectorAll(
+      '.leaflet-marker-icon, .leaflet-tooltip, .leaflet-marker-pane, .maplibregl-marker, .ht-pie, .cluster-pie, #htPieCanvas'
+    ).forEach((el) => { el.style.display = 'none'; el.hidden = true; });
+    if (eng === 'maplibre') {
+      const map = window.__maplibreProto?.map;
+      const api = window.__maplibreInfra || window.__maplibreProto?.infraApi;
+      try { api?.setLayerVisible?.('infra-ht-circle', false); } catch { /* */ }
+      try { api?.setLayerVisible?.('infra-ht-pending', false); } catch { /* */ }
+      try { api?.setLayerVisible?.('infra-heatmap', false); } catch { /* */ }
+      try { api?.setLayerVisible?.('infra-apartment', false); } catch { /* */ }
+      try { window.__maplibreHtPie?.setVisible?.(false); } catch { /* */ }
+      const layers = map?.getStyle?.()?.layers || [];
+      for (const layer of layers) {
+        const id = layer.id || '';
+        const hide = layer.type === 'symbol'
+          || /^(infra-ht|infra-apartment|infra-heatmap|overlay-admin|overlay-urban|ht-pie|pie-)/.test(id)
+          || /label|marker|pie/i.test(id);
+        // Giữ nhãn basemap-sat / slot nếu có
+        if (!hide || /basemap|slot-|env-|base-cadastre|base-gba|base-pop|base-newdev|base-violate|base-osm|terrain-/.test(id)) {
+          continue;
+        }
+        try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
+      }
+    }
+  }, engine);
+}
+
+async function waitLayerReady(page, engine, layer) {
+  await page.waitForTimeout(layer.wait);
+  if (engine !== 'maplibre') return { feats: null };
+  // Không await map.idle (có thể treo khi tile production chậm).
+  const info = await page.evaluate((key) => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return { feats: -1 };
+    const ids = {
+      cadastre: ['base-cadastre-fill'],
+      gba: ['base-gba-fill'],
+      drainage: ['env-drainage-line', 'env-drainage-arrow-body', 'env-drainage-arrow-head'],
+      terrain: ['terrain-dem-fill'],
+      newdev: ['base-newdev-raster'],
+      pop: ['base-pop-raster'],
+      violate: ['base-violate-point'],
+      'osm-rail': ['base-osm-rail']
+    }[key] || [];
+    let feats = 0;
+    for (const id of ids) {
+      if (!map.getLayer?.(id)) continue;
+      try {
+        const f = map.queryRenderedFeatures({ layers: [id] }) || [];
+        feats += f.length;
+      } catch { /* */ }
+    }
+    const c = map.getCenter?.();
+    return {
+      feats,
+      zoom: map.getZoom?.(),
+      lng: c?.lng,
+      lat: c?.lat,
+      layerOn: ids.filter((id) => map.getLayer?.(id) && map.getLayoutProperty?.(id, 'visibility') !== 'none')
+    };
+  }, layer.key);
+  return info;
 }
 
 async function shot(page, name) {
   await page.locator('#map').screenshot({ path: path.join(outDir, name) });
 }
 
-async function crop(page, name, size = 320) {
+async function crop(page, name, size = 360) {
   const box = await page.locator('#map').boundingBox();
   if (!box) return;
   await page.screenshot({
@@ -295,18 +464,10 @@ async function crop(page, name, size = 320) {
   });
 }
 
-const LAYERS = [
-  { id: 'chk_violate', key: 'violate', pane: 'base', z: 16, wait: 4000 },
-  { id: 'chk_cadastre', key: 'cadastre', pane: 'base', z: 16, wait: 8000 },
-  { id: 'chk_gba', key: 'gba', pane: 'base', z: 15, wait: 8000 },
-  { id: 'chk_osmRail', key: 'osm-rail', pane: 'base', z: 13, wait: 2500, prep: async (p) => setChk(p, 'chk_roads', true) },
-  { id: 'chk_drainage', key: 'drainage', pane: 'env', z: 13, wait: 2500 },
-  { id: 'chk_terrain', key: 'terrain', pane: 'env', z: 12, wait: 3000 },
-  { id: 'chk_newdev', key: 'newdev', pane: 'base', z: 13, wait: 3000 }
-];
+const shotMeta = [];
 
 async function runEngine(engine) {
-  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  const page = await browser.newPage({ viewport: VIEWPORT });
   await page.goto(`${base}/?engine=${engine}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   if (engine === 'maplibre') {
     await page.waitForFunction(() => window.__maplibreProto?.map && window.__maplibreAxes, null, { timeout: 120000 });
@@ -314,48 +475,76 @@ async function runEngine(engine) {
     await page.waitForFunction(async () => {
       try {
         const { map } = await import('./js/mapEngine.js');
+        window.__leafletMap = map;
         return !!(map && document.querySelector('#map.leaflet-container'));
       } catch { return false; }
     }, null, { timeout: 120000 });
   }
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2000);
   await closeIntro(page);
+  await leavePlanning(page, engine);
+  await setSatellite(page);
   const tag = engine === 'maplibre' ? 'ml' : 'lf';
 
   for (const layer of LAYERS) {
+    if (layer.needGcs) {
+      const p = gcsProbe[layer.needGcs];
+      if (p?.error || (p?.status && p.status >= 400)) {
+        console.warn('skip', tag, layer.key, 'GCS unreadable', p);
+        shotMeta.push({ engine: tag, key: layer.key, skipped: 'gcs', probe: p });
+        continue;
+      }
+    }
     if (layer.pane === 'env') await openEnv(page);
     else await openBase(page);
+    await allLayersOff(page);
+    await setView(page, engine, layer.zoom);
     if (layer.prep) await layer.prep(page);
-    if (engine === 'maplibre') await fitMl(page, layer.z);
-    else await fitLf(page, layer.z);
-    // tắt lớp khác
-    for (const other of LAYERS) {
-      if (other.id !== layer.id) await setChk(page, other.id, false);
-    }
-    await setChk(page, 'chk_bound', false);
     await setChk(page, layer.id, true);
-    await page.waitForTimeout(layer.wait);
-    if (engine === 'maplibre') await fitMl(page, layer.z);
-    else await fitLf(page, layer.z);
+    const ready = await waitLayerReady(page, engine, layer);
+    // Ép lại cùng tâm/zoom sau khi layer load (tránh fitBounds lệch).
+    await setView(page, engine, layer.zoom);
+    await hideClutter(page, engine);
     await page.waitForTimeout(800);
+    if (engine === 'maplibre' && layer.key === 'drainage') {
+      try {
+        await page.evaluate(async () => {
+          await window.__maplibreDrainage?.refreshArrows?.();
+        });
+        await page.waitForTimeout(1500);
+      } catch { /* */ }
+    }
+    await hideClutter(page, engine);
     await shot(page, `${tag}-${layer.key}.png`);
     await crop(page, `${tag}-${layer.key}-crop.png`);
+    const view = await page.evaluate((eng) => {
+      if (eng === 'maplibre') {
+        const map = window.__maplibreProto?.map;
+        const c = map?.getCenter?.();
+        return { zoom: map?.getZoom?.(), lng: c?.lng, lat: c?.lat };
+      }
+      const map = window.__leafletMap;
+      const c = map?.getCenter?.();
+      return { zoom: map?.getZoom?.(), lng: c?.lng, lat: c?.lat };
+    }, engine);
+    shotMeta.push({ engine: tag, key: layer.key, view, ready });
+    console.log('shot', tag, layer.key, 'z', view?.zoom, 'feats', ready?.feats);
     await setChk(page, layer.id, false);
-    console.log('shot', tag, layer.key);
   }
   await page.close();
 }
 
 async function soak() {
-  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  const page = await browser.newPage({ viewport: VIEWPORT });
   await page.goto(`${base}/?engine=maplibre`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForFunction(() => window.__maplibreProto?.map, null, { timeout: 120000 });
   await closeIntro(page);
+  await leavePlanning(page, 'maplibre');
   await openBase(page);
-  await fitMl(page, 15);
+  await setView(page, 'maplibre', 16);
   await setChk(page, 'chk_cadastre', true);
   await setChk(page, 'chk_gba', true);
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(6000);
 
   const heap0 = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize : null));
   const t0 = Date.now();
@@ -384,6 +573,7 @@ async function soak() {
   fs.writeFileSync(path.join(outDir, 'soak-report.json'), JSON.stringify(report, null, 2));
   console.log('soak', report);
   await page.close();
+  return report;
 }
 
 const soakOnly = process.env.SOAK_ONLY === '1';
@@ -391,10 +581,16 @@ if (!soakOnly) {
   const only = (process.env.SHOT_ENGINE || '').toLowerCase();
   if (only !== 'leaflet') await runEngine('maplibre');
   if (only !== 'maplibre') await runEngine('leaflet');
+  fs.writeFileSync(path.join(outDir, 'shot-meta.json'), JSON.stringify(shotMeta, null, 2));
 }
-await soak();
+const soakReport = await soak();
 
 await browser.close();
 server.close();
 console.log('done', outDir);
+console.log('gcsStats', gcsStats);
 console.log(fs.readdirSync(outDir).join('\n'));
+if (soakReport?.heapDeltaPct != null && soakReport.heapDeltaPct > 20) {
+  console.error('SOAK HEAP > 20%', soakReport.heapDeltaPct);
+  process.exitCode = 1;
+}
