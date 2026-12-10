@@ -45,7 +45,8 @@ function paintButton() {
   if (!btn) return;
   btn.classList.toggle('active', armed);
   btn.setAttribute('aria-pressed', String(armed));
-  btn.innerHTML = ico(armed ? 'close' : 'zoom-window');
+  const icon = ico(armed ? 'close' : 'zoom-window');
+  btn.innerHTML = btn.classList.contains('tb-menu-item') ? `${icon}Phóng theo khung` : icon;
 }
 
 function syncChrome() {

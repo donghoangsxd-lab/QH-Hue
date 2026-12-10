@@ -1068,6 +1068,8 @@ function close() {
 }
 
 export function initOverview() {
+  if (window.__qhOverviewWired) return;
+  window.__qhOverviewWired = true;
   $('btnOverview')?.addEventListener('click', () => {
     if (document.documentElement.classList.contains('title-dismissed')) {
       document.dispatchEvent(new CustomEvent('qh-title-restore'));
