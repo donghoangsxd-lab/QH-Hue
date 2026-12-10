@@ -1,0 +1,373 @@
+{
+  "tag": "after",
+  "slug": "qhc-xa-huong-son-442d7813",
+  "bounds": [
+    107.66944885253906,
+    16.188958976078553,
+    107.67631530761719,
+    16.195553048391822
+  ],
+  "zoom": 17.6,
+  "crop": {
+    "x": 380,
+    "y": 120,
+    "width": 600,
+    "height": 560
+  },
+  "mergedOverride": "D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles",
+  "shotInfo": {
+    "zoom": 17.6,
+    "bounds": [
+      107.66944885253906,
+      16.188958976078553,
+      107.67631530761719,
+      16.195553048391822
+    ],
+    "center": [
+      107.67288208007812,
+      16.192256012235188
+    ],
+    "schemes": [
+      "qhc-xa-huong-son-442d7813"
+    ],
+    "cell": "17/104738/59560",
+    "n": 59
+  },
+  "gcsLog": [
+    {
+      "path": "/gcs/maplibre/qhpk_2000.988651d23494.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/data-manifest.json",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/cn_giao_thong.a0c2ed860f7c.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_cap_nuoc.846896b21839.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_cap_dien.5281a42b7fe2.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_san_nen_thoat_mua.78552c0c7e00.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_thoat_nuoc_thai.542127ef93b3.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_chat_thai_ran_nghia_trang.f7bfb6b3cc37.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_thong_tin_lien_lac.43f3051f78c8.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/cn_sdd.562e646eb6c2.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/roads.e5ccd1eefade.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/ctptno_edits.json",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Roboto%20Regular/0-255.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Roboto%20Regular/256-511.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Roboto%20Regular/7680-7935.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=0-16383"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=5557-13504"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=458-4148"
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Noto%20Sans%20Regular/0-255.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Noto%20Sans%20Regular/256-511.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/glyphs/Noto%20Sans%20Regular/7680-7935.pbf",
+      "override": false,
+      "range": null
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=45357-658049"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=23927-34969"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=658050-901127"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=901128-1411068"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=34970-45356"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=1484732-1634240"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=1469162-1484731"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=1411069-1469161"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=5557-13504"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=56967-70143"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=55571-56181"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=70144-82073"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=82074-85953"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=56182-56966"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=92345-94463"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=90015-92344"
+    },
+    {
+      "path": "/gcs/maplibre/ranh_do_an.3d9a431a2e61.pmtiles",
+      "override": false,
+      "range": "bytes=85954-90014"
+    },
+    {
+      "path": "/gcs/maplibre/qhc_10000.894f684c2302.pmtiles",
+      "override": true,
+      "range": "bytes=15590-18716"
+    }
+  ],
+  "gcsOverrideHits": 15,
+  "maplibre": {
+    "engine": "maplibre",
+    "open": {
+      "engine": "maplibre",
+      "level": "qhc10",
+      "rep": {
+        "axis": "quyhoach",
+        "level": "qhc10",
+        "layers": [
+          {
+            "id": "qhc_10000",
+            "n": 28734,
+            "ok": true
+          },
+          {
+            "id": "qhc10-catalog-ranh",
+            "n": 18,
+            "expected": 19,
+            "ok": true
+          },
+          {
+            "id": "qhc10-raster",
+            "ok": true,
+            "nyi": false,
+            "overlay": true,
+            "n": 0
+          }
+        ],
+        "gaps": [],
+        "qhc10Ranh": {
+          "n": 18,
+          "expected": 19,
+          "hasLayer": true,
+          "ok": true
+        }
+      },
+      "hasSrc": true,
+      "sources": [
+        "plan-qhpk_2000",
+        "plan-b-scheme-src",
+        "axis-qhc25-vision",
+        "plan-qhc_10000",
+        "plan-ranh_do_an",
+        "axis-qhc10-catalog-ranh"
+      ],
+      "layers": [
+        "plan-qhc_10000-solid",
+        "plan-qhc_10000-white",
+        "plan-qhc_10000-line",
+        "plan-qhc_10000-highlight"
+      ]
+    },
+    "sel": {
+      "ok": true,
+      "res": {
+        "ok": true,
+        "slug": "qhc-xa-huong-son-442d7813",
+        "on": true
+      }
+    },
+    "fit": {
+      "ok": true,
+      "zoom": 17.6,
+      "center": [
+        107.67288208007812,
+        16.192256012235188
+      ],
+      "bounds": [
+        107.67033385894882,
+        16.1907265458523,
+        107.67543030120925,
+        16.19378546676016
+      ]
+    },
+    "lots": {
+      "n": 40,
+      "uniq": 10,
+      "layers": [
+        "plan-qhc_10000-solid",
+        "plan-qhc_10000-white",
+        "plan-qhc_10000-pat-RDD",
+        "plan-qhc_10000-pat-C-RPH",
+        "plan-qhc_10000-pat-C-RSX",
+        "plan-qhc_10000-pat-RPH",
+        "plan-qhc_10000-pat-RSX",
+        "plan-qhc_10000-pat-C-HO",
+        "plan-qhc_10000-pat-HO",
+        "plan-qhc_10000-pat-AN",
+        "plan-qhc_10000-pat-DL",
+        "plan-qhc_10000-pat-NN",
+        "plan-qhc_10000-pat-SX-CN",
+        "plan-qhc_10000-pat-O-LX",
+        "plan-qhc_10000-pat-SX-VL",
+        "plan-qhc_10000-pat-DCS",
+        "plan-qhc_10000-pat-TS",
+        "plan-qhc_10000-pat-NTR",
+        "plan-qhc_10000-pat-C-HTNG",
+        "plan-qhc_10000-pat-CC-DV"
+      ]
+    },
+    "full": "D:\\QH-Hue-drop-slivers2-e5c8\\docs\\screenshots\\ml-drop-slivers\\hotspot-after-maplibre.png",
+    "crop": "D:\\QH-Hue-drop-slivers2-e5c8\\docs\\screenshots\\ml-drop-slivers\\hotspot-after-maplibre-crop.png"
+  },
+  "leaflet": {
+    "engine": "leaflet",
+    "open": {
+      "engine": "leaflet",
+      "level": "qhc10",
+      "checked": true
+    },
+    "sel": {
+      "ok": true,
+      "hit": "LABEL"
+    },
+    "fit": {
+      "ok": true,
+      "zoom": 17.371558861814965,
+      "center": [
+        107.67288208007814,
+        16.192256039781398
+      ],
+      "bounds": [
+        107.66690974992932,
+        16.188668976755782,
+        107.67885141094136,
+        16.19583644678059
+      ]
+    },
+    "lots": {
+      "n": -1
+    },
+    "full": "D:\\QH-Hue-drop-slivers2-e5c8\\docs\\screenshots\\ml-drop-slivers\\hotspot-after-leaflet.png",
+    "crop": "D:\\QH-Hue-drop-slivers2-e5c8\\docs\\screenshots\\ml-drop-slivers\\hotspot-after-leaflet-crop.png"
+  }
+}

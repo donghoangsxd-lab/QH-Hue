@@ -83,19 +83,29 @@ build_layer() {
     return 0
   fi
 
-  # Đưa về NDJSON Feature (tippecanoe đọc được)
+  # Đưa về NDJSON Feature + lọc pending vụn (cùng rule scripts/lib/pending-sliver-filter.mjs)
   node --input-type=module -e "
     import fs from 'fs';
+    import { filterPendingSlivers } from '${ROOT}/scripts/lib/pending-sliver-filter.mjs';
     const files = fs.readFileSync('${list}','utf8').trim().split(/\n/).filter(Boolean);
     const out = fs.openSync('${merged_geojsonl}','w');
+    let dropped = 0;
     for (const f of files) {
       const doc = JSON.parse(fs.readFileSync(f,'utf8'));
-      for (const feat of doc.features||[]) {
-        if (!feat.geometry) continue;
-        fs.writeSync(out, JSON.stringify(feat)+'\n');
-      }
+      const parcels = (doc.features||[]).filter((feat) => feat && feat.geometry).map((feat) => ({
+        layer: feat.properties?.layer_goc || feat.properties?.loai_dat || '',
+        name: feat.properties?.ten_lo || '',
+        area: feat.properties?.dien_tich_m2,
+        loai_dat_known: feat.properties?.loai_dat_known,
+        geometry: feat.geometry,
+        _feat: feat
+      }));
+      const { parcels: kept, stats } = filterPendingSlivers(parcels);
+      dropped += stats.dropped || 0;
+      for (const p of kept) fs.writeSync(out, JSON.stringify(p._feat)+'\n');
     }
     fs.closeSync(out);
+    console.log('  pending-sliver drop=' + dropped + ' → ${merged_geojsonl}');
   "
 
   mkdir -p "$TMP/tip-${name}"
