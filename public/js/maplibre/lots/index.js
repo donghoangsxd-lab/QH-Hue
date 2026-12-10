@@ -37,22 +37,21 @@ function ensureOutlineLayers(map) {
     });
   }
   // Parity Leaflet LOT_EDGE / LOT_HOVER: nét trắng mép ngoài, không tô, không quầng cyan.
+  // FILL/LINE ẩn hẳn — opacity 0 vẫn che OUTER trên WebGL nếu đứng trên.
   if (!map.getLayer(OUTLINE_FILL)) {
     map.addLayer({
       id: OUTLINE_FILL,
       type: 'fill',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
+      layout: { visibility: 'none' },
       paint: {
         'fill-color': '#ffffff',
         'fill-opacity': 0
       }
     });
   } else {
-    try {
-      map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#ffffff');
-      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
-    } catch { /* */ }
+    try { map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none'); } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_LINE_OUTER)) {
     map.addLayer({
@@ -72,6 +71,7 @@ function ensureOutlineLayers(map) {
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 5);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
+      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
     } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_LINE)) {
@@ -80,13 +80,15 @@ function ensureOutlineLayers(map) {
       type: 'line',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'sel'],
-      layout: { 'line-join': 'round', 'line-cap': 'butt' },
+      layout: { 'line-join': 'round', 'line-cap': 'butt', visibility: 'none' },
       paint: {
         'line-color': '#ffffff',
         'line-width': 5,
         'line-opacity': 0
       }
     });
+  } else {
+    try { map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none'); } catch { /* */ }
   }
   if (!map.getLayer(OUTLINE_HOVER)) {
     map.addLayer({
@@ -112,9 +114,8 @@ function ensureOutlineLayers(map) {
 }
 
 function raiseOutlineLayers(map) {
-  // Lớp plan-* lazy-add sau boot → đè outline; mỗi lần cập nhật đưa outline lên trên cùng.
-  // OUTER (trắng 5px, opacity 1) phải trên cùng — LINE opacity 0 nếu đứng trên sẽ che mất viền.
-  for (const id of [OUTLINE_FILL, OUTLINE_LINE, OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
+  // Không moveLayer FILL/LINE (ẩn / opacity 0). Trên cùng: HOVER rồi OUTER.
+  for (const id of [OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
     if (!map.getLayer(id)) continue;
     try { map.moveLayer(id); } catch { /* */ }
   }
@@ -280,8 +281,11 @@ export function initLotInteraction(map, opts = {}) {
     } catch { /* */ }
   };
 
+  let shotLock = false;
   const onMove = (e) => {
     if (destroyed) return;
+    // Shot Playwright: khóa outline để mousemove không xóa viền trắng trước khi chụp.
+    if (shotLock) return;
     const feats = queryAt(e.point);
     const top = pickTopFeature(feats, pickOpts);
     if (!top) {
@@ -304,6 +308,7 @@ export function initLotInteraction(map, opts = {}) {
   };
 
   const onLeave = () => {
+    if (shotLock) return;
     store.clearHover();
     lastHoverFeat = null;
     map.getCanvas().style.cursor = '';
@@ -318,6 +323,8 @@ export function initLotInteraction(map, opts = {}) {
   map.getCanvas().addEventListener('mouseleave', onLeave);
 
   const api = {
+    get _shotLock() { return shotLock; },
+    set _shotLock(v) { shotLock = !!v; },
     /** Gỡ listener + outline + thẻ. */
     destroy() {
       if (destroyed) return;

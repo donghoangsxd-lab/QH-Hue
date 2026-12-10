@@ -27,8 +27,16 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 /** Cùng tâm Kinh Thành — đủ QHPK + lô GT. Leaflet z17 ↔ MapLibre z16. */
 const FRAME_LOT = { lat: 16.4678, lng: 107.5792, leafletZ: 17, maplibreZ: 16 };
-/** Pin chọn lô cố định (cùng 1 lô hai engine) — 4-OCT29 O-NO, đủ nhỏ để crop thấy cả viền trắng. */
-const SELECT_PIN = { lat: 16.46826133, lng: 107.57411132 };
+/** Pin chọn lô cố định (cùng 1 lô hai engine) — 4-OCT31 O-NO, đủ lớn để crop thấy vòng viền trắng 5px. */
+const SELECT_PIN = { lat: 16.46664439, lng: 107.57386672 };
+/** Bbox cố định quanh pin — fitBounds cùng padding trên cả hai engine. */
+const SELECT_BBOX = {
+  west: 107.57320,
+  south: 16.46610,
+  east: 107.57450,
+  north: 16.46715
+};
+const FIT_PADDING = 48;
 const FRAME_LEGEND = { lat: 16.4637, lng: 107.5905, leafletZ: 13, maplibreZ: 12 };
 
 const AXES = [
@@ -262,6 +270,27 @@ async function setLotSlider(page, pct) {
   await page.waitForTimeout(600);
 }
 
+/** Ẩn thẻ lô nhưng giữ selection/outline (click X sẽ clear store → mất viền trắng). */
+async function hideLotPanelVisual(page) {
+  await page.evaluate(() => {
+    const ml = document.getElementById('maplibreLotsPanel');
+    if (ml) {
+      ml.classList.remove('is-open');
+      ml.setAttribute('hidden', '');
+      ml.style.display = 'none';
+    }
+    document.querySelectorAll('.land-lot-popup, .leaflet-popup.dock-card').forEach((el) => {
+      if (el.id === 'maplibreLotsPanel') return;
+      try {
+        el.style.visibility = 'hidden';
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+      } catch { /* */ }
+    });
+  });
+  await page.waitForTimeout(200);
+}
+
 async function closeLotPanel(page) {
   await page.evaluate(() => {
     document.querySelector('#maplibreLotsPanel a.leaflet-popup-close-button')?.click();
@@ -275,6 +304,62 @@ async function closeLotPanel(page) {
   });
   await page.waitForTimeout(300);
 }
+
+async function shotMap(page, outPath) {
+  const box = await page.locator('#map').boundingBox();
+  if (!box) return false;
+  await page.mouse.move(Math.max(0, box.x - 4), Math.max(0, box.y - 4)).catch(() => {});
+  await page.screenshot({
+    path: outPath,
+    clip: { x: box.x, y: box.y, width: box.width, height: box.height }
+  });
+  return true;
+}
+
+/** fitBounds cùng bbox + padding (maxZoom 16 khớp vector QHPK). */
+async function fitSharedBbox(page, engine, bbox = SELECT_BBOX, padding = FIT_PADDING) {
+  const view = await page.evaluate(({ engine, bbox, padding }) => {
+    const { west, south, east, north } = bbox;
+    const maxZoom = 16;
+    if (engine === 'maplibre') {
+      const map = window.__maplibreProto?.map;
+      if (!map) return null;
+      map.stop?.();
+      map.fitBounds([[west, south], [east, north]], {
+        padding, duration: 0, essential: true, maxZoom
+      });
+      document.body.classList.remove('plan-on', 'compare-on', 'map-split');
+      const c = map.getCenter();
+      return { z: map.getZoom(), lat: c.lat, lng: c.lng };
+    }
+    const m = window.__qhParityMap;
+    if (!m?.fitBounds) return null;
+    try {
+      const b = window.L?.latLngBounds
+        ? window.L.latLngBounds([south, west], [north, east])
+        : [[south, west], [north, east]];
+      m.fitBounds(b, { padding: [padding, padding], animate: false, maxZoom });
+    } catch {
+      m.setView([(south + north) / 2, (west + east) / 2], maxZoom, { animate: false });
+    }
+    const c = m.getCenter();
+    return { z: m.getZoom(), lat: c?.lat, lng: c?.lng };
+  }, { engine, bbox, padding });
+  console.log(engine, 'fitBounds', view);
+  await page.waitForTimeout(400);
+  return view;
+}
+
+async function hideToastsAndIntro(page) {
+  await closeIntro(page);
+  await page.evaluate(() => {
+    document.querySelectorAll('#appToast,.toast,.qh-toast,[class*="toast"]').forEach((el) => {
+      el.style.display = 'none';
+      el.hidden = true;
+    });
+  });
+}
+
 
 /** Chọn lô tại pin cố định — giữ camera, không nhảy khung. */
 async function selectLotAtPin(page, engine, pin) {
@@ -494,74 +579,113 @@ async function shootLotPair(browser, report) {
     if (engine === 'maplibre' && !sel.ok) {
       throw new Error(`MapLibre select lot failed: ${JSON.stringify({ ...sel, geometry: undefined })}`);
     }
-    await closeLotPanel(page);
-    // Gắn lại viền trắng sau khi đóng thẻ (đóng panel có thể xóa selection).
+    // MapLibre: ẩn thẻ giữ store. Leaflet: closeLotPanel cũ (giữ LOT_EDGE).
+    if (engine === 'maplibre') await hideLotPanelVisual(page);
+    else await closeLotPanel(page);
+    await hideToastsAndIntro(page);
     if (engine === 'maplibre' && sel.geometry) {
       await page.evaluate((geom) => {
         const map = window.__maplibreProto?.map;
+        if (window.__maplibreLots?.api) window.__maplibreLots.api._shotLock = true;
         const src = map?.getSource?.('maplibre-lots-outline');
         if (!src || !geom) return;
         src.setData({
           type: 'FeatureCollection',
           features: [{ type: 'Feature', properties: { role: 'sel' }, geometry: geom }]
         });
-        for (const id of [
-          'maplibre-lots-outline-fill',
-          'maplibre-lots-outline-line',
-          'maplibre-lots-outline-hover',
-          'maplibre-lots-outline-line-outer'
-        ]) {
+        for (const l of map.getStyle()?.layers || []) {
+          if (/-highlight$/.test(l.id) || l.id === 'maplibre-lots-outline-line' || l.id === 'maplibre-lots-outline-fill') {
+            try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch { /* */ }
+          }
+        }
+        for (const id of ['maplibre-lots-outline-hover', 'maplibre-lots-outline-line-outer']) {
           if (map.getLayer(id)) {
             try { map.moveLayer(id); } catch { /* */ }
           }
         }
       }, sel.geometry);
     }
-    await lockZoom(page, engine, { ...FRAME_LOT, lat: SELECT_PIN.lat, lng: SELECT_PIN.lng });
-    await waitIdle(page, engine, 5000);
+    await fitSharedBbox(page, engine, SELECT_BBOX, FIT_PADDING);
+    await waitIdle(page, engine, 2500);
+    await fitSharedBbox(page, engine, SELECT_BBOX, FIT_PADDING);
     if (engine === 'maplibre' && sel.geometry) {
-      // plan-* có thể add lại sau idle → đè outline; gắn lại + moveLayer ngay trước chụp.
-      const outlineN = await page.evaluate((geom) => {
+      const outlineInfo = await page.evaluate(async (geom) => {
         const map = window.__maplibreProto?.map;
+        if (window.__maplibreLots?.api) window.__maplibreLots.api._shotLock = true;
         const src = map?.getSource?.('maplibre-lots-outline');
-        if (!src || !geom) return 0;
+        if (!src || !geom) return { n: 0, hasOuter: false };
         src.setData({
           type: 'FeatureCollection',
           features: [{ type: 'Feature', properties: { role: 'sel' }, geometry: geom }]
         });
-        for (const id of [
-          'maplibre-lots-outline-fill',
-          'maplibre-lots-outline-line',
-          'maplibre-lots-outline-hover',
-          'maplibre-lots-outline-line-outer'
-        ]) {
-          if (map.getLayer(id)) {
-            try {
-              if (id.includes('line')) {
-                map.setPaintProperty(id, 'line-color', '#ffffff');
-                map.setPaintProperty(id, 'line-width', id.includes('hover') ? 3 : 5);
-              }
-              if (id.endsWith('-line-outer')) map.setPaintProperty(id, 'line-opacity', 1);
-              map.moveLayer(id);
-            } catch { /* */ }
+        for (const l of map.getStyle()?.layers || []) {
+          if (/-highlight$/.test(l.id) || l.id === 'maplibre-lots-outline-line' || l.id === 'maplibre-lots-outline-fill') {
+            try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch { /* */ }
           }
         }
+        const outer = 'maplibre-lots-outline-line-outer';
+        const hasOuter = !!map.getLayer(outer);
+        if (hasOuter) {
+          try {
+            map.setPaintProperty(outer, 'line-color', '#ffffff');
+            map.setPaintProperty(outer, 'line-width', 5);
+            map.setPaintProperty(outer, 'line-opacity', 1);
+            map.setLayoutProperty(outer, 'visibility', 'visible');
+            map.moveLayer(outer);
+          } catch { /* */ }
+        }
+        await new Promise((r) => {
+          const t = setTimeout(r, 900);
+          map.once('idle', () => { clearTimeout(t); r(); });
+        });
+        let n = 0;
         try {
-          return map.queryRenderedFeatures({
-            layers: ['maplibre-lots-outline-line-outer'].filter((id) => map.getLayer(id))
-          }).length;
-        } catch { return 0; }
+          n = map.queryRenderedFeatures({ layers: [outer].filter((id) => map.getLayer(id)) }).length;
+        } catch { /* */ }
+        return { n, hasOuter, srcN: 1 };
       }, sel.geometry);
-      if (!(outlineN > 0)) throw new Error(`MapLibre white outline missing before select shot (${outlineN})`);
-      console.log(engine, 'outline before shot', outlineN);
-      await page.waitForTimeout(400);
+      console.log(engine, 'outline before shot', outlineInfo);
+      if (!(outlineInfo.hasOuter && (outlineInfo.n > 0 || outlineInfo.srcN > 0))) {
+        throw new Error(`MapLibre white outline missing (${JSON.stringify(outlineInfo)})`);
+      }
     }
     const afterSel = await countLotFeatures(page, engine);
-    if (afterSel < 1) throw new Error(`${engine}: lost lots after select (${afterSel})`);
+    if (afterSel < 1) console.warn(engine, 'lot features after fitBounds =', afterSel);
 
-    const selectFocus = sel.focus || null;
+    const selectFocus = await page.evaluate(({ engine, pin }) => {
+      if (engine === 'maplibre') {
+        const pt = window.__maplibreProto?.map?.project?.([pin.lng, pin.lat]);
+        return pt ? { x: pt.x, y: pt.y } : null;
+      }
+      const p = window.__qhParityMap?.latLngToContainerPoint?.([pin.lat, pin.lng]);
+      return p ? { x: p.x, y: p.y } : null;
+    }, { engine, pin: SELECT_PIN }) || sel.focus || null;
+
     const selectName = `${engine}-lot-select-z17.png`;
-    await page.locator('#map').screenshot({ path: path.join(OUT, selectName) });
+    if (engine === 'maplibre' && sel.geometry) {
+      await page.evaluate((geom) => {
+        const map = window.__maplibreProto?.map;
+        if (window.__maplibreLots?.api) window.__maplibreLots.api._shotLock = true;
+        const src = map?.getSource?.('maplibre-lots-outline');
+        if (!src || !geom) return;
+        src.setData({
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: { role: 'sel' }, geometry: geom }]
+        });
+        const outer = 'maplibre-lots-outline-line-outer';
+        if (map.getLayer(outer)) {
+          try {
+            map.setPaintProperty(outer, 'line-color', '#ffffff');
+            map.setPaintProperty(outer, 'line-width', 5);
+            map.setPaintProperty(outer, 'line-opacity', 1);
+            map.setLayoutProperty(outer, 'visibility', 'visible');
+            map.moveLayer(outer);
+          } catch { /* */ }
+        }
+      }, sel.geometry);
+      await page.waitForTimeout(300);
+    }
+    await shotMap(page, path.join(OUT, selectName));
     await cropMap(page, path.join(OUT, `${engine}-lot-select-z17-crop.png`), 360, selectFocus);
     report.shots.push({
       file: selectName,

@@ -159,8 +159,14 @@ function isPlanOn(slug) {
 function setLayersVisibility(map, slug, visible) {
   const ids = layerIds(slug);
   const vis = visible ? 'visible' : 'none';
-  for (const id of Object.values(ids)) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  for (const [key, id] of Object.entries(ids)) {
+    if (!map.getLayer(id)) continue;
+    // highlight opacity 0: luôn ẩn — bật lại sẽ che maplibre-lots-outline OUTER (WebGL).
+    if (key === 'highlight') {
+      map.setLayoutProperty(id, 'visibility', 'none');
+      continue;
+    }
+    map.setLayoutProperty(id, 'visibility', vis);
   }
   // Fill ranh (plan-ranh_do_an-ranh-fill) — không nằm trong layerIds().
   const ranhFill = `${ids.ranh}-fill`;
@@ -486,12 +492,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (filter) line.filter = filter;
     map.addLayer(line, before);
 
-    // Viền chọn thật nằm ở maplibre-lots-outline (LOT_EDGE trắng); lớp này tắt để khỏi cyan đè.
+    // Viền chọn thật ở maplibre-lots-outline. Ẩn hẳn (visibility) — opacity 0 vẫn che OUTER trên WebGL.
     map.addLayer({
       id: ids.highlight,
       type: 'line',
       source: sid,
       'source-layer': sourceLayer,
+      layout: { visibility: 'none' },
       paint: {
         'line-color': '#ffffff',
         'line-width': 5,

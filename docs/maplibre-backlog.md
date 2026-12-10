@@ -35,4 +35,4 @@ Các mục dưới **không** sửa trong vòng STEP 5 (owner: ưu tiên khung t
 - **Viền màu theo loại đất** → `feature-state` `ink` + `st`.
 - **Cùng khung nhìn** → query `ll=lat,lng,z`.
 - **STEP 5:** manifest → merged PMTiles (fallback proto); filter `bi_thay_the`; `fill-sort-key`/`thu_tu_uu_tien`; basemap + terrain; chú giải + opacity; planMap sync + `remove()`; overlay GeoJSON; gesture / zoom-window / lọc đồ án.
-- **Đợt 2 hiển thị:** B2 tô GT `fill-opacity` 0; B9 `lotWhitePatternOpacity` = `LOT_FILL_FULL × slider`; B10 `line-width` mảnh hơn; viền chọn trắng `LOT_EDGE` (outline lên trên plan-*); `SHELL_V=20261210k`.
+- **Đợt 2 hiển thị:** B2 tô GT `fill-opacity` 0; B9 `lotWhitePatternOpacity` = `LOT_FILL_FULL × slider`; B10 `line-width` mảnh hơn; viền chọn trắng `LOT_EDGE` (outline lên trên plan-*); `SHELL_V=20261210y`.
