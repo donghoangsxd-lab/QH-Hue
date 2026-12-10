@@ -413,7 +413,10 @@ let columnListed = null;
 function renderPanel() {
   const box = $('gpList');
   if (!box) return;
-  const htOn = (columnListed || (getViewMode() === 'HT' ? 'HT' : 'QH')) === 'HT';
+  // Cột A khóa getViewMode=HT; ưu tiên qh:view-column / nút HT|QH đang active.
+  const activeCol = document.querySelector('#layerTools [data-view-mode].active')?.dataset?.viewMode;
+  const mode = columnListed || activeCol || (getViewMode() === 'HT' ? 'HT' : 'QH');
+  const htOn = mode === 'HT';
   urbanTotal = HT_URBANS.length;
   paintUrbanCount();
   if (htOn) {
@@ -650,6 +653,12 @@ export function renderGeneralPlan(el, { wardName } = {}) {
 }
 
 export function initGeneralPlanEvents(el, rerender) {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.gpEvents === '1') {
+    rerenderPage = rerender || rerenderPage;
+    renderPanel();
+    return;
+  }
+  if (typeof document !== 'undefined') document.documentElement.dataset.gpEvents = '1';
   rerenderPage = rerender;
   el?.addEventListener('click', (e) => {
     const open = e.target.closest('[data-gp-open]');
