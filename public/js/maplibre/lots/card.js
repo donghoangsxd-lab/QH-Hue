@@ -9,6 +9,7 @@ import {
   landUseBannerHtml,
   landUseWithSymbol,
   metricGridHtml,
+  metricCellsHtml,
   landCardTabsHtml,
   regulationsPaneHtml,
   shortLandUse,
@@ -18,10 +19,33 @@ import {
 import { TT16_STYLES, tt16SwatchCss, landPatternKey } from '../../tt16Symbols.js';
 import { formatPlanArea, escapeHtml } from '../../utils.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
+import { wardNameAt } from '../../mapEngine.js';
 import { resolveLotKey } from '../symbology.js';
 import { allSchemeCatalog } from '../planCatalog.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
+
+/** Tâm (hoặc điểm đầu) geometry → wardNameAt như Leaflet qhcVisionCardHtml. */
+function featLatLng(feat) {
+  const g = feat?.geometry;
+  if (!g?.coordinates) return null;
+  try {
+    if (typeof turf !== 'undefined' && turf.centroid) {
+      const c = turf.centroid(feat).geometry?.coordinates;
+      if (c?.length >= 2) return { lng: c[0], lat: c[1] };
+    }
+  } catch { /* */ }
+  const walk = (node) => {
+    if (!Array.isArray(node)) return null;
+    if (node.length >= 2 && typeof node[0] === 'number') return { lng: node[0], lat: node[1] };
+    for (const child of node) {
+      const hit = walk(child);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  return walk(g.coordinates);
+}
 
 function escape(s) {
   if (typeof escapeHtml === 'function') return escapeHtml(s);
@@ -91,8 +115,12 @@ function lotModelFromFeat(feat, plans = []) {
   if (isQhc25VisionFeat(feat) || level === 'qhc25') {
     const cats = window.__maplibreQhc25Cats || {};
     const info = classifyVisionParcel(feat, cats);
-    const ha = zoneAreaHa(props);
-    const areaM2 = ha > 0 ? ha * 10000 : 0;
+    let turfM2 = null;
+    if (typeof turf !== 'undefined' && feat?.geometry) {
+      try { turfM2 = turf.area(feat); } catch { turfM2 = null; }
+    }
+    const ha = zoneAreaHa(props, turfM2) || 0;
+    const areaM2 = ha > 0 ? ha * 10000 : (Number(turfM2) > 0 ? Number(turfM2) : 0);
     return {
       layer: info.label || 'Tổ chức không gian',
       name: info.name || info.label || '',
@@ -163,9 +191,12 @@ export function singleLotCardHtml(feat, plans = []) {
     : (model.phase === 'HT'
       ? '<span class="lp-phase lp-phase-ht">Hiện trạng</span>'
       : '');
-  const swatchEl = `<i class="lp-swatch" style="${swatch}"></i>`;
-  const banner = landUseBannerHtml(landUseWithSymbol(type, code), swatchEl);
-  const metrics = metricGridHtml(areaText, model.plan);
+  const swatchEl = model.pickLevel === 'qhc25'
+    ? `<i class="qhc-sw lp-swatch" style="background:${tone}"></i>`
+    : `<i class="lp-swatch" style="${swatch}"></i>`;
+  const banner = model.pickLevel === 'qhc25'
+    ? landUseBannerHtml(type, swatchEl)
+    : landUseBannerHtml(landUseWithSymbol(type, code), swatchEl);
   const tip = [code, model.layer, model.file].filter(Boolean).join(' · ');
   const eyeLabel = model.pickLevel === 'qhc25'
     ? 'Quy hoạch chung 1/25.000'
@@ -173,6 +204,28 @@ export function singleLotCardHtml(feat, plans = []) {
   const descHtml = model.visionDesc
     ? `<p class="qhc-pop-desc lp-meta">${escape(model.visionDesc)}</p>`
     : '';
+
+  // Parity Leaflet qhcVisionCardHtml: chỉ Diện tích | Phường, xã — không ô mật độ/tầng/hệ số «—».
+  let metrics;
+  let metaBlock = '';
+  if (model.pickLevel === 'qhc25') {
+    const ll = featLatLng(feat);
+    let ward = '';
+    try {
+      if (ll) ward = wardNameAt(ll.lat, ll.lng) || '';
+    } catch { ward = ''; }
+    metrics = metricCellsHtml([
+      { tone: 'area', icon: 'ruler', label: 'Diện tích', value: areaText || '—' },
+      { tone: 'floors', icon: 'map', label: 'Phường, xã', value: ward || '—' }
+    ]);
+  } else {
+    metrics = metricGridHtml(areaText, model.plan);
+    metaBlock = `<div class="lp-meta lp-info">
+        <div class="pp-row"><span class="pp-k">Đồ án</span><span class="pp-v">${escape(model.file)}</span></div>
+        <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.layer || '—')}</span></div>
+      </div>`;
+  }
+
   return {
     html: `<div class="pp land-popup land-popup-card maplibre-lot-card">
     <div class="pp-title lp-head" title="${escape(tip)}">
@@ -188,10 +241,7 @@ export function singleLotCardHtml(feat, plans = []) {
       ${metrics}
       ${banner}
       ${descHtml}
-      <div class="lp-meta lp-info">
-        <div class="pp-row"><span class="pp-k">Đồ án</span><span class="pp-v">${escape(model.file)}</span></div>
-        <div class="pp-row"><span class="pp-k">Lớp</span><span class="pp-v">${escape(model.layer || '—')}</span></div>
-      </div>
+      ${metaBlock}
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" role="tabpanel" hidden>
       ${regulationsPaneHtml(null)}

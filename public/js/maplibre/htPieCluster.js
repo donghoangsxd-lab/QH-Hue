@@ -394,7 +394,8 @@ let wardsPromise = null;
  * MapLibre thường bỏ loadBoundaryLayer → wardLabelsList rỗng → pie không bật.
  * Nạp cùng file tĩnh Leaflet dùng; ghi vào state để wardNameAt hoạt động.
  */
-function ensureWardsLoaded() {
+/** Nạp ward-boundary.json vào state.wardLabelsList (wardNameAt / pie / thẻ QHC25). */
+export function ensureWardsLoaded() {
   if ((state.wardLabelsList || []).some((w) => w.geometry)) return Promise.resolve(true);
   if (wardsPromise) return wardsPromise;
   wardsPromise = (async () => {

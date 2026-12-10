@@ -15,6 +15,10 @@ import { pickTopFeature } from './pick.js';
 import { createSelectionStore } from './selection.js';
 import { singleLotCardHtml, multiLotCardHtml, bindCardUi } from './card.js';
 import { attachLotTools, searchRenderedLots } from './tools.js';
+import { enrichLotFeature } from './fullLot.js';
+import { areaM2FromProps } from './area.js';
+import { featureStableId } from './pick.js';
+import { ensureWardsLoaded } from '../htPieCluster.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -22,6 +26,33 @@ import {
   injectPanelCss,
   repairLotPanelShell
 } from './panel.js';
+
+function geomCoordCount(geom) {
+  if (!geom?.coordinates) return 0;
+  let n = 0;
+  const walk = (node) => {
+    if (!Array.isArray(node)) return;
+    if (node.length >= 2 && typeof node[0] === 'number') {
+      n += 1;
+      return;
+    }
+    for (const child of node) walk(child);
+  };
+  walk(geom.coordinates);
+  return n;
+}
+
+function lotRefreshSig(lots) {
+  return (lots || []).map((row) => {
+    const f = row.feat || row;
+    const props = f?.properties || row.props || {};
+    return [
+      featureStableId(f) || row.key || '',
+      areaM2FromProps(props) || 0,
+      geomCoordCount(f?.geometry)
+    ].join(':');
+  }).join('|');
+}
 
 const OUTLINE_SOURCE = 'maplibre-lots-outline';
 const OUTLINE_FILL = 'maplibre-lots-outline-fill';
@@ -114,8 +145,7 @@ function ensureOutlineLayers(map) {
 }
 
 function raiseOutlineLayers(map) {
-  // Không moveLayer FILL/LINE (ẩn / opacity 0). Trên cùng: HOVER rồi OUTER.
-  for (const id of [OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
+  for (const id of [OUTLINE_FILL, OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
     if (!map.getLayer(id)) continue;
     try { map.moveLayer(id); } catch { /* */ }
   }
@@ -124,8 +154,10 @@ function raiseOutlineLayers(map) {
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
+  let selMulti = false;
   for (const f of selectedFeats) {
     if (!f?.geometry) continue;
+    if (f.geometry.type === 'MultiPolygon') selMulti = true;
     features.push({
       type: 'Feature',
       properties: { role: 'sel' },
@@ -140,6 +172,19 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
     });
   }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
+  // MultiPolygon = còn mép cắt tile: tô fill đủ lô, ẩn line (tránh «tam giác» mép tile).
+  try {
+    if (selMulti) {
+      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'visible');
+      map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#f8fafc');
+      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0.28);
+      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'none');
+    } else {
+      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
+      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
+      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
+    }
+  } catch { /* */ }
   raiseOutlineLayers(map);
 }
 
@@ -188,12 +233,14 @@ export function initLotInteraction(map, opts = {}) {
   let toolsCleanup = () => {};
   let destroyed = false;
   let lastHoverFeat = null;
+  let lastRefreshSig = '';
   const store = createSelectionStore({ map, sourceLayer, plans });
 
   const onPanelClose = () => {
     toolsCleanup();
     toolsCleanup = () => {};
     store.clearAll();
+    lastRefreshSig = '';
     hideLotPanel(host);
     setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
   };
@@ -217,11 +264,55 @@ export function initLotInteraction(map, opts = {}) {
     }
   }
 
+  function enrich(feat) {
+    if (!feat) return null;
+    // GeoJSON vision QHC25 / nguồn không-tile: không ghép mảnh PMTiles (tránh nhầm id).
+    const src = String(feat.source || '');
+    if (src === 'axis-qhc25-vision' || src.startsWith('axis-qhc25') || !src.startsWith('plan-')) {
+      return feat;
+    }
+    return enrichLotFeature(map, feat, { sourceLayer }) || feat;
+  }
+
+  /** Khi tile mới load: ghép lại geometry lô đang chọn (tránh viền chỉ một mảnh). */
+  function refreshSelectionGeom({ render = true } = {}) {
+    if (!store.count) return;
+    const rows = store.selectedLots();
+    const next = rows.map((row) => enrich(row.feat)).filter(Boolean);
+    if (!next.length) return;
+    const sig = lotRefreshSig(next.map((feat) => ({ feat })));
+    if (sig === lastRefreshSig) return;
+    lastRefreshSig = sig;
+    store.replaceFeats(next);
+    if (render) renderPopup(next.length >= 2 ? 'multi' : 'single');
+  }
+
   function renderPopup(mode) {
     toolsCleanup();
     toolsCleanup = () => {};
     // Prototype bindLotClick có thể đã phá shell cùng #maplibreLotPopup.
     repairLotPanelShell(host, { onClose: onPanelClose });
+    const lots = store.selectedLots();
+    if (!lots.length || mode === 'empty') {
+      hideLotPanel(host);
+      setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
+      return;
+    }
+
+    // QHC 1/25.000 cần wardNameAt — nạp ranh phường nếu boot MapLibre bỏ loadBoundaryLayer.
+    if (store.pickLevel === 'qhc25') {
+      ensureWardsLoaded().then((ok) => {
+        if (!ok || destroyed) return;
+        if (store.pickLevel !== 'qhc25' || !store.selectedLots().length) return;
+        paintPopup(mode === 'multi' || store.selectedLots().length >= 2 ? 'multi' : 'single');
+      });
+    }
+    paintPopup(mode);
+  }
+
+  function paintPopup(mode) {
+    toolsCleanup();
+    toolsCleanup = () => {};
     const lots = store.selectedLots();
     if (!lots.length || mode === 'empty') {
       hideLotPanel(host);
@@ -264,7 +355,7 @@ export function initLotInteraction(map, opts = {}) {
     if (e?.originalEvent?.defaultPrevented) return;
     try { ensureOutlineLayers(map); } catch { /* */ }
     const feats = queryAt(e.point);
-    const top = pickTopFeature(feats, pickOpts);
+    const top = enrich(pickTopFeature(feats, pickOpts));
     // Không có lô → để handler ranh đồ án (schemeBridge) nhận click.
     if (!top) return;
     const mode = store.applyClick(top, e);
@@ -274,6 +365,7 @@ export function initLotInteraction(map, opts = {}) {
       e.originalEvent?.stopPropagation?.();
       e.preventDefault?.();
     } catch { /* */ }
+    lastRefreshSig = lotRefreshSig(store.selectedLots());
     renderPopup(mode);
     // Prototype bindLotClick cùng map có thể vừa mở #maplibreLotPopup — ẩn ngay.
     try {
@@ -287,11 +379,13 @@ export function initLotInteraction(map, opts = {}) {
   };
 
   let shotLock = false;
+  let idleRefreshTimer = 0;
   const onMove = (e) => {
     if (destroyed) return;
     // Shot Playwright: khóa outline để mousemove không xóa viền trắng trước khi chụp.
     if (shotLock) return;
     const feats = queryAt(e.point);
+    // Hover: không union mỗi frame (đắt); chỉ feature-state + mảnh dưới con trỏ.
     const top = pickTopFeature(feats, pickOpts);
     if (!top) {
       store.clearHover();
@@ -323,8 +417,18 @@ export function initLotInteraction(map, opts = {}) {
     });
   };
 
+  const onIdleRefresh = () => {
+    if (destroyed || shotLock || !store.count) return;
+    if (idleRefreshTimer) clearTimeout(idleRefreshTimer);
+    idleRefreshTimer = setTimeout(() => {
+      idleRefreshTimer = 0;
+      refreshSelectionGeom({ render: true });
+    }, 120);
+  };
+
   map.on('click', onClick);
   map.on('mousemove', onMove);
+  map.on('idle', onIdleRefresh);
   map.getCanvas().addEventListener('mouseleave', onLeave);
 
   const api = {
@@ -334,8 +438,10 @@ export function initLotInteraction(map, opts = {}) {
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      if (idleRefreshTimer) clearTimeout(idleRefreshTimer);
       map.off('click', onClick);
       map.off('mousemove', onMove);
+      map.off('idle', onIdleRefresh);
       map.getCanvas().removeEventListener('mouseleave', onLeave);
       toolsCleanup();
       store.clearAll();
@@ -347,6 +453,7 @@ export function initLotInteraction(map, opts = {}) {
     },
     clear() {
       store.clearAll();
+      lastRefreshSig = '';
       toolsCleanup();
       hideLotPanel(host);
       setOutlineData(map, {});
@@ -365,10 +472,12 @@ export function initLotInteraction(map, opts = {}) {
     /** Chọn programatically (smoke / deep-link). */
     selectFeature(feat, { multi = false } = {}) {
       const event = multi ? { originalEvent: { shiftKey: true } } : {};
-      const mode = store.applyClick(feat, event);
+      const mode = store.applyClick(enrich(feat), event);
+      lastRefreshSig = lotRefreshSig(store.selectedLots());
       renderPopup(mode);
       return mode;
     },
+    refreshSelectionGeom,
     host,
     store
   };
@@ -386,6 +495,7 @@ export function initLotInteraction(map, opts = {}) {
 }
 
 export { pickTopFeature, isSupersededHidden, featurePickScore, lotPickLevel } from './pick.js';
-export { areaM2FromProps, planMetricsFromProps } from './area.js';
+export { areaM2FromProps, planMetricsFromProps, geometryAreaM2 } from './area.js';
+export { enrichLotFeature, fullLotGeometry, resolveLotArea } from './fullLot.js';
 export { singleLotCardHtml, multiLotCardHtml } from './card.js';
 export { searchRenderedLots } from './tools.js';
