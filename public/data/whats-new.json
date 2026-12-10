@@ -51,9 +51,9 @@
     },
     {
       "id": "qhc10-pmtiles",
-      "title": "MapLibre: Lớp nền, môi trường và lô QH",
-      "text": "MapLibre: tab Lớp nền/môi trường bật thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM, địa hình, thoát nước (kèm mũi tên hướng z≥14), lưu vực, ngập, NDVI/LST/rừng, rủi ro; ranh/Aa/đường; tuỳ chọn Esri vệ tinh khi Google nhiều mây; QH 756 click thẻ lô + nhãn mã, Độ trong suốt đúng 100%, không khung mép tile; «Bản đồ phân lô» trong đồ án QHCT (không còn ô Lớp nền); Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T23:10:00+07:00",
+      "title": "MapLibre: Lớp nền, môi trường và panel dưới",
+      "text": "MapLibre: panel dưới (cơ cấu đất, biểu đồ/độ phủ, danh mục, Dashboard) khởi tạo đủ như Leaflet; tab Lớp nền/môi trường bật thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM, địa hình, thoát nước (mũi tên hướng z≥14), lưu vực, ngập, NDVI/LST/rừng, rủi ro; ranh/Aa/đường; tuỳ chọn Esri vệ tinh; QH 756 click thẻ lô + nhãn mã, Độ trong suốt đúng 100%; «Bản đồ phân lô» trong đồ án QHCT; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T23:50:00+07:00",
       "priority": 8
     },
     {
