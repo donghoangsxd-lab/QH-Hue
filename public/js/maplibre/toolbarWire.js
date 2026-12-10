@@ -3,7 +3,7 @@
  * Phạm vi: cột nút phải + palette phác thảo; không đụng trục A–F.
  */
 
-import { showToast } from '../utils.js';
+import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT } from '../utils.js';
 import { isSplitGlOn, setSplitGl } from './planMapGl.js';
 
 /** Khớp CITY_BOUNDS Leaflet / axesUi — tránh import axesUi (boot nặng). */
@@ -58,12 +58,26 @@ function setSketchPalette(open) {
   if (open) {
     pal.style.display = '';
     pal.removeAttribute('hidden');
+    announceFloat('sketch');
   } else {
     pal.setAttribute('hidden', '');
   }
   $('btnSketch')?.setAttribute('aria-pressed', open ? 'true' : 'false');
   $('btnSketch')?.classList.toggle('active', !!open);
   return true;
+}
+
+/** Đóng palette khi mở bảng nổi / công cụ khác (khớp Leaflet tuckSketchBar). */
+function wireSketchFloatExclusive() {
+  if (document.documentElement.dataset.mlSketchFloat === '1') return;
+  document.documentElement.dataset.mlSketchFloat = '1';
+  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
+    if (e.detail === 'sketch') return;
+    const pal = $('sketchPalette');
+    if (!pal || pal.hidden) return;
+    setSketchPalette(false);
+    tools()?.deactivate?.();
+  });
 }
 
 function syncColorUi(color) {
@@ -334,8 +348,9 @@ function wireCompareChooser() {
 
 function wireMeasureButtons(api) {
   const activate = (name) => {
-    api?.activate?.(name);
+    announceTool('measure');
     setSketchPalette(false);
+    api?.activate?.(name);
   };
   $('btnMeasureDist')?.addEventListener('click', () => activate('measure-distance'));
   $('btnMeasureArea')?.addEventListener('click', () => activate('measure-area'));
@@ -399,7 +414,13 @@ function wirePrint(apiCtx) {
     const root = $('printPreview');
     if (!root) return;
     root.hidden = !open;
-    if (open) root.style.display = '';
+    if (open) {
+      root.style.display = '';
+      // Palette phác thảo và hộp in cùng góc phải — đóng palette (Leaflet tuck) + báo float.
+      setSketchPalette(false);
+      tools()?.deactivate?.();
+      announceFloat('print');
+    }
     btn.classList.toggle('active', open);
     btn.setAttribute('aria-pressed', open ? 'true' : 'false');
     document.body.classList.toggle('print-preview-on', open);
@@ -413,6 +434,12 @@ function wirePrint(apiCtx) {
   });
   $('btnPrintClose')?.addEventListener('click', () => setPreview(false));
   $('printCancel')?.addEventListener('click', () => setPreview(false));
+  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
+    if (e.detail === 'print') return;
+    const root = $('printPreview');
+    if (!root || root.hidden) return;
+    setPreview(false);
+  });
   $('printGo')?.addEventListener('click', async () => {
     try {
       showToast('Đang xuất bản đồ…', 'info');
@@ -537,6 +564,8 @@ export async function wireMapLibreToolbar(ctx = {}) {
   } catch (err) {
     console.warn('[toolbarWire] mobile', err);
   }
+
+  wireSketchFloatExclusive();
 
   if (api) {
     wireMeasureButtons(api);

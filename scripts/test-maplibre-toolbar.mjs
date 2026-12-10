@@ -22,10 +22,16 @@ const pub = path.join(root, 'public');
   assert.match(constants, /DEFAULT_SKETCH_COLOR = '#f43f5e'/, 'mặc định khớp palette đỏ');
   const wire = fs.readFileSync(path.join(pub, 'js/maplibre/toolbarWire.js'), 'utf8');
   assert.match(wire, /wireMapLibreToolbar/, 'có toolbarWire');
+  assert.match(wire, /announceFloat\('print'\)/, 'mở in báo float để đóng palette');
+  assert.match(wire, /FLOAT_OPEN_EVENT/, 'đóng palette khi float khác mở');
   const boot = fs.readFileSync(path.join(pub, 'js/maplibre/wireBoot.js'), 'utf8');
   assert.match(boot, /toolbarWire/, 'wireBoot gắn toolbarWire');
+  const toolsSrc = fs.readFileSync(path.join(pub, 'js/maplibre/tools/index.js'), 'utf8');
+  assert.match(toolsSrc, /raiseToolLayers\(\)/, 'syncFeatures nâng lớp nét');
+  const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
+  assert.match(css, /\.print-preview\s*\{[^}]*z-index:\s*1450/s, 'print-preview trên sketch-palette/toolbar');
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
-  assert.match(gba, /SHELL_V = '20261210v'/);
+  assert.match(gba, /SHELL_V = '20261210v2'/);
   const viewLink = fs.readFileSync(path.join(pub, 'js/viewLink.js'), 'utf8');
   assert.match(viewLink, /cameraSource|__qhParityMap/, 'chia sẻ link đọc camera MapLibre');
   console.log('unit maplibre-toolbar ok');
@@ -140,18 +146,20 @@ try {
 }
 
 const chrome = findChrome();
-if (!chrome && process.platform === 'win32') {
-  console.warn('skip playwright: không tìm thấy Chrome');
+const { chromium } = pw;
+let browser;
+try {
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: chrome || undefined,
+    args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
+  });
+} catch (err) {
+  // CI outlines: playwright cài package nhưng chưa tải chromium — unit đã xanh.
+  console.warn('skip playwright launch:', err?.message || err);
   server.close();
   process.exit(0);
 }
-
-const { chromium } = pw;
-const browser = await chromium.launch({
-  headless: true,
-  executablePath: chrome || undefined,
-  args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
-});
 
 const results = [];
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -319,6 +327,29 @@ const style = await page.evaluate(() => window.__maplibreTools.getPaintStyle());
 assert.equal(style.weight, 8, 'weight');
 assert.equal(style.dash, true, 'dash');
 results.push({ id: 'sketch-weight-dash', status: 'ok', detail: '' });
+
+// Mở in phải đóng palette (không che A3/A0/Khung)
+await page.evaluate(() => {
+  const pal = document.getElementById('sketchPalette');
+  if (pal) {
+    pal.hidden = false;
+    pal.removeAttribute('hidden');
+    pal.style.display = '';
+  }
+  document.getElementById('btnSketch')?.setAttribute('aria-pressed', 'true');
+});
+await tap('btnPrintA3');
+const printExclusive = await page.evaluate(() => {
+  const pal = document.getElementById('sketchPalette');
+  const preview = document.getElementById('printPreview');
+  return {
+    paletteHidden: !pal || pal.hidden || getComputedStyle(pal).display === 'none',
+    printOpen: !!(preview && !preview.hidden)
+  };
+});
+assert.equal(printExclusive.printOpen, true, 'print preview mở');
+assert.equal(printExclusive.paletteHidden, true, 'palette đóng khi mở in');
+results.push({ id: 'print-closes-sketch', status: 'ok', detail: '' });
 
 await browser.close().catch(() => {});
 server.close();

@@ -333,6 +333,8 @@ export function initTools(map, opts = {}) {
       features: state.items.flatMap(itemToFeatures)
     };
     writeSource(map, SRC.features, fc);
+    // Lớp quy hoạch/infra có thể thêm sau slot-tools — đưa nét phác thảo lên trên.
+    raiseToolLayers();
   }
 
   /** Đưa lớp đo/vẽ lên trên cùng (trên fill planning + extrude 3D). */
@@ -534,9 +536,12 @@ export function initTools(map, opts = {}) {
       state.items.push(item);
       pushHistory();
       syncFeatures();
-      if (item.label && item.pts.length) {
+      // Nhãn «Chiều dài/Diện tích» chỉ cho đo; phác thảo giữ màu/nét trên map.
+      if (item.kind === 'measure' && item.label && item.pts.length) {
         const anchor = item.pts[item.pts.length - 1];
         setLabel(item.label, anchor, false);
+      } else if (item.kind !== 'measure') {
+        setLabel('', null, false);
       }
       notify();
       return item;
