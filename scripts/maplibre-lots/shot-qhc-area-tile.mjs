@@ -379,32 +379,56 @@ async function shotEngine(engine) {
     });
   }
 
+  if (engine === 'leaflet') {
+    // Bấm giữa khung sau fitBounds để mở thẻ lô Leaflet (so panel).
+    try {
+      const canvas = page.locator('#map .leaflet-container, #map').first();
+      const box = await canvas.boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.48);
+        await page.waitForTimeout(1200);
+      }
+    } catch { /* */ }
+  }
+
   await page.waitForTimeout(800);
   const fullPath = path.join(OUT, `${engine}-full.png`);
   await page.screenshot({ path: fullPath, fullPage: false });
 
-  if (engine === 'maplibre') {
-    const panel = page.locator('#maplibreLotsPanel .land-popup, .maplibre-lot-card, .land-lot-popup, #maplibreLotsPanel').first();
-    if (await panel.count()) {
-      await panel.screenshot({ path: path.join(OUT, 'maplibre-panel-area.png') }).catch(async () => {
-        const box = await panel.boundingBox().catch(() => null);
-        if (box) {
-          const full = await page.screenshot({ type: 'png' });
-          const cropped = cropPng(full, {
-            left: Math.max(0, Math.floor(box.x) - 4),
-            top: Math.max(0, Math.floor(box.y) - 4),
-            width: Math.ceil(box.width) + 8,
-            height: Math.ceil(box.height) + 8
-          });
-          fs.writeFileSync(path.join(OUT, 'maplibre-panel-area.png'), cropped);
-        }
-      });
+  const panelSel = [
+    '#planInfoSlot .land-popup',
+    '#planInfoSlot .land-lot-popup',
+    '#maplibreLotsPanel .land-popup',
+    '.maplibre-lot-card',
+    '.land-lot-popup',
+    '#planInfoSlot'
+  ].join(', ');
+  const panel = page.locator(panelSel).first();
+  if (await panel.count()) {
+    const panelPath = path.join(OUT, `${engine}-panel-area.png`);
+    try {
+      await panel.screenshot({ path: panelPath });
+    } catch {
+      const box = await panel.boundingBox().catch(() => null);
+      if (box) {
+        const full = await page.screenshot({ type: 'png' });
+        fs.writeFileSync(panelPath, cropPng(full, {
+          left: Math.max(0, Math.floor(box.x) - 4),
+          top: Math.max(0, Math.floor(box.y) - 4),
+          width: Math.ceil(box.width) + 8,
+          height: Math.ceil(box.height) + 8
+        }));
+      }
     }
   }
 
   const fullBuf = fs.readFileSync(fullPath);
-  const crop = cropPng(fullBuf, { left: 420, top: 180, width: 520, height: 420 });
+  // Crop giữa khung — viền lô sau khi fitBounds đủ mảnh.
+  const crop = cropPng(fullBuf, { left: 420, top: 160, width: 560, height: 460 });
   fs.writeFileSync(path.join(OUT, `${engine}-crop-outline.png`), crop);
+  if (engine === 'maplibre') {
+    fs.writeFileSync(path.join(OUT, 'maplibre-zoom-tile-seam.png'), crop);
+  }
 
   await page.close();
   return { engine, pick, fullPath };

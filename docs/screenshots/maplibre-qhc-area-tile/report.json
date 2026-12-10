@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:50302",
+  "base": "http://127.0.0.1:55427",
   "bbox": [
     107.575,
     16.455,
@@ -15,9 +15,9 @@
         "id": "qhc-trung-tam_TT-1537",
         "piecesLoaded": 4,
         "hadAreaInTile": true,
-        "areaM2": 139815.33,
-        "areaText": "13,98 ha",
-        "outlineCoords": 1339,
+        "areaM2": 138122.96,
+        "areaText": "13,81 ha",
+        "outlineCoords": 1303,
         "outlineType": "Polygon",
         "panelOpen": true
       },
