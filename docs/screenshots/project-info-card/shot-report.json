@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:8814",
-  "at": "2026-12-10T16:12:07.511Z",
+  "at": "2026-12-10T16:22:43.638Z",
   "cases": [
     {
       "tag": "qhpk-oht",
@@ -10,7 +10,7 @@
         "briefInSlot": true,
         "lotInSlot": true,
         "briefLabel": "Thông tin đồ án quy hoạch",
-        "eyebrow": "Lô đất ký hiệu HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
+        "eyebrow": "Lô đất ký hiệu OHT.B-10",
         "briefText": "QHPKĐiều chỉnh QHPK khu trung tâm phía Nam thành phố Huế ×",
         "metricsText": "Diện tích 4.546 m² Mật độ XD ≤ 60% Chiều cao tối đa ≤ 6 tầng Hệ số sử dụng ≤ 3,6 lần",
         "via": "HT_DAT_O_Nhomnhao OHT.B-10 – QHPK TT phía Nam #277",
@@ -215,7 +215,7 @@
         "briefText": "QHPKQHCTXD (tỷ lệ 1/2000) Đàn Nam Giao và vùng phụ cận ×",
         "metricsText": "Diện tích 3.595 m² Mật độ XD ≤ 75% Chiều cao tối đa ≤ 4 tầng Hệ số sử dụng —",
         "via": "OCT",
-        "featN": 57,
+        "featN": 63,
         "lng": 107.57806524634361,
         "lat": 16.446192812441858,
         "rawId": "QH-21",
