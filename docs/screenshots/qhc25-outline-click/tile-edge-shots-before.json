@@ -1,0 +1,229 @@
+{
+  "base": "http://127.0.0.1:8795",
+  "phase": "before",
+  "at": "2026-12-10T14:22:02.443Z",
+  "shots": [
+    {
+      "tab": "qhc25",
+      "z": 14,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 414,
+      "layers": [
+        "axis-qhc25-vision-fill",
+        "axis-qhc25-vision-water",
+        "axis-qhc25-vision-green"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc25-z14-before.png"
+    },
+    {
+      "tab": "qhc25",
+      "z": 16,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 76,
+      "layers": [
+        "axis-qhc25-vision-fill",
+        "axis-qhc25-vision-water",
+        "axis-qhc25-vision-green"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc25-z16-before.png"
+    },
+    {
+      "tab": "qhc10",
+      "z": 14,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 709,
+      "layers": [
+        "plan-qhc_10000-solid",
+        "plan-qhc_10000-white",
+        "plan-qhc_10000-pat-C-DVCC",
+        "plan-qhc_10000-pat-9-TM",
+        "plan-qhc_10000-pat-C-SS",
+        "plan-qhc_10000-pat-C-CXDT",
+        "plan-qhc_10000-pat-C-DT",
+        "plan-qhc_10000-pat-C-AN",
+        "plan-qhc_10000-pat-C-DVO",
+        "plan-qhc_10000-pat-C-HH",
+        "plan-qhc_10000-pat-C-DTTG",
+        "plan-qhc_10000-pat-C-CXHC",
+        "plan-qhc_10000-pat-C-HTDT",
+        "plan-qhc_10000-pat-C-CQDT",
+        "plan-qhc_10000-pat-C-YT",
+        "plan-qhc_10000-pat-C-QP"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc10-z14-before.png"
+    },
+    {
+      "tab": "qhc10",
+      "z": 16,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 207,
+      "layers": [
+        "plan-qhc_10000-solid",
+        "plan-qhc_10000-white",
+        "plan-qhc_10000-pat-C-DVCC",
+        "plan-qhc_10000-pat-9-TM",
+        "plan-qhc_10000-pat-C-SS",
+        "plan-qhc_10000-pat-C-CXDT",
+        "plan-qhc_10000-pat-C-DT",
+        "plan-qhc_10000-pat-C-AN",
+        "plan-qhc_10000-pat-C-DVO",
+        "plan-qhc_10000-pat-C-HH",
+        "plan-qhc_10000-pat-C-DTTG",
+        "plan-qhc_10000-pat-C-CXHC",
+        "plan-qhc_10000-pat-C-HTDT",
+        "plan-qhc_10000-pat-C-CQDT",
+        "plan-qhc_10000-pat-C-YT",
+        "plan-qhc_10000-pat-C-QP"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhc10-z16-before.png"
+    },
+    {
+      "tab": "qhpk",
+      "z": 14,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 3510,
+      "layers": [
+        "plan-qhpk_2000-solid",
+        "plan-qhpk_2000-white",
+        "plan-qhpk_2000-pat-SS",
+        "plan-qhpk_2000-pat-1-CV",
+        "plan-qhpk_2000-pat-9-TM",
+        "plan-qhpk_2000-pat-HO",
+        "plan-qhpk_2000-pat-8-VH",
+        "plan-qhpk_2000-pat-DT-NC",
+        "plan-qhpk_2000-pat-2-BDX",
+        "plan-qhpk_2000-pat-O-NO",
+        "plan-qhpk_2000-pat-O-HH",
+        "plan-qhpk_2000-pat-AN",
+        "plan-qhpk_2000-pat-DT-TG",
+        "plan-qhpk_2000-pat-CQ",
+        "plan-qhpk_2000-pat-4-TH",
+        "plan-qhpk_2000-pat-CC-DV",
+        "plan-qhpk_2000-pat-7-YT",
+        "plan-qhpk_2000-pat-6-THPT",
+        "plan-qhpk_2000-pat-QP",
+        "plan-qhpk_2000-pat-5-THCS",
+        "plan-qhpk_2000-pat-3-MN"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhpk-z14-before.png"
+    },
+    {
+      "tab": "qhpk",
+      "z": 16,
+      "center": {
+        "lng": 107.5845,
+        "lat": 16.4678
+      },
+      "feats": 369,
+      "layers": [
+        "plan-qhpk_2000-solid",
+        "plan-qhpk_2000-white",
+        "plan-qhpk_2000-pat-SS",
+        "plan-qhpk_2000-pat-1-CV",
+        "plan-qhpk_2000-pat-9-TM",
+        "plan-qhpk_2000-pat-HO",
+        "plan-qhpk_2000-pat-8-VH",
+        "plan-qhpk_2000-pat-DT-NC",
+        "plan-qhpk_2000-pat-2-BDX",
+        "plan-qhpk_2000-pat-O-NO",
+        "plan-qhpk_2000-pat-O-HH",
+        "plan-qhpk_2000-pat-AN",
+        "plan-qhpk_2000-pat-DT-TG",
+        "plan-qhpk_2000-pat-CQ",
+        "plan-qhpk_2000-pat-4-TH",
+        "plan-qhpk_2000-pat-CC-DV",
+        "plan-qhpk_2000-pat-7-YT",
+        "plan-qhpk_2000-pat-6-THPT",
+        "plan-qhpk_2000-pat-QP",
+        "plan-qhpk_2000-pat-5-THCS",
+        "plan-qhpk_2000-pat-3-MN"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhpk-z16-before.png"
+    },
+    {
+      "tab": "qhct",
+      "z": 14,
+      "center": {
+        "lng": 107.5847,
+        "lat": 16.4384
+      },
+      "feats": 560,
+      "layers": [
+        "plan-qhct_500-solid",
+        "plan-qhct_500-white",
+        "plan-qhct_500-pat-SS",
+        "plan-qhct_500-pat-1-CV",
+        "plan-qhct_500-pat-9-TM",
+        "plan-qhct_500-pat-HO",
+        "plan-qhct_500-pat-8-VH",
+        "plan-qhct_500-pat-DT-NC",
+        "plan-qhct_500-pat-2-BDX",
+        "plan-qhct_500-pat-O-NO",
+        "plan-qhct_500-pat-O-HH",
+        "plan-qhct_500-pat-AN",
+        "plan-qhct_500-pat-DT-TG",
+        "plan-qhct_500-pat-CQ",
+        "plan-qhct_500-pat-4-TH",
+        "plan-qhct_500-pat-CC-DV",
+        "plan-qhct_500-pat-7-YT",
+        "plan-qhct_500-pat-6-THPT",
+        "plan-qhct_500-pat-QP",
+        "plan-qhct_500-pat-5-THCS",
+        "plan-qhct_500-pat-3-MN"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhct-z14-before.png"
+    },
+    {
+      "tab": "qhct",
+      "z": 16,
+      "center": {
+        "lng": 107.5847,
+        "lat": 16.4384
+      },
+      "feats": 168,
+      "layers": [
+        "plan-qhct_500-solid",
+        "plan-qhct_500-white",
+        "plan-qhct_500-pat-SS",
+        "plan-qhct_500-pat-1-CV",
+        "plan-qhct_500-pat-9-TM",
+        "plan-qhct_500-pat-HO",
+        "plan-qhct_500-pat-8-VH",
+        "plan-qhct_500-pat-DT-NC",
+        "plan-qhct_500-pat-2-BDX",
+        "plan-qhct_500-pat-O-NO",
+        "plan-qhct_500-pat-O-HH",
+        "plan-qhct_500-pat-AN",
+        "plan-qhct_500-pat-DT-TG",
+        "plan-qhct_500-pat-CQ",
+        "plan-qhct_500-pat-4-TH",
+        "plan-qhct_500-pat-CC-DV",
+        "plan-qhct_500-pat-7-YT",
+        "plan-qhct_500-pat-6-THPT",
+        "plan-qhct_500-pat-QP",
+        "plan-qhct_500-pat-5-THCS",
+        "plan-qhct_500-pat-3-MN",
+        "plan-qhct_500-pat-CX-CD",
+        "plan-qhct_500-pat-DL",
+        "plan-qhct_500-pat-HTK",
+        "plan-qhct_500-pat-SX-CN"
+      ],
+      "path": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc25-outline-cdbb\\docs\\screenshots\\qhc25-outline-click\\tile-edge-qhct-z16-before.png"
+    }
+  ]
+}
