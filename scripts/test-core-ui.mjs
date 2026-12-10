@@ -802,10 +802,11 @@ assert.doesNotMatch(base, /Mốc Wayback/);
 assert.match(base, /id="baseLoadNote"/);
 assert.match(base, /Một số lớp nạp lần đầu có thể mất 30–60 giây; số % bên phải là tiến độ tải\./);
 assert.match(innerById(html, 'layerPaneEnv'), /id="envLoadNote"/);
-for (const value of ['google', 'positron']) {
+for (const value of ['google', 'esri', 'positron']) {
   assert.match(base, new RegExp(`value="${value}"`), `thiếu nền ${value}`);
 }
-assert.doesNotMatch(base, /value="esri"|value="s2"|Esri World Imagery|Sentinel-2 Cloudless/);
+assert.match(base, /Esri vệ tinh/);
+assert.doesNotMatch(base, /value="s2"|Sentinel-2 Cloudless/);
 assert.doesNotMatch(base, /id="lotOpacity"/);
 assert.doesNotMatch(base, /Hiển thị lô đất/);
 assert.doesNotMatch(base, /Viền lô theo giai đoạn/);

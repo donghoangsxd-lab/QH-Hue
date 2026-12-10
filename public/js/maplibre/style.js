@@ -1,6 +1,8 @@
 // Style neo: basemap → planning → admin → labels → tools (§6).
 // Glyph Roboto trên GCS qua Worker /gcs/maplibre/glyphs/….
 
+import { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
+
 export const ANCHOR = {
   basemap: 'slot-basemap',
   planning: 'slot-planning',
@@ -37,13 +39,9 @@ export function buildCoreStyle() {
     sources: {
       'basemap-sat': {
         type: 'raster',
-        tiles: [
-          'https://mt0.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-          'https://mt1.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-          'https://mt2.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}',
-          'https://mt3.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}'
-        ],
-        tileSize: 256,
+        tiles: GOOGLE_SAT_TILE_URLS,
+        // 256: cùng khung với Leaflet (xem googleRasterTiles.js).
+        tileSize: GOOGLE_RASTER_TILE_SIZE,
         attribution: 'Ảnh &copy; Google'
       },
       'anchor-empty': {
