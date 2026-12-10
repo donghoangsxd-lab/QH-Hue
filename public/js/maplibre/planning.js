@@ -398,12 +398,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const srcMinZ = (plan.level === 'qhc' || plan.slug === 'qhc_10000')
       ? Math.min(minz, 8)
       : minz;
+    // sourceMaxZoom: khớp header PMTiles (bridge qhpk-pilot=16). Lớp có thể cao hơn để overzoom.
+    // Gộp qhct_500/qhpk_2000: dùng maxz (20/18) — có tile gốc. Không kẹp 16 trên nguồn gộp.
+    const srcMaxZ = Number.isFinite(plan.sourceMaxZoom)
+      ? plan.sourceMaxZoom
+      : maxz;
     map.addSource(sid, {
       type: 'vector',
       url: pmtilesUrl(plan),
       promoteId,
       minzoom: srcMinZ,
-      maxzoom: Math.min(maxz, 16)
+      maxzoom: srcMaxZ
     });
 
     const before = map.getLayer(ANCHOR.admin) ? ANCHOR.admin : undefined;

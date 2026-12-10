@@ -40,6 +40,7 @@ export const QHPK_TILE_INDEX = [
   {"slug":"qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b","name":"QHPK Khu đô thị sinh thái Thanh Toàn","bbox":[107.62306,16.43248,107.64621,16.47236]},
   {"slug":"qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e","name":"QHPK Khu đô thị ven biển Thuận An","bbox":[107.62446,16.5514,107.66048,16.57286]},
   {"slug":"qhpk-khu-phi-thue-quan-sg-cm-489d181a","name":"QHPK Khu phi thue quan SG-CM","bbox":[107.97496,16.27127,108.00384,16.30642]},
+  {"slug":"qhpk-khu-vuc-thuy-thanh-54461ad5","name":"QHPK khu vực Thủy Thanh","bbox":[107.62755,16.44312,107.66602,16.4907]},
   {"slug":"qhpk-kim-long-b479902d","name":"QHPK Kim Long","bbox":[107.55038,16.4544,107.57077,16.47657]},
   {"slug":"qhpk-kinh-thanh-hue-ed57054e","name":"QHPK Kinh thành Huế","bbox":[107.55606,16.45963,107.591,16.49443]},
   {"slug":"qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac","name":"QHPK Phong An (Định hướng thành lập phường)","bbox":[107.35736,16.51311,107.46013,16.58144]},

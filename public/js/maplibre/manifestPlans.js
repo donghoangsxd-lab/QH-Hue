@@ -3,6 +3,7 @@
 
 import { DATA_MANIFEST, withDataVersion } from '../dataManifest.js';
 import { PROTO_PLANS } from './plans.js';
+import { qhpkPilotBridgePlans } from './planCatalog.js';
 
 export const MERGED_LAYER_DEFS = [
   {
@@ -22,7 +23,9 @@ export const MERGED_LAYER_DEFS = [
     level: 'qhpk',
     sourceLayer: 'lots',
     minzoom: 11,
-    maxzoom: 18,
+    // Lớp 20: còn hiện z18–19. Nguồn 16: overzoom ổn định (ô z17–18 tippecanoe đôi khi trống).
+    maxzoom: 20,
+    sourceMaxZoom: 16,
     scaleBase: 200,
     promoteId: 'id'
   },
@@ -98,6 +101,7 @@ export function resolvePlanningSources() {
     }
   }
   if (layers.length >= 3) {
+    const bridges = qhpkPilotBridgePlans();
     return {
       mode: 'merged',
       layers,
@@ -115,10 +119,14 @@ export function resolvePlanningSources() {
         promoteId: l.promoteId,
         minzoom: l.minzoom,
         maxzoom: l.maxzoom,
+        sourceMaxZoom: l.sourceMaxZoom,
         url: l.url
-      })),
+      })).concat(bridges),
       gaps: [
-        'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.'
+        'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.',
+        bridges.length
+          ? `QHCT pilot QHPK: ${bridges.length} PMTiles lẻ qhpk-pilot (z10–16) — tránh mất lô dưới minzoom qhct_500.`
+          : 'QHCT pilot QHPK: chưa có bridge qhpk-pilot trong manifest.'
       ]
     };
   }

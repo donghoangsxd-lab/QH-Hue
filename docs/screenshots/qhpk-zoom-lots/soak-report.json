@@ -1,0 +1,402 @@
+{
+  "soakMs": 90000,
+  "steps": 55,
+  "consoleErrs": [
+    "Failed to load resource: the server responded with a status of 403 ()",
+    "[GSI_LOGGER]: The given origin is not allowed for the given client ID.",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "heapFirst": 57477569,
+  "heapLast": 182864771,
+  "heapGrowthPct": 218.1,
+  "zeroLotSteps": 3,
+  "samples": [
+    {
+      "t": 2546,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 12,
+      "n": 93,
+      "zoom": 12,
+      "heap": 57477569,
+      "layers": 4
+    },
+    {
+      "t": 5436,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 13,
+      "n": 202,
+      "zoom": 13,
+      "heap": 103633538,
+      "layers": 4
+    },
+    {
+      "t": 7018,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 14,
+      "n": 26,
+      "zoom": 14,
+      "heap": 113136175,
+      "layers": 4
+    },
+    {
+      "t": 9444,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 15,
+      "n": 113,
+      "zoom": 15,
+      "heap": 128405762,
+      "layers": 4
+    },
+    {
+      "t": 12506,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 16,
+      "n": 50,
+      "zoom": 16,
+      "heap": 129659617,
+      "layers": 17
+    },
+    {
+      "t": 15510,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 17,
+      "n": 0,
+      "zoom": 17,
+      "heap": 54101661,
+      "layers": 17
+    },
+    {
+      "t": 17199,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 18,
+      "n": 18,
+      "zoom": 18,
+      "heap": 74661517,
+      "layers": 22
+    },
+    {
+      "t": 18184,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 19,
+      "n": 7,
+      "zoom": 19,
+      "heap": 80886994,
+      "layers": 22
+    },
+    {
+      "t": 19884,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 12,
+      "n": 18,
+      "zoom": 12,
+      "heap": 93190580,
+      "layers": 22
+    },
+    {
+      "t": 22421,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 13,
+      "n": 93,
+      "zoom": 13,
+      "heap": 123553705,
+      "layers": 22
+    },
+    {
+      "t": 25012,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 14,
+      "n": 201,
+      "zoom": 14,
+      "heap": 189547094,
+      "layers": 22
+    },
+    {
+      "t": 26697,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 15,
+      "n": 21,
+      "zoom": 15,
+      "heap": 123121502,
+      "layers": 22
+    },
+    {
+      "t": 29338,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 16,
+      "n": 43,
+      "zoom": 16,
+      "heap": 159096135,
+      "layers": 31
+    },
+    {
+      "t": 32090,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 17,
+      "n": 0,
+      "zoom": 17,
+      "heap": 159156630,
+      "layers": 31
+    },
+    {
+      "t": 33556,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 18,
+      "n": 8,
+      "zoom": 18,
+      "heap": 64293037,
+      "layers": 31
+    },
+    {
+      "t": 34747,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 19,
+      "n": 2,
+      "zoom": 19,
+      "heap": 86811511,
+      "layers": 31
+    },
+    {
+      "t": 36299,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 12,
+      "n": 219,
+      "zoom": 12,
+      "heap": 94089071,
+      "layers": 31
+    },
+    {
+      "t": 37997,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 13,
+      "n": 26,
+      "zoom": 13,
+      "heap": 103919311,
+      "layers": 31
+    },
+    {
+      "t": 39307,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 14,
+      "n": 123,
+      "zoom": 14,
+      "heap": 139791141,
+      "layers": 31
+    },
+    {
+      "t": 40988,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 15,
+      "n": 134,
+      "zoom": 15,
+      "heap": 154864504,
+      "layers": 31
+    },
+    {
+      "t": 42897,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 16,
+      "n": 3,
+      "zoom": 16,
+      "heap": 56637333,
+      "layers": 34
+    },
+    {
+      "t": 44190,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 17,
+      "n": 46,
+      "zoom": 17,
+      "heap": 78557256,
+      "layers": 34
+    },
+    {
+      "t": 45106,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 18,
+      "n": 10,
+      "zoom": 18,
+      "heap": 75990011,
+      "layers": 34
+    },
+    {
+      "t": 46710,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 19,
+      "n": 2,
+      "zoom": 19,
+      "heap": 95363330,
+      "layers": 34
+    },
+    {
+      "t": 48054,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 12,
+      "n": 93,
+      "zoom": 12,
+      "heap": 99772982,
+      "layers": 34
+    },
+    {
+      "t": 50050,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 13,
+      "n": 202,
+      "zoom": 13,
+      "heap": 160256604,
+      "layers": 34
+    },
+    {
+      "t": 51294,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 14,
+      "n": 26,
+      "zoom": 14,
+      "heap": 112876271,
+      "layers": 34
+    },
+    {
+      "t": 52548,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 15,
+      "n": 99,
+      "zoom": 15,
+      "heap": 139362387,
+      "layers": 34
+    },
+    {
+      "t": 54766,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 16,
+      "n": 5,
+      "zoom": 16,
+      "heap": 157043812,
+      "layers": 35
+    },
+    {
+      "t": 55694,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 17,
+      "n": 8,
+      "zoom": 17,
+      "heap": 171704658,
+      "layers": 35
+    },
+    {
+      "t": 57326,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 18,
+      "n": 5,
+      "zoom": 18,
+      "heap": 194115613,
+      "layers": 35
+    },
+    {
+      "t": 58158,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 19,
+      "n": 0,
+      "zoom": 19,
+      "heap": 87259845,
+      "layers": 35
+    },
+    {
+      "t": 59631,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 12,
+      "n": 18,
+      "zoom": 12,
+      "heap": 94019725,
+      "layers": 35
+    },
+    {
+      "t": 62428,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 13,
+      "n": 123,
+      "zoom": 13,
+      "heap": 131307005,
+      "layers": 35
+    },
+    {
+      "t": 63870,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 14,
+      "n": 202,
+      "zoom": 14,
+      "heap": 172946229,
+      "layers": 35
+    },
+    {
+      "t": 65935,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 15,
+      "n": 10,
+      "zoom": 15,
+      "heap": 173553885,
+      "layers": 35
+    },
+    {
+      "t": 67380,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 16,
+      "n": 80,
+      "zoom": 16,
+      "heap": 190748176,
+      "layers": 35
+    },
+    {
+      "t": 68291,
+      "slug": "qhct-xay-dung-khu-vuc-hu",
+      "z": 17,
+      "n": 30,
+      "zoom": 17,
+      "heap": 175905894,
+      "layers": 35
+    },
+    {
+      "t": 69963,
+      "slug": "qhct-qh-chi-tiet-xd-khu-",
+      "z": 18,
+      "n": 3,
+      "zoom": 18,
+      "heap": 149349973,
+      "layers": 35
+    },
+    {
+      "t": 70692,
+      "slug": "qhct-dan-nam-giao-va-vun",
+      "z": 19,
+      "n": 1,
+      "zoom": 19,
+      "heap": 143810863,
+      "layers": 35
+    }
+  ]
+}
