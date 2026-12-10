@@ -1,10 +1,10 @@
 {
   "base": "http://127.0.0.1:8791",
   "soakMs": 180000,
-  "samples": 132,
-  "heapMidMB": 118,
-  "heapLateMB": 120,
-  "heapGrowthPct": 1.69,
+  "samples": 115,
+  "heapMidMB": 97,
+  "heapLateMB": 97,
+  "heapGrowthPct": 0,
   "ok": true,
   "route": [
     {

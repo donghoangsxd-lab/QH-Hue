@@ -78,6 +78,16 @@ assert.match(axisSrc, /ensureQhc25Vision/, 'MapLibre phải có lớp vision QHC
 assert.match(axisSrc, /axis-qhc25-vision-fill/);
 assert.match(axisSrc, /ensureQh756Sdd/, 'MapLibre phải có lớp QH756 SDD');
 assert.match(axisSrc, /axis-qh756-sdd-fill/);
+assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh catalog polygon');
+assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
+assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
+assert.match(axisSrc, /buildQhc10RanhFeatures/);
+{
+  const i = axisSrc.indexOf('function buildQhc10RanhFeatures');
+  const chunk = i >= 0 ? axisSrc.slice(i, i + 1400) : '';
+  assert.ok(chunk, 'có buildQhc10RanhFeatures');
+  assert.doesNotMatch(chunk, /bboxPolygon\(row\.bbox\)/, 'QHC10 overview không fallback bbox');
+}
 assert.match(read('public/js/maplibre/schemeBridgeGl.js'), /initSchemeBridgeGl/);
 assert.match(read('public/js/maplibre/axesUi.js'), /initSchemeBridgeGl/);
 assert.match(read('public/js/gbaVersion.js'), /20261210x/);
@@ -356,8 +366,22 @@ try {
         const qh756Chk = !!document.getElementById('chk_qh756')?.checked;
         const qh756Row = !!document.getElementById('qh756Row');
 
-        // (b) QHC 1/10.000 — bật 1 đồ án, >0 feature lô (không chỉ 1 polygon ranh)
+        // (b) QHC 1/10.000 — overview ranh catalog polygon (không bbox cam), rồi 1 đồ án → lô
         await syncLevel('qhc10');
+        try { map.jumpTo({ center: [107.7, 16.35], zoom: 9.5 }); } catch { /* */ }
+        await waitIdle();
+        const qhcCatalogLayers = [
+          'axis-qhc10-catalog-ranh-fill',
+          'axis-qhc10-catalog-ranh-line'
+        ].filter((id) => map.getLayer(id));
+        let qhcCatalogN = q(qhcCatalogLayers);
+        if (!(qhcCatalogN > 0)) {
+          await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true);
+          await sleep(800);
+          await waitIdle();
+          qhcCatalogN = q(qhcCatalogLayers);
+        }
+        const qhcCatalogCount = window.__maplibreAxes?.countQhc10RanhProjects?.()?.n || 0;
         const qhcSlug = 'qhc-chan-may-lang-co-a44cfad0';
         try {
           window.__maplibreSchemeBridge?.setSchemeLotsGl?.(qhcSlug, true, {
@@ -367,8 +391,11 @@ try {
         await sleep(800);
         await waitIdle();
         const qhcLotN = q(lotLayers().filter((id) => id.includes('qhc_10000')));
-        const qhcRanhN = q(['plan-ranh_do_an-ranh', 'plan-ranh_do_an-ranh-fill']
-          .filter((id) => map.getLayer(id)));
+        const qhcRanhN = qhcCatalogN || q([
+          'axis-qhc10-catalog-ranh-line',
+          'plan-ranh_do_an-ranh',
+          'plan-ranh_do_an-ranh-fill'
+        ].filter((id) => map.getLayer(id)));
 
         // (c) QHPK — chọn từ danh sách (bridge) + đếm lô
         await syncLevel('qhpk');
@@ -451,6 +478,8 @@ try {
           qh756Row,
           qhcLotN,
           qhcRanhN,
+          qhcCatalogN,
+          qhcCatalogCount,
           qhpkLotN,
           qhctClick,
           qhcSrc,
@@ -464,6 +493,10 @@ try {
       assert.ok(planProbe.qh756Row, 'QH756: có hàng #qh756Row');
       assert.ok(planProbe.qh756N > 0, `QH756: >0 feature render (n=${planProbe.qh756N})`);
       assert.ok(planProbe.qhcSrc, 'QHC10: nguồn plan-qhc_10000 đã mount');
+      assert.ok(
+        planProbe.qhcCatalogCount > 0 || planProbe.qhcCatalogN > 0,
+        `QHC10 overview: >0 ranh catalog polygon (count=${planProbe.qhcCatalogCount}, render=${planProbe.qhcCatalogN})`
+      );
       assert.ok(planProbe.qhcLotN > 1, `QHC10: >1 feature lô (n=${planProbe.qhcLotN}, ranh=${planProbe.qhcRanhN})`);
       assert.ok(planProbe.qhpkSrc, 'QHPK: nguồn plan-qhpk_2000 đã mount');
       assert.ok(planProbe.qhpkLotN > 0, `QHPK: >0 feature lô sau chọn (n=${planProbe.qhpkLotN})`);

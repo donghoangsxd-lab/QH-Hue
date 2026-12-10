@@ -20,7 +20,9 @@ import {
   syncBridgesToTraffic,
   countAxisFeatures,
   countQhctRanhProjects,
+  countQhc10RanhProjects,
   ensureQhctCatalogRanh,
+  ensureQhc10CatalogRanh,
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
   ensureQhc10RasterNyi,
@@ -176,8 +178,9 @@ function applyLevelToGl(level) {
   for (const row of mergedSourceLevels()) {
     info.setPlanVisible(row.sourceSlug, row.sourceSlug === want);
   }
-  // Raster QHC pháp lý: NYI trên MapLibre (không thay bằng vector). qhc10 vẫn hiện lô qhc_10000.
-  info.setPlanVisible?.('ranh_do_an', want != null);
+  // QHC10/QHCT: ranh catalog GeoJSON; ẩn PMTiles ranh (tránh bbox cam).
+  const useCatalogRanh = level === 'qhc10' || level === 'qhct';
+  info.setPlanVisible?.('ranh_do_an', want != null && !useCatalogRanh);
   const cap = level === 'qhct' ? 'qhct'
     : level === 'qhpk' ? 'qhpk'
       : level === 'qhc10' ? 'qhc'
@@ -187,6 +190,9 @@ function applyLevelToGl(level) {
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
   ensureQhc10RasterNyi(level === 'qhc10');
   ensureQh756Sdd(level === 'qh756').catch(() => {});
+  if (level === 'qhc10') ensureQhc10CatalogRanh(true).catch(() => {});
+  else ensureQhc10CatalogRanh(false).catch(() => {});
+  if (level !== 'qhct') ensureQhctCatalogRanh(false).catch(() => {});
 }
 
 function applySectorCn(sector, on) {
@@ -729,7 +735,9 @@ export async function bootAxesUi(bootCtx) {
     syncAxisLayers,
     countAxisFeatures,
     countQhctRanhProjects,
+    countQhc10RanhProjects,
     ensureQhctCatalogRanh,
+    ensureQhc10CatalogRanh,
     paintMergedSchemeList,
     paintUrbanSplitPair,
     paintUrbanOnMap,

@@ -9,26 +9,28 @@
         "open": {
           "level": "qh756",
           "repLevel": "qh756",
-          "stale": true,
-          "layers": []
+          "stale": false,
+          "layers": [
+            {
+              "id": "qh756-sdd",
+              "n": 12380,
+              "ok": true
+            }
+          ]
         },
-        "diag": {
-          "sel": "qh756",
-          "layerIds": [
-            "plan-qhpk_2000-solid",
-            "plan-qhpk_2000-white",
-            "plan-qhpk_2000-line",
-            "plan-qhpk_2000-highlight",
-            "axis-qhc25-vision-fill",
-            "axis-qhc25-vision-water",
-            "axis-qhc25-vision-green",
-            "axis-qhc25-vision-line",
-            "axis-qh756-sdd-fill",
-            "axis-qh756-sdd-line",
-            "plan-b-lot-label-qhpk"
-          ],
-          "z": 9.04797459362683
-        }
+        "frame": {
+          "lng": 107.6,
+          "lat": 16.4,
+          "z": 8,
+          "leafletZoom": 9
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\a-qh756-tinh-maplibre-crop.png"
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\a-qh756-tinh-leaflet.png",
@@ -36,9 +38,19 @@
         "open": {
           "level": "qh756"
         },
-        "diag": {
-          "sel": "qh756"
-        }
+        "frame": {
+          "lng": 107.6,
+          "lat": 16.4,
+          "z": 9,
+          "leafletZoom": 9
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\a-qh756-tinh-leaflet-crop.png"
       }
     },
     {
@@ -46,11 +58,6 @@
       "maplibre": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\b-qhc10-all-maplibre.png",
         "level": "qhc10",
-        "center": [
-          16.25,
-          107.85
-        ],
-        "z": 10,
         "open": {
           "level": "qhc10",
           "repLevel": "qhc10",
@@ -58,8 +65,14 @@
           "layers": [
             {
               "id": "qhc_10000",
-              "n": 0,
-              "ok": false
+              "n": 53,
+              "ok": true
+            },
+            {
+              "id": "qhc10-catalog-ranh",
+              "n": 18,
+              "expected": 19,
+              "ok": true
             },
             {
               "id": "qhc10-raster",
@@ -70,40 +83,63 @@
             }
           ]
         },
+        "frame": {
+          "lng": 107.7,
+          "lat": 16.35,
+          "z": 9,
+          "leafletZoom": 10
+        },
         "diag": {
           "sel": "qhc10",
           "layerIds": [
-            "plan-qhpk_2000-solid",
-            "plan-qhpk_2000-white",
-            "plan-qhpk_2000-line",
-            "plan-qhpk_2000-highlight",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
             "plan-qhc_10000-line",
             "plan-qhc_10000-highlight",
-            "axis-qhc25-vision-fill",
-            "axis-qhc25-vision-water",
-            "axis-qhc25-vision-green",
-            "axis-qhc25-vision-line",
-            "plan-b-lot-label-qhpk"
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "axis-qhc10-catalog-ranh-fill",
+            "axis-qhc10-catalog-ranh-line",
+            "axis-qhc10-catalog-ranh-label"
           ],
-          "z": 10
-        }
+          "catalog": {
+            "n": 18,
+            "expected": 19,
+            "hasLayer": true,
+            "ok": true
+          },
+          "z": 9
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\b-qhc10-all-maplibre-crop.png"
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\b-qhc10-all-leaflet.png",
         "level": "qhc10",
-        "center": [
-          16.25,
-          107.85
-        ],
-        "z": 10,
         "open": {
           "level": "qhc10"
         },
+        "frame": {
+          "lng": 107.7,
+          "lat": 16.35,
+          "z": 10,
+          "leafletZoom": 10
+        },
         "diag": {
           "sel": "qhc10"
-        }
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\b-qhc10-all-leaflet-crop.png"
       }
     },
     {
@@ -118,8 +154,14 @@
           "layers": [
             {
               "id": "qhc_10000",
-              "n": 0,
-              "ok": false
+              "n": 53,
+              "ok": true
+            },
+            {
+              "id": "qhc10-catalog-ranh",
+              "n": 18,
+              "expected": 19,
+              "ok": true
             },
             {
               "id": "qhc10-raster",
@@ -129,6 +171,16 @@
               "n": 0
             }
           ]
+        },
+        "frame": {
+          "lng": 107.72,
+          "lat": 16.18,
+          "z": 12,
+          "leafletZoom": 13
+        },
+        "sel": {
+          "slug": "qhc-khe-tre-4a4803cd",
+          "via": "bridge"
         },
         "crop": {
           "x": 520,
@@ -143,6 +195,17 @@
         "level": "qhc10",
         "open": {
           "level": "qhc10"
+        },
+        "frame": {
+          "lng": 107.72,
+          "lat": 16.18,
+          "z": 13,
+          "leafletZoom": 13
+        },
+        "sel": {
+          "slug": "qhc-khe-tre-4a4803cd",
+          "via": "leaflet-list",
+          "found": true
         },
         "crop": {
           "x": 520,
@@ -170,6 +233,16 @@
             }
           ]
         },
+        "frame": {
+          "lng": 107.545,
+          "lat": 16.47,
+          "z": 15,
+          "leafletZoom": 16
+        },
+        "sel": {
+          "slug": "qhpk-kim-long-b479902d",
+          "via": "bridge"
+        },
         "crop": {
           "x": 520,
           "y": 220,
@@ -183,6 +256,17 @@
         "level": "qhpk",
         "open": {
           "level": "qhpk"
+        },
+        "frame": {
+          "lng": 107.545,
+          "lat": 16.47,
+          "z": 16,
+          "leafletZoom": 16
+        },
+        "sel": {
+          "slug": "qhpk-kim-long-b479902d",
+          "via": "leaflet-list",
+          "found": true
         },
         "crop": {
           "x": 520,
@@ -216,10 +300,24 @@
             }
           ]
         },
+        "frame": {
+          "lng": 107.59,
+          "lat": 16.46,
+          "z": 12,
+          "leafletZoom": 13
+        },
         "picked": {
-          "slug": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
-          "z": 17
-        }
+          "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
+          "z": 14.8,
+          "picked": false
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\e-qhct-click-maplibre-crop.png"
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\e-qhct-click-leaflet.png",
@@ -227,7 +325,24 @@
         "open": {
           "level": "qhct"
         },
-        "picked": null
+        "frame": {
+          "lng": 107.59,
+          "lat": 16.46,
+          "z": 13,
+          "leafletZoom": 13
+        },
+        "picked": {
+          "via": "leaflet",
+          "picked": false,
+          "text": "\n      \n        1. QHCTXD (tỷ lệ 1/500) KCN Quảng Vinh\n      \n        \n        \n"
+        },
+        "crop": {
+          "x": 520,
+          "y": 220,
+          "width": 420,
+          "height": 420
+        },
+        "cropFile": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-ml-qh756\\docs\\screenshots\\maplibre-plan-hotfix\\e-qhct-click-leaflet-crop.png"
       }
     }
   ]

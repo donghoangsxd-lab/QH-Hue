@@ -10,6 +10,8 @@ import { planningQueryLayers } from './planning.js';
 const RANH_LAYER_IDS = [
   'axis-qhct-catalog-ranh-fill',
   'axis-qhct-catalog-ranh-line',
+  'axis-qhc10-catalog-ranh-fill',
+  'axis-qhc10-catalog-ranh-line',
   'plan-ranh_do_an-ranh-fill',
   'plan-ranh_do_an-ranh'
 ];
