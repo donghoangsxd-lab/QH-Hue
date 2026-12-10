@@ -3,8 +3,8 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác; bản đồ bỏ lô chưa xác định loại đất không diện tích hoặc dưới 10 m².",
-      "updated": "2026-12-10T13:15:00+07:00",
+      "text": "Thêm 29 tên loại đất gisHue vào ký hiệu TT16; thống kê % thửa / đo vùng tách nhóm «Chưa xác định loại đất (cần xử lý)» khỏi «Đất khác» khi đồ án ghi đúng đất khác.",
+      "updated": "2026-12-09T22:30:00+07:00",
       "priority": 1
     },
     {
@@ -51,9 +51,9 @@
     },
     {
       "id": "qhc10-pmtiles",
-      "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "MapLibre: bảng thông tin đồ án (#planBriefSlot) và thẻ lô QHPK đủ chỉ tiêu (mật độ/tầng/hệ số) như Leaflet; ô mẫu Chú giải nền trắng TT16; viền lô/ranh không còn khung mép tile; QH756 tô đủ SDD; thẻ lô trong panel trái; Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T20:05:00+07:00",
+      "title": "MapLibre: Lớp nền và lô QHC",
+      "text": "MapLibre: tab Lớp nền bật/tắt được ranh 40 phường xã, Aa tên, mạng lưới đường và nền đường phố sáng; QHCT pilot giữ lô zoom 12–20; bảng #planBriefSlot và thẻ lô đủ chỉ tiêu; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T21:10:00+07:00",
       "priority": 8
     },
     {
