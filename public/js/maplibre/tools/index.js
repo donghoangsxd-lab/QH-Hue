@@ -223,8 +223,51 @@ export function initTools(map, opts = {}) {
     draggingHandle: null,
     destroyed: false,
     lastLabel: '',
-    lastMeasure: null
+    lastMeasure: null,
+    paint: {
+      color: opts.color || DEFAULT_SKETCH_COLOR,
+      weight: Number(opts.weight) > 0 ? Number(opts.weight) : 3,
+      dash: !!opts.dash
+    },
+    history: [[]],
+    historyIndex: 0
   };
+
+  function sketchPaint() {
+    return {
+      color: state.paint.color || DEFAULT_SKETCH_COLOR,
+      weight: Number(state.paint.weight) > 0 ? Number(state.paint.weight) : 3,
+      dash: !!state.paint.dash
+    };
+  }
+
+  function cloneItems(list) {
+    return (list || []).map((it) => ({
+      ...it,
+      pts: (it.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng })),
+      ring: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : it.ring
+    }));
+  }
+
+  function pushHistory() {
+    const snap = cloneItems(state.items);
+    state.history = state.history.slice(0, state.historyIndex + 1);
+    state.history.push(snap);
+    if (state.history.length > 40) state.history.shift();
+    state.historyIndex = state.history.length - 1;
+  }
+
+  function restoreHistory(idx) {
+    if (idx < 0 || idx >= state.history.length) return false;
+    state.historyIndex = idx;
+    state.items = cloneItems(state.history[idx]);
+    state.selectedId = null;
+    state.editSession = null;
+    syncFeatures();
+    syncHandles();
+    notify();
+    return true;
+  }
 
   const container = map.getContainer();
   container.classList.add('maplibre-tools');
@@ -307,7 +350,7 @@ export function initTools(map, opts = {}) {
     }
     const color = state.tool.startsWith('measure')
       ? MEASURE_COLOR
-      : state.tool === 'draw-house' ? HOUSE_COLOR : DEFAULT_SKETCH_COLOR;
+      : state.tool === 'draw-house' ? HOUSE_COLOR : sketchPaint().color;
     writeSource(map, SRC.draft, draftFeatures(state.tool, state.draftPts, state.cursor, color));
   }
 
@@ -382,6 +425,7 @@ export function initTools(map, opts = {}) {
           : 2;
     if (pts.length < min) return null;
 
+    const paint = sketchPaint();
     let item;
     if (tool === 'sketch-point') {
       item = {
@@ -389,7 +433,9 @@ export function initTools(map, opts = {}) {
         tool: 'point',
         kind: 'sketch',
         pts: [pts[0]],
-        color: DEFAULT_SKETCH_COLOR
+        color: paint.color,
+        weight: paint.weight,
+        dash: paint.dash
       };
     } else if (tool === 'sketch-circle') {
       item = {
@@ -397,7 +443,9 @@ export function initTools(map, opts = {}) {
         tool: 'circle',
         kind: 'sketch',
         pts: [pts[0], pts[1]],
-        color: DEFAULT_SKETCH_COLOR,
+        color: paint.color,
+        weight: paint.weight,
+        dash: paint.dash,
         ring: null
       };
     } else if (tool === 'draw-house') {
@@ -407,6 +455,8 @@ export function initTools(map, opts = {}) {
         kind: 'house',
         pts,
         color: HOUSE_COLOR,
+        weight: paint.weight,
+        dash: paint.dash,
         name: 'Nhà'
       };
     } else if (tool === 'measure-distance') {
@@ -431,7 +481,9 @@ export function initTools(map, opts = {}) {
         tool: 'polyline',
         kind: 'sketch',
         pts,
-        color: DEFAULT_SKETCH_COLOR
+        color: paint.color,
+        weight: paint.weight,
+        dash: paint.dash
       };
     } else {
       item = {
@@ -439,7 +491,9 @@ export function initTools(map, opts = {}) {
         tool: 'polygon',
         kind: 'sketch',
         pts,
-        color: DEFAULT_SKETCH_COLOR
+        color: paint.color,
+        weight: paint.weight,
+        dash: paint.dash
       };
     }
 
@@ -449,30 +503,36 @@ export function initTools(map, opts = {}) {
     syncDraft();
 
     const finalize = async () => {
-      if (item.tool === 'circle') {
-        const c = item.pts[0];
-        const edge = item.pts[1];
-        const len = await geo.pathLengthLeaflet([
-          [c.lng, c.lat],
-          [edge.lng, edge.lat]
-        ]);
-        const circle = await geo.circle([c.lng, c.lat], len.meters);
-        item.ring = circle.ring;
-        item.label = formatAreaLabel(circle.m2);
-      } else {
-        const m = await measureOf(
-          item.tool === 'polyline' ? 'sketch-line'
-            : item.tool === 'polygon' || item.tool === 'house' ? 'sketch-polygon'
-              : item.tool,
-          item.pts
-        );
-        if (m) {
-          item.label = m.label;
-          state.lastMeasure = m;
-          state.lastLabel = m.label;
+      try {
+        if (item.tool === 'circle') {
+          const c = item.pts[0];
+          const edge = item.pts[1];
+          const len = await geo.pathLengthLeaflet([
+            [c.lng, c.lat],
+            [edge.lng, edge.lat]
+          ]);
+          const circle = await geo.circle([c.lng, c.lat], len.meters);
+          item.ring = circle.ring;
+          item.label = formatAreaLabel(circle.m2);
+        } else {
+          const m = await measureOf(
+            item.tool === 'polyline' ? 'sketch-line'
+              : item.tool === 'polygon' || item.tool === 'house' ? 'sketch-polygon'
+                : item.tool,
+            item.pts
+          );
+          if (m) {
+            item.label = m.label;
+            state.lastMeasure = m;
+            state.lastLabel = m.label;
+          }
         }
+      } catch (err) {
+        console.warn('[maplibre-tools] finalize measure', err?.message || err);
       }
+      // Luôn ghi hình (kể cả khi đo/vòng lỗi) — màu/nét đã gắn từ paint.
       state.items.push(item);
+      pushHistory();
       syncFeatures();
       if (item.label && item.pts.length) {
         const anchor = item.pts[item.pts.length - 1];
@@ -483,6 +543,30 @@ export function initTools(map, opts = {}) {
     };
 
     return finalize();
+  }
+
+  function setPaintStyle(partial = {}) {
+    if (partial.color != null && String(partial.color).trim()) {
+      state.paint.color = String(partial.color).trim();
+    }
+    if (partial.weight != null && Number(partial.weight) > 0) {
+      state.paint.weight = Number(partial.weight);
+    }
+    if (partial.dash != null) state.paint.dash = !!partial.dash;
+    // Đổi màu/nét đang vẽ (draft) ngay.
+    syncDraft();
+    // Đổi luôn hình đang chọn (khớp Leaflet sketchLayer applyColor).
+    if (state.selectedId) {
+      const it = state.items.find((x) => x.id === state.selectedId);
+      if (it && it.kind !== 'measure') {
+        it.color = state.paint.color;
+        it.weight = state.paint.weight;
+        it.dash = state.paint.dash;
+        syncFeatures();
+      }
+    }
+    notify();
+    return sketchPaint();
   }
 
   async function onClick(e) {
@@ -834,6 +918,16 @@ export function initTools(map, opts = {}) {
     getDraftPts: () => state.draftPts.slice(),
     getLabel: () => state.lastLabel,
     getLastMeasure: () => state.lastMeasure,
+    getPaintStyle: () => sketchPaint(),
+    setPaintStyle,
+    undo() {
+      return restoreHistory(state.historyIndex - 1);
+    },
+    redo() {
+      return restoreHistory(state.historyIndex + 1);
+    },
+    canUndo: () => state.historyIndex > 0,
+    canRedo: () => state.historyIndex < state.history.length - 1,
 
     /** Đặt / thay FeatureCollection đỉnh bắt dính (lô/thửa). */
     setSnapTargets(fc) {
@@ -861,6 +955,7 @@ export function initTools(map, opts = {}) {
         ring: raw.ring
       };
       state.items.push(it);
+      pushHistory();
       syncFeatures();
       notify();
       return it;
@@ -870,6 +965,7 @@ export function initTools(map, opts = {}) {
       state.items = [];
       state.selectedId = null;
       state.editSession = null;
+      pushHistory();
       syncFeatures();
       syncHandles();
       setLabel('', null);

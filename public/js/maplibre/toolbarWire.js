@@ -1,0 +1,593 @@
+/**
+ * Gắn thanh công cụ phải khi boot MapLibre (app.js return sớm — không chạy init Leaflet).
+ * Phạm vi: cột nút phải + palette phác thảo; không đụng trục A–F.
+ */
+
+import { showToast } from '../utils.js';
+import { isSplitGlOn, setSplitGl } from './planMapGl.js';
+
+/** Khớp CITY_BOUNDS Leaflet / axesUi — tránh import axesUi (boot nặng). */
+const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
+
+function fitCityFrameGl({ animate = false } = {}) {
+  const map = mapGl();
+  if (!map?.fitBounds) return;
+  try {
+    map.fitBounds(CITY_BOUNDS_GL, {
+      padding: { top: 48, bottom: 48, left: 48, right: 72 },
+      animate: !!animate,
+      duration: animate ? 600 : 0
+    });
+  } catch { /* */ }
+}
+
+const TOOL_MAP = Object.freeze({
+  spline: 'sketch-line',
+  polyline: 'sketch-line',
+  polygon: 'sketch-polygon',
+  arrow: 'sketch-line',
+  circle: 'sketch-circle'
+});
+
+const $ = (id) => document.getElementById(id);
+
+function tools() {
+  return window.__maplibreTools || null;
+}
+
+function mapGl() {
+  return window.__maplibreProto?.map || null;
+}
+
+function closeIntro() {
+  const ov = $('overviewPanel');
+  if (ov) {
+    ov.hidden = true;
+    ov.classList.remove('is-open');
+  }
+  $('btnOverview')?.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('intro-open', 'overview-open');
+  document.getElementById('introOverlay')?.remove();
+  try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+}
+
+function setSketchPalette(open) {
+  const pal = $('sketchPalette');
+  if (!pal) return false;
+  pal.hidden = !open;
+  if (open) {
+    pal.style.display = '';
+    pal.removeAttribute('hidden');
+  } else {
+    pal.setAttribute('hidden', '');
+  }
+  $('btnSketch')?.setAttribute('aria-pressed', open ? 'true' : 'false');
+  $('btnSketch')?.classList.toggle('active', !!open);
+  return true;
+}
+
+function syncColorUi(color) {
+  const swatch = $('sketchColorSwatch');
+  if (swatch) swatch.style.background = color;
+  document.querySelectorAll('#sketchColorPop [data-color]').forEach((b) => {
+    const on = b.dataset.color === color;
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+
+function syncWeightUi(weight) {
+  const w = Number(weight) || 3;
+  const sel = $('sketchStrokeWeight');
+  if (sel) sel.value = String(w);
+  const btn = $('btnSketchWeight');
+  const labels = { 2: 'Mỏng', 3: 'Vừa', 5: 'Đậm', 8: 'Rất đậm' };
+  const tip = `Độ dày nét: ${labels[w] || 'Vừa'}`;
+  if (btn) {
+    btn.title = tip;
+    btn.setAttribute('aria-label', tip);
+  }
+  document.querySelector('#sketchWeightIcon use')?.setAttribute('href', `#i-sk-weight-${w}`);
+  document.querySelectorAll('#sketchWeightPop [data-weight]').forEach((b) => {
+    const on = Number(b.dataset.weight) === w;
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+
+function syncDashUi(dash) {
+  const btn = $('btnSketchDash');
+  if (!btn) return;
+  btn.classList.toggle('active', !!dash);
+  btn.setAttribute('aria-pressed', String(!!dash));
+  btn.title = dash ? 'Nét đứt (bật)' : 'Nét đứt (tắt = nét liền)';
+  document.getElementById('sketchDashUse')?.setAttribute('href', dash ? '#i-sk-dash' : '#i-sk-solid');
+}
+
+function syncToolUi(toolKey) {
+  document.querySelectorAll('#sketchPalette [data-tool]').forEach((b) => {
+    const on = !!toolKey && b.dataset.tool === toolKey;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function openPop(id, btn) {
+  ['sketchColorPop', 'sketchWeightPop', 'sketchTextStylePop'].forEach((pid) => {
+    const el = $(pid);
+    if (!el) return;
+    if (pid === id) {
+      const willOpen = el.hidden;
+      el.hidden = !willOpen;
+      btn?.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen && btn) {
+        const r = btn.getBoundingClientRect();
+        el.style.left = `${Math.round(r.left - el.offsetWidth - 6)}px`;
+        el.style.top = `${Math.round(Math.max(4, r.top))}px`;
+      }
+    } else {
+      el.hidden = true;
+      if (pid === 'sketchColorPop') $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
+      if (pid === 'sketchWeightPop') $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
+      if (pid === 'sketchTextStylePop') $('btnSketchTextStyle')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
+function wireSketchPalette(api) {
+  const pal = $('sketchPalette');
+  if (!pal || pal.dataset.mlWired === '1') return;
+  pal.dataset.mlWired = '1';
+
+  // Màu mặc định khớp palette (đỏ).
+  const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color
+    || api.getPaintStyle?.()?.color
+    || '#f43f5e';
+  api.setPaintStyle?.({ color: initial, weight: 3, dash: false });
+  syncColorUi(initial);
+  syncWeightUi(3);
+  syncDashUi(false);
+  pal.querySelectorAll('[data-color]').forEach((b) => {
+    b.style.setProperty('--c', b.dataset.color);
+  });
+
+  let activeToolKey = 'polygon';
+
+  pal.addEventListener('click', async (e) => {
+    const t = tools() || api;
+    if (!t) return;
+
+    const toolBtn = e.target.closest('[data-tool]');
+    if (toolBtn) {
+      const key = toolBtn.dataset.tool;
+      if (key === 'text') {
+        showToast('Chữ trên MapLibre đang bổ sung — dùng đường / đa giác / vòng tròn.', 'info');
+        return;
+      }
+      const mapped = TOOL_MAP[key];
+      if (!mapped) return;
+      if (activeToolKey === key && t.getTool?.()) {
+        activeToolKey = null;
+        syncToolUi(null);
+        t.deactivate?.();
+        return;
+      }
+      activeToolKey = key;
+      syncToolUi(key);
+      t.activate?.(mapped);
+      return;
+    }
+
+    if (e.target.closest('#btnSketchColor')) {
+      openPop('sketchColorPop', $('btnSketchColor'));
+      return;
+    }
+    if (e.target.closest('#btnSketchWeight')) {
+      openPop('sketchWeightPop', $('btnSketchWeight'));
+      return;
+    }
+
+    const colorBtn = e.target.closest('[data-color]');
+    if (colorBtn) {
+      const color = colorBtn.dataset.color;
+      t.setPaintStyle?.({ color });
+      syncColorUi(color);
+      $('sketchColorPop').hidden = true;
+      $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    const weightBtn = e.target.closest('[data-weight]');
+    if (weightBtn) {
+      const weight = Number(weightBtn.dataset.weight) || 3;
+      t.setPaintStyle?.({ weight });
+      syncWeightUi(weight);
+      $('sketchWeightPop').hidden = true;
+      $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    if (e.target.closest('#btnSketchDash')) {
+      const next = !t.getPaintStyle?.()?.dash;
+      t.setPaintStyle?.({ dash: next });
+      syncDashUi(next);
+      return;
+    }
+
+    if (e.target.closest('#btnSketchUndo')) {
+      if (!t.undo?.()) showToast('Không còn bước để hoàn tác', 'info');
+      return;
+    }
+    if (e.target.closest('#btnSketchRedo')) {
+      if (!t.redo?.()) showToast('Không còn bước để làm lại', 'info');
+      return;
+    }
+    if (e.target.closest('#btnSketchClear')) {
+      t.clearItems?.();
+      showToast('Đã xóa toàn bộ hình phác thảo', 'info');
+      return;
+    }
+    if (e.target.closest('#btnSketchClose')) {
+      setSketchPalette(false);
+      t.deactivate?.();
+      return;
+    }
+    if (e.target.closest('#btnSketchSave')) {
+      const row = $('sketchSaveRow');
+      if (row) row.hidden = !row.hidden;
+      return;
+    }
+    const exp = e.target.closest('[data-export]');
+    if (exp) {
+      try {
+        if (exp.dataset.export === 'kml' && t.exportKml) {
+          const text = await t.exportKml();
+          downloadText(text, 'phac-thao.kml', 'application/vnd.google-earth.kml+xml');
+          showToast('Đã tải KML', 'success');
+        } else if (exp.dataset.export === 'dxf' && t.exportDxf) {
+          const out = await t.exportDxf();
+          downloadText(out.text, out.filenames?.dxf || 'phac-thao.dxf', 'application/dxf');
+          showToast('Đã tải DXF', 'success');
+        } else {
+          showToast('Xuất định dạng này trên MapLibre đang bổ sung', 'info');
+        }
+      } catch (err) {
+        console.warn('[toolbarWire] export', err);
+        showToast('Xuất file thất bại', 'error');
+      }
+    }
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('#sketchPalette .sketch-pop-wrap, #sketchColorPop, #btnSketchColor, #btnSketchWeight')) return;
+    const colorPop = $('sketchColorPop');
+    const weightPop = $('sketchWeightPop');
+    if (colorPop) colorPop.hidden = true;
+    if (weightPop) weightPop.hidden = true;
+    $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
+    $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function downloadText(text, name, type) {
+  const blob = new Blob([text], { type: type || 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function wireCompareChooser() {
+  const btn = $('btnToggleCompare');
+  const menu = $('compareChooser');
+  if (!btn || !menu || btn.dataset.mlCompare === '1') return;
+
+  // Gỡ listener toggle thẳng của planMapGl — thay bằng droplist giống Leaflet.
+  const fresh = btn.cloneNode(true);
+  btn.parentNode?.replaceChild(fresh, btn);
+  fresh.dataset.mlCompare = '1';
+
+  const paintKind = (kind = 'same') => {
+    menu.querySelectorAll('[data-split-kind]').forEach((el) => {
+      el.setAttribute('aria-checked', String(el.dataset.splitKind === kind));
+    });
+  };
+  const close = () => {
+    menu.hidden = true;
+    fresh.setAttribute('aria-expanded', 'false');
+  };
+  const open = () => {
+    paintKind(isSplitGlOn() ? 'same' : 'same');
+    menu.hidden = false;
+    const r = fresh.getBoundingClientRect();
+    const top = Math.max(4, Math.min(r.top, window.innerHeight - menu.offsetHeight - 4));
+    menu.style.left = `${Math.round(r.left - menu.offsetWidth - 6)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    fresh.setAttribute('aria-expanded', 'true');
+  };
+
+  fresh.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (isSplitGlOn()) {
+      await setSplitGl(false);
+      close();
+      return;
+    }
+    if (menu.hidden) open();
+    else close();
+  });
+  menu.addEventListener('click', async (e) => {
+    const item = e.target.closest('[data-split-kind]');
+    if (!item) return;
+    e.stopPropagation();
+    if (item.dataset.splitKind === 'offset') {
+      showToast('Chế độ Lệch tâm trên MapLibre đang bổ sung — dùng Đồng tâm.', 'info');
+    }
+    paintKind('same');
+    if (!isSplitGlOn()) await setSplitGl(true);
+    close();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#tbComparePick')) return;
+    close();
+  });
+}
+
+function wireMeasureButtons(api) {
+  const activate = (name) => {
+    api?.activate?.(name);
+    setSketchPalette(false);
+  };
+  $('btnMeasureDist')?.addEventListener('click', () => activate('measure-distance'));
+  $('btnMeasureArea')?.addEventListener('click', () => activate('measure-area'));
+
+  const pick = $('btnMeasurePick');
+  const menu = $('measureChooser');
+  if (pick && menu && pick.dataset.mlWired !== '1') {
+    pick.dataset.mlWired = '1';
+    pick.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      pick.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        const r = pick.getBoundingClientRect();
+        menu.style.left = `${Math.round(r.left - menu.offsetWidth - 6)}px`;
+        menu.style.top = `${Math.round(Math.max(4, r.top))}px`;
+      }
+    });
+    menu.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-tb-value]');
+      if (!item) return;
+      menu.hidden = true;
+      pick.setAttribute('aria-expanded', 'false');
+      activate(item.dataset.tbValue === 'area' ? 'measure-area' : 'measure-distance');
+    });
+  }
+}
+
+function wireLocateGps() {
+  const btn = $('btnLocateGPS');
+  if (!btn || btn.dataset.mlWired === '1') return;
+  btn.dataset.mlWired = '1';
+  btn.addEventListener('click', () => {
+    const map = mapGl();
+    if (!map) return;
+    if (!navigator.geolocation) {
+      showToast('Trình duyệt không hỗ trợ định vị.', 'error');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        try {
+          map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom() || 0, 16), duration: 600 });
+        } catch { /* */ }
+        showToast(`Vị trí: ${lat.toFixed(5)}, ${lng.toFixed(5)}`, 'success');
+      },
+      () => showToast('Không lấy được vị trí hiện tại.', 'error'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  });
+}
+
+function wirePrint(apiCtx) {
+  const btn = $('btnPrintA3');
+  if (!btn || btn.dataset.mlWired === '1') return;
+  btn.dataset.mlWired = '1';
+  const setPreview = (open) => {
+    const root = $('printPreview');
+    if (!root) return;
+    root.hidden = !open;
+    if (open) root.style.display = '';
+    btn.classList.toggle('active', open);
+    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    document.body.classList.toggle('print-preview-on', open);
+  };
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const root = $('printPreview');
+    const willOpen = !root || root.hidden || getComputedStyle(root).display === 'none';
+    setPreview(willOpen);
+  });
+  $('btnPrintClose')?.addEventListener('click', () => setPreview(false));
+  $('printCancel')?.addEventListener('click', () => setPreview(false));
+  $('printGo')?.addEventListener('click', async () => {
+    try {
+      showToast('Đang xuất bản đồ…', 'info');
+      const run = typeof window.printA3 === 'function'
+        ? window.printA3
+        : null;
+      if (!run) {
+        showToast('Chưa sẵn sàng xuất MapLibre', 'error');
+        return;
+      }
+      const map = mapGl();
+      const result = await run({
+        center: map ? [map.getCenter().lng, map.getCenter().lat] : undefined,
+        zoom: map?.getZoom?.()
+      });
+      window.__maplibrePrint = result;
+      showToast('Đã xuất PNG bản đồ', 'success');
+      setPreview(false);
+    } catch (err) {
+      console.warn('[toolbarWire] print', err);
+      showToast('Xuất bản đồ thất bại', 'error');
+    }
+  });
+  void apiCtx;
+}
+
+function wireExpandBottom() {
+  const btn = $('btnExpandBottomPanel');
+  if (!btn || btn.dataset.mlWired === '1') return;
+  btn.dataset.mlWired = '1';
+  btn.addEventListener('click', async () => {
+    try {
+      const { setBottomPanelCollapsed } = await import('../uiComponents.js');
+      setBottomPanelCollapsed(false);
+    } catch {
+      document.body.classList.remove('bottom-collapsed');
+    }
+  });
+  $('btnCollapseBottomPanel')?.addEventListener('click', async () => {
+    try {
+      const { setBottomPanelCollapsed } = await import('../uiComponents.js');
+      setBottomPanelCollapsed(true);
+    } catch {
+      document.body.classList.add('bottom-collapsed');
+    }
+  });
+}
+
+async function wireAuth() {
+  const btn = $('btnAuth');
+  if (!btn || btn.dataset.mlWired === '1') return;
+  let toggleAuthModal;
+  try {
+    ({ toggleAuthModal } = await import('../uiComponents.js'));
+  } catch (err) {
+    console.warn('[toolbarWire] auth import', err);
+    return;
+  }
+  btn.dataset.mlWired = '1';
+  btn.addEventListener('click', () => {
+    try { toggleAuthModal(); }
+    catch (err) { console.warn('[toolbarWire] auth', err); }
+  });
+  $('btnCloseAuthModal')?.addEventListener('click', () => {
+    try { toggleAuthModal(); } catch { /* */ }
+  });
+}
+
+function wireFitCity() {
+  // NavigationControl không có nút nhà — dblclick logo / Esc đo xong: fit city qua sự kiện tùy chọn.
+  // Gắn phím tắt Alt+H (toàn cảnh) — không thêm nút mới vào cột.
+  if (document.documentElement.dataset.mlFitCity === '1') return;
+  document.documentElement.dataset.mlFitCity = '1';
+  window.addEventListener('keydown', (e) => {
+    if (!(e.altKey && (e.key === 'h' || e.key === 'H'))) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+    fitCityFrameGl({ animate: true });
+  });
+}
+
+/**
+ * @param {object} ctx
+ * @param {object} ctx.map
+ * @param {object} ctx.toolsApi
+ */
+export async function wireMapLibreToolbar(ctx = {}) {
+  const api = ctx.toolsApi || tools();
+  closeIntro();
+
+  try {
+    const { initOverview } = await import('../overview.js');
+    initOverview();
+  } catch (err) {
+    console.warn('[toolbarWire] overview', err);
+  }
+
+  try {
+    const { initFaqPanel } = await import('../faqPanel.js');
+    initFaqPanel();
+  } catch (err) {
+    console.warn('[toolbarWire] faq', err);
+  }
+
+  try {
+    const { initViewLink } = await import('../viewLink.js');
+    initViewLink();
+  } catch (err) {
+    console.warn('[toolbarWire] viewLink', err);
+  }
+
+  try {
+    const { initView3d } = await import('../view3dPanel.js');
+    initView3d([]);
+  } catch (err) {
+    console.warn('[toolbarWire] view3d', err);
+  }
+
+  try {
+    const { initMobileShell } = await import('../mobileShell.js');
+    initMobileShell();
+  } catch (err) {
+    console.warn('[toolbarWire] mobile', err);
+  }
+
+  if (api) {
+    wireMeasureButtons(api);
+    wireSketchPalette(api);
+
+    const sketchBtn = $('btnSketch');
+    if (sketchBtn && sketchBtn.dataset.mlWired !== '1') {
+      sketchBtn.dataset.mlWired = '1';
+      sketchBtn.addEventListener('click', () => {
+        const pal = $('sketchPalette');
+        const open = !pal || pal.hidden || getComputedStyle(pal).display === 'none';
+        setSketchPalette(open);
+        if (open) {
+          syncToolUi('polygon');
+          api.activate?.('sketch-polygon');
+        } else {
+          api.deactivate?.();
+        }
+      });
+    }
+  }
+
+  wireLocateGps();
+  wirePrint(ctx);
+  wireExpandBottom();
+  await wireAuth();
+  wireCompareChooser();
+  wireFitCity();
+
+  // Profile: chưa có worker lát cắt trên MapLibre — báo rõ, tránh nút chết im.
+  const profile = $('btnMeasureProfile');
+  if (profile && profile.dataset.mlWired !== '1') {
+    profile.dataset.mlWired = '1';
+    profile.addEventListener('click', () => {
+      showToast('Lát cắt địa hình trên MapLibre đang bổ sung.', 'info');
+    });
+  }
+
+  // Inspect: bật cờ UI; click bản đồ do lots/infra xử lý khi có.
+  const inspect = $('btnInspectMode');
+  if (inspect && inspect.dataset.mlWired !== '1') {
+    inspect.dataset.mlWired = '1';
+    inspect.addEventListener('click', () => {
+      const on = !inspect.classList.contains('active');
+      inspect.classList.toggle('active', on);
+      inspect.setAttribute('aria-pressed', String(on));
+      document.body.classList.toggle('inspect-on', on);
+      showToast(on ? 'Tra cứu: bấm lên bản đồ để xem thông tin lô/hạ tầng' : 'Đã tắt chế độ tra cứu', 'info');
+    });
+  }
+
+  window.__maplibreToolbarWired = true;
+  return { ok: true };
+}

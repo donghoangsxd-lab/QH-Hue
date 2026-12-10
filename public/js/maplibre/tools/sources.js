@@ -67,11 +67,34 @@ export function ensureToolLayers(map) {
     id: LAYER.line,
     type: 'line',
     source: SRC.features,
-    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+    filter: [
+      'all',
+      ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+      ['!', ['to-boolean', ['get', 'dash']]]
+    ],
     paint: {
       'line-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
       'line-width': ['coalesce', ['get', 'weight'], 3],
       'line-opacity': 0.95
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' }
+  });
+
+  // Nét đứt — lớp riêng (MapLibre không data-drive dasharray ổn định trên mọi bản).
+  addLayer(map, {
+    id: LAYER.lineDash,
+    type: 'line',
+    source: SRC.features,
+    filter: [
+      'all',
+      ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
+      ['to-boolean', ['get', 'dash']]
+    ],
+    paint: {
+      'line-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
+      'line-width': ['coalesce', ['get', 'weight'], 3],
+      'line-opacity': 0.95,
+      'line-dasharray': [2.2, 1.6]
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
   });

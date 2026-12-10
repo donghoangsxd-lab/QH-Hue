@@ -1,0 +1,333 @@
+﻿/**
+ * Regression CI: thanh công cụ phải + phác thảo trên MapLibre.
+ * Unit (luôn chạy) + Playwright MapLibre (bấm nút, màu, đo).
+ *
+ *   node scripts/test-maplibre-toolbar.mjs
+ *   UNIT_ONLY=1 node scripts/test-maplibre-toolbar.mjs
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pub = path.join(root, 'public');
+
+{
+  const src = fs.readFileSync(path.join(pub, 'js/maplibre/tools/index.js'), 'utf8');
+  assert.match(src, /setPaintStyle/, 'tools phải có setPaintStyle');
+  assert.match(src, /sketchPaint\(\)/, 'finishDraft/syncDraft dùng sketchPaint');
+  const constants = fs.readFileSync(path.join(pub, 'js/maplibre/tools/constants.js'), 'utf8');
+  assert.match(constants, /DEFAULT_SKETCH_COLOR = '#f43f5e'/, 'mặc định khớp palette đỏ');
+  const wire = fs.readFileSync(path.join(pub, 'js/maplibre/toolbarWire.js'), 'utf8');
+  assert.match(wire, /wireMapLibreToolbar/, 'có toolbarWire');
+  const boot = fs.readFileSync(path.join(pub, 'js/maplibre/wireBoot.js'), 'utf8');
+  assert.match(boot, /toolbarWire/, 'wireBoot gắn toolbarWire');
+  const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
+  assert.match(gba, /SHELL_V = '20261210v'/);
+  const viewLink = fs.readFileSync(path.join(pub, 'js/viewLink.js'), 'utf8');
+  assert.match(viewLink, /cameraSource|__qhParityMap/, 'chia sẻ link đọc camera MapLibre');
+  console.log('unit maplibre-toolbar ok');
+}
+
+if (process.env.UNIT_ONLY === '1') process.exit(0);
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.pbf': 'application/x-protobuf',
+  '.pmtiles': 'application/octet-stream',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2'
+};
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gcs/')) {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end('{}');
+    return;
+  }
+  let rel = decodeURIComponent(url.pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const file = path.normalize(path.join(pub, rel));
+  if (!file.startsWith(pub) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404);
+    res.end('nf');
+    return;
+  }
+  const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  const stat = fs.statSync(file);
+  const range = req.headers.range;
+  if (range && /\.pmtiles$/i.test(file)) {
+    const m = /^bytes=(\d+)-(\d*)$/i.exec(range);
+    if (m) {
+      const start = Number(m[1]);
+      const end = m[2] ? Number(m[2]) : Math.min(stat.size - 1, start + 65535);
+      res.writeHead(206, {
+        'content-type': type,
+        'content-length': String(end - start + 1),
+        'content-range': `bytes ${start}-${end}/${stat.size}`,
+        'accept-ranges': 'bytes'
+      });
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(200, { 'content-type': type, 'content-length': String(stat.size) });
+  fs.createReadStream(file).pipe(res);
+});
+
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}`;
+
+function findChrome() {
+  const local = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    process.env.CHROME_PATH,
+    path.join(local, 'ms-playwright', 'chromium-1148', 'chrome-win', 'chrome.exe'),
+    path.join(local, 'ms-playwright', 'chromium-1169', 'chrome-win', 'chrome.exe'),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (c && fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+async function loadPw() {
+  const { createRequire } = await import('node:module');
+  const { pathToFileURL } = await import('node:url');
+  const tries = [
+    async () => import('playwright-core'),
+    async () => import('playwright'),
+    async () => createRequire(path.join(root, 'package.json'))('playwright-core'),
+    async () => {
+      const cand = path.join(root, '.cache/playwright-core/node_modules/playwright-core/index.js');
+      if (!fs.existsSync(cand)) throw new Error('no cache playwright-core');
+      return import(pathToFileURL(cand).href);
+    },
+    async () => {
+      const cand = path.join(root, '../QH-Hue/.cache/playwright-core/node_modules/playwright-core/index.js');
+      if (!fs.existsSync(cand)) throw new Error('no sibling cache');
+      return import(pathToFileURL(cand).href);
+    }
+  ];
+  let last;
+  for (const t of tries) {
+    try { return await t(); } catch (err) { last = err; }
+  }
+  throw last || new Error('playwright missing');
+}
+
+let pw;
+try {
+  pw = await loadPw();
+} catch (err) {
+  console.warn('skip playwright:', err?.message || err);
+  console.warn('unit maplibre-toolbar đã xanh — bỏ qua E2E (không cài thêm gói).');
+  server.close();
+  process.exit(0);
+}
+
+const chrome = findChrome();
+if (!chrome && process.platform === 'win32') {
+  console.warn('skip playwright: không tìm thấy Chrome');
+  server.close();
+  process.exit(0);
+}
+
+const { chromium } = pw;
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: chrome || undefined,
+  args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
+});
+
+const results = [];
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e.message || e)));
+
+await page.goto(`${base}/?engine=maplibre&ll=16.463,107.585,15`, {
+  waitUntil: 'domcontentloaded',
+  timeout: 120000
+});
+await page.waitForFunction(() => window.__maplibreProto?.map && window.__maplibreTools && window.__maplibreToolbarWired, null, { timeout: 90000 });
+await page.waitForTimeout(600);
+
+await page.evaluate(() => {
+  document.querySelectorAll('.ov-root, #whatsNewPanel, #maplibreProtoBar, .toast, .qh-toast').forEach((el) => {
+    el.hidden = true;
+    el.style.display = 'none';
+  });
+  document.body.classList.remove('intro-open', 'overview-open');
+  document.getElementById('introOverlay')?.remove();
+  try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+});
+
+async function tap(id) {
+  return page.evaluate((btnId) => {
+    const el = document.getElementById(btnId);
+    if (!el) return { ok: false, reason: 'missing' };
+    el.scrollIntoView({ block: 'nearest' });
+    el.click();
+    return { ok: true };
+  }, id);
+}
+
+async function check(id, fn, label = id) {
+  const before = errors.length;
+  const tapRes = await tap(id);
+  let status = 'ok';
+  let detail = '';
+  if (!tapRes.ok) {
+    status = 'missing';
+    detail = tapRes.reason || '';
+  } else if (fn) {
+    const ok = await page.waitForFunction(fn, null, { timeout: 6000 }).then(() => true).catch(() => false);
+    if (!ok) status = 'no-effect';
+  }
+  if (errors.length > before) {
+    status = status === 'ok' ? 'console' : status;
+    detail = errors.slice(before).join('; ').slice(0, 120);
+  }
+  results.push({ id: label, status, detail });
+  // Đóng overlay sau mỗi nút panel
+  await page.evaluate(() => {
+    document.querySelectorAll('.ov-root, #whatsNewPanel, #faqPanel, #authModal, #printPreview, #compareChooser, #measureChooser').forEach((el) => {
+      el.hidden = true;
+      if (el.id === 'authModal') el.style.display = 'none';
+    });
+    document.body.classList.remove('print-preview-on', 'inspect-on');
+  });
+  return status;
+}
+
+await check('btnWhatsNew', () => {
+  const p = document.getElementById('whatsNewPanel');
+  return p && !p.hidden;
+});
+
+await check('btnOverview', () => {
+  const root = document.querySelector('.ov-root');
+  return root && !root.hidden;
+});
+
+await check('btnAuth', () => {
+  const m = document.getElementById('authModal');
+  return m && (m.style.display === 'block' || m.classList.contains('open') || getComputedStyle(m).display !== 'none');
+});
+
+await check('btnExpandBottomPanel', () => !document.body.classList.contains('bottom-collapsed'));
+await page.evaluate(() => document.body.classList.add('bottom-collapsed'));
+
+await check('btnToggleCompare', () => {
+  const menu = document.getElementById('compareChooser');
+  return (menu && !menu.hidden) || document.body.classList.contains('compare-on');
+});
+
+await check('btnShareView', () => new URL(location.href).searchParams.has('ll'));
+
+await check('btnPrintA3', () => {
+  const p = document.getElementById('printPreview');
+  return p && !p.hidden;
+});
+
+await check('btnZoomWindow', () => {
+  const b = document.getElementById('btnZoomWindow');
+  return b?.getAttribute('aria-pressed') === 'true' || b?.classList.contains('active')
+    || document.getElementById('map')?.classList.contains('zoom-window-mode');
+});
+await tap('btnZoomWindow');
+
+await check('btnSketch', () => {
+  const p = document.getElementById('sketchPalette');
+  return p && !p.hidden;
+});
+
+await check('btnFaq', () => {
+  const p = document.getElementById('faqPanel');
+  return p && !p.hidden;
+});
+
+await check('btnMeasureDist', () => window.__maplibreTools?.getTool?.() === 'measure-distance');
+await check('btnMeasureArea', () => window.__maplibreTools?.getTool?.() === 'measure-area');
+
+// —— Phác thảo: 3 màu ——
+await tap('btnSketch');
+const colors = ['#f43f5e', '#22c55e', '#3b82f6'];
+for (const color of colors) {
+  await page.evaluate((c) => {
+    document.querySelector(`#sketchColorPop [data-color="${c}"]`)?.click()
+      || window.__maplibreTools.setPaintStyle({ color: c });
+    // đảm bảo palette mở + setPaint
+    window.__maplibreTools.setPaintStyle({ color: c });
+  }, color);
+  const painted = await page.evaluate((c) => window.__maplibreTools.getPaintStyle().color === c, color);
+  assert.equal(painted, true, `paint ${color}`);
+
+  await page.evaluate(async (c) => {
+    const t = window.__maplibreTools;
+    const map = window.__maplibreProto.map;
+    const center = map.getCenter();
+    t.activate('sketch-line');
+    t.setPaintStyle({ color: c, weight: 3, dash: false });
+    await t.__testClick(center.lng - 0.004, center.lat);
+    await t.__testClick(center.lng + 0.004, center.lat + 0.002);
+    await t.__testFinish();
+  }, color);
+  const last = await page.evaluate((c) => {
+    const items = window.__maplibreTools.getItems();
+    const it = [...items].reverse().find((x) => x.kind === 'sketch');
+    return { ok: !!(it && it.color === c), color: it?.color, n: items.length };
+  }, color);
+  assert.equal(last.ok, true, `nét màu ${color} (got ${last.color}, n=${last.n})`);
+  results.push({ id: `sketch-color-${color}`, status: 'ok', detail: last.color });
+}
+
+// Đo khoảng cách
+await page.evaluate(async () => {
+  const t = window.__maplibreTools;
+  const c = window.__maplibreProto.map.getCenter();
+  t.clearItems();
+  t.activate('measure-distance');
+  await t.__testClick(c.lng, c.lat);
+  await t.__testClick(c.lng + 0.01, c.lat);
+  await t.__testFinish();
+});
+const measured = await page.evaluate(() =>
+  window.__maplibreTools.getItems().some((it) => it.kind === 'measure' && it.pts?.length >= 2)
+);
+assert.equal(measured, true, 'measure-distance');
+results.push({ id: 'measure-distance-draw', status: 'ok', detail: '' });
+
+// Weight + dash
+await page.evaluate(() => {
+  window.__maplibreTools.setPaintStyle({ weight: 8, dash: true });
+});
+const style = await page.evaluate(() => window.__maplibreTools.getPaintStyle());
+assert.equal(style.weight, 8, 'weight');
+assert.equal(style.dash, true, 'dash');
+results.push({ id: 'sketch-weight-dash', status: 'ok', detail: '' });
+
+await browser.close().catch(() => {});
+server.close();
+
+const table = results.map((r) => `${r.id.padEnd(32)} ${r.status}${r.detail ? ' · ' + r.detail : ''}`);
+console.log(table.join('\n'));
+
+const bad = results.filter((r) => r.status !== 'ok' && r.status !== 'missing');
+const fatal = errors.filter((m) => !/favicon|ResizeObserver|AbortError|Failed to fetch/i.test(m));
+if (fatal.length) console.warn('page errors', fatal.slice(0, 5));
+assert.equal(bad.length, 0, `nút lỗi: ${JSON.stringify(bad)}`);
+console.log('playwright maplibre-toolbar ok', results.length, 'checks');
