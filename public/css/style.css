@@ -12109,16 +12109,16 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 /* Điện thoại: đặt SAU khối .quick-launch desktop để không bị left:50%/translateX đè.
-   Cùng mép #mapTitle; khe --quick-gap; top theo mép tiêu đề (8px). title-dismissed giữ top 12px. */
+   Rộng = --map-title-w (đo từ #mapTitle); max-width:none để không kẹp hẹp hơn tiêu đề khi mở panel. */
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .quick-launch,
   html.is-phone .quick-launch {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap));
-    left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
+    left: var(--map-title-left, calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px));
     right: auto;
     transform: none;
     width: var(--map-title-w);
-    max-width: calc(100vw - var(--phone-axis-w, 56px) - var(--tb-btn) - 36px - max(8px, var(--safe-right, 0px)));
+    max-width: none;
     z-index: 1460;
   }
   html.title-dismissed .quick-launch,

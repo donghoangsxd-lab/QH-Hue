@@ -141,10 +141,14 @@ async function setTitleVisible(page, on) {
     }
     document.documentElement.style.removeProperty('--quick-gap');
     if (title) {
-      const h = Math.ceil(title.offsetHeight || 58);
-      const w = Math.ceil(title.offsetWidth || 0);
+      const box = title.getBoundingClientRect();
+      const h = Math.round(box.height || 58);
+      const w = Math.round(box.width || 0);
       if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
-      if (w > 8) document.documentElement.style.setProperty('--map-title-w', `${w}px`);
+      if (w > 8) {
+        document.documentElement.style.setProperty('--map-title-w', `${w}px`);
+        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+      }
     }
   }, on);
   await page.waitForTimeout(250);

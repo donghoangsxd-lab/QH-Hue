@@ -192,6 +192,40 @@ try {
   }
   await phonePage.close();
   await phone.close();
+
+  // Ô tìm ↔ hộp tiêu đề: cùng mép trái/phải (±1px) trên 360 / 390 / 414 (đứng).
+  for (const w of [360, 390, 414]) {
+    const page = await browser.newPage({ viewport: { width: w, height: 844 } });
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    for (const bodyCls of ['right-collapsed bottom-collapsed', 'bottom-collapsed']) {
+      const row = await page.evaluate((cls) => {
+        document.body.className = cls;
+        document.documentElement.classList.add('is-phone');
+        // đồng bộ như syncTitleBox
+        const title = document.getElementById('mapTitle');
+        const box = title.getBoundingClientRect();
+        document.documentElement.classList.remove('title-dismissed');
+        document.documentElement.style.setProperty('--title-h', `${Math.round(box.height)}px`);
+        document.documentElement.style.setProperty('--map-title-w', `${Math.round(box.width)}px`);
+        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+        const t = title.getBoundingClientRect();
+        const q = document.getElementById('quickLaunch').getBoundingClientRect();
+        return {
+          body: cls,
+          dL: q.left - t.left,
+          dR: q.right - t.right,
+          gap: q.top - t.bottom,
+          tw: t.width,
+          qw: q.width
+        };
+      }, bodyCls);
+      assert.ok(Math.abs(row.dL) <= 1, `${w} ${row.body} left Δ=${row.dL}`);
+      assert.ok(Math.abs(row.dR) <= 1, `${w} ${row.body} right Δ=${row.dR} (title ${row.tw} search ${row.qw})`);
+      assert.ok(row.gap >= 5 && row.gap <= 8, `${w} ${row.body} gap ${row.gap}`);
+      console.log(JSON.stringify({ w, ...row, dL: +row.dL.toFixed(2), dR: +row.dR.toFixed(2), gap: +row.gap.toFixed(2) }));
+    }
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

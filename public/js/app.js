@@ -416,10 +416,15 @@ function initMapTitle() {
     if (off) {
       document.documentElement.style.setProperty('--title-h', '0px');
     } else {
-      const h = root.offsetHeight;
-      const w = root.offsetWidth;
-      if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
-      if (w > 8) document.documentElement.style.setProperty('--map-title-w', `${Math.ceil(w)}px`);
+      // getBoundingClientRect: đúng bề rộng đang vẽ (sau max-width / đổi panel).
+      const box = root.getBoundingClientRect();
+      const h = Math.round(box.height);
+      const w = Math.round(box.width);
+      if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
+      if (w > 8) {
+        document.documentElement.style.setProperty('--map-title-w', `${w}px`);
+        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+      }
     }
     syncDataLoadFrame();
   };
@@ -476,7 +481,10 @@ function initMapTitle() {
   });
   syncTitleBox();
   window.addEventListener('resize', syncTitleBox);
+  // html: title-dismissed; body: right-collapsed / panel — đổi trục mở panel làm rộng lại tiêu đề.
   new MutationObserver(syncTitleBox).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(syncTitleBox).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  requestAnimationFrame(() => syncTitleBox());
 }
 
 async function loadTouchGroups() {
