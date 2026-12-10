@@ -1,0 +1,52 @@
+{
+  "task": "CB-125 ưu tiên Phú Bài / Hương Thủy",
+  "shell_v": "20261210au",
+  "region": {
+    "name": "Thanh Thủy / Thủy Châu / Hương Thủy / Phú Bài / Phú Sơn / Hương Thọ",
+    "bounds": [[16.36, 107.58], [16.45, 107.73]],
+    "center": [16.405, 107.655],
+    "zLeaf": 13,
+    "zMaplibreSameScale": 12
+  },
+  "verdict": {
+    "same_frame_tile_z": true,
+    "maplibre_asks_lower_z": false,
+    "google_cloudy_same_url_z": true,
+    "fix": "Thêm tuỳ chọn Esri vệ tinh (World Imagery) trong #basemapSelect — không đổi mặc định Google"
+  },
+  "tile_url_table": [
+    {
+      "engine": "Leaflet",
+      "basemap": "google",
+      "mapZoom": 13,
+      "expected_template": "https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+      "expected_z": 13,
+      "note": "Hook request rỗng (cache); cùng template + z với MapLibre cùng khung"
+    },
+    {
+      "engine": "MapLibre",
+      "basemap": "google",
+      "mapZoom": 12,
+      "observed": "https://mt2.google.com/vt/lyrs=s&x=6545&y=3717&z=13",
+      "host": "mt2.google.com",
+      "lyrs": "s",
+      "z": 13,
+      "hl": "",
+      "scale": "",
+      "v": ""
+    },
+    {
+      "engine": "MapLibre",
+      "basemap": "esri",
+      "mapZoom": 12,
+      "observed": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/3717/6543",
+      "z": 13
+    }
+  ],
+  "screenshots": {
+    "google_lf": "phubai-z13-google-leaflet(-crop).png",
+    "google_ml": "phubai-z13-google-maplibre(-crop).png",
+    "esri_lf": "phubai-z13-esri-leaflet(-crop).png",
+    "esri_ml": "phubai-z13-esri-maplibre(-crop).png"
+  }
+}

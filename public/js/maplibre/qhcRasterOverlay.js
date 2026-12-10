@@ -438,6 +438,7 @@ function setBasemapGlHidden(map, hide) {
   if (hide) {
     setLayerVis(map, 'basemap-sat-fill', false);
     setLayerVis(map, 'basemap-esri-fill', false);
+    setLayerVis(map, 'basemap-esri-sat-fill', false);
     setLayerVis(map, 'basemap-labels-fill', false);
     for (const layer of map.getStyle()?.layers || []) {
       if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
@@ -448,11 +449,20 @@ function setBasemapGlHidden(map, hide) {
   if (mode === 'google') {
     setLayerVis(map, 'basemap-sat-fill', true);
     setLayerVis(map, 'basemap-esri-fill', false);
+    setLayerVis(map, 'basemap-esri-sat-fill', false);
+    for (const layer of map.getStyle()?.layers || []) {
+      if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
+    }
+  } else if (mode === 'esri') {
+    setLayerVis(map, 'basemap-sat-fill', false);
+    setLayerVis(map, 'basemap-esri-fill', false);
+    setLayerVis(map, 'basemap-esri-sat-fill', true);
     for (const layer of map.getStyle()?.layers || []) {
       if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
     }
   } else {
     setLayerVis(map, 'basemap-sat-fill', false);
+    setLayerVis(map, 'basemap-esri-sat-fill', false);
     let ofm = 0;
     for (const layer of map.getStyle()?.layers || []) {
       if (!String(layer.id || '').startsWith('ofm-')) continue;

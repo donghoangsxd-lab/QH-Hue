@@ -24,6 +24,12 @@ const BASEMAPS = {
     // Vệ tinh Google trên địa bàn Huế còn ảnh tới z22
     opts: { maxNativeZoom: 22, subdomains: '0123', attribution: 'Imagery &copy; Google' }
   },
+  // World Imagery công khai (không API key). Tuỳ chọn khi Google cùng z vẫn nhiều mây — không đổi mặc định.
+  esri: {
+    label: 'Esri vệ tinh',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    opts: { maxNativeZoom: 19, attribution: 'Imagery &copy; Esri' }
+  },
   // light: nền đường phố (Liberty hoặc Esri Light Gray khi lỗi). Viền lô không làm sáng trên nền này.
   positron: { label: 'Bản đồ đường phố', light: true }
 };
@@ -193,7 +199,7 @@ function addTiles(m, id) {
   const def = id === 'positron'
     ? { url: ESRI_LIGHT.url, opts: ESRI_LIGHT.opts }
     : defOf(id);
-  const name = id === 'google' ? 'Ảnh vệ tinh' : 'Nền đường phố';
+  const name = id === 'positron' ? 'Nền đường phố' : (id === 'esri' ? 'Esri vệ tinh' : 'Ảnh vệ tinh');
   return watchTiles(L.tileLayer(def.url, {
     maxZoom: layerMaxZoom(def.opts), zIndex: 0, crossOrigin: 'anonymous', ...def.opts
   }), name).addTo(m);
