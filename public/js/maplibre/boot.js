@@ -283,22 +283,23 @@ export async function tryBootMapLibre() {
   });
   initMapLibreShell({ map, paintInfo, plans });
 
+  const gaps = [...PROTO_GAPS, ...resolved.gaps];
+  const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
+  // Thanh/dev overlay chỉ khi ?debug=1 — production không hiện «MapLibre wiring…».
+  // Gắn trước await contextMenu/wireBoot để không bị treo mất thanh debug.
+  if (maplibreDebugEnabled()) {
+    mountToolbar(map, maplibregl, Protocol, resolved.mode);
+    showEngineNotice(
+      `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
+    );
+  }
+
   // Menu chuột phải sớm (trước wireBoot) — wire infra có thể treo khi thiếu GCS local.
   try {
     const { bindMapLibreContextMenu } = await import('./contextMenuGl.js');
     bindMapLibreContextMenu(map);
   } catch (err) {
     console.warn('[maplibre] contextMenu early', err);
-  }
-
-  const gaps = [...PROTO_GAPS, ...resolved.gaps];
-  const schemeN = plans.filter((p) => p.kind !== 'boundary').length;
-  // Thanh/dev overlay chỉ khi ?debug=1 — production không hiện «MapLibre wiring…».
-  if (maplibreDebugEnabled()) {
-    mountToolbar(map, maplibregl, Protocol, resolved.mode);
-    showEngineNotice(
-      `MapLibre wiring · ${resolved.mode} · ${schemeN} nguồn · màu sau load ${loadPaint.ms} ms`
-    );
   }
 
   protoState = {

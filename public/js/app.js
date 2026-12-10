@@ -777,46 +777,62 @@ document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
   // Bước 13: mặc định MapLibre; ?engine=leaflet ép Leaflet; không WebGL / boot lỗi → Leaflet (không màn hình đen).
-  const { resolvePreferredEngine } = await import('./mapEngineFlag.js');
+  const { resolvePreferredEngine, maplibreDebugEnabled } = await import('./mapEngineFlag.js');
   const preferred = resolvePreferredEngine();
   window.__qhMapEnginePreferred = preferred;
   if (preferred === 'maplibre') {
-    // Panel dưới: wire ngay (DOM + ward stats) — KHÔNG chờ map 'load'/WebGL.
-    // fitBounds/zoom mới cần map (highlightWardBoundary → fitWardBoundsGl).
-    window.__qhMapEngine = 'maplibre';
-    try {
-      await bootBottomPanelMapLibre();
-    } catch (err) {
-      console.warn('[maplibre] bootBottomPanel', err);
-    }
-    try {
-      const { tryBootMapLibre } = await import('./maplibre/boot.js');
-      const ml = await tryBootMapLibre();
-      if (ml?.ok) {
-        // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
-        // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
-        try {
-          const { loadCatalog } = await import('./projectFiles.js');
-          await loadCatalog();
-          document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
-        } catch (err) {
-          console.warn('[maplibre] loadCatalog', err);
-        }
-        try {
-          initProjectBrief();
-          wirePlanBriefDockMl();
-        } catch (err) {
-          console.warn('[maplibre] initProjectBrief', err);
-        }
-        initMobileShell();
-        initMapTitle();
-        initQuickSearch();
-        return;
+    // Kiểm tra WebGL trước khi gắn __qhMapEngine=maplibre — tránh waitEngine bắt cờ sớm rồi
+    // assert Leaflet khi stub getContext (test webgl-fallback) trong lúc còn bootBottomPanel.
+    const { hasWebGL, showEngineNotice } = await import('./maplibre/webgl.js');
+    if (!hasWebGL()) {
+      showEngineNotice('Máy không hỗ trợ WebGL — dùng Leaflet.');
+      window.__qhMapEngine = 'leaflet';
+    } else {
+      // Panel dưới: wire ngay (DOM + ward stats) — KHÔNG chờ map 'load'.
+      // fitBounds/zoom mới cần map (highlightWardBoundary → fitWardBoundsGl).
+      window.__qhMapEngine = 'maplibre';
+      // ?debug=1: gắn #maplibreProtoBar ngay khi cờ engine (trước bootBottomPanel / map load).
+      // test-engine-flag chỉ chờ ~800ms sau __qhMapEngine — thanh wiring đầy đủ gắn sau trong boot.js.
+      if (maplibreDebugEnabled() && !document.getElementById('maplibreProtoBar')) {
+        const bar = document.createElement('div');
+        bar.id = 'maplibreProtoBar';
+        document.body.appendChild(bar);
       }
-    } catch (err) {
-      console.error('[maplibre] boot failed, fallback Leaflet', err);
+      try {
+        await bootBottomPanelMapLibre();
+      } catch (err) {
+        console.warn('[maplibre] bootBottomPanel', err);
+      }
+      try {
+        const { tryBootMapLibre } = await import('./maplibre/boot.js');
+        const ml = await tryBootMapLibre();
+        if (ml?.ok) {
+          // Panel A–F / droplist / chú giải gắn trong boot MapLibre (axesUi + shell).
+          // Không chạy initMap Leaflet — tránh hai engine trên cùng #map.
+          try {
+            const { loadCatalog } = await import('./projectFiles.js');
+            await loadCatalog();
+            document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
+          } catch (err) {
+            console.warn('[maplibre] loadCatalog', err);
+          }
+          try {
+            initProjectBrief();
+            wirePlanBriefDockMl();
+          } catch (err) {
+            console.warn('[maplibre] initProjectBrief', err);
+          }
+          initMobileShell();
+          initMapTitle();
+          initQuickSearch();
+          return;
+        }
+      } catch (err) {
+        console.error('[maplibre] boot failed, fallback Leaflet', err);
+      }
+      window.__qhMapEngine = 'leaflet';
+      document.getElementById('maplibreProtoBar')?.remove();
     }
-    window.__qhMapEngine = 'leaflet';
   } else {
     window.__qhMapEngine = 'leaflet';
   }
