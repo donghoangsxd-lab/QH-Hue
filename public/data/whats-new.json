@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "MapLibre: QH756 tô đủ SDD tỉnh; QHC/QHPK/QHCT hiện lô; thẻ thông tin lô nằm trong panel trái (#planInfoSlot) giống Leaflet; click ranh QHCT chọn được; Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T16:40:00+07:00",
+      "text": "MapLibre: QH756 tô đủ SDD tỉnh; QHC/QHPK/QHCT hiện lô; viền lô/ranh không còn khung mép tile; thẻ thông tin lô nằm trong panel trái (#planInfoSlot) giống Leaflet; click ranh QHCT chọn được; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T19:30:00+07:00",
       "priority": 8
     },
     {
