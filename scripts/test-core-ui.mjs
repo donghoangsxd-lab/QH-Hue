@@ -2368,7 +2368,8 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.match(html, /Độ phủ/);
   assert.match(appJs, /function bootBottomPanelMapLibre/);
   assert.match(appJs, /function wireBottomPanelChrome/);
-  assert.match(appJs, /await bootBottomPanelMapLibre\(\)/);
+  // void (không await): tránh chặn tryBootMapLibre khi ward-stats/GEE chậm — test-engine-flag.
+  assert.match(appJs, /void bootBottomPanelMapLibre\(\)/);
   assert.match(appJs, /initBottomPanelEvents\(\)/);
   assert.match(appJs, /initCatalogTable\(\)/);
   assert.match(appJs, /initOverview\(\)/);
