@@ -11,6 +11,7 @@
 
 import { PROTO_PLANS } from '../plans.js';
 import { featurePriority, planningQueryLayers } from '../planning.js';
+import { QH756_PICK_LAYERS, qh756FullFeature } from '../qh756Pick.js';
 import { pickTopFeature } from './pick.js';
 import { createSelectionStore } from './selection.js';
 import { singleLotCardHtml, multiLotCardHtml, bindCardUi } from './card.js';
@@ -159,25 +160,41 @@ function raiseOutlineLayers(map) {
   }
 }
 
+function geomForOutline(feat) {
+  if (!feat?.geometry) return null;
+  const src = String(feat.source || '');
+  if (src === 'axis-qh756-sdd' || /qh756-sdd/.test(String(feat.layer?.id || ''))) {
+    const full = typeof qh756FullFeature === 'function'
+      ? qh756FullFeature(feat.id ?? feat.properties?.id)
+      : null;
+    if (full?.geometry) return full.geometry;
+  }
+  return feat.geometry;
+}
+
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
   let selMulti = false;
   for (const f of selectedFeats) {
-    if (!f?.geometry) continue;
-    if (f.geometry.type === 'MultiPolygon') selMulti = true;
+    const geometry = geomForOutline(f);
+    if (!geometry) continue;
+    if (geometry.type === 'MultiPolygon') selMulti = true;
     features.push({
       type: 'Feature',
       properties: { role: 'sel' },
-      geometry: f.geometry
+      geometry
     });
   }
-  if (hoverFeat?.geometry) {
-    features.push({
-      type: 'Feature',
-      properties: { role: 'hover' },
-      geometry: hoverFeat.geometry
-    });
+  if (hoverFeat) {
+    const hg = geomForOutline(hoverFeat);
+    if (hg) {
+      features.push({
+        type: 'Feature',
+        properties: { role: 'hover' },
+        geometry: hg
+      });
+    }
   }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
   // MultiPolygon = còn mép cắt tile: tô fill đủ lô, ẩn line (tránh «tam giác» mép tile).
@@ -230,10 +247,12 @@ export function initLotInteraction(map, opts = {}) {
   const getPriority = opts.getPriority || ((feat, pl) => featurePriority(feat, pl));
   const resolveLayers = () => {
     // Luôn lấy planningQueryLayers() sống (gồm QHC10 solid/pat mới mount + QHC25 vision).
+    // QH756_PICK_LAYERS nối tại đây — không sửa planning.js (agent khác đang đụng).
     // Không khóa snapshot layerIds lúc wireBoot — trước đây QHC10 click chết vì thiếu id.
     const live = typeof planningQueryLayers === 'function' ? planningQueryLayers() : [];
     const fromOpt = Array.isArray(opts.layerIds) ? opts.layerIds : [];
-    const ids = [...new Set([...live, ...fromOpt])];
+    const qh756 = Array.isArray(QH756_PICK_LAYERS) ? QH756_PICK_LAYERS : [];
+    const ids = [...new Set([...live, ...fromOpt, ...qh756])];
     return ids.filter((id) => map.getLayer(id));
   };
 

@@ -65,7 +65,11 @@ export function pickTopFeature(features, opts = {}) {
 export function lotPickLevel(feat, plans = []) {
   const props = feat?.properties || {};
   const srcRaw = String(feat?.source || '');
-  if (srcRaw === 'axis-qhc25-vision' || /qhc25-vision/.test(String(feat?.layer?.id || ''))) {
+  const layerId = String(feat?.layer?.id || '');
+  if (srcRaw === 'axis-qh756-sdd' || /qh756-sdd/.test(layerId)) {
+    return 'qh756';
+  }
+  if (srcRaw === 'axis-qhc25-vision' || /qhc25-vision/.test(layerId)) {
     return 'qhc25';
   }
   const cap = String(props.cap || props.pickLevel || '').toLowerCase();
