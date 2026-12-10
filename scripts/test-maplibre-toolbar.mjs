@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Regression CI: thanh công cụ phải + phác thảo trên MapLibre.
  * Unit (luôn chạy) + Playwright MapLibre (bấm nút, màu, đo).
  *
