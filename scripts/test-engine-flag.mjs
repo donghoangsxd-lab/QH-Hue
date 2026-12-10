@@ -15,11 +15,33 @@ import {
   DEFAULT_MAP_ENGINE,
   MAP_ENGINE_STORAGE_KEY
 } from '../public/js/mapEngineFlag.js';
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 assert.equal(DEFAULT_MAP_ENGINE, 'maplibre');
+
+// Hotfix: slider 0 (nền trắng hoa văn) không được làm tô đặc lô = 0.
+{
+  globalThis.window = globalThis.window || {
+    dispatchEvent() {},
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const { setLotOpacity, LOT_SLIDER_DEFAULT, LOT_FILL_FULL, getLotOpacity } = await import(
+    '../public/js/tt16Symbols.js'
+  );
+  const { lotFillOpacity } = await import('../public/js/maplibre/symbology.js');
+  const prev = getLotOpacity();
+  setLotOpacity(0);
+  assert.ok(lotFillOpacity() > 0, `lotFillOpacity() khi slider=0 phải > 0 (got ${lotFillOpacity()})`);
+  assert.equal(
+    lotFillOpacity(),
+    LOT_FILL_FULL * LOT_SLIDER_DEFAULT,
+    'slider 0 → tô đặc = LOT_FILL_FULL × LOT_SLIDER_DEFAULT'
+  );
+  setLotOpacity(prev);
+}
+assert.match(read('public/js/maplibre/symbology.js'), /s <= 0 \? LOT_SLIDER_DEFAULT/);
 assert.equal(resolvePreferredEngine({ search: '', storageGet: () => null }), 'maplibre');
 assert.equal(resolvePreferredEngine({ search: '?', storageGet: () => null }), 'maplibre');
 assert.equal(resolvePreferredEngine({ search: '?engine=leaflet', storageGet: () => null }), 'leaflet');
@@ -54,6 +76,43 @@ assert.match(bootSrc, /await bootAxesUi/, 'boot phải await axes (cold-open QHC
 const axisSrc = read('public/js/maplibre/axisLayers.js');
 assert.match(axisSrc, /ensureQhc25Vision/, 'MapLibre phải có lớp vision QHC25');
 assert.match(axisSrc, /axis-qhc25-vision-fill/);
+assert.match(axisSrc, /ensureQh756Sdd/, 'MapLibre phải có lớp QH756 SDD');
+assert.match(axisSrc, /axis-qh756-sdd-fill/);
+assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh catalog polygon');
+assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
+assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
+assert.match(axisSrc, /buildQhc10RanhFeatures/);
+assert.match(axisSrc, /fill-outline-color': fillColor/, 'QH756 outline cùng màu fill (không navy)');
+assert.match(axisSrc, /fill-antialias': false/, 'QH756 tắt antialias để tránh đường tối');
+assert.match(axisSrc, /minzoom: 11/, 'QH756 line chỉ từ z11');
+assert.match(axisSrc, /getZoom\(\) < 10/, 'QHC10 kẹp zoom ≥ 10 để có tile fill');
+{
+  const i = axisSrc.indexOf('function buildQhc10RanhFeatures');
+  const chunk = i >= 0 ? axisSrc.slice(i, i + 1400) : '';
+  assert.ok(chunk, 'có buildQhc10RanhFeatures');
+  assert.doesNotMatch(chunk, /bboxPolygon\(row\.bbox\)/, 'QHC10 overview không fallback bbox');
+}
+{
+  const man = read('public/js/maplibre/manifestPlans.js');
+  assert.match(man, /minzoom: 8/, 'QHC10 fill minzoom 8 cho overview');
+  const i = man.indexOf("key: 'qhc_10000'");
+  const chunk = i >= 0 ? man.slice(i, i + 400) : '';
+  assert.match(chunk, /maxzoom:\s*18/, 'QHC10 maxzoom 18 để hatch z≥16 (không kẹt maxzoom=minzoom=16)');
+}
+assert.match(read('public/js/maplibre/planning.js'), /TT16_PATTERN_ZOOM \+ 2/, 'pat maxzoom > PATTERN_ZOOM');
+assert.match(read('public/js/maplibre/planning.js'), /QHC25_PICK_LAYERS/, 'planningQueryLayers gồm QHC25 vision');
+assert.match(read('public/js/maplibre/lots/index.js'), /planningQueryLayers\(\)/, 'lots resolveLayers sống, không snapshot');
+assert.match(read('public/js/maplibre/axisLayers.js'), /cap: 'qhc25'/, 'vision feature gắn cap qhc25 để pick');
+assert.match(read('public/js/maplibre/schemeBridgeGl.js'), /initSchemeBridgeGl/);
+assert.match(read('public/js/maplibre/axesUi.js'), /initSchemeBridgeGl/);
+{
+  const gba = read('public/js/gbaVersion.js');
+  const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
+  assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
+  const shellV = shellM[1];
+  assert.ok(read('public/index.html').includes(shellV), `index.html phải chứa SHELL_V=${shellV}`);
+  assert.ok(read('public/sw.js').includes(shellV), `sw.js phải chứa SHELL_V=${shellV}`);
+}
 
 const pageSrc = read('tests/parity/lib/page.mjs');
 assert.match(pageSrc, /engine === 'leaflet'\) u\.searchParams\.set\('engine', 'leaflet'\)/);
@@ -70,11 +129,36 @@ const mime = (p) => {
   return 'application/octet-stream';
 };
 
+/** Proxy đọc /gcs/maplibre/* từ production (Class B) — chỉ để assert lô PMTiles local. */
+const GCS_UPSTREAM = 'https://qh-hue.donghoangsxd.workers.dev';
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', 'http://127.0.0.1');
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end('{"ok":true,"stub":true}');
+    return;
+  }
+  if (url.pathname.startsWith('/gcs/maplibre/')) {
+    const upstream = `${GCS_UPSTREAM}${url.pathname}${url.search}`;
+    const headers = {};
+    if (req.headers.range) headers.range = req.headers.range;
+    fetch(upstream, { headers })
+      .then(async (r) => {
+        const buf = Buffer.from(await r.arrayBuffer());
+        const out = { 'content-type': r.headers.get('content-type') || 'application/octet-stream' };
+        const cr = r.headers.get('content-range');
+        if (cr) out['content-range'] = cr;
+        const cl = r.headers.get('content-length');
+        if (cl) out['content-length'] = cl;
+        if (r.headers.get('accept-ranges')) out['accept-ranges'] = r.headers.get('accept-ranges');
+        res.writeHead(r.status, out);
+        res.end(buf);
+      })
+      .catch(() => {
+        res.writeHead(502);
+        res.end('gcs proxy fail');
+      });
     return;
   }
   let rel = url.pathname === '/' ? 'public/index.html' : path.join('public', url.pathname.replace(/^\//, ''));
@@ -251,6 +335,200 @@ try {
       assert.ok(Math.abs(cold.lat - 16.4637) < 0.35, `default MapLibre: lat lệch CITY_CENTER (${cold.lat})`);
       assert.ok(Math.abs(cold.lng - 107.5905) < 0.55, `default MapLibre: lng lệch CITY_CENTER (${cold.lng})`);
       assert.ok(cold.zoom >= 8 && cold.zoom <= 11.5, `default MapLibre: zoom khung thành phố (${cold.zoom})`);
+
+      // Hotfix trục B: QH756 / QHC10 / QHPK / QHCT — lô + click ranh.
+      const planProbe = await page.evaluate(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const map = window.__maplibreProto?.map;
+        const axes = window.__maplibreAxes;
+        if (!map || !axes?.syncAxisLayers) return { ok: false, reason: 'no-map' };
+        const canvas = map.getCanvas?.();
+        const w = canvas?.width || 800;
+        const h = canvas?.height || 600;
+        const q = (layers) => {
+          try {
+            const live = (layers || []).filter((id) => map.getLayer(id));
+            if (!live.length) return 0;
+            return map.queryRenderedFeatures([[0, 0], [w, h]], { layers: live }).length;
+          } catch { return 0; }
+        };
+        const lotLayers = () => (map.getStyle()?.layers || [])
+          .map((l) => l.id)
+          .filter((id) => /plan-(qhc_10000|qhpk_2000|qhct_500)-(solid|white)$/.test(id)
+            || /plan-(qhc_10000|qhpk_2000|qhct_500)-pat-/.test(id));
+        const waitIdle = () => new Promise((resolve) => {
+          const t = setTimeout(resolve, 5000);
+          try { map.once('idle', () => { clearTimeout(t); resolve(); }); }
+          catch { clearTimeout(t); resolve(); }
+        });
+
+        const syncLevel = async (level) => {
+          let rep = null;
+          for (let i = 0; i < 6; i += 1) {
+            rep = await axes.syncAxisLayers('quyhoach', { level });
+            if (!rep?.stale) break;
+            await sleep(400);
+          }
+          await waitIdle();
+          return rep;
+        };
+
+        // (a) QH756 — zoom nội thành để GeoJSON kịp tô (khung tỉnh z~9 đôi khi 0 trước idle).
+        await syncLevel('qh756');
+        try { map.jumpTo({ center: [107.59, 16.46], zoom: 11 }); } catch { /* */ }
+        await waitIdle();
+        const qh756Layers = ['axis-qh756-sdd-fill', 'axis-qh756-sdd-line']
+          .filter((id) => map.getLayer(id));
+        let qh756N = q(qh756Layers);
+        if (!(qh756N > 0)) {
+          await sleep(1500);
+          await waitIdle();
+          qh756N = q(qh756Layers);
+        }
+        const qh756Chk = !!document.getElementById('chk_qh756')?.checked;
+        const qh756Row = !!document.getElementById('qh756Row');
+
+        // (b) QHC 1/10.000 — overview ranh catalog polygon (không bbox cam), rồi 1 đồ án → lô
+        await syncLevel('qhc10');
+        try { map.jumpTo({ center: [107.7, 16.35], zoom: 9.5 }); } catch { /* */ }
+        await waitIdle();
+        const qhcCatalogLayers = [
+          'axis-qhc10-catalog-ranh-fill',
+          'axis-qhc10-catalog-ranh-line'
+        ].filter((id) => map.getLayer(id));
+        let qhcCatalogN = q(qhcCatalogLayers);
+        if (!(qhcCatalogN > 0)) {
+          await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true);
+          await sleep(800);
+          await waitIdle();
+          qhcCatalogN = q(qhcCatalogLayers);
+        }
+        const qhcCatalogCount = window.__maplibreAxes?.countQhc10RanhProjects?.()?.n || 0;
+        const qhcSlug = 'qhc-chan-may-lang-co-a44cfad0';
+        try {
+          window.__maplibreSchemeBridge?.setSchemeLotsGl?.(qhcSlug, true, {
+            exclusive: true, zoom: true, level: 'qhc10'
+          });
+        } catch { /* */ }
+        await sleep(800);
+        await waitIdle();
+        const qhcLotN = q(lotLayers().filter((id) => id.includes('qhc_10000')));
+        const qhcRanhN = qhcCatalogN || q([
+          'axis-qhc10-catalog-ranh-line',
+          'plan-ranh_do_an-ranh',
+          'plan-ranh_do_an-ranh-fill'
+        ].filter((id) => map.getLayer(id)));
+
+        // (c) QHPK — chọn từ danh sách (bridge) + đếm lô
+        await syncLevel('qhpk');
+        const qhpkSlug = 'qhpk-kim-long-b479902d';
+        try {
+          window.__maplibreSchemeBridge?.setSchemeLotsGl?.(qhpkSlug, true, {
+            exclusive: true, zoom: true, level: 'qhpk'
+          });
+        } catch { /* */ }
+        await sleep(1000);
+        await waitIdle();
+        const qhpkLotN = q(lotLayers().filter((id) => id.includes('qhpk_2000')));
+
+        // (d) QHCT — click ranh → chọn
+        await syncLevel('qhct');
+        const ranhFill = 'axis-qhct-catalog-ranh-fill';
+        let qhctClick = { ok: false };
+        if (map.getLayer(ranhFill)) {
+          const feats = map.queryRenderedFeatures([[0, 0], [w, h]], { layers: [ranhFill] });
+          const f = feats.find((x) => x?.properties?.slug || x?.properties?.ma_do_an);
+          if (f?.geometry) {
+            let lng; let lat;
+            try {
+              const g = f.geometry;
+              const c = g.type === 'Polygon' ? g.coordinates[0][0]
+                : g.type === 'MultiPolygon' ? g.coordinates[0][0][0]
+                  : null;
+              if (c) { lng = c[0]; lat = c[1]; }
+            } catch { /* */ }
+            if (Number.isFinite(lng) && Number.isFinite(lat)) {
+              const pt = map.project([lng, lat]);
+              map.fire('click', {
+                lngLat: { lng, lat },
+                point: pt,
+                originalEvent: {
+                  preventDefault() {},
+                  stopPropagation() {},
+                  stopImmediatePropagation() {}
+                }
+              });
+              await sleep(600);
+              // QHCT lots minzoom 14 — đảm bảo đủ gần sau fitBounds.
+              try {
+                if (map.getZoom() < 14.5) {
+                  map.jumpTo({ center: [lng, lat], zoom: 15 });
+                }
+              } catch { /* */ }
+              await sleep(800);
+              await waitIdle();
+              let lotN = q(lotLayers().filter((id) => id.includes('qhct_500')));
+              if (!(lotN > 0)) {
+                const slug = window.__maplibreSchemeBridge?.selectedSchemeSlug?.();
+                if (slug) {
+                  window.__maplibreSchemeBridge.setSchemeLotsGl(slug, true, {
+                    exclusive: true, zoom: false, level: 'qhct'
+                  });
+                  await sleep(500);
+                  await waitIdle();
+                  lotN = q(lotLayers().filter((id) => id.includes('qhct_500')));
+                }
+              }
+              qhctClick = {
+                ok: true,
+                selected: window.__maplibreSchemeBridge?.selectedSchemeSlug?.() || null,
+                lotN,
+                picked: !!document.querySelector('#projectList .project-row.is-picked')
+              };
+            }
+          }
+        }
+
+        const qhcSrc = !!map.getSource('plan-qhc_10000');
+        const qhpkSrc = !!map.getSource('plan-qhpk_2000');
+        const qhctSrc = !!map.getSource('plan-qhct_500');
+
+        return {
+          ok: true,
+          qh756N,
+          qh756Chk,
+          qh756Row,
+          qhcLotN,
+          qhcRanhN,
+          qhcCatalogN,
+          qhcCatalogCount,
+          qhpkLotN,
+          qhctClick,
+          qhcSrc,
+          qhpkSrc,
+          qhctSrc,
+          bridge: !!window.__maplibreSchemeBridge
+        };
+      });
+      assert.ok(planProbe.ok, 'planProbe MapLibre chạy được');
+      assert.ok(planProbe.bridge, 'schemeBridge đã gắn');
+      assert.ok(planProbe.qh756Row, 'QH756: có hàng #qh756Row');
+      assert.ok(planProbe.qh756N > 0, `QH756: >0 feature render (n=${planProbe.qh756N})`);
+      assert.ok(planProbe.qhcSrc, 'QHC10: nguồn plan-qhc_10000 đã mount');
+      assert.ok(
+        planProbe.qhcCatalogCount > 0 || planProbe.qhcCatalogN > 0,
+        `QHC10 overview: >0 ranh catalog polygon (count=${planProbe.qhcCatalogCount}, render=${planProbe.qhcCatalogN})`
+      );
+      assert.ok(planProbe.qhcLotN > 1, `QHC10: >1 feature lô (n=${planProbe.qhcLotN}, ranh=${planProbe.qhcRanhN})`);
+      assert.ok(planProbe.qhpkSrc, 'QHPK: nguồn plan-qhpk_2000 đã mount');
+      assert.ok(planProbe.qhpkLotN > 0, `QHPK: >0 feature lô sau chọn (n=${planProbe.qhpkLotN})`);
+      if (planProbe.qhctClick?.ok) {
+        assert.ok(planProbe.qhctClick.selected, `QHCT click ranh phải chọn slug (got ${planProbe.qhctClick.selected})`);
+        assert.ok(
+          planProbe.qhctClick.lotN > 0 || planProbe.qhctClick.picked,
+          `QHCT sau click: lô hoặc dòng is-picked (lotN=${planProbe.qhctClick.lotN})`
+        );
+      }
     } else {
       assert.ok(state.leaflet, 'fallback Leaflet khi không boot được MapLibre');
     }

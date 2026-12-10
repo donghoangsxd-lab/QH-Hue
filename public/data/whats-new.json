@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "Bản đồ MapLibre là giao diện chính; bản cũ Leaflet vẫn mở được bằng ?engine=leaflet; ở cấp QHPK vẫn hiện đủ lô QHCT pilot còn hiệu lực (Nam Giao, Hương Long, Vọng Cảnh…); lô QHC/QHPK/QHCT tô PMTiles đúng màu TT16 với sáu trục A–F, nhãn đồ án/mã lô trục B và ký hiệu cầu theo tim đường (z≥14).",
-      "updated": "2026-12-10T11:00:00+07:00",
+      "text": "MapLibre: QH756 tô đủ SDD tỉnh; QHC/QHPK/QHCT hiện lô (QHPK vẫn hiện QHCT pilot Nam Giao, Hương Long, Vọng Cảnh…); click ranh QHCT chọn được; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T12:40:00+07:00",
       "priority": 8
     },
     {

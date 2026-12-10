@@ -30,15 +30,19 @@ import {
   countDLayersVisible,
   countAxisFeatures,
   countQhctRanhProjects,
+  countQhc10RanhProjects,
   ensureQhctCatalogRanh,
+  ensureQhc10CatalogRanh,
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
   ensureQhc10RasterNyi,
+  ensureQh756Sdd,
   syncWardLabelVisibility
 } from './axisLayers.js';
 import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { syncPlanLabelsB } from './planLabelsB.js';
+import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -193,9 +197,10 @@ function applyLevelToGl(level) {
   } else {
     info.clearSchemeVisibility?.();
   }
-  // Raster QHC pháp lý: NYI trên MapLibre (không thay bằng vector). qhc10 vẫn hiện lô qhc_10000.
-  info.setPlanVisible?.('ranh_do_an', want != null || needed.size > 0);
-  // QHPK: không khóa cap=qhpk (để ranh QHCT pilot trong allowlist vẫn hiện).
+  // QHC10/QHCT: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam).
+  // QHPK: bật ranh khi needed (gồm qhct_500 pilot); không khóa cap=qhpk.
+  const useCatalogRanh = level === 'qhc10' || level === 'qhct';
+  info.setPlanVisible?.('ranh_do_an', (want != null || needed.size > 0) && !useCatalogRanh);
   const cap = level === 'qhct' ? 'qhct'
     : level === 'qhpk' ? null
       : level === 'qhc10' ? 'qhc'
@@ -204,6 +209,10 @@ function applyLevelToGl(level) {
   try { syncPlanLabelsB(mapGl(), { cap, paintInfo: info }); } catch { /* */ }
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
   ensureQhc10RasterNyi(level === 'qhc10');
+  ensureQh756Sdd(level === 'qh756').catch(() => {});
+  if (level === 'qhc10') ensureQhc10CatalogRanh(true).catch(() => {});
+  else ensureQhc10CatalogRanh(false).catch(() => {});
+  if (level !== 'qhct') ensureQhctCatalogRanh(false).catch(() => {});
 }
 
 function applySectorCn(sector, on) {
@@ -583,6 +592,21 @@ export function fitCityFrameGl({ animate = false } = {}) {
   return getCityFrameBoundsGl();
 }
 
+/**
+ * PMTiles qhc_10000 header minZoom=10 — dưới đó không có tile → chỉ thấy ranh đỏ.
+ * Kẹp zoom ≥ 10 (giữ tâm) khi đang xem QHC 1/10.000 để tô SDĐ như Leaflet tile.
+ */
+export function ensureQhc10FillZoomGl() {
+  const map = mapGl();
+  if (!map?.getZoom) return null;
+  const z = map.getZoom();
+  if (!(z < 10)) return { zoom: z, bumped: false };
+  try {
+    map.jumpTo({ center: map.getCenter(), zoom: 10 });
+  } catch { /* */ }
+  return { zoom: map.getZoom(), bumped: true };
+}
+
 /** Bounds địa lý đang hiện (sau fit) — parity so với Leaflet ≤ 5% chiều rộng. */
 export function getCityFrameBoundsGl() {
   const map = mapGl();
@@ -790,6 +814,20 @@ export async function bootAxesUi(bootCtx) {
   try { initQhcRasterLayer(); } catch (err) {
     console.warn('[maplibre-axes] initQhcRasterLayer', err);
   }
+  try {
+    initSchemeBridgeGl(mapGl());
+  } catch (err) {
+    console.warn('[maplibre-axes] schemeBridge', err);
+  }
+  // Checkbox QH756 tĩnh → lớp GL.
+  const chk756 = document.getElementById('chk_qh756');
+  if (chk756 && !chk756.dataset.mlQh756) {
+    chk756.dataset.mlQh756 = '1';
+    chk756.addEventListener('change', () => {
+      if (!isMapLibre()) return;
+      ensureQh756Sdd(!!chk756.checked && getLevel() === 'qh756').catch(() => {});
+    });
+  }
   initChuyenNganh();
   // Tab Đô thị (A): gpList + listener qh:view-column (Leaflet gắn qua initBottomPanelEvents).
   try {
@@ -865,11 +903,14 @@ export async function bootAxesUi(bootCtx) {
     countDLayersVisible,
     countAxisFeatures,
     countQhctRanhProjects,
+    countQhc10RanhProjects,
     ensureQhctCatalogRanh,
+    ensureQhc10CatalogRanh,
     paintMergedSchemeList,
     paintUrbanSplitPair,
     paintUrbanOnMap,
     fitCityFrameGl,
+    ensureQhc10FillZoomGl,
     flyToVisibleGl,
     getCityFrameBoundsGl,
     cityFramePaddingGl,

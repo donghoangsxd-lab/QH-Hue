@@ -251,6 +251,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
+    // maxzoom lớp pat phải > TT16_PATTERN_ZOOM (exclusive). QHC từng maxzoom=16 → hatch chết.
+    const patMinZ = Math.max(TT16_PATTERN_ZOOM, minz || 0);
+    const patMaxZ = Math.max(Number(maxz) || 0, TT16_PATTERN_ZOOM + 2, 18);
     for (const key of keys) {
       if (ROAD_PATTERN_KEYS.has(key)) continue;
       const stamp = `${sid}:${key}`;
@@ -260,6 +263,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       if (map.getLayer(lid)) {
         // Chữa filter bị applyAllFilters nuốt key (trước khi có patternKeyFromLayerId).
         applyFilter(map, lid);
+        try { map.setLayerZoomRange(lid, patMinZ, patMaxZ); } catch { /* */ }
         ensuredPat.add(stamp);
         continue;
       }
@@ -272,7 +276,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         type: 'fill',
         source: sid,
         'source-layer': sourceLayer,
-        minzoom: Math.max(TT16_PATTERN_ZOOM, minz || 0),
+        minzoom: patMinZ,
+        maxzoom: patMaxZ,
         layout: { 'fill-sort-key': sortKey },
         paint: {
           // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
@@ -280,7 +285,6 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           'fill-opacity': 1
         }
       };
-      if (maxz) layer.maxzoom = maxz;
       const f = baseFilter();
       layer.filter = f ? ['all', f, keyFilter] : keyFilter;
       map.addLayer(layer, before);
@@ -351,11 +355,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const minz = plan.minzoom ?? QHPK_TILE_MIN_Z;
     const maxz = plan.maxzoom ?? 16;
 
+    const srcMinZ = (plan.level === 'qhc' || plan.slug === 'qhc_10000')
+      ? Math.min(minz, 8)
+      : minz;
     map.addSource(sid, {
       type: 'vector',
       url: pmtilesUrl(plan),
       promoteId,
-      minzoom: minz,
+      minzoom: srcMinZ,
       maxzoom: Math.min(maxz, 16)
     });
 
@@ -401,12 +408,16 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       return;
     }
 
+    // QHC 1/10.000: hạ minzoom lớp tô (không dưới 8) để overview tỉnh thấy fill khi tick.
+    const fillMinZ = plan.level === 'qhc' || plan.slug === 'qhc_10000'
+      ? Math.min(minz, 8)
+      : minz;
     const solid = {
       id: ids.solid,
       type: 'fill',
       source: sid,
       'source-layer': sourceLayer,
-      minzoom: minz,
+      minzoom: fillMinZ,
       maxzoom: Math.min(TT16_PATTERN_ZOOM, maxz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
@@ -626,10 +637,19 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   return api;
 }
 
+/** Lớp fill QHC 1/25.000 (vision GeoJSON) — click vùng tổ chức không gian như Leaflet. */
+export const QHC25_PICK_LAYERS = [
+  'axis-qhc25-vision-fill',
+  'axis-qhc25-vision-water',
+  'axis-qhc25-vision-green'
+];
+
 export function planningQueryLayers() {
-  return PLANNING_LAYER_IDS.filter((id) =>
+  const plan = PLANNING_LAYER_IDS.filter((id) =>
     /-(solid|white)$/.test(id) || /-pat-/.test(id)
   );
+  // QHC25 không nằm trong PLANNING_LAYER_IDS (axisLayers riêng); luôn nối id cố định.
+  return plan.concat(QHC25_PICK_LAYERS);
 }
 
 export function featurePriority(feat, plans = PROTO_PLANS) {
