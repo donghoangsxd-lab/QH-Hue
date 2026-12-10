@@ -106,12 +106,25 @@ function patternKeyFromLayerId(layerId) {
   return m ? m[1] : null;
 }
 
+/** Lọc khung chữ nhật tạm từ export-ranh (bbox tile index), giữ ranh polygon thật. */
+function ranhNoBboxFilter() {
+  return ['all',
+    ['!=', ['coalesce', ['get', 'loai_dat'], ''], 'RANH_BBOX'],
+    ['!=', ['to-boolean', ['coalesce', ['get', 'approximate'], false]], true]
+  ];
+}
+
 function applyFilter(map, layerId) {
   if (!map.getLayer(layerId)) return;
   let f = baseFilter();
-  if (/plan-ranh_do_an-ranh/.test(layerId) && ranhCap) {
-    const capF = ['==', ['get', 'cap'], ranhCap];
-    f = f ? ['all', f, capF] : capF;
+  if (/plan-ranh_do_an-ranh/.test(layerId)) {
+    // Nhãn (planLabelsB) và catalog QHCT đã bỏ RANH_BBOX; lớp fill/line trước đây vẫn vẽ → khung chữ nhật quanh QHC.
+    const noBbox = ranhNoBboxFilter();
+    f = f ? ['all', f, noBbox] : noBbox;
+    if (ranhCap) {
+      const capF = ['==', ['get', 'cap'], ranhCap];
+      f = ['all', f, capF];
+    }
   }
   const patKey = patternKeyFromLayerId(layerId);
   if (patKey) {
