@@ -1,0 +1,74 @@
+{
+  "syncRep": {
+    "rep": {
+      "axis": "quyhoach",
+      "level": "qhc25",
+      "layers": [
+        {
+          "id": "qhc25-vision",
+          "n": 6243,
+          "ok": true
+        },
+        {
+          "id": "qhc25-bound",
+          "n": 40,
+          "ok": true
+        },
+        {
+          "id": "qhc25-raster",
+          "ok": true,
+          "nyi": false,
+          "overlay": true,
+          "n": 0
+        }
+      ],
+      "gaps": [],
+      "boundN": 40,
+      "visionN": 6243
+    },
+    "ms": 3070
+  },
+  "final": {
+    "n": 127,
+    "sample": [
+      {
+        "L": "v",
+        "k": 12,
+        "layer": "axis-qhc25-vision-fill",
+        "fill": "#3f7f4f",
+        "line": "#e2e8f0"
+      },
+      {
+        "L": "v",
+        "k": 12,
+        "layer": "axis-qhc25-vision-fill",
+        "fill": "#3f7f4f",
+        "line": "#e2e8f0"
+      },
+      {
+        "L": "v",
+        "k": 4,
+        "layer": "axis-qhc25-vision-fill",
+        "fill": "#2f6b5e",
+        "line": "#e2e8f0"
+      },
+      {
+        "L": "v",
+        "k": 12,
+        "layer": "axis-qhc25-vision-fill",
+        "fill": "#3f7f4f",
+        "line": "#e2e8f0"
+      },
+      {
+        "L": "r",
+        "k": 5,
+        "layer": "axis-qhc25-vision-line-dash",
+        "fill": "#cbd5e1",
+        "line": "#65a30d"
+      }
+    ],
+    "zoom": 10.29582858605058,
+    "tiles": true
+  },
+  "tilesOk": true
+}

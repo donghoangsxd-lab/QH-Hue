@@ -41,9 +41,20 @@ export function lotWhitePatternOpacity() {
   return Math.min(1, Math.max(0, s));
 }
 
-/** Khóa loai_dat giao thông — tô fill-opacity 0 (Leaflet gần như không thấy tô). */
+/**
+ * Khóa loai_dat / l giao thông — Leaflet roadLotStyle (tô xám, không hatch/viền).
+ * Gồm tên lớp GIS gốc trên tile (DAT_*_DuongGT…) — không dùng /GT/ trần (dính TruongTHPT).
+ */
 export function transportLandKeys() {
-  return ['GT', 'T-GT', 'C-GTDT', 'C-GTDN'];
+  const keys = new Set(['GT', 'T-GT', 'C-GTDT', 'C-GTDN']);
+  for (const k of [...keys]) {
+    const layer = TT16_STYLES[k]?.layer;
+    if (layer) {
+      keys.add(layer);
+      keys.add(layer.toUpperCase());
+    }
+  }
+  return [...keys];
 }
 
 /** Expr match loai_dat/l ∈ TRANSPORT (trước khi sync feature-state.tr). */
@@ -172,6 +183,10 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   const ink = transport
     ? solidColor
     : (key ? (tt16HatchColor(key) || TT16_STYLES[key]?.color || solidColor) : (style?.color || solidColor));
+  // Viền lô = style.color Leaflet (strokeCtx), không lấy hatch/lighten gần trắng.
+  const strokeColor = transport
+    ? solidColor
+    : (style?.color || ink || solidColor || FALLBACK);
   const strokeOn = style?.stroke !== false && !transport;
   const patternName = key && TT16_STYLES[key]?.pattern ? TT16_STYLES[key].pattern : '';
 
@@ -183,6 +198,7 @@ export function resolveLotPaint(props = {}, { images } = {}) {
       : solidColor,
     hatchColor: ink,
     ink,
+    strokeColor,
     strokeOn,
     transport,
     patternName,

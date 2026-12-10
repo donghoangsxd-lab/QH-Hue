@@ -259,8 +259,13 @@ export async function wireMapLibreModules(ctx) {
   });
   window.__maplibreInfra = infraApi;
   wired.infra = true;
-  // Chờ mount CN xong để panel C bật được lớp.
-  try { await infraApi.ready; } catch (err) {
+  // Chờ mount CN (trần thời gian — local thiếu /gcs không được treo boot / menu / axes).
+  try {
+    await Promise.race([
+      infraApi.ready,
+      new Promise((resolve) => setTimeout(resolve, 8000))
+    ]);
+  } catch (err) {
     console.warn('[maplibre-wire] infra CN mount', err);
   }
 
@@ -275,7 +280,12 @@ export async function wireMapLibreModules(ctx) {
       exposeGlobal: true
     });
     wired.bridges = true;
-    try { await bridgesApi.ready; } catch (err) {
+    try {
+      await Promise.race([
+        bridgesApi.ready,
+        new Promise((resolve) => setTimeout(resolve, 5000))
+      ]);
+    } catch (err) {
       console.warn('[maplibre-wire] bridges ready', err);
     }
   } catch (err) {

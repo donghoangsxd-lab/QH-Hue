@@ -35,6 +35,7 @@ import {
   ensureQhc10CatalogRanh,
   AXIS_DATA_GAPS,
   ensureQhc25Raster,
+  ensureQhc25Vision,
   ensureQhc10RasterNyi,
   ensureQh756Sdd,
   syncQh756Outlines,
@@ -230,6 +231,11 @@ function applyLevelToGl(level) {
   try { info.styleRanhForCap?.(cap); } catch { /* */ }
   try { syncPlanLabelsB(mapGl(), { cap, paintInfo: info }); } catch { /* */ }
   ensureQhc25Raster(level === 'qhc25').catch(() => {});
+  // Vision vector: không chỉ dựa syncAxisLayers (boot dài / timeout 40s) — bật theo checkbox.
+  {
+    const wantVision = level === 'qhc25' && !!document.getElementById('chk_qhc25')?.checked;
+    ensureQhc25Vision(wantVision).catch(() => {});
+  }
   ensureQhc10RasterNyi(level === 'qhc10');
   ensureQh756Sdd(level === 'qh756').catch(() => {});
   if (level === 'qhc10') ensureQhc10CatalogRanh(true).catch(() => {});
@@ -810,6 +816,36 @@ export async function bootAxesUi(bootCtx) {
   wireHeatmap();
   wireArchClicks();
 
+  // Expose stub ngay — initMapLevel/sync0 có thể >40s; shot không được đợi hết boot.
+  window.__maplibreAxes = {
+    applyLevelToGl,
+    applyHtPointFilter,
+    syncLayerCount,
+    syncAxisLayers,
+    syncCnFromCheckboxes,
+    syncBridgesToTraffic,
+    setAdminUrbanSide,
+    countAdminUrbanFills,
+    countDLayersVisible,
+    countAxisFeatures,
+    countQhctRanhProjects,
+    countQhc10RanhProjects,
+    ensureQhctCatalogRanh,
+    ensureQhc10CatalogRanh,
+    ensureQhc25Vision,
+    paintMergedSchemeList,
+    fitCityFrameGl,
+    ensureQhc10FillZoomGl,
+    flyToVisibleGl,
+    getCityFrameBoundsGl,
+    cityFramePaddingGl,
+    setHeatVisible: setHeatVisibleGl,
+    setHeatOpacity: setHeatOpacityGl,
+    gaps: AXIS_DATA_GAPS,
+    version: 13,
+    bootSyncPending: true
+  };
+
   initMapLevel();
   initLegendPanel();
   initChuongTrinh();
@@ -848,6 +884,16 @@ export async function bootAxesUi(bootCtx) {
     chk756.addEventListener('change', () => {
       if (!isMapLibre()) return;
       ensureQh756Sdd(!!chk756.checked && getLevel() === 'qh756').catch(() => {});
+    });
+  }
+  // chk_qhc25: Leaflet setVision; MapLibre → ensureQhc25Vision (tránh chỉ tích ô mà GL trống).
+  const chkQhc25 = document.getElementById('chk_qhc25');
+  if (chkQhc25 && !chkQhc25.dataset.mlQhc25) {
+    chkQhc25.dataset.mlQhc25 = '1';
+    chkQhc25.addEventListener('change', () => {
+      if (!isMapLibre()) return;
+      const on = !!chkQhc25.checked && getLevel() === 'qhc25';
+      ensureQhc25Vision(on).catch(() => {});
     });
   }
   initChuyenNganh();
@@ -891,6 +937,15 @@ export async function bootAxesUi(bootCtx) {
     }
   }).catch(() => {});
 
+  const { paintUrbanSplitPair, paintUrbanOnMap } = await import('./axisLayers.js');
+  Object.assign(window.__maplibreAxes, {
+    paintUrbanSplitPair,
+    paintUrbanOnMap,
+    applyBaseBoundVisibility,
+    syncWardLabelVisibility,
+    version: 13
+  });
+
   // Đồng bộ lớp theo trục đang mở (sau initChuyenNganh thường là quyhoach).
   const axis0 = browseState()?.axis
     || document.getElementById('layerMain')?.dataset?.active
@@ -904,6 +959,7 @@ export async function bootAxesUi(bootCtx) {
   fitCityFrameGl({ animate: false });
   paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
   try { syncWardLabelVisibility(); } catch { /* */ }
+  try { window.__maplibreAxes.bootSyncPending = false; } catch { /* */ }
 
   document.body.classList.remove('right-collapsed');
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
@@ -912,39 +968,6 @@ export async function bootAxesUi(bootCtx) {
     panel.classList.remove('is-collapsed', 'collapsed');
   }
 
-  const { paintUrbanSplitPair, paintUrbanOnMap } = await import('./axisLayers.js');
-  window.__maplibreAxes = {
-    applyLevelToGl,
-    applyHtPointFilter,
-    syncLayerCount,
-    syncAxisLayers,
-    syncCnFromCheckboxes,
-    syncBridgesToTraffic,
-    applyBaseBoundVisibility,
-    syncWardLabelVisibility,
-    setAdminUrbanSide,
-    countAdminUrbanFills,
-    countDLayersVisible,
-    countAxisFeatures,
-    countQhctRanhProjects,
-    countQhc10RanhProjects,
-    ensureQhctCatalogRanh,
-    ensureQhc10CatalogRanh,
-    ensureQh756Sdd,
-    syncQh756Outlines,
-    paintMergedSchemeList,
-    paintUrbanSplitPair,
-    paintUrbanOnMap,
-    fitCityFrameGl,
-    ensureQhc10FillZoomGl,
-    flyToVisibleGl,
-    getCityFrameBoundsGl,
-    cityFramePaddingGl,
-    setHeatVisible: setHeatVisibleGl,
-    setHeatOpacity: setHeatOpacityGl,
-    gaps: AXIS_DATA_GAPS,
-    version: 13
-  };
   return { ok: true };
 }
 
