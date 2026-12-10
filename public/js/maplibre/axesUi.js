@@ -186,7 +186,7 @@ function applyLevelToGl(level) {
   if (!info?.setPlanVisible) return;
   const want = LEVEL_TO_SOURCE[level] ?? null;
   const catLevel = catalogLevelFromUi(level);
-  // QHPK: qhpk_2000 + bridge qhpk-pilot cho QHCT pilot (z10–16); không bật qhct_500.
+  // QHPK: qhpk_2000 + bridge qhpk-pilot (z10–13) + qhct_500 (z≥14 handoff).
   const needed = new Set(catLevel ? sourcesForLevel(catLevel) : []);
   const knownMerged = new Set(mergedSourceLevels().map((row) => row.sourceSlug));
   for (const row of mergedSourceLevels()) {

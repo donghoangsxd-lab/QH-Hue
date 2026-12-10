@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CB-124: quét zoom 12→19 + chụp MapLibre/Leaflet 3 QHCT pilot (Nam Giao, Hương Long, Vọng Cảnh).
+ * CB-124: quét zoom 12→20 + chụp MapLibre/Leaflet 3 QHCT pilot (Nam Giao, Hương Long, Vọng Cảnh).
  *   node scripts/shot-qhpk-zoom-lots.mjs
  */
 import fs from 'node:fs';
@@ -34,8 +34,7 @@ const TARGETS = [
   }
 ];
 
-// Đủ để chứng minh lỗ hổng cũ (12–13) và overzoom cao (17–19).
-const ZOOMS = [12, 13, 14, 16, 17, 18, 19];
+const ZOOMS = [12, 13, 14, 16, 17, 18, 19, 20];
 const UPSTREAM = process.env.GCS_UPSTREAM || 'https://qh-hue.donghoangsxd.workers.dev';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -49,6 +48,13 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2'
 };
+
+function pubFile(pathname) {
+  let rel = decodeURIComponent(pathname || '/');
+  if (rel.endsWith('/')) rel += 'index.html';
+  rel = rel.replace(/^\/+/, '');
+  return path.normalize(path.join(pub, rel));
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -78,9 +84,7 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  let rel = decodeURIComponent(url.pathname);
-  if (rel.endsWith('/')) rel += 'index.html';
-  const file = path.normalize(path.join(pub, rel));
+  const file = pubFile(url.pathname);
   if (!file.startsWith(pub) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404);
     res.end('nf');
@@ -193,6 +197,7 @@ async function openQhpk(page, engine) {
       const info = window.__maplibreProto?.paintInfo;
       const map = window.__maplibreProto?.map;
       return info?.isPlanVisible?.('qhpk_2000') !== false
+        && info?.isPlanVisible?.('qhct_500') !== false
         && !!map?.getSource?.('plan-qhct-dan-nam-giao-va-vung-phu-can-a07164ce');
     }, { timeout: 90000 });
   } else {
@@ -205,17 +210,50 @@ async function openQhpk(page, engine) {
   }
 }
 
-async function jumpZoom(page, engine, center, zoom) {
+async function waitMapReady(page, engine, sourceIds = []) {
+  if (engine === 'maplibre') {
+    await page.evaluate(async (sids) => {
+      const map = window.__maplibreProto?.map;
+      if (!map) return;
+      const waitIdle = () => new Promise((resolve) => {
+        if (!map.isMoving?.() && !map.isZooming?.() && !map.isRotating?.()) {
+          map.once('idle', resolve);
+          setTimeout(resolve, 8000);
+        } else {
+          map.once('idle', resolve);
+          setTimeout(resolve, 8000);
+        }
+      });
+      await waitIdle();
+      for (const sid of sids) {
+        if (!map.getSource(sid)) continue;
+        if (map.isSourceLoaded?.(sid)) continue;
+        await new Promise((resolve) => {
+          const on = (e) => {
+            if (e?.sourceId === sid && map.isSourceLoaded?.(sid)) {
+              map.off('sourcedata', on);
+              resolve();
+            }
+          };
+          map.on('sourcedata', on);
+          setTimeout(() => { map.off('sourcedata', on); resolve(); }, 10000);
+        });
+      }
+      await waitIdle();
+    }, sourceIds);
+  } else {
+    await page.waitForTimeout(1800);
+  }
+}
+
+async function jumpZoom(page, engine, center, zoom, sourceIds) {
   if (engine === 'maplibre') {
     await page.evaluate(async ({ center, zoom }) => {
       const map = window.__maplibreProto?.map;
       if (!map) return;
-      await new Promise((resolve) => {
-        map.once('idle', resolve);
-        map.jumpTo({ center, zoom });
-        setTimeout(resolve, 6000);
-      });
+      map.jumpTo({ center, zoom });
     }, { center, zoom });
+    await waitMapReady(page, engine, sourceIds);
   } else {
     await page.evaluate(({ center, zoom }) => {
       const map = window.__qhMap;
@@ -223,7 +261,7 @@ async function jumpZoom(page, engine, center, zoom) {
       map.setView([center[1], center[0]], zoom, { animate: false });
       map.fire('moveend');
     }, { center, zoom });
-    await page.waitForTimeout(1500);
+    await waitMapReady(page, engine, []);
   }
 }
 
@@ -241,21 +279,31 @@ async function countLots(page, engine, slug) {
         );
       const feats = map.queryRenderedFeatures({ layers });
       const ids = new Set();
+      const bySrc = {};
       for (const f of feats) {
         const ma = f.properties?.ma_do_an || f.properties?.s || '';
         if (ma !== s) continue;
         ids.add(String(f.properties?.id || f.properties?.i || f.id || ids.size));
+        bySrc[f.source] = (bySrc[f.source] || 0) + 1;
       }
       return {
         n: ids.size,
         zoom: map.getZoom(),
+        center: map.getCenter?.(),
         bridge: !!map.getSource(`plan-${s}`),
+        qhctOn: !!window.__maplibreProto?.paintInfo?.isPlanVisible?.('qhct_500'),
+        bySrc,
         layers: layers.length
       };
     }
-    // Leaflet: đếm path trong pane lô nếu có; fallback — không âm.
     const map = window.__qhMap;
-    return { n: map ? 1 : -1, zoom: map?.getZoom?.() ?? null, bridge: null, layers: null };
+    return {
+      n: map ? 1 : -1,
+      zoom: map?.getZoom?.() ?? null,
+      center: map ? { lng: map.getCenter().lng, lat: map.getCenter().lat } : null,
+      bridge: null,
+      layers: null
+    };
   }, { engineName: engine, slug });
 }
 
@@ -281,28 +329,14 @@ for (const engine of ['maplibre', 'leaflet']) {
     const [w, s, e, n] = t.bbox;
     const center = [(w + e) / 2, (s + n) / 2];
     report.after[`${engine}:${t.id}`] = {};
-
-    // Fit cùng bbox + padding trước (cùng khung), rồi quét zoom.
-    if (engine === 'maplibre') {
-      await page.evaluate(async ({ w, s, e, n }) => {
-        const map = window.__maplibreProto?.map;
-        await new Promise((resolve) => {
-          map.once('idle', resolve);
-          map.fitBounds([[w, s], [e, n]], { padding: 48, maxZoom: 16, duration: 0 });
-          setTimeout(resolve, 8000);
-        });
-      }, { w, s, e, n });
-    } else {
-      await page.evaluate(({ w, s, e, n }) => {
-        const map = window.__qhMap;
-        const L = window.L;
-        map.fitBounds(L.latLngBounds([s, w], [n, e]), { padding: [48, 48], maxZoom: 16, animate: false });
-      }, { w, s, e, n });
-      await page.waitForTimeout(2000);
-    }
+    const sourceIds = [
+      `plan-${t.slug}`,
+      'plan-qhct_500',
+      'plan-qhpk_2000'
+    ];
 
     for (const z of ZOOMS) {
-      await jumpZoom(page, engine, center, z);
+      await jumpZoom(page, engine, center, z, sourceIds);
       await prep(page);
       const counts = await countLots(page, engine, t.slug);
       report.after[`${engine}:${t.id}`][`z${z}`] = counts;
@@ -321,3 +355,15 @@ fs.writeFileSync(path.join(OUT, 'zoom-scan.json'), JSON.stringify(report, null, 
 await browser.close();
 server.close();
 console.log('wrote', OUT);
+
+let fail = false;
+for (const t of TARGETS) {
+  for (const z of ZOOMS) {
+    const n = report.after[`maplibre:${t.id}`]?.[`z${z}`]?.n ?? 0;
+    if (n <= 0) {
+      console.error('FAIL', t.id, 'z' + z, 'n=', n);
+      fail = true;
+    }
+  }
+}
+if (fail) process.exit(1);

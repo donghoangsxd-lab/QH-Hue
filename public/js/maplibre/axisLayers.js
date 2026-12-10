@@ -1160,7 +1160,7 @@ function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
-  // QHPK: qhpk_2000 + bridge qhpk-pilot (QHCT pilot z10–16), không qhct_500.
+  // QHPK: qhpk_2000 + bridge qhpk-pilot (z10–13) + qhct_500 (handoff z≥14).
   let needed = new Set();
   if (which === 'qhpk_2000') {
     for (const s of sourcesForLevel('qhpk')) needed.add(s);

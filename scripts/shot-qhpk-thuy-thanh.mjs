@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CB-124 bổ sung: chụp QHPK khu vực Thủy Thanh MapLibre vs Leaflet.
+ * Chụp QHPK khu vực Thủy Thanh — cùng center/zoom MapLibre vs Leaflet, chờ idle + source loaded.
  *   node scripts/shot-qhpk-thuy-thanh.mjs
  */
 import fs from 'node:fs';
@@ -21,7 +21,9 @@ const TARGET = {
   slug: 'qhpk-khu-vuc-thuy-thanh-54461ad5',
   bbox: [107.62755, 16.44312, 107.66602, 16.4907]
 };
-const ZOOMS = [12, 13, 14, 16, 17, 18];
+const ZOOMS = [12, 13, 14, 16, 17, 18, 19];
+// Tâm có lô dày (ô z16 trong bbox) — midpoint bbox đôi khi rơi chỗ trống khi zoom cao.
+const CENTER = [107.64127, 16.46507];
 const UPSTREAM = process.env.GCS_UPSTREAM || 'https://qh-hue.donghoangsxd.workers.dev';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -29,11 +31,19 @@ const TYPES = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
+  '.pbf': 'application/x-protobuf',
   '.pmtiles': 'application/octet-stream',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2'
 };
+
+function pubFile(pathname) {
+  let rel = decodeURIComponent(pathname || '/');
+  if (rel.endsWith('/')) rel += 'index.html';
+  rel = rel.replace(/^\/+/, '');
+  return path.normalize(path.join(pub, rel));
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -50,6 +60,10 @@ const server = http.createServer(async (req, res) => {
       const out = { 'cache-control': 'no-store' };
       const ct = up.headers.get('content-type');
       if (ct) out['content-type'] = ct;
+      const cr = up.headers.get('content-range');
+      if (cr) out['content-range'] = cr;
+      const cl = up.headers.get('content-length');
+      if (cl) out['content-length'] = cl;
       res.writeHead(up.status, out);
       res.end(Buffer.from(await up.arrayBuffer()));
     } catch (err) {
@@ -58,27 +72,52 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  let rel = decodeURIComponent(url.pathname);
-  if (rel.endsWith('/')) rel += 'index.html';
-  const file = path.normalize(path.join(pub, rel));
+  const file = pubFile(url.pathname);
   if (!file.startsWith(pub) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404);
     res.end('nf');
     return;
   }
   const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  res.writeHead(200, { 'content-type': type });
+  const stat = fs.statSync(file);
+  const range = req.headers.range;
+  if (range && /\.pmtiles$/i.test(file)) {
+    const m = /^bytes=(\d+)-(\d*)$/i.exec(range);
+    if (m) {
+      const start = Number(m[1]);
+      const end = m[2] ? Number(m[2]) : Math.min(stat.size - 1, start + 65535);
+      const buf = Buffer.alloc(end - start + 1);
+      const fd = fs.openSync(file, 'r');
+      fs.readSync(fd, buf, 0, buf.length, start);
+      fs.closeSync(fd);
+      res.writeHead(206, {
+        'content-type': type,
+        'content-length': String(buf.length),
+        'content-range': `bytes ${start}-${end}/${stat.size}`,
+        'accept-ranges': 'bytes'
+      });
+      res.end(buf);
+      return;
+    }
+  }
+  res.writeHead(200, { 'content-type': type, 'content-length': String(stat.size) });
   fs.createReadStream(file).pipe(res);
 });
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
-const { chromium } = require('playwright-core');
-const browser = await chromium.launch({
-  headless: true,
-  executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
-});
+
+function findChrome() {
+  const local = process.env.LOCALAPPDATA || '';
+  for (const c of [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    path.join(local, 'ms-playwright', 'chromium-1255', 'chrome-win64', 'chrome.exe')
+  ].filter(Boolean)) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
 
 function cropCenter(pngBuf, outPath, size = 320) {
   const png = PNG.sync.read(pngBuf);
@@ -100,7 +139,58 @@ function cropCenter(pngBuf, outPath, size = 320) {
   fs.writeFileSync(outPath, PNG.sync.write(out));
 }
 
-const report = { slug: TARGET.slug, after: {} };
+const { chromium } = require('playwright-core');
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: findChrome() || undefined,
+  args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
+});
+
+async function prep(page) {
+  await page.evaluate(() => {
+    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+    document.querySelectorAll(
+      '.ov-root, #overviewPanel, #introOverlay, #whatsNewPanel, #faqPanel, .toast, #appToast'
+    ).forEach((el) => {
+      el.hidden = true;
+      el.style.display = 'none';
+    });
+  });
+}
+
+async function waitReady(page, engine) {
+  if (engine !== 'maplibre') {
+    await page.waitForTimeout(1800);
+    return;
+  }
+  await page.evaluate(async () => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return;
+    const sid = 'plan-qhpk_2000';
+    await new Promise((resolve) => {
+      map.once('idle', resolve);
+      setTimeout(resolve, 8000);
+    });
+    if (map.getSource(sid) && !map.isSourceLoaded?.(sid)) {
+      await new Promise((resolve) => {
+        const on = (e) => {
+          if (e?.sourceId === sid && map.isSourceLoaded?.(sid)) {
+            map.off('sourcedata', on);
+            resolve();
+          }
+        };
+        map.on('sourcedata', on);
+        setTimeout(() => { map.off('sourcedata', on); resolve(); }, 10000);
+      });
+    }
+    await new Promise((resolve) => {
+      map.once('idle', resolve);
+      setTimeout(resolve, 5000);
+    });
+  });
+}
+
+const report = { slug: TARGET.slug, center: CENTER, after: {} };
 
 for (const engine of ['maplibre', 'leaflet']) {
   const context = await browser.newContext({
@@ -112,88 +202,65 @@ for (const engine of ['maplibre', 'leaflet']) {
   await page.goto(`${base}/?${q}&intro=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   if (engine === 'maplibre') {
     await page.waitForFunction(() => !!window.__maplibreProto?.map, { timeout: 180000 });
+    await page.waitForFunction(() => !!window.__maplibreAxes?.applyLevelToGl, { timeout: 120000 });
   } else {
     await page.waitForTimeout(4000);
   }
-  await page.evaluate(() => {
-    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
-    document.querySelectorAll(
-      '.ov-root, #overviewPanel, #introOverlay, #whatsNewPanel'
-    ).forEach((el) => {
-      el.hidden = true;
-      el.style.display = 'none';
-    });
-  });
+  await prep(page);
+
+  await page.evaluate(async (engineName) => {
+    try { window.__maplibreShowAxis?.('quyhoach'); } catch { /* */ }
+    try { window.showAxis?.('quyhoach'); } catch { /* */ }
+    const sel = document.getElementById('qhLevelSelect');
+    if (sel) {
+      sel.value = 'qhpk';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    try { window.setLevel?.('qhpk'); } catch { /* */ }
+    if (engineName === 'maplibre') {
+      window.__maplibreAxes?.applyLevelToGl?.('qhpk');
+      await new Promise((r) => setTimeout(r, 2500));
+      window.__maplibreAxes?.applyLevelToGl?.('qhpk');
+    }
+  }, engine);
 
   if (engine === 'maplibre') {
-    await page.waitForFunction(() => !!window.__maplibreAxes?.applyLevelToGl, { timeout: 120000 });
-    await page.evaluate(async () => {
-      try { window.__maplibreShowAxis?.('quyhoach'); } catch { /* */ }
-      const sel = document.getElementById('qhLevelSelect');
-      if (sel) {
-        sel.value = 'qhpk';
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      try { window.__maplibreAxes?.applyLevelToGl?.('qhpk'); } catch { /* */ }
-      await new Promise((r) => setTimeout(r, 2500));
-      try { window.__maplibreAxes?.applyLevelToGl?.('qhpk'); } catch { /* */ }
-    });
+    await page.waitForFunction(() =>
+      window.__maplibreProto?.paintInfo?.isPlanVisible?.('qhpk_2000') !== false
+      && !!window.__maplibreProto?.map?.getSource?.('plan-qhpk_2000'), { timeout: 90000 });
   } else {
     await page.evaluate(async () => {
-      try { window.showAxis?.('quyhoach'); } catch { /* */ }
-      const sel = document.getElementById('qhLevelSelect');
-      if (sel) {
-        sel.value = 'qhpk';
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
       const { map } = await import('./js/mapEngine.js');
       window.__qhMap = map;
     });
     await page.waitForTimeout(2500);
   }
 
-  const [w, s, e, n] = TARGET.bbox;
-  const center = [(w + e) / 2, (s + n) / 2];
   report.after[engine] = {};
-
-  if (engine === 'maplibre') {
-    await page.evaluate(async ({ w, s, e, n }) => {
-      const map = window.__maplibreProto?.map;
-      await new Promise((resolve) => {
-        map.once('idle', resolve);
-        map.fitBounds([[w, s], [e, n]], { padding: 48, maxZoom: 16, duration: 0 });
-        setTimeout(resolve, 8000);
-      });
-    }, { w, s, e, n });
-  } else {
-    await page.evaluate(({ w, s, e, n }) => {
-      const map = window.__qhMap;
-      const L = window.L;
-      map.fitBounds(L.latLngBounds([s, w], [n, e]), { padding: [48, 48], maxZoom: 16, animate: false });
-    }, { w, s, e, n });
-    await page.waitForTimeout(2000);
-  }
 
   for (const z of ZOOMS) {
     if (engine === 'maplibre') {
-      await page.evaluate(async ({ center, zoom }) => {
-        const map = window.__maplibreProto?.map;
-        await new Promise((resolve) => {
-          map.once('idle', resolve);
-          map.jumpTo({ center, zoom });
-          setTimeout(resolve, 6000);
-        });
-      }, { center, zoom: z });
+      await page.evaluate(({ center, zoom }) => {
+        window.__maplibreProto?.map?.jumpTo({ center, zoom });
+      }, { center: CENTER, zoom: z });
     } else {
       await page.evaluate(({ center, zoom }) => {
         window.__qhMap?.setView([center[1], center[0]], zoom, { animate: false });
-      }, { center, zoom: z });
-      await page.waitForTimeout(1500);
+      }, { center: CENTER, zoom: z });
     }
+    await waitReady(page, engine);
+    await prep(page);
 
-    const counts = await page.evaluate(({ engineName, slug }) => {
+    const counts = await page.evaluate(({ engineName, slug, expectCenter }) => {
       if (engineName !== 'maplibre') {
-        return { n: window.__qhMap ? 1 : -1, zoom: window.__qhMap?.getZoom?.() ?? null };
+        const map = window.__qhMap;
+        const c = map?.getCenter?.();
+        return {
+          n: map ? 1 : -1,
+          zoom: map?.getZoom?.() ?? null,
+          center: c ? { lng: c.lng, lat: c.lat } : null,
+          expectCenter
+        };
       }
       const map = window.__maplibreProto?.map;
       const layers = (map.getStyle()?.layers || [])
@@ -206,8 +273,15 @@ for (const engine of ['maplibre', 'leaflet']) {
         if (ma !== slug) continue;
         ids.add(String(f.properties?.id || f.id || ids.size));
       }
-      return { n: ids.size, zoom: map.getZoom(), layers: layers.length };
-    }, { engineName: engine, slug: TARGET.slug });
+      const c = map.getCenter();
+      return {
+        n: ids.size,
+        zoom: map.getZoom(),
+        center: { lng: c.lng, lat: c.lat },
+        expectCenter,
+        layers: layers.length
+      };
+    }, { engineName: engine, slug: TARGET.slug, expectCenter: CENTER });
 
     report.after[engine][`z${z}`] = counts;
     const buf = await page.screenshot({ type: 'png' });
@@ -223,7 +297,13 @@ fs.writeFileSync(path.join(OUT, 'thuy-thanh-scan.json'), JSON.stringify(report, 
 await browser.close();
 server.close();
 console.log('wrote', OUT);
-if ((report.after.maplibre?.z14?.n || 0) <= 0) {
-  console.error('FAIL: MapLibre z14 không có lô Thủy Thanh');
-  process.exit(1);
+
+let fail = false;
+for (const z of ZOOMS) {
+  const n = report.after.maplibre?.[`z${z}`]?.n ?? 0;
+  if (n <= 0) {
+    console.error('FAIL MapLibre Thủy Thanh z' + z, 'n=', n);
+    fail = true;
+  }
 }
+if (fail) process.exit(1);

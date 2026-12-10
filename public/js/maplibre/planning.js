@@ -292,8 +292,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     // maxzoom lớp pat phải > TT16_PATTERN_ZOOM (exclusive). QHC từng maxzoom=16 → hatch chết.
+    // Tôn trọng plan.maxzoom (bridge pilot = 14): không ép ≥18 kẻo hatch bridge đè qhct_500.
     const patMinZ = Math.max(TT16_PATTERN_ZOOM, minz || 0);
-    const patMaxZ = Math.max(Number(maxz) || 0, TT16_PATTERN_ZOOM + 2, 18);
+    const planMax = Number(maxz);
+    if (Number.isFinite(planMax) && planMax <= patMinZ) return;
+    const patMaxZ = Number.isFinite(planMax)
+      ? planMax
+      : Math.max(TT16_PATTERN_ZOOM + 2, 18);
     for (const key of keys) {
       if (ROAD_PATTERN_KEYS.has(key)) continue;
       const stamp = `${sid}:${key}`;
@@ -520,6 +525,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         ]
       }
     };
+    if (maxz > Math.max(13, minz)) line.maxzoom = maxz;
     if (filter) line.filter = filter;
     map.addLayer(line, before);
 

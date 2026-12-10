@@ -22,8 +22,8 @@ function hasQhpkPilotTile(slug) {
 }
 
 /**
- * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — khớp Leaflet (z10–16),
- * tránh qhct_500 (tile gộp chỉ từ z14 → lô biến mất khi zoom 12–13).
+ * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — chỉ z10–13.
+ * z≥14: handoff sang qhct_500 (tile gốc đến z20); tránh overzoom pilot (header max 16) mất lô z18–19.
  */
 export function qhpkPilotBridgePlans() {
   return qhctPilotsInQhpkIndex()
@@ -40,8 +40,8 @@ export function qhpkPilotBridgePlans() {
       sourceLayer: 'lots',
       promoteId: 'i',
       minzoom: 10,
-      // Lớp 20 (exclusive → còn hiện z18–19); nguồn 16 = header PMTiles lẻ.
-      maxzoom: 20,
+      // maxzoom exclusive → còn hiện tới z13; z14+ do qhct_500.
+      maxzoom: 14,
       sourceMaxZoom: 16
     }));
 }
@@ -69,7 +69,7 @@ function rowsFrom(index, level) {
   }));
 }
 
-/** Nguồn PMTiles gộp cần bật cho cấp UI (QHPK → qhpk_2000 + qhct_500 nếu index có QHCT). */
+/** Nguồn PMTiles gộp cần bật cho cấp UI (QHPK → qhpk_2000 + bridge + qhct_500 nếu có pilot). */
 export function sourcesForLevel(level) {
   const schemes = schemesForLevel(level);
   const needed = new Set();
@@ -78,6 +78,10 @@ export function sourcesForLevel(level) {
   }
   const primary = LEVEL_META[level]?.sourceSlug;
   if (primary) needed.add(primary);
+  // QHPK: kèm qhct_500 khi index có QHCT pilot — handoff z≥14 (bridge chỉ z10–13).
+  if (level === 'qhpk' && qhctPilotsInQhpkIndex().some((row) => hasQhpkPilotTile(row.slug))) {
+    needed.add('qhct_500');
+  }
   return [...needed];
 }
 
