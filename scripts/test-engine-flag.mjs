@@ -105,7 +105,14 @@ assert.match(read('public/js/maplibre/lots/index.js'), /planningQueryLayers\(\)/
 assert.match(read('public/js/maplibre/axisLayers.js'), /cap: 'qhc25'/, 'vision feature gắn cap qhc25 để pick');
 assert.match(read('public/js/maplibre/schemeBridgeGl.js'), /initSchemeBridgeGl/);
 assert.match(read('public/js/maplibre/axesUi.js'), /initSchemeBridgeGl/);
-assert.match(read('public/js/gbaVersion.js'), /20261210x/);
+{
+  const gba = read('public/js/gbaVersion.js');
+  const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
+  assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
+  const shellV = shellM[1];
+  assert.ok(read('public/index.html').includes(shellV), `index.html phải chứa SHELL_V=${shellV}`);
+  assert.ok(read('public/sw.js').includes(shellV), `sw.js phải chứa SHELL_V=${shellV}`);
+}
 
 const pageSrc = read('tests/parity/lib/page.mjs');
 assert.match(pageSrc, /engine === 'leaflet'\) u\.searchParams\.set\('engine', 'leaflet'\)/);
