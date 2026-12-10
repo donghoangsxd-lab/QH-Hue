@@ -1,0 +1,117 @@
+{
+  "phase": "after",
+  "at": "2026-12-10T11:58:54.781Z",
+  "cases": [
+    {
+      "engine": "maplibre",
+      "viewport": "1366x768",
+      "mobile": false,
+      "t0": {
+        "titleW": 420,
+        "searchW": 420,
+        "titleL": 473,
+        "searchL": 473,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 2 * max(calc(12px + 340px + 16px), calc(12px + calc(34px * 1) + 16px))))",
+        "titleHVar": "calc(58px * 1)"
+      },
+      "t3s": {
+        "titleW": 420,
+        "searchW": 420,
+        "titleL": 473,
+        "searchL": 473,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 2 * max(calc(12px + 340px + 16px), calc(12px + calc(34px * 1) + 16px))))",
+        "titleHVar": "59px"
+      },
+      "equalT0": true,
+      "equalT3": true,
+      "shots": {
+        "t0": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-1366x768-t0.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-1366x768-t0-crop.png"
+        },
+        "t3s": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-1366x768-t3s.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-1366x768-t3s-crop.png"
+        }
+      }
+    },
+    {
+      "engine": "leaflet",
+      "viewport": "1366x768",
+      "mobile": false,
+      "t0": {
+        "titleW": 420,
+        "searchW": 420,
+        "titleL": 473,
+        "searchL": 473,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 2 * max(calc(12px + 340px + 16px), calc(12px + calc(34px * 1) + 16px))))",
+        "titleHVar": "calc(58px * 1)"
+      },
+      "t3s": {
+        "titleW": 420,
+        "searchW": 420,
+        "titleL": 473,
+        "searchL": 473,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 2 * max(calc(12px + 340px + 16px), calc(12px + calc(34px * 1) + 16px))))",
+        "titleHVar": "89px"
+      },
+      "equalT0": true,
+      "equalT3": true,
+      "shots": {
+        "t0": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-leaflet-1366x768-t0.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-leaflet-1366x768-t0-crop.png"
+        },
+        "t3s": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-leaflet-1366x768-t3s.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-leaflet-1366x768-t3s-crop.png"
+        }
+      }
+    },
+    {
+      "engine": "maplibre",
+      "viewport": "390x844",
+      "mobile": true,
+      "t0": {
+        "titleW": 246,
+        "searchW": 246,
+        "titleL": 72,
+        "searchL": 72,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 56px - 44px - 36px - max(8px, 0px)))",
+        "titleHVar": "44px"
+      },
+      "t3s": {
+        "titleW": 246,
+        "searchW": 246,
+        "titleL": 72,
+        "searchL": 72,
+        "dW": 0,
+        "dL": 0,
+        "cssW": "min(420px, calc(100vw - 56px - 44px - 36px - max(8px, 0px)))",
+        "titleHVar": "43px"
+      },
+      "equalT0": true,
+      "equalT3": true,
+      "shots": {
+        "t0": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-390x844-t0.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-390x844-t0-crop.png"
+        },
+        "t3s": {
+          "full": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-390x844-t3s.png",
+          "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-top-card-12ee\\docs\\screenshots\\top-card-width\\after-maplibre-390x844-t3s-crop.png"
+        }
+      }
+    }
+  ]
+}

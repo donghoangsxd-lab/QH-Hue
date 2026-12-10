@@ -311,14 +311,8 @@ export function syncDataLoadFrame() {
     // Trả --title-h về đúng cao tiêu đề (hoặc 0 khi tắt) — không giữ chiều cao khung tải.
     if (titleDismissed()) root.style.setProperty('--title-h', '0px');
     else if (title) {
-      const box = title.getBoundingClientRect();
-      const h = Math.round(box.height);
+      const h = Math.round(title.getBoundingClientRect().height);
       if (h > 8) root.style.setProperty('--title-h', `${h}px`);
-      const w = Math.round(box.width);
-      if (w > 8) {
-        root.style.setProperty('--map-title-w', `${w}px`);
-        root.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
-      }
     }
     return;
   }
