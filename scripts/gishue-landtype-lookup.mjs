@@ -11,9 +11,8 @@
  *   node scripts/gishue-landtype-lookup.mjs --pending public/data/landtype-pending.json --limit 1
  *
  * Ưu tiên loại đất: chucnangsudungdat → loaidat (chữ) → kyhieulodat.
- * Khớp lô: id (malienket/objectid) → mã/ký hiệu (kyhieu/solo) → không gian
- * (điểm trong polygon local / tâm gần nhất). Id khớp nhưng loại đất trống thì rơi xuống bước sau.
- * Độ tin cậy: id | kyhieu | spatial-pip | spatial-near.
+ * Khớp lô: CHỈ spatial-pip (tâm thửa gisHue nằm trong polygon lô local).
+ * Không spatial-near; không điền từ gisHue-empty (geometry null). Bỏ lô < 10 m².
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -29,7 +28,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = 'https://gissonganh.hue.gov.vn';
 const LIMIT = 50; // 100+ làm TLS đứt; 50 ổn trên máy này
 const GAP_MS = 900;
-const NEAR_M = 80;
+const MIN_AREA_M2 = 10;
 // Một số cột (madoituong/tendoituong/…) khiến gisHue trả resultCount nhưng 0 hàng.
 const ATTR_FIELDS = [
   'objectid', 'malienket', 'kyhieulodat', 'solo', 'nhanbando', 'manhandang',
@@ -86,6 +85,7 @@ function parseArgs(argv) {
   let limit = 0;
   let only = [];
   let resume = true;
+  let cacheOnly = false;
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--pending') pending = path.resolve(argv[++i] || pending);
@@ -95,12 +95,13 @@ function parseArgs(argv) {
     else if (a === '--limit') limit = Number(argv[++i]) || 0;
     else if (a === '--mapid') only.push(Number(argv[++i]));
     else if (a === '--no-resume') resume = false;
+    else if (a === '--cache-only') cacheOnly = true;
     else if (a === '--help' || a === '-h') {
-      console.log('node scripts/gishue-landtype-lookup.mjs [--pending f] [--limit N] [--mapid id] [--no-resume]');
+      console.log('node scripts/gishue-landtype-lookup.mjs [--pending f] [--limit N] [--mapid id] [--no-resume] [--cache-only]');
       process.exit(0);
     } else throw new Error(`Không hiểu ${a}`);
   }
-  return { pending, cacheDir, outJson, outMd, limit, only: only.filter(Boolean), resume };
+  return { pending, cacheDir, outJson, outMd, limit, only: only.filter(Boolean), resume, cacheOnly };
 }
 
 function kindOf(kieu) {
@@ -296,11 +297,14 @@ async function fetchLayerPages(mapid, layer, cacheDir) {
   return prog.rows;
 }
 
-async function fetchSddAttrs(mapid, cacheDir) {
+async function fetchSddAttrs(mapid, cacheDir, cacheOnly = false) {
   const cacheFile = path.join(cacheDir, String(mapid), 'sdd-attrs.json');
   if (fs.existsSync(cacheFile)) {
     const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
     if (Array.isArray(cached.rows) && cached.rows.length) return cached;
+  }
+  if (cacheOnly) {
+    throw new Error(`--cache-only: thiếu ${cacheFile}`);
   }
 
   const info = await fetchMapInfo(mapid, cacheDir);
@@ -598,12 +602,15 @@ async function loadLocalPendingLots(slug) {
   return out;
 }
 
-function confidenceOf(way) {
-  if (way === 'malienket' || way === 'objectid') return 'id';
-  if (way === 'kyhieu') return 'kyhieu';
-  if (way === 'spatial-pip') return 'spatial-pip';
-  if (way === 'spatial-near' || way === 'near') return 'spatial-near';
-  return way || '';
+function areaM2(geometry) {
+  if (!geometry || !POLY.has(geometry.type)) return 0;
+  try {
+    const turf = require('@turf/turf');
+    const a = turf.area({ type: 'Feature', properties: {}, geometry });
+    return Number.isFinite(a) ? a : 0;
+  } catch {
+    return 0;
+  }
 }
 
 function pointInPoly(lon, lat, geometry) {
@@ -619,92 +626,51 @@ function pointInPoly(lon, lat, geometry) {
   }
 }
 
+/** Chỉ pip: tâm thửa gisHue (đã có loại đất) nằm trong polygon lô pending local ≥ 10 m². */
 function matchLots(localLots, gisRows, need) {
-  const byMalienket = new Map();
-  const byObjectid = new Map();
-  const byKyhieu = new Map();
   const withXy = [];
-
   for (const row of gisRows) {
     const typed = landTypeOf(row);
-    const item = {
+    if (!usableLandType(typed.loai)) continue;
+    const xy = xyOf(row);
+    if (!xy) continue;
+    withXy.push({
       row,
       loai: typed.loai,
       ma: typed.ma,
       objectid: prop(row, ['objectid', 'madoituong']),
       malienket: prop(row, ['malienket']),
       kyhieu: prop(row, ['kyhieulodat', 'solo', 'nhanbando', 'manhandang']),
-      xy: xyOf(row)
-    };
-    if (item.malienket && !byMalienket.has(item.malienket)) byMalienket.set(item.malienket, item);
-    if (item.objectid && !byObjectid.has(item.objectid)) byObjectid.set(item.objectid, item);
-    if (item.kyhieu && !byKyhieu.has(strip(item.kyhieu))) byKyhieu.set(strip(item.kyhieu), item);
-    if (item.xy && usableLandType(item.loai)) withXy.push(item);
+      xy
+    });
   }
 
   const fills = [];
-  const matchWays = {
-    malienket: 0,
-    objectid: 0,
-    kyhieu: 0,
-    'spatial-pip': 0,
-    'spatial-near': 0
-  };
-  const byConfidence = { id: 0, kyhieu: 0, 'spatial-pip': 0, 'spatial-near': 0 };
+  const matchWays = { 'spatial-pip': 0 };
+  const byConfidence = { 'spatial-pip': 0 };
   const seenKeys = new Set();
+  let skippedTiny = 0;
+  let skippedNoGeom = 0;
 
   for (const local of localLots) {
-    let hit = null;
-    let way = '';
+    if (!local.geometry) {
+      skippedNoGeom += 1;
+      continue;
+    }
+    const area = areaM2(local.geometry);
+    if (!(area >= MIN_AREA_M2)) {
+      skippedTiny += 1;
+      continue;
+    }
 
-    const tryId = () => {
-      if (local.malienket && byMalienket.has(local.malienket)) {
-        const cand = byMalienket.get(local.malienket);
-        if (usableLandType(cand.loai)) {
-          hit = cand;
-          way = 'malienket';
-          return true;
-        }
-      }
-      if (local.objectid && byObjectid.has(local.objectid)) {
-        const cand = byObjectid.get(local.objectid);
-        if (usableLandType(cand.loai)) {
-          hit = cand;
-          way = 'objectid';
-          return true;
-        }
-      }
-      return false;
-    };
+    const inside = [];
+    for (const item of withXy) {
+      if (pointInPoly(item.xy.lon, item.xy.lat, local.geometry)) inside.push(item);
+    }
+    if (!inside.length) continue;
 
-    const tryKyhieu = () => {
-      if (!local.kyhieu || /^chưa xác định$|^chua xac dinh$/i.test(local.kyhieu)) return false;
-      const cand = byKyhieu.get(strip(local.kyhieu));
-      if (cand && usableLandType(cand.loai)) {
-        hit = cand;
-        way = 'kyhieu';
-        return true;
-      }
-      return false;
-    };
-
-    const tryPip = () => {
-      if (!local.geometry || !withXy.length) return false;
-      const inside = [];
-      for (const item of withXy) {
-        if (pointInPoly(item.xy.lon, item.xy.lat, local.geometry)) inside.push(item);
-      }
-      if (!inside.length) return false;
-      if (inside.length === 1) {
-        hit = inside[0];
-        way = 'spatial-pip';
-        return true;
-      }
-      if (!local.xy) {
-        hit = inside[0];
-        way = 'spatial-pip';
-        return true;
-      }
+    let hit = inside[0];
+    if (inside.length > 1 && local.xy) {
       let best = null;
       let bestD = Infinity;
       for (const item of inside) {
@@ -714,59 +680,26 @@ function matchLots(localLots, gisRows, need) {
           best = item;
         }
       }
-      if (best) {
-        hit = best;
-        way = 'spatial-pip';
-        return true;
-      }
-      return false;
-    };
-
-    const tryNear = () => {
-      if (!local.xy || !withXy.length) return false;
-      let best = null;
-      let bestD = Infinity;
-      for (const item of withXy) {
-        const d = haversineM(local.xy.lon, local.xy.lat, item.xy.lon, item.xy.lat);
-        if (d < bestD) {
-          bestD = d;
-          best = item;
-        }
-      }
-      if (best && bestD <= NEAR_M) {
-        hit = best;
-        way = 'spatial-near';
-        return true;
-      }
-      return false;
-    };
-
-    // Id trống loại đất → không khóa; rơi xuống ký hiệu / không gian.
-    if (!tryId()) {
-      if (!tryKyhieu()) {
-        if (!tryPip()) tryNear();
-      }
+      if (best) hit = best;
     }
 
-    if (hit && usableLandType(hit.loai)) {
-      const fillKey = local.key || hit.kyhieu || hit.objectid || hit.malienket || `i-${fills.length}`;
-      if (seenKeys.has(fillKey)) continue;
-      seenKeys.add(fillKey);
-      const conf = confidenceOf(way);
-      matchWays[way] = (matchWays[way] || 0) + 1;
-      byConfidence[conf] = (byConfidence[conf] || 0) + 1;
-      fills.push({
-        key: fillKey,
-        loai: hit.loai,
-        ma: hit.ma || '',
-        match: way,
-        confidence: conf,
-        localLayer: local.localLayer
-      });
-    }
+    const fillKey = local.key || hit.kyhieu || hit.objectid || hit.malienket || `i-${fills.length}`;
+    if (seenKeys.has(fillKey)) continue;
+    seenKeys.add(fillKey);
+    matchWays['spatial-pip'] += 1;
+    byConfidence['spatial-pip'] += 1;
+    fills.push({
+      key: fillKey,
+      loai: hit.loai,
+      ma: hit.ma || '',
+      match: 'spatial-pip',
+      confidence: 'spatial-pip',
+      areaM2: Math.round(area * 100) / 100,
+      localLayer: local.localLayer,
+      xy: local.xy || null
+    });
   }
 
-  // Neo theo need từ pending: không đếm vượt, missing = need - filled.
   const needN = Math.max(0, Number(need) || localLots.length);
   const capped = fills.slice(0, needN);
   const matched = capped.length;
@@ -786,7 +719,9 @@ function matchLots(localLots, gisRows, need) {
     matchWays,
     byConfidence,
     gisTypes,
-    localPending: localLots.length
+    localPending: localLots.length,
+    skippedTiny,
+    skippedNoGeom
   };
 }
 
@@ -823,31 +758,35 @@ function writeOutputs(report, outJson, outMd) {
   md.push(`Sinh: \`${report.generatedAt}\`. Đầu vào: \`landtype-pending.json\` (PR #312). Cache thô ngoài repo (không commit).`);
   md.push('');
   md.push('Transport: Edge `--dump-dom` (metadata); `python scripts/gishue-http.py` (geodatas fields).');
-  md.push('Khớp: id → ký hiệu → không gian (pip / near ≤ 80 m). Id trống loại đất thì rơi xuống bước sau.');
+  md.push('Khớp: **chỉ spatial-pip** (tâm thửa gisHue trong polygon lô local ≥ 10 m²). Không near; không gisHue-empty.');
   md.push('');
   md.push('## Tóm tắt');
   md.push('');
   md.push(`- Tổng pending: **${report.summary.needTotal}**`);
   md.push(`- Cần tra (có mapid): **${report.summary.needWithMapid}** lô / ${report.summary.schemesWithMapid} đồ án`);
-  md.push(`- Tra được: **${report.summary.filled}** (= id ${report.summary.byConfidence?.id || 0} + ký hiệu ${report.summary.byConfidence?.kyhieu || 0} + pip ${report.summary.byConfidence?.['spatial-pip'] || 0} + near ${report.summary.byConfidence?.['spatial-near'] || 0})`);
+  md.push(`- Tra được (pip): **${report.summary.filled}**`);
   md.push(`- Vẫn thiếu: **${report.summary.missing}** (cần tra = tra được + thiếu)`);
   md.push(`- Không mapid: ${report.summary.schemesWithoutMapid} đồ án (${report.summary.needWithoutMapid} lô)`);
-  md.push(`- Lỗi gisHue: ${report.summary.errorSchemes}`);
+  md.push(`- Lỗi / thiếu local: ${report.summary.errorSchemes}`);
   md.push('');
   md.push('## Theo đồ án');
   md.push('');
-  md.push('| Đồ án | mapid | Cần tra | Tra được | Thiếu | id/ký hiệu/pip/near | Lỗi | Loại đất gisHue (mẫu) |');
-  md.push('|---|---:|---:|---:|---:|---|---|---|');
+  md.push('| Đồ án | mapid | Cần tra | Tra được (pip) | Thiếu | Lỗi | Loại đất điền (mẫu) |');
+  md.push('|---|---:|---:|---:|---:|---|---|');
   for (const row of report.schemes) {
-    const types = Object.entries(row.gisTypes || {})
+    const fillTypes = new Map();
+    for (const lot of row.lots || []) {
+      if (!lot.loai) continue;
+      fillTypes.set(lot.loai, (fillTypes.get(lot.loai) || 0) + 1);
+    }
+    const types = [...fillTypes.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([k, n]) => `${k} (${n})`)
       .join('; ')
-      .replace(/\|/g, '/');
-    const mw = row.matchWays || {};
-    const ways = `${mw.malienket || 0}+${mw.objectid || 0}/${mw.kyhieu || 0}/${mw['spatial-pip'] || 0}/${mw['spatial-near'] || mw.near || 0}`;
-    md.push(`| \`${row.slug}\` | ${row.mapid ?? '—'} | ${row.need} | ${row.filled} | ${row.missing} | ${ways} | ${row.error ? String(row.error).replace(/\|/g, '/') : ''} | ${types || '—'} |`);
+      .replace(/\|/g, '/')
+      || '—';
+    md.push(`| \`${row.slug}\` | ${row.mapid ?? '—'} | ${row.need} | ${row.filled} | ${row.missing} | ${row.error ? String(row.error).replace(/\|/g, '/') : ''} | ${types} |`);
   }
   md.push('');
   if (report.noMapid.length) {
@@ -858,6 +797,12 @@ function writeOutputs(report, outJson, outMd) {
     }
     md.push('');
   }
+  md.push('## Ghi chú');
+  md.push('');
+  md.push('- Chỉ giữ khớp `spatial-pip`; bỏ `spatial-near` và nguồn `gisHue-empty` (geometry null).');
+  md.push('- Lô < 10 m² không đưa vào fill.');
+  md.push('- Không áp dụng PMTiles / không ghi GCS trong bước này.');
+  md.push('');
   fs.writeFileSync(outMd, `${md.join('\n')}\n`);
 }
 
@@ -881,15 +826,15 @@ function buildReport(pendingSchemes, reportSchemes, workCount) {
   const filled = reportSchemes.reduce((n, r) => n + (Number(r.filled) || 0), 0);
   const missing = reportSchemes.reduce((n, r) => n + (Number(r.missing) || 0), 0);
   const errorSchemes = reportSchemes.filter((r) => r.error && r.mapid != null && r.done).length;
-  const byConfidence = { id: 0, kyhieu: 0, 'spatial-pip': 0, 'spatial-near': 0 };
+  const byConfidence = { 'spatial-pip': 0 };
   for (const r of reportSchemes) {
     const bc = r.byConfidence || {};
-    for (const k of Object.keys(byConfidence)) byConfidence[k] += Number(bc[k]) || 0;
+    byConfidence['spatial-pip'] += Number(bc['spatial-pip']) || 0;
   }
   const sorted = [...reportSchemes].sort((a, b) => (b.need - a.need) || String(a.slug).localeCompare(String(b.slug), 'vi'));
   return {
     generatedAt: new Date().toISOString(),
-    note: 'Điền loại đất từ gisHue cho lô pending. Không sửa ánh xạ màu / không rebuild PMTiles. Cache thô ngoài repo.',
+    note: 'Chỉ điền bằng spatial-pip (gisHue trong polygon lô ≥ 10 m²). Không near / không gisHue-empty. Không sửa PMTiles / không ghi GCS.',
     summary: {
       needWithMapid: withMapid.reduce((n, s) => n + (s.lots || 0), 0),
       needWithoutMapid: noMapid.reduce((n, s) => n + (s.lots || 0), 0),
@@ -955,51 +900,33 @@ async function main() {
       if (!localLots.length) console.log('  ! không đọc được lô pending local');
       else console.log(`  local pending ${localLots.length} (${localLots[0].source})`);
 
-      const doc = await fetchSddAttrs(mapid, args.cacheDir);
+      const doc = await fetchSddAttrs(mapid, args.cacheDir, args.cacheOnly);
       if (doc.error && !(doc.rows || []).length) {
         row.error = doc.error;
         console.log(`  ! ${doc.error}`);
-      } else {
-        let lots = localLots;
-        let lotsSource = localLots.length ? localLots[0].source : '';
-        // Không có bản local: lấy các hàng gisHue đang trống loại đất làm pending (cùng đồ án).
-        if (!lots.length) {
-          lots = [];
-          for (const g of doc.rows || []) {
-            const typed = landTypeOf(g);
-            if (usableLandType(typed.loai)) continue;
-            lots.push({
-              key: prop(g, ['malienket', 'objectid', 'madoituong', 'kyhieulodat']) || `gis-${lots.length}`,
-              localLayer: '(trống)',
-              objectid: prop(g, ['objectid', 'madoituong']),
-              malienket: prop(g, ['malienket']),
-              kyhieu: prop(g, ['kyhieulodat', 'solo', 'nhanbando', 'manhandang']),
-              xy: xyOf(g),
-              geometry: null,
-              source: 'gisHue-empty'
-            });
-          }
-          lotsSource = 'gisHue-empty';
-          console.log(`  pending từ gisHue trống loại đất: ${lots.length}`);
+      } else if (!localLots.length) {
+        // Không dùng gisHue-empty (geometry null) — để «chưa xác định».
+        row.filled = 0;
+        row.missing = need;
+        row.error = 'không có lô pending local (cần polygon)';
+        const gisTypes = new Map();
+        for (const g of doc.rows || []) {
+          const typed = landTypeOf(g);
+          if (!usableLandType(typed.loai)) continue;
+          gisTypes.set(typed.loai, (gisTypes.get(typed.loai) || 0) + 1);
         }
-        if (!lots.length) {
-          row.filled = 0;
-          row.missing = need;
-          row.error = 'không có lô pending local/gisHue';
-          row.lots = [];
-        } else {
-          // Khi nguồn là gisHue-empty, chỉ khớp không gian/ký hiệu tới hàng ĐÃ có loại đất
-          // (tránh id tự khớp vào chính hàng trống).
-          const gisForMatch = lotsSource === 'gisHue-empty'
-            ? (doc.rows || []).filter((g) => usableLandType(landTypeOf(g).loai))
-            : (doc.rows || []);
-          const matched = matchLots(lots, gisForMatch, need);
-          row.filled = matched.matched;
-          row.missing = Math.max(0, need - row.filled);
-          row.matchWays = matched.matchWays;
-          row.byConfidence = matched.byConfidence;
-          row.gisTypes = Object.fromEntries([...matched.gisTypes.entries()].sort((a, b) => b[1] - a[1]));
-          row.lots = matched.fills;
+        row.gisTypes = Object.fromEntries([...gisTypes.entries()].sort((a, b) => b[1] - a[1]));
+        row.lots = [];
+      } else {
+        const matched = matchLots(localLots, doc.rows || [], need);
+        row.filled = matched.matched;
+        row.missing = Math.max(0, need - row.filled);
+        row.matchWays = matched.matchWays;
+        row.byConfidence = matched.byConfidence;
+        row.gisTypes = Object.fromEntries([...matched.gisTypes.entries()].sort((a, b) => b[1] - a[1]));
+        row.lots = matched.fills;
+        if (matched.skippedTiny || matched.skippedNoGeom) {
+          console.log(`  skip tiny=${matched.skippedTiny || 0} noGeom=${matched.skippedNoGeom || 0}`);
         }
       }
       console.log(`  → filled ${row.filled}/${need}; missing ${row.missing}; conf ${JSON.stringify(row.byConfidence)}`);

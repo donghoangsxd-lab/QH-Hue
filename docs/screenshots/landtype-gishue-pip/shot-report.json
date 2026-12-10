@@ -1,0 +1,35 @@
+[
+  {
+    "i": 1,
+    "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+    "mapid": 20727,
+    "loai": "Bãi xe",
+    "areaM2": 96935.66,
+    "lon": 107.397234074941,
+    "lat": 16.5890579295015,
+    "full": "docs/screenshots/landtype-gishue-pip/pip-sample-1-full.png",
+    "crop": "docs/screenshots/landtype-gishue-pip/pip-sample-1-crop.png"
+  },
+  {
+    "i": 2,
+    "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+    "mapid": 20727,
+    "loai": "Bãi xe",
+    "areaM2": 60259.68,
+    "lon": 107.39492956301,
+    "lat": 16.5928553515765,
+    "full": "docs/screenshots/landtype-gishue-pip/pip-sample-2-full.png",
+    "crop": "docs/screenshots/landtype-gishue-pip/pip-sample-2-crop.png"
+  },
+  {
+    "i": 3,
+    "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+    "mapid": 20724,
+    "loai": "Đất giao thông",
+    "areaM2": 4029.48,
+    "lon": 107.382309410047,
+    "lat": 16.4911888353005,
+    "full": "docs/screenshots/landtype-gishue-pip/pip-sample-3-full.png",
+    "crop": "docs/screenshots/landtype-gishue-pip/pip-sample-3-crop.png"
+  }
+]
