@@ -713,7 +713,7 @@ async function shootLotPair(browser, report) {
     await waitIdle(page, engine, 8000);
     const afterGtFrame = await assertLotsReady(page, engine, 5);
     const gtName = `${engine}-lot-gt-z17.png`;
-    await page.locator('#map').screenshot({ path: path.join(OUT, gtName) });
+    await shotMap(page, path.join(OUT, gtName));
     await cropMap(page, path.join(OUT, `${engine}-lot-gt-z17-crop.png`));
     const gtMeta = engine === 'maplibre'
       ? await page.evaluate(() => {
@@ -739,7 +739,7 @@ async function shootLotPair(browser, report) {
     await waitIdle(page, engine, 4000);
     const afterOp = await assertLotsReady(page, engine, 5);
     const opName = `${engine}-slider-50.png`;
-    await page.locator('#map').screenshot({ path: path.join(OUT, opName) });
+    await shotMap(page, path.join(OUT, opName));
     await cropMap(page, path.join(OUT, `${engine}-slider-50-crop.png`));
     const opMeta = await page.evaluate((engine) => {
       const pct = Number(document.getElementById('lotOpacity')?.value);
