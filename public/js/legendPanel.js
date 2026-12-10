@@ -230,7 +230,8 @@ export function initLegendPanel() {
     QHPK: ['chk_projects'],
     QHCT: ['chk_qhct']
   };
-  const LAND = ['chk_qh756', 'chk_qhc25', 'chk_qhc10', 'chk_projects', 'chk_qhct', 'chk_parcel'];
+  // Viền lô theo giai đoạn chỉ có nghĩa với QHC / QHPK / QHCT — ẩn khi chỉ bật QH756 (hoặc thửa…).
+  const PHASE_BORDER = ['chk_qhc25', 'chk_qhc10', 'chk_qhc25head', 'chk_qhc10head', 'chk_projects', 'chk_qhct'];
   let sectorOn = false;
   let prefer = null;
   const selectSet = (set) => {
@@ -309,7 +310,6 @@ export function initLegendPanel() {
       selectSet([...visible][0]);
     }
     const symbols = visible.size > 0;
-    const land = anyOn(LAND);
     const hatang = axisNow === 'hatang';
     const xahoi = axisNow === 'xahoi';
     const dautu = axisNow === 'dautu';
@@ -340,7 +340,9 @@ export function initLegendPanel() {
     const main = frame.querySelector('.legend-main');
     if (main) main.hidden = (xahoi || dautu) ? true : (hatang || hanhchinh ? false : !symbols);
     const display = document.querySelector('#tabLegend .legend-display');
-    if (display) display.hidden = hatang || xahoi || dautu || hanhchinh || !land;
+    const phaseBorderOn = anyOn(PHASE_BORDER);
+    // Khối «Viền lô theo giai đoạn» — không hiện khi chỉ QH756 / thửa / không lớp có giai đoạn.
+    if (display) display.hidden = hatang || xahoi || dautu || hanhchinh || !phaseBorderOn;
     const extRow = document.getElementById('legendQhcExtRow');
     const extChk = document.getElementById('chk_qhcExt');
     const qhcOn = quyhoach && (checked('chk_qhc10') || checked('chk_qhc10head'));
