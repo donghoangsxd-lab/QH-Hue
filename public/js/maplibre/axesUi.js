@@ -38,12 +38,15 @@ import {
   ensureQhc10RasterNyi,
   ensureQh756Sdd,
   syncQh756Outlines,
-  syncWardLabelVisibility
+  syncWardLabelVisibility,
+  applyBaseBoundVisibility
 } from './axisLayers.js';
 import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qhcRasterLayer.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
+import { setWardNames } from '../basemap.js';
+import { initRoadNetworkGl } from './roadNetworkGl.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -382,30 +385,14 @@ function wireHtEyeButtons() {
 }
 
 function wireAdminOverlay() {
-  const map = mapGl();
-  if (!map) return;
+  if (document.documentElement.dataset.mlBaseBound) return;
+  document.documentElement.dataset.mlBaseBound = '1';
   const sync = () => {
-    // QHC25 (trục B) tự bật ranh vàng qua ensureQhc25Boundaries — không để chk_urban/dvhc tắt.
-    const axis = browseState()?.axis
-      || document.getElementById('layerMain')?.dataset?.active
-      || 'quyhoach';
-    const level = getLevel();
-    if (axis === 'quyhoach' && level === 'qhc25') {
-      syncWardLabelVisibility();
-      return;
-    }
-    const urban = !!document.getElementById('chk_urban')?.checked;
-    const dvhc = !!document.getElementById('chk_dvhc')?.checked;
-    const vis = urban || dvhc;
-    for (const id of ['overlay-admin-fill', 'overlay-admin-line']) {
-      if (!map.getLayer(id)) continue;
-      try {
-        map.setLayoutProperty(id, 'visibility', vis ? 'visible' : 'none');
-      } catch { /* */ }
-    }
-    syncWardLabelVisibility();
+    applyBaseBoundVisibility().catch(() => {});
   };
-  ['chk_urban', 'chk_dvhc'].forEach((id) => {
+  // #chk_bound = Lớp nền «Ranh giới 40 Phường Xã» (độc lập trục).
+  // #chk_urban / #chk_dvhc = tô/badge trục A.
+  ['chk_bound', 'chk_urban', 'chk_dvhc'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el || el.dataset.mlAxes) return;
     el.dataset.mlAxes = '1';
@@ -414,11 +401,13 @@ function wireAdminOverlay() {
   const btnNames = document.getElementById('btnWardNames');
   if (btnNames && !btnNames.dataset.mlAxes) {
     btnNames.dataset.mlAxes = '1';
+    // app.js return sớm trên MapLibre → initBasemapUi không chạy; gắn setWardNames tại đây.
     btnNames.addEventListener('click', () => {
-      // basemap.setWardNames đã đổi class; đợi microtask rồi sync GL.
+      setWardNames(document.body.classList.contains('ward-names-off'));
       queueMicrotask(() => syncWardLabelVisibility());
     });
   }
+  setWardNames(!document.body.classList.contains('ward-names-off'));
   sync();
 }
 
@@ -807,6 +796,9 @@ export async function bootAxesUi(bootCtx) {
   wireLevelToGl();
   wireHtEyeButtons();
   wireAdminOverlay();
+  try { initRoadNetworkGl(mapGl()); } catch (err) {
+    console.warn('[maplibre-axes] roadNetworkGl', err);
+  }
   wireInvestLayers();
   wireInvestPinLegend();
   wireCnLayerChecks();
@@ -917,6 +909,8 @@ export async function bootAxesUi(bootCtx) {
     syncAxisLayers,
     syncCnFromCheckboxes,
     syncBridgesToTraffic,
+    applyBaseBoundVisibility,
+    syncWardLabelVisibility,
     setAdminUrbanSide,
     countAdminUrbanFills,
     countDLayersVisible,
@@ -938,7 +932,7 @@ export async function bootAxesUi(bootCtx) {
     setHeatVisible: setHeatVisibleGl,
     setHeatOpacity: setHeatOpacityGl,
     gaps: AXIS_DATA_GAPS,
-    version: 12
+    version: 13
   };
   return { ok: true };
 }
