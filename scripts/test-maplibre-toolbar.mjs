@@ -31,7 +31,7 @@ const pub = path.join(root, 'public');
   const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
   assert.match(css, /\.print-preview\s*\{[^}]*z-index:\s*1450/s, 'print-preview trên sketch-palette/toolbar');
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
-  assert.match(gba, /SHELL_V = '20261210v2'/);
+  assert.match(gba, /SHELL_V = '20261210ab'/);
   const viewLink = fs.readFileSync(path.join(pub, 'js/viewLink.js'), 'utf8');
   assert.match(viewLink, /cameraSource|__qhParityMap/, 'chia sẻ link đọc camera MapLibre');
   console.log('unit maplibre-toolbar ok');

@@ -330,20 +330,14 @@ function styleAdminLayers(map, mode = 'urban') {
     map.setPaintProperty('overlay-admin-line', 'line-color', WARD_LINE);
     map.setPaintProperty('overlay-admin-line', 'line-width', mode === 'qhc25' ? 2.2 : 2);
     map.setPaintProperty('overlay-admin-line', 'line-opacity', 1);
-    try {
-      // Bỏ dash — [1,0] vẫn có thể lệch nét trên một số bản MapLibre.
-      map.setPaintProperty('overlay-admin-line', 'line-dasharray', null);
-    } catch {
-      try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1]); } catch { /* */ }
-    }
+    // [1,0] = nét liền (planning.js). null có thể throw; [1] một phần tử = nét đứt.
+    try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1, 0]); } catch { /* */ }
   }
   if (map.getLayer(LYR.urbanOutline)) {
     try {
       map.setLayoutProperty(LYR.urbanOutline, 'visibility', mode === 'urban' ? 'visible' : 'none');
-      map.setPaintProperty(LYR.urbanOutline, 'line-dasharray', null);
-    } catch {
-      try { map.setPaintProperty(LYR.urbanOutline, 'line-dasharray', [1]); } catch { /* */ }
-    }
+      map.setPaintProperty(LYR.urbanOutline, 'line-dasharray', [1, 0]);
+    } catch { /* */ }
   }
 }
 
@@ -394,7 +388,9 @@ function ensureUrbanOutlineLayer(map) {
       paint: {
         'line-color': URBAN_LINE,
         'line-width': 2.8,
-        'line-opacity': 1
+        'line-opacity': 1,
+        // Ép nét liền lúc tạo — tránh thừa dash từ style trước / fallback sai.
+        'line-dasharray': [1, 0]
       }
     };
     if (before) map.addLayer(spec, before);
