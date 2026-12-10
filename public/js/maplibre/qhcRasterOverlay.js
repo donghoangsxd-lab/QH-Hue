@@ -3,6 +3,9 @@
  * Thứ tự: vệ tinh Google (DOM) → raster gisHue (DOM) → vector MapLibre (canvas trong suốt).
  * Không proxy Worker / GCS; trình duyệt gọi gisHue trực tiếp (IP VN).
  *
+ * Neo camera: sơn sync trên 'move'/'render' (không rAF trì frame); vị trí ô bằng map.project
+ * (pitch/bearing → matrix3d 4 góc). Cùng lưới cho QHC 1/25.000 và 1/10.000.
+ *
  * Nền vệ tinh khi bật raster: chỉ để kéo opacity raster nhìn hiện trạng bên dưới.
  * Giữ cùng URL Google như basemapGl (ô <img>, không crossOrigin). Esri chỉ khi Google kẹt.
  */
@@ -42,7 +45,6 @@ let rasterGrids = new Map(); // id → DomTileGrid
 let active = false;
 let locked = false;
 let savedMaxPitch = 60;
-let raf = 0;
 let moveBound = false;
 /** 'google' | 'esri' — chỉ đổi sang esri khi Google DOM lỗi tải. */
 let satProvider = 'google';
@@ -67,12 +69,21 @@ function satTileUrl(z, x, y) {
   return satProvider === 'esri' ? esriTileUrl(z, x, y) : googleTileUrl(z, x, y);
 }
 
-function lngLatToWorld(lng, lat, zoom) {
-  const scale = 256 * 2 ** zoom;
+function lngLatToTileXY(lng, lat, z) {
+  const scale = 2 ** z;
   const x = ((lng + 180) / 360) * scale;
   const sin = Math.sin((lat * Math.PI) / 180);
   const y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale;
   return { x, y };
+}
+
+/** Góc NW của ô XYZ (Web Mercator) → lng/lat. tx có thể ngoài [0, 2^z). */
+function tileNwLngLat(z, tx, ty) {
+  const scale = 2 ** z;
+  const lng = (tx / scale) * 360 - 180;
+  const n = Math.PI - (2 * Math.PI * ty) / scale;
+  const lat = (180 / Math.PI) * Math.atan(Math.sinh(n));
+  return { lng, lat };
 }
 
 function clampTileZ(zoom, zMin, zMax) {
@@ -84,6 +95,41 @@ function clampTileZ(zoom, zMin, zMax) {
   if (z > hi) z = hi;
   if (z < lo) z = lo;
   return z;
+}
+
+/**
+ * matrix3d ánh xạ hình chữ nhật 0..w × 0..h → tứ giác màn hình (pitch/bearing).
+ * Các điểm p0..p3 = NW, NE, SE, SW (pixel CSS từ map.project).
+ */
+function quadMatrix3d(w, h, p0, p1, p2, p3) {
+  // Giải hệ từ 4 góc đơn vị → 4 góc đích (homography 2D → CSS matrix3d).
+  const x0 = p0.x; const y0 = p0.y;
+  const x1 = p1.x; const y1 = p1.y;
+  const x2 = p2.x; const y2 = p2.y;
+  const x3 = p3.x; const y3 = p3.y;
+  const dx1 = x1 - x2; const dy1 = y1 - y2;
+  const dx2 = x3 - x2; const dy2 = y3 - y2;
+  const dx3 = x0 - x1 + x2 - x3;
+  const dy3 = y0 - y1 + y2 - y3;
+  let a13 = 0;
+  let a23 = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const den = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(den) > 1e-12) {
+      a13 = (dx3 * dy2 - dx2 * dy3) / den;
+      a23 = (dx1 * dy3 - dx3 * dy1) / den;
+    }
+  }
+  const a11 = x1 - x0 + a13 * x1;
+  const a12 = x3 - x0 + a23 * x3;
+  const a21 = y1 - y0 + a13 * y1;
+  const a22 = y3 - y0 + a23 * y3;
+  const a31 = x0;
+  const a32 = y0;
+  // Ảnh w×h → toạ độ đơn vị rồi homography; nhân sx/sy vào cột x/y (kể cả hạng perspective).
+  const sx = 1 / (w || 1);
+  const sy = 1 / (h || 1);
+  return `matrix3d(${a11 * sx},${a21 * sx},0,${a13 * sx},${a12 * sy},${a22 * sy},0,${a23 * sy},0,0,1,0,${a31},${a32},0,1)`;
 }
 
 /**
@@ -241,26 +287,45 @@ class DomTileGrid {
   }
 
   /**
+   * Neo ô theo camera MapLibre: map.project từng khung hình (kể cả lúc kéo/zoom).
+   * Pitch/bearing ≠ 0 → matrix3d 4 góc; còn lại translate+scale từ góc NW.
    * @param {import('maplibre-gl').Map} map
    */
   update(map) {
     if (!map) return;
     const zoom = map.getZoom();
-    const center = map.getCenter();
     const w = map.getContainer().clientWidth || 1;
     const h = map.getContainer().clientHeight || 1;
     const tileZ = clampTileZ(zoom, this.zMin, this.zMax);
-    const scale = 2 ** (zoom - tileZ);
-    const tileSize = 256 * scale;
-    const world = lngLatToWorld(center.lng, center.lat, zoom);
-    const left = world.x - w / 2;
-    const top = world.y - h / 2;
-
-    const tx0 = Math.floor(left / tileSize) - 1;
-    const ty0 = Math.floor(top / tileSize) - 1;
-    const tx1 = Math.ceil((left + w) / tileSize) + 1;
-    const ty1 = Math.ceil((top + h) / tileSize) + 1;
+    const scaleFlat = 2 ** (zoom - tileZ);
+    const bearing = Number(map.getBearing?.() || 0);
+    const pitch = Number(map.getPitch?.() || 0);
+    const needQuad = Math.abs(bearing) > 0.05 || Math.abs(pitch) > 0.05;
     const n = 2 ** tileZ;
+
+    // Phạm vi ô theo 4 góc viewport (unproject) — khớp camera, kể cả khi animate.
+    const pad = 1;
+    const corners = [
+      map.unproject([0, 0]),
+      map.unproject([w, 0]),
+      map.unproject([w, h]),
+      map.unproject([0, h])
+    ];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const c of corners) {
+      const t = lngLatToTileXY(c.lng, c.lat, tileZ);
+      if (t.x < minX) minX = t.x;
+      if (t.x > maxX) maxX = t.x;
+      if (t.y < minY) minY = t.y;
+      if (t.y > maxY) maxY = t.y;
+    }
+    const tx0 = Math.floor(minX) - pad;
+    const ty0 = Math.floor(minY) - pad;
+    const tx1 = Math.ceil(maxX) + pad;
+    const ty1 = Math.ceil(maxY) + pad;
 
     const want = new Set();
     const ordered = [];
@@ -275,7 +340,6 @@ class DomTileGrid {
       }
     }
 
-    // Ưu tiên ô gần tâm; cắt trần.
     const cx = (tx0 + tx1) / 2;
     const cy = (ty0 + ty1) / 2;
     ordered.sort((a, b) => {
@@ -293,10 +357,23 @@ class DomTileGrid {
     for (const t of keep) {
       const url = this.urlAt(tileZ, t.xWrap, t.ty);
       const img = this.acquire(t.key, url);
-      const px = t.tx * tileSize - left;
-      const py = t.ty * tileSize - top;
-      img.style.transform = `translate(${px}px, ${py}px) scale(${scale})`;
-      img.style.transformOrigin = '0 0';
+      const nw = tileNwLngLat(tileZ, t.tx, t.ty);
+      if (needQuad) {
+        const ne = tileNwLngLat(tileZ, t.tx + 1, t.ty);
+        const se = tileNwLngLat(tileZ, t.tx + 1, t.ty + 1);
+        const sw = tileNwLngLat(tileZ, t.tx, t.ty + 1);
+        const p0 = map.project([nw.lng, nw.lat]);
+        const p1 = map.project([ne.lng, ne.lat]);
+        const p2 = map.project([se.lng, se.lat]);
+        const p3 = map.project([sw.lng, sw.lat]);
+        img.style.transform = quadMatrix3d(256, 256, p0, p1, p2, p3);
+        img.style.transformOrigin = '0 0';
+      } else {
+        // Góc NW qua camera MapLibre — neo đúng khi kéo/zoom (không tự tính world-pixel).
+        const p0 = map.project([nw.lng, nw.lat]);
+        img.style.transform = `translate(${p0.x}px, ${p0.y}px) scale(${scaleFlat})`;
+        img.style.transformOrigin = '0 0';
+      }
       if (img.dataset.ready === '1') this.showTile(img);
       else this.hideTile(img);
     }
@@ -397,14 +474,9 @@ function entryOf(id) {
   return listQhcRasterLayers().find((row) => row.id === id) || null;
 }
 
-function scheduleUpdate() {
-  if (raf) return;
-  raf = requestAnimationFrame(() => {
-    raf = 0;
-    paint();
-  });
-}
-
+/**
+ * Sơn sync trong cùng lượt camera (không rAF trì 1 frame → raster không trôi khi kéo/zoom).
+ */
 function paint() {
   if (!mapRef || !active) return;
   ensurePanes(mapRef);
@@ -412,11 +484,18 @@ function paint() {
   rasterGrids.forEach((g) => g.update(mapRef));
 }
 
+function scheduleUpdate() {
+  // Gọi ngoài sự kiện map (đổi opacity, bật lớp…): sơn ngay.
+  paint();
+}
+
 function bindMove(map) {
   if (moveBound || !map) return;
   moveBound = true;
-  const bump = () => scheduleUpdate();
+  // 'move' mỗi khung kéo/zoom; 'render' cùng animation frame sau khi MapLibre cập nhật camera.
+  const bump = () => paint();
   map.on('move', bump);
+  map.on('render', bump);
   map.on('zoom', bump);
   map.on('resize', bump);
   map._qhcRasterBump = bump;
@@ -428,6 +507,7 @@ function unbindMove(map) {
   const bump = map._qhcRasterBump;
   if (bump) {
     map.off('move', bump);
+    map.off('render', bump);
     map.off('zoom', bump);
     map.off('resize', bump);
     delete map._qhcRasterBump;

@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-10T09:45:00.000Z",
+  "base": "http://127.0.0.1:8790",
+  "fixCause": "DomTileGrid scheduleUpdate dùng requestAnimationFrame → sơn lệch 1 frame so với camera MapLibre khi kéo/zoom; vị trí ô tính world-pixel từ center thay vì map.project.",
+  "fix": "Sơn sync trên move/render; neo góc NW bằng map.project (pitch/bearing → matrix3d).",
+  "probe": {
+    "file": "probe-anchor.json",
+    "maxAbsPxAtRest": 0.0045,
+    "maxAbsPxDuringDrag": 0.0045,
+    "okThresholdPx": 1.5
+  },
+  "shots": [
+    "maplibre-wide-rest.png",
+    "maplibre-wide-rest-crop.png",
+    "maplibre-wide-drag-1.png",
+    "maplibre-wide-drag-2.png",
+    "maplibre-wide-drag-3.png",
+    "maplibre-wide-drag-end.png",
+    "maplibre-wide-drag-2-crop.png",
+    "maplibre-close-rest.png",
+    "maplibre-close-rest-crop.png",
+    "maplibre-probe-mid-drag.png",
+    "maplibre-probe-rest.png",
+    "leaflet-wide-rest.png",
+    "leaflet-wide-rest-crop.png",
+    "leaflet-close-rest.png",
+    "leaflet-close-rest-crop.png",
+    "leaflet-wide-drag-1.png",
+    "leaflet-wide-drag-2.png",
+    "leaflet-wide-drag-3.png",
+    "leaflet-wide-drag-end.png",
+    "leaflet-wide-drag-2-crop.png"
+  ],
+  "shellV": "20261210am"
+}
