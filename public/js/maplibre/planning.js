@@ -322,8 +322,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     // maxzoom lớp pat phải > TT16_PATTERN_ZOOM (exclusive). QHC từng maxzoom=16 → hatch chết.
+    // Tôn trọng plan.maxzoom (bridge pilot = 14): không ép ≥18 kẻo hatch bridge đè qhct_500.
     const patMinZ = Math.max(TT16_PATTERN_ZOOM, minz || 0);
-    const patMaxZ = Math.max(Number(maxz) || 0, TT16_PATTERN_ZOOM + 2, 18);
+    const planMax = Number(maxz);
+    if (Number.isFinite(planMax) && planMax <= patMinZ) return;
+    const patMaxZ = Number.isFinite(planMax)
+      ? planMax
+      : Math.max(TT16_PATTERN_ZOOM + 2, 18);
     for (const key of keys) {
       if (ROAD_PATTERN_KEYS.has(key)) continue;
       const stamp = `${sid}:${key}`;
@@ -558,12 +563,17 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const srcMinZ = (plan.level === 'qhc' || plan.slug === 'qhc_10000')
       ? Math.min(minz, 8)
       : minz;
+    // sourceMaxZoom: khớp header PMTiles (bridge qhpk-pilot=16). Lớp có thể cao hơn để overzoom.
+    // Gộp qhct_500/qhpk_2000: dùng maxz (20/18) — có tile gốc. Không kẹp 16 trên nguồn gộp.
+    const srcMaxZ = Number.isFinite(plan.sourceMaxZoom)
+      ? plan.sourceMaxZoom
+      : maxz;
     map.addSource(sid, {
       type: 'vector',
       url: pmtilesUrl(plan),
       promoteId,
       minzoom: srcMinZ,
-      maxzoom: Math.min(maxz, 16)
+      maxzoom: srcMaxZ
     });
 
     const before = map.getLayer(ANCHOR.admin) ? ANCHOR.admin : undefined;
@@ -684,7 +694,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           17, 1.85,
           18, 2
         ]
-      }
+      },
+      ...(maxz > Math.max(13, minz) ? { maxzoom: maxz } : {})
     }, before);
 
     // Neo z-order — cùng nguồn outline GeoJSON (không stroke polygon PMTiles).

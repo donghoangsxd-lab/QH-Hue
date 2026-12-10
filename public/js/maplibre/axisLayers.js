@@ -33,7 +33,7 @@ import { planLevelOf } from '../generalPlan.js';
 import { loadCatalog } from '../projectFiles.js';
 import { schemesForLevel, sourcesForLevel, allSchemeCatalog } from './planCatalog.js';
 import { withAssetVersion } from '../gbaVersion.js';
-import { isLayerOn, getLayers } from '../facetStore.js';
+import { isLayerOn, getLayers, browseState } from '../facetStore.js';
 import {
   QHC2045,
   visionColor,
@@ -245,8 +245,8 @@ export function syncCnFromCheckboxes() {
     try { api.setLayerVisible(key, on); } catch { /* */ }
     if (on) onKeys.push(key);
   }
-  const roadsOn = !!document.getElementById('chk_roads')?.checked
-    || sectorHasOnLayer('giao-thong');
+  // infra-roads PMTiles ≠ «Mạng lưới đường» OSM (#chk_roads → roadNetworkGl).
+  const roadsOn = sectorHasOnLayer('giao-thong');
   try { api.setLayerVisible('roads', roadsOn); } catch { /* */ }
   syncBridgesToTraffic();
   return { ok: true, n: onKeys.length, layers: onKeys, ready };
@@ -754,22 +754,81 @@ export async function ensureQhc25Boundaries() {
   };
 }
 
-/** Tem phường/xã: khớp body.ward-names-off (nút Aa Lớp nền). Ẩn khi pie HTXH (ward-pie-mode). */
+/** Tem phường/xã: khớp #chk_bound + body.ward-names-off (nút Aa Lớp nền). Ẩn khi pie HTXH. */
 export function syncWardLabelVisibility() {
   const map = mapGl();
   if (!map?.getLayer('axis-ward-label')) return;
   const namesOn = !document.body.classList.contains('ward-names-off');
+  const boundOn = !!document.getElementById('chk_bound')?.checked;
   const pieOn = document.body.classList.contains('ward-pie-mode')
     || document.getElementById('map')?.classList.contains('ward-pie-mode');
-  const adminOn = map.getLayoutProperty('overlay-admin-line', 'visibility') !== 'none'
-    || map.getLayoutProperty('overlay-admin-fill', 'visibility') !== 'none';
   try {
     map.setLayoutProperty(
       'axis-ward-label',
       'visibility',
-      namesOn && adminOn && !pieOn ? 'visible' : 'none'
+      namesOn && boundOn && !pieOn ? 'visible' : 'none'
     );
   } catch { /* */ }
+}
+
+/**
+ * Lớp nền «Ranh giới 40 Phường Xã» (#chk_bound) độc lập trục.
+ * Fill/badge đô thị chỉ khi trục A + #chk_urban/#chk_dvhc.
+ */
+export async function applyBaseBoundVisibility() {
+  const map = mapGl();
+  if (!map) return { ok: false };
+  const boundOn = !!document.getElementById('chk_bound')?.checked;
+  const urban = !!document.getElementById('chk_urban')?.checked;
+  const dvhc = !!document.getElementById('chk_dvhc')?.checked;
+  const axis = lastSyncedAxis
+    || browseState()?.axis
+    || document.getElementById('layerMain')?.dataset?.active
+    || '';
+  const fillOn = axis === 'hanhchinh' && (urban || dvhc);
+  const needData = boundOn || fillOn;
+  if (needData) {
+    try {
+      const { installOverlaySources, setOverlayData: setOv } = await import('./overlay.js');
+      installOverlaySources(map);
+      await ensureAdminFcCache();
+      if (adminFc) setOv(map, 'admin', adminFc);
+      await ensureUrbanBadgeLayers(map);
+      ensureUrbanOutlineLayer(map);
+      if (fillOn) {
+        styleAdminLayers(map, 'urban');
+        if (urbanPtsFc || urbanPtsFcHt) {
+          map.getSource(SRC.urbanPts)?.setData(
+            (adminUrbanSide === 'QH' ? urbanPtsFcQh : urbanPtsFcHt) || urbanPtsFc || emptyFc()
+          );
+        }
+        if (urbanFc) setUrbanOutlineData(map, urbanFc);
+      } else {
+        styleAdminLayers(map, 'qhc25');
+      }
+    } catch (err) {
+      console.warn('[maplibre] applyBaseBound', err);
+    }
+  }
+  if (map.getLayer('overlay-admin-line')) {
+    try {
+      map.setLayoutProperty('overlay-admin-line', 'visibility', boundOn ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+  if (map.getLayer('overlay-admin-fill')) {
+    try {
+      map.setLayoutProperty('overlay-admin-fill', 'visibility', fillOn ? 'visible' : 'none');
+      if (fillOn) map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+    } catch { /* */ }
+  }
+  for (const id of [LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel]) {
+    if (!map.getLayer(id)) continue;
+    try {
+      map.setLayoutProperty(id, 'visibility', fillOn ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+  syncWardLabelVisibility();
+  return { ok: true, boundOn, fillOn };
 }
 
 function setAdminVisible(on) {
@@ -1201,7 +1260,7 @@ function setPlanSourcesVisible(which) {
   const info = paintInfo();
   if (!info?.setPlanVisible) return;
   const all = ['qhc_10000', 'qhpk_2000', 'qhct_500'];
-  // QHPK: bật thêm qhct_500 cho QHCT pilot trong QHPK_TILE_INDEX (đồng bộ Leaflet).
+  // QHPK: qhpk_2000 + bridge qhpk-pilot (z10–13) + qhct_500 (handoff z≥14).
   let needed = new Set();
   if (which === 'qhpk_2000') {
     for (const s of sourcesForLevel('qhpk')) needed.add(s);
@@ -1209,6 +1268,10 @@ function setPlanSourcesVisible(which) {
     needed.add(which);
   }
   for (const slug of all) {
+    info.setPlanVisible(slug, needed.has(slug));
+  }
+  const bridgeSlugs = (info.plans || []).filter((p) => p?.pilotBridge).map((p) => p.slug);
+  for (const slug of bridgeSlugs) {
     info.setPlanVisible(slug, needed.has(slug));
   }
   if (which === 'qhpk_2000') {
@@ -1909,6 +1972,7 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
   const report = { axis, level, layers: [], gaps: [] };
 
+  try {
   setAdminVisible(false);
   setAllCn(false);
   setHtVisible(false);
@@ -2187,6 +2251,10 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
 
   return report;
+  } finally {
+    // Lớp nền #chk_bound / Aa độc lập trục — áp lại sau mọi sync (setAdminVisible(false) ở đầu).
+    try { await applyBaseBoundVisibility(); } catch { /* */ }
+  }
 }
 
 /** Đếm feature đặc trưng theo trục (cho core-ui / shot). */

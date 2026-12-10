@@ -249,8 +249,8 @@ export async function tryBootMapLibre() {
     deferSync: true,
     initialVisible: (plan) => {
       if (resolved.mode !== 'merged') return true;
-      // Chỉ QHPK lúc boot (ranh/QHC/QHCT gắn khi bật cấp) — giảm Range + header PMTiles.
-      return plan.level === 'qhpk';
+      // Chỉ nguồn gộp qhpk_2000 lúc boot; bridge QHCT pilot gắn khi applyLevelToGl('qhpk').
+      return plan.slug === 'qhpk_2000';
     }
   });
   map.resize();

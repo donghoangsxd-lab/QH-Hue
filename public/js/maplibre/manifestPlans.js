@@ -3,6 +3,7 @@
 
 import { DATA_MANIFEST, withDataVersion } from '../dataManifest.js';
 import { PROTO_PLANS } from './plans.js';
+import { qhpkPilotBridgePlans } from './planCatalog.js';
 
 export const MERGED_LAYER_DEFS = [
   {
@@ -22,7 +23,9 @@ export const MERGED_LAYER_DEFS = [
     level: 'qhpk',
     sourceLayer: 'lots',
     minzoom: 11,
-    maxzoom: 18,
+    // Lớp 22 (exclusive): còn hiện z20. Nguồn 18 = header PMTiles (overzoom z19+); tránh kẹp 16 mất lô z18.
+    maxzoom: 22,
+    sourceMaxZoom: 18,
     scaleBase: 200,
     promoteId: 'id'
   },
@@ -31,7 +34,9 @@ export const MERGED_LAYER_DEFS = [
     level: 'qhct',
     sourceLayer: 'lots',
     minzoom: 14,
-    maxzoom: 20,
+    // Archive maxZoom 20; lớp 22 để còn hiện đúng z20.
+    maxzoom: 22,
+    sourceMaxZoom: 20,
     scaleBase: 300,
     promoteId: 'id'
   },
@@ -98,6 +103,7 @@ export function resolvePlanningSources() {
     }
   }
   if (layers.length >= 3) {
+    const bridges = qhpkPilotBridgePlans();
     return {
       mode: 'merged',
       layers,
@@ -115,10 +121,14 @@ export function resolvePlanningSources() {
         promoteId: l.promoteId,
         minzoom: l.minzoom,
         maxzoom: l.maxzoom,
+        sourceMaxZoom: l.sourceMaxZoom,
         url: l.url
-      })),
+      })).concat(bridges),
       gaps: [
-        'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.'
+        'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.',
+        bridges.length
+          ? `QHCT pilot QHPK: ${bridges.length} bridge qhpk-pilot z10–13 + qhct_500 z14–20 (handoff).`
+          : 'QHCT pilot QHPK: chưa có bridge qhpk-pilot trong manifest.'
       ]
     };
   }

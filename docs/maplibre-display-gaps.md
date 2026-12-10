@@ -33,7 +33,7 @@ Checkbox Lớp nền (không `checked` = tắt sẵn trên Leaflet):
 | `#chk_cadastre` | Tắt | Không tự bật | Giữ |
 | `#chk_terrain` | Tắt | `terrainGl` tôn trọng checkbox | Giữ |
 | `#chk_pop` / `#chk_violate` / `#chk_flood` / … | Tắt | Không tự bật trong wire polish | Giữ |
-| `#chk_bound` | **Bật** | Overlay admin theo `#chk_urban`/`#chk_dvhc` | Khớp |
+| `#chk_bound` | **Bật** | Trước: gắn nhầm `#chk_urban`/`#chk_dvhc` | **Đã sửa** — `applyBaseBoundVisibility` + `roadNetworkGl` / Aa / nền đường phố sáng |
 | `#chk_urban` | **Bật** (hidden) | Có | Khớp |
 
 Không thấy lớp nền khác MapLibre bật sẵn trong khi Leaflet tắt (sau sửa GBA).
