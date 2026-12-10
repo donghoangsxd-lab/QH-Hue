@@ -1,0 +1,317 @@
+/**
+ * Thửa đất địa chính 2016 — MapLibre (#chk_cadastre). PMTiles lớp thuadat + viền GeoJSON (tileEdgeLine).
+ */
+
+import { geeApi } from '../api.js';
+import { escapeHtml, fmtNum } from '../utils.js';
+import { trackWork } from '../loadProgress.js';
+import { ANCHOR } from './style.js';
+import {
+  outlineFeaturesFromPolygon,
+  EMPTY_OUTLINE_FC
+} from './tileEdgeLine.js';
+
+const SRC = 'base-cadastre';
+const OUTLINE_SRC = 'base-cadastre-outline';
+const FILL_ID = 'base-cadastre-fill';
+const OUTLINE_ID = 'base-cadastre-outline';
+const SOURCE_LAYER = 'thuadat';
+const MIN_ZOOM = 15;
+const NATIVE_MAX_Z = 16;
+const OUTLINE_FEAT_CAP = 8000;
+const FILL_ALPHA = 0.35;
+
+const PUBLIC = '#ffaaa0';
+const LAND_COLORS = {
+  LUC: '#ffff64', LUK: '#ffff78', LUN: '#ffff8c', LUA: '#ffff78', BHK: '#fff0b4', NHK: '#fff0b4', HNK: '#fff0b4',
+  CLN: '#ffd7aa', NKH: '#f5f08c', RSX: '#b4ffb4', RPH: '#beff1e', RDD: '#6eff64', NTS: '#aaffff', LMU: '#fafafa',
+  ODT: '#ffa0ff', ONT: '#ffd0ff', CQP: '#ff5046', CAN: '#ff5046', DGT: '#ffaa32', DTL: '#aaffff',
+  SON: '#a0ffff', MNC: '#b4ffff', NTD: '#d2d2d2', SKS: '#cdaacd', SKX: '#cdaacd', DRA: '#cdaacd',
+  BCS: '#fafafa', DCS: '#fafafa', NCS: '#e6e6c8'
+};
+const NO_CODE_COLOR = '#d4d4d4';
+
+const GCS_PM = 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuadat-2016.pmtiles';
+
+const $ = (id) => document.getElementById(id);
+
+let mapRef = null;
+let visible = false;
+let wired = false;
+let mountP = null;
+let popup = null;
+
+function landCodeExpr() {
+  const code = ['upcase', ['coalesce', ['slice', ['to-string', ['get', 'l']], 0, 3], '']];
+  const pairs = Object.entries(LAND_COLORS).flatMap(([k, v]) => [k, v]);
+  return [
+    'case',
+    ['==', code, ''], NO_CODE_COLOR,
+    ['match', code, ...pairs, PUBLIC]
+  ];
+}
+
+function fillOpacity() {
+  const raw = Number($('cadastreOpacity')?.value ?? 100) / 100;
+  const o = Number.isFinite(raw) ? raw : 1;
+  return FILL_ALPHA * o;
+}
+
+function insertBefore(map) {
+  if (map.getLayer(ANCHOR.labels)) return ANCHOR.labels;
+  if (map.getLayer(ANCHOR.admin)) return ANCHOR.admin;
+  return undefined;
+}
+
+function toPmtilesUrl(href) {
+  const abs = new URL(href, document.baseURI).href;
+  return `pmtiles://${abs}`;
+}
+
+async function probeUrl(abs) {
+  try {
+    const res = await fetch(abs, { headers: { Range: 'bytes=0-7' } });
+    return res.ok || res.status === 206;
+  } catch {
+    return false;
+  }
+}
+
+async function resolvePmtilesUrl() {
+  try {
+    const res = await fetch(geeApi('action=getCadastreInfo'));
+    if (res.ok) {
+      const info = await res.json();
+      if (info?.pmtiles) return toPmtilesUrl(info.pmtiles);
+    }
+  } catch { /* API tắt — fallback */ }
+  const worker = new URL('/gcs/cadastre/thuadat-2016.pmtiles', document.baseURI).href;
+  if (await probeUrl(worker)) return toPmtilesUrl(worker);
+  if (await probeUrl(GCS_PM)) return toPmtilesUrl(GCS_PM);
+  return toPmtilesUrl(worker);
+}
+
+function setHint(text) {
+  const el = $('cadastreHint');
+  if (el) el.textContent = text;
+}
+
+function syncUiChrome() {
+  const op = $('cadastreOpBox');
+  if (op) op.style.display = visible ? '' : 'none';
+  if (!visible) return setHint('(zoom để xem)');
+  const z = mapRef?.getZoom?.() ?? 0;
+  setHint(z < MIN_ZOOM ? '(phóng to mức 15 để xem)' : '');
+}
+
+function setOutlineData(map, fc) {
+  const src = map.getSource(OUTLINE_SRC);
+  if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_OUTLINE_FC);
+}
+
+function syncOutline() {
+  const map = mapRef;
+  if (!map || !visible || !map.getLayer(FILL_ID)) {
+    if (map) setOutlineData(map, EMPTY_OUTLINE_FC);
+    return;
+  }
+  const z = map.getZoom() || 0;
+  if (z < MIN_ZOOM - 0.05) {
+    setOutlineData(map, EMPTY_OUTLINE_FC);
+    return;
+  }
+  let feats = [];
+  try {
+    feats = map.queryRenderedFeatures({ layers: [FILL_ID] }) || [];
+  } catch {
+    setOutlineData(map, EMPTY_OUTLINE_FC);
+    return;
+  }
+  const clipZ = Math.min(Math.max(0, Math.floor(z)), NATIVE_MAX_Z);
+  const out = [];
+  const seen = new Set();
+  for (const f of feats) {
+    if (!f?.geometry) continue;
+    const props = f.properties || {};
+    const fid = f.id ?? props.id ?? props.i;
+    const c0 = f.geometry.type === 'Polygon'
+      ? f.geometry.coordinates?.[0]?.[0]
+      : f.geometry.coordinates?.[0]?.[0]?.[0];
+    const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: 'rgba(124, 45, 18, 0.75)' }));
+    if (out.length >= OUTLINE_FEAT_CAP) break;
+  }
+  setOutlineData(map, {
+    type: 'FeatureCollection',
+    features: out.length > OUTLINE_FEAT_CAP ? out.slice(0, OUTLINE_FEAT_CAP) : out
+  });
+}
+
+function parcelPopupHtml(props) {
+  const so = String(props?.s ?? '').trim();
+  const to = String(props?.t ?? '').trim();
+  const land = String(props?.l ?? '').trim();
+  const area = Number(props?.dt ?? props?.a);
+  const areaLine = Number.isFinite(area) && area > 0 ? `<div>Diện tích ${fmtNum(area)} m²</div>` : '';
+  return `<div class="land-popup cad-parcel-popup">
+    <b>Thửa đất địa chính</b>
+    <div>Thửa số ${escapeHtml(so || '—')} · Tờ ${escapeHtml(to || '—')}</div>
+    ${land ? `<div>Loại đất: ${escapeHtml(land)}</div>` : ''}
+    ${areaLine}
+  </div>`;
+}
+
+function ensureLayers(map) {
+  const before = insertBefore(map);
+  if (!map.getSource(OUTLINE_SRC)) {
+    map.addSource(OUTLINE_SRC, { type: 'geojson', data: EMPTY_OUTLINE_FC });
+  }
+  if (!map.getLayer(OUTLINE_ID)) {
+    const spec = {
+      id: OUTLINE_ID,
+      type: 'line',
+      source: OUTLINE_SRC,
+      minzoom: MIN_ZOOM,
+      layout: { visibility: 'none' },
+      paint: {
+        'line-color': 'rgba(124, 45, 18, 0.75)',
+        'line-width': 1.2,
+        'line-opacity': 0.9
+      }
+    };
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  }
+}
+
+async function mountSource(map) {
+  if (map.getSource(SRC)) return;
+  const url = await trackWork('Thửa đất địa chính', resolvePmtilesUrl());
+  const before = insertBefore(map);
+  map.addSource(SRC, {
+    type: 'vector',
+    url,
+    minzoom: MIN_ZOOM,
+    maxzoom: NATIVE_MAX_Z
+  });
+  if (!map.getLayer(FILL_ID)) {
+    const spec = {
+      id: FILL_ID,
+      type: 'fill',
+      source: SRC,
+      'source-layer': SOURCE_LAYER,
+      minzoom: MIN_ZOOM,
+      maxzoom: 22,
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': landCodeExpr(),
+        'fill-opacity': fillOpacity()
+      }
+    };
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  }
+  ensureLayers(map);
+}
+
+function setLayerVis(map, on) {
+  for (const id of [FILL_ID, OUTLINE_ID]) {
+    if (!map.getLayer(id)) continue;
+    try {
+      map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+  if (!on) setOutlineData(map, EMPTY_OUTLINE_FC);
+}
+
+function syncFillOpacity(map) {
+  if (!map.getLayer(FILL_ID)) return;
+  try {
+    map.setPaintProperty(FILL_ID, 'fill-opacity', fillOpacity());
+  } catch { /* */ }
+}
+
+async function applyVisible(on) {
+  visible = !!on;
+  syncUiChrome();
+  const map = mapRef;
+  if (!map) return;
+  if (!visible) {
+    setLayerVis(map, false);
+    popup?.remove();
+    popup = null;
+    return;
+  }
+  if (!mountP) mountP = mountSource(map);
+  try {
+    await mountP;
+  } catch (err) {
+    console.warn('[cadastreGl] mount', err?.message || err);
+    setHint('chưa tải được dữ liệu thửa');
+    return;
+  }
+  setLayerVis(map, true);
+  syncFillOpacity(map);
+  syncOutline();
+}
+
+export function setCadastreVisibleGl(on) {
+  applyVisible(on).catch((err) => console.warn('[cadastreGl] visible', err));
+}
+
+export function cadastreGlLayerIds() {
+  return [FILL_ID, OUTLINE_ID];
+}
+
+export function initCadastreGl(map) {
+  if (!map) return;
+  mapRef = map;
+  ensureLayers(map);
+
+  const runSync = () => {
+    if (!visible) return;
+    syncOutline();
+  };
+  map.on('moveend', runSync);
+  map.on('idle', runSync);
+
+  if (wired) return;
+  wired = true;
+
+  map.on('contextmenu', (e) => {
+    if (!visible || !map.getLayer(FILL_ID)) return;
+    const z = map.getZoom() || 0;
+    if (z < MIN_ZOOM) return;
+    let feats = [];
+    try {
+      feats = map.queryRenderedFeatures(e.point, { layers: [FILL_ID] }) || [];
+    } catch { return; }
+    if (!feats.length) return;
+    e.preventDefault();
+    const props = feats[0].properties || {};
+    const Popup = window.maplibregl?.Popup;
+    if (!Popup) return;
+    popup?.remove();
+    popup = new Popup({ closeOnClick: true, maxWidth: '320px', className: 'cad-parcel-popup-wrap' })
+      .setLngLat(e.lngLat)
+      .setHTML(parcelPopupHtml(props))
+      .addTo(map);
+  });
+
+  const chk = $('chk_cadastre');
+  if (chk && !chk.dataset.mlCadastre) {
+    chk.dataset.mlCadastre = '1';
+    chk.addEventListener('change', (ev) => setCadastreVisibleGl(!!ev.target.checked));
+    if (chk.checked) setCadastreVisibleGl(true);
+  }
+  const slider = $('cadastreOpacity');
+  if (slider && !slider.dataset.mlCadastre) {
+    slider.dataset.mlCadastre = '1';
+    slider.addEventListener('input', () => {
+      syncFillOpacity(map);
+    });
+  }
+  syncUiChrome();
+}
