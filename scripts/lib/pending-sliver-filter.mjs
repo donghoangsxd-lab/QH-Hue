@@ -35,7 +35,8 @@ export function isPendingLand(layer, name = '') {
 export function parcelAreaM2(parcel) {
   if (!parcel || typeof parcel !== 'object') return 0;
   const raw = parcel.area != null ? parcel.area
-    : (parcel.dientich != null ? parcel.dientich : null);
+    : (parcel.dientich != null ? parcel.dientich
+      : (parcel.dien_tich_m2 != null ? parcel.dien_tich_m2 : null));
   if (raw != null && raw !== '') {
     const n = Number(String(raw).replace(',', '.'));
     if (Number.isFinite(n) && n > 0) return n;
@@ -69,9 +70,18 @@ export function filterPendingSlivers(parcels, opts = {}) {
   };
   for (const p of parcels || []) {
     stats.total += 1;
-    const layer = p && (p.layer || p.l) != null ? String(p.layer || p.l) : '';
-    const name = p && (p.name || p.lotCode || p.n) != null
-      ? String(p.name || p.lotCode || p.n)
+    const known = p && (p.loai_dat_known === true || p.loai_dat_known === 1
+      || p.loai_dat_known === '1' || p.loai_dat_known === 'true');
+    if (known) {
+      stats.mappedOrOther += 1;
+      kept.push(p);
+      continue;
+    }
+    const layer = p && (p.layer || p.layer_goc || p.l) != null
+      ? String(p.layer || p.layer_goc || p.l)
+      : '';
+    const name = p && (p.name || p.ten_lo || p.lotCode || p.n) != null
+      ? String(p.name || p.ten_lo || p.lotCode || p.n)
       : '';
     if (!isPendingLand(layer, name)) {
       stats.mappedOrOther += 1;

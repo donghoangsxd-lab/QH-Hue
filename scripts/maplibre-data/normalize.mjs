@@ -23,6 +23,7 @@ import { masksByLoser, clipParcelAgainstMasks, MIN_KEEP_M2 } from '../../public/
 import { difference } from '@turf/difference';
 import { featureCollection } from '@turf/helpers';
 import { geometryAreaM2 } from './lib/normalize-feature.mjs';
+import { filterPendingSlivers } from '../lib/pending-sliver-filter.mjs';
 
 const MASKS_BY_LOSER = masksByLoser(loadOverlaps().pairs || []);
 
@@ -102,7 +103,18 @@ async function normalizePlan(plan, opts) {
       }
     }
   }
-  const validation = validateFeatures(features);
+  // Lọc lô pending vụn (<10 m² / không diện tích) trước khi ghi ndjson / tippecanoe.
+  const parcels = features.map((f) => ({
+    ...f.properties,
+    layer: f.properties?.layer_goc || f.properties?.loai_dat || '',
+    name: f.properties?.ten_lo || '',
+    area: f.properties?.dien_tich_m2,
+    geometry: f.geometry,
+    _feat: f
+  }));
+  const filtered = filterPendingSlivers(parcels);
+  const keptFeatures = filtered.parcels.map((p) => p._feat);
+  const validation = validateFeatures(keptFeatures);
   return {
     plan: {
       slug: plan.slug,
@@ -115,7 +127,8 @@ async function normalizePlan(plan, opts) {
       decisionDate: plan.decisionDate
     },
     decode: loaded.decode || null,
-    features,
+    features: keptFeatures,
+    pendingSliverFilter: filtered.stats,
     validation,
     estimatedMergedShare: estimatePmtilesBytes({
       sourceBytes: loaded.sourceBytes,

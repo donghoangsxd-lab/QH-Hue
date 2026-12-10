@@ -37,6 +37,7 @@ Di chuyển MapLibre: `docs/maplibre-migration.md` (STEP 0); prototype STEP 1 + 
 
 
 ## MOD-07 Quy hoạch, đồ án, so sánh
+Pending-sliver (lô chưa loại đất, không DT hoặc &lt;10 m²): `scripts/lib/pending-sliver-filter.mjs`, `scripts/filter-maplibre-merged-pmtiles.mjs`, `scripts/lib/build-merged-pmtiles-core.mjs`, `scripts/lib/read-merged-lots.mjs`, `scripts/find-drop-hotspot.mjs`, `scripts/shot-ml-drop-slivers.mjs`, `docs/maplibre-merged-upload.md`, `docs/screenshots/ml-drop-slivers/`. Pipeline gộp: `scripts/maplibre-data/normalize.mjs` + `build-merged.sh` (lọc trước tippecanoe).
 
 Trục B (lớp/đồ án/so sánh) và catalog bảng B/F (`catalogTable*`, sổ tay, invest tĩnh). Panel droplist / cây a·b: MOD-23. Click lô không mở thẻ khi đang chọn đồ án: `.cursor/skills/lot-click/SKILL.md` (cùng `mapEngine.js` MOD-05). Dựng PMTiles từ GeoJSON: `.cursor/skills/geojson-to-pmtiles/SKILL.md`.
 

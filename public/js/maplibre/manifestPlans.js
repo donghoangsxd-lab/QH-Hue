@@ -50,8 +50,8 @@ export const MERGED_LAYER_DEFS = [
 
 /** Hash đã có trên GCS (worker /gcs/maplibre/). Cập nhật khi build mới. */
 export const KNOWN_GCS_MERGED = {
-  qhc_10000: 'maplibre/qhc_10000.2c1f5f71f242.pmtiles',
-  qhpk_2000: 'maplibre/qhpk_2000.275837769e98.pmtiles',
+  qhc_10000: 'maplibre/qhc_10000.894f684c2302.pmtiles',
+  qhpk_2000: 'maplibre/qhpk_2000.988651d23494.pmtiles',
   qhct_500: 'maplibre/qhct_500.be95bcd8293a.pmtiles',
   ranh_do_an: 'maplibre/ranh_do_an.3d9a431a2e61.pmtiles'
 };
@@ -60,13 +60,14 @@ const MERGED_PREFIX = 'maplibre/';
 
 /** Tìm khóa manifest dạng maplibre/<key>.<hash>.pmtiles hoặc maplibre/<key>.pmtiles. */
 export function findMergedManifestKey(layerKey) {
+  // KNOWN_GCS_MERGED là nguồn sự thật khi rebuild lớp gộp (hash mới trước khi có mặt trên GCS local).
+  if (KNOWN_GCS_MERGED[layerKey]) return KNOWN_GCS_MERGED[layerKey];
   const files = DATA_MANIFEST || {};
   const exact = `${MERGED_PREFIX}${layerKey}.pmtiles`;
   if (files[exact]) return exact;
   const re = new RegExp(`^${MERGED_PREFIX}${layerKey}\\.[a-f0-9]+\\.pmtiles$`, 'i');
   const hit = Object.keys(files).find((k) => re.test(k));
-  if (hit) return hit;
-  return KNOWN_GCS_MERGED[layerKey] || null;
+  return hit || null;
 }
 
 /** Đường tương đối /gcs/… — chạy được trên Worker và preview (proxy /gcs). */
