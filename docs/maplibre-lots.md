@@ -31,8 +31,9 @@ const lots = initLotInteraction(map, {
 | Hover / chọn | `map.setFeatureState` qua promoteId (`i` / `id`) + lớp outline GeoJSON riêng (không cần sửa paint planning) |
 | Click | Trong các feature trúng điểm: bỏ `bi_thay_the` ẩn, chọn **thu_tu_uu_tien** cao nhất (fallback `featurePriority`) |
 | Multi-pick | Shift+click; khi ≥2 lô cùng cấp thì click tiếp không cần Shift (parity Leaflet) |
-| Thẻ lô | Host `#maplibreLotsPanel` (tránh trùng `#maplibreLotPopup` prototype): cấu trúc `.leaflet-popup.dock-card.land-lot-popup` + wrapper/content; neo `#planInfoSlot` trong panel trái (parity Leaflet); fallback `#mapArea` khi panel thu. Nền đục `#0f172a` inject từ `panel.js` |
-| Diện tích | `dien_tich_m2` / `area_m2` / `area` từ tile — **không** turf mỗi click |
+| Thẻ lô | Host `#maplibreLotsPanel` (tránh trùng `#maplibreLotPopup` prototype): cấu trúc `.leaflet-popup.dock-card.land-lot-popup` + wrapper/content; neo `#planInfoSlot` hoặc trái `#mapArea`. Nền đục `#0f172a` inject từ `panel.js` |
+| Diện tích | `dien_tich_m2` / `area_m2` / `area` từ tile; thiếu thì `fullLot.js` ghép mảnh `querySourceFeatures` (promoteId) rồi `geometryAreaM2` |
+| Viền chọn | GeoJSON outline dùng geometry đã ghép/union đủ mảnh tile (không chỉ mảnh `queryRenderedFeatures`) |
 | Chép | Nút `pp-cite-btn` → `buildLotCiteText` (QHPK/QHCT) |
 | Mật độ | Nút `pp-buildup-btn` (hook `onBuildup`; mặc định toast chờ STEP 7) |
 | Định vị | Chia sẻ / chỉ đường; `search(q)` flyTo lô khớp ký hiệu/lớp |
@@ -71,7 +72,8 @@ public/js/maplibre/lots/
   panel.js       # host dock-card + inject CSS nền đục
   pick.js        # ưu tiên + bi_thay_the
   selection.js   # feature-state + multi
-  area.js        # precompute area/metrics
+  area.js        # precompute area/metrics + geometryAreaM2
+  fullLot.js     # ghép mảnh tile (promoteId) → diện tích + viền đủ lô
   card.js        # HTML thẻ đơn / multi %
   tools.js       # chép, mật độ, định vị, search
 scripts/maplibre-lots/

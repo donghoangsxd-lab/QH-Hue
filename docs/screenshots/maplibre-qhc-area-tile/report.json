@@ -1,0 +1,32 @@
+{
+  "base": "http://127.0.0.1:50302",
+  "bbox": [
+    107.575,
+    16.455,
+    107.595,
+    16.475
+  ],
+  "results": [
+    {
+      "engine": "maplibre",
+      "pick": {
+        "ok": true,
+        "mode": "single",
+        "id": "qhc-trung-tam_TT-1537",
+        "piecesLoaded": 4,
+        "hadAreaInTile": true,
+        "areaM2": 139815.33,
+        "areaText": "13,98 ha",
+        "outlineCoords": 1339,
+        "outlineType": "Polygon",
+        "panelOpen": true
+      },
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc-area-e55d\\docs\\screenshots\\maplibre-qhc-area-tile\\maplibre-full.png"
+    },
+    {
+      "engine": "leaflet",
+      "pick": null,
+      "fullPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhc-area-e55d\\docs\\screenshots\\maplibre-qhc-area-tile\\leaflet-full.png"
+    }
+  ]
+}
