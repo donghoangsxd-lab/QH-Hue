@@ -36,7 +36,22 @@ export function schemeBySlug(slug) {
 }
 
 export function isQhpkTileFile(name) {
-  return byName.has(String(name || ''));
+  const id = String(name || '');
+  if (!id) return false;
+  if (byName.has(id) || bySlug.has(id)) return true;
+  // Tên rút gọn / sổ tay («QHPK Thủy Thanh») khớp phần lõi tên tile («QHPK khu vực Thủy Thanh»).
+  const fold = id.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (fold.length < 8) return false;
+  let best = null;
+  for (const s of QHPK_TILE_SCHEMES) {
+    const n = String(s?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!n) continue;
+    if (n === fold) return true;
+    if (n.includes(fold) || fold.includes(n)) {
+      if (!best || n.length > best.length) best = n;
+    }
+  }
+  return !!best;
 }
 
 export function isQhcTileFile(name) {

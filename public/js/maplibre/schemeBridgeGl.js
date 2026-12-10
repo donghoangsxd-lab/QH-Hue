@@ -48,6 +48,17 @@ function sourceSlugForLevel(level) {
   return null;
 }
 
+function foldLabel(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^\s*\d+[.)]\s*/, '')
+    .replace(/\s*·.*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function resolveSlug(raw) {
   const id = String(raw || '').trim();
   if (!id) return null;
@@ -55,9 +66,21 @@ function resolveSlug(raw) {
   const byName = schemeByName(id);
   if (byName?.slug) return byName.slug;
   const cat = levelToCat(getLevel());
-  if (!cat) return id;
-  const hit = schemesForLevel(cat).find((s) => s.slug === id || s.name === id);
-  return hit?.slug || id;
+  const pools = cat
+    ? schemesForLevel(cat)
+    : schemesForLevel('qhpk').concat(schemesForLevel('qhct'), schemesForLevel('qhc'));
+  const exact = pools.find((s) => s.slug === id || s.name === id);
+  if (exact?.slug) return exact.slug;
+  // Nhãn list rút gọn («QHPK Thủy Thanh») ↔ tên tile («QHPK khu vực Thủy Thanh»).
+  const fold = foldLabel(id);
+  if (fold) {
+    const soft = pools.find((s) => {
+      const n = foldLabel(s.name);
+      return n === fold || n.includes(fold) || fold.includes(n);
+    });
+    if (soft?.slug) return soft.slug;
+  }
+  return id;
 }
 
 function zoomToSlug(slug) {
@@ -131,14 +154,16 @@ export function selectedSchemeSlug() {
 function syncFromProjectCheckbox(input) {
   if (!isMapLibre() || !input) return;
   if (!Number.isFinite(Number(input.getAttribute('data-project')))) return;
-  // projectLayer giữ projects private — đọc tên từ DOM.
+  // Ưu tiên slug gắn trên checkbox (khớp ma_do_an / QHPK_TILE_INDEX).
+  const slugAttr = String(input.getAttribute('data-scheme-slug') || '').trim();
   const row = input.closest('.project-row');
   const label = row?.querySelector('[data-focus]')?.textContent || '';
   const name = String(label).replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
-  if (!name) return;
+  const key = slugAttr || name;
+  if (!key) return;
   const level = getLevel();
   const exclusive = level === 'qhct';
-  setSchemeLotsGl(name, input.checked, { exclusive, zoom: input.checked });
+  setSchemeLotsGl(key, input.checked, { exclusive, zoom: input.checked });
 }
 
 function onRanhClick(e) {

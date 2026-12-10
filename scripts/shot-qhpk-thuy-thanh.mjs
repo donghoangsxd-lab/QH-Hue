@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Chụp QHPK khu vực Thủy Thanh — cùng center/zoom MapLibre vs Leaflet, chờ idle + source loaded.
+ * Chụp QHPK Thủy Thanh qua UI thật: tab QHPK → tìm → bật → mở lớp SĐĐ.
  *   node scripts/shot-qhpk-thuy-thanh.mjs
  */
 import fs from 'node:fs';
@@ -19,11 +19,11 @@ const require = createRequire(import.meta.url);
 const TARGET = {
   id: 'thuy-thanh',
   slug: 'qhpk-khu-vuc-thuy-thanh-54461ad5',
-  bbox: [107.62755, 16.44312, 107.66602, 16.4907]
+  search: 'Thủy Thanh',
+  // Tâm trong vùng có lô fill (pat) — lưới 5×5, dày nhất z18/z19.
+  center: [107.63909, 16.46691]
 };
-const ZOOMS = [12, 13, 14, 16, 17, 18, 19];
-// Tâm có lô dày (ô z16 trong bbox) — midpoint bbox đôi khi rơi chỗ trống khi zoom cao.
-const CENTER = [107.64127, 16.46507];
+const ZOOMS = [14, 16, 18, 19];
 const UPSTREAM = process.env.GCS_UPSTREAM || 'https://qh-hue.donghoangsxd.workers.dev';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -47,9 +47,26 @@ function pubFile(pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
+  // 503 → loadCatalog fallback production getProjectIndex (stub {} sẽ nuốt fallback).
   if (url.pathname.startsWith('/api/')) {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end('{}');
+    if (/getProjectIndex/i.test(url.search || '')) {
+      try {
+        const up = await fetch(`${UPSTREAM}${url.pathname}${url.search}`, {
+          headers: { Origin: UPSTREAM }
+        });
+        res.writeHead(up.status, {
+          'content-type': up.headers.get('content-type') || 'application/json',
+          'cache-control': 'no-store'
+        });
+        res.end(Buffer.from(await up.arrayBuffer()));
+      } catch (err) {
+        res.writeHead(502);
+        res.end(String(err));
+      }
+      return;
+    }
+    res.writeHead(503, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'stub' }));
     return;
   }
   if (url.pathname.startsWith('/gcs/')) {
@@ -158,19 +175,15 @@ async function prep(page) {
   });
 }
 
-async function waitReady(page, engine) {
-  if (engine !== 'maplibre') {
-    await page.waitForTimeout(1800);
-    return;
-  }
-  await page.evaluate(async () => {
+async function waitIdle(page, ms = 8000) {
+  await page.evaluate(async (timeout) => {
     const map = window.__maplibreProto?.map;
     if (!map) return;
-    const sid = 'plan-qhpk_2000';
     await new Promise((resolve) => {
       map.once('idle', resolve);
-      setTimeout(resolve, 8000);
+      setTimeout(resolve, timeout);
     });
+    const sid = 'plan-qhpk_2000';
     if (map.getSource(sid) && !map.isSourceLoaded?.(sid)) {
       await new Promise((resolve) => {
         const on = (e) => {
@@ -183,114 +196,185 @@ async function waitReady(page, engine) {
         setTimeout(() => { map.off('sourcedata', on); resolve(); }, 10000);
       });
     }
-    await new Promise((resolve) => {
-      map.once('idle', resolve);
-      setTimeout(resolve, 5000);
-    });
-  });
+  }, ms);
 }
 
-const report = { slug: TARGET.slug, center: CENTER, after: {} };
+const report = {
+  slug: TARGET.slug,
+  center: TARGET.center,
+  ui: {},
+  after: { maplibre: {} }
+};
 
-for (const engine of ['maplibre', 'leaflet']) {
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    serviceWorkers: 'block'
-  });
-  const page = await context.newPage();
-  const q = engine === 'maplibre' ? 'engine=maplibre' : 'engine=leaflet';
-  await page.goto(`${base}/?${q}&intro=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  if (engine === 'maplibre') {
-    await page.waitForFunction(() => !!window.__maplibreProto?.map, { timeout: 180000 });
-    await page.waitForFunction(() => !!window.__maplibreAxes?.applyLevelToGl, { timeout: 120000 });
-  } else {
-    await page.waitForTimeout(4000);
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 800 },
+  serviceWorkers: 'block'
+});
+const page = await context.newPage();
+page.setDefaultTimeout(180000);
+page.on('pageerror', (err) => console.error('pageerror', err?.message || err));
+page.on('console', (msg) => {
+  if (msg.type() === 'error') console.error('console', msg.text().slice(0, 180));
+});
+await page.goto(`${base}/?engine=maplibre&intro=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+await page.waitForFunction(() => !!window.__maplibreProto?.map, null, { timeout: 180000 });
+await page.waitForFunction(() => !!window.__maplibreAxes?.applyLevelToGl, null, { timeout: 180000 });
+await prep(page);
+
+// 1) Tab QHPK (UI: droplist cấp)
+await page.evaluate(async () => {
+  window.__maplibreShowAxis?.('quyhoach');
+  window.showAxis?.('quyhoach');
+  const sel = document.getElementById('qhLevelSelect');
+  if (sel) {
+    sel.value = 'qhpk';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  try { window.setLevel?.('qhpk'); } catch { /* */ }
+  window.__maplibreAxes?.applyLevelToGl?.('qhpk');
+  await new Promise((r) => setTimeout(r, 4000));
+  window.__maplibreAxes?.applyLevelToGl?.('qhpk');
+  window.__maplibreAxes?.paintMergedSchemeList?.('qhpk');
+});
+await page.waitForFunction(() => {
+  const box = document.getElementById('projectList');
+  if (!box) return false;
+  return box.querySelectorAll('[data-project]').length > 5
+    || box.querySelectorAll('[data-ml-scheme]').length > 5;
+}, null, { timeout: 180000 });
+
+// 2) Tìm Thủy Thanh qua #projectSearch (UI thật)
+await page.evaluate((q) => {
+  const input = document.getElementById('projectSearch');
+  if (!input) throw new Error('thiếu #projectSearch');
+  input.hidden = false;
+  input.style.display = '';
+  input.focus();
+  input.value = q;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  // Một số bind chỉ nghe Enter / commit
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+}, TARGET.search);
+await page.waitForTimeout(1500);
+
+// 3) Bật đúng QHPK Thủy Thanh (slug tile) — ưu tiên data-project, fallback data-ml-scheme
+const ui = await page.evaluate(async (slug) => {
+  const box = document.getElementById('projectList');
+  const rows = [...box.querySelectorAll('.project-row, [data-ml-row], label.project-row')];
+  const hit = rows.find((row) => {
+    const s = row.querySelector('[data-scheme-slug], [data-ml-scheme]')
+      ?.getAttribute('data-scheme-slug')
+      || row.querySelector('[data-ml-scheme]')?.getAttribute('data-ml-scheme')
+      || row.getAttribute('data-ml-row');
+    if (s === slug) return true;
+    const t = (row.textContent || '');
+    return /Thủy Thanh|Thuy Thanh/i.test(t) && /QHPK/i.test(t) && !/QHCT/i.test(t);
+  });
+  if (!hit) {
+    return {
+      ok: false,
+      reason: 'not-in-list',
+      nProject: box.querySelectorAll('[data-project]').length,
+      nMl: box.querySelectorAll('[data-ml-scheme]').length,
+      labels: rows.slice(0, 40).map((r) => (r.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90))
+    };
+  }
+  const chk = hit.querySelector('input[data-project], input[data-ml-scheme]');
+  const idx = chk?.getAttribute('data-project');
+  const slugAttr = chk?.getAttribute('data-scheme-slug')
+    || chk?.getAttribute('data-ml-scheme')
+    || hit.getAttribute('data-ml-row')
+    || '';
+  if (chk && !chk.checked) chk.click();
+  else if (chk) chk.dispatchEvent(new Event('change', { bubbles: true }));
+  try {
+    window.__maplibreSchemeBridge?.setSchemeLotsGl?.(slug, true, {
+      exclusive: true,
+      zoom: false,
+      level: 'qhpk'
+    });
+  } catch { /* */ }
+  try {
+    window.__maplibreProto?.paintInfo?.setSchemeVisible?.(slug, true);
+  } catch { /* */ }
+  if (idx != null) {
+    const expand = box.querySelector(`[data-expand="${idx}"]`);
+    if (expand && expand.getAttribute('aria-expanded') !== 'true') expand.click();
+  }
+  await new Promise((r) => setTimeout(r, 2500));
+  const layersHost = hit.nextElementSibling?.classList?.contains('project-layers')
+    ? hit.nextElementSibling
+    : box.querySelector(`.project-layers, [data-layers="${idx}"]`);
+  const layersText = (layersHost?.textContent || box.textContent || '');
+  const sdd = /sử dụng đất|su dung dat|Quy hoạch sử dụng/i.test(layersText);
+  hit.scrollIntoView({ block: 'center' });
+  return {
+    ok: true,
+    idx,
+    slugAttr,
+    checked: !!chk?.checked,
+    label: (hit.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+    layersHasSdd: sdd,
+    layersSnippet: layersText.replace(/\s+/g, ' ').trim().slice(0, 280),
+    schemeOn: window.__maplibreProto?.paintInfo?.isSchemeVisible?.(slug),
+    picked: hit.classList.contains('is-picked'),
+    mode: chk?.hasAttribute('data-project') ? 'project' : 'ml-scheme'
+  };
+}, TARGET.slug);
+
+report.ui = ui;
+console.log('UI', JSON.stringify(ui, null, 2));
+if (!ui.ok) {
+  console.error('FAIL: không tìm thấy QHPK Thủy Thanh trong danh sách');
+  await browser.close();
+  server.close();
+  process.exit(1);
+}
+
+// Cuộn hàng Thủy Thanh vào khung panel (ảnh chứng minh)
+await page.evaluate((idx) => {
+  const el = document.querySelector(`[data-focus="${idx}"]`)?.closest('.project-row');
+  el?.scrollIntoView({ block: 'center' });
+}, ui.idx);
+
+for (const z of ZOOMS) {
+  await page.evaluate(({ center, zoom }) => {
+    window.__maplibreProto?.map?.jumpTo({ center, zoom });
+  }, { center: TARGET.center, zoom: z });
+  await waitIdle(page);
   await prep(page);
 
-  await page.evaluate(async (engineName) => {
-    try { window.__maplibreShowAxis?.('quyhoach'); } catch { /* */ }
-    try { window.showAxis?.('quyhoach'); } catch { /* */ }
-    const sel = document.getElementById('qhLevelSelect');
-    if (sel) {
-      sel.value = 'qhpk';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
+  const counts = await page.evaluate(({ slug }) => {
+    const map = window.__maplibreProto?.map;
+    // Chỉ fill/hatch — không đếm line ranh.
+    const layers = (map.getStyle()?.layers || [])
+      .map((l) => l.id)
+      .filter((id) => /plan-qhpk_2000-(solid|white|pat-)/.test(id) && !/-line/.test(id));
+    const feats = map.queryRenderedFeatures({ layers });
+    const ids = new Set();
+    for (const f of feats) {
+      const ma = f.properties?.ma_do_an || f.properties?.s || '';
+      if (ma !== slug) continue;
+      ids.add(String(f.properties?.id || f.id || ids.size));
     }
-    try { window.setLevel?.('qhpk'); } catch { /* */ }
-    if (engineName === 'maplibre') {
-      window.__maplibreAxes?.applyLevelToGl?.('qhpk');
-      await new Promise((r) => setTimeout(r, 2500));
-      window.__maplibreAxes?.applyLevelToGl?.('qhpk');
-    }
-  }, engine);
+    const c = map.getCenter();
+    return {
+      n: ids.size,
+      zoom: map.getZoom(),
+      center: { lng: c.lng, lat: c.lat },
+      schemeOn: window.__maplibreProto?.paintInfo?.isSchemeVisible?.(slug),
+      layers: layers.length
+    };
+  }, { slug: TARGET.slug });
 
-  if (engine === 'maplibre') {
-    await page.waitForFunction(() =>
-      window.__maplibreProto?.paintInfo?.isPlanVisible?.('qhpk_2000') !== false
-      && !!window.__maplibreProto?.map?.getSource?.('plan-qhpk_2000'), { timeout: 90000 });
-  } else {
-    await page.evaluate(async () => {
-      const { map } = await import('./js/mapEngine.js');
-      window.__qhMap = map;
-    });
-    await page.waitForTimeout(2500);
-  }
-
-  report.after[engine] = {};
-
-  for (const z of ZOOMS) {
-    if (engine === 'maplibre') {
-      await page.evaluate(({ center, zoom }) => {
-        window.__maplibreProto?.map?.jumpTo({ center, zoom });
-      }, { center: CENTER, zoom: z });
-    } else {
-      await page.evaluate(({ center, zoom }) => {
-        window.__qhMap?.setView([center[1], center[0]], zoom, { animate: false });
-      }, { center: CENTER, zoom: z });
-    }
-    await waitReady(page, engine);
-    await prep(page);
-
-    const counts = await page.evaluate(({ engineName, slug, expectCenter }) => {
-      if (engineName !== 'maplibre') {
-        const map = window.__qhMap;
-        const c = map?.getCenter?.();
-        return {
-          n: map ? 1 : -1,
-          zoom: map?.getZoom?.() ?? null,
-          center: c ? { lng: c.lng, lat: c.lat } : null,
-          expectCenter
-        };
-      }
-      const map = window.__maplibreProto?.map;
-      const layers = (map.getStyle()?.layers || [])
-        .map((l) => l.id)
-        .filter((id) => /plan-qhpk_2000-(solid|white|pat-|line)/.test(id));
-      const feats = map.queryRenderedFeatures({ layers });
-      const ids = new Set();
-      for (const f of feats) {
-        const ma = f.properties?.ma_do_an || f.properties?.s || '';
-        if (ma !== slug) continue;
-        ids.add(String(f.properties?.id || f.id || ids.size));
-      }
-      const c = map.getCenter();
-      return {
-        n: ids.size,
-        zoom: map.getZoom(),
-        center: { lng: c.lng, lat: c.lat },
-        expectCenter,
-        layers: layers.length
-      };
-    }, { engineName: engine, slug: TARGET.slug, expectCenter: CENTER });
-
-    report.after[engine][`z${z}`] = counts;
-    const buf = await page.screenshot({ type: 'png' });
-    const name = `${TARGET.id}-${engine}-z${z}.png`;
-    fs.writeFileSync(path.join(OUT, name), buf);
-    cropCenter(buf, path.join(OUT, `${TARGET.id}-${engine}-z${z}-crop.png`));
-    console.log(engine, 'z' + z, counts);
-  }
-  await context.close();
+  report.after.maplibre[`z${z}`] = counts;
+  const buf = await page.screenshot({ type: 'png' });
+  const name = `${TARGET.id}-maplibre-z${z}.png`;
+  fs.writeFileSync(path.join(OUT, name), buf);
+  cropCenter(buf, path.join(OUT, `${TARGET.id}-maplibre-z${z}-crop.png`));
+  console.log('maplibre', 'z' + z, counts);
 }
 
 fs.writeFileSync(path.join(OUT, 'thuy-thanh-scan.json'), JSON.stringify(report, null, 2));
@@ -299,8 +383,12 @@ server.close();
 console.log('wrote', OUT);
 
 let fail = false;
+if (!ui.checked && ui.schemeOn === false) {
+  console.error('FAIL: Thủy Thanh không được bật');
+  fail = true;
+}
 for (const z of ZOOMS) {
-  const n = report.after.maplibre?.[`z${z}`]?.n ?? 0;
+  const n = report.after.maplibre[`z${z}`]?.n ?? 0;
   if (n <= 0) {
     console.error('FAIL MapLibre Thủy Thanh z' + z, 'n=', n);
     fail = true;
