@@ -686,6 +686,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] initProjectBrief', err);
         }
+        // Sổ tay + tên đầy đủ / dân số QH (cùng nguồn Leaflet catalogTable) — return sớm trước đây bỏ qua.
+        try {
+          initCatalogTable();
+        } catch (err) {
+          console.warn('[maplibre] initCatalogTable', err);
+        }
         // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
         initMobileShell();
         initMapTitle();

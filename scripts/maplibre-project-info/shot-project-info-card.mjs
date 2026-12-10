@@ -389,6 +389,14 @@ async function runPair(browser, caseDef, tag) {
   await openLevel(pageMl, caseDef.level);
   await fitBbox(pageMl, 'maplibre', caseDef);
   const ml = await selectLotMl(pageMl, caseDef);
+  // Đợi sổ tay (tên đầy đủ + dân số QH) — cùng nguồn Leaflet.
+  await pageMl.waitForFunction(() => {
+    const brief = document.getElementById('projectBrief');
+    if (!brief || brief.hidden) return false;
+    const pops = [...brief.querySelectorAll('.project-brief-pop')];
+    const qh = pops.find((el) => /Dân số quy hoạch/i.test(el.textContent || ''));
+    return !!(qh && /\d/.test(qh.textContent || ''));
+  }, { timeout: 20000 }).catch(() => {});
   await pageMl.evaluate(() => {
     document.body.classList.remove('right-collapsed');
     const btn = document.querySelector('#projectBrief [data-brief-help]');
@@ -404,6 +412,13 @@ async function runPair(browser, caseDef, tag) {
   await openLevel(pageLf, caseDef.level);
   await fitBbox(pageLf, 'leaflet', caseDef);
   const lf = await selectLotLf(pageLf, caseDef, ml);
+  await pageLf.waitForFunction(() => {
+    const brief = document.getElementById('projectBrief');
+    if (!brief || brief.hidden) return false;
+    const pops = [...brief.querySelectorAll('.project-brief-pop')];
+    const qh = pops.find((el) => /Dân số quy hoạch/i.test(el.textContent || ''));
+    return !!(qh && /\d/.test(qh.textContent || ''));
+  }, { timeout: 20000 }).catch(() => {});
   await pageLf.evaluate(() => {
     document.body.classList.remove('right-collapsed');
     const btn = document.querySelector('#projectBrief [data-brief-help]');

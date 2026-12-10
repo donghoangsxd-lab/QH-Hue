@@ -20,9 +20,10 @@ import { enrichLotFeature } from './fullLot.js';
 import { areaM2FromProps } from './area.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
-import { enrichLotMetrics, projectNameForFeat } from './enrich.js';
+import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enrich.js';
 import { state } from '../../state.js';
 import { PROJECT_INFO_EVENT } from '../../projectFiles.js';
+import { displayNameForTenQH, plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from '../../soTayDisplay.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -31,17 +32,44 @@ import {
   repairLotPanelShell
 } from './panel.js';
 
+/** tenQH catalog — cùng khóa Leaflet dùng cho tên sổ tay + dân số QH. */
+function resolveBriefTenQH(projectName) {
+  const raw = String(projectName || '').trim();
+  if (!raw) return '';
+  const cat = state.projectCatalog || [];
+  const exact = cat.find((p) => p && p.tenQH === raw);
+  if (exact?.tenQH) return exact.tenQH;
+  const bySlug = cat.find((p) => p && String(p.slug || '') === raw);
+  if (bySlug?.tenQH) return bySlug.tenQH;
+  return catalogTenQHForSlug(raw, raw) || raw;
+}
+
 /**
  * Mở #projectBrief trong #planBriefSlot khi chọn một lô (ui-spec: brief ngay trên thẻ lô).
  * Chỉ bắn PROJECT_INFO_EVENT — không openProject/mask (tránh thoát brief khi bấm lô tiếp).
+ * Đợi sổ tay (cùng nguồn Leaflet) nếu tên đầy đủ / dân số QH chưa sẵn.
  */
 function openBriefAboveLot(projectName) {
-  const name = String(projectName || '').trim();
+  const name = resolveBriefTenQH(projectName);
   if (!name) return;
+  const fire = () => {
+    const brief = document.getElementById('projectBrief');
+    if (brief) brief.dataset.briefName = name;
+    document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+  };
   const brief = document.getElementById('projectBrief');
-  if (brief && !brief.hidden && brief.dataset?.briefName === name) return;
-  if (brief) brief.dataset.briefName = name;
-  document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+  const already = brief && !brief.hidden && brief.dataset?.briefName === name
+    && displayNameForTenQH(name) && plannedPopForTenQH(name) > 0;
+  if (already) return;
+  fire();
+  if (displayNameForTenQH(name) && plannedPopForTenQH(name) > 0) return;
+  const onSoTay = () => {
+    if (!displayNameForTenQH(name) && !(plannedPopForTenQH(name) > 0)) return;
+    document.removeEventListener(SOTAY_DISPLAY_EVENT, onSoTay);
+    fire();
+  };
+  document.addEventListener(SOTAY_DISPLAY_EVENT, onSoTay);
+  setTimeout(() => document.removeEventListener(SOTAY_DISPLAY_EVENT, onSoTay), 15000);
 }
 
 function geomCoordCount(geom) {

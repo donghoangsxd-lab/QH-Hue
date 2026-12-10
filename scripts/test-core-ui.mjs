@@ -1018,9 +1018,11 @@ assert.match(read('public/js/app.js'), /Brief đồ án vào #planBriefSlot/);
 assert.match(read('public/js/app.js'), /slot\.appendChild\(brief\)/);
 assert.match(read('public/js/app.js'), /qhcClick\(e, targetMap\)\) return;[\s\S]{0,220}popupAt < 300/);
 assert.doesNotMatch(read('public/js/app.js'), /không dock vào #planBriefSlot/);
-// CB-130: MapLibre return sớm vẫn init brief; click lô bắn PROJECT_INFO_EVENT → thẻ đồ án trên thẻ lô.
+// CB-130: MapLibre return sớm vẫn init brief + sổ tay (tên đầy đủ / dân số QH); click lô bắn PROJECT_INFO_EVENT.
 assert.match(read('public/js/app.js'), /wirePlanBriefDockMl/);
 assert.match(read('public/js/app.js'), /initProjectBrief\(\);\s*\n\s*wirePlanBriefDockMl\(\)/);
+assert.match(read('public/js/app.js'), /\[maplibre\] initCatalogTable/);
+assert.match(read('public/js/app.js'), /initCatalogTable\(\);/);
 assert.match(read('public/js/maplibre/lots/index.js'), /openBriefAboveLot/);
 assert.match(read('public/js/maplibre/lots/index.js'), /PROJECT_INFO_EVENT/);
 assert.match(read('public/js/maplibre/lots/enrich.js'), /projectNameForFeat/);
@@ -1382,7 +1384,8 @@ assert.match(read('public/js/projectLayer.js'), /function zoomTo\(p\)/);
   assert.match(read('public/index.html'), /Ngoài bán kính phục vụ/);
   assert.match(read('docs/ui-spec.md'), /#coverLegend/);
   assert.match(read('public/js/soTayDisplay.js'), /plannedPopForTenQH/);
-  assert.match(read('public/js/projectReview.js'), /plannedPopForTenQH\(name\)/);
+  assert.match(read('public/js/projectReview.js'), /plannedPopForTenQH\(key\)/);
+  assert.match(read('public/js/projectReview.js'), /plannedPopForTenQH\(entry\.slug\)/);
   assert.match(read('public/js/projectReview.js'), /const pop = projectPopulation\(project\)/);
   assert.match(read('public/js/projectReview.js'), /qh:cover-focus/);
   assert.match(read('docs/ui-spec.md'), /score:…/);

@@ -192,7 +192,11 @@ function shareLabel(share) {
 
 /** Tên cạnh tem cấp: đúng tên sổ tay; GIS thì bỏ tiền tố trùng tem QHPK/QHCT. */
 function briefTitle(name) {
-  const alias = displayNameForTenQH(name);
+  const entry = entryOf(name);
+  // Cùng nguồn Leaflet: sổ tay theo tenQH hoặc slug catalog.
+  const alias = displayNameForTenQH(name)
+    || displayNameForTenQH(entry?.slug)
+    || displayNameForTenQH(entry?.tenQH);
   if (alias) return alias;
   const split = splitProjectName(name);
   let title = split.tenDayDu || split.tenRutGon || name;
