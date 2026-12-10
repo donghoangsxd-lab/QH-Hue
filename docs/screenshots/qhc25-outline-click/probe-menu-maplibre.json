@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "items": [
+    "parcel",
+    "plan",
+    "ward",
+    "access",
+    "place",
+    "note",
+    "dist",
+    "area",
+    "sv"
+  ],
+  "via": "canvas-right"
+}

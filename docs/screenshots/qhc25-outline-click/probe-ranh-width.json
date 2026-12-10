@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "zoom": 16.076702303527203,
+  "widthExpr": [
+    "interpolate",
+    [
+      "linear"
+    ],
+    [
+      "zoom"
+    ],
+    10,
+    2.8,
+    14,
+    4,
+    16,
+    4.5
+  ],
+  "widthAtZoom": 4.5,
+  "dash": [
+    2,
+    1,
+    0.25,
+    1
+  ],
+  "color": "#ef4444"
+}

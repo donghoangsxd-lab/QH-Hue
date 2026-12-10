@@ -1,6 +1,6 @@
 /**
- * Hoa văn TT16 trên MapLibre (trục B): sprite fill-pattern từ cùng hatchTileCanvas Leaflet.
- * Sprite chỉ nét (nền alpha=0); nền trắng tô bằng lớp *-white theo slider (mặc định 0 = trong suốt).
+ * Hoa văn TT16 trên MapLibre (trục B): sprite fill-pattern chỉ nét (hatch, nền alpha=0).
+ * Lớp *-white không tô dưới pattern (opacity 0) — tránh dải seam #ffffee mép tile WebGL.
  * Không xoay thêm (C_HH đã transpose trong TILES). addImage pixelRatio 2 — ô lặp liền mạch.
  */
 
@@ -131,8 +131,8 @@ function withDevicePixelRatio(ratio, fn) {
 }
 
 /**
- * Đăng ký sprite TT16: chỉ nét hatch (hatchTileCanvas kind=hatch, nền alpha=0).
- * Nền trắng nằm ở lớp *-white (fill-opacity = slider). pixelRatio 2; không xoay sprite.
+ * Đăng ký sprite TT16: chỉ nét hatch (nền alpha=0). Nền dưới pattern = opacity 0 trên *-white
+ * (tránh seam trắng mép tile). pixelRatio 2; không xoay sprite.
  */
 export function registerTt16Images(map) {
   const registered = new Set();
@@ -178,7 +178,6 @@ export function registerTt16Images(map) {
         if (map.hasImage(id)) map.removeImage(id);
       } catch { /* */ }
 
-      // Không nướng nền trắng vào sprite — khoảng giữa nét alpha=0; nét đúng màu TT16.
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
 

@@ -3,7 +3,7 @@ import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
 import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
-import { registerTt16Images, imageIdForKey, WHITE_LAYER_COLOR } from './tt16Images.js';
+import { registerTt16Images, imageIdForKey } from './tt16Images.js';
 import {
   syncFeatureSymbology,
   symbologyStatsReport,
@@ -242,17 +242,25 @@ export function applyRanhCapStyle(map, cap) {
     }
     return;
   }
+  // QHPK / QHC: OUTLINE_QHPK đỏ #ef4444, dash «8 4 1 4»; viền từ GeoJSON tileEdgeLine.
+  // WebGL nhìn mảnh hơn Leaflet weight 3 → line-width ~4px; dash = Leaflet px / width.
   if (map.getLayer(fillId)) {
     try {
-      map.setPaintProperty(fillId, 'fill-color', '#f59e0b');
-      map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+      map.setPaintProperty(fillId, 'fill-color', '#ef4444');
+      map.setPaintProperty(fillId, 'fill-opacity', 0.08);
     } catch { /* */ }
   }
   if (map.getLayer(lineId)) {
     try {
-      map.setPaintProperty(lineId, 'line-color', '#f59e0b');
+      map.setPaintProperty(lineId, 'line-color', '#ef4444');
       map.setPaintProperty(lineId, 'line-opacity', 0.95);
-      map.setPaintProperty(lineId, 'line-dasharray', [1, 0]);
+      map.setPaintProperty(lineId, 'line-width', [
+        'interpolate', ['linear'], ['zoom'],
+        10, 2.8,
+        14, 4,
+        16, 4.5
+      ]);
+      map.setPaintProperty(lineId, 'line-dasharray', [8 / 4, 4 / 4, 1 / 4, 4 / 4]);
     } catch { /* */ }
   }
 }
@@ -287,29 +295,41 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   };
   // Opacity lấy lúc gắn lớp (live) — tránh stale closure khi lazy mount QHPK.
 
+  /** Viền GeoJSON: màu stroke Leaflet; gần trắng → slate (tránh dải sáng tuyệt đối khi sót mép tile). */
+  function outlineInk(paint) {
+    const raw = String(paint?.strokeColor || paint?.solidColor || paint?.ink || '#334155').trim();
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+    if (!m) return raw || '#334155';
+    let hex = m[1];
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    const n = parseInt(hex, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    if (r >= 220 && g >= 220 && b >= 220) return '#334155';
+    return `#${hex}`;
+  }
+
   function solidFillOpacityExpr(solidOp) {
-    // GT: loai_dat trước, feature-state sau — tránh any()+feature-state.
-    const expr = ['case'];
-    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
-    expr.push(FS_TRANSPORT, 0, solidOp);
-    return expr;
+    // z<16: mọi lô kể cả GT tô solidOp (Leaflet roadLotStyle xám — không ép 0).
+    return solidOp;
   }
 
   function whiteFillOpacityExpr(patOp, solidOp) {
-    // Pattern: nền trắng = patOp (slider); không pattern: solidOp màu đất.
+    // z≥16 parity Leaflet: GT → solidOp xám; có pattern → patOp (mặc định 0 = nền trong suốt + hatch);
+    // không pattern → solidOp. Lớp *-white không #ffffee (tránh seam trắng mép tile).
     const expr = ['case'];
-    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, 0);
-    expr.push(FS_TRANSPORT, 0);
+    if (LOAI_TRANSPORT) expr.push(LOAI_TRANSPORT, solidOp);
+    expr.push(FS_TRANSPORT, solidOp);
     if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, patOp);
     expr.push(FS_HAS_PATTERN, patOp, solidOp);
     return expr;
   }
 
   function whiteFillColorExpr() {
-    const expr = ['case'];
-    if (LOAI_HAS_PATTERN) expr.push(LOAI_HAS_PATTERN, WHITE_LAYER_COLOR);
-    expr.push(FS_HAS_PATTERN, WHITE_LAYER_COLOR, FS_FILL);
-    return expr;
+    // GT / lô thường: FS_FILL (GT = #5b5b5b). Pattern: màu không quan trọng khi patOp≈0.
+    // không #ffffee — tránh seam tuyệt đối khi slider > 0 (không WHITE_LAYER_COLOR).
+    return FS_FILL;
   }
 
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
@@ -331,6 +351,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         // Chữa filter bị applyAllFilters nuốt key (trước khi có patternKeyFromLayerId).
         applyFilter(map, lid);
         try { map.setLayerZoomRange(lid, patMinZ, patMaxZ); } catch { /* */ }
+        try {
+          map.setPaintProperty(lid, 'fill-outline-color', 'rgba(0,0,0,0)');
+          map.setPaintProperty(lid, 'fill-antialias', false);
+        } catch { /* */ }
         ensuredPat.add(stamp);
         continue;
       }
@@ -347,9 +371,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         maxzoom: patMaxZ,
         layout: { 'fill-sort-key': sortKey },
         paint: {
-          // Ảnh hatch nền trong suốt (hatchTileCanvas); màu nét đúng TT16; không xoay thêm.
+          // Sprite combo (nền + nét TT16); không xoay thêm. Lớp *-white opacity 0 với pattern.
           'fill-pattern': imageIdForKey(key),
-          'fill-opacity': 1
+          'fill-opacity': 1,
+          'fill-antialias': false,
+          'fill-outline-color': 'rgba(0,0,0,0)'
         }
       };
       const f = baseFilter();
@@ -437,7 +463,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
         if (seen.has(sig)) continue;
         seen.add(sig);
-        out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: paint.ink }));
+        // Leaflet strokeCtx dùng style.color; chặn ink gần trắng (dải sáng mép tile khi clip sót).
+        out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: outlineInk(paint) }));
         if (out.length >= OUTLINE_FEAT_CAP) break;
         continue;
       }
@@ -567,7 +594,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const filter = baseFilter();
 
     if (plan.kind === 'boundary' || plan.level === 'ranh') {
-      // Nền mờ từ PMTiles; viền từ GeoJSON đã lọc mép tile (tránh khung vuông).
+      // Fill PMTiles (opacity thấp) để syncPlanOutlines query được; viền GeoJSON
+      // đã lọc mép tile (tileEdgeLine). Style OUTLINE_QHPK đỏ đứt; QHCT → styleRanhForCap.
       const fillId = `${ids.ranh}-fill`;
       const oid = ensureOutlineSource(map, plan.slug);
       map.addLayer({
@@ -578,8 +606,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         minzoom: minz,
         maxzoom: maxz,
         paint: {
-          'fill-color': '#f59e0b',
-          'fill-opacity': 0.14
+          'fill-color': '#ef4444',
+          // >0 để queryRenderedFeatures còn trả polygon (Leaflet fillOpacity 0).
+          'fill-opacity': 0.08,
+          'fill-antialias': false,
+          // Mặc định MapLibre = fill-color → stroke mép tile trắng/sáng.
+          'fill-outline-color': 'rgba(0,0,0,0)'
         }
       }, before);
       map.addLayer({
@@ -588,15 +620,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         source: oid,
         minzoom: minz,
         maxzoom: maxz,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
         paint: {
-          'line-color': '#f59e0b',
+          'line-color': '#ef4444',
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            9, 1.4,
-            14, 2.5,
-            16, 3
+            10, 2.8,
+            14, 4,
+            16, 4.5
           ],
-          'line-opacity': 0.95
+          'line-opacity': 0.95,
+          'line-dasharray': [8 / 4, 4 / 4, 1 / 4, 4 / 4]
         }
       }, before);
       trackId(fillId);
@@ -620,7 +657,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
-        'fill-opacity': solidFillOpacityExpr(fillOp)
+        'fill-opacity': solidFillOpacityExpr(fillOp),
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     };
     if (filter) solid.filter = filter;
@@ -637,7 +676,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
         // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': whiteFillColorExpr(),
-        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp)
+        'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp),
+        'fill-antialias': false,
+        'fill-outline-color': 'rgba(0,0,0,0)'
       }
     };
     if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
@@ -670,12 +711,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       ...(maxz > Math.max(13, minz) ? { maxzoom: maxz } : {})
     }, before);
 
-    // Neo z-order / tương thích cũ — ẩn hẳn; viền chọn ở maplibre-lots-outline.
+    // Neo z-order — cùng nguồn outline GeoJSON (không stroke polygon PMTiles).
     map.addLayer({
       id: ids.highlight,
       type: 'line',
-      source: sid,
-      'source-layer': sourceLayer,
+      source: oid,
       layout: { visibility: 'none' },
       paint: {
         'line-color': '#ffffff',
