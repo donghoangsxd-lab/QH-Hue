@@ -413,10 +413,18 @@ function initMapTitle() {
     document.documentElement.classList.toggle('title-dismissed', off);
     const launch = document.getElementById('btnOverview');
     if (launch) launch.hidden = false;
-    if (off) document.documentElement.style.setProperty('--title-h', '8px');
-    else {
-      const h = root.offsetHeight;
-      if (h > 8) document.documentElement.style.setProperty('--title-h', `${Math.ceil(h)}px`);
+    if (off) {
+      document.documentElement.style.setProperty('--title-h', '0px');
+    } else {
+      // getBoundingClientRect: đúng bề rộng đang vẽ (sau max-width / đổi panel).
+      const box = root.getBoundingClientRect();
+      const h = Math.round(box.height);
+      const w = Math.round(box.width);
+      if (h > 8) document.documentElement.style.setProperty('--title-h', `${h}px`);
+      if (w > 8) {
+        document.documentElement.style.setProperty('--map-title-w', `${w}px`);
+        document.documentElement.style.setProperty('--map-title-left', `${Math.round(box.left)}px`);
+      }
     }
     syncDataLoadFrame();
   };
@@ -473,7 +481,15 @@ function initMapTitle() {
   });
   syncTitleBox();
   window.addEventListener('resize', syncTitleBox);
+  // html.class (title-dismissed). Panel thu/mở: ResizeObserver + sự kiện qh-title-sync (không MutationObserver body).
   new MutationObserver(syncTitleBox).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // Đổi max-width CSS của .map-title → cập nhật --map-title-w/left.
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => syncTitleBox()).observe(root);
+  }
+  root.addEventListener('transitionend', syncTitleBox);
+  document.addEventListener('qh-title-sync', syncTitleBox);
+  requestAnimationFrame(() => syncTitleBox());
 }
 
 async function loadTouchGroups() {
@@ -622,6 +638,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
         }
+        // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
+        initMobileShell();
+        initMapTitle();
+        initQuickSearch();
         return;
       }
     } catch (err) {
@@ -973,6 +993,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Panel phải, khung Đề xuất ----------
   const setRightPanelCollapsed = (collapsed) => {
     document.body.classList.toggle('right-collapsed', collapsed);
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('qh-title-sync')));
   };
   // Điện thoại: bảng đồ án / một lô vào panel, danh sách trục nhường chỗ, chỉ còn Chú giải.
   const PHONE_INFO = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
@@ -1579,6 +1601,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initViewLink();
   // Liên kết ?nganh= / ?truc= chỉ chọn panel, không mở khung. Nút thu/mở là cách mở duy nhất lúc tải trang.
   document.body.classList.add('right-collapsed');
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
   // Sau khi gắn trục và link chia sẻ: không có camera trên URL thì vừa cả thành phố.
   // Xoay máy hoặc khôi phục trang từ bộ nhớ trình duyệt không được cắt ranh, cũng không kéo về QHPK 1/2.000.
   let cityFrameHeld = !hasSharedCamera();

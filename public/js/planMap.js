@@ -442,6 +442,7 @@ function applyState(next) {
   body.toggle('compare-on', split);
   body.toggle('split-offset', offset);
   body.toggle('view-ht', !shown);
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
   const btn = document.getElementById('btnToggleCompare');
   if (btn) {
     btn.classList.toggle('active', split);
