@@ -53,8 +53,10 @@ function foldLabel(s) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
     .replace(/^\s*\d+[.)]\s*/, '')
     .replace(/\s*·.*$/, '')
+    .replace(/\bkhu\s+vuc\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
