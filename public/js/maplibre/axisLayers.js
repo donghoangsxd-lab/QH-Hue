@@ -1,4 +1,4 @@
-/**
+﻿/**
  * STEP 11 — Đồng bộ lớp GL theo trục A–F (ẩn QHPK khi không phải B; bật lớp đặc trưng).
  * Raster QHC pháp lý: DOM overlay MapLibre (`qhcRasterOverlay.js`) — không thay bằng vector.
  * QHC25 vẫn hiện ranh vàng tỉnh/huyện (vector ward).
@@ -65,6 +65,7 @@ const URBAN_LINE = '#f8fafc';
 let adminUrbanSide = 'HT';
 let urbanPtsFcHt = null;
 let urbanPtsFcQh = null;
+let urbanOutlineFcQh = null;
 
 const SECTOR_TO_CN = {
   'giao-thong': 'cn_giao_thong',
@@ -106,6 +107,7 @@ function sectorHasOnLayer(sector) {
 const SRC = {
   arch: 'axis-arch-points',
   urbanPts: 'axis-urban-pts',
+  urbanOutline: 'axis-urban-outline',
   investPts: 'axis-invest-pts',
   qhctRanh: 'axis-qhct-catalog-ranh',
   qhc25Vision: 'axis-qhc25-vision'
@@ -114,6 +116,8 @@ const LYR = {
   arch: 'axis-arch-circle',
   urbanCircle: 'axis-urban-circle',
   urbanLabel: 'axis-urban-label',
+  /** Viền trắng vùng đô thị (Leaflet groups.lines) — tách khỏi ranh vàng ward. */
+  urbanOutline: 'axis-urban-outline-line',
   investPts: 'axis-invest-circle',
   qhctRanhFill: 'axis-qhct-catalog-ranh-fill',
   qhctRanhLine: 'axis-qhct-catalog-ranh-line',
@@ -122,6 +126,8 @@ const LYR = {
   qhc25VisionGreen: 'axis-qhc25-vision-green',
   qhc25VisionLine: 'axis-qhc25-vision-line'
 };
+/** Ranh vàng ward — khớp WARD_BOUNDARY_LINE_STYLE (#fde68a, weight 2). */
+const WARD_LINE = '#fde68a';
 
 /** Lớp vision QHC25 (sơ đồ tổ chức không gian) — parity Leaflet setVision/chk_qhc25. */
 const QHC25_VISION_LAYERS = [
@@ -319,17 +325,50 @@ function styleAdminLayers(map, mode = 'urban') {
     }
   }
   if (map.getLayer('overlay-admin-line')) {
-    if (mode === 'qhc25') {
-      map.setPaintProperty('overlay-admin-line', 'line-color', '#fde68a');
-      map.setPaintProperty('overlay-admin-line', 'line-width', 2.2);
-      map.setPaintProperty('overlay-admin-line', 'line-opacity', 1);
-      try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1, 0]); } catch { /* */ }
-    } else {
-      map.setPaintProperty('overlay-admin-line', 'line-color', URBAN_LINE);
-      map.setPaintProperty('overlay-admin-line', 'line-width', 1.8);
-      map.setPaintProperty('overlay-admin-line', 'line-dasharray', [2, 1.4]);
-      map.setPaintProperty('overlay-admin-line', 'line-opacity', 0.95);
-    }
+    // Trục A + QHC25: luôn ranh vàng ward nét liền (Leaflet WARD_BOUNDARY_LINE_STYLE).
+    // Viền trắng vùng đô thị nằm ở LYR.urbanOutline — không dùng dash trên admin-line.
+    map.setPaintProperty('overlay-admin-line', 'line-color', WARD_LINE);
+    map.setPaintProperty('overlay-admin-line', 'line-width', mode === 'qhc25' ? 2.2 : 1.6);
+    map.setPaintProperty('overlay-admin-line', 'line-opacity', 1);
+    try { map.setPaintProperty('overlay-admin-line', 'line-dasharray', [1, 0]); } catch { /* */ }
+  }
+  if (map.getLayer(LYR.urbanOutline)) {
+    try {
+      map.setLayoutProperty(LYR.urbanOutline, 'visibility', mode === 'urban' ? 'visible' : 'none');
+    } catch { /* */ }
+  }
+}
+
+/** Viền trắng vùng đô thị (solid) — parity Leaflet groups.lines. */
+function ensureUrbanOutlineLayer(map) {
+  if (!map.getSource(SRC.urbanOutline)) {
+    map.addSource(SRC.urbanOutline, { type: 'geojson', data: emptyFc() });
+  }
+  if (!map.getLayer(LYR.urbanOutline)) {
+    const before = map.getLayer('overlay-admin-line') ? 'overlay-admin-line'
+      : map.getLayer(LYR.urbanCircle) ? LYR.urbanCircle
+        : undefined;
+    const spec = {
+      id: LYR.urbanOutline,
+      type: 'line',
+      source: SRC.urbanOutline,
+      layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': URBAN_LINE,
+        'line-width': 2.4,
+        'line-opacity': 0.95
+      }
+    };
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  }
+}
+
+function setUrbanOutlineData(map, fc) {
+  ensureUrbanOutlineLayer(map);
+  const src = map.getSource(SRC.urbanOutline);
+  if (src && typeof src.setData === 'function') {
+    src.setData(fc?.type === 'FeatureCollection' ? fc : emptyFc());
   }
 }
 
@@ -472,12 +511,16 @@ export async function setAdminUrbanSide(side) {
     if (!urbanPtsFcQh) {
       const raw = await fetchJson(URBAN_VISION_URL).catch(() => emptyFc());
       const fc = raw?.type === 'FeatureCollection' ? raw : emptyFc();
+      urbanOutlineFcQh = fc;
       urbanPtsFcQh = buildUrbanPts(fc, URBANS_VISION);
     }
     map.getSource(SRC.urbanPts)?.setData(urbanPtsFcQh);
+    setUrbanOutlineData(map, urbanOutlineFcQh || emptyFc());
   } else if (urbanPtsFcHt) {
     map.getSource(SRC.urbanPts)?.setData(urbanPtsFcHt);
+    setUrbanOutlineData(map, urbanFc || emptyFc());
   }
+  styleAdminLayers(map, 'urban');
   return {
     ok: true,
     side: adminUrbanSide,
@@ -497,9 +540,7 @@ export function countAdminUrbanFills(side = adminUrbanSide) {
   return n;
 }
 
-export async function ensureAdminOverlay() {
-  const map = mapGl();
-  if (!map) return { ok: false, n: 0 };
+async function ensureAdminFcCache() {
   if (!adminFc) {
     const raw = await fetchJson(WARD_URL);
     const feats = (raw?.features || []).map((f) => {
@@ -528,20 +569,91 @@ export async function ensureAdminOverlay() {
     urbanPtsFc = buildUrbanPts(urbanFc, URBANS_614);
     urbanPtsFcHt = urbanPtsFc;
   }
-  setOverlayData(map, 'admin', adminFc);
+  return { adminFc, urbanPtsFc };
+}
+
+/**
+ * Tô admin+badge đô thị lên một map (chính hoặc planMap).
+ * mode: ht (QĐ 614) | qh (QĐ 756) — từ #313; giữ fillColorHt/Qh + viền trắng outline.
+ */
+export async function paintUrbanOnMap(map, mode = 'ht') {
+  if (!map) return { ok: false, n: 0 };
+  const { installOverlaySources, setOverlayData: setOv } = await import('./overlay.js');
+  installOverlaySources(map);
+  await ensureAdminFcCache();
+  let fc = adminFc;
+  let pts = urbanPtsFc;
+  let outlineFc = urbanFc || emptyFc();
+  if (mode === 'qh') {
+    const feats = (adminFc.features || []).map((f) => {
+      const name = f.properties?.tenXa || f.properties?.name || '';
+      const lvl = visionLevel(name)?.level || null;
+      return {
+        ...f,
+        properties: {
+          ...(f.properties || {}),
+          fillColor: lvl ? (LEVEL_FILL[lvl] || RURAL_FILL) : RURAL_FILL,
+          fillColorQh: lvl ? (LEVEL_FILL[lvl] || RURAL_FILL) : RURAL_FILL,
+          level: lvl || 'rural'
+        }
+      };
+    });
+    fc = { type: 'FeatureCollection', features: feats };
+    const vision = await fetchJson(URBAN_VISION_URL).catch(() => emptyFc());
+    pts = buildUrbanPts(vision, URBANS_VISION);
+    outlineFc = vision?.type === 'FeatureCollection' ? vision : emptyFc();
+  }
+  setOv(map, 'admin', fc);
   styleAdminLayers(map, 'urban');
   await ensureUrbanBadgeLayers(map);
-  await setAdminUrbanSide(adminUrbanSide);
-  for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
+  ensureUrbanOutlineLayer(map);
+  map.getSource(SRC.urbanPts)?.setData(pts);
+  setUrbanOutlineData(map, outlineFc);
+  for (const id of [
+    'overlay-admin-fill', 'overlay-admin-line', LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel
+  ]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
   }
   return {
     ok: true,
-    n: (adminFc.features?.length || 0) + (urbanPtsFc?.features?.length || 0),
-    colored: countAdminUrbanFills(adminUrbanSide),
-    side: adminUrbanSide,
+    n: (fc.features?.length || 0) + (pts.features?.length || 0),
+    mode,
     layer: 'overlay-admin+urban-badge'
   };
+}
+
+export async function ensureAdminOverlay() {
+  const map = mapGl();
+  if (!map) return { ok: false, n: 0 };
+  const painted = await paintUrbanOnMap(map, adminUrbanSide === 'QH' ? 'qh' : 'ht');
+  await setAdminUrbanSide(adminUrbanSide);
+  return {
+    ...painted,
+    colored: countAdminUrbanFills(adminUrbanSide),
+    side: adminUrbanSide
+  };
+}
+
+/** Ẩn lô/ranh quy hoạch khi đang so sánh đô thị HT|QH (tránh màu lô đè lên tô A). */
+function hidePlanLayersOn(map) {
+  if (!map?.getStyle) return;
+  for (const layer of map.getStyle()?.layers || []) {
+    const id = String(layer.id || '');
+    if (!id.startsWith('plan-') && !id.startsWith('axis-qhc25') && !id.startsWith('axis-qhct')) continue;
+    try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
+  }
+}
+
+/** Chia đôi trục A: trái = HT (614), phải = QH (756) — parity Leaflet (#313). */
+export async function paintUrbanSplitPair(main, plan) {
+  hidePlanLayersOn(main);
+  hidePlanLayersOn(plan);
+  try { await ensureQhc25Vision(false); } catch { /* */ }
+  const left = await paintUrbanOnMap(main, 'ht');
+  const right = plan ? await paintUrbanOnMap(plan, 'qh') : { ok: false, n: 0 };
+  hidePlanLayersOn(main);
+  hidePlanLayersOn(plan);
+  return { left, right, ok: !!(left.ok && right.ok), n: (left.n || 0) + (right.n || 0) };
 }
 
 /** Ranh vàng QHC25 (Leaflet ward line) — không thay raster. */
@@ -556,7 +668,7 @@ export async function ensureQhc25Boundaries() {
   if (map.getLayer('overlay-admin-line')) {
     map.setLayoutProperty('overlay-admin-line', 'visibility', 'visible');
   }
-  for (const id of [LYR.urbanCircle, LYR.urbanLabel]) {
+  for (const id of [LYR.urbanCircle, LYR.urbanLabel, LYR.urbanOutline]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   }
   syncWardLabelVisibility();
@@ -590,7 +702,9 @@ function setAdminVisible(on) {
   const map = mapGl();
   if (!map) return;
   if (on) styleAdminLayers(map, 'urban');
-  for (const id of ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel]) {
+  for (const id of [
+    'overlay-admin-fill', 'overlay-admin-line', LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel
+  ]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   }
   syncWardLabelVisibility();
@@ -1307,9 +1421,17 @@ export async function syncAxisLayers(axis, opts = {}) {
   setPlanSourcesVisible(null);
 
   if (axis === 'hanhchinh') {
-    const a = await ensureAdminOverlay().catch((e) => ({ ok: false, err: String(e) }));
+    const plan = window.__maplibreProto?.planMap || window.__maplibreProto?.getPlanMapGl?.();
+    let a;
+    if (plan && (window.__maplibreProto?.isSplitGlOn?.() || document.body.classList.contains('compare-on'))) {
+      a = await paintUrbanSplitPair(map, plan).catch((e) => ({ ok: false, err: String(e) }));
+    } else {
+      a = await ensureAdminOverlay().catch((e) => ({ ok: false, err: String(e) }));
+    }
     await waitIdle(1500);
-    const layers = ['overlay-admin-fill', 'overlay-admin-line', LYR.urbanCircle, LYR.urbanLabel];
+    const layers = [
+      'overlay-admin-fill', 'overlay-admin-line', LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel
+    ];
     const n = countRendered(layers);
     report.layers.push({ id: 'overlay-admin+badge', n: n || a.n || 0, ok: !!a.ok && ((n || a.n || 0) > 0) });
     if (!a.ok || !(n > 0 || a.n > 0)) {

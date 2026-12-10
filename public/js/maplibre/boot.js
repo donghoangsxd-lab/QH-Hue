@@ -11,7 +11,7 @@ import { measurePaint, runSoak, soakGrowth } from './metrics.js';
 import { attachBasemapGl, initBasemapUiGl } from './basemapGl.js';
 import { attachTerrainGl, initTerrainUiGl } from './terrainGl.js';
 import { installOverlaySources, setOverlayData } from './overlay.js';
-import { initPlanMapGl } from './planMapGl.js';
+import { initPlanMapGl, attachPlanMapGlApi } from './planMapGl.js';
 import { initLegendGl, setLegendPaintInfo } from './legendGl.js';
 import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
@@ -300,6 +300,7 @@ export async function tryBootMapLibre() {
     setOverlayData: (which, data) => setOverlayData(map, which, data)
   };
   window.__maplibreProto = protoState;
+  attachPlanMapGlApi(protoState);
   window.__QH_ENGINE__ = 'maplibre';
   window.__maplibreMetrics = { afterLoad: loadPaint };
 

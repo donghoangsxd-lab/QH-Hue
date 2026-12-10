@@ -828,6 +828,7 @@ export async function bootAxesUi(bootCtx) {
     panel.classList.remove('is-collapsed', 'collapsed');
   }
 
+  const { paintUrbanSplitPair, paintUrbanOnMap } = await import('./axisLayers.js');
   window.__maplibreAxes = {
     applyLevelToGl,
     applyHtPointFilter,
@@ -842,6 +843,8 @@ export async function bootAxesUi(bootCtx) {
     countQhctRanhProjects,
     ensureQhctCatalogRanh,
     paintMergedSchemeList,
+    paintUrbanSplitPair,
+    paintUrbanOnMap,
     fitCityFrameGl,
     flyToVisibleGl,
     getCityFrameBoundsGl,
