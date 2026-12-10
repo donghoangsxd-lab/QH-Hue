@@ -21,14 +21,23 @@ export function createSelectionStore({
   let lastKey = '';
   let lastAt = 0;
 
-  function stateRef(source, id) {
-    return { source, sourceLayer, id };
+  function stateRef(source, id, featSourceLayer) {
+    // GeoJSON (QHC25 vision): không có source-layer. Vector tile: 'lots'.
+    const sl = featSourceLayer == null || featSourceLayer === ''
+      ? null
+      : featSourceLayer;
+    if (sl) return { source, sourceLayer: sl, id };
+    // Nguồn GeoJSON / không có source-layer — bỏ khóa sourceLayer (tránh setFeatureState chết).
+    if (sourceLayer && source !== 'axis-qhc25-vision' && !String(source).includes('qhc25-vision')) {
+      return { source, sourceLayer, id };
+    }
+    return { source, id };
   }
 
   function setState(ref, patch) {
     if (!map || !ref?.source || ref.id == null) return;
     try {
-      map.setFeatureState(stateRef(ref.source, ref.id), patch);
+      map.setFeatureState(stateRef(ref.source, ref.id, ref.sourceLayer), patch);
     } catch { /* source đã gỡ / id không promote */ }
   }
 
@@ -70,7 +79,15 @@ export function createSelectionStore({
     const source = feat?.source;
     const id = feat?.id ?? feat?.properties?.i ?? feat?.properties?.id;
     if (source == null || id == null) return null;
-    return { source, id, key: featureStableId(feat), feat, level: lotPickLevel(feat, plans) };
+    const sl = feat?.sourceLayer || feat?.layer?.['source-layer'] || null;
+    return {
+      source,
+      id,
+      sourceLayer: sl,
+      key: featureStableId(feat),
+      feat,
+      level: lotPickLevel(feat, plans)
+    };
   }
 
   function isDebounced(key) {

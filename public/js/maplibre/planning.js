@@ -220,17 +220,26 @@ export function applyRanhCapStyle(map, cap) {
     }
     return;
   }
+  // QHPK / QHC (có tile): projectLayer OUTLINE_QHPK — đỏ #ef4444, weight 3,
+  // dashArray «8 4 1 4», fillOpacity 0 (không tô vùng). Trước đây MapLibre vẽ cam liền.
   if (map.getLayer(fillId)) {
     try {
-      map.setPaintProperty(fillId, 'fill-color', '#f59e0b');
-      map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+      map.setPaintProperty(fillId, 'fill-color', '#ef4444');
+      map.setPaintProperty(fillId, 'fill-opacity', 0);
     } catch { /* */ }
   }
   if (map.getLayer(lineId)) {
     try {
-      map.setPaintProperty(lineId, 'line-color', '#f59e0b');
+      map.setPaintProperty(lineId, 'line-color', '#ef4444');
       map.setPaintProperty(lineId, 'line-opacity', 0.95);
-      map.setPaintProperty(lineId, 'line-dasharray', [1, 0]);
+      map.setPaintProperty(lineId, 'line-width', [
+        'interpolate', ['linear'], ['zoom'],
+        10, 2.2,
+        14, 3,
+        16, 3.2
+      ]);
+      // Leaflet px / weight 3 → đơn vị line-width
+      map.setPaintProperty(lineId, 'line-dasharray', [8 / 3, 4 / 3, 1 / 3, 4 / 3]);
     } catch { /* */ }
   }
 }
@@ -411,7 +420,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const filter = baseFilter();
 
     if (plan.kind === 'boundary' || plan.level === 'ranh') {
-      // Nền mờ + viền — mặc định cam (QHPK); QHCT đổi magenta qua styleRanhForCap.
+      // Mặc định OUTLINE_QHPK (đỏ đứt); QHCT đổi magenta qua styleRanhForCap.
       const fillId = `${ids.ranh}-fill`;
       map.addLayer({
         id: fillId,
@@ -421,8 +430,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         minzoom: minz,
         maxzoom: maxz,
         paint: {
-          'fill-color': '#f59e0b',
-          'fill-opacity': 0.14
+          'fill-color': '#ef4444',
+          'fill-opacity': 0
         }
       }, before);
       map.addLayer({
@@ -432,15 +441,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         'source-layer': sourceLayer,
         minzoom: minz,
         maxzoom: maxz,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
         paint: {
-          'line-color': '#f59e0b',
+          'line-color': '#ef4444',
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            9, 1.4,
-            14, 2.5,
-            16, 3
+            10, 2.2,
+            14, 3,
+            16, 3.2
           ],
-          'line-opacity': 0.95
+          'line-opacity': 0.95,
+          'line-dasharray': [8 / 3, 4 / 3, 1 / 3, 4 / 3]
         }
       }, before);
       trackId(fillId);

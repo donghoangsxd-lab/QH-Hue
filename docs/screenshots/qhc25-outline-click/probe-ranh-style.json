@@ -1,0 +1,18 @@
+{
+  "has": true,
+  "layers": [
+    "overlay-ranh-fill",
+    "overlay-ranh-line",
+    "plan-ranh_do_an-ranh-fill",
+    "plan-ranh_do_an-ranh"
+  ],
+  "vis": "visible",
+  "color": "#ef4444",
+  "dash": [
+    2.6666666666666665,
+    1.3333333333333333,
+    0.3333333333333333,
+    1.3333333333333333
+  ],
+  "n": 42
+}

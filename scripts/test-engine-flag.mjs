@@ -71,7 +71,8 @@ const bootSrc = read('public/js/maplibre/boot.js');
 assert.match(bootSrc, /maplibreDebugEnabled/);
 assert.match(bootSrc, /webglcontextlost/);
 assert.match(bootSrc, /if \(maplibreDebugEnabled\(\)\)/);
-assert.match(bootSrc, /await bootAxesUi/, 'boot phải await axes (cold-open QHC+ranh+khung)');
+assert.match(bootSrc, /bootAxesUi\(\{ map, paintInfo, plans \}\)/, 'boot gọi bootAxesUi (cold-open QHC+ranh+khung)');
+assert.match(bootSrc, /bootAxesUi-timeout-40s/, 'bootAxesUi có trần 40s — không treo local thiếu GCS');
 
 const axisSrc = read('public/js/maplibre/axisLayers.js');
 assert.match(axisSrc, /ensureQhc25Vision/, 'MapLibre phải có lớp vision QHC25');
@@ -81,7 +82,21 @@ assert.match(axisSrc, /axis-qh756-sdd-fill/);
 assert.match(axisSrc, /ensureQhc10CatalogRanh/, 'MapLibre QHC10 phải có ranh catalog polygon');
 assert.match(axisSrc, /axis-qhc10-catalog-ranh-line/);
 assert.match(axisSrc, /#ef4444/, 'QHC10 ranh đỏ như Leaflet');
+assert.match(axisSrc, /axis-qhc25-vision-line-dash/, 'QHC25 ranh L=r có lớp nét đứt');
+assert.match(axisSrc, /_lineSolid/, 'vision enrich gắn cờ nét liền/đứt');
 assert.match(axisSrc, /buildQhc10RanhFeatures/);
+{
+  const planSrc = read('public/js/maplibre/planning.js');
+  assert.match(planSrc, /line-color', '#ef4444'/, 'ranh đồ án QHPK/QHC MapLibre đỏ OUTLINE_QHPK');
+  assert.match(planSrc, /8 \/ 3, 4 \/ 3, 1 \/ 3, 4 \/ 3/, 'ranh QHPK dash «8 4 1 4» / weight 3');
+  assert.doesNotMatch(
+    planSrc.slice(planSrc.indexOf('export function applyRanhCapStyle'), planSrc.indexOf('export function applyRanhCapStyle') + 1200),
+    /line-color', '#f59e0b'/,
+    'applyRanhCapStyle không còn cam liền cho QHPK'
+  );
+}
+assert.match(bootSrc, /bindMapLibreContextMenu/, 'boot MapLibre gắn menu chuột phải');
+assert.match(read('public/js/maplibre/contextMenuGl.js'), /initMapContext/, 'contextMenuGl ủy quyền mapContext');
 assert.match(axisSrc, /fill-outline-color': fillColor/, 'QH756 outline cùng màu fill (không navy)');
 assert.match(axisSrc, /fill-antialias': false/, 'QH756 tắt antialias để tránh đường tối');
 assert.match(axisSrc, /minzoom: 11/, 'QH756 line chỉ từ z11');

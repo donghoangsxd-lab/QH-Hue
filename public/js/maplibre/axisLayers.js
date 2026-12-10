@@ -131,6 +131,7 @@ const LYR = {
   qhc25VisionWater: 'axis-qhc25-vision-water',
   qhc25VisionGreen: 'axis-qhc25-vision-green',
   qhc25VisionLine: 'axis-qhc25-vision-line',
+  qhc25VisionLineDash: 'axis-qhc25-vision-line-dash',
   qh756Fill: 'axis-qh756-sdd-fill',
   qh756Line: 'axis-qh756-sdd-line'
 };
@@ -147,8 +148,16 @@ const QHC25_VISION_LAYERS = [
   LYR.qhc25VisionFill,
   LYR.qhc25VisionWater,
   LYR.qhc25VisionGreen,
-  LYR.qhc25VisionLine
+  LYR.qhc25VisionLine,
+  LYR.qhc25VisionLineDash
 ];
+
+/** Leaflet dashArray «a b c d» (px) / weight → đơn vị line-width MapLibre. */
+function dashToGl(dashArray, weight) {
+  const w = Math.max(Number(weight) || 1.5, 0.5);
+  if (!dashArray) return null;
+  return String(dashArray).trim().split(/\s+/).map((n) => Math.max(Number(n) || 0, 0) / w);
+}
 
 let visionFc = null;
 let visionLoad = null;
@@ -1223,6 +1232,8 @@ function enrichVisionFeatures(fc) {
       line = st.color || line;
       lineW = st.weight || lineW;
     }
+    const lineStyle = L === 'r' ? visionLineStyle(lines[p.k]) : null;
+    const dashGl = lineStyle ? dashToGl(lineStyle.dashArray, lineStyle.weight || lineW) : null;
     i += 1;
     features.push({
       type: 'Feature',
@@ -1242,7 +1253,14 @@ function enrichVisionFeatures(fc) {
         ten_do_an: QHC2045.short || 'QHC đô thị TT-Huế 1/25.000',
         _fill: fill,
         _line: line,
-        _lineW: lineW
+        _lineW: lineW,
+        // 1 = nét liền Leaflet (dashArray null); 0 = nét đứt.
+        _lineSolid: dashGl ? 0 : 1,
+        _d0: dashGl?.[0] ?? 1,
+        _d1: dashGl?.[1] ?? 0,
+        _d2: dashGl?.[2] ?? 0,
+        _d3: dashGl?.[3] ?? 0,
+        _dashN: dashGl ? dashGl.length : 0
       }
     });
   }
@@ -1337,16 +1355,38 @@ export async function ensureQhc25Vision(on) {
       'fill-opacity': alpha
     }
   });
+  // Ranh L=r: hai lớp (liền / đứt) — Leaflet visionLineStyle.dashArray; trước đây MapLibre vẽ liền hết.
+  const lineWidthExpr = [
+    'interpolate', ['linear'], ['zoom'],
+    9, ['*', ['coalesce', ['get', '_lineW'], 1.5], 0.65],
+    12, ['coalesce', ['get', '_lineW'], 1.5],
+    16, ['coalesce', ['get', '_lineW'], 1.5]
+  ];
   add({
     id: LYR.qhc25VisionLine,
     type: 'line',
     source: SRC.qhc25Vision,
-    filter: ['==', ['get', 'L'], 'r'],
+    filter: ['all', ['==', ['get', 'L'], 'r'], ['==', ['get', '_lineSolid'], 1]],
     layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': ['coalesce', ['get', '_line'], '#e2e8f0'],
-      'line-width': ['coalesce', ['get', '_lineW'], 1.5],
-      'line-opacity': 0.95
+      'line-width': lineWidthExpr,
+      'line-opacity': 0.95,
+      'line-dasharray': [1, 0]
+    }
+  });
+  add({
+    id: LYR.qhc25VisionLineDash,
+    type: 'line',
+    source: SRC.qhc25Vision,
+    filter: ['all', ['==', ['get', 'L'], 'r'], ['==', ['get', '_lineSolid'], 0]],
+    layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
+    paint: {
+      'line-color': ['coalesce', ['get', '_line'], '#e2e8f0'],
+      'line-width': lineWidthExpr,
+      'line-opacity': 0.95,
+      // Mẫu đứt phổ biến «8 5» / weight ~2 (Leaflet). Chi tiết theo từng loại đã quy về _lineSolid.
+      'line-dasharray': [4, 2.5]
     }
   });
   setQhc25VisionVisible(true);
