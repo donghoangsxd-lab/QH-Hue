@@ -48,7 +48,8 @@ const TOOL_MAP = Object.freeze({
   polyline: 'sketch-line',
   polygon: 'sketch-polygon',
   arrow: 'sketch-line',
-  circle: 'sketch-circle'
+  circle: 'sketch-circle',
+  text: 'sketch-text'
 });
 
 const $ = (id) => document.getElementById(id);
@@ -144,6 +145,8 @@ function syncToolUi(toolKey) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  const textRow = $('sketchTextRow');
+  if (textRow) textRow.hidden = toolKey !== 'text';
 }
 
 function openPop(id, btn) {
@@ -194,21 +197,50 @@ function wireSketchPalette(api) {
     const toolBtn = e.target.closest('[data-tool]');
     if (toolBtn) {
       const key = toolBtn.dataset.tool;
-      if (key === 'text') {
-        showToast('Chữ trên MapLibre đang bổ sung — dùng đường / đa giác / vòng tròn.', 'info');
-        return;
-      }
       const mapped = TOOL_MAP[key];
       if (!mapped) return;
       if (activeToolKey === key && t.getTool?.()) {
         activeToolKey = null;
         syncToolUi(null);
-        t.deactivate?.();
+        t.setSessionActive?.(true);
+        t.activate?.('select');
         return;
       }
       activeToolKey = key;
       syncToolUi(key);
+      t.setSessionActive?.(true);
       t.activate?.(mapped);
+      return;
+    }
+
+    const styleBtn = e.target.closest('[data-text-style]');
+    if (styleBtn) {
+      const kind = styleBtn.dataset.textStyle;
+      const cur = t.getPaintStyle?.() || {};
+      const next = { [kind]: !cur[kind] };
+      t.setPaintStyle?.(next);
+      styleBtn.setAttribute('aria-pressed', String(!!t.getPaintStyle?.()?.[kind]));
+      return;
+    }
+
+    if (e.target.closest('#btnSketchSize')) {
+      const sizes = t.TEXT_SIZES || [{ v: 12 }, { v: 16 }, { v: 22 }, { v: 30 }];
+      const cur = Number(t.getPaintStyle?.()?.sizePx) || 16;
+      const i = sizes.findIndex((o) => o.v === cur);
+      const next = sizes[(i + 1) % sizes.length];
+      t.setPaintStyle?.({ sizePx: next.v });
+      const btn = $('btnSketchSize');
+      if (btn) {
+        btn.title = `Cỡ chữ / đầu mũi tên: ${next.label || next.v}`;
+        btn.setAttribute('aria-label', btn.title);
+      }
+      const sel = $('sketchTextSize');
+      if (sel) sel.value = String(next.v);
+      return;
+    }
+
+    if (e.target.closest('#btnSketchTextStyle')) {
+      openPop('sketchTextStylePop', $('btnSketchTextStyle'));
       return;
     }
 
@@ -248,6 +280,30 @@ function wireSketchPalette(api) {
       return;
     }
 
+    const opacityBtn = e.target.closest('[data-opacity]');
+    if (opacityBtn || e.target.closest('#btnSketchOpacity')) {
+      let opacity = opacityBtn ? Number(opacityBtn.dataset.opacity) : null;
+      if (opacity == null || Number.isNaN(opacity)) {
+        const cur = Number(t.getPaintStyle?.()?.opacity);
+        const cycle = [1, 0.7, 0.4];
+        const i = cycle.findIndex((v) => Math.abs(v - (Number.isFinite(cur) ? cur : 1)) < 0.05);
+        opacity = cycle[(i + 1) % cycle.length];
+      }
+      t.setPaintStyle?.({ opacity });
+      const pct = `${Math.round(opacity * 100)}%`;
+      const main = $('btnSketchOpacity');
+      if (main) {
+        main.textContent = pct;
+        main.title = `Độ mờ tô/nét: ${pct}`;
+        main.setAttribute('aria-label', `Độ mờ tô và nét: ${pct}`);
+      }
+      document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
+        const on = Math.abs(Number(b.dataset.opacity) - opacity) < 0.05;
+        b.setAttribute('aria-pressed', String(on));
+      });
+      return;
+    }
+
     if (e.target.closest('#btnSketchUndo')) {
       if (!t.undo?.()) showToast('Không còn bước để hoàn tác', 'info');
       return;
@@ -257,12 +313,18 @@ function wireSketchPalette(api) {
       return;
     }
     if (e.target.closest('#btnSketchClear')) {
-      t.clearItems?.();
-      showToast('Đã xóa toàn bộ hình phác thảo', 'info');
+      if (t.getSelectedId?.()) {
+        t.deleteSelected?.();
+        showToast('Đã xóa hình đang chọn', 'info');
+      } else {
+        t.clearItems?.();
+        showToast('Đã xóa toàn bộ hình phác thảo', 'info');
+      }
       return;
     }
     if (e.target.closest('#btnSketchClose')) {
       setSketchPalette(false);
+      t.setSessionActive?.(false);
       t.deactivate?.();
       return;
     }
@@ -619,9 +681,11 @@ export async function wireMapLibreToolbar(ctx = {}) {
         setSketchPalette(open);
         if (open) {
           syncToolUi('polygon');
+          api.setSessionActive?.(true);
           api.activate?.('sketch-polygon');
           syncMeasureButtons(api.getTool?.() || null);
         } else {
+          api.setSessionActive?.(false);
           api.deactivate?.();
           syncMeasureButtons(null);
         }
