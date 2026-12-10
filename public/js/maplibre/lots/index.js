@@ -19,6 +19,8 @@ import { enrichLotFeature } from './fullLot.js';
 import { areaM2FromProps } from './area.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
+import { enrichLotMetrics, projectNameForFeat } from './enrich.js';
+import { state } from '../../state.js';
 import {
   ensureLotPanelHost,
   setLotPanelHtml,
@@ -52,6 +54,12 @@ function lotRefreshSig(lots) {
       geomCoordCount(f?.geometry)
     ].join(':');
   }).join('|');
+}
+
+function dossierEntryForProject(name) {
+  const n = String(name || '').trim();
+  if (!n) return null;
+  return (state.projectCatalog || []).find((x) => x && (x.tenQH === n || x.name === n)) || null;
 }
 
 const OUTLINE_SOURCE = 'maplibre-lots-outline';
@@ -234,6 +242,7 @@ export function initLotInteraction(map, opts = {}) {
   let destroyed = false;
   let lastHoverFeat = null;
   let lastRefreshSig = '';
+  let enrichSeq = 0;
   const store = createSelectionStore({ map, sourceLayer, plans });
 
   const onPanelClose = () => {
@@ -333,22 +342,41 @@ export function initLotInteraction(map, opts = {}) {
     }
 
     const feat = lots[0].feat;
-    const { html } = singleLotCardHtml(feat, plans);
-    setLotPanelHtml(host, html, { onClose: onPanelClose });
-    bindCardUi(host);
-    toolsCleanup = attachLotTools(host, {
-      feat,
-      plans,
-      map,
-      onBuildup: opts.onBuildup,
-      onLocate: opts.onLocate
-    }) || (() => {});
+    const projectName = projectNameForFeat(feat, plans);
+    const dossierEntry = dossierEntryForProject(projectName);
+    const paint = (cardOpts = {}) => {
+      const { html } = singleLotCardHtml(feat, plans, {
+        dossierEntry,
+        ...cardOpts
+      });
+      setLotPanelHtml(host, html, { onClose: onPanelClose });
+      bindCardUi(host);
+      toolsCleanup = attachLotTools(host, {
+        feat,
+        plans,
+        map,
+        onBuildup: opts.onBuildup,
+        onLocate: opts.onLocate
+      }) || (() => {});
+    };
+    paint();
     setOutlineData(map, {
       selectedFeats: [feat].filter(Boolean),
       hoverFeat: lastHoverFeat
     });
+    // Lazy: facility Sheet / parcel cache (parity Leaflet openProjectLotAt).
+    const enrichToken = ++enrichSeq;
+    enrichLotMetrics(feat, plans).then((got) => {
+      if (destroyed || enrichToken !== enrichSeq) return;
+      if (!got?.plan) return;
+      const still = store.selectedLots();
+      if (still.length !== 1 || still[0].feat !== feat) return;
+      paint({
+        plan: got.plan,
+        facilityName: got.facility?.name || got.facility?.Ten_CongTrinh || ''
+      });
+    }).catch(() => { /* giữ thẻ tile */ });
   }
-
   const onClick = (e) => {
     if (destroyed) return;
     // Kéo bản đồ: MapLibre không fire click khi drag đủ xa — vẫn chặn nếu đang đo/công cụ.

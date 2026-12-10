@@ -606,6 +606,56 @@ function bindPhoneBottomSwipe() {
   });
 }
 
+/** MapLibre return sớm: neo #projectBrief vào #planBriefSlot (parity syncPlanBriefDock Leaflet). */
+function wirePlanBriefDockMl() {
+  if (window.__qhPlanBriefDockMl) return;
+  window.__qhPlanBriefDockMl = true;
+  const planningPaneOn = () => {
+    const pane = document.getElementById('layerPaneQuyHoach');
+    return !!pane && !pane.hidden;
+  };
+  const sync = () => {
+    const slot = document.getElementById('planBriefSlot');
+    const brief = document.getElementById('projectBrief');
+    const host = document.getElementById('mapArea');
+    if (!brief) return;
+    const open = !brief.hidden && planningPaneOn() && !!slot
+      && !document.body.classList.contains('phone-info-dock');
+    document.body.classList.toggle('plan-brief-open', open);
+    if (open) {
+      slot.hidden = false;
+      if (brief.parentElement !== slot) slot.appendChild(brief);
+      return;
+    }
+    if (host && brief.parentElement !== host && !document.body.classList.contains('phone-info-dock')) {
+      host.appendChild(brief);
+    }
+    if (slot) slot.hidden = true;
+  };
+  const brief = document.getElementById('projectBrief');
+  if (brief) {
+    new MutationObserver(sync).observe(brief, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  const slot = document.getElementById('planBriefSlot');
+  if (slot) new MutationObserver(sync).observe(slot, { childList: true });
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (pane) {
+    new MutationObserver(sync).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  const mapHost = document.getElementById('mapArea');
+  if (mapHost) {
+    new MutationObserver(() => {
+      const el = document.getElementById('projectBrief');
+      if (el && !el.__qhBriefWatchMl) {
+        el.__qhBriefWatchMl = true;
+        new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      sync();
+    }).observe(mapHost, { childList: true });
+  }
+  sync();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
@@ -628,6 +678,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
         } catch (err) {
           console.warn('[maplibre] loadCatalog', err);
+        }
+        // Brief đồ án (#planBriefSlot): Leaflet gắn sau nhánh này — MapLibre return sớm nên gắn tại đây.
+        try {
+          initProjectBrief();
+          wirePlanBriefDockMl();
+        } catch (err) {
+          console.warn('[maplibre] initProjectBrief', err);
         }
         // Tiêu đề / ô tìm / shell điện thoại: Leaflet gắn sau nhánh này — gắn lại cho MapLibre.
         initMobileShell();

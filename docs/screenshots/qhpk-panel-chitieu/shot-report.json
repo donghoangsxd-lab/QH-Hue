@@ -1,0 +1,54 @@
+{
+  "base": "http://127.0.0.1:8790",
+  "at": "2026-12-10T12:56:01.831Z",
+  "engines": [
+    {
+      "engine": "maplibre",
+      "prep": {
+        "ok": true,
+        "via": "selectSynthetic",
+        "id": "qhpk-tt-phia-nam-0f29aa49_YT-108",
+        "ten_lo": "YT.A-01",
+        "featN": 0
+      },
+      "sel": {
+        "ok": true,
+        "inSlot": true,
+        "briefOn": true,
+        "briefInSlot": true,
+        "metrics": [
+          "66.742 m²",
+          "≤ 40%",
+          "≤ 7 tầng",
+          "≤ 2,8 lần"
+        ],
+        "eyebrow": "Lô đất ký hiệu YT.A-01",
+        "metricsText": "Diện tích 66.742 m² Mật độ XD ≤ 40% Chiều cao tối đa ≤ 7 tầng Hệ số sử dụng ≤ 2,8 lần"
+      },
+      "sw": {
+        "bg": "rgb(255, 255, 255)",
+        "sample": "background-image: none; background-position: 0% 0%; background-size: auto; backg"
+      }
+    },
+    {
+      "engine": "leaflet",
+      "prep": {
+        "ok": false,
+        "via": "cached-only",
+        "hasMap": true,
+        "lotId": null
+      },
+      "sel": {
+        "ok": false,
+        "briefOn": true,
+        "briefInSlot": true,
+        "metrics": [],
+        "metricsText": ""
+      },
+      "sw": {
+        "bg": "rgb(255, 255, 255)",
+        "sample": "background-image: none; background-position: 0% 0%; background-size: auto; backg"
+      }
+    }
+  ]
+}
