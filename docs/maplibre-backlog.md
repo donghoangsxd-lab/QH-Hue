@@ -22,13 +22,13 @@ Các mục dưới **không** sửa trong vòng STEP 5 (owner: ưu tiên khung t
 | B9 | Opacity nền / hoa văn lệch nhẹ vs Leaflet ở cùng slider 50% (composite GL vs canvas) | Ưu tiên cùng công thức `LOT_FILL_FULL × slider`; tinh chỉnh sau |
 | B10 | Viền lô + anti-alias khi zoom lẻ (z15.3) hơi dày hơn canvas | Giữ interpolate hiện tại |
 | B11 | Hướng / mật độ hatch một số khóa (tiếp B1) trên preview full-city khi có tile gộp | Retake sau GATE dữ liệu |
-| B12 | `planMap` lệch tâm (offset) chưa port — chỉ đồng tâm + `remove()` khi đóng | STEP 5 acceptance: sync + remove; offset → backlog |
-| B13 | Địa hình MapLibre dùng raster Terrarium AWS (saturation/contrast), chưa port LUT FABDEM canvas Leaflet | Đủ bật/tắt `#chk_terrain`; parity màu nhiệt sau |
 | B14 | Nền đường phố Liberty: một số lớp nhãn/POI OpenFreeMap có thể lệch thứ tự so plugin Leaflet | Fallback Esri Light Gray khi Liberty lỗi |
 | B15 | **Tippecanoe — load màu z14 còn nặng nếu bật cả QHC+QHPK+QHCT** | STEP 5 đã: (1) mặc định một cấp QHPK, (2) `fill-color` theo `loai_dat` expr (không chờ `setFeatureState`). Nếu cold vẫn >1s: rebuild `qhpk_2000` với `--drop-densest-as-needed --extend-zooms-to=14` (hoặc `--maximum-tile-bytes=200000` ở z≤14), tách `qhct_500` `minzoom=15`, QHC `maxzoom=14`; giữ `promoteId=id`, `ma_do_an`, `loai_dat`, `bi_thay_the`, `thu_tu_uu_tien`. Đo Range count + tile size z14 trước/sau trong `docs/screenshots/maplibre-step5/paint-report.json`. |
 
 ## Đã xử lý (không đưa backlog)
 
+- **B12 planMap lệch tâm:** `planMapGl.js` — `splitKind` same/offset, `body.split-offset`, sync pan/zoom hai chiều, gỡ listener + `remove()` khi đóng; menu Đồng tâm/Lệch tâm. Ảnh: `docs/screenshots/maplibre-b12-b13/`.
+- **B13 địa hình LUT FABDEM:** `terrainGl.js` — `raster-dem` Terrarium AWS + `color-relief` theo STOPS Leaflet (`terrainLayer.js`); không proxy/GCS/trả phí. Soak: `docs/screenshots/maplibre-b12-b13/soak.json`.
 - **Cắt mép tile / lô thiếu (GeoJSON `sk`)** → lớp vector + `fill-pattern` hằng + `feature-state`.
 - **Hatch đường GT** → `isTransportLand` ⇒ `hasPattern=false`.
 - **Opacity nền** → `LOT_FILL_FULL × LOT_SLIDER_DEFAULT`.

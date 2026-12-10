@@ -2262,7 +2262,7 @@ assert.match(printDock, /data-paper="2a0"/);
 assert.match(printDock, /data-paper="4a0"/);
 assert.doesNotMatch(printDock, /data-paper="a4"/);
 assert.doesNotMatch(printDock, /Ghi chú dưới/);
-assert.match(css, /\.print-dock\s*\{[^}]*right:\s*calc\(var\(--tb-btn\) \+ 8px\)/);
+assert.match(css, /\.print-dock\s*\{[^}]*right:\s*calc\(12px \+ var\(--tb-btn\) \+ 10px\)/);
 assert.match(css, /body\.print-preview-on[\s\S]*?\.axis-dock/);
 assert.match(css, /\.print-max-guide/);
 assert.match(html, /id="printMaxGuide"/);

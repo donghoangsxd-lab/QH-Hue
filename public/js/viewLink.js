@@ -180,13 +180,32 @@ export function applyViewLink() {
   showToast(name ? `Đã mở khung nhìn và đồ án «${name}»` : 'Đã mở khung nhìn được chia sẻ', 'info');
 }
 
+/** Leaflet `map` hoặc facade MapLibre (`__qhParityMap`) — cùng getCenter/getZoom. */
+function cameraSource() {
+  if (map && typeof map.getCenter === 'function' && typeof map.getZoom === 'function') return map;
+  const parity = typeof window !== 'undefined' ? window.__qhParityMap : null;
+  if (parity && typeof parity.getCenter === 'function' && typeof parity.getZoom === 'function') return parity;
+  const ml = typeof window !== 'undefined' ? window.__maplibreProto?.map : null;
+  if (ml && typeof ml.getCenter === 'function' && typeof ml.getZoom === 'function') {
+    return {
+      getCenter: () => {
+        const c = ml.getCenter();
+        return { lat: c.lat, lng: c.lng };
+      },
+      getZoom: () => ml.getZoom()
+    };
+  }
+  return null;
+}
+
 function buildUrl() {
   const url = new URL(location.href);
   url.hash = '';
   const q = new URLSearchParams();
-  if (map) {
-    const c = map.getCenter();
-    const z = map.getZoom();
+  const cam = cameraSource();
+  if (cam) {
+    const c = cam.getCenter();
+    const z = cam.getZoom();
     const zStr = Number.isInteger(z) ? String(z) : z.toFixed(2);
     q.set('ll', `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${zStr}`);
   }

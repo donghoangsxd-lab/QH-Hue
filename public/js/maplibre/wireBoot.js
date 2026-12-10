@@ -110,17 +110,6 @@ async function hydrateMaplibreManifest() {
   }
 }
 
-function setPrintPreview(open) {
-  const root = document.getElementById('printPreview');
-  if (!root) return false;
-  root.hidden = !open;
-  if (open) root.style.display = '';
-  const btn = document.getElementById('btnPrintA3');
-  btn?.classList.toggle('active', open);
-  btn?.setAttribute('aria-pressed', open ? 'true' : 'false');
-  return true;
-}
-
 function setSketchPalette(open) {
   const pal = document.getElementById('sketchPalette');
   if (!pal) return false;
@@ -190,35 +179,30 @@ export async function wireMapLibreModules(ctx) {
   window.__maplibrePrintPipeline = printApi;
   wired.print = true;
 
-  const onPrintClick = (e) => {
-    e?.preventDefault?.();
-    e?.stopPropagation?.();
-    const root = document.getElementById('printPreview');
-    const willOpen = !root || root.hidden || getComputedStyle(root).display === 'none';
-    setPrintPreview(willOpen);
-  };
-  document.getElementById('btnPrintA3')?.addEventListener('click', onPrintClick);
-  document.getElementById('btnPrintClose')?.addEventListener('click', () => setPrintPreview(false));
-
   const { initTools } = await import('./tools/index.js');
   const toolsApi = initTools(map, {});
   window.__maplibreTools = toolsApi;
   wired.tools = true;
 
-  const activateTool = (name) => toolsApi.activate(name);
-  document.getElementById('btnMeasureDist')?.addEventListener('click', () => activateTool('measure-distance'));
-  document.getElementById('btnMeasureArea')?.addEventListener('click', () => activateTool('measure-area'));
-  document.getElementById('btnSketch')?.addEventListener('click', () => {
-    const pal = document.getElementById('sketchPalette');
-    const open = !pal || pal.hidden || getComputedStyle(pal).display === 'none';
-    setSketchPalette(open);
-    if (open) activateTool('sketch-polygon');
-    else toolsApi.deactivate?.();
-  });
-  document.getElementById('btnSketchClose')?.addEventListener('click', () => {
-    setSketchPalette(false);
-    toolsApi.deactivate?.();
-  });
+  // Thanh công cụ phải + palette phác thảo (màu/nét/đo/in/chia sẻ…) — app.js không chạy trên MapLibre.
+  try {
+    const { wireMapLibreToolbar } = await import('./toolbarWire.js');
+    await wireMapLibreToolbar({ map, toolsApi });
+    wired.toolbar = true;
+  } catch (err) {
+    console.warn('[maplibre-wire] toolbar', err);
+    // Fallback tối thiểu nếu toolbarWire lỗi.
+    const activateTool = (name) => toolsApi.activate(name);
+    document.getElementById('btnMeasureDist')?.addEventListener('click', () => activateTool('measure-distance'));
+    document.getElementById('btnMeasureArea')?.addEventListener('click', () => activateTool('measure-area'));
+    document.getElementById('btnSketch')?.addEventListener('click', () => {
+      const pal = document.getElementById('sketchPalette');
+      const open = !pal || pal.hidden || getComputedStyle(pal).display === 'none';
+      setSketchPalette(open);
+      if (open) activateTool('sketch-polygon');
+      else toolsApi.deactivate?.();
+    });
+  }
 
   const { initLotInteraction } = await import('./lots/index.js');
   try { ctx.clickApi?.clear?.(); } catch { /* */ }
