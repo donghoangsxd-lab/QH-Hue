@@ -13,8 +13,13 @@ import {
   loaiDatColorExpr,
   hasPatternLandExpr,
   transportLandExpr,
-  clearSymbologyCache
+  clearSymbologyCache,
+  resolveLotPaint
 } from './symbology.js';
+import {
+  EMPTY_OUTLINE_FC,
+  outlineFeaturesFromPolygon
+} from './tileEdgeLine.js';
 
 /** Layer IDs của map chính (click/parity). Clone planMap không ghi đè. */
 export const PLANNING_LAYER_IDS = [];
@@ -37,6 +42,11 @@ function sourceId(slug) {
   return `plan-${slug}`;
 }
 
+/** GeoJSON viền đã lọc mép tile — không line trực tiếp trên source-layer polygon PMTiles. */
+function outlineSourceId(slug) {
+  return `plan-${slug}-outline`;
+}
+
 function layerIds(slug) {
   return {
     solid: `plan-${slug}-solid`,
@@ -45,6 +55,20 @@ function layerIds(slug) {
     highlight: `plan-${slug}-highlight`,
     ranh: `plan-${slug}-ranh`
   };
+}
+
+function ensureOutlineSource(map, slug) {
+  const oid = outlineSourceId(slug);
+  if (!map.getSource(oid)) {
+    map.addSource(oid, { type: 'geojson', data: EMPTY_OUTLINE_FC });
+  }
+  return oid;
+}
+
+function clipZoomForPlan(map, plan) {
+  const maxz = plan.maxzoom ?? 16;
+  const z = Math.floor(Number(map.getZoom()) || 0);
+  return Math.min(Math.max(0, z), maxz);
 }
 
 function patternLayerId(slug, key) {
@@ -149,8 +173,6 @@ function pmtilesUrl(plan) {
 const FS_FILL = loaiDatColorExpr();
 const FS_HAS_PATTERN = ['==', ['feature-state', 'hp'], 1];
 const LOAI_HAS_PATTERN = hasPatternLandExpr();
-const FS_INK = ['coalesce', ['feature-state', 'ink'], '#0f172a'];
-const FS_STROKE_ON = ['==', ['feature-state', 'st'], 1];
 const FS_TRANSPORT = ['==', ['feature-state', 'tr'], 1];
 const LOAI_TRANSPORT = transportLandExpr();
 /**
@@ -336,49 +358,173 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
   let destroyed = false;
   let syncEnabled = !opts.deferSync;
+  const OUTLINE_FEAT_CAP = 8000;
+
+  function setOutlineData(slug, fc) {
+    const src = map.getSource(outlineSourceId(slug));
+    if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_OUTLINE_FC);
+  }
+
+  function queryPlanFillLayers(plan) {
+    const ids = layerIds(plan.slug);
+    const layers = [];
+    if (plan.kind === 'boundary' || plan.level === 'ranh') {
+      const fillId = `${ids.ranh}-fill`;
+      if (map.getLayer(fillId)) layers.push(fillId);
+      return layers;
+    }
+    for (const id of [ids.solid, ids.white]) {
+      if (map.getLayer(id)) layers.push(id);
+    }
+    const style = map.getStyle();
+    const prefix = `plan-${plan.slug}-pat-`;
+    for (const layer of style?.layers || []) {
+      if (String(layer.id).startsWith(prefix) && map.getLayer(layer.id)) layers.push(layer.id);
+    }
+    return layers;
+  }
+
+  /** Dựng GeoJSON viền từ polygon đã render — bỏ cạnh clip tile (parity Leaflet realRuns). */
+  function syncPlanOutlines(plan) {
+    const ids = layerIds(plan.slug);
+    const lineId = (plan.kind === 'boundary' || plan.level === 'ranh') ? ids.ranh : ids.line;
+    if (!map.getSource(outlineSourceId(plan.slug)) || !map.getLayer(lineId)) return;
+    if (!isPlanOn(plan.slug)) {
+      setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
+      return;
+    }
+    const minLineZ = (plan.kind === 'boundary' || plan.level === 'ranh')
+      ? (plan.minzoom ?? 0)
+      : Math.max(13, plan.minzoom ?? 0);
+    if ((map.getZoom() || 0) < minLineZ - 0.05) {
+      setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
+      return;
+    }
+    const fillLayers = queryPlanFillLayers(plan);
+    if (!fillLayers.length) {
+      setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
+      return;
+    }
+    let feats = [];
+    try {
+      feats = map.queryRenderedFeatures({ layers: fillLayers }) || [];
+    } catch {
+      setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
+      return;
+    }
+    const clipZ = clipZoomForPlan(map, plan);
+    const out = [];
+    const seen = new Set();
+    const isRanh = plan.kind === 'boundary' || plan.level === 'ranh';
+    for (const f of feats) {
+      if (!f?.geometry) continue;
+      const props = f.properties || {};
+      if (isRanh) {
+        if (String(props.loai_dat || '') === 'RANH_BBOX') continue;
+        if (props.approximate === true || props.approximate === 'true') continue;
+      } else {
+        const paint = resolveLotPaint(props, { images: imageSet });
+        if (!paint.strokeOn) continue;
+        const fid = f.id ?? props.id ?? props.i;
+        const c0 = f.geometry.type === 'Polygon'
+          ? f.geometry.coordinates?.[0]?.[0]
+          : f.geometry.coordinates?.[0]?.[0]?.[0];
+        const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
+        if (seen.has(sig)) continue;
+        seen.add(sig);
+        out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: paint.ink }));
+        if (out.length >= OUTLINE_FEAT_CAP) break;
+        continue;
+      }
+      const fid = f.id ?? props.id ?? props.i;
+      const c0 = f.geometry.type === 'Polygon'
+        ? f.geometry.coordinates?.[0]?.[0]
+        : f.geometry.coordinates?.[0]?.[0]?.[0];
+      const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      out.push(...outlineFeaturesFromPolygon(f, clipZ, {
+        loai_dat: props.loai_dat,
+        approximate: props.approximate,
+        cap: props.cap
+      }));
+      if (out.length >= OUTLINE_FEAT_CAP) break;
+    }
+    setOutlineData(plan.slug, {
+      type: 'FeatureCollection',
+      features: out.length > OUTLINE_FEAT_CAP ? out.slice(0, OUTLINE_FEAT_CAP) : out
+    });
+  }
+
+  /** Mẫu thời gian runSync (idle) — soak / __maplibrePlanSync. */
+  const syncMsLog = [];
+
   const runSync = () => {
     if (destroyed || !syncEnabled) return;
-    // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
-    for (const plan of ordered) {
-      if (plan.kind === 'boundary') continue;
-      setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
-    }
-    const activePlans = ordered.filter((p) => isPlanOn(p.slug));
-    const { stats, patternKeys } = syncFeatureSymbology(map, {
-      plans: activePlans,
-      images: imageSet,
-      counted
-    });
-    if (stats.total > 0) {
-      lastReport = symbologyStatsReport(stats);
-      if (!isClone) window.__maplibreSymbology = lastReport;
-    }
-    // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
-    // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
-    if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    try {
+      // Đồng bộ visibility theo planVisibility chung (map chính + planMap)
       for (const plan of ordered) {
         if (plan.kind === 'boundary') continue;
-        if (!isPlanOn(plan.slug)) continue;
-        const sid = sourceId(plan.slug);
-        if (!map.getSource(sid)) continue;
-        ensurePatternLayers(
-          plan.slug,
-          sid,
-          patternKeys,
-          sortKeyExpr(plan.scaleBase || 0),
-          layerIds(plan.slug).line,
-          plan.sourceLayer || QHPK_TILE_LAYER,
-          plan.minzoom,
-          plan.maxzoom
-        );
+        setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
       }
-    }
-    // Viewport stats chỉ khi parity/probe yêu cầu — tránh queryRenderedFeatures mỗi idle
-    if (!isClone && window.__maplibreNeedViewportStats) {
-      try {
-        const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
-        window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
-      } catch { /* */ }
+      const activePlans = ordered.filter((p) => isPlanOn(p.slug));
+      const { stats, patternKeys } = syncFeatureSymbology(map, {
+        plans: activePlans,
+        images: imageSet,
+        counted
+      });
+      if (stats.total > 0) {
+        lastReport = symbologyStatsReport(stats);
+        if (!isClone) window.__maplibreSymbology = lastReport;
+      }
+      // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
+      // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
+      if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
+        for (const plan of ordered) {
+          if (plan.kind === 'boundary') continue;
+          if (!isPlanOn(plan.slug)) continue;
+          const sid = sourceId(plan.slug);
+          if (!map.getSource(sid)) continue;
+          ensurePatternLayers(
+            plan.slug,
+            sid,
+            patternKeys,
+            sortKeyExpr(plan.scaleBase || 0),
+            layerIds(plan.slug).line,
+            plan.sourceLayer || QHPK_TILE_LAYER,
+            plan.minzoom,
+            plan.maxzoom
+          );
+        }
+      }
+      for (const plan of ordered) {
+        if (!isPlanOn(plan.slug)) continue;
+        if (!map.getSource(sourceId(plan.slug))) continue;
+        try { syncPlanOutlines(plan); } catch { /* */ }
+      }
+      // Viewport stats chỉ khi parity/probe yêu cầu — tránh queryRenderedFeatures mỗi idle
+      if (!isClone && window.__maplibreNeedViewportStats) {
+        try {
+          const layers = PLANNING_LAYER_IDS.filter((id) => /-(solid|white)$/.test(id));
+          window.__maplibreViewportSymbology = viewportSymbologyStats(map, layers, imageSet);
+        } catch { /* */ }
+      }
+    } finally {
+      const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const ms = Math.round((t1 - t0) * 100) / 100;
+      syncMsLog.push(ms);
+      if (syncMsLog.length > 180) syncMsLog.shift();
+      if (!isClone) {
+        const sum = syncMsLog.reduce((a, b) => a + b, 0);
+        window.__maplibrePlanSync = {
+          lastMs: ms,
+          n: syncMsLog.length,
+          maxMs: Math.max(...syncMsLog),
+          avgMs: Math.round((sum / syncMsLog.length) * 100) / 100,
+          samples: syncMsLog.slice()
+        };
+      }
     }
   };
 
@@ -411,8 +557,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const filter = baseFilter();
 
     if (plan.kind === 'boundary' || plan.level === 'ranh') {
-      // Nền mờ + viền — mặc định cam (QHPK); QHCT đổi magenta qua styleRanhForCap.
+      // Nền mờ từ PMTiles; viền từ GeoJSON đã lọc mép tile (tránh khung vuông).
       const fillId = `${ids.ranh}-fill`;
+      const oid = ensureOutlineSource(map, plan.slug);
       map.addLayer({
         id: fillId,
         type: 'fill',
@@ -428,8 +575,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       map.addLayer({
         id: ids.ranh,
         type: 'line',
-        source: sid,
-        'source-layer': sourceLayer,
+        source: oid,
         minzoom: minz,
         maxzoom: maxz,
         paint: {
@@ -488,21 +634,18 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (filter) white.filter = filter;
     map.addLayer(white, before);
 
-    const line = {
+    // Viền hiển thị: GeoJSON đã bỏ cạnh clip (Leaflet realRuns). Không line trên polygon PMTiles.
+    // Viền chọn/hover: maplibre-lots-outline (PR #325 ghép mảnh) — không đụng ở đây.
+    const oid = ensureOutlineSource(map, plan.slug);
+    map.addLayer({
       id: ids.line,
       type: 'line',
-      source: sid,
-      'source-layer': sourceLayer,
+      source: oid,
       minzoom: Math.max(13, minz),
-      layout: { 'line-sort-key': sortKey },
+      layout: { 'line-sort-key': sortKey, 'line-cap': 'butt', 'line-join': 'round' },
       paint: {
-        'line-color': FS_INK,
-        'line-opacity': [
-          'case',
-          FS_STROKE_ON,
-          0.95,
-          0
-        ],
+        'line-color': ['coalesce', ['get', 'ink'], '#0f172a'],
+        'line-opacity': 0.95,
         // Mảnh hơn GL anti-alias: dưới z16 ≈ LOT_STROKE_THIN; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
         'line-width': [
           'interpolate', ['linear'], ['zoom'],
@@ -514,11 +657,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           18, 2
         ]
       }
-    };
-    if (filter) line.filter = filter;
-    map.addLayer(line, before);
+    }, before);
 
-    // Viền chọn thật ở maplibre-lots-outline. Ẩn hẳn (visibility) — opacity 0 vẫn che OUTER trên WebGL.
+    // Neo z-order / tương thích cũ — ẩn hẳn; viền chọn ở maplibre-lots-outline.
     map.addLayer({
       id: ids.highlight,
       type: 'line',

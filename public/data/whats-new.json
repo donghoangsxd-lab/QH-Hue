@@ -52,8 +52,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "Lô QHC / QHCT bằng PMTiles",
-      "text": "MapLibre: bảng thông tin đồ án (#planBriefSlot) và thẻ lô QHPK đủ chỉ tiêu (mật độ/tầng/hệ số) như Leaflet; ô mẫu Chú giải nền trắng TT16; thẻ lô trong panel trái; Leaflet ?engine=leaflet.",
-      "updated": "2026-12-10T19:30:00+07:00",
+      "text": "MapLibre: bảng thông tin đồ án (#planBriefSlot) và thẻ lô QHPK đủ chỉ tiêu (mật độ/tầng/hệ số) như Leaflet; ô mẫu Chú giải nền trắng TT16; viền lô/ranh không còn khung mép tile; QH756 tô đủ SDD; thẻ lô trong panel trái; Leaflet ?engine=leaflet.",
+      "updated": "2026-12-10T20:05:00+07:00",
       "priority": 8
     },
     {
