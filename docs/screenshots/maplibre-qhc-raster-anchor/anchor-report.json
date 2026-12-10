@@ -1,35 +1,32 @@
 {
-  "at": "2026-12-10T09:45:00.000Z",
-  "base": "http://127.0.0.1:8790",
-  "fixCause": "DomTileGrid scheduleUpdate dùng requestAnimationFrame → sơn lệch 1 frame so với camera MapLibre khi kéo/zoom; vị trí ô tính world-pixel từ center thay vì map.project.",
-  "fix": "Sơn sync trên move/render; neo góc NW bằng map.project (pitch/bearing → matrix3d).",
+  "at": "2026-12-10T10:05:00.000Z",
+  "base": "http://127.0.0.1:8791",
+  "shellV": "20261210am",
+  "mergedMain": "ba14445d",
+  "part2RootCause": "Hai yếu tố: (1) có sẵn trên main — scale CSS dùng 2^(zoom−z) và trần MAX_TILES_RASTER=48 + waitTiles chỉ cần ready>0 nên ảnh dễ chụp lúc mới vài ô; ảnh maplibre-06-qhc25-close.png trên main cũng đã lủng/mảnh. (2) PR đầu gắn paint trên mọi 'render' → thrashing huỷ <img> đang tải. Sửa: scale từ cạnh map.project, trần động ≥160, bỏ listener render, waitTiles yêu cầu ≥70% ô ready.",
+  "abCoverage": {
+    "main": { "ready": 48, "live": 48, "maxGapPx": 0.003, "note": "trần 48; world-pixel lệch map.project ~711px theo probe" },
+    "pr": { "ready": 64, "live": 64, "maxGapPx": 0.01, "maxAbsPx": 0.005 }
+  },
   "probe": {
-    "file": "probe-anchor.json",
     "maxAbsPxAtRest": 0.0045,
     "maxAbsPxDuringDrag": 0.0045,
     "okThresholdPx": 1.5
   },
-  "shots": [
+  "reshoot": [
     "maplibre-wide-rest.png",
     "maplibre-wide-rest-crop.png",
-    "maplibre-wide-drag-1.png",
     "maplibre-wide-drag-2.png",
-    "maplibre-wide-drag-3.png",
-    "maplibre-wide-drag-end.png",
     "maplibre-wide-drag-2-crop.png",
     "maplibre-close-rest.png",
     "maplibre-close-rest-crop.png",
-    "maplibre-probe-mid-drag.png",
-    "maplibre-probe-rest.png",
     "leaflet-wide-rest.png",
     "leaflet-wide-rest-crop.png",
     "leaflet-close-rest.png",
     "leaflet-close-rest-crop.png",
-    "leaflet-wide-drag-1.png",
-    "leaflet-wide-drag-2.png",
-    "leaflet-wide-drag-3.png",
-    "leaflet-wide-drag-end.png",
-    "leaflet-wide-drag-2-crop.png"
-  ],
-  "shellV": "20261210am"
+    "coverage-pr-close.png",
+    "coverage-pr-close-crop.png",
+    "coverage-main-close.png",
+    "coverage-main-close-crop.png"
+  ]
 }

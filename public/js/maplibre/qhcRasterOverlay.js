@@ -19,8 +19,9 @@ import { GOOGLE_SAT_TILES, currentBasemapGl } from './basemapGl.js';
 
 const MAX_NATIVE_Z = 18;
 /** Trần ô DOM sống mỗi lưới — tránh nặng khi zoom xa. */
-const MAX_TILES_SAT = 64;
-const MAX_TILES_RASTER = 48;
+/** Trần ô DOM — đủ phủ viewport 1280×800 + pad; tránh cắt góc → vài ô rời. */
+const MAX_TILES_SAT = 160;
+const MAX_TILES_RASTER = 160;
 const POOL_CAP = 120;
 const PANE_SAT = 'qhcDomSat';
 const PANE_RASTER = 'qhcDomRaster';
@@ -288,7 +289,8 @@ class DomTileGrid {
 
   /**
    * Neo ô theo camera MapLibre: map.project từng khung hình (kể cả lúc kéo/zoom).
-   * Pitch/bearing ≠ 0 → matrix3d 4 góc; còn lại translate+scale từ góc NW.
+   * Scale luôn lấy từ cạnh ô đã project (không dùng 2^(zoom−z) — dễ tạo khe/ô rời).
+   * Pitch/bearing ≠ 0 → matrix3d 4 góc.
    * @param {import('maplibre-gl').Map} map
    */
   update(map) {
@@ -296,15 +298,15 @@ class DomTileGrid {
     const zoom = map.getZoom();
     const w = map.getContainer().clientWidth || 1;
     const h = map.getContainer().clientHeight || 1;
+    if (w < 8 || h < 8) return;
     const tileZ = clampTileZ(zoom, this.zMin, this.zMax);
-    const scaleFlat = 2 ** (zoom - tileZ);
     const bearing = Number(map.getBearing?.() || 0);
     const pitch = Number(map.getPitch?.() || 0);
     const needQuad = Math.abs(bearing) > 0.05 || Math.abs(pitch) > 0.05;
     const n = 2 ** tileZ;
 
-    // Phạm vi ô theo 4 góc viewport (unproject) — khớp camera, kể cả khi animate.
-    const pad = 1;
+    // Phạm vi ô theo 4 góc viewport (unproject) — khớp camera khi animate.
+    const pad = 2;
     const corners = [
       map.unproject([0, 0]),
       map.unproject([w, 0]),
@@ -327,6 +329,10 @@ class DomTileGrid {
     const tx1 = Math.ceil(maxX) + pad;
     const ty1 = Math.ceil(maxY) + pad;
 
+    // Trần động theo viewport — đủ phủ kín, không cắt còn vài ô giữa khung.
+    const needApprox = (tx1 - tx0 + 1) * (ty1 - ty0 + 1);
+    const cap = Math.max(this.maxTiles, Math.min(220, needApprox + 8));
+
     const want = new Set();
     const ordered = [];
     for (let ty = ty0; ty <= ty1; ty += 1) {
@@ -347,7 +353,7 @@ class DomTileGrid {
       const db = (b.tx - cx) ** 2 + (b.ty - cy) ** 2;
       return da - db;
     });
-    const keep = ordered.slice(0, this.maxTiles);
+    const keep = ordered.slice(0, cap);
     const keepKeys = new Set(keep.map((t) => t.key));
 
     for (const key of [...this.live.keys()]) {
@@ -358,22 +364,22 @@ class DomTileGrid {
       const url = this.urlAt(tileZ, t.xWrap, t.ty);
       const img = this.acquire(t.key, url);
       const nw = tileNwLngLat(tileZ, t.tx, t.ty);
+      const ne = tileNwLngLat(tileZ, t.tx + 1, t.ty);
+      const se = tileNwLngLat(tileZ, t.tx + 1, t.ty + 1);
+      const sw = tileNwLngLat(tileZ, t.tx, t.ty + 1);
+      const p0 = map.project([nw.lng, nw.lat]);
+      const p1 = map.project([ne.lng, ne.lat]);
+      const p2 = map.project([se.lng, se.lat]);
+      const p3 = map.project([sw.lng, sw.lat]);
       if (needQuad) {
-        const ne = tileNwLngLat(tileZ, t.tx + 1, t.ty);
-        const se = tileNwLngLat(tileZ, t.tx + 1, t.ty + 1);
-        const sw = tileNwLngLat(tileZ, t.tx, t.ty + 1);
-        const p0 = map.project([nw.lng, nw.lat]);
-        const p1 = map.project([ne.lng, ne.lat]);
-        const p2 = map.project([se.lng, se.lat]);
-        const p3 = map.project([sw.lng, sw.lat]);
         img.style.transform = quadMatrix3d(256, 256, p0, p1, p2, p3);
-        img.style.transformOrigin = '0 0';
       } else {
-        // Góc NW qua camera MapLibre — neo đúng khi kéo/zoom (không tự tính world-pixel).
-        const p0 = map.project([nw.lng, nw.lat]);
-        img.style.transform = `translate(${p0.x}px, ${p0.y}px) scale(${scaleFlat})`;
-        img.style.transformOrigin = '0 0';
+        // Scale từ cạnh đã project — khớp camera, không khe giữa ô.
+        const sx = (p1.x - p0.x) / 256;
+        const sy = (p3.y - p0.y) / 256;
+        img.style.transform = `translate(${p0.x}px, ${p0.y}px) scale(${sx}, ${sy})`;
       }
+      img.style.transformOrigin = '0 0';
       if (img.dataset.ready === '1') this.showTile(img);
       else this.hideTile(img);
     }
@@ -492,10 +498,9 @@ function scheduleUpdate() {
 function bindMove(map) {
   if (moveBound || !map) return;
   moveBound = true;
-  // 'move' mỗi khung kéo/zoom; 'render' cùng animation frame sau khi MapLibre cập nhật camera.
+  // Sơn sync trên 'move' (cùng lượt camera) — không gắn 'render' (tránh thrashing huỷ <img> đang tải).
   const bump = () => paint();
   map.on('move', bump);
-  map.on('render', bump);
   map.on('zoom', bump);
   map.on('resize', bump);
   map._qhcRasterBump = bump;
@@ -507,7 +512,6 @@ function unbindMove(map) {
   const bump = map._qhcRasterBump;
   if (bump) {
     map.off('move', bump);
-    map.off('render', bump);
     map.off('zoom', bump);
     map.off('resize', bump);
     delete map._qhcRasterBump;
@@ -609,20 +613,31 @@ function rasterReadyCount() {
   return n;
 }
 
-/** Đợi ô raster settle (pending = 0 hoặc timeout). */
-export function waitRasterTiles(timeoutMs = 12000) {
+/** Đợi ô raster settle: pending = 0 và hầu hết ô live đã ready (phủ khung). */
+export function waitRasterTiles(timeoutMs = 18000) {
   return new Promise((resolve) => {
     const t0 = performance.now();
     const tick = () => {
       scheduleUpdate();
       const pending = rasterPendingCount();
       const ready = rasterReadyCount();
-      if (pending === 0 && ready > 0) {
-        resolve({ ok: true, pending, ready, ms: performance.now() - t0 });
+      let live = 0;
+      rasterGrids.forEach((g) => { live += g.live?.size || 0; });
+      // Ít nhất 70% ô trong lưới đã hiện — tránh chụp khi mới 1–2 ô.
+      const covered = live > 0 && ready >= Math.max(4, Math.ceil(live * 0.7));
+      if (pending === 0 && covered) {
+        resolve({ ok: true, pending, ready, live, ms: performance.now() - t0 });
         return;
       }
       if (performance.now() - t0 >= timeoutMs) {
-        resolve({ ok: pending === 0, pending, ready, ms: performance.now() - t0, timeout: true });
+        resolve({
+          ok: pending === 0 && ready > 0,
+          pending,
+          ready,
+          live,
+          ms: performance.now() - t0,
+          timeout: true
+        });
         return;
       }
       setTimeout(tick, 200);

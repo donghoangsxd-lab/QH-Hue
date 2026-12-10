@@ -1,0 +1,45 @@
+{
+  "base": "http://127.0.0.1:8791",
+  "at": "2026-12-10T10:01:35.555Z",
+  "files": [
+    "maplibre-wide-rest.png",
+    "maplibre-wide-rest-crop.png",
+    "maplibre-wide-drag-2.png",
+    "maplibre-wide-drag-2-crop.png",
+    "maplibre-close-rest.png",
+    "maplibre-close-rest-crop.png",
+    "leaflet-wide-rest.png",
+    "leaflet-wide-rest-crop.png",
+    "leaflet-close-rest.png",
+    "leaflet-close-rest-crop.png"
+  ],
+  "maplibreWait": {
+    "wide": {
+      "ok": true,
+      "pending": 0,
+      "ready": 49,
+      "live": 49,
+      "ms": 3151.89999999851
+    },
+    "close": {
+      "ok": true,
+      "pending": 0,
+      "ready": 64,
+      "live": 64,
+      "ms": 5175.70000000298
+    }
+  },
+  "coverage": {
+    "ready": 64,
+    "pending": 0,
+    "live": 64
+  },
+  "leafletWait": {
+    "wide": {
+      "engine": "leaflet"
+    },
+    "close": {
+      "engine": "leaflet"
+    }
+  }
+}

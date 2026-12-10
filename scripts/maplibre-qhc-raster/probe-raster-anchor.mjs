@@ -102,6 +102,7 @@ async function main() {
           px = a[12]; py = a[13];
         }
       }
+      // Scale lấy từ project — chỉ so lệch góc NW (translate).
       rows.push({
         key, dx: px - p.x, dy: py - p.y,
         abs: Math.hypot(px - p.x, py - p.y)
