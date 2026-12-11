@@ -1,0 +1,574 @@
+{
+  "phase": "after",
+  "base": "http://127.0.0.1:8793",
+  "at": "2026-12-11T05:23:52.301Z",
+  "center": {
+    "lat": 16.4675,
+    "lng": 107.585
+  },
+  "shots": [
+    {
+      "stem": "after-maplibre-06-z13",
+      "full": "after-maplibre-06-z13.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 13,
+      "meta": {
+        "zoom": 13,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "tileZs": [
+          14
+        ],
+        "sampleKeys": [
+          "14/13088/7432",
+          "14/13088/7431",
+          "14/13087/7432",
+          "14/13089/7432"
+        ],
+        "imgs": 198,
+        "ready": 99,
+        "pending": 0,
+        "dpr": 1,
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 72,
+          "live": 72,
+          "ms": 3.199999988079071
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 13,
+        "maplibreZoomLabel": 13,
+        "leafletZoomEquivalent": 14
+      },
+      "md5Full": "0b9e9f293d0b2bc1a904d5a1867a7fa0",
+      "md5Crop": "7a03062297e4eed16c4d363bd4dc234f"
+    },
+    {
+      "stem": "after-leaflet-06-z13",
+      "full": "after-leaflet-06-z13.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 13,
+      "meta": {
+        "center": null,
+        "tileZs": [
+          14
+        ],
+        "sampleTiles": [
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/14/13087/7431.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/14/13088/7431.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/14/13087/7432.png"
+        ],
+        "dpr": 1,
+        "tileWait": {
+          "engine": "leaflet"
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 14,
+        "maplibreZoomLabel": 13,
+        "leafletZoomEquivalent": 14
+      },
+      "md5Full": "1071ca80848364c71236dba41a25b37a",
+      "md5Crop": "183c4e9f55186531ea1b40f40fb08740"
+    },
+    {
+      "stem": "after-maplibre-06-z15",
+      "full": "after-maplibre-06-z15.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 15,
+      "meta": {
+        "zoom": 15,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "tileZs": [
+          16
+        ],
+        "sampleKeys": [
+          "16/52353/29728",
+          "16/52353/29727",
+          "16/52352/29728",
+          "16/52354/29728"
+        ],
+        "imgs": 198,
+        "ready": 99,
+        "pending": 0,
+        "dpr": 1,
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 72,
+          "live": 72,
+          "ms": 4.799999997019768
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 15,
+        "maplibreZoomLabel": 15,
+        "leafletZoomEquivalent": 16
+      },
+      "md5Full": "ae9d78d2fd8c0d4089852c9fd017dc28",
+      "md5Crop": "6521ca60831661a47cce2120845a1d29"
+    },
+    {
+      "stem": "after-leaflet-06-z15",
+      "full": "after-leaflet-06-z15.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 15,
+      "meta": {
+        "center": null,
+        "tileZs": [
+          16
+        ],
+        "sampleTiles": [
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/16/52352/29727.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/16/52353/29727.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/16/52352/29728.png"
+        ],
+        "dpr": 1,
+        "tileWait": {
+          "engine": "leaflet"
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 16,
+        "maplibreZoomLabel": 15,
+        "leafletZoomEquivalent": 16
+      },
+      "md5Full": "a054cefd00718f3427d43f722bb99732",
+      "md5Crop": "db10389bc9b6308a3cdccdd689895ef4"
+    },
+    {
+      "stem": "after-maplibre-06-z16",
+      "full": "after-maplibre-06-z16.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 16,
+      "meta": {
+        "zoom": 16,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "tileZs": [
+          17
+        ],
+        "sampleKeys": [
+          "17/104707/59456",
+          "17/104707/59455",
+          "17/104706/59456",
+          "17/104708/59456"
+        ],
+        "imgs": 198,
+        "ready": 99,
+        "pending": 0,
+        "dpr": 1,
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 72,
+          "live": 72,
+          "ms": 5.200000002980232
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 16,
+        "maplibreZoomLabel": 16,
+        "leafletZoomEquivalent": 17
+      },
+      "md5Full": "b42038dd0ca787afd613d82b8e116c79",
+      "md5Crop": "ffcc3382513426acbd7d70c5af038691"
+    },
+    {
+      "stem": "after-leaflet-06-z16",
+      "full": "after-leaflet-06-z16.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 16,
+      "meta": {
+        "center": null,
+        "tileZs": [
+          17
+        ],
+        "sampleTiles": [
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104706/59455.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104707/59455.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104706/59456.png"
+        ],
+        "dpr": 1,
+        "tileWait": {
+          "engine": "leaflet"
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 17,
+        "maplibreZoomLabel": 16,
+        "leafletZoomEquivalent": 17
+      },
+      "md5Full": "6adf114882b1022f6aebbb598516e979",
+      "md5Crop": "3ab15f2beaa7abbf436d722b190a6d86"
+    },
+    {
+      "stem": "after-maplibre-06-z17",
+      "full": "after-maplibre-06-z17.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "maplibre",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 17,
+      "meta": {
+        "zoom": 17,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "tileZs": [
+          17
+        ],
+        "sampleKeys": [
+          "17/104706/59456",
+          "17/104707/59456",
+          "17/104706/59455",
+          "17/104707/59455"
+        ],
+        "imgs": 155,
+        "ready": 56,
+        "pending": 0,
+        "dpr": 1,
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 56,
+          "live": 56,
+          "ms": 20.100000008940697
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 17,
+        "maplibreZoomLabel": 17,
+        "leafletZoomEquivalent": 18
+      },
+      "md5Full": "c9d6381ac75f63d576e01d1aca9fe210",
+      "md5Crop": "17cf0161e08afa958f20bc2f0487a100"
+    },
+    {
+      "stem": "after-leaflet-06-z17",
+      "full": "after-leaflet-06-z17.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "leaflet",
+      "layer": "bando_dh_ptkh_kvtdt_1_25n",
+      "mlZ": 17,
+      "meta": {
+        "center": null,
+        "tileZs": [
+          17
+        ],
+        "sampleTiles": [
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104706/59455.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104706/59456.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_dh_ptkh_kvtdt_1_25n/tile/17/104705/59455.png"
+        ],
+        "dpr": 1,
+        "tileWait": {
+          "engine": "leaflet"
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 18,
+        "maplibreZoomLabel": 17,
+        "leafletZoomEquivalent": 18
+      },
+      "md5Full": "27c98d84fa3944d4adb661be1244e4fa",
+      "md5Crop": "9b2e0632d37e7c6eeb291a2cd1bd9baa"
+    },
+    {
+      "stem": "after-maplibre-09-z15",
+      "full": "after-maplibre-09-z15.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "maplibre",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "mlZ": 15,
+      "meta": {
+        "zoom": 15,
+        "center": {
+          "lat": 16.4675,
+          "lng": 107.585
+        },
+        "tileZs": [
+          16
+        ],
+        "sampleKeys": [
+          "16/52353/29728",
+          "16/52353/29727",
+          "16/52352/29728",
+          "16/52354/29728"
+        ],
+        "imgs": 198,
+        "ready": 99,
+        "pending": 0,
+        "dpr": 1,
+        "tileWait": {
+          "ok": true,
+          "pending": 0,
+          "ready": 72,
+          "live": 72,
+          "ms": 50
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 15,
+        "maplibreZoomLabel": 15,
+        "leafletZoomEquivalent": 16
+      },
+      "md5Full": "696b96467b115880c8d8435657f2fdf6",
+      "md5Crop": "28575019cfbaf52a0fc9c746ee52b58d"
+    },
+    {
+      "stem": "after-leaflet-09-z15",
+      "full": "after-leaflet-09-z15.png",
+      "crop": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "engine": "leaflet",
+      "layer": "bando_qhsdd_kvdttt_1_10n",
+      "mlZ": 15,
+      "meta": {
+        "center": null,
+        "tileZs": [
+          16
+        ],
+        "sampleTiles": [
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_qhsdd_kvdttt_1_10n/tile/16/52352/29727.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_qhsdd_kvdttt_1_10n/tile/16/52353/29727.png",
+          "https://gissonganh.hue.gov.vn/gservices/rest/maps/bando_qhsdd_kvdttt_1_10n/tile/16/52352/29728.png"
+        ],
+        "dpr": 1,
+        "tileWait": {
+          "engine": "leaflet"
+        },
+        "enable": {
+          "ok": true,
+          "checked": true
+        },
+        "requestedZoom": 16,
+        "maplibreZoomLabel": 15,
+        "leafletZoomEquivalent": 16
+      },
+      "md5Full": "25c37acc18f3bbdd68d9b914d1bd9879",
+      "md5Crop": "45bd2a1ca0895e6fdd6b1a12f782b813"
+    }
+  ],
+  "md5": [
+    {
+      "file": "after-maplibre-06-z13.png",
+      "md5": "0b9e9f293d0b2bc1a904d5a1867a7fa0"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "7a03062297e4eed16c4d363bd4dc234f"
+    },
+    {
+      "file": "after-leaflet-06-z13.png",
+      "md5": "1071ca80848364c71236dba41a25b37a"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "183c4e9f55186531ea1b40f40fb08740"
+    },
+    {
+      "file": "after-maplibre-06-z15.png",
+      "md5": "ae9d78d2fd8c0d4089852c9fd017dc28"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "6521ca60831661a47cce2120845a1d29"
+    },
+    {
+      "file": "after-leaflet-06-z15.png",
+      "md5": "a054cefd00718f3427d43f722bb99732"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "db10389bc9b6308a3cdccdd689895ef4"
+    },
+    {
+      "file": "after-maplibre-06-z16.png",
+      "md5": "b42038dd0ca787afd613d82b8e116c79"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "ffcc3382513426acbd7d70c5af038691"
+    },
+    {
+      "file": "after-leaflet-06-z16.png",
+      "md5": "6adf114882b1022f6aebbb598516e979"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "3ab15f2beaa7abbf436d722b190a6d86"
+    },
+    {
+      "file": "after-maplibre-06-z17.png",
+      "md5": "c9d6381ac75f63d576e01d1aca9fe210"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "17cf0161e08afa958f20bc2f0487a100"
+    },
+    {
+      "file": "after-leaflet-06-z17.png",
+      "md5": "27c98d84fa3944d4adb661be1244e4fa"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "9b2e0632d37e7c6eeb291a2cd1bd9baa"
+    },
+    {
+      "file": "after-maplibre-09-z15.png",
+      "md5": "696b96467b115880c8d8435657f2fdf6"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "28575019cfbaf52a0fc9c746ee52b58d"
+    },
+    {
+      "file": "after-leaflet-09-z15.png",
+      "md5": "25c37acc18f3bbdd68d9b914d1bd9879"
+    },
+    {
+      "file": {
+        "w": 320,
+        "h": 320,
+        "x": 480,
+        "y": 240
+      },
+      "md5": "45bd2a1ca0895e6fdd6b1a12f782b813"
+    }
+  ],
+  "duplicates": []
+}
