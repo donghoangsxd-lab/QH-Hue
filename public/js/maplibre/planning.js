@@ -1,6 +1,6 @@
 import { withDataVersion } from '../dataManifest.js';
 import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
-import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
+import { TT16_PATTERN_ZOOM, loaiDatAliasesForTt16Key } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
 import { registerTt16Images, imageIdForKey } from './tt16Images.js';
@@ -131,6 +131,19 @@ function patternKeyFromLayerId(layerId) {
   return m ? m[1] : null;
 }
 
+/** Khớp khóa TT16 hoặc alias lớp CAD trên tile (DAT_Cayxanhhanche ↔ CX-HC). */
+function patternLoaiFilter(patKey) {
+  const aliases = loaiDatAliasesForTt16Key(patKey);
+  const lowered = [...new Set(aliases.map((v) => String(v).toLowerCase()))];
+  if (!lowered.length) {
+    return ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+  }
+  const match = ['match', ['downcase', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']]];
+  for (const v of lowered) match.push(v, true);
+  match.push(false);
+  return match;
+}
+
 /** Lọc khung chữ nhật tạm từ export-ranh (bbox tile index), giữ ranh polygon thật. */
 function ranhNoBboxFilter() {
   return ['all',
@@ -153,7 +166,7 @@ function applyFilter(map, layerId) {
   }
   const patKey = patternKeyFromLayerId(layerId);
   if (patKey) {
-    const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+    const keyFilter = patternLoaiFilter(patKey);
     f = f ? ['all', f, keyFilter] : keyFilter;
   }
   map.setFilter(layerId, f);
@@ -364,8 +377,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
       // Filter theo loai_dat/l — tránh nhiều lớp pat opacity 0 ghi stencil đục nền.
-      // (filter không hỗ trợ feature-state; sk lệch tên lớp vẫn hiện qua lớp white.)
-      const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key];
+      // Alias CAD (DAT_*) + khóa TT16; filter không đọc feature-state.
+      const keyFilter = patternLoaiFilter(key);
       const layer = {
         id: lid,
         type: 'fill',

@@ -35,9 +35,10 @@ export const MERGED_LAYER_DEFS = [
     sourceLayer: 'lots',
     // CB-136: từ ~z11 (khung TP) thấy màu lô TT16; trước minzoom 14 chỉ còn ranh.
     minzoom: 11,
-    // Archive maxZoom 20; lớp 22 để còn hiện đúng z20.
+    // Lớp 22: còn hiện ở z20. sourceMaxZoom 19 — tránh ô z20 trống (geojson-vt)
+    // làm mất fill; MapLibre overzoom tile z19 ở z20.
     maxzoom: 22,
-    sourceMaxZoom: 20,
+    sourceMaxZoom: 19,
     scaleBase: 300,
     promoteId: 'id'
   },

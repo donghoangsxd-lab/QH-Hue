@@ -1,23 +1,55 @@
 {
   "mergedOverride": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles",
-  "lot": {
-    "id": "qhct-don-sam-fef2d27c_DXF-004",
-    "area": 19312.8,
-    "loai": "DAT_Cayxanhhanche",
-    "prefer": 1,
-    "span14": 1,
-    "span16": 4,
-    "bbox": [
-      107.62677197344601,
-      16.435073013948838,
-      107.62839797884226,
-      16.4369559993371
-    ],
-    "center": [
-      107.62758497614413,
-      16.43601450664297
-    ],
-    "ma": "qhct-don-sam-fef2d27c",
-    "name": "N - QH - so thu – QHCT Độn Sầm #6"
+  "lots": {
+    "primary": {
+      "id": "qhct-don-sam-fef2d27c_DXF-004",
+      "area": 19312.8,
+      "loai": "DAT_Cayxanhhanche",
+      "prefer": 1,
+      "wantPat": true,
+      "span14": 1,
+      "span16": 4,
+      "bbox": [
+        107.62677197344601,
+        16.435073013948838,
+        107.62839797884226,
+        16.4369559993371
+      ],
+      "center": [
+        107.62758497614413,
+        16.43601450664297
+      ],
+      "edge": [
+        107.62839797884226,
+        16.43601450664297
+      ],
+      "ma": "qhct-don-sam-fef2d27c",
+      "name": "N - QH - so thu – QHCT Độn Sầm #6"
+    },
+    "pattern": {
+      "id": "qhct-don-sam-fef2d27c_DXF-003",
+      "area": 27889.5,
+      "loai": "DAT_Cayxanhhanche",
+      "prefer": 1,
+      "wantPat": true,
+      "span14": 1,
+      "span16": 2,
+      "bbox": [
+        107.62688898481429,
+        16.433714024509683,
+        107.63001702725887,
+        16.435873980376954
+      ],
+      "center": [
+        107.62845300603658,
+        16.43479400244332
+      ],
+      "edge": [
+        107.63001702725887,
+        16.43479400244332
+      ],
+      "ma": "qhct-don-sam-fef2d27c",
+      "name": "N - QH - so thu – QHCT Độn Sầm #5"
+    }
   }
 }

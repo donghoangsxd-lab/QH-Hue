@@ -6,12 +6,43 @@
 import { featureStableId } from './pick.js';
 import { areaM2FromProps, geometryAreaM2 } from './area.js';
 
+/** Cache geometry đủ lô theo promoteId — tránh viền chọn co lại khi tile ngoài viewport bị unload ở z19–20. */
+const fullGeomByLotId = new Map();
+
 function lotId(feat) {
   if (feat?.id != null && feat.id !== '') return feat.id;
   const p = feat?.properties || {};
   if (p.id != null && p.id !== '') return p.id;
   if (p.i != null && p.i !== '') return p.i;
   return null;
+}
+
+function cacheKeyFor(feat) {
+  const id = lotId(feat);
+  if (id == null) return '';
+  const src = String(feat?.source || '');
+  return src ? `${src}::${id}` : String(id);
+}
+
+function rememberFullGeom(feat, geometry, area) {
+  const key = cacheKeyFor(feat);
+  if (!key || !geometry || !(area > 0)) return;
+  const prev = fullGeomByLotId.get(key);
+  if (prev && prev.area >= area * 0.98) return;
+  fullGeomByLotId.set(key, { geometry, area });
+  if (fullGeomByLotId.size > 400) {
+    const drop = fullGeomByLotId.size - 300;
+    let i = 0;
+    for (const k of fullGeomByLotId.keys()) {
+      fullGeomByLotId.delete(k);
+      if (++i >= drop) break;
+    }
+  }
+}
+
+function cachedFullGeom(feat) {
+  const key = cacheKeyFor(feat);
+  return key ? fullGeomByLotId.get(key) || null : null;
 }
 
 function sameLotId(feat, id) {
@@ -39,8 +70,10 @@ function geomCoordCount(geom) {
 /**
  * querySourceFeatures trả về cả tile zoom thấp (đủ lô, simplify) và zoom cao (cắt mép).
  * Ưu tiên 1 mảnh diện tích lớn nhất nếu nó đã gần đủ lô; không thì giữ các mảnh cùng độ chi tiết để union.
+ * @param {object[]} pieces
+ * @param {number} [propsAreaM2] — dien_tich_m2 từ props; nếu mảnh lớn nhất << props thì union các mảnh.
  */
-export function pickBestLotPieces(pieces) {
+export function pickBestLotPieces(pieces, propsAreaM2 = 0) {
   const list = (pieces || []).filter((f) => f?.geometry);
   if (list.length <= 1) return list;
   const scored = list.map((f) => ({
@@ -49,6 +82,12 @@ export function pickBestLotPieces(pieces) {
     n: geomCoordCount(f.geometry)
   }));
   scored.sort((a, b) => b.a - a.a || b.n - a.n);
+  const propA = Number(propsAreaM2) || 0;
+  // z cao: chỉ còn mảnh tile — không lấy 1 mảnh khi còn thiếu rõ so với diện tích thật.
+  if (propA > 0 && scored[0].a > 0 && scored[0].a < propA * 0.92) {
+    const keep = scored.filter((x) => x.a > propA * 0.02).map((x) => x.f);
+    return keep.length ? keep : [scored[0].f];
+  }
   // Zoom thấp (đủ lô) thường lớn hơn rõ mảnh cắt zoom cao — không nuốt các nửa tile bằng nhau.
   if (scored.length >= 2 && scored[0].a > 0 && scored[0].a > scored[1].a * 1.5) {
     return [scored[0].f];
@@ -98,7 +137,9 @@ export function queryLotPieces(map, feat, { sourceLayer = 'lots' } = {}) {
     seen.add(key);
     unique.push(f);
   }
-  return pickBestLotPieces(unique.length ? unique : feats);
+  const propsArea = areaM2FromProps(feat?.properties || {})
+    || areaM2FromProps(unique[0]?.properties || {});
+  return pickBestLotPieces(unique.length ? unique : feats, propsArea);
 }
 
 /** Gộp tọa độ Polygon/MultiPolygon từ các mảnh tile (chưa union). */
@@ -202,14 +243,44 @@ export function enrichLotFeature(map, feat, opts = {}) {
   }
   const { areaM2, geometry } = resolveLotArea(map, feat, opts);
   const props = { ...(feat.properties || {}) };
-  if (!(areaM2FromProps(props) > 0) && areaM2 > 0) {
+  const propA = areaM2FromProps(props);
+  if (!(propA > 0) && areaM2 > 0) {
     props.dien_tich_m2 = Math.round(areaM2 * 100) / 100;
+  }
+  // Không thay geometry đủ lô bằng mảnh tile nhỏ hơn khi zoom cao / viewport hẹp.
+  const prevA = geometryAreaM2(feat.geometry) || 0;
+  const nextA = geometryAreaM2(geometry) || 0;
+  const cached = cachedFullGeom(feat);
+  const cacheA = cached?.area || 0;
+  const target = propA > 0 ? propA : Math.max(prevA, nextA, cacheA);
+  let outGeom = geometry || feat.geometry;
+  let outA = nextA || prevA || 0;
+  if (target > 0 && nextA > 0 && nextA < target * 0.92) {
+    if (cacheA >= target * 0.92) {
+      outGeom = cached.geometry;
+      outA = cacheA;
+    } else if (prevA >= nextA * 0.98 && prevA >= target * 0.92) {
+      outGeom = feat.geometry;
+      outA = prevA;
+    } else if (prevA > 0 && prevA >= nextA * 0.98) {
+      outGeom = feat.geometry;
+      outA = prevA;
+    }
+  } else if (cacheA > outA * 1.02 && cacheA >= (target || cacheA) * 0.92) {
+    // Mảnh mới đủ lớn nhưng cache đã có bản đầy hơn (user click lại ở z cao).
+    outGeom = cached.geometry;
+    outA = cacheA;
+  }
+  if (target > 0 && outA >= target * 0.92) {
+    rememberFullGeom(feat, outGeom, outA);
+  } else if (outA > 0 && outA >= Math.max(prevA, nextA, cacheA) * 0.98) {
+    rememberFullGeom(feat, outGeom, outA);
   }
   return {
     ...feat,
     id: feat.id ?? lotId(feat),
     properties: props,
-    geometry: geometry || feat.geometry,
+    geometry: outGeom,
     _stableId: featureStableId(feat)
   };
 }

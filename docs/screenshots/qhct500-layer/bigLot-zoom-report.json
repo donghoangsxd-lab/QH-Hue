@@ -1,26 +1,58 @@
 {
-  "lot": {
-    "id": "qhct-don-sam-fef2d27c_DXF-004",
-    "area": 19312.8,
-    "loai": "DAT_Cayxanhhanche",
-    "prefer": 1,
-    "span14": 1,
-    "span16": 4,
-    "bbox": [
-      107.62677197344601,
-      16.435073013948838,
-      107.62839797884226,
-      16.4369559993371
-    ],
-    "center": [
-      107.62758497614413,
-      16.43601450664297
-    ],
-    "ma": "qhct-don-sam-fef2d27c",
-    "name": "N - QH - so thu – QHCT Độn Sầm #6"
+  "lots": {
+    "primary": {
+      "id": "qhct-don-sam-fef2d27c_DXF-004",
+      "area": 19312.8,
+      "loai": "DAT_Cayxanhhanche",
+      "prefer": 1,
+      "wantPat": true,
+      "span14": 1,
+      "span16": 4,
+      "bbox": [
+        107.62677197344601,
+        16.435073013948838,
+        107.62839797884226,
+        16.4369559993371
+      ],
+      "center": [
+        107.62758497614413,
+        16.43601450664297
+      ],
+      "edge": [
+        107.62839797884226,
+        16.43601450664297
+      ],
+      "ma": "qhct-don-sam-fef2d27c",
+      "name": "N - QH - so thu – QHCT Độn Sầm #6"
+    },
+    "pattern": {
+      "id": "qhct-don-sam-fef2d27c_DXF-003",
+      "area": 27889.5,
+      "loai": "DAT_Cayxanhhanche",
+      "prefer": 1,
+      "wantPat": true,
+      "span14": 1,
+      "span16": 2,
+      "bbox": [
+        107.62688898481429,
+        16.433714024509683,
+        107.63001702725887,
+        16.435873980376954
+      ],
+      "center": [
+        107.62845300603658,
+        16.43479400244332
+      ],
+      "edge": [
+        107.63001702725887,
+        16.43479400244332
+      ],
+      "ma": "qhct-don-sam-fef2d27c",
+      "name": "N - QH - so thu – QHCT Độn Sầm #5"
+    }
   },
   "mergedOverride": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles",
-  "rows": [
+  "primaryRows": [
     {
       "z": 11,
       "zoomActual": 11,
@@ -29,41 +61,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0033778196972993,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19378.03515625,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 312,
+      "sameId": 1,
       "meta": {
-        "fillHits": 105,
-        "sameId": 1,
-        "hasPat": false,
-        "bboxRanh": 0,
-        "ranhFeats": 30,
-        "closed": 64,
-        "open": 0,
-        "closedSrc": 32,
-        "closedOutline": 32,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 35,
+        "outlineBbox": [
+          107.62677490711212,
+          16.43507156685203,
+          107.62840032577515,
+          16.436954713041303
         ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 15,
-          "outlineArea": 18925.365234375,
-          "areaRatio": 0.9799389645403567,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.62679100036621,
-            16.435056131152095,
-            107.62837886810303,
-            16.436949567858008
-          ],
-          "oFeats": 1
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "bboxRanh": 0,
+        "ranhFeats": 8,
+        "closedSrc": 8,
+        "requirePat": false
       }
     },
     {
@@ -74,41 +95,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 0.9990975463811566,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19295.37109375,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 105,
+      "sameId": 1,
       "meta": {
-        "fillHits": 105,
-        "sameId": 1,
-        "hasPat": false,
-        "bboxRanh": 0,
-        "ranhFeats": 18,
-        "closed": 36,
-        "open": 0,
-        "closedSrc": 18,
-        "closedOutline": 18,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 19,
+        "outlineBbox": [
+          107.62676954269409,
+          16.435076712085063,
+          107.62840032577515,
+          16.436949567858008
         ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 19,
-          "outlineArea": 19295.37109375,
-          "areaRatio": 0.9990975463811566,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.62676954269409,
-            16.435076712085063,
-            107.62840032577515,
-            16.436949567858008
-          ],
-          "oFeats": 1
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "bboxRanh": 0,
+        "ranhFeats": 30,
+        "closedSrc": 32,
+        "requirePat": false
       }
     },
     {
@@ -119,41 +129,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0024268838218695,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19359.669921875,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 98,
+      "sameId": 1,
       "meta": {
-        "fillHits": 62,
-        "sameId": 1,
-        "hasPat": false,
-        "bboxRanh": 0,
-        "ranhFeats": 15,
-        "closed": 32,
-        "open": 0,
-        "closedSrc": 16,
-        "closedOutline": 16,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 29,
+        "outlineBbox": [
+          107.62676954269409,
+          16.435076712085063,
+          107.62840032577515,
+          16.436959858224455
         ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 29,
-          "outlineArea": 19359.669921875,
-          "areaRatio": 1.0024268838218695,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.62676954269409,
-            16.435076712085063,
-            107.62840032577515,
-            16.436959858224455
-          ],
-          "oFeats": 1
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "bboxRanh": 0,
+        "ranhFeats": 18,
+        "closedSrc": 18,
+        "requirePat": false
       }
     },
     {
@@ -164,41 +163,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0033778196972993,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19378.03515625,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 58,
+      "sameId": 1,
       "meta": {
-        "fillHits": 19,
-        "sameId": 1,
-        "hasPat": false,
-        "bboxRanh": 0,
-        "ranhFeats": 8,
-        "closed": 16,
-        "open": 0,
-        "closedSrc": 8,
-        "closedOutline": 8,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 35,
+        "outlineBbox": [
+          107.62677490711212,
+          16.43507156685203,
+          107.62840032577515,
+          16.436954713041303
         ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 35,
-          "outlineArea": 19378.03515625,
-          "areaRatio": 1.0033778196972993,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.62677490711212,
-            16.43507156685203,
-            107.62840032577515,
-            16.436954713041303
-          ],
-          "oFeats": 1
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "bboxRanh": 0,
+        "ranhFeats": 15,
+        "closedSrc": 16,
+        "requirePat": false
       }
     },
     {
@@ -209,41 +197,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.005893557316909,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19426.62109375,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 20,
+      "sameId": 2,
       "meta": {
-        "fillHits": 7,
-        "sameId": 2,
-        "hasPat": false,
-        "bboxRanh": 0,
-        "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
-        "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 63,
+        "outlineBbox": [
+          107.6267722249031,
+          16.435074139468586,
+          107.62839764356613,
+          16.436957285632886
         ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 63,
-          "outlineArea": 19426.62109375,
-          "areaRatio": 1.005893557316909,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.6267722249031,
-            16.435074139468586,
-            107.62839764356613,
-            16.436957285632886
-          ],
-          "oFeats": 2
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "bboxRanh": 0,
+        "ranhFeats": 8,
+        "closedSrc": 8,
+        "requirePat": false
       }
     },
     {
@@ -254,41 +231,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0058043596733772,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19424.8984375,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 13,
+      "sameId": 8,
       "meta": {
-        "fillHits": 4,
-        "sameId": 4,
-        "hasPat": false,
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 68,
+        "outlineBbox": [
+          107.6267722249031,
+          16.435072853160307,
+          107.62839764356613,
+          16.4369559993371
+        ],
         "bboxRanh": 0,
         "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
         "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
-        ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 68,
-          "outlineArea": 19424.8984375,
-          "areaRatio": 1.0058043596733772,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.6267722249031,
-            16.435072853160307,
-            107.62839764356613,
-            16.4369559993371
-          ],
-          "oFeats": 4
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "requirePat": false
       }
     },
     {
@@ -299,41 +265,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0057965725775133,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19424.748046875,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 8,
+      "sameId": 8,
       "meta": {
-        "fillHits": 4,
-        "sameId": 4,
-        "hasPat": false,
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 72,
+        "outlineBbox": [
+          107.6267722249031,
+          16.435072853160307,
+          107.62839831411839,
+          16.4369559993371
+        ],
         "bboxRanh": 0,
         "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
         "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
-        ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 72,
-          "outlineArea": 19424.748046875,
-          "areaRatio": 1.0057965725775133,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.6267722249031,
-            16.435072853160307,
-            107.62839831411839,
-            16.4369559993371
-          ],
-          "oFeats": 4
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "requirePat": false
       }
     },
     {
@@ -344,41 +299,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0058962878570172,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19426.673828125,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 8,
+      "sameId": 8,
       "meta": {
-        "fillHits": 2,
-        "sameId": 2,
-        "hasPat": false,
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 68,
+        "outlineBbox": [
+          107.62677188962698,
+          16.435072853160307,
+          107.62839797884226,
+          16.436955999337105
+        ],
         "bboxRanh": 0,
         "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
         "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
-        ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 68,
-          "outlineArea": 19426.673828125,
-          "areaRatio": 1.0058962878570172,
-          "fsOk": true,
-          "bboxOk": true,
-          "outlineBbox": [
-            107.62677188962698,
-            16.435072853160307,
-            107.62839797884226,
-            16.436955999337105
-          ],
-          "oFeats": 4
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "requirePat": false
       }
     },
     {
@@ -389,41 +333,30 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0033778196972993,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19378.03515625,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 4,
+      "sameId": 4,
       "meta": {
-        "fillHits": 2,
-        "sameId": 2,
-        "hasPat": false,
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 35,
+        "outlineBbox": [
+          107.62677490711212,
+          16.43507156685203,
+          107.62840032577515,
+          16.436954713041303
+        ],
         "bboxRanh": 0,
         "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
         "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
-        ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 55,
-          "outlineArea": 17082.126953125,
-          "areaRatio": 0.8844976882236134,
-          "fsOk": true,
-          "bboxOk": false,
-          "outlineBbox": [
-            107.62677205726504,
-            16.435416297164508,
-            107.62839797884226,
-            16.436754050791915
-          ],
-          "oFeats": 4
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "requirePat": false
       }
     },
     {
@@ -434,43 +367,376 @@
       "c_ranh_closed": true,
       "d_select_wrap": true,
       "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0033778196972993,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 19378.03515625,
+      "propArea": 19312.8,
+      "shown": 19313,
+      "ratioPopup": 1.000010355826188,
+      "fillHits": 4,
+      "sameId": 4,
       "meta": {
-        "fillHits": 1,
-        "sameId": 1,
-        "hasPat": false,
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #6 Chỉ tiêu Quy định Diện tích 19.313 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #6",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 35,
+        "outlineBbox": [
+          107.62677490711212,
+          16.43507156685203,
+          107.62840032577515,
+          16.436954713041303
+        ],
         "bboxRanh": 0,
         "ranhFeats": 2,
-        "closed": 4,
-        "open": 0,
         "closedSrc": 2,
-        "closedOutline": 2,
-        "ranhSourceIds": [
-          "axis-qhct-catalog-ranh"
-        ],
-        "selectMeta": {
-          "mode": "single",
-          "outlinePts": 24,
-          "outlineArea": 8467.173828125,
-          "areaRatio": 0.43842290233031983,
-          "fsOk": true,
-          "bboxOk": false,
-          "outlineBbox": [
-            107.62699828483164,
-            16.435750736435168,
-            107.62825548648836,
-            16.436419613248887
-          ],
-          "oFeats": 4
-        },
-        "popupMeta": {
-          "shown": 0,
-          "selArea": 19312.8,
-          "candidate": 19312.8,
-          "ratio": 1,
-          "textSample": ""
-        }
+        "requirePat": false
       }
     }
   ],
-  "allPass": true
+  "patternRows": [
+    {
+      "z": 11,
+      "zoomActual": 11,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 0.9905955590365549,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 27627.21484375,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 272,
+      "sameId": 1,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 23,
+        "outlineBbox": [
+          107.62687683105469,
+          16.433738946905137,
+          107.63000965118408,
+          16.43587936677055
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 8,
+        "closedSrc": 8,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 12,
+      "zoomActual": 12,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 0.9980289120905718,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 27834.52734375,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 105,
+      "sameId": 1,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 32,
+        "outlineBbox": [
+          107.6268982887268,
+          16.433718365830416,
+          107.63000965118408,
+          16.43587936677055
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 30,
+        "closedSrc": 32,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 13,
+      "zoomActual": 13,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.00868529430879,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28131.728515625,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 94,
+      "sameId": 1,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 41,
+        "outlineBbox": [
+          107.62688755989075,
+          16.433718365830416,
+          107.63002038002014,
+          16.43586907634686
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 18,
+        "closedSrc": 18,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 14,
+      "zoomActual": 14,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0050097959133366,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28029.220703125,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 40,
+      "sameId": 1,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 46,
+        "outlineBbox": [
+          107.62689292430878,
+          16.433713220561387,
+          107.63002038002014,
+          16.435874221558777
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 15,
+        "closedSrc": 16,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 15,
+      "zoomActual": 15,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0047322637103568,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28021.48046875,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 14,
+      "sameId": 1,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 131,
+        "outlineBbox": [
+          107.62689024209976,
+          16.433713220561387,
+          107.63001769781113,
+          16.435874221558777
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 8,
+        "closedSrc": 8,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 16,
+      "zoomActual": 16,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0059212472435863,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28054.640625,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 11,
+      "sameId": 2,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 97,
+        "outlineBbox": [
+          107.62688890099525,
+          16.433714506878644,
+          107.63001769781113,
+          16.43587422155878
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 2,
+        "closedSrc": 2,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 17,
+      "zoomActual": 17,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0059073811380628,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28054.25390625,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 7,
+      "sameId": 2,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 104,
+        "outlineBbox": [
+          107.62688890099525,
+          16.43371386372003,
+          107.63001702725889,
+          16.435874221558777
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 2,
+        "closedSrc": 2,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 18,
+      "zoomActual": 18,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 0.9981513259918607,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 27837.94140625,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 4,
+      "sameId": 4,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 118,
+        "outlineBbox": [
+          107.62688890099525,
+          16.43371386372003,
+          107.63001702725889,
+          16.43587389998304
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 2,
+        "closedSrc": 2,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 19,
+      "zoomActual": 19,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0050097959133366,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28029.220703125,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 4,
+      "sameId": 4,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 46,
+        "outlineBbox": [
+          107.62689292430878,
+          16.433713220561387,
+          107.63002038002014,
+          16.435874221558777
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 2,
+        "closedSrc": 2,
+        "requirePat": true
+      }
+    },
+    {
+      "z": 20,
+      "zoomActual": 20,
+      "a_fill": true,
+      "b_no_tile_edge": true,
+      "c_ranh_closed": true,
+      "d_select_wrap": true,
+      "e_popup_area": true,
+      "hasPat": true,
+      "areaRatio": 1.0050097959133366,
+      "bboxOk": true,
+      "fsOk": true,
+      "geomArea": 28029.220703125,
+      "propArea": 27889.5,
+      "shown": 27890,
+      "ratioPopup": 1.0000179278940102,
+      "fillHits": 2,
+      "sameId": 2,
+      "meta": {
+        "textSample": "× LÔ ĐẤT KÝ HIỆU N - QH - SO THU – QHCT ĐỘN SẦM #5 Chỉ tiêu Quy định Diện tích 27.890 m² Mật độ XD — Chiều cao tối đa — Hệ số sử dụng — Chức năng SDĐ Đất cây xanh sử dụng hạn chế · N - QH - so thu – QHCT Độn Sầm #5",
+        "hostId": "maplibreLotsPanel",
+        "outlinePts": 46,
+        "outlineBbox": [
+          107.62689292430878,
+          16.433713220561387,
+          107.63002038002014,
+          16.435874221558777
+        ],
+        "bboxRanh": 0,
+        "ranhFeats": 2,
+        "closedSrc": 2,
+        "requirePat": true
+      }
+    }
+  ],
+  "allPass": true,
+  "AREA_LO": 0.97,
+  "AREA_HI": 1.03
 }
