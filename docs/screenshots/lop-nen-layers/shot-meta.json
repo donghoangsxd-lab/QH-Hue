@@ -10,32 +10,14 @@
       "lat": 16.4588
     },
     "ready": {
-      "feats": 0,
+      "feats": 8474,
       "zoom": 16,
       "lng": 107.5832,
       "lat": 16.4588,
       "layerOn": [
-        "base-gba-fill"
-      ]
-    }
-  },
-  {
-    "engine": "ml",
-    "key": "violate",
-    "leafletZoom": 16,
-    "engineZoom": 15,
-    "view": {
-      "zoom": 15,
-      "lng": 107.5832,
-      "lat": 16.4588
-    },
-    "ready": {
-      "feats": 1331,
-      "zoom": 15,
-      "lng": 107.5832,
-      "lat": 16.4588,
-      "layerOn": [
-        "base-violate-point"
+        "base-gba-fill",
+        "base-gba-outline",
+        "base-gba-label"
       ]
     }
   },
@@ -47,20 +29,6 @@
     "view": {
       "zoom": 17,
       "lng": 107.58319973945619,
-      "lat": 16.458805076400665
-    },
-    "ready": {
-      "feats": null
-    }
-  },
-  {
-    "engine": "lf",
-    "key": "violate",
-    "leafletZoom": 16,
-    "engineZoom": 16,
-    "view": {
-      "zoom": 16,
-      "lng": 107.58321046829225,
       "lat": 16.458805076400665
     },
     "ready": {

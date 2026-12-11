@@ -2,11 +2,12 @@
  * Dấu chân GBA 2D — MapLibre. Cùng buildings.pmtiles; ẩn khi pitchMode (khối 3D).
  *
  * Leaflet (gbaLayer.js): mã `c` trong tile là phân vị cũ — KHÔNG dùng tô màu.
- * Màu = GBA_FLOOR_COLORS[floorClassIndex(h, floors)] với h từ bldg-hf.bin,
- * floors từ bldg-overrides (labelFloors); fill globalAlpha 0.72; viền #431407
- * từ OUTLINE_ZOOM 16; nhãn số tầng từ FLOOR_LABEL_ZOOM 17.
+ * Màu = GBA_FLOOR_COLORS[floorClassIndex(h, floors)] với h từ bldg-hf.bin;
+ * fill ~bán trong suốt; viền #431407; nhãn số tầng.
  *
- * Zoom MapLibre ≈ Leaflet − 1 (tileSize 256) → OUTLINE 15, LABEL 16.
+ * Zoom MapLibre ≈ Leaflet − 1 → OUTLINE 15, LABEL 16.
+ * Fill/viền vẽ trực tiếp từ vector (như cadastre) để engine nạp tile;
+ * màu tầng gắn feature-state; nhãn qua GeoJSON poleOfInaccessibility.
  */
 
 import { geeApi } from '../api.js';
@@ -24,7 +25,6 @@ import {
 import { ANCHOR } from './style.js';
 
 const SRC = 'base-gba';
-const FILL_SRC = 'base-gba-fill-fc';
 const LABEL_SRC = 'base-gba-label-fc';
 const FILL_ID = 'base-gba-fill';
 const OUTLINE_ID = 'base-gba-outline';
@@ -35,13 +35,14 @@ const MIN_ZOOM = 13;
 const OUTLINE_ZOOM = 15;
 /** Leaflet FLOOR_LABEL_ZOOM 17 → MapLibre − 1. */
 const LABEL_ZOOM = FLOOR_LABEL_ZOOM - 1;
-const FILL_FEAT_CAP = 12000;
 const LABEL_FEAT_CAP = 4000;
+const STATE_FEAT_CAP = 12000;
 /**
- * Leaflet canvas: globalAlpha 0.72. WebGL cùng số + mép tile chồng
- * trông đậm hơn — ~0.38 khớp cam nhạt bán trong suốt trên sat (không đặc kem).
+ * Leaflet canvas: globalAlpha 0.72. WebGL cùng số + mép chồng đậm hơn —
+ * ~0.38 khớp cam nhạt bán trong suốt trên sat (không đặc kem).
  */
 const FILL_OPACITY = 0.38;
+const GCS_GBA_PM = 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings.pmtiles';
 
 const $ = (id) => document.getElementById(id);
 const EMPTY_FC = () => ({ type: 'FeatureCollection', features: [] });
@@ -54,6 +55,7 @@ let heightsIdx = null;
 let heightsP = null;
 let floorZones = [];
 let floorZonesP = null;
+let coloredIds = new Set();
 
 function pitchMode() {
   return !!window.__maplibreBuildings3d?.pitchMode;
@@ -66,11 +68,9 @@ function insertBefore(map) {
 }
 
 function toPmtilesUrl(href) {
-  return `pmtiles://${new URL(href, document.baseURI).href}`;
-}
-
-function localPmtiles() {
-  return withAssetVersion(new URL('data/gba/buildings.pmtiles', document.baseURI).href);
+  // Không gắn ?v= lên URL pmtiles:// — query làm lệch byte-range PMTiles.
+  const abs = new URL(href, document.baseURI).href;
+  return `pmtiles://${abs}`;
 }
 
 async function probeUrl(abs) {
@@ -83,19 +83,19 @@ async function probeUrl(abs) {
 }
 
 async function resolvePmtilesUrl() {
-  const local = localPmtiles();
   try {
     const res = await fetch(geeApi('action=getGbaInfo'));
     if (res.ok) {
       const info = await res.json();
-      if (info?.pmtiles) {
-        const remote = withAssetVersion(info.pmtiles);
-        if (await probeUrl(remote)) return toPmtilesUrl(remote);
-      }
+      if (info?.pmtiles && await probeUrl(info.pmtiles)) return toPmtilesUrl(info.pmtiles);
     }
-  } catch { /* */ }
+  } catch { /* API tắt — fallback */ }
+  const worker = new URL('/gcs/gba/buildings.pmtiles', document.baseURI).href;
+  if (await probeUrl(worker)) return toPmtilesUrl(worker);
+  if (await probeUrl(GCS_GBA_PM)) return toPmtilesUrl(GCS_GBA_PM);
+  const local = withAssetVersion(new URL('data/gba/buildings.pmtiles', document.baseURI).href);
   if (await probeUrl(local)) return toPmtilesUrl(local);
-  return toPmtilesUrl(local);
+  return toPmtilesUrl(worker);
 }
 
 function pointInRing(lng, lat, ring) {
@@ -238,30 +238,33 @@ function inscribedCssPx(map, pole) {
   }
 }
 
-function setGeoData(sourceId, fc) {
-  const src = mapRef?.getSource(sourceId);
+function setLabelData(fc) {
+  const src = mapRef?.getSource(LABEL_SRC);
   if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_FC());
 }
 
-function syncFillsAndLabels() {
+function featureId(f) {
+  if (f?.id != null) return f.id;
+  if (f?.properties?.id != null) return f.properties.id;
+  return null;
+}
+
+function syncColorsAndLabels() {
   const map = mapRef;
   if (!map || !visible || pitchMode() || !map.getSource(SRC)) {
-    setGeoData(FILL_SRC, EMPTY_FC());
-    setGeoData(LABEL_SRC, EMPTY_FC());
+    setLabelData(EMPTY_FC());
     return;
   }
   const z = map.getZoom() || 0;
   if (z < MIN_ZOOM - 0.05) {
-    setGeoData(FILL_SRC, EMPTY_FC());
-    setGeoData(LABEL_SRC, EMPTY_FC());
+    setLabelData(EMPTY_FC());
     return;
   }
   let raw = [];
   try {
     raw = map.querySourceFeatures(SRC, { sourceLayer: SOURCE_LAYER }) || [];
   } catch {
-    setGeoData(FILL_SRC, EMPTY_FC());
-    setGeoData(LABEL_SRC, EMPTY_FC());
+    setLabelData(EMPTY_FC());
     return;
   }
   const b = map.getBounds();
@@ -271,28 +274,32 @@ function syncFillsAndLabels() {
   const east = b.getEast() + padLng;
   const south = b.getSouth() - padLat;
   const north = b.getNorth() + padLat;
-  const fills = [];
   const labels = [];
   const seen = new Set();
   const wantLabels = z >= LABEL_ZOOM - 0.05;
-  // floorLabelVisible dùng ngưỡng Leaflet; z ML + 1 ≈ z Leaflet.
   const leafletZ = z + 1;
+  let colored = 0;
   for (const f of raw) {
     if (!f?.geometry) continue;
     const c0 = featureCentroid(f.geometry);
     if (!c0) continue;
     if (c0[0] < west || c0[0] > east || c0[1] < south || c0[1] > north) continue;
-    // Lưới ~1 m — tránh tô chồng mép tile (cùng nhà nhiều bản → đậm giả).
     const sig = `${c0[0].toFixed(5)}:${c0[1].toFixed(5)}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
     const area = featureArea(f.geometry);
     const meta = floorMeta(c0[0], c0[1], area);
-    fills.push({
-      type: 'Feature',
-      properties: { fill: meta.fill },
-      geometry: f.geometry
-    });
+    const fid = featureId(f);
+    if (fid != null && colored < STATE_FEAT_CAP) {
+      try {
+        map.setFeatureState(
+          { source: SRC, sourceLayer: SOURCE_LAYER, id: fid },
+          { fill: meta.fill }
+        );
+        coloredIds.add(fid);
+        colored += 1;
+      } catch { /* */ }
+    }
     if (wantLabels && meta.floors != null && Number(meta.floors) >= 1 && labels.length < LABEL_FEAT_CAP) {
       const ringsList = outerRings(f.geometry);
       for (const rings of ringsList) {
@@ -308,42 +315,42 @@ function syncFillsAndLabels() {
         break;
       }
     }
-    if (fills.length >= FILL_FEAT_CAP) break;
   }
-  setGeoData(FILL_SRC, { type: 'FeatureCollection', features: fills });
-  setGeoData(LABEL_SRC, { type: 'FeatureCollection', features: labels });
+  setLabelData({ type: 'FeatureCollection', features: labels });
 }
 
 function ensureLayers(map) {
   const before = insertBefore(map);
-  if (!map.getSource(FILL_SRC)) {
-    map.addSource(FILL_SRC, { type: 'geojson', data: EMPTY_FC() });
-  }
   if (!map.getSource(LABEL_SRC)) {
     map.addSource(LABEL_SRC, { type: 'geojson', data: EMPTY_FC() });
   }
-  if (!map.getLayer(FILL_ID)) {
+  if (map.getSource(SRC) && !map.getLayer(FILL_ID)) {
     const spec = {
       id: FILL_ID,
       type: 'fill',
-      source: FILL_SRC,
+      source: SRC,
+      'source-layer': SOURCE_LAYER,
       minzoom: MIN_ZOOM,
       maxzoom: 22,
       layout: { visibility: 'none' },
       paint: {
-        'fill-color': ['coalesce', ['get', 'fill'], GBA_FLOOR_COLORS[0]],
+        'fill-color': [
+          'coalesce',
+          ['feature-state', 'fill'],
+          GBA_FLOOR_COLORS[0]
+        ],
         'fill-opacity': FILL_OPACITY
       }
     };
     if (before) map.addLayer(spec, before);
     else map.addLayer(spec);
   }
-  // Viền mảnh trên cùng GeoJSON fill — như Leaflet stroke cùng path (không tile-edge).
-  if (!map.getLayer(OUTLINE_ID)) {
+  if (map.getSource(SRC) && !map.getLayer(OUTLINE_ID)) {
     const spec = {
       id: OUTLINE_ID,
       type: 'line',
-      source: FILL_SRC,
+      source: SRC,
+      'source-layer': SOURCE_LAYER,
       minzoom: OUTLINE_ZOOM,
       maxzoom: 22,
       layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
@@ -391,7 +398,8 @@ async function mountSource(map) {
       type: 'vector',
       url,
       minzoom: MIN_ZOOM,
-      maxzoom: 16
+      maxzoom: 16,
+      generateId: true
     });
   }
   ensureLayers(map);
@@ -399,6 +407,15 @@ async function mountSource(map) {
 
 function effectiveOn() {
   return visible && !pitchMode();
+}
+
+function clearFeatureStates(map) {
+  for (const id of coloredIds) {
+    try {
+      map.removeFeatureState({ source: SRC, sourceLayer: SOURCE_LAYER, id });
+    } catch { /* */ }
+  }
+  coloredIds = new Set();
 }
 
 function setLayerVis(map, on) {
@@ -410,13 +427,13 @@ function setLayerVis(map, on) {
     } catch { /* */ }
   }
   if (!show) {
-    setGeoData(FILL_SRC, EMPTY_FC());
-    setGeoData(LABEL_SRC, EMPTY_FC());
+    setLabelData(EMPTY_FC());
+    clearFeatureStates(map);
   }
 }
 
 function syncPaint() {
-  syncFillsAndLabels();
+  syncColorsAndLabels();
 }
 
 async function applyVisible(on) {

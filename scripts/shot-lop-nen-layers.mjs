@@ -128,7 +128,8 @@ const server = http.createServer((req, res) => {
     if (action === 'getGbaInfo') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
       res.end(JSON.stringify({
-        pmtiles: `http://127.0.0.1:${port}/proxy/gba.pmtiles`,
+        // /gcs/ cùng origin — khớp production Worker + cadastreGl.
+        pmtiles: `http://127.0.0.1:${port}/gcs/gba/buildings.pmtiles`,
         agg: 'https://storage.googleapis.com/hue-infra-data-us/gba/agg.json'
       }));
       return;
@@ -304,6 +305,15 @@ const LAYERS = ONLY_KEYS.size
 
 async function closeIntro(page) {
   await page.evaluate(() => {
+    try {
+      localStorage.setItem('qhhue_intro_off', '1');
+      localStorage.setItem('qh_whats_new_seen', '1');
+    } catch { /* */ }
+    document.querySelectorAll(
+      '#introOverlay button, #introOverlay .intro-close, #introOverlay [data-intro-close], #btnIntroClose, .intro-skip, .intro-done'
+    ).forEach((btn) => {
+      try { btn.click(); } catch { /* */ }
+    });
     document.querySelectorAll(
       '.ov-root, #overviewPanel, #whatsNewPanel, #maplibreProtoBar, .toast, #introOverlay, #helpOverlay'
     ).forEach((el) => {
@@ -312,10 +322,6 @@ async function closeIntro(page) {
       el.remove?.();
     });
     document.body.classList.remove('intro-open', 'overview-open');
-    try {
-      localStorage.setItem('qhhue_intro_off', '1');
-      localStorage.setItem('qh_whats_new_seen', '1');
-    } catch { /* */ }
   });
 }
 
@@ -460,9 +466,10 @@ async function hideClutter(page, engine) {
       for (const layer of layers) {
         const id = layer.id || '';
         const hide = layer.type === 'symbol'
-          || /^(infra-ht|infra-apartment|infra-heatmap|overlay-admin|overlay-urban|ht-pie|pie-)/.test(id)
+          || layer.type === 'fill-extrusion'
+          || /^(infra-ht|infra-apartment|infra-heatmap|overlay-admin|overlay-urban|ht-pie|pie-|bldg-)/.test(id)
           || /label|marker|pie/i.test(id);
-        // Giữ nhãn basemap-sat / slot nếu có
+        // Giữ nhãn basemap-sat / slot nếu có; giữ GBA 2D (fill/outline/label), ẩn extrusion 3D.
         if (!hide || /basemap|slot-|env-|base-cadastre|base-gba|base-pop|base-newdev|base-violate|base-osm|terrain-/.test(id)) {
           continue;
         }
@@ -475,13 +482,36 @@ async function hideClutter(page, engine) {
 async function waitLayerReady(page, engine, layer) {
   await page.waitForTimeout(layer.wait);
   if (engine !== 'maplibre') return { feats: null };
+  if (layer.key === 'gba') {
+    // Pitch 0: ẩn extrusion 3D, ép GBA 2D sync trước khi đếm feat.
+    await page.evaluate(() => {
+      try { window.__maplibreBuildings3d?.api?.hide?.(); } catch { /* */ }
+      try {
+        if (window.__maplibreBuildings3d) window.__maplibreBuildings3d.pitchMode = false;
+      } catch { /* */ }
+      try { window.__maplibreGba?.setVisible?.(true); } catch { /* */ }
+      try { window.__maplibreGba?.sync?.(); } catch { /* */ }
+    });
+    for (let i = 0; i < 8; i++) {
+      const n = await page.evaluate(() => {
+        const map = window.__maplibreProto?.map;
+        if (!map?.getLayer?.('base-gba-fill')) return -1;
+        try { window.__maplibreGba?.sync?.(); } catch { /* */ }
+        try {
+          return (map.queryRenderedFeatures({ layers: ['base-gba-fill'] }) || []).length;
+        } catch { return 0; }
+      });
+      if (n > 0) break;
+      await page.waitForTimeout(800);
+    }
+  }
   // Không await map.idle (có thể treo khi tile production chậm).
   const info = await page.evaluate((key) => {
     const map = window.__maplibreProto?.map;
     if (!map) return { feats: -1 };
     const ids = {
       cadastre: ['base-cadastre-fill'],
-      gba: ['base-gba-fill'],
+      gba: ['base-gba-fill', 'base-gba-outline', 'base-gba-label'],
       drainage: ['env-drainage-line', 'env-drainage-arrow-body', 'env-drainage-arrow-head'],
       terrain: ['terrain-dem-fill'],
       newdev: ['base-newdev-raster'],

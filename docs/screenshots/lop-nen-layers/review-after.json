@@ -15,12 +15,6 @@
       "leafletZoom": 17,
       "maplibreZoom": 16,
       "id": "chk_gba"
-    },
-    {
-      "key": "violate",
-      "leafletZoom": 16,
-      "maplibreZoom": 15,
-      "id": "chk_violate"
     }
   ],
   "pairs": {
@@ -30,31 +24,13 @@
         "leafletZoom": 17,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 0,
+        "feats": 8474,
         "skipped": null
       },
       "lf": {
         "zoom": 17,
         "leafletZoom": 17,
         "lng": 107.58319973945619,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "violate": {
-      "ml": {
-        "zoom": 15,
-        "leafletZoom": 16,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 1331,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 16,
-        "leafletZoom": 16,
-        "lng": 107.58321046829225,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
@@ -69,32 +45,13 @@
         "leafletZoom": 17,
         "lng": 107.5832,
         "lat": 16.4588,
-        "feats": 0,
+        "feats": 8474,
         "skipped": null
       },
       "lf": {
         "zoom": 17,
         "leafletZoom": 17,
         "lng": 107.58319973945619,
-        "lat": 16.458805076400665,
-        "feats": null,
-        "skipped": null
-      }
-    },
-    "violate": {
-      "ok": true,
-      "ml": {
-        "zoom": 15,
-        "leafletZoom": 16,
-        "lng": 107.5832,
-        "lat": 16.4588,
-        "feats": 1331,
-        "skipped": null
-      },
-      "lf": {
-        "zoom": 16,
-        "leafletZoom": 16,
-        "lng": 107.58321046829225,
         "lat": 16.458805076400665,
         "feats": null,
         "skipped": null
