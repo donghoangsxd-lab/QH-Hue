@@ -24,8 +24,8 @@ const CHROME = process.env.CHROME_PATH
 
 fs.mkdirSync(OUT, { recursive: true });
 
-/** Cạnh ranh trung tâm giao ranh phường (phía nam lõi). */
-const EDGE = { lng: 107.5848, lat: 16.4215 };
+/** Cạnh đông ranh trung tâm (A3 Hương Thủy) — giao ranh phường/xã, không phải lõi nội đô. */
+const EDGE = { lng: 107.73469, lat: 16.40162 };
 const ZOOMS = [11, 13, 15, 17];
 
 async function closeIntro(page) {
@@ -37,20 +37,41 @@ async function closeIntro(page) {
   }).catch(() => {});
 }
 
+async function ensureLeafletMap(page) {
+  return page.evaluate(async () => {
+    if (window.__qhMap?.getZoom) return true;
+    try {
+      const mod = await import('/js/mapEngine.js');
+      window.__qhMap = mod.map;
+      return !!window.__qhMap?.getZoom;
+    } catch {
+      return false;
+    }
+  });
+}
+
 async function waitMap(page, engine, ms = 90000) {
-  await page.waitForFunction((eng) => {
-    if (eng === 'maplibre') {
+  if (engine === 'maplibre') {
+    await page.waitForFunction(() => {
       const m = window.__maplibreProto?.map || window.__maplibreMap;
       return !!(m && (m.loaded?.() || m.isStyleLoaded?.()));
+    }, { timeout: ms }).catch(() => {});
+  } else {
+    await page.waitForFunction(() => !!window.L, { timeout: ms }).catch(() => {});
+    for (let i = 0; i < 30; i += 1) {
+      if (await ensureLeafletMap(page)) break;
+      await page.waitForTimeout(1000);
     }
-    return !!(window.L && (window.map || document.querySelector('#map')));
-  }, engine, { timeout: ms }).catch(() => {});
+  }
   await page.waitForTimeout(1000);
 }
 
 async function openQhc10(page, engine) {
   await page.locator('#layerMagTrack [data-main-tab="quyhoach"]').click({ force: true }).catch(() => {});
   await page.waitForTimeout(500);
+  // selectOption giữ UI đúng cấp (gán .value thuần dễ bị boot sync đè về qhc25).
+  await page.locator('#qhLevelSelect').selectOption('qhc10').catch(() => {});
+  await page.waitForTimeout(400);
   await page.evaluate(async (eng) => {
     const sel = document.getElementById('qhLevelSelect');
     if (sel) {
@@ -82,17 +103,25 @@ async function openQhc10(page, engine) {
       } catch { /* */ }
     }
   }, engine);
-  await page.waitForTimeout(2500);
+  await page.waitForFunction(
+    () => (document.getElementById('qhLevelSelect')?.value || '') === 'qhc10',
+    { timeout: 15000 }
+  ).catch(() => {});
+  await page.waitForTimeout(2000);
 }
 
 async function jump(page, engine, mlZ) {
   const lfZ = mlZ + 1;
+  if (engine === 'leaflet') await ensureLeafletMap(page);
+  if (engine === 'maplibre') {
+    await page.locator('#qhLevelSelect').selectOption('qhc10').catch(() => {});
+  }
   await page.evaluate(({ eng, mlZ: z, lfZ: lz, lng, lat }) => {
     if (eng === 'maplibre') {
       const m = window.__maplibreProto?.map || window.__maplibreMap;
       m?.jumpTo?.({ center: [lng, lat], zoom: z });
     } else {
-      const m = window.map || window.__leafletMap;
+      const m = window.__qhMap || window.__leafletMap;
       if (m?.setView) m.setView([lat, lng], lz, { animate: false });
     }
   }, { eng: engine, mlZ, lfZ, ...EDGE });
@@ -105,6 +134,9 @@ async function jump(page, engine, mlZ) {
         const t = setTimeout(r, 8000);
         map.once('idle', () => { clearTimeout(t); r(); });
       });
+      try {
+        await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc10' });
+      } catch { /* */ }
       try { window.__qhc10RanhShot = await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true); } catch { /* */ }
     });
   }
@@ -113,7 +145,7 @@ async function jump(page, engine, mlZ) {
 async function probe(page, engine) {
   return page.evaluate((eng) => {
     if (eng !== 'maplibre') {
-      const m = window.map || window.__leafletMap;
+      const m = window.__qhMap || window.__leafletMap;
       return { engine: 'leaflet', z: m?.getZoom?.() ?? null, ensure: null };
     }
     const map = window.__maplibreProto?.map || window.__maplibreMap;

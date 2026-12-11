@@ -1,0 +1,220 @@
+{
+  "at": "2026-12-11T05:29:49.718Z",
+  "base": "http://127.0.0.1:8799",
+  "edge": {
+    "lng": 107.73469,
+    "lat": 16.40162
+  },
+  "reports": [
+    {
+      "engine": "maplibre",
+      "frames": [
+        {
+          "name": "qhc10-trungtam-ml-z11.png",
+          "z": 11,
+          "info": {
+            "engine": "maplibre",
+            "z": 11,
+            "feats": 19,
+            "trung": true,
+            "trungSource": "khung",
+            "rendered": 15,
+            "vis": "visible",
+            "lineAboveAdmin": true,
+            "iLine": 70,
+            "iAdmin": 42,
+            "ensure": {
+              "n": 19,
+              "real": 19,
+              "bbox": 0,
+              "expected": 19,
+              "core": true,
+              "layers": {
+                "fillOk": true,
+                "lineOk": true,
+                "labelOk": true
+              }
+            }
+          },
+          "bytes": 1229274
+        },
+        {
+          "name": "qhc10-trungtam-ml-z13.png",
+          "z": 13,
+          "info": {
+            "engine": "maplibre",
+            "z": 13,
+            "feats": 19,
+            "trung": true,
+            "trungSource": "khung",
+            "rendered": 8,
+            "vis": "visible",
+            "lineAboveAdmin": true,
+            "iLine": 70,
+            "iAdmin": 42,
+            "ensure": {
+              "n": 19,
+              "real": 19,
+              "bbox": 0,
+              "expected": 19,
+              "core": true,
+              "layers": {
+                "fillOk": true,
+                "lineOk": true,
+                "labelOk": true
+              }
+            }
+          },
+          "bytes": 1499923
+        },
+        {
+          "name": "qhc10-trungtam-ml-z15.png",
+          "z": 15,
+          "info": {
+            "engine": "maplibre",
+            "z": 15,
+            "feats": 19,
+            "trung": true,
+            "trungSource": "khung",
+            "rendered": 6,
+            "vis": "visible",
+            "lineAboveAdmin": true,
+            "iLine": 70,
+            "iAdmin": 42,
+            "ensure": {
+              "n": 19,
+              "real": 19,
+              "bbox": 0,
+              "expected": 19,
+              "core": true,
+              "layers": {
+                "fillOk": true,
+                "lineOk": true,
+                "labelOk": true
+              }
+            }
+          },
+          "bytes": 1246799
+        },
+        {
+          "name": "qhc10-trungtam-ml-z17.png",
+          "z": 17,
+          "info": {
+            "engine": "maplibre",
+            "z": 17,
+            "feats": 19,
+            "trung": true,
+            "trungSource": "khung",
+            "rendered": 4,
+            "vis": "visible",
+            "lineAboveAdmin": true,
+            "iLine": 70,
+            "iAdmin": 42,
+            "ensure": {
+              "n": 19,
+              "real": 19,
+              "bbox": 0,
+              "expected": 19,
+              "core": true,
+              "layers": {
+                "fillOk": true,
+                "lineOk": true,
+                "labelOk": true
+              }
+            }
+          },
+          "bytes": 1041103
+        },
+        {
+          "name": "qhc10-trungtam-ml-over-ward-crop.png",
+          "z": 15,
+          "crop": true,
+          "info": {
+            "engine": "maplibre",
+            "z": 15,
+            "feats": 19,
+            "trung": true,
+            "trungSource": "khung",
+            "rendered": 6,
+            "vis": "visible",
+            "lineAboveAdmin": true,
+            "iLine": 70,
+            "iAdmin": 42,
+            "ensure": {
+              "n": 19,
+              "real": 19,
+              "bbox": 0,
+              "expected": 19,
+              "core": true,
+              "layers": {
+                "fillOk": true,
+                "lineOk": true,
+                "labelOk": true
+              }
+            }
+          },
+          "bytes": 154224
+        }
+      ]
+    },
+    {
+      "engine": "leaflet",
+      "frames": [
+        {
+          "name": "qhc10-trungtam-lf-z11.png",
+          "z": 11,
+          "info": {
+            "engine": "leaflet",
+            "z": 12,
+            "ensure": null
+          },
+          "bytes": 1659533
+        },
+        {
+          "name": "qhc10-trungtam-lf-z13.png",
+          "z": 13,
+          "info": {
+            "engine": "leaflet",
+            "z": 14,
+            "ensure": null
+          },
+          "bytes": 1501914
+        },
+        {
+          "name": "qhc10-trungtam-lf-z15.png",
+          "z": 15,
+          "info": {
+            "engine": "leaflet",
+            "z": 16,
+            "ensure": null
+          },
+          "bytes": 1769886
+        },
+        {
+          "name": "qhc10-trungtam-lf-z17.png",
+          "z": 17,
+          "info": {
+            "engine": "leaflet",
+            "z": 18,
+            "ensure": null
+          },
+          "bytes": 1537648
+        },
+        {
+          "name": "qhc10-trungtam-lf-over-ward-crop.png",
+          "z": 15,
+          "crop": true,
+          "info": {
+            "engine": "leaflet",
+            "z": 16,
+            "ensure": null
+          },
+          "bytes": 190083
+        }
+      ]
+    }
+  ],
+  "png": 10,
+  "uniqueMd5": 10,
+  "dupes": []
+}

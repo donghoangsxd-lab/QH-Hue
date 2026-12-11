@@ -15,4 +15,7 @@
 
 ## Ảnh
 
-Thư mục này: `qhc10-trungtam-{ml|lf}-z{11,13,15,17}.png` + `*-over-ward-crop.png`. MD5 không trùng. Xem `shot-report.json`.
+Thư mục này: `qhc10-trungtam-{ml|lf}-z{11,13,15,17}.png` + `*-over-ward-crop.png`.
+Điểm chụp cạnh đông ranh trung tâm (A3 Hương Thủy) `107.73469, 16.40162` — giao ranh phường/xã.
+Probe ML: `trung=true`, `lineAboveAdmin=true`, `rendered>0` mọi z11–z17; nét `#ef4444` dash `[2,1,0.25,1]` width 4.
+MD5 không trùng. Xem `shot-report.json`.
