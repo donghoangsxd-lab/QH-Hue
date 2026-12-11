@@ -17,5 +17,7 @@
 
 Thư mục này: `qhc10-trungtam-{ml|lf}-z{11,13,15,17}.png` + `*-over-ward-crop.png`.
 Điểm chụp cạnh đông ranh trung tâm (A3 Hương Thủy) `107.73469, 16.40162` — giao ranh phường/xã.
-Probe ML: `trung=true`, `lineAboveAdmin=true`, `rendered>0` mọi z11–z17; nét `#ef4444` dash `[2,1,0.25,1]` width 4.
+Probe ML: `trung=true`, `lineAboveAdmin=true`, `lotsOn=true` (`fillN` z11=6423 … z17=15), nét `#ef4444` dash width 4.
+Chụp qua serve-local có `/gcs` (PMTiles lô). Static thuần không proxy → chỉ thấy ranh, không phải regression code.
+Big-lot `qhc-trung-tam_TT-5686` z10–16: `bigLot-zoom-matrix.md` (PASS, edgeHits=0).
 MD5 không trùng. Xem `shot-report.json`.

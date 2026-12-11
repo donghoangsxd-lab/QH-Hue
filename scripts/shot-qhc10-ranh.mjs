@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Bằng chứng ranh QHC 1/10.000 trung tâm: ML vs LF tại z11/13/15/17 + crop đè lên ranh phường.
- * SHOT_BASE=http://127.0.0.1:8799 CHROME_PATH=... node scripts/shot-qhc10-ranh.mjs
+ * Cần SHOT_BASE có /gcs (serve-local) để tô lô PMTiles — static thuần sẽ chỉ thấy ranh.
+ * SHOT_BASE=http://127.0.0.1:8798 CHROME_PATH=... node scripts/shot-qhc10-ranh.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,13 +19,13 @@ const { chromium } = loadPw();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(root, process.env.OUT || 'docs/screenshots/qhc10-ranh');
-const BASE = (process.env.SHOT_BASE || 'http://127.0.0.1:8799').replace(/\/$/, '');
+const BASE = (process.env.SHOT_BASE || 'http://127.0.0.1:8798').replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH
   || path.join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe');
 
 fs.mkdirSync(OUT, { recursive: true });
 
-/** Cạnh đông ranh trung tâm (A3 Hương Thủy) — giao ranh phường/xã, không phải lõi nội đô. */
+/** Cạnh đông ranh trung tâm (A3 Hương Thủy) — giao ranh phường/xã; trong viewport vẫn có tô SDĐ. */
 const EDGE = { lng: 107.73469, lat: 16.40162 };
 const ZOOMS = [11, 13, 15, 17];
 
@@ -54,7 +55,9 @@ async function waitMap(page, engine, ms = 90000) {
   if (engine === 'maplibre') {
     await page.waitForFunction(() => {
       const m = window.__maplibreProto?.map || window.__maplibreMap;
-      return !!(m && (m.loaded?.() || m.isStyleLoaded?.()));
+      const axes = window.__maplibreAxes;
+      return !!(m && (m.loaded?.() || m.isStyleLoaded?.())
+        && axes?.syncAxisLayers && axes.bootSyncPending === false);
     }, { timeout: ms }).catch(() => {});
   } else {
     await page.waitForFunction(() => !!window.L, { timeout: ms }).catch(() => {});
@@ -80,6 +83,10 @@ async function openQhc10(page, engine) {
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
     if (eng === 'maplibre') {
+      try {
+        const ml = await import('/js/mapLevel.js');
+        ml.setLevel?.('qhc10', { keepView: true });
+      } catch { /* */ }
       try { await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc10' }); } catch { /* */ }
       let r = null;
       for (let i = 0; i < 8; i += 1) {
@@ -90,6 +97,8 @@ async function openQhc10(page, engine) {
       try {
         const info = window.__maplibreProto?.paintInfo || window.__maplibrePaintInfo;
         info?.setPlanVisible?.('qhc_10000', true);
+        try { info?.clearSchemeVisibility?.(); } catch { /* */ }
+        info?.setSchemesVisible?.(['qhc-trung-tam'], true);
         info?.resync?.();
       } catch { /* */ }
       window.__qhc10RanhShot = r;
@@ -135,9 +144,33 @@ async function jump(page, engine, mlZ) {
         map.once('idle', () => { clearTimeout(t); r(); });
       });
       try {
+        const ml = await import('/js/mapLevel.js');
+        ml.setLevel?.('qhc10', { keepView: true });
+      } catch { /* */ }
+      try {
         await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc10' });
       } catch { /* */ }
+      try {
+        const info = window.__maplibreProto?.paintInfo;
+        info?.setPlanVisible?.('qhc_10000', true);
+        info?.setSchemesVisible?.(['qhc-trung-tam'], true);
+        info?.resync?.();
+      } catch { /* */ }
       try { window.__qhc10RanhShot = await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true); } catch { /* */ }
+      // Chờ tô lô PMTiles (cần /gcs).
+      for (let i = 0; i < 10; i += 1) {
+        const fillLayers = (map.getStyle()?.layers || [])
+          .map((l) => l.id)
+          .filter((id) => /plan-qhc_10000-(solid|pat-|white|fill)/i.test(id)
+            && !/outline|line|ranh|label|highlight/i.test(id)
+            && map.getLayoutProperty(id, 'visibility') !== 'none');
+        const n = fillLayers.length
+          ? (map.queryRenderedFeatures({ layers: fillLayers }) || []).length
+          : 0;
+        window.__qhc10FillN = n;
+        if (n > 0) break;
+        await new Promise((x) => setTimeout(x, 700));
+      }
     });
   }
 }
@@ -156,11 +189,20 @@ async function probe(page, engine) {
     const iAdmin = order.indexOf(adminId);
     const ensure = window.__qhc10RanhShot || null;
     let rendered = 0;
+    let fillN = window.__qhc10FillN || 0;
     let vis = null;
     try {
       if (map?.getLayer?.(lineId)) {
         vis = map.getLayoutProperty(lineId, 'visibility');
         rendered = (map.queryRenderedFeatures({ layers: [lineId] }) || []).length;
+      }
+      const fillLayers = (map?.getStyle?.()?.layers || [])
+        .map((l) => l.id)
+        .filter((id) => /plan-qhc_10000-(solid|pat-|white|fill)/i.test(id)
+          && !/outline|line|ranh|label|highlight/i.test(id)
+          && map.getLayoutProperty(id, 'visibility') !== 'none');
+      if (fillLayers.length) {
+        fillN = (map.queryRenderedFeatures({ layers: fillLayers }) || []).length;
       }
     } catch { /* */ }
     return {
@@ -170,10 +212,13 @@ async function probe(page, engine) {
       trung: !!ensure?.core,
       trungSource: ensure?.core ? 'khung' : null,
       rendered,
+      fillN,
+      lotsOn: fillN > 0,
       vis,
       lineAboveAdmin: iLine > iAdmin && iAdmin >= 0,
       iLine,
       iAdmin,
+      sel: document.getElementById('qhLevelSelect')?.value || null,
       ensure
     };
   }, engine);
@@ -259,6 +304,11 @@ const ml = reports.find((r) => r.engine === 'maplibre');
 const bad = ml?.frames?.find((f) => f.info && f.info.trung === false);
 if (bad) {
   console.error('missing qhc-trung-tam in catalog ranh', bad);
+  process.exit(1);
+}
+const noLots = ml?.frames?.find((f) => f.info && f.info.lotsOn === false && f.z >= 11);
+if (noLots) {
+  console.error('ML missing qhc_10000 lot fills (cần /gcs proxy)', noLots);
   process.exit(1);
 }
 console.log('shot-qhc10-ranh ok', OUT);

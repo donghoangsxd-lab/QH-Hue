@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-11T05:29:49.718Z",
-  "base": "http://127.0.0.1:8799",
+  "at": "2026-12-11T05:39:17.239Z",
+  "base": "http://127.0.0.1:8798",
   "edge": {
     "lng": 107.73469,
     "lat": 16.40162
@@ -19,10 +19,13 @@
             "trung": true,
             "trungSource": "khung",
             "rendered": 15,
+            "fillN": 6423,
+            "lotsOn": true,
             "vis": "visible",
             "lineAboveAdmin": true,
             "iLine": 70,
             "iAdmin": 42,
+            "sel": "qhc10",
             "ensure": {
               "n": 19,
               "real": 19,
@@ -36,7 +39,7 @@
               }
             }
           },
-          "bytes": 1229274
+          "bytes": 1254197
         },
         {
           "name": "qhc10-trungtam-ml-z13.png",
@@ -48,10 +51,13 @@
             "trung": true,
             "trungSource": "khung",
             "rendered": 8,
+            "fillN": 469,
+            "lotsOn": true,
             "vis": "visible",
             "lineAboveAdmin": true,
             "iLine": 70,
             "iAdmin": 42,
+            "sel": "qhc10",
             "ensure": {
               "n": 19,
               "real": 19,
@@ -65,7 +71,7 @@
               }
             }
           },
-          "bytes": 1499923
+          "bytes": 1518172
         },
         {
           "name": "qhc10-trungtam-ml-z15.png",
@@ -77,10 +83,13 @@
             "trung": true,
             "trungSource": "khung",
             "rendered": 6,
+            "fillN": 47,
+            "lotsOn": true,
             "vis": "visible",
             "lineAboveAdmin": true,
             "iLine": 70,
             "iAdmin": 42,
+            "sel": "qhc10",
             "ensure": {
               "n": 19,
               "real": 19,
@@ -94,7 +103,7 @@
               }
             }
           },
-          "bytes": 1246799
+          "bytes": 1234710
         },
         {
           "name": "qhc10-trungtam-ml-z17.png",
@@ -106,10 +115,13 @@
             "trung": true,
             "trungSource": "khung",
             "rendered": 4,
+            "fillN": 15,
+            "lotsOn": true,
             "vis": "visible",
             "lineAboveAdmin": true,
-            "iLine": 70,
-            "iAdmin": 42,
+            "iLine": 75,
+            "iAdmin": 47,
+            "sel": "qhc10",
             "ensure": {
               "n": 19,
               "real": 19,
@@ -123,7 +135,7 @@
               }
             }
           },
-          "bytes": 1041103
+          "bytes": 1192574
         },
         {
           "name": "qhc10-trungtam-ml-over-ward-crop.png",
@@ -136,10 +148,13 @@
             "trung": true,
             "trungSource": "khung",
             "rendered": 6,
+            "fillN": 47,
+            "lotsOn": true,
             "vis": "visible",
             "lineAboveAdmin": true,
-            "iLine": 70,
-            "iAdmin": 42,
+            "iLine": 75,
+            "iAdmin": 47,
+            "sel": "qhc10",
             "ensure": {
               "n": 19,
               "real": 19,
@@ -153,7 +168,7 @@
               }
             }
           },
-          "bytes": 154224
+          "bytes": 149167
         }
       ]
     },
@@ -168,7 +183,7 @@
             "z": 12,
             "ensure": null
           },
-          "bytes": 1659533
+          "bytes": 1655126
         },
         {
           "name": "qhc10-trungtam-lf-z13.png",
@@ -178,7 +193,7 @@
             "z": 14,
             "ensure": null
           },
-          "bytes": 1501914
+          "bytes": 1861977
         },
         {
           "name": "qhc10-trungtam-lf-z15.png",

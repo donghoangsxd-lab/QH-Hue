@@ -89,15 +89,12 @@ function tileNwLngLat(z, tx, ty) {
 }
 
 function clampTileZ(zoom, zMin, zMax) {
-  // Vệ tinh DOM: +1 qua googleSatTileZoom — khớp basemap-sat tileSize 256 / Leaflet cùng khung.
-  // Raster gisHue: giữ floor(zoom) trong [zMin,zMax] catalog (không +1).
-  const hi = Math.max(0, Math.min(zMax ?? MAX_NATIVE_Z, MAX_NATIVE_Z));
-  const lo = Math.max(0, Math.min(zMin ?? 0, hi));
-  let z = Math.floor(Number(zoom) + 1e-6);
-  if (!Number.isFinite(z)) z = lo;
-  if (z > hi) z = hi;
-  if (z < lo) z = lo;
-  return z;
+  // Raster gisHue 256px: cùng quy ước Google sat / Leaflet — ML zoom ≈ LF−1,
+  // tile z = floor(ML)+1 → cùng ô native với Leaflet cùng khung (tránh mờ do thiếu 1 cấp).
+  return googleSatTileZoom(zoom, {
+    zMin: zMin ?? 0,
+    zMax: Math.min(zMax ?? MAX_NATIVE_Z, MAX_NATIVE_Z)
+  });
 }
 
 function clampSatTileZ(zoom, zMin, zMax) {
@@ -154,7 +151,7 @@ class DomTileGrid {
     this.zMin = opts.zMin ?? 0;
     this.zMax = opts.zMax ?? MAX_NATIVE_Z;
     this.maxTiles = opts.maxTiles ?? MAX_TILES_RASTER;
-    // sat: +1 khớp basemap WebGL; native: floor(zoom) cho raster gisHue.
+    // sat + native (gisHue/Esri DOM 256px): cùng +1 khớp Leaflet cùng khung.
     this.zoomMode = opts.zoomMode === 'sat' ? 'sat' : 'native';
     /** @type {Map<string, HTMLImageElement>} */
     this.live = new Map();
