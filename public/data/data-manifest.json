@@ -2,7 +2,7 @@
   "algo": "sha1",
   "hexLen": 12,
   "note": "Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. maplibre/* trên GCS (EXTERNAL_GCS_FILES). Không dùng size+mtime.",
-  "generatedAt": "2026-12-11T04:01:46.162Z",
+  "generatedAt": "2026-12-11T04:24:24.887Z",
   "count": 184,
   "files": {
     "bridges/bridges-flare.geojson": "77bbb12a5a34",
