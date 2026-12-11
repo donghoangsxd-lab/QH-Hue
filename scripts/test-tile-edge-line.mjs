@@ -121,6 +121,9 @@ assert.match(
   'planning fill tắt outline mặc định'
 );
 assert.match(axes, /qhctRanhOutline|qhc10RanhOutline/, 'ranh catalog có nguồn LineString riêng');
+assert.match(axes, /loadQhc10CoreBoundary|urls\.frame/, 'QHC10 trung tâm lấy ranh từ khung.json (parity Leaflet unionTv)');
+assert.match(axes, /ranhOutlineFeatures\(f,\s*14,\s*'full'\)/, 'QHC10/QHCT outline luôn mode full (không clipped)');
+assert.match(axes, /schemeRanhBeforeId|ANCHOR\.labels/, 'ranh QH neo trên admin, dưới labels');
 
 // Polygon đầy đủ → LineString vòng (không lọc clip).
 const fullPoly = {
