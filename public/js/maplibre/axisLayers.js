@@ -82,6 +82,19 @@ const URBAN_LINE = '#f8fafc';
  * z≤10: 0.55 · z≤11: 0.42 · z≤12: 0.3 · z≤14: 0.14 · else 0.06
  */
 const zoomFill = (z) => (z <= 10 ? 0.55 : z <= 11 ? 0.42 : z <= 12 ? 0.3 : z <= 14 ? 0.14 : 0.06);
+/** LF BADGE_SMALL_ZOOM=10 (ua-zoom-low); ML ≈ LF−1 → ≤9. */
+const BADGE_SMALL_ZOOM_ML = 9;
+/**
+ * Thu badge II/III khi zoom thấp — tỷ lệ 22px / kích thước CSS (II 34, III 28).
+ * Không nhúng ['zoom'] trong case (MapLibre chỉ cho zoom ở step/interpolate toplevel).
+ */
+const badgeIconSizeAt = (z) => (z <= BADGE_SMALL_ZOOM_ML
+  ? ['match', ['get', 'cls'], 'I', 1, 'II', 22 / 34, 22 / 28]
+  : 1);
+/** Ẩn tên đô thị không phải loại I khi z thấp — khớp .ua-zoom-low .ua-badge-name. */
+const badgeLabelOpacityAt = (z) => (z <= BADGE_SMALL_ZOOM_ML
+  ? ['match', ['get', 'cls'], 'I', 1, 0]
+  : 1);
 let userFillMul = 1;
 let urbanZoomBound = false;
 const BADGE_MAX_ZOOM = 15;
@@ -518,6 +531,7 @@ export function syncUrbanFillOpacity(map = mapGl()) {
     try { map.setPaintProperty(LYR.urbanFill, 'fill-opacity', op); } catch { /* */ }
   }
   // Badge ẩn khi z > 15 — khớp Leaflet BADGE_MAX_ZOOM (chỉ khi lớp đô thị đang bật).
+  // z ≤ BADGE_SMALL_ZOOM_ML: thu II/III + ẩn tên (parity ua-zoom-low).
   try {
     const fillVis = map.getLayer(LYR.urbanFill)
       ? map.getLayoutProperty(LYR.urbanFill, 'visibility')
@@ -527,8 +541,18 @@ export function syncUrbanFillOpacity(map = mapGl()) {
       if (!map.getLayer(id)) continue;
       map.setLayoutProperty(id, 'visibility', badgeOn ? 'visible' : 'none');
     }
+    if (map.getLayer(LYR.urbanCircle)) {
+      map.setLayoutProperty(LYR.urbanCircle, 'icon-size', badgeIconSizeAt(z));
+    }
+    if (map.getLayer(LYR.urbanLabel)) {
+      map.setPaintProperty(LYR.urbanLabel, 'text-opacity', badgeLabelOpacityAt(z));
+    }
+    map.getContainer()?.classList.toggle('ua-zoom-low', badgeOn && z <= BADGE_SMALL_ZOOM_ML);
   } catch { /* */ }
-  return { ok: true, z, op, ruralOp, mul: userFillMul };
+  return {
+    ok: true, z, op, ruralOp, mul: userFillMul,
+    badgeSmall: z <= BADGE_SMALL_ZOOM_ML
+  };
 }
 
 /** Hệ số thanh Độ trong suốt trục A (0–1) — gọi từ urbanAreaLayer / legendPanel. */

@@ -3116,6 +3116,15 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .ua-legend .ua-badge { position: static; transform: none; width: 16px; height: 16px; border-width: 2px; font-size: 8px; box-shadow: none; }
 .leaflet-tooltip.ua-tip { width: max-content; max-width: 320px; white-space: normal; font-size: 12px; line-height: 1.45; background: rgba(15, 23, 42, 0.95); color: var(--text-main); border: 1px solid var(--border-color); }
 .leaflet-tooltip.ua-tip::before { display: none; }
+/* MapLibre: tip hover trục A (urbanHoverGl) — cùng nội dung .ua-tip Leaflet */
+.maplibregl-popup.ua-tip-popup { z-index: 5; pointer-events: none; }
+.maplibregl-popup.ua-tip-popup .maplibregl-popup-content {
+  width: max-content; max-width: 320px; white-space: normal; font-size: 12px; line-height: 1.45;
+  background: rgba(15, 23, 42, 0.95); color: var(--text-main); border: 1px solid var(--border-color);
+  padding: 6px 10px; border-radius: 4px; box-shadow: none; margin: 0;
+}
+.maplibregl-popup.ua-tip-popup .maplibregl-popup-tip { display: none; }
+.maplibregl-popup.ua-tip-popup .ua-tip { margin: 0; }
 .ua-tip-name { color: var(--text-strong); }
 .ua-tip-muted { color: var(--text-muted); font-size: 11px; }
 .terrain-legend { margin: 0 6px 6px 22px; font-size: var(--fs-xs); color: var(--text-muted); }

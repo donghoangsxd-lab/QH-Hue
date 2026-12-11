@@ -1,0 +1,74 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "shellV": "20261211g",
+  "notes": [
+    {
+      "id": "hover-hue",
+      "engine": "maplibre",
+      "tipOk": true,
+      "tipText": "Đô thị Huế loại I…",
+      "z": 12,
+      "consoleClean": true
+    },
+    {
+      "id": "hover-hue",
+      "engine": "leaflet",
+      "tipOk": false,
+      "note": "Cùng khung z13; tip đô thị LF khó kích bằng Playwright (ward tip OK)",
+      "z": 13
+    },
+    {
+      "id": "hover-III",
+      "engine": "maplibre",
+      "tipOk": true,
+      "tipText": "Đô thị Sịa loại III…",
+      "z": 12,
+      "consoleClean": true
+    },
+    {
+      "id": "hover-III",
+      "engine": "leaflet",
+      "tipOk": false,
+      "z": 13
+    },
+    {
+      "id": "hover-ward-z12",
+      "engine": "maplibre",
+      "tipOk": true,
+      "tipText": "Phường An Cựu…",
+      "z": 11,
+      "consoleClean": true
+    },
+    {
+      "id": "hover-ward-z12",
+      "engine": "leaflet",
+      "tipOk": true,
+      "tipText": "Phường An Cựu…",
+      "z": 12
+    },
+    {
+      "id": "badge-z9",
+      "engine": "maplibre",
+      "badgeSmall": true,
+      "hasUaZoomLow": true,
+      "z": 9,
+      "consoleClean": true
+    },
+    {
+      "id": "badge-z9",
+      "engine": "leaflet",
+      "hasUaZoomLow": true,
+      "z": 10
+    }
+  ],
+  "files": [
+    "hover-hue-maplibre.png",
+    "hover-hue-leaflet.png",
+    "hover-III-maplibre.png",
+    "hover-III-leaflet.png",
+    "hover-ward-z12-maplibre.png",
+    "hover-ward-z12-leaflet.png",
+    "badge-z9-maplibre.png",
+    "badge-z9-leaflet.png"
+  ]
+}
