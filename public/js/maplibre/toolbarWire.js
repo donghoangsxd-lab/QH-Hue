@@ -4,6 +4,7 @@
  */
 
 import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT, ico } from '../utils.js';
+import { wireToolbarGroupMenus, closeToolbarMenus } from '../toolbarMenus.js';
 import { isSplitGlOn, setSplitGl } from './planMapGl.js';
 
 const MEASURE_BTN = {
@@ -425,7 +426,7 @@ function wireCompareChooser() {
     close();
   });
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#tbComparePick')) return;
+    if (e.target.closest('#btnToggleCompare, #compareChooser, #tbViewPick')) return;
     close();
   });
 }
@@ -444,38 +445,7 @@ function wireMeasureButtons(api) {
   $('btnMeasureDist')?.addEventListener('click', () => activate('measure-distance'));
   $('btnMeasureArea')?.addEventListener('click', () => activate('measure-area'));
 
-  const pick = $('btnMeasurePick');
-  const menu = $('measureChooser');
-  if (pick && menu && pick.dataset.mlWired !== '1') {
-    pick.dataset.mlWired = '1';
-    pick.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // Đang đo → bấm lại nút gộp để tắt và xóa nét.
-      const cur = api?.getTool?.();
-      if (cur === 'measure-distance' || cur === 'measure-area') {
-        api?.activate?.(cur);
-        syncMeasureButtons(api?.getTool?.() || null);
-        menu.hidden = true;
-        pick.setAttribute('aria-expanded', 'false');
-        return;
-      }
-      const willOpen = menu.hidden;
-      menu.hidden = !willOpen;
-      pick.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) {
-        const r = pick.getBoundingClientRect();
-        menu.style.left = `${Math.round(r.left - menu.offsetWidth - 6)}px`;
-        menu.style.top = `${Math.round(Math.max(4, r.top))}px`;
-      }
-    });
-    menu.addEventListener('click', (e) => {
-      const item = e.target.closest('[data-tb-value]');
-      if (!item) return;
-      menu.hidden = true;
-      pick.setAttribute('aria-expanded', 'false');
-      activate(item.dataset.tbValue === 'area' ? 'measure-area' : 'measure-distance');
-    });
-  }
+  // Menu Đo do toolbarMenus mở/đóng; Dist/Area ở trên nhận click từ data-tb-value.
 }
 
 function wireLocateGps() {
@@ -627,6 +597,7 @@ function wireFitCity() {
 export async function wireMapLibreToolbar(ctx = {}) {
   const api = ctx.toolsApi || tools();
   closeIntro();
+  wireToolbarGroupMenus();
 
   try {
     const { initOverview } = await import('../overview.js');

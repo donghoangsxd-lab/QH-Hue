@@ -12,7 +12,9 @@ function paintButton() {
   btn.classList.toggle('active', armed);
   btn.setAttribute('aria-pressed', String(armed));
   try {
-    btn.innerHTML = ico(armed ? 'close' : 'zoom-window');
+    const icon = ico(armed ? 'close' : 'zoom-window');
+    // Trong menu «Khung nhìn» giữ nhãn chữ; cột nút vuông chỉ icon.
+    btn.innerHTML = btn.classList.contains('tb-menu-item') ? `${icon}Phóng theo khung` : icon;
   } catch { /* icon sprite có thể thiếu trên shell tối giản */ }
 }
 

@@ -511,7 +511,7 @@ async function waitLayerReady(page, engine, layer) {
     if (!map) return { feats: -1 };
     const ids = {
       cadastre: ['base-cadastre-fill'],
-      gba: ['base-gba-fill', 'base-gba-outline', 'base-gba-label'],
+      gba: ['base-gba-fill', 'base-gba-outline', 'base-gba-missing-fill', 'base-gba-label'],
       drainage: ['env-drainage-line', 'env-drainage-arrow-body', 'env-drainage-arrow-head'],
       terrain: ['terrain-dem-fill'],
       newdev: ['base-newdev-raster'],

@@ -22,6 +22,9 @@ const pub = path.join(root, 'public');
   assert.match(constants, /DEFAULT_SKETCH_COLOR = '#f43f5e'/, 'mặc định khớp palette đỏ');
   const wire = fs.readFileSync(path.join(pub, 'js/maplibre/toolbarWire.js'), 'utf8');
   assert.match(wire, /wireMapLibreToolbar/, 'có toolbarWire');
+  const menus = fs.readFileSync(path.join(pub, 'js/toolbarMenus.js'), 'utf8');
+  assert.match(menus, /wireToolbarGroupMenus/, 'toolbarMenus nhóm cột nút');
+  assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/zoomWindowGl.js'), 'utf8'), /Phóng theo khung/, 'ZoomWindow GL giữ nhãn menu');
   assert.match(wire, /announceFloat\('print'\)/, 'mở in báo float để đóng palette');
   assert.match(wire, /FLOAT_OPEN_EVENT/, 'đóng palette khi float khác mở');
   const boot = fs.readFileSync(path.join(pub, 'js/maplibre/wireBoot.js'), 'utf8');
@@ -30,6 +33,7 @@ const pub = path.join(root, 'public');
   assert.match(toolsSrc, /raiseToolLayers\(\)/, 'syncFeatures nâng lớp nét');
   const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
   assert.match(css, /\.print-preview\s*\{[^}]*z-index:\s*1450/s, 'print-preview trên sketch-palette/toolbar');
+  assert.match(css, /#btnMeasureDist[\s\S]*#btnMeasureArea[\s\S]*display:\s*none\s*!important/, 'ẩn Dist/Area khỏi cột nút');
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
   const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
   assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
@@ -199,6 +203,21 @@ async function tap(id) {
   }, id);
 }
 
+async function openGroupThenTap(groupBtnId, childId) {
+  await page.evaluate((gid) => {
+    document.querySelectorAll('.tb-chooser').forEach((el) => { el.hidden = true; });
+    document.getElementById(gid)?.click();
+  }, groupBtnId);
+  await page.waitForFunction((gid) => {
+    const btn = document.getElementById(gid);
+    const menuId = btn?.getAttribute('aria-controls');
+    const menu = menuId ? document.getElementById(menuId) : null;
+    return menu && !menu.hidden;
+  }, groupBtnId, { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(120);
+  return tap(childId);
+}
+
 async function check(id, fn, label = id) {
   const before = errors.length;
   const tapRes = await tap(id);
@@ -218,13 +237,69 @@ async function check(id, fn, label = id) {
   results.push({ id: label, status, detail });
   // Đóng overlay sau mỗi nút panel
   await page.evaluate(() => {
-    document.querySelectorAll('.ov-root, #whatsNewPanel, #faqPanel, #authModal, #printPreview, #compareChooser, #measureChooser').forEach((el) => {
+    document.querySelectorAll('.ov-root, #whatsNewPanel, #faqPanel, #authModal, #printPreview, #compareChooser, #measureChooser, #bizChooser, #viewChooser, #exportChooser').forEach((el) => {
       el.hidden = true;
       if (el.id === 'authModal') el.style.display = 'none';
     });
     document.body.classList.remove('print-preview-on', 'inspect-on');
   });
   return status;
+}
+
+
+// Cột nút desktop MapLibre: đúng 9 nút đã duyệt; mọi mục menu có nhãn chữ.
+{
+  await page.evaluate(() => {
+    document.body.classList.add('bottom-collapsed');
+    document.querySelectorAll('.ov-root, #whatsNewPanel, #introOverlay').forEach((el) => {
+      el.hidden = true;
+      el.style.display = 'none';
+    });
+  });
+  const visible = await page.evaluate(() => {
+    const bar = document.querySelector('.map-toolbar');
+    if (!bar) return [];
+    // Một querySelectorAll (dấu phẩy) giữ thứ tự DOM: WhatsNew → … → Expand.
+    const tops = [...bar.querySelectorAll(
+      ':scope > button.ui-btn-format, :scope > .tb-scroll > button.ui-btn-format, :scope > .tb-scroll > .tb-group-pick > button.ui-btn-format'
+    )];
+    return tops
+      .filter((b) => {
+        if (b.hidden) return false;
+        const st = getComputedStyle(b);
+        return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+      })
+      .map((b) => b.id);
+  });
+  assert.deepEqual(visible, [
+    'btnWhatsNew', 'btnOverview', 'btnBizMenu', 'btnViewMenu', 'btnExportMenu',
+    'btnMeasurePick', 'btnFaq', 'btnSketch', 'btnExpandBottomPanel'
+  ], 'desktop MapLibre phải đúng 9 nút: ' + JSON.stringify(visible));
+  results.push({ id: 'desktop-toolbar-count', status: 'ok', detail: String(visible.length) });
+
+  const labels = await page.evaluate(() => {
+    const out = {};
+    for (const menuId of ['bizChooser', 'viewChooser', 'exportChooser', 'measureChooser']) {
+      const menu = document.getElementById(menuId);
+      if (!menu) { out[menuId] = null; continue; }
+      out[menuId] = [...menu.querySelectorAll('button')].map((b) => {
+        const text = (b.textContent || '').replace(/\s+/g, ' ').trim();
+        return { id: b.id || b.dataset.tbValue || '', text };
+      });
+    }
+    return out;
+  });
+  for (const [menuId, items] of Object.entries(labels)) {
+    assert.ok(Array.isArray(items) && items.length > 0, menuId + ' thiếu mục');
+    for (const it of items) {
+      assert.ok(it.text.length > 0, menuId + ' mục thiếu nhãn: ' + JSON.stringify(it));
+    }
+  }
+  assert.ok(
+    labels.viewChooser.some((it) => it.id === 'btnZoomWindow' && /Phóng theo khung/.test(it.text)),
+    'ZoomWindow thiếu nhãn «Phóng theo khung»'
+  );
+  results.push({ id: 'menu-labels', status: 'ok', detail: 'biz/view/export/measure' });
 }
 
 await check('btnWhatsNew', () => {
@@ -237,32 +312,103 @@ await check('btnOverview', () => {
   return root && !root.hidden;
 });
 
-await check('btnAuth', () => {
-  const m = document.getElementById('authModal');
-  return m && (m.style.display === 'block' || m.classList.contains('open') || getComputedStyle(m).display !== 'none');
-});
+{
+  await openGroupThenTap('btnBizMenu', 'btnAuth');
+  const ok = await page.waitForFunction(() => {
+    const m = document.getElementById('authModal');
+    return m && (m.style.display === 'block' || m.classList.contains('open') || getComputedStyle(m).display !== 'none');
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnAuth', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await page.evaluate(() => {
+    const m = document.getElementById('authModal');
+    if (m) { m.hidden = true; m.style.display = 'none'; }
+    const biz = document.getElementById('bizChooser');
+    if (biz) biz.hidden = true;
+  });
+}
+
+{
+  await openGroupThenTap('btnBizMenu', 'btnReviewOpen');
+  const ok = await page.waitForFunction(() => {
+    const p = document.getElementById('reviewPanel');
+    return p && !p.hidden;
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnReviewOpen', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await page.evaluate(() => {
+    const p = document.getElementById('reviewPanel');
+    if (p) p.hidden = true;
+    document.getElementById('btnReviewOpen')?.setAttribute('aria-pressed', 'false');
+    const biz = document.getElementById('bizChooser');
+    if (biz) biz.hidden = true;
+  });
+}
+
+{
+  await openGroupThenTap('btnBizMenu', 'btnPropose');
+  const ok = await page.waitForFunction(() => {
+    const sheet = document.getElementById('tabAdd');
+    return sheet && !sheet.hidden && document.body.classList.contains('propose-open');
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnPropose', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await page.evaluate(() => {
+    const sheet = document.getElementById('tabAdd');
+    if (sheet) sheet.hidden = true;
+    document.body.classList.remove('propose-open');
+    const biz = document.getElementById('bizChooser');
+    if (biz) biz.hidden = true;
+  });
+}
 
 await check('btnExpandBottomPanel', () => !document.body.classList.contains('bottom-collapsed'));
 await page.evaluate(() => document.body.classList.add('bottom-collapsed'));
 
-await check('btnToggleCompare', () => {
-  const menu = document.getElementById('compareChooser');
-  return (menu && !menu.hidden) || document.body.classList.contains('compare-on');
-});
+{
+  await openGroupThenTap('btnViewMenu', 'btnToggleCompare');
+  const ok = await page.waitForFunction(() => {
+    const menu = document.getElementById('compareChooser');
+    return (menu && !menu.hidden) || document.body.classList.contains('compare-on');
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnToggleCompare', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await page.evaluate(() => {
+    const menu = document.getElementById('compareChooser');
+    if (menu) menu.hidden = true;
+    const view = document.getElementById('viewChooser');
+    if (view) view.hidden = true;
+  });
+}
 
-await check('btnShareView', () => new URL(location.href).searchParams.has('ll'));
+{
+  await openGroupThenTap('btnExportMenu', 'btnShareView');
+  const ok = await page.waitForFunction(() => new URL(location.href).searchParams.has('ll'), null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnShareView', status: ok ? 'ok' : 'no-effect', detail: '' });
+}
 
-await check('btnPrintA3', () => {
-  const p = document.getElementById('printPreview');
-  return p && !p.hidden;
-});
+{
+  await openGroupThenTap('btnExportMenu', 'btnPrintA3');
+  const ok = await page.waitForFunction(() => {
+    const p = document.getElementById('printPreview');
+    return p && !p.hidden;
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnPrintA3', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await page.evaluate(() => {
+    const p = document.getElementById('printPreview');
+    if (p) p.hidden = true;
+    document.body.classList.remove('print-preview-on');
+    const ex = document.getElementById('exportChooser');
+    if (ex) ex.hidden = true;
+  });
+}
 
-await check('btnZoomWindow', () => {
-  const b = document.getElementById('btnZoomWindow');
-  return b?.getAttribute('aria-pressed') === 'true' || b?.classList.contains('active')
-    || document.getElementById('map')?.classList.contains('zoom-window-mode');
-});
-await tap('btnZoomWindow');
+{
+  await openGroupThenTap('btnViewMenu', 'btnZoomWindow');
+  const ok = await page.waitForFunction(() => {
+    const b = document.getElementById('btnZoomWindow');
+    return b?.getAttribute('aria-pressed') === 'true' || b?.classList.contains('active')
+      || document.getElementById('map')?.classList.contains('zoom-window-mode');
+  }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+  results.push({ id: 'btnZoomWindow', status: ok ? 'ok' : 'no-effect', detail: '' });
+  await tap('btnZoomWindow');
+}
 
 await check('btnSketch', () => {
   const p = document.getElementById('sketchPalette');

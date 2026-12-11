@@ -130,6 +130,8 @@ function render(doc) {
 }
 
 export function initFaqPanel() {
+  if (window.__qhFaqWired) return;
+  window.__qhFaqWired = true;
   const btn = $('btnFaq');
   const panel = $('faqPanel');
   if (!btn || !panel) return;
