@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "note": "CB-137 Axis A MapLibre parity: click, type III orange, Hue type I outline",
+  "files": [
+    "province-urban-maplibre.png",
+    "province-urban-leaflet.png",
+    "crop-sia-aloi-maplibre.png",
+    "crop-sia-aloi-leaflet.png",
+    "hue-z11-maplibre.png",
+    "hue-z11-leaflet.png",
+    "hue-edge-z13-maplibre.png",
+    "hue-edge-z13-leaflet.png",
+    "click-list-sia-maplibre.png",
+    "click-list-sia-leaflet.png",
+    "click-map-phu-loc-maplibre.png"
+  ]
+}

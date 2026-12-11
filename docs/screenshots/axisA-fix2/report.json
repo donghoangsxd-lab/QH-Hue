@@ -1,0 +1,81 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "center": [
+    107.58,
+    16.47
+  ],
+  "files": [
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z9-maplibre.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z9-leaflet.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z11-maplibre.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z11-leaflet.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z13-maplibre.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z13-leaflet.png",
+    "D:\\CursorWorktrees\\QH-Hue-cb137-9a05\\docs\\screenshots\\axisA-fix2\\urban-z15-maplibre.png"
+  ],
+  "notes": [
+    {
+      "zoom": 9,
+      "engine": "maplibre",
+      "z": 9,
+      "ok": true,
+      "op": 0.55,
+      "ruralOp": 0.275,
+      "mul": 1,
+      "xemFile": true
+    },
+    {
+      "zoom": 9,
+      "engine": "leaflet",
+      "z": 10,
+      "xemFile": true
+    },
+    {
+      "zoom": 11,
+      "engine": "maplibre",
+      "z": 11,
+      "ok": true,
+      "op": 0.42,
+      "ruralOp": 0.21,
+      "mul": 1,
+      "xemFile": true
+    },
+    {
+      "zoom": 11,
+      "engine": "leaflet",
+      "z": 12,
+      "xemFile": true
+    },
+    {
+      "zoom": 13,
+      "engine": "maplibre",
+      "z": 13,
+      "ok": true,
+      "op": 0.14,
+      "ruralOp": 0.07,
+      "mul": 1,
+      "xemFile": true
+    },
+    {
+      "zoom": 13,
+      "engine": "leaflet",
+      "z": 14,
+      "xemFile": true
+    },
+    {
+      "zoom": 15,
+      "engine": "maplibre",
+      "z": 15,
+      "ok": true,
+      "op": 0.06,
+      "ruralOp": 0.03,
+      "mul": 1,
+      "xemFile": true
+    },
+    {
+      "zoom": 15,
+      "engine": "leaflet",
+      "err": "page.evaluate: Target page, context or browser has been closed"
+    }
+  ]
+}

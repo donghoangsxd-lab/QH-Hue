@@ -465,6 +465,9 @@ export function initLotInteraction(map, opts = {}) {
     if (destroyed) return;
     // Kéo bản đồ: MapLibre không fire click khi drag đủ xa — vẫn chặn nếu đang đo/công cụ.
     if (e?.originalEvent?.defaultPrevented) return;
+    // Trục A (Đô thị / ĐVHC): Leaflet ưu tiên consumeAdminHybridClick trước lô quy hoạch.
+    if (document.body.classList.contains('dothi-browse')
+      || document.body.classList.contains('dvhc-browse')) return;
     try { ensureOutlineLayers(map); } catch { /* */ }
     const feats = queryAt(e.point);
     const top = enrich(pickTopFeature(feats, pickOpts));
