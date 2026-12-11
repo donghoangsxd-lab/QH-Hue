@@ -687,6 +687,11 @@ export function flyToVisible(latlng, zoom, options) {
 export function clearWardHighlight() {
   if (layers.highlightWard) layers.highlightWard.clearLayers();
   highlightPlanWard('');
+  if (!map) {
+    import('./maplibre/wardFocusGl.js').then((m) => {
+      try { m.clearWardFocusGl(); } catch { /* */ }
+    }).catch(() => {});
+  }
 }
 
 /** Bbox [west,south,east,north] từ GeoJSON — dùng fitBounds MapLibre khi không có L.map. */
@@ -740,13 +745,23 @@ function fitWardBoundsGl(wardInfo, { animate = true } = {}) {
 }
 
 export function highlightWardBoundary(wardName, { fitView = true } = {}) {
-  // MapLibre: chưa tô polygon; fitBounds theo ranh (adapter GL) hoặc tâm phường / toàn TP.
+  // MapLibre: tô GeoJSON đầy đủ (wardFocusGl) + fitBounds; không viền mép tile.
   if (!map) {
-    if (!fitView) return;
+    const paintGl = (names) => {
+      import('./maplibre/wardFocusGl.js').then((m) => {
+        try {
+          if (!wardName || wardName === CITY_NAME) m.clearWardFocusGl();
+          else m.setWardFocusGl(names);
+        } catch { /* */ }
+      }).catch(() => {});
+    };
     if (!wardName || wardName === CITY_NAME) {
-      centerOnCity({});
+      paintGl([]);
+      if (fitView) centerOnCity({});
       return;
     }
+    paintGl([wardName]);
+    if (!fitView) return;
     const wardInfo = state.wardLabelsList?.find((w) => w.name === wardName);
     if (wardInfo && fitWardBoundsGl(wardInfo)) return;
     if (wardInfo?.lat != null && wardInfo?.lng != null) {
@@ -790,7 +805,41 @@ export function highlightWardBoundary(wardName, { fitView = true } = {}) {
 /** Tô một hoặc nhiều phường (câu hỏi đáp). Một tên thì đi cùng lối chọn phường đang có. */
 export function highlightWardNames(names, { fitView = true } = {}) {
   const list = [...new Set((names || []).map(s => String(s || '').trim()).filter(Boolean))];
-  if (!layers.highlightWard || !map) return;
+  if (!map) {
+    if (list.length <= 1) {
+      highlightWardBoundary(list[0] || '', { fitView });
+      return;
+    }
+    import('./maplibre/wardFocusGl.js').then((m) => {
+      try { m.setWardFocusGl(list); } catch { /* */ }
+    }).catch(() => {});
+    if (!fitView) return;
+    const boxes = list.map((name) => {
+      const w = state.wardLabelsList?.find((x) => x.name === name);
+      return w ? geomBboxGl(w.geometry) : null;
+    }).filter(Boolean);
+    if (!boxes.length) return;
+    const box = boxes.reduce((acc, b) => [
+      Math.min(acc[0], b[0]), Math.min(acc[1], b[1]),
+      Math.max(acc[2], b[2]), Math.max(acc[3], b[3])
+    ], boxes[0]);
+    const gl = window.__maplibreProto?.map;
+    if (!gl?.fitBounds) return;
+    try {
+      gl.fitBounds([[box[0], box[1]], [box[2], box[3]]], {
+        padding: {
+          top: 20,
+          bottom: 20,
+          left: 20 + (typeof getLeftObstruction === 'function' ? getLeftObstruction() : 0),
+          right: 20 + (typeof getRightObstruction === 'function' ? getRightObstruction() : 0)
+        },
+        maxZoom: 13,
+        duration: 800
+      });
+    } catch { /* */ }
+    return;
+  }
+  if (!layers.highlightWard) return;
   if (list.length <= 1) {
     highlightWardBoundary(list[0] || '', { fitView });
     return;

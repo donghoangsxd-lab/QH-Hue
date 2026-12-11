@@ -70,22 +70,39 @@ export function hasSharedCamera() {
   return !!readCamera();
 }
 
+/** `lv` trên URL: id đầy đủ (qhpk) hoặc mã ngắn (pk) — khớp LEVEL_CODE. */
+function levelFromParam(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (LEVELS.some(l => l.id === s)) return s;
+  const byCode = LEVELS.find(l => LEVEL_CODE[l.id] === s);
+  return byCode?.id || null;
+}
+
 function applyLayers(q) {
-  if (!q.has('ly')) return;
-  const on = new Set(q.get('ly').split(',').map(s => s.trim()).filter(Boolean));
-  const opEl = document.getElementById('cadastreOpacity');
-  const tho = Number(q.get('tho'));
-  if (opEl && on.has('th') && q.has('tho') && Number.isFinite(tho)) {
-    opEl.value = String(Math.min(100, Math.max(0, Math.round(tho))));
+  const hasLy = q.has('ly');
+  const hasLv = q.has('lv');
+  // Chỉ ly hoặc chỉ lv vẫn áp được cấp; trước đây return sớm khi thiếu ly → ?lv=qhpk mất hiệu lực.
+  if (!hasLy && !hasLv) return;
+  const on = hasLy
+    ? new Set(q.get('ly').split(',').map(s => s.trim()).filter(Boolean))
+    : null;
+  if (on) {
+    const opEl = document.getElementById('cadastreOpacity');
+    const tho = Number(q.get('tho'));
+    if (opEl && on.has('th') && q.has('tho') && Number.isFinite(tho)) {
+      opEl.value = String(Math.min(100, Math.max(0, Math.round(tho))));
+    }
+    LAYERS.forEach(([code, id]) => {
+      if (LEVEL_CHK.has(id)) return;
+      setChecked(id, on.has(code));
+    });
   }
-  LAYERS.forEach(([code, id]) => {
-    if (LEVEL_CHK.has(id)) return;
-    setChecked(id, on.has(code));
-  });
-  const asked = LEVELS.find(l => l.id === q.get('lv'));
-  const levelId = asked?.id || LEVELS.find(l => on.has(LEVEL_CODE[l.id]))?.id || null;
+  const levelId = levelFromParam(q.get('lv'))
+    || (on && LEVELS.find(l => on.has(LEVEL_CODE[l.id]))?.id)
+    || null;
   if (levelId) setLevel(levelId);
-  LEVELS.forEach(l => setChecked(l.chk, on.has(LEVEL_CODE[l.id])));
+  if (on) LEVELS.forEach(l => setChecked(l.chk, on.has(LEVEL_CODE[l.id])));
 }
 
 function applyBuffers(q) {
