@@ -65,6 +65,7 @@ function rowsFrom(index, level) {
     name: row.name || row.slug,
     level,
     bbox: row.bbox || null,
+    center: !!row.center,
     sourceSlug: sourceSlugForScheme(row.slug, level)
   }));
 }

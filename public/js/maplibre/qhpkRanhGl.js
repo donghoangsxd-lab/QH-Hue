@@ -8,6 +8,7 @@ import { loadCatalog } from '../projectFiles.js';
 import { planLevelOf } from '../generalPlan.js';
 import { schemesForLevel } from './planCatalog.js';
 import { ranhOutlineFeatures } from './tileEdgeLine.js';
+import { ANCHOR } from './style.js';
 
 const SRC = {
   fill: 'axis-qhpk-catalog-ranh',
@@ -161,7 +162,10 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
   } catch (err) {
     return { n: 0, expected, err: String(err?.message || err) };
   }
-  const before = map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill' : undefined;
+  // Trên ranh 40 phường/xã, dưới nhãn (parity Leaflet projectOutlinePane > ward).
+  const before = map.getLayer(ANCHOR.labels)
+    ? ANCHOR.labels
+    : (map.getLayer('axis-ward-label') ? 'axis-ward-label' : undefined);
   const add = (def) => {
     if (map.getLayer(def.id)) return true;
     try {
@@ -201,6 +205,13 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
     }
   });
   setVisible(fillOk || lineOk);
+  for (const id of [LYR.fill, LYR.line]) {
+    if (!map.getLayer(id)) continue;
+    try {
+      if (before) map.moveLayer(id, before);
+      else map.moveLayer(id);
+    } catch { /* */ }
+  }
   if (feats.length) {
     try { info()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
   }
