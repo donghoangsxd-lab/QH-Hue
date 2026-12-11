@@ -511,6 +511,22 @@ export function setUrbanClassFillOpacity(v) {
   try { window.__maplibreAxes?.setUrbanFillOpacityMul?.(next); } catch { /* */ }
 }
 
+/** HTML tip hover đô thị / phường — dùng chung Leaflet + MapLibre. */
+export function urbanHoverTipHtml(u, side = 'HT', opts = {}) {
+  if (!u) return '';
+  return side === 'QH' ? visionContent.urbanTip(u) : statusContent.urbanTip(u, opts);
+}
+
+export function wardHoverTipHtml(name, side = 'HT') {
+  if (!name) return '';
+  return side === 'QH' ? visionContent.wardTip(name) : statusContent.wardTip(name);
+}
+
+export function urbanMetaById(id, side = 'HT') {
+  const list = side === 'QH' ? URBANS_VISION : URBANS_614;
+  return list.find((u) => u.id === id) || null;
+}
+
 /** Đô thị hiện trạng (QĐ 614) theo id, có ranh; null nếu chỉ có ký hiệu điểm */
 export const urbanStatusFeature = (id) => statusLayer.feature(id).catch(() => null);
 /** Đô thị hiện trạng (QĐ 614) chứa điểm bấm */
