@@ -44,6 +44,7 @@ assert.doesNotMatch(roadsGl, /bbox|fitBounds.*filter|viewport.*clip/i);
 const axes = read('public/js/maplibre/axesUi.js');
 assert.match(axes, /initQhcRoadsGl/);
 assert.match(axes, /ensureQhpkCatalogRanh/);
+assert.match(axes, /countQhpkRanhProjects/);
 assert.match(axes, /level === 'qhpk'/);
 
 // --- planning: highlight feature-state trên vector source ---

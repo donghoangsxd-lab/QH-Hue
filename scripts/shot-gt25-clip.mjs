@@ -8,15 +8,30 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  try { return require('playwright-core'); }
+  catch {
+    try { return require('playwright'); }
+    catch (e) { throw new Error(`Cần playwright-core hoặc playwright: ${e.message}`); }
+  }
+}
+const { chromium } = loadPlaywright();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(root, process.env.OUT || 'docs/screenshots/gt25-clip');
 const PORT = Number(process.env.PORT || 8787);
-const BASE = `http://127.0.0.1:${PORT}`;
+const BASE = (process.env.SHOT_BASE || process.env.BASE || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
+const CHROME = process.env.CHROME_PATH
+  || (fs.existsSync(path.join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'))
+    ? path.join(process.env.LOCALAPPDATA, 'ms-playwright/chromium-1255/chrome-win64/chrome.exe')
+    : undefined);
 
 fs.mkdirSync(OUT, { recursive: true });
+console.log('BASE', BASE, 'CHROME', CHROME || '(bundled)');
 
 /** Kinh thành / Hương Sơ / Dương Nỗ — GT25. */
 const GT25_BBOX = [107.54, 16.47, 107.60, 16.52];
@@ -33,6 +48,10 @@ const PAD = { top: 40, bottom: 40, left: 40, right: 40 };
 
 async function closeIntro(page) {
   await page.evaluate(() => {
+    try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+    document.getElementById('overviewPanel')?.setAttribute('hidden', '');
+    document.getElementById('introOverlay')?.remove();
+    document.body.classList.remove('intro-open', 'overview-open');
     const btn = document.querySelector('#btnCloseIntro, .intro-close, [data-close-intro]');
     if (btn) btn.click();
     document.querySelectorAll('.intro-panel, #introPanel, .faq-panel.open').forEach((el) => {
@@ -157,9 +176,13 @@ async function cropCenter(src, dest, size = 420) {
   }
 }
 
-const report = { at: new Date().toISOString(), shots: {} };
+const report = { at: new Date().toISOString(), base: BASE, shots: {} };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: CHROME || undefined,
+  args: ['--use-gl=angle']
+});
 try {
   report.shots.gt25z13 = await shotPair(browser, 'gt25-kinhthanh-z13', async (page) => {
     await setLevel(page, 'qhc25');
@@ -195,13 +218,38 @@ try {
     await fitBbox(page, [107.588, 16.466, 107.592, 16.470]);
   });
 
+  async function enableQhpkRanh(page) {
+    // Đợi axes boot — setLevel sớm bị initMapLevel ghi đè về qhc25.
+    await page.waitForFunction(
+      () => !!(window.__maplibreAxes?.applyLevelToGl || window.__qhMapEngine === 'leaflet'),
+      { timeout: 60000 }
+    ).catch(() => {});
+    await page.evaluate(async () => {
+      document.querySelector('[data-main-tab="quyhoach"]')?.click();
+      const sel = document.getElementById('qhLevelSelect');
+      if (sel) {
+        sel.hidden = false;
+        sel.value = 'qhpk';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      try { window.__maplibreAxes?.applyLevelToGl?.('qhpk'); } catch { /* */ }
+      try {
+        await window.__maplibreAxes?.ensureQhpkCatalogRanh?.(true, {
+          map: window.__maplibreProto?.map || window.__maplibreMap,
+          paintInfo: () => window.__maplibreProto?.paintInfo || window.__maplibrePaintInfo
+        });
+      } catch { /* */ }
+    });
+    await page.waitForTimeout(2000);
+  }
+
   report.shots.qhpkCity = await shotPair(browser, 'qhpk-ranh-city', async (page) => {
-    await setLevel(page, 'qhpk');
+    await enableQhpkRanh(page);
     await fitBbox(page, CITY_BBOX);
   });
 
   report.shots.qhpkKinh = await shotPair(browser, 'qhpk-ranh-kinhthanh', async (page) => {
-    await setLevel(page, 'qhpk');
+    await enableQhpkRanh(page);
     await fitBbox(page, GT25_BBOX);
   });
 

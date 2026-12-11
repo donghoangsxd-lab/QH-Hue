@@ -1,0 +1,64 @@
+{
+  "at": "2026-12-11T01:52:48.256Z",
+  "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
+  "shots": {
+    "gt25z13": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-maplibre.png",
+      "count": {
+        "eng": "maplibre",
+        "n": 450,
+        "layers": 2,
+        "api": true
+      },
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z13-ml-crop.png"
+    },
+    "gt25z15": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-maplibre.png",
+      "count": {
+        "eng": "maplibre",
+        "n": 450,
+        "layers": 2,
+        "api": true
+      },
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z15-ml-crop.png"
+    },
+    "gt25far": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-maplibre.png",
+      "count": {
+        "eng": "maplibre",
+        "n": 450,
+        "layers": 2,
+        "api": true
+      },
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25far-ml-crop.png"
+    },
+    "qhc10z16": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-maplibre.png",
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z16-ml-crop.png"
+    },
+    "qhc10z17": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-maplibre.png",
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z17-ml-crop.png"
+    },
+    "qhpkCity": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-maplibre.png",
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkCity-ml-crop.png"
+    },
+    "qhpkKinh": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-maplibre.png",
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkKinh-ml-crop.png"
+    },
+    "dainoi": {
+      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-select-maplibre.png",
+      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-select-leaflet.png",
+      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\dainoi-ml-crop.png"
+    }
+  }
+}

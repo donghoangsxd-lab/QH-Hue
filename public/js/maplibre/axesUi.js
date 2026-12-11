@@ -52,7 +52,7 @@ import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
-import { initQhpkRanhGl, ensureQhpkCatalogRanh } from './qhpkRanhGl.js';
+import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
 import { initViolateGl } from './violateGl.js';
@@ -932,8 +932,10 @@ export async function bootAxesUi(bootCtx) {
     countAxisFeatures,
     countQhctRanhProjects,
     countQhc10RanhProjects,
-    ensureQhc10CatalogRanh,
+    countQhpkRanhProjects,
     ensureQhctCatalogRanh,
+    ensureQhc10CatalogRanh,
+    ensureQhpkCatalogRanh,
     ensureQhc25Vision,
     paintMergedSchemeList,
     fitCityFrameGl,
@@ -944,7 +946,7 @@ export async function bootAxesUi(bootCtx) {
     setHeatVisible: setHeatVisibleGl,
     setHeatOpacity: setHeatOpacityGl,
     gaps: AXIS_DATA_GAPS,
-    version: 13,
+    version: 14,
     bootSyncPending: true
   };
 
@@ -1063,7 +1065,9 @@ export async function bootAxesUi(bootCtx) {
     applyBaseBoundVisibility,
     syncWardLabelVisibility,
     adminUrbanClickBound: !!document.documentElement.dataset.mlAdminUrbanClickBound,
-    version: 13
+    ensureQhpkCatalogRanh,
+    countQhpkRanhProjects,
+    version: 14
   });
 
   // Đồng bộ lớp theo trục đang mở (sau initChuyenNganh thường là quyhoach).
