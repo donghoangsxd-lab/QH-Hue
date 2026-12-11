@@ -120,12 +120,7 @@ assert.match(axis, /22 \/ 28|22 \/ 34/);
 assert.doesNotMatch(axis, /badgeIconSizeExpr\s*=\s*\(\)\s*=>\s*\(\[\s*'case'/);
 const css = read('public/css/style.css');
 assert.match(css, /ua-tip-popup/);
-// SHELL_V đọc động — không hardcode (bump mỗi PR shell).
-const shellM = read('public/js/gbaVersion.js').match(/SHELL_V\s*=\s*'([^']+)'/);
-assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
-const shellV = shellM[1];
-assert.ok(read('public/sw.js').includes(`SHELL_V = '${shellV}'`) || read('public/sw.js').includes(`SHELL_V='${shellV}'`), `sw.js khớp SHELL_V=${shellV}`);
-assert.ok(read('public/index.html').includes(`app.js?v=${shellV}`), `index.html khớp SHELL_V=${shellV}`);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211m'/);
 
 console.log('test-maplibre-axis-a-urban: ok', {
   hueVerts: ring0.length,

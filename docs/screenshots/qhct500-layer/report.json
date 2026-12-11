@@ -1,0 +1,34 @@
+{
+  "mergedOverride": "artifacts/maplibre-merged-out/qhct_500.7aa5fc4935c6.pmtiles",
+  "note": "Cùng fitBounds + padding; ML ≈ LF−1. Ranh QHCT chỉ polygon catalog (không bbox). bigLot-zoom-matrix.md: TẤT CẢ ĐẠT z11–z20.",
+  "shellV": "20261211d",
+  "pmtiles": {
+    "hash": "7aa5fc4935c6",
+    "md5": "98e21c3166a10c8a165f5d28a7c14d4e",
+    "bytes": 58057592,
+    "minZoom": 11,
+    "maxZoom": 20,
+    "persist": "C:/Users/User/Desktop/qhct500-build/qhct_500.7aa5fc4935c6.pmtiles"
+  },
+  "bigLot": {
+    "id": "qhct-don-sam-fef2d27c_DXF-004",
+    "areaM2": 19312.8,
+    "loai": "DAT_Cayxanhhanche",
+    "span16": 4,
+    "matrix": "bigLot-zoom-matrix.md",
+    "allPass": true
+  },
+  "frames": [
+    { "id": "city-z12", "engine": "maplibre", "file": "city-z12-maplibre.png", "crop": "city-z12-maplibre-crop.png", "meta": { "zoom": 11.1, "lotFeatures": 4810, "schemes": 34 } },
+    { "id": "thuy-thanh-z13", "engine": "maplibre", "file": "thuy-thanh-z13-maplibre.png", "crop": "thuy-thanh-z13-maplibre-crop.png", "meta": { "zoom": 12.73, "lotFeatures": 3675, "schemes": 21 } },
+    { "id": "huong-long-z16", "engine": "maplibre", "file": "huong-long-z16-maplibre.png", "crop": "huong-long-z16-maplibre-crop.png", "meta": { "zoom": 14.77, "lotFeatures": 119, "schemes": 1 } },
+    { "id": "an-dong-z16", "engine": "maplibre", "file": "an-dong-z16-maplibre.png", "crop": "an-dong-z16-maplibre-crop.png", "meta": { "zoom": 14.77, "lotFeatures": 226, "schemes": 3 } },
+    { "id": "phu-my-an-z17", "engine": "maplibre", "file": "phu-my-an-z17-maplibre.png", "crop": "phu-my-an-z17-maplibre-crop.png", "meta": { "zoom": 15.27, "lotFeatures": 4, "schemes": 2 } },
+    { "id": "thanh-thuy-z17", "engine": "maplibre", "file": "thanh-thuy-z17-maplibre.png", "crop": "thanh-thuy-z17-maplibre-crop.png", "meta": { "zoom": 15.27, "lotFeatures": 392, "schemes": 11 } },
+    { "id": "city-z12", "engine": "leaflet", "file": "city-z12-leaflet.png", "crop": "city-z12-leaflet-crop.png", "meta": { "zoom": 11.53 } },
+    { "id": "thuy-thanh-z13", "engine": "leaflet", "file": "thuy-thanh-z13-leaflet.png", "crop": "thuy-thanh-z13-leaflet-crop.png", "meta": { "zoom": 13.73 } },
+    { "id": "huong-long-z16", "engine": "leaflet", "file": "huong-long-z16-leaflet.png", "crop": "huong-long-z16-leaflet-crop.png", "meta": { "zoom": 15.77 } },
+    { "id": "an-dong-z16", "engine": "leaflet", "file": "an-dong-z16-leaflet.png", "crop": "an-dong-z16-leaflet-crop.png", "meta": { "zoom": 15.77 } },
+    { "id": "phu-my-an-z17", "engine": "leaflet", "file": "phu-my-an-z17-leaflet.png", "crop": "phu-my-an-z17-leaflet-crop.png", "meta": { "zoom": 16.27 } }
+  ]
+}

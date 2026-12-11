@@ -739,11 +739,11 @@ function zoomToSchemeBbox(slug) {
       duration: 450,
       essential: true
     });
-    // qhct_500 minzoom=14 — bbox rộng (Hương Long) có thể fit dưới 14 → lô biến mất.
+    // CB-136: qhct_500 minzoom 11 — bbox rộng có thể fit dưới 11 → lô biến mất.
     const bump = () => {
       if (typeof map.getZoom !== 'function') return;
-      if (map.getZoom() >= 14.2) return;
-      map.jumpTo({ center: map.getCenter(), zoom: 14.5 });
+      if (map.getZoom() >= 11.05) return;
+      map.jumpTo({ center: map.getCenter(), zoom: 11.1 });
     };
     map.once?.('moveend', bump);
     bump();

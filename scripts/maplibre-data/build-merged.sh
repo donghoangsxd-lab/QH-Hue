@@ -186,7 +186,7 @@ build_ranh() {
 
 build_layer qhc_10000 qhc 10 16
 build_layer qhpk_2000 qhpk 11 18
-build_layer qhct_500 qhct 14 20
+build_layer qhct_500 qhct 11 20
 build_ranh
 
 echo "== manifest local =="

@@ -31,8 +31,8 @@ const LAYERS = {
   qhc_10000: { minZoom: 10, maxZoom: 16, detailZoom: 13 },
   // Header GCS: z11–18.
   qhpk_2000: { minZoom: 11, maxZoom: 18, detailZoom: 14 },
-  // Header GCS: z14–20. Drop pending trên lớp này rất ít (~14); vẫn rebuild khi chạy full.
-  qhct_500: { minZoom: 14, maxZoom: 20, detailZoom: 16 }
+  // CB-136: z11–20 — overview toàn TP thấy màu lô; trước z14 chỉ còn ranh.
+  qhct_500: { minZoom: 11, maxZoom: 20, detailZoom: 16 }
 };
 
 function parseArgs(argv) {

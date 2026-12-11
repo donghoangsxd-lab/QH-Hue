@@ -23,7 +23,7 @@ function hasQhpkPilotTile(slug) {
 
 /**
  * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — chỉ z10–13.
- * z≥14: handoff sang qhct_500 (tile gốc đến z20); tránh overzoom pilot (header max 16) mất lô z18–19.
+ * z≥14: handoff sang qhct_500 (CB-136 header z11–20; bridge vẫn cắt ở 14).
  */
 export function qhpkPilotBridgePlans() {
   return qhctPilotsInQhpkIndex()

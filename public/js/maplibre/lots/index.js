@@ -358,6 +358,7 @@ export function initLotInteraction(map, opts = {}) {
   function refreshSelectionGeom({ render = true } = {}) {
     if (!store.count) return;
     const rows = store.selectedLots();
+    // enrich giữ geometry cũ nếu mảnh mới nhỏ hơn (fullLot.enrichLotFeature).
     const next = rows.map((row) => enrich(row.feat)).filter(Boolean);
     if (!next.length) return;
     const sig = lotRefreshSig(next.map((feat) => ({ feat })));
