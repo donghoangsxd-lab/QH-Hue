@@ -28,6 +28,8 @@ assert.match(dock, /browseState\(\)/);
 assert.match(dock, /data-bottom-axis|dataset\.bottomAxis/);
 assert.match(dock, /closeCatalogTable|closeCatalogIfOpen/);
 assert.match(dock, /LEVEL_EVENT/);
+assert.match(dock, /loadFacetCatalog/);
+assert.match(dock, /async function buildC|await buildC/);
 assert.doesNotMatch(dock, /ensureInvestCatalogLoaded|ensureDauTuAxis/);
 assert.doesNotMatch(dock, /renderBottomPanel\s*\(/);
 

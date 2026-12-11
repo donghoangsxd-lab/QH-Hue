@@ -1,6 +1,9 @@
 // Dock dưới theo trục A–F: overview biểu đồ mặc định; catalog / thẩm định / lát cắt / in thắng khi mở.
 // Nguồn sự thật: browseState().axis. Không đụng DOM trục D (.bp-part1 / .bp-part2).
-import { AXES, browseState, FACET_LEVELS, schemesAt, getLayers, SECTORS } from './facetStore.js';
+import {
+  AXES, browseState, FACET_LEVELS, schemesAt, getLayers, SECTORS,
+  loadFacetCatalog, onFacet, catalogSource
+} from './facetStore.js';
 import { URBANS_614 } from './urbanStatus.js';
 import { URBANS_VISION } from './urbanVision.js';
 import { state } from './state.js';
@@ -338,9 +341,17 @@ function buildB(host) {
   if (rightTitle) rightTitle.textContent = `CẤP ĐANG XEM · ${mapLevelLabel().toUpperCase()}`;
 }
 
-function buildC(host) {
-  const layers = getLayers() || [];
+/** Đếm lớp HTKT từ catalog chuyên ngành (index.json qua loadFacetCatalog) — không phụ thuộc lớp đang bật. */
+async function buildC(host) {
+  try {
+    await loadFacetCatalog();
+  } catch {
+    /* fallback: getLayers() có thể đã có từ lần nạp trước */
+  }
+  // Chỉ bảy ngành trục C (bỏ sdd / lớp quy hoạch khác).
+  const layers = (getLayers() || []).filter((l) => l && l.sector && SECTORS.some((s) => s.id === l.sector));
   const bySector = SECTORS.map((s) => ({
+    id: s.id,
     label: s.label,
     n: layers.filter((l) => l.sector === s.id).length
   }));
@@ -352,17 +363,26 @@ function buildC(host) {
 
   const gt = layers.filter((l) => l.sector === 'giao-thong');
   const gtKinds = countBy(gt, (l) => (l.kind === 'hien-trang' ? 'Hiện trạng' : l.kind === 'quy-hoach' ? 'Quy hoạch' : 'Khác'));
-  const gLabels = [...gtKinds.keys()];
-  const gData = gLabels.map((k) => gtKinds.get(k) || 0);
-  if (!gLabels.length) {
-    gLabels.push('Giao thông');
-    gData.push(0);
+  let gLabels = [...gtKinds.keys()];
+  let gData = gLabels.map((k) => gtKinds.get(k) || 0);
+  // Giữ thứ tự HT → QH khi có cả hai.
+  const order = ['Hiện trạng', 'Quy hoạch', 'Khác'];
+  if (gLabels.length) {
+    const pairs = order.filter((k) => gtKinds.has(k)).map((k) => [k, gtKinds.get(k) || 0]);
+    if (pairs.length) {
+      gLabels = pairs.map((p) => p[0]);
+      gData = pairs.map((p) => p[1]);
+    }
+  } else {
+    gLabels = ['Hiện trạng', 'Quy hoạch'];
+    gData = [0, 0];
   }
   paintBar(host.querySelector('[data-axis-bar]'), 'c-bar', gLabels, gData, ['#38bdf8', '#fbbf24', '#94a3b8']);
   const side = host.querySelector('[data-axis-side]');
+  const total = data.reduce((s, n) => s + n, 0);
   if (side) {
     side.innerHTML = tilesHtml([
-      { label: 'Tổng lớp HTKT', value: layers.length },
+      { label: 'Tổng lớp HTKT', value: total, tip: `Nguồn: catalog ${catalogSource() || '—'}` },
       { label: 'Ngành có lớp', value: bySector.filter((r) => r.n > 0).length },
       { label: 'Lớp giao thông', value: gt.length }
     ]);
@@ -451,7 +471,7 @@ async function ensureBuilt(axisId) {
   }
   if (axisId === 'hanhchinh') buildA(host);
   else if (axisId === 'quyhoach') buildB(host);
-  else if (axisId === 'hatang') buildC(host);
+  else if (axisId === 'hatang') await buildC(host);
   else if (axisId === 'kientruc') await buildE(host);
   else if (axisId === 'dautu') await buildF(host);
   built.add(axisId);
@@ -556,6 +576,14 @@ export function initBottomDockAxis() {
       built.delete('dautu');
       void ensureBuilt('dautu');
     }
+  });
+  // Catalog chuyên ngành xong → làm mới overview C nếu đang mở.
+  onFacet((kind) => {
+    if (kind !== 'catalog') return;
+    if ((browseState().axis || document.body.dataset.bottomAxis) !== 'hatang') return;
+    if (takeoverOn()) return;
+    built.delete('hatang');
+    void ensureBuilt('hatang');
   });
   watchTakeover();
   void applyBottomDockAxis(axis, { closeCatalog: false });
