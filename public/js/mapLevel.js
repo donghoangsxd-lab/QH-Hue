@@ -181,10 +181,14 @@ export function initMapLevel() {
     if (id === 'ctkh' || PLAN_TABS.includes(id)) togglePlanTab(id);
   });
   document.addEventListener('change', onLayerChange);
-  // Mở trang luôn về QHC108 (qhc25). Ô lớp trình duyệt khôi phục từ lần trước không được thắng.
-  // keepView: khung do centerOnCity (vừa cả thành phố) không bị lớp mặc định kéo đi.
-  // Link chia sẻ (có lv hoặc ly) do viewLink áp sau bước này.
+  // Cold open: QHC108. Có lv: áp cấp từ URL (id đầy đủ hoặc mã ngắn pk/25/…).
+  // viewLink có thể đã set trước trên MapLibre — set lại cùng cấp là no-op hữu hại (đồng bộ ô).
+  // keepView: khung centerOnCity không bị lớp mặc định kéo đi.
   const shared = new URLSearchParams(location.search);
-  if (!shared.has('lv') && !shared.has('ly')) setLevel(DEFAULT_LEVEL, { keepView: true });
+  const lvRaw = (shared.get('lv') || '').trim();
+  const LV_SHORT = { dt: 'urban', '25': 'qhc25', '10': 'qhc10', pk: 'qhpk', ct: 'qhct' };
+  const lvFromUrl = byId.has(lvRaw) ? lvRaw : (LV_SHORT[lvRaw] || null);
+  if (lvFromUrl) setLevel(lvFromUrl, { keepView: true });
+  else if (!shared.has('lv') && !shared.has('ly')) setLevel(DEFAULT_LEVEL, { keepView: true });
   else paint();
 }

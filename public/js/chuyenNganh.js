@@ -3262,8 +3262,9 @@ export function initChuyenNganh() {
   initCapNuocMap();
   Promise.all([loadFacetCatalog(), loadSynth(), loadPlanRadii(), loadCongSuat(), loadCapNuocDoc()]).then(() => {
     seedFromDom();
-    // Cấp mặc định sau khi catalog gắn ô lớp (tránh bị ô QHPK / lớp cũ kéo đi).
-    if (!shareView && !openDeep) setLevel('qhc25', { keepView: true });
+    // Đồng bộ ô lớp theo cấp đang giữ (init / viewLink / droplist). Không ép lại qhc25 —
+    // ép sau catalog (~vài giây) đè QHPK từ link chia sẻ hoặc droplist đã chọn.
+    setLevel(getLevel(), { keepView: true });
     ready = true;
     mountCapacityHosts();
     paint();
