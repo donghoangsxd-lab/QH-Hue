@@ -212,9 +212,8 @@ function setLayersVisibility(map, slug, visible) {
 
 /**
  * Style + lọc ranh đồ án theo cấp.
- * QHCT: khớp projectLayer.js OUTLINE_STYLE + OUTLINE_FILL.QHCT (weight 1.6, opacity 0.9,
- * dashArray «6 4», fill 0.14, màu palette tím). MapLibre dasharray tính theo bề rộng nét
- * → [6/1.6, 4/1.6]. cap null → cam mặc định, không lọc.
+ * QHCT (CB-136): xanh #2563eb, chấm-đứt, dày ~80% ranh QHC (2.8/4/4.5 → 2.24/3.2/3.6).
+ * QHPK/QHC: đỏ #ef4444. cap null → không đổi lọc cap.
  * @param {'qhct'|'qhpk'|'qhc'|null} cap
  */
 export function applyRanhCapStyle(map, cap) {
@@ -223,21 +222,26 @@ export function applyRanhCapStyle(map, cap) {
   const lineId = 'plan-ranh_do_an-ranh';
   const fillId = 'plan-ranh_do_an-ranh-fill';
   for (const id of [lineId, fillId]) applyFilter(map, id);
-  // qhctLayer.js OUTLINE_STYLE + projectLayer OUTLINE_FILL.QHCT
   if (cap === 'qhct') {
     if (map.getLayer(fillId)) {
       try {
-        map.setPaintProperty(fillId, 'fill-color', '#c084fc');
-        map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+        map.setPaintProperty(fillId, 'fill-color', '#2563eb');
+        map.setPaintProperty(fillId, 'fill-opacity', 0.1);
       } catch { /* */ }
     }
     if (map.getLayer(lineId)) {
       try {
-        map.setPaintProperty(lineId, 'line-color', '#d946ef');
+        map.setPaintProperty(lineId, 'line-color', '#2563eb');
         map.setPaintProperty(lineId, 'line-opacity', 1);
-        map.setPaintProperty(lineId, 'line-width', 2);
-        // Leaflet dashArray '10 6' (px) / weight 2 → đơn vị line-width MapLibre
-        map.setPaintProperty(lineId, 'line-dasharray', [10 / 2, 6 / 2]);
+        // ~80% độ dày ranh QHC bên dưới.
+        map.setPaintProperty(lineId, 'line-width', [
+          'interpolate', ['linear'], ['zoom'],
+          10, 2.24,
+          14, 3.2,
+          16, 3.6
+        ]);
+        // Leaflet dashArray «1 3 6 3» (chấm-đứt) / weight ~3.2
+        map.setPaintProperty(lineId, 'line-dasharray', [1 / 3.2, 3 / 3.2, 6 / 3.2, 3 / 3.2]);
       } catch { /* */ }
     }
     return;

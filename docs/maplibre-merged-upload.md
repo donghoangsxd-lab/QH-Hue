@@ -8,7 +8,7 @@ PR cập nhật `KNOWN_GCS_MERGED` + `dataManifest` trỏ hash mới. File PMTil
 |---|---|---|---|---|
 | `qhc_10000` | `894f684c2302` | `artifacts/maplibre-merged-out/qhc_10000.894f684c2302.pmtiles` | ~36.3 MB | 3618 |
 | `qhpk_2000` | `988651d23494` | `artifacts/maplibre-merged-out/qhpk_2000.988651d23494.pmtiles` | ~90.3 MB | 34 |
-| `qhct_500` | *(giữ)* `be95bcd8293a` | — | — | 14 (không rebuild; maxZoom 20 nặng) |
+| `qhct_500` | `7aa5fc4935c6` | `artifacts/maplibre-merged-out/qhct_500.7aa5fc4935c6.pmtiles` | ~55.4 MB | 14 (z11–20; 9305 lô) |
 
 ## Lệnh upload đề xuất
 
@@ -20,6 +20,10 @@ gsutil -h "Cache-Control:public,max-age=31536000,immutable" cp \
 gsutil -h "Cache-Control:public,max-age=31536000,immutable" cp \
   "artifacts/maplibre-merged-out/qhpk_2000.988651d23494.pmtiles" \
   "gs://hue-infra-data-us/maplibre/qhpk_2000.988651d23494.pmtiles"
+
+gsutil -h "Cache-Control:public,max-age=31536000,immutable" cp \
+  "artifacts/maplibre-merged-out/qhct_500.7aa5fc4935c6.pmtiles" \
+  "gs://hue-infra-data-us/maplibre/qhct_500.7aa5fc4935c6.pmtiles"
 ```
 
 Sau upload, production MapLibre đọc hash mới qua Worker `/gcs/maplibre/…`.

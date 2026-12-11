@@ -33,7 +33,8 @@ export const MERGED_LAYER_DEFS = [
     key: 'qhct_500',
     level: 'qhct',
     sourceLayer: 'lots',
-    minzoom: 14,
+    // CB-136: từ ~z11 (khung TP) thấy màu lô TT16; trước minzoom 14 chỉ còn ranh.
+    minzoom: 11,
     // Archive maxZoom 20; lớp 22 để còn hiện đúng z20.
     maxzoom: 22,
     sourceMaxZoom: 20,
@@ -57,7 +58,7 @@ export const MERGED_LAYER_DEFS = [
 export const KNOWN_GCS_MERGED = {
   qhc_10000: 'maplibre/qhc_10000.894f684c2302.pmtiles',
   qhpk_2000: 'maplibre/qhpk_2000.988651d23494.pmtiles',
-  qhct_500: 'maplibre/qhct_500.be95bcd8293a.pmtiles',
+  qhct_500: 'maplibre/qhct_500.7aa5fc4935c6.pmtiles',
   ranh_do_an: 'maplibre/ranh_do_an.3d9a431a2e61.pmtiles'
 };
 
@@ -127,7 +128,7 @@ export function resolvePlanningSources() {
       gaps: [
         'Nguồn gộp /gcs/maplibre/* — promoteId=id; filter bi_thay_the; lọc đồ án theo ma_do_an.',
         bridges.length
-          ? `QHCT pilot QHPK: ${bridges.length} bridge qhpk-pilot z10–13 + qhct_500 z14–20 (handoff).`
+          ? `QHCT pilot QHPK: ${bridges.length} bridge qhpk-pilot z10–13 + qhct_500 z11–20 (handoff z≥14).`
           : 'QHCT pilot QHPK: chưa có bridge qhpk-pilot trong manifest.'
       ]
     };

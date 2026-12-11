@@ -1,42 +1,34 @@
 {
-  "generatedAt": "2026-12-10T08:42:29.643Z",
-  "note": "PR cập nhật manifestPlans.js cho qhc_10000 + qhpk_2000. File >25MiB — KHÔNG commit Worker; upload GCS thủ công. qhct_500 bỏ rebuild (14 drop).",
+  "generatedAt": "2026-12-11T01:55:54.822Z",
+  "note": "PR cập nhật manifestPlans.js. File PMTiles gộp >25MiB — KHÔNG commit vào Worker; upload GCS thủ công.",
   "results": [
-    {
-      "key": "qhc_10000",
-      "hashIn": "2c1f5f71f242",
-      "hashOut": "894f684c2302",
-      "dropped": 3618,
-      "outPath": "D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles",
-      "outBytes": 36270233,
-      "gcsObject": "maplibre/qhc_10000.894f684c2302.pmtiles",
-      "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhc_10000.894f684c2302.pmtiles\""
-    },
-    {
-      "key": "qhpk_2000",
-      "hashIn": "275837769e98",
-      "hashOut": "988651d23494",
-      "dropped": 34,
-      "outPath": "D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles",
-      "outBytes": 90331546,
-      "gcsObject": "maplibre/qhpk_2000.988651d23494.pmtiles",
-      "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhpk_2000.988651d23494.pmtiles\""
-    },
     {
       "key": "qhct_500",
       "hashIn": "be95bcd8293a",
-      "hashOut": "be95bcd8293a",
+      "hashOut": "7aa5fc4935c6",
+      "inBytes": 40872316,
+      "outBytes": 58057592,
+      "outPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles",
+      "featuresIn": 9319,
+      "featuresOut": 9305,
       "dropped": 14,
-      "skippedRebuild": true,
-      "note": "Chỉ 14 lô pending <10m² — giữ hash GCS cũ, không rebuild local (maxZoom 20 nặng).",
-      "outPath": null,
-      "outBytes": null,
-      "gcsObject": "maplibre/qhct_500.be95bcd8293a.pmtiles",
-      "uploadCmd": null
+      "filterStats": {
+        "total": 9319,
+        "pending": 1537,
+        "mappedOrOther": 7782,
+        "droppedNoArea": 0,
+        "droppedLtMin": 14,
+        "keptPending": 1523,
+        "minM2": 10,
+        "dropped": 14
+      },
+      "tiles": 77544,
+      "ms": 257862,
+      "gcsObject": "maplibre/qhct_500.7aa5fc4935c6.pmtiles",
+      "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhct_500.7aa5fc4935c6.pmtiles\""
     }
   ],
   "uploadAll": [
-    "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhc_10000.894f684c2302.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhc_10000.894f684c2302.pmtiles\"",
-    "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"D:\\QH-Hue-drop-slivers2-e5c8\\artifacts\\maplibre-merged-out\\qhpk_2000.988651d23494.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhpk_2000.988651d23494.pmtiles\""
+    "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhct_500.7aa5fc4935c6.pmtiles\""
   ]
 }

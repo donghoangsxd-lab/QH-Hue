@@ -49,9 +49,9 @@ export const TIPPECANOE = {
   },
   qhct_500: {
     layer: 'lots',
-    minzoom: 14,
+    minzoom: 11,
     maxzoom: 20,
-    extra: ['--simplify-only-low-zooms', '--no-tiny-polygon-reduction-at-maximum-zoom']
+    extra: ['--simplify-only-low-zooms', '--no-tiny-polygon-reduction-at-maximum-zoom', '--drop-densest-as-needed']
   },
   ranh_do_an: {
     layer: 'ranh',

@@ -29,8 +29,9 @@ const DEFAULT_COLOR = '#f472b6';
 // Dưới ranh điều chỉnh cục bộ (449) và tem đường (450)
 const OUTLINE_PANE = 'qhctOutlinePane';
 const OUTLINE_Z = 448;
-const OUTLINE_STYLE = { color: '#d946ef', weight: 2, opacity: 1, dashArray: '10 6', lineCap: 'butt', fill: false };
-const OUTLINE_HOVER = { color: '#f0abfc', weight: 4 };
+// CB-136: xanh dương chấm-đứt, dày ~80% OUTLINE_QHC (weight 2.8).
+const OUTLINE_STYLE = { color: '#2563eb', weight: 2.2, opacity: 1, dashArray: '1 3 6 3', lineCap: 'butt', fill: false };
+const OUTLINE_HOVER = { color: '#60a5fa', weight: 4 };
 
 const $ = (id) => document.getElementById(id);
 const target = () => planMap || map;

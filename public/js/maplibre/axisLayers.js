@@ -295,20 +295,17 @@ let visionFc = null;
 let visionLoad = null;
 
 /**
- * Nét: qhctLayer.js OUTLINE_STYLE (weight 2, opacity 1, dashArray «10 6»).
- * Fill: projectLayer.js OUTLINE_FILL.QHCT 0.14 + palette màu.
- * dashArray Leaflet px / weight → MapLibre [10/2, 6/2].
+ * CB-136: ranh mọi đồ án QHCT 1/500 — xanh dương, chấm-đứt, dày ~80% ranh QHC10 (~4px).
+ * Leaflet px «1 3 6 3» / weight 3.2 → MapLibre dasharray theo bề rộng nét.
  */
 const QHCT_OUTLINE = {
-  weight: 2,
+  color: '#2563eb',
+  weight: 3.2,
   opacity: 1,
-  dash: [10 / 2, 6 / 2],
-  fillOpacity: 0.14
+  dash: [1 / 3.2, 3 / 3.2, 6 / 3.2, 3 / 3.2],
+  fillOpacity: 0.1
 };
-const QHCT_PALETTE = [
-  '#c084fc', '#a855f7', '#8b5cf6', '#d946ef', '#e879f9',
-  '#a78bfa', '#f0abfc', '#7c3aed', '#c026d3'
-];
+const QHCT_RANH_COLOR = '#2563eb';
 
 /**
  * QHC 1/10.000 overview = projectLayer OUTLINE_QHPK khi có tile:
@@ -1039,7 +1036,7 @@ function buildQhctRanhFeatures(map) {
         id: row.slug,
         slug: row.slug,
         name: row.name || hit?.tenQH || row.slug,
-        color: QHCT_PALETTE[i % QHCT_PALETTE.length],
+        color: QHCT_RANH_COLOR,
         source,
         approximate: source === 'index-bbox'
       },
@@ -1122,7 +1119,7 @@ export async function ensureQhctCatalogRanh(on) {
     type: 'fill',
     source: SRC.qhctRanh,
     paint: {
-      'fill-color': ['coalesce', ['get', 'color'], '#c084fc'],
+      'fill-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
       'fill-opacity': QHCT_OUTLINE.fillOpacity,
       'fill-antialias': false,
       'fill-outline-color': 'rgba(0,0,0,0)'
@@ -1134,8 +1131,13 @@ export async function ensureQhctCatalogRanh(on) {
     source: SRC.qhctRanhOutline,
     layout: { 'line-cap': 'butt', 'line-join': 'round' },
     paint: {
-      'line-color': ['coalesce', ['get', 'color'], '#d946ef'],
-      'line-width': QHCT_OUTLINE.weight,
+      'line-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        10, 2.24,
+        14, 3.2,
+        16, 3.6
+      ],
       'line-opacity': QHCT_OUTLINE.opacity,
       'line-dasharray': QHCT_OUTLINE.dash
     }

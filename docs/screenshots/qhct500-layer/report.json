@@ -1,0 +1,126 @@
+{
+  "mergedOverride": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles",
+  "frames": [
+    {
+      "id": "city-z12",
+      "engine": "maplibre",
+      "file": "city-z12-maplibre.png",
+      "crop": "city-z12-maplibre-crop.png",
+      "bounds": [
+        107.38,
+        16.28,
+        107.78,
+        16.6
+      ],
+      "meta": {
+        "zoom": 11.1,
+        "center": {
+          "lng": 107.58000000000004,
+          "lat": 16.440065920560983
+        },
+        "lotFeatures": 4810,
+        "schemes": 34
+      }
+    },
+    {
+      "id": "thuy-thanh-z13",
+      "engine": "maplibre",
+      "file": "thuy-thanh-z13-maplibre.png",
+      "crop": "thuy-thanh-z13-maplibre-crop.png",
+      "bounds": [
+        107.58,
+        16.42,
+        107.67,
+        16.49
+      ],
+      "meta": {
+        "zoom": 12.72745253855057,
+        "center": {
+          "lng": 107.625,
+          "lat": 16.45500315743415
+        },
+        "lotFeatures": 3675,
+        "schemes": 21
+      }
+    },
+    {
+      "id": "project-z16",
+      "engine": "maplibre",
+      "file": "project-z16-maplibre.png",
+      "crop": "project-z16-maplibre-crop.png",
+      "bounds": [
+        107.545,
+        16.455,
+        107.575,
+        16.48
+      ],
+      "meta": {
+        "zoom": 14.21278645677675,
+        "center": {
+          "lng": 107.55999999999995,
+          "lat": 16.467500403057358
+        },
+        "lotFeatures": 184,
+        "schemes": 1
+      }
+    },
+    {
+      "id": "city-z12",
+      "engine": "leaflet",
+      "file": "city-z12-leaflet.png",
+      "crop": "city-z12-leaflet-crop.png",
+      "bounds": [
+        107.38,
+        16.28,
+        107.78,
+        16.6
+      ],
+      "meta": {
+        "zoom": 11.534916866897289,
+        "center": {
+          "lat": 16.44006592056094,
+          "lng": 107.58000000000001
+        }
+      }
+    },
+    {
+      "id": "thuy-thanh-z13",
+      "engine": "leaflet",
+      "file": "thuy-thanh-z13-leaflet.png",
+      "crop": "thuy-thanh-z13-leaflet-crop.png",
+      "bounds": [
+        107.58,
+        16.42,
+        107.67,
+        16.49
+      ],
+      "meta": {
+        "zoom": 13.727452538551056,
+        "center": {
+          "lat": 16.45500315743414,
+          "lng": 107.62500000000001
+        }
+      }
+    },
+    {
+      "id": "project-z16",
+      "engine": "leaflet",
+      "file": "project-z16-leaflet.png",
+      "crop": "project-z16-leaflet-crop.png",
+      "bounds": [
+        107.545,
+        16.455,
+        107.575,
+        16.48
+      ],
+      "meta": {
+        "zoom": 15.212786456777232,
+        "center": {
+          "lat": 16.467500403057326,
+          "lng": 107.55999999999999
+        }
+      }
+    }
+  ],
+  "note": "Cùng fitBounds + padding; không so theo số zoom."
+}
