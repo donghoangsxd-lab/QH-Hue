@@ -90,6 +90,25 @@ const HL_PANE = 'investHighlightPane';
 const HL_PANE_Z = 628;
 const MARK_PANE = 'investMarkPane';
 const MARK_PANE_Z = 640;
+/** Highlight MapLibre: GeoJSON đầy đủ (không clone từ queryRenderedFeatures → hết mép tile). */
+const HL_SRC_GL = 'invest-hl-src';
+const HL_HALO_GL = 'invest-hl-halo';
+const HL_LINE_GL = 'invest-hl-line';
+
+function isMapLibreEngine() {
+  return typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre'
+      || document.documentElement?.dataset?.engine === 'maplibre'
+      || !!window.__maplibreProto?.map);
+}
+
+function mapGl() {
+  return (typeof window !== 'undefined' && window.__maplibreProto?.map) || null;
+}
+
+function useInvestGl() {
+  return isMapLibreEngine() && !map;
+}
 const PICK = {
   color: '#22d3ee', weight: 3, opacity: 1, dashArray: null,
   fillColor: '#22d3ee', fillOpacity: 0.22, fillRule: 'nonzero', lineJoin: 'round'
@@ -1464,16 +1483,117 @@ function drawOn(m, features) {
   return group;
 }
 
+function ensureHighlightGl() {
+  const gl = mapGl();
+  if (!gl?.addSource) return null;
+  if (!gl.getSource(HL_SRC_GL)) {
+    gl.addSource(HL_SRC_GL, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  }
+  if (!gl.getLayer(HL_HALO_GL)) {
+    gl.addLayer({
+      id: HL_HALO_GL,
+      type: 'line',
+      source: HL_SRC_GL,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#111827',
+        'line-width': 8,
+        'line-opacity': 0.75
+      }
+    });
+  }
+  if (!gl.getLayer(HL_LINE_GL)) {
+    gl.addLayer({
+      id: HL_LINE_GL,
+      type: 'line',
+      source: HL_SRC_GL,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#fde047',
+        'line-width': 3.5,
+        'line-opacity': 1
+      }
+    });
+  }
+  return gl;
+}
+
+function paintHighlightGl(geom) {
+  const gl = ensureHighlightGl();
+  const src = gl?.getSource?.(HL_SRC_GL);
+  if (!src) return;
+  if (!geom) {
+    src.setData({ type: 'FeatureCollection', features: [] });
+    return;
+  }
+  src.setData({
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry: geom }]
+  });
+}
+
+function clearHighlightGl() {
+  const gl = mapGl();
+  const src = gl?.getSource?.(HL_SRC_GL);
+  if (src) src.setData({ type: 'FeatureCollection', features: [] });
+}
+
+function frameGeomGl(geom) {
+  const gl = mapGl();
+  if (!gl?.fitBounds || !geom) return;
+  let bbox;
+  try { bbox = turf.bbox(geom); } catch { return; }
+  if (!Array.isArray(bbox) || bbox.length < 4) return;
+  const [w, s, e, n] = bbox;
+  if (![w, s, e, n].every(Number.isFinite) || w > e || s > n) return;
+  const docked = investCardDocked();
+  const el = $('investCard');
+  const cardW = !docked && el && !el.hidden ? el.getBoundingClientRect().width + 28 : 48;
+  try {
+    gl.fitBounds([[w, s], [e, n]], {
+      padding: { top: 80, bottom: 40, left: cardW, right: 40 },
+      maxZoom: 17,
+      duration: 550,
+      essential: true
+    });
+  } catch { /* */ }
+}
+
+function framePinGl(lng, lat) {
+  const gl = mapGl();
+  if (!gl?.flyTo || !Number.isFinite(lng) || !Number.isFinite(lat)) return;
+  try {
+    gl.flyTo({
+      center: [lng, lat],
+      zoom: Math.max(gl.getZoom?.() || 0, 15),
+      duration: 550,
+      essential: true
+    });
+  } catch { /* */ }
+}
+
 function clearHighlight() {
   highlight?.remove();
   highlight = null;
   landFill?.remove();
   landFill = null;
+  clearHighlightGl();
 }
 
 function paintLand(geoms, color) {
   const host = card?.map;
-  if (!host || !geoms?.length) return;
+  if (!geoms?.length) return;
+  // MapLibre: tô loại đất bằng cùng source highlight (đủ hình, không mép tile).
+  if (useInvestGl() || !host?.addLayer) {
+    const gl = ensureHighlightGl();
+    const src = gl?.getSource?.(HL_SRC_GL);
+    if (!src) return;
+    src.setData({
+      type: 'FeatureCollection',
+      features: geoms.map((geometry) => ({ type: 'Feature', properties: {}, geometry }))
+    });
+    return;
+  }
   ensurePane(host, HL_PANE, HL_PANE_Z);
   const fc = {
     type: 'FeatureCollection',
@@ -1538,6 +1658,10 @@ function nudge(targetMap, bounds) {
 }
 
 function frameProject(targetMap, bounds) {
+  if (useInvestGl() || (targetMap && !targetMap.flyToBounds)) {
+    if (card?.geom) frameGeomGl(card.geom);
+    return;
+  }
   if (!targetMap || !bounds?.isValid?.()) return;
   const el = $('investCard');
   const docked = investCardDocked();
@@ -1558,6 +1682,12 @@ function frameProject(targetMap, bounds) {
 }
 
 function selectLayer(layer, targetMap, geom) {
+  if (useInvestGl() || (targetMap && !targetMap.addLayer)) {
+    selected = layer || null;
+    clearHighlight();
+    if (geom) paintHighlightGl(geom);
+    return;
+  }
   if (selected && selected !== layer) {
     const prev = selected.feature;
     selected = null;
@@ -1910,6 +2040,11 @@ function syncInvestDraw(m, prev) {
 }
 
 function redrawMaps() {
+  if (useInvestGl()) {
+    if (card?.geom) paintHighlightGl(card.geom);
+    else clearHighlightGl();
+    return;
+  }
   const host = card?.map;
   const feature = card?.feature;
   const geom = card?.geom;
@@ -2512,18 +2647,28 @@ function openCard(feature, layer, targetMap) {
   paintCard();
   document.dispatchEvent(new CustomEvent('qh-invest-info'));
   const host = targetMap || map;
-  const live = layer || findLayer(feature, host);
+  const live = (!useInvestGl() && host) ? (layer || findLayer(feature, host)) : null;
   if (geom) selectLayer(live, host, geom);
   else {
     selected = null;
     clearHighlight();
   }
   let bounds = null;
-  try { bounds = geom ? L.geoJSON(geom).getBounds() : null; } catch { bounds = null; }
-  if (!bounds) {
-    const pin = sheetMapPoint(sheet);
-    if (pin) bounds = L.latLngBounds([L.latLng(pin[1], pin[0])]);
+  const pin = !geom ? sheetMapPoint(sheet) : null;
+  if (useInvestGl() || !host?.flyToBounds) {
+    card.bounds = null;
+    if (seq !== openSeq) return;
+    paintInvestList({ counts: false });
+    requestAnimationFrame(() => {
+      if (!card || card.seq !== seq) return;
+      document.dispatchEvent(new CustomEvent('qh-invest-info'));
+      if (geom) frameGeomGl(geom);
+      else if (pin) framePinGl(pin[0], pin[1]);
+    });
+    return;
   }
+  try { bounds = geom ? L.geoJSON(geom).getBounds() : null; } catch { bounds = null; }
+  if (!bounds && pin) bounds = L.latLngBounds([L.latLng(pin[1], pin[0])]);
   card.bounds = bounds;
   if (seq !== openSeq) return;
   paintInvestList({ counts: false });
@@ -2847,16 +2992,73 @@ export async function focusInvest(id) {
   if (box && !box.checked) {
     box.checked = true;
     await setVisible(true);
-  } else if (visible) redrawMaps();
-  else await setVisible(true);
-  // Vẽ lại xong mới tìm layer — tránh zoom mà không có viền chọn.
-  const live = findLayer(p.feature, map);
+  } else if (visible) {
+    if (!useInvestGl()) redrawMaps();
+  } else await setVisible(true);
+  const live = (!useInvestGl() && map) ? findLayer(p.feature, map) : null;
   openCard(p.feature, live, map);
+}
+
+/**
+ * Click ranh / ghim MapLibre → mở thẻ (khớp Leaflet openFromMark).
+ * props từ queryRenderedFeatures: ưu tiên _key / groupId / name.
+ */
+export async function openInvestFromMapHit(props) {
+  if (!props || toolBusy()) return false;
+  try { await loadPack(); } catch { return false; }
+  // axis-invest-circle gắn groupId = dtGroup ngành — không phải khóa dự án.
+  const key = String(props._key || '').trim();
+  const name = String(props.name || '').replace(/\s+/g, ' ').trim();
+  const list = projectList();
+  let p = null;
+  if (key) {
+    p = list.find((item) => projectKey(item) === key
+      || item.feature?.properties?._key === key
+      || item.feature?.properties?.groupId === key);
+  }
+  if (!p && name) {
+    p = list.find((item) => {
+      const t = String(item.title || item.feature?.properties?.name || '').replace(/\s+/g, ' ').trim();
+      return t === name;
+    });
+  }
+  if (!p) {
+    const f = (pack || []).find((x) => {
+      if (key && (x.properties?._key === key || x.properties?.groupId === key)) return true;
+      return name && String(x.properties?.name || '').replace(/\s+/g, ' ').trim() === name;
+    });
+    if (!f) return false;
+    if (card?.grouping && f.geometry) { toggleGroupPick(f); return true; }
+    openCard(f, null, null);
+    return true;
+  }
+  if (card?.grouping && p.feature?.geometry) {
+    toggleGroupPick(p.feature);
+    return true;
+  }
+  await focusInvest(projectKey(p));
+  return true;
 }
 
 async function setVisible(on) {
   const token = ++drawToken;
   visible = !!on;
+  if (useInvestGl()) {
+    if (!visible) {
+      closeCard();
+      clearTimeout(investViewTimer);
+      investViewTimer = 0;
+      clearHighlightGl();
+      return;
+    }
+    let features;
+    try { features = await loadPack(); } catch { return; }
+    if (!visible || token !== drawToken || !features) return;
+    try { await loadPendingBoundIndex(); } catch { /* pending nét vàng: Leaflet group */ }
+    if (!visible || token !== drawToken) return;
+    paintInvestList();
+    return;
+  }
   if (!map) return;
   if (!visible) {
     closeCard();
@@ -2889,10 +3091,14 @@ async function setVisible(on) {
 }
 
 export function initInvestLayer() {
-  if (!map) return;
-  [map, planMap].filter(Boolean).forEach(m => {
-    m.on('moveend zoomend', scheduleInvestForView);
-  });
+  if (window.__qhInvestLayerInit) return;
+  window.__qhInvestLayerInit = true;
+  // MapLibre: app early-return → map=null; vẫn gắn list/card/Escape + soft-refresh.
+  if (map) {
+    [map, planMap].filter(Boolean).forEach((m) => {
+      m.on('moveend zoomend', scheduleInvestForView);
+    });
+  }
   document.addEventListener('qh-dock-card', (e) => { if (e.detail !== 'invest') closeCard(); });
   document.addEventListener('auth:change', () => {
     if (ready) void flushPending();
@@ -2916,14 +3122,14 @@ export function initInvestLayer() {
     closeCard();
   });
   onCompareChange(() => {
-    if (!visible || !ready) return;
+    if (useInvestGl() || !visible || !ready) return;
     if (!planMapLive()) {
       rightGroup?.remove();
       rightGroup = null;
       return;
     }
     if (planMap && !rightGroup) {
-      loadPack().then(features => {
+      loadPack().then((features) => {
         if (visible && planMapLive() && !rightGroup) rightGroup = drawOn(planMap, features);
       });
     }
@@ -2968,7 +3174,7 @@ export function initInvestLayer() {
       ensureDauTuPane();
       return;
     }
-    // Bảng thông tin chỉ gắn panel F — đổi trục thì đóng.
+    // Bảng thông tin chỉ gắn panel F — đổi trục thì đóng (dock dưới F giữ overview biểu đồ).
     if (card) closeCard();
   });
   document.addEventListener('qh:dt-counts', () => paintDtCounts());
