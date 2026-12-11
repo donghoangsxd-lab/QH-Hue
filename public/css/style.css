@@ -4065,6 +4065,8 @@ body.dvhc-browse .ua-badge-name { display: none; }
 body.catalog-table-on .catalog-table-host { display: flex; }
 body.catalog-table-on .bp-part1,
 body.catalog-table-on .bp-part2,
+body.catalog-table-on .bp-axis-hosts,
+body.catalog-table-on .bp-axis-host,
 body.catalog-table-on #bpPhonePager { display: none !important; }
 body.catalog-table-on .bp-body {
   display: flex;
@@ -5119,6 +5121,127 @@ body.bottom-collapsed:not(.project-review:not(.project-view)) .bottom-panel {
   box-sizing: border-box;
   z-index: 0;
 }
+/* Dock overview theo trục: body[data-bottom-axis]; D giữ nguyên .bp-part1/.bp-part2 */
+.bp-axis-hosts {
+  display: none;
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.bp-axis-host {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+body[data-bottom-axis]:not([data-bottom-axis="xahoi"]):not(.catalog-table-on):not(.project-review):not(.print-preview-on) .bp-axis-hosts {
+  display: grid;
+}
+body[data-bottom-axis]:not([data-bottom-axis="xahoi"]):not(.catalog-table-on):not(.project-review):not(.print-preview-on) .bottom-panel .bp-body > .bp-part1,
+body[data-bottom-axis]:not([data-bottom-axis="xahoi"]):not(.catalog-table-on):not(.project-review):not(.print-preview-on) .bottom-panel .bp-body > .bp-part2 {
+  display: none !important;
+}
+body[data-bottom-axis="hanhchinh"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="hanhchinh"],
+body[data-bottom-axis="quyhoach"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="quyhoach"],
+body[data-bottom-axis="hatang"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="hatang"],
+body[data-bottom-axis="kientruc"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="kientruc"],
+body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="dautu"] {
+  display: grid;
+}
+.bp-axis-host .bp-part { min-width: 0; min-height: 0; }
+.bp-axis-host .bp-part2 { border-left: 1px solid var(--border-color); }
+.bp-axis-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+.bp-axis-body::-webkit-scrollbar { width: 5px; height: 5px; }
+.bp-axis-body::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 3px; }
+.bp-axis-body .bp-pie-inner {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 6px;
+  align-items: stretch;
+}
+.bp-axis-body .pie-chart-wrap {
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+}
+.bp-axis-legend {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: var(--fs-xs);
+}
+.bp-axis-body-right {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 0.8fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.bp-axis-body-right .bp-chart-wrap {
+  min-height: 0;
+  height: 100%;
+  position: relative;
+}
+.bp-axis-body-right canvas { width: 100% !important; height: 100% !important; }
+.bp-axis-tiles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.bp-axis-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.35);
+  line-height: 1.15;
+}
+.bp-axis-tile b {
+  color: var(--accent-cyan);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+.bp-axis-tile span {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  /* Hai phần overview tham gia scroll-snap của #bpBody như .bp-part1/.bp-part2 */
+  body[data-bottom-axis]:not([data-bottom-axis="xahoi"]):not(.catalog-table-on):not(.project-review):not(.print-preview-on) .bp-axis-hosts,
+  body[data-bottom-axis="hanhchinh"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="hanhchinh"],
+  body[data-bottom-axis="quyhoach"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="quyhoach"],
+  body[data-bottom-axis="hatang"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="hatang"],
+  body[data-bottom-axis="kientruc"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="kientruc"],
+  body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="dautu"] {
+    display: contents;
+  }
+  .bp-axis-host .bp-part2 { border-left: none; }
+  .bp-axis-body .bp-pie-inner,
+  .bp-axis-body-right { grid-template-columns: 1fr; }
+}
+
 .bp-part { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .bp-part2 { border-left: 1px solid var(--border-color); }
 .bp-part-head {
@@ -8052,7 +8175,9 @@ body.project-review #projectReviewHost {
   padding: 0 8px 12px;
 }
 body.project-review .bp-part1,
-body.project-review .bp-part2 { display: none; }
+body.project-review .bp-part2,
+body.project-review .bp-axis-hosts,
+body.project-review .bp-axis-host { display: none; }
 
 /* Thông tin đồ án dạng gọn: cùng khung panel dưới của phường — trái cơ cấu sử dụng đất, phải 2 bảng cuộn riêng */
 body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidden; }

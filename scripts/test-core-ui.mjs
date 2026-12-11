@@ -2386,6 +2386,7 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.match(html, /id="infraChart"/);
   assert.match(html, /id="statTableBody"/);
   assert.match(html, /id="catalogTableHost"/);
+  assert.match(html, /id="bottomAxisHosts"/);
   assert.match(html, /id="btnOpenPlanDashboard"/);
   assert.match(html, /id="planDashModal"/);
   assert.match(html, /CƠ CẤU ĐẤT HẠ TẦNG/);
@@ -2397,13 +2398,16 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.match(appJs, /void bootBottomPanelMapLibre\(\)/);
   assert.match(appJs, /initBottomPanelEvents\(\)/);
   assert.match(appJs, /initCatalogTable\(\)/);
+  assert.match(appJs, /initBottomDockAxis\(\)/);
   assert.match(appJs, /initOverview\(\)/);
   assert.match(appJs, /renderBottomPanel/);
   assert.match(appJs, /ensureWardStats/);
+  assert.match(read('public/js/bottomDockAxis.js'), /qh:axis-shown/);
   assert.match(read('public/js/mapEngine.js'), /fitWardBoundsGl|geomBboxGl/);
   assert.match(read('public/js/mapEngine.js'), /MapLibre không có L\.map: vẫn cập nhật pie/);
   assert.match(read('.cursor/rules/modules.mdc'), /bootBottomPanelMapLibre|wireBottomPanelChrome/);
   assert.match(read('.cursor/rules/modules.mdc'), /bottomPanel.*infraPieChart|infraPieChart.*bottomPanel|#bottomPanel/);
+  assert.match(read('.cursor/rules/modules.mdc'), /bottomDockAxis\.js/);
 }
 
 console.log('core ui ok');
