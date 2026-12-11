@@ -76,7 +76,7 @@ scripts/maplibre-data/
 |------|------|---------|
 | `qhc_10000` | 10–16 | `--simplify-only-low-zooms` |
 | `qhpk_2000` | 11–18 | |
-| `qhct_500` | 14–20 | |
+| `qhct_500` | 11–20 | CB-136: overview TP thấy màu lô |
 | `ranh_do_an` | 9–16 | layer `ranh` |
 
 WARN nếu file > **450 MB** → `build-merged.sh --split-region` (Bắc/Nam sông Hương, divider từ `gba/river-corridor.json`).

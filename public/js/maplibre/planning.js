@@ -1,6 +1,6 @@
 import { withDataVersion } from '../dataManifest.js';
 import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
-import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
+import { TT16_PATTERN_ZOOM, loaiDatAliasesForTt16Key } from '../tt16Symbols.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
 import { registerTt16Images, imageIdForKey } from './tt16Images.js';
@@ -134,6 +134,19 @@ function patternKeyFromLayerId(layerId) {
   return m ? m[1] : null;
 }
 
+/** Khớp khóa TT16 hoặc alias lớp CAD trên tile (DAT_Cayxanhhanche ↔ CX-HC). */
+function patternLoaiFilter(patKey) {
+  const aliases = loaiDatAliasesForTt16Key(patKey);
+  const lowered = [...new Set(aliases.map((v) => String(v).toLowerCase()))];
+  if (!lowered.length) {
+    return ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+  }
+  const match = ['match', ['downcase', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']]];
+  for (const v of lowered) match.push(v, true);
+  match.push(false);
+  return match;
+}
+
 /** Lọc khung chữ nhật tạm từ export-ranh (bbox tile index), giữ ranh polygon thật. */
 function ranhNoBboxFilter() {
   return ['all',
@@ -156,7 +169,7 @@ function applyFilter(map, layerId) {
   }
   const patKey = patternKeyFromLayerId(layerId);
   if (patKey) {
-    const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], patKey];
+    const keyFilter = patternLoaiFilter(patKey);
     f = f ? ['all', f, keyFilter] : keyFilter;
   }
   map.setFilter(layerId, f);
@@ -211,9 +224,8 @@ function setLayersVisibility(map, slug, visible) {
 
 /**
  * Style + lọc ranh đồ án theo cấp.
- * QHCT: khớp projectLayer.js OUTLINE_STYLE + OUTLINE_FILL.QHCT (weight 1.6, opacity 0.9,
- * dashArray «6 4», fill 0.14, màu palette tím). MapLibre dasharray tính theo bề rộng nét
- * → [6/1.6, 4/1.6]. cap null → cam mặc định, không lọc.
+ * QHCT (CB-136): xanh #2563eb, chấm-đứt, dày ~80% ranh QHC (2.8/4/4.5 → 2.24/3.2/3.6).
+ * QHPK/QHC: đỏ #ef4444. cap null → không đổi lọc cap.
  * @param {'qhct'|'qhpk'|'qhc'|null} cap
  */
 export function applyRanhCapStyle(map, cap) {
@@ -222,21 +234,26 @@ export function applyRanhCapStyle(map, cap) {
   const lineId = 'plan-ranh_do_an-ranh';
   const fillId = 'plan-ranh_do_an-ranh-fill';
   for (const id of [lineId, fillId]) applyFilter(map, id);
-  // qhctLayer.js OUTLINE_STYLE + projectLayer OUTLINE_FILL.QHCT
   if (cap === 'qhct') {
     if (map.getLayer(fillId)) {
       try {
-        map.setPaintProperty(fillId, 'fill-color', '#c084fc');
-        map.setPaintProperty(fillId, 'fill-opacity', 0.14);
+        map.setPaintProperty(fillId, 'fill-color', '#2563eb');
+        map.setPaintProperty(fillId, 'fill-opacity', 0.1);
       } catch { /* */ }
     }
     if (map.getLayer(lineId)) {
       try {
-        map.setPaintProperty(lineId, 'line-color', '#d946ef');
+        map.setPaintProperty(lineId, 'line-color', '#2563eb');
         map.setPaintProperty(lineId, 'line-opacity', 1);
-        map.setPaintProperty(lineId, 'line-width', 2);
-        // Leaflet dashArray '10 6' (px) / weight 2 → đơn vị line-width MapLibre
-        map.setPaintProperty(lineId, 'line-dasharray', [10 / 2, 6 / 2]);
+        // ~80% độ dày ranh QHC bên dưới.
+        map.setPaintProperty(lineId, 'line-width', [
+          'interpolate', ['linear'], ['zoom'],
+          10, 2.24,
+          14, 3.2,
+          16, 3.6
+        ]);
+        // Leaflet dashArray «1 3 6 3» (chấm-đứt) / weight ~3.2
+        map.setPaintProperty(lineId, 'line-dasharray', [1 / 3.2, 3 / 3.2, 6 / 3.2, 3 / 3.2]);
       } catch { /* */ }
     }
     return;
@@ -359,8 +376,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
       // Filter theo loai_dat/l — tránh nhiều lớp pat opacity 0 ghi stencil đục nền.
-      // (filter không hỗ trợ feature-state; sk lệch tên lớp vẫn hiện qua lớp white.)
-      const keyFilter = ['==', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], ''], key];
+      // Alias CAD (DAT_*) + khóa TT16; filter không đọc feature-state.
+      const keyFilter = patternLoaiFilter(key);
       const layer = {
         id: lid,
         type: 'fill',

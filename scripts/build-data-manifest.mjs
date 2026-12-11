@@ -35,7 +35,7 @@ const EXTRA_JSON = [
 export const EXTERNAL_GCS_FILES = {
   'maplibre/qhc_10000.894f684c2302.pmtiles': '894f684c2302',
   'maplibre/qhpk_2000.988651d23494.pmtiles': '988651d23494',
-  'maplibre/qhct_500.be95bcd8293a.pmtiles': 'be95bcd8293a',
+  'maplibre/qhct_500.7aa5fc4935c6.pmtiles': '7aa5fc4935c6',
   'maplibre/ranh_do_an.3d9a431a2e61.pmtiles': '3d9a431a2e61'
 };
 
