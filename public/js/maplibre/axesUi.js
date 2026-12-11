@@ -5,6 +5,7 @@ import { initMapLevel, getLevel, LEVEL_EVENT, DEFAULT_LEVEL } from '../mapLevel.
 import { initChuyenNganh } from '../chuyenNganh.js';
 import { loadFacetCatalog, browseState } from '../facetStore.js';
 import { initLegendPanel } from '../legendPanel.js';
+import { initLayerDecisions } from '../layerDecisions.js';
 import { initProjectLayer } from '../projectLayer.js';
 import { initChuongTrinh } from '../chuongTrinh.js';
 import { state, parkTierOf, bumpDataVersion } from '../state.js';
@@ -26,6 +27,8 @@ import {
   syncBridgesToTraffic,
   syncCnFromCheckboxes,
   setAdminUrbanSide,
+  setUrbanFillOpacityMul,
+  syncUrbanFillOpacity,
   countAdminUrbanFills,
   countDLayersVisible,
   countAxisFeatures,
@@ -911,13 +914,15 @@ export async function bootAxesUi(bootCtx) {
     syncCnFromCheckboxes,
     syncBridgesToTraffic,
     setAdminUrbanSide,
+    setUrbanFillOpacityMul,
+    syncUrbanFillOpacity,
     countAdminUrbanFills,
     countDLayersVisible,
     countAxisFeatures,
     countQhctRanhProjects,
     countQhc10RanhProjects,
-    ensureQhctCatalogRanh,
     ensureQhc10CatalogRanh,
+    ensureQhctCatalogRanh,
     ensureQhc25Vision,
     paintMergedSchemeList,
     fitCityFrameGl,
@@ -934,6 +939,10 @@ export async function bootAxesUi(bootCtx) {
 
   initMapLevel();
   initLegendPanel();
+  // app.js return sớm khi ML boot — không tới initLayerDecisions (nút «Xem file» QĐ 614/756).
+  try { initLayerDecisions(); } catch (err) {
+    console.warn('[maplibre-axes] initLayerDecisions', err);
+  }
   initChuongTrinh();
   try {
     initProjectLayer({});
@@ -1036,6 +1045,8 @@ export async function bootAxesUi(bootCtx) {
     paintUrbanOnMap,
     paintUrbanScope,
     clearUrbanScope,
+    setUrbanFillOpacityMul,
+    syncUrbanFillOpacity,
     LEVEL_FILL,
     buildUrbanAreaFills,
     applyBaseBoundVisibility,

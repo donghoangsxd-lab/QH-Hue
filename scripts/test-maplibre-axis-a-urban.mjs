@@ -80,6 +80,23 @@ assert.match(gp, /paintUrbanScope/);
 assert.match(gp, /function openUrbanInfoCard/);
 assert.match(pick, /openAdminInfoCard\(\{\s*kind:\s*'urban'/);
 
+// --- Đợt 2: opacity theo zoom (copy Leaflet zoomFill) + Xem file ---
+assert.match(urbanLayer, /zoomFill\s*=\s*\(z\)\s*=>\s*\(z\s*<=\s*10\s*\?\s*0\.55/);
+assert.match(axis, /zoomFill\s*=\s*\(z\)\s*=>\s*\(z\s*<=\s*10\s*\?\s*0\.55/);
+assert.match(axis, /export function syncUrbanFillOpacity/);
+assert.match(axis, /export function setUrbanFillOpacityMul/);
+assert.match(axis, /op \* 0\.5|ruralOp/);
+assert.match(urbanLayer, /setUrbanFillOpacityMul/);
+assert.match(axesUi, /initLayerDecisions/);
+assert.match(axesUi, /setUrbanFillOpacityMul/);
+const layerDec = read('public/js/layerDecisions.js');
+assert.match(layerDec, /do-thi-hien-trang/);
+assert.match(layerDec, /do-thi-quy-hoach/);
+assert.match(layerDec, /decisionsWired/);
+const html = read('public/index.html');
+assert.match(html, /data-layer-decision="do-thi-hien-trang"[\s\S]*?data-label="Xem file"/);
+assert.match(html, /data-layer-decision="do-thi-quy-hoach"[\s\S]*?data-label="Xem file"/);
+
 console.log('test-maplibre-axis-a-urban: ok', {
   hueVerts: ring0.length,
   partSample: partIds
