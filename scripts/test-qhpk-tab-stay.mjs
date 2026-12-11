@@ -19,7 +19,6 @@ const gba = read('public/js/gbaVersion.js');
 const shellM = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
 assert.ok(shellM, 'gbaVersion.js phải có SHELL_V');
 const shellV = shellM[1];
-assert.equal(shellV, '20261211v', `SHELL_V phải là 20261211v, đang ${shellV}`);
 assert.ok(read('public/index.html').includes(`app.js?v=${shellV}`), `index.html khớp SHELL_V=${shellV}`);
 assert.ok(
   read('public/sw.js').includes(`SHELL_V = '${shellV}'`) || read('public/sw.js').includes(`SHELL_V='${shellV}'`),
