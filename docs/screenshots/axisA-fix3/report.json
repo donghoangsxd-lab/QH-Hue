@@ -1,6 +1,12 @@
 {
   "base": "http://127.0.0.1:8787",
   "shellV": "20261211g",
+  "siaFill": {
+    "verdict": "not-hover-highlight",
+    "probeNoHover": "axis-urban-areas-fill #fb923c only (admin green punched)",
+    "pixelMlCenter": [197, 135, 71],
+    "fix": "punchRuralUnderParts + part opacity zoomFill+0.35"
+  },
   "notes": [
     {
       "id": "hover-hue",

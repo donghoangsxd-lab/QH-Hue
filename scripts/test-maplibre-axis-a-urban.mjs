@@ -22,9 +22,12 @@ assert.match(urbanLayer, /RURAL_FILL\s*=\s*'#4ade80'/);
 assert.match(axis, /LEVEL_FILL\s*=\s*\{\s*II:\s*'#ef4444',\s*III:\s*'#fb923c'\s*\}/);
 assert.match(axis, /RURAL_FILL\s*=\s*'#4ade80'/);
 assert.match(axis, /function buildUrbanAreaFills/);
+assert.match(axis, /function punchRuralUnderParts/);
+assert.match(axis, /punchRuralUnderParts\(/);
 assert.match(axis, /axis-urban-areas-fill|LYR\.urbanFill/);
 assert.match(axis, /u\.part/);
-assert.match(axis, /export \{ LEVEL_FILL/);
+assert.match(axis, /export \{[\s\S]*LEVEL_FILL/);
+assert.match(axis, /punchRuralUnderParts/);
 
 const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 

@@ -528,7 +528,11 @@ export function syncUrbanFillOpacity(map = mapGl()) {
     } catch { /* */ }
   }
   if (map.getLayer(LYR.urbanFill)) {
-    try { map.setPaintProperty(LYR.urbanFill, 'fill-opacity', op); } catch { /* */ }
+    // Part (Sịa…) sau khi đục xanh xã: opacity cao hơn một chút để cam III đọc được trên vệ tinh
+    // (tô phường loại III như Thanh Hà đã có nền cam admin).
+    try {
+      map.setPaintProperty(LYR.urbanFill, 'fill-opacity', Math.min(1, op + 0.35));
+    } catch { /* */ }
   }
   // Badge ẩn khi z > 15 — khớp Leaflet BADGE_MAX_ZOOM (chỉ khi lớp đô thị đang bật).
   // z ≤ BADGE_SMALL_ZOOM_ML: thu II/III + ẩn tên (parity ua-zoom-low).
@@ -663,6 +667,64 @@ function buildUrbanAreaFills(fc, urbans) {
     });
   }
   return { type: 'FeatureCollection', features: feats };
+}
+
+/**
+ * Đục nền xanh xã dưới vùng đô thị part.
+ * MapLibre fill-opacity < 1 để lộ vệ tinh; nếu giữ xanh xã dưới cam III thì pixel nhìn như xanh
+ * (Sịa trên Quảng Điền). Leaflet SealCanvas vẽ town opaque trên pane riêng — cùng ý: không để
+ * xanh xã nằm dưới part. Không phải highlight hover.
+ */
+function punchRuralUnderParts(admin, urbanFc, urbans) {
+  const t = typeof window !== 'undefined' ? window.turf : null;
+  if (!t?.difference || !admin?.features?.length) return admin;
+  const parts = buildUrbanAreaFills(urbanFc, urbans).features;
+  if (!parts.length) return admin;
+  let mask = null;
+  for (const p of parts) {
+    try {
+      const feat = p.type === 'Feature' ? p : { type: 'Feature', properties: {}, geometry: p };
+      mask = mask ? (t.union(mask, feat) || mask) : feat;
+    } catch { /* giữ mask */ }
+  }
+  if (!mask) return admin;
+  const out = [];
+  for (const f of admin.features) {
+    const fill = f.properties?.fillColor || f.properties?.fillColorHt;
+    const isRural = fill === RURAL_FILL || f.properties?.level === 'rural';
+    if (!isRural) {
+      out.push(f);
+      continue;
+    }
+    try {
+      const base = {
+        type: 'Feature',
+        properties: { ...(f.properties || {}) },
+        geometry: f.geometry
+      };
+      const diff = t.difference(base, mask);
+      if (!diff) continue;
+      if (diff.type === 'FeatureCollection') {
+        for (const df of diff.features || []) {
+          if (!df?.geometry) continue;
+          out.push({
+            type: 'Feature',
+            properties: { ...base.properties, ...(df.properties || {}) },
+            geometry: df.geometry
+          });
+        }
+      } else if (diff.geometry) {
+        out.push({
+          type: 'Feature',
+          properties: { ...base.properties, ...(diff.properties || {}) },
+          geometry: diff.geometry
+        });
+      }
+    } catch {
+      out.push(f);
+    }
+  }
+  return { type: 'FeatureCollection', features: out };
 }
 
 /** Viền trắng vùng đô thị (solid) — parity Leaflet groups.lines; vẽ trên ranh vàng ward. */
@@ -883,7 +945,15 @@ export function clearUrbanScope() {
 }
 
 /** Bảng màu phân loại đô thị — test chống tái phát. */
-export { LEVEL_FILL, RURAL_FILL, buildUrbanAreaFills, urbanOutlineLines, LYR as URBAN_LYR, SRC as URBAN_SRC };
+export {
+  LEVEL_FILL,
+  RURAL_FILL,
+  buildUrbanAreaFills,
+  punchRuralUnderParts,
+  urbanOutlineLines,
+  LYR as URBAN_LYR,
+  SRC as URBAN_SRC
+};
 
 async function ensureUrbanBadgeLayers(map) {
   if (!map.getSource(SRC.urbanPts)) {
@@ -1030,10 +1100,18 @@ export async function setAdminUrbanSide(side) {
     map.getSource(SRC.urbanPts)?.setData(urbanPtsFcQh);
     setUrbanOutlineData(map, urbanOutlineFcQh || emptyFc());
     setUrbanAreaFillData(map, urbanOutlineFcQh || emptyFc(), URBANS_VISION);
+    if (adminFc) {
+      const { setOverlayData: setOv } = await import('./overlay.js');
+      setOv(map, 'admin', punchRuralUnderParts(adminFc, urbanOutlineFcQh || emptyFc(), URBANS_VISION));
+    }
   } else if (urbanPtsFcHt) {
     map.getSource(SRC.urbanPts)?.setData(urbanPtsFcHt);
     setUrbanOutlineData(map, urbanFc || emptyFc());
     setUrbanAreaFillData(map, urbanFc || emptyFc(), URBANS_614);
+    if (adminFc) {
+      const { setOverlayData: setOv } = await import('./overlay.js');
+      setOv(map, 'admin', punchRuralUnderParts(adminFc, urbanFc || emptyFc(), URBANS_614));
+    }
   }
   styleAdminLayers(map, 'urban');
   return {
@@ -1118,7 +1196,10 @@ export async function paintUrbanOnMap(map, mode = 'ht') {
     pts = buildUrbanPts(vision, URBANS_VISION);
     outlineFc = vision?.type === 'FeatureCollection' ? vision : emptyFc();
   }
-  setOv(map, 'admin', fc);
+  const urbans = mode === 'qh' ? URBANS_VISION : URBANS_614;
+  // Đục xanh xã dưới part trước khi gắn source — cam III (Sịa…) không bị lẫn xanh.
+  const adminPaint = punchRuralUnderParts(fc, outlineFc, urbans);
+  setOv(map, 'admin', adminPaint);
   styleAdminLayers(map, 'urban');
   await ensureUrbanBadgeLayers(map);
   ensureUrbanOutlineLayer(map);
@@ -1126,7 +1207,7 @@ export async function paintUrbanOnMap(map, mode = 'ht') {
   bindUrbanZoomOpacity(map);
   map.getSource(SRC.urbanPts)?.setData(pts);
   setUrbanOutlineData(map, outlineFc);
-  setUrbanAreaFillData(map, outlineFc, mode === 'qh' ? URBANS_VISION : URBANS_614);
+  setUrbanAreaFillData(map, outlineFc, urbans);
   for (const id of [
     'overlay-admin-fill', 'overlay-admin-line', LYR.urbanFill, LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel
   ]) {
@@ -1238,23 +1319,24 @@ export async function applyBaseBoundVisibility() {
       const { installOverlaySources, setOverlayData: setOv } = await import('./overlay.js');
       installOverlaySources(map);
       await ensureAdminFcCache();
-      if (adminFc) setOv(map, 'admin', adminFc);
       await ensureUrbanBadgeLayers(map);
       ensureUrbanOutlineLayer(map);
       if (fillOn) {
+        const outline = adminUrbanSide === 'QH'
+          ? (urbanOutlineFcQh || emptyFc())
+          : (urbanFc || emptyFc());
+        const urbans = adminUrbanSide === 'QH' ? URBANS_VISION : URBANS_614;
+        if (adminFc) setOv(map, 'admin', punchRuralUnderParts(adminFc, outline, urbans));
         styleAdminLayers(map, 'urban');
         if (urbanPtsFc || urbanPtsFcHt) {
           map.getSource(SRC.urbanPts)?.setData(
             (adminUrbanSide === 'QH' ? urbanPtsFcQh : urbanPtsFcHt) || urbanPtsFc || emptyFc()
           );
         }
-        const outline = adminUrbanSide === 'QH'
-          ? (urbanOutlineFcQh || emptyFc())
-          : (urbanFc || emptyFc());
-        const urbans = adminUrbanSide === 'QH' ? URBANS_VISION : URBANS_614;
         setUrbanOutlineData(map, outline);
         setUrbanAreaFillData(map, outline, urbans);
       } else {
+        if (adminFc) setOv(map, 'admin', adminFc);
         styleAdminLayers(map, 'qhc25');
       }
     } catch (err) {

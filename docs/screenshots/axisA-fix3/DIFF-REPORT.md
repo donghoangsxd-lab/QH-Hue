@@ -6,6 +6,7 @@ Ngày: 2026-12-11 · nhánh `cursor/axis-a-urban-b3-9a05` · SHELL_V `20261211g`
 
 | Mục | Leaflet | MapLibre trước | MapLibre sau |
 |-----|---------|----------------|--------------|
+| Cam III trên đô thị part (Sịa) | SealCanvas town pane đè opaque; vẫn dễ lẫn xanh xã | `fill-color` đúng `#fb923c` nhưng xanh xã lộ qua opacity → nhìn xanh | `punchRuralUnderParts` đục xanh dưới part + opacity part `zoomFill+0.35` |
 | Tooltip hover đô thị | Tip sticky tên + loại trên ranh / badge | Không tip (chỉ click → thẻ) | `urbanHoverGl`: 1 `maplibregl.Popup` tái sử dụng; HTML từ `urbanHoverTipHtml` |
 | Ward hover ≤ z12 | Tip phường khi z ≤ 12; tắt khi trên ranh đô thị | Không | `WARD_HOVER_MAX_ZOOM_ML = 11` (LF−1); ưu tiên hit đô thị trước ward |
 | Hiệu năng hover | Leaflet DOM tooltip | — | Throttle rAF + bỏ qua nếu dịch < 2 px; query bbox 8 px (không mỗi pixel) |
@@ -17,9 +18,12 @@ Ngày: 2026-12-11 · nhánh `cursor/axis-a-urban-b3-9a05` · SHELL_V `20261211g`
 Thư mục `docs/screenshots/axisA-fix3/`:
 
 - `hover-hue-{maplibre,leaflet}.png` — ML tip Huế loại I OK; LF cùng khung (tip đô thị LF khó kích Playwright)
-- `hover-III-{maplibre,leaflet}.png` — ML tip Sịa loại III OK
+- `hover-III-{maplibre,leaflet}.png` — (cũ) tip Sịa; fill trước khi đục xanh
+- `sia-nohover-{maplibre,leaflet}.png` / `sia-hover-maplibre.png` — Sịa cam III sau `punchRuralUnderParts` (± tip)
 - `hover-ward-z12-{maplibre,leaflet}.png` — tip Phường An Cựu cả hai engine (ML z11 = LF z12)
 - `badge-z9-{maplibre,leaflet}.png` — `ua-zoom-low` / badgeSmall cả hai
+
+Probe không hover tại neo Sịa: chỉ `axis-urban-areas-fill` `#fb923c` (không còn `overlay-admin-fill` xanh). Pixel ML ~`rgb(197,135,71)` cam.
 
 Console ML (lọc lỗi tip/badge): sạch trên bốn cảnh chụp lại.
 
