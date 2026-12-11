@@ -18,7 +18,8 @@ export const GOOGLE_SAT_TILE_URLS = [
 ];
 
 /**
- * z XYZ cho lưới DOM vệ tinh (qhcRasterOverlay) — cùng quy ước basemap-sat tileSize 256.
+ * z XYZ cho lưới DOM 256px (vệ tinh Google + raster gisHue) — khớp Leaflet cùng khung.
+ * MapLibre zoom ≈ Leaflet−1 → tile z = floor(mapZoom)+1 (clamp zMin/zMax native).
  * @param {number} mapZoom
  * @param {{ zMin?: number, zMax?: number }} [clamp]
  */
