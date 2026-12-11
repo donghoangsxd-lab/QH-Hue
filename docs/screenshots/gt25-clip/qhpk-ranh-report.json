@@ -1,0 +1,74 @@
+{
+  "at": "2026-12-11T02:06:48.069Z",
+  "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
+  "shots": {
+    "qhpk-ranh-city-maplibre": {
+      "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-maplibre.png",
+      "stats": {
+        "ranh": null,
+        "n": 0,
+        "layers": [
+          "axis-qhpk-catalog-ranh-line",
+          "axis-qhpk-catalog-ranh-fill",
+          "plan-ranh_do_an-ranh",
+          "plan-ranh_do_an-ranh-fill"
+        ],
+        "selVal": "qhpk",
+        "title": "4. Quy hoạch phân khu (79)",
+        "hasAxes": true,
+        "hasInfo": true
+      },
+      "after": {
+        "n": 172,
+        "layers": [
+          "axis-qhpk-catalog-ranh-line",
+          "axis-qhpk-catalog-ranh-fill",
+          "plan-ranh_do_an-ranh"
+        ],
+        "z": 11.432964271253104,
+        "sel": "qhpk"
+      }
+    },
+    "qhpk-ranh-city-leaflet": {
+      "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-leaflet.png",
+      "stats": {
+        "engine": "leaflet"
+      },
+      "after": null
+    },
+    "qhpk-ranh-kinhthanh-maplibre": {
+      "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-maplibre.png",
+      "stats": {
+        "ranh": null,
+        "n": 196,
+        "layers": [
+          "axis-qhpk-catalog-ranh-line",
+          "axis-qhpk-catalog-ranh-fill",
+          "plan-ranh_do_an-ranh",
+          "plan-ranh_do_an-ranh-fill"
+        ],
+        "selVal": "qhpk",
+        "title": "4. Quy hoạch phân khu (79)",
+        "hasAxes": true,
+        "hasInfo": true
+      },
+      "after": {
+        "n": 110,
+        "layers": [
+          "axis-qhpk-catalog-ranh-line",
+          "axis-qhpk-catalog-ranh-fill",
+          "plan-ranh_do_an-ranh"
+        ],
+        "z": 13.43263003250913,
+        "sel": "qhpk"
+      }
+    },
+    "qhpk-ranh-kinhthanh-leaflet": {
+      "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-leaflet.png",
+      "stats": {
+        "engine": "leaflet"
+      },
+      "after": null
+    }
+  }
+}
