@@ -325,20 +325,17 @@ let visionFc = null;
 let visionLoad = null;
 
 /**
- * Nét: qhctLayer.js OUTLINE_STYLE (weight 2, opacity 1, dashArray «10 6»).
- * Fill: projectLayer.js OUTLINE_FILL.QHCT 0.14 + palette màu.
- * dashArray Leaflet px / weight → MapLibre [10/2, 6/2].
+ * CB-136: ranh mọi đồ án QHCT 1/500 — xanh dương, chấm-đứt, dày ~80% ranh QHC10 (~4px).
+ * Leaflet px «1 3 6 3» / weight 3.2 → MapLibre dasharray theo bề rộng nét.
  */
 const QHCT_OUTLINE = {
-  weight: 2,
+  color: '#2563eb',
+  weight: 3.2,
   opacity: 1,
-  dash: [10 / 2, 6 / 2],
-  fillOpacity: 0.14
+  dash: [1 / 3.2, 3 / 3.2, 6 / 3.2, 3 / 3.2],
+  fillOpacity: 0.1
 };
-const QHCT_PALETTE = [
-  '#c084fc', '#a855f7', '#8b5cf6', '#d946ef', '#e879f9',
-  '#a78bfa', '#f0abfc', '#7c3aed', '#c026d3'
-];
+const QHCT_RANH_COLOR = '#2563eb';
 
 /**
  * QHC 1/10.000 overview = projectLayer OUTLINE_QHPK khi có tile:
@@ -1376,17 +1373,11 @@ function setAdminVisible(on) {
   syncWardLabelVisibility();
 }
 
-function bboxPolygon(bbox) {
-  if (!Array.isArray(bbox) || bbox.length < 4) return null;
-  const [minx, miny, maxx, maxy] = bbox.map(Number);
-  if (![minx, miny, maxx, maxy].every(Number.isFinite)) return null;
-  return {
-    type: 'Polygon',
-    coordinates: [[[minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]]]
-  };
-}
-
-/** Geom từ PMTiles ranh_do_an (đã load tile) — ưu tiên hơn bbox index. */
+/**
+ * Geom từ PMTiles ranh_do_an — chỉ dùng khi catalog thiếu boundary.
+ * Bỏ RANH_BBOX / approximate. Mảnh querySourceFeatures có thể clip theo tile
+ * → outline luôn mode clipped (tileEdgeLine), không vẽ Polygon thô.
+ */
 function ranhDoAnGeomBySlug(map) {
   const out = new Map();
   if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
@@ -1399,6 +1390,14 @@ function ranhDoAnGeomBySlug(map) {
       const slug = f.properties?.ma_do_an || f.properties?.slug;
       if (!slug || !f.geometry || out.has(slug)) continue;
       if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
+      // Bỏ khung chữ nhật 5 đỉnh (bbox) nếu còn lọt.
+      const g = f.geometry;
+      const ring = g.type === 'Polygon' ? g.coordinates?.[0] : null;
+      if (ring && ring.length <= 6) {
+        const xs = new Set(ring.map((p) => Number(p[0]).toFixed(5)));
+        const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
+        if (xs.size <= 2 && ys.size <= 2) continue;
+      }
       out.set(String(slug), f.geometry);
     }
   } catch { /* */ }
@@ -1407,7 +1406,8 @@ function ranhDoAnGeomBySlug(map) {
 
 /**
  * Đúng danh sách QHCT index (cùng panel 63 đồ án).
- * Ưu tiên: catalog Leaflet → geom PMTiles ranh_do_an → bbox index.
+ * Chỉ polygon ranh thật: catalog Leaflet → (thiếu) geom PMTiles ranh_do_an.
+ * CB-136 review: KHÔNG fallback bbox index (khung chữ nhật xanh đứt).
  */
 function buildQhctRanhFeatures(map) {
   const bySlug = new Map();
@@ -1423,8 +1423,8 @@ function buildQhctRanhFeatures(map) {
   const fromRanh = ranhDoAnGeomBySlug(map);
   const rows = schemesForLevel('qhct');
   const feats = [];
-  rows.forEach((row, i) => {
-    if (!row?.slug) return;
+  for (const row of rows) {
+    if (!row?.slug) continue;
     const hit = bySlug.get(row.slug) || byName.get(row.name);
     let geom = hit?.boundary || null;
     let source = 'catalog';
@@ -1432,24 +1432,20 @@ function buildQhctRanhFeatures(map) {
       geom = fromRanh.get(row.slug);
       source = 'ranh_do_an';
     }
-    if (!geom) {
-      geom = bboxPolygon(row.bbox);
-      source = 'index-bbox';
-    }
-    if (!geom) return;
+    if (!geom) continue;
     feats.push({
       type: 'Feature',
       properties: {
         id: row.slug,
         slug: row.slug,
         name: row.name || hit?.tenQH || row.slug,
-        color: QHCT_PALETTE[i % QHCT_PALETTE.length],
+        color: QHCT_RANH_COLOR,
         source,
-        approximate: source === 'index-bbox'
+        approximate: false
       },
       geometry: geom
     });
-  });
+  }
   return feats;
 }
 
@@ -1482,6 +1478,19 @@ export async function ensureQhctCatalogRanh(on) {
   await waitIdle(1500);
   const expected = schemesForLevel('qhct').length;
   const feats = buildQhctRanhFeatures(map);
+  // Không setData([]) khi build tạm rỗng (catalog chưa sẵn / query miss) — tránh mất ranh ở z cao.
+  if (!feats.length && qhctRanhLastN > 0 && map.getSource(SRC.qhctRanh)) {
+    setQhctCatalogRanhVisible(true);
+    return {
+      n: qhctRanhLastN,
+      expected,
+      kept: true,
+      layers: {
+        fillOk: !!map.getLayer(LYR.qhctRanhFill),
+        lineOk: !!map.getLayer(LYR.qhctRanhLine)
+      }
+    };
+  }
   qhctRanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
   const z = Math.floor(Number(map.getZoom()) || 14);
@@ -1526,7 +1535,7 @@ export async function ensureQhctCatalogRanh(on) {
     type: 'fill',
     source: SRC.qhctRanh,
     paint: {
-      'fill-color': ['coalesce', ['get', 'color'], '#c084fc'],
+      'fill-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
       'fill-opacity': QHCT_OUTLINE.fillOpacity,
       'fill-antialias': false,
       'fill-outline-color': 'rgba(0,0,0,0)'
@@ -1538,8 +1547,13 @@ export async function ensureQhctCatalogRanh(on) {
     source: SRC.qhctRanhOutline,
     layout: { 'line-cap': 'butt', 'line-join': 'round' },
     paint: {
-      'line-color': ['coalesce', ['get', 'color'], '#d946ef'],
-      'line-width': QHCT_OUTLINE.weight,
+      'line-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        10, 2.24,
+        14, 3.2,
+        16, 3.6
+      ],
       'line-opacity': QHCT_OUTLINE.opacity,
       'line-dasharray': QHCT_OUTLINE.dash
     }

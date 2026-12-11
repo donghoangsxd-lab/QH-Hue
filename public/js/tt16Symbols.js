@@ -1613,6 +1613,28 @@ function lotNameCodeKey(text) {
  *  lotName: layer không cho biết loại đất (VD shapefile không có trường chức năng, layer = tên file) thì dò ký hiệu / tên lô.
  *  Ký hiệu lô cùng họ được tinh chỉnh (CXCD trên cây xanh công cộng; MN/TH/THCS trên lớp trường chung).
  *  Lớp đã rõ loại (DAT_DaotaoNC, «Đất đào tạo…», GT, mặt nước…) thắng mã lô lệch họ. */
+/**
+ * Giá trị loai_dat/l trên tile có thể là khóa TT16 (CX-HC) hoặc tên lớp CAD (DAT_Cayxanhhanche).
+ * Dùng cho filter lớp fill-pattern MapLibre (so khớp không phân biệt hoa thường).
+ */
+export function loaiDatAliasesForTt16Key(key) {
+  const k = String(key || '').trim();
+  if (!k) return [];
+  const out = new Set([k]);
+  const layer = TT16_STYLES[k]?.layer;
+  if (layer) out.add(String(layer));
+  for (const [code, codes] of PATTERN_CODES) {
+    if (code !== k) continue;
+    for (const c of codes || []) out.add(String(c));
+  }
+  // Biến thể hoa thường — tile QHCT hay ghi DAT_Cayxanhhanche, PATTERN_CODES ghi DAT_CAYXANHHANCHE.
+  for (const v of [...out]) {
+    out.add(v.toUpperCase());
+    out.add(v.toLowerCase());
+  }
+  return [...out].filter(Boolean);
+}
+
 export function landPatternKey(layerName, lotName = '') {
   // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
   const raw = String(layerName || '').trim();

@@ -12,7 +12,8 @@ import {
   LOT_FILL_FULL,
   LOT_SLIDER_DEFAULT,
   getLotOpacity,
-  patternDominantAxis
+  patternDominantAxis,
+  loaiDatAliasesForTt16Key
 } from '../tt16Symbols.js';
 import { imageIdForKey } from './tt16Images.js';
 
@@ -106,8 +107,13 @@ export function hasPatternLandExpr() {
     _hasPatternLandExpr = false;
     return _hasPatternLandExpr;
   }
-  const match = ['match', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']];
-  for (const k of keys) match.push(k, true);
+  // Tile QHCT ghi DAT_Cayxanhhanche; khóa TT16 là CX-HC — khớp không phân biệt hoa thường.
+  const lowered = new Set();
+  for (const k of keys) {
+    for (const a of loaiDatAliasesForTt16Key(k)) lowered.add(String(a).toLowerCase());
+  }
+  const match = ['match', ['downcase', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']]];
+  for (const v of lowered) match.push(v, true);
   match.push(false);
   _hasPatternLandExpr = match;
   return _hasPatternLandExpr;
