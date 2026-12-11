@@ -480,17 +480,45 @@ export function toggleViewMode() {
 }
 
 export function setSplit(on) {
+  // MapLibre: phải đi setSplitGl — applyState chỉ bật plan-on/#mapPlan trống → canvas đen (Thẩm định autoCompare).
+  if (isMapLibreEngine()) {
+    const want = !!on;
+    const proto = typeof window !== 'undefined' ? window.__maplibreProto : null;
+    if (proto?.setSplitGl) {
+      if (!!proto.isSplitGlOn?.() === want) return;
+      void proto.setSplitGl(want);
+      return;
+    }
+  }
   if (!!on === split) return;
   applyState({ view: viewMode, split: !!on, kind: splitKind });
 }
 
 export function toggleSplit() {
+  if (isMapLibreEngine()) {
+    const proto = typeof window !== 'undefined' ? window.__maplibreProto : null;
+    if (proto?.toggleSplitGl) {
+      void proto.toggleSplitGl();
+      return;
+    }
+    if (proto?.setSplitGl) {
+      void proto.setSplitGl(!proto.isSplitGlOn?.());
+      return;
+    }
+  }
   setSplit(!split);
 }
 
 export function setSplitKind(kind) {
   const k = kind === 'offset' ? 'offset' : 'same';
   try { localStorage.setItem(SPLIT_KIND_KEY, k); } catch (e) { /* chế độ riêng tư */ }
+  if (isMapLibreEngine()) {
+    const proto = typeof window !== 'undefined' ? window.__maplibreProto : null;
+    if (proto?.setSplitKindGl) {
+      void proto.setSplitKindGl(k);
+      return;
+    }
+  }
   if (k === splitKind) return;
   if (!split) { splitKind = k; return; }
   applyState({ view: viewMode, split: true, kind: k });

@@ -3,8 +3,8 @@
     {
       "id": "toolbar-merge",
       "title": "Gộp cột nút bên phải",
-      "text": "Cột công cụ gọn còn 9 nút (menu Công cụ nghiệp vụ, Khung nhìn, Xuất/Chia sẻ, Đo); Thẩm định và Đề xuất mở lại trên MapLibre.",
-      "updated": "2026-12-10T23:50:00+07:00",
+      "text": "Cột công cụ gọn còn 9 nút; Đề xuất (preview CAD/tem KH) và Thẩm định (DXF HT·QH, click lô) vẽ trên MapLibre, không tạo bản đồ Leaflet ẩn.",
+      "updated": "2026-12-11T09:30:00+07:00",
       "priority": 1
     },
     {

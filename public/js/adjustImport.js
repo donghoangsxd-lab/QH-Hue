@@ -15,11 +15,16 @@ import { adjustRecordFromDxf } from './localAdjust.js';
 import { sendAdjustment, sendAdjustDraw, attachAdjustPdfFile, schemeAdjustments, putScan, pdfProblem, adjustLotStyle, setSatelliteClip } from './adjustLayer.js';
 import { isMapDragClick } from './mapGesture.js';
 import { ScanOverlay, cornersOf, openGeoref, prepareScan, scanProblem } from './scanGeoref.js';
-import { TT16_LAND_KEYS, TT16_STYLES, TT16_PATTERN_ZOOM, tt16SwatchCss } from './tt16Symbols.js';
+import { TT16_LAND_KEYS, TT16_STYLES, TT16_PATTERN_ZOOM, tt16SwatchCss, landPatternKey } from './tt16Symbols.js';
 import { escapeHtml, fmtNum, ico, showToast } from './utils.js';
 import { ensureSoTayItems } from './catalogTable.js';
 import { schemePickOptions } from './catalogTableCore.js';
 import { projectAreaOf } from './projectFiles.js';
+import {
+  isMapLibreEngine,
+  drawAdjustPreviewGl,
+  clearAdjustPreviewGl
+} from './maplibre/adjustGl.js';
 
 const RANH = '#22d3ee';
 const SAT_PANE = 'adjImportSatPane';
@@ -92,6 +97,12 @@ function fileKind(f) {
 // ============================ XEM TRƯỚC TRÊN BẢN ĐỒ ============================
 
 function clearPreview(keepSat = false) {
+  if (isMapLibreEngine()) {
+    clearAdjustPreviewGl();
+    preview = null;
+    scanLayer = null;
+    return;
+  }
   if (preview) { preview.remove(); preview = null; }
   if (scanLayer) { scanLayer.remove(); scanLayer = null; }
   if (!keepSat && map) setSatelliteClip(map, SAT_PANE, 446, []);
@@ -270,10 +281,46 @@ function confirmKhPlus(stampId) {
 
 function drawPreview(fit = false) {
   clearPreview(true);
-  if (!map || typeof L === 'undefined' || !record || !kindOn()) {
-    if (map) setSatelliteClip(map, SAT_PANE, 446, []);
+  if (!record || !kindOn()) {
+    if (!isMapLibreEngine() && map) setSatelliteClip(map, SAT_PANE, 446, []);
     return;
   }
+
+  if (isMapLibreEngine()) {
+    const p = record.payload;
+    const draftKeys = (stampPick && stampDraft[stampPick]) || [];
+    preview = { _ml: true };
+    drawAdjustPreviewGl({
+      payload: p,
+      fit,
+      draftKeys,
+      stampPick,
+      stamps: khMatch?.view || [],
+      pendingStamps: khMatch?.pending || [],
+      scan: scan?.georef ? { url: scan.url, georef: cornersOf(scan.georef) } : null,
+      transparency,
+      styleOf: (lot, detailed) => {
+        const base = adjustLotStyle(lot, detailed);
+        return {
+          ...base,
+          patternKey: landPatternKey(lot.layer, lot.name || '') || lot.pattern || ''
+        };
+      },
+      lotTip: (l) => `${l.name || l.lotCode || l.layer || 'Lô'} · ${fmtNum(l.area || 0)} m²`,
+      stampTip: stampLabel,
+      lotMissing: (l) => lotMissingStampAttrs({
+        lotCode: l.lotCode, name: l.name,
+        floors: l.plan?.floors, coverage: l.plan?.coverage, far: l.plan?.far
+      }),
+      handlers: {
+        onLotClick: (idx) => { if (stampPick) assignKh(idx); },
+        onStampClick: (id) => { stampPick = id; render(); drawPreview(); }
+      }
+    });
+    return;
+  }
+
+  if (!map || typeof L === 'undefined') return;
   ensurePanes();
   const p = record.payload;
   previewDetailed = map.getZoom() >= TT16_PATTERN_ZOOM;

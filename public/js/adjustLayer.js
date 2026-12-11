@@ -20,6 +20,14 @@ import { startShapeEdit, vertexCount, SHAPE_MAX_VERTICES } from './lotShapeEdit.
 import { savedLandTag } from './projectReviewCore.js';
 import { planLevelOf } from './generalPlan.js';
 import { pdfLimitText, pdfMaxBytes, pdfSizeError, fileToPdfBase64 } from './pdfLimits.js';
+import {
+  isMapLibreEngine,
+  drawAdjustItemsGl,
+  clearAdjustItemsGl,
+  fitAdjustItemGl
+} from './maplibre/adjustGl.js';
+import { setGeorefImage, clearGeorefImage } from './maplibre/tools/georef.js';
+import { mapGl } from './maplibre/cadDxfShared.js';
 
 const CYAN = '#22d3ee';
 // Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445), dưới tem đường (450).
@@ -531,6 +539,30 @@ function openPopup(m, it) {
   box.className = 'adj-pop-box';
   box.innerHTML = popupHtml(it);
   box.addEventListener('click', (e) => { e.stopPropagation(); onAction(e); });
+
+  if (isMapLibreEngine() || !m || typeof m.openPopup !== 'function') {
+    document.querySelectorAll('.adj-pop-box[data-ml-adj]').forEach((el) => el.remove());
+    const host = document.getElementById('mapArea') || document.body;
+    const wrap = document.createElement('div');
+    wrap.className = 'leaflet-popup adj-popup adj-dock';
+    wrap.dataset.mlAdj = '1';
+    wrap.appendChild(box);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'leaflet-popup-close-button';
+    close.setAttribute('aria-label', 'Đóng');
+    close.textContent = '×';
+    close.addEventListener('click', () => wrap.remove());
+    wrap.prepend(close);
+    host.appendChild(wrap);
+    box._popup = {
+      close: () => wrap.remove(),
+      update: () => {},
+      getElement: () => wrap
+    };
+    return;
+  }
+
   const popup = L.popup({ maxWidth: 340, minWidth: 280, className: 'adj-popup', autoPan: false, closeButton: true }).setContent(box);
   box._popup = popup;
   popup._updatePosition = function () { pinAdjPopup(this); };
@@ -609,7 +641,64 @@ function scanChip(m, it) {
   return chip;
 }
 
+function drawOnMapLibre() {
+  const paint = items.filter((it) => it.boundary && visible(it)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const packed = paint.map((it) => {
+    const on = active.has(it.id);
+    const detail = on ? details.get(it.id)?.value : null;
+    return {
+      id: it.id,
+      tenQH: it.tenQH,
+      title: it.title,
+      boundary: it.boundary,
+      lots: on && detail ? detail.lots : []
+    };
+  });
+  drawAdjustItemsGl(packed, {
+    styleOf: (lot, detailed) => {
+      const { base } = adjustLotHatch(lot, detailed);
+      return {
+        ...base,
+        patternKey: landPatternKey(lot.layer, lot.name || '') || lot.pattern || ''
+      };
+    },
+    handlers: {
+      onBoundaryClick: (adjId) => {
+        const it = items.find((x) => String(x.id) === String(adjId));
+        if (it) openPopup(mapGl() || map, it);
+      },
+      onLotClick: (adjId, idx, e) => {
+        const it = items.find((x) => String(x.id) === String(adjId));
+        const detail = it && details.get(it.id)?.value;
+        const lot = detail?.lots?.[idx];
+        if (it && lot) openAdjustLot(mapGl() || map, it, lot, idx, e?.lngLat);
+      }
+    }
+  });
+  // Scan: một ảnh georef đầu tiên đang bật (đủ cho parity cơ bản)
+  const scanIt = paint.find((it) => scanOn.has(it.id) && it.scan);
+  const gl = mapGl();
+  if (gl && scanIt) {
+    const url = scanSrc(scanIt);
+    if (url && scanIt.scan) {
+      try {
+        setGeorefImage(gl, {
+          url,
+          corners: cornersOf(scanIt.scan),
+          opacity: 1 - transparencyOf(scanIt.id) / 100
+        });
+      } catch { /* */ }
+    }
+  } else if (gl) {
+    try { clearGeorefImage(gl); } catch { /* */ }
+  }
+}
+
 function drawOn(m) {
+  if (isMapLibreEngine()) {
+    drawOnMapLibre();
+    return;
+  }
   const L1 = layersOf(m);
   L1.fills.clearLayers();
   L1.lines.clearLayers();
@@ -718,6 +807,13 @@ function armAdjusted() {
 }
 
 export function refreshAdjustLayer() {
+  if (isMapLibreEngine()) {
+    if (!items.some((it) => it.boundary && visible(it))) clearAdjustItemsGl();
+    else drawOnMapLibre();
+    syncPopups();
+    armAdjusted();
+    return;
+  }
   if (typeof L === 'undefined') return;
   shownMaps().forEach(drawOn);
   syncPopups();
@@ -890,12 +986,18 @@ export async function reloadAdjustments() {
 /** Phóng tới ranh hồ sơ và mở popup (danh sách hồ sơ trong thư mục đồ án) */
 function locate(id) {
   const it = items.find(x => x.id === id) || pendingItems.find(x => x.id === id);
-  const m = isCompareOn() && planMap ? planMap : map;
-  if (!it || !it.boundary || !m) return;
+  if (!it || !it.boundary) return;
   if (!items.some(x => x.id === id)) {
     items.push(it);
     refreshAdjustLayer();
   }
+  if (isMapLibreEngine()) {
+    fitAdjustItemGl(it.boundary);
+    openPopup(mapGl(), it);
+    return;
+  }
+  const m = isCompareOn() && planMap ? planMap : map;
+  if (!m) return;
   const bounds = L.geoJSON(it.boundary).getBounds();
   if (!bounds.isValid()) return;
   // Đổi zoom không hoạt ảnh thì moveend phát ngay trong fitBounds: gắn trước
@@ -1003,7 +1105,15 @@ async function preview(id) {
     active.add(id);
     refreshAdjustLayer();
     const b = it.bbox;
-    if (map && Array.isArray(b)) map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { maxZoom: 18, padding: [40, 40] });
+    if (isMapLibreEngine()) {
+      if (it.boundary) fitAdjustItemGl(it.boundary);
+      else if (Array.isArray(b)) fitAdjustItemGl({
+        type: 'Polygon',
+        coordinates: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]]
+      });
+    } else if (map && Array.isArray(b)) {
+      map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { maxZoom: 18, padding: [40, 40] });
+    }
   } catch (err) {
     showToast(`Không tải được hồ sơ: ${err.message}`, 'error');
   }
