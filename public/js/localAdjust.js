@@ -21,6 +21,11 @@ import {
   decisionKind, presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, landSymbol, UNDETERMINED_KEY,
   savedLandTag, savedLotType
 } from './projectReviewCore.js';
+import {
+  isMapLibreEngine,
+  drawLocalAdjustMapsGl,
+  destroyLocalAdjustMinisGl
+} from './maplibre/localAdjustGl.js';
 
 const POP_KEY = 'qh_project_pop_v1';
 const INSIDE_MIN = 0.98;
@@ -378,11 +383,17 @@ function scoreLines(before, after) {
 }
 
 function destroyMap(m) {
+  if (m && typeof m.remove === 'function' && !m._leaflet_id && m.getContainer) {
+    // MapLibre mini
+    try { m.remove(); } catch { /* */ }
+    return;
+  }
   detachBasemap(m);
   m.remove();
 }
 
 function destroyMinis() {
+  if (isMapLibreEngine()) destroyLocalAdjustMinisGl();
   minis.forEach(destroyMap);
   minis = [];
 }
@@ -457,6 +468,9 @@ function legendRows(s) {
 }
 
 function drawMaps(ids, s) {
+  if (isMapLibreEngine()) {
+    return drawLocalAdjustMapsGl(ids, s) || [];
+  }
   const view = L.geoJSON(s.mask).getBounds();
   const box = padOf(s.maskBox);
   const out = [];
@@ -503,7 +517,10 @@ function drawMaps(ids, s) {
 function mountMaps(s) {
   destroyMinis();
   minis = drawMaps(['laMapBefore', 'laMapAfter'], s);
-  const fit = () => minis.forEach(m => m.invalidateSize());
+  const fit = () => minis.forEach((m) => {
+    if (m?.invalidateSize) m.invalidateSize();
+    else if (m?.resize) m.resize();
+  });
   requestAnimationFrame(fit);
   setTimeout(fit, 60);
 }
