@@ -8,6 +8,7 @@
 // Không giữ /api, không giữ đăng nhập Google.
 const SHELL_V = '20261211n';
 
+
 const SHELL_CACHE = 'qh-hue-' + SHELL_V;const DATA_SCHEMA = 'v1';const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;
 // Đủ cho mọi lô QHC/QHPK/QHCT trong asset (max ~5,3 MiB); tránh tải lại cả file mỗi lần Range.
