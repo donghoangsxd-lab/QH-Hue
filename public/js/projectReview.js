@@ -30,6 +30,18 @@ import { withAssetVersion } from './gbaVersion.js';
 import { watchTiles } from './loadProgress.js';
 import { geeTileLayer } from './geeTiles.js';
 import { clusterTouching, ringsFromPolygons, groupCentroid, joinLabels, compareIds } from './touchGroups.js';
+import {
+  isMapLibreEngine,
+  drawReviewPhaseGl,
+  clearReviewPhaseGl,
+  clearReviewAllGl,
+  setReviewFocusGl,
+  flashReviewLotGl,
+  fitReviewBoundsGl,
+  setReviewHeatGl,
+  clearReviewHeatGl
+} from './maplibre/projectReviewGl.js';
+import { bboxFromCoords, mapGl as mapLibreMap } from './maplibre/cadDxfShared.js';
 
 const STORE_KEY = 'qh_review_dossiers_v2';
 const CITY_NAME = 'Thành phố Huế';
@@ -298,6 +310,12 @@ function geometryOf(lot) {
 // ============================ BẢN ĐỒ ============================
 
 function clearPhase(phase) {
+  if (isMapLibreEngine()) {
+    clearReviewPhaseGl(phase);
+    drawn[phase] = null;
+    lotLayers = lotLayers.filter(x => x.lot.phase !== phase);
+    return;
+  }
   const g = drawn[phase];
   const prevMap = g?._map || null;
   if (g) { g.clearLayers(); g.remove(); }
@@ -312,6 +330,7 @@ function clearPhase(phase) {
 
 function clearMap() {
   clearTimeout(qhTimer);
+  if (isMapLibreEngine()) clearReviewAllGl();
   clearPhase('HT');
   clearPhase('QH');
   resetHeat();
@@ -319,7 +338,13 @@ function clearMap() {
   lotLayers = [];
 }
 
-const isDetailed = (m) => !!m && m.getZoom() >= TT16_PATTERN_ZOOM;
+const isDetailed = (m) => {
+  if (isMapLibreEngine()) {
+    const gl = mapLibreMap();
+    return !!gl && gl.getZoom() >= TT16_PATTERN_ZOOM;
+  }
+  return !!m && m.getZoom() >= TT16_PATTERN_ZOOM;
+};
 
 // Cùng nguyên tắc chú giải ranh lô và bảng tổng hợp (cột Ký hiệu): thu nhỏ tô màu lớp, phóng to tô hoa văn TT16;
 // viền theo giai đoạn của layer (HT mảnh, QHDD dải liền, QHDH dải nét đứt) — lớp hiện trạng và quy hoạch chung một bộ ký hiệu
@@ -342,7 +367,24 @@ function lotStyle(lot) {
 
 // Qua ngưỡng zoom hoa văn thì tô lại các lô của bản đồ đó
 const zoomHooked = new WeakSet();
+let mlZoomHooked = false;
 function hookZoom(m) {
+  if (isMapLibreEngine()) {
+    const gl = mapLibreMap();
+    if (!gl || mlZoomHooked) return;
+    mlZoomHooked = true;
+    let was = isDetailed(gl);
+    gl.on('zoomend', () => {
+      const now = isDetailed(gl);
+      if (now === was) return;
+      was = now;
+      if (session) {
+        drawPhase('HT');
+        drawPhase('QH');
+      }
+    });
+    return;
+  }
   if (!m || zoomHooked.has(m)) return;
   zoomHooked.add(m);
   let was = isDetailed(m);
@@ -439,6 +481,14 @@ function heatGroups(phase) {
 }
 
 function clearHeat(phase) {
+  if (isMapLibreEngine()) {
+    clearReviewHeatGl(phase);
+    const h = heat[phase];
+    h.tile = null;
+    h.tileUrl = '';
+    h.tileMap = null;
+    return;
+  }
   const h = heat[phase];
   if (h.tile) h.tile.remove();
   h.tile = null;
@@ -459,13 +509,23 @@ function heatVisible(phase) {
 
 function drawHeat(phase) {
   const h = heat[phase];
+  const opacityEl = $('heatOpacity');
+  const opacity = opacityEl ? opacityEl.value / 100 : 0.3;
+  if (isMapLibreEngine()) {
+    const want = heatVisible(phase) && h.url;
+    if (!want) { clearReviewHeatGl(phase); h.tile = null; return; }
+    if (h.tileUrl === h.url && h.tile) return;
+    setReviewHeatGl(phase, h.url, opacity, isCompareOn());
+    h.tile = { _ml: true };
+    h.tileUrl = h.url;
+    return;
+  }
   const m = targetMap(phase);
   const want = heatVisible(phase) && h.url && m;
   if (want && h.tile && h.tileUrl === h.url && h.tileMap === m) return;
   clearHeat(phase);
   if (!want) return;
-  const opacityEl = $('heatOpacity');
-  h.tile = watchTiles(geeTileLayer(h.url, geeTileOpts({ opacity: opacityEl ? opacityEl.value / 100 : 0.3 })), 'Độ phủ hạ tầng').addTo(m);
+  h.tile = watchTiles(geeTileLayer(h.url, geeTileOpts({ opacity })), 'Độ phủ hạ tầng').addTo(m);
   h.tileUrl = h.url;
   h.tileMap = m;
 }
@@ -529,11 +589,74 @@ const groupBufferOn = (type) => {
   return !!(key && map && layers[key] && map.hasLayer(layers[key]));
 };
 
+function openReviewLotFromProps(props, e) {
+  const lot = session?.byId?.get(props.lotId)
+    || session?.lots?.find((l) => String(l.id) === String(props.lotId));
+  if (!lot) return;
+  if (lot.decisionKind && !session.pendingId) { openDecision(lot.id); return; }
+  if (session.view && lot.src) {
+    const file = lot.src.file || session.project;
+    const pickLevel = planLevelOf(file) === 'QHCT' ? 'qhct'
+      : planLevelOf(file) === 'QHC' ? 'qhc10' : 'qhpk';
+    const gl = mapLibreMap();
+    clickLandLot({ ...lot.src, file, pickLevel }, gl || map, e);
+    return;
+  }
+  focusRow(lot.ask ? `ask:${lot.layer}` : lot.role === 'score' && lot.phase === 'QH' ? `lot:${lot.id}` : `land:${lot.landKey}`, false);
+}
+
 function drawPhase(phase) {
   clearPhase(phase);
   updateHeat(phase);
+  if (!session || !show[phase]) return;
+
+  if (isMapLibreEngine()) {
+    hookZoom(null);
+    const tiled = qhpkTilesOn() && isPlanningTileFile(session.project);
+    let drewScheme = false;
+    drawReviewPhaseGl(phase, {
+      show: true,
+      compareOn: isCompareOn(),
+      lots: session.lots,
+      tileFilter: tiled ? tileOverlayLot : null,
+      geometryOf,
+      styleOf: (lot, detailed) => {
+        const full = lotStyle(lot);
+        const { base, hatchOpacity } = splitHatchStyle(full);
+        const key = landPatternKey(lot.layer, lot.name);
+        return {
+          ...base,
+          patternKey: detailed ? key : '',
+          hatchOpacity
+        };
+      },
+      tipOf: lotTip,
+      pinOf,
+      groupShown,
+      bufferColor: (type) => BUFFER_COLORS[type] || '#38bdf8',
+      ringOn: (lot) => (phase === 'QH'
+        ? groupBufferOn(lot.type) || bufferFocused(lot)
+        : isSplitOn() && groupBufferOn(lot.type)),
+      focusMatch,
+      handlers: { onLotClick: openReviewLotFromProps },
+      onDrawn: (_ph, hasLayers) => {
+        drawn[phase] = hasLayers ? { _ml: true, getLayers: () => [{}] } : null;
+        if (isPlanningTileFile(session.project) && hasLayers) drewScheme = true;
+        session.lots.forEach((lot) => {
+          if (lot.phase === phase && lot.landKey !== 'skip') {
+            if (tiled && !tileOverlayLot(lot)) return;
+            lotLayers.push({ lot, shape: { _ml: true } });
+          }
+        });
+        if (drewScheme) markQhpkScheme(schemeByName(session.project)?.slug);
+        if (focusKey) applyFocus(false);
+      }
+    });
+    return;
+  }
+
   const m = targetMap(phase);
-  if (!session || !show[phase] || !m) return;
+  if (!m) return;
   hookZoom(m);
   const g = L.featureGroup();
   // Đồ án có PMTiles: nền lô do tile; chỉ vẽ GeoJSON overlay cho focus / nháy / chờ sửa.
@@ -623,6 +746,15 @@ function drawAll(sequential = false) {
 
 /** Khung bản đồ trừ phần panel phải đè lên */
 function fitTo(bounds, maxZoom = 18) {
+  if (isMapLibreEngine()) {
+    if (!bounds) return;
+    const box = bounds._mlBbox
+      || (bounds.isValid?.()
+        ? [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
+        : null);
+    if (box) fitReviewBoundsGl(box, maxZoom);
+    return;
+  }
   if (!map || !bounds || !bounds.isValid()) return;
   const rp = document.querySelector('.right-panel');
   const open = rp && rp.offsetParent !== null && !document.body.classList.contains('right-collapsed');
@@ -631,6 +763,19 @@ function fitTo(bounds, maxZoom = 18) {
 }
 
 function allBounds() {
+  if (isMapLibreEngine()) {
+    const acc = [Infinity, Infinity, -Infinity, -Infinity];
+    session.lots.forEach((lot) => lot.polygons.forEach((poly) => bboxFromCoords(poly, acc)));
+    const valid = Number.isFinite(acc[0]) && acc[0] !== Infinity;
+    return {
+      isValid: () => valid,
+      getWest: () => acc[0],
+      getSouth: () => acc[1],
+      getEast: () => acc[2],
+      getNorth: () => acc[3],
+      _mlBbox: valid ? acc : null
+    };
+  }
   const b = L.latLngBounds([]);
   session.lots.forEach(lot => lot.polygons.forEach(poly => poly[0].forEach(([lng, lat]) => b.extend([lat, lng]))));
   return b;
@@ -667,6 +812,15 @@ const tileOverlayLot = (lot) => !!(
 );
 
 function applyFocus(fit) {
+  if (isMapLibreEngine()) {
+    setReviewFocusGl(focusMatch, {
+      key: focusKey,
+      fit,
+      lotById: (id) => session?.byId?.get(id) || session?.lots?.find((l) => String(l.id) === String(id))
+    });
+    document.querySelectorAll('#projectReviewHost [data-focus]').forEach(el => el.classList.toggle('on', el.dataset.focus === focusKey));
+    return;
+  }
   const bounds = L.latLngBounds([]);
   lotLayers.forEach(({ lot, shape }) => {
     if (focusMatch(lot)) {
@@ -689,13 +843,18 @@ let flash = null;
 function clearFlash() {
   if (!flash) return;
   clearTimeout(flash.timer);
-  flash.layer.remove();
+  if (flash.layer?.remove) flash.layer.remove();
   flash = null;
 }
 
 function flashLot(lot) {
   clearFlash();
   if (!lot) return;
+  if (isMapLibreEngine()) {
+    flashReviewLotGl(lot.id, lot.phase);
+    flash = { layer: { remove: () => {} }, timer: setTimeout(clearFlash, FLASH_MS) };
+    return;
+  }
   const m = targetMap(lot.phase);
   const geom = geometryOf(lot);
   if (!m || !geom) return;
@@ -1362,15 +1521,27 @@ function hintCollapsedPanel() {
   btn.classList.add('has-news');
 }
 
+/** MapLibre boot mở panel trục (bỏ right-collapsed); Leaflet mặc định thu. Thẩm định cần map rộng như LF. */
+let panelCollapsedBeforeReview = null;
+
 function openHost() {
   window.dispatchEvent(new Event('qh:review-host-clear'));
   document.body.classList.remove('la-page');
   if (!document.body.classList.contains('project-review')) {
     maxWasOn = document.body.classList.contains('bottom-max');
     if (maxWasOn) setBottomPanelMaximized(false);
+    if (panelCollapsedBeforeReview == null) {
+      panelCollapsedBeforeReview = document.body.classList.contains('right-collapsed');
+    }
+    // Giống LF: thu panel trục A–F khi bảng Thẩm định mở (tránh đè sheet / hẹp map).
+    if (!document.body.classList.contains('right-collapsed')) {
+      document.body.classList.add('right-collapsed');
+      document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    }
   }
   document.body.classList.add('project-review');
   map?.invalidateSize({ pan: false });
+  try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
 }
 
 function closeReview() {
@@ -1384,7 +1555,13 @@ function closeReview() {
   document.body.classList.remove('project-review', 'project-view');
   if (wasOpen && maxWasOn) setBottomPanelMaximized(true);
   maxWasOn = false;
+  if (wasOpen && panelCollapsedBeforeReview === false) {
+    document.body.classList.remove('right-collapsed');
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
+  }
+  panelCollapsedBeforeReview = null;
   map?.invalidateSize({ pan: false });
+  try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
   clearMap();
   focusKey = '';
   if (labelsAuto && labelsOverlayOn()) setLabelsOverlay(false);

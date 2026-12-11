@@ -28,6 +28,14 @@ import { openEntryFlow } from './entryFlows.js';
 import { groupInfraParcels } from './touchGroups.js';
 import { ensureSoTayItems } from './catalogTable.js';
 import { schemePickOptions } from './catalogTableCore.js';
+import {
+  isMapLibreEngine,
+  drawCadPreviewGl,
+  clearCadPreviewGl,
+  markCadReviewGl,
+  clearCadReviewMarkGl
+} from './maplibre/cadPreviewGl.js';
+import { fitBoundsGl, bboxFromFeatures, pointAround, mapGl } from './maplibre/cadDxfShared.js';
 
 // Diện tích tối thiểu theo loại (khớp config/constants.js → infraConfig.minSize)
 const MIN_SIZE = { "1-CV": 300, "2-BDX": 200, "3-MN": 800, "4-TH": 2000, "5-THCS": 2500, "7-YT": 1000, "8-VH": 500, "9-TM": 1500 };
@@ -386,11 +394,23 @@ function enrichParcels(parcels) {
 }
 
 function clearReviewMark() {
+  if (isMapLibreEngine()) {
+    clearCadReviewMarkGl();
+    reviewLayer = null;
+    return;
+  }
   if (reviewLayer) reviewLayer.remove();
   reviewLayer = null;
 }
 
 function clearPreview() {
+  if (isMapLibreEngine()) {
+    clearCadPreviewGl();
+    clearCadReviewMarkGl();
+    previewLayer = null;
+    reviewLayer = null;
+    return;
+  }
   if (previewLayer) previewLayer.remove();
   previewLayer = null;
   clearReviewMark();
@@ -435,12 +455,45 @@ function drawStampMarks() {
 // fit = false (đổi khớp thủ công): giữ khung nhìn, trừ lần đầu có lô để xem; focus: zoom tới lô này thay cho toàn bộ file
 // (Leaflet bỏ qua lệnh zoom mới khi đang chạy hiệu ứng zoom trước, nên chỉ gọi 1 lệnh)
 function drawPreview(parcels, fit = true, focus = null) {
-  const hadPreview = !!previewLayer;
+  const hadPreview = !!previewLayer || (isMapLibreEngine() && !!current);
   clearPreview();
   const boundary = current && current.boundaryGeom;
-  const m = viewMap();
-  if (!m || (!parcels.length && !boundary)) return;
+  if (!parcels.length && !boundary) return;
   if (!hadPreview) fit = true;
+
+  if (isMapLibreEngine()) {
+    previewLayer = { _ml: true };
+    const view = current && current.stampView;
+    const pending = ((current?.stampMatch && current.stampMatch.pending) || []);
+    drawCadPreviewGl({
+      parcels,
+      boundary,
+      stamps: view || [],
+      stampPick: current?.stampPick || null,
+      pendingStampIds: pending,
+      tipOf: parcelTip,
+      colorOf: typeColor,
+      isPoint,
+      stampTipOf: stampLabel,
+      fit: focus ? false : fit,
+      focus: focus || null,
+      handlers: {
+        onParcelClick: (idx) => focusRow(idx),
+        onAssignStamp: (src) => assignStampTo(src),
+        onStampClick: (id) => {
+          if (!current) return;
+          current.stampPick = id;
+          khState.pick = id;
+          renderReport();
+          drawPreview(current.result.parcels, false);
+        }
+      }
+    });
+    return;
+  }
+
+  const m = viewMap();
+  if (!m) return;
   previewLayer = L.featureGroup();
   if (boundary) {
     previewLayer.addLayer(L.geoJSON(boundary, {
@@ -491,8 +544,19 @@ function drawPreview(parcels, fit = true, focus = null) {
 }
 
 function zoomToParcel(p, maxZoom = 18) {
+  if (!p) return;
+  if (isMapLibreEngine()) {
+    const gl = mapGl();
+    if (!gl) return;
+    if (isPoint(p)) fitBoundsGl(gl, pointAround(p.lat, p.lng, 60), { maxZoom, pad: 60 });
+    else {
+      const b = bboxFromFeatures([{ geometry: { type: 'MultiPolygon', coordinates: p.polygons } }]);
+      if (b) fitBoundsGl(gl, b, { maxZoom, pad: 60 });
+    }
+    return;
+  }
   const m = viewMap();
-  if (!m || !p) return;
+  if (!m) return;
   const bounds = isPoint(p) ? L.latLng(p.lat, p.lng).toBounds(120) : L.geoJSON({ type: 'MultiPolygon', coordinates: p.polygons }).getBounds();
   m.fitBounds(bounds, { ...viewPadding(60), maxZoom });
 }
@@ -618,8 +682,14 @@ function applyLevels(parcels) {
 
 function markReview(p) {
   clearReviewMark();
+  if (!p) return;
+  if (isMapLibreEngine()) {
+    reviewLayer = { _ml: true };
+    markCadReviewGl(p, isPoint);
+    return;
+  }
   const m = viewMap();
-  if (!m || !p) return;
+  if (!m) return;
   // Bản đồ vẽ canvas (bỏ qua className): riêng viền lô đang duyệt vẽ SVG để CSS nhấp nháy được
   reviewRenderer = reviewRenderer || L.svg();
   const mark = { color: '#ef4444', fill: false, className: 'cad-review-blink', renderer: reviewRenderer };

@@ -2068,6 +2068,11 @@ function saveAs(kind) {
 }
 
 export function initSketchLayer() {
+  // MapLibre: phác thảo chạy qua maplibre/tools — không tạo L.featureGroup / map Leaflet ẩn.
+  if (typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre' || document.documentElement?.dataset?.engine === 'maplibre')) {
+    return;
+  }
   if (!map) return;
   hostOf(map);
   if (planMap) hostOf(planMap);

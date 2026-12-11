@@ -1,0 +1,141 @@
+{
+  "generatedAt": "2026-12-11T04:09:52.834Z",
+  "fixture": "scripts/fixtures/entry/qhpk-nhieu-lo.dxf",
+  "fixtureNote": "~32 HATCH TT16 từ QHC Phú Lộc hien-trang; codes {\"ONT\":4,\"LUC\":4,\"LNK\":4,\"MNC\":4,\"BCS\":4,\"NTD\":4,\"TSN\":4,\"DGT\":4}",
+  "meta": {
+    "count": 32,
+    "codes": {
+      "ONT": 4,
+      "LUC": 4,
+      "LNK": 4,
+      "MNC": 4,
+      "BCS": 4,
+      "NTD": 4,
+      "TSN": 4,
+      "DGT": 4
+    },
+    "center": {
+      "lat": 16.282041093750003,
+      "lng": 107.86244728124998
+    },
+    "bbox": [
+      107.84523,
+      16.250869,
+      107.898802,
+      16.294864
+    ],
+    "cluster": {
+      "center": {
+        "lat": 16.293832,
+        "lng": 107.854912
+      },
+      "bbox": [
+        107.84323,
+        16.283135,
+        107.86085899999999,
+        16.295831999999997
+      ],
+      "zoom": 16.3,
+      "count": 12
+    },
+    "sample": [
+      {
+        "layer": "HT_DAT_O_Langxom",
+        "lat": 16.293832,
+        "lng": 107.854912,
+        "area": 27907.9
+      },
+      {
+        "layer": "HT_DAT_O_Langxom",
+        "lat": 16.29093,
+        "lng": 107.853852,
+        "area": 1302.8
+      },
+      {
+        "layer": "HT_DAT_O_Langxom",
+        "lat": 16.292721,
+        "lng": 107.852446,
+        "area": 432.9
+      }
+    ]
+  },
+  "cameras": {
+    "preview": {
+      "lng": 107.854912,
+      "lat": 16.293832,
+      "zoom": 16.3
+    },
+    "stamp": {
+      "lng": 107.854912,
+      "lat": 16.293832,
+      "zoom": 16.3
+    },
+    "adjust": {
+      "lng": 107.854912,
+      "lat": 16.293832,
+      "zoom": 16.3
+    },
+    "review": {
+      "lng": 107.854912,
+      "lat": 16.293832,
+      "zoom": 16.3
+    },
+    "split": {
+      "lng": 107.854912,
+      "lat": 16.293832,
+      "zoom": 16.3
+    }
+  },
+  "md5": {
+    "total": 20,
+    "dupes": []
+  },
+  "maplibre": {
+    "evidence": {
+      "01-propose-preview-ml": "docs/screenshots/cad-dxf-maplibre/01-propose-preview-ml.png",
+      "propose_slots_ok": true,
+      "02-propose-stamp-ml": "docs/screenshots/cad-dxf-maplibre/02-propose-stamp-ml.png",
+      "03-adjust-preview-ml": "docs/screenshots/cad-dxf-maplibre/03-adjust-preview-ml.png",
+      "adjust_ok": true,
+      "04-review-ht-qh-ml": "docs/screenshots/cad-dxf-maplibre/04-review-ht-qh-ml.png",
+      "05-review-qh-only-ml": "docs/screenshots/cad-dxf-maplibre/05-review-qh-only-ml.png",
+      "06-review-ht-only-ml": "docs/screenshots/cad-dxf-maplibre/06-review-ht-only-ml.png",
+      "07-review-click-ml": "docs/screenshots/cad-dxf-maplibre/07-review-click-ml.png",
+      "08-review-focus-row-ml": "docs/screenshots/cad-dxf-maplibre/08-review-focus-row-ml.png",
+      "09-review-split-ml": "docs/screenshots/cad-dxf-maplibre/09-review-split-ml.png",
+      "10-dccb-pane-ml": "docs/screenshots/cad-dxf-maplibre/10-dccb-pane-ml.png",
+      "10-dccb-a3-ml": null,
+      "dccb_note": "chưa kiểm — runAdjust không dựng được tờ A3 (thiếu lớp đồ án)"
+    },
+    "consoleErrors": [
+      {
+        "type": "console",
+        "msg": "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+      }
+    ]
+  },
+  "leaflet": {
+    "evidence": {
+      "01-propose-preview-lf": "docs/screenshots/cad-dxf-maplibre/01-propose-preview-lf.png",
+      "propose_slots_ok": true,
+      "02-propose-stamp-lf": "docs/screenshots/cad-dxf-maplibre/02-propose-stamp-lf.png",
+      "03-adjust-preview-lf": "docs/screenshots/cad-dxf-maplibre/03-adjust-preview-lf.png",
+      "adjust_ok": true,
+      "04-review-ht-qh-lf": "docs/screenshots/cad-dxf-maplibre/04-review-ht-qh-lf.png",
+      "05-review-qh-only-lf": "docs/screenshots/cad-dxf-maplibre/05-review-qh-only-lf.png",
+      "06-review-ht-only-lf": "docs/screenshots/cad-dxf-maplibre/06-review-ht-only-lf.png",
+      "07-review-click-lf": "docs/screenshots/cad-dxf-maplibre/07-review-click-lf.png",
+      "08-review-focus-row-lf": "docs/screenshots/cad-dxf-maplibre/08-review-focus-row-lf.png",
+      "09-review-split-lf": "docs/screenshots/cad-dxf-maplibre/09-review-split-lf.png",
+      "10-dccb-pane-lf": "docs/screenshots/cad-dxf-maplibre/10-dccb-pane-lf.png",
+      "10-dccb-a3-lf": null,
+      "dccb_note": "chưa kiểm — runAdjust không dựng được tờ A3 (thiếu lớp đồ án)"
+    },
+    "consoleErrors": [
+      {
+        "type": "console",
+        "msg": "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+      }
+    ]
+  }
+}
