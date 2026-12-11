@@ -1,0 +1,236 @@
+{
+  "base": "http://127.0.0.1:8790",
+  "at": "2026-12-11T07:30:55.259Z",
+  "scenes": [
+    {
+      "id": "ward-search-highlight",
+      "label": "Ward search highlight (in progress)",
+      "status": "in-progress",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "ward-search-highlight",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974255262",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "ward-search-highlight-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "ward-search-highlight",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974275244",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "ward-search-highlight-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-a-urban-type3",
+      "label": "Axis A urban type III / HT",
+      "status": "in-progress",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-a-urban-type3",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974309232",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "axis-a-urban-type3-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-a-urban-type3",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974329879",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "axis-a-urban-type3-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-d-buffer-legend",
+      "label": "D HTXH buffer buttons in legend",
+      "status": "MISSING",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-d-buffer-legend",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974358444",
+        "ok": true,
+        "err": "",
+        "active": "xahoi",
+        "file": "axis-d-buffer-legend-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-d-buffer-legend",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974376799",
+        "ok": true,
+        "err": "",
+        "active": "xahoi",
+        "file": "axis-d-buffer-legend-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-d-heatmap",
+      "label": "D heatmap chk_heat",
+      "status": "WRONG",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-d-heatmap",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974411645",
+        "ok": true,
+        "err": "",
+        "active": "xahoi",
+        "file": "axis-d-heatmap-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-d-heatmap",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974430393",
+        "ok": true,
+        "err": "",
+        "active": "xahoi",
+        "file": "axis-d-heatmap-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-f-invest-card",
+      "label": "F invest list / card dock",
+      "status": "MISSING",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-f-invest-card",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974458913",
+        "ok": true,
+        "err": "",
+        "active": "dautu",
+        "file": "axis-f-invest-card-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-f-invest-card",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974484545",
+        "ok": true,
+        "err": "",
+        "active": "dautu",
+        "file": "axis-f-invest-card-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-b-qhpk-level",
+      "label": "B QHPK level stay (in progress)",
+      "status": "in-progress",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-b-qhpk-level",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,14&_=1796974517175",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "axis-b-qhpk-level-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-b-qhpk-level",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,13&_=1796974532403",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "axis-b-qhpk-level-maplibre.jpg"
+      }
+    },
+    {
+      "id": "axis-c-htkt-panel",
+      "label": "C HTKT panel + map points",
+      "status": "MISSING",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "axis-c-htkt-panel",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974559444",
+        "ok": true,
+        "err": "",
+        "active": "hatang",
+        "file": "axis-c-htkt-panel-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "axis-c-htkt-panel",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974574139",
+        "ok": true,
+        "err": "",
+        "active": "hatang",
+        "file": "axis-c-htkt-panel-maplibre.jpg"
+      }
+    },
+    {
+      "id": "toolbar-print-a3",
+      "label": "Print A3 dock",
+      "status": "WRONG",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "toolbar-print-a3",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974598420",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "toolbar-print-a3-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "toolbar-print-a3",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974610721",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "toolbar-print-a3-maplibre.jpg"
+      }
+    },
+    {
+      "id": "cham-diem-map",
+      "label": "A Cham diem map paint",
+      "status": "MISSING",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "cham-diem-map",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974631669",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "cham-diem-map-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "cham-diem-map",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974651342",
+        "ok": true,
+        "err": "",
+        "active": "hanhchinh",
+        "file": "cham-diem-map-maplibre.jpg"
+      }
+    },
+    {
+      "id": "split-offset",
+      "label": "Split compare offset mode",
+      "status": "WRONG",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "split-offset",
+        "url": "http://127.0.0.1:8790/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796974684184",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "split-offset-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "split-offset",
+        "url": "http://127.0.0.1:8790/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796974698595",
+        "ok": true,
+        "err": "",
+        "active": "quyhoach",
+        "file": "split-offset-maplibre.jpg"
+      }
+    }
+  ]
+}
