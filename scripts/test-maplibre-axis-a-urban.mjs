@@ -74,8 +74,24 @@ assert.match(axesUi, /qh:urban-pick/);
 assert.match(axesUi, /wireAdminUrbanClick\(\)/);
 assert.match(axesUi, /adminUrbanClickBound|mlAdminUrbanClickBound/);
 assert.match(axesUi, /paintUrbanScope/);
+assert.match(axesUi, /initViewFlow/);
+assert.match(axesUi, /axis-urban-outline-line/);
+assert.match(axesUi, /axis-urban-areas-fill/);
 assert.match(lots, /dothi-browse/);
 assert.match(lots, /dvhc-browse/);
+
+// Coverage focus MapLibre + tách lớp ĐVHC / đô thị + opacity part = zoomFill
+const urbanFocus = read('public/js/urbanFocus.js');
+assert.match(urbanFocus, /urbanFocusGl/);
+assert.match(urbanFocus, /paintUrbanFocusGl|isMapLibreEngine/);
+assert.ok(fs.existsSync(new URL('public/js/maplibre/urbanFocusGl.js', root)));
+const focusGl = read('public/js/maplibre/urbanFocusGl.js');
+assert.match(focusGl, /export function paintUrbanFocusGl/);
+assert.match(focusGl, /export function clearUrbanFocusGl/);
+assert.match(axis, /urbanDecorOn/);
+assert.match(axis, /ranhOutlineFeatures\(f,\s*14,\s*'full'\)/);
+assert.doesNotMatch(axis, /op \+ 0\.35/);
+assert.match(axis, /fill-opacity',\s*op\)/);
 
 // --- paintGeom / chọn list trên ML ---
 assert.match(gp, /function isMapLibreEngine/);

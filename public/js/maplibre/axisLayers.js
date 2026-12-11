@@ -531,10 +531,10 @@ export function syncUrbanFillOpacity(map = mapGl()) {
     } catch { /* */ }
   }
   if (map.getLayer(LYR.urbanFill)) {
-    // Part (Sịa…) sau khi đục xanh xã: opacity cao hơn một chút để cam III đọc được trên vệ tinh
-    // (tô phường loại III như Thanh Hà đã có nền cam admin).
+    // Part loại III (Sịa…) cùng opacity với tô phường loại III (SealCanvas Leaflet = zoomFill×mul).
+    // Không +0.35 — trước đó cam part quá đậm so với III cùng bản đồ.
     try {
-      map.setPaintProperty(LYR.urbanFill, 'fill-opacity', Math.min(1, op + 0.35));
+      map.setPaintProperty(LYR.urbanFill, 'fill-opacity', op);
     } catch { /* */ }
   }
   // Badge ẩn khi z > 15 — khớp Leaflet BADGE_MAX_ZOOM (chỉ khi lớp đô thị đang bật).
@@ -811,19 +811,22 @@ function setUrbanOutlineData(map, fc) {
   ensureUrbanOutlineLayer(map);
   const src = map.getSource(SRC.urbanOutline);
   if (src && typeof src.setData === 'function') {
-    // MultiLineString mọi vành (outer + hole + mảnh MultiPolygon) — tránh
-    // line-from-polygon bị cắt mép tile geojson-vt; không bỏ ring phụ.
+    // LineString từng vành (ringLineFeaturesFromGeom / mode full) — cùng nguồn
+    // urban614/urbanVision như Leaflet; tránh mép tile khi stroke Polygon.
     const raw = fc?.type === 'FeatureCollection' ? fc : emptyFc();
     const byId = new Map((adminUrbanSide === 'QH' ? URBANS_VISION : URBANS_614).map((u) => [u.id, u]));
-    const sorted = {
-      type: 'FeatureCollection',
-      features: [...(raw.features || [])].sort((a, b) => {
+    const ranked = [...(raw.features || [])]
+      .filter((f) => f?.geometry && f.geometry.type !== 'Point')
+      .sort((a, b) => {
         const ra = URBAN_CLS_RANK[byId.get(a.properties?.id)?.cls] ?? 3;
         const rb = URBAN_CLS_RANK[byId.get(b.properties?.id)?.cls] ?? 3;
         return ra - rb;
-      })
-    };
-    src.setData(urbanOutlineLines(sorted));
+      });
+    const outlineFeats = [];
+    for (const f of ranked) {
+      outlineFeats.push(...ranhOutlineFeatures(f, 14, 'full'));
+    }
+    src.setData({ type: 'FeatureCollection', features: outlineFeats });
   }
   // Giữ thứ tự: fill → admin-line → outline trắng → badge (parity pane Leaflet).
   try {
@@ -1303,7 +1306,8 @@ export function syncWardLabelVisibility() {
 
 /**
  * Lớp nền «Ranh giới 40 Phường Xã» (#chk_bound) độc lập trục.
- * Fill/badge đô thị chỉ khi trục A + #chk_urban/#chk_dvhc.
+ * Tab ĐVHC (#chk_dvhc): chỉ tô admin (phường/xã) — ẩn outline/badge/part đô thị.
+ * Tab Hệ thống đô thị (#chk_urban): tô admin + outline/badge/part — parity Leaflet syncAdminClassMaps.
  */
 export async function applyBaseBoundVisibility() {
   const map = mapGl();
@@ -1315,8 +1319,11 @@ export async function applyBaseBoundVisibility() {
     || browseState()?.axis
     || document.getElementById('layerMain')?.dataset?.active
     || '';
-  const fillOn = axis === 'hanhchinh' && (urban || dvhc);
-  const needData = boundOn || fillOn;
+  const onAxisA = axis === 'hanhchinh';
+  // syncAdminClassMaps chỉ bật một chk; tách visibility: ĐVHC = admin fill, đô thị = fill + outline/badge/part.
+  const adminFillOn = onAxisA && (urban || dvhc);
+  const urbanDecorOn = onAxisA && urban;
+  const needData = boundOn || adminFillOn;
   if (needData) {
     try {
       const { installOverlaySources, setOverlayData: setOv } = await import('./overlay.js');
@@ -1324,20 +1331,34 @@ export async function applyBaseBoundVisibility() {
       await ensureAdminFcCache();
       await ensureUrbanBadgeLayers(map);
       ensureUrbanOutlineLayer(map);
-      if (fillOn) {
+      if (adminFillOn) {
         const outline = adminUrbanSide === 'QH'
           ? (urbanOutlineFcQh || emptyFc())
           : (urbanFc || emptyFc());
         const urbans = adminUrbanSide === 'QH' ? URBANS_VISION : URBANS_614;
-        if (adminFc) setOv(map, 'admin', punchRuralUnderParts(adminFc, outline, urbans));
-        styleAdminLayers(map, 'urban');
-        if (urbanPtsFc || urbanPtsFcHt) {
-          map.getSource(SRC.urbanPts)?.setData(
-            (adminUrbanSide === 'QH' ? urbanPtsFcQh : urbanPtsFcHt) || urbanPtsFc || emptyFc()
+        // Tab đô thị: đục xanh dưới part; tab ĐVHC: giữ nguyên tô phường/xã (không part).
+        if (adminFc) {
+          setOv(
+            map,
+            'admin',
+            urbanDecorOn ? punchRuralUnderParts(adminFc, outline, urbans) : adminFc
           );
         }
-        setUrbanOutlineData(map, outline);
-        setUrbanAreaFillData(map, outline, urbans);
+        styleAdminLayers(map, 'urban');
+        if (urbanDecorOn) {
+          if (urbanPtsFc || urbanPtsFcHt) {
+            map.getSource(SRC.urbanPts)?.setData(
+              (adminUrbanSide === 'QH' ? urbanPtsFcQh : urbanPtsFcHt) || urbanPtsFc || emptyFc()
+            );
+          }
+          setUrbanOutlineData(map, outline);
+          setUrbanAreaFillData(map, outline, urbans);
+        } else {
+          // ĐVHC: xóa dữ liệu đô thị để không lộ khi bật lại visibility nhầm.
+          map.getSource(SRC.urbanPts)?.setData(emptyFc());
+          map.getSource(SRC.urbanOutline)?.setData(emptyFc());
+          map.getSource(SRC.urbanAreas)?.setData(emptyFc());
+        }
       } else {
         if (adminFc) setOv(map, 'admin', adminFc);
         styleAdminLayers(map, 'qhc25');
@@ -1353,18 +1374,18 @@ export async function applyBaseBoundVisibility() {
   }
   if (map.getLayer('overlay-admin-fill')) {
     try {
-      map.setLayoutProperty('overlay-admin-fill', 'visibility', fillOn ? 'visible' : 'none');
-      if (fillOn) syncUrbanFillOpacity(map);
+      map.setLayoutProperty('overlay-admin-fill', 'visibility', adminFillOn ? 'visible' : 'none');
+      if (adminFillOn) syncUrbanFillOpacity(map);
     } catch { /* */ }
   }
   for (const id of [LYR.urbanFill, LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel]) {
     if (!map.getLayer(id)) continue;
     try {
-      map.setLayoutProperty(id, 'visibility', fillOn ? 'visible' : 'none');
+      map.setLayoutProperty(id, 'visibility', urbanDecorOn ? 'visible' : 'none');
     } catch { /* */ }
   }
   syncWardLabelVisibility();
-  return { ok: true, boundOn, fillOn };
+  return { ok: true, boundOn, fillOn: adminFillOn, urbanDecorOn, urban, dvhc };
 }
 
 function setAdminVisible(on) {

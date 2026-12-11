@@ -8,6 +8,7 @@ import { initLegendPanel } from '../legendPanel.js';
 import { initLayerDecisions } from '../layerDecisions.js';
 import { initProjectLayer } from '../projectLayer.js';
 import { initChuongTrinh } from '../chuongTrinh.js';
+import { initViewFlow } from '../viewFlow.js';
 import { state, parkTierOf, bumpDataVersion } from '../state.js';
 import { infraListUrl } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
@@ -462,6 +463,21 @@ function wireAdminUrbanClick() {
       return;
     }
     const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
+    // qh:urban-pick → viewFlow/onUrbanPick (initViewFlow từ bootAxesUi).
+    document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
+  };
+
+  // Click nét ranh / tô part đô thị (parity Leaflet hit polyline).
+  const onUrbanGeom = (e) => {
+    if (!document.body.classList.contains('dothi-browse')) return;
+    const id = e.features?.[0]?.properties?.id;
+    if (!id) return;
+    try {
+      e.originalEvent?.stopImmediatePropagation?.();
+      e.originalEvent?.stopPropagation?.();
+      e.preventDefault?.();
+    } catch { /* */ }
+    const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
     document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
   };
 
@@ -485,8 +501,10 @@ function wireAdminUrbanClick() {
     }
   };
 
-  // Badge trước; map click sau (lots nhường khi dothi/dvhc-browse).
+  // Badge / ranh / tô part trước; map click sau (lots nhường khi dothi/dvhc-browse).
   try { map.on('click', 'axis-urban-circle', onBadge); } catch { /* */ }
+  try { map.on('click', 'axis-urban-outline-line', onUrbanGeom); } catch { /* */ }
+  try { map.on('click', 'axis-urban-areas-fill', onUrbanGeom); } catch { /* */ }
   map.on('click', onMap);
   document.documentElement.dataset.mlAdminUrbanClickBound = '1';
   // Hover tip đô thị/phường — tách click; một Popup + throttle rAF.
@@ -961,6 +979,10 @@ export async function bootAxesUi(bootCtx) {
   // app.js return sớm khi ML boot — không tới initLayerDecisions (nút «Xem file» QĐ 614/756).
   try { initLayerDecisions(); } catch (err) {
     console.warn('[maplibre-axes] initLayerDecisions', err);
+  }
+  // URBAN_PICK_EVENT + urbanFocus (thẻ phủ QHC/QHPK/QHCT) — Leaflet gắn qua app.js.
+  try { initViewFlow(); } catch (err) {
+    console.warn('[maplibre-axes] initViewFlow', err);
   }
   initChuongTrinh();
   try {

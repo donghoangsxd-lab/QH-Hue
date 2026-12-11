@@ -1,0 +1,78 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "files": [
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\click-coverage-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\click-coverage-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-ht-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-ht-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-qh-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-qh-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeIII-fill-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeIII-fill-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dvhc-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dvhc-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dothi-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dothi-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z9-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z12-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z16-maplibre.png"
+  ],
+  "probe": {
+    "ok": true,
+    "zooms": [
+      {
+        "z": 9,
+        "hueOutline": 4,
+        "geomTypes": [
+          "LineString",
+          "MultiLineString"
+        ]
+      },
+      {
+        "z": 11,
+        "hueOutline": 6,
+        "geomTypes": [
+          "LineString",
+          "MultiLineString"
+        ]
+      },
+      {
+        "z": 13,
+        "hueOutline": 0,
+        "geomTypes": []
+      },
+      {
+        "z": 15,
+        "hueOutline": 0,
+        "geomTypes": []
+      },
+      {
+        "z": 16,
+        "hueOutline": 0,
+        "geomTypes": []
+      }
+    ]
+  },
+  "tabProbe-dvhc": {
+    "tab": "dvhc",
+    "urbanChk": false,
+    "dvhcChk": true,
+    "adminFill": "visible",
+    "urbanOutline": "none",
+    "urbanCircle": "none",
+    "urbanFill": "none",
+    "bottomPanel": true,
+    "chart": true
+  },
+  "tabProbe-dothi": {
+    "tab": "dothi",
+    "urbanChk": true,
+    "dvhcChk": false,
+    "adminFill": "visible",
+    "urbanOutline": "visible",
+    "urbanCircle": "visible",
+    "urbanFill": "visible",
+    "bottomPanel": true,
+    "chart": true
+  }
+}
