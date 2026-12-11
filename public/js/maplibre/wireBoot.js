@@ -316,8 +316,8 @@ export async function wireMapLibreModules(ctx) {
     wired.buildings3d = true;
     if (window.__maplibreProto) window.__maplibreProto.buildings3d = b3d;
 
-    // Khớp Leaflet #chk_gba: mặc định tắt. «Xem 3D» (pitchMode) buộc hiện khối đến khi tắt.
-    const gbaOn = () => !!document.getElementById('chk_gba')?.checked;
+    // «Xem 3D» (pitchMode) → fill-extrusion. Pitch 0 + #chk_gba → gbaFootprintGl 2D
+    // (tô bán trong suốt + viền nâu + nhãn tầng) — không bật extrusion đặc kem.
     const pitchMode = () => !!window.__maplibreBuildings3d?.pitchMode;
     const maybeShow = () => {
       if (pitchMode()) {
@@ -327,11 +327,7 @@ export async function wireMapLibreModules(ctx) {
         b3d.show?.();
         return;
       }
-      if (!gbaOn() || map.getZoom() < 15) {
-        b3d.hide?.();
-        return;
-      }
-      b3d.show?.();
+      b3d.hide?.();
     };
     const chkGba = document.getElementById('chk_gba');
     if (chkGba && !chkGba.dataset.mlB3d) {

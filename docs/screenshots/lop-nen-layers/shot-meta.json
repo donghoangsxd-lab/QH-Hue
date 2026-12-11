@@ -1,0 +1,39 @@
+[
+  {
+    "engine": "ml",
+    "key": "gba",
+    "leafletZoom": 17,
+    "engineZoom": 16,
+    "view": {
+      "zoom": 16,
+      "lng": 107.5832,
+      "lat": 16.4588
+    },
+    "ready": {
+      "feats": 9214,
+      "zoom": 16,
+      "lng": 107.5832,
+      "lat": 16.4588,
+      "layerOn": [
+        "base-gba-fill",
+        "base-gba-outline",
+        "base-gba-missing-fill",
+        "base-gba-label"
+      ]
+    }
+  },
+  {
+    "engine": "lf",
+    "key": "gba",
+    "leafletZoom": 17,
+    "engineZoom": 17,
+    "view": {
+      "zoom": 17,
+      "lng": 107.58319973945619,
+      "lat": 16.458805076400665
+    },
+    "ready": {
+      "feats": null
+    }
+  }
+]

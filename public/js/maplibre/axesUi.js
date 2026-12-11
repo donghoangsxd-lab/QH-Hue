@@ -48,6 +48,17 @@ import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
+import { initCadastreGl } from './cadastreGl.js';
+import { initGbaFootprintGl } from './gbaFootprintGl.js';
+import { initViolateGl } from './violateGl.js';
+import { initOsmOpenGl } from './osmOpenGl.js';
+import { initSatRasterGl } from './satRasterGl.js';
+import { initPopRasterGl } from './popRasterGl.js';
+import { initDrainageGl } from './drainageGl.js';
+import { initBasinGl } from './basinGl.js';
+import { initFloodSimGl } from './floodSimGl.js';
+import { initTreePriorityGl } from './treePriorityGl.js';
+import { initRiskInfraGl } from './riskInfraGl.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -809,6 +820,24 @@ export async function bootAxesUi(bootCtx) {
   wireAdminOverlay();
   try { initRoadNetworkGl(mapGl()); } catch (err) {
     console.warn('[maplibre-axes] roadNetworkGl', err);
+  }
+  const mlMap = mapGl();
+  for (const [label, fn] of [
+    ['cadastreGl', () => initCadastreGl(mlMap)],
+    ['gbaFootprintGl', () => initGbaFootprintGl(mlMap)],
+    ['violateGl', () => initViolateGl(mlMap)],
+    ['osmOpenGl', () => initOsmOpenGl(mlMap)],
+    ['satRasterGl', () => initSatRasterGl(mlMap)],
+    ['popRasterGl', () => initPopRasterGl(mlMap)],
+    ['drainageGl', () => initDrainageGl(mlMap)],
+    ['basinGl', () => initBasinGl(mlMap)],
+    ['floodSimGl', () => initFloodSimGl(mlMap)],
+    ['treePriorityGl', () => initTreePriorityGl(mlMap)],
+    ['riskInfraGl', () => initRiskInfraGl(mlMap)]
+  ]) {
+    try { fn(); } catch (err) {
+      console.warn(`[maplibre-axes] ${label}`, err);
+    }
   }
   wireInvestLayers();
   wireInvestPinLegend();

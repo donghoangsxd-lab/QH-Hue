@@ -235,8 +235,8 @@ async function waitEngine(page, { timeout = 90000 } = {}) {
   // không tin __qhMapEngine='maplibre' sớm trước tryBootMapLibre (app.js set trước boot).
   await page.waitForFunction(() => {
     if (window.__maplibreProto?.map) return true;
-    if (document.querySelector('#map.leaflet-container')) return true;
     if (window.__qhMapEngine === 'leaflet') return true;
+    if (document.querySelector('#map.leaflet-container')) return true;
     return false;
   }, null, { timeout }).catch(() => {});
   await page.waitForTimeout(800);

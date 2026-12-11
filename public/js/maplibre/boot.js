@@ -187,9 +187,9 @@ export async function tryBootMapLibre() {
     map.getCanvas()?.addEventListener('webglcontextlost', onContextLost, { once: true });
   } catch { /* canvas chưa sẵn */ }
 
-  // CI/headless không GPU: 'load' có thể không bao giờ tới — trần 12s rồi fallback Leaflet.
+  // CI/headless không GPU: 'load' có thể chậm/không tới — trần 20s rồi fallback Leaflet.
   // Panel dưới đã wire ở app.js trước tryBootMapLibre; chỉ map/fitBounds cần sự kiện này.
-  const MAP_LOAD_MS = 12000;
+  const MAP_LOAD_MS = 20000;
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('map-load-timeout')), MAP_LOAD_MS);

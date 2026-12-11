@@ -1,0 +1,61 @@
+{
+  "center": {
+    "lng": 107.5832,
+    "lat": 16.4588
+  },
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "cropSize": 360,
+  "zoomRule": "MapLibre = Leaflet − 1 (cùng khung vệ tinh tileSize 256)",
+  "layers": [
+    {
+      "key": "gba",
+      "leafletZoom": 17,
+      "maplibreZoom": 16,
+      "id": "chk_gba"
+    }
+  ],
+  "pairs": {
+    "gba": {
+      "ml": {
+        "zoom": 16,
+        "leafletZoom": 17,
+        "lng": 107.5832,
+        "lat": 16.4588,
+        "feats": 9214,
+        "skipped": null
+      },
+      "lf": {
+        "zoom": 17,
+        "leafletZoom": 17,
+        "lng": 107.58319973945619,
+        "lat": 16.458805076400665,
+        "feats": null,
+        "skipped": null
+      }
+    }
+  },
+  "sameFrame": {
+    "gba": {
+      "ok": true,
+      "ml": {
+        "zoom": 16,
+        "leafletZoom": 17,
+        "lng": 107.5832,
+        "lat": 16.4588,
+        "feats": 9214,
+        "skipped": null
+      },
+      "lf": {
+        "zoom": 17,
+        "leafletZoom": 17,
+        "lng": 107.58319973945619,
+        "lat": 16.458805076400665,
+        "feats": null,
+        "skipped": null
+      }
+    }
+  }
+}
