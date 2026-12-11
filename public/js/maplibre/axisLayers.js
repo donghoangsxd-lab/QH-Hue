@@ -381,6 +381,10 @@ let investPtsFc = null;
 let qhctRanhLastN = 0;
 /** Số đồ án axis-qhc10-catalog-ranh (polygon thật, không bbox). */
 let qhc10RanhLastN = 0;
+/** Chống race ensure(true/false) chồng từ applyLevelToGl + syncAxisLayers. */
+let qhc10RanhGen = 0;
+/** Trạng thái mong muốn gần nhất — false cũ không ẩn nếu đã có true mới. */
+let qhc10RanhWant = false;
 
 function mapGl() {
   return window.__maplibreProto?.map || null;
@@ -1777,6 +1781,8 @@ function buildQhc10RanhFeatures(map, coreGeom = null) {
 function setQhc10CatalogRanhVisible(on) {
   const map = mapGl();
   if (!map) return;
+  // Boot/sync cấp khác gọi ẩn trong lúc ensure(true) qhc10 còn want → bỏ qua.
+  if (!on && qhc10RanhWant) return;
   const vis = on ? 'visible' : 'none';
   for (const id of [LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
@@ -1790,8 +1796,15 @@ function setQhc10CatalogRanhVisible(on) {
 export async function ensureQhc10CatalogRanh(on) {
   const map = mapGl();
   const expected = schemesForLevel('qhc').length;
+  qhc10RanhWant = !!on;
+  const my = ++qhc10RanhGen;
   if (!map) return { n: 0, expected };
   if (!on) {
+    // Đợi microtask: nếu vừa có ensure(true) mới thì thôi không ẩn.
+    await Promise.resolve();
+    if (my !== qhc10RanhGen || qhc10RanhWant) {
+      return { n: 0, expected, skipped: true };
+    }
     setQhc10CatalogRanhVisible(false);
     return { n: 0, expected };
   }
@@ -1801,7 +1814,14 @@ export async function ensureQhc10CatalogRanh(on) {
   try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
   try { paintInfo()?.styleRanhForCap?.('qhc'); } catch { /* */ }
   await waitIdle(1500);
+  // Chỉ bỏ nếu đã bị ensure(false) mới hơn (want=false), hoặc có true mới hơn sẽ hoàn tất.
+  if (my !== qhc10RanhGen) {
+    if (!qhc10RanhWant) return { n: 0, expected, stale: true };
+    // True mới hơn đang chạy — để nó vẽ; không coi là lỗi.
+    if (my !== qhc10RanhGen) return { n: qhc10RanhLastN, expected, superseded: true };
+  }
   const coreGeom = await loadQhc10CoreBoundary();
+  if (!qhc10RanhWant) return { n: 0, expected, stale: true };
   const feats = buildQhc10RanhFeatures(map, coreGeom);
   qhc10RanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
@@ -1825,6 +1845,7 @@ export async function ensureQhc10CatalogRanh(on) {
   } catch (err) {
     return { n: 0, expected, err: String(err?.message || err) };
   }
+  if (!qhc10RanhWant) return { n: feats.length, expected, stale: true };
   const before = schemeRanhBeforeId(map);
   const add = (def) => {
     if (map.getLayer(def.id)) return true;
@@ -1883,6 +1904,7 @@ export async function ensureQhc10CatalogRanh(on) {
       'text-halo-width': 1.2
     }
   });
+  if (!qhc10RanhWant) return { n: feats.length, expected, stale: true };
   setQhc10CatalogRanhVisible(fillOk || lineOk);
   liftSchemeRanhAboveAdmin(map, [
     LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel
@@ -1955,8 +1977,11 @@ function setPlanSourcesVisible(which) {
     'ranh_do_an',
     which != null && which !== 'none' && !qhctCatalogOn && !qhc10CatalogOn
   );
-  if (!isQhct) setQhctCatalogRanhVisible(false);
-  if (!isQhc10) setQhc10CatalogRanhVisible(false);
+  // Tôn trọng cấp sync gần nhất trước DOM (boot/default hay kéo droplist về qhc25
+  // trong lúc ensure(true) chưa xong → không tắt ranh QHC10/QHCT đang dựng).
+  const liveLevel = lastSyncedLevel || getLevel();
+  if (!isQhct && liveLevel !== 'qhct') setQhctCatalogRanhVisible(false);
+  if (!isQhc10 && liveLevel !== 'qhc10') setQhc10CatalogRanhVisible(false);
   // QHPK + QHCT pilot: cap=null bên dưới — ranh đồ án trong allowlist hiện đủ.
   const cap = isQhct ? 'qhct'
     : which === 'qhpk_2000' ? null

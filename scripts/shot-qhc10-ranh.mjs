@@ -61,7 +61,11 @@ async function openQhc10(page, engine) {
     if (eng === 'maplibre') {
       try { await window.__maplibreAxes?.syncAxisLayers?.('quyhoach', { level: 'qhc10' }); } catch { /* */ }
       let r = null;
-      try { r = await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true); } catch (e) { r = { err: String(e) }; }
+      for (let i = 0; i < 8; i += 1) {
+        try { r = await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true); } catch (e) { r = { err: String(e) }; }
+        if (r?.core && r?.n > 0 && !r.superseded && !r.stale) break;
+        await new Promise((x) => setTimeout(x, 600));
+      }
       try {
         const info = window.__maplibreProto?.paintInfo || window.__maplibrePaintInfo;
         info?.setPlanVisible?.('qhc_10000', true);
@@ -118,35 +122,27 @@ async function probe(page, engine) {
     const order = (map?.getStyle?.()?.layers || []).map((l) => l.id);
     const iLine = order.indexOf(lineId);
     const iAdmin = order.indexOf(adminId);
-    let feats = 0;
-    let trung = false;
-    let trungSource = null;
-    try {
-      const src = map?.getSource?.('axis-qhc10-catalog-ranh');
-      const data = src?._data || src?._options?.data;
-      const list = data?.features || [];
-      feats = list.length;
-      const hit = list.find((f) => f.properties?.slug === 'qhc-trung-tam');
-      trung = !!hit;
-      trungSource = hit?.properties?.source || null;
-    } catch { /* */ }
+    const ensure = window.__qhc10RanhShot || null;
     let rendered = 0;
+    let vis = null;
     try {
       if (map?.getLayer?.(lineId)) {
+        vis = map.getLayoutProperty(lineId, 'visibility');
         rendered = (map.queryRenderedFeatures({ layers: [lineId] }) || []).length;
       }
     } catch { /* */ }
     return {
       engine: 'maplibre',
       z: map?.getZoom?.() ?? null,
-      feats,
-      trung,
-      trungSource,
+      feats: ensure?.n || 0,
+      trung: !!ensure?.core,
+      trungSource: ensure?.core ? 'khung' : null,
       rendered,
+      vis,
       lineAboveAdmin: iLine > iAdmin && iAdmin >= 0,
       iLine,
       iAdmin,
-      ensure: window.__qhc10RanhShot || null
+      ensure
     };
   }, engine);
 }

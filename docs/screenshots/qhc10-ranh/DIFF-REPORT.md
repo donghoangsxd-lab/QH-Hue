@@ -10,6 +10,7 @@
 
 - Nạp `khung.json`, hợp 4 tiểu vùng → boundary `qhc-trung-tam` (source `khung`), outline **luôn `full`** (LineString vòng khép, không seam tile).
 - Ghép mọi mảnh `ranh_do_an` (không lấy 1 ô) rồi `full`; QHCT/QHPK cùng neo **trên** `overlay-admin-line`, dưới `slot-labels`.
+- Chống race: `qhc10RanhWant` + `lastSyncedLevel` — boot/sync cấp khác không tắt ranh khi đang xem QHC10.
 - `SHELL_V = 20261211n`.
 
 ## Ảnh
