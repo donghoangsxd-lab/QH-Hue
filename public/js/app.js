@@ -850,12 +850,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       void bootBottomPanelMapLibre().catch((err) => {
         console.warn('[maplibre] bootBottomPanel', err);
       });
-      // Thẩm định / Đề xuất: gắn trước tryBootMapLibre (không chờ map load) — cùng lớp lỗi #337.
+      // Thẩm định / Đề xuất / Batch TT16 / ĐCCB: gắn trước tryBootMapLibre (không chờ map load).
+      // Thiếu initCadImport / initAdjust* → slot RG/HT/QH/KH và điều chỉnh không nhận file trên ML.
       try {
         wireProposeSheet();
         initProjectReview();
+        initLocalAdjust();
+        initAdjustLayer();
+        initAdjustImport();
+        initCadImport({
+          onImported: async () => {
+            try {
+              document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
+            } catch (err) { /* ignore */ }
+          }
+        });
       } catch (err) {
-        console.warn('[maplibre] review/propose', err);
+        console.warn('[maplibre] review/propose/cad', err);
       }
       try {
         initEntryFlows({ submitInfraPoint, updateRadiusPreview });
