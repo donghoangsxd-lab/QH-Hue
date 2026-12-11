@@ -88,11 +88,19 @@ export function loadScopes() {
   return scopePromise;
 }
 
+function isMapLibreEngine() {
+  return typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre'
+      || document.documentElement?.dataset?.engine === 'maplibre'
+      || !!window.__maplibreProto?.map);
+}
+
 function clearScope() {
   scopeLayers.forEach(l => l.remove());
   scopeLayers = [];
   if (scopeId) document.dispatchEvent(new CustomEvent(GP_SCOPE_EVENT, { detail: null }));
   scopeId = null;
+  try { window.__maplibreAxes?.clearUrbanScope?.(); } catch { /* */ }
 }
 
 // QHC thành phố Huế và khu vực vùng lõi vẽ kèm nét vùng lõi 1/10.000 để thấy quan hệ phạm vi.
@@ -141,7 +149,27 @@ function fitGeom(shown, feature) {
 }
 
 function paintGeom(id, feature, { name = id, city = id === 'hue' || id === 'ht-hue' } = {}) {
-  if (!map || !feature) return;
+  if (!feature) return;
+  const label = name && name !== id ? name : (HT_URBANS.find(u => u.id === id)?.name || name || id);
+  const geom = feature.geometry || feature;
+  // MapLibre: mapEngine.map = null → paint/fit qua lớp GL (parity SCOPE_STYLE).
+  if (isMapLibreEngine()) {
+    try {
+      window.__maplibreAxes?.paintUrbanScope?.(
+        feature.type === 'Feature' || feature.type === 'FeatureCollection'
+          ? feature
+          : { type: 'Feature', properties: { id }, geometry: geom },
+        { fit: true }
+      );
+    } catch (err) {
+      console.warn('Đô thị – MapLibre paintUrbanScope:', err);
+    }
+    document.dispatchEvent(new CustomEvent(GP_SCOPE_EVENT, {
+      detail: { id, name: label, geometry: geom, city: !!city }
+    }));
+    return;
+  }
+  if (!map) return;
   const urbanLevel = getLevel() === 'urban';
   scopeLayers = [map, planMap].filter(m => m && !(urbanLevel && m === planMap)).map(m => {
     if (!m.getPane(SCOPE_PANE)) {
@@ -155,7 +183,6 @@ function paintGeom(id, feature, { name = id, city = id === 'hue' || id === 'ht-h
   });
   const shown = planMap && isCompareOn() && !isSplitOn() ? planMap : map;
   fitGeom(shown, feature);
-  const label = name && name !== id ? name : (HT_URBANS.find(u => u.id === id)?.name || name || id);
   document.dispatchEvent(new CustomEvent(GP_SCOPE_EVENT, {
     detail: { id, name: label, geometry: feature.geometry, city: !!city }
   }));
@@ -229,6 +256,13 @@ function paintCityGeom(id, { name, geometry } = {}) {
 
 // Danh sách Đô thị: vẽ đúng polygon đã dẫn, hoặc ranh thành phố với dòng quy hoạch Huế.
 // Dòng chưa có ranh chỉ bỏ lớp cũ, không gọi showScope (showScope sẽ lấy ranh cả xã trong generalPlan).
+function urbanMetaForList(id, name) {
+  return URBANS_614.find((u) => u.id === id)
+    || URBANS_VISION.find((u) => u.id === id)
+    || HT_URBANS.find((u) => u.id === id)
+    || { id, name: name || id, cls: '—', city: id === 'hue' || id === 'ht-hue' };
+}
+
 function showListGeom(id, { geom, cityPlan, name } = {}) {
   clearScope();
   highlightWardBoundary('', { fitView: false });
@@ -236,6 +270,7 @@ function showListGeom(id, { geom, cityPlan, name } = {}) {
   scopeId = id;
   if (cityPlan) {
     paintCityGeom(id, { name });
+    openUrbanInfoCard(urbanMetaForList(id, name));
     return;
   }
   if (!geom || !geom.file || !geom.id) return;
@@ -246,6 +281,8 @@ function showListGeom(id, { geom, cityPlan, name } = {}) {
     const feature = (fc.features || []).find(f => f.properties && f.properties.id === geom.id);
     if (!feature) return;
     paintGeom(token, feature, { name: label, city: id === 'ht-hue' || id === 'hue' });
+    const meta = urbanMetaForList(id, label);
+    openUrbanInfoCard({ ...meta, geometry: feature.geometry });
   }).catch(err => console.warn('Đô thị – không tải được ranh:', err));
 }
 
@@ -257,6 +294,13 @@ function pick(id, { page = false, list = false, geom = null, cityPlan = false, n
   renderPanel();
   if (page) openPage();
   else rerenderPage?.();
+}
+
+function openUrbanInfoCard(u) {
+  if (!u) return;
+  import('./adminMapPick.js')
+    .then((m) => m.openAdminInfoCard?.({ kind: 'urban', urban: u }, {}))
+    .catch(() => {});
 }
 
 /** Bấm đô thị trên bản đồ (tab Đô thị): cùng highlight cyan + đánh dấu dòng như chọn trong danh sách. */
@@ -275,6 +319,7 @@ export function pickUrbanFromMap(u) {
       city
     });
   }
+  openUrbanInfoCard(u);
   renderPanel();
   rerenderPage?.();
   requestAnimationFrame(() => {
