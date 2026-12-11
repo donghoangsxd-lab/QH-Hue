@@ -120,7 +120,10 @@ assert.match(axis, /22 \/ 28|22 \/ 34/);
 assert.doesNotMatch(axis, /badgeIconSizeExpr\s*=\s*\(\)\s*=>\s*\(\[\s*'case'/);
 const css = read('public/css/style.css');
 assert.match(css, /ua-tip-popup/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211g'/);
+// PR #340 bump SHELL_V sau trục A (g → j); khớp index + sw.
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211j'/);
+assert.match(read('public/sw.js'), /SHELL_V\s*=\s*'20261211j'/);
+assert.match(read('public/index.html'), /app\.js\?v=20261211j/);
 
 console.log('test-maplibre-axis-a-urban: ok', {
   hueVerts: ring0.length,
