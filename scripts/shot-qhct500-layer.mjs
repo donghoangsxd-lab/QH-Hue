@@ -36,9 +36,24 @@ const FRAMES = [
     bounds: [107.58, 16.42, 107.67, 16.49]
   },
   {
-    id: 'project-z16',
-    // Phóng một đồ án (Hương Long / khu trung tâm phía tây)
-    bounds: [107.545, 16.455, 107.575, 16.48]
+    id: 'huong-long-z16',
+    // Hương Long — khung chặt hơn để thấy màu TT16 + ranh xanh
+    bounds: [107.548, 16.458, 107.568, 16.475]
+  },
+  {
+    id: 'an-dong-z16',
+    // An Đông — đồ án dày lô
+    bounds: [107.592, 16.458, 107.612, 16.475]
+  },
+  {
+    id: 'phu-my-an-z17',
+    // Phú Mỹ An — zoom gần (ML ≈ LF−1 cùng fitBounds)
+    bounds: [107.568, 16.448, 107.582, 16.460]
+  },
+  {
+    id: 'thanh-thuy-z17',
+    // Thanh Thủy
+    bounds: [107.618, 16.448, 107.632, 16.460]
   }
 ];
 

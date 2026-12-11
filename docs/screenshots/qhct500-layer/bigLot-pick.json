@@ -1,0 +1,23 @@
+{
+  "mergedOverride": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles",
+  "lot": {
+    "id": "qhct-don-sam-fef2d27c_DXF-004",
+    "area": 19312.8,
+    "loai": "DAT_Cayxanhhanche",
+    "prefer": 1,
+    "span14": 1,
+    "span16": 4,
+    "bbox": [
+      107.62677197344601,
+      16.435073013948838,
+      107.62839797884226,
+      16.4369559993371
+    ],
+    "center": [
+      107.62758497614413,
+      16.43601450664297
+    ],
+    "ma": "qhct-don-sam-fef2d27c",
+    "name": "N - QH - so thu – QHCT Độn Sầm #6"
+  }
+}

@@ -969,17 +969,11 @@ function setAdminVisible(on) {
   syncWardLabelVisibility();
 }
 
-function bboxPolygon(bbox) {
-  if (!Array.isArray(bbox) || bbox.length < 4) return null;
-  const [minx, miny, maxx, maxy] = bbox.map(Number);
-  if (![minx, miny, maxx, maxy].every(Number.isFinite)) return null;
-  return {
-    type: 'Polygon',
-    coordinates: [[[minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]]]
-  };
-}
-
-/** Geom từ PMTiles ranh_do_an (đã load tile) — ưu tiên hơn bbox index. */
+/**
+ * Geom từ PMTiles ranh_do_an — chỉ dùng khi catalog thiếu boundary.
+ * Bỏ RANH_BBOX / approximate. Mảnh querySourceFeatures có thể clip theo tile
+ * → outline luôn mode clipped (tileEdgeLine), không vẽ Polygon thô.
+ */
 function ranhDoAnGeomBySlug(map) {
   const out = new Map();
   if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
@@ -992,6 +986,14 @@ function ranhDoAnGeomBySlug(map) {
       const slug = f.properties?.ma_do_an || f.properties?.slug;
       if (!slug || !f.geometry || out.has(slug)) continue;
       if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
+      // Bỏ khung chữ nhật 5 đỉnh (bbox) nếu còn lọt.
+      const g = f.geometry;
+      const ring = g.type === 'Polygon' ? g.coordinates?.[0] : null;
+      if (ring && ring.length <= 6) {
+        const xs = new Set(ring.map((p) => Number(p[0]).toFixed(5)));
+        const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
+        if (xs.size <= 2 && ys.size <= 2) continue;
+      }
       out.set(String(slug), f.geometry);
     }
   } catch { /* */ }
@@ -1000,7 +1002,8 @@ function ranhDoAnGeomBySlug(map) {
 
 /**
  * Đúng danh sách QHCT index (cùng panel 63 đồ án).
- * Ưu tiên: catalog Leaflet → geom PMTiles ranh_do_an → bbox index.
+ * Chỉ polygon ranh thật: catalog Leaflet → (thiếu) geom PMTiles ranh_do_an.
+ * CB-136 review: KHÔNG fallback bbox index (khung chữ nhật xanh đứt).
  */
 function buildQhctRanhFeatures(map) {
   const bySlug = new Map();
@@ -1016,8 +1019,8 @@ function buildQhctRanhFeatures(map) {
   const fromRanh = ranhDoAnGeomBySlug(map);
   const rows = schemesForLevel('qhct');
   const feats = [];
-  rows.forEach((row, i) => {
-    if (!row?.slug) return;
+  for (const row of rows) {
+    if (!row?.slug) continue;
     const hit = bySlug.get(row.slug) || byName.get(row.name);
     let geom = hit?.boundary || null;
     let source = 'catalog';
@@ -1025,11 +1028,7 @@ function buildQhctRanhFeatures(map) {
       geom = fromRanh.get(row.slug);
       source = 'ranh_do_an';
     }
-    if (!geom) {
-      geom = bboxPolygon(row.bbox);
-      source = 'index-bbox';
-    }
-    if (!geom) return;
+    if (!geom) continue;
     feats.push({
       type: 'Feature',
       properties: {
@@ -1038,11 +1037,11 @@ function buildQhctRanhFeatures(map) {
         name: row.name || hit?.tenQH || row.slug,
         color: QHCT_RANH_COLOR,
         source,
-        approximate: source === 'index-bbox'
+        approximate: false
       },
       geometry: geom
     });
-  });
+  }
   return feats;
 }
 
@@ -1075,6 +1074,19 @@ export async function ensureQhctCatalogRanh(on) {
   await waitIdle(1500);
   const expected = schemesForLevel('qhct').length;
   const feats = buildQhctRanhFeatures(map);
+  // Không setData([]) khi build tạm rỗng (catalog chưa sẵn / query miss) — tránh mất ranh ở z cao.
+  if (!feats.length && qhctRanhLastN > 0 && map.getSource(SRC.qhctRanh)) {
+    setQhctCatalogRanhVisible(true);
+    return {
+      n: qhctRanhLastN,
+      expected,
+      kept: true,
+      layers: {
+        fillOk: !!map.getLayer(LYR.qhctRanhFill),
+        lineOk: !!map.getLayer(LYR.qhctRanhLine)
+      }
+    };
+  }
   qhctRanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
   const z = Math.floor(Number(map.getZoom()) || 14);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T01:55:54.822Z",
+  "generatedAt": "2026-12-11T02:33:28.222Z",
   "note": "PR cập nhật manifestPlans.js. File PMTiles gộp >25MiB — KHÔNG commit vào Worker; upload GCS thủ công.",
   "results": [
     {
@@ -23,7 +23,7 @@
         "dropped": 14
       },
       "tiles": 77544,
-      "ms": 257862,
+      "ms": 441234,
       "gcsObject": "maplibre/qhct_500.7aa5fc4935c6.pmtiles",
       "uploadCmd": "gsutil -h \"Cache-Control:public,max-age=31536000,immutable\" cp \"C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-qhct500-881d\\artifacts\\maplibre-merged-out\\qhct_500.7aa5fc4935c6.pmtiles\" \"gs://hue-infra-data-us/maplibre/qhct_500.7aa5fc4935c6.pmtiles\""
     }
