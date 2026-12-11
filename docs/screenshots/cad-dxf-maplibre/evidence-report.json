@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-11T03:35:19.955Z",
+  "fixture": "scripts/fixtures/entry/dat-va-tuyen.dxf",
+  "fixtureNote": "Repo fixture: 1 LWPOLYLINE HT_DAT_ODT + 2 INSERT. Thẩm định/ĐCCB dùng HATCH tạm cùng tọa độ (_tmp/).",
+  "cameras": {
+    "preview": {
+      "lng": 107.4597,
+      "lat": 16.369358545519574,
+      "zoom": 8.990730641792364
+    },
+    "stamp": {
+      "lng": 107.585939,
+      "lat": 16.463901,
+      "zoom": 15.2
+    },
+    "adjust": {
+      "lng": 107.585939,
+      "lat": 16.463901,
+      "zoom": 15.2
+    },
+    "review": {
+      "lng": 107.585939,
+      "lat": 16.463901,
+      "zoom": 15.2
+    }
+  },
+  "maplibre": {
+    "evidence": {
+      "01-propose-preview-ml": "docs/screenshots/cad-dxf-maplibre/01-propose-preview-ml.png",
+      "02-propose-stamp-ml": "docs/screenshots/cad-dxf-maplibre/02-propose-stamp-ml.png",
+      "03-adjust-preview-ml": "docs/screenshots/cad-dxf-maplibre/03-adjust-preview-ml.png",
+      "04-review-ht-qh-ml": "docs/screenshots/cad-dxf-maplibre/04-review-ht-qh-ml.png",
+      "05-review-qh-only-ml": "docs/screenshots/cad-dxf-maplibre/05-review-qh-only-ml.png",
+      "06-review-ht-only-ml": "docs/screenshots/cad-dxf-maplibre/06-review-ht-only-ml.png",
+      "07-review-click-ml": "docs/screenshots/cad-dxf-maplibre/07-review-click-ml.png",
+      "08-review-focus-row-ml": "docs/screenshots/cad-dxf-maplibre/08-review-focus-row-ml.png",
+      "09-review-split-ml": "docs/screenshots/cad-dxf-maplibre/09-review-split-ml.png",
+      "10-dccb-pane-ml": "docs/screenshots/cad-dxf-maplibre/10-dccb-pane-ml.png",
+      "10-dccb-a3-ml": null,
+      "dccb_note": "chưa kiểm — thiếu lớp đồ án catalog (A3)",
+      "propose_slots_ok": true
+    },
+    "consoleErrors": [
+      {
+        "type": "console",
+        "msg": "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+      }
+    ]
+  },
+  "leaflet": {
+    "evidence": {
+      "01-propose-preview-lf": "docs/screenshots/cad-dxf-maplibre/01-propose-preview-lf.png",
+      "02-propose-stamp-lf": "docs/screenshots/cad-dxf-maplibre/02-propose-stamp-lf.png",
+      "03-adjust-preview-lf": "docs/screenshots/cad-dxf-maplibre/03-adjust-preview-lf.png",
+      "04-review-ht-qh-lf": "docs/screenshots/cad-dxf-maplibre/04-review-ht-qh-lf.png",
+      "05-review-qh-only-lf": "docs/screenshots/cad-dxf-maplibre/05-review-qh-only-lf.png",
+      "06-review-ht-only-lf": "docs/screenshots/cad-dxf-maplibre/06-review-ht-only-lf.png",
+      "07-review-click-lf": "docs/screenshots/cad-dxf-maplibre/07-review-click-lf.png",
+      "08-review-focus-row-lf": "docs/screenshots/cad-dxf-maplibre/08-review-focus-row-lf.png",
+      "09-review-split-lf": "docs/screenshots/cad-dxf-maplibre/09-review-split-lf.png",
+      "10-dccb-pane-lf": "docs/screenshots/cad-dxf-maplibre/10-dccb-pane-lf.png",
+      "10-dccb-a3-lf": null,
+      "dccb_note": "chưa kiểm — thiếu lớp đồ án catalog (A3)",
+      "propose_slots_ok": true
+    },
+    "consoleErrors": [
+      {
+        "type": "console",
+        "msg": "[GSI_LOGGER]: The given origin is not allowed for the given client ID."
+      }
+    ]
+  },
+  "appJsErrors": "none (GSI origin only)"
+}

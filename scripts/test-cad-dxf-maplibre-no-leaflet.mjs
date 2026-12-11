@@ -87,7 +87,16 @@ for (const g of GUARDS) {
 const parity = path.join(root, 'docs/maplibre-cad-dxf-parity.md');
 assert.ok(fs.existsSync(parity), 'thieu docs/maplibre-cad-dxf-parity.md');
 const parityText = fs.readFileSync(parity, 'utf8');
-assert.ok(parityText.includes('| đạt |') || parityText.includes('| đạt'), 'bang parity can cot trang thai');
+assert.ok(/ảnh bằng chứng|anh bang chung|bang chung/i.test(parityText), 'bang parity can cot anh bang chung');
+
+// Boot MapLibre phai gan Batch TT16 / ĐCCB (khong chi Leaflet path)
+const appSrc = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+const mlBoot = appSrc.split("preferred === 'maplibre'")[1]?.split('initMap()')[0] || '';
+assert.ok(mlBoot.includes('initCadImport'), 'app.js ML boot thieu initCadImport');
+assert.ok(mlBoot.includes('initAdjustImport'), 'app.js ML boot thieu initAdjustImport');
+assert.ok(mlBoot.includes('initLocalAdjust'), 'app.js ML boot thieu initLocalAdjust');
+assert.ok(mlBoot.includes('initAdjustLayer'), 'app.js ML boot thieu initAdjustLayer');
+assert.ok(mlBoot.includes('initProjectReview'), 'app.js ML boot thieu initProjectReview');
 
 // Smoke: API export (doc comment / export list)
 const sharedSrc = fs.readFileSync(path.join(root, 'public/js/maplibre/cadDxfShared.js'), 'utf8');

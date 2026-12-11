@@ -8,15 +8,18 @@ import { isZoomWindowGlOn } from './zoomWindowGl.js';
 
 let selected = null; // { source, id, sourceLayer }
 
+function featureStateRef(source, id, sourceLayer) {
+  // GeoJSON source không được kèm sourceLayer — MapLibre throw.
+  const ref = { source, id };
+  if (sourceLayer) ref.sourceLayer = sourceLayer;
+  return ref;
+}
+
 function clearSelection(map) {
   if (!selected || !map) return;
   try {
     map.setFeatureState(
-      {
-        source: selected.source,
-        sourceLayer: selected.sourceLayer || 'lots',
-        id: selected.id
-      },
+      featureStateRef(selected.source, selected.id, selected.sourceLayer),
       { selected: false }
     );
   } catch { /* source đã gỡ */ }
@@ -92,12 +95,13 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
     }
     const slug = String(top.source || '').replace(/^plan-/, '');
     const id = top.id ?? top.properties?.id ?? top.properties?.i;
-    const sourceLayer = top.sourceLayer || top.layer?.['source-layer'] || 'lots';
+    // Chỉ vector tile mới có source-layer; GeoJSON (CAD preview, axis…) để null.
+    const sourceLayer = top.sourceLayer || top.layer?.['source-layer'] || null;
     if (id != null && top.source) {
       selected = { source: top.source, id, sourceLayer };
       try {
         map.setFeatureState(
-          { source: top.source, sourceLayer, id },
+          featureStateRef(top.source, id, sourceLayer),
           { selected: true }
         );
       } catch { /* */ }

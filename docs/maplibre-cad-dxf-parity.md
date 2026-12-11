@@ -1,60 +1,63 @@
 # CB-138 — Parity CAD / DXF (Đề xuất + Thẩm định) Leaflet → MapLibre
 
-Kiểm kê trước khi port. Cột **MapLibre sau sửa** cập nhật khi merge PR này.
-Highlight lô: dùng `feature-state` / props đã biết — **không** vẽ highlight từ geometry `queryRenderedFeatures`.
+Bằng chứng UI thật (không ô vuông fixture). Highlight lô: `feature-state` / props — **không** clone geom từ `queryRenderedFeatures`.
+
+**Fixture:** `scripts/fixtures/entry/dat-va-tuyen.dxf` (1 LWPOLYLINE `HT_DAT_ODT` + INSERT tem ODT/TRAM). Thẩm định/ĐCCB cần HATCH → bản tạm cùng tọa độ `docs/screenshots/cad-dxf-maplibre/_tmp/` (không ghi đè fixture).
+
+**Ảnh:** `docs/screenshots/cad-dxf-maplibre/` · script `scripts/maplibre-cad-dxf/shot-cad-dxf.mjs` · `evidence-report.json` (console).
+
+**Camera ML/LF:** cùng tâm/zoom `107.585939, 16.463901, z≈15.2` (trừ khi ghi chú). Đóng panel Giới thiệu trước mỗi shot.
+
+Cột **ảnh bằng chứng**: đường dẫn ML / LF. Mục không chụp được → **chưa kiểm** (không ghi đạt).
 
 ## A. Tab ĐỀ XUẤT (CAD Batch / ĐCCB / sketch)
 
-| Tính năng | Leaflet hiện tại | MapLibre sau sửa | Trạng thái |
-|---|---|---|---|
-| Preview CAD slot RG/HT/QH/KH | `cadImportUi.drawPreview` — `L.featureGroup` + `L.geoJSON` / `L.circleMarker`; ranh `#e879f9`; lô `typeColor`; ngoài TP xám dash; pending dash; cross-ward đỏ | `maplibre/cadPreviewGl.js` GeoJSON source + fill/line/circle | đạt |
-| Zoom-to / fit preview | `fitBounds` + padding panel phải | `fitBoundsGl` cùng bbox/padding | đạt |
-| Tooltip lô preview | `bindTooltip(parcelTip)` | popup/tip DOM trên hover/click | đạt |
-| Tem KH trên preview | `drawStampMarks` `L.circleMarker` cam/hồng, click chọn tem | circle layer + click gán | đạt |
-| Highlight duyệt lô CAD | `markReview` SVG `#ef4444` blink | line layer `cad-review-mark` (CSS blink) | đạt |
-| Đọc DXF/KML/GeoJSON | `drawingReaders` / `schemeIngest` / `cadImport` (không L.*) | giữ nguyên | đạt (không đổi) |
-| Stamp assign (Q3/multi) | `landStamp` + click lô preview | cùng callback qua `src` prop | đạt |
-| Điều chỉnh — preview import | `adjustImport.drawPreview` canvas TT16 + ranh cyan dash + tem | `maplibre/adjustGl.js` preview | đạt |
-| Điều chỉnh — lớp đã lưu | `adjustLayer.drawOn` fill hatch + ranh cyan + popup | `adjustGl.drawAdjustItems` | đạt |
-| Scan georef overlay | `ScanOverlay` image corners | `maplibre/tools/georef.js` image source | đạt (reuse) |
-| Lot adjust popup/click | `L.popup` / turf hit | MapLibre popup + query layer props | đạt |
-| ĐCCB tờ A3 mini map | `localAdjust.drawMaps` ×2 `L.map` | `localAdjustGl` MapLibre mini (không tạo Leaflet ẩn) | đạt |
-| Sketch draw/edit/export | `sketchLayer` Leaflet | đã có `maplibre/tools/*` — Leaflet skip khi engine ML | đạt |
-| Slots RG/HT/QH/KH + cadPair | HTML + `cadImportUi` | giữ UI; vẽ ML | đạt |
-| Chồng lớp QH nền | preview trên map chính | source trước `slot-tools` | đạt |
+| Tính năng | Leaflet hiện tại | MapLibre sau sửa | Trạng thái | ảnh bằng chứng |
+|---|---|---|---|---|
+| Preview CAD slot RG/HT/QH/KH | `cadImportUi.drawPreview` | `maplibre/cadPreviewGl.js` | đạt | `01-propose-preview-ml.png` / `01-propose-preview-lf.png` |
+| Zoom-to / fit preview | `fitBounds` + padding | `fitBoundsGl` | đạt | cùng 01–02 (tâm lô) |
+| Tooltip / report lô preview | `bindTooltip` + `cadReport` | tip DOM + report | đạt | `02-propose-stamp-*.png` (tem + log TT16) |
+| Tem KH trên preview | `drawStampMarks` | circle + click gán | đạt | `02-propose-stamp-ml.png` / `02-propose-stamp-lf.png` |
+| Stamp assign (tem → lô) | `landStamp` + click | callback `src` | đạt | `02-propose-stamp-*.png` |
+| Đọc DXF/KML/GeoJSON | `drawingReaders` / `cadImport` | giữ nguyên | đạt (không đổi) | — |
+| Điều chỉnh — preview import | `adjustImport.drawPreview` | `adjustGl.js` | đạt | `03-adjust-preview-ml.png` / `03-adjust-preview-lf.png` |
+| Điều chỉnh — lớp đã lưu | `adjustLayer.drawOn` | `adjustGl.drawAdjustItems` | chưa kiểm | cần hồ sơ ĐCCB trên bucket |
+| Scan georef overlay | `ScanOverlay` | `georef.js` | chưa kiểm | chưa chụp ảnh scan |
+| Lot adjust popup/click | `L.popup` | MapLibre popup | chưa kiểm | phụ thuộc lớp đã lưu |
+| ĐCCB tờ A3 mini | `localAdjust.drawMaps` ×2 | `localAdjustGl` | chưa kiểm | `10-dccb-pane-*.png` (pane UI); A3 không dựng được offline (`10-dccb-a3-*` null) |
+| Sketch draw/edit | `sketchLayer` | `maplibre/tools/*` | đạt | `test-cad-dxf-maplibre-no-leaflet.mjs` |
+| Slots RG/HT/QH/KH + cadPair | HTML + `cadImportUi` | UI giữ; vẽ ML | đạt | `01-propose-preview-*.png` |
+| Boot ML gắn Batch TT16 | (Leaflet path) | `app.js` gọi `initCadImport` + adjust* | đạt | regression test + 01–03 ML |
 
 ## B. Tab THẨM ĐỊNH (DXF đồ án)
 
-| Tính năng | Leaflet hiện tại | MapLibre sau sửa | Trạng thái |
-|---|---|---|---|
-| Vẽ DXF HT + QH | `projectReview.drawPhase` `L.featureGroup` + TT16 hatch canvas | `maplibre/projectReviewGl.js` fill/line/circle + pattern khi z≥16 | đạt |
-| Pin + buffer bán kính | `L.circleMarker` + `L.circle` dash | circle + fill buffer polygon | đạt |
-| Click lô → popup/thẻ | `clickLandLot` / `focusRow` / decision | click layer props → cùng handler | đạt |
-| Focus / flash lô | `setStyle` vàng / SVG flash đỏ | feature-state `focus`/`flash` (không clone geom từ query) | đạt |
-| Show/hide HT vs QH | `show.HT/QH` + `clearPhase`/`drawPhase` | filter source theo `phase` | đạt |
-| So sánh HT/QH (split) | HT→map, QH→planMap | HT map chính; QH `planMap` GL khi so sánh | đạt |
-| Heat độ phủ GEE | `geeTileLayer` Leaflet | raster source ML khi có URL; không tạo L.tileLayer | đạt |
-| Zoom-to / fit all | `fitTo` / `allBounds` | `fitBoundsGl` | đạt |
-| Export PDF bảng | HTML `html2pdf` (không L. print) | giữ nguyên | đạt |
-| Overlay basemap QH | panes project lot | trước `slot-tools` | đạt |
-| Catalog đồ án (projectLayer) | Leaflet lots/outline | `schemeBridgeGl` + planning tiles (không đụng CB-135) | đạt (cầu sẵn) |
-| GIS dossier TT16 | HTML only (`gisDossier*`) | giữ nguyên | đạt (không vẽ map) |
+| Tính năng | Leaflet hiện tại | MapLibre sau sửa | Trạng thái | ảnh bằng chứng |
+|---|---|---|---|---|
+| Vẽ DXF HT + QH | `projectReview.drawPhase` | `projectReviewGl.js` | đạt | `04-review-ht-qh-ml.png` / `04-review-ht-qh-lf.png` |
+| Show/hide HT vs QH | `show.HT/QH` | filter `phase` | đạt | `05-review-qh-only-*.png`, `06-review-ht-only-*.png` |
+| Click lô → popup/thẻ | `clickLandLot` / `focusRow` | click layer props | đạt | `07-review-click-ml.png` / `07-review-click-lf.png` |
+| Focus / flash dòng bảng | SVG flash | feature-state | đạt | `08-review-focus-row-*.png` |
+| So sánh HT/QH (split) | HT map / QH planMap | HT map; QH planMap GL | đạt | `09-review-split-ml.png` / `09-review-split-lf.png` |
+| Pin + buffer bán kính | `L.circle` | circle + buffer fill | đạt | cùng 04–07 |
+| Heat độ phủ GEE | `geeTileLayer` | raster khi có URL | chưa kiểm | cần GEE |
+| Zoom-to / fit | `fitTo` | `fitBoundsGl` | đạt | cùng 04 (zoom lô) |
+| Export PDF bảng | `html2pdf` | giữ nguyên | đạt (không đổi) | — |
+| GIS dossier TT16 | HTML only | giữ nguyên | đạt (không vẽ map) | — |
 
-## Call sites L.* (trước port — giữ code Leaflet cho `?engine=leaflet`)
+## Console (toàn luồng shot)
 
-| File | API chính |
-|---|---|
-| `cadImportUi.js` | `L.featureGroup`, `L.geoJSON`, `L.circleMarker`, `L.svg` |
-| `adjustImport.js` | `L.layerGroup`, `L.geoJSON`, `L.circleMarker`, `L.marker`/`divIcon` |
-| `adjustLayer.js` | `L.canvas`/`L.svg`, `L.layerGroup`, `L.geoJSON`, `L.popup`, `L.TileLayer` clip |
-| `localAdjust.js` | `L.map` mini ×2, `L.geoJSON`, `L.marker`/`divIcon` |
-| `projectReview.js` | `L.featureGroup`, `L.geoJSON`, `L.circleMarker`, `L.circle`, `L.svg` flash |
-| `projectLayer.js` | nhiều `L.geoJSON` catalog — ML qua schemeBridge; không rewrite full ở PR này |
-| `sketchLayer.js` | draw group — skip khi ML (`__maplibreTools`) |
+Nguồn: `docs/screenshots/cad-dxf-maplibre/evidence-report.json`.
 
-## Fixtures kiểm chứng
+- **Lỗi JS ứng dụng:** không (sau sửa `lotClick.js` bỏ `sourceLayer` trên GeoJSON).
+- **Còn lại:** `[GSI_LOGGER]: The given origin is not allowed for the given client ID.` — Google Sign-In trên origin `127.0.0.1` (không chặn CAD/DXF).
 
-- `scripts/fixtures/entry/dat-va-tuyen.dxf` (+ KML cùng thư mục)
-- Tổng hợp thêm: `tests/fixtures/cad-dxf-mini.dxf` (nếu cần shot)
-- Ảnh: `docs/screenshots/cad-dxf-maplibre/`
-- Test chống tái phát: `scripts/test-cad-dxf-maplibre-no-leaflet.mjs`
+## Boot MapLibre (bắt buộc)
+
+`app.js` nhánh `preferred === 'maplibre'` phải gọi: `initCadImport`, `initProjectReview`, `initLocalAdjust`, `initAdjustLayer`, `initAdjustImport` trước `return` sớm. Thiếu → slot DXF không nhận file. Kiểm: `scripts/test-cad-dxf-maplibre-no-leaflet.mjs`.
+
+## Fixtures / test
+
+- `scripts/fixtures/entry/dat-va-tuyen.dxf`
+- `scripts/maplibre-cad-dxf/_make-hatch-from-fixture.mjs` + `shot-cad-dxf.mjs`
+- `scripts/test-cad-dxf-maplibre-no-leaflet.mjs`
+- `docs/screenshots/cad-dxf-maplibre/evidence-report.json`
