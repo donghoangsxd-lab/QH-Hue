@@ -56,6 +56,8 @@ import {
   QH756_LABEL_FONT_PX
 } from '../qh756Labels.js';
 import { ranhOutlineFeatures, EMPTY_OUTLINE_FC } from './tileEdgeLine.js';
+import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
+import { ANCHOR } from './style.js';
 import { indexQh756Features } from './qh756Pick.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
@@ -376,6 +378,10 @@ let investPtsFc = null;
 let qhctRanhLastN = 0;
 /** Số đồ án axis-qhc10-catalog-ranh (polygon thật, không bbox). */
 let qhc10RanhLastN = 0;
+/** Chống race ensure(true/false) chồng từ applyLevelToGl + syncAxisLayers. */
+let qhc10RanhGen = 0;
+/** Trạng thái mong muốn gần nhất — false cũ không ẩn nếu đã có true mới. */
+let qhc10RanhWant = false;
 
 function mapGl() {
   return window.__maplibreProto?.map || null;
@@ -1374,13 +1380,12 @@ function setAdminVisible(on) {
 }
 
 /**
- * Geom từ PMTiles ranh_do_an — chỉ dùng khi catalog thiếu boundary.
- * Bỏ RANH_BBOX / approximate. Mảnh querySourceFeatures có thể clip theo tile
- * → outline luôn mode clipped (tileEdgeLine), không vẽ Polygon thô.
+ * Geom từ PMTiles ranh_do_an — chỉ khi catalog thiếu boundary.
+ * Ghép mọi mảnh tile rồi outline mode full (tránh seam / clipped mất cạnh thẳng).
  */
 function ranhDoAnGeomBySlug(map) {
-  const out = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
+  const bySlug = new Map();
+  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
   try {
     const feats = map.querySourceFeatures('plan-ranh_do_an', {
       sourceLayer: 'ranh',
@@ -1388,7 +1393,7 @@ function ranhDoAnGeomBySlug(map) {
     }) || [];
     for (const f of feats) {
       const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry || out.has(slug)) continue;
+      if (!slug || !f.geometry) continue;
       if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
       // Bỏ khung chữ nhật 5 đỉnh (bbox) nếu còn lọt.
       const g = f.geometry;
@@ -1398,9 +1403,18 @@ function ranhDoAnGeomBySlug(map) {
         const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
         if (xs.size <= 2 && ys.size <= 2) continue;
       }
-      out.set(String(slug), f.geometry);
+      const key = String(slug);
+      if (!bySlug.has(key)) bySlug.set(key, []);
+      bySlug.get(key).push(f);
     }
   } catch { /* */ }
+  const out = new Map();
+  for (const [slug, pieces] of bySlug) {
+    const best = pickBestLotPieces(pieces);
+    const assembled = assembleLotGeometry(best);
+    const geom = unionLotGeometry(assembled) || assembled;
+    if (geom) out.set(slug, geom);
+  }
   return out;
 }
 
@@ -1493,11 +1507,9 @@ export async function ensureQhctCatalogRanh(on) {
   }
   qhctRanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
-  const z = Math.floor(Number(map.getZoom()) || 14);
   const outlineFeats = [];
   for (const f of feats) {
-    const mode = f.properties?.source === 'ranh_do_an' ? 'clipped' : 'full';
-    outlineFeats.push(...ranhOutlineFeatures(f, z, mode));
+    outlineFeats.push(...ranhOutlineFeatures(f, 14, 'full'));
   }
   const outlineFc = { type: 'FeatureCollection', features: outlineFeats };
   try {
@@ -1514,7 +1526,7 @@ export async function ensureQhctCatalogRanh(on) {
   } catch (err) {
     return { n: 0, expected, err: String(err?.message || err) };
   }
-  const before = map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill' : undefined;
+  const before = schemeRanhBeforeId(map);
   const add = (def) => {
     if (map.getLayer(def.id)) return true;
     try {
@@ -1559,6 +1571,7 @@ export async function ensureQhctCatalogRanh(on) {
     }
   });
   setQhctCatalogRanhVisible(fillOk || lineOk);
+  liftSchemeRanhAboveAdmin(map, [LYR.qhctRanhFill, LYR.qhctRanhLine]);
   return {
     n: feats.length,
     real: feats.filter((f) => f.properties?.source === 'catalog').length,
@@ -1592,10 +1605,113 @@ export function countQhctRanhProjects() {
   };
 }
 
-/** Geom PMTiles ranh_do_an cap=qhc — bỏ RANH_BBOX. */
+/**
+ * Neo z-order ranh QH: trên ranh 40 phường/xã (overlay-admin-*), dưới nhãn.
+ * Tránh add trước overlay-admin-fill (ranh QH bị che dưới viền vàng ward).
+ */
+function schemeRanhBeforeId(map) {
+  if (!map) return undefined;
+  if (map.getLayer(ANCHOR.labels)) return ANCHOR.labels;
+  if (map.getLayer('axis-ward-label')) return 'axis-ward-label';
+  return undefined;
+}
+
+function liftSchemeRanhAboveAdmin(map, layerIds) {
+  if (!map?.moveLayer) return;
+  const before = schemeRanhBeforeId(map);
+  for (const id of layerIds || []) {
+    if (!map.getLayer(id)) continue;
+    try {
+      if (before) map.moveLayer(id, before);
+      else map.moveLayer(id);
+    } catch { /* */ }
+  }
+  // Đảm bảo nằm sau overlay-admin-line: move lần nữa nếu admin còn trên ranh.
+  const admin = 'overlay-admin-line';
+  if (!map.getLayer(admin)) return;
+  for (const id of layerIds || []) {
+    if (!map.getLayer(id)) continue;
+    try {
+      const order = (map.getStyle?.()?.layers || []).map((l) => l.id);
+      if (order.indexOf(id) < order.indexOf(admin)) {
+        if (before) map.moveLayer(id, before);
+        else map.moveLayer(id);
+      }
+    } catch { /* */ }
+  }
+}
+
+/** Bỏ lỗ nội bộ — parity Leaflet dropHoles (chỉ đường bao ngoài). */
+function dropPolygonHoles(geom) {
+  if (!geom) return null;
+  if (geom.type === 'Polygon') {
+    return { type: 'Polygon', coordinates: [geom.coordinates[0]] };
+  }
+  if (geom.type === 'MultiPolygon') {
+    return {
+      type: 'MultiPolygon',
+      coordinates: (geom.coordinates || []).map((rings) => [rings[0]])
+    };
+  }
+  return geom;
+}
+
+/** Hợp 4 tiểu vùng khung.json — cùng unionTv() Leaflet (ranh QHC trung tâm). */
+let qhc10CoreGeom = null;
+let qhc10CoreLoad = null;
+
+async function loadQhc10CoreBoundary() {
+  if (qhc10CoreGeom) return qhc10CoreGeom;
+  if (!qhc10CoreLoad) {
+    qhc10CoreLoad = fetchJson(withAssetVersion(QHC2045.urls.frame))
+      .then((doc) => {
+        const tv = (doc?.features || []).filter(
+          (f) => f?.properties?.k === 'tv' && f.geometry
+        );
+        if (!tv.length) return null;
+        const t = typeof window !== 'undefined' ? window.turf : null;
+        let acc = tv[0];
+        if (t?.union && tv.length > 1) {
+          for (let i = 1; i < tv.length; i += 1) {
+            try { acc = t.union(acc, tv[i]) || acc; }
+            catch {
+              try {
+                acc = t.union(
+                  t.truncate(acc, { precision: 5 }),
+                  t.truncate(tv[i], { precision: 5 })
+                ) || acc;
+              } catch { /* giữ phần đã gộp */ }
+            }
+          }
+        } else if (tv.length > 1) {
+          const coords = [];
+          for (const f of tv) {
+            const g = f.geometry;
+            if (g.type === 'Polygon') coords.push(g.coordinates);
+            else if (g.type === 'MultiPolygon') coords.push(...g.coordinates);
+          }
+          acc = {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'MultiPolygon', coordinates: coords }
+          };
+        }
+        const raw = acc?.geometry || (acc?.type ? acc : null);
+        qhc10CoreGeom = dropPolygonHoles(raw);
+        return qhc10CoreGeom;
+      })
+      .catch(() => null)
+      .finally(() => { qhc10CoreLoad = null; });
+  }
+  return qhc10CoreLoad;
+}
+
+/**
+ * Geom PMTiles ranh_do_an cap=qhc — bỏ RANH_BBOX; ghép mọi mảnh tile (không lấy 1 ô).
+ */
 function ranhDoAnQhcGeomBySlug(map) {
-  const out = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
+  const bySlug = new Map();
+  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
   try {
     const feats = map.querySourceFeatures('plan-ranh_do_an', {
       sourceLayer: 'ranh',
@@ -1603,19 +1719,28 @@ function ranhDoAnQhcGeomBySlug(map) {
     }) || [];
     for (const f of feats) {
       const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry || out.has(slug)) continue;
+      if (!slug || !f.geometry) continue;
       if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
-      out.set(String(slug), f.geometry);
+      const key = String(slug);
+      if (!bySlug.has(key)) bySlug.set(key, []);
+      bySlug.get(key).push(f);
     }
   } catch { /* */ }
+  const out = new Map();
+  for (const [slug, pieces] of bySlug) {
+    const best = pickBestLotPieces(pieces);
+    const assembled = assembleLotGeometry(best);
+    const geom = unionLotGeometry(assembled) || assembled;
+    if (geom) out.set(slug, geom);
+  }
   return out;
 }
 
 /**
- * Ranh QHC 1/10.000 overview = cùng nguồn Leaflet (projectCatalog.boundary:
- * qhc10-ranh.json + qhc-xa/catalog.json + getProjectIndex). Không dùng bbox.
+ * Ranh QHC 1/10.000 overview = catalog + khung trung tâm (Leaflet unionTv) + ranh_do_an đã ghép.
+ * Không dùng bbox; outline luôn mode full (tránh tileEdgeLine lọc cạnh thẳng).
  */
-function buildQhc10RanhFeatures(map) {
+function buildQhc10RanhFeatures(map, coreGeom = null) {
   const bySlug = new Map();
   const byName = new Map();
   for (const p of state.projectCatalog || []) {
@@ -1634,6 +1759,10 @@ function buildQhc10RanhFeatures(map) {
     const hit = bySlug.get(row.slug) || byName.get(row.name);
     let geom = hit?.boundary || null;
     let source = 'catalog';
+    if (!geom && (row.center || row.slug === 'qhc-trung-tam') && coreGeom) {
+      geom = coreGeom;
+      source = 'khung';
+    }
     if (!geom && fromRanh.has(row.slug)) {
       geom = fromRanh.get(row.slug);
       source = 'ranh_do_an';
@@ -1665,6 +1794,8 @@ function buildQhc10RanhFeatures(map) {
 function setQhc10CatalogRanhVisible(on) {
   const map = mapGl();
   if (!map) return;
+  // Boot/sync cấp khác gọi ẩn trong lúc ensure(true) qhc10 còn want → bỏ qua.
+  if (!on && qhc10RanhWant) return;
   const vis = on ? 'visible' : 'none';
   for (const id of [LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
@@ -1678,8 +1809,15 @@ function setQhc10CatalogRanhVisible(on) {
 export async function ensureQhc10CatalogRanh(on) {
   const map = mapGl();
   const expected = schemesForLevel('qhc').length;
+  qhc10RanhWant = !!on;
+  const my = ++qhc10RanhGen;
   if (!map) return { n: 0, expected };
   if (!on) {
+    // Đợi microtask: nếu vừa có ensure(true) mới thì thôi không ẩn.
+    await Promise.resolve();
+    if (my !== qhc10RanhGen || qhc10RanhWant) {
+      return { n: 0, expected, skipped: true };
+    }
     setQhc10CatalogRanhVisible(false);
     return { n: 0, expected };
   }
@@ -1689,14 +1827,21 @@ export async function ensureQhc10CatalogRanh(on) {
   try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
   try { paintInfo()?.styleRanhForCap?.('qhc'); } catch { /* */ }
   await waitIdle(1500);
-  const feats = buildQhc10RanhFeatures(map);
+  // Chỉ bỏ nếu đã bị ensure(false) mới hơn (want=false), hoặc có true mới hơn sẽ hoàn tất.
+  if (my !== qhc10RanhGen) {
+    if (!qhc10RanhWant) return { n: 0, expected, stale: true };
+    // True mới hơn đang chạy — để nó vẽ; không coi là lỗi.
+    if (my !== qhc10RanhGen) return { n: qhc10RanhLastN, expected, superseded: true };
+  }
+  const coreGeom = await loadQhc10CoreBoundary();
+  if (!qhc10RanhWant) return { n: 0, expected, stale: true };
+  const feats = buildQhc10RanhFeatures(map, coreGeom);
   qhc10RanhLastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
-  const z = Math.floor(Number(map.getZoom()) || 14);
+  // Luôn full ring — parity qhpkRanhGl / PR #340 (clipped + tileEdgeLine mất cạnh thẳng).
   const outlineFeats = [];
   for (const f of feats) {
-    const mode = f.properties?.source === 'ranh_do_an' ? 'clipped' : 'full';
-    outlineFeats.push(...ranhOutlineFeatures(f, z, mode));
+    outlineFeats.push(...ranhOutlineFeatures(f, 14, 'full'));
   }
   const outlineFc = { type: 'FeatureCollection', features: outlineFeats };
   try {
@@ -1713,7 +1858,8 @@ export async function ensureQhc10CatalogRanh(on) {
   } catch (err) {
     return { n: 0, expected, err: String(err?.message || err) };
   }
-  const before = map.getLayer('overlay-admin-fill') ? 'overlay-admin-fill' : undefined;
+  if (!qhc10RanhWant) return { n: feats.length, expected, stale: true };
+  const before = schemeRanhBeforeId(map);
   const add = (def) => {
     if (map.getLayer(def.id)) return true;
     try {
@@ -1771,8 +1917,12 @@ export async function ensureQhc10CatalogRanh(on) {
       'text-halo-width': 1.2
     }
   });
+  if (!qhc10RanhWant) return { n: feats.length, expected, stale: true };
   setQhc10CatalogRanhVisible(fillOk || lineOk);
-  // Ẩn khung bbox cam PMTiles khi đã có polygon catalog.
+  liftSchemeRanhAboveAdmin(map, [
+    LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel
+  ]);
+  // Ẩn khung bbox cam PMTiles khi đã có polygon catalog / khung.
   if (feats.length) {
     try { paintInfo()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
   }
@@ -1781,6 +1931,7 @@ export async function ensureQhc10CatalogRanh(on) {
     real: feats.length,
     bbox: 0,
     expected,
+    core: feats.some((f) => f.properties?.source === 'khung' || f.properties?.slug === 'qhc-trung-tam'),
     layers: { fillOk, lineOk, labelOk }
   };
 }
@@ -1839,8 +1990,11 @@ function setPlanSourcesVisible(which) {
     'ranh_do_an',
     which != null && which !== 'none' && !qhctCatalogOn && !qhc10CatalogOn
   );
-  if (!isQhct) setQhctCatalogRanhVisible(false);
-  if (!isQhc10) setQhc10CatalogRanhVisible(false);
+  // Tôn trọng cấp sync gần nhất trước DOM (boot/default hay kéo droplist về qhc25
+  // trong lúc ensure(true) chưa xong → không tắt ranh QHC10/QHCT đang dựng).
+  const liveLevel = lastSyncedLevel || getLevel();
+  if (!isQhct && liveLevel !== 'qhct') setQhctCatalogRanhVisible(false);
+  if (!isQhc10 && liveLevel !== 'qhc10') setQhc10CatalogRanhVisible(false);
   // QHPK + QHCT pilot: cap=null bên dưới — ranh đồ án trong allowlist hiện đủ.
   const cap = isQhct ? 'qhct'
     : which === 'qhpk_2000' ? null
