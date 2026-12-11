@@ -15,6 +15,8 @@ export const MERGED_LAYER_DEFS = [
     // Trước maxzoom 16 + pat minzoom 16 → lớp hatch không bao giờ hiện (maxzoom exclusive).
     minzoom: 8,
     maxzoom: 18,
+    // Header PMTiles tippecanoe ~16; lớp 18 để hatch/overzoom — khớp sourceMaxZoom.
+    sourceMaxZoom: 16,
     scaleBase: 100,
     promoteId: 'id'
   },
@@ -47,6 +49,7 @@ export const MERGED_LAYER_DEFS = [
     // 0: hiện ở khung tỉnh (fitCity ~z8–10); tippecanoe vẫn min 9 nhưng overzoom client OK.
     minzoom: 0,
     maxzoom: 16,
+    sourceMaxZoom: 16,
     scaleBase: 50,
     promoteId: 'id',
     kind: 'boundary'

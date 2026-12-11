@@ -54,9 +54,10 @@ export function createSelectionStore({
       clearHover();
       return;
     }
+    const sl = feat?.sourceLayer || feat?.layer?.['source-layer'] || null;
     if (hovered && hovered.source === source && hovered.id === id) return;
     clearHover();
-    hovered = { source, id };
+    hovered = { source, id, sourceLayer: sl };
     setState(hovered, { hover: true });
   }
 
