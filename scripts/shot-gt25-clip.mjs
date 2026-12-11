@@ -76,20 +76,23 @@ const FRAMES = {
     zoom: 17,
     countLayers: null
   },
-  qhctDainoiZ16: {
-    name: 'qhct-dainoi-z16-select',
+  // Đàn Nam Giao (QHCT) — bbox [107.57547,16.42794,107.59386,16.44891]; không dùng 16.452 (ngoài bbox).
+  qhctNamGiaoZ16: {
+    name: 'qhct-namgiao-z16-select',
     level: 'qhct',
-    center: [107.578, 16.469],
+    center: [107.585, 16.438],
     zoom: 16,
     selectLot: true,
+    schemeSlug: 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce',
     countLayers: null
   },
-  qhctDainoiZ17: {
-    name: 'qhct-dainoi-z17-select',
+  qhctNamGiaoZ17: {
+    name: 'qhct-namgiao-z17-select',
     level: 'qhct',
-    center: [107.578, 16.469],
+    center: [107.585, 16.438],
     zoom: 17,
     selectLot: true,
+    schemeSlug: 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce',
     countLayers: null
   },
   qhpkCity: {
@@ -211,26 +214,25 @@ async function setLevel(page, engine, level) {
           });
         } catch { /* */ }
       }
-      if (lv === 'qhc10') {
-        try { await axes?.ensureQhc10CatalogRanh?.(true); } catch { /* */ }
-        document.getElementById('btnAxisAll')?.click();
-        // Tick mọi checkbox đồ án QHC10 nếu có
-        document.querySelectorAll('#projectList [data-ml-scheme], #maplibreSchemeList [data-ml-scheme]').forEach((el) => {
+      if (lv === 'qhc10' || lv === 'qhct') {
+        // Không bấm btnAxisAll — nút đó có thể tắt hết đồ án → filter ma_do_an=__none__.
+        try {
+          if (lv === 'qhc10') await axes?.ensureQhc10CatalogRanh?.(true);
+          if (lv === 'qhct') await axes?.ensureQhctCatalogRanh?.(true);
+        } catch { /* */ }
+        try { info?.clearSchemeVisibility?.(); } catch { /* */ }
+        document.querySelectorAll('#maplibreSchemeList [data-ml-scheme], #projectList [data-ml-scheme]').forEach((el) => {
           if (!el.checked) {
             el.checked = true;
             el.dispatchEvent(new Event('change', { bubbles: true }));
           }
-        });
-      }
-      if (lv === 'qhct') {
-        try { await axes?.ensureQhctCatalogRanh?.(true); } catch { /* */ }
-        document.getElementById('btnAxisAll')?.click();
-        document.querySelectorAll('#projectList [data-ml-scheme]').forEach((el) => {
-          if (!el.checked) {
-            el.checked = true;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
+          const slug = el.getAttribute('data-ml-scheme');
+          if (slug) {
+            try { info?.setSchemeVisible?.(slug, true); } catch { /* */ }
           }
         });
+        try { info?.clearSchemeVisibility?.(); } catch { /* */ }
+        try { info?.resync?.(); } catch { /* */ }
       }
       window.__shotLevelVia = via;
     }
@@ -289,15 +291,12 @@ async function jumpTo(page, engine, center, zoom) {
     if (eng === 'maplibre') {
       const m = window.__maplibreProto?.map || window.__maplibreMap;
       if (!m) return;
-      // Chặn fitCityFrame/easeTo khác ghi đè trong lúc shot
       try { m.stop?.(); } catch { /* */ }
-      m.jumpTo({ center: c, zoom: z });
-      m.resize?.();
-      // Khóa tạm: ghi đè fitBounds/easeTo một lần sau jump
+      // Gỡ listener fitCity / easeTo có thể kéo zoom về 13
+      try { m.scrollZoom?.enable?.(); } catch { /* */ }
+      m.__shotWant = { c, z };
       if (!m.__shotLock) {
         m.__shotLock = true;
-        const lock = { c, z };
-        m.__shotWant = lock;
         const guard = () => {
           const want = m.__shotWant;
           if (!want) return;
@@ -312,43 +311,50 @@ async function jumpTo(page, engine, center, zoom) {
         };
         m.on('moveend', guard);
         m.__shotGuard = guard;
-      } else {
-        m.__shotWant = { c, z };
       }
+      m.jumpTo({ center: c, zoom: z });
+      // Ép lại ngay (một số hook ghi đè sync)
+      m.setZoom?.(z);
+      m.setCenter?.(c);
+      m.resize?.();
       return;
     }
     const map = window.__shotLeafletMap || window.__leafletMap;
     if (!map?.setView) return;
     map.setView([c[1], c[0]], z, { animate: false });
   }, { eng: engine, center, zoom });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(500);
   if (engine === 'maplibre') {
-    await page.waitForFunction(({ c, z }) => {
-      const m = window.__maplibreProto?.map || window.__maplibreMap;
-      if (!m) return false;
-      const cur = m.getZoom?.();
-      const cc = m.getCenter?.();
-      if (cur == null || !cc) return false;
-      return Math.abs(cur - z) <= 0.08
-        && Math.abs(cc.lng - c[0]) <= 0.0008
-        && Math.abs(cc.lat - c[1]) <= 0.0008;
-    }, { c: center, z: zoom }, { timeout: 25000 }).catch(() => {});
-    // Đợi tile vector (idle) trước khi đếm / chụp
+    for (let i = 0; i < 5; i++) {
+      const ok = await page.evaluate(({ c, z }) => {
+        const m = window.__maplibreProto?.map || window.__maplibreMap;
+        if (!m) return false;
+        const cur = m.getZoom?.();
+        const cc = m.getCenter?.();
+        if (cur == null || !cc) return false;
+        if (Math.abs(cur - z) <= 0.08
+          && Math.abs(cc.lng - c[0]) <= 0.0008
+          && Math.abs(cc.lat - c[1]) <= 0.0008) return true;
+        m.__shotWant = { c, z };
+        m.jumpTo({ center: c, zoom: z });
+        m.setZoom?.(z);
+        m.setCenter?.(c);
+        return false;
+      }, { c: center, z: zoom });
+      if (ok) break;
+      await page.waitForTimeout(600);
+    }
     await page.evaluate(() => new Promise((resolve) => {
       const m = window.__maplibreProto?.map || window.__maplibreMap;
       if (!m) return resolve();
       let done = false;
       const finish = () => { if (done) return; done = true; resolve(); };
       const t = setTimeout(finish, 4000);
-      try {
-        m.once('idle', () => { clearTimeout(t); finish(); });
-      } catch {
-        clearTimeout(t);
-        finish();
-      }
+      try { m.once('idle', () => { clearTimeout(t); finish(); }); }
+      catch { clearTimeout(t); finish(); }
     }));
   }
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
 }
 
 async function readView(page, engine) {
@@ -517,8 +523,71 @@ async function shotOnPage(page, frame, engine) {
   }
   if (!ok.ok) console.warn('  WARN view mismatch', frame.name, engine, ok, view);
 
+  if (frame.schemeSlug && engine === 'maplibre') {
+    await page.evaluate((slug) => {
+      const info = window.__maplibreProto?.paintInfo;
+      // Hiện mọi đồ án (clear) rồi ưu tiên bật slug mục tiêu + tick UI.
+      try { info?.clearSchemeVisibility?.(); } catch { /* */ }
+      try { info?.setSchemeVisible?.(slug, true); } catch { /* */ }
+      const chk = document.querySelector(`#maplibreSchemeList [data-ml-scheme="${slug}"]`);
+      if (chk) {
+        chk.checked = true;
+        chk.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      // Click tên đồ án để zoom/ensure (parity UI)
+      document.querySelector(`#maplibreSchemeList [data-ml-zoom="${slug}"]`)?.click();
+      try { info?.resync?.(); } catch { /* */ }
+    }, frame.schemeSlug);
+    await page.waitForTimeout(2000);
+    // Jump lại tâm trong bbox (click zoom có thể lệch)
+    await jumpTo(page, engine, frame.center, frame.zoom);
+    await page.waitForTimeout(800);
+  }
+
   if (frame.selectLot) {
-    await selectLot(page, engine, frame.center[0], frame.center[1]);
+    // Chọn lô lớn nhất trong viewport (không chỉ click đúng tâm — tránh miss)
+    if (engine === 'maplibre') {
+      await page.evaluate(async () => {
+        const map = window.__maplibreProto?.map || window.__maplibreMap;
+        const lots = window.__maplibreLots?.api;
+        if (!map) return;
+        const layers = (map.getStyle()?.layers || []).map((l) => l.id)
+          .filter((id) => /plan-qhct_500-(solid|pat-|white)/i.test(id));
+        const live = layers.filter((id) => {
+          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; }
+          catch { return true; }
+        });
+        const w = map.getCanvas()?.width || 1440;
+        const h = map.getCanvas()?.height || 900;
+        const feats = live.length
+          ? map.queryRenderedFeatures([[w * 0.25, h * 0.25], [w * 0.75, h * 0.75]], { layers: live })
+          : [];
+        const byId = new Map();
+        for (const f of feats) {
+          const id = String(f.id ?? f.properties?.id ?? '');
+          if (!id) continue;
+          const area = Number(f.properties?.dien_tich_m2 || 0);
+          const loai = String(f.properties?.loai_dat || '');
+          if (/^GT$/i.test(loai)) continue;
+          const prev = byId.get(id);
+          if (!prev || area > prev.area) byId.set(id, { f, area });
+        }
+        const best = [...byId.values()].sort((a, b) => b.area - a.area)[0];
+        if (best && lots?.selectFeature) lots.selectFeature(best.f);
+        else if (best) {
+          const pt = map.project(map.getCenter());
+          map.fire('click', {
+            lngLat: map.getCenter(),
+            point: pt,
+            originalEvent: { shiftKey: false, preventDefault() {}, stopPropagation() {} }
+          });
+        }
+        try { lots?.refreshSelectionGeom?.(); } catch { /* */ }
+      });
+      await page.waitForTimeout(1200);
+    } else {
+      await selectLot(page, engine, frame.center[0], frame.center[1]);
+    }
     await jumpTo(page, engine, frame.center, frame.zoom);
     view = await readView(page, engine);
   }
@@ -570,7 +639,9 @@ try {
   pageMl = await openEngine(browser, 'maplibre');
   pageLf = await openEngine(browser, 'leaflet');
 
+  const ONLY = (process.env.SHOT_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
   for (const [key, frame] of Object.entries(FRAMES)) {
+    if (ONLY.length && !ONLY.includes(key)) continue;
     try {
       const maplibre = await shotOnPage(pageMl, frame, 'maplibre');
       const leaflet = await shotOnPage(pageLf, frame, 'leaflet');

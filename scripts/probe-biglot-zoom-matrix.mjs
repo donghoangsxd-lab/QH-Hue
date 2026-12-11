@@ -29,7 +29,7 @@ const CHROME = process.env.CHROME_PATH
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(path.join(OUT, 'biglot'), { recursive: true });
 
-/** QHC10: sông Hương Thuận Hóa/Vỹ Dạ. QHPK: Kinh thành / An Tây. */
+/** QHC10 sông Hương; QHPK lô lớn; GT25 đường dài qua nhiều tile. */
 const TARGETS = [
   {
     id: 'qhc10-huong-river',
@@ -37,11 +37,12 @@ const TARGETS = [
     label: 'QHC 1/10.000 — mặt nước sông Hương (Thuận Hóa/Vỹ Dạ)',
     pickAt: { lng: 107.590, lat: 16.468, z: 16 },
     preferWater: true,
-    // Lô C-SS lớn vắt nhiều tile (đoạn trung tâm / Vỹ Dạ) — fallback nếu pick miss
     preferIds: ['qhc-trung-tam_TT-5686', 'qhc-trung-tam_TT-3010', 'qhc-trung-tam_TT-2804'],
-    // Nguồn PMTiles tippecanoe sourceMaxZoom=16 (lớp MapLibre maxzoom exclusive cao hơn để overzoom)
+    // Tippecanoe sourceMaxZoom=16; fillMinZ=8 nhưng feature lớn có thể chưa có trong tile z thấp
     minzoom: 8,
     maxzoom: 16,
+    // z < renderMinZ: ghi N/A nếu pieces=hl=0 (không tự ✅)
+    renderMinZ: 10,
     shotZooms: [8, 10, 12, 14, 16]
   },
   {
@@ -50,13 +51,25 @@ const TARGETS = [
     label: 'QHPK 1/2.000 — lô lớn (Kinh thành / trung tâm)',
     pickAt: { lng: 107.578, lat: 16.472, z: 15 },
     preferWater: false,
-    // Tránh lô GT (mạng đường) nếu có ứng viên đất lớn hơn / ổn định hơn
     preferIds: [],
     excludeLoai: [/^GT$/i, /^C-GT/i],
-    // sourceMaxZoom=18
     minzoom: 11,
     maxzoom: 18,
+    renderMinZ: 11,
     shotZooms: [12, 14, 16, 18]
+  },
+  {
+    id: 'gt25-long-road',
+    level: 'qhc25',
+    kind: 'gt25-road',
+    label: 'GT25 — đường dài qua nhiều tile (Kinh thành)',
+    pickAt: { lng: 107.57, lat: 16.495, z: 15 },
+    preferWater: false,
+    preferIds: [],
+    minzoom: 12,
+    maxzoom: 16,
+    renderMinZ: 12,
+    shotZooms: [13, 15]
   }
 ];
 
@@ -118,6 +131,8 @@ async function setLevel(page, level) {
       } catch { /* */ }
     }
     // Không bấm btnAxisAll (có thể tắt lớp). Ranh catalog tùy chọn, không chặn fill.
+    // Không bấm btnAxisAll (có thể tắt hết đồ án → filter __none__).
+    try { info?.clearSchemeVisibility?.(); } catch { /* */ }
     if (lv === 'qhc10') {
       try { await window.__maplibreAxes?.ensureQhc10CatalogRanh?.(true); } catch { /* */ }
     }
@@ -128,6 +143,14 @@ async function setLevel(page, level) {
           paintInfo: () => info
         });
       } catch { /* */ }
+    }
+    if (lv === 'qhc25') {
+      const head = document.getElementById('chk_gt25');
+      if (head && !head.checked) {
+        head.checked = true;
+        head.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      try { await window.__maplibreQhcRoads?.refreshGt25?.(); } catch { /* */ }
     }
   }, level);
   await page.waitForTimeout(2500);
@@ -193,7 +216,70 @@ async function jump(page, lng, lat, z) {
 }
 
 /** Chọn lô lớn nhất quanh điểm (ưu tiên mặt nước nếu preferWater). */
+async function pickGt25Road(page, target) {
+  await jump(page, target.pickAt.lng, target.pickAt.lat, target.pickAt.z);
+  for (let i = 0; i < 8; i++) {
+    const picked = await page.evaluate(() => {
+      const map = window.__maplibreProto?.map;
+      if (!map) return { candidates: [], nFeats: 0 };
+      const layers = ['qhc-roads-25-stroke', 'qhc-roads-25-casing']
+        .filter((id) => !!map.getLayer(id));
+      const canvas = map.getCanvas();
+      const w = canvas?.width || 1440;
+      const h = canvas?.height || 900;
+      const feats = layers.length
+        ? map.queryRenderedFeatures([[0, 0], [w, h]], { layers })
+        : [];
+      const lenOf = (f) => {
+        const g = f.geometry;
+        if (!g) return 0;
+        const lines = g.type === 'LineString' ? [g.coordinates]
+          : g.type === 'MultiLineString' ? g.coordinates : [];
+        let m = 0;
+        for (const line of lines) {
+          for (let i = 1; i < line.length; i++) {
+            const [x1, y1] = line[i - 1];
+            const [x2, y2] = line[i];
+            const dy = (y2 - y1) * 111320;
+            const dx = (x2 - x1) * 111320 * Math.cos(16.5 * Math.PI / 180);
+            m += Math.hypot(dx, dy);
+          }
+        }
+        return m;
+      };
+      const byId = new Map();
+      for (const f of feats) {
+        const props = f.properties || {};
+        if (props._rail) continue;
+        const id = String(props._key || props.id || f.id || '');
+        if (!id) continue;
+        const len = lenOf(f);
+        const prev = byId.get(id);
+        if (!prev || len > prev.area) {
+          byId.set(id, {
+            id,
+            source: f.source || 'qhc-roads-25',
+            sourceLayer: '',
+            area: Math.round(len),
+            loai: String(props.c || props.name || 'GT25'),
+            kind: 'gt25-road',
+            propsSample: { c: props.c, name: props.name, _key: props._key }
+          });
+        }
+      }
+      const list = [...byId.values()].sort((a, b) => b.area - a.area);
+      return { candidates: list.slice(0, 12), nFeats: feats.length, nUnique: byId.size, live: layers };
+    });
+    console.log(`  gt25 pick try${i + 1}: feats=${picked.nFeats} unique=${picked.nUnique}`);
+    if (picked.candidates?.length) return picked;
+    await page.waitForTimeout(1500);
+    await jump(page, target.pickAt.lng, target.pickAt.lat, target.pickAt.z);
+  }
+  return { candidates: [], nFeats: 0, nUnique: 0 };
+}
+
 async function pickBigLot(page, target) {
+  if (target.kind === 'gt25-road') return pickGt25Road(page, target);
   await jump(page, target.pickAt.lng, target.pickAt.lat, target.pickAt.z);
   // Poll đến khi có feature (tile có thể chậm)
   await page.evaluate((patterns) => {
@@ -347,13 +433,80 @@ async function clickSelectLot(page, lotId, sourceHint) {
   }, { lotId, sourceHint });
 }
 
+/** GT25 đường GeoJSON đầy đủ — (d) diện tích không áp dụng; (b) mép tile không áp dụng. */
+async function evaluateGt25AtZoom(page, lotMeta, z) {
+  const centerXY = lotMeta.center || [lotMeta.pickLng, lotMeta.pickLat];
+  await jump(page, centerXY[0], centerXY[1], z);
+  const metrics = await page.evaluate(async ({ roadId }) => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return { err: 'no-map' };
+    const layers = ['qhc-roads-25-stroke', 'qhc-roads-25-casing', 'qhc-roads-25-focus-stroke', 'qhc-roads-25-focus-glow']
+      .filter((id) => !!map.getLayer(id));
+    const canvas = map.getCanvas();
+    const w = canvas?.width || 1440;
+    const h = canvas?.height || 900;
+    const feats = layers.length
+      ? map.queryRenderedFeatures([[0, 0], [w, h]], { layers })
+      : [];
+    const mine = feats.filter((f) => String(f.properties?._key || f.properties?.id || f.id || '') === String(roadId));
+    const strokeN = mine.filter((f) => /stroke|casing/i.test(f.layer?.id || '')).length;
+    // Focus đường nếu API có
+    try {
+      document.dispatchEvent(new CustomEvent('qh:road-focus', { detail: { key: roadId, scale: 25 } }));
+    } catch { /* */ }
+    await new Promise((r) => setTimeout(r, 400));
+    const focusFeats = map.queryRenderedFeatures([[0, 0], [w, h]], {
+      layers: layers.filter((id) => /focus/i.test(id))
+    }).filter((f) => String(f.properties?._key || '') === String(roadId));
+    return {
+      pieces: strokeN,
+      hlN: focusFeats.length || strokeN,
+      geomArea: 0,
+      propsArea: 0,
+      popupAreaM2: null,
+      popupHasArea: false,
+      tileEdgeHits: 0,
+      selected: strokeN > 0,
+      zoom: map.getZoom?.()
+    };
+  }, { roadId: lotMeta.id });
+
+  const passA = (metrics.pieces || 0) >= 1;
+  const passB = true; // GeoJSON đầy đủ — không mép tile
+  const passC = passA;
+  const passD = true; // không có thẻ diện tích đường — N/A ghi trong report
+  return {
+    z,
+    a: passA, b: passB, c: passC, d: passD,
+    ok: passA && passB && passC,
+    naD: true,
+    naB: true,
+    sel: { ok: passA, id: lotMeta.id },
+    metrics,
+    view: await page.evaluate(() => {
+      const m = window.__maplibreProto?.map;
+      const c = m?.getCenter?.();
+      return { zoom: m?.getZoom?.(), center: c ? [c.lng, c.lat] : null };
+    })
+  };
+}
+
 /** Đánh giá (a–d) tại một zoom. */
 async function evaluateAtZoom(page, lotMeta, z) {
+  if (lotMeta.kind === 'gt25-road') return evaluateGt25AtZoom(page, lotMeta, z);
   // Center vào centroid đã lưu hoặc pickAt
   const centerXY = lotMeta.center || [lotMeta.pickLng, lotMeta.pickLat];
   await jump(page, centerXY[0], centerXY[1], z);
   // Re-select mỗi z (state có thể mất khi đổi tile)
   const sel = await clickSelectLot(page, lotMeta.id, lotMeta.source);
+  // Chờ thẻ lô hiện diện tích (bắt buộc cho tiêu chí d)
+  try {
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.maplibre-lot-card, .land-popup-card, .land-popup');
+      return !!(el && /Diện\s*tích/i.test(el.innerText || ''));
+    }, null, { timeout: 8000 });
+  } catch { /* tiếp tục — passD sẽ fail nếu không đọc được */ }
+  await page.waitForTimeout(400);
 
   const metrics = await page.evaluate(async ({ lotId, expectArea, z }) => {
     const map = window.__maplibreProto?.map;
@@ -507,32 +660,27 @@ async function evaluateAtZoom(page, lotMeta, z) {
       };
     })();
 
-    // Popup text area parse
-    const popupEl = document.querySelector(
-      '.lot-card, #lotInfo, .parcel-popup, [data-lot-popup], .maplibregl-popup-content'
+    // Đọc diện tích từ thẻ lô đang hiện (bắt buộc cho tiêu chí d)
+    const card = document.querySelector(
+      '.maplibre-lot-card, .land-popup-card, .land-popup, #lotCard, .lot-card, [data-lot-card]'
     );
-    const popupText = popupEl?.innerText || '';
-    const areaMatch = popupText.match(/([\d.,]+)\s*(m²|m2|ha)/i);
+    const cardText = (card?.innerText || '').slice(0, 4000);
     let popupAreaM2 = null;
-    // Ưu tiên thẻ lô sidebar (Diện tích: 36,97 ha)
-    const card = document.querySelector('.lot-card, #lotCard, [data-lot-card], .parcel-card');
-    const cardText = card?.innerText || popupText || '';
-    const haMatch = cardText.match(/Diện tích[:\s]*([\d.,]+)\s*(ha|m²|m2)/i)
-      || cardText.match(/([\d.,]+)\s*(ha)\b/i);
-    if (haMatch) {
-      const raw = haMatch[1];
-      const unit = haMatch[2];
+    let popupRaw = null;
+    const dienTich = cardText.match(/Diện\s*tích[\s\S]{0,48}?([\d.]+(?:,\d+)?)\s*(ha|m²|m2)/i);
+    if (dienTich) {
+      popupRaw = `${dienTich[1]} ${dienTich[2]}`;
+      const raw = dienTich[1].replace(/\s/g, '');
+      const unit = dienTich[2];
       if (/ha/i.test(unit)) {
+        // 36,97 ha → thập phân VN
         popupAreaM2 = Number(raw.replace(/\./g, '').replace(',', '.')) * 10000;
-      } else {
+      } else if (/,/.test(raw)) {
+        // 404407,4 m²
         popupAreaM2 = Number(raw.replace(/\./g, '').replace(',', '.'));
-      }
-    } else if (areaMatch) {
-      const raw = areaMatch[1];
-      if (/ha/i.test(areaMatch[2])) {
-        popupAreaM2 = Number(raw.replace(/\./g, '').replace(',', '.')) * 10000;
       } else {
-        popupAreaM2 = Number(raw.replace(/\./g, '').replace(',', '.'));
+        // 404.407 hoặc 1.106.027 m² (dấu chấm nghìn)
+        popupAreaM2 = Number(raw.replace(/\./g, ''));
       }
     }
 
@@ -546,40 +694,48 @@ async function evaluateAtZoom(page, lotMeta, z) {
       tileEdgeSegs: tileEdgeHits.segs,
       bboxCover,
       popupAreaM2,
-      popupHasArea: !!areaMatch,
+      popupRaw,
+      popupHasArea: popupAreaM2 != null && popupAreaM2 > 0,
+      cardFound: !!card,
       selected: !!selRow,
       zoom: map.getZoom?.()
     };
   }, { lotId: lotMeta.id, expectArea: lotMeta.area, z });
 
-  // (a) fill liền: đã chọn + (có mảnh tile hoặc geom/props); edgeHits chỉ áp khi đã có hl đúng id
-  const hasBody = !!(metrics.pieces >= 1 || metrics.geomArea > 0 || metrics.propsArea > 0);
-  const passA = !!(metrics.selected && hasBody);
-  // (b) không nét thẳng mép tile trên VIỀN CHỌN (cùng id) — cho phép ≤2 cạnh trùng tình cờ
-  //    Khi chưa có hl (ngoài min/maxzoom lớp): không fail b nếu propsArea ổn (lớp nguồn có thể trống viewport)
-  const passB = metrics.hlN > 0
+  const renderMinZ = lotMeta.renderMinZ ?? lotMeta.minzoom ?? 0;
+  const noRender = (metrics.pieces || 0) === 0 && (metrics.hlN || 0) === 0;
+  // Dưới ngưỡng render thực tế: ghi N/A — không tự ✅ khi lô không hiện
+  if (z < renderMinZ && noRender) {
+    return {
+      z,
+      a: null, b: null, c: null, d: null,
+      ok: true,
+      na: true,
+      naReason: `z${z} < renderMinZ ${renderMinZ} (pieces=0, hl=0) — không áp dụng`,
+      sel,
+      metrics,
+      view: await page.evaluate(() => {
+        const m = window.__maplibreProto?.map;
+        const c = m?.getCenter?.();
+        return { zoom: m?.getZoom?.(), center: c ? [c.lng, c.lat] : null };
+      })
+    };
+  }
+
+  // (a) fill liền: phải có mảnh tile hoặc hl trong viewport
+  const passA = !!(metrics.selected && ((metrics.pieces || 0) >= 1 || (metrics.hlN || 0) >= 1));
+  // (b) không nét thẳng mép tile trên viền chọn
+  const passB = (metrics.hlN || 0) > 0
     ? metrics.tileEdgeHits <= 2
-    : (metrics.pieces >= 1 || metrics.propsArea > 0);
-  // (c) viền bao trọn: có hl cùng id; bbox cover nếu đo được
-  const passC = metrics.hlN > 0
-    ? !!(metrics.selected
-      && (!metrics.bboxCover || (metrics.bboxCover.wRatio >= 0.75 && metrics.bboxCover.hRatio >= 0.75)))
-    : !!(metrics.selected && metrics.propsArea > 0 && (z < 10 || z > 17)); // biên zoom nguồn: chấp nhận chọn programmatic
-  // (d) diện tích: props vs popup trong ±10%, hoặc props==areaM2 khi không parse được popup
+    : false;
+  // (c) viền bao trọn
+  const passC = !!(metrics.selected && (metrics.hlN || 0) > 0
+    && (!metrics.bboxCover || (metrics.bboxCover.wRatio >= 0.75 && metrics.bboxCover.hRatio >= 0.75)));
+  // (d) bắt buộc đọc diện tích từ thẻ hiển thị — không tự gán
   let passD = false;
-  if (metrics.propsArea > 0) {
-    if (metrics.popupAreaM2 > 0) {
-      const ratio = metrics.popupAreaM2 / metrics.propsArea;
-      passD = ratio > 0.85 && ratio < 1.15;
-    } else if (sel.areaM2 > 0) {
-      const ratio = sel.areaM2 / metrics.propsArea;
-      passD = ratio > 0.9 && ratio < 1.1;
-    } else {
-      passD = true; // props có, selection giữ đúng
-    }
-  } else if (metrics.geomArea > 0 && sel.areaM2 > 0) {
-    const ratio = sel.areaM2 / metrics.geomArea;
-    passD = ratio > 0.7 && ratio < 1.3;
+  if (metrics.popupAreaM2 > 0 && metrics.propsArea > 0) {
+    const ratio = metrics.popupAreaM2 / metrics.propsArea;
+    passD = ratio > 0.85 && ratio < 1.15;
   }
 
   return {
@@ -692,6 +848,9 @@ try {
       source: best.source,
       area: best.area,
       loai: best.loai,
+      kind: target.kind || best.kind || null,
+      renderMinZ: target.renderMinZ ?? target.minzoom,
+      minzoom: target.minzoom,
       center: center || [target.pickAt.lng, target.pickAt.lat],
       pickLng: target.pickAt.lng,
       pickLat: target.pickAt.lat
@@ -718,12 +877,17 @@ try {
       rows: rows.map((r) => ({
         z: r.z,
         a: r.a, b: r.b, c: r.c, d: r.d, ok: r.ok,
+        na: !!r.na,
+        naReason: r.naReason || null,
+        naD: !!r.naD,
+        naB: !!r.naB,
         pieces: r.metrics?.pieces,
         hlN: r.metrics?.hlN,
         tileEdgeHits: r.metrics?.tileEdgeHits,
         propsArea: r.metrics?.propsArea,
         geomArea: r.metrics?.geomArea,
         popupAreaM2: r.metrics?.popupAreaM2,
+        popupRaw: r.metrics?.popupRaw,
         bboxCover: r.metrics?.bboxCover,
         view: r.view,
         shotMd5: r.shot?.md5 || null
@@ -736,12 +900,15 @@ try {
 
 // Markdown
 const lines = [
-  '# Ma trận zoom lô lớn (QHC10 + QHPK)',
+  '# Ma trận zoom lô lớn (QHC10 + QHPK + GT25)',
   '',
   `Base: \`${BASE}\``,
   `At: ${report.at}`,
   '',
-  'Tiêu chí: **(a)** fill liền / có mảnh; **(b)** không nét thẳng mép tile; **(c)** viền chọn bao trọn; **(d)** diện tích popup ≈ props.',
+  'Tiêu chí: **(a)** fill liền / có mảnh; **(b)** không nét thẳng mép tile; **(c)** viền chọn bao trọn; **(d)** diện tích đọc từ thẻ ≈ props (±15%).',
+  '',
+  'QHC10: z < renderMinZ=10 và pieces=hl=0 → **không áp dụng** (feature lớn chưa có trong tile z thấp / minzoom nguồn). Không tự ✅.',
+  'GT25: đường GeoJSON đầy đủ — (b)/(d) ghi không áp dụng; (a)/(c) = nét đường hiện trong viewport.',
   ''
 ];
 let allPass = true;
@@ -754,18 +921,25 @@ for (const t of report.targets) {
     lines.push('');
     continue;
   }
+  const unit = t.lot.kind === 'gt25-road' ? 'm (chiều dài viewport)' : 'm²';
   lines.push(`- Lô id: \`${t.lot.id}\``);
   lines.push(`- Source: \`${t.lot.source}\``);
-  lines.push(`- Area props: **${t.lot.area}** m² · loai: ${t.lot.loai || '—'}`);
+  lines.push(`- Area/len props: **${t.lot.area}** ${unit} · loai: ${t.lot.loai || '—'}`);
   lines.push(`- Center: \`${JSON.stringify(t.lot.center)}\``);
   lines.push(`- Kết quả: ${t.pass ? '**PASS**' : '**FAIL**'}`);
   lines.push('');
   lines.push('| z | a fill | b mép | c viền | d diện tích | pieces | hl | edgeHits | props m² | popup m² |');
   lines.push('|---|:---:|:---:|:---:|:---:|------:|---:|---------:|---------:|---------:|');
   for (const r of t.rows) {
-    const mark = (v) => (v ? '✅' : '❌');
+    const mark = (v, na) => (na ? 'N/A' : (v ? '✅' : '❌'));
+    if (r.na) {
+      lines.push(
+        `| ${r.z} | N/A | N/A | N/A | N/A | ${r.pieces ?? 0} | ${r.hlN ?? 0} | — | ${r.propsArea ?? '—'} | — |`
+      );
+      continue;
+    }
     lines.push(
-      `| ${r.z} | ${mark(r.a)} | ${mark(r.b)} | ${mark(r.c)} | ${mark(r.d)} | ${r.pieces ?? '—'} | ${r.hlN ?? '—'} | ${r.tileEdgeHits ?? '—'} | ${r.propsArea ?? '—'} | ${r.popupAreaM2 ?? '—'} |`
+      `| ${r.z} | ${mark(r.a)} | ${mark(r.b, r.naB)} | ${mark(r.c)} | ${mark(r.d, r.naD)} | ${r.pieces ?? '—'} | ${r.hlN ?? '—'} | ${r.tileEdgeHits ?? '—'} | ${r.propsArea ?? '—'} | ${r.popupAreaM2 ?? '—'} |`
     );
   }
   lines.push('');

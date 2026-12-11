@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-11T02:49:00.177Z",
+  "at": "2026-12-11T04:18:39.521Z",
   "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
   "frames": {
     "gt25z13": {
@@ -64,26 +64,28 @@
       "zoom": 17,
       "countLayers": null
     },
-    "qhctDainoiZ16": {
-      "name": "qhct-dainoi-z16-select",
+    "qhctNamGiaoZ16": {
+      "name": "qhct-namgiao-z16-select",
       "level": "qhct",
       "center": [
-        107.578,
-        16.469
+        107.585,
+        16.438
       ],
       "zoom": 16,
       "selectLot": true,
+      "schemeSlug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "countLayers": null
     },
-    "qhctDainoiZ17": {
-      "name": "qhct-dainoi-z17-select",
+    "qhctNamGiaoZ17": {
+      "name": "qhct-namgiao-z17-select",
       "level": "qhct",
       "center": [
-        107.578,
-        16.469
+        107.585,
+        16.438
       ],
       "zoom": 17,
       "selectLot": true,
+      "schemeSlug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
       "countLayers": null
     },
     "qhpkCity": {
@@ -172,8 +174,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-leaflet.png",
-        "md5": "e53ddff64c954309284198b1edb986ab",
-        "bytes": 2076460,
+        "md5": "c70baf1777096cafcd26d47308675b56",
+        "bytes": 1736668,
         "want": {
           "center": [
             107.57,
@@ -265,8 +267,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-leaflet.png",
-        "md5": "416f2b9d79c10133abe2cc076c17a49a",
-        "bytes": 672673,
+        "md5": "b2ead1d5d5bf2d06105c320a56d807af",
+        "bytes": 1088250,
         "want": {
           "center": [
             107.57,
@@ -358,8 +360,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-leaflet.png",
-        "md5": "068121fff2dd59526bddc346c7de1233",
-        "bytes": 1593708,
+        "md5": "c85e1db455251914533a0a0dc0788cf4",
+        "bytes": 1780663,
         "want": {
           "center": [
             107.7,
@@ -400,8 +402,8 @@
       "name": "qhc10-thuhoa-z16",
       "maplibre": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-maplibre.png",
-        "md5": "b2e16b74770259f67750577720cd0a81",
-        "bytes": 1956851,
+        "md5": "34113aa264e87248ba8c63b41b98b773",
+        "bytes": 1960536,
         "want": {
           "center": [
             107.59,
@@ -436,28 +438,28 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX",
-            "plan-qhc_10000-pat-C-HTNG",
-            "plan-qhc_10000-pat-C-QP",
-            "plan-qhc_10000-pat-9-TM",
-            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-AN",
             "plan-qhc_10000-pat-C-HH",
-            "plan-qhc_10000-pat-C-CXHC",
-            "plan-qhc_10000-pat-C-CN",
-            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-DT",
+            "plan-qhc_10000-pat-C-VHTT",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-CQ",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-9-TM",
             "plan-qhc_10000-pat-C-HTDT",
-            "plan-qhc_10000-pat-C-RPH",
-            "plan-qhc_10000-pat-DCS",
-            "plan-qhc_10000-pat-C-AN"
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-CQDT",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-C-YT",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight",
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "axis-qhc10-catalog-ranh-fill",
+            "axis-qhc10-catalog-ranh-line"
           ]
         },
         "viewOk": true,
@@ -474,8 +476,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-leaflet.png",
-        "md5": "fa4a9d33958ce95fbb6d7166b58a6a8f",
-        "bytes": 1156221,
+        "md5": "00caf6f30a1a95a766106ee80578e4b3",
+        "bytes": 1345205,
         "want": {
           "center": [
             107.59,
@@ -501,8 +503,8 @@
       },
       "crop": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z16-ml-crop.png",
-        "md5": "64aa79b5110718c25a8fb49685dc6ae5",
-        "bytes": 349339,
+        "md5": "03a7918332a429fdda166094ef12dc72",
+        "bytes": 349373,
         "width": 420,
         "height": 420,
         "left": 510,
@@ -516,8 +518,8 @@
       "name": "qhc10-thuhoa-z17",
       "maplibre": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-maplibre.png",
-        "md5": "46627f6efd02da256be08ac064a434ca",
-        "bytes": 1838862,
+        "md5": "7644e72ed9c0fdf7db2e586d064df933",
+        "bytes": 1847358,
         "want": {
           "center": [
             107.59,
@@ -552,28 +554,28 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX",
-            "plan-qhc_10000-pat-C-HTNG",
-            "plan-qhc_10000-pat-C-QP",
-            "plan-qhc_10000-pat-9-TM",
-            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-AN",
             "plan-qhc_10000-pat-C-HH",
-            "plan-qhc_10000-pat-C-CXHC",
-            "plan-qhc_10000-pat-C-CN",
-            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-DT",
+            "plan-qhc_10000-pat-C-VHTT",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-CQ",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-9-TM",
             "plan-qhc_10000-pat-C-HTDT",
-            "plan-qhc_10000-pat-C-RPH",
-            "plan-qhc_10000-pat-DCS",
-            "plan-qhc_10000-pat-C-AN"
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-CQDT",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-C-YT",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight",
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "axis-qhc10-catalog-ranh-fill",
+            "axis-qhc10-catalog-ranh-line"
           ]
         },
         "viewOk": true,
@@ -590,8 +592,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-leaflet.png",
-        "md5": "1a55792c50c85f487fb1951edb7edc91",
-        "bytes": 1590682,
+        "md5": "5679dbdfe88aa595572fc3c383f96781",
+        "bytes": 1678759,
         "want": {
           "center": [
             107.59,
@@ -617,8 +619,8 @@
       },
       "crop": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z17-ml-crop.png",
-        "md5": "7f2fc820a1b103b9ca5851f0cc1aa450",
-        "bytes": 348576,
+        "md5": "12f3a2278daba8e0cc55727251622be5",
+        "bytes": 348568,
         "width": 420,
         "height": 420,
         "left": 510,
@@ -627,17 +629,17 @@
         "srcH": 900
       }
     },
-    "qhctDainoiZ16": {
-      "key": "qhctDainoiZ16",
-      "name": "qhct-dainoi-z16-select",
+    "qhctNamGiaoZ16": {
+      "key": "qhctNamGiaoZ16",
+      "name": "qhct-namgiao-z16-select",
       "maplibre": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z16-select-maplibre.png",
-        "md5": "356708ae3b479ec2b06dc2d1950b55f8",
-        "bytes": 2208526,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-namgiao-z16-select-maplibre.png",
+        "md5": "cc6018d5d3ab73ec723d78275a929f20",
+        "bytes": 2166001,
         "want": {
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "zoom": 16,
           "level": "qhct"
@@ -645,8 +647,8 @@
         "view": {
           "zoom": 16,
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "level": "qhct",
           "layerSample": [
@@ -668,34 +670,34 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX",
-            "plan-qhc_10000-pat-C-HTNG",
-            "plan-qhc_10000-pat-C-QP",
-            "plan-qhc_10000-pat-9-TM",
-            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-AN",
             "plan-qhc_10000-pat-C-HH",
-            "plan-qhc_10000-pat-C-CXHC",
-            "plan-qhc_10000-pat-C-CN",
-            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-DT",
+            "plan-qhc_10000-pat-C-VHTT",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-CQ",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-9-TM",
             "plan-qhc_10000-pat-C-HTDT",
-            "plan-qhc_10000-pat-C-RPH",
-            "plan-qhc_10000-pat-DCS",
-            "plan-qhc_10000-pat-C-AN"
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-CQDT",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-C-YT",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight",
+            "plan-ranh_do_an-ranh-fill",
+            "plan-ranh_do_an-ranh",
+            "plan-qhct_500-solid",
+            "plan-qhct_500-white"
           ]
         },
         "viewOk": true,
         "count": {
           "eng": "maplibre",
-          "n": 0,
+          "n": 235,
           "layers": [
             "plan-qhct_500-solid",
             "plan-qhct_500-line",
@@ -705,13 +707,13 @@
         }
       },
       "leaflet": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z16-select-leaflet.png",
-        "md5": "89c18c1b078c8a7dec696a21bd265fa8",
-        "bytes": 2672830,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-namgiao-z16-select-leaflet.png",
+        "md5": "dd7cc4c1295ff7ab2a0a733ba8cd0db5",
+        "bytes": 2749449,
         "want": {
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "zoom": 16,
           "level": "qhct"
@@ -719,8 +721,8 @@
         "view": {
           "zoom": 16,
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "level": "qhct",
           "layerSample": []
@@ -732,9 +734,9 @@
         }
       },
       "crop": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctDainoiZ16-ml-crop.png",
-        "md5": "f8001935242389398481aa73b7198fb5",
-        "bytes": 456196,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctNamGiaoZ16-ml-crop.png",
+        "md5": "bb3199e1164c8be974978e015ed2805a",
+        "bytes": 456872,
         "width": 420,
         "height": 420,
         "left": 510,
@@ -743,17 +745,17 @@
         "srcH": 900
       }
     },
-    "qhctDainoiZ17": {
-      "key": "qhctDainoiZ17",
-      "name": "qhct-dainoi-z17-select",
+    "qhctNamGiaoZ17": {
+      "key": "qhctNamGiaoZ17",
+      "name": "qhct-namgiao-z17-select",
       "maplibre": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z17-select-maplibre.png",
-        "md5": "abfb20424f5849cd5e886f0693b8b3ec",
-        "bytes": 2078351,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-namgiao-z17-select-maplibre.png",
+        "md5": "38f3f9426b01ccf7c4699e5c238a5e46",
+        "bytes": 2201164,
         "want": {
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "zoom": 17,
           "level": "qhct"
@@ -761,8 +763,8 @@
         "view": {
           "zoom": 17,
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "level": "qhct",
           "layerSample": [
@@ -770,6 +772,18 @@
             "overlay-ranh-line",
             "plan-qhpk_2000-solid",
             "plan-qhpk_2000-white",
+            "plan-qhpk_2000-pat-1-CV",
+            "plan-qhpk_2000-pat-HO",
+            "plan-qhpk_2000-pat-CX-CD",
+            "plan-qhpk_2000-pat-DL",
+            "plan-qhpk_2000-pat-7-YT",
+            "plan-qhpk_2000-pat-O-HH",
+            "plan-qhpk_2000-pat-O-NO",
+            "plan-qhpk_2000-pat-DT-TG",
+            "plan-qhpk_2000-pat-4-TH",
+            "plan-qhpk_2000-pat-CC-DV",
+            "plan-qhpk_2000-pat-9-TM",
+            "plan-qhpk_2000-pat-AN",
             "plan-qhpk_2000-line",
             "plan-qhpk_2000-highlight",
             "qhc-roads-25-casing",
@@ -784,34 +798,22 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX",
-            "plan-qhc_10000-pat-C-HTNG",
-            "plan-qhc_10000-pat-C-QP",
-            "plan-qhc_10000-pat-9-TM",
-            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-AN",
             "plan-qhc_10000-pat-C-HH",
-            "plan-qhc_10000-pat-C-CXHC",
-            "plan-qhc_10000-pat-C-CN",
-            "plan-qhc_10000-pat-C-DL",
-            "plan-qhc_10000-pat-C-HTDT",
-            "plan-qhc_10000-pat-C-RPH",
-            "plan-qhc_10000-pat-DCS",
-            "plan-qhc_10000-pat-C-AN"
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-DT",
+            "plan-qhc_10000-pat-C-VHTT",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-CQ",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-9-TM",
+            "plan-qhc_10000-pat-C-HTDT"
           ]
         },
         "viewOk": true,
         "count": {
           "eng": "maplibre",
-          "n": 0,
+          "n": 147,
           "layers": [
             "plan-qhct_500-solid",
             "plan-qhct_500-line",
@@ -821,13 +823,13 @@
         }
       },
       "leaflet": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z17-select-leaflet.png",
-        "md5": "2b33762f49ee77b53203bfff2e168051",
-        "bytes": 2654733,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-namgiao-z17-select-leaflet.png",
+        "md5": "e99db60c4a0f2866f029bfdad41cb792",
+        "bytes": 2607899,
         "want": {
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "zoom": 17,
           "level": "qhct"
@@ -835,8 +837,8 @@
         "view": {
           "zoom": 17,
           "center": [
-            107.578,
-            16.469
+            107.585,
+            16.438
           ],
           "level": "qhct",
           "layerSample": []
@@ -848,9 +850,9 @@
         }
       },
       "crop": {
-        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctDainoiZ17-ml-crop.png",
-        "md5": "8c3fb670dd7ce1c0cfe83b8761f42148",
-        "bytes": 444334,
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctNamGiaoZ17-ml-crop.png",
+        "md5": "727c952c2babca02b178fd29c525c667",
+        "bytes": 442939,
         "width": 420,
         "height": 420,
         "left": 510,
@@ -864,8 +866,8 @@
       "name": "qhpk-ranh-city",
       "maplibre": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-maplibre.png",
-        "md5": "b491fca3d8411ab8daa82139f1fd67b1",
-        "bytes": 2275305,
+        "md5": "aa0c1e35254c3a1f01240c7f35a98c3e",
+        "bytes": 2201406,
         "want": {
           "center": [
             107.58,
@@ -886,18 +888,25 @@
             "overlay-ranh-line",
             "plan-qhpk_2000-solid",
             "plan-qhpk_2000-white",
-            "plan-qhpk_2000-pat-DT-TG",
-            "plan-qhpk_2000-pat-HO",
             "plan-qhpk_2000-pat-1-CV",
-            "plan-qhpk_2000-pat-SS",
-            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-HO",
+            "plan-qhpk_2000-pat-CX-CD",
+            "plan-qhpk_2000-pat-DL",
+            "plan-qhpk_2000-pat-7-YT",
+            "plan-qhpk_2000-pat-O-HH",
             "plan-qhpk_2000-pat-O-NO",
+            "plan-qhpk_2000-pat-DT-TG",
+            "plan-qhpk_2000-pat-4-TH",
+            "plan-qhpk_2000-pat-CC-DV",
             "plan-qhpk_2000-pat-9-TM",
             "plan-qhpk_2000-pat-AN",
-            "plan-qhpk_2000-pat-8-VH",
-            "plan-qhpk_2000-pat-CC-DV",
-            "plan-qhpk_2000-pat-4-TH",
-            "plan-qhpk_2000-pat-CQ",
+            "plan-qhpk_2000-pat-O-LX",
+            "plan-qhpk_2000-pat-DCS",
+            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-3-MN",
+            "plan-qhpk_2000-pat-TDTT",
+            "plan-qhpk_2000-pat-DT-NC",
+            "plan-qhpk_2000-pat-CX-HC",
             "plan-qhpk_2000-line",
             "plan-qhpk_2000-highlight",
             "qhc-roads-25-casing",
@@ -912,16 +921,9 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX"
+            "plan-qhc_10000-pat-C-AN",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-DVO"
           ]
         },
         "viewOk": true,
@@ -937,8 +939,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-leaflet.png",
-        "md5": "aab2bd15dd2aae835838c5793cda4374",
-        "bytes": 2451867,
+        "md5": "85cbe256290143c95b7ba75ec1f8d6e1",
+        "bytes": 2306750,
         "want": {
           "center": [
             107.58,
@@ -964,8 +966,8 @@
       },
       "crop": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkCity-ml-crop.png",
-        "md5": "47b207ac4ddd86be29787810b2a80e04",
-        "bytes": 478050,
+        "md5": "35fc252f998d159d6dcc04b6d7ca855d",
+        "bytes": 478696,
         "width": 420,
         "height": 420,
         "left": 510,
@@ -979,8 +981,8 @@
       "name": "qhpk-ranh-kinhthanh",
       "maplibre": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-maplibre.png",
-        "md5": "91834f531d4b25faba5c5d33294df015",
-        "bytes": 2068876,
+        "md5": "34e849f71c8e515945ae953361e9da38",
+        "bytes": 2005651,
         "want": {
           "center": [
             107.57,
@@ -1001,18 +1003,25 @@
             "overlay-ranh-line",
             "plan-qhpk_2000-solid",
             "plan-qhpk_2000-white",
-            "plan-qhpk_2000-pat-DT-TG",
-            "plan-qhpk_2000-pat-HO",
             "plan-qhpk_2000-pat-1-CV",
-            "plan-qhpk_2000-pat-SS",
-            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-HO",
+            "plan-qhpk_2000-pat-CX-CD",
+            "plan-qhpk_2000-pat-DL",
+            "plan-qhpk_2000-pat-7-YT",
+            "plan-qhpk_2000-pat-O-HH",
             "plan-qhpk_2000-pat-O-NO",
+            "plan-qhpk_2000-pat-DT-TG",
+            "plan-qhpk_2000-pat-4-TH",
+            "plan-qhpk_2000-pat-CC-DV",
             "plan-qhpk_2000-pat-9-TM",
             "plan-qhpk_2000-pat-AN",
-            "plan-qhpk_2000-pat-8-VH",
-            "plan-qhpk_2000-pat-CC-DV",
-            "plan-qhpk_2000-pat-4-TH",
-            "plan-qhpk_2000-pat-CQ",
+            "plan-qhpk_2000-pat-O-LX",
+            "plan-qhpk_2000-pat-DCS",
+            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-3-MN",
+            "plan-qhpk_2000-pat-TDTT",
+            "plan-qhpk_2000-pat-DT-NC",
+            "plan-qhpk_2000-pat-CX-HC",
             "plan-qhpk_2000-line",
             "plan-qhpk_2000-highlight",
             "qhc-roads-25-casing",
@@ -1027,16 +1036,9 @@
             "qhc-roads-10-shield",
             "plan-qhc_10000-solid",
             "plan-qhc_10000-white",
-            "plan-qhc_10000-pat-C-SS",
-            "plan-qhc_10000-pat-C-HO",
-            "plan-qhc_10000-pat-C-NN",
-            "plan-qhc_10000-pat-C-CXDT",
-            "plan-qhc_10000-pat-C-DVO",
-            "plan-qhc_10000-pat-C-CXCD",
-            "plan-qhc_10000-pat-C-DVCC",
-            "plan-qhc_10000-pat-C-DTTG",
-            "plan-qhc_10000-pat-NTR",
-            "plan-qhc_10000-pat-C-RSX"
+            "plan-qhc_10000-pat-C-AN",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-DVO"
           ]
         },
         "viewOk": true,
@@ -1052,8 +1054,8 @@
       },
       "leaflet": {
         "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-leaflet.png",
-        "md5": "85ab5972f22fa187c4c0f98657ddbc36",
-        "bytes": 2675885,
+        "md5": "a2c4cc00fa0f074e6b5aca380281f17c",
+        "bytes": 2415768,
         "want": {
           "center": [
             107.57,
@@ -1092,31 +1094,31 @@
   },
   "md5": {
     "gt25-kinhthanh-z13-maplibre": "2d7b3e44a9dacf2d0908e5d76554090d",
-    "gt25-kinhthanh-z13-leaflet": "e53ddff64c954309284198b1edb986ab",
+    "gt25-kinhthanh-z13-leaflet": "c70baf1777096cafcd26d47308675b56",
     "gt25z13-ml-crop": "204c9e073c8fec86cd43fd451def3584",
     "gt25-kinhthanh-z15-maplibre": "e7b7e03a569ba2cbd6fb402763d053cf",
-    "gt25-kinhthanh-z15-leaflet": "416f2b9d79c10133abe2cc076c17a49a",
+    "gt25-kinhthanh-z15-leaflet": "b2ead1d5d5bf2d06105c320a56d807af",
     "gt25z15-ml-crop": "2d2230a1add569f5997d78b93d3ecc65",
     "gt25-phuvang-maplibre": "435958564cb80bde1016158cca24d636",
-    "gt25-phuvang-leaflet": "068121fff2dd59526bddc346c7de1233",
+    "gt25-phuvang-leaflet": "c85e1db455251914533a0a0dc0788cf4",
     "gt25far-ml-crop": "9d7e760328b44617697de31f1cc37b07",
-    "qhc10-thuhoa-z16-maplibre": "b2e16b74770259f67750577720cd0a81",
-    "qhc10-thuhoa-z16-leaflet": "fa4a9d33958ce95fbb6d7166b58a6a8f",
-    "qhc10z16-ml-crop": "64aa79b5110718c25a8fb49685dc6ae5",
-    "qhc10-thuhoa-z17-maplibre": "46627f6efd02da256be08ac064a434ca",
-    "qhc10-thuhoa-z17-leaflet": "1a55792c50c85f487fb1951edb7edc91",
-    "qhc10z17-ml-crop": "7f2fc820a1b103b9ca5851f0cc1aa450",
-    "qhct-dainoi-z16-select-maplibre": "356708ae3b479ec2b06dc2d1950b55f8",
-    "qhct-dainoi-z16-select-leaflet": "89c18c1b078c8a7dec696a21bd265fa8",
-    "qhctDainoiZ16-ml-crop": "f8001935242389398481aa73b7198fb5",
-    "qhct-dainoi-z17-select-maplibre": "abfb20424f5849cd5e886f0693b8b3ec",
-    "qhct-dainoi-z17-select-leaflet": "2b33762f49ee77b53203bfff2e168051",
-    "qhctDainoiZ17-ml-crop": "8c3fb670dd7ce1c0cfe83b8761f42148",
-    "qhpk-ranh-city-maplibre": "b491fca3d8411ab8daa82139f1fd67b1",
-    "qhpk-ranh-city-leaflet": "aab2bd15dd2aae835838c5793cda4374",
-    "qhpkCity-ml-crop": "47b207ac4ddd86be29787810b2a80e04",
-    "qhpk-ranh-kinhthanh-maplibre": "91834f531d4b25faba5c5d33294df015",
-    "qhpk-ranh-kinhthanh-leaflet": "85ab5972f22fa187c4c0f98657ddbc36",
+    "qhc10-thuhoa-z16-maplibre": "34113aa264e87248ba8c63b41b98b773",
+    "qhc10-thuhoa-z16-leaflet": "00caf6f30a1a95a766106ee80578e4b3",
+    "qhc10z16-ml-crop": "03a7918332a429fdda166094ef12dc72",
+    "qhc10-thuhoa-z17-maplibre": "7644e72ed9c0fdf7db2e586d064df933",
+    "qhc10-thuhoa-z17-leaflet": "5679dbdfe88aa595572fc3c383f96781",
+    "qhc10z17-ml-crop": "12f3a2278daba8e0cc55727251622be5",
+    "qhct-namgiao-z16-select-maplibre": "cc6018d5d3ab73ec723d78275a929f20",
+    "qhct-namgiao-z16-select-leaflet": "dd7cc4c1295ff7ab2a0a733ba8cd0db5",
+    "qhctNamGiaoZ16-ml-crop": "bb3199e1164c8be974978e015ed2805a",
+    "qhct-namgiao-z17-select-maplibre": "38f3f9426b01ccf7c4699e5c238a5e46",
+    "qhct-namgiao-z17-select-leaflet": "e99db60c4a0f2866f029bfdad41cb792",
+    "qhctNamGiaoZ17-ml-crop": "727c952c2babca02b178fd29c525c667",
+    "qhpk-ranh-city-maplibre": "aa0c1e35254c3a1f01240c7f35a98c3e",
+    "qhpk-ranh-city-leaflet": "85cbe256290143c95b7ba75ec1f8d6e1",
+    "qhpkCity-ml-crop": "35fc252f998d159d6dcc04b6d7ca855d",
+    "qhpk-ranh-kinhthanh-maplibre": "34e849f71c8e515945ae953361e9da38",
+    "qhpk-ranh-kinhthanh-leaflet": "a2c4cc00fa0f074e6b5aca380281f17c",
     "qhpkKinh-ml-crop": "8759abaa7cfd3369271e7f05bd634add"
   },
   "counts": {
@@ -1125,8 +1127,8 @@
     "gt25far": 167,
     "qhc10z16": 405,
     "qhc10z17": 145,
-    "qhctDainoiZ16": 0,
-    "qhctDainoiZ17": 0,
+    "qhctNamGiaoZ16": 235,
+    "qhctNamGiaoZ17": 147,
     "qhpkCity": 177,
     "qhpkKinh": 63
   },
