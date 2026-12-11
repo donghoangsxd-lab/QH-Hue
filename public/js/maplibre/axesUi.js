@@ -486,6 +486,12 @@ function wireAdminUrbanClick() {
   try { map.on('click', 'axis-urban-circle', onBadge); } catch { /* */ }
   map.on('click', onMap);
   document.documentElement.dataset.mlAdminUrbanClickBound = '1';
+  // Hover tip đô thị/phường — tách click; một Popup + throttle rAF.
+  import('./urbanHoverGl.js').then((m) => {
+    try { m.wireUrbanHoverGl(map); } catch (err) {
+      console.warn('[maplibre-axes] urbanHover', err);
+    }
+  }).catch((err) => console.warn('[maplibre-axes] urbanHover import', err));
 }
 
 /** Ghim đầu tư: Leaflet pinGroupsOn — mặc định tắt; tick Chú giải mới hiện symbol. */

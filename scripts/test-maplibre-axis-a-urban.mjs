@@ -22,9 +22,12 @@ assert.match(urbanLayer, /RURAL_FILL\s*=\s*'#4ade80'/);
 assert.match(axis, /LEVEL_FILL\s*=\s*\{\s*II:\s*'#ef4444',\s*III:\s*'#fb923c'\s*\}/);
 assert.match(axis, /RURAL_FILL\s*=\s*'#4ade80'/);
 assert.match(axis, /function buildUrbanAreaFills/);
+assert.match(axis, /function punchRuralUnderParts/);
+assert.match(axis, /punchRuralUnderParts\(/);
 assert.match(axis, /axis-urban-areas-fill|LYR\.urbanFill/);
 assert.match(axis, /u\.part/);
-assert.match(axis, /export \{ LEVEL_FILL/);
+assert.match(axis, /export \{[\s\S]*LEVEL_FILL/);
+assert.match(axis, /punchRuralUnderParts/);
 
 const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 
@@ -96,6 +99,28 @@ assert.match(layerDec, /decisionsWired/);
 const html = read('public/index.html');
 assert.match(html, /data-layer-decision="do-thi-hien-trang"[\s\S]*?data-label="Xem file"/);
 assert.match(html, /data-layer-decision="do-thi-quy-hoach"[\s\S]*?data-label="Xem file"/);
+
+// --- Đợt 3: hover tip + badge nhỏ z≤10 (ML offset) ---
+const hover = read('public/js/maplibre/urbanHoverGl.js');
+assert.match(hover, /export function wireUrbanHoverGl/);
+assert.match(hover, /maplibregl\.Popup|new M\.Popup/);
+assert.match(hover, /requestAnimationFrame/);
+assert.match(hover, /queryRenderedFeatures/);
+assert.match(hover, /WARD_HOVER_MAX_ZOOM_ML\s*=\s*11/);
+assert.match(hover, /pointerOnUrban|urban:\s*true/);
+assert.match(hover, /axis-urban-outline-line/);
+assert.match(urbanLayer, /export function urbanHoverTipHtml/);
+assert.match(urbanLayer, /export function wardHoverTipHtml/);
+assert.match(axesUi, /wireUrbanHoverGl|urbanHoverGl/);
+assert.match(axis, /BADGE_SMALL_ZOOM_ML\s*=\s*9/);
+assert.match(axis, /badgeIconSizeAt/);
+assert.match(axis, /badgeLabelOpacityAt/);
+assert.match(axis, /ua-zoom-low/);
+assert.match(axis, /22 \/ 28|22 \/ 34/);
+assert.doesNotMatch(axis, /badgeIconSizeExpr\s*=\s*\(\)\s*=>\s*\(\[\s*'case'/);
+const css = read('public/css/style.css');
+assert.match(css, /ua-tip-popup/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211g'/);
 
 console.log('test-maplibre-axis-a-urban: ok', {
   hueVerts: ring0.length,
