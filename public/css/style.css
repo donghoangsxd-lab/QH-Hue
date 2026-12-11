@@ -10433,6 +10433,17 @@ body.project-review.la-page #projectReviewHost {
 .axis-dock { display: none; }
 /* Dải 6 trục: ép mỏng ngang tối đa — padding khung/nút sát chữ, không đệm 2 bên dày. */
 body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: 50%; left: max(8px, env(safe-area-inset-left)); right: auto; transform: translateY(-50%); flex-direction: column; gap: 3px; padding: 2px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
+/* Thẩm định: dock 6 trục chỉ nằm trên nửa map — không đè header bảng Thẩm định (z-index dock 1250 > bottom-panel 1100). */
+@media (min-width: 841px) {
+  body.project-review.right-collapsed .axis-dock {
+    top: 12px;
+    bottom: calc(var(--bottom-h, 46vh) + 12px);
+    transform: none;
+    justify-content: center;
+    max-height: none;
+    overflow: auto;
+  }
+}
 .axis-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 54px; min-height: 42px; padding: 3px 1px; border: 0; border-radius: 6px; background: transparent; color: var(--axis-color-muted); font-family: var(--axis-font); font-size: 9.5px; line-height: 1.1; cursor: pointer; }
 .axis-dock button span { display: block; text-align: center; white-space: normal; max-width: 100%; padding: 0; }
 .axis-dock button.active { color: var(--axis-color); background: var(--axis-bg-active); }

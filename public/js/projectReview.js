@@ -1521,15 +1521,27 @@ function hintCollapsedPanel() {
   btn.classList.add('has-news');
 }
 
+/** MapLibre boot mở panel trục (bỏ right-collapsed); Leaflet mặc định thu. Thẩm định cần map rộng như LF. */
+let panelCollapsedBeforeReview = null;
+
 function openHost() {
   window.dispatchEvent(new Event('qh:review-host-clear'));
   document.body.classList.remove('la-page');
   if (!document.body.classList.contains('project-review')) {
     maxWasOn = document.body.classList.contains('bottom-max');
     if (maxWasOn) setBottomPanelMaximized(false);
+    if (panelCollapsedBeforeReview == null) {
+      panelCollapsedBeforeReview = document.body.classList.contains('right-collapsed');
+    }
+    // Giống LF: thu panel trục A–F khi bảng Thẩm định mở (tránh đè sheet / hẹp map).
+    if (!document.body.classList.contains('right-collapsed')) {
+      document.body.classList.add('right-collapsed');
+      document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    }
   }
   document.body.classList.add('project-review');
   map?.invalidateSize({ pan: false });
+  try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
 }
 
 function closeReview() {
@@ -1543,7 +1555,13 @@ function closeReview() {
   document.body.classList.remove('project-review', 'project-view');
   if (wasOpen && maxWasOn) setBottomPanelMaximized(true);
   maxWasOn = false;
+  if (wasOpen && panelCollapsedBeforeReview === false) {
+    document.body.classList.remove('right-collapsed');
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
+  }
+  panelCollapsedBeforeReview = null;
   map?.invalidateSize({ pan: false });
+  try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
   clearMap();
   focusKey = '';
   if (labelsAuto && labelsOverlayOn()) setLabelsOverlay(false);

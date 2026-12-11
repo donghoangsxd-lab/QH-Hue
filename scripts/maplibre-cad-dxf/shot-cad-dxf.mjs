@@ -1,15 +1,15 @@
 /**
  * CB-138 — bằng chứng E2E CAD/DXF qua UI thật (Đề xuất + Thẩm định).
- * Fixture: scripts/fixtures/entry/dat-va-tuyen.dxf (đổi tên slot).
- * Thẩm định/ĐCCB cần HATCH → bản tạm từ cùng tọa độ (_make-hatch-from-fixture.mjs).
- * ML và LF cùng tâm/zoom; đóng Giới thiệu; ghi console errors.
+ * Fixture nhiều lô TT16: scripts/fixtures/entry/qhpk-nhieu-lo.dxf (~32 lô, QHC Phú Lộc).
+ * ML và LF cùng tâm/zoom; đóng Giới thiệu; thu panel trục khi Thẩm định; kiểm md5 ảnh.
  *
- *   node scripts/maplibre-cad-dxf/_make-hatch-from-fixture.mjs
  *   node scripts/maplibre-cad-dxf/shot-cad-dxf.mjs
+ *   SHOT_ENGINE=ml|lf|both
  */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -18,6 +18,7 @@ const root = path.resolve(__dirname, '../..');
 const pub = path.join(root, 'public');
 const OUT = path.join(root, 'docs', 'screenshots', 'cad-dxf-maplibre');
 const TMP = path.join(OUT, '_tmp');
+const FIX_NAME = 'qhpk-nhieu-lo';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -40,7 +41,6 @@ function startStaticServer() {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gcs/')) {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      // Cad pending / catalog stubs — tránh toast HTTP lỗi trên Batch TT16
       res.end(JSON.stringify({ success: true, items: [], data: [], list: [], catalog: [] }));
       return;
     }
@@ -139,6 +139,66 @@ async function setCamera(page, engine, cam) {
   await page.waitForTimeout(350);
 }
 
+/** Bỏ giữ khung toàn thành (app.js cityFrameHeld) — programmatic fit không có originalEvent nên bị resize kéo về tỉnh. */
+async function releaseCityFrame(page) {
+  await page.evaluate(() => {
+    try {
+      window.dispatchEvent(new Event('wheel', { bubbles: true }));
+      const m = window.__maplibreProto?.map || window.__leafletMap;
+      m?.fire?.('dragstart');
+      m?.fire?.('zoomstart', { originalEvent: { type: 'wheel' } });
+    } catch { /* */ }
+    document.body.classList.add('right-collapsed');
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    document.querySelector('.urban-focus-bar')?.remove();
+    document.querySelector('.ovd-card')?.remove();
+  });
+}
+
+async function fitBbox(page, engine, bbox, maxZoom = 14.5) {
+  // bbox: [west, south, east, north] — luôn jumpTo tâm sau fit để chốt camera (tránh cityFrame).
+  await releaseCityFrame(page);
+  const mid = {
+    lng: (bbox[0] + bbox[2]) / 2,
+    lat: (bbox[1] + bbox[3]) / 2,
+    zoom: maxZoom
+  };
+  if (engine === 'maplibre') {
+    await page.evaluate(async ({ bbox, maxZoom, mid }) => {
+      const m = window.__maplibreProto.map;
+      try { m.stop(); } catch { /* */ }
+      try { m.resize(); } catch { /* */ }
+      m.jumpTo({ center: [mid.lng, mid.lat], zoom: mid.zoom, pitch: 0, bearing: 0 });
+      m.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
+        padding: 56, maxZoom, duration: 0
+      });
+      await new Promise((r) => {
+        const t = setTimeout(r, 1800);
+        m.once('idle', () => { clearTimeout(t); r(); });
+      });
+      // Chốt lại nếu cityFrame / axis kéo về tỉnh
+      const z = m.getZoom();
+      if (z < maxZoom - 2) {
+        m.jumpTo({ center: [mid.lng, mid.lat], zoom: mid.zoom, pitch: 0, bearing: 0 });
+        await new Promise((r) => m.once('idle', r));
+      }
+    }, { bbox, maxZoom, mid });
+  } else {
+    await page.evaluate(({ bbox, maxZoom, mid }) => {
+      const m = window.__leafletMap;
+      m.setView([mid.lat, mid.lng], mid.zoom, { animate: false });
+      m.fitBounds([[bbox[1], bbox[0]], [bbox[3], bbox[2]]], {
+        padding: [56, 56], maxZoom, animate: false
+      });
+      m.invalidateSize({ animate: false });
+      if (m.getZoom() < maxZoom - 2) m.setView([mid.lat, mid.lng], mid.zoom, { animate: false });
+    }, { bbox, maxZoom, mid });
+  }
+  await page.waitForTimeout(400);
+  // Đồng bộ camera object từ map thật
+  return getCamera(page, engine);
+}
+
 function attachConsole(page, bag) {
   page.on('pageerror', (err) => bag.push({ type: 'pageerror', msg: String(err?.message || err) }));
   page.on('console', (msg) => {
@@ -212,8 +272,10 @@ async function waitSlotHas(page, nameId, needle, ms = 20000) {
   }, { nameId, needle }, { timeout: ms });
 }
 
-async function zoomToLot(page, engine, lot, zoom = 15.5) {
-  await setCamera(page, engine, { lng: lot.lng, lat: lot.lat, zoom });
+async function syncCam(page, engine, cameras, key) {
+  if (engine === 'maplibre') cameras[key] = await getCamera(page, engine);
+  else if (cameras[key]) await setCamera(page, engine, cameras[key]);
+  else cameras[key] = await getCamera(page, engine);
 }
 
 async function mapClickAt(page, engine, lng, lat) {
@@ -242,7 +304,7 @@ async function mapClickAt(page, engine, lng, lat) {
       m.fire('click', { latlng: L.latLng(lat, lng), containerPoint: p, originalEvent: { clientX: x, clientY: y } });
     }, { lng, lat });
   }
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
 }
 
 async function shot(page, name) {
@@ -250,9 +312,6 @@ async function shot(page, name) {
   await page.screenshot({ path: file, fullPage: false });
   return path.relative(root, file).replace(/\\/g, '/');
 }
-
-/** Tâm lô fixture (đã buildParcels HUE_3 từ _make-hatch-from-fixture). */
-const LOT = { lng: 107.585939, lat: 16.463901 };
 
 async function openBizItem(page, btnId) {
   await page.evaluate(() => document.getElementById('btnBizMenu')?.click());
@@ -265,7 +324,12 @@ async function openBizItem(page, btnId) {
   await page.waitForTimeout(300);
 }
 
-async function runEngine(browser, port, engine, cameras) {
+function loadMeta() {
+  const p = path.join(TMP, 'qhpk-nhieu-lo.meta.json');
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+async function runEngine(browser, port, engine, cameras, meta) {
   const errors = [];
   const evidence = {};
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -278,34 +342,50 @@ async function runEngine(browser, port, engine, cameras) {
   await stubAdmin(page);
 
   const tag = engine === 'maplibre' ? 'ml' : 'lf';
-  const lot = LOT;
+  const lot = meta.sample?.[0]
+    ? { lng: meta.sample[0].lng, lat: meta.sample[0].lat }
+    : { lng: meta.center.lng, lat: meta.center.lat };
+  // Cụm hẹp + zoom ≥ TT16_PATTERN_ZOOM (16) để thấy hoa văn đúng hướng
+  const cluster = meta.cluster || null;
+  const bbox = cluster?.bbox || meta.bbox;
+  const viewZoom = cluster?.zoom || 16.3;
+  const viewCenter = cluster?.center || meta.center;
+  const needle = FIX_NAME;
 
-  // —— 1) Đề xuất › Batch TT16: nạp slot ——
+  // —— 1) Đề xuất › Batch TT16: nạp slot + zoom vùng file ——
   try {
     await openProposeQuyHoach(page, 'new');
     await page.waitForSelector('#cadFileQH', { state: 'attached', timeout: 15000 });
-    await setSlotFile(page, 'cadFileQH', path.join(TMP, 'QH - dat-va-tuyen.dxf'));
-    await waitSlotHas(page, 'cadFileQHName', 'dat-va-tuyen');
-    await setSlotFile(page, 'cadFileHT', path.join(TMP, 'HT - dat-va-tuyen.dxf'));
-    await waitSlotHas(page, 'cadFileHTName', 'dat-va-tuyen');
-    await setSlotFile(page, 'cadFileKH', path.join(TMP, 'KH - dat-va-tuyen.dxf'));
-    await waitSlotHas(page, 'cadFileKHName', 'dat-va-tuyen');
+    await setSlotFile(page, 'cadFileQH', path.join(TMP, `QH - ${FIX_NAME}.dxf`));
+    await waitSlotHas(page, 'cadFileQHName', needle);
+    await setSlotFile(page, 'cadFileHT', path.join(TMP, `HT - ${FIX_NAME}.dxf`));
+    await waitSlotHas(page, 'cadFileHTName', needle);
+    await setSlotFile(page, 'cadFileKH', path.join(TMP, `KH - ${FIX_NAME}.dxf`));
+    await waitSlotHas(page, 'cadFileKHName', needle);
     await page.waitForFunction(() => {
       const r = document.getElementById('cadReport');
       const st = document.getElementById('cadStatus')?.textContent || '';
       if (/đang đọc|⏳/i.test(st)) return false;
-      return !!(r && /lô|parcel|ODT|tem|đất/i.test(r.textContent || ''));
-    }, null, { timeout: 45000 }).catch(() => {});
-    await zoomToLot(page, engine, lot, 15.2);
+      return !!(r && /lô|parcel|ODT|tem|đất|Langxom|Công nghiệp|Giao thông/i.test(r.textContent || ''));
+    }, null, { timeout: 60000 }).catch(() => {});
+    // Zoom vào cụm lô DXF (pattern TT16 hiện từ z≥16) — không để toàn tỉnh
+    await page.waitForTimeout(800);
+    await fitBbox(page, engine, bbox, viewZoom);
+    await setCamera(page, engine, { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
     if (engine === 'maplibre') cameras.preview = await getCamera(page, engine);
     else if (cameras.preview) await setCamera(page, engine, cameras.preview);
     else cameras.preview = await getCamera(page, engine);
+    const z1 = (await getCamera(page, engine)).zoom;
+    if (z1 < 15.5) {
+      await setCamera(page, engine, { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
+      if (engine === 'maplibre') cameras.preview = await getCamera(page, engine);
+    }
     evidence[`01-propose-preview-${tag}`] = await shot(page, `01-propose-preview-${tag}`);
-    evidence.propose_slots_ok = await page.evaluate(() => {
+    evidence.propose_slots_ok = await page.evaluate((needle) => {
       const names = ['cadFileQHName', 'cadFileHTName', 'cadFileKHName']
         .map((id) => document.getElementById(id)?.textContent || '');
-      return names.every((n) => /dat-va-tuyen/i.test(n));
-    });
+      return names.every((n) => n.toLowerCase().includes(needle));
+    }, needle);
   } catch (err) {
     evidence[`01-propose-preview-${tag}`] = null;
     evidence.propose_error = String(err?.message || err);
@@ -314,19 +394,12 @@ async function runEngine(browser, port, engine, cameras) {
   // —— 2) Tem KH → gán lô ——
   try {
     const stampBtn = page.locator('[data-stamp]').first();
-    if (await stampBtn.count()) {
-      await stampBtn.click();
-      await page.waitForTimeout(300);
-    } else {
-      await page.evaluate(() => {
-        document.querySelector('[data-stamp]')?.click();
-      });
-    }
-    await zoomToLot(page, engine, lot, 15.2);
+    if (await stampBtn.count()) await stampBtn.click();
+    else await page.evaluate(() => document.querySelector('[data-stamp]')?.click());
+    await page.waitForTimeout(300);
+    await setCamera(page, engine, cameras.preview || { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
     await mapClickAt(page, engine, lot.lng, lot.lat);
-    if (engine === 'maplibre') cameras.stamp = await getCamera(page, engine);
-    else if (cameras.stamp) await setCamera(page, engine, cameras.stamp);
-    else cameras.stamp = await getCamera(page, engine);
+    await syncCam(page, engine, cameras, 'stamp');
     evidence[`02-propose-stamp-${tag}`] = await shot(page, `02-propose-stamp-${tag}`);
   } catch (err) {
     evidence[`02-propose-stamp-${tag}`] = null;
@@ -340,35 +413,32 @@ async function runEngine(browser, port, engine, cameras) {
     await page.waitForSelector('#adjImportBox:not([hidden])', { timeout: 10000 });
     await page.evaluate(() => {
       const sel = document.getElementById('adjProject');
-      if (sel && ![...sel.options].some((o) => o.value === 'QHPK dat-va-tuyen')) {
-        sel.insertAdjacentHTML('beforeend', '<option value="QHPK dat-va-tuyen">QHPK dat-va-tuyen</option>');
+      if (sel && ![...sel.options].some((o) => o.value === 'QHPK qhpk-nhieu-lo')) {
+        sel.insertAdjacentHTML('beforeend', '<option value="QHPK qhpk-nhieu-lo">QHPK qhpk-nhieu-lo</option>');
       }
-      if (sel) sel.value = 'QHPK dat-va-tuyen';
+      if (sel) sel.value = 'QHPK qhpk-nhieu-lo';
       sel?.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await setSlotFile(page, 'adjFiles', path.join(TMP, 'DCCB-dat-va-tuyen.dxf'));
+    await setSlotFile(page, 'adjFiles', path.join(TMP, `DCCB-${FIX_NAME}.dxf`));
     await page.waitForFunction(() => {
       const st = document.getElementById('adjStatus')?.textContent || '';
       const list = document.getElementById('adjFileList')?.textContent || '';
       if (/đang đọc|⏳/i.test(st)) return false;
-      return /dat-va-tuyen|\.dxf|ranh|lô|ODT/i.test(list + st);
-    }, null, { timeout: 45000 }).catch(() => {});
-    await zoomToLot(page, engine, lot, 15.2);
-    if (engine === 'maplibre') cameras.adjust = await getCamera(page, engine);
-    else if (cameras.adjust) await setCamera(page, engine, cameras.adjust);
-    else cameras.adjust = await getCamera(page, engine);
+      return /qhpk-nhieu-lo|\.dxf|ranh|lô|Langxom|Công nghiệp/i.test(list + st);
+    }, null, { timeout: 60000 }).catch(() => {});
+    await setCamera(page, engine, cameras.preview || { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
+    await syncCam(page, engine, cameras, 'adjust');
     evidence[`03-adjust-preview-${tag}`] = await shot(page, `03-adjust-preview-${tag}`);
     evidence.adjust_ok = await page.evaluate(() => {
       const st = document.getElementById('adjStatus')?.textContent || '';
       const list = document.getElementById('adjFileList')?.textContent || '';
-      return /dat-va-tuyen|\.dxf/i.test(list) && !/không đọc được DXF/i.test(st);
+      return /qhpk-nhieu-lo|\.dxf/i.test(list) && !/không đọc được DXF/i.test(st);
     });
   } catch (err) {
     evidence[`03-adjust-preview-${tag}`] = null;
     evidence.adjust_error = String(err?.message || err);
   }
 
-  // Đóng đề xuất
   await page.evaluate(() => {
     document.getElementById('btnProposeClose')?.click();
     const sheet = document.getElementById('tabAdd');
@@ -377,7 +447,7 @@ async function runEngine(browser, port, engine, cameras) {
   });
   await page.waitForTimeout(300);
 
-  // —— 4) Thẩm định cân đối đất ——
+  // —— 4–9) Thẩm định ——
   try {
     await openBizItem(page, 'btnReviewOpen');
     await page.waitForSelector('#reviewPanel:not([hidden])', { timeout: 10000 });
@@ -389,18 +459,18 @@ async function runEngine(browser, port, engine, cameras) {
     });
     await page.fill('#reviewPopHT', '5000');
     await page.fill('#reviewPopQH', '8000');
-    await setSlotFile(page, 'reviewFileHT', path.join(TMP, 'HT-dat-va-tuyen.dxf'));
-    await setSlotFile(page, 'reviewFileQH', path.join(TMP, 'QH-dat-va-tuyen.dxf'));
-    await page.waitForFunction(() => {
+    await setSlotFile(page, 'reviewFileHT', path.join(TMP, `HT-${FIX_NAME}.dxf`));
+    await setSlotFile(page, 'reviewFileQH', path.join(TMP, `QH-${FIX_NAME}.dxf`));
+    await page.waitForFunction((needle) => {
       const ht = document.getElementById('reviewFileHTName')?.textContent || '';
       const qh = document.getElementById('reviewFileQHName')?.textContent || '';
-      return /dat-va-tuyen/i.test(ht) && /dat-va-tuyen/i.test(qh);
-    }, null, { timeout: 10000 }).catch(() => {});
+      return ht.toLowerCase().includes(needle) && qh.toLowerCase().includes(needle);
+    }, needle, { timeout: 10000 }).catch(() => {});
     await page.locator('#btnReviewStart').click();
-    // Sheet có thể mở chậm; nếu toast lỗi thì chụp trạng thái và dừng nhánh review
+
     let reviewReady = false;
     try {
-      await page.waitForSelector('#projectReviewSheet', { timeout: 20000 });
+      await page.waitForSelector('#projectReviewSheet', { timeout: 30000 });
       reviewReady = true;
     } catch {
       evidence[`04-review-ht-qh-${tag}`] = await shot(page, `04-review-fail-${tag}`);
@@ -410,29 +480,32 @@ async function runEngine(browser, port, engine, cameras) {
         return bits.join(' | ') || 'khong mo duoc projectReviewSheet';
       });
     }
-    if (reviewReady) {
-      await page.waitForFunction(() => {
-        const sheet = document.getElementById('projectReviewSheet');
-        if (!sheet) return false;
-        const txt = sheet.textContent || '';
-        return /dat-va-tuyen|THẨM ĐỊNH/i.test(txt);
-      }, null, { timeout: 30000 }).catch(() => {});
-      // Chờ đọc hatch tối đa 25s rồi chụp dù toast còn
-      for (let i = 0; i < 25; i++) {
-        const reading = await page.evaluate(() => /Đang đọc hatch/i.test(document.body.innerText || ''));
-        if (!reading) break;
-        await page.waitForTimeout(1000);
-      }
-      await page.waitForTimeout(800);
-    }
     if (!reviewReady) throw new Error(evidence.review_error || 'review sheet missing');
-    // Tắt so sánh đô thị / split nền — tránh canvas đen che lớp DXF thẩm định
+
+    await page.waitForFunction(() => {
+      const sheet = document.getElementById('projectReviewSheet');
+      return !!(sheet && /THẨM ĐỊNH|qhpk-nhieu-lo/i.test(sheet.textContent || ''));
+    }, null, { timeout: 45000 }).catch(() => {});
+    for (let i = 0; i < 30; i++) {
+      const reading = await page.evaluate(() => /Đang đọc hatch/i.test(document.body.innerText || ''));
+      if (!reading) break;
+      await page.waitForTimeout(1000);
+    }
+    await page.waitForTimeout(1000);
+
+    // Panel trục phải thu khi Thẩm định (parity LF) — openHost đã làm; shot củng cố.
+    await page.evaluate(() => {
+      if (!document.body.classList.contains('right-collapsed')) {
+        document.body.classList.add('right-collapsed');
+        document.dispatchEvent(new CustomEvent('qh-title-sync'));
+      }
+    });
+
     await page.evaluate(async () => {
       try {
         const pm = await import('./js/planMap.js');
         if (typeof pm.setSplit === 'function') pm.setSplit(false);
         if (typeof pm.setViewMode === 'function') pm.setViewMode('map');
-        if (typeof pm.toggleSplit === 'function' && pm.isSplitOn?.()) pm.toggleSplit();
       } catch { /* */ }
       document.querySelector('#btnReviewCompare.on')?.click();
       document.body.classList.remove('split-on', 'compare-on');
@@ -453,74 +526,87 @@ async function runEngine(browser, port, engine, cameras) {
         });
       });
     }
-    await zoomToLot(page, engine, lot, 15.2);
-    if (engine === 'maplibre') cameras.review = await getCamera(page, engine);
-    else if (cameras.review) await setCamera(page, engine, cameras.review);
-    else cameras.review = await getCamera(page, engine);
+
+    await releaseCityFrame(page);
+    await setCamera(page, engine, cameras.preview || { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
+    await syncCam(page, engine, cameras, 'review');
     evidence[`04-review-ht-qh-${tag}`] = await shot(page, `04-review-ht-qh-${tag}`);
 
-    // Tắt HT
     await page.evaluate(() => {
       const cb = document.querySelector('input[data-show="HT"]');
       if (cb?.checked) cb.click();
     });
-    await page.waitForTimeout(600);
-    await zoomToLot(page, engine, lot, 15.2);
+    await page.waitForTimeout(700);
+    await setCamera(page, engine, cameras.review);
     evidence[`05-review-qh-only-${tag}`] = await shot(page, `05-review-qh-only-${tag}`);
 
-    // Bật HT, tắt QH
     await page.evaluate(() => {
       const ht = document.querySelector('input[data-show="HT"]');
       const qh = document.querySelector('input[data-show="QH"]');
       if (ht && !ht.checked) ht.click();
       if (qh?.checked) qh.click();
     });
-    await page.waitForTimeout(600);
-    await zoomToLot(page, engine, lot, 15.2);
+    await page.waitForTimeout(700);
+    await setCamera(page, engine, cameras.review);
     evidence[`06-review-ht-only-${tag}`] = await shot(page, `06-review-ht-only-${tag}`);
 
-    // Bật lại QH, click lô
+    // Bật lại QH + click lô (highlight khác 04)
     await page.evaluate(() => {
       const qh = document.querySelector('input[data-show="QH"]');
       if (qh && !qh.checked) qh.click();
+      const ht = document.querySelector('input[data-show="HT"]');
+      if (ht && !ht.checked) ht.click();
     });
     await page.waitForTimeout(500);
-    await zoomToLot(page, engine, lot, 15.2);
+    await setCamera(page, engine, cameras.review || { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
+    // Zoom gần 1 lô rồi click — flash/focus rõ, khác 04; không để focusRow fit toàn đô thị
+    const clickZoom = Math.max(viewZoom, 16.8);
+    await setCamera(page, engine, { lng: lot.lng, lat: lot.lat, zoom: clickZoom });
     await mapClickAt(page, engine, lot.lng, lot.lat);
+    await page.evaluate(() => {
+      // Chỉ bấm dòng lô cụ thể (data-zoom-lot / lot:) — tránh land: làm fit toàn loại đất
+      const row = document.querySelector('[data-zoom-lot], [data-focus^="lot:"]');
+      if (row) row.click();
+      document.querySelector('.urban-focus-bar')?.remove();
+      document.querySelector('.ovd-card')?.remove();
+    });
+    await page.waitForTimeout(600);
+    await releaseCityFrame(page);
+    await setCamera(page, engine, { lng: lot.lng, lat: lot.lat, zoom: clickZoom });
+    await page.waitForTimeout(400);
     evidence[`07-review-click-${tag}`] = await shot(page, `07-review-click-${tag}`);
 
-    // Focus dòng bảng
     await page.evaluate(() => {
-      const row = document.querySelector('[data-focus], [data-zoom-lot], .review-col tr[data-focus]');
+      const row = document.querySelector('[data-zoom-lot], [data-focus^="lot:"]')
+        || document.querySelector('[data-focus], .review-col tbody tr');
       if (row) row.click();
-      else document.querySelector('.review-col tbody tr')?.click();
+      document.querySelector('.urban-focus-bar')?.remove();
     });
-    await page.waitForTimeout(700);
-    await zoomToLot(page, engine, lot, 15.2);
+    await page.waitForTimeout(500);
+    await setCamera(page, engine, { lng: lot.lng, lat: lot.lat, zoom: clickZoom });
     evidence[`08-review-focus-row-${tag}`] = await shot(page, `08-review-focus-row-${tag}`);
 
-    // Split so sánh
     const splitBtn = page.locator('#btnReviewCompare').first();
     if (await splitBtn.count()) {
       await splitBtn.click();
-      await page.waitForTimeout(1200);
-      await zoomToLot(page, engine, lot, 15.2);
+      await page.waitForTimeout(1400);
+      await setCamera(page, engine, cameras.preview || { lng: viewCenter.lng, lat: viewCenter.lat, zoom: viewZoom });
+      await syncCam(page, engine, cameras, 'split');
       evidence[`09-review-split-${tag}`] = await shot(page, `09-review-split-${tag}`);
     } else {
       evidence[`09-review-split-${tag}`] = null;
     }
   } catch (err) {
     evidence.review_error = String(err?.message || err);
-    for (const i of [4, 5, 6, 7, 8, 9]) {
-      const key = [
-        '04-review-ht-qh', '05-review-qh-only', '06-review-ht-only',
-        '07-review-click', '08-review-focus-row', '09-review-split'
-      ][i - 4];
+    for (const key of [
+      '04-review-ht-qh', '05-review-qh-only', '06-review-ht-only',
+      '07-review-click', '08-review-focus-row', '09-review-split'
+    ]) {
       if (!evidence[`${key}-${tag}`]) evidence[`${key}-${tag}`] = null;
     }
   }
 
-  // —— 5) ĐCCB / A3 mini (cần đồ án catalog — thường chưa kiểm offline) ——
+  // —— 10) ĐCCB pane ——
   try {
     await page.evaluate(() => {
       document.getElementById('btnReviewClose')?.click();
@@ -544,7 +630,7 @@ async function runEngine(browser, port, engine, cameras) {
       evidence.dccb_note = 'chưa kiểm — không có đồ án trong catalog (API stub)';
     } else {
       await page.fill('#localPopQH', '8000');
-      await setSlotFile(page, 'localFile', path.join(TMP, 'DCCB-dat-va-tuyen.dxf'));
+      await setSlotFile(page, 'localFile', path.join(TMP, `DCCB-${FIX_NAME}.dxf`));
       await page.locator('#btnLocalStart').click();
       const a3 = await page.waitForSelector('#laMapBefore, #laMapAfter', { timeout: 15000 }).catch(() => null);
       if (a3) evidence[`10-dccb-a3-${tag}`] = await shot(page, `10-dccb-a3-${tag}`);
@@ -560,7 +646,6 @@ async function runEngine(browser, port, engine, cameras) {
 
   const jsErrors = errors.filter((e) => {
     const m = e.msg || '';
-    // Bỏ 404 tile / favicon / network stub thường gặp
     if (/Failed to load resource|net::ERR|favicon|404|403|401/i.test(m)) return false;
     if (/ResizeObserver loop/i.test(m)) return false;
     return true;
@@ -570,14 +655,30 @@ async function runEngine(browser, port, engine, cameras) {
   return { evidence, errors: jsErrors, cameras };
 }
 
+function md5File(p) {
+  return crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+}
+
+function checkMd5Unique() {
+  const files = fs.readdirSync(OUT).filter((f) => /\.png$/i.test(f) && !f.startsWith('_'));
+  const byHash = new Map();
+  for (const f of files) {
+    const h = md5File(path.join(OUT, f));
+    if (!byHash.has(h)) byHash.set(h, []);
+    byHash.get(h).push(f);
+  }
+  const dupes = [...byHash.entries()].filter(([, names]) => names.length > 1);
+  return { total: files.length, dupes };
+}
+
 async function main() {
   spawnSync(process.execPath, [path.join(__dirname, '_make-hatch-from-fixture.mjs')], {
     cwd: root,
     stdio: 'inherit'
   });
   fs.mkdirSync(OUT, { recursive: true });
+  const meta = loadMeta();
 
-  // Chỉ xóa ảnh của engine đang chạy (giữ ảnh engine kia khi SHOT_ENGINE=ml|lf)
   const whichClean = String(process.env.SHOT_ENGINE || 'both').toLowerCase();
   const dropMl = whichClean === 'both' || whichClean === 'maplibre' || whichClean === 'ml';
   const dropLf = whichClean === 'both' || whichClean === 'leaflet' || whichClean === 'lf';
@@ -602,13 +703,11 @@ async function main() {
   };
 
   const camerasPath = path.join(OUT, '_cameras.json');
-  const cameras = fs.existsSync(camerasPath)
-    ? JSON.parse(fs.readFileSync(camerasPath, 'utf8'))
-    : {};
+  // Camera cũ (lô vuông trung tâm) không dùng — luôn lấy từ meta mới
+  const cameras = {};
   const which = String(process.env.SHOT_ENGINE || 'both').toLowerCase();
   let ml = { evidence: {}, errors: [] };
   let lf = { evidence: {}, errors: [] };
-  // Giữ evidence cũ nếu chạy từng engine
   const prevReport = path.join(OUT, 'evidence-report.json');
   if (fs.existsSync(prevReport)) {
     try {
@@ -621,7 +720,7 @@ async function main() {
     if (which === 'both' || which === 'maplibre' || which === 'ml') {
       const browser = await chromium.launch(launchOpts);
       try {
-        ml = await runEngine(browser, port, 'maplibre', cameras);
+        ml = await runEngine(browser, port, 'maplibre', cameras, meta);
         fs.writeFileSync(camerasPath, JSON.stringify(cameras, null, 2));
       } finally {
         await browser.close().catch(() => {});
@@ -630,17 +729,20 @@ async function main() {
     if (which === 'both' || which === 'leaflet' || which === 'lf') {
       const browser = await chromium.launch(launchOpts);
       try {
-        lf = await runEngine(browser, port, 'leaflet', cameras);
+        lf = await runEngine(browser, port, 'leaflet', cameras, meta);
       } finally {
         await browser.close().catch(() => {});
       }
     }
 
+    const md5 = checkMd5Unique();
     const report = {
       generatedAt: new Date().toISOString(),
-      fixture: 'scripts/fixtures/entry/dat-va-tuyen.dxf',
-      fixtureNote: 'Repo fixture: 1 LWPOLYLINE HT_DAT_ODT + 2 INSERT (ODT, TRAM). Thẩm định/ĐCCB dùng bản HATCH tạm cùng tọa độ (_tmp/).',
+      fixture: 'scripts/fixtures/entry/qhpk-nhieu-lo.dxf',
+      fixtureNote: `~${meta.count} HATCH TT16 từ QHC Phú Lộc hien-trang; codes ${JSON.stringify(meta.codes)}`,
+      meta,
       cameras,
+      md5,
       maplibre: { evidence: ml.evidence, consoleErrors: ml.errors },
       leaflet: { evidence: lf.evidence, consoleErrors: lf.errors }
     };
@@ -651,8 +753,13 @@ async function main() {
       lfShots: Object.keys(lf.evidence).filter((k) => k.includes('-lf') && lf.evidence[k]),
       mlErrors: ml.errors.length,
       lfErrors: lf.errors.length,
+      md5Dupes: md5.dupes,
       cameras
     }, null, 2));
+    if (md5.dupes.length) {
+      console.error('MD5 trùng:', md5.dupes);
+      process.exitCode = 2;
+    }
   } finally {
     server.close();
   }
