@@ -120,7 +120,7 @@ assert.match(axis, /22 \/ 28|22 \/ 34/);
 assert.doesNotMatch(axis, /badgeIconSizeExpr\s*=\s*\(\)\s*=>\s*\(\[\s*'case'/);
 const css = read('public/css/style.css');
 assert.match(css, /ua-tip-popup/);
-assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211g'/);
+assert.match(read('public/js/gbaVersion.js'), /SHELL_V\s*=\s*'20261211h'/);
 
 console.log('test-maplibre-axis-a-urban: ok', {
   hueVerts: ring0.length,
