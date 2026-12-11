@@ -24,7 +24,7 @@ const mime = {
   '.svg': 'image/svg+xml'
 };
 
-function proxyGcs(req, res) {
+function proxyUp(req, res, pathOverride) {
   const headers = {
     ...req.headers,
     host: UP,
@@ -36,7 +36,7 @@ function proxyGcs(req, res) {
   delete headers['accept-encoding'];
   const p = https.request({
     hostname: UP,
-    path: req.url,
+    path: pathOverride || req.url,
     method: req.method,
     headers
   }, (pr) => {
@@ -53,7 +53,9 @@ function proxyGcs(req, res) {
 http.createServer((req, res) => {
   try {
     let u = decodeURIComponent((req.url || '/').split('?')[0]);
-    if (u.startsWith('/gcs/') || u === '/gcs') return proxyGcs(req, res);
+    if (u.startsWith('/gcs/') || u === '/gcs') return proxyUp(req, res);
+    // Symlink chuyen-nganh local thường trống — lấy GeoJSON từ Worker.
+    if (u.startsWith('/data/chuyen-nganh/')) return proxyUp(req, res);
     if (u === '/') u = '/index.html';
     const fp = path.normalize(path.join(root, u.replace(/^\//, '')));
     if (!fp.startsWith(root) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {

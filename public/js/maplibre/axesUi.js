@@ -52,6 +52,7 @@ import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
+import { initGt25GisGl } from './gt25GisGl.js';
 import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
@@ -892,6 +893,9 @@ export async function bootAxesUi(bootCtx) {
   }
   try { initQhcRoadsGl(mapGl()); } catch (err) {
     console.warn('[maplibre-axes] qhcRoadsGl', err);
+  }
+  try { initGt25GisGl(mapGl()); } catch (err) {
+    console.warn('[maplibre-axes] gt25GisGl', err);
   }
   try {
     initQhpkRanhGl(mapGl(), paintInfo);

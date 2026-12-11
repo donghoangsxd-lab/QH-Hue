@@ -336,6 +336,18 @@ function isMapLibreEngine() {
       || !!window.__maplibreProto?.map);
 }
 
+async function setGt25GisOnMapLibre(layer, on) {
+  try {
+    const mod = await import('./maplibre/gt25GisGl.js');
+    if (!mod.gt25GisKind(layer)) return false;
+    await mod.setGt25GisLayer(layer, on);
+    return true;
+  } catch (err) {
+    console.warn('[chuyenNganh] gt25GisGl', err);
+    return false;
+  }
+}
+
 async function setLayerOn(layer, on, { frame = false } = {}) {
   setLayerFlag(layer.id, on);
   if (layer.bind) reflectBind(layer.bind, on);
@@ -346,10 +358,13 @@ async function setLayerOn(layer, on, { frame = false } = {}) {
     if (!gt25HeadApplying) await refreshGt25Roads();
   } else if (!layer.bind) {
     if (!on) clearDrawn(layer.id);
-    else if (isMapLibreEngine()) {
-      // MapLibre: CN/cầu qua PMTiles + bridgeLayer — giữ cờ, không vẽ Leaflet GeoJSON
-      // (showFile fail sẽ xóa cờ → tick «Cầu…» không bật cn_giao_thong/bridges).
-    } else {
+    if (isMapLibreEngine()) {
+      // Cầu / đầu mối / thủy: GeoJSON MapLibre (parity showFile); không bật CN xanh đồng loạt.
+      const handled = await setGt25GisOnMapLibre(layer, on);
+      if (!handled && on) {
+        // Ngành khác trên ML: giữ cờ; PMTiles CN chỉ khi trục C (axisLayers.syncCn).
+      }
+    } else if (on) {
       try { await showFile(layer, frame); }
       catch (err) {
         setLayerFlag(layer.id, false);
@@ -387,7 +402,13 @@ function legendHtml(sector) {
     });
     const rails = Object.values(RAIL_KINDS).map(k => `<span><i style="background:${k.color}"></i>${escapeHtml(k.short || k.label)}</span>`);
     const stages = ROAD_STAGES.map(s => `<span><i class="${s.dash ? 'is-dash' : ''}"></i>${escapeHtml(s.label)}</span>`);
-    return `<div class="cn-legend" aria-label="Chú giải giao thông">${roads.join('')}${rails.join('')}${stages.join('')}${dash}</div>`;
+    const extras = [
+      `<span><i style="background:#f97316"></i>Cầu giao thông</span>`,
+      `<span><i style="background:#0f766e"></i>Đường thủy</span>`,
+      `<span><i style="background:#334155"></i>Nút giao / đầu mối</span>`,
+      `<span><i style="background:#1d4ed8"></i>Bến · cảng · ga (TT16)</span>`
+    ].join('');
+    return `<div class="cn-legend" aria-label="Chú giải giao thông">${roads.join('')}${rails.join('')}${stages.join('')}${extras}${dash}</div>`;
   }
   const color = SECTOR_COLOR[sector] || '#94a3b8';
   const label = SECTORS.find(s => s.id === sector)?.label || '';
