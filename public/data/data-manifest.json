@@ -2,7 +2,7 @@
   "algo": "sha1",
   "hexLen": 12,
   "note": "Text (json/geojson/csv/txt): hash sau chuẩn hóa LF (khớp git/Cloudflare). PMTiles: hash nguyên byte. maplibre/* trên GCS (EXTERNAL_GCS_FILES). Không dùng size+mtime.",
-  "generatedAt": "2026-12-11T02:54:23.986Z",
+  "generatedAt": "2026-12-11T03:05:59.238Z",
   "count": 184,
   "files": {
     "bridges/bridges-flare.geojson": "77bbb12a5a34",
@@ -184,7 +184,7 @@
     "qhpk-pilot/qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d.pmtiles": "7914247f66bc",
     "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
     "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
-    "whats-new.json": "9d1383d301a7",
+    "whats-new.json": "9ebe1eeb4ecf",
     "maplibre/qhc_10000.894f684c2302.pmtiles": "894f684c2302",
     "maplibre/qhpk_2000.988651d23494.pmtiles": "988651d23494",
     "maplibre/qhct_500.be95bcd8293a.pmtiles": "be95bcd8293a",

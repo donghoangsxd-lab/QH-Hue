@@ -507,6 +507,8 @@ export function setUrbanClassFillOpacity(v) {
   statusLayer.syncOpacity();
   visionLayer.syncOpacity();
   visionLeft.syncOpacity();
+  // MapLibre: SealCanvas không chạy — đồng bộ fill-opacity GL (zoomFill × mul).
+  try { window.__maplibreAxes?.setUrbanFillOpacityMul?.(next); } catch { /* */ }
 }
 
 /** Đô thị hiện trạng (QĐ 614) theo id, có ranh; null nếu chỉ có ký hiệu điểm */

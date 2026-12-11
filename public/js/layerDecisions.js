@@ -202,8 +202,15 @@ async function load() {
   paintLayerDecisions();
 }
 
+let decisionsWired = false;
+
 export function initLayerDecisions() {
   paintLayerDecisions();
+  if (decisionsWired) {
+    load();
+    return;
+  }
+  decisionsWired = true;
   document.addEventListener('click', (e) => {
     // Ưu tiên mục menu (Quy định / Thuyết minh) trước nút mở menu — tránh nuốt click.
     const pick = e.target.closest('[data-dossier-pick]');

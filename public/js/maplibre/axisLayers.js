@@ -76,6 +76,16 @@ const LEVEL_FILL = { II: '#ef4444', III: '#fb923c' };
 const RURAL_FILL = '#4ade80';
 const URBAN_LINE = '#f8fafc';
 
+/**
+ * Opacity nền phân loại đô thị — copy đúng Leaflet urbanAreaLayer.js:
+ * zoomFill(z) × userFillMul; xã = nửa đô thị.
+ * z≤10: 0.55 · z≤11: 0.42 · z≤12: 0.3 · z≤14: 0.14 · else 0.06
+ */
+const zoomFill = (z) => (z <= 10 ? 0.55 : z <= 11 ? 0.42 : z <= 12 ? 0.3 : z <= 14 ? 0.14 : 0.06);
+let userFillMul = 1;
+let urbanZoomBound = false;
+const BADGE_MAX_ZOOM = 15;
+
 /** HT (QĐ 614) | QH (QĐ 756 vision). */
 let adminUrbanSide = 'HT';
 let urbanPtsFcHt = null;
@@ -487,6 +497,55 @@ export function setQhc25NyiNotice(on) {
   setQhcRasterNyiNotice('qhc25', on);
 }
 
+/** Opacity tô đô thị/xã theo zoom + thanh Độ trong suốt (parity SealCanvas Leaflet). */
+export function syncUrbanFillOpacity(map = mapGl()) {
+  if (!map?.getLayer) return { ok: false };
+  const z = typeof map.getZoom === 'function' ? map.getZoom() : 10;
+  const op = zoomFill(z) * userFillMul;
+  const ruralOp = op * 0.5;
+  const levelKey = adminUrbanSide === 'QH' ? 'levelQh' : 'level';
+  if (map.getLayer('overlay-admin-fill')) {
+    try {
+      map.setPaintProperty('overlay-admin-fill', 'fill-opacity', [
+        'case',
+        ['==', ['get', levelKey], 'rural'],
+        ruralOp,
+        op
+      ]);
+    } catch { /* */ }
+  }
+  if (map.getLayer(LYR.urbanFill)) {
+    try { map.setPaintProperty(LYR.urbanFill, 'fill-opacity', op); } catch { /* */ }
+  }
+  // Badge ẩn khi z > 15 — khớp Leaflet BADGE_MAX_ZOOM (chỉ khi lớp đô thị đang bật).
+  try {
+    const fillVis = map.getLayer(LYR.urbanFill)
+      ? map.getLayoutProperty(LYR.urbanFill, 'visibility')
+      : 'none';
+    const badgeOn = fillVis !== 'none' && z <= BADGE_MAX_ZOOM;
+    for (const id of [LYR.urbanCircle, LYR.urbanLabel]) {
+      if (!map.getLayer(id)) continue;
+      map.setLayoutProperty(id, 'visibility', badgeOn ? 'visible' : 'none');
+    }
+  } catch { /* */ }
+  return { ok: true, z, op, ruralOp, mul: userFillMul };
+}
+
+/** Hệ số thanh Độ trong suốt trục A (0–1) — gọi từ urbanAreaLayer / legendPanel. */
+export function setUrbanFillOpacityMul(v) {
+  const next = Math.max(0, Math.min(1, Number(v)));
+  if (!Number.isFinite(next)) return { ok: false };
+  userFillMul = next;
+  return syncUrbanFillOpacity();
+}
+
+function bindUrbanZoomOpacity(map) {
+  if (!map || urbanZoomBound) return;
+  urbanZoomBound = true;
+  map.on('zoom', () => { syncUrbanFillOpacity(map); });
+  map.on('zoomend', () => { syncUrbanFillOpacity(map); });
+}
+
 /** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). */
 function styleAdminLayers(map, mode = 'urban') {
   if (map.getLayer('overlay-admin-fill')) {
@@ -497,7 +556,7 @@ function styleAdminLayers(map, mode = 'urban') {
       map.setPaintProperty('overlay-admin-fill', 'fill-color', [
         'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
       ]);
-      map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+      syncUrbanFillOpacity(map);
     }
   }
   if (map.getLayer('overlay-admin-line')) {
@@ -628,8 +687,8 @@ function ensureUrbanAreaFillLayer(map) {
       layout: { visibility: 'none' },
       paint: {
         'fill-color': ['coalesce', ['get', 'fillColor'], LEVEL_FILL.III],
-        // Khớp Leaflet townRenderer seal — đậm hơn nền xã để cam loại III nhìn rõ.
-        'fill-opacity': 0.55
+        // Mặc định z≤10; syncUrbanFillOpacity ghi đè theo zoom + slider.
+        'fill-opacity': zoomFill(10)
       },
       filter: [
         'any',
@@ -1040,6 +1099,7 @@ export async function paintUrbanOnMap(map, mode = 'ht') {
   await ensureUrbanBadgeLayers(map);
   ensureUrbanOutlineLayer(map);
   ensureUrbanAreaFillLayer(map);
+  bindUrbanZoomOpacity(map);
   map.getSource(SRC.urbanPts)?.setData(pts);
   setUrbanOutlineData(map, outlineFc);
   setUrbanAreaFillData(map, outlineFc, mode === 'qh' ? URBANS_VISION : URBANS_614);
@@ -1048,6 +1108,7 @@ export async function paintUrbanOnMap(map, mode = 'ht') {
   ]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
   }
+  syncUrbanFillOpacity(map);
   return {
     ok: true,
     n: (fc.features?.length || 0) + (pts.features?.length || 0),
@@ -1184,7 +1245,7 @@ export async function applyBaseBoundVisibility() {
   if (map.getLayer('overlay-admin-fill')) {
     try {
       map.setLayoutProperty('overlay-admin-fill', 'visibility', fillOn ? 'visible' : 'none');
-      if (fillOn) map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0.42);
+      if (fillOn) syncUrbanFillOpacity(map);
     } catch { /* */ }
   }
   for (const id of [LYR.urbanFill, LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel]) {
