@@ -1,64 +1,1140 @@
 {
-  "at": "2026-12-11T01:52:48.256Z",
+  "at": "2026-12-11T02:49:00.177Z",
   "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
-  "shots": {
+  "frames": {
     "gt25z13": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-maplibre.png",
-      "count": {
-        "eng": "maplibre",
-        "n": 450,
-        "layers": 2,
-        "api": true
-      },
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z13-ml-crop.png"
+      "name": "gt25-kinhthanh-z13",
+      "level": "qhc25",
+      "center": [
+        107.57,
+        16.495
+      ],
+      "zoom": 13,
+      "enableGt25": true,
+      "countLayers": [
+        "qhc-roads-25-stroke",
+        "qhc-roads-25-casing"
+      ]
     },
     "gt25z15": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-maplibre.png",
-      "count": {
-        "eng": "maplibre",
-        "n": 450,
-        "layers": 2,
-        "api": true
-      },
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z15-ml-crop.png"
+      "name": "gt25-kinhthanh-z15",
+      "level": "qhc25",
+      "center": [
+        107.57,
+        16.495
+      ],
+      "zoom": 15,
+      "enableGt25": true,
+      "countLayers": [
+        "qhc-roads-25-stroke",
+        "qhc-roads-25-casing"
+      ]
     },
     "gt25far": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-maplibre.png",
-      "count": {
-        "eng": "maplibre",
-        "n": 450,
-        "layers": 2,
-        "api": true
-      },
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25far-ml-crop.png"
+      "name": "gt25-phuvang",
+      "level": "qhc25",
+      "center": [
+        107.7,
+        16.42
+      ],
+      "zoom": 13,
+      "enableGt25": true,
+      "countLayers": [
+        "qhc-roads-25-stroke",
+        "qhc-roads-25-casing"
+      ]
     },
     "qhc10z16": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-maplibre.png",
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z16-ml-crop.png"
+      "name": "qhc10-thuhoa-z16",
+      "level": "qhc10",
+      "center": [
+        107.59,
+        16.468
+      ],
+      "zoom": 16,
+      "countLayers": null
     },
     "qhc10z17": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-maplibre.png",
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z17-ml-crop.png"
+      "name": "qhc10-thuhoa-z17",
+      "level": "qhc10",
+      "center": [
+        107.59,
+        16.468
+      ],
+      "zoom": 17,
+      "countLayers": null
+    },
+    "qhctDainoiZ16": {
+      "name": "qhct-dainoi-z16-select",
+      "level": "qhct",
+      "center": [
+        107.578,
+        16.469
+      ],
+      "zoom": 16,
+      "selectLot": true,
+      "countLayers": null
+    },
+    "qhctDainoiZ17": {
+      "name": "qhct-dainoi-z17-select",
+      "level": "qhct",
+      "center": [
+        107.578,
+        16.469
+      ],
+      "zoom": 17,
+      "selectLot": true,
+      "countLayers": null
     },
     "qhpkCity": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-maplibre.png",
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkCity-ml-crop.png"
+      "name": "qhpk-ranh-city",
+      "level": "qhpk",
+      "center": [
+        107.58,
+        16.45
+      ],
+      "zoom": 12,
+      "countLayers": [
+        "axis-qhpk-catalog-ranh-line",
+        "axis-qhpk-catalog-ranh-fill",
+        "plan-ranh_do_an-ranh"
+      ]
     },
     "qhpkKinh": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-maplibre.png",
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkKinh-ml-crop.png"
-    },
-    "dainoi": {
-      "maplibre": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-select-maplibre.png",
-      "leaflet": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-select-leaflet.png",
-      "crop": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\dainoi-ml-crop.png"
+      "name": "qhpk-ranh-kinhthanh",
+      "level": "qhpk",
+      "center": [
+        107.57,
+        16.495
+      ],
+      "zoom": 15,
+      "countLayers": [
+        "axis-qhpk-catalog-ranh-line",
+        "axis-qhpk-catalog-ranh-fill",
+        "plan-ranh_do_an-ranh"
+      ]
     }
+  },
+  "shots": {
+    "gt25z13": {
+      "key": "gt25z13",
+      "name": "gt25-kinhthanh-z13",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-maplibre.png",
+        "md5": "2d7b3e44a9dacf2d0908e5d76554090d",
+        "bytes": 2259856,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 13,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 13,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhc25",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-b-scheme-label",
+            "plan-b-lot-label-qhpk"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 214,
+          "layers": [
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-casing"
+          ],
+          "zoom": 13
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z13-leaflet.png",
+        "md5": "e53ddff64c954309284198b1edb986ab",
+        "bytes": 2076460,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 13,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 13,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhc25",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z13-ml-crop.png",
+        "md5": "204c9e073c8fec86cd43fd451def3584",
+        "bytes": 465635,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "gt25z15": {
+      "key": "gt25z15",
+      "name": "gt25-kinhthanh-z15",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-maplibre.png",
+        "md5": "e7b7e03a569ba2cbd6fb402763d053cf",
+        "bytes": 2237932,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 15,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 15,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhc25",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-b-scheme-label",
+            "plan-b-lot-label-qhpk"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 36,
+          "layers": [
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-casing"
+          ],
+          "zoom": 15
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-kinhthanh-z15-leaflet.png",
+        "md5": "416f2b9d79c10133abe2cc076c17a49a",
+        "bytes": 672673,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 15,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 15,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhc25",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25z15-ml-crop.png",
+        "md5": "2d2230a1add569f5997d78b93d3ecc65",
+        "bytes": 446595,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "gt25far": {
+      "key": "gt25far",
+      "name": "gt25-phuvang",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-maplibre.png",
+        "md5": "435958564cb80bde1016158cca24d636",
+        "bytes": 2113920,
+        "want": {
+          "center": [
+            107.7,
+            16.42
+          ],
+          "zoom": 13,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 13,
+          "center": [
+            107.7,
+            16.42
+          ],
+          "level": "qhc25",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-b-scheme-label",
+            "plan-b-lot-label-qhpk"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 167,
+          "layers": [
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-casing"
+          ],
+          "zoom": 13
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25-phuvang-leaflet.png",
+        "md5": "068121fff2dd59526bddc346c7de1233",
+        "bytes": 1593708,
+        "want": {
+          "center": [
+            107.7,
+            16.42
+          ],
+          "zoom": 13,
+          "level": "qhc25"
+        },
+        "view": {
+          "zoom": 13,
+          "center": [
+            107.7,
+            16.42
+          ],
+          "level": "qhc25",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\gt25far-ml-crop.png",
+        "md5": "9d7e760328b44617697de31f1cc37b07",
+        "bytes": 434563,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhc10z16": {
+      "key": "qhc10z16",
+      "name": "qhc10-thuhoa-z16",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-maplibre.png",
+        "md5": "b2e16b74770259f67750577720cd0a81",
+        "bytes": 1956851,
+        "want": {
+          "center": [
+            107.59,
+            16.468
+          ],
+          "zoom": 16,
+          "level": "qhc10"
+        },
+        "view": {
+          "zoom": 16,
+          "center": [
+            107.59,
+            16.468
+          ],
+          "level": "qhc10",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX",
+            "plan-qhc_10000-pat-C-HTNG",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-9-TM",
+            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-pat-C-CN",
+            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-HTDT",
+            "plan-qhc_10000-pat-C-RPH",
+            "plan-qhc_10000-pat-DCS",
+            "plan-qhc_10000-pat-C-AN"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 405,
+          "layers": [
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight"
+          ],
+          "zoom": 16
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z16-leaflet.png",
+        "md5": "fa4a9d33958ce95fbb6d7166b58a6a8f",
+        "bytes": 1156221,
+        "want": {
+          "center": [
+            107.59,
+            16.468
+          ],
+          "zoom": 16,
+          "level": "qhc10"
+        },
+        "view": {
+          "zoom": 16,
+          "center": [
+            107.59,
+            16.468
+          ],
+          "level": "qhc10",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z16-ml-crop.png",
+        "md5": "64aa79b5110718c25a8fb49685dc6ae5",
+        "bytes": 349339,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhc10z17": {
+      "key": "qhc10z17",
+      "name": "qhc10-thuhoa-z17",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-maplibre.png",
+        "md5": "46627f6efd02da256be08ac064a434ca",
+        "bytes": 1838862,
+        "want": {
+          "center": [
+            107.59,
+            16.468
+          ],
+          "zoom": 17,
+          "level": "qhc10"
+        },
+        "view": {
+          "zoom": 17,
+          "center": [
+            107.59,
+            16.468
+          ],
+          "level": "qhc10",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX",
+            "plan-qhc_10000-pat-C-HTNG",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-9-TM",
+            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-pat-C-CN",
+            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-HTDT",
+            "plan-qhc_10000-pat-C-RPH",
+            "plan-qhc_10000-pat-DCS",
+            "plan-qhc_10000-pat-C-AN"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 145,
+          "layers": [
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-line",
+            "plan-qhc_10000-highlight"
+          ],
+          "zoom": 17
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10-thuhoa-z17-leaflet.png",
+        "md5": "1a55792c50c85f487fb1951edb7edc91",
+        "bytes": 1590682,
+        "want": {
+          "center": [
+            107.59,
+            16.468
+          ],
+          "zoom": 17,
+          "level": "qhc10"
+        },
+        "view": {
+          "zoom": 17,
+          "center": [
+            107.59,
+            16.468
+          ],
+          "level": "qhc10",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhc10z17-ml-crop.png",
+        "md5": "7f2fc820a1b103b9ca5851f0cc1aa450",
+        "bytes": 348576,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhctDainoiZ16": {
+      "key": "qhctDainoiZ16",
+      "name": "qhct-dainoi-z16-select",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z16-select-maplibre.png",
+        "md5": "356708ae3b479ec2b06dc2d1950b55f8",
+        "bytes": 2208526,
+        "want": {
+          "center": [
+            107.578,
+            16.469
+          ],
+          "zoom": 16,
+          "level": "qhct"
+        },
+        "view": {
+          "zoom": 16,
+          "center": [
+            107.578,
+            16.469
+          ],
+          "level": "qhct",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX",
+            "plan-qhc_10000-pat-C-HTNG",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-9-TM",
+            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-pat-C-CN",
+            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-HTDT",
+            "plan-qhc_10000-pat-C-RPH",
+            "plan-qhc_10000-pat-DCS",
+            "plan-qhc_10000-pat-C-AN"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 0,
+          "layers": [
+            "plan-qhct_500-solid",
+            "plan-qhct_500-line",
+            "plan-qhct_500-highlight"
+          ],
+          "zoom": 16
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z16-select-leaflet.png",
+        "md5": "89c18c1b078c8a7dec696a21bd265fa8",
+        "bytes": 2672830,
+        "want": {
+          "center": [
+            107.578,
+            16.469
+          ],
+          "zoom": 16,
+          "level": "qhct"
+        },
+        "view": {
+          "zoom": 16,
+          "center": [
+            107.578,
+            16.469
+          ],
+          "level": "qhct",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctDainoiZ16-ml-crop.png",
+        "md5": "f8001935242389398481aa73b7198fb5",
+        "bytes": 456196,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhctDainoiZ17": {
+      "key": "qhctDainoiZ17",
+      "name": "qhct-dainoi-z17-select",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z17-select-maplibre.png",
+        "md5": "abfb20424f5849cd5e886f0693b8b3ec",
+        "bytes": 2078351,
+        "want": {
+          "center": [
+            107.578,
+            16.469
+          ],
+          "zoom": 17,
+          "level": "qhct"
+        },
+        "view": {
+          "zoom": 17,
+          "center": [
+            107.578,
+            16.469
+          ],
+          "level": "qhct",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX",
+            "plan-qhc_10000-pat-C-HTNG",
+            "plan-qhc_10000-pat-C-QP",
+            "plan-qhc_10000-pat-9-TM",
+            "plan-qhc_10000-pat-SX-VL",
+            "plan-qhc_10000-pat-C-HH",
+            "plan-qhc_10000-pat-C-CXHC",
+            "plan-qhc_10000-pat-C-CN",
+            "plan-qhc_10000-pat-C-DL",
+            "plan-qhc_10000-pat-C-HTDT",
+            "plan-qhc_10000-pat-C-RPH",
+            "plan-qhc_10000-pat-DCS",
+            "plan-qhc_10000-pat-C-AN"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 0,
+          "layers": [
+            "plan-qhct_500-solid",
+            "plan-qhct_500-line",
+            "plan-qhct_500-highlight"
+          ],
+          "zoom": 17
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhct-dainoi-z17-select-leaflet.png",
+        "md5": "2b33762f49ee77b53203bfff2e168051",
+        "bytes": 2654733,
+        "want": {
+          "center": [
+            107.578,
+            16.469
+          ],
+          "zoom": 17,
+          "level": "qhct"
+        },
+        "view": {
+          "zoom": 17,
+          "center": [
+            107.578,
+            16.469
+          ],
+          "level": "qhct",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhctDainoiZ17-ml-crop.png",
+        "md5": "8c3fb670dd7ce1c0cfe83b8761f42148",
+        "bytes": 444334,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhpkCity": {
+      "key": "qhpkCity",
+      "name": "qhpk-ranh-city",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-maplibre.png",
+        "md5": "b491fca3d8411ab8daa82139f1fd67b1",
+        "bytes": 2275305,
+        "want": {
+          "center": [
+            107.58,
+            16.45
+          ],
+          "zoom": 12,
+          "level": "qhpk"
+        },
+        "view": {
+          "zoom": 12,
+          "center": [
+            107.58,
+            16.45
+          ],
+          "level": "qhpk",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-pat-DT-TG",
+            "plan-qhpk_2000-pat-HO",
+            "plan-qhpk_2000-pat-1-CV",
+            "plan-qhpk_2000-pat-SS",
+            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-O-NO",
+            "plan-qhpk_2000-pat-9-TM",
+            "plan-qhpk_2000-pat-AN",
+            "plan-qhpk_2000-pat-8-VH",
+            "plan-qhpk_2000-pat-CC-DV",
+            "plan-qhpk_2000-pat-4-TH",
+            "plan-qhpk_2000-pat-CQ",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 177,
+          "layers": [
+            "axis-qhpk-catalog-ranh-line",
+            "axis-qhpk-catalog-ranh-fill"
+          ],
+          "zoom": 12
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-city-leaflet.png",
+        "md5": "aab2bd15dd2aae835838c5793cda4374",
+        "bytes": 2451867,
+        "want": {
+          "center": [
+            107.58,
+            16.45
+          ],
+          "zoom": 12,
+          "level": "qhpk"
+        },
+        "view": {
+          "zoom": 12,
+          "center": [
+            107.58,
+            16.45
+          ],
+          "level": "qhpk",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkCity-ml-crop.png",
+        "md5": "47b207ac4ddd86be29787810b2a80e04",
+        "bytes": 478050,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    },
+    "qhpkKinh": {
+      "key": "qhpkKinh",
+      "name": "qhpk-ranh-kinhthanh",
+      "maplibre": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-maplibre.png",
+        "md5": "91834f531d4b25faba5c5d33294df015",
+        "bytes": 2068876,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 15,
+          "level": "qhpk"
+        },
+        "view": {
+          "zoom": 15,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhpk",
+          "layerSample": [
+            "overlay-ranh-fill",
+            "overlay-ranh-line",
+            "plan-qhpk_2000-solid",
+            "plan-qhpk_2000-white",
+            "plan-qhpk_2000-pat-DT-TG",
+            "plan-qhpk_2000-pat-HO",
+            "plan-qhpk_2000-pat-1-CV",
+            "plan-qhpk_2000-pat-SS",
+            "plan-qhpk_2000-pat-2-BDX",
+            "plan-qhpk_2000-pat-O-NO",
+            "plan-qhpk_2000-pat-9-TM",
+            "plan-qhpk_2000-pat-AN",
+            "plan-qhpk_2000-pat-8-VH",
+            "plan-qhpk_2000-pat-CC-DV",
+            "plan-qhpk_2000-pat-4-TH",
+            "plan-qhpk_2000-pat-CQ",
+            "plan-qhpk_2000-line",
+            "plan-qhpk_2000-highlight",
+            "qhc-roads-25-casing",
+            "qhc-roads-25-stroke",
+            "qhc-roads-25-focus-glow",
+            "qhc-roads-25-focus-stroke",
+            "qhc-roads-25-shield",
+            "qhc-roads-10-casing",
+            "qhc-roads-10-stroke",
+            "qhc-roads-10-focus-glow",
+            "qhc-roads-10-focus-stroke",
+            "qhc-roads-10-shield",
+            "plan-qhc_10000-solid",
+            "plan-qhc_10000-white",
+            "plan-qhc_10000-pat-C-SS",
+            "plan-qhc_10000-pat-C-HO",
+            "plan-qhc_10000-pat-C-NN",
+            "plan-qhc_10000-pat-C-CXDT",
+            "plan-qhc_10000-pat-C-DVO",
+            "plan-qhc_10000-pat-C-CXCD",
+            "plan-qhc_10000-pat-C-DVCC",
+            "plan-qhc_10000-pat-C-DTTG",
+            "plan-qhc_10000-pat-NTR",
+            "plan-qhc_10000-pat-C-RSX"
+          ]
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "maplibre",
+          "n": 63,
+          "layers": [
+            "axis-qhpk-catalog-ranh-line",
+            "axis-qhpk-catalog-ranh-fill"
+          ],
+          "zoom": 15
+        }
+      },
+      "leaflet": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpk-ranh-kinhthanh-leaflet.png",
+        "md5": "85ab5972f22fa187c4c0f98657ddbc36",
+        "bytes": 2675885,
+        "want": {
+          "center": [
+            107.57,
+            16.495
+          ],
+          "zoom": 15,
+          "level": "qhpk"
+        },
+        "view": {
+          "zoom": 15,
+          "center": [
+            107.57,
+            16.495
+          ],
+          "level": "qhpk",
+          "layerSample": []
+        },
+        "viewOk": true,
+        "count": {
+          "eng": "leaflet",
+          "n": -1
+        }
+      },
+      "crop": {
+        "file": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-gt25-clip-2eb4\\docs\\screenshots\\gt25-clip\\qhpkKinh-ml-crop.png",
+        "md5": "8759abaa7cfd3369271e7f05bd634add",
+        "bytes": 404657,
+        "width": 420,
+        "height": 420,
+        "left": 510,
+        "top": 240,
+        "srcW": 1440,
+        "srcH": 900
+      }
+    }
+  },
+  "md5": {
+    "gt25-kinhthanh-z13-maplibre": "2d7b3e44a9dacf2d0908e5d76554090d",
+    "gt25-kinhthanh-z13-leaflet": "e53ddff64c954309284198b1edb986ab",
+    "gt25z13-ml-crop": "204c9e073c8fec86cd43fd451def3584",
+    "gt25-kinhthanh-z15-maplibre": "e7b7e03a569ba2cbd6fb402763d053cf",
+    "gt25-kinhthanh-z15-leaflet": "416f2b9d79c10133abe2cc076c17a49a",
+    "gt25z15-ml-crop": "2d2230a1add569f5997d78b93d3ecc65",
+    "gt25-phuvang-maplibre": "435958564cb80bde1016158cca24d636",
+    "gt25-phuvang-leaflet": "068121fff2dd59526bddc346c7de1233",
+    "gt25far-ml-crop": "9d7e760328b44617697de31f1cc37b07",
+    "qhc10-thuhoa-z16-maplibre": "b2e16b74770259f67750577720cd0a81",
+    "qhc10-thuhoa-z16-leaflet": "fa4a9d33958ce95fbb6d7166b58a6a8f",
+    "qhc10z16-ml-crop": "64aa79b5110718c25a8fb49685dc6ae5",
+    "qhc10-thuhoa-z17-maplibre": "46627f6efd02da256be08ac064a434ca",
+    "qhc10-thuhoa-z17-leaflet": "1a55792c50c85f487fb1951edb7edc91",
+    "qhc10z17-ml-crop": "7f2fc820a1b103b9ca5851f0cc1aa450",
+    "qhct-dainoi-z16-select-maplibre": "356708ae3b479ec2b06dc2d1950b55f8",
+    "qhct-dainoi-z16-select-leaflet": "89c18c1b078c8a7dec696a21bd265fa8",
+    "qhctDainoiZ16-ml-crop": "f8001935242389398481aa73b7198fb5",
+    "qhct-dainoi-z17-select-maplibre": "abfb20424f5849cd5e886f0693b8b3ec",
+    "qhct-dainoi-z17-select-leaflet": "2b33762f49ee77b53203bfff2e168051",
+    "qhctDainoiZ17-ml-crop": "8c3fb670dd7ce1c0cfe83b8761f42148",
+    "qhpk-ranh-city-maplibre": "b491fca3d8411ab8daa82139f1fd67b1",
+    "qhpk-ranh-city-leaflet": "aab2bd15dd2aae835838c5793cda4374",
+    "qhpkCity-ml-crop": "47b207ac4ddd86be29787810b2a80e04",
+    "qhpk-ranh-kinhthanh-maplibre": "91834f531d4b25faba5c5d33294df015",
+    "qhpk-ranh-kinhthanh-leaflet": "85ab5972f22fa187c4c0f98657ddbc36",
+    "qhpkKinh-ml-crop": "8759abaa7cfd3369271e7f05bd634add"
+  },
+  "counts": {
+    "gt25z13": 214,
+    "gt25z15": 36,
+    "gt25far": 167,
+    "qhc10z16": 405,
+    "qhc10z17": 145,
+    "qhctDainoiZ16": 0,
+    "qhctDainoiZ17": 0,
+    "qhpkCity": 177,
+    "qhpkKinh": 63
+  },
+  "checks": {
+    "gtMlDistinct": true,
+    "cropDistinctFromFull": true,
+    "countsVary": true,
+    "allViewsOk": true,
+    "noErrors": true
   }
 }

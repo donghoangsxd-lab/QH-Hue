@@ -1,0 +1,480 @@
+{
+  "at": "2026-12-11T03:27:35.665Z",
+  "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
+  "targets": [
+    {
+      "id": "qhc10-huong-river",
+      "label": "QHC 1/10.000 — mặt nước sông Hương (Thuận Hóa/Vỹ Dạ)",
+      "lot": {
+        "id": "qhc-trung-tam_TT-5686",
+        "source": "plan-qhc_10000",
+        "area": 369660.88,
+        "loai": "C-SS",
+        "center": [
+          107.59160360321403,
+          16.470740237368158
+        ],
+        "pickLng": 107.59,
+        "pickLat": 16.468
+      },
+      "pass": true,
+      "rows": [
+        {
+          "z": 8,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 0,
+          "hlN": 0,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 143942,
+          "popupAreaM2": null,
+          "bboxCover": null,
+          "view": {
+            "zoom": 8,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": "d6e0f6144790005f12e515c8d92aa86c"
+        },
+        {
+          "z": 9,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 0,
+          "hlN": 0,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 143942,
+          "popupAreaM2": null,
+          "bboxCover": null,
+          "view": {
+            "zoom": 9,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 10,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 2,
+          "hlN": 1,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 361809,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1
+          },
+          "view": {
+            "zoom": 10,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": "e2379175c40ab6b33e284602c3d69a7d"
+        },
+        {
+          "z": 11,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 2,
+          "hlN": 1,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 144607,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1.0625,
+            "hRatio": 2.7722935376428115
+          },
+          "view": {
+            "zoom": 11,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 12,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 2,
+          "hlN": 1,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 52049,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1.7329545454545454,
+            "hRatio": 5.828884954002858
+          },
+          "view": {
+            "zoom": 12,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": "6cd64464c3a7c7d6839cd901b5710f77"
+        },
+        {
+          "z": 13,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 2,
+          "hlN": 1,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 369804,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1
+          },
+          "view": {
+            "zoom": 13,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 14,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 2,
+          "hlN": 1,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 369797,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1
+          },
+          "view": {
+            "zoom": 14,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": "95ffec4053aa41e6a5722e7fd859861a"
+        },
+        {
+          "z": 15,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 3,
+          "hlN": 3,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 290805,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1.051315222078482,
+            "hRatio": 1.3406118971631515
+          },
+          "view": {
+            "zoom": 15,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 16,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 5,
+          "hlN": 5,
+          "tileEdgeHits": 0,
+          "propsArea": 369661,
+          "geomArea": 287272,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1.0268911237405156,
+            "hRatio": 0.9999999999993157
+          },
+          "view": {
+            "zoom": 16,
+            "center": [
+              107.59160360321403,
+              16.470740237368158
+            ]
+          },
+          "shotMd5": "f8ea714e068b1ab0aefe795c56040edc"
+        }
+      ]
+    },
+    {
+      "id": "qhpk-large",
+      "label": "QHPK 1/2.000 — lô lớn (Kinh thành / trung tâm)",
+      "lot": {
+        "id": "qhpk-kinh-thanh-hue-ed57054e_QH-694",
+        "source": "plan-qhpk_2000",
+        "area": 404407.4,
+        "loai": "DT-TG",
+        "center": [
+          107.5780205659559,
+          16.46990436285363
+        ],
+        "pickLng": 107.578,
+        "pickLat": 16.472
+      },
+      "pass": true,
+      "rows": [
+        {
+          "z": 11,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 4,
+          "hlN": 4,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 396713,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.110462875957076
+          },
+          "view": {
+            "zoom": 11,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 12,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 4,
+          "hlN": 4,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 392316,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1
+          },
+          "view": {
+            "zoom": 12,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": "e1a2bfe2b47dbd6963a38c4228bb0347"
+        },
+        {
+          "z": 13,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 4,
+          "hlN": 4,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 405170,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1
+          },
+          "view": {
+            "zoom": 13,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 14,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 4,
+          "hlN": 4,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 405318,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.0000000000004519
+          },
+          "view": {
+            "zoom": 14,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": "072ee45c95ea6aec0d5c28fc879d8bfb"
+        },
+        {
+          "z": 15,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 4,
+          "hlN": 4,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 374838,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.1305499854707874
+          },
+          "view": {
+            "zoom": 15,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 16,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 6,
+          "hlN": 6,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 399087,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.0966969979939105
+          },
+          "view": {
+            "zoom": 16,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": "5f11d582c39250be00fe7c949f9ccf5c"
+        },
+        {
+          "z": 17,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 8,
+          "hlN": 8,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 356297,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.0000000000006641
+          },
+          "view": {
+            "zoom": 17,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": null
+        },
+        {
+          "z": 18,
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "ok": true,
+          "pieces": 12,
+          "hlN": 12,
+          "tileEdgeHits": 0,
+          "propsArea": 404407,
+          "geomArea": 245801,
+          "popupAreaM2": null,
+          "bboxCover": {
+            "wRatio": 1,
+            "hRatio": 1.00000000000089
+          },
+          "view": {
+            "zoom": 18,
+            "center": [
+              107.5780205659559,
+              16.46990436285363
+            ]
+          },
+          "shotMd5": "0dcd0119662c3868134a7f14e2ad81a1"
+        }
+      ]
+    }
+  ]
+}
