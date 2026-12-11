@@ -426,6 +426,63 @@ function wireAdminOverlay() {
   }
   setWardNames(!document.body.classList.contains('ward-names-off'));
   sync();
+  wireAdminUrbanClick();
+}
+
+/**
+ * Click trục A trên MapLibre: tab Đô thị / ĐVHC → consumeAdminHybridClick
+ * (Leaflet gắn qua map.on('click') trong app.js; ML không có L.map).
+ * Badge đô thị → URBAN_PICK_EVENT (parity urbanAreaLayer).
+ */
+function wireAdminUrbanClick() {
+  const map = mapGl();
+  if (!map || document.documentElement.dataset.mlAdminUrbanClick) return;
+  document.documentElement.dataset.mlAdminUrbanClick = '1';
+
+  const onBadge = (e) => {
+    if (!document.body.classList.contains('dothi-browse')
+      && !document.body.classList.contains('dvhc-browse')) return;
+    const id = e.features?.[0]?.properties?.id;
+    if (!id) return;
+    try {
+      e.originalEvent?.stopImmediatePropagation?.();
+      e.originalEvent?.stopPropagation?.();
+      e.preventDefault?.();
+    } catch { /* */ }
+    if (document.body.classList.contains('dvhc-browse')) {
+      document.dispatchEvent(new CustomEvent('qh:dvhc-at', {
+        detail: { lat: e.lngLat.lat, lng: e.lngLat.lng }
+      }));
+      return;
+    }
+    const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
+    document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
+  };
+
+  const onMap = async (e) => {
+    if (!document.body.classList.contains('dothi-browse')
+      && !document.body.classList.contains('dvhc-browse')) return;
+    if (e?.originalEvent?.defaultPrevented) return;
+    try {
+      const { consumeAdminHybridClick } = await import('../adminMapPick.js');
+      const latlng = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+      const handled = await consumeAdminHybridClick(latlng, null, e.originalEvent);
+      if (handled) {
+        try {
+          e.originalEvent?.stopImmediatePropagation?.();
+          e.originalEvent?.stopPropagation?.();
+          e.preventDefault?.();
+        } catch { /* */ }
+      }
+    } catch (err) {
+      console.warn('[maplibre-axes] adminUrbanClick', err);
+    }
+  };
+
+  // Badge trước; map click sau (lots nhường khi dothi/dvhc-browse).
+  try { map.on('click', 'axis-urban-circle', onBadge); } catch { /* */ }
+  map.on('click', onMap);
+  document.documentElement.dataset.mlAdminUrbanClickBound = '1';
 }
 
 /** Ghim đầu tư: Leaflet pinGroupsOn — mặc định tắt; tick Chú giải mới hiện symbol. */
@@ -966,12 +1023,24 @@ export async function bootAxesUi(bootCtx) {
     }
   }).catch(() => {});
 
-  const { paintUrbanSplitPair, paintUrbanOnMap } = await import('./axisLayers.js');
+  const {
+    paintUrbanSplitPair,
+    paintUrbanOnMap,
+    paintUrbanScope,
+    clearUrbanScope,
+    LEVEL_FILL,
+    buildUrbanAreaFills
+  } = await import('./axisLayers.js');
   Object.assign(window.__maplibreAxes, {
     paintUrbanSplitPair,
     paintUrbanOnMap,
+    paintUrbanScope,
+    clearUrbanScope,
+    LEVEL_FILL,
+    buildUrbanAreaFills,
     applyBaseBoundVisibility,
     syncWardLabelVisibility,
+    adminUrbanClickBound: !!document.documentElement.dataset.mlAdminUrbanClickBound,
     version: 13
   });
 

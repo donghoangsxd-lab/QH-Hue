@@ -340,7 +340,8 @@ export function selectAdminUrban(u, { infoEv } = {}) {
   if (!u) return;
   ensureAdminTab('dothi');
   pickUrbanFromMap(u);
-  if (infoEv) openAdminInfoCard({ kind: 'urban', urban: u }, infoEv);
+  // Map + list: luôn mở thẻ thông tin đô thị (Leaflet trước đây chỉ mở khi có infoEv chuột phải).
+  openAdminInfoCard({ kind: 'urban', urban: u }, infoEv || {});
 }
 
 /**
