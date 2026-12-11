@@ -82,10 +82,17 @@ const URBAN_LINE = '#f8fafc';
  * Opacity nền phân loại đô thị — copy đúng Leaflet urbanAreaLayer.js:
  * zoomFill(z) × userFillMul; xã = nửa đô thị.
  * z≤10: 0.55 · z≤11: 0.42 · z≤12: 0.3 · z≤14: 0.14 · else 0.06
+ *
+ * MapLibre zoom số thường ≈ Leaflet − 1 cùng khung (fitBounds). Dùng zoomFill(z+1)
+ * để cùng mức đục mặc định với SealCanvas Leaflet (tránh tô đỏ/cam quá đặc).
  */
 const zoomFill = (z) => (z <= 10 ? 0.55 : z <= 11 ? 0.42 : z <= 12 ? 0.3 : z <= 14 ? 0.14 : 0.06);
+/** Quy về zoom Leaflet để lấy bậc opacity / badge. */
+const zoomFillLf = (zMl) => zoomFill((Number(zMl) || 0) + 1);
 /** LF BADGE_SMALL_ZOOM=10 (ua-zoom-low); ML ≈ LF−1 → ≤9. */
 const BADGE_SMALL_ZOOM_ML = 9;
+/** Đang focus đô thị (urbanFocus) — ẩn tô phân loại như .urban-focused Leaflet panes. */
+let urbanFocusDimmed = false;
 /**
  * Thu badge II/III khi zoom thấp — tỷ lệ 22px / kích thước CSS (II 34, III 28).
  * Không nhúng ['zoom'] trong case (MapLibre chỉ cho zoom ở step/interpolate toplevel).
@@ -517,17 +524,22 @@ export function setQhc25NyiNotice(on) {
 export function syncUrbanFillOpacity(map = mapGl()) {
   if (!map?.getLayer) return { ok: false };
   const z = typeof map.getZoom === 'function' ? map.getZoom() : 10;
-  const op = zoomFill(z) * userFillMul;
-  const ruralOp = op * 0.5;
+  const op = urbanFocusDimmed ? 0 : zoomFillLf(z) * userFillMul;
+  const ruralOp = urbanFocusDimmed ? 0 : op * 0.5;
   const levelKey = adminUrbanSide === 'QH' ? 'levelQh' : 'level';
   if (map.getLayer('overlay-admin-fill')) {
     try {
-      map.setPaintProperty('overlay-admin-fill', 'fill-opacity', [
-        'case',
-        ['==', ['get', levelKey], 'rural'],
-        ruralOp,
-        op
-      ]);
+      // Focus đô thị: Leaflet ẩn pane tô (.urban-focused) — GL opacity 0 để lộ phủ QHC/QHPK/QHCT.
+      if (urbanFocusDimmed) {
+        map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
+      } else {
+        map.setPaintProperty('overlay-admin-fill', 'fill-opacity', [
+          'case',
+          ['==', ['get', levelKey], 'rural'],
+          ruralOp,
+          op
+        ]);
+      }
     } catch { /* */ }
   }
   if (map.getLayer(LYR.urbanFill)) {
@@ -567,6 +579,15 @@ export function setUrbanFillOpacityMul(v) {
   const next = Math.max(0, Math.min(1, Number(v)));
   if (!Number.isFinite(next)) return { ok: false };
   userFillMul = next;
+  return syncUrbanFillOpacity();
+}
+
+/**
+ * Ẩn/hiện tô phân loại khi chọn đô thị (parity CSS .urban-focused trên pane Leaflet).
+ * Gọi từ urbanFocusGl lúc paint/clear.
+ */
+export function setUrbanFocusDimmed(on) {
+  urbanFocusDimmed = !!on;
   return syncUrbanFillOpacity();
 }
 
@@ -777,7 +798,7 @@ function ensureUrbanAreaFillLayer(map) {
       paint: {
         'fill-color': ['coalesce', ['get', 'fillColor'], LEVEL_FILL.III],
         // Mặc định z≤10; syncUrbanFillOpacity ghi đè theo zoom + slider.
-        'fill-opacity': zoomFill(10)
+        'fill-opacity': zoomFillLf(10)
       },
       filter: [
         'any',

@@ -32,8 +32,8 @@
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
-      "text": "Ô tìm dưới tiêu đề mở phường/xã hoặc đồ án; sổ tay hết hiệu lực hoặc trùng mapid không hiện trùng; icon Chép trên hàng công cụ thẻ lô QHPK/QHCT (ngay trái mật độ) ghi đúng cơ quan phê duyệt và chức năng SDĐ (cùng banner).",
-      "updated": "2026-12-08T19:45:00+07:00",
+      "text": "Ô tìm dưới tiêu đề: chọn phường/xã tô ranh đỏ và phóng tới, giữ nguyên trục/tab đang xem (không nhảy A › ĐVHC); sổ tay hết hiệu lực hoặc trùng mapid không hiện trùng; icon Chép trên hàng công cụ thẻ lô QHPK/QHCT ghi đúng cơ quan phê duyệt và chức năng SDĐ.",
+      "updated": "2026-12-11T14:30:00+07:00",
       "priority": 5
     },
     {

@@ -1,21 +1,21 @@
 {
   "base": "http://127.0.0.1:8787",
   "files": [
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\click-coverage-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\click-coverage-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-ht-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-ht-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-qh-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-core-qh-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeIII-fill-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeIII-fill-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dvhc-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dvhc-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dothi-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\tab-dothi-leaflet.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z9-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z12-maplibre.png",
-    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-fix\\typeI-biglot-z16-maplibre.png"
+    "docs\\screenshots\\axis-a-bugs\\click-coverage-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\click-coverage-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\tab-dvhc-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\tab-dvhc-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\tab-dothi-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\tab-dothi-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z9-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z12-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z16-maplibre.png"
   ],
   "probe": {
     "ok": true,
@@ -53,6 +53,16 @@
       }
     ]
   },
+  "clickCoverageProbe": {
+    "ok": true,
+    "vis": "visible",
+    "n": 3,
+    "kinds": [
+      "QHCT"
+    ],
+    "adminFillOp": 0,
+    "focused": true
+  },
   "tabProbe-dvhc": {
     "tab": "dvhc",
     "urbanChk": false,
@@ -74,5 +84,23 @@
     "urbanFill": "visible",
     "bottomPanel": true,
     "chart": true
-  }
+  },
+  "typeIIIProbe": {
+    "z": 11.266734387672596,
+    "op": [
+      "case",
+      [
+        "==",
+        [
+          "get",
+          "level"
+        ],
+        "rural"
+      ],
+      0.07,
+      0.14
+    ],
+    "badge": "visible"
+  },
+  "followupAt": "2026-12-11T08:17:23.101Z"
 }

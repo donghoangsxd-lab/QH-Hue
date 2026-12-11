@@ -3,6 +3,8 @@
  * Gọi từ urbanFocus khi không có L.map (app.js return sớm sau boot ML).
  */
 
+import { setUrbanFocusDimmed } from './axisLayers.js';
+
 const SRC = {
   mask: 'axis-urban-focus-mask',
   areas: 'axis-urban-focus-areas',
@@ -17,6 +19,16 @@ const LYR = {
   lineMid: 'axis-urban-focus-line-mid',
   lineInner: 'axis-urban-focus-line-inner'
 };
+
+/** Thứ tự dưới→trên: mask → areas → line (badge đô thị vẫn trên cùng). */
+const LYR_STACK = [
+  LYR.mask,
+  LYR.areas,
+  LYR.areasLine,
+  LYR.lineOuter,
+  LYR.lineMid,
+  LYR.lineInner
+];
 
 const KIND_COLOR = {
   QHC: '#22d3ee',
@@ -63,14 +75,19 @@ function ensureLayers(map) {
     map.addSource(SRC.line, { type: 'geojson', data: emptyFc(), tolerance: 0 });
   }
 
+  // getLayer() trả object — addLayer/moveLayer cần id string (trước đây '[object Object]' → không tạo lớp).
   const before = map.getLayer('axis-urban-circle')
-    || map.getLayer('axis-urban-label')
-    || undefined;
+    ? 'axis-urban-circle'
+    : (map.getLayer('axis-urban-label') ? 'axis-urban-label' : undefined);
 
   const add = (spec) => {
     if (map.getLayer(spec.id)) return;
-    if (before) map.addLayer(spec, before);
-    else map.addLayer(spec);
+    try {
+      if (before) map.addLayer(spec, before);
+      else map.addLayer(spec);
+    } catch {
+      try { map.addLayer(spec); } catch { /* */ }
+    }
   };
 
   add({
@@ -167,6 +184,20 @@ function setVis(map, on) {
   }
 }
 
+/** Đưa lớp focus lên trên tô admin/urban, dưới badge (parity pane Leaflet). */
+function raiseFocusLayers(map) {
+  const before = map.getLayer('axis-urban-circle')
+    ? 'axis-urban-circle'
+    : (map.getLayer('axis-urban-label') ? 'axis-urban-label' : undefined);
+  for (const id of LYR_STACK) {
+    if (!map.getLayer(id)) continue;
+    try {
+      if (before) map.moveLayer(id, before);
+      else map.moveLayer(id);
+    } catch { /* */ }
+  }
+}
+
 function outlineFcFromGeom(geometry) {
   const feats = [];
   for (const poly of polysOf(geometry)) {
@@ -240,6 +271,9 @@ export function paintUrbanFocusGl(payload) {
   });
   map.getSource(SRC.areas)?.setData({ type: 'FeatureCollection', features: areaFeats });
   setVis(map, true);
+  raiseFocusLayers(map);
+  // Leaflet: .urban-focused { .leaflet-urbanArea-pane, .leaflet-urbanTown-pane { opacity: 0 } }
+  try { setUrbanFocusDimmed(true); } catch { /* */ }
   try {
     map.getContainer()?.classList.add('urban-focused');
   } catch { /* */ }
@@ -254,6 +288,7 @@ export function clearUrbanFocusGl() {
   map.getSource(SRC.areas)?.setData(emptyFc());
   map.getSource(SRC.line)?.setData(emptyFc());
   setVis(map, false);
+  try { setUrbanFocusDimmed(false); } catch { /* */ }
   try {
     map.getContainer()?.classList.remove('urban-focused');
   } catch { /* */ }

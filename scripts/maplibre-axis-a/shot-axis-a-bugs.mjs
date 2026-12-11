@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Chụp LF|ML 1440×900 cho 4 bug trục A → docs/screenshots/axis-a-fix/
+ * Chụp LF|ML 1440×900 cho bug trục A → docs/screenshots/axis-a-bugs/
  * Serve qua Wrangler /gcs để PMTiles render.
  *   node scripts/maplibre-axis-a/shot-axis-a-bugs.mjs --base=http://127.0.0.1:8787
  */
@@ -19,11 +19,13 @@ function arg(name, fallback = '') {
 }
 
 const BASE = (arg('base') || 'http://127.0.0.1:8787').replace(/\/$/, '');
-const OUT = arg('out') || path.join(root, 'docs/screenshots/axis-a-fix');
+const OUT = arg('out') || path.join(root, 'docs/screenshots/axis-a-bugs');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const HUE_BOUNDS = [[16.35, 107.45], [16.55, 107.70]];
-const HUE_EDGE = [[16.43, 107.44], [16.51, 107.52]];
-const III_NEAR = [[16.40, 107.48], [16.58, 107.68]]; // III cạnh phường III
+/** Lõi loại I (Kinh thành + nội thị) — zoom đủ lớn để thấy ranh trắng. */
+const HUE_CORE = [[16.445, 107.545], [16.490, 107.605]];
+/** Toàn vùng đô thị quanh Huế — tô III nhẹ + badge nhiều đô thị. */
+const III_NEAR = [[16.38, 107.42], [16.60, 107.72]];
 const PAD = { top: 48, bottom: 48, left: 300, right: 56 };
 
 async function loadPw() {
@@ -205,10 +207,15 @@ async function main() {
   const report = { base: BASE, files: [], probe: null };
 
   try {
-    // 1) Click → info + coverage bar
+    // 1) Click → popup + phủ tím QHC/QHPK/QHCT (thu dock dưới để hiện thanh focus)
     for (const engine of ['maplibre', 'leaflet']) {
       await withEngine(browser, engine, async (page) => {
         await openAxisA(page, engine, 'dothi');
+        await page.evaluate(() => {
+          document.body.classList.add('bottom-collapsed');
+          document.getElementById('btnToggleBottom')?.click?.();
+          document.body.classList.add('bottom-collapsed');
+        });
         await fitSame(page, engine, HUE_BOUNDS);
         await waitIdle(page, engine);
         await page.evaluate(async () => {
@@ -217,32 +224,62 @@ async function main() {
           const u = await urbanStatusFeature('sia');
           if (u) selectAdminUrban(u);
         });
-        await page.waitForTimeout(2500);
+        await page.waitForTimeout(2800);
         await waitIdle(page, engine);
+        if (engine === 'maplibre') {
+          const focusProbe = await page.evaluate(() => {
+            const map = window.__maplibreProto?.map;
+            if (!map) return { ok: false };
+            const id = 'axis-urban-focus-areas-fill';
+            const vis = map.getLayer(id)
+              ? map.getLayoutProperty(id, 'visibility')
+              : 'missing';
+            const feats = map.getLayer(id)
+              ? (map.querySourceFeatures('axis-urban-focus-areas') || [])
+              : [];
+            const fillOp = map.getLayer('overlay-admin-fill')
+              ? map.getPaintProperty('overlay-admin-fill', 'fill-opacity')
+              : null;
+            return {
+              ok: true,
+              vis,
+              n: feats.length,
+              kinds: [...new Set(feats.map((f) => f.properties?.kind).filter(Boolean))],
+              adminFillOp: fillOp,
+              focused: map.getContainer()?.classList.contains('urban-focused')
+            };
+          });
+          report.clickCoverageProbe = focusProbe;
+        }
         const file = path.join(OUT, `click-coverage-${engine}.png`);
         await page.screenshot({ path: file, fullPage: false });
         report.files.push(file);
       });
     }
 
-    // 2) Type I core HT + QH
+    // 2) Type I core HT + QH — zoom lõi đủ đầy khung
     for (const mode of ['HT', 'QH']) {
       for (const engine of ['maplibre', 'leaflet']) {
         await withEngine(browser, engine, async (page) => {
           await openAxisA(page, engine, 'dothi');
           await setColumn(page, mode);
           await openAxisA(page, engine, 'dothi');
-          await fitSame(page, engine, HUE_EDGE);
+          await fitSame(page, engine, HUE_CORE);
           await waitIdle(page, engine);
-          // Bỏ chọn để thấy ranh trắng loại I
+          // Bỏ chọn để thấy ranh trắng loại I (không cyan scope)
           await page.evaluate(async () => {
             try {
               const gp = await import('/js/generalPlanUi.js');
               gp.clearUrbanMapPick?.();
             } catch { /* */ }
+            try {
+              const { clearUrbanFocus } = await import('/js/urbanFocus.js');
+              clearUrbanFocus?.();
+            } catch { /* */ }
             try { window.__maplibreAxes?.clearUrbanScope?.(); } catch { /* */ }
           });
-          await page.waitForTimeout(600);
+          await page.waitForTimeout(800);
+          await waitIdle(page, engine);
           const file = path.join(OUT, `typeI-core-${mode.toLowerCase()}-${engine}.png`);
           await page.screenshot({ path: file, fullPage: false });
           report.files.push(file);

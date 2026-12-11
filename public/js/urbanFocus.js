@@ -210,10 +210,9 @@ function clearLayers() {
   group = null;
   map?.getContainer().classList.remove(FOCUS_CLASS);
   planMap?.getContainer().classList.remove(FOCUS_CLASS);
+  // Chỉ clear sync khi module đã nạp — tránh race async clear đè paintUrbanFocusGl.
   if (focusGlApi) {
     try { focusGlApi.clearUrbanFocusGl(); } catch { /* */ }
-  } else if (isMapLibreEngine()) {
-    loadFocusGl().then((m) => { try { m.clearUrbanFocusGl(); } catch { /* */ } }).catch(() => {});
   }
 }
 

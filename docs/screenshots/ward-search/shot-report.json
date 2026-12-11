@@ -1,0 +1,58 @@
+[
+  {
+    "shot": "01-axis-b-qhc10-thuan-hoa.png",
+    "active": "quyhoach",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "02-axis-b-thuan-hoa-zoom-in2.png",
+    "active": "quyhoach",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "03-axis-b-thuan-hoa-zoom-out2.png",
+    "active": "quyhoach",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "04-axis-b-phu-xuan.png",
+    "active": "quyhoach",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "05-axis-b-cleared.png",
+    "active": "quyhoach",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "06-axis-d-vy-da.png",
+    "active": "xahoi",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  },
+  {
+    "shot": "09-axis-d-cleared.png",
+    "active": "xahoi",
+    "level": "qhc10",
+    "adminTab": "dvhc",
+    "focusLayer": true,
+    "focusFeats": 0
+  }
+]

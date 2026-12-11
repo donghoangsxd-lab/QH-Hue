@@ -1,0 +1,39 @@
+{
+  "files": [
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-maplibre.png",
+    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-leaflet.png",
+    "docs\\screenshots\\axis-a-bugs\\click-coverage-maplibre.png"
+  ],
+  "probe": {},
+  "typeIIIProbe": {
+    "z": 11.266734387672596,
+    "op": [
+      "case",
+      [
+        "==",
+        [
+          "get",
+          "level"
+        ],
+        "rural"
+      ],
+      0.07,
+      0.14
+    ],
+    "badge": "visible"
+  },
+  "clickCoverageProbe": {
+    "ok": true,
+    "vis": "visible",
+    "n": 3,
+    "kinds": [
+      "QHCT"
+    ],
+    "adminFillOp": 0,
+    "focused": true
+  }
+}

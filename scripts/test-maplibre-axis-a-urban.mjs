@@ -88,6 +88,13 @@ assert.ok(fs.existsSync(new URL('public/js/maplibre/urbanFocusGl.js', root)));
 const focusGl = read('public/js/maplibre/urbanFocusGl.js');
 assert.match(focusGl, /export function paintUrbanFocusGl/);
 assert.match(focusGl, /export function clearUrbanFocusGl/);
+assert.match(focusGl, /setUrbanFocusDimmed/);
+assert.match(focusGl, /raiseFocusLayers|moveLayer/);
+// addLayer beforeId phải là string — getLayer() trả object.
+assert.match(focusGl, /\? 'axis-urban-circle'/);
+assert.doesNotMatch(focusGl, /const before = map\.getLayer\('axis-urban-circle'\)\s*\|\|/);
+assert.match(axis, /export function setUrbanFocusDimmed/);
+assert.match(axis, /zoomFillLf/);
 assert.match(axis, /urbanDecorOn/);
 assert.match(axis, /ranhOutlineFeatures\(f,\s*14,\s*'full'\)/);
 assert.doesNotMatch(axis, /op \+ 0\.35/);
