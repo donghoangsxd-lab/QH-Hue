@@ -408,6 +408,9 @@ async function setRoads(scale) {
 
 /** Gọi từ chuyenNganh khi tick lớp con đường bộ / đường sắt GT25. */
 export function refreshGt25Roads() {
+  if (window.__qhMapEngine === 'maplibre' || document.documentElement?.dataset?.engine === 'maplibre') {
+    return import('./maplibre/qhcRoadsGl.js').then((m) => m.refreshGt25Roads());
+  }
   if (roadsWanted('25')) ensurePlanView();
   return setRoads('25');
 }
