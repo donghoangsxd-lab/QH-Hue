@@ -100,6 +100,7 @@ import { initApartmentLayer } from './apartmentLayer.js';
 import { initParcelInfra } from './parcelInfra.js';
 import { initInvestLayer } from './investLayer.js';
 import { initCatalogTable } from './catalogTable.js';
+import { initBottomDockAxis } from './bottomDockAxis.js';
 import { initTerrainLayer } from './terrainLayer.js';
 import { initTerrainProfile, syncTerrainProfile } from './terrainProfile.js';
 import { initDrainageLayer } from './drainageLayer.js';
@@ -740,6 +741,7 @@ async function bootBottomPanelMapLibre() {
   wireBottomPanelChrome();
   if (!window.__qhBottomPanelEvents) { window.__qhBottomPanelEvents = true; initBottomPanelEvents(); }
   initCatalogTable();
+  initBottomDockAxis();
   initOverview();
   initFaqPanel();
   await ensureWardLabelsForBottomPanel();
@@ -974,6 +976,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initParcelInfra();
   initInvestLayer();
   initCatalogTable();
+  initBottomDockAxis();
   initUrbanAreaLayer();
   initQh756SddLayer();
   initDvhcClassLayer();
