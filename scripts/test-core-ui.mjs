@@ -835,6 +835,14 @@ assert.match(html, /<header class="map-title map-intro" id="mapTitle"/);
 assert.match(html, /id="quickLaunch"/);
 assert.match(html, /id="quickLaunchInput"/);
 assert.match(html, /placeholder="Tìm phường \/ đồ án…"/);
+{
+  const qs = read('public/js/quickSearch.js');
+  assert.match(qs, /highlightWardBoundary/);
+  assert.doesNotMatch(qs, /goAxis\('hanhchinh'\)/);
+  assert.doesNotMatch(qs, /ensureAdminTab\('dvhc'\)/);
+  assert.doesNotMatch(qs, /selectAdminWard/);
+  assert.match(read('docs/ui-spec.md'), /giữ nguyên trục \/ tab \/ cấp đang xem/);
+}
 assert.match(html, /id="escHint"/);
 assert.doesNotMatch(title, /id="escHint"/);
 assert.match(css, /\.quick-launch/);

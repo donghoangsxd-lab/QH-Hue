@@ -47,6 +47,15 @@ assert.doesNotMatch(
 // Cold-open vẫn ép qhc25 lúc init (không phải sau catalog).
 assert.match(cn, /setLevel\('qhc25', \{ keepView: true \}\)/);
 
+// Tìm phường (#350): tô ranh, không nhảy trục/cấp — catalog sync setLevel(getLevel()) không đè.
+const quick = read('public/js/quickSearch.js');
+assert.match(quick, /async function openWardResult/);
+assert.doesNotMatch(quick, /goAxis\('hanhchinh'\)/);
+const wardFn = quick.match(/async function openWardResult\([\s\S]*?\n\}/);
+assert.ok(wardFn, 'openWardResult phải có thân hàm');
+assert.doesNotMatch(wardFn[0], /\bsetLevel\b/);
+assert.doesNotMatch(wardFn[0], /\bgoAxis\b/);
+
 const boot = read('public/js/maplibre/boot.js');
 assert.match(boot, /setPlanVisible\?\.\('qhpk_2000', false\)/);
 

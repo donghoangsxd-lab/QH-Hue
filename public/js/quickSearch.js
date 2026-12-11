@@ -1,6 +1,7 @@
 /**
  * Thanh tìm nhanh dưới tiêu đề bản đồ: gõ → droplist (≥2) hoặc zoom ngay (1 kết quả).
  * Nguồn: phường/xã + schemes + sổ tay (file tĩnh, cache trình duyệt). Debounce; không geocode.
+ * Chọn phường: tô ranh + phóng; giữ trục/tab/cấp đang xem — không nhảy A › ĐVHC.
  */
 import { WARD_NAMES } from './facetStore.js';
 import { buildQuickIndex, searchQuick } from './quickSearchCore.js';
@@ -17,6 +18,8 @@ let rootEl = null;
 let inputEl = null;
 let listEl = null;
 let loadPromise = null;
+let searchWardActive = false;
+let mapClearWired = false;
 
 function $(id) {
   return document.getElementById(id);
@@ -87,19 +90,56 @@ function goAxis(id) {
   document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id, keepCamera: true } }));
 }
 
+async function clearSearchWardHighlight() {
+  if (!searchWardActive) return;
+  searchWardActive = false;
+  try {
+    const { clearWardHighlight } = await import('./mapEngine.js');
+    clearWardHighlight();
+  } catch { /* */ }
+}
+
+function wireMapClearOnce() {
+  if (mapClearWired) return;
+  mapClearWired = true;
+  const onMapClick = () => {
+    if (!searchWardActive) return;
+    if (document.body.classList.contains('dvhc-browse')
+      || document.body.classList.contains('dothi-browse')) return;
+    void clearSearchWardHighlight();
+  };
+  import('./mapEngine.js').then(({ map }) => {
+    try { map?.on?.('click', onMapClick); } catch { /* */ }
+  }).catch(() => {});
+  const gl = window.__maplibreProto?.map;
+  try { gl?.on?.('click', onMapClick); } catch { /* */ }
+  import('./maplibre/wardFocusGl.js').then((m) => {
+    try {
+      m.wireWardFocusMapClear(() => {
+        searchWardActive = false;
+      });
+    } catch { /* */ }
+  }).catch(() => {});
+}
+
+async function openWardResult(row) {
+  const name = row.openKey || row.label;
+  try {
+    const { ensureWardsLoaded } = await import('./maplibre/htPieCluster.js');
+    await ensureWardsLoaded();
+  } catch { /* Leaflet / chưa boot ML */ }
+  const { highlightWardBoundary } = await import('./mapEngine.js');
+  highlightWardBoundary(name, { fitView: true });
+  searchWardActive = true;
+  wireMapClearOnce();
+}
+
 async function openResult(row) {
   closeList();
   if (!row) return;
   if (inputEl) inputEl.value = row.label;
   if (row.kind === 'ward') {
-    goAxis('hanhchinh');
-    const { ensureAdminTab } = await import('./chuyenNganh.js');
-    const { selectAdminWard, openAdminInfoCard } = await import('./adminMapPick.js');
-    ensureAdminTab('dvhc');
-    selectAdminWard(row.openKey || row.label, { zoom: true, infoEv: {} });
-    if (!document.querySelector('.admin-info-card')) {
-      openAdminInfoCard({ kind: 'ward', name: row.openKey || row.label }, {});
-    }
+    await openWardResult(row);
     return;
   }
   goAxis('quyhoach');
@@ -114,6 +154,7 @@ async function runSearch(raw) {
   const q = String(raw || '').trim();
   if (!q) {
     closeList();
+    await clearSearchWardHighlight();
     return;
   }
   results = searchQuick(index, q, { limit: DROP_LIMIT });
@@ -144,6 +185,7 @@ function onKeyDown(e) {
       e.preventDefault();
       inputEl.value = '';
       closeList();
+      void clearSearchWardHighlight();
     }
     return;
   }
