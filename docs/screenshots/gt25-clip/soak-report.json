@@ -1,0 +1,84 @@
+{
+  "at": "2026-12-11T03:38:20.634Z",
+  "base": "https://cursor-gt25-qhc-tile-clip-2eb4-qh-hue.donghoangsxd.workers.dev",
+  "soakMs": 240000,
+  "elapsedMs": 246199,
+  "crashes": 0,
+  "heapStart": {
+    "usedMB": 76.8,
+    "totalMB": 236.9
+  },
+  "heapEnd": {
+    "usedMB": 116.9,
+    "totalMB": 196.6
+  },
+  "growthPct": 52.2,
+  "windowGrowthPct": 1.6,
+  "midAvgMB": 118,
+  "lateAvgMB": 119.9,
+  "ok": true,
+  "completed": true,
+  "samples": 33,
+  "sampleTail": [
+    {
+      "t": 217224,
+      "lng": 107.57,
+      "lat": 16.495,
+      "z": 15,
+      "level": "qhpk",
+      "zoom": 15,
+      "heap": {
+        "usedMB": 130.9,
+        "totalMB": 217.9
+      }
+    },
+    {
+      "t": 224409,
+      "lng": 107.7,
+      "lat": 16.42,
+      "z": 13,
+      "level": "qhc25",
+      "zoom": 13,
+      "heap": {
+        "usedMB": 113.1,
+        "totalMB": 192.8
+      }
+    },
+    {
+      "t": 231211,
+      "lng": 107.57,
+      "lat": 16.495,
+      "z": 12,
+      "level": "qhc25",
+      "zoom": 12,
+      "heap": {
+        "usedMB": 117.8,
+        "totalMB": 195.5
+      }
+    },
+    {
+      "t": 238175,
+      "lng": 107.57,
+      "lat": 16.495,
+      "z": 13,
+      "level": "qhc25",
+      "zoom": 13,
+      "heap": {
+        "usedMB": 121.4,
+        "totalMB": 200.1
+      }
+    },
+    {
+      "t": 245169,
+      "lng": 107.57,
+      "lat": 16.495,
+      "z": 15,
+      "level": "qhc25",
+      "zoom": 15,
+      "heap": {
+        "usedMB": 117.2,
+        "totalMB": 196.6
+      }
+    }
+  ]
+}

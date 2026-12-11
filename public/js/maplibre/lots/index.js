@@ -31,10 +31,7 @@ import {
   injectPanelCss,
   repairLotPanelShell
 } from './panel.js';
-import {
-  ringLineFeaturesFromGeom,
-  outlineFeaturesFromPolygon
-} from '../tileEdgeLine.js';
+import { ringLineFeaturesFromGeom } from '../tileEdgeLine.js';
 
 /** tenQH catalog — cùng khóa Leaflet dùng cho tên sổ tay + dân số QH. */
 function resolveBriefTenQH(projectName) {
@@ -229,13 +226,19 @@ function geomForOutline(feat) {
   return feat.geometry;
 }
 
+/**
+ * Viền chọn/hover chính: plan-*-highlight (feature-state trên vector source) — đủ mọi tile.
+ * GeoJSON outline chỉ bổ sung khi đã ghép đủ Polygon (union thành công); không vẽ mảnh clip.
+ */
 function outlineLineFeats(map, feat, role) {
   const g = geomForOutline(feat);
   if (!g) return [];
-  const z = Math.floor(Number(map?.getZoom?.()) || 14);
-  // MultiPolygon / mảnh cắt tile → lọc mép; Polygon đủ lô → ring LineString.
-  if (g.type === 'MultiPolygon') {
-    return outlineFeaturesFromPolygon({ type: 'Feature', properties: feat.properties || {}, geometry: g }, z, { role });
+  // Chỉ Polygon đã union — MultiPolygon = còn mép tile nội bộ / chưa ghép xong.
+  if (g.type !== 'Polygon') return [];
+  const src = String(feat?.source || '');
+  // Nguồn không-tile (vision / catalog): ring đầy đủ OK.
+  if (src.startsWith('axis-') || src === 'maplibre-lots-outline') {
+    return ringLineFeaturesFromGeom(g, { role });
   }
   return ringLineFeaturesFromGeom(g, { role });
 }
@@ -243,35 +246,21 @@ function outlineLineFeats(map, feat, role) {
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
-  let selMulti = false;
+  // Hover: chỉ feature-state (plan-*-highlight) — tránh viền cắt 1 tile dưới con trỏ.
   for (const f of selectedFeats) {
     const geometry = geomForOutline(f);
-    if (!geometry) continue;
-    if (geometry.type === 'MultiPolygon') {
-      selMulti = true;
-      features.push({
-        type: 'Feature',
-        properties: { role: 'sel-fill' },
-        geometry
-      });
-    }
+    if (!geometry || geometry.type !== 'Polygon') continue;
     features.push(...outlineLineFeats(map, f, 'sel'));
   }
-  if (hoverFeat) {
-    features.push(...outlineLineFeats(map, hoverFeat, 'hover'));
-  }
+  // Không đẩy hoverFeat vào GeoJSON (đã clip theo tile).
+  void hoverFeat;
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
   try {
-    if (selMulti) {
-      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'visible');
-      map.setPaintProperty(OUTLINE_FILL, 'fill-color', '#f8fafc');
-      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0.28);
-      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
-    } else {
-      map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
-      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
-      map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
-    }
+    map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
+    map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
+    // OUTER ẩn mặc định — highlight vector source đảm nhiệm; GeoJSON chỉ khi có Polygon đủ.
+    map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', features.length ? 'visible' : 'none');
+    map.setLayoutProperty(OUTLINE_HOVER, 'visibility', 'none');
   } catch { /* */ }
   raiseOutlineLayers(map);
 }

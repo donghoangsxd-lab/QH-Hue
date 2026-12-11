@@ -51,6 +51,8 @@ import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
+import { initQhcRoadsGl } from './qhcRoadsGl.js';
+import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
 import { initViolateGl } from './violateGl.js';
@@ -234,9 +236,8 @@ function applyLevelToGl(level) {
       }
     }
   }
-  // QHC10/QHCT: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam).
-  // QHPK: bật ranh khi needed; không khóa cap=qhpk.
-  const useCatalogRanh = level === 'qhc10' || level === 'qhct';
+  // QHC10/QHCT/QHPK: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam + tileEdgeLine mất cạnh).
+  const useCatalogRanh = level === 'qhc10' || level === 'qhct' || level === 'qhpk';
   info.setPlanVisible?.('ranh_do_an', (want != null || needed.size > 0) && !useCatalogRanh);
   const cap = level === 'qhct' ? 'qhct'
     : level === 'qhpk' ? null
@@ -255,6 +256,8 @@ function applyLevelToGl(level) {
   if (level === 'qhc10') ensureQhc10CatalogRanh(true).catch(() => {});
   else ensureQhc10CatalogRanh(false).catch(() => {});
   if (level !== 'qhct') ensureQhctCatalogRanh(false).catch(() => {});
+  if (level === 'qhpk') ensureQhpkCatalogRanh(true, { map: mapGl(), paintInfo }).catch(() => {});
+  else ensureQhpkCatalogRanh(false, { map: mapGl(), paintInfo }).catch(() => {});
 }
 
 function applySectorCn(sector, on) {
@@ -887,6 +890,14 @@ export async function bootAxesUi(bootCtx) {
   try { initRoadNetworkGl(mapGl()); } catch (err) {
     console.warn('[maplibre-axes] roadNetworkGl', err);
   }
+  try { initQhcRoadsGl(mapGl()); } catch (err) {
+    console.warn('[maplibre-axes] qhcRoadsGl', err);
+  }
+  try {
+    initQhpkRanhGl(mapGl(), paintInfo);
+  } catch (err) {
+    console.warn('[maplibre-axes] qhpkRanhGl', err);
+  }
   const mlMap = mapGl();
   for (const [label, fn] of [
     ['cadastreGl', () => initCadastreGl(mlMap)],
@@ -927,8 +938,10 @@ export async function bootAxesUi(bootCtx) {
     countAxisFeatures,
     countQhctRanhProjects,
     countQhc10RanhProjects,
-    ensureQhc10CatalogRanh,
+    countQhpkRanhProjects,
     ensureQhctCatalogRanh,
+    ensureQhc10CatalogRanh,
+    ensureQhpkCatalogRanh,
     ensureQhc25Vision,
     paintMergedSchemeList,
     fitCityFrameGl,
@@ -939,7 +952,7 @@ export async function bootAxesUi(bootCtx) {
     setHeatVisible: setHeatVisibleGl,
     setHeatOpacity: setHeatOpacityGl,
     gaps: AXIS_DATA_GAPS,
-    version: 13,
+    version: 14,
     bootSyncPending: true
   };
 
@@ -1058,7 +1071,9 @@ export async function bootAxesUi(bootCtx) {
     applyBaseBoundVisibility,
     syncWardLabelVisibility,
     adminUrbanClickBound: !!document.documentElement.dataset.mlAdminUrbanClickBound,
-    version: 13
+    ensureQhpkCatalogRanh,
+    countQhpkRanhProjects,
+    version: 14
   });
 
   // Đồng bộ lớp theo trục đang mở (sau initChuyenNganh thường là quyhoach).
