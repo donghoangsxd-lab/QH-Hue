@@ -1283,6 +1283,8 @@ async function loadPack() {
       if (isAdmin()) {
         try { await flushPending(); } catch { /* gửi lại nhóm chưa lưu lỗi thì vẫn hiện ranh */ }
       }
+      // Dock dưới F (buildF) nghe qh:invest-data — phát sau lần nạp đầu, không chỉ soft-refresh.
+      document.dispatchEvent(new CustomEvent('qh:invest-data'));
       queueMicrotask(() => { void softRefreshInvest(); });
       return features;
     })();
@@ -2901,7 +2903,14 @@ async function ensureInvestList() {
     });
     return;
   }
+  // MapLibre: chờ NOXH/thương mại (initApartmentLayer glOnly) để tiêu đề F khớp Leaflet ~346.
+  if (useInvestGl() && countApartmentsByKind() < 1) {
+    for (let i = 0; i < 40 && countApartmentsByKind() < 1; i += 1) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
   paintInvestList();
+  document.dispatchEvent(new CustomEvent('qh:invest-data'));
 }
 
 export function listInvestCatalogItems() {
@@ -2928,6 +2937,10 @@ export async function ensureInvestCatalogLoaded() {
 export function ensureDauTuAxis() {
   ensureInvestOn();
   void ensureInvestList();
+  // Dock dưới overview biểu đồ F (donut + trạng thái ranh) — list không tràn hết chiều cao khi panel dưới thu.
+  import('./uiComponents.js').then((m) => {
+    try { m.setBottomPanelCollapsed?.(false); } catch { /* */ }
+  }).catch(() => {});
 }
 
 /**
