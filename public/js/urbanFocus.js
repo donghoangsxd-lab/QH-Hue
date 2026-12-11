@@ -189,17 +189,51 @@ function rowHtml(k, stat) {
   return `<div class="ufb-row" title="${escapeHtml(title)}"><i style="background:${KINDS[k].color}"></i><span>${body}</span></div>`;
 }
 
+function isMapLibreEngine() {
+  return typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre'
+      || document.documentElement?.dataset?.engine === 'maplibre'
+      || !!window.__maplibreProto?.map);
+}
+
+let focusGlApi = null;
+function loadFocusGl() {
+  if (focusGlApi) return Promise.resolve(focusGlApi);
+  return import('./maplibre/urbanFocusGl.js').then((m) => {
+    focusGlApi = m;
+    return m;
+  });
+}
+
 function clearLayers() {
   group?.remove();
   group = null;
   map?.getContainer().classList.remove(FOCUS_CLASS);
   planMap?.getContainer().classList.remove(FOCUS_CLASS);
+  // Chỉ clear sync khi module đã nạp — tránh race async clear đè paintUrbanFocusGl.
+  if (focusGlApi) {
+    try { focusGlApi.clearUrbanFocusGl(); } catch { /* */ }
+  }
 }
 
 function draw(items) {
   clearLayers();
+  if (!current) return;
+  // MapLibre: app.js return sớm → không có L.map; tô mask + phủ QHC/QHPK/QHCT qua GL.
+  if (isMapLibreEngine()) {
+    loadFocusGl()
+      .then((m) => {
+        try {
+          m.paintUrbanFocusGl({ geometry: current.geometry, items });
+        } catch (err) {
+          console.warn('[urbanFocus] maplibre paint', err);
+        }
+      })
+      .catch((err) => console.warn('[urbanFocus] maplibre import', err));
+    return;
+  }
   const m = target();
-  if (!m || !current) return;
+  if (!m) return;
   m.getContainer().classList.add(FOCUS_CLASS);
   group = L.featureGroup();
   const polys = polysOf(current.geometry);
@@ -264,6 +298,14 @@ async function render() {
 
 function fitFocus() {
   if (!current) return;
+  if (isMapLibreEngine()) {
+    loadFocusGl()
+      .then((m) => {
+        try { m.fitUrbanFocusGl(current.geometry, { padding: 40 }); } catch { /* */ }
+      })
+      .catch(() => {});
+    return;
+  }
   const b = L.geoJSON(current.geometry).getBounds();
   if (b.isValid()) shownMap().flyToBounds(b, { padding: [40, 40], duration: 0.8 });
 }
@@ -300,6 +342,8 @@ export function urbanFocusHolds(latlng) {
 }
 
 export function initUrbanFocus() {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.urbanFocusInit) return;
+  if (typeof document !== 'undefined') document.documentElement.dataset.urbanFocusInit = '1';
   // Rời lớp đô thị thì ẩn, quay lại (VD thoát đồ án vừa mở từ đô thị) thì vẽ lại; chọn lại chính lớp này (về toàn TP) thì bỏ chọn
   document.addEventListener(LEVEL_EVENT, (e) => {
     const { level, prev, keepView } = e.detail || {};
