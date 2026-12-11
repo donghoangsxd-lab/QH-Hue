@@ -11,8 +11,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: phác thảo, lớp nền và lô QH",
-      "text": "MapLibre: hết cắt lớp GT QHC 1/25.000–1/10.000 và viền chọn/lô/ranh theo mép tile (highlight feature-state, ranh QHPK catalog đủ, GT GeoJSON đầy đủ); khôi phục ranh đỏ đứt QHC 1/10.000 khu vực trung tâm (khung.json) nằm trên ranh 40 phường/xã; phác thảo đặt chữ (cỡ/màu), chọn hình có tay nắm đỉnh, kéo sửa/di chuyển, Delete/Esc và hoàn tác; panel dưới (cơ cấu đất, biểu đồ/độ phủ, danh mục, Dashboard) khởi tạo đủ; Lớp nền/môi trường bật thửa 2016, GBA, vi phạm, dân cư, đất xây dựng, OSM, địa hình, thoát nước (mũi tên z≥14), lưu vực, ngập, NDVI/LST/rừng, rủi ro; ranh 40 phường xã, Aa tên, mạng đường; Esri vệ tinh khi Google nhiều mây; bấm lô QHC/QHPK/QHCT mở thẻ «Thông tin đồ án» ngay trên thẻ lô; QHCT pilot giữ lô zoom 12–20; QHPK Thủy Thanh hiện đủ; QH 756 click mở thẻ lô, nhãn mã, Độ trong suốt đúng tô đặc 100%; viền không khung mép tile trên bốn tab quy hoạch; ranh không gian QHC25 nét mảnh như Leaflet; Viền lô theo giai đoạn chỉ khi bật QHC/QHPK/QHCT; «Bản đồ phân lô» trong danh sách lớp QHCT; QHPK lô giao thông tô xám như Leaflet, hatch nền trong suốt; trục A: click chọn đô thị, loại III cam, ranh loại I Huế; tô đô thị nhạt theo zoom như Leaflet + nút «Xem file» QĐ 614/756 trên chú giải.",
-      "updated": "2026-12-11T12:30:00+07:00",
+      "text": "MapLibre: panel dưới đổi overview biểu đồ theo đúng trục A–F (danh mục B/F vẫn mở từ nút panel trái); khôi phục ranh đỏ đứt QHC 1/10.000 trung tâm trên ranh phường/xã; hết cắt lớp GT/viền mép tile; phác thảo kéo sửa; Lớp nền/môi trường đủ; bấm lô QHC/QHPK/QHCT mở thẻ; QH 756 + Độ trong suốt; trục A đô thị loại III cam + nút «Xem file» QĐ 614/756.",
+      "updated": "2026-12-11T15:00:00+07:00",
       "priority": 2
     },
     {

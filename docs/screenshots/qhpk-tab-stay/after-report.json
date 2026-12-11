@@ -1,0 +1,87 @@
+[
+  {
+    "id": "qhpk-deeplink",
+    "expect": "qhpk",
+    "t0": {
+      "sel": "qhpk",
+      "lvl": "qhpk",
+      "body": "qhpk"
+    },
+    "t15": {
+      "sel": "qhpk",
+      "lvl": "qhpk",
+      "body": "qhpk"
+    },
+    "ok": true,
+    "shot0": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhpk-deeplink-t0s.png",
+    "shot15": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhpk-deeplink-t15s.png"
+  },
+  {
+    "id": "qhpk-lv-only",
+    "expect": "qhpk",
+    "t0": {
+      "sel": "qhpk",
+      "lvl": "qhpk",
+      "body": "qhpk"
+    },
+    "t15": {
+      "sel": "qhpk",
+      "lvl": "qhpk",
+      "body": "qhpk"
+    },
+    "ok": true,
+    "shot0": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhpk-lv-only-t0s.png",
+    "shot15": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhpk-lv-only-t15s.png"
+  },
+  {
+    "id": "qhc10-deeplink",
+    "expect": "qhc10",
+    "t0": {
+      "sel": "qhc10",
+      "lvl": "qhc10",
+      "body": "qhc10"
+    },
+    "t15": {
+      "sel": "qhc10",
+      "lvl": "qhc10",
+      "body": "qhc10"
+    },
+    "ok": true,
+    "shot0": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhc10-deeplink-t0s.png",
+    "shot15": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhc10-deeplink-t15s.png"
+  },
+  {
+    "id": "qhc25-deeplink",
+    "expect": "qhc25",
+    "t0": {
+      "sel": "qhc25",
+      "lvl": "qhc25",
+      "body": "qhc25"
+    },
+    "t15": {
+      "sel": "qhc25",
+      "lvl": "qhc25",
+      "body": "qhc25"
+    },
+    "ok": true,
+    "shot0": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhc25-deeplink-t0s.png",
+    "shot15": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhc25-deeplink-t15s.png"
+  },
+  {
+    "id": "qhct-deeplink",
+    "expect": "qhct",
+    "t0": {
+      "sel": "qhct",
+      "lvl": "qhct",
+      "body": "qhct"
+    },
+    "t15": {
+      "sel": "qhct",
+      "lvl": "qhct",
+      "body": "qhct"
+    },
+    "ok": true,
+    "shot0": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhct-deeplink-t0s.png",
+    "shot15": "C:\\Users\\User\\AppData\\Local\\Temp\\QH-Hue-qhpk-tab-stay-8f40\\docs\\screenshots\\qhpk-tab-stay\\after-qhct-deeplink-t15s.png"
+  }
+]

@@ -2524,7 +2524,7 @@ function releaseAdminAnchor() {
   document.dispatchEvent(new CustomEvent('qh:admin-release'));
 }
 
-function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}) {
+export function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}) {
   if (!AXES.some(a => a.id === id)) return;
   const prevAxis = browseState().axis;
   if (id === 'dautu' && prevAxis !== 'dautu') resetInvestPins();
@@ -2561,7 +2561,8 @@ function showAxis(id, { openPanel = false, url = true, keepCamera = false } = {}
   scheduleSave();
   syncAdminBrowseClass();
   if (id === 'hanhchinh' && !keepCamera) requestAnimationFrame(() => centerOnCity({ animate: false }));
-  if (prevAxis !== id) document.dispatchEvent(new CustomEvent('qh:axis-shown', { detail: { id } }));
+  // Luôn phát (kể cả deep link ?truc= khi axis đã setBrowseState trước) — dock dưới / chú giải cần đồng bộ.
+  document.dispatchEvent(new CustomEvent('qh:axis-shown', { detail: { id, prev: prevAxis, changed: prevAxis !== id } }));
 }
 
 function paintMatrix() {
@@ -3023,12 +3024,13 @@ export function initChuyenNganh() {
     const keepCamera = e.detail?.keepCamera !== false;
     // Đổi trục / giữ trục từ menu chuột phải: không bao giờ xổ droplist A–F.
     setMagMenu(false);
-    // Đã đúng trục: vẫn mở panel lớp nếu menu chuột phải yêu cầu.
+    // Đã đúng trục: vẫn mở panel lớp nếu menu chuột phải yêu cầu; vẫn báo dock dưới.
     if (browseState().axis === id) {
       syncMainPane(id);
       if (openPanel) {
         document.dispatchEvent(new CustomEvent(RIGHT_TAB_EVENT, { detail: { tab: 'tabLayers', open: true } }));
       }
+      document.dispatchEvent(new CustomEvent('qh:axis-shown', { detail: { id, prev: id, changed: false } }));
       return;
     }
     showAxis(id, { openPanel, url: true, keepCamera });

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const root = new URL('..', import.meta.url);
 const html = fs.readFileSync(new URL('public/index.html', root), 'utf8')
@@ -44,9 +45,34 @@ async function loadChromium() {
   return mod.default.chromium;
 }
 
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const localApp = process.env.LOCALAPPDATA || '';
+  const pwRoot = path.join(localApp, 'ms-playwright');
+  if (fs.existsSync(pwRoot)) {
+    const dirs = fs.readdirSync(pwRoot).filter((d) => /^chromium-\d+/.test(d)).sort();
+    const last = dirs.at(-1);
+    if (last) {
+      const hits = [
+        path.join(pwRoot, last, 'chrome-win64', 'chrome.exe'),
+        path.join(pwRoot, last, 'chrome-win', 'chrome.exe')
+      ];
+      const hit = hits.find((p) => fs.existsSync(p));
+      if (hit) return hit;
+    }
+  }
+  const guesses = [
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ];
+  return guesses.find((p) => fs.existsSync(p)) || '/usr/bin/google-chrome-stable';
+}
+
 const chromium = await loadChromium();
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome-stable',
+  executablePath: chromePath(),
   args: ['--no-sandbox', '--disable-gpu']
 });
 
@@ -57,6 +83,8 @@ function near(actual, expected, px, label) {
 async function measure(page) {
   return page.evaluate(() => {
     document.body.className = '';
+    // Đo layout trục D (Cơ cấu đất / Bảng tổng hợp); overview A–F khác không dùng hai phần này.
+    document.body.setAttribute('data-bottom-axis', 'xahoi');
     const legend = document.getElementById('pieLegendDetails');
     if (legend && legend.childElementCount < 8) {
       const row = (name) => `<div class="pie-legend-row"><span class="pie-legend-name"><i class="pie-dot"></i><span class="pie-legend-text">${name}</span></span><b>12,4%</b><b>18,0%</b></div>`;
