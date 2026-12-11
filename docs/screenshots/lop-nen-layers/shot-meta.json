@@ -10,13 +10,14 @@
       "lat": 16.4588
     },
     "ready": {
-      "feats": 8474,
+      "feats": 9214,
       "zoom": 16,
       "lng": 107.5832,
       "lat": 16.4588,
       "layerOn": [
         "base-gba-fill",
         "base-gba-outline",
+        "base-gba-missing-fill",
         "base-gba-label"
       ]
     }
