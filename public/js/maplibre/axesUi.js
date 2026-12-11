@@ -516,6 +516,33 @@ function wireAdminUrbanClick() {
   }).catch((err) => console.warn('[maplibre-axes] urbanHover import', err));
 }
 
+/** Click ranh / ghim đầu tư (axis-invest-* + infra-invest-*) → #investCard. */
+function wireInvestMapClicks() {
+  const map = mapGl();
+  if (!map || map.__investClickBound) return;
+  map.__investClickBound = true;
+  const layers = ['infra-invest-fill', 'infra-invest-line', 'axis-invest-circle'];
+  const onHit = (e) => {
+    const props = e.features?.[0]?.properties;
+    if (!props) return;
+    try { e.originalEvent?.stopPropagation?.(); } catch { /* */ }
+    import('../investLayer.js').then((m) => {
+      if (typeof m.openInvestFromMapHit === 'function') {
+        void m.openInvestFromMapHit(props);
+      }
+    }).catch(() => {});
+  };
+  for (const id of layers) {
+    map.on('click', id, onHit);
+    map.on('mouseenter', id, () => {
+      try { map.getCanvas().style.cursor = 'pointer'; } catch { /* */ }
+    });
+    map.on('mouseleave', id, () => {
+      try { map.getCanvas().style.cursor = ''; } catch { /* */ }
+    });
+  }
+}
+
 /** Ghim đầu tư: Leaflet pinGroupsOn — mặc định tắt; tick Chú giải mới hiện symbol. */
 function wireInvestPinLegend() {
   const map = mapGl();
@@ -937,6 +964,7 @@ export async function bootAxesUi(bootCtx) {
   }
   wireInvestLayers();
   wireInvestPinLegend();
+  wireInvestMapClicks();
   wireCnLayerChecks();
   wireHeatmap();
   wireArchClicks();
