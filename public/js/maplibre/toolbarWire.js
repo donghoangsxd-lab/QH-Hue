@@ -534,6 +534,80 @@ function wirePrint(apiCtx) {
   void apiCtx;
 }
 
+function resizeMapGl() {
+  const map = mapGl();
+  try { map?.resize?.(); } catch { /* */ }
+  try { window.__qhParityMap?.invalidateSize?.({ pan: false }); } catch { /* */ }
+}
+
+/** Thu/mở panel trục — app.js MapLibre return sớm nên không gắn listener Leaflet. */
+function setRightPanelCollapsed(collapsed) {
+  const next = !!collapsed;
+  const was = document.body.classList.contains('right-collapsed');
+  document.body.classList.toggle('right-collapsed', next);
+  document.dispatchEvent(new CustomEvent('qh-title-sync'));
+  requestAnimationFrame(() => {
+    document.dispatchEvent(new CustomEvent('qh-title-sync'));
+    if (was !== next) {
+      resizeMapGl();
+      requestAnimationFrame(resizeMapGl);
+    }
+  });
+}
+
+function wireRightPanelCollapse() {
+  const btn = $('btnCollapseRightPanel');
+  if (btn && btn.dataset.mlWired !== '1') {
+    btn.dataset.mlWired = '1';
+    btn.addEventListener('click', () => setRightPanelCollapsed(true));
+  }
+  const sheetHandle = $('btnSheetHandle');
+  if (sheetHandle && sheetHandle.dataset.mlWired !== '1') {
+    sheetHandle.dataset.mlWired = '1';
+    let sheetDrag = 0;
+    sheetHandle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      sheetDrag = 0;
+      const y0 = e.clientY;
+      const panel = $('rightPanel');
+      const move = (ev) => {
+        const dy = Math.max(0, ev.clientY - y0);
+        sheetDrag = dy;
+        if (panel) panel.style.transform = dy ? `translateY(${dy}px)` : '';
+      };
+      const up = () => {
+        if (panel) panel.style.transform = '';
+        if (sheetDrag > 48) setRightPanelCollapsed(true);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    sheetHandle.addEventListener('click', () => {
+      if (sheetDrag > 8) { sheetDrag = 0; return; }
+      setRightPanelCollapsed(true);
+    });
+  }
+  // Mở lại từ dải trục / RIGHT_TAB_EVENT / showAxis — gọi resize khi class đổi.
+  if (!document.documentElement.dataset.mlPanelResizeWatch) {
+    document.documentElement.dataset.mlPanelResizeWatch = '1';
+    let prev = document.body.classList.contains('right-collapsed');
+    new MutationObserver(() => {
+      const now = document.body.classList.contains('right-collapsed');
+      if (now === prev) return;
+      prev = now;
+      requestAnimationFrame(() => {
+        resizeMapGl();
+        requestAnimationFrame(resizeMapGl);
+      });
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  window.__qhSetRightPanelCollapsed = setRightPanelCollapsed;
+}
+
 function wireExpandBottom() {
   const btn = $('btnExpandBottomPanel');
   if (!btn || btn.dataset.mlWired === '1') return;
@@ -666,6 +740,7 @@ export async function wireMapLibreToolbar(ctx = {}) {
 
   wireLocateGps();
   wirePrint(ctx);
+  wireRightPanelCollapse();
   wireExpandBottom();
   await wireAuth();
   wireCompareChooser();

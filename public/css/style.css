@@ -364,14 +364,20 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
   color: var(--text-strong);
 }
 
-/* Khung tải: gắn dưới #mapTitle thành một khối; tiêu đề tắt thì lên giữa phía trên. */
+/* Khung tải: mép dưới giữa màn hình — không chen giữa tiêu đề và ô tìm. */
 .data-load-notice {
   --load-accent: var(--accent-orange);
   position: absolute;
   z-index: 1100;
+  left: 50%;
+  bottom: calc(var(--bottom-gap) + max(10px, env(safe-area-inset-bottom, 0px)));
+  top: auto;
+  transform: translateX(-50%);
   box-sizing: border-box;
   margin: 0;
-  padding: 4px 10px 6px;
+  padding: 2px 10px 3px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
   background: var(--bg-dark);
   backdrop-filter: var(--panel-blur);
   -webkit-backdrop-filter: var(--panel-blur);
@@ -386,27 +392,22 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
   opacity: 1;
   transition: opacity 0.42s ease;
 }
+.map-title[data-view="HT"] ~ .data-load-notice,
 .map-title[data-view="HT"] + .data-load-notice { --load-accent: var(--accent-cyan); }
 .data-load-notice[hidden] { display: none !important; }
 .data-load-notice.is-fading { opacity: 0; }
-.data-load-notice.is-docked {
-  border-top: 0;
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  max-width: none;
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
-}
-html:not(.title-dismissed) .map-title:has(+ .data-load-notice.is-docked) {
-  border-bottom-color: transparent;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
+/* Giữ class cũ để JS/test không gãy; vị trí luôn đáy giữa (không gắn tiêu đề). */
+.data-load-notice.is-docked,
 .data-load-notice.is-solo {
-  top: max(12px, env(safe-area-inset-top));
   left: 50%;
+  bottom: calc(var(--bottom-gap) + max(10px, env(safe-area-inset-bottom, 0px)));
+  top: auto;
   width: max-content;
-  max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
+  max-width: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
   transform: translateX(-50%);
   border-radius: var(--r-lg);
+  border-top: 1px solid var(--border-color);
+  box-shadow: var(--panel-shadow);
 }
 .data-load-line {
   display: flex;
@@ -445,7 +446,11 @@ html:not(.title-dismissed) .map-title:has(+ .data-load-notice.is-docked) {
   .data-load-notice, .data-load-bar > i { transition: none; }
 }
 @media (max-width: 840px) {
-  .data-load-notice.is-solo { max-width: calc(100vw - var(--tb-btn) - 28px); }
+  .data-load-notice,
+  .data-load-notice.is-docked,
+  .data-load-notice.is-solo {
+    max-width: calc(100vw - var(--tb-btn) - var(--phone-axis-w, 56px) - 28px);
+  }
 }
 .map-title[data-view="split"]::before { background: linear-gradient(90deg, transparent, var(--accent-cyan) 20%, var(--accent-cyan) 48%, var(--accent-orange) 52%, var(--accent-orange) 80%, transparent); }
 body.right-collapsed .map-title,
@@ -10441,7 +10446,8 @@ body.project-review.la-page #projectReviewHost {
 .cn-matrix td.is-on { color: #166534; font-weight: 700; }
 .axis-dock { display: none; }
 /* Dải 6 trục: ép mỏng ngang tối đa — padding khung/nút sát chữ, không đệm 2 bên dày. */
-body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: 50%; left: max(8px, env(safe-area-inset-left)); right: auto; transform: translateY(-50%); flex-direction: column; gap: 3px; padding: 2px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
+/* Cùng mép trên / khoảng cách cột nút phải (.map-toolbar top 12px, gap 6px) — không căn giữa dọc. */
+body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: 12px; left: max(8px, env(safe-area-inset-left)); right: auto; transform: none; flex-direction: column; gap: 6px; padding: 2px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
 /* Thẩm định: dock 6 trục chỉ nằm trên nửa map — không đè header bảng Thẩm định (z-index dock 1250 > bottom-panel 1100). */
 @media (min-width: 841px) {
   body.project-review.right-collapsed .axis-dock {

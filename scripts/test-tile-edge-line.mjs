@@ -100,11 +100,13 @@ assert.doesNotMatch(
   /id: ids\.ranh[\s\S]{0,120}'source-layer': sourceLayer/,
   'ids.ranh không gắn source-layer polygon PMTiles'
 );
-assert.doesNotMatch(
+// Highlight chọn/hover: feature-state trên CÙNG vector source (đủ mọi tile; không GeoJSON clip).
+assert.match(
   planning,
-  /id: ids\.highlight[\s\S]{0,160}'source-layer': sourceLayer/,
-  'ids.highlight không gắn source-layer polygon PMTiles'
+  /id: ids\.highlight[\s\S]{0,220}'source-layer': sourceLayer/,
+  'ids.highlight gắn source-layer + feature-state (CB-135)'
 );
+assert.match(planning, /feature-state',\s*'selected'/, 'highlight đọc feature-state selected');
 
 const axes = read('public/js/maplibre/axisLayers.js');
 assert.match(axes, /ranhOutlineFeatures|tileEdgeLine/, 'axisLayers dùng outline ranh');
@@ -138,8 +140,9 @@ const [eLng1, eLat1] = tilePxToLngLat(ox, oy + 2000, z);
 assert.equal(segmentOnTileGrid(eLng0, eLat0, eLng1, eLat1, z), true);
 assert.equal(segmentOnTileGrid(lng0, lat0, lng0 + 0.001, lat0 + 0.001, z), false);
 
-// Viền chọn vẫn để lots/ (PR #325) — PR này không import ghép mảnh chọn lô.
-assert.doesNotMatch(planning, /from '\.\/lots\/fullLot/, 'không import lots/fullLot');
+// CB-135: ranh PMTiles ghép mảnh qua fullLot; highlight chọn dùng feature-state (vector).
+assert.match(planning, /from '\.\/lots\/fullLot/, 'syncRanhOutlines import lots/fullLot');
+assert.match(planning, /syncRanhOutlines/, 'có syncRanhOutlines');
 assert.ok(fs.existsSync(path.join(root, 'public/js/maplibre/tileEdgeLine.js')));
 
 console.log('test-tile-edge-line: ok');
