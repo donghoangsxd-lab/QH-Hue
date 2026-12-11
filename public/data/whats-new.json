@@ -11,8 +11,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: phác thảo, lớp nền và lô QH",
-      "text": "MapLibre: panel dưới đổi overview biểu đồ theo đúng trục A–F (danh mục B/F vẫn mở từ nút panel trái); khôi phục ranh đỏ đứt QHC 1/10.000 trung tâm trên ranh phường/xã; hết cắt lớp GT/viền mép tile; phác thảo kéo sửa; Lớp nền/môi trường đủ; bấm lô QHC/QHPK/QHCT mở thẻ; QH 756 + Độ trong suốt; trục A đô thị loại III cam + nút «Xem file» QĐ 614/756.",
-      "updated": "2026-12-11T15:00:00+07:00",
+      "text": "MapLibre: trục F mở thẻ dự án (#investCard) khi bấm ranh/list + Street View nhúng như Leaflet; panel dưới overview biểu đồ theo A–F; ranh QHC 1/10.000; hết cắt GT/mép tile; phác thảo; Lớp nền/môi trường; bấm lô QHC/QHPK/QHCT; QH 756; trục A đô thị III + «Xem file» QĐ.",
+      "updated": "2026-12-11T16:30:00+07:00",
       "priority": 2
     },
     {
