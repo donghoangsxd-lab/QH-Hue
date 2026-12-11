@@ -524,9 +524,15 @@ export function setQhc25NyiNotice(on) {
 export function syncUrbanFillOpacity(map = mapGl()) {
   if (!map?.getLayer) return { ok: false };
   const z = typeof map.getZoom === 'function' ? map.getZoom() : 10;
-  const op = urbanFocusDimmed ? 0 : zoomFillLf(z) * userFillMul;
+  // Tab ĐVHC: dvhcClassLayer Leaflet dùng SealCanvas.stroke (nét màu 2px) + zoomFill(z) không bù z+1.
+  // Parity GL: dùng zoomFill(z) thay zoomFillLf để bù thiếu nét phân loại màu (overlay-admin-line = vàng).
+  const dvhcMode = !!document.getElementById('chk_dvhc')?.checked
+    && !document.getElementById('chk_urban')?.checked;
+  const baseOp = dvhcMode ? zoomFill(z) : zoomFillLf(z);
+  const op = urbanFocusDimmed ? 0 : baseOp * userFillMul;
   const ruralOp = urbanFocusDimmed ? 0 : op * 0.5;
-  const levelKey = adminUrbanSide === 'QH' ? 'levelQh' : 'level';
+  // Tab ĐVHC luôn dùng phân loại HT (level) dù adminUrbanSide có thể là QH.
+  const levelKey = (!dvhcMode && adminUrbanSide === 'QH') ? 'levelQh' : 'level';
   if (map.getLayer('overlay-admin-fill')) {
     try {
       // Focus đô thị: Leaflet ẩn pane tô (.urban-focused) — GL opacity 0 để lộ phủ QHC/QHPK/QHCT.

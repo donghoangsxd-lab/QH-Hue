@@ -1,106 +1,206 @@
 {
   "base": "http://127.0.0.1:8787",
   "files": [
-    "docs\\screenshots\\axis-a-bugs\\click-coverage-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\click-coverage-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-core-ht-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-core-qh-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\typeIII-fill-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\tab-dvhc-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\tab-dvhc-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\tab-dothi-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\tab-dothi-leaflet.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z9-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z12-maplibre.png",
-    "docs\\screenshots\\axis-a-bugs\\typeI-biglot-z16-maplibre.png"
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-bugs\\tab-dvhc-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-bugs\\tab-dothi-maplibre.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-bugs\\tab-dvhc-leaflet.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue-wt-axis-a-e795\\docs\\screenshots\\axis-a-bugs\\tab-dothi-leaflet.png"
   ],
-  "probe": {
-    "ok": true,
-    "zooms": [
-      {
-        "z": 9,
-        "hueOutline": 4,
-        "geomTypes": [
-          "LineString",
-          "MultiLineString"
-        ]
+  "probes": {
+    "maplibre-dvhc": {
+      "tab": "dvhc",
+      "chk": {
+        "urban": false,
+        "dvhc": true
       },
-      {
-        "z": 11,
-        "hueOutline": 6,
-        "geomTypes": [
-          "LineString",
-          "MultiLineString"
-        ]
-      },
-      {
-        "z": 13,
-        "hueOutline": 0,
-        "geomTypes": []
-      },
-      {
-        "z": 15,
-        "hueOutline": 0,
-        "geomTypes": []
-      },
-      {
-        "z": 16,
-        "hueOutline": 0,
-        "geomTypes": []
-      }
-    ]
-  },
-  "clickCoverageProbe": {
-    "ok": true,
-    "vis": "visible",
-    "n": 3,
-    "kinds": [
-      "QHCT"
-    ],
-    "adminFillOp": 0,
-    "focused": true
-  },
-  "tabProbe-dvhc": {
-    "tab": "dvhc",
-    "urbanChk": false,
-    "dvhcChk": true,
-    "adminFill": "visible",
-    "urbanOutline": "none",
-    "urbanCircle": "none",
-    "urbanFill": "none",
-    "bottomPanel": true,
-    "chart": true
-  },
-  "tabProbe-dothi": {
-    "tab": "dothi",
-    "urbanChk": true,
-    "dvhcChk": false,
-    "adminFill": "visible",
-    "urbanOutline": "visible",
-    "urbanCircle": "visible",
-    "urbanFill": "visible",
-    "bottomPanel": true,
-    "chart": true
-  },
-  "typeIIIProbe": {
-    "z": 11.266734387672596,
-    "op": [
-      "case",
-      [
-        "==",
+      "fillVis": "visible",
+      "fillOp": [
+        "case",
         [
-          "get",
-          "level"
+          "==",
+          [
+            "get",
+            "level"
+          ],
+          "rural"
         ],
-        "rural"
+        0.15,
+        0.3
       ],
-      0.07,
-      0.14
-    ],
-    "badge": "visible"
-  },
-  "followupAt": "2026-12-11T08:17:23.101Z"
+      "urbanFillVis": "none",
+      "renderedN": 56,
+      "colors": {
+        "#fb923c": 22,
+        "#ef4444": 21,
+        "#4ade80": 13
+      },
+      "z": 11.404535862926584
+    },
+    "maplibre-dothi": {
+      "tab": "dothi",
+      "chk": {
+        "urban": true,
+        "dvhc": false
+      },
+      "fillVis": "visible",
+      "fillOp": [
+        "case",
+        [
+          "==",
+          [
+            "get",
+            "level"
+          ],
+          "rural"
+        ],
+        0.07,
+        0.14
+      ],
+      "urbanFillVis": "visible",
+      "renderedN": 55,
+      "colors": {
+        "#fb923c": 22,
+        "#ef4444": 21,
+        "#4ade80": 12
+      },
+      "z": 11.404535862926584
+    },
+    "switchProbe": {
+      "ok": true,
+      "switches": [
+        {
+          "tab": "dvhc",
+          "adminFillVis": "visible",
+          "urbanFillVis": "none",
+          "chk": {
+            "urban": false,
+            "dvhc": true
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.15,
+            0.3
+          ]
+        },
+        {
+          "tab": "dothi",
+          "adminFillVis": "visible",
+          "urbanFillVis": "visible",
+          "chk": {
+            "urban": true,
+            "dvhc": false
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.07,
+            0.14
+          ]
+        },
+        {
+          "tab": "dvhc",
+          "adminFillVis": "visible",
+          "urbanFillVis": "none",
+          "chk": {
+            "urban": false,
+            "dvhc": true
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.15,
+            0.3
+          ]
+        },
+        {
+          "tab": "dothi",
+          "adminFillVis": "visible",
+          "urbanFillVis": "visible",
+          "chk": {
+            "urban": true,
+            "dvhc": false
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.07,
+            0.14
+          ]
+        },
+        {
+          "tab": "dvhc",
+          "adminFillVis": "visible",
+          "urbanFillVis": "none",
+          "chk": {
+            "urban": false,
+            "dvhc": true
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.15,
+            0.3
+          ]
+        },
+        {
+          "tab": "dothi",
+          "adminFillVis": "visible",
+          "urbanFillVis": "visible",
+          "chk": {
+            "urban": true,
+            "dvhc": false
+          },
+          "adminFillOp": [
+            "case",
+            [
+              "==",
+              [
+                "get",
+                "level"
+              ],
+              "rural"
+            ],
+            0.07,
+            0.14
+          ]
+        }
+      ]
+    }
+  }
 }
