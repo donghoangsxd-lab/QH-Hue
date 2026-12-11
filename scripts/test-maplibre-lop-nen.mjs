@@ -50,7 +50,8 @@ const pub = path.join(root, 'public');
 
   const adapters = [
     ['cadastreGl.js', /base-cadastre-fill/, /tileEdgeLine/],
-    ['gbaFootprintGl.js', /base-gba-fill/, /tileEdgeLine/],
+    // GBA: tô/viền GeoJSON alpha 0.72 + missing #94a3b8 (không tileEdgeLine).
+    ['gbaFootprintGl.js', /base-gba-fill/, /MISSING_FILL|bldg-missing/],
     ['violateGl.js', /base-violate-point/, /bank-forest/],
     ['osmOpenGl.js', /base-osm-rail/, /getOsmOpen/],
     ['satRasterGl.js', /env-sarflood-raster/, /getSatMeta/],
@@ -58,8 +59,8 @@ const pub = path.join(root, 'public');
     ['popRasterGl.js', /base-pop-raster/, /getPopRasterTile/],
     ['drainageGl.js', /env-drainage-line/, /getDrainage/],
     ['drainageGl.js', /env-drainage-arrow-body/, /getDrainArrows/],
-    ['gbaFootprintGl.js', /FILL_OPACITY = 0\.35/, /floorClassIndex|loadBuildingHeights/],
-    ['gbaFootprintGl.js', /bldg-hf|heightAt/, /phân vị cũ|floorFillFor/],
+    ['gbaFootprintGl.js', /FILL_OPACITY = 0\.72/, /floorClassIndex|loadBuildingHeights/],
+    ['gbaFootprintGl.js', /bldg-hf|heightAt/, /phân vị cũ|floorMeta/],
     ['basinGl.js', /env-basin/, /getBasins/],
     ['floodSimGl.js', /env-flood-fill/, /getFloodBins|getDemTile/],
     ['treePriorityGl.js', /env-tree-priority/, /getTreePriority/],
