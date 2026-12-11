@@ -293,47 +293,25 @@ function titleDismissed() {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('title-dismissed');
 }
 
-/** Gắn khung sát đáy tiêu đề (cùng bề rộng) hoặc đưa lên giữa khi tiêu đề tắt. */
+/** Khung tải neo đáy giữa (CSS); chỉ đồng bộ --title-h theo tiêu đề, không cộng chiều cao khung. */
 export function syncDataLoadFrame() {
   const el = noticeEl();
   const title = typeof document !== 'undefined' ? document.getElementById('mapTitle') : null;
   const root = typeof document !== 'undefined' ? document.documentElement : null;
   if (!el || !root) return;
   const visible = !el.hidden;
-  const docked = visible && !!title && !titleDismissed();
-  el.classList.toggle('is-docked', docked);
-  el.classList.toggle('is-solo', visible && !docked);
-  if (!visible) {
-    el.style.left = '';
-    el.style.top = '';
-    el.style.width = '';
-    el.style.transform = '';
-    // Trả --title-h về đúng cao tiêu đề (hoặc 0 khi tắt) — không giữ chiều cao khung tải.
-    if (titleDismissed()) root.style.setProperty('--title-h', '0px');
-    else if (title) {
-      const h = Math.round(title.getBoundingClientRect().height);
-      if (h > 8) root.style.setProperty('--title-h', `${h}px`);
-    }
-    return;
-  }
-  if (!docked) {
-    el.style.left = '';
-    el.style.top = '';
-    el.style.width = '';
-    el.style.transform = '';
-    const h = Math.ceil(el.offsetHeight + 4);
+  el.classList.toggle('is-docked', false);
+  el.classList.toggle('is-solo', visible);
+  el.style.left = '';
+  el.style.top = '';
+  el.style.bottom = '';
+  el.style.width = '';
+  el.style.transform = '';
+  if (titleDismissed()) root.style.setProperty('--title-h', '0px');
+  else if (title) {
+    const h = Math.round(title.getBoundingClientRect().height);
     if (h > 8) root.style.setProperty('--title-h', `${h}px`);
-    return;
   }
-  const map = document.getElementById('mapArea') || document.body;
-  const tb = title.getBoundingClientRect();
-  const mb = map.getBoundingClientRect();
-  el.style.transform = 'none';
-  el.style.left = `${Math.round(tb.left - mb.left)}px`;
-  el.style.width = `${Math.round(tb.width)}px`;
-  el.style.top = `${Math.round(tb.bottom - mb.top - 1)}px`;
-  const block = Math.ceil(tb.height + el.offsetHeight - 1);
-  if (block > 8) root.style.setProperty('--title-h', `${block}px`);
 }
 
 function schedulePaint() {

@@ -1256,7 +1256,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const setRightPanelCollapsed = (collapsed) => {
     document.body.classList.toggle('right-collapsed', collapsed);
     document.dispatchEvent(new CustomEvent('qh-title-sync'));
-    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('qh-title-sync')));
+    requestAnimationFrame(() => {
+      document.dispatchEvent(new CustomEvent('qh-title-sync'));
+      try { map?.invalidateSize?.({ pan: false }); } catch { /* */ }
+      try { planMap?.invalidateSize?.({ pan: false }); } catch { /* */ }
+      try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
+    });
   };
   // Điện thoại: bảng đồ án / một lô vào panel, danh sách trục nhường chỗ, chỉ còn Chú giải.
   const PHONE_INFO = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
