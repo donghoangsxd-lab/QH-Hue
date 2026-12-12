@@ -45,7 +45,7 @@ import {
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 import {
-  resolveApprovingAgency, buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk,
+  buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk,
   resolveLotCiteMeta
 } from './lotCiteCore.js';
 import { schemeRecords } from './facetStore.js';
