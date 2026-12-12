@@ -92,32 +92,43 @@ async function axisC(page, engine) {
     });
     await waitCnReady(page, 25000);
     await waitIdle(page, 10000);
+
+    // Bật CN giao-thong qua infra API chính thức (setLayerVisible) —
+    // dùng đúng channel, không gọi setLayoutProperty trực tiếp.
+    const cnOn = await page.evaluate(async () => {
+      const api = window.__maplibreInfra;
+      if (!api) return { ok: false, reason: 'no __maplibreInfra' };
+      const ready = api.getCnLayers?.() || [];
+      if (!ready.includes('cn_giao_thong')) {
+        // Thử import và bật trực tiếp
+        const { syncCnFromCheckboxes } = await import('/js/maplibre/axisLayers.js').catch(() => ({}));
+        if (typeof syncCnFromCheckboxes === 'function') {
+          // Giả lập checkbox: tạm thêm checkbox ảo vào DOM rồi sync
+          let tempCb = document.getElementById('__shot-cb-giao-thong');
+          if (!tempCb) {
+            tempCb = document.createElement('input');
+            tempCb.type = 'checkbox'; tempCb.checked = true;
+            tempCb.setAttribute('data-htkt-sector', 'giao-thong');
+            tempCb.id = '__shot-cb-giao-thong';
+            document.getElementById('layerMain')?.appendChild(tempCb);
+          } else { tempCb.checked = true; }
+          syncCnFromCheckboxes();
+          return { ok: true, via: 'syncCnFromCheckboxes with temp checkbox' };
+        }
+        return { ok: false, reason: `cn_giao_thong not in ready: ${ready.join(',')}` };
+      }
+      api.setLayerVisible('cn_giao_thong', true);
+      return { ok: true, via: 'setLayerVisible cn_giao_thong', ready };
+    });
+    console.log(`  [maplibre] CN giao-thong enabled:`, JSON.stringify(cnOn));
+    await waitIdle(page, 8000);
+    await page.waitForTimeout(500);
   } else {
     await page.evaluate(async () => {
       const me = await import('/js/mapEngine.js');
       window.__leafletMap = me.map;
     });
     await page.waitForTimeout(1500);
-  }
-
-  // Tick checkbox giao-thong trên CẢ HAI engine — để syncCnFromCheckboxes bật đúng lớp
-  const ticked = await page.evaluate(() => {
-    const cb = document.querySelector('#layerMain input[data-htkt-sector="giao-thong"]');
-    if (!cb) return false;
-    if (!cb.checked) {
-      cb.checked = true;
-      cb.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    return cb.checked;
-  });
-  console.log(`  [${engine}] checkbox giao-thong ticked:`, ticked);
-
-  if (engine === 'maplibre') {
-    // syncCnFromCheckboxes chạy async via queueMicrotask — đợi idle thêm
-    await waitIdle(page, 10000);
-    await page.waitForTimeout(500);
-  } else {
-    await page.waitForTimeout(1000);
   }
 }
 
