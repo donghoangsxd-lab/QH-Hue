@@ -79,9 +79,61 @@ function resolveApproved(p) {
   return true;
 }
 
+/** Checkbox trục HTKT → mã loại (khớp axesUi CHK_TO_TYPES) — snap click khi symbol chưa hit-test. */
+const HTKT_CHK_TYPES = {
+  chk_c1: ['1-CV'],
+  chk_c2: ['2-BDX'],
+  chk_c3: ['3-MN'],
+  chk_c4: ['4-TH'],
+  chk_c5: ['5-THCS'],
+  chk_c10: ['6-THPT'],
+  chk_c6: ['7-YT'],
+  chk_c7: ['8-VH'],
+  chk_c8: ['9-TM'],
+  chk_c9: ['12-CSD'],
+  chk_c11: ['13-BUS'],
+  chk_c12: ['10-PCCC'],
+  chk_c13: ['11-NT'],
+  chk_nt_grave: ['11-NT'],
+  chk_nt_funeral: ['11-NT'],
+  chk_c14: ['14-NOXH']
+};
+
+function activeHtTypesSet() {
+  const types = new Set();
+  for (const [chk, codes] of Object.entries(HTKT_CHK_TYPES)) {
+    if (document.getElementById(chk)?.checked) {
+      codes.forEach((c) => types.add(c));
+    }
+  }
+  return types;
+}
+
+/** Điểm sheet gần pixel click nhất (trục C), khi queryRenderedFeatures không bắt được symbol. */
+function nearestSheetInfraAtPixel(map, point, list, pxTol = 24) {
+  const allowed = activeHtTypesSet();
+  if (!allowed.size) return null;
+  let best = null;
+  let bestD = pxTol;
+  for (const p of list || []) {
+    const type = p.type || p.code || '';
+    if (!allowed.has(type)) continue;
+    const lng = Number(p.lng ?? p.Longitude ?? p.longitude);
+    const lat = Number(p.lat ?? p.Latitude ?? p.latitude);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+    const q = map.project([lng, lat]);
+    const d = Math.hypot(q.x - point.x, q.y - point.y);
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
 function pointFeature(p) {
-  const lng = +p.lng ?? +p.Longitude;
-  const lat = +p.lat ?? +p.Latitude;
+  const lng = Number(p.lng ?? p.Longitude ?? p.longitude);
+  const lat = Number(p.lat ?? p.Latitude ?? p.latitude);
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
   const approved = resolveApproved(p);
   const type = p.type || p.Nhom_HaTang || p.code || '';
@@ -293,16 +345,75 @@ export function initInfra(map, opts = {}) {
 
   let destroyed = false;
 
-  /** Click icon → cùng onPointClick Leaflet (thẻ thông tin). */
+  /** Click icon → sheet infra (onPointClick) hoặc điểm CN PMTiles (popup neo tại điểm). */
   const onInfraClick = (e) => {
     if (destroyed) return;
-    const layers = [LAYER.htCircle, LAYER.htPending, LAYER.apartment]
+    const cnLayers = (map.getStyle()?.layers || [])
+      .map((l) => l.id)
+      .filter((id) => /^infra-cn-.+-circle$/.test(id) && map.getLayer(id));
+    const layers = [LAYER.htCircle, LAYER.htPending, LAYER.apartment, ...cnLayers]
       .filter((id) => map.getLayer(id));
     if (!layers.length) return;
     let feats = [];
     try { feats = map.queryRenderedFeatures(e.point, { layers }) || []; } catch { return; }
+    if (!feats.length) {
+      const pad = 14;
+      try {
+        feats = map.queryRenderedFeatures(
+          [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]],
+          { layers }
+        ) || [];
+      } catch { /* */ }
+    }
+    if (!feats.length && document.getElementById('layerMain')?.dataset?.active === 'hatang') {
+      import('../../state.js').then(({ state }) => {
+        const hit = nearestSheetInfraAtPixel(map, e.point, state.rawDataList);
+        if (!hit) return;
+        import('../../mapEngine.js').then(({ onPointClick }) => {
+          if (typeof onPointClick === 'function') onPointClick(hit, map);
+        });
+      }).catch(() => {});
+      return;
+    }
     if (!feats.length) return;
-    const props = feats[0].properties || {};
+    const feat = feats[0];
+    const props = feat.properties || {};
+    const lid = feat.layer?.id || '';
+    if (/^infra-cn-.+-circle$/.test(lid)) {
+      const cnKey = lid.replace(/^infra-cn-/, '').replace(/-circle$/, '');
+      const CN_KEY_TO_TYPE = {
+        cn_giao_thong: '15-GT', cn_cap_nuoc: '16-CN', cn_cap_dien: '17-CD',
+        cn_san_nen_thoat_mua: '18-SM', cn_thoat_nuoc_thai: '19-XL',
+        cn_chat_thai_ran_nghia_trang: '20-CTR', cn_thong_tin_lien_lac: '21-TT',
+      };
+      let type = CN_KEY_TO_TYPE[cnKey] || '15-GT';
+      if (cnKey === 'cn_giao_thong') {
+        const loai = String(props.loaicongtrinh || props.loai || props.type || '').toLowerCase();
+        if (/tr[aạ]m\s*d[uừ]ng|bus\s*stop|xe\s*bu[yý]t/.test(loai)) type = '13-BUS';
+      }
+      const pName = props.tencongtrinh || props.tendoituong || props.ten || props.name || 'Công trình hạ tầng';
+      const banKinh = Number(props.bankinhphucvu) || 0;
+      const adaptedPoint = {
+        id: `cn_${cnKey}_${props.objectid || props.id || [e.lngLat.lng.toFixed(5), e.lngLat.lat.toFixed(5)].join('_')}`,
+        name: pName,
+        Ten_CongTrinh: pName,
+        type,
+        lat: e.lngLat.lat,
+        lng: e.lngLat.lng,
+        status: 'TRUE',
+        TrangThai: 'TRUE',
+        Ten_XaPhuong: props.ten_xa || props.ten_phuong || props.xa || props.phuong || props.vitri || '',
+        QuyMo_HT: props.caphangcongtrinh || props.loaicongtrinh || props.loai || props.cap || '',
+        QuyMo_QH: '',
+        BanKinh: banKinh,
+        Nhom_HaTang: 'C',
+        scenario: 'HT',
+      };
+      import('../../mapEngine.js').then(({ onPointClick }) => {
+        if (typeof onPointClick === 'function') onPointClick(adaptedPoint, map);
+      }).catch(() => {});
+      return;
+    }
     const id = props.id;
     if (!id) return;
     Promise.all([
