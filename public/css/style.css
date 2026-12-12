@@ -12335,8 +12335,16 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 .wl-sep { margin: 0 2px; opacity: 0.7; }
 .wl-comma { opacity: 0.7; }
 .wl-date { opacity: 0.8; font-size: 11px; }
-/* Điện thoại hẹp (<600px): ẩn dòng thời tiết */
-@media (max-width: 599px) { .weather-line { display: none !important; } }
+/* Điện thoại hẹp (<600px): bản rút gọn — ẩn ngày+dấu gạch, giữ icon+số,
+   thu max-width để không đè cột nút bên phải */
+@media (max-width: 599px) {
+  .weather-line {
+    font-size: 11px;
+    max-width: calc(100vw - var(--tb-btn) - 80px);
+    right: calc(8px + var(--tb-btn) + 6px);
+  }
+  .wl-date, .wl-sep { display: none; }
+}
 
 /* Điện thoại: đặt SAU khối .quick-launch desktop để không bị left:50%/translateX đè.
    Cùng left + --top-card-w với .map-title (không --map-title-left từ JS). */
