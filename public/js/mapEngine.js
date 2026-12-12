@@ -44,7 +44,9 @@ import {
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
-import { resolveApprovingAgency, buildLotCiteText } from './lotCiteCore.js';
+import {
+  resolveApprovingAgency, buildLotCiteText, projectOfficialCiteName, lotCiteLevelOk
+} from './lotCiteCore.js';
 import { schemeRecords } from './facetStore.js';
 
 export let map = null;
@@ -3156,18 +3158,20 @@ async function resolveCiteAgency(projectName) {
   });
   return {
     agency: agency.text,
+    coQuan: so?.coQuan || '',
+    authority: scheme?.authority || '',
     decision: so?.quyetDinh || scheme?.decision || '',
     decisionDate: so?.ngay || scheme?.decisionDate || '',
+    dvhc: so?.dvhc || '',
     source: agency.source
   };
 }
 
-function lotCiteEligible(p) {
-  const lvl = String(p?.pickLevel || '').toLowerCase();
-  if (lvl === 'qhpk' || lvl === 'qhct') return true;
+export function lotCiteEligible(p) {
+  if (lotCiteLevelOk(p?.pickLevel)) return true;
   const file = p?.file || p?.tenQH || '';
   const pl = planLevelOf(file);
-  return pl === 'QHPK' || pl === 'QHCT';
+  return pl === 'QHPK' || pl === 'QHCT' || pl === 'QHC';
 }
 
 export function bindLotCiteCopy(popup, p, opts) {
@@ -3188,10 +3192,13 @@ export function bindLotCiteCopy(popup, p, opts) {
     // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
     const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
-      projectFullName: projectFullName(projectName) || projectName,
+      projectFullName: projectOfficialCiteName(projectName) || projectFullName(projectName) || projectName,
       agency: meta.agency,
+      coQuan: meta.coQuan,
+      authority: meta.authority,
       decision: meta.decision,
       decisionDate: meta.decisionDate,
+      dvhc: meta.dvhc,
       lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
       landUse,
       coverage: plan.coverage,

@@ -1,7 +1,8 @@
 /**
  * Văn bản chép thông tin quy hoạch lô: hàm thuần, không đụng DOM/mạng.
- * Cơ quan phê duyệt lấy từ catalog/sổ tay; chỉ suy từ số QĐ khi chắc chắn.
+ * Cơ quan: trường sổ tay/catalog; thiếu thì theo ngày QĐ (≥01/01/2025 → TP Huế).
  */
+import { namesOfProject } from './projectNames.js';
 
 function fold(s) {
   return String(s || '')
@@ -15,6 +16,21 @@ function fold(s) {
 
 const MISSING = '...';
 const UNKNOWN_AGENCY = 'UBND ...';
+const UBND_TP_HUE = 'UBND thành phố Huế';
+const UBND_TINH_TTH = 'UBND tỉnh Thừa Thiên Huế';
+const CITE_APPROVER_CUTOFF = '2025-01-01';
+
+/** Tên đầy đủ đồ án (tenDayDu) từ catalog. */
+export function projectOfficialCiteName(tenQH) {
+  const key = String(tenQH || '').trim();
+  if (!key) return '';
+  return namesOfProject({ tenQH: key }).tenDayDu || key;
+}
+
+export function lotCiteLevelOk(pickLevel) {
+  const lv = String(pickLevel || '').toLowerCase();
+  return lv === 'qhpk' || lv === 'qhct' || lv === 'qhc10' || lv === 'qhc25';
+}
 
 /** Số kiểu Việt: bỏ 0 thừa, dấu phẩy thập phân (2,5). */
 export function formatVnPlanNumber(raw) {
@@ -75,6 +91,23 @@ export function resolveApprovingAgency({
   const inferred = inferAgencyFromDecision(decision);
   if (inferred) return { ...inferred, source: 'decision' };
   return { text: UNKNOWN_AGENCY, source: 'unknown', certain: false };
+}
+
+/** ISO yyyy-mm-dd từ decisionDate; rỗng nếu không đọc được. */
+export function decisionDateSortKey(raw) {
+  const d = formatCiteDate(raw);
+  if (d === MISSING) return '';
+  const [dd, mm, yyyy] = d.split('/');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/** Cơ quan cho câu chép: trường rõ ràng trước; không có thì theo ngày QĐ. */
+export function resolveCiteApprover(fields = {}) {
+  const hit = resolveApprovingAgency(fields);
+  if (hit.certain && hit.text !== UNKNOWN_AGENCY) return hit.text;
+  const key = decisionDateSortKey(fields.decisionDate || '');
+  if (key) return key >= CITE_APPROVER_CUTOFF ? UBND_TP_HUE : UBND_TINH_TTH;
+  return '';
 }
 
 /** Suy cơ quan từ hậu tố số QĐ chỉ khi chắc (TTg, KKTCN…). QĐ-UBND chung → không chắc. */
@@ -232,6 +265,26 @@ function landUseForCite(raw) {
   return s || MISSING;
 }
 
+/** «Nhóm nhà ở» → «Đất nhóm nhà ở»; không lặp tiền tố «Đất». */
+export function formatLandUseCite(raw) {
+  const base = landUseForCite(raw);
+  if (base === MISSING) return '';
+  if (/^đất\s+/iu.test(base)) {
+    const tail = base.replace(/^đất\s+/iu, '').trim();
+    if (!tail) return 'Đất';
+    return `Đất ${tail.charAt(0).toLocaleLowerCase('vi')}${tail.slice(1)}`;
+  }
+  return `Đất ${base.charAt(0).toLocaleLowerCase('vi')}${base.slice(1)}`;
+}
+
+/** Hệ số SDĐ: một chữ số thập phân, dấu phẩy. */
+export function formatCiteFar(raw) {
+  if (raw == null || raw === '') return '';
+  const n = Number(String(raw).replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(n)) return '';
+  return n.toFixed(1).replace('.', ',');
+}
+
 function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
   if (raw == null || raw === '') return MISSING;
   if (asFloors) {
@@ -248,45 +301,51 @@ function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
   return formatVnPlanNumber(v) || MISSING;
 }
 
-/** Tên đã bắt đầu bằng «Quy hoạch» thì không thêm tiền tố nữa. */
-function citeProjectPhrase(project) {
-  const name = String(project || '').trim() || MISSING;
-  if (fold(name).startsWith('quy hoach')) return name;
-  return `Quy hoạch ${name}`;
-}
-
 export function buildLotCiteText(input = {}) {
   const project = String(input.projectFullName || '').trim() || MISSING;
   const agencyRaw = String(input.agency || '').trim();
-  const agencyKnown = agencyRaw && agencyRaw !== UNKNOWN_AGENCY;
+  let agency = agencyRaw && agencyRaw !== UNKNOWN_AGENCY ? agencyRaw : '';
+  if (!agency) {
+    agency = resolveCiteApprover({
+      coQuan: input.coQuan || '',
+      authority: input.authority || '',
+      decision: input.decisionNo || input.decision || '',
+      decisionDate: input.decisionDate || '',
+      dvhc: input.dvhc || ''
+    });
+  }
+  const agencyKnown = !!agency;
   const { number, date } = decisionParts(input.decisionNo || input.decision, input.decisionDate);
   const decisionKnown = number !== MISSING;
   const dateKnown = date !== MISSING;
   const lot = String(input.lotCode || '').trim() || MISSING;
-  const land = landUseForCite(input.landUse);
+  const land = formatLandUseCite(input.landUse);
   const coverage = metricOrDots(input.coverage, { asPercent: true });
   const floors = metricOrDots(input.floors, { asFloors: true });
-  const far = metricOrDots(input.far);
+  const far = formatCiteFar(input.far);
 
-  // Dòng quyết định: chỉ in khi biết cơ quan — tránh "UBND ..." hoặc "ngày ..."
   let intro = '';
   if (agencyKnown && decisionKnown && dateKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number} ngày ${date}`;
+    intro = `đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}`;
   } else if (agencyKnown && decisionKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number}`;
+    intro = `đã được ${agency} phê duyệt tại Quyết định số ${number}`;
   } else if (agencyKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt`;
+    intro = `đã được ${agency} phê duyệt`;
   }
   const header = intro
-    ? `Theo ${citeProjectPhrase(project)} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
-    : `Theo ${citeProjectPhrase(project)}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
+    ? `Theo ${project} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
+    : `Theo ${project}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
 
   const bullets = [];
-  if (land !== MISSING) bullets.push(`- Chức năng sử dụng đất: ${land}`);
-  if (coverage !== MISSING) bullets.push(`- Mật độ xây dựng tối đa: ${coverage} %`);
-  if (floors !== MISSING) bullets.push(`- Tầng cao xây dựng tối đa: ${floors} tầng`);
-  if (far !== MISSING) bullets.push(`- Hệ số sử dụng đất tối đa: ${far} lần`);
-  return bullets.length ? `${header}\n${bullets.join('\n')}` : header;
+  if (land) bullets.push(`- Chức năng sử dụng đất: ${land}`);
+  if (coverage !== MISSING) bullets.push(`- Mật độ xây dựng: ≤ ${coverage} %`);
+  if (floors !== MISSING) bullets.push(`- Tầng cao xây dựng: ≤ ${floors} tầng`);
+  if (far) bullets.push(`- Hệ số sử dụng đất: ≤ ${far} lần`);
+  if (!bullets.length) return header;
+  const punctuated = bullets.map((line, i) => (
+    i === bullets.length - 1 ? `${line}.` : `${line};`
+  ));
+  return `${header}\n${punctuated.join('\n')}`;
 }
 
 export function summarizeAgencySources(rows) {

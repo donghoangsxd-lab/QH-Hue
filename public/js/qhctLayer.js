@@ -7,7 +7,8 @@
 import { state } from './state.js';
 import {
   map, addPopupCollapseToggle, expandCollapsedPopup, syncFocusedProjectToLot, openDockPopup,
-  attachSelectionOutline, ensureQuyHoachPane, clickLandLot, addLotLocateTools, bindLotCiteCopy
+  attachSelectionOutline, ensureQuyHoachPane, clickLandLot, addLotLocateTools, bindLotCiteCopy,
+  lotCiteEligible
 } from './mapEngine.js';
 import { planMap, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { isLevelPair, mapsForLevel, onSplitPair } from './splitPair.js';
@@ -300,7 +301,7 @@ function openQhctPopup(m, f, latlng, opts) {
     project: props.tenQH || '',
     title: lotHeading(props.chucNang || '', props.kyHieu || '', ''),
     buildup: true,
-    cite: true
+    cite: lotCiteEligible(lot)
   });
   attachLotBuildup(popup, {
     geometry: f.geometry,

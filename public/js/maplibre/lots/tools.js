@@ -3,7 +3,7 @@
  */
 
 import { ico, showLotCiteCopiedTip } from '../../utils.js';
-import { buildLotCiteText } from '../../lotCiteCore.js';
+import { buildLotCiteText, projectOfficialCiteName, lotCiteLevelOk } from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
 
@@ -27,17 +27,23 @@ async function loadCiteMetaCatalog() {
 }
 
 async function resolveCiteAgency(slug, name) {
-  const empty = { agency: '', decision: '', decisionDate: '' };
+  const empty = {
+    agency: '', coQuan: '', authority: '', decision: '', decisionDate: '', dvhc: ''
+  };
   try {
     const { schemes, soTay } = await loadCiteMetaCatalog();
     const foldedName = foldKey(name);
-    const hit = schemes.find((s) => s.slug === slug || foldKey(s.name || s.ten || '') === foldedName)
-      || soTay.find((s) => foldKey(s.ten || '') === foldedName);
+    const scheme = schemes.find((s) => s.slug === slug || foldKey(s.name || s.ten || '') === foldedName);
+    const so = soTay.find((s) => foldKey(s.ten || '') === foldedName);
+    const hit = scheme || so;
     if (!hit) return empty;
     return {
       agency: hit.authority || hit.coQuan || '',
-      decision: hit.decision || hit.quyetDinh || '',
-      decisionDate: hit.decisionDate || ''
+      coQuan: so?.coQuan || hit.coQuan || '',
+      authority: scheme?.authority || hit.authority || '',
+      decision: so?.quyetDinh || scheme?.decision || hit.decision || hit.quyetDinh || '',
+      decisionDate: so?.ngay || scheme?.decisionDate || hit.decisionDate || '',
+      dvhc: so?.dvhc || ''
     };
   } catch {
     return empty;
@@ -144,7 +150,7 @@ export function attachLotTools(host, {
   if (!host || !feat) return () => {};
   const model = lotModelFromFeat(feat, plans);
   const center = lotCenterLngLat(feat);
-  const citeOk = model.pickLevel === 'qhpk' || model.pickLevel === 'qhct';
+  const citeOk = lotCiteLevelOk(model.pickLevel);
   const buildupOk = model.pickLevel !== 'qh756';
 
   host.classList.add('pp-located', 'land-lot-popup', 'dock-card', 'pp-collapsible');
@@ -181,13 +187,17 @@ export function attachLotTools(host, {
     const onCite = async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const pName = projectFullName(model.file) || model.file || '';
-      const meta = await resolveCiteAgency(model.meta?.slug || '', pName);
+      const rawName = model.file || model.meta?.tenQH || '';
+      const pName = projectOfficialCiteName(rawName) || projectFullName(rawName) || rawName;
+      const meta = await resolveCiteAgency(model.meta?.slug || '', rawName);
       const text = buildLotCiteText({
         projectFullName: pName,
         agency: meta.agency,
+        coQuan: meta.coQuan,
+        authority: meta.authority,
         decision: meta.decision,
         decisionDate: meta.decisionDate,
+        dvhc: meta.dvhc,
         lotCode: model.name || model.lotCode,
         landUse: lotBannerLandUse(model),
         coverage: model.plan?.coverage,
