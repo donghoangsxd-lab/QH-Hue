@@ -277,19 +277,27 @@ export function initCadastreGl(map) {
   if (wired) return;
   wired = true;
 
-  map.on('contextmenu', (e) => {
+  const onCadContext = (e) => {
     if (!visible || !map.getLayer(FILL_ID)) return;
     const z = map.getZoom() || 0;
     if (z < MIN_ZOOM) return;
+    const rect = map.getCanvas().getBoundingClientRect();
+    const point = [e.clientX - rect.left, e.clientY - rect.top];
     let feats = [];
     try {
-      feats = map.queryRenderedFeatures(e.point, { layers: [FILL_ID] }) || [];
+      feats = map.queryRenderedFeatures(point, { layers: [FILL_ID] }) || [];
     } catch { return; }
     if (!feats.length) return;
-    // Báo cho contextMenuGl facade biết đã xử lý — không mở menu chuột phải chung.
-    try { if (e.originalEvent) e.originalEvent._cadastreHandled = true; } catch { /* */ }
-    e.preventDefault();
-    selectParcelGl(map, feats[0].properties || {}, e.lngLat);
+    e._cadastreHandled = true;
+    try { e.preventDefault(); e.stopPropagation(); } catch { /* */ }
+    const lngLat = map.unproject(point);
+    selectParcelGl(map, feats[0].properties || {}, lngLat);
+  };
+  map.getCanvas().addEventListener('contextmenu', onCadContext, { capture: true });
+  map.on('contextmenu', (e) => {
+    if (e.originalEvent?._cadastreHandled) {
+      try { e.preventDefault(); } catch { /* */ }
+    }
   });
 
   // Long-press mobile: touchstart → chờ 500ms → chọn thửa

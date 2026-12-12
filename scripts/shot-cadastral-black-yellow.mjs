@@ -1,6 +1,6 @@
 /**
- * Thửa địa chính MapLibre: viền đen + chọn vàng — Phường Thuận Hóa ~z17.
- * Dữ liệu PMTiles GCS thật, không stub lớp.
+ * Thửa địa chính MapLibre: viền đen + chọn vàng — Phường Thuận Hóa z17.
+ * PMTiles GCS thật; chọn thửa bằng chuột phải (contextmenu), không gọi API nội bộ.
  *
  *   node scripts/shot-cadastral-black-yellow.mjs
  */
@@ -26,8 +26,10 @@ const GCS_PM = 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuada
 const GCS_BUCKET = 'https://storage.googleapis.com/hue-infra-data-us/';
 const PROD_API = 'https://qh-hue.donghoangsxd.workers.dev/api/gee';
 
-const VIEW = { lng: 107.58185, lat: 16.46125, zoomMl: 16.15 };
+/** MapLibre zoom 17 (~ Leaflet 18 cho cùng khung thửa). */
+const VIEW = { lng: 107.58185, lat: 16.46125, zoomMl: 17 };
 const VIEWPORT = { width: 1400, height: 900 };
+const CROP = 380;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -130,13 +132,10 @@ const base = `http://127.0.0.1:${port}`;
 
 async function loadPw() {
   const { createRequire } = await import('node:module');
-  const tries = [
+  for (const t of [
     () => import('playwright-core'),
-    () => import('playwright'),
-    () => createRequire(path.join(root, 'package.json'))('playwright-core'),
-    () => createRequire(path.join(root, '../../QH-Hue/package.json'))('playwright-core')
-  ];
-  for (const t of tries) {
+    () => createRequire(path.join(root, 'package.json'))('playwright-core')
+  ]) {
     try { return await t(); } catch { /* */ }
   }
   throw new Error('playwright missing');
@@ -174,6 +173,10 @@ async function withCadRef(ref, fn) {
   }
 }
 
+function mapHandle() {
+  return 'window.__maplibreProto?.map || window.__maplibreContext?.map';
+}
+
 async function dismissChrome(page) {
   await page.evaluate(() => {
     try {
@@ -198,29 +201,34 @@ async function setChk(page, id, on) {
 }
 
 async function prepMap(page) {
-  const url = `${base}/index.html?engine=maplibre`;
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.goto(`${base}/index.html?engine=maplibre&v=20261213l`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await dismissChrome(page);
   await page.waitForFunction(() => {
     const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
     return map?.loaded?.();
   }, { timeout: 120000 }).catch(() => null);
+
   await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    document.querySelector('#layerMagTrack [data-mag-go="quyhoach"]')?.click?.()
-      || document.querySelector('#layerMagMenu [data-mag-go="quyhoach"]')?.click?.();
+    const { ensureQuyHoachPane } = await import('/js/mapEngine.js?v=20261213l');
+    ensureQuyHoachPane();
     await sleep(400);
     document.getElementById('btnDockBase')?.click();
     document.getElementById('rpDock')?.classList.remove('is-collapsed');
     const fold = document.getElementById('axisBaseFold');
     if (fold) fold.hidden = false;
+    const lvl = document.getElementById('qhLevelSelect');
+    if (lvl) {
+      lvl.value = 'qhc_10000';
+      lvl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     try {
-      const lvl = document.getElementById('qhLevelSelect');
-      if (lvl) { lvl.value = 'qhc_10000'; lvl.dispatchEvent(new Event('change', { bubbles: true })); }
       window.__maplibreAxes?.syncAxisLayers?.('quyhoach');
       window.__maplibreProto?.paintInfo?.setPlanVisible?.('qhc_10000', true);
     } catch { /* */ }
+    document.body.classList.remove('right-collapsed');
   });
+
   await page.waitForTimeout(800);
   await setChk(page, 'chk_cadastre', true);
   await page.evaluate(({ lng, lat, zoomMl }) => {
@@ -228,11 +236,13 @@ async function prepMap(page) {
     if (!map) return;
     map.jumpTo({ center: [lng, lat], zoom: zoomMl, bearing: 0, pitch: 0 });
   }, VIEW);
+
   await page.waitForFunction(() => {
     const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
     return map?.getLayer?.('base-cadastre-fill')
       && map.getLayoutProperty('base-cadastre-fill', 'visibility') === 'visible';
   }, { timeout: 90000 }).catch(() => null);
+
   await page.waitForTimeout(14000);
 }
 
@@ -240,71 +250,109 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(outDir, name), fullPage: false });
 }
 
-async function pickLongParcel(page) {
+/** Thửa dài (≥2 mảnh tile) gần tâm #map — vùng không bị panel trái che. */
+async function pickLongParcelCenter(page) {
   return page.evaluate(() => {
     const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
     if (!map) return null;
-    let feats = [];
-    try { feats = map.queryRenderedFeatures({ layers: ['base-cadastre-fill'] }) || []; } catch { return null; }
+  const canvas = map.getCanvas();
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    let all = [];
+    try { all = map.queryRenderedFeatures({ layers: ['base-cadastre-fill'] }) || []; } catch { return null; }
     const byKey = new Map();
-    for (const f of feats) {
+    for (const f of all) {
       const p = f.properties || {};
       const key = `${p.m}|${p.t}|${p.s}`;
       if (!byKey.has(key)) byKey.set(key, []);
       byKey.get(key).push(f);
     }
+    const cx = w * 0.58;
+    const cy = h * 0.48;
     let best = null;
-    let bestN = 0;
+    let bestScore = -1;
     for (const [key, list] of byKey) {
-      if (list.length > bestN) { bestN = list.length; best = { key, list }; }
+      if (list.length < 2) continue;
+      const f0 = list[0];
+      const ring = f0.geometry?.type === 'Polygon'
+        ? f0.geometry.coordinates?.[0]
+        : f0.geometry?.coordinates?.[0]?.[0];
+      if (!ring?.length) continue;
+      let sx = 0; let sy = 0;
+      const n = Math.min(ring.length, 24);
+      for (let i = 0; i < n; i++) {
+        const pt = map.project([ring[i][0], ring[i][1]]);
+        sx += pt.x;
+        sy += pt.y;
+      }
+      const mx = sx / n;
+      const my = sy / n;
+      const dist = Math.hypot(mx - cx, my - cy);
+      const score = list.length * 400 - dist;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { key, list, mx, my, props: f0.properties || {} };
+      }
     }
-    if (!best || bestN < 2) {
-      const f = feats[Math.floor(feats.length / 2)];
-      if (!f) return null;
-      const c = f.geometry?.type === 'Polygon'
-        ? f.geometry.coordinates?.[0]?.[0]
-        : f.geometry?.coordinates?.[0]?.[0]?.[0];
-      return c ? { lng: c[0], lat: c[1], pieces: 1 } : null;
-    }
-    const f0 = best.list[0];
-    const c = f0.geometry?.type === 'Polygon'
-      ? f0.geometry.coordinates?.[0]?.[0]
-      : f0.geometry?.coordinates?.[0]?.[0]?.[0];
-    const props = f0.properties || {};
-    return c ? { lng: c[0], lat: c[1], pieces: bestN, props } : null;
+    if (!best) return null;
+    return {
+      pixel: { x: best.mx, y: best.my },
+      pieces: best.list.length,
+      props: best.props,
+      lng: undefined,
+      lat: undefined
+    };
   });
 }
 
-async function selectParcel(page, target) {
-  if (!target) return { err: 'no-target' };
-  const pick = await page.evaluate(async ({ lng, lat, props }) => {
-    try {
-      const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
-      if (!map) return { err: 'no-map' };
-      const pt = map.project([lng, lat]);
-      let feats = [];
-      try { feats = map.queryRenderedFeatures(pt, { layers: ['base-cadastre-fill'] }) || []; } catch { /* */ }
-      const p = feats[0]?.properties || props || {};
-      const mod = await import('/js/maplibre/lots/parcel.js?v=20261213l');
-      mod.selectParcelGl(map, p, { lng, lat });
-      return { ok: true };
-    } catch (e) {
-      return { err: String(e && e.message || e) };
-    }
-  }, target);
-  await page.waitForTimeout(5000);
-  const state = await page.evaluate(() => {
+async function readSelectState(page) {
+  return page.evaluate(() => {
     const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
-    const src = map?.getSource('cadastre-parcel-sel');
-    const data = src?._data || src?.serialize?.()?.data;
-    const n = data?.features?.length ?? 0;
+    let selFeats = 0;
+    try {
+      selFeats = (map?.queryRenderedFeatures({ layers: ['cadastre-parcel-sel-line', 'cadastre-parcel-sel-fill'] }) || []).length;
+    } catch { /* */ }
+    const title = document.querySelector('#maplibreParcelPanel .parcel-title')?.textContent?.trim() || '';
     return {
-      panelOpen: !!document.getElementById('maplibreParcelPanel')?.classList.contains('is-open'),
-      selFeats: n,
-      stroke: map?.getPaintProperty('base-cadastre-outline', 'line-color')
+      zoom: map?.getZoom?.(),
+      panelOpen: !!title,
+      slotText: title.slice(0, 120),
+      selFeats,
+      stroke: map?.getPaintProperty('base-cadastre-outline', 'line-color'),
+      selLine: map?.getPaintProperty('cadastre-parcel-sel-line', 'line-color')
     };
   });
-  return { ...pick, ...state };
+}
+
+async function rightClickParcel(page, pixel) {
+  await page.evaluate(async () => {
+    const { ensureQuyHoachPane } = await import('/js/mapEngine.js?v=20261213l');
+    ensureQuyHoachPane();
+  });
+  await page.waitForTimeout(400);
+  const canvas = page.locator('#map canvas.maplibregl-canvas').first();
+  await canvas.waitFor({ state: 'visible', timeout: 30000 });
+  await canvas.click({
+    position: { x: pixel.x, y: pixel.y },
+    button: 'right',
+    timeout: 15000
+  });
+  await page.waitForFunction(() => {
+    const slot = document.getElementById('planInfoSlot');
+    return slot && !slot.hidden && (slot.innerText || '').includes('Thửa đất địa chính');
+  }, { timeout: 18000 }).catch(() => null);
+  await page.waitForTimeout(1200);
+}
+
+async function shotCrop(page, pixel, name) {
+  const mapBox = await page.locator('#map').boundingBox();
+  if (!mapBox) return;
+  const x = Math.max(0, Math.round(mapBox.x + pixel.x - CROP / 2));
+  const y = Math.max(0, Math.round(mapBox.y + pixel.y - CROP / 2));
+  await page.screenshot({
+    path: path.join(outDir, name),
+    clip: { x, y, width: CROP, height: CROP }
+  });
 }
 
 const pw = await loadPw();
@@ -331,15 +379,26 @@ if (!process.env.SKIP_BEFORE) {
 }
 
 const pageAfter = await context.newPage({ viewport: VIEWPORT });
+let pick = null;
 try {
   await prepMap(pageAfter);
   await shot(pageAfter, '02-after-black-outline-z17.png');
   report.shots.push('02-after-black-outline-z17.png');
-  const target = await pickLongParcel(pageAfter);
-  report.pick = target;
-  report.select = await selectParcel(pageAfter, target);
+
+  pick = await pickLongParcelCenter(pageAfter);
+  report.pick = pick;
+  if (pick?.pixel) {
+    await rightClickParcel(pageAfter, pick.pixel);
+  }
+
   await shot(pageAfter, '03-after-yellow-select-longparcel-z17.png');
   report.shots.push('03-after-yellow-select-longparcel-z17.png');
+  report.select = await readSelectState(pageAfter);
+
+  if (pick?.pixel && (report.select?.selFeats > 0 || report.select?.panelOpen)) {
+    await shotCrop(pageAfter, pick.pixel, '04-crop-yellow-longparcel-z17.png');
+    report.shots.push('04-crop-yellow-longparcel-z17.png');
+  }
 } finally {
   await pageAfter.close();
 }
@@ -347,5 +406,7 @@ try {
 await context.close();
 await browser.close();
 server.close();
+
 fs.writeFileSync(path.join(outDir, 'shot-report.json'), JSON.stringify(report, null, 2));
 console.log('shots', outDir, report.shots);
+console.log('selFeats', report.select?.selFeats, 'panelOpen', report.select?.panelOpen);

@@ -2,29 +2,35 @@
   "view": {
     "lng": 107.58185,
     "lat": 16.46125,
-    "zoomMl": 16.15
+    "zoomMl": 17
   },
   "shots": [
+    "01-before-origin-main-z17.png",
     "02-after-black-outline-z17.png",
-    "03-after-yellow-select-longparcel-z17.png"
+    "03-after-yellow-select-longparcel-z17.png",
+    "04-crop-yellow-longparcel-z17.png"
   ],
   "pick": {
-    "lng": 107.57662564516068,
-    "lat": 16.464120665603332,
+    "pixel": {
+      "x": 882.5596711052791,
+      "y": 295.2767190120839
+    },
     "pieces": 2,
     "props": {
-      "m": 19744,
-      "t": "37",
-      "s": "11",
-      "a": 13243.5,
-      "l": "DDT",
-      "d": "đường Lê Duẩn"
+      "m": 19783,
+      "t": "15",
+      "s": "2",
+      "a": 14411.1,
+      "l": "DVH",
+      "d": "đường Lê Lợi"
     }
   },
   "select": {
-    "ok": true,
-    "panelOpen": false,
-    "selFeats": 0,
-    "stroke": "#000000"
+    "zoom": 17,
+    "panelOpen": true,
+    "slotText": "Thửa số 2 · Tờ bản đồ 15 · Phường Thuận Hóa",
+    "selFeats": 4,
+    "stroke": "#000000",
+    "selLine": "#FFD400"
   }
 }

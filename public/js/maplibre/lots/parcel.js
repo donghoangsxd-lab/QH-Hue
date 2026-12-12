@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Thẻ thửa đất địa chính (parcel card) trong panel MapLibre — #planInfoSlot
  * dưới thẻ lô quy hoạch.
  *
@@ -10,7 +10,8 @@
  */
 
 import { escapeHtml, fmtNum, ico, showLotCiteCopiedTip } from '../../utils.js';
-import { wardNameAt } from '../../mapEngine.js';
+import { ensureQuyHoachPane, wardNameAt } from '../../mapEngine.js';
+import { resolvePanelParent } from './panel.js';
 import { ANCHOR } from '../style.js';
 
 const HOST_ID = 'maplibreParcelPanel';
@@ -191,6 +192,7 @@ let selectedProps = null;
 let selectedLngLat = null;
 let escHandlerBound = false;
 let selMoveSync = null;
+let parcelAxisId = '';
 
 function injectCss() {
   if (document.getElementById(STYLE_ID)) return;
@@ -416,17 +418,21 @@ function getOrCreateHost() {
     host.id = HOST_ID;
     host.setAttribute('role', 'complementary');
     host.setAttribute('aria-label', 'Thông tin thửa đất');
+    const park = document.getElementById('mapArea') || document.body;
+    park.appendChild(host);
   }
   return host;
 }
 
-function placeHostInSlot() {
-  const slot = document.getElementById('planInfoSlot');
-  if (!slot) return false;
-  const host = getOrCreateHost();
-  if (host.parentElement !== slot) slot.appendChild(host);
-  slot.hidden = false;
-  return true;
+function placeHostInSlot(host = getOrCreateHost()) {
+  const parent = resolvePanelParent({ forShow: true });
+  if (!parent || !host) return false;
+  if (host.parentElement !== parent) parent.appendChild(host);
+  if (parent.id === 'planInfoSlot') {
+    parent.hidden = false;
+    document.body.classList.add('plan-info-open');
+  }
+  return parent.id === 'planInfoSlot';
 }
 
 function updatePlanInfoState() {
@@ -485,7 +491,8 @@ function bindCardEvents(host, props, lngLat) {
 }
 
 export function selectParcelGl(map, props, lngLat) {
-  if (!props) return;
+  if (props == null) return;
+  ensureQuyHoachPane();
   injectCss();
   if (map && map !== mapRef) mapRef = map;
   ensureOutlineLayers(mapRef || map);
@@ -499,9 +506,10 @@ export function selectParcelGl(map, props, lngLat) {
   host.style.display = 'flex';
   host.style.flexDirection = 'column';
 
-  placeHostInSlot();
-  document.body.classList.add('plan-info-open');
+  placeHostInSlot(host);
   bindCardEvents(host, props, lngLat);
+  updatePlanInfoState();
+  try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
 
   let geom = assembleParcelGeom(mapRef || map, props);
   if (!geom && map && lngLat) {
@@ -548,7 +556,12 @@ export function initParcelGl(map) {
     document.addEventListener('keydown', handleEsc);
     escHandlerBound = true;
   }
-  document.addEventListener('qh:axis-tab', () => { clearParcelGl(); });
+  document.addEventListener('qh:axis-tab', (e) => {
+    const id = String(e.detail?.id || '');
+    if (id && id === parcelAxisId) return;
+    if (id) parcelAxisId = id;
+    clearParcelGl();
+  });
 }
 
 export { HOST_ID as PARCEL_HOST_ID };
