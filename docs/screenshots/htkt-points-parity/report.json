@@ -1,12 +1,9 @@
 {
-  "leaflet": {
-    "nAll": -1,
-    "nZoom": -1
-  },
-  "maplibre": {
-    "nAll": 0,
-    "nZoom": 0
-  },
-  "engine": "both",
-  "out": "docs/screenshots/htkt-points-parity"
+  "base": "https://cursor-htkt-parity-p5-b2a0-qh-hue.donghoangsxd.workers.dev",
+  "lat": 16.4637,
+  "lng": 107.5905,
+  "lfZ": 14,
+  "mlZ": 13,
+  "note": "Điểm công trình CN PMTiles; sheet 15-GT count 0 trong API",
+  "at": "2026-12-12T15:59:44.502Z"
 }
