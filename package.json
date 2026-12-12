@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@mapbox/vector-tile": "^2.0.5",
+    "playwright": "^1.66.0",
     "@turf/turf": "^7.4.0",
     "d3-contour": "^4.0.2",
     "geojson-vt": "^5.0.4",

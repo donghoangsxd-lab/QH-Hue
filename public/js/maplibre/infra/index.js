@@ -79,57 +79,6 @@ function resolveApproved(p) {
   return true;
 }
 
-/** Checkbox trục HTKT → mã loại (khớp axesUi CHK_TO_TYPES) — snap click khi symbol chưa hit-test. */
-const HTKT_CHK_TYPES = {
-  chk_c1: ['1-CV'],
-  chk_c2: ['2-BDX'],
-  chk_c3: ['3-MN'],
-  chk_c4: ['4-TH'],
-  chk_c5: ['5-THCS'],
-  chk_c10: ['6-THPT'],
-  chk_c6: ['7-YT'],
-  chk_c7: ['8-VH'],
-  chk_c8: ['9-TM'],
-  chk_c9: ['12-CSD'],
-  chk_c11: ['13-BUS'],
-  chk_c12: ['10-PCCC'],
-  chk_c13: ['11-NT'],
-  chk_nt_grave: ['11-NT'],
-  chk_nt_funeral: ['11-NT'],
-  chk_c14: ['14-NOXH']
-};
-
-function activeHtTypesSet() {
-  const types = new Set();
-  for (const [chk, codes] of Object.entries(HTKT_CHK_TYPES)) {
-    if (document.getElementById(chk)?.checked) {
-      codes.forEach((c) => types.add(c));
-    }
-  }
-  return types;
-}
-
-/** Điểm sheet gần pixel click nhất (trục C), khi queryRenderedFeatures không bắt được symbol. */
-function nearestSheetInfraAtPixel(map, point, list, pxTol = 24) {
-  const allowed = activeHtTypesSet();
-  if (!allowed.size) return null;
-  let best = null;
-  let bestD = pxTol;
-  for (const p of list || []) {
-    const type = p.type || p.code || '';
-    if (!allowed.has(type)) continue;
-    const lng = Number(p.lng ?? p.Longitude ?? p.longitude);
-    const lat = Number(p.lat ?? p.Latitude ?? p.latitude);
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
-    const q = map.project([lng, lat]);
-    const d = Math.hypot(q.x - point.x, q.y - point.y);
-    if (d < bestD) {
-      bestD = d;
-      best = p;
-    }
-  }
-  return best;
-}
 
 function pointFeature(p) {
   const lng = Number(p.lng ?? p.Longitude ?? p.longitude);
@@ -364,16 +313,6 @@ export function initInfra(map, opts = {}) {
           { layers }
         ) || [];
       } catch { /* */ }
-    }
-    if (!feats.length && document.getElementById('layerMain')?.dataset?.active === 'hatang') {
-      import('../../state.js').then(({ state }) => {
-        const hit = nearestSheetInfraAtPixel(map, e.point, state.rawDataList);
-        if (!hit) return;
-        import('../../mapEngine.js').then(({ onPointClick }) => {
-          if (typeof onPointClick === 'function') onPointClick(hit, map);
-        });
-      }).catch(() => {});
-      return;
     }
     if (!feats.length) return;
     const feat = feats[0];
