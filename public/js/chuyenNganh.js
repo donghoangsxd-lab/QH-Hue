@@ -402,12 +402,17 @@ function legendHtml(sector) {
     });
     const rails = Object.values(RAIL_KINDS).map(k => `<span><i style="background:${k.color}"></i>${escapeHtml(k.short || k.label)}</span>`);
     const stages = ROAD_STAGES.map(s => `<span><i class="${s.dash ? 'is-dash' : ''}"></i>${escapeHtml(s.label)}</span>`);
-    const extras = [
+    let extras = [
       `<span><i style="background:#f97316"></i>Cầu giao thông</span>`,
       `<span><i style="background:#0f766e"></i>Đường thủy</span>`,
       `<span><i style="background:#334155"></i>Nút giao / đầu mối</span>`,
       `<span><i style="background:#1d4ed8"></i>Bến · cảng · ga (TT16)</span>`
     ].join('');
+    // MapLibre: chú giải TT16 theo loại (gt25GisGl).
+    try {
+      const fn = typeof window !== 'undefined' && window.__maplibreGt25Gis?.legendHtml;
+      if (typeof fn === 'function') extras = fn();
+    } catch { /* */ }
     return `<div class="cn-legend" aria-label="Chú giải giao thông">${roads.join('')}${rails.join('')}${stages.join('')}${extras}${dash}</div>`;
   }
   const color = SECTOR_COLOR[sector] || '#94a3b8';

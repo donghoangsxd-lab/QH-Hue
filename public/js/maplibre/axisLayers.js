@@ -400,19 +400,6 @@ export function syncCnFromCheckboxes() {
   const api = infraApi();
   if (!api) return { ok: false, n: 0, layers: [] };
   const ready = api.getCnLayers?.() || [];
-  // PMTiles CN (màu sector đồng loạt) chỉ trên trục C. Trên B, GT25 dùng qhcRoadsGl + gt25GisGl.
-  const ax = (() => {
-    try { return browseState()?.axis || document.getElementById('layerMain')?.dataset?.active; }
-    catch { return null; }
-  })();
-  if (ax && ax !== 'hatang') {
-    for (const key of ready) {
-      try { api.setLayerVisible(key, false); } catch { /* */ }
-    }
-    try { api.setLayerVisible('roads', false); } catch { /* */ }
-    syncBridgesToTraffic();
-    return { ok: true, n: 0, layers: [], ready, gated: ax };
-  }
   const onKeys = [];
   for (const [sector, key] of Object.entries(SECTOR_TO_CN)) {
     const on = sectorHasOnLayer(sector);

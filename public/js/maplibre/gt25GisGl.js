@@ -6,7 +6,7 @@
 import { withAssetVersion } from '../gbaVersion.js';
 import { toFeatureCollection } from '../geoDoc.js';
 import { gcsObjectPath } from '../htktModel.js';
-import { gtTt16Kind, htktTt16Svg, htktDropSvg, htktSectorLook } from '../htktMarkers.js';
+import { gtTt16Kind, htktTt16Svg } from '../htktMarkers.js';
 import { escapeHtml } from '../utils.js';
 import { ANCHOR } from './style.js';
 import { parseMapLabel } from './qhcRoadsGl.js';
@@ -85,13 +85,16 @@ function titleOf(props, layer, hubKind = '') {
 }
 
 function popupHtml(layer, props) {
-  const title = titleOf(props, layer);
+  const hubKind = props._hub || '';
+  const title = titleOf(props, layer, hubKind);
+  const typeLabel = (hubKind && HUB_LABELS[hubKind])
+    || props.loaicongtrinh || props.loaicaugiaothong || props.loaiduong || '';
   let html = `<div class="qhc-pop"><div class="qhc-pop-head"><b>${escapeHtml(String(title))}</b></div>`;
   html += '<table class="qhc-pop-table">';
   const row = (k, v) => (v != null && v !== ''
     ? `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(String(v))}</td></tr>`
     : '');
-  html += row('Loại', props.loaicongtrinh || props.loaicaugiaothong || props.loaiduong);
+  html += row('Loại', typeLabel);
   html += row('Cấp', props.caphangcongtrinh || props.caphangduongbo || props.caphangduongthuy || props.caphangduongsat);
   html += row('Trình bày', props.trinhbaydulieu);
   html += row('Vị trí', props.vitri);
@@ -118,47 +121,214 @@ function hubIconId(kind) {
   return `gt25-hub-${kind}`;
 }
 
-async function rasterSvg(svg, size = 32) {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  try {
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('svg icon'));
-      el.src = url;
-    });
-    const pr = 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = size * pr;
-    canvas.height = size * pr;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return { data: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio: pr };
-  } finally {
-    URL.revokeObjectURL(url);
+function hubStrokeColor(kind) {
+  if (kind === 'ga' || kind === 'ga_ngam') return '#dc2626';
+  if (String(kind).startsWith('bencang')) return '#0000ff';
+  if (kind === 'sanbay') return '#0369a1';
+  if (kind === 'cuakhau') return '#b45309';
+  if (kind === 'nutgiao') return '#334155';
+  if (kind === 'parking') return '#15803d';
+  if (kind === 'tramxang') return '#b45309';
+  return '#1a1a1a';
+}
+
+/** Vẽ TT16 / ký hiệu phụ lên canvas (không qua Image/SVG — tránh onerror headless). */
+function paintHubIcon(ctx, kind, size) {
+  const s = size / 32;
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const color = hubStrokeColor(kind);
+  const dashed = true;
+
+  const frameCircle = () => {
+    ctx.beginPath();
+    ctx.arc(16, 16, 13.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    if (dashed) ctx.setLineDash([3.5, 2.2]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const frameRect = () => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect; else ctx.rect;
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    if (dashed) ctx.setLineDash([3.5, 2.2]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const frameDiamond = () => {
+    ctx.beginPath();
+    ctx.moveTo(16, 3.5); ctx.lineTo(28.5, 16); ctx.lineTo(16, 28.5); ctx.lineTo(3.5, 16);
+    ctx.closePath();
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    if (dashed) ctx.setLineDash([3.5, 2.2]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const frameTriangle = () => {
+    ctx.beginPath();
+    ctx.moveTo(16, 3.2); ctx.lineTo(28.5, 27.5); ctx.lineTo(3.5, 27.5);
+    ctx.closePath();
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    if (dashed) ctx.setLineDash([3.5, 2.2]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const letter = (ch) => {
+    ctx.fillStyle = color;
+    ctx.font = '700 15px Arial, Helvetica, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 16, 17);
+  };
+  const anchor = () => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(16, 10.2, 1.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(16, 11.8); ctx.lineTo(16, 21); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(16, 17.2); ctx.quadraticCurveTo(12.5, 17.2, 10.8, 21.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(16, 17.2); ctx.quadraticCurveTo(19.5, 17.2, 21.2, 21.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12.2, 14.5); ctx.lineTo(19.8, 14.5); ctx.stroke();
+  };
+  const bus = () => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect; else ctx.rect;
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9, 11); ctx.lineTo(9, 9.2); ctx.lineTo(19.5, 9.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(11.2, 20.4, 1.7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(20.8, 20.4, 1.7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, 14); ctx.lineTo(14.5, 14); ctx.moveTo(16.2, 14); ctx.lineTo(21.2, 14); ctx.stroke();
+  };
+  const truck = () => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(6.5, 11.5, 12, 8);
+    ctx.beginPath();
+    ctx.moveTo(18.5, 13.5); ctx.lineTo(22.7, 13.5); ctx.lineTo(25, 16.7); ctx.lineTo(25, 19.7); ctx.lineTo(18.5, 19.7);
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(10.2, 21.2, 1.7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(21.5, 21.2, 1.7, 0, Math.PI * 2); ctx.stroke();
+  };
+  const pump = () => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(9, 8.5, 9.5, 14);
+    ctx.beginPath(); ctx.moveTo(12, 8.5); ctx.lineTo(12, 7); ctx.lineTo(15.5, 7); ctx.lineTo(15.5, 8.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18.5, 12); ctx.lineTo(20.7, 12); ctx.lineTo(20.7, 18.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(22.7, 19.2, 1.3, 0, Math.PI * 2); ctx.stroke();
+  };
+  const tunnel = () => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(8, 12); ctx.lineTo(24, 12);
+    ctx.moveTo(8, 20); ctx.lineTo(24, 20);
+    ctx.moveTo(8, 12); ctx.lineTo(8, 20);
+    ctx.moveTo(24, 12); ctx.lineTo(24, 20);
+    ctx.stroke();
+  };
+
+  if (kind === 'nutgiao') {
+    ctx.beginPath(); ctx.arc(16, 16, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16, 6); ctx.lineTo(16, 26);
+    ctx.moveTo(6, 16); ctx.lineTo(26, 16);
+    ctx.stroke();
+  } else if (kind === 'sanbay') {
+    frameCircle();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(8, 18); ctx.lineTo(16, 8); ctx.lineTo(24, 18);
+    ctx.lineTo(19, 18); ctx.lineTo(19, 24); ctx.lineTo(13, 24); ctx.lineTo(13, 18);
+    ctx.closePath(); ctx.fill();
+  } else if (kind === 'cuakhau') {
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect; else ctx.rect;
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(8, 16); ctx.lineTo(24, 16);
+    ctx.moveTo(16, 8); ctx.lineTo(16, 24);
+    ctx.stroke();
+  } else if (kind === 'khac') {
+    // Giọt HTKT đơn giản.
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.moveTo(16, 28); ctx.quadraticCurveTo(4, 18, 8, 10); ctx.quadraticCurveTo(16, 2, 24, 10);
+    ctx.quadraticCurveTo(28, 18, 16, 28); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(16, 13, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'bencang_3' || kind === 'bencang_cangcan') {
+    frameRect();
+    if (kind === 'bencang_cangcan') {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(3.5, 16); ctx.lineTo(28.5, 16); ctx.stroke();
+    }
+    anchor();
+    if (kind === 'bencang_3') {
+      ctx.fillStyle = color; ctx.font = '700 7.5px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('3', 24.2, 11.2);
+    }
+  } else if (kind === 'bencang_4') {
+    frameTriangle();
+    anchor();
+    ctx.fillStyle = color; ctx.font = '700 7.5px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('4', 24.2, 14);
+  } else if (kind === 'bencang_pha') {
+    frameDiamond();
+    anchor();
+  } else if (String(kind).startsWith('bencang')) {
+    frameCircle();
+    anchor();
+    const num = kind === 'bencang_1' ? '1' : kind === 'bencang_2' ? '2' : '';
+    if (num) {
+      ctx.fillStyle = color; ctx.font = '700 7.5px Arial'; ctx.textAlign = 'center';
+      ctx.fillText(num, 24.2, 11.2);
+    }
+  } else if (kind === 'ga') {
+    frameCircle(); letter('G');
+  } else if (kind === 'ga_ngam') {
+    frameCircle(); letter('M');
+  } else if (kind === 'parking') {
+    frameCircle(); letter('P');
+  } else if (kind === 'benxe_tai') {
+    frameCircle(); truck();
+  } else if (kind === 'tramxang') {
+    frameCircle(); pump();
+  } else if (kind === 'tuynen') {
+    frameCircle(); tunnel();
+  } else {
+    frameCircle(); bus();
   }
+  ctx.restore();
 }
 
-function junctionSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
-    <circle cx="16" cy="16" r="10" fill="#fff" stroke="#334155" stroke-width="2"/>
-    <path d="M16 6v20M6 16h20" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>
-  </svg>`;
-}
-
-function airportSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
-    <circle cx="16" cy="16" r="13" fill="#fff" stroke="#0369a1" stroke-width="1.8"/>
-    <path d="M8 18l8-10 8 10h-5v6h-6v-6z" fill="#0369a1"/>
-  </svg>`;
-}
-
-function borderSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
-    <rect x="4" y="4" width="24" height="24" rx="2" fill="#fff" stroke="#b45309" stroke-width="1.8"/>
-    <path d="M8 16h16M16 8v16" stroke="#b45309" stroke-width="2"/>
-  </svg>`;
+function rasterHubIcon(kind, size = 32) {
+  const pr = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size * pr;
+  canvas.height = size * pr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(pr, pr);
+  paintHubIcon(ctx, kind, size);
+  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio: pr };
 }
 
 async function ensureHubIcons(map) {
@@ -169,29 +339,20 @@ async function ensureHubIcons(map) {
     'bencang_4', 'bencang_pha', 'bencang_cangcan',
     'nutgiao', 'sanbay', 'cuakhau', 'khac'
   ];
-  const layer = { sector: 'giao-thong', kind: 'quy-hoach' };
+  let ok = 0;
   for (const kind of kinds) {
     const id = hubIconId(kind);
-    if (map.hasImage?.(id)) continue;
-    let svg = '';
-    if (kind === 'nutgiao') svg = junctionSvg();
-    else if (kind === 'sanbay') svg = airportSvg();
-    else if (kind === 'cuakhau') svg = borderSvg();
-    else if (kind === 'khac') {
-      svg = htktDropSvg(htktSectorLook('giao-thong'), 'htkt-drop');
-    } else {
-      svg = htktTt16Svg(kind, { dashed: true, className: 'htkt-tt16' });
-    }
-    if (!svg) continue;
+    if (map.hasImage?.(id)) { ok += 1; continue; }
     try {
-      const packed = await rasterSvg(svg, kind === 'khac' ? 28 : 32);
+      const packed = rasterHubIcon(kind, kind === 'khac' ? 28 : 32);
       if (map.hasImage?.(id)) map.removeImage(id);
       map.addImage(id, packed.data, { pixelRatio: packed.pixelRatio });
+      ok += 1;
     } catch (err) {
       console.warn('[gt25GisGl] icon', kind, err);
     }
   }
-  iconsReady = true;
+  iconsReady = ok > 0;
 }
 
 const HUB_COLORS = {
@@ -377,66 +538,92 @@ function ensureLayers(map) {
       'circle-stroke-color': '#e0f2fe'
     }
   });
+  add({
+    id: 'gt25-hub-symbol',
+    type: 'symbol',
+    source: SRC.hub,
+    minzoom: 11,
+    layout: {
+      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-size': 1.1,
+      'icon-allow-overlap': false,
+      'icon-ignore-placement': false,
+      visibility: 'none'
+    }
+  });
+
+}
+
+function raiseGisStack(map) {
+  const before = map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
+  if (!before) return;
+  const order = [
+    'gt25-water-casing', 'gt25-water-stroke', 'gt25-water-hit', 'gt25-water-focus',
+    'gt25-bridge-casing', 'gt25-bridge-stroke', 'gt25-bridge-hit', 'gt25-bridge-focus',
+    'gt25-hub-circle', 'gt25-hub-symbol', 'gt25-hub-focus'
+  ];
+  for (const id of order) {
+    if (!map.getLayer(id)) continue;
+    try { map.moveLayer(id, before); } catch { /* */ }
+  }
 }
 
 function ensureHubSymbolLayer(map) {
-  if (!map || map.getLayer('gt25-hub-symbol')) return;
-  const before = map.getLayer('gt25-hub-circle')
-    ? 'gt25-hub-circle'
-    : (map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined);
-  try {
-    map.addLayer({
-      id: 'gt25-hub-symbol',
-      type: 'symbol',
-      source: SRC.hub,
-      minzoom: 11,
-      layout: {
-        'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
-        'icon-size': [
-          'interpolate', ['linear'], ['zoom'],
-          11, 0.55,
-          13, 0.75,
-          15, 0.95
-        ],
-        'icon-allow-overlap': false,
-        'icon-ignore-placement': false,
-        'symbol-sort-key': [
-          'match', ['coalesce', ['get', '_hub'], ''],
-          'nutgiao', 0,
-          'khac', 1,
-          5
-        ],
-        'text-field': [
-          'step', ['zoom'],
-          '',
-          14, ['coalesce', ['get', '_label'], '']
-        ],
-        'text-size': 11,
-        'text-offset': [0, 1.4],
-        'text-anchor': 'top',
-        'text-optional': true,
-        'text-font': ['Noto Sans Regular', 'Open Sans Regular'],
-        visibility: 'none'
-      },
-      paint: {
-        'text-color': '#f8fafc',
-        'text-halo-color': '#0f172a',
-        'text-halo-width': 1.2,
-        'icon-opacity': [
-          'case',
-          ['==', ['get', '_hub'], 'nutgiao'],
-          ['step', ['zoom'], 0, 13, 0.9],
-          1
-        ]
-      }
-    }, before);
-    // Ẩn circle khi đã có sprite.
-    if (map.getLayer('gt25-hub-circle')) {
-      map.setLayoutProperty('gt25-hub-circle', 'visibility', 'none');
-    }
-  } catch (err) {
-    console.warn('[gt25GisGl] hub symbol', err?.message || err);
+  if (!map) return;
+  if (map.getLayer('gt25-hub-symbol')) {
+    raiseGisStack(map);
+    return;
   }
+  if (!map.getSource(SRC.hub)) ensureSources(map);
+  const before = map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
+  const spec = {
+    id: 'gt25-hub-symbol',
+    type: 'symbol',
+    source: SRC.hub,
+    minzoom: 11,
+    layout: {
+      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-size': [
+        'interpolate', ['linear'], ['zoom'],
+        11, 0.9,
+        13, 1.15,
+        15, 1.4
+      ],
+      'icon-allow-overlap': false,
+      'icon-ignore-placement': false,
+      'symbol-sort-key': [
+        'match', ['coalesce', ['get', '_hub'], 'khac'],
+        'nutgiao', 0,
+        'khac', 1,
+        'parking', 2,
+        8
+      ],
+      visibility: 'none'
+    },
+    paint: {
+      'icon-opacity': [
+        'case',
+        ['==', ['get', '_hub'], 'nutgiao'],
+        ['step', ['zoom'], 0, 13, 0.95],
+        1
+      ]
+    }
+  };
+  try {
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
+  } catch (err) {
+    try {
+      map.addLayer(spec);
+    } catch (err2) {
+      console.warn('[gt25GisGl] hub symbol', err2?.message || err?.message || err2);
+      return;
+    }
+  }
+  if (map.getLayer('gt25-hub-circle')) {
+    try { map.setLayoutProperty('gt25-hub-circle', 'visibility', 'none'); } catch { /* */ }
+  }
+  raiseGisStack(map);
 }
 
 function setKindVisible(map, kind, on) {
@@ -446,16 +633,17 @@ function setKindVisible(map, kind, on) {
     : kind === 'bridge'
       ? ['gt25-bridge-casing', 'gt25-bridge-stroke', 'gt25-bridge-hit', 'gt25-bridge-focus']
       : ['gt25-hub-symbol', 'gt25-hub-circle', 'gt25-hub-focus'];
+  const useSymbol = kind === 'hub' && iconsReady && !!map.getLayer('gt25-hub-symbol');
   for (const id of ids) {
     if (!map.getLayer(id)) continue;
-    // Ưu tiên symbol nếu có; circle chỉ khi chưa có sprite.
-    if (id === 'gt25-hub-circle' && on && map.getLayer('gt25-hub-symbol')) {
+    if (id === 'gt25-hub-circle' && on && useSymbol) {
       try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
       continue;
     }
     if (id === 'gt25-hub-symbol' && on && !map.getLayer('gt25-hub-symbol')) continue;
     try { map.setLayoutProperty(id, 'visibility', vis); } catch { /* */ }
   }
+  if (on) raiseGisStack(map);
 }
 
 async function loadLayer(layer) {
@@ -597,8 +785,11 @@ function onMove(e) {
     return;
   }
   let feats = [];
+  const tipLayers = ['gt25-hub-symbol', 'gt25-hub-circle'].filter((id) => map.getLayer(id));
   try {
-    feats = map.queryRenderedFeatures(e.point, { layers: ['gt25-hub-symbol'] }) || [];
+    feats = tipLayers.length
+      ? (map.queryRenderedFeatures(e.point, { layers: tipLayers }) || [])
+      : [];
   } catch { feats = []; }
   const f = feats[0];
   const name = f?.properties?._label;
@@ -618,7 +809,9 @@ function onMove(e) {
       className: 'gt25-hub-tip'
     });
   }
-  tipPopup.setLngLat(e.lngLat).setText(String(name)).addTo(map);
+  const kindLabel = HUB_LABELS[f.properties?._hub] || '';
+  const tip = kindLabel ? `${kindLabel}: ${name}` : String(name);
+  tipPopup.setLngLat(e.lngLat).setText(tip).addTo(map);
 }
 
 /**
@@ -628,6 +821,8 @@ export function initGt25GisGl(map) {
   if (!map) return null;
   mapRef = map;
   ensureLayers(map);
+  // Prefetch sprite TT16 (canvas) trước khi bật lớp đầu mối.
+  ensureHubIcons(map).then(() => ensureHubSymbolLayer(map)).catch(() => {});
   map.on('click', onClick);
   map.on('mousemove', onMove);
   map.on('mouseleave', () => {
@@ -637,6 +832,7 @@ export function initGt25GisGl(map) {
   const api = {
     setLayer: setGt25GisLayer,
     kindOf: gt25GisKind,
+    legendHtml: gt25GisLegendHtml,
     destroy() {
       map.off('click', onClick);
       map.off('mousemove', onMove);
@@ -652,10 +848,20 @@ export function initGt25GisGl(map) {
 /** HTML chú giải điểm đầu mối + cầu + thủy (panel Chú giải). */
 export function gt25GisLegendHtml() {
   const row = (color, label) => `<span><i style="background:${color}"></i>${escapeHtml(label)}</span>`;
+  const icon = (kind, label) => {
+    const svg = kind === 'nutgiao'
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="14" height="14" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M16 6v20M6 16h20" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      : htktTt16Svg(kind, { dashed: true, className: 'htkt-tt16 htkt-legend-tt16' });
+    return `<span class="cn-legend-drop">${svg}${escapeHtml(label)}</span>`;
+  };
   return [
     row(BRIDGE_COLOR, 'Cầu giao thông'),
     row(WATER_COLOR, 'Đường thủy'),
-    row('#334155', 'Nút giao'),
-    row('#1d4ed8', 'Bến / cảng / ga (TT16)')
+    icon('nutgiao', 'Nút giao'),
+    icon('benxe', 'Bến xe'),
+    icon('ga', 'Ga'),
+    icon('bencang_1', 'Cảng'),
+    icon('bencang_pha', 'Bến thuyền / phà'),
+    icon('parking', 'Bãi đỗ')
   ].join('');
 }

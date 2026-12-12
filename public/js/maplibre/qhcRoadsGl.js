@@ -10,7 +10,6 @@ import {
   ROAD_FOCUS_EVENT,
   ROAD_FOCUS_STATE,
   trafficKey,
-  pickRouteShields,
   routeShieldOf,
   trafficPopupHtml,
   ROAD_CLASSES
@@ -122,6 +121,7 @@ function filterFc(fc, scale) {
       const railColor = ({
         qg: '#1e293b', tdc: '#7c3aed', dsdt: '#0891b2', ngam: '#0891b2'
       })[p.c] || '#1e293b';
+      const showLabel = shield ? String(shield.text || '') : label;
       return {
         ...f,
         properties: {
@@ -132,9 +132,13 @@ function filterFc(fc, scale) {
           _key: trafficKey(f),
           _sel: selOf({ properties: { ...p, n: label || p.n } }),
           _rail: rail ? 1 : 0,
-          _label: label,
+          _label: showLabel,
           _isShield: shield ? 1 : 0,
-          _color: rail ? railColor : cls.color,
+          _shieldCls: shield?.cls || '',
+          _color: rail ? railColor : ({
+            ham: '#8b5cf6', kv: '#94a3b8', dothi: '#fbbf24',
+            dt: '#facc15', ql: '#f97316', ct: '#dc2626'
+          })[p.c] || cls.color,
           _w: rail ? 4 : cls.weight,
           _fid: `${p.L || ''}|${p.c || ''}|${label}|${p.l || 0}|${p.t ?? ''}|${i}`
         }
@@ -143,16 +147,35 @@ function filterFc(fc, scale) {
   };
 }
 
-/** Độ dày theo zoom từ `_w` đã gắn trên feature (tránh match∩interpolate). */
+/**
+ * Độ dày theo zoom từ `_w` (Leaflet trafficStyles: casing = weight+2.2, stroke = weight).
+ * Casing chỉ +extra cố định (không nhân quá dày ở z cao) để màu cấp đường vẫn lộ.
+ */
 function zoomWidth(mul = 1, extra = 0) {
+  // z14+ phóng to để nổi trên lưới đường basemap (raster Google).
   return [
     'interpolate', ['linear'], ['zoom'],
-    9, ['*', ['+', ['coalesce', ['get', '_w'], 1.6], extra], 0.35 * mul],
-    11, ['*', ['+', ['coalesce', ['get', '_w'], 1.6], extra], 0.55 * mul],
-    13, ['*', ['+', ['coalesce', ['get', '_w'], 1.6], extra], 0.85 * mul],
-    15, ['*', ['+', ['coalesce', ['get', '_w'], 1.6], extra], 1 * mul],
-    17, ['*', ['+', ['coalesce', ['get', '_w'], 1.6], extra], 1.35 * mul]
+    9, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 0.45 * mul], extra * 0.5],
+    11, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 0.75 * mul], extra * 0.7],
+    13, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.15 * mul], extra * 0.95],
+    15, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.65 * mul], extra * 1.15],
+    17, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 2.1 * mul], extra * 1.35]
   ];
+}
+
+/** Đưa lớp GT lên ngay dưới labels — lô/vision thêm sau không che. */
+function raiseRoadStack(map, scale) {
+  const before = map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
+  if (!before) return;
+  const ids = layerIds(scale);
+  const order = [
+    ids.casing, ids.stroke, ids.railCasing, ids.railStroke,
+    ids.hit, ids.focusGlow, ids.focusStroke, ids.name, ids.shield
+  ];
+  for (const id of order) {
+    if (!map.getLayer(id)) continue;
+    try { map.moveLayer(id, before); } catch { /* */ }
+  }
 }
 
 function ensureLayers(map, scale) {
@@ -186,7 +209,7 @@ function ensureLayers(map, scale) {
     }
   };
 
-  // Alias id cũ = road casing/stroke (soak/shot).
+  // Alias id cũ = road casing/stroke (soak/shot). Casing opacity 0.55 như Leaflet.
   add({
     id: ids.casing,
     type: 'line',
@@ -200,8 +223,8 @@ function ensureLayers(map, scale) {
     },
     paint: {
       'line-color': '#0f172a',
-      'line-width': zoomWidth(1, 2.4),
-      'line-opacity': 0.8
+      'line-width': zoomWidth(1, 2.2),
+      'line-opacity': 0.55
     }
   });
   add({
@@ -217,8 +240,9 @@ function ensureLayers(map, scale) {
     },
     paint: {
       'line-color': ['coalesce', ['get', '_color'], '#cbd5e1'],
-      'line-width': zoomWidth(1.15, 0),
+      'line-width': zoomWidth(1, 0),
       'line-opacity': 1,
+      // Chỉ nét đứt khi hầm / quy hoạch — không gán [1,0] (MapLibre dễ vẽ thành dải xám).
       'line-dasharray': [
         'case',
         ['==', ['get', 'c'], 'ham'],
@@ -329,25 +353,26 @@ function ensureLayers(map, scale) {
     id: ids.name,
     type: 'symbol',
     source: sid,
-    minzoom: 13,
+    minzoom: 12,
     filter: [
       'all',
       ['!=', ['get', '_rail'], 1],
       ['!=', ['get', '_isShield'], 1],
-      ['>', ['length', ['coalesce', ['get', '_label'], '']], 0]
+      ['>', ['length', ['to-string', ['coalesce', ['get', '_label'], '']]], 0]
     ],
     layout: {
       'symbol-placement': 'line',
-      'text-field': ['get', '_label'],
+      'text-field': ['to-string', ['coalesce', ['get', '_label'], '']],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
-        13, 10,
+        12, 10,
         16, 12
       ],
-      'text-font': ['Noto Sans Regular', 'Open Sans Regular'],
+      'text-font': ['Roboto Regular'],
       'text-max-angle': 30,
       'text-padding': 2,
       'symbol-spacing': 280,
+      'text-keep-upright': true,
       visibility: 'none'
     },
     paint: {
@@ -357,34 +382,57 @@ function ensureLayers(map, scale) {
     }
   });
 
+  // Tem QL/ĐT/CT trên chính source đường (line) — luôn hiện trong viewport mọi zoom.
   add({
     id: ids.shield,
     type: 'symbol',
-    source: shid,
+    source: sid,
+    minzoom: 9,
+    filter: [
+      'all',
+      ['==', ['get', '_isShield'], 1],
+      ['>', ['length', ['to-string', ['coalesce', ['get', '_label'], '']]], 0]
+    ],
     layout: {
-      'text-field': ['get', 'label'],
-      'text-size': 11,
-      'text-font': ['Noto Sans Bold', 'Open Sans Bold'],
-      'text-allow-overlap': true,
+      'symbol-placement': 'line',
+      'text-field': ['to-string', ['coalesce', ['get', '_label'], '']],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        9, 10,
+        14, 12,
+        17, 13
+      ],
+      'text-font': ['Roboto Bold', 'Roboto Regular'],
+      'text-max-angle': 25,
+      'symbol-spacing': [
+        'interpolate', ['linear'], ['zoom'],
+        9, 480,
+        12, 360,
+        15, 280,
+        17, 220
+      ],
+      'text-padding': 1,
+      'text-allow-overlap': false,
       'text-ignore-placement': false,
+      'text-keep-upright': true,
       visibility: 'none'
     },
     paint: {
       'text-color': [
-        'match', ['coalesce', ['get', 'cls'], ''],
+        'match', ['coalesce', ['get', '_shieldCls'], ''],
         'ct', '#111111',
         'ql', '#ffffff',
         'dt', '#1e3a8a',
         '#0f172a'
       ],
       'text-halo-color': [
-        'match', ['coalesce', ['get', 'cls'], ''],
+        'match', ['coalesce', ['get', '_shieldCls'], ''],
         'ct', '#facc15',
         'ql', '#1d4ed8',
         'dt', '#ffffff',
         '#f8fafc'
       ],
-      'text-halo-width': 3.2
+      'text-halo-width': 3.4
     }
   });
 }
@@ -403,23 +451,10 @@ function setHint(scale, text) {
   if (el) el.textContent = text || '';
 }
 
-function paintShields(map, scale, feats) {
+/** Giữ source shield trống (alias cũ); tem vẽ trên layer line của sid. */
+function paintShields(map, scale) {
   const src = map.getSource(SHIELD_SRC[scale]);
-  if (!src) return;
-  const z = map.getZoom?.() || 14;
-  const picks = pickRouteShields(feats || [], z, { focusKey: focusKey[scale] });
-  src.setData({
-    type: 'FeatureCollection',
-    features: (picks || []).map(({ shield, lnglat }) => ({
-      type: 'Feature',
-      properties: {
-        label: parseMapLabel(shield?.text ?? shield),
-        cls: shield?.cls || '',
-        kind: shield?.kind || ''
-      },
-      geometry: { type: 'Point', coordinates: lnglat }
-    }))
-  });
+  if (src) src.setData(emptyFc());
 }
 
 function focusFc(fc, scale) {
@@ -494,7 +529,8 @@ async function setRoads(scale) {
   map.getSource(SRC[scale])?.setData(fc);
   map.getSource(FOCUS_SRC[scale])?.setData(focusFc(fc, scale));
   setVisible(map, scale, true);
-  paintShields(map, scale, fc.features);
+  raiseRoadStack(map, scale);
+  paintShields(map, scale);
   setHint(scale, '');
 }
 
@@ -582,12 +618,12 @@ export function initQhcRoadsGl(map) {
   wireChecks();
   const onMove = () => {
     for (const scale of [10, 25]) {
-      if (!roadsWanted(scale) || !cache[scale]) continue;
-      const fc = filterFc(cache[scale], scale);
-      paintShields(map, scale, fc.features);
+      if (!roadsWanted(scale)) continue;
+      raiseRoadStack(map, scale);
     }
   };
   map.on('zoomend', onMove);
+  map.on('moveend', onMove);
   map.on('click', onMapClick);
   queueMicrotask(() => { refreshAllQhcRoads(); });
   const api = {
@@ -596,6 +632,7 @@ export function initQhcRoadsGl(map) {
     refreshGt10: refreshGt10Roads,
     destroy() {
       map.off('zoomend', onMove);
+      map.off('moveend', onMove);
       map.off('click', onMapClick);
       document.removeEventListener(ROAD_FOCUS_EVENT, onFocusEvent);
       clearPopup();

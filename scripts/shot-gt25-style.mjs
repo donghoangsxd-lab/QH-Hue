@@ -218,11 +218,17 @@ async function runEngine(browser, engine) {
     console.log('shot', engine, fr.id);
   }
 
-  // Labels crop around kinh thành z15
-  await jump(page, engine, [107.57, 16.495], 15);
+  // Labels/shields: cùng khung z13 (ĐT/QL) — đối chiếu 2 engine
+  await jump(page, engine, [107.58, 16.48], 13);
   await page.screenshot({
     path: path.join(OUT, `labels-${engine}.png`),
-    clip: { x: 420, y: 180, width: 700, height: 420 }
+    clip: { x: 380, y: 140, width: 760, height: 480 }
+  });
+  // Thêm crop z15 để xác nhận tem/màu không biến mất
+  await jump(page, engine, [107.58, 16.48], 15);
+  await page.screenshot({
+    path: path.join(OUT, `labels-z15-${engine}.png`),
+    clip: { x: 380, y: 140, width: 760, height: 480 }
   });
 
   // Hubs z12 / z15
