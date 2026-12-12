@@ -6559,6 +6559,26 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
 .maplibregl-popup.maplibre-infra-popup .lp-title {
   white-space: normal;
 }
+/* ML anchored popup — nút hành động (ẩn, chia sẻ, chỉ đường) khớp dock-card Leaflet */
+.maplibregl-popup.maplibre-infra-popup a.pp-collapse-btn {
+  position: absolute; top: 0; right: 24px; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); text-decoration: none; border-radius: var(--r-sm);
+}
+.maplibregl-popup.maplibre-infra-popup a.pp-collapse-btn:hover { color: var(--accent-cyan); }
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-collapse-btn { right: 26px; top: 2px; }
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-share-btn,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-route-btn,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-radius-btn,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-cite-btn,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-buildup-btn {
+  position: absolute; top: 2px; width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); text-decoration: none; border-radius: var(--r-sm);
+}
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-share-btn:hover,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-route-btn:hover,
+.maplibregl-popup.maplibre-infra-popup .pp-located a.pp-radius-btn:hover { color: var(--accent-cyan); }
 .leaflet-container a.pp-collapse-btn, .dock-card a.pp-collapse-btn {
   position: absolute; top: 0; right: 24px; width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;

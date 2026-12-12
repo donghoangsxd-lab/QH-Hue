@@ -19,15 +19,19 @@ export function closeInfraPointPopup() {
 /** Wrapper tối thiểu để onPointClick gắn listener giống L.Popup. */
 export function wrapInfraPopup(mlPopup) {
   if (!mlPopup) return null;
+  // _map + options stubs để addPopupCollapseToggle (L.DomUtil/L.DomEvent) chạy được.
+  const fakeMap = { options: { closePopupOnClick: false }, on() {}, off() {} };
   return {
     isOpen() { return mlPopup.isOpen(); },
     getElement() {
       return mlPopup.getElement()?.querySelector('.maplibregl-popup-content') || mlPopup.getElement();
     },
-    _updateLayout() { /* */ },
+    options: { minWidth: 0, closeOnClick: false },
+    _updateLayout() { mlPopup._update?.(); },
     _updatePosition() { /* */ },
+    _adjustPan() { /* */ },
     on(ev, fn) { mlPopup.on(ev, fn); },
-    _map: null
+    _map: fakeMap
   };
 }
 
