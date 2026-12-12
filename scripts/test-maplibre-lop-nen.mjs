@@ -61,6 +61,7 @@ const pub = path.join(root, 'public');
     ['drainageGl.js', /env-drainage-arrow-body/, /getDrainArrows/],
     ['gbaFootprintGl.js', /FILL_OPACITY\s*=\s*0\.72/, /GBA_FLOOR_COLORS|FC_COLOR_EXPR/],
     ['gbaFootprintGl.js', /buildings-vt|bldg-hf/, /PMTiles|phân vị/],
+    ['gbaFootprintGl.js', /base-gba-parts-fill/, /confirmedPartFeatures|bldg-overrides/],
     ['basinGl.js', /env-basin/, /getBasins/],
     ['floodSimGl.js', /env-flood-fill/, /getFloodBins|getDemTile/],
     ['treePriorityGl.js', /env-tree-priority/, /getTreePriority/],

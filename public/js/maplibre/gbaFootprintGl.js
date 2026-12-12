@@ -25,7 +25,8 @@
 import { geeApi } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { trackWork } from '../loadProgress.js';
-import { GBA_FLOOR_COLORS, FLOOR_LABEL_ZOOM } from '../gbaStats.js';
+import { confirmedPartFeatures, partFloorLabel } from '../bldgParts.js';
+import { GBA_FLOOR_COLORS, FLOOR_LABEL_ZOOM, floorClassIndex } from '../gbaStats.js';
 import {
   MISSING_FILL,
   MISSING_STROKE,
@@ -36,10 +37,15 @@ import { ANCHOR } from './style.js';
 
 const SRC                = 'base-gba';
 const MISSING_SRC        = 'base-gba-missing-fc';
+const PART_SRC           = 'base-gba-parts-fc';
+const PART_LABEL_SRC     = 'base-gba-parts-label-fc';
 const FILL_ID            = 'base-gba-fill';
 const OUTLINE_ID         = 'base-gba-outline';
 const MISSING_FILL_ID    = 'base-gba-missing-fill';
 const MISSING_OUTLINE_ID = 'base-gba-missing-outline';
+const PART_FILL_ID       = 'base-gba-parts-fill';
+const PART_OUTLINE_ID    = 'base-gba-parts-outline';
+const PART_LABEL_ID      = 'base-gba-parts-label';
 const LABEL_ID           = 'base-gba-label';
 const SOURCE_LAYER       = 'gba';
 const MIN_ZOOM           = 13;
@@ -49,6 +55,7 @@ const OUTLINE_ZOOM       = 15;
 const LABEL_ZOOM         = FLOOR_LABEL_ZOOM - 1;
 const FILL_OPACITY       = 0.72;
 const OUTLINE_OPACITY    = 0.9;
+const VT_LABEL_FILTER    = ['>=', ['get', 'f'], 3];
 
 /** GCS URL của PMTiles mới có fc + f baked-in. */
 const GCS_GBA_VT     = 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings-vt-d75e395a.pmtiles';
@@ -61,8 +68,12 @@ let mapRef   = null;
 let visible  = false;
 let wired    = false;
 let mountP   = null;
-let missingFc  = null;
-let missingP   = null;
+let missingFc    = null;
+let missingP     = null;
+let partsFillFc  = null;
+let partsLabelFc = null;
+let partsP       = null;
+let overlayReadyP = null;
 
 function pitchMode() {
   return !!window.__maplibreBuildings3d?.pitchMode;
@@ -120,6 +131,131 @@ const FC_COLOR_EXPR = [
   GBA_FLOOR_COLORS[0]
 ];
 
+function partMid(feature) {
+  const geom = feature && feature.geometry;
+  const ring = geom && geom.type === 'Polygon' ? geom.coordinates[0]
+    : geom && geom.type === 'MultiPolygon' && geom.coordinates[0] ? geom.coordinates[0][0] : null;
+  if (!ring || ring.length < 3) return null;
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  for (const p of ring) {
+    if (n && p[0] === ring[0][0] && p[1] === ring[0][1]) continue;
+    x += p[0];
+    y += p[1];
+    n += 1;
+  }
+  return n ? [x / n, y / n] : null;
+}
+
+function paintOverrideParts(rawFc) {
+  const fillFeatures = [];
+  const labelFeatures = [];
+  for (const f of (rawFc && rawFc.features) || []) {
+    const props = f.properties || {};
+    const floors = Number(props.floors) || 0;
+    const fc = Math.max(0, Math.min(3, floorClassIndex(null, floors)));
+    fillFeatures.push({
+      type: 'Feature',
+      geometry: f.geometry,
+      properties: {
+        role: props.role || 'tower',
+        id: props.id || '',
+        fill: GBA_FLOOR_COLORS[fc],
+        floors
+      }
+    });
+    const text = partFloorLabel(props.role, floors);
+    const mid = partMid(f);
+    if (text && mid) {
+      labelFeatures.push({
+        type: 'Feature',
+        properties: { label: text },
+        geometry: { type: 'Point', coordinates: mid }
+      });
+    }
+  }
+  return {
+    fill: { type: 'FeatureCollection', features: fillFeatures },
+    labels: { type: 'FeatureCollection', features: labelFeatures }
+  };
+}
+
+function collectPartPolygons(partFillFc) {
+  const polys = [];
+  for (const f of (partFillFc && partFillFc.features) || []) {
+    const g = f.geometry;
+    if (!g) continue;
+    if (g.type === 'Polygon') polys.push({ type: 'Polygon', coordinates: g.coordinates });
+    else if (g.type === 'MultiPolygon') {
+      for (const poly of g.coordinates) polys.push({ type: 'Polygon', coordinates: poly });
+    }
+  }
+  return polys;
+}
+
+function buildPartSuppressFilter(partFillFc) {
+  const polys = collectPartPolygons(partFillFc);
+  if (!polys.length) return null;
+  const withinExprs = polys.map((p) => ['within', p]);
+  if (withinExprs.length === 1) return ['!', withinExprs[0]];
+  return ['!', ['any', ...withinExprs]];
+}
+
+function loadParts() {
+  if (partsFillFc && partsLabelFc) {
+    return Promise.resolve({ fill: partsFillFc, labels: partsLabelFc });
+  }
+  if (!partsP) {
+    const url = withAssetVersion('data/gba/bldg-overrides.geojson');
+    partsP = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((fc) => paintOverrideParts(confirmedPartFeatures(fc)))
+      .then((packed) => {
+        partsFillFc = packed.fill;
+        partsLabelFc = packed.labels;
+        return packed;
+      })
+      .catch((err) => {
+        partsP = null;
+        partsFillFc = EMPTY_FC();
+        partsLabelFc = EMPTY_FC();
+        console.warn('[gbaFootprintGl] parts', err?.message || err);
+        return { fill: partsFillFc, labels: partsLabelFc };
+      });
+  }
+  return partsP;
+}
+
+function applyPartSuppressFilter(map, partFillFc) {
+  const suppress = buildPartSuppressFilter(partFillFc);
+  for (const id of [FILL_ID, OUTLINE_ID]) {
+    if (!map.getLayer(id)) continue;
+    try {
+      if (suppress) map.setFilter(id, suppress);
+      else map.setFilter(id, null);
+    } catch { /* */ }
+  }
+  if (map.getLayer(LABEL_ID)) {
+    try {
+      map.setFilter(LABEL_ID, suppress ? ['all', VT_LABEL_FILTER, suppress] : VT_LABEL_FILTER);
+    } catch { /* */ }
+  }
+}
+
+function setGeoData(sourceId, fc) {
+  const src = mapRef?.getSource(sourceId);
+  if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_FC());
+}
+
+function setPartsData(fill, labels) {
+  setGeoData(PART_SRC, fill);
+  setGeoData(PART_LABEL_SRC, labels);
+}
+
 // ── Missing buildings (small GeoJSON) ─────────────────────────────────────────
 
 function loadMissing() {
@@ -162,8 +298,7 @@ function loadMissing() {
 }
 
 function setMissingData(fc) {
-  const src = mapRef?.getSource(MISSING_SRC);
-  if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_FC());
+  setGeoData(MISSING_SRC, fc);
 }
 
 // ── Layer setup ───────────────────────────────────────────────────────────────
@@ -173,6 +308,12 @@ function ensureLayers(map) {
 
   if (!map.getSource(MISSING_SRC)) {
     map.addSource(MISSING_SRC, { type: 'geojson', data: EMPTY_FC() });
+  }
+  if (!map.getSource(PART_SRC)) {
+    map.addSource(PART_SRC, { type: 'geojson', data: EMPTY_FC() });
+  }
+  if (!map.getSource(PART_LABEL_SRC)) {
+    map.addSource(PART_LABEL_SRC, { type: 'geojson', data: EMPTY_FC() });
   }
 
   if (!map.getLayer(FILL_ID)) {
@@ -240,6 +381,44 @@ function ensureLayers(map) {
     if (before) map.addLayer(spec, before); else map.addLayer(spec);
   }
 
+  if (!map.getLayer(PART_FILL_ID)) {
+    const spec = {
+      id: PART_FILL_ID,
+      type: 'fill',
+      source: PART_SRC,
+      minzoom: MIN_ZOOM,
+      maxzoom: 22,
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['coalesce', ['get', 'fill'], GBA_FLOOR_COLORS[3]],
+        'fill-opacity': FILL_OPACITY
+      }
+    };
+    if (before) map.addLayer(spec, before); else map.addLayer(spec);
+  }
+
+  if (!map.getLayer(PART_OUTLINE_ID)) {
+    const spec = {
+      id: PART_OUTLINE_ID,
+      type: 'line',
+      source: PART_SRC,
+      minzoom: OUTLINE_ZOOM,
+      maxzoom: 22,
+      layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#431407',
+        'line-width': 0.8,
+        'line-opacity': OUTLINE_OPACITY,
+        'line-dasharray': [
+          'match', ['get', 'role'],
+          'podium', ['literal', [5, 4]],
+          ['literal', [1]]
+        ]
+      }
+    };
+    if (before) map.addLayer(spec, before); else map.addLayer(spec);
+  }
+
   if (!map.getLayer(LABEL_ID)) {
     const spec = {
       id: LABEL_ID,
@@ -248,10 +427,37 @@ function ensureLayers(map) {
       'source-layer': SOURCE_LAYER,
       minzoom: LABEL_ZOOM,
       maxzoom: 22,
-      filter: ['>=', ['get', 'f'], 3],
+      filter: VT_LABEL_FILTER,
       layout: {
         visibility: 'none',
         'text-field': ['to-string', ['get', 'f']],
+        'text-font': ['Roboto Bold', 'Roboto Regular'],
+        'text-size': 11,
+        'text-anchor': 'center',
+        'text-allow-overlap': false,
+        'text-ignore-placement': false,
+        'text-padding': 2
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': 'rgba(28, 16, 8, 0.92)',
+        'text-halo-width': 1.35
+      }
+    };
+    if (before) map.addLayer(spec, before); else map.addLayer(spec);
+  }
+
+  if (!map.getLayer(PART_LABEL_ID)) {
+    const spec = {
+      id: PART_LABEL_ID,
+      type: 'symbol',
+      source: PART_LABEL_SRC,
+      minzoom: LABEL_ZOOM,
+      maxzoom: 22,
+      filter: ['has', 'label'],
+      layout: {
+        visibility: 'none',
+        'text-field': ['get', 'label'],
         'text-font': ['Roboto Bold', 'Roboto Regular'],
         'text-size': 11,
         'text-anchor': 'center',
@@ -288,15 +494,18 @@ function effectiveOn() {
   return visible && !pitchMode();
 }
 
+const GBA_LAYER_IDS = [
+  FILL_ID, OUTLINE_ID, MISSING_FILL_ID, MISSING_OUTLINE_ID,
+  PART_FILL_ID, PART_OUTLINE_ID, LABEL_ID, PART_LABEL_ID
+];
+
 function setLayerVis(map, on) {
   const show = on && effectiveOn();
-  for (const id of [FILL_ID, OUTLINE_ID, MISSING_FILL_ID, MISSING_OUTLINE_ID, LABEL_ID]) {
+  for (const id of GBA_LAYER_IDS) {
     if (!map.getLayer(id)) continue;
     try { map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none'); } catch { /* */ }
   }
-  if (!show) {
-    setMissingData(EMPTY_FC());
-  }
+  if (!show) setMissingData(EMPTY_FC());
 }
 
 async function applyVisible(on) {
@@ -312,30 +521,34 @@ async function applyVisible(on) {
     console.warn('[gbaFootprintGl] mount', err?.message || err);
     return;
   }
-  // Load missing buildings (small GeoJSON, non-blocking)
-  loadMissing().then((fc) => {
-    if (!visible) return;
-    setMissingData(fc);
-    for (const id of [MISSING_FILL_ID, MISSING_OUTLINE_ID]) {
-      const lyr = map.getLayer(id);
-      if (lyr) try { map.setLayoutProperty(id, 'visibility', 'visible'); } catch { /* */ }
-    }
-  }).catch(() => { /* silent */ });
-
-  setLayerVis(map, true);
+  overlayReadyP = (async () => {
+    try {
+      const [miss, packed] = await Promise.all([loadMissing(), loadParts()]);
+      if (!visible) return;
+      setMissingData(miss);
+      setPartsData(packed.fill, packed.labels);
+      applyPartSuppressFilter(map, packed.fill);
+    } catch { /* silent */ }
+    setLayerVis(map, true);
+  })();
+  await overlayReadyP;
+  overlayReadyP = null;
 }
 
 export function setGbaFootprintVisibleGl(on) {
-  applyVisible(on).catch((err) => console.warn('[gbaFootprintGl] visible', err));
+  return applyVisible(on).catch((err) => {
+    console.warn('[gbaFootprintGl] visible', err?.message || err);
+  });
 }
 
 export function gbaFootprintGlLayerIds() {
-  return [FILL_ID, OUTLINE_ID, MISSING_FILL_ID, MISSING_OUTLINE_ID, LABEL_ID];
+  return GBA_LAYER_IDS;
 }
 
 export function initGbaFootprintGl(map) {
   if (!map) return;
   mapRef = map;
+  ensureLayers(map);
 
   // Hide when pitch-mode (3D buildings) active
   map.on('moveend', () => {
@@ -356,6 +569,7 @@ export function initGbaFootprintGl(map) {
 
   window.__maplibreGba = {
     setVisible: setGbaFootprintVisibleGl,
+    whenReady: () => overlayReadyP || Promise.resolve(),
     layerIds: gbaFootprintGlLayerIds
   };
 }
