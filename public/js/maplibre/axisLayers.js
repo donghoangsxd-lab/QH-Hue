@@ -151,6 +151,26 @@ function sectorHasOnLayer(sector) {
   }
 }
 
+/**
+ * Kiểm tra có lớp nào trong sector đang ON khớp geomRe (Point / LineString…) không.
+ * Sector-level checkbox (data-htkt-sector) checked → coi như tất cả geomType đều on.
+ */
+function sectorHasGeomLayerOn(sector, geomRe) {
+  try {
+    const sectorBox = document.querySelector(`#layerMain input[data-htkt-sector="${sector}"]`);
+    if (sectorBox?.checked) return true;
+    return getLayers().some((l) => (
+      l.sector === sector
+      && isLayerOn(l.id)
+      && !l.base
+      && (l.axes == null || l.axes.includes('hatang'))
+      && geomRe.test(l.geomType)
+    ));
+  } catch {
+    return false;
+  }
+}
+
 const SRC = {
   arch: 'axis-arch-points',
   urbanPts: 'axis-urban-pts',
@@ -415,11 +435,26 @@ export function syncCnFromCheckboxes() {
   for (const [sector, key] of Object.entries(SECTOR_TO_CN)) {
     const on = sectorHasOnLayer(sector);
     if (!ready.includes(key)) continue;
-    try { api.setLayerVisible(key, on); } catch { /* */ }
+    if (sector === 'giao-thong') {
+      // Điểm (đầu mối) và tuyến (mạng lưới) điều khiển riêng:
+      // tránh hiện đường khi người dùng chỉ tick lớp điểm đầu mối.
+      const ptOn = on && sectorHasGeomLayerOn(sector, /^Point$/i);
+      const lnOn = on && sectorHasGeomLayerOn(sector, /^(Multi)?LineString$/i);
+      // Nếu không phân biệt được geomType (geomType rỗng toàn bộ) → bật cả hai như cũ.
+      const hasAnyGeom = getLayers().some(
+        (l) => l.sector === sector && !l.base && isLayerOn(l.id) && l.geomType
+      );
+      const fallbackAll = on && !hasAnyGeom;
+      try { api.setLayerVisible(`infra-cn-${key}-circle`, ptOn || fallbackAll); } catch { /* */ }
+      try { api.setLayerVisible(`infra-cn-${key}-line`, lnOn || fallbackAll); } catch { /* */ }
+    } else {
+      try { api.setLayerVisible(key, on); } catch { /* */ }
+    }
     if (on) onKeys.push(key);
   }
   // infra-roads PMTiles ≠ «Mạng lưới đường» OSM (#chk_roads → roadNetworkGl).
-  const roadsOn = sectorHasOnLayer('giao-thong');
+  // Chỉ bật khi có lớp tuyến giao thông đang on (không bật khi chỉ tick điểm đầu mối).
+  const roadsOn = sectorHasGeomLayerOn('giao-thong', /^(Multi)?LineString$/i);
   try { api.setLayerVisible('roads', roadsOn); } catch { /* */ }
   syncBridgesToTraffic();
   return { ok: true, n: onKeys.length, layers: onKeys, ready };
