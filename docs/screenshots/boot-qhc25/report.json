@@ -1,0 +1,95 @@
+{
+  "base": "http://127.0.0.1:55714",
+  "report": [
+    {
+      "id": "fresh",
+      "expect": "qhc25",
+      "samples": [
+        {
+          "waitMs": 500,
+          "state": {
+            "sel": "qhc25",
+            "lvl": "qhc25",
+            "body": "qhc25",
+            "engine": "maplibre",
+            "qhpkLayerVis": "no-layer",
+            "bootSync": true
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\fresh-t0.5s.png"
+        },
+        {
+          "waitMs": 3000,
+          "state": {
+            "sel": "qhc25",
+            "lvl": "qhc25",
+            "body": "qhc25",
+            "engine": "maplibre",
+            "qhpkLayerVis": "no-layer",
+            "bootSync": true
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\fresh-t3s.png"
+        },
+        {
+          "waitMs": 10000,
+          "state": {
+            "sel": "qhc25",
+            "lvl": "qhc25",
+            "body": "qhc25",
+            "engine": "maplibre",
+            "qhpkLayerVis": "no-layer",
+            "bootSync": false
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\fresh-t10s.png"
+        }
+      ]
+    },
+    {
+      "id": "deeplink-qhpk",
+      "expect": "qhpk",
+      "samples": [
+        {
+          "waitMs": 500,
+          "state": {
+            "sel": "qhpk",
+            "lvl": "qhpk",
+            "body": "qhpk",
+            "engine": "maplibre",
+            "qhpkLayerVis": "visible",
+            "bootSync": true
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\deeplink-qhpk-t0.5s.png"
+        },
+        {
+          "waitMs": 3000,
+          "state": {
+            "sel": "qhpk",
+            "lvl": "qhpk",
+            "body": "qhpk",
+            "engine": "maplibre",
+            "qhpkLayerVis": "visible",
+            "bootSync": true
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\deeplink-qhpk-t3s.png"
+        },
+        {
+          "waitMs": 15000,
+          "state": {
+            "sel": "qhpk",
+            "lvl": "qhpk",
+            "body": "qhpk",
+            "engine": "maplibre",
+            "qhpkLayerVis": "visible",
+            "bootSync": false
+          },
+          "ok": true,
+          "shot": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\boot-qhc25\\deeplink-qhpk-t15s.png"
+        }
+      ]
+    }
+  ]
+}

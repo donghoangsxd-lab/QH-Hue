@@ -257,23 +257,15 @@ export async function tryBootMapLibre() {
     setLotOpacity(0);
   } catch { /* */ }
 
-  // deferSync + chỉ QHPK lúc load: màu loai_dat expr; ít Range hơn; sync pattern sau đo.
+  // deferSync + không mount/bật PMTiles lúc boot — cấp mặc định QHC25 (axesUi.applyLevelToGl).
+  // Trước đây chỉ bật qhpk_2000 để đo màu → flash QHPK ~5s rồi mới sync QHC 1/25.000.
   const paintInfo = addPlanningLayers(map, plans, {
     deferSync: true,
-    initialVisible: (plan) => {
-      if (resolved.mode !== 'merged') return true;
-      // Chỉ nguồn gộp qhpk_2000 lúc boot; bridge QHCT pilot gắn khi applyLevelToGl('qhpk').
-      return plan.slug === 'qhpk_2000';
-    }
+    initialVisible: () => false
   });
   map.resize();
-  const loadPaint = await measurePaint(map, 'after-load', {
-    sourceIds: resolved.mode === 'merged' ? ['plan-qhpk_2000'] : plans.slice(0, 1).map((p) => `plan-${p.slug}`)
-  });
+  const loadPaint = await measurePaint(map, 'after-load');
   window.__maplibreMetrics = { afterLoad: loadPaint };
-  // Ẩn QHPK sau đo màu — mặc định UI là QHC25; để qhpk_2000 bật tới axes khiến bản đồ
-  // trông như tab QHPK rồi vài giây sau nhảy về QHC 1/25.000.
-  try { paintInfo.setPlanVisible?.('qhpk_2000', false); } catch { /* */ }
   // Pattern/TT16 ảnh sau khi đã có màu đặc — đo màu xong mới gắn module phụ (wiring).
   paintInfo.enableSync?.();
   // Nhãn đồ án / mã lô trục B (module riêng — tránh xung đột polish/cluster).
