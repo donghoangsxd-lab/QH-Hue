@@ -6,6 +6,16 @@
     "east": 107.618,
     "north": 16.472
   },
+  "scaleCoords": {
+    "c1": {
+      "lat": 16.45,
+      "lng": 107.58
+    },
+    "c2": {
+      "lat": 16.47,
+      "lng": 107.61
+    }
+  },
   "lfPoint": {
     "id": "BUS-086",
     "name": "Trạm dừng xe buýt",
@@ -33,5 +43,37 @@
     "lat": 16.4605,
     "zoom": 14.9
   },
-  "at": "2026-12-12T20:23:43.727Z"
+  "mlPixelDist": {
+    "p1": {
+      "x": 493.9,
+      "y": 688
+    },
+    "p2": {
+      "x": 1146.1,
+      "y": 234.7
+    },
+    "dist": 794.3
+  },
+  "lfPixelDist": {
+    "p1": {
+      "x": 494,
+      "y": 688
+    },
+    "p2": {
+      "x": 1146,
+      "y": 235
+    },
+    "dist": 793.9
+  },
+  "scaleDiffPct": 0.1,
+  "scalePass": true,
+  "mlPointCount": {
+    "busInBbox": 38,
+    "allInBbox": 257
+  },
+  "lfPointCount": {
+    "busInBbox": 38,
+    "allInBbox": 257
+  },
+  "at": "2026-12-12T20:54:17.272Z"
 }
