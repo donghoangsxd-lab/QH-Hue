@@ -19,11 +19,17 @@ const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6)
 fs.mkdirSync(OUT, { recursive: true });
 
 let pw;
-try {
-  pw = require(path.join(root, 'node_modules/playwright-core'));
-} catch {
-  pw = require(path.join(root, '../QH-Hue/node_modules/playwright-core'));
+const pwCandidates = [
+  path.join(root, 'node_modules/playwright-core'),
+  path.join(root, '../QH-Hue/node_modules/playwright-core'),
+  'C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\node_modules\\playwright-core',
+  'playwright-core'
+];
+let pwErr;
+for (const c of pwCandidates) {
+  try { pw = require(c); break; } catch (e) { pwErr = e; }
 }
+if (!pw) throw pwErr;
 const chromePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   || process.env.CHROME_PATH
   || null;
@@ -37,6 +43,16 @@ const FRAME = {
   city:  { center: [107.59, 16.46], lfZoom: 13 },
   north: { center: [107.60, 16.50], lfZoom: 14 }
 };
+
+/** Điểm giả lập để kiểm tra icon HTKT trên MapLibre khi API không khả dụng. */
+const MOCK_HTKT = [
+  { id: 'mock-15-gt-1', type: '15-GT', lat: 16.4703, lng: 107.5905, name: 'Trạm bơm GT thử nghiệm', approved: true, TrangThai: true },
+  { id: 'mock-16-cn-1', type: '16-CN', lat: 16.4810, lng: 107.5950, name: 'Nhà máy nước Vạn Niên', approved: true, TrangThai: true },
+  { id: 'mock-17-cd-1', type: '17-CD', lat: 16.4650, lng: 107.6020, name: 'Trạm biến áp 110kV', approved: true, TrangThai: true },
+  { id: 'mock-19-xl-1', type: '19-XL', lat: 16.4780, lng: 107.5880, name: 'Trạm xử lý nước thải', approved: true, TrangThai: true },
+  { id: 'mock-20-ctr-1', type: '20-CTR', lat: 16.4620, lng: 107.5950, name: 'Bãi rác Thủy Phương', approved: true, TrangThai: true },
+  { id: 'mock-21-tt-1', type: '21-TT', lat: 16.4870, lng: 107.6010, name: 'Trạm viễn thông Huế', approved: true, TrangThai: true }
+];
 
 async function prep(page) {
   await page.evaluate(() => {
@@ -82,10 +98,10 @@ async function setFrame(page, engine, frame) {
     }
     if (Lmap?.setView) Lmap.setView([c[1], c[0]], z, { animate: false });
   }, { eng: engine, center, lfZoom });
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(500);
 }
 
-async function waitIdle(page, engine, ms = 10000) {
+async function waitIdle(page, engine, ms = 12000) {
   if (engine === 'maplibre') {
     await page.evaluate(async (timeout) => {
       const map = window.__maplibreProto?.map;
@@ -96,17 +112,15 @@ async function waitIdle(page, engine, ms = 10000) {
       });
     }, ms);
   } else {
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2000);
   }
 }
 
 /** Đổi sector trục C → kích hoạt ngành HTKT cụ thể. */
 async function pickSector(page, sectorId) {
   await page.evaluate((id) => {
-    // Tìm nút chip sector trong axisDock/layerPanel
     const btn = document.querySelector(`[data-cn-sector-pick="${id}"], [data-nganh="${id}"]`);
     if (btn) { btn.click(); return; }
-    // Fallback: cập nhật browseState trực tiếp
     try {
       import('/js/facetStore.js').then(({ setBrowseState }) => {
         setBrowseState({ sector: id, axis: 'hatang' });
@@ -136,10 +150,51 @@ async function getHtktPointCount(page, engine) {
   });
 }
 
+/** Tiêm điểm HTKT mock vào nguồn MapLibre và buộc hiển thị. */
+async function injectMockHtkt(page, mockPts) {
+  await page.evaluate(async (pts) => {
+    const api = window.__maplibreInfra;
+    if (!api) {
+      console.warn('[shot] __maplibreInfra không có, skip mock injection');
+      return;
+    }
+    // Hợp nhất với rawDataList hiện có (nếu có)
+    let combined = [...pts];
+    try {
+      const { state } = window.__qhState || {};
+      const existing = (state?.rawDataList || []).filter((p) => !pts.some((m) => m.id === p.id));
+      combined = [...existing, ...pts];
+    } catch { /* */ }
+
+    if (api.setHtPoints) {
+      api.setHtPoints(combined);
+    } else if (api.refresh) {
+      api.refresh(combined);
+    }
+
+    // Đợi source cập nhật
+    await new Promise((r) => setTimeout(r, 400));
+
+    // Buộc visible + reapply filter để icon hiện
+    const map = window.__maplibreProto?.map;
+    if (map) {
+      for (const lid of ['infra-ht-circle', 'infra-ht-pending']) {
+        if (map.getLayer(lid)) {
+          map.setLayoutProperty(lid, 'visibility', 'visible');
+        }
+      }
+    }
+    try { window.__maplibreAxes?.applyHtktPointFilter?.(); } catch { /* */ }
+    await new Promise((r) => setTimeout(r, 600));
+  }, mockPts);
+  await page.waitForTimeout(1000);
+}
+
 async function shotEngine(engine) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const q = engine === 'leaflet' ? 'engine=leaflet' : 'engine=maplibre';
-  await page.goto(`${BASE}/?${q}&intro=0`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  // 'commit' để không bị timeout trên Playwright bản này (DOMContentLoaded không fire)
+  await page.goto(`${BASE}/?${q}&intro=0`, { waitUntil: 'commit', timeout: 180000 });
   if (engine === 'maplibre') {
     await page.waitForFunction(() => !!window.__maplibreAxes, null, { timeout: 120000 });
   } else {
@@ -152,11 +207,16 @@ async function shotEngine(engine) {
     try { const me = await import('/js/mapEngine.js'); if (me.map) window.__leafletMap = me.map; } catch { /* */ }
   });
   await prep(page);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2000);
 
   // Mở trục C (Hạ tầng kỹ thuật)
   await openAxis(page, 'hatang');
   await page.waitForTimeout(1000);
+
+  // MapLibre: tiêm mock HTKT để icon hiện kể cả khi API production không khả dụng
+  if (engine === 'maplibre') {
+    await injectMockHtkt(page, MOCK_HTKT);
+  }
 
   // Khung thành phố — tất cả sector
   await setFrame(page, engine, FRAME.city);
@@ -165,7 +225,7 @@ async function shotEngine(engine) {
   console.log(engine, 'htkt-city nPoints=', nAll);
   await page.screenshot({ path: path.join(OUT, `${engine}-c-city.png`), fullPage: false });
 
-  // Zoom gần hơn — ảnh pair chính
+  // Zoom gần hơn — ảnh pair chính (icons rõ hơn ở zoom 14/13)
   await setFrame(page, engine, FRAME.north);
   await waitIdle(page, engine);
   const nZoom = await getHtktPointCount(page, engine);
@@ -175,7 +235,10 @@ async function shotEngine(engine) {
   // Thử đổi sector giao-thong
   await pickSector(page, 'giao-thong');
   if (engine === 'maplibre') {
-    await page.evaluate(async () => { await window.__maplibreAxes?.syncAxisLayers?.('hatang'); });
+    await page.evaluate(async () => {
+      try { window.__maplibreAxes?.applyHtktPointFilter?.(); } catch { /* */ }
+      await new Promise((r) => setTimeout(r, 600));
+    });
   }
   await waitIdle(page, engine);
   await page.screenshot({ path: path.join(OUT, `${engine}-c-gt.png`), fullPage: false });

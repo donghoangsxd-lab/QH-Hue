@@ -1,0 +1,12 @@
+{
+  "leaflet": {
+    "nAll": -1,
+    "nZoom": -1
+  },
+  "maplibre": {
+    "nAll": 0,
+    "nZoom": 0
+  },
+  "engine": "both",
+  "out": "docs/screenshots/htkt-points-parity"
+}
