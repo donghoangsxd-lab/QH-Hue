@@ -50,6 +50,16 @@ import {
 } from './lotCiteCore.js';
 import { LOT_SCHEME_ALIAS } from './lotSchemeAliasMap.js';
 import { schemeRecords } from './facetStore.js';
+import { closeInfraPointPopup, openInfraPointPopup, wrapInfraPopup } from './maplibre/infraPointPopup.js';
+
+function maplibreInfraDockPopup() {
+  return typeof document !== 'undefined'
+    && (document.documentElement.dataset.engine === 'maplibre' || window.__qhMapEngine === 'maplibre');
+}
+
+function useMaplibreAnchoredInfraPopup(targetMap) {
+  return maplibreInfraDockPopup() && (!targetMap || typeof targetMap.getCenter !== 'function');
+}
 
 export let map = null;
 export let measureLayerGroup = null;
@@ -4698,8 +4708,12 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
     openLandPopup(lot, targetMap, { facility: p });
     return;
   }
-  if (pointPopup && pointPopup.id === p.id && pointPopup.scenario === p.scenario && pointPopup.popup._map === targetMap
-    && expandCollapsedPopup(pointPopup.popup)) return;
+  if (pointPopup && pointPopup.id === p.id && pointPopup.scenario === p.scenario) {
+    const sameMap = useMaplibreAnchoredInfraPopup(targetMap)
+      ? pointPopup.popup?.isOpen?.()
+      : pointPopup.popup._map === targetMap;
+    if (sameMap && expandCollapsedPopup(pointPopup.popup)) return;
+  }
   const approved = isApproved(p.status);
   const isCSD = p.type === "12-CSD";
   const isCSDUnapproved = isCSD && !approved;
@@ -4722,8 +4736,10 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
   const selType = layerType(p);
   const geoWardNow = resolveWardNameFromCoords(Number(p.lat), Number(p.lng));
   const clip = serviceClipFor(p, geoWardNow);
+  const typeLayer = groups[ICON_GROUP_KEYS[selType]];
   const inViewPoints = isCSDUnapproved ? [] : getWardFilteredList(isPlanScenario ? getPlanScenarioList() : state.rawDataList)
-    .filter(q => layerType(q) === selType && (q.type !== '12-CSD' || q === p) && hasValidCoord(q) && targetMap.hasLayer(groups[ICON_GROUP_KEYS[selType]]));
+    .filter((q) => layerType(q) === selType && (q.type !== '12-CSD' || q === p) && hasValidCoord(q)
+      && (!targetMap?.hasLayer || !typeLayer || targetMap.hasLayer(typeLayer)));
   const hasZone = !isCSDUnapproved && !noZone;
   const conflicts = findParcelConflicts(p, parcelGeometry || parcelFor(p)?.geometry);
   let selMarks = null;
@@ -4825,7 +4841,14 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
   }
   html += `</div>`;
 
-  const popup = openDockPopup(targetMap, 'infra-popup', html);
+  let popup;
+  if (useMaplibreAnchoredInfraPopup(targetMap)) {
+    closeInfraPointPopup();
+    popup = wrapInfraPopup(openInfraPointPopup(html, p.lng, p.lat));
+  } else {
+    popup = openDockPopup(targetMap, 'infra-popup', html);
+  }
+  if (!popup) return;
   popup.getElement()?.querySelector('.js-approve')?.addEventListener('click', () => approvePointStatus(p.id));
   popup.getElement()?.querySelectorAll('.js-conflict-go').forEach(btn => btn.addEventListener('click', (e) => {
     L.DomEvent.stop(e);
@@ -4914,7 +4937,10 @@ export function onPointClick(p, targetMap = map, parcelGeometry = null) {
   bindDossier(popup, p.tenQH);
   if (parcelGeometry) addLotEditButton(popup, { kind: 'INFRA', item: p });
   pointPopup = { popup, id: p.id, scenario: p.scenario };
-  if (!parcelGeometry) focusServiceRadius(targetMap, p.lat, p.lng, 0);
+  if (!parcelGeometry) {
+    if (useMaplibreAnchoredInfraPopup(targetMap)) flyToVisible([p.lat, p.lng], 15, { animate: false, duration: 0 });
+    else focusServiceRadius(targetMap, p.lat, p.lng, 0);
+  }
   else {
     try { nudgeOffDock(targetMap, L.geoJSON(parcelGeometry).getBounds()); } catch (e) { /* ranh không đọc được thì giữ khung hình */ }
   }
