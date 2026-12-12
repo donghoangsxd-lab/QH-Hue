@@ -13,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const outDir = path.join(root, 'docs/screenshots/quyche-table');
 const before = process.env.SHOT_QC_BEFORE === '1';
+const quickOnly = process.env.SHOT_QC_QUICK_ONLY === '1';
 const suffix = before ? 'before' : 'after';
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -165,17 +166,21 @@ try {
   await page.locator('.qc-chi-tieu-table').first().scrollIntoViewIfNeeded();
   await shotPanel(page, `desktop-quick-table-${suffix}`);
 
-  await page.locator('.qc-chi-tieu-table').nth(1).scrollIntoViewIfNeeded();
-  await shotPanel(page, `desktop-chitieu-table-${suffix}`);
+  if (!quickOnly) {
+    await page.locator('.qc-chi-tieu-table').nth(1).scrollIntoViewIfNeeded();
+    await shotPanel(page, `desktop-chitieu-table-${suffix}`);
+  }
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
   await page.locator('.qc-chi-tieu-table').first().scrollIntoViewIfNeeded();
   await shotPanel(page, `phone-quick-table-${suffix}`);
-  await page.locator('.qc-chi-tieu-table').nth(1).scrollIntoViewIfNeeded();
-  await shotPanel(page, `phone-chitieu-table-${suffix}`);
+  if (!quickOnly) {
+    await page.locator('.qc-chi-tieu-table').nth(1).scrollIntoViewIfNeeded();
+    await shotPanel(page, `phone-chitieu-table-${suffix}`);
+  }
 
-  if (!before) {
+  if (!before && !quickOnly) {
     const linkSel = '.qc-chi-tieu-table [data-qc-printed-page="172"], .qc-chi-tieu-table [data-qc-page="172"]';
     await page.locator(linkSel).first().click();
     const frame = page.locator('#decisionView:not([hidden]) [data-decision-frame]');

@@ -12514,5 +12514,12 @@ html.is-phone .esc-hint {
 .quyche-panel .qc-col-lui { width: auto; }
 .quyche-panel .qc-col-nhom { width: 34%; }
 .quyche-panel .qc-col-giatri { width: 38%; }
-.quyche-panel .qc-table-quick .qc-col-duong { width: 30%; }
+.quyche-panel .qc-table-quick .qc-col-duong { width: 24%; }
+.quyche-panel .qc-table-quick .qc-col-trang { width: 4.5rem; }
+.quyche-panel .qc-table-quick th:nth-child(4),
+.quyche-panel .qc-table-quick td:nth-child(4) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
 .quyche-panel .qc-chi-tieu-table .qc-link { white-space: nowrap; }
