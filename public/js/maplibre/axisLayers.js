@@ -58,7 +58,7 @@ import {
 import { ranhOutlineFeatures, EMPTY_OUTLINE_FC } from './tileEdgeLine.js';
 import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
 import { ANCHOR } from './style.js';
-import { indexQh756Features } from './qh756Pick.js';
+import { indexQh756Features, indexQhc25Features } from './qh756Pick.js';
 
 /** Cấp B lần sync gần nhất — countAxisFeatures ưu tiên hơn DOM nếu lệch. */
 let lastSyncedLevel = null;
@@ -2124,6 +2124,7 @@ async function loadVisionFc() {
       .then((raw) => {
         rawVisionFc = raw;
         visionFc = enrichVisionFeatures(raw);
+        indexQhc25Features(visionFc);
         try { window.__maplibreQhc25Cats = visionFc.cats || raw?.cats || {}; } catch { /* */ }
         return visionFc;
       })
@@ -2138,6 +2139,7 @@ function refreshQhc25VisionColors() {
   const map = mapGl();
   if (!map || !map.getSource(SRC.qhc25Vision)) return;
   visionFc = enrichVisionFeatures(rawVisionFc);
+  indexQhc25Features(visionFc);
   map.getSource(SRC.qhc25Vision).setData(visionFc);
   const alpha = washFillOpacity(lotFillAlpha());
   for (const id of QHC25_VISION_LAYERS) {

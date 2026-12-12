@@ -767,8 +767,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           17, 1.85,
           18, 2
         ]
-      },
-      ...(maxz > minz ? { maxzoom: maxz } : {})
+      }
+      // Không đặt maxzoom: GeoJSON outline source không bị giới hạn zoom; outline luôn hiện.
     }, before);
 
     // Viền chọn/hover: line trên CÙNG vector source + feature-state (promoteId).
@@ -820,6 +820,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     if (!isPlanOn(plan.slug)) continue;
     ensurePlanMounted(plan);
   }
+
+  // Nâng toàn bộ lớp viền (GeoJSON line) lên trên mọi lớp tô/hatch của plans.
+  // Thứ tự: scaleBase tăng dần → qhc_10000-line < qhpk_2000-line < qhct_500-line.
+  // Giải quyết: qhct_500 white-fill đè lên qhpk_2000-line tại z17-18 vùng chồng lấn.
+  function raisePlanLines() {
+    for (const plan of ordered) {
+      if (plan.kind === 'boundary') continue;
+      const { line } = layerIds(plan.slug);
+      if (map.getLayer(line)) {
+        try { map.moveLayer(line, ANCHOR.admin); } catch { /* */ }
+      }
+    }
+  }
+  raisePlanLines();
 
   let syncTimer = 0;
   const scheduleSync = () => {
@@ -882,7 +896,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       planVisibility.set(slug, !!visible);
       if (visible) {
         const plan = ordered.find((p) => p.slug === slug);
-        if (plan) ensurePlanMounted(plan);
+        if (plan) {
+          ensurePlanMounted(plan);
+          raisePlanLines();
+        }
       }
       setLayersVisibility(map, slug, !!visible);
       runSync();

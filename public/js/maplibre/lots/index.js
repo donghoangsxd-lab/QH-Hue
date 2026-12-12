@@ -11,7 +11,7 @@
 
 import { PROTO_PLANS } from '../plans.js';
 import { featurePriority, planningQueryLayers } from '../planning.js';
-import { QH756_PICK_LAYERS, qh756FullFeature } from '../qh756Pick.js';
+import { QH756_PICK_LAYERS, qh756FullFeature, qhc25FullFeature } from '../qh756Pick.js';
 import { pickTopFeature } from './pick.js';
 import { createSelectionStore } from './selection.js';
 import { singleLotCardHtml, multiLotCardHtml, bindCardUi } from './card.js';
@@ -226,6 +226,10 @@ function geomForOutline(feat) {
       : null;
     if (full?.geometry) return full.geometry;
   }
+  if (src === 'axis-qhc25-vision' || /qhc25-vision/.test(String(feat.layer?.id || ''))) {
+    const full = qhc25FullFeature(feat.id ?? feat.properties?.id);
+    if (full?.geometry) return full.geometry;
+  }
   return feat.geometry;
 }
 
@@ -236,8 +240,8 @@ function geomForOutline(feat) {
 function outlineLineFeats(map, feat, role) {
   const g = geomForOutline(feat);
   if (!g) return [];
-  // Chỉ Polygon đã union — MultiPolygon = còn mép tile nội bộ / chưa ghép xong.
-  if (g.type !== 'Polygon') return [];
+  // Chỉ Polygon/MultiPolygon đã union hoặc lấy từ index đầy đủ.
+  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return [];
   const src = String(feat?.source || '');
   // Nguồn không-tile (vision / catalog): ring đầy đủ OK.
   if (src.startsWith('axis-') || src === 'maplibre-lots-outline') {
@@ -252,7 +256,7 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   // Hover: chỉ feature-state (plan-*-highlight) — tránh viền cắt 1 tile dưới con trỏ.
   for (const f of selectedFeats) {
     const geometry = geomForOutline(f);
-    if (!geometry || geometry.type !== 'Polygon') continue;
+    if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon')) continue;
     features.push(...outlineLineFeats(map, f, 'sel'));
   }
   // Không đẩy hoverFeat vào GeoJSON (đã clip theo tile).
@@ -351,11 +355,15 @@ export function initLotInteraction(map, opts = {}) {
 
   function enrich(feat) {
     if (!feat) return null;
-    // GeoJSON vision QHC25 / nguồn không-tile: không ghép mảnh PMTiles (tránh nhầm id).
     const src = String(feat.source || '');
-    if (src === 'axis-qhc25-vision' || src.startsWith('axis-qhc25') || !src.startsWith('plan-')) {
+    if (src === 'axis-qhc25-vision' || src.startsWith('axis-qhc25')) {
+      // Thay geometry tile-clipped bằng geometry đầy đủ từ index (diện tích và viền chính xác).
+      const full = qhc25FullFeature(feat.id ?? feat.properties?.id);
+      if (full?.geometry) return { ...feat, geometry: full.geometry };
       return feat;
     }
+    // GeoJSON nguồn không-tile khác: không ghép mảnh PMTiles.
+    if (!src.startsWith('plan-')) return feat;
     return enrichLotFeature(map, feat, { sourceLayer }) || feat;
   }
 

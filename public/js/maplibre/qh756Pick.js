@@ -25,3 +25,26 @@ export function qh756FullFeature(id) {
   if (id == null || id === '') return null;
   return byId.get(String(id)) || null;
 }
+
+/**
+ * Index vùng tổ chức không gian QHC 1/25.000 (source axis-qhc25-vision, generateId: true).
+ * generateId gán id 0-based theo thứ tự mảng; dùng index mảng làm khóa.
+ */
+const qhc25ById = new Map();
+
+export function indexQhc25Features(fc) {
+  qhc25ById.clear();
+  const feats = fc?.features || [];
+  for (let i = 0; i < feats.length; i += 1) {
+    const f = feats[i];
+    if (!f) continue;
+    qhc25ById.set(String(i), f);
+  }
+  return fc;
+}
+
+/** Feature đầy đủ QHC25 theo id (0-based từ generateId: true). */
+export function qhc25FullFeature(id) {
+  if (id == null || id === '') return null;
+  return qhc25ById.get(String(id)) || null;
+}
