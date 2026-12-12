@@ -20,6 +20,14 @@ const MIN_ZOOM = 15;
 const NATIVE_MAX_Z = 16;
 const OUTLINE_FEAT_CAP = 8000;
 const FILL_ALPHA = 0.35;
+const PARCEL_STROKE = '#000000';
+const PARCEL_LINE_WIDTH = [
+  'interpolate', ['linear'], ['zoom'],
+  15, 0.75,
+  17, 1.1,
+  19, 1.6,
+  21, 2.2
+];
 
 const PUBLIC = '#ffaaa0';
 const LAND_COLORS = {
@@ -60,6 +68,7 @@ function fillOpacity() {
 }
 
 function insertBefore(map) {
+  if (map.getLayer(ANCHOR.tools)) return ANCHOR.tools;
   if (map.getLayer(ANCHOR.labels)) return ANCHOR.labels;
   if (map.getLayer(ANCHOR.admin)) return ANCHOR.admin;
   return undefined;
@@ -142,7 +151,7 @@ function syncOutline() {
     const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
-    out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: 'rgba(124, 45, 18, 0.75)' }));
+    out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: PARCEL_STROKE }));
     if (out.length >= OUTLINE_FEAT_CAP) break;
   }
   setOutlineData(map, {
@@ -165,9 +174,9 @@ function ensureLayers(map) {
       minzoom: MIN_ZOOM,
       layout: { visibility: 'none' },
       paint: {
-        'line-color': 'rgba(124, 45, 18, 0.75)',
-        'line-width': 1.6,
-        'line-opacity': 0.95
+        'line-color': PARCEL_STROKE,
+        'line-width': PARCEL_LINE_WIDTH,
+        'line-opacity': 1
       }
     };
     if (before) map.addLayer(spec, before);

@@ -11,12 +11,23 @@
 
 import { escapeHtml, fmtNum, ico, showLotCiteCopiedTip } from '../../utils.js';
 import { wardNameAt } from '../../mapEngine.js';
+import { ANCHOR } from '../style.js';
 
 const HOST_ID = 'maplibreParcelPanel';
 const STYLE_ID = 'maplibre-parcel-panel-css';
 const OUTLINE_SRC = 'cadastre-parcel-sel';
 const OUTLINE_FILL = 'cadastre-parcel-sel-fill';
 const OUTLINE_LINE = 'cadastre-parcel-sel-line';
+const SRC_CADASTRE = 'base-cadastre';
+const SOURCE_LAYER_THUADAT = 'thuadat';
+const SEL_YELLOW = '#FFD400';
+const SEL_LINE_WIDTH = [
+  'interpolate', ['linear'], ['zoom'],
+  15, 3,
+  17, 3.6,
+  19, 4.2,
+  21, 5
+];
 
 // Mã loại đất (theo Thông tư 28/2014/TT-BTNMT, Phụ lục 01) — cùng cadastreLayer.js
 const LAND_NAMES = {
@@ -179,6 +190,7 @@ let mapRef = null;
 let selectedProps = null;
 let selectedLngLat = null;
 let escHandlerBound = false;
+let selMoveSync = null;
 
 function injectCss() {
   if (document.getElementById(STYLE_ID)) return;
@@ -188,8 +200,15 @@ function injectCss() {
   document.head.appendChild(s);
 }
 
+function selLayerBefore(map) {
+  if (map.getLayer(ANCHOR.tools)) return ANCHOR.tools;
+  if (map.getLayer(ANCHOR.labels)) return ANCHOR.labels;
+  return undefined;
+}
+
 function ensureOutlineLayers(map) {
   if (!map) return;
+  const before = selLayerBefore(map);
   if (!map.getSource(OUTLINE_SRC)) {
     map.addSource(OUTLINE_SRC, {
       type: 'geojson',
@@ -197,21 +216,37 @@ function ensureOutlineLayers(map) {
     });
   }
   if (!map.getLayer(OUTLINE_FILL)) {
-    map.addLayer({
+    const spec = {
       id: OUTLINE_FILL,
       type: 'fill',
       source: OUTLINE_SRC,
-      paint: { 'fill-color': '#f97316', 'fill-opacity': 0.15 }
-    });
+      paint: { 'fill-color': SEL_YELLOW, 'fill-opacity': 0.28 }
+    };
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
   }
   if (!map.getLayer(OUTLINE_LINE)) {
-    map.addLayer({
+    const spec = {
       id: OUTLINE_LINE,
       type: 'line',
       source: OUTLINE_SRC,
-      paint: { 'line-color': '#9a3412', 'line-width': 2.4, 'line-opacity': 1 }
-    });
+      paint: { 'line-color': SEL_YELLOW, 'line-width': SEL_LINE_WIDTH, 'line-opacity': 1 }
+    };
+    if (before) map.addLayer(spec, before);
+    else map.addLayer(spec);
   }
+  try {
+    if (map.getLayer(OUTLINE_FILL)) {
+      map.setPaintProperty(OUTLINE_FILL, 'fill-color', SEL_YELLOW);
+      map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0.28);
+    }
+    if (map.getLayer(OUTLINE_LINE)) {
+      map.setPaintProperty(OUTLINE_LINE, 'line-color', SEL_YELLOW);
+      map.setPaintProperty(OUTLINE_LINE, 'line-width', SEL_LINE_WIDTH);
+    }
+    if (before && map.getLayer(OUTLINE_FILL)) map.moveLayer(OUTLINE_FILL, before);
+    if (before && map.getLayer(OUTLINE_LINE)) map.moveLayer(OUTLINE_LINE, before);
+  } catch { /* */ }
 }
 
 function setParcelOutlineData(map, geom) {
@@ -227,31 +262,53 @@ function setParcelOutlineData(map, geom) {
 }
 
 function clearParcelOutline() {
+  if (mapRef && selMoveSync) {
+    mapRef.off('moveend', selMoveSync);
+    selMoveSync = null;
+  }
   if (!mapRef) return;
   setParcelOutlineData(mapRef, null);
 }
 
-/** Ghép geometry thửa từ các feature đang render (cùng s/t/m). */
-function assembleParcelGeom(map, props) {
+function sameParcelProps(p, props) {
+  return String(p?.s ?? '') === String(props?.s ?? '')
+    && String(p?.t ?? '') === String(props?.t ?? '')
+    && String(p?.m ?? '') === String(props?.m ?? '');
+}
+
+function collectParcelPieces(map, props) {
   const FILL_ID = 'base-cadastre-fill';
-  if (!map?.getLayer(FILL_ID)) return null;
+  if (!map?.getLayer(FILL_ID)) return [];
   let feats = [];
-  try { feats = map.queryRenderedFeatures({ layers: [FILL_ID] }) || []; } catch { return null; }
-  const so = String(props?.s ?? '');
-  const to = String(props?.t ?? '');
-  const maxa = String(props?.m ?? '');
-  const same = feats.filter((f) => {
-    const p = f.properties || {};
-    return String(p.s ?? '') === so && String(p.t ?? '') === to && String(p.m ?? '') === maxa;
-  });
-  if (!same.length) return null;
-  const polys = same.map((f) => f.geometry).filter((g) => g?.type === 'Polygon' || g?.type === 'MultiPolygon');
+  try {
+    if (map.getSource(SRC_CADASTRE)) {
+      feats = map.querySourceFeatures(SRC_CADASTRE, { sourceLayer: SOURCE_LAYER_THUADAT }) || [];
+    }
+  } catch { /* */ }
+  if (!feats.length) {
+    try { feats = map.queryRenderedFeatures({ layers: [FILL_ID] }) || []; } catch { return []; }
+  }
+  const matched = feats.filter((f) => sameParcelProps(f.properties || {}, props));
+  if (matched.length) return matched;
+  if (!props) return [];
+  try {
+    const at = map.queryRenderedFeatures({ layers: [FILL_ID] }) || [];
+    return at.filter((f) => sameParcelProps(f.properties || {}, props));
+  } catch {
+    return [];
+  }
+}
+
+function unionPolygonGeoms(geoms) {
+  const polys = geoms.filter((g) => g?.type === 'Polygon' || g?.type === 'MultiPolygon');
   if (!polys.length) return null;
   if (polys.length === 1 && polys[0].type === 'Polygon') return polys[0];
   const t = typeof turf !== 'undefined' ? turf : null;
   if (!t?.union) {
-    const coords = polys.flatMap((g) => g.type === 'Polygon' ? [g.coordinates] : (g.coordinates || []));
-    return coords.length === 1 ? { type: 'Polygon', coordinates: coords[0] } : { type: 'MultiPolygon', coordinates: coords };
+    const coords = polys.flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : (g.coordinates || [])));
+    return coords.length === 1
+      ? { type: 'Polygon', coordinates: coords[0] }
+      : { type: 'MultiPolygon', coordinates: coords };
   }
   try {
     let acc = t.feature(polys[0]);
@@ -262,7 +319,16 @@ function assembleParcelGeom(map, props) {
       if (u?.geometry) acc = u;
     }
     return acc.geometry || polys[0];
-  } catch { return polys[0]; }
+  } catch {
+    return polys[0];
+  }
+}
+
+/** Ghép geometry thửa từ các mảnh tile cùng s/t/m (querySourceFeatures + union). */
+function assembleParcelGeom(map, props) {
+  const same = collectParcelPieces(map, props);
+  if (!same.length) return null;
+  return unionPolygonGeoms(same.map((f) => f.geometry));
 }
 
 function buildParcelCopyText(props, lngLat) {
@@ -437,17 +503,29 @@ export function selectParcelGl(map, props, lngLat) {
   document.body.classList.add('plan-info-open');
   bindCardEvents(host, props, lngLat);
 
-  const geom = assembleParcelGeom(mapRef || map, props);
+  let geom = assembleParcelGeom(mapRef || map, props);
+  if (!geom && map && lngLat) {
+    try {
+      const pt = map.project([lngLat.lng, lngLat.lat]);
+      const hit = (map.queryRenderedFeatures(pt, { layers: ['base-cadastre-fill'] }) || [])[0];
+      if (hit?.geometry) geom = hit.geometry;
+    } catch { /* */ }
+  }
   if (geom) setParcelOutlineData(mapRef || map, geom);
 
   if (map) {
-    const onIdle = () => {
-      map.off('idle', onIdle);
-      if (!isParcelPanelOpen()) return;
+    if (selMoveSync) map.off('moveend', selMoveSync);
+    selMoveSync = () => {
+      if (!isParcelPanelOpen()) {
+        map.off('moveend', selMoveSync);
+        selMoveSync = null;
+        return;
+      }
       const updated = assembleParcelGeom(map, props);
       if (updated) setParcelOutlineData(map, updated);
     };
-    map.once('idle', onIdle);
+    map.on('moveend', selMoveSync);
+    map.once('idle', selMoveSync);
   }
 }
 

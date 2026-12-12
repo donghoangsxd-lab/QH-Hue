@@ -1,0 +1,30 @@
+{
+  "view": {
+    "lng": 107.58185,
+    "lat": 16.46125,
+    "zoomMl": 16.15
+  },
+  "shots": [
+    "02-after-black-outline-z17.png",
+    "03-after-yellow-select-longparcel-z17.png"
+  ],
+  "pick": {
+    "lng": 107.57662564516068,
+    "lat": 16.464120665603332,
+    "pieces": 2,
+    "props": {
+      "m": 19744,
+      "t": "37",
+      "s": "11",
+      "a": 13243.5,
+      "l": "DDT",
+      "d": "đường Lê Duẩn"
+    }
+  },
+  "select": {
+    "ok": true,
+    "panelOpen": false,
+    "selFeats": 0,
+    "stroke": "#000000"
+  }
+}
