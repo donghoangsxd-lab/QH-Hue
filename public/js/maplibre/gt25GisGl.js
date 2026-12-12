@@ -118,8 +118,15 @@ function hubKindOf(layer, props) {
 }
 
 function hubIconId(kind) {
+  if (kind === 'sanbay') return 'gt25-hub-sanbay-takeoff';
   return `gt25-hub-${kind}`;
 }
+
+const HUB_ICON_IMAGE = [
+  'match', ['coalesce', ['get', '_hub'], 'khac'],
+  'sanbay', 'gt25-hub-sanbay-takeoff',
+  ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']]
+];
 
 function hubStrokeColor(kind) {
   if (kind === 'ga' || kind === 'ga_ngam') return '#dc2626';
@@ -369,7 +376,10 @@ async function ensureHubIcons(map) {
   let ok = 0;
   for (const kind of kinds) {
     const id = hubIconId(kind);
-    if (map.hasImage?.(id)) { ok += 1; continue; }
+    if (kind === 'sanbay' && map.hasImage?.('gt25-hub-sanbay')) {
+      try { map.removeImage('gt25-hub-sanbay'); } catch { /* */ }
+    }
+    if (map.hasImage?.(id) && kind !== 'sanbay') { ok += 1; continue; }
     try {
       const packed = rasterHubIcon(kind, kind === 'khac' ? 28 : 32);
       if (map.hasImage?.(id)) map.removeImage(id);
@@ -571,7 +581,7 @@ function ensureLayers(map) {
     source: SRC.hub,
     minzoom: 11,
     layout: {
-      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-image': HUB_ICON_IMAGE,
       'icon-size': 1.1,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
@@ -598,6 +608,7 @@ function raiseGisStack(map) {
 function ensureHubSymbolLayer(map) {
   if (!map) return;
   if (map.getLayer('gt25-hub-symbol')) {
+    try { map.setLayoutProperty('gt25-hub-symbol', 'icon-image', HUB_ICON_IMAGE); } catch { /* */ }
     raiseGisStack(map);
     return;
   }
@@ -609,7 +620,7 @@ function ensureHubSymbolLayer(map) {
     source: SRC.hub,
     minzoom: 11,
     layout: {
-      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-image': HUB_ICON_IMAGE,
       'icon-size': [
         'interpolate', ['linear'], ['zoom'],
         11, 0.9,
