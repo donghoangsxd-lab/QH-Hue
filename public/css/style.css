@@ -4312,6 +4312,98 @@ body.catalog-table-on .bp-body {
   overflow: hidden;
 }
 .catalog-charts[hidden] { display: none !important; }
+.catalog-charts-toggle {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(30, 41, 59, 0.78);
+  color: var(--accent-cyan);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.catalog-charts-toggle[hidden] { display: none !important; }
+.catalog-charts-toggle:hover { background: rgba(30, 41, 59, 0.92); }
+.catalog-charts-toggle::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  flex-shrink: 0;
+}
+body.catalog-charts-user-open .catalog-charts-toggle::before { content: '▾'; }
+/* Màn thấp / hẹp: mặc định gập biểu đồ; bảng chiếm phần lớn, không chồng sticky lên chart. */
+@media (max-height: 500px) {
+  body.catalog-table-on .bp-phone-grab { display: none !important; }
+  body.catalog-table-on .catalog-table-head .catalog-query-stat,
+  body.catalog-table-on .catalog-table-head .catalog-chart-summary {
+    display: none !important;
+  }
+  body.catalog-table-on .catalog-table-head .catalog-validity-tab,
+  body.catalog-table-on .catalog-table-head .catalog-search,
+  body.catalog-table-on .catalog-table-head .catalog-filter {
+    height: 24px;
+    font-size: 11px;
+  }
+  body.catalog-table-on .catalog-table-head .catalog-toolbar-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.catalog-table-on .catalog-table-head.catalog-toolbar {
+    gap: 4px 6px;
+    padding-bottom: 4px;
+  }
+}
+/* JS gắn .catalog-compact-view theo innerWidth/Height — không chỉ media query. */
+body.catalog-table-on.catalog-compact-view .catalog-charts-toggle {
+  display: flex !important;
+  gap: 6px;
+}
+body.catalog-table-on.catalog-compact-view.catalog-charts-folded #catalogCharts {
+  display: none !important;
+}
+body.catalog-table-on.catalog-compact-view #catalogTableHost.catalog-table-host {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+body.catalog-table-on.catalog-compact-view.catalog-charts-user-open:not(.catalog-charts-folded) #catalogCharts {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  max-height: min(36dvh, 210px);
+  overflow: hidden;
+  contain: layout paint;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+body.catalog-table-on.catalog-compact-view #catalogTableHost .table-container.catalog-table-box {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  z-index: 0;
+  background: var(--bg-panel);
+}
+body.catalog-table-on.catalog-compact-view table.data-table.catalog-data-table thead tr:nth-child(1) th,
+body.catalog-table-on.catalog-compact-view table.data-table.catalog-data-table thead tr:nth-child(2) th {
+  z-index: 2;
+}
+@media (max-height: 500px) {
+  body.catalog-table-on.catalog-compact-view .catalog-toolbar-title {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 /* Pie trái | cột phải: cùng hàng; pie nhỏ hơn để còn chỗ nhãn năm của bar. */
 .catalog-chart-top {
   display: grid;
@@ -9364,6 +9456,83 @@ body.project-review.la-page #projectReviewHost {
   body:not(.bottom-collapsed) .map-toolbar { bottom: 8px; }
   .map-toolbar .ui-btn-format { touch-action: manipulation; flex: 0 0 var(--tb-btn); }
   body.catalog-table-on .bp-overview-toolbar .bp-chrome-export-pdf { display: none !important; }
+  /* Danh mục B/F: hàng 1 tiêu đề + nút; hàng 2 bộ lọc wrap — tránh cột hẹp và chồng chú giải/năm. */
+  body.catalog-table-on .bp-body {
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    scroll-snap-type: none;
+  }
+  body.catalog-table-on #catalogTableHost.catalog-table-host {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .bp-part-head.catalog-table-head.catalog-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+    justify-content: flex-start;
+  }
+  .catalog-table-head .catalog-toolbar-title {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+  }
+  .catalog-table-head .catalog-toolbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .catalog-table-head .catalog-toolbar-actions .catalog-ward-legend {
+    display: none !important;
+  }
+  .catalog-table-head .catalog-toolbar-filters {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .catalog-table-head .catalog-search {
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: none;
+  }
+  .catalog-table-head .catalog-filter,
+  .catalog-table-head .catalog-filter-year {
+    flex: 1 1 7.5em;
+    min-width: 0;
+    max-width: none;
+  }
+  .catalog-table-head .catalog-validity-tabs {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .catalog-table-head .catalog-query-stat,
+  .catalog-table-head .catalog-chart-summary {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+  body.catalog-table-on.catalog-charts-user-open:not(.catalog-charts-folded) .catalog-chart-wrap { max-height: 72px; }
+  body.catalog-table-on.catalog-charts-user-open:not(.catalog-charts-folded) .catalog-chart-wrap-bar {
+    max-height: 88px;
+    min-height: 72px;
+  }
   /* Điện thoại: một nút Đo và một nút Tra cứu, mỗi nút mở menu. Nút gốc giữ cho desktop và cho script bấm hộ. */
   .tb-phone-pick, .tb-group-pick { display: flex; position: relative; flex: 0 0 var(--tb-btn); width: var(--tb-btn); min-height: 0; }
   .tb-phone-pick .ui-btn-format, .tb-group-pick .ui-btn-format { width: 100%; height: 100%; }
