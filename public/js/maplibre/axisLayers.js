@@ -151,6 +151,26 @@ function sectorHasOnLayer(sector) {
   }
 }
 
+/**
+ * Kiểm tra có lớp nào trong sector đang ON khớp geomRe (Point / LineString…) không.
+ * Sector-level checkbox (data-htkt-sector) checked → coi như tất cả geomType đều on.
+ */
+function sectorHasGeomLayerOn(sector, geomRe) {
+  try {
+    const sectorBox = document.querySelector(`#layerMain input[data-htkt-sector="${sector}"]`);
+    if (sectorBox?.checked) return true;
+    return getLayers().some((l) => (
+      l.sector === sector
+      && isLayerOn(l.id)
+      && !l.base
+      && (l.axes == null || l.axes.includes('hatang'))
+      && geomRe.test(l.geomType)
+    ));
+  } catch {
+    return false;
+  }
+}
+
 const SRC = {
   arch: 'axis-arch-points',
   urbanPts: 'axis-urban-pts',
@@ -415,11 +435,26 @@ export function syncCnFromCheckboxes() {
   for (const [sector, key] of Object.entries(SECTOR_TO_CN)) {
     const on = sectorHasOnLayer(sector);
     if (!ready.includes(key)) continue;
-    try { api.setLayerVisible(key, on); } catch { /* */ }
+    if (sector === 'giao-thong') {
+      // Điểm (đầu mối) và tuyến (mạng lưới) điều khiển riêng:
+      // tránh hiện đường khi người dùng chỉ tick lớp điểm đầu mối.
+      const ptOn = on && sectorHasGeomLayerOn(sector, /^Point$/i);
+      const lnOn = on && sectorHasGeomLayerOn(sector, /^(Multi)?LineString$/i);
+      // Nếu không phân biệt được geomType (geomType rỗng toàn bộ) → bật cả hai như cũ.
+      const hasAnyGeom = getLayers().some(
+        (l) => l.sector === sector && !l.base && isLayerOn(l.id) && l.geomType
+      );
+      const fallbackAll = on && !hasAnyGeom;
+      try { api.setLayerVisible(`infra-cn-${key}-circle`, ptOn || fallbackAll); } catch { /* */ }
+      try { api.setLayerVisible(`infra-cn-${key}-line`, lnOn || fallbackAll); } catch { /* */ }
+    } else {
+      try { api.setLayerVisible(key, on); } catch { /* */ }
+    }
     if (on) onKeys.push(key);
   }
   // infra-roads PMTiles ≠ «Mạng lưới đường» OSM (#chk_roads → roadNetworkGl).
-  const roadsOn = sectorHasOnLayer('giao-thong');
+  // Chỉ bật khi có lớp tuyến giao thông đang on (không bật khi chỉ tick điểm đầu mối).
+  const roadsOn = sectorHasGeomLayerOn('giao-thong', /^(Multi)?LineString$/i);
   try { api.setLayerVisible('roads', roadsOn); } catch { /* */ }
   syncBridgesToTraffic();
   return { ok: true, n: onKeys.length, layers: onKeys, ready };
@@ -1157,6 +1192,7 @@ export async function setAdminUrbanSide(side) {
     }
   }
   styleAdminLayers(map, 'urban');
+  // Đồng bộ badge ĐVHC HT/QH khi người dùng bấm nút HT / QH trên trục A.
   import('./dvhcClassGl.js').then((m) => m.setDvhcBadgeMode(adminUrbanSide)).catch(() => {});
   return {
     ok: true,
@@ -1423,6 +1459,7 @@ export async function applyBaseBoundVisibility() {
     } catch { /* */ }
   }
   syncWardLabelVisibility();
+  // DVHC badge (II/III trên phường): hiện khi tab ĐVHC + chk_dvhc bật.
   import('./dvhcClassGl.js')
     .then((m) => m.setDvhcBadgeVisible(!!(adminFillOn && dvhc && !urban)))
     .catch(() => {});
@@ -3026,6 +3063,10 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'hatang') {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
+    if (!(stateHasHt())) await waitEvent('infra:ready', 8000);
+    // Hiện điểm HTKT sheet (15-GT…21-TT) theo sector đang chọn trên trục C.
+    setHtVisible(true);
+    try { window.__maplibreAxes?.applyHtktPointFilter?.(); } catch { /* */ }
     // Chỉ hiện CN theo checkbox đang tick — không setAllCn(true).
     const cn = syncCnFromCheckboxes();
     const bridgesOn = syncBridgesToTraffic();
@@ -3034,6 +3075,7 @@ export async function syncAxisLayers(axis, opts = {}) {
     const bridgeN = bridgesOn
       ? countRendered([BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE])
       : 0;
+    const nHtkt = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
     report.layers.push({
       id: 'cn_*',
       n: counted.n,
@@ -3042,6 +3084,7 @@ export async function syncAxisLayers(axis, opts = {}) {
       ok: cn.n === 0 ? counted.n === 0 : (counted.n > 0 || bridgeN > 0)
     });
     report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0 || !cn.layers.includes('cn_giao_thong'), gated: 'hatang+cn_giao_thong' });
+    report.layers.push({ id: INFRA_LAYER.htCircle, n: nHtkt, ok: nHtkt >= 0 || stateHasHt() });
     if (cn.n > 0 && !(counted.n > 0) && !(bridgeN > 0)) {
       report.gaps.push({
         layer: 'cn_*',

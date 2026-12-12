@@ -1,0 +1,14 @@
+{
+  "base": "https://cursor-htkt-parity-p5-b2a0-qh-hue.donghoangsxd.workers.dev",
+  "bbox": {
+    "west": 107.545,
+    "south": 16.448,
+    "east": 107.645,
+    "north": 16.51
+  },
+  "click": {
+    "lng": 107.59492635726929,
+    "lat": 16.479547009916402
+  },
+  "at": "2026-12-12T19:08:39.998Z"
+}
