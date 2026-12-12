@@ -1042,6 +1042,8 @@ function qhc25Lot(f, latlng) {
     mixId: zone,
     mixLabel: shortLandUse(name) || name,
     mixColor: color,
+    visionZone: name,
+    visionDesc: info.desc || '',
     _feature: f,
     _latlng: latlng
   };

@@ -3,7 +3,9 @@
  */
 
 import { ico, showLotCiteCopiedTip } from '../../utils.js';
-import { buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk } from '../../lotCiteCore.js';
+import {
+  buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk, resolveLotCiteMeta
+} from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
 
@@ -26,25 +28,19 @@ async function loadCiteMetaCatalog() {
   return _citeMetaCache;
 }
 
-async function resolveCiteAgency(slug, name) {
+async function resolveCiteAgency(slug, name, pickLevel = '') {
   const empty = {
+    planFullName: '',
     agency: '', coQuan: '', authority: '', decision: '', decisionDate: '', dvhc: ''
   };
   try {
     const { schemes, soTay } = await loadCiteMetaCatalog();
-    const foldedName = foldKey(name);
-    const scheme = schemes.find((s) => s.slug === slug || foldKey(s.name || s.ten || '') === foldedName);
-    const so = soTay.find((s) => foldKey(s.ten || '') === foldedName);
-    const hit = scheme || so;
-    if (!hit) return empty;
-    return {
-      agency: hit.authority || hit.coQuan || '',
-      coQuan: so?.coQuan || hit.coQuan || '',
-      authority: scheme?.authority || hit.authority || '',
-      decision: so?.quyetDinh || scheme?.decision || hit.decision || hit.quyetDinh || '',
-      decisionDate: so?.ngay || scheme?.decisionDate || hit.decisionDate || '',
-      dvhc: so?.dvhc || ''
-    };
+    return resolveLotCiteMeta({
+      tenQH: name,
+      slug,
+      catalogScheme: slug,
+      pickLevel
+    }, { schemes, soTay });
   } catch {
     return empty;
   }
@@ -190,9 +186,14 @@ export function attachLotTools(host, {
       const rawName = model.file || model.meta?.tenQH || '';
       const pName = projectCiteDisplayName(rawName, model.pickLevel)
         || projectFullName(rawName) || rawName;
-      const meta = await resolveCiteAgency(model.meta?.slug || '', rawName);
+      const meta = await resolveCiteAgency(
+        model.meta?.slug || '',
+        rawName,
+        model.pickLevel || ''
+      );
       const text = buildLotCiteText({
-        projectFullName: pName,
+        pickLevel: model.pickLevel,
+        projectFullName: meta.planFullName || pName,
         agency: meta.agency,
         coQuan: meta.coQuan,
         authority: meta.authority,
@@ -201,6 +202,8 @@ export function attachLotTools(host, {
         dvhc: meta.dvhc,
         lotCode: model.name || model.lotCode,
         landUse: lotBannerLandUse(model),
+        zoneName: model.visionZone || model.name || model.layer,
+        zoneDesc: model.visionDesc || '',
         coverage: model.plan?.coverage,
         floors: model.plan?.floors,
         far: model.plan?.far

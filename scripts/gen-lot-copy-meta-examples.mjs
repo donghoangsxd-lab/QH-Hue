@@ -10,13 +10,13 @@ import { PMTiles } from 'pmtiles';
 import {
   buildLotCiteText,
   projectCiteDisplayName,
-  resolveApprovingAgency,
-  resolveCiteApprover
+  resolveLotCiteMeta,
+  resolveCiteApprover,
+  QHC25_CITE
 } from '../public/js/lotCiteCore.js';
 import { lotBannerLandUse } from '../public/js/lotPopup.js';
 import { planMetricsFromProps } from '../public/js/maplibre/lots/area.js';
-import { planLevelOf } from '../public/js/generalPlan.js';
-import { classifyVisionParcel, QHC2045 } from '../public/js/qhc2045.js';
+import { classifyVisionParcel } from '../public/js/qhc2045.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -80,10 +80,6 @@ async function scanPmtiles(file, { wantCode = '', needMetrics = false } = {}) {
   }
 }
 
-function foldKey(s) {
-  return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
 function loadMetaCatalog() {
   const schemes = JSON.parse(fs.readFileSync(path.join(root, 'public/data/chuyen-nganh/schemes.json'), 'utf8'));
   const list = Array.isArray(schemes) ? schemes : (schemes.schemes || []);
@@ -93,39 +89,23 @@ function loadMetaCatalog() {
   return { schemes: list, soTay: soRows, bySlug };
 }
 
-function resolveAgencyForProject(tenQH, slug, { schemes, soTay }) {
-  const key = foldKey(tenQH);
-  const so = soTay.find((r) => r && (foldKey(r.ten) === key || (r.ma && foldKey(r.ma) === key)));
-  const scheme = (slug && schemes.find((r) => r?.slug === slug))
-    || schemes.find((r) => r && foldKey(r.name) === key);
-  const agency = resolveApprovingAgency({
-    coQuan: so?.coQuan || '',
-    authority: scheme?.authority || '',
-    decision: so?.quyetDinh || scheme?.decision || '',
-    dvhc: so?.dvhc || ''
-  });
-  return {
-    agency: agency.text,
-    coQuan: so?.coQuan || '',
-    authority: scheme?.authority || '',
-    decision: so?.quyetDinh || scheme?.decision || '',
-    decisionDate: so?.ngay || scheme?.decisionDate || '',
-    dvhc: so?.dvhc || ''
-  };
-}
-
-function buildFromTile({ tenQH, pickLevel, hit, meta }) {
-  const props = hit.props;
+function citeTextFromHit({ tenQH, pickLevel, hit, meta }) {
   const pseudo = {
     pickLevel,
     file: tenQH,
-    layer: String(props.l || ''),
+    layer: String(hit.props.l || ''),
     name: hit.lotCode,
     lotCode: hit.lotCode,
     plan: hit.plan
   };
   const landUse = lotBannerLandUse(pseudo);
-  const agencyMeta = resolveAgencyForProject(tenQH, hit.slug, meta);
+  const slug = hit.slug || '';
+  const agencyMeta = resolveLotCiteMeta({
+    tenQH,
+    slug,
+    catalogScheme: slug,
+    pickLevel
+  }, meta);
   let agency = agencyMeta.agency;
   if (!agency || agency === 'UBND ...') {
     agency = resolveCiteApprover({
@@ -135,7 +115,8 @@ function buildFromTile({ tenQH, pickLevel, hit, meta }) {
     });
   }
   return buildLotCiteText({
-    projectFullName: projectCiteDisplayName(tenQH, pickLevel),
+    pickLevel,
+    projectFullName: agencyMeta.planFullName || projectCiteDisplayName(tenQH, pickLevel),
     agency,
     coQuan: agencyMeta.coQuan,
     authority: agencyMeta.authority,
@@ -150,41 +131,36 @@ function buildFromTile({ tenQH, pickLevel, hit, meta }) {
   });
 }
 
-function firstVisionFeat() {
+function qhc25VisionCite(meta) {
   const file = path.join(root, 'public/data/qhc2045/dinhhuong.json');
   const gj = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const feats = gj.features || [];
   const cats = gj.cats || {};
-  const hit = feats.find((f) => {
+  const feats = gj.features || [];
+  const pick = feats.find((f) => {
+    if (f.properties?.L !== 'v') return false;
     const info = classifyVisionParcel(f, cats);
-    return String(info.name || '').trim().length > 2 && f.properties?.L === 'v';
-  }) || feats[0];
-  if (!hit) throw new Error('không có feature trong dinhhuong.json');
-  const info = classifyVisionParcel(hit, cats);
-  const name = String(info.name || info.label || '').trim();
-  const fileLabel = QHC2045.short || info.file;
-  const pseudo = {
-    pickLevel: 'qhc25',
-    file: fileLabel,
-    layer: name,
-    name,
-    lotCode: name,
-    plan: null
-  };
-  const landUse = lotBannerLandUse(pseudo) || name;
-  const meta = loadMetaCatalog();
-  const agencyMeta = resolveAgencyForProject(fileLabel, 'qhc-hue-2045', meta);
+    const zone = String(info.name || info.label || '');
+    return /phát triển đô thị/i.test(zone) && !/kiểm soát/i.test(zone) && String(info.desc || '').trim().length > 20;
+  }) || feats.find((f) => f.properties?.L === 'v');
+  if (!pick) throw new Error('không có feature trong dinhhuong.json');
+  const info = classifyVisionParcel(pick, cats);
+  const agencyMeta = resolveLotCiteMeta({
+    tenQH: QHC25_CITE.planName,
+    slug: 'qhc-hue-2045',
+    catalogScheme: 'qhc-hue-2045',
+    pickLevel: 'qhc25'
+  }, meta);
   let agency = agencyMeta.agency;
   if (!agency || agency === 'UBND ...') {
-    agency = resolveCiteApprover(agencyMeta) || 'Thủ tướng Chính phủ';
+    agency = resolveCiteApprover(agencyMeta) || QHC25_CITE.agency;
   }
   return buildLotCiteText({
-    projectFullName: projectCiteDisplayName(fileLabel, 'qhc25'),
+    pickLevel: 'qhc25',
     agency,
-    decision: agencyMeta.decision || '108/QĐ-TTg',
-    decisionDate: agencyMeta.decisionDate || '2020-01-01',
-    lotCode: name,
-    landUse
+    decision: agencyMeta.decision || QHC25_CITE.decision,
+    decisionDate: agencyMeta.decisionDate || QHC25_CITE.decisionDate,
+    zoneName: info.name || info.label,
+    zoneDesc: info.desc || ''
   });
 }
 
@@ -231,17 +207,17 @@ async function main() {
       tenQH: spec.tenQH,
       lotCode: hit.lotCode,
       slug: hit.slug,
-      text: buildFromTile({ tenQH: spec.tenQH, pickLevel: spec.pickLevel, hit, meta })
+      text: citeTextFromHit({ tenQH: spec.tenQH, pickLevel: spec.pickLevel, hit, meta })
     };
   }
-  out.qhc25 = { source: 'public/data/qhc2045/dinhhuong.json', text: firstVisionFeat() };
+  out.qhc25 = { source: 'public/data/qhc2045/dinhhuong.json', text: qhc25VisionCite(meta) };
 
   const ttNamFile = path.join(root, 'public/data/qhpk-pilot/qhpk-tt-phia-nam-0f29aa49.pmtiles');
   const ttHit = await scanPmtiles(ttNamFile, { wantCode: 'P.A-07', needMetrics: false })
     || await scanPmtiles(ttNamFile, { needMetrics: false });
   let copiedTextAfter = out.qhpk.text;
   if (ttHit) {
-    copiedTextAfter = buildFromTile({
+    copiedTextAfter = citeTextFromHit({
       tenQH: 'QHPK TT phía Nam',
       pickLevel: 'qhpk',
       hit: ttHit,

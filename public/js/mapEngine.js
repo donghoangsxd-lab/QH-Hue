@@ -45,7 +45,8 @@ import {
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 import {
-  resolveApprovingAgency, buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk
+  resolveApprovingAgency, buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk,
+  resolveLotCiteMeta
 } from './lotCiteCore.js';
 import { schemeRecords } from './facetStore.js';
 
@@ -3136,35 +3137,22 @@ function foldCiteKey(s) {
     .trim();
 }
 
-async function resolveCiteAgency(projectName) {
+async function resolveCiteAgency(projectName, opts = {}) {
   const { schemes, soTay } = await loadCiteMetaCatalog();
   const key = foldCiteKey(projectName);
-  const display = projectFullName(projectName) || projectName;
-  const so = soTay.find((r) => r && (
-    foldCiteKey(r.ten) === key
-    || foldCiteKey(r.ten) === foldCiteKey(display)
-    || (r.ma && foldCiteKey(r.ma) === key)
-  ));
-  const scheme = schemes.find((r) => r && (
-    foldCiteKey(r.name) === key
-    || foldCiteKey(r.name) === foldCiteKey(display)
+  const schemeFromRecords = (schemeRecords() || []).find((r) => r && (
+    r.slug === opts.slug
+    || foldCiteKey(r.name) === key
     || foldCiteKey(r.slug) === key
-  )) || (schemeRecords() || []).find((r) => r && foldCiteKey(r.name) === key);
-  const agency = resolveApprovingAgency({
-    coQuan: so?.coQuan || '',
-    authority: scheme?.authority || '',
-    decision: so?.quyetDinh || scheme?.decision || '',
-    dvhc: so?.dvhc || ''
-  });
-  return {
-    agency: agency.text,
-    coQuan: so?.coQuan || '',
-    authority: scheme?.authority || '',
-    decision: so?.quyetDinh || scheme?.decision || '',
-    decisionDate: so?.ngay || scheme?.decisionDate || '',
-    dvhc: so?.dvhc || '',
-    source: agency.source
-  };
+  ));
+  return resolveLotCiteMeta({
+    tenQH: projectName,
+    slug: opts.slug || schemeFromRecords?.slug || '',
+    catalogScheme: opts.catalogScheme || '',
+    mapid: schemeFromRecords?.mapid ?? opts.mapid ?? null,
+    tenRutGon: opts.tenRutGon || '',
+    pickLevel: opts.pickLevel || ''
+  }, { schemes, soTay });
 }
 
 export function lotCiteEligible(p) {
@@ -3187,12 +3175,15 @@ export function bindLotCiteCopy(popup, p, opts) {
   L.DomEvent.on(btn, 'click', async (e) => {
     L.DomEvent.stop(e);
     const projectName = p.file || facility?.tenQH || '';
-    const meta = await resolveCiteAgency(projectName);
+    const pickLevel = p.pickLevel || lotPickLevel(p);
+    const meta = await resolveCiteAgency(projectName, { pickLevel });
     const plan = p.plan || facility?.plan || {};
     // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
     const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
-      projectFullName: projectCiteDisplayName(projectName, p.pickLevel)
+      pickLevel,
+      projectFullName: meta.planFullName
+        || projectCiteDisplayName(projectName, pickLevel)
         || projectFullName(projectName) || projectName,
       agency: meta.agency,
       coQuan: meta.coQuan,
@@ -3202,6 +3193,8 @@ export function bindLotCiteCopy(popup, p, opts) {
       dvhc: meta.dvhc,
       lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
       landUse,
+      zoneName: p.visionZone || p.name || p.layer,
+      zoneDesc: p.visionDesc || '',
       coverage: plan.coverage,
       floors: plan.floors,
       far: plan.far

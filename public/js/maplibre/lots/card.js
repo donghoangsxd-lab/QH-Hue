@@ -173,6 +173,7 @@ function lotModelFromFeat(feat, plans = []) {
       meta: { slug: 'qhc-hue-2045', name: QHC2045.short, level: 'qhc25' },
       key: '',
       style: { color: info.color, label: info.label },
+      visionZone: info.name || info.label || '',
       visionDesc: info.desc || ''
     };
   }

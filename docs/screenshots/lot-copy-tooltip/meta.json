@@ -1,32 +1,32 @@
 {
   "copiedTextExamples": {
-    "qhpk": "Theo Quy hoạch phân khu Kinh thành Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 3280/QĐ-UBND ngày 19/12/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất nhóm nhà ở chỉnh trang.",
-    "qhct": "Theo Quy hoạch chi tiết tỷ lệ 1/2.000 Đàn Nam Giao đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 23/QĐ-UBND ngày 01/05/2013, khu đất ký hiệu OCT có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất ở.",
-    "qhc10": "Theo Quy hoạch chung Xã Hương Hữu đã được UBND huyện Nam Đông phê duyệt, khu đất ký hiệu Rừng sản xuất có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất rừng sản xuất.",
-    "qhc25": "Theo Quy hoạch chung Đô thị trung tâm Huế 2045 đã được Thủ tướng Chính phủ phê duyệt tại Quyết định số 108/QĐ-TTg ngày 01/01/2020, khu đất ký hiệu Khu vực nghĩa trang và đầu mối hạ tầng kỹ thuật có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất khu vực nghĩa trang và đầu mối hạ tầng kỹ thuật."
+    "qhpk": "Theo QHPK Khu vực Kinh Thành Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 3280/QĐ-UBND ngày 19/12/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất nhóm nhà ở chỉnh trang.",
+    "qhct": "Theo Quy hoạch chung xây dựng (tỷ lệ 1/2000) Đàn Nam Giao và vùng phụ cận đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 23/QĐ-UBND ngày 05/01/2013, khu đất ký hiệu OCT có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất ở.",
+    "qhc10": "Theo Quy hoạch chung xây dựng xã Hương Hữu đến năm 2030 đã được UBND huyện Phú Lộc phê duyệt tại Quyết định số 1955/QĐ-UBND ngày 25/12/2023, khu đất thuộc khu vực có chức năng sử dụng đất là đất rừng sản xuất.",
+    "qhc25": "Theo Quy hoạch chung đô thị Thừa Thiên Huế đến năm 2045, tầm nhìn đến năm 2065 đã được Thủ tướng Chính phủ phê duyệt tại Quyết định số 108/QĐ-TTg ngày 26/01/2024, tại bản vẽ Sơ đồ định hướng phát triển không gian toàn đô thị (tỷ lệ 1/25.000), khu đất thuộc khu vực phát triển đô thị (Bao gồm các chức năng trung tâm hành chính, dịch vụ công cộng, thương mại, văn hoá, giải trí, cây xanh, đơn vị ở… được quy định theo đồ án quy hoạch và các quy định có liên quan đến phát triển)."
   },
-  "copiedTextAfter": "Theo Quy hoạch phân khu Trung tâm phía Nam thành phố Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 2882/QĐ-UBND ngày 08/11/2024, khu đất ký hiệu P.A-07 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất bãi đỗ xe.",
+  "copiedTextAfter": "Theo Điều chỉnh QHPK khu trung tâm phía Nam thành phố Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 2882/QĐ-UBND ngày 08/11/2024, khu đất ký hiệu P.A-07 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất bãi đỗ xe.",
   "copiedTextBeforeNote": "Trước fix (vd TT phía Nam): mất tiền tố «Quy hoạch phân khu» vì tenDayDu không mang loại quy hoạch.",
   "realLots": {
     "qhpk": {
       "tenQH": "QHPK Kinh thành Huế",
       "lotCode": "5-OCT1",
       "slug": "qhpk-kinh-thanh-hue-ed57054e",
-      "text": "Theo Quy hoạch phân khu Kinh thành Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 3280/QĐ-UBND ngày 19/12/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất nhóm nhà ở chỉnh trang.",
+      "text": "Theo QHPK Khu vực Kinh Thành Huế đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 3280/QĐ-UBND ngày 19/12/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất nhóm nhà ở chỉnh trang.",
       "pmtiles": "public/data/qhpk-pilot/qhpk-kinh-thanh-hue-ed57054e.pmtiles"
     },
     "qhct": {
       "tenQH": "QHCT (1/2000) Đàn Nam Giao",
       "lotCode": "OCT",
       "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
-      "text": "Theo Quy hoạch chi tiết tỷ lệ 1/2.000 Đàn Nam Giao đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 23/QĐ-UBND ngày 01/05/2013, khu đất ký hiệu OCT có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất ở.",
+      "text": "Theo Quy hoạch chung xây dựng (tỷ lệ 1/2000) Đàn Nam Giao và vùng phụ cận đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 23/QĐ-UBND ngày 05/01/2013, khu đất ký hiệu OCT có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất ở.",
       "pmtiles": "public/data/qhct-tiles/qhct-dan-nam-giao-va-vung-phu-can-a07164ce.pmtiles"
     },
     "qhc10": {
       "tenQH": "QHC xã Hương Hữu",
       "lotCode": "Rừng sản xuất",
       "slug": "qhc-xa-huong-huu-cb7f4149",
-      "text": "Theo Quy hoạch chung Xã Hương Hữu đã được UBND huyện Nam Đông phê duyệt, khu đất ký hiệu Rừng sản xuất có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Đất rừng sản xuất.",
+      "text": "Theo Quy hoạch chung xây dựng xã Hương Hữu đến năm 2030 đã được UBND huyện Phú Lộc phê duyệt tại Quyết định số 1955/QĐ-UBND ngày 25/12/2023, khu đất thuộc khu vực có chức năng sử dụng đất là đất rừng sản xuất.",
       "pmtiles": "public/data/qhc10-tiles/qhc-xa-huong-huu-cb7f4149.pmtiles"
     },
     "qhc25": {

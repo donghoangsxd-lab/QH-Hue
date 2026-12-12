@@ -14,7 +14,11 @@ import {
   lotCiteLevelOk,
   projectOfficialCiteName,
   projectCiteDisplayName,
-  citeNameHasPlanTypePrefix
+  citeNameHasPlanTypePrefix,
+  resolveLotCiteMeta,
+  findSoTayRowForCite,
+  expandSoTayPlanName,
+  QHC25_CITE
 } from '../public/js/lotCiteCore.js';
 import {
   lotTypeLabel, lotBannerLandUse, landUseWithSymbol, lotSymbol, shortLandUse, landUseBannerHtml
@@ -93,25 +97,33 @@ assert.match(qhctCite, /≤ 1,2 lần\.$/);
 assert.doesNotMatch(qhctCite, /\n\n- /);
 
 const qhc10Cite = buildLotCiteText({
-  projectFullName: 'Quy hoạch chung xây dựng đô thị phường An Cựu',
-  decision: '100/QĐ-UBND',
-  decisionDate: '2023-08-15',
-  lotCode: 'ONT-12',
-  landUse: 'Đất ở'
+  pickLevel: 'qhc10',
+  projectFullName: 'Quy hoạch chung xây dựng xã Hương Hữu đến năm 2030',
+  agency: 'UBND huyện Phú Lộc',
+  decision: '1955/QĐ-UBND',
+  decisionDate: '25/12/2023',
+  landUse: 'Đất rừng sản xuất'
 });
-assert.match(qhc10Cite, new RegExp(`${UBND_TINH} phê duyệt`));
-assert.match(qhc10Cite, /- Chức năng sử dụng đất: Đất ở\.$/m);
-assert.doesNotMatch(qhc10Cite, /Mật độ xây dựng/);
+assert.match(qhc10Cite, /^Theo Quy hoạch chung xây dựng xã Hương Hữu/);
+assert.match(qhc10Cite, /1955\/QĐ-UBND/);
+assert.match(qhc10Cite, /ngày 25\/12\/2023/);
+assert.match(qhc10Cite, /chức năng sử dụng đất là đất rừng sản xuất\.$/);
+assert.doesNotMatch(qhc10Cite, /ký hiệu/);
+assert.doesNotMatch(qhc10Cite, /^-/m);
 
 const qhc25Cite = buildLotCiteText({
-  projectFullName: 'Quy hoạch chung đô thị Thừa Thiên Huế',
-  decision: '108/QĐ-TTg',
-  decisionDate: '2020-01-01',
-  lotCode: 'KV-A1',
-  landUse: 'Đất công nghiệp'
+  pickLevel: 'qhc25',
+  zoneName: 'Khu vực phát triển đô thị',
+  zoneDesc: 'Bao gồm các chức năng trung tâm hành chính, dịch vụ cộng đồng…',
+  decision: QHC25_CITE.decision,
+  decisionDate: QHC25_CITE.decisionDate
 });
 assert.match(qhc25Cite, /Thủ tướng Chính phủ phê duyệt/);
-assert.match(qhc25Cite, /Đất công nghiệp\.$/m);
+assert.match(qhc25Cite, /108\/QĐ-TTg/);
+assert.match(qhc25Cite, /ngày 26\/01\/2024/);
+assert.match(qhc25Cite, /Sơ đồ định hướng phát triển không gian toàn đô thị/);
+assert.match(qhc25Cite, /khu đất thuộc khu vực phát triển đô thị \(Bao gồm/);
+assert.doesNotMatch(qhc25Cite, /01\/01\/2020/);
 
 const citeNoAgency = buildLotCiteText({
   projectFullName: 'phân khu Hương Vân',
@@ -153,7 +165,20 @@ const qhpkBannerType = lotBannerLandUse(qhpkLot);
 assert.equal(qhpkBannerType, 'Nhóm nhà ở');
 
 const soTay = JSON.parse(fs.readFileSync(new URL('../public/data/qh-so-tay.json', import.meta.url), 'utf8'));
-const soRows = (Array.isArray(soTay) ? soTay : soTay.items || []).map((r) => ({
+const soItems = Array.isArray(soTay) ? soTay : soTay.items || [];
+const hhSo = findSoTayRowForCite(soItems, { tenQH: 'QHC xã Hương Hữu', tenRutGon: 'Xã Hương Hữu' });
+assert.equal(hhSo?.quyetDinh, '1955/QĐ-UBND');
+assert.equal(hhSo?.ngay, '25/12/2023');
+assert.match(expandSoTayPlanName(hhSo?.ten || ''), /^Quy hoạch chung xây dựng xã Hương Hữu/);
+const hhMeta = resolveLotCiteMeta({
+  tenQH: 'QHC xã Hương Hữu',
+  tenRutGon: 'Xã Hương Hữu',
+  pickLevel: 'qhc10'
+}, { schemes: [], soTay: soItems });
+assert.equal(hhMeta.decision, '1955/QĐ-UBND');
+assert.equal(hhMeta.decisionDate, '25/12/2023');
+
+const soRows = soItems.map((r) => ({
   coQuan: r.coQuan || '',
   decision: r.quyetDinh || '',
   dvhc: r.dvhc || ''
@@ -184,7 +209,8 @@ assert.match(mlTools, /showLotCiteCopiedTip/);
 assert.match(mlTools, /resolveCiteAgency/);
 assert.match(mlTools, /lotCiteLevelOk/);
 assert.match(mlTools, /projectCiteDisplayName/);
-assert.match(mlTools, /agency: meta\.agency/);
+assert.match(mlTools, /resolveLotCiteMeta/);
+assert.match(mlTools, /pickLevel: model\.pickLevel/);
 assert.doesNotMatch(mlTools, /Đã chép thông tin quy hoạch lô/);
 
 const engine = fs.readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
