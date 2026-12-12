@@ -1,0 +1,22 @@
+{
+  "sourcePdf": {
+    "title": "Quy định quản lý QHC thành phố Huế.pdf",
+    "role": "quy-dinh",
+    "url": "/gcs/projects/lop-qhc-2045/vb-1ee18f24.pdf",
+    "gcs": "https://storage.googleapis.com/hue-infra-data-us/projects/lop-qhc-2045/vb-1ee18f24.pdf",
+    "section": "4. Giải thích từ ngữ (trang 2–3 hồ sơ in)"
+  },
+  "mappedZones": 14,
+  "unmappedZones": [
+    "Khu vực rừng phòng hộ",
+    "Khu vực khai thác khoáng sản",
+    "Khu vực rừng đặc dụng",
+    "Khu vực bãi bồi, bãi cát",
+    "Giao thông"
+  ],
+  "copiedTextExamples": {
+    "qhc25": "Theo Quy hoạch chung đô thị Thừa Thiên Huế đến năm 2045, tầm nhìn đến năm 2065 đã được Thủ tướng Chính phủ phê duyệt tại Quyết định số 108/QĐ-TTg ngày 26/01/2024, tại bản vẽ Sơ đồ định hướng phát triển không gian toàn đô thị (tỷ lệ 1/25.000), khu đất thuộc khu vực phát triển đô thị (Bao gồm các chức năng trung tâm hành chính, dịch vụ cộng cộng, thương mại, văn hóa, giải trí, cây xanh, đơn vị ở… được quy định theo đồ án quy hoạch và các quy định có liên quan về phát triển đô thị)."
+  },
+  "panelDescExample": "Bao gồm các chức năng trung tâm hành chính, dịch vụ cộng cộng, thương mại, văn hóa, giải trí, cây xanh, đơn vị ở… được quy định theo đồ án quy hoạch và các quy định có liên quan về phát triển đô thị",
+  "panelShot": "docs/screenshots/qhc25-zone-glossary/panel-qhc25-urban-zone-maplibre.png"
+}
