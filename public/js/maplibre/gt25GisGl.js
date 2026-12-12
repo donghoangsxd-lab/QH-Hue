@@ -117,6 +117,7 @@ function hubKindOf(layer, props) {
   return 'khac';
 }
 
+/** Máy bay cất cánh: sprite `gt25-hub-sanbay-takeoff` (tránh id `gt25-hub-sanbay` mũi tên). */
 function hubIconId(kind) {
   if (kind === 'sanbay') return 'gt25-hub-sanbay-takeoff';
   return `gt25-hub-${kind}`;
