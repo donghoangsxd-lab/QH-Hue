@@ -19,6 +19,7 @@ import {
 } from '../../lotPopup.js';
 import { TT16_STYLES, tt16SwatchCss, landPatternKey } from '../../tt16Symbols.js';
 import { formatPlanArea, escapeHtml } from '../../utils.js';
+import { sanitizeZoneDescText } from '../../lotCiteCore.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { wardNameAt } from '../../mapEngine.js';
 import { resolveLotKey } from '../symbology.js';
@@ -248,8 +249,9 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   const eyeLabel = model.pickLevel === 'qhc25'
     ? 'Quy hoạch chung 1/25.000'
     : (model.pickLevel === 'qh756' ? 'QH756' : eyebrow);
-  const descHtml = model.visionDesc
-    ? `<p class="qhc-pop-desc lp-meta">${escape(model.visionDesc)}</p>`
+  const descPlain = model.visionDesc ? sanitizeZoneDescText(model.visionDesc) : '';
+  const descHtml = descPlain
+    ? `<p class="qhc-pop-desc lp-meta">${escape(descPlain)}</p>`
     : '';
 
   // Parity Leaflet qhcVisionCardHtml: chỉ Diện tích | Phường, xã — không ô mật độ/tầng/hệ số «—».

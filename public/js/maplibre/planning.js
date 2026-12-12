@@ -24,6 +24,13 @@ import {
 } from './tileEdgeLine.js';
 import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
 
+/** Hoa văn TT16 trên lớp QHC 1/10.000 — thấp hơn ngưỡng chung (QHPK/QHCT vẫn 16). */
+export const QHC_10000_PATTERN_ZOOM = 15;
+
+function patternZoomForSlug(slug) {
+  return slug === 'qhc_10000' ? QHC_10000_PATTERN_ZOOM : TT16_PATTERN_ZOOM;
+}
+
 /** Layer IDs của map chính (click/parity). Clone planMap không ghi đè. */
 export const PLANNING_LAYER_IDS = [];
 
@@ -351,12 +358,13 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const ensurePatternLayers = (slug, sid, keys, sortKey, beforeLineId, sourceLayer, minz, maxz) => {
     // maxzoom lớp pat phải > TT16_PATTERN_ZOOM (exclusive). QHC từng maxzoom=16 → hatch chết.
     // Tôn trọng plan.maxzoom (bridge pilot = 14): không ép ≥18 kẻo hatch bridge đè qhct_500.
-    const patMinZ = Math.max(TT16_PATTERN_ZOOM, minz || 0);
+    const patZ = patternZoomForSlug(slug);
+    const patMinZ = Math.max(patZ, minz || 0);
     const planMax = Number(maxz);
     if (Number.isFinite(planMax) && planMax <= patMinZ) return;
     const patMaxZ = Number.isFinite(planMax)
       ? planMax
-      : Math.max(TT16_PATTERN_ZOOM + 2, 18);
+      : Math.max(patZ + 2, 18);
     for (const key of keys) {
       if (ROAD_PATTERN_KEYS.has(key)) continue;
       const stamp = `${sid}:${key}`;
@@ -563,10 +571,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
       // Chỉ gắn fill-pattern cho khóa đang có trong tile (tránh hàng trăm layer treo GL).
       // Opacity: feature-state.sk hoặc loai_dat/l khớp khóa → hiện ngay khi lớp đã có.
-      if (patternKeys?.size && map.getZoom() >= TT16_PATTERN_ZOOM - 0.05) {
+      if (patternKeys?.size) {
         for (const plan of ordered) {
           if (plan.kind === 'boundary') continue;
           if (!isPlanOn(plan.slug)) continue;
+          if (map.getZoom() < patternZoomForSlug(plan.slug) - 0.05) continue;
           const sid = sourceId(plan.slug);
           if (!map.getSource(sid)) continue;
           ensurePatternLayers(
@@ -698,13 +707,14 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const fillMinZ = plan.level === 'qhc' || plan.slug === 'qhc_10000'
       ? Math.min(minz, 8)
       : minz;
+    const patZ = patternZoomForSlug(plan.slug);
     const solid = {
       id: ids.solid,
       type: 'fill',
       source: sid,
       'source-layer': sourceLayer,
       minzoom: fillMinZ,
-      maxzoom: Math.min(TT16_PATTERN_ZOOM, maxz),
+      maxzoom: Math.min(patZ, maxz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
         'fill-color': FS_FILL,
@@ -721,10 +731,10 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       type: 'fill',
       source: sid,
       'source-layer': sourceLayer,
-      minzoom: Math.max(TT16_PATTERN_ZOOM, minz),
+      minzoom: Math.max(patZ, minz),
       layout: { 'fill-sort-key': sortKey },
       paint: {
-        // z≥16: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
+        // z≥patZ: nền gần trắng + pattern đè. Pure #ffffff fill-color không hiện trên
         // raster vệ tinh (WebGL); WHITE_LAYER_COLOR (#ffffee) vẫn ≥235 từng kênh khi opacity 1.
         'fill-color': whiteFillColorExpr(),
         'fill-opacity': whiteFillOpacityExpr(whitePatOp, fillOp),
@@ -732,7 +742,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         'fill-outline-color': 'rgba(0,0,0,0)'
       }
     };
-    if (maxz > TT16_PATTERN_ZOOM) white.maxzoom = maxz;
+    if (maxz > patZ) white.maxzoom = maxz;
     if (filter) white.filter = filter;
     map.addLayer(white, before);
 
@@ -752,8 +762,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           'interpolate', ['linear'], ['zoom'],
           Math.min(minz, 13), 0.5,
           15.5, 0.5,
-          TT16_PATTERN_ZOOM - 0.01, 0.6,
-          TT16_PATTERN_ZOOM, 1.5,
+          patZ - 0.01, 0.6,
+          patZ, 1.5,
           17, 1.85,
           18, 2
         ]

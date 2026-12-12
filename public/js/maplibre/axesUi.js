@@ -58,6 +58,7 @@ import { initGt25GisGl } from './gt25GisGl.js';
 import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
+import { qhc10SchemeListLabel } from '../qhc10ListLabels.js';
 import { initViolateGl } from './violateGl.js';
 import { initOsmOpenGl } from './osmOpenGl.js';
 import { initSatRasterGl } from './satRasterGl.js';
@@ -810,6 +811,24 @@ function zoomToSchemeBbox(slug) {
   } catch { /* */ }
 }
 
+function syncQhc10ListCheckboxes() {
+  if (!isMapLibre() || getLevel() !== 'qhc10') return;
+  const info = paintInfo();
+  if (!info?.isSchemeVisible) return;
+  const syncChk = (chk) => {
+    const slug = String(chk.getAttribute('data-ml-scheme')
+      || chk.getAttribute('data-scheme-slug') || '').trim();
+    if (!slug) return;
+    const on = info.isSchemeVisible(slug) !== false;
+    if (chk.checked !== on) chk.checked = on;
+    chk.closest('.project-row, .project-row-wrap')?.classList.toggle('is-off', !on);
+  };
+  document.querySelectorAll('[data-ml-scheme], [data-project][data-scheme-slug]').forEach(syncChk);
+  const head = document.getElementById('chk_qhc10head');
+  const centerOn = info.isSchemeVisible('qhc-trung-tam') !== false;
+  if (head && head.checked !== centerOn) head.checked = centerOn;
+}
+
 /**
  * Khi projectLayer chưa có catalog nhập (MapLibre không loadCadParcels):
  * liệt kê đồ án từ index tile. Luôn dựng lại cho qhc/qhpk/qhct — QHCT tĩnh
@@ -859,7 +878,7 @@ function paintMergedSchemeList(level) {
     return `<div class="project-row-wrap" data-ml-wrap="${s.slug}">
       <label class="project-row" data-ml-row="${s.slug}">
         <input type="checkbox" data-ml-scheme="${s.slug}"${on ? ' checked' : ''}>
-        <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${s.name}</span>
+        <span class="project-name" data-ml-zoom="${s.slug}">${i + 1}. ${catLevel === 'qhc' ? qhc10SchemeListLabel(s.name, s.slug) : s.name}</span>
       </label>
     </div>`;
   }).join('');
@@ -869,6 +888,7 @@ function paintMergedSchemeList(level) {
     ${rows}
   </div>`;
   try { refreshQhcRasterPaint(); } catch { /* */ }
+  syncQhc10ListCheckboxes();
   if (!box.dataset.mlSchemeWire) {
     box.dataset.mlSchemeWire = '1';
     box.addEventListener('change', (e) => {
@@ -900,12 +920,15 @@ function wireLevelToGl() {
     const level = e.detail?.level || getLevel();
     applyLevelToGl(level);
     // Sau projectLayer.renderList (cùng tick) — queueMicrotask để backfill QHCT không bị xoá.
-    queueMicrotask(() => paintMergedSchemeList(level));
+    queueMicrotask(() => {
+      paintMergedSchemeList(level);
+      syncQhc10ListCheckboxes();
+    });
     const axis = browseState()?.axis
       || document.getElementById('layerMain')?.dataset?.active
       || 'quyhoach';
     if (axis === 'quyhoach') {
-      syncAxisLayers('quyhoach', { level }).catch(() => {});
+      syncAxisLayers('quyhoach', { level }).then(() => syncQhc10ListCheckboxes()).catch(() => {});
     }
   });
   // projectLayer có thể paint lại sau LEVEL_EVENT (async) — dựng lại list ML nếu bị trống.
@@ -918,6 +941,7 @@ function wireLevelToGl() {
     const hasMl = !!box?.querySelector('[data-ml-scheme]');
     const hasImported = !!box?.querySelector('[data-project]');
     if (!hasMl && !hasImported) paintMergedSchemeList(level);
+    syncQhc10ListCheckboxes();
   });
 }
 

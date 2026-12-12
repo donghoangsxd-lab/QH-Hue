@@ -139,10 +139,11 @@ assert.match(axisSrc, /getZoom\(\) < 10/, 'QHC10 kẹp zoom ≥ 10 để có til
   assert.match(man, /minzoom: 8/, 'QHC10 fill minzoom 8 cho overview');
   const i = man.indexOf("key: 'qhc_10000'");
   const chunk = i >= 0 ? man.slice(i, i + 500) : '';
-  // Exclusive 19: còn hiện z nguyên 18 (overzoom); hatch z≥16 không kẹt maxzoom=minzoom=16.
-  assert.match(chunk, /maxzoom:\s*19/, 'QHC10 maxzoom 19 (exclusive) để còn z18 + hatch z≥16');
+  // Exclusive 19: còn hiện z nguyên 18 (overzoom); hatch z≥15 (QHC_10000_PATTERN_ZOOM).
+  assert.match(chunk, /maxzoom:\s*19/, 'QHC10 maxzoom 19 (exclusive) để còn z18 + hatch z≥15');
 }
-assert.match(read('public/js/maplibre/planning.js'), /TT16_PATTERN_ZOOM \+ 2/, 'pat maxzoom > PATTERN_ZOOM');
+assert.match(read('public/js/maplibre/planning.js'), /patZ \+ 2/, 'pat maxzoom > pattern zoom');
+assert.match(read('public/js/maplibre/planning.js'), /QHC_10000_PATTERN_ZOOM\s*=\s*15/);
 assert.match(read('public/js/maplibre/planning.js'), /QHC25_PICK_LAYERS/, 'planningQueryLayers gồm QHC25 vision');
 assert.match(read('public/js/maplibre/lots/index.js'), /planningQueryLayers\(\)/, 'lots resolveLayers sống, không snapshot');
 assert.match(read('public/js/maplibre/axisLayers.js'), /cap: 'qhc25'/, 'vision feature gắn cap qhc25 để pick');

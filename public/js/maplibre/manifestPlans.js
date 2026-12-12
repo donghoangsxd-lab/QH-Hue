@@ -11,8 +11,8 @@ export const MERGED_LAYER_DEFS = [
     level: 'qhc',
     sourceLayer: 'lots',
     // 8: khung tỉnh (~z9) vẫn tô SDĐ như Leaflet khi tick mọi đồ án.
-    // maxzoom 18 (≥ TT16_PATTERN_ZOOM+): hatch z≥16; PMTiles header vẫn 16 (overzoom client).
-    // Trước maxzoom 16 + pat minzoom 16 → lớp hatch không bao giờ hiện (maxzoom exclusive).
+    // maxzoom 18 (≥ QHC_10000_PATTERN_ZOOM+): hatch z≥15; PMTiles header vẫn 16 (overzoom client).
+    // pat minzoom 15 chỉ qhc_10000 (QHPK/QHCT giữ 16 trong planning.js).
     minzoom: 8,
     // Exclusive: 19 → còn hiện đúng z nguyên 18 (overzoom từ header 16). Trước =18 → z18 tắt lớp.
     maxzoom: 19,
