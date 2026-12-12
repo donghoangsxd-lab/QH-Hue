@@ -170,6 +170,9 @@ export function setDvhcClassMode(next) {
   if (m === mode) return;
   mode = m;
   if (visible) draw();
+  import('./maplibre/dvhcClassGl.js')
+    .then((gl) => gl.setDvhcBadgeMode(m))
+    .catch(() => {});
 }
 
 export function getDvhcClassMode() {
@@ -177,6 +180,9 @@ export function getDvhcClassMode() {
 }
 
 export async function setDvhcClassVisible(on) {
+  import('./maplibre/dvhcClassGl.js')
+    .then((gl) => gl.setDvhcBadgeVisible(!!on))
+    .catch(() => {});
   if (!map) return;
   visible = !!on;
   if (!visible) {
@@ -191,6 +197,14 @@ export async function setDvhcClassVisible(on) {
 
 export function refreshDvhcClassLayer() {
   if (visible) draw();
+  import('./maplibre/dvhcClassGl.js')
+    .then((gl) => gl.refreshDvhcBadgeGl())
+    .catch(() => {});
+}
+
+/** HTML tip badge ĐVHC — dùng chung Leaflet + MapLibre. */
+export function dvhcClassTipHtml(name) {
+  return tipHtml(name);
 }
 
 /** Hệ số độ đục nền tô phân loại phường/xã (0–1); gắn thanh Độ trong suốt trục A. */

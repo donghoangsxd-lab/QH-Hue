@@ -604,8 +604,14 @@ export function setUrbanFocusDimmed(on) {
 function bindUrbanZoomOpacity(map) {
   if (!map || urbanZoomBound) return;
   urbanZoomBound = true;
-  map.on('zoom', () => { syncUrbanFillOpacity(map); });
-  map.on('zoomend', () => { syncUrbanFillOpacity(map); });
+  map.on('zoom', () => {
+    syncUrbanFillOpacity(map);
+    import('./dvhcClassGl.js').then((m) => m.onDvhcBadgeZoom(map)).catch(() => {});
+  });
+  map.on('zoomend', () => {
+    syncUrbanFillOpacity(map);
+    import('./dvhcClassGl.js').then((m) => m.onDvhcBadgeZoom(map)).catch(() => {});
+  });
 }
 
 /** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). */
@@ -1151,6 +1157,7 @@ export async function setAdminUrbanSide(side) {
     }
   }
   styleAdminLayers(map, 'urban');
+  import('./dvhcClassGl.js').then((m) => m.setDvhcBadgeMode(adminUrbanSide)).catch(() => {});
   return {
     ok: true,
     side: adminUrbanSide,
@@ -1416,6 +1423,9 @@ export async function applyBaseBoundVisibility() {
     } catch { /* */ }
   }
   syncWardLabelVisibility();
+  import('./dvhcClassGl.js')
+    .then((m) => m.setDvhcBadgeVisible(!!(adminFillOn && dvhc && !urban)))
+    .catch(() => {});
   return { ok: true, boundOn, fillOn: adminFillOn, urbanDecorOn, urban, dvhc };
 }
 

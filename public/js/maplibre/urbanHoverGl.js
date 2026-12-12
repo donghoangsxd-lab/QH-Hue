@@ -1,5 +1,5 @@
 /**
- * Tooltip hover trục A trên MapLibre — parity urbanAreaLayer.js (Leaflet).
+ * Tooltip hover trục A trên MapLibre — parity urbanAreaLayer.js + dvhcClassLayer.js (Leaflet).
  * Một Popup tái sử dụng; mousemove throttle rAF; query bbox nhỏ (không mỗi pixel).
  * Không gắn click (click → thẻ info vẫn qua wireAdminUrbanClick).
  */
@@ -8,6 +8,7 @@ import {
   wardHoverTipHtml,
   urbanMetaById
 } from '../urbanAreaLayer.js';
+import { dvhcClassTipHtml } from '../dvhcClassLayer.js';
 
 /** LF WARD_HOVER_MAX_ZOOM=12; ML ≈ LF−1 → ≤11 cùng khung. */
 const WARD_HOVER_MAX_ZOOM_ML = 11;
@@ -41,6 +42,11 @@ function urbanOn() {
   return !!document.getElementById('chk_urban')?.checked
     && (document.body.classList.contains('dothi-browse')
       || document.getElementById('layerMain')?.dataset?.active === 'hanhchinh');
+}
+
+function dvhcOn() {
+  return !!document.getElementById('chk_dvhc')?.checked
+    && document.body.classList.contains('dvhc-browse');
 }
 
 function ensurePopup(map) {
@@ -123,7 +129,10 @@ function pickWard(map, point) {
 }
 
 function onMove(map, e) {
-  if (!urbanOn() || document.body.classList.contains('dvhc-browse')) {
+  const isDvhc = dvhcOn();
+  const isUrban = urbanOn();
+
+  if (!isUrban && !isDvhc) {
     hideTip(map);
     return;
   }
@@ -139,14 +148,17 @@ function onMove(map, e) {
   }
   lastPt = { x: point.x, y: point.y };
 
-  const urban = pickUrban(map, point);
-  if (urban) {
-    const html = urbanHoverTipHtml(urban.u, urban.side, {
-      approx: !!urban.u.approx,
-      hasArea: true
-    });
-    showTip(map, e.lngLat, html, `u:${urban.side}:${urban.id}`, { urban: true });
-    return;
+  // Tab Đô thị: đô thị trước, phường sau (parity urbanAreaLayer.js).
+  if (isUrban) {
+    const urban = pickUrban(map, point);
+    if (urban) {
+      const html = urbanHoverTipHtml(urban.u, urban.side, {
+        approx: !!urban.u.approx,
+        hasArea: true
+      });
+      showTip(map, e.lngLat, html, `u:${urban.side}:${urban.id}`, { urban: true });
+      return;
+    }
   }
 
   const z = map.getZoom();
@@ -156,10 +168,20 @@ function onMove(map, e) {
   }
   const ward = pickWard(map, point);
   if (ward) {
-    const side = urbanSide();
-    const html = wardHoverTipHtml(ward.name, side);
-    showTip(map, e.lngLat, html, `w:${side}:${ward.name}`, { urban: false });
-    return;
+    // Tab ĐVHC: hiện badge tip phân loại II/III (parity dvhcClassLayer.js tooltipHtml).
+    if (isDvhc) {
+      const html = dvhcClassTipHtml(ward.name);
+      if (html) {
+        showTip(map, e.lngLat, html, `dvhc:${ward.name}`, { urban: false });
+        return;
+      }
+    }
+    if (isUrban) {
+      const side = urbanSide();
+      const html = wardHoverTipHtml(ward.name, side);
+      showTip(map, e.lngLat, html, `w:${side}:${ward.name}`, { urban: false });
+      return;
+    }
   }
   hideTip(map);
 }
@@ -195,7 +217,8 @@ export function wireUrbanHoverGl(map) {
   // Đổi tab / tắt lớp → ẩn tip.
   document.addEventListener('qh:axis-tab', () => hideTip(map));
   document.addEventListener('change', (ev) => {
-    if (ev.target?.id === 'chk_urban' || ev.target?.id === 'adminTabSelect') hideTip(map);
+    const id = ev.target?.id;
+    if (id === 'chk_urban' || id === 'chk_dvhc' || id === 'adminTabSelect') hideTip(map);
   });
 
   return { ok: true, bound: true, wardMaxZ: WARD_HOVER_MAX_ZOOM_ML };
