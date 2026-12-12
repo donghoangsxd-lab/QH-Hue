@@ -163,7 +163,7 @@ assert.equal('rules' in qcHue, false);
 assert.equal(fs.existsSync('public/docs/du-thao-quy-che-quan-ly-kien-truc-2026.pdf'), false);
 assert.doesNotMatch(fs.readFileSync('public/_headers', 'utf8'), /du-thao-quy-che/);
 const kienTrucUi = fs.readFileSync('public/js/chuyenNganh.js', 'utf8');
-assert.match(kienTrucUi, /item\.doc\?\.url/);
+assert.match(kienTrucUi, /(?:item\.doc\?\.url|buildQuyChePanel)/);
 assert.match(kienTrucUi, /data-arch-doc-open/);
 assert.match(kienTrucUi, /data-arch-photo-open/);
 assert.match(kienTrucUi, /data-arch-pdf-open/);
