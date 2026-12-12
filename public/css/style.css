@@ -6557,9 +6557,9 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
 .maplibregl-popup.maplibre-infra-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
   border-top-color: rgba(30, 41, 59, 0.96);
 }
-/* .lp-title toàn cục là #fff — cùng màu nền tối như Leaflet; chỉ cần bật xuống dòng */
-.maplibregl-popup.maplibre-infra-popup .lp-title {
-  white-space: normal;
+/* ML popup: nowrap + ellipsis khớp dock-card LF; swatch cùng kích thước 22×22 */
+.maplibregl-popup.maplibre-infra-popup .lp-swatch {
+  width: 22px; height: 22px;
 }
 /* ML anchored popup — nút hành động (ẩn, chia sẻ, chỉ đường) khớp dock-card Leaflet */
 .maplibregl-popup.maplibre-infra-popup a.pp-collapse-btn {

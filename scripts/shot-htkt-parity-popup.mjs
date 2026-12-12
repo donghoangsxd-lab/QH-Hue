@@ -9,6 +9,8 @@
  *      Click ML tại toạ độ đó; nếu không có CN feature → fallback onPointClick(lfPoint, mlMap).
  *   2) LF: mở trục C, click cùng checkbox, fitBounds, gọi onPointClick(lfPoint).
  *   Cả hai dùng cùng nền satellite, cùng bbox, cùng feature.
+ *   Sau khi popup mở: re-fitBbox để huỷ flyTo, đo pixel-distance 2 toạ độ cố định,
+ *   đếm điểm rawDataList trong bbox, so sánh tỷ lệ.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,10 @@ const BBOX = { west: 107.572, south: 16.449, east: 107.618, north: 16.472 };
 const PAD_ML = { top: 60, bottom: 60, left: SIDEBAR, right: 80 };
 const PAD_LF_TL = [SIDEBAR, 60];
 const PAD_LF_BR = [80, 60];
+
+/** 2 toạ độ cố định dùng đo pixel-distance để kiểm tra cùng tỷ lệ */
+const SCALE_C1 = { lat: 16.4500, lng: 107.5800 };
+const SCALE_C2 = { lat: 16.4700, lng: 107.6100 };
 
 fs.mkdirSync(OUT, { recursive: true });
 let pw;
@@ -211,6 +217,52 @@ async function getView(page, engine) {
 }
 
 /**
+ * Đo khoảng cách pixel giữa 2 toạ độ cố định SCALE_C1 và SCALE_C2.
+ * Dùng để xác nhận cùng tỷ lệ: lệch >5% là FAIL.
+ */
+async function measurePixelDist(page, engine, c1, c2) {
+  return page.evaluate(({ eng, c1, c2 }) => {
+    if (eng === 'maplibre') {
+      const map = window.__maplibreProto?.map;
+      if (!map) return null;
+      const p1 = map.project([c1.lng, c1.lat]);
+      const p2 = map.project([c2.lng, c2.lat]);
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      return { p1: { x: +p1.x.toFixed(1), y: +p1.y.toFixed(1) }, p2: { x: +p2.x.toFixed(1), y: +p2.y.toFixed(1) }, dist: +dist.toFixed(1) };
+    }
+    const m = window.__leafletMap;
+    if (!m) return null;
+    const p1 = m.latLngToContainerPoint([c1.lat, c1.lng]);
+    const p2 = m.latLngToContainerPoint([c2.lat, c2.lng]);
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    return { p1: { x: +p1.x.toFixed(1), y: +p1.y.toFixed(1) }, p2: { x: +p2.x.toFixed(1), y: +p2.y.toFixed(1) }, dist: +dist.toFixed(1) };
+  }, { eng: engine, c1, c2 });
+}
+
+/**
+ * Đếm điểm rawDataList trong BBOX.
+ * Trả số điểm 13-BUS (approved và unapproved), để so sánh 2 engine.
+ */
+async function countPointsInBbox(page) {
+  return page.evaluate(async ({ bb }) => {
+    const { state } = await import('/js/state.js');
+    const list = state.rawDataList || [];
+    const bus = list.filter((p) => {
+      const lat = +p.Latitude || +p.lat;
+      const lng = +p.Longitude || +p.lng;
+      return lat >= bb.south && lat <= bb.north && lng >= bb.west && lng <= bb.east
+        && p.type === '13-BUS';
+    });
+    const all = list.filter((p) => {
+      const lat = +p.Latitude || +p.lat;
+      const lng = +p.Longitude || +p.lng;
+      return lat >= bb.south && lat <= bb.north && lng >= bb.west && lng <= bb.east;
+    });
+    return { busInBbox: bus.length, allInBbox: all.length };
+  }, { bb: BBOX });
+}
+
+/**
  * Tìm điểm rawDataList gần tâm viewport nhất, ưu tiên type 13-BUS.
  * Trả full rawDataList object (plain JSON) để caller dùng trực tiếp.
  */
@@ -288,12 +340,13 @@ async function openMlPopup(page, lfPoint) {
   ).then(() => true).catch(() => false);
 
   if (!appeared) {
-    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick(lfPoint, null)');
+    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick(lfPoint, mlMap)');
     // Fallback: truyền trực tiếp full rawDataList point → HTML giống hệt LF
-    // null → useMaplibreAnchoredInfraPopup(null) = true → ML anchored popup tại p.lng/p.lat
+    // mlMap → useMaplibreAnchoredInfraPopup(mlMap) = true (không có .hasLayer) → ML anchored popup
     await page.evaluate(async (pt) => {
       const me = await import('/js/mapEngine.js');
-      if (typeof me.onPointClick === 'function') me.onPointClick(pt, null);
+      const mlMap = window.__maplibreProto?.map;
+      if (typeof me.onPointClick === 'function') me.onPointClick(pt, mlMap);
     }, lfPoint);
     await page.waitForSelector('.maplibregl-popup.maplibre-infra-popup', { timeout: 8000 }).catch(() => {});
   }
@@ -311,6 +364,16 @@ async function openLfPopup(page, lfPoint) {
     if (typeof me.onPointClick === 'function') me.onPointClick(pt);
   }, lfPoint);
   await page.waitForTimeout(2500);
+}
+
+/** Chờ Leaflet moveend sau focusServiceRadius animation. */
+async function waitLfMoveend(page, ms = 4000) {
+  await page.evaluate((timeout) => new Promise((resolve) => {
+    const m = window.__leafletMap;
+    if (!m) return resolve();
+    const t = setTimeout(resolve, timeout);
+    m.once('moveend', () => { clearTimeout(t); resolve(); });
+  }), ms).catch(() => {});
 }
 
 /** Crop vùng popup. */
@@ -333,7 +396,13 @@ async function cropPopup(page, outPath) {
 }
 
 // ---- MAIN ----
-let shared = { bbox: BBOX, lfPoint: null, mlView: null, lfView: null };
+let shared = {
+  bbox: BBOX, scaleCoords: { c1: SCALE_C1, c2: SCALE_C2 },
+  lfPoint: null,
+  mlView: null, lfView: null,
+  mlPixelDist: null, lfPixelDist: null,
+  mlPointCount: null, lfPointCount: null
+};
 
 console.log('1/2  ML: fit bbox, click checkbox, chụp...');
 {
@@ -355,10 +424,6 @@ console.log('1/2  ML: fit bbox, click checkbox, chụp...');
   await page.waitForTimeout(500);
   await fitBbox(page, 'maplibre');
 
-  // Log view sau idle
-  shared.mlView = await getView(page, 'maplibre');
-  console.log('  [ML] view:', JSON.stringify(shared.mlView));
-
   // Tìm LF point từ rawDataList (ML engine cũng có state.rawDataList)
   shared.lfPoint = await findLfPoint(page);
   if (shared.lfPoint) {
@@ -371,6 +436,21 @@ console.log('1/2  ML: fit bbox, click checkbox, chụp...');
   } else {
     console.warn('  [ML] Không tìm thấy rawDataList point, bỏ popup step');
   }
+
+  // Re-fitBbox sau popup mở: huỷ flyToVisible(z15) của onPointClick
+  await fitBbox(page, 'maplibre');
+
+  // Lấy view NGAY TRƯỚC screenshot (sau re-fit)
+  shared.mlView = await getView(page, 'maplibre');
+  console.log('  [ML] view (after re-fit):', JSON.stringify(shared.mlView));
+
+  // Đo pixel-distance 2 toạ độ cố định
+  shared.mlPixelDist = await measurePixelDist(page, 'maplibre', SCALE_C1, SCALE_C2);
+  console.log('  [ML] pixelDist:', JSON.stringify(shared.mlPixelDist));
+
+  // Đếm điểm trong bbox
+  shared.mlPointCount = await countPointsInBbox(page);
+  console.log('  [ML] pointCount:', JSON.stringify(shared.mlPointCount));
 
   await page.screenshot({ path: path.join(OUT, 'maplibre-c-gt.png') });
   await cropPopup(page, path.join(OUT, 'maplibre-c-popup-crop.png'));
@@ -386,13 +466,7 @@ console.log('2/2  LF: same bbox + popup...');
   await waitReady(page, 'leaflet');
   await prep(page);
   await openAxisC(page, 'leaflet');
-  // Ẩn fill lô quy hoạch bằng CSS injection (canvas overlay QHPK/QHC) — img tile satellite vẫn hiện
-  await page.addStyleTag({ content: `.leaflet-pane canvas { display: none !important; opacity: 0 !important; }` });
-  await page.waitForTimeout(1000);
   await fitBbox(page, 'leaflet');
-
-  shared.lfView = await getView(page, 'leaflet');
-  console.log('  [LF] view:', JSON.stringify(shared.lfView));
 
   // Nếu chưa có lfPoint (ML page không load được rawDataList), thử lấy từ LF page
   if (!shared.lfPoint) {
@@ -406,16 +480,46 @@ console.log('2/2  LF: same bbox + popup...');
     await openLfPopup(page, shared.lfPoint);
   }
 
+  // Chờ focusServiceRadius animation kết thúc rồi re-fitBbox: huỷ flyToBounds
+  await waitLfMoveend(page, 4000);
+  await fitBbox(page, 'leaflet');
+
+  // Lấy view NGAY TRƯỚC screenshot (sau re-fit)
+  shared.lfView = await getView(page, 'leaflet');
+  console.log('  [LF] view (after re-fit):', JSON.stringify(shared.lfView));
+
+  // Đo pixel-distance 2 toạ độ cố định
+  shared.lfPixelDist = await measurePixelDist(page, 'leaflet', SCALE_C1, SCALE_C2);
+  console.log('  [LF] pixelDist:', JSON.stringify(shared.lfPixelDist));
+
+  // Đếm điểm trong bbox
+  shared.lfPointCount = await countPointsInBbox(page);
+  console.log('  [LF] pointCount:', JSON.stringify(shared.lfPointCount));
+
   await page.screenshot({ path: path.join(OUT, 'leaflet-c-gt.png') });
   await cropPopup(page, path.join(OUT, 'leaflet-c-popup-crop.png'));
   await page.close();
 }
 
+// So sánh tỷ lệ
+let scaleDiffPct = null;
+if (shared.mlPixelDist?.dist && shared.lfPixelDist?.dist) {
+  scaleDiffPct = +(Math.abs(shared.mlPixelDist.dist - shared.lfPixelDist.dist) / shared.lfPixelDist.dist * 100).toFixed(1);
+  const ok = scaleDiffPct <= 5;
+  console.log(`  Pixel-dist ML=${shared.mlPixelDist.dist}px  LF=${shared.lfPixelDist.dist}px  diff=${scaleDiffPct}%  → ${ok ? 'OK' : 'FAIL (>5%)'}`);
+}
+
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({
-  base: BASE, bbox: BBOX,
+  base: BASE, bbox: BBOX, scaleCoords: { c1: SCALE_C1, c2: SCALE_C2 },
   lfPoint: shared.lfPoint,
   mlView: shared.mlView,
   lfView: shared.lfView,
+  mlPixelDist: shared.mlPixelDist,
+  lfPixelDist: shared.lfPixelDist,
+  scaleDiffPct,
+  scalePass: scaleDiffPct != null ? scaleDiffPct <= 5 : null,
+  mlPointCount: shared.mlPointCount,
+  lfPointCount: shared.lfPointCount,
   at: new Date().toISOString()
 }, null, 2));
 console.log('done ->', OUT);
