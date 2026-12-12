@@ -1,0 +1,147 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "at": "2026-12-12T03:29:53.621Z",
+  "all": [
+    {
+      "engine": "maplibre",
+      "frames": [
+        {
+          "id": "city-z11",
+          "file": "city-z11-maplibre.png"
+        },
+        {
+          "id": "noi-thanh-z12",
+          "file": "noi-thanh-z12-maplibre.png"
+        },
+        {
+          "id": "noi-thanh-z15",
+          "file": "noi-thanh-z15-maplibre.png"
+        },
+        {
+          "id": "kinh-z13",
+          "file": "kinh-z13-maplibre.png"
+        },
+        {
+          "id": "kinh-z15",
+          "file": "kinh-z15-maplibre.png"
+        },
+        {
+          "id": "chanmay-z13",
+          "file": "chanmay-z13-maplibre.png"
+        },
+        {
+          "id": "chanmay-z15",
+          "file": "chanmay-z15-maplibre.png"
+        },
+        {
+          "id": "langco-z13",
+          "file": "langco-z13-maplibre.png"
+        },
+        {
+          "id": "langco-z15",
+          "file": "langco-z15-maplibre.png"
+        }
+      ],
+      "click": [
+        {
+          "z": 10,
+          "ok": true,
+          "sel": "b:dt:ĐT19B",
+          "focusN": 0,
+          "popup": true
+        },
+        {
+          "z": 11,
+          "ok": true,
+          "sel": "s:qg:Đường sắt Bắc Nam",
+          "focusN": 13,
+          "popup": true
+        },
+        {
+          "z": 12,
+          "ok": true,
+          "sel": "s:qg:Đường sắt Bắc Nam",
+          "focusN": 12,
+          "popup": true
+        },
+        {
+          "z": 13,
+          "ok": true,
+          "sel": "s:qg:Đường sắt Bắc Nam",
+          "focusN": 18,
+          "popup": true
+        },
+        {
+          "z": 14,
+          "ok": true,
+          "sel": "s:dsdt:Đường sắt đô thị",
+          "focusN": 6,
+          "popup": true
+        },
+        {
+          "z": 15,
+          "ok": true,
+          "sel": "s:qg:Đường sắt Bắc Nam",
+          "focusN": 8,
+          "popup": true
+        },
+        {
+          "z": 16,
+          "ok": true,
+          "sel": "s:qg:Đường sắt Bắc Nam",
+          "focusN": 5,
+          "popup": true
+        },
+        {
+          "z": 17,
+          "ok": false,
+          "reason": "no-feats"
+        }
+      ],
+      "legend": false
+    },
+    {
+      "engine": "leaflet",
+      "frames": [
+        {
+          "id": "city-z11",
+          "file": "city-z11-leaflet.png"
+        },
+        {
+          "id": "noi-thanh-z12",
+          "file": "noi-thanh-z12-leaflet.png"
+        },
+        {
+          "id": "noi-thanh-z15",
+          "file": "noi-thanh-z15-leaflet.png"
+        },
+        {
+          "id": "kinh-z13",
+          "file": "kinh-z13-leaflet.png"
+        },
+        {
+          "id": "kinh-z15",
+          "file": "kinh-z15-leaflet.png"
+        },
+        {
+          "id": "chanmay-z13",
+          "file": "chanmay-z13-leaflet.png"
+        },
+        {
+          "id": "chanmay-z15",
+          "file": "chanmay-z15-leaflet.png"
+        },
+        {
+          "id": "langco-z13",
+          "file": "langco-z13-leaflet.png"
+        },
+        {
+          "id": "langco-z15",
+          "file": "langco-z15-leaflet.png"
+        }
+      ],
+      "click": null,
+      "legend": false
+    }
+  ]
+}

@@ -54,6 +54,7 @@ import { initSchemeBridgeGl } from './schemeBridgeGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
+import { initGt25GisGl } from './gt25GisGl.js';
 import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
@@ -596,6 +597,21 @@ function wireInvestLayers() {
   sync();
 }
 
+/** PMTiles CN (màu sector đồng loạt) chỉ trục C; trên B GT25 dùng qhcRoadsGl + gt25GisGl. */
+function hideCnPmtiles() {
+  const api = infraApi();
+  for (const key of api?.getCnLayers?.() || []) {
+    try { api.setLayerVisible(key, false); } catch { /* */ }
+  }
+  try { api?.setLayerVisible?.('roads', false); } catch { /* */ }
+  try { syncBridgesToTraffic(); } catch { /* */ }
+}
+
+function activeAxisId() {
+  try { return browseState()?.axis || document.getElementById('layerMain')?.dataset?.active; }
+  catch { return null; }
+}
+
 function wireCnLayerChecks() {
   if (document.documentElement.dataset.mlCnWire) return;
   document.documentElement.dataset.mlCnWire = '1';
@@ -606,26 +622,24 @@ function wireCnLayerChecks() {
     if (t.hasAttribute('data-cn-layer') || t.hasAttribute('data-cn-scheme')
       || t.hasAttribute('data-htkt-sector') || t.hasAttribute('data-qhc25-sector')) {
       // Đồng bộ theo cờ facetStore sau khi chuyenNganh setLayerOn.
-      queueMicrotask(() => syncCnFromCheckboxes());
+      queueMicrotask(() => {
+        if (activeAxisId() === 'hatang') syncCnFromCheckboxes();
+        else hideCnPmtiles();
+      });
     }
   });
   document.addEventListener('qh:axis-shown', (e) => {
     if (e.detail?.id === 'hatang') {
       queueMicrotask(() => syncCnFromCheckboxes());
+    } else if (e.detail?.id) {
+      queueMicrotask(() => hideCnPmtiles());
     }
   });
   // PMTiles CN mount xong (async) — chỉ áp checkbox khi đang trục C; không thì giữ tắt.
   document.addEventListener('maplibre-infra:cn-ready', () => {
     if (!isMapLibre()) return;
-    const ax = browseState()?.axis || document.getElementById('layerMain')?.dataset?.active;
-    if (ax === 'hatang') syncCnFromCheckboxes();
-    else {
-      const api = infraApi();
-      for (const key of api?.getCnLayers?.() || []) {
-        try { api.setLayerVisible(key, false); } catch { /* */ }
-      }
-      try { api?.setLayerVisible?.('roads', false); } catch { /* */ }
-    }
+    if (activeAxisId() === 'hatang') syncCnFromCheckboxes();
+    else hideCnPmtiles();
   });
 }
 
@@ -938,6 +952,9 @@ export async function bootAxesUi(bootCtx) {
   }
   try { initQhcRoadsGl(mapGl()); } catch (err) {
     console.warn('[maplibre-axes] qhcRoadsGl', err);
+  }
+  try { initGt25GisGl(mapGl()); } catch (err) {
+    console.warn('[maplibre-axes] gt25GisGl', err);
   }
   try {
     initQhpkRanhGl(mapGl(), paintInfo);
