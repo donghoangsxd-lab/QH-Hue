@@ -1,0 +1,201 @@
+{
+  "generated": "2026-12-12T21:44:48.350Z",
+  "testPoint": {
+    "lat": 16.4674,
+    "lng": 107.5905
+  },
+  "bbox": [
+    107.572,
+    16.449,
+    107.611,
+    16.486
+  ],
+  "comparisonTable": "| Chỉ tiêu     | LF-HT        | LF-QH        | ML-HT        | ML-QH        |\n|--------------|--------------|--------------|--------------|--------------|\n| Điểm (ctx)   | 8/10         | 9/10         | 8/10         | 9/10         |\n| Tọa độ card  | 16.4674,107.5905 | 16.4674,107.5905 | 16.4674,107.5905 | 16.4674,107.5905 |\n| Tên CT 1     | Xem 3D       | Xem 3D       | Xem 3D       | Xem 3D       |\n| Tên CT 2     | Địa bàn      | Địa bàn      | Địa bàn      | Địa bàn      |\n| Tên CT 3     | Phường Thuận | Phường Thuận | Phường Thuận | Phường Thuận |",
+  "scenarios": [
+    {
+      "name": "leaflet-ht",
+      "coordCtx": {
+        "lat": 16.46739,
+        "lng": 107.59052
+      },
+      "coordToolbar": {
+        "lat": 16.46739,
+        "lng": 107.59052
+      },
+      "coverageCtx": {
+        "scoreStr": "8/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "coverageToolbar": {
+        "scoreStr": "7/8",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 502 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)",
+        "ReferenceError: mapEl is not defined",
+        "Failed to load resource: the server responded with a status of 502 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)"
+      ]
+    },
+    {
+      "name": "leaflet-qh",
+      "coordCtx": {
+        "lat": 16.46739,
+        "lng": 107.59052
+      },
+      "coordToolbar": {
+        "lat": 16.46739,
+        "lng": 107.59052
+      },
+      "coverageCtx": {
+        "scoreStr": "9/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "coverageToolbar": {
+        "scoreStr": "8/8",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)",
+        "ReferenceError: mapEl is not defined"
+      ]
+    },
+    {
+      "name": "maplibre-ht",
+      "coordCtx": {
+        "lat": 16.46741,
+        "lng": 107.59049
+      },
+      "coordToolbar": {
+        "lat": 16.46741,
+        "lng": 107.59049
+      },
+      "coverageCtx": {
+        "scoreStr": "8/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "coverageToolbar": {
+        "scoreStr": "8/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 502 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)"
+      ]
+    },
+    {
+      "name": "maplibre-qh",
+      "coordCtx": {
+        "lat": 16.46741,
+        "lng": 107.59049
+      },
+      "coordToolbar": {
+        "lat": 16.46741,
+        "lng": 107.59049
+      },
+      "coverageCtx": {
+        "scoreStr": "9/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "coverageToolbar": {
+        "scoreStr": "9/10",
+        "names": [
+          "Xem 3D",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)",
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ]
+    }
+  ],
+  "failed": [],
+  "parityFails": [],
+  "screenshots": [
+    "leaflet-ht-before.png",
+    "leaflet-ht-ctx.png",
+    "leaflet-ht-menu.png",
+    "leaflet-ht-toolbar.png",
+    "leaflet-qh-before.png",
+    "leaflet-qh-ctx.png",
+    "leaflet-qh-menu.png",
+    "leaflet-qh-toolbar.png",
+    "maplibre-ht-before.png",
+    "maplibre-ht-ctx.png",
+    "maplibre-ht-menu.png",
+    "maplibre-ht-toolbar.png",
+    "maplibre-qh-before.png",
+    "maplibre-qh-ctx.png",
+    "maplibre-qh-menu.png",
+    "maplibre-qh-toolbar.png"
+  ],
+  "md5": {
+    "leaflet-ht-before.png": "47f9eb72c21f3c429f1f2030eeaf0c24",
+    "leaflet-ht-menu.png": "4d66f8e451194b3d36acf8b8dd9b72c5",
+    "leaflet-ht-ctx.png": "67b844fca266e8e7e4ee0b1e21aebd3d",
+    "leaflet-ht-toolbar.png": "84e921c077b70af0b13253945a7f6383",
+    "leaflet-qh-before.png": "2c183bfcfb50344460cdb2c4a9bf01c2",
+    "leaflet-qh-menu.png": "1306cecd30415e8466c6b6e94f502302",
+    "leaflet-qh-ctx.png": "98ab19bc8c151d5091c33cc86cc43e82",
+    "leaflet-qh-toolbar.png": "a6510e2f23fb68a34b44713875dd239a",
+    "maplibre-ht-before.png": "ba5ab11d46caad76813cb0eaa89d56fa",
+    "maplibre-ht-menu.png": "e2b6cc305f2d8edb276fe6bbe742fa4d",
+    "maplibre-ht-ctx.png": "09538269d8b693dddd34fc840872e500",
+    "maplibre-ht-toolbar.png": "932fd1264a7848915b55cef747ab5f82",
+    "maplibre-qh-before.png": "f4493fb2bf87db0dbd803a3477bd509a",
+    "maplibre-qh-menu.png": "153efe8b2470e7b7af36128a838022c3",
+    "maplibre-qh-ctx.png": "83960c27eb6ab0fbe771ad90d3838b51",
+    "maplibre-qh-toolbar.png": "54d00cd6063ac424d520a46d1146b73b"
+  }
+}

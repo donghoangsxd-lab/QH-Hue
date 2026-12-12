@@ -6,6 +6,7 @@
 import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT, ico } from '../utils.js';
 import { wireToolbarGroupMenus, closeToolbarMenus } from '../toolbarMenus.js';
 import { isSplitGlOn, setSplitGl } from './planMapGl.js';
+import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
 
 const MEASURE_BTN = {
   'measure-distance': ['btnMeasureDist', 'ruler'],
@@ -755,7 +756,7 @@ export async function wireMapLibreToolbar(ctx = {}) {
     });
   }
 
-  // Inspect: bật cờ UI; click bản đồ do lots/infra xử lý khi có.
+  // Inspect: bật cờ UI + gắn GL map click khi inspect-on.
   const inspect = $('btnInspectMode');
   if (inspect && inspect.dataset.mlWired !== '1') {
     inspect.dataset.mlWired = '1';
@@ -764,7 +765,24 @@ export async function wireMapLibreToolbar(ctx = {}) {
       inspect.classList.toggle('active', on);
       inspect.setAttribute('aria-pressed', String(on));
       document.body.classList.toggle('inspect-on', on);
-      showToast(on ? 'Tra cứu: bấm lên bản đồ để xem thông tin lô/hạ tầng' : 'Đã tắt chế độ tra cứu', 'info');
+      showToast(on ? 'Tra cứu: bấm lên bản đồ để xem thông tin tiếp cận hạ tầng' : 'Đã tắt chế độ tra cứu', 'info');
+      if (!on) clearInspectGl();
+    });
+  }
+
+  // Gắn GL map click cho inspect mode (một lần).
+  const glMap = mapGl();
+  if (glMap && !glMap.__inspectGlClickBound) {
+    glMap.__inspectGlClickBound = true;
+    glMap.on('click', (e) => {
+      if (!document.body.classList.contains('inspect-on')) return;
+      // Không xử lý khi bấm vào panel/UI
+      const target = e.originalEvent?.target;
+      if (target?.closest?.('#maplibreInspectPanel, #planInfoSlot, .leaflet-popup, .maplibre-lots-host, #rightPanel, #layerMain')) return;
+      inspectAccessGlAt(e.lngLat.lat, e.lngLat.lng).catch(err => {
+        console.warn('[inspect-gl] toolbar click', err);
+        showToast('Chưa tra được khả năng tiếp cận tại điểm này.', 'info');
+      });
     });
   }
 

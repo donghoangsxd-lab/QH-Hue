@@ -5,6 +5,7 @@
 import { state } from './state.js';
 import { isZoomWindowOn } from './zoomWindow.js';
 import { map, wardNameAt, toggleMeasure, handleMeasureClick, inspectAccessAt, consumeMeasureContext, getSketchCloneSources } from './mapEngine.js';
+import { inspectAccessGlAt } from './maplibre/inspectAccessGl.js';
 import { planMap } from './planMap.js';
 import { openParcelAt, openPlanAt, planLevelsAt, parcelFactsAt, openParcelSketchSource } from './cadastreLayer.js';
 import { LOTS_PROGRESS_EVENT, lotsRevision } from './projectFiles.js';
@@ -466,7 +467,14 @@ async function openMenu(ev, latlng, targetMap) {
       })();
     } else if (act === 'access') {
       try {
-        inspectAccessAt(latlng.lat, latlng.lng, targetMap);
+        if (targetMap._maplibre) {
+          inspectAccessGlAt(latlng.lat, latlng.lng).catch(err => {
+            console.error('[map-ctx] access-gl loi:', err);
+            showToast('Chưa tra được khả năng tiếp cận tại điểm này.', 'info');
+          });
+        } else {
+          inspectAccessAt(latlng.lat, latlng.lng, targetMap);
+        }
       } catch (err) {
         console.warn('[map-ctx] access', err);
         showToast('Chưa tra được khả năng tiếp cận tại điểm này.', 'info');
