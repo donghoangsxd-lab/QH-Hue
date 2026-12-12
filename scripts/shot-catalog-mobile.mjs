@@ -101,7 +101,11 @@ async function prepCatalog(page) {
       && !document.getElementById('catalogTableHost')?.hidden,
     { timeout: 45_000 }
   );
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(
+    () => (document.querySelectorAll('#catalogTable tbody tr').length || 0) >= 3,
+    { timeout: 60_000 }
+  );
+  await page.waitForTimeout(800);
 }
 
 async function assertRows(page) {
