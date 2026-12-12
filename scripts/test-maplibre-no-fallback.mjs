@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Test: MapLibre khởi động 5 lần liên tiếp không fallback Leaflet, không còn glyph 404.
  * node scripts/test-maplibre-no-fallback.mjs
  */
@@ -53,11 +53,19 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 console.log('server', BASE);
 
 function findChrome() {
-  for (const c of [
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, process.env.CHROME_PATH,
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    path.join(process.env.LOCALAPPDATA||'','Google\\Chrome\\Application\\chrome.exe'),
-  ].filter(Boolean)) if (fs.existsSync(c)) return c;
+  const candidates = process.platform === 'win32'
+    ? [
+      process.env.CHROME_PATH,
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    ]
+    : [
+      process.env.CHROME_PATH,
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/google-chrome',
+      '/usr/bin/chromium',
+    ];
+  return candidates.filter(Boolean).find(c => fs.existsSync(c)) || null;
 }
 async function loadChromium() {
   try { const m = await import('playwright-core'); return m.chromium || m.default?.chromium; } catch {}
