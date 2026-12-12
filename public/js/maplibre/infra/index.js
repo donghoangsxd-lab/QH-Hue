@@ -309,8 +309,32 @@ export function initInfra(map, opts = {}) {
     const props = feat.properties || {};
     const lid = feat.layer?.id || '';
     if (/^infra-cn-.+-circle$/.test(lid)) {
-      import('../infraPointPopup.js').then((m) => {
-        m.openCnFeaturePopup(props, e.lngLat);
+      const cnKey = lid.replace(/^infra-cn-/, '').replace(/-circle$/, '');
+      const CN_KEY_TO_TYPE = {
+        cn_giao_thong: '15-GT', cn_cap_nuoc: '16-CN', cn_cap_dien: '17-CD',
+        cn_san_nen_thoat_mua: '18-SM', cn_thoat_nuoc_thai: '19-XL',
+        cn_chat_thai_ran_nghia_trang: '20-CTR', cn_thong_tin_lien_lac: '21-TT',
+      };
+      const type = CN_KEY_TO_TYPE[cnKey] || '15-GT';
+      const pName = props.tencongtrinh || props.tendoituong || props.tenduong || props.ten || props.name || 'Công trình hạ tầng';
+      const adaptedPoint = {
+        id: `cn_${cnKey}_${props.objectid || props.id || [e.lngLat.lng.toFixed(5), e.lngLat.lat.toFixed(5)].join('_')}`,
+        name: pName,
+        Ten_CongTrinh: pName,
+        type,
+        lat: e.lngLat.lat,
+        lng: e.lngLat.lng,
+        status: 'TRUE',
+        TrangThai: 'TRUE',
+        Ten_XaPhuong: props.xa || props.phuong || props.ten_xa || props.ten_phuong || '',
+        QuyMo_HT: props.loai || props.cap || '',
+        QuyMo_QH: '',
+        BanKinh: 0,
+        Nhom_HaTang: 'C',
+        scenario: 'HT',
+      };
+      import('../../mapEngine.js').then(({ onPointClick }) => {
+        if (typeof onPointClick === 'function') onPointClick(adaptedPoint, map);
       }).catch(() => {});
       return;
     }
