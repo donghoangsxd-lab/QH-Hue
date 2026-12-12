@@ -117,9 +117,17 @@ function hubKindOf(layer, props) {
   return 'khac';
 }
 
+/** Máy bay cất cánh: sprite `gt25-hub-sanbay-takeoff` (tránh id `gt25-hub-sanbay` mũi tên). */
 function hubIconId(kind) {
+  if (kind === 'sanbay') return 'gt25-hub-sanbay-takeoff';
   return `gt25-hub-${kind}`;
 }
+
+const HUB_ICON_IMAGE = [
+  'match', ['coalesce', ['get', '_hub'], 'khac'],
+  'sanbay', 'gt25-hub-sanbay-takeoff',
+  ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']]
+];
 
 function hubStrokeColor(kind) {
   if (kind === 'ga' || kind === 'ga_ngam') return '#dc2626';
@@ -260,11 +268,32 @@ function paintHubIcon(ctx, kind, size) {
     ctx.stroke();
   } else if (kind === 'sanbay') {
     frameCircle();
+    // Máy bay cất cánh nghiêng lên (góc ~25°): thân nghiêng từ trái-dưới sang phải-trên.
+    ctx.save();
+    ctx.translate(16, 16);
+    ctx.rotate(-0.44); // ~25°
     ctx.fillStyle = color;
+    // Thân chính
     ctx.beginPath();
-    ctx.moveTo(8, 18); ctx.lineTo(16, 8); ctx.lineTo(24, 18);
-    ctx.lineTo(19, 18); ctx.lineTo(19, 24); ctx.lineTo(13, 24); ctx.lineTo(13, 18);
+    ctx.ellipse(0, 0, 8.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Mũi nhọn
+    ctx.beginPath();
+    ctx.moveTo(8.5, 0); ctx.lineTo(12.5, 0.4); ctx.lineTo(8.5, 2.2);
+    ctx.fill();
+    // Cánh chính (trên thân)
+    ctx.beginPath();
+    ctx.moveTo(1, -2.2); ctx.lineTo(5, -9); ctx.lineTo(-2, -9); ctx.lineTo(-4.5, -2.2);
     ctx.closePath(); ctx.fill();
+    // Đuôi đứng
+    ctx.beginPath();
+    ctx.moveTo(-8, -2.2); ctx.lineTo(-8, -6.5); ctx.lineTo(-5.5, -2.2);
+    ctx.closePath(); ctx.fill();
+    // Cánh ngang đuôi nhỏ
+    ctx.beginPath();
+    ctx.moveTo(-7.5, -2.2); ctx.lineTo(-6, -5.5); ctx.lineTo(-4, -2.2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   } else if (kind === 'cuakhau') {
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect; else ctx.rect;
     ctx.fillStyle = '#fff'; ctx.fill();
@@ -348,7 +377,10 @@ async function ensureHubIcons(map) {
   let ok = 0;
   for (const kind of kinds) {
     const id = hubIconId(kind);
-    if (map.hasImage?.(id)) { ok += 1; continue; }
+    if (kind === 'sanbay' && map.hasImage?.('gt25-hub-sanbay')) {
+      try { map.removeImage('gt25-hub-sanbay'); } catch { /* */ }
+    }
+    if (map.hasImage?.(id) && kind !== 'sanbay') { ok += 1; continue; }
     try {
       const packed = rasterHubIcon(kind, kind === 'khac' ? 28 : 32);
       if (map.hasImage?.(id)) map.removeImage(id);
@@ -550,7 +582,7 @@ function ensureLayers(map) {
     source: SRC.hub,
     minzoom: 11,
     layout: {
-      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-image': HUB_ICON_IMAGE,
       'icon-size': 1.1,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
@@ -577,6 +609,7 @@ function raiseGisStack(map) {
 function ensureHubSymbolLayer(map) {
   if (!map) return;
   if (map.getLayer('gt25-hub-symbol')) {
+    try { map.setLayoutProperty('gt25-hub-symbol', 'icon-image', HUB_ICON_IMAGE); } catch { /* */ }
     raiseGisStack(map);
     return;
   }
@@ -588,7 +621,7 @@ function ensureHubSymbolLayer(map) {
     source: SRC.hub,
     minzoom: 11,
     layout: {
-      'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
+      'icon-image': HUB_ICON_IMAGE,
       'icon-size': [
         'interpolate', ['linear'], ['zoom'],
         11, 0.9,
@@ -839,6 +872,8 @@ export function initGt25GisGl(map) {
     setLayer: setGt25GisLayer,
     kindOf: gt25GisKind,
     legendHtml: gt25GisLegendHtml,
+    /** Đẩy stack GIS (cầu/đầu mối/thủy) lên trên stack đường GT sau khi raiseRoadStack. */
+    raiseStack() { raiseGisStack(mapRef); },
     destroy() {
       map.off('click', onClick);
       map.off('mousemove', onMove);
