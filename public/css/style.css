@@ -6555,6 +6555,14 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
 .maplibregl-popup.maplibre-infra-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
   border-top-color: #fff;
 }
+/* .lp-title toàn cục là #fff (nền tối Leaflet); override về màu tối trong popup MapLibre */
+.maplibregl-popup.maplibre-infra-popup .lp-title {
+  color: #0f172a;
+  white-space: normal;
+}
+.maplibregl-popup.maplibre-infra-popup .pp-title {
+  color: #0f172a;
+}
 .maplibregl-popup.maplibre-infra-popup .land-popup .lp-title,
 .maplibregl-popup.maplibre-infra-popup .pp-row b {
   font-weight: 700;
@@ -10346,6 +10354,8 @@ body.project-review.la-page #projectReviewHost {
 .leaflet-marker-icon.htkt-pin { background: transparent; border: 0; outline: none; }
 .leaflet-marker-icon.htkt-pin:focus { outline: none; }
 .htkt-pin .htkt-tt16 { width: 100%; height: 100%; display: block; }
+/* Chú giải chuyên ngành trục C: icon TT16 cùng kích thước với .htkt-drop.htkt-legend-drop (14×19) */
+.htkt-legend-tt16 { width: 14px; height: 19px; flex: 0 0 14px; overflow: visible; display: block; }
 .htkt-pin .htkt-drop {
   display: block; width: 100%; height: 100%;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
