@@ -25,7 +25,14 @@ await page.evaluate(() => { try { localStorage.setItem('qhhue_intro_off', '1'); 
 await page.waitForFunction(() => !!window.__maplibreProto?.map && !!window.__maplibreAxes, { timeout: 180000 });
 await sleep(3000);
 
-const report = { base: BASE, shots: [], colors: [] };
+const report = {
+  preview: BASE,
+  shell: '20261213d',
+  branch: 'cursor/qhct-pilot-color-fix-2119',
+  capturedAt: new Date().toISOString(),
+  shots: [],
+  colors: []
+};
 
 async function prepLevel(level) {
   await page.evaluate(async (lv) => {

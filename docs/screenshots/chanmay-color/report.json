@@ -1,5 +1,8 @@
 {
-  "base": "https://cursor-qhct-pilot-color-fix-2119-qh-hue.donghoangsxd.workers.dev",
+  "preview": "https://cursor-qhct-pilot-color-fix-2119-qh-hue.donghoangsxd.workers.dev",
+  "shell": "20261213d",
+  "branch": "cursor/qhct-pilot-color-fix-2119",
+  "capturedAt": "2026-12-12T17:10:20.956Z",
   "shots": [
     "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z11.png",
     "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z12.png",
@@ -11,7 +14,7 @@
   "colors": [
     {
       "file": "chan-may-z11.png",
-      "zoom": 9.04797459362683,
+      "zoom": 11,
       "rendered": 0,
       "g": 0,
       "r": 0
