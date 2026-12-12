@@ -1,0 +1,35 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "at": "2026-12-12T08:41:40.512Z",
+  "beforeVt": {
+    "source": "PR2969ba2d setData path",
+    "z15Feats": 6686,
+    "z16Feats": 3464,
+    "setDataIdle30s": 0
+  },
+  "afterVt": {
+    "z15": {
+      "center": {
+        "lng": 107.5955,
+        "lat": 16.4642
+      },
+      "feats": 6408
+    },
+    "z16": {
+      "center": {
+        "lng": 107.5955,
+        "lat": 16.4642
+      },
+      "feats": 4258
+    },
+    "firstPaintZ15Ms": 1075,
+    "firstPaintZ16Ms": 1121.199999988079,
+    "setDataCount": 0
+  },
+  "soak": {
+    "heapStart": 302960581,
+    "heapEnd": 124943688,
+    "steps": 380,
+    "errors": []
+  }
+}

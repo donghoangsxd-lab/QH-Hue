@@ -1,0 +1,22 @@
+{
+  "base": "http://127.0.0.1:8794",
+  "at": "2026-12-12T13:21:31.302Z",
+  "parity": {
+    "vinpearl-z16": { "partsRendered": 7, "siteParts": 2, "out": "parity-vinpearl-z16.png" },
+    "vinpearl-z17": { "partsRendered": 2, "siteParts": 2, "out": "parity-vinpearl-z17.png" },
+    "indochine-z16": { "partsRendered": 3, "siteParts": 1, "out": "parity-indochine-z16.png" },
+    "indochine-z17": { "partsRendered": 2, "siteParts": 1, "out": "parity-indochine-z17.png" },
+    "imperial-z16": { "partsRendered": 7, "siteParts": 4, "out": "parity-imperial-z16.png" },
+    "imperial-z17": { "partsRendered": 4, "siteParts": 4, "out": "parity-imperial-z17.png" }
+  },
+  "soak": {
+    "heapStart": 186010933,
+    "heapEnd": 218241855,
+    "heapDeltaPct": 17.33,
+    "steps": 161,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "errorCount": 0,
+    "note": "120s pan/zoom MapLibre Vinpearl corridor; dev /api và GSI bị lọc khỏi consoleErrors"
+  }
+}
