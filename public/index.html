@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261212p"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261212r"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -966,9 +966,9 @@
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="DVHC" aria-selected="false" title="Ký hiệu phân loại phường/xã (tab Hành chính): phường loại II/III và xã"><span class="layer-main-label"><small>PHÂN LOẠI</small>Phường, xã</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="URBAN" aria-selected="false" title="Ký hiệu phân loại đô thị (tab Đô thị): hiện trạng theo Quyết định 614/QĐ-UBND, quy hoạch theo Quyết định 756/QĐ-UBND"><span class="layer-main-label"><small>PHÂN LOẠI</small>Đô thị</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="QH756" aria-selected="false" title="Ký hiệu sử dụng đất QH756 theo mã QH tỉnh (RPH, ONT, ODT…). Ô màu đúng lớp bản đồ, mã 3 ký tự giữa ô"><span class="layer-main-label"><small>QH</small>756</span></button>
-            <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHC25" aria-selected="false" title="Ký hiệu sơ đồ tổ chức không gian đồ án quy hoạch chung tỷ lệ 1/25.000 (sẽ bổ sung)"><span class="layer-main-label"><small>QHC</small>1/25.000</span></button>
+            <button type="button" class="layer-main-tab active" role="tab" data-legend-set="QHC25" aria-selected="true" title="Ký hiệu sơ đồ tổ chức không gian đồ án quy hoạch chung tỷ lệ 1/25.000 (sẽ bổ sung)"><span class="layer-main-label"><small>QHC</small>1/25.000</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHC" aria-selected="false" title="Ký hiệu chức năng sử dụng đất đồ án quy hoạch chung đô thị theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 02 (PL1, tỷ lệ 1/10.000)"><span class="layer-main-label"><small>QHC</small>1/10.000</span></button>
-            <button type="button" class="layer-main-tab active" role="tab" data-legend-set="QHPK" aria-selected="true" title="Ký hiệu sử dụng đất đồ án quy hoạch phân khu theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 04 (QHPK 1/2.000, 1/5.000) — bộ đang dùng cho toàn bộ đồ án hiện có. Thu nhỏ tô đặc màu ký hiệu; phóng to từ mức 17 hiện hoa văn"><span class="layer-main-label"><small>QHPK</small>1/2.000</span></button>
+            <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHPK" aria-selected="false" title="Ký hiệu sử dụng đất đồ án quy hoạch phân khu theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 04 (QHPK 1/2.000, 1/5.000) — bộ đang dùng cho toàn bộ đồ án hiện có. Thu nhỏ tô đặc màu ký hiệu; phóng to từ mức 17 hiện hoa văn"><span class="layer-main-label"><small>QHPK</small>1/2.000</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="QHCT" aria-selected="false" title="Ký hiệu sử dụng đất đồ án quy hoạch chi tiết theo Thông tư 16/2025/TT-BXD, Phụ lục I Mục 05 (QHCT 1/500). Cùng hoa văn Mục 04, màu ACI của Mục 05"><span class="layer-main-label"><small>QHCT</small>1/500</span></button>
             <button type="button" class="layer-main-tab" role="tab" data-legend-set="SECTOR" aria-selected="false" hidden title="Ký hiệu ngành hạ tầng kỹ thuật đang bật"><span class="layer-main-label"><small>HẠ TẦNG</small><span id="legendSectorName">Ngành</span></span></button>
           </span>
@@ -2386,7 +2386,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261212p';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;          var src = document.querySelector('script[src*="app.js"]');
+      var purge = '20261212r';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;          var src = document.querySelector('script[src*="app.js"]');
 
 
           var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
@@ -2427,6 +2427,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261212p"></script></body></html>
+  <script type="module" src="./js/app.js?v=20261212r"></script></body></html>
 
 

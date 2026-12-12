@@ -90,7 +90,7 @@ export function initLegendPanel() {
     const n = LEGEND_SETS[t.dataset.legendSet]?.count || 0;
     if (n) t.title += ` · ${n} ký hiệu`;
   });
-  let active = (tabs.find(t => t.classList.contains('active')) || tabs[0])?.dataset.legendSet || 'QHPK';
+  let active = (tabs.find(t => t.classList.contains('active')) || tabs[0])?.dataset.legendSet || 'QHC25';
   const search = document.getElementById('legendSearch');
   const toggle = document.getElementById('btnLegendFold');
   const host = document.getElementById('tabLegend') || list;

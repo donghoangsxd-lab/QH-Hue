@@ -2838,7 +2838,7 @@ function waitIdle(ms) {
  */
 export async function syncAxisLayers(axis, opts = {}) {
   const map = mapGl();
-  const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhpk';
+  const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhc25';
   lastSyncedLevel = level;
   const gen = ++syncAxisGen;
   const stale = () => gen !== syncAxisGen;

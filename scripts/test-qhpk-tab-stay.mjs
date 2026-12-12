@@ -4,7 +4,7 @@
  * - viewLink áp lv cả khi thiếu ly; nhận mã ngắn pk/25/…
  * - chuyenNganh không setLevel('qhc25') trong Promise.all catalog
  * - #qhLevelSelect autocomplete=off
- * - boot MapLibre ẩn qhpk_2000 sau measurePaint
+ * - boot MapLibre không bật qhpk_2000 lúc cold-open (initialVisible false)
  * SHELL_V đọc động từ gbaVersion.js
  */
 import assert from 'node:assert/strict';
@@ -56,7 +56,8 @@ assert.doesNotMatch(wardFn[0], /\bsetLevel\b/);
 assert.doesNotMatch(wardFn[0], /\bgoAxis\b/);
 
 const boot = read('public/js/maplibre/boot.js');
-assert.match(boot, /setPlanVisible\?\.\('qhpk_2000', false\)/);
+assert.match(boot, /initialVisible:\s*\(\)\s*=>\s*false/);
+assert.doesNotMatch(boot, /plan\.slug === 'qhpk_2000'/);
 
 const html = read('public/index.html');
 assert.match(html, /id="qhLevelSelect"[^>]*autocomplete="off"/);
