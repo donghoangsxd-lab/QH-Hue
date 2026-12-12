@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-12T21:22:01.579Z",
+  "generated": "2026-12-12T21:35:07.735Z",
   "testPoint": {
     "lat": 16.4674,
     "lng": 107.5905
@@ -43,8 +43,11 @@
       "errors": [
         "Failed to load resource: the server responded with a status of 404 ()",
         "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
         "ReferenceError: mapEl is not defined",
-        "Failed to load resource: the server responded with a status of 502 ()"
+        "Failed to load resource: the server responded with a status of 502 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)"
       ]
     },
     {
@@ -78,8 +81,11 @@
       "errors": [
         "Failed to load resource: the server responded with a status of 404 ()",
         "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)",
         "ReferenceError: mapEl is not defined",
-        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)"
+        "Failed to load resource: the server responded with a status of 502 ()"
       ]
     },
     {
@@ -145,6 +151,20 @@
         ]
       },
       "errors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
         "Failed to load resource: the server responded with a status of 404 ()",
         "Failed to load resource: the server responded with a status of 404 ()"
       ]
