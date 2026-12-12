@@ -16,6 +16,181 @@ let pdfPaintSeq = 0;
 let viewerPdfBlob = '';
 let viewerPdfBase = '';
 
+const PANE_WIDTH_KEY = 'qhhue_decision_pane_w';
+const PANE_MIN_PX = 360;
+const PANE_MAX_VW = 0.9;
+const PANE_MOBILE_MQ = '(max-width: 640px)';
+let paneBeforeExpandPx = 0;
+
+function isMobilePane() {
+  return typeof window !== 'undefined' && window.matchMedia(PANE_MOBILE_MQ).matches;
+}
+
+function paneMaxPx() {
+  return Math.max(PANE_MIN_PX, Math.floor(window.innerWidth * PANE_MAX_VW));
+}
+
+function clampPaneWidth(px) {
+  return Math.min(paneMaxPx(), Math.max(PANE_MIN_PX, Math.round(px)));
+}
+
+function notifyMapLayout() {
+  queueMicrotask(() => {
+    import('./mapEngine.js').then((mod) => {
+      try { mod.map?.invalidateSize?.({ pan: false }); } catch { /* */ }
+    }).catch(() => {});
+    import('./planMap.js').then((mod) => {
+      try { mod.planMap?.invalidateSize?.({ pan: false }); } catch { /* */ }
+    }).catch(() => {});
+    try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
+  });
+}
+
+function refitPdfFrame(el) {
+  const frame = el?.querySelector?.('[data-decision-frame]');
+  if (!frame || frame.hidden) return;
+  const src = frame.getAttribute('src') || '';
+  if (!src) return;
+  frame.removeAttribute('src');
+  requestAnimationFrame(() => { frame.src = src; });
+}
+
+function syncExpandBtn(el) {
+  const btn = el.querySelector('[data-decision-expand]');
+  if (!btn) return;
+  const expanded = el.classList.contains('is-expanded');
+  btn.textContent = expanded ? 'Thu lại' : 'Mở rộng';
+  btn.title = expanded ? 'Thu nhỏ khung xem' : 'Mở rộng gần full màn hình';
+}
+
+function clearCustomPaneWidth(el) {
+  el.style.width = '';
+  el.classList.remove('has-custom-width');
+}
+
+function setCustomPaneWidth(el, px, persist) {
+  const w = clampPaneWidth(px);
+  el.classList.remove('is-expanded');
+  el.classList.add('has-custom-width');
+  el.style.width = `${w}px`;
+  syncExpandBtn(el);
+  if (persist) {
+    try { localStorage.setItem(PANE_WIDTH_KEY, String(w)); } catch { /* */ }
+  }
+}
+
+function resetPaneWidth(el) {
+  clearCustomPaneWidth(el);
+  el.classList.remove('is-expanded');
+  try { localStorage.removeItem(PANE_WIDTH_KEY); } catch { /* */ }
+  syncExpandBtn(el);
+  refitPdfFrame(el);
+  notifyMapLayout();
+}
+
+function applyStoredPaneWidth(el) {
+  if (isMobilePane()) {
+    el.classList.add('is-expanded');
+    clearCustomPaneWidth(el);
+    syncExpandBtn(el);
+    return;
+  }
+  let stored = 0;
+  try { stored = parseInt(localStorage.getItem(PANE_WIDTH_KEY) || '', 10); } catch { /* */ }
+  if (Number.isFinite(stored) && stored >= PANE_MIN_PX && stored <= paneMaxPx()) {
+    setCustomPaneWidth(el, stored, false);
+    return;
+  }
+  clearCustomPaneWidth(el);
+  el.classList.remove('is-expanded');
+  syncExpandBtn(el);
+}
+
+function revealPaneChrome(el) {
+  applyStoredPaneWidth(el);
+  const handle = el.querySelector('[data-decision-resize]');
+  const expand = el.querySelector('[data-decision-expand]');
+  if (handle) handle.hidden = isMobilePane();
+  if (expand) expand.hidden = false;
+}
+
+function togglePaneExpand(el) {
+  if (el.classList.contains('is-expanded')) {
+    if (isMobilePane()) {
+      el.classList.remove('is-expanded');
+    } else if (paneBeforeExpandPx >= PANE_MIN_PX) {
+      setCustomPaneWidth(el, paneBeforeExpandPx, true);
+    } else {
+      let stored = 0;
+      try { stored = parseInt(localStorage.getItem(PANE_WIDTH_KEY) || '', 10); } catch { /* */ }
+      if (Number.isFinite(stored) && stored >= PANE_MIN_PX) setCustomPaneWidth(el, stored, false);
+      else {
+        el.classList.remove('is-expanded');
+        clearCustomPaneWidth(el);
+      }
+    }
+  } else {
+    if (!isMobilePane()) paneBeforeExpandPx = el.getBoundingClientRect().width;
+    clearCustomPaneWidth(el);
+    el.classList.add('is-expanded');
+    syncExpandBtn(el);
+  }
+  refitPdfFrame(el);
+  notifyMapLayout();
+}
+
+function bindPaneChrome(el) {
+  if (el.dataset.paneBound) return;
+  el.dataset.paneBound = '1';
+  const handle = el.querySelector('[data-decision-resize]');
+  const expand = el.querySelector('[data-decision-expand]');
+  expand?.addEventListener('click', () => togglePaneExpand(el));
+  if (!handle) return;
+  let drag = null;
+  const endDrag = (e) => {
+    if (!drag) return;
+    const w = clampPaneWidth(el.getBoundingClientRect().width);
+    drag = null;
+    el.classList.remove('is-resizing');
+    try { handle.releasePointerCapture(e.pointerId); } catch { /* */ }
+    setCustomPaneWidth(el, w, true);
+    refitPdfFrame(el);
+    notifyMapLayout();
+  };
+  handle.addEventListener('pointerdown', (e) => {
+    if (isMobilePane() || e.button !== 0) return;
+    if (el.classList.contains('is-expanded')) {
+      el.classList.remove('is-expanded');
+      syncExpandBtn(el);
+    }
+    drag = { x: e.clientX, w: el.getBoundingClientRect().width };
+    el.classList.add('is-resizing');
+    handle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    setCustomPaneWidth(el, drag.w + (drag.x - e.clientX), false);
+  });
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+  handle.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    resetPaneWidth(el);
+  });
+  window.addEventListener('resize', () => {
+    const pane = document.getElementById('decisionView');
+    if (!pane || pane.hidden) return;
+    if (isMobilePane()) {
+      clearCustomPaneWidth(pane);
+      if (!pane.classList.contains('is-expanded')) pane.classList.add('is-expanded');
+      if (handle) handle.hidden = true;
+    } else if (handle) handle.hidden = false;
+    syncExpandBtn(pane);
+    notifyMapLayout();
+  });
+}
+
 function splitPdfViewerSrc(src) {
   const s = String(src || '').trim();
   const hashIdx = s.indexOf('#');
@@ -172,7 +347,8 @@ function proposeSlotsHtml() {
 function ensureViewer() {
   let el = document.getElementById('decisionView');
   // Khung cũ (thiếu data-decision-frame / 3 ô propose) phải tạo lại.
-  if (el && (!el.querySelector('[data-decision-frame]') || !el.querySelector('[data-propose-pick]'))) {
+  if (el && (!el.querySelector('[data-decision-frame]') || !el.querySelector('[data-propose-pick]')
+    || !el.querySelector('[data-decision-resize]'))) {
     el.remove();
     el = null;
   }
@@ -184,9 +360,11 @@ function ensureViewer() {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-labelledby', 'decisionViewTitle');
-  el.innerHTML = `<div class="decision-bar">
+  el.innerHTML = `<button type="button" class="decision-resize-handle" data-decision-resize aria-label="Kéo để đổi bề rộng khung xem" title="Kéo đổi bề rộng · double-click về mặc định"></button>
+    <div class="decision-bar">
       <b id="decisionViewTitle" data-decision-title></b>
       <span data-decision-file></span>
+      <button type="button" data-decision-expand hidden>Mở rộng</button>
       <a data-decision-open href="#" target="_blank" rel="noopener" title="Mở tab mới">Tab</a>
       <span data-decision-admin hidden>
         <button type="button" data-decision-replace>Thay</button>
@@ -258,6 +436,7 @@ function ensureViewer() {
   document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
     if (e.detail !== 'decision' && !el.hidden) closeDecision();
   });
+  bindPaneChrome(el);
   return el;
 }
 
@@ -427,6 +606,7 @@ export function openDecision(t) {
   current = t;
   pendingReview = null;
   el.hidden = false;
+  revealPaneChrome(el);
   showMode(el, 'view');
   paintHeading(el, t);
   const d = t.decision;
@@ -459,6 +639,7 @@ export function openInlinePdf(url, title = '', name = '') {
     };
     pendingReview = null;
     el.hidden = false;
+    revealPaneChrome(el);
     showMode(el, 'view');
     paintHeading(el, current);
     setDecisionFile(el, [docName, 'PDF'].filter(Boolean).join(' · '));
@@ -545,6 +726,7 @@ export function openAssign(t) {
   pendingReview = null;
   revokePdfPreview();
   el.hidden = false;
+  revealPaneChrome(el);
   showMode(el, 'assign');
   paintHeading(el, t);
   setDecisionFile(el, t.decision ? `Thay ${kindLabel(t).toLowerCase()}` : 'Chưa gán');
@@ -612,6 +794,7 @@ export function openPropose(t) {
   revokePdfPreview();
   revokeProposePreviews();
   el.hidden = false;
+  revealPaneChrome(el);
   paintHeading(el, t);
   el.querySelector('[data-decision-admin]').hidden = true;
   el.querySelector('[data-decision-open]').hidden = true;
@@ -680,6 +863,7 @@ export async function openProposalReview(t) {
   revokeProposePreviews();
   revokeProposalPreview();
   el.hidden = false;
+  revealPaneChrome(el);
   showMode(el, 'pending');
   paintHeading(el, t);
   setDecisionFile(el, `Chờ duyệt · ${t.proposal.name}`);

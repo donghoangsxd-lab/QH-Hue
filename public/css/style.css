@@ -2819,12 +2819,29 @@ body[data-level="qhct"] .pl-group[data-level-group="QHCT"] > .pl-hrow > .pl-head
 .decision-view {
   position: fixed; top: 8px; right: 8px; bottom: 8px; left: auto;
   width: min(210mm, calc(100vw - 16px));
+  max-width: min(calc(100vw - 16px), 90vw);
   z-index: 2800; display: flex; flex-direction: column;
   background: var(--bg-panel); color: var(--text-main);
   border: 1px solid var(--border-color); border-radius: var(--r-md);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
+.decision-view.is-expanded { width: min(calc(100vw - 16px), 90vw); }
+.decision-view.is-resizing { transition: none; user-select: none; }
+.decision-view.is-resizing iframe[data-decision-frame] { pointer-events: none; }
+.decision-resize-handle {
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 3;
+  width: 10px; margin-left: -4px; padding: 0; border: 0; background: transparent;
+  cursor: ew-resize; touch-action: none;
+}
+.decision-resize-handle::before {
+  content: ''; position: absolute; left: 4px; top: 50%; width: 3px; height: 56px;
+  transform: translateY(-50%); border-radius: 2px;
+  background: var(--border-color); opacity: 0.85;
+}
+.decision-resize-handle:hover::before,
+.decision-view.is-resizing .decision-resize-handle::before { background: var(--accent-cyan); opacity: 1; }
+.decision-bar [data-decision-expand] { flex-shrink: 0; max-width: 5.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .decision-view[hidden] { display: none; }
 .decision-bar { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 6px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
 .decision-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
@@ -2861,7 +2878,11 @@ body[data-level="qhct"] .pl-group[data-level-group="QHCT"] > .pl-hrow > .pl-head
 .decision-pdf-wait[hidden] { display: none; }
 .decision-view > iframe[data-decision-frame] { flex: 1; width: 100%; min-height: 0; border: 0; background: #525659; }
 .decision-view > iframe[data-decision-frame][hidden] { display: none; }
-@media (max-width: 640px) { .decision-view { inset: 0; left: 0; width: auto; border-radius: 0; } }
+@media (max-width: 640px) {
+  .decision-view { inset: 0; left: 0; width: auto; max-width: none; border-radius: 0; }
+  .decision-view:not(.is-expanded) { top: 32vh; border-radius: var(--r-md) var(--r-md) 0 0; }
+  .decision-resize-handle { display: none; }
+}
 /* Ảnh công trình: neo phải, khung ôm sát ảnh (không letterbox đen), chỉ ảnh + nút đóng. */
 .media-view {
   position: fixed;
