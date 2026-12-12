@@ -103,6 +103,44 @@ function syncMaxBtn() {
   btn.setAttribute('aria-label', btn.title);
 }
 
+const CATALOG_CHARTS_COMPACT_MQ = typeof window !== 'undefined' && window.matchMedia
+  ? window.matchMedia('(max-height: 500px), (max-width: 600px)')
+  : null;
+
+/** Màn thấp / hẹp: gập biểu đồ mặc định để bảng cuộn; desktop giữ nguyên. */
+function syncCatalogChartsCompact() {
+  const btn = $('btnCatalogToggleCharts');
+  const charts = $('catalogCharts');
+  const planOpen = source === 'plan' && charts && !charts.hidden;
+  const compact = planOpen && !!CATALOG_CHARTS_COMPACT_MQ?.matches && !document.body.classList.contains('bottom-max');
+  if (!compact) {
+    document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open');
+    if (btn) btn.hidden = true;
+    return;
+  }
+  if (btn) btn.hidden = false;
+  const expanded = document.body.classList.contains('catalog-charts-user-open');
+  document.body.classList.toggle('catalog-charts-folded', !expanded);
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(expanded));
+    btn.textContent = expanded ? 'Thu gọn biểu đồ thống kê' : 'Mở biểu đồ thống kê';
+  }
+}
+
+function toggleCatalogChartsCompact() {
+  const next = !document.body.classList.contains('catalog-charts-user-open');
+  document.body.classList.toggle('catalog-charts-user-open', next);
+  syncCatalogChartsCompact();
+  if (!next) return;
+  requestAnimationFrame(() => {
+    statusChart?.resize();
+    levelChart?.resize();
+    yearChart?.resize();
+    wardChart?.resize();
+    paintCharts();
+  });
+}
+
 function syncChartPageUi() {
   const bars = $('catalogChartBars');
   const title = $('catalogBarTitle');
@@ -182,6 +220,7 @@ function paintChrome() {
   }
   syncPlanColumns(planOnly);
   paintValidityTabs();
+  syncCatalogChartsCompact();
 }
 
 function readLocalEdits() {
@@ -2160,6 +2199,7 @@ export async function openCatalogTable(opts = {}) {
       : '';
   }
   setCatalogMode(true);
+  document.body.classList.remove('catalog-charts-user-open');
   // Mặc định dock 1/4 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
   setBottomPanelMaximized(false);
   setBottomPanelCollapsed(false);
@@ -2167,6 +2207,7 @@ export async function openCatalogTable(opts = {}) {
   if (source === 'plan') startSheetPoll();
   else stopSheetPoll();
   syncMaxBtn();
+  syncCatalogChartsCompact();
   // Sau khi panel dock ổn định kích thước — resize lại để nhãn năm không bị cắt lần mở đầu.
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -2185,6 +2226,7 @@ export function closeCatalogTable() {
   cancelCatalogLinkPick();
   setCatalogMode(false);
   destroyCharts();
+  document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open');
   syncMaxBtn();
 }
 
@@ -2333,6 +2375,8 @@ export function initCatalogTable() {
   document.addEventListener('qh:open-catalog-plan', (e) => {
     void openCatalogTable({ source: 'plan', ...(e.detail || {}) });
   });
+  $('btnCatalogToggleCharts')?.addEventListener('click', toggleCatalogChartsCompact);
+  CATALOG_CHARTS_COMPACT_MQ?.addEventListener?.('change', () => syncCatalogChartsCompact());
   $('btnCatalogFlipChart')?.addEventListener('click', () => {
     chartPage = chartPage === 'ward' ? 'year' : 'ward';
     syncChartPageUi();
@@ -2351,6 +2395,7 @@ export function initCatalogTable() {
   $('btnCatalogMax')?.addEventListener('click', () => {
     toggleBottomPanelMaximized();
     syncMaxBtn();
+    syncCatalogChartsCompact();
     requestAnimationFrame(() => {
       statusChart?.resize();
       levelChart?.resize();
