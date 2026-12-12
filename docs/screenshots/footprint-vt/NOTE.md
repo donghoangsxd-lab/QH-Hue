@@ -8,4 +8,4 @@
 
 Soak 3 phút: heap 303 MB → 125 MB, 380 bước pan/zoom, **0** lỗi JS.
 
-Ảnh: `maplibre-hue-z15.png`, `maplibre-hue-z16.png`, `biglot-tileedge-z14..z17.png` (crop 560px, nhà lớn Tây Kinh thành).
+Ảnh: `maplibre-hue-z15.png`, `maplibre-hue-z16.png`, `biglot-tileedge-z14..z17.png` (crop 560px, tâm khối sân vận động / nhà lớn kề sân Vỹ Dạ — 107.60282°E 16.46558°N; map idle + `#dataLoadNotice` ẩn, fill liền mép tile).
