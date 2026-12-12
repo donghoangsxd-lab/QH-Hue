@@ -49,6 +49,8 @@ print(f'{len(qhpk_tiles)} QHPK + {len(qhct_tiles)} QHCT = {len(all_tiles)} total
 MANUAL_ALIAS = {
     # Nhóm "xây dựng + khu phi thue quan"
     'qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d': 'qhpk-khu-phi-thue-quan-chan-may-86cf54e6',
+    # Tile pilot SG-CM = cùng đồ án Sài Gòn - Chân Mây (xác nhận nội bộ)
+    'qhpk-khu-phi-thue-quan-sg-cm-489d181a': 'qhpk-khu-phi-thue-quan-chan-may-86cf54e6',
     # Nhóm "xây dựng + phía Nam Lăng Cô"
     'qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169':
         'qhpk-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-co-bdd788e3',

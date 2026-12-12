@@ -359,6 +359,11 @@ assert.equal(
   'qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-8e72fc18',
   'alias: Phong Hòa (2024)'
 );
-assert.ok(Object.keys(LOT_SCHEME_ALIAS).length >= 24, 'alias map có ít nhất 24 mục');
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-khu-phi-thue-quan-sg-cm-489d181a'],
+  'qhpk-khu-phi-thue-quan-chan-may-86cf54e6',
+  'alias SG-CM pilot -> Sài Gòn Chân Mây (2221/QĐ-UBND)'
+);
+assert.ok(Object.keys(LOT_SCHEME_ALIAS).length >= 25, 'alias map có ít nhất 25 mục');
 
 console.log('test-lot-cite: ok');

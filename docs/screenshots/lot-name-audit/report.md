@@ -6,7 +6,7 @@ Nhánh: `cursor/lot-name-alias-fix-1539` · SHELL_V: `20261213c`
 
 | Hạng mục | Trước | Sau |
 |---|---|---|
-| Alias copy QHPK/QHCT (tileSlug→schemeSlug) | 0 | 24 |
+| Alias copy QHPK/QHCT (tileSlug→schemeSlug) | 0 | 25 |
 | Lô lỗi tiêu đề/chức năng (PMTiles z14–15, có # đuôi) | **10698** | **0** |
 | Tổng tên lô khác nhau quét được | 24247 | — |
 
@@ -59,7 +59,21 @@ Nguồn: `https://qh-hue.donghoangsxd.workers.dev/gcs/` · zoom 14, 15 · đọc
 
 ## LỖI 1 — Copy thiếu quyết định
 
-Xem `lotSchemeAliasMap.js` (24 alias).
+Xem `lotSchemeAliasMap.js` (**25** alias), gồm `qhpk-khu-phi-thue-quan-sg-cm-489d181a` → `qhpk-khu-phi-thue-quan-chan-may-86cf54e6` (2221/QĐ-UBND; tên panel: «QHPK Khu phi thuế quan Sài Gòn - Chân Mây» trong `qhpkTileIndex.js`).
+
+### Đồ án tile index chưa có trong schemes.json (**9**)
+
+| tileSlug | tileName (index) |
+|---|---|
+| `qhct-khu-do-thi-chan-may-cfa632bd` | QHCT (1/2000) Đô thị Chân Mây (2012) |
+| `qhct-lang-co-va-lang-chai-87aa3c2b` | QHCT (1/2000) thị trấn Lăng Cô |
+| `qhct-phia-tay-dam-lap-an-a7c135bf` | QHCT (1/2000) Tây đầm Lập An (2012) |
+| `qhpk-an-tay-6d71f2e1` | QHPK An Tây |
+| `qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402` | QHPK Bảo tàng thiên nhiên Phong Điền |
+| `qhpk-e-do-thi-moi-an-van-duong-fcef7c2e` | QHPK E - Đô thị mới An Vân Dương |
+| `qhpk-hai-duong-huong-phong-484db23b` | QHPK Hải Dương - Hương Phong |
+| `qhpk-khu-vuc-thuy-thanh-54461ad5` | QHPK khu vực Thủy Thanh |
+| `qhpk-xay-dung-khu-du-lich-sinh-thai-ngu-ho-e2a247d5` | QHPK KDL sinh thái Ngũ Hồ (2024) |
 
 ## LỖI 2 — Regex ten_lo
 

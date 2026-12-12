@@ -6,6 +6,7 @@ export const LOT_SCHEME_ALIAS = /** @type {Record<string,string>} */ ({
   'qhpk-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-b21cbb69': 'qhpk-khu-vuc-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-e698365f',
   'qhpk-dien-hoa-dien-loc-a53fc958': 'qhpk-khu-vuc-dien-hoa-dien-loc-dinh-huong-thanh-lap-phuong-2179b27c',
   'qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-cang-chan-may-xa-f0b20f4f': 'qhpk-cang-chan-may-xa-chan-may-lang-co-c8ee30a0',
+  'qhpk-khu-phi-thue-quan-sg-cm-489d181a': 'qhpk-khu-phi-thue-quan-chan-may-86cf54e6',
   'qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac': 'qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3',
   'qhpk-phong-hien-dinh-huong-thanh-lap-phuong-f572a061': 'qhpk-khu-vuc-phong-hien-dinh-huong-thanh-lap-phuong-598cfb3b',
   'qhpk-phu-thuan-0f613e35': 'qhpk-khu-vuc-phu-thuan-4b9d5a5f',
