@@ -221,7 +221,9 @@ assert.doesNotMatch(citePartialMetrics, /Hệ số sử dụng đất tối đa/
 const mlTools = fs.readFileSync(new URL('../public/js/maplibre/lots/tools.js', import.meta.url), 'utf8');
 assert.match(mlTools, /resolveCiteAgency/);
 assert.match(mlTools, /await resolveCiteAgency/);
-assert.ok(!mlTools.includes("agency: '',"), 'tools.js must not hardcode empty agency');
+// Nút copy phải dùng meta.agency, không còn agency: '' cứng trong click handler
+assert.match(mlTools, /agency: meta\.agency/);
+assert.doesNotMatch(mlTools, /agency: '',\s*\n\s*decision: '',/);
 
 // Nút chép phải gắn trong hàng icon thật (addLotLocateTools), không chỉ mock screenshot.
 const engine = fs.readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
