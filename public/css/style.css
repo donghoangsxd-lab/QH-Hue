@@ -6546,34 +6546,18 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
 }
 .maplibregl-popup.maplibre-infra-popup .maplibregl-popup-content {
   padding: 8px 10px 10px;
-  background: #fff;
-  color: #0f172a;
+  background: var(--bg-card);
+  color: var(--text-main);
   font-size: var(--axis-fs-row);
   line-height: 1.25;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 .maplibregl-popup.maplibre-infra-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: #fff;
+  border-top-color: rgba(30, 41, 59, 0.96);
 }
-/* .lp-title toàn cục là #fff (nền tối Leaflet); override về màu tối trong popup MapLibre */
+/* .lp-title toàn cục là #fff — cùng màu nền tối như Leaflet; chỉ cần bật xuống dòng */
 .maplibregl-popup.maplibre-infra-popup .lp-title {
-  color: #0f172a;
   white-space: normal;
-}
-.maplibregl-popup.maplibre-infra-popup .pp-title {
-  color: #0f172a;
-}
-.maplibregl-popup.maplibre-infra-popup .land-popup .lp-title,
-.maplibregl-popup.maplibre-infra-popup .pp-row b {
-  font-weight: 700;
-  color: #0f172a;
-}
-.maplibregl-popup.maplibre-infra-popup .pp-row > :first-child {
-  color: #475569;
-  font-weight: 600;
-}
-.maplibregl-popup.maplibre-infra-popup .pp-sub {
-  color: #64748b;
 }
 .leaflet-container a.pp-collapse-btn, .dock-card a.pp-collapse-btn {
   position: absolute; top: 0; right: 24px; width: 24px; height: 24px;
