@@ -546,8 +546,8 @@ function ensureLayers(map) {
     layout: {
       'icon-image': ['concat', 'gt25-hub-', ['coalesce', ['get', '_hub'], 'khac']],
       'icon-size': 1.1,
-      'icon-allow-overlap': false,
-      'icon-ignore-placement': false,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
       visibility: 'none'
     }
   });
@@ -589,8 +589,8 @@ function ensureHubSymbolLayer(map) {
         13, 1.15,
         15, 1.4
       ],
-      'icon-allow-overlap': false,
-      'icon-ignore-placement': false,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
       'symbol-sort-key': [
         'match', ['coalesce', ['get', '_hub'], 'khac'],
         'nutgiao', 0,

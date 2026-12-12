@@ -149,17 +149,16 @@ function filterFc(fc, scale) {
 
 /**
  * Độ dày theo zoom từ `_w` (Leaflet trafficStyles: casing = weight+2.2, stroke = weight).
- * Casing chỉ +extra cố định (không nhân quá dày ở z cao) để màu cấp đường vẫn lộ.
+ * z9–z12 tăng mul để nổi trên fill QHC saturated; extra thêm minimum floor cho stroke.
  */
 function zoomWidth(mul = 1, extra = 0) {
-  // z14+ phóng to để nổi trên lưới đường basemap (raster Google).
   return [
     'interpolate', ['linear'], ['zoom'],
-    9, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 0.45 * mul], extra * 0.5],
-    11, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 0.75 * mul], extra * 0.7],
-    13, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.15 * mul], extra * 0.95],
-    15, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.65 * mul], extra * 1.15],
-    17, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 2.1 * mul], extra * 1.35]
+    9,  ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 0.70 * mul], extra * 0.6],
+    11, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.05 * mul], extra * 0.8],
+    13, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.35 * mul], extra * 1.0],
+    15, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 1.80 * mul], extra * 1.2],
+    17, ['+', ['*', ['coalesce', ['get', '_w'], 1.6], 2.30 * mul], extra * 1.4]
   ];
 }
 
@@ -209,7 +208,7 @@ function ensureLayers(map, scale) {
     }
   };
 
-  // Alias id cũ = road casing/stroke (soak/shot). Casing opacity 0.55 như Leaflet.
+  // Alias id cũ = road casing/stroke (soak/shot).
   add({
     id: ids.casing,
     type: 'line',
@@ -224,7 +223,7 @@ function ensureLayers(map, scale) {
     paint: {
       'line-color': '#0f172a',
       'line-width': zoomWidth(1, 2.2),
-      'line-opacity': 0.55
+      'line-opacity': 0.9
     }
   });
   add({
@@ -240,7 +239,7 @@ function ensureLayers(map, scale) {
     },
     paint: {
       'line-color': ['coalesce', ['get', '_color'], '#cbd5e1'],
-      'line-width': zoomWidth(1, 0),
+      'line-width': zoomWidth(1, 0.75),
       'line-opacity': 1,
       // Chỉ nét đứt khi hầm / quy hoạch — không gán [1,0] (MapLibre dễ vẽ thành dải xám).
       'line-dasharray': [
