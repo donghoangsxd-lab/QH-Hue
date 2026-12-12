@@ -105,7 +105,7 @@ const CITY_FRAME_MIN_PAD = 28;
 const WARD_GEOM_VERSION = 3;
 const INFRA_CODES = ["1-CV", "2-BDX", "3-MN", "4-TH", "5-THCS", "7-YT", "8-VH", "9-TM"];
 // 10 nhóm đã có bán kính phục vụ trên panel Hạ tầng xã hội (thêm THPT và PCCC so với 8 nhóm độ phủ).
-const ACCESS_CODES = ["1-CV", "2-BDX", "3-MN", "4-TH", "5-THCS", "6-THPT", "7-YT", "8-VH", "9-TM", "10-PCCC"];
+export const ACCESS_CODES = ["1-CV", "2-BDX", "3-MN", "4-TH", "5-THCS", "6-THPT", "7-YT", "8-VH", "9-TM", "10-PCCC"];
 // Số điểm trong khung nhìn ≤ ngưỡng thì vẽ icon PNG (DOM); vượt ngưỡng vẽ chấm tròn trên canvas cho nhẹ
 const ICON_MAX_VISIBLE = 1500;
 // Đánh dấu công trình quy hoạch khác hiện trạng, khớp --plan-mark (style.css)
@@ -5440,7 +5440,7 @@ function planChangesHtml(source, lat, lng, ringRadius, num) {
 
 // Mỗi nhóm đang phủ tới vị trí: công trình gần nhất. Chip tên neo mép ngoài lô (chưa có ranh thì tại điểm công trình).
 // Cả ký hiệu lẫn tên nằm trong singleIso nên tắt kiểm tra (clearSingleIsochrone) gỡ hết.
-function nearestCovered(groups, lat, lng, codes = INFRA_CODES) {
+export function nearestCovered(groups, lat, lng, codes = INFRA_CODES) {
   const out = [];
   codes.forEach(code => {
     const bag = groups[code];
@@ -5500,16 +5500,14 @@ export function inspectAccessAt(clickLat, clickLng, targetMap = map) {
   return handleInspectPointClick(clickLat, clickLng, targetMap, { codes: ACCESS_CODES, legacy: false });
 }
 
-export function handleInspectPointClick(clickLat, clickLng, targetMap = map, opts = {}) {
-  if (!targetMap) return;
+/**
+ * Tính dữ liệu + dựng HTML cho card «Mật độ hạ tầng» — không có lệnh Leaflet.
+ * Dùng chung cho Leaflet (handleInspectPointClick) và MapLibre (inspectAccessGl.js).
+ * @returns {{ html, source, coveredGroups, coveredCount, missingCodes, ringRadius, routeCands, hiKeys, isPlan, wardLocal, htGroups, codes }}
+ */
+export function buildInspectResult(clickLat, clickLng, isPlan, opts = {}) {
   const codes = opts.codes || INFRA_CODES;
   const legacy = opts.legacy !== false && !opts.codes;
-  clearSingleIsochrone();
-  const routeSeq = singleIsoSeq;
-  const isPlan = !!planMap && targetMap === planMap;
-  if (state.tempMarker) state.tempMarker.remove();
-  state.tempMarker = L.marker([clickLat, clickLng], { interactive: false }).addTo(targetMap);
-
   const source = isPlan ? getPlanScenarioList() : state.rawDataList;
   const wardLocal = resolveWardNameFromCoords(clickLat, clickLng);
   const coveredGroups = coverageAt(source, clickLat, clickLng, codes, legacy, wardLocal);
@@ -5518,14 +5516,11 @@ export function handleInspectPointClick(clickLat, clickLng, targetMap = map, opt
   const htGroups = isPlan ? coverageAt(state.rawDataList, clickLat, clickLng, codes, legacy, wardLocal) : null;
   const override = state.globalBufferRadiusOverride;
   const total = codes.length;
-
   const ringRadius = override !== null ? override : INSPECT_RING_M;
-  addNegativeRing(isPlan ? planLayers.singleIso : layers.singleIso, targetMap, clickLat, clickLng, ringRadius, INSPECT_INNER_OPACITY);
+
   const hiKeys = new Set(source
     .filter(it => hasValidCoord(it) && distanceMeters(clickLat, clickLng, Number(it.lat), Number(it.lng)) <= ringRadius)
     .map(pointKey));
-  (isPlan ? planRenderer : leftRenderer).highlight(hiKeys);
-  showAccessedLots(targetMap, nearestCovered(coveredGroups, clickLat, clickLng, codes), routeSeq, isPlan, clickLat, clickLng);
 
   let html = `<div class="pp">
     <div class="pp-title">${ico('chart')}MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ${isPlan ? ' (QUY HOẠCH)' : ''}</div>
@@ -5574,6 +5569,24 @@ export function handleInspectPointClick(clickLat, clickLng, targetMap = map, opt
     <div class="js-routes"><div class="pp-loading">${ico('clock')}đang tìm đường theo mạng giao thông...</div></div>`;
   html += networkInspectHtml(source, clickLat, clickLng, wardLocal, num, legacy ? null : new Set(codes));
   html += `</div>`;
+
+  return { html, source, coveredGroups, coveredCount, missingCodes, ringRadius, routeCands, hiKeys, isPlan, wardLocal, htGroups, codes };
+}
+
+export function handleInspectPointClick(clickLat, clickLng, targetMap = map, opts = {}) {
+  if (!targetMap) return;
+  clearSingleIsochrone();
+  const routeSeq = singleIsoSeq;
+  const isPlan = !!planMap && targetMap === planMap;
+  if (state.tempMarker) state.tempMarker.remove();
+  state.tempMarker = L.marker([clickLat, clickLng], { interactive: false }).addTo(targetMap);
+
+  const r = buildInspectResult(clickLat, clickLng, isPlan, opts);
+  const { html, coveredGroups, ringRadius, routeCands, hiKeys, codes, wardLocal } = r;
+
+  addNegativeRing(isPlan ? planLayers.singleIso : layers.singleIso, targetMap, clickLat, clickLng, ringRadius, INSPECT_INNER_OPACITY);
+  (isPlan ? planRenderer : leftRenderer).highlight(hiKeys);
+  showAccessedLots(targetMap, nearestCovered(coveredGroups, clickLat, clickLng, codes), routeSeq, isPlan, clickLat, clickLng);
 
   const inspectPopup = openDockPopup(targetMap, 'inspect-popup', html);
   focusServiceRadius(targetMap, clickLat, clickLng, ringRadius);
