@@ -3028,6 +3028,15 @@ export async function syncAxisLayers(axis, opts = {}) {
     if (api?.ready) await api.ready.catch(() => {});
     // Chỉ hiện CN theo checkbox đang tick — không setAllCn(true).
     const cn = syncCnFromCheckboxes();
+    // Điểm sheet HTKT (vd. Trạm xe buýt chk_c11): cần icon để click popup như Leaflet.
+    const htktPanelOn = ['c8', 'c9', 'c10', 'c11', 'c12', 'c13', 'c14'].some(
+      (k) => document.getElementById(`chk_${k}`)?.checked
+    );
+    if (htktPanelOn && Array.isArray(state.rawDataList) && state.rawDataList.length) {
+      try { api?.setHtPoints?.(state.rawDataList); } catch { /* */ }
+      setHtVisible(true);
+      try { window.__maplibreAxes?.applyHtPointFilter?.(); } catch { /* */ }
+    }
     const bridgesOn = syncBridgesToTraffic();
     await waitIdle(2500);
     const counted = countAxisFeatures('hatang');
