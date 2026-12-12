@@ -136,32 +136,45 @@ function emptyFc() {
 
 // ---- Negative ring helpers ----
 
-// Tọa độ vòng tròn, trả về CCW (cùng quy ước turf.circle)
+/**
+ * Tọa độ vòng tròn GeoJSON [lng, lat] CCW (counterclockwise, right-hand rule).
+ * CCW: east → north → west → south → east (dùng cos(a) cho lng, sin(a) cho lat).
+ * Parity với turf.circle (cũng CCW).
+ */
 function circleCoords(lat, lng, radiusM, steps = SEL_RING_STEPS) {
   const cosLat = Math.cos(lat * Math.PI / 180);
   const coords = [];
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * 2 * Math.PI;
+    // cos(a) → east component (CCW), sin(a) → north component (CCW)
     coords.push([
-      lng + (cosLat > 0.001 ? (radiusM / (111320 * cosLat)) * Math.sin(a) : 0),
-      lat + (radiusM / 111320) * Math.cos(a)
+      lng + (cosLat > 0.001 ? (radiusM / (111320 * cosLat)) * Math.cos(a) : 0),
+      lat + (radiusM / 111320) * Math.sin(a)
     ]);
   }
-  return coords;
+  return coords; // CCW
 }
 
 /**
- * Tạo FeatureCollection 3 feature cho negative ring:
- *  1. polygon-with-hole (outer+inner CW) → fill tối BÊN NGOÀI
- *  2. circle polygon (CCW)              → fill nhẹ BÊN TRONG
- *  3. circle linestring                 → nét đứt cyan
- * Parity với Leaflet addNegativeRing (WORLD_RING + ring polygon).
+ * Tạo FeatureCollection 3 feature cho negative ring (parity Leaflet addNegativeRing):
+ *  1. polygon-with-hole: outer bbox CCW + hole circle CW → fill tối BÊN NGOÀI
+ *  2. circle polygon CCW                                 → fill nhẹ BÊN TRONG
+ *  3. circle linestring                                   → nét đứt cyan
+ *
+ * Dùng bbox viewport-local (2° quanh điểm click) thay toàn cầu để tránh vấn đề
+ * antimeridian và polygon clipping của MapLibre GL.
  */
 function negativeRingData(lat, lng, radiusM) {
-  // GeoJSON outer CCW: bbox toàn cầu
-  const outer = [[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]];
+  // Hộp 4°×4° quanh điểm click — đủ lớn với mọi zoom nhưng không gây antimeridian
+  const D = 2.0;
+  // CCW: SW → SE → NE → NW → SW (east, north, west, south)
+  const outer = [
+    [lng - D, lat - D], [lng + D, lat - D],
+    [lng + D, lat + D], [lng - D, lat + D],
+    [lng - D, lat - D]
+  ];
   const ccw = circleCoords(lat, lng, radiusM);
-  // GeoJSON hole phải CW → reverse của CCW
+  // Hole phải CW → đảo ngược CCW
   const cw = [...ccw].reverse();
   return {
     type: 'FeatureCollection',

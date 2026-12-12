@@ -318,7 +318,8 @@ async function runScenario(engine, viewMode) {
 
   const baseUrl = engine === 'maplibre' ? ML_BASE : LF_BASE;
   const viewParam = viewMode === 'ht' ? 'm=ht' : 'm=qh';
-  const engineParam = engine === 'leaflet' ? 'engine=leaflet&' : '';
+  // debug=1 → mapEngine.js gán window.__qhMap cho LF pixel calculation
+  const engineParam = engine === 'leaflet' ? 'engine=leaflet&debug=1&' : '';
   const url = `${baseUrl}/?${engineParam}ll=${TEST_LAT},${TEST_LNG},14&${viewParam}`;
   console.log(`  url: ${url}`);
 
@@ -373,6 +374,13 @@ async function runScenario(engine, viewMode) {
   // ============================================================
   await fitBbox(page, engine);
   await waitMapIdle(page, engine, 1500);
+
+  // Ẩn trục QH (B) để card mở trong mapArea (không vào planInfoSlot của QH)
+  // → screenshot hiện đúng trục D (HTXH)
+  await page.evaluate(() => {
+    document.getElementById('layerPaneQuyHoach')?.setAttribute('hidden', '');
+  });
+  await page.waitForTimeout(200);
 
   const pixel = await getStablePixel(page, engine, 'ctx');
   const clickPt = pixel || { x: 700, y: 450 };
@@ -450,9 +458,26 @@ async function runScenario(engine, viewMode) {
     throw new Error(coordCheckCtx.msg);
   }
 
+  // === Chờ drawRoutesGl / drawInspectRoutes async hoàn thành ===
+  // Chip markers (.ia-chip-marker) chỉ xuất hiện sau khi computeAccessRoutes + infraLotOf xong
+  console.log('  waiting for chips/routes...');
+  await page.waitForFunction(() => {
+    return document.querySelector('.ia-chip-marker, .inspect-lot-chip') != null;
+  }, null, { timeout: 12000 }).catch(() => { console.log('  chips not found (timeout) — continuing'); });
+  // Chờ fitBounds animation của drawRoutesGl (600ms) + render GL/Leaflet
+  await page.waitForTimeout(2500);
+  await waitMapIdle(page, engine, 2000);
+
+  const chipsCount = await page.evaluate(() =>
+    document.querySelectorAll('.ia-chip-marker, .inspect-lot-chip').length
+  );
+  console.log(`  chips rendered: ${chipsCount}`);
+
+  // Ẩn intro lại (có thể bật lại sau route fetch)
+  await prep(page);
+  // fitBbox để cả 2 engine cùng khung → screenshot có thể so sánh
   await fitBbox(page, engine);
   await waitMapIdle(page, engine, 1500);
-  await prep(page);
   await page.screenshot({ path: path.join(OUT, `${name}-ctx.png`) });
   console.log(`  saved: ${name}-ctx.png`);
 
@@ -524,9 +549,15 @@ async function runScenario(engine, viewMode) {
     throw new Error(coordCheckTb.msg);
   }
 
+  // Chờ chips/routes của toolbar render
+  await page.waitForFunction(() => {
+    return document.querySelector('.ia-chip-marker, .inspect-lot-chip') != null;
+  }, null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  await waitMapIdle(page, engine, 2000);
+  await prep(page);
   await fitBbox(page, engine);
   await waitMapIdle(page, engine, 1500);
-  await prep(page);
   await page.screenshot({ path: path.join(OUT, `${name}-toolbar.png`) });
   console.log(`  saved: ${name}-toolbar.png`);
 

@@ -262,7 +262,7 @@ export function initMap() {
     // Shift dành cho chọn nhiều lô; tắt boxZoom mặc định (Shift+kéo phóng khung).
     boxZoom: false
   }).setView(frame.getCenter(), CITY_ZOOM);
-  window.__qhMap = map;
+  if (new URLSearchParams(location.search).has('debug')) window.__qhMap = map;
   bindShiftKeyTrack(map);
   bindNotchZoom(map);
   bindMapGesture(map);
