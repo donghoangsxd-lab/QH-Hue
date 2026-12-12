@@ -46,8 +46,8 @@ assert.match(uiSpec, /data-bottom-axis|browseState\(\)\.axis/);
 assert.match(modules, /bottomDockAxis\.js/);
 
 const shellV = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.ok(shellV, 'gbaVersion.js phải có SHELL_V');
-assert.ok(html.includes(shellV), `index.html phải chứa SHELL_V=${shellV}`);
-assert.ok(read('public/sw.js').includes(`SHELL_V = '${shellV}'`), `sw.js phải chứa SHELL_V=${shellV}`);
+assert.ok(shellV, 'gbaVersion.js SHELL_V');
+assert.ok(html.includes(shellV), 'index.html SHELL_V');
+assert.ok(read('public/sw.js').includes(`SHELL_V = '${shellV}'`), 'sw.js SHELL_V');
 
 console.log('test-bottom-dock-axis: ok', { shellV });

@@ -462,7 +462,13 @@ export function countApartmentsByKind(kind) {
 }
 
 export function initApartmentLayer() {
-  if (!map) return;
+  if (window.__qhAptLayerInit) return;
+  // MapLibre: app early-return → map=null; vẫn nạp số đếm NOXH/thương mại cho droplist F (~346).
+  const glOnly = !map && (typeof window !== 'undefined')
+    && (window.__qhMapEngine === 'maplibre'
+      || document.documentElement?.dataset?.engine === 'maplibre');
+  if (!map && !glOnly) return;
+  window.__qhAptLayerInit = true;
   paintAptLegendMarks();
   restorePopMethod();
   if (!isAdmin() && popMethod() === 'old') setPopMethod('b');
@@ -478,6 +484,14 @@ export function initApartmentLayer() {
     paintBox();
   };
   $('chk_c14')?.addEventListener('change', syncFromCheckbox);
+  if (glOnly) {
+    void load().then(() => {
+      paintAptList();
+      try { document.dispatchEvent(new CustomEvent('qh:dt-counts')); } catch { /* */ }
+      try { document.dispatchEvent(new CustomEvent('qh:invest-data')); } catch { /* */ }
+    });
+    return;
+  }
   $('btnToggleAllIcons')?.addEventListener('click', () => { setTimeout(syncFromCheckbox, 0); });
   $('aptMethod')?.addEventListener('change', (e) => {
     if (!isAdmin()) return;

@@ -610,6 +610,9 @@ function initProjectClearBtn() {
 }
 
 export function initViewFlow() {
+  // Idempotent: MapLibre bootAxesUi gọi khi app.js đã return sớm; Leaflet cũng gọi từ app.js.
+  if (typeof document !== 'undefined' && document.documentElement.dataset.viewFlowInit) return;
+  if (typeof document !== 'undefined') document.documentElement.dataset.viewFlowInit = '1';
   initProjectClearBtn();
   document.addEventListener('keydown', onEscape);
   document.addEventListener(LEVEL_EVENT, (e) => { onLevelChange(e.detail); paintDetailLock(); });

@@ -1,0 +1,358 @@
+{
+  "base": "http://127.0.0.1:8792",
+  "at": "2026-12-11T08:29:05.252Z",
+  "scenes": [
+    {
+      "id": "f-list",
+      "label": "F list 346 + bottom charts",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-list",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,12&_=1796977745262",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "meta": {
+            "title": "F. Dự án đầu tư (346 dự án)",
+            "total": 346,
+            "rows": 650,
+            "bottom": true,
+            "axis": "dautu",
+            "charts": true
+          }
+        },
+        "active": "dautu",
+        "file": "f-list-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-list",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,11&_=1796977758861",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "meta": {
+            "title": "F. Dự án đầu tư (346 dự án)",
+            "total": 346,
+            "rows": 650,
+            "bottom": true,
+            "axis": "dautu",
+            "charts": true
+          }
+        },
+        "active": "dautu",
+        "file": "f-list-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-card-list",
+      "label": "F A51 list click → card + fly",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-card-list",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,12&_=1796977776860",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "hit": {
+            "ok": true,
+            "via": "click",
+            "id": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế|107.69601,16.14725",
+            "name": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế"
+          },
+          "card": {
+            "open": true,
+            "inSlot": true,
+            "dock": true,
+            "title": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế",
+            "bottom": true,
+            "bottomAxis": "dautu"
+          }
+        },
+        "active": "dautu",
+        "file": "f-card-list-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-card-list",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,11&_=1796977791123",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "hit": {
+            "ok": true,
+            "via": "click",
+            "id": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế|107.69601,16.14725",
+            "name": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế"
+          },
+          "card": {
+            "open": true,
+            "inSlot": true,
+            "dock": true,
+            "title": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế",
+            "bottom": true,
+            "bottomAxis": "dautu"
+          }
+        },
+        "active": "dautu",
+        "file": "f-card-list-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-card-bound",
+      "label": "F A51 same project bound/card both engines",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-card-bound",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,12&_=1796977820624",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "hit": {
+            "ok": true,
+            "via": "click",
+            "id": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế|107.69601,16.14725",
+            "name": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế"
+          },
+          "card": {
+            "open": true,
+            "inSlot": true,
+            "dock": true,
+            "title": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế",
+            "bottom": true,
+            "bottomAxis": "dautu"
+          }
+        },
+        "active": "dautu",
+        "file": "f-card-bound-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-card-bound",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,11&_=1796977832000",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "hit": {
+            "ok": true,
+            "via": "click",
+            "id": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế|107.69601,16.14725",
+            "name": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế"
+          },
+          "card": {
+            "open": true,
+            "inSlot": true,
+            "dock": true,
+            "title": "A51. Khu du lịch nghỉ dưỡng và sân gôn La Vân tại xã Nam Đông, thành phố Huế",
+            "bottom": true,
+            "bottomAxis": "dautu"
+          }
+        },
+        "active": "dautu",
+        "file": "f-card-bound-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-biglot-z10",
+      "label": "A51 bigLot highlight z10",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-biglot-z10",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,11&_=1796977848503",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 11
+        },
+        "active": "dautu",
+        "file": "f-biglot-z10-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-biglot-z10",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,10&_=1796977859253",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 10
+        },
+        "active": "dautu",
+        "file": "f-biglot-z10-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-biglot-z12",
+      "label": "A51 bigLot highlight z12",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-biglot-z12",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,13&_=1796977873638",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 13
+        },
+        "active": "dautu",
+        "file": "f-biglot-z12-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-biglot-z12",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,12&_=1796977884319",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 12
+        },
+        "active": "dautu",
+        "file": "f-biglot-z12-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-biglot-z14",
+      "label": "A51 bigLot highlight z14",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-biglot-z14",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,15&_=1796977904683",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 15
+        },
+        "active": "dautu",
+        "file": "f-biglot-z14-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-biglot-z14",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,14&_=1796977915281",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 14
+        },
+        "active": "dautu",
+        "file": "f-biglot-z14-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-biglot-z16",
+      "label": "A51 bigLot highlight z16",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-biglot-z16",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,17&_=1796977930984",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 17
+        },
+        "active": "dautu",
+        "file": "f-biglot-z16-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-biglot-z16",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,16&_=1796977942313",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "z": 16
+        },
+        "active": "dautu",
+        "file": "f-biglot-z16-maplibre.jpg"
+      }
+    },
+    {
+      "id": "f-bottom-chart",
+      "label": "F bottom charts with list (no card)",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "f-bottom-chart",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,12&_=1796977956344",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "meta": {
+            "title": "F. Dự án đầu tư (346 dự án)",
+            "total": 346,
+            "rows": 650,
+            "bottom": true,
+            "axis": "dautu",
+            "charts": true
+          },
+          "dock": {
+            "axis": "dautu",
+            "investOpen": false,
+            "bottom": true,
+            "hasChart": true
+          }
+        },
+        "active": "dautu",
+        "file": "f-bottom-chart-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "f-bottom-chart",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,11&_=1796977966947",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "meta": {
+            "title": "F. Dự án đầu tư (346 dự án)",
+            "total": 346,
+            "rows": 650,
+            "bottom": true,
+            "axis": "dautu",
+            "charts": true
+          },
+          "dock": {
+            "axis": "dautu",
+            "investOpen": false,
+            "bottom": true,
+            "hasChart": true
+          }
+        },
+        "active": "dautu",
+        "file": "f-bottom-chart-maplibre.jpg"
+      }
+    },
+    {
+      "id": "street-view",
+      "label": "Street View embed + marker",
+      "leaflet": {
+        "engine": "leaflet",
+        "scene": "street-view",
+        "url": "http://127.0.0.1:8792/?engine=leaflet&intro=0&ll=16.4637,107.5905,12&_=1796977981295",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "sv": {
+            "open": true,
+            "src": "https://maps.google.com/maps?layer=c&cbll=16.463700%2C107.590500&cbp=11%2C0%2C0%2C0%2C0&hl=vi&output=svembed",
+            "title": "Street View · 16.463700, 107.590500"
+          }
+        },
+        "active": "quyhoach",
+        "file": "street-view-leaflet.jpg"
+      },
+      "maplibre": {
+        "engine": "maplibre",
+        "scene": "street-view",
+        "url": "http://127.0.0.1:8792/?engine=maplibre&intro=0&ll=16.4637,107.5905,11&_=1796977987057",
+        "ok": true,
+        "err": "",
+        "detail": {
+          "sv": {
+            "open": true,
+            "src": "https://maps.google.com/maps?layer=c&cbll=16.463700%2C107.590500&cbp=11%2C0%2C0%2C0%2C0&hl=vi&output=svembed",
+            "title": "Street View · 16.463700, 107.590500"
+          }
+        },
+        "active": "quyhoach",
+        "file": "street-view-maplibre.jpg"
+      }
+    }
+  ]
+}

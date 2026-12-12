@@ -99,6 +99,7 @@ import { initViolateLayer } from './violateLayer.js';
 import { initApartmentLayer } from './apartmentLayer.js';
 import { initParcelInfra } from './parcelInfra.js';
 import { initInvestLayer } from './investLayer.js';
+// initApartmentLayer: MapLibre cũng gọi (đếm NOXH/thương mại trong droplist F).
 import { initCatalogTable } from './catalogTable.js';
 import { initBottomDockAxis } from './bottomDockAxis.js';
 import { initTerrainLayer } from './terrainLayer.js';
@@ -821,6 +822,67 @@ function wirePlanBriefDockMl() {
   sync();
 }
 
+/** MapLibre: neo #investCard → #investInfoSlot (Leaflet gắn sau initMap). */
+function wireInvestInfoDockMl() {
+  if (window.__qhInvestInfoDockMl) return;
+  window.__qhInvestInfoDockMl = true;
+  let investInfoOn = false;
+  let panelBeforeInvestInfo = false;
+  const dauTuPaneOn = () => {
+    const pane = document.getElementById('layerPaneDauTu');
+    return !!pane && !pane.hidden;
+  };
+  const syncInvestInfoDock = () => {
+    const slot = document.getElementById('investInfoSlot');
+    const card = document.getElementById('investCard');
+    const host = document.getElementById('mapArea');
+    const cardOn = !!(card && !card.hidden);
+    const on = dauTuPaneOn() && !!slot && cardOn;
+    const park = (el) => { if (el && host && el.parentElement !== host) host.appendChild(el); };
+    if (on) {
+      if (!investInfoOn) {
+        investInfoOn = true;
+        panelBeforeInvestInfo = document.body.classList.contains('right-collapsed');
+        if (panelBeforeInvestInfo) setRightPanelCollapsed(false);
+      }
+      document.body.classList.remove('phone-info-dock');
+      document.body.classList.add('invest-info-open');
+      slot.hidden = false;
+      if (card.parentElement !== slot) slot.appendChild(card);
+      return;
+    }
+    if (!investInfoOn && !document.body.classList.contains('invest-info-open')) return;
+    investInfoOn = false;
+    document.body.classList.remove('invest-info-open');
+    if (slot) {
+      [...slot.children].forEach(park);
+      slot.hidden = true;
+    }
+    if (panelBeforeInvestInfo) setRightPanelCollapsed(true);
+    panelBeforeInvestInfo = false;
+  };
+  const mapHost = document.getElementById('mapArea');
+  if (mapHost) {
+    new MutationObserver(() => {
+      const el = document.getElementById('investCard');
+      if (el && !el.__qhInvestWatchMl) {
+        el.__qhInvestWatchMl = true;
+        new MutationObserver(syncInvestInfoDock).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      syncInvestInfoDock();
+    }).observe(mapHost, { childList: true });
+  }
+  const investSlot = document.getElementById('investInfoSlot');
+  if (investSlot) new MutationObserver(syncInvestInfoDock).observe(investSlot, { childList: true });
+  const dauTuPane = document.getElementById('layerPaneDauTu');
+  if (dauTuPane) {
+    new MutationObserver(syncInvestInfoDock)
+      .observe(dauTuPane, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  document.addEventListener('qh-invest-info', syncInvestInfoDock);
+  syncInvestInfoDock();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initGoogleSignIn();
@@ -900,6 +962,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             initCatalogTable();
           } catch (err) {
             console.warn('[maplibre] initCatalogTable', err);
+          }
+          // Trục F + Street View: Leaflet gắn sau initMap — ML early-return phải gọi tại đây.
+          try {
+            initApartmentLayer();
+            initInvestLayer();
+            wireInvestInfoDockMl();
+          } catch (err) {
+            console.warn('[maplibre] initInvestLayer', err);
+          }
+          try {
+            initStreetView();
+          } catch (err) {
+            console.warn('[maplibre] initStreetView', err);
           }
           initMobileShell();
           initMapTitle();
