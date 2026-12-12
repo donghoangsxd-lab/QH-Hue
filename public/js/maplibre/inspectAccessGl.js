@@ -18,6 +18,11 @@ import { escapeHtml, isApproved } from '../utils.js';
 const SRC_ROUTES = 'ia-routes-src';
 const SRC_LOTS   = 'ia-lots-src';
 const SRC_DESTS  = 'ia-dests-src';
+// Negative ring (parity với Leaflet addNegativeRing): polygon-with-hole tô tối BÊN NGOÀI vòng
+const SRC_RING       = 'ia-ring-src';
+const LY_RING_FILL   = 'ia-ring-fill';   // polygon-with-hole: tối bên ngoài
+const LY_RING_INNER  = 'ia-ring-inner';  // circle fill: hơi tối bên trong
+const LY_RING_LINE   = 'ia-ring-line';   // border nét đứt cyan
 const LY_ROUTE_BG  = 'ia-route-bg';
 const LY_ROUTE_FG  = 'ia-route-fg';
 const LY_LOTS_FILL = 'ia-lots-fill';
@@ -26,6 +31,11 @@ const LY_DEST_RING = 'ia-dest-ring';
 
 const WALK_M_PER_MIN = 80;
 const SEL_ACCENT = '#22d3ee';
+// Giống hằng số Leaflet addNegativeRing / INSPECT_INNER_OPACITY
+const SEL_NAVY          = '#04112b';
+const SEL_OUTER_OPACITY = 0.5;
+const INSPECT_INNER_OPA = 0.42;
+const SEL_RING_STEPS    = 96;
 const PANEL_HOST_ID = 'maplibreInspectPanel';
 const PANEL_CSS_ID  = 'maplibre-inspect-panel-css';
 
@@ -124,9 +134,67 @@ function emptyFc() {
   return { type: 'FeatureCollection', features: [] };
 }
 
+// ---- Negative ring helpers ----
+
+// Tọa độ vòng tròn, trả về CCW (cùng quy ước turf.circle)
+function circleCoords(lat, lng, radiusM, steps = SEL_RING_STEPS) {
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const coords = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    coords.push([
+      lng + (cosLat > 0.001 ? (radiusM / (111320 * cosLat)) * Math.sin(a) : 0),
+      lat + (radiusM / 111320) * Math.cos(a)
+    ]);
+  }
+  return coords;
+}
+
+/**
+ * Tạo FeatureCollection 3 feature cho negative ring:
+ *  1. polygon-with-hole (outer+inner CW) → fill tối BÊN NGOÀI
+ *  2. circle polygon (CCW)              → fill nhẹ BÊN TRONG
+ *  3. circle linestring                 → nét đứt cyan
+ * Parity với Leaflet addNegativeRing (WORLD_RING + ring polygon).
+ */
+function negativeRingData(lat, lng, radiusM) {
+  // GeoJSON outer CCW: bbox toàn cầu
+  const outer = [[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]];
+  const ccw = circleCoords(lat, lng, radiusM);
+  // GeoJSON hole phải CW → reverse của CCW
+  const cw = [...ccw].reverse();
+  return {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [outer, cw] }, properties: { k: 'outer' } },
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ccw] },       properties: { k: 'inner' } },
+      { type: 'Feature', geometry: { type: 'LineString', coordinates: ccw },      properties: { k: 'border' } }
+    ]
+  };
+}
+
 // ---- GL sources / layers ----
 
 function ensureGlArtifacts(map) {
+  if (!map.getSource(SRC_RING)) {
+    map.addSource(SRC_RING, { type: 'geojson', data: emptyFc() });
+    map.addLayer({
+      id: LY_RING_FILL, type: 'fill', source: SRC_RING,
+      filter: ['==', ['get', 'k'], 'outer'],
+      paint: { 'fill-color': SEL_NAVY, 'fill-opacity': SEL_OUTER_OPACITY }
+    });
+    map.addLayer({
+      id: LY_RING_INNER, type: 'fill', source: SRC_RING,
+      filter: ['==', ['get', 'k'], 'inner'],
+      paint: { 'fill-color': SEL_NAVY, 'fill-opacity': INSPECT_INNER_OPA }
+    });
+    map.addLayer({
+      id: LY_RING_LINE, type: 'line', source: SRC_RING,
+      filter: ['==', ['get', 'k'], 'border'],
+      paint: { 'line-color': '#7dd3fc', 'line-width': 1.2, 'line-opacity': 0.85, 'line-dasharray': [4, 5] },
+      layout: { 'line-cap': 'round' }
+    });
+  }
   if (!map.getSource(SRC_ROUTES)) {
     map.addSource(SRC_ROUTES, { type: 'geojson', data: emptyFc() });
     map.addLayer({
@@ -179,6 +247,7 @@ function writeGlSource(map, id, fc) {
 
 function clearGlSources(map) {
   if (!map) return;
+  writeGlSource(map, SRC_RING, emptyFc());
   writeGlSource(map, SRC_ROUTES, emptyFc());
   writeGlSource(map, SRC_LOTS, emptyFc());
   writeGlSource(map, SRC_DESTS, emptyFc());
@@ -460,8 +529,8 @@ export async function inspectAccessGlAt(lat, lng) {
       .addTo(map);
   }
 
-  // 2. Vòng nét đứt 1000 m (tái dùng infra showRadius)
-  window.__maplibreInfra?.showRadius([lng, lat], result.ringRadius);
+  // 2. Vòng nét đứt: polygon-with-hole tô tối bên ngoài, nét đứt cyan bên trong (parity LF addNegativeRing)
+  try { writeGlSource(map, SRC_RING, negativeRingData(lat, lng, result.ringRadius)); } catch { /* */ }
 
   // 3. Card trong planInfoSlot
   const panelEl = showPanel(result.html, () => clearInspectGl());
@@ -502,6 +571,4 @@ export function clearInspectGl() {
   clearChipMarkers();
   const map = getGlMap();
   if (map) clearGlSources(map);
-  // Gỡ vòng bán kính (infra clear chỉ xóa radius, không xóa CN)
-  try { window.__maplibreInfra?.setLayerVisible?.('radius', false); } catch { /* */ }
 }
