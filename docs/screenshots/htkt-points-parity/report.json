@@ -1,9 +1,15 @@
 {
   "base": "https://cursor-htkt-parity-p5-b2a0-qh-hue.donghoangsxd.workers.dev",
-  "lat": 16.4637,
-  "lng": 107.5905,
-  "lfZ": 14,
-  "mlZ": 13,
-  "note": "Điểm công trình CN PMTiles; sheet 15-GT count 0 trong API",
-  "at": "2026-12-12T15:59:44.502Z"
+  "bbox": {
+    "west": 107.53991851806575,
+    "south": 16.462963186103337,
+    "east": 107.66008148193288,
+    "north": 16.537029723570214
+  },
+  "click": {
+    "lng": 107.54630327224731,
+    "lat": 16.468538422820956
+  },
+  "lfZoom": 14,
+  "at": "2026-12-12T17:51:24.276Z"
 }
