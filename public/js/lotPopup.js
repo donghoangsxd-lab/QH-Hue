@@ -181,22 +181,54 @@ export function shortLandUse(label) {
     .trim();
 }
 
-// Ký hiệu lô Huế ở cuối tên: CX14, DDL2, CXCD.01, DCX-12, NC.A-05 / CC.B-02 / OHT.C-11 / 1-CQ-10 / 6-CN-3.
-// Thêm nhánh số-chữ-số (ví dụ 1-CQ-10, 6-CN-3) vì QHPK có mã bắt đầu bằng chữ số.
-const LOT_CODE_TAIL = /(?:^|[\s_])(\d+-[A-Za-z]+-\d+|[A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
+// Ký hiệu lô Huế ở cuối tên: CX14, CX.CL.1, CXHC-B1, 1-CQ-10, 1-AN, 6-CN-3…
+const LOT_CODE_TAIL = /(?:^|[\s_])(\d+-[A-Za-z]{1,8}(?:-\d+)?|\d+-[A-Za-z]+-\d+|[A-Za-z]{1,8}(?:\.[A-Za-z0-9-]+)+|[A-Za-z]{1,8}-[A-Za-z0-9]{1,8}|[A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
+
+function serialLotIndex(name) {
+  const m = String(name || '').match(/#(\d+)\s*$/);
+  return m ? m[1] : '';
+}
+
+function looksCadGarbage(text) {
+  const x = String(text || '').trim();
+  if (!x) return true;
+  if (x.includes('_')) return true;
+  if (/^(HT|QHDD|QHDH|DAT)[\s_-]/i.test(x)) return true;
+  return false;
+}
+
+/** ten_lo trùng name: chỉ dùng lotCode nếu thật sự là mã, không phải cả câu đồ án. */
+function isDistinctLotCode(candidate, name) {
+  const c = String(candidate || '').trim();
+  const n = String(name || '').trim();
+  if (!c || c === n) return false;
+  if (c.length > 28) return false;
+  if (/[–—]/.test(c) && /#\d+/.test(c)) return false;
+  if (/^đất\s+/iu.test(c) && (/\s–\s/.test(c) || /\bQHPK\b|\bQHCT\b|\bQHC\b/i.test(c))) return false;
+  if (/\bQHPK\b|\bQHCT\b/i.test(c) && /#\d+/.test(c)) return false;
+  return true;
+}
 
 function trailingLotCode(text) {
-  // Dùng .* để cắt qua mọi "–" trong tên đồ án (vd "– QHPK TT Phong Điền – Phong Thu #386").
-  const t = String(text || '').replace(/\s+–\s+.*#\d+$/, '').trim();
+  const raw = String(text || '').trim();
+  const t = raw.replace(/\s+–\s+.*#\d+$/, '').trim();
   const m = t.match(LOT_CODE_TAIL);
-  return m ? { code: m[1], index: m.index, text: t } : { code: '', index: -1, text: t };
+  if (m) return { code: m[1], index: m.index, text: t };
+  if (/^\d{1,4}$/.test(t)) return { code: t, index: 0, text: '' };
+  const serial = serialLotIndex(raw);
+  const hadSchemeTail = /#\d+\s*$/.test(raw) && t !== raw;
+  if (serial && hadSchemeTail && !looksCadGarbage(t)) {
+    return { code: serial, index: -1, text: t };
+  }
+  return { code: '', index: -1, text: t };
 }
 
 /** Chỉ ký hiệu lô (CC.B-02, CX14, NC.A-05); không lấy tên mô tả. */
 export function lotSymbol(name, lotCode) {
-  const code = String(lotCode || '').trim();
-  if (code) return code;
-  return trailingLotCode(name).code;
+  const nm = String(name || '').trim();
+  const lc = String(lotCode || '').trim();
+  if (isDistinctLotCode(lc, nm)) return lc;
+  return trailingLotCode(nm).code;
 }
 
 /** Eyebrow thẻ lô: «Lô đất ký hiệu NC.A-05» (CSS uppercase); thiếu mã thì dùng cấp QH. */
@@ -226,6 +258,9 @@ function preferDatLandLabel(a, b) {
 export function landUseWithSymbol(type, symbol) {
   const t = shortLandUse(type);
   const c = String(symbol || '').trim();
+  if (c && (/[–—]/.test(c) || /#\d+/.test(c) || /\bQHPK\b|\bQHCT\b|\bQHC\b/i.test(c)
+    || (/^đất\s+/iu.test(c) && c.length > 32))) return t || c;
+  if (/^\d{1,6}$/.test(c)) return t || c;
   if (t && c) {
     const tk = landUseCoreKey(t);
     const ck = landUseCoreKey(c);

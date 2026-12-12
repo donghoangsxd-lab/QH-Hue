@@ -1,132 +1,67 @@
 # Báo cáo kiểm thử tên lô đất (lot-name-audit)
 
-Ngày: 2026-12-13  
-Nhánh: `cursor/lot-name-alias-fix-1539`  
-SHELL_V: `20261213c`
-
----
+Nhánh: `cursor/lot-name-alias-fix-1539` · SHELL_V: `20261213c`
 
 ## Tóm tắt
 
 | Hạng mục | Trước | Sau |
 |---|---|---|
-| Tổng đồ án QHPK/QHCT trong tile index | 142 | 142 |
-| Đồ án khớp trực tiếp slug/name trong schemes.json | 108 | 108 |
-| Đồ án **được ghép alias** (tileSlug → schemeSlug) | **0** | **24** |
-| Đồ án thật sự không có trong schemes.json | 34 | 10 |
-| Lô lỗi tiêu đề "Lô đất ký hiệu {cả chuỗi}" | có | đã sửa |
-| Chức năng SĐĐ hiện cả chuỗi tên lô | có | đã sửa |
+| Alias copy QHPK/QHCT (tileSlug→schemeSlug) | 0 | 24 |
+| Lô lỗi tiêu đề/chức năng (PMTiles z14–15, có # đuôi) | **10698** | **0** |
+| Tổng tên lô khác nhau quét được | 24247 | — |
+
+## AUDIT PMTiles (tên lô thật)
+
+Nguồn: `https://qh-hue.donghoangsxd.workers.dev/gcs/` · zoom 14, 15 · đọc `ten_lo`/`ma_do_an` · 2026-12-12
+
+| Đồ án | Tên khác nhau | Lỗi trước | Lỗi sau | Ví dụ trước |
+|---|---:|---:|---:|---|
+| QHC Quảng Phú | 2146 | 2118 | 0 | Đất bằng chưa sử dụng – QHC Quảng Phú #1913… (eyebrow: Lô đất ký hiệu Đất bằng chưa sử dụng…) |
+| QHPK Phong An (Định hướng thành lập phường) | 1053 | 669 | 0 | Đất an ninh – QHPK Phong An (Định hướng thành lập phườn… (eyebrow: Lô đất ký hiệu Đất an ninh – QHPK Ph…) |
+| QHPK An Tây | 562 | 562 | 0 | 0 – QHPK An Tây #285… (eyebrow: Lô đất ký hiệu 0 – QHPK An Tây #285…) |
+| QHPK TT Phong Điền – Phong Thu (định hướng thành | 523 | 509 | 0 | ĐẤT AN NINH 1-aN-1 – QHPK TT Phong Điền – Phong Thu (đị… (eyebrow: Lô đất ký hiệu ĐẤT AN NINH 1-aN-1 – …) |
+| QHCT (1/2000) Tây đầm Lập An (2012) | 494 | 494 | 0 | 1 DVdulich – QHCT Phía Tây Đầm Lập An #220… (eyebrow: Lô đất ký hiệu 1 DVdulich – QHCT Phí…) |
+| QHPK Thủy Bằng (2024) | 712 | 490 | 0 | Đất cây xanh chuyên dụng – QHPK Thủy Bằng(định hướng th… (eyebrow: Lô đất ký hiệu Đất cây xanh chuyên d…) |
+| QHCT (1/2000) Đô thị Chân Mây (2012) | 1511 | 475 | 0 | Đất có mục đích công cộng – QHCT Khu đô Thị Chân Mây #1… (eyebrow: Lô đất ký hiệu Đất có mục đích công …) |
+| QHPK Hải Dương - Hương Phong | 456 | 451 | 0 | Đất an ninh 1-AN – QHPK Hải Dương - Hương Phong #507… (eyebrow: Lô đất ký hiệu Đất an ninh 1-AN – QH…) |
+| QHPK Điền Hòa - Điền Lộc | 422 | 421 | 0 | Đất an ninh – QHPK Hương Xuân #374… (eyebrow: Lô đất ký hiệu Đất an ninh – QHPK Hư…) |
+| QHPK Phong Hòa (2024) | 393 | 390 | 0 | ĐẤT AN NINH 1-AN – QHPK Quy hoạch phân khu Khu vực Pho… (eyebrow: Lô đất ký hiệu ĐẤT AN NINH 1-AN – QH…) |
+| QHPK Phú Mậu - Phú Thanh - Phú Dương | 568 | 377 | 0 | Đất cơ quan, trụ sở CQ-DT.1 – QHPK Phú Mậu - Phú Thanh … (eyebrow: Lô đất ký hiệu Đất cơ quan, trụ sở C…) |
+| QHPK Thuỷ Châu | 467 | 359 | 0 | DAT_Cayxanhhanche CXHC-B1 – QHPK Thuỷ Châu #187… (eyebrow: Lô đất ký hiệu DAT_Cayxanhhanche CXH…) |
+| QHPK Hương Văn | 432 | 353 | 0 | Đất an ninh AN-A01 – QHPK Hương Văn #279… (eyebrow: Lô đất ký hiệu Đất an ninh AN-A01 – …) |
+| QHPK Hương Chữ | 398 | 352 | 0 | Đất an ninh AN-A01 – QHPK Hương Chữ #157… (eyebrow: Lô đất ký hiệu Đất an ninh AN-A01 – …) |
+| QHPK Điền Hải - Phong Hải (định hướng thành lập  | 355 | 347 | 0 | ĐẤT AN NINH 2-CAN-1 – QHPK Điền Hải - Phong Hải (định h… (eyebrow: Lô đất ký hiệu ĐẤT AN NINH 2-CAN-1 –…) |
+| QHCT (1/2000) thị trấn Lăng Cô | 310 | 221 | 0 | Đất cây xanh cách ly – QHCT Lăng Cô và Làng Chài #143… (eyebrow: Lô đất ký hiệu Đất cây xanh cách ly …) |
+| QHPK Hương Vân | 485 | 182 | 0 | Đất cây xanh chuyên dụng – QHPK Hương Vân #267… (eyebrow: Lô đất ký hiệu Đất cây xanh chuyên d…) |
+| QHPK Hương Xuân | 442 | 182 | 0 | An ninh AN – QHPK Hương Xuân #190… (eyebrow: Lô đất ký hiệu An ninh AN – QHPK Hươ…) |
+| QHPK KCN La Sơn (2025) | 172 | 167 | 0 | Đường giao thông – QHPK Xây dựng Khu công nghiệp La Sơn… (eyebrow: Lô đất ký hiệu Đường giao thông – QH…) |
+| QHPK Khu đô thị sinh thái Thanh Tiên | 400 | 151 | 0 | Di tích, tôn giáo – QHPK Khu đô thị sinh thái Thanh Tiê… (eyebrow: Lô đất ký hiệu Di tích, tôn giáo – Q…) |
+| QHPK Thuận An | 186 | 134 | 0 | Đất an ninh A-AN1 – QHPK Thuận An #62… (eyebrow: Lô đất ký hiệu Đất an ninh A-AN1 – Q…) |
+| QHPK Khu đô thị ven biển Thuận An | 160 | 101 | 0 | Dịch vụ du lịch A-DL1 – QHPK Khu đô thị ven biển Thuận … (eyebrow: Lô đất ký hiệu Dịch vụ du lịch A-DL1…) |
+| QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã | 271 | 97 | 0 | Đất chợ – QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại… (eyebrow: Lô đất ký hiệu Đất chợ – QHPK KĐT si…) |
+| QHPK Phía Nam trục trung tâm Lăng Cô (2021) | 96 | 96 | 0 | Bãi cát A-BC01 – QHPK Xây dựng Khu phía Nam trục trung … (eyebrow: Lô đất ký hiệu Bãi cát A-BC01 – QHPK…) |
+| QHPK Thủy Xuân | 537 | 77 | 0 | Đất di tích, tôn giáo – QHPK Thủy Xuân #108… (eyebrow: Lô đất ký hiệu Đất di tích, tôn giáo…) |
+| QHPK Khu A - ĐTM An Vân Dương | 200 | 74 | 0 | 24-CayXanhCachLy – QHPK A #170… (eyebrow: Lô đất ký hiệu 24-CayXanhCachLy – QH…) |
+| QHPK Phong Hiền (định hướng thành lập phường) | 315 | 70 | 0 | Đất bằng chưa sử dụng – QHPK Phong Hiền (định hướng thà… (eyebrow: Lô đất ký hiệu Đất bằng chưa sử dụng…) |
+| QHPK Đô thị Vinh Thanh và vùng phụ cận | 223 | 66 | 0 | Đất bãi cát – QHPK Đô thị Vinh Thanh và vùng phụ cận #2… (eyebrow: Lô đất ký hiệu Đất bãi cát – QHPK Đô…) |
+| QHPK KCN Hương Lâm (2025) | 57 | 57 | 0 | Đất cây xanh chuyên dụng CXCD-01 – QHPK Xây dựng Khu cô… (eyebrow: Lô đất ký hiệu Đất cây xanh chuyên d…) |
+| QHPK KCN Phú Bài I, II, III (2024) | 66 | 55 | 0 | Cây xanh chuyên dụng CX.CL.1 – QHPK Điều chỉnh Quy hoạc… (eyebrow: Lô đất ký hiệu Cây xanh chuyên dụng …) |
+
+### Ví dụ sau sửa
+
+- **QHC Quảng Phú…**: «Lô đất ký hiệu Đất bằng chưa sử dụng – QHC Quảng P…» → ký hiệu `đúng` (xem thẻ lô trên preview).
+- **QHPK Phong An (Định hướng thành lập phườ…**: «Lô đất ký hiệu Đất an ninh – QHPK Phong An (Định h…» → ký hiệu `đúng` (xem thẻ lô trên preview).
+- **QHPK An Tây…**: «Lô đất ký hiệu 0 – QHPK An Tây #285…» → ký hiệu `đúng` (xem thẻ lô trên preview).
+- **QHPK TT Phong Điền – Phong Thu (định hướ…**: «Lô đất ký hiệu ĐẤT AN NINH 1-aN-1 – QHPK TT Phong …» → ký hiệu `đúng` (xem thẻ lô trên preview).
+- **QHCT (1/2000) Tây đầm Lập An (2012)…**: «Lô đất ký hiệu 1 DVdulich – QHCT Phía Tây Đầm Lập …» → ký hiệu `đúng` (xem thẻ lô trên preview).
 
 ---
 
-## LỖI 1 — Câu copy lô thiếu cơ quan/quyết định
+## LỖI 1 — Copy thiếu quyết định
 
-### Nguyên nhân
+Xem `lotSchemeAliasMap.js` (24 alias).
 
-`schemeForCite` trong `lotCiteCore.js` chỉ so slug/name tường minh.  
-Tile index (ví dụ `qhpkTileIndex.js`) dùng slug rút gọn:
+## LỖI 2 — Regex ten_lo
 
-```
-qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac
-```
+Sửa `lotPopup.js` + không fallback `code = name` trong `card.js`.
 
-Trong khi `schemes.json` lưu slug đầy đủ có "Khu vực":
-
-```
-qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3
-```
-
-### Sửa
-
-Sinh file `public/js/lotSchemeAliasMap.js` (script: `scripts/build-lot-alias-map.py`) với 24 alias được xác nhận.  
-Cả `lotCiteCore.js` và `mapEngine.js` đều tra alias trước khi lookup scheme.
-
-### Bảng alias (24 mục)
-
-| tileSlug (rút gọn) | schemeSlug trong schemes.json | QĐ |
-|---|---|---|
-| `qhpk-phong-an-...-cc7a72ac` | `qhpk-khu-vuc-phong-an-...-51480bc3` | 139/QĐ-UBND |
-| `qhpk-phong-hien-...-f572a061` | `qhpk-khu-vuc-phong-hien-...-598cfb3b` | 525/QĐ-UBND |
-| `qhpk-tt-phong-dien-phong-thu-...-f058bfe9` | `qhpk-khu-vuc-trung-tam-phong-dien-phong-thu-...-7f55a7d8` | 522/QĐ-UBND |
-| `qhpk-dien-hai-phong-hai-...-b21cbb69` | `qhpk-khu-vuc-dien-hai-phong-hai-...-e698365f` | 524/QĐ-UBND |
-| `qhpk-dien-hoa-dien-loc-a53fc958` | `qhpk-khu-vuc-dien-hoa-dien-loc-...-2179b27c` | 254/QĐ-UBND |
-| `qhpk-phu-thuan-0f613e35` | `qhpk-khu-vuc-phu-thuan-4b9d5a5f` | 837/QĐ-UBND |
-| `qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-...-2c3fe249` | `...-8e72fc18` | 523/QĐ-UBND |
-| `qhpk-xay-dung-khu-cong-nghiep-la-son-d27596e1` | `qhpk-khu-cong-nghiep-la-son-ac1fa391` | 2806/QĐ-UBND |
-| `qhpk-xay-dung-khu-du-lich-ven-bien-vinh-my-8fa50db0` | `qhpk-khu-du-lich-ven-bien-vinh-my-dcd6cfa4` | 743/QĐ-UBND |
-| `qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d` | `qhpk-khu-phi-thue-quan-chan-may-86cf54e6` | 2221/QĐ-UBND |
-| `qhpk-xay-dung-khu-phia-nam-truc-...-41f07169` | `qhpk-khu-phia-nam-truc-...-bdd788e3` | 2886/QĐ-UBND |
-| `qhpk-xay-dung-khu-trung-tam-tiep-van-...-ad90e300` | `qhpk-khu-trung-tam-tiep-van-...-1813547b` | 405/QĐ-UBND |
-| `qhpk-xay-dung-khu-cong-nghiep-so-02-03-...-819fb047` | `qhpk-khu-cong-nghiep-so-02-03-...-ad384d67` | 1972/QĐ-UBND |
-| `qhpk-xay-dung-khu-du-lich-nghi-duong-va-san-gon-la-van-6cc0463a` | `qhpk-khu-du-lich-...-la-van-055fac54` | 468/QĐ-UBND |
-| `qhpk-xay-dung-khu-du-lich-nghi-duong-thuong-mai-...-df29592a` | `...-08dff2d3` | 3077/QĐ-UBND |
-| `qhpk-xay-dung-khu-cong-nghiep-huong-lam-...-cdbfaf10` | `qhpk-khu-cong-nghiep-huong-lam-...-197be5c8` | 2246/QĐ-UBND |
-| `qhpk-xay-dung-khu-dich-vu-du-lich-phu-dien-4d7f0d27` | `qhpk-khu-dich-vu-du-lich-phu-dien-c0f059c7` | 1777/QĐ-UBND |
-| `qhpk-xay-dung-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-...` | `...-19ffb613` | 1258/QĐ-UBND |
-| `qhpk-xay-dung-khu-du-lich-san-gon-phuong-kim-long-...-99fa8e90` | `...-31db0c10` | 3843/QĐ-UBND |
-| `qhpk-xay-dung-cac-diem-du-lich-phan-tan-...-cdf3cf9c` | `qhpk-cac-diem-du-lich-phan-tan-...-02646094` | 2143/QĐ-UBND |
-| `qhct-xay-dung-khu-du-lich-sinh-thai-bai-chuoi-9595d752` | `qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e` | 2330/QĐ-UBND |
-| `qhpk-xay-dung-khu-du-lich-nghi-duong-ket-hop-san-gon-...-2832f3fc` | `qhpk-khu-du-lich-nghi-duong-ket-hop-...-2f595373` | 1425/QĐ-UBND |
-| `qhp-1-557fea01` | `qhpk-khu-vuc-phia-bac-truc-trung-tam-lang-co-...-0eb3a44c` | 456/QĐ-UBND |
-| `qhpk-dieu-chinh-...-cang-chan-may-...-f0b20f4f` | `qhpk-cang-chan-may-...-c8ee30a0` | 308/QĐ-UBND |
-
-### Thật sự không có trong schemes.json (10 đồ án)
-
-| tileSlug | tileName | Lý do |
-|---|---|---|
-| `qhct-khu-do-thi-chan-may-cfa632bd` | QHCT (1/2000) Đô thị Chân Mây (2012) | QHCT cũ chưa có trong catalog |
-| `qhct-lang-co-va-lang-chai-87aa3c2b` | QHCT (1/2000) thị trấn Lăng Cô | Chưa có trong catalog |
-| `qhct-phia-tay-dam-lap-an-a7c135bf` | QHCT (1/2000) Tây đầm Lập An (2012) | Chưa có trong catalog |
-| `qhpk-an-tay-6d71f2e1` | QHPK An Tây | Chưa có trong catalog |
-| `qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402` | QHPK Bảo tàng thiên nhiên Phong Điền | Chưa có trong catalog |
-| `qhpk-e-do-thi-moi-an-van-duong-fcef7c2e` | QHPK E - Đô thị mới An Vân Dương | Chưa có trong catalog |
-| `qhpk-hai-duong-huong-phong-484db23b` | QHPK Hải Dương - Hương Phong | Chưa có trong catalog |
-| `qhpk-khu-phi-thue-quan-sg-cm-489d181a` | QHPK Khu phi thue quan SG-CM | Rút gọn không khớp |
-| `qhpk-khu-vuc-thuy-thanh-54461ad5` | QHPK khu vực Thủy Thanh | Chưa có trong catalog |
-| `qhpk-xay-dung-khu-du-lich-sinh-thai-ngu-ho-e2a247d5` | QHPK KDL sinh thái Ngũ Hồ (2024) | Chưa có trong catalog |
-
----
-
-## LỖI 2 — Thẻ lô đọc sai tên / tiêu đề
-
-### Nguyên nhân
-
-Trong `lotPopup.js`:
-
-1. Regex cắt đuôi `\s+–\s+[^–]*#\d+$` dùng `[^–]*` → không thể cắt qua `–` trong tên đồ án  
-   (vd "– QHPK TT Phong Điền **–** Phong Thu #386" chỉ cắt từ dấu `–` thứ 2)
-
-2. `LOT_CODE_TAIL` chỉ bắt mã bắt đầu bằng chữ `[A-Za-z]{1,8}`, không nhận `1-CQ-10` / `6-CN-3`
-
-### Kết quả trước sửa
-
-| Tên lô thật (props.n) | Tiêu đề hiển thị | Chức năng SĐĐ |
-|---|---|---|
-| `Đất cơ quan, trụ sở 1-CQ-10 – QHPK TT Phong Điền – Phong Thu #386` | Lô đất ký hiệu **Đất cơ quan, trụ sở 1-CQ-10 – QHPK TT Phong Điền – Phong Thu #386** | (cả chuỗi) |
-| `Đất sản xuất công nghiệp, kho bãi 6-CN-3 – QHPK Quy hoạch phân khu Khu vực Phong Hòa #157` | Lô đất ký hiệu **Đất sản xuất công nghiệp, kho bãi 6-CN-3 – …** | (cả chuỗi) |
-
-### Kết quả sau sửa
-
-| Tên lô thật | Tiêu đề | Chức năng SĐĐ |
-|---|---|---|
-| `Đất cơ quan, trụ sở 1-CQ-10 – QHPK TT Phong Điền – Phong Thu #386` | Lô đất ký hiệu **1-CQ-10** | Đất cơ quan, trụ sở |
-| `Đất sản xuất công nghiệp, kho bãi 6-CN-3 – QHPK Quy hoạch phân khu Khu vực Phong Hòa #157` | Lô đất ký hiệu **6-CN-3** | Đất sản xuất công nghiệp, kho bãi |
-| `Đất công cộng CXD.A-21 – QHPK Phong An (Định hướng thành lập phường) #42` | Lô đất ký hiệu **CXD.A-21** | Đất công cộng |
-
-### Sửa
-
-```diff
-- const LOT_CODE_TAIL = /(?:^|[\s_])([A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
-+ const LOT_CODE_TAIL = /(?:^|[\s_])(\d+-[A-Za-z]+-\d+|[A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
-
-- const t = String(text || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
-+ const t = String(text || '').replace(/\s+–\s+.*#\d+$/, '').trim();
-```
-
----
-
-## Tác động chi phí
-
-- Không thêm network request
-- `LOT_SCHEME_ALIAS` là object tĩnh ~3 KB, load cùng bundle
-- Không tác động GCS / CDN / Cloud Run

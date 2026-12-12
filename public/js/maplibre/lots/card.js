@@ -223,7 +223,7 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   if (opts.facilityName && !model.name) model.name = opts.facilityName;
   const type = lotBannerLandUse(model) || (model.style && model.style.label) || model.layer || 'Lô quy hoạch';
   // Cùng Leaflet landPopupHtml: chỉ ký hiệu lô (OHT.B-10), không chuỗi CAD/ten_lo dài.
-  const code = lotSymbol(model.name || '', model.lotCode || '') || model.lotCode || model.name || '';
+  const code = lotSymbol(model.name || '', model.lotCode || '') || '';
   const tone = (model.style && model.style.color) || '#94a3b8';
   const swatch = tt16SwatchCss(model.key, 0.6) || `background:${tone};`;
   const levelEye = PICK_LEVEL_LABEL[model.pickLevel]
