@@ -6545,12 +6545,14 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
   font-family: var(--axis-font);
 }
 .maplibregl-popup.maplibre-infra-popup .maplibregl-popup-content {
+  position: relative;
   padding: 8px 10px 10px;
   background: var(--bg-card);
   color: var(--text-main);
   font-size: var(--axis-fs-row);
   line-height: 1.25;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  overflow: visible;
 }
 .maplibregl-popup.maplibre-infra-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
   border-top-color: rgba(30, 41, 59, 0.96);
