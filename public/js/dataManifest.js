@@ -9,7 +9,6 @@ export const DATA_MANIFEST = {
   "cad-layer-names.json": "62af0d506665",
   "chuyen-nganh/index.json": "0e964cd0b476",
   "chuyen-nganh/schemes.json": "ee82f23b348c",
-  "gba/buildings-vt-d75e395a.pmtiles": "8b5f03ab860b",
   "qhc10-tiles/qhc-chan-may-lang-co-a44cfad0.pmtiles": "68f9d7bf5002",
   "qhc10-tiles/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1.pmtiles": "9e39f0dde6ce",
   "qhc10-tiles/qhc-do-thi-moi-vinh-hung-8899f27b.pmtiles": "bd119b86e703",
@@ -182,11 +181,12 @@ export const DATA_MANIFEST = {
   "qhpk-pilot/qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d.pmtiles": "7914247f66bc",
   "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
   "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
-  "whats-new.json": "6e58d541cbfe",
+  "whats-new.json": "f856e35a7aa5",
   "maplibre/qhc_10000.894f684c2302.pmtiles": "894f684c2302",
   "maplibre/qhpk_2000.988651d23494.pmtiles": "988651d23494",
   "maplibre/qhct_500.7aa5fc4935c6.pmtiles": "7aa5fc4935c6",
-  "maplibre/ranh_do_an.3d9a431a2e61.pmtiles": "3d9a431a2e61"
+  "maplibre/ranh_do_an.3d9a431a2e61.pmtiles": "3d9a431a2e61",
+  "gba/buildings-vt-d75e395a.pmtiles": "8b5f03ab860b"
 };
 
 function normKey(hrefOrPath) {

@@ -48,6 +48,7 @@ import {
   buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk,
   resolveLotCiteMeta
 } from './lotCiteCore.js';
+import { LOT_SCHEME_ALIAS } from './lotSchemeAliasMap.js';
 import { schemeRecords } from './facetStore.js';
 
 export let map = null;
@@ -3154,12 +3155,15 @@ function foldCiteKey(s) {
 async function resolveCiteAgency(projectName, opts = {}) {
   const { schemes, soTay, wardsBySlug, wardsByTen } = await loadCiteMetaCatalog();
   const key = foldCiteKey(projectName);
+  const rawSlug = opts.slug || '';
+  const resolvedSlug = (rawSlug && LOT_SCHEME_ALIAS[rawSlug]) || rawSlug;
   const schemeFromRecords = (schemeRecords() || []).find((r) => r && (
-    r.slug === opts.slug
+    r.slug === resolvedSlug
+    || r.slug === rawSlug
     || foldCiteKey(r.name) === key
     || foldCiteKey(r.slug) === key
   ));
-  const slug = opts.slug || schemeFromRecords?.slug || '';
+  const slug = resolvedSlug || schemeFromRecords?.slug || '';
   const catalogWards = opts.catalogWards?.length
     ? opts.catalogWards
     : (wardsBySlug?.get(slug) || wardsByTen?.get(key) || []);

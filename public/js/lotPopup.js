@@ -181,12 +181,13 @@ export function shortLandUse(label) {
     .trim();
 }
 
-// Ký hiệu lô Huế ở cuối tên: CX14, DDL2, CXCD.01, DCX-12, NC.A-05 / CC.B-02 / OHT.C-11.
-// (Chữ + số liền cũ không khớp CXCD.01 hay NC.A-05 vì có dấu . / chữ khu trước số.)
-const LOT_CODE_TAIL = /(?:^|[\s_])([A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
+// Ký hiệu lô Huế ở cuối tên: CX14, DDL2, CXCD.01, DCX-12, NC.A-05 / CC.B-02 / OHT.C-11 / 1-CQ-10 / 6-CN-3.
+// Thêm nhánh số-chữ-số (ví dụ 1-CQ-10, 6-CN-3) vì QHPK có mã bắt đầu bằng chữ số.
+const LOT_CODE_TAIL = /(?:^|[\s_])(\d+-[A-Za-z]+-\d+|[A-Za-z]{1,8}(?:\.\d+|\.[A-Za-z]-\d+|-\d+|\d[\w.-]*))$/;
 
 function trailingLotCode(text) {
-  const t = String(text || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
+  // Dùng .* để cắt qua mọi "–" trong tên đồ án (vd "– QHPK TT Phong Điền – Phong Thu #386").
+  const t = String(text || '').replace(/\s+–\s+.*#\d+$/, '').trim();
   const m = t.match(LOT_CODE_TAIL);
   return m ? { code: m[1], index: m.index, text: t } : { code: '', index: -1, text: t };
 }
@@ -264,7 +265,7 @@ export function planningLotTipHtml(p) {
  */
 export function lotHeading(name, lotCode, kind) {
   let code = String(lotCode || '').trim();
-  let t = String(name || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim();
+  let t = String(name || '').replace(/\s+–\s+.*#\d+$/, '').trim();
   if (code && t.toLowerCase().endsWith(code.toLowerCase())) t = t.slice(0, -code.length).trim();
   else if (!code) {
     const hit = trailingLotCode(t);
