@@ -182,46 +182,52 @@ async function prep(page) {
   await page.waitForTimeout(150);
 }
 
-/** Mở trục Hạ tầng xã hội + click HT/QH toggle để panel khác nhau giữa hai view */
-async function openHtxhAxis(page, viewMode, engine) {
-  const result = await page.evaluate(() => {
-    const dock = document.querySelector('[data-axis-dock="xahoi"]');
-    if (dock) { dock.click(); return 'dock'; }
-    const tab = document.querySelector('[data-main-tab="xahoi"]');
-    if (tab) { tab.click(); return 'tab'; }
-    const byText = [...document.querySelectorAll('button')]
-      .find(b => /h[aạ] t[aầ]ng x[aã] h[oô]i|htxh/i.test(b.textContent ?? ''));
-    if (byText) { byText.click(); return 'bytext'; }
-    return 'not-found';
+/** Mở trục D (Hạ tầng xã hội) — parity showAxis trong shot-bottom-dock-axis.mjs */
+async function openHtxhAxis(page, viewMode, engine, scenarioName) {
+  await page.evaluate(async () => {
+    document.body.classList.remove('right-collapsed', 'panel-collapsed');
+    const cn = await import('./js/chuyenNganh.js');
+    cn.showAxis?.('xahoi', { openPanel: true, url: false, keepCamera: true });
+    try {
+      const dock = await import('./js/bottomDockAxis.js');
+      await dock.applyBottomDockAxis('xahoi', { closeCatalog: true });
+    } catch { /* */ }
   });
-  if (result !== 'not-found') {
-    await page.waitForTimeout(1500);
-  }
 
-  // Click toggle HT / QH trong panel để đảm bảo view mode đúng và panel khác nhau giữa hai view
-  const mode = viewMode.toUpperCase(); // 'HT' hoặc 'QH'
-  const toggleResult = await page.evaluate((m) => {
-    const btn = document.querySelector(`[data-view-mode="${m}"]`);
-    if (btn) {
-      // Click ngay cả khi đã active → đảm bảo re-render
-      btn.click();
-      return `clicked-${m}`;
-    }
-    return 'toggle-not-found';
+  await page.waitForFunction(() => document.body.dataset.bottomAxis === 'xahoi', { timeout: 20000 })
+    .catch(() => {});
+  await page.waitForFunction(() => {
+    const pane = document.getElementById('layerPaneXaHoi');
+    return pane && !pane.hidden;
+  }, { timeout: 15000 }).catch(() => {});
+
+  const mode = viewMode.toUpperCase();
+  await page.evaluate(async (m) => {
+    const pm = await import('./js/planMap.js');
+    pm.setViewMode(m);
+    document.querySelector(`[data-view-mode="${m}"]`)?.click();
   }, mode);
-  console.log(`  htxh axis: ${result} | toggle: ${toggleResult}`);
 
-  // Chờ data load, GL re-render và panel animate xong
-  await page.waitForTimeout(3000);
-  if (engine === 'maplibre') {
-    await page.evaluate((timeout) => {
-      const ml = window.__maplibreProto?.map;
-      if (!ml || (ml.loaded() && !ml.isMoving())) return;
-      return new Promise((r) => { const t = setTimeout(r, timeout); ml.once('idle', () => { clearTimeout(t); r(); }); });
-    }, 2000).catch(() => {});
+  await page.waitForFunction((m) => {
+    const btn = document.querySelector(`[data-view-mode="${m}"]`);
+    return btn?.getAttribute('aria-pressed') === 'true' || btn?.classList.contains('active');
+  }, mode, { timeout: 10000 }).catch(() => {});
+
+  await page.waitForTimeout(engine === 'maplibre' ? 4000 : 2500);
+  await waitMapIdle(page, engine, 3500);
+
+  const axisDbg = await page.evaluate(() => ({
+    bottomAxis: document.body.dataset.bottomAxis,
+    xahoiPane: !document.getElementById('layerPaneXaHoi')?.hidden,
+    qhPane: !document.getElementById('layerPaneQuyHoach')?.hidden,
+    viewHt: document.querySelector('[data-view-mode="HT"]')?.getAttribute('aria-pressed'),
+    viewQh: document.querySelector('[data-view-mode="QH"]')?.getAttribute('aria-pressed'),
+  }));
+  console.log(`  axis D: ${JSON.stringify(axisDbg)} | mode=${mode}`);
+  if (axisDbg.bottomAxis !== 'xahoi') {
+    throw new Error(`${scenarioName}: trục=${axisDbg.bottomAxis ?? '?'}, cần xahoi (D)`);
   }
-  await page.waitForTimeout(1000);
-  return result;
+  return 'xahoi';
 }
 
 /** Trích nội dung card */
@@ -360,7 +366,7 @@ async function runScenario(engine, viewMode) {
 
   // == MỞ TRỤC HTXH TRƯỚC KHI CHỤP BEFORE ==
   // (đảm bảo HT/QH toggle visible và đúng mode → before screenshot khác nhau giữa HT vs QH)
-  await openHtxhAxis(page, viewMode, engine);
+  await openHtxhAxis(page, viewMode, engine, name);
   await fitBbox(page, engine);
   await waitMapIdle(page, engine, 2000);
   await prep(page);
@@ -610,6 +616,20 @@ await browser.close();
 // ============================================================
 // --- Parity checks ---
 // ============================================================
+console.log('\n=== MD5 16 ảnh ===');
+const SHOT_NAMES = [];
+for (const eng of ['leaflet', 'maplibre']) {
+  for (const vm of ['ht', 'qh']) {
+    for (const kind of ['before', 'menu', 'ctx', 'toolbar']) {
+      SHOT_NAMES.push(`${eng}-${vm}-${kind}.png`);
+    }
+  }
+}
+for (const f of SHOT_NAMES) {
+  const h = md5(path.join(OUT, f));
+  console.log(`  ${h ? h.substring(0, 12) : 'MISSING'}  ${f}`);
+}
+
 console.log('\n=== Parity MD5 ===');
 const parityFails = [];
 
@@ -624,24 +644,11 @@ function checkPair(a, b, label, mustDiffer = true) {
     console.log(`  OK (${ha === hb ? 'giống' : 'khác nhau'}): ${label}`);
   }
 }
-function checkPairWarn(a, b, label) {
-  const ha = md5(path.join(OUT, a));
-  const hb = md5(path.join(OUT, b));
-  if (!ha || !hb) { console.log(`  SKIP: ${label} (file thiếu)`); return; }
-  if (ha === hb) {
-    console.warn(`  WARN: ${label} — ảnh giống nhau (GL layer có thể chưa render trước interaction; parity đã chứng minh qua ctx/toolbar)`);
-  } else {
-    console.log(`  OK (khác nhau): ${label}`);
-  }
-}
-
-// Before screenshots phải khác nhau (HT panel ≠ QH panel)
-// LF: Leaflet canvas markers khác giữa HT/QH → FAIL nếu giống
-// ML: GL layer có thể chưa render markers trước interaction → chỉ WARN nếu giống
+// Before + menu phải khác nhau giữa HT và QH (cả LF lẫn ML)
 checkPair('leaflet-ht-before.png', 'leaflet-qh-before.png', 'LF before HT vs QH', true);
-checkPairWarn('maplibre-ht-before.png', 'maplibre-qh-before.png', 'ML before HT vs QH');
+checkPair('maplibre-ht-before.png', 'maplibre-qh-before.png', 'ML before HT vs QH', true);
 checkPair('leaflet-ht-menu.png', 'leaflet-qh-menu.png', 'LF menu HT vs QH', true);
-checkPairWarn('maplibre-ht-menu.png', 'maplibre-qh-menu.png', 'ML menu HT vs QH');
+checkPair('maplibre-ht-menu.png', 'maplibre-qh-menu.png', 'ML menu HT vs QH', true);
 // Card screenshots phải khác nhau
 checkPair('maplibre-ht-ctx.png', 'maplibre-qh-ctx.png', 'ML ctx HT vs QH', true);
 checkPair('maplibre-ht-toolbar.png', 'maplibre-qh-toolbar.png', 'ML toolbar HT vs QH', true);
@@ -698,7 +705,10 @@ const report = {
   })),
   failed: failedScenarios,
   parityFails,
-  screenshots: fs.existsSync(OUT) ? fs.readdirSync(OUT).filter(f => f.endsWith('.png')) : []
+  screenshots: fs.existsSync(OUT) ? fs.readdirSync(OUT).filter(f => f.endsWith('.png')) : [],
+  md5: Object.fromEntries(
+    SHOT_NAMES.map(f => [f, md5(path.join(OUT, f))]).filter(([, h]) => h)
+  )
 };
 
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2), 'utf8');

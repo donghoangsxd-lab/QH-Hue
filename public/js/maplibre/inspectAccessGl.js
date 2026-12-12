@@ -29,6 +29,28 @@ const LY_LOTS_FILL = 'ia-lots-fill';
 const LY_LOTS_LINE = 'ia-lots-line';
 const LY_DEST_RING = 'ia-dest-ring';
 
+// Khớp ICON_FILES trong mapEngine.js (accessLotMarker)
+const ICON_FILES = {
+  '1-CV': { approved: 'Park.png', pending: 'Park2.png' },
+  '2-BDX': { approved: 'Parking.png', pending: 'Parking2.png' },
+  '3-MN': { approved: 'Mamnon.png', pending: 'Mamnon2.png' },
+  '4-TH': { approved: 'Tieuhoc.png', pending: 'Tieuhoc2.png' },
+  '5-THCS': { approved: 'THCS.png', pending: 'THCS2.png' },
+  '6-THPT': { approved: 'THPT.png', pending: 'THPT2.png' },
+  '7-YT': { approved: 'Yte.png', pending: 'Yte2.png' },
+  '8-VH': { approved: 'Vanhoa.png', pending: 'Vanhoa2.png' },
+  '9-TM': { approved: 'Cho.png', pending: 'Cho2.png' },
+  '12-CSD': { approved: 'Unused.png', pending: 'Unused2.png' },
+  '13-BUS': { approved: 'Bus.svg', pending: 'Bus2.svg' },
+  '10-PCCC': { approved: 'Pccc.svg', pending: 'Pccc2.svg' },
+  '11-NT': { approved: 'Nghiatrang.svg', pending: 'Nghiatrang2.svg' },
+  '14-NOXH': { approved: 'Noxh.svg', pending: 'Noxh2.svg' }
+};
+
+function infraTitle(name) {
+  return String(name || '').replace(/\s+–\s+[^–]*#\d+$/, '').trim() || String(name || '');
+}
+
 const WALK_M_PER_MIN = 80;
 const SEL_ACCENT = '#22d3ee';
 // Giống hằng số Leaflet addNegativeRing / INSPECT_INNER_OPACITY
@@ -96,25 +118,11 @@ const PANEL_CSS = `
   padding: 2px 4px;
 }
 #${PANEL_HOST_ID} .leaflet-popup-close-button:hover { color: #f1f5f9; }
-/* Chip tên công trình */
-.ia-chip-marker .inspect-lot-chip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: #0f172a;
-  border: 1px solid rgba(56,189,248,.5);
-  border-radius: 20px;
-  padding: 3px 8px 3px 5px;
-  font-size: 12px;
-  color: #e2e8f0;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-.ia-chip-marker .inspect-lot-chip img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+/* Chip: dùng .inspect-lot-chip trong style.css (parity Leaflet accessLotMarker) */
+.ia-chip-marker {
+  display: block;
+  overflow: visible;
+  pointer-events: auto;
 }
 `;
 
@@ -342,18 +350,12 @@ function clearChipMarkers() {
 
 function addChipMarker(map, lngLat, it) {
   const type = layerType(it) || it.type;
-  const approved = isApproved(it.status);
-  const iconFile = {
-    '1-CV': 'Park.png', '2-BDX': 'Parking.png', '3-MN': 'Kindergarten.png',
-    '4-TH': 'PrimarySchool.png', '5-THCS': 'MiddleSchool.png', '6-THPT': 'HighSchool.png',
-    '7-YT': 'Hospital.png', '8-VH': 'Culture.png', '9-TM': 'Market.png', '10-PCCC': 'FireStation.png'
-  };
-  const fname = iconFile[type] || 'Park.png';
-  const src = `./icons/${approved ? fname : fname.replace('.png', '2.png')}`;
-  const title = escapeHtml((it.name || 'Công trình').substring(0, 30));
+  const files = ICON_FILES[type] || ICON_FILES['1-CV'];
+  const iconUrl = `./icons/${isApproved(it.status) ? files.approved : files.pending}`;
+  const title = escapeHtml(infraTitle(it.name || 'Công trình'));
   const el = document.createElement('div');
   el.className = 'ia-chip-marker';
-  el.innerHTML = `<div class="inspect-lot-chip"><img src="${src}" alt="" /><span class="inspect-lot-name">${title}</span></div>`;
+  el.innerHTML = `<div class="inspect-lot-chip"><img src="${iconUrl}" alt="" /><span class="inspect-lot-name">${title}</span></div>`;
   const ml = window.maplibregl;
   if (!ml) return;
   const marker = new ml.Marker({ element: el, anchor: 'bottom' })
