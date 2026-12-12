@@ -11,6 +11,7 @@ import { LEVEL_EVENT, getLevel } from './mapLevel.js';
 import { investGroupLabel } from './investClassify.js';
 import { SHELL_V } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
+import { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
 
 async function closeCatalogIfOpen() {
   if (!document.body.classList.contains('catalog-table-on')) return;
@@ -212,9 +213,17 @@ function tilesHtml(items) {
   ).join('')}</div>`;
 }
 
+function attachOverviewToolbar(partHead) {
+  if (!partHead || partHead.querySelector('.bp-overview-toolbar')) return;
+  partHead.insertAdjacentHTML('beforeend', bottomPanelOverviewToolbarHtml());
+}
+
 function ensureHost(axisId) {
   let host = document.querySelector(`.bp-axis-host[data-axis="${axisId}"]`);
-  if (host) return host;
+  if (host) {
+    attachOverviewToolbar(host.querySelector('.bp-part2 .bp-part-head'));
+    return host;
+  }
   const wrap = document.getElementById('bottomAxisHosts');
   if (!wrap) return null;
   const titles = AXIS_TITLES[axisId] || { left: axisId, right: axisId };
@@ -240,6 +249,7 @@ function ensureHost(axisId) {
         <div class="bp-title-wrap">
           <b class="bp-part-title" data-axis-title="right">${escapeHtml(titles.right)}</b>
         </div>
+        ${bottomPanelOverviewToolbarHtml()}
       </div>
       <div class="bp-axis-body bp-axis-body-right">
         <div class="bp-chart-wrap"><canvas data-axis-bar></canvas></div>

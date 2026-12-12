@@ -40,6 +40,7 @@ import {
   phoneBottomShell,
   toggleStatTable,
   exportBottomPanelPdf,
+  syncBottomMaxButton,
   initGoogleSignIn,
   initBottomPanelEvents,
   restoreAdminSession,
@@ -657,9 +658,20 @@ function fillWardSelectorOptions() {
 function wireBottomPanelChrome() {
   if (window.__qhBottomPanelWired) return;
   window.__qhBottomPanelWired = true;
-  document.getElementById('btnToggleBottomMax')?.addEventListener('click', toggleBottomPanelMaximized);
-  document.getElementById('btnCollapseBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(true));
   bindPhoneBottomSwipe();
+  document.getElementById('bottomPanel')?.addEventListener('click', (e) => {
+    if (e.target.closest('.bp-chrome-toggle-max')) {
+      toggleBottomPanelMaximized();
+      return;
+    }
+    if (e.target.closest('.bp-chrome-collapse')) {
+      setBottomPanelCollapsed(true);
+      return;
+    }
+    if (e.target.closest('.bp-chrome-export-pdf')) {
+      void exportBottomPanelPdf();
+    }
+  });
   const markBpPage = (index) => {
     document.querySelectorAll('#bpPhonePager button').forEach((b) => {
       b.classList.toggle('is-on', Number(b.dataset.bpPage) === index);
@@ -685,8 +697,8 @@ function wireBottomPanelChrome() {
     if (phoneBottomShell() && !document.body.classList.contains('bottom-collapsed')) setBottomPanelMaximized(true);
   });
   document.getElementById('btnToggleStatTable')?.addEventListener('click', toggleStatTable);
-  document.getElementById('btnExportBottomPdf')?.addEventListener('click', exportBottomPanelPdf);
   document.getElementById('wardSelector')?.addEventListener('change', (e) => chooseWard(e.target.value || CITY_NAME));
+  syncBottomMaxButton(document.body.classList.contains('bottom-max'));
 }
 
 /**

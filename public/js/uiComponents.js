@@ -18,6 +18,9 @@ import { renderGreenGrowth, initGreenGrowthEvents, reloadGreenGrowthRoads } from
 import { renderUrbanClass, initUrbanClassEvents, reloadUrbanClassRoads } from './urbanClass.js';
 import { renderGeneralPlan, initGeneralPlanEvents, refreshGeneralPlanPanel } from './generalPlanUi.js';
 import { renderImm, initImmEvents, setImmVisible } from './immIndicators.js';
+import { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
+
+export { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
 
 let chartInstance = null;
 let infraPieInstance = null;
@@ -1327,14 +1330,16 @@ export function phoneBottomShell() {
     && !document.body.classList.contains('project-review');
 }
 
-function syncBottomMaxButton(maximized) {
-  const btn = document.getElementById('btnToggleBottomMax');
-  if (!btn) return;
-  btn.innerHTML = ico(maximized ? 'minimize' : 'maximize');
-  btn.title = maximized
+export function syncBottomMaxButton(maximized) {
+  const title = maximized
     ? (phoneBottomShell() ? 'Thu gọn' : 'Thu về 1/4 màn hình')
     : 'Phóng to toàn màn hình';
-  btn.setAttribute('aria-label', btn.title);
+  const html = ico(maximized ? 'minimize' : 'maximize');
+  document.querySelectorAll('.bp-chrome-toggle-max, #btnToggleBottomMax').forEach((btn) => {
+    btn.innerHTML = html;
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+  });
 }
 
 export function setBottomPanelMaximized(maximized) {
@@ -1669,7 +1674,17 @@ export async function exportBottomPanelPdf() {
     return;
   }
   const place = isCityMode() ? 'TP-Hue' : state.selectedWard;
-  const fileName = part2Page === 4 ? `Chi-tieu-hinh-thai-${place}.pdf`
+  const axis = document.body.dataset.bottomAxis || 'xahoi';
+  const axisPdf = {
+    hanhchinh: 'Truc-A-Hanh-chinh-overview',
+    quyhoach: 'Truc-B-Quy-hoach-overview',
+    hatang: 'Truc-C-Ha-tang-KT-overview',
+    kientruc: 'Truc-E-Kien-truc-overview',
+    dautu: 'Truc-F-Dau-tu-overview'
+  };
+  const fileName = axis !== 'xahoi' && axisPdf[axis]
+    ? `${axisPdf[axis]}.pdf`
+    : part2Page === 4 ? `Chi-tieu-hinh-thai-${place}.pdf`
     : part2Page === 3 ? `Quy-hoach-chung-${place}.pdf`
     : part2Page === 2 ? `Chi-Tieu-Tang-Truong-Xanh-${place}.pdf`
     : part2Page === 1 ? `Tieu-chi-Phan-loai-Do-thi-${place}.pdf`

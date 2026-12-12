@@ -5174,6 +5174,8 @@ body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-a
 }
 .bp-axis-host .bp-part { min-width: 0; min-height: 0; }
 .bp-axis-host .bp-part2 { border-left: 1px solid var(--border-color); }
+.bp-axis-host .bp-part2 .bp-part-head .bp-title-wrap { flex: 1; min-width: 0; }
+.bp-axis-host .bp-part2 .bp-part-head .bp-overview-toolbar { flex-shrink: 0; }
 .bp-axis-body {
   flex: 1;
   min-height: 0;
@@ -9353,7 +9355,7 @@ body.project-review.la-page #projectReviewHost {
   }
   body:not(.bottom-collapsed) .map-toolbar { bottom: 8px; }
   .map-toolbar .ui-btn-format { touch-action: manipulation; flex: 0 0 var(--tb-btn); }
-  #btnExportBottomPdf { display: none !important; }
+  body.catalog-table-on .bp-overview-toolbar .bp-chrome-export-pdf { display: none !important; }
   /* Điện thoại: một nút Đo và một nút Tra cứu, mỗi nút mở menu. Nút gốc giữ cho desktop và cho script bấm hộ. */
   .tb-phone-pick, .tb-group-pick { display: flex; position: relative; flex: 0 0 var(--tb-btn); width: var(--tb-btn); min-height: 0; }
   .tb-phone-pick .ui-btn-format, .tb-group-pick .ui-btn-format { width: 100%; height: 100%; }
