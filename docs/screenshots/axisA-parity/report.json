@@ -22,10 +22,10 @@
       "engine": "leaflet",
       "mode": "dvhc-badge",
       "clip": {
-        "x": 420,
-        "y": 200,
-        "width": 520,
-        "height": 420
+        "x": 300,
+        "y": 60,
+        "width": 820,
+        "height": 580
       }
     },
     {
@@ -33,45 +33,35 @@
       "engine": "maplibre",
       "mode": "dvhc-badge",
       "clip": {
-        "x": 420,
-        "y": 200,
-        "width": 520,
-        "height": 420
+        "x": 300,
+        "y": 60,
+        "width": 820,
+        "height": 580
       }
     },
     {
       "file": "cham-diem-z13-leaflet.png",
       "engine": "leaflet",
       "mode": "cham-diem",
-      "clip": {
-        "x": 420,
-        "y": 200,
-        "width": 520,
-        "height": 420
-      }
+      "chamDiemReady": true
     },
     {
       "file": "cham-diem-z13-maplibre.png",
       "engine": "maplibre",
       "mode": "cham-diem",
-      "clip": {
-        "x": 420,
-        "y": 200,
-        "width": 520,
-        "height": 420
-      }
+      "chamDiemReady": true
     },
     {
       "file": "dvhc-hover-leaflet.png",
       "engine": "leaflet",
       "mode": "hover",
-      "ward": "Phường Vĩnh Nghiệm"
+      "ward": "Phường Thuận Hóa"
     },
     {
       "file": "dvhc-hover-maplibre.png",
       "engine": "maplibre",
       "mode": "hover",
-      "ward": "Phường Vĩnh Nghiệm"
+      "ward": "Phường Thuận Hóa"
     }
   ]
 }

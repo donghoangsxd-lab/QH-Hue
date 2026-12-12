@@ -39,18 +39,42 @@ function isPhuong(name) {
   return String(name || '').startsWith('Phường ');
 }
 
+/**
+ * Tâm xấp xỉ từ ring ngoài polygon/multipolygon (khi wardLabelsList thiếu lat/lng).
+ * ensureWardsLoaded bỏ qua nếu geometry đã có (từ ensureWardLabelsForBottomPanel) →
+ * dùng centroid fallback thay vì phụ thuộc lat/lng được set sẵn.
+ */
+function approxCenter(geom) {
+  const ring = geom?.type === 'Polygon' ? geom.coordinates[0]
+    : geom?.type === 'MultiPolygon'
+      ? geom.coordinates.reduce((best, poly) =>
+          (poly[0]?.length || 0) > (best?.length || 0) ? poly[0] : best, null)
+      : null;
+  if (!ring?.length) return null;
+  let sumLat = 0, sumLng = 0;
+  for (const [lng, lat] of ring) { sumLng += lng; sumLat += lat; }
+  return { lat: sumLat / ring.length, lng: sumLng / ring.length };
+}
+
 /** Xây GeoJSON điểm badge từ state.wardLabelsList + phân loại theo mode HT/QH. */
 function buildBadgeData(mode) {
   const features = [];
   for (const w of (state.wardLabelsList || [])) {
-    if (!w?.name || w.lat == null || w.lng == null) continue;
+    if (!w?.name) continue;
     // Chỉ phường nhận badge II/III; xã giữ nền xanh không số (parity dvhcClassLayer.js).
     if (!isPhuong(w.name)) continue;
     const cls = classOf(w.name, mode);
     if (!cls) continue;
+    // Dùng lat/lng có sẵn hoặc tính centroid khi ensureWardsLoaded bỏ qua bởi vì geometry đã có.
+    let lat = w.lat, lng = w.lng;
+    if ((lat == null || lng == null) && w.geometry) {
+      const c = approxCenter(w.geometry);
+      if (c) { lat = c.lat; lng = c.lng; }
+    }
+    if (lat == null || lng == null) continue;
     features.push({
       type: 'Feature',
-      geometry: { type: 'Point', coordinates: [+w.lng, +w.lat] },
+      geometry: { type: 'Point', coordinates: [+lng, +lat] },
       properties: { name: w.name, cls }
     });
   }

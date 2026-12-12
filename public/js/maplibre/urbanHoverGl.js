@@ -161,22 +161,27 @@ function onMove(map, e) {
     }
   }
 
-  const z = map.getZoom();
-  if (z > WARD_HOVER_MAX_ZOOM_ML) {
-    hideTip(map);
-    return;
-  }
-  const ward = pickWard(map, point);
-  if (ward) {
-    // Tab ĐVHC: hiện badge tip phân loại II/III (parity dvhcClassLayer.js tooltipHtml).
-    if (isDvhc) {
+  // Tab ĐVHC: hiện tip phân loại II/III tại mọi zoom — parity dvhcClassLayer.js bindTooltip
+  // (Leaflet không có giới hạn zoom cho DVHC tooltip). Phải trước kiểm z>WARD_HOVER_MAX_ZOOM_ML.
+  if (isDvhc) {
+    const ward = pickWard(map, point);
+    if (ward) {
       const html = dvhcClassTipHtml(ward.name);
       if (html) {
         showTip(map, e.lngLat, html, `dvhc:${ward.name}`, { urban: false });
         return;
       }
     }
-    if (isUrban) {
+  }
+
+  const z = map.getZoom();
+  if (z > WARD_HOVER_MAX_ZOOM_ML) {
+    hideTip(map);
+    return;
+  }
+  if (isUrban) {
+    const ward = pickWard(map, point);
+    if (ward) {
       const side = urbanSide();
       const html = wardHoverTipHtml(ward.name, side);
       showTip(map, e.lngLat, html, `w:${side}:${ward.name}`, { urban: false });
