@@ -8,7 +8,7 @@ import { peekInfraRisk, riskSummaryHtml } from './riskLayer.js';
 import { updateInfraPieChart, reloadWardStats, signOutAdmin } from './uiComponents.js';
 import { geeApi, markDataWritten } from './api.js';
 import { POP_METHOD_EVENT, popQuery } from './popMethod.js';
-import { escapeHtml, isApproved, fmtNum, formatPlanArea, distanceMeters, wardLabelFontSize, showToast, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
+import { escapeHtml, isApproved, fmtNum, formatPlanArea, distanceMeters, wardLabelFontSize, showToast, showLotCiteCopiedTip, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { createSketchEditSession } from './sketchEdit.js';
 import { createVertexHandles, vertexMenuButton } from './vertexHandles.js';
 import { showCsdProof, clearCsdProof } from './csdProof.js';
@@ -3200,7 +3200,8 @@ export function bindLotCiteCopy(popup, p, opts) {
     });
     const ok = await copyPlain(text);
     btn.classList.toggle('is-ok', ok);
-    showToast(ok ? 'Đã chép thông tin quy hoạch lô' : 'Không chép được văn bản', ok ? 'success' : 'error');
+    if (ok) showLotCiteCopiedTip(btn);
+    else showToast('Không chép được văn bản', 'error');
   });
 }
 

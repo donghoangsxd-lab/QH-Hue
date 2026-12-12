@@ -12429,6 +12429,26 @@ html.is-phone .esc-hint {
   transform: translateX(-50%);
 }
 /* Chép thông tin lô: icon .pp-cite-btn trên hàng công cụ (không nút full-width). */
+.pp-cite-copy-tip {
+  position: fixed;
+  z-index: 12050;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 5px 9px;
+  border-radius: 6px;
+  font: 12px/1.35 var(--axis-font, system-ui, sans-serif);
+  color: var(--text-main, #e2e8f0);
+  background: var(--bg-dark, #0f172a);
+  border: 1px solid var(--border-color, #334155);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.pp-cite-copy-tip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
 
 /* === Panel Quy chế kiến trúc (Trục E – Quy chế tab) === */
 .quyche-panel { font-family: var(--axis-font); font-size: var(--axis-fs-row); color: var(--axis-color); padding: 0 0 12px; }

@@ -61,6 +61,9 @@ assert.match(cite, /Chức năng sử dụng đất: Đất cây xanh/);
 assert.doesNotMatch(cite, /Chức năng sử dụng đất: Đất Đất/);
 assert.match(cite, /Tầng cao xây dựng tối đa: 5 tầng/);
 assert.doesNotMatch(cite, /UBND thành phố Huế phê duyệt/);
+assert.doesNotMatch(cite, /\n\n- Mật độ xây dựng/, 'bullets: one line break between chức năng and mật độ');
+assert.doesNotMatch(cite, /\n\n- Tầng cao/, 'bullets: no blank line between metric lines');
+assert.match(cite, /\n- Chức năng sử dụng đất:[^\n]+\n- Mật độ xây dựng/);
 
 const citeNeedPrefix = buildLotCiteText({
   projectFullName: 'phân khu Hương Vân',
@@ -218,8 +221,18 @@ assert.doesNotMatch(citePartialMetrics, /Tầng cao xây dựng tối đa/);
 assert.doesNotMatch(citePartialMetrics, /Hệ số sử dụng đất tối đa/);
 
 // MapLibre tools.js phải import và gọi resolveCiteAgency
+const utilsJs = fs.readFileSync(new URL('../public/js/utils.js', import.meta.url), 'utf8');
+assert.match(utilsJs, /showLotCiteCopiedTip/);
+assert.match(utilsJs, /Đã trích xuất thông tin quy hoạch/);
+assert.match(
+  fs.readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8'),
+  /\.pp-cite-copy-tip/
+);
+
 const mlTools = fs.readFileSync(new URL('../public/js/maplibre/lots/tools.js', import.meta.url), 'utf8');
+assert.match(mlTools, /showLotCiteCopiedTip/);
 assert.match(mlTools, /resolveCiteAgency/);
+assert.doesNotMatch(mlTools, /Đã chép thông tin quy hoạch lô/);
 assert.match(mlTools, /await resolveCiteAgency/);
 // Nút copy phải dùng meta.agency, không còn agency: '' cứng trong click handler
 assert.match(mlTools, /agency: meta\.agency/);
@@ -239,6 +252,8 @@ const citeMake = tools.indexOf("make('pp-cite-btn'");
 const buildupMake = tools.indexOf("make('pp-buildup-btn'");
 assert.ok(citeMake >= 0 && buildupMake >= 0, 'cite/buildup make() missing');
 assert.ok(citeMake < buildupMake, 'cite icon must be created before buildup icon');
+assert.match(engine, /showLotCiteCopiedTip/);
+assert.doesNotMatch(engine, /Đã chép thông tin quy hoạch lô/);
 assert.match(engine, /cite:\s*lotCiteEligible\(p\)/);
 assert.match(engine, /chép thông tin quy hoạch › mật độ xây dựng/i);
 

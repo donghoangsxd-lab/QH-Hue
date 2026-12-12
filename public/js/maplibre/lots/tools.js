@@ -2,7 +2,7 @@
  * Nút hàng công cụ thẻ lô: chép thông tin QH, mật độ (hook), định vị (chia sẻ / chỉ đường).
  */
 
-import { ico } from '../../utils.js';
+import { ico, showLotCiteCopiedTip } from '../../utils.js';
 import { buildLotCiteText } from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
@@ -196,7 +196,8 @@ export function attachLotTools(host, {
       });
       const ok = await copyPlain(text);
       btn.classList.toggle('is-ok', ok);
-      toast(ok ? 'Đã chép thông tin quy hoạch lô' : 'Không chép được văn bản', ok ? 'ok' : 'err');
+      if (ok) showLotCiteCopiedTip(btn);
+      else toast('Không chép được văn bản', 'err');
     };
     btn.addEventListener('click', onCite);
     cleaners.push(() => btn.removeEventListener('click', onCite));

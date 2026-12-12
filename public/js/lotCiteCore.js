@@ -281,13 +281,12 @@ export function buildLotCiteText(input = {}) {
     ? `Theo ${citeProjectPhrase(project)} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
     : `Theo ${citeProjectPhrase(project)}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
 
-  const lines = [header, ''];
-  if (land !== MISSING) lines.push(`- Chức năng sử dụng đất: ${land}`, '');
-  if (coverage !== MISSING) lines.push(`- Mật độ xây dựng tối đa: ${coverage} %`);
-  if (floors !== MISSING) lines.push(`- Tầng cao xây dựng tối đa: ${floors} tầng`);
-  if (far !== MISSING) lines.push(`- Hệ số sử dụng đất tối đa: ${far} lần`);
-  while (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-  return lines.join('\n');
+  const bullets = [];
+  if (land !== MISSING) bullets.push(`- Chức năng sử dụng đất: ${land}`);
+  if (coverage !== MISSING) bullets.push(`- Mật độ xây dựng tối đa: ${coverage} %`);
+  if (floors !== MISSING) bullets.push(`- Tầng cao xây dựng tối đa: ${floors} tầng`);
+  if (far !== MISSING) bullets.push(`- Hệ số sử dụng đất tối đa: ${far} lần`);
+  return bullets.length ? `${header}\n${bullets.join('\n')}` : header;
 }
 
 export function summarizeAgencySources(rows) {

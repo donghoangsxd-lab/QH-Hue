@@ -1,0 +1,8 @@
+{
+  "copiedTextAfter": "Theo Quy hoạch phân khu TT phía Nam đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 2882/QĐ-UBND ngày 08/11/2024, khu đất ký hiệu 5-OCT1 có thông tin quy hoạch như sau:\n- Chức năng sử dụng đất: Nhóm nhà ở\n- Mật độ xây dựng tối đa: 40 %\n- Tầng cao xây dựng tối đa: 5 tầng\n- Hệ số sử dụng đất tối đa: 1,2 lần",
+  "copiedTextBeforeNote": "Trước fix, sau dòng Chức năng có thêm phần tử rỗng trong mảng lines → \\n\\n trước Mật độ.",
+  "shots": [
+    "lot-copy-tooltip-desktop.png",
+    "lot-copy-tooltip-phone.png"
+  ]
+}
