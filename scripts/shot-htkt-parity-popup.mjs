@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
- * Cặp LF/ML trục C: satellite, cùng bbox + padding, cùng checkbox (giao-thong), cùng popup HTML.
+ * Cặp LF/ML trục C: satellite, cùng bbox + padding, cùng checkbox UI (đầu mối giao thông), cùng popup HTML.
  * node scripts/shot-htkt-parity-popup.mjs --base=https://...workers.dev
+ *
+ * Quy trình:
+ *   1) ML: mở trục C, click checkbox UI «Hiện trạng công trình đầu mối giao thông»,
+ *      fitBounds, chờ idle, tìm điểm 13-BUS gần tâm trong rawDataList → shared.lfPoint.
+ *      Click ML tại toạ độ đó; nếu không có CN feature → fallback onPointClick(lfPoint, mlMap).
+ *   2) LF: mở trục C, click cùng checkbox, fitBounds, gọi onPointClick(lfPoint).
+ *   Cả hai dùng cùng nền satellite, cùng bbox, cùng feature.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,10 +23,10 @@ const OUT = path.join(root, 'docs/screenshots/htkt-points-parity');
 const W = 1400, H = 900;
 const SIDEBAR = 320;
 
-/** Bbox trung tâm Huế — cùng giá trị cho cả hai engine */
-const BBOX = { west: 107.545, south: 16.448, east: 107.645, north: 16.510 };
-const PAD_ML = { top: 60, bottom: 60, left: 320, right: 80 };
-const PAD_LF_TL = [320, 60];
+/** Bbox trung tâm Huế — đủ nhỏ để zoom ~z14-15, hiện cầu Trường Tiền */
+const BBOX = { west: 107.572, south: 16.449, east: 107.618, north: 16.472 };
+const PAD_ML = { top: 60, bottom: 60, left: SIDEBAR, right: 80 };
+const PAD_LF_TL = [SIDEBAR, 60];
 const PAD_LF_BR = [80, 60];
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -37,18 +44,17 @@ const browser = await pw.chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined
 });
 
-/** Ẩn UI toast/progress, đóng intro. */
+/** Ẩn UI toast/progress/overlay, đóng intro. */
 async function prep(page) {
   await page.evaluate(() => {
     document.getElementById('overviewPanel')?.setAttribute('hidden', '');
-    document.querySelectorAll('.toast, #dataLoadNotice, #loadProgress, #debugBar, #qhShellOffer').forEach((el) => {
-      el.hidden = true; el.style.display = 'none';
-    });
+    document.querySelectorAll('.toast, #dataLoadNotice, #loadProgress, #debugBar, #qhShellOffer')
+      .forEach((el) => { el.hidden = true; el.style.display = 'none'; });
     try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
   });
 }
 
-/** Chờ idle MapLibre hoặc timeout */
+/** Chờ idle MapLibre */
 async function waitIdle(page, ms = 15000) {
   await page.evaluate((timeout) => new Promise((resolve) => {
     const map = window.__maplibreProto?.map;
@@ -58,7 +64,7 @@ async function waitIdle(page, ms = 15000) {
   }), ms).catch(() => {});
 }
 
-/** Chờ CN PMTiles bắt đầu render */
+/** Chờ CN PMTiles mount xong */
 async function waitCnReady(page, ms = 25000) {
   await page.evaluate((timeout) => new Promise((resolve) => {
     if (window.__maplibreInfra?.getCnLayers?.()?.length) { resolve(); return; }
@@ -67,13 +73,63 @@ async function waitCnReady(page, ms = 25000) {
   }), ms).catch(() => {});
 }
 
+/** Chờ app ready (ML hoặc LF). */
+async function waitReady(page, engine) {
+  if (engine === 'maplibre') {
+    await page.waitForFunction(() => !!window.__maplibreAxes && !!window.__maplibreProto?.map, null, { timeout: 120000 });
+  } else {
+    await page.waitForFunction(
+      () => !!window.L && !!document.querySelector('.leaflet-container'),
+      null, { timeout: 120000 }
+    );
+  }
+}
+
 /**
- * Mở trục C (hatang), tick checkbox giao-thong rồi để syncCnFromCheckboxes xử lý.
- * Không tự gọi setLayoutProperty — tuân thủ đúng checkbox binding.
+ * Click checkbox UI «Công trình đầu mối giao thông» (loại điểm).
+ * Mở accordion sector giao-thong nếu cần, rồi click data-cn-layer đầu tiên.
+ * Trả {found, id} để log.
  */
-async function axisC(page, engine) {
-  // Mở trục hatang
-  for (let attempt = 0; attempt < 5; attempt++) {
+async function clickDauMoiCheckbox(page) {
+  return page.evaluate(async () => {
+    // Thử mở accordion scheme nếu còn đóng
+    document.querySelectorAll('.cn-accordion-toggle, [data-scheme-toggle]')
+      .forEach((btn) => { if (btn.getAttribute('aria-expanded') === 'false') btn.click(); });
+    await new Promise((r) => setTimeout(r, 300));
+
+    // Mở accordion sector giao-thong
+    document.querySelectorAll('button[data-htkt-fold="giao-thong"]').forEach((btn) => {
+      if (btn.getAttribute('aria-expanded') === 'false' || !btn.getAttribute('aria-expanded')) {
+        btn.click();
+      }
+    });
+    await new Promise((r) => setTimeout(r, 300));
+
+    // Tìm bằng text «đầu mối giao» trước
+    for (const lbl of document.querySelectorAll('label.cn-layer')) {
+      if (/đầu mối giao|cong trinh giao/i.test(lbl.textContent)) {
+        const cb = lbl.querySelector('input[data-cn-layer]');
+        if (cb) {
+          if (!cb.checked) cb.click();
+          return { found: true, via: 'text', id: cb.getAttribute('data-cn-layer') };
+        }
+      }
+    }
+    // Fallback: data-cn-layer đầu tiên trong sector giao-thong
+    for (const row of document.querySelectorAll('[data-htkt-sector-row="giao-thong"]')) {
+      const cb = row.querySelector('input[data-cn-layer]');
+      if (cb) {
+        if (!cb.checked) cb.click();
+        return { found: true, via: 'first-in-sector', id: cb.getAttribute('data-cn-layer') };
+      }
+    }
+    return { found: false };
+  });
+}
+
+/** Mở trục hatang, bật CN checkbox, chờ PMTiles. */
+async function openAxisC(page, engine) {
+  for (let i = 0; i < 5; i++) {
     const on = await page.evaluate(() => document.getElementById('layerMain')?.dataset?.active === 'hatang').catch(() => false);
     if (on) break;
     await page.locator('#axisDock [data-axis-dock="hatang"]').click({ force: true }).catch(() => {});
@@ -86,6 +142,7 @@ async function axisC(page, engine) {
   }
 
   if (engine === 'maplibre') {
+    // syncAxisLayers bật trục hatang
     await page.evaluate(async () => {
       await window.__maplibreAxes?.syncAxisLayers?.('hatang');
       window.__maplibreAxes?.applyHtktPointFilter?.();
@@ -93,46 +150,26 @@ async function axisC(page, engine) {
     await waitCnReady(page, 25000);
     await waitIdle(page, 10000);
 
-    // Bật CN giao-thong qua infra API chính thức (setLayerVisible) —
-    // dùng đúng channel, không gọi setLayoutProperty trực tiếp.
-    const cnOn = await page.evaluate(async () => {
-      const api = window.__maplibreInfra;
-      if (!api) return { ok: false, reason: 'no __maplibreInfra' };
-      const ready = api.getCnLayers?.() || [];
-      if (!ready.includes('cn_giao_thong')) {
-        // Thử import và bật trực tiếp
-        const { syncCnFromCheckboxes } = await import('/js/maplibre/axisLayers.js').catch(() => ({}));
-        if (typeof syncCnFromCheckboxes === 'function') {
-          // Giả lập checkbox: tạm thêm checkbox ảo vào DOM rồi sync
-          let tempCb = document.getElementById('__shot-cb-giao-thong');
-          if (!tempCb) {
-            tempCb = document.createElement('input');
-            tempCb.type = 'checkbox'; tempCb.checked = true;
-            tempCb.setAttribute('data-htkt-sector', 'giao-thong');
-            tempCb.id = '__shot-cb-giao-thong';
-            document.getElementById('layerMain')?.appendChild(tempCb);
-          } else { tempCb.checked = true; }
-          syncCnFromCheckboxes();
-          return { ok: true, via: 'syncCnFromCheckboxes with temp checkbox' };
-        }
-        return { ok: false, reason: `cn_giao_thong not in ready: ${ready.join(',')}` };
-      }
-      api.setLayerVisible('cn_giao_thong', true);
-      return { ok: true, via: 'setLayerVisible cn_giao_thong', ready };
-    });
-    console.log(`  [maplibre] CN giao-thong enabled:`, JSON.stringify(cnOn));
+    // Click checkbox UI «Công trình đầu mối giao thông» — không dùng API trực tiếp
+    const cbResult = await clickDauMoiCheckbox(page);
+    console.log('  [ML] checkbox click:', JSON.stringify(cbResult));
+    // Chờ syncCnFromCheckboxes xử lý (queueMicrotask)
+    await page.waitForTimeout(600);
     await waitIdle(page, 8000);
-    await page.waitForTimeout(500);
   } else {
     await page.evaluate(async () => {
       const me = await import('/js/mapEngine.js');
       window.__leafletMap = me.map;
     });
     await page.waitForTimeout(1500);
+    // LF: click cùng checkbox
+    const cbResult = await clickDauMoiCheckbox(page);
+    console.log('  [LF] checkbox click:', JSON.stringify(cbResult));
+    await page.waitForTimeout(500);
   }
 }
 
-/** Fit về bbox cùng padding — phải gọi SAU khi axis đã bật để ghi đè view axis C. */
+/** fitBounds với cùng bbox + padding; chụp SAU khi idle/moveend xong. */
 async function fitBbox(page, engine) {
   await page.evaluate(async ({ eng, bb, padML, padLfTL, padLfBR }) => {
     if (eng === 'maplibre') {
@@ -157,118 +194,158 @@ async function fitBbox(page, engine) {
   }
 }
 
-/** Tìm CN PMTiles feature gần tâm viewport nhất (ML engine). */
-async function pickMlCenterPoint(page) {
-  return page.evaluate(async ({ SIDEBAR, W, H }) => {
-    const map = window.__maplibreProto?.map;
-    if (!map) return null;
-    const vcx = (SIDEBAR + W - 80) / 2;
-    const vcy = H / 2;
-    const layerIds = (map.getStyle()?.layers || [])
-      .map((l) => l.id)
-      .filter((id) => (id === 'infra-ht-circle' || id === 'infra-ht-pending' || /^infra-cn-.+-circle$/.test(id))
-        && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
-    console.log('[shot-ml] circle layers visible:', layerIds.join(', ') || 'none');
-    if (!layerIds.length) return { err: 'no visible layers' };
-
-    let feats = map.queryRenderedFeatures(
-      [[SIDEBAR, 50], [W - 60, H - 50]], { layers: layerIds }
-    ) || [];
-    if (!feats.length) return { err: 'no features', layerCount: layerIds.length };
-
-    let best = feats[0], bestD = Infinity;
-    feats.forEach((f) => {
-      if (!f.geometry?.coordinates) return;
-      const p = map.project(f.geometry.coordinates);
-      const d = (p.x - vcx) ** 2 + (p.y - vcy) ** 2;
-      if (d < bestD) { bestD = d; best = f; }
-    });
-    const c = best.geometry?.coordinates;
-    if (!c) return { err: 'no geometry' };
-    const sc = map.project(c);
-    return { lng: c[0], lat: c[1], sx: sc.x, sy: sc.y, layerId: best.layer?.id || '', props: best.properties || {} };
-  }, { SIDEBAR, W, H });
+/** Lấy center/zoom hiện tại của map. */
+async function getView(page, engine) {
+  return page.evaluate(({ eng }) => {
+    if (eng === 'maplibre') {
+      const map = window.__maplibreProto?.map;
+      if (!map) return null;
+      const c = map.getCenter();
+      return { lng: +c.lng.toFixed(5), lat: +c.lat.toFixed(5), zoom: +map.getZoom().toFixed(2) };
+    }
+    const m = window.__leafletMap;
+    if (!m) return null;
+    const c = m.getCenter();
+    return { lng: +c.lng.toFixed(5), lat: +c.lat.toFixed(5), zoom: +m.getZoom().toFixed(2) };
+  }, { eng: engine });
 }
 
 /**
- * Mở ML popup: click tại tọa độ màn hình của feature.
- * Sau khi fix index.js, onInfraClick sẽ gọi onPointClick → popup nền tối chuẩn.
+ * Tìm điểm rawDataList gần tâm viewport nhất, ưu tiên type 13-BUS.
+ * Trả null nếu không tìm thấy.
  */
-async function openMlPopup(page, hit) {
-  const { lng, lat, sx, sy } = hit;
+async function findLfPoint(page) {
+  return page.evaluate(async ({ SIDEBAR, W, H, bb }) => {
+    const [{ state }] = await Promise.all([import('/js/state.js')]);
+    const list = state.rawDataList || [];
+    if (!list.length) return null;
+    const vcx = (SIDEBAR + W - 80) / 2;
+    const vcy = H / 2;
+    let m = window.__leafletMap;
+    if (!m) { const me = await import('/js/mapEngine.js'); m = me.map; window.__leafletMap = m; }
 
-  // Thử click thực qua Playwright mouse (kích hoạt onInfraClick → onPointClick sau khi sửa code)
-  if (Number.isFinite(sx) && Number.isFinite(sy)) {
-    await page.mouse.click(sx, sy);
+    // Lọc điểm trong bbox
+    const inBbox = list.filter((p) => {
+      const lat = +p.Latitude || +p.lat;
+      const lng = +p.Longitude || +p.lng;
+      return lat >= bb.south && lat <= bb.north && lng >= bb.west && lng <= bb.east;
+    });
+
+    const score = (p) => {
+      const lat = +p.Latitude || +p.lat;
+      const lng = +p.Longitude || +p.lng;
+      let pt = { x: 0, y: 0 };
+      try { pt = m?.latLngToContainerPoint([lat, lng]) || pt; } catch { /* */ }
+      const dist = (pt.x - vcx) ** 2 + (pt.y - vcy) ** 2;
+      // Ưu tiên 13-BUS; điểm ngoài viewport vẫn tính nhưng thêm penalty
+      return dist + (p.type === '13-BUS' ? 0 : 1e8);
+    };
+
+    // 1. Tìm 13-BUS trong bbox
+    const busList = inBbox.filter((p) => p.type === '13-BUS');
+    if (busList.length) {
+      const best = busList.reduce((a, b) => score(a) < score(b) ? a : b);
+      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
+    }
+    // 2. Bất kỳ điểm trong bbox
+    if (inBbox.length) {
+      const best = inBbox.reduce((a, b) => score(a) < score(b) ? a : b);
+      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
+    }
+    // 3. 13-BUS gần bbox nhất
+    const busFallback = list.filter((p) => p.type === '13-BUS');
+    if (busFallback.length) {
+      const cx = (bb.west + bb.east) / 2, cy = (bb.south + bb.north) / 2;
+      const best = busFallback.reduce((a, b) => {
+        const da = (+a.Longitude - cx) ** 2 + (+a.Latitude - cy) ** 2;
+        const db = (+b.Longitude - cx) ** 2 + (+b.Latitude - cy) ** 2;
+        return da < db ? a : b;
+      });
+      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
+    }
+    return null;
+  }, { SIDEBAR, W, H, bb: BBOX });
+}
+
+/**
+ * Mở ML popup: project lat/lng → click tại đó.
+ * Nếu không có CN feature tại vị trí đó → fallback onPointClick(lfPoint, map).
+ */
+async function openMlPopup(page, lfPoint) {
+  if (!lfPoint) return;
+  const { lat, lng } = lfPoint;
+
+  // Project toạ độ sang screen
+  const sc = await page.evaluate(({ lat, lng }) => {
+    const map = window.__maplibreProto?.map;
+    if (!map) return null;
+    const p = map.project([lng, lat]);
+    return { sx: Math.round(p.x), sy: Math.round(p.y) };
+  }, { lat, lng });
+
+  if (sc && Number.isFinite(sc.sx) && Number.isFinite(sc.sy)) {
+    console.log(`  [ML] click tại screen (${sc.sx}, ${sc.sy}) ← (${lng.toFixed(4)}, ${lat.toFixed(4)})`);
+    await page.mouse.click(sc.sx, sc.sy);
+    await page.waitForTimeout(500);
   }
 
-  // Đợi popup xuất hiện
+  // Chờ popup
   const appeared = await page.waitForSelector(
     '.maplibregl-popup.maplibre-infra-popup, .maplibregl-popup.infra-popup',
-    { timeout: 5000 }
+    { timeout: 4000 }
   ).then(() => true).catch(() => false);
 
   if (!appeared) {
-    // Fallback: gọi onPointClick trực tiếp với adapted point từ feature props
-    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick');
-    await page.evaluate(async ({ lng, lat, props, layerId }) => {
-      const cnKey = layerId.replace(/^infra-cn-/, '').replace(/-circle$/, '');
-      const CN_KEY_TO_TYPE = {
-        cn_giao_thong: '15-GT', cn_cap_nuoc: '16-CN', cn_cap_dien: '17-CD',
-        cn_san_nen_thoat_mua: '18-SM', cn_thoat_nuoc_thai: '19-XL',
-        cn_chat_thai_ran_nghia_trang: '20-CTR', cn_thong_tin_lien_lac: '21-TT',
-      };
-      const type = CN_KEY_TO_TYPE[cnKey] || '15-GT';
-      const pName = props?.tencongtrinh || props?.tendoituong || props?.tenduong || props?.ten || props?.name || 'Công trình hạ tầng';
-      const pt = {
-        id: `cn_${cnKey}_${[lng.toFixed(5), lat.toFixed(5)].join('_')}`,
-        name: pName, Ten_CongTrinh: pName, type,
-        lat, lng, status: 'TRUE', TrangThai: 'TRUE',
-        Ten_XaPhuong: props?.xa || props?.phuong || '',
-        QuyMo_HT: props?.loai || '', QuyMo_QH: '', BanKinh: 0,
-        Nhom_HaTang: 'C', scenario: 'HT',
-      };
-      const { onPointClick } = await import('/js/mapEngine.js');
-      if (typeof onPointClick === 'function') onPointClick(pt);
-    }, { lng, lat, props: hit.props || {}, layerId: hit.layerId || '' });
+    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick(lfPoint, map)');
+    // Fallback: dùng đúng point LF (cùng type, name, BanKinh) → HTML giống hệt LF
+    await page.evaluate(async ({ lat, lng, type, name }) => {
+      const [{ state }, me] = await Promise.all([import('/js/state.js'), import('/js/mapEngine.js')]);
+      const map = window.__maplibreProto?.map;
+
+      // Tìm đúng object từ rawDataList theo lat/lng
+      const eps = 0.001;
+      let pt = (state.rawDataList || []).find(
+        (p) => Math.abs((+p.Latitude || +p.lat) - lat) < eps
+             && Math.abs((+p.Longitude || +p.lng) - lng) < eps
+      );
+      if (!pt) {
+        // Tạo point tối giản từ thông tin đã biết
+        pt = {
+          id: `fallback_${[lng.toFixed(5), lat.toFixed(5)].join('_')}`,
+          name, Ten_CongTrinh: name, type,
+          lat, lng, Latitude: lat, Longitude: lng,
+          status: 'TRUE', TrangThai: 'TRUE',
+          BanKinh: 500, Nhom_HaTang: 'C', scenario: 'HT',
+        };
+      }
+      if (typeof me.onPointClick === 'function') me.onPointClick(pt, map);
+    }, { lat, lng, type: lfPoint.type, name: lfPoint.name });
     await page.waitForSelector('.maplibregl-popup.maplibre-infra-popup', { timeout: 8000 }).catch(() => {});
   }
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1000);
 }
 
-/** Mở LF popup: tìm rawDataList point gần tâm viewport, gọi onPointClick. */
-async function openLfPopup(page, lng, lat) {
-  await page.evaluate(async ({ lng, lat, SIDEBAR, W, H }) => {
-    let m = window.__leafletMap;
-    if (!m) { const me = await import('/js/mapEngine.js'); m = me.map; window.__leafletMap = m; }
-    if (!m) return;
-    const [{ state }, me2] = await Promise.all([import('/js/state.js'), import('/js/mapEngine.js')]);
-    const bnds = m.getBounds();
-    const vcx = (SIDEBAR + W - 80) / 2, vcy = H / 2;
-
-    // Tìm điểm nằm trong viewport gần tâm nhất
-    let bst = null, bstD = Infinity;
-    (state.rawDataList || []).forEach((p) => {
-      const pLat = +p.Latitude || +p.lat;
-      const pLng = +p.Longitude || +p.lng;
-      if (!pLat || !pLng) return;
-      if (!bnds.contains([pLat, pLng])) return;
-      const pt = m.latLngToContainerPoint([pLat, pLng]);
-      if (pt.x < SIDEBAR + 20 || pt.x > W - 80 || pt.y < 50 || pt.y > H - 50) return;
-      const d = (pt.x - vcx) ** 2 + (pt.y - vcy) ** 2;
-      if (d < bstD) { bstD = d; bst = p; }
-    });
-
-    if (!bst && state.rawDataList?.length) {
-      // Fallback: điểm gần tọa độ nhất
-      let nearD = Infinity;
-      state.rawDataList.forEach((p) => {
-        const d = (+p.Longitude - lng) ** 2 + (+p.Latitude - lat) ** 2;
-        if (d < nearD) { nearD = d; bst = p; }
+/** Mở LF popup: gọi onPointClick trực tiếp với rawDataList point. */
+async function openLfPopup(page, lfPoint) {
+  if (!lfPoint) return;
+  const { lat, lng } = lfPoint;
+  await page.evaluate(async ({ lat, lng }) => {
+    const [{ state }, me] = await Promise.all([import('/js/state.js'), import('/js/mapEngine.js')]);
+    const eps = 0.001;
+    let pt = (state.rawDataList || []).find(
+      (p) => Math.abs((+p.Latitude || +p.lat) - lat) < eps
+           && Math.abs((+p.Longitude || +p.lng) - lng) < eps
+    );
+    if (!pt && state.rawDataList?.length) {
+      // Điểm gần nhất
+      pt = state.rawDataList.reduce((a, b) => {
+        const da = (+a.Longitude - lng) ** 2 + (+a.Latitude - lat) ** 2;
+        const db = (+b.Longitude - lng) ** 2 + (+b.Latitude - lat) ** 2;
+        return da < db ? a : b;
       });
     }
-    if (bst && typeof me2.onPointClick === 'function') me2.onPointClick(bst);
-  }, { lng, lat, SIDEBAR, W, H });
+    if (pt && typeof me.onPointClick === 'function') me.onPointClick(pt);
+  }, { lat, lng });
   await page.waitForTimeout(2500);
 }
 
@@ -291,40 +368,39 @@ async function cropPopup(page, outPath) {
   return true;
 }
 
-/** Chờ app ready (ML hoặc LF). */
-async function waitReady(page, engine) {
-  if (engine === 'maplibre') {
-    await page.waitForFunction(() => !!window.__maplibreAxes && !!window.__maplibreProto?.map, null, { timeout: 120000 });
-  } else {
-    await page.waitForFunction(
-      () => !!window.L && !!document.querySelector('.leaflet-container'),
-      null, { timeout: 120000 }
-    );
-  }
-}
-
 // ---- MAIN ----
-let shared = { bbox: BBOX, click: null };
+let shared = { bbox: BBOX, lfPoint: null, mlView: null, lfView: null };
 
-console.log('1/2  ML: fit bbox, pick popup point, chụp...');
+console.log('1/2  ML: fit bbox, click checkbox, chụp...');
 {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   await page.goto(`${BASE}/?engine=maplibre&intro=0`, { waitUntil: 'commit', timeout: 180000 });
   await waitReady(page, 'maplibre');
   await prep(page);
-  await axisC(page, 'maplibre');
+  await openAxisC(page, 'maplibre');
   await fitBbox(page, 'maplibre');
 
-  const hit = await pickMlCenterPoint(page);
-  console.log('  ML center hit:', hit?.lng ? `(${hit.lng.toFixed(4)},${hit.lat.toFixed(4)}) ${hit.layerId}` : JSON.stringify(hit));
+  // Log view sau idle
+  shared.mlView = await getView(page, 'maplibre');
+  console.log('  [ML] view:', JSON.stringify(shared.mlView));
 
-  if (hit?.lng) {
-    shared.click = { lng: hit.lng, lat: hit.lat };
-    await openMlPopup(page, hit);
+  // Tìm LF point từ rawDataList (ML engine cũng có state.rawDataList)
+  if (!shared.lfPoint) {
+    // Thử lấy từ ML page trước
+    shared.lfPoint = await findLfPoint(page);
+    if (shared.lfPoint) {
+      console.log('  LF point (từ ML page):', JSON.stringify(shared.lfPoint));
+    }
   }
+
+  if (shared.lfPoint) {
+    await openMlPopup(page, shared.lfPoint);
+  } else {
+    console.warn('  [ML] Không tìm thấy rawDataList point, bỏ popup step');
+  }
+
   await page.screenshot({ path: path.join(OUT, 'maplibre-c-gt.png') });
-  const cropP = path.join(OUT, 'maplibre-c-popup-crop.png');
-  await cropPopup(page, cropP);
+  await cropPopup(page, path.join(OUT, 'maplibre-c-popup-crop.png'));
   await page.close();
 }
 
@@ -334,20 +410,32 @@ console.log('2/2  LF: same bbox + popup...');
   await page.goto(`${BASE}/?engine=leaflet&intro=0`, { waitUntil: 'commit', timeout: 180000 });
   await waitReady(page, 'leaflet');
   await prep(page);
-  await axisC(page, 'leaflet');
+  await openAxisC(page, 'leaflet');
   await fitBbox(page, 'leaflet');
 
-  const click = shared.click;
-  if (click) {
-    await openLfPopup(page, click.lng, click.lat);
+  shared.lfView = await getView(page, 'leaflet');
+  console.log('  [LF] view:', JSON.stringify(shared.lfView));
+
+  // Tìm LF point từ LF page (rawDataList có thể khác ML page)
+  const lfPointFromLf = await findLfPoint(page);
+  if (lfPointFromLf) shared.lfPoint = lfPointFromLf;
+  console.log('  LF point (từ LF page):', JSON.stringify(shared.lfPoint));
+
+  if (shared.lfPoint) {
+    await openLfPopup(page, shared.lfPoint);
   }
+
   await page.screenshot({ path: path.join(OUT, 'leaflet-c-gt.png') });
   await cropPopup(page, path.join(OUT, 'leaflet-c-popup-crop.png'));
   await page.close();
 }
 
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({
-  base: BASE, bbox: BBOX, click: shared.click, at: new Date().toISOString()
+  base: BASE, bbox: BBOX,
+  lfPoint: shared.lfPoint,
+  mlView: shared.mlView,
+  lfView: shared.lfView,
+  at: new Date().toISOString()
 }, null, 2));
 console.log('done ->', OUT);
 await browser.close();

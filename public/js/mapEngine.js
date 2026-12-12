@@ -58,7 +58,9 @@ function maplibreInfraDockPopup() {
 }
 
 function useMaplibreAnchoredInfraPopup(targetMap) {
-  return maplibreInfraDockPopup() && (!targetMap || typeof targetMap.getCenter !== 'function');
+  // Dùng ML anchored popup khi engine=maplibre và targetMap KHÔNG phải Leaflet map.
+  // Leaflet map có hasLayer(); MapLibre GL map không có → phân biệt bằng hasLayer.
+  return maplibreInfraDockPopup() && (!targetMap || typeof targetMap.hasLayer !== 'function');
 }
 
 export let map = null;

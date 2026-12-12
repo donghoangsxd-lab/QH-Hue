@@ -310,13 +310,21 @@ export function initInfra(map, opts = {}) {
     const lid = feat.layer?.id || '';
     if (/^infra-cn-.+-circle$/.test(lid)) {
       const cnKey = lid.replace(/^infra-cn-/, '').replace(/-circle$/, '');
+      // Loại mặc định theo ngành; cn_giao_thong tinh chỉnh theo loaicongtrinh của feature.
       const CN_KEY_TO_TYPE = {
         cn_giao_thong: '15-GT', cn_cap_nuoc: '16-CN', cn_cap_dien: '17-CD',
         cn_san_nen_thoat_mua: '18-SM', cn_thoat_nuoc_thai: '19-XL',
         cn_chat_thai_ran_nghia_trang: '20-CTR', cn_thong_tin_lien_lac: '21-TT',
       };
-      const type = CN_KEY_TO_TYPE[cnKey] || '15-GT';
-      const pName = props.tencongtrinh || props.tendoituong || props.tenduong || props.ten || props.name || 'Công trình hạ tầng';
+      let type = CN_KEY_TO_TYPE[cnKey] || '15-GT';
+      // Trạm dừng xe buýt → 13-BUS: nhận diện qua loaicongtrinh
+      if (cnKey === 'cn_giao_thong') {
+        const loai = String(props.loaicongtrinh || props.loai || props.type || '').toLowerCase();
+        if (/tr[aạ]m\s*d[uừ]ng|bus\s*stop|xe\s*bu[yý]t/.test(loai)) type = '13-BUS';
+      }
+      const pName = props.tencongtrinh || props.tendoituong || props.ten || props.name || 'Công trình hạ tầng';
+      // bankinhphucvu từ GeoJSON (mét); nếu rỗng để 0 → effectiveRadius dùng default 500m.
+      const banKinh = Number(props.bankinhphucvu) || 0;
       const adaptedPoint = {
         id: `cn_${cnKey}_${props.objectid || props.id || [e.lngLat.lng.toFixed(5), e.lngLat.lat.toFixed(5)].join('_')}`,
         name: pName,
@@ -326,10 +334,10 @@ export function initInfra(map, opts = {}) {
         lng: e.lngLat.lng,
         status: 'TRUE',
         TrangThai: 'TRUE',
-        Ten_XaPhuong: props.xa || props.phuong || props.ten_xa || props.ten_phuong || '',
-        QuyMo_HT: props.loai || props.cap || '',
+        Ten_XaPhuong: props.ten_xa || props.ten_phuong || props.xa || props.phuong || props.vitri || '',
+        QuyMo_HT: props.caphangcongtrinh || props.loaicongtrinh || props.loai || props.cap || '',
         QuyMo_QH: '',
-        BanKinh: 0,
+        BanKinh: banKinh,
         Nhom_HaTang: 'C',
         scenario: 'HT',
       };
