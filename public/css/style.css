@@ -9364,6 +9364,87 @@ body.project-review.la-page #projectReviewHost {
   body:not(.bottom-collapsed) .map-toolbar { bottom: 8px; }
   .map-toolbar .ui-btn-format { touch-action: manipulation; flex: 0 0 var(--tb-btn); }
   body.catalog-table-on .bp-overview-toolbar .bp-chrome-export-pdf { display: none !important; }
+  /* Danh mục B/F: hàng 1 tiêu đề + nút; hàng 2 bộ lọc wrap — tránh cột hẹp và chồng chú giải/năm. */
+  body.catalog-table-on .bp-body {
+    flex-direction: column !important;
+    overflow: hidden !important;
+    scroll-snap-type: none;
+  }
+  .bp-part-head.catalog-table-head.catalog-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+    justify-content: flex-start;
+  }
+  .catalog-table-head .catalog-toolbar-title {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+  }
+  .catalog-table-head .catalog-toolbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .catalog-table-head .catalog-toolbar-actions .catalog-ward-legend {
+    display: none !important;
+  }
+  .catalog-table-head .catalog-toolbar-filters {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .catalog-table-head .catalog-search {
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: none;
+  }
+  .catalog-table-head .catalog-filter,
+  .catalog-table-head .catalog-filter-year {
+    flex: 1 1 7.5em;
+    min-width: 0;
+    max-width: none;
+  }
+  .catalog-table-head .catalog-validity-tabs {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .catalog-table-head .catalog-query-stat,
+  .catalog-table-head .catalog-chart-summary {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+  body.catalog-table-on .catalog-charts {
+    flex: 0 0 auto;
+    max-height: min(32dvh, 200px);
+  }
+  body.catalog-table-on #catalogTableHost .table-container.catalog-table-box {
+    flex: 1 1 0;
+    min-height: 132px;
+  }
+  @media (max-height: 560px) {
+    body.catalog-table-on .catalog-charts {
+      max-height: min(24dvh, 150px);
+    }
+    .catalog-chart-wrap { max-height: 72px; }
+    .catalog-chart-wrap-bar { max-height: 88px; min-height: 72px; }
+  }
   /* Điện thoại: một nút Đo và một nút Tra cứu, mỗi nút mở menu. Nút gốc giữ cho desktop và cho script bấm hộ. */
   .tb-phone-pick, .tb-group-pick { display: flex; position: relative; flex: 0 0 var(--tb-btn); width: var(--tb-btn); min-height: 0; }
   .tb-phone-pick .ui-btn-format, .tb-group-pick .ui-btn-format { width: 100%; height: 100%; }
