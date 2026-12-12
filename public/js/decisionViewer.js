@@ -14,6 +14,17 @@ import { PDF_ADMIN_MAX_BYTES, PDF_USER_MAX_BYTES, fileToPdfBase64, pdfSizeError 
 // vẽ nhiều trang / hủy / resize chồng nhau từng làm xoay ngược hoặc mất trang.
 let pdfPaintSeq = 0;
 let viewerPdfBlob = '';
+let viewerPdfBase = '';
+
+function splitPdfViewerSrc(src) {
+  const s = String(src || '').trim();
+  const hashIdx = s.indexOf('#');
+  const base = hashIdx >= 0 ? s.slice(0, hashIdx) : s;
+  const hash = hashIdx >= 0 ? s.slice(hashIdx) : '';
+  const pageMatch = hash.match(/#page=(\d+)/i);
+  const pageHash = pageMatch ? `#page=${pageMatch[1]}` : '';
+  return { base, pageHash };
+}
 
 export const DECISION_MAX_BYTES = PDF_ADMIN_MAX_BYTES;
 export const PROPOSE_MAX_BYTES = PDF_USER_MAX_BYTES;
@@ -301,6 +312,7 @@ function revokeViewerPdfBlob() {
   if (!viewerPdfBlob) return;
   URL.revokeObjectURL(viewerPdfBlob);
   viewerPdfBlob = '';
+  viewerPdfBase = '';
 }
 
 function clearViewerMedia(el) {
@@ -347,12 +359,14 @@ async function paintPdf(el, src) {
   try {
     let url = String(src || '').trim();
     if (!url) throw new Error('Thiếu đường dẫn PDF.');
+    const { base, pageHash } = splitPdfViewerSrc(url);
     if (!/^blob:/i.test(url)) {
-      const res = await fetch(url, { credentials: 'same-origin' });
+      const res = await fetch(base, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(`Không tải được PDF (${res.status})`);
       const buf = await res.arrayBuffer();
       if (seq !== pdfPaintSeq) return;
       viewerPdfBlob = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
+      viewerPdfBase = base;
       url = viewerPdfBlob;
     }
     if (seq !== pdfPaintSeq) return;
@@ -360,7 +374,7 @@ async function paintPdf(el, src) {
     if (host) host.hidden = true;
     if (!frame) throw new Error('Thiếu khung xem PDF.');
     frame.hidden = false;
-    frame.src = url;
+    frame.src = url + pageHash;
   } catch (err) {
     if (seq !== pdfPaintSeq) return;
     if (wait) {
@@ -432,6 +446,37 @@ export function openInlinePdf(url, title = '', name = '') {
   const src = String(url || '').trim();
   if (!src) return;
   const label = String(title || 'Văn bản').trim();
+  const docName = String(name || label).trim();
+  const { base, pageHash } = splitPdfViewerSrc(src);
+  const el = ensureViewer();
+  const frame = el.querySelector('[data-decision-frame]');
+  if (viewerPdfBlob && viewerPdfBase === base && pageHash && frame) {
+    current = {
+      title: label,
+      noun: 'văn bản',
+      readOnly: true,
+      decision: { kind: 'pdf', url: src, name: docName, embed: true }
+    };
+    pendingReview = null;
+    el.hidden = false;
+    showMode(el, 'view');
+    paintHeading(el, current);
+    setDecisionFile(el, [docName, 'PDF'].filter(Boolean).join(' · '));
+    const admin = el.querySelector('[data-decision-admin]');
+    if (admin) admin.hidden = true;
+    const open = el.querySelector('[data-decision-open]');
+    if (open) { open.hidden = false; open.href = src; }
+    const host = el.querySelector('[data-decision-pdf]');
+    const wait = el.querySelector('[data-decision-pdf-wait]');
+    const box = el.querySelector('[data-decision-note]');
+    if (box) { box.hidden = true; box.textContent = ''; }
+    if (host) host.hidden = true;
+    if (wait) wait.hidden = true;
+    frame.hidden = false;
+    frame.src = viewerPdfBlob + pageHash;
+    announceFloat('decision');
+    return;
+  }
   openDecision({
     title: label,
     noun: 'văn bản',
