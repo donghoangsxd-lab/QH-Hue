@@ -1,0 +1,417 @@
+{
+  "generated": "2026-12-12T20:48:11.805Z",
+  "testPoint": {
+    "lat": 16.4674,
+    "lng": 107.5905
+  },
+  "bbox": [
+    107.572,
+    16.449,
+    107.611,
+    16.486
+  ],
+  "scenarios": [
+    {
+      "name": "maplibre-ht",
+      "ctx": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46741, 107.59049",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)"
+        ],
+        "1. Tiếp cận: 3/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Công viên Thành Nội test",
+          "Trường Tiểu học",
+          "TH Phú Hội test",
+          "Chợ, Trung tâm thương mại",
+          "Chợ Đông Ba test"
+        ],
+        "2. Chưa tiếp cận: 7/10 nhóm": [
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường THCS",
+          "Trường THPT",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Đường đi tới công trình gần nhất": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "4. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "toolbar": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46741, 107.59049",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)"
+        ],
+        "1. Tiếp cận: 3/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Công viên Thành Nội test",
+          "Trường Tiểu học",
+          "TH Phú Hội test",
+          "Chợ, Trung tâm thương mại",
+          "Chợ Đông Ba test"
+        ],
+        "2. Chưa tiếp cận: 7/10 nhóm": [
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường THCS",
+          "Trường THPT",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Đường đi tới công trình gần nhất": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "4. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "name": "maplibre-qh",
+      "ctx": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ (QUY HOẠCH)": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46741, 107.59049",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)",
+          "Hiện trạng → Quy hoạch",
+          "3/10 → 6/10 nhóm"
+        ],
+        "1. Tiếp cận: 6/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Hiện trạngCông viên Thành Nội test"
+        ],
+        "Trường Mầm non Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchMN Vĩnh Ninh QH test",
+          "Trường Tiểu học",
+          "Hiện trạngTH Phú Hội test"
+        ],
+        "Trường THCS Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchTHCS Hương Long QH test"
+        ],
+        "Bệnh viện, Trạm y tế Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchTYT Phú Hội QH test",
+          "Chợ, Trung tâm thương mại",
+          "Hiện trạngChợ Đông Ba test"
+        ],
+        "2. Chưa tiếp cận: 4/10 nhóm": [
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường THPT",
+          "Nhà văn hóa, thể thao",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Biến động quy hoạch trong 1 km: 3 công trình": [
+          "Trường Mầm non Quy hoạch mới",
+          "MN Vĩnh Ninh QH test",
+          "170 m đường chim bay · 500 m² · phục vụ vị trí",
+          "Trường THCS Quy hoạch mới",
+          "THCS Hương Long QH test",
+          "190 m đường chim bay · 1.000 m² · phục vụ vị trí",
+          "Bệnh viện, Trạm y tế Quy hoạch mới",
+          "TYT Phú Hội QH test",
+          "410 m đường chim bay · 300 m² · phục vụ vị trí"
+        ],
+        "4. Đường đi tới công trình gần nhất (theo quy hoạc": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "5. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "toolbar": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ (QUY HOẠCH)": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46741, 107.59049",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)",
+          "Hiện trạng → Quy hoạch",
+          "3/10 → 6/10 nhóm"
+        ],
+        "1. Tiếp cận: 6/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Hiện trạngCông viên Thành Nội test"
+        ],
+        "Trường Mầm non Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchMN Vĩnh Ninh QH test",
+          "Trường Tiểu học",
+          "Hiện trạngTH Phú Hội test"
+        ],
+        "Trường THCS Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchTHCS Hương Long QH test"
+        ],
+        "Bệnh viện, Trạm y tế Mới tiếp cận nhờ quy hoạch": [
+          "Quy hoạchTYT Phú Hội QH test",
+          "Chợ, Trung tâm thương mại",
+          "Hiện trạngChợ Đông Ba test"
+        ],
+        "2. Chưa tiếp cận: 4/10 nhóm": [
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường THPT",
+          "Nhà văn hóa, thể thao",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Biến động quy hoạch trong 1 km: 3 công trình": [
+          "Trường Mầm non Quy hoạch mới",
+          "MN Vĩnh Ninh QH test",
+          "170 m đường chim bay · 500 m² · phục vụ vị trí",
+          "Trường THCS Quy hoạch mới",
+          "THCS Hương Long QH test",
+          "190 m đường chim bay · 1.000 m² · phục vụ vị trí",
+          "Bệnh viện, Trạm y tế Quy hoạch mới",
+          "TYT Phú Hội QH test",
+          "410 m đường chim bay · 300 m² · phục vụ vị trí"
+        ],
+        "4. Đường đi tới công trình gần nhất (theo quy hoạc": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "5. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "name": "leaflet-ht",
+      "ctx": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46737, 107.59048",
+          "Địa bàn",
+          "Phường Thuận Hóa",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)"
+        ],
+        "1. Tiếp cận: 3/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Công viên Thành Nội test",
+          "Trường Tiểu học",
+          "TH Phú Hội test",
+          "Chợ, Trung tâm thương mại",
+          "Chợ Đông Ba test"
+        ],
+        "2. Chưa tiếp cận: 7/10 nhóm": [
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường THCS",
+          "Trường THPT",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Đường đi tới công trình gần nhất": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "4. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "toolbar": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46736, 107.58629",
+          "Địa bàn",
+          "Phường Phú Xuân",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)"
+        ],
+        "1. Tiếp cận: 0/8 nhóm": [
+          "(Chưa có hạ tầng phủ đến)"
+        ],
+        "2. Chưa tiếp cận: 8/8 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường Tiểu học",
+          "Trường THCS",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Chợ, Trung tâm thương mại"
+        ],
+        "3. Đường đi tới công trình gần nhất": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "4. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Trụ sở cảnh sát PCCC",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 502 ()",
+        "Failed to load resource: the server responded with a status of 504 (Gateway Time-out)",
+        "ReferenceError: mapEl is not defined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    },
+    {
+      "name": "leaflet-qh",
+      "ctx": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ (QUY HOẠCH)": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46737, 107.57177",
+          "Địa bàn",
+          "Phường Phú Xuân",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)",
+          "Hiện trạng → Quy hoạch",
+          "0/10 → 0/10 nhóm"
+        ],
+        "1. Tiếp cận: 0/10 nhóm": [
+          "(Chưa có hạ tầng phủ đến)"
+        ],
+        "2. Chưa tiếp cận: 10/10 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường Tiểu học",
+          "Trường THCS",
+          "Trường THPT",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Chợ, Trung tâm thương mại",
+          "Trụ sở cảnh sát PCCC"
+        ],
+        "3. Biến động quy hoạch trong 1 km: 0 công trình": [
+          "(Không có công trình quy hoạch mới / điều chỉnh quy mô)"
+        ],
+        "4. Đường đi tới công trình gần nhất (theo quy hoạc": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "5. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "toolbar": {
+        "MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ (QUY HOẠCH)": [
+          "Xem 3D",
+          "Tọa độ",
+          "16.46736, 107.56758",
+          "Địa bàn",
+          "Phường Phú Xuân",
+          "Bán kính",
+          "theo từng công trình",
+          "Vòng nét đứt",
+          "1.000 m (đi bộ cấp đơn vị ở)",
+          "Hiện trạng → Quy hoạch",
+          "0/8 → 0/8 nhóm"
+        ],
+        "1. Tiếp cận: 0/8 nhóm": [
+          "(Chưa có hạ tầng phủ đến)"
+        ],
+        "2. Chưa tiếp cận: 8/8 nhóm": [
+          "Công viên, điểm xanh, vườn hoa",
+          "Bãi đỗ xe, trạm sạc xe điện",
+          "Trường Mầm non",
+          "Trường Tiểu học",
+          "Trường THCS",
+          "Bệnh viện, Trạm y tế",
+          "Nhà văn hóa, thể thao",
+          "Chợ, Trung tâm thương mại"
+        ],
+        "3. Biến động quy hoạch trong 1 km: 0 công trình": [
+          "(Không có công trình quy hoạch mới / điều chỉnh quy mô)"
+        ],
+        "4. Đường đi tới công trình gần nhất (theo quy hoạc": [
+          "đang tìm đường theo mạng giao thông..."
+        ],
+        "5. Mạng lưới hạ tầng khác": [
+          "Trạm dừng xe buýt",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Trụ sở cảnh sát PCCC",
+          "(Chưa có dữ liệu đã duyệt)",
+          "Ngoài khoảng cách an toàn của nghĩa trang, cơ sở hỏa táng",
+          "×"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "ReferenceError: mapEl is not defined"
+      ]
+    }
+  ],
+  "failed": [],
+  "parityFails": [],
+  "infoDupes": [
+    "maplibre-qh-before.png == maplibre-ht-before.png",
+    "maplibre-qh-menu.png == maplibre-ht-menu.png"
+  ],
+  "screenshots": [
+    "leaflet-ht-before.png",
+    "leaflet-ht-ctx.png",
+    "leaflet-ht-menu.png",
+    "leaflet-ht-toolbar.png",
+    "leaflet-qh-before.png",
+    "leaflet-qh-ctx.png",
+    "leaflet-qh-menu.png",
+    "leaflet-qh-toolbar.png",
+    "maplibre-ht-before.png",
+    "maplibre-ht-ctx.png",
+    "maplibre-ht-menu.png",
+    "maplibre-ht-toolbar.png",
+    "maplibre-qh-before.png",
+    "maplibre-qh-ctx.png",
+    "maplibre-qh-menu.png",
+    "maplibre-qh-toolbar.png"
+  ]
+}

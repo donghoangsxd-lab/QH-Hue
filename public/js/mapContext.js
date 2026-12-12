@@ -469,7 +469,7 @@ async function openMenu(ev, latlng, targetMap) {
       try {
         if (targetMap._maplibre) {
           inspectAccessGlAt(latlng.lat, latlng.lng).catch(err => {
-            console.warn('[map-ctx] access-gl', err);
+            console.error('[map-ctx] access-gl loi:', err);
             showToast('Chưa tra được khả năng tiếp cận tại điểm này.', 'info');
           });
         } else {

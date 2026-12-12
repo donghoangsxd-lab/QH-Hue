@@ -427,16 +427,30 @@ async function drawRoutesGl(lat, lng, routeCands, map, panelEl, seq) {
 /** Gọi từ mapContext.js / toolbarWire.js khi engine = MapLibre. */
 export async function inspectAccessGlAt(lat, lng) {
   const map = getGlMap();
-  if (!map) return;
+  if (!map) {
+    console.error('[inspect-gl] getGlMap() = null; __maplibreContext:', typeof window.__maplibreContext, '__maplibreProto:', typeof window.__maplibreProto);
+    return;
+  }
 
   clearInspectGl();
   const seq = ++_activeSeq;
 
   const isPlan = getViewMode() === 'QH';
   const opts = { codes: ACCESS_CODES, legacy: false };
-  const result = buildInspectResult(lat, lng, isPlan, opts);
+  let result;
+  try {
+    result = buildInspectResult(lat, lng, isPlan, opts);
+  } catch (err) {
+    console.error('[inspect-gl] buildInspectResult loi:', err);
+    throw err;
+  }
 
-  ensureGlArtifacts(map);
+  try {
+    ensureGlArtifacts(map);
+  } catch (err) {
+    console.error('[inspect-gl] ensureGlArtifacts loi (bo qua):', err);
+    // Tiep tuc — card van hien du khong co GL layers
+  }
 
   // 1. Marker tại điểm bấm
   const ml = window.maplibregl;
