@@ -12377,3 +12377,77 @@ html.is-phone .esc-hint {
   transform: translateX(-50%);
 }
 /* Chép thông tin lô: icon .pp-cite-btn trên hàng công cụ (không nút full-width). */
+
+/* === Panel Quy chế kiến trúc (Trục E – Quy chế tab) === */
+.quyche-panel { font-family: var(--axis-font); font-size: var(--axis-fs-row); color: var(--axis-color); padding: 0 0 12px; }
+
+.qc-header-card { background: rgba(255,255,255,.04); border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px 12px 8px; margin: 4px 0 6px; }
+.qc-title { font-weight: 700; font-size: var(--axis-fs-header); line-height: 1.3; margin-bottom: 4px; }
+.qc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.qc-badge { background: var(--accent-green); color: #052e16; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.qc-qdno { font-size: var(--axis-fs-chip); color: var(--axis-color-muted); }
+.qc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.qc-btn-dl { text-decoration: none; }
+
+.qc-details { margin: 4px 0 6px; font-size: var(--axis-fs-chip); }
+.qc-details > summary { cursor: pointer; color: var(--axis-color-muted); padding: 2px 0; }
+.qc-mucluc-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.qc-mucluc-list li { padding-left: 4px; border-left: 2px solid var(--border-soft); }
+
+.qc-note-label { font-size: 10px; color: var(--accent-yellow); opacity: .85; margin: 2px 0 6px; font-style: italic; }
+
+.qc-toolbar { display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; }
+.qc-search { width: 100%; box-sizing: border-box; padding: 5px 8px; background: rgba(255,255,255,.06); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: var(--axis-fs-row); font-family: var(--axis-font); outline: none; }
+.qc-search:focus { border-color: var(--accent-cyan); }
+.qc-tabs { display: flex; gap: 4px; }
+.qc-tab { flex: 1 1 0; min-height: var(--axis-chip-h); padding: 4px 8px; border: 1px solid var(--axis-chip-border); border-radius: 999px; background: transparent; color: var(--axis-color-muted); font-family: var(--axis-font); font-size: var(--axis-fs-chip); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.qc-tab.is-on { background: var(--accent-cyan); color: #0c1a1f; border-color: transparent; }
+
+.qc-link { background: none; border: none; color: var(--accent-cyan); font-size: inherit; font-family: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.qc-link:hover { color: var(--text-main); }
+
+/* Phạm vi pane */
+.qc-pv-list { list-style: none; margin: 0; padding: 0; }
+.qc-pv-item { border-bottom: 1px solid var(--border-soft); padding: 4px 0; }
+.qc-pv-row { display: flex; gap: 6px; align-items: flex-start; }
+.qc-pv-num { flex-shrink: 0; min-width: 20px; font-weight: 700; color: var(--axis-color-muted); font-size: var(--axis-fs-chip); padding-top: 2px; }
+.qc-pv-main { flex: 1; min-width: 0; }
+.qc-pv-name { font-weight: 600; margin-bottom: 2px; }
+.qc-pv-ref code { font-size: 10px; color: var(--accent-cyan); background: rgba(var(--cyan-rgb),.08); padding: 1px 4px; border-radius: 3px; }
+.qc-pv-details { margin-top: 3px; font-size: var(--axis-fs-chip); }
+.qc-pv-details > summary { cursor: pointer; color: var(--axis-color-muted); }
+.qc-pv-phamvi { margin: 4px 0 2px; color: var(--axis-color-muted); }
+.qc-pv-tomtat { margin: 2px 0 4px; }
+.qc-thumb { max-width: 100%; border-radius: 4px; margin: 4px 0; border: 1px solid var(--border-soft); display: block; }
+.qc-pv-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.qc-pv-sodo { font-size: 10px; color: var(--axis-color-muted); }
+.qc-pv-ghichu { font-size: 10px; color: var(--axis-color-muted); }
+.qc-pv-tag { font-size: 10px; background: rgba(var(--cyan-rgb),.1); color: var(--accent-cyan); padding: 1px 4px; border-radius: 3px; }
+
+/* Loại công trình pane – grid */
+.qc-lct-group { margin-bottom: 8px; }
+.qc-lct-group-title { font-size: var(--axis-fs-chip); font-weight: 700; color: var(--axis-color-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.qc-lct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; }
+.qc-lct-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 5px 7px; background: rgba(255,255,255,.04); border: 1px solid var(--border-soft); border-radius: 6px; color: var(--axis-color); font-family: var(--axis-font); font-size: var(--axis-fs-chip); cursor: pointer; text-align: left; }
+.qc-lct-btn:hover { border-color: var(--accent-cyan); background: rgba(var(--cyan-rgb),.07); }
+.qc-lct-btn-id { font-weight: 700; font-size: 10px; color: var(--accent-cyan); }
+.qc-lct-btn-name { line-height: 1.3; }
+
+/* Loại công trình pane – detail */
+.qc-lct-detail { padding: 2px 0; }
+.qc-lct-back { background: none; border: none; color: var(--accent-cyan); font-size: var(--axis-fs-chip); cursor: pointer; padding: 0 0 6px; font-family: var(--axis-font); }
+.qc-lct-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.qc-lct-id { font-size: 10px; font-weight: 700; color: var(--accent-cyan); background: rgba(var(--cyan-rgb),.1); padding: 1px 5px; border-radius: 3px; }
+.qc-lct-name { margin: 0; font-size: var(--axis-fs-header); font-weight: 700; }
+.qc-lct-nhom { font-size: var(--axis-fs-chip); color: var(--axis-color-muted); }
+.qc-lct-ref { font-size: var(--axis-fs-chip); color: var(--axis-color-muted); margin-bottom: 4px; }
+.qc-lct-tomtat { margin: 4px 0 6px; }
+.qc-lct-pvref { font-size: var(--axis-fs-chip); color: var(--axis-color-muted); margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+
+.qc-ct-sec { margin: 6px 0; }
+.qc-ct-sec > strong { font-size: var(--axis-fs-chip); color: var(--axis-color-muted); display: block; margin-bottom: 3px; }
+.qc-scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.qc-chi-tieu-table { width: 100%; border-collapse: collapse; font-size: var(--axis-fs-chip); }
+.qc-chi-tieu-table th, .qc-chi-tieu-table td { padding: 4px 6px; border: 1px solid var(--border-soft); vertical-align: top; text-align: left; }
+.qc-chi-tieu-table th { background: rgba(255,255,255,.05); font-weight: 600; white-space: nowrap; }
+.qc-chi-tieu-table td:nth-child(2) { white-space: nowrap; }

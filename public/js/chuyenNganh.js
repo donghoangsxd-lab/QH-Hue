@@ -134,6 +134,11 @@ let applying = false;
 let booted = false;
 let ready = false;
 let kienTruc = null;
+let qcTab = 'phamvi';
+let qcSearch = '';
+let qcSelLoai = '';
+let qcPhamVi = null;
+let qcLoaiCt = null;
 const archHidden = new Set();
 const archOpen = new Set();
 const archClosed = new Set();
@@ -1544,6 +1549,214 @@ export function focusArch(id) {
   scrollArchNearest(row);
 }
 
+async function loadQcData() {
+  const pull = async (file) => {
+    try {
+      const res = await fetch(new URL(file, document.baseURI).href);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch { return null; }
+  };
+  const [pv, lc] = await Promise.all([
+    qcPhamVi ? Promise.resolve(qcPhamVi) : pull('data/kien-truc/quy-che-pham-vi.json'),
+    qcLoaiCt ? Promise.resolve(qcLoaiCt) : pull('data/kien-truc/quy-che-loai-ct.json')
+  ]);
+  if (pv) qcPhamVi = pv;
+  if (lc) qcLoaiCt = lc;
+}
+
+function qcGetFirstPage(str) {
+  if (!str) return 5;
+  const m = String(str).match(/\d+/);
+  return m ? parseInt(m[0], 10) : 5;
+}
+
+function buildNhaORienLeQuickTable(chiTieu) {
+  const rows = (chiTieu || []).filter(ct => ct.maLoai === 'L01' && ct.nhom === 'Khoảng lùi / tầng cao');
+  if (!rows.length) return '';
+  return `<div class="qc-ct-sec">
+    <strong>Bảng tra nhanh — Nhà ở riêng lẻ theo lộ giới (Bảng 2 Phụ lục 4)</strong>
+    <p class="qc-note-label">Tóm tắt tham khảo — xem Phụ lục 4 để tra cứu chính xác</p>
+    <div class="qc-scroll-x"><table class="qc-chi-tieu-table">
+      <thead><tr><th>Bề rộng đường</th><th>Tầng cao / Chiều cao</th><th>Khoảng lùi</th><th>Trang</th></tr></thead>
+      <tbody>${rows.map(ct => {
+        const v = ct.giaTri || '';
+        const tangCao = (() => { const m = v.match(/≤(\d+)\s*tầng/); return m ? `≤${m[1]} tầng` : v.split(';')[0].replace(/Lùi.*/, '').trim(); })();
+        const lui = v.includes('Lùi') ? v.replace(/.*?(Lùi)/, '$1').split(';')[0].trim() : '—';
+        return `<tr>
+          <td>${escapeHtml(ct.chiTieu.replace('Bảng 2 PL4 — ', ''))}</td>
+          <td>${escapeHtml(tangCao)}</td>
+          <td>${escapeHtml(lui)}</td>
+          <td><button type="button" class="qc-link" data-qc-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+function buildQcLoaiCtPane() {
+  if (!qcLoaiCt) return '<p class="cn-empty">Đang tải dữ liệu…</p>';
+  const q = qcSearch.trim().toLowerCase();
+  const items = qcLoaiCt.items || [];
+  const nhomList = qcLoaiCt.nhom || [];
+  const chiTieu = qcLoaiCt.chiTieu || [];
+
+  if (qcSelLoai) {
+    const loai = items.find(it => it.id === qcSelLoai);
+    if (!loai) return '<p class="cn-empty">Không tìm thấy loại công trình.</p>';
+    const myChiTieu = chiTieu.filter(ct => ct.maLoai === loai.id);
+    const chiTieuHtml = myChiTieu.length
+      ? `<div class="qc-ct-sec"><strong>Chỉ tiêu định lượng</strong>
+          <div class="qc-scroll-x"><table class="qc-chi-tieu-table">
+            <thead><tr><th>Nhóm / Chỉ tiêu</th><th>Giá trị</th><th>Điều kiện</th><th>Trang</th></tr></thead>
+            <tbody>${myChiTieu.map(ct => `<tr>
+              <td><strong>${escapeHtml(ct.nhom)}</strong>: ${escapeHtml(ct.chiTieu)}</td>
+              <td>${escapeHtml(ct.giaTri)}</td>
+              <td>${escapeHtml(ct.dieuKien || '—')}</td>
+              <td><button type="button" class="qc-link" data-qc-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
+            </tr>`).join('')}
+            </tbody>
+          </table></div>
+        </div>`
+      : '';
+    const nhomLabel = nhomList.find(n => n.id === loai.nhom)?.ten || loai.nhom || '';
+    const pvRefs = (loai.phamViZ || []).slice(0, 5).map(z => `<code class="qc-pv-tag">${escapeHtml(z)}</code>`).join(' ');
+    const quickTable = loai.id === 'L01' ? buildNhaORienLeQuickTable(chiTieu) : '';
+    return `<div class="qc-lct-detail">
+      <button type="button" class="qc-lct-back" data-qc-sel-loai="">← Quay lại danh sách</button>
+      <div class="qc-lct-header">
+        <span class="qc-lct-id">${escapeHtml(loai.id)}</span>
+        <h4 class="qc-lct-name">${escapeHtml(loai.ten)}</h4>
+        <span class="qc-lct-nhom">${escapeHtml(nhomLabel)}</span>
+      </div>
+      <div class="qc-lct-ref">
+        <code>${escapeHtml(loai.dieuKhoan)}</code>
+        · <button type="button" class="qc-link" data-qc-page="${qcGetFirstPage(loai.trangPDF)}">tr.${escapeHtml(loai.trangPDF)}</button>
+      </div>
+      ${loai.chiTieuText ? `<div class="qc-ct-sec"><strong>Chỉ tiêu chính:</strong> <span>${escapeHtml(loai.chiTieuText)}</span></div>` : ''}
+      <div class="qc-lct-tomtat">${escapeHtml(loai.tomTat)}</div>
+      ${pvRefs ? `<div class="qc-lct-pvref">Vùng liên quan: ${pvRefs}</div>` : ''}
+      ${chiTieuHtml}
+      ${quickTable}
+    </div>`;
+  }
+
+  const filteredItems = q
+    ? items.filter(it =>
+        (it.ten || '').toLowerCase().includes(q) ||
+        (it.nhom || '').toLowerCase().includes(q) ||
+        (it.dieuKhoan || '').toLowerCase().includes(q) ||
+        (it.tomTat || '').toLowerCase().includes(q) ||
+        (it.chiTieuText || '').toLowerCase().includes(q)
+      )
+    : items;
+  if (!filteredItems.length) return '<p class="cn-empty">Không tìm thấy kết quả.</p>';
+
+  return nhomList.map(nhom => {
+    const nhomItems = filteredItems.filter(it => it.nhom === nhom.id);
+    if (!nhomItems.length) return '';
+    return `<div class="qc-lct-group">
+      <div class="qc-lct-group-title">${escapeHtml(nhom.ten)}</div>
+      <div class="qc-lct-grid">${nhomItems.map(it => `<button type="button" class="qc-lct-btn" data-qc-sel-loai="${escapeHtml(it.id)}" title="${escapeHtml(it.dieuKhoan)}">
+          <span class="qc-lct-btn-id">${escapeHtml(it.id)}</span>
+          <span class="qc-lct-btn-name">${escapeHtml(it.ten)}</span>
+        </button>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildQcPhamViPane() {
+  if (!qcPhamVi) return '<p class="cn-empty">Đang tải dữ liệu…</p>';
+  const q = qcSearch.trim().toLowerCase();
+  const items = qcPhamVi.items || [];
+  const filtered = q
+    ? items.filter(it =>
+        (it.ten || '').toLowerCase().includes(q) ||
+        (it.dieuKhoan || '').toLowerCase().includes(q) ||
+        (it.phamVi || '').toLowerCase().includes(q) ||
+        (it.tomTat || '').toLowerCase().includes(q)
+      )
+    : items;
+  if (!filtered.length) return '<p class="cn-empty">Không tìm thấy kết quả.</p>';
+  return `<ul class="qc-pv-list">${filtered.map(it => {
+    const num = it.id.replace('PV', '');
+    const pages = it.trangDieuKhoan || [];
+    const soDoList = Array.isArray(it.trangSoDo) ? it.trangSoDo : (it.trangSoDo ? [it.trangSoDo] : []);
+    const thumbHtml = it.thumb
+      ? `<img class="qc-thumb" src="data/kien-truc/thumbs/${escapeHtml(it.thumb)}" alt="Sơ đồ ${escapeHtml(it.ten)}" loading="lazy">`
+      : '';
+    const pagesBtns = pages.map(p => `<button type="button" class="qc-link" data-qc-page="${p}">tr.${p}</button>`).join(' ');
+    const soDoStr = soDoList.map(p => `tr.${p}`).join(', ');
+    const soDoSpan = soDoStr ? `<span class="qc-pv-sodo">Sơ đồ: ${escapeHtml(soDoStr)}</span>` : '';
+    return `<li class="qc-pv-item" data-pv-id="${escapeHtml(it.id)}">
+      <div class="qc-pv-row">
+        <span class="qc-pv-num">${escapeHtml(num)}</span>
+        <div class="qc-pv-main">
+          <div class="qc-pv-name">${escapeHtml(it.ten)}</div>
+          <div class="qc-pv-ref"><code>${escapeHtml(it.dieuKhoan)}</code></div>
+          <details class="qc-pv-details">
+            <summary>Phạm vi &amp; tóm tắt</summary>
+            <p class="qc-pv-phamvi">${escapeHtml(it.phamVi)}</p>
+            <p class="qc-pv-tomtat">${escapeHtml(it.tomTat)}</p>
+            ${thumbHtml}
+            <div class="qc-pv-pages">${soDoSpan} ${pagesBtns}</div>
+            ${it.ghiChu ? `<details class="qc-pv-ghichu"><summary>Ghi chú đối chiếu</summary><p>${escapeHtml(it.ghiChu)}</p></details>` : ''}
+          </details>
+        </div>
+      </div>
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+function buildQuyChePanel() {
+  if (!qcPhamVi || !qcLoaiCt) {
+    loadQcData().then(() => {
+      if (browseState().axis === 'kientruc' && archTab === 'quyche') paintKienTruc();
+    });
+  }
+  const pdfUrl = '/gcs/kien-truc/tp-tp/quy-che.pdf';
+  const pdfTitle = 'Quy chế QLKT TP Huế (QĐ 131/2026/QĐ-UBND)';
+  const mucLucItems = qcPhamVi?.mucLuc || [];
+  const headerHtml = `<div class="qc-header-card">
+    <div class="qc-title">Quy chế quản lý kiến trúc thành phố Huế</div>
+    <div class="qc-meta">
+      <span class="qc-badge">Hiệu lực từ 18/12/2026</span>
+      <span class="qc-qdno">QĐ số 131/2026/QĐ-UBND ngày 08/12/2026</span>
+    </div>
+    <div class="qc-actions">
+      <button type="button" class="project-btn has-decision" data-arch-doc-open="${escapeHtml(pdfUrl)}" data-arch-doc-title="${escapeHtml(pdfTitle)}">${ico('file')} Mở PDF</button>
+      <a class="project-btn qc-btn-dl" href="${escapeHtml(pdfUrl)}" download="quy-che-qlkt-hue-2026.pdf">⬇ Tải về</a>
+    </div>
+  </div>`;
+  const mucLucHtml = mucLucItems.length
+    ? `<details class="qc-details">
+        <summary>Mục lục (Điều 1–13 + Phụ lục)</summary>
+        <ul class="qc-mucluc-list">${mucLucItems.map(m =>
+          `<li><button type="button" class="qc-link" data-qc-page="${m.trang}">${escapeHtml(m.ten)}</button></li>`
+        ).join('')}</ul>
+      </details>`
+    : '';
+  const toolbarHtml = `<div class="qc-toolbar">
+    <input class="qc-search" type="search" placeholder="Tìm điều khoản, vùng, loại công trình…" value="${escapeHtml(qcSearch)}" data-qc-search aria-label="Tìm kiếm quy chế">
+    <div class="qc-tabs" role="tablist">
+      <button type="button" class="qc-tab${qcTab === 'phamvi' ? ' is-on' : ''}" data-qc-tab="phamvi" role="tab" aria-selected="${qcTab === 'phamvi'}">Theo phạm vi</button>
+      <button type="button" class="qc-tab${qcTab === 'loaict' ? ' is-on' : ''}" data-qc-tab="loaict" role="tab" aria-selected="${qcTab === 'loaict'}">Theo loại công trình</button>
+    </div>
+  </div>`;
+  const phamViHtml = buildQcPhamViPane();
+  const loaiCtHtml = buildQcLoaiCtPane();
+  return `<section class="axis-arch quyche-panel">
+    ${headerHtml}
+    ${mucLucHtml}
+    <p class="qc-note-label">Tóm tắt tham khảo — xem nguyên văn PDF để tra cứu chính xác</p>
+    ${toolbarHtml}
+    <div class="qc-pane" data-qc-pane="phamvi" role="tabpanel"${qcTab !== 'phamvi' ? ' hidden' : ''}>${phamViHtml}</div>
+    <div class="qc-pane" data-qc-pane="loaict" role="tabpanel"${qcTab !== 'loaict' ? ' hidden' : ''}>${loaiCtHtml}</div>
+  </section>`;
+}
+
 function paintKienTruc() {
   const box = document.getElementById('axisKienTruc');
   if (!box || browseState().axis !== 'kientruc') return;
@@ -1559,16 +1772,7 @@ function paintKienTruc() {
   };
   const archSel = document.getElementById('archTabSelect');
   if (archSel && archSel.value !== archTab) archSel.value = archTab === 'quyche' ? 'quyche' : 'congtrinh';
-  const quyHtml = `<section class="axis-arch">${list(quy, item => {
-    const name = escapeHtml(item.name || item.id || 'Quy chế');
-    const title = item.doc?.title ? `<small>${escapeHtml(item.doc.title)}</small>` : '';
-    const body = `<b>${name}</b>${title}`;
-    const href = docHref(item.doc?.url);
-    const docTitle = escapeHtml(item.doc?.title || item.name || 'Quy chế kiến trúc');
-    return href
-      ? `<li><button type="button" class="arch-doc-open" data-arch-doc-open="${escapeHtml(href)}" data-arch-doc-title="${docTitle}">${body}</button></li>`
-      : `<li>${body}</li>`;
-  })}</section>`;
+  const quyHtml = buildQuyChePanel();
   const groups = kienTruc?.congTrinh?.nhom || [];
   const pdfUrl = archPdfUrl();
   const pdfBtn = pdfUrl
@@ -2795,6 +2999,25 @@ export function initChuyenNganh() {
       paintKienTruc();
       return;
     }
+    const qcTabBtn = e.target.closest('[data-qc-tab]');
+    if (qcTabBtn) {
+      qcTab = qcTabBtn.dataset.qcTab;
+      qcSelLoai = '';
+      paintKienTruc();
+      return;
+    }
+    const qcPage = e.target.closest('[data-qc-page]');
+    if (qcPage) {
+      const p = parseInt(qcPage.dataset.qcPage, 10);
+      if (p > 0) openInlinePdf(`/gcs/kien-truc/tp-tp/quy-che.pdf#page=${p}`, 'Quy chế QLKT TP Huế (QĐ 131/2026)');
+      return;
+    }
+    const qcSelBtn = e.target.closest('[data-qc-sel-loai]');
+    if (qcSelBtn) {
+      qcSelLoai = qcSelBtn.dataset.qcSelLoai || '';
+      paintKienTruc();
+      return;
+    }
     const adminTab = e.target.closest('[data-admin-tab]');
     if (adminTab) {
       const id = adminTab.dataset.adminTab === 'dothi' ? 'dothi' : 'dvhc';
@@ -3253,8 +3476,16 @@ export function initChuyenNganh() {
     const next = e.target?.value === 'quyche' ? 'quyche' : 'congtrinh';
     if (next === archTab) return;
     archTab = next;
+    qcSearch = '';
+    qcSelLoai = '';
     paintKienTruc();
     paintForeignAxes();
+  });
+  document.getElementById('axisKienTruc')?.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-qc-search]')) return;
+    qcSearch = e.target.value;
+    qcSelLoai = '';
+    paintKienTruc();
   });
   let splitWasOn = false;
   onViewChange(({ view, split }) => {
