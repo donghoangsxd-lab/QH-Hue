@@ -3,13 +3,13 @@
  */
 
 import { geeApi } from '../api.js';
-import { escapeHtml, fmtNum } from '../utils.js';
 import { trackWork } from '../loadProgress.js';
 import { ANCHOR } from './style.js';
 import {
   outlineFeaturesFromPolygon,
   EMPTY_OUTLINE_FC
 } from './tileEdgeLine.js';
+import { selectParcelGl, initParcelGl } from './lots/parcel.js';
 
 const SRC = 'base-cadastre';
 const OUTLINE_SRC = 'base-cadastre-outline';
@@ -39,7 +39,9 @@ let mapRef = null;
 let visible = false;
 let wired = false;
 let mountP = null;
-let popup = null;
+// Chạm giữ (mobile long-press) → chọn thửa
+let longPressTimer = null;
+const LONG_PRESS_MS = 500;
 
 function landCodeExpr() {
   const code = ['upcase', ['coalesce', ['slice', ['to-string', ['get', 'l']], 0, 3], '']];
@@ -149,19 +151,6 @@ function syncOutline() {
   });
 }
 
-function parcelPopupHtml(props) {
-  const so = String(props?.s ?? '').trim();
-  const to = String(props?.t ?? '').trim();
-  const land = String(props?.l ?? '').trim();
-  const area = Number(props?.dt ?? props?.a);
-  const areaLine = Number.isFinite(area) && area > 0 ? `<div>Diện tích ${fmtNum(area)} m²</div>` : '';
-  return `<div class="land-popup cad-parcel-popup">
-    <b>Thửa đất địa chính</b>
-    <div>Thửa số ${escapeHtml(so || '—')} · Tờ ${escapeHtml(to || '—')}</div>
-    ${land ? `<div>Loại đất: ${escapeHtml(land)}</div>` : ''}
-    ${areaLine}
-  </div>`;
-}
 
 function ensureLayers(map) {
   const before = insertBefore(map);
@@ -240,8 +229,6 @@ async function applyVisible(on) {
   if (!map) return;
   if (!visible) {
     setLayerVis(map, false);
-    popup?.remove();
-    popup = null;
     return;
   }
   if (!mountP) mountP = mountSource(map);
@@ -269,6 +256,7 @@ export function initCadastreGl(map) {
   if (!map) return;
   mapRef = map;
   ensureLayers(map);
+  initParcelGl(map);
 
   const runSync = () => {
     if (!visible) return;
@@ -289,16 +277,33 @@ export function initCadastreGl(map) {
       feats = map.queryRenderedFeatures(e.point, { layers: [FILL_ID] }) || [];
     } catch { return; }
     if (!feats.length) return;
+    // Báo cho contextMenuGl facade biết đã xử lý — không mở menu chuột phải chung.
+    try { if (e.originalEvent) e.originalEvent._cadastreHandled = true; } catch { /* */ }
     e.preventDefault();
-    const props = feats[0].properties || {};
-    const Popup = window.maplibregl?.Popup;
-    if (!Popup) return;
-    popup?.remove();
-    popup = new Popup({ closeOnClick: true, maxWidth: '320px', className: 'cad-parcel-popup-wrap' })
-      .setLngLat(e.lngLat)
-      .setHTML(parcelPopupHtml(props))
-      .addTo(map);
+    selectParcelGl(map, feats[0].properties || {}, e.lngLat);
   });
+
+  // Long-press mobile: touchstart → chờ 500ms → chọn thửa
+  const canvas = map.getCanvas();
+  canvas.addEventListener('touchstart', (ev) => {
+    if (!visible || !map.getLayer(FILL_ID)) return;
+    if (ev.touches.length !== 1) return;
+    const touch = ev.touches[0];
+    if (longPressTimer) clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      const z = map.getZoom() || 0;
+      if (z < MIN_ZOOM) return;
+      const point = map.project([touch.clientX, touch.clientY]);
+      let feats = [];
+      try { feats = map.queryRenderedFeatures(point, { layers: [FILL_ID] }) || []; } catch { return; }
+      if (!feats.length) return;
+      const lngLat = map.unproject(point);
+      selectParcelGl(map, feats[0].properties || {}, lngLat);
+    }, LONG_PRESS_MS);
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }, { passive: true });
+  canvas.addEventListener('touchmove', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }, { passive: true });
 
   const chk = $('chk_cadastre');
   if (chk && !chk.dataset.mlCadastre) {

@@ -151,7 +151,7 @@ function ensureOutlineLayers(map) {
       layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
         'line-color': '#ffffff',
-        'line-width': 5,
+        'line-width': 7,
         'line-opacity': 1
       }
     });
@@ -159,7 +159,7 @@ function ensureOutlineLayers(map) {
     try {
       map.setFilter(OUTLINE_LINE_OUTER, ['==', ['get', 'role'], 'sel']);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
-      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 5);
+      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 7);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
       map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
     } catch { /* */ }
@@ -172,14 +172,17 @@ function ensureOutlineLayers(map) {
       filter: ['==', ['get', 'role'], 'sel'],
       layout: { 'line-join': 'round', 'line-cap': 'butt', visibility: 'none' },
       paint: {
-        'line-color': '#ffffff',
-        'line-width': 5,
-        'line-opacity': 0
+        'line-color': '#0ea5e9',
+        'line-width': 3,
+        'line-opacity': 1
       }
     });
   } else {
     try {
       map.setFilter(OUTLINE_LINE, ['==', ['get', 'role'], 'sel']);
+      map.setPaintProperty(OUTLINE_LINE, 'line-color', '#0ea5e9');
+      map.setPaintProperty(OUTLINE_LINE, 'line-width', 3);
+      map.setPaintProperty(OUTLINE_LINE, 'line-opacity', 1);
       map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
     } catch { /* */ }
   }
@@ -208,7 +211,7 @@ function ensureOutlineLayers(map) {
 }
 
 function raiseOutlineLayers(map) {
-  for (const id of [OUTLINE_FILL, OUTLINE_HOVER, OUTLINE_LINE_OUTER]) {
+  for (const id of [OUTLINE_FILL, OUTLINE_HOVER, OUTLINE_LINE_OUTER, OUTLINE_LINE]) {
     if (!map.getLayer(id)) continue;
     try { map.moveLayer(id); } catch { /* */ }
   }
@@ -259,7 +262,9 @@ function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
     map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
     map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
     // OUTER ẩn mặc định — highlight vector source đảm nhiệm; GeoJSON chỉ khi có Polygon đủ.
-    map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', features.length ? 'visible' : 'none');
+    const showOutline = features.length ? 'visible' : 'none';
+    map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', showOutline);
+    map.setLayoutProperty(OUTLINE_LINE, 'visibility', showOutline);
     map.setLayoutProperty(OUTLINE_HOVER, 'visibility', 'none');
   } catch { /* */ }
   raiseOutlineLayers(map);
