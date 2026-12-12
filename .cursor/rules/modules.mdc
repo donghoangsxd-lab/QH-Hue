@@ -160,7 +160,7 @@ Panel chung `#layerMain` / `#layerMag` / `#layerTools` (`#layerSearch`, `#btnOpe
 
 ### E — Quản lý về kiến trúc (`kientruc`)
 
-`#axisKienTruc`: tab Quy chế · Công trình có giá trị. `chuyenNganh.js` `paintKienTruc`. `public/data/kien-truc/quy-che.json` (TP → `/gcs/kien-truc/tp-tp/quy-che.pdf`), `public/data/kien-truc/cong-trinh.json` (27 CT Pháp QĐ 1152). Bucket `kien-truc/ct-phap/` (`qd-1152.pdf`, `anh/`, `tep.json`) — không commit PDF/ảnh. Nhập liệu / duyệt PDF: MOD-11. Xem ảnh: `mediaViewer.js` (MOD-01). Không nút HT/QH trên hàng công cụ.
+`#axisKienTruc`: tab Quy chế · Công trình có giá trị. `chuyenNganh.js` `paintKienTruc`. `quyChePdfPages.js` (offset trang in → `#page=` PDF quy chế TP). `public/data/kien-truc/quy-che.json` (TP → `/gcs/kien-truc/tp-tp/quy-che.pdf`), `public/data/kien-truc/cong-trinh.json` (27 CT Pháp QĐ 1152). Bucket `kien-truc/ct-phap/` (`qd-1152.pdf`, `anh/`, `tep.json`) — không commit PDF/ảnh. Nhập liệu / duyệt PDF: MOD-11. Xem ảnh: `mediaViewer.js` (MOD-01). Không nút HT/QH trên hàng công cụ.
 
 ### F — Dự án đầu tư (`dautu`)
 

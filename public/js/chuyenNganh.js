@@ -25,6 +25,7 @@ import { geeApi } from './api.js';
 import { PDF_ADMIN_MAX_BYTES } from './pdfLimits.js';
 import { openMedia } from './mediaViewer.js';
 import { openInlinePdf } from './decisionViewer.js';
+import { quyChePdfHrefFromPrinted, QUYCHE_PDF_URL } from './quyChePdfPages.js';
 import { withAssetVersion } from './gbaVersion.js';
 import { toFeatureCollection } from './geoDoc.js';
 import { GP_SCOPE_EVENT, URBAN_FOCUS_EVENT } from './generalPlan.js';
@@ -1577,7 +1578,8 @@ function buildNhaORienLeQuickTable(chiTieu) {
   return `<div class="qc-ct-sec">
     <strong>Bảng tra nhanh — Nhà ở riêng lẻ theo lộ giới (Bảng 2 Phụ lục 4)</strong>
     <p class="qc-note-label">Tóm tắt tham khảo — xem Phụ lục 4 để tra cứu chính xác</p>
-    <div class="qc-scroll-x"><table class="qc-chi-tieu-table">
+    <div class="qc-scroll-x"><table class="qc-chi-tieu-table qc-table-quick">
+      <colgroup><col class="qc-col-duong"><col class="qc-col-tang"><col class="qc-col-lui"><col class="qc-col-trang"></colgroup>
       <thead><tr><th>Bề rộng đường</th><th>Tầng cao / Chiều cao</th><th>Khoảng lùi</th><th>Trang</th></tr></thead>
       <tbody>${rows.map(ct => {
         const v = ct.giaTri || '';
@@ -1587,7 +1589,7 @@ function buildNhaORienLeQuickTable(chiTieu) {
           <td>${escapeHtml(ct.chiTieu.replace('Bảng 2 PL4 — ', ''))}</td>
           <td>${escapeHtml(tangCao)}</td>
           <td>${escapeHtml(lui)}</td>
-          <td><button type="button" class="qc-link" data-qc-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
+          <td><button type="button" class="qc-link" data-qc-printed-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
         </tr>`;
       }).join('')}
       </tbody>
@@ -1608,13 +1610,14 @@ function buildQcLoaiCtPane() {
     const myChiTieu = chiTieu.filter(ct => ct.maLoai === loai.id);
     const chiTieuHtml = myChiTieu.length
       ? `<div class="qc-ct-sec"><strong>Chỉ tiêu định lượng</strong>
-          <div class="qc-scroll-x"><table class="qc-chi-tieu-table">
+          <div class="qc-scroll-x"><table class="qc-chi-tieu-table qc-table-chitieu">
+            <colgroup><col class="qc-col-nhom"><col class="qc-col-giatri"><col class="qc-col-dk"><col class="qc-col-trang"></colgroup>
             <thead><tr><th>Nhóm / Chỉ tiêu</th><th>Giá trị</th><th>Điều kiện</th><th>Trang</th></tr></thead>
             <tbody>${myChiTieu.map(ct => `<tr>
               <td><strong>${escapeHtml(ct.nhom)}</strong>: ${escapeHtml(ct.chiTieu)}</td>
               <td>${escapeHtml(ct.giaTri)}</td>
               <td>${escapeHtml(ct.dieuKien || '—')}</td>
-              <td><button type="button" class="qc-link" data-qc-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
+              <td><button type="button" class="qc-link" data-qc-printed-page="${ct.trangPDF}">tr.${ct.trangPDF}</button></td>
             </tr>`).join('')}
             </tbody>
           </table></div>
@@ -1632,7 +1635,7 @@ function buildQcLoaiCtPane() {
       </div>
       <div class="qc-lct-ref">
         <code>${escapeHtml(loai.dieuKhoan)}</code>
-        · <button type="button" class="qc-link" data-qc-page="${qcGetFirstPage(loai.trangPDF)}">tr.${escapeHtml(loai.trangPDF)}</button>
+        · <button type="button" class="qc-link" data-qc-printed-page="${qcGetFirstPage(loai.trangPDF)}">tr.${escapeHtml(loai.trangPDF)}</button>
       </div>
       ${loai.chiTieuText ? `<div class="qc-ct-sec"><strong>Chỉ tiêu chính:</strong> <span>${escapeHtml(loai.chiTieuText)}</span></div>` : ''}
       <div class="qc-lct-tomtat">${escapeHtml(loai.tomTat)}</div>
@@ -1716,7 +1719,7 @@ function buildQuyChePanel() {
       if (browseState().axis === 'kientruc' && archTab === 'quyche') paintKienTruc();
     });
   }
-  const pdfUrl = '/gcs/kien-truc/tp-tp/quy-che.pdf';
+  const pdfUrl = QUYCHE_PDF_URL;
   const pdfTitle = 'Quy chế QLKT TP Huế (QĐ 131/2026/QĐ-UBND)';
   const mucLucItems = qcPhamVi?.mucLuc || [];
   const headerHtml = `<div class="qc-header-card">
@@ -3006,10 +3009,15 @@ export function initChuyenNganh() {
       paintKienTruc();
       return;
     }
+    const qcPrinted = e.target.closest('[data-qc-printed-page]');
+    if (qcPrinted) {
+      openInlinePdf(quyChePdfHrefFromPrinted(qcPrinted.dataset.qcPrintedPage), 'Quy chế QLKT TP Huế (QĐ 131/2026)');
+      return;
+    }
     const qcPage = e.target.closest('[data-qc-page]');
     if (qcPage) {
       const p = parseInt(qcPage.dataset.qcPage, 10);
-      if (p > 0) openInlinePdf(`/gcs/kien-truc/tp-tp/quy-che.pdf#page=${p}`, 'Quy chế QLKT TP Huế (QĐ 131/2026)');
+      if (p > 0) openInlinePdf(`${QUYCHE_PDF_URL}#page=${p}`, 'Quy chế QLKT TP Huế (QĐ 131/2026)');
       return;
     }
     const qcSelBtn = e.target.closest('[data-qc-sel-loai]');
