@@ -366,12 +366,21 @@ async function run() {
       console.log(`\n[shot] === ${file} ===`);
       await withEngine(browser, engine, async (page) => {
         await openAxisADvhc(page, engine, { chamDiem: false });
+        await waitWardsLoaded(page, engine);
+        if (engine === 'maplibre') await ensureMlBadge(page);
         await fitSame(page, engine, DVHC_BOUNDS);
         await waitIdle(page, engine);
-        // Gọi lại activate sau fitBounds để đảm bảo badge data sau khi wards load
-        await openAxisADvhc(page, engine, { chamDiem: false });
-        if (engine === 'maplibre') await ensureMlBadge(page);
-        await waitIdle(page, engine);
+        const cam = await page.evaluate(async (eng) => {
+          if (eng === 'maplibre') {
+            const map = window.__maplibreProto?.map;
+            const c = map?.getCenter?.();
+            return { z: map?.getZoom?.(), lat: c?.lat, lng: c?.lng };
+          }
+          const { map } = await import('/js/mapEngine.js');
+          const c = map?.getCenter?.();
+          return { z: map?.getZoom?.(), lat: c?.lat, lng: c?.lng };
+        }, engine);
+        console.log(`[shot] cam ${engine}:`, JSON.stringify(cam));
         await logBadgeState(page, engine);
         await page.screenshot({
           path: path.join(OUT, file),
