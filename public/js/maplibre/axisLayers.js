@@ -245,6 +245,9 @@ function wireQh756Opacity() {
   qh756OpacityWired = true;
   window.addEventListener(LOT_OPACITY_EVENT, () => { applyQh756Opacity(); });
   window.addEventListener(TRAFFIC_WASH_EVENT, () => { applyQh756Opacity(); });
+  // Khi wash thay đổi (GT25 bật/tắt), re-enrich màu fill QHC25 vision.
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => { refreshQhc25VisionColors(); });
+  window.addEventListener(LOT_OPACITY_EVENT, () => { refreshQhc25VisionColors(); });
 }
 
 function setQh756OutlineData(fc) {
@@ -331,6 +334,7 @@ function dashToGl(dashArray, weight) {
 }
 
 let visionFc = null;
+let rawVisionFc = null;
 let visionLoad = null;
 
 /**
@@ -2118,6 +2122,7 @@ async function loadVisionFc() {
   if (!visionLoad) {
     visionLoad = fetchJson(withAssetVersion(QHC2045.urls.vision))
       .then((raw) => {
+        rawVisionFc = raw;
         visionFc = enrichVisionFeatures(raw);
         try { window.__maplibreQhc25Cats = visionFc.cats || raw?.cats || {}; } catch { /* */ }
         return visionFc;
@@ -2125,6 +2130,20 @@ async function loadVisionFc() {
       .finally(() => { visionLoad = null; });
   }
   return visionLoad;
+}
+
+/** Re-enrich fills khi trafficWash thay đổi (washTone/washFillOpacity phụ thuộc state). */
+function refreshQhc25VisionColors() {
+  if (!rawVisionFc) return;
+  const map = mapGl();
+  if (!map || !map.getSource(SRC.qhc25Vision)) return;
+  visionFc = enrichVisionFeatures(rawVisionFc);
+  map.getSource(SRC.qhc25Vision).setData(visionFc);
+  const alpha = washFillOpacity(lotFillAlpha());
+  for (const id of QHC25_VISION_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    try { map.setPaintProperty(id, 'fill-opacity', alpha); } catch { /* */ }
+  }
 }
 
 function setQhc25VisionVisible(on) {
@@ -2142,6 +2161,7 @@ function setQhc25VisionVisible(on) {
 export async function ensureQhc25Vision(on) {
   const map = mapGl();
   if (!map) return { ok: false, n: 0, visible: false };
+  wireQh756Opacity();
   if (!on) {
     setQhc25VisionVisible(false);
     return { ok: true, n: visionFc?.features?.length || 0, visible: false };

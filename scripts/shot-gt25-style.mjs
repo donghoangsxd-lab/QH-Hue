@@ -95,6 +95,10 @@ async function enableAllGt25(page, engine) {
     await page.evaluate(async () => {
       try { await window.__maplibreQhcRoads?.refreshGt25?.(); } catch { /* */ }
     });
+    // Đóng right panel để khung nhìn giống Leaflet
+    await page.evaluate(() => {
+      document.getElementById('btnCollapseRightPanel')?.click();
+    });
   } else {
     // Leaflet: force load hub/road/water GIS layers
     await page.evaluate(async () => {
@@ -102,7 +106,6 @@ async function enableAllGt25(page, engine) {
         const mod = await import('/js/mapEngine.js');
         if (mod?.map) window.__shotLeafletMap = mod.map;
       } catch { /* */ }
-      // Force-click each sub-checkbox to trigger data load
       document.getElementById('gt25Children')
         ?.querySelectorAll('input[type="checkbox"]')
         .forEach((el) => {
@@ -111,7 +114,8 @@ async function enableAllGt25(page, engine) {
         });
     });
   }
-  await page.waitForTimeout(engine === 'leaflet' ? 6000 : 3500);
+  // Chờ màu fill refresh (TRAFFIC_WASH_EVENT → refreshQhc25VisionColors)
+  await page.waitForTimeout(engine === 'leaflet' ? 6000 : 5000);
 }
 
 async function jump(page, engine, center, zoom) {
