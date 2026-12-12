@@ -62,8 +62,8 @@ const TT16_PIC = {
   tramxang: '<g fill="none" stroke="C" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="8.5" width="9.5" height="14" rx="1.2"/><path d="M12 8.5V7h3.5v1.5"/><path d="M18.5 12h2.2c1.1 0 2 .9 2 2v4.5"/><circle cx="22.7" cy="19.2" r="1.3"/><path d="M11.2 12.2h5.2M11.2 15.2h5.2"/></g>',
   // HTKT_GT_Tuynen
   tuynen: '<g fill="none" stroke="C" stroke-width="2" stroke-linecap="round"><path d="M8 12h16M8 20h16M8 12v8M24 12v8"/></g>',
-  // Neo dùng chung HTKT_GT_Bencang
-  _anchor: '<g fill="none" stroke="C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10.2" r="1.6"/><path d="M16 11.8v9.2"/><path d="M16 17.2c-3.2 0-5.2 2-5.2 4.2M16 17.2c3.2 0 5.2 2 5.2 4.2"/><path d="M12.2 14.5h7.6"/></g>',
+  // Neo dùng chung HTKT_GT_Bencang — cung đáy cong XUỐNG, 2 đầu móc hướng lên
+  _anchor: '<g fill="none" stroke="C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10.2" r="1.6"/><path d="M16 11.8V21"/><path d="M12.2 14.5h7.6"/><path d="M9.5 18Q16 25.5 22.5 18"/><path d="M9.5 18L11.2 15.8M22.5 18L20.8 15.8"/></g>',
   // Nhà ga / bến đỗ đường sắt — ghi chú «G»; ga ngầm «M»
   ga: '<text x="16" y="21.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="C">G</text>',
   ga_ngam: '<text x="16" y="21.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="C">M</text>'

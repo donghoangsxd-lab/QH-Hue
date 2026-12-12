@@ -198,11 +198,17 @@ function paintHubIcon(ctx, kind, size) {
   const anchor = () => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
+    // Vong tron tren
     ctx.beginPath(); ctx.arc(16, 10.2, 1.6, 0, Math.PI * 2); ctx.stroke();
+    // Than doc
     ctx.beginPath(); ctx.moveTo(16, 11.8); ctx.lineTo(16, 21); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(16, 17.2); ctx.quadraticCurveTo(12.5, 17.2, 10.8, 21.4); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(16, 17.2); ctx.quadraticCurveTo(19.5, 17.2, 21.2, 21.4); ctx.stroke();
+    // Thanh ngang
     ctx.beginPath(); ctx.moveTo(12.2, 14.5); ctx.lineTo(19.8, 14.5); ctx.stroke();
+    // Cung day cong XUONG om than — diem giua cung cao hon 2 dau → vong xuong
+    ctx.beginPath(); ctx.moveTo(9.5, 18); ctx.quadraticCurveTo(16, 25.5, 22.5, 18); ctx.stroke();
+    // 2 dau moc huong len
+    ctx.beginPath(); ctx.moveTo(9.5, 18); ctx.lineTo(11.2, 15.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22.5, 18); ctx.lineTo(20.8, 15.8); ctx.stroke();
   };
   const bus = () => {
     ctx.strokeStyle = color;
