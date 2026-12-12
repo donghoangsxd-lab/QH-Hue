@@ -86,7 +86,13 @@ function loadMetaCatalog() {
   const soTay = JSON.parse(fs.readFileSync(path.join(root, 'public/data/qh-so-tay.json'), 'utf8'));
   const soRows = Array.isArray(soTay) ? soTay : (soTay.items || []);
   const bySlug = new Map(list.filter(Boolean).map((r) => [String(r.slug), r]));
-  return { schemes: list, soTay: soRows, bySlug };
+  const qhcXa = JSON.parse(fs.readFileSync(path.join(root, 'public/data/qhc-xa/catalog.json'), 'utf8'));
+  const wardsBySlug = new Map(
+    (Array.isArray(qhcXa.projects) ? qhcXa.projects : [])
+      .filter((p) => p?.slug)
+      .map((p) => [String(p.slug), Array.isArray(p.wards) ? p.wards : []])
+  );
+  return { schemes: list, soTay: soRows, bySlug, wardsBySlug };
 }
 
 function citeTextFromHit({ tenQH, pickLevel, hit, meta }) {
@@ -104,7 +110,8 @@ function citeTextFromHit({ tenQH, pickLevel, hit, meta }) {
     tenQH,
     slug,
     catalogScheme: slug,
-    pickLevel
+    pickLevel,
+    catalogWards: meta.wardsBySlug?.get(slug) || []
   }, meta);
   let agency = agencyMeta.agency;
   if (!agency || agency === 'UBND ...') {
@@ -200,9 +207,6 @@ async function main() {
       hit = await scanPmtiles(spec.file, { needMetrics: spec.needMetrics });
     }
     if (!hit) throw new Error(`không tìm thấy lô phù hợp: ${level} ${spec.file}`);
-    if (!spec.wantCode && meta.bySlug.get(hit.slug)?.name) {
-      spec.tenQH = meta.bySlug.get(hit.slug).name;
-    }
     out[level] = {
       tenQH: spec.tenQH,
       lotCode: hit.lotCode,

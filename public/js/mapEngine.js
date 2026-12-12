@@ -3123,7 +3123,21 @@ async function loadCiteMetaCatalog() {
       soTay = Array.isArray(data) ? data : (data.items || []);
     }
   } catch { /* giữ rỗng */ }
-  citeMetaCache = { schemes, soTay };
+  const wardsBySlug = new Map();
+  const wardsByTen = new Map();
+  try {
+    const res = await fetch('data/qhc-xa/catalog.json');
+    if (res.ok) {
+      const data = await res.json();
+      for (const p of (data.projects || [])) {
+        if (!p) continue;
+        const wards = Array.isArray(p.wards) ? p.wards : [];
+        if (p.slug) wardsBySlug.set(String(p.slug), wards);
+        if (p.tenQH) wardsByTen.set(foldCiteKey(p.tenQH), wards);
+      }
+    }
+  } catch { /* giữ rỗng */ }
+  citeMetaCache = { schemes, soTay, wardsBySlug, wardsByTen };
   return citeMetaCache;
 }
 
@@ -3138,20 +3152,25 @@ function foldCiteKey(s) {
 }
 
 async function resolveCiteAgency(projectName, opts = {}) {
-  const { schemes, soTay } = await loadCiteMetaCatalog();
+  const { schemes, soTay, wardsBySlug, wardsByTen } = await loadCiteMetaCatalog();
   const key = foldCiteKey(projectName);
   const schemeFromRecords = (schemeRecords() || []).find((r) => r && (
     r.slug === opts.slug
     || foldCiteKey(r.name) === key
     || foldCiteKey(r.slug) === key
   ));
+  const slug = opts.slug || schemeFromRecords?.slug || '';
+  const catalogWards = opts.catalogWards?.length
+    ? opts.catalogWards
+    : (wardsBySlug?.get(slug) || wardsByTen?.get(key) || []);
   return resolveLotCiteMeta({
     tenQH: projectName,
-    slug: opts.slug || schemeFromRecords?.slug || '',
+    slug,
     catalogScheme: opts.catalogScheme || '',
     mapid: schemeFromRecords?.mapid ?? opts.mapid ?? null,
     tenRutGon: opts.tenRutGon || '',
-    pickLevel: opts.pickLevel || ''
+    pickLevel: opts.pickLevel || '',
+    catalogWards
   }, { schemes, soTay });
 }
 
@@ -3176,7 +3195,10 @@ export function bindLotCiteCopy(popup, p, opts) {
     L.DomEvent.stop(e);
     const projectName = p.file || facility?.tenQH || '';
     const pickLevel = p.pickLevel || lotPickLevel(p);
-    const meta = await resolveCiteAgency(projectName, { pickLevel });
+    const meta = await resolveCiteAgency(projectName, {
+      pickLevel,
+      slug: p.slug || p.s || ''
+    });
     const plan = p.plan || facility?.plan || {};
     // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
     const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);

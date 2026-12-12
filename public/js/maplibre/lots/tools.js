@@ -18,13 +18,18 @@ function foldKey(s) {
 let _citeMetaCache = null;
 async function loadCiteMetaCatalog() {
   if (_citeMetaCache) return _citeMetaCache;
-  const [sc, st] = await Promise.allSettled([
+  const [sc, st, xa] = await Promise.allSettled([
     fetch('data/chuyen-nganh/schemes.json').then((r) => r.ok ? r.json() : []),
-    fetch('data/qh-so-tay.json').then((r) => r.ok ? r.json() : [])
+    fetch('data/qh-so-tay.json').then((r) => r.ok ? r.json() : []),
+    fetch('data/qhc-xa/catalog.json').then((r) => r.ok ? r.json() : { projects: [] })
   ]);
   const schemes = Array.isArray(sc.value) ? sc.value : (sc.value?.schemes || []);
   const soTay = Array.isArray(st.value) ? st.value : (st.value?.items || []);
-  _citeMetaCache = { schemes, soTay };
+  const wardsBySlug = new Map();
+  for (const p of (xa.value?.projects || [])) {
+    if (p?.slug) wardsBySlug.set(String(p.slug), Array.isArray(p.wards) ? p.wards : []);
+  }
+  _citeMetaCache = { schemes, soTay, wardsBySlug };
   return _citeMetaCache;
 }
 
@@ -34,12 +39,13 @@ async function resolveCiteAgency(slug, name, pickLevel = '') {
     agency: '', coQuan: '', authority: '', decision: '', decisionDate: '', dvhc: ''
   };
   try {
-    const { schemes, soTay } = await loadCiteMetaCatalog();
+    const { schemes, soTay, wardsBySlug } = await loadCiteMetaCatalog();
     return resolveLotCiteMeta({
       tenQH: name,
       slug,
       catalogScheme: slug,
-      pickLevel
+      pickLevel,
+      catalogWards: wardsBySlug?.get(slug) || []
     }, { schemes, soTay });
   } catch {
     return empty;

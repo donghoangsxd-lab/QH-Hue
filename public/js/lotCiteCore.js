@@ -35,7 +35,7 @@ export const QHC25_CITE = {
 
 /** Tên đầy đủ đồ án (tenDayDu) từ catalog. */
 export function projectOfficialCiteName(tenQH) {
-  const key = String(tenQH || '').trim();
+  const key = expandLeadingPlanAbbrev(String(tenQH || '').trim());
   if (!key) return '';
   return namesOfProject({ tenQH: key }).tenDayDu || key;
 }
@@ -74,7 +74,7 @@ function inferCitePickLevel(tenQH, pickLevel) {
 
 /** Tên đồ án trong dòng «Theo …» (tenDayDu + tiền tố cấp nếu cần). */
 export function projectCiteDisplayName(tenQH, pickLevel) {
-  const key = String(tenQH || '').trim();
+  const key = expandLeadingPlanAbbrev(String(tenQH || '').trim());
   if (!key) return '';
   const base = projectOfficialCiteName(key) || key;
   return formatProjectCiteName(base, inferCitePickLevel(key, pickLevel));
@@ -345,6 +345,67 @@ export function expandSoTayPlanName(ten) {
     .replace(/^QHCTXD\b/i, 'Quy hoạch chung xây dựng');
 }
 
+/** Tiền tố viết tắt ở đầu tên (catalog / schemes) trước khi `namesOfProject`. */
+export function expandLeadingPlanAbbrev(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return s;
+  s = s
+    .replace(/^QHCTXD\b/i, 'Quy hoạch chi tiết xây dựng ')
+    .replace(/^QHCXD\b/i, 'Quy hoạch chung xây dựng ')
+    .replace(/^QHPKXD\b/i, 'Quy hoạch phân khu xây dựng ')
+    .replace(/^QHPK\b/i, 'Quy hoạch phân khu ')
+    .replace(/^QHCT\b/i, 'Quy hoạch chi tiết ')
+    .replace(/^QHC(?![A-Za-zĐđ])/i, 'Quy hoạch chung ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/** QHC 1/10.000 xã trong catalog (không lớp trung tâm / định hướng). */
+export function isQhc10CommuneCite({ pickLevel = '', tenQH = '', slug = '' } = {}) {
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv !== 'qhc10') return false;
+  const name = String(tenQH || '').trim();
+  if (name === 'QHC 1/10.000' || isQhcStaticName(name)) return false;
+  const sl = String(slug || '').trim();
+  if (sl.startsWith('qhc-xa-')) return true;
+  return /^qhc\s+xã/i.test(name);
+}
+
+/**
+ * Cơ quan «UBND huyện …» theo phạm vi catalog (`wards`), không dvhc sổ tay sau sáp nhập.
+ */
+export function issuerDvhcFromCatalogWards(wards = [], tenRutGon = '') {
+  const list = (Array.isArray(wards) ? wards : []).map((w) => String(w || '').trim()).filter(Boolean);
+  if (!list.length) return '';
+  const rutF = fold(tenRutGon);
+  const pick = list.find((w) => fold(w) !== rutF) || list[0];
+  const m = pick.match(/^(Xã|Phường|Thị trấn)\s+(.+)$/i);
+  if (!m) return '';
+  const bare = m[2].trim();
+  if (/^xã|^thị trấn/i.test(m[1])) return `Huyện ${titleCaseWard(bare)}`;
+  return '';
+}
+
+/** Ghép sổ tay chỉ khi trùng tên/mapid (QHPK/QHCT). */
+function findSoTayRowExact(soTay, { tenQH = '', tenDayDu = '', mapid = null, ma = '' } = {}) {
+  const list = Array.isArray(soTay) ? soTay : [];
+  const keyMa = fold(ma);
+  if (keyMa) {
+    const hit = list.find((r) => r && fold(r.ma) === keyMa);
+    if (hit) return hit;
+  }
+  const mid = Number(mapid);
+  if (Number.isFinite(mid) && mid > 0) {
+    const hit = list.find((r) => r && (mapIdOf(r.linkGis) === mid || mapIdOf(r.ghiChu) === mid));
+    if (hit) return hit;
+  }
+  for (const n of [tenQH, tenDayDu].filter(Boolean)) {
+    const fk = fold(n);
+    const hit = list.find((r) => r && (fold(r.ten) === fk || fold(r.mapTenQH) === fk));
+    if (hit) return hit;
+  }
+  return null;
+}
+
 function communeFoldToken(tenQH, tenRutGon) {
   const src = String(tenRutGon || tenQH || '').trim();
   const m = src.match(/(?:phường|xã|Phường|Xã)\s+(.+)$/i);
@@ -412,6 +473,11 @@ function schemeForCite(schemes, { slug = '', catalogScheme = '', pickLevel = '',
     const hit = list.find((r) => r && (r.slug === sl || r.catalogScheme === sl));
     if (hit) return hit;
   }
+  const key = fold(expandLeadingPlanAbbrev(tenQH));
+  if (key) {
+    const byName = list.find((r) => r?.name && fold(expandLeadingPlanAbbrev(r.name)) === key);
+    if (byName) return byName;
+  }
   const cs = String(catalogScheme || '').trim();
   if (cs) {
     const hit = list.find((r) => r && r.catalogScheme === cs);
@@ -435,39 +501,57 @@ export function resolveLotCiteMeta({
   catalogScheme = '',
   mapid = null,
   tenRutGon = '',
-  pickLevel = ''
+  pickLevel = '',
+  catalogWards = []
 } = {}, { schemes = [], soTay = [] } = {}) {
   const lv = String(pickLevel || '').toLowerCase();
-  const names = namesOfProject({ tenQH });
+  const citeKey = expandLeadingPlanAbbrev(tenQH);
+  const names = namesOfProject({ tenQH: citeKey });
   const tenDayDu = names.tenDayDu || '';
   const rutGon = tenRutGon || names.tenRutGon || '';
-  const scheme = schemeForCite(schemes, { slug, catalogScheme, pickLevel: lv, tenQH });
-  const so = findSoTayRowForCite(soTay, {
-    tenQH,
-    tenDayDu,
-    tenRutGon: rutGon,
-    mapid: scheme?.mapid ?? mapid,
-    ma: ''
-  });
+  const scheme = schemeForCite(schemes, { slug, catalogScheme, pickLevel: lv, tenQH: citeKey });
+  const mid = scheme?.mapid ?? mapid;
+  const commune = isQhc10CommuneCite({ pickLevel: lv, tenQH: citeKey, slug });
+
+  const so = commune
+    ? findSoTayRowForCite(soTay, {
+      tenQH: citeKey,
+      tenDayDu,
+      tenRutGon: rutGon,
+      mapid: mid,
+      ma: ''
+    })
+    : findSoTayRowExact(soTay, { tenQH: citeKey, tenDayDu, mapid: mid, ma: '' });
 
   let planFullName = '';
-  if (lv === 'qhc25') planFullName = QHC25_CITE.planName;
-  else if (so?.ten) planFullName = expandSoTayPlanName(so.ten);
-  else if (lv === 'qhc10' && (tenQH === 'QHC 1/10.000' || isQhcStaticName(tenQH))) {
+  if (lv === 'qhc25') {
     planFullName = QHC25_CITE.planName;
-  } else if (scheme?.name && lv === 'qhc10') {
-    planFullName = formatProjectCiteName(scheme.name, 'qhc10');
+  } else if (commune && so?.ten) {
+    planFullName = expandSoTayPlanName(so.ten);
+  } else if (lv === 'qhc10' && (citeKey === 'QHC 1/10.000' || isQhcStaticName(citeKey))) {
+    planFullName = QHC25_CITE.planName;
+  } else if (lv === 'qhc10' && scheme?.name) {
+    planFullName = formatProjectCiteName(expandLeadingPlanAbbrev(scheme.name), 'qhc10');
   } else {
-    planFullName = projectCiteDisplayName(tenQH, lv);
+    planFullName = projectCiteDisplayName(citeKey, lv);
   }
 
-  const decision = so?.quyetDinh || scheme?.decision || (lv === 'qhc25' ? QHC25_CITE.decision : '');
-  const decisionDate = so?.ngay || scheme?.decisionDate || (lv === 'qhc25' ? QHC25_CITE.decisionDate : '');
+  const schemeFirst = lv === 'qhpk' || lv === 'qhct';
+  const decision = schemeFirst
+    ? (scheme?.decision || so?.quyetDinh || '')
+    : (so?.quyetDinh || scheme?.decision || (lv === 'qhc25' ? QHC25_CITE.decision : ''));
+  const decisionDate = schemeFirst
+    ? (scheme?.decisionDate || so?.ngay || '')
+    : (so?.ngay || scheme?.decisionDate || (lv === 'qhc25' ? QHC25_CITE.decisionDate : ''));
+
+  const issuerDvhc = commune
+    ? (issuerDvhcFromCatalogWards(catalogWards, rutGon) || '')
+    : '';
   const agencyHit = resolveApprovingAgency({
     coQuan: so?.coQuan || '',
     authority: scheme?.authority || '',
     decision,
-    dvhc: so?.dvhc || ''
+    dvhc: issuerDvhc || (commune ? '' : (so?.dvhc || ''))
   });
   return {
     planFullName,
@@ -476,7 +560,7 @@ export function resolveLotCiteMeta({
     authority: scheme?.authority || '',
     decision,
     decisionDate,
-    dvhc: so?.dvhc || '',
+    dvhc: issuerDvhc || so?.dvhc || '',
     source: agencyHit.source
   };
 }

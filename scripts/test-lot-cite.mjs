@@ -18,6 +18,8 @@ import {
   resolveLotCiteMeta,
   findSoTayRowForCite,
   expandSoTayPlanName,
+  expandLeadingPlanAbbrev,
+  issuerDvhcFromCatalogWards,
   QHC25_CITE
 } from '../public/js/lotCiteCore.js';
 import {
@@ -96,10 +98,17 @@ assert.match(qhctCite, /≤ 5 tầng;/);
 assert.match(qhctCite, /≤ 1,2 lần\.$/);
 assert.doesNotMatch(qhctCite, /\n\n- /);
 
+assert.match(
+  expandLeadingPlanAbbrev('QHPK Kinh thành Huế'),
+  /^Quy hoạch phân khu Kinh thành Huế$/
+);
+assert.equal(issuerDvhcFromCatalogWards(['Xã Nam Đông'], 'Xã Hương Hữu'), 'Huyện Nam Đông');
+assert.equal(formatCiteDate('2013-05-01'), '01/05/2013');
+
 const qhc10Cite = buildLotCiteText({
   pickLevel: 'qhc10',
   projectFullName: 'Quy hoạch chung xây dựng xã Hương Hữu đến năm 2030',
-  agency: 'UBND huyện Phú Lộc',
+  agency: 'UBND huyện Nam Đông',
   decision: '1955/QĐ-UBND',
   decisionDate: '25/12/2023',
   landUse: 'Đất rừng sản xuất'
@@ -172,11 +181,26 @@ assert.equal(hhSo?.ngay, '25/12/2023');
 assert.match(expandSoTayPlanName(hhSo?.ten || ''), /^Quy hoạch chung xây dựng xã Hương Hữu/);
 const hhMeta = resolveLotCiteMeta({
   tenQH: 'QHC xã Hương Hữu',
+  slug: 'qhc-xa-huong-huu-cb7f4149',
   tenRutGon: 'Xã Hương Hữu',
-  pickLevel: 'qhc10'
+  pickLevel: 'qhc10',
+  catalogWards: ['Xã Nam Đông']
 }, { schemes: [], soTay: soItems });
 assert.equal(hhMeta.decision, '1955/QĐ-UBND');
 assert.equal(hhMeta.decisionDate, '25/12/2023');
+assert.equal(hhMeta.agency, 'UBND huyện Nam Đông');
+
+const schemesDoc = JSON.parse(
+  fs.readFileSync(new URL('../public/data/chuyen-nganh/schemes.json', import.meta.url), 'utf8')
+);
+const qhctMeta = resolveLotCiteMeta({
+  tenQH: 'QHCT Dân Nam Giao và vùng phụ cận',
+  slug: 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce',
+  pickLevel: 'qhct'
+}, { schemes: schemesDoc.schemes || schemesDoc, soTay: soItems });
+assert.match(qhctMeta.planFullName, /^Quy hoạch chi tiết/);
+assert.doesNotMatch(qhctMeta.planFullName, /Quy hoạch chung xây dựng/);
+assert.equal(qhctMeta.decisionDate, '2013-05-01');
 
 const soRows = soItems.map((r) => ({
   coQuan: r.coQuan || '',
