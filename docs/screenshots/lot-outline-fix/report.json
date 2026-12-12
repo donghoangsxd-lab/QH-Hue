@@ -1,0 +1,134 @@
+{
+  "base": "https://cursor-lot-outline-fix-3020-qh-hue.donghoangsxd.workers.dev",
+  "shell": "20261213a",
+  "shots": [
+    {
+      "file": "qhpk-thuan-hoa-z15.png",
+      "z": 15,
+      "diag": {
+        "zoom": 15,
+        "center": [
+          107.5879,
+          16.4617
+        ],
+        "hatchFeats": "retake",
+        "schemeLots": "retake",
+        "note": "qhpk-tt-phia-nam-0f29aa49, re-arm sau idle",
+        "lineLayer": true
+      }
+    },
+    {
+      "file": "qhpk-thuan-hoa-z16.png",
+      "z": 16,
+      "diag": {
+        "zoom": 16,
+        "center": [
+          107.5879,
+          16.4617
+        ],
+        "hatchFeats": 2,
+        "schemeLots": 2,
+        "lotCodes": [
+          null,
+          null
+        ],
+        "lineGeoJsonFeats": 0,
+        "lineLayer": true
+      }
+    },
+    {
+      "file": "qhpk-thuan-hoa-z17.png",
+      "z": 17,
+      "diag": {
+        "zoom": 17,
+        "center": [
+          107.5879,
+          16.4617
+        ],
+        "hatchFeats": 2,
+        "schemeLots": 2,
+        "lotCodes": [
+          null,
+          null
+        ],
+        "lineGeoJsonFeats": 0,
+        "lineLayer": true
+      }
+    },
+    {
+      "file": "qhpk-thuan-hoa-z18.png",
+      "z": 18,
+      "diag": {
+        "zoom": 18,
+        "center": [
+          107.5879,
+          16.4617
+        ],
+        "hatchFeats": 2,
+        "schemeLots": 2,
+        "lotCodes": [
+          null,
+          null
+        ],
+        "lineGeoJsonFeats": 0,
+        "lineLayer": true
+      }
+    },
+    {
+      "file": "qhpk-qhct-overlap-z17.png",
+      "note": "qhpk+qhct overlap"
+    },
+    {
+      "file": "qhc25-zone3134-z10.png",
+      "card": "qhc25-zone3134-z10-card.png",
+      "z": 10,
+      "select": {
+        "ok": true,
+        "id": 3134,
+        "propsId": 3135,
+        "k": 12,
+        "panelOpen": true,
+        "areaSnippet": "14.803,94 ha"
+      },
+      "areaExpectHa": 14770.865
+    },
+    {
+      "file": "qhc25-zone3134-z12.png",
+      "card": "qhc25-zone3134-z12-card.png",
+      "z": 12,
+      "select": {
+        "ok": true,
+        "id": 3134,
+        "propsId": 3135,
+        "k": 12,
+        "panelOpen": true,
+        "areaSnippet": "14.803,94 ha"
+      },
+      "areaExpectHa": 14770.865
+    },
+    {
+      "file": "qhc25-zone3134-z14.png",
+      "card": "qhc25-zone3134-z14-card.png",
+      "z": 14,
+      "select": {
+        "ok": true,
+        "id": 3134,
+        "propsId": 3135,
+        "k": 12,
+        "panelOpen": true,
+        "areaSnippet": "14.803,94 ha"
+      },
+      "areaExpectHa": 14770.865
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()",
+    "[GSI_LOGGER]: The given origin is not allowed for the given client ID.",
+    "Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "soak": {
+    "ms": 180000,
+    "steps": 6
+  },
+  "consoleErrorCount": 3
+}
