@@ -16,6 +16,7 @@ import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
 import { applyQhClassification } from '../qhClass.js';
 import { refreshGeneralPlanPanel, initGeneralPlanEvents } from '../generalPlanUi.js';
 import { LAYER as INFRA_LAYER, HEATMAP_OPACITY } from './infra/constants.js';
+import { HTKT_ALL_TYPE_CODES } from './infra/icons.js';
 import {
   schemesForLevel,
   mergedSourceLevels,
@@ -113,6 +114,17 @@ const SECTOR_TO_CN = {
   sdd: 'cn_sdd'
 };
 
+/** HTKT type code → sector id — đối xứng pointEntrySchema.js HTKT_POINT_TYPES */
+const HTKT_TYPE_TO_SECTOR = {
+  '15-GT': 'giao-thong',
+  '16-CN': 'cap-nuoc',
+  '17-CD': 'cap-dien',
+  '18-SM': 'san-nen-thoat-mua',
+  '19-XL': 'thoat-nuoc-thai',
+  '20-CTR': 'chat-thai-ran-nghia-trang',
+  '21-TT': 'thong-tin-lien-lac'
+};
+
 let booted = false;
 let ctx = null;
 
@@ -196,6 +208,49 @@ function applyHtPointFilter() {
   }
   // Checkbox → pie; visibility icon do htPieCluster (ẩn khi pie, hiện khi bung).
   try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
+  if (window.__maplibreHtPie?.getMode?.() !== 'pie') {
+    for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
+      if (!map.getLayer(lid)) continue;
+      try {
+        map.setLayoutProperty(lid, 'visibility', allowed.length ? 'visible' : 'none');
+      } catch { /* */ }
+    }
+  }
+}
+
+/**
+ * Lọc infra-ht-circle / infra-ht-pending chỉ hiện điểm HTKT (15-GT…21-TT) theo
+ * sector đang chọn trên trục C. Tổng hợp đường ống / sector rỗng → hiện tất cả.
+ */
+function applyHtktPointFilter() {
+  const map = mapGl();
+  if (!map) return;
+  const sector = browseState()?.sector
+    || document.querySelector('[data-cn-sector-pick]')?.value;
+  let allowed = [];
+  if (!sector || sector === 'tong-hop-duong-ong') {
+    allowed = HTKT_ALL_TYPE_CODES;
+  } else {
+    for (const [type, sec] of Object.entries(HTKT_TYPE_TO_SECTOR)) {
+      if (sec === sector) allowed.push(type);
+    }
+  }
+  const typeFilter = allowed.length
+    ? ['in', ['get', 'type'], ['literal', allowed]]
+    : ['==', ['get', 'type'], '__none__'];
+  const approveFilter = {
+    [INFRA_LAYER.htCircle]: ['!=', ['get', 'approved'], false],
+    [INFRA_LAYER.htPending]: ['any',
+      ['==', ['get', 'approved'], false],
+      ['==', ['get', 'TrangThai'], false]
+    ]
+  };
+  for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
+    if (!map.getLayer(lid)) continue;
+    try {
+      map.setFilter(lid, ['all', typeFilter, approveFilter[lid]]);
+    } catch { /* */ }
+  }
   if (window.__maplibreHtPie?.getMode?.() !== 'pie') {
     for (const lid of [INFRA_LAYER.htCircle, INFRA_LAYER.htPending]) {
       if (!map.getLayer(lid)) continue;
@@ -624,14 +679,21 @@ function wireCnLayerChecks() {
       || t.hasAttribute('data-htkt-sector') || t.hasAttribute('data-qhc25-sector')) {
       // Đồng bộ theo cờ facetStore sau khi chuyenNganh setLayerOn.
       queueMicrotask(() => {
-        if (activeAxisId() === 'hatang') syncCnFromCheckboxes();
-        else hideCnPmtiles();
+        if (activeAxisId() === 'hatang') {
+          syncCnFromCheckboxes();
+          applyHtktPointFilter();
+        } else {
+          hideCnPmtiles();
+        }
       });
     }
   });
   document.addEventListener('qh:axis-shown', (e) => {
     if (e.detail?.id === 'hatang') {
-      queueMicrotask(() => syncCnFromCheckboxes());
+      queueMicrotask(() => {
+        syncCnFromCheckboxes();
+        applyHtktPointFilter();
+      });
     } else if (e.detail?.id) {
       queueMicrotask(() => hideCnPmtiles());
     }
@@ -677,6 +739,8 @@ async function loadInfraForGl() {
     const api = infraApi();
     if (api?.setHtPoints) api.setHtPoints(raw);
     applyHtPointFilter();
+    const ax = browseState()?.axis || document.getElementById('layerMain')?.dataset?.active;
+    if (ax === 'hatang') applyHtktPointFilter();
     document.dispatchEvent(new CustomEvent('infra:ready'));
   } catch (err) {
     console.warn('[maplibre-axes] loadInfra', err);
@@ -1014,6 +1078,7 @@ export async function bootAxesUi(bootCtx) {
   window.__maplibreAxes = {
     applyLevelToGl,
     applyHtPointFilter,
+    applyHtktPointFilter,
     syncLayerCount,
     syncAxisLayers,
     syncCnFromCheckboxes,
@@ -1139,7 +1204,7 @@ export async function bootAxesUi(bootCtx) {
   // Infra điểm lazy — không chặn boot; panel D cập nhật khi xong.
   loadInfraForGl().then(() => {
     const ax = browseState()?.axis || document.getElementById('layerMain')?.dataset?.active;
-    if (ax === 'xahoi' || ax === 'dautu') {
+    if (ax === 'xahoi' || ax === 'dautu' || ax === 'hatang') {
       syncAxisLayers(ax, { level: getLevel() }).catch(() => {});
     }
   }).catch(() => {});

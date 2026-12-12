@@ -309,7 +309,19 @@ export function urbanBadgeImageExpr() {
   ];
 }
 
-/** Match-expression icon-image theo properties.type + approved (điểm HTXH). */
+/** HTKT type code → sector id — đối xứng HTKT_POINT_TYPES trong pointEntrySchema.js */
+const HTKT_TYPE_TO_SECTOR = {
+  '15-GT': 'giao-thong',
+  '16-CN': 'cap-nuoc',
+  '17-CD': 'cap-dien',
+  '18-SM': 'san-nen-thoat-mua',
+  '19-XL': 'thoat-nuoc-thai',
+  '20-CTR': 'chat-thai-ran-nghia-trang',
+  '21-TT': 'thong-tin-lien-lac'
+};
+export const HTKT_ALL_TYPE_CODES = Object.keys(HTKT_TYPE_TO_SECTOR);
+
+/** Match-expression icon-image theo properties.type + approved (điểm HTXH + HTKT). */
 export function htIconImageExpr() {
   const expr = ['match', ['get', 'type']];
   for (const type of Object.keys(HT_ICON_FILES)) {
@@ -323,6 +335,10 @@ export function htIconImageExpr() {
       htIconId(type, false),
       htIconId(type, true)
     ]);
+  }
+  // Điểm HTKT (15-GT…21-TT) → icon giọt nước theo sector; không có biến thể pending riêng.
+  for (const [type, sector] of Object.entries(HTKT_TYPE_TO_SECTOR)) {
+    expr.push(type, htktSectorIconId(sector));
   }
   expr.push(htIconId('1-CV', true));
   return expr;

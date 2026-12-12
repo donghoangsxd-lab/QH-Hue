@@ -1157,6 +1157,7 @@ export async function setAdminUrbanSide(side) {
     }
   }
   styleAdminLayers(map, 'urban');
+  // Đồng bộ badge ĐVHC HT/QH khi người dùng bấm nút HT / QH trên trục A.
   import('./dvhcClassGl.js').then((m) => m.setDvhcBadgeMode(adminUrbanSide)).catch(() => {});
   return {
     ok: true,
@@ -1423,6 +1424,7 @@ export async function applyBaseBoundVisibility() {
     } catch { /* */ }
   }
   syncWardLabelVisibility();
+  // DVHC badge (II/III trên phường): hiện khi tab ĐVHC + chk_dvhc bật.
   import('./dvhcClassGl.js')
     .then((m) => m.setDvhcBadgeVisible(!!(adminFillOn && dvhc && !urban)))
     .catch(() => {});
@@ -3026,6 +3028,10 @@ export async function syncAxisLayers(axis, opts = {}) {
   if (axis === 'hatang') {
     const api = infraApi();
     if (api?.ready) await api.ready.catch(() => {});
+    if (!(stateHasHt())) await waitEvent('infra:ready', 8000);
+    // Hiện điểm HTKT sheet (15-GT…21-TT) theo sector đang chọn trên trục C.
+    setHtVisible(true);
+    try { window.__maplibreAxes?.applyHtktPointFilter?.(); } catch { /* */ }
     // Chỉ hiện CN theo checkbox đang tick — không setAllCn(true).
     const cn = syncCnFromCheckboxes();
     const bridgesOn = syncBridgesToTraffic();
@@ -3034,6 +3040,7 @@ export async function syncAxisLayers(axis, opts = {}) {
     const bridgeN = bridgesOn
       ? countRendered([BRIDGE_LAYER_SIDES, BRIDGE_LAYER_FLARE])
       : 0;
+    const nHtkt = countRendered([INFRA_LAYER.htCircle, INFRA_LAYER.htPending]);
     report.layers.push({
       id: 'cn_*',
       n: counted.n,
@@ -3042,6 +3049,7 @@ export async function syncAxisLayers(axis, opts = {}) {
       ok: cn.n === 0 ? counted.n === 0 : (counted.n > 0 || bridgeN > 0)
     });
     report.layers.push({ id: 'bridges', n: bridgeN, ok: bridgeN > 0 || !cn.layers.includes('cn_giao_thong'), gated: 'hatang+cn_giao_thong' });
+    report.layers.push({ id: INFRA_LAYER.htCircle, n: nHtkt, ok: nHtkt >= 0 || stateHasHt() });
     if (cn.n > 0 && !(counted.n > 0) && !(bridgeN > 0)) {
       report.gaps.push({
         layer: 'cn_*',
