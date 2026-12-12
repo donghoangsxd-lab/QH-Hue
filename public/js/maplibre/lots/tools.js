@@ -7,6 +7,43 @@ import { buildLotCiteText } from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
 
+function foldKey(s) {
+  return String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+let _citeMetaCache = null;
+async function loadCiteMetaCatalog() {
+  if (_citeMetaCache) return _citeMetaCache;
+  const [sc, st] = await Promise.allSettled([
+    fetch('data/chuyen-nganh/schemes.json').then((r) => r.ok ? r.json() : []),
+    fetch('data/qh-so-tay.json').then((r) => r.ok ? r.json() : [])
+  ]);
+  const schemes = Array.isArray(sc.value) ? sc.value : (sc.value?.schemes || []);
+  const soTay = Array.isArray(st.value) ? st.value : (st.value?.items || []);
+  _citeMetaCache = { schemes, soTay };
+  return _citeMetaCache;
+}
+
+async function resolveCiteAgency(slug, name) {
+  const empty = { agency: '', decision: '', decisionDate: '' };
+  try {
+    const { schemes, soTay } = await loadCiteMetaCatalog();
+    const foldedName = foldKey(name);
+    const hit = schemes.find((s) => s.slug === slug || foldKey(s.name || s.ten || '') === foldedName)
+      || soTay.find((s) => foldKey(s.ten || '') === foldedName);
+    if (!hit) return empty;
+    return {
+      agency: hit.authority || hit.coQuan || '',
+      decision: hit.decision || hit.quyetDinh || '',
+      decisionDate: hit.decisionDate || ''
+    };
+  } catch {
+    return empty;
+  }
+}
+
 async function copyPlain(text) {
   try {
     await navigator.clipboard.writeText(String(text || ''));
@@ -144,11 +181,13 @@ export function attachLotTools(host, {
     const onCite = async (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const pName = projectFullName(model.file) || model.file || '';
+      const meta = await resolveCiteAgency(model.meta?.slug || '', pName);
       const text = buildLotCiteText({
-        projectFullName: projectFullName(model.file) || model.file,
-        agency: '',
-        decision: '',
-        decisionDate: '',
+        projectFullName: pName,
+        agency: meta.agency,
+        decision: meta.decision,
+        decisionDate: meta.decisionDate,
         lotCode: model.name || model.lotCode,
         landUse: lotBannerLandUse(model),
         coverage: model.plan?.coverage,

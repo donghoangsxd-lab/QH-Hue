@@ -489,9 +489,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
       return;
     }
-    const minLineZ = isRanh
-      ? (plan.minzoom ?? 0)
-      : Math.max(13, plan.minzoom ?? 0);
+    const minLineZ = plan.minzoom ?? 0;
     if ((map.getZoom() || 0) < minLineZ - 0.05) {
       setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
       return;
@@ -744,23 +742,23 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       id: ids.line,
       type: 'line',
       source: oid,
-      minzoom: Math.max(13, minz),
+      minzoom: minz,
       layout: { 'line-sort-key': sortKey, 'line-cap': 'butt', 'line-join': 'round' },
       paint: {
         'line-color': ['coalesce', ['get', 'ink'], '#0f172a'],
         'line-opacity': 0.95,
-        // Mảnh hơn GL anti-alias: dưới z16 ≈ LOT_STROKE_THIN; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
+        // Đủ dày từ zoom thấp; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
         'line-width': [
           'interpolate', ['linear'], ['zoom'],
-          13, 0.35,
-          15.5, 0.35,
-          TT16_PATTERN_ZOOM - 0.01, 0.4,
-          TT16_PATTERN_ZOOM, 1.55,
+          Math.min(minz, 13), 0.5,
+          15.5, 0.5,
+          TT16_PATTERN_ZOOM - 0.01, 0.6,
+          TT16_PATTERN_ZOOM, 1.5,
           17, 1.85,
           18, 2
         ]
       },
-      ...(maxz > Math.max(13, minz) ? { maxzoom: maxz } : {})
+      ...(maxz > minz ? { maxzoom: maxz } : {})
     }, before);
 
     // Viền chọn/hover: line trên CÙNG vector source + feature-state (promoteId).

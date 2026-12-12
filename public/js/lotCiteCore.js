@@ -257,23 +257,37 @@ function citeProjectPhrase(project) {
 
 export function buildLotCiteText(input = {}) {
   const project = String(input.projectFullName || '').trim() || MISSING;
-  const agency = String(input.agency || '').trim() || UNKNOWN_AGENCY;
+  const agencyRaw = String(input.agency || '').trim();
+  const agencyKnown = agencyRaw && agencyRaw !== UNKNOWN_AGENCY;
   const { number, date } = decisionParts(input.decisionNo || input.decision, input.decisionDate);
+  const decisionKnown = number !== MISSING;
+  const dateKnown = date !== MISSING;
   const lot = String(input.lotCode || '').trim() || MISSING;
   const land = landUseForCite(input.landUse);
   const coverage = metricOrDots(input.coverage, { asPercent: true });
   const floors = metricOrDots(input.floors, { asFloors: true });
   const far = metricOrDots(input.far);
 
-  return [
-    `Theo ${citeProjectPhrase(project)} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`,
-    '',
-    `- Chức năng sử dụng đất: ${land}`,
-    '',
-    `- Mật độ xây dựng tối đa: ${coverage} %`,
-    `- Tầng cao xây dựng tối đa: ${floors} tầng`,
-    `- Hệ số sử dụng đất tối đa: ${far} lần`
-  ].join('\n');
+  // Dòng quyết định: chỉ in khi biết cơ quan — tránh "UBND ..." hoặc "ngày ..."
+  let intro = '';
+  if (agencyKnown && decisionKnown && dateKnown) {
+    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number} ngày ${date}`;
+  } else if (agencyKnown && decisionKnown) {
+    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number}`;
+  } else if (agencyKnown) {
+    intro = `đã được ${agencyRaw} phê duyệt`;
+  }
+  const header = intro
+    ? `Theo ${citeProjectPhrase(project)} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
+    : `Theo ${citeProjectPhrase(project)}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
+
+  const lines = [header, ''];
+  if (land !== MISSING) lines.push(`- Chức năng sử dụng đất: ${land}`, '');
+  if (coverage !== MISSING) lines.push(`- Mật độ xây dựng tối đa: ${coverage} %`);
+  if (floors !== MISSING) lines.push(`- Tầng cao xây dựng tối đa: ${floors} tầng`);
+  if (far !== MISSING) lines.push(`- Hệ số sử dụng đất tối đa: ${far} lần`);
+  while (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+  return lines.join('\n');
 }
 
 export function summarizeAgencySources(rows) {
