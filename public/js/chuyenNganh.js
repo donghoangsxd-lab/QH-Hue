@@ -1578,9 +1578,14 @@ function buildNhaORienLeQuickTable(chiTieu) {
   return `<div class="qc-ct-sec">
     <strong>Bảng tra nhanh — Nhà ở riêng lẻ theo lộ giới (Bảng 2 Phụ lục 4)</strong>
     <p class="qc-note-label">Tóm tắt tham khảo — xem Phụ lục 4 để tra cứu chính xác</p>
+<<<<<<< Updated upstream
     <div class="qc-scroll-x"><table class="qc-chi-tieu-table qc-table-quick">
       <colgroup><col class="qc-col-duong"><col class="qc-col-tang"><col class="qc-col-lui"><col class="qc-col-trang"></colgroup>
       <thead><tr><th>Bề rộng đường</th><th>Tầng cao / Chiều cao</th><th>Khoảng lùi</th><th>Trang</th></tr></thead>
+=======
+    <div class="qc-scroll-x"><table class="qc-chi-tieu-table">
+      <thead><tr><th>Bề rộng đường</th><th>Chiều cao</th><th>Khoảng lùi</th><th>Trang</th></tr></thead>
+>>>>>>> Stashed changes
       <tbody>${rows.map(ct => {
         const v = ct.giaTri || '';
         const tangCao = (() => { const m = v.match(/≤(\d+)\s*tầng/); return m ? `≤${m[1]} tầng` : v.split(';')[0].replace(/Lùi.*/, '').trim(); })();
