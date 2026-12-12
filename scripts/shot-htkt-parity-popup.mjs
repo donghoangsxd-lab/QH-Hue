@@ -212,7 +212,7 @@ async function getView(page, engine) {
 
 /**
  * Tìm điểm rawDataList gần tâm viewport nhất, ưu tiên type 13-BUS.
- * Trả null nếu không tìm thấy.
+ * Trả full rawDataList object (plain JSON) để caller dùng trực tiếp.
  */
 async function findLfPoint(page) {
   return page.evaluate(async ({ SIDEBAR, W, H, bb }) => {
@@ -222,46 +222,36 @@ async function findLfPoint(page) {
     const vcx = (SIDEBAR + W - 80) / 2;
     const vcy = H / 2;
     let m = window.__leafletMap;
-    if (!m) { const me = await import('/js/mapEngine.js'); m = me.map; window.__leafletMap = m; }
+    if (!m) { try { const me = await import('/js/mapEngine.js'); m = me.map; window.__leafletMap = m; } catch { /* */ } }
+
+    const getLatLng = (p) => ({ lat: +p.Latitude || +p.lat, lng: +p.Longitude || +p.lng });
+
+    const screenDist = (p) => {
+      const { lat, lng } = getLatLng(p);
+      let pt = { x: 0, y: 0 };
+      try { pt = m?.latLngToContainerPoint?.([lat, lng]) || pt; } catch { /* */ }
+      return (pt.x - vcx) ** 2 + (pt.y - vcy) ** 2;
+    };
 
     // Lọc điểm trong bbox
     const inBbox = list.filter((p) => {
-      const lat = +p.Latitude || +p.lat;
-      const lng = +p.Longitude || +p.lng;
+      const { lat, lng } = getLatLng(p);
       return lat >= bb.south && lat <= bb.north && lng >= bb.west && lng <= bb.east;
     });
 
-    const score = (p) => {
-      const lat = +p.Latitude || +p.lat;
-      const lng = +p.Longitude || +p.lng;
-      let pt = { x: 0, y: 0 };
-      try { pt = m?.latLngToContainerPoint([lat, lng]) || pt; } catch { /* */ }
-      const dist = (pt.x - vcx) ** 2 + (pt.y - vcy) ** 2;
-      // Ưu tiên 13-BUS; điểm ngoài viewport vẫn tính nhưng thêm penalty
-      return dist + (p.type === '13-BUS' ? 0 : 1e8);
-    };
-
-    // 1. Tìm 13-BUS trong bbox
+    // 1. 13-BUS trong bbox → closest to viewport center
     const busList = inBbox.filter((p) => p.type === '13-BUS');
-    if (busList.length) {
-      const best = busList.reduce((a, b) => score(a) < score(b) ? a : b);
-      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
-    }
-    // 2. Bất kỳ điểm trong bbox
-    if (inBbox.length) {
-      const best = inBbox.reduce((a, b) => score(a) < score(b) ? a : b);
-      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
-    }
-    // 3. 13-BUS gần bbox nhất
+    if (busList.length) return busList.reduce((a, b) => screenDist(a) < screenDist(b) ? a : b);
+    // 2. Bất kỳ điểm trong bbox → closest to center
+    if (inBbox.length) return inBbox.reduce((a, b) => screenDist(a) < screenDist(b) ? a : b);
+    // 3. 13-BUS toàn tỉnh, closest to bbox center
     const busFallback = list.filter((p) => p.type === '13-BUS');
     if (busFallback.length) {
       const cx = (bb.west + bb.east) / 2, cy = (bb.south + bb.north) / 2;
-      const best = busFallback.reduce((a, b) => {
-        const da = (+a.Longitude - cx) ** 2 + (+a.Latitude - cy) ** 2;
-        const db = (+b.Longitude - cx) ** 2 + (+b.Latitude - cy) ** 2;
-        return da < db ? a : b;
+      return busFallback.reduce((a, b) => {
+        const { lat: la, lng: lo } = getLatLng(a); const { lat: lb, lng: lg } = getLatLng(b);
+        return (la - cy) ** 2 + (lo - cx) ** 2 < (lb - cy) ** 2 + (lg - cx) ** 2 ? a : b;
       });
-      return { type: best.type, lat: +best.Latitude || +best.lat, lng: +best.Longitude || +best.lng, name: best.Ten_CongTrinh || best.name };
     }
     return null;
   }, { SIDEBAR, W, H, bb: BBOX });
@@ -269,11 +259,13 @@ async function findLfPoint(page) {
 
 /**
  * Mở ML popup: project lat/lng → click tại đó.
- * Nếu không có CN feature tại vị trí đó → fallback onPointClick(lfPoint, map).
+ * Nếu không có CN feature tại vị trí → fallback onPointClick(lfPoint, null).
+ * lfPoint là full rawDataList object — cùng data với LF.
  */
 async function openMlPopup(page, lfPoint) {
   if (!lfPoint) return;
-  const { lat, lng } = lfPoint;
+  const lat = +lfPoint.Latitude || +lfPoint.lat;
+  const lng = +lfPoint.Longitude || +lfPoint.lng;
 
   // Project toạ độ sang screen
   const sc = await page.evaluate(({ lat, lng }) => {
@@ -296,56 +288,28 @@ async function openMlPopup(page, lfPoint) {
   ).then(() => true).catch(() => false);
 
   if (!appeared) {
-    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick(lfPoint, map)');
-    // Fallback: dùng đúng point LF (cùng type, name, BanKinh) → HTML giống hệt LF
-    await page.evaluate(async ({ lat, lng, type, name }) => {
-      const [{ state }, me] = await Promise.all([import('/js/state.js'), import('/js/mapEngine.js')]);
-      const map = window.__maplibreProto?.map;
-
-      // Tìm đúng object từ rawDataList theo lat/lng
-      const eps = 0.001;
-      let pt = (state.rawDataList || []).find(
-        (p) => Math.abs((+p.Latitude || +p.lat) - lat) < eps
-             && Math.abs((+p.Longitude || +p.lng) - lng) < eps
-      );
-      if (!pt) {
-        // Tạo point tối giản từ thông tin đã biết
-        pt = {
-          id: `fallback_${[lng.toFixed(5), lat.toFixed(5)].join('_')}`,
-          name, Ten_CongTrinh: name, type,
-          lat, lng, Latitude: lat, Longitude: lng,
-          status: 'TRUE', TrangThai: 'TRUE',
-          BanKinh: 500, Nhom_HaTang: 'C', scenario: 'HT',
-        };
-      }
-      if (typeof me.onPointClick === 'function') me.onPointClick(pt, map);
-    }, { lat, lng, type: lfPoint.type, name: lfPoint.name });
+    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick(lfPoint, null)');
+    // Fallback: truyền trực tiếp full rawDataList point → HTML giống hệt LF
+    // null → useMaplibreAnchoredInfraPopup(null) = true → ML anchored popup tại p.lng/p.lat
+    await page.evaluate(async (pt) => {
+      const me = await import('/js/mapEngine.js');
+      if (typeof me.onPointClick === 'function') me.onPointClick(pt, null);
+    }, lfPoint);
     await page.waitForSelector('.maplibregl-popup.maplibre-infra-popup', { timeout: 8000 }).catch(() => {});
   }
   await page.waitForTimeout(1000);
 }
 
-/** Mở LF popup: gọi onPointClick trực tiếp với rawDataList point. */
+/**
+ * Mở LF popup: gọi onPointClick trực tiếp với full rawDataList point (cùng object với ML).
+ * Không tìm kiếm lại — tránh lấy sai điểm do proximity search.
+ */
 async function openLfPopup(page, lfPoint) {
   if (!lfPoint) return;
-  const { lat, lng } = lfPoint;
-  await page.evaluate(async ({ lat, lng }) => {
-    const [{ state }, me] = await Promise.all([import('/js/state.js'), import('/js/mapEngine.js')]);
-    const eps = 0.001;
-    let pt = (state.rawDataList || []).find(
-      (p) => Math.abs((+p.Latitude || +p.lat) - lat) < eps
-           && Math.abs((+p.Longitude || +p.lng) - lng) < eps
-    );
-    if (!pt && state.rawDataList?.length) {
-      // Điểm gần nhất
-      pt = state.rawDataList.reduce((a, b) => {
-        const da = (+a.Longitude - lng) ** 2 + (+a.Latitude - lat) ** 2;
-        const db = (+b.Longitude - lng) ** 2 + (+b.Latitude - lat) ** 2;
-        return da < db ? a : b;
-      });
-    }
-    if (pt && typeof me.onPointClick === 'function') me.onPointClick(pt);
-  }, { lat, lng });
+  await page.evaluate(async (pt) => {
+    const me = await import('/js/mapEngine.js');
+    if (typeof me.onPointClick === 'function') me.onPointClick(pt);
+  }, lfPoint);
   await page.waitForTimeout(2500);
 }
 
@@ -385,12 +349,10 @@ console.log('1/2  ML: fit bbox, click checkbox, chụp...');
   console.log('  [ML] view:', JSON.stringify(shared.mlView));
 
   // Tìm LF point từ rawDataList (ML engine cũng có state.rawDataList)
-  if (!shared.lfPoint) {
-    // Thử lấy từ ML page trước
-    shared.lfPoint = await findLfPoint(page);
-    if (shared.lfPoint) {
-      console.log('  LF point (từ ML page):', JSON.stringify(shared.lfPoint));
-    }
+  shared.lfPoint = await findLfPoint(page);
+  if (shared.lfPoint) {
+    const { id, type, Ten_CongTrinh, name, Latitude, Longitude, lat, lng } = shared.lfPoint;
+    console.log('  LF point (từ ML page):', JSON.stringify({ id, type, name: Ten_CongTrinh || name, lat: Latitude || lat, lng: Longitude || lng }));
   }
 
   if (shared.lfPoint) {
@@ -416,10 +378,13 @@ console.log('2/2  LF: same bbox + popup...');
   shared.lfView = await getView(page, 'leaflet');
   console.log('  [LF] view:', JSON.stringify(shared.lfView));
 
-  // Tìm LF point từ LF page (rawDataList có thể khác ML page)
-  const lfPointFromLf = await findLfPoint(page);
-  if (lfPointFromLf) shared.lfPoint = lfPointFromLf;
-  console.log('  LF point (từ LF page):', JSON.stringify(shared.lfPoint));
+  // Nếu chưa có lfPoint (ML page không load được rawDataList), thử lấy từ LF page
+  if (!shared.lfPoint) {
+    shared.lfPoint = await findLfPoint(page);
+    console.log('  LF point (từ LF page):', JSON.stringify({ id: shared.lfPoint?.id, type: shared.lfPoint?.type, name: shared.lfPoint?.Ten_CongTrinh || shared.lfPoint?.name }));
+  } else {
+    console.log('  Dùng LF point từ ML page:', JSON.stringify({ id: shared.lfPoint?.id, type: shared.lfPoint?.type, name: shared.lfPoint?.Ten_CongTrinh || shared.lfPoint?.name }));
+  }
 
   if (shared.lfPoint) {
     await openLfPopup(page, shared.lfPoint);
