@@ -500,7 +500,7 @@ function ensureLayers(map) {
       layout: {
         visibility: 'none',
         'text-field': ['get', 'floors'],
-        'text-font': ['Roboto Bold', 'Roboto Regular'],
+        'text-font': ['Roboto Regular'],
         'text-size': 11,
         'text-anchor': 'center',
         'text-allow-overlap': false,

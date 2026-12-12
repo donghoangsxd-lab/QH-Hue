@@ -401,7 +401,7 @@ function ensureLayers(map, scale) {
         14, 12,
         17, 13
       ],
-      'text-font': ['Roboto Bold', 'Roboto Regular'],
+      'text-font': ['Roboto Regular'],
       'text-max-angle': 25,
       'symbol-spacing': [
         'interpolate', ['linear'], ['zoom'],

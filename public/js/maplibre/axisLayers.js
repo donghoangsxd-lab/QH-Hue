@@ -1037,7 +1037,7 @@ async function ensureUrbanBadgeLayers(map) {
           'II', 11,
           11
         ],
-        'text-font': ['Roboto Bold', 'Roboto Regular'],
+        'text-font': ['Roboto Regular'],
         'text-offset': [
           'match', ['get', 'cls'],
           'I', ['literal', [0, 0.55]],
