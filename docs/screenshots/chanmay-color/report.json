@@ -1,0 +1,58 @@
+{
+  "preview": "https://cursor-qhct-pilot-color-fix-2119-qh-hue.donghoangsxd.workers.dev",
+  "shell": "20261213d",
+  "branch": "cursor/qhct-pilot-color-fix-2119",
+  "capturedAt": "2026-12-12T17:10:20.956Z",
+  "shots": [
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z11.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z12.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z13.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z14.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\chan-may-z16.png",
+    "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\QH-Hue\\docs\\screenshots\\chanmay-color\\dan-nam-giao-z12.png"
+  ],
+  "colors": [
+    {
+      "file": "chan-may-z11.png",
+      "zoom": 11,
+      "rendered": 0,
+      "g": 0,
+      "r": 0
+    },
+    {
+      "file": "chan-may-z12.png",
+      "zoom": 12,
+      "rendered": 3372,
+      "g": 0,
+      "r": 0
+    },
+    {
+      "file": "chan-may-z13.png",
+      "zoom": 13,
+      "rendered": 7102,
+      "g": 230,
+      "r": 0
+    },
+    {
+      "file": "chan-may-z14.png",
+      "zoom": 14,
+      "rendered": 3298,
+      "g": 0,
+      "r": 0
+    },
+    {
+      "file": "chan-may-z16.png",
+      "zoom": 16,
+      "rendered": 836,
+      "g": 5,
+      "r": 0
+    },
+    {
+      "file": "dan-nam-giao-z12.png",
+      "zoom": 12,
+      "rendered": 252,
+      "g": 0,
+      "r": 0
+    }
+  ]
+}

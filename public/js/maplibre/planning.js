@@ -651,7 +651,11 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
     const before = map.getLayer(ANCHOR.admin) ? ANCHOR.admin : undefined;
     const sortKey = sortKeyExpr(plan.scaleBase || 0);
-    const filter = baseFilter();
+    let filter = baseFilter();
+    if (plan.pilotBridge) {
+      const noEmptyPromoteId = ['!=', ['coalesce', ['get', 'i'], ''], ''];
+      filter = filter ? ['all', filter, noEmptyPromoteId] : noEmptyPromoteId;
+    }
 
     if (plan.kind === 'boundary' || plan.level === 'ranh') {
       // Fill PMTiles (opacity thấp) để syncPlanOutlines query được; viền GeoJSON

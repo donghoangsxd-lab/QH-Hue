@@ -26,6 +26,10 @@ assert.equal(landPatternKey('DAT_Cayxanhchuyendung'), 'CX-CD');
 assert.equal(landPatternKey('42', 'CXCD.01'), 'CX-CD');
 assert.equal(landPatternKey('', 'CXCC.02'), '1-CV');
 
+// QHCT Chân Mây: lớp công cộng (CC-DV) nhưng ký hiệu CX / CXBT → cây xanh 1-CV.
+assert.equal(landPatternKey('Đất có mục đích công cộng', 'CX.12'), '1-CV');
+assert.equal(landPatternKey('DAT_DD_DVCCDOTHI', 'CXBT.01'), '1-CV');
+
 // Tile QHC trung tâm ghi khóa TT16 sẵn (C-DVO…): không rơi về xám.
 assert.equal(landPatternKey('C-DVO'), 'C-DVO');
 assert.equal(TT16_STYLES[landPatternKey('C-DVO')].color, '#ff7f00');

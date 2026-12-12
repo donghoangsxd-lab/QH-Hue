@@ -276,7 +276,7 @@ export function syncFeatureSymbology(map, { plans, images, counted }) {
       const all = map.querySourceFeatures(sid, { sourceLayer }) || [];
       for (const f of all) {
         const id = f.id ?? f.properties?.id ?? f.properties?.i;
-        if (id == null) continue;
+        if (id == null || id === '') continue;
         const stamp = `${sid}:${id}`;
         if (cache.has(stamp)) {
           const parts = String(cache.get(stamp) || '').split('\0');
@@ -291,7 +291,7 @@ export function syncFeatureSymbology(map, { plans, images, counted }) {
     }
     for (const f of feats) {
       const id = f.id ?? f.properties?.id ?? f.properties?.i;
-      if (id == null) continue;
+      if (id == null || id === '') continue;
       const fid = f.id != null ? f.id : id;
       const stamp = `${sid}:${fid}`;
       const paint = resolveLotPaint(f.properties || {}, { images });

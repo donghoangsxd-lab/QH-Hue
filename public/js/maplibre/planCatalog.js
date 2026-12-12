@@ -22,8 +22,9 @@ function hasQhpkPilotTile(slug) {
 }
 
 /**
- * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — chỉ z10–13.
- * z≥14: handoff sang qhct_500 (CB-136 header z11–20; bridge vẫn cắt ở 14).
+ * Nguồn PMTiles lẻ cho QHCT pilot trên cấp QHPK — chỉ z13 (bổ sung handoff trước qhct_500).
+ * z10–12: qhpk_2000 gộp (promoteId id). z≥14: qhct_500 (CB-136 header z11–20; bridge cắt ở 14).
+ * Tile bridge z10–12 hay có i rỗng → feature-state một màu; không dùng tầng đó.
  */
 export function qhpkPilotBridgePlans() {
   return qhctPilotsInQhpkIndex()
@@ -39,7 +40,7 @@ export function qhpkPilotBridgePlans() {
       pilotBridge: true,
       sourceLayer: 'lots',
       promoteId: 'i',
-      minzoom: 10,
+      minzoom: 13,
       // maxzoom exclusive → còn hiện tới z13; z14+ do qhct_500.
       maxzoom: 14,
       sourceMaxZoom: 16
