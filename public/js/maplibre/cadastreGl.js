@@ -20,6 +20,14 @@ const MIN_ZOOM = 15;
 const NATIVE_MAX_Z = 16;
 const OUTLINE_FEAT_CAP = 8000;
 const FILL_ALPHA = 0.35;
+const PARCEL_STROKE = '#000000';
+const PARCEL_LINE_WIDTH = [
+  'interpolate', ['linear'], ['zoom'],
+  15, 0.75,
+  17, 1.1,
+  19, 1.6,
+  21, 2.2
+];
 
 const PUBLIC = '#ffaaa0';
 const LAND_COLORS = {
@@ -60,6 +68,7 @@ function fillOpacity() {
 }
 
 function insertBefore(map) {
+  if (map.getLayer(ANCHOR.tools)) return ANCHOR.tools;
   if (map.getLayer(ANCHOR.labels)) return ANCHOR.labels;
   if (map.getLayer(ANCHOR.admin)) return ANCHOR.admin;
   return undefined;
@@ -142,7 +151,7 @@ function syncOutline() {
     const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
-    out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: 'rgba(124, 45, 18, 0.75)' }));
+    out.push(...outlineFeaturesFromPolygon(f, clipZ, { ink: PARCEL_STROKE }));
     if (out.length >= OUTLINE_FEAT_CAP) break;
   }
   setOutlineData(map, {
@@ -165,9 +174,9 @@ function ensureLayers(map) {
       minzoom: MIN_ZOOM,
       layout: { visibility: 'none' },
       paint: {
-        'line-color': 'rgba(124, 45, 18, 0.75)',
-        'line-width': 1.6,
-        'line-opacity': 0.95
+        'line-color': PARCEL_STROKE,
+        'line-width': PARCEL_LINE_WIDTH,
+        'line-opacity': 1
       }
     };
     if (before) map.addLayer(spec, before);
@@ -268,19 +277,27 @@ export function initCadastreGl(map) {
   if (wired) return;
   wired = true;
 
-  map.on('contextmenu', (e) => {
+  const onCadContext = (e) => {
     if (!visible || !map.getLayer(FILL_ID)) return;
     const z = map.getZoom() || 0;
     if (z < MIN_ZOOM) return;
+    const rect = map.getCanvas().getBoundingClientRect();
+    const point = [e.clientX - rect.left, e.clientY - rect.top];
     let feats = [];
     try {
-      feats = map.queryRenderedFeatures(e.point, { layers: [FILL_ID] }) || [];
+      feats = map.queryRenderedFeatures(point, { layers: [FILL_ID] }) || [];
     } catch { return; }
     if (!feats.length) return;
-    // Báo cho contextMenuGl facade biết đã xử lý — không mở menu chuột phải chung.
-    try { if (e.originalEvent) e.originalEvent._cadastreHandled = true; } catch { /* */ }
-    e.preventDefault();
-    selectParcelGl(map, feats[0].properties || {}, e.lngLat);
+    e._cadastreHandled = true;
+    try { e.preventDefault(); e.stopPropagation(); } catch { /* */ }
+    const lngLat = map.unproject(point);
+    selectParcelGl(map, feats[0].properties || {}, lngLat);
+  };
+  map.getCanvas().addEventListener('contextmenu', onCadContext, { capture: true });
+  map.on('contextmenu', (e) => {
+    if (e.originalEvent?._cadastreHandled) {
+      try { e.preventDefault(); } catch { /* */ }
+    }
   });
 
   // Long-press mobile: touchstart → chờ 500ms → chọn thửa

@@ -1,0 +1,35 @@
+{
+  "view": {
+    "lng": 107.58185,
+    "lat": 16.46125,
+    "zoomMl": 17
+  },
+  "shots": [
+    "02-after-black-outline-z17.png",
+    "03-after-yellow-select-longparcel-z17.png",
+    "04-crop-yellow-longparcel-z17.png"
+  ],
+  "pick": {
+    "pixel": {
+      "x": 882.5596711052791,
+      "y": 295.2767190120839
+    },
+    "pieces": 2,
+    "props": {
+      "m": 19783,
+      "t": "15",
+      "s": "2",
+      "a": 14411.1,
+      "l": "DVH",
+      "d": "đường Lê Lợi"
+    }
+  },
+  "select": {
+    "zoom": 17,
+    "panelOpen": true,
+    "slotText": "Thửa số 2 · Tờ bản đồ 15 · Phường Thuận Hóa",
+    "selFeats": 4,
+    "stroke": "#000000",
+    "selLine": "#FFD400"
+  }
+}

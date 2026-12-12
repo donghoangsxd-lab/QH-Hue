@@ -49,13 +49,18 @@ const PANE_Z = 405;
 const TILE_CACHE = 96;
 const INDEX_CACHE = 8;
 const FILL_ALPHA = 0.35;
-const STROKE = 'rgba(124, 45, 18, 0.75)';
-const STROKE_PLAN = 'rgba(17, 24, 39, 0.8)';
+const STROKE = '#000000';
+const STROKE_PLAN = '#000000';
 // Thửa đang chọn: một nét trắng đặc chỉ ở mặt ngoài mép (cắt phần trong, không phủ hatch / màu lô).
 // Quầng này không dùng cho ranh phường/xã. Pane dưới tooltip (650) và popup (700).
 const HL_PANE = 'cadastreHighlightPane';
 const HL_PANE_Z = 630;
-const HIGHLIGHT = { color: '#ffffff', weight: 5, opacity: 1, fill: false, lineJoin: 'round', className: 'cad-parcel-outer' };
+const SEL_YELLOW = '#FFD400';
+const HIGHLIGHT = {
+  color: SEL_YELLOW, weight: 4, opacity: 1,
+  fillColor: SEL_YELLOW, fillOpacity: 0.28, fill: true,
+  lineJoin: 'round', className: 'cad-parcel-outer'
+};
 // Thành phần đất khi bấm dòng bảng QH: cùng hiệu ứng ranh TP (quầng vàng + nét trắng).
 const LAND_GLOW = { color: '#facc15', weight: 11, opacity: 0.45, fill: false, lineJoin: 'round' };
 const landEdgeStyle = (color) => ({
@@ -314,7 +319,7 @@ function drawTile(canvas, feats, coords, dz, size, dpr, fill) {
   ctx.beginPath();
   seen.forEach(trace);
   ctx.strokeStyle = fill ? STROKE : STROKE_PLAN;
-  ctx.lineWidth = (coords.z >= 18 ? 1.2 : coords.z >= 17 ? 0.9 : 0.6) * dpr;
+  ctx.lineWidth = (coords.z >= 19 ? 2.2 : coords.z >= 17 ? 1.6 : 1.0) * dpr;
   ctx.stroke();
   if (coords.z < LABEL_ZOOM) {
     if (clipPath) ctx.restore();
@@ -865,6 +870,7 @@ function drawHighlightGl(shape, tipHtml, opts = {}) {
   const map = window.__maplibreProto?.map || window.__maplibreContext?.map;
   if (!map?.getSource) return null;
   const SRC = 'cadastre-hl-gl';
+  const LYR_FILL = 'cadastre-hl-gl-fill';
   const LYR = 'cadastre-hl-gl-line';
   const geom = shape?.type === 'Feature' ? shape : { type: 'Feature', properties: {}, geometry: shape?.geometry || shape };
   clearHighlight();
@@ -872,22 +878,26 @@ function drawHighlightGl(shape, tipHtml, opts = {}) {
   if (!map.getSource(SRC)) {
     map.addSource(SRC, { type: 'geojson', data: geom });
     map.addLayer({
+      id: LYR_FILL,
+      type: 'fill',
+      source: SRC,
+      paint: { 'fill-color': SEL_YELLOW, 'fill-opacity': 0.28 }
+    });
+    map.addLayer({
       id: LYR,
       type: 'line',
       source: SRC,
-      paint: {
-        'line-color': '#f8fafc',
-        'line-width': 2.4,
-        'line-opacity': 0.95
-      }
+      paint: { 'line-color': SEL_YELLOW, 'line-width': 4, 'line-opacity': 1 }
     });
   } else {
     map.getSource(SRC).setData(geom);
+    if (map.getLayer(LYR_FILL)) map.setLayoutProperty(LYR_FILL, 'visibility', 'visible');
     if (map.getLayer(LYR)) map.setLayoutProperty(LYR, 'visibility', 'visible');
   }
   highlight = {
     remove() {
       try {
+        if (map.getLayer(LYR_FILL)) map.setLayoutProperty(LYR_FILL, 'visibility', 'none');
         if (map.getLayer(LYR)) map.setLayoutProperty(LYR, 'visibility', 'none');
         map.getSource(SRC)?.setData({ type: 'FeatureCollection', features: [] });
       } catch { /* */ }
@@ -925,7 +935,6 @@ function drawHighlight(shape, targetMap, tipHtml, opts = {}) {
       opacity: 1,
       interactive: false
     });
-    bindSelectedHover(edge, targetMap, highlightGeom);
   }
   const bounds = highlight.getLayers()[0]?.getBounds?.();
   if (cardState) {

@@ -1506,9 +1506,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const slot = document.getElementById('planInfoSlot');
     const card = document.getElementById('cadParcelCard');
     const popup = planLotPopup();
+    const mlParcel = document.getElementById('maplibreParcelPanel');
+    const mlParcelOn = !!(mlParcel && mlParcel.classList.contains('is-open'));
     const host = document.getElementById('mapArea');
     const cadOn = !!(card && !card.hidden);
-    const on = planningPaneOn() && !!slot && (cadOn || !!popup);
+    const on = planningPaneOn() && !!slot && (cadOn || !!popup || mlParcelOn);
     const park = (el) => { if (el && host && el.parentElement !== host) host.appendChild(el); };
     if (on) {
       if (!planInfoOn) {
@@ -1522,6 +1524,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (cadOn && card.parentElement !== slot) slot.appendChild(card);
       else if (!cadOn) park(card);
       if (popup && popup.parentElement !== slot) slot.appendChild(popup);
+      if (mlParcelOn && mlParcel.parentElement !== slot) slot.appendChild(mlParcel);
+      else if (!mlParcelOn) park(mlParcel);
       return;
     }
     if (!planInfoOn && !document.body.classList.contains('plan-info-open')) return;
