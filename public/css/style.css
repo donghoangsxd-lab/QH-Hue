@@ -6539,6 +6539,73 @@ body.print-preview-on .map-toolbar { z-index: 1000; }
 .pp-conflict-actions .proof-btn { margin-top: 3px; }
 /* Nút con mắt cạnh nút đóng: thu popup về nhãn tên nhỏ ngay trên vị trí (bấm nhãn để mở lại) */
 .infra-popup .pp-title, .inspect-popup .pp-title { padding-right: 22px; }
+/* MapLibre: popup điểm hạ tầng neo tại icon — khung / nền / × giống .dock-card.infra-popup Leaflet */
+.maplibregl-popup.maplibre-infra-popup.infra-popup {
+  z-index: 700;
+  font-family: var(--axis-font);
+  max-width: min(320px, calc(100% - 24px));
+}
+.maplibregl-popup.maplibre-infra-popup .maplibregl-popup-content {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  background: var(--bg-dark) !important;
+  color: var(--text-main) !important;
+  border: 1px solid rgba(var(--orange-rgb), 0.55);
+  border-radius: var(--r-lg) !important;
+  box-shadow: var(--panel-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: var(--axis-fs-row);
+  line-height: 1.25;
+  overflow: visible;
+  opacity: 1;
+}
+.maplibregl-popup.maplibre-infra-popup .lp-title {
+  display: block;
+  min-width: 2.5em;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.maplibregl-popup.maplibre-infra-popup .maplibregl-popup-content > .pp.land-popup {
+  margin: 8px 10px;
+}
+.maplibregl-popup.maplibre-infra-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--bg-dark);
+}
+.maplibregl-popup.maplibre-infra-popup a.leaflet-popup-close-button {
+  position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; padding: 0; text-decoration: none;
+  color: var(--text-muted); font: 16px/22px Tahoma, Verdana, sans-serif;
+  background: transparent; border-radius: var(--r-sm); z-index: 2;
+}
+.maplibregl-popup.maplibre-infra-popup a.leaflet-popup-close-button:hover {
+  color: #fff; background: rgba(255, 255, 255, 0.08);
+}
+.maplibregl-popup.maplibre-infra-popup.infra-popup .pp-title.lp-head {
+  flex-wrap: nowrap; gap: 10px; margin: 0; padding: 0 46px 9px 0;
+  color: inherit; font-size: inherit; border-bottom-color: var(--border-soft);
+}
+.maplibregl-popup.maplibre-infra-popup .lp-swatch { width: 22px; height: 22px; }
+.maplibregl-popup.maplibre-infra-popup a.pp-collapse-btn {
+  position: absolute; top: 0; right: 24px; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); text-decoration: none; border-radius: var(--r-sm);
+}
+.maplibregl-popup.maplibre-infra-popup a.pp-collapse-btn:hover { color: var(--accent-cyan); }
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-collapse-btn { right: 26px; top: 2px; }
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-share-btn,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-route-btn,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-radius-btn,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-cite-btn,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-buildup-btn {
+  position: absolute; top: 2px; width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); text-decoration: none; border-radius: var(--r-sm);
+}
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-share-btn:hover,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-route-btn:hover,
+.maplibregl-popup.maplibre-infra-popup.pp-located a.pp-radius-btn:hover { color: var(--accent-cyan); }
 .leaflet-container a.pp-collapse-btn, .dock-card a.pp-collapse-btn {
   position: absolute; top: 0; right: 24px; width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;
