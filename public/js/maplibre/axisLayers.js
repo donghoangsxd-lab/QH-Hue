@@ -528,11 +528,11 @@ export function setQhc25NyiNotice(on) {
 export function syncUrbanFillOpacity(map = mapGl()) {
   if (!map?.getLayer) return { ok: false };
   const z = typeof map.getZoom === 'function' ? map.getZoom() : 10;
-  // Tab ĐVHC: dvhcClassLayer Leaflet dùng SealCanvas.stroke (nét màu 2px) + zoomFill(z) không bù z+1.
-  // Parity GL: dùng zoomFill(z) thay zoomFillLf để bù thiếu nét phân loại màu (overlay-admin-line = vàng).
   const dvhcMode = !!document.getElementById('chk_dvhc')?.checked
     && !document.getElementById('chk_urban')?.checked;
-  const baseOp = dvhcMode ? zoomFill(z) : zoomFillLf(z);
+  // Cùng khung: ML zoom ≈ LF − 1 → zoomFillLf để khớp SealCanvas zoomFill(LF z).
+  // (dvhcMode trước dùng zoomFill(z) khiến tô đỏ/cam đậm gấp ~2 ở z12 vs LF z13.)
+  const baseOp = zoomFillLf(z);
   const op = urbanFocusDimmed ? 0 : baseOp * userFillMul;
   const ruralOp = urbanFocusDimmed ? 0 : op * 0.5;
   // Tab ĐVHC luôn dùng phân loại HT (level) dù adminUrbanSide có thể là QH.
@@ -604,8 +604,14 @@ export function setUrbanFocusDimmed(on) {
 function bindUrbanZoomOpacity(map) {
   if (!map || urbanZoomBound) return;
   urbanZoomBound = true;
-  map.on('zoom', () => { syncUrbanFillOpacity(map); });
-  map.on('zoomend', () => { syncUrbanFillOpacity(map); });
+  map.on('zoom', () => {
+    syncUrbanFillOpacity(map);
+    import('./dvhcClassGl.js').then((m) => m.onDvhcBadgeZoom(map)).catch(() => {});
+  });
+  map.on('zoomend', () => {
+    syncUrbanFillOpacity(map);
+    import('./dvhcClassGl.js').then((m) => m.onDvhcBadgeZoom(map)).catch(() => {});
+  });
 }
 
 /** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). */
@@ -1151,6 +1157,7 @@ export async function setAdminUrbanSide(side) {
     }
   }
   styleAdminLayers(map, 'urban');
+  import('./dvhcClassGl.js').then((m) => m.setDvhcBadgeMode(adminUrbanSide)).catch(() => {});
   return {
     ok: true,
     side: adminUrbanSide,
@@ -1416,6 +1423,9 @@ export async function applyBaseBoundVisibility() {
     } catch { /* */ }
   }
   syncWardLabelVisibility();
+  import('./dvhcClassGl.js')
+    .then((m) => m.setDvhcBadgeVisible(!!(adminFillOn && dvhc && !urban)))
+    .catch(() => {});
   return { ok: true, boundOn, fillOn: adminFillOn, urbanDecorOn, urban, dvhc };
 }
 

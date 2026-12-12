@@ -1,0 +1,67 @@
+{
+  "base": "http://127.0.0.1:8792",
+  "bounds": [
+    [
+      16.35,
+      107.45
+    ],
+    [
+      16.55,
+      107.7
+    ]
+  ],
+  "pad": {
+    "top": 48,
+    "bottom": 48,
+    "left": 300,
+    "right": 56
+  },
+  "shots": [
+    {
+      "file": "dvhc-z13-leaflet.png",
+      "engine": "leaflet",
+      "mode": "dvhc-badge",
+      "clip": {
+        "x": 300,
+        "y": 60,
+        "width": 820,
+        "height": 580
+      }
+    },
+    {
+      "file": "dvhc-z13-maplibre.png",
+      "engine": "maplibre",
+      "mode": "dvhc-badge",
+      "clip": {
+        "x": 300,
+        "y": 60,
+        "width": 820,
+        "height": 580
+      }
+    },
+    {
+      "file": "cham-diem-z13-leaflet.png",
+      "engine": "leaflet",
+      "mode": "cham-diem",
+      "chamDiemReady": true
+    },
+    {
+      "file": "cham-diem-z13-maplibre.png",
+      "engine": "maplibre",
+      "mode": "cham-diem",
+      "chamDiemReady": true
+    },
+    {
+      "file": "dvhc-hover-leaflet.png",
+      "engine": "leaflet",
+      "mode": "hover",
+      "ward": "Phường Thuận Hóa"
+    },
+    {
+      "file": "dvhc-hover-maplibre.png",
+      "engine": "maplibre",
+      "mode": "hover",
+      "ward": "Phường Thuận Hóa"
+    }
+  ]
+}

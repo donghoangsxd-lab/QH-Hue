@@ -13,6 +13,7 @@ function geometryOf(name) {
 }
 
 export function clearChamDiemMap() {
+  import('./maplibre/chamDiemGl.js').then((m) => m.clearChamDiemGl()).catch(() => {});
   if (group) {
     if (map) map.removeLayer(group);
     group.clearLayers();
@@ -22,6 +23,9 @@ export function clearChamDiemMap() {
 
 export function paintChamDiemMap(pieces, pick) {
   clearChamDiemMap();
+  import('./maplibre/chamDiemGl.js')
+    .then((m) => m.paintChamDiemGl(pieces, pick))
+    .catch(() => {});
   if (!map || !pieces || !pieces.length) return;
   if (!map.getPane('chamDiemPane')) {
     const pane = map.createPane('chamDiemPane');
