@@ -189,12 +189,21 @@ export async function tryBootMapLibre() {
 
   // CI/headless không GPU: 'load' có thể chậm/không tới — trần 20s rồi fallback Leaflet.
   // Panel dưới đã wire ở app.js trước tryBootMapLibre; chỉ map/fitBounds cần sự kiện này.
-  const MAP_LOAD_MS = 20000;
+  const MAP_LOAD_MS = 45000;
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('map-load-timeout')), MAP_LOAD_MS);
       map.once('load', () => { clearTimeout(timer); resolve(); });
-      map.once('error', (e) => { clearTimeout(timer); reject(e?.error || e); });
+      // Bỏ qua lỗi tài nguyên (glyph/tile/source 404/403); chỉ reject khi lỗi style thật.
+      map.on('error', (e) => {
+        const err = e?.error || e;
+        const isResource = (
+          err?.status === 404 || err?.status === 403
+          || e?.sourceId != null
+          || /tile|glyph|sprite|AJAXError/i.test(String(err?.message || err?.name || ''))
+        );
+        if (!isResource) { clearTimeout(timer); reject(err); }
+      });
     });
   } catch (err) {
     try { map.remove(); } catch { /* */ }

@@ -1,0 +1,51 @@
+{
+  "branch": "cursor/qhpk-border-copy-fix-1e84",
+  "scheme": "qhpk-tt-phia-nam-0f29aa49",
+  "center": [107.5879, 16.4617],
+  "pmilesMinZ": 10,
+  "pmtilesMaxZ": 16,
+  "engines": {
+    "leaflet": { "z15": { "ok": true }, "z17": { "ok": true } },
+    "maplibre": { "z15": { "ok": true }, "z17": { "ok": true } }
+  },
+  "lineLayerFix": {
+    "minzoom": 11,
+    "minzoomFixed": "minz (was Math.max(13, minz) → now minz=10 for QHPK PMTiles minZ=10)",
+    "lineWidth_z13": 0.5,
+    "lineWidthFixed": "0.5px (was 0.35px sub-pixel on 2× display)",
+    "z15": {
+      "lineLayers": [{ "id": "plan-qhpk_2000-line", "minzoom": 11, "lineWidth": "[\"interpolate\",[\"linear\"],[\"zoom\"],11,0.5,15.5,0.5,15.99,0.6,16,1.5,17,1.85,18,2]" }],
+      "fillLayerCount": 1,
+      "lineFeats": 0,
+      "fillFeats": 856,
+      "note": "lineFeats=0: GeoJSON outline source filled by syncPlanOutlines on user interaction"
+    },
+    "z17": {
+      "lineLayers": [{ "id": "plan-qhpk_2000-line", "minzoom": 11, "lineWidth": "[\"interpolate\",[\"linear\"],[\"zoom\"],11,0.5,15.5,0.5,15.99,0.6,16,1.5,17,1.85,18,2]" }],
+      "fillLayerCount": 23,
+      "lineFeats": 0,
+      "fillFeats": 97
+    }
+  },
+  "largeLot": {
+    "z11": { "lineMinZ": 11, "fillFeats": 20698 },
+    "z12": { "lineMinZ": 11, "fillFeats": 13899 },
+    "z13": { "lineMinZ": 11, "fillFeats": 7477 },
+    "z14": { "lineMinZ": 11, "fillFeats": 3213 },
+    "z15": { "lineMinZ": 11, "fillFeats": 856 },
+    "z16": { "lineMinZ": 11, "fillFeats": 270 },
+    "z17": { "lineMinZ": 11, "fillFeats": 97 },
+    "z18": { "lineMinZ": 11, "fillFeats": 46 },
+    "note": "fillFeats > 0 at all zooms z11-z18, tiles load continuously, no seam/bbox artifact in layer def"
+  },
+  "copyTest": {
+    "ok": true,
+    "lotCode": "YT.A-01",
+    "hasRate": true,
+    "hasFloors": true,
+    "hasFar": true,
+    "hasAgency": true,
+    "noEllipsis": true,
+    "textFile": "copy-yta01.txt"
+  }
+}

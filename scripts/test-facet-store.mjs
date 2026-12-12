@@ -156,7 +156,7 @@ const qcHue = quyChe.items[0];
 assert.equal(qcHue.id, 'qcqlkt-hue-2026');
 assert.deepEqual(qcHue.area, { type: 'tp', code: 'TP', parent: null });
 assert.equal(qcHue.name, 'Thành phố Huế');
-assert.equal(qcHue.doc.title, 'Dự thảo Quy chế quản lý kiến trúc thành phố Huế (2026)');
+assert.equal(qcHue.doc.title, 'Quy chế quản lý kiến trúc thành phố Huế (QĐ số 131/2026/QĐ-UBND ngày 08/12/2026)');
 assert.equal(qcHue.doc.url, '/gcs/kien-truc/tp-tp/quy-che.pdf');
 assert.equal(cacheControlFor('kien-truc/tp-tp/quy-che.pdf'), INFRA_JSON);
 assert.equal('rules' in qcHue, false);

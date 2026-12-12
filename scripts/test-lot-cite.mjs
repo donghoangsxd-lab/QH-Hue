@@ -69,7 +69,11 @@ const citeNeedPrefix = buildLotCiteText({
   lotCode: 'A-01',
   landUse: 'Đất ở'
 });
-assert.match(citeNeedPrefix, /^Theo Quy hoạch phân khu Hương Vân đã được/);
+// unknown agency (UBND ...) → lược bỏ cả dòng quyết định
+assert.match(citeNeedPrefix, /^Theo Quy hoạch phân khu Hương Vân,/);
+assert.doesNotMatch(citeNeedPrefix, /đã được/);
+assert.ok(!citeNeedPrefix.includes('UBND ...'), 'citeNeedPrefix should not contain UBND ...');
+assert.ok(!citeNeedPrefix.includes('...'), 'citeNeedPrefix should not contain ...');
 
 assert.equal(formatCiteDate('2024-05-10'), '10/05/2024');
 assert.equal(formatCiteDate('2024-27-06'), '27/06/2024');
@@ -79,7 +83,7 @@ assert.equal(isMalformedDecisionDate('2024-27-06'), true);
 assert.equal(isMalformedDecisionDate('2024-06-27'), false);
 const citeSwapDate = buildLotCiteText({
   projectFullName: 'Quy hoạch phân khu Hương Văn',
-  agency: 'UBND ...',
+  agency: 'UBND tỉnh Thừa Thiên Huế',
   decision: '1749/QĐ-UBND',
   decisionDate: '2024-27-06',
   lotCode: 'A-01',
@@ -183,6 +187,43 @@ const qhctCite = buildLotCiteText({
 });
 assert.match(qhctCite, /- Chức năng sử dụng đất: Đất cây xanh sử dụng công cộng$/m);
 assert.doesNotMatch(qhctCite, /Đất Đất cây xanh/);
+assert.ok(!qhctCite.includes('UBND ...'), 'qhctCite should not contain UBND ...');
+
+// Khi thiếu số liệu → không ghi '...' trong output
+const citeMissingMetrics = buildLotCiteText({
+  projectFullName: 'Quy hoạch phân khu mẫu',
+  agency: 'UBND tỉnh Thừa Thiên Huế',
+  decision: '100/QĐ-UBND',
+  decisionDate: '2024-01-01',
+  lotCode: 'A-01',
+  landUse: 'Đất ở'
+});
+assert.ok(!citeMissingMetrics.includes('...'), 'citeMissingMetrics no ellipsis');
+assert.ok(!citeMissingMetrics.includes('undefined'), 'citeMissingMetrics no undefined');
+assert.match(citeMissingMetrics, /Đất ở/);
+
+// Khi có một số chỉ tiêu → chỉ in dòng có giá trị
+const citePartialMetrics = buildLotCiteText({
+  projectFullName: 'Quy hoạch chi tiết mẫu 2',
+  agency: 'UBND thành phố Huế',
+  decision: '50/QĐ-UBND',
+  decisionDate: '2024-06-15',
+  lotCode: 'B-02',
+  landUse: 'Đất thương mại dịch vụ',
+  coverage: 70
+});
+assert.ok(!citePartialMetrics.includes('...'), 'citePartialMetrics no ellipsis');
+assert.match(citePartialMetrics, /Mật độ xây dựng tối đa: 70 %/);
+assert.doesNotMatch(citePartialMetrics, /Tầng cao xây dựng tối đa/);
+assert.doesNotMatch(citePartialMetrics, /Hệ số sử dụng đất tối đa/);
+
+// MapLibre tools.js phải import và gọi resolveCiteAgency
+const mlTools = fs.readFileSync(new URL('../public/js/maplibre/lots/tools.js', import.meta.url), 'utf8');
+assert.match(mlTools, /resolveCiteAgency/);
+assert.match(mlTools, /await resolveCiteAgency/);
+// Nút copy phải dùng meta.agency, không còn agency: '' cứng trong click handler
+assert.match(mlTools, /agency: meta\.agency/);
+assert.doesNotMatch(mlTools, /agency: '',\s*\n\s*decision: '',/);
 
 // Nút chép phải gắn trong hàng icon thật (addLotLocateTools), không chỉ mock screenshot.
 const engine = fs.readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
