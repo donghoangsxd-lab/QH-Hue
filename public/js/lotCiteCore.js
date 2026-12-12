@@ -528,7 +528,12 @@ export function resolveLotCiteMeta({
     planFullName = QHC25_CITE.planName;
   } else if (commune && so?.ten) {
     planFullName = expandSoTayPlanName(so.ten);
-  } else if (lv === 'qhc10' && (citeKey === 'QHC 1/10.000' || isQhcStaticName(citeKey))) {
+  } else if (lv === 'qhc10' && isQhc10CenterPlan({
+    citeKey,
+    slug,
+    catalogScheme,
+    scheme
+  })) {
     planFullName = QHC25_CITE.planName;
   } else if (lv === 'qhc10' && scheme?.name) {
     planFullName = formatProjectCiteName(expandLeadingPlanAbbrev(scheme.name), 'qhc10');
@@ -537,12 +542,20 @@ export function resolveLotCiteMeta({
   }
 
   const schemeFirst = lv === 'qhpk' || lv === 'qhct';
+  const centerQhc10 = lv === 'qhc10' && isQhc10CenterPlan({
+    citeKey,
+    slug,
+    catalogScheme,
+    scheme
+  });
   const decision = schemeFirst
     ? (scheme?.decision || so?.quyetDinh || '')
-    : (so?.quyetDinh || scheme?.decision || (lv === 'qhc25' ? QHC25_CITE.decision : ''));
+    : (so?.quyetDinh || scheme?.decision || (lv === 'qhc25' ? QHC25_CITE.decision : '')
+      || (centerQhc10 ? QHC25_CITE.decision : ''));
   const decisionDate = schemeFirst
     ? (scheme?.decisionDate || so?.ngay || '')
-    : (so?.ngay || scheme?.decisionDate || (lv === 'qhc25' ? QHC25_CITE.decisionDate : ''));
+    : (so?.ngay || scheme?.decisionDate || (lv === 'qhc25' ? QHC25_CITE.decisionDate : '')
+      || (centerQhc10 ? QHC25_CITE.decisionDate : ''));
 
   const issuerDvhc = commune
     ? (issuerDvhcFromCatalogWards(catalogWards, rutGon) || '')
@@ -609,6 +622,34 @@ function zonePhraseLower(raw) {
   return s.charAt(0).toLocaleLowerCase('vi') + s.slice(1);
 }
 
+function isQhc10CenterPlan({ citeKey = '', slug = '', catalogScheme = '', scheme = null } = {}) {
+  if (citeKey === 'QHC 1/10.000' || isQhcStaticName(citeKey)) return true;
+  const sl = String(slug || '').trim();
+  if (sl === 'qhc_10000' || sl === 'qhc-trung-tam') return true;
+  const cs = String(catalogScheme || '').trim();
+  if (cs === 'qhc-trung-tam') return true;
+  if (scheme?.catalogScheme === 'qhc-trung-tam') return true;
+  const fk = fold(citeKey);
+  if (/trung\s*tam/.test(fk) && /1\s*\/\s*10/.test(fk)) return true;
+  return false;
+}
+
+/** Bỏ dấu thừa cuối mô tả vùng (copy + panel). */
+export function sanitizeZoneDescText(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/\s*;\s*\)\s*$/u, ')');
+  s = s.replace(/[;,.\s…]+$/u, '').trim();
+  return s;
+}
+
+/** Mô tả vùng trong ngoặc câu chép QHC 1/25.000: chữ thường đầu câu, không dấu thừa. */
+export function formatZoneDescForCite(raw) {
+  const s = sanitizeZoneDescText(raw);
+  if (!s) return '';
+  return s.charAt(0).toLocaleLowerCase('vi') + s.slice(1);
+}
+
 export function buildQhc25CiteSentence(input = {}) {
   const agency = String(input.agency || '').trim() || QHC25_CITE.agency;
   const { number, date } = decisionParts(
@@ -617,7 +658,7 @@ export function buildQhc25CiteSentence(input = {}) {
   );
   const zoneRaw = String(input.zoneName || input.landUse || '').trim();
   const zoneLower = zonePhraseLower(zoneRaw);
-  const desc = String(input.zoneDesc || '').trim();
+  const desc = formatZoneDescForCite(input.zoneDesc || '');
   const zonePart = desc ? `${zoneLower} (${desc})` : zoneLower;
   return `Theo ${QHC25_CITE.planName} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, ${QHC25_CITE.diagramPhrase}, khu đất thuộc ${zonePart}.`;
 }

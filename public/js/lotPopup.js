@@ -205,11 +205,34 @@ export function lotEyebrowLabel(code, levelFallback = '') {
   return String(levelFallback || '').trim();
 }
 
+function landUseCoreKey(s) {
+  return fold(String(s || '').trim()).replace(/^dat\s+/, '');
+}
+
+function preferDatLandLabel(a, b) {
+  const pick = (s) => {
+    const x = String(s || '').trim();
+    if (/^đất\s+/iu.test(x)) return x;
+    const tail = x.replace(/^đất\s+/iu, '').trim() || x;
+    return `Đất ${tail.charAt(0).toLocaleLowerCase('vi')}${tail.slice(1)}`;
+  };
+  if (/^đất\s+/iu.test(b)) return pick(b);
+  if (/^đất\s+/iu.test(a)) return pick(a);
+  return pick(b || a);
+}
+
 /** Nhãn Chức năng SDĐ: loại đất ngắn + ký hiệu (nếu có). */
 export function landUseWithSymbol(type, symbol) {
   const t = shortLandUse(type);
   const c = String(symbol || '').trim();
-  if (t && c && !fold(t).includes(fold(c))) return `${t} · ${c}`;
+  if (t && c) {
+    const tk = landUseCoreKey(t);
+    const ck = landUseCoreKey(c);
+    if (tk && ck && (tk === ck || tk.includes(ck) || ck.includes(tk))) {
+      return preferDatLandLabel(t, c);
+    }
+    if (!fold(t).includes(fold(c))) return `${t} · ${c}`;
+  }
   return t || c;
 }
 

@@ -22,6 +22,7 @@ import { PROJECT_INFO_EVENT } from './projectFiles.js';
 import { planMap, isCompareOn, isSplitOn, getViewMode, setViewMode, passToolClick, whenMapsIdle } from './planMap.js';
 import { isMapDragClick } from './mapGesture.js';
 import { escapeHtml, fmtNum, ico, WARD_PICK_EVENT } from './utils.js';
+import { sanitizeZoneDescText } from './lotCiteCore.js';
 import { tt16SymbolStyle, tt16SwatchCss, TT16_STYLES, TT16_PATTERN_ZOOM, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, PRINT_TT16_DETAIL_EVENT, tt16Detailed, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
 import { noteTrafficLayer } from './trafficWash.js';
 import { BASEMAP_EVENT } from './basemap.js';
@@ -1192,7 +1193,7 @@ function drawVision() {
 function qhcVisionCardHtml(f, latlng) {
   const info = classifyVisionParcel(f, data.vision?.cats);
   const zone = info.label;
-  const desc = info.desc || '';
+  const desc = sanitizeZoneDescText(info.desc || '');
   let areaM2 = null;
   if (typeof turf !== 'undefined' && f.geometry) {
     try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }

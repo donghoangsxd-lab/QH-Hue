@@ -20,8 +20,11 @@ import {
   expandSoTayPlanName,
   expandLeadingPlanAbbrev,
   issuerDvhcFromCatalogWards,
-  QHC25_CITE
+  QHC25_CITE,
+  formatZoneDescForCite,
+  sanitizeZoneDescText
 } from '../public/js/lotCiteCore.js';
+import { QHC2045 } from '../public/js/qhc2045.js';
 import {
   lotTypeLabel, lotBannerLandUse, landUseWithSymbol, lotSymbol, shortLandUse, landUseBannerHtml
 } from '../public/js/lotPopup.js';
@@ -131,8 +134,53 @@ assert.match(qhc25Cite, /Thủ tướng Chính phủ phê duyệt/);
 assert.match(qhc25Cite, /108\/QĐ-TTg/);
 assert.match(qhc25Cite, /ngày 26\/01\/2024/);
 assert.match(qhc25Cite, /Sơ đồ định hướng phát triển không gian toàn đô thị/);
-assert.match(qhc25Cite, /khu đất thuộc khu vực phát triển đô thị \(Bao gồm/);
+assert.match(qhc25Cite, /khu đất thuộc khu vực phát triển đô thị \(bao gồm/);
+assert.doesNotMatch(qhc25Cite, /\(Bao gồm/);
+assert.doesNotMatch(qhc25Cite, /;\)/);
 assert.doesNotMatch(qhc25Cite, /01\/01\/2020/);
+
+assert.equal(formatZoneDescForCite('Bao gồm các chức năng…;'), 'bao gồm các chức năng');
+assert.equal(sanitizeZoneDescText('mô tả;'), 'mô tả');
+
+const qhc25Industrial = buildLotCiteText({
+  pickLevel: 'qhc25',
+  zoneName: 'Khu công nghệ cao, công nghệ sạch',
+  zoneDesc: 'Bao gồm các chức năng nghiên cứu phát triển;',
+  decision: QHC25_CITE.decision,
+  decisionDate: QHC25_CITE.decisionDate
+});
+assert.match(qhc25Industrial, /\(bao gồm các chức năng nghiên cứu phát triển\)/);
+
+assert.equal(
+  landUseWithSymbol('Dịch vụ - công cộng đô thị', 'Đất dịch vụ - công cộng đô thị'),
+  'Đất dịch vụ - công cộng đô thị'
+);
+assert.equal(
+  landUseWithSymbol('Nhóm nhà ở', 'OHT.A-21'),
+  'Nhóm nhà ở · OHT.A-21'
+);
+
+const centerMeta = resolveLotCiteMeta({
+  tenQH: 'QHC đô thị trung tâm Thừa Thiên Huế 1/10.000',
+  slug: 'qhc_10000',
+  catalogScheme: 'qhc-trung-tam',
+  pickLevel: 'qhc10'
+}, { schemes: [], soTay: [] });
+assert.equal(centerMeta.planFullName, QHC2045.name);
+assert.equal(centerMeta.decision, QHC25_CITE.decision);
+assert.equal(centerMeta.decisionDate, QHC25_CITE.decisionDate);
+
+const centerCite = buildLotCiteText({
+  pickLevel: 'qhc10',
+  projectFullName: centerMeta.planFullName,
+  agency: centerMeta.agency || 'Thủ tướng Chính phủ',
+  decision: centerMeta.decision,
+  decisionDate: centerMeta.decisionDate,
+  landUse: 'Đất thương mại dịch vụ'
+});
+assert.match(centerCite, /^Theo Quy hoạch chung đô thị Thừa Thiên Huế đến năm 2045/);
+assert.doesNotMatch(centerCite, /trung tâm Thừa Thiên Huế 1\/10\.000/);
+assert.match(centerCite, /108\/QĐ-TTg ngày 26\/01\/2024/);
 
 const citeNoAgency = buildLotCiteText({
   projectFullName: 'phân khu Hương Vân',
