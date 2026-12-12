@@ -68,6 +68,7 @@ import { initBasinGl } from './basinGl.js';
 import { initFloodSimGl } from './floodSimGl.js';
 import { initTreePriorityGl } from './treePriorityGl.js';
 import { initRiskInfraGl } from './riskInfraGl.js';
+import { hasSharedCamera } from '../viewLink.js';
 
 /** chk_* HTXH → mã type điểm (TT16). */
 const CHK_TO_TYPES = {
@@ -684,14 +685,14 @@ async function loadInfraForGl() {
 }
 
 /** Khớp CITY_BOUNDS Leaflet (mapEngine) — [west,south]→[east,north] cho MapLibre. */
-const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
+export const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
 /** Cùng CITY_FRAME_SLACK / CITY_FRAME_MIN_PAD trong mapEngine.js. */
 const CITY_FRAME_SLACK = 0.16;
 const CITY_FRAME_MIN_PAD = 28;
 
 /** Đo panel trái / cột nút phải như Leaflet getLeftObstruction / getRightObstruction. */
-function glSidePad() {
-  const map = mapGl();
+function glSidePad(mapArg) {
+  const map = mapArg || mapGl();
   const host = map?.getContainer?.() || document.getElementById('map') || document.body;
   const mr = host.getBoundingClientRect?.() || { left: 0, right: window.innerWidth, width: window.innerWidth, top: 0, bottom: window.innerHeight };
   let left = 0;
@@ -716,20 +717,23 @@ function glSidePad() {
 }
 
 /** Padding pixel khớp Leaflet cityFramePadding (slack 16% + che panel). */
-export function cityFramePaddingGl() {
-  const map = mapGl();
+export function cityFramePaddingForMap(map) {
   const canvas = map?.getCanvas?.() || map?.getContainer?.();
   const w = canvas?.clientWidth || window.innerWidth || 1440;
   const h = canvas?.clientHeight || window.innerHeight || 900;
   const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(w * CITY_FRAME_SLACK / 2));
   const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
-  const side = glSidePad();
+  const side = glSidePad(map);
   return {
     top: y,
     bottom: y,
     left: x + side.left,
     right: x + side.right
   };
+}
+
+export function cityFramePaddingGl() {
+  return cityFramePaddingForMap(mapGl());
 }
 
 /** Fit khung toàn thành phố — cùng bounds + padding Leaflet centerOnCity. */
@@ -1174,13 +1178,16 @@ export async function bootAxesUi(bootCtx) {
   const axis0 = browseState()?.axis
     || document.getElementById('layerMain')?.dataset?.active
     || 'quyhoach';
-  // Boot Leaflet mở trang ≈ fit CITY_BOUNDS; MapLibre mặc định PROTO z14 — kéo về cùng khung.
-  fitCityFrameGl({ animate: false });
+  const bootCam = window.__maplibreBootCamera;
+  const mayBootFit = !hasSharedCamera()
+    && !bootCam?.userMoved
+    && !bootCam?.cityFrameAtBoot;
+  if (mayBootFit) {
+    fitCityFrameGl({ animate: false });
+  }
   await syncAxisLayers(axis0, { level: getLevel() || DEFAULT_LEVEL }).catch((err) => {
     console.warn('[maplibre-axes] sync0', err);
   });
-  // Fit lại sau khi panel/trục ổn định (padding trái khớp Leaflet).
-  fitCityFrameGl({ animate: false });
   paintMergedSchemeList(getLevel() || DEFAULT_LEVEL);
   try { syncWardLabelVisibility(); } catch { /* */ }
   try { window.__maplibreAxes.bootSyncPending = false; } catch { /* */ }
