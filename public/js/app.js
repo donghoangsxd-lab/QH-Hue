@@ -113,6 +113,7 @@ import { initOsmOpen } from './osmOpen.js';
 import { initSketchLayer, handleSketchClick, consumeSketchMapClick } from './sketchLayer.js';
 import { initFaqPanel } from './faqPanel.js';
 import { initWhatsNew } from './whatsNew.js';
+import { initWeatherLine } from './weatherLine.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
 import { initMobileShell } from './mobileShell.js';
@@ -885,6 +886,7 @@ function wireInvestInfoDockMl() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
+  initWeatherLine();
   initGoogleSignIn();
   wireToolbarGroupMenus();
   // Bước 13: mặc định MapLibre; ?engine=leaflet ép Leaflet; không WebGL / boot lỗi → Leaflet (không màn hình đen).
