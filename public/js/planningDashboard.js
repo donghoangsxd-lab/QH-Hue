@@ -1046,4 +1046,5 @@ export function closePlanningDashboard() {
   modal.hidden = true;
   document.body.classList.remove('plan-dash-open');
   destroyAllCharts();
+  document.dispatchEvent(new CustomEvent('qh:plan-dashboard-closed'));
 }

@@ -147,9 +147,41 @@ async function prepCatalog(page, mobile) {
     { timeout: 60_000 }
   );
   await page.waitForTimeout(1500);
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(200);
 }
 
-async function assertRows(page) {
+async function assertCompactFold(page, expectFolded = true) {
+  const st = await page.evaluate(() => ({
+    w: window.innerWidth,
+    h: window.innerHeight,
+    catalogOn: document.body.classList.contains('catalog-table-on'),
+    bottomMax: document.body.classList.contains('bottom-max'),
+    chartsHidden: document.getElementById('catalogCharts')?.hidden,
+    compact: document.body.classList.contains('catalog-compact-view'),
+    folded: document.body.classList.contains('catalog-charts-folded'),
+    btnHidden: document.getElementById('btnCatalogToggleCharts')?.hidden,
+    chartsDisplay: document.getElementById('catalogCharts')
+      ? getComputedStyle(document.getElementById('catalogCharts')).display
+      : null
+  }));
+  console.log('  compact fold', st);
+  if (!st.compact) throw new Error('thiếu class catalog-compact-view trên màn compact');
+  if (expectFolded && (!st.folded || st.chartsDisplay !== 'none')) {
+    throw new Error(`biểu đồ phải gập (folded=${st.folded}, display=${st.chartsDisplay})`);
+  }
+  if (expectFolded && st.btnHidden) throw new Error('nút mở biểu đồ phải hiện');
+}
+
+async function waitMapReady(page) {
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.maplibregl-canvas, .leaflet-tile-loaded');
+    return !!c;
+  }, { timeout: 90_000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+}
+
+async function assertRows(page, minVisible = 3) {
   const info = await page.evaluate(() => {
     const host = document.getElementById('catalogTableScroll');
     if (!host) return { visible: 0, total: 0, scrollH: 0 };
@@ -163,9 +195,9 @@ async function assertRows(page) {
     return { visible, total: rows.length, scrollH: vr.height, scrollTop: host.scrollTop };
   });
   console.log('  catalog rows', info);
-  if (info.total < 3) throw new Error(`cần ≥3 dòng trong tbody, có ${info.total}`);
+  if (info.total < minVisible) throw new Error(`cần ≥${minVisible} dòng trong tbody, có ${info.total}`);
   if (info.scrollH < 72) throw new Error(`vùng cuộn bảng quá thấp (${info.scrollH}px)`);
-  if (info.visible < 3) {
+  if (info.visible < minVisible) {
     await page.evaluate(() => {
       const host = document.getElementById('catalogTableScroll');
       host?.scrollTo(0, 0);
@@ -181,7 +213,7 @@ async function assertRows(page) {
       });
       return visible;
     });
-    if (n2 < 3) throw new Error(`cần ≥3 dòng trong vùng cuộn, có ${n2} (scrollH ${info.scrollH})`);
+    if (n2 < minVisible) throw new Error(`cần ≥${minVisible} dòng trong vùng cuộn, có ${n2} (scrollH ${info.scrollH})`);
   }
 }
 
@@ -212,31 +244,58 @@ const browser = await pw.chromium.launch({
   headless: true,
   args: ['--no-sandbox', '--disable-gpu', '--use-gl=swiftshader']
 });
-
 try {
   const cases = [
-    { w: 390, h: 844, tag: '390x844-portrait', mobile: true },
-    { w: 844, h: 390, tag: '844x390-landscape', mobile: true },
-    { w: 1024, h: 473, tag: '1024x473-landscape', mobile: true },
-    { w: 1440, h: 900, tag: '1440x900-desktop', mobile: false }
+    { w: 390, h: 844, tag: '390x844-portrait', mobile: true, minRows: 3, checkFold: true },
+    { w: 844, h: 390, tag: '844x390-landscape', mobile: true, minRows: 5, checkFold: true },
+    { w: 1024, h: 473, tag: '1024x473-landscape', mobile: true, minRows: 3, checkFold: true },
+    { w: 1440, h: 900, tag: '1440x900-desktop', mobile: false, minRows: 3, checkFold: false }
   ];
 
-  for (const { w, h, tag, mobile } of cases) {
-    const page = await browser.newPage({
+  for (const { w, h, tag, mobile, minRows, checkFold } of cases) {
+    const context = await browser.newContext({
+      serviceWorkers: 'block',
       viewport: { width: w, height: h },
       hasTouch: mobile,
       isMobile: mobile,
       deviceScaleFactor: 1
     });
+    const page = await context.newPage();
     await page.goto(`${base}/?truc=quyhoach`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     await page.waitForFunction(() => !!document.getElementById('bottomPanel'), { timeout: 90_000 });
     await page.waitForTimeout(2500);
+    if (!mobile) await waitMapReady(page);
     await closeIntro(page);
     await openBottom(page);
     await prepCatalog(page, mobile);
-    await assertRows(page);
+    if (checkFold) await assertCompactFold(page, true);
+    await assertRows(page, minRows);
     await shot(page, `catalog-plan-${tag}`);
-    await page.close();
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext({
+      serviceWorkers: 'block',
+      viewport: { width: 844, height: 390 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 1
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}/?truc=quyhoach`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+    await page.waitForTimeout(2500);
+    await closeIntro(page);
+    await openBottom(page);
+    await prepCatalog(page, true);
+    await page.click('#btnCatalogToggleCharts');
+    await page.waitForFunction(
+      () => document.body.classList.contains('catalog-charts-user-open'),
+      { timeout: 5000 }
+    );
+    await page.waitForTimeout(800);
+    await shot(page, 'catalog-plan-844x390-charts-expanded');
+    await context.close();
   }
 } finally {
   await browser.close();

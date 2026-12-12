@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { escapeHtml, ico, showToast, loadHtml2Pdf, inlineSpriteIcons, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
 import {
-  setBottomPanelCollapsed, setBottomPanelMaximized, toggleBottomPanelMaximized
+  setBottomPanelCollapsed, setBottomPanelMaximized, toggleBottomPanelMaximized, phoneBottomShell
 } from './uiComponents.js';
 import { loadCatalog, projectAreaOf } from './projectFiles.js';
 import { zoomToProjectBoundary, openProjectByName, openProjectDocByName } from './projectLayer.js';
@@ -107,14 +107,24 @@ const CATALOG_CHARTS_COMPACT_MQ = typeof window !== 'undefined' && window.matchM
   ? window.matchMedia('(max-height: 500px), (max-width: 600px)')
   : null;
 
+function isCatalogChartsCompactViewport() {
+  if (typeof window === 'undefined') return false;
+  const w = window.innerWidth || document.documentElement.clientWidth || 0;
+  const h = window.innerHeight || document.documentElement.clientHeight || 0;
+  return h <= 500 || w <= 600 || !!CATALOG_CHARTS_COMPACT_MQ?.matches;
+}
+
 /** Màn thấp / hẹp: gập biểu đồ mặc định để bảng cuộn; desktop giữ nguyên. */
 function syncCatalogChartsCompact() {
   const btn = $('btnCatalogToggleCharts');
   const charts = $('catalogCharts');
   const planOpen = source === 'plan' && charts && !charts.hidden;
-  const compact = planOpen && !!CATALOG_CHARTS_COMPACT_MQ?.matches && !document.body.classList.contains('bottom-max');
+  const fullScreenPanel = document.body.classList.contains('bottom-max');
+  const compact = planOpen && isCatalogChartsCompactViewport()
+    && (!fullScreenPanel || phoneBottomShell());
+  document.body.classList.toggle('catalog-compact-view', compact);
   if (!compact) {
-    document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open');
+    document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open', 'catalog-compact-view');
     if (btn) btn.hidden = true;
     return;
   }
@@ -1896,6 +1906,7 @@ function paintTable() {
     }).join('');
   }
   paintCharts();
+  syncCatalogChartsCompact();
 }
 
 function destroyCharts() {
@@ -1992,9 +2003,13 @@ function levelStackDatasets(stats, extra = {}) {
 }
 
 function paintCharts() {
+  syncCatalogChartsCompact();
   const wrap = $('catalogCharts');
   if (!wrap || source !== 'plan' || typeof Chart === 'undefined') {
     destroyCharts();
+    return;
+  }
+  if (document.body.classList.contains('catalog-charts-folded')) {
     return;
   }
   // Đồ án cha ngoài khoảng năm (chỉ giữ vì có ĐCCB trong kỳ) không đưa vào biểu đồ.
@@ -2226,7 +2241,7 @@ export function closeCatalogTable() {
   cancelCatalogLinkPick();
   setCatalogMode(false);
   destroyCharts();
-  document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open');
+  document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open', 'catalog-compact-view');
   syncMaxBtn();
 }
 
@@ -2377,6 +2392,8 @@ export function initCatalogTable() {
   });
   $('btnCatalogToggleCharts')?.addEventListener('click', toggleCatalogChartsCompact);
   CATALOG_CHARTS_COMPACT_MQ?.addEventListener?.('change', () => syncCatalogChartsCompact());
+  window.addEventListener('resize', () => syncCatalogChartsCompact());
+  document.addEventListener('qh:plan-dashboard-closed', () => syncCatalogChartsCompact());
   $('btnCatalogFlipChart')?.addEventListener('click', () => {
     chartPage = chartPage === 'ward' ? 'year' : 'ward';
     syncChartPageUi();
