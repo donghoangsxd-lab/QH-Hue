@@ -10680,6 +10680,23 @@ html.is-phone.is-landscape body.right-collapsed .map-title {
   left: calc(max(4px, var(--safe-left)) + var(--phone-axis-w) + 8px);
   max-width: min(520px, calc(100vw - var(--tb-btn) - var(--phone-axis-w) - 24px));
 }
+html.is-phone.is-landscape body:not(.right-collapsed) .map-title {
+  width: auto;
+  max-width: calc(
+    100vw - max(4px, var(--safe-left)) - var(--phone-axis-w) - var(--phone-panel-w)
+    - var(--tb-btn) - max(4px, var(--safe-right)) - 20px
+  );
+}
+html.is-phone.is-landscape .map-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: none;
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  font-size: clamp(10px, 2.1vw, 13px);
+}
 html.is-phone.is-landscape .map-toolbar {
   top: calc(max(4px, env(safe-area-inset-top)) + var(--title-h) + 4px);
   bottom: max(4px, env(safe-area-inset-bottom));
@@ -12371,6 +12388,18 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   html.is-phone.title-dismissed .quick-launch {
     top: 12px;
   }
+}
+/* Ngang thấp + panel trái: ô tìm không đè header panel (select trục + «). */
+html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch {
+  left: calc(max(4px, var(--safe-left, 0px)) + var(--phone-axis-w) + var(--phone-panel-w) + 12px);
+  width: min(
+    360px,
+    calc(
+      100vw - var(--phone-axis-w) - var(--phone-panel-w) - var(--tb-btn)
+      - max(4px, var(--safe-left, 0px)) - max(4px, var(--safe-right, 0px)) - 28px
+    )
+  );
+  max-width: none;
 }
 html.is-phone .esc-hint {
   left: calc(var(--info-left) + (100vw - var(--info-left) - var(--tb-btn) - 28px) / 2);
