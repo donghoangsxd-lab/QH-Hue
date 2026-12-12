@@ -2,8 +2,10 @@
  * Nút hàng công cụ thẻ lô: chép thông tin QH, mật độ (hook), định vị (chia sẻ / chỉ đường).
  */
 
-import { ico } from '../../utils.js';
-import { buildLotCiteText } from '../../lotCiteCore.js';
+import { ico, showLotCiteCopiedTip } from '../../utils.js';
+import {
+  buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk, resolveLotCiteMeta
+} from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
 
@@ -16,29 +18,35 @@ function foldKey(s) {
 let _citeMetaCache = null;
 async function loadCiteMetaCatalog() {
   if (_citeMetaCache) return _citeMetaCache;
-  const [sc, st] = await Promise.allSettled([
+  const [sc, st, xa] = await Promise.allSettled([
     fetch('data/chuyen-nganh/schemes.json').then((r) => r.ok ? r.json() : []),
-    fetch('data/qh-so-tay.json').then((r) => r.ok ? r.json() : [])
+    fetch('data/qh-so-tay.json').then((r) => r.ok ? r.json() : []),
+    fetch('data/qhc-xa/catalog.json').then((r) => r.ok ? r.json() : { projects: [] })
   ]);
   const schemes = Array.isArray(sc.value) ? sc.value : (sc.value?.schemes || []);
   const soTay = Array.isArray(st.value) ? st.value : (st.value?.items || []);
-  _citeMetaCache = { schemes, soTay };
+  const wardsBySlug = new Map();
+  for (const p of (xa.value?.projects || [])) {
+    if (p?.slug) wardsBySlug.set(String(p.slug), Array.isArray(p.wards) ? p.wards : []);
+  }
+  _citeMetaCache = { schemes, soTay, wardsBySlug };
   return _citeMetaCache;
 }
 
-async function resolveCiteAgency(slug, name) {
-  const empty = { agency: '', decision: '', decisionDate: '' };
+async function resolveCiteAgency(slug, name, pickLevel = '') {
+  const empty = {
+    planFullName: '',
+    agency: '', coQuan: '', authority: '', decision: '', decisionDate: '', dvhc: ''
+  };
   try {
-    const { schemes, soTay } = await loadCiteMetaCatalog();
-    const foldedName = foldKey(name);
-    const hit = schemes.find((s) => s.slug === slug || foldKey(s.name || s.ten || '') === foldedName)
-      || soTay.find((s) => foldKey(s.ten || '') === foldedName);
-    if (!hit) return empty;
-    return {
-      agency: hit.authority || hit.coQuan || '',
-      decision: hit.decision || hit.quyetDinh || '',
-      decisionDate: hit.decisionDate || ''
-    };
+    const { schemes, soTay, wardsBySlug } = await loadCiteMetaCatalog();
+    return resolveLotCiteMeta({
+      tenQH: name,
+      slug,
+      catalogScheme: slug,
+      pickLevel,
+      catalogWards: wardsBySlug?.get(slug) || []
+    }, { schemes, soTay });
   } catch {
     return empty;
   }
@@ -144,7 +152,7 @@ export function attachLotTools(host, {
   if (!host || !feat) return () => {};
   const model = lotModelFromFeat(feat, plans);
   const center = lotCenterLngLat(feat);
-  const citeOk = model.pickLevel === 'qhpk' || model.pickLevel === 'qhct';
+  const citeOk = lotCiteLevelOk(model.pickLevel);
   const buildupOk = model.pickLevel !== 'qh756';
 
   host.classList.add('pp-located', 'land-lot-popup', 'dock-card', 'pp-collapsible');
@@ -181,22 +189,35 @@ export function attachLotTools(host, {
     const onCite = async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const pName = projectFullName(model.file) || model.file || '';
-      const meta = await resolveCiteAgency(model.meta?.slug || '', pName);
+      const rawName = model.file || model.meta?.tenQH || '';
+      const pName = projectCiteDisplayName(rawName, model.pickLevel)
+        || projectFullName(rawName) || rawName;
+      const meta = await resolveCiteAgency(
+        model.meta?.slug || '',
+        rawName,
+        model.pickLevel || ''
+      );
       const text = buildLotCiteText({
-        projectFullName: pName,
+        pickLevel: model.pickLevel,
+        projectFullName: meta.planFullName || pName,
         agency: meta.agency,
+        coQuan: meta.coQuan,
+        authority: meta.authority,
         decision: meta.decision,
         decisionDate: meta.decisionDate,
+        dvhc: meta.dvhc,
         lotCode: model.name || model.lotCode,
         landUse: lotBannerLandUse(model),
+        zoneName: model.visionZone || model.name || model.layer,
+        zoneDesc: model.visionDesc || '',
         coverage: model.plan?.coverage,
         floors: model.plan?.floors,
         far: model.plan?.far
       });
       const ok = await copyPlain(text);
       btn.classList.toggle('is-ok', ok);
-      toast(ok ? 'Đã chép thông tin quy hoạch lô' : 'Không chép được văn bản', ok ? 'ok' : 'err');
+      if (ok) showLotCiteCopiedTip(btn);
+      else toast('Không chép được văn bản', 'err');
     };
     btn.addEventListener('click', onCite);
     cleaners.push(() => btn.removeEventListener('click', onCite));

@@ -8,7 +8,7 @@ import { peekInfraRisk, riskSummaryHtml } from './riskLayer.js';
 import { updateInfraPieChart, reloadWardStats, signOutAdmin } from './uiComponents.js';
 import { geeApi, markDataWritten } from './api.js';
 import { POP_METHOD_EVENT, popQuery } from './popMethod.js';
-import { escapeHtml, isApproved, fmtNum, formatPlanArea, distanceMeters, wardLabelFontSize, showToast, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
+import { escapeHtml, isApproved, fmtNum, formatPlanArea, distanceMeters, wardLabelFontSize, showToast, showLotCiteCopiedTip, wardLabelPoint, ico, startTaskProgress, announceTool, TOOL_START_EVENT, DRAW_SELECT_EVENT } from './utils.js';
 import { createSketchEditSession } from './sketchEdit.js';
 import { createVertexHandles, vertexMenuButton } from './vertexHandles.js';
 import { showCsdProof, clearCsdProof } from './csdProof.js';
@@ -44,7 +44,10 @@ import {
   pointToken, landToken, parseLotToken
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
-import { resolveApprovingAgency, buildLotCiteText } from './lotCiteCore.js';
+import {
+  buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk,
+  resolveLotCiteMeta
+} from './lotCiteCore.js';
 import { schemeRecords } from './facetStore.js';
 
 export let map = null;
@@ -3120,7 +3123,21 @@ async function loadCiteMetaCatalog() {
       soTay = Array.isArray(data) ? data : (data.items || []);
     }
   } catch { /* giữ rỗng */ }
-  citeMetaCache = { schemes, soTay };
+  const wardsBySlug = new Map();
+  const wardsByTen = new Map();
+  try {
+    const res = await fetch('data/qhc-xa/catalog.json');
+    if (res.ok) {
+      const data = await res.json();
+      for (const p of (data.projects || [])) {
+        if (!p) continue;
+        const wards = Array.isArray(p.wards) ? p.wards : [];
+        if (p.slug) wardsBySlug.set(String(p.slug), wards);
+        if (p.tenQH) wardsByTen.set(foldCiteKey(p.tenQH), wards);
+      }
+    }
+  } catch { /* giữ rỗng */ }
+  citeMetaCache = { schemes, soTay, wardsBySlug, wardsByTen };
   return citeMetaCache;
 }
 
@@ -3134,40 +3151,34 @@ function foldCiteKey(s) {
     .trim();
 }
 
-async function resolveCiteAgency(projectName) {
-  const { schemes, soTay } = await loadCiteMetaCatalog();
+async function resolveCiteAgency(projectName, opts = {}) {
+  const { schemes, soTay, wardsBySlug, wardsByTen } = await loadCiteMetaCatalog();
   const key = foldCiteKey(projectName);
-  const display = projectFullName(projectName) || projectName;
-  const so = soTay.find((r) => r && (
-    foldCiteKey(r.ten) === key
-    || foldCiteKey(r.ten) === foldCiteKey(display)
-    || (r.ma && foldCiteKey(r.ma) === key)
-  ));
-  const scheme = schemes.find((r) => r && (
-    foldCiteKey(r.name) === key
-    || foldCiteKey(r.name) === foldCiteKey(display)
+  const schemeFromRecords = (schemeRecords() || []).find((r) => r && (
+    r.slug === opts.slug
+    || foldCiteKey(r.name) === key
     || foldCiteKey(r.slug) === key
-  )) || (schemeRecords() || []).find((r) => r && foldCiteKey(r.name) === key);
-  const agency = resolveApprovingAgency({
-    coQuan: so?.coQuan || '',
-    authority: scheme?.authority || '',
-    decision: so?.quyetDinh || scheme?.decision || '',
-    dvhc: so?.dvhc || ''
-  });
-  return {
-    agency: agency.text,
-    decision: so?.quyetDinh || scheme?.decision || '',
-    decisionDate: so?.ngay || scheme?.decisionDate || '',
-    source: agency.source
-  };
+  ));
+  const slug = opts.slug || schemeFromRecords?.slug || '';
+  const catalogWards = opts.catalogWards?.length
+    ? opts.catalogWards
+    : (wardsBySlug?.get(slug) || wardsByTen?.get(key) || []);
+  return resolveLotCiteMeta({
+    tenQH: projectName,
+    slug,
+    catalogScheme: opts.catalogScheme || '',
+    mapid: schemeFromRecords?.mapid ?? opts.mapid ?? null,
+    tenRutGon: opts.tenRutGon || '',
+    pickLevel: opts.pickLevel || '',
+    catalogWards
+  }, { schemes, soTay });
 }
 
-function lotCiteEligible(p) {
-  const lvl = String(p?.pickLevel || '').toLowerCase();
-  if (lvl === 'qhpk' || lvl === 'qhct') return true;
+export function lotCiteEligible(p) {
+  if (lotCiteLevelOk(p?.pickLevel)) return true;
   const file = p?.file || p?.tenQH || '';
   const pl = planLevelOf(file);
-  return pl === 'QHPK' || pl === 'QHCT';
+  return pl === 'QHPK' || pl === 'QHCT' || pl === 'QHC';
 }
 
 export function bindLotCiteCopy(popup, p, opts) {
@@ -3183,24 +3194,37 @@ export function bindLotCiteCopy(popup, p, opts) {
   L.DomEvent.on(btn, 'click', async (e) => {
     L.DomEvent.stop(e);
     const projectName = p.file || facility?.tenQH || '';
-    const meta = await resolveCiteAgency(projectName);
+    const pickLevel = p.pickLevel || lotPickLevel(p);
+    const meta = await resolveCiteAgency(projectName, {
+      pickLevel,
+      slug: p.slug || p.s || ''
+    });
     const plan = p.plan || facility?.plan || {};
     // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
     const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
-      projectFullName: projectFullName(projectName) || projectName,
+      pickLevel,
+      projectFullName: meta.planFullName
+        || projectCiteDisplayName(projectName, pickLevel)
+        || projectFullName(projectName) || projectName,
       agency: meta.agency,
+      coQuan: meta.coQuan,
+      authority: meta.authority,
       decision: meta.decision,
       decisionDate: meta.decisionDate,
+      dvhc: meta.dvhc,
       lotCode: lotSymbol(facility ? (facility.name || p.name) : (p.name || ''), p.lotCode || facility?.lotCode),
       landUse,
+      zoneName: p.visionZone || p.name || p.layer,
+      zoneDesc: p.visionDesc || '',
       coverage: plan.coverage,
       floors: plan.floors,
       far: plan.far
     });
     const ok = await copyPlain(text);
     btn.classList.toggle('is-ok', ok);
-    showToast(ok ? 'Đã chép thông tin quy hoạch lô' : 'Không chép được văn bản', ok ? 'success' : 'error');
+    if (ok) showLotCiteCopiedTip(btn);
+    else showToast('Không chép được văn bản', 'error');
   });
 }
 

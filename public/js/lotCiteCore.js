@@ -1,7 +1,11 @@
 /**
  * Văn bản chép thông tin quy hoạch lô: hàm thuần, không đụng DOM/mạng.
- * Cơ quan phê duyệt lấy từ catalog/sổ tay; chỉ suy từ số QĐ khi chắc chắn.
+ * Cơ quan: trường sổ tay/catalog; thiếu thì theo ngày QĐ (≥01/01/2025 → TP Huế).
  */
+import { namesOfProject } from './projectNames.js';
+import { planLevelOf } from './generalPlan.js';
+import { QHC2045, isQhcStaticName } from './qhc2045.js';
+import { foldPlanName, nameScore, mapIdOf } from './soTayMatch.js';
 
 function fold(s) {
   return String(s || '')
@@ -15,6 +19,71 @@ function fold(s) {
 
 const MISSING = '...';
 const UNKNOWN_AGENCY = 'UBND ...';
+const UBND_TP_HUE = 'UBND thành phố Huế';
+const UBND_TINH_TTH = 'UBND tỉnh Thừa Thiên Huế';
+const CITE_APPROVER_CUTOFF = '2025-01-01';
+
+/** QHC 1/25.000 — đồ án Sơ đồ định hướng (QĐ 108/QĐ-TTg, không dùng fallback 2020). */
+export const QHC25_CITE = {
+  planName: QHC2045.name,
+  decision: '108/QĐ-TTg',
+  decisionDate: '2024-01-26',
+  agency: 'Thủ tướng Chính phủ',
+  diagramPhrase:
+    'tại bản vẽ Sơ đồ định hướng phát triển không gian toàn đô thị (tỷ lệ 1/25.000)'
+};
+
+/** Tên đầy đủ đồ án (tenDayDu) từ catalog. */
+export function projectOfficialCiteName(tenQH) {
+  const key = expandLeadingPlanAbbrev(String(tenQH || '').trim());
+  if (!key) return '';
+  return namesOfProject({ tenQH: key }).tenDayDu || key;
+}
+
+/** Đã có tiền tố loại quy hoạch trong tên chép. */
+export function citeNameHasPlanTypePrefix(name) {
+  const f = fold(name);
+  return /^(quy hoach|dieu chinh|qhpk|qhct|qhc)\b/.test(f);
+}
+
+export function citeLevelPrefix(pickLevel) {
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv === 'qhpk') return 'Quy hoạch phân khu ';
+  if (lv === 'qhct') return 'Quy hoạch chi tiết ';
+  if (lv === 'qhc10' || lv === 'qhc25') return 'Quy hoạch chung ';
+  return '';
+}
+
+/** Thêm tiền tố theo cấp khi tenDayDu thiếu «Quy hoạch»/«Điều chỉnh»/QHPK… */
+export function formatProjectCiteName(fullName, pickLevel) {
+  const name = String(fullName || '').trim();
+  if (!name) return '';
+  if (citeNameHasPlanTypePrefix(name)) return name;
+  const prefix = citeLevelPrefix(pickLevel);
+  return prefix ? `${prefix}${name}` : name;
+}
+
+function inferCitePickLevel(tenQH, pickLevel) {
+  if (pickLevel && lotCiteLevelOk(pickLevel)) return String(pickLevel).toLowerCase();
+  const pl = planLevelOf(tenQH);
+  if (pl === 'QHPK') return 'qhpk';
+  if (pl === 'QHCT') return 'qhct';
+  if (pl === 'QHC') return 'qhc10';
+  return '';
+}
+
+/** Tên đồ án trong dòng «Theo …» (tenDayDu + tiền tố cấp nếu cần). */
+export function projectCiteDisplayName(tenQH, pickLevel) {
+  const key = expandLeadingPlanAbbrev(String(tenQH || '').trim());
+  if (!key) return '';
+  const base = projectOfficialCiteName(key) || key;
+  return formatProjectCiteName(base, inferCitePickLevel(key, pickLevel));
+}
+
+export function lotCiteLevelOk(pickLevel) {
+  const lv = String(pickLevel || '').toLowerCase();
+  return lv === 'qhpk' || lv === 'qhct' || lv === 'qhc10' || lv === 'qhc25';
+}
 
 /** Số kiểu Việt: bỏ 0 thừa, dấu phẩy thập phân (2,5). */
 export function formatVnPlanNumber(raw) {
@@ -75,6 +144,23 @@ export function resolveApprovingAgency({
   const inferred = inferAgencyFromDecision(decision);
   if (inferred) return { ...inferred, source: 'decision' };
   return { text: UNKNOWN_AGENCY, source: 'unknown', certain: false };
+}
+
+/** ISO yyyy-mm-dd từ decisionDate; rỗng nếu không đọc được. */
+export function decisionDateSortKey(raw) {
+  const d = formatCiteDate(raw);
+  if (d === MISSING) return '';
+  const [dd, mm, yyyy] = d.split('/');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/** Cơ quan cho câu chép: trường rõ ràng trước; không có thì theo ngày QĐ. */
+export function resolveCiteApprover(fields = {}) {
+  const hit = resolveApprovingAgency(fields);
+  if (hit.certain && hit.text !== UNKNOWN_AGENCY) return hit.text;
+  const key = decisionDateSortKey(fields.decisionDate || '');
+  if (key) return key >= CITE_APPROVER_CUTOFF ? UBND_TP_HUE : UBND_TINH_TTH;
+  return '';
 }
 
 /** Suy cơ quan từ hậu tố số QĐ chỉ khi chắc (TTg, KKTCN…). QĐ-UBND chung → không chắc. */
@@ -232,6 +318,318 @@ function landUseForCite(raw) {
   return s || MISSING;
 }
 
+/** «Nhóm nhà ở» → «Đất nhóm nhà ở»; không lặp tiền tố «Đất». */
+export function formatLandUseCite(raw) {
+  const base = landUseForCite(raw);
+  if (base === MISSING) return '';
+  if (/^đất\s+/iu.test(base)) {
+    const tail = base.replace(/^đất\s+/iu, '').trim();
+    if (!tail) return 'Đất';
+    return `Đất ${tail.charAt(0).toLocaleLowerCase('vi')}${tail.slice(1)}`;
+  }
+  return `Đất ${base.charAt(0).toLocaleLowerCase('vi')}${base.slice(1)}`;
+}
+
+/** Chức năng SDĐ trong câu QHC 1/10.000 («là đất …»). */
+export function formatLandUseCiteLower(raw) {
+  const s = formatLandUseCite(raw);
+  if (!s) return MISSING;
+  return s.charAt(0).toLocaleLowerCase('vi') + s.slice(1);
+}
+
+/** «QHCXD xã …» → «Quy hoạch chung xây dựng xã …». */
+export function expandSoTayPlanName(ten) {
+  return String(ten || '')
+    .trim()
+    .replace(/^QHCXD\b/i, 'Quy hoạch chung xây dựng')
+    .replace(/^QHCTXD\b/i, 'Quy hoạch chung xây dựng');
+}
+
+/** Tiền tố viết tắt ở đầu tên (catalog / schemes) trước khi `namesOfProject`. */
+export function expandLeadingPlanAbbrev(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return s;
+  s = s
+    .replace(/^QHCTXD\b/i, 'Quy hoạch chi tiết xây dựng ')
+    .replace(/^QHCXD\b/i, 'Quy hoạch chung xây dựng ')
+    .replace(/^QHPKXD\b/i, 'Quy hoạch phân khu xây dựng ')
+    .replace(/^QHPK\b/i, 'Quy hoạch phân khu ')
+    .replace(/^QHCT\b/i, 'Quy hoạch chi tiết ')
+    .replace(/^QHC(?![A-Za-zĐđ])/i, 'Quy hoạch chung ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/** QHC 1/10.000 xã trong catalog (không lớp trung tâm / định hướng). */
+export function isQhc10CommuneCite({ pickLevel = '', tenQH = '', slug = '' } = {}) {
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv !== 'qhc10') return false;
+  const name = String(tenQH || '').trim();
+  if (name === 'QHC 1/10.000' || isQhcStaticName(name)) return false;
+  const sl = String(slug || '').trim();
+  if (sl.startsWith('qhc-xa-')) return true;
+  return /^qhc\s+xã/i.test(name);
+}
+
+/**
+ * Cơ quan «UBND huyện …» theo phạm vi catalog (`wards`), không dvhc sổ tay sau sáp nhập.
+ */
+export function issuerDvhcFromCatalogWards(wards = [], tenRutGon = '') {
+  const list = (Array.isArray(wards) ? wards : []).map((w) => String(w || '').trim()).filter(Boolean);
+  if (!list.length) return '';
+  const rutF = fold(tenRutGon);
+  const pick = list.find((w) => fold(w) !== rutF) || list[0];
+  const m = pick.match(/^(Xã|Phường|Thị trấn)\s+(.+)$/i);
+  if (!m) return '';
+  const bare = m[2].trim();
+  if (/^xã|^thị trấn/i.test(m[1])) return `Huyện ${titleCaseWard(bare)}`;
+  return '';
+}
+
+/** Ghép sổ tay chỉ khi trùng tên/mapid (QHPK/QHCT). */
+function findSoTayRowExact(soTay, { tenQH = '', tenDayDu = '', mapid = null, ma = '' } = {}) {
+  const list = Array.isArray(soTay) ? soTay : [];
+  const keyMa = fold(ma);
+  if (keyMa) {
+    const hit = list.find((r) => r && fold(r.ma) === keyMa);
+    if (hit) return hit;
+  }
+  const mid = Number(mapid);
+  if (Number.isFinite(mid) && mid > 0) {
+    const hit = list.find((r) => r && (mapIdOf(r.linkGis) === mid || mapIdOf(r.ghiChu) === mid));
+    if (hit) return hit;
+  }
+  for (const n of [tenQH, tenDayDu].filter(Boolean)) {
+    const fk = fold(n);
+    const hit = list.find((r) => r && (fold(r.ten) === fk || fold(r.mapTenQH) === fk));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function communeFoldToken(tenQH, tenRutGon) {
+  const src = String(tenRutGon || tenQH || '').trim();
+  const m = src.match(/(?:phường|xã|Phường|Xã)\s+(.+)$/i);
+  if (m) return foldPlanName(m[1]);
+  return foldPlanName(src.replace(/^qhc\s+(xã|xa)\s+/i, ''));
+}
+
+/** Ghép dòng sổ tay QHC (tên catalog «QHC xã …» ≠ «QHCXD xã …»). */
+export function findSoTayRowForCite(soTay, {
+  tenQH = '',
+  tenDayDu = '',
+  tenRutGon = '',
+  mapid = null,
+  ma = ''
+} = {}) {
+  const list = Array.isArray(soTay) ? soTay : [];
+  const keyMa = fold(ma);
+  if (keyMa) {
+    const hit = list.find((r) => r && fold(r.ma) === keyMa);
+    if (hit) return hit;
+  }
+  const mid = Number(mapid);
+  if (Number.isFinite(mid) && mid > 0) {
+    const hit = list.find((r) => r && (mapIdOf(r.linkGis) === mid || mapIdOf(r.ghiChu) === mid));
+    if (hit) return hit;
+  }
+  const names = [tenQH, tenDayDu, tenRutGon].filter(Boolean);
+  for (const n of names) {
+    const fk = fold(n);
+    const hit = list.find((r) => r && (fold(r.ten) === fk || fold(r.mapTenQH) === fk));
+    if (hit) return hit;
+  }
+  const commune = communeFoldToken(tenQH, tenRutGon);
+  let best = null;
+  let bestScore = 0;
+  for (const r of list) {
+    if (!r?.ten) continue;
+    const cap = String(r.cap || '').toUpperCase();
+    if (cap && cap !== 'QHC' && !/^qhc/i.test(r.ten)) continue;
+    for (const n of names) {
+      const sc = nameScore(n, r.ten);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = r;
+      }
+    }
+    if (commune) {
+      const fr = foldPlanName(r.ten);
+      if (fr.includes(commune) || commune.split(' ').filter((t) => t.length > 2).every((t) => fr.includes(t))) {
+        const sc = Math.max(bestScore, nameScore(tenQH || tenRutGon, r.ten));
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = r;
+        }
+      }
+    }
+  }
+  return bestScore >= 0.48 ? best : null;
+}
+
+function schemeForCite(schemes, { slug = '', catalogScheme = '', pickLevel = '', tenQH = '' } = {}) {
+  const list = Array.isArray(schemes) ? schemes : [];
+  const sl = String(slug || '').trim();
+  if (sl) {
+    const hit = list.find((r) => r && (r.slug === sl || r.catalogScheme === sl));
+    if (hit) return hit;
+  }
+  const key = fold(expandLeadingPlanAbbrev(tenQH));
+  if (key) {
+    const byName = list.find((r) => r?.name && fold(expandLeadingPlanAbbrev(r.name)) === key);
+    if (byName) return byName;
+  }
+  const cs = String(catalogScheme || '').trim();
+  if (cs) {
+    const hit = list.find((r) => r && r.catalogScheme === cs);
+    if (hit) return hit;
+  }
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv === 'qhc25') return list.find((r) => r?.catalogScheme === 'qhc-hue-2045') || null;
+  if (lv === 'qhc10' && (/1\s*\/\s*10|trung\s*tâm/i.test(tenQH) || tenQH === 'QHC 1/10.000')) {
+    return list.find((r) => r?.catalogScheme === 'qhc-trung-tam') || null;
+  }
+  return null;
+}
+
+/**
+ * QĐ / cơ quan / tên đồ án cho chép lô (sổ tay + schemes).
+ * @returns {{ planFullName, agency, coQuan, authority, decision, decisionDate, dvhc, source }}
+ */
+export function resolveLotCiteMeta({
+  tenQH = '',
+  slug = '',
+  catalogScheme = '',
+  mapid = null,
+  tenRutGon = '',
+  pickLevel = '',
+  catalogWards = []
+} = {}, { schemes = [], soTay = [] } = {}) {
+  const lv = String(pickLevel || '').toLowerCase();
+  const citeKey = expandLeadingPlanAbbrev(tenQH);
+  const names = namesOfProject({ tenQH: citeKey });
+  const tenDayDu = names.tenDayDu || '';
+  const rutGon = tenRutGon || names.tenRutGon || '';
+  const scheme = schemeForCite(schemes, { slug, catalogScheme, pickLevel: lv, tenQH: citeKey });
+  const mid = scheme?.mapid ?? mapid;
+  const commune = isQhc10CommuneCite({ pickLevel: lv, tenQH: citeKey, slug });
+
+  const so = commune
+    ? findSoTayRowForCite(soTay, {
+      tenQH: citeKey,
+      tenDayDu,
+      tenRutGon: rutGon,
+      mapid: mid,
+      ma: ''
+    })
+    : findSoTayRowExact(soTay, { tenQH: citeKey, tenDayDu, mapid: mid, ma: '' });
+
+  let planFullName = '';
+  if (lv === 'qhc25') {
+    planFullName = QHC25_CITE.planName;
+  } else if (commune && so?.ten) {
+    planFullName = expandSoTayPlanName(so.ten);
+  } else if (lv === 'qhc10' && (citeKey === 'QHC 1/10.000' || isQhcStaticName(citeKey))) {
+    planFullName = QHC25_CITE.planName;
+  } else if (lv === 'qhc10' && scheme?.name) {
+    planFullName = formatProjectCiteName(expandLeadingPlanAbbrev(scheme.name), 'qhc10');
+  } else {
+    planFullName = projectCiteDisplayName(citeKey, lv);
+  }
+
+  const schemeFirst = lv === 'qhpk' || lv === 'qhct';
+  const decision = schemeFirst
+    ? (scheme?.decision || so?.quyetDinh || '')
+    : (so?.quyetDinh || scheme?.decision || (lv === 'qhc25' ? QHC25_CITE.decision : ''));
+  const decisionDate = schemeFirst
+    ? (scheme?.decisionDate || so?.ngay || '')
+    : (so?.ngay || scheme?.decisionDate || (lv === 'qhc25' ? QHC25_CITE.decisionDate : ''));
+
+  const issuerDvhc = commune
+    ? (issuerDvhcFromCatalogWards(catalogWards, rutGon) || '')
+    : '';
+  const agencyHit = resolveApprovingAgency({
+    coQuan: so?.coQuan || '',
+    authority: scheme?.authority || '',
+    decision,
+    dvhc: issuerDvhc || (commune ? '' : (so?.dvhc || ''))
+  });
+  return {
+    planFullName,
+    agency: agencyHit.text,
+    coQuan: so?.coQuan || '',
+    authority: scheme?.authority || '',
+    decision,
+    decisionDate,
+    dvhc: issuerDvhc || so?.dvhc || '',
+    source: agencyHit.source
+  };
+}
+
+function citeIntroSentence({ project, agency, agencyKnown, number, date, decisionKnown, dateKnown }) {
+  if (agencyKnown && decisionKnown && dateKnown) {
+    return `đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}`;
+  }
+  if (agencyKnown && decisionKnown) {
+    return `đã được ${agency} phê duyệt tại Quyết định số ${number}`;
+  }
+  if (agencyKnown) return `đã được ${agency} phê duyệt`;
+  return '';
+}
+
+export function buildQhc10CiteSentence(input = {}) {
+  const project = String(input.projectFullName || '').trim() || MISSING;
+  const agencyRaw = String(input.agency || '').trim();
+  let agency = agencyRaw && agencyRaw !== UNKNOWN_AGENCY ? agencyRaw : '';
+  if (!agency) {
+    agency = resolveCiteApprover({
+      coQuan: input.coQuan || '',
+      authority: input.authority || '',
+      decision: input.decisionNo || input.decision || '',
+      decisionDate: input.decisionDate || '',
+      dvhc: input.dvhc || ''
+    });
+  }
+  const agencyKnown = !!agency;
+  const { number, date } = decisionParts(input.decisionNo || input.decision, input.decisionDate);
+  const decisionKnown = number !== MISSING;
+  const dateKnown = date !== MISSING;
+  const land = formatLandUseCiteLower(input.landUse);
+  const intro = citeIntroSentence({
+    project, agency, agencyKnown, number, date, decisionKnown, dateKnown
+  });
+  if (intro) {
+    return `Theo ${project} ${intro}, khu đất thuộc khu vực có chức năng sử dụng đất là ${land}.`;
+  }
+  return `Theo ${project}, khu đất thuộc khu vực có chức năng sử dụng đất là ${land}.`;
+}
+
+function zonePhraseLower(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return MISSING;
+  return s.charAt(0).toLocaleLowerCase('vi') + s.slice(1);
+}
+
+export function buildQhc25CiteSentence(input = {}) {
+  const agency = String(input.agency || '').trim() || QHC25_CITE.agency;
+  const { number, date } = decisionParts(
+    input.decisionNo || input.decision || QHC25_CITE.decision,
+    input.decisionDate || QHC25_CITE.decisionDate
+  );
+  const zoneRaw = String(input.zoneName || input.landUse || '').trim();
+  const zoneLower = zonePhraseLower(zoneRaw);
+  const desc = String(input.zoneDesc || '').trim();
+  const zonePart = desc ? `${zoneLower} (${desc})` : zoneLower;
+  return `Theo ${QHC25_CITE.planName} đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}, ${QHC25_CITE.diagramPhrase}, khu đất thuộc ${zonePart}.`;
+}
+
+/** Hệ số SDĐ: một chữ số thập phân, dấu phẩy. */
+export function formatCiteFar(raw) {
+  if (raw == null || raw === '') return '';
+  const n = Number(String(raw).replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(n)) return '';
+  return n.toFixed(1).replace('.', ',');
+}
+
 function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
   if (raw == null || raw === '') return MISSING;
   if (asFloors) {
@@ -248,46 +646,55 @@ function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
   return formatVnPlanNumber(v) || MISSING;
 }
 
-/** Tên đã bắt đầu bằng «Quy hoạch» thì không thêm tiền tố nữa. */
-function citeProjectPhrase(project) {
-  const name = String(project || '').trim() || MISSING;
-  if (fold(name).startsWith('quy hoach')) return name;
-  return `Quy hoạch ${name}`;
-}
-
 export function buildLotCiteText(input = {}) {
+  const lv = String(input.pickLevel || '').toLowerCase();
+  if (lv === 'qhc10') return buildQhc10CiteSentence(input);
+  if (lv === 'qhc25') return buildQhc25CiteSentence(input);
+
   const project = String(input.projectFullName || '').trim() || MISSING;
   const agencyRaw = String(input.agency || '').trim();
-  const agencyKnown = agencyRaw && agencyRaw !== UNKNOWN_AGENCY;
+  let agency = agencyRaw && agencyRaw !== UNKNOWN_AGENCY ? agencyRaw : '';
+  if (!agency) {
+    agency = resolveCiteApprover({
+      coQuan: input.coQuan || '',
+      authority: input.authority || '',
+      decision: input.decisionNo || input.decision || '',
+      decisionDate: input.decisionDate || '',
+      dvhc: input.dvhc || ''
+    });
+  }
+  const agencyKnown = !!agency;
   const { number, date } = decisionParts(input.decisionNo || input.decision, input.decisionDate);
   const decisionKnown = number !== MISSING;
   const dateKnown = date !== MISSING;
   const lot = String(input.lotCode || '').trim() || MISSING;
-  const land = landUseForCite(input.landUse);
+  const land = formatLandUseCite(input.landUse);
   const coverage = metricOrDots(input.coverage, { asPercent: true });
   const floors = metricOrDots(input.floors, { asFloors: true });
-  const far = metricOrDots(input.far);
+  const far = formatCiteFar(input.far);
 
-  // Dòng quyết định: chỉ in khi biết cơ quan — tránh "UBND ..." hoặc "ngày ..."
   let intro = '';
   if (agencyKnown && decisionKnown && dateKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number} ngày ${date}`;
+    intro = `đã được ${agency} phê duyệt tại Quyết định số ${number} ngày ${date}`;
   } else if (agencyKnown && decisionKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt tại Quyết định số ${number}`;
+    intro = `đã được ${agency} phê duyệt tại Quyết định số ${number}`;
   } else if (agencyKnown) {
-    intro = `đã được ${agencyRaw} phê duyệt`;
+    intro = `đã được ${agency} phê duyệt`;
   }
   const header = intro
-    ? `Theo ${citeProjectPhrase(project)} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
-    : `Theo ${citeProjectPhrase(project)}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
+    ? `Theo ${project} ${intro}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`
+    : `Theo ${project}, khu đất ký hiệu ${lot} có thông tin quy hoạch như sau:`;
 
-  const lines = [header, ''];
-  if (land !== MISSING) lines.push(`- Chức năng sử dụng đất: ${land}`, '');
-  if (coverage !== MISSING) lines.push(`- Mật độ xây dựng tối đa: ${coverage} %`);
-  if (floors !== MISSING) lines.push(`- Tầng cao xây dựng tối đa: ${floors} tầng`);
-  if (far !== MISSING) lines.push(`- Hệ số sử dụng đất tối đa: ${far} lần`);
-  while (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-  return lines.join('\n');
+  const bullets = [];
+  if (land) bullets.push(`- Chức năng sử dụng đất: ${land}`);
+  if (coverage !== MISSING) bullets.push(`- Mật độ xây dựng: ≤ ${coverage} %`);
+  if (floors !== MISSING) bullets.push(`- Tầng cao xây dựng: ≤ ${floors} tầng`);
+  if (far) bullets.push(`- Hệ số sử dụng đất: ≤ ${far} lần`);
+  if (!bullets.length) return header;
+  const punctuated = bullets.map((line, i) => (
+    i === bullets.length - 1 ? `${line}.` : `${line};`
+  ));
+  return `${header}\n${punctuated.join('\n')}`;
 }
 
 export function summarizeAgencySources(rows) {

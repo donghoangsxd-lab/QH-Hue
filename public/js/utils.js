@@ -356,6 +356,39 @@ export function showToast(message, type = 'info') {
   toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
 }
 
+let lotCiteTipTimer = null;
+
+/** Tooltip sát nút chép thông tin lô (MapLibre + Leaflet), ~2 giây. */
+export function showLotCiteCopiedTip(anchor) {
+  if (!anchor?.getBoundingClientRect) return;
+  let tip = document.getElementById('ppCiteCopyTip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'ppCiteCopyTip';
+    tip.className = 'pp-cite-copy-tip';
+    tip.setAttribute('role', 'status');
+    document.body.appendChild(tip);
+  }
+  tip.textContent = 'Đã trích xuất thông tin quy hoạch';
+  const place = () => {
+    const r = anchor.getBoundingClientRect();
+    const margin = 6;
+    tip.style.visibility = 'hidden';
+    tip.classList.add('is-visible');
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let left = r.right + margin;
+    if (left + tw > window.innerWidth - 8) left = Math.max(8, r.left - margin - tw);
+    const top = Math.min(window.innerHeight - th - 8, Math.max(8, r.top + r.height / 2 - th / 2));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+    tip.style.visibility = '';
+  };
+  place();
+  clearTimeout(lotCiteTipTimer);
+  lotCiteTipTimer = setTimeout(() => tip.classList.remove('is-visible'), 2000);
+}
+
 // Tiến độ chung nằm ở thanh tiêu đề (loadProgress.startTaskProgress), không có hộp nổi riêng.
 
 /**
