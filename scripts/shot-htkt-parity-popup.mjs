@@ -338,10 +338,21 @@ let shared = { bbox: BBOX, lfPoint: null, mlView: null, lfView: null };
 console.log('1/2  ML: fit bbox, click checkbox, chụp...');
 {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
+  // Xóa localStorage trước khi load để tránh state cũ (plan fills, layer state)
+  await page.addInitScript(() => { try { localStorage.clear(); } catch { /* */ } });
   await page.goto(`${BASE}/?engine=maplibre&intro=0`, { waitUntil: 'commit', timeout: 180000 });
   await waitReady(page, 'maplibre');
   await prep(page);
   await openAxisC(page, 'maplibre');
+  // Bắt buộc satellite basemap trên ML (dùng DOM để tránh async import hang)
+  await page.evaluate(() => {
+    const sel = document.getElementById('basemapSelect');
+    if (sel && sel.value !== 'google') {
+      sel.value = 'google';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await page.waitForTimeout(500);
   await fitBbox(page, 'maplibre');
 
   // Log view sau idle
@@ -369,10 +380,15 @@ console.log('1/2  ML: fit bbox, click checkbox, chụp...');
 console.log('2/2  LF: same bbox + popup...');
 {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
+  // Xóa localStorage trước khi load để tránh state cũ (plan fills, layer state)
+  await page.addInitScript(() => { try { localStorage.clear(); } catch { /* */ } });
   await page.goto(`${BASE}/?engine=leaflet&intro=0`, { waitUntil: 'commit', timeout: 180000 });
   await waitReady(page, 'leaflet');
   await prep(page);
   await openAxisC(page, 'leaflet');
+  // Ẩn fill lô quy hoạch bằng CSS injection (canvas overlay QHPK/QHC) — img tile satellite vẫn hiện
+  await page.addStyleTag({ content: `.leaflet-pane canvas { display: none !important; opacity: 0 !important; }` });
+  await page.waitForTimeout(1000);
   await fitBbox(page, 'leaflet');
 
   shared.lfView = await getView(page, 'leaflet');

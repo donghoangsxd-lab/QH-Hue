@@ -1,14 +1,37 @@
 {
   "base": "https://cursor-htkt-parity-p5-b2a0-qh-hue.donghoangsxd.workers.dev",
   "bbox": {
-    "west": 107.545,
-    "south": 16.448,
-    "east": 107.645,
-    "north": 16.51
+    "west": 107.572,
+    "south": 16.449,
+    "east": 107.618,
+    "north": 16.472
   },
-  "click": {
-    "lng": 107.59492635726929,
-    "lat": 16.479547009916402
+  "lfPoint": {
+    "id": "BUS-086",
+    "name": "Trạm dừng xe buýt",
+    "ward": "Vỹ Dạ",
+    "note": "Nguồn mở: OSM (OSM:node/13408554802); Cần kiểm tra: OSM không có tên",
+    "type": "13-BUS",
+    "nhomHaTang": "Cap Do Thi",
+    "lat": 16.460296,
+    "lng": 107.599746,
+    "size": 0,
+    "sizeHT": 0,
+    "sizeQH": 0,
+    "planChange": "keep",
+    "status": true,
+    "tenQH": "",
+    "radius": 500
   },
-  "at": "2026-12-12T19:08:39.998Z"
+  "mlView": {
+    "lng": 107.58948,
+    "lat": 16.4605,
+    "zoom": 13.9
+  },
+  "lfView": {
+    "lng": 107.58948,
+    "lat": 16.4605,
+    "zoom": 14.9
+  },
+  "at": "2026-12-12T20:23:43.727Z"
 }
