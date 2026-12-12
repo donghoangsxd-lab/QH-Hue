@@ -2058,6 +2058,14 @@ body.plan-info-open #planInfoSlot {
   box-sizing: border-box;
   background: transparent;
 }
+/* Thẻ thửa đất (#maplibreParcelPanel) xếp dưới thẻ lô trong #planInfoSlot */
+#planInfoSlot > #maplibreParcelPanel {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  flex-shrink: 0;
+  overflow: hidden;
+}
 /* Panel trái hẹp: hàng icon công cụ nằm trên tiêu đề (không padding-right 150px cắt chữ). */
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-collapse-btn,
 body.plan-info-open #planInfoSlot > .dock-card.pp-located a.pp-route-btn,

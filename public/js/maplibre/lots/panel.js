@@ -180,11 +180,14 @@ function panelShellOpenEnough() {
 }
 
 function clearPlanInfoOpen() {
-  document.body.classList.remove('plan-info-open');
   const slot = document.getElementById('planInfoSlot');
-  if (slot && !slot.querySelector('.maplibre-lots-host.is-open')) {
+  if (slot) {
+    const hasLot = slot.querySelector('.maplibre-lots-host.is-open');
+    const hasParcel = slot.querySelector('#maplibreParcelPanel.is-open');
+    if (hasLot || hasParcel) return;
     slot.hidden = true;
   }
+  document.body.classList.remove('plan-info-open');
 }
 
 /**
