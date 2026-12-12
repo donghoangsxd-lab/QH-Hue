@@ -293,16 +293,27 @@ export function initInfra(map, opts = {}) {
 
   let destroyed = false;
 
-  /** Click icon → cùng onPointClick Leaflet (thẻ thông tin). */
+  /** Click icon → sheet infra (onPointClick) hoặc điểm CN PMTiles (popup neo tại điểm). */
   const onInfraClick = (e) => {
     if (destroyed) return;
-    const layers = [LAYER.htCircle, LAYER.htPending, LAYER.apartment]
+    const cnLayers = (map.getStyle()?.layers || [])
+      .map((l) => l.id)
+      .filter((id) => /^infra-cn-.+-circle$/.test(id) && map.getLayer(id));
+    const layers = [LAYER.htCircle, LAYER.htPending, LAYER.apartment, ...cnLayers]
       .filter((id) => map.getLayer(id));
     if (!layers.length) return;
     let feats = [];
     try { feats = map.queryRenderedFeatures(e.point, { layers }) || []; } catch { return; }
     if (!feats.length) return;
-    const props = feats[0].properties || {};
+    const feat = feats[0];
+    const props = feat.properties || {};
+    const lid = feat.layer?.id || '';
+    if (/^infra-cn-.+-circle$/.test(lid)) {
+      import('../infraPointPopup.js').then((m) => {
+        m.openCnFeaturePopup(props, e.lngLat);
+      }).catch(() => {});
+      return;
+    }
     const id = props.id;
     if (!id) return;
     Promise.all([
