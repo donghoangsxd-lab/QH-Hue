@@ -22,6 +22,7 @@ import {
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
 import { lotTypeLabel } from './lotPopup.js';
+import { qhc10SchemeListLabel } from './qhc10ListLabels.js';
 import { PLAN_LEVELS, planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
 import { isCoreWard } from './qhc2045.js';
 import { refreshQhct } from './qhctLayer.js';
@@ -1962,7 +1963,22 @@ function layersHtml(p, idx, projectOn, admin) {
 function listLabelOf(p) {
   const alias = displayNameOfProject(p);
   if (alias) return alias;
-  return withLevelPrefix(p?.level, String(p?.short || p?.name || '').trim());
+  const raw = String(p?.short || p?.name || '').trim();
+  if (p?.level === 'QHC' && getLevel() === 'qhc10') {
+    return qhc10SchemeListLabel(raw, p?.slug || '');
+  }
+  return withLevelPrefix(p?.level, raw);
+}
+
+function isMapLibreEngine() {
+  return window.__qhMapEngine === 'maplibre' || document.documentElement.dataset.engine === 'maplibre';
+}
+
+function mlSchemeVisible(slug) {
+  const s = String(slug || '').trim();
+  if (!s) return undefined;
+  const info = window.__maplibreProto?.paintInfo;
+  return info?.isSchemeVisible?.(s);
 }
 
 /** Tooltip / nhãn ranh: tên sổ tay nếu đã pair. */
@@ -3432,6 +3448,10 @@ function qhcSelectMode() {
 // Ô tick của QHC / QHPK / QHCT = đang xem lô, không phải «ranh đang bật». Ranh bật khi tên không nằm trong hiddenProjects.
 // Tra cứu nhiều đồ án QHC thì các đồ án cùng lỗ cũng bật.
 function schemeRowOn(p) {
+  if (p.level === 'QHC' && qhcSelectMode() && isMapLibreEngine() && p.slug) {
+    const vis = mlSchemeVisible(p.slug);
+    if (vis !== undefined) return vis !== false;
+  }
   if (p.level === 'QHC' && qhcSelectMode() && qhcTilesLazy() && isQhcTileFile(p.name) && !wardScopeName()) {
     return schemeInteriorOn(p.name);
   }
