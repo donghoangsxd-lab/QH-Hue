@@ -17,7 +17,8 @@ import { initZoomWindowGl } from './zoomWindowGl.js';
 import { initMapLibreShell } from './shell.js';
 import { wireMapLibreModules } from './wireBoot.js';
 import { initPlanLabelsB } from './planLabelsB.js';
-import { bootAxesUi } from './axesUi.js';
+import { bootAxesUi, CITY_BOUNDS_GL, cityFramePaddingForMap } from './axesUi.js';
+import { hasSharedCamera } from '../viewLink.js';
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { initQhcRasterLayer } from '../qhcRasterLayer.js';
 import { maplibreDebugEnabled } from '../mapEngineFlag.js';
@@ -177,6 +178,27 @@ export async function tryBootMapLibre() {
     fadeDuration: 0
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
+  window.__maplibreProto = { ...(window.__maplibreProto || {}), map };
+
+  const bootCam = { shared: hasSharedCamera(), userMoved: false, cityFrameAtBoot: false };
+  window.__maplibreBootCamera = bootCam;
+  const fitBootCityFrame = () => {
+    if (bootCam.shared || bootCam.userMoved) return;
+    try {
+      map.fitBounds(CITY_BOUNDS_GL, {
+        padding: cityFramePaddingForMap(map),
+        duration: 0,
+        essential: true
+      });
+      bootCam.cityFrameAtBoot = true;
+    } catch { /* */ }
+  };
+  if (!bootCam.shared) {
+    map.on('movestart', (e) => {
+      if (e?.originalEvent) bootCam.userMoved = true;
+    });
+    fitBootCityFrame();
+  }
 
   let contextLost = false;
   const onContextLost = (e) => {
@@ -224,6 +246,7 @@ export async function tryBootMapLibre() {
   }
 
   map.resize();
+  if (!bootCam.shared && !bootCam.userMoved) fitBootCityFrame();
   if (mapArea && typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
       try { map.resize(); } catch { /* map đã remove */ }

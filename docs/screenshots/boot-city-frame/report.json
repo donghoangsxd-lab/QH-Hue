@@ -1,0 +1,32 @@
+{
+  "default": {
+    "first": {
+      "t": 15,
+      "lat": 16.369358545519574,
+      "lng": 107.45436206896557,
+      "zoom": 8.941821041311407
+    },
+    "n": 140,
+    "logPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\wt-boot-city\\docs\\screenshots\\boot-city-frame\\default-maplibre-camera.json"
+  },
+  "ll": {
+    "first": {
+      "t": 17,
+      "lat": 16.35,
+      "lng": 107.9,
+      "zoom": 12
+    },
+    "n": 144,
+    "logPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\wt-boot-city\\docs\\screenshots\\boot-city-frame\\shared-ll-camera.json"
+  },
+  "lvPk": {
+    "first": {
+      "t": 7,
+      "lat": 16.369358545519574,
+      "lng": 107.45436206896557,
+      "zoom": 8.941821041311407
+    },
+    "n": 147,
+    "logPath": "C:\\Users\\User\\Desktop\\DA HTKT Hue T9\\CloneGit-Cursor\\wt-boot-city\\docs\\screenshots\\boot-city-frame\\lv-pk-camera.json"
+  }
+}
