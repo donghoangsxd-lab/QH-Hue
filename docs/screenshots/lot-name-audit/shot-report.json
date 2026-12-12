@@ -1,0 +1,30 @@
+{
+  "base": "https://cursor-lot-name-alias-fix-1539-qh-hue.donghoangsxd.workers.dev",
+  "shots": [
+    {
+      "id": "1-cq-10-phong-dien",
+      "picked": {
+        "ok": true,
+        "tenLo": "ĐẤT CƠ QUAN, TRỤ SỞ 1-CQ-10 – QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường) #386",
+        "panelSnippet": "×\nLÔ ĐẤT KÝ HIỆU 1-CQ-10\nChỉ tiêu\nQuy định\nDiện tích\n37.862 m²\nMật độ XD\n≤ 40%\nChiều cao tối đa\n—\nHệ số sử dụng\n≤ 1,5 lần\nChức năng SDĐ\nCơ quan, trụ sở · 1-CQ-10"
+      }
+    },
+    {
+      "id": "6-cn-3-phong-hoa",
+      "picked": {
+        "ok": true,
+        "tenLo": "ĐẤT SẢN XUẤT CÔNG NGHIỆP, KHO BÃI 6-CN-3 – QHPK Quy hoạch phân khu Khu vực Phong Hòa (định hướng thành lập phường) #157",
+        "panelSnippet": "×\nLÔ ĐẤT KÝ HIỆU 6-CN-3\nChỉ tiêu\nQuy định\nDiện tích\n305.168 m²\nMật độ XD\n≤ 60%\nChiều cao tối đa\n≤ 3 tầng\nHệ số sử dụng\n≤ 1,8 lần\nChức năng SDĐ\nSản xuất công nghiệp, kho bãi · 6-CN-3"
+      }
+    },
+    {
+      "id": "cxd-a-21-phong-an-copy",
+      "picked": {
+        "ok": true,
+        "tenLo": "Đất cây xanh chuyên dụng CXD.A-21 – QHPK Phong An (Định hướng thành lập phường) #413",
+        "panelSnippet": "×\nLÔ ĐẤT KÝ HIỆU CXD.A-21\nChỉ tiêu\nQuy định\nDiện tích\n112.948 m²\nMật độ XD\n≤ 5%\nChiều cao tối đa\n≤ 1 tầng\nHệ số sử dụng\n≤ 0,05 lần\nChức năng SDĐ\nCây xanh chuyên dụng · CXD.A-21"
+      },
+      "copyText": "Theo Quy hoạch phân khu Phong An (Định hướng thành lập phường) đã được UBND tỉnh Thừa Thiên Huế phê duyệt tại Quyết định số 139/QĐ-UBND ngày 01/10/2024, khu đất ký hiệu CXD.A-21 có thông tin quy hoạch như sau:\r\n- Chức năng sử dụng đất: Đất cây xanh chuyên dụng;\r\n- Mật độ xây dựng: ≤ 5 %;\r\n- Tầng cao xây dựng: ≤ 1 tầng;\r\n- Hệ số sử dụng đất: ≤ 0,1 lần."
+    }
+  ]
+}

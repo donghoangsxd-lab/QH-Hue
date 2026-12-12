@@ -6,6 +6,7 @@ import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
 import { QHC2045, isQhcStaticName } from './qhc2045.js';
 import { foldPlanName, nameScore, mapIdOf } from './soTayMatch.js';
+import { LOT_SCHEME_ALIAS } from './lotSchemeAliasMap.js';
 
 function fold(s) {
   return String(s || '')
@@ -472,6 +473,12 @@ function schemeForCite(schemes, { slug = '', catalogScheme = '', pickLevel = '',
   if (sl) {
     const hit = list.find((r) => r && (r.slug === sl || r.catalogScheme === sl));
     if (hit) return hit;
+    // Khớp alias tileSlug → schemeSlug khi tile index dùng slug khác schemes.json
+    const aliasSlug = LOT_SCHEME_ALIAS[sl] || '';
+    if (aliasSlug) {
+      const aliasHit = list.find((r) => r && (r.slug === aliasSlug || r.catalogScheme === aliasSlug));
+      if (aliasHit) return aliasHit;
+    }
   }
   const key = fold(expandLeadingPlanAbbrev(tenQH));
   if (key) {

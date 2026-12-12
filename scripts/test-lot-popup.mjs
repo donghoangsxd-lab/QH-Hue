@@ -16,6 +16,10 @@ assert.equal(lotSymbol('HT_DAT_DaotaoNC NC.A-05 – QHPK TT phía Nam #401', '')
 assert.equal(lotSymbol('Đất cây xanh CXCD.01', ''), 'CXCD.01');
 assert.equal(lotSymbol('Đất bãi xe DCX-12', ''), 'DCX-12');
 assert.equal(lotSymbol('HT_DAT_O_Nhomnhao – QHPK TT phía Nam #39', ''), '');
+assert.equal(lotSymbol('HT_DAT_O_Nhomnhao – QHPK TT phía Nam #39', 'HT_DAT_O_Nhomnhao – QHPK TT phía Nam #39'), '');
+const tenLoPhongAn = 'Đất an ninh – QHPK Phong An (Định hướng thành lập phường) #494';
+assert.equal(lotSymbol(tenLoPhongAn, tenLoPhongAn), '494');
+assert.equal(landUseWithSymbol('Đất an ninh', '494'), 'Đất an ninh');
 assert.equal(lotEyebrowLabel('NC.A-05', 'Quy hoạch phân khu'), 'Lô đất ký hiệu NC.A-05');
 assert.equal(lotEyebrowLabel('', 'Quy hoạch phân khu'), 'Quy hoạch phân khu');
 assert.equal(landUseWithSymbol('Đất công cộng - dịch vụ', 'CC.B-02'), 'Đất công cộng - dịch vụ · CC.B-02');

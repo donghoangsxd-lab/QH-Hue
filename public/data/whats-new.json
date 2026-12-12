@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "items": [
     {
       "id": "toolbar-merge",
@@ -32,8 +32,8 @@
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
-      "text": "Ô tìm dưới tiêu đề: chọn phường/xã tô ranh đỏ và phóng tới, giữ nguyên trục/tab đang xem (không nhảy A › ĐVHC); sổ tay hết hiệu lực hoặc trùng mapid không hiện trùng; icon Chép trên hàng công cụ thẻ lô QHPK/QHCT ghi đúng cơ quan phê duyệt và chức năng SDĐ.",
-      "updated": "2026-12-11T14:30:00+07:00",
+      "text": "Ô tìm dưới tiêu đề: chọn phường/xã tô ranh đỏ và phóng tới; thẻ lô hiển thị đúng ký hiệu (1-CQ-10, 6-CN-3…); câu copy QHPK/QHCT Phong An, TT Phong Điền–Phong Thu, Điền Hải… nay ra đúng quyết định (24 đồ án alias).",
+      "updated": "2026-12-13T00:00:00+07:00",
       "priority": 5
     },
     {

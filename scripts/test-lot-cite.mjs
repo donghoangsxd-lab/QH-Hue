@@ -307,4 +307,63 @@ assert.match(qhct, /lotCiteEligible\(lot\)/);
 
 assert.ok(projectOfficialCiteName('QHPK TT phía Nam').length > 0);
 
+// --- Hồi quy LỖI 2: lotSymbol với tên lô có nhiều "–" và mã bắt đầu bằng số ---
+// Tên thật từ PMTiles QHPK TT Phong Điền – Phong Thu
+assert.equal(
+  lotSymbol('Đất cơ quan, trụ sở 1-CQ-10 – QHPK TT Phong Điền – Phong Thu #386', ''),
+  '1-CQ-10',
+  'lotSymbol: mã bắt đầu bằng số bị "–" ở giữa'
+);
+// Tên thật từ PMTiles QHPK Phong Hòa (2024)
+assert.equal(
+  lotSymbol('Đất sản xuất công nghiệp, kho bãi 6-CN-3 – QHPK Quy hoạch phân khu Khu vực Phong Hòa #157', ''),
+  '6-CN-3',
+  'lotSymbol: mã bắt đầu bằng số, nhiều từ "–"'
+);
+// Tên có mã chữ thông thường vẫn hoạt động
+assert.equal(
+  lotSymbol('Đất công cộng CXD.A-21 – QHPK Phong An (Định hướng thành lập phường) #42', ''),
+  'CXD.A-21',
+  'lotSymbol: mã chữ bình thường vẫn khớp sau sửa'
+);
+// Tên không có "#N" ở cuối không bị cắt sai
+assert.equal(
+  lotSymbol('Đất ở NC.A-05', ''),
+  'NC.A-05',
+  'lotSymbol: tên ngắn không có đuôi #N'
+);
+
+// --- Hồi quy LỖI 1: alias map phủ 24 đồ án đã biết ---
+import { LOT_SCHEME_ALIAS } from '../public/js/lotSchemeAliasMap.js';
+// Phong An
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac'],
+  'qhpk-khu-vuc-phong-an-dinh-huong-thanh-lap-phuong-51480bc3',
+  'alias: Phong An'
+);
+// TT Phong Điền – Phong Thu
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-tt-phong-dien-phong-thu-dinh-huong-thanh-lap-phuong-f058bfe9'],
+  'qhpk-khu-vuc-trung-tam-phong-dien-phong-thu-dinh-huong-thanh-7f55a7d8',
+  'alias: TT Phong Điền – Phong Thu'
+);
+// Điền Hải
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-b21cbb69'],
+  'qhpk-khu-vuc-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-e698365f',
+  'alias: Điền Hải - Phong Hải'
+);
+// Phong Hòa (2024)
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-2c3fe249'],
+  'qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-8e72fc18',
+  'alias: Phong Hòa (2024)'
+);
+assert.equal(
+  LOT_SCHEME_ALIAS['qhpk-khu-phi-thue-quan-sg-cm-489d181a'],
+  'qhpk-khu-phi-thue-quan-chan-may-86cf54e6',
+  'alias SG-CM pilot -> Sài Gòn Chân Mây (2221/QĐ-UBND)'
+);
+assert.ok(Object.keys(LOT_SCHEME_ALIAS).length >= 25, 'alias map có ít nhất 25 mục');
+
 console.log('test-lot-cite: ok');

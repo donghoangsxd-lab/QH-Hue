@@ -1,0 +1,2517 @@
+{
+  "generatedAt": "2026-12-12T16:49:33.380Z",
+  "gcsBase": "https://qh-hue.donghoangsxd.workers.dev/gcs/",
+  "zooms": [
+    14,
+    15
+  ],
+  "schemes": 161,
+  "uniqueNameRows": 24247,
+  "lotsBadBefore": 10698,
+  "lotsBadAfter": 0,
+  "perScheme": [
+    {
+      "slug": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "name": "QHPK TT Văn hóa Tây Nam",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 137,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
+      "name": "QHCT (1/2000) Đàn Nam Giao",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-do-thi-chan-may-cfa632bd",
+      "name": "QHCT (1/2000) Đô thị Chân Mây (2012)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 1511,
+      "lotsBadBefore": 475,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất có mục đích công cộng – QHCT Khu đô Thị Chân Mây #1004",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất có mục đích công cộng – QHCT Khu đô Thị Chân Mây #1004",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất có mục đích công cộng – QHCT Khu đô Thị Chân Mây #1005",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất có mục đích công cộng – QHCT Khu đô Thị Chân Mây #1005",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-lang-co-va-lang-chai-87aa3c2b",
+      "name": "QHCT (1/2000) thị trấn Lăng Cô",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 310,
+      "lotsBadBefore": 221,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh cách ly – QHCT Lăng Cô và Làng Chài #143",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHCT Lăng Cô và Làng Chài #143",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh cách ly – QHCT Lăng Cô và Làng Chài #144",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHCT Lăng Cô và Làng Chài #144",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-phia-tay-dam-lap-an-a7c135bf",
+      "name": "QHCT (1/2000) Tây đầm Lập An (2012)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 494,
+      "lotsBadBefore": 494,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "1 DVdulich – QHCT Phía Tây Đầm Lập An #220",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 1 DVdulich – QHCT Phía Tây Đầm Lập An #220",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "1 DVdulich – QHCT Phía Tây Đầm Lập An #221",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 1 DVdulich – QHCT Phía Tây Đầm Lập An #221",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
+      "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-xay-dung-khu-du-lich-sinh-thai-bai-chuoi-9595d752",
+      "name": "QHPK KDL Bãi Chuối (2021)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
+      "name": "QHCT (1/2000) Hương Long",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhp-1-557fea01",
+      "name": "QHPK Phía Bắc trục trung tâm Lăng Cô (2023)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 20,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-a-6cfacf24",
+      "name": "QHPK Khu A - ĐTM An Vân Dương",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 200,
+      "lotsBadBefore": 74,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "24-CayXanhCachLy – QHPK A #170",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 24-CayXanhCachLy – QHPK A #170",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "24-CayXanhCachLy – QHPK A #50",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 24-CayXanhCachLy – QHPK A #50",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-an-tay-6d71f2e1",
+      "name": "QHPK An Tây",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 562,
+      "lotsBadBefore": 562,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "0 – QHPK An Tây #285",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 0 – QHPK An Tây #285",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "0 – QHPK An Tây #286",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu 0 – QHPK An Tây #286",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-bao-tang-thien-nhien-phong-dien-d8e2a402",
+      "name": "QHPK Bảo tàng thiên nhiên Phong Điền",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 66,
+      "lotsBadBefore": 40,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất giao thông – QHP~1 #64",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHP~1 #64",
+          "chucNang": "Đào tạo, nghiên cứu"
+        },
+        {
+          "name": "Đất giao thông – QHP~1 #65",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHP~1 #65",
+          "chucNang": "Đào tạo, nghiên cứu"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-d-do-thi-moi-an-van-duong-44e6f969",
+      "name": "QHPK Khu D - An Vân Dương (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 204,
+      "lotsBadBefore": 54,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất giao thông – QHPK D, Đô thị mới An Vân Dương #147",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK D, Đô thị mới An Vân Dương #147",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất giao thông – QHPK D, Đô thị mới An Vân Dương #149",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK D, Đô thị mới An Vân Dương #149",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dien-hai-phong-hai-dinh-huong-thanh-lap-phuong-b21cbb69",
+      "name": "QHPK Điền Hải - Phong Hải (định hướng thành lập phường)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 355,
+      "lotsBadBefore": 347,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "ĐẤT AN NINH 2-CAN-1 – QHPK Điền Hải - Phong Hải (định hướng thành lập phường) #288",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT AN NINH 2-CAN-1 – QHPK Điền Hải - Phong Hải (định hướng thành lập phường) #288",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "ĐẤT CÂY XANH CHUYÊN DỤNG 1-CXD-1 – QHPK Điền Hải - Phong Hải (định hướng thành lập phường) #231",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT CÂY XANH CHUYÊN DỤNG 1-CXD-1 – QHPK Điền Hải - Phong Hải (định hướng thành lập phường) #231",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dien-hoa-dien-loc-a53fc958",
+      "name": "QHPK Điền Hòa - Điền Lộc",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 422,
+      "lotsBadBefore": 421,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh – QHPK Hương Xuân #374",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh – QHPK Hương Xuân #374",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất an ninh – QHPK Hương Xuân #375",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh – QHPK Hương Xuân #375",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-kcn-phu-bai-giai-doan-iv-dot-2-07d68e17",
+      "name": "QHPK KCN Phú Bài IV - Đợt 2 (2020)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 42,
+      "lotsBadBefore": 40,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất công cộng – QHPK Điều chỉnh KCN Phú Bài giai đoạn IV - đợt 2 #19",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công cộng – QHPK Điều chỉnh KCN Phú Bài giai đoạn IV - đợt 2 #19",
+          "chucNang": "Sản xuất công nghiệp, kho bãi"
+        },
+        {
+          "name": "Đất công cộng – QHPK Điều chỉnh KCN Phú Bài giai đoạn IV - đợt 2 #7",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công cộng – QHPK Điều chỉnh KCN Phú Bài giai đoạn IV - đợt 2 #7",
+          "chucNang": "Sản xuất công nghiệp, kho bãi"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-b-thuoc-khu-do-thi-mo-943a92bb",
+      "name": "QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 168,
+      "lotsBadBefore": 19,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất công trình đầu mối HTKT NMN – QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương #43",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình đầu mối HTKT NMN – QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương #43",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cơ quan, trụ sở SN – QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương #40",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cơ quan, trụ sở SN – QHPK Điều chỉnh quy hoạch phân khu, khu B thuộc khu đô thị mới An Vân Dương #40",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d",
+      "name": "QHPK Khu C - ĐTM An Vân Dương (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 236,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "name": "QHPK Điều chỉnh Quy hoạch phân khu Khu vực phường Hương Sơ và phường An Hòa",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 238,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-cang-chan-may-xa-f0b20f4f",
+      "name": "QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây- xã Chân Mây-Lăng Cô",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 41,
+      "lotsBadBefore": 4,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất công trình năng lượng → HTK KT – QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây- xã Chân Mây-Lăng Cô #25",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình năng lượng → HTK KT – QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây- xã Chân Mây-Lăng Cô #25",
+          "chucNang": "Đất công trình đê"
+        },
+        {
+          "name": "Đất giao thông – QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây- xã Chân Mây-Lăng Cô #49",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK Điều chỉnh Quy hoạch Phân khu Xây dựng Cảng Chân Mây- xã Chân Mây-Lăng Cô #49",
+          "chucNang": "Đất công trình đê"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "name": "QHPK KCN Phú Bài I, II, III (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 66,
+      "lotsBadBefore": 55,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Cây xanh chuyên dụng CX.CL.1 – QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn I, II, III #40",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Cây xanh chuyên dụng CX.CL.1 – QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn I, II, III #40",
+          "chucNang": "Cây xanh chuyên dụng"
+        },
+        {
+          "name": "Cây xanh chuyên dụng CX.CL.10 – QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn I, II, III #19",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Cây xanh chuyên dụng CX.CL.10 – QHPK Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn I, II, III #19",
+          "chucNang": "Cây xanh chuyên dụng"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-do-thi-vinh-thanh-va-vung-phu-can-5e9961cc",
+      "name": "QHPK Đô thị Vinh Thanh và vùng phụ cận",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 223,
+      "lotsBadBefore": 66,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất bãi cát – QHPK Đô thị Vinh Thanh và vùng phụ cận #297",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bãi cát – QHPK Đô thị Vinh Thanh và vùng phụ cận #297",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất bãi cát – QHPK Đô thị Vinh Thanh và vùng phụ cận #298",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bãi cát – QHPK Đô thị Vinh Thanh và vùng phụ cận #298",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-e-do-thi-moi-an-van-duong-fcef7c2e",
+      "name": "QHPK E - Đô thị mới An Vân Dương -",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 138,
+      "lotsBadBefore": 28,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh cách ly – QHPK E - Đô thị mới An Vân Dương - #46",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHPK E - Đô thị mới An Vân Dương - #46",
+          "chucNang": "Nhóm nhà ở"
+        },
+        {
+          "name": "Đất công trình sự nghiệp – QHPK E - Đô thị mới An Vân Dương - #152",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình sự nghiệp – QHPK E - Đô thị mới An Vân Dương - #152",
+          "chucNang": "Nhóm nhà ở"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-hai-duong-huong-phong-484db23b",
+      "name": "QHPK Hải Dương - Hương Phong",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 456,
+      "lotsBadBefore": 451,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh 1-AN – QHPK Hải Dương - Hương Phong #507",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh 1-AN – QHPK Hải Dương - Hương Phong #507",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất an ninh 2-AN – QHPK Hải Dương - Hương Phong #506",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh 2-AN – QHPK Hải Dương - Hương Phong #506",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-an-a1028a1f",
+      "name": "QHPK Hương An",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 272,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-chu-f46c7752",
+      "name": "QHPK Hương Chữ",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 398,
+      "lotsBadBefore": 352,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh AN-A01 – QHPK Hương Chữ #157",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh AN-A01 – QHPK Hương Chữ #157",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Hương Chữ #111",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Hương Chữ #111",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-ho-5f497092",
+      "name": "QHPK Hương Hồ",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 592,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-tho-d3f4a73d",
+      "name": "QHPK Hương Thọ",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 258,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-toan-55617930",
+      "name": "QHPK Hương Toàn",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 397,
+      "lotsBadBefore": 53,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất khu dịch vụ du lịch DL – QHPK Hương Toàn #98",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất khu dịch vụ du lịch DL – QHPK Hương Toàn #98",
+          "chucNang": "Khu dịch vụ du lịch"
+        },
+        {
+          "name": "Đất mặt nước hồ ao sông suối thủy lợi – QHPK Hương Toàn #405",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất mặt nước hồ ao sông suối thủy lợi – QHPK Hương Toàn #405",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-van-3bf10273",
+      "name": "QHPK Hương Văn",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 432,
+      "lotsBadBefore": 353,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh AN-A01 – QHPK Hương Văn #279",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh AN-A01 – QHPK Hương Văn #279",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Hương Văn #156",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Hương Văn #156",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-van-89c88354",
+      "name": "QHPK Hương Vân",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 485,
+      "lotsBadBefore": 182,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Hương Vân #267",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Hương Vân #267",
+          "chucNang": "Rừng sản xuất"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Hương Vân #270",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Hương Vân #270",
+          "chucNang": "Rừng sản xuất"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-vinh-b96cb01b",
+      "name": "QHPK Hương Vinh",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 325,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-huong-xuan-c682ec7d",
+      "name": "QHPK Hương Xuân",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 442,
+      "lotsBadBefore": 182,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "An ninh AN – QHPK Hương Xuân #190",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu An ninh AN – QHPK Hương Xuân #190",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Cây xanh sử dụng hạn chế – QHPK Hương Xuân #172",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Cây xanh sử dụng hạn chế – QHPK Hương Xuân #172",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-kdt-sinh-thai-va-nghi-duong-ven-bien-tai-xa-vinh-hai-va-b22e2941",
+      "name": "QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 271,
+      "lotsBadBefore": 97,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất chợ – QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền #263",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất chợ – QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền #263",
+          "chucNang": "Bãi bồi, bãi cát"
+        },
+        {
+          "name": "Đất Du lịch DDL 1.02 – QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền #249",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất Du lịch DDL 1.02 – QHPK KĐT sinh thái và nghỉ dưỡng ven biển tại xã Vinh Hải và xã Vinh Hiền #249",
+          "chucNang": "Bãi bồi, bãi cát"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "name": "QHPK Khu đô thị phía Bắc, phường An Hòa, Hương Sơ, Hương Vinh",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 98,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-do-thi-phia-bac-phuong-huong-long-phuong-an-hoa-phu-e3db3e41",
+      "name": "QHPK Đô thị Bắc Hương Long (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 190,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+      "name": "QHPK Khu đô thị sinh thái Thanh Tiên",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 400,
+      "lotsBadBefore": 151,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Di tích, tôn giáo – QHPK Khu đô thị sinh thái Thanh Tiên #100",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Di tích, tôn giáo – QHPK Khu đô thị sinh thái Thanh Tiên #100",
+          "chucNang": "Sông, suối, kênh, rạch"
+        },
+        {
+          "name": "Di tích, tôn giáo – QHPK Khu đô thị sinh thái Thanh Tiên #103",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Di tích, tôn giáo – QHPK Khu đô thị sinh thái Thanh Tiên #103",
+          "chucNang": "Sông, suối, kênh, rạch"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "name": "QHPK Khu đô thị sinh thái Thanh Toàn",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 171,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
+      "name": "QHPK Khu đô thị ven biển Thuận An",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 160,
+      "lotsBadBefore": 101,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Dịch vụ du lịch A-DL1 – QHPK Khu đô thị ven biển Thuận An #62",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Dịch vụ du lịch A-DL1 – QHPK Khu đô thị ven biển Thuận An #62",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Dịch vụ du lịch A-DL10 – QHPK Khu đô thị ven biển Thuận An #42",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Dịch vụ du lịch A-DL10 – QHPK Khu đô thị ven biển Thuận An #42",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-phi-thue-quan-sg-cm-489d181a",
+      "name": "QHPK Khu phi thue quan SG-CM",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 38,
+      "lotsBadBefore": 38,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "CN phi Thue Quan – QHPK Khu phi thue quan SG-CM #1",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu CN phi Thue Quan – QHPK Khu phi thue quan SG-CM #1",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "CN phi Thue Quan – QHPK Khu phi thue quan SG-CM #10",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu CN phi Thue Quan – QHPK Khu phi thue quan SG-CM #10",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khu-vuc-thuy-thanh-54461ad5",
+      "name": "QHPK khu vực Thủy Thanh",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 28,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-kim-long-b479902d",
+      "name": "QHPK Kim Long",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 200,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-kinh-thanh-hue-ed57054e",
+      "name": "QHPK Kinh thành Huế",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 416,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phong-an-dinh-huong-thanh-lap-phuong-cc7a72ac",
+      "name": "QHPK Phong An (Định hướng thành lập phường)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 1053,
+      "lotsBadBefore": 669,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh – QHPK Phong An (Định hướng thành lập phường) #494",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh – QHPK Phong An (Định hướng thành lập phường) #494",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Phong An (Định hướng thành lập phường) #1097",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Phong An (Định hướng thành lập phường) #1097",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phong-hien-dinh-huong-thanh-lap-phuong-f572a061",
+      "name": "QHPK Phong Hiền (định hướng thành lập phường)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 315,
+      "lotsBadBefore": 70,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất bằng chưa sử dụng – QHPK Phong Hiền (định hướng thành lập phường) #552",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bằng chưa sử dụng – QHPK Phong Hiền (định hướng thành lập phường) #552",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng (cách ly) – QHPK Phong Hiền (định hướng thành lập phường) #129",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng (cách ly) – QHPK Phong Hiền (định hướng thành lập phường) #129",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phu-bai-7a7efc45",
+      "name": "QHPK Phú Bài",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 140,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "name": "QHPK Phú Hậu – Phú Hiệp – Phú Cát",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 375,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "name": "QHPK Phú Mậu - Phú Thanh - Phú Dương",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 568,
+      "lotsBadBefore": 377,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cơ quan, trụ sở CQ-DT.1 – QHPK Phú Mậu - Phú Thanh - Phú Dương #196",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cơ quan, trụ sở CQ-DT.1 – QHPK Phú Mậu - Phú Thanh - Phú Dương #196",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cơ quan, trụ sở CQ-DT.10 – QHPK Phú Mậu - Phú Thanh - Phú Dương #192",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cơ quan, trụ sở CQ-DT.10 – QHPK Phú Mậu - Phú Thanh - Phú Dương #192",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phu-son-1bef3f16",
+      "name": "QHPK Phú Sơn",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 337,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-phu-thuan-0f613e35",
+      "name": "QHPK Phú Thuận",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 173,
+      "lotsBadBefore": 12,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Phú Thuận #144",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Phú Thuận #144",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Phú Thuận #145",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Phú Thuận #145",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-quy-hoach-phan-khu-khu-vuc-phong-hoa-dinh-huong-thanh-l-2c3fe249",
+      "name": "QHPK Phong Hòa (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 393,
+      "lotsBadBefore": 390,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "ĐẤT AN NINH 1-AN – QHPK Quy hoạch phân khu Khu vực Phong Hòa (định hướng thành lập phường) #260",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT AN NINH 1-AN – QHPK Quy hoạch phân khu Khu vực Phong Hòa (định hướng thành lập phường) #260",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "ĐẤT CÂY XANH CHUYÊN DỤNG – QHPK Quy hoạch phân khu Khu vực Phong Hòa (định hướng thành lập phường) #346",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT CÂY XANH CHUYÊN DỤNG – QHPK Quy hoạch phân khu Khu vực Phong Hòa (định hướng thành lập phường) #346",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuan-an-f9e5ffc1",
+      "name": "QHPK Thuận An",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 186,
+      "lotsBadBefore": 134,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất an ninh A-AN1 – QHPK Thuận An #62",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh A-AN1 – QHPK Thuận An #62",
+          "chucNang": "Khu dịch vụ du lịch"
+        },
+        {
+          "name": "Đất an ninh A-AN2 – QHPK Thuận An #61",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất an ninh A-AN2 – QHPK Thuận An #61",
+          "chucNang": "Khu dịch vụ du lịch"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-bang-dinh-huong-thanh-lap-phuong-5b438d7f",
+      "name": "QHPK Thủy Bằng (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 712,
+      "lotsBadBefore": 490,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Thủy Bằng(định hướng thành lập phường) #101",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Thủy Bằng(định hướng thành lập phường) #101",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng – QHPK Thủy Bằng(định hướng thành lập phường) #177",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng – QHPK Thủy Bằng(định hướng thành lập phường) #177",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-bieu-3c2fbc98",
+      "name": "QHPK Thủy Biều",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 234,
+      "lotsBadBefore": 55,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất công trình đầu mối HTKT – QHPK Thủy Biều #195",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình đầu mối HTKT – QHPK Thủy Biều #195",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất công trình đầu mối HTKT – QHPK Thủy Biều #220",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình đầu mối HTKT – QHPK Thủy Biều #220",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-chau-b8d972ba",
+      "name": "QHPK Thuỷ Châu",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 467,
+      "lotsBadBefore": 359,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "DAT_Cayxanhhanche CXHC-B1 – QHPK Thuỷ Châu #187",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu DAT_Cayxanhhanche CXHC-B1 – QHPK Thuỷ Châu #187",
+          "chucNang": "Rừng sản xuất"
+        },
+        {
+          "name": "DAT_Cayxanhhanche CXHC-B10 – QHPK Thuỷ Châu #280",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu DAT_Cayxanhhanche CXHC-B10 – QHPK Thuỷ Châu #280",
+          "chucNang": "Rừng sản xuất"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-luong-fb46573d",
+      "name": "QHPK Thuỷ Lương",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 254,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-phu-c0bf3482",
+      "name": "QHPK Thủy Phù",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 620,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-tan-92336420",
+      "name": "QHPK Thủy Tân",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 111,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-thuy-xuan-38831d2c",
+      "name": "QHPK Thủy Xuân",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 537,
+      "lotsBadBefore": 77,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất di tích, tôn giáo – QHPK Thủy Xuân #108",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất di tích, tôn giáo – QHPK Thủy Xuân #108",
+          "chucNang": "Di tích, tôn giáo"
+        },
+        {
+          "name": "Đất di tích, tôn giáo – QHPK Thủy Xuân #191",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất di tích, tôn giáo – QHPK Thủy Xuân #191",
+          "chucNang": "Di tích, tôn giáo"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-tt-phia-dong-26123071",
+      "name": "QHPK TT phía Đông",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 342,
+      "lotsBadBefore": 28,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "HG - Mặt nước – QHPK TT phía Đông #117",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu HG - Mặt nước – QHPK TT phía Đông #117",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "HG - Mặt nước – QHPK TT phía Đông #148",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu HG - Mặt nước – QHPK TT phía Đông #148",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-tt-phia-nam-0f29aa49",
+      "name": "QHPK TT phía Nam",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 467,
+      "lotsBadBefore": 45,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất khác – QHPK TT phía Nam #11",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất khác – QHPK TT phía Nam #11",
+          "chucNang": "Sông, suối, kênh, rạch"
+        },
+        {
+          "name": "HT_DAT_Anninh – QHPK TT phía Nam #229",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu HT_DAT_Anninh – QHPK TT phía Nam #229",
+          "chucNang": "Sông, suối, kênh, rạch"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-tt-phia-tay-8e910b7b",
+      "name": "QHPK TT phía Tây",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 376,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-tt-phong-dien-phong-thu-dinh-huong-thanh-lap-phuong-f058bfe9",
+      "name": "QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 523,
+      "lotsBadBefore": 509,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "ĐẤT AN NINH 1-aN-1 – QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường) #393",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT AN NINH 1-aN-1 – QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường) #393",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "ĐẤT AN NINH 1-aN-2 – QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường) #392",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu ĐẤT AN NINH 1-aN-2 – QHPK TT Phong Điền – Phong Thu (định hướng thành lập phường) #392",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-vy-da-1b5f0ef9",
+      "name": "QHPK Vỹ Dạ",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 249,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-cac-diem-du-lich-phan-tan-thuoc-khu-kinh-te-ch-cdf3cf9c",
+      "name": "QHPK các điểm du lịch phân tán (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 114,
+      "lotsBadBefore": 41,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất bảo tàng, câu lạc bộ BT – QHPK Xây dựng các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô #86",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bảo tàng, câu lạc bộ BT – QHPK Xây dựng các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô #86",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đất công trình hạ tầng kỹ thuật – QHPK Xây dựng các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô #109",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình hạ tầng kỹ thuật – QHPK Xây dựng các điểm du lịch phân tán thuộc khu Kinh tế Chân Mây Lăng Cô #109",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-cong-nghiep-huong-lam-khu-kinh-te-cua-khau-cdbfaf10",
+      "name": "QHPK KCN Hương Lâm (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 57,
+      "lotsBadBefore": 57,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh chuyên dụng CXCD-01 – QHPK Xây dựng Khu công nghiệp Hương Lâm – Khu kinh tế cửa khẩu A Đớt, xã A Lưới 4 #34",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng CXCD-01 – QHPK Xây dựng Khu công nghiệp Hương Lâm – Khu kinh tế cửa khẩu A Đớt, xã A Lưới 4 #34",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đất cây xanh chuyên dụng CXCD-02 – QHPK Xây dựng Khu công nghiệp Hương Lâm – Khu kinh tế cửa khẩu A Đớt, xã A Lưới 4 #33",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh chuyên dụng CXCD-02 – QHPK Xây dựng Khu công nghiệp Hương Lâm – Khu kinh tế cửa khẩu A Đớt, xã A Lưới 4 #33",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-cong-nghiep-la-son-d27596e1",
+      "name": "QHPK KCN La Sơn (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 172,
+      "lotsBadBefore": 167,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đường giao thông – QHPK Xây dựng Khu công nghiệp La Sơn #191",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đường giao thông – QHPK Xây dựng Khu công nghiệp La Sơn #191",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đường giao thông – QHPK Xây dựng Khu công nghiệp La Sơn #194",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đường giao thông – QHPK Xây dựng Khu công nghiệp La Sơn #194",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-cong-nghiep-so-02-03-tai-khu-kinh-te-chan-819fb047",
+      "name": "QHPK KCN số 02, 03 (2023)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 7,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-dich-vu-du-lich-phu-dien-4d7f0d27",
+      "name": "QHPK KDL Phú Diên (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 36,
+      "lotsBadBefore": 3,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cát ven biển – QHPK Xây dựng Khu dịch vụ du lịch Phú Diên #20",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cát ven biển – QHPK Xây dựng Khu dịch vụ du lịch Phú Diên #20",
+          "chucNang": "Rừng phòng hộ"
+        },
+        {
+          "name": "Đất cát ven biển – QHPK Xây dựng Khu dịch vụ du lịch Phú Diên #22",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cát ven biển – QHPK Xây dựng Khu dịch vụ du lịch Phú Diên #22",
+          "chucNang": "Rừng phòng hộ"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-do-thi-du-lich-sinh-thai-bien-canh-duong-d44ba039",
+      "name": "QHPK Khu đô thị Cảnh Dương",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 111,
+      "lotsBadBefore": 34,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Bãi biển B – QHPK Xây dựng Khu đô thị du lịch sinh thái biển Cảnh Dương #112",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Bãi biển B – QHPK Xây dựng Khu đô thị du lịch sinh thái biển Cảnh Dương #112",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đất giao thông – QHPK Xây dựng Khu đô thị du lịch sinh thái biển Cảnh Dương #113",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK Xây dựng Khu đô thị du lịch sinh thái biển Cảnh Dương #113",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-nghi-duong-ket-hop-san-gon-va-cac-2832f3fc",
+      "name": "QHPK Sân golf Phong Phú (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 11,
+      "lotsBadBefore": 3,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất giao thông – QHPK XÂY DỰNG KHU DU LỊCH NGHỈ DƯỠNG KẾT HỢP SÂN GÔN VÀ CÁC DỊCH VỤ PHỤ TRỢ TẠI PHƯỜNG PHONG PHÚ #14",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK XÂY DỰNG KHU DU LỊCH NGHỈ DƯỠNG KẾT HỢP SÂN GÔN VÀ CÁC DỊCH VỤ PHỤ TRỢ TẠI PHƯỜNG PHONG PHÚ #14",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất hạ tầng kỹ thuật khác HTKT – QHPK XÂY DỰNG KHU DU LỊCH NGHỈ DƯỠNG KẾT HỢP SÂN GÔN VÀ CÁC DỊCH VỤ PHỤ TRỢ TẠI PHƯỜNG PHONG PHÚ #1",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất hạ tầng kỹ thuật khác HTKT – QHPK XÂY DỰNG KHU DU LỊCH NGHỈ DƯỠNG KẾT HỢP SÂN GÔN VÀ CÁC DỊCH VỤ PHỤ TRỢ TẠI PHƯỜNG PHONG PHÚ #1",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-nghi-duong-thuong-mai-dich-vu-vui-df29592a",
+      "name": "QHPK KDL Lộc Bình (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 28,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-nghi-duong-va-san-gon-la-van-6cc0463a",
+      "name": "QHPK KDL sân gôn La Vân (2026)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 22,
+      "lotsBadBefore": 1,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất giao thông – QHPK Xây dựng Khu du lịch nghỉ dưỡng và sân gôn La Vân #17",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK Xây dựng Khu du lịch nghỉ dưỡng và sân gôn La Vân #17",
+          "chucNang": "Hạ tầng kỹ thuật khác"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-san-gon-phuong-kim-long-va-xa-binh-99fa8e90",
+      "name": "QHPK Sân gôn Kim Long - Bình Điền (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 15,
+      "lotsBadBefore": 15,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất biệt thự nghỉ dưỡng BTND – QHPK Xây dựng Khu du lịch sân gôn phường Kim Long và xã Bình Điền #9",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất biệt thự nghỉ dưỡng BTND – QHPK Xây dựng Khu du lịch sân gôn phường Kim Long và xã Bình Điền #9",
+          "chucNang": "Khu dịch vụ du lịch"
+        },
+        {
+          "name": "Đất cây xanh hạn chế CXHC – QHPK Xây dựng Khu du lịch sân gôn phường Kim Long và xã Bình Điền #10",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh hạn chế CXHC – QHPK Xây dựng Khu du lịch sân gôn phường Kim Long và xã Bình Điền #10",
+          "chucNang": "Khu dịch vụ du lịch"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-sinh-thai-ngu-ho-e2a247d5",
+      "name": "QHPK KDL sinh thái Ngũ Hồ (2024)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 72,
+      "lotsBadBefore": 37,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất giao thông – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #59",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #59",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất giao thông – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #60",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất giao thông – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #60",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-du-lich-ven-bien-vinh-my-8fa50db0",
+      "name": "QHPK KDL ven biển Vinh Mỹ (2025)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 16,
+      "lotsBadBefore": 4,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Bãi cát – QHPK Xây dựng Khu du lịch ven biển Vinh Mỹ #14",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Bãi cát – QHPK Xây dựng Khu du lịch ven biển Vinh Mỹ #14",
+          "chucNang": "Hồ, ao, đầm"
+        },
+        {
+          "name": "Đường giao thông – QHPK Xây dựng Khu du lịch ven biển Vinh Mỹ #23",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đường giao thông – QHPK Xây dựng Khu du lịch ven biển Vinh Mỹ #23",
+          "chucNang": "Hồ, ao, đầm"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-phi-thue-quan-chan-may-25bb6d8d",
+      "name": "QHPK Khu phi thuế quan (2021)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 27,
+      "lotsBadBefore": 10,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh cách ly – QHPK Xây dựng Khu phi thuế quan Chân Mây #13",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHPK Xây dựng Khu phi thuế quan Chân Mây #13",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất công trình cơ quan, liên ngành CQLN – QHPK Xây dựng Khu phi thuế quan Chân Mây #19",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất công trình cơ quan, liên ngành CQLN – QHPK Xây dựng Khu phi thuế quan Chân Mây #19",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169",
+      "name": "QHPK Phía Nam trục trung tâm Lăng Cô (2021)",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 96,
+      "lotsBadBefore": 96,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Bãi cát A-BC01 – QHPK Xây dựng Khu phía Nam trục trung tâm khu di lịch Lăng Cô #21",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Bãi cát A-BC01 – QHPK Xây dựng Khu phía Nam trục trung tâm khu di lịch Lăng Cô #21",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Bãi cát D-BC01 – QHPK Xây dựng Khu phía Nam trục trung tâm khu di lịch Lăng Cô #129",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Bãi cát D-BC01 – QHPK Xây dựng Khu phía Nam trục trung tâm khu di lịch Lăng Cô #129",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300",
+      "name": "QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối",
+      "layerKey": "qhpk_2000",
+      "uniqueNames": 50,
+      "lotsBadBefore": 8,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất cây xanh cách ly – QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối #22",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối #22",
+          "chucNang": "Đường giao thông"
+        },
+        {
+          "name": "Đất cây xanh cách ly – QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối #33",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất cây xanh cách ly – QHPK Xây dựng Khu trung tâm tiếp vận hàng hóa và thương mại dịch vụ đầu mối #33",
+          "chucNang": "Đường giao thông"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-1-500-diem-dan-cu-nong-thon-khu-vuc-dong-quang-loi-540cbdc1",
+      "name": "QHCT 1/500 điểm dân cư nông thôn khu vực Đông Quảng Lợi",
+      "layerKey": "qhct_500",
+      "uniqueNames": 1,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-1-500-khu-cong-nghiep-quang-vinh-xa-quang-vinh-89e929be",
+      "name": "QHCT 1:500 khu công nghiệp Quảng Vinh, xã Quảng Vinh",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-cum-cong-nghiep-binh-thanh-9e1e7dbe",
+      "name": "QHCT Cụm công nghiệp Bình Thành",
+      "layerKey": "qhct_500",
+      "uniqueNames": 30,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-cum-cong-nghiep-huong-phu-xa-huong-phu-b628c276",
+      "name": "QHCT Cụm công nghiệp Hương Phú- xã Hương Phú",
+      "layerKey": "qhct_500",
+      "uniqueNames": 11,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-dan-nam-giao-va-vung-phu-can-a07164ce",
+      "name": "QHCT (1/2000) Đàn Nam Giao",
+      "layerKey": "qhct_500",
+      "uniqueNames": 45,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dan-cu-ngu-ho-xa-phong-binh-394c83e4",
+      "name": "QHCT Điểm dân cư Ngũ Hồ, xã Phong Bình",
+      "layerKey": "qhct_500",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-trung-tam-xa-huong-phu-huyen-087ce5e2",
+      "name": "QHCT Điểm dân cư nông thôn Khu trung tâm xã Hương Phú huyện Nam Đông nay là xã Nam Đông",
+      "layerKey": "qhct_500",
+      "uniqueNames": 8,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-10-xa-huong-xuan-bbba0a3d",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 10, xã Hương Xuân",
+      "layerKey": "qhct_500",
+      "uniqueNames": 11,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dan-cu-nong-thon-khu-vuc-thon-8-thon-9-xa-huong-xu-e83725c6",
+      "name": "QHCT Điểm dân cư nông thôn khu vực thôn 8, thôn 9, xã Hương Xuân",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dan-cu-va-phat-trien-dich-vu-du-lich-nong-thon-tai-35cbd6a6",
+      "name": "QHCT Điềm dân cư và phát triển dịch vụ du lịch nông thôn tại xã Đan Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-dich-vu-thon-tan-thanh-xa-quang-cong-3fa26a86",
+      "name": "QHCT Điểm dịch vụ thôn Tân Thành, xã Quảng Công",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-du-lich-sinh-thai-thuong-nguon-o-lau-ham-heo-xa-ph-896cde07",
+      "name": "QHCT Điểm du lịch sinh thái Thượng nguồn Ô Lâu (Hầm Heo), xã Phong Mỹ",
+      "layerKey": "qhct_500",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-diem-thuong-mai-dich-vu-khu-vuc-nuoc-nong-thanh-tan-0c456afa",
+      "name": "QHCT Điểm thương mại dịch vụ khu vực nước nóng Thanh Tân",
+      "layerKey": "qhct_500",
+      "uniqueNames": 4,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-dieu-chinh-cuc-bo-khu-nha-o-xa-hoi-xa-phong-hien-43940a53",
+      "name": "QHCT Điều chỉnh cục bộ khu nhà ở xã hội xã Phong Hiền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 11,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-dieu-chinh-cuc-bo-khu-van-hoa-the-thao-huyen-phong-dien-e3bedef1",
+      "name": "QHCT Điều chỉnh cục bộ khu văn hóa thể thao huyện Phong Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-ha-tang-ky-thuat-ket-hop-phan-lo-dat-o-khu-dan-cu-7314e178",
+      "name": "QHCT Dự Án Hạ Tầng Kỹ Thuật Kết Hợp Phân Lô Đất Ở Khu Dân Cư Thủ Lễ Nam, Thị Trấn Sịa",
+      "layerKey": "qhct_500",
+      "uniqueNames": 2,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-khu-cho-thuong-mai-va-ben-xe-trung-tam-thi-tran-k-c109624f",
+      "name": "QHCT Dự án   Khu chợ thương mại và Bến xe trung tâm thị trấn Khe Tre",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-nha-may-san-xuat-cao-su-chiu-luc-chat-luong-cao-k-ec9b64a9",
+      "name": "QHCT Dự án nhà máy sản xuất cao su chịu lực chất lượng cao, khu công nghiệp và phi thuế quan Sài Gòn-Chân Mây",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-huong-beeff76d",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Hương Hữu",
+      "layerKey": "qhct_500",
+      "uniqueNames": 5,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-quy-hoach-sap-xep-bo-tri-on-dinh-dan-cu-xa-thuong-9d959519",
+      "name": "QHCT Dự án quy hoạch sắp xếp, bố trí ổn định dân cư xã Thượng Long",
+      "layerKey": "qhct_500",
+      "uniqueNames": 4,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-du-an-trung-tam-thuong-mai-dich-vu-tai-phuong-tu-ha-0770384a",
+      "name": "QHCT Dự án Trung tâm Thương mại dịch vụ tại phường Tứ Hạ",
+      "layerKey": "qhct_500",
+      "uniqueNames": 4,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-ha-tang-cum-cong-nghiep-dien-loc-d2c8fd38",
+      "name": "QHCT Hạ tầng cụm công nghiệp Điền Lộc",
+      "layerKey": "qhct_500",
+      "uniqueNames": 7,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-bao-ton-lang-van-hoa-truyen-thong-dan-toc-co-tu-xa-30db64f8",
+      "name": "QHCT Khu bảo tồn Làng văn hóa truyền thống dân tộc Cơ Tu, xã Thượng Lộ",
+      "layerKey": "qhct_500",
+      "uniqueNames": 5,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dan-cu-dich-vu-khu-cong-nghiep-phong-dien-70c66d19",
+      "name": "QHCT Khu dân cư – dịch vụ Khu công nghiệp Phong Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 16,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dan-cu-ha-cang-thi-tran-phong-dien-8383a718",
+      "name": "QHCT Khu dân cư Hạ Cảng, thị trấn Phong Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 13,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dan-cu-phia-dong-duong-nguyen-vinh-thi-tran-sia-89acd86c",
+      "name": "QHCT Khu dân cư phía Đông đường Nguyễn Vịnh, thị trấn Sịa",
+      "layerKey": "qhct_500",
+      "uniqueNames": 15,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dan-cu-va-tai-dinh-cu-duong-to-huu-b9e0890d",
+      "name": "QHCT Khu dân cư và tái định cư đường Tố Hữu",
+      "layerKey": "qhct_500",
+      "uniqueNames": 40,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dan-cu-xa-quang-loi-afe937bc",
+      "name": "QHCT Khu dân cư xã Quảng Lợi",
+      "layerKey": "qhct_500",
+      "uniqueNames": 8,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-dich-vu-bai-tam-thuan-an-51628c24",
+      "name": "QHCT Khu dịch vụ bãi tắm Thuận An",
+      "layerKey": "qhct_500",
+      "uniqueNames": 5,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-do-thi-moi-an-cuu-ed8ebfb2",
+      "name": "QHCT Khu đô thị mới An Cựu",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-do-thi-moi-dong-nam-thuy-an-b942153f",
+      "name": "QHCT Khu đô thị mới Đông nam Thúy An",
+      "layerKey": "qhct_500",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-do-thi-sinh-thai-thanh-thuy-93bfd064",
+      "name": "QHCT Khu đô thị sinh thái Thanh Thủy",
+      "layerKey": "qhct_500",
+      "uniqueNames": 14,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-do-thi-thi-tran-phong-dien-bd3c0d5a",
+      "name": "QHCT Khu đô thị thị trấn Phong Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 8,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-du-lich-sinh-thai-bai-chuoi-8eac5e9e",
+      "name": "QHCT Khu du lịch sinh thái Bãi Chuối",
+      "layerKey": "qhct_500",
+      "uniqueNames": 12,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-lien-hop-cac-nganh-co-quan-chuc-nang-kcn-va-xnk-khu-486e9b0b",
+      "name": "QHCT Khu liên hợp các ngành cơ quan chức năng KCN và XNK khu kinh tế Chân Mây Lăng Cô",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-nha-o-an-dong-e03fe6e1",
+      "name": "QHCT Khu nhà ở An Đông",
+      "layerKey": "qhct_500",
+      "uniqueNames": 12,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-nha-o-xa-hoi-xa-phong-hien-52254bb4",
+      "name": "QHCT Khu nhà ở xã hội xã Phong Hiền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 5,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-nuoi-tom-sieu-tham-canh-ung-dung-cong-nghe-cao-tai-7db58940",
+      "name": "QHCT Khu nuôi tôm siêu thâm canh ứng dụng công nghệ cao tại xã Phong Thạnh",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-loc-vinh-9415476f",
+      "name": "QHCT Khu TĐC Lộc Vĩnh tỷ lệ 1:500",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-niem-pho-xa-quang-dien-c75eac78",
+      "name": "QHCT Khu tái định cư Niêm Phò, xã Quảng Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-tdc2-thuoc-khu-a-do-thi-moi-an-van-duon-eae6b3af",
+      "name": "QHCT Khu tái định cư TDC2 thuộc khu A- Đô thị mới An Vân Dương",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-tai-dinh-cu-thuy-duong-gd3-5db82381",
+      "name": "QHCT Khu tái định cư Thùy Dương GĐ3",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-tdc-loc-thuy-45ebdad8",
+      "name": "QHCT Khu TĐC Lộc Thủy",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-trung-tam-dieu-hanh-khu-kinh-te-chan-may-lang-co-c023bdcb",
+      "name": "QHCT Khu trung tâm điều hành khu kinh tế Chân Mây - Lăng Cô",
+      "layerKey": "qhct_500",
+      "uniqueNames": 13,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-vuc-ben-so-1-cang-chan-may-e7095bcf",
+      "name": "QHCT Khu vực Bến số 1 – cảng Chân Mây",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-vuc-cong-chao-phia-bac-tinh-thua-thien-hue-8a7a1597",
+      "name": "QHCT Khu vực cổng chào phía Bắc tỉnh Thừa Thiên Huế",
+      "layerKey": "qhct_500",
+      "uniqueNames": 8,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-vuc-nha-cho-b08f36a2",
+      "name": "QHCT Khu Vực Nhà Chồ",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-khu-vuc-phat-trien-nha-vuon-sinh-thai-phia-tay-thi-tran-f39162fc",
+      "name": "QHCT Khu vực phát triển nhà vườn sinh thái phía Tây thị trấn Phong Điền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 10,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-nghia-trang-nhan-dan-phia-nam-7bbdf92c",
+      "name": "QHCT Nghĩa trang Nhân dân phía Nam",
+      "layerKey": "qhct_500",
+      "uniqueNames": 15,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-nha-may-nuoc-phong-thu-phuong-phong-thu-9525e490",
+      "name": "QHCT Nhà máy nước Phong Thu, phường Phong Thu",
+      "layerKey": "qhct_500",
+      "uniqueNames": 7,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a",
+      "name": "QHCT (1/2000) đồi Vọng Cảnh (2015)",
+      "layerKey": "qhct_500",
+      "uniqueNames": 56,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-quang-truong-ven-song-tai-pho-co-bao-vinh-phuong-huong-9491fa19",
+      "name": "QHCT Quảng trường ven sông tại phố cổ Bao Vinh, phường Hương Vinh và phường Thuận Lộc",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-quy-hoach-chi-tiet-xay-dung-khu-do-thi-phu-my-an-3782bf5c",
+      "name": "QHCT Quy hoạch, chi tiết xây dựng - Khu đô thị Phú Mỹ An",
+      "layerKey": "qhct_500",
+      "uniqueNames": 10,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-tdc-phu-my-khu-c-7bfa4d26",
+      "name": "QHCT TĐC Phú Mỹ (Khu C)",
+      "layerKey": "qhct_500",
+      "uniqueNames": 1,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-tdc-thuy-van-giai-doan-2-khu-e-33b92316",
+      "name": "QHCT TĐC Thủy Vân giai đoạn 2 (Khu E)",
+      "layerKey": "qhct_500",
+      "uniqueNames": 1,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-theo-quy-trinh-rut-gon-nang-cap-mo-rong-trung-tam-y-te-9db5b988",
+      "name": "QHCT Theo quy trình rút gọn Nâng cấp, mở rộng   Trung tâm Y tế huyện Nam Đông tỉnh Thừa Thiên Huế",
+      "layerKey": "qhct_500",
+      "uniqueNames": 1,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-ti-le-1-500-du-an-dau-tu-xay-dung-ben-so-2-cang-chan-ma-c6864d9b",
+      "name": "QHCT (tỉ Lệ 1:500) Dự Án Đầu Tư Xây Dựng Bến Số 2 - Cảng Chân Mây",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-tram-trung-chuyen-dieu-ap-phu-bai-36fb0207",
+      "name": "QHCT Trạm trung chuyển điều áp Phú Bài",
+      "layerKey": "qhct_500",
+      "uniqueNames": 6,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-trong-rung-ngap-man-ru-cha-c09cda81",
+      "name": "QHCT Trồng rừng ngập mặn Rú Chá",
+      "layerKey": "qhct_500",
+      "uniqueNames": 13,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-truc-trung-tam-do-thi-moi-la-son-b2880597",
+      "name": "QHCT Trục trung tâm đô thị mới La Sơn",
+      "layerKey": "qhct_500",
+      "uniqueNames": 14,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-xay-dung-khu-vuc-huong-long-af939c14",
+      "name": "QHCT (1/2000) Hương Long",
+      "layerKey": "qhct_500",
+      "uniqueNames": 309,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhct-xd-khu-tdc-lap-an-6b1a73c1",
+      "name": "QHCT XD khu TĐC Lập An",
+      "layerKey": "qhct_500",
+      "uniqueNames": 5,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f",
+      "name": "QHCT Khai triển khu vực Quảng trường trung tâm - Quảng trường biển và khu vực bến thuyền",
+      "layerKey": "qhct_500",
+      "uniqueNames": 9,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-chan-may-lang-co-a44cfad0",
+      "name": "QHC Chân Mây - Lăng Cô",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1",
+      "name": "QHC Đồ án Quy hoạch chung xây dựng xã Hương Xuân",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 22,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-do-thi-moi-vinh-hung-8899f27b",
+      "name": "QHC Đô thị mới Vinh Hưng",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-do-thi-phong-dien-den-nam-2030-tam-nhin-den-nam-2045-5727c5b3",
+      "name": "QHC Đô thị Phong Điền đến năm 2030 tầm nhìn đến năm 2045",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-khe-tre-4a4803cd",
+      "name": "QHC Khe Tre",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 134,
+      "lotsBadBefore": 29,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất chưa sử dụng - Đất dự trữ phát triển đô thị K – QHC Khe Tre #1",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất chưa sử dụng - Đất dự trữ phát triển đô thị K – QHC Khe Tre #1",
+          "chucNang": "Sản xuất công nghiệp, kho bãi"
+        },
+        {
+          "name": "Đất chưa sử dụng - Đất trồng cây công nghiệp LN – QHC Khe Tre #120",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất chưa sử dụng - Đất trồng cây công nghiệp LN – QHC Khe Tre #120",
+          "chucNang": "Sản xuất công nghiệp, kho bãi"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-khu-cong-nghiep-phong-dien-f997bd2c",
+      "name": "QHC Khu công nghiệp Phong Điền",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 7,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-quang-phu-9156e437",
+      "name": "QHC Quảng Phú",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 2146,
+      "lotsBadBefore": 2118,
+      "lotsBadAfter": 0,
+      "examplesBefore": [
+        {
+          "name": "Đất bằng chưa sử dụng – QHC Quảng Phú #1913",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bằng chưa sử dụng – QHC Quảng Phú #1913",
+          "chucNang": "Sản xuất nông nghiệp"
+        },
+        {
+          "name": "Đất bằng chưa sử dụng – QHC Quảng Phú #1914",
+          "issues": [
+            "title"
+          ],
+          "eyebrow": "Lô đất ký hiệu Đất bằng chưa sử dụng – QHC Quảng Phú #1914",
+          "chucNang": "Sản xuất nông nghiệp"
+        }
+      ],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-trung-tam",
+      "name": "QHC đô thị TT Huế 2045",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 31,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-tt-phu-loc-19e96a86",
+      "name": "QHC TT Phú Lộc",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 0,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-huong-huu-cb7f4149",
+      "name": "QHC xã Hương Hữu",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-huong-loc-1487608f",
+      "name": "QHC xã Hương Lộc",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 19,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-huong-phu-5508dd54",
+      "name": "QHC xã Hương Phú",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 21,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-huong-son-442d7813",
+      "name": "QHC xã Hương Sơn",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 16,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-quang-an-70f4db91",
+      "name": "QHC xã Quảng An",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 21,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-thuong-lo-2f562f5b",
+      "name": "QHC xã Thượng Lộ",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 14,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-thuong-long-3f2c4da4",
+      "name": "QHC xã Thượng Long",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 17,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-thuong-nhat-550f030f",
+      "name": "QHC xã Thượng Nhật",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 16,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-thuong-quang-6d7401ee",
+      "name": "QHC xã THƯỢNG QUẢNG",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 20,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    },
+    {
+      "slug": "qhc-xa-vinh-xuan-d8903193",
+      "name": "QHC xã Vinh Xuân",
+      "layerKey": "qhc_10000",
+      "uniqueNames": 29,
+      "lotsBadBefore": 0,
+      "lotsBadAfter": 0,
+      "examplesBefore": [],
+      "examplesAfter": []
+    }
+  ]
+}
