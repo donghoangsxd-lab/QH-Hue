@@ -135,6 +135,29 @@ async function shot(name, width, height) {
   const url = `${BASE}/?engine=maplibre`;
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
+  // Ẩn intro/overview overlay ngay sau DOMContentLoaded
+  await page.evaluate(() => {
+    document.querySelectorAll('#introOverlay,.ov-root,[id$="Overlay"],[id^="intro"]').forEach((el) => {
+      el.hidden = true; el.style.display = 'none';
+    });
+    document.body.classList.remove('intro-open','overview-open');
+  }).catch(() => {});
+
+  // Chờ MapLibre map object sẵn sàng và idle (tiles đã load)
+  try {
+    await page.waitForFunction(
+      () => {
+        const proto = window.__maplibreProto;
+        if (!proto?.map) return false;
+        try { return proto.map.loaded(); } catch { return false; }
+      },
+      null, { timeout: 15000 }
+    );
+    console.log(`[${name}] map loaded`);
+  } catch {
+    console.warn(`[${name}] map not idle yet – continuing`);
+  }
+
   // Chờ dòng thời tiết hiện
   try {
     await page.waitForFunction(
@@ -143,19 +166,18 @@ async function shot(name, width, height) {
     );
     console.log(`[${name}] weatherLine visible`);
   } catch {
-    // Chụp luôn để ghi nhận
     console.warn(`[${name}] weatherLine not yet visible – capturing anyway`);
   }
 
-  // Ẩn intro overlay nếu còn
+  // Ẩn intro overlay lần hai (một số module render muộn)
   await page.evaluate(() => {
-    document.querySelectorAll('#introOverlay,.ov-root,[id$="Overlay"]').forEach((el) => {
+    document.querySelectorAll('#introOverlay,.ov-root,[id$="Overlay"],[id^="intro"],#mapTitleOverlay').forEach((el) => {
       el.hidden = true; el.style.display = 'none';
     });
     document.body.classList.remove('intro-open','overview-open');
   }).catch(() => {});
 
-  await sleep(600);
+  await sleep(1200);
   const outPath = path.join(OUT, `${name}.png`);
   await page.screenshot({ path: outPath });
   console.log(`Saved ${outPath}`);
