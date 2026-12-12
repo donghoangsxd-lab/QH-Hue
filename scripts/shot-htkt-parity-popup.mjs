@@ -197,32 +197,20 @@ async function pickMlCenterPoint(page) {
 async function openMlPopup(page, hit) {
   const { lng, lat, sx, sy } = hit;
 
-  // Thử click thực — kích hoạt onInfraClick → onPointClick (sau khi sửa code)
-  await page.evaluate(async ({ lng, lat, sx, sy }) => {
-    // Tạm đóng popup cũ nếu có
-    const { closeInfraPointPopup } = await import('/js/maplibre/infraPointPopup.js').catch(() => ({ closeInfraPointPopup: () => {} }));
-    closeInfraPointPopup?.();
-
-    // Dùng dispatchEvent trên canvas MapLibre thay vì gọi internal API
-    const canvas = document.querySelector('.maplibregl-canvas');
-    if (canvas && Number.isFinite(sx) && Number.isFinite(sy)) {
-      ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((type) => {
-        canvas.dispatchEvent(new MouseEvent(type, {
-          bubbles: true, cancelable: true, clientX: sx, clientY: sy
-        }));
-      });
-    }
-  }, { lng, lat, sx: sx ?? 0, sy: sy ?? 0 });
+  // Thử click thực qua Playwright mouse (kích hoạt onInfraClick → onPointClick sau khi sửa code)
+  if (Number.isFinite(sx) && Number.isFinite(sy)) {
+    await page.mouse.click(sx, sy);
+  }
 
   // Đợi popup xuất hiện
   const appeared = await page.waitForSelector(
     '.maplibregl-popup.maplibre-infra-popup, .maplibregl-popup.infra-popup',
-    { timeout: 6000 }
+    { timeout: 5000 }
   ).then(() => true).catch(() => false);
 
   if (!appeared) {
-    // Fallback: gọi onPointClick trực tiếp với adapted point từ feature
-    console.warn('  [ML] popup không xuất hiện qua click, dùng fallback onPointClick');
+    // Fallback: gọi onPointClick trực tiếp với adapted point từ feature props
+    console.warn('  [ML] popup chưa xuất hiện sau click, dùng fallback onPointClick');
     await page.evaluate(async ({ lng, lat, props, layerId }) => {
       const cnKey = layerId.replace(/^infra-cn-/, '').replace(/-circle$/, '');
       const CN_KEY_TO_TYPE = {
