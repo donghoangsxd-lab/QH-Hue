@@ -1388,7 +1388,7 @@ const PHRASE_RULES = [
 // Ký hiệu lô QHPK Huế: MN = mặt nước (mầm non chỉ khi tên có chữ trường, xem SCHOOL_WORDS), CSD = đất bằng chưa sử dụng,
 // DPT = đất dự trữ phát triển, DDL = đất du lịch, DTS = đất nuôi trồng thủy sản
 const CODE_TOKENS = {
-  CXCD: 'CX-CD', CXCL: 'CX-CD', CXHC: 'CX-HC', CXNM: 'CX-HC', CXCC: '1-CV', CXDVO: '1-CV', CXDT: '1-CV', CX: '1-CV', CV: '1-CV',
+  CXCD: 'CX-CD', CXCL: 'CX-CD', CXHC: 'CX-HC', CXNM: 'CX-HC', CXCC: '1-CV', CXDVO: '1-CV', CXDT: '1-CV', CXBT: '1-CV', CX: '1-CV', CV: '1-CV',
   BDX: '2-BDX', BX: '2-BDX', MN: 'HO', TH: '4-TH', THCS: '5-THCS', THPT: '6-THPT', YT: '7-YT', VH: '8-VH', TDTT: 'TDTT',
   CHO: '9-TM', TM: '9-TM', TMDV: '9-TM', DVTM: '9-TM', TTTM: '9-TM', DV: '9-TM', CC: 'CC-DV', CCDV: 'CC-DV', DVCC: 'CC-DV',
   HH: 'O-HH', OHT: 'O-NO', OCT: 'O-NO', OM: 'O-NO', ODT: 'O-NO', NO: 'O-NO', NOXH: 'O-NO', OXH: 'O-NO', TDC: 'O-NO', LK: 'O-NO', BT: 'O-NO',
@@ -1570,8 +1570,9 @@ const ROAD_REFINE = new Set(['2-BDX']);
 const GREEN_UPGRADE = new Set(['CX-CD', 'CX-HC', 'T-CXCD', 'T-CXHC']);
 const LAYER_LOCK_ALLOW = {
   GT: ROAD_REFINE, 'T-GT': ROAD_REFINE, 'C-GTDT': ROAD_REFINE, 'C-GTDN': ROAD_REFINE,
-  // Mặt nước / sông: không đổi họ (SS↛HO). Cây xanh công cộng mới được nâng CXCD/CXHC.
-  '1-CV': GREEN_UPGRADE, 'T-CXCC': GREEN_UPGRADE
+  // Mặt nước / sông: không đổi họ (SS↛HO). Cây xanh công cộng / CC-DV: mã lô CX* được nâng xanh.
+  '1-CV': GREEN_UPGRADE, 'T-CXCC': GREEN_UPGRADE,
+  'CC-DV': new Set([...GREEN_UPGRADE, '1-CV'])
 };
 
 /** Lớp đã nêu đúng một cấp trường (→ MN/TH… hoặc chỉ THPT/THCS/… trong tên): giữ cấp đó. */

@@ -30,7 +30,18 @@ const PILOT_QHCT = [
   assert.match(catalog, /qhpkPilotBridgePlans/, 'planCatalog bridge qhpk-pilot cho QHCT pilot');
   assert.match(catalog, /level === 'qhpk'.*hasQhpkPilotTile|hasQhpkPilotTile\(s\)/, 'QHPK: qhct-* → slug bridge');
   assert.match(catalog, /needed\.add\('qhct_500'\)/, 'QHPK sourcesForLevel kèm qhct_500 (handoff z≥14)');
-  assert.match(catalog, /maxzoom:\s*14/, 'bridge pilot maxzoom 14 (exclusive → z10–13)');
+  assert.match(catalog, /minzoom:\s*13/, 'bridge pilot minzoom 13 (z10–12 dùng qhpk_2000)');
+  assert.match(catalog, /maxzoom:\s*14/, 'bridge pilot maxzoom 14 (exclusive → chỉ z13)');
+  assert.match(
+    fs.readFileSync(path.join(pub, 'js/maplibre/symbology.js'), 'utf8'),
+    /id === ''/,
+    'symbology bỏ qua promoteId i rỗng'
+  );
+  assert.match(
+    fs.readFileSync(path.join(pub, 'js/maplibre/planning.js'), 'utf8'),
+    /pilotBridge/,
+    'planning lọc i rỗng trên bridge'
+  );
   assert.match(catalog, /qhct_500/, 'QHCT cấp UI vẫn qhct_500');
 
   const axes = fs.readFileSync(path.join(pub, 'js/maplibre/axesUi.js'), 'utf8');
