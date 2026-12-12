@@ -40,21 +40,18 @@ import {
   cnSectorIconId
 } from './icons.js';
 
-/** Symbol layout chung: collision ở zoom thấp, nhãn tên chỉ gần. */
+/** Symbol layout chung: đặt mọi icon (icon-allow-overlap luôn true) để queryRenderedFeatures bắt được. */
 function pointSymbolLayout(iconImage, {
   minzoom = 11,
   textMinzoom = 16,
-  overlapFromZoom = 15
+  overlapFromZoom = 15  // giữ tham số để tương thích caller, không còn dùng cho overlap
 } = {}) {
   return {
     'icon-image': iconImage,
     'icon-size': 1,
     'icon-anchor': 'bottom',
-    'icon-allow-overlap': [
-      'step', ['zoom'],
-      false,
-      overlapFromZoom, true
-    ],
+    'icon-allow-overlap': true,
+    'icon-optional': true,
     'icon-ignore-placement': false,
     'icon-padding': 2,
     'text-field': [
