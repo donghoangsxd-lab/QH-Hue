@@ -403,12 +403,13 @@ function ensureLayers(map, scale) {
       ],
       'text-font': ['Roboto Regular'],
       'text-max-angle': 25,
+      // Khoảng cách nhỏ hơn → đảm bảo ít nhất 1 nhãn giữa mỗi đoạn tuyến QL/ĐT.
       'symbol-spacing': [
         'interpolate', ['linear'], ['zoom'],
-        9, 480,
-        12, 360,
-        15, 280,
-        17, 220
+        9, 200,
+        12, 180,
+        15, 160,
+        17, 140
       ],
       'text-padding': 1,
       'text-allow-overlap': false,
@@ -529,6 +530,8 @@ async function setRoads(scale) {
   map.getSource(FOCUS_SRC[scale])?.setData(focusFc(fc, scale));
   setVisible(map, scale, true);
   raiseRoadStack(map, scale);
+  // Đẩy icon đầu mối/cầu/thủy lên trên đường sau khi road stack đã nằm đúng chỗ.
+  window.__maplibreGt25Gis?.raiseStack?.();
   paintShields(map, scale);
   setHint(scale, '');
 }
@@ -620,6 +623,7 @@ export function initQhcRoadsGl(map) {
       if (!roadsWanted(scale)) continue;
       raiseRoadStack(map, scale);
     }
+    window.__maplibreGt25Gis?.raiseStack?.();
   };
   map.on('zoomend', onMove);
   map.on('moveend', onMove);

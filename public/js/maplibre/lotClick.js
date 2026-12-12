@@ -5,6 +5,7 @@ import { QH756_PICK_LAYERS } from './qh756Pick.js';
 import { protoLotPopupHtml } from './lotPopupHtml.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isZoomWindowGlOn } from './zoomWindowGl.js';
+import { trafficWashOn } from '../trafficWash.js';
 
 let selected = null; // { source, id, sourceLayer }
 
@@ -85,6 +86,8 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
   const onClick = (e) => {
     if (gesture.isDragClick()) return;
     if (isZoomWindowGlOn()) return;
+    // Khi lớp giao thông đang bật (nền bị làm mờ), khóa chọn lô nền.
+    if (trafficWashOn()) return;
     const feats = map.queryRenderedFeatures(e.point, { layers: layers() });
     const top = pickTopFeature(feats, plans);
     clearSelection(map);

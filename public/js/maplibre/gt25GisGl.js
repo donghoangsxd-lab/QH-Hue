@@ -260,11 +260,32 @@ function paintHubIcon(ctx, kind, size) {
     ctx.stroke();
   } else if (kind === 'sanbay') {
     frameCircle();
+    // Máy bay cất cánh nghiêng lên (góc ~25°): thân nghiêng từ trái-dưới sang phải-trên.
+    ctx.save();
+    ctx.translate(16, 16);
+    ctx.rotate(-0.44); // ~25°
     ctx.fillStyle = color;
+    // Thân chính
     ctx.beginPath();
-    ctx.moveTo(8, 18); ctx.lineTo(16, 8); ctx.lineTo(24, 18);
-    ctx.lineTo(19, 18); ctx.lineTo(19, 24); ctx.lineTo(13, 24); ctx.lineTo(13, 18);
+    ctx.ellipse(0, 0, 8.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Mũi nhọn
+    ctx.beginPath();
+    ctx.moveTo(8.5, 0); ctx.lineTo(12.5, 0.4); ctx.lineTo(8.5, 2.2);
+    ctx.fill();
+    // Cánh chính (trên thân)
+    ctx.beginPath();
+    ctx.moveTo(1, -2.2); ctx.lineTo(5, -9); ctx.lineTo(-2, -9); ctx.lineTo(-4.5, -2.2);
     ctx.closePath(); ctx.fill();
+    // Đuôi đứng
+    ctx.beginPath();
+    ctx.moveTo(-8, -2.2); ctx.lineTo(-8, -6.5); ctx.lineTo(-5.5, -2.2);
+    ctx.closePath(); ctx.fill();
+    // Cánh ngang đuôi nhỏ
+    ctx.beginPath();
+    ctx.moveTo(-7.5, -2.2); ctx.lineTo(-6, -5.5); ctx.lineTo(-4, -2.2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   } else if (kind === 'cuakhau') {
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect; else ctx.rect;
     ctx.fillStyle = '#fff'; ctx.fill();
@@ -839,6 +860,8 @@ export function initGt25GisGl(map) {
     setLayer: setGt25GisLayer,
     kindOf: gt25GisKind,
     legendHtml: gt25GisLegendHtml,
+    /** Đẩy stack GIS (cầu/đầu mối/thủy) lên trên stack đường GT sau khi raiseRoadStack. */
+    raiseStack() { raiseGisStack(mapRef); },
     destroy() {
       map.off('click', onClick);
       map.off('mousemove', onMove);
