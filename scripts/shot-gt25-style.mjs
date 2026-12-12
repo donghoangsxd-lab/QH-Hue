@@ -33,6 +33,10 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const FRAMES = [
   { id: 'city-z11', center: [107.58, 16.45], zoom: 11 },
+  // nội thành Huế: QL1 + Ga Huế + hub đầu mối
+  { id: 'noi-thanh-z12', center: [107.588, 16.462], zoom: 12 },
+  { id: 'noi-thanh-z15', center: [107.591, 16.462], zoom: 15 },
+  // kinh tế Thừa Thiên
   { id: 'kinh-z13', center: [107.57, 16.495], zoom: 13 },
   { id: 'kinh-z15', center: [107.57, 16.495], zoom: 15 },
   { id: 'chanmay-z13', center: [107.92, 16.32], zoom: 13 },
@@ -218,22 +222,22 @@ async function runEngine(browser, engine) {
     console.log('shot', engine, fr.id);
   }
 
-  // Labels/shields: cùng khung z13 (ĐT/QL) — đối chiếu 2 engine
-  await jump(page, engine, [107.58, 16.48], 13);
+  // Labels/shields: vùng có QL1A + ĐT — đối chiếu 2 engine
+  await jump(page, engine, [107.591, 16.462], 13);
   await page.screenshot({
     path: path.join(OUT, `labels-${engine}.png`),
     clip: { x: 380, y: 140, width: 760, height: 480 }
   });
-  // Thêm crop z15 để xác nhận tem/màu không biến mất
-  await jump(page, engine, [107.58, 16.48], 15);
+  // Crop z15: đường QL1A nội thành
+  await jump(page, engine, [107.591, 16.462], 15);
   await page.screenshot({
     path: path.join(OUT, `labels-z15-${engine}.png`),
     clip: { x: 380, y: 140, width: 760, height: 480 }
   });
 
-  // Hubs z12 / z15
+  // Hubs z12 / z15 — center gần Ga Huế [107.578, 16.456] để có hub icon
   for (const z of [12, 15]) {
-    await jump(page, engine, [107.57, 16.48], z);
+    await jump(page, engine, [107.578, 16.456], z);
     await page.screenshot({ path: path.join(OUT, `hubs-z${z}-${engine}.png`) });
   }
 
