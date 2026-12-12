@@ -3,7 +3,7 @@
  */
 
 import { ico, showLotCiteCopiedTip } from '../../utils.js';
-import { buildLotCiteText, projectOfficialCiteName, lotCiteLevelOk } from '../../lotCiteCore.js';
+import { buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk } from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { lotModelFromFeat } from './card.js';
 
@@ -188,7 +188,8 @@ export function attachLotTools(host, {
       e.preventDefault();
       e.stopPropagation();
       const rawName = model.file || model.meta?.tenQH || '';
-      const pName = projectOfficialCiteName(rawName) || projectFullName(rawName) || rawName;
+      const pName = projectCiteDisplayName(rawName, model.pickLevel)
+        || projectFullName(rawName) || rawName;
       const meta = await resolveCiteAgency(model.meta?.slug || '', rawName);
       const text = buildLotCiteText({
         projectFullName: pName,

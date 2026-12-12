@@ -12,7 +12,9 @@ import {
   formatLandUseCite,
   formatCiteFar,
   lotCiteLevelOk,
-  projectOfficialCiteName
+  projectOfficialCiteName,
+  projectCiteDisplayName,
+  citeNameHasPlanTypePrefix
 } from '../public/js/lotCiteCore.js';
 import {
   lotTypeLabel, lotBannerLandUse, landUseWithSymbol, lotSymbol, shortLandUse, landUseBannerHtml
@@ -42,6 +44,12 @@ assert.ok(lotCiteLevelOk('qhct'));
 assert.ok(lotCiteLevelOk('qhc10'));
 assert.ok(lotCiteLevelOk('qhc25'));
 assert.ok(!lotCiteLevelOk('qh756'));
+
+const ttNam = projectCiteDisplayName('QHPK TT phía Nam', 'qhpk');
+assert.match(ttNam, /^Quy hoạch phân khu /);
+assert.ok(citeNameHasPlanTypePrefix(ttNam));
+assert.ok(citeNameHasPlanTypePrefix('Điều chỉnh QHPK khu A'));
+assert.ok(citeNameHasPlanTypePrefix('QHPK Kinh thành Huế'));
 
 const qhpkCite = buildLotCiteText({
   projectFullName: 'Điều chỉnh QHPK khu trung tâm phía Tây thành phố Huế',
@@ -175,7 +183,7 @@ const mlTools = fs.readFileSync(new URL('../public/js/maplibre/lots/tools.js', i
 assert.match(mlTools, /showLotCiteCopiedTip/);
 assert.match(mlTools, /resolveCiteAgency/);
 assert.match(mlTools, /lotCiteLevelOk/);
-assert.match(mlTools, /projectOfficialCiteName/);
+assert.match(mlTools, /projectCiteDisplayName/);
 assert.match(mlTools, /agency: meta\.agency/);
 assert.doesNotMatch(mlTools, /Đã chép thông tin quy hoạch lô/);
 
@@ -193,7 +201,7 @@ assert.ok(citeMake < buildupMake);
 assert.match(engine, /showLotCiteCopiedTip/);
 assert.match(engine, /lotCiteLevelOk/);
 assert.match(engine, /export function lotCiteEligible/);
-assert.match(engine, /projectOfficialCiteName/);
+assert.match(engine, /projectCiteDisplayName/);
 assert.match(engine, /cite:\s*lotCiteEligible\(p\)/);
 
 const qhct = fs.readFileSync(new URL('../public/js/qhctLayer.js', import.meta.url), 'utf8');

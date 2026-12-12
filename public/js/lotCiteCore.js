@@ -3,6 +3,7 @@
  * Cơ quan: trường sổ tay/catalog; thiếu thì theo ngày QĐ (≥01/01/2025 → TP Huế).
  */
 import { namesOfProject } from './projectNames.js';
+import { planLevelOf } from './generalPlan.js';
 
 function fold(s) {
   return String(s || '')
@@ -25,6 +26,46 @@ export function projectOfficialCiteName(tenQH) {
   const key = String(tenQH || '').trim();
   if (!key) return '';
   return namesOfProject({ tenQH: key }).tenDayDu || key;
+}
+
+/** Đã có tiền tố loại quy hoạch trong tên chép. */
+export function citeNameHasPlanTypePrefix(name) {
+  const f = fold(name);
+  return /^(quy hoach|dieu chinh|qhpk|qhct|qhc)\b/.test(f);
+}
+
+export function citeLevelPrefix(pickLevel) {
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv === 'qhpk') return 'Quy hoạch phân khu ';
+  if (lv === 'qhct') return 'Quy hoạch chi tiết ';
+  if (lv === 'qhc10' || lv === 'qhc25') return 'Quy hoạch chung ';
+  return '';
+}
+
+/** Thêm tiền tố theo cấp khi tenDayDu thiếu «Quy hoạch»/«Điều chỉnh»/QHPK… */
+export function formatProjectCiteName(fullName, pickLevel) {
+  const name = String(fullName || '').trim();
+  if (!name) return '';
+  if (citeNameHasPlanTypePrefix(name)) return name;
+  const prefix = citeLevelPrefix(pickLevel);
+  return prefix ? `${prefix}${name}` : name;
+}
+
+function inferCitePickLevel(tenQH, pickLevel) {
+  if (pickLevel && lotCiteLevelOk(pickLevel)) return String(pickLevel).toLowerCase();
+  const pl = planLevelOf(tenQH);
+  if (pl === 'QHPK') return 'qhpk';
+  if (pl === 'QHCT') return 'qhct';
+  if (pl === 'QHC') return 'qhc10';
+  return '';
+}
+
+/** Tên đồ án trong dòng «Theo …» (tenDayDu + tiền tố cấp nếu cần). */
+export function projectCiteDisplayName(tenQH, pickLevel) {
+  const key = String(tenQH || '').trim();
+  if (!key) return '';
+  const base = projectOfficialCiteName(key) || key;
+  return formatProjectCiteName(base, inferCitePickLevel(key, pickLevel));
 }
 
 export function lotCiteLevelOk(pickLevel) {

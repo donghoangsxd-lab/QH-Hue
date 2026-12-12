@@ -45,7 +45,7 @@ import {
 } from './lotPopup.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 import {
-  resolveApprovingAgency, buildLotCiteText, projectOfficialCiteName, lotCiteLevelOk
+  resolveApprovingAgency, buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk
 } from './lotCiteCore.js';
 import { schemeRecords } from './facetStore.js';
 
@@ -3192,7 +3192,8 @@ export function bindLotCiteCopy(popup, p, opts) {
     // Cùng nhãn banner Chức năng SDĐ — lotBannerLandUse → lotTypeLabel.
     const landUse = lotBannerLandUse(facility ? { ...p, ...facility, layer: p.layer || facility.layer } : p);
     const text = buildLotCiteText({
-      projectFullName: projectOfficialCiteName(projectName) || projectFullName(projectName) || projectName,
+      projectFullName: projectCiteDisplayName(projectName, p.pickLevel)
+        || projectFullName(projectName) || projectName,
       agency: meta.agency,
       coQuan: meta.coQuan,
       authority: meta.authority,
