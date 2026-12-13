@@ -189,6 +189,7 @@ export function suggestedFilenames() {
   const s = stamp();
   return {
     kml: `Phac-thao-${s}.kml`,
+    kmz: `Phac-thao-${s}.kmz`,
     dxf: `Phac-thao-${s}.dxf`
   };
 }
