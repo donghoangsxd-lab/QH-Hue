@@ -102,6 +102,29 @@ assert.equal(pack.shapes[2].color, '#a3a3e6');
 
 console.log('kml load color ok', pack.shapes.map(s => [s.tool, s.color]));
 
+const redKml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Style id="pureRed">
+    <LineStyle><color>ff0000ff</color></LineStyle>
+    <PolyStyle><color>ff0000ff</color></PolyStyle>
+  </Style>
+  <Placemark>
+    <name>Do thuan</name>
+    <styleUrl>#pureRed</styleUrl>
+    <Polygon><outerBoundaryIs><LinearRing>
+      <coordinates>107.59,16.47,0 107.591,16.47,0 107.591,16.471,0 107.59,16.47,0</coordinates>
+    </LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+</Document></kml>`;
+const redPack = sketchShapesFromKml(redKml);
+assert.equal(redPack.shapes[0].color, '#ff0000');
+const importColor = redPack.shapes[0].color || '#f43f5e';
+const importItem = { tool: 'polygon', color: importColor, pts: redPack.shapes[0].pts };
+assert.equal(importItem.color, '#ff0000');
+assert.equal(importColor, '#ff0000');
+const featureColor = importItem.color || '#f43f5e';
+assert.equal(featureColor, '#ff0000');
+
 const roundItems = [
   {
     id: 'a',

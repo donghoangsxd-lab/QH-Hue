@@ -66,6 +66,9 @@ import {
   TEXT_SIZES
 } from './sketchModel.js';
 import { createTextOverlay } from './textOverlay.js';
+import { isSketchPaletteOpen } from '../sketchSession.js';
+
+export { isSketchPaletteOpen, isSketchSessionActive } from '../sketchSession.js';
 
 let seq = 0;
 function nextId(prefix) {
@@ -727,7 +730,7 @@ export function initTools(map, opts = {}) {
   async function onClick(e) {
     if (state.destroyed) return;
     // Không bắt click khi không ở phiên phác thảo / tool — tránh nuốt click lô.
-    if (!state.tool && !state.sessionActive) return;
+    if (!isSketchPaletteOpen() && !state.tool && !state.sessionActive) return;
     if (texts.isEditing()) return;
 
     if (state.tool === 'edit-vertices' || state.tool === 'select') {
@@ -1275,7 +1278,9 @@ export function initTools(map, opts = {}) {
       const paint = sketchPaint();
       const added = [];
       for (const s of list) {
-        const c = s.color || paint.color;
+        const c = (s.color != null && String(s.color).trim())
+          ? String(s.color).trim()
+          : paint.color;
         const w = s.weight != null ? s.weight : paint.weight;
         if (s.tool === 'text') {
           const p = s.pts?.[0] || { lat: 0, lng: 0 };
@@ -1387,6 +1392,7 @@ export function initTools(map, opts = {}) {
 
     setSessionActive,
     isSessionActive: () => !!state.sessionActive,
+    isSketchSessionActive: isSketchPaletteOpen,
     getSelectedId: () => state.selectedId,
     clearSelection,
     deleteSelected,

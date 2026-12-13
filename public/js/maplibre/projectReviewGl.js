@@ -18,6 +18,7 @@ import {
 import { ANCHOR } from './style.js';
 import { TT16_PATTERN_ZOOM, landPatternKey } from '../tt16Symbols.js';
 import { bindMapLibreGesture } from './gesture.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 const SRC = {
   HT: 'review-dxf-ht',
@@ -128,6 +129,7 @@ function queryLayers(map) {
 }
 
 function onClick(map, e) {
+  if (isSketchSessionActive()) return;
   if (!handlers || gesture?.isDragClick?.()) return;
   const layers = queryLayers(map);
   if (!layers.length) return;

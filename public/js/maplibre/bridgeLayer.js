@@ -6,6 +6,8 @@
  * Chỉ hiện khi trục HTKT + lớp cn_giao_thong bật (xem axisLayers / axesUi).
  */
 
+import { isSketchSessionActive } from './sketchSession.js';
+
 export const BRIDGE_SRC = 'bridges-body';
 export const BRIDGE_SIDES_SRC = 'bridges-sides';
 export const BRIDGE_FLARE_SRC = 'bridges-flare';
@@ -201,6 +203,7 @@ export function initBridgeLayer(map, opts = {}) {
   };
 
   const onClick = (e) => {
+    if (isSketchSessionActive()) return;
     const f = e.features?.[0];
     if (!f?.properties) return;
     const maplibregl = opts.maplibregl || window.maplibregl;
