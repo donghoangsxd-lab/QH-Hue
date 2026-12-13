@@ -204,7 +204,7 @@ function wireSketchPalette(api) {
     b.style.setProperty('--c', b.dataset.color);
   });
 
-  let activeToolKey = 'polygon';
+  let activeToolKey = null;
 
   pal.addEventListener('click', async (e) => {
     const t = tools() || api;
@@ -791,9 +791,10 @@ export async function wireMapLibreToolbar(ctx = {}) {
         const open = !pal || pal.hidden || getComputedStyle(pal).display === 'none';
         setSketchPalette(open);
         if (open) {
-          syncToolUi('polygon');
+          syncToolUi(null);
           api.setSessionActive?.(true);
-          api.activate?.('sketch-polygon');
+          api.setPaintStyle?.({ opacity: 1 });
+          syncOpacityUi(1);
           syncMeasureButtons(api.getTool?.() || null);
         } else {
           api.setSessionActive?.(false);
