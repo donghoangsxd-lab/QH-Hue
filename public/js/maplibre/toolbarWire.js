@@ -6,6 +6,9 @@
 import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT, ico } from '../utils.js';
 import { wireToolbarGroupMenus, closeToolbarMenus } from '../toolbarMenus.js';
 import { isSplitGlOn, setSplitGl } from './planMapGl.js';
+import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from '../kmlLoad.js';
+import { sketchShapesFromDxf } from '../sketchExport.js';
+import { suggestedFilenames } from './tools/exportCad.js';
 import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
 
 const MEASURE_BTN = {
@@ -330,6 +333,50 @@ function wireSketchPalette(api) {
       t.deactivate?.();
       return;
     }
+    if (e.target.closest('#btnSketchImport')) {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.kml,.kmz,.dxf,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/dxf,image/vnd.dxf';
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file || !t.importItems) return;
+        const name = String(file.name || '');
+        let pack;
+        let kind = 'KML/KMZ';
+        try {
+          if (/\.dxf$/i.test(name)) {
+            kind = 'DXF';
+            if (file.size > KML_MAX_BYTES) throw new Error('File lớn hơn 8 MB. Rút gọn hình rồi nhập lại.');
+            pack = sketchShapesFromDxf(await file.text());
+          } else {
+            pack = sketchShapesFromKml(await kmlTextFromFile(file));
+          }
+        } catch (err) {
+          showToast(`❌ ${err.message || `Không nhập được file ${kind}.`}`, 'error');
+          return;
+        }
+        try {
+          const { count } = await t.importItems(pack.shapes);
+          const pts = pack.shapes.flatMap((s) => s.pts || []);
+          const map = mapGl();
+          if (map?.fitBounds && pts.length) {
+            const lngs = pts.map((p) => +p.lng);
+            const lats = pts.map((p) => +p.lat);
+            map.fitBounds(
+              [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+              { padding: 28, maxZoom: 16 }
+            );
+          }
+          t.setSessionActive?.(true);
+          const extra = pack.dropped ? ` · bỏ qua ${pack.dropped}` : '';
+          showToast(`✓ Đã nhập ${count} hình${extra}`, 'success');
+        } catch (err) {
+          showToast(`❌ ${err.message || 'Nhập file thất bại.'}`, 'error');
+        }
+      });
+      input.click();
+      return;
+    }
     if (e.target.closest('#btnSketchSave')) {
       const row = $('sketchSaveRow');
       if (row) row.hidden = !row.hidden;
@@ -338,20 +385,25 @@ function wireSketchPalette(api) {
     const exp = e.target.closest('[data-export]');
     if (exp) {
       try {
+        const names = suggestedFilenames();
         if (exp.dataset.export === 'kml' && t.exportKml) {
           const text = await t.exportKml();
-          downloadText(text, 'phac-thao.kml', 'application/vnd.google-earth.kml+xml');
+          downloadText(text, names.kml, 'application/vnd.google-earth.kml+xml');
           showToast('Đã tải KML', 'success');
+        } else if (exp.dataset.export === 'kmz' && t.exportKmz) {
+          const bytes = await t.exportKmz();
+          downloadBlob(bytes, names.kmz, 'application/vnd.google-earth.kmz');
+          showToast('Đã tải KMZ', 'success');
         } else if (exp.dataset.export === 'dxf' && t.exportDxf) {
           const out = await t.exportDxf();
-          downloadText(out.text, out.filenames?.dxf || 'phac-thao.dxf', 'application/dxf');
+          downloadText(out.text, out.filenames?.dxf || names.dxf, 'application/dxf');
           showToast('Đã tải DXF', 'success');
         } else {
           showToast('Xuất định dạng này trên MapLibre đang bổ sung', 'info');
         }
       } catch (err) {
         console.warn('[toolbarWire] export', err);
-        showToast('Xuất file thất bại', 'error');
+        showToast(`❌ ${err.message || 'Xuất file thất bại.'}`, 'error');
       }
     }
   });
@@ -370,10 +422,27 @@ function wireSketchPalette(api) {
 function downloadText(text, name, type) {
   const blob = new Blob([text], { type: type || 'text/plain' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  const href = URL.createObjectURL(blob);
+  a.href = href;
   a.download = name;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 2000);
+}
+
+function downloadBlob(data, name, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
+  const a = document.createElement('a');
+  const href = URL.createObjectURL(blob);
+  a.href = href;
+  a.download = name;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 2000);
 }
 
 function wireCompareChooser() {

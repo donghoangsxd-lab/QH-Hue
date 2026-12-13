@@ -42,6 +42,7 @@ import {
   toSketchItems,
   suggestedFilenames
 } from './exportCad.js';
+import { kmzBytesFromKmlText } from '../../sketchExport.js';
 import {
   setGeorefImage,
   clearGeorefImage,
@@ -1267,6 +1268,64 @@ export function initTools(map, opts = {}) {
       snapToleranceM = Number(m) || DEFAULT_SNAP_TOLERANCE_M;
     },
 
+    /** Nhập loạt từ KML/KMZ/DXF (một bước history). */
+    async importItems(shapes) {
+      const list = shapes || [];
+      if (!list.length) return { count: 0 };
+      const paint = sketchPaint();
+      const added = [];
+      for (const s of list) {
+        const c = s.color || paint.color;
+        const w = s.weight != null ? s.weight : paint.weight;
+        if (s.tool === 'text') {
+          const p = s.pts?.[0] || { lat: 0, lng: 0 };
+          added.push(makeTextItem({
+            id: nextId('txt'),
+            lng: +p.lng,
+            lat: +p.lat,
+            text: s.text || '',
+            color: c,
+            sizePx: s.sizePx || paint.sizePx || 16,
+            opacity: paint.opacity
+          }));
+          continue;
+        }
+        const pts = (s.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng }));
+        const it = {
+          id: nextId('item'),
+          tool: s.tool || 'polyline',
+          kind: 'sketch',
+          pts,
+          color: c,
+          weight: w,
+          dash: !!s.dash,
+          opacity: paint.opacity == null ? 1 : +paint.opacity,
+          ring: s.ring
+        };
+        if (it.tool === 'circle' && pts.length >= 2 && !it.ring?.length) {
+          try {
+            const len = await geo.pathLengthLeaflet([
+              [pts[0].lng, pts[0].lat],
+              [pts[1].lng, pts[1].lat]
+            ]);
+            const circle = await geo.circle([pts[0].lng, pts[0].lat], len.meters);
+            it.ring = circle.ring;
+          } catch (err) {
+            console.warn('[maplibre-tools] import circle', err?.message || err);
+          }
+        }
+        added.push(it);
+      }
+      state.items.push(...added);
+      pushHistory();
+      state.selectedId = added[added.length - 1]?.id || null;
+      syncFeatures();
+      syncHandles();
+      setLabel('', null);
+      notify();
+      return { count: added.length };
+    },
+
     /** Thêm hình có sẵn (test / clone). */
     addItem(raw) {
       let it;
@@ -1338,6 +1397,10 @@ export function initTools(map, opts = {}) {
 
     async exportKml() {
       return buildKml(toSketchItems(state.items));
+    },
+
+    exportKmz() {
+      return kmzBytesFromKmlText(buildKml(toSketchItems(state.items)));
     },
 
     /**

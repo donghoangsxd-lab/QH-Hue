@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { cssFromKmlColor } from '../public/js/kmlImport.js';
 import { sketchShapesFromKml } from '../public/js/kmlLoad.js';
+import { buildKml, toSketchItems } from '../public/js/maplibre/tools/exportCad.js';
 
 class XmlNode {
   constructor(name) {
@@ -100,3 +101,58 @@ assert.equal(pack.shapes[2].text, 'Chu xanh');
 assert.equal(pack.shapes[2].color, '#a3a3e6');
 
 console.log('kml load color ok', pack.shapes.map(s => [s.tool, s.color]));
+
+const roundItems = [
+  {
+    id: 'a',
+    tool: 'polygon',
+    kind: 'sketch',
+    pts: [{ lat: 16.46, lng: 107.58 }, { lat: 16.461, lng: 107.581 }, { lat: 16.46, lng: 107.581 }],
+    color: '#f43f5e',
+    weight: 3
+  },
+  {
+    id: 'b',
+    tool: 'polyline',
+    kind: 'sketch',
+    pts: [{ lat: 16.462, lng: 107.582 }, { lat: 16.463, lng: 107.583 }],
+    color: '#facc15',
+    weight: 2
+  },
+  {
+    id: 'c',
+    tool: 'text',
+    kind: 'sketch',
+    pts: [{ lat: 16.464, lng: 107.584 }],
+    text: 'Nhan',
+    color: '#22d3ee',
+    sizePx: 16
+  },
+  {
+    id: 'd',
+    tool: 'arrow',
+    kind: 'sketch',
+    pts: [{ lat: 16.465, lng: 107.585 }, { lat: 16.466, lng: 107.586 }],
+    color: '#a3e635',
+    weight: 3
+  },
+  {
+    id: 'e',
+    tool: 'circle',
+    kind: 'sketch',
+    pts: [{ lat: 16.467, lng: 107.587 }, { lat: 16.468, lng: 107.588 }],
+    ring: [
+      [107.587, 16.467],
+      [107.588, 16.467],
+      [107.588, 16.468],
+      [107.587, 16.468],
+      [107.587, 16.467]
+    ],
+    color: '#14b8a6',
+    weight: 2
+  }
+];
+const roundKml = buildKml(toSketchItems(roundItems));
+const roundPack = sketchShapesFromKml(roundKml);
+assert.equal(roundPack.shapes.length, roundItems.length, 'round-trip đủ số hình');
+console.log('kml sketch round-trip ok', roundPack.shapes.length);
