@@ -12,7 +12,7 @@ const ACI = {
 function stamp() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
 function xml(s) {
@@ -189,6 +189,7 @@ export function suggestedFilenames() {
   const s = stamp();
   return {
     kml: `Phac-thao-${s}.kml`,
+    kmz: `Phac-thao-${s}.kmz`,
     dxf: `Phac-thao-${s}.dxf`
   };
 }

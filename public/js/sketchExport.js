@@ -109,6 +109,12 @@ export function exportKmz(items) {
   download(zipStore([{ name: 'doc.kml', data: kml }]), `Phac-thao-${stamp()}.kmz`, 'application/vnd.google-earth.kmz');
 }
 
+/** ZIP store chỉ chứa doc.kml — dùng xuất KMZ MapLibre (không tự tải). */
+export function kmzBytesFromKmlText(kml) {
+  const data = new TextEncoder().encode(kml);
+  return zipStore([{ name: 'doc.kml', data }]);
+}
+
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
