@@ -71,13 +71,18 @@ export function ensureToolLayers(map) {
     source: SRC.features,
     filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
     paint: {
-      'line-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#020617'],
+      'line-color': [
+        'case',
+        ['==', ['get', 'selected'], true],
+        '#ffffff',
+        ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR]
+      ],
       'line-width': [
         '+',
         ['coalesce', ['get', 'weight'], 3],
-        ['case', ['==', ['get', 'selected'], true], 5, 3]
+        ['case', ['==', ['get', 'selected'], true], 4, 2]
       ],
-      'line-opacity': ['case', ['==', ['get', 'selected'], true], 0.85, 0.45]
+      'line-opacity': ['case', ['==', ['get', 'selected'], true], 0.85, 0.38]
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
   });

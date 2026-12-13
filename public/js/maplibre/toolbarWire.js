@@ -144,6 +144,16 @@ function syncDashUi(dash) {
   document.getElementById('sketchDashUse')?.setAttribute('href', dash ? '#i-sk-dash' : '#i-sk-solid');
 }
 
+function syncOpacityUi(opacity) {
+  const o = Number(opacity);
+  const val = Number.isFinite(o) ? Math.max(0.3, Math.min(1, o)) : 1;
+  document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
+    const on = Math.abs(Number(b.dataset.opacity) - val) < 0.05;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
 function syncToolUi(toolKey) {
   document.querySelectorAll('#sketchPalette [data-tool]').forEach((b) => {
     const on = !!toolKey && b.dataset.tool === toolKey;
@@ -185,10 +195,11 @@ function wireSketchPalette(api) {
   const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color
     || api.getPaintStyle?.()?.color
     || '#f43f5e';
-  api.setPaintStyle?.({ color: initial, weight: 3, dash: false });
+  api.setPaintStyle?.({ color: initial, weight: 3, dash: false, opacity: 1 });
   syncColorUi(initial);
   syncWeightUi(3);
   syncDashUi(false);
+  syncOpacityUi(1);
   pal.querySelectorAll('[data-color]').forEach((b) => {
     b.style.setProperty('--c', b.dataset.color);
   });
@@ -285,27 +296,12 @@ function wireSketchPalette(api) {
       return;
     }
 
-    const opacityBtn = e.target.closest('[data-opacity]');
-    if (opacityBtn || e.target.closest('#btnSketchOpacity')) {
-      let opacity = opacityBtn ? Number(opacityBtn.dataset.opacity) : null;
-      if (opacity == null || Number.isNaN(opacity)) {
-        const cur = Number(t.getPaintStyle?.()?.opacity);
-        const cycle = [1, 0.7, 0.4];
-        const i = cycle.findIndex((v) => Math.abs(v - (Number.isFinite(cur) ? cur : 1)) < 0.05);
-        opacity = cycle[(i + 1) % cycle.length];
-      }
+    const opacityBtn = e.target.closest('#sketchOpacityRow [data-opacity]');
+    if (opacityBtn) {
+      const opacity = Number(opacityBtn.dataset.opacity);
+      if (Number.isNaN(opacity)) return;
       t.setPaintStyle?.({ opacity });
-      const pct = `${Math.round(opacity * 100)}%`;
-      const main = $('btnSketchOpacity');
-      if (main) {
-        main.textContent = pct;
-        main.title = `Độ mờ tô/nét: ${pct}`;
-        main.setAttribute('aria-label', `Độ mờ tô và nét: ${pct}`);
-      }
-      document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
-        const on = Math.abs(Number(b.dataset.opacity) - opacity) < 0.05;
-        b.setAttribute('aria-pressed', String(on));
-      });
+      syncOpacityUi(opacity);
       return;
     }
 

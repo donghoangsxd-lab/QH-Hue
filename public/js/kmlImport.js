@@ -19,9 +19,20 @@ export function cssFromKmlColor(raw) {
   return null;
 }
 
+function colorInStyleBlock(block) {
+  if (!block) return null;
+  const direct = cssFromKmlColor(childText(block, 'color'));
+  if (direct) return direct;
+  for (const ce of descendants(block, 'color')) {
+    const c = cssFromKmlColor(ce.textContent?.trim());
+    if (c) return c;
+  }
+  return null;
+}
+
 function styleColor(styleEl, tag) {
   for (const st of children(styleEl, tag)) {
-    const c = cssFromKmlColor(childText(st, 'color'));
+    const c = colorInStyleBlock(st);
     if (c) return c;
   }
   return null;
@@ -62,13 +73,16 @@ function resolveStyleById(id, styles, maps, seen = new Set()) {
   if (styles.has(id)) return styles.get(id);
   const sm = maps.get(id);
   if (!sm) return null;
+  let fallback = null;
   for (const pair of children(sm, 'Pair')) {
-    if (childText(pair, 'key').toLowerCase() !== 'normal') continue;
+    const key = childText(pair, 'key').toLowerCase();
     const nested = children(pair, 'Style')[0];
-    if (nested) return nested;
-    return resolveStyleById(styleIdFromUrl(childText(pair, 'styleUrl')), styles, maps, seen);
+    const resolved = nested
+      || resolveStyleById(styleIdFromUrl(childText(pair, 'styleUrl')), styles, maps, seen);
+    if (key === 'normal' && resolved) return resolved;
+    if (!fallback && resolved) fallback = resolved;
   }
-  return null;
+  return fallback;
 }
 
 /** Style gắn Placemark: Style lồng trước, rồi styleUrl / StyleMap (key=normal). */

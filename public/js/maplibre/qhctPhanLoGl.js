@@ -5,6 +5,7 @@
 import { dataAssetVersion } from '../dataManifest.js';
 import { PHANLO_LABEL, qhctPhanLoBySlug } from '../qhctPhanLoCore.js';
 import { getMapLibreProto } from './boot.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 const SOURCE_LAYER = 'lots';
 const MIN_ZOOM = 16;
@@ -76,6 +77,7 @@ function bindClick(map) {
   if (!map || clickBound) return;
   clickBound = true;
   map.on('click', (e) => {
+    if (isSketchSessionActive()) return;
     if (!mounted.size || map.getZoom() < MIN_ZOOM) return;
     const layers = [...mounted.keys()].map((slug) => lineId(slug)).filter((id) => map.getLayer(id));
     if (!layers.length) return;

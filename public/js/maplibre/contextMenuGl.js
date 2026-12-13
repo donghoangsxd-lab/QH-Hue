@@ -3,6 +3,7 @@
  * app.js early-return khi boot MapLibre nên không gọi initMapContext([map, planMap]).
  */
 import { initMapContext } from '../mapContext.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 let bound = false;
 
@@ -28,6 +29,7 @@ export function installMapLibreContextFacade(map) {
       if (typeof fn !== 'function') return facade;
       if (type === 'contextmenu') {
         const wrap = (e) => {
+          if (isSketchSessionActive()) return;
           // cadastreGl đánh dấu khi đã chọn thửa → không mở menu chuột phải chung.
           if (e.originalEvent?._cadastreHandled) return;
           try { e.originalEvent?.preventDefault?.(); } catch { /* */ }

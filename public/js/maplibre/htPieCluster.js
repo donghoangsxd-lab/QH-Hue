@@ -13,6 +13,7 @@
 
 import { state, ICON_GROUP_KEYS, layerType, ntKindOf } from '../state.js';
 import { wardNameAt, outerWardLines } from '../mapEngine.js';
+import { isSketchSessionActive } from './sketchSession.js';
 import { browseState } from '../facetStore.js';
 import {
   BUFFER_COLORS,
@@ -633,6 +634,7 @@ export function initHtPieCluster(map) {
   }
 
   function onClick(e) {
+    if (isSketchSessionActive()) return;
     if (destroyed || mode !== 'pie') return;
     let feats = [];
     try {

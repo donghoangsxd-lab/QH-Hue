@@ -1776,7 +1776,13 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   font-size: var(--fs-sm); color: var(--text-muted); margin-right: 2px;
 }
 #sketchOpacityRow .sketch-btn { min-width: 36px; height: 26px; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600; }
-#sketchOpacityRow .sketch-btn[aria-pressed="true"] { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+#sketchOpacityRow .sketch-btn[aria-pressed="true"],
+#sketchOpacityRow .sketch-btn.active {
+  border-color: var(--accent-cyan); color: var(--text-on-accent);
+  background: var(--accent-cyan);
+  box-shadow: 0 0 6px rgba(var(--cyan-rgb), 0.45);
+}
+#sketchPalette #btnSketchDash svg.ico { stroke-width: 0; fill: none; }
 .sketch-lock {
   display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
   color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;

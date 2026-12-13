@@ -16,6 +16,7 @@ import { ANCHOR } from './style.js';
 import { setGeorefImage, clearGeorefImage } from './tools/georef.js';
 import { TT16_PATTERN_ZOOM, landPatternKey } from '../tt16Symbols.js';
 import { bindMapLibreGesture } from './gesture.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 const PREVIEW = {
   src: 'adj-preview',
@@ -118,6 +119,7 @@ function clearHover(map) {
 }
 
 function onClick(e) {
+  if (isSketchSessionActive()) return;
   if (gesture?.isDragClick?.()) return;
   const map = e.target;
   const layers = [PREVIEW.fill, PREVIEW.circle, ITEMS.fill, ITEMS.line, ITEMS.circle]

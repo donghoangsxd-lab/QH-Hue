@@ -10,6 +10,7 @@ import {
   EMPTY_OUTLINE_FC
 } from './tileEdgeLine.js';
 import { selectParcelGl, initParcelGl } from './lots/parcel.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 const SRC = 'base-cadastre';
 const OUTLINE_SRC = 'base-cadastre-outline';
@@ -278,6 +279,7 @@ export function initCadastreGl(map) {
   wired = true;
 
   const onCadContext = (e) => {
+    if (isSketchSessionActive()) return;
     if (!visible || !map.getLayer(FILL_ID)) return;
     const z = map.getZoom() || 0;
     if (z < MIN_ZOOM) return;
@@ -303,6 +305,7 @@ export function initCadastreGl(map) {
   // Long-press mobile: touchstart → chờ 500ms → chọn thửa
   const canvas = map.getCanvas();
   canvas.addEventListener('touchstart', (ev) => {
+    if (isSketchSessionActive()) return;
     if (!visible || !map.getLayer(FILL_ID)) return;
     if (ev.touches.length !== 1) return;
     const touch = ev.touches[0];

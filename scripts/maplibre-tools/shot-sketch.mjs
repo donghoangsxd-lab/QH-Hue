@@ -268,7 +268,7 @@ async function main() {
     document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
       b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.opacity) - 0.7) < 0.05));
     });
-    const main = document.getElementById('btnSketchOpacity');
+    const main = null; // btnSketchOpacity đã bỏ
     if (main) {
       main.textContent = '70%';
       main.title = 'Độ mờ tô/nét: 70%';

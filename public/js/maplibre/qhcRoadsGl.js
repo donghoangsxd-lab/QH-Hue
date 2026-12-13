@@ -15,6 +15,7 @@ import {
   ROAD_CLASSES
 } from '../qhcRoads.js';
 import { ANCHOR } from './style.js';
+import { isSketchSessionActive } from './sketchSession.js';
 
 const SRC = { 10: 'qhc-roads-10', 25: 'qhc-roads-25' };
 const FOCUS_SRC = { 10: 'qhc-roads-10-focus', 25: 'qhc-roads-25-focus' };
@@ -567,6 +568,7 @@ function hitLayerIds(scale) {
 function onMapClick(e) {
   const map = mapRef;
   if (!map || !e?.lngLat) return;
+  if (isSketchSessionActive()) return;
   for (const scale of [25, 10]) {
     if (!roadsWanted(scale)) continue;
     const layers = hitLayerIds(scale);
