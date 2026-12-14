@@ -62,4 +62,24 @@ assert.equal(lots[0].lotCode, 'OTT.1.01');
 const soTay = read('public/data/qh-so-tay.json').items.find((r) => r.ma === 'TH.B.018');
 assert.match(soTay.linkGis, /mapid=25996/);
 
+// Danh sách đồ án quy hoạch (bảng danh mục / dashboard trục B): sổ tay TH.B.018 ghép đồ án mới, bấm tên phóng tới ranh mới; bản cũ không còn dòng.
+const { planRowsFromSoTay } = await import('../public/js/catalogTableCore.js');
+const { enrichCatalogWithSchemes } = await import('../public/js/soTayMatch.js');
+const { mergeLinkedProjects } = await import('../public/js/linkedLots.js');
+const oldEntry = { tenQH: 'QHPK E - Đô thị mới An Vân Dương -', slug: OLD, dir: true, lands: 175, boundary: cat.boundary, bbox: cat.bbox, wards: cat.wards };
+const linked = read('public/data/qhc-xa/catalog.json').projects;
+const catalog = enrichCatalogWithSchemes(mergeLinkedProjects([oldEntry], linked).filter((p) => !isSupersededScheme(p.slug)), schemes);
+const allItems = read('public/data/qh-so-tay.json').items;
+for (const items of [allItems, allItems.map((i) => (i.ma === 'TH.B.018' ? { ...i, linkGis: '' } : i))]) {
+  const rows = planRowsFromSoTay(items, catalog, {});
+  const r = rows.find((x) => x.id === 'TH.B.018');
+  assert.ok(r && r.matched, 'TH.B.018 phải ghép catalog');
+  assert.equal(r.slug, NEW);
+  assert.equal(r.zoomKey, cat.tenQH, 'bấm tên phải phóng tới ranh đồ án mới');
+  assert.ok(r.hasBoundary);
+  assert.equal(r.quyetDinh, '3204/QĐ-UBND');
+  assert.equal(r.ngay, '28/09/2026');
+  assert.equal(r.htLayers, 1);
+  assert.ok(!rows.some((x) => x.slug === OLD), 'bản cũ không được hiện như đồ án hiện hành');
+}
 console.log('test-qhpk-khu-e-replace: OK');
