@@ -8,6 +8,7 @@ import { loadCatalog } from '../projectFiles.js';
 import { planLevelOf } from '../generalPlan.js';
 import { schemesForLevel } from './planCatalog.js';
 import { ranhOutlineFeatures } from './tileEdgeLine.js';
+import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
 import { ANCHOR } from './style.js';
 
 const SRC = {
@@ -56,8 +57,8 @@ function waitIdle(ms = 1500) {
 }
 
 function ranhDoAnQhpkGeomBySlug(map) {
-  const out = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return out;
+  const bySlug = new Map();
+  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
   try {
     const feats = map.querySourceFeatures('plan-ranh_do_an', {
       sourceLayer: 'ranh',
@@ -65,11 +66,27 @@ function ranhDoAnQhpkGeomBySlug(map) {
     }) || [];
     for (const f of feats) {
       const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry || out.has(slug)) continue;
+      if (!slug || !f.geometry) continue;
       if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
-      out.set(String(slug), f.geometry);
+      const g = f.geometry;
+      const ring = g.type === 'Polygon' ? g.coordinates?.[0] : null;
+      if (ring && ring.length <= 6) {
+        const xs = new Set(ring.map((p) => Number(p[0]).toFixed(5)));
+        const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
+        if (xs.size <= 2 && ys.size <= 2) continue;
+      }
+      const key = String(slug);
+      if (!bySlug.has(key)) bySlug.set(key, []);
+      bySlug.get(key).push(f);
     }
   } catch { /* */ }
+  const out = new Map();
+  for (const [slug, pieces] of bySlug) {
+    const best = pickBestLotPieces(pieces);
+    const assembled = assembleLotGeometry(best);
+    const geom = unionLotGeometry(assembled) || assembled;
+    if (geom) out.set(slug, geom);
+  }
   return out;
 }
 
