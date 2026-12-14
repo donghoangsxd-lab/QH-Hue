@@ -5134,7 +5134,8 @@ body.catalog-link-pick .leaflet-container {
   box-sizing: border-box;
   transition: transform 0.25s ease, opacity 0.2s ease, visibility 0s;
 }
-body.bottom-max .bottom-panel { top: 0; right: 0; height: auto; z-index: 2500; }
+/* max-height: none — #232 đặt max-height: var(--bottom-h) (25vh) cho dock, làm panel phóng to chỉ dời lên mép trên mà vẫn cao 1/4 */
+body.bottom-max .bottom-panel { top: 0; right: 0; height: auto; max-height: none; z-index: 2500; }
 /* Thu gọn: trượt xuống dưới mép màn hình, giữ nguyên kích thước để biểu đồ không phải vẽ lại */
 body.bottom-collapsed:not(.project-review:not(.project-view)) .bottom-panel {
   transform: translateY(100%);
