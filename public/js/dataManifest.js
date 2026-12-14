@@ -102,7 +102,7 @@ export const DATA_MANIFEST = {
   "qhct-tiles/qhct-xay-dung-khu-vuc-huong-long-af939c14.pmtiles": "41e23c6f0bbf",
   "qhct-tiles/qhct-xd-khu-tdc-lap-an-6b1a73c1.pmtiles": "2bbeafb4299a",
   "qhct-tiles/qhpk-khai-trien-khu-vuc-quang-truong-trung-tam-quang-truong-424d2f3f.pmtiles": "0af49ddcb2d2",
-  "qhpk-overlaps.json": "0a59d3fb496c",
+  "qhpk-overlaps.json": "48c11f82fefa",
   "qhpk-pilot/2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6.pmtiles": "92b8dcd0fb39",
   "qhpk-pilot/qhct-dan-nam-giao-va-vung-phu-can-a07164ce.pmtiles": "d122550d3134",
   "qhpk-pilot/qhct-khu-do-thi-chan-may-cfa632bd.pmtiles": "245a5b6d65d7",

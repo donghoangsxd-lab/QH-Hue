@@ -1520,6 +1520,7 @@ const LABEL_ALIAS = {
   DATKHACHSANCAOTANG: 'DL', // Đất khách sạn cao tầng
   DATLAMVIENCANHQUAN: 'CX-CD', // Đất lâm viên cảnh quan
   DATKHUCONGNGHECAO: 'SX-CN', // Đất khu công nghệ cao
+  CONGNGHESOTAPTRUNG: 'SX-CN', // Công nghệ số tập trung (QHPK Khu E 2026): Dong duyệt 14/12/2026 mượn tạm màu/hoa văn đất công nghiệp, giữ tên
   DATNHAKHONHAXUONG: 'SX-CN', // Đất nhà kho, nhà xưởng
   DATRUNGDEBAOTON: 'RPH', // Đất rừng dẻ bảo tồn
   BUNGALOW01TANG: 'DL', // Bungalow 01 tầng
