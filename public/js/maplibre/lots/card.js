@@ -22,7 +22,7 @@ import { formatPlanArea, escapeHtml } from '../../utils.js';
 import { sanitizeZoneDescText } from '../../lotCiteCore.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { wardNameAt } from '../../mapEngine.js';
-import { resolveLotKey } from '../symbology.js';
+import { resolveLotKey, schemeLotCodeRule } from '../symbology.js';
 import { allSchemeCatalog } from '../planCatalog.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
@@ -221,7 +221,8 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   const model = lotModelFromFeat(feat, plans);
   if (opts.plan) model.plan = opts.plan;
   if (opts.facilityName && !model.name) model.name = opts.facilityName;
-  const type = lotBannerLandUse(model) || (model.style && model.style.label) || model.layer || 'Lô quy hoạch';
+  const ruleLabel = (schemeLotCodeRule(model.props || {}) || {}).label || '';
+  const type = ruleLabel || lotBannerLandUse(model) || (model.style && model.style.label) || model.layer || 'Lô quy hoạch';
   // Cùng Leaflet landPopupHtml: chỉ ký hiệu lô (OHT.B-10), không chuỗi CAD/ten_lo dài.
   const code = lotSymbol(model.name || '', model.lotCode || '') || '';
   const tone = (model.style && model.style.color) || '#94a3b8';
