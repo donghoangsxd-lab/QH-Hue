@@ -491,6 +491,20 @@ export function wardMarks(name) {
   return { ht: ht ? ht.level : '—', htTitle, plan, planTitle, note: pd ? pd.note : '' };
 }
 
+/**
+ * Loại dùng để tô màu + tem (badge) trên bản đồ phân loại phường/xã (tab Đơn vị hành chính):
+ * cùng cột «Loại» của bảng — HT: QĐ 614 (marks.ht); QH: đến 2030 theo QĐ 756 (marks.plan).
+ * Chỉ phường; xã (kể cả «PĐ III») giữ nền xanh, không tem. Trả 'II' | 'III' | null.
+ */
+export function dvhcMapLevel(name, mode) {
+  if (!String(name || '').startsWith('Phường ')) return null;
+  const marks = wardMarks(name);
+  const raw = mode === 'QH' ? marks.plan : marks.ht;
+  if (raw === 'II') return 'II';
+  if (raw === 'III' || raw === 'PĐ III') return 'III';
+  return null;
+}
+
 function checkBare(names, label) {
   const seen = new Set();
   for (const name of names) {

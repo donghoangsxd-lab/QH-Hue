@@ -29,6 +29,7 @@ import { state } from '../state.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
 import { visionLevel, URBANS_VISION } from '../urbanVision.js';
+import { dvhcMapLevel } from '../doThiQd756.js';
 import { planLevelOf } from '../generalPlan.js';
 import { loadCatalog } from '../projectFiles.js';
 import { schemesForLevel, sourcesForLevel, allSchemeCatalog } from './planCatalog.js';
@@ -124,6 +125,24 @@ const SECTOR_TO_CN = {
   'thong-tin-lien-lac': 'cn_thong_tin_lien_lac',
   sdd: 'cn_sdd'
 };
+
+/** Mode HT/QH của bản đồ phân loại phường/xã (tab Đơn vị hành chính) — theo cột bảng, không theo adminUrbanSide. */
+let dvhcFillMode = 'HT';
+function dvhcFillOn() {
+  return !!document.getElementById('chk_dvhc')?.checked
+    && !document.getElementById('chk_urban')?.checked;
+}
+function adminFillProp() {
+  if (dvhcFillOn()) return dvhcFillMode === 'QH' ? 'fillColorDvhcQh' : 'fillColorDvhcHt';
+  return adminUrbanSide === 'QH' ? 'fillColorQh' : 'fillColorHt';
+}
+/** Gọi từ dvhcClassLayer.setDvhcClassMode khi đổi cột HT/QH trên tab Đơn vị hành chính. */
+export function setDvhcFillMode(next) {
+  dvhcFillMode = next === 'QH' ? 'QH' : 'HT';
+  const map = mapGl();
+  if (map) styleAdminLayers(map, 'urban');
+  return { ok: !!map, mode: dvhcFillMode };
+}
 
 function levelFill(level) {
   return level && LEVEL_FILL[level] ? LEVEL_FILL[level] : RURAL_FILL;
@@ -535,8 +554,10 @@ export function syncUrbanFillOpacity(map = mapGl()) {
   const baseOp = zoomFillLf(z);
   const op = urbanFocusDimmed ? 0 : baseOp * userFillMul;
   const ruralOp = urbanFocusDimmed ? 0 : op * 0.5;
-  // Tab ĐVHC luôn dùng phân loại HT (level) dù adminUrbanSide có thể là QH.
-  const levelKey = (!dvhcMode && adminUrbanSide === 'QH') ? 'levelQh' : 'level';
+  // Tab ĐVHC: độ đục theo phân loại của cột HT/QH đang xem (cùng nguồn với màu tô).
+  const levelKey = dvhcMode
+    ? (dvhcFillMode === 'QH' ? 'levelDvhcQh' : 'level')
+    : (adminUrbanSide === 'QH' ? 'levelQh' : 'level');
   if (map.getLayer('overlay-admin-fill')) {
     try {
       // Focus đô thị: Leaflet ẩn pane tô (.urban-focused) — GL opacity 0 để lộ phủ QHC/QHPK/QHCT.
@@ -620,7 +641,7 @@ function styleAdminLayers(map, mode = 'urban') {
     if (mode === 'qhc25') {
       map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
     } else {
-      const fillProp = adminUrbanSide === 'QH' ? 'fillColorQh' : 'fillColorHt';
+      const fillProp = adminFillProp();
       map.setPaintProperty('overlay-admin-fill', 'fill-color', [
         'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
       ]);
@@ -1125,7 +1146,7 @@ export async function setAdminUrbanSide(side) {
   adminUrbanSide = side === 'QH' ? 'QH' : 'HT';
   if (!map) return { ok: false, side: adminUrbanSide };
   if (map.getLayer('overlay-admin-fill')) {
-    const fillProp = adminUrbanSide === 'QH' ? 'fillColorQh' : 'fillColorHt';
+    const fillProp = adminFillProp();
     try {
       map.setPaintProperty('overlay-admin-fill', 'fill-color', [
         'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
@@ -1157,7 +1178,8 @@ export async function setAdminUrbanSide(side) {
     }
   }
   styleAdminLayers(map, 'urban');
-  import('./dvhcClassGl.js').then((m) => m.setDvhcBadgeMode(adminUrbanSide)).catch(() => {});
+  // Tem ĐVHC theo mode cột HT/QH của tab Đơn vị hành chính (dvhcClassLayer.setDvhcClassMode),
+  // không reset theo adminUrbanSide — tab ĐVHC luôn gọi showUrbanPlanOnBase(false) nên trước đây tem kẹt HT.
   return {
     ok: true,
     side: adminUrbanSide,
@@ -1186,6 +1208,8 @@ async function ensureAdminFcCache() {
       const lvlQh = visionLevel(name)?.level || null;
       const fillHt = levelFill(lvlHt);
       const fillQh = levelFill(lvlQh);
+      const lvlDvhcHt = dvhcMapLevel(name, 'HT');
+      const lvlDvhcQh = dvhcMapLevel(name, 'QH');
       return {
         ...f,
         properties: {
@@ -1194,7 +1218,10 @@ async function ensureAdminFcCache() {
           fillColorQh: fillQh,
           fillColor: fillHt,
           level: lvlHt || 'rural',
-          levelQh: lvlQh || 'rural'
+          levelQh: lvlQh || 'rural',
+          fillColorDvhcHt: levelFill(lvlDvhcHt),
+          fillColorDvhcQh: levelFill(lvlDvhcQh),
+          levelDvhcQh: lvlDvhcQh || 'rural'
         }
       };
     });

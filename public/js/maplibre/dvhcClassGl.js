@@ -4,7 +4,7 @@
  * Nền tô phường/xã II/III/xanh nằm trong overlay-admin-fill (axisLayers.js).
  */
 import { state } from '../state.js';
-import { wardMarks } from '../doThiQd756.js';
+import { dvhcMapLevel } from '../doThiQd756.js';
 import { registerInfraIcons, urbanBadgeImageExpr } from './infra/icons.js';
 import { ANCHOR } from './style.js';
 import { ensureWardsLoaded } from './htPieCluster.js';
@@ -25,14 +25,6 @@ let dvhcBadgeVisible = false;
 
 function mapGl() {
   return mapRef || window.__maplibreProto?.map || null;
-}
-
-function classOf(name, mode) {
-  const marks = wardMarks(name);
-  const raw = mode === 'QH' ? marks.plan : marks.ht;
-  if (raw === 'II') return 'II';
-  if (raw === 'III' || raw === 'PĐ III') return 'III';
-  return null;
 }
 
 function isPhuong(name) {
@@ -63,7 +55,7 @@ function buildBadgeData(mode) {
     if (!w?.name) continue;
     // Chỉ phường nhận badge II/III; xã giữ nền xanh không số (parity dvhcClassLayer.js).
     if (!isPhuong(w.name)) continue;
-    const cls = classOf(w.name, mode);
+    const cls = dvhcMapLevel(w.name, mode);
     if (!cls) continue;
     // Dùng lat/lng có sẵn hoặc tính centroid khi ensureWardsLoaded bỏ qua bởi vì geometry đã có.
     let lat = w.lat, lng = w.lng;
@@ -150,7 +142,6 @@ export async function setDvhcBadgeVisible(on, map) {
 
 export function setDvhcBadgeMode(mode, map) {
   const m = mode === 'QH' ? 'QH' : 'HT';
-  if (m === currentMode) return;
   currentMode = m;
   if (!dvhcBadgeVisible) return;
   const gl = map || mapGl();
