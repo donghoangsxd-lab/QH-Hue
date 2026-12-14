@@ -4,7 +4,7 @@ import { map, WARD_BOUNDS_EVENT } from './mapEngine.js';
 import { getWardDraw } from './wardSeam.js';
 import { state } from './state.js';
 import { escapeHtml } from './utils.js';
-import { wardMarks } from './doThiQd756.js';
+import { wardMarks, dvhcMapLevel } from './doThiQd756.js';
 import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
 import { isMapDragClick } from './mapGesture.js';
 
@@ -59,11 +59,8 @@ let xaRenderer = null;
 const groups = { fills: L.layerGroup(), badges: L.layerGroup() };
 
 function classOf(name) {
-  const marks = wardMarks(name);
-  const raw = mode === 'QH' ? marks.plan : marks.ht;
-  if (raw === 'II') return 'II';
-  if (raw === 'III' || raw === 'PĐ III') return 'III';
-  return null;
+  // Cùng quy tắc với MapLibre (fill overlay-admin-fill + tem) và bảng «Loại».
+  return dvhcMapLevel(name, mode);
 }
 
 function isPhuong(name) {
@@ -170,6 +167,10 @@ export function setDvhcClassMode(next) {
   if (m === mode) return;
   mode = m;
   if (visible) draw();
+  // MapLibre: tô nền phường theo cùng mode HT/QH (không theo adminUrbanSide của tab đô thị).
+  import('./maplibre/axisLayers.js')
+    .then((ax) => ax.setDvhcFillMode?.(m))
+    .catch(() => {});
   import('./maplibre/dvhcClassGl.js')
     .then((gl) => gl.setDvhcBadgeMode(m))
     .catch(() => {});
