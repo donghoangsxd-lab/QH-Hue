@@ -14,10 +14,12 @@ import { planLevelOf } from '../public/js/generalPlan.js';
 import { formatDecisionCite } from '../public/js/decisionCite.js';
 import { newerParty, overlapTip, parseDecisionYmd, pointInGeom } from '../public/js/qhpkOverlap.js';
 import { mapIdOf, qdKey, zoneLetter } from '../public/js/soTayMatch.js';
+import { isSupersededScheme } from '../public/js/supersededSchemes.js';
 
 const OUT = 'public/data/qhpk-overlaps.json';
 const SCHEMES = 'public/data/chuyen-nganh/schemes.json';
 const SO_TAY = 'public/data/qh-so-tay.json';
+const LINKED = 'public/data/qhc-xa/catalog.json';
 const GCS = 'https://storage.googleapis.com/hue-infra-data-us/projects/index.json';
 const SLIVER_M2 = 200;
 const RULE = 'Ngày ban hành QĐ muộn hơn thắng. Cùng ngày, hoặc cả hai thiếu ngày: số QĐ lớn hơn thắng. Vẫn hòa: đứng sau trong catalog schemes.json thắng. Một bên có ngày, bên kia không: bên có ngày thắng.';
@@ -311,7 +313,12 @@ function clipParty(p) {
 
 async function main() {
   const index = await readIndex(process.argv);
-  const projects = Array.isArray(index.projects) ? index.projects : [];
+  const fromIndex = Array.isArray(index.projects) ? index.projects : [];
+  // Đồ án linked (gisHue tĩnh, không có trong projects/index.json): thêm vào nếu chưa có slug.
+  const have = new Set(fromIndex.map((p) => p && p.slug));
+  const linked = (JSON.parse(fs.readFileSync(LINKED, 'utf8')).projects || []).filter((p) => p && p.slug && !have.has(p.slug));
+  // Đồ án bị hồ sơ mới thay thế (supersededSchemes.js) không tham gia chồng ranh.
+  const projects = fromIndex.concat(linked).filter((p) => !(p && isSupersededScheme(p.slug)));
   const schemes = JSON.parse(fs.readFileSync(SCHEMES, 'utf8')).schemes || [];
   const bySlug = new Map();
   schemes.forEach((row, i) => {

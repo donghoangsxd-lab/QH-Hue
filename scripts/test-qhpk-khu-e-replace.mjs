@@ -82,4 +82,20 @@ for (const items of [allItems, allItems.map((i) => (i.ma === 'TH.B.018' ? { ...i
   assert.equal(r.htLayers, 1);
   assert.ok(!rows.some((x) => x.slug === OLD), 'bản cũ không được hiện như đồ án hiện hành');
 }
+// --- Việc 1: «Công nghệ số tập trung» mượn màu/hoa văn đất công nghiệp (Dong duyệt 14/12/2026), giữ tên
+{
+  const sym = await import('../public/js/tt16Symbols.js');
+  assert.equal(sym.landPatternKey('Công nghệ số tập trung'), 'SX-CN');
+  assert.equal(sym.landAliasName('Công nghệ số tập trung'), 'Công nghệ số tập trung');
+  assert.equal(sym.landPatternKey('Đất khu công nghệ cao'), 'SX-CN', 'alias cũ không đổi');
+}
+// --- Việc 3: qhpk-overlaps.json có Khu E mới, không còn Khu E cũ / bản legacy
+{
+  const pairs = read('public/data/qhpk-overlaps.json').pairs;
+  const OLD_LEGACY = 'qhpk-khu-e-dtm-an-van-duong-5a5a9f9b';
+  assert.ok(!pairs.some((p) => [p.winner.slug, p.loser.slug].some((x) => x === OLD || x === OLD_LEGACY)), 'còn Khu E cũ trong overlaps');
+  const mine = pairs.filter((p) => p.winner.slug === NEW || p.loser.slug === NEW);
+  assert.ok(mine.length >= 3, 'Khu E mới phải có vùng chồng ranh');
+  assert.ok(mine.every((p) => p.winner.slug === NEW), 'Khu E mới (28/9/2026) thắng các đồ án cũ hơn');
+}
 console.log('test-qhpk-khu-e-replace: OK');
