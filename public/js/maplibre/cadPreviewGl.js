@@ -15,7 +15,7 @@ import {
 } from './cadDxfShared.js';
 import { ANCHOR } from './style.js';
 import { bindMapLibreGesture } from './gesture.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const SRC = 'cad-preview';
 const SRC_MARK = 'cad-review-mark';
@@ -73,7 +73,7 @@ function wire(map) {
 }
 
 function onClick(e) {
-  if (isSketchSessionActive()) return;
+  if (isMapClickLocked()) return;
   if (!handlers || gesture?.isDragClick?.()) return;
   const map = e.target;
   const layers = [FILL, CIRCLE].filter((id) => map.getLayer(id));

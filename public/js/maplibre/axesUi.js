@@ -13,7 +13,7 @@ import { state, parkTierOf, bumpDataVersion } from '../state.js';
 import { infraListUrl } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 import { applyQhClassification } from '../qhClass.js';
 import { refreshGeneralPlanPanel, initGeneralPlanEvents } from '../generalPlanUi.js';
 import { LAYER as INFRA_LAYER, HEATMAP_OPACITY } from './infra/constants.js';
@@ -363,6 +363,7 @@ function wireArchClicks() {
   if (!map || map.__archClickBound) return;
   map.__archClickBound = true;
   map.on('click', 'axis-arch-circle', (e) => {
+    if (isMapClickLocked()) return;
     const id = e.features?.[0]?.properties?.id;
     if (!id) return;
     e.originalEvent?.stopPropagation?.();
@@ -452,7 +453,7 @@ function wireAdminUrbanClick() {
   document.documentElement.dataset.mlAdminUrbanClick = '1';
 
   const onBadge = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     if (!document.body.classList.contains('dothi-browse')
       && !document.body.classList.contains('dvhc-browse')) return;
     const id = e.features?.[0]?.properties?.id;
@@ -475,7 +476,7 @@ function wireAdminUrbanClick() {
 
   // Click nét ranh / tô part đô thị (parity Leaflet hit polyline).
   const onUrbanGeom = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     if (!document.body.classList.contains('dothi-browse')) return;
     const id = e.features?.[0]?.properties?.id;
     if (!id) return;
@@ -489,7 +490,7 @@ function wireAdminUrbanClick() {
   };
 
   const onMap = async (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     if (!document.body.classList.contains('dothi-browse')
       && !document.body.classList.contains('dvhc-browse')) return;
     if (e?.originalEvent?.defaultPrevented) return;
@@ -530,7 +531,7 @@ function wireInvestMapClicks() {
   map.__investClickBound = true;
   const layers = ['infra-invest-fill', 'infra-invest-line', 'axis-invest-circle'];
   const onHit = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     const props = e.features?.[0]?.properties;
     if (!props) return;
     try { e.originalEvent?.stopPropagation?.(); } catch { /* */ }

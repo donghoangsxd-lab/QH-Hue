@@ -8,7 +8,7 @@ import { escapeHtml, fmtNum } from '../utils.js';
 import { clipOsmFeatures, countGroups } from '../osmClip.js';
 import { trackWork } from '../loadProgress.js';
 import { ANCHOR } from './style.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const RAIL_MIN_ZOOM = 11;
 
@@ -370,7 +370,7 @@ export function initOsmOpenGl(map) {
   ensureLayers(map);
 
   const onInteract = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     const f = e.features?.[0];
     if (!f?.properties) return;
     const Popup = window.maplibregl?.Popup;

@@ -7,6 +7,7 @@ import { schemeByName, schemeBySlug } from '../qhpkTiles.js';
 import { state } from '../state.js';
 import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const RANH_LAYER_IDS = [
   'axis-qhct-catalog-ranh-fill',
@@ -170,6 +171,8 @@ function syncFromProjectCheckbox(input) {
 
 function onRanhClick(e) {
   if (!isMapLibre()) return;
+  // Đang phác thảo / đo: không chọn đồ án theo ranh (tránh zoom ra cả ranh giới).
+  if (isMapClickLocked()) return;
   const map = mapGl();
   if (!map) return;
   if (e?.originalEvent?.defaultPrevented) return;

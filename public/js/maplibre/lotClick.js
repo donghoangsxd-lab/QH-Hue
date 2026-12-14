@@ -6,7 +6,7 @@ import { protoLotPopupHtml } from './lotPopupHtml.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isZoomWindowGlOn } from './zoomWindowGl.js';
 import { trafficWashOn } from '../trafficWash.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 let selected = null; // { source, id, sourceLayer }
 
@@ -85,7 +85,7 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
   const gesture = bindMapLibreGesture(map);
 
   const onClick = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     if (gesture.isDragClick()) return;
     if (isZoomWindowGlOn()) return;
     // Khi lớp giao thông đang bật (nền bị làm mờ), khóa chọn lô nền.

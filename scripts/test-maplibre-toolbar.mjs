@@ -30,7 +30,7 @@ const pub = path.join(root, 'public');
   assert.match(wire, /syncOpacityUi/, 'độ mờ: ba nút preset');
   const gate = fs.readFileSync(path.join(pub, 'js/maplibre/sketchSession.js'), 'utf8');
   assert.match(gate, /isSketchPaletteOpen/, 'cổng palette phác thảo');
-  assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/lotClick.js'), 'utf8'), /isSketchSessionActive/, 'chặn click lô khi sketch');
+  assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/lotClick.js'), 'utf8'), /is(SketchSessionActive|MapClickLocked)/, 'chặn click lô khi sketch');
   assert.doesNotMatch(wire, /btnSketchOpacity/, 'đã bỏ nút cycle độ mờ');
   const boot = fs.readFileSync(path.join(pub, 'js/maplibre/wireBoot.js'), 'utf8');
   assert.match(boot, /toolbarWire/, 'wireBoot gắn toolbarWire');
