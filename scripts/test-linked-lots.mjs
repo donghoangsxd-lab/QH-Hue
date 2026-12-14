@@ -112,7 +112,8 @@ const want = [
   ['qhc-xa-huong-phu-5508dd54', 'QHC xã Hương Phú', 'Xã Khe Tre', 20801],
   ['qhc-xa-thuong-quang-6d7401ee', 'QHC xã THƯỢNG QUẢNG', 'Xã Long Quảng', 20798]
 ];
-assert.equal(catalog.projects.length, want.length);
+// Catalog linked còn có QHPK nhập gisHue (vd. Khu E 2026) — đếm riêng QHC xã.
+assert.equal(catalog.projects.filter(p => planLevelOf(p.tenQH) === 'QHC').length, want.length);
 want.forEach(([slug, name, ward, mapid]) => {
   const row = catalog.projects.find(p => p.slug === slug);
   assert.ok(row, slug);

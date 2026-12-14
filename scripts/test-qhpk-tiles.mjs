@@ -177,7 +177,10 @@ assert.equal(isQhpkTileFile('QHPK Thủy Thanh'), true);
 const MERGED_ONLY_SLUGS = new Set(['qhpk-khu-vuc-thuy-thanh-54461ad5']);
 const files = fs.readdirSync('public/data/qhpk-pilot').filter(f => f.endsWith('.pmtiles'));
 const pilotSchemes = QHPK_TILE_SCHEMES.filter(s => !MERGED_ONLY_SLUGS.has(s.slug));
-assert.equal(files.length, pilotSchemes.length);
+// File lẻ của đồ án bị thay thế (supersededSchemes.js) vẫn giữ trên đĩa nhưng không còn trong QHPK_TILE_SCHEMES.
+const { isSupersededScheme } = await import('../public/js/supersededSchemes.js');
+const supersededFiles = files.filter(f => isSupersededScheme(f.replace(/\.pmtiles$/, ''))).length;
+assert.equal(files.length - supersededFiles, pilotSchemes.length);
 for (const slug of MERGED_ONLY_SLUGS) {
   assert.ok(QHPK_TILE_SCHEMES.some(s => s.slug === slug), `thieu index ${slug}`);
   assert.equal(fs.existsSync(path.join('public/data/qhpk-pilot', `${slug}.pmtiles`)), false);

@@ -4,6 +4,7 @@ import { QHC_TILE_INDEX } from '../qhcTileIndex.js';
 import { QHPK_TILE_INDEX } from '../qhpkTileIndex.js';
 import { QHCT_TILE_INDEX } from '../qhctTileIndex.js';
 import { DATA_MANIFEST } from '../dataManifest.js';
+import { dropSupersededSchemes } from '../supersededSchemes.js';
 
 const LEVEL_META = {
   qhc: { label: 'QHC 1/10.000', sourceSlug: 'qhc_10000' },
@@ -61,7 +62,7 @@ export function sourceSlugForScheme(slug, level) {
 }
 
 function rowsFrom(index, level) {
-  return (index || []).map((row) => ({
+  return dropSupersededSchemes(index).map((row) => ({
     slug: row.slug,
     name: row.name || row.slug,
     level,

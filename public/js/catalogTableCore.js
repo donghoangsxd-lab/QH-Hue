@@ -22,6 +22,8 @@ export function phaseLayerCountsOfCatalogProject(p) {
   if (p.boundary) qh += 1;
   // Catalog không tách phase lô → lands/infra tính vào QH (lớp sử dụng đất quy hoạch).
   if (Number(p.lands) > 0 || Number(p.infra) > 0) qh += 1;
+  // Đồ án linked (gisHue tĩnh: QHC xã, QHPK Khu E 2026…) có lớp lô hiện trạng riêng.
+  if (p.linkedLots && p.linkedLots['hien-trang']) ht += 1;
   const nets = p.nets && typeof p.nets === 'object' ? p.nets : {};
   for (const [key, v] of Object.entries(nets)) {
     if (!(Number(v) > 0)) continue;

@@ -2654,6 +2654,25 @@
       "taskDecision": "1865/QĐ-UBND",
       "taskDecisionDate": "2025-03-11",
       "authority": "ỦY BAN NHÂN DÂN XÃ QUẢNG ĐIỀN"
+    },
+    {
+      "slug": "qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0",
+      "name": "QHPK Khu E - ĐTM An Vân Dương (2026)",
+      "level": "QHPK",
+      "mapid": 25996,
+      "parent": null,
+      "overrides": [],
+      "priority": 2,
+      "scale": 2000,
+      "taskDecision": "1109/QĐ-UBND",
+      "taskDecisionDate": "2025-04-21",
+      "decision": "3204/QĐ-UBND",
+      "decisionDate": "2026-09-28",
+      "authority": "UBND thành phố Huế",
+      "area": {
+        "type": "xa",
+        "code": "my-thuong"
+      }
     }
   ]
 }
