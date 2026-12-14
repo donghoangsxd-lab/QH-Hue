@@ -119,6 +119,27 @@ export function hasPatternLandExpr() {
   return _hasPatternLandExpr;
 }
 
+// Ký hiệu lô theo từng đồ án thắng lớp GIS ghi sai / khóa TT16 đã nướng sẵn trong tile gộp:
+// - QHCT 1/2000 Hương Long: lô SN = đất công trình sự nghiệp → mượn màu + hatch đất cơ quan, trụ sở (CQ).
+//   Lớp gốc ghi «Đất sân bãi» nên tile ra SX-CN (công nghiệp).
+// - QHCT 1/2000 khu đô thị Chân Mây: lô CX / CXBT → cây xanh 1-CV. Tile gộp qhpk_2000 nướng loai_dat = CC-DV
+//   (dựng trước #377) nên resolveLotKey trả CC-DV ngay mà không xét ký hiệu lô.
+const SCHEME_LOT_CODE_RULES = [
+  { slug: 'qhct-xay-dung-khu-vuc-huong-long-af939c14', codes: new Set(['SN']), key: 'CQ', label: 'Đất công trình sự nghiệp' },
+  { slug: 'qhct-khu-do-thi-chan-may-cfa632bd', codes: new Set(['CX', 'CXBT']), key: '1-CV', label: '' }
+];
+const SCHEME_CODE_RE = /(?:^|[^A-Z])([A-Z]{1,6})(?=[\s._-]*[0-9])/g;
+
+/** Quy tắc ký hiệu lô riêng của đồ án khớp props tile, hoặc null. */
+export function schemeLotCodeRule(props = {}) {
+  const { slug } = lotProps(props);
+  const lotName = String(lotProps(props).lotName || props.ten_lo || props.ky_hieu || '');
+  const rule = SCHEME_LOT_CODE_RULES.find((r) => r.slug === slug);
+  if (!rule || !lotName) return null;
+  for (const m of lotName.toUpperCase().matchAll(SCHEME_CODE_RE)) if (rule.codes.has(m[1])) return rule;
+  return null;
+}
+
 /**
  * Cùng logic khóa với qhpkTileLayer.styleOf (known).
  * @returns {string} khóa TT16 hoặc ''
@@ -132,6 +153,8 @@ export function lotProps(props = {}) {
 }
 
 export function resolveLotKey(props = {}) {
+  const rule = schemeLotCodeRule(props);
+  if (rule) return rule.key;
   const { layerName, lotName, slug } = lotProps(props);
   if (layerName && TT16_STYLES[layerName]) return layerName;
   return landPatternKeyForScheme(slug, layerName, lotName)
@@ -147,6 +170,7 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   const { layerName, lotName, slug, phase } = lotProps(props);
   const tone = props.c != null && String(props.c).trim() ? String(props.c).trim() : '';
   const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
+  const rule = schemeLotCodeRule(props);
   const cacheKey = `${slug}\0${layerName}\0${lotName}\0${hexTone}\0${phase}`;
   if (paintCache.has(cacheKey)) {
     const cached = paintCache.get(cacheKey);
@@ -164,7 +188,8 @@ export function resolveLotPaint(props = {}, { images } = {}) {
     };
   }
 
-  let known = (layerName && TT16_STYLES[layerName] ? layerName : '')
+  let known = (rule && rule.key)
+    || (layerName && TT16_STYLES[layerName] ? layerName : '')
     || landPatternKeyForScheme(slug, layerName, lotName);
 
   if (known === '1-CV' && landPatternKey(layerName, lotName) === 'CX-HC') {
@@ -172,7 +197,10 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   }
 
   let style;
-  if (known && TT16_STYLES[known]) {
+  if (rule && TT16_STYLES[rule.key]) {
+    // Lớp gốc / khóa nướng sai: lấy style theo khóa của ký hiệu lô.
+    style = landParcelStyle(rule.key, { detailed: false, phase, name: lotName });
+  } else if (known && TT16_STYLES[known]) {
     style = landParcelStyle(layerName || known, { detailed: false, phase, name: lotName });
   } else if (hexTone) {
     style = tt16SymbolStyle(null, hexTone, layerName, { scenario: phase, detailed: false, name: lotName });

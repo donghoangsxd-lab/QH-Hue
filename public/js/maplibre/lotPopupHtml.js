@@ -12,7 +12,7 @@ import {
 } from '../lotPopup.js';
 import { TT16_STYLES, tt16SwatchCss } from '../tt16Symbols.js';
 import { formatPlanArea } from '../utils.js';
-import { resolveLotKey } from './symbology.js';
+import { resolveLotKey, schemeLotCodeRule } from './symbology.js';
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -45,7 +45,7 @@ export function protoLotPopupHtml(props, meta = {}) {
     pickLevel: meta.level || 'qhpk',
     plan: null
   };
-  const type = lotBannerLandUse(p) || (style && style.label) || layer || 'Lô quy hoạch';
+  const type = (schemeLotCodeRule(props) || {}).label || lotBannerLandUse(p) || (style && style.label) || layer || 'Lô quy hoạch';
   const code = name || '';
   const tone = (style && style.color) || '#94a3b8';
   const swatch = tt16SwatchCss(key, 0.6) || `background:${tone};`;
