@@ -10,7 +10,7 @@ import { gtTt16Kind, htktTt16Svg } from '../htktMarkers.js';
 import { escapeHtml } from '../utils.js';
 import { ANCHOR } from './style.js';
 import { parseMapLabel } from './qhcRoadsGl.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const SRC = {
   bridge: 'gt25-gis-bridge',
@@ -781,7 +781,7 @@ export function gt25GisKind(layer) {
 function onClick(e) {
   const map = mapRef;
   if (!map || !e?.lngLat) return;
-  if (isSketchSessionActive()) return;
+  if (isMapClickLocked()) return;
   // Ưu tiên hit mạng đường qhcRoadsGl nếu cùng điểm.
   const roadHits = [
     'qhc-roads-25-hit', 'qhc-roads-25-stroke',

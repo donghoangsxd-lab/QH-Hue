@@ -8,6 +8,7 @@ import { loadOsmOpen, osmWaterInput } from '../osmOpen.js';
 import { FLAG_M, buildWaterIndex, nearestOnRing, waterwaysFromFeatures } from '../drainageNorm.js';
 import { trackWork } from '../loadProgress.js';
 import { ANCHOR } from './style.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const SRC_LINE = 'env-basin';
 const SRC_FILL = 'env-basin-fill-src';
@@ -340,6 +341,7 @@ function wireClick() {
   if (!mapRef || mapRef._basinClick) return;
   mapRef._basinClick = true;
   mapRef.on('click', LABEL, (e) => {
+    if (isMapClickLocked()) return;
     const f = e.features?.[0];
     if (!f) return;
     const idx = f.properties.idx;

@@ -19,6 +19,7 @@ import {
 } from './adminMapPick.js';
 import { DVHC_CITY } from './dvhcStats.js';
 import { isMapDragClick } from './mapGesture.js';
+import { isMapClickLocked } from './maplibre/sketchSession.js';
 
 const NOTE_KEY = 'qhhue_map_notes';
 const LONG_MS = 1500;
@@ -125,6 +126,7 @@ function drawNotesMapLibre(facade) {
       }
     });
     gl.on('click', NOTE_GL_LYR, (e) => {
+      if (isMapClickLocked()) return;
       const f = e.features?.[0];
       if (!f) return;
       const id = f.properties?.id;

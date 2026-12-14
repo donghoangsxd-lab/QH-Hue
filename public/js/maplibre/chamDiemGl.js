@@ -5,6 +5,7 @@
 import { state } from '../state.js';
 import { wardDrawGeometry } from '../wardSeam.js';
 import { ANCHOR } from './style.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const SRC = 'cham-diem';
 const FILL_LYR = 'cham-diem-fill';
@@ -108,6 +109,7 @@ export function paintChamDiemGl(pieces, pick, map) {
   if (!gl.__chamDiemClickBound) {
     gl.__chamDiemClickBound = true;
     gl.on('click', FILL_LYR, (e) => {
+      if (isMapClickLocked()) return;
       if (!clickPickFn) return;
       const id = e.features?.[0]?.properties?.id;
       if (!id) return;

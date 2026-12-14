@@ -4,7 +4,7 @@
 
 import { FLOOR_CLASS_LABELS, FLOOR_COLORS, POPUP_HOST_ID } from './constants.js';
 import { queryLayerIds } from './style.js';
-import { isSketchSessionActive } from '../sketchSession.js';
+import { isMapClickLocked } from '../sketchSession.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -155,7 +155,7 @@ export function attachBuildingPointer(map, opts = {}) {
   };
 
   const onClick = (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     const feats = map.queryRenderedFeatures(e.point, { layers: layers.filter((id) => map.getLayer(id)) });
     if (!feats.length) {
       pinned = false;

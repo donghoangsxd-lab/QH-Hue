@@ -51,7 +51,7 @@ import {
 import { registerInfraIcons, htIconId } from './icons.js';
 import { initHtPieCluster } from '../htPieCluster.js';
 import { isApproved } from '../../utils.js';
-import { isSketchSessionActive } from '../sketchSession.js';
+import { isMapClickLocked } from '../sketchSession.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -349,7 +349,7 @@ export function initInfra(map, opts = {}) {
   /** Click icon → sheet infra (onPointClick) hoặc điểm CN PMTiles (popup neo tại điểm). */
   const onInfraClick = (e) => {
     if (destroyed) return;
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     const cnLayers = (map.getStyle()?.layers || [])
       .map((l) => l.id)
       .filter((id) => /^infra-cn-.+-circle$/.test(id) && map.getLayer(id));

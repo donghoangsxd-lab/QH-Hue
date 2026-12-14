@@ -22,7 +22,7 @@ import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
 import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enrich.js';
 import { state } from '../../state.js';
-import { isSketchSessionActive } from '../sketchSession.js';
+import { isMapClickLocked } from '../sketchSession.js';
 import { PROJECT_INFO_EVENT } from '../../projectFiles.js';
 import { displayNameForTenQH, plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from '../../soTayDisplay.js';
 import {
@@ -467,7 +467,7 @@ export function initLotInteraction(map, opts = {}) {
   }
   const onClick = (e) => {
     if (destroyed) return;
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     // Kéo bản đồ: MapLibre không fire click khi drag đủ xa — vẫn chặn nếu đang đo/công cụ.
     if (e?.originalEvent?.defaultPrevented) return;
     // Trục A (Đô thị / ĐVHC): Leaflet ưu tiên consumeAdminHybridClick trước lô quy hoạch.

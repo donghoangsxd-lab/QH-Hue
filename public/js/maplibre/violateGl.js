@@ -6,7 +6,7 @@ import { escapeHtml, fmtNum } from '../utils.js';
 import { setRiverCounts, setWardRiverHtml } from '../uiComponents.js';
 import { trackWork } from '../loadProgress.js';
 import { ANCHOR } from './style.js';
-import { isSketchSessionActive } from './sketchSession.js';
+import { isMapClickLocked } from './sketchSession.js';
 
 const SRC_PT = 'base-violate-points';
 const SRC_CORRIDOR = 'base-violate-corridor';
@@ -391,7 +391,7 @@ export function initViolateGl(map) {
   wired = true;
 
   map.on('click', LAYER_PT, (e) => {
-    if (isSketchSessionActive()) return;
+    if (isMapClickLocked()) return;
     if (!visible || (map.getZoom() || 0) < MIN_CLICK_Z) return;
     const f = e.features?.[0];
     if (!f?.properties) return;
