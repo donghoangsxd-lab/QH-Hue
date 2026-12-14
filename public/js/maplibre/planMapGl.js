@@ -320,7 +320,9 @@ async function createPlanMap() {
     maxPitch: 60,
     attributionControl: false,
     fadeDuration: 0,
-    interactive: true
+    interactive: true,
+    // Shift dành cho chọn nhiều lô (như Leaflet planMap boxZoom:false).
+    boxZoom: false
   });
   await new Promise((resolve, reject) => {
     const onLoad = () => {
