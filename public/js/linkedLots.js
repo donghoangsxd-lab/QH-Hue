@@ -36,10 +36,13 @@ export function parcelsFromCollection(doc, phase) {
     const chu = prop(f.properties, ['chucnangsudungdat', 'chucnangsu', 'tendoituong']);
     const loai = prop(f.properties, ['loaidat']);
     const note = prop(f.properties, ['ghichu']);
+    // gisHue mẫu mới (vd. QHPK Khu E 2026, mapid 25996): tên loại đất nằm ở «phanloai», chucnangsudungdatmuc* chỉ là mã số.
+    const kind = prop(f.properties, ['phanloai']);
     const numeric = /^\d+(\.\d+)?$/;
     let layer = '';
     if (chu && !numeric.test(chu)) layer = chu;
     else if (loai && !numeric.test(loai)) layer = loai;
+    else if (kind && !numeric.test(kind)) layer = kind;
     else if (note && !numeric.test(note) && /đất|dat |nhóm|cay xanh|cây xanh|giao thông/i.test(note)) layer = note;
     else layer = 'Chưa xác định';
     // Giữ nguyên «Đất khác» khi đồ án ghi đúng — thống kê tách nhóm pending, không đổi tên nguồn.

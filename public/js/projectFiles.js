@@ -12,6 +12,7 @@ import { state } from './state.js';
 import { geeApi } from './api.js';
 import { planLevelOf } from './generalPlan.js';
 import { SCHEME_ALIAS } from './facetStore.js';
+import { isSupersededScheme } from './supersededSchemes.js';
 import { schemeDetailOpen } from './schemeVisibility.js';
 import { getLevel } from './mapLevel.js';
 import { isLevelPair, sideOf } from './splitPair.js';
@@ -1199,6 +1200,8 @@ async function loadCatalogNow() {
   state.projectBase = base;
   const merged = dropLegacyDuplicates(applyQhcBoundaries(appendMissingQhctSchemes(appendMissingQhcSchemes(mergeLinkedProjects(Array.isArray(data.projects) ? data.projects : [], linked))), qhcBounds))
     .filter(p => !(p && SCHEME_ALIAS[p.slug]))
+    // Đồ án bị hồ sơ mới thay thế (supersededSchemes.js): sau dropLegacyDuplicates để bản legacy vẫn bị che.
+    .filter(p => !(p && isSupersededScheme(p.slug)))
     .map(trimMinorWards);
   // Ranh tổng quan: chỉ vòng ngoài; gộp bản ghi trùng tên gần nhau + chồng bbox (vd. Thanh Thủy / Thủy Thanh).
   state.projectCatalog = sanitizeProjectCatalog(merged).projects;

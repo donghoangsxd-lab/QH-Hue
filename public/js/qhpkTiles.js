@@ -5,7 +5,9 @@
 import { QHPK_TILE_INDEX } from './qhpkTileIndex.js';
 import { QHC_TILE_INDEX } from './qhcTileIndex.js';
 import { QHCT_TILE_INDEX } from './qhctTileIndex.js';
-export const QHPK_TILE_SCHEMES = QHPK_TILE_INDEX;
+import { dropSupersededSchemes } from './supersededSchemes.js';
+// Đồ án bị hồ sơ mới thay thế (supersededSchemes.js) không vẽ / không liệt kê.
+export const QHPK_TILE_SCHEMES = dropSupersededSchemes(QHPK_TILE_INDEX);
 export const QHC_TILE_SCHEMES = QHC_TILE_INDEX;
 export const QHCT_TILE_SCHEMES = QHCT_TILE_INDEX;
 export const QHPK_TILE_SCHEME = QHPK_TILE_SCHEMES[0]?.name || '';

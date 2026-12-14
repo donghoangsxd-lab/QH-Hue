@@ -217,6 +217,9 @@ async function main() {
   const schemes = retargetSchemes(readJson('public/data/chuyen-nganh/schemes.json'));
   const { doc: index, n } = retargetLayers(readJson('public/data/chuyen-nganh/index.json'));
   const catalog = buildCatalog(schemes, index);
+  // Giữ mục linked khác (vd. QHPK Khu E 2026 nhập gisHue) — chỉ dựng lại các slug QHC xã trong SLUGS.
+  const prevCatalog = readJson('public/data/qhc-xa/catalog.json');
+  (prevCatalog.projects || []).forEach((p) => { if (p && p.slug && !SLUGS.includes(p.slug)) catalog.projects.push(p); });
   writeJson('public/data/chuyen-nganh/schemes.json', schemes);
   writeJson('public/data/chuyen-nganh/index.json', index);
   writeJson('public/data/qhc-xa/catalog.json', catalog);
