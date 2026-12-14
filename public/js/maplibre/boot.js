@@ -175,7 +175,9 @@ export async function tryBootMapLibre() {
     zoom: bootZoom,
     maxPitch: 60,
     attributionControl: true,
-    fadeDuration: 0
+    fadeDuration: 0,
+    // Shift dành cho chọn nhiều lô (như Leaflet boxZoom:false); boxZoom mặc định nuốt click Shift.
+    boxZoom: false
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
   window.__maplibreProto = { ...(window.__maplibreProto || {}), map };

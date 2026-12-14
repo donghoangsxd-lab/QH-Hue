@@ -34,6 +34,7 @@ import {
   repairLotPanelShell
 } from './panel.js';
 import { ringLineFeaturesFromGeom } from '../tileEdgeLine.js';
+import { LEVEL_EVENT } from '../../mapLevel.js';
 
 /** tenQH catalog — cùng khóa Leaflet dùng cho tên sổ tay + dân số QH. */
 function resolveBriefTenQH(projectName) {
@@ -549,6 +550,9 @@ export function initLotInteraction(map, opts = {}) {
     }, 120);
   };
 
+  // Leaflet: đổi cấp bản đồ thì bỏ tập chọn nhiều lô (chỉ gom trong cùng cấp).
+  const onLevelChange = () => { if (!destroyed && store.count >= 2) onPanelClose(); };
+  document.addEventListener(LEVEL_EVENT, onLevelChange);
   map.on('click', onClick);
   map.on('mousemove', onMove);
   map.on('idle', onIdleRefresh);
@@ -562,6 +566,7 @@ export function initLotInteraction(map, opts = {}) {
       if (destroyed) return;
       destroyed = true;
       if (idleRefreshTimer) clearTimeout(idleRefreshTimer);
+      document.removeEventListener(LEVEL_EVENT, onLevelChange);
       map.off('click', onClick);
       map.off('mousemove', onMove);
       map.off('idle', onIdleRefresh);
