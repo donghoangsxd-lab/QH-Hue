@@ -24,9 +24,9 @@ import {
   isMapLibreEngine,
   drawAdjustItemsGl,
   clearAdjustItemsGl,
-  fitAdjustItemGl
+  fitAdjustItemGl,
+  setAdjustScanOpacityGl
 } from './maplibre/adjustGl.js';
-import { setGeorefImage, clearGeorefImage } from './maplibre/tools/georef.js';
 import { mapGl } from './maplibre/cadDxfShared.js';
 
 const CYAN = '#22d3ee';
@@ -654,7 +654,28 @@ function drawOnMapLibre() {
       lots: on && detail ? detail.lots : []
     };
   });
+  // Che quy hoạch cũ: nền vệ tinh cắt theo ranh, giống setSatelliteClip Leaflet (cũ trước, mới sau)
+  const wipes = paint.filter((it) => active.has(it.id) && !wipeOff.has(it.id))
+    .map((it) => ({ id: it.id, boundary: it.boundary }));
+  // Mọi ảnh scan đang bật (Leaflet drawScans), mỗi ảnh có thanh trong suốt riêng
+  const scans = items.filter((it) => it.scan && scanOn.has(it.id) && visible(it))
+    .map((it) => ({
+      id: it.id,
+      url: scanSrc(it),
+      scan: it.scan,
+      opacity: 1 - transparencyOf(it.id) / 100,
+      transparency: transparencyOf(it.id),
+      title: it.title || it.tenQH,
+      icon: ico('map'),
+      closeIcon: ico('close')
+    }))
+    .filter((s) => s.url);
   drawAdjustItemsGl(packed, {
+    wipes,
+    scans,
+    redraw: () => refreshAdjustLayer(),
+    onScanOpacity: (id, v) => setTransparency(id, v),
+    onScanAction: onAction,
     styleOf: (lot, detailed) => {
       const { base } = adjustLotHatch(lot, detailed);
       return {
@@ -675,23 +696,6 @@ function drawOnMapLibre() {
       }
     }
   });
-  // Scan: một ảnh georef đầu tiên đang bật (đủ cho parity cơ bản)
-  const scanIt = paint.find((it) => scanOn.has(it.id) && it.scan);
-  const gl = mapGl();
-  if (gl && scanIt) {
-    const url = scanSrc(scanIt);
-    if (url && scanIt.scan) {
-      try {
-        setGeorefImage(gl, {
-          url,
-          corners: cornersOf(scanIt.scan),
-          opacity: 1 - transparencyOf(scanIt.id) / 100
-        });
-      } catch { /* */ }
-    }
-  } else if (gl) {
-    try { clearGeorefImage(gl); } catch { /* */ }
-  }
 }
 
 function drawOn(m) {
@@ -870,6 +874,7 @@ async function toggleScan(id) {
 function setTransparency(id, value) {
   scanAlpha.set(id, value);
   layers.forEach(L1 => L1.scanById.get(id)?.setOpacity(1 - value / 100));
+  if (isMapLibreEngine()) setAdjustScanOpacityGl(id, 1 - value / 100);
   document.querySelectorAll(`[data-adj-opv="${id}"]`).forEach(out => { out.textContent = `${value}%`; });
   document.querySelectorAll(`input[data-adj-op="${id}"]`).forEach(r => { if (r !== document.activeElement) r.value = value; });
 }

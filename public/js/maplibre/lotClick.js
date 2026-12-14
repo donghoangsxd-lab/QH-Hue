@@ -7,6 +7,7 @@ import { bindMapLibreGesture } from './gesture.js';
 import { isZoomWindowGlOn } from './zoomWindowGl.js';
 import { trafficWashOn } from '../trafficWash.js';
 import { isMapClickLocked } from './sketchSession.js';
+import { adjustHitAt } from './adjustGl.js';
 
 let selected = null; // { source, id, sourceLayer }
 
@@ -87,6 +88,8 @@ export function bindLotClick(map, plans = PROTO_PLANS) {
   const onClick = (e) => {
     if (isMapClickLocked()) return;
     if (gesture.isDragClick()) return;
+    // Trúng lô mới / ranh hồ sơ điều chỉnh cục bộ: thẻ điều chỉnh nhận click, không mở lô gốc bên dưới
+    if (adjustHitAt(map, e.point)) return;
     if (isZoomWindowGlOn()) return;
     // Khi lớp giao thông đang bật (nền bị làm mờ), khóa chọn lô nền.
     if (trafficWashOn()) return;
