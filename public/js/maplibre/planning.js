@@ -534,10 +534,16 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       if (seen.has(sig)) continue;
       seen.add(sig);
       const ink = outlineInk(paint);
-      let lines = outlineFeaturesFromPolygon(f, clipZ, { ink });
+      // Lớp line dùng chung baseFilter (allowlist đồ án / bi_thay_the) → feature viền phải mang cùng thuộc tính,
+      // nếu không filter 'in ma_do_an' loại hết viền khi lọc theo đồ án (mất ranh lô QHPK).
+      const lineProps = { ink };
+      const maDoAn = props.ma_do_an ?? props.s;
+      if (maDoAn != null) lineProps.ma_do_an = maDoAn;
+      if (props.bi_thay_the != null) lineProps.bi_thay_the = props.bi_thay_the;
+      let lines = outlineFeaturesFromPolygon(f, clipZ, lineProps);
       // realRuns lọc nhầm cả vòng (cạnh trùng lưới) → fallback ring đầy đủ mảnh.
       if (!lines.length) {
-        lines = ringLineFeaturesFromGeom(f.geometry, { ink });
+        lines = ringLineFeaturesFromGeom(f.geometry, lineProps);
       }
       out.push(...lines);
       if (out.length >= OUTLINE_FEAT_CAP) break;
@@ -590,6 +596,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           );
         }
       }
+      try { raisePlanLinesIfNeeded(); } catch { /* */ }
       for (const plan of ordered) {
         if (!isPlanOn(plan.slug)) continue;
         if (!map.getSource(sourceId(plan.slug))) continue;
@@ -838,6 +845,19 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     }
   }
   raisePlanLines();
+
+  // Lớp pat-* / white gắn muộn (lazy theo khóa trong tile) nằm sau line → hatch che viền. Nâng lại khi cần.
+  function raisePlanLinesIfNeeded() {
+    const layers = map.getStyle()?.layers || [];
+    let lastFill = -1;
+    let firstLine = Infinity;
+    const lineIds = new Set(ordered.filter((p) => p.kind !== 'boundary').map((p) => layerIds(p.slug).line));
+    layers.forEach((l, i) => {
+      if (lineIds.has(l.id)) firstLine = Math.min(firstLine, i);
+      else if (/^plan-.+-(solid|white|pat-.+)$/.test(l.id)) lastFill = Math.max(lastFill, i);
+    });
+    if (firstLine < lastFill) raisePlanLines();
+  }
 
   let syncTimer = 0;
   const scheduleSync = () => {
