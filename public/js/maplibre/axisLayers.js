@@ -57,6 +57,7 @@ import {
   QH756_LABEL_FONT_PX
 } from '../qh756Labels.js';
 import { ranhOutlineFeatures, EMPTY_OUTLINE_FC } from './tileEdgeLine.js';
+import { applyRanhVisibility } from './ranhLayer.js';
 import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
 import { ANCHOR } from './style.js';
 import { indexQh756Features, indexQhc25Features } from './qh756Pick.js';
@@ -1469,45 +1470,8 @@ function setAdminVisible(on) {
   syncWardLabelVisibility();
 }
 
-/**
- * Geom từ PMTiles ranh_do_an — chỉ khi catalog thiếu boundary.
- * Ghép mọi mảnh tile rồi outline mode full (tránh seam / clipped mất cạnh thẳng).
- */
-function ranhDoAnGeomBySlug(map) {
-  const bySlug = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
-  try {
-    const feats = map.querySourceFeatures('plan-ranh_do_an', {
-      sourceLayer: 'ranh',
-      filter: ['==', ['get', 'cap'], 'qhct']
-    }) || [];
-    for (const f of feats) {
-      const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry) continue;
-      if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
-      // Bỏ khung chữ nhật 5 đỉnh (bbox) nếu còn lọt.
-      const g = f.geometry;
-      const ring = g.type === 'Polygon' ? g.coordinates?.[0] : null;
-      if (ring && ring.length <= 6) {
-        const xs = new Set(ring.map((p) => Number(p[0]).toFixed(5)));
-        const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
-        if (xs.size <= 2 && ys.size <= 2) continue;
-      }
-      const key = String(slug);
-      if (!bySlug.has(key)) bySlug.set(key, []);
-      bySlug.get(key).push(f);
-    }
-  } catch { /* */ }
-  const out = new Map();
-  for (const [slug, pieces] of bySlug) {
-    const best = pickBestLotPieces(pieces);
-    const assembled = assembleLotGeometry(best);
-    const geom = unionLotGeometry(assembled) || assembled;
-    if (geom) out.set(slug, geom);
-  }
-  return out;
-}
-
+// Ranh QHCT: chỉ từ polygon đầy đủ của catalog. Không đọc mảnh PMTiles ranh_do_an
+// (mảnh bị cắt theo lưới ô → nét lộ đường thẳng mép ô, đổi chỗ theo zoom).
 /**
  * Đúng danh sách QHCT index (cùng panel 63 đồ án).
  * Chỉ polygon ranh thật: catalog Leaflet → (thiếu) geom PMTiles ranh_do_an.
@@ -1524,7 +1488,6 @@ function buildQhctRanhFeatures(map) {
     if (p.slug) bySlug.set(p.slug, p);
     if (name) byName.set(name, p);
   }
-  const fromRanh = ranhDoAnGeomBySlug(map);
   const rows = schemesForLevel('qhct');
   const feats = [];
   for (const row of rows) {
@@ -1532,10 +1495,6 @@ function buildQhctRanhFeatures(map) {
     const hit = bySlug.get(row.slug) || byName.get(row.name);
     let geom = hit?.boundary || null;
     let source = 'catalog';
-    if (!geom && fromRanh.has(row.slug)) {
-      geom = fromRanh.get(row.slug);
-      source = 'ranh_do_an';
-    }
     if (!geom) continue;
     feats.push({
       type: 'Feature',
@@ -1553,13 +1512,9 @@ function buildQhctRanhFeatures(map) {
   return feats;
 }
 
-function setQhctCatalogRanhVisible(on) {
-  const map = mapGl();
-  if (!map) return;
-  const vis = on ? 'visible' : 'none';
-  for (const id of [LYR.qhctRanhFill, LYR.qhctRanhLine]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
-  }
+function setQhctCatalogRanhVisible() {
+  // Hiện/ẩn do ranhLayer.js (ô «Ranh quy hoạch» ở chú giải + tick đồ án panel trái).
+  applyRanhVisibility();
 }
 
 /**
@@ -1576,10 +1531,6 @@ export async function ensureQhctCatalogRanh(on) {
   if (!(state.projectCatalog || []).length) {
     try { await loadCatalog(); } catch { /* */ }
   }
-  // Bật PMTiles ranh tạm để querySourceFeatures lấy geom thật trước khi dựng GeoJSON.
-  try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
-  try { paintInfo()?.styleRanhForCap?.('qhct'); } catch { /* */ }
-  await waitIdle(1500);
   const expected = schemesForLevel('qhct').length;
   const feats = buildQhctRanhFeatures(map);
   // Không setData([]) khi build tạm rỗng (catalog chưa sẵn / query miss) — tránh mất ranh ở z cao.
@@ -1636,6 +1587,7 @@ export async function ensureQhctCatalogRanh(on) {
     id: LYR.qhctRanhFill,
     type: 'fill',
     source: SRC.qhctRanh,
+    layout: { visibility: 'none' },
     paint: {
       'fill-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
       'fill-opacity': QHCT_OUTLINE.fillOpacity,
@@ -1647,7 +1599,7 @@ export async function ensureQhctCatalogRanh(on) {
     id: LYR.qhctRanhLine,
     type: 'line',
     source: SRC.qhctRanhOutline,
-    layout: { 'line-cap': 'butt', 'line-join': 'round' },
+    layout: { 'line-cap': 'butt', 'line-join': 'round', visibility: 'none' },
     paint: {
       'line-color': ['coalesce', ['get', 'color'], QHCT_RANH_COLOR],
       'line-width': [
@@ -1796,36 +1748,7 @@ async function loadQhc10CoreBoundary() {
   return qhc10CoreLoad;
 }
 
-/**
- * Geom PMTiles ranh_do_an cap=qhc — bỏ RANH_BBOX; ghép mọi mảnh tile (không lấy 1 ô).
- */
-function ranhDoAnQhcGeomBySlug(map) {
-  const bySlug = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
-  try {
-    const feats = map.querySourceFeatures('plan-ranh_do_an', {
-      sourceLayer: 'ranh',
-      filter: ['==', ['get', 'cap'], 'qhc']
-    }) || [];
-    for (const f of feats) {
-      const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry) continue;
-      if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
-      const key = String(slug);
-      if (!bySlug.has(key)) bySlug.set(key, []);
-      bySlug.get(key).push(f);
-    }
-  } catch { /* */ }
-  const out = new Map();
-  for (const [slug, pieces] of bySlug) {
-    const best = pickBestLotPieces(pieces);
-    const assembled = assembleLotGeometry(best);
-    const geom = unionLotGeometry(assembled) || assembled;
-    if (geom) out.set(slug, geom);
-  }
-  return out;
-}
-
+// Ranh QHC: chỉ polygon đầy đủ (catalog + khung trung tâm). Không đọc mảnh PMTiles ranh_do_an.
 /**
  * Ranh QHC 1/10.000 overview = catalog + khung trung tâm (Leaflet unionTv) + ranh_do_an đã ghép.
  * Không dùng bbox; outline luôn mode full (tránh tileEdgeLine lọc cạnh thẳng).
@@ -1841,7 +1764,6 @@ function buildQhc10RanhFeatures(map, coreGeom = null) {
     if (p.slug) bySlug.set(p.slug, p);
     if (name) byName.set(name, p);
   }
-  const fromRanh = ranhDoAnQhcGeomBySlug(map);
   const rows = schemesForLevel('qhc');
   const feats = [];
   for (const row of rows) {
@@ -1852,10 +1774,6 @@ function buildQhc10RanhFeatures(map, coreGeom = null) {
     if (!geom && (row.center || row.slug === 'qhc-trung-tam') && coreGeom) {
       geom = coreGeom;
       source = 'khung';
-    }
-    if (!geom && fromRanh.has(row.slug)) {
-      geom = fromRanh.get(row.slug);
-      source = 'ranh_do_an';
     }
     if (!geom) continue;
     const name = row.name || hit?.tenQH || row.slug;
@@ -1881,15 +1799,9 @@ function buildQhc10RanhFeatures(map, coreGeom = null) {
   return feats;
 }
 
-function setQhc10CatalogRanhVisible(on) {
-  const map = mapGl();
-  if (!map) return;
-  // Boot/sync cấp khác gọi ẩn trong lúc ensure(true) qhc10 còn want → bỏ qua.
-  if (!on && qhc10RanhWant) return;
-  const vis = on ? 'visible' : 'none';
-  for (const id of [LYR.qhc10RanhFill, LYR.qhc10RanhLine, LYR.qhc10RanhLabel]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
-  }
+function setQhc10CatalogRanhVisible() {
+  // Hiện/ẩn do ranhLayer.js (ô «Ranh quy hoạch» ở chú giải + tick đồ án panel trái).
+  applyRanhVisibility();
 }
 
 /**
@@ -1914,9 +1826,6 @@ export async function ensureQhc10CatalogRanh(on) {
   if (!(state.projectCatalog || []).length) {
     try { await loadCatalog(); } catch { /* */ }
   }
-  try { paintInfo()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
-  try { paintInfo()?.styleRanhForCap?.('qhc'); } catch { /* */ }
-  await waitIdle(1500);
   // Chỉ bỏ nếu đã bị ensure(false) mới hơn (want=false), hoặc có true mới hơn sẽ hoàn tất.
   if (my !== qhc10RanhGen) {
     if (!qhc10RanhWant) return { n: 0, expected, stale: true };
@@ -1969,6 +1878,7 @@ export async function ensureQhc10CatalogRanh(on) {
     id: LYR.qhc10RanhFill,
     type: 'fill',
     source: SRC.qhc10Ranh,
+    layout: { visibility: 'none' },
     paint: {
       'fill-color': QHC10_OUTLINE.color,
       'fill-opacity': QHC10_OUTLINE.fillOpacity,
@@ -1980,7 +1890,7 @@ export async function ensureQhc10CatalogRanh(on) {
     id: LYR.qhc10RanhLine,
     type: 'line',
     source: SRC.qhc10RanhOutline,
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
     paint: {
       'line-color': QHC10_OUTLINE.color,
       'line-width': QHC10_OUTLINE.weight,
@@ -1993,6 +1903,7 @@ export async function ensureQhc10CatalogRanh(on) {
     type: 'symbol',
     source: SRC.qhc10Ranh,
     layout: {
+      visibility: 'none',
       'text-field': ['coalesce', ['get', 'short'], ['get', 'name']],
       'text-size': 12,
       'text-font': ['Noto Sans Regular'],
@@ -2073,13 +1984,8 @@ function setPlanSourcesVisible(which) {
   const isQhct = which === 'qhct_500';
   const isQhc10 = which === 'qhc_10000';
   const map = mapGl();
-  const qhctCatalogOn = isQhct && !!(map?.getLayer?.(LYR.qhctRanhLine) || map?.getLayer?.(LYR.qhctRanhFill));
-  const qhc10CatalogOn = isQhc10 && !!(map?.getLayer?.(LYR.qhc10RanhLine) || map?.getLayer?.(LYR.qhc10RanhFill));
-  // Catalog GeoJSON ưu tiên hơn PMTiles ranh (tránh khung bbox cam).
-  info.setPlanVisible?.(
-    'ranh_do_an',
-    which != null && which !== 'none' && !qhctCatalogOn && !qhc10CatalogOn
-  );
+  // PMTiles ranh_do_an chỉ còn fill opacity 0 — luôn ẩn; ranh vẽ từ GeoJSON LineString (ranhLayer.js).
+  info.setPlanVisible?.('ranh_do_an', false);
   // Tôn trọng cấp sync gần nhất trước DOM (boot/default hay kéo droplist về qhc25
   // trong lúc ensure(true) chưa xong → không tắt ranh QHC10/QHCT đang dựng).
   const liveLevel = lastSyncedLevel || getLevel();

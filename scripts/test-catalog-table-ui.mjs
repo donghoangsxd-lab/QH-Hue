@@ -39,6 +39,7 @@ const ef = fs.readFileSync(new URL('../public/js/entryFlows.js', import.meta.url
 assert.match(ef, /sel\.value = opts\.scheme/);
 
 for (const p of ['../public/js/gbaVersion.js', '../public/sw.js']) {
-  assert.match(fs.readFileSync(new URL(p, import.meta.url), 'utf8'), /SHELL_V = '20261215l'/);
+  // Chấp nhận bản 20261215l trở lên (các PR sau bump chữ cái).
+  assert.match(fs.readFileSync(new URL(p, import.meta.url), 'utf8'), /SHELL_V = '20261215[l-z]'/);
 }
 console.log('OK test-catalog-table-ui');

@@ -28,7 +28,9 @@ assert.ok(sp, 'không thấy syncPlanOutlines');
 assert.ok(/lineProps\.ma_do_an\s*=/.test(sp[1]), 'viền phải mang ma_do_an (filter allowlist đồ án)');
 assert.ok(/lineProps\.bi_thay_the\s*=/.test(sp[1]), 'viền phải mang bi_thay_the');
 assert.ok(/outlineFeaturesFromPolygon\(f, clipZ, lineProps\)/.test(sp[1]));
-assert.ok(/ringLineFeaturesFromGeom\(f\.geometry, lineProps\)/.test(sp[1]));
+// Fallback ring mảnh phải bỏ cạnh clip (không stroke ring thô của mảnh tile).
+assert.ok(/ringLinesDropClipEdges\(f\.geometry, lineProps, clipZ\)/.test(sp[1]));
+assert.ok(!/ringLineFeaturesFromGeom\(f\.geometry/.test(sp[1]));
 assert.ok(!/\{ ink \}\)/.test(sp[1]), 'không truyền {ink} trơ trụi');
 
 // 3. Thứ tự: line nâng trên fill/pattern, kể cả pattern gắn muộn.

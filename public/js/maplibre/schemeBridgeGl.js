@@ -16,7 +16,7 @@ const RANH_LAYER_IDS = [
   'axis-qhc10-catalog-ranh-fill',
   'axis-qhc10-catalog-ranh-line',
   'plan-ranh_do_an-ranh-fill',
-  'plan-ranh_do_an-ranh'
+  'axis-qhpk-catalog-ranh-line'
 ];
 
 let mapRef = null;

@@ -86,6 +86,6 @@ const inner = {
 assert.equal(segs(ranhOutlineFeatures(inner, z, 'merged')).length, 4, 'lô trong ô giữ 4 cạnh');
 
 // 4) Wiring: planning.js dùng mode merged; các ranh catalog-fallback tự lọc theo source.
-assert.match(read('public/js/maplibre/planning.js'), /'merged'/, 'syncRanhOutlines dùng merged');
+assert.doesNotMatch(read('public/js/maplibre/planning.js'), /'merged'/, 'planning không còn dựng ranh từ mảnh tile');
 
 console.log('test-ranh-ctxloss-clip OK');

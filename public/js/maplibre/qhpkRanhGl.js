@@ -1,6 +1,10 @@
 /**
  * Ranh QHPK 1/2.000 trên MapLibre từ projectCatalog.boundary (OUTLINE_QHPK đỏ đứt).
- * Tránh tileEdgeLine trên PMTiles ranh_do_an — cạnh thẳng bị lọc hết sau #328.
+ *
+ * Nét ranh = LineString dựng từ polygon ĐẦY ĐỦ của catalog (GeoJSON), không stroke polygon
+ * đã cắt theo ô PMTiles. Không còn fallback đọc mảnh tile ranh_do_an (mảnh bị cắt theo lưới ô
+ * → lộ đường thẳng dọc mép ô, đổi chỗ theo zoom).
+ * Hiện/ẩn do ranhLayer.js điều khiển (ô chú giải «Ranh quy hoạch» + tick đồ án ở panel trái).
  */
 
 import { state } from '../state.js';
@@ -8,7 +12,7 @@ import { loadCatalog } from '../projectFiles.js';
 import { planLevelOf } from '../generalPlan.js';
 import { schemesForLevel } from './planCatalog.js';
 import { ranhOutlineFeatures } from './tileEdgeLine.js';
-import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from './lots/fullLot.js';
+import { applyRanhVisibility } from './ranhLayer.js';
 import { ANCHOR } from './style.js';
 
 const SRC = {
@@ -35,64 +39,8 @@ let lastN = 0;
 let mapRef = null;
 let paintInfoFn = null;
 
-function waitIdle(ms = 1500) {
-  const map = mapRef;
-  if (!map) return Promise.resolve();
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      resolve();
-    };
-    const t = setTimeout(finish, ms);
-    try {
-      map.once('idle', () => {
-        clearTimeout(t);
-        finish();
-      });
-    } catch {
-      clearTimeout(t);
-      finish();
-    }
-  });
-}
-
-function ranhDoAnQhpkGeomBySlug(map) {
-  const bySlug = new Map();
-  if (!map?.querySourceFeatures || !map.getSource?.('plan-ranh_do_an')) return new Map();
-  try {
-    const feats = map.querySourceFeatures('plan-ranh_do_an', {
-      sourceLayer: 'ranh',
-      filter: ['==', ['get', 'cap'], 'qhpk']
-    }) || [];
-    for (const f of feats) {
-      const slug = f.properties?.ma_do_an || f.properties?.slug;
-      if (!slug || !f.geometry) continue;
-      if (f.properties?.loai_dat === 'RANH_BBOX' || f.properties?.approximate) continue;
-      const g = f.geometry;
-      const ring = g.type === 'Polygon' ? g.coordinates?.[0] : null;
-      if (ring && ring.length <= 6) {
-        const xs = new Set(ring.map((p) => Number(p[0]).toFixed(5)));
-        const ys = new Set(ring.map((p) => Number(p[1]).toFixed(5)));
-        if (xs.size <= 2 && ys.size <= 2) continue;
-      }
-      const key = String(slug);
-      if (!bySlug.has(key)) bySlug.set(key, []);
-      bySlug.get(key).push(f);
-    }
-  } catch { /* */ }
-  const out = new Map();
-  for (const [slug, pieces] of bySlug) {
-    const best = pickBestLotPieces(pieces);
-    const assembled = assembleLotGeometry(best);
-    const geom = unionLotGeometry(assembled) || assembled;
-    if (geom) out.set(slug, geom);
-  }
-  return out;
-}
-
-function buildQhpkRanhFeatures(map) {
+/** Polygon ranh đầy đủ theo slug — chỉ từ catalog (không đọc mảnh tile). */
+export function buildQhpkRanhFeatures() {
   const bySlug = new Map();
   const byName = new Map();
   for (const p of state.projectCatalog || []) {
@@ -104,18 +52,12 @@ function buildQhpkRanhFeatures(map) {
     if (p.slug) bySlug.set(p.slug, p);
     if (name) byName.set(name, p);
   }
-  const fromRanh = ranhDoAnQhpkGeomBySlug(map);
   const rows = schemesForLevel('qhpk');
   const feats = [];
   for (const row of rows) {
     if (!row?.slug) continue;
     const hit = bySlug.get(row.slug) || byName.get(row.name);
-    let geom = hit?.boundary || null;
-    let source = 'catalog';
-    if (!geom && fromRanh.has(row.slug)) {
-      geom = fromRanh.get(row.slug);
-      source = 'ranh_do_an';
-    }
+    const geom = hit?.boundary || null;
     if (!geom) continue;
     const name = row.name || hit?.tenQH || row.slug;
     feats.push({
@@ -126,7 +68,7 @@ function buildQhpkRanhFeatures(map) {
         name,
         ma_do_an: row.slug,
         cap: 'qhpk',
-        source,
+        source: 'catalog',
         approximate: false
       },
       geometry: geom
@@ -135,14 +77,12 @@ function buildQhpkRanhFeatures(map) {
   return feats;
 }
 
-function setVisible(on) {
-  const map = mapRef;
-  if (!map) return;
-  const vis = on ? 'visible' : 'none';
-  if (map.getLayer(LYR.line)) map.setLayoutProperty(LYR.line, 'visibility', vis);
+function setVisible() {
+  applyRanhVisibility();
 }
 
 /**
+ * Dựng nguồn + lớp ranh QHPK (ẩn mặc định; ranhLayer.js quyết định hiện).
  * @param {boolean} on
  * @param {{ map?: object, paintInfo?: function }} opts
  */
@@ -154,16 +94,13 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
   const expected = schemesForLevel('qhpk').length;
   if (!map) return { n: 0, expected };
   if (!on) {
-    setVisible(false);
+    setVisible();
     return { n: 0, expected };
   }
   if (!(state.projectCatalog || []).length) {
     try { await loadCatalog(); } catch { /* */ }
   }
-  try { info()?.setPlanVisible?.('ranh_do_an', true); } catch { /* */ }
-  try { info()?.styleRanhForCap?.(null); } catch { /* */ }
-  await waitIdle(1200);
-  const feats = buildQhpkRanhFeatures(map);
+  const feats = buildQhpkRanhFeatures();
   lastN = feats.length;
   const fc = { type: 'FeatureCollection', features: feats };
   const outlineFeats = [];
@@ -203,7 +140,7 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
     id: LYR.line,
     type: 'line',
     source: SRC.outline,
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
     paint: {
       'line-color': OUTLINE.color,
       'line-width': OUTLINE.weight,
@@ -211,14 +148,15 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
       'line-dasharray': OUTLINE.dash
     }
   });
-  setVisible(lineOk);
   if (map.getLayer(LYR.line)) {
     try {
       if (before) map.moveLayer(LYR.line, before);
       else map.moveLayer(LYR.line);
     } catch { /* */ }
   }
+  setVisible();
   if (feats.length) {
+    // PMTiles ranh_do_an chỉ còn fill opacity 0 (bắt click) — luôn ẩn khi catalog đã có ranh.
     try { info()?.setPlanVisible?.('ranh_do_an', false); } catch { /* */ }
   }
   return {

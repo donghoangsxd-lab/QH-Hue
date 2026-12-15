@@ -57,6 +57,13 @@ import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
 import { initGt25GisGl } from './gt25GisGl.js';
 import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
+import {
+  onRanhAxisLevel,
+  registerRanhProviders,
+  registerRanhRuntime,
+  wireRanhLegend,
+  applyRanhVisibility
+} from './ranhLayer.js';
 import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
 import { qhc10SchemeListLabel } from '../qhc10ListLabels.js';
@@ -243,8 +250,8 @@ function applyLevelToGl(level) {
     }
   }
   // QHC10/QHCT/QHPK: ranh catalog GeoJSON → ẩn PMTiles ranh (tránh bbox cam + tileEdgeLine mất cạnh).
-  const useCatalogRanh = level === 'qhc10' || level === 'qhct' || level === 'qhpk';
-  info.setPlanVisible?.('ranh_do_an', (want != null || needed.size > 0) && !useCatalogRanh);
+  // PMTiles ranh_do_an chỉ còn fill opacity 0 — luôn ẩn; nét ranh từ GeoJSON LineString (ranhLayer.js).
+  info.setPlanVisible?.('ranh_do_an', false);
   const cap = level === 'qhct' ? 'qhct'
     : level === 'qhpk' ? null
       : level === 'qhc10' ? 'qhc'
@@ -259,11 +266,8 @@ function applyLevelToGl(level) {
   }
   ensureQhc10RasterNyi(level === 'qhc10');
   ensureQh756Sdd(level === 'qh756').catch(() => {});
-  if (level === 'qhc10') ensureQhc10CatalogRanh(true).catch(() => {});
-  else ensureQhc10CatalogRanh(false).catch(() => {});
-  if (level !== 'qhct') ensureQhctCatalogRanh(false).catch(() => {});
-  if (level === 'qhpk') ensureQhpkCatalogRanh(true, { map: mapGl(), paintInfo }).catch(() => {});
-  else ensureQhpkCatalogRanh(false, { map: mapGl(), paintInfo }).catch(() => {});
+  // Mở tab trục B (QHC10/QHPK/QHCT) → ranh quy hoạch mặc định ẨN; bật từ chú giải «Ranh quy hoạch».
+  onRanhAxisLevel(level);
 }
 
 function applySectorCn(sector, on) {
@@ -1000,6 +1004,18 @@ export async function bootAxesUi(bootCtx) {
     initQhpkRanhGl(mapGl(), paintInfo);
   } catch (err) {
     console.warn('[maplibre-axes] qhpkRanhGl', err);
+  }
+  try {
+    registerRanhRuntime({ getMap: mapGl, getInfo: paintInfo });
+    registerRanhProviders({
+      qhc: () => ensureQhc10CatalogRanh(true),
+      qhpk: () => ensureQhpkCatalogRanh(true, { map: mapGl(), paintInfo }),
+      qhct: () => ensureQhctCatalogRanh(true)
+    });
+    wireRanhLegend();
+    applyRanhVisibility();
+  } catch (err) {
+    console.warn('[maplibre-axes] ranhLayer', err);
   }
   const mlMap = mapGl();
   for (const [label, fn] of [

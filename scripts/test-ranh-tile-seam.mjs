@@ -104,7 +104,7 @@ assert.ok(
 );
 
 const qhpkSrc = read('public/js/maplibre/qhpkRanhGl.js');
-assert.match(qhpkSrc, /pickBestLotPieces|unionLotGeometry/, 'qhpkRanhGl dùng fullLot ghép mảnh');
+assert.doesNotMatch(qhpkSrc, /querySourceFeatures\('plan-ranh_do_an'|pickBestLotPieces|unionLotGeometry/, 'qhpkRanhGl chỉ dùng polygon catalog đầy đủ (không ghép mảnh tile)');
 assert.doesNotMatch(qhpkSrc, /out\.has\(slug\)/, 'qhpkRanhGl không bỏ mảnh tile thứ hai');
 
 console.log('test-ranh-tile-seam: ok');
