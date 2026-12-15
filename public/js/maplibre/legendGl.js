@@ -6,7 +6,7 @@ import {
   LEGEND_SETS,
   QH756_SLIDER_DEFAULT
 } from '../tt16Symbols.js';
-import { getLevel } from '../mapLevel.js';
+import { getLevel, LEVEL_EVENT } from '../mapLevel.js';
 import { lotFillOpacity } from './symbology.js';
 
 /**
@@ -15,9 +15,13 @@ import { lotFillOpacity } from './symbology.js';
  * QH756: mặc định 100% = tô đặc (không nhân LOT_FILL_FULL).
  */
 export const LOT_WHITE_SLIDER_DEFAULT = 0;
+/** QHC 1/25.000 (qhc25): mặc định 60% để lớp vector đủ rõ khi mở web. */
+export const QHC25_SLIDER_DEFAULT = 0.6;
 
-function sliderDefaultRatio() {
-  return getLevel() === 'qh756' ? QH756_SLIDER_DEFAULT : LOT_WHITE_SLIDER_DEFAULT;
+export function sliderDefaultRatio(level = getLevel()) {
+  if (level === 'qh756') return QH756_SLIDER_DEFAULT;
+  if (level === 'qhc25') return QHC25_SLIDER_DEFAULT;
+  return LOT_WHITE_SLIDER_DEFAULT;
 }
 
 let paintInfoRef = null;
@@ -120,6 +124,16 @@ export function initLegendGl() {
       const def = sliderDefaultRatio();
       slider.value = String(Math.round(def * 100));
       show(slider.value);
+      applyOpacityFromSlider();
+    });
+    // Đổi cấp: đặt lại mặc định của cấp mới (qhc25 60%, qh756 100%, QHPK/QHCT/QHC10 0%).
+    // Trong cùng một cấp, giá trị người dùng kéo được giữ nguyên.
+    document.addEventListener(LEVEL_EVENT, (e) => {
+      const lv = e.detail?.level ?? getLevel();
+      if (lv === e.detail?.prev) return;
+      const pct = Math.round(sliderDefaultRatio(lv) * 100);
+      slider.value = String(pct);
+      show(pct);
       applyOpacityFromSlider();
     });
   }

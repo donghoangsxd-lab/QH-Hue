@@ -66,7 +66,7 @@ const at04 = paintOpFromSrc(0.4);
 assert.ok(Math.abs(at04.fill - 0.4) < 1e-9, '40% → fill 0,4');
 assert.equal(QH756_SLIDER_DEFAULT, 1);
 assert.match(read('public/js/tt16Symbols.js'), /QH756_SLIDER_DEFAULT = 1/);
-assert.match(read('public/js/maplibre/legendGl.js'), /getLevel\(\) === 'qh756'/);
+assert.match(read('public/js/maplibre/legendGl.js'), /(?:getLevel\(\)|level) === 'qh756'/);
 
 // --- Chú giải: Viền giai đoạn chỉ khi QHC/QHPK/QHCT ---
 const legend = read('public/js/legendPanel.js');
