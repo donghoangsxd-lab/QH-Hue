@@ -98,4 +98,22 @@ for (const items of [allItems, allItems.map((i) => (i.ma === 'TH.B.018' ? { ...i
   assert.ok(mine.length >= 3, 'Khu E mới phải có vùng chồng ranh');
   assert.ok(mine.every((p) => p.winner.slug === NEW), 'Khu E mới (28/9/2026) thắng các đồ án cũ hơn');
 }
+// --- QHCT TĐC Thủy Vân GĐ2 là đồ án con của QHPK Khu E (Dong xác nhận 15/12/2026): cha = Khu E mới ở mọi nơi
+{
+  const QS = 'qhct-tdc-thuy-van-giai-doan-2-khu-e-33b92316';
+  const rows = [
+    ...read('public/data/chuyen-nganh/schemes.json').schemes,
+    ...read('scripts/qhct-500-schemes.json'),
+    ...read('scripts/qhc-nam-dong-schemes.json')
+  ].filter((r) => r.slug === QS);
+  assert.equal(rows.length, 3);
+  rows.forEach((r) => {
+    assert.equal(r.parent, NEW, 'cha của QHCT TĐC Thủy Vân GĐ2 phải là Khu E 2026');
+    assert.deepEqual(r.overrides, [NEW]);
+  });
+  const rel = read('public/data/chuyen-nganh/index.json').relations.find((r) => r.scheme === QS);
+  assert.deepEqual(rel && rel.overrides, [NEW], 'chuyen-nganh/index.json relations');
+  const parents = read('public/data/htkt/synth.json').qhpkHook.parents;
+  assert.ok(parents.includes(NEW) && !parents.includes(OLD), 'htkt/synth.json qhpkHook.parents');
+}
 console.log('test-qhpk-khu-e-replace: OK');

@@ -14,7 +14,7 @@
     "note": "Chưa có lớp HTKT cấp QHPK. Script bổ sung gắn lớp vào hook này, không tự tổng hợp.",
     "parents": [
       "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d",
-      "qhpk-e-do-thi-moi-an-van-duong-fcef7c2e",
+      "qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0",
       "qhpk-hai-duong-huong-phong-484db23b",
       "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
       "qhpk-khu-do-thi-ven-bien-thuan-an-a3b72c3e",
