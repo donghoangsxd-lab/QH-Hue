@@ -19,7 +19,7 @@ import {
   presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, rowMinSize, newLandControl, residentialSubAreas, landSymbol, UNIT_POP, THPT_POP_MIN,
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
-import { projectLayersOf, cachedLots, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { projectLayersOf, cachedLots, parcelsOfScheme, PROJECT_INFO_EVENT } from './projectFiles.js';
 import { qhpkTilesOn, isQhpkTileFile, isPlanningTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
 import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
@@ -1038,38 +1038,41 @@ function deltaHtml(v) {
   return `<td class="${n > 0 ? 'c-green' : 'c-red'} lu-delta">${n > 0 ? '+' : '−'}${haCell(Math.abs(n))}</td>`;
 }
 
-function landNums(r) {
-  return `<td>${haCell(r.htHa)}</td><td>${pctTxt(r.htPct)}</td><td>${haCell(r.qhHa)}</td><td>${pctTxt(r.qhPct)}</td><td>${haCell(r.dcHa)}</td><td>${pctTxt(r.dcPct)}</td>${deltaHtml(r.deltaHa)}`;
+function landNums(r, viewDelta = false) {
+  return `<td>${haCell(r.htHa)}</td><td>${pctTxt(r.htPct)}</td><td>${haCell(r.qhHa)}</td><td>${pctTxt(r.qhPct)}</td><td>${haCell(r.dcHa)}</td><td>${pctTxt(r.dcPct)}</td>${viewDelta ? deltaHtml(viewDeltaOf(r.qhHa, r.htHa)) : deltaHtml(r.deltaHa)}`;
 }
+
+const viewDeltaOf = (qh, ht) => Math.round(((Number(qh) || 0) - (Number(ht) || 0)) * 10) / 10;
 
 function landPlanShort() {
   if (session.kind === 'QHC') return 'QHC';
   return /qhct|quy hoach chi tiet/.test(fold(session.project || '')) ? 'QHCT' : 'QHPK';
 }
 
-function landTableHtml() {
+// Dạng gọn (thông tin đồ án): Tăng/giảm = Quy hoạch − Hiện trạng (ha). Bảng thẩm định đầy đủ giữ ĐC cục bộ − Quy hoạch.
+function landTableHtml(viewDelta = false) {
   const table = LANDUSE_TABLES[session.kind];
   const sum = landUseSummary(session.lots, session.kind, { boundaryM2: session.boundaryM2, dcLots: session.dcLots || null, pad: session.pad !== false });
   const body = sum.rows.map(r => {
     if (r.kind === 'section') {
-      return `<tr class="lu-section"><td>${r.section}</td><td colspan="2">${escapeHtml(r.label)}</td>${landNums(r)}</tr>`;
+      return `<tr class="lu-section"><td>${r.section}</td><td colspan="2">${escapeHtml(r.label)}</td>${landNums(r, viewDelta)}</tr>`;
     }
     const key = `land:${r.key}`;
     return `<tr class="lu-row${r.sub ? ' lu-sub' : ''}${r.part ? ' lu-part' : ''}${r.undetermined ? ' lu-undet' : ''}${focusKey === key ? ' on' : ''}" data-focus="${key}" title="${escapeHtml(landRowTitle(r, sum))}">
       <td>${r.stt}</td><td>${escapeHtml(r.label)}</td>
       <td class="lu-code" title="${r.code ? `Tên phân lớp TT16: ${escapeHtml(r.code)}. ` : ''}Bản đồ: thu nhỏ tô màu viền ô, phóng to (zoom ≥ ${TT16_PATTERN_ZOOM}) tô hoa văn TT16">${swatchHtml(r)}${escapeHtml(r.sym || '')}</td>
-      ${landNums(r)}</tr>`;
+      ${landNums(r, viewDelta)}</tr>`;
   }).join('');
   const totalLabel = sum.sections.length ? `TỔNG CỘNG (${sum.sections.join(' + ')})` : 'TỔNG CỘNG';
   const pct100 = (v) => (v > 0 ? '100' : '');
   return `<h4 title="${escapeHtml(table.title)}">Bảng tổng hợp sử dụng đất — ${escapeHtml(landPlanShort())}</h4>
     <div class="ward-table-scroll-container"><table class="ward-table review-landuse">
       <thead>
-        <tr><th rowspan="2">TT</th><th rowspan="2">${session.kind === 'QHC' ? 'Loại chức năng sử dụng đất' : 'Chức năng ô phố / ô đất'}</th><th rowspan="2" class="lu-code">Ký hiệu</th><th colspan="2">Hiện trạng</th><th colspan="2">Quy hoạch</th><th colspan="2" title="Quy hoạch sau các hồ sơ điều chỉnh cục bộ đã duyệt. Chưa có hồ sơ thì bằng cột Quy hoạch.">ĐC cục bộ</th><th rowspan="2" class="lu-delta" title="ĐC cục bộ − Quy hoạch (ha)">Tăng/giảm</th></tr>
+        <tr><th rowspan="2">TT</th><th rowspan="2">${session.kind === 'QHC' ? 'Loại chức năng sử dụng đất' : 'Chức năng ô phố / ô đất'}</th><th rowspan="2" class="lu-code">Ký hiệu</th><th colspan="2">Hiện trạng</th><th colspan="2">Quy hoạch</th><th colspan="2" title="Quy hoạch sau các hồ sơ điều chỉnh cục bộ đã duyệt. Chưa có hồ sơ thì bằng cột Quy hoạch.">ĐC cục bộ</th><th rowspan="2" class="lu-delta" title="${viewDelta ? 'Quy hoạch − Hiện trạng (ha)' : 'ĐC cục bộ − Quy hoạch (ha)'}">Tăng/giảm</th></tr>
         <tr><th>ha</th><th>%</th><th>ha</th><th>%</th><th>ha</th><th>%</th></tr>
       </thead>
       <tbody>${body}
-        <tr class="lu-total"${sum.byBoundary ? ' title="Diện tích theo ranh đồ án"' : ''}><td></td><td colspan="2">${totalLabel}</td><td>${haCell(sum.totalHT)}</td><td>${pct100(sum.totalHT)}</td><td>${haCell(sum.totalQH)}</td><td>${pct100(sum.totalQH)}</td><td>${haCell(sum.totalDC)}</td><td>${pct100(sum.totalDC)}</td>${deltaHtml(sum.totalDeltaHa)}</tr>
+        <tr class="lu-total"${sum.byBoundary ? ' title="Diện tích theo ranh đồ án"' : ''}><td></td><td colspan="2">${totalLabel}</td><td>${haCell(sum.totalHT)}</td><td>${pct100(sum.totalHT)}</td><td>${haCell(sum.totalQH)}</td><td>${pct100(sum.totalQH)}</td><td>${haCell(sum.totalDC)}</td><td>${pct100(sum.totalDC)}</td>${deltaHtml(viewDelta ? viewDeltaOf(sum.totalQH, sum.totalHT) : sum.totalDeltaHa)}</tr>
       </tbody>
     </table></div>${landNotesHtml(sum)}`;
 }
@@ -1501,7 +1504,7 @@ function renderView(host, scored) {
       <div class="bp-part-body pv-body">
         ${asks ? `<div class="pv-note c-orange">${ico('alert')}${asks} layer chưa nhận diện được, tạm tính vào «Chưa xác định» — mở Bảng đầy đủ để chọn đầu mục.</div>` : ''}
         <div class="review-cols pv-cols">
-          <div class="review-col review-col-land pv-col">${landTableHtml()}</div>
+          <div class="review-col review-col-land pv-col">${landTableHtml(true)}</div>
           <div class="review-col pv-col">${scoreTableHtml(scored)}</div>
         </div>
       </div>
@@ -2125,7 +2128,15 @@ export async function openProjectInfo(project) {
   if (seq !== infoSeq) return;
   const entry = (state.projectCatalog || []).find(p => p && p.tenQH === project) || {};
   const bound = closedBoundary(entry.boundary);
-  const lots = cachedLots(project).map((p, i) => {
+  let parcels = cachedLots(project);
+  // PMTiles chỉ vẽ lô QH; bộ nhớ đệm lazy chỉ giữ hiện trạng (htOnly) hoặc rỗng (deferred).
+  // Bảng thông tin cần lô quy hoạch để tổng hợp cột Quy hoạch → tải file gốc một lần khi mở bảng.
+  if (tileLots && !parcels.some(p => p && p.phase === 'QH')) {
+    const full = (await parcelsOfScheme(project)).filter(p => p && p.geometry);
+    if (seq !== infoSeq) return;
+    if (full.some(p => p.phase === 'QH')) parcels = full;
+  }
+  const lots = parcels.map((p, i) => {
     const lot = savedLot(p, i);
     if (lot && bound) lot.areaIn = areaInside(bound, p.geometry, lot.area);
     return lot;

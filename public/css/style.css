@@ -8360,7 +8360,8 @@ body.project-review:not(.project-view) { --bottom-h: 46vh; }
 body.project-review.review-min { --bottom-h: calc(var(--bp-head-h) + 1px); }
 body.project-review.review-min #projectReviewHost { overflow: hidden; }
 body.project-review.review-min .review-sheet > :not(.review-head) { display: none; }
-body.project-review.review-max .bottom-panel { top: 0; height: auto; z-index: 2500; }
+/* max-height: none — như body.bottom-max (#393): .bottom-panel có max-height: var(--bottom-h) nên thiếu dòng này bấm phóng to không đổi gì */
+body.project-review.review-max .bottom-panel { top: 0; right: 0; height: auto; max-height: none; z-index: 2500; }
 .review-size-min .ico { transform: rotate(90deg); }
 .review-size-min.up .ico { transform: rotate(-90deg); }
 #projectReviewHost { display: none; }
@@ -8381,7 +8382,16 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 .pv-sheet { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); }
 .pv-part2 { border-left: 1px solid var(--border-color); }
 .pv-part2 .bp-part-head { gap: 12px; padding-left: 10px; }
-.pv-part1 .pie-chart-wrap { position: relative; width: calc(117px * var(--k)); height: calc(117px * var(--k)); flex-shrink: 0; align-self: center; }
+/* Cùng cỡ donut với .bp-part1 của trục D (công thức container-query giống hệt) */
+.pv-part1 .pie-chart-wrap {
+  position: relative;
+  width: min(100cqh, calc(100cqw - 156px * var(--k)));
+  height: min(100cqh, calc(100cqw - 156px * var(--k)));
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 0;
+  min-height: 0;
+}
 .pv-part1 canvas { width: 100% !important; height: 100% !important; display: block; cursor: pointer; }
 .pv-legend {
   width: calc(232px * var(--k)); flex-shrink: 0; align-self: stretch; max-height: 100%;
@@ -8410,7 +8420,13 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 /* Đầu bảng 2 hàng: dính cả khối thead (dính từng ô th thì hàng 2 đè hàng 1) */
 .pv-col table.ward-table thead { position: sticky; top: 0; z-index: 15; }
 .pv-col table.ward-table th { position: static; white-space: normal; line-height: 1.1; vertical-align: middle; }
-.pv-col table.review-score td:nth-child(2) { max-width: calc(190px * var(--k)); overflow: hidden; text-overflow: ellipsis; }
+/* Bảng thẩm định QCVN vừa đúng bề ngang cột: không cuộn ngang, ô và đầu bảng xuống dòng, đệm hẹp */
+.pv-col:has(> .ward-table-scroll-container > table.review-score) > .ward-table-scroll-container { overflow-x: hidden; }
+.pv-col table.review-score { width: 100%; table-layout: fixed; }
+.pv-col table.review-score :is(th, td) { white-space: normal; padding: 1px 3px; overflow-wrap: anywhere; line-height: 1.2; }
+.pv-col table.review-score :is(th, td):first-child { width: 1.2em; padding: 1px 1px; }
+.pv-col table.review-score :is(th, td):nth-child(2) { width: 27%; max-width: none; overflow: visible; text-overflow: clip; text-align: left; }
+.pv-col table.review-score td:nth-child(2) { overflow-wrap: break-word; }
 .pv-col > .review-note { flex-shrink: 0; margin: 3px 0 0; font-size: var(--fs-xs); }
 @media (max-width: 900px) {
   .pv-sheet { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
