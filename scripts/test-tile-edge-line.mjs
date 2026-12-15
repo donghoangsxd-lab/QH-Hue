@@ -144,8 +144,8 @@ assert.equal(segmentOnTileGrid(eLng0, eLat0, eLng1, eLat1, z), true);
 assert.equal(segmentOnTileGrid(lng0, lat0, lng0 + 0.001, lat0 + 0.001, z), false);
 
 // CB-135: ranh PMTiles ghép mảnh qua fullLot; highlight chọn dùng feature-state (vector).
-assert.match(planning, /from '\.\/lots\/fullLot/, 'syncRanhOutlines import lots/fullLot');
-assert.match(planning, /syncRanhOutlines/, 'có syncRanhOutlines');
+assert.doesNotMatch(planning, /syncRanhOutlines/, 'planning không dựng nét ranh từ mảnh tile');
+assert.doesNotMatch(planning, /from '\.\/lots\/fullLot/, 'planning không ghép mảnh tile cho ranh');
 assert.ok(fs.existsSync(path.join(root, 'public/js/maplibre/tileEdgeLine.js')));
 
 console.log('test-tile-edge-line: ok');

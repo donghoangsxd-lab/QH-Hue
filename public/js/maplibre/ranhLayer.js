@@ -1,0 +1,216 @@
+/**
+ * Lớp «Ranh quy hoạch» (MapLibre) — một nơi điều khiển mọi nét ranh đồ án QHC / QHPK / QHCT.
+ *
+ * Nét ranh CHỈ vẽ từ LineString dựng sẵn từ polygon đầy đủ (catalog boundary / khung QHC),
+ * nguồn GeoJSON — không bao giờ stroke polygon đã bị cắt theo ô vector/PMTiles
+ * (PMTiles ranh_do_an chỉ còn là lớp fill opacity 0 để bắt click, không có line).
+ *
+ * Trạng thái: groups[cap] (mặc định tắt khi mở tab trục B). Ô tổng = có ít nhất một nhóm bật.
+ * Ranh từng đồ án còn theo ô tick đồ án ở panel trái (paintInfo.isSchemeVisible).
+ */
+import { allSchemeCatalog } from './planCatalog.js';
+
+export const RANH_CAPS = ['qhc', 'qhpk', 'qhct'];
+
+/** Lớp GeoJSON ranh theo nhóm (id giữ tương thích probe/test cũ). line = nét LineString; fill = bắt click (opacity 0). */
+export const RANH_CAP_LAYERS = {
+  qhc: {
+    line: 'axis-qhc10-catalog-ranh-line',
+    fill: 'axis-qhc10-catalog-ranh-fill',
+    label: 'axis-qhc10-catalog-ranh-label'
+  },
+  qhpk: { line: 'axis-qhpk-catalog-ranh-line' },
+  qhct: { line: 'axis-qhct-catalog-ranh-line', fill: 'axis-qhct-catalog-ranh-fill' }
+};
+
+export const RANH_CAP_LABELS = {
+  qhc: 'Ranh QHC 1/10.000',
+  qhpk: 'Ranh QHPK 1/2.000',
+  qhct: 'Ranh QHCT 1/500'
+};
+
+const LEVEL_TO_CAP = { qhc10: 'qhc', qhpk: 'qhpk', qhct: 'qhct' };
+
+const groups = { qhc: false, qhpk: false, qhct: false };
+let axisActive = false;
+let lastBLevel = null;
+let providers = {};
+let runtime = {
+  getMap: () => (typeof window !== 'undefined' ? window.__maplibreProto?.map || null : null),
+  getInfo: () => (typeof window !== 'undefined' ? window.__maplibrePaintInfo || null : null)
+};
+let wired = false;
+let applyQueued = false;
+
+/** Cấp trục B → khóa cap (qhc10 → qhc). */
+export function ranhCapOfLevel(level) {
+  return LEVEL_TO_CAP[level] || null;
+}
+
+export function isRanhAxisLevel(level) {
+  return !!LEVEL_TO_CAP[level];
+}
+
+/** Một nhóm có đang hiện không (trục B + nhóm bật). */
+export function isRanhCapVisible(cap) {
+  return !!(axisActive && groups[cap]);
+}
+
+export function getRanhState() {
+  return {
+    axisActive,
+    groups: { ...groups },
+    visible: RANH_CAPS.filter(isRanhCapVisible)
+  };
+}
+
+/** Biểu thức lọc ẩn ranh các đồ án đã bỏ tick ở panel trái. null = không lọc. */
+export function ranhHiddenFilter(hiddenSlugs) {
+  const list = [...new Set((hiddenSlugs || []).filter(Boolean).map(String))];
+  if (!list.length) return null;
+  return ['!', ['in', ['get', 'slug'], ['literal', list]]];
+}
+
+export function registerRanhRuntime(opts = {}) {
+  runtime = { ...runtime, ...opts };
+}
+
+/** providers[cap] = () => Promise — dựng nguồn LineString cho nhóm (ensure*CatalogRanh). */
+export function registerRanhProviders(map) {
+  providers = { ...providers, ...map };
+}
+
+function hiddenSlugs() {
+  const info = runtime.getInfo?.();
+  if (!info?.isSchemeVisible) return [];
+  const out = [];
+  for (const row of allSchemeCatalog()) {
+    if (!row?.slug) continue;
+    let on = true;
+    try { on = info.isSchemeVisible(row.slug) !== false; } catch { on = true; }
+    if (!on) out.push(row.slug);
+  }
+  return out;
+}
+
+function layerIdsOf(cap) {
+  const d = RANH_CAP_LAYERS[cap] || {};
+  return [d.line, d.fill, d.label].filter(Boolean);
+}
+
+function syncLegend() {
+  if (typeof document === 'undefined') return;
+  const box = document.getElementById('legendRanh');
+  if (!box) return;
+  box.hidden = !axisActive;
+  let n = 0;
+  for (const cap of RANH_CAPS) {
+    const on = isRanhCapVisible(cap);
+    if (on) n += 1;
+    const chk = document.getElementById('chk_ranh_' + cap);
+    if (chk) chk.checked = on;
+  }
+  const all = document.getElementById('chk_ranhAll');
+  if (all) {
+    all.checked = n > 0;
+    all.indeterminate = n > 0 && n < RANH_CAPS.length;
+  }
+}
+
+/**
+ * Đồng bộ visibility + lọc đồ án ẩn lên mọi lớp ranh, rồi cập nhật ô chú giải.
+ * Gọi lại bao nhiêu lần cũng được (idempotent).
+ */
+export function applyRanhVisibility() {
+  const map = runtime.getMap?.();
+  if (map?.getLayer) {
+    const filter = ranhHiddenFilter(hiddenSlugs());
+    for (const cap of RANH_CAPS) {
+      const vis = isRanhCapVisible(cap) ? 'visible' : 'none';
+      for (const id of layerIdsOf(cap)) {
+        if (!map.getLayer(id)) continue;
+        try {
+          map.setLayoutProperty(id, 'visibility', vis);
+          map.setFilter(id, filter);
+        } catch { /* style đang đổi */ }
+      }
+    }
+  }
+  syncLegend();
+}
+
+/** Gộp nhiều lần gọi trong cùng tick (tick đồ án hàng loạt ở panel trái). */
+export function queueRanhApply() {
+  if (applyQueued) return;
+  applyQueued = true;
+  const run = () => {
+    applyQueued = false;
+    try { applyRanhVisibility(); } catch { /* */ }
+  };
+  if (typeof queueMicrotask === 'function') queueMicrotask(run);
+  else Promise.resolve().then(run);
+}
+
+async function ensureData(caps) {
+  await Promise.all(caps.map(async (cap) => {
+    try { await providers[cap]?.(); } catch (err) { console.warn('[ranh-layer]', cap, err); }
+  }));
+  applyRanhVisibility();
+}
+
+/** Bật/tắt một nhóm. Lần đầu bật sẽ dựng dữ liệu LineString cho nhóm đó. */
+export function setRanhGroup(cap, on) {
+  if (!RANH_CAPS.includes(cap)) return Promise.resolve();
+  groups[cap] = !!on;
+  applyRanhVisibility();
+  return on ? ensureData([cap]) : Promise.resolve();
+}
+
+/** Ô tổng: bật/tắt toàn bộ ranh một lần. */
+export function setRanhAll(on) {
+  for (const cap of RANH_CAPS) groups[cap] = !!on;
+  applyRanhVisibility();
+  return on ? ensureData([...RANH_CAPS]) : Promise.resolve();
+}
+
+/**
+ * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định ẨN toàn bộ ranh.
+ * Ra khỏi trục B → ẩn lớp (ô chú giải cũng ẩn).
+ */
+export function onRanhAxisLevel(level) {
+  const isB = isRanhAxisLevel(level);
+  if (isB && level !== lastBLevel) {
+    for (const cap of RANH_CAPS) groups[cap] = false;
+  }
+  lastBLevel = isB ? level : null;
+  axisActive = isB;
+  applyRanhVisibility();
+}
+
+/** Nối ô chú giải «Ranh quy hoạch» (idempotent). */
+export function wireRanhLegend() {
+  if (wired || typeof document === 'undefined') return;
+  const box = document.getElementById('legendRanh');
+  if (!box) return;
+  wired = true;
+  box.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || t.tagName !== 'INPUT') return;
+    if (t.id === 'chk_ranhAll') {
+      setRanhAll(!!t.checked);
+      return;
+    }
+    const m = /^chk_ranh_(qhc|qhpk|qhct)$/.exec(t.id || '');
+    if (m) setRanhGroup(m[1], !!t.checked);
+  });
+  syncLegend();
+}
+
+if (typeof window !== 'undefined') {
+  window.__maplibreRanh = {
+    state: getRanhState,
+    setGroup: setRanhGroup,
+    setAll: setRanhAll,
+    apply: applyRanhVisibility
+  };
+}

@@ -3499,6 +3499,12 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .tt16-frame-dd { border: 2px solid var(--text-main); }
 .tt16-frame-dh { border: 2px dashed var(--text-main); }
 .tt16-frame-pending { border: 1.5px dashed #f87171; }
+.tt16-frame-ranh-qhc, .tt16-frame-ranh-qhpk { border: 2px dashed #ef4444; background: transparent; }
+.tt16-frame-ranh-qhct { border: 2px dashed #2563eb; background: transparent; }
+.legend-ranh[hidden] { display: none; }
+.legend-ranh .tt16-row { cursor: pointer; }
+.legend-ranh .tt16-row input[type="checkbox"] { margin-left: auto; flex-shrink: 0; }
+.legend-ranh .legend-ranh-all { font-weight: 600; }
 .heat-legend { margin: 0 6px 6px 22px; }
 .heat-legend[hidden] { display: none; }
 .heat-legend-sub { font-size: var(--fs-sm); color: var(--text-muted); margin: 1px 0 5px; }

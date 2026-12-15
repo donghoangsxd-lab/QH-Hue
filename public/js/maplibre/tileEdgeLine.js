@@ -242,6 +242,42 @@ export function ranhOutlineFeatures(feat, z, mode = 'full', extraZooms = []) {
   return out;
 }
 
+/**
+ * Ring đầy đủ của mảnh polygon đã cắt theo ô → LineString nhưng BỎ mọi cạnh nằm trên lưới ô /
+ * mép buffer (ở các zoom ô ứng viên). Dùng làm fallback khi realRuns trả rỗng — không bao giờ
+ * stroke cạnh clip (đường thẳng theo mép ô, đổi chỗ theo zoom).
+ */
+export function ringLinesDropClipEdges(geom, props = {}, z = 14, extraZooms = []) {
+  const zooms = tileZoomCandidates(z, extraZooms);
+  const out = [];
+  for (const lf of ringLineFeaturesFromGeom(geom, props)) {
+    const g = lf.geometry;
+    if (g.type !== 'LineString') { out.push(lf); continue; }
+    for (const part of stripTileClipFromLine(g.coordinates, zooms)) {
+      out.push({ type: 'Feature', properties: { ...props }, geometry: { type: 'LineString', coordinates: part } });
+    }
+  }
+  return out;
+}
+
+/**
+ * LineString đã qua realRuns → bỏ nốt cạnh trùng lưới ô ở các zoom ô ứng viên (z-2…z+1).
+ * Khi zoom, MapLibre giữ ô cha/con trong lúc nạp ô mới; chỉ dựa một zoom ô thì sót cạnh clip
+ * (đường thẳng dọc mép ô, đổi chỗ theo zoom).
+ */
+export function dropClipEdgeLines(lines, z, extraZooms = []) {
+  const zooms = tileZoomCandidates(z, extraZooms);
+  const out = [];
+  for (const lf of lines || []) {
+    const g = lf?.geometry;
+    if (!g || g.type !== 'LineString') { if (lf) out.push(lf); continue; }
+    for (const part of stripTileClipFromLine(g.coordinates, zooms)) {
+      out.push({ type: 'Feature', properties: { ...(lf.properties || {}) }, geometry: { type: 'LineString', coordinates: part } });
+    }
+  }
+  return out;
+}
+
 function nearMultiple(v, step, eps) {
   const k = Math.round(v / step);
   return Math.abs(v - k * step) <= eps;

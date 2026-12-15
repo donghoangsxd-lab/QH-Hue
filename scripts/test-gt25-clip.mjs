@@ -50,8 +50,9 @@ assert.match(axes, /level === 'qhpk'/);
 // --- planning: highlight feature-state trên vector source ---
 const planning = read('public/js/maplibre/planning.js');
 assert.match(planning, /feature-state',\s*'selected'/);
-assert.match(planning, /syncRanhOutlines/);
-assert.match(planning, /ranhOutlineFeatures/);
+// Ranh PMTiles không còn nét dựng từ mảnh tile (xem test-ranh-layer.mjs).
+assert.doesNotMatch(planning, /syncRanhOutlines/);
+assert.match(planning, /ringLinesDropClipEdges/);
 assert.match(planning, /source:\s*sid/); // highlight dùng vector sid
 assert.match(planning, /'source-layer':\s*sourceLayer/);
 
