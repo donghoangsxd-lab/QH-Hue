@@ -1611,8 +1611,48 @@ export function bindQhcExpandButtons() {
   });
 }
 
+let qhcTickBound = false;
+/**
+ * MapLibre không gọi initQhc2045Layer nên dòng tĩnh «QHC đô thị TTHuế 2045» thiếu:
+ * ô tick cha bật/tắt lớp con, ô cha phản ánh lớp con, bấm tên mở chọn đồ án + tóm tắt (parity Leaflet).
+ */
+export function bindQhcTickAndName() {
+  if (qhcTickBound) return;
+  qhcTickBound = true;
+  let applying = false;
+  document.querySelectorAll('[data-qhc-head]').forEach(head => {
+    const scale = head.dataset.qhcHead;
+    head.addEventListener('change', () => {
+      if (applying) return;
+      const on = head.checked;
+      applying = true;
+      document.querySelectorAll('[data-qhc-child="' + scale + '"]').forEach(k => {
+        if (k.checked === on) return;
+        k.checked = on;
+        k.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      applying = false;
+      syncQhcHead(scale);
+    });
+  });
+  document.querySelectorAll('[data-qhc-child]').forEach(k => {
+    k.addEventListener('change', () => { if (!applying) syncQhcHead(k.dataset.qhcChild); });
+  });
+  const onStaticName = (scale) => (e) => {
+    if (e.target.closest('input, button, a, .project-tools, .project-layers, .qhc-stages')) return;
+    if (!e.target.closest('.project-name')) return;
+    e.preventDefault();
+    selectStaticQhc(scale, { fly: false, brief: true });
+  };
+  document.getElementById('qhc25Row')?.addEventListener('click', onStaticName('25'));
+  document.getElementById('qhc10Row')?.addEventListener('click', onStaticName('10'));
+  document.addEventListener(PROJECT_UNFOCUS_EVENT, () => paintStaticPicked(false));
+  ['25', '10'].forEach(syncQhcHead);
+}
+
 function initQhcRows() {
   let applying = false;
+  qhcTickBound = true; // Leaflet: initQhcRows + initQhc2045Layer đã gắn tick cha và bấm tên
   qhcExpandBound = true; // Leaflet: initQhcRows gắn nút xổ, MapLibre không gắn lại
   document.querySelectorAll('[data-qhc-head]').forEach(head => {
     const scale = head.dataset.qhcHead;
@@ -1714,7 +1754,7 @@ function paintStaticPicked(on) {
 }
 
 /** Chọn đồ án tĩnh QHC đô thị: viền sáng + thẻ, không đổi ô lớp đang bật. */
-async function selectStaticQhc(scale, { fly = false, brief = true } = {}) {
+export async function selectStaticQhc(scale, { fly = false, brief = true } = {}) {
   if (scale === '10' && fly) flyCenter();
   let geom = null;
   if (scale === '10') {

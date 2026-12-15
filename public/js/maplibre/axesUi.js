@@ -834,9 +834,15 @@ function syncQhc10ListCheckboxes() {
     chk.closest('.project-row, .project-row-wrap')?.classList.toggle('is-off', !on);
   };
   document.querySelectorAll('[data-ml-scheme], [data-project][data-scheme-slug]').forEach(syncChk);
+  // Ô cha «QHC đô thị TTHuế 2045 (Trung tâm)» phản ánh các lớp con (sử dụng đất, giao thông), như syncQhcHead Leaflet.
   const head = document.getElementById('chk_qhc10head');
-  const centerOn = info.isSchemeVisible('qhc-trung-tam') !== false;
-  if (head && head.checked !== centerOn) head.checked = centerOn;
+  const kids = [...document.querySelectorAll('[data-qhc-child="10"]')];
+  if (head && kids.length) {
+    const on = kids.filter((k) => k.checked).length;
+    head.checked = on === kids.length;
+    head.indeterminate = on > 0 && on < kids.length;
+    head.closest('.project-row')?.classList.toggle('is-off', on === 0);
+  }
 }
 
 /**
@@ -1074,6 +1080,8 @@ export async function bootAxesUi(bootCtx) {
   try {
     const { bindQhcExpandButtons } = await import('../qhc2045Layer.js');
     bindQhcExpandButtons();
+    const { bindQhcTickAndName } = await import('../qhc2045Layer.js');
+    bindQhcTickAndName();
   } catch (err) {
     console.warn('[maplibre-axes] bindQhcExpandButtons', err);
   }
