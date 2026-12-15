@@ -6,6 +6,7 @@ import { cachedLots } from './projectFiles.js';
 import { reviewRowsFor, REVIEW_ROWS, COVER_TYPE_PATTERNS, coverPatternOf, coverPeopleSplit } from './projectReviewCore.js';
 import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
+import { isMapLibreEngine, showCoverGl, clearCoverGl, setCoverPairProbe } from './maplibre/projectCoverGl.js';
 
 const COVER_PANE = 'projectCoverPane';
 // Trên lô đất (z 440) và quầng (z 445), dưới mask ngoài ranh (z 620).
@@ -20,6 +21,7 @@ const HOUSING_PATTERNS = new Set(['O-NO', 'O-HH', 'O-LX']);
 const ROW_BY_KEY = Object.fromEntries(REVIEW_ROWS.map(r => [r.key, r]));
 
 const coverLayers = new Map();
+setCoverPairProbe(isLevelPair);
 
 function shownMaps() {
   const list = [];
@@ -159,7 +161,7 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
     const center = lotCenter(lot);
     const radius = radiusForType(typeKey, lot);
     if (!center || !(radius > 0)) return;
-    facilities.push({ center, radius });
+    facilities.push({ center, radius, geometry: geomOf(lot.geometry) });
   });
 
   const buffers = facilities.map(({ center, radius }) => {
@@ -221,6 +223,7 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
     housingCoverPct,
     ...peopleSplit,
     facilityCount: facilities.length,
+    facilityGeoms: facilities.map(f => f.geometry).filter(Boolean),
     radiusM,
     popUsed: people,
     label: label || row?.label || typeKey
@@ -239,6 +242,8 @@ function syncCoverLegend(on, label) {
   const el = document.getElementById('coverLegend');
   if (!el) return;
   el.hidden = !on;
+  const fac = document.getElementById('coverLegendFac');
+  if (fac) fac.hidden = !(on && isMapLibreEngine());
   const title = document.getElementById('coverLegendTitle');
   if (title) title.textContent = label ? `Độ phủ trên đất ở · ${label}` : 'Độ phủ trên đất ở';
 }
@@ -263,6 +268,13 @@ function paintGeom(group, geom, style) {
 export function showProjectCover(result) {
   clearProjectCover();
   if (!result) return;
+  // MapLibre (mặc định): vẽ bằng lớp GeoJSON; Leaflet cũ giữ nhánh L.featureGroup bên dưới.
+  if (isMapLibreEngine()) {
+    showCoverGl(result);
+    setLandMuted(false);
+    syncCoverLegend(true, result.label);
+    return;
+  }
   const onHousing = result.housingCoveredGeom || result.housingGapGeom;
   const gap = onHousing ? result.housingGapGeom : result.gapGeom;
   const covered = onHousing ? result.housingCoveredGeom : result.coveredGeom;
@@ -283,6 +295,7 @@ export function showProjectCover(result) {
 
 /** Gỡ overlay độ phủ trên mọi bản đồ. */
 export function clearProjectCover() {
+  clearCoverGl();
   coverLayers.forEach((group, m) => {
     try {
       group.clearLayers();

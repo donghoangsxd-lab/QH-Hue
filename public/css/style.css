@@ -674,6 +674,7 @@ body.compare-on .map-title {
 }
 .cover-swatch.is-in { background: rgba(0, 200, 83, 0.85); border: 2px solid #00c853; }
 .cover-swatch.is-out { background: rgba(229, 57, 53, 0.85); border: 2px solid #e53935; }
+.cover-swatch.is-fac { background: rgba(250, 204, 21, 0.3); border: 2px solid #facc15; box-shadow: 0 0 0 1px #111827; }
 body.cover-mode .leaflet-projectLot-pane {
   filter: grayscale(1) brightness(1.9);
   opacity: 0.16;
