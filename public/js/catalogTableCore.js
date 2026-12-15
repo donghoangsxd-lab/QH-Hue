@@ -1235,6 +1235,113 @@ function applySheetArea(cur, text) {
   cur.dienTichText = parsed.text || text;
 }
 
+const SOTAY_SHEET_CHILD_RE = /^([A-Za-z0-9][A-Za-z0-9._-]{0,79})\/(\d{1,4})$/;
+
+function foldSheetCap_(raw) {
+  return String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .toUpperCase().replace(/\s+/g, ' ').trim();
+}
+
+/** «ĐCCB» / «Điều chỉnh cục bộ» → dccb; «Đính chính» → dinh_chinh; khác → ''. */
+function sheetChildKindOfCap_(raw) {
+  const f = foldSheetCap_(raw);
+  if (!f) return '';
+  if (f.startsWith('DINH CHINH')) return 'dinh_chinh';
+  if (f === 'DCCB' || f.startsWith('DCCB ') || f.startsWith('DIEU CHINH CUC BO')) return 'dccb';
+  return '';
+}
+
+/**
+ * Dòng ĐCCB / đính chính trên tab SoTayQH:
+ * - RowId «<đồ án gốc>/<nn>» (vd PD.A.001/05), hoặc
+ * - Cap là ĐCCB / Đính chính và Ma là mã đồ án gốc.
+ * Trả null nếu là dòng đồ án thường.
+ */
+function sheetChildSpecOf_(raw, byMa) {
+  const rowId = String(raw?.rowId || '').trim();
+  const ma = String(raw?.ma || '').trim();
+  const kind = sheetChildKindOfCap_(raw?.cap);
+  const m = SOTAY_SHEET_CHILD_RE.exec(rowId);
+  if (m) return { parentKeys: [m[1], ma], nn: m[2], kind };
+  if (!kind) return null;
+  // RowId chính là một đồ án có sẵn → vẫn là dòng đồ án.
+  // Cap là ĐCCB / Đính chính: là dòng con kể cả khi RowId ghi trùng mã đồ án gốc.
+  let nn = '';
+  const dot = /\.(\d{1,4})$/.exec(rowId);
+  if (dot && ma && rowId.slice(0, -dot[0].length) === ma) nn = dot[1];
+  return { parentKeys: [ma, rowId], nn, kind, rowId };
+}
+
+function childNnOf_(id) {
+  const m = /\.(\d+)$/.exec(String(id || ''));
+  return m ? Number(m[1]) : null;
+}
+
+function applySheetChildRow_(spec, raw, byMa) {
+  let parent = null;
+  for (const k of spec.parentKeys) {
+    const key = String(k || '').trim();
+    if (key && byMa.has(key)) { parent = byMa.get(key); break; }
+  }
+  if (!parent) {
+    console.warn('SoTayQH: bỏ qua dòng ĐCCB/đính chính vì không tìm thấy đồ án gốc:', String(raw?.rowId || raw?.ma || ''));
+    return;
+  }
+  if (!Array.isArray(parent.children)) parent.children = [];
+  const dayDu = sheetDayDu(raw);
+  const parentMa = String(parent.ma || '').trim();
+  let idx = -1;
+  let nn = spec.nn ? Number(spec.nn) : null;
+  if (nn != null) {
+    idx = parent.children.findIndex((c) => childNnOf_(c.id) === nn && String(c.id || '').startsWith(parentMa + '.'));
+    if (idx < 0) idx = parent.children.findIndex((c) => childNnOf_(c.id) === nn);
+  } else if (spec.rowId) {
+    idx = parent.children.findIndex((c) => String(c.sheetRowId || '') === spec.rowId);
+  }
+  const patch = {
+    ten: sheetField(raw, 'ten', dayDu),
+    quyetDinh: sheetField(raw, 'quyetDinh', dayDu),
+    ngay: sheetField(raw, 'ngay', dayDu),
+    coQuan: sheetField(raw, 'capPheDuyet', dayDu),
+    dienTichText: sheetField(raw, 'dienTich', dayDu),
+    danSo: sheetField(raw, 'danSo', dayDu)
+  };
+  if (idx >= 0) {
+    const cur = { ...parent.children[idx] };
+    for (const k of Object.keys(patch)) if (patch[k] !== undefined) cur[k] = patch[k];
+    if (spec.kind) cur.loaiDong = spec.kind;
+    parent.children[idx] = cur;
+  } else {
+    if (nn == null) {
+      nn = parent.children.reduce((mx, c) => Math.max(mx, childNnOf_(c.id) || 0), 0) + 1;
+    }
+    let id = parentMa + '.' + String(nn).padStart(2, '0');
+    while (parent.children.some((c) => String(c.id) === id)) { nn += 1; id = parentMa + '.' + String(nn).padStart(2, '0'); }
+    const child = {
+      id,
+      loaiDong: spec.kind || 'dccb',
+      ten: patch.ten || '',
+      quyetDinh: patch.quyetDinh || '',
+      ngay: patch.ngay || '',
+      coQuan: patch.coQuan || '',
+      dienTichText: patch.dienTichText || '',
+      danSo: patch.danSo || '',
+      ghiChu: ''
+    };
+    if (!spec.nn && spec.rowId) child.sheetRowId = spec.rowId;
+    parent.children.push(child);
+    // Giữ thứ tự hiện có của bảng (theo nn); chỉ xếp lại khi dòng mới đứng sai chỗ.
+    const nns = parent.children.map((c) => childNnOf_(c.id));
+    if (nns.every((n) => n != null) && nns.some((n, i) => i > 0 && n < nns[i - 1])) {
+      parent.children = parent.children
+        .map((c, i) => [c, i])
+        .sort((a, b) => (childNnOf_(a[0].id) - childNnOf_(b[0].id)) || (a[1] - b[1]))
+        .map(([c]) => c);
+    }
+  }
+  parent.soDccb = parent.children.filter((c) => c.loaiDong === 'dccb').length;
+  parent.soDinhChinh = parent.children.filter((c) => c.loaiDong === 'dinh_chinh').length;
+}
 /**
  * Đè dòng tab SoTayQH lên sổ tay. Khóa là rowId / ma, không phải vị trí dòng.
  * dayDu: ô trống cũng ghi đè. Không dayDu: chỉ ô có chữ ghi đè. Giữ children.
@@ -1245,7 +1352,10 @@ export function applySoTaySheetRows(items, rows) {
     children: Array.isArray(it.children) ? it.children.map((c) => ({ ...c })) : []
   }));
   const byMa = new Map(list.map((it) => [String(it.ma || ''), it]));
+  const childRows = [];
   for (const raw of rows || []) {
+    const childSpec = sheetChildSpecOf_(raw, byMa);
+    if (childSpec) { childRows.push([childSpec, raw]); continue; }
     const ma = String(raw?.rowId || raw?.ma || '').trim();
     if (!soTaySheetMaOk(ma)) continue;
     const dayDu = sheetDayDu(raw);
@@ -1295,6 +1405,8 @@ export function applySoTaySheetRows(items, rows) {
     if (patch.dienTich !== undefined) applySheetArea(cur, patch.dienTich);
     if (patch.danSo !== undefined) cur.danSo = patch.danSo;
   }
+  // Dòng con xử lý sau dòng đồ án, để đồ án gốc thêm từ Sheet cũng nhận được con.
+  for (const [spec, raw] of childRows) applySheetChildRow_(spec, raw, byMa);
   return list;
 }
 
