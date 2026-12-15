@@ -176,14 +176,70 @@ export function ringLineFeaturesFromGeom(geom, props = {}) {
 }
 
 /**
- * Ranh catalog: polygon đầy đủ → ring lines; mảnh PMTiles đã clip → tileEdgeLine.
- * @param {'full'|'clipped'} mode
+ * Một đoạn thuộc mép clip của ô PMTiles: hai đầu cùng nằm trên một đường lưới ô (k×4096)
+ * hoặc đường mép buffer (k×4096 ± buffer) — ở bất kỳ zoom ứng viên nào.
  */
-export function ranhOutlineFeatures(feat, z, mode = 'full') {
+export function isTileClipSegment(a, b, zooms, eps = 0.75) {
+  for (const z of zooms) {
+    const buf = tileBuffer(z);
+    const offs = [0, buf, TILE_EXTENT - buf];
+    const [ax, ay] = lngLatToTilePx(a[0], a[1], z);
+    const [bx, by] = lngLatToTilePx(b[0], b[1], z);
+    const mod = (u) => ((u % TILE_EXTENT) + TILE_EXTENT) % TILE_EXTENT;
+    const on = (u, v) => Math.abs(u - v) <= eps
+      && offs.some((o) => Math.abs(mod(u) - o) <= eps || Math.abs(mod(u) - o - TILE_EXTENT) <= eps);
+    if (on(ax, bx) || on(ay, by)) return true;
+  }
+  return false;
+}
+
+/** Zoom ô ứng viên quanh z (ô cha/con còn giữ khi đang zoom). */
+export function tileZoomCandidates(z, extra = []) {
+  const base = Math.max(0, Math.min(22, Math.floor(Number(z) || 0)));
+  const set = new Set([base - 2, base - 1, base, base + 1, ...extra]);
+  return [...set].filter((n) => Number.isFinite(n) && n >= 0 && n <= 22);
+}
+
+/** Cắt LineString thành các đoạn không chứa cạnh mép clip ô. */
+export function stripTileClipFromLine(coords, zooms) {
+  const out = [];
+  let run = [];
+  for (let i = 0; i < coords.length - 1; i += 1) {
+    if (isTileClipSegment(coords[i], coords[i + 1], zooms)) {
+      if (run.length >= 2) out.push(run);
+      run = [];
+    } else {
+      if (!run.length) run.push(coords[i]);
+      run.push(coords[i + 1]);
+    }
+  }
+  if (run.length >= 2) out.push(run);
+  return out;
+}
+
+/**
+ * Ranh: polygon đầy đủ (catalog) → ring lines. Geometry ghép từ mảnh PMTiles
+ * (mode 'merged', hoặc properties.source === 'ranh_do_an') → ring lines nhưng bỏ cạnh mép clip ô
+ * còn sót khi thiếu tile lân cận / union (turf CDN) chưa sẵn / tile lỗi tải lúc nhiều tab.
+ * @param {'full'|'clipped'|'merged'} mode
+ * @param {number[]} [extraZooms] zoom nguồn ứng viên thêm (vd. sourceMaxZoom)
+ */
+export function ranhOutlineFeatures(feat, z, mode = 'full', extraZooms = []) {
   if (!feat?.geometry) return [];
   const props = feat.properties || {};
   if (mode === 'clipped') return outlineFeaturesFromPolygon(feat, z, props);
-  return ringLineFeaturesFromGeom(feat.geometry, props);
+  const full = ringLineFeaturesFromGeom(feat.geometry, props);
+  if (mode !== 'merged' && props.source !== 'ranh_do_an') return full;
+  const zooms = tileZoomCandidates(z, extraZooms);
+  const out = [];
+  for (const lf of full) {
+    const g = lf.geometry;
+    if (g.type !== 'LineString') { out.push(lf); continue; }
+    for (const part of stripTileClipFromLine(g.coordinates, zooms)) {
+      out.push({ type: 'Feature', properties: { ...props }, geometry: { type: 'LineString', coordinates: part } });
+    }
+  }
+  return out;
 }
 
 function nearMultiple(v, step, eps) {
