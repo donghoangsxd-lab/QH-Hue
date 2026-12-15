@@ -531,8 +531,9 @@ assert.doesNotMatch(read('public/js/catalogTable.js'), /catalog-add-dccb/);
 {
   const cat = read('public/js/catalogTable.js');
   const addFn = cat.slice(cat.indexOf('function onAddDataClick'), cat.indexOf('export function initCatalogTable'));
-  assert.match(addFn, /openAddDccb/);
-  assert.doesNotMatch(addFn, /focusHoSoSupplement|entryFlows/);
+  // 15/12 (Dong): nút + cột «Thêm» mở Đề xuất › Bổ sung, chọn sẵn đồ án của dòng.
+  assert.match(addFn, /openSupplementForRow/);
+  assert.match(cat, /focusHoSoSupplement\(tenQH, \{ qmode: 'add' \}\)/);
   assert.match(cat, /focusAdjustSupplement\(tenQH,\s*adjustId\)/);
   assert.match(cat, /newAdjustId\(\)/);
 }
