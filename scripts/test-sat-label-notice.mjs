@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { countPlanDocs, docsStatusOfCatalogProject } from '../public/js/catalogTableCore.js';
 
-const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const gl = read('public/js/maplibre/basemapGl.js');
 assert.match(gl, /let labelsOn = true;/, 'MapLibre: nhãn vệ tinh mặc định bật');
@@ -28,13 +28,15 @@ assert.deepEqual(countPlanDocs(rows), { total: 4, qd: 2, ql: 1, tm: 2 });
 assert.deepEqual(countPlanDocs(rows, { activeOnly: false }), { total: 5, qd: 3, ql: 2, tm: 2 });
 assert.deepEqual(countPlanDocs(null), { total: 0, qd: 0, ql: 0, tm: 0 });
 
-const { decisionNoticeText, DECISION_NOTICE_GENERIC } = await import('../public/js/decisionNotice.js');
+const { decisionNoticeText, DECISION_NOTICE_ASK } = await import('../public/js/decisionNotice.js');
 assert.equal(decisionNoticeText({ total: 580, qd: 30, ql: 12, tm: 8 }),
-  'Hiện nay mới có 30/580 đồ án có quyết định, 12/580 có quy định quản lý, 8/580 có thuyết minh. Đề nghị các anh chị bổ sung vào!');
-assert.equal(decisionNoticeText(null), DECISION_NOTICE_GENERIC, 'lỗi tải → câu chung, không số');
-assert.equal(decisionNoticeText({ total: 0, qd: 0, ql: 0, tm: 0 }), DECISION_NOTICE_GENERIC);
-assert.equal(decisionNoticeText({ total: 5, qd: 9, ql: 0, tm: 0 }), DECISION_NOTICE_GENERIC, 'số vô lý → câu chung');
-assert.doesNotMatch(DECISION_NOTICE_GENERIC, /\d/);
+  'Hiện nay dữ liệu còn thiếu nhiều: 30/580 đồ án có gắn quyết định, 12/580 đồ án có gắn quy định quản lý, 8/580 đồ án có gắn thuyết minh.\nĐề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
+assert.equal(DECISION_NOTICE_ASK, 'Đề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
+assert.equal(decisionNoticeText(null), DECISION_NOTICE_ASK, 'lỗi tải → chỉ dòng đề nghị');
+assert.equal(decisionNoticeText({ total: 0, qd: 0, ql: 0, tm: 0 }), DECISION_NOTICE_ASK);
+assert.equal(decisionNoticeText({ total: 5, qd: 9, ql: 0, tm: 0 }), DECISION_NOTICE_ASK, 'số vô lý → chỉ dòng đề nghị');
+assert.doesNotMatch(DECISION_NOTICE_ASK, /\d/);
+assert.match(read('public/css/style.css'), /\.decision-notice-text \{[^}]*white-space: pre-line/, 'xuống dòng 2');
 
 const notice = read('public/js/decisionNotice.js');
 assert.doesNotMatch(notice, /\b30\b|\b580\b/, 'không còn số cứng');
@@ -54,4 +56,14 @@ assert.match(read('public/css/style.css'), /\.decision-notice \{/);
 
 const v = read('public/js/gbaVersion.js').match(/SHELL_V = '([^']+)'/)[1];
 assert.ok(html.includes('app.js?v=' + v) && read('public/sw.js').includes("'" + v + "'"), 'SHELL_V đồng bộ');
+// Ranh QHPK MapLibre: không còn lớp fill đỏ (chỉ viền đứt như Leaflet); nguồn polygon giữ để đếm.
+const qhpk = read('public/js/maplibre/qhpkRanhGl.js');
+assert.doesNotMatch(qhpk, /type: 'fill'/, 'QHPK ranh: không có lớp fill');
+assert.doesNotMatch(qhpk, /LYR\.fill|fillOpacity:/, 'QHPK ranh: không còn LYR.fill / fillOpacity');
+assert.match(qhpk, /querySourceFeatures\(SRC\.fill\)/, 'giữ nguồn polygon để đếm');
+assert.match(qhpk, /removeLayer\(LEGACY_FILL\)/, 'gỡ lớp fill cũ nếu còn');
+assert.match(read('public/js/maplibre/axisLayers.js'), /const QHCT_OUTLINE = \{[^}]*fillOpacity: 0\n/, 'ranh QHCT không tô');
+assert.match(read('public/js/maplibre/axisLayers.js'), /const QHC10_OUTLINE = \{[^}]*fillOpacity: 0\n/, 'ranh QHC10 không tô');
+assert.match(read('public/js/maplibre/planning.js'), /'fill-color': '#ef4444',\n\s*\/\/[^\n]*\n\s*'fill-opacity': 0,/, 'ranh đồ án (plan-ranh) không tô');
+
 console.log('test-sat-label-notice ok');

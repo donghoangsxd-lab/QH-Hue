@@ -100,14 +100,14 @@ const FRAMES = {
     level: 'qhpk',
     center: [107.58, 16.45],
     zoom: 12,
-    countLayers: ['axis-qhpk-catalog-ranh-line', 'axis-qhpk-catalog-ranh-fill', 'plan-ranh_do_an-ranh']
+    countLayers: ['axis-qhpk-catalog-ranh-line', 'plan-ranh_do_an-ranh']
   },
   qhpkKinh: {
     name: 'qhpk-ranh-kinhthanh',
     level: 'qhpk',
     center: [107.57, 16.495],
     zoom: 15,
-    countLayers: ['axis-qhpk-catalog-ranh-line', 'axis-qhpk-catalog-ranh-fill', 'plan-ranh_do_an-ranh']
+    countLayers: ['axis-qhpk-catalog-ranh-line', 'plan-ranh_do_an-ranh']
   }
 };
 
