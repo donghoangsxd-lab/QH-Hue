@@ -1,6 +1,7 @@
 import { withDataVersion } from '../dataManifest.js';
 import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
 import { TT16_PATTERN_ZOOM, loaiDatAliasesForTt16Key } from '../tt16Symbols.js';
+import { schemePatternFilter } from './symbology.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
 import { registerTt16Images, imageIdForKey } from './tt16Images.js';
@@ -176,7 +177,7 @@ function applyFilter(map, layerId) {
   }
   const patKey = patternKeyFromLayerId(layerId);
   if (patKey) {
-    const keyFilter = patternLoaiFilter(patKey);
+    const keyFilter = schemePatternFilter(patKey, patternLoaiFilter(patKey));
     f = f ? ['all', f, keyFilter] : keyFilter;
   }
   map.setFilter(layerId, f);
@@ -385,7 +386,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       const before = map.getLayer(beforeLineId) ? beforeLineId : ANCHOR.admin;
       // Filter theo loai_dat/l — tránh nhiều lớp pat opacity 0 ghi stencil đục nền.
       // Alias CAD (DAT_*) + khóa TT16; filter không đọc feature-state.
-      const keyFilter = patternLoaiFilter(key);
+      const keyFilter = schemePatternFilter(key, patternLoaiFilter(key));
       const layer = {
         id: lid,
         type: 'fill',

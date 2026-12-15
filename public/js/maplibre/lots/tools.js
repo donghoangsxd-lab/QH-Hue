@@ -7,6 +7,7 @@ import {
   buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk, resolveLotCiteMeta
 } from '../../lotCiteCore.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
+import { schemeLotCodeRule } from '../symbology.js';
 import { lotModelFromFeat } from './card.js';
 
 function foldKey(s) {
@@ -207,7 +208,8 @@ export function attachLotTools(host, {
         decisionDate: meta.decisionDate,
         dvhc: meta.dvhc,
         lotCode: model.name || model.lotCode,
-        landUse: lotBannerLandUse(model),
+        landUse: (schemeLotCodeRule(model.props || {}) || {}).label
+          || ((schemeLotCodeRule(model.props || {}) && model.style && model.style.label) || lotBannerLandUse(model)),
         zoneName: model.visionZone || model.name || model.layer,
         zoneDesc: model.visionDesc || '',
         coverage: model.plan?.coverage,

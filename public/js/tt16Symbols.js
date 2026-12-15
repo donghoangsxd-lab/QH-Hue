@@ -1638,6 +1638,8 @@ export function loaiDatAliasesForTt16Key(key) {
 }
 
 export function landPatternKey(layerName, lotName = '') {
+  // QHPK TT phía Đông: lớp «N - QH - dat lang xom chinh trang» (lô ở ký hiệu OCT) là Đất nhóm nhà ở (Dong 15/12/2026).
+  if (/^N\s*-\s*QH\s*-\s*dat\s+lang\s+xom\s+chinh\s+trang/i.test(String(layerName || '').trim())) return 'O-NO';
   // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
   const raw = String(layerName || '').trim();
   if (raw && TT16_STYLES[raw]) return raw;
