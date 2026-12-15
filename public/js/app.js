@@ -114,6 +114,7 @@ import { initOsmOpen } from './osmOpen.js';
 import { initSketchLayer, handleSketchClick, consumeSketchMapClick } from './sketchLayer.js';
 import { initFaqPanel } from './faqPanel.js';
 import { initWhatsNew } from './whatsNew.js';
+import { initDecisionNotice } from './decisionNotice.js';
 import { initWeatherLine } from './weatherLine.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
@@ -898,6 +899,7 @@ function wireInvestInfoDockMl() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
+  initDecisionNotice();
   initWeatherLine();
   initGoogleSignIn();
   wireToolbarGroupMenus();

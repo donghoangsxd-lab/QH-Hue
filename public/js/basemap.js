@@ -82,7 +82,8 @@ const LABELS_PANE = 'labelsPane';
 
 const maps = new Map();   // bản đồ → { layer, pinned }
 const labelLayers = new Map();   // bản đồ → lớp tem đang gắn
-let labelsOn = false;
+// Mặc định bật nhãn trên nền vệ tinh khi mở bản đồ (giống MapLibre).
+let labelsOn = true;
 let current = 'google';
 
 // 'ofm' thử Liberty; 'esri' khi phiên này đã lỗi hoặc máy không có WebGL.
@@ -420,6 +421,13 @@ export function initBasemapUi() {
     });
   }
   document.getElementById('btnRoadLabels')?.addEventListener('click', () => setLabelsOverlay(!labelsOn));
+  {
+    const btnLabels = document.getElementById('btnRoadLabels');
+    if (btnLabels) {
+      btnLabels.classList.toggle('active', labelsOn);
+      btnLabels.setAttribute('aria-pressed', String(labelsOn));
+    }
+  }
   setWardNames(true);
   document.getElementById('btnWardNames')?.addEventListener('click', () => setWardNames(document.body.classList.contains('ward-names-off')));
 }
