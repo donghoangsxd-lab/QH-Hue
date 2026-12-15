@@ -7,15 +7,16 @@ import { state } from './state.js';
 const SESSION_KEY = 'qh_decision_notice_shown';
 const WAIT_CATALOG_MS = 25000;
 
-export const DECISION_NOTICE_GENERIC = 'Dữ liệu hồ sơ đồ án (quyết định, quy định quản lý, thuyết minh) còn thiếu nhiều. Đề nghị các anh chị bổ sung vào!';
+/** Dòng 2 — luôn hiện; khi không đếm được thì chỉ hiện dòng này. */
+export const DECISION_NOTICE_ASK = 'Đề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!';
 
-/** counts = { total, qd, ql, tm } hoặc null → câu chung, không số. */
+/** counts = { total, qd, ql, tm } hoặc null → chỉ dòng đề nghị, không số. */
 export function decisionNoticeText(counts) {
   const n = counts && Number(counts.total);
-  if (!n || n <= 0) return DECISION_NOTICE_GENERIC;
+  if (!n || n <= 0) return DECISION_NOTICE_ASK;
   const { qd, ql, tm } = counts;
-  if (![qd, ql, tm].every((x) => Number.isInteger(x) && x >= 0 && x <= n)) return DECISION_NOTICE_GENERIC;
-  return 'Hiện nay mới có ' + qd + '/' + n + ' đồ án có quyết định, ' + ql + '/' + n + ' có quy định quản lý, ' + tm + '/' + n + ' có thuyết minh. Đề nghị các anh chị bổ sung vào!';
+  if (![qd, ql, tm].every((x) => Number.isInteger(x) && x >= 0 && x <= n)) return DECISION_NOTICE_ASK;
+  return 'Hiện nay dữ liệu còn thiếu nhiều: ' + qd + '/' + n + ' đồ án có gắn quyết định, ' + ql + '/' + n + ' đồ án có gắn quy định quản lý, ' + tm + '/' + n + ' đồ án có gắn thuyết minh.\n' + DECISION_NOTICE_ASK;
 }
 
 function alreadyShown() {

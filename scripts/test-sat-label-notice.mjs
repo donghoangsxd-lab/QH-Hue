@@ -28,13 +28,15 @@ assert.deepEqual(countPlanDocs(rows), { total: 4, qd: 2, ql: 1, tm: 2 });
 assert.deepEqual(countPlanDocs(rows, { activeOnly: false }), { total: 5, qd: 3, ql: 2, tm: 2 });
 assert.deepEqual(countPlanDocs(null), { total: 0, qd: 0, ql: 0, tm: 0 });
 
-const { decisionNoticeText, DECISION_NOTICE_GENERIC } = await import('../public/js/decisionNotice.js');
+const { decisionNoticeText, DECISION_NOTICE_ASK } = await import('../public/js/decisionNotice.js');
 assert.equal(decisionNoticeText({ total: 580, qd: 30, ql: 12, tm: 8 }),
-  'Hiện nay mới có 30/580 đồ án có quyết định, 12/580 có quy định quản lý, 8/580 có thuyết minh. Đề nghị các anh chị bổ sung vào!');
-assert.equal(decisionNoticeText(null), DECISION_NOTICE_GENERIC, 'lỗi tải → câu chung, không số');
-assert.equal(decisionNoticeText({ total: 0, qd: 0, ql: 0, tm: 0 }), DECISION_NOTICE_GENERIC);
-assert.equal(decisionNoticeText({ total: 5, qd: 9, ql: 0, tm: 0 }), DECISION_NOTICE_GENERIC, 'số vô lý → câu chung');
-assert.doesNotMatch(DECISION_NOTICE_GENERIC, /\d/);
+  'Hiện nay dữ liệu còn thiếu nhiều: 30/580 đồ án có gắn quyết định, 12/580 đồ án có gắn quy định quản lý, 8/580 đồ án có gắn thuyết minh.\nĐề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
+assert.equal(DECISION_NOTICE_ASK, 'Đề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
+assert.equal(decisionNoticeText(null), DECISION_NOTICE_ASK, 'lỗi tải → chỉ dòng đề nghị');
+assert.equal(decisionNoticeText({ total: 0, qd: 0, ql: 0, tm: 0 }), DECISION_NOTICE_ASK);
+assert.equal(decisionNoticeText({ total: 5, qd: 9, ql: 0, tm: 0 }), DECISION_NOTICE_ASK, 'số vô lý → chỉ dòng đề nghị');
+assert.doesNotMatch(DECISION_NOTICE_ASK, /\d/);
+assert.match(read('public/css/style.css'), /\.decision-notice-text \{[^}]*white-space: pre-line/, 'xuống dòng 2');
 
 const notice = read('public/js/decisionNotice.js');
 assert.doesNotMatch(notice, /\b30\b|\b580\b/, 'không còn số cứng');
