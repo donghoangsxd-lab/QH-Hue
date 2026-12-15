@@ -54,6 +54,21 @@ export function docsStatusOfCatalogProject(p) {
   };
 }
 
+/**
+ * Đếm hồ sơ trên các dòng bảng danh mục quy hoạch (cùng cờ docsQd/docsQl/docsTm của cột Văn bản).
+ * Mặc định chỉ đồ án còn hiệu lực — đúng chế độ xem mặc định của bảng.
+ */
+export function countPlanDocs(rows, { activeOnly = true } = {}) {
+  const list = (Array.isArray(rows) ? rows : []).filter((r) => r && (!activeOnly || r.hieuLuc !== false));
+  let qd = 0; let ql = 0; let tm = 0;
+  for (const r of list) {
+    if (r.docsQd) qd += 1;
+    if (r.docsQl) ql += 1;
+    if (r.docsTm) tm += 1;
+  }
+  return { total: list.length, qd, ql, tm };
+}
+
 const DOSSIER_FILE_KEY = { 'phe-duyet': 'qd', 'quy-dinh': 'ql', 'thuyet-minh': 'tm' };
 
 function addDossierDoc(out, doc) {

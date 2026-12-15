@@ -22,7 +22,7 @@ import { rebuildSoTayDisplayFromPlanRows, setSoTayDisplayName, displayNameForTen
 import { rebuildValidityFromPlanRows } from './schemeValidity.js';
 import { enrichCatalogWithSchemes } from './soTayMatch.js';
 import { schemeRecords } from './facetStore.js';
-import {
+import { countPlanDocs,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
@@ -2177,6 +2177,18 @@ async function getPlanRowsForDashboard() {
     try { await ensureSoTayItems(); } catch { /* vẫn dựng từ catalog nếu có */ }
   }
   return planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
+}
+
+/**
+ * Số đồ án có QĐ / QL / TM trên bảng danh mục quy hoạch (đồ án còn hiệu lực).
+ * Dùng lại sổ tay + danh mục bản đồ đã nạp lúc khởi động — không gọi thêm máy chủ.
+ * Danh mục bản đồ chưa có thì trả null (thông báo hiện câu chung, không số sai).
+ */
+export async function getPlanDocCounts() {
+  if (!state.projectCatalog?.length) return null;
+  const rows = await getPlanRowsForDashboard();
+  const counts = countPlanDocs(rows);
+  return counts.total > 0 ? counts : null;
 }
 
 async function launchPlanDashboard(opts = {}) {
