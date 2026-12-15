@@ -15,18 +15,20 @@ const SRC = {
   fill: 'axis-qhpk-catalog-ranh',
   outline: 'axis-qhpk-catalog-ranh-outline'
 };
+// Không có lớp fill: chỉ viền đỏ đứt (như Leaflet OUTLINE_QHPK, fillOpacity bằng 0) để màu lô bên dưới đúng.
+// Nguồn SRC.fill (polygon) vẫn giữ để đếm đồ án / diện tích (querySourceFeatures).
 const LYR = {
-  fill: 'axis-qhpk-catalog-ranh-fill',
   line: 'axis-qhpk-catalog-ranh-line'
 };
+/** Lớp fill cũ (≤ 20261215e) — gỡ nếu còn trong style. */
+const LEGACY_FILL = 'axis-qhpk-catalog-ranh-fill';
 
 /** Khớp QHC10_OUTLINE / planning.js OUTLINE_QHPK. */
 const OUTLINE = {
   color: '#ef4444',
   weight: 4,
   opacity: 0.95,
-  dash: [8 / 4, 4 / 4, 1 / 4, 4 / 4],
-  fillOpacity: 0.08
+  dash: [8 / 4, 4 / 4, 1 / 4, 4 / 4]
 };
 
 let lastN = 0;
@@ -137,9 +139,7 @@ function setVisible(on) {
   const map = mapRef;
   if (!map) return;
   const vis = on ? 'visible' : 'none';
-  for (const id of [LYR.fill, LYR.line]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
-  }
+  if (map.getLayer(LYR.line)) map.setLayoutProperty(LYR.line, 'visibility', vis);
 }
 
 /**
@@ -198,17 +198,7 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
       }
     }
   };
-  const fillOk = add({
-    id: LYR.fill,
-    type: 'fill',
-    source: SRC.fill,
-    paint: {
-      'fill-color': OUTLINE.color,
-      'fill-opacity': OUTLINE.fillOpacity,
-      'fill-antialias': false,
-      'fill-outline-color': 'rgba(0,0,0,0)'
-    }
-  });
+  try { if (map.getLayer(LEGACY_FILL)) map.removeLayer(LEGACY_FILL); } catch { /* */ }
   const lineOk = add({
     id: LYR.line,
     type: 'line',
@@ -221,12 +211,11 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
       'line-dasharray': OUTLINE.dash
     }
   });
-  setVisible(fillOk || lineOk);
-  for (const id of [LYR.fill, LYR.line]) {
-    if (!map.getLayer(id)) continue;
+  setVisible(lineOk);
+  if (map.getLayer(LYR.line)) {
     try {
-      if (before) map.moveLayer(id, before);
-      else map.moveLayer(id);
+      if (before) map.moveLayer(LYR.line, before);
+      else map.moveLayer(LYR.line);
     } catch { /* */ }
   }
   if (feats.length) {
@@ -237,7 +226,7 @@ export async function ensureQhpkCatalogRanh(on, opts = {}) {
     real: feats.length,
     bbox: 0,
     expected,
-    layers: { fillOk, lineOk }
+    layers: { lineOk }
   };
 }
 
@@ -255,7 +244,7 @@ export function countQhpkRanhProjects() {
       if (ids.size) n = ids.size;
     } catch { /* */ }
   }
-  const hasLayer = !!(map?.getLayer?.(LYR.line) || map?.getLayer?.(LYR.fill));
+  const hasLayer = !!map?.getLayer?.(LYR.line);
   return { n, expected, hasLayer, ok: hasLayer && n > 0 };
 }
 

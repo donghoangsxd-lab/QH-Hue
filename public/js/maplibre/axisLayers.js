@@ -365,7 +365,8 @@ const QHCT_OUTLINE = {
   weight: 3.2,
   opacity: 1,
   dash: [1 / 3.2, 3 / 3.2, 6 / 3.2, 3 / 3.2],
-  fillOpacity: 0.1
+  // 0: không tô (như Leaflet); fill vẫn bắt click (queryRenderedFeatures không xét opacity).
+  fillOpacity: 0
 };
 const QHCT_RANH_COLOR = '#2563eb';
 

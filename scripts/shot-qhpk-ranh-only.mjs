@@ -99,7 +99,6 @@ async function enableQhpk(page, engine) {
       const map = window.__maplibreProto?.map || window.__maplibreMap;
       const layers = [
         'axis-qhpk-catalog-ranh-line',
-        'axis-qhpk-catalog-ranh-fill',
         'plan-ranh_do_an-ranh',
         'plan-ranh_do_an-ranh-fill'
       ].filter((id) => map?.getLayer?.(id));
@@ -176,7 +175,6 @@ async function shotOne(browser, name, engine, bbox) {
       const map = window.__maplibreProto?.map || window.__maplibreMap;
       const layers = [
         'axis-qhpk-catalog-ranh-line',
-        'axis-qhpk-catalog-ranh-fill',
         'plan-ranh_do_an-ranh'
       ].filter((id) => map?.getLayer?.(id));
       let n = 0;

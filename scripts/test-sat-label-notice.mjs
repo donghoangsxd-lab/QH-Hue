@@ -56,4 +56,14 @@ assert.match(read('public/css/style.css'), /\.decision-notice \{/);
 
 const v = read('public/js/gbaVersion.js').match(/SHELL_V = '([^']+)'/)[1];
 assert.ok(html.includes('app.js?v=' + v) && read('public/sw.js').includes("'" + v + "'"), 'SHELL_V đồng bộ');
+// Ranh QHPK MapLibre: không còn lớp fill đỏ (chỉ viền đứt như Leaflet); nguồn polygon giữ để đếm.
+const qhpk = read('public/js/maplibre/qhpkRanhGl.js');
+assert.doesNotMatch(qhpk, /type: 'fill'/, 'QHPK ranh: không có lớp fill');
+assert.doesNotMatch(qhpk, /LYR\.fill|fillOpacity:/, 'QHPK ranh: không còn LYR.fill / fillOpacity');
+assert.match(qhpk, /querySourceFeatures\(SRC\.fill\)/, 'giữ nguồn polygon để đếm');
+assert.match(qhpk, /removeLayer\(LEGACY_FILL\)/, 'gỡ lớp fill cũ nếu còn');
+assert.match(read('public/js/maplibre/axisLayers.js'), /const QHCT_OUTLINE = \{[^}]*fillOpacity: 0\n/, 'ranh QHCT không tô');
+assert.match(read('public/js/maplibre/axisLayers.js'), /const QHC10_OUTLINE = \{[^}]*fillOpacity: 0\n/, 'ranh QHC10 không tô');
+assert.match(read('public/js/maplibre/planning.js'), /'fill-color': '#ef4444',\n\s*\/\/[^\n]*\n\s*'fill-opacity': 0,/, 'ranh đồ án (plan-ranh) không tô');
+
 console.log('test-sat-label-notice ok');

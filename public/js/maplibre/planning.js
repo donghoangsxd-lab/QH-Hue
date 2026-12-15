@@ -679,8 +679,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         maxzoom: maxz,
         paint: {
           'fill-color': '#ef4444',
-          // >0 để queryRenderedFeatures còn trả polygon (Leaflet fillOpacity 0).
-          'fill-opacity': 0.08,
+          // 0 như Leaflet fillOpacity 0 — MapLibre queryRenderedFeatures không xét opacity, vẫn bắt click.
+          'fill-opacity': 0,
           'fill-antialias': false,
           // Mặc định MapLibre = fill-color → stroke mép tile trắng/sáng.
           'fill-outline-color': 'rgba(0,0,0,0)'
