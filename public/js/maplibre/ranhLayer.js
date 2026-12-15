@@ -5,7 +5,8 @@
  * nguồn GeoJSON — không bao giờ stroke polygon đã bị cắt theo ô vector/PMTiles
  * (PMTiles ranh_do_an chỉ còn là lớp fill opacity 0 để bắt click, không có line).
  *
- * Trạng thái: groups[cap] (mặc định tắt khi mở tab trục B). Ô tổng = có ít nhất một nhóm bật.
+ * Trạng thái: groups[cap] (mặc định tắt khi mở tab trục B). Chú giải tách theo tab: mỗi tab
+ * trục B chỉ hiện hàng ranh của chính nhóm đó (QHPK → «Ranh QHPK 1/2.000», …).
  * Ranh từng đồ án còn theo ô tick đồ án ở panel trái (paintInfo.isSchemeVisible).
  */
 import { allSchemeCatalog } from './planCatalog.js';
@@ -33,6 +34,7 @@ const LEVEL_TO_CAP = { qhc10: 'qhc', qhpk: 'qhpk', qhct: 'qhct' };
 
 const groups = { qhc: false, qhpk: false, qhct: false };
 let axisActive = false;
+let activeCap = null;
 let lastBLevel = null;
 let providers = {};
 let runtime = {
@@ -51,14 +53,15 @@ export function isRanhAxisLevel(level) {
   return !!LEVEL_TO_CAP[level];
 }
 
-/** Một nhóm có đang hiện không (trục B + nhóm bật). */
+/** Một nhóm có đang hiện không (trục B + đúng tab của nhóm + nhóm bật). */
 export function isRanhCapVisible(cap) {
-  return !!(axisActive && groups[cap]);
+  return !!(axisActive && cap === activeCap && groups[cap]);
 }
 
 export function getRanhState() {
   return {
     axisActive,
+    activeCap,
     groups: { ...groups },
     visible: RANH_CAPS.filter(isRanhCapVisible)
   };
@@ -103,17 +106,13 @@ function syncLegend() {
   const box = document.getElementById('legendRanh');
   if (!box) return;
   box.hidden = !axisActive;
-  let n = 0;
   for (const cap of RANH_CAPS) {
-    const on = isRanhCapVisible(cap);
-    if (on) n += 1;
     const chk = document.getElementById('chk_ranh_' + cap);
-    if (chk) chk.checked = on;
-  }
-  const all = document.getElementById('chk_ranhAll');
-  if (all) {
-    all.checked = n > 0;
-    all.indeterminate = n > 0 && n < RANH_CAPS.length;
+    if (!chk) continue;
+    chk.checked = isRanhCapVisible(cap);
+    // Chú giải theo tab: chỉ hiện hàng của nhóm thuộc tab đang mở.
+    const row = document.getElementById('legendRanhRow_' + cap) || chk.closest('label');
+    if (row) row.hidden = !(axisActive && cap === activeCap);
   }
 }
 
@@ -161,17 +160,13 @@ async function ensureData(caps) {
 /** Bật/tắt một nhóm. Lần đầu bật sẽ dựng dữ liệu LineString cho nhóm đó. */
 export function setRanhGroup(cap, on) {
   if (!RANH_CAPS.includes(cap)) return Promise.resolve();
+  // Chỉ nhóm của tab đang mở mới bật/tắt được từ chú giải.
+  if (on && cap !== activeCap) return Promise.resolve();
   groups[cap] = !!on;
   applyRanhVisibility();
   return on ? ensureData([cap]) : Promise.resolve();
 }
 
-/** Ô tổng: bật/tắt toàn bộ ranh một lần. */
-export function setRanhAll(on) {
-  for (const cap of RANH_CAPS) groups[cap] = !!on;
-  applyRanhVisibility();
-  return on ? ensureData([...RANH_CAPS]) : Promise.resolve();
-}
 
 /**
  * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định ẨN toàn bộ ranh.
@@ -184,6 +179,7 @@ export function onRanhAxisLevel(level) {
   }
   lastBLevel = isB ? level : null;
   axisActive = isB;
+  activeCap = isB ? ranhCapOfLevel(level) : null;
   applyRanhVisibility();
 }
 
@@ -196,10 +192,7 @@ export function wireRanhLegend() {
   box.addEventListener('change', (e) => {
     const t = e.target;
     if (!t || t.tagName !== 'INPUT') return;
-    if (t.id === 'chk_ranhAll') {
-      setRanhAll(!!t.checked);
-      return;
-    }
+
     const m = /^chk_ranh_(qhc|qhpk|qhct)$/.exec(t.id || '');
     if (m) setRanhGroup(m[1], !!t.checked);
   });
@@ -210,7 +203,7 @@ if (typeof window !== 'undefined') {
   window.__maplibreRanh = {
     state: getRanhState,
     setGroup: setRanhGroup,
-    setAll: setRanhAll,
+
     apply: applyRanhVisibility
   };
 }
