@@ -8,6 +8,7 @@
 //   (trục A: nền phân loại đô thị / phường·xã; trục khác: tô lô đất).
 import { renderTt16Legend, setLotOpacity, LEGEND_SETS, LOT_SLIDER_DEFAULT, QH756_SLIDER_DEFAULT } from './tt16Symbols.js';
 import { LEVEL_EVENT, getLevel } from './mapLevel.js';
+import { LOT_WHITE_SLIDER_DEFAULT, QHC25_SLIDER_DEFAULT } from './maplibre/legendGl.js';
 import { renderRoadSections } from './roadSections.js';
 import { renderTrafficLegend } from './qhcRoads.js';
 import { BUFFER_COLORS, BUFFER_KEYS } from './state.js';
@@ -74,6 +75,9 @@ function socialLegendHtml() {
   const status = `<div class="legend-status"><span class="legend-status-label">Trạng thái điểm:</span><span><img class="layer-type-icon" src="./icons/Park.png" alt="" width="14" height="16">Đã phê duyệt</span><span><img class="layer-type-icon" src="./icons/Park2.png" alt="" width="14" height="16">Chưa phê duyệt</span></div>`;
   return rows + status;
 }
+
+const isMapLibreEngine = () => document.documentElement?.dataset?.engine === 'maplibre'
+  || (typeof window !== 'undefined' && window.__qhMapEngine === 'maplibre');
 
 export function initLegendPanel() {
   const list = document.getElementById('parcelLegend');
@@ -454,7 +458,10 @@ export function initLegendPanel() {
   const axisNow = (id) => id || document.getElementById('layerMain')?.dataset.active || '';
   const sliderDefaultRatio = (axisId) => {
     if (axisNow(axisId) === 'hanhchinh') return 1;
-    return getLevel() === 'qh756' ? QH756_SLIDER_DEFAULT : LOT_SLIDER_DEFAULT;
+    if (getLevel() === 'qh756') return QH756_SLIDER_DEFAULT;
+    // MapLibre: QHC 1/25.000 mặc định 60%; các cấp khác nền hoa văn trong suốt (0). Leaflet giữ 50%.
+    if (isMapLibreEngine()) return getLevel() === 'qhc25' ? QHC25_SLIDER_DEFAULT : LOT_WHITE_SLIDER_DEFAULT;
+    return LOT_SLIDER_DEFAULT;
   };
   const applyOpacity = (ratio) => {
     if (axisNow() === 'hanhchinh') {

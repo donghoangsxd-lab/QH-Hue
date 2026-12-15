@@ -1,6 +1,12 @@
 // Bootstrap MapLibre (bước 13 mặc định). ?engine=leaflet hoặc mất WebGL → Leaflet qua app.js.
 
-import { hasWebGL, showEngineNotice } from './webgl.js';
+import {
+  hasWebGLWithRetry,
+  showEngineNotice,
+  startVisibleTimer,
+  showContextLostNotice,
+  hideEngineNotice
+} from './webgl.js';
 import { loadMapLibreLibs, MAPLIBRE_VERSION, PMTILES_VERSION } from './loadLibs.js';
 import { buildCoreStyle } from './style.js';
 import { addPlanningLayers } from './planning.js';
@@ -113,7 +119,7 @@ function mountToolbar(map, maplibregl, Protocol, modeLabel) {
  * @returns {Promise<{ ok: true, map: object, gaps: string[] } | { ok: false, reason: string }>}
  */
 export async function tryBootMapLibre() {
-  if (!hasWebGL()) {
+  if (!(await hasWebGLWithRetry())) {
     showEngineNotice('Máy không hỗ trợ WebGL — dùng Leaflet.');
     return { ok: false, reason: 'no-webgl' };
   }
@@ -203,21 +209,25 @@ export async function tryBootMapLibre() {
   }
 
   let contextLost = false;
+  const glCanvas = (() => { try { return map.getCanvas(); } catch { return null; } })();
   const onContextLost = (e) => {
     contextLost = true;
+    // preventDefault: cho phép trình duyệt khôi phục ngữ cảnh WebGL (webglcontextrestored).
     try { e?.preventDefault?.(); } catch { /* */ }
   };
+  const onContextRestored = () => { contextLost = false; };
   try {
-    map.getCanvas()?.addEventListener('webglcontextlost', onContextLost, { once: true });
+    glCanvas?.addEventListener('webglcontextlost', onContextLost);
+    glCanvas?.addEventListener('webglcontextrestored', onContextRestored);
   } catch { /* canvas chưa sẵn */ }
 
   // CI/headless không GPU: 'load' có thể chậm/không tới — trần 20s rồi fallback Leaflet.
   // Panel dưới đã wire ở app.js trước tryBootMapLibre; chỉ map/fitBounds cần sự kiện này.
   const MAP_LOAD_MS = 45000;
-  try {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('map-load-timeout')), MAP_LOAD_MS);
-      map.once('load', () => { clearTimeout(timer); resolve(); });
+  const waitMapLoad = (ms) => new Promise((resolve, reject) => {
+      // Chỉ đếm thời gian tab đang hiện — tab nền mở sẵn không vẽ khung hình nên 'load' chưa tới.
+      const timer = startVisibleTimer(ms, () => reject(new Error('map-load-timeout')));
+      map.once('load', () => { timer.cancel(); resolve(); });
       // Bỏ qua lỗi tài nguyên (glyph/tile/source 404/403); chỉ reject khi lỗi style thật.
       map.on('error', (e) => {
         const err = e?.error || e;
@@ -226,16 +236,57 @@ export async function tryBootMapLibre() {
           || e?.sourceId != null
           || /tile|glyph|sprite|AJAXError/i.test(String(err?.message || err?.name || ''))
         );
-        if (!isResource) { clearTimeout(timer); reject(err); }
+        if (!isResource) { timer.cancel(); reject(err); }
       });
     });
+  let loadErr = null;
+  try {
+    await waitMapLoad(MAP_LOAD_MS);
   } catch (err) {
+    loadErr = err;
+  }
+  // Mất ngữ cảnh WebGL có thể làm 'load' không tới → vẫn chờ khôi phục trước khi kết luận lỗi.
+  if (loadErr && !contextLost) {
     try { map.remove(); } catch { /* */ }
     container.innerHTML = '';
     container.classList.remove('maplibre-proto', 'maplibre-core');
     delete document.documentElement.dataset.engine;
     showEngineNotice('MapLibre lỗi khởi tạo — fallback Leaflet.');
-    return { ok: false, reason: 'boot-error', error: err };
+    return { ok: false, reason: 'boot-error', error: loadErr };
+  }
+
+  if (contextLost) {
+    // Mở nhiều tab: trình duyệt có thể thu hồi ngữ cảnh WebGL cũ rồi trả lại sau.
+    // Chờ khôi phục tối đa CONTEXT_RESTORE_MS (chỉ tính thời gian tab hiện); không được thì mới Leaflet.
+    const CONTEXT_RESTORE_MS = 10000;
+    const restored = await new Promise((resolve) => {
+      if (!contextLost) { resolve(true); return; }
+      const t = startVisibleTimer(CONTEXT_RESTORE_MS, () => { cleanup(); resolve(false); });
+      const onRestored = () => { cleanup(); resolve(true); };
+      function cleanup() {
+        t.cancel();
+        glCanvas?.removeEventListener('webglcontextrestored', onRestored);
+      }
+      glCanvas?.addEventListener('webglcontextrestored', onRestored);
+      if (!contextLost) { cleanup(); resolve(true); }
+    });
+    if (restored) {
+      contextLost = false;
+      try { map.resize(); map.triggerRepaint(); } catch { /* */ }
+    }
+  }
+
+  if (!contextLost && loadErr) {
+    // Đã khôi phục WebGL nhưng 'load' chưa tới — chờ 'load' thêm một lần.
+    try { await waitMapLoad(MAP_LOAD_MS); loadErr = null; } catch (err) { loadErr = err; }
+  }
+  if (loadErr) {
+    try { map.remove(); } catch { /* */ }
+    container.innerHTML = '';
+    container.classList.remove('maplibre-proto', 'maplibre-core');
+    delete document.documentElement.dataset.engine;
+    showEngineNotice('MapLibre lỗi khởi tạo — fallback Leaflet.');
+    return { ok: false, reason: 'boot-error', error: loadErr };
   }
 
   if (contextLost) {
@@ -395,6 +446,39 @@ export async function tryBootMapLibre() {
 
   console.info('[maplibre-wiring] mode', resolved.mode, 'gaps', gaps);
   console.info('[maplibre-wiring] patterns registered', paintInfo.registered.length, 'missing', paintInfo.missingPatterns);
+
+  // Giữa phiên: mất WebGL (mở nhiều tab) → KHÔNG chuyển Leaflet; báo và chờ trình duyệt khôi phục.
+  try {
+    glCanvas?.removeEventListener('webglcontextlost', onContextLost);
+    glCanvas?.removeEventListener('webglcontextrestored', onContextRestored);
+    const reloadMap = () => {
+      try {
+        const gl = glCanvas?.getContext?.('webgl2') || glCanvas?.getContext?.('webgl');
+        gl?.getExtension?.('WEBGL_lose_context')?.restoreContext?.();
+      } catch { /* */ }
+      setTimeout(() => {
+        let lost = true;
+        try {
+          const gl = glCanvas?.getContext?.('webgl2') || glCanvas?.getContext?.('webgl');
+          if (gl && typeof gl.isContextLost === 'function') lost = gl.isContextLost();
+        } catch { /* */ }
+        if (lost) {
+          location.reload();
+          return;
+        }
+        try { map.resize(); map.triggerRepaint(); } catch { /* */ }
+        hideEngineNotice();
+      }, 300);
+    };
+    glCanvas?.addEventListener('webglcontextlost', (e) => {
+      try { e?.preventDefault?.(); } catch { /* */ }
+      showContextLostNotice(reloadMap);
+    });
+    glCanvas?.addEventListener('webglcontextrestored', () => {
+      hideEngineNotice();
+      try { map.resize(); map.triggerRepaint(); } catch { /* */ }
+    });
+  } catch { /* */ }
 
   return {
     ok: true,

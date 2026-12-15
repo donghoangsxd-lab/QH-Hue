@@ -910,8 +910,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (preferred === 'maplibre') {
     // Kiểm tra WebGL trước khi gắn __qhMapEngine=maplibre — tránh waitEngine bắt cờ sớm rồi
     // assert Leaflet khi stub getContext (test webgl-fallback) trong lúc còn bootBottomPanel.
-    const { hasWebGL, showEngineNotice } = await import('./maplibre/webgl.js');
-    if (!hasWebGL()) {
+    const { hasWebGLWithRetry, showEngineNotice } = await import('./maplibre/webgl.js');
+    if (!(await hasWebGLWithRetry())) {
       showEngineNotice('Máy không hỗ trợ WebGL — dùng Leaflet.');
       window.__qhMapEngine = 'leaflet';
     } else {
