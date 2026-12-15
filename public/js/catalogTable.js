@@ -1,5 +1,6 @@
 // Bảng danh mục độc lập: trục B mở đồ án quy hoạch (sổ tay + đối soát bản đồ); trục F mở dự án đầu tư.
 import { state } from './state.js';
+import { createSoTayAddForm } from './soTayAddForm.js';
 import { escapeHtml, ico, showToast, loadHtml2Pdf, inlineSpriteIcons, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
 import {
   setBottomPanelCollapsed, setBottomPanelMaximized, toggleBottomPanelMaximized, phoneBottomShell
@@ -216,6 +217,8 @@ function paintChrome() {
         : 'Thêm dòng đồ án lên Google Sheet';
     }
   }
+  const sheetAddBtn = $('btnCatalogSheetAdd');
+  if (sheetAddBtn) sheetAddBtn.hidden = !(planOnly && isAdmin());
   if (validityTabs) validityTabs.hidden = !planOnly;
   // Plan: tóm tắt đã có tổng — ẩn chip «N / N đồ án» trùng trên toolbar.
   if (count) count.hidden = planOnly;
@@ -1603,6 +1606,90 @@ async function postSoTaySheet(row) {
   return data.row || row;
 }
 
+// ===== Form «Thêm» (Admin): đồ án mới / ĐCCB, mã tự sinh — quy tắc ở soTayCodes.js =====
+/** Bản ghi cho bộ sinh mã: đồ án (rowId = ma), dòng con (rowId = «mã gốc/nn»). */
+function soTayCodeRecords() {
+  const expired = new Set((rowsCache || []).filter((r) => r && r.hieuLuc === false).map((r) => String(r.maDoAn || '').trim()));
+  const sheetHl = new Map();
+  for (const r of sheetRows) {
+    const id = String(r?.rowId || r?.ma || '').trim();
+    if (id && String(r.hieuLuc || '').trim()) sheetHl.set(id, String(r.hieuLuc).trim());
+  }
+  const out = [];
+  for (const it of soTayItems || []) {
+    const ma = String(it.ma || '').trim();
+    if (!ma) continue;
+    out.push({
+      rowId: ma,
+      ma,
+      ten: it.ten,
+      cap: it.cap,
+      phuong: it.phuongSheet != null ? it.phuongSheet : it.dvhc,
+      quyetDinh: it.quyetDinh,
+      ngay: it.ngay,
+      capPheDuyet: it.coQuan,
+      hieuLuc: sheetHl.get(ma) || (expired.has(ma) ? 'Hết hiệu lực' : 'Còn hiệu lực')
+    });
+    for (const c of it.children || []) {
+      const m = /(\d+)$/.exec(String(c.id || ''));
+      if (!m) continue;
+      const childId = ma + '/' + m[1].padStart(2, '0');
+      out.push({
+        rowId: childId,
+        ma,
+        ten: c.ten,
+        cap: c.loaiDong === 'dinh_chinh' ? 'Đính chính' : 'ĐCCB',
+        phuong: '',
+        quyetDinh: c.quyetDinh,
+        ngay: c.ngay,
+        capPheDuyet: c.coQuan,
+        hieuLuc: sheetHl.get(childId) || ''
+      });
+    }
+  }
+  return out;
+}
+
+async function saveSoTayFormRow(row) {
+  if (!isAdmin()) throw new Error('Chỉ Admin được thêm dòng bằng form này.');
+  if (sheetBusy) throw new Error('Đang ghi dòng khác, thử lại sau giây lát.');
+  sheetBusy = true;
+  try {
+    let saved;
+    try {
+      saved = await postSoTaySheet(row);
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (/không hợp lệ|Thiếu mã đồ án/.test(msg)) {
+        throw new Error('Máy chủ hoặc Apps Script chưa được cập nhật để nhận dòng này (mã dạng …/nn hoặc cột HieuLuc). Dùng «Sao chép dòng» hoặc menu «Sổ tay QH» trong Google Sheet. ' + msg);
+      }
+      throw err;
+    }
+    rememberSheetRow({ ...row, updatedAt: saved?.updatedAt || '' });
+    rebuildPlanFromSources();
+    paintTable();
+    syncDisplayNamesFromRows();
+  } finally {
+    sheetBusy = false;
+  }
+}
+
+let soTayAddForm = null;
+function openSoTayAddForm() {
+  if (!isAdmin()) {
+    showToast('Chỉ Admin được thêm đồ án / ĐCCB vào Sổ tay.', 'info');
+    return;
+  }
+  if (!soTayItems) {
+    showToast('Sổ tay chưa tải xong, thử lại sau giây lát.', 'info');
+    return;
+  }
+  if (!soTayAddForm) {
+    soTayAddForm = createSoTayAddForm({ getRecords: soTayCodeRecords, save: saveSoTayFormRow, toast: showToast });
+  }
+  soTayAddForm.open('plan');
+}
+
 function stopSheetPoll() {
   if (sheetPoll) clearInterval(sheetPoll);
   sheetPoll = 0;
@@ -2449,6 +2536,7 @@ export function initCatalogTable() {
     });
   });
   $('btnCatalogAdd')?.addEventListener('click', openAddProject);
+  $('btnCatalogSheetAdd')?.addEventListener('click', openSoTayAddForm);
   $('btnCatalogEditClose')?.addEventListener('click', closeEditPanel);
   $('catalogAdoptKind')?.addEventListener('change', syncAdoptKindUi);
   $('catalogEditForm')?.addEventListener('submit', (e) => { void submitEdit(e); });

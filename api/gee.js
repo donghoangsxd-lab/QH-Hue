@@ -879,15 +879,16 @@ function sanitizeNoxhItems(raw) {
 let noxhCache = null;
 let soTaySheetCache = { at: 0, body: null };
 const SOTAY_SHEET_MS = 30 * 1000;
-const SOTAY_ROW_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+// Đồ án «TH.C.134» hoặc dòng ĐCCB / đính chính «TH.C.131/03».
+const SOTAY_ROW_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}(\/[0-9]{1,4})?$/;
 
 function sanitizeSoTaySheetRow(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const rowId = sanitizeSheetText(raw.rowId || raw.ma, 80);
   if (!SOTAY_ROW_RE.test(rowId)) return null;
-  const out = { rowId, ma: rowId, dayDu: raw.dayDu === true };
+  const out = { rowId, ma: rowId.indexOf('/') > 0 ? rowId.split('/')[0] : rowId, dayDu: raw.dayDu === true };
   const spec = {
-    ten: 240, cap: 40, phuong: 180, quyetDinh: 80, ngay: 20, capPheDuyet: 80, dienTich: 40, danSo: 40
+    ten: 240, cap: 40, phuong: 180, quyetDinh: 80, ngay: 20, capPheDuyet: 80, dienTich: 40, danSo: 40, hieuLuc: 120
   };
   Object.keys(spec).forEach(key => {
     if (!Object.prototype.hasOwnProperty.call(raw, key)) return;

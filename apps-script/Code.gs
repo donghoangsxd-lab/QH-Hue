@@ -2732,7 +2732,7 @@ function soTayCell_(value) {
 }
 
 function soTayMaOk_(id) {
-  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(id);
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}(\/[0-9]{1,4})?$/.test(id);
 }
 
 function assertSoTayWriter_(email, admin) {
@@ -2783,7 +2783,8 @@ function soTayRowObject_(dataRow, map) {
     "danSo": at("DanSo"),
     "dayDu": canBoStatusOn_(map.DayDu ? dataRow[map.DayDu - 1] : ""),
     "updatedAt": at("UpdatedAt"),
-    "updatedBy": at("UpdatedBy")
+    "updatedBy": at("UpdatedBy"),
+    "hieuLuc": at("HieuLuc")
   };
 }
 
@@ -2841,10 +2842,11 @@ function upsertSoTayRow(body) {
       "Ngay": ["ngay", 20],
       "CapPheDuyet": ["capPheDuyet", 80],
       "DienTich": ["dienTich", 40],
-      "DanSo": ["danSo", 40]
+      "DanSo": ["danSo", 40],
+      "HieuLuc": ["hieuLuc", 120]
     };
     put("RowId", rowId);
-    put("Ma", rowId);
+    put("Ma", rowId.indexOf("/") > 0 ? rowId.split("/")[0] : rowId);
     Object.keys(fields).forEach(function(header) {
       var key = fields[header][0];
       if (!Object.prototype.hasOwnProperty.call(row, key)) return;
@@ -2856,7 +2858,10 @@ function upsertSoTayRow(body) {
     put("UpdatedAt", now);
     put("UpdatedBy", soTaySafe_(body.email || "", 80));
     if (found) sheet.getRange(found, 1, 1, maxCol).setValues([line]);
-    else sheet.appendRow(line);
+    else if (typeof soTayInsertOrdered_ === "function") {
+      // SoTayForm.gs: chèn ĐCCB sau đồ án gốc, đồ án mới cuối dãy mã; lỗi thì thêm cuối sheet.
+      try { soTayInsertOrdered_(sheet, map, line); } catch (insertErr) { sheet.appendRow(line); }
+    } else sheet.appendRow(line);
     var saved = soTayRowObject_(line, map);
     return { "success": true, "saved": true, "row": saved };
   } finally {

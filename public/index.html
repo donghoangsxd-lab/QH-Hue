@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261215y"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261215z"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -1825,6 +1825,7 @@
             </div>
             <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê quy hoạch" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogFlipChart" title="Xem biểu đồ theo phường / xã" aria-label="Xem biểu đồ theo phường / xã" hidden><svg class="ico"><use href="#i-flip"/></svg></button>
+            <button type="button" class="bp-btn catalog-sheet-add-btn" id="btnCatalogSheetAdd" title="Thêm đồ án / ĐCCB vào Sổ tay — mã tự sinh (Admin)" aria-label="Thêm đồ án hoặc ĐCCB vào Sổ tay" hidden><svg class="ico"><use href="#i-plus"/></svg><span>Thêm</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogAdd" title="Thêm đồ án / điều chỉnh cục bộ" aria-label="Thêm đồ án / điều chỉnh cục bộ" hidden><svg class="ico"><use href="#i-plus"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogExportCsv" title="Xuất CSV" aria-label="Xuất CSV"><svg class="ico"><use href="#i-file"/></svg></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogExportPdf" title="Xuất PDF danh mục" aria-label="Xuất PDF danh mục"><svg class="ico"><use href="#i-printer"/></svg></button>
@@ -2405,7 +2406,7 @@
         if (!secure) return Promise.resolve();
         return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
       }
-      var purge = '20261215y';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;          var src = document.querySelector('script[src*="app.js"]');
+      var purge = '20261215z';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;          var src = document.querySelector('script[src*="app.js"]');
 
 
           var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
@@ -2446,6 +2447,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261215y"></script></body></html>
+  <script type="module" src="./js/app.js?v=20261215z"></script></body></html>
 
 
