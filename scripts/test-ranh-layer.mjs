@@ -105,7 +105,7 @@ ranh.registerRanhProviders({
 const vis = (cap) => layers.get(RANH_CAP_LAYERS[cap].line).visibility;
 
 ranh.onRanhAxisLevel('qhpk');
-assert.deepEqual(ranh.getRanhState().visible, [], 'mở tab trục B: ranh mặc định ẩn (ô tổng tắt)');
+assert.deepEqual(ranh.getRanhState().visible, [], 'mở tab trục B: ranh mặc định ẩn');
 for (const cap of RANH_CAPS) assert.equal(vis(cap), 'none');
 
 await ranh.setRanhGroup('qhpk', true);
@@ -115,11 +115,13 @@ assert.equal(vis('qhc'), 'none');
 assert.equal(vis('qhct'), 'none');
 assert.deepEqual(built, ['qhpk'], 'chỉ dựng dữ liệu nhóm vừa bật');
 
-await ranh.setRanhAll(true);
-assert.deepEqual(ranh.getRanhState().visible, ['qhc', 'qhpk', 'qhct']);
-for (const cap of RANH_CAPS) assert.equal(vis(cap), 'visible');
-assert.ok(layers.get(RANH_CAP_LAYERS.qhc.label).visibility === 'visible', 'nhãn QHC theo nhóm');
-assert.ok(layers.get(RANH_CAP_LAYERS.qhct.fill).visibility === 'visible', 'fill bắt click theo nhóm');
+// Chú giải theo tab: nhóm của tab khác không bật được, không vẽ.
+await ranh.setRanhGroup('qhc', true);
+await ranh.setRanhGroup('qhct', true);
+assert.deepEqual(ranh.getRanhState().visible, ['qhpk'], 'tab QHPK chỉ có ranh QHPK');
+assert.equal(vis('qhc'), 'none');
+assert.equal(vis('qhct'), 'none');
+assert.equal(ranh.getRanhState().activeCap, 'qhpk');
 
 // Bỏ tick một đồ án ở panel trái → ranh đồ án đó ẩn (lọc theo slug), đồ án khác giữ.
 hidden.add(qhpkSlug);
@@ -132,25 +134,44 @@ ranh.applyRanhVisibility();
 assert.equal(layers.get(RANH_CAP_LAYERS.qhpk.line).filter, null, 'tick lại → hết lọc');
 assert.equal(ranh.ranhHiddenFilter([]), null);
 
-// Tắt nhóm, ô tổng phản ánh đúng; đổi tab trục B → về mặc định ẩn; cùng tab không reset.
-await ranh.setRanhGroup('qhc', false);
-assert.deepEqual(ranh.getRanhState().visible, ['qhpk', 'qhct']);
+// Tắt nhóm; đồng bộ lại cùng tab không reset; đổi tab trục B → về mặc định ẩn và chỉ nhóm của tab đó.
 ranh.onRanhAxisLevel('qhpk');
-assert.deepEqual(ranh.getRanhState().visible, ['qhpk', 'qhct'], 'đồng bộ lại cùng tab không reset');
+assert.deepEqual(ranh.getRanhState().visible, ['qhpk'], 'đồng bộ lại cùng tab không reset');
 ranh.onRanhAxisLevel('qhct');
 assert.deepEqual(ranh.getRanhState().visible, [], 'mở tab trục B khác → ranh mặc định ẩn');
 for (const cap of RANH_CAPS) assert.equal(vis(cap), 'none');
-await ranh.setRanhAll(true);
+await ranh.setRanhGroup('qhct', true);
+assert.deepEqual(ranh.getRanhState().visible, ['qhct']);
+assert.equal(vis('qhct'), 'visible');
+assert.ok(layers.get(RANH_CAP_LAYERS.qhct.fill).visibility === 'visible', 'fill bắt click theo nhóm');
+assert.equal(vis('qhpk'), 'none');
+await ranh.setRanhGroup('qhct', false);
+assert.equal(vis('qhct'), 'none', 'bỏ tick hàng chú giải → ẩn');
+await ranh.setRanhGroup('qhct', true);
 ranh.onRanhAxisLevel('qhc25');
 for (const cap of RANH_CAPS) assert.equal(vis(cap), 'none', 'ngoài trục B không vẽ ranh');
 ranh.onRanhAxisLevel('qhc10');
 assert.deepEqual(ranh.getRanhState().visible, [], 'vào lại trục B → ẩn');
+assert.equal(ranh.getRanhState().activeCap, 'qhc');
+await ranh.setRanhGroup('qhc', true);
+assert.deepEqual(ranh.getRanhState().visible, ['qhc']);
+assert.ok(layers.get(RANH_CAP_LAYERS.qhc.label).visibility === 'visible', 'nhãn QHC theo nhóm');
+assert.equal(vis('qhpk'), 'none');
+assert.equal(vis('qhct'), 'none');
 
 // ---------- 4. Nối dây ----------
 const html = read('public/index.html');
-for (const id of ['legendRanh', 'chk_ranhAll', 'chk_ranh_qhc', 'chk_ranh_qhpk', 'chk_ranh_qhct']) {
+for (const id of ['legendRanh', 'legendRanhRow_qhc', 'legendRanhRow_qhpk', 'legendRanhRow_qhct', 'chk_ranh_qhc', 'chk_ranh_qhpk', 'chk_ranh_qhct']) {
   assert.ok(html.includes('id="' + id + '"'), 'index.html thiếu #' + id);
 }
+assert.ok(!html.includes('chk_ranhAll'), 'không còn hàng «Toàn bộ ranh quy hoạch»');
+for (const cap of ['qhc', 'qhpk', 'qhct']) {
+  assert.match(html, new RegExp('id="legendRanhRow_' + cap + '" hidden'), 'hàng ' + cap + ' ẩn sẵn trong HTML');
+}
+const ranhSrc = read('public/js/maplibre/ranhLayer.js');
+assert.match(ranhSrc, /row\.hidden = !\(axisActive && cap === activeCap\)/, 'chú giải theo tab');
+assert.doesNotMatch(ranhSrc, /setRanhAll/);
+assert.match(read('public/css/style.css'), /\.legend-ranh \.tt16-row\[hidden\]/);
 assert.match(html, /<div class="legend-sub">Ranh quy hoạch<\/div>/);
 assert.match(html, /tt16-frame-ranh-qhct/);
 assert.match(read('public/css/style.css'), /\.tt16-frame-ranh-qhc/);

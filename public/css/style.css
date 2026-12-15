@@ -3504,7 +3504,7 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .legend-ranh[hidden] { display: none; }
 .legend-ranh .tt16-row { cursor: pointer; }
 .legend-ranh .tt16-row input[type="checkbox"] { margin-left: auto; flex-shrink: 0; }
-.legend-ranh .legend-ranh-all { font-weight: 600; }
+.legend-ranh .tt16-row[hidden] { display: none; }
 .heat-legend { margin: 0 6px 6px 22px; }
 .heat-legend[hidden] { display: none; }
 .heat-legend-sub { font-size: var(--fs-sm); color: var(--text-muted); margin: 1px 0 5px; }
