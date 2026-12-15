@@ -498,6 +498,167 @@ function schemeForCite(schemes, { slug = '', catalogScheme = '', pickLevel = '',
   return null;
 }
 
+
+/** Số QĐ để so khớp: «2882/QĐ-UBND», «Số: 456 /QĐ-UBND», «12083» → «2882»/«456»/«12083». Ngày «17/03/2022» không phải số QĐ. */
+function citeDecisionNumber(raw) {
+  const s = String(raw || '').normalize('NFC').replace(/\s+/g, '').replace(/^Số:/i, '').replace(/^Quyếtđịnhsố/i, '');
+  if (!s || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return '';
+  const m = s.match(/^(\d+)(?=\/(?:QĐ|QD)|$)/i);
+  return m ? m[1] : '';
+}
+
+const CITE_BODY_ABBR = [
+  ['TĐC', 'tái định cư'],
+  ['KCN', 'khu công nghiệp'],
+  ['KDL', 'khu du lịch'],
+  ['KĐT', 'khu đô thị'],
+  ['KDT', 'khu đô thị'],
+  ['ĐTM', 'đô thị mới'],
+  ['DTM', 'đô thị mới'],
+  ['CCN', 'cụm công nghiệp'],
+  ['KDC', 'khu dân cư'],
+  ['TMDV', 'thương mại dịch vụ'],
+  ['TTTM', 'trung tâm thương mại'],
+  ['DCNT', 'dân cư nông thôn'],
+  ['TP', 'thành phố'],
+  ['KKT', 'khu kinh tế'],
+  ['AVD', 'An Vân Dương'],
+  ['XNK', 'xuất nhập khẩu']
+];
+
+function expandCiteBodyWords(s) {
+  let out = String(s || '');
+  for (const [from, to] of CITE_BODY_ABBR) {
+    out = out.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${from}(?=$|[^\\p{L}\\p{N}])`, 'gu'), `$1${to}`);
+  }
+  // «TT» = trung tâm, trừ «TT <tên>» kiểu thị trấn (TT Phú Lộc) — giữ nguyên khi không rõ.
+  out = out.replace(/(^|[^\p{L}\p{N}])TT(?=\s+(?:phía|văn hóa|Văn hóa))/gu, '$1trung tâm');
+  out = out.replace(/\bGĐ\s*(\d+)/gu, 'giai đoạn $1');
+  out = out.replace(/(^|[^\p{L}\p{N}])XD(?=\s)/gu, '$1xây dựng');
+  return out;
+}
+
+/** Tên sổ tay QHPK/QHCT → tên chính thức viết đủ cho câu «Theo …». */
+export function expandSoTayPkCtCiteName(ten) {
+  let s = String(ten || '').normalize('NFC').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  let lead = '';
+  const adj = s.match(/^(điều chỉnh(?:\s+cục bộ)?)\s+/i);
+  if (adj) {
+    lead = `${adj[1].charAt(0).toLocaleUpperCase('vi')}${adj[1].slice(1).toLocaleLowerCase('vi')} `;
+    s = s.slice(adj[0].length);
+  }
+  s = s
+    .replace(/^QHPKXD\b/i, 'Quy hoạch phân khu xây dựng')
+    .replace(/^QHCTXD\b/i, 'Quy hoạch chi tiết xây dựng')
+    .replace(/^QHCTCXD\b/i, 'Quy hoạch chi tiết xây dựng')
+    .replace(/^QHPK\b/i, 'Quy hoạch phân khu')
+    .replace(/^QHCT\b/i, 'Quy hoạch chi tiết');
+  s = expandCiteBodyWords(s);
+  s = s.replace(/\s+-\s+/g, ' – ').replace(/\s*&\s*/g, ' và ').replace(/\.+$/, '');
+  // Viết hoa chữ đầu phần tên: «… phân khu khu trung tâm» → «… phân khu Khu trung tâm».
+  s = s.replace(
+    /^(Quy hoạch (?:phân khu|chi tiết)(?: xây dựng)?(?:\s*\(tỷ lệ [^)]+\))?)\s+(?!xây dựng\b)(\p{Ll})/u,
+    (m, a, b) => `${a} ${b.toLocaleUpperCase('vi')}`
+  );
+  s = s.replace(/\bAn vân Dương\b/g, 'An Vân Dương');
+  s = `${lead}${s}`.replace(/\s+/g, ' ').trim();
+  return s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
+}
+
+function citeNameAbbreviated(name) {
+  const s = String(name || '');
+  if (/(^|[^\p{L}\p{N}])(TT|KĐT|KDT|ĐTM|DTM|TĐC|TDC\d*|KCN|KDL|CCN|KDC|TMDV|DCNT|AVD|XD|GĐ\s*\d)(?=$|[^\p{L}\p{N}])/u.test(s)) return true;
+  if (/\bCM\s*[-–]\s*LC\b/u.test(s)) return true;
+  if (/^Quy hoạch (?:phân khu|chi tiết)\s+Quy hoạch/i.test(s)) return true;
+  if (/\(\s*20\d{2}\s*\)/.test(s)) return true;
+  return false;
+}
+
+function citePlanKind(name) {
+  const f = fold(name);
+  if (/quy hoach phan khu|\bqhpk/.test(f)) return 'qhpk';
+  if (/quy hoach chi tiet|\bqhct/.test(f)) return 'qhct';
+  return '';
+}
+
+const CITE_STOP = new Set(('quy hoach phan khu chi tiet xay dung xd dieu chinh cuc bo va cua tai thuoc ty le '
+  + 'qhpk qhct qhctxd qhpkxd qh khu vuc do thi moi dtm kdt trung tam tt thanh pho tp phuong xa cac du an').split(' '));
+
+function citeNameTokens(s) {
+  return new Set(fold(expandCiteBodyWords(expandLeadingPlanAbbrev(s))).replace(/[^a-z0-9]+/g, ' ').split(' ')
+    .filter((t) => t && !CITE_STOP.has(t) && !/^\d+$/.test(t)));
+}
+
+function citeNamesRelated(a, b) {
+  const A = citeNameTokens(a);
+  const B = citeNameTokens(b);
+  if (!A.size || !B.size) return false;
+  const inter = [...A].filter((t) => B.has(t)).length;
+  return inter / Math.min(A.size, B.size) >= 0.34;
+}
+
+/** Giai đoạn / khu A–E trong tên hiện tại mà tên sổ tay không có → không thay (tránh mất thông tin phân biệt). */
+function citeDropsQualifier(current, candidate) {
+  const pick = (s) => {
+    const f = fold(s);
+    return [...f.matchAll(/giai doan\s*\d+|\bkhu\s+[a-e]\b|\(\s*khu\s+[a-z]\s*\)/g)].map((m) => m[0].replace(/[()\s]+/g, ' ').trim());
+  };
+  const have = new Set(pick(candidate));
+  return pick(current).some((q) => !have.has(q));
+}
+
+function findSoTayRowByDecision(soTay, decision, lv) {
+  const key = citeDecisionNumber(decision);
+  if (!key) return null;
+  const want = lv === 'qhpk' ? 'QHPK' : 'QHCT';
+  const hits = (Array.isArray(soTay) ? soTay : []).filter((r) => r?.ten
+    && citeDecisionNumber(r.quyetDinh) === key
+    && (!r.cap || String(r.cap).toUpperCase() === want || citePlanKind(r.ten) === lv));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/**
+ * QHPK/QHCT: câu «Theo …» dùng tên chính thức trong sổ tay (SoTayQH) khi tên catalog là tên rút gọn
+ * («QHPK TT phía Nam» → «Điều chỉnh Quy hoạch phân khu Khu trung tâm phía Nam thành phố Huế»).
+ * Chỉ nhận dòng sổ tay cùng đồ án (mapid, hoặc số QĐ khi không có mapid), cùng số QĐ, tên liên quan.
+ */
+export function officialPkCtCiteName(current, { so = null, soTay = [], decision = '', schemeName = '', pickLevel = '' } = {}) {
+  const cur = String(current || '').trim();
+  const lv = String(pickLevel || '').toLowerCase();
+  if (lv !== 'qhpk' && lv !== 'qhct') return cur;
+  const fallback = () => {
+    let s = expandCiteBodyWords(cur);
+    s = s.replace(/^(Quy hoạch (?:phân khu|chi tiết))\s+\1\s+/i, '$1 ');
+    s = s.replace(/^(Quy hoạch chi tiết)\s+Quy hoạch,?\s*chi tiết\s+xây dựng\s*[–—-]\s*/i, '$1 xây dựng ');
+    s = s.replace(/^(Quy hoạch (?:phân khu|chi tiết))\s+(Điều chỉnh cục bộ)\s+/i, '$2 $1 ');
+    return s.replace(/\s+/g, ' ').trim();
+  };
+  if (/điều chỉnh cục bộ/i.test(`${schemeName} ${cur}`)) return fallback();
+  const schemeQd = citeDecisionNumber(decision);
+  let row = so && so.ten ? so : null;
+  if (row && schemeQd) {
+    const rowQd = citeDecisionNumber(row.quyetDinh);
+    if (rowQd && rowQd !== schemeQd) row = null;
+  }
+  if (!row) row = findSoTayRowByDecision(soTay, decision, lv);
+  if (!row?.ten) return fallback();
+  if (/^QH\s*T[MB]{2}\b/i.test(String(row.ten).trim())) return fallback();
+  const official = expandSoTayPkCtCiteName(row.ten);
+  if (!official || !citeNameHasPlanTypePrefix(official)) return fallback();
+  const kindOfficial = citePlanKind(official);
+  if (kindOfficial && kindOfficial !== lv) return fallback();
+  if (!citeNamesRelated(cur, official)) return fallback();
+  const addsAdjustment = /^điều chỉnh\b/i.test(official) && !/^điều chỉnh\b/i.test(cur);
+  if (!citeNameAbbreviated(cur) && !addsAdjustment) return fallback();
+  if (citeDropsQualifier(cur, official)) {
+    let s = fallback();
+    if (addsAdjustment && !/^điều chỉnh\b/i.test(s)) s = `Điều chỉnh ${s.charAt(0).toLocaleLowerCase('vi')}${s.slice(1)}`;
+    return s;
+  }
+  return official;
+}
+
 /**
  * QĐ / cơ quan / tên đồ án cho chép lô (sổ tay + schemes).
  * @returns {{ planFullName, agency, coQuan, authority, decision, decisionDate, dvhc, source }}
@@ -546,6 +707,15 @@ export function resolveLotCiteMeta({
     planFullName = formatProjectCiteName(expandLeadingPlanAbbrev(scheme.name), 'qhc10');
   } else {
     planFullName = projectCiteDisplayName(citeKey, lv);
+    if (lv === 'qhpk' || lv === 'qhct') {
+      planFullName = officialPkCtCiteName(planFullName, {
+        so,
+        soTay,
+        decision: scheme?.decision || so?.quyetDinh || '',
+        schemeName: scheme?.name || tenQH,
+        pickLevel: lv
+      });
+    }
   }
 
   const schemeFirst = lv === 'qhpk' || lv === 'qhct';
