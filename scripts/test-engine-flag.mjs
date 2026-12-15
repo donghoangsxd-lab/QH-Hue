@@ -110,9 +110,11 @@ assert.match(axisSrc, /_lineSolid/, 'vision enrich gắn cờ nét liền/đứt
 assert.match(axisSrc, /buildQhc10RanhFeatures/);
 {
   const planSrc = read('public/js/maplibre/planning.js');
-  assert.match(planSrc, /line-color', '#ef4444'/, 'ranh đồ án QHPK/QHC MapLibre đỏ OUTLINE_QHPK');
-  assert.match(planSrc, /8 \/ 4, 4 \/ 4, 1 \/ 4, 4 \/ 4/, 'ranh QHPK dash «8 4 1 4» / width ~4 (WebGL)');
-  assert.match(planSrc, /14, 4,\s*\n\s*16, 4\.5/, 'ranh QHPK line-width dày hơn Leaflet weight 3');
+  // Nét ranh nay vẽ từ GeoJSON LineString (qhpkRanhGl.js / axisLayers.js), không còn line trên PMTiles ranh_do_an.
+  const qhpkRanhSrc = read('public/js/maplibre/qhpkRanhGl.js');
+  assert.match(qhpkRanhSrc, /color: '#ef4444'/, 'ranh đồ án QHPK MapLibre đỏ OUTLINE_QHPK');
+  assert.match(qhpkRanhSrc, /8 \/ 4, 4 \/ 4, 1 \/ 4, 4 \/ 4/, 'ranh QHPK dash «8 4 1 4» / width ~4 (WebGL)');
+  assert.match(qhpkRanhSrc, /weight: 4,/, 'ranh QHPK line-width 4 dày hơn Leaflet weight 3');
   assert.doesNotMatch(
     planSrc.slice(planSrc.indexOf('export function applyRanhCapStyle'), planSrc.indexOf('export function applyRanhCapStyle') + 1200),
     /line-color', '#f59e0b'/,
