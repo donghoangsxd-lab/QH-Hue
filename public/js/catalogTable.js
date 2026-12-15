@@ -1841,6 +1841,18 @@ function planRowHtml(r, stt) {
   return parent + kids.map((c, i) => planChildRowHtml(r, c, i === kids.length - 1)).join('');
 }
 
+/** Mobile dạng thẻ: ô trống («—» / rỗng, không có nút) được đánh dấu để CSS ẩn thay vì hiện «—». */
+function markCatalogMobileEmpties(html) {
+  return String(html).replace(/<td\b([^>]*)>([\s\S]*?)<\/td>/g, (m, attrs, inner) => {
+    if (/<(button|input|select|a)\b/i.test(inner)) return m;
+    const text = inner.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+    if (text && text !== '—' && text !== '--' && text !== '-') return m;
+    if (/\bcatalog-m-empty\b/.test(attrs)) return m;
+    if (/\bclass="/.test(attrs)) return '<td' + attrs.replace(/\bclass="/, 'class="catalog-m-empty ') + '>' + inner + '</td>';
+    return '<td class="catalog-m-empty"' + attrs + '>' + inner + '</td>';
+  });
+}
+
 function paintTable() {
   let base = rowsCache;
   if (source === 'plan') {
@@ -1892,7 +1904,7 @@ function paintTable() {
       stt += 1;
       parts.push(planRowHtml(item.row, stt));
     }
-    body.innerHTML = parts.join('');
+    body.innerHTML = markCatalogMobileEmpties(parts.join(''));
   } else {
     body.innerHTML = visibleRows.map((r, i) => {
       const name = displayName(r);

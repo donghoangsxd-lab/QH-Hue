@@ -659,6 +659,49 @@ export function officialPkCtCiteName(current, { so = null, soTay = [], decision 
   return official;
 }
 
+/** Tên in hoa toàn bộ → chữ thường kiểu câu; giữ hoa tên riêng (sau phường/xã/thị trấn/huyện/tỉnh/thành phố/cảng/khu dân cư…). */
+const CITE_PROPER_LEAD = new Set(['phường', 'xã', 'thị trấn', 'thị xã', 'huyện', 'tỉnh', 'thành phố', 'cảng', 'đảo', 'núi', 'sông', 'hồ', 'cầu', 'đèo', 'vịnh', 'mũi']);
+const CITE_PROPER_STOP = new Set(['và', 'tại', 'thuộc', 'kết', 'với', 'theo', 'của', 'đến', 'giai', 'phía']);
+export function sentenceCaseShoutingCiteName(name) {
+  let s = String(name || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (!s) return s;
+  const prefixM = s.match(/^((?:Điều chỉnh(?: cục bộ)?\s+)?Quy hoạch (?:phân khu|chi tiết)(?: xây dựng)?)\s+/i);
+  const prefix = prefixM ? prefixM[1] : '';
+  let body = prefixM ? s.slice(prefixM[0].length) : s;
+  const letters = body.replace(/[^\p{L}]/gu, '');
+  const upper = letters.replace(/[^\p{Lu}]/gu, '').length;
+  if (letters.length < 12 || upper / letters.length <= 0.6) return s;
+  // «(TỈ LỆ 1:500) …» ở đầu phần tên → đưa xuống cuối dạng «(tỷ lệ 1/500)».
+  let scaleTail = '';
+  const sc = body.match(/^\(\s*(?:tỷ|tỉ)\s*lệ\s*(1\s*[:/]\s*\d[\d.]*)\s*\)\s*/i);
+  if (sc) {
+    scaleTail = ' (tỷ lệ ' + sc[1].replace(/\s+/g, '').replace(':', '/') + ')';
+    body = body.slice(sc[0].length);
+  }
+  const words = body.toLocaleLowerCase('vi').split(' ');
+  let run = 0;
+  const out = words.map((w, i) => {
+    const bare = w.replace(/^[(«"']+|[),.;:»"']+$/g, '');
+    const prevBare = i ? words[i - 1].replace(/[,.;:]+$/, '') : '';
+    const prev2 = i > 1 ? words[i - 2].replace(/[,.;:]+$/, '') : '';
+    const lead = CITE_PROPER_LEAD.has(bare === '' ? '' : prevBare)
+      || ((prevBare === 'cư' && prev2 === 'dân') || (prevBare === 'trấn' && prev2 === 'thị'));
+    let cap = i === 0 || lead;
+    if (!cap && run > 0 && !CITE_PROPER_STOP.has(bare) && !/^\d/.test(bare)) cap = true;
+    if (cap && i !== 0 && CITE_PROPER_STOP.has(bare)) cap = false;
+    run = cap && (lead || run > 0 || false) ? run + 1 : (lead ? 1 : 0);
+    if (lead) run = 1;
+    if (!cap) run = 0;
+    const endsPhrase = /[,;.]$/.test(w) || /[–—-]$/.test(w);
+    if (endsPhrase) run = 0;
+    if (!cap) return w;
+    const at = w.search(/\p{L}/u);
+    return at < 0 ? w : w.slice(0, at) + w.charAt(at).toLocaleUpperCase('vi') + w.slice(at + 1);
+  });
+  const joined = (prefix ? prefix + ' ' : '') + out.join(' ') + scaleTail;
+  return joined.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * QĐ / cơ quan / tên đồ án cho chép lô (sổ tay + schemes).
  * @returns {{ planFullName, agency, coQuan, authority, decision, decisionDate, dvhc, source }}
@@ -715,6 +758,7 @@ export function resolveLotCiteMeta({
         schemeName: scheme?.name || tenQH,
         pickLevel: lv
       });
+      planFullName = sentenceCaseShoutingCiteName(planFullName);
     }
   }
 
