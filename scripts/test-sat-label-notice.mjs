@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { countPlanDocs, docsStatusOfCatalogProject } from '../public/js/catalogTableCore.js';
 
-const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const gl = read('public/js/maplibre/basemapGl.js');
 assert.match(gl, /let labelsOn = true;/, 'MapLibre: nhãn vệ tinh mặc định bật');
