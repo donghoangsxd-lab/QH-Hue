@@ -4594,11 +4594,11 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
 }
 /* % cố định tổng 100%: 13 cột (Văn bản + Dữ liệu + +); PX ~9%. */
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(1),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 3%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 4.5%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(2),
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(2) { width: 5%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(3),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { width: 26%; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { width: 24.5%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(4),
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(4) { width: 8%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(5),
@@ -12894,3 +12894,16 @@ html.is-phone .esc-hint {
 .catalog-dccb-toggle .catalog-dccb-n { font-size: 10px; opacity: 0.85; }
 #catalogTableHost tr.catalog-dccb-row[hidden] { display: none !important; }
 #catalogTableHost tr.catalog-dccb-orphan-group td { font-style: italic; }
+
+/* Bảng danh mục: STT luôn đủ số, nút xổ ĐCCB xếp dưới số */
+#catalogTableHost table.data-table.catalog-data-table td.st-num { padding-left: 2px; padding-right: 2px; overflow: visible; text-overflow: clip; }
+#catalogTableHost table.data-table.catalog-data-table td.st-num .catalog-stt-n { display: block; line-height: 1.25; white-space: nowrap; }
+.catalog-dccb-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 1px; margin: 1px 0 0; padding: 0 2px; border: 0; border-radius: 3px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; font-size: 10px; line-height: 1.2; cursor: pointer; }
+.catalog-dccb-toggle .catalog-dccb-n { font-size: 9px; opacity: 0.9; }
+/* Màu theo tình trạng hồ sơ / ranh: xanh = có, vàng cam = chưa */
+:root { --catalog-ok: #4ade80; --catalog-missing: #f5a524; }
+#catalogTableHost table.data-table.catalog-data-table .catalog-qd-btn.catalog-doc-yes, #catalogTableHost table.data-table.catalog-data-table td.catalog-qd.catalog-doc-yes { color: var(--catalog-ok); }
+#catalogTableHost table.data-table.catalog-data-table .catalog-qd-btn.catalog-doc-no, #catalogTableHost table.data-table.catalog-data-table td.catalog-qd.catalog-doc-no { color: var(--catalog-missing); }
+#catalogTableHost table.data-table.catalog-data-table td.catalog-area.catalog-has-bound { color: var(--catalog-ok); }
+#catalogTableHost table.data-table.catalog-data-table td.catalog-area.catalog-no-bound { color: var(--catalog-missing); }
+#catalogTableHost th.catalog-add-th { font-size: var(--fs-xs); white-space: nowrap; }
