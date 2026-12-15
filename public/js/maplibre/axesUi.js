@@ -1071,6 +1071,12 @@ export async function bootAxesUi(bootCtx) {
   } catch (err) {
     console.warn('[maplibre-axes] initProjectLayer', err);
   }
+  try {
+    const { bindQhcExpandButtons } = await import('../qhc2045Layer.js');
+    bindQhcExpandButtons();
+  } catch (err) {
+    console.warn('[maplibre-axes] bindQhcExpandButtons', err);
+  }
 
   await loadFacetCatalog().catch((err) => console.warn('[maplibre-axes] facet', err));
   // Overlay/catalog có thể đã gắn từ boot.js — gọi lại an toàn (idempotent).

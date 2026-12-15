@@ -1590,8 +1590,30 @@ function syncQhcHead(scale) {
   kids.forEach(k => k.closest('.project-layer')?.classList.toggle('is-off', !k.checked));
 }
 
+let qhcExpandBound = false;
+/**
+ * MapLibre không gọi initQhc2045Layer (cần bản đồ Leaflet) nên nút mũi tên của dòng tĩnh
+ * «QHC đô thị TTHuế 2045» (1/10.000 và 1/25.000) không mở danh sách lớp. Gắn riêng nút xổ này.
+ */
+export function bindQhcExpandButtons() {
+  if (qhcExpandBound) return;
+  qhcExpandBound = true;
+  document.querySelectorAll('[data-qhc-expand]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = document.getElementById(btn.getAttribute('aria-controls'));
+      if (!box) return;
+      const open = box.hidden;
+      box.hidden = !open;
+      btn.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.title = open ? 'Ẩn các lớp dữ liệu' : 'Xem các lớp dữ liệu';
+    });
+  });
+}
+
 function initQhcRows() {
   let applying = false;
+  qhcExpandBound = true; // Leaflet: initQhcRows gắn nút xổ, MapLibre không gắn lại
   document.querySelectorAll('[data-qhc-head]').forEach(head => {
     const scale = head.dataset.qhcHead;
     head.addEventListener('change', () => {
