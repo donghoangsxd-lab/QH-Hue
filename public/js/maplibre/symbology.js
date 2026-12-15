@@ -124,9 +124,13 @@ export function hasPatternLandExpr() {
 //   Lớp gốc ghi «Đất sân bãi» nên tile ra SX-CN (công nghiệp).
 // - QHCT 1/2000 khu đô thị Chân Mây: lô CX / CXBT → cây xanh 1-CV. Tile gộp qhpk_2000 nướng loai_dat = CC-DV
 //   (dựng trước #377) nên resolveLotKey trả CC-DV ngay mà không xét ký hiệu lô.
+export const DONG_SLUG_OCT = 'qhpk-tt-phia-dong-26123071';
 const SCHEME_LOT_CODE_RULES = [
   { slug: 'qhct-xay-dung-khu-vuc-huong-long-af939c14', codes: new Set(['SN']), key: 'CQ', label: 'Đất công trình sự nghiệp' },
-  { slug: 'qhct-khu-do-thi-chan-may-cfa632bd', codes: new Set(['CX', 'CXBT']), key: '1-CV', label: '' }
+  { slug: 'qhct-khu-do-thi-chan-may-cfa632bd', codes: new Set(['CX', 'CXBT']), key: '1-CV', label: '' },
+  // - QHPK TT phía Đông: lô ở ký hiệu OCT (lớp gốc «N - QH - dat lang xom chinh trang», tile nướng O-LX)
+  //   → Đất nhóm nhà ở O-NO như QHPK TT phía Nam (Dong 15/12/2026). Khớp cả lô cùng lớp không có ký hiệu.
+  { slug: DONG_SLUG_OCT, codes: new Set(['OCT']), layerRe: /dat[\s_-]*lang[\s_-]*xom[\s_-]*chinh[\s_-]*trang/i, from: 'O-LX', key: 'O-NO', label: '' }
 ];
 const SCHEME_CODE_RE = /(?:^|[^A-Z])([A-Z]{1,6})(?=[\s._-]*[0-9])/g;
 
@@ -135,9 +139,34 @@ export function schemeLotCodeRule(props = {}) {
   const { slug } = lotProps(props);
   const lotName = String(lotProps(props).lotName || props.ten_lo || props.ky_hieu || '');
   const rule = SCHEME_LOT_CODE_RULES.find((r) => r.slug === slug);
-  if (!rule || !lotName) return null;
+  if (!rule) return null;
+  // Quy tắc theo lớp gốc của đồ án (QHPK TT phía Đông): lớp «dat lang xom chinh trang» kể cả lô không ký hiệu.
+  if (rule.layerRe) {
+    const layerGoc = String(props.layer_goc || props.layerGoc || '');
+    if (rule.layerRe.test(layerGoc) || rule.layerRe.test(lotName)) return rule;
+  }
+  if (!lotName) return null;
   for (const m of lotName.toUpperCase().matchAll(SCHEME_CODE_RE)) if (rule.codes.has(m[1])) return rule;
   return null;
+}
+
+/**
+ * Lọc lớp hatch pat-* có xét quy tắc riêng đồ án (lớp hatch lọc theo loai_dat nướng trong tile,
+ * không đọc feature-state): lô bị đổi sang patKey được thêm vào lớp patKey, bỏ khỏi lớp loại gốc.
+ */
+export function schemePatternFilter(patKey, baseFilter) {
+  const rules = SCHEME_LOT_CODE_RULES.filter((r) => r.layerRe && r.from);
+  if (!rules.length) return baseFilter;
+  const slugOf = ['coalesce', ['get', 'ma_do_an'], ['get', 's'], ''];
+  const hit = (r) => ['all', ['==', slugOf, r.slug], ['any',
+    ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], '']]]],
+    ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'ten_lo'], ['get', 'n'], '']]]]]];
+  let f = baseFilter;
+  const add = rules.filter((r) => r.key === patKey).map(hit);
+  if (add.length) f = ['any', f, ...add];
+  const drop = rules.filter((r) => r.from === patKey).map(hit);
+  if (drop.length) f = ['all', f, ...drop.map((h) => ['!', h])];
+  return f;
 }
 
 /**

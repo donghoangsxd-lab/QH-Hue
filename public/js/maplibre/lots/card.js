@@ -314,7 +314,7 @@ export function multiLotCardHtml(lots, { pickLevel } = {}) {
     const props = lot.props || {};
     const key = resolveLotKey(props) || landPatternKey(props.l || props.loai_dat, props.n);
     const style = key && TT16_STYLES[key];
-    const label = lotBannerLandUse({
+    const label = (schemeLotCodeRule(props) || {}).label || (schemeLotCodeRule(props) && style && style.label) || lotBannerLandUse({
       layer: props.loai_dat || props.l,
       name: props.n,
       mixLabel: props.loai_dat || props.l
