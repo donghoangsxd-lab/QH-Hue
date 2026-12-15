@@ -477,7 +477,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       out.push(...ranhOutlineFeatures(
         { type: 'Feature', properties: props, geometry: geom },
         clipZoomForPlan(map, plan),
-        'full'
+        'merged',
+        [Number.isFinite(plan.sourceMaxZoom) ? plan.sourceMaxZoom : (plan.maxzoom ?? 16)]
       ));
       if (out.length >= OUTLINE_FEAT_CAP) break;
     }
