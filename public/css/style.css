@@ -12833,3 +12833,53 @@ html.is-phone .esc-hint {
   word-break: normal;
 }
 .quyche-panel .qc-chi-tieu-table .qc-link { white-space: nowrap; }
+/* Thông báo nhỏ khi khởi động: bổ sung PDF quyết định trong danh mục quy hoạch */
+.decision-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-dock-h, 0px) + 28px);
+  transform: translateX(-50%);
+  z-index: 4900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 560px);
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--r-md);
+  background: rgba(15, 23, 42, 0.96);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  font-size: var(--fs-md);
+}
+.decision-notice-text { margin: 0; line-height: 1.35; }
+.decision-notice-actions { flex: none; }
+.decision-notice-open {
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: var(--r-sm, 6px);
+  border: 1px solid var(--accent-cyan);
+  background: var(--accent-cyan);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-weight: 600;
+}
+.decision-notice-close {
+  flex: none;
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 20px;
+  line-height: 1;
+}
+.decision-notice-close:hover { background: rgba(255, 255, 255, 0.1); }
+@media (max-width: 640px) {
+  .decision-notice { flex-wrap: wrap; bottom: 84px; }
+  .decision-notice-text { flex: 1 1 100%; padding-right: 24px; }
+  .decision-notice-close { position: absolute; top: 4px; right: 4px; }
+}

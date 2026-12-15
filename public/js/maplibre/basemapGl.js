@@ -37,7 +37,8 @@ const LABEL_TILES = [
 ];
 
 let current = 'google';
-let labelsOn = false;
+// Mặc định bật nhãn (tem đường, tên công trình) trên nền vệ tinh khi mở bản đồ. Không lưu lựa chọn lên máy.
+let labelsOn = true;
 let maps = [];
 
 function ensureSatSource(map) {
@@ -288,6 +289,8 @@ export function initBasemapUiGl() {
   }
   const btnLabels = document.getElementById('btnRoadLabels');
   if (btnLabels) {
+    btnLabels.classList.toggle('active', labelsOn);
+    btnLabels.setAttribute('aria-pressed', String(labelsOn));
     btnLabels.addEventListener('click', () => {
       const next = !labelsOn;
       setRoadLabelsGl(next);

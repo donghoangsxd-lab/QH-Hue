@@ -581,8 +581,7 @@ await cycleVis('Mạng lưới đường (#chk_roads)', 'base-roads-main', {
     }
   });
   await page.waitForTimeout(600);
-  await clickBtn('btnRoadLabels');
-  await page.waitForTimeout(400);
+  // Mặc định nhãn vệ tinh BẬT khi mở bản đồ: kiểm tra mặc định rồi tắt → bật lại.
   const on1 = await layerVis('basemap-labels-fill');
   await clickBtn('btnRoadLabels');
   await page.waitForTimeout(300);
