@@ -1208,7 +1208,7 @@ function syncPlanColumns(planOnly) {
       colgroup = document.createElement('colgroup');
       table.insertBefore(colgroup, table.firstChild);
     }
-    colgroup.innerHTML = `<col style="width:3%"><col style="width:5%"><col style="width:26%">
+    colgroup.innerHTML = `<col style="width:4.5%"><col style="width:5%"><col style="width:24.5%">
       <col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:6%">
       <col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:9%">
       <col style="width:7%"><col style="width:4%">`;
@@ -1224,7 +1224,7 @@ function syncPlanColumns(planOnly) {
       ${sortHeaderHtml('Dân số', 'danSo')}
       ${sortHeaderHtml('Văn bản', 'vanBan')}
       ${sortHeaderHtml('Dữ liệu', 'duLieu')}
-      <th class="catalog-add-th" title="Thêm thông tin / lớp dữ liệu">+</th>`;
+      <th class="catalog-add-th" title="Thêm thông tin / lớp dữ liệu">Thêm</th>`;
   } else {
     const colgroup = table.querySelector('colgroup');
     if (colgroup) colgroup.remove();
@@ -1405,12 +1405,13 @@ function cellOrDash(v) {
   return s ? escapeHtml(s) : '—';
 }
 
-function areaCellHtml(text) {
+function areaCellHtml(text, hasBoundary) {
   const s = String(text || '').trim();
   if (!s) return '<td class="catalog-area">—</td>';
   const note = /[a-zA-ZÀ-ỹ]/.test(s);
-  const cls = note ? 'catalog-area catalog-area-note' : 'catalog-area';
-  return `<td class="${cls}" title="${escapeHtml(s)}">${escapeHtml(s)}</td>`;
+  const cls = note ? 'catalog-area catalog-area-note' : `catalog-area ${hasBoundary ? 'catalog-has-bound' : 'catalog-no-bound'}`;
+  const tip = note ? s : `${s} — ${hasBoundary ? 'Đã có ranh trên bản đồ' : 'Chưa có ranh trên bản đồ'}`;
+  return `<td class="${cls}" title="${escapeHtml(tip)}">${escapeHtml(s)}</td>`;
 }
 
 function nameCellHtml(name, extraClass = '', row = null) {
@@ -1486,7 +1487,7 @@ function addDataCellHtml(r) {
     r.hasBoundary ? 'data-catalog-add-bound="1"' : '',
     level ? `data-catalog-add-level="${escapeHtml(level)}"` : ''
   ].filter(Boolean).join(' ');
-  return `<td class="catalog-add-cell"><button type="button" class="catalog-add-data" ${attrs} title="Bổ sung ĐCCB text (chờ Admin duyệt). File PDF/DXF/…: nút Đề xuất bên phải." aria-label="Bổ sung ĐCCB text">${ico('plus')}</button></td>`;
+  return `<td class="catalog-add-cell"><button type="button" class="catalog-add-data" ${attrs} title="Bổ sung dữ liệu cho đồ án này (mở Đề xuất › Bổ sung, chọn sẵn đồ án)" aria-label="Bổ sung dữ liệu cho đồ án này">${ico('plus')}</button></td>`;
 }
 
 function levelCellHtml(r) {
@@ -1511,7 +1512,7 @@ function planChildRowHtml(parent, child, isLast) {
     <td class="catalog-qd" title="${escapeHtml(child.quyetDinh || '')}">${cellOrDash(child.quyetDinh)}</td>
     <td class="catalog-date">${cellOrDash(child.ngay)}</td>
     <td class="catalog-agency">${cellOrDash(child.coQuan)}</td>
-    ${areaCellHtml(child.dienTichText)}
+    ${areaCellHtml(child.dienTichText, !!(parent.hasBoundary && parent.zoomKey))}
     <td class="catalog-pop">${cellOrDash(child.danSo)}</td>
     <td class="catalog-docs catalog-dccb-empty" title="${escapeHtml(tag)}">—</td>
     <td class="catalog-data catalog-dccb-empty">—</td>
@@ -1525,13 +1526,13 @@ function qdCellHtml(r) {
   if (!qd) return '<td class="catalog-qd">—</td>';
   const tenQH = String(r.zoomKey || r.fullName || '').trim();
   if (!tenQH) {
-    return `<td class="catalog-qd" title="${escapeHtml(qd)}">${escapeHtml(qd)}</td>`;
+    return `<td class="catalog-qd ${r.docsQd ? 'catalog-doc-yes' : 'catalog-doc-no'}" title="${escapeHtml(r.docsQd ? `${qd} — có file PDF` : `${qd} — chưa có file PDF`)}">${escapeHtml(qd)}</td>`;
   }
   const tip = r.docsQd
-    ? `${qd} — mở PDF quyết định phê duyệt`
-    : `${qd} — bấm để mở (có thể chưa có file PDF)`;
+    ? `${qd} — có file PDF, bấm để mở`
+    : `${qd} — chưa có file PDF`;
   return `<td class="catalog-qd" title="${escapeHtml(tip)}">
-    <button type="button" class="catalog-qd-btn" data-catalog-qd-tenqh="${escapeHtml(tenQH)}" data-catalog-qd-role="phe-duyet">${escapeHtml(qd)}</button>
+    <button type="button" class="catalog-qd-btn ${r.docsQd ? 'catalog-doc-yes' : 'catalog-doc-no'}" data-catalog-qd-tenqh="${escapeHtml(tenQH)}" data-catalog-qd-role="phe-duyet">${escapeHtml(qd)}</button>
   </td>`;
 }
 
@@ -1823,7 +1824,7 @@ function planRowHtml(r, stt) {
   const hasKids = kids.length > 0;
   const kidsOpen = hasKids && expandedDccb.has(String(r.id));
   const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.orphanDccbGroup ? ' catalog-dccb-orphan-group' : ''}${r.hieuLuc === false ? ' is-expired' : ''}${r.rangeHit === false ? ' is-outrange' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
-    <td class="st-num">${stt}${hasKids ? `<button type="button" class="catalog-dccb-toggle" data-catalog-dccb-toggle="${escapeHtml(String(r.id))}" aria-expanded="${kidsOpen ? 'true' : 'false'}" title="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ / đính chính" aria-label="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ">${kidsOpen ? '▾' : '▸'}<span class="catalog-dccb-n">${kids.length}</span></button>` : ''}</td>
+    <td class="st-num"><span class="catalog-stt-n">${stt}</span>${hasKids ? `<button type="button" class="catalog-dccb-toggle" data-catalog-dccb-toggle="${escapeHtml(String(r.id))}" aria-expanded="${kidsOpen ? 'true' : 'false'}" title="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ / đính chính" aria-label="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ">${kidsOpen ? '▾' : '▸'}<span class="catalog-dccb-n">${kids.length}</span></button>` : ''}</td>
     <td class="catalog-ma" title="${escapeHtml(ma)}">${cellOrDash(ma)}${editBtn}${sheetBtn}${relinkBtn}${validityBtn}</td>
     ${nameCellHtml(name, '', r)}
     ${levelCellHtml(r)}
@@ -1831,7 +1832,7 @@ function planRowHtml(r, stt) {
     ${qdCellHtml(r)}
     <td class="catalog-date">${cellOrDash(r.ngay)}</td>
     <td class="catalog-agency">${cellOrDash(r.coQuan)}</td>
-    ${areaCellHtml(r.areaText)}
+    ${areaCellHtml(r.areaText, !!(r.hasBoundary && r.zoomKey))}
     <td class="catalog-pop">${cellOrDash(r.danSo)}</td>
     ${docsCellHtml(r)}
     ${dataCellHtml(r)}
@@ -2326,6 +2327,20 @@ async function onZoom(key) {
 
 /** Nút + cuối hàng: chỉ ĐCCB text. Admin thiếu ranh → pick trên map; file bản vẽ → Đề xuất bên phải. */
 function onAddDataClick(btn) {
+  // Nút «+» cột Thêm: mở Đề xuất › Quy hoạch › Bổ sung, chọn sẵn đồ án của dòng.
+  void openSupplementForRow(btn);
+}
+
+async function openSupplementForRow(btn) {
+  const tenQH = String(btn.dataset.catalogAddTenqh || '').trim();
+  if (!tenQH) { showToast('Dòng này chưa gắn tên đồ án trên bản đồ — chọn đồ án trong Đề xuất › Bổ sung.', 'info'); return; }
+  document.dispatchEvent(new CustomEvent(RIGHT_TAB_EVENT, { detail: { tab: 'tabAdd', open: true } }));
+  const { focusHoSoSupplement } = await import('./entryFlows.js');
+  focusHoSoSupplement(tenQH, { qmode: 'add' });
+  showToast(`Đã mở Đề xuất › Bổ sung cho «${tenQH}».`, 'info');
+}
+
+function onAddDataClickLegacy(btn) {
   const tenQH = String(btn.dataset.catalogAddTenqh || '').trim();
   const ma = String(btn.dataset.catalogAddMa || '').trim();
   const status = String(btn.dataset.catalogAddStatus || '').trim();
