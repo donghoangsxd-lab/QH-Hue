@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.4 Arial, sans-serif; margin: 0; padding: 10px; color: #202124; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .tab { flex: 1; padding: 6px 4px; border: 1px solid #c4c7c5; background: #f1f3f4; cursor: pointer; border-radius: 4px; font-size: 12px; }
+  .tab.on { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+  label { display: block; margin: 8px 0 2px; font-weight: bold; font-size: 12px; }
+  label small { font-weight: normal; color: #5f6368; }
+  input, select, textarea { width: 100%; box-sizing: border-box; padding: 5px 6px; font: inherit; border: 1px solid #c4c7c5; border-radius: 4px; }
+  textarea { min-height: 62px; resize: vertical; }
+  .row2 { display: flex; gap: 6px; }
+  .row2 > div { flex: 1; min-width: 0; }
+  .preview { margin: 12px 0 6px; padding: 8px; background: #e8f0fe; border-radius: 4px; }
+  .preview b { font-size: 15px; }
+  .warn { margin: 6px 0; padding: 6px 8px; background: #fef7e0; border: 1px solid #f9ab00; border-radius: 4px; color: #5f3b00; }
+  .err { margin: 6px 0; padding: 6px 8px; background: #fce8e6; border: 1px solid #d93025; border-radius: 4px; color: #a50e0e; }
+  .ok { margin: 6px 0; padding: 6px 8px; background: #e6f4ea; border: 1px solid #1e8e3e; border-radius: 4px; color: #0d652d; }
+  button.save { width: 100%; margin-top: 10px; padding: 9px; background: #1e8e3e; color: #fff; border: 0; border-radius: 4px; font-size: 14px; cursor: pointer; }
+  button.save[disabled] { background: #9aa0a6; cursor: default; }
+  .hits { border: 1px solid #c4c7c5; border-radius: 4px; max-height: 190px; overflow: auto; margin-top: 2px; }
+  .hit { padding: 5px 6px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .hit:hover { background: #e8f0fe; }
+  .hit small { color: #5f3b00; }
+  .picked { margin-top: 4px; padding: 6px; background: #e8f0fe; border-radius: 4px; }
+  .kinds label { display: inline; font-weight: normal; margin-right: 12px; }
+  .hidden { display: none; }
+  .muted { color: #5f6368; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button type="button" class="tab" id="tabPlan">Thêm đồ án</button>
+  <button type="button" class="tab" id="tabChild">Thêm ĐCCB / đính chính</button>
+</div>
+<div id="loading" class="muted">Đang tải dữ liệu từ tab SoTayQH…</div>
+
+<form id="formPlan" class="hidden" autocomplete="off">
+  <label for="pCap">Cấp quy hoạch</label>
+  <select id="pCap"><option>QHC</option><option>QHPK</option><option selected>QHCT</option></select>
+  <label for="pPhuong">Phường / xã <small>(chọn có sẵn hoặc gõ)</small></label>
+  <input id="pPhuong" list="dlWards" maxlength="180">
+  <label for="pPrefix">Dãy mã <small>(tự chọn theo phường/xã)</small></label>
+  <select id="pPrefix"></select>
+  <label for="pTen">Tên quy hoạch</label>
+  <textarea id="pTen" maxlength="240"></textarea>
+  <label for="pQd">Số quyết định</label>
+  <input id="pQd" maxlength="80" placeholder="vd 432/QĐ-UBND">
+  <div class="row2">
+    <div><label for="pNgay">Ngày ban hành</label><input id="pNgay" type="date"></div>
+    <div><label for="pCpd">Cấp phê duyệt</label><input id="pCpd" list="dlApprovers" maxlength="80"></div>
+  </div>
+  <div class="row2">
+    <div><label for="pDt">Diện tích (ha)</label><input id="pDt" maxlength="40" placeholder="1.850,00"></div>
+    <div><label for="pDs">Dân số</label><input id="pDs" maxlength="40" placeholder="25.000"></div>
+  </div>
+  <label for="pHl">Hiệu lực</label>
+  <select id="pHl"><option>Còn hiệu lực</option><option>Hết hiệu lực</option></select>
+</form>
+
+<form id="formChild" class="hidden" autocomplete="off">
+  <label for="cSearch">Đồ án gốc <small>(gõ mã hoặc tên)</small></label>
+  <input id="cSearch" placeholder="vd TH.C.131 hoặc Khu đô thị…">
+  <div id="cHits" class="hits hidden"></div>
+  <div id="cPicked" class="picked hidden"></div>
+  <label>Loại</label>
+  <div class="kinds"><label><input type="radio" name="cKind" value="dccb" checked style="width:auto"> ĐCCB</label><label><input type="radio" name="cKind" value="dinh_chinh" style="width:auto"> Đính chính</label></div>
+  <label for="cTen">Nội dung điều chỉnh / đính chính</label>
+  <textarea id="cTen" maxlength="240"></textarea>
+  <label for="cQd">Số quyết định</label>
+  <input id="cQd" maxlength="80" placeholder="vd 1227/QĐ-UBND">
+  <div class="row2">
+    <div><label for="cNgay">Ngày ban hành</label><input id="cNgay" type="date"></div>
+    <div><label for="cCpd">Cấp phê duyệt</label><input id="cCpd" list="dlApprovers" maxlength="80"></div>
+  </div>
+</form>
+
+<datalist id="dlWards"></datalist>
+<datalist id="dlApprovers"></datalist>
+
+<div id="preview" class="preview hidden"></div>
+<div id="msgs"></div>
+<label id="forceBox" class="hidden" style="font-weight:normal"><input type="checkbox" id="force" style="width:auto"> Vẫn ghi dù trùng số quyết định</label>
+<button type="button" class="save" id="btnSave" disabled>Ghi vào Sổ tay</button>
+<p class="muted">Chỉ thêm dòng mới vào tab SoTayQH; không sửa hay xóa dòng cũ.</p>
+
+<script>
+var MODE = '<?= mode ?>' === 'child' ? 'child' : 'plan';
+var DATA = null;
+var picked = '';
+var timer = null;
+var seq = 0;
+var busy = false;
+
+function $(id) { return document.getElementById(id); }
+function fold(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function setMode(m) {
+  MODE = m;
+  $('tabPlan').className = 'tab' + (m === 'plan' ? ' on' : '');
+  $('tabChild').className = 'tab' + (m === 'child' ? ' on' : '');
+  $('formPlan').className = m === 'plan' ? '' : 'hidden';
+  $('formChild').className = m === 'child' ? '' : 'hidden';
+  $('msgs').innerHTML = '';
+  $('preview').className = 'preview hidden';
+  $('forceBox').className = 'hidden';
+  $('force').checked = false;
+  schedulePreview();
+}
+
+function payload() {
+  if (MODE === 'child') {
+    var kind = 'dccb';
+    var rs = document.getElementsByName('cKind');
+    for (var i = 0; i < rs.length; i++) if (rs[i].checked) kind = rs[i].value;
+    return { mode: 'child', parent: picked, kind: kind, ten: $('cTen').value, quyetDinh: $('cQd').value, ngay: $('cNgay').value, capPheDuyet: $('cCpd').value };
+  }
+  return { mode: 'plan', cap: $('pCap').value, prefix: $('pPrefix').value, phuong: $('pPhuong').value, ten: $('pTen').value,
+    quyetDinh: $('pQd').value, ngay: $('pNgay').value, capPheDuyet: $('pCpd').value, dienTich: $('pDt').value, danSo: $('pDs').value, hieuLuc: $('pHl').value };
+}
+
+function schedulePreview() {
+  if (!DATA) return;
+  clearTimeout(timer);
+  timer = setTimeout(runPreview, 350);
+}
+
+function runPreview() {
+  var my = ++seq;
+  var p = payload();
+  google.script.run.withSuccessHandler(function (r) {
+    if (my !== seq) return;
+    showPreview(r, p);
+  }).withFailureHandler(function (e) { showMsg('err', e && e.message ? e.message : String(e)); }).soTayFormPreview(p);
+}
+
+function showPreview(r, p) {
+  var box = $('preview');
+  if (MODE === 'plan') {
+    var sel = $('pPrefix');
+    var cur = r.prefix || sel.value;
+    sel.innerHTML = '';
+    (r.series || []).forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.prefix;
+      o.textContent = s.prefix + ' (' + s.count + ' đồ án, kế tiếp ' + s.next + ')';
+      if (s.prefix === cur) o.selected = true;
+      sel.appendChild(o);
+    });
+    box.innerHTML = r.code ? 'Mã sẽ ghi: <b>' + esc(r.code) + '</b><br><span class="muted">Hiệu lực: ' + esc(p.hieuLuc) + '</span>' : 'Chưa xác định được mã.';
+  } else {
+    if (r.code) {
+      box.innerHTML = 'Mã sẽ ghi: <b>' + esc(r.code) + '</b><br><span class="muted">Ma = ' + esc(picked) + ' · Hiệu lực: ' + esc(r.hieuLuc || '(để trống)') + '</span>';
+    } else box.innerHTML = 'Chọn đồ án gốc để thấy mã.';
+  }
+  box.className = 'preview';
+  var html = '';
+  (r.warnings || []).forEach(function (w) { html += '<div class="warn">' + esc(w) + '</div>'; });
+  $('msgs').innerHTML = html;
+  $('forceBox').className = (r.duplicates && r.duplicates.length) ? '' : 'hidden';
+  if (!(r.duplicates && r.duplicates.length)) $('force').checked = false;
+  $('btnSave').disabled = busy;
+}
+
+function showMsg(cls, text, list) {
+  var html = '<div class="' + cls + '">' + esc(text) + '</div>';
+  (list || []).forEach(function (t) { html += '<div class="' + cls + '">' + esc(t) + '</div>'; });
+  $('msgs').innerHTML = html;
+}
+
+function save() {
+  if (busy) return;
+  busy = true;
+  $('btnSave').disabled = true;
+  $('btnSave').textContent = 'Đang ghi…';
+  var p = payload();
+  p.force = $('force').checked;
+  google.script.run.withSuccessHandler(function (r) {
+    busy = false;
+    $('btnSave').textContent = 'Ghi vào Sổ tay';
+    $('btnSave').disabled = false;
+    if (r.ok) {
+      var m = 'Đã ghi ' + r.code + ' (dòng ' + r.row + ').';
+      if (r.missingHieuLuc) m += ' Tab SoTayQH chưa có cột HieuLuc nên chưa ghi hiệu lực.';
+      showMsg('ok', m);
+      resetAfterSave(r);
+    } else if (r.needConfirm) {
+      $('forceBox').className = '';
+      showMsg('warn', 'Trùng số quyết định. Tick «Vẫn ghi dù trùng số quyết định» rồi bấm Ghi lại.', r.warnings);
+    } else {
+      showMsg('err', 'Chưa ghi được:', r.errors);
+    }
+  }).withFailureHandler(function (e) {
+    busy = false;
+    $('btnSave').textContent = 'Ghi vào Sổ tay';
+    $('btnSave').disabled = false;
+    showMsg('err', e && e.message ? e.message : String(e));
+  }).soTayFormSave(p);
+}
+
+function resetAfterSave(r) {
+  $('force').checked = false;
+  $('forceBox').className = 'hidden';
+  if (MODE === 'plan') {
+    $('pTen').value = ''; $('pQd').value = ''; $('pDt').value = ''; $('pDs').value = '';
+    DATA.plans.push({ ma: r.code, ten: '', cap: '', qd: '', hl: '' });
+  } else {
+    $('cTen').value = ''; $('cQd').value = '';
+  }
+  schedulePreview();
+}
+
+function renderHits() {
+  var q = fold($('cSearch').value);
+  var box = $('cHits');
+  if (!q) { box.className = 'hits hidden'; return; }
+  var hits = [];
+  for (var i = 0; i < DATA.plans.length && hits.length < 40; i++) {
+    var p = DATA.plans[i];
+    var ma = fold(p.ma);
+    var hay = ma + ' ' + fold(p.ten) + ' ' + fold(p.qd);
+    var at = hay.indexOf(q);
+    if (at >= 0) hits.push({ p: p, rank: ma.indexOf(q) === 0 ? 0 : (ma.indexOf(q) > 0 ? 1 : 2) });
+  }
+  hits.sort(function (a, b) { return a.rank - b.rank; });
+  hits = hits.slice(0, 8);
+  var html = '';
+  hits.forEach(function (h) {
+    var exp = /^het/.test(fold(h.p.hl)) ? ' <small>(' + esc(h.p.hl) + ')</small>' : '';
+    html += '<div class="hit" data-ma="' + esc(h.p.ma) + '"><b>' + esc(h.p.ma) + '</b> ' + esc(h.p.ten) + exp + '</div>';
+  });
+  box.innerHTML = html || '<div class="hit muted">Không thấy đồ án.</div>';
+  box.className = 'hits';
+}
+
+function pick(ma) {
+  var found = null;
+  DATA.plans.forEach(function (p) { if (p.ma === ma) found = p; });
+  if (!found) return;
+  picked = ma;
+  $('cHits').className = 'hits hidden';
+  $('cSearch').value = '';
+  var el = $('cPicked');
+  el.innerHTML = '<b>' + esc(found.ma) + '</b> — ' + esc(found.ten) + '<br><span class="muted">' + esc(found.qd) + (found.hl ? ' · ' + esc(found.hl) : '') + '</span>';
+  el.className = 'picked';
+  schedulePreview();
+}
+
+function init(d) {
+  DATA = d;
+  $('loading').className = 'hidden';
+  var w = '';
+  d.wards.forEach(function (x) { w += '<option value="' + esc(x) + '">'; });
+  $('dlWards').innerHTML = w;
+  var a = '';
+  d.approvers.forEach(function (x) { a += '<option value="' + esc(x) + '">'; });
+  $('dlApprovers').innerHTML = a;
+  $('pCap').value = d.defaultCap || 'QHCT';
+  $('btnSave').disabled = false;
+  setMode(MODE);
+}
+
+$('tabPlan').onclick = function () { setMode('plan'); };
+$('tabChild').onclick = function () { setMode('child'); };
+$('btnSave').onclick = save;
+$('cSearch').oninput = renderHits;
+$('cHits').onclick = function (e) {
+  var t = e.target;
+  while (t && t !== this && !t.getAttribute('data-ma')) t = t.parentNode;
+  if (t && t.getAttribute('data-ma')) pick(t.getAttribute('data-ma'));
+};
+['pCap', 'pPrefix', 'pPhuong', 'pTen', 'pQd', 'pNgay', 'pCpd', 'pDt', 'pDs', 'pHl', 'cTen', 'cQd', 'cNgay', 'cCpd'].forEach(function (id) {
+  $(id).addEventListener('input', schedulePreview);
+  $(id).addEventListener('change', schedulePreview);
+});
+$('pCap').addEventListener('change', function () { $('pPrefix').innerHTML = ''; });
+$('pPhuong').addEventListener('change', function () { $('pPrefix').innerHTML = ''; });
+Array.prototype.forEach.call(document.getElementsByName('cKind'), function (r) { r.addEventListener('change', schedulePreview); });
+
+google.script.run.withSuccessHandler(init).withFailureHandler(function (e) {
+  $('loading').className = 'err';
+  $('loading').textContent = e && e.message ? e.message : String(e);
+}).soTayFormInit();
+<\/script>
+</body>
+</html>
