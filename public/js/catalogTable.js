@@ -27,7 +27,7 @@ import { countPlanDocs,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
   catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
-  groupPlanRowsByLevel, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
+  groupPlanRowsByLevel, arrangePlanRowsDefault, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
   mergeSoTayEdits, emptySoTayEdits, nextDccbId, planYearOf,
   newAdjustId, soTayMaForTenQH, tenQHOfSoTayItem,
@@ -69,6 +69,8 @@ let wardChart = null;
 let chartPage = 'year';
 /** Thứ tự ưu tiên sắp xếp cột (bấm mũi tên header); chỉ xếp đồ án cha. */
 let sortKeys = [];
+// Đồ án đang xổ các dòng điều chỉnh cục bộ (mặc định thu gọn).
+const expandedDccb = new Set();
 /** Dòng tab SoTayQH đã kéo. Khóa rowId, không theo số dòng. */
 let sheetRows = [];
 let sheetFetchedAt = 0;
@@ -1500,7 +1502,7 @@ function planChildRowHtml(parent, child, isLast) {
     ? `<button type="button" class="catalog-dccb-attach" data-catalog-dccb-attach="${escapeHtml(parent.id)}" data-catalog-child="${escapeHtml(child.id || '')}" title="Gắn hồ sơ PDF/DXF (Đề xuất › Điều chỉnh)" aria-label="Gắn hồ sơ điều chỉnh">${ico('plus')}</button>`
     : '';
   // Đủ 13 <td> giống hàng cha; cấp độ + PX kế thừa đồ án cha (không tách khi sắp xếp).
-  return `<tr class="catalog-dccb-row${isLast ? ' is-last' : ''}" data-catalog-parent="${escapeHtml(parent.id)}" data-catalog-child="${escapeHtml(child.id)}"${child.adjustId ? ` data-catalog-adjust="${escapeHtml(child.adjustId)}"` : ''}>
+  return `<tr class="catalog-dccb-row${isLast ? ' is-last' : ''}"${expandedDccb.has(String(parent.id)) ? '' : ' hidden'} data-catalog-parent="${escapeHtml(parent.id)}" data-catalog-child="${escapeHtml(child.id)}"${child.adjustId ? ` data-catalog-adjust="${escapeHtml(child.adjustId)}"` : ''}>
     <td class="st-num catalog-dccb-empty"></td>
     <td class="catalog-ma catalog-dccb-empty"></td>
     ${nameCellHtml(name, 'catalog-dccb-name')}
@@ -1819,8 +1821,9 @@ function planRowHtml(r, stt) {
   const validityBtn = validityActionHtml(r);
   const kids = Array.isArray(r.children) ? r.children : [];
   const hasKids = kids.length > 0;
-  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.hieuLuc === false ? ' is-expired' : ''}${r.rangeHit === false ? ' is-outrange' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
-    <td class="st-num">${stt}</td>
+  const kidsOpen = hasKids && expandedDccb.has(String(r.id));
+  const parent = `<tr class="catalog-parent-row${hasKids ? ' has-kids' : ''}${r.orphanDccbGroup ? ' catalog-dccb-orphan-group' : ''}${r.hieuLuc === false ? ' is-expired' : ''}${r.rangeHit === false ? ' is-outrange' : ''}" data-catalog-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || '')}">
+    <td class="st-num">${stt}${hasKids ? `<button type="button" class="catalog-dccb-toggle" data-catalog-dccb-toggle="${escapeHtml(String(r.id))}" aria-expanded="${kidsOpen ? 'true' : 'false'}" title="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ / đính chính" aria-label="${kidsOpen ? 'Thu gọn' : 'Xổ'} ${kids.length} điều chỉnh cục bộ">${kidsOpen ? '▾' : '▸'}<span class="catalog-dccb-n">${kids.length}</span></button>` : ''}</td>
     <td class="catalog-ma" title="${escapeHtml(ma)}">${cellOrDash(ma)}${editBtn}${sheetBtn}${relinkBtn}${validityBtn}</td>
     ${nameCellHtml(name, '', r)}
     ${levelCellHtml(r)}
@@ -1850,8 +1853,10 @@ function paintTable() {
     yearFrom: source === 'plan' ? filterYearFrom : '',
     yearTo: source === 'plan' ? filterYearTo : ''
   });
-  if (source === 'plan' && sortKeys.length) {
-    visibleRows = sortPlanRowsByKeys(visibleRows, sortKeys);
+  if (source === 'plan') {
+    // Cục bộ đứng riêng luôn đi theo đồ án gốc; mặc định xếp QHC → QHPK → QHCT, bấm cột thì xếp theo cột.
+    visibleRows = arrangePlanRowsDefault(visibleRows);
+    if (sortKeys.length) visibleRows = sortPlanRowsByKeys(visibleRows, sortKeys);
   }
   paintValidityTabs();
   const body = $('catalogTableBody');
@@ -2209,6 +2214,7 @@ export async function openCatalogTable(opts = {}) {
   filterYearFrom = preset?.yearFrom != null ? String(preset.yearFrom) : '';
   filterYearTo = preset?.yearTo != null ? String(preset.yearTo) : '';
   sortKeys = [];
+  expandedDccb.clear();
   chartPage = 'year';
   validityOn = preset?.validity === 'expired' ? false : true;
   const search = $('catalogSearch');
@@ -2455,6 +2461,15 @@ export function initCatalogTable() {
     }
   });
   $('catalogTableBody')?.addEventListener('click', (e) => {
+    const dccbToggle = e.target.closest('[data-catalog-dccb-toggle]');
+    if (dccbToggle) {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = String(dccbToggle.dataset.catalogDccbToggle || '');
+      if (expandedDccb.has(pid)) expandedDccb.delete(pid); else expandedDccb.add(pid);
+      paintTable();
+      return;
+    }
     if (e.target.closest('[data-catalog-sheet-save]')) {
       void commitSheetEdit();
       return;

@@ -796,6 +796,88 @@ export function catalogWardFilterOptions(wardNames = WARD_NAMES) {
   ];
 }
 
+/** Dòng «điều chỉnh cục bộ» đứng riêng (không nằm trong children của đồ án gốc). */
+export function isCucBoPlanRow(r) {
+  if (!r) return false;
+  if (r.loaiDong === 'dccb') return true;
+  const t = String(r.name || r.ten || '').trim();
+  return /^(điều chỉnh cục bộ|đccb)(?![a-zà-ỹ])/i.test(t) || /^\d+[.)]?\s*(điều chỉnh cục bộ|đccb)(?![a-zà-ỹ])/i.test(t);
+}
+
+function cucBoParentOf(row, parents) {
+  const ref = String(row.parentId || row.parentMa || row.maCha || '').trim();
+  if (ref) {
+    const hit = parents.find((p) => String(p.id) === ref || String(p.maDoAn || '') === ref);
+    if (hit) return hit;
+  }
+  const ma = String(row.maDoAn || row.id || '').trim();
+  const m = ma.match(/^(.+)\.\d{1,3}$/);
+  if (m) {
+    const hit = parents.find((p) => String(p.maDoAn || '') === m[1] || String(p.id) === m[1]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function cucBoAsChild(row) {
+  return {
+    id: String(row.id || row.maDoAn || ''),
+    loaiDong: 'dccb',
+    ten: String(row.name || row.ten || 'Điều chỉnh cục bộ'),
+    quyetDinh: String(row.quyetDinh || ''),
+    ngay: String(row.ngay || ''),
+    coQuan: String(row.coQuan || ''),
+    dienTichText: String(row.areaText || ''),
+    danSo: String(row.danSo || ''),
+    ghiChu: '',
+    fromRow: true
+  };
+}
+
+/**
+ * Thứ tự mặc định bảng danh mục quy hoạch: QHC → QHPK → QHCT (→ Khác), trong mỗi cấp giữ nguyên thứ tự hiện có.
+ * Dòng điều chỉnh cục bộ đứng riêng đi theo đồ án gốc (thành dòng con, thu gọn); không rõ đồ án gốc thì gom
+ * vào nhóm «Điều chỉnh cục bộ chưa gắn đồ án» ở cuối cấp đó (cũng thu gọn).
+ */
+export function arrangePlanRowsDefault(rows) {
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : [];
+  const parents = list.filter((r) => !isCucBoPlanRow(r));
+  const loose = list.filter((r) => isCucBoPlanRow(r));
+  const kidsByParent = new Map();
+  const orphansByLevel = new Map();
+  for (const c of loose) {
+    const p = cucBoParentOf(c, parents);
+    if (p) {
+      if (!kidsByParent.has(p)) kidsByParent.set(p, []);
+      kidsByParent.get(p).push(cucBoAsChild(c));
+    } else {
+      const lv = LEVEL_KEYS.includes(c.level) ? c.level : 'khac';
+      if (!orphansByLevel.has(lv)) orphansByLevel.set(lv, []);
+      orphansByLevel.get(lv).push(cucBoAsChild(c));
+    }
+  }
+  const out = parents.map((p) => (kidsByParent.has(p)
+    ? { ...p, children: [...(Array.isArray(p.children) ? p.children : []), ...kidsByParent.get(p)] }
+    : p));
+  const buckets = { QHC: [], QHPK: [], QHCT: [], khac: [] };
+  for (const r of out) (LEVEL_KEYS.includes(r.level) ? buckets[r.level] : buckets.khac).push(r);
+  const res = [];
+  for (const lv of [...LEVEL_KEYS, 'khac']) {
+    res.push(...buckets[lv]);
+    const orph = orphansByLevel.get(lv);
+    if (orph && orph.length) {
+      res.push({
+        id: 'dccb-orphan:' + lv, source: 'plan', orphanDccbGroup: true,
+        name: 'Điều chỉnh cục bộ chưa gắn đồ án', fullName: '', maDoAn: '',
+        level: lv === 'khac' ? '' : lv, ward: '', wards: [], areaText: '', danSo: '',
+        quyetDinh: '', ngay: '', coQuan: '', status: '', hieuLuc: true, hasBoundary: false,
+        children: orph, soDccb: orph.length
+      });
+    }
+  }
+  return res;
+}
+
 /** Nhóm bảng mặc định A. QHC → B. QHPK → C. QHCT (và «Khác» nếu còn). */
 export function groupPlanRowsByLevel(rows) {
   const buckets = { QHC: [], QHPK: [], QHCT: [], khac: [] };
