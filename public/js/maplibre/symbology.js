@@ -130,7 +130,10 @@ const SCHEME_LOT_CODE_RULES = [
   { slug: 'qhct-khu-do-thi-chan-may-cfa632bd', codes: new Set(['CX', 'CXBT']), key: '1-CV', label: '' },
   // - QHPK TT phía Đông: lô ở ký hiệu OCT (lớp gốc «N - QH - dat lang xom chinh trang», tile nướng O-LX)
   //   → Đất nhóm nhà ở O-NO như QHPK TT phía Nam (Dong 15/12/2026). Khớp cả lô cùng lớp không có ký hiệu.
-  { slug: DONG_SLUG_OCT, codes: new Set(['OCT']), layerRe: /dat[\s_-]*lang[\s_-]*xom[\s_-]*chinh[\s_-]*trang/i, from: 'O-LX', key: 'O-NO', label: '' }
+  { slug: DONG_SLUG_OCT, codes: new Set(['OCT']), layerRe: /dat[\s_-]*lang[\s_-]*xom[\s_-]*chinh[\s_-]*trang/i, from: 'O-LX', key: 'O-NO', label: '' },
+  // - QHPK Khu A - ĐTM An Vân Dương: lô ký hiệu CTR (lớp gốc «Đất ở hỗn hợp») là Nhóm nhà ở O-NO (Dong 15/12/2026).
+  //   Chỉ đồ án này: QHPK E cũ CTR là «Đất làng xóm» nên không đổi CTR chung.
+  { slug: 'qhpk-a-6cfacf24', codes: new Set(['CTR']), from: 'O-HH', key: 'O-NO', label: 'Nhóm nhà ở', codeInName: true }
 ];
 const SCHEME_CODE_RE = /(?:^|[^A-Z])([A-Z]{1,6})(?=[\s._-]*[0-9])/g;
 
@@ -155,12 +158,19 @@ export function schemeLotCodeRule(props = {}) {
  * không đọc feature-state): lô bị đổi sang patKey được thêm vào lớp patKey, bỏ khỏi lớp loại gốc.
  */
 export function schemePatternFilter(patKey, baseFilter) {
-  const rules = SCHEME_LOT_CODE_RULES.filter((r) => r.layerRe && r.from);
+  const rules = SCHEME_LOT_CODE_RULES.filter((r) => r.from && (r.layerRe || r.codeInName));
   if (!rules.length) return baseFilter;
   const slugOf = ['coalesce', ['get', 'ma_do_an'], ['get', 's'], ''];
-  const hit = (r) => ['all', ['==', slugOf, r.slug], ['any',
-    ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], '']]]],
-    ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'ten_lo'], ['get', 'n'], '']]]]]];
+  const nameOf = ['downcase', ['to-string', ['coalesce', ['get', 'ten_lo'], ['get', 'n'], '']]];
+  const hit = (r) => {
+    if (r.codeInName) {
+      // Quy tắc theo ký hiệu lô trong tên (QHPK Khu A: «Đất ở hỗn hợp CTR18 – QHPK A #14»).
+      return ['all', ['==', slugOf, r.slug], ['any', ...[...r.codes].map((c) => ['in', c.toLowerCase(), nameOf])]];
+    }
+    return ['all', ['==', slugOf, r.slug], ['any',
+      ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], '']]]],
+      ['in', 'lang xom chinh trang', nameOf]]];
+  };
   let f = baseFilter;
   const add = rules.filter((r) => r.key === patKey).map(hit);
   if (add.length) f = ['any', f, ...add];
