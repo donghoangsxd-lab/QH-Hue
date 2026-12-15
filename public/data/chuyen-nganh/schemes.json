@@ -169,9 +169,9 @@
       "name": "QHCT TĐC Thủy Vân giai đoạn 2 (Khu E)",
       "level": "QHCT",
       "mapid": 20644,
-      "parent": "qhpk-e-do-thi-moi-an-van-duong-fcef7c2e",
+      "parent": "qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0",
       "overrides": [
-        "qhpk-e-do-thi-moi-an-van-duong-fcef7c2e"
+        "qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0"
       ],
       "priority": 3,
       "scale": 500,
