@@ -1,13 +1,21 @@
-// Thông báo nhỏ khi khởi động: nhắc bổ sung file PDF quyết định cho các đồ án trong danh mục quy hoạch.
-// Hiện một lần mỗi phiên trình duyệt (sessionStorage). Không chặn bản đồ (chỉ thẻ nhỏ, không có lớp phủ).
+// Thông báo nhỏ khi khởi động: số đồ án có quyết định / quy định quản lý / thuyết minh trên bảng
+// danh mục quy hoạch, nhắc bổ sung hồ sơ. Số đếm cùng cờ cột Văn bản (QĐ/TM/QL) của bảng, trên đồ án còn hiệu lực.
+// Dữ liệu: sổ tay + danh mục bản đồ đã nạp lúc khởi động (không gọi thêm máy chủ).
+// Hiện một lần mỗi phiên (sessionStorage), sau khi bản đồ nạp danh mục. Không chặn bản đồ.
+import { state } from './state.js';
 
 const SESSION_KEY = 'qh_decision_notice_shown';
-// Số liệu ghi theo yêu cầu (30/580). Không gọi thêm máy chủ để đếm.
-export const DECISION_NOTICE_WITH_QD = 30;
-export const DECISION_NOTICE_TOTAL = 580;
+const WAIT_CATALOG_MS = 25000;
 
-export function decisionNoticeText(withQd = DECISION_NOTICE_WITH_QD, total = DECISION_NOTICE_TOTAL) {
-  return `Hiện nay dữ liệu còn thiếu nhiều: ${withQd}/${total} đồ án có gắn quyết định, đề nghị các anh chị bổ sung vào!`;
+export const DECISION_NOTICE_GENERIC = 'Dữ liệu hồ sơ đồ án (quyết định, quy định quản lý, thuyết minh) còn thiếu nhiều. Đề nghị các anh chị bổ sung vào!';
+
+/** counts = { total, qd, ql, tm } hoặc null → câu chung, không số. */
+export function decisionNoticeText(counts) {
+  const n = counts && Number(counts.total);
+  if (!n || n <= 0) return DECISION_NOTICE_GENERIC;
+  const { qd, ql, tm } = counts;
+  if (![qd, ql, tm].every((x) => Number.isInteger(x) && x >= 0 && x <= n)) return DECISION_NOTICE_GENERIC;
+  return 'Hiện nay mới có ' + qd + '/' + n + ' đồ án có quyết định, ' + ql + '/' + n + ' có quy định quản lý, ' + tm + '/' + n + ' có thuyết minh. Đề nghị các anh chị bổ sung vào!';
 }
 
 function alreadyShown() {
@@ -24,10 +32,32 @@ async function openPlanCatalog() {
   await mod.openCatalogTable({ source: 'plan' });
 }
 
-export function showDecisionNotice() {
+/** Chờ danh mục bản đồ (đã nạp lúc khởi động); quá hạn thì thôi. */
+function waitCatalog(ms = WAIT_CATALOG_MS) {
+  if (state.projectCatalog?.length) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(t); document.removeEventListener('cadparcels:loaded', onLoad); resolve(ok); };
+    const onLoad = () => setTimeout(() => done(!!state.projectCatalog?.length), 300);
+    const t = setTimeout(() => done(!!state.projectCatalog?.length), ms);
+    document.addEventListener('cadparcels:loaded', onLoad);
+  });
+}
+
+async function loadCounts() {
+  try {
+    if (!(await waitCatalog())) return null;
+    const mod = await import('./catalogTable.js');
+    return await mod.getPlanDocCounts();
+  } catch (err) {
+    console.warn('[decisionNotice] đếm hồ sơ', err);
+    return null;
+  }
+}
+
+export function showDecisionNotice(counts) {
   if (typeof document === 'undefined') return null;
-  if (alreadyShown()) return null;
-  if (document.getElementById('decisionNotice')) return document.getElementById('decisionNotice');
+  const existing = document.getElementById('decisionNotice');
+  if (existing) return existing;
   markShown();
 
   const card = document.createElement('div');
@@ -38,7 +68,7 @@ export function showDecisionNotice() {
 
   const text = document.createElement('p');
   text.className = 'decision-notice-text';
-  text.textContent = decisionNoticeText();
+  text.textContent = decisionNoticeText(counts);
 
   const actions = document.createElement('div');
   actions.className = 'decision-notice-actions';
@@ -69,8 +99,13 @@ export function showDecisionNotice() {
   return card;
 }
 
-/** Hiện sau khi trang tải xong một chút, không làm chậm khởi động bản đồ. */
+/** Sau khởi động: đợi danh mục nạp xong (không chặn bản đồ), đếm một lần rồi hiện. */
 export function initDecisionNotice(delayMs = 1500) {
   if (alreadyShown()) return;
-  setTimeout(() => { try { showDecisionNotice(); } catch (err) { console.warn('[decisionNotice]', err); } }, delayMs);
+  setTimeout(() => {
+    void loadCounts().then((counts) => {
+      if (alreadyShown()) return;
+      try { showDecisionNotice(counts); } catch (err) { console.warn('[decisionNotice]', err); }
+    });
+  }, delayMs);
 }
