@@ -13683,3 +13683,12 @@ html.is-phone .esc-hint {
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-toolbar-actions .catalog-ward-legend { display: inline-flex !important; align-items: center; gap: 4px; }
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-toolbar-actions .bp-btn { height: 26px; }
 }
+
+/* B CATALOG DOCK STRIP ONLY: dock 1/4 desktop chi hien dai bieu do tren (phuong/xa | nam phe duyet),
+   an vung bang; header giu lai cho tab hieu luc. Dai lap day phan con lai cua dock.
+   Phong to va dien thoai khong doi. */
+@media (min-width: 901px) {
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogTableScroll,
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogEditPanel { display: none !important; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogTopStrip { flex: 1 1 0; min-height: 0; }
+}

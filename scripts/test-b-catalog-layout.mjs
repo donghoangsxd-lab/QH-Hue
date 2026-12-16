@@ -112,4 +112,16 @@ console.log('test-b-catalog-layout: ok');
 }
 console.log('test-b-catalog-strip: ok');
 
-
+// Dock 1/4 desktop: chi hien dai bieu do tren, an vung bang; phong to va dien thoai khong doi.
+{
+  const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
+  const dm = cssAll.indexOf('B CATALOG DOCK STRIP ONLY');
+  assert.ok(dm >= 0, 'thieu khoi B CATALOG DOCK STRIP ONLY');
+  const dock = cssAll.slice(dm);
+  assert.match(dock, /@media \(min-width: 901px\)/, 'chi desktop');
+  assert.match(dock, /body\.catalog-table-on:not\(\.bottom-max\) #catalogTableHost:has\(> #catalogTopStrip:not\(\[hidden\]\)\) > #catalogTableScroll,[\s\S]*?display: none !important;/, 'dock an bang');
+  assert.match(dock, /:not\(\.bottom-max\)[\s\S]*?> #catalogTopStrip \{ flex: 1 1 0; min-height: 0; \}/, 'dai lap day dock');
+  assert.ok(!dock.includes('bottom-max.catalog-table-on #catalogTableHost:has(> #catalogTopStrip') , 'khong doi phong to');
+  assert.ok(!/> \.catalog-toolbar[^\n]*display: none/.test(dock), 'header van hien cho tab');
+}
+console.log('test-b-catalog-dock-strip: ok');
