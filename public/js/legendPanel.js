@@ -347,6 +347,8 @@ export function initLegendPanel() {
     const phaseBorderOn = anyOn(PHASE_BORDER);
     // Khối «Viền lô theo giai đoạn» — không hiện khi chỉ QH756 / thửa / không lớp có giai đoạn.
     if (display) display.hidden = hatang || xahoi || dautu || hanhchinh || !phaseBorderOn;
+    const phaseBox = document.getElementById('legendPhase');
+    if (phaseBox) phaseBox.hidden = hatang || xahoi || dautu || hanhchinh || !phaseBorderOn;
     const extRow = document.getElementById('legendQhcExtRow');
     const extChk = document.getElementById('chk_qhcExt');
     const qhcOn = quyhoach && (checked('chk_qhc10') || checked('chk_qhc10head'));
