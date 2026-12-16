@@ -2908,11 +2908,14 @@ function putBucketPdf(body) {
   var b64 = String(body.content || "").replace(/\s+/g, "");
   if (!bucketDecisionPdf(name) && !bucketKienTrucPdf(name) && !bucketPendingPdf(name)) return { "error": "Tên file bucket không hợp lệ" };
   if (!b64) return { "error": "File PDF rỗng." };
-  if (b64.length > 2796204) return { "error": "File PDF tối đa 2 MB." };
+  // cho-duyet/*.pdf có thể là thuyết minh của cán bộ (tối đa 5 MB); PDF khác vẫn 2 MB.
+  var maxBytes = bucketPendingPdf(name) ? 5242880 : 2097152;
+  var maxLabel = bucketPendingPdf(name) ? "5 MB" : "2 MB";
+  if (b64.length > Math.ceil(maxBytes / 3) * 4) return { "error": "File PDF tối đa " + maxLabel + "." };
   var bytes;
   try { bytes = Utilities.base64Decode(b64); } catch (err) { return { "error": "File PDF không hợp lệ." }; }
   if (!bytes || bytes.length < 5) return { "error": "File PDF rỗng." };
-  if (bytes.length > 2097152) return { "error": "File PDF tối đa 2 MB." };
+  if (bytes.length > maxBytes) return { "error": "File PDF tối đa " + maxLabel + "." };
   if (bytes[0] !== 37 || bytes[1] !== 80 || bytes[2] !== 68 || bytes[3] !== 70) return { "error": "Chỉ nhận file PDF." };
   if (!uploadBytesToGCS(bytes, name, "application/pdf")) return { "error": "Không ghi được PDF lên bucket" };
   return { "success": true, "saved": true };

@@ -435,9 +435,8 @@ function pdfOk(buffer, maxBytes) {
 }
 
 function rejectPdf(buffer, maxBytes) {
-  const admin = maxBytes > pdfLimits.PDF_USER_MAX_BYTES;
   const tooBig = buffer && buffer.length > maxBytes;
-  const err = new Error(tooBig ? pdfLimits.tooBigMessage(admin) : (buffer && buffer.length >= 5 ? 'Chỉ nhận file PDF.' : 'File PDF rỗng.'));
+  const err = new Error(tooBig ? `File PDF tối đa ${pdfLimits.mbText(maxBytes)}.` : (buffer && buffer.length >= 5 ? 'Chỉ nhận file PDF.' : 'File PDF rỗng.'));
   err.status = tooBig ? 413 : 400;
   throw err;
 }
@@ -1133,7 +1132,7 @@ async function fetchPendingPdf(objectNames, at, fileName) {
     const res = await axios.get(`${publicUrl(objectName)}?v=${at || 0}`, {
       timeout: 20000,
       responseType: 'arraybuffer',
-      maxContentLength: pdfLimits.PDF_USER_MAX_BYTES + 4096,
+      maxContentLength: pdfLimits.PDF_TM_MAX_BYTES + 4096,
       validateStatus: () => true
     });
     status = res.status;
@@ -1160,7 +1159,8 @@ async function saveDecisionProposal({ tenQH, fileName, buffer, docs }) {
     const role = String(doc && doc.role || '');
     if (!PENDING_DOC_ROLES.has(role)) rejectReview('Loại văn bản kèm không hợp lệ');
     if (!doc || !doc.buffer) rejectReview('Thiếu file PDF văn bản kèm');
-    if (!pdfOk(doc.buffer, pdfLimits.PDF_USER_MAX_BYTES)) rejectPdf(doc.buffer, pdfLimits.PDF_USER_MAX_BYTES);
+    const docMax = pdfLimits.userMaxBytesForRole(role);
+    if (!pdfOk(doc.buffer, docMax)) rejectPdf(doc.buffer, docMax);
     if (docMetas[role]) rejectReview('Mỗi loại văn bản chỉ gửi một PDF');
     const docDest = pendingDocObject(slug, role);
     await writePendingPdf(docDest, doc.buffer);

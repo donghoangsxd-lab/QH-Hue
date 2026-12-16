@@ -7,7 +7,8 @@ const ID_RE = /^[a-f0-9]{32}$/;
 const NAME_RE = /^cho-duyet\/[a-f0-9]{32}\.(json|pdf)$/;
 const JSON_RE = /^cho-duyet\/[a-f0-9]{32}\.json$/;
 const MAX_CHARS = 1500000;
-const MAX_PDF = 2 * 1024 * 1024;
+// Trần lưu PDF chờ duyệt: 5 MB (thuyết minh của cán bộ ≤ 5 MB; các PDF khác đã bị chặn ở 2 MB trước khi ghi).
+const MAX_PDF = 5 * 1024 * 1024;
 
 function newId() {
   return crypto.randomBytes(16).toString('hex');
@@ -54,7 +55,7 @@ async function putJson(id, body) {
 async function putPdf(id, buffer) {
   const name = pdfObject(id);
   if (!Buffer.isBuffer(buffer) || buffer.length < 5 || buffer.length > MAX_PDF) {
-    const err = new Error(buffer && buffer.length > MAX_PDF ? 'File PDF tối đa 2 MB.' : 'File PDF rỗng.');
+    const err = new Error(buffer && buffer.length > MAX_PDF ? 'File PDF tối đa 5 MB.' : 'File PDF rỗng.');
     err.status = buffer && buffer.length > MAX_PDF ? 413 : 400;
     throw err;
   }
@@ -82,7 +83,7 @@ async function readPdf(name) {
     throw err;
   }
   if (meta.size > MAX_PDF || meta.size < 5) {
-    const err = new Error(meta.size > MAX_PDF ? 'File PDF tối đa 2 MB.' : 'File PDF rỗng.');
+    const err = new Error(meta.size > MAX_PDF ? 'File PDF tối đa 5 MB.' : 'File PDF rỗng.');
     err.status = meta.size > MAX_PDF ? 413 : 400;
     throw err;
   }

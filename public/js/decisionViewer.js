@@ -1,6 +1,6 @@
 // Khung xem / gắn quyết định phê duyệt dùng chung cho đồ án (projectLayer.js) và lớp bản đồ (layerDecisions.js).
 // Admin: PDF tối đa 10 MB hoặc link đã kiểm tra ghi thẳng (putProjectDecision / putProjectDoc) qua máy chủ.
-// Người dùng: tối đa 3 PDF ≤ 2 MB/file (Quyết định bắt buộc; Quy định quản lý / Thuyết minh tùy chọn) gửi chờ duyệt;
+// Người dùng: tối đa 3 PDF gửi chờ duyệt (Quyết định bắt buộc; Quy định quản lý / Thuyết minh tùy chọn): ≤ 2 MB/file, riêng Thuyết minh ≤ 5 MB;
 // admin xem từng file rồi Đồng ý gắn cả bộ (hoặc Từ chối).
 // target: { key, title, noun, decision, proposal, slug, body: { tenQH } | { layer }, isBusy(), setBusy(on),
 //           onSaved(decision | null, data), onProposed(proposal), onResolved(decision | null, data) }
@@ -8,7 +8,7 @@ import { state } from './state.js';
 import { geeApi } from './api.js';
 import { signOutAdmin } from './uiComponents.js';
 import { ico, showToast, announceFloat, FLOAT_OPEN_EVENT } from './utils.js';
-import { PDF_ADMIN_MAX_BYTES, PDF_USER_MAX_BYTES, fileToPdfBase64, pdfSizeError } from './pdfLimits.js';
+import { PDF_ADMIN_MAX_BYTES, PDF_USER_MAX_BYTES, fileToPdfBase64, pdfSizeError, pdfRoleSizeError } from './pdfLimits.js';
 
 // Xem PDF bằng iframe + blob (trình xem sẵn của trình duyệt). Không dùng PDF.js canvas —
 // vẽ nhiều trang / hủy / resize chồng nhau từng làm xoay ngược hoặc mất trang.
@@ -204,7 +204,7 @@ function splitPdfViewerSrc(src) {
 export const DECISION_MAX_BYTES = PDF_ADMIN_MAX_BYTES;
 export const PROPOSE_MAX_BYTES = PDF_USER_MAX_BYTES;
 const ASSIGN_HINT = 'PDF tối đa 10 MB: chọn file để xem trước. Link chỉ nhận trang/PDF mở được ngay trong khung (từ chối link phải mở tab mới). Chỉ gán sau khi chấp nhận.';
-const PROPOSE_HINT = 'Kéo thả PDF vào khung này, hoặc bấm «Chọn PDF». Có thể gửi Quyết định (bắt buộc), Quy định quản lý và Thuyết minh; mỗi file tối đa 2 MB. Xem trước rồi bấm «Gửi chờ duyệt».';
+const PROPOSE_HINT = 'Kéo thả PDF vào khung này, hoặc bấm «Chọn PDF». Có thể gửi Quyết định (bắt buộc), Quy định quản lý và Thuyết minh; Quyết định và Quy định quản lý tối đa 2 MB, Thuyết minh tối đa 5 MB. Xem trước rồi bấm «Gửi chờ duyệt».';
 const PROPOSE_SLOTS = [
   { id: 'phe-duyet', label: 'Quyết định phê duyệt', required: true },
   { id: 'quy-dinh', label: 'Quy định quản lý', required: false },
@@ -338,7 +338,7 @@ async function postJson(action, body, auth = true) {
 function proposeSlotsHtml() {
   return PROPOSE_SLOTS.map(slot => `<div class="propose-slot" data-propose-slot="${slot.id}">
       <span class="propose-slot-label">${slot.label}${slot.required ? ' *' : ''}</span>
-      <button type="button" class="propose-file-btn" data-propose-pick="${slot.id}">Chọn PDF ≤ 2 MB</button>
+      <button type="button" class="propose-file-btn" data-propose-pick="${slot.id}">Chọn PDF ≤ ${slot.id === 'thuyet-minh' ? 5 : 2} MB</button>
       <button type="button" data-propose-preview data-propose-role="${slot.id}" disabled>Xem</button>
       <span class="propose-slot-file" data-propose-file="${slot.id}">Chưa chọn</span>
     </div>`).join('');
@@ -464,7 +464,8 @@ function bindProposeDrop(el) {
     e.preventDefault();
     const file = proposePdfFromDrop(e.dataTransfer);
     if (!file) {
-      showToast('Chỉ nhận file PDF (tối đa 2 MB).', 'error');
+      const dropSlot = e.target.closest?.('[data-propose-slot]');
+      showToast(`Chỉ nhận file PDF (tối đa ${dropSlot && dropSlot.dataset.proposeSlot === 'thuyet-minh' ? 5 : 2} MB).`, 'error');
       return;
     }
     const slot = e.target.closest?.('[data-propose-slot]');
@@ -811,7 +812,7 @@ export function openPropose(t) {
   const form = el.querySelector('[data-decision-propose]');
   form.querySelector('[data-propose-review]').textContent = PROPOSE_HINT;
   paintProposeSlots(el, t);
-  showFrame(el, '', 'Kéo thả PDF vào khung, hoặc bấm «Chọn PDF». Quyết định bắt buộc; Quy định quản lý và Thuyết minh tùy chọn. Mỗi file tối đa 2 MB.');
+  showFrame(el, '', 'Kéo thả PDF vào khung, hoặc bấm «Chọn PDF». Quyết định bắt buộc; Quy định quản lý và Thuyết minh tùy chọn. Quyết định và Quy định quản lý tối đa 2 MB, Thuyết minh tối đa 5 MB.');
   announceFloat('decision');
 }
 
@@ -986,6 +987,14 @@ function commit(t) {
   return commitLink(t);
 }
 
+function readPdfRoleError(file, role) {
+  if (!file) return 'File PDF rỗng.';
+  const sizeErr = pdfRoleSizeError(file.size, role, false);
+  if (sizeErr) return sizeErr;
+  if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return 'Chỉ nhận file PDF.';
+  return '';
+}
+
 function readPdfError(file, maxBytes = DECISION_MAX_BYTES) {
   if (!file) return 'File PDF rỗng.';
   const sizeErr = pdfSizeError(file.size, maxBytes > PDF_USER_MAX_BYTES);
@@ -1035,7 +1044,7 @@ async function previewPropose(t, file, role) {
   if (!PROPOSE_SLOTS.some(s => s.id === id)) return;
   const el = ensureViewer();
   const review = el.querySelector('[data-propose-review]');
-  const bad = readPdfError(file, PROPOSE_MAX_BYTES);
+  const bad = readPdfRoleError(file, id);
   if (bad) {
     review.textContent = bad;
     paintProposeSlots(el, t);
@@ -1071,7 +1080,7 @@ async function submitPropose(t) {
   for (const role of PROPOSE_DOC_ROLES) {
     const hit = pendingPropose[role];
     if (!hit || hit.key !== t.key) continue;
-    const err = readPdfError(hit.file, PROPOSE_MAX_BYTES);
+    const err = readPdfRoleError(hit.file, role);
     if (err) { alert(`${role}: ${err}`); return; }
     let docBytes;
     try { docBytes = await readPdfBytes(hit.file); }

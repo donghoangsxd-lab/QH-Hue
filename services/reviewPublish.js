@@ -11,6 +11,7 @@ const PDF_ROLES = new Set(['phe-duyet', 'dinh-chinh', 'quy-dinh', 'thuyet-minh']
 const PDF_OBJECT_RE = /^cho-duyet\/([a-f0-9]{32})\.pdf$/;
 const UNIT_RE = /^(tp:TP|dothi:[a-z0-9]+(?:-[a-z0-9]+)*|xa:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const PDF_MAX = 2 * 1024 * 1024;
+const PDF_TM_MAX = 5 * 1024 * 1024; // thuyết minh của cán bộ
 
 function fail(status, message) {
   const err = new Error(message);
@@ -89,7 +90,8 @@ function stagePdf(key, unitKey, name, line, pdf) {
   const bytes = Number(pdf && pdf.bytes) || 0;
   if (!fileName) throw fail(400, 'Thiếu file PDF');
   if (!PDF_OBJECT_RE.test(object)) throw fail(400, 'Đường dẫn PDF chờ duyệt không hợp lệ');
-  if (bytes < 5 || bytes > PDF_MAX) throw fail(400, 'File PDF chờ duyệt tối đa 2 MB.');
+  const pdfMax = key === 'van-ban' && pdf && pdf.role === 'thuyet-minh' ? PDF_TM_MAX : PDF_MAX;
+  if (bytes < 5 || bytes > pdfMax) throw fail(400, `File PDF chờ duyệt tối đa ${pdfMax / (1024 * 1024)} MB.`);
   if (!UNIT_RE.test(unitKey)) throw fail(400, 'Đơn vị không hợp lệ');
   if (key === 'quy-che') {
     return { kind: key, unit: unitKey, tenQH: '', summary: line || fileName, pdf: { name: fileName, bytes, object, role: '' } };
