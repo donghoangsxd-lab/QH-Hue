@@ -1909,7 +1909,7 @@ function syncButtons() {
 
 function placeFloat(el, btn) {
   if (!el || !btn || el.hidden) return;
-  const phone = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
+  const phone = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
   if (phone) {
     el.style.top = '';
     el.style.maxHeight = '';

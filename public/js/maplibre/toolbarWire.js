@@ -646,11 +646,20 @@ function wireRightPanelCollapse() {
         if (sheetDrag > 48) setRightPanelCollapsed(true);
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', up);
+        window.removeEventListener('pointercancel', cancel);
+      };
+      // pointercancel (trinh duyet gianh cu chi, mat focus...) khong phai nguoi dung keo xuong:
+      // chi tra panel ve cho, khong thu panel.
+      const cancel = () => {
+        if (panel) panel.style.transform = '';
+        sheetDrag = 0;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
-      window.addEventListener('pointercancel', up);
+      window.addEventListener('pointercancel', cancel);
     });
     sheetHandle.addEventListener('click', () => {
       if (sheetDrag > 8) { sheetDrag = 0; return; }

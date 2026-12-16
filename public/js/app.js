@@ -693,7 +693,7 @@ function wireBottomPanelChrome() {
     markBpPage(Math.round(body.scrollLeft / body.clientWidth));
   }, { passive: true });
   document.getElementById('btnExpandBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(false));
-  const phoneBottomMq = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+  const phoneBottomMq = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
   phoneBottomMq.addEventListener('change', () => {
     if (phoneBottomShell() && !document.body.classList.contains('bottom-collapsed')) setBottomPanelMaximized(true);
   });
@@ -1358,7 +1358,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   };
   // Điện thoại: bảng đồ án / một lô vào panel, danh sách trục nhường chỗ, chỉ còn Chú giải.
-  const PHONE_INFO = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+  const PHONE_INFO = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
   const phoneInfoSeen = new WeakSet();
   let phoneInfoOn = false;
   let panelBeforePhoneInfo = false;
@@ -1600,11 +1600,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sheetDrag > 48) setRightPanelCollapsed(true);
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', up);
+        window.removeEventListener('pointercancel', cancel);
+      };
+      // pointercancel (trinh duyet gianh cu chi, mat focus...) khong phai nguoi dung keo xuong:
+      // chi tra panel ve cho, khong thu panel.
+      const cancel = () => {
+        if (panel) panel.style.transform = '';
+        sheetDrag = 0;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
-      window.addEventListener('pointercancel', up);
+      window.addEventListener('pointercancel', cancel);
     });
     sheetHandle.addEventListener('click', () => {
       if (sheetDrag > 8) { sheetDrag = 0; return; }

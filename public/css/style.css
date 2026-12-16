@@ -1517,7 +1517,7 @@ body.compare-on .map-title-split { display: inline-flex; }
 .wn-item time { display: block; margin-top: 2px; color: var(--text-muted); font-size: 11px; }
 .wn-more { flex: 0 0 auto; margin: 6px 0 0; color: var(--text-muted); font-size: 12px; }
 .wn-empty { margin: 6px 0; color: var(--text-muted); }
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .whats-new-panel {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 66px);
     right: calc(max(8px, env(safe-area-inset-right)) + var(--tb-btn) + 8px);
@@ -3050,7 +3050,7 @@ body[data-level="qhct"] .pl-group[data-level-group="QHCT"] > .pl-hrow > .pl-head
 .project-rail:has(input:not(:checked)) { color: var(--axis-color-muted); }
 .project-rail:hover, .project-rail:focus-within { color: var(--accent-cyan); background: var(--bg-hover); }
 .project-layer.is-off .project-rail { opacity: 0.55; }
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .project-rail { width: 22px; height: 22px; }
   .project-rail .ico { width: 14px; height: 14px; }
 }
@@ -4022,7 +4022,7 @@ body.dvhc-browse .ua-badge-name { display: none; }
 .qh-review-actions button, #qhReviewMore { font-size: var(--fs-sm); padding: 3px 8px; border: 1px solid var(--border-color); border-radius: var(--r-sm, 4px); background: transparent; color: var(--text-main); cursor: pointer; }
 .qh-review-tag { color: var(--accent-cyan); font-weight: 600; }
 .qh-proven-reason { margin: 0 0 6px; }
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .qh-review-list { max-height: 32vh; }
 }
 .cad-row { display: flex; align-items: center; gap: 4px; padding: 3px 5px; cursor: pointer; border-bottom: 1px solid var(--border-soft); transition: background 0.3s; }
@@ -5371,7 +5371,7 @@ body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-a
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   /* Hai phần overview tham gia scroll-snap của #bpBody như .bp-part1/.bp-part2 */
   body[data-bottom-axis]:not([data-bottom-axis="xahoi"]):not(.catalog-table-on):not(.project-review):not(.print-preview-on) .bp-axis-hosts,
   body[data-bottom-axis="hanhchinh"]:not(.catalog-table-on):not(.project-review) .bp-axis-host[data-axis="hanhchinh"],
@@ -9419,7 +9419,7 @@ body.project-review.la-page #projectReviewHost {
    Cửa sổ chuột hẹp KHÔNG ăn khối này — desktop giữ nguyên bố cục trước khi có giao diện điện thoại.
    Cỡ chữ một mức: chú thích 11.5, chữ 13, tiêu đề 14–15. Nút chạm 40–44px.
    Khóa html/body vào khung nhìn để thanh nowrap không đẩy trang sang trái. --right-w = 0 vì ngăn kéo phủ lên bản đồ. */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body {
     position: fixed;
@@ -10086,7 +10086,7 @@ body.project-review.la-page #projectReviewHost {
 }
 /* Ngang thấp: cột nút phải, sheet góc trái. Dải trục khi panel thu nằm mép trái.
    Rộng ≤840 và thấp, hoặc cảm ứng ngang ≤1400×560. Cửa sổ chuột 1024×473 giữ desktop. */
-@media ((max-width: 840px) and (max-height: 500px)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (max-height: 500px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   :root {
     --right-w: min(300px, 36vw);
     --phone-panel-w: min(320px, 44vw);
@@ -10236,7 +10236,7 @@ body.project-review.la-page #projectReviewHost {
    hàng tên / địa bàn / nút một dòng như Cơ cấu đất, không đè lên chỉ tiêu.
    Chỉ tiêu HT/QH xuống hàng dưới, cao đủ 2 dòng; thiếu bề ngang thì cuộn ngang, không cắt chữ.
    Bảng phường cuộn trong phần còn lại; khối GBA nằm ngay dưới bảng, không tách khoảng trống. */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .bp-part2 .bp-part-head {
     flex-wrap: wrap;
     align-items: center;
@@ -10301,7 +10301,7 @@ body.project-review.la-page #projectReviewHost {
   .bp-part2 .apt-ward { margin: 4px 0 0; padding: 0 2px; white-space: normal; }
 }
 /* Dọc hẹp: tờ dưới giữ tối đa nửa màn hình. Ngang thấp dùng sheet góc trái. */
-@media (max-width: 700px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait) and (pointer: coarse) {
   body:not(.right-collapsed) .map-title {
     max-width: calc(100vw - var(--tb-btn) - 36px - max(8px, var(--safe-right)));
   }
@@ -10911,7 +10911,7 @@ body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250;
 .axis-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 54px; min-height: 42px; padding: 3px 1px; border: 0; border-radius: 6px; background: transparent; color: var(--axis-color-muted); font-family: var(--axis-font); font-size: 9.5px; line-height: 1.1; cursor: pointer; }
 .axis-dock button span { display: block; text-align: center; white-space: normal; max-width: 100%; padding: 0; }
 .axis-dock button.active { color: var(--axis-color); background: var(--axis-bg-active); }
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   /* phone-axis-rail */
   body.right-collapsed .axis-dock {
     display: flex;
@@ -10957,7 +10957,7 @@ body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250;
   /* phone-axis-rail-end */
 }
 /* dock-landscape */
-@media ((max-width: 840px) and (orientation: landscape) and (max-height: 560px)), ((pointer: coarse) and (orientation: landscape) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (orientation: landscape) and (max-height: 560px) and (pointer: coarse)), ((pointer: coarse) and (orientation: landscape) and (max-height: 560px) and (max-width: 1400px)) {
   .axis-dock button span {
     white-space: normal;
     font-size: 11px;
@@ -11067,7 +11067,7 @@ html.is-phone.is-landscape .axis-dock button span {
 }
 /* orient-follow-end */
 
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   /* Panel đề xuất mở: ẩn nút Cài ứng dụng để không đè header sheet. */
   body.propose-open .install-app { display: none !important; }
   .install-app:not([hidden]) {
@@ -11325,7 +11325,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 .legend-point img { width: 14px; height: 16px; }
 .legend-status { display: flex; gap: 12px; padding: 2px 8px 4px; font-family: var(--axis-font); font-size: var(--axis-fs-chip); color: var(--axis-color-muted); }
 .legend-extra .road-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0 8px 6px; }
-@media (max-width: 840px) {
+@media (max-width: 840px) and (pointer: coarse) {
   #tabLegend.map-float {
     left: calc(max(8px, env(safe-area-inset-left)) + var(--phone-axis-w) + 8px);
     right: calc(var(--tb-btn) + 16px);
@@ -11375,7 +11375,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .legend-chip { left: calc(max(8px, env(safe-area-inset-left)) + var(--phone-axis-w) + 8px); right: calc(var(--tb-btn) + 16px); }
   body.right-collapsed .legend-chip { right: auto; }
 }
-@media ((max-width: 840px) and (max-height: 500px)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (max-height: 500px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   #tabAdd.propose-sheet {
     right: calc(max(4px, var(--safe-right)) + var(--tb-btn) + 8px);
     max-height: calc(100dvh - var(--info-top) - 12px);
@@ -11390,7 +11390,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   body:not(.right-collapsed) .sv-panel { right: calc(max(4px, var(--safe-right)) + var(--tb-btn) + 8px); }
 }
 /* Điện thoại: dock Chú giải / Lớp nền / Lớp môi trường khoảng một phần ba chiều cao màn hình, cuộn bên trong. */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .right-panel { overflow: hidden; }
   .rp-dock { flex: 0 0 33dvh; height: 33dvh; max-height: 33dvh; }
   #rpDock.is-collapsed { flex: 0 0 auto; height: auto; max-height: none; }
@@ -11717,7 +11717,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 .cnu-more summary { cursor: pointer; color: var(--axis-color); font-weight: 700; font-size: var(--axis-fs-chip); }
 
 /* Điện thoại: bảng đồ án và một lô nằm trong panel. Danh sách trục ẩn, chỉ còn Chú giải, bản đồ phía trên vẫn thấy. */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   body.phone-info-dock .right-panel { display: flex !important; }
   body.phone-info-dock:not(.right-collapsed) .axis-dock { display: none !important; }
   body.phone-info-dock.right-collapsed .axis-dock { display: flex !important; }
@@ -11766,18 +11766,18 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
     transform: none !important;
   }
 }
-@media (max-width: 840px) and (min-height: 501px) {
+@media (max-width: 840px) and (min-height: 501px) and (pointer: coarse) {
   body.phone-info-dock .right-panel {
     height: min(50dvh, calc(100dvh - var(--info-top) - 8px));
     max-height: min(50dvh, calc(100dvh - var(--info-top) - 8px));
   }
 }
-@media ((max-width: 840px) and (max-height: 500px)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (max-height: 500px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   body.phone-info-dock .right-panel { height: auto; max-height: none; }
 }
 /* Điện thoại: QH756 không có list dài nên #planListPane co còn một dòng và cắt thẻ.
    Giữ flex tới slot; hàng nút 36px trên tiêu đề (bước 38px, không đè eyebrow). QHPK/QHCT dùng cùng thẻ. */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   body.plan-info-open #tabLayers,
   body.plan-info-open #tabLayers .layer-tree,
   body.plan-info-open #tabLayers .layer-main,
@@ -11871,7 +11871,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   }
 }
 /* Dọc: panel cao theo nội dung nên slot co theo list ngắn. Khóa chiều cao để thẻ lô giãn và cuộn. */
-@media (max-width: 840px) and (orientation: portrait) {
+@media (max-width: 840px) and (orientation: portrait) and (pointer: coarse) {
   body.plan-info-open .right-panel {
     height: min(78dvh, calc(100dvh - var(--info-top, 52px) - 8px));
     max-height: min(78dvh, calc(100dvh - var(--info-top, 52px) - 8px));
@@ -12698,7 +12698,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 
 /* Điện thoại: đặt SAU khối .quick-launch desktop để không bị left:50%/translateX đè.
    Cùng left + --top-card-w với .map-title (không --map-title-left từ JS). */
-@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .quick-launch,
   html.is-phone .quick-launch {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap));

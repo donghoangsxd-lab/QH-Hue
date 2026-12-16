@@ -4,7 +4,7 @@
 // Khóa bị chặn thì theo hướng khung nhìn, không xoay html/body bằng CSS. transform: rotate làm clientX/clientY
 // và canvas MapLibre/Leaflet lệch khỏi chỗ đang thấy — chạm, kéo bản đồ và cột nút đều trượt.
 // Cài ứng dụng: Android dùng beforeinstallprompt; iOS không có prompt, hướng dẫn Chia sẻ → Thêm vào Màn hình chính.
-const PHONE = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+const PHONE = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
 const VIEW_LAND = window.matchMedia('(orientation: landscape)');
 const COARSE = window.matchMedia('(pointer: coarse)');
 
