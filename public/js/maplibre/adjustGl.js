@@ -15,6 +15,7 @@ import {
 import { ANCHOR } from './style.js';
 import { setGeorefImage, clearGeorefImage } from './tools/georef.js';
 import { TT16_PATTERN_ZOOM, landPatternKey } from '../tt16Symbols.js';
+import { lotFillOpacity, lotWhitePatternOpacity } from './symbology.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
@@ -42,6 +43,17 @@ const WIPE_MAX_PX = 2048;
 const WIPE_Z_MAX = 19;
 const POLY = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]];
 const NOT_BOUNDARY = ['!=', ['get', 'kind'], 'boundary'];
+
+// Độ mờ nền lô ĐCCB mới = lô quy hoạch MapLibre (symbology.lotFillOpacity / lotWhitePatternOpacity).
+// tt16SymbolStyle trả fillOpacity = 0,8 × slider; MapLibre mặc định slider 0 (nền hoa văn trong suốt) nên lô mới
+// bị trong suốt ở mọi zoom: z < 16 không có hoa văn → chỉ còn viền, vùng khoét lộ ảnh vệ tinh.
+// z < 16 (pattern rỗng): tô đặc màu ký hiệu, slider 0 vẫn giữ mức mặc định như lớp solid.
+// z ≥ 16 có hoa văn: nền theo slider (mặc định 0 = chỉ nét hoa văn); không hoa văn: tô đặc.
+export function adjustLotFillOpacity(pattern, styleOpacity) {
+  if (pattern) return lotWhitePatternOpacity();
+  if (Number(styleOpacity) > 0) return Number(styleOpacity);
+  return lotFillOpacity();
+}
 
 const RANH = '#22d3ee';
 let previewHandlers = null;
@@ -493,7 +505,7 @@ export function drawAdjustPreviewGl(opts) {
         idx,
         tip: opts.lotTip?.(lot) || '',
         fill: style.fillColor || style.color || '#94a3b8',
-        fillOpacity: style.fillOpacity != null ? style.fillOpacity : 0.5,
+        fillOpacity: adjustLotFillOpacity(pattern, style.fillOpacity),
         stroke: style.color || '#1f2937',
         strokeWidth: style.weight != null ? style.weight : 1.2,
         pattern
@@ -632,7 +644,7 @@ export function drawAdjustItemsGl(items, opts = {}) {
           idx: index,
           tip: `${name} · ${lot.area || 0} m²`,
           fill: style.fillColor || style.color || '#94a3b8',
-          fillOpacity: style.fillOpacity != null ? style.fillOpacity : 0.5,
+          fillOpacity: adjustLotFillOpacity(pattern, style.fillOpacity),
           stroke: style.color || '#1f2937',
           strokeWidth: style.weight != null ? style.weight : 1.2,
           pattern
