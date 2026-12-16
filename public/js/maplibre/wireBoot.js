@@ -247,6 +247,13 @@ export async function wireMapLibreModules(ctx) {
   });
   window.__maplibreLots = window.__maplibreLots || { api: lotsApi, version: 6 };
   wired.lots = true;
+  // Hiện trạng SDĐ (GeoJSON) trên MapLibre: trước đây chỉ Leaflet vẽ lô HT.
+  try {
+    const { initHtLotsGl } = await import('./htLotsGl.js');
+    initHtLotsGl(map);
+  } catch (err) {
+    console.warn('[wireBoot] htLotsGl', err);
+  }
 
   // Infra: GeoJSON analysis + PMTiles CN trên /gcs/maplibre/* (không probe HEAD — Worker Range OK).
   const { initInfra } = await import('./infra/index.js');
