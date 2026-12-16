@@ -30,10 +30,10 @@ const ESRI_SAT = {
 
 const LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const LABEL_TILES = [
-  'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt1.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt2.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
-  'https://mt3.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}'
+  'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
+  'https://mt1.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
+  'https://mt2.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
+  'https://mt3.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff'
 ];
 
 let current = 'google';
