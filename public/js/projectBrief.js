@@ -52,7 +52,12 @@ const ha = (m2) => HA.format((Number(m2) || 0) / 10000);
 const peopleHtml = (n) => (n > 0 ? `${fmtNum(n)}<small>người</small>` : '—');
 
 function entryOf(name) {
-  return (state.projectCatalog || []).find(p => p && p.tenQH === name) || null;
+  const list = state.projectCatalog || [];
+  const hit = list.find(p => p && p.tenQH === name);
+  if (hit) return hit;
+  // Khóa ổn định: slug / tên sổ tay / tên schemes → bản ghi catalog.
+  const keyed = resolveProjectTenQH(name);
+  return keyed && keyed !== name ? (list.find(p => p && p.tenQH === keyed) || null) : null;
 }
 
 function areaM2(geom) {

@@ -23,10 +23,12 @@ import { isSchemeArchived } from './schemeValidity.js';
 import {
   isQhpkTileFile, isQhcTileFile, isQhctTileFile, qhpkTileLotsDefault, qhcTileLotsDefault,
   qhpkTilesLazy, qhcTilesLazy, qhctTilesLazy, qhpkTilesOn, qhcTilesOn, qhctTilesOn,
-  appendMissingQhcSchemes, appendMissingQhctSchemes
+  appendMissingQhcSchemes, appendMissingQhctSchemes,
+  QHPK_TILE_SCHEMES, QHC_TILE_SCHEMES, QHCT_TILE_SCHEMES
 } from './qhpkTiles.js';
 import { sanitizeProjectCatalog } from './schemeOutlineSanitize.js';
 import { displayNameForTenQH } from './soTayDisplay.js';
+import { rebuildPlanKeysFromCatalog, canonicalTenQH, planKeyOf } from './planKey.js';
 import { PHANLO_LAYER_KEY, PHANLO_LABEL, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
 
 const CITY_NAME = 'Thành phố Huế';
@@ -1059,6 +1061,9 @@ export async function projectLayersOf(tenQH, hint = null) {
  */
 export function resolveProjectTenQH(name) {
   const want = String(name || '').trim();
+  // Khóa ổn định trước: slug / tenQH / tên schemes / tên sổ tay / mã sổ tay đã đăng ký → tenQH catalog.
+  const keyed = canonicalTenQH(want);
+  if (keyed) return keyed;
   const list = (state.projectCatalog || []).filter(p => p && p.tenQH && !p.sheetOnly);
   if (!want || !list.length) return want;
   if (list.some(p => p.tenQH === want)) return want;
@@ -1076,6 +1081,8 @@ export function resolveProjectTenQH(name) {
 /** Lô (HT + QH) của đồ án đã tải (projectLayersOf tải trước); chưa tải → [] */
 /** MapLibre: nạp lô HT của một đồ án (tile chỉ có QH). Trả về lô HT đã có hình. */
 export async function ensureHtLots(tenQH) {
+  // Khóa ổn định: tên đến từ sổ tay / schemes vẫn tìm đúng bản ghi catalog.
+  tenQH = resolveProjectTenQH(tenQH) || tenQH;
   const entry = (state.projectCatalog || []).find((p) => p && p.tenQH === tenQH && !p.sheetOnly);
   if (!entry) return [];
   const cur = cache.get(tenQH);
@@ -1330,7 +1337,21 @@ async function loadCatalogNow() {
     .filter(p => !(p && isSupersededScheme(p.slug)))
     .map(trimMinorWards);
   // Ranh tổng quan: chỉ vòng ngoài; gộp bản ghi trùng tên gần nhau + chồng bbox (vd. Thanh Thủy / Thủy Thanh).
-  state.projectCatalog = sanitizeProjectCatalog(merged).projects;
+  const sanitizedCatalog = sanitizeProjectCatalog(merged);
+  state.projectCatalog = sanitizedCatalog.projects;
+  // Sổ đăng ký khóa ổn định (slug) ← mọi alias: dựng lại mỗi lần catalog đổi.
+  // Bản ghi bị gộp twin giữ slug/tên/mapid để slug tile của bản bị gộp vẫn trỏ về bản giữ.
+  const droppedForKeys = (sanitizedCatalog.dropped || []).map((d) => {
+    const lost = merged.find((p) => p && p.tenQH === d.drop);
+    return { ...d, dropMapid: lost && lost.mapid != null ? lost.mapid : null };
+  });
+  rebuildPlanKeysFromCatalog(
+    state.projectCatalog,
+    state.projectLegacyTwins,
+    [...QHPK_TILE_SCHEMES, ...QHC_TILE_SCHEMES, ...QHCT_TILE_SCHEMES],
+    droppedForKeys,
+    SCHEME_ALIAS
+  );
   state.projectAreas = state.projectCatalog.filter(p => p && p.boundary).map(p => ({
     id: p.tenQH,
     kind: 'PROJECT',

@@ -19,7 +19,7 @@ import {
   presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, rowMinSize, newLandControl, residentialSubAreas, landSymbol, UNIT_POP, THPT_POP_MIN,
   projectOfFile, PENDING_TONE, UNDETERMINED_KEY, savedLandTag, savedLotType
 } from './projectReviewCore.js';
-import { projectLayersOf, cachedLots, parcelsOfScheme, PROJECT_INFO_EVENT } from './projectFiles.js';
+import { projectLayersOf, cachedLots, parcelsOfScheme, PROJECT_INFO_EVENT, resolveProjectTenQH } from './projectFiles.js';
 import { qhpkTilesOn, isQhpkTileFile, isPlanningTileFile, schemeByName, markQhpkScheme, QHPK_TILE_MIN_Z } from './qhpkTiles.js';
 import { computeProjectCover } from './projectCover.js';
 import { plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
@@ -2120,6 +2120,8 @@ async function openQhcCenterInfo() {
 // Thông tin đồ án đã lưu: mở dạng gọn trong panel dưới (giữ kiểu xem bản đồ đang dùng, không tự chia đôi)
 export async function openProjectInfo(project) {
   if (!project) return;
+  // Khóa ổn định: nhãn sổ tay / slug / tên schemes → tenQH catalog, nếu không tileLots sai và cache lô không thấy.
+  project = resolveProjectTenQH(String(project).trim()) || project;
   // QHC đô thị tĩnh: lô ở sdd.json, mở qua QHC_CENTER_INFO_EVENT (nút bảng), không qua catalog.
   if (isQhcStaticName(project)) return;
   if (session && !session.saved && !session.pendingId && !confirm('Đóng hồ sơ thẩm định đang mở để xem thông tin đồ án?')) return;

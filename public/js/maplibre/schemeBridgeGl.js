@@ -5,6 +5,7 @@
 import { getLevel } from '../mapLevel.js';
 import { schemeByName, schemeBySlug } from '../qhpkTiles.js';
 import { state } from '../state.js';
+import { planKeyOf, canonicalTenQH } from '../planKey.js';
 import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
 import { isMapClickLocked } from './sketchSession.js';
@@ -355,7 +356,9 @@ function onAxisClick(e) {
   const label = String(focus.textContent || '').replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
   // Zoom + highlight ranh NGAY khi bấm (bbox có sẵn trong index tile / catalog), không chờ việc nặng.
   const slugAttr = String(box.getAttribute('data-scheme-slug') || '').trim();
-  const slug = resolveSlug(slugAttr || label);
+  // Khóa ổn định của dòng: slug gắn trên checkbox; thiếu thì slug của đồ án projects[data-project].
+  const rowSlug = slugAttr || rowSlugByIndex(box);
+  const slug = rowSlug ? (planKeyOf(rowSlug) || resolveSlug(rowSlug)) : resolveSlug(label);
   if (slug) {
     zoomToSlug(slug, label);
     highlightSchemeRanh(slug, label);
@@ -370,11 +373,22 @@ function onAxisClick(e) {
       syncFromProjectCheckbox(box);
     }
     // Nhãn danh sách là tên sổ tay («QHPK phường Hương Xuân»), khác tenQH / tên tile → mở brief theo slug của dòng.
-    if (slug || label) openBriefForScheme(slug || label);
+    // Không có slug: truyền chỉ số dòng để lấy slug đồ án, cuối cùng mới tới nhãn.
+    const idxKey = rowSlug ? '' : rowSlugByIndex(box);
+    if (slug || idxKey || label) openBriefForScheme(slug || idxKey || label);
   }, 0);
 }
 
 /** Mở #projectBrief trong #planBriefSlot (parity Leaflet PROJECT_INFO_EVENT). */
+/** Slug đồ án của dòng danh sách theo data-project (chỉ số trong projects của projectLayer). */
+function rowSlugByIndex(box) {
+  const idx = Number(box?.getAttribute?.('data-project'));
+  if (!Number.isFinite(idx)) return '';
+  const list = window.__qhProjectRows;
+  const p = Array.isArray(list) ? list[idx] : null;
+  return String(p?.slug || '').trim();
+}
+
 function openBriefForScheme(nameOrSlug) {
   const wanted = String(nameOrSlug || '').trim();
   if (!wanted) return;
@@ -386,7 +400,9 @@ function openBriefForScheme(nameOrSlug) {
       .concat(schemesForLevel('qhct'), schemesForLevel('qhc'))
       .find((s) => s.slug === wanted || s.name === wanted);
     const cat = row?.slug ? (state.projectCatalog || []).find((p) => p && p.slug === row.slug && !p.sheetOnly) : null;
-    const name = cat?.tenQH || row?.name || wanted;
+    // Khóa ổn định → tenQH catalog; không giải được thì giữ cách cũ nhưng không ghi đè focus bằng nhãn.
+    const keyed = canonicalTenQH(wanted) || (row?.slug ? canonicalTenQH(row.slug) : '');
+    const name = keyed || cat?.tenQH || row?.name || wanted;
     let ok = false;
     if (typeof mod.openProjectByName === 'function') {
       ok = !!mod.openProjectByName(name);
@@ -395,9 +411,9 @@ function openBriefForScheme(nameOrSlug) {
     if (!ok && files.PROJECT_INFO_EVENT) {
       document.dispatchEvent(new CustomEvent(files.PROJECT_INFO_EVENT, { detail: name }));
     }
-    if (ok || row || name) {
-      if (state.focusedProject !== name) state.focusedProject = name;
-    }
+    // openProject đã đặt focusedProject = p.name của đúng đồ án; chỉ khi không mở được mà giải được khóa
+    // mới đặt focus theo tenQH catalog. Không bao giờ ghi đè focus bằng nhãn sổ tay.
+    if (!ok && keyed && state.focusedProject !== keyed) state.focusedProject = keyed;
   }).catch(() => { /* brief tùy chọn */ });
 }
 
