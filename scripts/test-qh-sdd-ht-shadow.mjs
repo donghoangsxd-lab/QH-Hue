@@ -11,8 +11,9 @@ const pl = read('public/js/projectLayer.js');
 const sb = read('public/js/maplibre/schemeBridgeGl.js');
 
 // 1) Bấm tên đồ án trên MapLibre mở brief theo slug của dòng, rồi theo tenQH catalog.
-assert.match(sb, /openBriefForScheme\(slug \|\| label\)/, 'bấm tên phải mở brief theo slug, không theo nhãn sổ tay');
-assert.match(sb, /const name = cat\?\.tenQH \|\| row\?\.name \|\| wanted;/, 'brief phải dùng tenQH catalog theo slug');
+assert.match(sb, /openBriefForScheme\(slug \|\| idxKey \|\| label\)/, 'bấm tên phải mở brief theo slug (checkbox hoặc slug của dòng), không theo nhãn sổ tay');
+assert.match(sb, /const rowSlug = slugAttr \|\| rowSlugByIndex\(box\);/, 'thiếu slug trên checkbox thì lấy slug đồ án của chính dòng');
+assert.match(sb, /const name = keyed \|\| cat\?\.tenQH \|\| row\?\.name \|\| wanted;/, 'brief phải dùng tenQH catalog theo khóa ổn định / slug');
 assert.match(pf, /export function resolveProjectTenQH/, 'thiếu resolveProjectTenQH');
 assert.match(pb, /const project = resolveProjectTenQH\(String\(name \|\| ''\)\.trim\(\)\);/, 'brief phải giải tên hiển thị');
 
@@ -25,7 +26,7 @@ assert.match(pf, /htRow\.source = 'chuyen-nganh';/, 'lớp HT phải hiện di�
 
 // 4) HT mặc định tắt, người dùng tự bật.
 assert.match(pl, /function applyDefaultHtOff\(\)/, 'thiếu mặc định tắt HT');
-assert.match(pl, /projects = collectProjects\(\);\r?\n\s*applyDefaultHtOff\(\);/, 'rebuild phải áp mặc định tắt HT');
+assert.match(pl, /projects = collectProjects\(\);[\s\S]{0,400}?applyDefaultHtOff\(\);/, 'rebuild phải áp mặc định tắt HT');
 assert.match(pl, /if \(g\.key === 'hien-trang'\) \{ if \(on\) htUserOn\.add/, 'bật HT bằng tay phải được ghi nhận');
 
 // Chạy thật resolveProjectTenQH với state giả (không DOM).
@@ -42,7 +43,9 @@ const state = { projectCatalog: [
 ] };
 const display = new Map([['QHPK Hương Xuân', 'QHPK phường Hương Xuân'], ['qhpk-huong-xuan-c682ec7d', 'QHPK phường Hương Xuân']]);
 const displayNameForTenQH = (k) => display.get(k) || '';
-const resolve = new Function('state', 'displayNameForTenQH', fnSrc + '; return resolveProjectTenQH;')(state, displayNameForTenQH);
+// Sổ đăng ký khóa ổn định rỗng trong bài này: canonicalTenQH trả '' → resolveProjectTenQH giữ cách giải cũ.
+const canonicalTenQH = () => '';
+const resolve = new Function('state', 'displayNameForTenQH', 'canonicalTenQH', fnSrc + '; return resolveProjectTenQH;')(state, displayNameForTenQH, canonicalTenQH);
 assert.equal(resolve('qhpk-huong-an-a1028a1f'), 'QHPK Hương An', 'slug → tenQH');
 assert.equal(resolve('QHPK phường Hương Xuân'), 'QHPK Hương Xuân', 'tên sổ tay → tenQH');
 assert.equal(resolve('QHPK Hương Xuân'), 'QHPK Hương Xuân', 'tenQH giữ nguyên');

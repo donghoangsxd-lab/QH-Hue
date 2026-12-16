@@ -23,6 +23,7 @@ import { rebuildSoTayDisplayFromPlanRows, setSoTayDisplayName, displayNameForTen
 import { rebuildValidityFromPlanRows } from './schemeValidity.js';
 import { enrichCatalogWithSchemes } from './soTayMatch.js';
 import { schemeRecords } from './facetStore.js';
+import { registerSoTayPlanRows } from './planKey.js';
 import { countPlanDocs,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
@@ -307,6 +308,8 @@ function syncDisplayNamesFromRows() {
   if (source !== 'plan') return;
   rebuildSoTayDisplayFromPlanRows(rowsCache);
   rebuildValidityFromPlanRows(rowsCache);
+  // Khóa ổn định: mã sổ tay / RowId / tên sổ tay → slug đồ án đã ghép.
+  registerSoTayPlanRows(rowsCache, schemeRecords());
 }
 
 function paintValidityTabs() {

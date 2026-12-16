@@ -12,7 +12,7 @@ const review = read('public/js/projectReview.js');
 const css = read('public/css/style.css');
 
 // 1. openProjectInfo nạp lô quy hoạch khi bộ nhớ đệm chỉ có HT
-assert.match(review, /import \{ projectLayersOf, cachedLots, parcelsOfScheme, PROJECT_INFO_EVENT \} from '\.\/projectFiles\.js'/);
+assert.match(review, /import \{ projectLayersOf, cachedLots, parcelsOfScheme, PROJECT_INFO_EVENT, resolveProjectTenQH \} from '\.\/projectFiles\.js'/);
 assert.match(review, /if \(tileLots && !parcels\.some\(p => p && p\.phase === 'QH'\)\) \{\s*const full = \(await parcelsOfScheme\(project\)\)/);
 // parcelsOfScheme bỏ qua nhánh lazy (force) nên trả cả HT + QH
 assert.match(read('public/js/projectFiles.js'), /export async function parcelsOfScheme[\s\S]*?loadEntry\(entry, \{ force: true \}\)/);

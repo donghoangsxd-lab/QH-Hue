@@ -21,6 +21,7 @@ import {
   wardScopeName, projectShown, kindOn, kindChkOf, qhpkBoundaryOnly, schemeInteriorOn, PLACE_DETAIL_ZOOM, ensureProjectNet, noteNetSaved, netFeaturesFromText, loadCatalog,
   PROJECT_LAYERS, PROJECT_TO_LOTS_EVENT, LOT_CLICK_EVENT
 } from './projectFiles.js';
+import { planKeyOf, canonicalTenQH } from './planKey.js';
 import { lotTypeLabel } from './lotPopup.js';
 import { qhc10SchemeListLabel } from './qhc10ListLabels.js';
 import { PLAN_LEVELS, planLevelOf, OPEN_PROJECT_EVENT } from './generalPlan.js';
@@ -544,7 +545,17 @@ function openProject(p) {
 
 /** Bảng danh mục: phóng tới ranh đồ án theo tên (tenQH). */
 export function openProjectByName(name) {
-  const wanted = String(name || '').trim();
+  let wanted = String(name || '').trim();
+  if (!wanted) return false;
+  if (!projects.length && state.projectCatalog?.length) projects = collectProjects();
+  // Khóa ổn định: slug / tên sổ tay / tên schemes → đúng dòng đồ án (theo slug), không so tên hiển thị.
+  const key = planKeyOf(wanted);
+  if (key && projects.length) {
+    const hits = projects.filter(x => x.slug === key);
+    const hit = hits.find(x => !x.legacy) || hits[0];
+    if (hit) { openProject(hit); return true; }
+  }
+  if (key) wanted = canonicalTenQH(key) || wanted;
   if (!wanted) return false;
   if (!projects.length && state.projectCatalog?.length) projects = collectProjects();
   const p = projects.find(x => x.name === wanted || x.slug === wanted || x.short === wanted);
@@ -3552,6 +3563,8 @@ function refreshAll() {
 
 function rebuild() {
   projects = collectProjects();
+  // MapLibre (schemeBridgeGl) tra slug của dòng theo data-project khi checkbox thiếu data-scheme-slug.
+  if (typeof window !== 'undefined') window.__qhProjectRows = projects;
   applyDefaultHtOff();
   const names = new Set(projects.map(p => p.name));
   [...fallbackCache.keys()].forEach(k => { if (!names.has(k.split('|')[0])) fallbackCache.delete(k); });

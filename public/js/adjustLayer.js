@@ -11,6 +11,8 @@ import { map } from './mapEngine.js';
 import { planMap, passToolClick, isCompareOn } from './planMap.js';
 import { isMapDragClick } from './mapGesture.js';
 import { isLayerHidden, projectShown, focusedProjectName } from './projectFiles.js';
+import { planKeyOf } from './planKey.js';
+import { isSchemeArchived } from './schemeValidity.js';
 import { geeApi } from './api.js';
 import { escapeHtml, fmtNum, ico, planItems, showToast } from './utils.js';
 import { basemapTileSpec, BASEMAP_EVENT } from './basemap.js';
@@ -197,7 +199,7 @@ export async function schemeAdjustments(tenQH) {
   const name = String(tenQH || '');
   const rows = [];
   const push = (list) => (list || []).forEach(it => {
-    if (!it || it.tenQH !== name || rows.some(x => x.id === it.id)) return;
+    if (!it || !samePlanTenQH(it, name) || rows.some(x => x.id === it.id)) return;
     rows.push(it);
   });
   if (isAdmin()) {
@@ -392,9 +394,38 @@ export function setSatelliteClip(m, pane, zIndex, geoms) {
 
 // QHPK 1/2.000 chỉ ranh: không phủ ranh điều chỉnh lên mọi đồ án. Hồ sơ đã duyệt chỉ vẽ khi đang mở đúng đồ án.
 // Hồ sơ chờ duyệt hiện khi Admin bấm «Xem trên bản đồ» hoặc khi đang mở đồ án đó
+// Khóa ổn định của đồ án cha: slug hồ sơ ĐCCB, không có thì tra slug từ tenQH qua sổ đăng ký.
+const samePlanTenQH = (it, tenQH) => {
+  const k = planKeyOf(tenQH);
+  if (k && planKeyOfAdjust(it)) return planKeyOfAdjust(it) === k;
+  return it.tenQH === tenQH;
+};
+const planKeyOfAdjust = (it) => planKeyOf(it?.slug) || planKeyOf(it?.tenQH) || '';
+const samePlanAsAdjust = (name, it) => {
+  if (!name) return false;
+  const k = planKeyOfAdjust(it);
+  if (k) return planKeyOf(name) === k;
+  return name === it.tenQH;
+};
+// Đồ án cha đang hiện trên bản đồ: cấp đang bật, không bị ẩn, chưa hết hiệu lực (Lưu trữ).
+// hiddenProjects lưu theo p.name của dòng danh sách (có thể là tên schemes, khác tenQH catalog ở 9 đồ án),
+// nên ưu tiên kiểm tra theo tên dòng cùng khóa với hồ sơ.
+const parentRowName = (it) => {
+  const k = planKeyOfAdjust(it);
+  const rows = typeof window !== 'undefined' ? window.__qhProjectRows : null;
+  if (!k || !Array.isArray(rows)) return '';
+  const row = rows.find((p) => p && p.name && (p.slug === k || planKeyOf(p.slug) === k || planKeyOf(p.name) === k));
+  return row ? row.name : '';
+};
+const parentShown = (it) => {
+  if (isSchemeArchived(it.tenQH) || (it.slug && isSchemeArchived(it.slug))) return false;
+  return projectShown(parentRowName(it) || it.tenQH);
+};
+// Hồ sơ đã duyệt là giá trị pháp lý cuối: hiện khi đồ án cha đang hiện, không phụ thuộc chế độ info.
+// Chỉ ẩn khi đồ án cha bị ẩn / hết hiệu lực hoặc bỏ tick «Hiện ranh trên bản đồ».
 const visible = (it) => {
-  if (it.status === 'pending') return active.has(it.id) || scanOn.has(it.id) || focusedProjectName() === it.tenQH;
-  return projectShown(it.tenQH) && !isLayerHidden(it.tenQH, ADJUST_LAYER_KEY) && focusedProjectName() === it.tenQH;
+  if (it.status === 'pending') return active.has(it.id) || scanOn.has(it.id) || samePlanAsAdjust(focusedProjectName(), it);
+  return parentShown(it) && !isLayerHidden(it.tenQH, ADJUST_LAYER_KEY);
 };
 
 /** Đã tải danh sách hồ sơ điều chỉnh ít nhất một lần (kể cả khi lỗi mạng) */
@@ -402,7 +433,7 @@ export const adjustmentsKnown = () => adjustmentsReady;
 
 /** Hồ sơ đã duyệt của 1 đồ án, mới nhất trước */
 export function adjustmentsOf(tenQH) {
-  return items.filter(x => x.status === 'approved' && x.tenQH === tenQH).sort((a, b) => (b.at || 0) - (a.at || 0));
+  return items.filter(x => x.status === 'approved' && samePlanTenQH(x, tenQH)).sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
 /** Số vị trí (polygon) trong danh sách hồ sơ. Mỗi quyết định (= 1 hồ sơ) có thể gồm nhiều vị trí. */
@@ -420,7 +451,7 @@ export function adjustmentSiteCount(list) {
 
 /** Danh sách trong tab hồ sơ: đã duyệt theo thời gian, admin thêm hàng chờ. */
 export function dossierAdjustments(tenQH, includePending) {
-  const rows = items.filter(x => x.status === 'approved' && x.tenQH === tenQH);
+  const rows = items.filter(x => x.status === 'approved' && samePlanTenQH(x, tenQH));
   if (includePending) {
     pendingItems.forEach(x => {
       if (x && x.tenQH === tenQH && x.status === 'pending' && !rows.some(r => r.id === x.id)) rows.push(x);
