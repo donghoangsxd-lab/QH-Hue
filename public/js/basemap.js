@@ -75,7 +75,7 @@ export function preferVietnameseLabels(style) {
 
 // Tem đường + tên công trình (nền trong suốt) phủ trên ranh lô để nhận biết vị trí khi duyệt từng khu đất
 const LABELS = {
-  url: 'https://mt{s}.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}',
+  url: 'https://mt{s}.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
   opts: { maxNativeZoom: 22, subdomains: '0123', attribution: 'Nhãn &copy; Google' }
 };
 const LABELS_PANE = 'labelsPane';
