@@ -9,8 +9,8 @@ const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), '
 // 1. STT: số nằm trong span riêng, nút xổ xếp dưới; cột rộng hơn 3%.
 assert.match(js, /<td class="st-num"><span class="catalog-stt-n">\$\{stt\}<\/span>/);
 assert.match(css, /td\.st-num \.catalog-stt-n \{ display: block/);
-assert.match(css, /nth-child\(1\) \{ width: 3\.8%/);
-assert.match(js, /<col style="width:3\.8%">/);
+assert.match(css, /nth-child\(1\) \{ width: 48px/);
+assert.match(js, /<col style=\\?"width:48px\\?"/);
 
 // 2. Quyết định: xanh khi có PDF (docsQd), vàng cam khi chưa; tooltip.
 assert.match(js, /catalog-qd-btn \$\{r\.docsQd \? 'catalog-doc-yes' : 'catalog-doc-no'\}/);
