@@ -26,6 +26,7 @@ import {
   appendMissingQhcSchemes, appendMissingQhctSchemes
 } from './qhpkTiles.js';
 import { sanitizeProjectCatalog } from './schemeOutlineSanitize.js';
+import { displayNameForTenQH } from './soTayDisplay.js';
 import { PHANLO_LAYER_KEY, PHANLO_LABEL, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
 
 const CITY_NAME = 'Thành phố Huế';
@@ -970,7 +971,7 @@ export function removeCachedLot(tenQH, { kind, id, phase }, saved) {
  * [{ ...định nghĩa lớp, present, lands, infra, area, count, source }]
  */
 export async function projectLayersOf(tenQH, hint = null) {
-  const want = String(tenQH || '').trim();
+  const want = resolveProjectTenQH(String(tenQH || '').trim());
   const slug = String(hint?.slug || '').trim();
   const entry = state.projectCatalog.find((p) => {
     if (!p || p.sheetOnly) return false;
@@ -1000,6 +1001,32 @@ export async function projectLayersOf(tenQH, hint = null) {
     out.present = out.count > 0;
     return out;
   });
+  // PMTiles chỉ vẽ QH, bộ nhớ đệm lazy rỗng (deferred) hoặc chỉ có HT (htOnly) → đếm lô QH = 0 dù đồ án có lô.
+  // Lớp «Quy hoạch sử dụng đất» báo «trống» và bị khóa. Có tile QH hoặc danh mục ghi lands > 0 → lớp có dữ liệu.
+  const qhRow = list.find(g => g.key === 'su-dung-dat');
+  if (qhRow && !qhRow.present) {
+    const tiled = [entry.tenQH, entry.slug].some(v => v && (isQhpkTileFile(v) || isQhcTileFile(v) || isQhctTileFile(v)));
+    const lands = Number(entry.lands) || 0;
+    if (tiled || lands > 0) {
+      qhRow.present = true;
+      qhRow.count = lands || 1;
+      qhRow.lands = lands;
+      qhRow.source = tiled ? 'pmtiles' : 'catalog';
+    }
+  }
+  // HT mặc định tắt nên chưa nạp GeoJSON HT: vẫn cho biết đồ án có lớp HT SDĐ (catalog chuyên ngành) để bật tay.
+  const htRow = list.find(g => g.key === 'hien-trang');
+  if (htRow && !htRow.present && entry.slug) {
+    try {
+      const rows = (await cnHtIndex()).get(entry.slug) || [];
+      if (rows.length) {
+        htRow.present = true;
+        htRow.count = Number(rows[0].featureCount) || 1;
+        htRow.lands = htRow.count;
+        htRow.source = 'chuyen-nganh';
+      }
+    } catch (err) { /* catalog chuyên ngành lỗi: giữ kết quả đếm */ }
+  }
   // Bản đồ phân lô: chỉ đồ án QHCT có PMTiles trong qhctPhanLoTileIndex (mặc định tắt ở UI).
   const phanlo = qhctPhanLoForEntry(entry);
   if (phanlo) {
@@ -1022,6 +1049,28 @@ export async function projectLayersOf(tenQH, hint = null) {
     else list.push(rowPhanLo);
   }
   return list;
+}
+
+/**
+ * Tên bất kỳ của đồ án (tenQH bucket, slug, tên schemes, tên rút gọn, tên sổ tay hiện trên danh sách)
+ * → tenQH trong catalog (khóa bộ nhớ đệm lô). Không khớp → trả nguyên chuỗi.
+ * Bấm tên đồ án trên MapLibre gửi nhãn danh sách (tên sổ tay, vd «QHPK phường Hương Xuân»),
+ * khác tenQH («QHPK Hương Xuân») → bảng thông tin / QCVN không thấy ranh và lô.
+ */
+export function resolveProjectTenQH(name) {
+  const want = String(name || '').trim();
+  const list = (state.projectCatalog || []).filter(p => p && p.tenQH && !p.sheetOnly);
+  if (!want || !list.length) return want;
+  if (list.some(p => p.tenQH === want)) return want;
+  const low = want.toLowerCase();
+  const bySlug = list.find(p => p.slug && String(p.slug) === want);
+  if (bySlug) return bySlug.tenQH;
+  const byShort = list.filter(p => [p.tenRutGon, p.tenDayDu].some(v => v && String(v).trim() === want));
+  if (byShort.length === 1) return byShort[0].tenQH;
+  const byDisplay = list.filter(p => [p.tenQH, p.slug, p.tenRutGon, p.tenDayDu].some(v => v && displayNameForTenQH(String(v).trim()) === want));
+  if (byDisplay.length === 1) return byDisplay[0].tenQH;
+  const ci = list.find(p => p.tenQH.toLowerCase() === low || (p.slug && String(p.slug).toLowerCase() === low));
+  return ci ? ci.tenQH : want;
 }
 
 /** Lô (HT + QH) của đồ án đã tải (projectLayersOf tải trước); chưa tải → [] */
@@ -1053,7 +1102,7 @@ export async function ensureHtLots(tenQH) {
 }
 
 export function cachedLots(tenQH) {
-  const row = cache.get(tenQH);
+  const row = cache.get(tenQH) || cache.get(resolveProjectTenQH(tenQH));
   return row ? row.parcels.filter(p => p && p.geometry) : [];
 }
 
@@ -1069,6 +1118,7 @@ export function cachedLot(tenQH, id) {
 
 /** Tải file gốc của một đồ án (in PDF, phân tích). Lazy lúc mở bản đồ không đi qua đây. */
 export async function parcelsOfScheme(tenQH) {
+  tenQH = resolveProjectTenQH(tenQH);
   const entry = (state.projectCatalog || []).find(p => p && p.tenQH === tenQH && !p.sheetOnly);
   if (!entry) return [];
   try {
@@ -1119,6 +1169,7 @@ export function scheduleLots() {
 }
 
 export async function focusProject(tenQH) {
+  tenQH = resolveProjectTenQH(tenQH);
   force.add(tenQH);
   try { await syncLots(); }
   catch (err) { console.warn('Tải lô đồ án:', err); }
