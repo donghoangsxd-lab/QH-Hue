@@ -334,7 +334,7 @@ export function landSubKey(lot, kind) {
  * dcLots: lô quy hoạch sau khi áp lần lượt các hồ sơ (cùng luật ranh, không ép ĐC = HT). Tăng/giảm = ha(ĐC) − ha(QH).
  * lots: [{ phase, layer, landKey, subKey, area, areaIn? (m²) }]; landKey 'skip' không tính.
  */
-export function landUseSummary(lots, kind, { boundaryM2 = 0, dcLots = null, pad = true } = {}) {
+export function landUseSummary(lots, kind, { boundaryM2 = 0, dcLots = null, pad = true, htHatch = false } = {}) {
   const table = LANDUSE_TABLES[kind];
   const sum = { HT: {}, QH: {} };
   const add = (ph, key, v) => { sum[ph][key] = (sum[ph][key] || 0) + v; };
@@ -364,7 +364,8 @@ export function landUseSummary(lots, kind, { boundaryM2 = 0, dcLots = null, pad 
     sum[ph][gtKey] = Math.max(0, bound - others);
     over[ph] = Math.max(0, others - bound);
   };
-  roadResidual('HT');
+  // htHatch: HT lấy từ thống kê HT SDĐ dựng sẵn (diện tích lô thật) → giữ số giao thông theo hatch, không lấy phần còn lại của ranh.
+  if (!htHatch) roadResidual('HT');
   roadResidual('QH');
   const total = { HT: 0, QH: 0, DC: 0 };
   leafRows.forEach(r => { total.HT += sum.HT[r.key] || 0; total.QH += sum.QH[r.key] || 0; });

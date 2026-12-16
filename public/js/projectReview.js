@@ -27,6 +27,7 @@ import { adjustmentPacks } from './adjustLayer.js';
 import { initGisDossier, handleGisClick } from './gisDossierUi.js';
 import { QHC2045, QHC_CENTER_INFO_EVENT, isQhcStaticName, landOf } from './qhc2045.js';
 import { withAssetVersion } from './gbaVersion.js';
+import { HT_SDD_STATS_URL, loadHtSddStats, htStatsForSlug, htStatsLots, hasHtLots } from './htSddStats.js';
 import { watchTiles } from './loadProgress.js';
 import { geeTileLayer } from './geeTiles.js';
 import { clusterTouching, ringsFromPolygons, groupCentroid, joinLabels, compareIds } from './touchGroups.js';
@@ -1054,7 +1055,7 @@ function landPlanShort() {
 // Dạng gọn (thông tin đồ án): Tăng/giảm = Quy hoạch − Hiện trạng (ha). Bảng thẩm định đầy đủ giữ ĐC cục bộ − Quy hoạch.
 function landTableHtml(viewDelta = false) {
   const table = LANDUSE_TABLES[session.kind];
-  const sum = landUseSummary(session.lots, session.kind, { boundaryM2: session.boundaryM2, dcLots: session.dcLots || null, pad: session.pad !== false });
+  const sum = landUseSummary(session.lots, session.kind, { boundaryM2: session.boundaryM2, dcLots: session.dcLots || null, pad: session.pad !== false && !session.htStats, htHatch: !!session.htStats });
   const body = sum.rows.map(r => {
     if (r.kind === 'section') {
       return `<tr class="lu-section"><td>${r.section}</td><td colspan="2">${escapeHtml(r.label)}</td>${landNums(r, viewDelta)}</tr>`;
@@ -1468,7 +1469,7 @@ function drawViewChart(tops) {
 
 function renderView(host, scored) {
   const table = LANDUSE_TABLES[session.kind];
-  const sum = landUseSummary(session.lots, session.kind, { boundaryM2: session.boundaryM2, pad: session.pad !== false });
+  const sum = landUseSummary(session.lots, session.kind, { boundaryM2: session.boundaryM2, pad: session.pad !== false && !session.htStats, htHatch: !!session.htStats });
   const tops = sum.rows.filter(r => r.kind === 'row' && !r.sub && (r.htHa > 0 || r.qhHa > 0));
   const ward = state.selectedWard && state.selectedWard !== CITY_NAME ? state.selectedWard : null;
   const max = hostSize === 'max';
@@ -2159,6 +2160,20 @@ export async function openProjectInfo(project) {
   });
   hintCollapsedPanel();
   const kind = session.kind;
+  // Cột «Hiện trạng» trống (lô đồ án không có HT) → lấy thống kê HT SDĐ dựng sẵn theo slug đồ án.
+  // Có HT sẵn thì giữ nguyên, không ghi đè.
+  if (!hasHtLots(lots)) {
+    const schemes = await loadHtSddStats(() => fetch(withAssetVersion(HT_SDD_STATS_URL)).then(r => (r.ok ? r.json() : null)));
+    if (seq !== infoSeq || !session || session.project !== project) return;
+    const extra = htStatsLots(htStatsForSlug(schemes, entry.slug), kind);
+    if (extra.length && !hasHtLots(session.lots)) {
+      session.lots = [...session.lots, ...extra];
+      extra.forEach(l => session.byId.set(l.id, l));
+      session.htStats = true;
+      session.files = { ...session.files, HT: 'Sử dụng đất hiện trạng (thống kê HT SDĐ)' };
+      renderHost();
+    }
+  }
   adjustmentPacks(project).then(packs => {
     if (seq !== infoSeq || !session || session.project !== project || !packs.length) return;
     session.dcLots = planAfterAdjust(session.lots.filter(l => l.phase === 'QH'), packs, bound, kind);
