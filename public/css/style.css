@@ -5517,6 +5517,22 @@ body.bottom-max .road-chart { flex: 1 0 auto; }
 body.bottom-max .bp-part1 .road-donut-wrap { height: calc(112px * var(--k)); }
 body.bottom-max .transit-chart { flex: 1 0 auto; }
 body.bottom-max .bp-transit { display: flex; flex: 1 0 auto; }
+/* D LEFT QUARTERS: phong to bang tong hop truc D - cot trai chia 4 phan cao bang nhau (moi khoi dung 1/4).
+   Tieu de khoi 1 nam trong phan 1 nen mat 1 = 1/4 cot - chieu cao tieu de; 25cqh = 1/4 chieu cao cot */
+/* width co dinh: .bp-body cot 1 la max-content, size containment se lam cot co ve 0 neu khong co width */
+body.bottom-max .bp-part1 { container-type: size; width: var(--face-w); overflow: hidden; }
+body.bottom-max .flip-card { flex: 1 1 0; min-height: 0; overflow: hidden; }
+body.bottom-max .flip-card .flip-inner { flex: 1 1 0; min-height: 0; }
+body.bottom-max .flip-card .flip-face { flex: 0 0 25cqh; min-height: 0; overflow: hidden; }
+body.bottom-max .flip-card .flip-face[data-page="0"] { flex: 1 1 0; }
+body.bottom-max .bp-transit { flex: 0 0 25cqh; min-height: 0; overflow: hidden; }
+body.bottom-max .bp-pie-inner { flex: 1 1 0; min-height: 0; overflow: hidden; align-items: stretch; }
+body.bottom-max #pieLegendDetails { align-self: stretch; min-height: 0; max-height: 100%; overflow-y: auto; justify-content: safe center; }
+body.bottom-max #pieLegendDetails > .pie-legend-row { flex: 0 0 auto; }
+body.bottom-max .infra-count-grid { flex: 1 1 0; min-height: 0; overflow-y: auto; grid-auto-rows: minmax(min-content, 1fr); }
+body.bottom-max .road-chart { flex: 1 1 0; min-height: 0; }
+body.bottom-max .road-chart-rows { overflow-y: auto; scrollbar-width: thin; }
+body.bottom-max .transit-chart { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 
 /* TỶ LỆ VẬN TẢI HÀNH KHÁCH CÔNG CỘNG: thanh ngang trên lưới 20 %; chỉ hiện khi trải panel hoặc phóng to */
 .bp-transit { display: none; flex-direction: column; min-width: 0; min-height: 0; }
