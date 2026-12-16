@@ -16,7 +16,10 @@ export function decisionNoticeText(counts) {
   if (!n || n <= 0) return DECISION_NOTICE_ASK;
   const { qd, ql, tm } = counts;
   if (![qd, ql, tm].every((x) => Number.isInteger(x) && x >= 0 && x <= n)) return DECISION_NOTICE_ASK;
-  return 'Hiện nay dữ liệu còn thiếu nhiều: ' + qd + '/' + n + ' đồ án có gắn quyết định, ' + ql + '/' + n + ' đồ án có gắn quy định quản lý, ' + tm + '/' + n + ' đồ án có gắn thuyết minh.\n' + DECISION_NOTICE_ASK;
+  // Số file PDF chờ duyệt: chỉ thêm khi đếm được (số nguyên ≥ 0); không đếm được thì không hiện thêm.
+  const pending = counts.pendingFiles;
+  const pendingText = Number.isInteger(pending) && pending >= 0 ? '; ' + pending + ' file đang chờ duyệt' : '';
+  return 'Hiện nay dữ liệu còn thiếu nhiều: ' + qd + '/' + n + ' đồ án có gắn quyết định, ' + ql + '/' + n + ' đồ án có gắn quy định quản lý, ' + tm + '/' + n + ' đồ án có gắn thuyết minh' + pendingText + '.\n' + DECISION_NOTICE_ASK;
 }
 
 function alreadyShown() {

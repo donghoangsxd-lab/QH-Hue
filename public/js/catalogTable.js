@@ -24,7 +24,7 @@ import { rebuildValidityFromPlanRows } from './schemeValidity.js';
 import { enrichCatalogWithSchemes } from './soTayMatch.js';
 import { schemeRecords } from './facetStore.js';
 import { registerSoTayPlanRows } from './planKey.js';
-import { countPlanDocs,
+import { countPlanDocs, countPendingDecisionFiles,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
@@ -2296,7 +2296,10 @@ export async function getPlanDocCounts() {
   if (!state.projectCatalog?.length) return null;
   const rows = await getPlanRowsForDashboard();
   const counts = countPlanDocs(rows);
-  return counts.total > 0 ? counts : null;
+  if (!(counts.total > 0)) return null;
+  // File PDF chờ duyệt: cùng danh mục đã nạp, không gọi thêm máy chủ.
+  const pendingFiles = countPendingDecisionFiles(state.projectCatalog);
+  return Number.isInteger(pendingFiles) ? { ...counts, pendingFiles } : counts;
 }
 
 async function launchPlanDashboard(opts = {}) {
