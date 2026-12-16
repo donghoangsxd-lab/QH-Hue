@@ -1606,7 +1606,7 @@ function rowHtml(p, idx, admin, labelNo = null) {
     ? (admin
       ? `Duyệt hồ sơ PDF đang chờ: ${p.proposal.name}`
       : `Đang chờ admin duyệt: ${p.proposal.name}`)
-    : 'Gửi hồ sơ PDF (Quyết định, Quy định quản lý, Thuyết minh; mỗi file ≤ 2 MB) để admin duyệt';
+    : 'Gửi hồ sơ PDF (Quyết định, Quy định quản lý, Thuyết minh; mỗi file ≤ 2 MB, Thuyết minh ≤ 5 MB) để admin duyệt';
   const proposeBtn = (!admin || waiting)
     ? `<button type="button" class="project-btn${waiting ? ' has-proposal' : ''}" data-propose="${idx}" title="${escapeHtml(proposeTitle)}" aria-label="${escapeHtml(proposeTitle)}"${busy ? ' disabled' : ''}>${ico(waiting ? 'clock' : 'save')}</button>`
     : '';

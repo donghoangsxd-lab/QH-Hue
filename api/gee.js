@@ -4420,7 +4420,7 @@ module.exports = async (req, res) => {
           return res.status(400).json({ error: true, message: 'Loại văn bản kèm không hợp lệ' });
         }
         let docBuf;
-        try { docBuf = pdfLimits.inlineBuffer(row.pdf, false); }
+        try { docBuf = pdfLimits.inlineBuffer(row.pdf, false, pdfLimits.userMaxBytesForRole(role)); }
         catch (err) { return sendInlinePdfError(res, err); }
         docs.push({ role, fileName: row.name, buffer: docBuf });
       }
@@ -5254,12 +5254,13 @@ module.exports = async (req, res) => {
       if (kind !== 'van-ban' && kind !== 'quy-che') return res.status(400).json({ error: true, message: 'Loại PDF không hợp lệ' });
       const unit = String(body.unitKey || '');
       if (!URBAN_UNIT_RE.test(unit)) return res.status(400).json({ error: true, message: 'Đơn vị không hợp lệ' });
+      const role = String(body.docRole || '').slice(0, 20);
       let buffer;
-      try { buffer = pdfLimits.inlineBuffer(body.pdf, false); }
+      // Thuyết minh: cán bộ gửi tối đa 5 MB; các văn bản chờ duyệt khác vẫn 2 MB.
+      try { buffer = pdfLimits.inlineBuffer(body.pdf, false, kind === 'van-ban' ? pdfLimits.userMaxBytesForRole(role) : 0); }
       catch (err) { return sendInlinePdfError(res, err); }
       if (buffer.slice(0, 4).toString('ascii') !== '%PDF') return res.status(400).json({ error: true, message: 'Chỉ nhận file PDF.' });
       try {
-        const role = String(body.docRole || '').slice(0, 20);
         const fileName = sanitizeSheetText(body.name, 120);
         const roleLabel = kind === 'van-ban' ? projects.docRoleLabel(role) : '';
         const staged = await stagePdfChoDuyet(actor, {

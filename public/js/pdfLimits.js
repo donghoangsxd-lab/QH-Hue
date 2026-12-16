@@ -3,6 +3,13 @@
 export const PDF_USER_MAX_BYTES = 2 * 1024 * 1024;
 export const PDF_ADMIN_MAX_BYTES = 10 * 1024 * 1024;
 export const PDF_INLINE_MAX_BYTES = PDF_USER_MAX_BYTES;
+// Thuyết minh quy hoạch: cán bộ gửi chờ duyệt tối đa 5 MB (khớp services/pdfLimits.js).
+export const PDF_TM_MAX_BYTES = 5 * 1024 * 1024;
+
+export function pdfMaxBytesForRole(role, admin) {
+  if (admin) return PDF_ADMIN_MAX_BYTES;
+  return role === 'thuyet-minh' ? PDF_TM_MAX_BYTES : PDF_USER_MAX_BYTES;
+}
 
 export function pdfMaxBytes(admin) {
   return admin ? PDF_ADMIN_MAX_BYTES : PDF_USER_MAX_BYTES;
@@ -15,6 +22,14 @@ export function pdfLimitText(admin) {
 export function pdfSizeError(size, admin) {
   if (!(size > 0)) return 'File PDF rỗng.';
   if (size > pdfMaxBytes(admin)) return `File PDF tối đa ${pdfLimitText(admin)}.`;
+  return '';
+}
+
+/** Như pdfSizeError nhưng theo loại văn bản: thuyết minh của cán bộ tối đa 5 MB. */
+export function pdfRoleSizeError(size, role, admin) {
+  if (!(size > 0)) return 'File PDF rỗng.';
+  const max = pdfMaxBytesForRole(role, admin);
+  if (size > max) return `File PDF tối đa ${Math.round(max / (1024 * 1024))} MB.`;
   return '';
 }
 

@@ -2246,7 +2246,8 @@ function wireStampBoxHandlers(step) {
 function pdfCap(step) {
   if (step.file !== 'pdf') return step.max;
   if (isAdmin()) return step.max;
-  return Math.min(step.max, 2 * MB);
+  // Cán bộ: thuyết minh tối đa 5 MB, các PDF khác 2 MB.
+  return Math.min(step.max, step.docRole === 'thuyet-minh' ? 5 * MB : 2 * MB);
 }
 
 function fileError(file, step) {
@@ -2398,7 +2399,8 @@ async function savePdf(step, tenQH, unitKey) {
   }
   if (!isAdmin()) {
     if (!unitKey) return '';
-    if (file.size > 2 * MB) return 'PDF chờ duyệt tối đa 2 MB.';
+    const pendMax = step.docRole === 'thuyet-minh' ? 5 : 2;
+    if (file.size > pendMax * MB) return `PDF chờ duyệt tối đa ${pendMax} MB.`;
     await postJson('submitChoDuyetPdf', {
       kind: 'van-ban',
       unitKey,
@@ -2499,7 +2501,7 @@ async function saveHoSo() {
       if (step.file === 'pdf' && held[step.id]?.file && !held[step.id].error) {
         const saved = await savePdf(step, tenQH, unitKey);
         if (saved) notes.push(saved);
-        else if (!isAdmin()) notes.push(`${step.label} chưa gửi (chọn đúng đơn vị được giao, PDF tối đa 2 MB)`);
+        else if (!isAdmin()) notes.push(`${step.label} chưa gửi (chọn đúng đơn vị được giao, PDF tối đa ${step.docRole === 'thuyet-minh' ? 5 : 2} MB)`);
       }
     }
     let wrote = 0;
