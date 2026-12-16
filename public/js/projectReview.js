@@ -804,10 +804,12 @@ const focusDrawsBuffer = (key) => key.startsWith('score:') || key.startsWith('lo
 /** Vòng bán kính của nhóm / lô đang chọn vẫn vẽ khi nút vùng phủ của nhóm đang tắt */
 const bufferFocused = (lot) => !!focusKey && focusDrawsBuffer(focusKey) && focusMatch(lot);
 /** Đồ án PMTiles: chỉ cần GeoJSON cho lô đang focus / đang nháy / chờ sửa — nền đã có tile. */
+// Xem thong tin do an da luu (session.view, mo khi bam lo): khong phu lo cho xac nhan to den #111111
+// len lop HT/QH dang hien - chi ve lo khi nguoi dung bam dong de focus. Tham dinh van to den nhu cu.
 const tileOverlayLot = (lot) => !!(
   focusMatch(lot)
-  || lot.ask
-  || isUnresolvedDecision(lot)
+  || (!session?.view && lot.ask)
+  || (!session?.view && isUnresolvedDecision(lot))
   || (session?.reviewId && lot.id === session.reviewId)
 );
 
