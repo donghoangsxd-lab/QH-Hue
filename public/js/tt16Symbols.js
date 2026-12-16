@@ -1443,6 +1443,9 @@ function freePatternKey(text) {
     return TYPE_CODE_PATTERN[base];
   }
   if (Object.hasOwn(KEY_LAND_RULE, base)) return base;
+  // «Đất nông nghiệp…, kết hợp du lịch…» (QHPK Hương Vinh, lô DNN): tên bắt đầu bằng nông nghiệp là đất nông nghiệp,
+  // dù cụm «du lịch» phía sau khớp luật DL đứng trước NN trong PHRASE_RULES (Dong 16/12/2026).
+  if (/^(DAT)?NONGNGHIEP/.test(compact)) return 'NN';
   const hit = PHRASE_RULES.find(([, re]) => re.test(compact));
   if (hit) return hit[0] === 'SCHOOL' ? schoolPatternKey(compact, words) : hit[0];
   const rule = landRule(name);
@@ -1619,6 +1622,7 @@ function lotNameCodeKey(text) {
  * Giá trị loai_dat/l trên tile có thể là khóa TT16 (CX-HC) hoặc tên lớp CAD (DAT_Cayxanhhanche).
  * Dùng cho filter lớp fill-pattern MapLibre (so khớp không phân biệt hoa thường).
  */
+const FREE_TEXT_NN_LAYERS = ['Đất nông nghiệp đô thị, kết hợp du lịch sinh thái'];
 export function loaiDatAliasesForTt16Key(key) {
   const k = String(key || '').trim();
   if (!k) return [];
@@ -1630,6 +1634,8 @@ export function loaiDatAliasesForTt16Key(key) {
     for (const c of codes || []) out.add(String(c));
   }
   // Biến thể hoa thường — tile QHCT hay ghi DAT_Cayxanhhanche, PATTERN_CODES ghi DAT_CAYXANHHANCHE.
+  // Lớp tên tự do được xếp về NN dù có chữ «du lịch» (QHPK Hương Vinh): hatch NN lọc theo loai_dat/l nên phải thêm tên lớp.
+  if (k === 'NN') for (const v of FREE_TEXT_NN_LAYERS) out.add(v);
   for (const v of [...out]) {
     out.add(v.toUpperCase());
     out.add(v.toLowerCase());
