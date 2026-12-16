@@ -55,7 +55,7 @@ assert.ok(all.slice(mk, all.indexOf('@media (min-width: 901px)', mk)).includes('
 
 assert.ok(pkg.scripts.test.includes('scripts/test-b-catalog-layout.mjs'), 'test chua co trong npm test');
 assert.ok(css.includes('body.bottom-max.catalog-table-on #catalogTableHost'), 'cot trai khi phong to');
-assert.ok(!css.includes(' body.catalog-table-on #catalogCharts') && !css.includes('{ body.catalog-table-on #catalogCharts'), 'khong ap cot trai khi dock thu nho');
+assert.ok(css.includes('body.catalog-table-on:not(.bottom-max) #catalogTableHost > #catalogCharts { display: none !important; }'), 'dock thu nho an cot trai cu, chi mo cot trai khi co dai bieu do tren');
 // Padding o 2px (desktop) + be rong cot moi cho bang danh muc do an truc B.
 {
   const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
@@ -66,7 +66,7 @@ assert.ok(!css.includes(' body.catalog-table-on #catalogCharts') && !css.include
   const pi = pad.indexOf('catalog-plan-mode td {');
   assert.ok(pi > 0 && /padding: 2px;/.test(pad.slice(pi, pad.indexOf('}', pi))), 'padding td 2px');
   assert.ok(pad.slice(0, pi).includes('catalog-plan-mode th,'), 'padding th 2px');
-  const W = ['48px', '62px', 'auto', '80px', '140px', '134px', '70px', '150px', '64px', '54px', '82px', '68px', '32px'];
+  const W = ['42px', '59px', 'auto', '75px', '92px', '134px', '64px', '148px', '72px', '60px', '82px', '68px', '32px'];
   assert.ok(W[2] === 'auto', 'Ten quy hoach lay phan con lai');
   const jsCat = fs.readFileSync(path.join(root, 'public/js/catalogTable.js'), 'utf8');
   const cg = jsCat.slice(jsCat.indexOf('colgroup.innerHTML'), jsCat.indexOf(';', jsCat.indexOf('colgroup.innerHTML')));
@@ -88,7 +88,7 @@ console.log('test-b-catalog-layout: ok');
   assert.ok(a > 0 && a < b, 'dai tren nam tren bang');
   const sh = html.slice(a, b);
   assert.ok(sh.includes('id="catalogTopWardChart"') && sh.includes('id="catalogTopYearChart"'), 'hai bieu do phuong/xa va nam');
-  assert.ok(sh.indexOf('catalogTopWardChart') < sh.indexOf('catalogTopYearChart'), 'phuong/xa ben trai, nam ben phai');
+  assert.ok(sh.indexOf('catalogTopYearChart') < sh.indexOf('catalogTopWardChart'), 'trang 1 theo nam truoc, trang 2 phuong/xa sau');
   assert.ok(!/btnCatalogFlip|data-catalog-bar/.test(sh), 'dai tren khong co nut lat');
   assert.equal((html.match(/id="catalogTopStrip"/g) || []).length, 1, 'mot dai duy nhat dung chung phong to va dock');
   assert.match(strip, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/, 'hai bieu do canh nhau');
@@ -101,7 +101,7 @@ console.log('test-b-catalog-layout: ok');
   assert.match(strip, /#catalogCharts \.catalog-chart-bars \{ display:\s*none !important; \}/, 'cot trai bo bieu do nam');
   assert.ok(html.includes('data-b-chart="authority"') && html.includes('id="catalogAuthChart"'), 'cot trai co Tham quyen phe duyet');
   assert.match(js, /normalizeAuthority\(r\.coQuan\)/, 'tham quyen lay tu co quan ban hanh QD that');
-  assert.match(js, /paintTopStrip\(yearStats, wardStats, tickColor\)/, 'dai tren ve tu du lieu that cua bang');
+  assert.match(js, /paintTopStrip\(yearStats, wardStats, tickColor(, chartRows)?\)/, 'dai tren ve tu du lieu that cua bang');
   // Chip
   const core = fs.readFileSync(path.join(root, 'public/js/catalogTableCore.js'), 'utf8');
   assert.match(core, /export function planItemActive/, 'hieu luc tinh chung');
@@ -125,3 +125,65 @@ console.log('test-b-catalog-strip: ok');
   assert.ok(!/> \.catalog-toolbar[^\n]*display: none/.test(dock), 'header van hien cho tab');
 }
 console.log('test-b-catalog-dock-strip: ok');
+
+// Lat trang: dock 1/5 trai pie cap quy hoach + 4/5 phai mot bieu do (phuong/xa <-> nam); phong to: cot trai 1/5, bang 3/4 chieu cao x 4/5.
+{
+  const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
+  const fm = cssAll.indexOf('B CATALOG FLIP');
+  assert.ok(fm >= 0, 'thieu khoi B CATALOG FLIP');
+  const flip = cssAll.slice(fm);
+  assert.ok(fm > cssAll.indexOf('B CATALOG DOCK STRIP ONLY'), 'khoi lat trang ghi de sau cac khoi cu');
+  assert.match(flip, /@media \(min-width: 901px\)/, 'chi desktop');
+  for (const id of ['btnCatalogTopPrev', 'btnCatalogTopNext', 'catalogTopDots']) assert.ok(html.includes('id="' + id + '"'), 'thieu ' + id);
+  assert.equal((html.match(/data-top-dot=/g) || []).length, 2, 'hai cham trang');
+  assert.match(html, /id="catalogTopStrip" data-top-page="year"/, 'mac dinh trang 1 = theo nam & song DCCB');
+  assert.match(flip, /\[data-top-page="ward"\] \.catalog-top-card\[data-b-top="year"\]/, 'moi lan mot bieu do');
+  assert.match(js, /function setTopPage/, 'JS lat trang');
+  // Dock
+  assert.match(flip, /:not\(\.bottom-max\) #catalogTableHost\.catalog-table-host:has\(> #catalogTopStrip:not\(\[hidden\]\)\) \{\s*display: grid;\s*grid-template-columns: 20% minmax\(0, 1fr\);/, 'dock chia 1/5 | 4/5');
+  assert.match(flip, /\[data-b-chart\]:not\(\[data-b-chart="level"\]\) \{ display: none !important; \}/, 'dock trai an bieu do cot trai cu');
+  // Phong to
+  assert.match(flip, /bottom-max\.catalog-table-on #catalogTableHost\.catalog-table-host:has\(> #catalogCharts:not\(\[hidden\]\)\) \{\s*grid-template-columns: 20% minmax\(0, 1fr\);\s*grid-template-rows: auto auto minmax\(0, 1fr\) 75vh;/, 'phong to: bang 3/4 chieu cao');
+  assert.match(flip, /> #catalogCharts \{ grid-column: 1; grid-row: 3 \/ 5; \}/, 'cot trai suot chieu cao');
+  assert.match(flip, /> #catalogTopStrip \{\s*grid-column: 2; grid-row: 3;/, 'dai lat trang o 4/5 phai phia tren');
+  assert.match(flip, /> #catalogTableScroll \{ grid-column: 2; grid-row: 4; \}/, 'bang duoi phai');
+  assert.match(cssAll, /^\.catalog-top-flip, \.catalog-top-dots \{ display: none; \}/m, 'dien thoai khong hien nut lat');
+}
+console.log('test-b-catalog-flip: ok');
+
+// Cot desktop: tieu de + tam giac cung dong; Phuong/xa xuong dong; doi ten «Ngay».
+{
+  const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
+  const cm = cssAll.indexOf('B CATALOG COLS 2');
+  assert.ok(cm >= 0, 'thieu khoi B CATALOG COLS 2');
+  const col2 = cssAll.slice(cm);
+  assert.match(col2, /@media \(min-width: 901px\)/, 'chi desktop');
+  assert.match(col2, /thead th\.catalog-sort-th \{ white-space: nowrap; \}/, 'tam giac cung dong tieu de');
+  assert.match(col2, /tbody td\.catalog-ward \{ white-space: normal;[^}]*overflow: visible;/, 'phuong/xa xuong dong, khong cat');
+  assert.ok(js.includes("sortHeaderHtml('Ngày', 'ngay')"), 'doi ten cot Ngay');
+  assert.ok(!js.includes("sortHeaderHtml('Ngày ban hành', 'ngay')"), 'khong con Ngay ban hanh o header');
+}
+console.log('test-b-catalog-cols2: ok');
+
+// Cot 1/5 trai (dock va phong to desktop): donut cap quy hoach + dong tung cap + «Rà soát tuổi đồ án» (Dashboard) lap day cot.
+{
+  const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
+  const lm = cssAll.indexOf('B CATALOG LEFT FILL');
+  assert.ok(lm >= 0, 'thieu khoi B CATALOG LEFT FILL');
+  const left = cssAll.slice(cssAll.indexOf('B CATALOG LEFT DONUT'));
+  assert.match(left, /@media \(min-width: 901px\)/, 'chi desktop');
+  assert.ok(html.includes('id="catalogAgeBars"') && html.includes('id="catalogAgeSummary"'), 'khoi tuoi do an trong cot trai');
+  assert.ok(js.includes('planAgeBarsHtml(metrics.progress.age)'), 'dung lai khoi tuoi cua Dashboard');
+  assert.ok(js.includes('createPlanTimelineChart(yC, timeline)'), 'bieu do nam dung lai Dashboard');
+  assert.match(js, /Quá 5 năm \(cần rà soát\)/, 'tom tat qua 5 nam');
+  assert.match(left, /\.catalog-chart-age\[data-b-chart="age"\]/, 'dock hien khoi tuoi');
+  assert.match(cssAll.slice(cssAll.indexOf('B CATALOG LEFT DOCK SIDE')), /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.1fr\)/, 'dock: donut va tuoi canh nhau');
+  // Nut lat trang va cham trang phai nam trong dai bieu do (khong lam dong the </div> thua day bang ra ngoai khung).
+  const s0 = html.indexOf('id="catalogTopStrip"');
+  const t0 = html.indexOf('id="catalogTableScroll"');
+  const seg = html.slice(s0, t0);
+  for (const id of ['btnCatalogTopPrev', 'btnCatalogTopNext', 'catalogTopDots']) assert.ok(seg.includes('id="' + id + '"'), id + ' phai nam trong #catalogTopStrip');
+  const opens = (seg.match(/<div\b/g) || []).length, closes = (seg.match(/<\/div>/g) || []).length;
+  assert.equal(opens, closes, 'the div trong dai bieu do can bang');
+}
+console.log('test-b-catalog-left-fill: ok');
