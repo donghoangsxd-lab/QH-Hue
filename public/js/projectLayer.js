@@ -39,7 +39,7 @@ import { dossierAdjustments, adjustmentSiteCount, refreshAdjustLayer, ADJUST_LAY
 import { pickDecisionCite } from './decisionCite.js';
 import { namesOfProject, withLevelPrefix } from './projectNames.js';
 import { consumeCatalogLinkPick } from './catalogLinkPick.js';
-import { displayNameForTenQH, displayNameOfProject, decisionYearForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
+import { displayNameForTenQH, displayNameOfProject, tomTatNameOfProject, decisionYearForTenQH, SOTAY_DISPLAY_EVENT } from './soTayDisplay.js';
 import { PHANLO_LAYER_KEY, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
 import { setQhctPhanLoSlugs } from './qhctPhanLoLayer.js';
 import { isSchemeArchived, SOTAY_VALIDITY_EVENT } from './schemeValidity.js';
@@ -1973,8 +1973,10 @@ function layersHtml(p, idx, projectOn, admin) {
   return `<div class="project-layers">${body}${search}</div>`;
 }
 
-/** Tên dòng danh sách: đúng tên sổ tay khi đã pair; không thêm tiền tố cấp. */
+/** Tên dòng danh sách panel trái: tên tóm tắt (TenTomTat) khi đã pair; không thêm tiền tố cấp. */
 function listLabelOf(p) {
+  const tomTat = tomTatNameOfProject(p);
+  if (tomTat) return tomTat;
   const alias = displayNameOfProject(p);
   if (alias) return alias;
   const raw = String(p?.short || p?.name || '').trim();

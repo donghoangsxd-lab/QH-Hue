@@ -1,5 +1,6 @@
 // Thu thập / lọc / CSV cho bảng danh mục đồ án (B) và dự án đầu tư (F).
 import { namesOfProject } from './projectNames.js';
+import { isSupersededScheme } from './supersededSchemes.js';
 import { planLevelOf } from './generalPlan.js';
 import { INVEST_GROUPS, investGroupLabel, pickInvestScale, formatInvestScale } from './investClassify.js';
 import {
@@ -476,7 +477,9 @@ export function tenQHOfSoTayItem(item) {
 /** Ghép sổ tay + catalog webapp thành hàng bảng danh mục trục B. */
 export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
   const list = Array.isArray(catalog) ? catalog : [];
-  const items = Array.isArray(sheetItems) ? sheetItems : [];
+  // Mục mapOnly (đồ án chỉ có trên bản đồ, không có trong sổ tay) chỉ phục vụ tên theo slug,
+  // không phải hàng sổ tay → không đưa vào danh mục / thống kê.
+  const items = (Array.isArray(sheetItems) ? sheetItems : []).filter((it) => !it?.mapOnly);
   const areaHaOf = opts.areaHaOf;
   const { matches, orphans } = matchSoTayToCatalog(items, list, {
     levelOf: (p) => planLevelOf(p.tenQH || namesOfProject(p).tenQH),
@@ -539,7 +542,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       note: notes.join(' · '),
       zoomKey,
       short: item.tenTomTat || names.tenTomTat || names.tenRutGon || '',
-      slug: p?.slug || item.slug || '',
+      slug: p?.slug || (isSupersededScheme(item.slug) ? '' : (item.slug || '')),
       maDoAn: item.ma,
       quyetDinh: item.quyetDinh || '',
       linkGis: item.linkGis || '',
@@ -628,7 +631,7 @@ export function planRowsFromCatalog(catalog) {
  */
 export function schemePickOptions(sheetItems, catalog, opts = {}) {
   const list = Array.isArray(catalog) ? catalog : [];
-  const items = Array.isArray(sheetItems) ? sheetItems : [];
+  const items = (Array.isArray(sheetItems) ? sheetItems : []).filter((it) => !it?.mapOnly);
   const areaHaOf = opts.areaHaOf;
   const { matches, orphans } = matchSoTayToCatalog(items, list, {
     levelOf: (p) => planLevelOf(p.tenQH || namesOfProject(p).tenQH),

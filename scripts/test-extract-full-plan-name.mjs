@@ -29,7 +29,7 @@ function citeFor(slug, lotCode, extra = {}) {
 // NC.B-03 — QHPK TT phía Nam (QĐ 2882/QĐ-UBND ngày 08/11/2024)
 const nam = citeFor('qhpk-tt-phia-nam-0f29aa49', 'NC.B-03');
 assert.ok(
-  nam.text.startsWith('Theo Điều chỉnh Quy hoạch phân khu Khu trung tâm phía Nam thành phố Huế đã được'),
+  nam.text.startsWith('Theo Điều chỉnh quy hoạch phân khu Khu trung tâm phía Nam thành phố Huế đã được'),
   nam.text
 );
 assert.match(nam.text, /Quyết định số 2882\/QĐ-UBND ngày 08\/11\/2024, khu đất ký hiệu NC\.B-03 có thông tin quy hoạch như sau:/);
@@ -41,10 +41,10 @@ assert.doesNotMatch(nam.text, /TT phía Nam|Quy hoạch phân khu Điều chỉn
 // Các đồ án QHPK/QHCT khác từng bị rút gọn
 const expect = {
   'qhpk-tt-phia-dong-26123071': 'Quy hoạch phân khu Khu trung tâm phía Đông',
-  'qhpk-tt-phia-tay-8e910b7b': 'Điều chỉnh Quy hoạch phân khu Khu trung tâm phía Tây thành phố Huế',
-  'qhpk-a-6cfacf24': 'Điều chỉnh Quy hoạch phân khu Khu A – Đô thị mới An Vân Dương',
-  'qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0': 'Điều chỉnh Quy hoạch phân khu Khu E – Đô thị mới An Vân Dương',
-  'qhpk-dieu-chinh-kcn-phu-bai-giai-doan-iv-dot-2-07d68e17': 'Điều chỉnh Quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn IV – đợt 2'
+  'qhpk-tt-phia-tay-8e910b7b': 'Điều chỉnh quy hoạch phân khu Khu trung tâm phía Tây thành phố Huế',
+  'qhpk-a-6cfacf24': 'Điều chỉnh quy hoạch phân khu Khu A – Đô thị mới An Vân Dương',
+  'qhpk-khu-e-dtm-an-van-duong-2026-bd285cb0': 'Điều chỉnh quy hoạch phân khu Khu E – Đô thị mới An Vân Dương',
+  'qhpk-dieu-chinh-kcn-phu-bai-giai-doan-iv-dot-2-07d68e17': 'Điều chỉnh quy hoạch phân khu xây dựng Khu công nghiệp Phú Bài giai đoạn IV – đợt 2'
 };
 for (const [slug, name] of Object.entries(expect)) {
   const { meta } = citeFor(slug, 'A-01');

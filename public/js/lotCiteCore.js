@@ -770,6 +770,8 @@ export function resolveLotCiteMeta({
         pickLevel: lv
       });
       planFullName = sentenceCaseShoutingCiteName(planFullName);
+      // Gạch nối giữa hai từ viết thành gạch ngang « – » (giữ nguyên như trước khi chuẩn hóa tên).
+      planFullName = planFullName.replace(/\s+-\s+/g, ' – ');
     }
   }
 

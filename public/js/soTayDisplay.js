@@ -93,6 +93,16 @@ export function tomTatNameForTenQH(tenQH) {
   return byTomTat.get(s) || byTomTat.get(s.toLowerCase()) || '';
 }
 
+/** Tên tóm tắt (tenTomTat) theo tenQH / tên rút / slug đồ án trên bản đồ; rỗng nếu chưa gắn. */
+export function tomTatNameOfProject(p) {
+  if (!p) return '';
+  for (const raw of [p.slug, p.name, p.full, p.short, p.tenQH]) {
+    const hit = tomTatNameForTenQH(raw);
+    if (hit) return hit;
+  }
+  return '';
+}
+
 /** Tra tên sổ tay theo tenQH / tên rút / slug đồ án trên bản đồ. */
 export function displayNameOfProject(p) {
   if (!p) return '';
