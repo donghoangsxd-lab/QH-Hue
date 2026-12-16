@@ -252,6 +252,7 @@ function loadHidden() {
     }
     state.hiddenProjects = new Set();
     state.hiddenProjectLayers = new Set(layers.list);
+    applyDefaultHtOff();
     state.shownProjectNets = new Set(parseNameList(localStorage.getItem(SHOWN_NETS_KEY)).list);
     // Nội đồ án không có khóa lưu. Xóa để phiên trước không tô lại sau F5.
     state.lotProjects.clear();
@@ -2060,6 +2061,11 @@ function lotResultsHtml(p, idx) {
 // Lô thuộc lớp / đồ án đang ẩn thì bật lên trước khi phóng tới
 function openLot(p, lot) {
   const phase = lot.phase === 'QH' ? 'QH' : 'HT';
+  if (phase !== 'QH') htUserOn.add(p.name);
+  if (phase !== 'QH' && p.slug) {
+    const catHt = (state.projectCatalog || []).find((c) => c && c.slug === p.slug);
+    if (catHt && catHt.tenQH) { htUserOn.add(catHt.tenQH); state.hiddenProjectLayers.delete(layerKey(catHt.tenQH, 'hien-trang')); }
+  }
   if (state.hiddenProjectLayers.delete(layerKey(p.name, phase === 'QH' ? 'su-dung-dat' : 'hien-trang'))) saveHiddenLayers();
   if (lot.kind !== 'DXF' && !state.showProjectInfra) ensureFullLots();
   if (!projectShown(p.name)) showProject(p);
@@ -2091,6 +2097,18 @@ function toggleExpand(p) {
   loadLayers(p);
 }
 
+// «Hiện trạng sử dụng đất» mặc định TẮT khi mở trang / đổi cấp: người dùng tự bật.
+// Không lưu trạng thái bật HT qua lần tải trang (khóa HT từng lưu bị bỏ khi khôi phục).
+const htUserOn = new Set();
+function applyDefaultHtOff() {
+  (projects || []).forEach((p) => {
+    if (!p || !p.name || htUserOn.has(p.name)) return;
+    state.hiddenProjectLayers.add(layerKey(p.name, 'hien-trang'));
+    const cat = p.slug ? (state.projectCatalog || []).find((c) => c && c.slug === p.slug) : null;
+    if (cat && cat.tenQH && !htUserOn.has(cat.tenQH)) state.hiddenProjectLayers.add(layerKey(cat.tenQH, 'hien-trang'));
+  });
+}
+
 function setLayerOn(p, g, on) {
   const key = layerKey(p.name, g.key);
   if (layerOptIn(g)) {
@@ -2099,6 +2117,15 @@ function setLayerOn(p, g, on) {
     saveShownNets();
   } else if (on) state.hiddenProjectLayers.delete(key);
   else state.hiddenProjectLayers.add(key);
+  if (g.key === 'hien-trang') { if (on) htUserOn.add(p.name); else htUserOn.delete(p.name); }
+  if (g.key === 'hien-trang' && p.slug) {
+    const cat = (state.projectCatalog || []).find((c) => c && c.slug === p.slug);
+    if (cat && cat.tenQH && cat.tenQH !== p.name) {
+      const ck = layerKey(cat.tenQH, 'hien-trang');
+      if (on) { state.hiddenProjectLayers.delete(ck); htUserOn.add(cat.tenQH); }
+      else { state.hiddenProjectLayers.add(ck); htUserOn.delete(cat.tenQH); }
+    }
+  }
   if (!layerOptIn(g)) saveHiddenLayers();
   const after = () => {
     if (g.kind === 'phanlo') syncPhanLoLayers();
@@ -3525,6 +3552,7 @@ function refreshAll() {
 
 function rebuild() {
   projects = collectProjects();
+  applyDefaultHtOff();
   const names = new Set(projects.map(p => p.name));
   [...fallbackCache.keys()].forEach(k => { if (!names.has(k.split('|')[0])) fallbackCache.delete(k); });
   [...labelPoints.keys()].forEach(k => { if (!names.has(k)) labelPoints.delete(k); });

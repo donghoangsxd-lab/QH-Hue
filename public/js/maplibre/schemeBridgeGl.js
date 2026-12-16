@@ -369,7 +369,8 @@ function onAxisClick(e) {
     } else {
       syncFromProjectCheckbox(box);
     }
-    if (label) openBriefForScheme(label);
+    // Nhãn danh sách là tên sổ tay («QHPK phường Hương Xuân»), khác tenQH / tên tile → mở brief theo slug của dòng.
+    if (slug || label) openBriefForScheme(slug || label);
   }, 0);
 }
 
@@ -384,7 +385,8 @@ function openBriefForScheme(nameOrSlug) {
     const row = schemesForLevel('qhpk')
       .concat(schemesForLevel('qhct'), schemesForLevel('qhc'))
       .find((s) => s.slug === wanted || s.name === wanted);
-    const name = row?.name || wanted;
+    const cat = row?.slug ? (state.projectCatalog || []).find((p) => p && p.slug === row.slug && !p.sheetOnly) : null;
+    const name = cat?.tenQH || row?.name || wanted;
     let ok = false;
     if (typeof mod.openProjectByName === 'function') {
       ok = !!mod.openProjectByName(name);

@@ -5,7 +5,7 @@
 // brief QHC tĩnh (không focusedProject) chỉ ẩn, không bỏ lô đang chọn.
 import { state } from './state.js';
 import { PLAN_LEVELS, planLevelOf } from './generalPlan.js';
-import { PROJECT_INFO_EVENT, focusProject } from './projectFiles.js';
+import { PROJECT_INFO_EVENT, focusProject, resolveProjectTenQH, parcelsOfScheme } from './projectFiles.js';
 import { PROJECT_UNFOCUS_EVENT, exitProjectToBoundary, inspectPeers, inspectHostArea, openInspectDecision, projectDossierSummaryHtmlByName } from './projectLayer.js';
 import { projectPopulation, PROJECT_POP_EVENT, openProjectInfo } from './projectReview.js';
 import { adjustmentsOf, adjustmentsKnown, adjustmentSiteCount, ADJUST_CHANGE_EVENT } from './adjustLayer.js';
@@ -381,6 +381,14 @@ async function checkContext(name, token) {
     if (staleCheck(token, name)) return null;
     lots = coverLotsOf(name);
   }
+  // PMTiles chỉ vẽ QH: bộ nhớ đệm lazy rỗng hoặc chỉ có HT (htOnly) → tải file gốc để có lô quy hoạch.
+  if (!lots.some(l => l && l.phase === 'QH')) {
+    try {
+      const full = (await parcelsOfScheme(name)).filter(p => p && p.geometry);
+      if (staleCheck(token, name)) return null;
+      if (full.some(p => p.phase === 'QH')) lots = full;
+    } catch (e) { /* giữ lô đã có */ }
+  }
   const pop = projectPopulation(name);
   const kind = checkKindOf(planLevelOf(name));
   const people = coverPopArg(pop);
@@ -656,7 +664,7 @@ async function showStack(peers) {
 }
 
 async function show(name, { openDetail = false } = {}) {
-  const project = String(name || '').trim();
+  const project = resolveProjectTenQH(String(name || '').trim());
   const peers = inspectPeers();
   if (project && peers.some(p => p.name === project)) return showStack(peers);
   if (!project) { hide(); return; }
