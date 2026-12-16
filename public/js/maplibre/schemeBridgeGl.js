@@ -9,6 +9,7 @@ import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { adjustHitAt } from './adjustGl.js';
+import { ranhOutlineFeatures } from './tileEdgeLine.js';
 
 const RANH_LAYER_IDS = [
   'axis-qhct-catalog-ranh-fill',
@@ -87,14 +88,22 @@ function resolveSlug(raw) {
   return id;
 }
 
-function zoomToSlug(slug) {
-  const map = mapGl();
-  if (!map || !slug) return;
+/** bbox rẻ: index tile trước, không có thì bbox catalog (đồ án không có tile). */
+function bboxForSlug(slug, name) {
   const row = schemesForLevel('qhct')
     .concat(schemesForLevel('qhpk'), schemesForLevel('qhc'))
     .find((s) => s.slug === slug);
-  const b = row?.bbox;
-  if (!Array.isArray(b) || b.length < 4) return;
+  if (Array.isArray(row?.bbox) && row.bbox.length >= 4) return row.bbox;
+  const cat = (state.projectCatalog || []).find((p) => p && (p.slug === slug || (name && p.tenQH === name)));
+  if (Array.isArray(cat?.bbox) && cat.bbox.length >= 4) return cat.bbox;
+  return null;
+}
+
+function zoomToSlug(slug, name) {
+  const map = mapGl();
+  if (!map || !slug) return false;
+  const b = bboxForSlug(slug, name);
+  if (!Array.isArray(b) || b.length < 4) return false;
   const [w, s, e, n] = b.map(Number);
   if (![w, s, e, n].every(Number.isFinite)) return;
   try {
@@ -104,7 +113,73 @@ function zoomToSlug(slug) {
       duration: 450,
       essential: true
     });
+    return true;
   } catch { /* */ }
+  return false;
+}
+
+// ===== Highlight ranh đồ án vừa bấm tên (LineString từ polygon catalog đầy đủ, không mảnh tile) =====
+const HL_SRC = 'scheme-ranh-highlight';
+const HL_GLOW = 'scheme-ranh-highlight-glow';
+const HL_LINE = 'scheme-ranh-highlight-line';
+let hlToken = 0;
+
+function catalogEntryFor(slug, name) {
+  const list = state.projectCatalog || [];
+  return list.find((p) => p && p.slug && p.slug === slug)
+    || list.find((p) => p && name && p.tenQH === name)
+    || null;
+}
+
+function highlightLinesFor(slug, name) {
+  const entry = catalogEntryFor(slug, name);
+  const geom = entry?.boundary;
+  if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) return [];
+  return ranhOutlineFeatures({ type: 'Feature', properties: { slug, source: 'catalog' }, geometry: geom }, 14, 'full');
+}
+
+export function clearSchemeRanhHighlight() {
+  hlToken += 1;
+  const map = mapGl();
+  try {
+    const src = map?.getSource?.(HL_SRC);
+    if (src?.setData) src.setData({ type: 'FeatureCollection', features: [] });
+  } catch { /* */ }
+}
+
+/** Làm sáng ranh đồ án (kể cả khi lớp Ranh đang ẩn ở tab trục B). Không chặn luồng chính. */
+export function highlightSchemeRanh(slug, name) {
+  const map = mapGl();
+  if (!map || !slug) return;
+  const token = ++hlToken;
+  const draw = () => {
+    if (token !== hlToken) return;
+    const feats = highlightLinesFor(slug, name);
+    if (!feats.length) return;
+    const fc = { type: 'FeatureCollection', features: feats };
+    try {
+      if (!map.getSource(HL_SRC)) map.addSource(HL_SRC, { type: 'geojson', data: fc });
+      else map.getSource(HL_SRC).setData(fc);
+      if (!map.getLayer(HL_GLOW)) {
+        map.addLayer({
+          id: HL_GLOW, type: 'line', source: HL_SRC,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#FFD400', 'line-width': 9, 'line-opacity': 0.45 }
+        });
+      }
+      if (!map.getLayer(HL_LINE)) {
+        map.addLayer({
+          id: HL_LINE, type: 'line', source: HL_SRC,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#FFD400', 'line-width': 3, 'line-opacity': 1 }
+        });
+      }
+      map.moveLayer(HL_GLOW);
+      map.moveLayer(HL_LINE);
+    } catch { /* style đang đổi */ }
+  };
+  if (catalogEntryFor(slug, name)?.boundary) { draw(); return; }
+  import('../projectFiles.js').then((f) => f.loadCatalog?.()).then(draw).catch(() => {});
 }
 
 /**
@@ -123,21 +198,36 @@ export function setSchemeLotsGl(slugOrName, on, opts = {}) {
   const cat = levelToCat(level);
   const peers = cat ? schemesForLevel(cat) : [];
   if (opts.exclusive && on) {
-    for (const s of peers) {
-      info.setSchemeVisible(s.slug, s.slug === slug);
+    // Một lần áp lọc cho cả cấp (trước đây gọi setSchemeVisible từng đồ án → lọc + sync lại ~80 lần, treo ~10 s).
+    if (typeof info.setSchemesVisible === 'function') {
+      info.setSchemesVisible(peers.map((s) => s.slug).filter((x) => x !== slug), false);
+      info.setSchemesVisible([slug], true);
+    } else {
+      for (const s of peers) info.setSchemeVisible(s.slug, s.slug === slug);
     }
   } else if (peers.length) {
     // Seed mọi đồ án cấp này vào map trước khi tắt/bật một slug
     // (tránh allowed=[] khi chỉ ghi một key = false).
+    // Ghi cả cấp trong tối đa 2 lần áp lọc (trước đây gọi setSchemeVisible từng đồ án
+    // → lọc + đồng bộ symbology lại ~80 lần, treo trình duyệt ~10 s khi bấm tên đồ án).
+    const wantOn = [];
+    const wantOff = [];
     for (const s of peers) {
-      if (s.slug === slug) info.setSchemeVisible(s.slug, !!on);
-      else info.setSchemeVisible(s.slug, info.isSchemeVisible(s.slug) !== false);
+      const want = s.slug === slug ? !!on : info.isSchemeVisible(s.slug) !== false;
+      (want ? wantOn : wantOff).push(s.slug);
+    }
+    if (typeof info.setSchemesVisible === 'function') {
+      if (wantOn.length) info.setSchemesVisible(wantOn, true);
+      if (wantOff.length) info.setSchemesVisible(wantOff, false);
+    } else {
+      for (const x of wantOn) info.setSchemeVisible(x, true);
+      for (const x of wantOff) info.setSchemeVisible(x, false);
     }
   } else {
     info.setSchemeVisible(slug, !!on);
   }
 
-  if (on && opts.zoom !== false) zoomToSlug(slug);
+  if (on && opts.zoom !== false) zoomToSlug(slug, slugOrName);
   if (on) lastSelectedSlug = slug;
   else if (lastSelectedSlug === slug) lastSelectedSlug = null;
 
@@ -263,8 +353,16 @@ function onAxisClick(e) {
   const box = row?.querySelector('[data-project]');
   if (!box) return;
   const label = String(focus.textContent || '').replace(/^\s*\d+\.\s*/, '').replace(/\s*·.*$/, '').trim();
+  // Zoom + highlight ranh NGAY khi bấm (bbox có sẵn trong index tile / catalog), không chờ việc nặng.
+  const slugAttr = String(box.getAttribute('data-scheme-slug') || '').trim();
+  const slug = resolveSlug(slugAttr || label);
+  if (slug) {
+    zoomToSlug(slug, label);
+    highlightSchemeRanh(slug, label);
+  }
   // Cho Leaflet xử lý trước; sau đó đảm bảo lô GL và bảng đồ án trong #planBriefSlot.
-  queueMicrotask(() => {
+  // setTimeout (không phải microtask) để khung hình zoom kịp vẽ trước khi mở bảng thông tin.
+  setTimeout(() => {
     if (!box.checked) {
       box.checked = true;
       box.dispatchEvent(new Event('change', { bubbles: true }));
@@ -272,7 +370,7 @@ function onAxisClick(e) {
       syncFromProjectCheckbox(box);
     }
     if (label) openBriefForScheme(label);
-  });
+  }, 0);
 }
 
 /** Mở #projectBrief trong #planBriefSlot (parity Leaflet PROJECT_INFO_EVENT). */
@@ -314,6 +412,8 @@ export function initSchemeBridgeGl(map) {
 
   const m = mapRef;
   if (m?.on) m.on('click', onRanhClick);
+  document.addEventListener('qh:project-unfocus', clearSchemeRanhHighlight);
+  document.addEventListener('qh:project-view-exit', clearSchemeRanhHighlight);
 
   window.__maplibreSchemeBridge = {
     setSchemeLotsGl,

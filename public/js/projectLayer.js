@@ -46,7 +46,7 @@ import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
 } from './dossierAttach.js';
 import { enabledSchemes, schemeDetailOpen, schemeHomeWard, NO_SCHEME_WARD, groupSchemesByWard } from './schemeVisibility.js';
-import { clearQhpkTileLotsOff, isQhpkTileFile, isQhcTileFile, qhpkTilesOn, qhpkTilesLazy, qhcTilesLazy, qhcTilesOn, setQhpkTileLots, setQhcTileLots } from './qhpkTiles.js';
+import { clearQhpkTileLotsOff, isQhpkTileFile, registerQhpkTileAlias, isQhcTileFile, qhpkTilesOn, qhpkTilesLazy, qhcTilesLazy, qhcTilesOn, setQhpkTileLots, setQhcTileLots } from './qhpkTiles.js';
 import { getAreaFilter, onFacet, schemeRecords as catalogSchemeRecords, layersFor } from './facetStore.js';
 import { isCotDenLayer } from './htktModel.js';
 import {
@@ -318,11 +318,13 @@ function collectProjects() {
     const names = namesOfProject(p);
     const schemeRow = schemeCatalogRowFor(p);
     const level = projectLevelFromCatalog(p, names.tenQH);
+    if (p.slug) { registerQhpkTileAlias(names.tenQH, p.slug); registerQhpkTileAlias(p.tenQH, p.slug); }
     // Đổi tiền tố tên khi schemes đã sửa cấp (QHPK… → QHCT…) mà projects/index còn tên cũ.
     const schemeName = schemeRow && String(schemeRow.name || '').trim();
     const labeled = schemeName && level && planLevelOf(schemeName) === level
       ? namesOfProject({ ...p, tenQH: schemeName })
       : names;
+    if (p.slug) registerQhpkTileAlias(labeled.tenQH, p.slug);
     return {
     name: labeled.tenQH,
     short: labeled.tenRutGon,

@@ -48,10 +48,21 @@ function foldSchemeLabel(s) {
     .trim();
 }
 
+// Tên đồ án trên panel (p.name) có thể là tên schemes.json («QHPK Khu B - ĐTM An Vân Dương»)
+// khác tên tile («QHPK Điều chỉnh quy hoạch phân khu, khu B …») → tra theo slug đã đăng ký.
+const aliasSlug = new Map();
+export function registerQhpkTileAlias(name, slug) {
+  const n = String(name || '').trim();
+  const s = String(slug || '').trim();
+  if (n && s) aliasSlug.set(n, s);
+}
+
 export function isQhpkTileFile(name) {
   const id = String(name || '');
   if (!id) return false;
   if (byName.has(id) || bySlug.has(id)) return true;
+  const al = aliasSlug.get(id);
+  if (al && bySlug.has(al)) return true;
   // Tên rút gọn / sổ tay («QHPK Thủy Thanh») khớp phần lõi tên tile («QHPK khu vực Thủy Thanh»).
   const fold = foldSchemeLabel(id);
   if (fold.length < 8) return false;
