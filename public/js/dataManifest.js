@@ -7,7 +7,7 @@ export const DATA_MANIFEST = {
   "bridges/bridges-summary.json": "f806e82ca0df",
   "bridges/bridges.geojson": "397b77d8eff5",
   "cad-layer-names.json": "62af0d506665",
-  "chuyen-nganh/index.json": "c9726c7336ca",
+  "chuyen-nganh/index.json": "25c480da0727",
   "chuyen-nganh/schemes.json": "f9796c66d8fd",
   "qhc10-tiles/qhc-chan-may-lang-co-a44cfad0.pmtiles": "68f9d7bf5002",
   "qhc10-tiles/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1.pmtiles": "9e39f0dde6ce",
