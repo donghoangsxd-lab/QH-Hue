@@ -92461,7 +92461,7 @@
         "ngaycapnhat",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhpk-do-thi-vinh-thanh-va-vung-phu-can-5e9961cc/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhpk-do-thi-vinh-thanh-va-vung-phu-can-5e9961cc/sdd/hien-trang/hien-trang-su-dung-dat.8c6575e41b7f.geojson",
       "bbox": [
         107.767818,
         16.416961,
@@ -118683,7 +118683,7 @@
         "s_ydaidien",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-xa-vinh-xuan-d8903193/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-xa-vinh-xuan-d8903193/sdd/hien-trang/hien-trang-su-dung-dat.7dc437e90547.geojson",
       "bbox": [
         107.731615,
         16.434325,
@@ -119558,7 +119558,7 @@
       "level": "QHC",
       "name": "Hiện trạng sử dụng đất",
       "geomType": "Polygon",
-      "featureCount": 2178,
+      "featureCount": 2179,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -119582,7 +119582,7 @@
         "ngaycapnhat",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-xa-thuong-lo-2f562f5b/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-xa-thuong-lo-2f562f5b/sdd/hien-trang/hien-trang-su-dung-dat.65b5747ae754.geojson",
       "bbox": [
         107.705597,
         16.042988,
@@ -120217,7 +120217,7 @@
       "level": "QHC",
       "name": "Hiện trạng sử dụng đất",
       "geomType": "Polygon",
-      "featureCount": 1169,
+      "featureCount": 1174,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -120241,7 +120241,7 @@
         "ngaycapnhat",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-do-an-quy-hoach-chung-xay-dung-xa-huong-xuan-ce7747f1/sdd/hien-trang/hien-trang-su-dung-dat.cb924c6ba208.geojson",
       "bbox": [
         107.654015,
         16.116041,
@@ -121106,7 +121106,7 @@
         "ngaycapnhat",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-xa-huong-son-442d7813/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-xa-huong-son-442d7813/sdd/hien-trang/hien-trang-su-dung-dat.a27a2583a114.geojson",
       "bbox": [
         107.592537,
         16.148493,
@@ -121887,7 +121887,7 @@
         "ngaycapnhat",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-xa-huong-phu-5508dd54/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-xa-huong-phu-5508dd54/sdd/hien-trang/hien-trang-su-dung-dat.b36b0c8cbd6a.geojson",
       "bbox": [
         107.661553,
         16.172338,
@@ -122484,7 +122484,7 @@
       "level": "QHC",
       "name": "Hiện trạng sử dụng đất",
       "geomType": "Polygon",
-      "featureCount": 126,
+      "featureCount": 127,
       "fields": [
         "tendoituong",
         "nhanbando",
@@ -122508,7 +122508,7 @@
         "s_ydaidien",
         "madoituong"
       ],
-      "file": "data/chuyen-nganh/qhc-xa-thuong-quang-6d7401ee/sdd/hien-trang/hien-trang-su-dung-dat.geojson",
+      "file": "https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhc-xa-thuong-quang-6d7401ee/sdd/hien-trang/hien-trang-su-dung-dat.0883180ca6d4.geojson",
       "bbox": [
         107.509499,
         16.010612,
