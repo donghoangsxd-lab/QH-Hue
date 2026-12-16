@@ -1,187 +1,261 @@
 /**
- * Khóa ổn định của đồ án = slug catalog (projects/index). Mọi liên kết đồ án
- * (dòng danh sách, nhãn sổ tay, tên schemes, slug tile, hồ sơ ĐCCB)
- * đi qua MỘT sổ đăng ký alias → slug dựng từ dữ liệu lúc tải, không so chuỗi tên lúc dùng.
+ * Registry khóa ổn định đồ án.
  *
- * Alias đăng ký: slug, tenQH catalog, tên rút gọn / đầy đủ, tên schemes, slug tile,
- * slug schemes khác slug catalog nhưng cùng mapid GIS, slug/tên bản ghi đã bị gộp,
- * mã sổ tay / RowId và tên sổ tay (từ kết quả ghép sổ tay ↔ catalog).
- * Alias trỏ tới hai slug khác nhau → nhập nhằng, không dùng (trừ khi khớp đúng slug / tenQH).
+ * Hai loại tra cứu:
+ *   1. Khóa đồng nhất: planKeyOf(alias) → slug chính; canonicalTenQH(alias) → tenQH bucket.
+ *      alias = slug cũ/mới, tenQH, tên sổ tay, tên schemes, mã sổ tay, tên legacy.
+ *      Dùng ở resolveProjectTenQH, bấm dòng bảng B, ĐCCB, projectReview.
+ *
+ *   2. Tên hiển thị: getPlanNames(slug) → { tenDayDu, tenTomTat }.
+ *      tenDayDu = cột Ten (sổ tay). Dùng ở danh mục, text copy lô, tiêu đề panel info.
+ *      tenTomTat = cột TenTomTat (sổ tay). Dùng ở danh sách panel trái, nhãn tâm đồ án.
+ *
+ * Nguồn nạp:
+ *   rebuildPlanKeysFromCatalog(catalog, twins, schemes, dropped, schemeAlias) — từ projectFiles.js sau khi tải catalog.
+ *   registerSoTayPlanRows(planRows, schemes) — từ catalogTable.js sau khi ghép sổ tay.
+ *   loadPlanNames(soTayItems) — từ catalogTable.js sau khi tải qh-so-tay.json.
  */
-import { LOT_SCHEME_ALIAS } from './lotSchemeAliasMap.js';
+
 import { SUPERSEDED_SCHEMES } from './supersededSchemes.js';
 
-/** @type {Map<string, { slug: string, tenQH: string, legacy: boolean, mapid: number|null }>} */
-const bySlug = new Map();
-/** @type {Map<string, string>} tenQH catalog → slug */
-const slugByTenQH = new Map();
-/** @type {Map<string, Set<string>>} alias → tập slug ứng viên */
-const aliasSlugs = new Map();
-let planRowsCache = [];
-let catalogCache = [];
-let twinsCache = null;
-let schemeRowsCache = [];
-/** Bản ghi catalog đã bị gộp: [{ keep, keepSlug, drop, dropSlug, dropMapid }] */
-let droppedCache = [];
-let slugAliasCache = {};
+/** @type {Map<string, { slug: string, tenQH: string }>} alias → {slug, tenQH} */
+const _keyMap = new Map();
 
-const norm = (v) => String(v ?? '').trim();
-const mapIdNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+/** @type {Map<string, { tenDayDu: string, tenTomTat: string }>} slug → tên hiển thị */
+const _bySlug = new Map();
 
-function prefer(a, b) {
-  if (!a) return b;
-  if (a.legacy && !b.legacy) return b;
-  return a;
+function set(alias, slug, tenQH) {
+  const a = String(alias || '').trim();
+  if (!a) return;
+  if (!_keyMap.has(a)) _keyMap.set(a, { slug: String(slug || '').trim(), tenQH: String(tenQH || '').trim() });
 }
 
-function addAlias(alias, slug) {
-  const a = norm(alias);
-  const s = norm(slug);
-  if (!a || !s || !bySlug.has(s)) return;
-  for (const k of [a, a.toLowerCase()]) {
-    if (!aliasSlugs.has(k)) aliasSlugs.set(k, new Set());
-    aliasSlugs.get(k).add(s);
+function parseSlugs(raw) {
+  return String(raw || '').split(/\s*;\s*/).map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Xây dựng registry từ catalog đồ án đã tải.
+ * @param {Array<{ tenQH: string, slug?: string, mapid?: number, [k: string]: any }>} catalog
+ * @param {Map<string, string>|null} twins alias tenQH cũ → tenQH mới
+ * @param {Array<{ slug: string, name?: string, mapid?: number }>} schemes tile schemes (QHPK/QHC/QHCT)
+ * @param {Array<{ keep: string, keepSlug: string, drop: string, dropSlug: string, dropMapid?: number|null }>} dropped bản ghi bị gộp
+ * @param {{ [oldSlug: string]: string }|null} schemeAlias alias slug → slug chính
+ */
+export function rebuildPlanKeysFromCatalog(catalog, twins, schemes, dropped, schemeAlias) {
+  _keyMap.clear();
+
+  const list = Array.isArray(catalog) ? catalog : [];
+  // Chỉ số tra nhanh theo mapid
+  const byMapid = new Map();
+  for (const p of list) {
+    const slug = String(p.slug || '').trim();
+    const tenQH = String(p.tenQH || '').trim();
+    if (!tenQH) continue;
+    // slug → tenQH, tenQH → tenQH
+    if (slug) set(slug, slug, tenQH);
+    set(tenQH, slug, tenQH);
+    // mapid → catalog entry
+    const mid = Number(p.mapid);
+    if (Number.isFinite(mid) && mid > 0) byMapid.set(mid, { slug, tenQH });
+  }
+
+  // Gộp twin (tên legacy → tên chính)
+  if (twins instanceof Map) {
+    for (const [old, can] of twins) {
+      const hit = list.find((p) => p.tenQH === can);
+      if (hit) set(old, String(hit.slug || '').trim(), can);
+    }
+  }
+
+  // Bản bị gộp: drop slug/tên → keep slug/tenQH
+  for (const d of Array.isArray(dropped) ? dropped : []) {
+    const keepEntry = list.find((p) => p.tenQH === d.keep) || { tenQH: d.keep, slug: d.keepSlug };
+    const keepSlug = String(d.keepSlug || keepEntry.slug || '').trim();
+    const keepTenQH = String(d.keep || keepEntry.tenQH || '').trim();
+    if (!keepSlug || !keepTenQH) continue;
+    if (d.dropSlug) set(d.dropSlug, keepSlug, keepTenQH);
+    if (d.drop) set(d.drop, keepSlug, keepTenQH);
+    if (d.dropMapid != null) {
+      const mid = Number(d.dropMapid);
+      if (Number.isFinite(mid) && mid > 0) byMapid.set(mid, { slug: keepSlug, tenQH: keepTenQH });
+    }
+  }
+
+  // Scheme records: slug khác catalog nhưng cùng mapid → map về canonical
+  for (const s of Array.isArray(schemes) ? schemes : []) {
+    const sSlug = String(s.slug || '').trim();
+    if (!sSlug) continue;
+    const mid = Number(s.mapid);
+    if (Number.isFinite(mid) && mid > 0) {
+      const hit = byMapid.get(mid);
+      if (hit && hit.slug && hit.slug !== sSlug) {
+        set(sSlug, hit.slug, hit.tenQH);
+      }
+    }
+    // Nếu slug chưa được đăng ký, thử ghép qua name
+    if (!_keyMap.has(sSlug) && s.name) {
+      const name = String(s.name).trim();
+      const hitByName = list.find((p) => p.tenQH === name);
+      if (hitByName) {
+        set(sSlug, String(hitByName.slug || '').trim(), hitByName.tenQH);
+        set(name, String(hitByName.slug || '').trim(), hitByName.tenQH);
+      }
+    }
+  }
+
+  // schemeAlias: { [oldSlug]: newSlug }
+  if (schemeAlias && typeof schemeAlias === 'object') {
+    for (const [old, can] of Object.entries(schemeAlias)) {
+      if (!old || !can) continue;
+      const hit = _keyMap.get(can);
+      if (hit) set(old, hit.slug, hit.tenQH);
+      else {
+        // can là slug trong catalog
+        const catEntry = list.find((p) => p.slug === can);
+        if (catEntry) set(old, can, catEntry.tenQH);
+      }
+    }
+  }
+
+  // SUPERSEDED_SCHEMES: slug cũ bị thay thế → slug mới
+  for (const [oldSlug, info] of Object.entries(SUPERSEDED_SCHEMES || {})) {
+    if (!oldSlug || !info?.by) continue;
+    const hit = _keyMap.get(info.by);
+    if (hit) set(oldSlug, hit.slug, hit.tenQH);
+    else {
+      const catEntry = list.find((p) => p.slug === info.by);
+      if (catEntry) set(oldSlug, info.by, catEntry.tenQH);
+    }
   }
 }
 
-function lookup(alias) {
-  const a = norm(alias);
+/**
+ * Bổ sung registry từ hàng bảng plan đã ghép sổ tay.
+ * Thêm: alias tên sổ tay và mã sổ tay → canonical {slug, tenQH}.
+ * Đồng thời cập nhật _bySlug với tenDayDu/tenTomTat.
+ * @param {Array<{ slug?: string, name?: string, tenTomTat?: string, short?: string, zoomKey?: string, maDoAn?: string }>} planRows
+ * @param {Array<{ slug?: string, name?: string, mapid?: number }>} schemeRecs
+ */
+export function registerSoTayPlanRows(planRows, schemeRecs = []) {
+  for (const row of Array.isArray(planRows) ? planRows : []) {
+    const rowSlug = String(row.slug || '').trim();
+    const zoomKey = String(row.zoomKey || '').trim();
+    // Tìm canonical {slug, tenQH} từ registry (zoomKey = tenQH catalog)
+    const canonical = zoomKey ? (_keyMap.get(zoomKey) || (rowSlug ? _keyMap.get(rowSlug) : null)) : (rowSlug ? _keyMap.get(rowSlug) : null);
+    const slug = canonical?.slug || rowSlug;
+    const tenQH = canonical?.tenQH || zoomKey;
+    if (!slug && !tenQH) continue;
+    // Đăng ký tên sổ tay và mã sổ tay
+    if (row.name) set(row.name, slug, tenQH);
+    if (row.maDoAn) set(row.maDoAn, slug, tenQH);
+    // Cập nhật _bySlug nếu có slug
+    if (slug) {
+      const ten = String(row.name || '').trim();
+      const tomTat = String(row.tenTomTat || row.short || ten || '').trim();
+      if (ten && !_bySlug.has(slug)) {
+        _bySlug.set(slug, { tenDayDu: ten, tenTomTat: tomTat });
+      }
+    }
+  }
+
+  // Scheme records: thêm tên scheme nếu chưa có
+  for (const rec of Array.isArray(schemeRecs) ? schemeRecs : []) {
+    const s = String(rec.slug || '').trim();
+    const n = String(rec.name || rec.ten || '').trim();
+    if (!s || _keyMap.has(s)) continue;
+    // Nếu name có trong registry, map s → entry của name
+    const hit = n ? _keyMap.get(n) : null;
+    if (hit) set(s, hit.slug, hit.tenQH);
+    else if (n) {
+      // Tạm thời đăng ký chỉ nếu không có entry khác cùng tên
+      _keyMap.set(s, { slug: s, tenQH: n });
+      _keyMap.set(n, { slug: s, tenQH: n });
+    }
+  }
+}
+
+/**
+ * Nạp registry tên hiển thị từ sổ tay JSON (qh-so-tay.json).
+ * Gọi sau khi tải soTayItems, trước khi cần getPlanTenTomTat.
+ * @param {Array<{ slug?: string, slugAll?: string, ten?: string, tenTomTat?: string }>} soTayItems
+ */
+export function loadPlanNames(soTayItems) {
+  _bySlug.clear();
+  for (const item of Array.isArray(soTayItems) ? soTayItems : []) {
+    const ten = String(item.ten || '').trim();
+    const tenTomTat = String(item.tenTomTat || ten || '').trim();
+    if (!ten && !tenTomTat) continue;
+    const allSlugs = new Set([
+      ...parseSlugs(item.slug),
+      ...parseSlugs(item.slugAll)
+    ]);
+    for (const slug of allSlugs) {
+      if (!_bySlug.has(slug)) {
+        _bySlug.set(slug, { tenDayDu: ten, tenTomTat });
+      }
+    }
+  }
+}
+
+/**
+ * Slug chính (canonical) của alias. '' nếu không tìm thấy.
+ * @param {string} alias slug/tenQH/tên sổ tay/mã sổ tay/alias cũ
+ */
+export function planKeyOf(alias) {
+  const a = String(alias || '').trim();
   if (!a) return '';
-  if (bySlug.has(a)) return a;
-  const exactTen = slugByTenQH.get(a);
-  if (exactTen) return exactTen;
-  for (const k of [a, a.toLowerCase()]) {
-    const set = aliasSlugs.get(k);
-    if (set && set.size === 1) return [...set][0];
+  const hit = _keyMap.get(a);
+  if (hit) return hit.slug;
+  // Thử trong SUPERSEDED_SCHEMES trực tiếp (trước rebuildPlanKeysFromCatalog)
+  const sup = SUPERSEDED_SCHEMES?.[a];
+  if (sup?.by) {
+    const hit2 = _keyMap.get(sup.by);
+    if (hit2) return hit2.slug;
+    return sup.by;
   }
   return '';
 }
 
-function rebuild() {
-  bySlug.clear();
-  slugByTenQH.clear();
-  aliasSlugs.clear();
-  const list = (catalogCache || []).filter((p) => p && (p.slug || p.tenQH));
-  for (const p of list) {
-    const slug = norm(p.slug) || norm(p.tenQH);
-    bySlug.set(slug, prefer(bySlug.get(slug), { slug, tenQH: norm(p.tenQH), legacy: !!p.legacy, mapid: mapIdNum(p.mapid) }));
-  }
-  for (const [slug, row] of bySlug) {
-    if (row.tenQH && !slugByTenQH.has(row.tenQH)) slugByTenQH.set(row.tenQH, slug);
-  }
-  const keepOfDropped = (d) => {
-    if (norm(d.keepSlug) && bySlug.has(norm(d.keepSlug))) return norm(d.keepSlug);
-    return slugByTenQH.get(norm(d.keep)) || '';
-  };
-  const droppedByMapId = new Map();
-  for (const d of droppedCache) {
-    if (!d) continue;
-    const keep = keepOfDropped(d);
-    if (!keep) continue;
-    addAlias(d.dropSlug, keep);
-    addAlias(d.drop, keep);
-    const m = mapIdNum(d.dropMapid);
-    if (m != null) droppedByMapId.set(m, keep);
-  }
-  if (twinsCache && typeof twinsCache.forEach === 'function') {
-    twinsCache.forEach((twin, legacy) => {
-      const slug = slugByTenQH.get(norm(twin));
-      if (slug) addAlias(legacy, slug);
-    });
-  }
-  for (const p of list) {
-    const slug = norm(p.slug) || norm(p.tenQH);
-    addAlias(slug, slug);
-    addAlias(p.tenQH, slug);
-    addAlias(p.tenRutGon, slug);
-    addAlias(p.tenDayDu, slug);
-  }
-  for (const [tileSlug, schemeSlug] of Object.entries(LOT_SCHEME_ALIAS || {})) {
-    if (bySlug.has(schemeSlug)) addAlias(tileSlug, schemeSlug);
-    else if (bySlug.has(tileSlug)) addAlias(schemeSlug, tileSlug);
-  }
-  // Đồ án bị hồ sơ mới thay thế (supersededSchemes.js): slug cũ → slug bản thay thế.
-  for (const [oldSlug, info] of Object.entries(SUPERSEDED_SCHEMES || {})) {
-    const to = norm(info && info.by);
-    if (bySlug.has(to)) addAlias(oldSlug, to);
-  }
-  for (const [from, to] of Object.entries(slugAliasCache || {})) {
-    if (bySlug.has(to)) addAlias(from, to);
-    else if (bySlug.has(from)) addAlias(to, from);
-  }
-  const slugOfMapId = (m) => {
-    if (m == null) return '';
-    for (const [slug, row] of bySlug) if (row.mapid === m) return slug;
-    return droppedByMapId.get(m) || '';
-  };
-  for (const s of schemeRowsCache) {
-    const slug = norm(s?.slug);
-    if (!slug) continue;
-    let target = bySlug.has(slug) ? slug : '';
-    if (!target && LOT_SCHEME_ALIAS[slug] && bySlug.has(LOT_SCHEME_ALIAS[slug])) target = LOT_SCHEME_ALIAS[slug];
-    if (!target && slugAliasCache[slug] && bySlug.has(slugAliasCache[slug])) target = slugAliasCache[slug];
-    if (!target) {
-      const dropped = droppedCache.find((d) => d && norm(d.dropSlug) === slug);
-      if (dropped) target = keepOfDropped(dropped);
-    }
-    if (!target) target = slugOfMapId(mapIdNum(s?.mapid));
-    if (!target) continue;
-    addAlias(slug, target);
-    addAlias(s.name, target);
-    if (s.catalogScheme) addAlias(s.catalogScheme, target);
-  }
-  for (const r of planRowsCache) {
-    if (!r) continue;
-    let slug = norm(r.slug);
-    if (!bySlug.has(slug)) slug = slugByTenQH.get(norm(r.zoomKey)) || '';
-    if (!slug && r.zoomKey && bySlug.has(norm(r.zoomKey))) slug = norm(r.zoomKey);
-    if (!slug && norm(r.slug)) slug = lookup(r.slug);
-    if (!slug) continue;
-    addAlias(r.slug, slug);
-    addAlias(r.zoomKey, slug);
-    addAlias(r.maDoAn, slug);
-    addAlias(r.id, slug);
-    addAlias(r.name, slug);
-  }
-}
-
-/** Gọi sau khi catalog đồ án đã tải / đổi. */
-export function rebuildPlanKeysFromCatalog(catalog, twins = null, schemes = null, dropped = null, slugAlias = null) {
-  catalogCache = Array.isArray(catalog) ? catalog : [];
-  if (twins) twinsCache = twins;
-  if (Array.isArray(schemes) && schemes.length) schemeRowsCache = schemes;
-  if (Array.isArray(dropped)) droppedCache = dropped;
-  if (slugAlias && typeof slugAlias === 'object') slugAliasCache = slugAlias;
-  rebuild();
-}
-
-/** Gọi khi hàng bảng sổ tay đã ghép (catalogTable). */
-export function registerSoTayPlanRows(rows, schemes = null) {
-  planRowsCache = Array.isArray(rows) ? rows : [];
-  if (Array.isArray(schemes) && schemes.length) schemeRowsCache = schemes;
-  rebuild();
-}
-
-/** Slug catalog của đồ án từ bất kỳ khóa/tên đã đăng ký; '' nếu không có hoặc nhập nhằng. */
-export function planKeyOf(alias) {
-  return lookup(alias);
-}
-
-export function tenQHOfPlanKey(key) {
-  const row = bySlug.get(norm(key));
-  return row ? row.tenQH : '';
-}
-
+/**
+ * tenQH chính (canonical trong catalog bucket) của alias. '' nếu không tìm thấy.
+ * @param {string} alias
+ */
 export function canonicalTenQH(alias) {
-  const key = lookup(alias);
-  return key ? tenQHOfPlanKey(key) : '';
+  const a = String(alias || '').trim();
+  if (!a) return '';
+  const hit = _keyMap.get(a);
+  if (hit) return hit.tenQH;
+  const sup = SUPERSEDED_SCHEMES?.[a];
+  if (sup?.by) {
+    const hit2 = _keyMap.get(sup.by);
+    if (hit2) return hit2.tenQH;
+  }
+  return '';
 }
 
-export function samePlan(a, b) {
-  const ka = lookup(a);
-  return !!ka && ka === lookup(b);
+/**
+ * Tra tên hiển thị theo slug chính.
+ * @param {string} slug
+ * @returns {{ tenDayDu: string, tenTomTat: string } | null}
+ */
+export function getPlanNames(slug) {
+  const s = String(slug || '').trim();
+  if (!s) return null;
+  return _bySlug.get(s) ?? null;
 }
 
-export function planKeyCount() {
-  return bySlug.size;
+/** Tên đầy đủ (Ten) theo slug; '' nếu chưa nạp hoặc không tìm thấy. */
+export function getPlanTenDayDu(slug) {
+  return getPlanNames(slug)?.tenDayDu ?? '';
+}
+
+/** Tên tóm tắt (TenTomTat) theo slug; '' nếu chưa nạp hoặc không tìm thấy. */
+export function getPlanTenTomTat(slug) {
+  return getPlanNames(slug)?.tenTomTat ?? '';
+}
+
+/** Số lượng alias đã đăng ký (dùng để kiểm tra). */
+export function planNamesSize() {
+  return _bySlug.size;
 }

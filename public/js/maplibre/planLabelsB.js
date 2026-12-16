@@ -8,7 +8,7 @@
  */
 
 import { ANCHOR } from './style.js';
-import { splitProjectName } from '../projectNames.js';
+import { getPlanTenTomTat } from '../planKey.js';
 
 export const SCHEME_SOURCE_ID = 'plan-b-scheme-src';
 export const SCHEME_LABEL_ID = 'plan-b-scheme-label';
@@ -266,7 +266,8 @@ function rebuildSchemePoints(map) {
     if (!name) continue;
     const at = geomPoint(f.geometry);
     if (!at || !Number.isFinite(at[0]) || !Number.isFinite(at[1])) continue;
-    const short = splitProjectName(name).tenRutGon || name;
+    const slug = String(props.ma_do_an || '').trim();
+    const short = (slug ? getPlanTenTomTat(slug) : '') || name;
     byId.set(String(id), {
       type: 'Feature',
       properties: {

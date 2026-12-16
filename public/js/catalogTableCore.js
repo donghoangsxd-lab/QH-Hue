@@ -510,7 +510,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     rows.push({
       id: item.ma,
       source: 'plan',
-      name: item.ten || names.tenRutGon || names.tenQH || '',
+      name: item.ten || names.tenDayDu || names.tenQH || '',
+      tenTomTat: item.tenTomTat || names.tenTomTat || names.tenRutGon || '',
       fullName: names.tenQH || item.ten || '',
       ward: wards.length ? wards.join(', ') : (item.dvhc || item.diaDiem || ''),
       wards,
@@ -537,8 +538,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       docsScore: docs.score,
       note: notes.join(' · '),
       zoomKey,
-      short: names.tenRutGon || '',
-      slug: p?.slug || '',
+      short: item.tenTomTat || names.tenTomTat || names.tenRutGon || '',
+      slug: p?.slug || item.slug || '',
       maDoAn: item.ma,
       quyetDinh: item.quyetDinh || '',
       linkGis: item.linkGis || '',
@@ -570,7 +571,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     rows.push({
       id: `web:${p.slug || names.tenQH}`,
       source: 'plan',
-      name: names.tenRutGon || names.tenQH || '',
+      name: names.tenDayDu || names.tenQH || '',
+      tenTomTat: names.tenTomTat || names.tenRutGon || '',
       fullName: names.tenQH || '',
       ward: wards.length ? wards.join(', ') : (Array.isArray(p.wards) ? p.wards.filter(Boolean).join(', ') : ''),
       wards,
@@ -597,6 +599,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       docsScore: docs.score,
       note: notes.join(' · '),
       zoomKey,
+      short: names.tenTomTat || names.tenRutGon || '',
       slug: p.slug || '',
       maDoAn: '',
       quyetDinh: p.decision?.name || '',
@@ -1422,6 +1425,7 @@ export function applySoTaySheetRows(items, rows) {
     const dayDu = sheetDayDu(raw);
     const patch = {
       ten: sheetField(raw, 'ten', dayDu),
+      tenTomTat: sheetField(raw, 'tenTomTat', dayDu),
       cap: sheetField(raw, 'cap', dayDu),
       phuong: sheetField(raw, 'phuong', dayDu),
       quyetDinh: sheetField(raw, 'quyetDinh', dayDu),
@@ -1435,6 +1439,7 @@ export function applySoTaySheetRows(items, rows) {
       cur = {
         ma,
         ten: '',
+        tenTomTat: '',
         cap: '',
         dvhc: '',
         diaDiem: '',
@@ -1454,6 +1459,7 @@ export function applySoTaySheetRows(items, rows) {
       byMa.set(ma, cur);
     }
     if (patch.ten !== undefined) cur.ten = patch.ten;
+    if (patch.tenTomTat !== undefined) cur.tenTomTat = patch.tenTomTat;
     if (patch.cap !== undefined) cur.cap = patch.cap ? normalizeSheetCap(patch.cap) : '';
     if (patch.phuong !== undefined) {
       cur.phuongSheet = patch.phuong;

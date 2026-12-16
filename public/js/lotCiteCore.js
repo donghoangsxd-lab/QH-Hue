@@ -386,12 +386,23 @@ export function issuerDvhcFromCatalogWards(wards = [], tenRutGon = '') {
   return '';
 }
 
-/** Ghép sổ tay chỉ khi trùng tên/mapid (QHPK/QHCT). */
-function findSoTayRowExact(soTay, { tenQH = '', tenDayDu = '', mapid = null, ma = '' } = {}) {
+/** Ghép sổ tay chỉ khi trùng slug / mã / mapid / tên (QHPK/QHCT).
+ *  Slug là khóa ổn định — ưu tiên cao nhất sau mã. */
+function findSoTayRowExact(soTay, { tenQH = '', tenDayDu = '', mapid = null, ma = '', slug = '' } = {}) {
   const list = Array.isArray(soTay) ? soTay : [];
   const keyMa = fold(ma);
   if (keyMa) {
     const hit = list.find((r) => r && fold(r.ma) === keyMa);
+    if (hit) return hit;
+  }
+  // So theo slug — khóa ổn định ưu tiên hơn tên
+  const slugKey = String(slug || '').trim();
+  if (slugKey) {
+    const hit = list.find((r) => {
+      if (!r) return false;
+      const slugs = [r.slug, ...(r.slugAll || '').split(/\s*;\s*/)].filter(Boolean);
+      return slugs.some((s) => s === slugKey);
+    });
     if (hit) return hit;
   }
   const mid = Number(mapid);
