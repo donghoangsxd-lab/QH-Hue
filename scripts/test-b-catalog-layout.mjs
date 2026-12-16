@@ -56,5 +56,24 @@ assert.ok(all.slice(mk, all.indexOf('@media (min-width: 901px)', mk)).includes('
 assert.ok(pkg.scripts.test.includes('scripts/test-b-catalog-layout.mjs'), 'test chua co trong npm test');
 assert.ok(css.includes('body.bottom-max.catalog-table-on #catalogTableHost'), 'cot trai khi phong to');
 assert.ok(!css.includes(' body.catalog-table-on #catalog') && !css.includes('{ body.catalog-table-on #catalog'), 'khong ap cot trai khi dock thu nho');
+// Padding o 2px (desktop) + be rong cot moi cho bang danh muc do an truc B.
+{
+  const cssAll = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8').split(String.fromCharCode(13)).join('');
+  const pm = cssAll.indexOf('B CATALOG PAD');
+  assert.ok(pm >= 0, 'thieu khoi B CATALOG PAD');
+  const pad = cssAll.slice(pm);
+  assert.ok(pad.includes('@media (min-width: 901px)'), 'padding 2px chi ap dung desktop');
+  const pi = pad.indexOf('catalog-plan-mode td {');
+  assert.ok(pi > 0 && /padding: 2px;/.test(pad.slice(pi, pad.indexOf('}', pi))), 'padding td 2px');
+  assert.ok(pad.slice(0, pi).includes('catalog-plan-mode th,'), 'padding th 2px');
+  const W = ['3.8%', '6.4%', '26.5%', '5.4%', '8.2%', '9.4%', '8.2%', '8.8%', '5.8%', '4.8%', '5.2%', '4.8%', '2.7%'];
+  assert.ok(Math.abs(W.reduce((a, b) => a + parseFloat(b), 0) - 100) < 0.01, 'tong be rong cot = 100%');
+  const jsCat = fs.readFileSync(path.join(root, 'public/js/catalogTable.js'), 'utf8');
+  const cg = jsCat.slice(jsCat.indexOf('colgroup.innerHTML'), jsCat.indexOf(';', jsCat.indexOf('colgroup.innerHTML')));
+  W.forEach((w, i) => {
+    assert.ok(cssAll.includes('catalog-plan-mode td:nth-child(' + (i + 1) + ') { width: ' + w + ';'), 'CSS cot ' + (i + 1) + ' = ' + w);
+    assert.ok(cg.includes('width:' + w), 'colgroup cot ' + (i + 1) + ' = ' + w);
+  });
+}
 console.log('test-b-catalog-layout: ok');
 

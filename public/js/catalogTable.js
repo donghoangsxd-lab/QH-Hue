@@ -1214,10 +1214,10 @@ function syncPlanColumns(planOnly) {
       colgroup = document.createElement('colgroup');
       table.insertBefore(colgroup, table.firstChild);
     }
-    colgroup.innerHTML = `<col style="width:4.5%"><col style="width:5%"><col style="width:24.5%">
-      <col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:6%">
-      <col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:9%">
-      <col style="width:7%"><col style="width:4%">`;
+    colgroup.innerHTML = `<col style="width:3.8%"><col style="width:6.4%"><col style="width:26.5%">
+<col style="width:5.4%"><col style="width:8.2%"><col style="width:9.4%"><col style="width:8.2%">
+<col style="width:8.8%"><col style="width:5.8%"><col style="width:4.8%"><col style="width:5.2%">
+<col style="width:4.8%"><col style="width:2.7%">`;
     head.innerHTML = `<th>STT</th>
       ${sortHeaderHtml('Mã', 'ma')}
       ${sortHeaderHtml('Tên quy hoạch', 'name', { id: 'catalogColName' })}

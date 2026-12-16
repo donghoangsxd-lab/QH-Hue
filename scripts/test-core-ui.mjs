@@ -545,7 +545,7 @@ assert.match(read('api/gee.js'), /ensureAdjustStub|syncApprovedAdjustToSoTay/);
 assert.match(read('services/projectStore.js'), /ensureAdjustStub/);
 assert.match(read('public/js/adjustImport.js'), /focusAdjustSupplement\(tenQH,\s*id\)|soTayMa/);
 assert.match(read('public/css/style.css'), /catalog-plan-mode th:nth-child\(3\)[\s\S]*width:\s*26%/);
-assert.match(read('public/css/style.css'), /catalog-plan-mode th:nth-child\(4\)[\s\S]*width:\s*8%/);
+assert.match(read('public/css/style.css'), /catalog-plan-mode th:nth-child\(4\)[\s\S]*width:\s*5\.4%/);
 assert.match(read('public/css/style.css'), /catalog-sort-btn|catalog-sort-arrow|catalog-sort-pri/);
 assert.match(read('public/js/catalogTable.js'), /sortPlanRowsByKeys|data-catalog-sort|togglePlanSort/);
 assert.match(read('public/js/catalogTableCore.js'), /'Cấp độ'|sortPlanRowsByKeys|LEVEL_SCALE[\s\S]*QHC 1\/10\.000/);
