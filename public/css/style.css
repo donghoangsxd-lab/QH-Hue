@@ -4601,31 +4601,31 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
 }
 /* % cố định tổng 100%: 13 cột (Văn bản + Dữ liệu + +); PX ~9%. */
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(1),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 4.5%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 3.8%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(2),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(2) { width: 5%; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(2) { width: 6.4%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(3),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { width: 24.5%; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { width: 26.5%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(4),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(4) { width: 8%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(4) { width: 5.4%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(5),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(5) { width: 9%; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(5) { width: 8.2%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(6),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(6) { width: 7%; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(6) { width: 9.4%; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(7),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(7) { width: 6%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(7) { width: 8.2%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(8),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(8) { width: 6%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(8) { width: 8.8%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(9),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(9) { width: 5%; text-align: right; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(9) { width: 5.8%; text-align: right; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(10),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(10) { width: 5%; text-align: right; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(10) { width: 4.8%; text-align: right; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(11),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(11) { width: 9%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(11) { width: 5.2%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(12),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(12) { width: 7%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(12) { width: 4.8%; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(13),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(13) { width: 4%; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(13) { width: 2.7%; text-align: center; }
 /* Mũi tên sắp xếp kiểu Excel: tam giác đặc, off xanh / on cam + số ưu tiên. */
 #catalogTableHost table.data-table.catalog-data-table th.catalog-sort-th {
   white-space: nowrap;
@@ -13529,3 +13529,19 @@ html.is-phone .esc-hint {
   body.bottom-max.catalog-table-on #catalogCharts .catalog-doc-fill { height: 100%; border-radius: 3px; }
 }
 
+
+/* B CATALOG PAD: bang danh muc do an - padding o 2px (desktop) va can lai be rong cot.
+   Cot thua khoang trong (STT, Cap do, Van ban, Du lieu, Them) thu hep; cot bi che chu (Ma, Quyet dinh,
+   Ngay ban hanh, Cap phe duyet, Dien tich, Dan so) noi rong. Ap dung ca phong to lan dock. */
+@media (min-width: 901px) {
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th,
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td {
+    padding: 2px;
+  }
+  /* Cot hep: tieu de xuong dong thay vi bi cat khi bang hep (vi du phong to o 1366px) */
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th,
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th {
+    white-space: normal;
+    overflow: hidden;
+  }
+}
