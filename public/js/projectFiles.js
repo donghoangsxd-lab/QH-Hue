@@ -502,6 +502,53 @@ function withPhase(parcels, phase) {
 }
 
 /** Chỉ lô hiện trạng — nguồn linked / pack tĩnh / GCS role / GeoJSON chuyên ngành. */
+// Lớp «Hiện trạng sử dụng đất» trong catalog chuyên ngành (data/chuyen-nganh/index.json) theo slug đồ án.
+// Nhiều QHPK/QHCT chỉ có HT ở đây (file GCS chuyen-nganh/v1/… hoặc projects/<slug>/hien-trang.json),
+// không có projects/<slug>/hien-trang.json và tên file không phải hien-trang-su-dung-dat.geojson.
+let cnHtIndexJob = null;
+function cnHtIndex() {
+  if (!cnHtIndexJob) {
+    cnHtIndexJob = fetch(linkedAssetHref('data/chuyen-nganh/index.json', SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) })
+      .then(res => (res.ok ? res.json() : null))
+      .then(doc => {
+        const list = Array.isArray(doc) ? doc : doc && Array.isArray(doc.layers) ? doc.layers : [];
+        const by = new Map();
+        list.forEach(l => {
+          if (!l || !l.file || l.status !== 'hien-trang' || l.sector !== 'sdd') return;
+          if (!/Polygon/.test(l.geomType || '')) return;
+          const label = String(l.name || '').normalize('NFC').toLowerCase();
+          if (!/sử dụng đất|sử dụng đât/.test(label)) return;
+          if (!by.has(l.scheme)) by.set(l.scheme, []);
+          by.get(l.scheme).push(l);
+        });
+        by.forEach(rows => rows.sort((a, b) => (Number(b.featureCount) || 0) - (Number(a.featureCount) || 0)));
+        return by;
+      })
+      .catch(err => { cnHtIndexJob = null; console.warn('Catalog chuyên ngành HT lỗi:', err); return new Map(); });
+  }
+  return cnHtIndexJob;
+}
+
+async function loadHtFromChuyenNganhIndex(entry) {
+  if (!entry || !entry.slug) return [];
+  const by = await cnHtIndex();
+  const rows = by.get(entry.slug) || [];
+  for (const l of rows) {
+    try {
+      const res = await fetch(linkedAssetHref(l.file, SHELL_V), { signal: AbortSignal.timeout(ROLE_FETCH_MS) });
+      if (!res.ok) continue;
+      const doc = await res.json();
+      const out = Array.isArray(doc && doc.parcels)
+        ? withPhase(doc.parcels, 'HT')
+        : parcelsFromCollection(doc, 'HT');
+      if (out.length) return out;
+    } catch (err) {
+      console.warn(`Chuyên ngành HT «${entry.tenQH}» (${l.file}) lỗi:`, err);
+    }
+  }
+  return [];
+}
+
 async function loadHtParcels(entry) {
   if (!entry) return [];
   if (entry.linked && entry.linkedLots && entry.linkedLots[LOT_LAYER.HT]) {
@@ -538,7 +585,8 @@ async function loadHtParcels(entry) {
       console.warn(`Chuyên ngành HT «${entry.tenQH}» lỗi:`, err);
     }
   }
-  return [];
+  // Còn lại: lớp HT SDĐ ghi trong catalog chuyên ngành (đường dẫn thật, kể cả GCS / tên file khác).
+  return loadHtFromChuyenNganhIndex(entry);
 }
 
 async function loadDir(entry) {
@@ -977,6 +1025,33 @@ export async function projectLayersOf(tenQH, hint = null) {
 }
 
 /** Lô (HT + QH) của đồ án đã tải (projectLayersOf tải trước); chưa tải → [] */
+/** MapLibre: nạp lô HT của một đồ án (tile chỉ có QH). Trả về lô HT đã có hình. */
+export async function ensureHtLots(tenQH) {
+  const entry = (state.projectCatalog || []).find((p) => p && p.tenQH === tenQH && !p.sheetOnly);
+  if (!entry) return [];
+  const cur = cache.get(tenQH);
+  if (cur && Array.isArray(cur.parcels) && cur.parcels.some((p) => p && p.phase !== 'QH')) {
+    return cur.parcels.filter((p) => p && p.geometry && p.phase !== 'QH');
+  }
+  if (cur && cur.htLoaded && !cur.deferred) return [];
+  try {
+    const ht = await loadHtParcels(entry);
+    const keep = cur && Array.isArray(cur.parcels) && !cur.deferred && !cur.htOnly ? cur.parcels.filter((p) => p && p.phase === 'QH') : [];
+    cache.set(tenQH, {
+      saved: entry.saved || 0,
+      legacy: !!entry.legacy,
+      parcels: [...ht, ...keep],
+      deferred: false,
+      htLoaded: true,
+      htOnly: keep.length === 0
+    });
+    return ht.filter((p) => p && p.geometry);
+  } catch (err) {
+    console.warn(`Tải hiện trạng «${tenQH}» lỗi:`, err);
+    return [];
+  }
+}
+
 export function cachedLots(tenQH) {
   const row = cache.get(tenQH);
   return row ? row.parcels.filter(p => p && p.geometry) : [];
