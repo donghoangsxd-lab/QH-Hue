@@ -2110,6 +2110,42 @@ function levelStackDatasets(stats, extra = {}) {
   ];
 }
 
+
+/** Cột trái danh mục B: chú giải HTML cho 2 donut + cột năm, và thanh phủ hồ sơ QĐ / QL / TM (cùng cờ cột Văn bản). */
+function catalogLegendHtml(labels, data, colors) {
+  const total = data.reduce((a, b) => a + (Number(b) || 0), 0);
+  return labels.map((lb, i) => {
+    const n = Number(data[i]) || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return `<div class="catalog-leg-row"><i style="background:${colors[i]}"></i><span class="catalog-leg-name">${escapeHtml(String(lb))}</span><b>${n}</b><small>${pct}%</small></div>`;
+  }).join('');
+}
+
+function paintCatalogSideLegends({ status, level, docs }) {
+  const sEl = $('catalogStatusLegend');
+  if (sEl) sEl.innerHTML = catalogLegendHtml(...status);
+  const lEl = $('catalogLevelLegend');
+  if (lEl) lEl.innerHTML = catalogLegendHtml(...level);
+  const yEl = $('catalogYearLegend');
+  if (yEl && !yEl.childElementCount) {
+    yEl.innerHTML = [['QHC', '#38bdf8'], ['QHPK', '#f59e0b'], ['QHCT', '#a78bfa']]
+      .map(([lb, c]) => `<span class="catalog-leg-chip"><i style="background:${c}"></i>${lb}</span>`).join('');
+  }
+  const dEl = $('catalogDocsBars');
+  if (dEl && docs) {
+    const total = docs.total || 0;
+    const pct = (n) => (total ? Math.round((n / total) * 1000) / 10 : 0);
+    dEl.innerHTML = [
+      ['QĐ phê duyệt', docs.qd, '#38bdf8'],
+      ['Quy định quản lý', docs.ql, '#f59e0b'],
+      ['Thuyết minh', docs.tm, '#22c55e']
+    ].map(([lb, n, c]) => {
+      const p = pct(n);
+      return `<div class="catalog-doc-row"><span class="catalog-doc-name">${lb}</span><b>${n}${total ? `/${total}` : ''}</b><small>${p}%</small><div class="catalog-doc-track"><div class="catalog-doc-fill" style="width:${Math.min(100, p)}%;background:${c}"></div></div></div>`;
+    }).join('');
+  }
+}
+
 function paintCharts() {
   syncCatalogChartsCompact();
   const wrap = $('catalogCharts');
@@ -2210,6 +2246,12 @@ function paintCharts() {
       options: { ...common, cutout: '62%' }
     });
   }
+
+  paintCatalogSideLegends({
+    status: [statusLabels, statusData, statusColors],
+    level: [levelLabels, levelData, levelColors],
+    docs: countPlanDocs(chartRows, { activeOnly: false })
+  });
 
   const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#cbd5e1';
   const yearDatasets = levelStackDatasets(yearStats);
