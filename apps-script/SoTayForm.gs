@@ -1,6 +1,6 @@
 /**
  * Sổ tay QH — form thêm đồ án / ĐCCB, mã tự sinh. Dán file này vào dự án Apps Script gắn với Google Sheet
- * (cùng dự án với Code.gs), kèm file SoTayForm.html. Không cần Deploy lại web app.
+ * (cùng dự án với Code.gs), kèm file SoTayFormUi.html (Apps Script không cho .gs và .html trùng tên). Không cần Deploy lại web app.
  *
  * Chỉ THÊM dòng vào tab SoTayQH (chèn ngay sau dòng cuối của đồ án gốc / dãy mã). Không xóa, không ghi đè dòng
  * cũ, không đổi tên tiêu đề cột. Cột tìm theo tên tiêu đề, không theo vị trí.
@@ -42,7 +42,7 @@ function soTayFormOpenPlan() { stfShow_('plan'); }
 function soTayFormOpenChild() { stfShow_('child'); }
 
 function stfShow_(mode) {
-  var t = HtmlService.createTemplateFromFile('SoTayForm');
+  var t = HtmlService.createTemplateFromFile('SoTayFormUi');
   t.mode = mode;
   var html = t.evaluate().setTitle('Sổ tay QH');
   SpreadsheetApp.getUi().showSidebar(html);

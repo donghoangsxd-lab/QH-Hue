@@ -157,7 +157,7 @@ assert.equal(place({ rowId: 'Z.Z.001/01', ma: 'Z.Z.001', cap: 'ĐCCB' }), 0, 'kh
 const gsFiles = ['Code.gs', 'SoTayForm.gs'];
 const onOpenCount = gsFiles.reduce((n, f) => n + (read('../apps-script/' + f).match(/^function onOpen\s*\(/gm) || []).length, 0);
 assert.equal(onOpenCount, 1, 'dự án Apps Script chỉ được có một onOpen');
-const html = read('../apps-script/SoTayForm.html');
+const html = read('../apps-script/SoTayFormUi.html');
 for (const fn of ['soTayFormInit', 'soTayFormPreview', 'soTayFormSave']) {
   assert.match(gsSrc, new RegExp('^function ' + fn + '\\('.replace('\\\\', '\\'), 'm'));
   assert.ok(html.includes(fn), fn);
@@ -165,6 +165,19 @@ for (const fn of ['soTayFormInit', 'soTayFormPreview', 'soTayFormSave']) {
 assert.match(gsSrc, /addItem\('Thêm đồ án'/);
 assert.match(gsSrc, /addItem\('Thêm ĐCCB \/ đính chính'/);
 assert.match(read('../apps-script/appsscript.json'), /script\.container\.ui/);
+// Tên file HTML sidebar không được trùng SoTayForm.gs; thẻ script đóng phải là </script> thật
+assert.ok(!fs.existsSync(new URL('../apps-script/SoTayForm.html', import.meta.url)), 'không còn apps-script/SoTayForm.html');
+assert.match(gsSrc, /createTemplateFromFile\('SoTayFormUi'\)/);
+assert.doesNotMatch(gsSrc, /createTemplateFromFile\('SoTayForm'\)/);
+assert.doesNotMatch(gsSrc, /SoTayForm\.html/);
+{
+  const open = (html.match(/<script\b/gi) || []).length;
+  const close = (html.match(/<\/script\s*>/gi) || []).length;
+  assert.ok(open >= 1, 'HTML có thẻ script');
+  assert.equal(close, open, 'số </script> phải bằng số <script');
+  const escaped = '<' + '\\' + '/script>';
+  assert.ok(!html.split(/\r?\n/).some((l) => l.trim() === escaped), 'không có dòng </script> bị escape');
+}
 const code = read('../apps-script/Code.gs');
 assert.match(code, /\(\\\/\[0-9\]\{1,4\}\)\?\$\/\.test\(id\)/);
 assert.match(code, /"HieuLuc": \["hieuLuc", 120\]/);
