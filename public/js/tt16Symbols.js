@@ -1446,6 +1446,14 @@ function freePatternKey(text) {
   // «Đất nông nghiệp…, kết hợp du lịch…» (QHPK Hương Vinh, lô DNN): tên bắt đầu bằng nông nghiệp là đất nông nghiệp,
   // dù cụm «du lịch» phía sau khớp luật DL đứng trước NN trong PHRASE_RULES (Dong 16/12/2026).
   if (/^(DAT)?NONGNGHIEP/.test(compact)) return 'NN';
+  // Xếp theo chữ loại đất đứng đầu tên, trước luật «du lịch» (Dong 16/12/2026 22:02):
+  // «Đất thương mại dịch vụ (Dịch vụ du lịch)» (QHPK Phía Bắc trục trung tâm Lăng Cô 2023) → 9-TM;
+  // «Đất sử dụng hỗn hợp (TMDV, căn hộ du lịch, nghỉ dưỡng, khách sạn,…)» (QHPK Phía Nam… Lăng Cô 2021) → O-HH.
+  // Chỉ khi tên có chữ du lịch / nghỉ dưỡng (không có thì luật cũ đã đúng); «kết hợp nhà ở» vẫn là hỗn hợp.
+  if (/DULICH|NGHIDUONG|RESORT/.test(compact)) {
+    if (/^(DAT)?(THUONGMAIDICHVU|TMDV)/.test(compact) && !/KETHOPNHAO/.test(compact)) return '9-TM';
+    if (/^(DAT)?(SUDUNGHONHOP|SDHONHOP|HONHOP)/.test(compact)) return 'O-HH';
+  }
   const hit = PHRASE_RULES.find(([, re]) => re.test(compact));
   if (hit) return hit[0] === 'SCHOOL' ? schoolPatternKey(compact, words) : hit[0];
   const rule = landRule(name);
@@ -1623,6 +1631,10 @@ function lotNameCodeKey(text) {
  * Dùng cho filter lớp fill-pattern MapLibre (so khớp không phân biệt hoa thường).
  */
 const FREE_TEXT_NN_LAYERS = ['Đất nông nghiệp đô thị, kết hợp du lịch sinh thái'];
+const FREE_TEXT_LEADING_LAYERS = {
+  '9-TM': ['Đất thương mại dịch vụ (Dịch vụ du lịch)'],
+  'O-HH': ['Đất sử dụng hỗn hợp (TMDV, căn hộ du lịch, nghỉ dưỡng, khách'],
+};
 export function loaiDatAliasesForTt16Key(key) {
   const k = String(key || '').trim();
   if (!k) return [];
@@ -1636,6 +1648,8 @@ export function loaiDatAliasesForTt16Key(key) {
   // Biến thể hoa thường — tile QHCT hay ghi DAT_Cayxanhhanche, PATTERN_CODES ghi DAT_CAYXANHHANCHE.
   // Lớp tên tự do được xếp về NN dù có chữ «du lịch» (QHPK Hương Vinh): hatch NN lọc theo loai_dat/l nên phải thêm tên lớp.
   if (k === 'NN') for (const v of FREE_TEXT_NN_LAYERS) out.add(v);
+  // Tên lớp tự do xếp theo chữ đứng đầu: hatch của khóa đích lọc theo loai_dat/l nên phải thêm tên lớp.
+  for (const v of FREE_TEXT_LEADING_LAYERS[k] || []) out.add(v);
   for (const v of [...out]) {
     out.add(v.toUpperCase());
     out.add(v.toLowerCase());
