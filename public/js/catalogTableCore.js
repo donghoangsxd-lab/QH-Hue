@@ -69,6 +69,25 @@ export function countPlanDocs(rows, { activeOnly = true } = {}) {
   return { total: list.length, qd, ql, tm };
 }
 
+/**
+ * Đếm file PDF hồ sơ (Quyết định / Quy định quản lý / Thuyết minh) đang chờ admin duyệt,
+ * trên danh mục đồ án đã nạp (getProjectIndex gắn proposal cho hồ sơ chờ duyệt).
+ * Mỗi đồ án có proposal: 1 file Quyết định + mỗi loại trong proposal.docs.
+ * catalog không phải mảng → null (không đếm được).
+ */
+export function countPendingDecisionFiles(catalog) {
+  if (!Array.isArray(catalog)) return null;
+  let n = 0;
+  for (const p of catalog) {
+    const pr = p && p.proposal;
+    if (!pr || typeof pr !== 'object' || !pr.at) continue;
+    n += 1;
+    const docs = pr.docs && typeof pr.docs === 'object' ? pr.docs : {};
+    for (const role of ['quy-dinh', 'thuyet-minh']) if (docs[role]) n += 1;
+  }
+  return n;
+}
+
 const DOSSIER_FILE_KEY = { 'phe-duyet': 'qd', 'quy-dinh': 'ql', 'thuyet-minh': 'tm' };
 
 function addDossierDoc(out, doc) {
