@@ -172,7 +172,7 @@ const ranhSrc = read('public/js/maplibre/ranhLayer.js');
 assert.match(ranhSrc, /row\.hidden = !\(axisActive && cap === activeCap\)/, 'chú giải theo tab');
 assert.doesNotMatch(ranhSrc, /setRanhAll/);
 assert.match(read('public/css/style.css'), /\.legend-ranh \.tt16-row\[hidden\]/);
-assert.match(html, /<div class="legend-sub">Ranh quy hoạch<\/div>/);
+assert.doesNotMatch(html, /<div class="legend-sub">Ranh quy hoạch<\/div>/, 'bỏ đầu mục «Ranh quy hoạch» (chỉ có 1 mục con)');
 assert.match(html, /tt16-frame-ranh-qhct/);
 assert.match(read('public/css/style.css'), /\.tt16-frame-ranh-qhc/);
 const axesUi = read('public/js/maplibre/axesUi.js');

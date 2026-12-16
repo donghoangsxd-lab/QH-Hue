@@ -2588,6 +2588,7 @@ body.plan-info-open #planInfoSlot .leaflet-popup-content {
 #rpDock #tabLegend .legend-main,
 #rpDock #tabLegend .layer-main-pane,
 #rpDock #tabLegend .legend-display,
+#rpDock #tabLegend .legend-phase,
 #rpDock #tabLegend .legend-extra,
 #rpDock #tabLegend .layer-map-pane { display: block; height: auto; max-height: none; min-height: 0; flex: none; overflow: visible; }
 .axis-fold > .layer-map-pane { overflow: visible; padding-top: 0; }
@@ -3386,6 +3387,9 @@ body.dvhc-browse .ua-badge-name { display: none; }
 #btnLegendFold[aria-pressed="true"] .ico { transform: none; }
 #btnLegendFold:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 .legend-display { flex: 0 0 auto; }
+/* Chú giải: «Viền lô theo giai đoạn» xuống cuối (trên «Độ trong suốt»); ẩn khung ranh khi không còn hàng nào hiện. */
+#tabLegend .legend-phase { border-top: 0; }
+#tabLegend .legend-display:not(:has(#legendRanh:not([hidden]), #legendQhcExtRow:not([hidden]))) { display: none !important; }
 .legend-display .layer-map-tab { justify-content: flex-start; padding-left: 10px; }
 .legend-sub { margin: 4px 0 2px; font-family: var(--axis-font); font-size: var(--axis-fs-header); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--axis-color-muted); }
 .lot-opacity-row {
@@ -9793,6 +9797,7 @@ body.project-review.la-page #projectReviewHost {
   #tabLegend .legend-main,
   #tabLegend .layer-main-pane,
   #tabLegend .legend-display,
+  #tabLegend .legend-phase,
   #tabLegend .layer-map-pane {
     display: block;
     height: auto;
@@ -10453,6 +10458,7 @@ body.project-review.la-page #projectReviewHost {
 #legendSector .htkt-legend-row button { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 #legendSector .htkt-legend-row.is-on button { font-weight: 700; color: var(--axis-color-strong); }
 #tabLegend.is-htkt .legend-display,
+#tabLegend.is-htkt .legend-phase,
 #tabLegend.is-htkt .legend-find,
 #tabLegend.is-htkt #parcelLegend,
 #tabLegend.is-htkt .road-net,
@@ -10506,6 +10512,7 @@ body.project-review.la-page #projectReviewHost {
 #legendXh #xahoiHeat { margin-top: 4px; padding-top: 4px; }
 #legendXh .heat-legend { margin: 4px 0 2px; }
 #tabLegend.is-xh .legend-display,
+#tabLegend.is-xh .legend-phase,
 #tabLegend.is-xh .legend-main,
 #tabLegend.is-xh .legend-find,
 #tabLegend.is-xh #parcelLegend,
@@ -10566,6 +10573,7 @@ body.project-review.la-page #projectReviewHost {
   background: rgba(251, 191, 36, 0.18);
 }
 #tabLegend.is-dt .legend-display,
+#tabLegend.is-dt .legend-phase,
 #tabLegend.is-dt .legend-main,
 #tabLegend.is-dt .legend-find,
 #tabLegend.is-dt #parcelLegend,
@@ -11171,6 +11179,7 @@ html.is-phone.is-landscape .axis-dock button span {
 #tabLegend.map-float .legend-main,
 #tabLegend.map-float .layer-main-pane,
 #tabLegend.map-float .legend-display,
+#tabLegend.map-float .legend-phase,
 #tabLegend.map-float .legend-extra,
 #tabLegend.map-float .layer-map-pane {
   display: block;
