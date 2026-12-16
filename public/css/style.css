@@ -4605,25 +4605,25 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
 }
 /* % cố định tổng 100%: 13 cột (Văn bản + Dữ liệu + +); PX ~9%. */
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(1),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 48px; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(1) { width: 42px; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(2),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(2) { width: 62px; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(2) { width: 59px; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(3),
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { width: auto; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(4),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(4) { width: 80px; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(4) { width: 75px; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(5),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(5) { width: 140px; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(5) { width: 92px; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(6),
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(6) { width: 134px; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(7),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(7) { width: 70px; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(7) { width: 64px; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(8),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(8) { width: 150px; text-align: center; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(8) { width: 148px; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(9),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(9) { width: 64px; text-align: right; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(9) { width: 72px; text-align: right; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(10),
-#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(10) { width: 54px; text-align: right; }
+#catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(10) { width: 60px; text-align: right; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(11),
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(11) { width: 82px; text-align: center; }
 #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(12),
@@ -13700,4 +13700,149 @@ html.is-phone .esc-hint {
   body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogTableScroll,
   body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogEditPanel { display: none !important; }
   body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogTopStrip { flex: 1 1 0; min-height: 0; }
+}
+/* B CATALOG FLIP: chia 1/5 trai | 4/5 phai (desktop).
+   Dock 1/4: trai 1/5 = pie theo cap quy hoach; phai 4/5 = mot bieu do (phuong/xa <-> nam) lat trang bang ‹ › + cham.
+   Phong to: cot trai 1/5 suot chieu cao duoi header; dai lat trang o 4/5 phai, cao = 1/4 man hinh - header;
+   bang o duoi phai: 3/4 chieu cao man hinh x 4/5 chieu rong. Dien thoai khong doi. */
+.catalog-top-flip, .catalog-top-dots { display: none; }
+@media (min-width: 901px) {
+  body.catalog-table-on #catalogTopStrip:not([hidden]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 2px 4px;
+  }
+  body.catalog-table-on #catalogTopStrip .catalog-top-card { grid-row: 1; grid-column: 2; }
+  body.catalog-table-on #catalogTopStrip[data-top-page="ward"] .catalog-top-card[data-b-top="year"],
+  body.catalog-table-on #catalogTopStrip[data-top-page="year"] .catalog-top-card[data-b-top="ward"] { display: none; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-flip {
+    display: inline-flex; align-items: center; justify-content: center;
+    grid-row: 1; align-self: center;
+    width: 22px; height: 34px; padding: 0;
+    border: 1px solid var(--border-color); border-radius: var(--r-sm);
+    background: rgba(15, 23, 42, 0.5); color: var(--accent-cyan);
+    font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  body.catalog-table-on #catalogTopStrip .catalog-top-prev { grid-column: 1; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-next { grid-column: 3; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-dots { grid-row: 2; grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; padding-top: 2px; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-dot { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 1px solid var(--text-muted, #94a3b8); background: transparent; cursor: pointer; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-dot.is-on { background: var(--accent-cyan); border-color: var(--accent-cyan); }
+
+  /* Dock: 1/5 trai pie cap quy hoach | 4/5 phai dai lat trang */
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost.catalog-table-host:has(> #catalogTopStrip:not([hidden])) {
+    display: grid;
+    grid-template-columns: 20% minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > .catalog-toolbar { grid-column: 1 / -1; grid-row: 1; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost > #catalogCharts { display: none !important; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts {
+    display: grid !important;
+    grid-column: 1; grid-row: 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0; max-height: none; padding: 0; overflow: hidden;
+    border-right: 1px solid var(--border-color); border-bottom: 0;
+  }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts .catalog-chart-top,
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts .catalog-chart-pies { display: contents; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts [data-b-chart]:not([data-b-chart="level"]) { display: none !important; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts [data-b-chart="level"] {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+    padding: 4px 8px 6px; border: 0; background: rgba(15, 23, 42, 0.35);
+  }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-title { flex: 0 0 auto; font-size: var(--fs-xs); font-weight: 650; color: var(--accent-cyan); }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-body { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; gap: 6px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-wrap { position: relative; flex: 0 0 46%; height: auto; min-height: 0; max-height: none; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-legend { display: flex; flex-direction: column; justify-content: safe center; flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-leg-row { flex: 0 0 auto; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 4px; font-size: 10.5px; line-height: 1.35; color: var(--text-secondary, #cbd5e1); }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-leg-row i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogTopStrip { grid-column: 2; grid-row: 2; min-height: 0; }
+
+  /* Phong to: cot trai 1/5, phai 4/5; bang 3/4 chieu cao man hinh */
+  body.bottom-max.catalog-table-on #catalogTableHost.catalog-table-host:has(> #catalogCharts:not([hidden])) {
+    grid-template-columns: 20% minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) 75vh;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogCharts { grid-column: 1; grid-row: 3 / 5; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogTopStrip {
+    grid-column: 2; grid-row: 3; height: auto; max-height: none;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogTableScroll { grid-column: 2; grid-row: 4; }
+}
+/* B CATALOG COLS 2: bang danh muc do an desktop - cot vua noi dung + tieu de va tam giac sap xep cung mot dong;
+   Phuong / xa xuong dong thay vi bi cat; be rong du don cho Ten quy hoach. Van ban / Du lieu / Them giu nguyen. Dien thoai khong doi. */
+@media (min-width: 901px) {
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th,
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th { white-space: nowrap; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th .catalog-sort-label { white-space: nowrap; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode tbody td.catalog-ward { white-space: normal; overflow-wrap: anywhere; word-wrap: break-word; overflow: visible; text-overflow: clip; }
+}
+/* B CATALOG DASH REUSE: cot trai phong to them khoi «Rà soát tuổi đồ án» (dung chung markup/CSS voi Dashboard), 5 khoi cao bang nhau.
+   Dock trai chi pie cap quy hoach. Dien thoai khong doi (an khoi tuoi). */
+.catalog-chart-age { display: none; }
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogCharts { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-chart-age { display: flex; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; justify-content: safe center; gap: 3px; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars .pd-age-row { font-size: 10.5px; }
+  body.catalog-table-on #catalogTopStrip .catalog-top-card[data-b-top="year"] .catalog-chart-legend-inline { display: none; }
+}
+/* B CATALOG LEFT DONUT: cot 1/5 ben trai (dock va phong to, desktop) = donut theo cap quy hoach + dong tung cap (so, %) + «Rà soát tuổi đồ án».
+   Lap day cot, khong de trong. Cac bieu do cot trai khac an tren desktop. Dien thoai khong doi. */
+.catalog-age-summary { display: none; }
+@media (min-width: 901px) {
+  body.catalog-table-on #catalogCharts [data-b-chart]:not([data-b-chart="level"]):not([data-b-chart="age"]) { display: none !important; }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts .catalog-chart-age[data-b-chart="age"],
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-chart-age { display: flex !important; flex-direction: column; min-height: 0; overflow: hidden; padding: 4px 8px 6px; background: rgba(15, 23, 42, 0.35); }
+  body.catalog-table-on #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts,
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogCharts {
+    display: grid !important; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  body.catalog-table-on #catalogCharts .catalog-chart-age .catalog-chart-title { flex: 0 0 auto; font-size: var(--fs-xs); font-weight: 650; color: var(--accent-cyan); }
+  body.catalog-table-on #catalogCharts .catalog-age-summary { display: block; flex: 0 0 auto; font-size: 10.5px; color: #fbbf24; margin: 2px 0 4px; }
+  body.catalog-table-on #catalogCharts .catalog-age-bars { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; justify-content: safe center; gap: 4px; }
+  body.catalog-table-on #catalogCharts .catalog-age-bars .pd-age-row { font-size: 10.5px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-legend { display: flex; }
+}
+/* B CATALOG LEFT FILL: cot 1/5 trai lap day (dock va phong to, desktop).
+   Dock (~226px): tren = donut cap + dong tung cap; duoi = «Rà soát tuổi đồ án» (tom tat + 5 dong mini bar) du 5 dong khong cuon.
+   Phong to: donut to hon, dong chu giai cap gian deu; 5 dong tuoi gian deu lap day khoi duoi. Dien thoai khong doi. */
+@media (min-width: 901px) {
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts {
+    grid-template-rows: minmax(0, 0.82fr) minmax(0, 1fr); gap: 4px;
+  }
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts .catalog-chart-age[data-b-chart="age"] { padding: 2px 8px 3px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-chart-age .catalog-chart-title { line-height: 1.2; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-summary { margin: 1px 0 2px; line-height: 1.2; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars { justify-content: space-between; gap: 1px; overflow: hidden; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-row { font-size: 10px; line-height: 1.2; }
+  body.bottom-max.catalog-table-on #catalogCharts [data-b-chart="level"] .catalog-chart-body { flex-direction: column; align-items: stretch; }
+  body.bottom-max.catalog-table-on #catalogCharts [data-b-chart="level"] .catalog-chart-body .catalog-chart-wrap { flex: 1 1 0 !important; width: 100%; height: auto !important; min-height: 0; max-height: none !important; }
+  body.bottom-max.catalog-table-on #catalogCharts [data-b-chart="level"] .catalog-chart-legend { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars { justify-content: space-evenly; gap: 6px; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars .pd-age-row { font-size: 12px; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars .pd-bar-track { height: 10px; }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-age-summary { font-size: 12px; margin: 4px 0 6px; }
+}
+/* B CATALOG LEFT DOCK SIDE: dock 1/4 chi cao ~226px nen cot trai xep canh nhau: donut cap (+ dong tung cap) ben trai, «Rà soát tuổi đồ án» ben phai. */
+@media (min-width: 901px) {
+  body.catalog-table-on:not(.bottom-max) #catalogTableHost:has(> #catalogTopStrip:not([hidden])) > #catalogCharts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); gap: 4px;
+  }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-body { flex-direction: column; align-items: center; gap: 2px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-wrap { flex: 1 1 0 !important; width: 100%; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-legend { flex: 0 0 auto; width: 100%; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; overflow: hidden; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-leg-row { grid-template-columns: 7px auto auto; justify-content: start; font-size: 9.5px; gap: 2px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars { justify-content: space-evenly; }
+}
+/* B CATALOG LEFT DOCK SIDE 2: chu giai cap xep 3 dong duoi donut (du %); nhan tuoi vua noi dung de mini bar con cho. */
+@media (min-width: 901px) {
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-chart-legend { grid-template-columns: minmax(0, 1fr); }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart="level"] .catalog-leg-row { grid-template-columns: 7px minmax(0, 1fr) auto auto; font-size: 10px; gap: 4px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-row { grid-template-columns: auto minmax(16px, 1fr) auto; gap: 5px; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-lbl { white-space: nowrap; }
+  body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-chart-age[data-b-chart="age"] { padding-left: 6px; padding-right: 6px; }
 }

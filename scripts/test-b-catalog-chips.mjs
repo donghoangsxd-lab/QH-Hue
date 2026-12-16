@@ -39,7 +39,7 @@ assert.match(head, /flex-wrap: nowrap;/);
 assert.match(head, /\.catalog-query-stat,[\s\S]*\.catalog-chart-summary,[\s\S]*display: none !important;/, 'bo dong thong ke dai');
 
 // Cot: px vua noi dung
-assert.match(css, /catalog-plan-mode td:nth-child\(4\) \{ width: 80px;/, 'Cap do 80px du QHC 1/10.000');
+assert.match(css, /catalog-plan-mode td:nth-child\(4\) \{ width: 75px;/, 'Cap do 75px vua QHC 1/10.000');
 assert.match(css, /catalog-plan-mode td:nth-child\(3\) \{ width: auto;/, 'Ten lay phan con lai');
 
 assert.ok(pkg.scripts.test.includes('scripts/test-b-catalog-chips.mjs'), 'test chua co trong npm test');

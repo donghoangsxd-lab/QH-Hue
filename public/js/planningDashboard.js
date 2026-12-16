@@ -123,6 +123,61 @@ function getChartCtor() {
   return typeof window !== 'undefined' && typeof window.Chart === 'function' ? window.Chart : null;
 }
 
+/**
+ * Biểu đồ «Đồ án phê duyệt theo năm & sóng điều chỉnh cục bộ»: cột chồng QHC/QHPK/QHCT + đường vàng «Lượt ĐCCB».
+ * Dùng chung cho Dashboard và dải biểu đồ của danh mục trục B.
+ */
+export function createPlanTimelineChart(canvas, timeline, { onYearClick = null, legendDisplay = true } = {}) {
+  const ChartCtor = getChartCtor();
+  if (!ChartCtor || !canvas) return null;
+  return new ChartCtor(canvas, {
+    type: 'bar',
+    data: {
+      labels: timeline.map((x) => String(x.year)),
+      datasets: [
+        { label: 'QHC', data: timeline.map((x) => x.QHC), backgroundColor: COLOR.QHC, stack: 'plans' },
+        { label: 'QHPK', data: timeline.map((x) => x.QHPK), backgroundColor: COLOR.QHPK, stack: 'plans' },
+        { label: 'QHCT', data: timeline.map((x) => x.QHCT), backgroundColor: COLOR.QHCT, stack: 'plans' },
+        {
+          type: 'line',
+          label: 'Lượt ĐCCB',
+          data: timeline.map((x) => x.dccb + x.dinhChinh),
+          borderColor: COLOR.dccb,
+          backgroundColor: COLOR.dccb,
+          borderWidth: 2,
+          pointRadius: 2.5,
+          tension: 0.25,
+          yAxisID: 'y'
+        }
+      ]
+    },
+    options: baseChartOpts({
+      onClick: (_evt, els) => {
+        if (!els?.length) return;
+        const yr = timeline[els[0].index]?.year;
+        if (!yr) return;
+        if (typeof onYearClick === 'function') onYearClick(yr);
+      },
+      scales: {
+        x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } }
+      }
+    })
+});
+}
+
+
+/** Khối «Rà soát tuổi đồ án» (thanh <3, 3–5, 5–10, >10 năm, Chưa rõ) — dùng chung Dashboard và cột trái danh mục B. */
+export function planAgeBarsHtml(age) {
+  return age.buckets.map((b) => `
+    <div class="pd-age-row ${b.overFive ? 'is-warn' : ''}">
+      <span class="pd-age-lbl">${escapeHtml(b.label)}</span>
+      <div class="pd-bar-track"><div class="pd-bar-fill" style="width:${Math.min(100, b.pct)}%"></div></div>
+      <span class="pd-age-num">${fmtInt(b.count)} <small>(${fmtPct(b.pct)})</small></span>
+    </div>
+  `).join('');;
+}
+
 function baseChartOpts(extra = {}) {
   return {
     responsive: true,
@@ -289,41 +344,11 @@ function renderBlock2(m) {
   // 2.1 Biểu đồ kết hợp theo năm + đường ĐCCB
   destroyChart('timeline');
   const tlCanvas = $('pdChartTimeline');
-  if (ChartCtor && tlCanvas) {
-    charts.timeline = new ChartCtor(tlCanvas, {
-      type: 'bar',
-      data: {
-        labels: timeline.map((x) => String(x.year)),
-        datasets: [
-          { label: 'QHC', data: timeline.map((x) => x.QHC), backgroundColor: COLOR.QHC, stack: 'plans' },
-          { label: 'QHPK', data: timeline.map((x) => x.QHPK), backgroundColor: COLOR.QHPK, stack: 'plans' },
-          { label: 'QHCT', data: timeline.map((x) => x.QHCT), backgroundColor: COLOR.QHCT, stack: 'plans' },
-          {
-            type: 'line',
-            label: 'Lượt ĐCCB',
-            data: timeline.map((x) => x.dccb + x.dinhChinh),
-            borderColor: COLOR.dccb,
-            backgroundColor: COLOR.dccb,
-            borderWidth: 2,
-            pointRadius: 2.5,
-            tension: 0.25,
-            yAxisID: 'y'
-          }
-        ]
-      },
-      options: baseChartOpts({
-        onClick: (_evt, els) => {
-          if (!els?.length) return;
-          const yr = timeline[els[0].index]?.year;
-          if (!yr) return;
-          drillToCatalog({ yearFrom: String(yr), yearTo: String(yr) });
-        },
-        scales: {
-          x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } }
-        }
-      })
+  if (tlCanvas) {
+    const c = createPlanTimelineChart(tlCanvas, timeline, {
+      onYearClick: (yr) => drillToCatalog({ yearFrom: String(yr), yearTo: String(yr) })
     });
+    if (c) charts.timeline = c;
   }
 
   // 2.2 Doughnut Loại quy hoạch
@@ -424,13 +449,7 @@ function renderBlock2(m) {
   }
   const ageBars = $('pdAgeBars');
   if (ageBars) {
-    ageBars.innerHTML = age.buckets.map((b) => `
-      <div class="pd-age-row ${b.overFive ? 'is-warn' : ''}">
-        <span class="pd-age-lbl">${escapeHtml(b.label)}</span>
-        <div class="pd-bar-track"><div class="pd-bar-fill" style="width:${Math.min(100, b.pct)}%"></div></div>
-        <span class="pd-age-num">${fmtInt(b.count)} <small>(${fmtPct(b.pct)})</small></span>
-      </div>
-    `).join('');
+    ageBars.innerHTML = planAgeBarsHtml(age);
   }
 
   const dccbBody = $('pdTopDccbTable')?.querySelector('tbody');
