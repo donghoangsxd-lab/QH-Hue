@@ -175,7 +175,7 @@ function ensureOutlineLayers(map) {
       filter: ['==', ['get', 'role'], 'sel'],
       layout: { 'line-join': 'round', 'line-cap': 'butt', visibility: 'none' },
       paint: {
-        'line-color': '#0ea5e9',
+        'line-color': '#FFD400',
         'line-width': 3,
         'line-opacity': 1
       }
@@ -183,7 +183,7 @@ function ensureOutlineLayers(map) {
   } else {
     try {
       map.setFilter(OUTLINE_LINE, ['==', ['get', 'role'], 'sel']);
-      map.setPaintProperty(OUTLINE_LINE, 'line-color', '#0ea5e9');
+      map.setPaintProperty(OUTLINE_LINE, 'line-color', '#FFD400');
       map.setPaintProperty(OUTLINE_LINE, 'line-width', 3);
       map.setPaintProperty(OUTLINE_LINE, 'line-opacity', 1);
       map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
