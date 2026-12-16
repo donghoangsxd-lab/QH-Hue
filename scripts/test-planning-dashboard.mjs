@@ -199,14 +199,14 @@ const mReal = computeDashboardMetrics({
   refYear: 2026,
   refDate: new Date(2026, 11, 9)
 });
-assert.equal(mReal.kpi.plans.total, 583);
-assert.equal(mReal.kpi.plans.byLevel.QHC + mReal.kpi.plans.byLevel.QHPK + mReal.kpi.plans.byLevel.QHCT, 583);
+assert.equal(mReal.kpi.plans.total, 562); // 583 - 21 do an ghi «Het hieu luc» trong o dien tich
+assert.equal(mReal.kpi.plans.byLevel.QHC + mReal.kpi.plans.byLevel.QHPK + mReal.kpi.plans.byLevel.QHCT, 562);
 assert.equal(mReal.spatial.wards.length, 40);
 assert.ok(mReal.progress.timeline.length >= 20, 'Chuỗi năm phải trải >= 20 năm');
 assert.ok(mReal.progress.byLoai.some((x) => x.label === 'Đô thị' && x.count === 282));
-assert.equal(mReal.progress.age.overFiveCount, 304);
+assert.equal(mReal.progress.age.overFiveCount, 284); // 304 - 20 do an het hieu luc (theo ghi chu dien tich) co nam <= 2021
 assert.equal(mReal.progress.age.unknownDateCount, 2);
-assert.equal(mReal.progress.age.overFivePlans.length, 304);
+assert.equal(mReal.progress.age.overFivePlans.length, 284);
 assert.equal(
   mReal.progress.age.knownDateCount + mReal.progress.age.unknownDateCount,
   mReal.kpi.plans.total

@@ -23,6 +23,7 @@ import { rebuildSoTayDisplayFromPlanRows, setSoTayDisplayName, displayNameForTen
 import { rebuildValidityFromPlanRows } from './schemeValidity.js';
 import { enrichCatalogWithSchemes } from './soTayMatch.js';
 import { schemeRecords } from './facetStore.js';
+import { normalizeAuthority } from './planningDashboardCore.js';
 import { registerSoTayPlanRows } from './planKey.js';
 import { countPlanDocs, countPendingDecisionFiles,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
@@ -33,7 +34,7 @@ import { countPlanDocs, countPendingDecisionFiles,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
   mergeSoTayEdits, emptySoTayEdits, nextDccbId, planYearOf,
   newAdjustId, soTayMaForTenQH, tenQHOfSoTayItem,
-  applySoTaySheetRows, sheetRowFromSoTayItem, soTaySheetMaOk
+  applySoTaySheetRows, sheetRowFromSoTayItem, soTaySheetMaOk, areaNoteExpired, isLegacyWardText
 } from './catalogTableCore.js';
 
 export { displayNameForTenQH };
@@ -67,6 +68,9 @@ let statusChart = null;
 let levelChart = null;
 let yearChart = null;
 let wardChart = null;
+let authChart = null;
+let topWardChart = null;
+let topYearChart = null;
 /** 'year' | 'ward' — mặt cột phải; lật bằng #btnCatalogFlipChart. */
 let chartPage = 'year';
 /** Thứ tự ưu tiên sắp xếp cột (bấm mũi tên header); chỉ xếp đồ án cha. */
@@ -206,6 +210,8 @@ function paintChrome() {
   if (yearToSel) yearToSel.hidden = !planOnly;
   if (queryStat) queryStat.hidden = !planOnly;
   if (charts) charts.hidden = !planOnly;
+  const topStrip = $('catalogTopStrip');
+  if (topStrip) topStrip.hidden = !planOnly;
   if (summary) summary.hidden = !planOnly;
   if (legend) legend.hidden = !planOnly;
   if (dashBtn) dashBtn.hidden = !planOnly;
@@ -1214,10 +1220,7 @@ function syncPlanColumns(planOnly) {
       colgroup = document.createElement('colgroup');
       table.insertBefore(colgroup, table.firstChild);
     }
-    colgroup.innerHTML = `<col style="width:3.8%"><col style="width:6.4%"><col style="width:26.5%">
-<col style="width:5.4%"><col style="width:8.2%"><col style="width:9.4%"><col style="width:8.2%">
-<col style="width:8.8%"><col style="width:5.8%"><col style="width:4.8%"><col style="width:5.2%">
-<col style="width:4.8%"><col style="width:2.7%">`;
+    colgroup.innerHTML = "<col style=\"width:48px\"><col style=\"width:62px\"><col style=\"width:auto\"><col style=\"width:80px\"><col style=\"width:140px\"><col style=\"width:134px\"><col style=\"width:70px\"><col style=\"width:150px\"><col style=\"width:64px\"><col style=\"width:54px\"><col style=\"width:82px\"><col style=\"width:68px\"><col style=\"width:32px\">";
     head.innerHTML = `<th>STT</th>
       ${sortHeaderHtml('Mã', 'ma')}
       ${sortHeaderHtml('Tên quy hoạch', 'name', { id: 'catalogColName' })}
@@ -1414,18 +1417,44 @@ function cellOrDash(v) {
 function areaCellHtml(text, hasBoundary) {
   const s = String(text || '').trim();
   if (!s) return '<td class="catalog-area">—</td>';
-  const note = /[a-zA-ZÀ-ỹ]/.test(s);
-  const cls = note ? 'catalog-area catalog-area-note' : `catalog-area ${hasBoundary ? 'catalog-has-bound' : 'catalog-no-bound'}`;
-  const tip = note ? s : `${s} — ${hasBoundary ? 'Đã có ranh trên bản đồ' : 'Chưa có ranh trên bản đồ'}`;
-  return `<td class="${cls}" title="${escapeHtml(tip)}">${escapeHtml(s)}</td>`;
+  if (/[a-zA-Z]/.test(s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
+    return '<td class="catalog-area" title="' + escapeHtml(s) + '">—</td>';
+  }
+  const cls = 'catalog-area ' + (hasBoundary ? 'catalog-has-bound' : 'catalog-no-bound');
+  const tip = s + ' — ' + (hasBoundary ? 'Đã có ranh trên bản đồ' : 'Chưa có ranh trên bản đồ');
+  return '<td class="' + cls + '" title="' + escapeHtml(tip) + '">' + escapeHtml(s) + '</td>';
 }
 
-function nameCellHtml(name, extraClass = '', row = null) {
+/** Bảng màu trạng thái đối soát — cùng màu với donut «Trạng thái đối soát». */
+function statusDotHtml(row) {
+  const st = row && STATUS[row.status];
+  if (!st) return '';
+  return '<span class="catalog-status-dot" data-status="' + escapeHtml(st.id) + '" style="background:' + st.color + '" title="' + escapeHtml(st.label) + '"></span>';
+}
+
+/** Chip hiệu lực cạnh tên: ghi chú «Hết hiệu lực …» tách khỏi cột Diện tích. */
+function validityChipHtml(row, parentExpired) {
+  if (parentExpired) {
+    return '<span class="catalog-hl-chip is-expired" title="Hết hiệu lực theo đồ án gốc">Hết hiệu lực</span>';
+  }
+  if (!row) return '';
+  const note = String(row.areaNote || '').trim();
+  if (row.hieuLuc === false) {
+    return '<span class="catalog-hl-chip is-expired" title="' + escapeHtml(note || 'Hết hiệu lực') + '">Hết hiệu lực</span>';
+  }
+  if (note) {
+    return '<span class="catalog-hl-chip is-partial" title="' + escapeHtml(note) + '">' + (areaNoteExpired(note) ? 'Hết hiệu lực' : 'Hết HL 1 phần') + '</span>';
+  }
+  return '';
+}
+
+function nameCellHtml(name, extraClass = '', row = null, parentRow = null) {
   const s = String(name || '').trim() || '—';
   const cls = extraClass ? `st-name ${extraClass}` : 'st-name';
   // Hàng ĐCCB / không có row: chỉ text.
   if (!row || extraClass.includes('catalog-dccb-name')) {
-    return `<td class="${cls}" title="${escapeHtml(s)}"><span class="catalog-name-text">${escapeHtml(s)}</span></td>`;
+    const chip = parentRow && parentRow.hieuLuc === false ? validityChipHtml(null, true) : '';
+    return '<td class="' + cls + '" title="' + escapeHtml(s) + '"><span class="catalog-name-text">' + escapeHtml(s) + '</span>' + chip + '</td>';
   }
   const ma = String(row.maDoAn || '').trim();
   const zoom = String(row.zoomKey || '').trim();
@@ -1437,7 +1466,7 @@ function nameCellHtml(name, extraClass = '', row = null) {
       : `${s} — phóng tới đồ án và hiện lô`;
     return `<td class="${cls}" title="${escapeHtml(tip)}">
       <button type="button" class="catalog-name-btn" data-catalog-open-name="${escapeHtml(zoom)}" data-catalog-open-level="${escapeHtml(level)}"${ma ? ` data-catalog-relink-ma="${escapeHtml(ma)}" data-catalog-relink-level="${escapeHtml(level)}"` : ''}>
-        <span class="catalog-name-text">${escapeHtml(s)}</span>
+        <span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}
       </button>
     </td>`;
   }
@@ -1445,39 +1474,46 @@ function nameCellHtml(name, extraClass = '', row = null) {
     // data-catalog-link-ma giữ cho test/handler droplist; click chính → pick trên map.
     return `<td class="${cls}" title="${escapeHtml(s)} — Admin: gán ranh trên bản đồ">
       <button type="button" class="catalog-name-btn catalog-bound-link" data-catalog-link-ma="${escapeHtml(ma)}" data-catalog-link-level="${escapeHtml(level)}">
-        <span class="catalog-name-text">${escapeHtml(s)}</span>
+        <span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}
       </button>
     </td>`;
   }
-  return `<td class="${cls}" title="${escapeHtml(s)}"><span class="catalog-name-text">${escapeHtml(s)}</span></td>`;
+  return `<td class="${cls}" title="${escapeHtml(s)}"><span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}</td>`;
 }
 
 function wardCellHtml(r) {
   const list = Array.isArray(r?.wards) ? r.wards.filter(Boolean) : [];
   const full = list.length ? list.join(', ') : String(r?.ward || '').trim();
   if (!full) return '<td class="catalog-ward">—</td>';
-  return `<td class="catalog-ward" title="${escapeHtml(full)}">${escapeHtml(full)}</td>`;
+  if (isLegacyWardText(full)) {
+    return '<td class="catalog-ward catalog-ward-legacy" title="Địa danh cũ – cần cập nhật phường/xã mới">' + escapeHtml(full) + '</td>';
+  }
+  return '<td class="catalog-ward" title="' + escapeHtml(full) + '">' + escapeHtml(full) + '</td>';
 }
 
 /** Cột Văn bản: QĐ/TM/QL — thiếu hiện --; chữ cái bấm được thì zoom + mở PDF. */
+/** Cột Văn bản: 3 chip QĐ / QL / TM — xanh lá khi đã có file, xám khi thiếu; chip có file bấm mở PDF. */
 function docsCellHtml(r) {
   const tenQH = String(r.zoomKey || r.fullName || '').trim();
   const part = (on, code, role, title) => {
-    if (!on) return '<span class="catalog-doc-miss" title="Chưa có">--</span>';
-    if (!tenQH) return `<span class="catalog-doc-on" title="${escapeHtml(title)}">${code}</span>`;
-    return `<button type="button" class="catalog-doc-link" data-catalog-doc-tenqh="${escapeHtml(tenQH)}" data-catalog-doc-role="${escapeHtml(role)}" title="${escapeHtml(title)} — phóng ranh và mở file">${code}</button>`;
+    const cls = 'catalog-chip ' + (on ? 'is-has' : 'is-miss');
+    const tip = title + (on ? ' — đã có' : ' — chưa có');
+    if (!on || !tenQH) return '<span class="' + cls + '" title="' + escapeHtml(tip) + '">' + code + '</span>';
+    return '<button type="button" class="' + cls + ' catalog-doc-link" data-catalog-doc-tenqh="' + escapeHtml(tenQH) + '" data-catalog-doc-role="' + escapeHtml(role) + '" title="' + escapeHtml(tip + ', bấm để phóng ranh và mở file') + '">' + code + '</button>';
   };
-  return `<td class="catalog-docs" title="${escapeHtml(r.docsLabel || '--/--/--')}">${part(r.docsQd, 'QĐ', 'phe-duyet', 'Quyết định phê duyệt')}<span class="catalog-doc-sep">/</span>${part(r.docsTm, 'TM', 'thuyet-minh', 'Thuyết minh')}<span class="catalog-doc-sep">/</span>${part(r.docsQl, 'QL', 'quy-dinh', 'Quy định quản lý')}</td>`;
+  return '<td class="catalog-docs" title="' + escapeHtml(r.docsLabel || '--/--/--') + '">' + part(r.docsQd, 'QĐ', 'phe-duyet', 'Quyết định phê duyệt') + part(r.docsQl, 'QL', 'quy-dinh', 'Quy định quản lý') + part(r.docsTm, 'TM', 'thuyet-minh', 'Thuyết minh') + '</td>';
 }
 
-/** Cột Dữ liệu: số lớp HT/QH, ví dụ --/03. */
+/** Cột Dữ liệu: 2 chip HT / QH — xanh dương khi có lớp (kèm số lớp), xám khi chưa có. */
 function dataCellHtml(r) {
-  const label = r.dataLabel || formatPhaseLayerLabel(r.htLayers, r.qhLayers);
-  const tip = `Lớp hiện trạng / quy hoạch: ${label}`;
+  const ht = Number(r.htLayers) || 0;
+  const qh = Number(r.qhLayers) || 0;
+  const chip = (n, code, label) => '<span class="catalog-chip ' + (n > 0 ? 'is-data' : 'is-miss') + '" title="' + escapeHtml(label + ': ' + (n > 0 ? n + ' lớp' : 'chưa có')) + '">' + code + (n > 0 ? '<small>' + n + '</small>' : '') + '</span>';
+  const inner = chip(ht, 'HT', 'Lớp hiện trạng') + chip(qh, 'QH', 'Lớp quy hoạch');
   if (r.hasBoundary && r.zoomKey) {
-    return `<td class="catalog-data"><button type="button" class="catalog-data-btn" data-catalog-zoom="${escapeHtml(r.zoomKey)}" title="${escapeHtml(tip)} — phóng tới ranh">${escapeHtml(label)}</button></td>`;
+    return '<td class="catalog-data"><button type="button" class="catalog-data-btn catalog-chip-group" data-catalog-zoom="' + escapeHtml(r.zoomKey) + '" title="Lớp hiện trạng / quy hoạch — phóng tới ranh">' + inner + '</button></td>';
   }
-  return `<td class="catalog-data" title="${escapeHtml(tip)}">${escapeHtml(label)}</td>`;
+  return '<td class="catalog-data" title="Lớp hiện trạng / quy hoạch">' + inner + '</td>';
 }
 
 /** Nút + cuối hàng: chỉ ĐCCB text (user → chờ duyệt; Admin ghi thẳng). File bản vẽ → nút Đề xuất bên phải. */
@@ -1512,7 +1548,7 @@ function planChildRowHtml(parent, child, isLast) {
   return `<tr class="catalog-dccb-row${isLast ? ' is-last' : ''}"${expandedDccb.has(String(parent.id)) ? '' : ' hidden'} data-catalog-parent="${escapeHtml(parent.id)}" data-catalog-child="${escapeHtml(child.id)}"${child.adjustId ? ` data-catalog-adjust="${escapeHtml(child.adjustId)}"` : ''}>
     <td class="st-num catalog-dccb-empty"></td>
     <td class="catalog-ma catalog-dccb-empty"></td>
-    ${nameCellHtml(name, 'catalog-dccb-name')}
+    ${nameCellHtml(name, 'catalog-dccb-name', null, parent)}
     <td class="catalog-level catalog-dccb-empty" title="Theo đồ án cha">—</td>
     ${wardCellHtml(parent)}
     <td class="catalog-qd" title="${escapeHtml(child.quyetDinh || '')}">${cellOrDash(child.quyetDinh)}</td>
@@ -2017,11 +2053,94 @@ function paintTable() {
   syncCatalogChartsCompact();
 }
 
+const AUTH_COLORS = ['#38bdf8', '#f59e0b', '#a78bfa', '#22c55e', '#f472b6', '#facc15', '#94a3b8', '#fb7185', '#2dd4bf'];
+
+/** Cot trai 1/4: tham quyen phe duyet theo co quan ban hanh QD (cung cach nhom voi Dashboard «Tham quyen phe duyet»). */
+function paintAuthorityChart(chartRows, common) {
+  const canvas = $('catalogAuthChart');
+  if (!canvas) return;
+  const map = new Map();
+  for (const r of chartRows) {
+    if (!r || r.orphanDccbGroup) continue;
+    const name = normalizeAuthority(r.coQuan);
+    map.set(name, (map.get(name) || 0) + 1);
+  }
+  const list = [...map.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'vi'));
+  const top = list.slice(0, 6);
+  const rest = list.slice(6).reduce((a, x) => a + x.n, 0);
+  if (rest) top.push({ name: 'Khác', n: rest });
+  const labels = top.map((x) => x.name);
+  const data = top.map((x) => x.n);
+  const colors = top.map((_, i) => AUTH_COLORS[i % AUTH_COLORS.length]);
+  if (authChart && authChart.canvas === canvas) {
+    authChart.data.labels = labels;
+    authChart.data.datasets[0].data = data;
+    authChart.data.datasets[0].backgroundColor = colors;
+    authChart.update();
+  } else {
+    if (authChart) authChart.destroy();
+    authChart = new Chart(canvas.getContext('2d'), {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 2 }] },
+      options: { ...common, cutout: '62%' }
+    });
+  }
+  const lg = $('catalogAuthLegend');
+  if (lg) lg.innerHTML = catalogLegendHtml(labels, data, colors);
+}
+
+function upsertBarChart(prev, canvas, labels, datasets, options) {
+  if (prev && prev.canvas === canvas) {
+    prev.data.labels = labels;
+    prev.data.datasets.forEach((ds, i) => {
+      ds.data = datasets[i].data;
+      if (datasets[i].fullNames) ds.fullNames = datasets[i].fullNames;
+    });
+    prev.update();
+    return prev;
+  }
+  if (prev) prev.destroy();
+  return new Chart(canvas.getContext('2d'), { type: 'bar', data: { labels, datasets }, options });
+}
+
+/** Dai tren (phong to + dock 1/4 desktop): phuong/xa va nam phe duyet canh nhau, cung du lieu voi bieu do cu. */
+function paintTopStrip(yearStats, wardStats, tickColor) {
+  const strip = $('catalogTopStrip');
+  if (!strip || strip.hidden || getComputedStyle(strip).display === 'none') return;
+  const wC = $('catalogTopWardChart');
+  const yC = $('catalogTopYearChart');
+  if (wC) {
+    const ds = levelStackDatasets(wardStats, { fullNames: wardStats.fullNames });
+    const opts = stackedBarOpts({
+      tickColor,
+      xTick: { autoSkip: false, minRotation: 45, maxRotation: 45, callback(value) { return shortWardTick(this.getLabelForValue(value)); } }
+    });
+    opts.plugins.tooltip.callbacks.title = (items) => {
+      const i = items[0]?.dataIndex ?? 0;
+      return wardStats.fullNames[i] || wardStats.labels[i] || '';
+    };
+    topWardChart = upsertBarChart(topWardChart, wC, wardStats.labels, ds, opts);
+  }
+  if (yC) {
+    topYearChart = upsertBarChart(topYearChart, yC, yearStats.labels, levelStackDatasets(yearStats), stackedBarOpts({ tickColor }));
+  }
+  const note = $('catalogTopWardNote');
+  if (note) note.textContent = wardStats.unmatched ? wardStats.unmatched + ' đồ án chưa gán được vào 40 phường/xã.' : '';
+  const lg = $('catalogTopYearLegend');
+  if (lg && !lg.childElementCount) {
+    lg.innerHTML = [['QHC', '#38bdf8'], ['QHPK', '#f59e0b'], ['QHCT', '#a78bfa']]
+      .map(([lb, c]) => '<span class="catalog-leg-chip"><i style="background:' + c + '"></i>' + lb + '</span>').join('');
+  }
+}
+
 function destroyCharts() {
   if (statusChart) { statusChart.destroy(); statusChart = null; }
   if (levelChart) { levelChart.destroy(); levelChart = null; }
   if (yearChart) { yearChart.destroy(); yearChart = null; }
   if (wardChart) { wardChart.destroy(); wardChart = null; }
+  if (authChart) { authChart.destroy(); authChart = null; }
+  if (topWardChart) { topWardChart.destroy(); topWardChart = null; }
+  if (topYearChart) { topYearChart.destroy(); topYearChart = null; }
 }
 
 /** Giống shortWardTick ở biểu đồ độ phủ panel dưới: tên dài viết tắt vế sau dấu -. */
@@ -2256,6 +2375,8 @@ function paintCharts() {
   const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#cbd5e1';
   const yearDatasets = levelStackDatasets(yearStats);
   const yearOpts = stackedBarOpts({ tickColor });
+  paintAuthorityChart(chartRows, common);
+  paintTopStrip(yearStats, wardStats, tickColor);
 
   if (chartPage === 'year' || !wCanvas) {
     if (yearChart && yearChart.canvas === yCanvas) {

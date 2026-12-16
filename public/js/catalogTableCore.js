@@ -381,12 +381,51 @@ function formatHa(n) {
   return Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 }
 
-/** Ô diện tích: ưu tiên số ha hợp lệ; chuỗi chú thích (hết hiệu lực…) giữ nguyên. */
+function foldViText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Địa danh cũ (trước sáp nhập 2025): Quận / Huyện / Thị xã / Thành phố cấp huyện cũ.
+ * «Thành phố Huế» là cấp tỉnh/thành nên cũng là địa danh cũ so với 40 phường/xã hiện nay.
+ */
+export function isLegacyWardText(text) {
+  const parts = String(text || '').split(/[,;\/]/).map((p) => p.trim()).filter(Boolean);
+  return parts.some((p) => /^(quan|huyen|thi xa|thanh pho|tx\.?)\s+\S/.test(foldViText(p)));
+}
+
+/** Ô diện tích sổ tay ghi chú thích (có chữ) thay vì số ha — ví dụ «Hết hiệu lực theo QĐ …». */
+export function areaNoteOf(item) {
+  const text = String(item?.dienTichText || item?.areaText || '').trim();
+  const plain = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /[a-zA-Z]/.test(plain) ? text : '';
+}
+
+/** Chú thích «Hết hiệu lực …» / «Hết HL …» = hết hiệu lực; «hết hiệu lực 1 phần» thì không. */
+export function areaNoteExpired(note) {
+  const f = foldViText(note);
+  if (!/\bhet (hieu luc|hl)\b/.test(f)) return false;
+  return !/\bhet (hieu luc|hl) (1|mot) phan\b/.test(f);
+}
+
+/**
+ * Hiệu lực dùng chung (tab danh mục, bản đồ, dashboard):
+ * - Admin đặt hieuLuc true/false (patch) thì theo đó;
+ * - chưa đặt: ô diện tích ghi «Hết hiệu lực …» nghĩa là đồ án đã hết hiệu lực.
+ */
+export function planItemActive(item) {
+  if (!item) return true;
+  if (item.hieuLuc === false) return false;
+  if (item.hieuLuc === true) return true;
+  return !areaNoteExpired(areaNoteOf(item));
+}
+
+/** Ô diện tích: chỉ số ha (hoặc chuỗi số); chú thích trạng thái không hiện ở cột này. */
 export function areaTextOf(item) {
   const text = String(item?.dienTichText || item?.areaText || '').trim();
   const ha = item?.dienTichHa ?? item?.areaHa;
   if (Number.isFinite(ha) && ha >= 0 && ha < 1e6) return formatHa(ha);
-  if (text) return text;
+  if (text && !areaNoteOf(item)) return text;
   return '';
 }
 
@@ -464,8 +503,10 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     const zoomKey = hasBoundary ? (names.tenQH || '') : '';
     const phases = phaseLayerCountsOfCatalogProject(p);
     const docs = docsStatusOfCatalogProject(p);
-    const hieuLuc = item.hieuLuc !== false;
-    if (!hieuLuc) notes.push('Hết hiệu lực');
+    const areaNote = areaNoteOf(item);
+    const hieuLuc = planItemActive(item);
+    if (!hieuLuc) notes.push(areaNote && areaNoteExpired(areaNote) ? areaNote : 'Hết hiệu lực');
+    else if (areaNote) notes.push(areaNote);
     rows.push({
       id: item.ma,
       source: 'plan',
@@ -505,6 +546,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       children,
       matched: !!hit,
       hieuLuc,
+      areaNote,
       archived: !hieuLuc,
       hetHieuLucAt: item.hetHieuLucAt || '',
       hetHieuLucBy: item.hetHieuLucBy || ''
