@@ -16,7 +16,7 @@ const J = (x) => JSON.parse(JSON.stringify(x));
 // ---- Dữ liệu thật: sổ tay tĩnh (583 đồ án + 277 ĐCCB / đính chính) ----
 const data = JSON.parse(read('../public/data/qh-so-tay.json'));
 const records = [];
-for (const it of data.items) {
+for (const it of data.items.filter((x) => !x.mapOnly)) { // mục mapOnly không phải hàng sổ tay
   records.push({ rowId: it.ma, ma: it.ma, ten: it.ten, cap: it.cap, phuong: it.dvhc, quyetDinh: it.quyetDinh, ngay: it.ngay, capPheDuyet: it.coQuan, hieuLuc: 'Còn hiệu lực' });
   for (const c of it.children || []) {
     const nn = /(\d+)$/.exec(c.id)[1];

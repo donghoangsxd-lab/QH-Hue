@@ -1,15 +1,20 @@
 /**
  * Nhãn hiển thị đồ án trên map/list/brief = tên sổ tay (sau patches / gán ranh),
  * khóa kỹ thuật vẫn là tenQH trên bucket (không rename).
+ * Hai loại tên:
+ *   byMapKey    → tenDayDu  (Ten). Dùng ở brief/tiêu đề panel, danh mục, text copy.
+ *   byTomTat    → tenTomTat (TenTomTat). Dùng ở danh sách panel trái.
  * Năm phê duyệt lấy từ hàng bảng tổng hợp (cột Ngày ban hành / year).
- * Dân số quy hoạch (cột Dân số) dùng cho thẩm định và ước người chưa tiếp cận khi danh mục chưa có số.
+ * Dân số quy hoạch (cột Dân số) dùng cho thẩm định.
  */
 import { parseVnNumber } from './catalogLinkCore.js';
 
 export const SOTAY_DISPLAY_EVENT = 'sotay:display';
 
-/** @type {Map<string, string>} tenQH|slug → tên sổ tay */
+/** @type {Map<string, string>} tenQH|slug → tenDayDu */
 const byMapKey = new Map();
+/** @type {Map<string, string>} tenQH|slug → tenTomTat */
+const byTomTat = new Map();
 /** @type {Map<string, number>} tenQH|slug → năm phê duyệt */
 const yearByMapKey = new Map();
 /** @type {Map<string, number>} tenQH|slug → dân số quy hoạch (người) */
@@ -33,6 +38,7 @@ function yearOfRow(r) {
  */
 export function rebuildSoTayDisplayFromPlanRows(rows) {
   byMapKey.clear();
+  byTomTat.clear();
   yearByMapKey.clear();
   popByMapKey.clear();
   for (const r of Array.isArray(rows) ? rows : []) {
@@ -40,11 +46,15 @@ export function rebuildSoTayDisplayFromPlanRows(rows) {
     const key = String(r.zoomKey || r.fullName || '').trim();
     if (!key) continue;
     const ten = String(r.name || '').trim();
+    const tomTat = String(r.tenTomTat || r.short || ten || '').trim();
     const year = yearOfRow(r);
     const pop = parseVnNumber(r.danSo);
     const mapKeys = [...keysOf(key), ...keysOf(r.slug), ...keysOf(r.fullName), ...keysOf(r.short)];
     if (ten) {
       for (const k of mapKeys) byMapKey.set(k, ten);
+    }
+    if (tomTat) {
+      for (const k of mapKeys) byTomTat.set(k, tomTat);
     }
     if (year) {
       for (const k of mapKeys) yearByMapKey.set(k, year);
@@ -69,11 +79,28 @@ export function setSoTayDisplayName(tenQH, displayTen) {
   } catch { /* ignore */ }
 }
 
-/** Tên sổ tay để hiển thị; rỗng nếu chưa gắn. */
+/** Tên đầy đủ (tenDayDu) để hiển thị ở brief/tiêu đề; rỗng nếu chưa gắn. */
 export function displayNameForTenQH(tenQH) {
   const s = String(tenQH || '').trim();
   if (!s) return '';
   return byMapKey.get(s) || byMapKey.get(s.toLowerCase()) || '';
+}
+
+/** Tên tóm tắt (tenTomTat) để hiển thị ở danh sách panel trái; rỗng nếu chưa gắn. */
+export function tomTatNameForTenQH(tenQH) {
+  const s = String(tenQH || '').trim();
+  if (!s) return '';
+  return byTomTat.get(s) || byTomTat.get(s.toLowerCase()) || '';
+}
+
+/** Tên tóm tắt (tenTomTat) theo tenQH / tên rút / slug đồ án trên bản đồ; rỗng nếu chưa gắn. */
+export function tomTatNameOfProject(p) {
+  if (!p) return '';
+  for (const raw of [p.slug, p.name, p.full, p.short, p.tenQH]) {
+    const hit = tomTatNameForTenQH(raw);
+    if (hit) return hit;
+  }
+  return '';
 }
 
 /** Tra tên sổ tay theo tenQH / tên rút / slug đồ án trên bản đồ. */

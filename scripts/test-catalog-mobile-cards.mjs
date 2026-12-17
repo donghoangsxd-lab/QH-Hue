@@ -68,7 +68,7 @@ assert.equal(
 );
 assert.equal(
   nameOf('qhpk-tt-phia-nam-0f29aa49'),
-  'Điều chỉnh Quy hoạch phân khu Khu trung tâm phía Nam thành phố Huế'
+  'Điều chỉnh quy hoạch phân khu Khu trung tâm phía Nam thành phố Huế'
 );
 
 console.log('test-catalog-mobile-cards: ok');

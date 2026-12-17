@@ -1,5 +1,6 @@
 // Thu thập / lọc / CSV cho bảng danh mục đồ án (B) và dự án đầu tư (F).
 import { namesOfProject } from './projectNames.js';
+import { isSupersededScheme } from './supersededSchemes.js';
 import { planLevelOf } from './generalPlan.js';
 import { INVEST_GROUPS, investGroupLabel, pickInvestScale, formatInvestScale } from './investClassify.js';
 import {
@@ -476,7 +477,9 @@ export function tenQHOfSoTayItem(item) {
 /** Ghép sổ tay + catalog webapp thành hàng bảng danh mục trục B. */
 export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
   const list = Array.isArray(catalog) ? catalog : [];
-  const items = Array.isArray(sheetItems) ? sheetItems : [];
+  // Mục mapOnly (đồ án chỉ có trên bản đồ, không có trong sổ tay) chỉ phục vụ tên theo slug,
+  // không phải hàng sổ tay → không đưa vào danh mục / thống kê.
+  const items = (Array.isArray(sheetItems) ? sheetItems : []).filter((it) => !it?.mapOnly);
   const areaHaOf = opts.areaHaOf;
   const { matches, orphans } = matchSoTayToCatalog(items, list, {
     levelOf: (p) => planLevelOf(p.tenQH || namesOfProject(p).tenQH),
@@ -510,7 +513,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     rows.push({
       id: item.ma,
       source: 'plan',
-      name: item.ten || names.tenRutGon || names.tenQH || '',
+      name: item.ten || names.tenDayDu || names.tenQH || '',
+      tenTomTat: item.tenTomTat || names.tenTomTat || names.tenRutGon || '',
       fullName: names.tenQH || item.ten || '',
       ward: wards.length ? wards.join(', ') : (item.dvhc || item.diaDiem || ''),
       wards,
@@ -537,8 +541,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       docsScore: docs.score,
       note: notes.join(' · '),
       zoomKey,
-      short: names.tenRutGon || '',
-      slug: p?.slug || '',
+      short: item.tenTomTat || names.tenTomTat || names.tenRutGon || '',
+      slug: p?.slug || (isSupersededScheme(item.slug) ? '' : (item.slug || '')),
       maDoAn: item.ma,
       quyetDinh: item.quyetDinh || '',
       linkGis: item.linkGis || '',
@@ -570,7 +574,8 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     rows.push({
       id: `web:${p.slug || names.tenQH}`,
       source: 'plan',
-      name: names.tenRutGon || names.tenQH || '',
+      name: names.tenDayDu || names.tenQH || '',
+      tenTomTat: names.tenTomTat || names.tenRutGon || '',
       fullName: names.tenQH || '',
       ward: wards.length ? wards.join(', ') : (Array.isArray(p.wards) ? p.wards.filter(Boolean).join(', ') : ''),
       wards,
@@ -597,6 +602,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
       docsScore: docs.score,
       note: notes.join(' · '),
       zoomKey,
+      short: names.tenTomTat || names.tenRutGon || '',
       slug: p.slug || '',
       maDoAn: '',
       quyetDinh: p.decision?.name || '',
@@ -625,7 +631,7 @@ export function planRowsFromCatalog(catalog) {
  */
 export function schemePickOptions(sheetItems, catalog, opts = {}) {
   const list = Array.isArray(catalog) ? catalog : [];
-  const items = Array.isArray(sheetItems) ? sheetItems : [];
+  const items = (Array.isArray(sheetItems) ? sheetItems : []).filter((it) => !it?.mapOnly);
   const areaHaOf = opts.areaHaOf;
   const { matches, orphans } = matchSoTayToCatalog(items, list, {
     levelOf: (p) => planLevelOf(p.tenQH || namesOfProject(p).tenQH),
@@ -1422,6 +1428,7 @@ export function applySoTaySheetRows(items, rows) {
     const dayDu = sheetDayDu(raw);
     const patch = {
       ten: sheetField(raw, 'ten', dayDu),
+      tenTomTat: sheetField(raw, 'tenTomTat', dayDu),
       cap: sheetField(raw, 'cap', dayDu),
       phuong: sheetField(raw, 'phuong', dayDu),
       quyetDinh: sheetField(raw, 'quyetDinh', dayDu),
@@ -1435,6 +1442,7 @@ export function applySoTaySheetRows(items, rows) {
       cur = {
         ma,
         ten: '',
+        tenTomTat: '',
         cap: '',
         dvhc: '',
         diaDiem: '',
@@ -1454,6 +1462,7 @@ export function applySoTaySheetRows(items, rows) {
       byMa.set(ma, cur);
     }
     if (patch.ten !== undefined) cur.ten = patch.ten;
+    if (patch.tenTomTat !== undefined) cur.tenTomTat = patch.tenTomTat;
     if (patch.cap !== undefined) cur.cap = patch.cap ? normalizeSheetCap(patch.cap) : '';
     if (patch.phuong !== undefined) {
       cur.phuongSheet = patch.phuong;

@@ -2730,6 +2730,9 @@ body[data-level="qhct"] .pl-group[data-level-group="QHCT"] > .pl-hrow > .pl-head
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .project-label i { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; }
+/* Nhãn tên tóm tắt dài: xuống dòng để vẫn nằm trong khung ranh trên màn hình hẹp */
+.project-label span.is-wrapped { height: auto; padding-top: 3px; padding-bottom: 3px; }
+.project-label span.is-wrapped .project-label-text { display: block; text-align: center; line-height: 13px; white-space: nowrap; }
 .project-meta { flex-shrink: 0; color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .project-btn { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--text-muted); cursor: pointer; }
 .project-btn .ico { width: 14px; height: 14px; margin: 0; }

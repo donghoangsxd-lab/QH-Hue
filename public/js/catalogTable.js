@@ -25,7 +25,7 @@ import { enrichCatalogWithSchemes } from './soTayMatch.js';
 import { schemeRecords } from './facetStore.js';
 import { normalizeAuthority, computeDashboardMetrics } from './planningDashboardCore.js';
 import { createPlanTimelineChart, planAgeBarsHtml } from './planningDashboard.js';
-import { registerSoTayPlanRows } from './planKey.js';
+import { loadPlanNames, registerSoTayPlanRows } from './planKey.js';
 import { countPlanDocs, countPendingDecisionFiles,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
@@ -42,7 +42,7 @@ export { displayNameForTenQH };
 
 const $ = (id) => document.getElementById(id);
 /* ?v= đổi khi rebuild catalog để trình duyệt/SW không giữ bản JSON cũ. */
-const SO_TAY_URL = './data/qh-so-tay.json?v=20261109b';
+const SO_TAY_URL = './data/qh-so-tay.json?v=20261216r';
 const EDITS_KEY = 'qh-so-tay-edits-v1';
 const EDITS_GCS = 'catalog/so-tay-edits.json';
 
@@ -273,6 +273,8 @@ function writeLocalEdits(edits) {
 
 function applyEditsToBase() {
   soTayItems = mergeSoTayEdits(soTayBase || [], soTayEdits);
+  // Nạp registry tên theo slug ngay sau khi sổ tay được cập nhật.
+  loadPlanNames(soTayItems);
 }
 
 async function loadRemoteEdits() {
@@ -1592,6 +1594,7 @@ function validityActionHtml(r) {
 
 function rebuildPlanFromSources() {
   soTayItems = applySoTaySheetRows(mergeSoTayEdits(soTayBase || [], soTayEdits), sheetRows);
+  loadPlanNames(soTayItems);
   if (source !== 'plan') return;
   rowsCache = planRowsFromSoTay(soTayItems || [], catalogForPairing(), { areaHaOf: areaHaOfProject });
 }
