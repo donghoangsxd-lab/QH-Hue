@@ -67,6 +67,8 @@ import {
 } from './sketchModel.js';
 import { createTextOverlay } from './textOverlay.js';
 import { isSketchPaletteOpen } from '../sketchSession.js';
+import { ico } from '../../utils.js';
+import { hitSketchItemAt, nearestDraftIndex } from './sketchHit.js';
 
 export { isSketchPaletteOpen, isSketchSessionActive } from '../sketchSession.js';
 
@@ -337,6 +339,7 @@ export function initTools(map, opts = {}) {
     state.items = cloneItems(state.history[idx]);
     state.selectedId = null;
     state.editSession = null;
+    hideLabel();
     syncFeatures();
     syncHandles();
     notify();
@@ -347,8 +350,12 @@ export function initTools(map, opts = {}) {
   container.classList.add('maplibre-tools');
 
   let labelEl = null;
+  let labelAt = null;
   function ensureLabelEl() {
-    if (labelEl) return labelEl;
+    if (labelEl && labelEl.isConnected) return labelEl;
+    // Không để sót nhãn cũ mồ côi (trùng nhãn «Diện tích»).
+    const host0 = opts.labelHost || container;
+    host0.querySelectorAll?.(':scope > .maplibre-tools-measure-label').forEach((n) => n.remove());
     const host = opts.labelHost || container;
     labelEl = document.createElement('div');
     labelEl.className = 'maplibre-tools-measure-label';
@@ -362,15 +369,30 @@ export function initTools(map, opts = {}) {
     state.lastLabel = text || '';
     const el = ensureLabelEl();
     if (!text || !lngLat) {
+      labelAt = null;
       el.style.display = 'none';
       el.innerHTML = '';
       return;
     }
+    labelAt = { lng: lngLat.lng, lat: lngLat.lat };
     el.innerHTML = measureLabelHtml(text, { live });
     const p = map.project([lngLat.lng, lngLat.lat]);
     el.style.display = 'block';
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;
+  }
+
+  function hideLabel() {
+    if (labelEl && labelEl.style.display === 'none' && !labelAt) return;
+    setLabel('', null, false);
+  }
+
+  /** Nhãn đang hiện bám theo bản đồ khi kéo / zoom (trước đây đứng yên trên màn hình). */
+  function onMapMoveLabel() {
+    if (!labelAt || !labelEl || labelEl.style.display === 'none') return;
+    const p = map.project([labelAt.lng, labelAt.lat]);
+    labelEl.style.left = p.x + 'px';
+    labelEl.style.top = p.y + 'px';
   }
 
   function notify() {
@@ -702,6 +724,7 @@ export function initTools(map, opts = {}) {
 
   function clearSelection() {
     if (state.editSession?.isEditing()) commitEdit();
+    hideLabel();
     state.selectedId = null;
     state.editSession = null;
     state.moving = null;
@@ -714,6 +737,7 @@ export function initTools(map, opts = {}) {
 
   function deleteSelected() {
     if (!state.selectedId) return false;
+    hideLabel();
     state.items = state.items.filter((it) => it.id !== state.selectedId);
     state.selectedId = null;
     state.editSession = null;
@@ -979,13 +1003,17 @@ export function initTools(map, opts = {}) {
           it.label = m.label;
           state.lastLabel = m.label;
           state.lastMeasure = m;
-          if (pts.length) setLabel(m.label, pts[pts.length - 1], false);
+          // Nhãn «Diện tích/Chiều dài» chỉ cho phép đo; phác thảo không để nhãn dính lại.
+          if (it.kind === 'measure' && pts.length && state.selectedId === it.id) {
+            setLabel(m.label, pts[pts.length - 1], false);
+          }
         }
         syncFeatures();
         notify();
       });
     }
     state.editSession = null;
+    hideLabel();
     syncHandles();
     container.classList.remove('tools-editing');
     map.dragPan.enable();
@@ -1003,6 +1031,7 @@ export function initTools(map, opts = {}) {
       }
     } catch { /* */ }
     state.editSession = null;
+    hideLabel();
     syncHandles();
     syncFeatures();
     container.classList.remove('tools-editing');
@@ -1010,6 +1039,202 @@ export function initTools(map, opts = {}) {
     notify();
   }
 
+  // ---- Menu chuột phải trên hình phác thảo (khớp Leaflet openShapeMenu) ----
+  let sketchMenuEl = null;
+
+  function closeSketchMenu() {
+    if (!sketchMenuEl) return;
+    sketchMenuEl.remove();
+    sketchMenuEl = null;
+    document.removeEventListener('pointerdown', onDocDownMenu, true);
+    window.removeEventListener('keydown', onMenuKey, true);
+  }
+
+  function onDocDownMenu(ev) {
+    if (sketchMenuEl && !sketchMenuEl.contains(ev.target)) closeSketchMenu();
+  }
+
+  function onMenuKey(ev) {
+    if (ev.key === 'Escape' && sketchMenuEl) {
+      closeSketchMenu();
+      ev.stopPropagation();
+    }
+  }
+
+  function menuBtn(box, label, cls, icon, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ui-btn-format ' + cls;
+    b.innerHTML = ico(icon) + label;
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeSketchMenu();
+      try { fn(); } catch (err) { console.warn('[maplibre-tools] sketch menu', err?.message || err); }
+    });
+    box.appendChild(b);
+    return b;
+  }
+
+  function itemRing(it) {
+    if (!it) return null;
+    let ring = null;
+    if (it.tool === 'circle' && it.ring?.length >= 3) ring = it.ring.map((c) => [+c[0], +c[1]]);
+    else if ((it.tool === 'polygon' || it.tool === 'house' || it.tool === 'measure-area') && it.pts?.length >= 3) {
+      ring = it.pts.map((p) => [p.lng, p.lat]);
+    }
+    if (!ring) return null;
+    const a = ring[0];
+    const b = ring[ring.length - 1];
+    if (a[0] !== b[0] || a[1] !== b[1]) ring.push([a[0], a[1]]);
+    return ring.length >= 4 ? ring : null;
+  }
+
+  function planHostFacade() {
+    return {
+      _maplibre: map,
+      getContainer: () => map.getContainer(),
+      latLngToContainerPoint(ll) {
+        const lat = Array.isArray(ll) ? ll[0] : ll.lat;
+        const lng = Array.isArray(ll) ? ll[1] : ll.lng;
+        const p = map.project([lng, lat]);
+        return { x: p.x, y: p.y };
+      },
+      panBy(off, o) { try { map.panBy(off, o); } catch { /* */ } return this; },
+      once(type, fn) { try { map.once(type, fn); } catch { /* */ } return this; }
+    };
+  }
+
+  function selectForMenu(id) {
+    const it = state.items.find((x) => x.id === id);
+    if (!it) return null;
+    if (state.selectedId !== id) {
+      if (state.editSession?.isEditing()) commitEdit();
+      hideLabel();
+      state.selectedId = id;
+      state.sessionActive = true;
+      if (!state.tool) state.tool = 'select';
+      container.classList.add('tools-active');
+      if (!container.dataset.tool) container.dataset.tool = state.tool;
+      syncHandles();
+      syncFeatures();
+      notify();
+    }
+    return it;
+  }
+
+  function toggleDashSelected(id) {
+    const it = state.items.find((x) => x.id === id);
+    if (!it || it.tool === 'text') return;
+    it.dash = !it.dash;
+    pushHistory();
+    syncFeatures();
+    notify();
+  }
+
+  function openSketchMenu(it, point) {
+    closeSketchMenu();
+    const box = document.createElement('div');
+    box.className = 'sketch-menu maplibre-sketch-menu';
+    box.setAttribute('role', 'menu');
+    box.style.cssText = 'position:absolute;z-index:30;min-width:150px;padding:6px;border-radius:8px;background:rgba(15,23,42,0.96);border:1px solid rgba(148,163,184,0.35);box-shadow:0 6px 18px rgba(0,0,0,0.35);';
+    const ring = itemRing(it);
+    if (ring) {
+      menuBtn(box, 'Xem phân tích quy hoạch', 'sketch-act', 'layers', () => {
+        import('../../cadastreLayer.js').then((m) => {
+          m.openMeasurePlan(ring, planHostFacade(), { title: 'Xem quy hoạch vùng phác thảo' });
+        }).catch((err) => console.warn('[maplibre-tools] plan analysis', err?.message || err));
+      });
+    }
+    if (it.tool === 'text') {
+      menuBtn(box, 'Sửa chữ', 'sketch-act', 'pen', () => {
+        const p = it.pts?.[0];
+        if (!p) return;
+        texts.openEditor(p, {
+          itemId: it.id,
+          text: it.text,
+          color: it.color,
+          sizePx: it.sizePx,
+          bold: it.bold,
+          italic: it.italic,
+          underline: it.underline
+        });
+      });
+    } else if (it.tool !== 'point') {
+      const editing = state.selectedId === it.id && !!state.editSession?.isEditing();
+      if (editing) {
+        menuBtn(box, 'Xong', 'sketch-act', 'check', () => {
+          commitEdit();
+          hideLabel();
+        });
+      } else {
+        menuBtn(box, 'Điều chỉnh', 'sketch-act', 'pen', () => { startEdit(it.id); });
+      }
+    }
+    if (it.tool !== 'text' && it.kind !== 'measure') {
+      menuBtn(box, it.dash ? 'Đổi nét liền' : 'Đổi nét đứt', 'sketch-act', 'pen', () => toggleDashSelected(it.id));
+    }
+    if (it.kind !== 'measure') {
+      menuBtn(box, 'Di chuyển', 'sketch-act', 'move', () => {
+        selectForMenu(it.id);
+        container.style.cursor = 'move';
+      });
+      menuBtn(box, 'Xóa hình này', 'sketch-del', 'trash', () => {
+        if (state.selectedId !== it.id) state.selectedId = it.id;
+        deleteSelected();
+      });
+    }
+    const rect = container.getBoundingClientRect();
+    box.style.left = Math.max(4, point.x) + 'px';
+    box.style.top = Math.max(4, point.y) + 'px';
+    box.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    container.appendChild(box);
+    const br = box.getBoundingClientRect();
+    if (br.right > rect.right - 4) box.style.left = Math.max(4, point.x - br.width) + 'px';
+    if (br.bottom > rect.bottom - 4) box.style.top = Math.max(4, point.y - br.height) + 'px';
+    sketchMenuEl = box;
+    setTimeout(() => {
+      if (sketchMenuEl !== box) return;
+      document.addEventListener('pointerdown', onDocDownMenu, true);
+      window.addEventListener('keydown', onMenuKey, true);
+    }, 0);
+  }
+
+  function onDomContextMenu(ev) {
+    if (state.destroyed) return;
+    if (ev.target?.closest?.('.maplibre-sketch-menu, .map-ctx-menu')) return;
+    const rect = container.getBoundingClientRect();
+    const point = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    let ll;
+    try {
+      const u = map.unproject([point.x, point.y]);
+      ll = { lng: u.lng, lat: u.lat };
+    } catch { return; }
+    // Đang chấm nét: chuột phải xóa đỉnh nháp gần con trỏ (như Leaflet).
+    if (state.tool && DRAW_TOOLS.has(state.tool) && state.draftPts.length) {
+      const idx = nearestDraftIndex(map, state.draftPts, ll);
+      if (idx >= 0) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev._sketchHandled = true;
+        state.draftPts.splice(idx, 1);
+        syncDraft();
+        if (!state.draftPts.length) hideLabel();
+        else refreshDraftMeasure();
+        notify();
+      }
+      return;
+    }
+    const textId = ev.target?.closest?.('[data-sketch-id]')?.dataset?.sketchId;
+    let it = textId ? state.items.find((x) => x.id === textId) : null;
+    if (!it) it = hitSketchItemAt(map, state.items, ll, 10);
+    if (!it) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    ev._sketchHandled = true;
+    closeSketchMenu();
+    const target = selectForMenu(it.id) || it;
+    openSketchMenu(target, point);
+  }
   function hitHandle(e) {
     if (!state.editSession?.isEditing()) return null;
     const ll = lngLatOf(e);
@@ -1099,6 +1324,10 @@ export function initTools(map, opts = {}) {
     if (!state.draggingHandle) return;
     state.draggingHandle = null;
     if (state.editSession?.isEditing()) pushHistory();
+    {
+      const sel = state.items.find((x) => x.id === state.selectedId);
+      if (!sel || sel.kind !== 'measure') hideLabel();
+    }
     if (state.tool === 'edit-vertices') {
       /* giữ dragPan tắt đến khi Esc/Enter */
     } else {
@@ -1209,6 +1438,7 @@ export function initTools(map, opts = {}) {
     syncFeatures();
     container.classList.remove('tools-active', 'tools-editing', 'sketch-text-mode', 'sketch-moving');
     delete container.dataset.tool;
+    hideLabel();
     map.dragPan.enable();
     map.doubleClickZoom?.enable?.();
     notify();
@@ -1222,6 +1452,10 @@ export function initTools(map, opts = {}) {
     map.off('dblclick', onDblClick);
     map.off('mousedown', onHandleDown);
     map.off('mouseup', onHandleUp);
+    container.removeEventListener('contextmenu', onDomContextMenu, true);
+    map.off('move', onMapMoveLabel);
+    map.off('movestart', closeSketchMenu);
+    closeSketchMenu();
     window.removeEventListener('keydown', onKey);
     texts.destroy();
     removeToolLayers(map);
@@ -1240,6 +1474,9 @@ export function initTools(map, opts = {}) {
   map.on('dblclick', onDblClick);
   map.on('mousedown', onHandleDown);
   map.on('mouseup', onHandleUp);
+  container.addEventListener('contextmenu', onDomContextMenu, true);
+  map.on('move', onMapMoveLabel);
+  map.on('movestart', closeSketchMenu);
   window.addEventListener('keydown', onKey);
 
   const api = {
@@ -1463,6 +1700,12 @@ export function initTools(map, opts = {}) {
     },
     async __testFinish() {
       return finishDraft();
+    },
+    __testLabelVisible() {
+      return !!(labelEl && labelEl.isConnected && labelEl.style.display !== 'none');
+    },
+    __testSketchMenuOpen() {
+      return !!sketchMenuEl;
     }
   };
 
