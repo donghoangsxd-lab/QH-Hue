@@ -105,12 +105,14 @@ if (process.env.UNIT_ONLY !== '1') {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const local = process.env.LOCALAPPDATA || '';
-  const exe = [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].filter(Boolean).find(p => fs.existsSync(p));
+  const exe = [process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean).find(p => fs.existsSync(p));
   let pw = null;
   try { pw = await import('playwright-core'); } catch { try { pw = await import('playwright'); } catch { pw = null; } }
   if (!pw) { console.warn('skip layout: không có playwright'); server.close(); }
   else {
-    const browser = await (pw.chromium || pw.default.chromium).launch({ headless: true, executablePath: exe });
+    let browser = null;
+    try { browser = await (pw.chromium || pw.default.chromium).launch({ headless: true, executablePath: exe }); } catch (err) { console.warn('skip browser checks: khong mo duoc trinh duyet'); }
+    if (browser) {
     {
       const page = await browser.newPage();
       const errs = [];
@@ -158,8 +160,9 @@ if (process.env.UNIT_ONLY !== '1') {
       }
       await page.close();
     }
-    await browser.close();
-    server.close();
+      await browser.close();
+      server.close();
+    }
   }
 }
 console.log('test-sketch-analysis-1pct ok');
