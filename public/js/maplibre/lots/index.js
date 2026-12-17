@@ -59,7 +59,10 @@ function openBriefAboveLot(projectName) {
   const fire = () => {
     const brief = document.getElementById('projectBrief');
     if (brief) brief.dataset.briefName = name;
-    document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+    // fromLot: chi mo the tom tat do an (#projectBrief); projectReview khong mo bang Thong tin do an (khong thu panel trai).
+    const ev = new CustomEvent(PROJECT_INFO_EVENT, { detail: name });
+    ev.fromLot = true;
+    document.dispatchEvent(ev);
   };
   const brief = document.getElementById('projectBrief');
   const already = brief && !brief.hidden && brief.dataset?.briefName === name
