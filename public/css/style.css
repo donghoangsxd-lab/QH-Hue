@@ -14130,3 +14130,36 @@ html.is-phone .esc-hint {
   body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-filters { flex: 1 1 auto; flex-wrap: wrap !important; overflow: visible; }
   body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search { flex: 1 1 150px; width: auto; min-width: 140px; max-width: 236px; }
 }
+/* axis-dock-split: may tinh + may tinh bang — 6 nut truc ben trai tach thanh 6 nut roi, cung kieu nut cot phai
+   (nen --bg-dark, vien, bo goc --r-lg, bong), xep deu tu mep tren 12px den dung mep duoi nut thu 8 cot phai
+   (8 * --tb-btn + 7 * 6px). Dien thoai (pointer coarse) giu nguyen dai chung. */
+@media (pointer: fine), (min-width: 841px) and (min-height: 561px) {
+  body.right-collapsed .axis-dock {
+    top: 12px;
+    bottom: calc(100vh - 12px - 8 * var(--tb-btn) - 42px);
+    height: auto;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  body.right-collapsed.project-review .axis-dock { bottom: calc(var(--bottom-h, 46vh) + 12px); }
+  .axis-dock button {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    background: var(--bg-dark);
+    backdrop-filter: var(--panel-blur);
+    -webkit-backdrop-filter: var(--panel-blur);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-lg);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  }
+  .axis-dock button:hover { border-color: var(--accent-cyan); }
+  .axis-dock button.active { color: var(--axis-color); background: var(--axis-bg-active); border-color: var(--axis-color); }
+}
