@@ -693,7 +693,7 @@ function wireBottomPanelChrome() {
     markBpPage(Math.round(body.scrollLeft / body.clientWidth));
   }, { passive: true });
   document.getElementById('btnExpandBottomPanel')?.addEventListener('click', () => setBottomPanelCollapsed(false));
-  const phoneBottomMq = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+  const phoneBottomMq = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
   phoneBottomMq.addEventListener('change', () => {
     if (phoneBottomShell() && !document.body.classList.contains('bottom-collapsed')) setBottomPanelMaximized(true);
   });
@@ -1358,7 +1358,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   };
   // Điện thoại: bảng đồ án / một lô vào panel, danh sách trục nhường chỗ, chỉ còn Chú giải.
-  const PHONE_INFO = window.matchMedia('((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
+  const PHONE_INFO = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))');
   const phoneInfoSeen = new WeakSet();
   let phoneInfoOn = false;
   let panelBeforePhoneInfo = false;

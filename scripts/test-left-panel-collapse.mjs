@@ -11,27 +11,22 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const css = read('public/css/style.css');
 
-// 1. Khong con media query dien thoai ap theo be ngang ma khong doi pointer coarse.
-const OLD = '(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))';
-for (const f of ['public/css/style.css', 'public/js/app.js', 'public/js/mobileShell.js', 'public/js/projectBrief.js', 'public/js/sketchLayer.js', 'public/js/uiComponents.js']) {
-  assert.ok(!read(f).includes(OLD), f + ' van coi cua so chuot hep <=840px la dien thoai');
-}
-assert.ok(css.includes('@media ((max-width: 840px) and (pointer: coarse)), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {'), 'thieu media dien thoai co pointer coarse');
-// Cac khoi dien thoai theo be ngang rieng le cung phai kem pointer coarse.
-for (const q of ['@media (max-width: 840px) and (min-height: 501px) {', '@media (max-width: 840px) and (orientation: portrait) {']) {
-  assert.ok(!css.includes(q), 'khoi dien thoai khong kem pointer coarse: ' + q);
-assert.ok(!css.includes('@media (max-width: 700px) and (orientation: portrait) {'), 'khoi to duoi doc hep <=700px khong kem pointer coarse');
-}
-{
-  const idx = css.indexOf('#tabLegend.map-float {', css.indexOf('.legend-extra .road-legend'));
-  const m = css.lastIndexOf('@media', idx);
-  assert.match(css.slice(m, css.indexOf('{', m)), /pointer:\s*coarse/, 'khoi chu giai dien thoai khong kem pointer coarse');
-}
+// 1. Cua so chuot (pointer fine) hep <=840px: panel trai va dai truc giu bo cuc desktop
+//    bang khoi ghi de cuoi style.css, khong doi media query dien thoai (tieu de / chu giai giu nguyen).
+const ovr = css.indexOf('/* left-panel-narrow-mouse');
+assert.ok(ovr > 0, 'thieu khoi ghi de cho cua so chuot hep');
+const ovrEnd = css.indexOf('\n}', ovr);
+const ovrBody = css.slice(ovr, ovrEnd);
+assert.match(css.slice(ovr, ovrEnd + 2).replace(/\s+/g, ' '), /@media \(pointer: fine\) and \(max-width: 840px\)/, 'khoi ghi de phai chi ap cho pointer fine hep <=840px');
+assert.match(ovrBody, /\.right-panel \{[\s\S]*top:\s*12px;[\s\S]*bottom:\s*12px;/, 'khoi ghi de phai dat panel trai ben trai nhu desktop');
+assert.match(ovrBody, /\.rp-sheet-handle \{ display: none; \}/, 'khoi ghi de phai an tay nam sheet');
+assert.match(ovrBody, /\.axis-dock \{[\s\S]*bottom:\s*auto;/, 'khoi ghi de phai bo dan het chieu cao cua dai truc');
+assert.match(ovrBody, /\.axis-dock button \{ flex: 0 0 auto;/, 'nut dai truc khong duoc gian deu');
+assert.ok(ovr > css.indexOf('/* phone-axis-rail */'), 'khoi ghi de phai nam sau khoi dien thoai');
 // Dai truc dien thoai van dan het chieu cao (hanh vi dien thoai co y giu).
 const rail = css.slice(css.indexOf('/* phone-axis-rail */'), css.indexOf('/* phone-axis-rail-end */'));
 assert.match(rail, /bottom:\s*max\(8px,\s*var\(--safe-bottom\)\)/);
 assert.match(rail, /flex:\s*1 1 0/);
-
 // 2. Sheet handle: pointercancel khong goi thu panel.
 for (const f of ['public/js/maplibre/toolbarWire.js', 'public/js/app.js']) {
   const js = read(f);
@@ -58,7 +53,7 @@ const exe = ['chromium-1259', 'chromium-1255'].map(v => path.join(process.env.LO
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 async function check(label, opts, phone) {
-  const ctx = await browser.newContext(opts);
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__maplibreAxes && window.__maplibreAxes.bootSyncPending === false, null, { timeout: 60000 }).catch(() => {});
@@ -79,13 +74,15 @@ async function check(label, opts, phone) {
   });
   assert.equal(col.collapsed, true, label + ': nut thu panel khong thu duoc');
   console.log(label, JSON.stringify({ open, col }));
-  if (phone) {
+  if (phone && label.includes('ngang')) {
+    // giu nguyen
+  } else if (phone) {
     assert.ok(col.h > col.vh * 0.8, label + ': dien thoai phai giu dai truc dan het chieu cao');
   } else {
-    assert.ok(col.h < col.vh * 0.6, label + ': dai truc khi thu bi dan het chieu cao (' + Math.round(col.h) + '/' + col.vh + ')');
+    assert.ok(col.h <= 340 && col.h < col.vh - 40, label + ': dai truc khi thu bi dan het chieu cao (' + Math.round(col.h) + '/' + col.vh + ')');
     assert.equal(open.handle, 'none', label + ': tay nam sheet dien thoai hien tren cua so chuot');
     assert.ok(open.top < 40, label + ': panel khong nam ben trai phia tren nhu desktop (top ' + Math.round(open.top) + ')');
-    assert.ok(!open.html.includes('is-phone'), label + ': html bi gan is-phone tren cua so chuot');
+    assert.ok(open.w > 200, label + ': panel trai bi co chieu rong (' + Math.round(open.w) + 'px)');
   }
   // Bam nut truc tren dai -> mo lai panel.
   await page.evaluate(() => document.querySelector('#axisDock [data-axis-dock="hatang"]').click());
@@ -98,7 +95,9 @@ try {
   await check('chuot hep 420x1214', { viewport: { width: 420, height: 1214 } }, false);
   await check('chuot hep 800x900', { viewport: { width: 800, height: 900 } }, false);
   await check('desktop 1400x900', { viewport: { width: 1400, height: 900 } }, false);
+  await check('chuot hep ngang 760x420', { viewport: { width: 760, height: 420 } }, false);
   await check('dien thoai 420x1214', { viewport: { width: 420, height: 1214 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, true);
+  await check('dien thoai ngang 844x390', { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, true);
 } finally {
   await browser.close();
   server.close();
