@@ -13848,6 +13848,7 @@ html.is-phone .esc-hint {
   body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-row { grid-template-columns: auto minmax(16px, 1fr) auto; gap: 5px; }
   body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-lbl { white-space: nowrap; }
   body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-chart-age[data-b-chart="age"] { padding-left: 6px; padding-right: 6px; }
+}
 
 /* left-panel-narrow-mouse: cua so may tinh (chuot, pointer fine) hep <=840px KHONG vao bo cuc dien thoai.
    Truoc day khoi dien thoai theo be ngang lam panel trai tut xuong day (to nua man hinh), va khi thu panel
