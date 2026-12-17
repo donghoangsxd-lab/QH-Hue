@@ -187,6 +187,106 @@ function syncChartPageUi() {
     flip.setAttribute('aria-label', tip);
     flip.setAttribute('aria-pressed', isWard ? 'true' : 'false');
   }
+  if (bDockLayoutOn) syncBDockLegend();
+}
+
+/** Dock desktop truc B: tach header thanh 1/5 trai «PHÂN LOẠI QUY HOẠCH» + 4/5 phai «THỐNG KÊ QUY HOẠCH».
+    Chi doi cho DOM khi dang o dock desktop; phong to / dien thoai / danh muc du an tra ve dung vi tri goc. */
+const B_DOCK_DESKTOP_MQ = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 901px)') : null;
+const bDockHome = new Map();
+let bDockLayoutOn = false;
+
+function bDockAnchor(node, key) {
+  if (!node) return;
+  if (!bDockHome.has(key)) {
+    const mark = document.createComment('b-dock-home:' + key);
+    node.parentNode.insertBefore(mark, node);
+    bDockHome.set(key, { mark, node });
+  }
+}
+
+function bDockRestore(key) {
+  const home = bDockHome.get(key);
+  if (home && home.mark.parentNode) home.mark.parentNode.insertBefore(home.node, home.mark.nextSibling);
+}
+
+function isBDockDesktop() {
+  const strip = $('catalogTopStrip');
+  return source === 'plan'
+    && document.body.classList.contains('catalog-table-on')
+    && !!B_DOCK_DESKTOP_MQ?.matches
+    && !!strip && !strip.hidden;
+}
+
+function syncBDockHeader() {
+  const head = host()?.querySelector(':scope > .catalog-toolbar');
+  const left = $('catalogBLeftHead');
+  const right = $('catalogBRightHead');
+  if (!head || !left || !right) return;
+  const want = isBDockDesktop();
+  if (want !== bDockLayoutOn) {
+    if (want) {
+      const validity = $('catalogValidityTabs');
+      const filtersEl = head.querySelector(':scope > .catalog-toolbar-filters');
+      const actionsEl = head.querySelector(':scope > .catalog-toolbar-actions');
+      if (!validity || !filtersEl || !actionsEl) return;
+      bDockAnchor(validity, 'validity');
+      bDockAnchor(filtersEl, 'filters');
+      bDockAnchor(actionsEl, 'actions');
+      head.insertBefore(left, head.firstChild);
+      left.appendChild(validity);
+      left.hidden = false;
+      head.appendChild(right);
+      right.appendChild(filtersEl);
+      right.appendChild(actionsEl);
+      right.hidden = false;
+      head.classList.add('catalog-b-dock-head');
+      bDockLayoutOn = true;
+    } else {
+      bDockRestore('validity');
+      bDockRestore('filters');
+      bDockRestore('actions');
+      left.hidden = true;
+      right.hidden = true;
+      head.classList.remove('catalog-b-dock-head');
+      bDockLayoutOn = false;
+    }
+    const vflip = $('btnCatalogValidityFlip');
+    if (vflip) vflip.hidden = !want;
+    requestAnimationFrame(() => {
+      topYearChart?.resize();
+      topWardChart?.resize();
+      levelChart?.resize();
+    });
+  }
+  syncBDockLegend();
+}
+
+/** Dock: an chu giai Chart.js trong bieu do nam (da dua len header); trang 2 chi QHC/QHPK/QHCT. */
+function syncBDockLegend() {
+  const dock = bDockLayoutOn;
+  if (topYearChart) {
+    const lg = topYearChart.options.plugins.legend;
+    const show = !dock;
+    if (lg.display !== show) { lg.display = show; topYearChart.update('none'); }
+  }
+  const legend = $('catalogChartLegend');
+  if (legend) legend.classList.toggle('is-ward-page', dock && topPage === 'ward');
+  const flip = $('btnCatalogFlipChart');
+  if (flip && dock) {
+    const tip = topPage === 'ward' ? 'Xem biểu đồ theo năm phê duyệt' : 'Xem biểu đồ theo phường / xã';
+    flip.title = tip;
+    flip.setAttribute('aria-label', tip);
+    flip.setAttribute('aria-pressed', topPage === 'ward' ? 'true' : 'false');
+  }
+}
+
+function syncBDockValidityFlip() {
+  const vflip = $('btnCatalogValidityFlip');
+  if (!vflip) return;
+  const tip = validityOn ? 'Chuyển sang đồ án hết hiệu lực' : 'Chuyển sang đồ án đang có hiệu lực';
+  vflip.title = tip;
+  vflip.setAttribute('aria-label', tip);
 }
 
 function paintChrome() {
@@ -246,6 +346,8 @@ function paintChrome() {
   syncPlanColumns(planOnly);
   paintValidityTabs();
   syncCatalogChartsCompact();
+  syncBDockHeader();
+  syncBDockValidityFlip();
 }
 
 function readLocalEdits() {
@@ -323,12 +425,25 @@ function syncDisplayNamesFromRows() {
   registerSoTayPlanRows(rowsCache, schemeRecords());
 }
 
+const PLAN_GROUP_FULL_LABEL = { QHC: 'A. Quy hoạch chung', QHPK: 'B. Quy hoạch phân khu', QHCT: 'C. Quy hoạch chi tiết' };
+
+/** Dong rac (chi an tren web, khong sua So tay): ten trong hoac ten = ma, khong co QD, khong co ngay. */
+function isJunkPlanRow(r) {
+  if (!r || r.orphanDccbGroup) return false;
+  const ma = String(r.maDoAn || '').trim();
+  const name = String(r.fullName || r.name || '').trim();
+  const noName = !name || name === '—' || (!!ma && name === ma);
+  const qd = String(r.quyetDinh || '').trim();
+  const ngay = String(r.ngay || '').trim();
+  return noName && (!qd || qd === '—') && (!ngay || ngay === '—');
+}
+
 function paintValidityTabs() {
   const onBtn = $('catalogTabHieuLuc');
   const offBtn = $('catalogTabHetHieuLuc');
   const nOn = $('catalogCountHieuLuc');
   const nOff = $('catalogCountHetHieuLuc');
-  const planRows = source === 'plan' ? rowsCache : [];
+  const planRows = source === 'plan' ? rowsCache.filter((r) => !isJunkPlanRow(r)) : [];
   let active = 0;
   let expired = 0;
   for (const r of planRows) {
@@ -345,6 +460,7 @@ function paintValidityTabs() {
     offBtn.classList.toggle('is-on', !validityOn);
     offBtn.setAttribute('aria-selected', validityOn ? 'false' : 'true');
   }
+  syncBDockValidityFlip();
 }
 
 function setValidityTab(on) {
@@ -1234,7 +1350,7 @@ function syncPlanColumns(planOnly) {
       ${sortHeaderHtml('Quyết định', 'quyetDinh')}
       ${sortHeaderHtml('Ngày', 'ngay')}
       ${sortHeaderHtml('Cấp phê duyệt', 'coQuan')}
-      ${sortHeaderHtml('Diện tích', 'area')}
+      ${sortHeaderHtml('Diện tích (ha)', 'area')}
       ${sortHeaderHtml('Dân số', 'danSo')}
       ${sortHeaderHtml('Văn bản', 'vanBan')}
       ${sortHeaderHtml('Dữ liệu', 'duLieu')}
@@ -1419,8 +1535,18 @@ function cellOrDash(v) {
   return s ? escapeHtml(s) : '—';
 }
 
+/** Cot Dien tich: cung don vi ha (nguon So tay la ha), luon 2 so le, dinh dang VN: 2.976,20. */
+function formatAreaHaVn(text) {
+  const raw = String(text || '').trim().replace(/\s/g, '');
+  if (!raw || !/^[\d.,]+$/.test(raw)) return String(text || '').trim();
+  const norm = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : (/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw);
+  const n = Number(norm);
+  if (!Number.isFinite(n)) return String(text || '').trim();
+  return n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function areaCellHtml(text, hasBoundary) {
-  const s = String(text || '').trim();
+  const s = formatAreaHaVn(text);
   if (!s) return '<td class="catalog-area">—</td>';
   if (/[a-zA-Z]/.test(s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
     return '<td class="catalog-area" title="' + escapeHtml(s) + '">—</td>';
@@ -1471,7 +1597,7 @@ function nameCellHtml(name, extraClass = '', row = null, parentRow = null) {
       : `${s} — phóng tới đồ án và hiện lô`;
     return `<td class="${cls}" title="${escapeHtml(tip)}">
       <button type="button" class="catalog-name-btn" data-catalog-open-name="${escapeHtml(zoom)}" data-catalog-open-level="${escapeHtml(level)}"${ma ? ` data-catalog-relink-ma="${escapeHtml(ma)}" data-catalog-relink-level="${escapeHtml(level)}"` : ''}>
-        <span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}
+        ${row ? statusDotHtml(row) : ''}<span class="catalog-name-text">${escapeHtml(s)}</span>${row ? validityChipHtml(row) : ''}
       </button>
     </td>`;
   }
@@ -1479,11 +1605,11 @@ function nameCellHtml(name, extraClass = '', row = null, parentRow = null) {
     // data-catalog-link-ma giữ cho test/handler droplist; click chính → pick trên map.
     return `<td class="${cls}" title="${escapeHtml(s)} — Admin: gán ranh trên bản đồ">
       <button type="button" class="catalog-name-btn catalog-bound-link" data-catalog-link-ma="${escapeHtml(ma)}" data-catalog-link-level="${escapeHtml(level)}">
-        <span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}
+        ${row ? statusDotHtml(row) : ''}<span class="catalog-name-text">${escapeHtml(s)}</span>${row ? validityChipHtml(row) : ''}
       </button>
     </td>`;
   }
-  return `<td class="${cls}" title="${escapeHtml(s)}"><span class="catalog-name-text">${escapeHtml(s)}</span>${row ? statusDotHtml(row) + validityChipHtml(row) : ''}</td>`;
+  return `<td class="${cls}" title="${escapeHtml(s)}">${row ? statusDotHtml(row) : ''}<span class="catalog-name-text">${escapeHtml(s)}</span>${row ? validityChipHtml(row) : ''}</td>`;
 }
 
 function wardCellHtml(r) {
@@ -1988,7 +2114,7 @@ function markCatalogMobileEmpties(html) {
 function paintTable() {
   let base = rowsCache;
   if (source === 'plan') {
-    base = rowsCache.filter((r) => (r.hieuLuc !== false) === validityOn);
+    base = rowsCache.filter((r) => !isJunkPlanRow(r) && (r.hieuLuc !== false) === validityOn);
   }
   visibleRows = filterCatalogRows(base, {
     query,
@@ -2029,7 +2155,7 @@ function paintTable() {
     for (const item of items) {
       if (item.type === 'group') {
         parts.push(
-          `<tr class="catalog-group-row"><td colspan="${PLAN_TABLE_COLS}">${escapeHtml(item.label)} (${item.count})</td></tr>`
+          `<tr class="catalog-group-row"><td colspan="${PLAN_TABLE_COLS}">${escapeHtml(PLAN_GROUP_FULL_LABEL[item.id] || item.label)} (${item.count} đồ án)</td></tr>`
         );
         continue;
       }
@@ -2119,6 +2245,7 @@ function syncTopPageUi() {
     d.classList.toggle('is-on', on);
     d.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  syncBDockLegend();
 }
 
 function setTopPage(page) {
@@ -2749,7 +2876,16 @@ export function initCatalogTable() {
     const d = e.target.closest('[data-top-dot]');
     if (d) setTopPage(d.dataset.topDot);
   });
+  $('btnCatalogValidityFlip')?.addEventListener('click', () => {
+    if (source !== 'plan') return;
+    setValidityTab(!validityOn);
+  });
   $('btnCatalogFlipChart')?.addEventListener('click', () => {
+    if (bDockLayoutOn) {
+      // Dock: nut lat o header lat 2 trang cua dai 4/5 phai (nam & song DCCB <-> 40 phuong/xa).
+      setTopPage(topPage === 'ward' ? 'year' : 'ward');
+      return;
+    }
     chartPage = chartPage === 'ward' ? 'year' : 'ward';
     syncChartPageUi();
     requestAnimationFrame(() => {
@@ -2777,6 +2913,8 @@ export function initCatalogTable() {
       paintCharts();
     });
   });
+  new MutationObserver(() => syncBDockHeader()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  B_DOCK_DESKTOP_MQ?.addEventListener?.('change', () => syncBDockHeader());
   $('btnCatalogClose')?.addEventListener('click', () => {
     closeEditPanel();
     closeCatalogTable();

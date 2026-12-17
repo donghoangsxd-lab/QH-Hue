@@ -1,0 +1,123 @@
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rd = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const html = rd('public/index.html');
+const css = rd('public/css/style.css').split('\r').join('');
+const js = rd('public/js/catalogTable.js');
+
+assert.ok(html.includes('id="catalogBLeftHead"') && html.includes('PHÂN LOẠI QUY HOẠCH'), 'header trai PHAN LOAI QUY HOACH');
+assert.ok(html.includes('id="catalogBRightHead"') && html.includes('THỐNG KÊ QUY HOẠCH'), 'header phai THONG KE QUY HOACH');
+assert.ok(html.includes('id="btnCatalogValidityFlip"'), 'nut lat hieu luc');
+assert.ok(html.includes('catalog-ward-leg-dccb'), 'chu giai Luot DCCB tren header');
+assert.match(js, /function syncBDockHeader/, 'JS chuyen header');
+assert.match(js, /bDockRestore\('validity'\)/, 'tra DOM ve cho cu khi thoat');
+assert.match(js, /if \(bDockLayoutOn\) \{/, 'nut lat o header lat trang bieu do');
+assert.match(css, /grid-template-columns: 20% minmax\(0, 1fr\);/, 'bien cung 20%');
+assert.match(css, /catalog-b-dock-head\) > #catalogTopStrip \.catalog-top-flip,[\s\S]*?display: none !important;/, 'bo mui ten 2 ben va cham trang');
+assert.match(css, /data-b-top='year'\] > \.catalog-chart-title \{ display: none; \}/, 'bo tieu de chart nam');
+assert.match(css, /\.catalog-b-lefthead, \.catalog-b-righthead \{ display: none; \}/, 'header moi an mac dinh (dien thoai)');
+
+for (const k of ['status', 'authority', 'docs']) {
+  assert.ok(css.includes("#catalogCharts [data-b-chart='" + k + "']"), 'phong to hien lai bieu do ' + k);
+}
+
+assert.ok(js.includes("'A. Quy hoạch chung'") && js.includes("'B. Quy hoạch phân khu'") && js.includes("'C. Quy hoạch chi tiết'"), 'nhom ghi day du');
+assert.ok(js.includes(" đồ án)</td>"), 'nhom co chu do an');
+assert.ok(js.includes("sortHeaderHtml('Diện tích (ha)', 'area')"), 'tieu de Dien tich (ha)');
+assert.ok(js.includes("statusDotHtml(row) : ''}<span class=\"catalog-name-text\">"), 'cham trang thai dung truoc ten');
+assert.ok(js.includes('!isJunkPlanRow(r) && (r.hieuLuc !== false) === validityOn'), 'an dong rac tren web');
+
+const core = await import(pathToFileURL(path.join(root, 'public/js/catalogTableCore.js')).href);
+const data = JSON.parse(rd('public/data/qh-so-tay.json'));
+const rows = core.planRowsFromSoTay(data.items, [], {});
+const isJunk = (r) => {
+  const ma = String(r.maDoAn || '').trim();
+  const name = String(r.fullName || r.name || '').trim();
+  const qd = String(r.quyetDinh || '').trim();
+  const ngay = String(r.ngay || '').trim();
+  return (!name || name === '—' || name === ma) && (!qd || qd === '—') && (!ngay || ngay === '—');
+};
+const junk = rows.filter(isJunk);
+assert.deepEqual(junk.map((r) => r.maDoAn), ['PV.A.015'], 'chi PV.A.015 la dong rac');
+const grouped = core.groupPlanRowsByLevel(rows.filter((r) => r.hieuLuc !== false && !isJunk(r)));
+const gi = grouped.findIndex((g) => g.type === 'group' && g.id === 'QHC');
+assert.equal(grouped[gi + 1].row.maDoAn, 'TH.A.012', 'QHC 1/25.000 dung dau nhom Quy hoach chung');
+
+const fmtSrc = js.slice(js.indexOf('function formatAreaHaVn'), js.indexOf('function areaCellHtml'));
+const formatAreaHaVn = new Function(fmtSrc + '; return formatAreaHaVn;')();
+assert.equal(formatAreaHaVn('2.976,2'), '2.976,20');
+assert.equal(formatAreaHaVn('1.386'), '1.386,00');
+assert.equal(formatAreaHaVn('26.347'), '26.347,00');
+assert.equal(formatAreaHaVn('30,2'), '30,20');
+assert.equal(formatAreaHaVn(''), '');
+let badUnits = 0;
+for (const r of rows) {
+  const t = String(r.areaText || '').trim();
+  if (!t || /[a-zA-ZÀ-ỹ]/.test(t)) continue;
+  if (!/^\d{1,3}(\.\d{3})*,\d{2}$/.test(formatAreaHaVn(t))) badUnits++;
+}
+assert.equal(badUnits, 0, 'moi dien tich hien thi dang ha 2 so le');
+
+let pw = null;
+try { pw = await import('playwright'); } catch { pw = null; }
+if (pw && process.env.QH_SKIP_BROWSER !== '1') {
+  const http = await import('node:http');
+  const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (p === '/') p = '/index.html';
+    const f = path.join(root, 'public', p);
+    fs.readFile(f, (err, buf) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' });
+      res.end(buf);
+    });
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const port = server.address().port;
+  let browser = null;
+  try {
+    browser = await pw.chromium.launch({ channel: 'chrome', headless: true }).catch(() => pw.chromium.launch({ headless: true }));
+  } catch { browser = null; }
+  if (browser) {
+    for (const W of [1366, 1920]) {
+      const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: W, height: 800 } });
+      const page = await ctx.newPage();
+      await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load' });
+      await page.waitForTimeout(5000);
+      await page.evaluate(() => document.getElementById('btnOpenCatalogPlan')?.click());
+      await page.waitForTimeout(3000);
+      await page.evaluate(() => document.getElementById('btnCatalogMax')?.click());
+      await page.waitForTimeout(2500);
+      const bad = await page.evaluate(() => {
+        const out = [];
+        for (const th of document.querySelectorAll('#catalogTable thead th')) {
+          const lab = th.querySelector('.catalog-sort-label') || th;
+          const rg = document.createRange();
+          rg.selectNodeContents(lab);
+          const box = th.getBoundingClientRect();
+          const cs = getComputedStyle(th);
+          const spill = [...rg.getClientRects()].some((rc) => rc.right > box.right - parseFloat(cs.paddingRight) + 0.5 || rc.left < box.left + parseFloat(cs.paddingLeft) - 0.5);
+          if (spill || th.scrollWidth > th.clientWidth + 1 || (lab !== th && lab.scrollWidth > lab.clientWidth + 1)) out.push(th.textContent.trim().replace(/\s+/g, ' '));
+        }
+        return out;
+      });
+      assert.deepEqual(bad, [], 'tieu de cot bi cat o ' + W + 'px');
+      await ctx.close();
+    }
+    await browser.close();
+    console.log('browser header check: ok');
+  } else {
+    console.log('browser header check: bo qua (khong co Chromium)');
+  }
+  server.close();
+} else {
+  console.log('browser header check: bo qua (khong co playwright)');
+}
+console.log('test-b-panel-header: ok');
+
