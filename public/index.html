@@ -1804,10 +1804,12 @@
       <!-- Chế độ danh mục: B mở đồ án, F mở dự án — không chung tab nguồn; full màn hình qua bottom-max -->
       <div id="catalogTableHost" class="catalog-table-host" hidden>
         <header class="catalog-toolbar bp-part-head catalog-table-head">
+          <div class="catalog-b-lefthead" id="catalogBLeftHead" hidden><b class="catalog-b-head-title">PHÂN LOẠI QUY HOẠCH</b></div>
           <b class="catalog-toolbar-title" id="catalogTableTitle">DANH MỤC</b>
           <div class="catalog-toolbar-filters">
             <div class="catalog-validity-tabs" id="catalogValidityTabs" role="tablist" aria-label="Hiệu lực quy hoạch" hidden>
               <button type="button" class="catalog-validity-tab is-on" role="tab" id="catalogTabHieuLuc" data-catalog-validity="1" aria-selected="true">Đang có hiệu lực <span class="catalog-validity-n" id="catalogCountHieuLuc">0</span></button>
+              <button type="button" class="catalog-validity-flip" id="btnCatalogValidityFlip" title="Chuyển sang đồ án hết hiệu lực" aria-label="Chuyển sang đồ án hết hiệu lực" hidden><svg class="ico"><use href="#i-flip"/></svg></button>
               <button type="button" class="catalog-validity-tab" role="tab" id="catalogTabHetHieuLuc" data-catalog-validity="0" aria-selected="false">Hết hiệu lực <span class="catalog-validity-n" id="catalogCountHetHieuLuc">0</span></button>
             </div>
             <input type="search" id="catalogSearch" class="catalog-search" placeholder="Tìm tên, đơn vị, quyết định… — Enter" aria-label="Tìm trong danh mục, bấm Enter">
@@ -1820,11 +1822,13 @@
             <div class="catalog-query-stat" id="catalogQueryStat" aria-live="polite" hidden></div>
             <div class="catalog-chart-summary" id="catalogChartSummary" hidden></div>
           </div>
+          <div class="catalog-b-righthead" id="catalogBRightHead" hidden><b class="catalog-b-head-title">THỐNG KÊ QUY HOẠCH</b></div>
           <div class="catalog-toolbar-actions" data-html2canvas-ignore="true">
             <div class="catalog-ward-legend" id="catalogChartLegend" aria-hidden="true" hidden>
               <span class="catalog-ward-leg catalog-ward-leg-qhc">QHC</span>
               <span class="catalog-ward-leg catalog-ward-leg-qhpk">QHPK</span>
               <span class="catalog-ward-leg catalog-ward-leg-qhct">QHCT</span>
+              <span class="catalog-ward-leg catalog-ward-leg-dccb">Lượt ĐCCB</span>
             </div>
             <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê quy hoạch" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogFlipChart" title="Xem biểu đồ theo phường / xã" aria-label="Xem biểu đồ theo phường / xã" hidden><svg class="ico"><use href="#i-flip"/></svg></button>

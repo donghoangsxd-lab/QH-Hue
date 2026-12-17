@@ -946,6 +946,12 @@ export function arrangePlanRowsDefault(rows) {
 }
 
 /** Nhóm bảng mặc định A. QHC → B. QHPK → C. QHCT (và «Khác» nếu còn). */
+export function isQhc25000Row(r) {
+  if (!r || r.level !== 'QHC') return false;
+  const slug = String(r.slug || '');
+  return /(^|-)1-25-000(-|$)/.test(slug) || String(r.maDoAn || '').trim() === 'TH.A.012';
+}
+
 export function groupPlanRowsByLevel(rows) {
   const buckets = { QHC: [], QHPK: [], QHCT: [], khac: [] };
   for (const r of rows || []) {
@@ -955,6 +961,8 @@ export function groupPlanRowsByLevel(rows) {
   const out = [];
   for (const id of LEVEL_KEYS) {
     if (!buckets[id].length) continue;
+    // Nhom QHC: do an QHC 1/25.000 (slug chua 1-25-000) dung dau.
+    if (id === 'QHC') buckets[id] = [...buckets[id].filter(isQhc25000Row), ...buckets[id].filter((r) => !isQhc25000Row(r))];
     out.push({ type: 'group', id, label: LEVEL_GROUP_LABEL[id], count: buckets[id].length });
     for (const r of buckets[id]) out.push({ type: 'row', row: r });
   }
