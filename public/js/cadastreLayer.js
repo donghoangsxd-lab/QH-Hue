@@ -32,6 +32,7 @@ import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
+import { tilesForBox, hienTrangResult, hienTrangHtml } from './cadastreHienTrang.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -145,7 +146,21 @@ const PLAN_TABS = [
   { id: 'qhpk', name: 'QHPK', scale: '1/2.000' },
   { id: 'qhct', name: 'QHCT', scale: '1/500' }
 ];
+// Tab thứ 6 chỉ có ở bảng vùng đo / phác thảo: thửa đất địa chính (hiện trạng) cắt với hình đo.
+const HT_TAB = { id: 'hientrang', name: 'Hiện trạng', scale: 'thửa đất' };
+const MEASURE_TABS = [...PLAN_TABS, HT_TAB];
 const isPlanLevel = (id) => PLAN_TABS.some(t => t.id === id);
+const isCardTab = (id) => MEASURE_TABS.some(t => t.id === id);
+
+/**
+ * Tab hiện trên bảng đo: bỏ tab đã biết là không có dữ liệu trong hình đo (avail: id → true/false; chưa biết thì giữ).
+ * Tab mặc định giữ nếu còn hiện, không thì lấy tab hiện đầu tiên theo thứ tự.
+ */
+export function measureTabChoice(avail, preferred, tabs = MEASURE_TABS.map(t => t.id)) {
+  const visible = tabs.filter(id => !(avail && avail.get && avail.get(id) === false));
+  const tab = visible.includes(preferred) ? preferred : (visible[0] || preferred);
+  return { visible, tab };
+}
 
 function setHint(text) {
   const el = $('cadastreHint');
@@ -726,8 +741,8 @@ function ensureCard() {
   return el;
 }
 
-function tabsBar(current, label) {
-  const tabs = PLAN_TABS.map(t => {
+function tabsBar(current, label, list = PLAN_TABS) {
+  const tabs = list.map(t => {
     const on = t.id === current;
     return `<button type="button" class="cad-tab${on ? ' is-on' : ''}" role="tab" data-cad-tab="${t.id}" aria-selected="${on}" title="${t.name} ${t.scale}"><b>${t.name}</b><small>${t.scale}</small></button>`;
   }).join('');
@@ -769,7 +784,7 @@ function measureCardHtml(tab, areaM2, title = 'Vùng đo') {
     </div></div>${lotBuildupSlotHtml()}</div>
     <div class="cad-qh">
       <div class="pls-head">Thông tin quy hoạch:</div>
-      ${tabsBar(tab, 'Lớp quy hoạch trong vùng đo')}
+      ${tabsBar(tab, 'Lớp quy hoạch trong vùng đo', MEASURE_TABS)}
       <div class="cad-page" role="tabpanel"></div>
     </div>`;
 }
@@ -947,9 +962,10 @@ function drawHighlight(shape, targetMap, tipHtml, opts = {}) {
 
 function planPage(id, geometry, recorded, place) {
   const w = planPlace(place);
-  if (id === 'qh756') return parcelQh756Html(geometry, recorded, place);
-  if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, place);
-  if (id === 'qhct') return parcelQhctHtml(geometry, recorded, place);
+  if (id === 'hientrang') return hienTrangPage(geometry, place);
+  if (id === 'qh756') return parcelQh756Html(geometry, recorded, place).then(withData);
+  if (id === 'qhc25' || id === 'qhc10') return parcelQhcHtml(geometry, id, recorded, place).then(withData);
+  if (id === 'qhct') return parcelQhctHtml(geometry, recorded, place).then(withData);
   return analyzeParcelPlan(geometry, { level: 'QHPK', includeHidden: true }).then(async res => {
     await annotateCompliance('QHPK', geometry, res.parts);
     return {
@@ -960,9 +976,52 @@ function planPage(id, geometry, recorded, place) {
         place,
         compact: place !== 'measure'
       }),
-      shapes: res.shapes
+      shapes: res.shapes,
+      hasData: (res.parts || []).length > 0
     };
   });
+}
+
+/** Có dữ liệu = có ít nhất một lô / vùng quy hoạch cắt hình. shapes.byLabel gom hình theo loại đất. */
+function withData(page) {
+  const by = page?.shapes?.byLabel;
+  return { ...page, hasData: !!by && Object.values(by).some(g => (g || []).length > 0) };
+}
+
+// Thửa địa chính trong khung bao hình đo: đọc thẳng các tile z16 (PMTiles, HTTP Range) phủ khung bao,
+// không phụ thuộc mức phóng hay việc lớp thửa đang bật. Mảnh cùng thửa (vắt nhiều tile) gộp theo mã xã + tờ + thửa.
+const HT_TILE_CAP = 400;
+async function cadastrePiecesIn(geometry) {
+  const box = turf.bbox(turf.feature(geometry));
+  const list = tilesForBox(box, DATA_ZOOM);
+  if (list.length > HT_TILE_CAP) throw new Error('vùng đo quá rộng để đối chiếu thửa địa chính');
+  const out = [];
+  const CHUNK = 12;
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const jobs = list.slice(i, i + CHUNK);
+    const got = await Promise.all(jobs.map(([x, y]) => loadTile(DATA_ZOOM, x, y).then(feats => ({ x, y, feats }), () => ({ x, y, feats: [] }))));
+    for (const { x, y, feats } of got) {
+      for (const ft of feats) {
+        const ext = ft.extent || 4096;
+        const polys = ringsToPolygons(ft.rings, toLngLat(DATA_ZOOM, x, y, ext));
+        if (!polys.length) continue;
+        const p = ft.props || {};
+        const id = [p.m, p.t, p.s].map(v => String(v ?? '')).join('|');
+        out.push({ id: id === '||' ? null : id, code: landCode(p.l), geometry: { type: 'MultiPolygon', coordinates: polys } });
+      }
+    }
+  }
+  return out;
+}
+
+async function hienTrangPage(geometry, place) {
+  await ensureReady();
+  const pieces = await cadastrePiecesIn(geometry);
+  const { res, parcels } = await hienTrangResult(geometry, pieces, (code) => ({
+    label: code ? (LAND_NAMES[code] || code) : 'Không rõ loại đất',
+    color: colorOf(code)
+  }));
+  return { html: hienTrangHtml(res, parcels, place), shapes: res.shapes, hasData: parcels > 0 && (res.parts || []).length > 0 };
 }
 
 function paintLand(geoms, color) {
@@ -1010,10 +1069,11 @@ function toggleLand(key, color) {
 
 async function showTab(id, { syncMap = true } = {}) {
   const st = cardState;
-  if (!st || !isPlanLevel(id)) return;
+  if (!st || !isCardTab(id)) return;
+  if (id === 'hientrang' && st.kind !== 'measure') return;
   st.tab = id;
   if (syncMap) {
-    applyInspectLevel(id, geometryPoint(st.geom, st.bounds), st.geom, {
+    if (id !== 'hientrang') applyInspectLevel(id, geometryPoint(st.geom, st.bounds), st.geom, {
       skipProjects: st.kind === 'parcel' || st.kind === 'measure'
     });
     const shown = planMap && !isSplitOn() && getViewMode() === 'QH' ? planMap : st.map;
@@ -1094,7 +1154,7 @@ export function openMeasurePlan(ring, targetMap, opts = {}) {
     lat = c[1];
   } catch { /* không có tâm */ }
   cardState = {
-    kind: 'measure', place: 'measure', tab, cache: new Map(),
+    kind: 'measure', place: 'measure', tab, cache: new Map(), avail: new Map(), preferredTab: tab,
     recorded: 0, geom, map: targetMap, bounds, landKey: null, lat, lng, title
   };
   el.innerHTML = measureCardHtml(tab, area, title);
@@ -1103,6 +1163,39 @@ export function openMeasurePlan(ring, targetMap, opts = {}) {
   mountCadTools(el, { lat, lng, title, geom });
   showTab(tab);
   if (bounds) requestAnimationFrame(() => nudgeParcel(targetMap, bounds));
+  probeMeasureTabs(cardState);
+}
+
+/** Tính trước mọi tab của bảng đo để ẩn tab không có dữ liệu trong hình đo. */
+async function probeMeasureTabs(st) {
+  if (!st || st.kind !== 'measure') return;
+  await Promise.all(MEASURE_TABS.map(async ({ id }) => {
+    try {
+      let page = st.cache.get(id);
+      if (!page) {
+        page = await planPage(id, st.geom, st.recorded, st.place);
+        if (cardState !== st) return;
+        if (!st.cache.has(id)) st.cache.set(id, page);
+      }
+      st.avail.set(id, page?.hasData !== false);
+    } catch {
+      // Lỗi tải: giữ tab để người dùng thấy thông báo lỗi khi bấm.
+      st.avail.set(id, true);
+    }
+  }));
+  if (cardState !== st) return;
+  const el = document.getElementById('cadParcelCard');
+  if (!el) return;
+  const { visible, tab } = measureTabChoice(st.avail, st.preferredTab);
+  el.querySelectorAll('[data-cad-tab]').forEach(b => { b.hidden = !visible.includes(b.dataset.cadTab); });
+  el.querySelector('.cad-tabs')?.style.setProperty('--cad-tab-n', String(Math.max(1, visible.length)));
+  if (!visible.length) {
+    const page = el.querySelector('.cad-page');
+    if (page) page.innerHTML = '<div class="sug-card ineligible">Vùng đo không có dữ liệu quy hoạch hay hiện trạng.</div>';
+    return;
+  }
+  // Người dùng đã tự bấm tab khác thì giữ tab đó nếu còn hiện; chỉ đổi khi tab đang xem bị ẩn.
+  if (!visible.includes(st.tab)) showTab(tab);
 }
 
 /** Địa chỉ và xã cũ trên thửa chứa điểm. null nếu không có thửa. Không gọi dịch vụ trả phí. */
