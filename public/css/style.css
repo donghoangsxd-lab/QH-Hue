@@ -7647,8 +7647,8 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .cad-qh { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 0 2px; }
 .cad-qh > .pls-head { flex: none; padding: 6px 8px 2px; margin: 0; }
 .cad-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   gap: 3px;
   flex: none;
   padding: 2px 8px 0;
@@ -7711,8 +7711,10 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .leaflet-tooltip.cad-tip .cad-tip-l1 { font-weight: 700; }
 .cad-tab {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0;
   min-width: 0;
   padding: 2px 1px 3px;
@@ -7725,6 +7727,12 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   cursor: pointer;
 }
 .cad-tab b { font-size: 11px; font-weight: 700; color: var(--text-main); }
+.cad-tab[hidden] { display: none; }
+/* Bảng đo có tới 6 tab (thêm Hiện trạng): chữ vừa khít từng nút, không cắt chữ. */
+.cad-card .cad-tabs .cad-tab b { white-space: nowrap; }
+.cad-card .cad-tabs .cad-tab { padding-left: 0; padding-right: 0; }
+.cad-card .cad-tabs .cad-tab b { font-size: 9.5px; letter-spacing: -0.2px; }
+.cad-card .cad-tabs .cad-tab small { font-size: 8.5px; letter-spacing: -0.2px; }
 .cad-tab small { font-size: 9px; white-space: nowrap; }
 .cad-tab:hover { border-color: var(--accent-cyan); color: var(--text-main); }
 .cad-tab.is-on { background: var(--accent-cyan); border-color: var(--accent-cyan); color: var(--text-on-accent); }
@@ -10023,6 +10031,9 @@ body.project-review.la-page #projectReviewHost {
   .rs-seq,
   .inspect-lot-name { font-size: 10px; }
   .cad-tab small { white-space: normal; line-height: 1.15; text-align: center; }
+  .cad-card .cad-tabs { padding-right: 4px; }
+  .cad-card .cad-tabs .cad-tab b { font-size: 7.5px; letter-spacing: -0.3px; }
+  .cad-card .cad-tabs .cad-tab small { font-size: 7.5px; }
   .cad-card .pp-row,
   .dock-card .pp-row { grid-template-columns: minmax(64px, 36%) minmax(0, 1fr); }
   .cad-card .pp-row > :first-child { white-space: normal; }

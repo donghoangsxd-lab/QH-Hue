@@ -11,7 +11,7 @@ import { escapeHtml, fmtNum, formatPlanArea, planItems } from './utils.js';
 import { landCode } from './mapEngine.js';
 import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
-import { parcelMixSlices, landUseHint } from './planMix.js';
+import { parcelMixSlices, landUseHint, shownNoneArea } from './planMix.js';
 import { clipPriority, subtractMasks } from './planClip.js';
 import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
 import { landStatLabel, PENDING_LAND_STAT_LABEL } from './lotPopup.js';
@@ -642,13 +642,15 @@ export function mountParcelPies(root) {
   });
 }
 
-const parcelHead = (title, res, recorded, coverLabel, count, unit, shape = 'Hình thửa', areaQhc = false) => {
-  const covered = res.area - res.none.area;
+const parcelHead = (title, res, recorded, coverLabel, count, unit, shape = 'Hình thửa', areaQhc = false, slices = null) => {
+  const noneArea = slices ? shownNoneArea(slices) : res.none.area;
+  const covered = res.area - noneArea;
+  const nonePct = res.area > 0 ? (noneArea / res.area) * 100 : 0;
   const amt = (m2) => (areaQhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const sheet = recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : '';
   return `<div class="pls-head">${escapeHtml(title)}</div>
     <div class="pp-row pls-sheet"><span>${escapeHtml(shape)}</span><b>${amt(res.area)}${sheet}</b></div>
-    <div class="pp-row"><span>${escapeHtml(coverLabel)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(count)} ${unit}</b></div>`;
+    <div class="pp-row"><span>${escapeHtml(coverLabel)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - nonePct))}) · ${fmtNum(count)} ${unit}</b></div>`;
 };
 
 function schemeLabel(file) {
@@ -760,7 +762,7 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
   const empty = opts.empty || `${w.it} chưa nằm trong lô quy hoạch của đồ án nào đã nhập.`;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
   const skip = skippedHtml(res.skipped) + supersededHtml(res.superseded);
-  const mixOpts = opts.place === 'measure' ? { keepSmall: true } : undefined;
+  const mixOpts = opts.place === 'measure' ? { absorbSmall: true } : undefined;
   if (compact) {
     // Tiêu đề «Thông tin quy hoạch:» + 4 tab nằm ngoài .cad-page; bảng thành phần đất trước, pie sau.
     const head = extra;
@@ -771,10 +773,10 @@ export function parcelPlanHtml(res, recorded, opts = {}) {
     const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
     return `<div class="plan-land-stats">${head}${table}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
-  const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc) + extra;
+  const slices = mixEntries(res, noneLabel, mixOpts);
+  const head = parcelHead(title, res, recorded, 'Có lô quy hoạch', res.lotCount, 'lô', w.shape, !!opts.areaQhc, opts.place === 'measure' ? slices : null) + extra;
   if (!res.rows.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
-  const slices = mixEntries(res, noneLabel, mixOpts);
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">Lô quy hoạch và chỉ tiêu</div>
     ${landUseGroupsHtml(slices, res.area, !!opts.areaQhc)}${pieHtml(res, noneLabel, w.pie, !!opts.areaQhc, slices)}${skip}
@@ -790,16 +792,19 @@ export function parcelZonesHtml(res, recorded, opts) {
   const compact = opts.compact === true
     || (opts.compact !== false && opts.place !== 'measure');
   const title = opts.title || (compact ? 'Thông tin quy hoạch:' : `Quy hoạch ${w.on}`);
-  const covered = res.area - res.none.area;
+  const mixOpts = opts.place === 'measure' ? { absorbSmall: true } : undefined;
+  const slicesHead = mixEntries(res, opts.none, mixOpts);
+  const noneArea = opts.place === 'measure' ? shownNoneArea(slicesHead) : res.none.area;
+  const nonePct = res.area > 0 ? (noneArea / res.area) * 100 : 0;
+  const covered = res.area - noneArea;
   const extra = (opts.extra || []).map(([k, v]) => `<div class="pp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');
   const skip = skippedHtml(res.skipped) + supersededHtml(res.superseded);
-  const mixOpts = opts.place === 'measure' ? { keepSmall: true } : undefined;
   if (compact) {
     const head = extra;
     if (!res.parts.length) {
       return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
     }
-    const slices = mixEntries(res, opts.none, mixOpts);
+    const slices = slicesHead;
     const table = landUseGroupsHtml(slices, res.area, !!opts.areaQhc);
     return `<div class="plan-land-stats">${head}${table}${pieHtml(res, opts.none, w.pie, !!opts.areaQhc, slices)}${skip}</div>`;
   }
@@ -807,10 +812,10 @@ export function parcelZonesHtml(res, recorded, opts) {
   const amt = (m2) => (qhc ? (formatPlanArea(m2, true) || '—') : fmtM2(m2));
   const head = `<div class="pls-head">${escapeHtml(title)}</div>
     <div class="pp-row pls-sheet"><span>${escapeHtml(w.shape)}</span><b>${amt(res.area)}${recorded > 0 ? ` <small>(hồ sơ ${fmtNum(recorded)} m²)</small>` : ''}</b></div>
-    <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - res.none.pct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
+    <div class="pp-row"><span>${escapeHtml(opts.cover)}</span><b>${amt(covered)} (${escapeHtml(fmtPct(100 - nonePct))}) · ${fmtNum(res.parts.length)} ${opts.unit}</b></div>${extra}`;
   if (!res.parts.length) return `<div class="plan-land-stats">${head}<div class="sug-card ineligible">${escapeHtml(opts.empty)}</div>${skip}</div>`;
   const groups = schemeGroups(res.parts);
-  const slices = mixEntries(res, opts.none, mixOpts);
+  const slices = slicesHead;
   return `<div class="plan-land-stats">${head}${schemeSummary(groups, res.area)}
     <div class="pls-sub-head">${escapeHtml(opts.partsHead)}</div>
     ${landUseGroupsHtml(slices, res.area, qhc)}${pieHtml(res, opts.none, w.pie, qhc, slices)}${skip}

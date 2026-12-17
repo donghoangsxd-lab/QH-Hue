@@ -79,6 +79,7 @@ export function parcelMixSlices(parts, total, noneArea, noneLabel, noneColor = '
     });
   }
   // Vùng đo giữ mọi loại đất nhìn thấy, kể cả dải nhỏ hơn 1% (đường, mẩu lô). Thửa vẫn gộp lệch ranh.
+  if (opts && opts.absorbSmall) return absorbSmallIntoLargest(slices, area);
   if (opts && opts.keepSmall) return slices;
   return balanceParcelMix(slices, area, noneLabel);
 }
@@ -121,4 +122,46 @@ export function balanceParcelMix(slices, total, noneLabel) {
     });
   }
   return out;
+}
+
+/**
+ * Vùng đo / phác thảo: nhóm loại đất (kể cả phần «Đất khác» ngoài lô) dưới MIX_NOISE_PCT diện tích vùng đo
+ * là sai số đo / cắt hình → bỏ nhóm đó và cộng diện tích vào loại đất lớn nhất.
+ * Diện tích các nhóm còn lại cộng đủ total, % = diện tích / total (cộng đủ 100%).
+ * Mọi nhóm đều dưới ngưỡng thì giữ nguyên. Lô của nhóm bị bỏ chuyển vào danh sách lô của nhóm lớn nhất
+ * để không mất lô thật khi xổ nhóm.
+ */
+export function absorbSmallIntoLargest(slices, total) {
+  const area = Number(total) || 0;
+  const list = [];
+  for (const s of slices || []) {
+    const a = Number(s && s.area);
+    if (!(a > 0)) continue;
+    list.push({ ...s, area: a });
+  }
+  const share = (a) => (area > 0 ? (a / area) * 100 : 0);
+  const withPct = (arr) => arr.map((s) => { const pct = share(s.area); return { ...s, pct, rawPct: pct }; });
+  if (!(area > 0) || !list.length) return withPct(list);
+  const small = list.filter((s) => share(s.area) < MIX_NOISE_PCT);
+  const kept = list.filter((s) => share(s.area) >= MIX_NOISE_PCT);
+  if (!small.length || !kept.length) return withPct(list);
+  // Ưu tiên cộng vào loại đất thật; chỉ cộng vào «Đất khác» khi không còn loại đất nào đạt ngưỡng.
+  const pool = kept.filter((s) => s.key !== '__none');
+  const cands = pool.length ? pool : kept;
+  let big = cands[0];
+  for (const s of cands) if (s.area > big.area) big = s;
+  const addArea = small.reduce((n, s) => n + s.area, 0);
+  const movedLots = small.flatMap((s) => (Array.isArray(s.lots) ? s.lots : []));
+  const out = kept.map((s) => {
+    if (s !== big) return s;
+    const lots = Array.isArray(s.lots) || movedLots.length ? [...(Array.isArray(s.lots) ? s.lots : []), ...movedLots] : s.lots;
+    return { ...s, area: s.area + addArea, lots, absorbed: addArea };
+  });
+  return withPct(out).sort((a, b) => b.area - a.area);
+}
+
+/** Diện tích phần ngoài lô quy hoạch còn hiện sau khi gộp (0 nếu đã cộng vào loại đất lớn nhất). */
+export function shownNoneArea(slices) {
+  const none = (slices || []).find((s) => s && s.key === '__none');
+  return none ? Number(none.area) || 0 : 0;
 }
