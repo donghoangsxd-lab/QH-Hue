@@ -6,7 +6,7 @@
 // dataManifest.js / data-manifest.json: network-first (không cache-first).
 // Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt 206; giữ bản đủ ≤ WHOLE_MAX (LRU CAP).
 // Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261217j';
+const SHELL_V = '20261217k';
 
 const SHELL_CACHE = 'qh-hue-' + SHELL_V;const DATA_SCHEMA = 'v1';const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;
@@ -36,6 +36,17 @@ function blocked(url) {
   if (h.endsWith('.run.app')) return true;
   if (u.origin === self.location.origin && u.pathname.startsWith('/api/')) return true;
   return false;
+}
+
+// PMTiles có hash nội dung ngay trong tên file (vd buildings-vt-d75e395a.pmtiles): đổi dữ liệu = đổi tên.
+function hashedName(url) {
+  const u = parsed(url);
+  return !!(u && /[.-][0-9a-f]{8,}\.pmtiles$/i.test(u.pathname));
+}
+
+/** Dữ liệu bất biến theo nội dung: có ?v= (hash manifest) hoặc tên file chứa hash. */
+function cacheFirstData(url) {
+  return versioned(url) || hashedName(url);
 }
 
 function versioned(url) {
@@ -116,6 +127,8 @@ function cacheable(url) {
   if (shell(url) || localData(url) || cdnShell(url)) return true;
   if (hugeTiles(url)) return true;
   if (url.startsWith(GCS)) return true;
+  // Proxy /gcs/ cùng origin (PMTiles quy hoạch, chân công trình GBA trên GCS).
+  try { const u = new URL(url); if (u.origin === self.location.origin && u.pathname.startsWith('/gcs/')) return true; } catch (e) { /* bỏ */ }
   return false;
 }
 
@@ -258,7 +271,13 @@ function keepCacheName(key) {
   return key === SHELL_CACHE || key === DATA_CACHE;
 }
 
-self.addEventListener('install', () => { self.skipWaiting(); });
+// Bản mới KHÔNG tự chiếm trang: chờ ở trạng thái waiting tới khi người dùng bấm «Tải lại»
+// trên banner (trang gửi qh-skip-waiting). Lần cài đầu (chưa có SW) trình duyệt tự activate.
+self.addEventListener('install', () => {});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'qh-skip-waiting') self.skipWaiting();
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
@@ -305,15 +324,15 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function putVersioned(cache, url, buf, headers, pin) {
-  if (!versioned(url)) return;
-  await purgeOtherVersions(cache, url);
+  if (!cacheFirstData(url)) return;
+  if (versioned(url)) await purgeOtherVersions(cache, url);
   await cache.put(url, storedResponse(buf, headers, true));
   await remember(cache, url, buf.byteLength, !!pin);
 }
 
 async function servePmtiles(cache, request) {
   // Chỉ cache-first khi có ?v=; không phiên bản → network-first, không ghi DATA_CACHE.
-  const canCache = versioned(request.url);
+  const canCache = cacheFirstData(request.url);
   const range = request.headers.get('range');
   if (!range) {
     if (canCache) {
@@ -377,7 +396,7 @@ async function serve(request) {
 
   // Dữ liệu / GCS không ?v=: network-first — tránh stale vĩnh viễn trong DATA_CACHE.
   // Nhược điểm: mỗi lần mở trang trả phí mạng cho file chưa gắn hash manifest.
-  if (!isShellAsset(request.url) && !versioned(request.url)) {
+  if (!isShellAsset(request.url) && !cacheFirstData(request.url)) {
     return serveNetworkFirst(request);
   }
 
@@ -413,13 +432,13 @@ async function serve(request) {
     }
     return res;
   }
-  const keep = pinOf(request.url) || versioned(request.url) || longLived(res);
+  const keep = pinOf(request.url) || cacheFirstData(request.url) || longLived(res);
   if (!keep) return res;
   if (res.status === 206) return cacheRange(cache, request, range, res);
   if (!res.ok) return res;
   const buf = await res.clone().arrayBuffer();
   const total = Number((res.headers.get('content-range') || '').split('/')[1]) || buf.byteLength;
-  if (range && total > 0 && total <= WHOLE_MAX && versioned(request.url)) {
+  if (range && total > 0 && total <= WHOLE_MAX && cacheFirstData(request.url)) {
     try {
       const full = await fetch(new Request(request.url, { method: 'GET' }));
       if (full.ok && full.status !== 206) {
@@ -433,7 +452,7 @@ async function serve(request) {
   }
   if (buf.byteLength && buf.byteLength <= CAP) {
     try {
-      if (versioned(request.url) && !pinOf(request.url)) {
+      if (cacheFirstData(request.url) && !pinOf(request.url)) {
         await putVersioned(cache, request.url, buf, res.headers, false);
       } else {
         await cache.put(request.url, storedResponse(buf, res.headers, true));
@@ -447,7 +466,7 @@ async function serve(request) {
 async function cacheRange(cache, request, range, res) {
   const contentRange = res.headers.get('content-range');
   const body = res.status === 206 ? res : null;
-  if (res.status === 206 && contentRange && versioned(request.url)) {
+  if (res.status === 206 && contentRange && cacheFirstData(request.url)) {
     try {
       await purgeOtherVersions(cache, request.url);
       const stored = new Response(res.clone().body, {
