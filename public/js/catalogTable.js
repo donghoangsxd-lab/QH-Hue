@@ -218,6 +218,43 @@ function isBDockDesktop() {
     && !!strip && !strip.hidden;
 }
 
+/** Phóng to desktop: bọc 3 biểu đồ dưới cột trái vào một ô lưới (hàng 2 của subgrid) để chia đều chiều cao. Dock/điện thoại: trả về chỗ cũ. */
+const bLowerHome = new Map();
+function rememberBLowerHome() {
+  const charts = $('catalogCharts');
+  if (!charts || bLowerHome.size || charts.querySelector('.catalog-b-lower')) return;
+  for (const k of ['status', 'authority', 'docs']) {
+    const el = charts.querySelector("[data-b-chart='" + k + "']");
+    if (el) bLowerHome.set(k, { parent: el.parentNode, next: el.nextSibling });
+  }
+}
+function syncBLowerWrap() {
+  const charts = $('catalogCharts');
+  if (!charts) return;
+  const on = document.body.classList.contains('bottom-max') && document.body.classList.contains('catalog-table-on') && !!B_DOCK_DESKTOP_MQ?.matches;
+  let wrap = charts.querySelector('.catalog-b-lower');
+  const keys = ['status', 'authority', 'docs'];
+  if (on) {
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'catalog-b-lower';
+      const st = charts.querySelector("[data-b-chart='status']");
+      st.parentNode.insertBefore(wrap, st);
+    }
+    for (const k of keys) {
+      const el = charts.querySelector("[data-b-chart='" + k + "']");
+      if (el && el.parentNode !== wrap) wrap.appendChild(el);
+    }
+  } else if (wrap) {
+    for (const k of keys) {
+      const el = wrap.querySelector("[data-b-chart='" + k + "']");
+      const home = bLowerHome.get(k);
+      if (el && home && home.parent) home.parent.insertBefore(el, home.next && home.next.parentNode === home.parent ? home.next : null);
+    }
+    wrap.remove();
+  }
+}
+
 function syncBDockHeader() {
   const head = host()?.querySelector(':scope > .catalog-toolbar');
   const left = $('catalogBLeftHead');
@@ -260,6 +297,8 @@ function syncBDockHeader() {
     });
   }
   syncBDockLegend();
+  rememberBLowerHome();
+  syncBLowerWrap();
 }
 
 /** Dock: an chu giai Chart.js trong bieu do nam (da dua len header); trang 2 chi QHC/QHPK/QHCT. */
@@ -1530,6 +1569,12 @@ function displayName(r) {
   return ma || '—';
 }
 
+/** Cấp phê duyệt hiển thị: một hàm chuẩn hóa chung (normalizeAuthority) — TTCP / Thủ tướng Chính phủ → «Thủ tướng CP». Rỗng vẫn «—». */
+function agencyCell(v) {
+  const raw = String(v || '').trim();
+  return raw ? escapeHtml(normalizeAuthority(raw)) : '—';
+}
+
 function cellOrDash(v) {
   const s = String(v || '').trim();
   return s ? escapeHtml(s) : '—';
@@ -1684,7 +1729,7 @@ function planChildRowHtml(parent, child, isLast) {
     ${wardCellHtml(parent)}
     <td class="catalog-qd" title="${escapeHtml(child.quyetDinh || '')}">${cellOrDash(child.quyetDinh)}</td>
     <td class="catalog-date">${cellOrDash(child.ngay)}</td>
-    <td class="catalog-agency">${cellOrDash(child.coQuan)}</td>
+    <td class="catalog-agency">${agencyCell(child.coQuan)}</td>
     ${areaCellHtml(child.dienTichText, !!(parent.hasBoundary && parent.zoomKey))}
     <td class="catalog-pop">${cellOrDash(child.danSo)}</td>
     <td class="catalog-docs catalog-dccb-empty" title="${escapeHtml(tag)}">—</td>
@@ -2089,7 +2134,7 @@ function planRowHtml(r, stt) {
     ${wardCellHtml(r)}
     ${qdCellHtml(r)}
     <td class="catalog-date">${cellOrDash(r.ngay)}</td>
-    <td class="catalog-agency">${cellOrDash(r.coQuan)}</td>
+    <td class="catalog-agency">${agencyCell(r.coQuan)}</td>
     ${areaCellHtml(r.areaText, !!(r.hasBoundary && r.zoomKey))}
     <td class="catalog-pop">${cellOrDash(r.danSo)}</td>
     ${docsCellHtml(r)}
@@ -2185,6 +2230,155 @@ function paintTable() {
   syncCatalogChartsCompact();
 }
 
+
+let authResizeObs = null;
+/** Donut «Thẩm quyền phê duyệt»: tạo khi thẻ còn ẩn (dock) nên canvas 0x0; resize khi khung có kích thước. */
+function scheduleAuthChartResize() {
+  const fix = () => {
+    const c = $('catalogAuthChart');
+    if (!authChart || !c) return;
+    const w = c.parentElement;
+    if (w && w.clientWidth > 0 && w.clientHeight > 0 && (c.width === 0 || c.height === 0 || Math.abs(c.clientWidth - w.clientWidth) > 2)) authChart.resize();
+  };
+  requestAnimationFrame(() => { fix(); requestAnimationFrame(fix); });
+}
+function watchAuthChartSize(canvas) {
+  if (authResizeObs || typeof ResizeObserver === 'undefined' || !canvas?.parentElement) return;
+  authResizeObs = new ResizeObserver(() => scheduleAuthChartResize());
+  authResizeObs.observe(canvas.parentElement);
+}
+
+const B_LEVELS = ['QHC', 'QHPK', 'QHCT'];
+const B_LEVEL_COLORS = { QHC: '#38bdf8', QHPK: '#f59e0b', QHCT: '#a78bfa' };
+function bLevelOf(r) {
+  const lv = String(r?.level || '').toUpperCase();
+  return B_LEVELS.includes(lv) ? lv : '';
+}
+function bCapChipsHtml(byLv) {
+  return '<span class="catalog-b-caps">' + B_LEVELS.map((lv) => '<span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '" title="' + lv + ': ' + (byLv[lv] || 0) + ' đồ án"><i></i><b>' + (byLv[lv] || 0) + '</b></span>').join('') + '</span>';
+}
+function bStackHtml(byLv, n, max) {
+  const w = max ? Math.max(0, Math.min(100, (n / max) * 100)) : 0;
+  const segs = B_LEVELS.map((lv) => '<i style="flex:' + (byLv[lv] || 0) + ' 0 0;background:' + B_LEVEL_COLORS[lv] + '"></i>').join('');
+  return '<span class="catalog-b-stack"><span class="catalog-b-stack-in" style="width:' + w.toFixed(1) + '%">' + segs + '</span></span>';
+}
+function bIsFsDesktop() {
+  return document.body.classList.contains('bottom-max') && !!B_DOCK_DESKTOP_MQ?.matches;
+}
+
+/** Phóng to desktop: làm dày «Trạng thái đối soát» — mỗi trạng thái thêm thanh mini chồng theo cấp + số QHC/QHPK/QHCT, dòng tổng. */
+function paintStatusDetail(chartRows) {
+  const lg = $('catalogStatusLegend');
+  if (!lg) return;
+  lg.querySelectorAll('.catalog-b-detail, .catalog-b-total').forEach((e) => e.remove());
+  if (!bIsFsDesktop()) return;
+  const order = ['du', 'thieu', 'chi_so_tay', 'chi_ban_do'];
+  const by = new Map(order.map((id) => [id, { QHC: 0, QHPK: 0, QHCT: 0, n: 0 }]));
+  let total = 0;
+  for (const r of chartRows || []) {
+    if (!r || r.orphanDccbGroup) continue;
+    total += 1;
+    const e = by.get(r.status);
+    if (!e) continue;
+    e.n += 1;
+    const lv = bLevelOf(r);
+    if (lv) e[lv] += 1;
+  }
+  const rows = [...lg.querySelectorAll(':scope > .catalog-leg-row')];
+  const max = Math.max(1, ...order.map((id) => by.get(id).n));
+  rows.forEach((row, i) => {
+    const e = by.get(order[i]);
+    if (!e) return;
+    const d = document.createElement('div');
+    d.className = 'catalog-b-detail';
+    d.innerHTML = bStackHtml(e, e.n, max) + bCapChipsHtml(e);
+    row.after(d);
+  });
+  const t = document.createElement('div');
+  t.className = 'catalog-b-total';
+  t.innerHTML = '<span>Tổng</span><b>' + total + ' đồ án</b><span class="catalog-b-caps-legend">' + B_LEVELS.map((lv) => '<span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '"><i></i>' + lv + '</span>').join('') + '</span>';
+  lg.appendChild(t);
+}
+
+/** Phóng to desktop: làm dày «Thẩm quyền phê duyệt» — mini bar theo cơ quan + tách cấp, dòng tổng + số chưa rõ. */
+function paintAuthorityDetail(chartRows) {
+  const lg = $('catalogAuthLegend');
+  if (!lg) return;
+  lg.querySelectorAll('.catalog-b-detail, .catalog-b-total').forEach((e) => e.remove());
+  if (!bIsFsDesktop()) return;
+  const map = new Map();
+  let total = 0;
+  let unknown = 0;
+  for (const r of chartRows || []) {
+    if (!r || r.orphanDccbGroup) continue;
+    total += 1;
+    const name = normalizeAuthority(r.coQuan);
+    if (name === 'Chưa rõ') unknown += 1;
+    if (!map.has(name)) map.set(name, { n: 0, QHC: 0, QHPK: 0, QHCT: 0 });
+    const e = map.get(name);
+    e.n += 1;
+    const lv = bLevelOf(r);
+    if (lv) e[lv] += 1;
+  }
+  const list = [...map.entries()].map(([name, e]) => ({ name, ...e })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'vi'));
+  const top = list.slice(0, 6);
+  const restList = list.slice(6);
+  const rows = [...lg.querySelectorAll(':scope > .catalog-leg-row')];
+  const max = Math.max(1, ...list.map((x) => x.n));
+  rows.forEach((row, i) => {
+    let e = top[i];
+    if (!e && restList.length) {
+      e = { n: 0, QHC: 0, QHPK: 0, QHCT: 0 };
+      for (const x of restList) { e.n += x.n; for (const lv of B_LEVELS) e[lv] += x[lv]; }
+    }
+    if (!e) return;
+    // Cot trai hep: tach cap dat ngay trong dong chu giai (1 dong / co quan); donut len tren, chu giai trai het be ngang.
+    row.querySelectorAll('.catalog-b-caps').forEach((x) => x.remove());
+    row.insertAdjacentHTML('beforeend', bCapChipsHtml(e));
+    row.classList.add('catalog-b-auth-row');
+  });
+  const t = document.createElement('div');
+  t.className = 'catalog-b-total';
+  t.innerHTML = '<span>Tổng <b>' + total + '</b> đồ án · <b>' + list.length + '</b> cơ quan' + (unknown ? ' · chưa rõ: <b>' + unknown + '</b>' : '') + '</span>' + (innerWidth > 1500 ? '<span class="catalog-b-caps-legend">' + B_LEVELS.map((lv) => '<span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '"><i></i>' + lv + '</span>').join('') + '</span>' : '');
+  lg.appendChild(t);
+}
+
+/** Phóng to desktop: «Hồ sơ QĐ / QL / TM» thêm bảng độ phủ theo cấp (QHC/QHPK/QHCT × QĐ/QL/TM) và số đồ án thiếu cả 3 loại. */
+function paintDocsDetail(chartRows) {
+  const dEl = $('catalogDocsBars');
+  if (!dEl) return;
+  dEl.querySelectorAll('.catalog-b-docs-cap, .catalog-b-total').forEach((e) => e.remove());
+  if (!bIsFsDesktop()) return;
+  const list = (chartRows || []).filter((r) => r && !r.orphanDccbGroup);
+  const stat = new Map(B_LEVELS.map((lv) => [lv, { total: 0, qd: 0, ql: 0, tm: 0, none: 0 }]));
+  let none = 0;
+  let full = 0;
+  for (const r of list) {
+    const qd = !!r.docsQd; const ql = !!r.docsQl; const tm = !!r.docsTm;
+    if (!qd && !ql && !tm) none += 1;
+    if (qd && ql && tm) full += 1;
+    const e = stat.get(bLevelOf(r));
+    if (!e) continue;
+    e.total += 1;
+    if (qd) e.qd += 1;
+    if (ql) e.ql += 1;
+    if (tm) e.tm += 1;
+    if (!qd && !ql && !tm) e.none += 1;
+  }
+  const pct = (n, t) => (t ? Math.round((n / t) * 1000) / 10 : 0);
+  const cell = (n, t, c) => '<td><span class="catalog-b-cov"><i style="width:' + pct(n, t) + '%;background:' + c + '"></i></span><b>' + n + '</b><small>/' + t + '</small></td>';
+  const tbl = document.createElement('table');
+  tbl.className = 'catalog-b-docs-cap';
+  tbl.innerHTML = '<thead><tr><th>Cấp</th><th>QĐ</th><th>QL</th><th>TM</th><th>Thiếu cả 3</th></tr></thead><tbody>'
+    + B_LEVELS.map((lv) => { const e = stat.get(lv); return '<tr><th><span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '"><i></i>' + lv + '</span></th>' + cell(e.qd, e.total, '#38bdf8') + cell(e.ql, e.total, '#f59e0b') + cell(e.tm, e.total, '#22c55e') + '<td><b>' + e.none + '</b><small> (' + pct(e.none, e.total) + '%)</small></td></tr>'; }).join('')
+    + '</tbody>';
+  dEl.appendChild(tbl);
+  const t = document.createElement('div');
+  t.className = 'catalog-b-total';
+  t.innerHTML = '<span>Đủ cả 3 loại: <b>' + full + '</b>/' + list.length + '</span><span>Thiếu cả 3 loại: <b>' + none + '</b>/' + list.length + ' (' + pct(none, list.length) + '%)</span>';
+  dEl.appendChild(t);
+}
+
 const AUTH_COLORS = ['#38bdf8', '#f59e0b', '#a78bfa', '#22c55e', '#f472b6', '#facc15', '#94a3b8', '#fb7185', '#2dd4bf'];
 
 /** Cot trai 1/4: tham quyen phe duyet theo co quan ban hanh QD (cung cach nhom voi Dashboard «Tham quyen phe duyet»). */
@@ -2219,6 +2413,8 @@ function paintAuthorityChart(chartRows, common) {
   }
   const lg = $('catalogAuthLegend');
   if (lg) lg.innerHTML = catalogLegendHtml(labels, data, colors);
+  watchAuthChartSize(canvas);
+  scheduleAuthChartResize();
 }
 
 function upsertBarChart(prev, canvas, labels, datasets, options) {
@@ -2546,11 +2742,14 @@ function paintCharts() {
     level: [levelLabels, levelData, levelColors],
     docs: countPlanDocs(chartRows, { activeOnly: false })
   });
+  paintStatusDetail(chartRows);
+  paintDocsDetail(chartRows);
 
   const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#cbd5e1';
   const yearDatasets = levelStackDatasets(yearStats);
   const yearOpts = stackedBarOpts({ tickColor });
   paintAuthorityChart(chartRows, common);
+  paintAuthorityDetail(chartRows);
   paintTopStrip(yearStats, wardStats, tickColor, chartRows);
 
   if (chartPage === 'year' || !wCanvas) {

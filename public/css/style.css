@@ -14163,3 +14163,267 @@ html.is-phone .esc-hint {
   .axis-dock button:hover { border-color: var(--accent-cyan); }
   .axis-dock button.active { color: var(--axis-color); background: var(--axis-bg-active); border-color: var(--axis-color); }
 }
+
+/* ===== B GRID CARDS (17/12): phong to desktop truc B — 4 the bo goc nhe, khe 5px; cot trai chung mot bien;
+   hang ngang tren/duoi thang hang (charts dung subgrid theo hang cua host). Dock va dien thoai khong doi. ===== */
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost.catalog-table-host:has(> .catalog-b-dock-head) {
+    --catalog-b-left-col: 20%;
+    --catalog-b-gap: 5px;
+    --catalog-b-radius: 8px;
+    --catalog-b-card-border: rgba(148, 163, 184, 0.26);
+    --catalog-b-card-bg: rgba(30, 41, 59, 0.42);
+    grid-template-columns: var(--catalog-b-left-col) minmax(0, 1fr);
+    column-gap: var(--catalog-b-gap);
+    row-gap: 0;
+    padding: 4px 6px 6px;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost > .catalog-toolbar.catalog-b-dock-head {
+    grid-template-columns: var(--catalog-b-left-col) minmax(0, 1fr);
+    column-gap: var(--catalog-b-gap);
+    background: transparent;
+    border-bottom: 0;
+  }
+  /* The tren trai = header PHAN LOAI + donut cap / ra soat tuoi */
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > .catalog-b-dock-head > .catalog-b-lefthead {
+    box-sizing: border-box;
+    background: var(--catalog-b-card-bg);
+    border: 1px solid var(--catalog-b-card-border);
+    border-bottom: 0;
+    border-right: 1px solid var(--catalog-b-card-border);
+    border-radius: var(--catalog-b-radius) var(--catalog-b-radius) 0 0;
+  }
+  /* The tren phai = header THONG KE + bieu do nam / phuong xa */
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > .catalog-b-dock-head > .catalog-b-righthead {
+    box-sizing: border-box;
+    background: var(--catalog-b-card-bg);
+    border: 1px solid var(--catalog-b-card-border);
+    border-bottom: 0;
+    border-radius: var(--catalog-b-radius) var(--catalog-b-radius) 0 0;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip {
+    box-sizing: border-box;
+    background: var(--catalog-b-card-bg);
+    border: 1px solid var(--catalog-b-card-border);
+    border-top: 0;
+    border-radius: 0 0 var(--catalog-b-radius) var(--catalog-b-radius);
+    margin-bottom: var(--catalog-b-gap);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTableScroll {
+    box-sizing: border-box;
+    border: 1px solid var(--catalog-b-card-border);
+    border-radius: var(--catalog-b-radius);
+    overflow: auto;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts {
+    grid-template-rows: subgrid !important;
+    border-right: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='level'] {
+    grid-column: 1; grid-row: 1;
+    border-left: 1px solid var(--catalog-b-card-border);
+    border-bottom: 1px solid var(--catalog-b-card-border);
+    border-radius: 0 0 0 var(--catalog-b-radius);
+    margin-bottom: var(--catalog-b-gap);
+    background: var(--catalog-b-card-bg);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-chart-age[data-b-chart='age'] {
+    grid-column: 2; grid-row: 1;
+    border-right: 1px solid var(--catalog-b-card-border);
+    border-bottom: 1px solid var(--catalog-b-card-border);
+    border-radius: 0 0 var(--catalog-b-radius) 0;
+    margin-bottom: var(--catalog-b-gap);
+    background: var(--catalog-b-card-bg);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='status'],
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='authority'],
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='docs'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    border-left: 1px solid var(--catalog-b-card-border);
+    border-right: 1px solid var(--catalog-b-card-border);
+    background: var(--catalog-b-card-bg);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='docs'] {
+    border-bottom: 1px solid var(--catalog-b-card-border);
+    border-radius: 0 0 var(--catalog-b-radius) var(--catalog-b-radius);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='status'] {
+    border-top: 1px solid var(--catalog-b-card-border);
+    border-radius: var(--catalog-b-radius) var(--catalog-b-radius) 0 0;
+  }
+}
+
+/* ===== B BOTTOM CHART DETAIL: chi phong to desktop ===== */
+.catalog-b-detail, .catalog-b-total, .catalog-b-docs-cap { display: none; }
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on .catalog-b-detail {
+    display: grid;
+    grid-template-columns: minmax(28px, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 3px 12px;
+  }
+  body.bottom-max.catalog-table-on .catalog-b-stack {
+    display: block;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+  }
+  body.bottom-max.catalog-table-on .catalog-b-stack-in { display: flex; height: 100%; gap: 1px; }
+  body.bottom-max.catalog-table-on .catalog-b-stack-in > i { display: block; min-width: 0; }
+  body.bottom-max.catalog-table-on .catalog-b-caps, body.bottom-max.catalog-table-on .catalog-b-caps-legend { display: inline-flex; gap: 5px; white-space: nowrap; }
+  body.bottom-max.catalog-table-on .catalog-b-cap { display: inline-flex; align-items: center; gap: 2px; font-size: 9.5px; color: var(--text-secondary, #cbd5e1); }
+  body.bottom-max.catalog-table-on .catalog-b-cap i { display: inline-block; width: 6px; height: 6px; border-radius: 2px; background: var(--cap); }
+  body.bottom-max.catalog-table-on .catalog-b-cap b { font-weight: 650; color: var(--text-main); }
+  body.bottom-max.catalog-table-on .catalog-b-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.28);
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  body.bottom-max.catalog-table-on .catalog-b-total b { color: var(--text-main); }
+  body.bottom-max.catalog-table-on #catalogCharts .catalog-chart-legend { justify-content: space-evenly; }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap {
+    display: table;
+    width: 100%;
+    margin-top: 4px;
+    border-collapse: collapse;
+    font-size: 10px;
+    color: var(--text-secondary, #cbd5e1);
+  }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap th, body.bottom-max.catalog-table-on .catalog-b-docs-cap td { padding: 2px 3px; text-align: left; font-weight: 500; white-space: nowrap; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap thead th { color: var(--text-muted); font-size: 9.5px; border-top: 0; }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap b { color: var(--text-main); font-weight: 650; }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap small { color: var(--text-muted); font-size: 9px; }
+  body.bottom-max.catalog-table-on .catalog-b-cov { display: inline-block; width: 22px; height: 4px; margin-right: 3px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); vertical-align: middle; overflow: hidden; }
+  body.bottom-max.catalog-table-on .catalog-b-cov i { display: block; height: 100%; }
+  body.bottom-max.catalog-table-on #catalogCharts [data-b-chart='docs'] .catalog-docs-bars { justify-content: space-evenly; }
+}
+
+/* ===== B TABLE HEADER ONE LINE + GROUP LEFT (desktop) ===== */
+@media (min-width: 901px) {
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th,
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th {
+    white-space: nowrap !important;
+  }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th {
+    vertical-align: middle;
+  }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th > .catalog-sort-label {
+    white-space: nowrap !important;
+  }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th.catalog-sort-th {
+    /* nhan + tam giac tren cung mot hang inline-flex */
+  }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode thead th .catalog-sort-btn { flex: none; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode tr.catalog-group-row > td:nth-child(1) {
+    text-align: left !important;
+    padding-left: 10px !important;
+  }
+  /* Be rong toi thieu theo tieu de do duoc (nhan + tam giac + padding), mot dong */
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode colgroup col:nth-child(5) { width: 104px !important; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(5),
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(5) { width: 104px; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode colgroup col:nth-child(8) { width: 116px !important; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(8),
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(8) { width: 116px; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode colgroup col:nth-child(9) { width: 108px !important; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(9),
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(9) { width: 108px; }
+}
+
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    border: 1px solid var(--catalog-b-card-border);
+    border-radius: var(--catalog-b-radius);
+    background: var(--catalog-b-card-bg);
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart] {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='status'],
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+}
+
+/* B GRID CARDS 2: donut nho hon de chu giai + chi tiet theo cap du cho o cot trai hep (1280/1366). */
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='status'] .catalog-chart-wrap,
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-wrap {
+    flex: 0 0 30% !important;
+  }
+  body.bottom-max.catalog-table-on .catalog-b-lower .catalog-leg-row { grid-template-columns: 8px minmax(0, 1fr) auto auto; }
+  body.bottom-max.catalog-table-on .catalog-b-lower .catalog-leg-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.bottom-max.catalog-table-on .catalog-b-detail { grid-template-columns: minmax(18px, 0.6fr) auto; gap: 5px; margin-left: 11px; }
+  body.bottom-max.catalog-table-on .catalog-b-caps { gap: 4px; }
+  body.bottom-max.catalog-table-on .catalog-b-cap { font-size: 9px; }
+  body.bottom-max.catalog-table-on .catalog-b-lower .catalog-chart-legend { justify-content: flex-start; gap: 1px; }
+  /* Ten quy hoach: tieu de khong bi cat khi cot khac rong them */
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode { min-width: 1120px; }
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode th:nth-child(3),
+  #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { min-width: 240px; }
+}
+
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on .catalog-b-caps .catalog-b-cap { min-width: 24px; }
+  body.bottom-max.catalog-table-on .catalog-b-caps .catalog-b-cap b { font-variant-numeric: tabular-nums; }
+  body.bottom-max.catalog-table-on .catalog-b-docs-cap th, body.bottom-max.catalog-table-on .catalog-b-docs-cap td { padding: 2px 2px; }
+  body.bottom-max.catalog-table-on .catalog-b-cov { width: 14px; margin-right: 2px; }
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  body.bottom-max.catalog-table-on .catalog-b-cov { display: none; }
+  body.bottom-max.catalog-table-on .catalog-b-detail { grid-template-columns: minmax(12px, 0.35fr) auto; }
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  body.bottom-max.catalog-table-on #catalogStatusLegend > .catalog-b-total { flex-wrap: wrap; row-gap: 1px; }
+  body.bottom-max.catalog-table-on #catalogStatusLegend > .catalog-b-total .catalog-b-caps-legend { flex: 1 1 100%; justify-content: flex-start; gap: 8px; }
+}
+/* B AUTH ROWS: tach cap nam trong dong chu giai, du 7 co quan + dong tong. */
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on .catalog-b-lower #catalogAuthLegend .catalog-leg-row.catalog-b-auth-row { grid-template-columns: 8px minmax(0, 1fr) auto auto auto; column-gap: 4px; }
+  body.bottom-max.catalog-table-on .catalog-b-lower #catalogAuthLegend .catalog-b-auth-row > .catalog-b-caps { display: inline-flex; gap: 3px; margin-left: 2px; }
+  body.bottom-max.catalog-table-on .catalog-b-lower #catalogAuthLegend .catalog-b-auth-row > .catalog-b-caps .catalog-b-cap { min-width: 0; }
+  body.bottom-max.catalog-table-on .catalog-b-lower #catalogAuthLegend .catalog-b-auth-row > .catalog-b-caps .catalog-b-cap i { width: 5px; height: 5px; }
+  body.bottom-max.catalog-table-on .catalog-b-lower #catalogAuthLegend > .catalog-b-total > span:first-child { white-space: normal; }
+}
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='authority'] .catalog-leg-row.catalog-b-auth-row { grid-template-columns: 8px minmax(0, 1fr) auto auto auto; gap: 1px 4px; }
+}
+/* B AUTH STACK: donut nho o tren, chu giai trai het be ngang, moi co quan 1 dong (ten + so + % + tach cap). */
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-body { flex-direction: column; align-items: stretch; gap: 2px; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-wrap { flex: 0 0 36% !important; width: auto !important; align-self: center; aspect-ratio: 1 / 1; max-width: 40%; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-legend { flex: 1 1 0; width: 100%; justify-content: flex-start; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='authority'] .catalog-leg-row.catalog-b-auth-row { grid-template-columns: 8px minmax(0, 1fr) auto auto auto; gap: 0 5px; line-height: 1.25; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='authority'] .catalog-b-auth-row > .catalog-b-caps { display: inline-flex; gap: 4px; margin-left: 4px; min-width: 62px; justify-content: flex-end; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts [data-b-chart='authority'] .catalog-b-auth-row > .catalog-b-caps .catalog-b-cap { min-width: 0; }
+}
+@media (min-width: 901px) {
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-wrap { flex: 0 0 27% !important; }
+  body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-legend > .catalog-b-total { margin-top: 1px; padding-top: 1px; }
+}
