@@ -101,9 +101,11 @@ function parseNumberLoose(raw) {
 
 /** Chuẩn hóa tên cơ quan phê duyệt về nhóm thống kê gọn. */
 export function normalizeAuthority(raw) {
-  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  const s = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   if (!s) return 'Chưa rõ';
   const low = s.toLowerCase();
+  // Thủ tướng Chính phủ: TTCP, TT-CP, TT CP, TTg, T.Tg, Thủ tướng, Thủ tướng Chính phủ → «Thủ tướng CP».
+  if (/^(tt[\s.\-]*cp|t[\s.]*tg)$/.test(low)) return 'Thủ tướng CP';
   if (/thủ\s*tướng|chính\s*phủ/.test(low)) return 'Thủ tướng CP';
   if (/bql|ban\s*quản\s*lý/.test(low)) return 'BQL KKT, CN';
   if (/ubnd\s*tptw|thành\s*phố\s*trực\s*thuộc/.test(low)) return 'UBND TP Huế (TPTW)';
@@ -112,7 +114,7 @@ export function normalizeAuthority(raw) {
   if (/ubnd\s*(tx\b|thị\s*xã)/.test(low)) return 'UBND thị xã';
   if (/ubnd\s*quận/.test(low)) return 'UBND quận';
   if (/ubnd\s*huyện/.test(low)) return 'UBND huyện';
-  if (/ubnd\s*(phường|xã)/.test(low)) return 'UBND phường/xã';
+  if (/ubnd\s*(phường|xã|p\b)/.test(low)) return 'UBND phường/xã';
   return s;
 }
 
