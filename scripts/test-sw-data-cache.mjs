@@ -24,7 +24,7 @@ assert.match(sw, /function keepCacheName/);
 assert.match(sw, /function purgeOtherVersions/);
 assert.match(sw, /function isDataManifest/);
 assert.match(sw, /network-first|serveNetworkFirst/);
-assert.match(sw, /!versioned\(request\.url\)/);
+assert.match(sw, /!cacheFirstData\(request\.url\)/);
 assert.match(sw, /WHOLE_MAX = 6 \* 1024 \* 1024/);
 assert.doesNotMatch(sw, /keys\.filter\(\(key\) => key !== CACHE\)/);
 

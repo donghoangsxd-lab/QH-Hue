@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261217j"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261217k"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -2446,44 +2446,144 @@
     </div>
   </div>
 
-  <!-- Đăng ký service worker trên HTTPS và localhost. Xóa bản cũ một lần, rồi giữ cache ô PMTiles. -->
+  <!-- Đăng ký service worker trên HTTPS và localhost. Bản mới chờ ở waiting; trang hiện banner «Có phiên bản mới – Tải lại».
+       Bấm Tải lại mới cho SW mới activate. Không xóa cache dữ liệu khi đổi SHELL_V (chỉ dọn một lần khi PURGE_ONCE đổi). -->
   <script>
     window.__qhSwReady = (function () {
-      function registerAppShell() {
-        if (!navigator.serviceWorker) return Promise.resolve();
-        var host = location.hostname;
-        var secure = location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1';
-        if (!secure) return Promise.resolve();
-        return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
+      var sw = navigator.serviceWorker;
+      var host = location.hostname;
+      var secure = location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1';
+      if (!sw || !secure) return Promise.resolve();
+
+      // Khóa dọn một lần, KHÔNG gắn với SHELL_V. Chỉ đổi khi thật sự cần xóa toàn bộ cache của mọi người dùng.
+      var PURGE_ONCE = '20261217j';
+      var CHECK_MS = 5 * 60 * 1000;
+      var MANIFESTS = ['/gcs/maplibre/data-manifest.json', '/data/data-manifest.json'];
+      var reg = null;
+      var reloading = false;
+      var shellNew = false;
+      var dataNew = false;
+      var baseManifest = {};
+
+      function offerText() {
+        return shellNew ? 'Có phiên bản mới – Tải lại' : 'Có dữ liệu bản đồ mới – Tải lại';
       }
-      var purge = '20261217j';      if (navigator.serviceWorker) {        navigator.serviceWorker.addEventListener('message', function (ev) {          var data = ev.data || {};          if (data.type !== 'qh-shell' || !data.v) return;          var src = document.querySelector('script[src*="app.js"]');
 
+      function applyUpdate() {
+        if (reloading) return;
+        reloading = true;
+        var done = false;
+        function go() { if (done) return; done = true; location.reload(); }
+        var waiting = reg && reg.waiting;
+        if (!waiting) { go(); return; }
+        sw.addEventListener('controllerchange', go);
+        try { waiting.postMessage({ type: 'qh-skip-waiting' }); } catch (e) { go(); }
+        setTimeout(go, 4000);
+      }
 
-          var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
-          if (!cur || cur[1] === data.v || document.getElementById('qhShellOffer')) return;
-          var bar = document.createElement('div');
-          bar.id = 'qhShellOffer';
-          bar.setAttribute('role', 'status');
-          bar.style.cssText = 'position:fixed;z-index:8000;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;';
-          var text = document.createElement('span');
-          text.textContent = 'Đã có bản mới. Tải lại khi xong việc để cập nhật.';
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = 'Tải lại';
-          btn.style.cssText = 'margin-left:auto;border:0;border-radius:6px;padding:4px 10px;background:#f59e0b;color:#1c1917;font:inherit;cursor:pointer;';
-          btn.addEventListener('click', function () { location.reload(); });
-          bar.append(text, btn);
-          document.body.appendChild(bar);
+      function renderOffer() {
+        if (!shellNew && !dataNew) return;
+        var show = function () {
+          var bar = document.getElementById('qhShellOffer');
+          if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'qhShellOffer';
+            bar.setAttribute('role', 'status');
+            bar.style.cssText = 'position:fixed;z-index:8000;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;';
+            var text = document.createElement('span');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Tải lại';
+            btn.style.cssText = 'margin-left:auto;border:0;border-radius:6px;padding:4px 10px;background:#f59e0b;color:#1c1917;font:inherit;cursor:pointer;';
+            btn.addEventListener('click', applyUpdate);
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.textContent = '×';
+            close.title = 'Ẩn thông báo';
+            close.setAttribute('aria-label', 'Ẩn thông báo');
+            close.style.cssText = 'border:0;background:transparent;color:#94a3b8;font:16px/1 system-ui,sans-serif;cursor:pointer;padding:0 2px;';
+            close.addEventListener('click', function () { bar.remove(); });
+            bar.append(text, btn, close);
+            document.body.appendChild(bar);
+          }
+          bar.querySelector('span').textContent = offerText();
+        };
+        if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+      }
+
+      function markShell() { shellNew = true; renderOffer(); }
+
+      function watch(r) {
+        if (!r || r.__qhWatched) return;
+        r.__qhWatched = true;
+        if (r.waiting && sw.controller) markShell();
+        r.addEventListener('updatefound', function () {
+          var nw = r.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            // 'installed' + đã có SW điều khiển = bản mới đang chờ. Lần đầu cài (chưa có controller) thì bỏ qua.
+            if (nw.state === 'installed' && sw.controller) markShell();
+          });
         });
       }
+
+      // Tương thích SW cũ (tự skipWaiting + báo qh-shell khi activate).
+      sw.addEventListener('message', function (ev) {
+        var data = ev.data || {};
+        if (data.type !== 'qh-shell' || !data.v) return;
+        var src = document.querySelector('script[src*="app.js"]');
+        var cur = src && /[?&]v=([^&]+)/.exec(src.getAttribute('src') || '');
+        if (!cur || cur[1] === data.v) return;
+        markShell();
+      });
+
+      function hashText(t) {
+        var h = 5381;
+        for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(16) + ':' + t.length;
+      }
+
+      function checkData() {
+        MANIFESTS.forEach(function (url) {
+          fetch(url, { cache: 'no-store' }).then(function (res) {
+            if (!res.ok) return '';
+            return res.text();
+          }).then(function (txt) {
+            if (!txt) return;
+            var h = hashText(txt);
+            if (baseManifest[url] == null) { baseManifest[url] = h; return; }
+            if (baseManifest[url] !== h) { dataNew = true; renderOffer(); }
+          }).catch(function () {});
+        });
+      }
+
+      function checkUpdate() {
+        if (document.hidden) return;
+        if (reg) {
+          reg.update().then(function () { if (reg.waiting && sw.controller) markShell(); }).catch(function () {});
+        }
+        checkData();
+      }
+
+      function registerAppShell() {
+        return sw.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (r) {
+          reg = r;
+          watch(r);
+          checkData();
+          setInterval(checkUpdate, CHECK_MS);
+          document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
+          return r;
+        }).catch(function () {});
+      }
+
       var ready = Promise.resolve();
       try {
-        if (localStorage.getItem('qhhue_sw_purge') !== purge) {
-          localStorage.setItem('qhhue_sw_purge', purge);
+        if (localStorage.getItem('qhhue_sw_purge') !== PURGE_ONCE) {
+          localStorage.setItem('qhhue_sw_purge', PURGE_ONCE);
           var jobs = [];
-          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-            jobs.push(navigator.serviceWorker.getRegistrations().then(function (list) {
-              return Promise.all(list.map(function (reg) { return reg.unregister(); }));
+          if (sw.getRegistrations) {
+            jobs.push(sw.getRegistrations().then(function (list) {
+              return Promise.all(list.map(function (x) { return x.unregister(); }));
             }));
           }
           if (window.caches && caches.keys) {
@@ -2497,6 +2597,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=20261217j"></script></body></html>
+  <script type="module" src="./js/app.js?v=20261217k"></script></body></html>
 
 
