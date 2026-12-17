@@ -2448,7 +2448,9 @@ export function initProjectReview() {
     $('btnReviewCompare')?.classList.toggle('on', isSplitOn());
   });
   document.addEventListener(REVIEW_DOSSIER_EVENT, (e) => openDossier(e.detail || {}));
-  document.addEventListener(PROJECT_INFO_EVENT, (e) => openProjectInfo(e.detail));
+  // Bam lo (lots/index.js openBriefAboveLot) chi hien the tom tat + the lo trong panel trai; khong mo bang Thong tin do an
+  // (openHost thu panel trai). Bang do an chi mo tu nut bang thong tin / cac loi mo do an khac.
+  document.addEventListener(PROJECT_INFO_EVENT, (e) => { if (e.fromLot) return; openProjectInfo(e.detail); });
   document.addEventListener(SOTAY_DISPLAY_EVENT, () => {
     if (!session?.saved || !session.project) return;
     const stored = loadPops()[session.project];
