@@ -13849,3 +13849,46 @@ html.is-phone .esc-hint {
   body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-age-bars .pd-age-lbl { white-space: nowrap; }
   body.catalog-table-on:not(.bottom-max) #catalogCharts .catalog-chart-age[data-b-chart="age"] { padding-left: 6px; padding-right: 6px; }
 }
+
+/* left-panel-narrow-mouse: cua so may tinh (chuot, pointer fine) hep <=840px KHONG vao bo cuc dien thoai.
+   Truoc day khoi dien thoai theo be ngang lam panel trai tut xuong day (to nua man hinh), va khi thu panel
+   thi dai 6 truc bi dan het chieu cao ben trai. Giu panel trai ben trai nhu desktop; dai truc khi thu giu co binh thuong.
+   Dien thoai cam ung (pointer coarse) khong doi. html.is-phone van duoc gan theo be ngang nen khong dua vao lop nay. */
+@media (pointer: fine) and (max-width: 840px) {
+  html, body { position: static; inset: auto; width: auto; height: auto; max-width: none; max-height: none; overflow: visible; }
+  :root { --right-w: 340px; }
+  html .right-panel, html.is-phone.is-landscape .right-panel {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: auto;
+    bottom: 12px;
+    width: min(340px, calc(100% - var(--tb-btn) - 36px));
+    height: auto;
+    max-height: none;
+    border-radius: var(--r-lg);
+    transform-origin: top left;
+  }
+  html body.right-collapsed .right-panel, html.is-phone.is-landscape body.right-collapsed .right-panel {
+    transform: translateX(-24px) scale(0.96);
+    opacity: 0;
+    visibility: visible;
+    pointer-events: none;
+  }
+  html .rp-sheet-handle, html.is-phone.is-landscape .rp-sheet-handle { display: none; }
+  html body.right-collapsed .axis-dock, html.is-phone.is-landscape body.right-collapsed .axis-dock {
+    top: 12px;
+    bottom: auto;
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    height: auto;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    padding: 2px;
+    z-index: 1250;
+  }
+  html .axis-dock button, html.is-phone.is-landscape .axis-dock button { flex: 0 0 auto; width: 54px; min-height: 42px; padding: 3px 1px; }
+  html .axis-dock button span, html.is-phone.is-landscape .axis-dock button span { font-size: 9.5px; line-height: 1.1; }
+  html .axis-dock svg, html.is-phone.is-landscape .axis-dock svg { width: 16px; height: 16px; }
+}
