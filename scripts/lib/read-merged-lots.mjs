@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { PMTiles } from 'pmtiles';
+import { unionFragmentsSafe } from './union-fragments.mjs';
 import { union } from '@turf/union';
 import { featureCollection } from '@turf/helpers';
 
@@ -88,12 +89,9 @@ export async function readMergedLotFeatures(file, opts = {}) {
       const frags = row._frags || [];
       delete row._frags;
       if (frags.length > 1) {
-        try {
-          const u = union(featureCollection(frags.map((g) => ({ type: 'Feature', properties: {}, geometry: g }))));
-          if (u && u.geometry) row.geometry = u.geometry;
-        } catch {
-          /* giữ mảnh đầu */
-        }
+        // Khong bao gio bo manh: sua hinh roi union; van loi thi giu TAT CA manh (MultiPolygon) + canh bao.
+        const u = unionFragmentsSafe(frags, String(row.properties?.id ?? row.rawId ?? ''));
+        if (u.geometry) row.geometry = u.geometry;
       }
       features.push(row);
     }
