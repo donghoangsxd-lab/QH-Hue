@@ -48,9 +48,30 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + server.address().port;
-const { chromium } = await import('playwright');
-const exe = ['chromium-1259', 'chromium-1255'].map(v => path.join(process.env.LOCALAPPDATA || '', 'ms-playwright', v, 'chrome-win64', 'chrome.exe')).find(p => fs.existsSync(p));
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// CI chi co playwright-core va google-chrome-stable; may Windows dung Chromium cua Playwright.
+async function loadChromium() {
+  try {
+    const mod = await import('playwright-core');
+    return mod.chromium || mod.default.chromium;
+  } catch { /* thu playwright day du */ }
+  const mod = await import('playwright');
+  return mod.chromium || mod.default.chromium;
+}
+const chromium = await loadChromium();
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const guesses = ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome'];
+  const pwRoot = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  if (fs.existsSync(pwRoot)) {
+    for (const d of fs.readdirSync(pwRoot).filter(x => x.startsWith('chromium-')).sort().reverse()) {
+      guesses.push(path.join(pwRoot, d, 'chrome-win64', 'chrome.exe'), path.join(pwRoot, d, 'chrome-win', 'chrome.exe'));
+    }
+  }
+  guesses.push('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe');
+  return guesses.find(p => fs.existsSync(p)) || '/usr/bin/google-chrome-stable';
+}
+const exe = chromePath();
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 async function check(label, opts, phone) {
   const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
