@@ -20,6 +20,7 @@ assert.match(js, /if \(bDockLayoutOn\) \{/, 'nut lat o header lat trang bieu do'
 assert.match(css, /grid-template-columns: 20% minmax\(0, 1fr\);/, 'bien cung 20%');
 assert.match(css, /catalog-b-dock-head\) > #catalogTopStrip \.catalog-top-flip,[\s\S]*?display: none !important;/, 'bo mui ten 2 ben va cham trang');
 assert.match(css, /data-b-top='year'\] > \.catalog-chart-title \{ display: none; \}/, 'bo tieu de chart nam');
+assert.match(css, /catalog-b-dock-head\) > #catalogTopStrip \.catalog-top-card > \.catalog-chart-title,[\s\S]*?> #catalogTopStrip \.catalog-ward-note \{ display: none !important; \}/, 'bo tieu de + ghi chu ca 2 trang (nam, phuong/xa)');
 assert.match(css, /\.catalog-b-lefthead, \.catalog-b-righthead \{ display: none; \}/, 'header moi an mac dinh (dien thoai)');
 
 for (const k of ['status', 'authority', 'docs']) {
@@ -108,6 +109,31 @@ if (pw && process.env.QH_SKIP_BROWSER !== '1') {
         return out;
       });
       assert.deepEqual(bad, [], 'tieu de cot bi cat o ' + W + 'px');
+      // Hai trang cua dai bieu do 4/5 (nam, phuong/xa), dock va phong to: khong con tieu de chart, khong con ghi chu.
+      const inspectStrip = () => page.evaluate(() => {
+        const vis = (el) => { if (!el) return false; const cs = getComputedStyle(el); const rc = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && rc.height > 0 && rc.width > 0; };
+        const strip = document.getElementById('catalogTopStrip');
+        const shown = [...strip.querySelectorAll('.catalog-chart-title, .catalog-ward-note')].filter(vis).map((el) => el.textContent.trim());
+        const card = [...strip.querySelectorAll('.catalog-top-card')].find(vis);
+        const wrap = card && card.querySelector('.catalog-chart-wrap');
+        return { split: !!document.querySelector('.catalog-b-dock-head'), page: strip.dataset.topPage, shown, cardH: card ? Math.round(card.getBoundingClientRect().height) : 0, wrapH: wrap ? Math.round(wrap.getBoundingClientRect().height) : 0 };
+      });
+      const flip = async () => { await page.evaluate(() => document.getElementById('btnCatalogFlipChart')?.click()); await page.waitForTimeout(1200); };
+      for (const mode of ['fs', 'dock']) {
+        if (mode === 'dock') { await page.evaluate(() => document.getElementById('btnCatalogMax')?.click()); await page.waitForTimeout(2000); }
+        let s = await inspectStrip();
+        if (s.page !== 'year') { await flip(); s = await inspectStrip(); }
+        assert.ok(s.split, 'bo cuc header tach o ' + mode);
+        assert.equal(s.page, 'year');
+        assert.deepEqual(s.shown, [], mode + ' trang nam con tieu de/ghi chu o ' + W + 'px');
+        assert.ok(s.wrapH >= s.cardH - 2, mode + ' trang nam: bieu do chua lap day');
+        await flip();
+        const w = await inspectStrip();
+        assert.equal(w.page, 'ward', mode + ' lat sang trang phuong/xa');
+        assert.deepEqual(w.shown, [], mode + ' trang phuong/xa con tieu de/ghi chu o ' + W + 'px');
+        assert.ok(w.wrapH >= w.cardH - 2, mode + ' trang phuong/xa: bieu do chua lap day');
+        await flip();
+      }
       await ctx.close();
     }
     await browser.close();

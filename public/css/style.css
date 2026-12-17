@@ -14026,6 +14026,9 @@ html.is-phone .esc-hint {
   body.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip .catalog-top-flip,
   body.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip .catalog-top-dots { display: none !important; }
   body.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip .catalog-top-card[data-b-top='year'] > .catalog-chart-title { display: none; }
+  /* Trang 2 (phuong/xa): bo tieu de va dong ghi chu; trang 1 (nam): bo moi ghi chu — chi dock/phong to desktop (co catalog-b-dock-head), dien thoai khong doi. */
+  body.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip .catalog-top-card > .catalog-chart-title,
+  body.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogTopStrip .catalog-ward-note { display: none !important; }
 }
 
 /* B CATALOG FS TOP: phong to desktop - 1/4 tren cung = bo cuc dock (header tach 1/5 + 4/5, bieu do khong tieu de/khung/cham);
