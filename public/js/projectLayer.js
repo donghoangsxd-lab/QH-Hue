@@ -2366,10 +2366,13 @@ function labelPointOf(p, geom) {
   return at;
 }
 
-function projectLabel(p, at) {
+function projectLabel(p, at, lines) {
+  // Tên tóm tắt dài hơn khung ranh: xuống dòng theo từ (không cắt chữ, không ẩn nhãn).
+  const multi = Array.isArray(lines) && lines.length > 1;
+  const text = multi ? lines.map(escapeHtml).join('<br>') : escapeHtml(p.short);
   const icon = L.divIcon({
     className: 'project-label', iconSize: null,
-    html: `<span><i style="background:${p.color}"></i>${escapeHtml(p.short)}</span>`
+    html: `<span${multi ? ' class="is-wrapped"' : ''}><i style="background:${p.color}"></i>${multi ? `<span class="project-label-text">${text}</span>` : text}</span>`
   });
   return L.marker(at, { icon, interactive: false, keyboard: false, zIndexOffset: -1000 });
 }
@@ -2386,6 +2389,49 @@ function labelWidth(text) {
     measureCtx.font = `${LABEL_FONT} ${getComputedStyle(document.body).fontFamily || 'sans-serif'}`;
   }
   return measureCtx.measureText(text).width + LABEL_PAD_X;
+}
+const LABEL_LINE_H = 13;
+const LABEL_WRAP_MAX_LINES = 3;
+const wrapMemo = new Map();
+// Chia tên thành đúng n dòng cân bằng bề rộng (ngắt theo khoảng trắng, giữ nguyên chữ).
+function splitLabelLines(text, n) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  if (n <= 1 || words.length <= 1) return [words.join(" ")];
+  n = Math.min(n, words.length);
+  const key = n + "\u0000" + text;
+  const hit = wrapMemo.get(key);
+  if (hit) return hit;
+  const textW = (s) => labelWidth(s) - LABEL_PAD_X;
+  let best = null;
+  const pick = (cuts) => {
+    const lines = [];
+    let prev = 0;
+    for (const c of [...cuts, words.length]) { lines.push(words.slice(prev, c).join(" ")); prev = c; }
+    const widest = Math.max(...lines.map(textW));
+    if (!best || widest < best.widest) best = { lines, widest };
+  };
+  if (n === 2) {
+    for (let i = 1; i < words.length; i++) pick([i]);
+  } else {
+    for (let i = 1; i < words.length - 1; i++) for (let j = i + 1; j < words.length; j++) pick([i, j]);
+  }
+  wrapMemo.set(key, best.lines);
+  return best.lines;
+}
+function labelBoxOf(lines) {
+  const w = Math.max(...lines.map(labelWidth));
+  const h = lines.length > 1 ? LABEL_H + (lines.length - 1) * LABEL_LINE_H : LABEL_H;
+  return { w, h };
+}
+// Nhãn một dòng nếu khung ranh đủ rộng; nếu không, thử 2–3 dòng. Trả null khi vẫn không vừa.
+function fitLabelLines(text, bw, bh) {
+  for (let n = 1; n <= LABEL_WRAP_MAX_LINES; n++) {
+    const lines = splitLabelLines(text, n);
+    if (n > 1 && lines.length < n) break;
+    const { w, h } = labelBoxOf(lines);
+    if (bw >= w * 0.75 && bh >= h * 1.5) return lines;
+  }
+  return null;
 }
 
 const labelGroups = new Map();
@@ -2440,26 +2486,28 @@ function layoutLabels(m) {
       const se = m.latLngToContainerPoint(b.getSouthEast());
       const bw = se.x - nw.x;
       const bh = se.y - nw.y;
-      const w = labelWidth(p.short);
-      // Ưu tiên cấp đang xem khi xếp chồng — vẫn ẩn khi khung ranh quá nhỏ.
+      const lines = fitLabelLines(p.short, bw, bh);
+      // Ưu tiên cấp đang xem khi xếp chồng — vẫn ẩn khi khung ranh quá nhỏ kể cả khi đã xuống dòng.
       const prefer = !!scope && p.level === scope;
-      if (bw < w * 0.75 || bh < LABEL_H * 1.5) return;
+      if (!lines) return;
+      const { w, h } = labelBoxOf(lines);
       const c = m.latLngToContainerPoint(at);
       if (size && (c.x < -pad || c.y < -pad || c.x > size.x + pad || c.y > size.y + pad)) return;
       cands.push({
         p, at, size: bw * bh, force: prefer,
-        box: [c.x - w / 2 - LABEL_GAP, c.y - LABEL_H / 2 - LABEL_GAP, c.x + w / 2 + LABEL_GAP, c.y + LABEL_H / 2 + LABEL_GAP]
+        lines,
+        box: [c.x - w / 2 - LABEL_GAP, c.y - h / 2 - LABEL_GAP, c.x + w / 2 + LABEL_GAP, c.y + h / 2 + LABEL_GAP]
       });
     });
   } catch (e) { return; }
   cands.sort((a, b) => (b.force - a.force) || (b.size - a.size));
   const placed = [];
   const chosen = [];
-  cands.forEach(({ p, at, box }) => {
+  cands.forEach(({ p, at, box, lines }) => {
     const [x0, y0, x1, y1] = box;
     if (placed.some(([a0, b0, a1, b1]) => x0 < a1 && a0 < x1 && y0 < b1 && b0 < y1)) return;
     placed.push(box);
-    chosen.push({ p, at });
+    chosen.push({ p, at, lines });
   });
   let group = labelGroups.get(m);
   if (!group) {
@@ -2472,14 +2520,15 @@ function layoutLabels(m) {
     labelMarkerMaps.set(m, byName);
   }
   const want = new Set();
-  chosen.forEach(({ p, at }) => {
+  chosen.forEach(({ p, at, lines }) => {
     want.add(p.name);
     const prev = byName.get(p.name);
-    if (prev && prev.lat === at[0] && prev.lng === at[1] && prev.short === p.short) return;
+    const lineKey = lines.join("\n");
+    if (prev && prev.lat === at[0] && prev.lng === at[1] && prev.short === p.short && prev.lineKey === lineKey) return;
     if (prev) group.removeLayer(prev.marker);
-    const marker = projectLabel(p, at);
+    const marker = projectLabel(p, at, lines);
     group.addLayer(marker);
-    byName.set(p.name, { marker, lat: at[0], lng: at[1], short: p.short });
+    byName.set(p.name, { marker, lat: at[0], lng: at[1], short: p.short, lineKey });
   });
   [...byName.keys()].forEach(name => {
     if (want.has(name)) return;
