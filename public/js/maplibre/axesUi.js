@@ -1161,12 +1161,18 @@ export async function bootAxesUi(bootCtx) {
   try { syncWardLabelVisibility(); } catch { /* */ }
   try { window.__maplibreAxes.bootSyncPending = false; } catch { /* */ }
 
-  document.body.classList.remove('right-collapsed');
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
   if (panel) {
     panel.hidden = false;
     panel.classList.remove('is-collapsed', 'collapsed');
   }
+  // Điện thoại lúc tải: panel thu, bản đồ không bị sheet nửa màn che. Desktop giữ mở như trước.
+  let phoneBoot = false;
+  try {
+    phoneBoot = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
+  } catch { phoneBoot = (window.innerWidth || 0) <= 840; }
+  if (phoneBoot) document.body.classList.add('right-collapsed');
+  else document.body.classList.remove('right-collapsed');
 
   return { ok: true };
 }

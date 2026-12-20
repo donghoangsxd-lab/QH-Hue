@@ -9252,6 +9252,7 @@ body.project-review.la-page #projectReviewHost {
     --phone-title-fit: 1;
     --top-card-w: min(420px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
     --map-title-w: var(--top-card-w);
+    --phone-quick-w: min(220px, var(--top-card-w));
   }
   /* Điện thoại: dải trục ở mép trái, cột nút ở mép phải. */
   body.right-collapsed { --info-left: var(--phone-tool-left); }
@@ -12380,6 +12381,10 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   text-overflow: ellipsis;
 }
 .weather-line[hidden] { display: none !important; }
+/* Điện thoại: không hiện dòng thời tiết. */
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  .weather-line { display: none !important; }
+}
 .wl-ico {
   width: 15px; height: 15px; flex: none; opacity: 0.95;
   stroke-width: 2.7;
@@ -12411,7 +12416,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
     left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
     right: auto;
     transform: none;
-    width: var(--top-card-w);
+    width: var(--phone-quick-w, min(220px, var(--top-card-w)));
     max-width: none;
     z-index: 1460;
   }
@@ -12424,7 +12429,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch {
   left: calc(max(4px, var(--safe-left, 0px)) + var(--phone-axis-w) + var(--phone-panel-w) + 12px);
   width: min(
-    360px,
+    220px,
     calc(
       100vw - var(--phone-axis-w) - var(--phone-panel-w) - var(--tb-btn)
       - max(4px, var(--safe-left, 0px)) - max(4px, var(--safe-right, 0px)) - 28px

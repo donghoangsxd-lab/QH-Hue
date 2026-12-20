@@ -993,6 +993,12 @@ document.addEventListener('DOMContentLoaded', async () => {
           initMobileShell();
           initMapTitle();
           initQuickSearch();
+          // Điện thoại: panel trục thu lúc tải — sheet nửa màn không tự mở.
+          try {
+            if (window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches) {
+              document.body.classList.add('right-collapsed');
+            }
+          } catch { /* */ }
           return;
         }
       } catch (err) {

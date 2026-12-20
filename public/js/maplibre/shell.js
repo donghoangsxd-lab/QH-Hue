@@ -48,11 +48,20 @@ export function installParityFacade(map) {
 /**
  * Shell tối thiểu — không wireAxisTabs / wireQhLevel (đã gây droplist chết trên #293).
  * axesUi boot sau sẽ gắn chuyenNganh + mapLevel.
+ * Điện thoại giữ panel thu lúc tải; desktop MapLibre mở panel.
  */
+/** Cùng ngưỡng điện thoại với mobileShell / CSS — sheet panel phủ nửa màn nếu mở lúc tải. */
+function phoneUiNow() {
+  try {
+    return window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
+  } catch {
+    return (window.innerWidth || 0) <= 840;
+  }
+}
+
 export function initMapLibreShell({ map }) {
   installParityFacade(map);
 
-  document.body.classList.remove('right-collapsed');
   const layerMain = document.getElementById('layerMain');
   if (layerMain) layerMain.hidden = false;
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
@@ -60,6 +69,9 @@ export function initMapLibreShell({ map }) {
     panel.hidden = false;
     panel.classList.remove('is-collapsed', 'collapsed');
   }
+  // Điện thoại: giữ panel thu (HTML đã có right-collapsed). Desktop MapLibre vẫn mở panel như trước.
+  if (phoneUiNow()) document.body.classList.add('right-collapsed');
+  else document.body.classList.remove('right-collapsed');
 
   // Hook tạm cho script cũ gọi __maplibreShowAxis — ủy quyền sự kiện thật (không paint stub).
   window.__maplibreShowAxis = (rawId) => {

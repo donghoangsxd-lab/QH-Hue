@@ -194,7 +194,7 @@ try {
   await phonePage.close();
   await phone.close();
 
-  // Ô tìm ↔ hộp tiêu đề: cùng mép trái/phải (±1px) trên 360 / 390 / 414 (đứng).
+  // Điện thoại đứng: ô tìm cùng mép trái tiêu đề, hẹp hơn hộp tiêu đề (tối đa 220px).
   // Chữ tiêu đề không tràn ngang (scrollWidth ≤ clientWidth); hộp không chạm cột nút; × không bị đè.
   for (const w of [360, 390, 414]) {
     const page = await browser.newPage({ viewport: { width: w, height: 844 } });
@@ -230,7 +230,9 @@ try {
         };
       }, bodyCls);
       assert.ok(Math.abs(row.dL) <= 1, `${w} ${row.body} left Δ=${row.dL}`);
-      assert.ok(Math.abs(row.dR) <= 1, `${w} ${row.body} right Δ=${row.dR} (title ${row.tw} search ${row.qw})`);
+      assert.ok(row.qw <= row.tw + 1, `${w} ${row.body} ô tìm rộng hơn tiêu đề (title ${row.tw} search ${row.qw})`);
+      assert.ok(row.qw <= 221, `${w} ${row.body} ô tìm quá rộng ${row.qw}`);
+      assert.ok(row.dR <= 1, `${w} ${row.body} ô tìm lòi phải tiêu đề Δ=${row.dR}`);
       assert.ok(row.gap >= 5 && row.gap <= 8, `${w} ${row.body} gap ${row.gap}`);
       assert.equal(row.full, 'BẢN ĐỒ QUY HOẠCH THÀNH PHỐ HUẾ', `${w} ${row.body} mất chữ`);
       assert.ok(row.scrollW <= row.clientW + 1, `${w} ${row.body} tràn chữ scroll=${row.scrollW} client=${row.clientW}`);

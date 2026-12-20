@@ -70,9 +70,22 @@ function renderText(el, data) {
   el.querySelector('.wl-rain').textContent = `${rain}%`;
 }
 
+function phoneUiNow() {
+  try {
+    return window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
+  } catch {
+    return (window.innerWidth || 0) <= 840;
+  }
+}
+
 export async function initWeatherLine() {
   const el = document.getElementById('weatherLine');
   if (!el) return;
+  // Điện thoại: không hiện dòng thời tiết, không gọi Open-Meteo.
+  if (phoneUiNow()) {
+    el.hidden = true;
+    return;
+  }
   try {
     const data = await fetchWeather();
     if (!data) { el.hidden = true; return; }
