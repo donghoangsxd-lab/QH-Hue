@@ -85,6 +85,8 @@ function once(handlers, opts) {
     'public/js/bldgAdditions.js',
     'public/js/bldgParts.js',
     'public/js/bldgFloorEdits.js',
+    'public/js/theoDoiDoThiCore.js',
+    'public/data/theo-doi-do-thi.json',
     'public/data/infra-touch-groups.json',
     'public/data/su-dung-dat-index.json',
     'public/data/gba/apartments.json',

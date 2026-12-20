@@ -1,0 +1,1415 @@
+{
+  "v": 1,
+  "namMacDinh": 2026,
+  "hueMinMacDinh": 12,
+  "packs": {
+    "hue": {
+      "loai": "hue",
+      "bang": "I",
+      "nguongLoai": "I",
+      "tieuChuan": [
+        {
+          "id": "1.I.01",
+          "ten": "Đã triển khai đầu tư, xây dựng một trong các khu chức năng hoặc thuộc khu chức năng có vai trò cấp quốc gia, quốc tế",
+          "donVi": "",
+          "nguongChu": "Đạt (Có)",
+          "kieu": "qual",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)"
+        },
+        {
+          "id": "1.I.02",
+          "ten": "Là trung tâm tổ chức >= 02 sự kiện quốc tế cấp khu vực trở lên bình quân 03 năm gần nhất",
+          "donVi": "",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)",
+          "nguong": 2
+        },
+        {
+          "id": "1.I.03",
+          "ten": "Thu nhập bình quân đầu người/năm cao hơn thu nhập bình quân cả nước trong 03 năm gần nhất (tỷ lệ so cả nước >= 1,0 lần)",
+          "donVi": "",
+          "nguongChu": ">= 1,00 lần",
+          "kieu": "ge",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)",
+          "nguong": 1
+        },
+        {
+          "id": "1.I.04",
+          "ten": "Tốc độ tăng GRDP 03 năm gần nhất đạt hoặc vượt tốc độ tăng GDP cả nước (chênh lệch >= 0%)",
+          "donVi": "",
+          "nguongChu": ">= 0,0%",
+          "kieu": "ge",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)",
+          "nguong": 0,
+          "phanTram": true
+        },
+        {
+          "id": "1.I.05",
+          "ten": "Thu hút đầu tư trong nước hoặc FDI thuộc nhóm 10 tỉnh, thành phố đứng đầu cả nước",
+          "donVi": "",
+          "nguongChu": "<= 10",
+          "kieu": "le",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)",
+          "nguong": 10
+        },
+        {
+          "id": "1.I.06",
+          "ten": "Thuộc nhóm các địa phương không nhận bổ sung cân đối từ ngân sách trung ương",
+          "donVi": "",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "I. Vai trò, vị trí & KTXH (Cần >= 5 TC)"
+        },
+        {
+          "id": "1.II.07",
+          "ten": "Quy mô dân số đô thị toàn thành phố",
+          "donVi": "",
+          "nguongChu": ">= 2.500.000",
+          "kieu": "ge",
+          "nhom": "II. Mức độ đô thị hóa (Cần >= 3 TC)",
+          "nguong": 2500000
+        },
+        {
+          "id": "1.II.08",
+          "ten": "Tỷ lệ đô thị hóa toàn thành phố",
+          "donVi": "",
+          "nguongChu": ">= 45,0%",
+          "kieu": "ge",
+          "nhom": "II. Mức độ đô thị hóa (Cần >= 3 TC)",
+          "nguong": 0.45,
+          "phanTram": true
+        },
+        {
+          "id": "1.II.09",
+          "ten": "Tổng quy mô dân số các đô thị loại II trực thuộc",
+          "donVi": "",
+          "nguongChu": ">= 600.000",
+          "kieu": "ge",
+          "nhom": "II. Mức độ đô thị hóa (Cần >= 3 TC)",
+          "nguong": 600000
+        },
+        {
+          "id": "1.II.10",
+          "ten": "Tỷ lệ phường đạt trình độ phát triển đô thị loại II trên tổng số phường",
+          "donVi": "",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "II. Mức độ đô thị hóa (Cần >= 3 TC)",
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "1.III.11",
+          "ten": "Số đầu mối hạ tầng giao thông cấp khu vực và quốc tế, cửa ngõ chính, trung tâm kết nối vùng",
+          "donVi": "",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "III. Hạ tầng & Không gian ĐT (Cần >= 4 TC)",
+          "nguong": 2
+        },
+        {
+          "id": "1.III.12",
+          "ten": "Tỷ lệ đô thị loại II có giao thông vận tải hành khách công cộng bao phủ",
+          "donVi": "",
+          "nguongChu": "100,0%",
+          "kieu": "ge",
+          "nhom": "III. Hạ tầng & Không gian ĐT (Cần >= 4 TC)",
+          "nguong": 1,
+          "phanTram": true
+        },
+        {
+          "id": "1.III.13",
+          "ten": "Số công trình kiến trúc, khu nhà ở, khu đô thị đã đầu tư xây dựng đạt giải thưởng quốc gia, quốc tế",
+          "donVi": "",
+          "nguongChu": ">= 5",
+          "kieu": "ge",
+          "nhom": "III. Hạ tầng & Không gian ĐT (Cần >= 4 TC)",
+          "nguong": 5
+        },
+        {
+          "id": "1.III.14",
+          "ten": "Đạt Đô thị thông minh mức độ 1 HOẶC >= 50% số ĐT loại II, III thích ứng BĐKH đạt mức khá trở lên",
+          "donVi": "",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "III. Hạ tầng & Không gian ĐT (Cần >= 4 TC)"
+        },
+        {
+          "id": "1.III.15",
+          "ten": "Hoàn thành nhiệm vụ xây dựng nông thôn mới theo giai đoạn gần nhất đã được cấp có thẩm quyền công nhận",
+          "donVi": "",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "III. Hạ tầng & Không gian ĐT (Cần >= 4 TC)"
+        }
+      ]
+    },
+    "2a2": {
+      "loai": "diem",
+      "bang": "2A",
+      "nguongLoai": "II",
+      "tieuChuan": [
+        {
+          "id": "2A.I.01",
+          "ten": "Vai trò, vị trí theo quy hoạch được duyệt (trung tâm tổng hợp / chuyên ngành cấp vùng hoặc tỉnh)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Cấp vùng/tỉnh",
+          "kieu": "qual",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 7
+        },
+        {
+          "id": "2A.I.02",
+          "ten": "Vai trò đô thị trung tâm: có trụ sở hành chính, hạ tầng đô thị đầu tư là đầu mối kết nối",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 8
+        },
+        {
+          "id": "2A.II.03",
+          "ten": "Quy mô dân số toàn đô thị (chuẩn Loại II >= 200.000 người)",
+          "donVi": "người",
+          "nguongChu": ">= 200.000",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 7,
+          "nguong": 200000
+        },
+        {
+          "id": "2A.II.04",
+          "ten": "Mật độ dân số bình quân trên diện tích tự nhiên",
+          "donVi": "người/km²",
+          "nguongChu": ">= 1.000",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 6,
+          "nguong": 1000
+        },
+        {
+          "id": "2A.II.05",
+          "ten": "Tỷ lệ lao động phi nông nghiệp",
+          "donVi": "%",
+          "nguongChu": ">= 65,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 7,
+          "nguong": 0.65,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.06",
+          "ten": "Đầu mối giao thông (cảng hàng không, cảng thủy, ga đường sắt, bến xe liên tỉnh)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Cấp vùng/tỉnh",
+          "kieu": "qual",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 4
+        },
+        {
+          "id": "2A.III.07",
+          "ten": "Mật độ đường giao thông đô thị trên diện tích đất xây dựng đô thị",
+          "donVi": "km/km²",
+          "nguongChu": ">= 6,0",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 5,
+          "nguong": 6
+        },
+        {
+          "id": "2A.III.08",
+          "ten": "Tỷ lệ dân số đô thị được cung cấp nước sạch qua hệ thống cấp nước tập trung",
+          "donVi": "%",
+          "nguongChu": ">= 95,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.95,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.09",
+          "ten": "Mật độ đường cống thoát nước chính trên diện tích đất xây dựng đô thị",
+          "donVi": "km/km²",
+          "nguongChu": ">= 3,5",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 3.5
+        },
+        {
+          "id": "2A.III.10",
+          "ten": "Tỷ lệ công suất vận hành trạm xử lý nước thải so với tổng công suất thiết kế theo QH",
+          "donVi": "%",
+          "nguongChu": ">= 70,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 1,
+          "nguong": 0.7,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.11",
+          "ten": "Tỷ lệ chất thải rắn sinh hoạt được xử lý đáp ứng yêu cầu bảo vệ môi trường",
+          "donVi": "%",
+          "nguongChu": ">= 80,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.8,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.12",
+          "ten": "Tỷ lệ diện tích nghĩa trang nhân dân được xây dựng theo quy hoạch",
+          "donVi": "%",
+          "nguongChu": ">= 70,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.7,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.13",
+          "ten": "Nhà tang lễ cấp đô thị",
+          "donVi": "Cơ sở",
+          "nguongChu": ">= 1",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 1
+        },
+        {
+          "id": "2A.III.14",
+          "ten": "Số giường bệnh trên 1 vạn dân (tại TTYT, bệnh viện đa khoa, chuyên khoa)",
+          "donVi": "Giường/vạn dân",
+          "nguongChu": ">= 35,0",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 5,
+          "nguong": 35
+        },
+        {
+          "id": "2A.III.15",
+          "ten": "Cơ sở giáo dục, đào tạo cấp đô thị (ĐH, CĐ, THPT, TCCN, dạy nghề)",
+          "donVi": "Cơ sở",
+          "nguongChu": ">= 10",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 5,
+          "nguong": 10
+        },
+        {
+          "id": "2A.III.16",
+          "ten": "Công trình văn hóa cấp đô thị (thư viện, bảo tàng, nhà hát, trung tâm VH...)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 10",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 5,
+          "nguong": 10
+        },
+        {
+          "id": "2A.III.17",
+          "ten": "Công trình thể dục, thể thao cấp đô thị (SVĐ, nhà thi đấu, bể bơi, TT TDTT)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 5",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 4,
+          "nguong": 5
+        },
+        {
+          "id": "2A.III.18",
+          "ten": "Công trình thương mại, dịch vụ cấp đô thị (chợ, siêu thị, trung tâm thương mại)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 5",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 5
+        },
+        {
+          "id": "2A.III.19",
+          "ten": "Đất công trình dịch vụ - công cộng cấp đô thị bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 2,0",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (18,25 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 2
+        },
+        {
+          "id": "2A.III.20",
+          "ten": "Số lượng không gian xanh sử dụng công cộng có quy mô >= 02 ha trở lên",
+          "donVi": "Khu",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (11,5 - 15đ)",
+          "diemToiDa": 4,
+          "nguong": 2
+        },
+        {
+          "id": "2A.III.21",
+          "ten": "Tỷ lệ diện tích không gian xanh trên diện tích tự nhiên",
+          "donVi": "%",
+          "nguongChu": ">= 25,0%",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (11,5 - 15đ)",
+          "diemToiDa": 3,
+          "nguong": 0.25,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.22",
+          "ten": "Đất cây xanh sử dụng công cộng trong khu vực dân dụng đô thị",
+          "donVi": "m²/người",
+          "nguongChu": ">= 7,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (11,5 - 15đ)",
+          "diemToiDa": 3,
+          "nguong": 7
+        },
+        {
+          "id": "2A.III.23",
+          "ten": "Thực hiện Quy chế quản lý kiến trúc đô thị (tối đa khi thực hiện >= 03 năm)",
+          "donVi": "Năm thực hiện",
+          "nguongChu": ">= 3,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (11,5 - 15đ)",
+          "diemToiDa": 5,
+          "nguong": 3
+        }
+      ]
+    },
+    "2a3": {
+      "loai": "diem",
+      "bang": "2A",
+      "nguongLoai": "III",
+      "tieuChuan": [
+        {
+          "id": "2A.I.01",
+          "ten": "Vai trò, vị trí theo quy hoạch được duyệt (trung tâm cấp tỉnh / cấp xã)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Cấp tỉnh/xã",
+          "kieu": "qual",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (tối đa 11,5đ chuẩn tối thiểu)",
+          "diemToiDa": 5.5
+        },
+        {
+          "id": "2A.I.02",
+          "ten": "Vai trò đô thị trung tâm: có trụ sở hành chính, hạ tầng đô thị đầu tư là đầu mối kết nối",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (tối đa 11,5đ chuẩn tối thiểu)",
+          "diemToiDa": 6
+        },
+        {
+          "id": "2A.II.03",
+          "ten": "Quy mô dân số toàn đô thị (chuẩn Loại III >= 20.000 người)",
+          "donVi": "người",
+          "nguongChu": ">= 20.000",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (tối đa 15,5đ chuẩn tối thiểu)",
+          "diemToiDa": 5.5,
+          "nguong": 20000
+        },
+        {
+          "id": "2A.II.04",
+          "ten": "Mật độ dân số bình quân trên diện tích tự nhiên",
+          "donVi": "người/km²",
+          "nguongChu": ">= 500",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (tối đa 15,5đ chuẩn tối thiểu)",
+          "diemToiDa": 4.5,
+          "nguong": 500
+        },
+        {
+          "id": "2A.II.05",
+          "ten": "Tỷ lệ lao động phi nông nghiệp",
+          "donVi": "%",
+          "nguongChu": ">= 55,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (tối đa 15,5đ chuẩn tối thiểu)",
+          "diemToiDa": 5.5,
+          "nguong": 0.55,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.06",
+          "ten": "Đầu mối giao thông cấp tỉnh / cấp xã",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 3
+        },
+        {
+          "id": "2A.III.07",
+          "ten": "Mật độ đường giao thông đô thị trên diện tích đất xây dựng đô thị",
+          "donVi": "km/km²",
+          "nguongChu": ">= 4,0",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 4,
+          "nguong": 4
+        },
+        {
+          "id": "2A.III.08",
+          "ten": "Tỷ lệ dân số đô thị được cung cấp nước sạch qua hệ thống cấp nước tập trung",
+          "donVi": "%",
+          "nguongChu": ">= 85,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 0.85,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.09",
+          "ten": "Mật độ đường cống thoát nước chính trên diện tích đất xây dựng đô thị",
+          "donVi": "km/km²",
+          "nguongChu": ">= 3,0",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 3
+        },
+        {
+          "id": "2A.III.10",
+          "ten": "Tỷ lệ công suất vận hành trạm xử lý nước thải so với tổng công suất thiết kế theo QH",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 0.75,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.11",
+          "ten": "Tỷ lệ chất thải rắn sinh hoạt được xử lý đáp ứng yêu cầu bảo vệ môi trường",
+          "donVi": "%",
+          "nguongChu": ">= 70,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 0.7,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.12",
+          "ten": "Tỷ lệ diện tích nghĩa trang nhân dân được xây dựng theo quy hoạch",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.13",
+          "ten": "Nhà tang lễ cấp đô thị (tối thiểu có dự án / 1 cơ sở)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Có dự án",
+          "kieu": "qual",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT & MÔI TRƯỜNG (tối đa 18,25đ)",
+          "diemToiDa": 2.5
+        },
+        {
+          "id": "2A.III.14",
+          "ten": "Số giường bệnh trên 1 vạn dân (tại TTYT, bệnh viện đa khoa, chuyên khoa)",
+          "donVi": "Giường/vạn dân",
+          "nguongChu": ">= 30,0",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 3.75,
+          "nguong": 30
+        },
+        {
+          "id": "2A.III.15",
+          "ten": "Cơ sở giáo dục, đào tạo cấp đô thị (ĐH, CĐ, THPT, TCCN, dạy nghề)",
+          "donVi": "Cơ sở",
+          "nguongChu": ">= 1",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 3.75,
+          "nguong": 1
+        },
+        {
+          "id": "2A.III.16",
+          "ten": "Công trình văn hóa cấp đô thị (thư viện, bảo tàng, nhà hát, trung tâm VH...)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 3.75,
+          "nguong": 2
+        },
+        {
+          "id": "2A.III.17",
+          "ten": "Công trình thể dục, thể thao cấp đô thị (SVĐ, nhà thi đấu, bể bơi, TT TDTT)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 3,
+          "nguong": 2
+        },
+        {
+          "id": "2A.III.18",
+          "ten": "Công trình thương mại, dịch vụ cấp đô thị (chợ, siêu thị, trung tâm thương mại)",
+          "donVi": "Công trình",
+          "nguongChu": ">= 2",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 2
+        },
+        {
+          "id": "2A.III.19",
+          "ten": "Đất công trình dịch vụ - công cộng cấp đô thị bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 1,5",
+          "kieu": "ge",
+          "nhom": "III.2. HẠ TẦNG XÃ HỘI CẤP ĐÔ THỊ (tối đa 18,25đ)",
+          "diemToiDa": 2,
+          "nguong": 1.5
+        },
+        {
+          "id": "2A.III.20",
+          "ten": "Số lượng không gian xanh sử dụng công cộng có quy mô >= 02 ha trở lên",
+          "donVi": "Khu",
+          "nguongChu": ">= 1",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (tối đa 11,5đ)",
+          "diemToiDa": 3,
+          "nguong": 1
+        },
+        {
+          "id": "2A.III.21",
+          "ten": "Tỷ lệ diện tích không gian xanh trên diện tích tự nhiên",
+          "donVi": "%",
+          "nguongChu": ">= 25,0%",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (tối đa 11,5đ)",
+          "diemToiDa": 2,
+          "nguong": 0.25,
+          "phanTram": true
+        },
+        {
+          "id": "2A.III.22",
+          "ten": "Đất cây xanh sử dụng công cộng trong khu vực dân dụng đô thị",
+          "donVi": "m²/người",
+          "nguongChu": ">= 6,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (tối đa 11,5đ)",
+          "diemToiDa": 2.5,
+          "nguong": 6
+        },
+        {
+          "id": "2A.III.23",
+          "ten": "Thực hiện Quy chế quản lý kiến trúc đô thị (tối thiểu >= 01 năm)",
+          "donVi": "Năm thực hiện",
+          "nguongChu": ">= 1,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN, KIẾN TRÚC, CẢNH QUAN (tối đa 11,5đ)",
+          "diemToiDa": 4,
+          "nguong": 1
+        }
+      ]
+    },
+    "2b2": {
+      "loai": "diem",
+      "bang": "2B",
+      "nguongLoai": "II",
+      "tieuChuan": [
+        {
+          "id": "2B.I.01",
+          "ten": "Tỷ lệ tăng dân số hằng năm",
+          "donVi": "%",
+          "nguongChu": ">= 1,8%",
+          "kieu": "ge",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 5,
+          "nguong": 0.018,
+          "phanTram": true
+        },
+        {
+          "id": "2B.I.02",
+          "ten": "Thu nhập bình quân đầu người/năm so với thu nhập bình quân của thành phố Huế",
+          "donVi": "Lần",
+          "nguongChu": ">= 1,50",
+          "kieu": "ge",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 6,
+          "nguong": 1.5
+        },
+        {
+          "id": "2B.I.03",
+          "ten": "Tỷ lệ hộ nghèo (theo chuẩn nghèo đa chiều)",
+          "donVi": "%",
+          "nguongChu": "< 2,5%",
+          "kieu": "le",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 4,
+          "nguong": 0.025,
+          "phanTram": true
+        },
+        {
+          "id": "2B.II.04",
+          "ten": "Mật độ dân số tính trên diện tích đất xây dựng đô thị",
+          "donVi": "người/km²",
+          "nguongChu": ">= 8.000",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 10,
+          "nguong": 8000
+        },
+        {
+          "id": "2B.II.05",
+          "ten": "Tỷ lệ diện tích đất xây dựng đô thị hiện trạng so với diện tích đất XDĐT theo quy hoạch",
+          "donVi": "%",
+          "nguongChu": ">= 75,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 6,
+          "nguong": 0.75,
+          "phanTram": true
+        },
+        {
+          "id": "2B.II.06",
+          "ten": "Tỷ lệ vượt mục tiêu tăng tỷ trọng công nghiệp - xây dựng và dịch vụ",
+          "donVi": "% vượt",
+          "nguongChu": ">= 4,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 4,
+          "nguong": 0.04,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.07",
+          "ten": "Tỷ lệ diện tích đất giao thông đô thị so với đất xây dựng đô thị",
+          "donVi": "%",
+          "nguongChu": ">= 22,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.22,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.08",
+          "ten": "Diện tích đất giao thông đô thị bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 13,0",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 13
+        },
+        {
+          "id": "2B.III.09",
+          "ten": "Tỷ lệ ngầm hóa đường dây, đường cáp trên tuyến phố chính",
+          "donVi": "%",
+          "nguongChu": ">= 70,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.7,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.10",
+          "ten": "Mức tiêu thụ nước sạch qua hệ thống cấp nước tập trung bình quân đầu người",
+          "donVi": "lít/ng.ngđ",
+          "nguongChu": ">= 120",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 120
+        },
+        {
+          "id": "2B.III.11",
+          "ten": "Tỷ lệ khắc phục các điểm ngập úng đô thị trong năm",
+          "donVi": "%",
+          "nguongChu": "100,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 1,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.12",
+          "ten": "Tỷ lệ dân số được cung cấp dịch vụ thu gom và xử lý nước thải sinh hoạt đạt QCVN",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.13",
+          "ten": "Tỷ lệ chất thải rắn sinh hoạt được thu gom",
+          "donVi": "%",
+          "nguongChu": ">= 95,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 0.95,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.16",
+          "ten": "Tỷ lệ đường cấp khu vực, cấp nội bộ được chiếu sáng",
+          "donVi": "%",
+          "nguongChu": ">= 90,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.9,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.19",
+          "ten": "Tỷ lệ hộ gia đình có cáp quang truy cập internet băng rộng cố định",
+          "donVi": "%",
+          "nguongChu": ">= 85,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 0.85,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.20",
+          "ten": "Diện tích sàn nhà ở bình quân đầu người",
+          "donVi": "m² sàn/ng",
+          "nguongChu": ">= 28,0",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 5,
+          "nguong": 28
+        },
+        {
+          "id": "2B.III.22",
+          "ten": "Đất dân dụng bình quân đầu người (chuẩn trong khung 50 - 90 m²/người)",
+          "donVi": "m²/người",
+          "nguongChu": "50 - 90",
+          "kieu": "range",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 3,
+          "nguong": 50,
+          "nguong2": 90
+        },
+        {
+          "id": "2B.III.23",
+          "ten": "Đất xây dựng công trình dịch vụ - công cộng cấp đơn vị ở bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 4,0",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 4,
+          "nguong": 4
+        },
+        {
+          "id": "2B.III.24",
+          "ten": "Tỷ lệ trường mầm non, tiểu học, THCS công lập đạt chuẩn quốc gia (mức 1 >= 80%, mức 2 >= 20%)",
+          "donVi": "% đạt chuẩn",
+          "nguongChu": ">= 80,0%",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 6,
+          "nguong": 0.8,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.28",
+          "ten": "Đất cây xanh sử dụng công cộng cấp đơn vị ở bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 3,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4,
+          "nguong": 3
+        },
+        {
+          "id": "2B.III.30",
+          "ten": "Tỷ lệ tuyến phố văn minh đô thị (lòng đường >= 7m, lộ giới >= 13m) đạt chuẩn",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.36",
+          "ten": "Quản lý phát triển đô thị thông minh (có Đề án/KH được duyệt & triển khai >= 01 dịch vụ tiện ích)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4
+        }
+      ]
+    },
+    "2b3": {
+      "loai": "diem",
+      "bang": "2B",
+      "nguongLoai": "III",
+      "tieuChuan": [
+        {
+          "id": "2B.I.01",
+          "ten": "Tỷ lệ tăng dân số hằng năm",
+          "donVi": "%",
+          "nguongChu": ">= 1,4%",
+          "kieu": "ge",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 5,
+          "nguong": 0.014,
+          "phanTram": true
+        },
+        {
+          "id": "2B.I.02",
+          "ten": "Thu nhập bình quân đầu người/năm so với thu nhập bình quân của thành phố Huế",
+          "donVi": "Lần",
+          "nguongChu": ">= 1,20",
+          "kieu": "ge",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 6,
+          "nguong": 1.2
+        },
+        {
+          "id": "2B.I.03",
+          "ten": "Tỷ lệ hộ nghèo (theo chuẩn nghèo đa chiều)",
+          "donVi": "%",
+          "nguongChu": "< 4,0%",
+          "kieu": "le",
+          "nhom": "I. VAI TRÒ, VỊ TRÍ VÀ ĐIỀU KIỆN PHÁT TRIỂN KTXH (11,5 - 15đ)",
+          "diemToiDa": 4,
+          "nguong": 0.04,
+          "phanTram": true
+        },
+        {
+          "id": "2B.II.04",
+          "ten": "Mật độ dân số trên đất XDĐT (*Xã miền núi A Lưới 2 áp dụng 50% = 3.000 ng/km²)",
+          "donVi": "người/km²",
+          "nguongChu": ">= 6.000",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 10,
+          "nguong": 6000
+        },
+        {
+          "id": "2B.II.05",
+          "ten": "Tỷ lệ diện tích đất xây dựng đô thị hiện trạng so với quy hoạch",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 6,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2B.II.06",
+          "ten": "Hoàn thành mục tiêu tăng tỷ trọng công nghiệp - xây dựng và dịch vụ",
+          "donVi": "% đạt",
+          "nguongChu": ">= 0,0%",
+          "kieu": "ge",
+          "nhom": "II. MỨC ĐỘ ĐÔ THỊ HÓA (15,5 - 20đ)",
+          "diemToiDa": 4,
+          "nguong": 0,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.07",
+          "ten": "Tỷ lệ diện tích đất giao thông đô thị so với đất xây dựng đô thị",
+          "donVi": "%",
+          "nguongChu": ">= 17,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.17,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.08",
+          "ten": "Diện tích đất giao thông đô thị bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 9,0",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 9
+        },
+        {
+          "id": "2B.III.09",
+          "ten": "Tỷ lệ ngầm hóa đường dây, đường cáp trên tuyến phố chính",
+          "donVi": "%",
+          "nguongChu": ">= 50,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.5,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.10",
+          "ten": "Mức tiêu thụ nước sạch qua hệ thống cấp nước tập trung bình quân đầu người",
+          "donVi": "lít/ng.ngđ",
+          "nguongChu": ">= 100",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 100
+        },
+        {
+          "id": "2B.III.11",
+          "ten": "Tỷ lệ khắc phục các điểm ngập úng đô thị trong năm",
+          "donVi": "%",
+          "nguongChu": "100,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 1,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.12",
+          "ten": "Tỷ lệ dân số được cung cấp dịch vụ thu gom và xử lý nước thải sinh hoạt đạt QCVN",
+          "donVi": "%",
+          "nguongChu": ">= 30,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.3,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.13",
+          "ten": "Tỷ lệ chất thải rắn sinh hoạt được thu gom",
+          "donVi": "%",
+          "nguongChu": ">= 90,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 0.9,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.16",
+          "ten": "Tỷ lệ đường cấp khu vực, cấp nội bộ được chiếu sáng",
+          "donVi": "%",
+          "nguongChu": ">= 85,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 3,
+          "nguong": 0.85,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.19",
+          "ten": "Tỷ lệ hộ gia đình có cáp quang truy cập internet băng rộng cố định",
+          "donVi": "%",
+          "nguongChu": ">= 80,0%",
+          "kieu": "ge",
+          "nhom": "III.1. HẠ TẦNG KỸ THUẬT (18,5 - 25đ)",
+          "diemToiDa": 2.5,
+          "nguong": 0.8,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.20",
+          "ten": "Diện tích sàn nhà ở bình quân đầu người",
+          "donVi": "m² sàn/ng",
+          "nguongChu": ">= 26,0",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 5,
+          "nguong": 26
+        },
+        {
+          "id": "2B.III.22",
+          "ten": "Đất dân dụng bình quân đầu người (chuẩn trong khung 50 - 90 m²/người)",
+          "donVi": "m²/người",
+          "nguongChu": "50 - 90",
+          "kieu": "range",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 3,
+          "nguong": 50,
+          "nguong2": 90
+        },
+        {
+          "id": "2B.III.23",
+          "ten": "Đất xây dựng công trình dịch vụ - công cộng cấp đơn vị ở bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 3,5",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 4,
+          "nguong": 3.5
+        },
+        {
+          "id": "2B.III.24",
+          "ten": "Tỷ lệ trường mầm non, tiểu học, THCS công lập đạt chuẩn quốc gia (mức 1 >= 70%)",
+          "donVi": "% đạt chuẩn",
+          "nguongChu": ">= 70,0%",
+          "kieu": "ge",
+          "nhom": "III.2. NHÀ Ở & CÔNG TRÌNH CÔNG CỘNG (21 - 28đ)",
+          "diemToiDa": 6,
+          "nguong": 0.7,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.28",
+          "ten": "Đất cây xanh sử dụng công cộng cấp đơn vị ở bình quân đầu người",
+          "donVi": "m²/người",
+          "nguongChu": ">= 2,0",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4,
+          "nguong": 2
+        },
+        {
+          "id": "2B.III.30",
+          "ten": "Tỷ lệ tuyến phố văn minh đô thị (lòng đường >= 7m, lộ giới >= 13m) đạt chuẩn",
+          "donVi": "%",
+          "nguongChu": ">= 40,0%",
+          "kieu": "ge",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4,
+          "nguong": 0.4,
+          "phanTram": true
+        },
+        {
+          "id": "2B.III.36",
+          "ten": "Quản lý phát triển đô thị thông minh (có Đề án/KH được duyệt & triển khai >= 01 dịch vụ tiện ích)",
+          "donVi": "Đạt/Chưa",
+          "nguongChu": "Đạt",
+          "kieu": "qual",
+          "nhom": "III.3. KHÔNG GIAN XANH & VĂN MINH ĐÔ THỊ (8,5 - 12đ)",
+          "diemToiDa": 4
+        }
+      ]
+    }
+  },
+  "nhom": [
+    {
+      "id": "A",
+      "ten": "Phần A. Nâng cấp đô thị, phường, xã",
+      "uuTien": false
+    },
+    {
+      "id": "B",
+      "ten": "Phần B. Duy trì 13 đô thị Loại III",
+      "uuTien": true
+    },
+    {
+      "id": "C",
+      "ten": "Phần C. Duy trì 8 phường Loại II",
+      "uuTien": true
+    },
+    {
+      "id": "D",
+      "ten": "Phần D. Duy trì 9 phường Loại III",
+      "uuTien": true
+    }
+  ],
+  "donVi": [
+    {
+      "id": "hue",
+      "ten": "Đô thị Huế (Toàn thành phố)",
+      "nhom": "A",
+      "pack": "hue",
+      "uuTien": false
+    },
+    {
+      "id": "dt-trung-tam",
+      "ten": "Khu vực ĐT Trung tâm (9 phường)",
+      "nhom": "A",
+      "pack": "2a2",
+      "uuTien": false
+    },
+    {
+      "id": "dt-huong-thuy",
+      "ten": "Khu vực ĐT Hương Thủy (3 phường)",
+      "nhom": "A",
+      "pack": "2a2",
+      "uuTien": false
+    },
+    {
+      "id": "p-thanh-thuy",
+      "ten": "Phường Thanh Thủy",
+      "nhom": "A",
+      "pack": "2b2",
+      "uuTien": false
+    },
+    {
+      "id": "p-phu-bai",
+      "ten": "Phường Phú Bài",
+      "nhom": "A",
+      "pack": "2b2",
+      "uuTien": false
+    },
+    {
+      "id": "p-huong-thuy",
+      "ten": "Phường Hương Thủy",
+      "nhom": "A",
+      "pack": "2b2",
+      "uuTien": false
+    },
+    {
+      "id": "p-thuan-an",
+      "ten": "Phường Thuận An",
+      "nhom": "A",
+      "pack": "2b2",
+      "uuTien": false
+    },
+    {
+      "id": "x-chan-may",
+      "ten": "Xã Chân Mây - Lăng Cô",
+      "nhom": "A",
+      "pack": "2b3",
+      "uuTien": false
+    },
+    {
+      "id": "x-quang-dien",
+      "ten": "Xã Quảng Điền (ĐT Sịa)",
+      "nhom": "A",
+      "pack": "2b3",
+      "uuTien": false
+    },
+    {
+      "id": "x-a-luoi-2",
+      "ten": "Xã A Lưới 2 (Miền núi)",
+      "nhom": "A",
+      "pack": "2b3",
+      "uuTien": false,
+      "nguongRieng": {
+        "2B.II.04": 3000
+      }
+    },
+    {
+      "id": "dt-huong-tra",
+      "ten": "ĐT HƯƠNG TRÀ (Liên phường/xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-phong-dien",
+      "ten": "ĐT PHONG ĐIỀN (5 phường)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-hoa-chau",
+      "ten": "ĐT HÓA CHÂU (Phường)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-my-thuong",
+      "ten": "ĐT MỸ THƯỢNG (Phường)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-chan-may",
+      "ten": "ĐT CHÂN MÂY - LĂNG CÔ",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-quang-dien",
+      "ten": "ĐT QUẢNG ĐIỀN (ĐT Sịa)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-a-luoi-2",
+      "ten": "ĐT A LƯỚI 2 (TT A Lưới cũ)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-vinh-thanh",
+      "ten": "ĐT VINH THANH (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-phu-da",
+      "ten": "ĐT PHÚ ĐA (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-loc-son",
+      "ten": "ĐT LỘC SƠN (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-khe-tre",
+      "ten": "ĐT KHE TRE (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-phu-loc",
+      "ten": "ĐT PHÚ LỘC (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "dt-vinh-hien",
+      "ten": "ĐT VINH HIỀN (Xã)",
+      "nhom": "B",
+      "pack": "2a3",
+      "uuTien": true
+    },
+    {
+      "id": "p-kim-long",
+      "ten": "PHƯỜNG KIM LONG",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-huong-an",
+      "ten": "PHƯỜNG HƯƠNG AN",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-phu-xuan",
+      "ten": "PHƯỜNG PHÚ XUÂN",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-vy-da",
+      "ten": "PHƯỜNG VỸ DẠ",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-thuan-hoa",
+      "ten": "PHƯỜNG THUẬN HÓA",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-an-cuu",
+      "ten": "PHƯỜNG AN CỰU",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-thuy-xuan",
+      "ten": "PHƯỜNG THỦY XUÂN",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-duong-no",
+      "ten": "PHƯỜNG DƯƠNG NỖ",
+      "nhom": "C",
+      "pack": "2b2",
+      "uuTien": true
+    },
+    {
+      "id": "p-hoa-chau",
+      "ten": "PHƯỜNG HÓA CHÂU",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-my-thuong",
+      "ten": "PHƯỜNG MỸ THƯỢNG",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-phong-dien",
+      "ten": "PHƯỜNG PHONG ĐIỀN",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-phong-thai",
+      "ten": "PHƯỜNG PHONG THÁI",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-phong-dinh",
+      "ten": "PHƯỜNG PHONG DINH",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-phong-phu",
+      "ten": "PHƯỜNG PHONG PHÚ",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-phong-quang",
+      "ten": "PHƯỜNG PHONG QUẢNG",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-huong-tra",
+      "ten": "PHƯỜNG HƯƠNG TRÀ",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    },
+    {
+      "id": "p-kim-tra",
+      "ten": "PHƯỜNG KIM TRÀ",
+      "nhom": "D",
+      "pack": "2b3",
+      "uuTien": true
+    }
+  ]
+}

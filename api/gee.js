@@ -32,6 +32,7 @@ const parcelInfra = require('../services/parcelInfraInventory');
 const noxh = require('../services/noxh');
 const qhHienTrang = require('../services/qhHienTrang');
 const bldgFloors = require('../services/bldgFloors');
+const theoDoiDoThi = require('../services/theoDoiDoThi');
 const bldgAdditions = require('../services/bldgAdditions');
 
 let cachedWardStats = null;
@@ -3612,6 +3613,24 @@ module.exports = async (req, res) => {
     }
 
     // Số tầng quản trị sửa trên dấu chân. File riêng, không đụng bldg-overrides.
+    // Bảng theo dõi đô thị: một gói JSON theo năm. GET công khai, POST chỉ Admin.
+    if (action === 'getTheoDoiDoThi') {
+      let pack = { v: 1, saved: 0, years: {} };
+      try { pack = await theoDoiDoThi.readStore(); } catch (err) { console.warn('Đọc bảng theo dõi đô thị:', err.message); }
+      if (req.query.fresh) res.setHeader('Cache-Control', 'private, no-store');
+      else setCdn(res, ...CDN_EDIT);
+      return res.status(200).json({ v: 1, saved: pack.saved || 0, years: pack.years || {} });
+    }
+
+    if (action === 'saveTheoDoiDoThi') {
+      requirePostFromApp(req);
+      checkUrbanEntryRate(req);
+      await requireAdmin(req);
+      const body = readJsonBody(req);
+      const next = await theoDoiDoThi.saveYear(body);
+      return res.status(200).json({ success: true, saved: true, at: next.saved, year: next.year });
+    }
+
     if (action === 'getBldgFloors') {
       let pack = { v: 1, saved: 0, edits: {} };
       try { pack = await bldgFloors.readPack(); } catch (err) { console.warn('Đọc số tầng công trình:', err.message); }

@@ -18,6 +18,7 @@ const TEXT_DATA = /\.(json|geojson|csv|txt)$/i;
 /** JSON cố định cần ?v= theo nội dung (không gắn SHELL_V/GBA_V). */
 const EXTRA_JSON = [
   'whats-new.json',
+  'theo-doi-do-thi.json',
   'qhpk-overlaps.json',
   'cad-layer-names.json',
   'chuyen-nganh/index.json',

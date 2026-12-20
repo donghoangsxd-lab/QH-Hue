@@ -63,7 +63,7 @@ import { initQh756SddLayer } from './qh756SddLayer.js';
 import { initQhc25Scale } from './qhc25Scale.js';
 import { initChuyenNganh, consumeDvhcMapClick } from './chuyenNganh.js';
 import { consumeAdminHybridClick } from './adminMapPick.js';
-import { initChamDiem } from './chamDiemUi.js';
+import { initTheoDoiDoThi } from './theoDoiDoThiUi.js';
 import { initQhctLayer } from './qhctLayer.js';
 import { initCadImport } from './cadImportUi.js';
 import { initEntryFlows } from './entryFlows.js';
@@ -993,6 +993,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           initMobileShell();
           initMapTitle();
           initQuickSearch();
+          initTheoDoiDoThi();
           // Điện thoại: panel trục thu lúc tải — sheet nửa màn không tự mở.
           try {
             if (window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches) {
@@ -1898,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('btnPrintA3')?.addEventListener('click', exportMapA3);
   initChuyenNganh();
-  initChamDiem();
+  initTheoDoiDoThi();
   initViewLink();
   // Liên kết ?nganh= / ?truc= chỉ chọn panel, không mở khung. Nút thu/mở là cách mở duy nhất lúc tải trang.
   document.body.classList.add('right-collapsed');

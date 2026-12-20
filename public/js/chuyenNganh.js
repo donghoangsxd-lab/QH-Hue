@@ -18,7 +18,7 @@ import {
 import { investAxisAllOn, investAxisAllTip, toggleInvestAxisAll, ensureDauTuAxis, resetInvestPins } from './investLayer.js';
 import { clearChamDiemMap } from './chamDiemMap.js';
 import { isMapDragClick } from './mapGesture.js';
-import { setChamDiemOpen } from './chamDiemUi.js';
+import { setTheoDoiOpen } from './theoDoiDoThiUi.js';
 import { state } from './state.js';
 import { escapeHtml, ico, showToast, RIGHT_TAB_EVENT, LAYER_SEARCH_EVENT, bindCommitSearch, setCommittedSearch, committedSearchOf } from './utils.js';
 import { geeApi } from './api.js';
@@ -1004,9 +1004,9 @@ function syncAdminPanes() {
 /** Bật/tắt chức năng Chấm điểm trong tab ĐVHC hoặc Hệ thống đô thị đang mở. */
 export function setAdminScoreOn(on) {
   adminScoreOn = !!on && browseState().axis === 'hanhchinh';
-  if (adminScoreOn) setChamDiemOpen(true, { scope: adminScoreScope() });
-  else setChamDiemOpen(false);
   syncAdminPanes();
+  if (adminScoreOn) setTheoDoiOpen(true);
+  else setTheoDoiOpen(false);
   syncAdminBrowseClass();
   syncAdminClassMaps();
   paintForeignAxes();
@@ -2725,7 +2725,7 @@ function leaveAdminMap() {
   adminColumn = 'HT';
   if (adminScoreOn) {
     adminScoreOn = false;
-    setChamDiemOpen(false);
+    setTheoDoiOpen(false);
     syncAdminPanes();
   }
   setDvhcLayer(false);
@@ -3037,8 +3037,8 @@ export function initChuyenNganh() {
       const adminSel = document.getElementById('adminTabSelect');
       if (adminSel && adminSel.value !== id) adminSel.value = id;
       if (id !== 'dvhc') clearDvhcMulti({ paint: true });
-      if (adminScoreOn) setChamDiemOpen(true, { scope: id === 'dothi' ? 'urban' : 'xa' });
       syncAdminPanes();
+      if (adminScoreOn) setTheoDoiOpen(true);
       syncAdminBrowseClass();
       syncAdminClassMaps();
       paintForeignAxes();
