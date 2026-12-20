@@ -2636,6 +2636,7 @@ function landPopupHtml(p, opts) {
       ${metrics}
       ${stamp}
       ${banner}
+      <p class="lp-parent-note" hidden></p>
       ${rows ? `<div class="lp-meta lp-info">${rows}</div>` : ''}
       ${buildupSlot}
     </div>
@@ -3495,6 +3496,22 @@ export function clickLandLot(p, m, e, opts = {}) {
   else openLandPopup(p, m);
 }
 
+function fillLotParentNote(popup, p, facility) {
+  if (facility || !popup || !p || p.pickLevel === 'qh756' || p.phase === 'HT') return;
+  const level = planLevelOf(p.file);
+  const mapLevel = getLevel();
+  if (!((mapLevel === 'qhpk' && level === 'QHPK') || (mapLevel === 'qhct' && level === 'QHCT'))) return;
+  const slot = popup.getElement()?.querySelector('.lp-parent-note');
+  if (!slot || slot.dataset.filled === '1') return;
+  const seq = landSelSeq;
+  import('./planCompliance.js').then(mod => mod.lotParentNote(level, p)).then(text => {
+    if (seq !== landSelSeq || !slot.isConnected || !text) return;
+    slot.hidden = false;
+    slot.dataset.filled = '1';
+    slot.textContent = text;
+  }).catch(() => {});
+}
+
 function openLandPopup(p, m, opts) {
   // Thẻ lô trong panel B (#planInfoSlot dưới brief), giữ bốn tab cấp — mọi cỡ màn hình.
   ++landSelSeq;
@@ -3517,7 +3534,10 @@ function openLandPopup(p, m, opts) {
       selectedPickLevel = lotPickLevel(p);
     }
   }
-  if (reuseLandInfo(p, m, opts)) return;
+  if (reuseLandInfo(p, m, opts)) {
+    fillLotParentNote(openLandInfo.popup, p, opts?.facility);
+    return;
+  }
   if (map) map.closePopup();
   if (planMap) planMap.closePopup();
   const popup = openDockPopup(m, 'land-lot-popup', landPopupHtml(p, opts));
@@ -3559,6 +3579,7 @@ function openLandPopup(p, m, opts) {
     addLotEditButton(popup, { kind: 'DXF', land: p }, redrawLands);
   }
   trackLandInfo(popup, p, m, opts);
+  fillLotParentNote(popup, p, facility);
   // Không xóa selectedLandLots khi đóng thẻ một lô: sync đồ án / dock có thể gỡ popup
   // giữa hai lần Shift+click. Tập chọn chỉ reset khi bấm thường hoặc đóng thẻ multi.
   if (p.pickLevel !== 'qh756') fillLotBuildup(popup, p);

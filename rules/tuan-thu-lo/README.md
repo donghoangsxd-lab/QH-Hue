@@ -26,4 +26,10 @@ Khóa ký hiệu hoặc mã đất nhận ra được nhưng không nằm trong 
 5. Chức năng cấp trên khác `anchor` thì nguyên tắc này bỏ qua. Không còn nguyên tắc nào khác thì bảng ghi chưa đủ dữ liệu, kèm tên chức năng cấp trên.
 6. Chạy `node scripts/test-plan-compliance.mjs`.
 
+## Ghi chú trên thẻ lô
+
+Bấm một lô QHPK hoặc QHCT thì `lotParentNote` đối chiếu quy hoạch cấp trên. Chỉ khi kết luận **chưa phù hợp** thẻ mới hiện một dòng nhỏ dưới dải chức năng, ví dụ «QHC là đất cây xanh công cộng, chưa phù hợp với quy hoạch cấp trên.» Phù hợp hoặc chưa đủ dữ liệu thì không hiện. Không vẽ chấm trên bản đồ.
+
+Kiểm tra: `node scripts/test-plan-compliance.mjs` và `node scripts/test-cxcc-dots.mjs`.
+
 Tầng cao, mật độ xây dựng, hệ số sử dụng đất chưa có trong bộ này: hai cấp phải cùng có `plan.floors`, `plan.coverage`, `plan.far` rồi hãy thêm bước so trần. Đồ án QHPK trong sổ `schemes.json` hiện thường chỉ là slug `parent` của QHCT, chưa có bản ghi riêng: điền bản ghi (slug, tên, `parent` trỏ QHC 1/10.000) thì máy ưu tiên đúng đồ án cha thay vì chỉ cắt hình. Chưa có bản ghi QHPK thì thêm một dòng CongSuatLienKet (`Ma_Con` là slug QHPK, `Ma_Cha` là slug QHC 1/10.000) và xuất vào `links` của `cong-suat.json`.

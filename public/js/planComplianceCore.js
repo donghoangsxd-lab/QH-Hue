@@ -241,6 +241,26 @@ function parentLine(doc, row) {
   return `${levelLabel(doc, row.level)} — ${fn}${name}`;
 }
 
+/** Câu ngắn cho ghi chú trên thẻ lô: «QHC là đất cây xanh công cộng». */
+export function parentShort(row) {
+  if (!row) return '';
+  const level = row.level === 'QHC10' ? 'QHC' : row.level === 'QHPK' ? 'QHPK' : (row.level || '');
+  let fn = String(row.display || row.label || '').trim();
+  if (!level || !fn) return '';
+  if (/cây xanh/i.test(fn) && /công cộng/i.test(fn)) fn = 'đất cây xanh công cộng';
+  else fn = fn.charAt(0).toLocaleLowerCase('vi') + fn.slice(1);
+  return `${level} là ${fn}`;
+}
+
+/** Chỉ khi kết luận chưa phù hợp. Phù hợp hoặc chưa đủ dữ liệu thì không ghi chú. */
+export function parentViolationNote(row) {
+  if (!row || row.status !== 'chua-phu-hop') return '';
+  const head = row.parentShort || '';
+  return head
+    ? `${head}, chưa phù hợp với quy hoạch cấp trên.`
+    : 'Lô này chưa phù hợp với quy hoạch cấp trên.';
+}
+
 function allowText(doc, ids) {
   return (ids || []).map(id => (doc.categories[id] && doc.categories[id].label) || id).join(', ');
 }
@@ -437,7 +457,85 @@ function combineVotes(doc, votes) {
   return {
     status,
     parentText: parentLine(doc, parent),
+    parentShort: parentShort(parent),
     compareText: votes.map(v => v.text).filter(Boolean).join(' '),
     failed
   };
+}
+
+/** Mảnh giao nhỏ hơn ngưỡng này là vụn dựng hình, không tính là lô cấp dưới nằm trong lô cấp trên. */
+export const CXCC_MIN_OVERLAP_M2 = 10;
+
+function pointInAnchor(geom, turf) {
+  const feature = geom && geom.type === 'Feature' ? geom : { type: 'Feature', properties: {}, geometry: geom };
+  try {
+    if (turf && typeof turf.pointOnFeature === 'function') {
+      const pt = turf.pointOnFeature(feature);
+      const c = pt && pt.geometry && pt.geometry.coordinates;
+      if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) return [c[0], c[1]];
+    }
+  } catch { /* centroid */ }
+  try {
+    if (turf && typeof turf.centroid === 'function') {
+      const c = turf.centroid(feature).geometry.coordinates;
+      if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) return [c[0], c[1]];
+    }
+  } catch { /* bbox */ }
+  const box = bboxOf(geom);
+  if (!box) return null;
+  return [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+}
+
+/**
+ * Quét lô QHC 1/10.000 là cây xanh công cộng.
+ * Một lô bị gắn cờ khi có lô QHPK giao từ CXCC_MIN_OVERLAP_M2 trở lên và chức năng đã nhận ra không thuộc nhóm CXCC-01 cho phép.
+ * Chức năng chưa rõ không gắn cờ.
+ */
+export function scanCxccViolations(input) {
+  const doc = compilePrinciples(input.principles);
+  const ops = input.ops;
+  const turf = input.turf;
+  const minM2 = Number.isFinite(Number(input.minOverlapM2)) ? Number(input.minOverlapM2) : CXCC_MIN_OVERLAP_M2;
+  const rule = (doc.rules || []).find(row => row && row.id === 'CXCC-01');
+  const step = rule && (rule.steps || []).find(row => row && row.childLevel === 'QHPK');
+  const allow = (step && step.allow) || [];
+  const category = rule && rule.anchor && rule.anchor.category;
+  const children = (input.children || []).map(child => {
+    const found = child.categories ? child : { ...child, ...classify(doc, child) };
+    return { ...found, box: bboxOf(child.geometry || child.geom) };
+  });
+  const hits = [];
+  (input.anchors || []).forEach(anchor => {
+    const geom = anchor.geometry || anchor.geom;
+    if (!geom || !category) return;
+    const found = anchor.categories ? anchor : { ...anchor, ...classify(doc, anchor) };
+    if (!(found.categories || []).includes(category)) return;
+    const box = bboxOf(geom);
+    const conflicts = [];
+    children.forEach(child => {
+      const childGeom = child.geometry || child.geom;
+      if (!childGeom || !bboxHits(box, child.box)) return;
+      const piece = ops.intersect(geom, childGeom);
+      const area = piece ? ops.area(piece) : 0;
+      if (!(area >= minM2)) return;
+      if (child.ambiguous || child.unknown || !child.identified) return;
+      if ((child.categories || []).some(id => allow.includes(id))) return;
+      const label = [child.display, child.label, child.layer].map(v => String(v || '').trim()).find(Boolean) || 'chức năng khác';
+      if (!conflicts.some(row => row.label === label)) {
+        conflicts.push({ label, layer: child.layer || '', area: Math.round(area) });
+      }
+    });
+    if (!conflicts.length) return;
+    const at = pointInAnchor(geom, turf);
+    if (!at) return;
+    hits.push({
+      index: anchor.index,
+      stage: anchor.stage,
+      areaHa: anchor.areaHa,
+      lng: at[0],
+      lat: at[1],
+      conflicts
+    });
+  });
+  return hits;
 }

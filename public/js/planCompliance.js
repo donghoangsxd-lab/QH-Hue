@@ -8,7 +8,8 @@ import { landPatternKey } from './tt16Symbols.js';
 import { escapeHtml, ico } from './utils.js';
 import { SHELL_V } from './gbaVersion.js';
 import {
-  assessCompliance, classify, compilePrinciples, turfOps, bboxOf, bboxHits, CONCLUSION, parentLinkMap
+  assessCompliance, classify, compilePrinciples, turfOps, bboxOf, bboxHits, CONCLUSION, parentLinkMap,
+  parentViolationNote
 } from './planComplianceCore.js';
 
 export const PRINCIPLES_URL = 'data/tuan-thu-lo/principles.json';
@@ -225,6 +226,26 @@ const gapRow = () => ({
   compareText: 'Chưa đối chiếu được với cấp trên.',
   failed: []
 });
+
+/** Ghi chú thẻ lô: chỉ trả câu khi lô QHPK/QHCT chưa phù hợp với cấp trên. */
+export async function lotParentNote(level, lot) {
+  if (!lot || !lot.geometry || (level !== 'QHPK' && level !== 'QHCT')) return '';
+  const part = {
+    lot,
+    geom: lot.geometry,
+    sourceGeom: lot.geometry,
+    label: lot.nhom || lot.chucNang || lot.layer || lot.name || '',
+    name: lot.name || '',
+    key: ''
+  };
+  try {
+    const rows = await assessLevel(level, lot.geometry, [part]);
+    return parentViolationNote(rows && rows[0]);
+  } catch (err) {
+    console.warn('Đối chiếu lô với cấp trên:', err);
+    return '';
+  }
+}
 
 /** Ghi complianceHtml lên từng lô của bảng QHCT hoặc QHPK. Lỗi đối chiếu không xóa các dòng lô sẵn có. */
 export async function annotateCompliance(level, queryGeom, parts) {

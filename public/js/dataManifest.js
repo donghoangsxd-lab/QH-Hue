@@ -182,7 +182,7 @@ export const DATA_MANIFEST = {
   "qhpk-pilot/qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169.pmtiles": "4b3194143cad",
   "qhpk-pilot/qhpk-xay-dung-khu-trung-tam-tiep-van-hang-hoa-va-thuong-mai-ad90e300.pmtiles": "f0fabda3d857",
   "theo-doi-do-thi.json": "4811a7c6598c",
-  "whats-new.json": "7be853e6bd62",
+  "whats-new.json": "77784302bb36",
   "maplibre/qhc_10000.894f684c2302.pmtiles": "894f684c2302",
   "maplibre/qhpk_2000.988651d23494.pmtiles": "988651d23494",
   "maplibre/qhct_500.7aa5fc4935c6.pmtiles": "7aa5fc4935c6",

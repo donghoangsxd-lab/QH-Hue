@@ -8620,6 +8620,10 @@ button:focus-visible, select:focus-visible, input:focus-visible, #swipeDivider:f
 .land-popup .lp-landuse-swatch .qhc-sw {
   width: 22px; height: 14px; border-radius: 2px;
 }
+.land-popup .lp-parent-note {
+  margin: 4px 0 0; font-size: 11px; line-height: 1.35; color: var(--accent-red);
+}
+.land-popup .lp-parent-note[hidden] { display: none; }
 .land-popup .lp-regs { display: flex; flex-direction: column; gap: 4px; }
 .land-popup .lp-reg-btn {
   display: flex; align-items: center; gap: 6px; flex: none; box-sizing: border-box;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as turf from '@turf/turf';
 import {
-  assessCompliance, classify, CONCLUSION, parentLinkMap, turfOps
+  assessCompliance, classify, CONCLUSION, parentLinkMap, parentViolationNote, turfOps
 } from '../public/js/planComplianceCore.js';
 
 const root = new URL('..', import.meta.url);
@@ -199,6 +199,13 @@ row = run('QHCT', [qhct('1-CV', 'Cây xanh', query)], [qhpkParent], [parentQhc(4
 assert.equal(row.status, 'chua-du-du-lieu');
 assert.match(row.parentText, /QHPK 1\/2\.000/);
 
+assert.equal(parentViolationNote({ status: 'phu-hop', parentShort: 'QHC là đất cây xanh công cộng' }), '');
+assert.equal(parentViolationNote({ status: 'chua-du-du-lieu', parentShort: 'QHC là đất cây xanh công cộng' }), '');
+assert.equal(
+  parentViolationNote({ status: 'chua-phu-hop', parentShort: 'QHC là đất cây xanh công cộng' }),
+  'QHC là đất cây xanh công cộng, chưa phù hợp với quy hoạch cấp trên.'
+);
+
 const ui = read('public/js/planCompliance.js');
 const qhctSrc = read('public/js/qhctLayer.js');
 const card = read('public/js/cadastreLayer.js');
@@ -209,6 +216,11 @@ assert.match(ui, /parentLinkMap/);
 assert.match(ui, /Chức năng cấp trên/);
 assert.match(ui, /Chỉ tiêu so sánh/);
 assert.match(ui, /Kết luận/);
+assert.match(ui, /lotParentNote/);
+assert.match(ui, /parentViolationNote/);
+assert.match(read('public/js/mapEngine.js'), /lp-parent-note/);
+assert.match(read('public/js/mapEngine.js'), /lotParentNote/);
+assert.doesNotMatch(read('public/js/app.js'), /initPlanComplianceDots/);
 assert.match(qhctSrc, /annotateCompliance\('QHCT'/);
 assert.match(card, /annotateCompliance\('QHPK'/);
 assert.match(lots, /complianceHtml/);
