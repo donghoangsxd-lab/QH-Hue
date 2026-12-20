@@ -4,6 +4,7 @@
  */
 
 import { geeApi, gcsUrl } from '../api.js';
+import { fetchGeeTile } from '../geeTiles.js';
 import { popQuery } from '../popMethod.js';
 import { escapeHtml, fmtNum, startTaskProgress } from '../utils.js';
 import {
@@ -19,23 +20,78 @@ const HUE_BOUNDS = [106.9, 15.9, 108.3, 16.9];
 const GCS_PREFIX = 'https://storage.googleapis.com/hue-infra-data-us/';
 const SERVER_PCT = 50;
 const SERVER_TAU_MS = 4000;
+const SAT_PROTO = 'qhsat';
+const satSpecs = new Map();
+let satProtoOn = false;
+
+function apiTileUrl(fmt) {
+  const q = String(fmt).replace(/^\/?api\/gee\?/, '').replace(/^\?/, '');
+  return geeApi(q);
+}
 
 /**
  * MapLibre WebGL cần CORS — không dùng URL GCS trần (Leaflet <img> thì được).
- * Ưu tiên /gcs/… cùng origin; không có thì fallbackFormat /api/gee?action=getSatTile…
+ * Ưu tiên /gcs/… cùng origin; ô chưa có trên bucket thì fallbackFormat getSatTile, giống geeTiles.js.
  */
-function maplibreTileTemplate(tile) {
+function satTileSpec(tile) {
+  let primary = '';
   const gcs = tile?.urlFormat;
   if (typeof gcs === 'string' && gcs.startsWith(GCS_PREFIX)) {
-    return gcsUrl(gcs.slice(GCS_PREFIX.length));
+    primary = gcsUrl(gcs.slice(GCS_PREFIX.length));
+  } else if (typeof gcs === 'string' && gcs.includes('action=getSatTile')) {
+    primary = apiTileUrl(gcs);
+  } else if (typeof gcs === 'string' && gcs) {
+    primary = gcs;
   }
+  let fallback = '';
   const fb = tile?.fallbackFormat;
-  if (typeof fb === 'string' && fb.includes('action=getSatTile')) {
-    const q = fb.replace(/^\/?api\/gee\?/, '').replace(/^\?/, '');
-    return geeApi(q);
+  if (typeof fb === 'string' && fb.includes('action=getSatTile')) fallback = apiTileUrl(fb);
+  if (!primary && fallback) {
+    primary = fallback;
+    fallback = '';
   }
-  if (typeof gcs === 'string' && gcs) return gcs;
-  throw new Error('máy chủ chưa hỗ trợ lớp này');
+  if (fallback && fallback === primary) fallback = '';
+  if (!primary) throw new Error('máy chủ chưa hỗ trợ lớp này');
+  return { primary, fallback };
+}
+
+function fillTpl(tpl, z, x, y) {
+  return String(tpl).replaceAll('{z}', String(z)).replaceAll('{x}', String(x)).replaceAll('{y}', String(y));
+}
+
+async function loadSatProtocolTile(params, abortController) {
+  const u = new URL(params.url);
+  const spec = satSpecs.get(u.hostname);
+  const [, z, x, y] = u.pathname.split('/');
+  if (!spec || !z) throw new Error('ô vệ tinh');
+  const signal = abortController?.signal;
+  try {
+    const blob = await fetchGeeTile(fillTpl(spec.primary, z, x, y), { signal });
+    return { data: await blob.arrayBuffer() };
+  } catch (err) {
+    if (!spec.fallback || err?.name === 'AbortError') throw err;
+    const status = err?.status;
+    if (status && status !== 404 && status !== 403 && status < 500) throw err;
+    const blob = await fetchGeeTile(fillTpl(spec.fallback, z, x, y), { signal });
+    return { data: await blob.arrayBuffer() };
+  }
+}
+
+function installSatProtocol() {
+  if (satProtoOn) return;
+  const ml = typeof window !== 'undefined' ? window.maplibregl : null;
+  if (!ml?.addProtocol) return;
+  satProtoOn = true;
+  ml.addProtocol(SAT_PROTO, loadSatProtocolTile);
+}
+
+function maplibreTileTemplate(tile, specKey) {
+  const spec = satTileSpec(tile);
+  installSatProtocol();
+  if (!satProtoOn) return spec.fallback || spec.primary;
+  const key = String(specKey || 'sat').replace(/[^\w.-]+/g, '-');
+  satSpecs.set(key, spec);
+  return `${SAT_PROTO}://${key}/{z}/{x}/{y}`;
 }
 
 export function seasonYears(first, startMMDD, endMMDD) {
@@ -329,7 +385,7 @@ async function show(key) {
     }));
     if (seq !== rt.seq || !rt.visible) { task.cancel(); return; }
     task.done();
-    const tpl = maplibreTileTemplate(tile);
+    const tpl = maplibreTileTemplate(tile, `${key}-${year}`);
     rt.url = tpl;
     if (mapRef) ensureRaster(mapRef, key, tpl, cfg);
     setLayerVis(mapRef, key, true);
@@ -438,6 +494,7 @@ export function satRasterGlLayerIds() {
 export function initSatRasterGl(map) {
   if (!map) return;
   mapRef = map;
+  installSatProtocol();
   if (!wired) {
     wired = true;
     Object.entries(LAYERS).forEach(([key, cfg]) => {
