@@ -243,10 +243,11 @@ function inferLoaiQh(sectionLabel) {
 
 function inferCapDo(group, ten) {
   const flat = stripDiacritics(ten);
+  // QHCT 1/2000 (luật cũ) = QHPK; thắng nhóm A của sổ tay huyện.
+  if (/1\s*\/\s*2\.?000/.test(flat)) return 'QHPK';
   if (group === 'A' || /\bQHC\b|quy hoach chung|vung huyen|vung thi xa/i.test(flat)) return 'QHC';
   if (group === 'B' || /\bQHPK\b|QHCTXD \(ty le 1\/2000\)|phan khu/i.test(flat)) return 'QHPK';
   if (group === 'C' || /\bQHCT\b|chi tiet|1\/500/i.test(flat)) return 'QHCT';
-  if (/1\/2000/i.test(flat)) return 'QHPK';
   if (/1\/500/i.test(flat)) return 'QHCT';
   return group === 'A' ? 'QHC' : group === 'C' ? 'QHCT' : 'QHPK';
 }

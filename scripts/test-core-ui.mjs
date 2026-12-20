@@ -531,12 +531,22 @@ assert.doesNotMatch(read('public/js/catalogTable.js'), /catalog-add-dccb/);
 {
   const cat = read('public/js/catalogTable.js');
   const addFn = cat.slice(cat.indexOf('function onAddDataClick'), cat.indexOf('export function initCatalogTable'));
-  assert.match(addFn, /openAddDccb/);
-  assert.doesNotMatch(addFn, /focusHoSoSupplement|entryFlows/);
+  assert.match(addFn, /closeCatalogTable/);
+  assert.match(addFn, /focusHoSoSupplement/);
+  assert.match(cat, /data-catalog-add-kind="data"|data-catalog-add-kind=\"data\"|Dữ liệu/);
+  assert.match(cat, /Cục bộ|catalogLocalPanel|openCatalogLocal/);
+  assert.match(read('public/index.html'), /id="catalogLocalPanel"/);
+  assert.match(read('public/index.html'), /id="btnCatalogLocalOk"/);
+  assert.match(read('public/js/catalogLocal.js'), /readDecisionPdf|Đồng ý|catalogLocalDrop/);
+  assert.match(read('public/js/decisionPdfCore.js'), /parseDecisionText/);
+  assert.doesNotMatch(addFn, /showToast\(`Đã mở Đề xuất|openAddDccb/);
   assert.match(cat, /focusAdjustSupplement\(tenQH,\s*adjustId\)/);
   assert.match(cat, /newAdjustId\(\)/);
+  assert.match(cat, /catalogEditHieuLuc/);
 }
-assert.match(read('docs/ui-spec.md'), /so-tay-dccb|ĐCCB dạng text|#btnPropose|Gắn hồ sơ|adjustId|catalog-dccb-attach/);
+assert.match(read('public/index.html'), /id="catalogEditHieuLuc"/);
+assert.match(read('public/css/style.css'), /\.catalog-edit-field\[hidden\]/);
+assert.match(read('docs/ui-spec.md'), /catalogEditHieuLuc|so-tay-dccb|ĐCCB dạng text|#btnPropose|Gắn hồ sơ|adjustId|catalog-dccb-attach/);
 assert.match(read('public/css/style.css'), /catalog-dccb-attach/);
 assert.match(read('public/js/catalogTableCore.js'), /export function newAdjustId|child\.adjustId|soTayMaForTenQH/);
 assert.match(read('services/soTayDccbLink.js'), /upsertDccbByAdjustId|ADJUST_ID_RE/);

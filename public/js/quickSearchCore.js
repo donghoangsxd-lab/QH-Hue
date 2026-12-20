@@ -3,6 +3,8 @@
  * danh sách phường/xã và catalog đồ án (sổ tay / schemes). Không gọi API theo từng phím.
  */
 
+import { soTayLevelOf } from './soTayMatch.js';
+
 export function foldText(raw) {
   return String(raw || '')
     .normalize('NFD')
@@ -154,7 +156,7 @@ export function buildQuickIndex(src = {}) {
     const forced = [row.mapTenQH, ...(Array.isArray(row.mapTenQHs) ? row.mapTenQHs : [])]
       .map((v) => String(v || '').trim()).filter(Boolean);
     if (forced.some((v) => schemeKeys.has(v) || schemeKeys.has(foldText(v)))) continue;
-    const kind = levelKind(row.cap, row.scale);
+    const kind = levelKind(soTayLevelOf(row.cap, row.ten), row.scale);
     const ma = String(row.ma || '').trim();
     const decision = String(row.quyetDinh || '').trim();
     pushEntry(out, seen, {

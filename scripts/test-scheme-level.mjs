@@ -144,4 +144,17 @@ if (mismatches.length) {
   }
 }
 
+const SCALE_2000 = /1\s*\/\s*2\.?000\b/;
+const soTay2000 = (soTayDoc.items || []).filter((it) => SCALE_2000.test(String(it.ten || '')));
+const soTay2000NotPk = soTay2000.filter((it) => String(it.cap || '').toUpperCase() !== 'QHPK');
+assert.deepEqual(
+  soTay2000NotPk.map((it) => `${it.ma}:${it.cap}`),
+  [],
+  `sổ tay tên 1/2000 phải cấp QHPK: ${soTay2000NotPk.map((it) => it.ma).join(', ')}`
+);
+assert.equal(
+  (soTayDoc.items || []).find((it) => it.ma === 'PX.A.004')?.cap,
+  'QHPK'
+);
+
 console.log('test-scheme-level ok');

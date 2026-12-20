@@ -77,13 +77,14 @@ async function upsertDccbByAdjustId({ ma, child, callAppsScript }) {
   const pack = await readPack();
   const dccb = pack.dccb.slice();
   const hit = dccb.findIndex((row) => String(row?.child?.adjustId || '') === adjustId);
+  const prev = hit >= 0 ? (dccb[hit].child || {}) : {};
   const nextChild = {
     id: String(child.id || '').trim() || `${code}.adj.${adjustId.slice(0, 4)}`,
     loaiDong: 'dccb',
     ten,
-    quyetDinh: String(child.quyetDinh || '').trim().slice(0, 80),
-    ngay: String(child.ngay || '').trim().slice(0, 20),
-    coQuan: String(child.coQuan || '').trim().slice(0, 80),
+    quyetDinh: String(child.quyetDinh || prev.quyetDinh || '').trim().slice(0, 80),
+    ngay: String(child.ngay || prev.ngay || '').trim().slice(0, 20),
+    coQuan: String(child.coQuan || prev.coQuan || '').trim().slice(0, 80),
     dienTichText: '',
     danSo: '',
     ghiChu: String(child.ghiChu || '').trim().slice(0, 120),

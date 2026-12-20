@@ -2644,13 +2644,15 @@ function adjustView(it) {
     boundary: it.boundary || null, bbox: it.bbox || null, lots: it.lots || 0, at: it.at || 0, stamp: it.stamp || '',
     sender: it.sender || '', note: it.note || '', verdict: it.verdict || '', pdf: it.pdf || null,
     scan: it.scan || null, approvedAt: it.approvedAt || 0,
-    soTayMa: it.soTayMa || '', dccbId: it.dccbId || ''
+    soTayMa: it.soTayMa || '', dccbId: it.dccbId || '',
+    quyetDinh: it.quyetDinh || '', ngay: it.ngay || '', coQuan: it.coQuan || ''
   };
 }
 
 /** Hồ sơ mới: đủ ranh + lô, hoặc pdfOnly (chỉ quyết định + tóm tắt, bản vẽ gắn sau). Admin ghi thẳng, người khác vào hàng chờ. */
 async function saveAdjustment({
-  tenQH, boundary, lots, codes, title, sender, note, verdict, approved, by, pdfOnly, owner, id: wantId, soTayMa, dccbId
+  tenQH, boundary, lots, codes, title, sender, note, verdict, approved, by, pdfOnly, owner, id: wantId, soTayMa, dccbId,
+  quyetDinh, ngay, coQuan
 }) {
   const summary = cleanText(title, 300);
   const bound = pdfOnly ? null : cleanPolygonGeometry(boundary);
@@ -2700,6 +2702,12 @@ async function saveAdjustment({
   if (ma) meta.soTayMa = ma;
   const childId = cleanText(dccbId, 40);
   if (childId) meta.dccbId = childId;
+  const qd = cleanText(quyetDinh, 80);
+  const ngayQd = cleanText(ngay, 20);
+  const cq = cleanText(coQuan, 80);
+  if (qd) meta.quyetDinh = qd;
+  if (ngayQd) meta.ngay = ngayQd;
+  if (cq) meta.coQuan = cq;
   if (approved) { meta.approvedAt = at; meta.by = cleanText(by, 120); }
   const who = cleanText(owner, 120).toLowerCase();
   if (who) meta.owner = who;

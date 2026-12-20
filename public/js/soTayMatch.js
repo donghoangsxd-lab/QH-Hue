@@ -149,6 +149,14 @@ function projectQdKey(p) {
     || qdKey(p.decisionCite);
 }
 
+const SCALE_2000_RE = /1\s*\/\s*2\.?000\b/;
+
+/** QHCT 1/2000 theo luật cũ tương đương QHPK, kể cả khi sổ tay/nhóm A ghi QHC. */
+export function soTayLevelOf(cap, ten) {
+  if (SCALE_2000_RE.test(String(ten || ''))) return 'QHPK';
+  return String(cap || '').trim();
+}
+
 export function levelCompatible(sheetCap, webLevel) {
   const a = String(sheetCap || '').toUpperCase();
   const b = String(webLevel || '').toUpperCase();
@@ -216,7 +224,7 @@ export function matchSoTayToCatalog(sheetItems, catalogProjects, opts = {}) {
     const idxs = (byMapId.get(id) || []).filter((i) => !used.has(i));
     if (idxs.length !== 1) continue;
     const idx = idxs[0];
-    if (!levelCompatible(item.cap, opts.levelOf?.(projects[idx]) || projects[idx].level)) continue;
+    if (!levelCompatible(soTayLevelOf(item.cap, item.ten), opts.levelOf?.(projects[idx]) || projects[idx].level)) continue;
     matches.set(item.ma, {
       project: projects[idx],
       score: 1,
@@ -245,7 +253,7 @@ export function matchSoTayToCatalog(sheetItems, catalogProjects, opts = {}) {
   }
   const takeQd = (item, idx) => {
     if (matches.has(item.ma) || used.has(idx)) return false;
-    if (!levelCompatible(item.cap, opts.levelOf?.(projects[idx]) || projects[idx].level)) return false;
+    if (!levelCompatible(soTayLevelOf(item.cap, item.ten), opts.levelOf?.(projects[idx]) || projects[idx].level)) return false;
     matches.set(item.ma, {
       project: projects[idx],
       score: 1,
@@ -279,7 +287,7 @@ export function matchSoTayToCatalog(sheetItems, catalogProjects, opts = {}) {
       const p = projects[i];
       const ns = nameScore(item.ten, p.tenQH);
       if (ns < minName) continue;
-      if (!levelCompatible(item.cap, opts.levelOf?.(p) || p.level)) continue;
+      if (!levelCompatible(soTayLevelOf(item.cap, item.ten), opts.levelOf?.(p) || p.level)) continue;
       const webHa = opts.areaHaOf?.(p);
       const as = areaScore(item.dienTichHa, webHa);
       let score = ns;

@@ -532,9 +532,12 @@ async function syncApprovedAdjustToSoTay(item) {
   if (!ma || !soTayDccbLink.ADJUST_ID_RE.test(adjustId)) return null;
   return soTayDccbLink.upsertDccbByAdjustId({
     ma,
-    child: {
+      child: {
       id: String(item.dccbId || '').trim() || undefined,
       ten,
+      quyetDinh: item.quyetDinh,
+      ngay: item.ngay,
+      coQuan: item.coQuan,
       adjustId,
       ghiChu: 'Đồng bộ từ hồ sơ điều chỉnh'
     },
@@ -4641,7 +4644,8 @@ module.exports = async (req, res) => {
         const saved = await projects.saveAdjustment({
           tenQH, title: body.title, sender: body.sender, note: body.note, pdfOnly: true,
           approved: !!admin, by: admin ? admin.email : '', owner: actor ? actor.email : '',
-          id: body.id, soTayMa: body.soTayMa, dccbId: body.dccbId
+          id: body.id, soTayMa: body.soTayMa, dccbId: body.dccbId,
+          quyetDinh: body.quyetDinh, ngay: body.ngay, coQuan: body.coQuan
         });
         try {
           const pdf = await projects.attachAdjustPdf({
@@ -4851,7 +4855,10 @@ module.exports = async (req, res) => {
               id: before.id,
               title: before.title || before.summary,
               soTayMa: before.soTayMa,
-              dccbId: before.dccbId
+              dccbId: before.dccbId,
+              quyetDinh: before.quyetDinh,
+              ngay: before.ngay,
+              coQuan: before.coQuan
             });
           } catch (syncErr) { /* đã duyệt hồ sơ */ }
         }

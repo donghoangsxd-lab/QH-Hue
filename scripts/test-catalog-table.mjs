@@ -9,7 +9,7 @@ import {
   docsStatusOfCatalogProject, countDossierFiles, countDecisionStore, phaseLayerCountsOfCatalogProject, formatPhaseLayerLabel,
   mergeSoTayEdits, nextDccbId, newAdjustId, applySoTaySheetRows, sheetRowFromSoTayItem
 } from '../public/js/catalogTableCore.js';
-import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes } from '../public/js/soTayMatch.js';
+import { nameScore, areaScore, classifyPlanStatus, foldPlanName, matchSoTayToCatalog, zoneLetter, qdKey, mapIdOf, enrichCatalogWithSchemes, soTayLevelOf } from '../public/js/soTayMatch.js';
 import { WARD_NAMES } from '../public/js/facetStore.js';
 
 assert.equal(filterKeyFromMapLevel('qhpk'), 'QHPK');
@@ -605,6 +605,15 @@ assert.equal(sheetMerged[1].ten, 'Hai moi');
 assert.equal(sheetMerged[1].cap, 'QHCT');
 assert.equal(sheetMerged[2].ma, 'WEB.A.001');
 assert.equal(sheetMerged[2].cap, 'QHC');
+assert.equal(soTayLevelOf('QHC', 'QHCTXD (tỷ lệ 1/2000) KDC phía Bắc Hương Sơ'), 'QHPK');
+const sheet2000 = applySoTaySheetRows(
+  [{ ma: 'PX.A.004', ten: 'QHCTXD (tỷ lệ 1/2000) KDC phía Bắc Hương Sơ', cap: 'QHC', children: [] }],
+  [{ rowId: 'PX.A.004', ten: 'QHCTXD (tỷ lệ 1/2000) KDC phía Bắc Hương Sơ', cap: 'QHC', dayDu: false }]
+);
+assert.equal(sheet2000[0].cap, 'QHPK');
+const row2000 = planRowsFromSoTay(sheet2000, [], {});
+assert.equal(row2000[0].level, 'QHPK');
+assert.equal(row2000[0].scale, 'QHPK 1/2.000');
 assert.equal(sheetMerged[2].phuongSheet, 'Phường Phú Xuân');
 const cleared = applySoTaySheetRows(sheetBase, [{
   rowId: 'TH.B.001', ten: 'Cu', cap: 'QHPK', phuong: '', quyetDinh: '', ngay: '', capPheDuyet: '', dienTich: '', danSo: '9', dayDu: true

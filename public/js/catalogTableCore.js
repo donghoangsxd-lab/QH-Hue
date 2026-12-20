@@ -3,7 +3,7 @@ import { namesOfProject } from './projectNames.js';
 import { planLevelOf } from './generalPlan.js';
 import { INVEST_GROUPS, investGroupLabel, pickInvestScale, formatInvestScale } from './investClassify.js';
 import {
-  matchSoTayToCatalog, classifyPlanStatus, missingLabel, STATUS
+  matchSoTayToCatalog, classifyPlanStatus, missingLabel, STATUS, soTayLevelOf
 } from './soTayMatch.js';
 import { WARD_NAMES } from './facetStore.js';
 import { bareName } from './urbanStatus.js';
@@ -413,7 +413,7 @@ export function planRowsFromSoTay(sheetItems, catalog, opts = {}) {
     const hit = matches.get(item.ma);
     const p = hit?.project || null;
     const names = p ? namesOfProject(p) : { tenQH: item.ten, tenRutGon: item.ten };
-    const level = item.cap || (p ? planLevelOf(p.tenQH || names.tenQH) : '');
+    const level = soTayLevelOf(item.cap, item.ten) || (p ? planLevelOf(p.tenQH || names.tenQH) : '');
     const hasBoundary = !!(p && p.boundary);
     const { status, missing } = classifyPlanStatus(item, hit, hasBoundary);
     const notes = [];
@@ -986,7 +986,7 @@ export function mergeSoTayEdits(items, edits) {
     const next = {
       ma,
       ten: String(raw.ten || '').trim(),
-      cap: String(raw.cap || 'QHPK').trim(),
+      cap: soTayLevelOf(raw.cap || 'QHPK', raw.ten),
       loai: String(raw.loai || '').trim(),
       dvhc: String(raw.dvhc || '').trim(),
       maDvhc: String(raw.maDvhc || '').trim(),
@@ -1083,6 +1083,7 @@ export function mergeSoTayEdits(items, edits) {
       parent.ghiChu = note ? `${note} · Sửa bởi admin` : 'Sửa bởi admin';
     }
   }
+  for (const it of list) it.cap = soTayLevelOf(it.cap, it.ten);
   return list;
 }
 
@@ -1185,6 +1186,7 @@ export function applySoTaySheetRows(items, rows) {
     }
     if (patch.ten !== undefined) cur.ten = patch.ten;
     if (patch.cap !== undefined) cur.cap = patch.cap ? normalizeSheetCap(patch.cap) : '';
+    cur.cap = soTayLevelOf(cur.cap, cur.ten);
     if (patch.phuong !== undefined) {
       cur.phuongSheet = patch.phuong;
       cur.dvhc = patch.phuong;
@@ -1213,7 +1215,7 @@ export function sheetRowFromSoTayItem(item, extra = {}) {
     rowId: ma,
     ma,
     ten: String(extra.ten != null ? extra.ten : (src.ten || '')).trim(),
-    cap: normalizeSheetCap(extra.cap != null ? extra.cap : src.cap),
+    cap: soTayLevelOf(normalizeSheetCap(extra.cap != null ? extra.cap : src.cap), extra.ten != null ? extra.ten : src.ten),
     phuong: phuong.trim(),
     quyetDinh: String(extra.quyetDinh != null ? extra.quyetDinh : (src.quyetDinh || '')).trim(),
     ngay: String(extra.ngay != null ? extra.ngay : (src.ngay || '')).trim(),

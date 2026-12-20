@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-20",
   "items": [
     {
       "id": "toolbar-merge",
@@ -59,9 +59,9 @@
     },
     {
       "id": "propose-compact",
-      "title": "Panel đề xuất gọn hơn",
-      "text": "Đề xuất dùng droplist Loại dữ liệu / Hình thức, danh sách bản vẽ cuộn trong khung, DXF|GeoJSON cùng cấp; nút Lưu hồ sơ luôn nhìn thấy.",
-      "updated": "2026-12-07T09:30:00+07:00",
+      "title": "Thêm ĐCCB từ bảng danh mục",
+      "text": "Từ bảng danh mục, nút + chọn Dữ liệu để mở Đề xuất › Bổ sung, hoặc Cục bộ để đọc PDF quyết định, kiểm tra số, ngày, cơ quan rồi bấm Đồng ý; bản vẽ gắn sau.",
+      "updated": "2026-12-20T21:20:00+07:00",
       "priority": 9
     },
     {
