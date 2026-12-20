@@ -25,7 +25,8 @@ export function openLayerTab({ main, pane, dt } = {}) {
   document.body.classList.remove('right-collapsed');
   const home = pane ? PANE_HOME[pane] : null;
   const tab = MAIN_TAB[main] || main || home?.main;
-  if (tab) document.querySelector(`[data-main-tab="${tab}"]`)?.click();
+  // Nút mag không phải trục hiện tại bị ẩn (display:none); .click() không đổi trục.
+  if (tab) document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id: tab, keepCamera: true, openPanel: true } }));
   if (home?.fold === 'axisBaseFold') document.getElementById('btnDockBase')?.click();
   else if (home?.fold === 'axisEnvFold') document.getElementById('btnDockEnv')?.click();
   else if (home?.fold) {

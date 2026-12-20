@@ -1,8 +1,8 @@
-// Giao diện Modal Dashboard thống kê quy hoạch toàn TP. Huế (#planDashModal).
+// Giao diện Modal Dashboard thống kê hạ tầng và quy hoạch toàn TP. Huế (#planDashModal).
 // Tải lười snapshot tĩnh + dữ liệu sống, vẽ biểu đồ Chart.js (dọn instance cũ trước khi vẽ lại)
-// và hỗ trợ tương tác 2 chiều sang bảng danh mục B, bản đồ Leaflet (Trục A/B/F).
+// và hỗ trợ tương tác 2 chiều sang bảng danh mục B, bản đồ (sáu trục A–F).
 import { escapeHtml, showToast } from './utils.js';
-import { state } from './state.js';
+import { state, getPlanScenarioList } from './state.js';
 import { DVHC_CITY } from './dvhcStats.js';
 import { urbanizationRateHt2025 } from './doThiQd756.js';
 import { qhpkCoverRows } from './qhpkCover.js';
@@ -11,6 +11,7 @@ import { selectWardDetail } from './uiComponents.js';
 import { zoomToProjectBoundary, openProjectByName } from './projectLayer.js';
 import { openLayerTab } from './overviewDemo.js';
 import { NO_WARD_FILTER } from './catalogTableCore.js';
+import { loadFacetCatalog, getLayers } from './facetStore.js';
 import {
   DASH_DEFAULT_FILTER, computeDashboardMetrics, buildDashboardCsv
 } from './planningDashboardCore.js';
@@ -31,7 +32,8 @@ const COLOR = {
 
 let wired = false;
 let filter = { ...DASH_DEFAULT_FILTER };
-let activeTab = 'progress';
+let activeTab = 'overview';
+let bSubTab = 'progress';
 let landTab = 'qh756';
 let wardShowAll = false;
 let ageListOpen = false;
@@ -41,8 +43,26 @@ let liveCoverCache = null;
 let liveCoverLoading = false;
 let currentPlanRows = [];
 let currentInvestItems = [];
+let currentHtLayers = null;
+let currentArchPack = null;
 let lastMetrics = null;
 let planRowsProvider = null;
+
+const AXIS_TAB = {
+  overview: 'overview',
+  A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F',
+  progress: 'B', spatial: 'B', quality: 'B',
+  invest: 'F', all: 'overview',
+  axisA: 'A', axisC: 'C', axisD: 'D', axisE: 'E'
+};
+const AXIS_MAP = { A: 'hanhchinh', B: 'quyhoach', C: 'hatang', D: 'xahoi', E: 'kientruc', F: 'dautu' };
+const AXIS_OPEN_LABEL = {
+  A: 'Mở trục A trên bản đồ',
+  C: 'Mở trục C trên bản đồ',
+  D: 'Mở trục D trên bản đồ',
+  E: 'Mở trục E trên bản đồ',
+  F: 'Mở trục F trên bản đồ'
+};
 
 function fmtInt(n) {
   if (n == null || !Number.isFinite(Number(n))) return '—';
@@ -75,8 +95,15 @@ function loadStaticBundle() {
       fetchJsonSafe('./data/planning-dashboard.json'),
       fetchJsonSafe('./data/htkt/qd-108-htkt.json'),
       fetchJsonSafe('./data/chuong-trinh/qd3474-chi-tieu.json'),
-      fetchJsonSafe('./data/chuong-trinh/qd1372-chuyen-tiep.json')
-    ]).then(([snapshot, qd108, qd3474, qd1372]) => ({ snapshot, qd108, qd3474, qd1372 }));
+      fetchJsonSafe('./data/chuong-trinh/qd1372-chuyen-tiep.json'),
+      fetchJsonSafe('./data/htkt/cong-suat.json'),
+      fetchJsonSafe('./data/htkt/synth.json'),
+      fetchJsonSafe('./data/kien-truc/cong-trinh.json'),
+      fetchJsonSafe('./data/kien-truc/quy-che.json'),
+      fetchJsonSafe('./data/kien-truc/quy-che-pham-vi.json')
+    ]).then(([snapshot, qd108, qd3474, qd1372, congSuat, synth, congTrinh, quyChe, quyChePhamVi]) => ({
+      snapshot, qd108, qd3474, qd1372, congSuat, synth, congTrinh, quyChe, quyChePhamVi
+    }));
   }
   return staticBundlePromise;
 }
@@ -100,12 +127,54 @@ function resizeAllCharts() {
   });
 }
 
+function normalizeTab(tab) {
+  if (tab === 'progress' || tab === 'spatial' || tab === 'quality') {
+    bSubTab = tab;
+    return 'B';
+  }
+  return AXIS_TAB[tab] || 'overview';
+}
+
+function paneForTab(tab) {
+  if (tab === 'B') return bSubTab;
+  if (tab === 'F') return 'invest';
+  if (tab === 'A') return 'axisA';
+  if (tab === 'C') return 'axisC';
+  if (tab === 'D') return 'axisD';
+  if (tab === 'E') return 'axisE';
+  return 'overview';
+}
+
+function syncDashChrome() {
+  const onB = activeTab === 'B' || activeTab === 'overview';
+  document.querySelectorAll('#pdFilters .pd-filter-b').forEach((el) => {
+    el.hidden = !onB;
+  });
+  const chips = $('pdBChips');
+  if (chips) chips.hidden = activeTab !== 'B';
+  document.querySelectorAll('#pdBChips [data-pd-bsub]').forEach((btn) => {
+    const on = btn.dataset.pdBsub === bSubTab;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const tableBtn = $('pdBtnOpenTable');
+  if (tableBtn) tableBtn.hidden = activeTab !== 'B';
+  const axisBtn = $('pdBtnOpenAxis');
+  if (axisBtn) {
+    const show = !!AXIS_OPEN_LABEL[activeTab];
+    axisBtn.hidden = !show;
+    const span = axisBtn.querySelector('span');
+    if (span && show) span.textContent = AXIS_OPEN_LABEL[activeTab];
+  }
+}
+
 function setActiveTab(tab) {
-  const valid = ['progress', 'spatial', 'quality', 'invest', 'all'];
-  activeTab = valid.includes(tab) ? tab : 'progress';
+  activeTab = normalizeTab(tab);
+  const paneId = paneForTab(activeTab);
   const body = $('pdBody');
   if (body) {
     body.dataset.activeTab = activeTab;
+    body.dataset.bSub = bSubTab;
     body.scrollTop = 0;
   }
   document.querySelectorAll('#pdTabs [data-pd-tab]').forEach((btn) => {
@@ -114,8 +183,9 @@ function setActiveTab(tab) {
     btn.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   document.querySelectorAll('#pdBody [data-pd-pane]').forEach((pane) => {
-    pane.classList.toggle('is-active', activeTab === 'all' || pane.dataset.pdPane === activeTab);
+    pane.classList.toggle('is-active', pane.dataset.pdPane === paneId);
   });
+  syncDashChrome();
   resizeAllCharts();
 }
 
@@ -269,9 +339,99 @@ function drillToInvestGroup(groupId) {
   openLayerTab({ main: 'dautu', dt: groupId || 'all' });
 }
 
+function kpiCardsHtml(cards) {
+  return cards.map((c) => `
+    <button type="button" class="pd-kpi ${c.cls}" ${c.action ? `data-pd-kpi="${c.action}"` : 'disabled'} title="${escapeHtml(`${c.label}: ${c.value} — ${c.sub} (${c.foot})`)}">
+      <div class="pd-kpi-top">
+        <span class="pd-kpi-label">${escapeHtml(c.label)}</span>
+        <strong class="pd-kpi-val">${escapeHtml(c.value)}</strong>
+      </div>
+      <span class="pd-kpi-sub">${escapeHtml(c.sub)}</span>
+      <span class="pd-kpi-foot">${escapeHtml(c.foot)}</span>
+    </button>
+  `).join('');
+}
+
 function renderKpi(m) {
   const host = $('pdKpiGrid');
   if (!host) return;
+  if (activeTab === 'overview') {
+    const ov = m.overview || {};
+    host.innerHTML = kpiCardsHtml(['A', 'B', 'C', 'D', 'E', 'F'].map((id, i) => {
+      const row = ov[id] || {};
+      const cls = ['pd-kpi-cyan', 'pd-kpi-yellow', 'pd-kpi-orange', 'pd-kpi-green', 'pd-kpi-purple', 'pd-kpi-teal'][i];
+      const value = row.value == null ? '—' : (id === 'A' ? fmtPct(row.value) : fmtInt(row.value));
+      return {
+        cls,
+        label: row.label || id,
+        value,
+        sub: row.unit || '',
+        foot: row.sub || '',
+        action: `tab-${id}`
+      };
+    }));
+    return;
+  }
+  if (activeTab === 'A') {
+    const a = m.axisA || {};
+    host.innerHTML = kpiCardsHtml([
+      { cls: 'pd-kpi-cyan', label: 'Đơn vị hành chính', value: fmtInt(a.wardCount), sub: '40 phường / xã hiện hành', foot: 'Bấm mở trục A', action: 'open-A' },
+      { cls: 'pd-kpi-yellow', label: 'Dân số', value: a.pop != null ? fmtInt(a.pop) : '—', sub: 'Dân số khống chế 2025', foot: a.km2 != null ? `${fmtDec(a.km2, 2)} km²` : '—', action: 'open-A' },
+      { cls: 'pd-kpi-orange', label: 'Diện tích', value: a.km2 != null ? `${fmtDec(a.km2, 1)} km²` : '—', sub: 'Diện tích chính thức', foot: 'Lọc theo phường nếu đang chọn', action: 'open-A' },
+      { cls: 'pd-kpi-green', label: 'Đô thị hóa 2025', value: a.urbanPct != null ? fmtPct(a.urbanPct) : '—', sub: a.urbanPop != null ? `${fmtInt(a.urbanPop)} người đô thị` : (filter.ward ? 'Tỷ lệ toàn thành phố' : 'QĐ 614'), foot: filter.ward ? 'Không tách theo phường' : 'Tỷ lệ hiện trạng', action: 'open-A' },
+      { cls: 'pd-kpi-purple', label: 'Đô thị QĐ 614', value: fmtInt(a.urbansHt), sub: 'Hiện trạng, không kể toàn TP', foot: 'Bấm mở trục A', action: 'open-A' },
+      { cls: 'pd-kpi-teal', label: 'Đô thị QĐ 756', value: fmtInt(a.urbansQh), sub: 'Sau năm 2030', foot: 'Bấm mở trục A', action: 'open-A' }
+    ]);
+    return;
+  }
+  if (activeTab === 'C') {
+    const c = m.axisC || {};
+    host.innerHTML = kpiCardsHtml([
+      { cls: 'pd-kpi-cyan', label: 'Tổng lớp HTKT', value: c.totalLayers != null ? fmtInt(c.totalLayers) : '—', sub: c.source === 'catalog' ? 'Catalog chuyên ngành' : (c.source === 'snapshot' ? 'Snapshot dashboard' : 'Chưa nạp'), foot: 'Bảy ngành, không gồm SDĐ', action: 'open-C' },
+      { cls: 'pd-kpi-yellow', label: 'Lớp hiện trạng', value: c.ht != null ? fmtInt(c.ht) : '—', sub: 'kind hiện trạng', foot: 'Bấm mở trục C', action: 'open-C' },
+      { cls: 'pd-kpi-orange', label: 'Lớp quy hoạch', value: c.qh != null ? fmtInt(c.qh) : '—', sub: 'kind quy hoạch', foot: 'Bấm mở trục C', action: 'open-C' },
+      { cls: 'pd-kpi-green', label: 'Ngành có lớp', value: c.sectorsWithLayers != null ? fmtInt(c.sectorsWithLayers) : '—', sub: 'Trên 7 ngành', foot: c.wardNote || 'Toàn thành phố', action: 'open-C' },
+      { cls: 'pd-kpi-purple', label: 'Trần QĐ 108 đã chốt', value: `${fmtInt(c.setCeilings)}/${fmtInt(c.ceilingTotal)}`, sub: 'Cấp nước và cấp điện', foot: 'Ô trống không tính là đạt', action: 'open-C' },
+      { cls: 'pd-kpi-teal', label: 'Công suất đồ án', value: c.congSuatTotal ? `${fmtInt(c.congSuatFilled)}/${fmtInt(c.congSuatTotal)}` : '—', sub: 'Dòng có số trong cong-suat.json', foot: 'QĐ 108', action: 'open-C' }
+    ]);
+    return;
+  }
+  if (activeTab === 'D') {
+    const d = m.axisD || {};
+    host.innerHTML = kpiCardsHtml([
+      { cls: 'pd-kpi-cyan', label: 'Điểm đã duyệt', value: d.approved != null ? fmtInt(d.approved) : '—', sub: 'TrangThai TRUE', foot: d.ready ? 'Hiện trạng HTXH' : 'Chưa nạp điểm', action: 'open-D' },
+      { cls: 'pd-kpi-yellow', label: 'Điểm đề xuất', value: d.pending != null ? fmtInt(d.pending) : '—', sub: 'TrangThai FALSE', foot: 'Vẫn hiện trên bản đồ', action: 'open-D' },
+      { cls: 'pd-kpi-orange', label: 'Điểm quy hoạch', value: d.planCount != null ? fmtInt(d.planCount) : '—', sub: 'Kịch bản QH', foot: 'Gồm hiện trạng giữ lại', action: 'open-D' },
+      { cls: 'pd-kpi-green', label: 'Loại có dữ liệu', value: d.typesWithData != null ? fmtInt(d.typesWithData) : '—', sub: 'Theo nhóm công trình', foot: 'Bấm mở trục D', action: 'open-D' },
+      { cls: 'pd-kpi-purple', label: 'Tổng điểm HT', value: d.htCount != null ? fmtInt(d.htCount) : '—', sub: 'Đã duyệt + đề xuất', foot: 'Không gồm chung cư F', action: 'open-D' },
+      { cls: 'pd-kpi-teal', label: 'Tổng điểm QH', value: d.qhCount != null ? fmtInt(d.qhCount) : '—', sub: 'Kịch bản quy hoạch', foot: 'Bấm mở trục D', action: 'open-D' }
+    ]);
+    return;
+  }
+  if (activeTab === 'E') {
+    const e = m.axisE || {};
+    host.innerHTML = kpiCardsHtml([
+      { cls: 'pd-kpi-cyan', label: 'Công trình giá trị', value: e.total != null ? fmtInt(e.total) : '—', sub: 'QĐ 1152/QĐ-UBND', foot: 'Bấm mở trục E', action: 'open-E' },
+      { cls: 'pd-kpi-yellow', label: 'Nhóm A', value: e.groupA != null ? fmtInt(e.groupA) : '—', sub: 'Cơ quan nhà nước', foot: 'Danh mục Pháp', action: 'open-E' },
+      { cls: 'pd-kpi-orange', label: 'Nhóm B', value: e.groupB != null ? fmtInt(e.groupB) : '—', sub: 'Tổ chức', foot: 'Danh mục Pháp', action: 'open-E' },
+      { cls: 'pd-kpi-green', label: 'Phường / xã', value: e.wardCount != null ? fmtInt(e.wardCount) : '—', sub: 'Có công trình', foot: 'Bấm mở trục E', action: 'open-E' },
+      { cls: 'pd-kpi-purple', label: 'Quy chế kiến trúc', value: e.quyCheCount != null ? fmtInt(e.quyCheCount) : '—', sub: 'Quy chế đã ghi danh mục', foot: 'Không tải PDF trên dashboard', action: 'open-E' },
+      { cls: 'pd-kpi-teal', label: 'Vùng phạm vi', value: e.phamViCount != null ? fmtInt(e.phamViCount) : '—', sub: 'PV01–PV24', foot: 'QĐ 131/2026', action: 'open-E' }
+    ]);
+    return;
+  }
+  if (activeTab === 'F') {
+    const inv = m.kpi?.invest || {};
+    host.innerHTML = kpiCardsHtml([
+      { cls: 'pd-kpi-teal', label: 'Dự án đầu tư', value: inv.total > 0 ? fmtInt(inv.total) : '—', sub: inv.total > 0 ? `Có ranh: ${fmtInt(inv.withBoundary)} (${fmtPct(inv.boundaryPct)})` : 'Chưa nạp danh mục F', foot: 'Bấm mở Trục F trên bản đồ', action: 'open-invest' },
+      { cls: 'pd-kpi-green', label: 'Có ranh bản đồ', value: inv.total > 0 ? fmtInt(inv.withBoundary) : '—', sub: inv.boundaryPct != null ? fmtPct(inv.boundaryPct) : '—', foot: 'Trục F', action: 'open-invest' },
+      { cls: 'pd-kpi-orange', label: 'Chưa có ranh', value: inv.total > 0 ? fmtInt((inv.total || 0) - (inv.withBoundary || 0)) : '—', sub: 'Cần gắn ranh', foot: 'Trục F', action: 'open-invest' },
+      { cls: 'pd-kpi-cyan', label: 'Diện tích có số', value: inv.areaWithValue > 0 ? `${fmtInt(inv.totalAreaHa)} ha` : '—', sub: `${fmtInt(inv.areaWithValue)} dự án`, foot: 'Tổng ha', action: 'open-invest' },
+      { cls: 'pd-kpi-yellow', label: 'Nhóm dự án', value: fmtInt((m.invest?.groups || []).filter((g) => g.total > 0).length), sub: 'Nhóm có dự án', foot: '20 nhóm chi tiết', action: 'open-invest' },
+      { cls: 'pd-kpi-purple', label: 'Tỷ lệ có ranh', value: inv.boundaryPct != null ? fmtPct(inv.boundaryPct) : '—', sub: 'Trên tổng dự án', foot: 'Bấm mở Trục F', action: 'open-invest' }
+    ]);
+    return;
+  }
   const k = m.kpi;
   const gisReady = (state.projectCatalog || []).length > 0 || k.gis.mappedCount > 0 || k.docs.qd > 0;
   const cards = [
@@ -325,16 +485,7 @@ function renderKpi(m) {
     }
   ];
 
-  host.innerHTML = cards.map((c) => `
-    <button type="button" class="pd-kpi ${c.cls}" ${c.action ? `data-pd-kpi="${c.action}"` : 'disabled'} title="${escapeHtml(`${c.label}: ${c.value} — ${c.sub} (${c.foot})`)}">
-      <div class="pd-kpi-top">
-        <span class="pd-kpi-label">${escapeHtml(c.label)}</span>
-        <strong class="pd-kpi-val">${escapeHtml(c.value)}</strong>
-      </div>
-      <span class="pd-kpi-sub">${escapeHtml(c.sub)}</span>
-      <span class="pd-kpi-foot">${escapeHtml(c.foot)}</span>
-    </button>
-  `).join('');
+  host.innerHTML = kpiCardsHtml(cards);
 }
 
 function renderBlock2(m) {
@@ -616,7 +767,7 @@ function renderBlock3(m) {
 
 function renderBlock4(m) {
   const ChartCtor = getChartCtor();
-  const { reconcile, docsMatrix, chuyenNganh } = m.quality;
+  const { reconcile, docsMatrix } = m.quality;
 
   // 4.1 Đối soát Sổ tay <-> Bản đồ
   destroyChart('reconcile');
@@ -679,34 +830,6 @@ function renderBlock4(m) {
     `).join('');
   }
 
-  // 4.3 2.862 lớp chuyên ngành GIS theo 8 ngành
-  const gisNote = $('pdGisMatrixNote');
-  if (gisNote && chuyenNganh) {
-    gisNote.textContent = `${fmtInt(chuyenNganh.totalLayers)} lớp · ${fmtInt(chuyenNganh.totalSchemes)} đồ án (QH: ${fmtInt(chuyenNganh.byStatus['quy-hoach'])} · HT: ${fmtInt(chuyenNganh.byStatus['hien-trang'])})`;
-  }
-  destroyChart('chuyenNganh');
-  const cnCanvas = $('pdChartChuyenNganh');
-  const sectors = chuyenNganh?.sectors || [];
-  if (ChartCtor && cnCanvas && sectors.length) {
-    charts.chuyenNganh = new ChartCtor(cnCanvas, {
-      type: 'bar',
-      data: {
-        labels: sectors.map((s) => s.label),
-        datasets: [
-          { label: 'QHC', data: sectors.map((s) => s.byLevel.QHC), backgroundColor: COLOR.QHC, stack: 'g' },
-          { label: 'QHPK', data: sectors.map((s) => s.byLevel.QHPK), backgroundColor: COLOR.QHPK, stack: 'g' },
-          { label: 'QHCT', data: sectors.map((s) => s.byLevel.QHCT), backgroundColor: COLOR.QHCT, stack: 'g' }
-        ]
-      },
-      options: baseChartOpts({
-        indexAxis: 'y',
-        scales: {
-          x: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } },
-          y: { stacked: true, ticks: { color: '#cbd5e1', font: { size: 10.5 } }, grid: { display: false } }
-        }
-      })
-    });
-  }
 }
 
 function renderBlock5(m) {
@@ -842,10 +965,292 @@ function renderBlock6(m) {
   }
 }
 
+function doughnutChart(key, canvas, slices, colors) {
+  const ChartCtor = getChartCtor();
+  destroyChart(key);
+  if (!ChartCtor || !canvas) return;
+  charts[key] = new ChartCtor(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: slices.map((x) => x.label),
+      datasets: [{
+        data: slices.map((x) => x.count || 0),
+        backgroundColor: slices.map((_, i) => (colors || COLOR.palette)[i % (colors || COLOR.palette).length]),
+        borderColor: '#0f172a',
+        borderWidth: 2
+      }]
+    },
+    options: baseChartOpts({ cutout: '58%', plugins: { legend: { display: false } } })
+  });
+}
+
+function barChart(key, canvas, labels, data, color, onClick) {
+  const ChartCtor = getChartCtor();
+  destroyChart(key);
+  if (!ChartCtor || !canvas) return;
+  charts[key] = new ChartCtor(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: '', data, backgroundColor: color || COLOR.QHC }]
+    },
+    options: baseChartOpts({
+      indexAxis: 'y',
+      onClick: onClick || undefined,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } },
+        y: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } }
+      }
+    })
+  });
+}
+
+function renderOverview(m) {
+  const host = $('pdOverviewGrid');
+  if (!host) return;
+  const ov = m.overview || {};
+  host.innerHTML = ['A', 'B', 'C', 'D', 'E', 'F'].map((id) => {
+    const row = ov[id] || {};
+    const value = row.value == null ? '—' : (id === 'A' ? fmtPct(row.value) : fmtInt(row.value));
+    return `
+      <button type="button" class="pd-ov-card" data-pd-open-tab="${id}">
+        <span class="pd-ov-kicker">${escapeHtml(row.label || id)}</span>
+        <strong class="pd-ov-val">${escapeHtml(value)}</strong>
+        <span class="pd-ov-unit">${escapeHtml(row.unit || '')}</span>
+        <span class="pd-ov-sub">${escapeHtml(row.sub || '')}</span>
+        <span class="pd-ov-go">Mở tab ${id}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderAxisA(m) {
+  const a = m.axisA || {};
+  doughnutChart('urbanClass', $('pdChartUrbanClass'), a.classSlices || [], ['#f87171', '#fb923c', '#4ade80']);
+  const list = $('pdUrbanClassList');
+  if (list) {
+    list.innerHTML = (a.classSlices || []).map((x, i) => `
+      <div class="pd-mini-row">
+        <span class="pd-dot" style="background:${['#f87171', '#fb923c', '#4ade80'][i]}"></span>
+        <span class="pd-mini-name">${escapeHtml(x.label)}</span>
+        <span class="pd-mini-val">${fmtInt(x.count)}</span>
+      </div>
+    `).join('');
+  }
+  const wards = a.wards || [];
+  barChart('urbanPop', $('pdChartUrbanPop'), wards.map((w) => w.name.replace(/^Phường |^Xã /, '')), wards.map((w) => w.pop), '#38bdf8', (_evt, els) => {
+    if (!els?.length) return;
+    const name = wards[els[0].index]?.name;
+    if (name) drillToWardOnMap(name);
+  });
+  const tbody = $('pdUrbanTable')?.querySelector('tbody');
+  if (tbody) {
+    const rows = a.urbanRows || [];
+    tbody.innerHTML = rows.length
+      ? rows.map((u) => `
+        <tr class="pd-row-click" data-pd-urban="${escapeHtml(u.id)}" data-pd-ward="${escapeHtml(u.ward || '')}">
+          <td>${escapeHtml(u.name)}</td>
+          <td>${escapeHtml(u.clsHt)}</td>
+          <td>${escapeHtml(u.clsQh)}</td>
+          <td>${escapeHtml(u.units || '—')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="pd-empty">Không có đô thị trong phạm vi lọc.</td></tr>';
+  }
+}
+
+function renderAxisC(m) {
+  const c = m.axisC || {};
+  const sectors = c.sectors || [];
+  const ChartCtor = getChartCtor();
+  const gisNote = $('pdGisMatrixNote');
+  if (gisNote) {
+    gisNote.textContent = c.ready
+      ? `${fmtInt(c.totalLayers)} lớp · HT ${fmtInt(c.ht)} · QH ${fmtInt(c.qh)}`
+      : 'Chưa nạp catalog lớp HTKT';
+  }
+  destroyChart('chuyenNganh');
+  const cnCanvas = $('pdChartChuyenNganh');
+  if (ChartCtor && cnCanvas && sectors.length) {
+    charts.chuyenNganh = new ChartCtor(cnCanvas, {
+      type: 'bar',
+      data: {
+        labels: sectors.map((s) => s.label),
+        datasets: [
+          { label: 'QHC 1/25.000', data: sectors.map((s) => s.byLevel.QHC25), backgroundColor: '#818cf8', stack: 'g' },
+          { label: 'QHC 1/10.000', data: sectors.map((s) => s.byLevel.QHC10), backgroundColor: COLOR.QHC, stack: 'g' },
+          { label: 'QHPK', data: sectors.map((s) => s.byLevel.QHPK), backgroundColor: COLOR.QHPK, stack: 'g' },
+          { label: 'QHCT', data: sectors.map((s) => s.byLevel.QHCT), backgroundColor: COLOR.QHCT, stack: 'g' }
+        ]
+      },
+      options: baseChartOpts({
+        indexAxis: 'y',
+        onClick: (_evt, els) => {
+          if (!els?.length) return;
+          drillToAxis('C');
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } },
+          y: { stacked: true, ticks: { color: '#cbd5e1', font: { size: 10.5 } }, grid: { display: false } }
+        }
+      })
+    });
+  }
+  doughnutChart('htktKind', $('pdChartHtktKind'), [
+    { label: 'Hiện trạng', count: c.ht || 0 },
+    { label: 'Quy hoạch', count: c.qh || 0 }
+  ], ['#38bdf8', '#fbbf24']);
+  const kindList = $('pdHtktKindList');
+  if (kindList) {
+    kindList.innerHTML = `
+      <div class="pd-mini-row"><span class="pd-dot" style="background:#38bdf8"></span><span class="pd-mini-name">Hiện trạng</span><span class="pd-mini-val">${c.ht != null ? fmtInt(c.ht) : '—'}</span></div>
+      <div class="pd-mini-row"><span class="pd-dot" style="background:#fbbf24"></span><span class="pd-mini-name">Quy hoạch</span><span class="pd-mini-val">${c.qh != null ? fmtInt(c.qh) : '—'}</span></div>
+    `;
+  }
+  const hook = $('pdHtktHookNote');
+  if (hook) hook.textContent = [c.qhpkHookNote, c.wardNote].filter(Boolean).join(' · ') || 'Bấm hàng mở trục C';
+  const tbody = $('pdHtktSectorTable')?.querySelector('tbody');
+  if (tbody) {
+    tbody.innerHTML = sectors.length
+      ? sectors.map((s) => `
+        <tr class="pd-row-click" data-pd-htkt-sector="${escapeHtml(s.key)}">
+          <td>${escapeHtml(s.label)}</td>
+          <td class="num">${fmtInt(s.total)}</td>
+          <td class="num">${fmtInt(s.ht)}</td>
+          <td class="num">${fmtInt(s.qh)}</td>
+          <td class="num">${fmtInt(s.byLevel?.QHPK)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" class="pd-empty">Chưa có lớp HTKT.</td></tr>';
+  }
+}
+
+function renderAxisD(m) {
+  const d = m.axisD || {};
+  const types = d.types || [];
+  doughnutChart('xahoiType', $('pdChartXaHoiType'), types.map((t) => ({ label: t.label, count: t.approved })), COLOR.palette);
+  const list = $('pdXaHoiTypeList');
+  if (list) {
+    list.innerHTML = types.length
+      ? types.map((t, i) => `
+        <button type="button" class="pd-mini-row" data-pd-xahoi-type="${escapeHtml(t.id)}">
+          <span class="pd-dot" style="background:${COLOR.palette[i % COLOR.palette.length]}"></span>
+          <span class="pd-mini-name">${escapeHtml(t.label)}</span>
+          <span class="pd-mini-val">${fmtInt(t.approved)}</span>
+        </button>`).join('')
+      : '<div class="pd-empty">Chưa nạp điểm hạ tầng xã hội.</div>';
+  }
+  const wards = (d.wards || []).filter((w) => w.total > 0).slice(0, 40);
+  barChart('xahoiWard', $('pdChartXaHoiWard'), wards.map((w) => w.name.replace(/^Phường |^Xã /, '')), wards.map((w) => w.total), '#4ade80', (_evt, els) => {
+    if (!els?.length) return;
+    const name = wards[els[0].index]?.name;
+    drillToAxis('D', name ? { ward: name } : {});
+  });
+  const ChartCtor = getChartCtor();
+  destroyChart('xahoiPhase');
+  const phaseCanvas = $('pdChartXaHoiPhase');
+  if (ChartCtor && phaseCanvas) {
+    charts.xahoiPhase = new ChartCtor(phaseCanvas, {
+      type: 'bar',
+      data: {
+        labels: ['Hiện trạng', 'Quy hoạch'],
+        datasets: [{ data: [d.htCount || 0, d.qhCount || 0], backgroundColor: ['#38bdf8', '#fb923c'] }]
+      },
+      options: baseChartOpts({
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } }
+        }
+      })
+    });
+  }
+  const note = $('pdXaHoiPhaseNote');
+  if (note) note.textContent = d.ready ? `HT ${fmtInt(d.htCount)} · QH ${fmtInt(d.qhCount)}` : 'Chưa nạp điểm hạ tầng';
+  const bars = $('pdXaHoiChangeBars');
+  if (bars) {
+    const rows = d.planChange || [];
+    const max = Math.max(1, ...rows.map((r) => r.count || 0));
+    bars.innerHTML = d.ready
+      ? rows.map((r) => `
+        <div class="pd-doc-bar-row">
+          <span>${escapeHtml(r.label)}</span>
+          <div class="pd-bar-track"><div class="pd-bar-fill pd-bar-cyan" style="width:${Math.min(100, (r.count / max) * 100)}%"></div></div>
+          <span class="pd-doc-num">${fmtInt(r.count)}</span>
+        </div>`).join('')
+      : '<div class="pd-empty">Chưa nạp điểm hạ tầng xã hội.</div>';
+  }
+  const tbody = $('pdXaHoiTypeTable')?.querySelector('tbody');
+  if (tbody) {
+    tbody.innerHTML = types.length
+      ? types.map((t) => `
+        <tr class="pd-row-click" data-pd-xahoi-type="${escapeHtml(t.id)}">
+          <td>${escapeHtml(t.label)}</td>
+          <td class="num">${fmtInt(t.approved)}</td>
+          <td class="num">${fmtInt(t.pending)}</td>
+          <td class="num">${fmtInt(t.plan)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="pd-empty">Chưa nạp điểm hạ tầng xã hội.</td></tr>';
+  }
+}
+
+function renderAxisE(m) {
+  const e = m.axisE || {};
+  doughnutChart('archGroup', $('pdChartArchGroup'), e.groups || [], ['#38bdf8', '#c084fc']);
+  const list = $('pdArchGroupList');
+  if (list) {
+    list.innerHTML = (e.groups || []).map((g, i) => `
+      <div class="pd-mini-row">
+        <span class="pd-dot" style="background:${['#38bdf8', '#c084fc'][i]}"></span>
+        <span class="pd-mini-name">${escapeHtml(g.label)}</span>
+        <span class="pd-mini-val">${e.ready ? fmtInt(g.count) : '—'}</span>
+      </div>`).join('');
+  }
+  const wards = e.wards || [];
+  barChart('archWard', $('pdChartArchWard'), wards.map((w) => w.name.replace(/^Phường |^Xã /, '')), wards.map((w) => w.count), '#c084fc', (_evt, els) => {
+    if (!els?.length) return;
+    const name = wards[els[0].index]?.name;
+    drillToAxis('E', name ? { ward: name } : {});
+  });
+  const note = $('pdArchNote');
+  if (note) {
+    note.textContent = e.ready
+      ? `${fmtInt(e.total)} công trình · quy chế ${e.quyCheCount ?? '—'} · vùng ${e.phamViCount ?? '—'}`
+      : 'Chưa nạp danh mục kiến trúc';
+  }
+  const tbody = $('pdArchTable')?.querySelector('tbody');
+  if (tbody) {
+    const rows = e.rows || [];
+    tbody.innerHTML = rows.length
+      ? rows.map((r) => `
+        <tr class="pd-row-click" data-pd-arch="${escapeHtml(r.id)}" data-pd-arch-ward="${escapeHtml(r.phuong || '')}">
+          <td title="${escapeHtml(r.chatLuong || r.ten)}">${escapeHtml(r.ten)}</td>
+          <td>${escapeHtml(r.nhom || '—')}</td>
+          <td>${escapeHtml(r.phuong || '—')}</td>
+          <td>${escapeHtml(r.xepHang || '—')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="pd-empty">Chưa nạp danh mục kiến trúc.</td></tr>';
+  }
+}
+
+function drillToAxis(axisId, extra = {}) {
+  closePlanningDashboard();
+  const main = AXIS_MAP[axisId];
+  if (!main) return;
+  openLayerTab({ main });
+  if (extra.ward) selectWardDetail(extra.ward, { fitView: true });
+}
+
 async function renderAll() {
   const modal = $('planDashModal');
   if (!modal || modal.hidden) return;
   const bundle = await loadStaticBundle();
+  const htPoints = (state.rawDataList || []).length ? state.rawDataList : null;
+  let planPoints = null;
+  try {
+    planPoints = htPoints ? getPlanScenarioList() : null;
+  } catch {
+    planPoints = null;
+  }
   const m = computeDashboardMetrics({
     planRows: currentPlanRows,
     investItems: currentInvestItems,
@@ -856,6 +1261,14 @@ async function renderAll() {
     dvhcCity: DVHC_CITY,
     urbanizationHt2025: urbanizationRateHt2025(),
     qhpkCoverLive: liveCoverCache,
+    htLayers: Array.isArray(currentHtLayers) && currentHtLayers.length ? currentHtLayers : null,
+    htPoints,
+    planPoints,
+    archItems: currentArchPack?.items || bundle.congTrinh?.items || null,
+    quyChe: bundle.quyChe,
+    quyChePhamVi: bundle.quyChePhamVi,
+    congSuat: bundle.congSuat,
+    qhpkHookNote: bundle.synth?.qhpkHook?.note || '',
     filter
   });
   lastMetrics = m;
@@ -867,12 +1280,18 @@ async function renderAll() {
   }
 
   populateFilterOptions(m.meta);
+  syncDashChrome();
   renderKpi(m);
+  renderOverview(m);
   renderBlock2(m);
   renderBlock3(m);
   renderBlock4(m);
   renderBlock5(m);
   renderBlock6(m);
+  renderAxisA(m);
+  renderAxisC(m);
+  renderAxisD(m);
+  renderAxisE(m);
 }
 
 function kickoffLiveQhpkCover() {
@@ -903,12 +1322,12 @@ function downloadDashboardCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `dashboard-quy-hoach-hue-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `dashboard-ha-tang-quy-hoach-hue-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Đã xuất tệp CSV báo cáo thống kê quy hoạch', 'success');
+  showToast('Đã xuất tệp CSV báo cáo thống kê hạ tầng và quy hoạch', 'success');
 }
 
 function wireEvents() {
@@ -933,11 +1352,22 @@ function wireEvents() {
   });
   $('pdTabs')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pd-tab]');
-    if (btn) setActiveTab(btn.dataset.pdTab);
+    if (btn) {
+      setActiveTab(btn.dataset.pdTab);
+      if (lastMetrics) renderKpi(lastMetrics);
+    }
+  });
+  $('pdBChips')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pd-bsub]');
+    if (btn) {
+      setActiveTab(btn.dataset.pdBsub);
+      if (lastMetrics) renderKpi(lastMetrics);
+    }
   });
   $('pdBtnCsv')?.addEventListener('click', downloadDashboardCsv);
   $('pdBtnPrint')?.addEventListener('click', () => window.print());
   $('pdBtnOpenTable')?.addEventListener('click', () => drillToCatalog());
+  $('pdBtnOpenAxis')?.addEventListener('click', () => drillToAxis(activeTab));
   $('pdBtnZoomWard')?.addEventListener('click', () => drillToWardOnMap(filter.ward));
 
   const bindSelect = (id, key) => {
@@ -960,7 +1390,7 @@ function wireEvents() {
     void renderAll();
   });
 
-  $('pdBody')?.addEventListener('click', (e) => {
+  const onDashClick = (e) => {
     const ageToggle = e.target.closest('#pdAgeListToggle');
     if (ageToggle) {
       ageListOpen = !ageListOpen;
@@ -975,6 +1405,13 @@ function wireEvents() {
       return;
     }
 
+    const overviewCard = e.target.closest('[data-pd-open-tab]');
+    if (overviewCard) {
+      setActiveTab(overviewCard.dataset.pdOpenTab);
+      if (lastMetrics) renderKpi(lastMetrics);
+      return;
+    }
+
     const kpiBtn = e.target.closest('[data-pd-kpi]');
     if (kpiBtn) {
       const act = kpiBtn.dataset.pdKpi;
@@ -982,6 +1419,36 @@ function wireEvents() {
       else if (act === 'status-ok') drillToCatalog({ status: 'du' });
       else if (act === 'status-thieu') drillToCatalog({ status: 'thieu' });
       else if (act === 'open-invest') drillToInvestGroup('all');
+      else if (act?.startsWith('tab-')) {
+        setActiveTab(act.slice(4));
+        if (lastMetrics) renderKpi(lastMetrics);
+      } else if (act?.startsWith('open-')) drillToAxis(act.slice(5));
+      return;
+    }
+
+    const urbanRow = e.target.closest('[data-pd-urban]');
+    if (urbanRow) {
+      const ward = urbanRow.dataset.pdWard || '';
+      drillToAxis('A', ward ? { ward } : {});
+      return;
+    }
+    if (e.target.closest('[data-pd-htkt-sector]')) {
+      drillToAxis('C');
+      return;
+    }
+    const xhType = e.target.closest('[data-pd-xahoi-type]');
+    if (xhType) {
+      drillToAxis('D');
+      return;
+    }
+    const xhWard = e.target.closest('[data-pd-xahoi-ward]');
+    if (xhWard) {
+      drillToAxis('D', { ward: xhWard.dataset.pdXahoiWard });
+      return;
+    }
+    const archRow = e.target.closest('[data-pd-arch]');
+    if (archRow) {
+      drillToAxis('E', archRow.dataset.pdArchWard ? { ward: archRow.dataset.pdArchWard } : {});
       return;
     }
 
@@ -1021,7 +1488,8 @@ function wireEvents() {
     if (invRow) {
       drillToInvestGroup(invRow.dataset.pdInvestGroup);
     }
-  });
+  };
+  $('planDashModal')?.addEventListener('click', onDashClick);
 }
 
 /** Đăng ký hàm lấy danh sách planRows sống từ catalogTable.js (tránh vòng import). */
@@ -1040,23 +1508,46 @@ export async function openPlanningDashboard(opts = {}) {
   modal.hidden = false;
   document.body.classList.add('plan-dash-open');
   const metaEl = $('pdSourceMeta');
-  if (metaEl) metaEl.textContent = 'Đang tổng hợp dữ liệu quy hoạch…';
+  if (metaEl) metaEl.textContent = 'Đang tổng hợp dữ liệu sáu trục…';
 
-  // Tải song song dữ liệu sống (đã có cache) và snapshot tĩnh
   const [planRows] = await Promise.all([
     Array.isArray(opts.planRows)
       ? Promise.resolve(opts.planRows)
       : (planRowsProvider ? planRowsProvider().catch(() => []) : Promise.resolve([])),
     loadStaticBundle(),
-    ensureInvestCatalogLoaded().catch(() => {})
+    ensureInvestCatalogLoaded().catch(() => {}),
+    loadFacetCatalog().catch(() => {})
   ]);
 
   currentPlanRows = Array.isArray(planRows) ? planRows : [];
   currentInvestItems = listInvestCatalogItems() || [];
+  try {
+    currentHtLayers = getLayers();
+  } catch {
+    currentHtLayers = null;
+  }
+  const bundle = await loadStaticBundle();
+  currentArchPack = bundle.congTrinh || null;
 
+  setActiveTab(opts.tab || 'overview');
   await renderAll();
-  setActiveTab(opts.tab || activeTab);
   kickoffLiveQhpkCover();
+  watchLiveDashSources();
+}
+
+function watchLiveDashSources() {
+  const started = Date.now();
+  const tick = () => {
+    if ($('planDashModal')?.hidden) return;
+    const hasHt = (state.rawDataList || []).length > 0;
+    const dReady = !!lastMetrics?.axisD?.ready;
+    if (hasHt && !dReady) {
+      void renderAll();
+      return;
+    }
+    if (!hasHt && Date.now() - started < 90000) setTimeout(tick, 800);
+  };
+  if (!(state.rawDataList || []).length || !lastMetrics?.axisD?.ready) setTimeout(tick, 800);
 }
 
 export function closePlanningDashboard() {

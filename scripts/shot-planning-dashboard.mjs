@@ -1,7 +1,8 @@
 /**
- * Chụp 1 ảnh Dashboard quy hoạch (đóng panel Giới thiệu trước).
- * Lưu docs/screenshots/dashboard-simple/dashboard.png
+ * Chụp Dashboard sáu trục (đóng panel Giới thiệu trước).
+ * Lưu docs/screenshots/dashboard-simple/*.png
  * Dùng Chrome hệ thống + playwright-core (không tải browser Playwright).
+ * API local trả 503 — không gọi production.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,7 +13,6 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
 const shotDir = path.join(root, 'docs', 'screenshots', 'dashboard-simple');
-const LIVE = 'https://qh-hue.donghoangsxd.workers.dev';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -67,15 +67,9 @@ async function loadChromium() {
 function startServer() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
-    if (url.pathname.startsWith('/api/')) {
-      const target = new URL(url.pathname + url.search, LIVE);
-      fetch(target, { method: req.method, headers: { accept: req.headers.accept || '*/*' } }).then(async (up) => {
-        res.writeHead(up.status, { 'content-type': up.headers.get('content-type') || 'application/octet-stream' });
-        res.end(Buffer.from(await up.arrayBuffer()));
-      }).catch((err) => {
-        res.writeHead(502);
-        res.end(String(err && err.message || err));
-      });
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gcs/')) {
+      res.writeHead(503, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'local-shot', message: 'API stub' }));
       return;
     }
     let rel = decodeURIComponent(url.pathname);
@@ -101,16 +95,29 @@ async function closeIntro(page) {
     document.getElementById('overview')?.classList.remove('is-open');
     document.body.classList.remove('overview-open');
     document.getElementById('whatsNewPanel')?.setAttribute('hidden', '');
+    document.getElementById('decisionNoticeClose')?.click();
+    document.getElementById('decisionNotice')?.remove();
   });
   await page.waitForTimeout(200);
 }
+
+const SHOTS = [
+  { tab: 'overview', file: 'dashboard.png' },
+  { tab: 'A', file: 'axis-a.png' },
+  { tab: 'B', file: 'axis-b.png' },
+  { tab: 'C', file: 'axis-c.png' },
+  { tab: 'D', file: 'axis-d.png' },
+  { tab: 'E', file: 'axis-e.png' },
+  { tab: 'F', file: 'axis-f.png' }
+];
 
 async function main() {
   const chrome = chromePath();
   if (!chrome) throw new Error('Không thấy Chrome');
   const chromium = await loadChromium();
-  const server = await startServer();
-  const port = server.address().port;
+  const shotUrl = String(process.env.SHOT_URL || '').trim();
+  const server = shotUrl ? null : await startServer();
+  const origin = shotUrl || `http://127.0.0.1:${server.address().port}`;
   fs.mkdirSync(shotDir, { recursive: true });
 
   const browser = await chromium.launch({
@@ -127,7 +134,7 @@ async function main() {
       localStorage.setItem('qhhue_whats_new_seen', String(Date.now() + 86400000));
       sessionStorage.setItem('qh_mobile_fs_dismiss', '1');
     });
-    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.goto(`${origin.replace(/\/$/, '')}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.evaluate(async () => {
       if (navigator.serviceWorker) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -136,10 +143,10 @@ async function main() {
     });
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => !!document.getElementById('planDashModal'), { timeout: 60000 });
+    await page.waitForFunction(() => document.getElementById('layerMain')?.dataset?.active, { timeout: 60000 });
     await closeIntro(page);
     await page.waitForTimeout(800);
 
-    // Nạp sổ tay cục bộ rồi mở dashboard (tránh KPI=0 khi provider catalog chưa sẵn).
     const opened = await page.evaluate(async () => {
       const [soTay, dash, core] = await Promise.all([
         fetch('./data/qh-so-tay.json').then((r) => r.json()),
@@ -147,7 +154,7 @@ async function main() {
         import('./js/catalogTableCore.js')
       ]);
       const rows = core.planRowsFromSoTay(soTay.items || soTay || [], []);
-      await dash.openPlanningDashboard({ tab: 'progress', planRows: rows });
+      await dash.openPlanningDashboard({ tab: 'overview', planRows: rows });
       return rows.length;
     });
     if (!opened) throw new Error('Không mở được dashboard (thiếu sổ tay)');
@@ -157,20 +164,26 @@ async function main() {
       return m && !m.hidden;
     }, { timeout: 60000 });
     await closeIntro(page);
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => {
+      const card = [...document.querySelectorAll('#pdOverviewGrid .pd-ov-card')]
+        .find((el) => el.textContent.includes('D. HTXH'));
+      const val = card?.querySelector('.pd-ov-val')?.textContent?.trim();
+      return !!val && val !== '—';
+    }, { timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(800);
 
-    // Chuyển tab Tiến độ để thấy khối tuổi đồ án
-    await page.evaluate(() => {
-      document.querySelector('[data-pd-tab="progress"]')?.click();
-    });
-    await page.waitForTimeout(500);
-
-    const out = path.join(shotDir, 'dashboard.png');
-    await page.screenshot({ path: out, type: 'png', fullPage: false });
-    console.log(`shot-planning-dashboard ok → ${out}`);
+    for (const shot of SHOTS) {
+      await page.evaluate((tab) => {
+        document.querySelector(`[data-pd-tab="${tab}"]`)?.click();
+      }, shot.tab);
+      await page.waitForTimeout(700);
+      const out = path.join(shotDir, shot.file);
+      await page.screenshot({ path: out, type: 'png', fullPage: false });
+      console.log(`shot-planning-dashboard ${shot.tab} → ${out}`);
+    }
   } finally {
     await browser.close();
-    await new Promise((r) => server.close(r));
+    if (server) await new Promise((r) => server.close(r));
   }
 }
 

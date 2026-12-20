@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261220a"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261220b"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -1830,7 +1830,7 @@
               <span class="catalog-ward-leg catalog-ward-leg-qhct" title="QHCT">QHCT</span>
               <span class="catalog-ward-leg catalog-ward-leg-dccb" title="Lượt ĐCCB">Lượt ĐCCB</span>
             </div>
-            <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê quy hoạch" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
+            <button type="button" class="bp-btn bp-dash-open" id="btnOpenPlanDashboard" title="Mở Dashboard thống kê hạ tầng và quy hoạch toàn TP. Huế" aria-label="Mở Dashboard thống kê" hidden><svg class="ico"><use href="#i-chart"/></svg><span>Dashboard</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogFlipChart" title="Xem biểu đồ theo phường / xã" aria-label="Xem biểu đồ theo phường / xã" hidden><svg class="ico"><use href="#i-flip"/></svg></button>
             <button type="button" class="bp-btn catalog-sheet-add-btn" id="btnCatalogSheetAdd" title="Thêm đồ án / ĐCCB vào Sổ tay — mã tự sinh (Admin)" aria-label="Thêm đồ án hoặc ĐCCB vào Sổ tay" hidden><svg class="ico"><use href="#i-plus"/></svg><span>Thêm</span></button>
             <button type="button" class="bp-btn bp-icon" id="btnCatalogAdd" title="Thêm đồ án / điều chỉnh cục bộ" aria-label="Thêm đồ án / điều chỉnh cục bộ" hidden><svg class="ico"><use href="#i-plus"/></svg></button>
@@ -2201,22 +2201,24 @@
     <div id="authMsg" class="auth-msg auth-msg-strong" role="status" aria-live="polite"></div>
   </div>
 
-  <!-- Dashboard thống kê quy hoạch toàn TP. Huế (Trục B + liên kết A/C/D/F) -->
+  <!-- Dashboard thống kê hạ tầng và quy hoạch toàn TP. Huế (sáu trục A–F) -->
   <div id="planDashModal" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="planDashTitle" hidden>
     <div class="pd-shell">
       <header class="pd-head">
         <div class="pd-head-top">
           <div class="pd-head-title">
             <span class="pd-badge">SỞ XÂY DỰNG</span>
-            <h2 id="planDashTitle">DASHBOARD THỐNG KÊ QUY HOẠCH HUẾ</h2>
+            <h2 id="planDashTitle">DASHBOARD THỐNG KÊ HẠ TẦNG &amp; QUY HOẠCH HUẾ</h2>
             <span class="pd-meta" id="pdSourceMeta">Đang tải…</span>
           </div>
-          <nav class="pd-tabs" id="pdTabs" role="tablist" aria-label="Phân khu Dashboard">
-            <button type="button" class="pd-tab is-on" role="tab" aria-selected="true" data-pd-tab="progress">1. Tiến độ &amp; Pháp lý</button>
-            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="spatial">2. Địa bàn &amp; Đất đai</button>
-            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="quality">3. GIS &amp; Quy chuẩn</button>
-            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="invest">4. Dự án đầu tư (F)</button>
-            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="all">Tất cả</button>
+          <nav class="pd-tabs" id="pdTabs" role="tablist" aria-label="Sáu trục Dashboard">
+            <button type="button" class="pd-tab is-on" role="tab" aria-selected="true" data-pd-tab="overview">Tổng quan</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="A">A. Đô thị</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="B">B. Quy hoạch</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="C">C. HTKT</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="D">D. HTXH</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="E">E. Kiến trúc</button>
+            <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="F">F. Đầu tư</button>
           </nav>
           <div class="pd-head-actions">
             <button type="button" class="pd-btn" id="pdBtnReset" title="Đặt lại toàn bộ bộ lọc">Đặt lại</button>
@@ -2226,7 +2228,7 @@
           </div>
         </div>
         <div class="pd-filters" id="pdFilters" aria-label="Bộ lọc toàn cục Dashboard">
-          <select id="pdFilterValidity" aria-label="Hiệu lực quy hoạch" title="Hiệu lực quy hoạch">
+          <select id="pdFilterValidity" class="pd-filter-b" aria-label="Hiệu lực quy hoạch" title="Hiệu lực quy hoạch">
             <option value="active">Đang hiệu lực</option>
             <option value="expired">Hết hiệu lực</option>
             <option value="all">Mọi hiệu lực</option>
@@ -2234,15 +2236,15 @@
           <select id="pdFilterWard" class="pd-sel-ward" aria-label="Địa bàn phường xã" title="Địa bàn phường / xã">
             <option value="">Toàn TP (40 ĐVHC)</option>
           </select>
-          <select id="pdFilterYearFrom" class="pd-sel-yr" aria-label="Từ năm" title="Từ năm phê duyệt"><option value="">Từ năm</option></select>
-          <select id="pdFilterYearTo" class="pd-sel-yr" aria-label="Đến năm" title="Đến năm phê duyệt"><option value="">Đến năm</option></select>
-          <select id="pdFilterLevel" aria-label="Cấp quy hoạch" title="Cấp quy hoạch">
+          <select id="pdFilterYearFrom" class="pd-sel-yr pd-filter-b" aria-label="Từ năm" title="Từ năm phê duyệt"><option value="">Từ năm</option></select>
+          <select id="pdFilterYearTo" class="pd-sel-yr pd-filter-b" aria-label="Đến năm" title="Đến năm phê duyệt"><option value="">Đến năm</option></select>
+          <select id="pdFilterLevel" class="pd-filter-b" aria-label="Cấp quy hoạch" title="Cấp quy hoạch">
             <option value="">Tất cả cấp</option>
             <option value="QHC">QHC (1/10K–25K)</option>
             <option value="QHPK">QHPK (1/2.000)</option>
             <option value="QHCT">QHCT (1/500)</option>
           </select>
-          <select id="pdFilterLoai" aria-label="Loại quy hoạch" title="Loại quy hoạch">
+          <select id="pdFilterLoai" class="pd-filter-b" aria-label="Loại quy hoạch" title="Loại quy hoạch">
             <option value="">Tất cả loại</option>
             <option value="Đô thị">Đô thị</option>
             <option value="Khu chức năng">Khu chức năng</option>
@@ -2250,7 +2252,13 @@
           </select>
           <div class="pd-filter-spacer"></div>
           <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenTable" title="Mở bảng danh mục đồ án với bộ lọc hiện tại"><svg class="ico"><use href="#i-table"/></svg><span>Xem bảng B</span></button>
+          <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenAxis" title="Mở trục đang xem trên bản đồ" hidden><svg class="ico"><use href="#i-map"/></svg><span>Mở trục trên bản đồ</span></button>
           <button type="button" class="pd-btn pd-btn-accent" id="pdBtnZoomWard" title="Phóng bản đồ tới phường / xã đang chọn" hidden><svg class="ico"><use href="#i-map"/></svg><span>Xem bản đồ</span></button>
+        </div>
+        <div class="pd-b-chips" id="pdBChips" hidden role="tablist" aria-label="Khung quy hoạch">
+          <button type="button" class="pd-chip is-on" role="tab" aria-selected="true" data-pd-bsub="progress">Tiến độ &amp; Pháp lý</button>
+          <button type="button" class="pd-chip" role="tab" aria-selected="false" data-pd-bsub="spatial">Địa bàn &amp; Đất đai</button>
+          <button type="button" class="pd-chip" role="tab" aria-selected="false" data-pd-bsub="quality">GIS &amp; Quy chuẩn</button>
         </div>
       </header>
 
@@ -2259,9 +2267,13 @@
         <div class="pd-kpi-grid" id="pdKpiGrid"></div>
       </section>
 
-      <div class="pd-body" id="pdBody" data-active-tab="progress">
-        <!-- TAB 1: Tiến độ lập, ĐCCB, Thẩm quyền & Tuổi đồ án -->
-        <section class="pd-pane is-active" data-pd-pane="progress" aria-label="Tiến độ lập, điều chỉnh và thẩm quyền">
+      <div class="pd-body" id="pdBody" data-active-tab="overview" data-b-sub="progress">
+        <section class="pd-pane is-active" data-pd-pane="overview" aria-label="Tổng quan sáu trục">
+          <div class="pd-overview-grid" id="pdOverviewGrid"></div>
+        </section>
+
+        <!-- B: Tiến độ lập, ĐCCB, Thẩm quyền & Tuổi đồ án -->
+        <section class="pd-pane" data-pd-pane="progress" aria-label="Tiến độ lập, điều chỉnh và thẩm quyền">
           <div class="pd-bento pd-bento-progress">
             <article class="pd-card pd-span-7">
               <div class="pd-card-head">
@@ -2366,9 +2378,9 @@
           </div>
         </section>
 
-        <!-- TAB 3: Hồ sơ pháp lý, 8 ngành GIS & Chỉ tiêu liên trục A-C-D -->
-        <section class="pd-pane" data-pd-pane="quality" aria-label="Hồ sơ pháp lý, số hóa GIS và chỉ tiêu liên trục">
-          <div class="pd-bento pd-bento-3x2">
+        <!-- B: Hồ sơ pháp lý -->
+        <section class="pd-pane" data-pd-pane="quality" aria-label="Hồ sơ pháp lý và đối soát GIS">
+          <div class="pd-bento pd-bento-invest">
             <article class="pd-card">
               <div class="pd-card-head">
                 <h4>Đối soát Sổ tay ↔ Bản đồ</h4>
@@ -2386,26 +2398,36 @@
               </div>
               <div class="pd-docs-matrix" id="pdDocsMatrix"></div>
             </article>
+          </div>
+        </section>
+
+        <section class="pd-pane" data-pd-pane="axisA" aria-label="Hệ thống đô thị trục A">
+          <div class="pd-bento pd-bento-3x2">
             <article class="pd-card">
               <div class="pd-card-head">
-                <h4>Lớp GIS chuyên ngành (8 ngành)</h4>
-                <span class="pd-card-note" id="pdGisMatrixNote">QHC / QHPK / QHCT</span>
+                <h4>Phân loại phường, xã (QĐ 614)</h4>
+                <span class="pd-card-note">Loại II / III / xã</span>
               </div>
-              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartChuyenNganh"></canvas></div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartUrbanClass"></canvas></div>
+                <div class="pd-mini-list" id="pdUrbanClassList"></div>
+              </div>
             </article>
             <article class="pd-card">
               <div class="pd-card-head">
-                <h4>Lộ trình dân số &amp; đô thị hóa (Trục A)</h4>
+                <h4>Dân số 40 đơn vị hành chính</h4>
+                <span class="pd-card-note">Bấm cột mở trục A</span>
+              </div>
+              <div class="pd-ward-scroll">
+                <div class="pd-chart-box pd-chart-wards pd-chart-wards-40"><canvas id="pdChartUrbanPop"></canvas></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lộ trình dân số &amp; đô thị hóa</h4>
                 <span class="pd-card-note">QĐ 614 → 756 → 108</span>
               </div>
               <div class="pd-roadmap pd-roadmap-grid" id="pdUrbanRoadmap"></div>
-            </article>
-            <article class="pd-card">
-              <div class="pd-card-head">
-                <h4>Trần chỉ tiêu HTKT (QĐ 108/QĐ-TTg)</h4>
-                <span class="pd-card-note">Di chuột xem căn cứ</span>
-              </div>
-              <div class="pd-htkt-list" id="pdHtktCeilings"></div>
             </article>
             <article class="pd-card">
               <div class="pd-card-head">
@@ -2415,10 +2437,147 @@
               <div class="pd-housing-bars" id="pdHousingBars"></div>
               <div class="pd-transition-box" id="pdTransition1372"></div>
             </article>
+            <article class="pd-card pd-span-axis">
+              <div class="pd-card-head">
+                <h4>Đô thị hiện trạng và quy hoạch</h4>
+                <span class="pd-card-note">Bấm hàng mở trục A</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdUrbanTable">
+                  <thead><tr><th>Đô thị</th><th>HT 614</th><th>QH 756</th><th>Phường / xã</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
           </div>
         </section>
 
-        <!-- TAB 4: Liên kết Dự án đầu tư (Trục F) -->
+        <section class="pd-pane" data-pd-pane="axisC" aria-label="Hạ tầng kỹ thuật trục C">
+          <div class="pd-bento pd-bento-3x2">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Lớp HTKT theo ngành và cấp</h4>
+                <span class="pd-card-note" id="pdGisMatrixNote">QHC / QHPK / QHCT</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartChuyenNganh"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Hiện trạng và quy hoạch</h4>
+                <span class="pd-card-note">Bảy ngành trục C</span>
+              </div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartHtktKind"></canvas></div>
+                <div class="pd-mini-list" id="pdHtktKindList"></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Trần chỉ tiêu HTKT (QĐ 108/QĐ-TTg)</h4>
+                <span class="pd-card-note">Di chuột xem căn cứ</span>
+              </div>
+              <div class="pd-htkt-list" id="pdHtktCeilings"></div>
+            </article>
+            <article class="pd-card pd-span-axis">
+              <div class="pd-card-head">
+                <h4>Chi tiết lớp theo ngành</h4>
+                <span class="pd-card-note" id="pdHtktHookNote">Bấm hàng mở trục C</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdHtktSectorTable">
+                  <thead><tr><th>Ngành</th><th class="num">Lớp</th><th class="num">HT</th><th class="num">QH</th><th class="num">QHPK</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="pd-pane" data-pd-pane="axisD" aria-label="Hạ tầng xã hội trục D">
+          <div class="pd-bento pd-bento-3x2">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Cơ cấu loại công trình</h4>
+                <span class="pd-card-note">Đã duyệt trên hiện trạng</span>
+              </div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartXaHoiType"></canvas></div>
+                <div class="pd-mini-list" id="pdXaHoiTypeList"></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Điểm theo 40 phường / xã</h4>
+                <span class="pd-card-note">Bấm cột mở trục D</span>
+              </div>
+              <div class="pd-ward-scroll">
+                <div class="pd-chart-box pd-chart-wards pd-chart-wards-40"><canvas id="pdChartXaHoiWard"></canvas></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Hiện trạng và quy hoạch</h4>
+                <span class="pd-card-note" id="pdXaHoiPhaseNote">Điểm đã nạp trên máy</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartXaHoiPhase"></canvas></div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Biến động quy hoạch</h4>
+                <span class="pd-card-note">Giữ / mới / mở rộng / thu hẹp / di dời</span>
+              </div>
+              <div class="pd-housing-bars" id="pdXaHoiChangeBars"></div>
+            </article>
+            <article class="pd-card pd-span-axis">
+              <div class="pd-card-head">
+                <h4>Thống kê theo loại</h4>
+                <span class="pd-card-note">Bấm hàng mở trục D</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdXaHoiTypeTable">
+                  <thead><tr><th>Loại</th><th class="num">Đã duyệt</th><th class="num">Đề xuất</th><th class="num">Quy hoạch</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="pd-pane" data-pd-pane="axisE" aria-label="Quản lý kiến trúc trục E">
+          <div class="pd-bento pd-bento-3x2">
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Công trình theo nhóm (QĐ 1152)</h4>
+                <span class="pd-card-note">A cơ quan · B tổ chức</span>
+              </div>
+              <div class="pd-donut-split">
+                <div class="pd-donut-box"><canvas id="pdChartArchGroup"></canvas></div>
+                <div class="pd-mini-list" id="pdArchGroupList"></div>
+              </div>
+            </article>
+            <article class="pd-card">
+              <div class="pd-card-head">
+                <h4>Công trình theo phường / xã</h4>
+                <span class="pd-card-note">Bấm cột mở trục E</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill"><canvas id="pdChartArchWard"></canvas></div>
+            </article>
+            <article class="pd-card pd-span-axis">
+              <div class="pd-card-head">
+                <h4>Danh mục công trình kiến trúc Pháp</h4>
+                <span class="pd-card-note" id="pdArchNote">Chất lượng và xếp hạng di tích</span>
+              </div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdArchTable">
+                  <thead><tr><th>Công trình</th><th>Nhóm</th><th>Phường / xã</th><th>Xếp hạng</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- F: Dự án đầu tư -->
         <section class="pd-pane" data-pd-pane="invest" aria-label="Liên kết dự án đầu tư Trục F">
           <div class="pd-bento pd-bento-invest">
             <article class="pd-card">
@@ -2597,7 +2756,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261220a (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261220a"></script></body></html>
+  <!-- SHELL_V 20261220b (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261220b"></script></body></html>
 
 

@@ -212,11 +212,116 @@ assert.equal(
   mReal.kpi.plans.total
 );
 
+assert.equal(mReal.axisA.wardCount, 40);
+assert.equal(mReal.axisA.wards.length, 40);
+assert.ok(mReal.axisA.pop > 1000000);
+assert.equal(mReal.axisC.ready, true);
+assert.equal(mReal.axisC.sectors.length, 7);
+assert.ok(mReal.axisC.totalLayers > 1000);
+assert.equal(mReal.axisD.ready, false);
+assert.equal(mReal.axisD.approved, null);
+assert.equal(mReal.axisE.ready, false);
+assert.equal(mReal.axisE.total, null);
+assert.equal(mReal.overview.A.value, mReal.axisA.urbanPct);
+assert.equal(mReal.overview.B.value, mReal.kpi.plans.total);
+
+const congTrinh = readJson('public/data/kien-truc/cong-trinh.json');
+const quyChe = readJson('public/data/kien-truc/quy-che.json');
+const quyChePhamVi = readJson('public/data/kien-truc/quy-che-pham-vi.json');
+const congSuat = readJson('public/data/htkt/cong-suat.json');
+const mAxes = computeDashboardMetrics({
+  planRows: realRows,
+  snapshot: snap,
+  qd108: readJson('public/data/htkt/qd-108-htkt.json'),
+  urbanizationHt2025: urbanizationRateHt2025(),
+  archItems: congTrinh.items,
+  quyChe,
+  quyChePhamVi,
+  congSuat,
+  htPoints: [
+    { id: 'CV-1', name: 'Công viên A', type: '1-CV', ward: 'Phường Thuận Hóa', status: true, planChange: 'keep' },
+    { id: 'TH-1', name: 'Tiểu học B', type: '4-TH', ward: 'Phường Thuận Hóa', status: false, planChange: 'new' },
+    { id: 'YT-1', name: 'Trạm y tế C', type: '7-YT', ward: 'Xã Phú Lộc', status: true, planChange: 'expand' },
+    { id: 'NOXH-1', name: 'Chung cư', type: '14-NOXH', ward: 'Phường Thuận Hóa', status: true, planChange: 'none' }
+  ],
+  planPoints: [
+    { id: 'CV-1', name: 'Công viên A', type: '1-CV', ward: 'Phường Thuận Hóa', status: true, planChange: 'keep' },
+    { id: 'TH-1', name: 'Tiểu học B', type: '4-TH', ward: 'Phường Thuận Hóa', status: false, planChange: 'new' }
+  ],
+  htLayers: [
+    { sector: 'giao-thong', kind: 'hien-trang', level: 'QHC10' },
+    { sector: 'cap-nuoc', kind: 'quy-hoach', level: 'QHPK' },
+    { sector: 'sdd', kind: 'quy-hoach', level: 'QHPK' },
+    { sector: 'giao-thong', kind: 'hien-trang', level: null, base: true }
+  ],
+  filter: { validity: 'all' },
+  refYear: 2026,
+  refDate: new Date(2026, 11, 9)
+});
+assert.equal(mAxes.axisC.source, 'catalog');
+assert.equal(mAxes.axisC.totalLayers, 2);
+assert.equal(mAxes.axisC.ht, 1);
+assert.equal(mAxes.axisC.qh, 1);
+assert.equal(mAxes.axisC.qhpkHookNote, '');
+assert.equal(mAxes.axisD.ready, true);
+assert.equal(mAxes.axisD.approved, 2);
+assert.equal(mAxes.axisD.pending, 1);
+assert.equal(mAxes.axisD.planCount, 2);
+assert.equal(mAxes.axisD.types.some((t) => t.id === '14-NOXH'), false);
+assert.equal(mAxes.axisE.total, 27);
+assert.equal(mAxes.axisE.groupA + mAxes.axisE.groupB, 27);
+assert.equal(mAxes.axisE.quyCheCount, 1);
+assert.equal(mAxes.axisE.phamViCount, 24);
+assert.equal(mAxes.overview.D.value, 2);
+assert.equal(mAxes.overview.E.value, 27);
+
+const mWard = computeDashboardMetrics({
+  planRows: realRows,
+  snapshot: snap,
+  urbanizationHt2025: urbanizationRateHt2025(),
+  archItems: congTrinh.items,
+  htPoints: [
+    { id: 'CV-1', name: 'Công viên A', type: '1-CV', ward: 'Phường Thuận Hóa', status: true, planChange: 'keep' },
+    { id: 'YT-1', name: 'Trạm y tế C', type: '7-YT', ward: 'Xã Phú Lộc', status: true, planChange: 'expand' }
+  ],
+  planPoints: [],
+  filter: { validity: 'all', ward: 'Phường Thuận Hóa' }
+});
+assert.equal(mWard.axisA.wardCount, 1);
+assert.equal(mWard.axisA.wards[0].name, 'Phường Thuận Hóa');
+assert.ok(mWard.axisA.pop > 0 && mWard.axisA.pop < mReal.axisA.pop);
+assert.equal(mWard.axisA.urbanPct, null);
+assert.equal(mWard.axisA.urbanPop, null);
+assert.equal(mWard.overview.A.value, null);
+assert.equal(mWard.axisD.approved, 1);
+assert.equal(mWard.axisD.wards.length, 1);
+assert.equal(mWard.axisE.total, congTrinh.items.filter((it) => it.phuong === 'Phường Thuận Hóa').length);
+assert.match(mWard.axisC.wardNote, /không tách từng phường/);
+
+const mEmptyC = computeDashboardMetrics({
+  planRows: sampleRows,
+  snapshot: null,
+  htLayers: [],
+  filter: { validity: 'all' }
+});
+assert.equal(mEmptyC.axisC.ready, false);
+assert.equal(mEmptyC.axisC.totalLayers, null);
+assert.equal(mEmptyC.overview.C.value, null);
+
 // 6. Xuất CSV
-const csv = buildDashboardCsv(mReal);
+const csv = buildDashboardCsv(mAxes);
 assert.ok(csv.startsWith('\uFEFF'), 'CSV phải có UTF-8 BOM');
 assert.match(csv, /I\. CHỈ SỐ TỔNG QUAN/);
 assert.match(csv, /III\. PHÂN BỐ THEO 40 PHƯỜNG\/XÃ/);
 assert.match(csv, /VI\. DỰ ÁN ĐẦU TƯ THEO 20 NHÓM/);
+assert.match(csv, /VII\. HỆ THỐNG ĐÔ THỊ \(TRỤC A\)/);
+assert.match(csv, /VIII\. HẠ TẦNG KỸ THUẬT \(TRỤC C\)/);
+assert.match(csv, /IX\. HẠ TẦNG XÃ HỘI \(TRỤC D\)/);
+assert.match(csv, /X\. QUẢN LÝ KIẾN TRÚC \(TRỤC E\)/);
+assert.match(csv, /BÁO CÁO THỐNG KÊ HẠ TẦNG VÀ QUY HOẠCH/);
+
+const csvMissing = buildDashboardCsv(mReal);
+assert.match(csvMissing, /IX\. HẠ TẦNG XÃ HỘI \(TRỤC D\)/);
+assert.match(csvMissing, /Đã duyệt,—/);
 
 console.log('planning dashboard ok');
