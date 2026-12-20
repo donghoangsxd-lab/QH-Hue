@@ -13907,10 +13907,11 @@ html.is-phone .esc-hint {
 }
 /* B CATALOG DOCK HEADER SPLIT: dock 1/4 desktop tach header thanh 1/5 trai PHAN LOAI QUY HOACH (nut hieu luc dang chon + nut lat sang het hieu luc)
    va 4/5 phai THONG KE QUY HOACH (bo loc, tim kiem sau Den nam, chu giai, nut). JS (catalogTable.js syncBDockHeader) chuyen DOM; khoi nay chi ap dung khi da chuyen.
-   Cot trai co bien cung 20%, dieu khien ben phai khong tran sang. Bo tieu de chart nam, khung chart, mui ten 2 ben va cham trang; nut lat o header lat trang.
-   Phong to va dien thoai khong doi. */
+   Cot trai co bien cung 20%, dieu khien ben phai khong tran sang. Header 1 hang tu 901px; man hep gon chu, khong xuong dong. Bo tieu de chart nam, khung chart, mui ten 2 ben va cham trang; nut lat o header lat trang.
+   Dien thoai khong doi. */
 .catalog-b-lefthead, .catalog-b-righthead { display: none; }
 .catalog-validity-flip { display: none; }
+.catalog-validity-short { display: none; }
 .catalog-ward-leg-dccb { display: none; }
 @media (min-width: 901px) {
   body.catalog-table-on #catalogTableHost > .catalog-toolbar.catalog-b-dock-head {
@@ -13926,7 +13927,7 @@ html.is-phone .esc-hint {
   body.catalog-table-on .catalog-b-dock-head > .catalog-b-lefthead:not([hidden]) {
     grid-column: 1;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 4px;
     min-width: 0;
@@ -14115,20 +14116,106 @@ html.is-phone .esc-hint {
   #catalogTableHost table.data-table.catalog-data-table.catalog-plan-mode td:nth-child(3) { min-width: 220px; }
 }
 
-@media (min-width: 901px) and (max-width: 1500px) {
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead { gap: 3px 4px; padding-left: 6px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-filters { gap: 3px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-filter { padding-left: 3px; padding-right: 2px; font-size: 11px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search { padding-left: 4px; padding-right: 4px; font-size: 11px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-actions { gap: 3px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-toolbar-actions .catalog-ward-legend { gap: 5px; }
+/* Desktop hep (ke ca man 14 inch): header B dock/phong to giu 1 hang, khong xuong dong. Gon chu, nut Dashboard chi icon. */
+@media (min-width: 901px) and (max-width: 1919px) {
+  body.catalog-table-on .catalog-b-dock-head > .catalog-b-lefthead:not([hidden]) {
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 3px 5px;
+  }
+  body.catalog-table-on .catalog-b-dock-head .catalog-b-lefthead .catalog-b-head-title {
+    flex: 0 0 auto;
+    min-width: max-content;
+    font-size: 10.5px;
+    letter-spacing: 0;
+    overflow: visible;
+  }
+  body.catalog-table-on .catalog-b-dock-head .catalog-b-lefthead .catalog-validity-tabs { margin-left: auto; }
+  body.catalog-table-on .catalog-b-dock-head .catalog-b-lefthead .catalog-validity-tab {
+    height: 22px;
+    padding: 0 5px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+  body.catalog-table-on .catalog-b-dock-head .catalog-validity-flip:not([hidden]) { width: 22px; height: 22px; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 3px 3px 3px 6px;
+    overflow: hidden;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-b-head-title {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    letter-spacing: 0;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-filters {
+    flex: 1 1 auto;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    overflow: hidden !important;
+    justify-content: flex-start;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-filter {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    max-width: 13em;
+    height: 22px;
+    padding: 0 1px 0 3px;
+    font-size: 10.5px;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-filter-year { max-width: 5.6em; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search {
+    order: 2;
+    flex: 1 1 88px;
+    width: auto;
+    min-width: 72px;
+    max-width: 180px;
+    height: 22px;
+    padding: 0 4px;
+    font-size: 10.5px;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-actions {
+    flex: 0 0 auto;
+    gap: 2px;
+    margin-left: 0;
+    overflow: visible;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-toolbar-actions .catalog-ward-legend {
+    gap: 4px;
+    margin-right: 2px;
+    font-size: 10.5px;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-ward-leg { gap: 3px; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head #btnOpenPlanDashboard {
+    width: 24px;
+    min-width: 24px;
+    padding: 0;
+    justify-content: center;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head #btnOpenPlanDashboard span { display: none; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .bp-btn { height: 24px; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .bp-icon { width: 24px; padding: 0; }
 }
-
-/* Header 4/5 phai khong du cho tren desktop hep: cho xuong 2 dong thay vi cat mat Den nam / tim kiem / chu giai / nut. */
-@media (min-width: 901px) and (max-width: 1500px) {
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead { flex-wrap: wrap; row-gap: 3px; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead > .catalog-toolbar-filters { flex: 1 1 auto; flex-wrap: wrap !important; overflow: visible; }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search { flex: 1 1 150px; width: auto; min-width: 140px; max-width: 236px; }
+@media (min-width: 901px) and (max-width: 1479px) {
+  body.catalog-table-on .catalog-b-dock-head .catalog-validity-long { display: none; }
+  body.catalog-table-on .catalog-b-dock-head .catalog-validity-short { display: inline; }
+}
+/* Duoi 1366px chu giai chi con o mau; ten day du nam o title. */
+@media (min-width: 901px) and (max-width: 1365px) {
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search { min-width: 84px; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-ward-leg {
+    font-size: 0;
+    gap: 0;
+  }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-ward-leg-dccb::before { margin-right: 1px; }
+}
+@media (min-width: 1366px) and (max-width: 1439px) {
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-ward-leg-dccb { font-size: 0; gap: 3px; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-ward-leg-dccb::after { content: "ĐCCB"; font-size: 10.5px; }
 }
 /* axis-dock-split: may tinh + may tinh bang — 6 nut truc ben trai tach thanh 6 nut roi, cung kieu nut cot phai
    (nen --bg-dark, vien, bo goc --r-lg, bong), xep deu tu mep tren 12px den dung mep duoi nut thu 8 cot phai

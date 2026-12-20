@@ -22,6 +22,9 @@ assert.match(css, /catalog-b-dock-head\) > #catalogTopStrip \.catalog-top-flip,[
 assert.match(css, /data-b-top='year'\] > \.catalog-chart-title \{ display: none; \}/, 'bo tieu de chart nam');
 assert.match(css, /catalog-b-dock-head\) > #catalogTopStrip \.catalog-top-card > \.catalog-chart-title,[\s\S]*?> #catalogTopStrip \.catalog-ward-note \{ display: none !important; \}/, 'bo tieu de + ghi chu ca 2 trang (nam, phuong/xa)');
 assert.match(css, /\.catalog-b-lefthead, \.catalog-b-righthead \{ display: none; \}/, 'header moi an mac dinh (dien thoai)');
+assert.doesNotMatch(css, /catalog-b-righthead \{ flex-wrap: wrap/, 'header B khong xuong 2 dong tren desktop hep');
+assert.match(css, /max-width: 1919px\)[\s\S]*catalog-b-righthead \{[\s\S]*flex-wrap: nowrap;/, 'desktop hep giu header phai 1 hang');
+assert.ok(html.includes('catalog-validity-short'), 'nhan hieu luc rut gon cho cot trai hep');
 
 for (const k of ['status', 'authority', 'docs']) {
   assert.ok(css.includes("#catalogCharts [data-b-chart='" + k + "']"), 'phong to hien lai bieu do ' + k);
@@ -86,7 +89,7 @@ if (pw && process.env.QH_SKIP_BROWSER !== '1') {
     browser = await pw.chromium.launch({ channel: 'chrome', headless: true }).catch(() => pw.chromium.launch({ headless: true }));
   } catch { browser = null; }
   if (browser) {
-    for (const W of [1366, 1920]) {
+    for (const W of [1280, 1366, 1536, 1920]) {
       const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: W, height: 800 } });
       const page = await ctx.newPage();
       await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load' });
@@ -109,6 +112,29 @@ if (pw && process.env.QH_SKIP_BROWSER !== '1') {
         return out;
       });
       assert.deepEqual(bad, [], 'tieu de cot bi cat o ' + W + 'px');
+      const headFit = await page.evaluate(() => {
+        const vis = (el) => { if (!el) return false; const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 1 && r.height > 1; };
+        const head = document.querySelector('#catalogTableHost > .catalog-toolbar');
+        const left = document.getElementById('catalogBLeftHead');
+        const right = document.getElementById('catalogBRightHead');
+        const items = [
+          ...left.querySelectorAll(':scope > .catalog-b-head-title, .catalog-validity-tab.is-on, #btnCatalogValidityFlip'),
+          ...right.querySelectorAll(':scope > .catalog-b-head-title, .catalog-filter, .catalog-search, .catalog-ward-leg, .catalog-toolbar-actions .bp-btn')
+        ].filter(vis);
+        const mid = items.map((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+        const spread = mid.length ? Math.max(...mid) - Math.min(...mid) : 99;
+        const overlaps = [];
+        for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+          const a = items[i].getBoundingClientRect(), b = items[j].getBoundingClientRect();
+          if (a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) overlaps.push((items[i].id || items[i].textContent || '').trim().slice(0, 18));
+        }
+        const title = left.querySelector('.catalog-b-head-title');
+        return { h: Math.round(head.getBoundingClientRect().height), spread: Math.round(spread * 10) / 10, overlaps, titleCut: title.scrollWidth > title.clientWidth + 1 };
+      });
+      assert.ok(headFit.h <= 40, 'header B cao ' + headFit.h + 'px, van xuong hang o ' + W);
+      assert.ok(headFit.spread <= 8, 'header B lech hang o ' + W + ': ' + headFit.spread);
+      assert.deepEqual(headFit.overlaps, [], 'header B chong dieu khien o ' + W);
+      assert.equal(headFit.titleCut, false, 'tieu de PHAN LOAI bi cat o ' + W);
       // Hai trang cua dai bieu do 4/5 (nam, phuong/xa), dock va phong to: khong con tieu de chart, khong con ghi chu.
       const inspectStrip = () => page.evaluate(() => {
         const vis = (el) => { if (!el) return false; const cs = getComputedStyle(el); const rc = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && rc.height > 0 && rc.width > 0; };
