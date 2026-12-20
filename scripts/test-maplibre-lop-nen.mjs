@@ -56,6 +56,9 @@ const pub = path.join(root, 'public');
     ['osmOpenGl.js', /base-osm-rail/, /getOsmOpen/],
     ['satRasterGl.js', /env-sarflood-raster/, /getSatMeta/],
     ['satRasterGl.js', /maplibreTileTemplate|gcsUrl/, /GCS_PREFIX|storage\.googleapis/],
+    ['satRasterGl.js', /addProtocol/, /fallbackFormat|fetchGeeTile/],
+    ['floodSimGl.js', /interpolate/, /depthColorExpr/],
+    ['terrainGl.js', /qhdem|demProtocolTiles/, /AWS_URL/],
     ['popRasterGl.js', /base-pop-raster/, /getPopRasterTile/],
     ['drainageGl.js', /env-drainage-line/, /getDrainage/],
     ['drainageGl.js', /env-drainage-arrow-body/, /getDrainArrows/],
@@ -73,6 +76,10 @@ const pub = path.join(root, 'public');
     assert.match(body, idRe, `${file} có layer id`);
     assert.match(body, srcRe, `${file} dùng nguồn đúng`);
   }
+
+  const flood = fs.readFileSync(path.join(pub, 'js/maplibre/floodSimGl.js'), 'utf8');
+  assert.match(flood, /color-relief-color chỉ nhận interpolate/, 'flood ghi rõ color-relief chỉ interpolate');
+  assert.doesNotMatch(flood, /\['case'/, 'mô phỏng ngập không dùng case trên color-relief');
 
   const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   assert.match(html, /id="chk_bound"/, 'HTML có chk_bound');
