@@ -992,7 +992,7 @@ function build() {
           </div>
           <p class="ov-stats-asof" data-ov-asof>cập nhật đến …</p>
           <div class="ov-dash-bar">
-            <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash>${ico('chart')}Mở Dashboard thống kê quy hoạch</button>
+            <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash>${ico('chart')}Mở Dashboard thống kê hạ tầng và quy hoạch</button>
           </div>
         </div>
       </header>

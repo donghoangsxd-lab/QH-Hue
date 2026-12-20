@@ -1,8 +1,10 @@
-// Logic thuần (không phụ thuộc DOM/Leaflet) cho Dashboard thống kê quy hoạch TP. Huế.
-// Lọc chéo toàn cục, tổng hợp 6 khối chỉ tiêu quy hoạch + liên trục (A/C/D/F) và xuất CSV báo cáo.
-import { WARD_NAMES } from './facetStore.js';
+// Logic thuần (không phụ thuộc DOM/Leaflet) cho Dashboard thống kê hạ tầng và quy hoạch TP. Huế.
+// Lọc chéo toàn cục, sáu trục A–F và xuất CSV báo cáo.
+import { WARD_NAMES, SECTORS } from './facetStore.js';
 import { DVHC_WARDS, DVHC_CITY } from './dvhcStats.js';
-import { bareName } from './urbanStatus.js';
+import { bareName, WARDS_614, URBANS_614, wardLevel614 } from './urbanStatus.js';
+import { URBANS_VISION } from './urbanVision.js';
+import { isApproved } from './utils.js';
 import {
   INVEST_GROUPS, normalizeInvestGroupId, pickInvestScale, investScaleOf
 } from './investClassify.js';
@@ -741,6 +743,418 @@ function summarizeInvest(investItems) {
   };
 }
 
+const XAHOI_TYPE_LABELS = {
+  '1-CV': 'Công viên',
+  '2-BDX': 'Bãi đỗ xe',
+  '3-MN': 'Mầm non',
+  '4-TH': 'Tiểu học',
+  '5-THCS': 'THCS',
+  '6-THPT': 'THPT',
+  '7-YT': 'Y tế',
+  '8-VH': 'Văn hóa',
+  '9-TM': 'Chợ',
+  '10-PCCC': 'Trụ sở PCCC',
+  '13-BUS': 'Trạm xe buýt',
+  '11-NT': 'Nghĩa trang, nhà tang lễ',
+  '12-CSD': 'Cơ sở chưa sử dụng'
+};
+
+const PLAN_CHANGE_KEYS = ['keep', 'new', 'expand', 'shrink', 'relocate', 'none'];
+const PLAN_CHANGE_LABELS = {
+  keep: 'Giữ nguyên',
+  new: 'Quy hoạch mới',
+  expand: 'Mở rộng',
+  shrink: 'Thu hẹp',
+  relocate: 'Di dời',
+  none: 'Chưa phân loại'
+};
+
+const HTKT_LEVEL_KEYS = ['QHC25', 'QHC10', 'QHPK', 'QHCT', 'khac'];
+
+function wardFilterName(filter) {
+  const w = filter?.ward || '';
+  if (!w || w === NO_WARD_FILTER) return '';
+  return matchCatalogWard(w, WARD_NAMES) || w;
+}
+
+function pointWard(item) {
+  return matchCatalogWard(item?.ward || item?.phuong || '', WARD_NAMES);
+}
+
+function pointMatchesWard(item, wardName) {
+  if (!wardName) return true;
+  return pointWard(item) === wardName;
+}
+
+function xaHoiTypeOf(item) {
+  if (!item) return '';
+  if (item.type === '6-THPT') return '6-THPT';
+  if (item.type !== '4-TH') return item.type || '';
+  const prefix = String(item.id || '').split('-')[0].toUpperCase();
+  const name = String(item.name || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
+  return prefix === 'THPT' || name.includes('THPT') || name.includes('TRUNG HOC PHO THONG') ? '6-THPT' : '4-TH';
+}
+
+function canonHtktLevel(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  if (s === 'QHC25' || s === 'QHC' || s === '25000') return 'QHC25';
+  if (s === 'QHC10' || s === '10000') return 'QHC10';
+  if (s === 'QHPK' || s === '2000') return 'QHPK';
+  if (s === 'QHCT' || s === '500') return 'QHCT';
+  return 'khac';
+}
+
+function htktKindOf(layer) {
+  const k = String(layer?.kind || layer?.status || '').toLowerCase();
+  if (k === 'hien-trang' || k === 'ht') return 'hien-trang';
+  if (k === 'quy-hoach' || k === 'qh') return 'quy-hoach';
+  return '';
+}
+
+/** Trục A: ĐVHC, phân loại QĐ 614, đô thị 614/756. Lọc phường khi có. */
+export function summarizeAxisA({
+  dvhcWards = DVHC_WARDS,
+  dvhcCity = DVHC_CITY,
+  urbanizationHt2025 = null,
+  filter = DASH_DEFAULT_FILTER
+} = {}) {
+  const wardName = wardFilterName(filter);
+  const wardEntries = Object.entries(dvhcWards || {});
+  const classOf = (name) => {
+    const row = wardLevel614(name);
+    if (!row) return 'xa';
+    return row.level === 'II' ? 'II' : 'III';
+  };
+
+  const scoped = wardName
+    ? wardEntries.filter(([name]) => matchCatalogWard(name, WARD_NAMES) === wardName || bareName(name) === bareName(wardName))
+    : wardEntries;
+
+  const classCounts = { II: 0, III: 0, xa: 0 };
+  const wards = scoped.map(([name, row]) => {
+    const cls = classOf(name);
+    classCounts[cls] += 1;
+    return {
+      name,
+      pop: Number(row?.pop) || 0,
+      km2: Number(row?.km2) || 0,
+      cls,
+      clsLabel: cls === 'xa' ? 'Xã' : `Phường loại ${cls}`
+    };
+  }).sort((a, b) => b.pop - a.pop || a.name.localeCompare(b.name, 'vi'));
+
+  const urbansHt = (URBANS_614 || []).filter((u) => !u.city);
+  const urbansQh = (URBANS_VISION || []).filter((u) => !u.city);
+  const visionByPlan = new Map(urbansQh.map((u) => [u.id, u]));
+
+  const urbanRows = urbansHt
+    .filter((u) => {
+      if (!wardName) return true;
+      return (u.units || []).some((n) => bareName(n) === bareName(wardName));
+    })
+    .map((u) => {
+      const qh = visionByPlan.get(u.plan) || visionByPlan.get(u.id) || null;
+      const firstUnit = (u.units || [])[0] || '';
+      return {
+        id: u.id,
+        name: u.name,
+        clsHt: u.cls || '—',
+        clsQh: qh?.cls || '—',
+        units: (u.units || []).join(', '),
+        scope: u.scope || '',
+        ward: matchCatalogWard(firstUnit, WARD_NAMES) || firstUnit
+      };
+    });
+  if (wardName && !urbanRows.length && wardLevel614(wardName)) {
+    const city = (URBANS_614 || []).find((u) => u.city);
+    if (city) {
+      urbanRows.push({
+        id: city.id,
+        name: city.name,
+        clsHt: city.cls || '—',
+        clsQh: '—',
+        units: city.scope || 'Toàn thành phố',
+        scope: city.scope || '',
+        ward: wardName
+      });
+    }
+  }
+
+  const pop = wardName
+    ? (wards[0]?.pop ?? null)
+    : (Number(dvhcCity?.pop) || wardEntries.reduce((s, [, r]) => s + (Number(r?.pop) || 0), 0));
+  const km2 = wardName
+    ? (wards[0]?.km2 ?? null)
+    : (Number(dvhcCity?.km2) || round2(wardEntries.reduce((s, [, r]) => s + (Number(r?.km2) || 0), 0)));
+
+  return {
+    ready: wardEntries.length > 0,
+    wardCount: wardName ? wards.length : wardEntries.length,
+    pop,
+    km2,
+    urbanPct: wardName ? null : (urbanizationHt2025?.pct != null ? round1(urbanizationHt2025.pct) : null),
+    urbanPop: wardName ? null : (urbanizationHt2025?.urbanPop ?? null),
+    urbansHt: wardName ? urbanRows.length : urbansHt.length,
+    urbansQh: wardName
+      ? urbansQh.filter((u) => (u.units || []).some((n) => bareName(n) === bareName(wardName))).length
+      : urbansQh.length,
+    classCounts,
+    classSlices: [
+      { key: 'II', label: 'Phường loại II', count: classCounts.II },
+      { key: 'III', label: 'Phường loại III', count: classCounts.III },
+      { key: 'xa', label: 'Xã', count: classCounts.xa }
+    ],
+    wards,
+    urbanRows,
+    wards614Count: WARDS_614.length
+  };
+}
+
+/** Trục C: lớp HTKT theo ngành (catalog hoặc snapshot). Không đọc GeoJSON. */
+export function summarizeAxisC({
+  htLayers = null,
+  snapshot = null,
+  htktCeilings = [],
+  congSuat = null,
+  qhpkHookNote = '',
+  filter = DASH_DEFAULT_FILTER
+} = {}) {
+  const sectorIds = new Set(SECTORS.map((s) => s.id));
+  const live = Array.isArray(htLayers) && htLayers.length
+    ? htLayers.filter((l) => l && !l.base && sectorIds.has(l.sector))
+    : null;
+
+  let sectors;
+  let totalLayers = 0;
+  let ht = 0;
+  let qh = 0;
+  let source = 'none';
+
+  if (live?.length) {
+    source = 'catalog';
+    const by = new Map(SECTORS.map((s) => [s.id, {
+      key: s.id,
+      label: s.label,
+      total: 0,
+      ht: 0,
+      qh: 0,
+      byLevel: { QHC25: 0, QHC10: 0, QHPK: 0, QHCT: 0, khac: 0 }
+    }]));
+    for (const layer of live) {
+      const slot = by.get(layer.sector);
+      if (!slot) continue;
+      slot.total += 1;
+      totalLayers += 1;
+      const kind = htktKindOf(layer);
+      if (kind === 'hien-trang') { slot.ht += 1; ht += 1; }
+      else if (kind === 'quy-hoach') { slot.qh += 1; qh += 1; }
+      const lv = canonHtktLevel(layer.level);
+      slot.byLevel[lv] += 1;
+    }
+    sectors = [...by.values()];
+  } else if (snapshot?.chuyenNganh?.sectors?.length) {
+    source = 'snapshot';
+    sectors = SECTORS.map((s) => {
+      const hit = snapshot.chuyenNganh.sectors.find((x) => x.key === s.id) || {};
+      const total = Number(hit.total) || 0;
+      const htN = Number(hit.byStatus?.['hien-trang']) || 0;
+      const qhN = Number(hit.byStatus?.['quy-hoach']) || 0;
+      totalLayers += total;
+      ht += htN;
+      qh += qhN;
+      return {
+        key: s.id,
+        label: s.label,
+        total,
+        ht: htN,
+        qh: qhN,
+        byLevel: {
+          QHC25: 0,
+          QHC10: Number(hit.byLevel?.QHC) || 0,
+          QHPK: Number(hit.byLevel?.QHPK) || 0,
+          QHCT: Number(hit.byLevel?.QHCT) || 0,
+          khac: 0
+        }
+      };
+    });
+  } else {
+    sectors = SECTORS.map((s) => ({
+      key: s.id, label: s.label, total: 0, ht: 0, qh: 0,
+      byLevel: { QHC25: 0, QHC10: 0, QHPK: 0, QHCT: 0, khac: 0 }
+    }));
+  }
+
+  const ceilings = Array.isArray(htktCeilings) ? htktCeilings : [];
+  const setCeilings = ceilings.filter((t) => t.status === 'da-dien').length;
+  const congRows = Array.isArray(congSuat?.rows) ? congSuat.rows : [];
+  const congFilled = congRows.filter((r) => r && r.giaTri != null && Number.isFinite(Number(r.giaTri))).length;
+  const qhpkLayers = sectors.reduce((sum, s) => sum + (Number(s.byLevel?.QHPK) || 0), 0);
+
+  return {
+    ready: source !== 'none',
+    source,
+    totalLayers: source === 'none' ? null : totalLayers,
+    ht: source === 'none' ? null : ht,
+    qh: source === 'none' ? null : qh,
+    sectorsWithLayers: source === 'none' ? null : sectors.filter((s) => s.total > 0).length,
+    sectors,
+    ceilings,
+    setCeilings,
+    ceilingTotal: ceilings.length,
+    congSuatFilled: congFilled,
+    congSuatTotal: congRows.length,
+    qhpkHookNote: qhpkLayers > 0
+      ? ''
+      : (qhpkHookNote || 'Chưa có lớp HTKT cấp QHPK. Không tự tổng hợp tuyến.'),
+    wardNote: wardFilterName(filter)
+      ? 'Lớp HTKT gắn theo thành phố / đô thị, không tách từng phường.'
+      : ''
+  };
+}
+
+/** Trục D: điểm HTXH đã duyệt / đề xuất / quy hoạch. Không tính heatmap. */
+export function summarizeAxisD({
+  htPoints = null,
+  planPoints = null,
+  filter = DASH_DEFAULT_FILTER
+} = {}) {
+  if (!Array.isArray(htPoints)) {
+    return {
+      ready: false,
+      approved: null,
+      pending: null,
+      planCount: null,
+      typesWithData: null,
+      types: [],
+      wards: [],
+      htCount: null,
+      qhCount: null,
+      planChange: PLAN_CHANGE_KEYS.map((k) => ({ key: k, label: PLAN_CHANGE_LABELS[k], count: 0 }))
+    };
+  }
+
+  const wardName = wardFilterName(filter);
+  const typeIds = Object.keys(XAHOI_TYPE_LABELS);
+  const htScoped = htPoints.filter((it) => typeIds.includes(xaHoiTypeOf(it)) && pointMatchesWard(it, wardName));
+  const approved = htScoped.filter((it) => isApproved(it.status)).length;
+  const pending = htScoped.length - approved;
+
+  const planSrc = Array.isArray(planPoints) ? planPoints : [];
+  const planScoped = planSrc.filter((it) => typeIds.includes(xaHoiTypeOf(it)) && pointMatchesWard(it, wardName));
+
+  const typeMap = new Map(typeIds.map((id) => [id, {
+    id, label: XAHOI_TYPE_LABELS[id], approved: 0, pending: 0, plan: 0, total: 0
+  }]));
+  for (const it of htScoped) {
+    const slot = typeMap.get(xaHoiTypeOf(it));
+    if (!slot) continue;
+    slot.total += 1;
+    if (isApproved(it.status)) slot.approved += 1;
+    else slot.pending += 1;
+  }
+  for (const it of planScoped) {
+    const slot = typeMap.get(xaHoiTypeOf(it));
+    if (slot) slot.plan += 1;
+  }
+  const types = [...typeMap.values()].filter((t) => t.total > 0 || t.plan > 0);
+
+  const wardMap = new Map(WARD_NAMES.map((name) => [name, { name, approved: 0, pending: 0, total: 0 }]));
+  for (const it of htScoped) {
+    const w = pointWard(it);
+    const slot = w ? wardMap.get(w) : null;
+    if (!slot) continue;
+    slot.total += 1;
+    if (isApproved(it.status)) slot.approved += 1;
+    else slot.pending += 1;
+  }
+  let wards = [...wardMap.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'vi'));
+  if (wardName) wards = wards.filter((w) => w.name === wardName);
+
+  const changeCounts = Object.fromEntries(PLAN_CHANGE_KEYS.map((k) => [k, 0]));
+  for (const it of htScoped) {
+    const k = PLAN_CHANGE_KEYS.includes(it.planChange) ? it.planChange : 'none';
+    changeCounts[k] += 1;
+  }
+
+  return {
+    ready: true,
+    approved,
+    pending,
+    planCount: planScoped.length,
+    typesWithData: types.length,
+    types,
+    wards,
+    htCount: htScoped.length,
+    qhCount: planScoped.length,
+    planChange: PLAN_CHANGE_KEYS.map((k) => ({ key: k, label: PLAN_CHANGE_LABELS[k], count: changeCounts[k] }))
+  };
+}
+
+/** Trục E: công trình Pháp QĐ 1152 + quy chế TP. Không tải PDF/ảnh. */
+export function summarizeAxisE({
+  archItems = null,
+  quyChe = null,
+  quyChePhamVi = null,
+  filter = DASH_DEFAULT_FILTER
+} = {}) {
+  if (!Array.isArray(archItems)) {
+    return {
+      ready: false,
+      total: null,
+      groupA: null,
+      groupB: null,
+      wardCount: null,
+      quyCheCount: null,
+      phamViCount: null,
+      groups: [],
+      wards: [],
+      rows: []
+    };
+  }
+
+  const wardName = wardFilterName(filter);
+  const scoped = archItems.filter((it) => pointMatchesWard({ phuong: it.phuong, ward: it.phuong }, wardName));
+  const groupA = scoped.filter((it) => it.nhom === 'A').length;
+  const groupB = scoped.filter((it) => it.nhom === 'B').length;
+  const wardSet = new Set(scoped.map((it) => pointWard({ ward: it.phuong })).filter(Boolean));
+
+  const wardMap = new Map();
+  for (const it of scoped) {
+    const name = pointWard({ ward: it.phuong }) || it.phuong || 'Chưa gán';
+    wardMap.set(name, (wardMap.get(name) || 0) + 1);
+  }
+  const wards = [...wardMap.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+
+  const quyCheCount = Array.isArray(quyChe?.items) ? quyChe.items.length : (quyChe ? 0 : null);
+  const phamViCount = Array.isArray(quyChePhamVi?.items) ? quyChePhamVi.items.length : (quyChePhamVi ? 0 : null);
+
+  return {
+    ready: true,
+    total: scoped.length,
+    groupA,
+    groupB,
+    wardCount: wardSet.size,
+    quyCheCount,
+    phamViCount,
+    groups: [
+      { key: 'A', label: 'A. Cơ quan nhà nước', count: groupA },
+      { key: 'B', label: 'B. Tổ chức', count: groupB }
+    ],
+    wards,
+    rows: scoped.map((it) => ({
+      id: it.id,
+      ten: it.ten || '',
+      nhom: it.nhom || '',
+      phuong: it.phuong || '',
+      chatLuong: it.chatLuong || '',
+      xepHang: it.xepHang || '—',
+      namXayDung: it.namXayDung || ''
+    }))
+  };
+}
+
 /**
  * Tổng hợp đầy đủ 6 khối chỉ tiêu cho Dashboard.
  */
@@ -754,6 +1168,14 @@ export function computeDashboardMetrics({
   dvhcCity = DVHC_CITY,
   urbanizationHt2025 = null,
   qhpkCoverLive = null,
+  htLayers = null,
+  htPoints = null,
+  planPoints = null,
+  archItems = null,
+  quyChe = null,
+  quyChePhamVi = null,
+  congSuat = null,
+  qhpkHookNote = '',
   filter = DASH_DEFAULT_FILTER,
   refYear = new Date().getFullYear(),
   refDate = null
@@ -792,6 +1214,12 @@ export function computeDashboardMetrics({
   const linked = summarizeLinkedAxes({ qd108, qd3474, qd1372, dvhcCity, urbanizationHt2025 });
   const invest = summarizeInvest(investItems);
   const wardPart = summarizeWards(rows);
+  const axisA = summarizeAxisA({ dvhcCity, urbanizationHt2025, filter });
+  const axisC = summarizeAxisC({
+    htLayers, snapshot, htktCeilings: linked.htktCeilings, congSuat, qhpkHookNote, filter
+  });
+  const axisD = summarizeAxisD({ htPoints, planPoints, filter });
+  const axisE = summarizeAxisE({ archItems, quyChe, quyChePhamVi, filter });
 
   const qd108Pop2030 = linked.urbanRoadmap[1]?.pop ?? null;
   const qd108Pop2045 = linked.urbanRoadmap[2]?.pop ?? null;
@@ -861,7 +1289,19 @@ export function computeDashboardMetrics({
       chuyenNganh: snapshot?.chuyenNganh || null
     },
     linked,
-    invest
+    invest,
+    axisA,
+    axisC,
+    axisD,
+    axisE,
+    overview: {
+      A: { label: 'A. Đô thị', value: axisA.urbanPct, unit: '% đô thị hóa', sub: axisA.pop != null ? `${axisA.wardCount} ĐVHC · ${Number(axisA.pop).toLocaleString('vi-VN')} người` : '—' },
+      B: { label: 'B. Quy hoạch', value: rows.length, unit: 'đồ án', sub: `QHC ${byLevel.QHC} · QHPK ${byLevel.QHPK} · QHCT ${byLevel.QHCT}` },
+      C: { label: 'C. HTKT', value: axisC.totalLayers, unit: 'lớp', sub: axisC.ready ? `${axisC.sectorsWithLayers} ngành có lớp` : 'Chưa nạp catalog' },
+      D: { label: 'D. HTXH', value: axisD.approved, unit: 'điểm đã duyệt', sub: axisD.ready ? `Đề xuất ${axisD.pending} · QH ${axisD.planCount}` : 'Chưa nạp điểm' },
+      E: { label: 'E. Kiến trúc', value: axisE.total, unit: 'công trình', sub: axisE.ready ? `Nhóm A ${axisE.groupA} · B ${axisE.groupB}` : 'Chưa nạp danh mục' },
+      F: { label: 'F. Đầu tư', value: invest.total, unit: 'dự án', sub: invest.total > 0 ? `Có ranh ${invest.withBoundary}` : 'Chưa nạp danh mục F' }
+    }
   };
 }
 
@@ -877,7 +1317,7 @@ export function buildDashboardCsv(metrics) {
   const push = (...cols) => lines.push(cols.map(csvCell).join(','));
 
   const f = metrics.meta?.filter || {};
-  push('BÁO CÁO THỐNG KÊ QUY HOẠCH TP. HUẾ');
+  push('BÁO CÁO THỐNG KÊ HẠ TẦNG VÀ QUY HOẠCH TP. HUẾ');
   push('Hiệu lực', f.validity || 'active', 'Địa bàn', f.ward || 'Toàn thành phố', 'Cấp', f.level || 'Tất cả', 'Loại', f.loai || 'Tất cả', 'Năm', `${f.yearFrom || ''}..${f.yearTo || ''}`);
   push('');
 
@@ -928,6 +1368,56 @@ export function buildDashboardCsv(metrics) {
   for (const g of metrics.invest.groups) {
     const scaleText = g.scaleCount > 0 ? `${g.scaleSum} ${g.scaleUnit} (${g.scaleCount} DA)` : '';
     push(g.label, g.total, g.withBoundary, g.withoutBoundary, g.areaHa, scaleText);
+  }
+  push('');
+
+  const a = metrics.axisA;
+  if (a) {
+    push('VII. HỆ THỐNG ĐÔ THỊ (TRỤC A)');
+    push('Chỉ tiêu', 'Giá trị');
+    push('Số ĐVHC', a.wardCount);
+    push('Dân số', a.pop ?? '—');
+    push('Diện tích (km2)', a.km2 ?? '—');
+    push('Tỷ lệ đô thị hóa 2025 (%)', a.urbanPct ?? '—');
+    push('Đô thị QĐ 614', a.urbansHt);
+    push('Đô thị QĐ 756', a.urbansQh);
+    push('Phường loại II', a.classCounts?.II ?? '');
+    push('Phường loại III', a.classCounts?.III ?? '');
+    push('Xã', a.classCounts?.xa ?? '');
+    push('');
+    push('Đô thị', 'Loại HT (614)', 'Loại QH (756)', 'Phường / xã');
+    for (const u of a.urbanRows || []) push(u.name, u.clsHt, u.clsQh, u.units);
+    push('');
+  }
+
+  const c = metrics.axisC;
+  if (c) {
+    push('VIII. HẠ TẦNG KỸ THUẬT (TRỤC C)');
+    push('Ngành', 'Tổng lớp', 'Hiện trạng', 'Quy hoạch', 'QHC25', 'QHC10', 'QHPK', 'QHCT');
+    for (const s of c.sectors || []) {
+      push(s.label, s.total, s.ht, s.qh, s.byLevel?.QHC25 ?? 0, s.byLevel?.QHC10 ?? 0, s.byLevel?.QHPK ?? 0, s.byLevel?.QHCT ?? 0);
+    }
+    push('Trần QĐ 108 đã chốt', c.setCeilings, `/${c.ceilingTotal}`);
+    if (c.qhpkHookNote) push('Ghi chú QHPK', c.qhpkHookNote);
+    push('');
+  }
+
+  const d = metrics.axisD;
+  if (d) {
+    push('IX. HẠ TẦNG XÃ HỘI (TRỤC D)');
+    push('Đã duyệt', d.approved ?? '—', 'Đề xuất', d.pending ?? '—', 'Quy hoạch', d.planCount ?? '—');
+    push('Loại', 'Đã duyệt', 'Đề xuất', 'Quy hoạch', 'Tổng HT');
+    for (const t of d.types || []) push(t.label, t.approved, t.pending, t.plan, t.total);
+    push('');
+  }
+
+  const e = metrics.axisE;
+  if (e) {
+    push('X. QUẢN LÝ KIẾN TRÚC (TRỤC E)');
+    push('Công trình', e.total ?? '—', 'Nhóm A', e.groupA ?? '—', 'Nhóm B', e.groupB ?? '—');
+    push('Quy chế', e.quyCheCount ?? '—', 'Vùng phạm vi', e.phamViCount ?? '—');
+    push('Công trình', 'Nhóm', 'Phường / xã', 'Xếp hạng');
+    for (const r of e.rows || []) push(r.ten, r.nhom, r.phuong, r.xepHang);
   }
 
   return '\uFEFF' + lines.join('\r\n');

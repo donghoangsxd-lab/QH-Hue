@@ -12004,7 +12004,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   white-space: nowrap;
 }
 
-/* Thanh Tab điều hướng 4 chế độ xem gọn trong 1 khung màn hình */
+/* Thanh Tab sáu trục, cuộn ngang khi hẹp */
 .pd-tabs {
   display: inline-flex;
   align-items: center;
@@ -12013,7 +12013,19 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   border-radius: 7px;
   background: rgba(2, 6, 23, 0.65);
   border: 1px solid var(--border-soft);
+  max-width: min(100%, 720px);
+  overflow-x: auto;
+  flex-wrap: nowrap;
 }
+.pd-b-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.pd-b-chips[hidden] { display: none !important; }
+.pd-filter-b[hidden] { display: none !important; }
 .pd-tab {
   height: 25px;
   padding: 0 9px;
@@ -12133,9 +12145,8 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.2;
 }
 .pd-kpi-val {
   font-size: 17px;
@@ -12148,16 +12159,14 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 .pd-kpi-sub {
   font-size: 10.5px;
   color: var(--text-main);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.25;
 }
 .pd-kpi-foot {
   font-size: 10px;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 /* Vùng nội dung chính — mỗi tab lấp khít 100% chiều cao khung, 0 khoảng trống thừa */
@@ -12172,7 +12181,6 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 .pd-pane { display: none; flex: 1 1 auto; min-height: 0; }
 .pd-pane.is-active { display: flex; flex-direction: column; }
-.pd-body[data-active-tab="all"] .pd-pane { display: flex; flex-direction: column; flex: 0 0 auto; }
 
 /* Bento Grid cho từng Tab */
 .pd-bento {
@@ -12202,8 +12210,40 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 
 .pd-bento-3x2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(245px, 1fr) minmax(245px, 1fr);
+  grid-auto-rows: minmax(245px, auto);
 }
+.pd-span-axis { grid-column: 1 / -1; min-height: 220px; }
+.pd-pane[data-pd-pane="axisE"] .pd-bento-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pd-pane[data-pd-pane="axisA"] .pd-bento-3x2 > article:nth-child(4) { grid-column: 1 / -1; }
+
+.pd-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+}
+.pd-ov-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--accent-cyan);
+  background: rgba(20, 30, 50, 0.88);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 132px;
+}
+.pd-ov-card:hover { border-color: rgba(var(--cyan-rgb), 0.5); background: rgba(30, 41, 59, 0.98); }
+.pd-ov-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent-cyan); text-transform: uppercase; }
+.pd-ov-val { font-size: 26px; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pd-ov-unit { font-size: 12px; color: var(--text-main); }
+.pd-ov-sub { font-size: 11px; color: var(--text-muted); }
+.pd-ov-go { margin-top: auto; font-size: 11px; color: var(--accent-cyan); font-weight: 600; }
 
 .pd-bento-invest {
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -12304,6 +12344,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   padding-right: 2px;
 }
 .pd-chart-wards { min-height: 360px; }
+.pd-chart-wards-40 { min-height: 720px; }
 
 .pd-mini-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pd-mini-row {
@@ -12540,6 +12581,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .pd-bento-spatial { grid-template-columns: 1fr; grid-template-rows: auto; }
   .pd-spatial-right { grid-template-rows: auto auto; }
   .pd-bento-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .pd-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pd-bento-invest { grid-template-columns: 1fr; grid-template-rows: auto; }
   .pd-chart-fill { min-height: 220px; }
   .pd-table-fill { max-height: 260px; }
@@ -12548,7 +12590,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .pd-modal { padding: 0; }
   .pd-shell { border-radius: 0; border: 0; }
   .pd-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pd-bento-3x2, .pd-land-split, .pd-roadmap-grid { grid-template-columns: 1fr; }
+  .pd-bento-3x2, .pd-land-split, .pd-roadmap-grid, .pd-overview-grid { grid-template-columns: 1fr; }
   .pd-tabs { width: 100%; overflow-x: auto; }
   .pd-filters select, .pd-filters select.pd-sel-ward { min-width: 104px; flex: 1 1 auto; }
 }
@@ -12570,7 +12612,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   body.plan-dash-open > *:not(#planDashModal) { display: none !important; }
   body.plan-dash-open #planDashModal { position: static; background: #fff; color: #0f172a; padding: 0; }
   body.plan-dash-open .pd-shell { height: auto; border: 0; box-shadow: none; background: #fff; }
-  body.plan-dash-open .pd-head-actions, body.plan-dash-open .pd-filters, body.plan-dash-open .pd-tabs { display: none !important; }
+  body.plan-dash-open .pd-head-actions, body.plan-dash-open .pd-filters, body.plan-dash-open .pd-tabs, body.plan-dash-open .pd-b-chips { display: none !important; }
   body.plan-dash-open .pd-body { overflow: visible; }
   body.plan-dash-open .pd-pane { display: flex !important; flex-direction: column; page-break-inside: avoid; }
 }

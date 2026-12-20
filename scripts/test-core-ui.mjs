@@ -2382,17 +2382,36 @@ assert.match(read('docs/ui-spec.md'), /setPrintHatchScale|underlayRasters/);
   assert.match(read('docs/ui-spec.md'), /landAliasName|Chân Mây.*mượn màu/);
 }
 
-// Dashboard thống kê quy hoạch (#planDashModal): nút mở ở bảng B (trước flip) và Giới thiệu, giữ nguyên thứ tự nút lõi.
+// Dashboard thống kê hạ tầng và quy hoạch (#planDashModal): nút mở ở bảng B (trước flip) và Giới thiệu, giữ nguyên thứ tự nút lõi.
 {
   assert.match(html, /id="btnOpenPlanDashboard"/);
   assert.match(html, /id="planDashModal"/);
   assert.match(html, /id="pdAgeList"/);
   assert.match(html, /id="pdAgeHeadline"/);
+  assert.match(html, /DASHBOARD THỐNG KÊ HẠ TẦNG &amp; QUY HOẠCH HUẾ/);
+  assert.match(html, /data-pd-tab="overview"/);
+  assert.match(html, /data-pd-tab="A"/);
+  assert.match(html, /data-pd-tab="B"/);
+  assert.match(html, /data-pd-tab="C"/);
+  assert.match(html, /data-pd-tab="D"/);
+  assert.match(html, /data-pd-tab="E"/);
+  assert.match(html, /data-pd-tab="F"/);
+  assert.match(html, /id="pdBChips"/);
+  assert.match(html, /data-pd-pane="overview"/);
+  assert.match(html, /data-pd-pane="axisA"/);
+  assert.match(html, /data-pd-pane="axisC"/);
+  assert.match(html, /data-pd-pane="axisD"/);
+  assert.match(html, /data-pd-pane="axisE"/);
+  assert.match(html, /id="pdBtnOpenAxis"/);
   assert.ok(html.indexOf('id="btnOpenPlanDashboard"') < html.indexOf('id="btnCatalogFlipChart"'));
   assert.match(read('public/js/overview.js'), /id="btnOverviewPlanDashboard"/);
-  assert.match(read('docs/ui-spec.md'), /planDashModal|btnOpenPlanDashboard|Dashboard thống kê quy hoạch/);
+  assert.match(read('docs/ui-spec.md'), /planDashModal|btnOpenPlanDashboard|Dashboard thống kê/);
+  assert.match(read('docs/ui-spec.md'), /Tổng quan.*A\. Đô thị.*B\. Quy hoạch/s);
   assert.match(read('docs/ui-spec.md'), /chồng lấn ranh|pdAgeList/);
   assert.match(read('public/js/planningDashboardCore.js'), /coverRatioPct|isPlanOverFiveYears|coverOverlapNote/);
+  assert.match(read('public/js/planningDashboardCore.js'), /summarizeAxisA|summarizeAxisC|summarizeAxisD|summarizeAxisE/);
+  assert.match(read('public/js/overviewDemo.js'), /qh:axis-tab/);
+  assert.doesNotMatch(read('public/js/overviewDemo.js'), /\[data-main-tab=/);
   assert.doesNotMatch(read('public/js/qhpkCover.js'), /Math\.min\(covered,\s*total\)/);
 }
 
