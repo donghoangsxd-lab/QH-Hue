@@ -2479,11 +2479,12 @@ function paintTopStrip(yearStats, wardStats, tickColor, chartRows = []) {
       topYearChart.data.datasets[0].data = timeline.map((x) => x.QHC);
       topYearChart.data.datasets[1].data = timeline.map((x) => x.QHPK);
       topYearChart.data.datasets[2].data = timeline.map((x) => x.QHCT);
+      ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
       topYearChart.data.datasets[3].data = timeline.map((x) => x.dccb + x.dinhChinh);
       topYearChart.update();
     } else {
       if (topYearChart) topYearChart.destroy();
-      topYearChart = createPlanTimelineChart(yC, timeline);
+      topYearChart = createPlanTimelineChart(yC, timeline, { legendDisplay: false, levelColors: B_LEVEL_COLORS });
     }
     const ageEl = $('catalogAgeBars');
     if (ageEl) ageEl.innerHTML = planAgeBarsHtml(metrics.progress.age);
