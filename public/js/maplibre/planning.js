@@ -28,6 +28,19 @@ import { queueRanhApply } from './ranhLayer.js';
 /** Hoa văn TT16 trên lớp QHC 1/10.000 — thấp hơn ngưỡng chung (QHPK/QHCT vẫn 16). */
 export const QHC_10000_PATTERN_ZOOM = 15;
 
+/**
+ * line-width viền lô theo zoom. MapLibre từ chối cả lớp line nếu các mốc interpolate không tăng nghiêm ngặt:
+ * QHC 1/10.000 có patZ=15 nên mốc 15.5 đứng sau patZ-0.01=14.99 → lớp plan-qhc_10000-line không được gắn (mất ranh lô).
+ * Chỉ thêm mốc 15.5 khi nó nằm giữa mốc đầu và patZ-0.01; QHPK/QHCT (patZ=16) giữ nguyên biểu thức cũ.
+ */
+export function outlineLineWidthExpr(minz, patZ) {
+  const z0 = Math.min(minz, 13);
+  const expr = ['interpolate', ['linear'], ['zoom'], z0, 0.5];
+  if (15.5 > z0 && 15.5 < patZ - 0.01) expr.push(15.5, 0.5);
+  expr.push(patZ - 0.01, 0.6, patZ, 1.5, 17, 1.85, 18, 2);
+  return expr;
+}
+
 function patternZoomForSlug(slug) {
   return slug === 'qhc_10000' ? QHC_10000_PATTERN_ZOOM : TT16_PATTERN_ZOOM;
 }
@@ -660,15 +673,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         'line-color': ['coalesce', ['get', 'ink'], '#0f172a'],
         'line-opacity': 0.95,
         // Đủ dày từ zoom thấp; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
-        'line-width': [
-          'interpolate', ['linear'], ['zoom'],
-          Math.min(minz, 13), 0.5,
-          15.5, 0.5,
-          patZ - 0.01, 0.6,
-          patZ, 1.5,
-          17, 1.85,
-          18, 2
-        ]
+        'line-width': outlineLineWidthExpr(minz, patZ)
       }
       // Không đặt maxzoom: GeoJSON outline source không bị giới hạn zoom; outline luôn hiện.
     }, before);
