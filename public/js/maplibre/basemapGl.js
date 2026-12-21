@@ -28,6 +28,89 @@ const ESRI_SAT = {
   maxzoom: 19
 };
 
+/** Ảnh vệ tinh lịch sử (chỉ hiển thị). 2020/2015: Esri World Imagery Wayback (XYZ, thứ tự {z}/{y}/{x}).
+ *  2010/2005/2000: Esri Landsat GLS chỉ có exportImage → protocol glsexp đổi z/x/y thành bbox EPSG:3857. */
+export const WAYBACK_ATTR = 'Esri, Vantor, Earthstar Geographics, CNES/Airbus DS, USDA FSA, USGS, Aerogrid, IGN, IGP, and the GIS User Community';
+export const GLS_ATTR = 'Esri, USGS, NASA';
+export const GLS_PROTOCOL = 'glsexp';
+export const HIST_BASEMAPS = {
+  sat2020: {
+    label: 'Vệ tinh 2020 (ảnh 14/07/2020)',
+    tiles: ['https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/15423/{z}/{y}/{x}'],
+    maxzoom: 17,
+    attribution: WAYBACK_ATTR
+  },
+  sat2015: {
+    label: 'Vệ tinh 2015 (ảnh 12/05/2014)',
+    tiles: ['https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/31026/{z}/{y}/{x}'],
+    maxzoom: 17,
+    attribution: WAYBACK_ATTR
+  },
+  sat2010: { label: 'Vệ tinh 2010 (Landsat 30 m)', glsId: 2244, tiles: ['glsexp://2244/{z}/{x}/{y}'], maxzoom: 14, attribution: GLS_ATTR },
+  sat2005: { label: 'Vệ tinh 2005 (Landsat 30 m)', glsId: 15058, tiles: ['glsexp://15058/{z}/{x}/{y}'], maxzoom: 14, attribution: GLS_ATTR },
+  sat2000: { label: 'Vệ tinh 2000 (Landsat 30 m, ảnh 2001)', glsId: 24289, tiles: ['glsexp://24289/{z}/{x}/{y}'], maxzoom: 14, attribution: GLS_ATTR }
+};
+export const HIST_IDS = Object.keys(HIST_BASEMAPS);
+export const isHistBasemap = (id) => Object.prototype.hasOwnProperty.call(HIST_BASEMAPS, id);
+const histSourceId = (id) => 'basemap-' + id;
+const histLayerId = (id) => 'basemap-' + id + '-fill';
+
+const ORIGIN_3857 = 20037508.342789244;
+
+/** Ô XYZ (z/x/y) → bbox [xmin, ymin, xmax, ymax] theo EPSG:3857. */
+export function tileBBox3857(z, x, y) {
+  const n = 2 ** z;
+  const size = (2 * ORIGIN_3857) / n;
+  const xmin = -ORIGIN_3857 + x * size;
+  const ymax = ORIGIN_3857 - y * size;
+  return [xmin, ymax - size, xmin + size, ymax];
+}
+
+/** URL exportImage Landsat GLS cho một ô, khóa đúng cảnh (lockRasterIds) của năm. */
+export function glsExportUrl(lockId, z, x, y) {
+  const b = tileBBox3857(z, x, y).map((v) => v.toFixed(3)).join(',');
+  return 'https://landsat.arcgis.com/arcgis/rest/services/LandsatGLS/MS/ImageServer/exportImage'
+    + '?bbox=' + b + '&bboxSR=3857&imageSR=3857&size=256,256&format=jpg'
+    + '&renderingRule=' + encodeURIComponent('{"rasterFunction":"Natural Color with DRA"}')
+    + '&mosaicRule=' + encodeURIComponent('{"mosaicMethod":"esriMosaicLockRaster","lockRasterIds":[' + Number(lockId) + ']}')
+    + '&f=image';
+}
+
+// PNG 1×1 trong suốt: ô ngoài phạm vi cảnh hoặc lỗi mạng thì để trống, không báo lỗi.
+const EMPTY_PNG = Uint8Array.from([
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137,
+  0, 0, 0, 11, 73, 68, 65, 84, 120, 156, 99, 96, 0, 2, 0, 0, 5, 0, 1, 226, 38, 5, 155, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130
+]);
+
+/** glsexp://<lockId>/<z>/<x>/<y> → ảnh exportImage. MapLibre 5 gọi dạng promise (request, abortController). */
+export async function glsProtocolLoad(params, abortController) {
+  const empty = () => ({ data: EMPTY_PNG.buffer.slice(0) });
+  try {
+    const m = /^glsexp:\/\/(\d+)\/(\d+)\/(\d+)\/(\d+)/.exec(String((params && params.url) || ''));
+    if (!m) return empty();
+    const res = await fetch(glsExportUrl(m[1], Number(m[2]), Number(m[3]), Number(m[4])), {
+      signal: abortController ? abortController.signal : undefined
+    });
+    const type = String((res.headers && res.headers.get('content-type')) || '');
+    if (!res.ok || !/^image\//i.test(type)) return empty();
+    return { data: await res.arrayBuffer() };
+  } catch (err) {
+    if (abortController && abortController.signal && abortController.signal.aborted) throw err;
+    return empty();
+  }
+}
+
+let glsProtocolReady = false;
+/** Đăng ký protocol glsexp đúng một lần. */
+export function ensureGlsProtocol() {
+  if (glsProtocolReady) return true;
+  const ml = typeof globalThis !== 'undefined' ? globalThis.maplibregl : null;
+  if (!ml || typeof ml.addProtocol !== 'function') return false;
+  try { ml.addProtocol(GLS_PROTOCOL, glsProtocolLoad); } catch { /* đã đăng ký */ }
+  glsProtocolReady = true;
+  return true;
+}
+
 const LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const LABEL_TILES = [
   'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
@@ -71,6 +154,34 @@ function ensureEsriSatSource(map) {
     attribution: ESRI_SAT.attribution,
     maxzoom: ESRI_SAT.maxzoom
   });
+}
+
+function ensureHistSources(map) {
+  ensureGlsProtocol();
+  for (const id of HIST_IDS) {
+    const def = HIST_BASEMAPS[id];
+    if (!map.getSource(histSourceId(id))) {
+      map.addSource(histSourceId(id), {
+        type: 'raster',
+        tiles: def.tiles,
+        tileSize: 256,
+        attribution: def.attribution,
+        maxzoom: def.maxzoom
+      });
+    }
+    if (!map.getLayer(histLayerId(id)) && map.getSource(histSourceId(id))) {
+      map.addLayer({
+        id: histLayerId(id),
+        type: 'raster',
+        source: histSourceId(id),
+        layout: { visibility: 'none' }
+      }, ANCHOR.basemap);
+    }
+  }
+}
+
+function setHistVisibility(map, activeId) {
+  for (const id of HIST_IDS) setRasterVisibility(map, histLayerId(id), id === activeId);
 }
 
 function ensureLabelsSource(map) {
@@ -181,6 +292,7 @@ function applyMode(map, id) {
   ensureEsriSource(map);
   ensureEsriSatSource(map);
   ensureStreetBg(map);
+  ensureHistSources(map);
   if (!map.getLayer('basemap-sat-fill') && map.getSource('basemap-sat')) {
     map.addLayer({
       id: 'basemap-sat-fill',
@@ -212,6 +324,7 @@ function applyMode(map, id) {
     setRasterVisibility(map, 'basemap-sat-fill', true);
     setRasterVisibility(map, 'basemap-esri-fill', false);
     setRasterVisibility(map, 'basemap-esri-sat-fill', false);
+    setHistVisibility(map, null);
     return Promise.resolve();
   }
 
@@ -221,12 +334,24 @@ function applyMode(map, id) {
     setRasterVisibility(map, 'basemap-sat-fill', false);
     setRasterVisibility(map, 'basemap-esri-fill', false);
     setRasterVisibility(map, 'basemap-esri-sat-fill', true);
+    setHistVisibility(map, null);
+    return Promise.resolve();
+  }
+
+  if (isHistBasemap(id)) {
+    removeLibertyLayers(map);
+    setStreetBg(map, false);
+    setRasterVisibility(map, 'basemap-sat-fill', false);
+    setRasterVisibility(map, 'basemap-esri-fill', false);
+    setRasterVisibility(map, 'basemap-esri-sat-fill', false);
+    setHistVisibility(map, id);
     return Promise.resolve();
   }
 
   // positron / đường phố — tông sáng như Leaflet (Liberty hoặc Esri Light Gray).
   setRasterVisibility(map, 'basemap-sat-fill', false);
   setRasterVisibility(map, 'basemap-esri-sat-fill', false);
+  setHistVisibility(map, null);
   setStreetBg(map, true);
   return applyLiberty(map).then((ok) => {
     if (!ok) {
@@ -260,8 +385,13 @@ export function detachBasemapGl(map) {
   maps = maps.filter((m) => m !== map);
 }
 
+function normalizeBasemapId(id) {
+  if (id === 'positron' || id === 'esri' || isHistBasemap(id)) return id;
+  return 'google';
+}
+
 export function selectBasemapGl(id) {
-  current = id === 'positron' ? 'positron' : (id === 'esri' ? 'esri' : 'google');
+  current = normalizeBasemapId(id);
   const sel = document.getElementById('basemapSelect');
   if (sel && sel.value !== current) sel.value = current;
   return Promise.all(maps.map((m) => applyMode(m, current).then(() => syncLabels(m)))).then(() => {
@@ -284,7 +414,7 @@ export function initBasemapUiGl() {
     sel.value = current;
     sel.addEventListener('change', () => {
       const v = sel.value;
-      selectBasemapGl(v === 'positron' ? 'positron' : (v === 'esri' ? 'esri' : 'google'));
+      selectBasemapGl(v);
     });
   }
   const btnLabels = document.getElementById('btnRoadLabels');

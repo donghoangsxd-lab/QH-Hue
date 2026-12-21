@@ -15,7 +15,7 @@ import {
   getQhcRasterOpacity,
   qhcRasterWantedIds
 } from '../qhcRasterLayer.js';
-import { GOOGLE_SAT_TILES, currentBasemapGl } from './basemapGl.js';
+import { GOOGLE_SAT_TILES, currentBasemapGl, HIST_IDS, isHistBasemap } from './basemapGl.js';
 import { googleSatTileZoom } from './googleRasterTiles.js';
 
 const MAX_NATIVE_Z = 18;
@@ -436,6 +436,7 @@ function setBasemapGlHidden(map, hide) {
     setLayerVis(map, 'basemap-sat-fill', false);
     setLayerVis(map, 'basemap-esri-fill', false);
     setLayerVis(map, 'basemap-esri-sat-fill', false);
+    for (const id of HIST_IDS) setLayerVis(map, 'basemap-' + id + '-fill', false);
     setLayerVis(map, 'basemap-labels-fill', false);
     for (const layer of map.getStyle()?.layers || []) {
       if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
@@ -447,6 +448,14 @@ function setBasemapGlHidden(map, hide) {
     setLayerVis(map, 'basemap-sat-fill', true);
     setLayerVis(map, 'basemap-esri-fill', false);
     setLayerVis(map, 'basemap-esri-sat-fill', false);
+    for (const layer of map.getStyle()?.layers || []) {
+      if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
+    }
+  } else if (isHistBasemap(mode)) {
+    setLayerVis(map, 'basemap-sat-fill', false);
+    setLayerVis(map, 'basemap-esri-fill', false);
+    setLayerVis(map, 'basemap-esri-sat-fill', false);
+    for (const id of HIST_IDS) setLayerVis(map, 'basemap-' + id + '-fill', id === mode);
     for (const layer of map.getStyle()?.layers || []) {
       if (String(layer.id || '').startsWith('ofm-')) setLayerVis(map, layer.id, false);
     }
