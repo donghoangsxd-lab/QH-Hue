@@ -97,9 +97,14 @@ for (;;) {
  try {
   const chromium = await loadChromium();
   browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1600, height: 900 } });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('crash', () => console.log('PAGE CRASH'));
+  page.on('close', () => console.log('PAGE CLOSE'));
+  page.on('console', (m) => { const t = m.text(); if (/reload|webgl|context|lost|error|fail/i.test(t)) console.log('console', m.type(), t.slice(0, 200)); });
+  page.on('request', (rq) => { if (rq.isNavigationRequest() && rq.frame() === page.mainFrame()) console.log('nav request', rq.url()); });
   let navs = 0;
   page.on('framenavigated', (fr) => { if (fr === page.mainFrame()) { navs++; console.log('navigated', navs, fr.url()); } });
   const recover = async () => {
@@ -118,7 +123,7 @@ for (;;) {
         await page.evaluate(() => window.__maplibreProto.map.jumpTo({ center: [107.5660, 16.4459], zoom: 15 }));
         await page.waitForTimeout(8000);
         if (navs === seen) return;
-      } catch (e) { if (!/context was destroyed|navigation/i.test(String(e && e.message))) throw e; }
+      } catch (e) { console.log('jump error:', String(e && e.message).slice(0, 200), 'closed=', page.isClosed(), 'url=', page.url()); if (!/context was destroyed|navigation|crash/i.test(String(e && e.message))) throw e; }
       console.log('page reloaded before overlap check; recovering');
       await recover();
     }
