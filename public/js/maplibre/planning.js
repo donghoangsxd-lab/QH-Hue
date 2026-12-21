@@ -1,6 +1,6 @@
 import { withDataVersion } from '../dataManifest.js';
 import { QHPK_TILE_LAYER, QHPK_TILE_MIN_Z } from '../qhpkTiles.js';
-import { TT16_PATTERN_ZOOM, loaiDatAliasesForTt16Key } from '../tt16Symbols.js';
+import { TT16_PATTERN_ZOOM, loaiDatAliasesForTt16Key, TRAFFIC_WASH_EVENT } from '../tt16Symbols.js';
 import { schemePatternFilter } from './symbology.js';
 import { ANCHOR } from './style.js';
 import { PROTO_PLANS } from './plans.js';
@@ -52,6 +52,13 @@ export const PATTERN_SOURCE_ID = null;
 export const PATTERN_LAYER_ID = null;
 
 const mapBindings = new WeakMap(); // map → { onSource, onIdle, timer, localIds }
+const planningMaps = new Set();
+let washWired = false;
+function wireWash() {
+  if (washWired || typeof window === 'undefined') return;
+  washWired = true;
+  window.addEventListener(TRAFFIC_WASH_EVENT, () => refreshPlanningWash());
+}
 
 /** Ẩn phần bi_thay_the (so sánh trước/sau: bật hide=false). */
 let hideSuperseded = true;
@@ -773,8 +780,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
   const onIdle = () => scheduleSync();
   map.on('sourcedata', onSource);
   map.on('idle', onIdle);
-  mapBindings.set(map, { onSource, onIdle, getTimer: () => syncTimer });
+  mapBindings.set(map, { onSource, onIdle, getTimer: () => syncTimer, restyleWash });
+  planningMaps.add(map);
+  wireWash();
   if (syncEnabled) queueMicrotask(runSync);
+
+  // Pha trắng khi bật giao thông (trafficWash): màu lô nằm trong feature-state, cache bỏ qua lô đã gán.
+  // Khi wash đổi (bật/tắt GT, hoặc tắt GT 1/25.000 bằng chip B.2 sau khi chuyển sang 1/10.000) phải xoá cache
+  // rồi gán lại, nếu không lô 1/10.000 vẫn giữ màu pha trắng dù wash đã tắt.
+  function restyleWash() {
+    if (destroyed) return;
+    clearSymbologyCache(map);
+    counted.clear();
+    runSync();
+  }
 
   const api = {
     registered: [...registered],
@@ -886,6 +905,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       clearSymbologyCache(map);
       counted.clear();
       mapBindings.delete(map);
+      planningMaps.delete(map);
     }
   };
   return api;
@@ -926,5 +946,12 @@ export function setAllPlansVisible(map, paintInfo, visible) {
   for (const p of plans) {
     if (p.kind === 'boundary') continue;
     paintInfo.setPlanVisible?.(p.slug, visible);
+  }
+}
+
+/** Làm mới màu lô quy hoạch MapLibre khi trạng thái pha trắng giao thông đổi. */
+export function refreshPlanningWash() {
+  for (const map of planningMaps) {
+    try { mapBindings.get(map)?.restyleWash?.(); } catch { /* */ }
   }
 }
