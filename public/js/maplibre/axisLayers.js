@@ -2682,8 +2682,9 @@ function setHeatAndPieVisible(on) {
   const api = infraApi();
   const heatId = INFRA_LAYER.heatmap;
   try { api?.setLayerVisible?.('heatmap', !!on); } catch { /* */ }
+  // P4: lớp mật độ điểm cũ luôn ẩn — api điều khiển ảnh lưới số nhóm 0–8.
   if (map?.getLayer(heatId)) {
-    try { map.setLayoutProperty(heatId, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+    try { map.setLayoutProperty(heatId, 'visibility', 'none'); } catch { /* */ }
   }
   if (!on) {
     try { window.__maplibreHtPie?.refresh?.(); } catch { /* */ }
@@ -2710,6 +2711,7 @@ export function countDLayersVisible() {
   if (!map) return 0;
   const ids = [
     INFRA_LAYER.heatmap,
+    'infra-ht-coverage-raster',
     INFRA_LAYER.htCircle,
     INFRA_LAYER.htPending,
     'infra-ht-pie',

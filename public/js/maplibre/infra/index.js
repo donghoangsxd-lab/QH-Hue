@@ -54,6 +54,8 @@ import { initHtPieCluster } from '../htPieCluster.js';
 import { initServiceAreaBuffers } from '../serviceAreaBuffers.js';
 import { isApproved } from '../../utils.js';
 import { isMapClickLocked } from '../sketchSession.js';
+import { openInfraPointDetail } from './pointPopup.js';
+import { createCoverageHeatmap, COVERAGE_LAYER } from './coverageHeatmap.js';
 
 function lngLatPair(lngLat) {
   if (!lngLat) return null;
@@ -224,7 +226,9 @@ export function initInfra(map, opts = {}) {
   };
   register('htktMarkers', [LAYER.htCircle, LAYER.htPending]);
   register('ht', [LAYER.htCircle, LAYER.htPending]);
-  register('heatmap', [LAYER.heatmap]);
+  // P4: «heatmap» = ảnh lưới số nhóm 0–8 (coverageHeatmap); lớp mật độ điểm cũ luôn ẩn.
+  register('heatmap', [COVERAGE_LAYER]);
+  register(LAYER.heatmap, [COVERAGE_LAYER]);
   register('apartmentLayer', [LAYER.apartment]);
   register('apartment', [LAYER.apartment]);
   register('investLayer', [LAYER.investFill, LAYER.investLine]);
@@ -289,10 +293,14 @@ export function initInfra(map, opts = {}) {
   const htPie = initHtPieCluster(map);
   // Vùng phục vụ ● trục D (Leaflet toggleBuffer / syncBuffer).
   try { initServiceAreaBuffers(map); } catch (err) { console.warn('[infra] serviceAreaBuffers', err); }
+  // P4: bản đồ nhiệt số nhóm hạ tầng 0–8 (không GEE), đặt dưới icon điểm.
+  let coverageHeat = null;
+  try { coverageHeat = createCoverageHeatmap(map, { beforeId: LAYER.htCircle }); } catch (err) { console.warn('[infra] coverageHeatmap', err); }
 
   if (opts.htPoints) {
     writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
     htPie.setPoints?.(opts.htPoints);
+    if (Array.isArray(opts.htPoints)) coverageHeat?.setPoints(opts.htPoints);
   }
   if (opts.apartments) writeSource(map, SRC.apartment, toPointFc(opts.apartments));
   if (opts.investFc) writeSource(map, SRC.invest, opts.investFc);
@@ -361,20 +369,20 @@ export function initInfra(map, opts = {}) {
     }
     const id = props.id;
     if (!id) return;
-    Promise.all([
-      import('../../state.js'),
-      import('../../mapEngine.js')
-    ]).then(([{ state }, me]) => {
-      const list = [...(state.rawDataList || []), ...(state.planDataList || [])];
-      const hit = list.find((p) => p.id === id || p.ID_DoiTuong === id);
-      if (hit && typeof me.onPointClick === 'function') me.onPointClick(hit);
-    }).catch(() => {});
+    // P4: truyền bản đồ MapLibre để onPointClick mở popup neo tại điểm (không rơi về dock Leaflet).
+    openInfraPointDetail(id, map).catch(() => {});
   };
   map.on('click', onInfraClick);
 
   function setLayerVisible(id, on) {
     if (destroyed) return false;
     if (disabled.has(id)) return false;
+    if (coverageHeat && (id === 'heatmap' || id === LAYER.heatmap || id === COVERAGE_LAYER)) {
+      // Lớp mật độ điểm cũ luôn ẩn; bật/tắt ảnh lưới số nhóm.
+      setVis(map, LAYER.heatmap, false);
+      coverageHeat.setVisible(!!on);
+      return true;
+    }
     const ids = layerIndex.get(id) || (map.getLayer(id) ? [id] : null);
     if (!ids || !ids.length) return false;
     let any = false;
@@ -582,6 +590,8 @@ export function initInfra(map, opts = {}) {
     const ok = writeSource(map, SRC.htPoints, fc);
     // Pie cluster D: đồng bộ danh sách đầy đủ (ntKind / ward) khi caller truyền mảng.
     if (Array.isArray(listOrFc)) htPie?.setPoints?.(listOrFc);
+    if (Array.isArray(listOrFc)) coverageHeat?.setPoints(listOrFc);
+    else if (Array.isArray(listOrFc?.features)) coverageHeat?.setPoints(listOrFc.features.map((f) => ({ ...(f.properties || {}), lng: f.geometry?.coordinates?.[0], lat: f.geometry?.coordinates?.[1] })));
     else htPie?.scheduleRefresh?.();
     return ok;
   }
@@ -644,6 +654,8 @@ export function initInfra(map, opts = {}) {
     showParcel,
     showLineGradient,
     setHtPoints,
+    setHeatOpacity: (v) => coverageHeat?.setOpacity(v),
+    getCoverageHeatmap: () => coverageHeat,
     setApartments,
     setInvest,
     clear,
