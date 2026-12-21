@@ -3065,7 +3065,9 @@ export function initChuyenNganh() {
       scheduleSave();
       return;
     }
-    const levelBtn = e.target.closest('[data-cn-level]');
+    // Checkbox đồ án [data-cn-scheme] cũng mang data-cn-level nên không coi là nút đổi cấp,
+    // nếu không paint() dựng lại DOM giữa click làm mất sự kiện change (không bật được đồ án).
+    const levelBtn = e.target.closest('[data-cn-level]:not([data-cn-scheme])');
     if (levelBtn) {
       setBrowseState({ level: levelBtn.dataset.cnLevel });
       paint();
@@ -3270,6 +3272,18 @@ export function initChuyenNganh() {
     const rows = listedForScheme(sector, schemeEl.dataset.cnLevel || level, slug);
     if (e.target.checked) openSchemes.add(slug);
     rows.forEach(l => setLayerOn(l, e.target.checked));
+    // Tắt cả đồ án QHC 1/25.000: nếu không còn lớp con QH giao thông nào bật thì hạ #chk_gt25,
+    // nếu không paintGt25Children() thấy head còn bật + con đều tắt sẽ bật lại 5 lớp quy hoạch.
+    if (!e.target.checked) {
+      const head = document.getElementById('chk_gt25');
+      if (head?.checked) {
+        const kids = qhc25GtChildLayers('quy-hoach');
+        if (kids.length && kids.every((l) => !isLayerOn(l.id))) {
+          head.checked = false;
+          head.indeterminate = false;
+        }
+      }
+    }
     if (e.target.checked) publishSectorLegend(true);
   });
   document.addEventListener('qh:axis-tab', (e) => {

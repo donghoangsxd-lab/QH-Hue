@@ -453,6 +453,15 @@ function axisIsXaHoi() {
   }
 }
 
+function axisIsHaTang() {
+  const dom = document.getElementById('layerMain')?.dataset?.active;
+  if (dom === 'hatang') return true;
+  try {
+    return browseState()?.axis === 'hatang';
+  } catch {
+    return false;
+  }
+}
 function shouldPie(map, list, active) {
   if (!axisIsXaHoi()) return false;
   const wardSelected = state.selectedWard && state.selectedWard !== CITY_NAME;
@@ -579,7 +588,9 @@ export function initHtPieCluster(map) {
       if (mode === 'pie') clearPies();
       mode = 'icon';
       // Ngoài trục D: bắt buộc ẩn icon/pie (không để marker trường học lẫn sang A/C/E).
-      const showIcons = axisIsXaHoi() && active.size > 0;
+      // Trục C (HTKT): điểm sheet theo checkbox (vd. chk_c11 Trạm xe buýt) vẫn hiện sau zoom/pan;
+      // các trục khác ngoài D vẫn ẩn để không lẫn marker.
+      const showIcons = (axisIsXaHoi() || axisIsHaTang()) && active.size > 0;
       setHtIconVisible(map, showIcons);
       setPieVisible(map, false);
       setCityOutline(map, false);
