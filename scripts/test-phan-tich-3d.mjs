@@ -122,8 +122,8 @@ if (/req\.query\.(u|url|data)\b/.test(api)) throw new Error('proxy nhận URL t�
 const osm = fs.readFileSync(new URL('../api/osmClip.js', import.meta.url), 'utf8');
 if (!osm.includes('queryFor') || /req\.query\.(u|url|data|q)\b/.test(osm)) throw new Error('osm nhận câu truy vấn tự do');
 const mapJs = fs.readFileSync(new URL('../public/js/mapEngine.js', import.meta.url), 'utf8');
-if (!mapJs.includes('class="proof-btn pp-3d"') || /phan-tich-3d\.html\?[^`]*target="_blank"/.test(mapJs)) {
-  throw new Error('nút Xem 3D vẫn mở tab mới');
+if (mapJs.includes('pp-3d') || mapJs.includes('point3dButton') || /phan-tich-3d\.html\?[^`]*target="_blank"/.test(mapJs)) {
+  throw new Error('panel tiếp cận hạ tầng vẫn còn nút Xem 3D / mở tab mới');
 }
 const panel = fs.readFileSync(new URL('../public/js/view3dPanel.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8');

@@ -1443,6 +1443,9 @@ body.compare-on .map-title-split { display: inline-flex; }
 .maplibregl-ctrl-top-right { display: none !important; }
 .tb-rotate { display: none; }
 .tb-scroll { display: contents; }
+/* Nút 2D/3D: cùng khuôn nút cột phải, nhãn chữ 3D / 2D */
+.map-toolbar #btnToggle2d3d .tb-2d3d-label { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; line-height: 1; color: inherit; }
+.map-toolbar #btnToggle2d3d[hidden] { display: none !important; }
 .install-app, .install-guide { display: none; }
 
 /* Chuông Có gì mới: ô đầu cột nút. Panel mở sang trái, không đẩy các nút khác. */
@@ -6906,12 +6909,6 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   font-family: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
 }
 .proof-btn:hover { background: rgba(var(--cyan-rgb), 0.25); }
-.proof-btn.pp-3d {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  box-sizing: border-box; margin-top: 8px; min-height: 28px; width: 100%;
-  text-decoration: none; text-align: center;
-}
-.proof-btn.pp-3d .ico { margin: 0; }
 /* Chỉ còn ở bảng tra cứu điểm (không gắn thẻ lô hạ tầng) */
 .ht-assign { margin-top: 6px; }
 .ht-assign:empty { display: none; margin: 0; }
@@ -8911,8 +8908,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, #swipeDivider:f
 .land-popup .lp-dossier .ico { width: 16px; height: 16px; margin: 0; }
 .land-popup .lp-dossier:hover { background: rgba(var(--orange-rgb), 0.14); }
 .land-popup .lp-actions { display: none; }
-.land-popup .lp-actions .proof-btn,
-.land-popup .lp-actions .proof-btn.pp-3d {
+.land-popup .lp-actions .proof-btn {
   flex: 1 1 0; width: auto; min-width: 0; margin-top: 0; min-height: 34px; padding: 4px 6px;
   font-size: 13px; font-weight: 700; line-height: 1.2; white-space: normal;
 }

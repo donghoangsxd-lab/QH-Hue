@@ -777,6 +777,13 @@ export async function wireMapLibreToolbar(ctx = {}) {
   }
 
   try {
+    const { initToggle2d3d } = await import('./toggle2d3d.js');
+    initToggle2d3d();
+  } catch (err) {
+    console.warn('[toolbarWire] toggle2d3d', err);
+  }
+
+  try {
     const { initMobileShell } = await import('../mobileShell.js');
     initMobileShell();
   } catch (err) {
