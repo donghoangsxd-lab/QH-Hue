@@ -232,6 +232,24 @@ function isPlanOn(slug) {
   return planVisibility.get(slug) !== false;
 }
 
+// Chia đôi so sánh cấp: mỗi bản đồ (nửa trái / nửa phải) chỉ hiện nguồn của cấp bên đó.
+// null = không ép, theo planVisibility chung.
+const mapPlanAllow = new WeakMap();
+export function setMapPlanAllow(map, slugs) {
+  if (!map) return;
+  if (!slugs) mapPlanAllow.delete(map);
+  else mapPlanAllow.set(map, new Set(slugs));
+}
+export function getMapPlanAllow(map) {
+  const s = map && mapPlanAllow.get(map);
+  return s ? [...s] : null;
+}
+function isPlanOnFor(map, slug) {
+  const allow = mapPlanAllow.get(map);
+  if (allow && !allow.has(slug)) return false;
+  return isPlanOn(slug);
+}
+
 function setLayersVisibility(map, slug, visible) {
   const ids = layerIds(slug);
   const vis = visible ? 'visible' : 'none';
@@ -389,7 +407,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       map.addLayer(layer, before);
       trackId(lid);
       ensuredPat.add(stamp);
-      if (!isPlanOn(slug)) map.setLayoutProperty(lid, 'visibility', 'none');
+      if (!isPlanOnFor(map, slug)) map.setLayoutProperty(lid, 'visibility', 'none');
     }
   };
 
@@ -430,7 +448,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const isRanh = plan.kind === 'boundary' || plan.level === 'ranh';
     const lineId = isRanh ? ids.ranh : ids.line;
     if (!map.getSource(outlineSourceId(plan.slug)) || !map.getLayer(lineId)) return;
-    if (!isPlanOn(plan.slug)) {
+    if (!isPlanOnFor(map, plan.slug)) {
       setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
       return;
     }
@@ -497,9 +515,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     try {
       // Đồng bộ visibility theo planVisibility chung (map chính + planMap) — gồm ranh_do_an.
       for (const plan of ordered) {
-        setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
+        setLayersVisibility(map, plan.slug, isPlanOnFor(map, plan.slug));
       }
-      const activePlans = ordered.filter((p) => isPlanOn(p.slug));
+      const activePlans = ordered.filter((p) => isPlanOnFor(map, p.slug));
       const { stats, patternKeys } = syncFeatureSymbology(map, {
         plans: activePlans,
         images: imageSet,
@@ -514,7 +532,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       if (patternKeys?.size) {
         for (const plan of ordered) {
           if (plan.kind === 'boundary') continue;
-          if (!isPlanOn(plan.slug)) continue;
+          if (!isPlanOnFor(map, plan.slug)) continue;
           if (map.getZoom() < patternZoomForSlug(plan.slug) - 0.05) continue;
           const sid = sourceId(plan.slug);
           if (!map.getSource(sid)) continue;
@@ -532,7 +550,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       }
       try { raisePlanLinesIfNeeded(); } catch { /* */ }
       for (const plan of ordered) {
-        if (!isPlanOn(plan.slug)) continue;
+        if (!isPlanOnFor(map, plan.slug)) continue;
         if (!map.getSource(sourceId(plan.slug))) continue;
         try { syncPlanOutlines(plan); } catch { /* */ }
       }
@@ -565,7 +583,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const sid = sourceId(plan.slug);
     const ids = layerIds(plan.slug);
     if (map.getSource(sid)) {
-      setLayersVisibility(map, plan.slug, isPlanOn(plan.slug));
+      setLayersVisibility(map, plan.slug, isPlanOnFor(map, plan.slug));
       return;
     }
 
@@ -698,7 +716,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       layout: {
         'line-cap': 'butt',
         'line-join': 'round',
-        visibility: isPlanOn(plan.slug) ? 'visible' : 'none'
+        visibility: isPlanOnFor(map, plan.slug) ? 'visible' : 'none'
       },
       paint: {
         'line-color': '#ffffff',
@@ -726,7 +744,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     trackId(ids.white);
     trackId(ids.line);
     trackId(ids.highlight);
-    if (!isPlanOn(plan.slug)) setLayersVisibility(map, plan.slug, false);
+    if (!isPlanOnFor(map, plan.slug)) setLayersVisibility(map, plan.slug, false);
   }
 
   for (const plan of ordered) {

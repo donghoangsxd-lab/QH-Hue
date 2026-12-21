@@ -395,6 +395,14 @@ export async function tryBootMapLibre() {
   };
   window.__maplibreProto = protoState;
   attachPlanMapGlApi(protoState);
+  // Chia đôi: droplist cấp quy hoạch từng nửa (#splitSideLeft/Right) — app.js return sớm không gọi initSplitPair.
+  // Gắn sau khi boot gán lại __maplibreProto = protoState để API báo cáo không bị mất.
+  try {
+    const { initSplitPairGl } = await import('./splitPairGl.js');
+    initSplitPairGl(map, paintInfo);
+  } catch (err) {
+    console.warn('[maplibre] initSplitPairGl', err);
+  }
   window.__QH_ENGINE__ = 'maplibre';
   window.__maplibreMetrics = { afterLoad: loadPaint };
 

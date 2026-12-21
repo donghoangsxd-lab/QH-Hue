@@ -5,7 +5,7 @@
 
 import { showToast, announceFloat, announceTool, FLOAT_OPEN_EVENT, ico } from '../utils.js';
 import { wireToolbarGroupMenus, closeToolbarMenus } from '../toolbarMenus.js';
-import { isSplitGlOn, setSplitGl } from './planMapGl.js';
+import { isSplitGlOn, setSplitGl, setSplitKindGl, getSplitKindGl } from './planMapGl.js';
 import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from '../kmlLoad.js';
 import { sketchShapesFromDxf } from '../sketchExport.js';
 import { suggestedFilenames } from './tools/exportCad.js';
@@ -461,7 +461,7 @@ function wireCompareChooser() {
     fresh.setAttribute('aria-expanded', 'false');
   };
   const open = () => {
-    paintKind(isSplitGlOn() ? 'same' : 'same');
+    paintKind(getSplitKindGl());
     menu.hidden = false;
     const r = fresh.getBoundingClientRect();
     const top = Math.max(4, Math.min(r.top, window.innerHeight - menu.offsetHeight - 4));
@@ -484,10 +484,9 @@ function wireCompareChooser() {
     const item = e.target.closest('[data-split-kind]');
     if (!item) return;
     e.stopPropagation();
-    if (item.dataset.splitKind === 'offset') {
-      showToast('Chế độ Lệch tâm trên MapLibre đang bổ sung — dùng Đồng tâm.', 'info');
-    }
-    paintKind('same');
+    const kind = item.dataset.splitKind === 'offset' ? 'offset' : 'same';
+    await setSplitKindGl(kind);
+    paintKind(kind);
     if (!isSplitGlOn()) await setSplitGl(true);
     close();
   });

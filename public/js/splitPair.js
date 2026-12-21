@@ -36,6 +36,15 @@ const CLASSIC_TITLE = 'SO SÁNH HỆ THỐNG ĐÔ THỊ HIỆN TRẠNG – QUY H
 const ADMIN_URBAN_TITLE = CLASSIC_TITLE;
 const byId = new Map(PAIR_OPTIONS.map(o => [o.id, o]));
 let leftMap = null;
+
+// MapLibre: bản đồ phải là planMapGl (window.__maplibreProto.planMap), không có planMap Leaflet.
+function rightMap() {
+  if (planMap) return planMap;
+  try {
+    const p = typeof window !== 'undefined' ? window.__maplibreProto : null;
+    return p?.getPlanMapGl?.() || p?.planMap || null;
+  } catch { return null; }
+}
 let sides = { left: 'ht', right: 'qh' };
 let wasSplit = false;
 const listeners = [];
@@ -58,7 +67,7 @@ export function isLevelPair() {
 /** Cấp đang giao cho bản đồ m khi đang chia đôi; null nếu không phải hai bản đồ của khung so sánh */
 export function sideOf(m) {
   if (!isSplitOn() || !m) return null;
-  if (m === planMap) return sides.right;
+  if (m === rightMap()) return sides.right;
   if (m === leftMap) return sides.left;
   return null;
 }
@@ -70,8 +79,9 @@ export function sideOf(m) {
 export function mapsForLevel(id) {
   if (!isLevelPair()) return null;
   const out = [];
+  const right = rightMap();
   if (sides.left === id && leftMap) out.push(leftMap);
-  if (sides.right === id && planMap) out.push(planMap);
+  if (sides.right === id && right) out.push(right);
   return out;
 }
 
