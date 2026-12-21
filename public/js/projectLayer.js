@@ -819,8 +819,25 @@ function openMany(hits, kind, geom) {
   return primary.name;
 }
 
+let mlHostZoomWired = false;
+function wireMapLibreHostZoom(handler, tries = 0) {
+  if (mlHostZoomWired) return;
+  const gl = window.__maplibreProto?.map;
+  if (gl?.on) {
+    mlHostZoomWired = true;
+    gl.on('zoomend', handler);
+    return;
+  }
+  // Map GL có thể gắn vào __maplibreProto sau initProjectLayer: thử lại ngắn.
+  if (tries < 80) setTimeout(() => wireMapLibreHostZoom(handler, tries + 1), 250);
+}
+
 function viewHost() {
-  return planMap?.getContainer()?.offsetParent ? planMap : map;
+  if (planMap?.getContainer()?.offsetParent) return planMap;
+  if (map) return map;
+  // MapLibre: không có map Leaflet — dùng map GL (getZoom / getCenter {lng, lat}) cho openLotsAtView.
+  if (isMapLibreEngine()) return window.__maplibreProto?.map || null;
+  return map;
 }
 
 /** Đang phóng gần (≥ PLACE_DETAIL_ZOOM): bỏ bước chỉ xem ranh / fitBounds toàn đồ án. */
@@ -4342,6 +4359,8 @@ export function initProjectLayer(opts = {}) {
   };
   map?.on('zoomend', onHostZoom);
   planMap?.on('zoomend', onHostZoom);
+  // MapLibre: map Leaflet = null nên zoomend ở trên không gắn — nghe zoomend của map GL (QHC 1/10.000 z ≥ 14 mở lô tại tâm).
+  if (!map && isMapLibreEngine()) wireMapLibreHostZoom(onHostZoom);
   [map, planMap].filter(Boolean).forEach(m => {
     m.on('moveend zoomend', scheduleListForView);
     m.on('moveend zoomend', scheduleOutlineForView);

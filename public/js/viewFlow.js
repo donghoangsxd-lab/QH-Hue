@@ -100,7 +100,11 @@ function showLayersTab() {
 function viewingPlace() {
   if (state.focusedProject) return true;
   if (!isCity(state.selectedWard)) return true;
-  const shown = getViewMode() === 'QH' && planMap ? planMap : map;
+  let shown = getViewMode() === 'QH' && planMap ? planMap : map;
+  // MapLibre: map Leaflet = null — đọc zoom từ map GL để vào QHC 1/10.000 khi đang phóng gần vẫn mở lô tại tâm.
+  if (!shown && (window.__qhMapEngine === 'maplibre' || document.documentElement.dataset.engine === 'maplibre')) {
+    shown = window.__maplibreProto?.map || null;
+  }
   return !!shown && shown.getZoom() >= PLACE_ZOOM;
 }
 

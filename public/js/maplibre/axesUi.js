@@ -855,6 +855,42 @@ function syncQhc10ListCheckboxes() {
   }
 }
 
+// Cây đồ án QHCT (parity Leaflet): projectLayer dựng dòng đồ án có nút expand + danh sách lớp a/b.
+// Khi danh sách chưa có hàng đồ án (catalog tải sau initProjectLayer / lần paint bị lỡ), nạp lại
+// projectLayer từ projectCatalog thật (cadparcels:loaded → rebuild → renderList) — không dựng list phẳng ML.
+let qhctTreeBackfillBusy = false;
+let qhctTreeBackfillTries = 0;
+function backfillQhctSchemeTree(box) {
+  if (box.querySelector('[data-project]')) { qhctTreeBackfillTries = 0; return; }
+  if (qhctTreeBackfillBusy || qhctTreeBackfillTries >= 3) return;
+  // Đang tìm kiếm: danh sách phẳng theo từ khóa do projectLayer quyết định.
+  const search = document.getElementById('projectSearch');
+  if (search && String(search.value || '').trim()) return;
+  qhctTreeBackfillBusy = true;
+  qhctTreeBackfillTries += 1;
+  (async () => {
+    try {
+      if (!(state.projectCatalog || []).length) {
+        const { loadCatalog } = await import('../projectFiles.js');
+        await loadCatalog();
+      }
+      if ((state.projectCatalog || []).length) {
+        document.dispatchEvent(new CustomEvent('cadparcels:loaded'));
+      }
+    } catch (err) {
+      console.warn('[maplibre-axes] backfill cây đồ án QHCT', err);
+    } finally {
+      qhctTreeBackfillBusy = false;
+    }
+    // Catalog về nhưng projectLayer chưa gắn listener (boot sớm): thử lại sau khi list được paint.
+    if (!box.querySelector('[data-project]') && qhctTreeBackfillTries < 3) {
+      setTimeout(() => {
+        if (getLevel() === 'qhct' && !box.querySelector('[data-project]')) backfillQhctSchemeTree(box);
+      }, 1500);
+    }
+  })();
+}
+
 /**
  * Khi projectLayer chưa có catalog nhập (MapLibre không loadCadParcels):
  * liệt kê đồ án từ index tile. Luôn dựng lại cho qhc/qhpk/qhct — QHCT tĩnh
@@ -876,7 +912,11 @@ function paintMergedSchemeList(level) {
   const imported = box.querySelectorAll('[data-project]');
   if (imported.length > 0) return;
   // QHCT: không backfill list phẳng ML — cần nút expand + danh sách lớp (QH SĐĐ / phân lô…).
-  if (catLevel === 'qhct') return;
+  // Thiếu hàng đồ án projectLayer → dựng lại cây đồ án QHCT từ projectCatalog (parity Leaflet).
+  if (catLevel === 'qhct') {
+    backfillQhctSchemeTree(box);
+    return;
+  }
 
   const info = paintInfo();
   info?.setSchemesVisible?.(schemes.map((s) => s.slug), true);
