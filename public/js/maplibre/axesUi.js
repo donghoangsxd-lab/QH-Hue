@@ -10,6 +10,8 @@ import { initProjectLayer } from '../projectLayer.js';
 import { initChuongTrinh } from '../chuongTrinh.js';
 import { initViewFlow } from '../viewFlow.js';
 import { state, parkTierOf, bumpDataVersion } from '../state.js';
+import { htPointsForView } from './htScenario.js';
+import { onViewChange } from '../planMap.js';
 import { infraListUrl } from '../api.js';
 import { withAssetVersion } from '../gbaVersion.js';
 import { applyTouchGroups, setTouchAlias } from '../touchGroups.js';
@@ -324,8 +326,9 @@ function setHeatVisibleGl(on) {
   const map = mapGl();
   const id = INFRA_LAYER.heatmap;
   // Bảo đảm nguồn điểm đã nạp (loadInfraForGl có thể xong sau boot).
-  if (on && api?.setHtPoints && Array.isArray(state.rawDataList) && state.rawDataList.length) {
-    try { api.setHtPoints(state.rawDataList); } catch { /* */ }
+  const heatPts = htPointsForView();
+  if (on && api?.setHtPoints && Array.isArray(heatPts) && heatPts.length) {
+    try { api.setHtPoints(heatPts); } catch { /* */ }
   }
   try { api?.setLayerVisible?.('heatmap', !!on); } catch { /* */ }
   if (map?.getLayer(id)) {
@@ -686,7 +689,7 @@ async function loadInfraForGl() {
     bumpDataVersion();
 
     const api = infraApi();
-    if (api?.setHtPoints) api.setHtPoints(raw);
+    if (api?.setHtPoints) api.setHtPoints(htPointsForView());
     applyHtPointFilter();
     document.dispatchEvent(new CustomEvent('infra:ready'));
   } catch (err) {
@@ -1183,6 +1186,15 @@ export async function bootAxesUi(bootCtx) {
       syncAxisLayers(ax, { level: getLevel() }).catch(() => {});
     }
   }).catch(() => {});
+
+  // Đổi HT ↔ QH / chia đôi: điểm + pie trục D theo đúng kịch bản như Leaflet (QH = getPlanScenarioList).
+  onViewChange(() => {
+    const api = infraApi();
+    const list = htPointsForView();
+    if (!api?.setHtPoints || !Array.isArray(list) || !list.length) return;
+    try { api.setHtPoints(list); } catch { /* */ }
+    applyHtPointFilter();
+  });
 
   const {
     paintUrbanSplitPair,
