@@ -91,7 +91,10 @@ const hover = async (page, lng, lat) => {
 };
 
 let browser = null;
-try {
+let attempt = 0;
+for (;;) {
+ attempt++;
+ try {
   const chromium = await loadChromium();
   browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1600, height: 900 } });
@@ -175,8 +178,16 @@ try {
   assert.equal(after.outline, 'visible', 'viền chọn lô hiện');
   assert.ok(after.outlineN > 0, 'viền chọn có hình học');
   assert.equal(errors.filter((e) => /qhpkOverlap|overlap/i.test(e)).length, 0, 'không lỗi JS overlap');
-} finally {
-  if (browser) await browser.close();
+  await browser.close();
+  browser = null;
+  break;
+} catch (err) {
+  if (browser) { await browser.close().catch(() => {}); browser = null; }
+  // CI: trang tu tai lai (mat WebGL) giua chung -> chay lai mot lan
+  if (attempt < 2 && /context was destroyed|navigation/i.test(String(err && err.message))) { console.log('retry after navigation:', err.message); continue; }
   server.close();
+  throw err;
 }
+}
+server.close();
 console.log('test-ml-p8-qhpk-overlap ok');
