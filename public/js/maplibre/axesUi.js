@@ -331,8 +331,9 @@ function setHeatVisibleGl(on) {
     try { api.setHtPoints(heatPts); } catch { /* */ }
   }
   try { api?.setLayerVisible?.('heatmap', !!on); } catch { /* */ }
+  // P4: lớp mật độ điểm cũ luôn ẩn — api điều khiển ảnh lưới số nhóm 0–8.
   if (map?.getLayer(id)) {
-    try { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+    try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
   }
   const heatBox = document.getElementById('heatBox');
   const heatLegend = document.getElementById('heatLegend');
@@ -346,7 +347,8 @@ function setHeatOpacityGl(val) {
   const id = INFRA_LAYER.heatmap;
   const opacity = Math.max(0, Math.min(1, Number(val)));
   if (!map?.getLayer(id) || !Number.isFinite(opacity)) return;
-  try { map.setPaintProperty(id, 'heatmap-opacity', opacity); } catch { /* */ }
+  try { window.__maplibreInfra?.setHeatOpacity?.(opacity); } catch { /* */ }
+  try { if (map.getLayer(id) && map.getLayer(id).type === 'heatmap') map.setPaintProperty(id, 'heatmap-opacity', opacity); } catch { /* */ }
 }
 
 function wireHeatmap() {
