@@ -9,7 +9,9 @@ import {
   outlineFeaturesFromPolygon,
   EMPTY_OUTLINE_FC
 } from './tileEdgeLine.js';
-import { selectParcelGl, initParcelGl } from './lots/parcel.js';
+import { clearParcelGl, initParcelGl } from './lots/parcel.js';
+import { openParcelAt, initCadastreSearchMl } from '../cadastreLayer.js';
+import { planningQueryLayers } from './planning.js';
 import { isMapClickLocked } from './sketchSession.js';
 
 const SRC = 'base-cadastre';
@@ -262,11 +264,30 @@ export function cadastreGlLayerIds() {
   return [FILL_ID, OUTLINE_ID];
 }
 
+/** Mở thẻ thửa đầy đủ (#cadParcelCard: tab QHTP / QHC / QHPK / QHCT + biểu đồ tròn) trong panel trái. */
+function openParcelCardGl(lngLat) {
+  if (!lngLat) return;
+  // Thẻ MapLibre cũ (rút gọn, không có tab) không dùng nữa — dọn nếu còn sót.
+  try { clearParcelGl(); } catch { /* */ }
+  const facade = window.__maplibreContext?.facade || { _maplibre: mapRef };
+  Promise.resolve(openParcelAt({ lat: lngLat.lat, lng: lngLat.lng }, facade, { revealPlan: false }))
+    .then((ok) => { if (ok === false) console.info('[cadastreGl] không có thửa tại điểm'); })
+    .catch((err) => console.warn('[cadastreGl] mở thẻ thửa', err?.message || err));
+}
+
+function lotHitAt(map, point) {
+  let layers = [];
+  try { layers = (planningQueryLayers() || []).filter((id) => map.getLayer(id)); } catch { layers = []; }
+  if (!layers.length) return false;
+  try { return (map.queryRenderedFeatures(point, { layers }) || []).length > 0; } catch { return false; }
+}
+
 export function initCadastreGl(map) {
   if (!map) return;
   mapRef = map;
   ensureLayers(map);
   initParcelGl(map);
+  try { initCadastreSearchMl(); } catch (err) { console.warn('[cadastreGl] tìm thửa', err?.message || err); }
 
   const runSync = () => {
     if (!visible) return;
@@ -293,7 +314,7 @@ export function initCadastreGl(map) {
     e._cadastreHandled = true;
     try { e.preventDefault(); e.stopPropagation(); } catch { /* */ }
     const lngLat = map.unproject(point);
-    selectParcelGl(map, feats[0].properties || {}, lngLat);
+    openParcelCardGl(lngLat);
   };
   map.getCanvas().addEventListener('contextmenu', onCadContext, { capture: true });
   map.on('contextmenu', (e) => {
@@ -319,11 +340,25 @@ export function initCadastreGl(map) {
       try { feats = map.queryRenderedFeatures(point, { layers: [FILL_ID] }) || []; } catch { return; }
       if (!feats.length) return;
       const lngLat = map.unproject(point);
-      selectParcelGl(map, feats[0].properties || {}, lngLat);
+      openParcelCardGl(lngLat);
     }, LONG_PRESS_MS);
   }, { passive: true });
   canvas.addEventListener('touchend', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }, { passive: true });
   canvas.addEventListener('touchmove', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }, { passive: true });
+
+  // Chuột trái lên lớp thửa (không trúng lô quy hoạch, hoặc Shift+click khi chồng lô) → thẻ thửa panel trái.
+  map.on('click', (e) => {
+    if (isMapClickLocked()) return;
+    if (!visible || !map.getLayer(FILL_ID)) return;
+    if ((map.getZoom() || 0) < MIN_ZOOM) return;
+    const point = e.point;
+    let feats = [];
+    try { feats = map.queryRenderedFeatures(point, { layers: [FILL_ID] }) || []; } catch { return; }
+    if (!feats.length) return;
+    const shift = !!e.originalEvent?.shiftKey;
+    if (!shift && lotHitAt(map, point)) return;
+    openParcelCardGl(e.lngLat || map.unproject(point));
+  });
 
   const chk = $('chk_cadastre');
   if (chk && !chk.dataset.mlCadastre) {

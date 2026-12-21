@@ -2066,6 +2066,10 @@ body.plan-info-open #planInfoSlot {
   background: transparent;
 }
 /* Thẻ thửa đất (#maplibreParcelPanel) xếp dưới thẻ lô trong #planInfoSlot */
+/* Thẻ thửa đầy đủ (#cadParcelCard) luôn xếp dưới thẻ lô quy hoạch trong #planInfoSlot */
+#planInfoSlot > #maplibreLotsPanel,
+#planInfoSlot > .maplibre-lots-host { order: 1; }
+#planInfoSlot > #cadParcelCard { order: 2; }
 #planInfoSlot > #maplibreParcelPanel {
   position: relative !important;
   inset: auto !important;

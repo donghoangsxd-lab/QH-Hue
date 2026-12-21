@@ -685,6 +685,7 @@ function closeParcel() {
     if (card._qhLotBuildup) card._qhLotBuildup = null;
     card.innerHTML = '';
   }
+  releaseParcelCardSlotMl(card);
   if (popup) {
     const p = popup;
     popup = null;
@@ -1388,6 +1389,42 @@ export function openParcelAt(latlng, targetMap, opts = {}) {
   return openParcel(latlng, targetMap, opts);
 }
 
+const isMlEngine = () => window.__qhMapEngine === 'maplibre';
+
+/** MapLibre: đưa thẻ thửa #cadParcelCard vào #planInfoSlot (panel trái), xếp dưới thẻ lô. */
+function placeParcelCardInLeftPanelMl(el) {
+  if (!el || !isMlEngine()) return;
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return;
+  goPlanAxis();
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (pane) pane.hidden = false;
+  // Panel trái đang thu: mở ra để thấy thẻ (như resolvePanelParent của thẻ lô).
+  document.body.classList.remove('panel-collapsed', 'right-collapsed');
+  if (el.parentElement !== slot) slot.appendChild(el);
+  const lot = document.getElementById('maplibreLotsPanel');
+  if (lot && lot.parentElement === slot && slot.firstElementChild !== lot) slot.insertBefore(lot, slot.firstElementChild);
+  slot.hidden = false;
+  document.body.classList.add('plan-info-open');
+  try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+}
+
+/** MapLibre: đóng riêng thẻ thửa — giữ thẻ lô nếu đang mở. */
+function releaseParcelCardSlotMl(card) {
+  if (!isMlEngine()) return;
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return;
+  const lotOpen = !!slot.querySelector('#maplibreLotsPanel.is-open, .maplibre-lots-host.is-open');
+  if (lotOpen) {
+    slot.hidden = false;
+    document.body.classList.add('plan-info-open');
+    return;
+  }
+  if (card && card.parentElement === slot) (document.getElementById('mapArea') || document.body).appendChild(card);
+  slot.hidden = true;
+  document.body.classList.remove('plan-info-open');
+}
+
 async function openParcel(latlng, targetMap, opts = {}) {
   const seq = ++clickSeq;
   let found;
@@ -1417,7 +1454,9 @@ async function openParcel(latlng, targetMap, opts = {}) {
   document.dispatchEvent(new CustomEvent('qh-dock-card', { detail: 'cadastre' }));
   closeDocked();
   const props = found.hit.props;
-  const planning = !!opts.revealPlan || isPlanLevel(getLevel());
+  // MapLibre: mọi luồng (chuột phải, nhấn giữ, tìm thửa, menu) dùng thẻ #cadParcelCard trong panel trái,
+  // không bao giờ mở popup nổi trên bản đồ.
+  const planning = isMlEngine() || !!opts.revealPlan || isPlanLevel(getLevel());
   closeParcel();
   const mySeq = clickSeq;
   const shapeP = parcelShape(found.hit, DATA_ZOOM, found.x, found.y);
@@ -1435,6 +1474,7 @@ async function openParcel(latlng, targetMap, opts = {}) {
     el.setAttribute('aria-label', 'Thông tin thửa đất');
     el.innerHTML = cardHtml(props, latlng);
     el.hidden = false;
+    placeParcelCardInLeftPanelMl(el);
     mountAssign(el, props, latlng, shapeP);
     // Gắn nút mật độ ngay khi mở bảng; geometry cập nhật khi shapeP xong.
     mountCadTools(el, { lat: latlng.lat, lng: latlng.lng, title: cardState.title, geomTask: shapeP });
@@ -1566,6 +1606,18 @@ const sameNo = (a, b) => {
 };
 
 function flyAndOpen(lat, lng) {
+  if (isMlEngine()) {
+    const gl = window.__maplibreProto?.map || window.__maplibreContext?.map;
+    const facade = window.__maplibreContext?.facade || (gl ? { _maplibre: gl } : null);
+    let opened = false;
+    const open = () => { if (opened) return; opened = true; openParcel({ lat, lng }, facade); };
+    if (gl?.flyTo) {
+      try { gl.once('moveend', open); } catch { /* */ }
+      try { gl.flyTo({ center: [lng, lat], zoom: Math.max(gl.getZoom() || 0, 19), duration: 800 }); } catch { open(); }
+      setTimeout(open, 1400);
+    } else open();
+    return;
+  }
   const m = activeMap();
   const target = L.latLng(lat, lng);
   m.once('moveend', () => openParcel(target, m));
@@ -1618,6 +1670,29 @@ export function setCadastreVisible(on) {
     rightLayer?.remove(); rightLayer = null;
   }
   updateHint();
+}
+
+let mlSearchBound = false;
+/**
+ * MapLibre boot không chạy initCadastreLayer (không có bản đồ Leaflet) → gắn riêng ô tìm thửa
+ * (xã / tờ / thửa), đồng bộ tab theo cấp, Esc đóng riêng thẻ thửa.
+ */
+export function initCadastreSearchMl() {
+  if (mlSearchBound) return;
+  mlSearchBound = true;
+  loadXaList().then(fillXaSelect).catch((err) => setStatus('Chưa tải được danh mục xã: ' + escapeHtml(err.message)));
+  $('btnCadastreFind')?.addEventListener('click', findParcel);
+  ['cadastreTo', 'cadastreThua'].forEach((id) => $(id)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') findParcel(); }));
+  document.addEventListener(LEVEL_EVENT, (e) => {
+    if (inspectLevelSyncing()) return;
+    if (cardState && isPlanLevel(e.detail?.level)) showTab(e.detail.level, { syncMap: false });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !cardState) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    closeParcel();
+  });
 }
 
 export function initCadastreLayer() {
