@@ -158,7 +158,7 @@ function ensureOutlineLayers(map) {
       layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
         'line-color': '#ffffff',
-        'line-width': 7,
+        'line-width': 3.5,
         'line-opacity': 1
       }
     });
@@ -166,7 +166,7 @@ function ensureOutlineLayers(map) {
     try {
       map.setFilter(OUTLINE_LINE_OUTER, ['==', ['get', 'role'], 'sel']);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-color', '#ffffff');
-      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 7);
+      map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-width', 3.5);
       map.setPaintProperty(OUTLINE_LINE_OUTER, 'line-opacity', 1);
       map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', 'visible');
     } catch { /* */ }
@@ -180,7 +180,7 @@ function ensureOutlineLayers(map) {
       layout: { 'line-join': 'round', 'line-cap': 'butt', visibility: 'none' },
       paint: {
         'line-color': '#FFD400',
-        'line-width': 3,
+        'line-width': 1.5,
         'line-opacity': 1
       }
     });
@@ -188,7 +188,7 @@ function ensureOutlineLayers(map) {
     try {
       map.setFilter(OUTLINE_LINE, ['==', ['get', 'role'], 'sel']);
       map.setPaintProperty(OUTLINE_LINE, 'line-color', '#FFD400');
-      map.setPaintProperty(OUTLINE_LINE, 'line-width', 3);
+      map.setPaintProperty(OUTLINE_LINE, 'line-width', 1.5);
       map.setPaintProperty(OUTLINE_LINE, 'line-opacity', 1);
       map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
     } catch { /* */ }

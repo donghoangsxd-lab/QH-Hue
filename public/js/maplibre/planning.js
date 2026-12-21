@@ -698,7 +698,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         'line-width': [
           'case',
           ['boolean', ['feature-state', 'selected'], false],
-          5,
+          2.5,
           ['boolean', ['feature-state', 'hover'], false],
           3,
           0
