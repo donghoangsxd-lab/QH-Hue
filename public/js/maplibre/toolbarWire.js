@@ -10,6 +10,7 @@ import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from '../kmlLoad.
 import { sketchShapesFromDxf } from '../sketchExport.js';
 import { suggestedFilenames } from './tools/exportCad.js';
 import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
+import { wirePrintLayoutGl } from './printLayoutGl.js';
 
 const MEASURE_BTN = {
   'measure-distance': ['btnMeasureDist', 'ruler'],
@@ -540,60 +541,12 @@ function wireLocateGps() {
 }
 
 function wirePrint(apiCtx) {
-  const btn = $('btnPrintA3');
-  if (!btn || btn.dataset.mlWired === '1') return;
-  btn.dataset.mlWired = '1';
-  const setPreview = (open) => {
-    const root = $('printPreview');
-    if (!root) return;
-    root.hidden = !open;
-    if (open) {
-      root.style.display = '';
+  wirePrintLayoutGl({
+    onOpen: () => {
       // Palette phác thảo và hộp in cùng góc phải — đóng palette (Leaflet tuck) + báo float.
       setSketchPalette(false);
       tools()?.deactivate?.();
       announceFloat('print');
-    }
-    btn.classList.toggle('active', open);
-    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
-    document.body.classList.toggle('print-preview-on', open);
-  };
-  btn.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const root = $('printPreview');
-    const willOpen = !root || root.hidden || getComputedStyle(root).display === 'none';
-    setPreview(willOpen);
-  });
-  $('btnPrintClose')?.addEventListener('click', () => setPreview(false));
-  $('printCancel')?.addEventListener('click', () => setPreview(false));
-  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
-    if (e.detail === 'print') return;
-    const root = $('printPreview');
-    if (!root || root.hidden) return;
-    setPreview(false);
-  });
-  $('printGo')?.addEventListener('click', async () => {
-    try {
-      showToast('Đang xuất bản đồ…', 'info');
-      const run = typeof window.printA3 === 'function'
-        ? window.printA3
-        : null;
-      if (!run) {
-        showToast('Chưa sẵn sàng xuất MapLibre', 'error');
-        return;
-      }
-      const map = mapGl();
-      const result = await run({
-        center: map ? [map.getCenter().lng, map.getCenter().lat] : undefined,
-        zoom: map?.getZoom?.()
-      });
-      window.__maplibrePrint = result;
-      showToast('Đã xuất PNG bản đồ', 'success');
-      setPreview(false);
-    } catch (err) {
-      console.warn('[toolbarWire] print', err);
-      showToast('Xuất bản đồ thất bại', 'error');
     }
   });
   void apiCtx;

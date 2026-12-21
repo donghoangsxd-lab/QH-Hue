@@ -15,22 +15,9 @@ import { tileBbox } from './tiling.js';
  * @param {'full'|'seamGuard'} mode
  */
 export function applyLabelGuard(map, mode) {
+  // Overlap 64px + cắt core ở stitch.js đã loại trừ mép nối; giữ nguyên lớp symbol/icon
+  // để không làm mất biểu tượng hạ tầng / nhãn trên các ô (1,0), (0,1), (1,1) của khổ A1–4A0.
   if (mode === 'full' || !map?.getStyle) return;
-  const style = map.getStyle();
-  if (!style?.layers) return;
-  for (const layer of style.layers) {
-    if (layer.type === 'symbol') {
-      try {
-        map.setLayoutProperty(layer.id, 'symbol-overlap', false);
-        map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
-        map.setLayoutProperty(layer.id, 'icon-allow-overlap', false);
-        // Ô không phải (0,0): ẩn nhãn để tránh nhân đôi khi blit core
-        map.setLayoutProperty(layer.id, 'visibility', 'none');
-      } catch {
-        /* layer có thể không hỗ trợ mọi property */
-      }
-    }
-  }
 }
 
 function waitIdle(map, timeoutMs = IDLE_TIMEOUT_MS) {
@@ -47,11 +34,28 @@ function waitIdle(map, timeoutMs = IDLE_TIMEOUT_MS) {
   });
 }
 
-function waitLoad(map) {
+function waitLoad(map, timeoutMs = IDLE_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
     if (map.loaded && map.loaded()) return resolve();
-    map.once('load', resolve);
-    map.once('error', (e) => reject(e?.error || e));
+    let settled = false;
+    const done = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { map.off('load', onLoad); } catch { /* */ }
+      try { map.off('error', onErr); } catch { /* */ }
+      fn(arg);
+    };
+    const onLoad = () => done(resolve);
+    const onErr = (e) => {
+      // Bỏ qua lỗi tải tile/glyph/icon 404/403 cục bộ để không hủy cả tờ in.
+      const msg = String(e?.error?.message || e?.message || '');
+      if (e?.sourceId || /404|403|Failed to fetch|AJAXError|glyph|tile/i.test(msg)) return;
+      done(reject, e?.error || e);
+    };
+    const timer = setTimeout(() => done(resolve), timeoutMs);
+    map.on('load', onLoad);
+    map.on('error', onErr);
   });
 }
 
@@ -132,7 +136,7 @@ export async function renderOffscreenMap(deps, opts) {
     printMap = new maplibregl.Map({
       container: host,
       style,
-      center: [
+      center: opts.center || [
         opts.bbox.center?.lng ?? (opts.bbox.west + opts.bbox.east) / 2,
         opts.bbox.center?.lat ?? (opts.bbox.south + opts.bbox.north) / 2
       ],
@@ -148,7 +152,17 @@ export async function renderOffscreenMap(deps, opts) {
     });
 
     await waitLoad(printMap);
-    fitMapToBbox(printMap, opts.bbox, maplibregl);
+    if (opts.exactCamera && opts.center && Number.isFinite(opts.zoom)) {
+      printMap.jumpTo({
+        center: opts.center,
+        zoom: opts.zoom,
+        bearing: opts.bearing || 0,
+        pitch: 0
+      });
+      if (typeof printMap.resize === 'function') printMap.resize();
+    } else if (opts.bbox) {
+      fitMapToBbox(printMap, opts.bbox, maplibregl);
+    }
 
     if (typeof onMapReady === 'function') {
       await onMapReady(printMap, { labelMode: opts.labelMode || 'full' });
@@ -192,6 +206,10 @@ export async function renderPrintTile(deps, layoutJob, tile, frameCss) {
     cssH: tile.css.h,
     pixelRatio: layoutJob.pixelRatio,
     bbox: { ...bbox, center: bbox.center },
+    center: layoutJob.exactCamera ? [bbox.center.lng, bbox.center.lat] : undefined,
+    zoom: layoutJob.exactCamera ? layoutJob.zoom : undefined,
+    bearing: layoutJob.bearing || 0,
+    exactCamera: !!layoutJob.exactCamera,
     labelMode: tile.labelMode
   });
 }

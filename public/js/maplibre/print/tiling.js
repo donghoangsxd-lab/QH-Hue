@@ -146,20 +146,36 @@ export function buildTileGrid(pixels, maxEdge, overlapCss = TILE_OVERLAP_CSS_PX)
  * @param {{ cssW, cssH }} frameCss
  * @param {{ x,y,w,h }} tileCss
  */
+const DEG = Math.PI / 180;
+function latToMercY(lat) {
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const sin = Math.sin(clamped * DEG);
+  return 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI);
+}
+function mercYToLat(y) {
+  const n = Math.PI - 2 * Math.PI * y;
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
 export function tileBbox(bbox, frameCss, tileCss) {
   const lngSpan = bbox.east - bbox.west;
-  const latSpan = bbox.north - bbox.south;
   const west = bbox.west + (tileCss.x / frameCss.cssW) * lngSpan;
   const east = bbox.west + ((tileCss.x + tileCss.w) / frameCss.cssW) * lngSpan;
-  // CSS y tăng xuống; địa lý north ở trên
-  const north = bbox.north - (tileCss.y / frameCss.cssH) * latSpan;
-  const south = bbox.north - ((tileCss.y + tileCss.h) / frameCss.cssH) * latSpan;
+  // Dùng Web Mercator Y để ghép nhiều ô trên A1–4A0 khớp từng pixel (không lệch vĩ độ tuyến tính).
+  const yN = latToMercY(bbox.north);
+  const yS = latToMercY(bbox.south);
+  const ySpan = yS - yN;
+  const tYN = yN + (tileCss.y / frameCss.cssH) * ySpan;
+  const tYS = yN + ((tileCss.y + tileCss.h) / frameCss.cssH) * ySpan;
+  const north = mercYToLat(tYN);
+  const south = mercYToLat(tYS);
+  const centerLat = mercYToLat((tYN + tYS) / 2);
   return {
     west,
     south,
     east,
     north,
-    center: { lng: (west + east) / 2, lat: (south + north) / 2 }
+    center: { lng: (west + east) / 2, lat: centerLat }
   };
 }
 
