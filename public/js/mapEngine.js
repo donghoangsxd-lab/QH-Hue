@@ -512,15 +512,6 @@ function popupFitOptions(targetMap, maxWidth, minWidth) {
   };
 }
 
-// Nút mở khung 3D nổi đúng tâm và bán kính. Trang tự kẹp bán kính trong 150–800 m.
-function point3dButton(lat, lng, radius) {
-  const la = Number(lat);
-  const ln = Number(lng);
-  if (!Number.isFinite(la) || !Number.isFinite(ln)) return '';
-  const r = Math.min(800, Math.max(150, Math.round(Number(radius) || 150)));
-  return `<button type="button" class="proof-btn pp-3d" data-lat="${la.toFixed(5)}" data-lng="${ln.toFixed(5)}" data-r="${r}">${ico('floors')}Xem 3D</button>`;
-}
-
 function geometryCenter(geometry) {
   if (!geometry || typeof turf === 'undefined') return null;
   try {
@@ -5557,7 +5548,6 @@ export function buildInspectResult(clickLat, clickLng, isPlan, opts = {}) {
 
   let html = `<div class="pp">
     <div class="pp-title">${ico('chart')}MẬT ĐỘ HẠ TẦNG TẠI VỊ TRÍ${isPlan ? ' (QUY HOẠCH)' : ''}</div>
-    ${point3dButton(clickLat, clickLng, ringRadius)}
     <div class="pp-row"><span>Tọa độ</span><b>${clickLat.toFixed(5)}, ${clickLng.toFixed(5)}</b></div>
     <div class="pp-row"><span>Địa bàn</span><b class="js-ward">${wardLocal ? escapeHtml(wardLocal) : ico('clock')}</b></div>
     <div class="pp-row"><span>Bán kính</span><b class="c-green">${override !== null ? `${fmtNum(override)} m (chung)` : 'theo từng công trình'}</b></div>

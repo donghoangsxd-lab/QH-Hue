@@ -252,7 +252,7 @@ async function check(id, fn, label = id) {
 }
 
 
-// Cột nút desktop MapLibre: đúng 9 nút đã duyệt; mọi mục menu có nhãn chữ.
+// Cột nút desktop MapLibre: đúng 10 nút (9 nút đã duyệt + nút 2D/3D); mọi mục menu có nhãn chữ.
 {
   await page.evaluate(() => {
     document.body.classList.add('bottom-collapsed');
@@ -277,9 +277,9 @@ async function check(id, fn, label = id) {
       .map((b) => b.id);
   });
   assert.deepEqual(visible, [
-    'btnWhatsNew', 'btnOverview', 'btnBizMenu', 'btnViewMenu', 'btnExportMenu',
+    'btnWhatsNew', 'btnOverview', 'btnBizMenu', 'btnViewMenu', 'btnToggle2d3d', 'btnExportMenu',
     'btnMeasurePick', 'btnFaq', 'btnSketch', 'btnExpandBottomPanel'
-  ], 'desktop MapLibre phải đúng 9 nút: ' + JSON.stringify(visible));
+  ], 'desktop MapLibre phải đúng 10 nút: ' + JSON.stringify(visible));
   results.push({ id: 'desktop-toolbar-count', status: 'ok', detail: String(visible.length) });
 
   const labels = await page.evaluate(() => {
