@@ -6,6 +6,8 @@ import { ico, showLotCiteCopiedTip } from '../../utils.js';
 import {
   buildLotCiteText, projectCiteDisplayName, lotCiteLevelOk, resolveLotCiteMeta
 } from '../../lotCiteCore.js';
+import { roadAccessCiteSection } from '../../lotRoadAccessCore.js';
+import { resolveLotRoadAccess } from '../../lotRoadAccess.js';
 import { lotBannerLandUse, landToken, projectFullName } from '../../lotPopup.js';
 import { schemeLotCodeRule } from '../symbology.js';
 import { lotModelFromFeat } from './card.js';
@@ -198,7 +200,17 @@ export function attachLotTools(host, {
         rawName,
         model.pickLevel || ''
       );
+      // Đường tiếp cận & lộ giới (đã tính cho bảng thông tin; chờ nếu chưa xong) → khối «- Chỉ giới đường đỏ:».
+      let roadAccessText = '';
+      if (model.pickLevel !== 'qhc25' && model.pickLevel !== 'qh756') {
+        try {
+          roadAccessText = roadAccessCiteSection(await resolveLotRoadAccess(map, feat));
+        } catch {
+          roadAccessText = '';
+        }
+      }
       const text = buildLotCiteText({
+        roadAccessText,
         pickLevel: model.pickLevel,
         projectFullName: meta.planFullName || pName,
         agency: meta.agency,

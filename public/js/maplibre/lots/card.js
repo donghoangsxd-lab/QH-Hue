@@ -20,6 +20,7 @@ import {
 import { TT16_STYLES, tt16SwatchCss, landPatternKey } from '../../tt16Symbols.js';
 import { formatPlanArea, escapeHtml } from '../../utils.js';
 import { sanitizeZoneDescText } from '../../lotCiteCore.js';
+import { roadAccessHtml } from '../../lotRoadAccessCore.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { wardNameAt } from '../../mapEngine.js';
 import { resolveLotKey, schemeLotCodeRule } from '../symbology.js';
@@ -283,6 +284,7 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
   }
 
   const dossierEntry = opts.dossierEntry || null;
+  const roadHtml = (model.pickLevel === 'qhc25' || model.pickLevel === 'qh756') ? '' : roadAccessHtml(opts.roadAccess);
   return {
     html: `<div class="pp land-popup land-popup-card maplibre-lot-card">
     <div class="pp-title lp-head" title="${escape(tip)}">
@@ -299,6 +301,7 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
       ${banner}
       ${descHtml}
       ${metaBlock}
+      ${roadHtml}
     </div>
     <div class="lp-pane" data-lp-pane="quy-dinh" role="tabpanel" hidden>
       ${regulationsPaneHtml(null)}

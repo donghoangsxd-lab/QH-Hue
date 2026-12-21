@@ -922,6 +922,12 @@ function metricOrDots(raw, { asPercent = false, asFloors = false } = {}) {
 }
 
 export function buildLotCiteText(input = {}) {
+  const base = buildLotCiteBaseText(input);
+  const roads = String(input.roadAccessText || '').trim();
+  return roads ? base + '\n' + roads : base;
+}
+
+function buildLotCiteBaseText(input = {}) {
   const lv = String(input.pickLevel || '').toLowerCase();
   if (lv === 'qhc10') return buildQhc10CiteSentence(input);
   if (lv === 'qhc25') return buildQhc25CiteSentence(input);

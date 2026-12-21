@@ -127,6 +127,75 @@ body > #maplibreLotsPanel.maplibre-lots-host {
 #maplibreLotsPanel.maplibre-lots-host .lp-tabs {
   background-clip: padding-box;
 }
+
+#maplibreLotsPanel.maplibre-lots-host .lp-road-access {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 4px;
+  letter-spacing: 0.01em;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e2e8f0;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-w {
+  font-weight: 600;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-w.is-est {
+  color: #fbbf24;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-src {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-t1 {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-t2 {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+#maplibreLotsPanel.maplibre-lots-host .lp-road-t3 {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
 /* Khi STEP 6 mở: ẩn thẻ prototype trùng giữa bản đồ. */
 body:has(#maplibreLotsPanel.is-open) #maplibreLotPopup {
   display: none !important;

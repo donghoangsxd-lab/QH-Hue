@@ -21,6 +21,7 @@ import { areaM2FromProps } from './area.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
 import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enrich.js';
+import { resolveLotRoadAccess } from '../../lotRoadAccess.js';
 import { state } from '../../state.js';
 import { isMapClickLocked } from '../sketchSession.js';
 import { adjustHitAt } from '../adjustGl.js';
@@ -437,10 +438,13 @@ export function initLotInteraction(map, opts = {}) {
     const dossierEntry = dossierEntryForProject(projectName);
     // Thẻ đồ án ngay trên thẻ lô (QHC / QHPK / QHCT; QH756 bỏ qua).
     openBriefAboveLot(projectName);
-    const paint = (cardOpts = {}) => {
+    const cardState = { plan: null, facilityName: '', roadAccess: null };
+    const paint = () => {
       const { html } = singleLotCardHtml(feat, plans, {
         dossierEntry,
-        ...cardOpts
+        ...(cardState.plan ? { plan: cardState.plan } : {}),
+        ...(cardState.facilityName ? { facilityName: cardState.facilityName } : {}),
+        ...(cardState.roadAccess ? { roadAccess: cardState.roadAccess } : {})
       });
       setLotPanelHtml(host, html, { onClose: onPanelClose });
       bindCardUi(host);
@@ -457,18 +461,27 @@ export function initLotInteraction(map, opts = {}) {
       selectedFeats: [feat].filter(Boolean),
       hoverFeat: lastHoverFeat
     });
-    // Lazy: facility Sheet / parcel cache (parity Leaflet openProjectLotAt).
+    // Lazy: facility Sheet / parcel cache (parity Leaflet openProjectLotAt) + đường tiếp cận & lộ giới.
     const enrichToken = ++enrichSeq;
     enrichLotMetrics(feat, plans).then((got) => {
       if (destroyed || enrichToken !== enrichSeq) return;
       if (!got?.plan) return;
       const still = store.selectedLots();
       if (still.length !== 1 || still[0].feat !== feat) return;
-      paint({
-        plan: got.plan,
-        facilityName: got.facility?.name || got.facility?.Ten_CongTrinh || ''
-      });
+      cardState.plan = got.plan;
+      cardState.facilityName = got.facility?.name || got.facility?.Ten_CongTrinh || '';
+      paint();
     }).catch(() => { /* giữ thẻ tile */ });
+    if (store.pickLevel !== 'qhc25' && store.pickLevel !== 'qh756') {
+      resolveLotRoadAccess(map, feat, { sourceLayer }).then((roadAccess) => {
+        if (destroyed || enrichToken !== enrichSeq) return;
+        if (!roadAccess?.frontages?.length) return;
+        const still = store.selectedLots();
+        if (still.length !== 1 || still[0].feat !== feat) return;
+        cardState.roadAccess = roadAccess;
+        paint();
+      }).catch(() => { /* bỏ qua nếu lỗi mạng */ });
+    }
   }
   const onClick = (e) => {
     if (destroyed) return;
