@@ -100,6 +100,30 @@ for (;;) {
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1600, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  let navs = 0;
+  page.on('framenavigated', (fr) => { if (fr === page.mainFrame()) { navs++; console.log('navigated', navs, fr.url()); } });
+  const recover = async () => {
+    await page.waitForLoadState('domcontentloaded').catch(() => {});
+    await page.waitForFunction(() => window.__maplibreAxes && window.__maplibreAxes.bootSyncPending === false, null, { timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    await page.evaluate(() => document.querySelector('#axisDock [data-axis-dock="quyhoach"]')?.click());
+    await page.waitForTimeout(2000);
+    await setLevel(page, 'qhpk');
+    await page.waitForFunction(() => !!window.__maplibreQhpkOverlap, null, { timeout: 30000 });
+  };
+  const jumpOverlap = async () => {
+    for (let k = 0; k < 3; k++) {
+      const seen = navs;
+      try {
+        await page.evaluate(() => window.__maplibreProto.map.jumpTo({ center: [107.5660, 16.4459], zoom: 15 }));
+        await page.waitForTimeout(8000);
+        if (navs === seen) return;
+      } catch (e) { if (!/context was destroyed|navigation/i.test(String(e && e.message))) throw e; }
+      console.log('page reloaded before overlap check; recovering');
+      await recover();
+    }
+    throw new Error('trang lien tuc tai lai truoc khi kiem tra vung chong');
+  };
   await page.addInitScript(() => { localStorage.setItem('qhhue_intro_off', '1'); sessionStorage.setItem('qh_mobile_fs_dismiss', '1'); });
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__maplibreAxes && window.__maplibreAxes.bootSyncPending === false, null, { timeout: 90000 }).catch(() => {});
@@ -110,8 +134,7 @@ for (;;) {
   await page.waitForFunction(() => !!window.__maplibreQhpkOverlap, null, { timeout: 30000 });
 
   // (1) Tooltip trong vùng chồng Thủy Xuân × TT phía Tây
-  await page.evaluate(() => window.__maplibreProto.map.jumpTo({ center: [107.5660, 16.4459], zoom: 15 }));
-  await page.waitForTimeout(8000);
+  await jumpOverlap();
   const tipPairs = JSON.parse(read('public/data/qhpk-overlaps.json')).pairs;
   const pair = tipPairs.find((q) => q.loser.slug === 'qhpk-thuy-xuan-38831d2c' && q.winner.slug === 'qhpk-tt-phia-tay-8e910b7b');
   assert.ok(pair, 'có cặp chồng Thủy Xuân × TT phía Tây');
