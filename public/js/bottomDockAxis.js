@@ -15,6 +15,7 @@ import { investGroupLabel } from './investClassify.js';
 import { SHELL_V } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
 import { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
+import { mountDttmExportButton } from './dttmExport.js';
 
 async function closeCatalogIfOpen() {
   if (!document.body.classList.contains('catalog-table-on')) return;
@@ -225,6 +226,7 @@ function ensureHost(axisId) {
   let host = document.querySelector(`.bp-axis-host[data-axis="${axisId}"]`);
   if (host) {
     attachOverviewToolbar(host.querySelector('.bp-part2 .bp-part-head'));
+    mountDttmExportButton(host);
     return host;
   }
   const wrap = document.getElementById('bottomAxisHosts');
@@ -260,6 +262,7 @@ function ensureHost(axisId) {
       </div>
     </div>`;
   wrap.appendChild(host);
+  mountDttmExportButton(host);
   return host;
 }
 
