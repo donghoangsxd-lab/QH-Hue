@@ -15,6 +15,7 @@ import { state, ICON_GROUP_KEYS, layerType, ntKindOf } from '../state.js';
 import { wardNameAt, outerWardLines } from '../mapEngine.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { browseState } from '../facetStore.js';
+import { htPointsForView } from './htScenario.js';
 import {
   BUFFER_COLORS,
   FALLBACK_POINT,
@@ -516,7 +517,7 @@ export function initHtPieCluster(map) {
 
   function pointPool() {
     if (points.length) return points;
-    return normalizePoints(state.rawDataList || []);
+    return normalizePoints(htPointsForView());
   }
 
   function buildPies(list, active, cityPie) {
@@ -577,8 +578,8 @@ export function initHtPieCluster(map) {
     if (!(state.wardLabelsList || []).some((w) => w.geometry)) {
       ensureWardsLoaded().then((ok) => { if (ok && !destroyed) scheduleRefresh(); });
     }
-    if (!points.length && (state.rawDataList || []).length) {
-      points = normalizePoints(state.rawDataList);
+    if (!points.length && (htPointsForView() || []).length) {
+      points = normalizePoints(htPointsForView());
     }
     const active = activeTypesFromChecks();
     const list = pointPool();

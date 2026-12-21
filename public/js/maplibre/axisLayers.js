@@ -26,6 +26,7 @@ import {
   BRIDGE_LAYER_HIT
 } from './bridgeLayer.js';
 import { state } from '../state.js';
+import { htPointsForView } from './htScenario.js';
 import { getLevel, setLevel } from '../mapLevel.js';
 import { wardLevel614, URBANS_614 } from '../urbanStatus.js';
 import { visionLevel, URBANS_VISION } from '../urbanVision.js';
@@ -2966,8 +2967,9 @@ export async function syncAxisLayers(axis, opts = {}) {
     const htktPanelOn = ['c8', 'c9', 'c10', 'c11', 'c12', 'c13', 'c14'].some(
       (k) => document.getElementById(`chk_${k}`)?.checked
     );
-    if (htktPanelOn && Array.isArray(state.rawDataList) && state.rawDataList.length) {
-      try { api?.setHtPoints?.(state.rawDataList); } catch { /* */ }
+    const htktPts = htPointsForView();
+    if (htktPanelOn && Array.isArray(htktPts) && htktPts.length) {
+      try { api?.setHtPoints?.(htktPts); } catch { /* */ }
       setHtVisible(true);
       try { window.__maplibreAxes?.applyHtPointFilter?.(); } catch { /* */ }
     }
