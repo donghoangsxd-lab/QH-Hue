@@ -105,8 +105,25 @@ function applyLayers(q) {
   if (on) LEVELS.forEach(l => setChecked(l.chk, on.has(LEVEL_CODE[l.id])));
 }
 
+// MapLibre: vùng phủ ● do maplibre/serviceAreaBuffers.js quản lý (window.__qhMlBuffers).
+const mlBuffers = () => (typeof window !== 'undefined' && window.__qhMapEngine === 'maplibre' ? window.__qhMlBuffers : null) || null;
+
 function applyBuffers(q) {
-  if (!q.has('bf') || !map) return;
+  if (!q.has('bf')) return;
+  if (typeof window !== 'undefined' && window.__qhMapEngine === 'maplibre') {
+    const want = q.get('bf').split(',').map(s => s.trim()).filter(Boolean);
+    const ml = mlBuffers();
+    if (ml) { ml.applyLinkBuffers(want); return; }
+    // Module vùng phủ chưa gắn (boot MapLibre sau viewLink): chờ rồi áp.
+    let tries = 0;
+    const wait = setInterval(() => {
+      const m = mlBuffers();
+      if (m) { clearInterval(wait); m.applyLinkBuffers(want); }
+      else if (++tries > 150) clearInterval(wait);
+    }, 200);
+    return;
+  }
+  if (!map) return;
   const want = new Set(q.get('bf').split(',').map(s => s.trim()).filter(Boolean));
   document.querySelectorAll('.btn-dot-buffer[data-buffer]').forEach(btn => {
     const key = btn.dataset.buffer;
@@ -234,9 +251,12 @@ function buildUrl() {
   }
   const on = LAYERS.filter(([, id]) => document.getElementById(id)?.checked).map(([code]) => code);
   q.set('ly', on.join(','));
-  const buffers = [...document.querySelectorAll('.btn-dot-buffer[data-buffer]')]
-    .map(btn => btn.dataset.buffer)
-    .filter(key => map && layers[key] && map.hasLayer(layers[key]));
+  const mlBuf = mlBuffers();
+  const buffers = mlBuf
+    ? mlBuf.activeKeys()
+    : [...document.querySelectorAll('.btn-dot-buffer[data-buffer]')]
+      .map(btn => btn.dataset.buffer)
+      .filter(key => map && layers[key] && map.hasLayer(layers[key]));
   if (buffers.length) q.set('bf', buffers.join(','));
   const tho = document.getElementById('cadastreOpacity');
   if (document.getElementById('chk_cadastre')?.checked && tho && tho.value !== '100') q.set('tho', tho.value);

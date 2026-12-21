@@ -51,6 +51,7 @@ import {
 } from './layers.js';
 import { registerInfraIcons, htIconId } from './icons.js';
 import { initHtPieCluster } from '../htPieCluster.js';
+import { initServiceAreaBuffers } from '../serviceAreaBuffers.js';
 import { isApproved } from '../../utils.js';
 import { isMapClickLocked } from '../sketchSession.js';
 
@@ -286,6 +287,8 @@ export function initInfra(map, opts = {}) {
 
   // Pie / cụm phường trục D (Leaflet createRenderer) — module riêng, hook 1 dòng.
   const htPie = initHtPieCluster(map);
+  // Vùng phục vụ ● trục D (Leaflet toggleBuffer / syncBuffer).
+  try { initServiceAreaBuffers(map); } catch (err) { console.warn('[infra] serviceAreaBuffers', err); }
 
   if (opts.htPoints) {
     writeSource(map, SRC.htPoints, toPointFc(opts.htPoints));
