@@ -28,6 +28,15 @@ const LY_ROUTE_FG  = 'ia-route-fg';
 const LY_LOTS_FILL = 'ia-lots-fill';
 const LY_LOTS_LINE = 'ia-lots-line';
 const LY_DEST_RING = 'ia-dest-ring';
+// Chấm sáng chạy dọc tuyến tiếp cận (parity Leaflet flowAnimation.js)
+const SRC_FLOW_DOTS  = 'ia-flow-dots-src';
+const SRC_FLOW_ENDS  = 'ia-flow-ends-src';
+const LY_FLOW_END      = 'ia-flow-end';
+const LY_FLOW_DOT_GLOW = 'ia-flow-dot-glow';
+const LY_FLOW_DOT      = 'ia-flow-dot';
+const FLOW_DOTS_PER_PATH = 1;     // một chấm sáng trên mỗi tuyến nối
+const FLOW_SPEED_MPS     = 130;   // như Leaflet
+const FLOW_FRAME_MS      = 1000 / 30;
 
 // Khớp ICON_FILES trong mapEngine.js (accessLotMarker)
 const ICON_FILES = {
@@ -259,8 +268,153 @@ function ensureGlArtifacts(map) {
       }
     });
   }
+
+  if (!map.getSource(SRC_FLOW_ENDS)) {
+    map.addSource(SRC_FLOW_ENDS, { type: 'geojson', data: emptyFc() });
+    map.addLayer({
+      id: LY_FLOW_END, type: 'circle', source: SRC_FLOW_ENDS,
+      paint: {
+        'circle-radius': 3.5,
+        'circle-color': '#0f172a',
+        'circle-opacity': 1,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': SEL_ACCENT,
+        'circle-stroke-opacity': 1
+      }
+    });
+  }
+  if (!map.getSource(SRC_FLOW_DOTS)) {
+    map.addSource(SRC_FLOW_DOTS, { type: 'geojson', data: emptyFc() });
+    // Quầng sáng: nét viền bán trong suốt của chấm Leaflet (radius 4.5 + weight 4)
+    map.addLayer({
+      id: LY_FLOW_DOT_GLOW, type: 'circle', source: SRC_FLOW_DOTS,
+      paint: { 'circle-radius': 6.5, 'circle-color': SEL_ACCENT, 'circle-opacity': 0.45 }
+    });
+    map.addLayer({
+      id: LY_FLOW_DOT, type: 'circle', source: SRC_FLOW_DOTS,
+      paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-opacity': 1 }
+    });
+  }
+  raiseFlowLayers(map);
 }
 
+// Chấm sáng luôn nằm trên cùng trong GL (trên tuyến nối, vùng tối, lô); marker HTML vẫn ở trên canvas.
+function raiseFlowLayers(map) {
+  [LY_FLOW_END, LY_FLOW_DOT_GLOW, LY_FLOW_DOT].forEach((id) => {
+    if (!map.getLayer(id)) return;
+    try { map.moveLayer(id); } catch { /* */ }
+  });
+}
+
+// ---- Chấm sáng di chuyển (parity Leaflet startFlowAnimation) ----
+
+let _flow = null;
+
+function flowDistM(a, b) {
+  const R = 6371008.8, rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad, dLng = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function flowPointAt(d, s) {
+  const { path, cum } = d;
+  let i = d.seg;
+  if (i >= cum.length || cum[i - 1] > s) i = 1;
+  while (i < cum.length - 1 && cum[i] < s) i++;
+  d.seg = i;
+  const t = Math.min(1, Math.max(0, (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1)));
+  const a = path[i - 1], b = path[i];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+function stopFlowGl() {
+  if (_flow) { try { _flow.stop(); } catch { /* */ } _flow = null; }
+}
+
+/**
+ * paths: [[lat, lng]...] từ vị trí tra cứu tới công trình. Một chấm sáng / tuyến chạy từ điểm bấm về công trình,
+ * 30 khung/giây, tạm dừng khi kéo/zoom. Dừng và xóa sạch khi đóng hoặc tra vị trí khác.
+ */
+function startFlowGl(map, paths) {
+  stopFlowGl();
+  const tracks = (paths || []).filter(p => Array.isArray(p) && p.length >= 2).map((path) => {
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + flowDistM(path[i - 1], path[i]));
+    return { path, cum, len: cum[cum.length - 1] };
+  }).filter(t => t.len > 0);
+  if (!map || !tracks.length) return;
+
+  const endsFc = {
+    type: 'FeatureCollection',
+    features: tracks.map(t => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.path[0][1], t.path[0][0]] }, properties: {} }))
+  };
+  const dots = [];
+  tracks.forEach((t, j) => {
+    for (let k = 0; k < FLOW_DOTS_PER_PATH; k++) {
+      dots.push({ t, phase: ((k / FLOW_DOTS_PER_PATH) + j * 0.137) % 1, seg: 1, path: t.path, cum: t.cum });
+    }
+  });
+  const dotsFc = (travelled) => ({
+    type: 'FeatureCollection',
+    features: dots.map((d) => {
+      const [la, ln] = flowPointAt(d, (travelled + d.phase * d.t.len) % d.t.len);
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [ln, la] }, properties: {} };
+    })
+  });
+
+  const paint = (travelled) => {
+    try {
+      if (!map.getSource(SRC_FLOW_DOTS) || !map.getSource(SRC_FLOW_ENDS)) {
+        ensureGlArtifacts(map);
+        writeGlSource(map, SRC_FLOW_ENDS, endsFc);
+      }
+      writeGlSource(map, SRC_FLOW_DOTS, dotsFc(travelled));
+    } catch { /* style đang đổi */ }
+  };
+  try { ensureGlArtifacts(map); } catch { /* */ }
+  writeGlSource(map, SRC_FLOW_ENDS, endsFc);
+  raiseFlowLayers(map);
+
+  let frame = 0, last = 0, paused = false, stopped = false;
+  const start = performance.now();
+  const tick = (now) => {
+    if (stopped) return;
+    frame = requestAnimationFrame(tick);
+    if (paused || now - last < FLOW_FRAME_MS) return;
+    last = now;
+    paint(((now - start) / 1000) * FLOW_SPEED_MPS);
+  };
+  const pause = () => { paused = true; };
+  const resume = () => { paused = false; };
+  // Lớp mới thêm sau (bật lớp khác) có thể đè lên chấm: đưa chấm lên lại.
+  let raising = false;
+  const onStyleData = () => {
+    if (stopped || raising) return;
+    const ids = map.getStyle()?.layers?.map(l => l.id) || [];
+    const top = ids.slice(-3);
+    if (top.includes(LY_FLOW_DOT) && top.includes(LY_FLOW_DOT_GLOW)) return;
+    raising = true;
+    try { raiseFlowLayers(map); } finally { raising = false; }
+  };
+  map.on('movestart', pause); map.on('zoomstart', pause);
+  map.on('moveend', resume); map.on('zoomend', resume);
+  map.on('styledata', onStyleData);
+  paint(0);
+  frame = requestAnimationFrame(tick);
+
+  _flow = {
+    stop() {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      map.off('movestart', pause); map.off('zoomstart', pause);
+      map.off('moveend', resume); map.off('zoomend', resume);
+      map.off('styledata', onStyleData);
+      writeGlSource(map, SRC_FLOW_DOTS, emptyFc());
+      writeGlSource(map, SRC_FLOW_ENDS, emptyFc());
+    }
+  };
+}
 function writeGlSource(map, id, fc) {
   const src = map.getSource(id);
   if (src && typeof src.setData === 'function') src.setData(fc);
@@ -272,6 +426,8 @@ function clearGlSources(map) {
   writeGlSource(map, SRC_ROUTES, emptyFc());
   writeGlSource(map, SRC_LOTS, emptyFc());
   writeGlSource(map, SRC_DESTS, emptyFc());
+  writeGlSource(map, SRC_FLOW_DOTS, emptyFc());
+  writeGlSource(map, SRC_FLOW_ENDS, emptyFc());
 }
 
 // ---- Panel DOM (parity dock-card Leaflet) ----
@@ -403,6 +559,7 @@ async function drawRoutesGl(lat, lng, routeCands, map, panelEl, seq) {
     properties: { color: BUFFER_COLORS[r.code] || SEL_ACCENT, code: r.code }
   }));
   writeGlSource(map, SRC_ROUTES, { type: 'FeatureCollection', features: routeFeatures });
+  startFlowGl(map, rows.filter(r => r.path).map(r => r.path));
 
   // HTML kết quả
   const el = routesBox();
@@ -471,6 +628,7 @@ async function drawRoutesGl(lat, lng, routeCands, map, panelEl, seq) {
     properties: { color: BUFFER_COLORS[r.code] || SEL_ACCENT, code: r.code }
   }));
   writeGlSource(map, SRC_ROUTES, { type: 'FeatureCollection', features: routeFeaturesClipped });
+  startFlowGl(map, rows.filter(r => r.path).map(r => r.path));
 
   // Ẩn vòng tròn đích khi đã có ranh lô
   const remainDests = destFeatures.filter(f => !usedDests.has(f.properties.code));
@@ -581,6 +739,7 @@ export async function inspectAccessGlAt(lat, lng) {
 /** Dọn dẹp toàn bộ trạng thái inspect GL. */
 export function clearInspectGl() {
   _activeSeq++;
+  stopFlowGl();
   hidePanel();
   if (_clickMarker) { try { _clickMarker.remove(); } catch { /* */ } _clickMarker = null; }
   clearChipMarkers();
