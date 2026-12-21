@@ -24,6 +24,10 @@ export async function renderMapImage(deps, layoutJob, tilePlan, opts = {}) {
       cssH: pixels.cssH,
       pixelRatio: layoutJob.pixelRatio,
       bbox,
+      center: layoutJob.exactCamera && layoutJob.center ? layoutJob.center : undefined,
+      zoom: layoutJob.exactCamera ? layoutJob.zoom : undefined,
+      bearing: layoutJob.bearing || 0,
+      exactCamera: !!layoutJob.exactCamera,
       labelMode: 'full',
       document: doc,
       documentBody: opts.documentBody
