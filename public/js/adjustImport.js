@@ -26,7 +26,7 @@ import {
   clearAdjustPreviewGl
 } from './maplibre/adjustGl.js';
 
-const RANH = '#22d3ee';
+const RANH = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ adjustGl)
 const SAT_PANE = 'adjImportSatPane';
 const FILL_PANE = 'adjImportFillPane';
 const SCAN_PANE = 'adjImportScanPane';

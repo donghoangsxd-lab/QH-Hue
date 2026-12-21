@@ -31,7 +31,7 @@ import {
 } from './maplibre/adjustGl.js';
 import { mapGl } from './maplibre/cadDxfShared.js';
 
-const CYAN = '#22d3ee';
+const CYAN = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ MapLibre adjustGl RANH)
 // Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445), dưới tem đường (450).
 // Ảnh vệ tinh cắt theo ranh và lô mới cùng z 446: pane vệ tinh tạo trước nên lô nằm trên nền.
 // Ảnh scan ở 447, ranh QHCT ở 448, ranh điều chỉnh ở 449 nên luôn nổi trên đồ án được điều chỉnh.
@@ -46,7 +46,7 @@ const LINE_Z = 449;
 const SCAN_TRANSPARENCY = 30;
 // Cùng độ dày ranh khu vực QHCT (2 px). Nét 5 px khi thu cả đồ án nuốt góc và trông như đứt đoạn.
 const LINE_STYLE = { color: CYAN, weight: 2, opacity: 1, dashArray: '10 6', dashOffset: '8', lineCap: 'butt', lineJoin: 'round', fill: false };
-const HOVER_STYLE = { color: '#a5f3fc', weight: 3.5, lineJoin: 'round', fill: false };
+const HOVER_STYLE = { color: '#3b82f6', weight: 3.8, lineJoin: 'round', fill: false };
 export const ADJUST_PDF_MAX_BYTES = pdfMaxBytes(false);
 // Khóa lớp trong state.hiddenProjectLayers ("<Ten_QH>|dieu-chinh"), cùng cách lưu với PROJECT_LAYERS
 export const ADJUST_LAYER_KEY = 'dieu-chinh';
@@ -577,14 +577,22 @@ function openPopup(m, it) {
     const wrap = document.createElement('div');
     wrap.className = 'leaflet-popup adj-popup adj-dock';
     wrap.dataset.mlAdj = '1';
-    wrap.appendChild(box);
-    const close = document.createElement('button');
-    close.type = 'button';
+    // Dựng đúng khung popup Leaflet (wrapper mang nền tối + content) để bảng có nền tối như bản Leaflet
+    const cwrap = document.createElement('div');
+    cwrap.className = 'leaflet-popup-content-wrapper';
+    const content = document.createElement('div');
+    content.className = 'leaflet-popup-content';
+    content.appendChild(box);
+    cwrap.appendChild(content);
+    wrap.appendChild(cwrap);
+    const close = document.createElement('a');
+    close.href = '#';
+    close.setAttribute('role', 'button');
     close.className = 'leaflet-popup-close-button';
     close.setAttribute('aria-label', 'Đóng');
     close.textContent = '×';
-    close.addEventListener('click', () => wrap.remove());
-    wrap.prepend(close);
+    close.addEventListener('click', (e) => { e.preventDefault(); wrap.remove(); });
+    wrap.appendChild(close);
     host.appendChild(wrap);
     box._popup = {
       close: () => wrap.remove(),
