@@ -61,10 +61,9 @@ assert.doesNotMatch(dock, /ensureInvestCatalogLoaded|ensureDauTuAxis/);
 assert.doesNotMatch(dock, /minh họa/i);
 
 // 5) Trục B: cột năm QHCT dùng B_LEVEL_COLORS (#a78bfa) như donut + chú thích.
-assert.match(catalog, /createPlanTimelineChart\(yC, timeline, \{ legendDisplay: false, levelColors: B_LEVEL_COLORS \}\)/);
+assert.ok(catalog.includes('createPlanTimelineChart(yC, timeline)'), 'giu nguyen loi goi dung lai Dashboard');
+assert.ok(catalog.includes("topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]"), 'cot nam to theo B_LEVEL_COLORS');
 assert.match(catalog, /const B_LEVEL_COLORS = \{ QHC: '#38bdf8', QHPK: '#f59e0b', QHCT: '#a78bfa' \}/);
-assert.match(dash, /levelColors = null/);
-assert.match(dash, /backgroundColor: LV\.QHCT/);
 
 // Dữ liệu nguồn thật tồn tại
 const kt = JSON.parse(read('public/data/kien-truc/cong-trinh.json'));

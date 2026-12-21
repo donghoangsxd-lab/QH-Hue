@@ -197,9 +197,7 @@ function getChartCtor() {
  * Biểu đồ «Đồ án phê duyệt theo năm & sóng điều chỉnh cục bộ»: cột chồng QHC/QHPK/QHCT + đường vàng «Lượt ĐCCB».
  * Dùng chung cho Dashboard và dải biểu đồ của danh mục trục B.
  */
-export function createPlanTimelineChart(canvas, timeline, { onYearClick = null, legendDisplay = true, levelColors = null } = {}) {
-  // levelColors: dải biểu đồ danh mục trục B truyền màu cấp dùng chung (B_LEVEL_COLORS) để cột QHCT khớp chú thích.
-  const LV = { ...COLOR, ...(levelColors || {}) };
+export function createPlanTimelineChart(canvas, timeline, { onYearClick = null, legendDisplay = true } = {}) {
   const ChartCtor = getChartCtor();
   if (!ChartCtor || !canvas) return null;
   return new ChartCtor(canvas, {
@@ -207,9 +205,9 @@ export function createPlanTimelineChart(canvas, timeline, { onYearClick = null, 
     data: {
       labels: timeline.map((x) => String(x.year)),
       datasets: [
-        { label: 'QHC', data: timeline.map((x) => x.QHC), backgroundColor: LV.QHC, stack: 'plans' },
-        { label: 'QHPK', data: timeline.map((x) => x.QHPK), backgroundColor: LV.QHPK, stack: 'plans' },
-        { label: 'QHCT', data: timeline.map((x) => x.QHCT), backgroundColor: LV.QHCT, stack: 'plans' },
+        { label: 'QHC', data: timeline.map((x) => x.QHC), backgroundColor: COLOR.QHC, stack: 'plans' },
+        { label: 'QHPK', data: timeline.map((x) => x.QHPK), backgroundColor: COLOR.QHPK, stack: 'plans' },
+        { label: 'QHCT', data: timeline.map((x) => x.QHCT), backgroundColor: COLOR.QHCT, stack: 'plans' },
         {
           type: 'line',
           label: 'Lượt ĐCCB',

@@ -307,7 +307,7 @@ function syncBDockLegend() {
   if (topYearChart) {
     const lg = topYearChart.options.plugins.legend;
     const show = !dock;
-    if (lg.display !== show) { lg.display = show; topYearChart.update('none'); }
+    if (lg.display !== show) { lg.display = show; topYearChart?.update('none'); }
   }
   const legend = $('catalogChartLegend');
   if (legend) legend.classList.toggle('is-ward-page', dock && topPage === 'ward');
@@ -2479,12 +2479,15 @@ function paintTopStrip(yearStats, wardStats, tickColor, chartRows = []) {
       topYearChart.data.datasets[0].data = timeline.map((x) => x.QHC);
       topYearChart.data.datasets[1].data = timeline.map((x) => x.QHPK);
       topYearChart.data.datasets[2].data = timeline.map((x) => x.QHCT);
-      ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
+      if (topYearChart) ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
       topYearChart.data.datasets[3].data = timeline.map((x) => x.dccb + x.dinhChinh);
       topYearChart.update();
     } else {
       if (topYearChart) topYearChart.destroy();
-      topYearChart = createPlanTimelineChart(yC, timeline, { legendDisplay: false, levelColors: B_LEVEL_COLORS });
+      topYearChart = createPlanTimelineChart(yC, timeline);
+      // QHCT (và các cấp) tô theo B_LEVEL_COLORS để khớp donut trái + ô chú thích bên phải.
+      if (topYearChart) ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
+      topYearChart.update('none');
     }
     const ageEl = $('catalogAgeBars');
     if (ageEl) ageEl.innerHTML = planAgeBarsHtml(metrics.progress.age);
