@@ -5301,6 +5301,36 @@ body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-a
 .bp-axis-host .bp-part2 { border-left: 1px solid var(--border-color); }
 .bp-axis-host .bp-part2 .bp-part-head .bp-title-wrap { flex: 1; min-width: 0; }
 .bp-axis-host .bp-part2 .bp-part-head .bp-overview-toolbar { flex-shrink: 0; }
+/* Trục A (Đô thị): giữ nguyên tỷ lệ 2 cột như trục D (biểu đồ hẹp bên trái, 4 bảng chấm điểm đô thị co giãn bên phải) */
+.bp-axis-host[data-axis="hanhchinh"] { grid-template-columns: max-content minmax(0, 1fr); }
+.bp-axis-host[data-axis="hanhchinh"] .bp-part2 .bp-part-head .bp-title-wrap { flex: 0 0 auto; }
+.bp-axis-host[data-axis="hanhchinh"] .bp-part1 .bp-pie-inner { flex: 1; min-height: 0; }
+.axis-a-legend {
+  flex: 1; min-width: 0; max-height: 100%;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  overflow-x: hidden; overflow-y: auto;
+  font-size: var(--fs-sm); line-height: 1.15;
+}
+.axis-a-chart-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px;
+  padding: 4px 8px 6px;
+}
+.axis-a-chart-wrap { flex: 1; min-height: 0; position: relative; }
+.axis-a-chart-wrap canvas { width: 100% !important; height: 100% !important; }
+.axis-a-chart-foot {
+  flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: var(--fs-xs); color: var(--text-muted); padding-top: 2px; border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+.axis-a-chart-foot b { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+body.bottom-max .bp-axis-host[data-axis="hanhchinh"] .flip-card .flip-face { flex: 1 1 0; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .bp-part1 { display: flex; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .flip-card,
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .flip-inner { display: block; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .flip-controls { display: flex; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .bp-part2 { grid-area: auto; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .bp-part2 .bp-part-body { padding-right: 8px; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .flip-face { position: absolute; border: none; grid-area: auto; }
+body:not(.bottom-max) .bp-body.bp-spread:not(.pdf-export) .bp-axis-host[data-axis="hanhchinh"] .flip-back-head { display: none; }
 .bp-axis-body {
   flex: 1;
   min-height: 0;

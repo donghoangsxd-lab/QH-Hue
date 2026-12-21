@@ -22,7 +22,7 @@ import {
   generalPlanOf, generalPlansOfWard, childProjects, planProjectOf, qhpkCoverage, maturityOf, scopeUnits, outerUnits
 } from './generalPlan.js';
 
-const GP_PAGE = 3;
+const GP_PAGE = 2;
 const SCOPE_URL = 'data/generalPlan.geojson';
 // Ranh phạm vi trùng nét ranh đô thị của lớp Phân loại đô thị (pane 410, urbanAreaLayer.js) nên vẽ ở pane riêng nằm trên.
 // Cyan cho phạm vi đô thị, xanh lam cho phạm vi lõi 1/10.000. Không vàng: nét vàng là ranh phường xã và ranh đô thị loại I
@@ -218,8 +218,11 @@ function focusUrbanFallback(id) {
 }
 
 function openPage() {
+  if (document.body.dataset.bottomAxis !== 'hanhchinh') {
+    document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id: 'hanhchinh', openPanel: false, keepCamera: true } }));
+  }
   if (document.body.classList.contains('bottom-collapsed')) $('btnExpandBottomPanel')?.click();
-  document.querySelector(`#part2Dots i[data-page="${GP_PAGE}"]`)?.click();
+  document.querySelector(`#axisAPart2Dots i[data-page="${GP_PAGE}"]`)?.click();
 }
 
 const geomPromises = new Map();

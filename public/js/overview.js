@@ -52,9 +52,13 @@ const inspectOn = () => pressTool('btnInspectMode', b => b.classList.contains('a
 const reviewOn = () => pressTool('btnReviewOpen', b => b.getAttribute('aria-pressed') === 'true');
 
 function showBottomPage(page) {
+  if (document.body.dataset.bottomAxis !== 'hanhchinh') {
+    document.dispatchEvent(new CustomEvent('qh:axis-tab', { detail: { id: 'hanhchinh', openPanel: false, keepCamera: true } }));
+  }
   if (document.body.classList.contains('bottom-collapsed')) $('btnExpandBottomPanel')?.click();
-  document.querySelector(`#part2Dots i[data-page="${page}"]`)?.click();
-  flash(document.querySelector('.bp-part2'));
+  const aPage = Math.max(0, Number(page) - 1);
+  document.querySelector(`#axisAPart2Dots i[data-page="${aPage}"]`)?.click();
+  flash(document.querySelector('.bp-axis-host[data-axis="hanhchinh"] .bp-part2'));
 }
 
 function parseLatLng(text) {
