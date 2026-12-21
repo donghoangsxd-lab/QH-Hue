@@ -14616,3 +14616,22 @@ html.is-phone .esc-hint {
     border-radius: 8px;
   }
 }
+/* Tooltip chồng lấn QHPK trên MapLibre — cùng kiểu .leaflet-tooltip.qhpk-overlap-tip */
+.qhpk-overlap-tip-gl {
+  width: max-content;
+  max-width: 380px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: var(--axis-font);
+  font-size: var(--axis-fs-row);
+  font-weight: 400;
+  line-height: 1.35;
+  padding: 6px 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
+}
+.qhpk-overlap-tip-gl .ov-tip-line { display: block; white-space: normal; }

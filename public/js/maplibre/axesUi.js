@@ -54,6 +54,7 @@ import { initQhcRasterLayer, rasterRowsHtml, refreshQhcRasterPaint } from '../qh
 import { initQhcRasterOverlay } from './qhcRasterOverlay.js';
 import { syncPlanLabelsB } from './planLabelsB.js';
 import { initSchemeBridgeGl } from './schemeBridgeGl.js';
+import { initQhpkOverlapGl } from './qhpkOverlapGl.js';
 import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
@@ -1122,6 +1123,11 @@ export async function bootAxesUi(bootCtx) {
     initSchemeBridgeGl(mapGl());
   } catch (err) {
     console.warn('[maplibre-axes] schemeBridge', err);
+  }
+  try {
+    initQhpkOverlapGl(mapGl());
+  } catch (err) {
+    console.warn('[maplibre-axes] qhpkOverlap', err);
   }
   try {
     const { initQhctPhanLoGl } = await import('./qhctPhanLoGl.js');
