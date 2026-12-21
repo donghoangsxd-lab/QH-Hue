@@ -14592,3 +14592,27 @@ html.is-phone .esc-hint {
   body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-wrap { flex: 0 0 27% !important; }
   body.bottom-max.catalog-table-on #catalogTableHost:has(> .catalog-b-dock-head) > #catalogCharts .catalog-b-lower > [data-b-chart='authority'] .catalog-chart-legend > .catalog-b-total { margin-top: 1px; padding-top: 1px; }
 }
+
+/* CB-161: panel dưới trục C / E / F — xoay 2 trang như trục D, giữ chiều cao 25vh */
+.bp-axis-host .flip-card.bp-cef-flip { flex: 1 1 auto; min-height: 0; width: 100%; }
+.bp-axis-host .bp-cef-flip .flip-inner { position: absolute; inset: 0; transform: none; transform-style: flat; }
+.bp-axis-host .bp-cef-flip .flip-face { transform: none; display: none; flex-direction: column; min-height: 0; }
+.bp-axis-host .bp-cef-flip[data-page="0"] .flip-face[data-page="0"],
+.bp-axis-host .bp-cef-flip[data-page="1"] .flip-face[data-page="1"] { display: flex; }
+.bp-axis-host .bp-cef-flip .flip-face > .bp-axis-body { flex: 1; min-height: 0; width: 100%; }
+.bp-axis-host .bp-part-head .flip-controls { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.bp-axis-host .bp-part2 .bp-part-head .flip-controls { margin-right: 6px; }
+.bp-axis-host .bp-part2 .bp-part-head .bp-title-wrap { flex: 1 1 auto; }
+.bp-axis-body-right.bp-cef-right { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.bp-axis-tiles.bp-cef-tiles { display: grid; grid-template-columns: 1fr; gap: 4px; align-content: center; min-width: 92px; }
+.bp-cef-tiles .bp-axis-tile { padding: 3px 8px; }
+.bp-cef-tiles .bp-axis-tile b { font-size: 15px; }
+.bp-cef-foot { border-top: 1px dashed rgba(148, 163, 184, 0.3); margin-top: 3px; padding-top: 3px; }
+
+/* Nút mở lại panel dưới (góc dưới phải): nâng lên trên dòng bản quyền MapLibre để không đè chữ */
+@media (min-width: 841px) {
+  body.bottom-collapsed:not(.project-review:not(.project-view)) .map-toolbar #btnExpandBottomPanel {
+    bottom: 30px;
+    border-radius: 8px;
+  }
+}

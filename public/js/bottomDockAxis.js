@@ -49,8 +49,8 @@ const AXIS_TITLES = {
     pager: ['Theo cấp', 'Cấp đang xem']
   },
   hatang: {
-    left: 'LỚP THEO NGÀNH',
-    right: 'MẠNG LƯỚI GIAO THÔNG',
+    left: 'LỚP HTKT THEO NGÀNH',
+    right: 'HIỆN TRẠNG / QUY HOẠCH THEO NGÀNH',
     pager: ['Theo ngành', 'Giao thông']
   },
   xahoi: {
@@ -60,12 +60,12 @@ const AXIS_TITLES = {
   },
   kientruc: {
     left: 'CÔNG TRÌNH THEO NHÓM',
-    right: 'THEO PHƯỜNG / XÃ',
+    right: 'QUY CHẾ QLKT: LOẠI CÔNG TRÌNH',
     pager: ['Theo nhóm', 'Theo phường']
   },
   dautu: {
     left: 'DỰ ÁN THEO NHÓM',
-    right: 'TRẠNG THÁI RANH',
+    right: 'ƯU TIÊN × TRẠNG THÁI RANH',
     pager: ['Theo nhóm', 'Theo ranh']
   }
 };
@@ -233,7 +233,7 @@ function ensureHost(axisId) {
   host = document.createElement('div');
   host.className = 'bp-axis-host';
   host.dataset.axis = axisId;
-  host.innerHTML = `
+  host.innerHTML = CEF_AXES.has(axisId) ? cefHostHtml(axisId, titles) : `
     <div class="bp-part bp-part1">
       <div class="bp-part-head">
         <div class="bp-title-wrap">
@@ -262,6 +262,126 @@ function ensureHost(axisId) {
   wrap.appendChild(host);
   return host;
 }
+
+
+const CEF_AXES = new Set(['hatang', 'kientruc', 'dautu']);
+const CEF_PAGES = {
+  hatang: {
+    left: [
+      { title: 'LỚP HTKT THEO NGÀNH', next: 'Loại hình học', hint: 'Xoay trang: số lớp theo loại hình học (Đường / Điểm / Vùng)' },
+      { title: 'LỚP HTKT THEO LOẠI HÌNH HỌC', next: 'Theo ngành', hint: 'Xoay trang: số lớp theo 7 ngành hạ tầng' }
+    ]
+  },
+  kientruc: {
+    left: [
+      { title: 'CÔNG TRÌNH THEO NHÓM', next: 'Xếp hạng', hint: 'Xoay trang: công trình theo xếp hạng di sản' },
+      { title: 'CÔNG TRÌNH THEO XẾP HẠNG', next: 'Theo nhóm', hint: 'Xoay trang: công trình theo nhóm A/B' }
+    ],
+    right: [
+      { title: 'QUY CHẾ QLKT: LOẠI CÔNG TRÌNH', next: 'Phạm vi', hint: 'Xoay trang: 24 phạm vi áp dụng của Quy chế' },
+      { title: 'QUY CHẾ QLKT: PHẠM VI ÁP DỤNG', next: 'Loại công trình', hint: 'Xoay trang: loại công trình theo nhóm quy chế' }
+    ]
+  },
+  dautu: {
+    left: [
+      { title: 'DỰ ÁN THEO NHÓM', next: 'Diện tích', hint: 'Xoay trang: phân bố diện tích dự án' },
+      { title: 'PHÂN BỐ DIỆN TÍCH DỰ ÁN', next: 'Theo nhóm', hint: 'Xoay trang: dự án theo nhóm' }
+    ]
+  }
+};
+const cefTurn = new Map();
+
+function cefControls(axisId, side) {
+  const pages = CEF_PAGES[axisId]?.[side];
+  if (!pages) return '';
+  return [
+    '        <div class="flip-controls" data-html2canvas-ignore="true">',
+    '          <span class="flip-dots" data-cef-dots="' + side + '"><i class="active" data-page="0" title="' + escapeHtml(pages[0].title) + '"></i><i data-page="1" title="' + escapeHtml(pages[1].title) + '"></i></span>',
+    '          <button type="button" class="bp-btn" data-cef-flip="' + side + '" title="' + escapeHtml(pages[0].hint) + '"><svg class="ico"><use href="#i-flip"/></svg>' + escapeHtml(pages[0].next) + '</button>',
+    '        </div>'
+  ].join('\n');
+}
+
+function cefDonutFace(page, donutAttr, legendAttr) {
+  return [
+    '          <div class="flip-face ' + (page ? 'flip-back' : 'flip-front') + '" data-page="' + page + '"' + (page ? ' aria-hidden="true"' : '') + '>',
+    '            <div class="bp-axis-body">',
+    '              <div class="bp-pie-inner">',
+    '                <div class="pie-chart-wrap"><canvas ' + donutAttr + '></canvas></div>',
+    '                <div class="bp-axis-legend" ' + legendAttr + '></div>',
+    '              </div>',
+    '            </div>',
+    '          </div>'
+  ].join('\n');
+}
+
+function cefHostHtml(axisId, titles) {
+  const leftFlip = !!CEF_PAGES[axisId]?.left;
+  const rightFlip = !!CEF_PAGES[axisId]?.right;
+  const leftBody = leftFlip
+    ? '\n      <div class="flip-card bp-cef-flip" data-cef-card="left" data-page="0">\n        <div class="flip-inner">\n'
+      + cefDonutFace(0, 'data-axis-donut', 'data-axis-legend') + '\n' + cefDonutFace(1, 'data-axis-donut2', 'data-axis-legend2')
+      + '\n        </div>\n      </div>'
+    : '\n      <div class="bp-axis-body">\n        <div class="bp-pie-inner">\n          <div class="pie-chart-wrap"><canvas data-axis-donut></canvas></div>\n          <div class="bp-axis-legend" data-axis-legend></div>\n        </div>\n      </div>';
+  const rightBody = rightFlip
+    ? '\n      <div class="flip-card bp-cef-flip" data-cef-card="right" data-page="0">\n        <div class="flip-inner">'
+      + '\n          <div class="flip-face flip-front" data-page="0">\n            <div class="bp-axis-body bp-axis-body-right bp-cef-right"><div class="bp-chart-wrap"><canvas data-axis-bar></canvas></div></div>\n          </div>'
+      + '\n          <div class="flip-face flip-back" data-page="1" aria-hidden="true">\n            <div class="bp-axis-body bp-axis-body-right"><div class="bp-chart-wrap"><canvas data-axis-bar2></canvas></div><div class="bp-axis-side" data-axis-side2></div></div>\n          </div>'
+      + '\n        </div>\n      </div>'
+    : '\n      <div class="bp-axis-body bp-axis-body-right bp-cef-right">\n        <div class="bp-chart-wrap"><canvas data-axis-bar></canvas></div>\n        <div class="bp-axis-side" data-axis-side></div>\n      </div>';
+  return '\n    <div class="bp-part bp-part1">\n      <div class="bp-part-head">\n        <div class="bp-title-wrap">\n          <b class="bp-part-title" data-axis-title="left">' + escapeHtml(titles.left) + '</b>\n        </div>\n' + cefControls(axisId, 'left')
+    + '\n      </div>' + leftBody
+    + '\n    </div>\n    <div class="bp-part bp-part2">\n      <div class="bp-part-head">\n        <div class="bp-title-wrap">\n          <b class="bp-part-title" data-axis-title="right">' + escapeHtml(titles.right) + '</b>\n        </div>\n' + cefControls(axisId, 'right')
+    + '\n        ' + bottomPanelOverviewToolbarHtml()
+    + '\n      </div>' + rightBody
+    + '\n    </div>';
+}
+
+function setCefTurn(host, side, turn) {
+  const axisId = host.dataset.axis;
+  const pages = CEF_PAGES[axisId]?.[side];
+  const card = host.querySelector('[data-cef-card="' + side + '"]');
+  if (!pages || !card) return;
+  const t = Math.max(0, turn);
+  cefTurn.set(axisId + ':' + side, t);
+  const page = t % pages.length;
+  card.dataset.page = String(page);
+  card.querySelectorAll('.flip-face').forEach((f) => f.setAttribute('aria-hidden', String(Number(f.dataset.page) !== page)));
+  const title = host.querySelector('[data-axis-title="' + side + '"]');
+  if (title) title.textContent = pages[page].title;
+  const btn = host.querySelector('[data-cef-flip="' + side + '"]');
+  if (btn) {
+    btn.innerHTML = '<svg class="ico"><use href="#i-flip"/></svg>' + escapeHtml(pages[page].next);
+    btn.title = pages[page].hint;
+  }
+  host.querySelectorAll('[data-cef-dots="' + side + '"] i').forEach((d) => d.classList.toggle('active', Number(d.dataset.page) === page));
+  requestAnimationFrame(() => charts.forEach((c) => { try { c.resize(); } catch { /* */ } }));
+}
+
+function wireCefFlip(host) {
+  const axisId = host.dataset.axis;
+  if (!CEF_AXES.has(axisId) || host.dataset.cefWired === '1') return;
+  host.dataset.cefWired = '1';
+  for (const side of ['left', 'right']) {
+    if (!CEF_PAGES[axisId]?.[side]) continue;
+    host.querySelector('[data-cef-flip="' + side + '"]')?.addEventListener('click', () => {
+      setCefTurn(host, side, (cefTurn.get(axisId + ':' + side) || 0) + 1);
+    });
+    host.querySelector('[data-cef-dots="' + side + '"]')?.addEventListener('click', (e) => {
+      const dot = e.target.closest('i[data-page]');
+      if (dot) setCefTurn(host, side, Number(dot.dataset.page));
+    });
+    setCefTurn(host, side, cefTurn.get(axisId + ':' + side) || 0);
+  }
+}
+
+function cefTilesHtml(items) {
+  return '<div class="bp-axis-tiles bp-cef-tiles">' + items.map((it) =>
+    '<div class="bp-axis-tile" title="' + escapeHtml(it.tip || it.label) + '"><b>' + escapeHtml(String(it.value)) + '</b><span>' + escapeHtml(it.label) + '</span></div>'
+  ).join('') + '</div>';
+}
+
+const HT_QH_COLORS = { ht: '#38bdf8', qh: '#fbbf24' };
 
 function countBy(list, keyFn) {
   const map = new Map();
@@ -457,6 +577,7 @@ function buildB(host) {
 
 /** Đếm lớp HTKT từ catalog chuyên ngành (index.json qua loadFacetCatalog) — không phụ thuộc lớp đang bật. */
 async function buildC(host) {
+  wireCefFlip(host);
   try {
     await loadFacetCatalog();
   } catch {
@@ -475,30 +596,40 @@ async function buildC(host) {
   const legend = host.querySelector('[data-axis-legend]');
   if (legend) legend.innerHTML = legendHtml(labels, data);
 
-  const gt = layers.filter((l) => l.sector === 'giao-thong');
-  const gtKinds = countBy(gt, (l) => (l.kind === 'hien-trang' ? 'Hiện trạng' : l.kind === 'quy-hoach' ? 'Quy hoạch' : 'Khác'));
-  let gLabels = [...gtKinds.keys()];
-  let gData = gLabels.map((k) => gtKinds.get(k) || 0);
-  // Giữ thứ tự HT → QH khi có cả hai.
-  const order = ['Hiện trạng', 'Quy hoạch', 'Khác'];
-  if (gLabels.length) {
-    const pairs = order.filter((k) => gtKinds.has(k)).map((k) => [k, gtKinds.get(k) || 0]);
-    if (pairs.length) {
-      gLabels = pairs.map((p) => p[0]);
-      gData = pairs.map((p) => p[1]);
-    }
-  } else {
-    gLabels = ['Hiện trạng', 'Quy hoạch'];
-    gData = [0, 0];
-  }
-  paintBar(host.querySelector('[data-axis-bar]'), 'c-bar', gLabels, gData, ['#38bdf8', '#fbbf24', '#94a3b8']);
+  // Mặt xoay trái: loại hình học.
+  const geomDefs = [
+    { label: 'Đường', test: (g) => g === 'LineString' || g === 'MultiLineString' },
+    { label: 'Điểm', test: (g) => g === 'Point' || g === 'MultiPoint' },
+    { label: 'Vùng', test: (g) => g === 'Polygon' || g === 'MultiPolygon' }
+  ];
+  const geomColors = ['#22d3ee', '#f472b6', '#a3e635', '#94a3b8'];
+  const gData = geomDefs.map((d) => layers.filter((l) => d.test(String(l.geomType || ''))).length);
+  const gLabels = geomDefs.map((d) => d.label);
+  const other = layers.length - gData.reduce((a, b) => a + b, 0);
+  if (other > 0) { gLabels.push('Hỗn hợp / khác'); gData.push(other); }
+  paintDonut(host.querySelector('[data-axis-donut2]'), 'c-geom', gLabels, gData, geomColors);
+  const legend2 = host.querySelector('[data-axis-legend2]');
+  if (legend2) legend2.innerHTML = legendHtml(gLabels, gData, geomColors);
+
+  // Phải: cột chồng 7 ngành × Hiện trạng / Quy hoạch.
+  const ht = SECTORS.map((s) => layers.filter((l) => l.sector === s.id && l.kind === 'hien-trang').length);
+  const qh = SECTORS.map((s) => layers.filter((l) => l.sector === s.id && l.kind !== 'hien-trang').length);
+  paintGroupedBar(host.querySelector('[data-axis-bar]'), 'c-bar', labels, [
+    { label: 'Hiện trạng', data: ht, backgroundColor: HT_QH_COLORS.ht, borderRadius: 2 },
+    { label: 'Quy hoạch', data: qh, backgroundColor: HT_QH_COLORS.qh, borderRadius: 2 }
+  ], { stacked: true });
+
   const side = host.querySelector('[data-axis-side]');
-  const total = data.reduce((s, n) => s + n, 0);
+  const total = layers.length;
+  const lvl = (ids) => layers.filter((l) => ids.includes(l.level)).length;
+  const schemes = new Set(layers.map((l) => l.scheme).filter(Boolean)).size;
   if (side) {
-    side.innerHTML = tilesHtml([
-      { label: 'Tổng lớp HTKT', value: total, tip: `Nguồn: catalog ${catalogSource() || '—'}` },
-      { label: 'Ngành có lớp', value: bySector.filter((r) => r.n > 0).length },
-      { label: 'Lớp giao thông', value: gt.length }
+    side.innerHTML = cefTilesHtml([
+      { label: 'Tổng lớp HTKT', value: total, tip: 'Nguồn: catalog ' + (catalogSource() || '—') },
+      { label: 'Lớp QHC', value: lvl(['QHC', 'QHC25', 'QHC10']) },
+      { label: 'Lớp QHPK', value: lvl(['QHPK']) },
+      { label: 'Lớp QHCT', value: lvl(['QHCT']) },
+      { label: 'Đồ án có HTKT', value: schemes }
     ]);
   }
 }
@@ -519,8 +650,29 @@ async function loadArchItems() {
   return archPromise;
 }
 
+let quyCheDocs = null;
+let quyChePromise = null;
+/** Quy chế QLKT: 2 file tĩnh đã đóng gói sẵn (không gọi máy chủ mới). */
+async function loadQuyCheDocs() {
+  if (quyCheDocs) return quyCheDocs;
+  if (quyChePromise) return quyChePromise;
+  const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  quyChePromise = Promise.all([
+    get('./data/kien-truc/quy-che-loai-ct.json?v=' + SHELL_V),
+    get('./data/kien-truc/quy-che-pham-vi.json?v=' + SHELL_V)
+  ]).then(([loai, phamVi]) => {
+    quyCheDocs = { loai: loai || { items: [], nhom: [] }, phamVi: phamVi || { items: [] } };
+    return quyCheDocs;
+  });
+  return quyChePromise;
+}
+
+const XEP_HANG_ORDER = ['Cấp quốc gia', 'Cấp tỉnh', 'Cấp thành phố', 'Không'];
+const XEP_HANG_COLORS = { 'Cấp quốc gia': '#f87171', 'Cấp tỉnh': '#fbbf24', 'Cấp thành phố': '#38bdf8', 'Không': '#64748b' };
+
 async function buildE(host) {
-  const items = await loadArchItems();
+  wireCefFlip(host);
+  const [items, qc] = await Promise.all([loadArchItems(), loadQuyCheDocs()]);
   const groups = countBy(items, (it) => {
     if (it.nhom === 'A') return 'A. Cơ quan NN';
     if (it.nhom === 'B') return 'B. Tổ chức';
@@ -528,25 +680,80 @@ async function buildE(host) {
   });
   const labels = [...groups.keys()].sort();
   const data = labels.map((k) => groups.get(k) || 0);
-  paintDonut(host.querySelector('[data-axis-donut]'), 'e-donut', labels.length ? labels : ['Chưa có'], labels.length ? data : [0]);
+  const grpColors = ['#38bdf8', '#a78bfa', '#94a3b8'];
+  paintDonut(host.querySelector('[data-axis-donut]'), 'e-donut', labels.length ? labels : ['Chưa có'], labels.length ? data : [0], grpColors);
   const legend = host.querySelector('[data-axis-legend]');
-  if (legend) legend.innerHTML = legendHtml(labels.length ? labels : ['Chưa có'], labels.length ? data : [0]);
+  if (legend) legend.innerHTML = legendHtml(labels.length ? labels : ['Chưa có'], labels.length ? data : [0], grpColors);
 
-  const wards = countBy(items, (it) => it.phuong || 'Chưa gán');
-  const wLabels = [...wards.keys()].sort((a, b) => (wards.get(b) || 0) - (wards.get(a) || 0));
-  const wData = wLabels.map((k) => wards.get(k) || 0);
-  paintBar(host.querySelector('[data-axis-bar]'), 'e-bar', wLabels.length ? wLabels : ['—'], wLabels.length ? wData : [0]);
-  const side = host.querySelector('[data-axis-side]');
-  if (side) {
-    side.innerHTML = tilesHtml([
+  // Mặt xoay trái: xếp hạng.
+  const xh = countBy(items, (it) => String(it.xepHang || '').trim() || 'Chưa rõ');
+  const xLabels = [...xh.keys()].sort((a, b) => {
+    const ia = XEP_HANG_ORDER.indexOf(a); const ib = XEP_HANG_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const xData = xLabels.map((k) => xh.get(k) || 0);
+  const xColors = xLabels.map((k, i) => XEP_HANG_COLORS[k] || CHART_COLORS[i % CHART_COLORS.length]);
+  paintDonut(host.querySelector('[data-axis-donut2]'), 'e-rank', xLabels.length ? xLabels : ['Chưa có'], xLabels.length ? xData : [0], xColors.length ? xColors : CHART_COLORS);
+  const legend2 = host.querySelector('[data-axis-legend2]');
+  if (legend2) legend2.innerHTML = legendHtml(xLabels.length ? xLabels : ['Chưa có'], xLabels.length ? xData : [0], xColors);
+
+  // Phải mặt 0: loại công trình theo 6 nhóm quy chế.
+  const loaiItems = qc.loai.items || [];
+  const nhomDefs = Array.isArray(qc.loai.nhom) ? qc.loai.nhom : [];
+  const shortName = (t) => String(t || '').replace(/\s*\(.*\)\s*$/, '').replace('Tôn giáo, tín ngưỡng & Di sản', 'Tôn giáo, di sản');
+  const nLabels = nhomDefs.map((n) => shortName(n.ten || n.id));
+  const nData = nhomDefs.map((n) => loaiItems.filter((it) => it.nhom === n.id).length);
+  paintBar(host.querySelector('[data-axis-bar]'), 'e-bar', nLabels.length ? nLabels : ['—'], nLabels.length ? nData : [0], ['#38bdf8', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#a78bfa']);
+
+  // Phải mặt 1: phạm vi áp dụng.
+  const pv = qc.phamVi.items || [];
+  const withSoDo = pv.filter((x) => Array.isArray(x.trangSoDo) && x.trangSoDo.length).length;
+  const withThumb = pv.filter((x) => x.thumb).length;
+  const withDieu = pv.filter((x) => Array.isArray(x.trangDieuKhoan) && x.trangDieuKhoan.length).length;
+  paintGroupedBar(host.querySelector('[data-axis-bar2]'), 'e-pv', ['Có sơ đồ', 'Có trang điều khoản', 'Có ảnh thu nhỏ'], [
+    { label: 'Có', data: [withSoDo, withDieu, withThumb], backgroundColor: '#34d399', borderRadius: 2 },
+    { label: 'Chưa có', data: [pv.length - withSoDo, pv.length - withDieu, pv.length - withThumb], backgroundColor: 'rgba(148,163,184,0.35)', borderRadius: 2 }
+  ], { horizontal: true, stacked: true });
+  const side2 = host.querySelector('[data-axis-side2]');
+  if (side2) {
+    side2.innerHTML = cefTilesHtml([
       { label: 'Công trình', value: items.length },
-      { label: 'Nhóm', value: labels.length },
-      { label: 'Phường/xã', value: wLabels.length }
+      { label: 'Loại CT quy chế', value: loaiItems.length },
+      { label: 'Phạm vi áp dụng', value: pv.length }
     ]);
   }
 }
 
+function investAreaHa(it) {
+  const txt = String(it?.areaText || '').trim();
+  if (!txt || txt === '-') return null;
+  const m = txt.match(/\d[\d.,]*/);
+  if (!m) return null;
+  let raw = m[0];
+  if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/\./g, '').replace(',', '.');
+  else raw = raw.replace(',', '.');
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return /m²|m2/i.test(txt) ? n / 10000 : n;
+}
+
+function investPriority(it) {
+  const row = it?.sheet;
+  if (!row || typeof row !== 'object') return false;
+  const key = Object.keys(row).find((k) => /ưu tiên/i.test(k));
+  return !!(key && String(row[key] || '').includes('*'));
+}
+
+const AREA_BINS = [
+  { label: '<5 ha', test: (a) => a < 5 },
+  { label: '5–20 ha', test: (a) => a >= 5 && a < 20 },
+  { label: '20–50 ha', test: (a) => a >= 20 && a < 50 },
+  { label: '50–200 ha', test: (a) => a >= 50 && a < 200 },
+  { label: '≥200 ha', test: (a) => a >= 200 }
+];
+
 async function buildF(host) {
+  wireCefFlip(host);
   // Chỉ đọc pack đã có trên máy khách (listInvestCatalogItems); không ensure* / không GCS.
   let items = [];
   try {
@@ -563,15 +770,35 @@ async function buildF(host) {
   const legend = host.querySelector('[data-axis-legend]');
   if (legend) legend.innerHTML = legendHtml(labels.length ? labels : ['Chưa tải'], labels.length ? data : [0]);
 
+  // Mặt xoay trái: phân bố diện tích.
+  const known = items.map(investAreaHa).filter((a) => a != null);
+  const aData = AREA_BINS.map((b) => known.filter((a) => b.test(a)).length);
+  const aLabels = AREA_BINS.map((b) => b.label);
+  const aColors = ['#22d3ee', '#38bdf8', '#34d399', '#fbbf24', '#fb923c'];
+  paintBar(host.querySelector('[data-axis-donut2]'), 'f-area', items.length ? aLabels : ['Chưa tải'], items.length ? aData : [0], aColors);
+  const legend2 = host.querySelector('[data-axis-legend2]');
+  if (legend2) {
+    const sumHa = known.reduce((a, b) => a + b, 0);
+    legend2.innerHTML = legendHtml(aLabels, aData, aColors)
+      + '<div class="pie-legend-row bp-cef-foot"><span class="pie-legend-name"><span class="pie-legend-text">Có diện tích</span></span><b class="c-cyan">' + known.length + '/' + items.length + '</b><b>' + Math.round(sumHa).toLocaleString('vi-VN') + ' ha</b></div>';
+  }
+
+  // Phải: ưu tiên × trạng thái ranh.
+  const pri = items.filter(investPriority);
+  const rest = items.filter((it) => !investPriority(it));
+  const cnt = (arr, b) => arr.filter((it) => !!it.hasBoundary === b).length;
+  paintGroupedBar(host.querySelector('[data-axis-bar]'), 'f-bar', ['Ưu tiên (*)', 'Còn lại'], [
+    { label: 'Có ranh', data: [cnt(pri, true), cnt(rest, true)], backgroundColor: '#34d399', borderRadius: 2 },
+    { label: 'Chưa ranh', data: [cnt(pri, false), cnt(rest, false)], backgroundColor: '#f87171', borderRadius: 2 }
+  ], { stacked: true });
   const bound = items.filter((it) => it.hasBoundary).length;
-  const noBound = items.length - bound;
-  paintBar(host.querySelector('[data-axis-bar]'), 'f-bar', ['Có ranh', 'Chưa ranh'], [bound, Math.max(0, noBound)], ['#34d399', '#f87171']);
   const side = host.querySelector('[data-axis-side]');
   if (side) {
-    side.innerHTML = tilesHtml([
+    side.innerHTML = cefTilesHtml([
       { label: 'Tổng dự án', value: items.length, tip: items.length ? '' : 'Mở trục F để nạp pack nếu chưa có' },
+      { label: 'Ưu tiên (*)', value: pri.length },
       { label: 'Có ranh', value: bound },
-      { label: 'Nhóm', value: byGroup.size }
+      { label: 'Tỷ lệ có ranh', value: items.length ? Math.round((bound / items.length) * 100) + '%' : '—' }
     ]);
   }
 }
@@ -676,6 +903,26 @@ function watchTakeover() {
   }
 }
 
+
+/** Mở lại panel dưới (nút mũi tên góc phải): vẽ lại overview trục đang mở và resize biểu đồ — không để panel trống. */
+function watchBottomReopen() {
+  let wasCollapsed = document.body.classList.contains('bottom-collapsed');
+  new MutationObserver(() => {
+    const now = document.body.classList.contains('bottom-collapsed');
+    const reopened = wasCollapsed && !now;
+    wasCollapsed = now;
+    if (!reopened) return;
+    const id = browseState().axis || document.body.dataset.bottomAxis || 'quyhoach';
+    if (id !== 'xahoi' && !takeoverOn()) void ensureBuilt(id);
+    const kick = () => {
+      charts.forEach((c) => { try { c.resize(); c.update('none'); } catch { /* */ } });
+      window.dispatchEvent(new Event('resize'));
+    };
+    requestAnimationFrame(kick);
+    setTimeout(kick, 320);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+
 export function initBottomDockAxis() {
   if (wired) return;
   wired = true;
@@ -706,6 +953,7 @@ export function initBottomDockAxis() {
     void ensureBuilt('hatang');
   });
   watchTakeover();
+  watchBottomReopen();
   void applyBottomDockAxis(axis, { closeCatalog: false });
   // Boot MapLibre: initChuyenNganh/showAxis có thể chạy sau bootBottomPanel — đồng bộ lại.
   setTimeout(() => { void syncBottomDockFromBrowse(); }, 0);
