@@ -16,6 +16,75 @@ let want = false;
 let boundCache = null;
 let noxhCache = null;
 
+
+// ===== MapLibre: map Leaflet = null, shownMaps() rong -> ve bang nguon GeoJSON + lop line tren ban do GL =====
+const GL_SRC = 'ctptno-src';
+const GL_LINE = 'ctptno-line';
+const GL_FILL = 'ctptno-fill';
+let glPopup = null;
+let glHooked = null;
+let lastFc = { type: 'FeatureCollection', features: [] };
+
+function isGl() {
+  return typeof window !== 'undefined'
+    && (window.__qhMapEngine === 'maplibre' || document.documentElement?.dataset?.engine === 'maplibre');
+}
+function glMap() { return window.__maplibreProto?.map || null; }
+function onProgramTab() { return !!document.body?.classList.contains('plan-ctkh'); }
+
+function ensureGlLayers(m) {
+  if (!m.getSource(GL_SRC)) m.addSource(GL_SRC, { type: 'geojson', data: lastFc });
+  const color = ['match', ['get', '_kind'], 'noxh', COLOR.noxh, 'tdc', COLOR.tdc, COLOR.tm];
+  if (!m.getLayer(GL_FILL)) {
+    m.addLayer({ id: GL_FILL, type: 'fill', source: GL_SRC,
+      filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+      paint: { 'fill-color': color, 'fill-opacity': 0.001 } });
+  }
+  if (!m.getLayer(GL_LINE)) {
+    m.addLayer({ id: GL_LINE, type: 'line', source: GL_SRC, layout: { 'line-join': 'round' },
+      paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 1 } });
+  }
+}
+
+function setGlData(fc) {
+  lastFc = fc;
+  const m = glMap();
+  if (!m) return;
+  try { ensureGlLayers(m); m.getSource(GL_SRC)?.setData(fc); } catch (err) { console.warn('[ctptno-gl]', err); }
+  if (glHooked !== m && typeof m.on === 'function') {
+    glHooked = m;
+    m.on('styledata', () => {
+      if (want && onProgramTab() && !m.getSource(GL_SRC)) { try { ensureGlLayers(m); m.getSource(GL_SRC)?.setData(lastFc); } catch { /* */ } }
+    });
+    const openPop = (e) => {
+      const ft = e.features && e.features[0];
+      if (!ft) return;
+      let row = ft.properties?._ctptno;
+      try { if (typeof row === 'string') row = JSON.parse(row); } catch { row = null; }
+      if (!row) return;
+      try { glPopup?.remove(); } catch { /* */ }
+      const P = window.maplibregl?.Popup;
+      if (!P) return;
+      glPopup = new P({ closeButton: true, maxWidth: '320px', className: 'ctptno-pop-wrap' })
+        .setLngLat(e.lngLat).setHTML(popupHtml(row)).addTo(m);
+    };
+    m.on('click', GL_FILL, openPop);
+    m.on('click', GL_LINE, openPop);
+    [GL_FILL, GL_LINE].forEach((id) => {
+      m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; });
+      m.on('mouseleave', id, () => { m.getCanvas().style.cursor = ''; });
+    });
+  }
+}
+
+function clearGl() {
+  lastFc = { type: 'FeatureCollection', features: [] };
+  const m = glMap();
+  try { m?.getSource(GL_SRC)?.setData(lastFc); } catch { /* */ }
+  try { glPopup?.remove(); } catch { /* */ }
+  glPopup = null;
+}
+
 export function setCtptnoRows(list) {
   rows = Array.isArray(list) ? list : [];
   if (want) draw();
@@ -84,8 +153,11 @@ async function draw() {
   const seq = ++busy;
   clearLayer();
   if (!want) return;
-  const targets = hosts();
-  if (!targets.length) return;
+  const gl = isGl();
+  if (gl && !glMap()) return;
+  const targets = gl ? [] : hosts();
+  if (!gl && !targets.length) return;
+  if (gl && !onProgramTab()) { clearGl(); return; }
   const byName = new Map();
   const noxhIds = new Map();
   const own = [];
@@ -114,20 +186,25 @@ async function draw() {
   const features = own.map(row => ({
     type: 'Feature',
     geometry: row.match_geometry,
-    properties: { _ctptno: row }
+    properties: { _ctptno: row, _kind: kindOf(row.loai_nha_o) }
   }));
   (bound.features || []).forEach(feature => {
     const row = byName.get(feature?.properties?.name);
     if (!row || !feature.geometry) return;
-    features.push({ ...feature, properties: { ...(feature.properties || {}), _ctptno: row } });
+    features.push({ ...feature, properties: { ...(feature.properties || {}), _ctptno: row, _kind: kindOf(row.loai_nha_o) } });
   });
   (noxh.items || []).forEach(item => {
     const row = noxhIds.get(item.id);
     if (!row || !item.geometry) return;
-    features.push({ type: 'Feature', geometry: item.geometry, properties: { name: item.name, _ctptno: row } });
+    features.push({ type: 'Feature', geometry: item.geometry, properties: { name: item.name, _ctptno: row, _kind: kindOf(row.loai_nha_o) } });
   });
   if (!features.length || seq !== busy || !want) return;
   const fc = { type: 'FeatureCollection', features };
+  if (gl) {
+    setGlData({ type: 'FeatureCollection', features: features.map((ft) => ({ ...ft, properties: { ...ft.properties, _ctptno: JSON.stringify(ft.properties._ctptno) } })) });
+    window.__ctptnoGl = { features: features.length };
+    return;
+  }
   hosts().forEach((host) => addTo(host, fc));
 }
 
@@ -136,6 +213,7 @@ export function setCtptnoVisible(on) {
   if (!want) {
     busy += 1;
     clearLayer();
+    if (isGl()) clearGl();
     return;
   }
   draw();
@@ -156,3 +234,15 @@ document.addEventListener('click', async (e) => {
   const hit = items.find(item => String(item.title || '').replace(/\s+/g, ' ').trim() === label);
   if (hit) await focusInvest(hit.id);
 });
+
+// Rời tab «Chương trình & Đề án» (chọn cấp khác / rời trục) → ẩn lớp; quay lại mà ô vẫn tick → hiện lại.
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' && document.body) {
+  let wasCtkh = onProgramTab();
+  new MutationObserver(() => {
+    const now = onProgramTab();
+    if (now === wasCtkh) return;
+    wasCtkh = now;
+    if (!want || !isGl()) return;
+    if (!now) { busy += 1; clearGl(); } else draw();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}

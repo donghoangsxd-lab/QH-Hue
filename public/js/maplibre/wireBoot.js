@@ -254,6 +254,13 @@ export async function wireMapLibreModules(ctx) {
   } catch (err) {
     console.warn('[wireBoot] htLotsGl', err);
   }
+  // Đồ án nhập CAD/KML không có PMTiles: ranh + nhãn + lô GeoJSON (parity Leaflet projectLayer).
+  try {
+    const { initProjectImportGl } = await import('./projectImportGl.js');
+    initProjectImportGl(map);
+  } catch (err) {
+    console.warn('[wireBoot] projectImportGl', err);
+  }
 
   // Infra: GeoJSON analysis + PMTiles CN trên /gcs/maplibre/* (không probe HEAD — Worker Range OK).
   const { initInfra } = await import('./infra/index.js');
