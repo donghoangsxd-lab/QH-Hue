@@ -890,6 +890,8 @@ export function focusWard(wardName, { fitView = true } = {}) {
   state.selectedWard = wardName || CITY_NAME;
   const wardSelector = document.getElementById('wardSelector');
   if (wardSelector) wardSelector.value = state.selectedWard;
+  const axisASelector = document.getElementById('axisAWardSelector');
+  if (axisASelector) axisASelector.value = state.selectedWard;
 
   highlightWardBoundary(state.selectedWard, { fitView });
   renderGroupedPoints();

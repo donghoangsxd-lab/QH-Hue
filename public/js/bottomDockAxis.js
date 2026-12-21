@@ -4,8 +4,11 @@ import {
   AXES, browseState, FACET_LEVELS, schemesAt, getLayers, SECTORS,
   loadFacetCatalog, onFacet, catalogSource
 } from './facetStore.js';
-import { URBANS_614 } from './urbanStatus.js';
-import { URBANS_VISION } from './urbanVision.js';
+import { URBANS_614, WARDS_614 } from './urbanStatus.js';
+import { URBANS } from './urbanClass.js';
+import { DVHC_WARDS } from './dvhcStats.js';
+import { summarizeGreenGrowth } from './greenGrowth.js';
+import { renderAxisATables, syncAxisAWardSelector } from './uiComponents.js';
 import { state } from './state.js';
 import { LEVEL_EVENT, getLevel } from './mapLevel.js';
 import { investGroupLabel } from './investClassify.js';
@@ -36,9 +39,9 @@ const AXIS_LETTER = {
 };
 const AXIS_TITLES = {
   hanhchinh: {
-    left: 'ĐÔ THỊ THEO LOẠI',
-    right: 'TỔNG QUAN HỆ THỐNG ĐÔ THỊ',
-    pager: ['Theo loại', 'Tổng quan']
+    left: 'TRÌNH ĐỘ ĐÔ THỊ (QĐ 614)',
+    right: 'TIÊU CHÍ PHÂN LOẠI ĐÔ THỊ',
+    pager: ['Biểu đồ đô thị', 'Bảng chấm điểm']
   },
   quyhoach: {
     left: 'ĐỒ ÁN THEO CẤP',
@@ -270,33 +273,134 @@ function countBy(list, keyFn) {
   return map;
 }
 
-function buildA(host) {
-  const urbans = (URBANS_614 || []).filter((u) => !u.city);
-  const byCls = countBy(urbans, (u) => `Loại ${u.cls || '?'}`);
-  const labels = [...byCls.keys()].sort();
-  const data = labels.map((k) => byCls.get(k) || 0);
-  paintDonut(host.querySelector('[data-axis-donut]'), 'a-donut', labels, data);
-  const legend = host.querySelector('[data-axis-legend]');
-  if (legend) legend.innerHTML = legendHtml(labels, data);
+const AXIS_A_PART1_PAGES = [
+  { title: 'TRÌNH ĐỘ ĐÔ THỊ (QĐ 614)', next: 'Mục tiêu 756', hint: 'Xoay trang: đối chiếu hệ thống đô thị QĐ 614 ↔ mục tiêu QĐ 756' },
+  { title: 'HỆ THỐNG ĐÔ THỊ (QĐ 614 ↔ 756)', next: 'Tăng trưởng xanh', hint: 'Xoay trang: tiến độ 24 chỉ tiêu tăng trưởng xanh theo 4 nhóm' },
+  { title: 'TĂNG TRƯỞNG XANH (TT 01/2018)', next: 'Trình độ 614', hint: 'Xoay trang: quay lại trình độ đô thị 40 ĐVHC theo QĐ 614' }
+];
+let axisAPart1Turn = 0;
+let axisAPart1Wired = false;
 
-  const vision = (URBANS_VISION || []).filter((u) => !u.city);
-  const vBy = countBy(vision, (u) => `Loại ${u.cls || '?'}`);
-  const vLabels = [...vBy.keys()].sort();
-  const vData = vLabels.map((k) => vBy.get(k) || 0);
-  const barLabels = vLabels.length ? vLabels : labels;
-  const barData = vLabels.length ? vData : data;
-  paintBar(host.querySelector('[data-axis-bar]'), 'a-bar', barLabels, barData);
-  const side = host.querySelector('[data-axis-side]');
-  if (side) {
-    side.innerHTML = tilesHtml([
-      { label: 'Đô thị QĐ 614', value: urbans.length, tip: 'Hiện trạng phân loại' },
-      { label: 'Đô thị QĐ 756', value: vision.length, tip: 'Mục tiêu quy hoạch' },
-      { label: 'Loại I', value: urbans.filter((u) => u.cls === 'I').length },
-      { label: 'Loại III', value: urbans.filter((u) => u.cls === 'III').length }
-    ]);
+function setAxisAPart1Turn(turn) {
+  const card = document.getElementById('axisAPart1Flip');
+  if (!card) return;
+  axisAPart1Turn = Math.max(0, turn);
+  const page = axisAPart1Turn % AXIS_A_PART1_PAGES.length;
+  const cur = AXIS_A_PART1_PAGES[page];
+  card.style.setProperty('--turn', String(axisAPart1Turn));
+  card.dataset.page = String(page);
+  card.querySelectorAll('.flip-face').forEach((f) => f.setAttribute('aria-hidden', String(Number(f.dataset.page) !== page)));
+  const title = document.getElementById('axisAPart1Title');
+  if (title) title.textContent = cur.title;
+  const btn = document.getElementById('btnFlipAxisAPart1');
+  if (btn) {
+    btn.innerHTML = `<svg class="ico"><use href="#i-flip"/></svg>${cur.next}`;
+    btn.title = cur.hint;
   }
-  const rightTitle = host.querySelector('[data-axis-title="right"]');
-  if (rightTitle) rightTitle.textContent = vLabels.length ? 'MỤC TIÊU QĐ 756 THEO LOẠI' : 'TỔNG QUAN HỆ THỐNG ĐÔ THỊ';
+  document.querySelectorAll('#axisAPart1Dots i').forEach((dot) => dot.classList.toggle('active', Number(dot.dataset.page) === page));
+  requestAnimationFrame(() => charts.forEach((c) => { try { c.resize(); } catch { /* */ } }));
+}
+
+function wireAxisAPart1Flip() {
+  if (axisAPart1Wired) return;
+  const btn = document.getElementById('btnFlipAxisAPart1');
+  const dots = document.getElementById('axisAPart1Dots');
+  if (!btn && !dots) return;
+  axisAPart1Wired = true;
+  btn?.addEventListener('click', () => setAxisAPart1Turn(axisAPart1Turn + 1));
+  dots?.addEventListener('click', (e) => {
+    const dot = e.target.closest('i[data-page]');
+    if (!dot) return;
+    const steps = (Number(dot.dataset.page) - (axisAPart1Turn % AXIS_A_PART1_PAGES.length) + AXIS_A_PART1_PAGES.length) % AXIS_A_PART1_PAGES.length;
+    if (steps) setAxisAPart1Turn(axisAPart1Turn + steps);
+  });
+}
+
+function paintGroupedBar(canvas, key, labels, datasets, { horizontal = false, stacked = false } = {}) {
+  if (!canvas || typeof Chart === 'undefined') return;
+  const prev = charts.get(key);
+  if (prev && prev.canvas === canvas) {
+    prev.data.labels = labels;
+    prev.data.datasets = datasets;
+    prev.update('none');
+    return;
+  }
+  destroyChart(key);
+  charts.set(key, new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      indexAxis: horizontal ? 'y' : 'x',
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 2, right: 6, bottom: 0, left: 0 } },
+      scales: {
+        x: {
+          stacked,
+          beginAtZero: true,
+          ticks: { color: '#94a3b8', font: { size: 10 }, precision: 0 },
+          grid: { display: horizontal, color: 'rgba(148,163,184,0.14)' }
+        },
+        y: {
+          stacked,
+          beginAtZero: true,
+          ticks: { color: '#cbd5e1', font: { size: 10 }, precision: 0 },
+          grid: { display: !horizontal, color: 'rgba(148,163,184,0.14)' }
+        }
+      },
+      plugins: {
+        legend: { display: true, position: 'top', labels: { color: '#cbd5e1', boxWidth: 10, padding: 6, font: { size: 10 } } },
+        tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw}` } }
+      }
+    }
+  }));
+}
+
+function buildA(host) {
+  wireAxisAPart1Flip();
+  // Mặt 0: Trình độ phát triển đô thị 40 ĐVHC theo QĐ 614/QĐ-UBND (Phụ lục II)
+  const totalWards = Object.keys(DVHC_WARDS || {}).length || 40;
+  const lvII = (WARDS_614 || []).filter((w) => w.level === 'II').length;
+  const lvIII = (WARDS_614 || []).filter((w) => w.level === 'III').length;
+  const rural = Math.max(0, totalWards - lvII - lvIII);
+  const dLabels = ['Phường loại II', 'Phường loại III', 'Xã nông thôn'];
+  const dData = [lvII, lvIII, rural];
+  const dColors = ['#38bdf8', '#fbbf24', '#64748b'];
+  paintDonut(host.querySelector('#axisADonutChart'), 'a-donut', dLabels, dData, dColors);
+  const legend = host.querySelector('#axisADonutLegend');
+  if (legend) legend.innerHTML = legendHtml(dLabels, dData, dColors);
+
+  // Mặt 1: Đối chiếu hệ thống đô thị QĐ 614 (hiện trạng) ↔ QĐ 756 (mục tiêu 2030)
+  const classes = ['I', 'II', 'III'];
+  const cLabels = classes.map((c) => `Loại ${c}`);
+  const now614 = classes.map((c) => (URBANS_614 || []).filter((u) => u.cls === c).length);
+  const plan756 = classes.map((c) => (URBANS || []).filter((u) => u.cls === c).length);
+  paintGroupedBar(host.querySelector('#axisACompareChart'), 'a-compare', cLabels, [
+    { label: 'QĐ 614 (Hiện trạng)', data: now614, backgroundColor: '#38bdf8', borderRadius: 2 },
+    { label: 'QĐ 756 (Mục tiêu 2030)', data: plan756, backgroundColor: '#34d399', borderRadius: 2 }
+  ]);
+  const cmpFoot = host.querySelector('#axisACompareStats');
+  if (cmpFoot) {
+    cmpFoot.innerHTML = `<span>QĐ 614: <b>${(URBANS_614 || []).length}</b> đô thị</span><span>QĐ 756: <b>${(URBANS || []).length}</b> đô thị</span><span>Phường ĐT: <b>${lvII + lvIII}/${totalWards}</b></span>`;
+  }
+
+  // Mặt 2: Tiến độ 24 chỉ tiêu Tăng trưởng xanh (TT 01/2018) theo 4 nhóm
+  const gtx = summarizeGreenGrowth({
+    wardName: state.selectedWard && state.selectedWard !== 'TP Huế' ? state.selectedWard : '',
+    wards: state.wardStatsData || []
+  });
+  const gLabels = gtx.byGroup.map((g) => g.name);
+  paintGroupedBar(host.querySelector('#axisAGtxChart'), 'a-gtx', gLabels, [
+    { label: 'Có số liệu', data: gtx.byGroup.map((g) => g.ready), backgroundColor: '#34d399', borderRadius: 2 },
+    { label: 'Chờ bổ sung', data: gtx.byGroup.map((g) => g.pending), backgroundColor: 'rgba(148,163,184,0.35)', borderRadius: 2 }
+  ], { horizontal: true, stacked: true });
+  const gtxFoot = host.querySelector('#axisAGtxStats');
+  if (gtxFoot) {
+    gtxFoot.innerHTML = `<span>Đã có số liệu: <b>${gtx.ready}/${gtx.total}</b> chỉ tiêu</span><span>TT 01/2018 · VBHN 97/2026</span>`;
+  }
+
+  syncAxisAWardSelector();
+  renderAxisATables();
 }
 
 function facetLevelCounts() {
@@ -581,6 +685,12 @@ export function initBottomDockAxis() {
   document.addEventListener('qh:axis-shown', onAxisShown);
   document.addEventListener(LEVEL_EVENT, onLevel);
   document.addEventListener('infra:ready', () => refreshBottomDockAxis());
+  document.addEventListener('qh:axis-a-metrics', () => {
+    if ((browseState().axis || document.body.dataset.bottomAxis) === 'hanhchinh' && !takeoverOn()) {
+      built.delete('hanhchinh');
+      void ensureBuilt('hanhchinh');
+    }
+  });
   document.addEventListener('qh:invest-data', () => {
     if ((browseState().axis || '') === 'dautu') {
       built.delete('dautu');

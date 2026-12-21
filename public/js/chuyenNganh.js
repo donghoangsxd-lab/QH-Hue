@@ -1111,6 +1111,8 @@ export function selectDvhcName(name, { tipAt, zoom = true, shift = false } = {})
     state.selectedWard = DVHC_CITY.name;
     const wardSelector = document.getElementById('wardSelector');
     if (wardSelector) wardSelector.value = DVHC_CITY.name;
+    const axisASelector = document.getElementById('axisAWardSelector');
+    if (axisASelector) axisASelector.value = DVHC_CITY.name;
     highlightWardNames(selectedDvhcNames, { fitView: zoom });
     renderGroupedPoints();
     void refreshHeatmapOnly();

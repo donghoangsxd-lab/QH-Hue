@@ -1570,9 +1570,8 @@ export async function renderBottomPanel() {
   setBottomPanelHeader(wardName);
   renderRoadChart();
 
-  renderClass();
-  renderGtx();
-  renderGp();
+  renderAxisATables();
+  if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent("qh:axis-a-metrics"));
   if (city) {
     clearBalanceMap();
     renderCityHeadStats();
@@ -1589,19 +1588,28 @@ export async function renderBottomPanel() {
   renderWardSummary(wardData);
 }
 
-// Bảng 2 có 4 trang: hạ tầng, tiêu chí phân loại đô thị (urbanClass.js), tăng trưởng xanh (greenGrowth.js), quy hoạch chung (generalPlanUi.js)
-const PART2_PAGES = [
-  { title: 'BẢNG TỔNG HỢP HẠ TẦNG', next: 'Phân loại', icon: 'flag', hint: 'Trang sau: phân loại đô thị (hiện trạng theo Quyết định 614/QĐ-UBND, mục tiêu 2030 theo Quyết định 756/QĐ-UBND, tiêu chí Nghị quyết 111/2025/UBTVQH15)' },
+// Bảng chấm điểm & chỉ tiêu đô thị (trục A): 4 trang — Phân loại đô thị, Tăng trưởng xanh, Quy hoạch chung, Chỉ tiêu hình thái
+const AXIS_A_PAGES = [
   { title: 'TIÊU CHÍ PHÂN LOẠI ĐÔ THỊ', next: 'Tăng trưởng xanh', icon: 'leaf', hint: 'Trang sau: chỉ tiêu xây dựng đô thị tăng trưởng xanh (Thông tư 01/2018/TT-BXD, hợp nhất tại VBHN 97/2026/VBHN-TT-BXD)' },
   { title: 'CHỈ TIÊU TĂNG TRƯỞNG XANH', next: 'Quy hoạch chung', icon: 'map', hint: 'Trang sau: quy hoạch chung từng đô thị theo Quyết định 756/QĐ-UBND — hồ sơ, QHPK 1/2.000 triển khai, chỉ số trưởng thành đô thị' },
   { title: 'QUY HOẠCH CHUNG ĐÔ THỊ', next: 'Hình thái', icon: 'area', hint: 'Trang sau: chỉ tiêu hình thái theo phường (khối, khoảng trống, chức năng, liên kết) từ OpenStreetMap' },
-  { title: 'CHỈ TIÊU HÌNH THÁI', next: 'Hạ tầng', icon: 'table', hint: 'Trang sau: quay lại bảng tổng hợp hạ tầng' }
+  { title: 'CHỈ TIÊU HÌNH THÁI', next: 'Phân loại', icon: 'flag', hint: 'Trang sau: quay lại tiêu chí phân loại đô thị (Quyết định 614, Quyết định 756, Nghị quyết 111/2025)' }
 ];
-let part2Page = 0;
+let axisAPage = 0;
+
+export function syncAxisAWardSelector() {
+  const src = document.getElementById('wardSelector');
+  const dst = document.getElementById('axisAWardSelector');
+  if (!src || !dst) return;
+  if (dst.options.length !== src.options.length) {
+    dst.innerHTML = src.innerHTML;
+  }
+  dst.value = state.selectedWard || src.value || CITY_NAME;
+}
 
 function renderClass() {
   const el = document.getElementById('classView');
-  if (part2Page !== 1 || !el) return;
+  if (axisAPage !== 0 || !el) return;
   if (!state.wardStatsData.length) {
     el.innerHTML = `<div class="rp-empty">${ico('clock')}Đang tổng hợp dữ liệu...</div>`;
     return;
@@ -1611,7 +1619,7 @@ function renderClass() {
 
 function renderGtx() {
   const el = document.getElementById('gtxView');
-  if (part2Page !== 2 || !el) return;
+  if (axisAPage !== 1 || !el) return;
   if (!state.wardStatsData.length) {
     el.innerHTML = `<div class="rp-empty">${ico('clock')}Đang tổng hợp dữ liệu...</div>`;
     return;
@@ -1619,16 +1627,10 @@ function renderGtx() {
   renderGreenGrowth(el, { wardName: isCityMode() ? '' : state.selectedWard, wards: state.wardStatsData });
 }
 
-function renderImmPage() {
-  const el = document.getElementById('immView');
-  if (part2Page !== 4 || !el) return;
-  renderImm(el);
-}
-
 function renderGp() {
   refreshGeneralPlanPanel();
   const el = document.getElementById('gpView');
-  if (part2Page !== 3 || !el) return;
+  if (axisAPage !== 2 || !el) return;
   if (!state.wardStatsData.length) {
     el.innerHTML = `<div class="rp-empty">${ico('clock')}Đang tổng hợp dữ liệu...</div>`;
     return;
@@ -1636,29 +1638,39 @@ function renderGp() {
   renderGeneralPlan(el, { wardName: isCityMode() ? '' : state.selectedWard });
 }
 
-function setPart2Page(page) {
-  const flip = document.getElementById('part2Flip');
-  if (!flip) return;
-  part2Page = (page + PART2_PAGES.length) % PART2_PAGES.length;
-  const cur = PART2_PAGES[part2Page];
-  flip.dataset.page = String(part2Page);
-  flip.querySelectorAll('.p2-face').forEach(face => face.setAttribute('aria-hidden', String(Number(face.dataset.page) !== part2Page)));
-  flip.closest('.bp-part2')?.classList.toggle('p2-alt', part2Page !== 0);
-  const title = document.getElementById('bpPart2Title');
-  if (title) title.textContent = cur.title;
-  const btn = document.getElementById('btnFlipPart2');
-  if (btn) {
-    btn.innerHTML = `${ico(cur.icon)}${cur.next}`;
-    btn.classList.toggle('active', part2Page !== 0);
-    btn.setAttribute('aria-pressed', String(part2Page !== 0));
-    btn.title = cur.hint;
-  }
-  document.querySelectorAll('#part2Dots i').forEach(dot => dot.classList.toggle('active', Number(dot.dataset.page) === part2Page));
+function renderImmPage() {
+  const el = document.getElementById('immView');
+  if (axisAPage !== 3 || !el) return;
+  renderImm(el);
+}
+
+export function renderAxisATables() {
+  syncAxisAWardSelector();
   renderClass();
   renderGtx();
   renderGp();
   renderImmPage();
-  setImmVisible(part2Page === 4);
+}
+
+export function setAxisAPage(page) {
+  const flip = document.getElementById('axisAPart2Flip');
+  if (!flip) return;
+  axisAPage = (page + AXIS_A_PAGES.length) % AXIS_A_PAGES.length;
+  const cur = AXIS_A_PAGES[axisAPage];
+  flip.dataset.page = String(axisAPage);
+  flip.querySelectorAll('.p2-face').forEach(face => face.setAttribute('aria-hidden', String(Number(face.dataset.page) !== axisAPage)));
+  const title = document.getElementById('axisAPart2Title');
+  if (title) title.textContent = cur.title;
+  const btn = document.getElementById('btnFlipAxisAPart2');
+  if (btn) {
+    btn.innerHTML = `${ico(cur.icon)}${cur.next}`;
+    btn.classList.toggle('active', axisAPage !== 0);
+    btn.setAttribute('aria-pressed', String(axisAPage !== 0));
+    btn.title = cur.hint;
+  }
+  document.querySelectorAll('#axisAPart2Dots i').forEach(dot => dot.classList.toggle('active', Number(dot.dataset.page) === axisAPage));
+  renderAxisATables();
+  setImmVisible(axisAPage === 3);
 }
 
 let pdfExporting = false;
@@ -1725,10 +1737,10 @@ export function initBottomPanelEvents() {
     renderClass();
     renderGp();
   });
-  document.getElementById('btnFlipPart2')?.addEventListener('click', () => setPart2Page(part2Page + 1));
-  document.getElementById('part2Dots')?.addEventListener('click', (e) => {
+  document.getElementById('btnFlipAxisAPart2')?.addEventListener('click', () => setAxisAPage(axisAPage + 1));
+  document.getElementById('axisAPart2Dots')?.addEventListener('click', (e) => {
     const dot = e.target.closest('i[data-page]');
-    if (dot) setPart2Page(Number(dot.dataset.page));
+    if (dot) setAxisAPage(Number(dot.dataset.page));
   });
   initGreenGrowthEvents(document.getElementById('gtxView'), renderGtx);
   initUrbanClassEvents(document.getElementById('classView'), renderClass);

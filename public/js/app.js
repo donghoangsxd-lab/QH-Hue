@@ -653,6 +653,8 @@ function fillWardSelectorOptions() {
       opt.textContent = item.name.toUpperCase();
       wardSelector.appendChild(opt);
     });
+  const aSel = document.getElementById('axisAWardSelector');
+  if (aSel) { aSel.innerHTML = wardSelector.innerHTML; aSel.value = state.selectedWard; }
 }
 
 /** Nút mở/thu/phóng + pager panel dưới — dùng chung Leaflet và MapLibre. */
@@ -699,6 +701,7 @@ function wireBottomPanelChrome() {
   });
   document.getElementById('btnToggleStatTable')?.addEventListener('click', toggleStatTable);
   document.getElementById('wardSelector')?.addEventListener('change', (e) => chooseWard(e.target.value || CITY_NAME));
+  document.getElementById('axisAWardSelector')?.addEventListener('change', (e) => chooseWard(e.target.value || CITY_NAME));
   syncBottomMaxButton(document.body.classList.contains('bottom-max'));
 }
 
@@ -2010,6 +2013,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           opt.textContent = item.name.toUpperCase();
           wardSelector.appendChild(opt);
         });
+      const aSel = document.getElementById('axisAWardSelector');
+      if (aSel) { aSel.innerHTML = wardSelector.innerHTML; aSel.value = state.selectedWard; }
     }
 
     renderBottomPanel();

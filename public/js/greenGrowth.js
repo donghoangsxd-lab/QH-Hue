@@ -448,13 +448,30 @@ export function renderGreenGrowth(el, { wardName, wards }) {
     el.innerHTML = tableHtml({ ward, wards });
   };
   draw();
-  const redraw = () => draw();
+  const redraw = () => {
+    draw();
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('qh:axis-a-metrics'));
+  };
   if (!roads) loadRoads().then(redraw).catch(err => console.warn('Tăng trưởng xanh – mạng lưới đường lỗi:', err));
   const year = currentYear();
   if (!sarResults.has(sarKey(year))) loadSar(year).then(redraw).catch(err => console.warn('Tăng trưởng xanh – vùng ngập lỗi:', err));
   const waterYear = Math.min(year, GSW_MAX_YEAR);
   if (!waterResults.has(waterYear)) loadWater(waterYear).then(redraw).catch(err => console.warn('Tăng trưởng xanh – mặt nước lỗi:', err));
   if (!landPop) loadLandPop().then(redraw).catch(err => console.warn('Tăng trưởng xanh – dân số/đất xây dựng lỗi:', err));
+}
+
+/** Thống kê tiến độ 24 chỉ tiêu tăng trưởng xanh theo 4 nhóm (dữ liệu thật cho biểu đồ trục A). */
+export function summarizeGreenGrowth({ wardName = '', wards = [] } = {}) {
+  const ward = wardName ? wards.find(w => w.Ten_Phuong === wardName) : null;
+  const ctx = { ward, wards };
+  const byGroup = Object.keys(GROUPS).map((g) => {
+    const items = INDICATORS.filter((i) => i.code.startsWith(g));
+    const ready = items.filter((i) => hasValue(i, ctx)).length;
+    return { code: g, name: GROUPS[g], total: items.length, ready, pending: items.length - ready };
+  });
+  const total = INDICATORS.length;
+  const ready = byGroup.reduce((s, g) => s + g.ready, 0);
+  return { total, ready, pending: total - ready, byGroup };
 }
 
 /** Sự kiện trong bảng (lọc 18 chỉ tiêu, đổi năm đánh giá); rerender = vẽ lại bảng của địa bàn đang chọn */
