@@ -1804,78 +1804,6 @@
     </div>
     <div class="bp-body" id="bpBody">
       <div id="projectReviewHost"></div>
-      <!-- Overview theo trục A–F (trừ D giữ .bp-part1/.bp-part2); catalog / thẩm định / lát cắt thắng khi mở -->
-      <div id="bottomAxisHosts" class="bp-axis-hosts" aria-live="polite">
-        <!-- Trục A (Đô thị): biểu đồ chấm điểm/chỉ tiêu đô thị bên trái + 4 bảng chấm điểm đô thị bên phải (giữ nguyên giao diện bảng trục D) -->
-        <div class="bp-axis-host" data-axis="hanhchinh">
-          <div class="bp-part bp-part1">
-            <div class="bp-part-head">
-              <div class="bp-title-wrap">
-                <b class="bp-part-title" id="axisAPart1Title">TRÌNH ĐỘ ĐÔ THỊ (QĐ 614)</b>
-              </div>
-              <div class="flip-controls" data-html2canvas-ignore="true">
-                <span class="flip-dots" id="axisAPart1Dots"><i class="active" data-page="0" title="Trình độ phát triển đô thị 40 ĐVHC (QĐ 614)"></i><i data-page="1" title="Hệ thống đô thị QĐ 614 ↔ Mục tiêu QĐ 756"></i><i data-page="2" title="Tiến độ 24 chỉ tiêu tăng trưởng xanh"></i></span>
-                <button type="button" class="bp-btn" id="btnFlipAxisAPart1" title="Xoay trang: hệ thống đô thị QĐ 614 ↔ QĐ 756"><svg class="ico"><use href="#i-flip"/></svg>Mục tiêu 756</button>
-              </div>
-            </div>
-            <div class="flip-card" id="axisAPart1Flip" data-page="0">
-              <div class="flip-inner">
-                <div class="flip-face flip-front" data-page="0">
-                  <div class="bp-pie-inner">
-                    <div class="pie-chart-wrap"><canvas id="axisADonutChart"></canvas></div>
-                    <div id="axisADonutLegend" class="axis-a-legend"></div>
-                  </div>
-                </div>
-                <div class="flip-face flip-back" data-page="1" aria-hidden="true">
-                  <div class="bp-part-head flip-back-head"><b class="bp-part-title">HỆ THỐNG ĐÔ THỊ (QĐ 614 ↔ QĐ 756)</b></div>
-                  <div class="axis-a-chart-body">
-                    <div class="axis-a-chart-wrap"><canvas id="axisACompareChart"></canvas></div>
-                    <div class="axis-a-chart-foot" id="axisACompareStats"></div>
-                  </div>
-                </div>
-                <div class="flip-face flip-back" data-page="2" aria-hidden="true">
-                  <div class="bp-part-head flip-back-head"><b class="bp-part-title">CHỈ TIÊU TĂNG TRƯỞNG XANH (TT 01/2018)</b></div>
-                  <div class="axis-a-chart-body">
-                    <div class="axis-a-chart-wrap"><canvas id="axisAGtxChart"></canvas></div>
-                    <div class="axis-a-chart-foot" id="axisAGtxStats"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="bp-part bp-part2">
-            <div class="bp-part-head">
-              <div class="bp-title-wrap">
-                <b class="bp-part-title" id="axisAPart2Title">TIÊU CHÍ PHÂN LOẠI ĐÔ THỊ</b>
-                <select id="axisAWardSelector" class="ward-selector-dropdown" title="Chọn địa bàn phân tích (phường/xã)"></select>
-              </div>
-              <div class="bp-actions bp-overview-toolbar" data-html2canvas-ignore="true">
-                <span class="flip-dots" id="axisAPart2Dots"><i class="active" data-page="0" title="Tiêu chí phân loại đô thị"></i><i data-page="1" title="Chỉ tiêu tăng trưởng xanh"></i><i data-page="2" title="Quy hoạch chung đô thị"></i><i data-page="3" title="Chỉ tiêu hình thái theo phường"></i></span>
-                <button type="button" class="bp-btn" id="btnFlipAxisAPart2" aria-pressed="false" title="Trang sau: chỉ tiêu xây dựng đô thị tăng trưởng xanh (Thông tư 01/2018/TT-BXD, hợp nhất tại VBHN 97/2026/VBHN-TT-BXD)"><svg class="ico"><use href="#i-leaf"/></svg>Tăng trưởng xanh</button>
-                <button type="button" class="bp-btn bp-icon bp-chrome-export-pdf" title="Xuất báo cáo PDF" aria-label="Xuất báo cáo PDF"><svg class="ico"><use href="#i-printer"/></svg></button>
-                <button type="button" class="bp-btn bp-icon bp-chrome-toggle-max" title="Phóng to toàn màn hình" aria-label="Phóng to toàn màn hình"><svg class="ico"><use href="#i-maximize"/></svg></button>
-                <button type="button" class="bp-btn bp-icon bp-chrome-collapse" title="Thu gọn bảng phía dưới" aria-label="Thu gọn bảng phía dưới"><svg class="ico"><use href="#i-chevs-down"/></svg></button>
-              </div>
-            </div>
-            <div class="bp-part-body">
-              <div class="p2-flip" id="axisAPart2Flip" data-page="0">
-                <div class="p2-face" data-page="0">
-                  <div class="bp-view" id="classView"></div>
-                </div>
-                <div class="p2-face" data-page="1" aria-hidden="true">
-                  <div class="bp-view" id="gtxView"></div>
-                </div>
-                <div class="p2-face" data-page="2" aria-hidden="true">
-                  <div class="bp-view" id="gpView"></div>
-                </div>
-                <div class="p2-face" data-page="3" aria-hidden="true">
-                  <div class="bp-view" id="immView"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
       <!-- Chế độ danh mục: B mở đồ án, F mở dự án — không chung tab nguồn; full màn hình qua bottom-max -->
       <div id="catalogTableHost" class="catalog-table-host" hidden>
         <header class="catalog-toolbar bp-part-head catalog-table-head">
@@ -2226,6 +2154,78 @@
         <div class="tp-load" id="tpLoad" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải lát cắt địa hình">
           <span id="tpLoadLabel">Đang tải cao độ nền…</span>
           <div class="progress-bar-bg"><div class="progress-bar-fill" id="tpLoadFill"></div></div>
+        </div>
+      </div>
+      <!-- Overview theo trục A–F (trừ D giữ .bp-part1/.bp-part2); catalog / thẩm định / lát cắt thắng khi mở -->
+      <div id="bottomAxisHosts" class="bp-axis-hosts" aria-live="polite">
+        <!-- Trục A (Đô thị): biểu đồ chấm điểm/chỉ tiêu đô thị bên trái + 4 bảng chấm điểm đô thị bên phải (giữ nguyên giao diện bảng trục D) -->
+        <div class="bp-axis-host" data-axis="hanhchinh">
+          <div class="bp-part bp-part1">
+            <div class="bp-part-head">
+              <div class="bp-title-wrap">
+                <b class="bp-part-title" id="axisAPart1Title">TRÌNH ĐỘ ĐÔ THỊ (QĐ 614)</b>
+              </div>
+              <div class="flip-controls" data-html2canvas-ignore="true">
+                <span class="flip-dots" id="axisAPart1Dots"><i class="active" data-page="0" title="Trình độ phát triển đô thị 40 ĐVHC (QĐ 614)"></i><i data-page="1" title="Hệ thống đô thị QĐ 614 ↔ Mục tiêu QĐ 756"></i><i data-page="2" title="Tiến độ 24 chỉ tiêu tăng trưởng xanh"></i></span>
+                <button type="button" class="bp-btn" id="btnFlipAxisAPart1" title="Xoay trang: hệ thống đô thị QĐ 614 ↔ QĐ 756"><svg class="ico"><use href="#i-flip"/></svg>Mục tiêu 756</button>
+              </div>
+            </div>
+            <div class="flip-card" id="axisAPart1Flip" data-page="0">
+              <div class="flip-inner">
+                <div class="flip-face flip-front" data-page="0">
+                  <div class="bp-pie-inner">
+                    <div class="pie-chart-wrap"><canvas id="axisADonutChart"></canvas></div>
+                    <div id="axisADonutLegend" class="axis-a-legend"></div>
+                  </div>
+                </div>
+                <div class="flip-face flip-back" data-page="1" aria-hidden="true">
+                  <div class="bp-part-head flip-back-head"><b class="bp-part-title">HỆ THỐNG ĐÔ THỊ (QĐ 614 ↔ QĐ 756)</b></div>
+                  <div class="axis-a-chart-body">
+                    <div class="axis-a-chart-wrap"><canvas id="axisACompareChart"></canvas></div>
+                    <div class="axis-a-chart-foot" id="axisACompareStats"></div>
+                  </div>
+                </div>
+                <div class="flip-face flip-back" data-page="2" aria-hidden="true">
+                  <div class="bp-part-head flip-back-head"><b class="bp-part-title">CHỈ TIÊU TĂNG TRƯỞNG XANH (TT 01/2018)</b></div>
+                  <div class="axis-a-chart-body">
+                    <div class="axis-a-chart-wrap"><canvas id="axisAGtxChart"></canvas></div>
+                    <div class="axis-a-chart-foot" id="axisAGtxStats"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bp-part bp-part2">
+            <div class="bp-part-head">
+              <div class="bp-title-wrap">
+                <b class="bp-part-title" id="axisAPart2Title">TIÊU CHÍ PHÂN LOẠI ĐÔ THỊ</b>
+                <select id="axisAWardSelector" class="ward-selector-dropdown" title="Chọn địa bàn phân tích (phường/xã)"></select>
+              </div>
+              <div class="bp-actions bp-overview-toolbar" data-html2canvas-ignore="true">
+                <span class="flip-dots" id="axisAPart2Dots"><i class="active" data-page="0" title="Tiêu chí phân loại đô thị"></i><i data-page="1" title="Chỉ tiêu tăng trưởng xanh"></i><i data-page="2" title="Quy hoạch chung đô thị"></i><i data-page="3" title="Chỉ tiêu hình thái theo phường"></i></span>
+                <button type="button" class="bp-btn" id="btnFlipAxisAPart2" aria-pressed="false" title="Trang sau: chỉ tiêu xây dựng đô thị tăng trưởng xanh (Thông tư 01/2018/TT-BXD, hợp nhất tại VBHN 97/2026/VBHN-TT-BXD)"><svg class="ico"><use href="#i-leaf"/></svg>Tăng trưởng xanh</button>
+                <button type="button" class="bp-btn bp-icon bp-chrome-export-pdf" title="Xuất báo cáo PDF" aria-label="Xuất báo cáo PDF"><svg class="ico"><use href="#i-printer"/></svg></button>
+                <button type="button" class="bp-btn bp-icon bp-chrome-toggle-max" title="Phóng to toàn màn hình" aria-label="Phóng to toàn màn hình"><svg class="ico"><use href="#i-maximize"/></svg></button>
+                <button type="button" class="bp-btn bp-icon bp-chrome-collapse" title="Thu gọn bảng phía dưới" aria-label="Thu gọn bảng phía dưới"><svg class="ico"><use href="#i-chevs-down"/></svg></button>
+              </div>
+            </div>
+            <div class="bp-part-body">
+              <div class="p2-flip" id="axisAPart2Flip" data-page="0">
+                <div class="p2-face" data-page="0">
+                  <div class="bp-view" id="classView"></div>
+                </div>
+                <div class="p2-face" data-page="1" aria-hidden="true">
+                  <div class="bp-view" id="gtxView"></div>
+                </div>
+                <div class="p2-face" data-page="2" aria-hidden="true">
+                  <div class="bp-view" id="gpView"></div>
+                </div>
+                <div class="p2-face" data-page="3" aria-hidden="true">
+                  <div class="bp-view" id="immView"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

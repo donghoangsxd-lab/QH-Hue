@@ -21,9 +21,9 @@ const axisAIdx = html.indexOf('data-axis="hanhchinh"');
 const part1DIdx = html.indexOf('id="bpPart1Title"');
 const part2DIdx = html.indexOf('id="bpPart2Title"');
 assert.ok(axisAIdx > 0, 'Có host tĩnh cho trục A data-axis="hanhchinh"');
-assert.ok(part1DIdx > axisAIdx && part2DIdx > part1DIdx, 'Host trục A nằm trong #bottomAxisHosts trước phần trục D');
+assert.ok(part2DIdx > part1DIdx && axisAIdx > part2DIdx, 'Host trục A nằm trong #bottomAxisHosts sau phần trục D');
 
-const axisAHtml = html.slice(axisAIdx, part1DIdx);
+const axisAHtml = html.slice(axisAIdx, html.indexOf("</section>", axisAIdx));
 for (const id of [
   'axisAPart1Title', 'axisAPart1Dots', 'btnFlipAxisAPart1', 'axisAPart1Flip',
   'axisADonutChart', 'axisADonutLegend', 'axisACompareChart', 'axisACompareStats', 'axisAGtxChart', 'axisAGtxStats',
@@ -37,7 +37,7 @@ assert.match(axisAHtml, /bp-chrome-toggle-max/);
 assert.match(axisAHtml, /bp-chrome-collapse/);
 
 // 2. Trục D giữ nguyên Bảng tổng hợp hạ tầng, không còn 4 bảng chấm điểm đô thị.
-const axisDHtml = html.slice(part2DIdx);
+const axisDHtml = html.slice(part2DIdx, axisAIdx);
 assert.match(axisDHtml, /BẢNG TỔNG HỢP HẠ TẦNG/);
 assert.match(axisDHtml, /id="wardSelector"/);
 assert.match(axisDHtml, /id="btnToggleStatTable"/);
