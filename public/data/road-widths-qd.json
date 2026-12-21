@@ -1,0 +1,3173 @@
+{
+  "generated": "2026-12-21",
+  "source": "QĐ 108/QĐ-TTg (QHC 2045) & lớp mạng lưới giao thông phê duyệt trong chuyen-nganh",
+  "count": 442,
+  "roads": {
+    "19 thang 5": {
+      "name": "19 tháng 5",
+      "widthM": 24,
+      "section": "6-6",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "19c": {
+      "name": "Tuyến 19C",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "2 thang 9": {
+      "name": "Đường 2 tháng 9",
+      "widthM": 19.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "23 thang 8": {
+      "name": "Đường 23 tháng 8",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "49b": {
+      "name": "Tuyến 49B",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7-7",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "8a": {
+      "name": "Tuyến 8A (Đường vành đai 3)",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7-7",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "ba dinh": {
+      "name": "Đường Ba Đình",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "bach dang": {
+      "name": "Đường Bạch Đằng",
+      "widthM": 13,
+      "section": "9-9",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ban bo": {
+      "name": "Bản Bộ",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "bao my": {
+      "name": "Đường Bao Mỹ",
+      "widthM": 16.5,
+      "section": "14-14",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ben nghe": {
+      "name": "Đường Bến Nghé",
+      "widthM": 23,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "bui huu nghia": {
+      "name": "Đường Bùi Hữu Nghĩa",
+      "widthM": 13,
+      "section": "8-8",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "bui thi xuan": {
+      "name": "Bùi Thị Xuân",
+      "widthM": 24.5,
+      "section": "4-4",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "buu doa": {
+      "name": "Bữu Dóa",
+      "widthM": 13.5,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "buu ke": {
+      "name": "Bửu Kế",
+      "widthM": 19.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-van-3bf10273",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "can vuong": {
+      "name": "Đường Cần Vương",
+      "widthM": 60,
+      "section": "1-1",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "cao ba quat": {
+      "name": "Đường Cao Bá Quát",
+      "widthM": 13,
+      "section": "8-8",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "cao toc bac nam": {
+      "name": "Cao tốc Bắc - Nam",
+      "widthM": 33,
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "cao toc cam lo la son": {
+      "name": "Đường cao tốc Cam Lộ- La Sơn",
+      "widthM": 33,
+      "section": "1A-1A",
+      "scheme": "qhpk-thuy-bang-dinh-huong-thanh-lap-phuong-5b438d7f",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "cau vi da": {
+      "name": "Cầu Vĩ Dạ",
+      "widthM": 26,
+      "scheme": "qhpk-tt-phia-dong-26123071",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "chau son": {
+      "name": "Châu Sơn",
+      "widthM": 25,
+      "section": "10-10",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "chi lang": {
+      "name": "Đường Chi Lăng",
+      "widthM": 13,
+      "section": "8-8",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "chinh do thi": {
+      "name": "Đường trục chính đô thị",
+      "widthM": 36,
+      "section": "1A-1A",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "chua ong": {
+      "name": "Đường Chùa Ông",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d1": {
+      "name": "Đường D1",
+      "widthM": 32,
+      "section": "5-5",
+      "scheme": "qhpk-huong-toan-55617930",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d10": {
+      "name": "Đường D10",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d11": {
+      "name": "Đường D11",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d12": {
+      "name": "Đường D12",
+      "widthM": 56,
+      "section": "1-1",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d2": {
+      "name": "Đường D2",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d3": {
+      "name": "Đường D3",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d4": {
+      "name": "Đường D4",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d4 1": {
+      "name": "Đường D4-1",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d5": {
+      "name": "Đường D5",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d5 1": {
+      "name": "Đường D5-1",
+      "widthM": 22,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d6": {
+      "name": "Đường D6",
+      "widthM": 31,
+      "section": "2-2",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d7": {
+      "name": "Đường D7",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d7 1": {
+      "name": "Đường D7-1",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d7 5": {
+      "name": "Đường D7-5",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "d8": {
+      "name": "Đường D8",
+      "widthM": 56,
+      "section": "1-1",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dai lo trung tam": {
+      "name": "Đại lộ trung tâm",
+      "widthM": 56,
+      "section": "1-1",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dam phuong": {
+      "name": "Đường Đạm Phương",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang chiem": {
+      "name": "Đường Đặng Chiêm",
+      "widthM": 16.5,
+      "section": "14-14",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang dung": {
+      "name": "Đường Đặng Dung",
+      "widthM": 12,
+      "section": "9A-9A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang huy ta": {
+      "name": "Đặng Huy Tá",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang huy tru": {
+      "name": "Đặng Huy Trứ",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang tat": {
+      "name": "Đường Đặng Tất",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang thai than": {
+      "name": "Đường Đặng Thái Thân",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dang tram": {
+      "name": "Đặng Tràm",
+      "widthM": 13.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dao tan": {
+      "name": "Đào Tấn",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dia linh": {
+      "name": "Địa Linh",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dien bien phu": {
+      "name": "Điện Biên Phủ",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dieu de": {
+      "name": "Đường Diệu Đế",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dinh cong trang": {
+      "name": "Đường Đinh Công Tráng",
+      "widthM": 10.5,
+      "section": "10-10",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dinh huong": {
+      "name": "Tuyến đường định hướng",
+      "widthM": 26,
+      "section": "4-4",
+      "scheme": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dinh liet": {
+      "name": "Dinh Liệt",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dinh tien hoang": {
+      "name": "Đường Đinh Tiên Hoàng",
+      "widthM": 18.5,
+      "section": "4A-4A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "do ven nui cho xe khong dong co": {
+      "name": "Đường do ven núi cho xe không động cơ (cách ly)",
+      "widthM": 9,
+      "section": "9-9",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "do xuan hop": {
+      "name": "Đỗ Xuân Hợp",
+      "widthM": 13.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "doan duy anh": {
+      "name": "Đường Đoàn Duy Anh",
+      "widthM": 15,
+      "section": "6A-6A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "doan huu trung": {
+      "name": "Đường Đoàn Hữu Trung",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "doan thi diem": {
+      "name": "Đường Đoàn Thị Điểm",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "doan truc": {
+      "name": "Đường Đoàn Trực",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "doi cung": {
+      "name": "Đường Đội Cung",
+      "widthM": 23,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dong da": {
+      "name": "Đường Đống Đa",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dong khoi": {
+      "name": "Đồng Khởi",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dt 18": {
+      "name": "ĐT.18",
+      "widthM": 48,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-tan-92336420",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dt 27b": {
+      "name": "ĐT.27B",
+      "widthM": 31,
+      "section": "4-4",
+      "scheme": "qhpk-thuy-tan-92336420",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "dt10e": {
+      "name": "ĐT10E",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt12b": {
+      "name": "ĐT12B",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt12c": {
+      "name": "ĐT12C",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt16c": {
+      "name": "ĐT16C",
+      "widthM": 10.5,
+      "widthRange": [
+        9,
+        12
+      ],
+      "section": "3-3",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt19": {
+      "name": "ĐT19",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt19b": {
+      "name": "ĐT19B",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt24": {
+      "name": "ĐT24",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt25": {
+      "name": "ĐT25",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt26": {
+      "name": "ĐT26",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt27b": {
+      "name": "ĐT27B",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt29": {
+      "name": "ĐT29",
+      "widthM": 10.5,
+      "widthRange": [
+        9,
+        12
+      ],
+      "section": "3-3",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "dt4": {
+      "name": "ĐT4",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "duc buu": {
+      "name": "Đường Đức Bưu",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duc chinh": {
+      "name": "Đường Phó Đức Chính",
+      "widthM": 16,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongg tinh 8": {
+      "name": "Đươngg tỉnh 8",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongquy hoach so 22": {
+      "name": "ĐƯỜNGQUY HOẠCH SỐ 22",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongquy hoach so 23": {
+      "name": "ĐƯỜNGQUY HOẠCH SỐ 23",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongquy hoach so 24": {
+      "name": "ĐƯỜNGQUY HOẠCH SỐ 24",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongquy hoach so 25": {
+      "name": "ĐƯỜNGQUY HOẠCH SỐ 25",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duongquy hoach so 26": {
+      "name": "ĐƯỜNGQUY HOẠCH SỐ 26",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "duy tan": {
+      "name": "Đường Duy Tân",
+      "widthM": 13,
+      "section": "7-7",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ha cong": {
+      "name": "Hà Công",
+      "widthM": 36,
+      "section": "4-4",
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ha noi": {
+      "name": "Đường Hà Nội",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hai ba trung": {
+      "name": "Đường Hai Bà Trưng",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "han thuyen": {
+      "name": "Đường Hàn Thuyên",
+      "widthM": 13,
+      "section": "9-9",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ho dac di": {
+      "name": "Đường Hồ Đắc Di",
+      "widthM": 26,
+      "section": "2B-2B",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ho quy ly": {
+      "name": "Đường Hồ Quý ly",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ho xuan huong": {
+      "name": "Đường Hồ Xuân Hương",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hoa lu": {
+      "name": "Đường Hoa Lư",
+      "widthM": 16.5,
+      "section": "14-14",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hoang dieu": {
+      "name": "Đường Hoàng Diệu",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hoang hoa tham": {
+      "name": "Đường Hoàng Hoa Thám",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hoang phan thai": {
+      "name": "Đường Hoàng Phan Thái",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hoang van lich": {
+      "name": "Đường Hoàng Văn Lich",
+      "widthM": 13.5,
+      "section": "7-7",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "hung vuong": {
+      "name": "Đường Hùng Vương",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "huong khe": {
+      "name": "Đường Hương Khê",
+      "widthM": 18.9,
+      "section": "13-13",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "huong vinh phu mau": {
+      "name": "Hương Vinh-Phú Mậu",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "huyen tran cong chua": {
+      "name": "Huyền Trân Công Chúa",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "huynh thuc khang": {
+      "name": "Đường Huỳnh Thúc Kháng",
+      "widthM": 15,
+      "section": "6A-6A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "khai dinh": {
+      "name": "Đường Khải Định",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "khu vuc": {
+      "name": "Đường khu vực",
+      "widthM": 17.5,
+      "section": "6-6",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "kiet 2 ba trieu4m": {
+      "name": "Kiệt 2 Bà Triệu4m",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "kiet 27 ngu binh": {
+      "name": "Kiệt 27 Ngự Bình",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "kim phung": {
+      "name": "Kim Phụng",
+      "widthM": 54,
+      "section": "2-2",
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "kim tra": {
+      "name": "Kim Trà",
+      "widthM": 40,
+      "section": "5-5",
+      "scheme": "qhpk-huong-van-3bf10273",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "kinh duong vuong": {
+      "name": "Đường Kinh Dương Vương",
+      "widthM": 27,
+      "section": "2-2",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "la son phu tu": {
+      "name": "Đường La Sơn Phụ Tử",
+      "widthM": 10.5,
+      "section": "10-10",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "lai the": {
+      "name": "Đường Lại Thế",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le chan": {
+      "name": "Lê Chân",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le dai hanh": {
+      "name": "Đường Lê Đại Hành",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le duan": {
+      "name": "Đường Lê Duẩn",
+      "widthM": 27,
+      "section": "8-8",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le huan": {
+      "name": "Đường Lê Huân",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le loi": {
+      "name": "Đường Lê Lợi",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le mai": {
+      "name": "Lê Mai",
+      "widthM": 13.5,
+      "section": "17-17",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le minh truong": {
+      "name": "Đường Lê Minh Trường",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le ngo cat": {
+      "name": "Đường Lê Ngô Cát",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le ngoc han": {
+      "name": "Lê Ngọc Hân",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le phung hieu": {
+      "name": "Lê Phụng Hiếu",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le quy don": {
+      "name": "Đường Lê Qúy Đôn",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le thanh nghi": {
+      "name": "Lê Thanh Nghị",
+      "widthM": 26,
+      "section": "9-9",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le thanh ton": {
+      "name": "Đường Lê Thánh Tôn",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le thuyet": {
+      "name": "Lê Thuyết",
+      "widthM": 16.5,
+      "section": "11-11",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le trong bat": {
+      "name": "Lê Trọng Bật",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le van huu": {
+      "name": "Đường Lê Văn Hưu",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "le van mien": {
+      "name": "Đường Lê Văn Miến",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "lien khu vuc": {
+      "name": "Đường liên khu vực",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "lo gioi 36m": {
+      "name": "Đường lộ giới 36m",
+      "widthM": 36,
+      "section": "4-4",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "luong ngoc quyen": {
+      "name": "Đường Lương Ngọc Quyến",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "luong van can": {
+      "name": "Đường Lương Văn Can",
+      "widthM": 13,
+      "section": "7-7",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "luu trong lu": {
+      "name": "Đường Lưu Trọng Lư",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ly dao thanh": {
+      "name": "Lý Đạo Thành",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ly nhan tong": {
+      "name": "Lý Nhân Tông",
+      "widthM": 54,
+      "section": "2-2",
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ly thai to": {
+      "name": "Đường Lý Thái Tổ",
+      "widthM": 33,
+      "section": "2A-2A",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ly thuong kiet": {
+      "name": "Đường Lý Thường Kiệt",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mac dinh chi": {
+      "name": "Đường Mạc Đĩnh Chi",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mai thuc loan": {
+      "name": "Đường Mai Thúc Loan",
+      "widthM": 18,
+      "section": "5-5",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mai xuan thuong": {
+      "name": "Mai Xuân Thưởng",
+      "widthM": 13.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mang ca": {
+      "name": "Đường Mang Cá",
+      "widthM": 12,
+      "section": "9A-9A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "me linh": {
+      "name": "Đường Mê Linh",
+      "widthM": 16.5,
+      "section": "14-14",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "minh mang": {
+      "name": "Đường Minh Mạng",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mo rong duong nguyen thi minh khai": {
+      "name": "Mở rộng Đường Nguyễn Thị Minh Khai",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "mo rong duong ton duc thang": {
+      "name": "Mở rộng Đường Tôn Đức Thắng",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n1": {
+      "name": "Đường N1",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n10": {
+      "name": "Đường N10",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n11": {
+      "name": "Đường N11",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n12": {
+      "name": "Đường N12",
+      "widthM": 50,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n13": {
+      "name": "Đường N13",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n14 1": {
+      "name": "Đường N14.1",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n14 2": {
+      "name": "Đường N14.2",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n14 3": {
+      "name": "Đường N14-3",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n14 4": {
+      "name": "Đường N14.4",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n15": {
+      "name": "Đường N15",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n16": {
+      "name": "Đường N16",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n17": {
+      "name": "Đường N17",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n18": {
+      "name": "Đường N18",
+      "widthM": 15.5,
+      "section": "8-8",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n19": {
+      "name": "Đường N19",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n2": {
+      "name": "Đường N2",
+      "widthM": 24,
+      "section": "10-10",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n20": {
+      "name": "Đường N20",
+      "widthM": 15.5,
+      "section": "8-8",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n21": {
+      "name": "Đường N21",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n3": {
+      "name": "Đường N3",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n4": {
+      "name": "Đường N4",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n5 1": {
+      "name": "Đường N5-1",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n5 2": {
+      "name": "Đường N5-2",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n5 3": {
+      "name": "Đường N5-3",
+      "widthM": 24,
+      "section": "10-10",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n6": {
+      "name": "Đường N6",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n7": {
+      "name": "Đường N7",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n7 3": {
+      "name": "Đường N7-3",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n7 4": {
+      "name": "Đường N7-4",
+      "widthM": 50,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n7 6": {
+      "name": "Đường N7-6",
+      "widthM": 13.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n8": {
+      "name": "Đường N8",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "n9": {
+      "name": "Đường N9",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nam cao": {
+      "name": "Nam Cao",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngo duc ke": {
+      "name": "Đường Ngô Đức Kế",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngo kha": {
+      "name": "Đường Ngô Kha",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngo thi sy": {
+      "name": "Ngô Thì Sỹ",
+      "widthM": 19.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngo thoi nham": {
+      "name": "Đường Ngô Thời Nhậm",
+      "widthM": 10.5,
+      "section": "10-10",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngu binh": {
+      "name": "Đường Ngự  Bình",
+      "widthM": 30,
+      "section": "2A-2A",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ngu vien": {
+      "name": "Đường Ngự viên",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen anh thu": {
+      "name": "Đường Nguyễn Ảnh Thủ",
+      "widthM": 16.5,
+      "section": "14-14",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen bieu": {
+      "name": "Đường Nguyễn Biểu",
+      "widthM": 12,
+      "section": "9A-9A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen binh khiem": {
+      "name": "Đường Nguyễn Bỉnh Khiêm",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen chi dieu": {
+      "name": "Đường Nguyễn Chí Diễu",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen chi thanh": {
+      "name": "Đường Nguyễn Chí Thanh",
+      "widthM": 16.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen dang long": {
+      "name": "Đường Nguyễn Đăng Long",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen dinh thong": {
+      "name": "Đường Nguyễn Đình Thông",
+      "widthM": 26,
+      "section": "9-9",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen dinh xuong": {
+      "name": "Nguyễn Đình Xướng",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen du": {
+      "name": "Đường Nguyễn Du",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen gia thieu": {
+      "name": "Đường Nguyễn Gia Thiều",
+      "widthM": 36,
+      "section": "1-1",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen ham ninh": {
+      "name": "Nguyễn Hàm Ninh",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen han": {
+      "name": "Đường Nguyên Hãn",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen hue": {
+      "name": "Đường Nguyễn Huệ",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen huy tuong": {
+      "name": "Nguyễn Huy Tưởng",
+      "widthM": 13.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen khanh toan": {
+      "name": "Đường Nguyễn Khánh Toàn",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen khoa chiem": {
+      "name": "Đường Nguyễn Khoa Chiêm",
+      "widthM": 26,
+      "section": "2B-2B",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen khoa van": {
+      "name": "Nguyễn Khoa Văn",
+      "widthM": 19.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen lien phong": {
+      "name": "Đường Nguyễn Liên Phong",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen quang yen": {
+      "name": "Nguyễn Quang Yên",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen tat thanh": {
+      "name": "Nguyễn Tất Thành",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen thai binh": {
+      "name": "Đường Nguyễn Thái Bình",
+      "widthM": 36,
+      "section": "1A-1A",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen thai hoc": {
+      "name": "Đường Nguyễn Thái Học",
+      "widthM": 23,
+      "section": "3-3",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen thanh ai": {
+      "name": "Nguyễn Thanh Ái",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen thi dinh": {
+      "name": "Nguyễn Thị Định",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen thien thuat": {
+      "name": "Đường Nguyễn Thiện Thuật",
+      "widthM": 10.5,
+      "section": "10-10",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen trai": {
+      "name": "Đường Nguyễn Trãi",
+      "widthM": 18.5,
+      "section": "4A-4A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen trong thuat": {
+      "name": "Đường Nguyễn Trọng Thuật",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen truong to": {
+      "name": "Đường Nguyễn Trường Tộ",
+      "widthM": 19,
+      "section": "6-6",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen tu gian": {
+      "name": "Đường Nguyễn Tư Giản",
+      "widthM": 10,
+      "section": "13-13",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen van dao": {
+      "name": "Tuyến đường Nguyễn Văn Đào",
+      "widthM": 29,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen van linh": {
+      "name": "Đường Nguyễn Văn Linh",
+      "widthM": 36,
+      "section": "6-6",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen van sieu": {
+      "name": "Đường Nguyễn Văn Siêu",
+      "widthM": 10.5,
+      "section": "12-12",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen van thoai": {
+      "name": "Đường Nguyễn Văn Thoại",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen van troi": {
+      "name": "Đường Nguyễn Văn Trỗi",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen viet phong": {
+      "name": "Nguyễn Viết Phong",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen xuan nga": {
+      "name": "Nguyễn Xuân Ngà",
+      "widthM": 12,
+      "section": "16-16",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nguyen xuan on": {
+      "name": "Đường Nguyễn Xuân Ôn",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nhat le": {
+      "name": "Đường Nhật Lệ",
+      "widthM": 10.5,
+      "section": "10-10",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "noi tu ql1a nhanh tay hue d": {
+      "name": "Đường nối từ QL1A – nhánh Tây Huế đ",
+      "widthM": 36,
+      "section": "1-1",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "nut giao ql1a nhanh tay hue den song": {
+      "name": "Nút giao QL1A – nhánh Tây Huế đến sông",
+      "widthM": 40,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ong ich khiem": {
+      "name": "Đường Ông Ích Khiêm",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "pham ngu lao": {
+      "name": "Đường Phạm Ngũ Lăo",
+      "widthM": 11.5,
+      "section": "12-12",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "pham than duat": {
+      "name": "Đường Phạm Thận Duật",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan boi chau": {
+      "name": "Đường Phan Bội Châu",
+      "widthM": 18,
+      "section": "7-7",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan chu trinh": {
+      "name": "Phan Chu Trinh",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan dinh giot": {
+      "name": "Phan Đình Giót",
+      "widthM": 13.5,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan dinh thong": {
+      "name": "Đường Phan Đình Thông",
+      "widthM": 26,
+      "section": "9-9",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan huy chu": {
+      "name": "Đường Phan Huy Chú",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phan ke toai": {
+      "name": "Phan Kế Toại",
+      "widthM": 13.5,
+      "section": "12-12",
+      "scheme": "qhpk-huong-chu-f46c7752",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "phung khac khoan": {
+      "name": "Đường Phùng Khắc Khoan",
+      "widthM": 13.5,
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh1": {
+      "name": "Đường QH1 (Mở rộng kiệt 131 Trần Phú nối Ngự Bình)",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh2": {
+      "name": "Đường QH2",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh3": {
+      "name": "Đường QH3",
+      "widthM": 16.5,
+      "section": "5-5",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh4": {
+      "name": "Đường QH4",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh5": {
+      "name": "Đường QH5",
+      "widthM": 13.5,
+      "section": "8-8",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh6": {
+      "name": "Đường QH6",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-thuy-tan-92336420",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh7": {
+      "name": "Đường QH7",
+      "widthM": 19.5,
+      "section": "3-3",
+      "scheme": "qhpk-thuy-tan-92336420",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "qh8": {
+      "name": "Đường QH8",
+      "widthM": 16.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-tan-92336420",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ql 49d": {
+      "name": "QL 49D (TL 16)",
+      "widthM": 36,
+      "section": "4-4",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ql1": {
+      "name": "QL1",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7-7",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "ql1a duong tranh thanh pho hue": {
+      "name": "QL1A đường tránh thành phố Huế",
+      "widthM": 44.5,
+      "section": "1B-1B",
+      "scheme": "qhpk-thuy-bang-dinh-huong-thanh-lap-phuong-5b438d7f",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ql39d": {
+      "name": "QL39D",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "ql49": {
+      "name": "QL49",
+      "widthM": 22.75,
+      "widthRange": [
+        19.5,
+        26
+      ],
+      "section": "9-9",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "quang trung": {
+      "name": "Đường Quang Trung",
+      "widthM": 36,
+      "section": "1B-1B",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 1": {
+      "name": "Quốc lộ 1",
+      "widthM": 44,
+      "section": "1B-1B",
+      "scheme": "qhpk-huong-tho-d3f4a73d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 1 duong tranh phia tay thanh p": {
+      "name": "Quốc lộ 1 đường tránh phía Tây thành p",
+      "widthM": 54,
+      "section": "2-2",
+      "scheme": "qhpk-huong-an-a1028a1f",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 1a": {
+      "name": "Quốc lộ 1A",
+      "widthM": 56,
+      "section": "1-1",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 1a doan tu song phu bai di": {
+      "name": "Quốc lộ 1A đoạn từ sông Phù Bài đi",
+      "widthM": 54,
+      "section": "2'-2'",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 1a nhanh tay hue": {
+      "name": "Đường Quốc lộ 1A - nhánh Tây Huế",
+      "widthM": 56,
+      "section": "3-3",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quoc lo 49": {
+      "name": "Quốc lộ 49",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 1": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 1",
+      "widthM": 60,
+      "section": "1.1-1.1",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 10": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 10",
+      "widthM": 3,
+      "section": "9-9",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 11": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 11",
+      "widthM": 18.9,
+      "section": "8-8",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 12": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 12",
+      "widthM": 26,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 13": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 13",
+      "widthM": 16.5,
+      "section": "4A-4A",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 14": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 14",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 15": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 15",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 16": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 16",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 17": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 17",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 18": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 18",
+      "widthM": 16.5,
+      "section": "4A-4A",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 19": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 19",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 2": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 2",
+      "widthM": 40,
+      "section": "2.2-2.2",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 20": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 20",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 3": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 3",
+      "widthM": 40,
+      "section": "2.2-2.2",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 4": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 4",
+      "widthM": 40.5,
+      "section": "3-3",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 5": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 5",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 6": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 6",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 7": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 7",
+      "widthM": 43,
+      "section": "3B-3B",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 8": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 8",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "quy hoach so 9": {
+      "name": "ĐƯỜNG QUY HOẠCH SỐ 9",
+      "widthM": 16.5,
+      "section": "4A-4A",
+      "scheme": "qhpk-khu-do-thi-phia-bac-phuong-an-hoa-huong-so-huong-vinh-3e6ba744",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "sat bac nam": {
+      "name": "Đường sắt Bắc Nam",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7-7",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "sat do thi": {
+      "name": "Đường sắt đô thị",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7B-7B",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "sat do thi ngam": {
+      "name": "Đường sắt đô thị ngầm",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7B-7B",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "sat toc do cao": {
+      "name": "Đường sắt tốc độ cao",
+      "widthM": 51.5,
+      "widthRange": [
+        43,
+        60
+      ],
+      "section": "7A-7A",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "so 01": {
+      "name": "Đường QH số 01",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 02": {
+      "name": "Đường QH số 02",
+      "widthM": 19.5,
+      "section": "8-8",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 03": {
+      "name": "Đường QH số 03",
+      "widthM": 20.5,
+      "section": "7-7",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 04": {
+      "name": "Đường QH số 04",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 05": {
+      "name": "Đường QH số 05",
+      "widthM": 19.5,
+      "section": "8-8",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 06": {
+      "name": "Đường QH số 06",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 07": {
+      "name": "Đường QH số 07",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 08": {
+      "name": "Đường QH số 08",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 09": {
+      "name": "Đường QH số 09",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 1": {
+      "name": "Đường số 1",
+      "widthM": 31,
+      "section": "1-1",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 10": {
+      "name": "Đường QH số 10",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 11": {
+      "name": "Đường QH số 11",
+      "widthM": 12,
+      "section": "11-11",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 12": {
+      "name": "Đường QH số 12",
+      "widthM": 12,
+      "section": "11-11",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 12a": {
+      "name": "Đường số 12A",
+      "widthM": 19.5,
+      "section": "2-2",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 13": {
+      "name": "Đường QH số 13",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 14": {
+      "name": "Đường QH số 14",
+      "widthM": 12,
+      "section": "11-11",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 16": {
+      "name": "Đường QH số 16",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 17": {
+      "name": "Đường QH số 17",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 18": {
+      "name": "Đường QH số 18",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 2": {
+      "name": "Đường số 2",
+      "widthM": 10,
+      "section": "13-13",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 20": {
+      "name": "Đường QH số 20",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 21": {
+      "name": "Đường QH số 21",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 22": {
+      "name": "Đường QH số 22",
+      "widthM": 26,
+      "section": "6-6",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 22a": {
+      "name": "Đường số 22A",
+      "widthM": 19.5,
+      "section": "2-2",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 23": {
+      "name": "Đường QH số 23",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 24": {
+      "name": "Đường QH số 24",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 25": {
+      "name": "Đường QH số 25",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 26": {
+      "name": "Đường QH số 26",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 27": {
+      "name": "Đường QH số 27",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 28": {
+      "name": "Đường QH số 28",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 29": {
+      "name": "Đường QH số 29",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 3": {
+      "name": "Đường số 3",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 30": {
+      "name": "Đường QH số 30",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 31": {
+      "name": "Đường QH số 31",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 32": {
+      "name": "Đường QH số 32",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 33": {
+      "name": "Đường QH số 33",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 34": {
+      "name": "Đường QH số 34",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 35": {
+      "name": "Đường QH số 35",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 36": {
+      "name": "Đường QH số 36",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 38": {
+      "name": "Đường QH số 38",
+      "widthM": 40,
+      "section": "2-2",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 39": {
+      "name": "Đường QH số 39",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 4": {
+      "name": "Đường số 4",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 40": {
+      "name": "Đường QH số 40",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 41": {
+      "name": "Đường QH số 41",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 42": {
+      "name": "Đường QH số 42",
+      "widthM": 43,
+      "section": "1-1",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 43": {
+      "name": "Đường QH số 43",
+      "widthM": 20.5,
+      "section": "7-7",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 44": {
+      "name": "Đường QH số 44",
+      "widthM": 20.5,
+      "section": "7-7",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 45": {
+      "name": "Đường QH số 45",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 46": {
+      "name": "Đường QH số 46",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 47": {
+      "name": "Đường QH số 47",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 48": {
+      "name": "Đường QH số 48",
+      "widthM": 20.5,
+      "section": "7-7",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 49": {
+      "name": "Đường QH số 49",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 5": {
+      "name": "Đường số 5",
+      "widthM": 16.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 50": {
+      "name": "Đường QH số 50",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 51": {
+      "name": "Đường QH số 51",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 52": {
+      "name": "Đường QH số 52",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 53": {
+      "name": "Đường QH số 53",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 54": {
+      "name": "Đường QH số 54",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 55": {
+      "name": "Đường QH số 55",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 56": {
+      "name": "Đường QH số 56",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 57": {
+      "name": "Đường QH số 57",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 58": {
+      "name": "Đường QH số 58",
+      "widthM": 13.5,
+      "section": "10-10",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 59": {
+      "name": "Đường QH số 59",
+      "widthM": 16.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 6": {
+      "name": "Đường số 6",
+      "widthM": 13.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 60": {
+      "name": "Đường QH số 60",
+      "widthM": 36,
+      "section": "3-3",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 7": {
+      "name": "Đường số 7",
+      "widthM": 19.5,
+      "section": "2-2",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 8": {
+      "name": "Đường số 8",
+      "widthM": 19.5,
+      "section": "2-2",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-xay-dung-khu-cong-nghiep-6ab36a63",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "so 9": {
+      "name": "Đường số 9",
+      "widthM": 13.5,
+      "section": "7-7",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "song hong": {
+      "name": "Sóng Hồng",
+      "widthM": 19.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ta quang buu": {
+      "name": "Đường Tạ Quang Bửu",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tan da": {
+      "name": "Đường Tản Đà",
+      "widthM": 24.5,
+      "section": "10-10",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tan so": {
+      "name": "Đường Tân Sở",
+      "widthM": 27,
+      "section": "8-8",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tan trao": {
+      "name": "Tân Trào",
+      "widthM": 19.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tang bat ho": {
+      "name": "Đường Tăng Bạt Hổ",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thach han": {
+      "name": "Đường Thạch Hãn",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thai phien": {
+      "name": "Đường Thái Phiên",
+      "widthM": 16,
+      "section": "6-6",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thai thuan": {
+      "name": "Đường Thái Thuận",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thai vinh chinh": {
+      "name": "Đường Thái Vĩnh Chính",
+      "widthM": 17.5,
+      "section": "6-6",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thanh binh": {
+      "name": "Đường Dương Thanh Bình",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thanh giong": {
+      "name": "Đường Thánh Gióng",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 1": {
+      "name": "Đường Thuận An 1",
+      "widthM": 60,
+      "section": "1-1",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 11": {
+      "name": "Đường Thuận An 11",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 12": {
+      "name": "Đường Thuận An 12",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 13": {
+      "name": "Đường Thuận An 13",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 14": {
+      "name": "Đường Thuận An 14",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 15": {
+      "name": "Đường Thuận An 15",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 16": {
+      "name": "Đường Thuận An 16",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 17": {
+      "name": "Đường Thuận An 17",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 2": {
+      "name": "Đường Thuận An 2",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 3": {
+      "name": "Đường Thuận An 3",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 4": {
+      "name": "Đường Thuận An 4",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 5": {
+      "name": "Đường Thuận An 5",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 6": {
+      "name": "Đường Thuận An 6",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 7": {
+      "name": "Đường Thuận An 7",
+      "widthM": 24,
+      "section": "4-4",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 8": {
+      "name": "Đường Thuận An 8",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an 9": {
+      "name": "Đường Thuận An 9",
+      "widthM": 26,
+      "section": "3-3",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan an10": {
+      "name": "Đường Thuận An10",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuan hoa": {
+      "name": "Đường Thuận Hóa",
+      "widthM": 36,
+      "section": "1A-1A",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "thuong phuong": {
+      "name": "Thượng Phương",
+      "widthM": 16.5,
+      "section": "15-15",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh 10e": {
+      "name": "Đường tỉnh 10E",
+      "widthM": 20.5,
+      "section": "4-4",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh 12b": {
+      "name": "Đường tỉnh 12B",
+      "widthM": 31,
+      "section": "3-3",
+      "scheme": "qhpk-huong-ho-5f497092",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh 12d": {
+      "name": "Đường tỉnh 12D",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-huong-tho-d3f4a73d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh 19": {
+      "name": "Đường tỉnh 19",
+      "widthM": 26,
+      "section": "7-7",
+      "scheme": "qhpk-huong-toan-55617930",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh 8b": {
+      "name": "Đường tỉnh 8B",
+      "widthM": 19.5,
+      "section": "9-9",
+      "scheme": "qhpk-huong-toan-55617930",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 02": {
+      "name": "Tỉnh lộ 02",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-phu-mau-phu-thanh-phu-duong-79657619",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 12c": {
+      "name": "Đưởng Tỉnh lộ 12C",
+      "widthM": 26,
+      "section": "9-9",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 15": {
+      "name": "Tỉnh lộ 15",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 15 di huyen phu loc": {
+      "name": "Tỉnh lộ 15 đi huyện Phú Lộc",
+      "widthM": 31,
+      "section": "3-3",
+      "scheme": "qhpk-phu-son-1bef3f16",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 16": {
+      "name": "Tỉnh lộ 16",
+      "widthM": 31,
+      "section": "7-7",
+      "scheme": "qhpk-huong-van-3bf10273",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 18": {
+      "name": "Đường tỉnh lộ 18",
+      "widthM": 48,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 2": {
+      "name": "Tỉnh lộ 2",
+      "widthM": 20.5,
+      "section": "5-5",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-tien-8298ff70",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 25": {
+      "name": "Tỉnh lộ 25",
+      "widthM": 26,
+      "section": "4-4",
+      "scheme": "qhpk-phu-son-1bef3f16",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 4": {
+      "name": "Tỉnh lộ 4",
+      "widthM": 31,
+      "section": "4-4",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 7": {
+      "name": "Tỉnh lộ 7",
+      "widthM": 31,
+      "section": "3-3",
+      "scheme": "qhpk-phu-son-1bef3f16",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh lo 8a": {
+      "name": "Tỉnh lộ 8A",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tinh tam": {
+      "name": "Đường Tịnh Tâm",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tl 19c": {
+      "name": "TL 19C",
+      "widthM": 36,
+      "section": "B-B",
+      "scheme": "qhpk-thuan-an-f9e5ffc1",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "to hien thanh": {
+      "name": "Đường Tô Hiến Thành",
+      "widthM": 11.5,
+      "section": "11-11",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "to huu": {
+      "name": "Đường Tố Hữu",
+      "widthM": 26,
+      "section": "2-2",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "to huu noi dai": {
+      "name": "Đường Tố Hữu nối dài",
+      "widthM": 60,
+      "section": "A-A",
+      "scheme": "qhpk-khu-do-thi-sinh-thai-thanh-toan-ac57aa8b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ton duc thang": {
+      "name": "Đường Tôn Đức Thắng",
+      "widthM": 16,
+      "section": "8 -8",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ton that bach": {
+      "name": "Tôn Thất Bách",
+      "widthM": 19.5,
+      "section": "4-4",
+      "scheme": "qhpk-huong-van-89c88354",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ton that thiep": {
+      "name": "Đường Tôn Thất Thiệp",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ton that tung": {
+      "name": "Tôn Thất Tùng",
+      "widthM": 16.5,
+      "section": "7-7",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tong duy tan": {
+      "name": "Đường Tống Duy Tân",
+      "widthM": 13,
+      "section": "9-9",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tra ke": {
+      "name": "Trà Kệ",
+      "widthM": 24,
+      "section": "6-6",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran hoan": {
+      "name": "Đường Trần Hoàn",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran hung dao": {
+      "name": "Đường Trần Hưng Đạo",
+      "widthM": 43,
+      "section": "1-1",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran khanh du": {
+      "name": "Đường Trần Khánh Dư",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran nguyen dan": {
+      "name": "Đường Trần Nguyễn Đán",
+      "widthM": 14.5,
+      "section": "8-8",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran nhan tong": {
+      "name": "Đường Trần Nhân Tông",
+      "widthM": 10,
+      "section": "10A-10A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran nhat duat": {
+      "name": "Đường Trần Nhật Duật",
+      "widthM": 16,
+      "section": "6-6",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran phu": {
+      "name": "Đường Trần Phú",
+      "widthM": 16,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-nam-0f29aa49",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran quang long": {
+      "name": "Đường Trần Quang Long",
+      "widthM": 13.5,
+      "section": "7-7",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran quoc toan": {
+      "name": "Đường Trần Quốc Toản",
+      "widthM": 14.5,
+      "section": "8-8",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran quy khoang": {
+      "name": "Đường Trần Quý Khoáng",
+      "widthM": 12,
+      "section": "19-19",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran thanh tu": {
+      "name": "Trần Thanh Từ",
+      "widthM": 9,
+      "section": "19-19",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran thi tam": {
+      "name": "Trần Thị Tâm",
+      "widthM": 13.5,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran trong di": {
+      "name": "Đường Trần Trọng Di",
+      "widthM": 19.5,
+      "section": "12'-12'",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-vuc-phuong-huong-so-v-e6020b93",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tran xuan soan": {
+      "name": "Đường Trần Xuân Soạn",
+      "widthM": 9.5,
+      "section": "11-11",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "trinh cong son": {
+      "name": "Đường Trịnh Công Sơn",
+      "widthM": 16.5,
+      "section": "6-6",
+      "scheme": "qhpk-phu-hau-phu-hiep-phu-cat-a90b5eea",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "trung nu vuong": {
+      "name": "Trưng Nữ Vương",
+      "widthM": 36,
+      "section": "2-2",
+      "scheme": "qhpk-phu-bai-7a7efc45",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "truong duc": {
+      "name": "Trường Đúc",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tu tinh lo 15 vao khu cong nghi": {
+      "name": "Đường từ tỉnh lộ 15 vào Khu công nghi",
+      "widthM": 61.5,
+      "section": "6-6",
+      "scheme": "qhpk-thuy-phu-c0bf3482",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tu xuong": {
+      "name": "Đường Tú Xương",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "tuyen vanh dai ii vanh da": {
+      "name": "Tuyến đường tuyến vành đai II (Vành đa",
+      "widthM": 43,
+      "section": "1-1",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ut tich": {
+      "name": "Út Tịch",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "van duong": {
+      "name": "Đường Vân Dương",
+      "widthM": 19.5,
+      "section": "5-5",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vanh dai 1": {
+      "name": "Đường vành đai 1",
+      "widthM": 33,
+      "widthRange": [
+        30,
+        36
+      ],
+      "section": "8-8",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "vanh dai 2": {
+      "name": "Đường vành đai 2",
+      "widthM": 50,
+      "widthRange": [
+        40,
+        60
+      ],
+      "section": "7B-7B",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "vanh dai 3": {
+      "name": "Đường vành đai 3",
+      "widthM": 51.5,
+      "widthRange": [
+        43,
+        60
+      ],
+      "section": "7A-7A",
+      "decision": "QĐ 108/QĐ-TTg"
+    },
+    "vanh dai ba": {
+      "name": "Vành đai ba",
+      "widthM": 40,
+      "section": "5-5",
+      "scheme": "qhpk-huong-van-3bf10273",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "ven song": {
+      "name": "Tuyến đường ven sông",
+      "widthM": 19.5,
+      "section": "12-12",
+      "scheme": "qhpk-huong-xuan-c682ec7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo liem": {
+      "name": "Võ Liêm",
+      "widthM": 31,
+      "section": "7-7",
+      "scheme": "qhpk-thuy-chau-b8d972ba",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo nguyen giap": {
+      "name": "Đường Võ Nguyên Giáp",
+      "widthM": 100,
+      "section": "1-1",
+      "scheme": "qhpk-dieu-chinh-quy-hoach-phan-khu-khu-c-do-thi-moi-an-van-d-d5c72b7d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo trac": {
+      "name": "Đường Võ Trác",
+      "widthM": 13.5,
+      "section": "7-7",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo van kiet": {
+      "name": "Đường Võ Văn Kiệt",
+      "widthM": 44,
+      "section": "1A-1A",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo van kiet noi dai tuyen vanh dai 2": {
+      "name": "Tuyến đường Võ Văn Kiệt nối dài, tuyến Vành đai 2",
+      "widthM": 43,
+      "section": "1B-1B",
+      "scheme": "qhpk-thuy-xuan-38831d2c",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "vo xuan lam": {
+      "name": "Đường Võ Xuân Lâm",
+      "widthM": 31,
+      "section": "2-2",
+      "scheme": "qhpk-thuy-luong-fb46573d",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "wb": {
+      "name": "Đường WB",
+      "widthM": 31,
+      "section": "4-4",
+      "scheme": "qhpk-huong-vinh-b96cb01b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "xuan 68": {
+      "name": "Đường Xuân 68",
+      "widthM": 11.5,
+      "section": "8A-8A",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "xuan dieu": {
+      "name": "Đường Xuân Diệu (Nối dài)",
+      "widthM": 13,
+      "section": "7-7",
+      "scheme": "2-dieu-chinh-quy-hoach-phan-khu-trung-tam-van-hoa-tay-nam-86b103c6",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "xuan ha": {
+      "name": "Dương Xuân Hạ",
+      "widthM": 13.5,
+      "section": "8-8",
+      "scheme": "qhpk-tt-phia-tay-8e910b7b",
+      "decision": "QĐ phê duyệt QHPK"
+    },
+    "yet kieu": {
+      "name": "Đường Yết Kiêu",
+      "widthM": 15,
+      "section": "7-7",
+      "scheme": "qhpk-kinh-thanh-hue-ed57054e",
+      "decision": "QĐ phê duyệt QHPK"
+    }
+  }
+}
