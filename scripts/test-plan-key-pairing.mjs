@@ -94,7 +94,7 @@ assert.match(al, /reverted\.add\(id\);/, 'Trả lại bản đồ quy hoạch b�
 assert.match(al, /return projectShown\(parentRowName\(it\) \|\| it\.tenQH\);/, 'ẩn/hiện ĐCCB theo tên dòng danh sách cùng khóa');
 assert.match(al, /active\.delete\(id\);\s*reverted\.add\(id\);/, 'Trả lại bản đồ quy hoạch: bỏ active, ghi nhớ reverted');
 assert.match(al, /reverted\.delete\(id\);[\s\S]*active\.add\(id\);/, 'Thể hiện theo điều chỉnh: bỏ reverted, bật lại lô mới');
-assert.match(al, /lots: on && detail \? detail\.lots : \[\]/, 'MapLibre chỉ vẽ lô mới khi hồ sơ đang thể hiện điều chỉnh');
+assert.match(al, /const lots = on && detail[\s\S]*?\? detail\.lots\.map\([\s\S]*?: \[\]/, 'MapLibre chỉ vẽ lô mới khi hồ sơ đang thể hiện điều chỉnh');
 assert.match(al, /const wipes = paint\.filter\(\(it\) => active\.has\(it\.id\) && !wipeOff\.has\(it\.id\)\)/, 'lớp che quy hoạch cũ chỉ khi đang thể hiện điều chỉnh');
 const gl = read('public/js/maplibre/adjustGl.js');
 assert.match(gl, /f\.properties\?\.kind === 'lot'/, 'MapLibre chỉ chặn click lô gốc khi trúng lô mới hoặc nét ranh');
