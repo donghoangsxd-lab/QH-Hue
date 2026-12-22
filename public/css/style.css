@@ -1814,6 +1814,11 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;
   user-select: none;
 }
+#sketchTextRow .sketch-lock,
+#sketchTextRow #sketchTextMapLock {
+  display: inline-flex; visibility: visible; opacity: 1;
+}
+#sketchTextRow #sketchTextMapLock { display: inline-block; width: 13px; height: 13px; }
 .sketch-lock input { accent-color: var(--accent-cyan); width: 13px; height: 13px; margin: 0; flex-shrink: 0; cursor: pointer; }
 #map.sketch-moving, #mapPlan.sketch-moving { cursor: move !important; }
 /* Chữ phác thảo: mặc định cỡ cố định trên màn hình; tick «Khóa theo bản đồ» thì scale theo zoom. Viền tối để đọc trên vệ tinh. */

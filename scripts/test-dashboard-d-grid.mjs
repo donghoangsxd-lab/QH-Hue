@@ -50,9 +50,9 @@ assert.match(dashJs, /minRotation:\s*45/);
 assert.match(dashJs, /fitXaHoiWardChartWidth/);
 assert.match(coreJs, /'9-TM': 'Chợ\/TTTM'/);
 
-// 5. SHELL_V đủ 5 chỗ = 20261223d.
-assert.match(read('public/js/gbaVersion.js'), /export const SHELL_V = '20261223d'/);
-assert.match(read('public/sw.js'), /const SHELL_V = '20261223d'/);
-assert.equal((html.match(/20261223d/g) || []).length, 3, 'index.html phải có đúng 3 chỗ SHELL_V 20261223d');
+// 5. SHELL_V đủ 5 chỗ = 20261223j.
+assert.match(read('public/js/gbaVersion.js'), /export const SHELL_V = '20261223j'/);
+assert.match(read('public/sw.js'), /const SHELL_V = '20261223j'/);
+assert.equal((html.match(/20261223j/g) || []).length, 3, 'index.html phải có đúng 3 chỗ SHELL_V 20261223j');
 
 console.log('test-dashboard-d-grid ok');

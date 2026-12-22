@@ -1,16 +1,20 @@
 /**
  * Chữ phác thảo trên MapLibre: marker HTML + editor textarea (khớp UX Leaflet).
- * Hỗ trợ khóa cỡ theo tỷ lệ bản đồ + khung box/callout + kéo chuột phải tip/box.
+ * Hỗ trợ khóa cỡ theo tỷ lệ bản đồ + khung box/callout + kéo tip/box (chuột phải ≥5px hoặc chuột trái).
  */
 import {
   textHtml,
   TEXT_SIZES,
   textDisplayPx,
-  isTextScaleWithMap,
   normalizeBoxStyle,
   normalizePointerLngLat,
   defaultPointerLngLat,
   classifyTextRightClickTarget,
+  buildCalloutBubblePath,
+  DEFAULT_BOX_FILL,
+  DEFAULT_BOX_OPACITY,
+  TEXT_RIGHT_DRAG_THRESHOLD_PX,
+  rightClickDragPastThreshold,
 } from './sketchModel.js';
 
 function placeAt(map, el, lngLat) {
@@ -27,26 +31,13 @@ function currentZoom(map) {
   }
 }
 
-/** Điểm neo stem trên cạnh hộp gần tip (tọa độ px tương đối tâm hộp). */
-function nearestBoxEdgePoint(halfW, halfH, tipDx, tipDy) {
-  const x = tipDx;
-  const y = tipDy;
-  const candidates = [
-    { x: Math.max(-halfW, Math.min(halfW, x)), y: -halfH },
-    { x: Math.max(-halfW, Math.min(halfW, x)), y: halfH },
-    { x: -halfW, y: Math.max(-halfH, Math.min(halfH, y)) },
-    { x: halfW, y: Math.max(-halfH, Math.min(halfH, y)) }
-  ];
-  let best = candidates[0];
-  let bestD = Infinity;
-  for (const c of candidates) {
-    const d = (c.x - x) ** 2 + (c.y - y) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = c;
-    }
+function boxFillCss(item) {
+  if (item?.boxFill) return item.boxFill;
+  const op = item?.boxOpacity != null ? +item.boxOpacity : DEFAULT_BOX_OPACITY;
+  if (Number.isFinite(op) && op !== DEFAULT_BOX_OPACITY) {
+    return `rgba(255,255,255,${Math.max(0, Math.min(1, op))})`;
   }
-  return best;
+  return DEFAULT_BOX_FILL;
 }
 
 /**
@@ -61,11 +52,23 @@ export function createTextOverlay(map, hooks = {}) {
   container.style.position = container.style.position || 'relative';
   container.appendChild(host);
 
-  /** @type {Map<string, { el: HTMLElement, tipEl: HTMLElement|null, stemEl: SVGElement|null, item: object }>} */
+  /** @type {Map<string, { el: HTMLElement, tipEl: HTMLElement|null, stemEl: SVGElement|null, stemPath: SVGPathElement|null, item: object }>} */
   const markers = new Map();
   let editor = null;
-  /** @type {{ id: string, mode: 'tip'|'box', pointerId?: number }|null} */
+  /**
+   * @type {{
+   *   id: string,
+   *   mode: 'tip'|'box',
+   *   pointerId?: number,
+   *   button: number,
+   *   startX: number,
+   *   startY: number,
+   *   activated: boolean
+   * }|null}
+   */
   let frameDrag = null;
+  /** Sau pointerup chuột phải: true nếu đã kéo ≥ ngưỡng → contextmenu phải bị nuốt. */
+  let lastRightDragActivated = false;
 
   function endFrameDrag(commit) {
     if (!frameDrag) return;
@@ -77,8 +80,13 @@ export function createTextOverlay(map, hooks = {}) {
     window.removeEventListener('pointerup', onFramePointerUp, true);
     window.removeEventListener('pointercancel', onFramePointerUp, true);
     window.removeEventListener('keydown', onFrameKey, true);
-    if (commit) hooks.onFrameDragEnd?.(drag.id);
-    else hooks.onFrameDragCancel?.(drag.id);
+    if (drag.button === 2) {
+      lastRightDragActivated = !!drag.activated;
+      // contextmenu thường sau pointerup — giữ cờ đến hết tick hiện tại.
+      setTimeout(() => { lastRightDragActivated = false; }, 0);
+    }
+    if (commit && drag.activated) hooks.onFrameDragEnd?.(drag.id);
+    else if (drag.activated) hooks.onFrameDragCancel?.(drag.id);
   }
 
   function onFrameKey(e) {
@@ -89,8 +97,26 @@ export function createTextOverlay(map, hooks = {}) {
     }
   }
 
+  function activateFrameDrag() {
+    if (!frameDrag || frameDrag.activated) return;
+    frameDrag.activated = true;
+    host.classList.add('sketch-text-frame-dragging');
+    map.dragPan?.disable?.();
+    hooks.onFrameDragStart?.(frameDrag.id, frameDrag.mode);
+  }
+
   function onFramePointerMove(e) {
     if (!frameDrag) return;
+    const dx = e.clientX - frameDrag.startX;
+    const dy = e.clientY - frameDrag.startY;
+    if (!frameDrag.activated) {
+      const need = frameDrag.button === 2 ? TEXT_RIGHT_DRAG_THRESHOLD_PX : TEXT_RIGHT_DRAG_THRESHOLD_PX;
+      if (!rightClickDragPastThreshold(dx, dy, need)) {
+        // Dưới ngưỡng: không dịch vị trí/khung dù 1px.
+        return;
+      }
+      activateFrameDrag();
+    }
     e.preventDefault();
     const rect = container.getBoundingClientRect();
     let ll;
@@ -105,31 +131,55 @@ export function createTextOverlay(map, hooks = {}) {
 
   function onFramePointerUp(e) {
     if (!frameDrag) return;
-    // Kết thúc rõ ràng bằng chuột trái (hoặc touch); bỏ qua thả nút phải vừa mở drag.
+    const btn = frameDrag.button;
     if (e.type === 'pointerup' || e.type === 'pointercancel') {
-      if (e.button === 2) return;
-      if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.type !== 'pointercancel' && e.button !== btn) return;
     }
     e.preventDefault();
     e.stopPropagation();
-    endFrameDrag(true);
+    const activated = frameDrag.activated;
+    endFrameDrag(activated);
   }
 
   /**
-   * Bắt đầu kéo tip hoặc box bằng chuột phải (gọi từ tools/index contextmenu).
+   * Bắt đầu kéo tip/box. Chuột phải: chỉ dịch sau ≥ TEXT_RIGHT_DRAG_THRESHOLD_PX.
+   * Chuột trái: cùng ngưỡng để click/dblclick vẫn hoạt động.
    */
-  function beginRightClickDrag(id, mode, ev) {
+  function beginFrameDrag(id, mode, ev, opts = {}) {
     if (!id || (mode !== 'tip' && mode !== 'box')) return false;
     endFrameDrag(false);
-    frameDrag = { id, mode, pointerId: ev?.pointerId };
-    host.classList.add('sketch-text-frame-dragging');
-    map.dragPan?.disable?.();
+    const button = ev?.button != null ? ev.button : 2;
+    const threshold = opts.threshold != null
+      ? +opts.threshold
+      : TEXT_RIGHT_DRAG_THRESHOLD_PX;
+    frameDrag = {
+      id,
+      mode,
+      pointerId: ev?.pointerId,
+      button,
+      startX: ev?.clientX ?? 0,
+      startY: ev?.clientY ?? 0,
+      activated: threshold <= 0
+    };
+    if (frameDrag.activated) {
+      host.classList.add('sketch-text-frame-dragging');
+      map.dragPan?.disable?.();
+      hooks.onFrameDragStart?.(id, mode);
+    }
     window.addEventListener('pointermove', onFramePointerMove, true);
     window.addEventListener('pointerup', onFramePointerUp, true);
     window.addEventListener('pointercancel', onFramePointerUp, true);
     window.addEventListener('keydown', onFrameKey, true);
-    hooks.onFrameDragStart?.(id, mode);
     return true;
+  }
+
+  /** API cũ — kéo chuột phải tip/box (có ngưỡng). */
+  function beginRightClickDrag(id, mode, ev) {
+    return beginFrameDrag(id, mode, ev, { threshold: TEXT_RIGHT_DRAG_THRESHOLD_PX });
+  }
+
+  function wasRightDragActivated() {
+    return !!(lastRightDragActivated || (frameDrag && frameDrag.button === 2 && frameDrag.activated));
   }
 
   function closeEditor(commit) {
@@ -158,7 +208,6 @@ export function createTextOverlay(map, hooks = {}) {
     panel.style.cssText = 'position:absolute;z-index:1000;display:flex;flex-direction:column;gap:4px;pointer-events:auto;transform:translate(-50%,-50%);';
 
     let boxSel = null;
-    // Đồng bộ UI tạo mới (#sketchTextBoxStyle): cho phép thêm/sửa/đổi/bỏ khung khi sửa chữ đã có.
     if (isEdit) {
       boxSel = document.createElement('select');
       boxSel.className = 'sketch-text-edit-box-style';
@@ -256,34 +305,43 @@ export function createTextOverlay(map, hooks = {}) {
   }
 
   function ensureCalloutChrome(row) {
+    if (!row.stemEl) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.classList.add('sketch-text-callout-bubble');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1;';
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('fill', DEFAULT_BOX_FILL);
+      path.setAttribute('stroke', 'rgba(15,23,42,0.75)');
+      path.setAttribute('stroke-width', '1.5');
+      path.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(path);
+      host.appendChild(svg);
+      row.stemEl = svg;
+      row.stemPath = path;
+    }
     if (!row.tipEl) {
       const tip = document.createElement('button');
       tip.type = 'button';
       tip.className = 'sketch-text-tip-handle';
       tip.dataset.sketchTextHit = 'tip';
-      tip.setAttribute('aria-label', 'Đầu mũi nhọn callout — chuột phải để kéo');
-      tip.title = 'Chuột phải: kéo đầu mũi nhọn';
+      tip.setAttribute('aria-label', 'Đầu mũi nhọn callout — kéo để di chuyển');
+      tip.title = 'Kéo: di chuyển mũi nhọn · Chuột phải ngắn: menu';
       tip.style.cssText = 'position:absolute;width:14px;height:14px;margin:0;padding:0;border-radius:50%;border:2px solid #0f172a;background:#38bdf8;box-shadow:0 0 0 2px #fff;transform:translate(-50%,-50%);pointer-events:auto;cursor:crosshair;z-index:2;';
       tip.addEventListener('contextmenu', (e) => {
         e.preventDefault();
+      });
+      tip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        const id = tip.dataset.sketchId;
+        if (!id) return;
+        e.preventDefault();
         e.stopPropagation();
+        hooks.onSelect?.(id);
+        beginFrameDrag(id, 'tip', e, { threshold: TEXT_RIGHT_DRAG_THRESHOLD_PX });
       });
       host.appendChild(tip);
       row.tipEl = tip;
-    }
-    if (!row.stemEl) {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.classList.add('sketch-text-callout-stem');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1;';
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('fill', 'rgba(255,255,255,0.92)');
-      path.setAttribute('stroke', 'rgba(15,23,42,0.75)');
-      path.setAttribute('stroke-width', '1.5');
-      svg.appendChild(path);
-      host.appendChild(svg);
-      row.stemEl = svg;
-      row.stemPath = path;
     }
   }
 
@@ -325,29 +383,23 @@ export function createTextOverlay(map, hooks = {}) {
         placeAt(map, row.tipEl, tip);
         row.tipEl.dataset.sketchId = it.id;
         row.tipEl.hidden = !(showChrome || selectedId === it.id || host.matches('.maplibre-sketch-texts--editing'));
-        // Stem: tam giác từ cạnh hộp tới tip
         const tp = map.project([p.lng, p.lat]);
         const tipP = map.project([tip.lng, tip.lat]);
-        const dx = tipP.x - tp.x;
-        const dy = tipP.y - tp.y;
         const halfW = Math.max(18, row.el.offsetWidth / 2);
         const halfH = Math.max(10, row.el.offsetHeight / 2);
-        const edge = nearestBoxEdgePoint(halfW, halfH, dx, dy);
         const baseHalf = Math.max(6, Math.min(14, displayPx * 0.45));
-        // Vector vuông góc với hướng tip
-        const len = Math.hypot(dx - edge.x, dy - edge.y) || 1;
-        const ux = (dx - edge.x) / len;
-        const uy = (dy - edge.y) / len;
-        const px = -uy * baseHalf;
-        const py = ux * baseHalf;
-        const x0 = tp.x + edge.x + px;
-        const y0 = tp.y + edge.y + py;
-        const x1 = tp.x + edge.x - px;
-        const y1 = tp.y + edge.y - py;
-        row.stemPath.setAttribute(
-          'd',
-          `M ${x0} ${y0} L ${tipP.x} ${tipP.y} L ${x1} ${y1} Z`
-        );
+        const d = buildCalloutBubblePath({
+          cx: tp.x,
+          cy: tp.y,
+          halfW,
+          halfH,
+          tipX: tipP.x,
+          tipY: tipP.y,
+          radius: 8,
+          baseHalf
+        });
+        row.stemPath.setAttribute('d', d);
+        row.stemPath.setAttribute('fill', boxFillCss(it));
         row.stemEl.style.display = '';
       }
     } else {
@@ -370,13 +422,12 @@ export function createTextOverlay(map, hooks = {}) {
       if (!row) {
         const el = document.createElement('div');
         el.className = 'sketch-text maplibre-sketch-text';
-        el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;';
+        el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;z-index:2;';
         el.dataset.sketchId = it.id;
         el.addEventListener('click', (e) => {
-          if (frameDrag) {
+          if (frameDrag?.activated || lastRightDragActivated) {
             e.preventDefault();
             e.stopPropagation();
-            endFrameDrag(true);
             return;
           }
           e.stopPropagation();
@@ -405,8 +456,18 @@ export function createTextOverlay(map, hooks = {}) {
           });
         });
         el.addEventListener('contextmenu', (e) => {
-          // Capture-phase tools handler ưu tiên; vẫn chặn menu trình duyệt nếu bubble tới đây.
           e.preventDefault();
+        });
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          const hit = classifyTextRightClickTarget(e.target);
+          if (hit !== 'box') return;
+          const live = markers.get(it.id)?.item || it;
+          const style = normalizeBoxStyle(live.boxStyle);
+          if (style !== 'box' && style !== 'callout') return;
+          // Chuột trái kéo khung/mũi — ngưỡng để click chọn vẫn chạy.
+          hooks.onSelect?.(it.id);
+          beginFrameDrag(it.id, 'box', e, { threshold: TEXT_RIGHT_DRAG_THRESHOLD_PX });
         });
         host.appendChild(el);
         row = { el, tipEl: null, stemEl: null, stemPath: null, item: it };
@@ -453,9 +514,11 @@ export function createTextOverlay(map, hooks = {}) {
     openEditor,
     closeEditor,
     isEditing: () => !!editor,
-    isFrameDragging: () => !!frameDrag,
+    isFrameDragging: () => !!(frameDrag && frameDrag.activated),
     beginRightClickDrag,
+    beginFrameDrag,
     endFrameDrag,
+    wasRightDragActivated,
     classifyHit: classifyTextRightClickTarget,
     TEXT_SIZES,
     destroy() {
@@ -474,4 +537,3 @@ export function createTextOverlay(map, hooks = {}) {
     }
   };
 }
-
