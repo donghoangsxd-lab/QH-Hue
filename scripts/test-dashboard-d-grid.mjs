@@ -50,9 +50,15 @@ assert.match(dashJs, /minRotation:\s*45/);
 assert.match(dashJs, /fitXaHoiWardChartWidth/);
 assert.match(coreJs, /'9-TM': 'Chợ\/TTTM'/);
 
-// 5. SHELL_V đủ 5 chỗ = 20261223c.
-assert.match(read('public/js/gbaVersion.js'), /export const SHELL_V = '20261223c'/);
-assert.match(read('public/sw.js'), /const SHELL_V = '20261223c'/);
-assert.equal((html.match(/20261223c/g) || []).length, 3, 'index.html phải có đúng 3 chỗ SHELL_V 20261223c');
+// 5. SHELL_V đúng định dạng 2026YYYYMM[a-z]+ và đồng bộ 5 chỗ (gbaVersion / sw / index×3).
+const SHELL_RE = /2026\d{4}[a-z]+/;
+const gbaShell = read('public/js/gbaVersion.js').match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
+const swShell = read('public/sw.js').match(/const SHELL_V = '(2026\d{4}[a-z]+)'/);
+assert.ok(gbaShell, 'gbaVersion.js SHELL_V đúng định dạng 2026\\d{4}[a-z]+');
+assert.ok(swShell, 'sw.js SHELL_V đúng định dạng 2026\\d{4}[a-z]+');
+assert.equal(gbaShell[1], swShell[1], 'gbaVersion.js và sw.js SHELL_V phải khớp');
+assert.ok(SHELL_RE.test(gbaShell[1]), 'SHELL_V khớp 2026\\d{4}[a-z]+');
+const shellHits = (html.match(new RegExp(gbaShell[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
+assert.equal(shellHits, 3, `index.html phải có đúng 3 chỗ SHELL_V ${gbaShell[1]}`);
 
 console.log('test-dashboard-d-grid ok');
