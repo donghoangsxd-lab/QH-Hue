@@ -62,7 +62,7 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
   assert.ok(frontages.every((f) => f.len >= 4), 'Mọi cạnh mặt tiền giữ lại đều >= 4 m');
 }
 
-// 3. Tầng 1 ưu tiên cao nhất (lớp BĐ QH giao thông đồ án) + góc ngã tư Đống Đa (T1) – Ngô Gia Tự (T3)
+// 3. Tầng 1 ưu tiên cao nhất; đường có tên nhưng thiếu lộ giới → «chưa xác định», không tự đo ~XX m
 {
   const cornerLot = rect(0, 0, 30, 20);
   const leftSib = lotFeat(rect(-21, 0, -1, 20), { l: 'HT_DAT_O_Nhomnhao' });
@@ -84,13 +84,13 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
     decisionWidths: {}
   });
 
-  assert.equal(res.frontages.length, 2, 'Lô góc phải nhận đủ 2 mặt tiền');
+  assert.equal(res.frontages.length, 2, 'Lô góc phải nhận đủ 2 mặt tiền có tên');
   const dongDa = res.frontages.find((f) => f.roadName === 'Đường Đống Đa');
   const ngoGiaTu = res.frontages.find((f) => f.roadName === 'Đường Ngô Gia Tự');
   assert.ok(dongDa && dongDa.tier === 1 && dongDa.widthM === 26, 'Đống Đa nhận Tầng 1 = 26 m');
-  assert.ok(ngoGiaTu && ngoGiaTu.tier === 3 && Math.abs(ngoGiaTu.widthM - 12) <= 0.5 && ngoGiaTu.estimated === true, 'Ngô Gia Tự rơi về Tầng 3 ~12 m');
+  assert.ok(ngoGiaTu && ngoGiaTu.undetermined === true && ngoGiaTu.widthM == null, 'Ngô Gia Tự thiếu LG → chưa xác định, không ước lượng');
   assert.equal(formatRoadWidth(dongDa), '26 m');
-  assert.equal(formatRoadWidth(ngoGiaTu), '~12 m');
+  assert.equal(formatRoadWidth(ngoGiaTu), 'chưa xác định lộ giới');
 }
 
 // 4. Tầng 2: đối chiếu bảng lộ giới từ quyết định phê duyệt theo tên đường nền
@@ -115,15 +115,13 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
   assert.equal(res.frontages[0].estimated, false);
 }
 
-// 5. Tầng 3: bỏ qua dải phân cách cây xanh giữa đường, đo xuyên sang mép lô đối diện
+// 5. Không còn xuất số ước lượng hình học: cạnh mở không tên → không hiện tuyến
 {
   const lot = rect(0, 0, 40, 20);
   const leftSib = lotFeat(rect(-20.5, 0, -0.5, 20), { l: 'HT_DAT_O_Nhomnhao' });
   const rightSib = lotFeat(rect(40.5, 0, 60.5, 20), { l: 'HT_DAT_O_Nhomnhao' });
   const topSib = lotFeat(rect(0, 20.5, 40, 40.5), { l: 'HT_DAT_O_Nhomnhao' });
-  // Dải phân cách cây xanh rộng 4 m ở giữa đường (y = -14..-10)
   const median = lotFeat(rect(-5, -14, 45, -10), { l: 'HT-DAT-Cayxanhcongcong', n: 'CX-01' });
-  // Lô đối diện ở y = -44..-24 (lộ giới thực = 24 m)
   const opp = lotFeat(rect(-5, -44, 45, -24), { l: 'HT_DAT_O_Nhomnhao' });
 
   const res = detectLotRoadAccess({
@@ -132,9 +130,8 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
     tier1Roads: [],
     tier2Roads: []
   });
-  assert.equal(res.frontages.length, 1);
-  assert.equal(res.frontages[0].tier, 3);
-  assert.ok(Math.abs(res.frontages[0].widthM - 24) <= 0.5, 'Phải bỏ qua dải phân cách cây xanh, đo được ~24 m (thực tế: ' + res.frontages[0].widthM + ')');
+  assert.equal(res.frontages.length, 0, 'Không tên + chỉ đo khoảng trống → không hiện tuyến ma');
+  assert.equal(roadAccessCiteSection(res), '');
 }
 
 // 6. Ca đặc biệt: đường đâm thẳng vuông góc vào lô đất → bỏ qua (không phát hiện)
@@ -177,17 +174,18 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
   const html = roadAccessHtml({
     frontages: [
       { tier: 1, roadName: 'Đường Đống Đa', widthM: 26, estimated: false },
-      { tier: 3, roadName: 'Đường Ngô Gia Tự', widthM: 12, estimated: true }
+      { tier: 1, roadName: 'Đường Ngô Gia Tự', widthM: null, undetermined: true }
     ]
   });
   assert.match(html, /Đường tiếp cận/);
   assert.match(html, /Đường Đống Đa/);
   assert.match(html, /26 m/);
-  assert.match(html, /~12 m/);
+  assert.match(html, /chưa xác định lộ giới/);
+  assert.doesNotMatch(html, /~/);
   assert.equal(roadAccessHtml({ frontages: [] }), '');
 }
 
-// 8b. Nội dung nút chép: khối «- Chỉ giới đường đỏ:» theo mẫu anh Đồng (21/12)
+// 8b. Nội dung nút chép: khối «- Chỉ giới đường đỏ:» + dòng «+ »; không dòng trống
 {
   const base = {
     pickLevel: 'qhpk',
@@ -217,13 +215,13 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
   });
   assert.equal(sample, [
     '- Chỉ giới đường đỏ:',
-    '',
-    '- Đường A: 13,5m (3,0m + 7,5m + 3,0m);',
-    '- Đường B: 26,0m (6,0m + 14,0m + 6,0m);',
-    '- Đường quy hoạch phía Tây Nam: 36,0m (6,0m + 10,5m + 3,0m + 10,5m + 6,0m).'
+    '+ Đường A: 13,5m (3,0m + 7,5m + 3,0m);',
+    '+ Đường B: 26,0m (6,0m + 14,0m + 6,0m);',
+    '+ Đường quy hoạch phía Tây Nam: 36,0m (6,0m + 10,5m + 3,0m + 10,5m + 6,0m).'
   ].join('\n'));
+  assert.doesNotMatch(sample, /\n\n/);
   const full = buildLotCiteText({ ...base, roadAccessText: sample });
-  assert.ok(full.startsWith(oldText + '\n- Chỉ giới đường đỏ:\n\n'), 'Khối chỉ giới nằm ngay sau các dòng thông tin lô');
+  assert.ok(full.startsWith(oldText + '\n- Chỉ giới đường đỏ:\n+ '), 'Khối chỉ giới nằm ngay sau các dòng thông tin lô, không dòng trống');
   assert.ok(full.endsWith('6,0m).'));
 
   // Tên: không lặp «Đường Đường»; tên chung chung / không tên → định vị 8 hướng
@@ -237,22 +235,23 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
     ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc']
   );
 
-  // Lộ giới: dấu phẩy, không cách trước m; tầng 3 giữ dấu ~
+  // Lộ giới: dấu phẩy, không cách trước m; không còn ~ ước lượng
   assert.equal(citeRoadWidth({ tier: 2, widthM: 19.5 }), '19,5m');
   assert.equal(citeRoadWidth({ tier: 1, widthM: 26 }), '26,0m');
   assert.equal(citeRoadWidth({ tier: 2, widthM: 22.75, widthRange: [19.5, 26] }), '19,5–26,0m');
-  assert.equal(citeRoadWidth({ tier: 3, widthM: 11.5, estimated: true }), '~11,5m');
+  assert.equal(citeRoadWidth({ tier: 1, widthM: null, undetermined: true, roadName: 'Đường Ngô Gia Tự' }), 'chưa xác định lộ giới');
+  assert.equal(citeRoadWidth({ tier: 3, widthM: 11.5, estimated: true }), 'chưa xác định lộ giới');
 
   // Mặt cắt: chỉ lấy từ nguồn thanhphanduong, không bịa
   assert.equal(crossSectionText({ thanhphanduong: '2m+6,5m+2m' }), '2,0m + 6,5m + 2,0m');
   assert.equal(crossSectionText({ thanhphanduong: '' }), '');
   assert.equal(crossSectionText({ kyhieumatcat: '6-6' }), '');
-  const t3 = roadAccessCiteSection({ frontages: [{ tier: 3, roadName: 'Đường Ngô Gia Tự', widthM: 12, estimated: true, crossSection: '3,0m + 6,0m + 3,0m' }] });
-  assert.equal(t3, '- Chỉ giới đường đỏ:\n\n- Đường Ngô Gia Tự: ~12,0m.');
+  const t3 = roadAccessCiteSection({ frontages: [{ tier: 1, roadName: 'Đường Ngô Gia Tự', widthM: null, undetermined: true }] });
+  assert.equal(t3, '- Chỉ giới đường đỏ:\n+ Đường Ngô Gia Tự: chưa xác định lộ giới.');
   const one = roadAccessCiteSection({ frontages: [{ tier: 1, roadName: 'Đường Lê Lợi', widthM: 19 }] });
-  assert.equal(one, '- Chỉ giới đường đỏ:\n\n- Đường Lê Lợi: 19,0m.');
+  assert.equal(one, '- Chỉ giới đường đỏ:\n+ Đường Lê Lợi: 19,0m.');
 
-  // Hướng thực tế từ hình học: cạnh dưới của lô → phía Nam, cạnh phải → phía Đông
+  // Cạnh mở không tên (chỉ đo hình học) → không sinh khối chỉ giới
   {
     const lot = rect(0, 0, 30, 20);
     const sibs = [
@@ -262,11 +261,8 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
       lotFeat(rect(42, -5, 62, 25), { l: 'HT_DAT_O_Nhomnhao' })
     ];
     const r = detectLotRoadAccess({ lotGeom: lot, siblingLots: sibs, tier1Roads: [], tier2Roads: [] });
-    const dirs = r.frontages.map((f) => f.direction).sort();
-    assert.deepEqual(dirs, ['Nam', 'Đông']);
-    const txt = roadAccessCiteSection(r);
-    assert.match(txt, /Đường quy hoạch phía Nam: ~15,0m/);
-    assert.match(txt, /Đường quy hoạch phía Đông: ~12,0m/);
+    assert.equal(r.frontages.length, 0);
+    assert.equal(roadAccessCiteSection(r), '');
   }
 
   // Mặt cắt thực tế từ lớp giao thông đồ án (tier 1) đi vào kết quả
@@ -284,7 +280,30 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
     });
     assert.equal(r.frontages.length, 1);
     assert.equal(r.frontages[0].tier, 1);
-    assert.equal(roadAccessCiteSection(r), '- Chỉ giới đường đỏ:\n\n- Đường Đinh Công Tráng: 10,5m (2,0m + 6,5m + 2,0m).');
+    assert.equal(roadAccessCiteSection(r), '- Chỉ giới đường đỏ:\n+ Đường Đinh Công Tráng: 10,5m (2,0m + 6,5m + 2,0m).');
+  }
+
+  // Không mượn widthRange mặt cắt QHC (9-9) của đoạn không tên cho đường đã khớp tên ở tầng 1
+  {
+    const lot = rect(0, 0, 40, 30);
+    const sibs = [
+      lotFeat(rect(-20.5, 0, -0.5, 30), { l: 'HT_DAT_O_Nhomnhao' }),
+      lotFeat(rect(40.5, 0, 60.5, 30), { l: 'HT_DAT_O_Nhomnhao' }),
+      lotFeat(rect(0, 30.5, 40, 50.5), { l: 'HT_DAT_O_Nhomnhao' })
+    ];
+    const r = detectLotRoadAccess({
+      lotGeom: lot,
+      siblingLots: sibs,
+      tier1Roads: [line([[-5, -8], [45, -8]], { tenduong: 'Đường Ngô Quyền', logioi: '', kyhieumatcat: '' })],
+      tier2Roads: [line([[-5, -10], [45, -10]], { n: '', s: '9-9' })], // đoạn QHC không tên, mặt cắt mẫu [19.5, 26]
+      decisionWidths: {},
+      roadSectionOf
+    });
+    assert.equal(r.frontages.length, 1);
+    assert.equal(r.frontages[0].roadName, 'Đường Ngô Quyền');
+    assert.equal(r.frontages[0].undetermined, true);
+    assert.equal(r.frontages[0].widthRange, null);
+    assert.equal(roadAccessCiteSection(r), '- Chỉ giới đường đỏ:\n+ Đường Ngô Quyền: chưa xác định lộ giới.');
   }
 
   // Nút chép MapLibre lấy kết quả nhận diện (dùng chung cache với bảng thông tin)

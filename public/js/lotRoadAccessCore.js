@@ -1,10 +1,12 @@
 /**
  * Nhận diện tự động tuyến đường tiếp cận và lộ giới cho lô đất quy hoạch (thuần JS, dùng cả trình duyệt và Node).
  *
- * 3 tầng ưu tiên cho mỗi cạnh mặt tiền:
- *   Tầng 1: Lớp bản đồ quy hoạch giao thông của đồ án (mang-luoi-giao-thong / giaothong10 / giaothong25)
- *   Tầng 2: Bảng lộ giới pháp lý trích từ QĐ phê duyệt (đối chiếu tên đường từ tim đường nền sẵn có)
- *   Tầng 3: Đo vuông góc sang mép lô đối diện (dự phòng — bắn nhiều tia phần giữa cạnh, bỏ dải phân cách cây xanh, lấy trung vị ~XX m)
+ * Ưu tiên lộ giới chính thức cho mỗi cạnh mặt tiền:
+ *   Tầng 1: Lớp bản đồ quy hoạch giao thông của đồ án (mang-luoi có logioi / mặt cắt)
+ *   Tầng 2: Bảng lộ giới pháp lý trích từ QĐ phê duyệt, hoặc tim đường QHC cùng tên
+ * Không còn xuất số ước lượng hình học (~XX m). Có tên nhưng thiếu lộ giới → «chưa xác định lộ giới»;
+ * không tên + chỉ đo khoảng trống → không hiện (tránh tuyến ma).
+ * Đo tia vuông góc vẫn dùng nội bộ (chặn bãi đỗ / mặt nước), không đưa vào kết quả.
  */
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -756,6 +758,7 @@ export function detectLotRoadAccess({
         widthRange: seg.widthInfo.widthRange || null,
         sectionCode: seg.widthInfo.sectionCode || '',
         estimated: false,
+        undetermined: false,
         frontageLenM: Math.round(edge.len * 10) / 10,
         _nx: edge.nx,
         _ny: edge.ny,
@@ -770,7 +773,7 @@ export function detectLotRoadAccess({
       || '';
     const normKey = normalizeRoadName(roadName);
 
-    // Tầng 2: Bảng lộ giới pháp lý trích từ QĐ phê duyệt (hoặc mặt cắt QĐ trên tim đường QHC)
+    // Tầng 2a: Bảng lộ giới pháp lý trích từ QĐ phê duyệt theo tên đường
     const qdHit = normKey && decisionWidths ? decisionWidths[normKey] : null;
     if (qdHit && (Number(qdHit.widthM) >= 3 || Array.isArray(qdHit.widthRange))) {
       resolved.push({
@@ -783,6 +786,7 @@ export function detectLotRoadAccess({
         sectionCode: qdHit.section || '',
         decision: qdHit.decision || '',
         estimated: false,
+        undetermined: false,
         frontageLenM: Math.round(edge.len * 10) / 10,
         _nx: edge.nx,
         _ny: edge.ny,
@@ -791,18 +795,24 @@ export function detectLotRoadAccess({
       continue;
     }
 
-    if (m2.bestParallel && m2.bestParallel.seg.widthInfo) {
-      const seg = m2.bestParallel.seg;
+    // Tầng 2b: Lộ giới trên tim đường QHC — chỉ khi cùng tên với tuyến đã khớp (không mượn
+    // widthRange mặt cắt mẫu 9-9/… của đoạn không tên / đoạn khác gần ngã tư).
+    const t2Seg = m2.bestParallel?.seg || null;
+    const t2Norm = t2Seg ? normalizeRoadName(t2Seg.roadName) : '';
+    const t2SameName = !!(normKey && t2Norm && t2Norm === normKey);
+    const t2NameOnly = !normKey && !!(t2Norm);
+    if (t2Seg && t2Seg.widthInfo && (t2SameName || t2NameOnly)) {
       resolved.push({
         tier: 2,
-        crossSection: crossSectionText(seg.props) || crossSectionText(m1.bestParallel?.seg?.props),
+        crossSection: crossSectionText(t2Seg.props) || crossSectionText(m1.bestParallel?.seg?.props),
         source: 'tier2',
-        roadName: roadName || seg.roadName || '',
-        widthM: seg.widthInfo.widthM,
-        widthRange: seg.widthInfo.widthRange || null,
-        sectionCode: seg.widthInfo.sectionCode || '',
+        roadName: roadName || t2Seg.roadName || '',
+        widthM: t2Seg.widthInfo.widthM,
+        widthRange: t2Seg.widthInfo.widthRange || null,
+        sectionCode: t2Seg.widthInfo.sectionCode || '',
         decision: 'QĐ 108/QĐ-TTg',
         estimated: false,
+        undetermined: false,
         frontageLenM: Math.round(edge.len * 10) / 10,
         _nx: edge.nx,
         _ny: edge.ny,
@@ -811,17 +821,19 @@ export function detectLotRoadAccess({
       continue;
     }
 
-    // Tầng 3: Đo vuông góc sang mép lô đối diện (dự phòng)
-    if (rayRes.widthM != null) {
+    // Có tên đường thật nhưng chưa có lộ giới chính thức (đồ án thiếu logioi / chưa có mục QĐ):
+    // ghi nhận tuyến, KHÔNG tự đo hình học thành «~XX m».
+    if (normKey) {
       resolved.push({
-        tier: 3,
-        source: 'tier3',
+        tier: m1.bestParallel ? 1 : 2,
+        source: m1.bestParallel ? 'tier1' : 'tier2',
         crossSection: '',
         roadName,
-        widthM: rayRes.widthM,
+        widthM: null,
         widthRange: null,
         sectionCode: '',
-        estimated: true,
+        estimated: false,
+        undetermined: true,
         frontageLenM: Math.round(edge.len * 10) / 10,
         _nx: edge.nx,
         _ny: edge.ny,
@@ -830,6 +842,7 @@ export function detectLotRoadAccess({
       continue;
     }
 
+    // Không tên + không lộ giới chính thức: không hiện (bỏ qua ước lượng Tầng 3 / tuyến ma).
     skipped++;
   }
 
@@ -842,7 +855,11 @@ export function detectLotRoadAccess({
       const prev = byName.get(key);
       if (prev) {
         prev.frontageLenM = Math.round((prev.frontageLenM + item.frontageLenM) * 10) / 10;
-        if (item.tier < prev.tier) {
+        // Ưu tiên bản có lộ giới chính thức hơn bản «chưa xác định».
+        const itemBetter = (!item.undetermined && prev.undetermined)
+          || (item.tier < prev.tier && !item.undetermined)
+          || (item.tier < prev.tier && item.undetermined === prev.undetermined);
+        if (itemBetter) {
           Object.assign(prev, {
             tier: item.tier,
             source: item.source,
@@ -851,6 +868,7 @@ export function detectLotRoadAccess({
             sectionCode: item.sectionCode,
             decision: item.decision,
             estimated: item.estimated,
+            undetermined: !!item.undetermined,
             crossSection: item.crossSection || prev.crossSection || ''
           });
         } else if (!prev.crossSection && item.crossSection) {
@@ -861,11 +879,13 @@ export function detectLotRoadAccess({
       byName.set(key, item);
     }
     if (!key) {
+      // Tuyến không tên chỉ giữ khi đã có lộ giới chính thức (không giữ ước lượng).
+      if (item.undetermined || item.estimated || item.widthM == null) continue;
       const sameDir = deduped.find((d) => !normalizeRoadName(d.roadName) && (d._nx * item._nx + d._ny * item._ny) >= 0.88);
       if (sameDir) {
         sameDir.frontageLenM = Math.round((sameDir.frontageLenM + item.frontageLenM) * 10) / 10;
         if (item.tier < sameDir.tier) {
-          Object.assign(sameDir, { tier: item.tier, source: item.source, widthM: item.widthM, widthRange: item.widthRange, sectionCode: item.sectionCode, decision: item.decision, estimated: item.estimated, crossSection: item.crossSection || '' });
+          Object.assign(sameDir, { tier: item.tier, source: item.source, widthM: item.widthM, widthRange: item.widthRange, sectionCode: item.sectionCode, decision: item.decision, estimated: false, undetermined: false, crossSection: item.crossSection || '' });
         }
         continue;
       }
@@ -878,9 +898,10 @@ export function detectLotRoadAccess({
 
   const stats = {
     candidateEdges: edges.length,
-    tier1: deduped.filter((x) => x.tier === 1).length,
-    tier2: deduped.filter((x) => x.tier === 2).length,
-    tier3: deduped.filter((x) => x.tier === 3).length,
+    tier1: deduped.filter((x) => x.tier === 1 && !x.undetermined).length,
+    tier2: deduped.filter((x) => x.tier === 2 && !x.undetermined).length,
+    tier3: 0,
+    undetermined: deduped.filter((x) => x.undetermined).length,
     skipped
   };
 
@@ -895,13 +916,15 @@ function fmtNumVi(n) {
 
 export function formatRoadWidth(item) {
   if (!item) return '';
+  if (item.undetermined) return 'chưa xác định lộ giới';
   if (Array.isArray(item.widthRange) && item.widthRange.length === 2) {
     const [a, b] = item.widthRange;
     return a === b ? `${fmtNumVi(a)} m` : `${fmtNumVi(a)}–${fmtNumVi(b)} m`;
   }
   if (item.widthM == null || !Number.isFinite(Number(item.widthM))) return '';
-  const prefix = item.estimated || item.tier === 3 ? '~' : '';
-  return `${prefix}${fmtNumVi(item.widthM)} m`;
+  // Không còn hiện số ước lượng hình học (~XX m).
+  if (item.estimated || item.tier === 3) return 'chưa xác định lộ giới';
+  return `${fmtNumVi(item.widthM)} m`;
 }
 
 function esc(s) {
@@ -915,7 +938,7 @@ function esc(s) {
 const TIER_BADGE = {
   1: { label: 'BĐ QHGT', title: 'Lấy trực tiếp từ lớp bản đồ quy hoạch giao thông của đồ án' },
   2: { label: 'QĐ duyệt', title: 'Đối chiếu bảng lộ giới từ quyết định phê duyệt quy hoạch' },
-  3: { label: 'Ước tính', title: 'Đo vuông góc sang mép lô đối diện (dự phòng)' }
+  3: { label: 'Chưa rõ', title: 'Có tên đường nhưng đồ án / QĐ chưa có lộ giới chính thức cho đoạn tiếp giáp' }
 };
 
 /** HTML hiển thị đường tiếp cận & lộ giới trong bảng thông tin lô đất (KHÔNG đưa vào copy text). */
@@ -925,12 +948,13 @@ export function roadAccessHtml(result) {
   const rows = list.slice(0, 4).map((item) => {
     const name = item.roadName || 'Đường tiếp cận';
     const wText = formatRoadWidth(item);
-    const badge = TIER_BADGE[item.tier] || TIER_BADGE[3];
+    const undetermined = !!(item.undetermined || item.estimated || item.tier === 3 || wText === 'chưa xác định lộ giới');
+    const badge = undetermined ? TIER_BADGE[3] : (TIER_BADGE[item.tier] || TIER_BADGE[3]);
     return `<div class="lp-road-row">
       <span class="lp-road-name" title="${esc(name)}">${esc(name)}</span>
       <span class="lp-road-right">
-        <span class="lp-road-w${item.estimated ? ' is-est' : ''}">${esc(wText)}</span>
-        <span class="lp-road-src lp-road-t${item.tier}" title="${esc(badge.title)}">${esc(badge.label)}</span>
+        <span class="lp-road-w${undetermined ? ' is-est' : ''}">${esc(wText)}</span>
+        <span class="lp-road-src lp-road-t${undetermined ? 3 : item.tier}" title="${esc(badge.title)}">${esc(badge.label)}</span>
       </span>
     </div>`;
   }).join('');
@@ -957,29 +981,33 @@ export function citeRoadName(item) {
   return dir ? 'Đường quy hoạch phía ' + dir : 'Đường quy hoạch';
 }
 
-/** Lộ giới trong nội dung chép: «26,0m», «19,5–26,0m», tầng 3 «~12,0m», không cách trước m. */
+/** Lộ giới trong nội dung chép: «26,0m», «19,5–26,0m», hoặc «chưa xác định lộ giới» — không tự sinh «~XX m». */
 export function citeRoadWidth(item) {
   if (!item) return '';
+  if (item.undetermined || item.estimated || item.tier === 3) return 'chưa xác định lộ giới';
   if (Array.isArray(item.widthRange) && item.widthRange.length === 2 && item.widthRange[0] !== item.widthRange[1]) {
     return citeNum(item.widthRange[0]) + '–' + citeNum(item.widthRange[1]) + 'm';
   }
-  if (item.widthM == null || !Number.isFinite(Number(item.widthM))) return '';
-  const est = item.estimated || item.tier === 3;
-  return (est ? '~' : '') + citeNum(item.widthM) + 'm';
+  if (item.widthM == null || !Number.isFinite(Number(item.widthM))) {
+    return item.roadName ? 'chưa xác định lộ giới' : '';
+  }
+  return citeNum(item.widthM) + 'm';
 }
 
 /**
  * Khối «- Chỉ giới đường đỏ:» cho nội dung nút chép thông tin lô.
- * Trả '' khi không phát hiện đường nào có lộ giới.
+ * Tuyến thành phần dùng dấu «+ »; không chèn dòng trống sau tiêu đề.
+ * Trả '' khi không có tuyến nào (đã lọc tuyến ma / ước lượng không tên).
  */
 export function roadAccessCiteSection(result) {
   const list = (Array.isArray(result?.frontages) ? result.frontages : []).filter((f) => citeRoadWidth(f));
   if (!list.length) return '';
   const lines = list.map((item, i) => {
     const w = citeRoadWidth(item);
-    const cs = item.tier === 3 ? '' : String(item.crossSection || '').trim();
+    const undetermined = w === 'chưa xác định lộ giới';
+    const cs = undetermined || item.tier === 3 ? '' : String(item.crossSection || '').trim();
     const end = i === list.length - 1 ? '.' : ';';
-    return '- ' + citeRoadName(item) + ': ' + w + (cs ? ' (' + cs + ')' : '') + end;
+    return '+ ' + citeRoadName(item) + ': ' + w + (cs ? ' (' + cs + ')' : '') + end;
   });
-  return '- Chỉ giới đường đỏ:\n\n' + lines.join('\n');
+  return '- Chỉ giới đường đỏ:\n' + lines.join('\n');
 }
