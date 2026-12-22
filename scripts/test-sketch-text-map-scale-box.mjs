@@ -258,7 +258,13 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 assert.match(html, /id="sketchTextMapLock"/);
 assert.match(html, /id="sketchTextBoxStyle"/);
 assert.match(html, /Khóa cỡ chữ theo tỷ lệ bản đồ/);
-assert.match(html, /SHELL_V 20261223e|v=20261223e/);
+{
+  const gba = fs.readFileSync(path.join(root, 'public/js/gbaVersion.js'), 'utf8');
+  const m = gba.match(/SHELL_V\s*=\s*'(2026\d{4}[a-z]+)'/);
+  assert.ok(m, 'gbaVersion.js SHELL_V đúng định dạng');
+  const v = m[1];
+  assert.match(html, new RegExp(`SHELL_V ${v}|v=${v}`));
+}
 
 // Leaflet đã có sẵn mapLock — ghi nhận trong test để PR mô tả
 const leafletSrc = fs.readFileSync(path.join(root, 'public/js/sketchLayer.js'), 'utf8');

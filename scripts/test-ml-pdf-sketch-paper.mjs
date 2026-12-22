@@ -319,17 +319,16 @@ function makeJsPdfStub() {
   assert.match(printVec, /fallback A4/);
 }
 
-// --- 6. SHELL_V 20261223e đủ 5 chỗ ---
+// --- 6. SHELL_V đồng bộ định dạng 2026xxxx + chữ cái giữa 3 file ---
 {
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
-  const m = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
-  assert.ok(m, 'gbaVersion.js có SHELL_V');
-  assert.equal(m[1], '20261223e', 'SHELL_V = 20261223e');
+  const m = gba.match(/SHELL_V\s*=\s*'(2026\d{4}[a-z]+)'/);
+  assert.ok(m, 'gbaVersion.js SHELL_V đúng định dạng');
   const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(pub, 'sw.js'), 'utf8');
   const v = m[1];
+  assert.match(sw, new RegExp(`SHELL_V\\s*=\\s*'${v}'`));
   assert.ok((html.split(v).length - 1) >= 3, `index.html ≥3 chỗ ${v}`);
-  assert.ok(sw.includes(v), `sw.js có ${v}`);
 }
 
 console.log('test-ml-pdf-sketch-paper: ok');
