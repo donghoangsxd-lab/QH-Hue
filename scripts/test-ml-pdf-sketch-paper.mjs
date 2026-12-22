@@ -319,19 +319,16 @@ function makeJsPdfStub() {
   assert.match(printVec, /fallback A4/);
 }
 
-// --- 6. SHELL_V đúng định dạng 2026YYYYMM[a-z]+ và đồng bộ gbaVersion / sw / index ---
+// --- 6. SHELL_V dạng 2026XXXX… và nhất quán đủ 5 chỗ ---
 {
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
-  const m = gba.match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
-  assert.ok(m, 'gbaVersion.js SHELL_V đúng định dạng 2026\\d{4}[a-z]+');
+  const m = gba.match(/SHELL_V\s*=\s*'(2026\d{4}[a-z]+)'/);
+  assert.ok(m, 'gbaVersion.js SHELL_V dạng 2026\\d{4}[a-z]+');
+  const v = m[1];
   const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(pub, 'sw.js'), 'utf8');
-  const swM = sw.match(/const SHELL_V = '(2026\d{4}[a-z]+)'/);
-  assert.ok(swM, 'sw.js SHELL_V đúng định dạng 2026\\d{4}[a-z]+');
-  assert.equal(m[1], swM[1], 'gbaVersion.js và sw.js SHELL_V phải khớp');
-  const v = m[1];
-  assert.match(sw, new RegExp(`SHELL_V\\s*=\\s*'${v}'`));
-  assert.ok((html.split(v).length - 1) >= 3, `index.html ≥3 chỗ ${v}`);
+  assert.match(sw, new RegExp(`SHELL_V\\s*=\\s*'${v}'`), `sw.js SHELL_V khớp ${v}`);
+  assert.equal((html.match(new RegExp(v, 'g')) || []).length, 3, `index.html đúng 3 chỗ SHELL_V ${v}`);
 }
 
 console.log('test-ml-pdf-sketch-paper: ok');

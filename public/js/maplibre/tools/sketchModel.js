@@ -14,6 +14,18 @@ export const TEXT_SIZES = Object.freeze([
 /** Kiểu khung chữ phác thảo — `none` mặc định (tương thích dữ liệu cũ). */
 export const BOX_STYLES = Object.freeze(['none', 'box', 'callout']);
 
+/** Nền khung box/callout mặc định — 50% để thấy quy hoạch bên dưới. */
+export const DEFAULT_BOX_FILL = 'rgba(255,255,255,0.5)';
+export const DEFAULT_BOX_OPACITY = 0.5;
+
+/** Ngưỡng kéo chuột phải tip/box (px): dưới ngưỡng → mở menu, không dịch khung. */
+export const TEXT_RIGHT_DRAG_THRESHOLD_PX = 5;
+
+/** true khi kéo chuột phải đã vượt ngưỡng kích hoạt di chuyển khung. */
+export function rightClickDragPastThreshold(dx, dy, threshold = TEXT_RIGHT_DRAG_THRESHOLD_PX) {
+  return Math.hypot(+dx || 0, +dy || 0) >= threshold;
+}
+
 export function cloneItems(items) {
   return JSON.parse(JSON.stringify(items || []));
 }
@@ -143,6 +155,111 @@ export function classifyTextRightClickTarget(target) {
   const hit = String(el.dataset.sketchTextHit || '').toLowerCase();
   if (hit === 'tip' || hit === 'box') return hit;
   return null;
+}
+
+/**
+ * SVG `<path>` khép kín duy nhất cho callout (hộp bo góc + mũi nhọn liền mạch).
+ * Tọa độ tuyệt đối (px). Không ghép 2 shape — một `M … Z` với fill/stroke liên tục.
+ *
+ * @param {{ cx: number, cy: number, halfW: number, halfH: number, tipX: number, tipY: number, radius?: number, baseHalf?: number }} opts
+ * @returns {string} thuộc tính `d` của path
+ */
+export function buildCalloutBubblePath(opts = {}) {
+  const cx = +opts.cx || 0;
+  const cy = +opts.cy || 0;
+  const hw = Math.max(10, +opts.halfW || 10);
+  const hh = Math.max(8, +opts.halfH || 8);
+  const r = Math.max(0, Math.min(+opts.radius || 8, hw - 1, hh - 1));
+  let tipX = +opts.tipX;
+  let tipY = +opts.tipY;
+  if (!Number.isFinite(tipX) || !Number.isFinite(tipY)) {
+    tipX = cx;
+    tipY = cy + hh + 24;
+  }
+  const dx = tipX - cx;
+  const dy = tipY - cy;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const edgePad = Math.max(r + 2, 4);
+  const candidates = [
+    { side: 'top', x: clamp(dx, -hw + edgePad, hw - edgePad), y: -hh },
+    { side: 'bottom', x: clamp(dx, -hw + edgePad, hw - edgePad), y: hh },
+    { side: 'left', x: -hw, y: clamp(dy, -hh + edgePad, hh - edgePad) },
+    { side: 'right', x: hw, y: clamp(dy, -hh + edgePad, hh - edgePad) }
+  ];
+  let best = candidates[0];
+  let bestD = Infinity;
+  for (const c of candidates) {
+    const d = (c.x - dx) ** 2 + (c.y - dy) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  const maxBase = best.side === 'top' || best.side === 'bottom'
+    ? Math.max(4, hw - edgePad)
+    : Math.max(4, hh - edgePad);
+  const bh = Math.max(5, Math.min(+opts.baseHalf || 10, maxBase));
+  let f1;
+  let f2;
+  if (best.side === 'top' || best.side === 'bottom') {
+    const x1 = clamp(best.x - bh, -hw + edgePad, hw - edgePad);
+    const x2 = clamp(best.x + bh, -hw + edgePad, hw - edgePad);
+    f1 = { x: Math.min(x1, x2), y: best.y };
+    f2 = { x: Math.max(x1, x2), y: best.y };
+  } else {
+    const y1 = clamp(best.y - bh, -hh + edgePad, hh - edgePad);
+    const y2 = clamp(best.y + bh, -hh + edgePad, hh - edgePad);
+    f1 = { x: best.x, y: Math.min(y1, y2) };
+    f2 = { x: best.x, y: Math.max(y1, y2) };
+  }
+  const ax = (x) => +(cx + x).toFixed(2);
+  const ay = (y) => +(cy + y).toFixed(2);
+  const TX = +tipX.toFixed(2);
+  const TY = +tipY.toFixed(2);
+  // Clockwise rounded rect; on tip side: foot → tip → foot (không có cạnh đáy mũi nhọn).
+  const parts = [];
+  const move = (x, y) => { parts.push(`M ${ax(x)} ${ay(y)}`); };
+  const line = (x, y) => { parts.push(`L ${ax(x)} ${ay(y)}`); };
+  const arc = (x, y) => { parts.push(`A ${r} ${r} 0 0 1 ${ax(x)} ${ay(y)}`); };
+  move(-hw + r, -hh);
+  if (best.side === 'top') {
+    line(f1.x, -hh);
+    parts.push(`L ${TX} ${TY}`);
+    line(f2.x, -hh);
+    line(hw - r, -hh);
+  } else {
+    line(hw - r, -hh);
+  }
+  arc(hw, -hh + r);
+  if (best.side === 'right') {
+    line(hw, f1.y);
+    parts.push(`L ${TX} ${TY}`);
+    line(hw, f2.y);
+    line(hw, hh - r);
+  } else {
+    line(hw, hh - r);
+  }
+  arc(hw - r, hh);
+  if (best.side === 'bottom') {
+    line(f2.x, hh);
+    parts.push(`L ${TX} ${TY}`);
+    line(f1.x, hh);
+    line(-hw + r, hh);
+  } else {
+    line(-hw + r, hh);
+  }
+  arc(-hw, hh - r);
+  if (best.side === 'left') {
+    line(-hw, f2.y);
+    parts.push(`L ${TX} ${TY}`);
+    line(-hw, f1.y);
+    line(-hw, -hh + r);
+  } else {
+    line(-hw, -hh + r);
+  }
+  arc(-hw + r, -hh);
+  parts.push('Z');
+  return parts.join(' ');
 }
 
 /**
@@ -336,17 +453,20 @@ export function escapeHtml(s) {
 }
 
 /**
- * HTML chữ (+ khung box/callout). Callout stem/tip gắn thêm ở textOverlay theo pixel.
+ * HTML chữ (+ khung box). Callout: chỉ body/hit — nền+viền+mũi do 1 SVG path liền khối vẽ ở overlay.
  */
 export function textHtml(text, color, sizePx, style = {}) {
   const css = textStyleCss(style);
   const boxStyle = normalizeBoxStyle(style.boxStyle);
-  const fill = style.boxFill || 'rgba(255,255,255,0.92)';
-  const fillOp = style.boxOpacity != null ? +style.boxOpacity : 0.92;
+  const fillOp = style.boxOpacity != null ? +style.boxOpacity : DEFAULT_BOX_OPACITY;
+  const fill = style.boxFill || DEFAULT_BOX_FILL;
   const body = `<div class="sketch-text-body" data-sketch-text-hit="box" style="color:${color};font-size:${sizePx}px;opacity:${style.opacity == null ? 1 : style.opacity}${css}">${
     escapeHtml(text).replace(/\n/g, '<br>')
   }</div>`;
   if (boxStyle === 'none') return body;
-  const radius = boxStyle === 'callout' ? '8px' : '2px';
-  return `<div class="sketch-text-frame sketch-text-frame--${boxStyle}" data-sketch-text-hit="box" style="background:${fill};opacity:1;border:1.5px solid rgba(15,23,42,0.75);border-radius:${radius};box-shadow:0 1px 4px rgba(0,0,0,0.18);--sketch-box-fill-op:${fillOp}">${body}</div>`;
+  // Callout: khung trong suốt — bubble SVG unified path chịu fill 50% + stroke liền mạch.
+  if (boxStyle === 'callout') {
+    return `<div class="sketch-text-frame sketch-text-frame--callout" data-sketch-text-hit="box" style="background:transparent;border:none;box-shadow:none;padding:4px 8px;--sketch-box-fill-op:${fillOp}">${body}</div>`;
+  }
+  return `<div class="sketch-text-frame sketch-text-frame--box" data-sketch-text-hit="box" style="background:${fill};opacity:1;border:1.5px solid rgba(15,23,42,0.75);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,0.18);--sketch-box-fill-op:${fillOp}">${body}</div>`;
 }

@@ -138,19 +138,24 @@ assert.ok(
   'checkbox trượt lở tách khỏi checkbox ngập'
 );
 
-const shellFiles = [
-  path.join(pub, 'js/gbaVersion.js'),
-  path.join(pub, 'sw.js'),
-  path.join(pub, 'index.html')
-];
-for (const f of shellFiles) {
-  const body = fs.readFileSync(f, 'utf8');
-  assert.match(body, /20261223i/, `${path.basename(f)} SHELL_V 20261223i`);
-}
+const shellM = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8')
+  .match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
+assert.ok(shellM, 'gbaVersion.js SHELL_V dạng 2026\\d{4}[a-z]+');
+const shellV = shellM[1];
+assert.match(
+  fs.readFileSync(path.join(pub, 'sw.js'), 'utf8'),
+  new RegExp(`const SHELL_V = '${shellV}'`),
+  `sw.js SHELL_V khớp ${shellV}`
+);
 assert.equal(
-  (html.match(/\?v=20261223i/g) || []).length,
+  (html.match(new RegExp(shellV, 'g')) || []).length,
+  3,
+  `index.html phải có đúng 3 chỗ SHELL_V ${shellV}`
+);
+assert.equal(
+  (html.match(new RegExp(`\\?v=${shellV}`, 'g')) || []).length,
   2,
-  'index.html có 2 ?v=20261223i (css + app.js)'
+  `index.html có 2 ?v=${shellV} (css + app.js)`
 );
 
 console.log('test-truotlo-layer: ok');
