@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -1866,6 +1866,7 @@
               </div>
 <div class="catalog-chart-card catalog-chart-age" data-b-chart="age">
 <div class="catalog-chart-title">Rà soát tuổi đồ án</div>
+<div class="catalog-age-summary" id="catalogAgeSummary"></div>
 <div class="pd-age-bars catalog-age-bars" id="catalogAgeBars"></div>
 </div>
             </div>
@@ -1882,7 +1883,10 @@
             </div>
             <div class="catalog-chart-card catalog-chart-auth" data-b-chart="authority">
               <div class="catalog-chart-title">Thẩm quyền phê duyệt</div>
-              <div class="catalog-chart-legend" id="catalogAuthLegend"></div>
+              <div class="catalog-chart-body">
+                <div class="catalog-chart-wrap"><canvas id="catalogAuthChart" aria-label="Biểu đồ thẩm quyền phê duyệt theo cơ quan ban hành quyết định"></canvas></div>
+                <div class="catalog-chart-legend" id="catalogAuthLegend"></div>
+              </div>
             </div>
             <div class="catalog-chart-card catalog-chart-docs" data-b-chart="docs">
               <div class="catalog-chart-title">Hồ sơ QĐ / QL / TM</div>
