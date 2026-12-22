@@ -1,4 +1,4 @@
-// Giao diện bảng danh mục trục B: STT + nút xổ, màu QĐ/diện tích, cột «Thêm», nút + mở Bổ sung chọn sẵn đồ án.
+// Giao diện bảng danh mục trục B: STT + nút xổ, màu QĐ/diện tích, cột «Thêm», tách «+ ĐCCB» / «Bổ sung hồ sơ QH».
 import fs from 'fs';
 import assert from 'assert';
 
@@ -27,11 +27,17 @@ assert.match(js, /Đã có ranh trên bản đồ/);
 assert.match(js, /Chưa có ranh trên bản đồ/);
 
 // 4. Cột cuối tên «Thêm».
-assert.match(js, /catalog-add-th" title="Thêm thông tin \/ lớp dữ liệu">Thêm<\/th>/);
+assert.match(js, /catalog-add-th" title="\+ ĐCCB hoặc Bổ sung hồ sơ QH">Thêm<\/th>/);
 assert.match(html, />Thêm<\/th>/);
 assert.doesNotMatch(html, /<th>\+<\/th>/);
 
-// 5. Nút + mở Đề xuất › Bổ sung với đồ án của dòng chọn sẵn.
+// 5. Hai nút tách: «+ ĐCCB» → form ĐCCB; «Bổ sung hồ sơ QH» → Đề xuất › Bổ sung.
+assert.match(js, /class="catalog-add-local"/);
+assert.match(js, /\+ ĐCCB/);
+assert.match(js, /class="catalog-add-data catalog-add-hoso"/);
+assert.match(js, /Bổ sung hồ sơ QH/);
+assert.match(js, /function onAddDccbClick\(/);
+assert.match(js, /openCatalogLocal\(/);
 assert.match(js, /void openSupplementForRow\(btn\)/);
 assert.match(js, /focusHoSoSupplement\(tenQH, \{ qmode: 'add' \}\)/);
 assert.match(js, /detail: \{ tab: 'tabAdd', open: true \}/);
@@ -39,7 +45,7 @@ const ef = fs.readFileSync(new URL('../public/js/entryFlows.js', import.meta.url
 assert.match(ef, /sel\.value = opts\.scheme/);
 
 for (const p of ['../public/js/gbaVersion.js', '../public/sw.js']) {
-  // Chấp nhận bản 20261215l trở lên (các PR sau bump chữ cái; chấp nhận ngày sau 20261215).
-  assert.match(fs.readFileSync(new URL(p, import.meta.url), 'utf8'), /SHELL_V = '(20261215[l-z]|2026121[6-9][a-z]|202612[2-3]\d[a-z])'/);
+  // Chấp nhận bản 20261215l trở lên (các PR sau bump chữ cái; chấp nhận hậu tố nhiều chữ như 20261222zd).
+  assert.match(fs.readFileSync(new URL(p, import.meta.url), 'utf8'), /SHELL_V = '(20261215[l-z][a-z]*|2026121[6-9][a-z]+|202612[2-3]\d[a-z]+)'/);
 }
 console.log('OK test-catalog-table-ui');

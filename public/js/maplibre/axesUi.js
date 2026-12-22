@@ -77,6 +77,7 @@ import { initPopRasterGl } from './popRasterGl.js';
 import { initDrainageGl } from './drainageGl.js';
 import { initBasinGl } from './basinGl.js';
 import { initFloodSimGl } from './floodSimGl.js';
+import { initTruotLoGl } from './truotLoGl.js';
 import { initTreePriorityGl } from './treePriorityGl.js';
 import { initRiskInfraGl } from './riskInfraGl.js';
 import { hasSharedCamera } from '../viewLink.js';
@@ -1073,6 +1074,7 @@ export async function bootAxesUi(bootCtx) {
     ['popRasterGl', () => initPopRasterGl(mlMap)],
     ['drainageGl', () => initDrainageGl(mlMap)],
     ['basinGl', () => initBasinGl(mlMap)],
+    ['truotLoGl', () => initTruotLoGl(mlMap)],
     ['floodSimGl', () => initFloodSimGl(mlMap)],
     ['treePriorityGl', () => initTreePriorityGl(mlMap)],
     ['riskInfraGl', () => initRiskInfraGl(mlMap)]

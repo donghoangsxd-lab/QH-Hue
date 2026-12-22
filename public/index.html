@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261222zc"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261223m"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -498,16 +498,25 @@
           </select>
         </div>
         <div class="sketch-row sketch-sub" id="sketchTextRow" hidden>
-          <select id="sketchTextSize" aria-label="Cỡ chữ">
-            <option value="12">Nhỏ</option>
-            <option value="16" selected>Vừa</option>
-            <option value="22">Lớn</option>
-            <option value="30">Rất lớn</option>
-          </select>
-          <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
-          <label class="sketch-lock" title="Bật: chữ thu nhỏ khi zoom nhỏ, giữ kích thước trên bản đồ. Tắt: cỡ cố định trên màn hình.">
-            <input type="checkbox" id="sketchTextMapLock"> Khóa theo bản đồ
-          </label>
+          <div class="sketch-text-opts-line">
+            <select id="sketchTextSize" aria-label="Cỡ chữ">
+              <option value="12">Nhỏ</option>
+              <option value="16" selected>Vừa</option>
+              <option value="22">Lớn</option>
+              <option value="30">Rất lớn</option>
+            </select>
+            <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
+              <option value="none" selected>Không khung</option>
+              <option value="box">Hộp</option>
+              <option value="callout">Callout</option>
+            </select>
+          </div>
+          <div class="sketch-text-opts-line">
+            <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
+            <label class="sketch-lock" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
+              <input type="checkbox" id="sketchTextMapLock"> Khóa tỷ lệ bản đồ
+            </label>
+          </div>
         </div>
         <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>
           <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
@@ -1265,6 +1274,11 @@
             <div class="basin-legend-note">Đường phân thủy tính từ FABDEM 30 m. Nguồn tiếp nhận theo sông, kênh của lớp đường thủy nội địa.</div>
             <div class="drainage-status" id="basinStatus"></div>
           </div>
+          <div class="layer-row"><div><input type="checkbox" id="chk_truotlo"><label for="chk_truotlo" title="Bản đồ hiện trạng trượt lở đất đá khu vực miền núi TP Huế tỷ lệ 1:50.000 (CV 7323/SNNMT-TN, điều tra 2019, địa giới 2025). Lớp chuyên đề độc lập — bật/tắt riêng, không gắn kịch bản ngập. Tham khảo cấp vùng."><svg class="ico ico-layer"><use href="#i-terrain"/></svg>Trượt lở đất đá 1:50.000</label></div></div>
+          <div class="flood-box" id="truotLoBox" style="display:none;">
+            <div class="drainage-status" id="truotLoStatus"></div>
+            <p class="flood-muted">Chú giải nổi trên bản đồ khi lớp bật. Bấm điểm hoặc vùng để xem chi tiết. Nguồn: CV 7323/SNNMT-TN.</p>
+          </div>
           <div class="layer-row"><div><input type="checkbox" id="chk_flood"><label for="chk_flood" title="Tô mọi vùng có cao độ nền FABDEM thấp hơn mực nước giả định. Mực nước theo hệ EGM2008, không phải số đọc tại trạm thủy văn. Ô 30 m là nền trung bình, không phải cao độ nền từng lô"><svg class="ico ico-layer"><use href="#i-flood"/></svg>Mô phỏng ngập</label></div><button type="button" class="flood-gap-tip" id="btnFloodGap" aria-describedby="floodGapTip" aria-label="Chưa tính được số nhà trong vùng ngập"><svg class="ico" aria-hidden="true"><use href="#i-faq"/></svg><span class="flood-gap-pop" id="floodGapTip" role="tooltip">Chưa tính được số nhà: chưa có lớp kịch bản ngập, lũ kèm độ sâu, nên chưa tính số công trình, diện tích sàn và dân số chịu ảnh hưởng theo từng kịch bản.</span></button></div>
           <div class="flood-box" id="floodBox" style="display:none;">
             <div class="flood-level">
@@ -1871,7 +1885,6 @@
               </div>
 <div class="catalog-chart-card catalog-chart-age" data-b-chart="age">
 <div class="catalog-chart-title">Rà soát tuổi đồ án</div>
-<div class="catalog-age-summary" id="catalogAgeSummary"></div>
 <div class="pd-age-bars catalog-age-bars" id="catalogAgeBars"></div>
 </div>
             </div>
@@ -1888,10 +1901,7 @@
             </div>
             <div class="catalog-chart-card catalog-chart-auth" data-b-chart="authority">
               <div class="catalog-chart-title">Thẩm quyền phê duyệt</div>
-              <div class="catalog-chart-body">
-                <div class="catalog-chart-wrap"><canvas id="catalogAuthChart" aria-label="Biểu đồ thẩm quyền phê duyệt theo cơ quan ban hành quyết định"></canvas></div>
-                <div class="catalog-chart-legend" id="catalogAuthLegend"></div>
-              </div>
+              <div class="catalog-chart-legend" id="catalogAuthLegend"></div>
             </div>
             <div class="catalog-chart-card catalog-chart-docs" data-b-chart="docs">
               <div class="catalog-chart-title">Hồ sơ QĐ / QL / TM</div>
@@ -2007,6 +2017,41 @@
             <footer class="catalog-edit-foot">
               <span class="catalog-edit-hint" id="catalogEditHint"></span>
               <button type="submit" class="bp-btn" id="btnCatalogEditSave">Ghi</button>
+            </footer>
+          </form>
+        </div>
+        <div class="catalog-edit-panel catalog-local-panel" id="catalogLocalPanel" hidden>
+          <form class="catalog-edit-form" id="catalogLocalForm">
+            <header class="catalog-edit-head">
+              <b id="catalogLocalTitle">+ ĐCCB</b>
+              <button type="button" class="bp-btn bp-icon" id="btnCatalogLocalClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+            </header>
+            <p class="catalog-local-scheme" id="catalogLocalScheme"></p>
+            <label class="catalog-local-drop" id="catalogLocalDrop">
+              <b>Kéo thả PDF quyết định</b>
+              <span>hoặc bấm để chọn file</span>
+              <input type="file" id="catalogLocalFile" accept=".pdf,application/pdf" hidden>
+            </label>
+            <p class="catalog-local-file" id="catalogLocalFileName"></p>
+            <p class="catalog-local-note" id="catalogLocalNote">Chọn PDF để đọc số quyết định, ngày và cơ quan ban hành. Kiểm tra lại rồi bấm Đồng ý.</p>
+            <div class="catalog-edit-grid">
+              <label class="catalog-edit-field">Số quyết định
+                <input type="text" id="catalogLocalQd" maxlength="80" placeholder="1288/QĐ-UBND">
+              </label>
+              <label class="catalog-edit-field">Ngày ban hành
+                <input type="text" id="catalogLocalNgay" maxlength="20" placeholder="dd/mm/yyyy">
+              </label>
+              <label class="catalog-edit-field catalog-edit-span">Cơ quan ban hành
+                <input type="text" id="catalogLocalCoQuan" maxlength="80" placeholder="UBND thành phố Huế">
+              </label>
+              <label class="catalog-edit-field catalog-edit-span">Nội dung điều chỉnh
+                <input type="text" id="catalogLocalTomTat" maxlength="300" placeholder="Tóm tắt điều chỉnh cục bộ">
+              </label>
+            </div>
+            <p class="catalog-local-note">Ghi quyết định trước để thống kê. Bản vẽ gắn sau trên dòng ĐCCB.</p>
+            <footer class="catalog-edit-foot">
+              <button type="button" class="bp-btn" id="btnCatalogLocalCancel">Hủy</button>
+              <button type="submit" class="bp-btn" id="btnCatalogLocalOk">Đồng ý</button>
             </footer>
           </form>
         </div>
@@ -2291,12 +2336,6 @@
             <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="E">E. Kiến trúc</button>
             <button type="button" class="pd-tab" role="tab" aria-selected="false" data-pd-tab="F">F. Đầu tư</button>
           </nav>
-          <div class="pd-head-actions">
-            <button type="button" class="pd-btn" id="pdBtnReset" title="Đặt lại toàn bộ bộ lọc">Đặt lại</button>
-            <button type="button" class="pd-btn" id="pdBtnCsv" title="Xuất báo cáo tóm tắt ra tệp CSV"><svg class="ico"><use href="#i-file"/></svg><span>CSV</span></button>
-            <button type="button" class="pd-btn" id="pdBtnPrint" title="In hoặc lưu PDF báo cáo"><svg class="ico"><use href="#i-printer"/></svg><span>In</span></button>
-            <button type="button" class="pd-btn pd-btn-close" id="pdBtnClose" title="Đóng Dashboard (Esc)" aria-label="Đóng Dashboard"><svg class="ico"><use href="#i-close"/></svg></button>
-          </div>
         </div>
         <div class="pd-filters" id="pdFilters" aria-label="Bộ lọc toàn cục Dashboard">
           <select id="pdFilterValidity" class="pd-filter-b" aria-label="Hiệu lực quy hoạch" title="Hiệu lực quy hoạch">
@@ -2325,6 +2364,12 @@
           <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenTable" title="Mở bảng danh mục đồ án với bộ lọc hiện tại"><svg class="ico"><use href="#i-table"/></svg><span>Xem bảng B</span></button>
           <button type="button" class="pd-btn pd-btn-accent" id="pdBtnOpenAxis" title="Mở trục đang xem trên bản đồ" hidden><svg class="ico"><use href="#i-map"/></svg><span>Mở trục trên bản đồ</span></button>
           <button type="button" class="pd-btn pd-btn-accent" id="pdBtnZoomWard" title="Phóng bản đồ tới phường / xã đang chọn" hidden><svg class="ico"><use href="#i-map"/></svg><span>Xem bản đồ</span></button>
+          <div class="pd-head-actions">
+            <button type="button" class="pd-btn" id="pdBtnReset" title="Đặt lại toàn bộ bộ lọc">Đặt lại</button>
+            <button type="button" class="pd-btn" id="pdBtnCsv" title="Xuất báo cáo tóm tắt ra tệp CSV"><svg class="ico"><use href="#i-file"/></svg><span>CSV</span></button>
+            <button type="button" class="pd-btn" id="pdBtnPrint" title="In hoặc lưu PDF báo cáo"><svg class="ico"><use href="#i-printer"/></svg><span>In</span></button>
+            <button type="button" class="pd-btn pd-btn-close" id="pdBtnClose" title="Đóng Dashboard (Esc)" aria-label="Đóng Dashboard"><svg class="ico"><use href="#i-close"/></svg></button>
+          </div>
         </div>
         <div class="pd-b-chips" id="pdBChips" hidden role="tablist" aria-label="Khung quy hoạch">
           <button type="button" class="pd-chip is-on" role="tab" aria-selected="true" data-pd-bsub="progress">Tiến độ &amp; Pháp lý</button>
@@ -2578,11 +2623,14 @@
             </article>
             <article class="pd-card">
               <div class="pd-card-head">
-                <h4>Điểm theo 40 phường / xã</h4>
-                <span class="pd-card-note">Bấm cột mở trục D</span>
+                <h4>Thống kê theo loại</h4>
+                <span class="pd-card-note">Bấm hàng mở trục D</span>
               </div>
-              <div class="pd-ward-scroll">
-                <div class="pd-chart-box pd-chart-wards pd-chart-wards-40"><canvas id="pdChartXaHoiWard"></canvas></div>
+              <div class="pd-table-wrap pd-table-fill">
+                <table class="pd-table" id="pdXaHoiTypeTable">
+                  <thead><tr><th>Loại</th><th class="num">Đã duyệt</th><th class="num">Đề xuất</th><th class="num">Quy hoạch</th></tr></thead>
+                  <tbody></tbody>
+                </table>
               </div>
             </article>
             <article class="pd-card">
@@ -2599,17 +2647,12 @@
               </div>
               <div class="pd-housing-bars" id="pdXaHoiChangeBars"></div>
             </article>
-            <article class="pd-card pd-span-axis">
+            <article class="pd-card pd-d-wards">
               <div class="pd-card-head">
-                <h4>Thống kê theo loại</h4>
-                <span class="pd-card-note">Bấm hàng mở trục D</span>
+                <h4>Điểm theo 40 phường / xã</h4>
+                <span class="pd-card-note">Bấm cột mở trục D</span>
               </div>
-              <div class="pd-table-wrap pd-table-fill">
-                <table class="pd-table" id="pdXaHoiTypeTable">
-                  <thead><tr><th>Loại</th><th class="num">Đã duyệt</th><th class="num">Đề xuất</th><th class="num">Quy hoạch</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
+              <div class="pd-ward-x"><div class="pd-chart-box pd-chart-fill"><canvas id="pdChartXaHoiWard"></canvas></div></div>
             </article>
           </div>
         </section>
@@ -2827,7 +2870,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261222zc (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261222zc"></script></body></html>
-
+  <!-- SHELL_V 20261223m (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261223m"></script></body></html>
 
