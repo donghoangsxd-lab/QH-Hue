@@ -870,7 +870,7 @@ assert.match(
   /function anyPlanLayerOn\(\) \{\r?\n  return LIST_LEVELS\.some\(l => eyeState\(l\.key\)\.on\);\r?\n\}/
 );
 assert.match(read('docs/ui-spec.md'), /B\.2|tab con/);
-assert.match(read('public/css/style.css'), /axis-foreign-chip[\s\S]*?min-width:\s*24px/);
+assert.match(read('public/css/style.css'), /axis-foreign-chip[\s\S]*?min-width:\s*var\(--tb-btn\)/);
 assert.match(html, /id="btnOverview"/);
 assert.doesNotMatch(title, /id="btnMapCatalog"/);
 assert.doesNotMatch(title, />Mục lục</);
@@ -1512,7 +1512,7 @@ assert.match(css, /left:\s*calc\(12px \+ var\(--right-w\) \+ 16px\)/);
 assert.match(css, /12px \+ var\(--tb-btn\) \+ 16px/);
 assert.match(css, /\.map-title-text\s*\{[^}]*white-space:\s*nowrap/);
 assert.match(css, /--top-card-w:\s*min\(420px/);
-assert.match(css, /\.quick-launch\s*\{[^}]*width:\s*var\(--top-card-w\)/);
+assert.match(css, /\.quick-launch-cluster\s*\{[^}]*width:\s*var\(--top-card-w\)/);
 const titleCss = css.slice(css.indexOf('/* Hộp tiêu đề căn giữa ngang'), css.indexOf('.map-title::before'));
 assert.match(titleCss, /\.map-title\s*\{[^}]*width:\s*var\(--top-card-w\)/);
 assert.match(titleCss, /\.map-title\s*\{[^}]*left:\s*50%/);

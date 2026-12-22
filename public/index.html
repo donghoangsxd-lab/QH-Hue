@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261222p"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261222za"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -154,7 +154,6 @@
   <!-- VÙNG BẢN ĐỒ (co giãn theo panel phải và panel dưới) -->
   <div id="mapArea">
     <div id="map"></div>
-    <button type="button" class="ufb-x" id="btnClearProject" hidden title="Bỏ chọn đồ án (Esc)" aria-label="Bỏ chọn đồ án"><svg class="ico"><use href="#i-close"/></svg></button>
 
     <!-- BẢN ĐỒ QUY HOẠCH (NỬA PHẢI, CẮT THEO THANH TRƯỢT SO SÁNH) -->
     <div id="mapPlan"></div>
@@ -189,13 +188,24 @@
       </div>
     </header>
 
-    <div class="quick-launch" id="quickLaunch">
-      <label class="quick-launch-label" for="quickLaunchInput">
-        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-        <span class="sr-only">Tìm nhanh phường, xã hoặc đồ án</span>
-      </label>
-      <input type="search" id="quickLaunchInput" class="quick-launch-input" placeholder="Tìm phường / đồ án…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="quickLaunchList" aria-expanded="false" role="combobox">
-      <div class="quick-launch-list" id="quickLaunchList" role="listbox" hidden></div>
+    <!-- Cụm tìm nhanh: thanh tìm + nút × / chip trục khác (cùng hàng bên phải) + gợi ý ESC bên dưới. -->
+    <div class="quick-launch-cluster" id="quickLaunchCluster">
+      <div class="quick-launch-row">
+        <div class="quick-launch" id="quickLaunch">
+          <label class="quick-launch-label" for="quickLaunchInput">
+            <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Tìm nhanh phường, xã hoặc đồ án</span>
+          </label>
+          <input type="search" id="quickLaunchInput" class="quick-launch-input" placeholder="Tìm phường / đồ án…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="quickLaunchList" aria-expanded="false" role="combobox">
+          <div class="quick-launch-list" id="quickLaunchList" role="listbox" hidden></div>
+        </div>
+        <div class="quick-launch-trailing" id="quickLaunchTrailing">
+          <button type="button" class="ufb-x" id="btnClearProject" hidden title="Bỏ chọn đồ án (Esc)" aria-label="Bỏ chọn đồ án"><svg class="ico"><use href="#i-close"/></svg></button>
+          <!-- Chip tắt nhanh lớp trục / tab con khác đang còn trên bản đồ (A…F hoặc B.2…; không đổi trục đang chọn). -->
+          <div class="axis-foreign-strip" id="axisForeignStrip" hidden role="toolbar" aria-label="Tắt lớp trục hoặc tab khác đang mở"></div>
+        </div>
+      </div>
+      <p class="esc-hint" id="escHint" hidden>Bấm ESC để bỏ chọn</p>
     </div>
 
     <!-- DÒNG THỜI TIẾT: giữa ô tìm (trái) và cột nút (phải), cùng hàng. pointer-events:none -->
@@ -207,8 +217,6 @@
       <svg class="ico wl-ico" aria-hidden="true"><use href="#i-rain"/></svg><span class="wl-rain">—</span>
     </div>
 
-    <p class="esc-hint" id="escHint" hidden>Bấm ESC để thoát</p>
-
     <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
       <div class="data-load-line">
         <p id="dataLoadText">Đang tải dữ liệu quy hoạch…</p>
@@ -216,9 +224,6 @@
       </div>
       <div class="data-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải dữ liệu"><i></i></div>
     </div>
-
-    <!-- Chip tắt nhanh lớp trục / tab con khác đang còn trên bản đồ (A…F hoặc B.2…; không đổi trục đang chọn). -->
-    <div class="axis-foreign-strip" id="axisForeignStrip" hidden role="toolbar" aria-label="Tắt lớp trục hoặc tab khác đang mở"></div>
 
     <!-- THANH CÔNG CỤ: cột phải đã gộp (9 nút desktop). Chuông đầu; Giới thiệu; menu nghiệp vụ / khung nhìn / xuất / đo; FAQ; phác thảo; mở bảng tổng hợp. -->
     <div class="map-toolbar" role="toolbar" aria-label="Công cụ bản đồ" aria-orientation="vertical">
@@ -2818,7 +2823,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261222p (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261222p"></script></body></html>
+  <!-- SHELL_V 20261222za (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261222za"></script></body></html>
 
 

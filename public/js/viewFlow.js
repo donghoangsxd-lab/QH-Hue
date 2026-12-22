@@ -498,7 +498,7 @@ function closeQhcPopup() {
   return closed;
 }
 
-/** Hiện "Bấm ESC để thoát" khi đang chọn đồ án, lõi QHC, phường xã, đô thị hoặc vùng QHC */
+/** Hiện "Bấm ESC để bỏ chọn" khi đang chọn đồ án, lõi QHC, phường xã, đô thị hoặc vùng QHC */
 function syncEscHint() {
   const hint = document.getElementById('escHint');
   if (!hint) return;
@@ -547,48 +547,13 @@ function onEscape(e) {
   }
 }
 
-function placeProjectClearBtn() {
-  const btn = document.getElementById('btnClearProject');
-  const anchor = document.getElementById('btnCollapseRightPanel');
-  const mapBox = document.getElementById('mapArea');
-  if (!btn || btn.hidden || !anchor || !mapBox) return;
-  const root = mapBox.getBoundingClientRect();
-  const a = anchor.getBoundingClientRect();
-  const tb = document.querySelector('.map-toolbar')?.getBoundingClientRect();
-  const w = btn.offsetWidth || 28;
-  const h = btn.offsetHeight || 28;
-  let left = a.right + 4;
-  let top = a.top + (a.height - h) / 2;
-  const limit = tb ? tb.left - 6 : root.right - 6;
-  // Hết chỗ bên phải nút thu (điện thoại): đặt trên góc panel, không đè droplist tiêu đề hay cột nút.
-  if (left + w > limit) {
-    const panel = document.getElementById('rightPanel')?.getBoundingClientRect();
-    const above = panel ? panel.top - h - 4 : -1;
-    if (panel && panel.width > 0 && above >= 4) {
-      left = Math.min(panel.right, limit) - w;
-      top = above;
-    } else left = Math.max(4, limit - w);
-  }
-  if (document.body.classList.contains('right-collapsed')) {
-    const dock = document.getElementById('axisDock')?.getBoundingClientRect();
-    if (dock && dock.width > 0) {
-      left = dock.right + 4;
-      top = dock.top;
-    }
-  }
-  if (left + w > limit) left = Math.max(4, limit - w);
-  if (left < 4) left = 4;
-  if (top < 4) top = 4;
-  btn.style.left = `${Math.round(left - root.left)}px`;
-  btn.style.top = `${Math.round(top - root.top)}px`;
-}
+/** Nút × neo CSS sau thanh tìm (#quickLaunchTrailing) — không còn đặt left/top bằng JS. */
+function placeProjectClearBtn() {}
 
 function syncProjectClearBtn() {
   const btn = document.getElementById('btnClearProject');
   if (!btn) return;
-  const on = projectCardOpen();
-  btn.hidden = !on;
-  if (on) requestAnimationFrame(placeProjectClearBtn);
+  btn.hidden = !projectCardOpen();
 }
 
 function initProjectClearBtn() {
@@ -599,14 +564,6 @@ function initProjectClearBtn() {
     e.preventDefault();
     e.stopPropagation();
     leaveProject();
-  });
-  window.addEventListener('resize', () => { if (!btn.hidden) placeProjectClearBtn(); });
-  const panel = document.getElementById('rightPanel');
-  if (panel && typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => { if (!btn.hidden) placeProjectClearBtn(); }).observe(panel);
-  }
-  document.getElementById('btnCollapseRightPanel')?.addEventListener('click', () => {
-    requestAnimationFrame(() => { if (!btn.hidden) placeProjectClearBtn(); });
   });
   document.addEventListener('qh:project-focus-paint', syncProjectClearBtn);
   document.addEventListener(PROJECT_INFO_EVENT, () => requestAnimationFrame(syncProjectClearBtn));
