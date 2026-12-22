@@ -414,6 +414,34 @@ function wireSketchPalette(api) {
     $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
     $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
   });
+
+  function syncTextPaintUi(style) {
+    const s = style || api.getPaintStyle?.() || {};
+    const sizeSel = $('sketchTextSize');
+    if (sizeSel && s.sizePx != null) sizeSel.value = String(s.sizePx);
+    const boxSel = $('sketchTextBoxStyle');
+    if (boxSel && s.boxStyle != null) boxSel.value = String(s.boxStyle);
+    const lock = $('sketchTextMapLock');
+    if (lock) lock.checked = !!(s.scaleWithMap || s.mapLock);
+  }
+
+  syncTextPaintUi(api.getPaintStyle?.());
+
+  $('sketchTextSize')?.addEventListener('change', () => {
+    const t = tools() || api;
+    const sizePx = Number($('sketchTextSize')?.value) || 16;
+    t.setPaintStyle?.({ sizePx });
+  });
+  $('sketchTextBoxStyle')?.addEventListener('change', () => {
+    const t = tools() || api;
+    const boxStyle = $('sketchTextBoxStyle')?.value || 'none';
+    t.setPaintStyle?.({ boxStyle });
+  });
+  $('sketchTextMapLock')?.addEventListener('change', () => {
+    const t = tools() || api;
+    const on = !!$('sketchTextMapLock')?.checked;
+    t.setPaintStyle?.({ mapLock: on, scaleWithMap: on });
+  });
 }
 
 function downloadText(text, name, type) {

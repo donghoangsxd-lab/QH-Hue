@@ -504,9 +504,14 @@
             <option value="22">Lớn</option>
             <option value="30">Rất lớn</option>
           </select>
+          <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
+            <option value="none" selected>Không khung</option>
+            <option value="box">Khung hộp</option>
+            <option value="callout">Callout mũi nhọn</option>
+          </select>
           <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
-          <label class="sketch-lock" title="Bật: chữ thu nhỏ khi zoom nhỏ, giữ kích thước trên bản đồ. Tắt: cỡ cố định trên màn hình.">
-            <input type="checkbox" id="sketchTextMapLock"> Khóa theo bản đồ
+          <label class="sketch-lock" title="Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
+            <input type="checkbox" id="sketchTextMapLock"> Khóa cỡ chữ theo tỷ lệ bản đồ
           </label>
         </div>
         <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>

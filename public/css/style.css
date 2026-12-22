@@ -1723,7 +1723,23 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .maplibregl-map.sketch-text-mode,
 .maplibre-tools.sketch-text-mode { cursor: text !important; }
 .maplibre-sketch-texts { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.maplibre-sketch-texts.sketch-text-frame-dragging { cursor: grabbing !important; }
 .maplibre-sketch-text { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+.sketch-text-frame {
+  display: inline-block; max-width: min(60vw, 420px); pointer-events: auto;
+}
+.sketch-text-frame .sketch-text-body {
+  text-shadow: none; padding: 4px 8px;
+}
+.sketch-text-frame--callout { border-radius: 8px; }
+.sketch-text-tip-handle {
+  touch-action: none; z-index: 5;
+}
+.sketch-text-tip-handle:hover,
+.sketch-text-tip-handle:focus-visible {
+  background: #7dd3fc; outline: none;
+}
+.sketch-text-callout-stem { pointer-events: none; }
 .maplibre-tools.sketch-moving,
 #map.sketch-moving { cursor: move !important; }
 .sketch-popup .leaflet-popup-content { margin: 6px; }
@@ -1858,6 +1874,14 @@ path.sketch-shape.sketch-picked,
   position: absolute; z-index: 1000; min-width: 140px; margin: 0; padding: 0 2px; box-sizing: content-box;
   background: rgba(2, 6, 23, 0.55); border: 1px dashed currentColor; border-radius: var(--r-sm);
   outline: none; resize: none; overflow: hidden; field-sizing: content;
+}
+.maplibre-sketch-text-edit-panel .sketch-text-editor {
+  position: relative; z-index: auto; left: auto; top: auto;
+}
+.maplibre-sketch-text-edit-panel .sketch-text-edit-box-style {
+  min-width: 140px; max-width: 220px; font-size: 12px; padding: 2px 4px;
+  border-radius: var(--r-sm); border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.92); color: #e2e8f0;
 }
 /* Mỏ bảng tổng hợp: tab bo phía trên, cùng bề rộng và cùng mép phải cột nút công cụ. */
 .bp-expand-btn { top: auto; bottom: 12px; }
