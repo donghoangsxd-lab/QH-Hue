@@ -355,10 +355,13 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 assert.match(html, /id="sketchTextMapLock"/);
 assert.match(html, /id="sketchTextBoxStyle"/);
 assert.match(html, /Khóa cỡ chữ theo tỷ lệ bản đồ/);
+assert.match(html, /sketch-text-opts-line/);
 assert.match(html, /SHELL_V 20261223j|v=20261223j/);
 
 const css = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8');
 assert.match(css, /#sketchTextRow\s+\.sketch-lock|#sketchTextMapLock/);
+assert.match(css, /sketch-text-opts-line/);
+assert.match(css, /#sketchTextRow[\s\S]*?flex-direction:\s*column/);
 
 // Leaflet đã có sẵn mapLock — ghi nhận trong test để PR mô tả
 const leafletSrc = fs.readFileSync(path.join(root, 'public/js/sketchLayer.js'), 'utf8');

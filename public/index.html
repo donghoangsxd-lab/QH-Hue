@@ -498,21 +498,25 @@
           </select>
         </div>
         <div class="sketch-row sketch-sub" id="sketchTextRow" hidden>
-          <select id="sketchTextSize" aria-label="Cỡ chữ">
-            <option value="12">Nhỏ</option>
-            <option value="16" selected>Vừa</option>
-            <option value="22">Lớn</option>
-            <option value="30">Rất lớn</option>
-          </select>
-          <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
-            <option value="none" selected>Không khung</option>
-            <option value="box">Khung hộp</option>
-            <option value="callout">Callout mũi nhọn</option>
-          </select>
-          <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
-          <label class="sketch-lock" title="Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
-            <input type="checkbox" id="sketchTextMapLock"> Khóa cỡ chữ theo tỷ lệ bản đồ
-          </label>
+          <div class="sketch-text-opts-line">
+            <select id="sketchTextSize" aria-label="Cỡ chữ">
+              <option value="12">Nhỏ</option>
+              <option value="16" selected>Vừa</option>
+              <option value="22">Lớn</option>
+              <option value="30">Rất lớn</option>
+            </select>
+            <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
+              <option value="none" selected>Không khung</option>
+              <option value="box">Hộp</option>
+              <option value="callout">Callout</option>
+            </select>
+          </div>
+          <div class="sketch-text-opts-line">
+            <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
+            <label class="sketch-lock" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
+              <input type="checkbox" id="sketchTextMapLock"> Khóa tỷ lệ bản đồ
+            </label>
+          </div>
         </div>
         <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>
           <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
