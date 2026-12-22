@@ -14,8 +14,10 @@ import {
 } from './cadDxfShared.js';
 import { ANCHOR } from './style.js';
 import { setGeorefImage, clearGeorefImage } from './tools/georef.js';
-import { TT16_PATTERN_ZOOM, landPatternKey } from '../tt16Symbols.js';
+import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { lotFillOpacity, lotWhitePatternOpacity } from './symbology.js';
+import { registerTt16Images } from './tt16Images.js';
+import { resolveAdjustLotPaint } from './adjustLotPaint.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
@@ -74,7 +76,22 @@ const wipeOn = new Set();      // id có layer raster trên map
 const scanOnGl = new Map();    // id → url đang gắn
 const scanChips = new Map();   // id → maplibregl.Marker
 
+function ensureTt16Sprites(map) {
+  try { registerTt16Images(map); } catch { /* */ }
+}
+
+function lotPaintOpts(map, detailed, slug) {
+  return {
+    detailed,
+    slug: slug || '',
+    hasImage: (id) => {
+      try { return !!map?.hasImage?.(id); } catch { return false; }
+    }
+  };
+}
+
 function ensurePreview(map) {
+  ensureTt16Sprites(map);
   ensureFillLineCircle(map, {
     sourceId: PREVIEW.src,
     fillId: PREVIEW.fill,
@@ -90,6 +107,7 @@ function ensurePreview(map) {
       minzoom: TT16_PATTERN_ZOOM,
       filter: ['all', ['has', 'pattern'], ['!=', ['get', 'pattern'], '']],
       paint: {
+        // pattern property = khóa TT16 đã kiểm hasImage khi setData (không phải tên TILES).
         'fill-pattern': ['concat', 'tt16-', ['get', 'pattern']],
         'fill-opacity': 1
       }
@@ -98,6 +116,7 @@ function ensurePreview(map) {
 }
 
 function ensureItems(map) {
+  ensureTt16Sprites(map);
   ensureFillLineCircle(map, {
     sourceId: ITEMS.src,
     fillId: ITEMS.fill,
@@ -508,12 +527,13 @@ export function drawAdjustPreviewGl(opts) {
   const features = [];
   const p = opts.payload;
   const draftKeys = new Set(opts.draftKeys || []);
+  const slug = p.slug || p.tenQH || '';
 
   (p.lots || []).forEach((lot, idx) => {
+    // Ưu tiên resolveAdjustLotPaint (cùng QHPK); styleOf chỉ bổ sung tip/stroke khi cần.
+    const paint = resolveAdjustLotPaint(lot, lotPaintOpts(map, detailed, slug));
     const style = opts.styleOf?.(lot, detailed) || {};
-    const pattern = detailed
-      ? (style.patternKey || landPatternKey(lot.layer, lot.name) || '')
-      : '';
+    const pattern = paint.pattern || '';
     features.push({
       type: 'Feature',
       id: `prev-lot-${idx}`,
@@ -522,10 +542,12 @@ export function drawAdjustPreviewGl(opts) {
         preview: 1,
         idx,
         tip: opts.lotTip?.(lot) || '',
-        fill: style.fillColor || style.color || '#94a3b8',
-        fillOpacity: adjustLotFillOpacity(pattern, style.fillOpacity),
-        stroke: style.color || '#1f2937',
-        strokeWidth: style.weight != null ? style.weight : 1.2,
+        fill: paint.fill || style.fillColor || style.color || '#94a3b8',
+        fillOpacity: paint.pattern
+          ? paint.fillOpacity
+          : adjustLotFillOpacity(pattern, style.fillOpacity ?? paint.fillOpacity),
+        stroke: paint.stroke || style.color || '#1f2937',
+        strokeWidth: style.weight != null ? style.weight : paint.strokeWidth,
         pattern
       },
       geometry: lot.geometry
@@ -647,11 +669,11 @@ export function drawAdjustItemsGl(items, opts = {}) {
       },
       geometry: it.boundary
     });
+    const slug = it.slug || it.tenQH || '';
     (it.lots || []).forEach((lot, index) => {
+      const paint = resolveAdjustLotPaint(lot, lotPaintOpts(map, detailed, slug));
       const style = opts.styleOf?.(lot, detailed) || {};
-      const pattern = detailed
-        ? (style.patternKey || landPatternKey(lot.layer, lot.name) || '')
-        : '';
+      const pattern = paint.pattern || '';
       const name = lot.name || lot.label || lot.layer || 'Lô điều chỉnh';
       features.push({
         type: 'Feature',
@@ -661,10 +683,12 @@ export function drawAdjustItemsGl(items, opts = {}) {
           adjId: String(it.id),
           idx: index,
           tip: `${name} · ${lot.area || 0} m²`,
-          fill: style.fillColor || style.color || '#94a3b8',
-          fillOpacity: adjustLotFillOpacity(pattern, style.fillOpacity),
-          stroke: style.color || '#1f2937',
-          strokeWidth: style.weight != null ? style.weight : 1.2,
+          fill: paint.fill || style.fillColor || style.color || '#94a3b8',
+          fillOpacity: paint.pattern
+            ? paint.fillOpacity
+            : adjustLotFillOpacity(pattern, style.fillOpacity ?? paint.fillOpacity),
+          stroke: paint.stroke || style.color || '#1f2937',
+          strokeWidth: style.weight != null ? style.weight : paint.strokeWidth,
           pattern
         },
         geometry: lot.geometry
