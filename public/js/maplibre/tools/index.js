@@ -62,6 +62,7 @@ import {
 import {
   makeTextItem,
   applyItemStyle,
+  applyTextBoxStyle,
   translatePts,
   TEXT_SIZES,
   applyTextMapScale,
@@ -348,10 +349,17 @@ export function initTools(map, opts = {}) {
       syncFeatures();
       notify();
     },
-    onCommitEdit(id, text) {
+    onCommitEdit(id, text, style) {
       const it = state.items.find((x) => x.id === id);
       if (!it || it.tool !== 'text') return;
       it.text = text;
+      if (style?.boxStyle != null) {
+        applyTextBoxStyle(it, style.boxStyle, {
+          pointerLngLat: style.pointerLngLat,
+          boxFill: style.boxFill,
+          boxOpacity: style.boxOpacity
+        });
+      }
       pushHistory();
       syncFeatures();
       notify();
@@ -754,7 +762,10 @@ export function initTools(map, opts = {}) {
       const it = state.items.find((x) => x.id === state.selectedId);
       if (it && it.kind !== 'measure') {
         const paint = sketchPaint();
-        applyItemStyle(it, paint);
+        // Chỉ áp boxStyle khi người dùng đổi khung — tránh ghi đè callout/tip khi đổi màu/cỡ.
+        const styleForItem = { ...paint };
+        if (partial.boxStyle == null) delete styleForItem.boxStyle;
+        applyItemStyle(it, styleForItem);
         if (it.tool === 'text' && (partial.mapLock != null || partial.scaleWithMap != null || partial.sizePx != null)) {
           applyTextMapScale(it, isTextScaleWithMap(it) || paint.scaleWithMap, {
             zoom: map.getZoom?.() ?? it.baseZoom,
@@ -765,15 +776,24 @@ export function initTools(map, opts = {}) {
             it.scaleWithMap = false;
           }
         }
-        if (it.tool === 'text' && partial.boxStyle != null) {
-          it.boxStyle = normalizeBoxStyle(partial.boxStyle);
-        }
         pushHistory();
         syncFeatures();
       }
     }
     notify();
     return sketchPaint();
+  }
+
+  /** Đổi khung chữ đã chọn (menu chuột phải / Sửa chữ). */
+  function setSelectedTextBoxStyle(boxStyle) {
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it || it.tool !== 'text') return null;
+    applyTextBoxStyle(it, boxStyle);
+    state.paint.boxStyle = normalizeBoxStyle(boxStyle);
+    pushHistory();
+    syncFeatures();
+    notify();
+    return it;
   }
 
   function findHitItem(e, maxPx = SELECT_HIT_PX) {
@@ -1213,6 +1233,12 @@ export function initTools(map, opts = {}) {
       if (!state.tool) state.tool = 'select';
       container.classList.add('tools-active');
       if (!container.dataset.tool) container.dataset.tool = state.tool;
+      if (it.tool === 'text') {
+        state.paint.boxStyle = normalizeBoxStyle(it.boxStyle);
+        if (it.sizePx) state.paint.sizePx = Number(it.sizePx) || state.paint.sizePx;
+        state.paint.mapLock = isTextScaleWithMap(it);
+        state.paint.scaleWithMap = state.paint.mapLock;
+      }
       syncHandles();
       syncFeatures();
       notify();
@@ -1263,6 +1289,25 @@ export function initTools(map, opts = {}) {
           pointerLngLat: it.pointerLngLat
         });
       });
+      const bs = normalizeBoxStyle(it.boxStyle);
+      if (bs !== 'box') {
+        menuBtn(box, bs === 'none' ? 'Thêm khung hộp' : 'Đổi thành khung hộp', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('box');
+        });
+      }
+      if (bs !== 'callout') {
+        menuBtn(box, bs === 'none' ? 'Thêm Callout mũi nhọn' : 'Đổi thành Callout', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('callout');
+        });
+      }
+      if (bs !== 'none') {
+        menuBtn(box, 'Bỏ khung', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('none');
+        });
+      }
     } else if (it.tool !== 'point') {
       const editing = state.selectedId === it.id && !!state.editSession?.isEditing();
       if (editing) {

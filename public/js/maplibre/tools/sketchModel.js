@@ -146,6 +146,34 @@ export function classifyTextRightClickTarget(target) {
 }
 
 /**
+ * Đổi kiểu khung chữ đã tạo: none ↔ box ↔ callout.
+ * - Sang callout: khởi tạo pointerLngLat (mũi nhọn) cạnh hộp nếu thiếu.
+ * - Rời callout: gỡ pointerLngLat sạch (không để stem/tip thừa).
+ * @param {object} item
+ * @param {string} boxStyle
+ * @param {{ pointerLngLat?: object, boxFill?: string, boxOpacity?: number }} [opts]
+ */
+export function applyTextBoxStyle(item, boxStyle, opts = {}) {
+  if (!item || item.tool !== 'text') return item;
+  const next = normalizeBoxStyle(boxStyle);
+  item.boxStyle = next;
+  if (next === 'callout') {
+    const tip = normalizePointerLngLat(opts.pointerLngLat ?? item.pointerLngLat);
+    if (tip) item.pointerLngLat = tip;
+    else if (item.pts?.[0]) {
+      item.pointerLngLat = defaultPointerLngLat(item.pts[0], item.sizePx);
+    }
+  } else {
+    item.pointerLngLat = null;
+  }
+  if (opts.boxFill != null) item.boxFill = opts.boxFill;
+  else if (next === 'none' && opts.clearFill) delete item.boxFill;
+  if (opts.boxOpacity != null) item.boxOpacity = +opts.boxOpacity;
+  else if (next === 'none' && opts.clearFill) delete item.boxOpacity;
+  return item;
+}
+
+/**
  * Cập nhật kéo khung: tip = chỉ mũi nhọn; box = dịch hộp chữ (giữ tip callout).
  * @returns {object|null} item đã sửa
  */
@@ -246,16 +274,14 @@ export function applyItemStyle(item, style = {}) {
       if (style.heightM > 0) item.heightM = +style.heightM;
     }
     if (style.boxStyle != null) {
-      item.boxStyle = normalizeBoxStyle(style.boxStyle);
-      if (item.boxStyle === 'callout' && !normalizePointerLngLat(item.pointerLngLat) && item.pts?.[0]) {
-        item.pointerLngLat = defaultPointerLngLat(item.pts[0], item.sizePx);
+      applyTextBoxStyle(item, style.boxStyle, style);
+    } else {
+      if (style.pointerLngLat !== undefined) {
+        item.pointerLngLat = normalizePointerLngLat(style.pointerLngLat);
       }
+      if (style.boxFill != null) item.boxFill = style.boxFill;
+      if (style.boxOpacity != null) item.boxOpacity = +style.boxOpacity;
     }
-    if (style.pointerLngLat !== undefined) {
-      item.pointerLngLat = normalizePointerLngLat(style.pointerLngLat);
-    }
-    if (style.boxFill != null) item.boxFill = style.boxFill;
-    if (style.boxOpacity != null) item.boxOpacity = +style.boxOpacity;
   }
   return item;
 }

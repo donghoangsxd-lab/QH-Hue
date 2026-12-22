@@ -137,9 +137,13 @@ export function createTextOverlay(map, hooks = {}) {
     const ed = editor;
     editor = null;
     const text = (ed.ta.value || '').replace(/\s+$/, '');
-    ed.ta.remove();
+    if (ed.boxSel) {
+      ed.style.boxStyle = normalizeBoxStyle(ed.boxSel.value);
+    }
+    ed.panel?.remove();
+    if (!ed.panel) ed.ta.remove();
     if (commit && text.trim()) {
-      if (ed.itemId) hooks.onCommitEdit?.(ed.itemId, text);
+      if (ed.itemId) hooks.onCommitEdit?.(ed.itemId, text, ed.style);
       else hooks.onPlace?.(ed.lngLat, text, ed.style);
     } else if (!commit) {
       hooks.onCancelPlace?.();
@@ -148,6 +152,26 @@ export function createTextOverlay(map, hooks = {}) {
 
   function openEditor(lngLat, opts = {}) {
     closeEditor(false);
+    const isEdit = !!opts.itemId;
+    const panel = document.createElement('div');
+    panel.className = 'sketch-text-edit-panel maplibre-sketch-text-edit-panel';
+    panel.style.cssText = 'position:absolute;z-index:1000;display:flex;flex-direction:column;gap:4px;pointer-events:auto;transform:translate(-50%,-50%);';
+
+    let boxSel = null;
+    // Đồng bộ UI tạo mới (#sketchTextBoxStyle): cho phép thêm/sửa/đổi/bỏ khung khi sửa chữ đã có.
+    if (isEdit) {
+      boxSel = document.createElement('select');
+      boxSel.className = 'sketch-text-edit-box-style';
+      boxSel.setAttribute('aria-label', 'Kiểu khung chữ');
+      boxSel.innerHTML = [
+        '<option value="none">Không khung</option>',
+        '<option value="box">Khung hộp</option>',
+        '<option value="callout">Callout mũi nhọn</option>'
+      ].join('');
+      boxSel.value = normalizeBoxStyle(opts.boxStyle);
+      panel.appendChild(boxSel);
+    }
+
     const ta = document.createElement('textarea');
     ta.className = 'sketch-text-editor maplibre-sketch-text-editor';
     ta.value = opts.text || '';
@@ -173,10 +197,14 @@ export function createTextOverlay(map, hooks = {}) {
     ta.style.fontStyle = opts.italic ? 'italic' : 'normal';
     ta.style.textDecoration = opts.underline ? 'underline' : 'none';
     ta.style.pointerEvents = 'auto';
-    host.appendChild(ta);
-    placeAt(map, ta, lngLat);
+    ta.style.position = 'relative';
+    panel.appendChild(ta);
+    host.appendChild(panel);
+    placeAt(map, panel, lngLat);
     editor = {
       ta,
+      panel,
+      boxSel,
       lngLat: { ...lngLat },
       itemId: opts.itemId || null,
       style: {
@@ -193,6 +221,10 @@ export function createTextOverlay(map, hooks = {}) {
         pointerLngLat: normalizePointerLngLat(opts.pointerLngLat)
       }
     };
+    boxSel?.addEventListener('change', () => {
+      if (!editor || editor.boxSel !== boxSel) return;
+      editor.style.boxStyle = normalizeBoxStyle(boxSel.value);
+    });
     ta.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -206,11 +238,16 @@ export function createTextOverlay(map, hooks = {}) {
         closeEditor(true);
       }
     });
-    ta.addEventListener('blur', () => {
+    const maybeCommitOnBlur = () => {
       setTimeout(() => {
-        if (editor?.ta === ta) closeEditor(true);
+        if (editor?.ta !== ta) return;
+        const ae = document.activeElement;
+        if (editor.panel?.contains(ae)) return;
+        closeEditor(true);
       }, 120);
-    });
+    };
+    ta.addEventListener('blur', maybeCommitOnBlur);
+    boxSel?.addEventListener('blur', maybeCommitOnBlur);
     setTimeout(() => {
       ta.focus();
       ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -379,7 +416,7 @@ export function createTextOverlay(map, hooks = {}) {
       paintMarker(row, selectedId);
     }
     if (editor?.lngLat) {
-      placeAt(map, editor.ta, editor.lngLat);
+      placeAt(map, editor.panel || editor.ta, editor.lngLat);
       if (editor.style?.scaleWithMap || editor.style?.mapLock) {
         const px = textDisplayPx({
           ...editor.style,
@@ -395,7 +432,7 @@ export function createTextOverlay(map, hooks = {}) {
       paintMarker(row, hooks.getSelectedId?.() ?? null);
     }
     if (editor?.lngLat) {
-      placeAt(map, editor.ta, editor.lngLat);
+      placeAt(map, editor.panel || editor.ta, editor.lngLat);
       if (editor.style?.scaleWithMap || editor.style?.mapLock) {
         const px = textDisplayPx({
           ...editor.style,

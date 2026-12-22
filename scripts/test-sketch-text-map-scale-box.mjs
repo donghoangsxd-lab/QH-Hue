@@ -15,7 +15,9 @@ import {
   serializeTextExtras,
   classifyTextRightClickTarget,
   applyTextFrameDrag,
+  applyTextBoxStyle,
   applyTextMapScale,
+  applyItemStyle,
   BOX_STYLES,
   cloneItems
 } from '../public/js/maplibre/tools/sketchModel.js';
@@ -176,18 +178,78 @@ assert.equal(boxItem.pts[0].lng, 107.6);
 assert.equal(boxItem.pts[0].lat, 16.47);
 assert.deepEqual(boxItem.pointerLngLat, tipKeep);
 
+// --- sửa/thêm/bỏ khung trên text đã tạo ---
+const editable = makeTextItem({
+  id: 't-edit-frame',
+  lng: 107.59,
+  lat: 16.463,
+  text: 'Chưa khung',
+  boxStyle: 'none'
+});
+assert.equal(editable.boxStyle, 'none');
+assert.equal(editable.pointerLngLat, null);
+
+applyTextBoxStyle(editable, 'box');
+assert.equal(editable.boxStyle, 'box');
+assert.equal(editable.pointerLngLat, null);
+
+applyTextBoxStyle(editable, 'callout');
+assert.equal(editable.boxStyle, 'callout');
+assert.ok(editable.pointerLngLat, 'callout phải có tọa độ mũi nhọn');
+assert.equal(typeof editable.pointerLngLat.lng, 'number');
+assert.equal(typeof editable.pointerLngLat.lat, 'number');
+const tipSaved = { ...editable.pointerLngLat };
+
+applyTextBoxStyle(editable, 'box');
+assert.equal(editable.boxStyle, 'box');
+assert.equal(editable.pointerLngLat, null, 'rời callout → gỡ mũi nhọn');
+
+applyTextBoxStyle(editable, 'callout', { pointerLngLat: tipSaved });
+assert.deepEqual(editable.pointerLngLat, tipSaved);
+
+applyTextBoxStyle(editable, 'none');
+assert.equal(editable.boxStyle, 'none');
+assert.equal(editable.pointerLngLat, null);
+
+// applyItemStyle đồng bộ đổi khung (Sửa chữ / palette)
+const viaStyle = makeTextItem({
+  id: 't-via-style',
+  lng: 107.58,
+  lat: 16.46,
+  text: 'Via',
+  boxStyle: 'none'
+});
+applyItemStyle(viaStyle, { boxStyle: 'callout' });
+assert.equal(viaStyle.boxStyle, 'callout');
+assert.ok(viaStyle.pointerLngLat);
+applyItemStyle(viaStyle, { boxStyle: 'none' });
+assert.equal(viaStyle.boxStyle, 'none');
+assert.equal(viaStyle.pointerLngLat, null);
+
+const extrasEdit = serializeTextExtras(makeTextItem({
+  id: 't-ser',
+  lng: 107.59,
+  lat: 16.463,
+  text: 'Ser',
+  boxStyle: 'box'
+}));
+assert.equal(extrasEdit.boxStyle, 'box');
+assert.equal(extrasEdit.pointerLngLat, null);
+
 // --- wiring nguồn MapLibre ---
 const modelSrc = fs.readFileSync(path.join(root, 'public/js/maplibre/tools/sketchModel.js'), 'utf8');
 assert.match(modelSrc, /textMapScaleFactor|2\s*\*\*\s*\(|Math\.pow\(2/);
 assert.match(modelSrc, /scaleWithMap|mapLock/);
 assert.match(modelSrc, /boxStyle|callout/);
-assert.match(modelSrc, /classifyTextRightClickTarget|applyTextFrameDrag/);
+assert.match(modelSrc, /classifyTextRightClickTarget|applyTextFrameDrag|applyTextBoxStyle/);
 
 const overlaySrc = fs.readFileSync(path.join(root, 'public/js/maplibre/tools/textOverlay.js'), 'utf8');
 assert.match(overlaySrc, /beginRightClickDrag|textDisplayPx|sketch-text-tip-handle/);
+assert.match(overlaySrc, /sketch-text-edit-box-style|onCommitEdit/);
 
 const indexSrc = fs.readFileSync(path.join(root, 'public/js/maplibre/tools/index.js'), 'utf8');
 assert.match(indexSrc, /beginRightClickDrag|classifyTextRightClickTarget|scaleWithMap/);
+assert.match(indexSrc, /applyTextBoxStyle|Thêm khung hộp|Bỏ khung|Callout/);
 
 const wireSrc = fs.readFileSync(path.join(root, 'public/js/maplibre/toolbarWire.js'), 'utf8');
 assert.match(wireSrc, /sketchTextMapLock|sketchTextBoxStyle/);
@@ -196,9 +258,10 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 assert.match(html, /id="sketchTextMapLock"/);
 assert.match(html, /id="sketchTextBoxStyle"/);
 assert.match(html, /Khóa cỡ chữ theo tỷ lệ bản đồ/);
+assert.match(html, /SHELL_V 20261223c|v=20261223c/);
 
 // Leaflet đã có sẵn mapLock — ghi nhận trong test để PR mô tả
 const leafletSrc = fs.readFileSync(path.join(root, 'public/js/sketchLayer.js'), 'utf8');
 assert.match(leafletSrc, /mapLock|heightM|refreshMapLockedTexts/);
 
-console.log('ok test-sketch-text-map-scale-box (scale + box/callout + rmb handlers)');
+console.log('ok test-sketch-text-map-scale-box (scale + box/callout + edit frame + rmb handlers)');
