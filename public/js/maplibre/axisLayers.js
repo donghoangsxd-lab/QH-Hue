@@ -1,4 +1,4 @@
-/**
+﻿/**
  * STEP 11 — Đồng bộ lớp GL theo trục A–F (ẩn QHPK khi không phải B; bật lớp đặc trưng).
  * Raster QHC pháp lý: DOM overlay MapLibre (`qhcRasterOverlay.js`) — không thay bằng vector.
  * QHC25 vẫn hiện ranh vàng tỉnh/huyện (vector ward).
@@ -222,8 +222,8 @@ const QH756_LAYERS = [LYR.qh756Fill, LYR.qh756Line, LYR.qh756Label];
 const QH756_FALLBACK = '#94a3b8';
 /** Leaflet styleOf.opacity — nhân theo thanh Độ trong suốt. */
 const QH756_LINE_OPACITY_FULL = 0.7;
-const QH756_OUTLINE_FEAT_CAP = 8000;
-const QH756_OUTLINE_MIN_Z = 11;
+const QH756_OUTLINE_FEAT_CAP = 20000;
+const QH756_OUTLINE_MIN_Z = 8;
 let qh756Fc = null;
 let qh756Load = null;
 let qh756LabelFc = null;
@@ -2424,9 +2424,9 @@ export async function ensureQh756Sdd(on) {
       'line-opacity': lineOp,
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
-        11, 0.15,
-        13, 0.4,
-        16, 0.55
+        8, 0.4,
+        14, 0.6,
+        17, 0.8
       ]
     }
   });
@@ -2440,8 +2440,8 @@ export async function ensureQh756Sdd(on) {
       'text-field': ['get', 'ma'],
       'text-size': QH756_LABEL_FONT_PX,
       'text-font': ['Roboto Regular'],
-      'text-allow-overlap': false,
-      'text-ignore-placement': false,
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
       'text-padding': 4
     },
     paint: {
@@ -2461,9 +2461,9 @@ export async function ensureQh756Sdd(on) {
       map.setLayerZoomRange(LYR.qh756Line, QH756_OUTLINE_MIN_Z, 24);
       map.setPaintProperty(LYR.qh756Line, 'line-width', [
         'interpolate', ['linear'], ['zoom'],
-        11, 0.15,
-        13, 0.4,
-        16, 0.55
+        8, 0.4,
+        14, 0.6,
+        17, 0.8
       ]);
     }
   } catch { /* */ }
