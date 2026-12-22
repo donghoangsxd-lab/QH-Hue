@@ -1,4 +1,4 @@
-﻿/**
+/**
  * STEP 11 — Đồng bộ lớp GL theo trục A–F (ẩn QHPK khi không phải B; bật lớp đặc trưng).
  * Raster QHC pháp lý: DOM overlay MapLibre (`qhcRasterOverlay.js`) — không thay bằng vector.
  * QHC25 vẫn hiện ranh vàng tỉnh/huyện (vector ward).
@@ -2388,9 +2388,15 @@ export async function ensureQh756Sdd(on) {
     map.getSource(SRC.qh756Labels).setData(labelFc);
   }
   const add = (spec) => {
-    if (map.getLayer(spec.id)) return;
-    if (before) map.addLayer(spec, before);
-    else map.addLayer(spec);
+    if (map.getLayer(spec.id)) return true;
+    try {
+      if (before) map.addLayer(spec, before);
+      else map.addLayer(spec);
+      return !!map.getLayer(spec.id);
+    } catch (e) {
+      console.warn('[maplibre-axes] qh756 addLayer', spec.id, e);
+      return false;
+    }
   };
   // Fill: tắt outline (tránh khung mép tile). Viền = LineString đã lọc tileEdgeLine (#327).
   // Nét chỉ từ z11. Opacity theo #lotOpacity (100% = tô đặc).
