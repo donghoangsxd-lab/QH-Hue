@@ -1,5 +1,5 @@
 // Truc B phong to: 4 the bo goc, vach doc hang tren/duoi thang hang (<=1px), duong ngang hai ben cung cao;
-// tieu de cot 1 dong (nhan + tam giac ▼ cung tam doc), dong nhom can trai; donut Tham quyen co ve; khong con «TTCP».
+// tieu de cot 1 dong (nhan + tam giac ▼ cung tam doc), dong nhom can trai; bang Tham quyen 4 nhom co ve; khong con «TTCP».
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,19 +58,22 @@ try {
     await page.evaluate(() => document.getElementById('btnCatalogMax')?.click());
     await page.waitForFunction(() => document.body.classList.contains('bottom-max'), { timeout: 15000 });
     await page.waitForTimeout(3000);
-    // Canvas donut co the bi Chart.js dat lai 0x0 trong luc doi kich thuoc: cho + ep resize toi da 4 lan truoc khi doc pixel.
-    const authSized = () => page.evaluate(() => { const c = document.getElementById('catalogAuthChart'); return !!c && c.width > 20 && c.height > 20; });
-    for (let k = 0; k < 4 && !(await authSized()); k++) {
-      await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-      await page.waitForFunction(() => { const c = document.getElementById('catalogAuthChart'); return c && c.width > 20 && c.height > 20; }, null, { timeout: 8000 }).catch(() => {});
-    }
+    // Thẩm quyền là bảng 4 nhóm (#catalogAuthLegend .catalog-auth-table), không còn canvas#catalogAuthChart.
+    await page.waitForFunction(() => {
+      const table = document.querySelector('#catalogAuthLegend .catalog-auth-table');
+      return !!table && table.querySelectorAll('tbody tr').length >= 4;
+    }, null, { timeout: 20000 });
     await page.waitForTimeout(800);
     const m = await page.evaluate(() => {
-      const R = (e) => e.getBoundingClientRect();
+      const R = (e) => {
+        if (!e) throw new Error('missing element for getBoundingClientRect');
+        return e.getBoundingClientRect();
+      };
       const lh = R(document.getElementById('catalogBLeftHead'));
       const ts = R(document.getElementById('catalogTopStrip'));
       const sc = R(document.getElementById('catalogTableScroll'));
-      const lower = R(document.querySelector('.catalog-b-lower'));
+      const lowerEl = document.querySelector('.catalog-b-lower');
+      const lower = R(lowerEl);
       const age = R(document.querySelector("#catalogCharts [data-b-chart='age']"));
       const heads = [...document.querySelectorAll('#catalogTable thead th')].map((th) => {
         const lab = th.querySelector('.catalog-sort-label');
@@ -81,17 +84,23 @@ try {
         return { t, sortable: true, dMid: Math.abs((lr.top + lr.bottom) / 2 - (br.top + br.bottom) / 2), lines: lab.getClientRects().length, clipped: th.scrollWidth > th.clientWidth + 1 || lab.scrollWidth > lab.clientWidth + 1, btnRight: br.right, thRight: R(th).right };
       });
       const groups = [...document.querySelectorAll('#catalogTable tbody tr.catalog-group-row td')].map((g) => ({ text: g.textContent.trim(), align: getComputedStyle(g).textAlign, pad: parseFloat(getComputedStyle(g).paddingLeft) }));
-      const ac = document.getElementById('catalogAuthChart');
-      const px = (ac.width > 0 && ac.height > 0) ? ac.getContext('2d').getImageData(0, 0, ac.width, ac.height).data : [];
-      let nz = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) nz++;
+      const authTable = document.querySelector('#catalogAuthLegend .catalog-auth-table');
+      const authHead = authTable ? [...authTable.querySelectorAll('thead th')].map((th) => th.textContent.trim()) : [];
+      const authRows = authTable ? [...authTable.querySelectorAll('tbody tr')].map((tr) => ({
+        label: (tr.querySelector('th')?.textContent || '').replace(/\s+/g, ' ').trim(),
+        cells: [...tr.querySelectorAll('td')].map((td) => td.textContent.trim()),
+      })) : [];
+      const authBox = authTable ? R(authTable) : { width: 0, height: 0 };
       const alg = document.getElementById('catalogAuthLegend');
       const host = document.getElementById('catalogTableHost');
-      const radius = parseFloat(getComputedStyle(document.querySelector('.catalog-b-lower')).borderTopLeftRadius) || 0;
+      const radius = parseFloat(getComputedStyle(lowerEl).borderTopLeftRadius) || 0;
       return {
-        vTop: [lh.right, lower.right + (R(document.querySelector('.catalog-b-lower')).width - lower.width)],
+        vTop: [lh.right, lower.right + (R(lowerEl).width - lower.width)],
         leftTop: lh.right, leftBottom: lower.right, rightTop: ts.left, rightBottom: sc.left,
         hTopAge: age.bottom, hTopStrip: ts.bottom, hLowLower: lower.top, hLowTable: sc.top,
-        heads, groups, canvas: [ac.width, ac.height, nz],
+        heads, groups,
+        authHead, authRows, authSize: [authBox.width, authBox.height],
+        noAuthCanvas: !document.getElementById('catalogAuthChart'),
         authFit: [alg.scrollHeight, alg.clientHeight],
         details: document.querySelectorAll('.catalog-b-detail').length,
         docsCap: document.querySelectorAll('.catalog-b-docs-cap').length,
@@ -119,7 +128,13 @@ try {
     }
     assert.ok(m.groups.length >= 1, tag + ' khong co dong nhom');
     for (const g of m.groups) { assert.equal(g.align, 'left', tag + ' dong nhom «' + g.text + '» chua can trai'); assert.ok(g.pad >= 6, tag + ' dong nhom thieu padding trai'); }
-    assert.ok(m.canvas[0] > 20 && m.canvas[1] > 20 && m.canvas[2] > 100, tag + ' donut Tham quyen rong: ' + m.canvas);
+    assert.ok(m.noAuthCanvas, tag + ' van con canvas#catalogAuthChart (donut cu)');
+    assert.deepEqual(m.authHead, ['Cơ quan', 'Số', '%', 'QHC', 'QHPK', 'QHCT'], tag + ' tieu de bang Tham quyen: ' + JSON.stringify(m.authHead));
+    assert.equal(m.authRows.length, 4, tag + ' bang Tham quyen can 4 nhom, co ' + m.authRows.length);
+    assert.ok(m.authRows.some((r) => /UBND tỉnh/.test(r.label)), tag + ' thieu nhom tinh/TPTW');
+    assert.ok(m.authRows.some((r) => /quận|huyện|thị xã/.test(r.label)), tag + ' thieu nhom quan/huyen');
+    assert.ok(m.authRows.some((r) => /phường|xã/.test(r.label)), tag + ' thieu nhom phuong/xa');
+    assert.ok(m.authSize[0] > 40 && m.authSize[1] > 20, tag + ' bang Tham quyen rong: ' + m.authSize);
     assert.ok(m.authFit[0] <= m.authFit[1] + 1, tag + ' chu giai Tham quyen bi cat doc ' + m.authFit);
     assert.ok(m.details >= 4 && m.docsCap >= 1, tag + ' thieu chi tiet bieu do ' + m.details + '/' + m.docsCap);
     assert.equal(m.ttcp, 0, tag + ' con TTCP / Thủ tướng Chính phủ');

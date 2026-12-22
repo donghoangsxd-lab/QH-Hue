@@ -319,12 +319,12 @@ function makeJsPdfStub() {
   assert.match(printVec, /fallback A4/);
 }
 
-// --- 6. SHELL_V 20261222x đủ 5 chỗ ---
+// --- 6. SHELL_V 20261223e đủ 5 chỗ ---
 {
   const gba = fs.readFileSync(path.join(pub, 'js/gbaVersion.js'), 'utf8');
   const m = gba.match(/SHELL_V\s*=\s*'([^']+)'/);
   assert.ok(m, 'gbaVersion.js có SHELL_V');
-  assert.equal(m[1], '20261222x', 'SHELL_V = 20261222x');
+  assert.equal(m[1], '20261223e', 'SHELL_V = 20261223e');
   const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(pub, 'sw.js'), 'utf8');
   const v = m[1];

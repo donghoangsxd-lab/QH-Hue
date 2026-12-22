@@ -752,7 +752,7 @@ const XAHOI_TYPE_LABELS = {
   '6-THPT': 'THPT',
   '7-YT': 'Y tế',
   '8-VH': 'Văn hóa',
-  '9-TM': 'Chợ',
+  '9-TM': 'Chợ/TTTM',
   '10-PCCC': 'Trụ sở PCCC',
   '13-BUS': 'Trạm xe buýt',
   '11-NT': 'Nghĩa trang, nhà tang lễ',
