@@ -1,4 +1,4 @@
-﻿// Bộ nhớ trình duyệt: tách vỏ trang và dữ liệu.
+// Bộ nhớ trình duyệt: tách vỏ trang và dữ liệu.
 // SHELL_CACHE gắn SHELL_V — đổi bản vỏ thì activate xóa cache vỏ cũ.
 // DATA_CACHE cố định theo DATA_SCHEMA — giữ khi bump SHELL_V.
 // Cache-first DATA chỉ cho URL có ?v= (hash manifest). Không ?v= → network-first.
@@ -6,7 +6,7 @@
 // dataManifest.js / data-manifest.json: network-first (không cache-first).
 // Asset Cloudflare có thể trả 200 cả file cho Range: SW cắt 206; giữ bản đủ ≤ WHOLE_MAX (LRU CAP).
 // Không giữ /api, không giữ đăng nhập Google.
-const SHELL_V = '20261222i';
+const SHELL_V = '20261222t';
 
 const SHELL_CACHE = 'qh-hue-' + SHELL_V;const DATA_SCHEMA = 'v1';const DATA_CACHE = 'qh-hue-data-' + DATA_SCHEMA;
 const CAP = 150 * 1024 * 1024;

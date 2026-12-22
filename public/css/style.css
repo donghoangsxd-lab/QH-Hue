@@ -322,33 +322,37 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
 }
 .map-title[data-view="HT"] { --tone: var(--cyan-rgb); }
 
-/* Chip tắt lớp trục/tab khác: dưới tiêu đề, cùng mép trái với thẻ thông tin / #mapTitle.
-   Chữ cái A…F hoặc tab con A.1 / B.2… */
+/* Chip tắt lớp trục/tab khác: cùng hàng sau thanh tìm (#quickLaunchTrailing).
+   Ô vuông + gap khớp .map-toolbar .ui-btn-format (var(--tb-btn), gap 6px). Chữ A…F hoặc A.1 / B.2… */
 .axis-foreign-strip {
-  position: absolute;
-  z-index: 1095;
-  top: var(--info-top);
-  left: var(--info-left);
+  position: static;
+  z-index: auto;
+  top: auto;
+  left: auto;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-width: min(280px, calc(100vw - var(--info-left) - var(--tb-btn) - 48px));
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  max-width: none;
   pointer-events: auto;
 }
 .axis-foreign-strip[hidden] { display: none !important; }
 .axis-foreign-chip {
   box-sizing: border-box;
-  min-width: 24px;
-  width: auto;
-  height: 24px;
+  flex: 0 0 var(--tb-btn);
+  min-width: var(--tb-btn);
+  width: var(--tb-btn);
+  height: var(--tb-btn);
   margin: 0;
-  padding: 0 5px;
-  border: 1px solid var(--axis-chip-border);
-  border-radius: var(--r-sm);
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg);
   background: var(--bg-dark);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
   color: var(--text-title);
   font-family: var(--axis-font);
-  font-size: var(--axis-fs-chip);
+  font-size: var(--fs-sm);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
@@ -356,7 +360,7 @@ body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--panel-shadow);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 .axis-foreign-chip:hover {
   border-color: var(--accent-orange);
@@ -463,12 +467,14 @@ body.compare-on .map-title {
   margin: 0;
   transform: translateX(-50%);
 }
-/* Dưới thanh tìm nhanh — không đè mép khung tiêu đề. Hiện khi đang chọn đồ án, QHC, phường xã hoặc đô thị. */
+/* Dưới thanh tìm nhanh (trong #quickLaunchCluster) — không đè mép khung tiêu đề.
+   Hiện khi đang chọn đồ án, QHC, phường xã hoặc đô thị (cùng luật syncEscHint / nút × đồ án). */
 .esc-hint {
-  position: absolute;
-  top: calc(12px + var(--title-h) + 6px + var(--quick-h) + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  align-self: center;
   height: auto;
   margin: 0;
   z-index: 2;
@@ -8545,15 +8551,35 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 .ufb-x { display: inline-flex; flex-shrink: 0; padding: 3px; color: var(--text-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .ufb-x:hover { color: var(--accent-red); background: rgba(255, 255, 255, 0.08); }
 .ufb-x .ico { margin: 0; }
-/* Nút bỏ chọn đồ án: cùng ufb-x, neo trên bản đồ sát góc panel (JS đặt left/top). */
+/* Nút bỏ chọn đồ án: ô vuông khớp .map-toolbar, nằm ngay sau thanh tìm (#quickLaunchTrailing). */
 #btnClearProject {
-  position: absolute;
-  z-index: 1260;
+  position: static;
+  z-index: auto;
+  box-sizing: border-box;
+  flex: 0 0 var(--tb-btn);
+  width: var(--tb-btn);
+  height: var(--tb-btn);
   margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-lg);
   background: var(--bg-dark);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
   border: 1px solid var(--border-color);
-  box-shadow: var(--panel-shadow);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
   touch-action: manipulation;
+}
+#btnClearProject:hover {
+  color: var(--accent-red);
+  background: rgba(30, 41, 59, 0.98);
+  border-color: var(--accent-cyan);
+}
+#btnClearProject .ico {
+  width: calc(18px * var(--k));
+  height: calc(18px * var(--k));
+  margin: 0;
 }
 #btnClearProject[hidden] { display: none !important; }
 .urban-focused .leaflet-urbanArea-pane,
@@ -9592,10 +9618,10 @@ body.project-review.la-page #projectReviewHost {
   .map-title-level-text { display: none; }
   .map-title-level { min-width: 44px; min-height: 40px; padding: 0 6px; }
   .esc-hint {
-    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + 6px + var(--quick-h) + 6px);
-    left: 50%;
+    top: auto;
+    left: auto;
     height: auto;
-    transform: translateX(-50%);
+    transform: none;
   }
   .level-item { min-height: 44px; font-size: 13px; padding-top: 8px; padding-bottom: 8px; }
   .bp-expand-btn { top: auto; bottom: max(8px, var(--safe-bottom)); right: max(8px, var(--safe-right)); }
@@ -12654,9 +12680,10 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 
 
-/* Thanh tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng --top-card-w với #mapTitle (CSS sớm, không JS).
-   html.title-dismissed: --quick-gap 0 + --title-h 0 → mép trên 12px. Không che #dataLoadNotice (cộng vào --title-h). */
-.quick-launch {
+/* Cụm tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng --top-card-w với #mapTitle.
+   Hàng: thanh tìm + trailing (× / chip trục) treo bên phải; gợi ý ESC ngay dưới.
+   html.title-dismissed: --quick-gap 0 + --title-h 0 → mép trên 12px. */
+.quick-launch-cluster {
   position: absolute;
   top: calc(12px + var(--title-h) + var(--quick-gap));
   left: 50%;
@@ -12665,6 +12692,37 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   box-sizing: border-box;
   width: var(--top-card-w);
   max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  pointer-events: none;
+}
+.quick-launch-row {
+  position: relative;
+  width: 100%;
+}
+.quick-launch-trailing {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 1;
+}
+.quick-launch {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -12785,11 +12843,11 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .wl-date, .wl-sep { display: none; }
 }
 
-/* Điện thoại: đặt SAU khối .quick-launch desktop để không bị left:50%/translateX đè.
+/* Điện thoại: đặt SAU khối .quick-launch-cluster desktop để không bị left:50%/translateX đè.
    Cùng left + --top-card-w với .map-title (không --map-title-left từ JS). */
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
-  .quick-launch,
-  html.is-phone .quick-launch {
+  .quick-launch-cluster,
+  html.is-phone .quick-launch-cluster {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap));
     left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
     right: auto;
@@ -12798,13 +12856,13 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
     max-width: none;
     z-index: 1460;
   }
-  html.title-dismissed .quick-launch,
-  html.is-phone.title-dismissed .quick-launch {
+  html.title-dismissed .quick-launch-cluster,
+  html.is-phone.title-dismissed .quick-launch-cluster {
     top: 12px;
   }
 }
 /* Ngang thấp + panel trái: ô tìm không đè header panel (select trục + «). */
-html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch {
+html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch-cluster {
   left: calc(max(4px, var(--safe-left, 0px)) + var(--phone-axis-w) + var(--phone-panel-w) + 12px);
   width: min(
     360px,
@@ -12816,8 +12874,8 @@ html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch {
   max-width: none;
 }
 html.is-phone .esc-hint {
-  left: calc(var(--info-left) + (100vw - var(--info-left) - var(--tb-btn) - 28px) / 2);
-  transform: translateX(-50%);
+  left: auto;
+  transform: none;
 }
 /* Chép thông tin lô: icon .pp-cite-btn trên hàng công cụ (không nút full-width). */
 .pp-cite-copy-tip {
