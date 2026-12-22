@@ -29,7 +29,9 @@ import {
   fitAdjustItemGl,
   setAdjustScanOpacityGl
 } from './maplibre/adjustGl.js';
+import { adjustBoundaryTipText, extractAdjustQdNumber, normalizeQdNumber } from './maplibre/adjustTip.js';
 import { mapGl } from './maplibre/cadDxfShared.js';
+import { pickDecisionCite } from './decisionCite.js';
 
 const CYAN = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ MapLibre adjustGl RANH)
 // Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445), dưới tem đường (450).
@@ -46,7 +48,7 @@ const LINE_Z = 449;
 const SCAN_TRANSPARENCY = 30;
 // Cùng độ dày ranh khu vực QHCT (2 px). Nét 5 px khi thu cả đồ án nuốt góc và trông như đứt đoạn.
 const LINE_STYLE = { color: CYAN, weight: 2, opacity: 1, dashArray: '10 6', dashOffset: '8', lineCap: 'butt', lineJoin: 'round', fill: false };
-const HOVER_STYLE = { color: '#3b82f6', weight: 3.8, lineJoin: 'round', fill: false };
+const HOVER_STYLE = { color: '#60a5fa', weight: 4.6, lineJoin: 'round', fill: false };
 export const ADJUST_PDF_MAX_BYTES = pdfMaxBytes(false);
 // Khóa lớp trong state.hiddenProjectLayers ("<Ten_QH>|dieu-chinh"), cùng cách lưu với PROJECT_LAYERS
 export const ADJUST_LAYER_KEY = 'dieu-chinh';
@@ -503,16 +505,38 @@ function layersOf(m) {
   return entry;
 }
 
+/** Metadata hiển thị trên thẻ ĐCCB / tooltip (số QĐ, ngày, cơ quan, mã) — lấy từ hồ sơ, không bịa. */
+function adjustCardMeta(it) {
+  const ma = String(it.dccbId || it.soTayMa || it.ma || '').trim();
+  const qd = extractAdjustQdNumber({
+    quyetDinh: it.quyetDinh || it.decision || '',
+    title: it.title || it.summary || '',
+    pdfName: it.pdf?.name || ''
+  }) || normalizeQdNumber(pickDecisionCite({
+    fileName: it.pdf?.name || '',
+    schemeDecision: it.quyetDinh || it.decision || '',
+    schemeDate: it.ngay || it.decisionDate || ''
+  }).replace(/\s+ngày\s+.*/i, ''));
+  const ngay = String(it.ngay || it.decisionDate || '').trim();
+  const coQuan = String(it.coQuan || it.capPheDuyet || it.agency || '').trim();
+  return { ma, qd, ngay, coQuan };
+}
+
 function popupHtml(it) {
   const on = active.has(it.id);
   const admin = isAdmin();
   const pending = it.status === 'pending';
   const data = `data-adj-id="${it.id}"`;
+  const meta = adjustCardMeta(it);
   const sw = (act, icon, text, hint, checked) => `<button type="button" class="adj-sw" role="switch" aria-checked="${checked}" data-adj-act="${act}" ${data}>
       <span class="adj-sw-ico">${ico(icon)}</span><span class="adj-sw-text">${text}<small>${hint}</small></span><span class="adj-sw-track"></span>
     </button>`;
   const tool = (act, icon, text, cls = '') => `<button type="button" class="adj-tool ${cls}" data-adj-act="${act}" ${data} title="${text}">${ico(icon)}<span>${text}</span></button>`;
   const facts = [
+    meta.ma ? ['Mã', escapeHtml(meta.ma)] : null,
+    meta.qd ? ['Số Quyết định', escapeHtml(meta.qd)] : null,
+    meta.ngay ? ['Ngày', escapeHtml(meta.ngay)] : null,
+    meta.coQuan ? ['Cơ quan phê duyệt', escapeHtml(meta.coQuan)] : null,
     ['Lô đất mới', fmtNum(it.lots || 0)],
     ['Cập nhật', escapeHtml(it.stamp || '—')],
     it.sender ? ['Người gửi', escapeHtml(it.sender)] : null,
@@ -550,7 +574,7 @@ function popupHtml(it) {
   </div>`;
 }
 
-// Pane bản đồ có transform nên ghim bảng lên #mapArea, cùng cách bảng công trình
+// Pane bản đồ có transform nên ghim bảng lên #mapArea, cùng cách bảng công trình (Leaflet)
 function pinAdjPopup(popup) {
   const el = popup.getElement();
   const host = document.getElementById('mapArea');
@@ -564,6 +588,56 @@ function pinAdjPopup(popup) {
   el.style.transform = '';
 }
 
+/** MapLibre: đóng thẻ ĐCCB trong #planInfoSlot — giữ thẻ lô / thửa nếu còn mở. */
+function releaseAdjCardSlotMl(wrap) {
+  wrap?.remove?.();
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return;
+  const lotOpen = !!slot.querySelector('#maplibreLotsPanel.is-open, .maplibre-lots-host.is-open');
+  const cad = document.getElementById('cadParcelCard');
+  const parcelOpen = !!slot.querySelector('#maplibreParcelPanel.is-open')
+    || !!(cad && !cad.hidden && cad.parentElement === slot);
+  if (lotOpen || parcelOpen || slot.querySelector('#adjDccbCard')) {
+    slot.hidden = false;
+    document.body.classList.add('plan-info-open');
+    return;
+  }
+  slot.hidden = true;
+  document.body.classList.remove('plan-info-open');
+}
+
+/**
+ * MapLibre: đưa bảng hồ sơ ĐCCB vào #planInfoSlot (panel trái), pattern #cadParcelCard.
+ * Tự mở panel trái nếu đang thu; cuộn trong slot; không nổi trên mapArea (tránh bị panel trái che).
+ */
+function placeAdjCardInLeftPanelMl(wrap) {
+  if (!wrap) return false;
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return false;
+  document.dispatchEvent(new CustomEvent('qh:axis-tab', {
+    detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
+  }));
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (pane) pane.hidden = false;
+  document.body.classList.remove('panel-collapsed', 'right-collapsed');
+  document.querySelectorAll('#adjDccbCard, .adj-popup[data-ml-adj="1"]').forEach((el) => {
+    if (el !== wrap) el.remove();
+  });
+  wrap.id = 'adjDccbCard';
+  wrap.classList.add('dock-card');
+  wrap.classList.remove('adj-dock');
+  if (wrap.parentElement !== slot) slot.appendChild(wrap);
+  const lot = document.getElementById('maplibreLotsPanel');
+  if (lot && lot.parentElement === slot && slot.firstElementChild !== lot) {
+    slot.insertBefore(lot, slot.firstElementChild);
+  }
+  slot.hidden = false;
+  document.body.classList.add('plan-info-open');
+  try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+  try { wrap.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); } catch { /* */ }
+  return true;
+}
+
 // Leaflet chặn click lan ra ngoài popup nên gắn bộ xử lý ngay trên nội dung
 function openPopup(m, it) {
   const box = document.createElement('div');
@@ -572,10 +646,9 @@ function openPopup(m, it) {
   box.addEventListener('click', (e) => { e.stopPropagation(); onAction(e); });
 
   if (isMapLibreEngine() || !m || typeof m.openPopup !== 'function') {
-    document.querySelectorAll('.adj-pop-box[data-ml-adj]').forEach((el) => el.remove());
-    const host = document.getElementById('mapArea') || document.body;
+    document.querySelectorAll('#adjDccbCard, .adj-popup[data-ml-adj="1"]').forEach((el) => el.remove());
     const wrap = document.createElement('div');
-    wrap.className = 'leaflet-popup adj-popup adj-dock';
+    wrap.className = 'leaflet-popup adj-popup dock-card';
     wrap.dataset.mlAdj = '1';
     // Dựng đúng khung popup Leaflet (wrapper mang nền tối + content) để bảng có nền tối như bản Leaflet
     const cwrap = document.createElement('div');
@@ -591,11 +664,15 @@ function openPopup(m, it) {
     close.className = 'leaflet-popup-close-button';
     close.setAttribute('aria-label', 'Đóng');
     close.textContent = '×';
-    close.addEventListener('click', (e) => { e.preventDefault(); wrap.remove(); });
+    close.addEventListener('click', (e) => { e.preventDefault(); releaseAdjCardSlotMl(wrap); });
     wrap.appendChild(close);
-    host.appendChild(wrap);
+    if (!placeAdjCardInLeftPanelMl(wrap)) {
+      wrap.classList.add('adj-dock');
+      wrap.classList.remove('dock-card');
+      (document.getElementById('mapArea') || document.body).appendChild(wrap);
+    }
     box._popup = {
-      close: () => wrap.remove(),
+      close: () => releaseAdjCardSlotMl(wrap),
       update: () => {},
       getElement: () => wrap
     };
@@ -685,10 +762,13 @@ function drawOnMapLibre() {
   const packed = paint.map((it) => {
     const on = active.has(it.id);
     const detail = on ? details.get(it.id)?.value : null;
+    const meta = adjustCardMeta(it);
     return {
       id: it.id,
       tenQH: it.tenQH,
       title: it.title,
+      quyetDinh: meta.qd,
+      pdfName: it.pdf?.name || '',
       boundary: it.boundary,
       lots: on && detail ? detail.lots : []
     };
@@ -783,7 +863,12 @@ function drawOn(m) {
     const line = L.geoJSON(it.boundary, {
       renderer: L1.lineR, bubblingMouseEvents: false, style: LINE_STYLE
     });
-    line.bindTooltip(`Điều chỉnh cục bộ · ${escapeHtml(it.tenQH)}`, { sticky: true, direction: 'top', className: 'dot-tip' });
+    const tipText = adjustBoundaryTipText({
+      quyetDinh: adjustCardMeta(it).qd,
+      title: it.title || '',
+      pdfName: it.pdf?.name || ''
+    });
+    line.bindTooltip(escapeHtml(tipText), { sticky: true, direction: 'top', className: 'dot-tip' });
     line.on('mouseover', () => line.eachLayer(l => { l.setStyle(HOVER_STYLE); l.getElement()?.classList.add('adj-glow'); }));
     line.on('mouseout', () => line.eachLayer(l => { l.setStyle(LINE_STYLE); l.getElement()?.classList.remove('adj-glow'); }));
     line.on('click', (e) => { if (!passToolClick(m, e)) openPopup(m, it); });

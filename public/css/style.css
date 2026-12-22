@@ -2076,9 +2076,11 @@ body.plan-info-open #planInfoSlot {
 }
 /* Thẻ thửa đất (#maplibreParcelPanel) xếp dưới thẻ lô trong #planInfoSlot */
 /* Thẻ thửa đầy đủ (#cadParcelCard) luôn xếp dưới thẻ lô quy hoạch trong #planInfoSlot */
+/* Thẻ ĐCCB (#adjDccbCard) trong panel trái — dưới thẻ lô, trên thửa nếu cùng mở */
 #planInfoSlot > #maplibreLotsPanel,
 #planInfoSlot > .maplibre-lots-host { order: 1; }
-#planInfoSlot > #cadParcelCard { order: 2; }
+#planInfoSlot > #adjDccbCard { order: 2; }
+#planInfoSlot > #cadParcelCard { order: 3; }
 #planInfoSlot > #maplibreParcelPanel {
   position: relative !important;
   inset: auto !important;
@@ -2175,6 +2177,29 @@ body.plan-info-open #planInfoSlot > .leaflet-popup.dock-card {
   background: var(--bg-dark) !important;
   z-index: auto;
   overflow: hidden;
+}
+/* Thẻ ĐCCB trong panel trái: viền xanh (không cam của thẻ lô), cuộn mượt trong slot */
+body.plan-info-open #planInfoSlot > #adjDccbCard.leaflet-popup.dock-card {
+  border: 1px solid rgba(47, 128, 255, 0.55) !important;
+  background: rgba(30, 41, 59, 0.98) !important;
+  max-height: min(70%, calc(100% - 8px));
+  flex: 0 1 auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+body.plan-info-open #planInfoSlot > #adjDccbCard .leaflet-popup-content-wrapper {
+  background-color: rgba(30, 41, 59, 0.98) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+body.plan-info-open #planInfoSlot > #adjDccbCard a.leaflet-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
 }
 /* Thửa: kéo full slot (nhiều trang). Thẻ lô QHPK/QHCT/QHC: cao theo nội dung, không để trống dưới. */
 body.plan-info-open #planInfoSlot > .cad-card {

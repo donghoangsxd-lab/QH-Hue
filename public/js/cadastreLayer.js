@@ -1489,13 +1489,14 @@ function placeParcelCardInLeftPanelMl(el) {
   try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
 }
 
-/** MapLibre: đóng riêng thẻ thửa — giữ thẻ lô nếu đang mở. */
+/** MapLibre: đóng riêng thẻ thửa — giữ thẻ lô / ĐCCB nếu đang mở. */
 function releaseParcelCardSlotMl(card) {
   if (!isMlEngine()) return;
   const slot = document.getElementById('planInfoSlot');
   if (!slot) return;
   const lotOpen = !!slot.querySelector('#maplibreLotsPanel.is-open, .maplibre-lots-host.is-open');
-  if (lotOpen) {
+  const adjOpen = !!slot.querySelector('#adjDccbCard');
+  if (lotOpen || adjOpen) {
     slot.hidden = false;
     document.body.classList.add('plan-info-open');
     return;

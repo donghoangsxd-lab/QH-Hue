@@ -50,7 +50,7 @@ const closeFn = lots.slice(lots.indexOf('const onPanelClose = () => {'), lots.in
 assert.doesNotMatch(closeFn, /cadParcelCard|closeParcel|Parcel/, 'nút đóng thẻ lô không đóng thẻ thửa');
 
 // Xếp chồng: lô trên, thửa dưới.
-assert.match(css, /#planInfoSlot > #cadParcelCard \{ order: 2; \}/, 'thẻ thửa xếp dưới thẻ lô');
+assert.match(css, /#planInfoSlot > #cadParcelCard \{ order: 3; \}/, 'thẻ thửa xếp dưới thẻ lô / ĐCCB');
 
 // SHELL_V khớp.
 const gv = read('public/js/gbaVersion.js').match(/SHELL_V = '([^']+)'/)[1];

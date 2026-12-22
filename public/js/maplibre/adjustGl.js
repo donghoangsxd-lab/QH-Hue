@@ -19,7 +19,8 @@ import { lotFillOpacity, lotWhitePatternOpacity } from './symbology.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
-import { wipeGrid, bboxOf, polygonsOf, lngLatToWorld, scanCorners } from './adjustWipeMath.js';
+import { wipeGrid, bboxOf, polygonsOf, lngLatToWorld, scanCorners, pointInGeom } from './adjustWipeMath.js';
+import { adjustBoundaryTipText } from './adjustTip.js';
 
 const PREVIEW = {
   src: 'adj-preview',
@@ -58,8 +59,12 @@ export function adjustLotFillOpacity(pattern, styleOpacity) {
 
 // Ranh ĐCCB: xanh dương đậm trên viền nền trắng tương phản (trước: cyan nhạt #22d3ee)
 const RANH = '#0052ff';
-const RANH_HOVER = '#3b82f6';
+const RANH_HOVER = '#60a5fa'; // hover sáng rõ hơn mặc định #0052ff
 const RANH_CASING = 'rgba(255,255,255,0.92)';
+const RANH_W = 3.2;
+const RANH_HOVER_W = 4.6;
+const RANH_CASING_W = 5.5;
+const RANH_CASING_HOVER_W = 7.2;
 let previewHandlers = null;
 let itemHandlers = null;
 let gesture = null;
@@ -122,12 +127,12 @@ function ensureItems(map) {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': RANH_CASING,
-        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 6, 5.5]
+        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_CASING_HOVER_W, RANH_CASING_W]
       }
     }, ANCHOR.tools);
   }
   if (!map.getLayer(ITEMS.ranh)) {
-    // Xanh dương đậm #0052ff 3,2 px nét đứt [4, 2], rê chuột sáng #3b82f6 3,8 px
+    // Xanh dương đậm #0052ff 3,2 px nét đứt [4, 2]; rê chuột sáng #60a5fa ~4,6 px
     map.addLayer({
       id: ITEMS.ranh,
       type: 'line',
@@ -136,7 +141,7 @@ function ensureItems(map) {
       layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: {
         'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_HOVER, RANH],
-        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 3.8, 3.2],
+        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_HOVER_W, RANH_W],
         'line-dasharray': [4, 2]
       }
     }, ANCHOR.tools);
@@ -436,6 +441,31 @@ function itemHits(map, point) {
   return out;
 }
 
+/** Ranh ĐCCB tại điểm: nét vẽ trước, rồi cả khu vực trong polygon (không thêm fill chặn click). */
+function boundaryAt(map, point) {
+  if (map.getLayer(ITEMS.ranh)) {
+    try {
+      const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
+      const hit = map.queryRenderedFeatures(box, { layers: [ITEMS.ranh] })
+        .find((f) => f.properties?.kind === 'boundary');
+      if (hit) return hit;
+    } catch { /* */ }
+  }
+  const src = map.getSource?.(ITEMS.src);
+  const feats = src?._data?.features || [];
+  if (!feats.length) return null;
+  let ll;
+  try { ll = map.unproject(point); } catch { return null; }
+  const pt = [ll.lng, ll.lat];
+  for (const f of feats) {
+    if (f.properties?.kind !== 'boundary' || !f.geometry) continue;
+    try {
+      if (pointInGeom(pt, f.geometry)) return f;
+    } catch { /* */ }
+  }
+  return null;
+}
+
 function clearHover(map) {
   const src = map.getSource?.(ITEMS.src);
   const feats = src?._data?.features || [];
@@ -475,20 +505,22 @@ function onClick(e) {
 function onMove(e) {
   const map = e.target;
   const hits = itemHits(map, e.point);
-  if (!hits.length) {
-    hideTip();
-    clearHover(map);
-    return;
-  }
-  const tip = hits?.[0]?.properties?.tip;
-  if (tip) showTip(tip, e.point);
-  else hideTip();
+  const lotHit = hits.find((f) => f.properties?.kind === 'lot' || f.properties?.kind === 'stamp' || f.properties?.kind === 'dot');
+  const bound = hits.find((f) => f.properties?.kind === 'boundary') || (!lotHit ? boundaryAt(map, e.point) : null);
 
   clearHover(map);
-  const bound = hits?.find((f) => f.properties?.kind === 'boundary');
   if (bound?.id != null) {
     try { map.setFeatureState({ source: ITEMS.src, id: bound.id }, { hover: true }); } catch { /* */ }
   }
+
+  // Lô / tem ưu tiên tip riêng; khu vực hoặc ranh ĐCCB → tip Quyết định số …
+  let tip = '';
+  if (lotHit?.properties?.tip) tip = lotHit.properties.tip;
+  else if (bound) tip = bound.properties?.tip || adjustBoundaryTipText(bound.properties || {});
+  else if (hits[0]?.properties?.tip) tip = hits[0].properties.tip;
+
+  if (tip) showTip(tip, e.point);
+  else hideTip();
   map.getCanvas().style.cursor = tip || bound ? 'pointer' : '';
 }
 
@@ -632,13 +664,21 @@ export function drawAdjustItemsGl(items, opts = {}) {
   const features = [];
   (items || []).forEach((it) => {
     if (!it.boundary) return;
+    const qdProps = {
+      quyetDinh: it.quyetDinh || it.decision || '',
+      title: it.title || '',
+      pdfName: it.pdfName || it.pdf?.name || ''
+    };
     features.push({
       type: 'Feature',
       id: `adj-b-${it.id}`,
       properties: {
         kind: 'boundary',
         adjId: String(it.id),
-        tip: `Điều chỉnh cục bộ · ${it.tenQH || ''}`,
+        quyetDinh: qdProps.quyetDinh,
+        title: qdProps.title,
+        pdfName: qdProps.pdfName,
+        tip: adjustBoundaryTipText(qdProps),
         fill: 'transparent',
         fillOpacity: 0,
         stroke: RANH,
@@ -694,5 +734,6 @@ export function fitAdjustItemGl(boundary) {
   if (map && b) fitBoundsGl(map, b, { maxZoom: 18, padding: 40 });
 }
 
-export { isMapLibreEngine };
+export { isMapLibreEngine, adjustBoundaryTipText };
+export { normalizeQdNumber, extractAdjustQdNumber } from './adjustTip.js';
 
