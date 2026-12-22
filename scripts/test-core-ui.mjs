@@ -531,7 +531,11 @@ assert.doesNotMatch(read('public/js/catalogTable.js'), /catalog-add-dccb/);
 {
   const cat = read('public/js/catalogTable.js');
   const addFn = cat.slice(cat.indexOf('function onAddDataClick'), cat.indexOf('export function initCatalogTable'));
-  // 15/12 (Dong): nút + cột «Thêm» mở Đề xuất › Bổ sung, chọn sẵn đồ án của dòng.
+  // Tách 2 nút: «+ ĐCCB» → form ĐCCB; «Bổ sung hồ sơ QH» → Đề xuất › Bổ sung.
+  assert.match(cat, /function onAddDccbClick\(/);
+  assert.match(cat, /openCatalogLocal\(/);
+  assert.match(cat, /class="catalog-add-local"/);
+  assert.match(cat, /Bổ sung hồ sơ QH/);
   assert.match(addFn, /openSupplementForRow/);
   assert.match(cat, /focusHoSoSupplement\(tenQH, \{ qmode: 'add' \}\)/);
   assert.match(cat, /focusAdjustSupplement\(tenQH,\s*adjustId\)/);
