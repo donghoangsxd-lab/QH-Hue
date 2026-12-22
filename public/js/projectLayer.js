@@ -601,7 +601,7 @@ export function listPlanCatalogProjects() {
 }
 
 // Link chia sẻ: mở đúng đồ án (bỏ ẩn, hiện lô, viền đậm, panel dưới) nhưng giữ nguyên khung nhìn URL
-export function shareOpenProject(name) {
+export function shareOpenProject(name, opts = {}) {
   const wanted = String(name || '').trim();
   if (!wanted) return false;
   focusExtra = null;
@@ -624,7 +624,10 @@ export function shareOpenProject(name) {
   markPicked(p.name);
   focusProjectLots(p.name);
   revealInList(p);
-  document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: p.name }));
+  // fromContextMenu: menu chuột phải → chọn cấp QH → chỉ mở thẻ lô + brief; không mở bảng Thông tin đồ án.
+  const ev = new CustomEvent(PROJECT_INFO_EVENT, { detail: p.name });
+  if (opts?.fromContextMenu) ev.fromLot = true;
+  document.dispatchEvent(ev);
   return true;
 }
 
@@ -762,7 +765,7 @@ export function openInspectDecision(name) {
   openOrAssign(decisionTarget(p));
 }
 
-function openMany(hits, kind, geom) {
+function openMany(hits, kind, geom, opts = {}) {
   const same = byOverlap(hits.filter(p => p.level === kind), geom);
   const primary = same[0];
   if (!primary) {
@@ -795,7 +798,11 @@ function openMany(hits, kind, geom) {
     && hits.every(p => state.lotProjects.has(p.name) && kindOn(p.name));
   if (ready) {
     drawFocus();
-    if (peersChanged) document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: primary.name }));
+    if (peersChanged) {
+      const ev = new CustomEvent(PROJECT_INFO_EVENT, { detail: primary.name });
+      if (opts?.fromContextMenu) ev.fromLot = true;
+      document.dispatchEvent(ev);
+    }
     return primary.name;
   }
   state.lotProjects.clear();
@@ -815,7 +822,9 @@ function openMany(hits, kind, geom) {
   markPicked(primary.name);
   focusProjectLots(primary.name);
   revealInList(primary);
-  document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: primary.name }));
+  const evMany = new CustomEvent(PROJECT_INFO_EVENT, { detail: primary.name });
+  if (opts?.fromContextMenu) evMany.fromLot = true;
+  document.dispatchEvent(evMany);
   return primary.name;
 }
 
@@ -971,12 +980,12 @@ export function tryOpenFlatLotsAt(latlng) {
  * Đồ án nhỏ nhất cấp kind (QHPK / QHCT / QHC) chứa điểm: bật lô và viền, giữ nguyên khung nhìn.
  * Không có đồ án tại điểm → null.
  */
-export function openProjectAt(latlng, kind) {
+export function openProjectAt(latlng, kind, opts = {}) {
   const best = smallestProjectAt(latlng, kind);
   if (!best) return null;
   const lotsOn = best.level !== 'QHPK' || state.lotProjects.has(best.name);
   if (state.focusedProject === best.name && focusName === best.name && lotsOn) return best.name;
-  shareOpenProject(best.name);
+  shareOpenProject(best.name, opts);
   return best.name;
 }
 
@@ -994,7 +1003,7 @@ function schemesCovering(kind, geom) {
  * Tra cứu theo hình: lô của mọi đồ án giao vùng (QHPK và QHCT, hoặc QHC khi đang ở lớp đó).
  * Thẻ liệt kê mọi đồ án đúng cấp đang chọn. Lỗ phủ tối là hợp ranh các đồ án đó.
  */
-export function openInspectProjects(latlng, kind, geom) {
+export function openInspectProjects(latlng, kind, geom, opts = {}) {
   const hostM2 = geomArea(geom);
   const hits = schemesCovering(kind, geom);
   const same = byOverlap(hits.filter(p => p.level === kind), geom);
@@ -1002,7 +1011,7 @@ export function openInspectProjects(latlng, kind, geom) {
     if (!inspectSnap && viewStash) inspectSnap = viewStash;
     viewStash = null;
     inspectHostM2 = hostM2;
-    return openMany(hits, kind, geom);
+    return openMany(hits, kind, geom, opts);
   }
   viewStash = null;
   const hadExtra = !!focusExtra || levelPeers.length > 0;
@@ -1013,9 +1022,9 @@ export function openInspectProjects(latlng, kind, geom) {
   holdPeers = true;
   let name = null;
   try {
-    name = same.length ? openProjectAt(latlng, kind) : null;
+    name = same.length ? openProjectAt(latlng, kind, opts) : null;
     if (!name && same[0]) {
-      shareOpenProject(same[0].name);
+      shareOpenProject(same[0].name, opts);
       name = same[0].name;
     }
   } finally {
@@ -1035,7 +1044,11 @@ export function openInspectProjects(latlng, kind, geom) {
     return null;
   }
   if (hadExtra) drawFocus();
-  if (name === already) document.dispatchEvent(new CustomEvent(PROJECT_INFO_EVENT, { detail: name }));
+  if (name === already) {
+    const ev = new CustomEvent(PROJECT_INFO_EVENT, { detail: name });
+    if (opts?.fromContextMenu) ev.fromLot = true;
+    document.dispatchEvent(ev);
+  }
   return name;
 }
 

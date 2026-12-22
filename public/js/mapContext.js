@@ -7,7 +7,7 @@ import { isZoomWindowOn } from './zoomWindow.js';
 import { map, wardNameAt, toggleMeasure, handleMeasureClick, inspectAccessAt, consumeMeasureContext, getSketchCloneSources } from './mapEngine.js';
 import { inspectAccessGlAt } from './maplibre/inspectAccessGl.js';
 import { planMap } from './planMap.js';
-import { openParcelAt, openPlanAt, planLevelsAt, parcelFactsAt, openParcelSketchSource } from './cadastreLayer.js';
+import { openParcelAt, openPlanAt, planLevelsAt, planLevelsWithOverlapAt, parcelFactsAt, openParcelSketchSource } from './cadastreLayer.js';
 import { LOTS_PROGRESS_EVENT, lotsRevision } from './projectFiles.js';
 import { openStreetView } from './streetView.js';
 import { cloneSelectionToSketch } from './sketchLayer.js';
@@ -59,6 +59,7 @@ function saveNotes() {
 
 function closeMenu() {
   if (menuEl?._onLots) document.removeEventListener(LOTS_PROGRESS_EVENT, menuEl._onLots);
+  menuEl?._subFly?.remove();
   menuEl?._fly?.remove();
   menuEl?.remove();
   menuEl = null;
@@ -345,22 +346,74 @@ function armPlanFly(menu, latlng, targetMap) {
   fly.addEventListener('contextmenu', (e) => e.preventDefault());
   document.body.appendChild(fly);
   menu._fly = fly;
+
+  // Sub-submenu for levels with ≥2 overlapping plans.
+  let subFly = null;
+  let subHot = false;
+  const hideSubFly = (force) => {
+    if (!subFly) return;
+    if (force) { subHot = false; subFly.hidden = true; return; }
+    setTimeout(() => { if (!subHot && subFly) subFly.hidden = true; }, 160);
+  };
+  const showSubFly = (btn, plans) => {
+    if (!subFly) {
+      subFly = document.createElement('div');
+      subFly.className = 'map-ctx-fly';
+      subFly.setAttribute('role', 'menu');
+      document.body.appendChild(subFly);
+      menu._subFly = subFly;
+      subFly.addEventListener('pointerenter', () => { subHot = true; });
+      subFly.addEventListener('pointerleave', () => { subHot = false; hideSubFly(); });
+      subFly.addEventListener('click', (e) => {
+        const planName = e.target.closest('[data-plan]')?.dataset.plan;
+        const levelId = e.target.closest('[data-plan]')?.dataset.level;
+        if (!planName || !levelId) return;
+        closeMenu();
+        openPlanAt(latlng, targetMap, levelId, { fromContextMenu: true });
+      });
+    }
+    subHot = true;
+    subFly.hidden = false;
+    subFly.innerHTML = plans.map(p =>
+      `<button type="button" class="map-ctx-item" role="menuitem" data-plan="${escapeHtml(p.name)}" data-level="${escapeHtml(btn.dataset.level)}">${escapeHtml(p.tenTomTat)}</button>`
+    ).join('');
+    // Position subFly to the right of btn.
+    const btnRect = btn.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const sfW = 200;
+    let left = btnRect.right + 2;
+    if (left + sfW > vw) left = btnRect.left - sfW - 2;
+    subFly.style.left = `${left}px`;
+    subFly.style.top = `${Math.min(btnRect.top, vh - 10)}px`;
+  };
+
   let hot = false;
   const show = () => { hot = true; placeFly(row, fly); };
   const hide = () => {
     hot = false;
-    setTimeout(() => { if (!hot) fly.hidden = true; }, 160);
+    setTimeout(() => { if (!hot) { fly.hidden = true; hideSubFly(true); } }, 160);
   };
   row.addEventListener('pointerenter', show);
   row.addEventListener('pointerleave', hide);
   fly.addEventListener('pointerenter', show);
   fly.addEventListener('pointerleave', hide);
   fly.addEventListener('click', (e) => {
-    const id = e.target.closest('[data-level]')?.dataset.level;
+    const btn = e.target.closest('[data-level]');
+    const id = btn?.dataset.level;
     if (!id) return;
+    // If this level has a sub-submenu (data-has-sub), do not open yet — sub handles it.
+    if (btn.dataset.hasSub) return;
     closeMenu();
-    openPlanAt(latlng, targetMap, id);
+    openPlanAt(latlng, targetMap, id, { fromContextMenu: true });
   });
+  fly.addEventListener('pointerenter', (e) => {
+    const btn = e.target.closest('[data-level]');
+    if (!btn || !btn.dataset.hasSub) { hideSubFly(); return; }
+    const plans = JSON.parse(btn.dataset.plans || '[]');
+    showSubFly(btn, plans);
+  }, true);
+
   let shown = '';
   let ticket = 0;
   let watchRev = -1;
@@ -373,8 +426,14 @@ function armPlanFly(menu, latlng, targetMap) {
     shown = sig;
     if (!list.length) fly.innerHTML = '<div class="map-ctx-note">Không có lô đất quy hoạch tại vị trí này</div>';
     else {
-      fly.innerHTML = list.map(choice =>
-        `<button type="button" class="map-ctx-item" role="menuitem" data-level="${choice.id}">${escapeHtml(choice.label)}</button>`).join('');
+      fly.innerHTML = list.map(choice => {
+        const hasOverlap = choice.plans && choice.plans.length >= 2;
+        const extra = hasOverlap
+          ? ` data-has-sub="1" data-plans="${escapeHtml(JSON.stringify(choice.plans))}" title="${escapeHtml(choice.plans.map(p => p.tenTomTat).join(', '))}"`
+          : '';
+        const arrow = hasOverlap ? ' ▶' : '';
+        return `<button type="button" class="map-ctx-item" role="menuitem" data-level="${escapeHtml(choice.id)}"${extra}>${escapeHtml(choice.label)}${arrow}</button>`;
+      }).join('');
     }
     if (!fly.hidden) placeFly(row, fly);
   };
@@ -382,7 +441,7 @@ function armPlanFly(menu, latlng, targetMap) {
     const mine = ++ticket;
     const rev = lotsRevision();
     watchRev = rev;
-    planLevelsAt(latlng).then(list => {
+    planLevelsWithOverlapAt(latlng).then(list => {
       if (menuEl !== menu || mine !== ticket) return;
       if (lotsRevision() !== rev) { pull(); return; }
       paint(list);
@@ -458,7 +517,7 @@ async function openMenu(ev, latlng, targetMap) {
       });
     } else if (act === 'plan') {
       // Bấm thẳng mục: cấp chi tiết nhất còn lô; submenu chỉ cấp có lô (gồm QH756).
-      openPlanAt(latlng, targetMap);
+      openPlanAt(latlng, targetMap, undefined, { fromContextMenu: true });
     } else if (act === 'ward') {
       // Giữ trục / cấp đang xem (B+QHPK → lô QHPK trong phường…); cùng droplist #wardSelector panel dưới.
       void (async () => {
@@ -612,7 +671,7 @@ export function initMapContext(list) {
   });
   drawNotes();
   document.addEventListener('pointerdown', (e) => {
-    if (menuEl && !menuEl.contains(e.target) && !menuEl._fly?.contains(e.target)) closeMenu();
+    if (menuEl && !menuEl.contains(e.target) && !menuEl._fly?.contains(e.target) && !menuEl._subFly?.contains(e.target)) closeMenu();
     if (placeEl && !placeEl.contains(e.target)) closePlace();
   }, true);
   document.addEventListener('keydown', (e) => {
