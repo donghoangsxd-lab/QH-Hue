@@ -1,4 +1,4 @@
-﻿// Bảng danh mục độc lập: trục B mở đồ án quy hoạch (sổ tay + đối soát bản đồ); trục F mở dự án đầu tư.
+// Bảng danh mục độc lập: trục B mở đồ án quy hoạch (sổ tay + đối soát bản đồ); trục F mở dự án đầu tư.
 import { state } from './state.js';
 import { createSoTayAddForm } from './soTayAddForm.js';
 import { escapeHtml, ico, showToast, loadHtml2Pdf, inlineSpriteIcons, RIGHT_TAB_EVENT, bindCommitSearch, setCommittedSearch } from './utils.js';
@@ -2926,49 +2926,42 @@ async function onZoom(key) {
   }
 }
 
-function closeAddMenus() {
-  document.querySelectorAll('.catalog-add-menu').forEach((m) => { m.hidden = true; });
-}
-
-function openAddMenu(btn) {
-  closeAddMenus();
-  const cell = btn.closest('td');
-  if (!cell) return;
-  let menu = cell.querySelector('.catalog-add-menu');
-  if (!menu) return;
-  menu._home = cell;
-  menu.hidden = false;
-}
-
-function onAddChoiceClick(btn) {
-  closeAddMenus();
-  const kind = btn.dataset.catalogAddKind;
-  if (kind === 'local') {
-    const ma = String(btn.dataset.catalogAddMa || '').trim();
-    const tenQH = String(btn.dataset.catalogAddTenqh || '').trim();
-    const name = String(btn.dataset.catalogAddName || tenQH).trim();
-    openCatalogLocal({ ma, tenQH, name });
-    return;
-  }
-  void onAddDataClick(btn);
-}
-
-/** Nút «Bổ sung hồ sơ QH»: mở Đề xuất › Quy hoạch › Bổ sung, chọn sẵn đồ án của dòng. */
+/** Nút + cuối hàng: chỉ ĐCCB text. Admin thiếu ranh → pick trên map; file bản vẽ → Đề xuất bên phải. */
 function onAddDataClick(btn) {
-  void openSupplementForRow(String(btn.dataset.catalogAddTenqh || '').trim());
+  // Nút «+» cột Thêm: mở Đề xuất › Quy hoạch › Bổ sung, chọn sẵn đồ án của dòng.
+  void openSupplementForRow(btn);
 }
 
-async function openSupplementForRow(tenQH) {
+async function openSupplementForRow(btn) {
+  const tenQH = String(btn.dataset.catalogAddTenqh || '').trim();
   if (!tenQH) { showToast('Dòng này chưa gắn tên đồ án trên bản đồ — chọn đồ án trong Đề xuất › Bổ sung.', 'info'); return; }
-  closeCatalogTable();
   document.dispatchEvent(new CustomEvent(RIGHT_TAB_EVENT, { detail: { tab: 'tabAdd', open: true } }));
   const { focusHoSoSupplement } = await import('./entryFlows.js');
   focusHoSoSupplement(tenQH, { qmode: 'add' });
+  showToast(`Đã mở Đề xuất › Bổ sung cho «${tenQH}».`, 'info');
 }
 
- = { openCatalogLocal };
-  void _ocl({ ma, tenQH: '', name: '' });
+function onAddDataClickLegacy(btn) {
+  const tenQH = String(btn.dataset.catalogAddTenqh || '').trim();
+  const ma = String(btn.dataset.catalogAddMa || '').trim();
+  const status = String(btn.dataset.catalogAddStatus || '').trim();
+  const hasBound = btn.dataset.catalogAddBound === '1';
+  const level = String(btn.dataset.catalogAddLevel || '').trim();
+  if (isAdmin() && status === 'chi_ban_do' && tenQH) {
+    openAdoptSoTay(tenQH);
+    return;
+  }
+  if (isAdmin() && !hasBound && ma) {
+    openLinkPick(ma, level);
+    return;
+  }
+  if (!ma) {
+    showToast('Đồ án chưa có mã sổ tay — không bổ sung ĐCCB text được. File bản vẽ dùng nút Đề xuất bên phải.', 'info');
+    return;
+  }
+  openAddDccb(ma);
 }
+
 export function initCatalogTable() {
   if (ready) return;
   ready = true;
@@ -3201,13 +3194,7 @@ export function initCatalogTable() {
     }
     const addData = e.target.closest('.catalog-add-data');
     if (addData) {
-      const cell = addData.closest('td');
-      const menu = cell && cell.querySelector('.catalog-add-menu');
-      if (menu) {
-        if (menu.hidden) openAddMenu(addData); else closeAddMenus();
-      } else {
-        void onAddDataClick(addData);
-      }
+      onAddDataClick(addData);
       return;
     }
     const btn = e.target.closest('[data-catalog-zoom]');
