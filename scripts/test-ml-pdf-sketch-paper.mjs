@@ -330,6 +330,7 @@ function makeJsPdfStub() {
   assert.ok(swM, 'sw.js SHELL_V đúng định dạng 2026\\d{4}[a-z]+');
   assert.equal(m[1], swM[1], 'gbaVersion.js và sw.js SHELL_V phải khớp');
   const v = m[1];
+  assert.match(sw, new RegExp(`SHELL_V\\s*=\\s*'${v}'`));
   assert.ok((html.split(v).length - 1) >= 3, `index.html ≥3 chỗ ${v}`);
 }
 
