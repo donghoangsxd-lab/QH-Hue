@@ -50,9 +50,11 @@ assert.match(dashJs, /minRotation:\s*45/);
 assert.match(dashJs, /fitXaHoiWardChartWidth/);
 assert.match(coreJs, /'9-TM': 'Chợ\/TTTM'/);
 
-// 5. SHELL_V đủ 5 chỗ = 20261223j.
-assert.match(read('public/js/gbaVersion.js'), /export const SHELL_V = '20261223j'/);
-assert.match(read('public/sw.js'), /const SHELL_V = '20261223j'/);
-assert.equal((html.match(/20261223j/g) || []).length, 3, 'index.html phải có đúng 3 chỗ SHELL_V 20261223j');
+// 5. SHELL_V dạng 2026XXXX… và nhất quán đủ 5 chỗ (gbaVersion.js, sw.js, 3 chỗ index.html).
+const shellM = read('public/js/gbaVersion.js').match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
+assert.ok(shellM, 'gbaVersion.js SHELL_V dạng 2026\\d{4}[a-z]+');
+const shellV = shellM[1];
+assert.match(read('public/sw.js'), new RegExp(`const SHELL_V = '${shellV}'`));
+assert.equal((html.match(new RegExp(shellV, 'g')) || []).length, 3, `index.html phải có đúng 3 chỗ SHELL_V ${shellV}`);
 
 console.log('test-dashboard-d-grid ok');

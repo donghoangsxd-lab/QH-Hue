@@ -64,24 +64,52 @@ export async function exportPagePng(mapCanvas, layoutJob, meta = {}) {
 }
 
 /**
- * Tạo jsPDF landscape theo khổ — cùng quy ước printVector.createPdf
- * (format = [hMm, wMm] đứng + orientation landscape).
+ * Tạo jsPDF theo khổ — cùng quy ước printVector.createPdf
+ * (format = [shortMm, longMm] đứng + orientation). jsPDF không có named 2a0/4a0.
  *
  * @param {function|object} jsPdf — constructor `window.jspdf.jsPDF` hoặc factory `(opts)=>pdf`
- * @param {{ wMm: number, hMm: number, orientation?: string }} paper
+ * @param {{ wMm: number, hMm: number, orientation?: string, id?: string }} paper
  * @param {object[]} [fonts] — [{ file, b64, style }] nếu đã load (Be Vietnam Pro)
  */
 export function createPrintPdf(jsPdf, paper, fonts = []) {
   const orientation = paper.orientation === 'portrait' ? 'portrait' : 'landscape';
-  // jsPDF: mảng [w,h] là khổ đứng; landscape đảo cạnh
-  const format = orientation === 'landscape'
-    ? [paper.hMm, paper.wMm]
-    : [paper.wMm, paper.hMm];
+  let wMm = Number(paper.wMm);
+  let hMm = Number(paper.hMm);
+  // Fallback ISO nếu thiếu số (tránh string id → A4)
+  if (!Number.isFinite(wMm) || !Number.isFinite(hMm) || wMm <= 0 || hMm <= 0) {
+    const ISO = {
+      a4: [210, 297], a3: [297, 420], a2: [420, 594], a1: [594, 841],
+      a0: [841, 1189], '2a0': [1189, 1682], '4a0': [1682, 2378]
+    };
+    const pair = ISO[String(paper.id || '').toLowerCase()];
+    if (!pair) throw new Error('createPrintPdf: thiếu wMm/hMm');
+    hMm = pair[0];
+    wMm = pair[1];
+  }
+  if (orientation === 'landscape' && hMm > wMm) {
+    const t = wMm; wMm = hMm; hMm = t;
+  }
+  if (orientation === 'portrait' && wMm > hMm) {
+    const t = wMm; wMm = hMm; hMm = t;
+  }
+  // jsPDF: mảng là khổ đứng; landscape đảo cạnh
+  const format = orientation === 'landscape' ? [hMm, wMm] : [wMm, hMm];
 
   const Ctor = jsPdf.jsPDF || jsPdf;
   const pdf = typeof Ctor === 'function'
     ? new Ctor({ unit: 'mm', format, orientation, compress: true })
     : Ctor({ unit: 'mm', format, orientation, compress: true });
+
+  const gotW = pdf.internal?.pageSize?.getWidth?.();
+  const gotH = pdf.internal?.pageSize?.getHeight?.();
+  const expectW = orientation === 'landscape' ? wMm : wMm;
+  const expectH = orientation === 'landscape' ? hMm : hMm;
+  if (Number.isFinite(gotW) && Number.isFinite(gotH)
+    && (Math.abs(gotW - expectW) > 0.75 || Math.abs(gotH - expectH) > 0.75)) {
+    throw new Error(
+      `createPrintPdf: pageSize ${gotW}×${gotH} mm ≠ ${expectW}×${expectH} mm`
+    );
+  }
 
   for (const f of fonts) {
     if (f?.file && f?.b64) {

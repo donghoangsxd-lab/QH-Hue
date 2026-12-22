@@ -356,7 +356,16 @@ assert.match(html, /id="sketchTextMapLock"/);
 assert.match(html, /id="sketchTextBoxStyle"/);
 assert.match(html, /Khóa cỡ chữ theo tỷ lệ bản đồ/);
 assert.match(html, /sketch-text-opts-line/);
-assert.match(html, /SHELL_V 20261223j|v=20261223j/);
+const shellM = fs.readFileSync(path.join(root, 'public/js/gbaVersion.js'), 'utf8')
+  .match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
+assert.ok(shellM, 'gbaVersion.js SHELL_V dạng 2026\\d{4}[a-z]+');
+const shellV = shellM[1];
+assert.match(html, new RegExp(`SHELL_V ${shellV}|v=${shellV}`));
+assert.match(
+  fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'),
+  new RegExp(`const SHELL_V = '${shellV}'`)
+);
+assert.equal((html.match(new RegExp(shellV, 'g')) || []).length, 3, `index.html phải có đúng 3 chỗ SHELL_V ${shellV}`);
 
 const css = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8');
 assert.match(css, /#sketchTextRow\s+\.sketch-lock|#sketchTextMapLock/);
