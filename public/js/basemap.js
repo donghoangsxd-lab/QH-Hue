@@ -20,9 +20,9 @@ export const GEE_NATIVE_ZOOM = 19;
 const BASEMAPS = {
   google: {
     label: 'Google vệ tinh',
-    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
-    // Vệ tinh Google trên địa bàn Huế còn ảnh tới z22
-    opts: { maxNativeZoom: 22, subdomains: '0123', attribution: 'Imagery &copy; Google' }
+    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&scale=2',
+    // scale=2 → ô 512×512; native tới z21 (z22&scale=2 → 404); MAP_MAX_ZOOM 22 overzoom
+    opts: { maxNativeZoom: 21, subdomains: '0123', attribution: 'Imagery &copy; Google' }
   },
   // World Imagery công khai (không API key). Tuỳ chọn khi Google cùng z vẫn nhiều mây — không đổi mặc định.
   esri: {
@@ -75,8 +75,8 @@ export function preferVietnameseLabels(style) {
 
 // Tem đường + tên công trình (nền trong suốt) phủ trên ranh lô để nhận biết vị trí khi duyệt từng khu đất
 const LABELS = {
-  url: 'https://mt{s}.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
-  opts: { maxNativeZoom: 22, subdomains: '0123', attribution: 'Nhãn &copy; Google' }
+  url: 'https://mt{s}.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff&scale=2',
+  opts: { maxNativeZoom: 21, subdomains: '0123', attribution: 'Nhãn &copy; Google' }
 };
 const LABELS_PANE = 'labelsPane';
 

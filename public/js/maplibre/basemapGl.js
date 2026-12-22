@@ -3,12 +3,12 @@
 
 import { preferVietnameseLabels } from '../basemap.js';
 import { ANCHOR } from './style.js';
-import { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
+import { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_MAX_ZOOM, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
 export const BASEMAP_EVENT = 'qh:basemap';
-export { GOOGLE_RASTER_TILE_SIZE, googleSatTileZoom, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
+export { GOOGLE_RASTER_TILE_SIZE, GOOGLE_SAT_MAX_ZOOM, googleSatTileZoom, GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
 
-/** Cùng URL Leaflet basemap.js (lyrs=s, không hl) — dùng lại DOM sat khi bật raster QHC. */
+/** Cùng URL Leaflet basemap.js (lyrs=s, scale=2, không hl) — dùng lại DOM sat khi bật raster QHC. */
 export const GOOGLE_SAT_TILES = GOOGLE_SAT_TILE_URLS;
 const GOOGLE_TILES = GOOGLE_SAT_TILES;
 
@@ -113,10 +113,10 @@ export function ensureGlsProtocol() {
 
 const LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const LABEL_TILES = [
-  'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
-  'https://mt1.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
-  'https://mt2.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff',
-  'https://mt3.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff'
+  'https://mt0.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff&scale=2',
+  'https://mt1.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff&scale=2',
+  'https://mt2.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff&scale=2',
+  'https://mt3.google.com/vt/lyrs=h&hl=vi&x={x}&y={y}&z={z}&apistyle=s.t%3A33%7Cp.v%3Aoff&scale=2'
 ];
 
 let current = 'google';
@@ -130,6 +130,7 @@ function ensureSatSource(map) {
     type: 'raster',
     tiles: GOOGLE_TILES,
     tileSize: GOOGLE_RASTER_TILE_SIZE,
+    maxzoom: GOOGLE_SAT_MAX_ZOOM,
     attribution: 'Ảnh © Google'
   });
 }
@@ -191,6 +192,7 @@ function ensureLabelsSource(map) {
     tiles: LABEL_TILES,
     // Cùng tileSize vệ tinh — nhãn Google khớp cấp ảnh nền.
     tileSize: GOOGLE_RASTER_TILE_SIZE,
+    maxzoom: GOOGLE_SAT_MAX_ZOOM,
     attribution: 'Nhãn © Google'
   });
 }
