@@ -28,7 +28,8 @@ const SRC = {
   vungGd: 'env-truotlo-vung-gd',
   vungKs: 'env-truotlo-vung-ks',
   luQuet: 'env-truotlo-lu-quet',
-  xoiLo: 'env-truotlo-xoi-lo'
+  xoiLo: 'env-truotlo-xoi-lo',
+  hover: 'env-truotlo-hover'
 };
 
 const LAYER = {
@@ -38,7 +39,10 @@ const LAYER = {
   vungKsLine: 'env-truotlo-vung-ks-line',
   diem: 'env-truotlo-diem-circle',
   luQuet: 'env-truotlo-lu-quet-circle',
-  xoiLo: 'env-truotlo-xoi-lo-circle'
+  xoiLo: 'env-truotlo-xoi-lo-circle',
+  hoverHalo: 'env-truotlo-hover-halo',
+  hoverLine: 'env-truotlo-hover-line',
+  hoverCircle: 'env-truotlo-hover-circle'
 };
 
 const COUNTS = {
@@ -54,7 +58,8 @@ const FILL_LAYERS = [LAYER.vungGdFill, LAYER.vungKsFill];
 const ALL_LAYERS = [
   LAYER.vungGdFill, LAYER.vungGdLine,
   LAYER.vungKsFill, LAYER.vungKsLine,
-  LAYER.diem, LAYER.luQuet, LAYER.xoiLo
+  LAYER.diem, LAYER.luQuet, LAYER.xoiLo,
+  LAYER.hoverHalo, LAYER.hoverLine, LAYER.hoverCircle
 ];
 
 const emptyFc = () => ({ type: 'FeatureCollection', features: [] });
@@ -69,6 +74,8 @@ let loadPromise = null;
 let cache = null;
 let popup = null;
 let clickWired = false;
+let hoverWired = false;
+let hoverKey = '';
 
 function beforeLabels(map) {
   return map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
@@ -181,17 +188,52 @@ function pointPopupHtml(p, kind) {
   return `<div class="truotlo-popup"><div class="truotlo-popup-title">${title}</div>${body}<div class="truotlo-popup-src">${escapeHtml(POPUP_SOURCE)}</div></div>`;
 }
 
-function polyPopupHtml(p) {
-  const muc = p.muc_do;
-  let mucLabel = muc;
-  if (muc === 1 || muc === '1') mucLabel = '1 (cao)';
-  else if (muc === 0 || muc === '0') mucLabel = '0 (thấp hơn)';
-  const parts = [
-    row('Tên vùng', p.ten),
-    row('Xã/Phường 2025', p.xa_2025),
-    hasValue(muc) ? row('Mức độ', mucLabel) : ''
-  ].filter(Boolean).join('') || '<div class="truotlo-muted">Không có thuộc tính hiển thị.</div>';
-  return `<div class="truotlo-popup"><div class="truotlo-popup-title">${escapeHtml(p.ten || 'Vùng')}</div>${parts}<div class="truotlo-popup-src">${escapeHtml(POPUP_SOURCE)}</div></div>`;
+function adviceHtml(text) {
+  return `<div class="truotlo-advice">${escapeHtml(text)}</div>`;
+}
+
+function polyPopupHtml(p, lid) {
+  let title = p.ten || 'Vùng';
+  let parts = [];
+  let advice = '';
+
+  if (lid === LAYER.vungGdFill) {
+    title = p.ten || 'Vùng trượt lở giải đoán';
+    let phanLoai = '';
+    if (p.muc_do === 1 || p.muc_do === '1') {
+      phanLoai = 'Mức 1 — Ưu tiên kiểm tra thực địa';
+    } else if (p.muc_do === 0 || p.muc_do === '0') {
+      phanLoai = 'Mức 0 — Vùng giải đoán mức thường';
+    }
+    parts = [
+      row('Loại vùng', 'Vùng trượt lở giải đoán (ảnh viễn thám)'),
+      row('Tên vùng', p.ten),
+      row('Xã/Phường 2025', p.xa_2025),
+      row('Ngày ảnh giải đoán', p.ngay_ghi_nhan),
+      phanLoai ? row('Phân loại gốc', phanLoai) : ''
+    ];
+    advice = adviceHtml(
+      'Khuyến cáo: Khu vực có dấu hiệu trượt lở theo giải đoán ảnh viễn thám (tỷ lệ 1:50.000, chưa đo vẽ chi tiết thực địa). Cần khảo sát địa chất công trình thực địa để kiểm chứng trước khi bố trí dân cư hoặc công trình hạ tầng.'
+    );
+  } else if (lid === LAYER.vungKsFill) {
+    title = p.ten || p.id || 'Vùng khảo sát chi tiết';
+    parts = [
+      row('Loại vùng', 'Vùng khoanh khảo sát chi tiết trượt lở'),
+      row('Mã vùng', p.ten || p.id),
+      row('Xã/Phường 2025', p.xa_2025)
+    ];
+    advice = adviceHtml(
+      'Khuyến cáo: Khu vực nằm trong phạm vi đã khoanh khảo sát chi tiết trượt lở. Cần đối chiếu hồ sơ khảo sát địa chất của Sở NN&MT trước khi đề xuất quy hoạch hoặc đầu tư xây dựng.'
+    );
+  } else {
+    parts = [
+      row('Tên vùng', p.ten),
+      row('Xã/Phường 2025', p.xa_2025)
+    ];
+  }
+
+  const body = parts.filter(Boolean).join('') || '<div class="truotlo-muted">Không có thuộc tính hiển thị.</div>';
+  return `<div class="truotlo-popup"><div class="truotlo-popup-title">${escapeHtml(fmtVal(title))}</div>${body}${advice}<div class="truotlo-popup-src">${escapeHtml(POPUP_SOURCE)}</div></div>`;
 }
 
 function ensureLegendDom() {
@@ -213,7 +255,7 @@ function ensureLegendDom() {
     </div>
     <div class="truotlo-legend-body" id="truotLoLegendBody">
       <div class="truotlo-legend-item"><i class="truotlo-swatch point" style="--c:#b91c1c"></i><span>Điểm trượt lở <small>(${COUNTS.diem})</small></span></div>
-      <div class="truotlo-legend-item"><i class="truotlo-swatch fill" style="--c:#ea580c;--a:.45"></i><span>Vùng trượt lở giao động <small>(${COUNTS.vungGd})</small></span></div>
+      <div class="truotlo-legend-item"><i class="truotlo-swatch fill" style="--c:#ea580c;--a:.45"></i><span>Vùng trượt lở giải đoán <small>(${COUNTS.vungGd})</small></span></div>
       <div class="truotlo-legend-item"><i class="truotlo-swatch fill" style="--c:#9333ea;--a:.25"></i><span>Vùng khảo sát chi tiết <small>(${COUNTS.vungKs})</small></span></div>
       <div class="truotlo-legend-item"><i class="truotlo-swatch point" style="--c:#0284c7"></i><span>Lũ quét <small>(${COUNTS.luQuet})</small></span></div>
       <div class="truotlo-legend-item"><i class="truotlo-swatch point" style="--c:#0d9488"></i><span>Xói lở bờ sông <small>(${COUNTS.xoiLo})</small></span></div>
@@ -297,6 +339,7 @@ function ensureLayers(map) {
   addSrc(SRC.diem);
   addSrc(SRC.luQuet);
   addSrc(SRC.xoiLo);
+  addSrc(SRC.hover);
 
   if (!map.getLayer(LAYER.vungGdFill)) {
     map.addLayer({
@@ -380,6 +423,60 @@ function ensureLayers(map) {
       layout: { visibility: 'none' }
     }, before);
   }
+
+  // Highlight hover — nằm trên lớp trượt lở, vẫn trước nhãn.
+  if (!map.getLayer(LAYER.hoverHalo)) {
+    map.addLayer({
+      id: LAYER.hoverHalo,
+      type: 'line',
+      source: SRC.hover,
+      filter: ['any',
+        ['==', ['geometry-type'], 'Polygon'],
+        ['==', ['geometry-type'], 'MultiPolygon']
+      ],
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 6,
+        'line-opacity': 0.95
+      },
+      layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' }
+    }, before);
+  }
+  if (!map.getLayer(LAYER.hoverLine)) {
+    map.addLayer({
+      id: LAYER.hoverLine,
+      type: 'line',
+      source: SRC.hover,
+      filter: ['any',
+        ['==', ['geometry-type'], 'Polygon'],
+        ['==', ['geometry-type'], 'MultiPolygon']
+      ],
+      paint: {
+        'line-color': '#fde047',
+        'line-width': 3.5,
+        'line-opacity': 1
+      },
+      layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' }
+    }, before);
+  }
+  if (!map.getLayer(LAYER.hoverCircle)) {
+    map.addLayer({
+      id: LAYER.hoverCircle,
+      type: 'circle',
+      source: SRC.hover,
+      filter: ['any',
+        ['==', ['geometry-type'], 'Point'],
+        ['==', ['geometry-type'], 'MultiPoint']
+      ],
+      paint: {
+        'circle-radius': 10,
+        'circle-color': 'rgba(253, 224, 71, 0.22)',
+        'circle-stroke-width': 3,
+        'circle-stroke-color': '#fde047'
+      },
+      layout: { visibility: 'none' }
+    }, before);
+  }
 }
 
 function setVis(on) {
@@ -411,48 +508,108 @@ function kindFromLayer(lid) {
   if (lid === LAYER.diem) return 'Điểm trượt lở';
   if (lid === LAYER.luQuet) return 'Lũ quét';
   if (lid === LAYER.xoiLo) return 'Xói lở bờ sông';
-  if (lid === LAYER.vungGdFill) return 'Vùng trượt lở';
+  if (lid === LAYER.vungGdFill) return 'Vùng trượt lở giải đoán';
   if (lid === LAYER.vungKsFill) return 'Vùng khảo sát chi tiết';
   return '';
 }
 
-function onMapClick(e) {
-  if (!visible || !mapRef || isMapClickLocked()) return;
+function queryHit(point) {
+  if (!mapRef) return null;
   const livePts = POINT_LAYERS.filter((id) => mapRef.getLayer(id));
   const liveFill = FILL_LAYERS.filter((id) => mapRef.getLayer(id));
   let hits = [];
   try {
-    if (livePts.length) hits = mapRef.queryRenderedFeatures(e.point, { layers: livePts }) || [];
+    if (livePts.length) hits = mapRef.queryRenderedFeatures(point, { layers: livePts }) || [];
   } catch { hits = []; }
   if (!hits.length && liveFill.length) {
     try {
-      hits = mapRef.queryRenderedFeatures(e.point, { layers: liveFill }) || [];
+      hits = mapRef.queryRenderedFeatures(point, { layers: liveFill }) || [];
     } catch { hits = []; }
   }
-  if (!hits.length) return;
-  const f = hits[0];
+  return hits[0] || null;
+}
+
+function featureHoverKey(f) {
+  if (!f) return '';
+  const lid = f.layer?.id || '';
+  const p = f.properties || {};
+  const id = p.id ?? p.ten ?? p.so_hieu ?? p.__id ?? '';
+  return `${lid}|${id}|${f.geometry?.type || ''}`;
+}
+
+function clearHover() {
+  hoverKey = '';
+  if (mapRef?.getSource(SRC.hover)) {
+    try { mapRef.getSource(SRC.hover).setData(emptyFc()); } catch { /* */ }
+  }
+  if (mapRef) {
+    try { mapRef.getCanvas().style.cursor = ''; } catch { /* */ }
+  }
+}
+
+function setHoverFeature(f) {
+  if (!mapRef?.getSource(SRC.hover)) return;
+  const key = featureHoverKey(f);
+  if (key && key === hoverKey) {
+    try { mapRef.getCanvas().style.cursor = 'pointer'; } catch { /* */ }
+    return;
+  }
+  hoverKey = key;
+  if (!f?.geometry) {
+    clearHover();
+    return;
+  }
+  try {
+    mapRef.getSource(SRC.hover).setData({
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: f.geometry,
+        properties: f.properties || {}
+      }]
+    });
+    mapRef.getCanvas().style.cursor = 'pointer';
+  } catch { /* */ }
+}
+
+function onMapClick(e) {
+  if (!visible || !mapRef || isMapClickLocked()) return;
+  const f = queryHit(e.point);
+  if (!f) return;
   const lid = f.layer?.id;
   const p = f.properties || {};
   const html = POINT_LAYERS.includes(lid)
     ? pointPopupHtml(p, kindFromLayer(lid))
-    : polyPopupHtml(p);
+    : polyPopupHtml(p, lid);
   openPopup(e.lngLat, html);
   try { e.originalEvent?.stopPropagation?.(); } catch { /* */ }
   try { e.preventDefault?.(); } catch { /* */ }
+}
+
+function onMapMove(e) {
+  if (!visible || !mapRef || isMapClickLocked()) {
+    if (hoverKey) clearHover();
+    return;
+  }
+  const f = queryHit(e.point);
+  if (!f) {
+    clearHover();
+    return;
+  }
+  setHoverFeature(f);
 }
 
 function wireClick(map) {
   if (clickWired) return;
   clickWired = true;
   map.on('click', onMapClick);
-  for (const lid of [...POINT_LAYERS, ...FILL_LAYERS]) {
-    map.on('mouseenter', lid, () => {
-      if (visible) map.getCanvas().style.cursor = 'pointer';
-    });
-    map.on('mouseleave', lid, () => {
-      map.getCanvas().style.cursor = '';
-    });
-  }
+}
+
+function wireHover(map) {
+  if (hoverWired) return;
+  hoverWired = true;
+  map.on('mousemove', onMapMove);
+  map.on('mouseout', () => { if (hoverKey) clearHover(); });
 }
 
 function setStatus(text, warn) {
@@ -469,6 +626,7 @@ export function setTruotLoVisibleGl(on) {
   if (!visible) {
     setVis(false);
     setLegendVisible(false);
+    clearHover();
     popup?.remove();
     popup = null;
     setStatus('');
@@ -477,6 +635,7 @@ export function setTruotLoVisibleGl(on) {
   setStatus('Đang tải lớp trượt lở…');
   ensureLayers(mapRef);
   wireClick(mapRef);
+  wireHover(mapRef);
   loadAll().then((data) => {
     if (!visible || !mapRef) return;
     mapRef.getSource(SRC.diem)?.setData(data.diem);
@@ -492,6 +651,7 @@ export function setTruotLoVisibleGl(on) {
     setStatus(`Chưa tải được: ${err.message}`, true);
     setVis(false);
     setLegendVisible(false);
+    clearHover();
   });
 }
 

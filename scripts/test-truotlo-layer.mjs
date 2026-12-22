@@ -115,8 +115,17 @@ assert.match(mod, /xoi_lo_bo_song\.geojson/, 'nguồn xói lở');
 assert.match(mod, /truotLoLegend|Chú giải/, 'có chú giải');
 assert.match(mod, /7323\/SNNMT-TN/, 'ghi chú nguồn 7323/SNNMT-TN');
 assert.match(mod, /pointPopupHtml|polyPopupHtml|truotlo-popup/, 'có popup');
+assert.match(mod, /function polyPopupHtml\(p,\s*lid\)/, 'polyPopupHtml nhận lid');
 assert.match(mod, /polyPopupHtml[\s\S]*xa_2025/, 'popup vùng hiện xa_2025');
 assert.match(mod, /Xã\/Phường 2025/, 'nhãn Xã/Phường 2025 trong popup');
+assert.match(mod, /Vùng trượt lở giải đoán/, 'chú giải / popup dùng «giải đoán»');
+assert.doesNotMatch(mod, /giao động/, 'không còn lỗi chính tả «giao động»');
+assert.match(mod, /truotlo-advice/, 'khối khuyến cáo popup vùng');
+assert.match(mod, /Mức 1 — Ưu tiên kiểm tra thực địa/, 'nhãn muc_do=1 rõ ràng');
+assert.match(mod, /Mức 0 — Vùng giải đoán mức thường/, 'nhãn muc_do=0 rõ ràng');
+assert.match(mod, /env-truotlo-hover/, 'nguồn hover');
+assert.match(mod, /#fde047/, 'viền/vòng hover vàng');
+assert.match(mod, /mousemove/, 'hover qua mousemove');
 assert.match(mod, /lazy|loadAll|cache/, 'lazy-load + cache');
 assert.match(mod, /#ea580c/, 'màu muc_do=1');
 assert.match(mod, /#f59e0b/, 'màu muc_do=0');
@@ -124,6 +133,10 @@ assert.match(mod, /#9333ea/, 'viền vùng KS');
 assert.match(mod, /#0284c7/, 'màu lũ quét');
 assert.match(mod, /#0d9488/, 'màu xói lở');
 assert.match(mod, /#b91c1c/, 'màu rủi ro cao');
+
+const css = fs.readFileSync(path.join(pub, 'css/style.css'), 'utf8');
+assert.match(css, /\.truotlo-advice/, 'CSS .truotlo-advice');
+assert.match(css, /\.truotlo-popup/, 'CSS .truotlo-popup');
 
 const axes = fs.readFileSync(path.join(pub, 'js/maplibre/axesUi.js'), 'utf8');
 assert.match(axes, /initTruotLoGl/, 'axesUi gắn initTruotLoGl');
