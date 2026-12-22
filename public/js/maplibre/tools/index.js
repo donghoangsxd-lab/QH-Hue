@@ -62,8 +62,15 @@ import {
 import {
   makeTextItem,
   applyItemStyle,
+  applyTextBoxStyle,
   translatePts,
-  TEXT_SIZES
+  TEXT_SIZES,
+  applyTextMapScale,
+  applyTextFrameDrag,
+  classifyTextRightClickTarget,
+  normalizeBoxStyle,
+  serializeTextExtras,
+  isTextScaleWithMap
 } from './sketchModel.js';
 import { createTextOverlay } from './textOverlay.js';
 import { isSketchPaletteOpen } from '../sketchSession.js';
@@ -257,13 +264,17 @@ export function initTools(map, opts = {}) {
       sizePx: Number(opts.sizePx) > 0 ? Number(opts.sizePx) : 16,
       bold: !!opts.bold,
       italic: !!opts.italic,
-      underline: !!opts.underline
+      underline: !!opts.underline,
+      mapLock: !!opts.mapLock,
+      scaleWithMap: !!(opts.scaleWithMap || opts.mapLock),
+      boxStyle: normalizeBoxStyle(opts.boxStyle)
     },
     history: [[]],
     historyIndex: 0
   };
 
   function sketchPaint() {
+    const scale = !!(state.paint.scaleWithMap || state.paint.mapLock);
     return {
       color: state.paint.color || DEFAULT_SKETCH_COLOR,
       weight: Number(state.paint.weight) > 0 ? Number(state.paint.weight) : 3,
@@ -272,53 +283,121 @@ export function initTools(map, opts = {}) {
       sizePx: Number(state.paint.sizePx) > 0 ? Number(state.paint.sizePx) : 16,
       bold: !!state.paint.bold,
       italic: !!state.paint.italic,
-      underline: !!state.paint.underline
+      underline: !!state.paint.underline,
+      mapLock: scale,
+      scaleWithMap: scale,
+      boxStyle: normalizeBoxStyle(state.paint.boxStyle)
     };
   }
 
   function cloneItems(list) {
-    return (list || []).map((it) => ({
-      ...it,
-      pts: (it.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng })),
-      ring: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : it.ring,
-      text: it.text,
-      sizePx: it.sizePx,
-      bold: it.bold,
-      italic: it.italic,
-      underline: it.underline,
-      opacity: it.opacity
-    }));
+    return (list || []).map((it) => {
+      const extras = it.tool === 'text' ? serializeTextExtras(it) : {};
+      return {
+        ...it,
+        ...extras,
+        pts: (it.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng })),
+        pointerLngLat: extras.pointerLngLat
+          ? { lng: +extras.pointerLngLat.lng, lat: +extras.pointerLngLat.lat }
+          : it.pointerLngLat
+            ? { lng: +it.pointerLngLat.lng, lat: +it.pointerLngLat.lat }
+            : undefined,
+        ring: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : it.ring,
+        text: it.text,
+        sizePx: it.sizePx,
+        bold: it.bold,
+        italic: it.italic,
+        underline: it.underline,
+        opacity: it.opacity
+      };
+    });
   }
 
   const texts = createTextOverlay(map, {
+    getSelectedId: () => state.selectedId,
+    showCalloutHandles: () => !!(state.sessionActive || state.tool),
     onSelect(id) {
       if (!state.sessionActive && !state.tool) return;
       startEdit(id);
     },
     onPlace(lngLat, text, style) {
+      const paint = sketchPaint();
+      const scale = !!(style?.scaleWithMap ?? style?.mapLock ?? paint.scaleWithMap);
+      const zoom = map.getZoom?.() ?? 0;
       const it = makeTextItem({
         id: nextId('txt'),
         lng: lngLat.lng,
         lat: lngLat.lat,
         text,
-        color: style?.color || state.paint.color,
-        sizePx: style?.sizePx || state.paint.sizePx,
-        bold: style?.bold ?? state.paint.bold,
-        italic: style?.italic ?? state.paint.italic,
-        underline: style?.underline ?? state.paint.underline,
-        opacity: state.paint.opacity
+        color: style?.color || paint.color,
+        sizePx: style?.sizePx || paint.sizePx,
+        bold: style?.bold ?? paint.bold,
+        italic: style?.italic ?? paint.italic,
+        underline: style?.underline ?? paint.underline,
+        opacity: paint.opacity,
+        mapLock: scale,
+        scaleWithMap: scale,
+        baseZoom: scale ? (style?.baseZoom ?? zoom) : undefined,
+        heightM: style?.heightM,
+        boxStyle: style?.boxStyle ?? paint.boxStyle,
+        pointerLngLat: style?.pointerLngLat
       });
+      if (scale) applyTextMapScale(it, true, { zoom, lat: lngLat.lat });
       state.items.push(it);
       pushHistory();
       state.selectedId = it.id;
       syncFeatures();
       notify();
     },
-    onCommitEdit(id, text) {
+    onCommitEdit(id, text, style) {
       const it = state.items.find((x) => x.id === id);
       if (!it || it.tool !== 'text') return;
       it.text = text;
+      if (style?.boxStyle != null) {
+        applyTextBoxStyle(it, style.boxStyle, {
+          pointerLngLat: style.pointerLngLat,
+          boxFill: style.boxFill,
+          boxOpacity: style.boxOpacity
+        });
+      }
       pushHistory();
+      syncFeatures();
+      notify();
+    },
+    onFrameDragStart(id) {
+      const it = state.items.find((x) => x.id === id);
+      if (!it || it.tool !== 'text') return;
+      state._frameDragSnap = JSON.parse(JSON.stringify({
+        pts: it.pts,
+        pointerLngLat: it.pointerLngLat,
+        boxStyle: it.boxStyle
+      }));
+    },
+    onFrameDragMove(id, mode, ll) {
+      const it = state.items.find((x) => x.id === id);
+      if (!it || it.tool !== 'text') return;
+      applyTextFrameDrag(it, mode, ll);
+      syncFeatures();
+    },
+    onFrameDragEnd(id) {
+      const it = state.items.find((x) => x.id === id);
+      state._frameDragSnap = null;
+      if (!it) return;
+      pushHistory();
+      syncFeatures();
+      notify();
+    },
+    onFrameDragCancel(id) {
+      const it = state.items.find((x) => x.id === id);
+      const snap = state._frameDragSnap;
+      state._frameDragSnap = null;
+      if (it && snap) {
+        it.pts = (snap.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng }));
+        it.pointerLngLat = snap.pointerLngLat
+          ? { lng: +snap.pointerLngLat.lng, lat: +snap.pointerLngLat.lat }
+          : it.pointerLngLat;
+        if (snap.boxStyle != null) it.boxStyle = snap.boxStyle;
+      }
       syncFeatures();
       notify();
     }
@@ -670,17 +749,68 @@ export function initTools(map, opts = {}) {
     if (partial.bold != null) state.paint.bold = !!partial.bold;
     if (partial.italic != null) state.paint.italic = !!partial.italic;
     if (partial.underline != null) state.paint.underline = !!partial.underline;
+    if (partial.mapLock != null || partial.scaleWithMap != null) {
+      const on = !!(partial.scaleWithMap ?? partial.mapLock);
+      state.paint.mapLock = on;
+      state.paint.scaleWithMap = on;
+    }
+    if (partial.boxStyle != null) {
+      state.paint.boxStyle = normalizeBoxStyle(partial.boxStyle);
+    }
     syncDraft();
     if (state.selectedId) {
       const it = state.items.find((x) => x.id === state.selectedId);
       if (it && it.kind !== 'measure') {
-        applyItemStyle(it, sketchPaint());
+        const paint = sketchPaint();
+        // Chỉ áp boxStyle khi người dùng đổi khung — tránh ghi đè callout/tip khi đổi màu/cỡ.
+        const styleForItem = { ...paint };
+        if (partial.boxStyle == null) delete styleForItem.boxStyle;
+        applyItemStyle(it, styleForItem);
+        if (it.tool === 'text' && (partial.mapLock != null || partial.scaleWithMap != null || partial.sizePx != null)) {
+          applyTextMapScale(it, isTextScaleWithMap(it) || paint.scaleWithMap, {
+            zoom: map.getZoom?.() ?? it.baseZoom,
+            lat: it.pts?.[0]?.lat
+          });
+          if (!paint.scaleWithMap) {
+            it.mapLock = false;
+            it.scaleWithMap = false;
+          }
+        }
         pushHistory();
         syncFeatures();
       }
     }
     notify();
     return sketchPaint();
+  }
+
+  /** Đổi khung chữ đã chọn (menu chuột phải / Sửa chữ). */
+  function setSelectedTextBoxStyle(boxStyle) {
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it || it.tool !== 'text') return null;
+    applyTextBoxStyle(it, boxStyle);
+    state.paint.boxStyle = normalizeBoxStyle(boxStyle);
+    pushHistory();
+    syncFeatures();
+    notify();
+    return it;
+  }
+
+  /** Bật/tắt khóa tỷ lệ chữ theo bản đồ (menu chuột phải). */
+  function setSelectedTextMapLock(on) {
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it || it.tool !== 'text') return null;
+    const locked = !!on;
+    applyTextMapScale(it, locked, {
+      zoom: map.getZoom?.() ?? it.baseZoom,
+      lat: it.pts?.[0]?.lat
+    });
+    state.paint.mapLock = locked;
+    state.paint.scaleWithMap = locked;
+    pushHistory();
+    syncFeatures();
+    notify();
+    return it;
   }
 
   function findHitItem(e, maxPx = SELECT_HIT_PX) {
@@ -766,12 +896,17 @@ export function initTools(map, opts = {}) {
 
     if (state.tool === 'sketch-text') {
       const ll = lngLatOf(e);
+      const paint = sketchPaint();
       texts.openEditor(ll, {
-        color: state.paint.color,
-        sizePx: state.paint.sizePx,
-        bold: state.paint.bold,
-        italic: state.paint.italic,
-        underline: state.paint.underline
+        color: paint.color,
+        sizePx: paint.sizePx,
+        bold: paint.bold,
+        italic: paint.italic,
+        underline: paint.underline,
+        mapLock: paint.mapLock,
+        scaleWithMap: paint.scaleWithMap,
+        baseZoom: paint.scaleWithMap ? map.getZoom?.() : undefined,
+        boxStyle: paint.boxStyle
       });
       return;
     }
@@ -1115,6 +1250,12 @@ export function initTools(map, opts = {}) {
       if (!state.tool) state.tool = 'select';
       container.classList.add('tools-active');
       if (!container.dataset.tool) container.dataset.tool = state.tool;
+      if (it.tool === 'text') {
+        state.paint.boxStyle = normalizeBoxStyle(it.boxStyle);
+        if (it.sizePx) state.paint.sizePx = Number(it.sizePx) || state.paint.sizePx;
+        state.paint.mapLock = isTextScaleWithMap(it);
+        state.paint.scaleWithMap = state.paint.mapLock;
+      }
       syncHandles();
       syncFeatures();
       notify();
@@ -1156,9 +1297,45 @@ export function initTools(map, opts = {}) {
           sizePx: it.sizePx,
           bold: it.bold,
           italic: it.italic,
-          underline: it.underline
+          underline: it.underline,
+          mapLock: it.mapLock,
+          scaleWithMap: it.scaleWithMap,
+          baseZoom: it.baseZoom,
+          heightM: it.heightM,
+          boxStyle: it.boxStyle,
+          pointerLngLat: it.pointerLngLat
         });
       });
+      const mapLocked = isTextScaleWithMap(it);
+      menuBtn(
+        box,
+        mapLocked ? 'Mở khóa tỷ lệ bản đồ' : 'Khóa tỷ lệ theo bản đồ',
+        'sketch-act',
+        mapLocked ? 'check' : 'pen',
+        () => {
+          selectForMenu(it.id);
+          setSelectedTextMapLock(!mapLocked);
+        }
+      );
+      const bs = normalizeBoxStyle(it.boxStyle);
+      if (bs !== 'box') {
+        menuBtn(box, bs === 'none' ? 'Thêm khung hộp' : 'Đổi thành khung hộp', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('box');
+        });
+      }
+      if (bs !== 'callout') {
+        menuBtn(box, bs === 'none' ? 'Thêm Callout mũi nhọn' : 'Đổi thành Callout', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('callout');
+        });
+      }
+      if (bs !== 'none') {
+        menuBtn(box, 'Bỏ khung', 'sketch-act', 'pen', () => {
+          selectForMenu(it.id);
+          setSelectedTextBoxStyle('none');
+        });
+      }
     } else if (it.tool !== 'point') {
       const editing = state.selectedId === it.id && !!state.editSession?.isEditing();
       if (editing) {
@@ -1199,9 +1376,37 @@ export function initTools(map, opts = {}) {
     }, 0);
   }
 
+  /**
+   * Chuột phải mousedown trên tip/box: chuẩn bị kéo (chỉ dịch sau ≥5px).
+   * Click phải ngắn → contextmenu mở menu; kéo thật → nuốt menu.
+   */
+  function onDomPointerDown(ev) {
+    if (state.destroyed || ev.button !== 2) return;
+    if (ev.target?.closest?.('.maplibre-sketch-menu, .map-ctx-menu')) return;
+    const frameHit = classifyTextRightClickTarget(ev.target);
+    if (!frameHit) return;
+    const textId = ev.target?.closest?.('[data-sketch-id]')?.dataset?.sketchId;
+    const it = textId ? state.items.find((x) => x.id === textId) : null;
+    if (!it || it.tool !== 'text') return;
+    const style = normalizeBoxStyle(it.boxStyle);
+    const canDragTip = frameHit === 'tip' && style === 'callout';
+    const canDragBox = frameHit === 'box' && (style === 'box' || style === 'callout');
+    if (!(canDragTip || canDragBox)) return;
+    if (!(state.sessionActive || state.tool || state.selectedId === it.id)) return;
+    selectForMenu(it.id);
+    texts.beginRightClickDrag?.(it.id, frameHit, ev);
+  }
+
   function onDomContextMenu(ev) {
     if (state.destroyed) return;
     if (ev.target?.closest?.('.maplibre-sketch-menu, .map-ctx-menu')) return;
+    // Đã kéo chuột phải ≥ ngưỡng → nuốt contextmenu, không mở menu / không dịch thêm.
+    if (texts.wasRightDragActivated?.()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev._sketchHandled = true;
+      return;
+    }
     const rect = container.getBoundingClientRect();
     const point = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     let ll;
@@ -1231,7 +1436,10 @@ export function initTools(map, opts = {}) {
     ev.preventDefault();
     ev.stopPropagation();
     ev._sketchHandled = true;
+    // Hủy pending kéo phải (chưa vượt ngưỡng) để không nuốt / lệch menu.
+    if (texts.isFrameDragging?.() !== true) texts.endFrameDrag?.(false);
     closeSketchMenu();
+    // Click chuột phải bình thường (kể cả chữ có box/callout): LUÔN mở menu.
     const target = selectForMenu(it.id) || it;
     openSketchMenu(target, point);
   }
@@ -1453,6 +1661,7 @@ export function initTools(map, opts = {}) {
     map.off('mousedown', onHandleDown);
     map.off('mouseup', onHandleUp);
     container.removeEventListener('contextmenu', onDomContextMenu, true);
+    container.removeEventListener('pointerdown', onDomPointerDown, true);
     map.off('move', onMapMoveLabel);
     map.off('movestart', closeSketchMenu);
     closeSketchMenu();
@@ -1474,6 +1683,7 @@ export function initTools(map, opts = {}) {
   map.on('dblclick', onDblClick);
   map.on('mousedown', onHandleDown);
   map.on('mouseup', onHandleUp);
+  container.addEventListener('pointerdown', onDomPointerDown, true);
   container.addEventListener('contextmenu', onDomContextMenu, true);
   map.on('move', onMapMoveLabel);
   map.on('movestart', closeSketchMenu);
@@ -1521,15 +1731,29 @@ export function initTools(map, opts = {}) {
         const w = s.weight != null ? s.weight : paint.weight;
         if (s.tool === 'text') {
           const p = s.pts?.[0] || { lat: 0, lng: 0 };
-          added.push(makeTextItem({
+          const zoom = map.getZoom?.() ?? 0;
+          const itTxt = makeTextItem({
             id: nextId('txt'),
             lng: +p.lng,
             lat: +p.lat,
             text: s.text || '',
             color: c,
             sizePx: s.sizePx || paint.sizePx || 16,
-            opacity: paint.opacity
-          }));
+            opacity: paint.opacity,
+            bold: s.bold,
+            italic: s.italic,
+            underline: s.underline,
+            mapLock: s.mapLock ?? s.scaleWithMap,
+            scaleWithMap: s.scaleWithMap ?? s.mapLock,
+            baseZoom: s.baseZoom,
+            heightM: s.heightM,
+            boxStyle: s.boxStyle,
+            pointerLngLat: s.pointerLngLat
+          });
+          if (isTextScaleWithMap(itTxt) && !(itTxt.heightM > 0)) {
+            applyTextMapScale(itTxt, true, { zoom: itTxt.baseZoom ?? zoom, lat: +p.lat });
+          }
+          added.push(itTxt);
           continue;
         }
         const pts = (s.pts || []).map((p) => ({ lat: +p.lat, lng: +p.lng }));
@@ -1583,7 +1807,15 @@ export function initTools(map, opts = {}) {
           bold: raw.bold,
           italic: raw.italic,
           underline: raw.underline,
-          opacity: raw.opacity
+          opacity: raw.opacity,
+          mapLock: raw.mapLock ?? raw.scaleWithMap,
+          scaleWithMap: raw.scaleWithMap ?? raw.mapLock,
+          baseZoom: raw.baseZoom,
+          heightM: raw.heightM,
+          boxStyle: raw.boxStyle,
+          pointerLngLat: raw.pointerLngLat,
+          boxFill: raw.boxFill,
+          boxOpacity: raw.boxOpacity
         });
       } else {
         it = {

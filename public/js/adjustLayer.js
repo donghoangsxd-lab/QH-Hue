@@ -29,7 +29,15 @@ import {
   fitAdjustItemGl,
   setAdjustScanOpacityGl
 } from './maplibre/adjustGl.js';
+import { adjustBoundaryTipText, extractAdjustQdNumber, normalizeQdNumber } from './maplibre/adjustTip.js';
 import { mapGl } from './maplibre/cadDxfShared.js';
+import { pickDecisionCite } from './decisionCite.js';
+import {
+  resolveAdjustLotKey,
+  isUnusableLandFill,
+  basePlanSourceIdForLevel,
+  isAdjustBasePlanReady
+} from './maplibre/adjustLotPaint.js';
 
 const CYAN = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ MapLibre adjustGl RANH)
 // Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445), dưới tem đường (450).
@@ -46,7 +54,7 @@ const LINE_Z = 449;
 const SCAN_TRANSPARENCY = 30;
 // Cùng độ dày ranh khu vực QHCT (2 px). Nét 5 px khi thu cả đồ án nuốt góc và trông như đứt đoạn.
 const LINE_STYLE = { color: CYAN, weight: 2, opacity: 1, dashArray: '10 6', dashOffset: '8', lineCap: 'butt', lineJoin: 'round', fill: false };
-const HOVER_STYLE = { color: '#3b82f6', weight: 3.8, lineJoin: 'round', fill: false };
+const HOVER_STYLE = { color: '#60a5fa', weight: 4.6, lineJoin: 'round', fill: false };
 export const ADJUST_PDF_MAX_BYTES = pdfMaxBytes(false);
 // Khóa lớp trong state.hiddenProjectLayers ("<Ten_QH>|dieu-chinh"), cùng cách lưu với PROJECT_LAYERS
 export const ADJUST_LAYER_KEY = 'dieu-chinh';
@@ -227,22 +235,27 @@ const shownMaps = () => [map, planMap].filter(Boolean);
 
 /**
  * Lô điều chỉnh vẽ như lô quy hoạch: thu nhỏ tô màu ký hiệu TT16, từ TT16_PATTERN_ZOOM kẻ hoa văn (CanvasPattern, cần renderer canvas).
- * Hồ sơ cũ chưa lưu pattern thì dò lại từ tên layer; không nhận được loại đất thì tô nhạt màu tone.
+ * Hồ sơ cũ chưa lưu pattern thì dò lại từ tên layer / loaiDat / kyHieu (cùng resolveLotKey với QHPK).
+ * Tone CAD gần đen (#000) bị bỏ — dùng màu TT16 hoặc xám fallback.
  */
-export function adjustLotStyle(lot, detailed) {
-  const saved = TT16_STYLES[lot.pattern] ? lot.pattern : '';
-  const guess = saved || landPatternKey(lot.layer, lot.name || '') || landPatternKey(lot.srcLayer, '');
-  const key = TT16_STYLES[guess] ? guess : null;
-  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : lot.tone || '#94a3b8', 'QH', { scenario: 'QH', detailed, name: lot.name, geometry: lot.geometry });
+export function adjustLotStyle(lot, detailed, slug = '') {
+  const key = resolveAdjustLotKey(lot, slug) || null;
+  const rawTone = key ? TT16_STYLES[key].color : (lot.color || lot.tone || '#94a3b8');
+  const tone = isUnusableLandFill(rawTone) ? (key ? TT16_STYLES[key].color : '#94a3b8') : rawTone;
+  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : tone, 'QH', {
+    scenario: 'QH', detailed, name: lot.name || lot.kyHieu || '', geometry: lot.geometry
+  });
   // Style chính chỉ nền (slider); caller thêm pass hatch nếu cần.
   return splitHatchStyle(full).base;
 }
 
-function adjustLotHatch(lot, detailed) {
-  const saved = TT16_STYLES[lot.pattern] ? lot.pattern : '';
-  const guess = saved || landPatternKey(lot.layer, lot.name || '') || landPatternKey(lot.srcLayer, '');
-  const key = TT16_STYLES[guess] ? guess : null;
-  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : lot.tone || '#94a3b8', 'QH', { scenario: 'QH', detailed, name: lot.name, geometry: lot.geometry });
+function adjustLotHatch(lot, detailed, slug = '') {
+  const key = resolveAdjustLotKey(lot, slug) || null;
+  const rawTone = key ? TT16_STYLES[key].color : (lot.color || lot.tone || '#94a3b8');
+  const tone = isUnusableLandFill(rawTone) ? (key ? TT16_STYLES[key].color : '#94a3b8') : rawTone;
+  const full = tt16SymbolStyle(key, key ? TT16_STYLES[key].color : tone, 'QH', {
+    scenario: 'QH', detailed, name: lot.name || lot.kyHieu || '', geometry: lot.geometry
+  });
   return splitHatchStyle(full);
 }
 
@@ -421,10 +434,74 @@ const parentShown = (it) => {
   if (isSchemeArchived(it.tenQH) || (it.slug && isSchemeArchived(it.slug))) return false;
   return projectShown(parentRowName(it) || it.tenQH);
 };
+
+/** Nguồn PMTiles đồ án gốc của hồ sơ ĐCCB (qhpk_2000 / qhc_10000 / qhct_500). */
+function parentBaseSourceId(it) {
+  const name = parentRowName(it) || it.tenQH || '';
+  const level = planLevelOf(name);
+  const merged = basePlanSourceIdForLevel(level);
+  if (merged) return merged;
+  const slug = planKeyOfAdjust(it);
+  return slug ? `plan-${slug}` : '';
+}
+
+/** MapLibre: chỉ phủ ĐCCB sau khi đồ án gốc đã mount + nạp tile (tránh ĐCCB hiện trước ~10s). */
+function parentBaseReady(it) {
+  if (!isMapLibreEngine()) return true;
+  const map = mapGl();
+  const sid = parentBaseSourceId(it);
+  let sourceMounted = false;
+  let sourceLoaded = false;
+  let tilesLoaded = true;
+  if (map && sid) {
+    try { sourceMounted = !!map.getSource(sid); } catch { sourceMounted = false; }
+    try { sourceLoaded = sourceMounted && !!map.isSourceLoaded(sid); } catch { sourceLoaded = false; }
+    try {
+      if (typeof map.areTilesLoaded === 'function') tilesLoaded = !!map.areTilesLoaded();
+    } catch { tilesLoaded = true; }
+  }
+  return isAdjustBasePlanReady({
+    engine: 'maplibre',
+    parentShown: parentShown(it),
+    sourceId: sid,
+    sourceMounted: map ? sourceMounted : false,
+    sourceLoaded,
+    tilesLoaded
+  });
+}
+
+let baseWatchWired = false;
+let baseWatchLast = 0;
+function watchBasePlanThenRefresh() {
+  if (baseWatchWired || !isMapLibreEngine()) return;
+  const map = mapGl();
+  if (!map?.on) return;
+  baseWatchWired = true;
+  const kick = () => {
+    const now = Date.now();
+    if (now - baseWatchLast < 250) return;
+    baseWatchLast = now;
+    const parentOn = (it) => parentShown(it) && !isLayerHidden(it.tenQH, ADJUST_LAYER_KEY);
+    const waiting = items.some((it) => it.status === 'approved' && it.boundary && parentOn(it) && !parentBaseReady(it));
+    const readyToArm = items.some((it) => it.status === 'approved' && it.boundary && parentOn(it)
+      && parentBaseReady(it) && !active.has(it.id) && !reverted.has(it.id));
+    if (waiting || readyToArm) refreshAdjustLayer();
+  };
+  map.on('sourcedata', (e) => { if (e?.isSourceLoaded) kick(); });
+  map.on('idle', kick);
+}
+
 // Hồ sơ đã duyệt là giá trị pháp lý cuối: hiện khi đồ án cha đang hiện, không phụ thuộc chế độ info.
+// MapLibre: thêm điều kiện đồ án gốc đã nạp — ĐCCB chỉ phủ sau base plan.
 // Chỉ ẩn khi đồ án cha bị ẩn / hết hiệu lực hoặc bỏ tick «Hiện ranh trên bản đồ».
 const visible = (it) => {
   if (it.status === 'pending') return active.has(it.id) || scanOn.has(it.id) || samePlanAsAdjust(focusedProjectName(), it);
+  // Cùng biểu thức kiểm tra nghiệp vụ: đồ án gốc đang bật và lớp ĐCCB không bị ẩn.
+  if (!(parentShown(it) && !isLayerHidden(it.tenQH, ADJUST_LAYER_KEY))) return false;
+  if (isMapLibreEngine() && !parentBaseReady(it)) {
+    watchBasePlanThenRefresh();
+    return false;
+  }
   return parentShown(it) && !isLayerHidden(it.tenQH, ADJUST_LAYER_KEY);
 };
 
@@ -503,16 +580,38 @@ function layersOf(m) {
   return entry;
 }
 
+/** Metadata hiển thị trên thẻ ĐCCB / tooltip (số QĐ, ngày, cơ quan, mã) — lấy từ hồ sơ, không bịa. */
+function adjustCardMeta(it) {
+  const ma = String(it.dccbId || it.soTayMa || it.ma || '').trim();
+  const qd = extractAdjustQdNumber({
+    quyetDinh: it.quyetDinh || it.decision || '',
+    title: it.title || it.summary || '',
+    pdfName: it.pdf?.name || ''
+  }) || normalizeQdNumber(pickDecisionCite({
+    fileName: it.pdf?.name || '',
+    schemeDecision: it.quyetDinh || it.decision || '',
+    schemeDate: it.ngay || it.decisionDate || ''
+  }).replace(/\s+ngày\s+.*/i, ''));
+  const ngay = String(it.ngay || it.decisionDate || '').trim();
+  const coQuan = String(it.coQuan || it.capPheDuyet || it.agency || '').trim();
+  return { ma, qd, ngay, coQuan };
+}
+
 function popupHtml(it) {
   const on = active.has(it.id);
   const admin = isAdmin();
   const pending = it.status === 'pending';
   const data = `data-adj-id="${it.id}"`;
+  const meta = adjustCardMeta(it);
   const sw = (act, icon, text, hint, checked) => `<button type="button" class="adj-sw" role="switch" aria-checked="${checked}" data-adj-act="${act}" ${data}>
       <span class="adj-sw-ico">${ico(icon)}</span><span class="adj-sw-text">${text}<small>${hint}</small></span><span class="adj-sw-track"></span>
     </button>`;
   const tool = (act, icon, text, cls = '') => `<button type="button" class="adj-tool ${cls}" data-adj-act="${act}" ${data} title="${text}">${ico(icon)}<span>${text}</span></button>`;
   const facts = [
+    meta.ma ? ['Mã', escapeHtml(meta.ma)] : null,
+    meta.qd ? ['Số Quyết định', escapeHtml(meta.qd)] : null,
+    meta.ngay ? ['Ngày', escapeHtml(meta.ngay)] : null,
+    meta.coQuan ? ['Cơ quan phê duyệt', escapeHtml(meta.coQuan)] : null,
     ['Lô đất mới', fmtNum(it.lots || 0)],
     ['Cập nhật', escapeHtml(it.stamp || '—')],
     it.sender ? ['Người gửi', escapeHtml(it.sender)] : null,
@@ -550,7 +649,7 @@ function popupHtml(it) {
   </div>`;
 }
 
-// Pane bản đồ có transform nên ghim bảng lên #mapArea, cùng cách bảng công trình
+// Pane bản đồ có transform nên ghim bảng lên #mapArea, cùng cách bảng công trình (Leaflet)
 function pinAdjPopup(popup) {
   const el = popup.getElement();
   const host = document.getElementById('mapArea');
@@ -564,6 +663,56 @@ function pinAdjPopup(popup) {
   el.style.transform = '';
 }
 
+/** MapLibre: đóng thẻ ĐCCB trong #planInfoSlot — giữ thẻ lô / thửa nếu còn mở. */
+function releaseAdjCardSlotMl(wrap) {
+  wrap?.remove?.();
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return;
+  const lotOpen = !!slot.querySelector('#maplibreLotsPanel.is-open, .maplibre-lots-host.is-open');
+  const cad = document.getElementById('cadParcelCard');
+  const parcelOpen = !!slot.querySelector('#maplibreParcelPanel.is-open')
+    || !!(cad && !cad.hidden && cad.parentElement === slot);
+  if (lotOpen || parcelOpen || slot.querySelector('#adjDccbCard')) {
+    slot.hidden = false;
+    document.body.classList.add('plan-info-open');
+    return;
+  }
+  slot.hidden = true;
+  document.body.classList.remove('plan-info-open');
+}
+
+/**
+ * MapLibre: đưa bảng hồ sơ ĐCCB vào #planInfoSlot (panel trái), pattern #cadParcelCard.
+ * Tự mở panel trái nếu đang thu; cuộn trong slot; không nổi trên mapArea (tránh bị panel trái che).
+ */
+function placeAdjCardInLeftPanelMl(wrap) {
+  if (!wrap) return false;
+  const slot = document.getElementById('planInfoSlot');
+  if (!slot) return false;
+  document.dispatchEvent(new CustomEvent('qh:axis-tab', {
+    detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
+  }));
+  const pane = document.getElementById('layerPaneQuyHoach');
+  if (pane) pane.hidden = false;
+  document.body.classList.remove('panel-collapsed', 'right-collapsed');
+  document.querySelectorAll('#adjDccbCard, .adj-popup[data-ml-adj="1"]').forEach((el) => {
+    if (el !== wrap) el.remove();
+  });
+  wrap.id = 'adjDccbCard';
+  wrap.classList.add('dock-card');
+  wrap.classList.remove('adj-dock');
+  if (wrap.parentElement !== slot) slot.appendChild(wrap);
+  const lot = document.getElementById('maplibreLotsPanel');
+  if (lot && lot.parentElement === slot && slot.firstElementChild !== lot) {
+    slot.insertBefore(lot, slot.firstElementChild);
+  }
+  slot.hidden = false;
+  document.body.classList.add('plan-info-open');
+  try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+  try { wrap.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); } catch { /* */ }
+  return true;
+}
+
 // Leaflet chặn click lan ra ngoài popup nên gắn bộ xử lý ngay trên nội dung
 function openPopup(m, it) {
   const box = document.createElement('div');
@@ -572,10 +721,9 @@ function openPopup(m, it) {
   box.addEventListener('click', (e) => { e.stopPropagation(); onAction(e); });
 
   if (isMapLibreEngine() || !m || typeof m.openPopup !== 'function') {
-    document.querySelectorAll('.adj-pop-box[data-ml-adj]').forEach((el) => el.remove());
-    const host = document.getElementById('mapArea') || document.body;
+    document.querySelectorAll('#adjDccbCard, .adj-popup[data-ml-adj="1"]').forEach((el) => el.remove());
     const wrap = document.createElement('div');
-    wrap.className = 'leaflet-popup adj-popup adj-dock';
+    wrap.className = 'leaflet-popup adj-popup dock-card';
     wrap.dataset.mlAdj = '1';
     // Dựng đúng khung popup Leaflet (wrapper mang nền tối + content) để bảng có nền tối như bản Leaflet
     const cwrap = document.createElement('div');
@@ -591,11 +739,15 @@ function openPopup(m, it) {
     close.className = 'leaflet-popup-close-button';
     close.setAttribute('aria-label', 'Đóng');
     close.textContent = '×';
-    close.addEventListener('click', (e) => { e.preventDefault(); wrap.remove(); });
+    close.addEventListener('click', (e) => { e.preventDefault(); releaseAdjCardSlotMl(wrap); });
     wrap.appendChild(close);
-    host.appendChild(wrap);
+    if (!placeAdjCardInLeftPanelMl(wrap)) {
+      wrap.classList.add('adj-dock');
+      wrap.classList.remove('dock-card');
+      (document.getElementById('mapArea') || document.body).appendChild(wrap);
+    }
     box._popup = {
-      close: () => wrap.remove(),
+      close: () => releaseAdjCardSlotMl(wrap),
       update: () => {},
       getElement: () => wrap
     };
@@ -685,12 +837,20 @@ function drawOnMapLibre() {
   const packed = paint.map((it) => {
     const on = active.has(it.id);
     const detail = on ? details.get(it.id)?.value : null;
+    const meta = adjustCardMeta(it);
+    const slug = it.slug || planKeyOfAdjust(it) || it.tenQH || '';
+    const lots = on && detail
+      ? detail.lots.map((lot) => ({ ...lot, __adjSlug: slug }))
+      : [];
     return {
       id: it.id,
       tenQH: it.tenQH,
+      slug,
       title: it.title,
+      quyetDinh: meta.qd,
+      pdfName: it.pdf?.name || '',
       boundary: it.boundary,
-      lots: on && detail ? detail.lots : []
+      lots
     };
   });
   // Che quy hoạch cũ: nền vệ tinh cắt theo ranh, giống setSatelliteClip Leaflet (cũ trước, mới sau)
@@ -716,10 +876,13 @@ function drawOnMapLibre() {
     onScanOpacity: (id, v) => setTransparency(id, v),
     onScanAction: onAction,
     styleOf: (lot, detailed) => {
-      const { base } = adjustLotHatch(lot, detailed);
+      const slug = lot.__adjSlug || '';
+      const { base } = adjustLotHatch(lot, detailed, slug);
+      const key = resolveAdjustLotKey(lot, slug);
       return {
         ...base,
-        patternKey: landPatternKey(lot.layer, lot.name || '') || lot.pattern || ''
+        // Chỉ khóa TT16 có trong TT16_STYLES (sprite tt16-<key>); không đưa tên TILES / layer thô.
+        patternKey: key && TT16_STYLES[key]?.pattern ? key : ''
       };
     },
     handlers: {
@@ -759,7 +922,7 @@ function drawOn(m) {
     const detail = on ? details.get(it.id)?.value : null;
     if (on && detail) {
       detail.lots.forEach((lot, index) => {
-        const { base, hatchPattern, hatchOpacity } = adjustLotHatch(lot, L1.detailed);
+        const { base, hatchPattern, hatchOpacity } = adjustLotHatch(lot, L1.detailed, it.slug || it.tenQH || '');
         const shape = L.geoJSON(lot.geometry, {
           renderer: L1.fillR, bubblingMouseEvents: false, style: base
         });
@@ -783,7 +946,12 @@ function drawOn(m) {
     const line = L.geoJSON(it.boundary, {
       renderer: L1.lineR, bubblingMouseEvents: false, style: LINE_STYLE
     });
-    line.bindTooltip(`Điều chỉnh cục bộ · ${escapeHtml(it.tenQH)}`, { sticky: true, direction: 'top', className: 'dot-tip' });
+    const tipText = adjustBoundaryTipText({
+      quyetDinh: adjustCardMeta(it).qd,
+      title: it.title || '',
+      pdfName: it.pdf?.name || ''
+    });
+    line.bindTooltip(escapeHtml(tipText), { sticky: true, direction: 'top', className: 'dot-tip' });
     line.on('mouseover', () => line.eachLayer(l => { l.setStyle(HOVER_STYLE); l.getElement()?.classList.add('adj-glow'); }));
     line.on('mouseout', () => line.eachLayer(l => { l.setStyle(LINE_STYLE); l.getElement()?.classList.remove('adj-glow'); }));
     line.on('click', (e) => { if (!passToolClick(m, e)) openPopup(m, it); });
@@ -1185,9 +1353,7 @@ const lotInput = (key, label, value, extra = '') => `<label class="lot-edit-row"
 const areaText = (area) => (Number(area) > 0 ? `${fmtNum(Math.round(Number(area)))} m²` : '—');
 
 function lotPattern(lot) {
-  const saved = TT16_STYLES[lot.pattern] ? lot.pattern : '';
-  const guess = saved || landPatternKey(lot.layer, lot.name || '') || '';
-  return TT16_STYLES[guess] ? guess : '';
+  return resolveAdjustLotKey(lot, lot.__adjSlug || lot.slug || '') || '';
 }
 
 function lotKindName(lot) {

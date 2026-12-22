@@ -39,9 +39,20 @@ assert.match(css, /\.catalog-add-split/);
 assert.match(css, /\.catalog-add-local/);
 assert.match(css, /\.catalog-local-panel/);
 
-assert.match(gba, /SHELL_V = '20261222zd'/);
-assert.match(sw, /SHELL_V = '20261222zd'/);
-assert.equal((html.match(/20261222zd/g) || []).length >= 3, true);
+const shellM = gba.match(/export const SHELL_V = '(2026\d{4}[a-z]+)'/);
+assert.ok(shellM, 'gbaVersion.js SHELL_V dạng 2026\\d{4}[a-z]+');
+const shellV = shellM[1];
+assert.match(sw, new RegExp(`const SHELL_V = '${shellV}'`), `sw.js SHELL_V khớp ${shellV}`);
+assert.equal(
+  (html.match(new RegExp(shellV, 'g')) || []).length,
+  3,
+  `index.html phải có đúng 3 chỗ SHELL_V ${shellV}`
+);
+assert.equal(
+  (html.match(new RegExp(`\\?v=${shellV}`, 'g')) || []).length,
+  2,
+  `index.html có 2 ?v=${shellV} (css + app.js)`
+);
 
 assert.ok(fs.existsSync(path.join(root, 'public/js/catalogLocal.js')));
 assert.ok(fs.existsSync(path.join(root, 'public/js/decisionPdf.js')));

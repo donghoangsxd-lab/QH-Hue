@@ -48,16 +48,60 @@ export function loadPrintFonts() {
 }
 
 /**
- * Khổ in ngang. paperOrFormat: id jsPDF ('a3'…) hoặc { wMm, hMm }.
- * Mảng kích thước gửi vào jsPDF là khổ đứng; orientation landscape đổi cạnh — tránh truyền sẵn khổ ngang kẻo bị đảo hai lần.
+ * Khổ in ngang. paperOrFormat: id ('a3'/'4a0'…) hoặc { wMm, hMm }.
+ * jsPDF 2.5.1 không có named format 2a0/4a0 — string id sẽ rơi về A4; luôn truyền mảng mm đứng
+ * rồi orientation landscape đảo cạnh. Sau tạo PDF, kiểm tra pageSize và báo lỗi nếu lệch.
  */
-export function createPdf(paperOrFormat, fonts) {
-  let format = paperOrFormat;
-  if (paperOrFormat && typeof paperOrFormat === 'object' && !Array.isArray(paperOrFormat) && paperOrFormat.wMm && paperOrFormat.hMm) {
-    format = [paperOrFormat.hMm, paperOrFormat.wMm];
+export function createPdf(paperOrFormat, fonts = []) {
+  // Tránh phụ thuộc vòng: resolve inline (khớp maplibre/print/sketchPdf.js ISO_PAPER_MM)
+  const ISO = {
+    a4: [210, 297], a3: [297, 420], a2: [420, 594], a1: [594, 841],
+    a0: [841, 1189], '2a0': [1189, 1682], '4a0': [1682, 2378]
+  };
+  let wMm;
+  let hMm;
+  if (Array.isArray(paperOrFormat) && paperOrFormat.length >= 2) {
+    const a = Number(paperOrFormat[0]);
+    const b = Number(paperOrFormat[1]);
+    wMm = Math.max(a, b);
+    hMm = Math.min(a, b);
+  } else if (paperOrFormat && typeof paperOrFormat === 'object') {
+    const id = String(paperOrFormat.id || '').toLowerCase();
+    wMm = Number(paperOrFormat.wMm);
+    hMm = Number(paperOrFormat.hMm);
+    if ((!Number.isFinite(wMm) || !Number.isFinite(hMm) || wMm <= 0 || hMm <= 0) && ISO[id]) {
+      hMm = ISO[id][0];
+      wMm = ISO[id][1];
+    }
+    if (Number.isFinite(wMm) && Number.isFinite(hMm) && hMm > wMm) {
+      const t = wMm; wMm = hMm; hMm = t;
+    }
+  } else if (typeof paperOrFormat === 'string') {
+    const id = paperOrFormat.toLowerCase();
+    const pair = ISO[id];
+    if (!pair) {
+      throw new Error(`createPdf: khổ "${paperOrFormat}" không hỗ trợ (jsPDF không có named 2a0/4a0 — truyền mm)`);
+    }
+    hMm = pair[0];
+    wMm = pair[1];
   }
+  if (!Number.isFinite(wMm) || !Number.isFinite(hMm) || wMm <= 0 || hMm <= 0) {
+    throw new Error('createPdf: thiếu kích thước giấy wMm/hMm');
+  }
+  // Mảng = khổ đứng; landscape đổi cạnh → trang ngang wMm×hMm
+  const format = [hMm, wMm];
   const pdf = new window.jspdf.jsPDF({ unit: 'mm', format, orientation: 'landscape', compress: true });
-  fonts.forEach(f => {
+  const gotW = pdf.internal.pageSize.getWidth();
+  const gotH = pdf.internal.pageSize.getHeight();
+  if (Math.abs(gotW - wMm) > 0.75 || Math.abs(gotH - hMm) > 0.75) {
+    throw new Error(
+      `createPdf: pageSize ${gotW.toFixed(1)}×${gotH.toFixed(1)} mm ≠ khổ ${wMm}×${hMm} mm` +
+      (Math.abs(gotW - 297) < 1 && Math.abs(gotH - 210) < 1
+        ? ' (jsPDF đã fallback A4 — kiểm tra format không phải mảng mm)'
+        : '')
+    );
+  }
+  (fonts || []).forEach(f => {
     pdf.addFileToVFS(f.file, f.b64);
     pdf.addFont(f.file, PDF_FONT, f.style);
   });

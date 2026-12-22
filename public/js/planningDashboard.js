@@ -124,6 +124,7 @@ function resizeAllCharts() {
     for (const c of Object.values(charts)) {
       try { c?.resize(); } catch { /* bỏ qua */ }
     }
+    fitXaHoiWardChartWidth(charts.xahoiWard?.data?.labels?.length || 0);
   });
 }
 
@@ -984,6 +985,18 @@ function doughnutChart(key, canvas, slices, colors) {
   });
 }
 
+/** Cột phường đủ rộng để tên nghiêng 45° không chồng; hẹp thì cuộn ngang trong ô. */
+function fitXaHoiWardChartWidth(count) {
+  const canvas = $('pdChartXaHoiWard');
+  const box = canvas?.parentElement;
+  const scroller = box?.parentElement;
+  if (!box || !scroller?.classList.contains('pd-ward-x')) return;
+  const n = Math.max(1, count);
+  const need = scroller.clientWidth / n < 24 ? Math.max(scroller.clientWidth, n * 28) : scroller.clientWidth;
+  box.style.width = `${need}px`;
+  charts.xahoiWard?.resize();
+}
+
 function barChart(key, canvas, labels, data, color, onClick) {
   const ChartCtor = getChartCtor();
   destroyChart(key);
@@ -1140,11 +1153,31 @@ function renderAxisD(m) {
       : '<div class="pd-empty">Chưa nạp điểm hạ tầng xã hội.</div>';
   }
   const wards = (d.wards || []).filter((w) => w.total > 0).slice(0, 40);
-  barChart('xahoiWard', $('pdChartXaHoiWard'), wards.map((w) => w.name.replace(/^Phường |^Xã /, '')), wards.map((w) => w.total), '#4ade80', (_evt, els) => {
-    if (!els?.length) return;
-    const name = wards[els[0].index]?.name;
-    drillToAxis('D', name ? { ward: name } : {});
-  });
+  const ChartCtorWard = getChartCtor();
+  destroyChart('xahoiWard');
+  const wardCanvas = $('pdChartXaHoiWard');
+  if (ChartCtorWard && wardCanvas) {
+    charts.xahoiWard = new ChartCtorWard(wardCanvas, {
+      type: 'bar',
+      data: {
+        labels: wards.map((w) => w.name.replace(/^Phường |^Xã /, '')),
+        datasets: [{ data: wards.map((w) => w.total), backgroundColor: '#4ade80', maxBarThickness: 18 }]
+      },
+      options: baseChartOpts({
+        onClick: (_evt, els) => {
+          if (!els?.length) return;
+          const name = wards[els[0].index]?.name;
+          drillToAxis('D', name ? { ward: name } : {});
+        },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#cbd5e1', font: { size: 9 }, maxRotation: 45, minRotation: 45, autoSkip: false }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } }
+        }
+      })
+    });
+    fitXaHoiWardChartWidth(wards.length);
+  }
   const ChartCtor = getChartCtor();
   destroyChart('xahoiPhase');
   const phaseCanvas = $('pdChartXaHoiPhase');

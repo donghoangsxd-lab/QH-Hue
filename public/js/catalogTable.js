@@ -71,7 +71,6 @@ let statusChart = null;
 let levelChart = null;
 let yearChart = null;
 let wardChart = null;
-let authChart = null;
 let topWardChart = null;
 let topYearChart = null;
 /** 'year' | 'ward' — mặt cột phải; lật bằng #btnCatalogFlipChart. */
@@ -2238,23 +2237,6 @@ function paintTable() {
 }
 
 
-let authResizeObs = null;
-/** Donut «Thẩm quyền phê duyệt»: tạo khi thẻ còn ẩn (dock) nên canvas 0x0; resize khi khung có kích thước. */
-function scheduleAuthChartResize() {
-  const fix = () => {
-    const c = $('catalogAuthChart');
-    if (!authChart || !c) return;
-    const w = c.parentElement;
-    if (w && w.clientWidth > 0 && w.clientHeight > 0 && (c.width === 0 || c.height === 0 || Math.abs(c.clientWidth - w.clientWidth) > 2)) authChart.resize();
-  };
-  requestAnimationFrame(() => { fix(); requestAnimationFrame(fix); });
-}
-function watchAuthChartSize(canvas) {
-  if (authResizeObs || typeof ResizeObserver === 'undefined' || !canvas?.parentElement) return;
-  authResizeObs = new ResizeObserver(() => scheduleAuthChartResize());
-  authResizeObs.observe(canvas.parentElement);
-}
-
 const B_LEVELS = ['QHC', 'QHPK', 'QHCT'];
 const B_LEVEL_COLORS = { QHC: '#38bdf8', QHPK: '#f59e0b', QHCT: '#a78bfa' };
 function bLevelOf(r) {
@@ -2307,50 +2289,7 @@ function paintStatusDetail(chartRows) {
   lg.appendChild(t);
 }
 
-/** Phóng to desktop: làm dày «Thẩm quyền phê duyệt» — mini bar theo cơ quan + tách cấp, dòng tổng + số chưa rõ. */
-function paintAuthorityDetail(chartRows) {
-  const lg = $('catalogAuthLegend');
-  if (!lg) return;
-  lg.querySelectorAll('.catalog-b-detail, .catalog-b-total').forEach((e) => e.remove());
-  if (!bIsFsDesktop()) return;
-  const map = new Map();
-  let total = 0;
-  let unknown = 0;
-  for (const r of chartRows || []) {
-    if (!r || r.orphanDccbGroup) continue;
-    total += 1;
-    const name = normalizeAuthority(r.coQuan);
-    if (name === 'Chưa rõ') unknown += 1;
-    if (!map.has(name)) map.set(name, { n: 0, QHC: 0, QHPK: 0, QHCT: 0 });
-    const e = map.get(name);
-    e.n += 1;
-    const lv = bLevelOf(r);
-    if (lv) e[lv] += 1;
-  }
-  const list = [...map.entries()].map(([name, e]) => ({ name, ...e })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'vi'));
-  const top = list.slice(0, 6);
-  const restList = list.slice(6);
-  const rows = [...lg.querySelectorAll(':scope > .catalog-leg-row')];
-  const max = Math.max(1, ...list.map((x) => x.n));
-  rows.forEach((row, i) => {
-    let e = top[i];
-    if (!e && restList.length) {
-      e = { n: 0, QHC: 0, QHPK: 0, QHCT: 0 };
-      for (const x of restList) { e.n += x.n; for (const lv of B_LEVELS) e[lv] += x[lv]; }
-    }
-    if (!e) return;
-    // Cot trai hep: tach cap dat ngay trong dong chu giai (1 dong / co quan); donut len tren, chu giai trai het be ngang.
-    row.querySelectorAll('.catalog-b-caps').forEach((x) => x.remove());
-    row.insertAdjacentHTML('beforeend', bCapChipsHtml(e));
-    row.classList.add('catalog-b-auth-row');
-  });
-  const t = document.createElement('div');
-  t.className = 'catalog-b-total';
-  t.innerHTML = '<span>Tổng <b>' + total + '</b> đồ án · <b>' + list.length + '</b> cơ quan' + (unknown ? ' · chưa rõ: <b>' + unknown + '</b>' : '') + '</span>' + (innerWidth > 1500 ? '<span class="catalog-b-caps-legend">' + B_LEVELS.map((lv) => '<span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '"><i></i>' + lv + '</span>').join('') + '</span>' : '');
-  lg.appendChild(t);
-}
-
-/** Phóng to desktop: «Hồ sơ QĐ / QL / TM» thêm bảng độ phủ theo cấp (QHC/QHPK/QHCT × QĐ/QL/TM) và số đồ án thiếu cả 3 loại. */
+/** Phóng to desktop: «Hồ sơ QĐ / QL / TM» thêm bảng độ phủ theo cấp (QHC/QHPK/QHCT × QĐ/QL/TM). */
 function paintDocsDetail(chartRows) {
   const dEl = $('catalogDocsBars');
   if (!dEl) return;
@@ -2358,12 +2297,8 @@ function paintDocsDetail(chartRows) {
   if (!bIsFsDesktop()) return;
   const list = (chartRows || []).filter((r) => r && !r.orphanDccbGroup);
   const stat = new Map(B_LEVELS.map((lv) => [lv, { total: 0, qd: 0, ql: 0, tm: 0, none: 0 }]));
-  let none = 0;
-  let full = 0;
   for (const r of list) {
     const qd = !!r.docsQd; const ql = !!r.docsQl; const tm = !!r.docsTm;
-    if (!qd && !ql && !tm) none += 1;
-    if (qd && ql && tm) full += 1;
     const e = stat.get(bLevelOf(r));
     if (!e) continue;
     e.total += 1;
@@ -2380,48 +2315,55 @@ function paintDocsDetail(chartRows) {
     + B_LEVELS.map((lv) => { const e = stat.get(lv); return '<tr><th><span class="catalog-b-cap" style="--cap:' + B_LEVEL_COLORS[lv] + '"><i></i>' + lv + '</span></th>' + cell(e.qd, e.total, '#38bdf8') + cell(e.ql, e.total, '#f59e0b') + cell(e.tm, e.total, '#22c55e') + '<td><b>' + e.none + '</b><small> (' + pct(e.none, e.total) + '%)</small></td></tr>'; }).join('')
     + '</tbody>';
   dEl.appendChild(tbl);
-  const t = document.createElement('div');
-  t.className = 'catalog-b-total';
-  t.innerHTML = '<span>Đủ cả 3 loại: <b>' + full + '</b>/' + list.length + '</span><span>Thiếu cả 3 loại: <b>' + none + '</b>/' + list.length + ' (' + pct(none, list.length) + '%)</span>';
-  dEl.appendChild(t);
 }
 
-const AUTH_COLORS = ['#38bdf8', '#f59e0b', '#a78bfa', '#22c55e', '#f472b6', '#facc15', '#94a3b8', '#fb7185', '#2dd4bf'];
+/** Bốn nhóm thẩm quyền trên cột trái danh mục B. Thủ tướng và dòng chưa ghi cơ quan vào nhóm tỉnh/TPTW để đủ tổng. */
+const AUTH_GROUPS = [
+  { id: 'tinh', label: 'UBND tỉnh/TPTW' },
+  { id: 'huyen', label: 'UBND quận/huyện/thị xã/TP cũ' },
+  { id: 'phuong', label: 'UBND phường/xã' },
+  { id: 'bql', label: 'BQL KKT, CN' }
+];
 
-/** Cot trai 1/4: tham quyen phe duyet theo co quan ban hanh QD (cung cach nhom voi Dashboard «Tham quyen phe duyet»). */
-function paintAuthorityChart(chartRows, common) {
-  const canvas = $('catalogAuthChart');
-  if (!canvas) return;
-  const map = new Map();
-  for (const r of chartRows) {
-    if (!r || r.orphanDccbGroup) continue;
-    const name = normalizeAuthority(r.coQuan);
-    map.set(name, (map.get(name) || 0) + 1);
-  }
-  const list = [...map.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'vi'));
-  const top = list.slice(0, 6);
-  const rest = list.slice(6).reduce((a, x) => a + x.n, 0);
-  if (rest) top.push({ name: 'Khác', n: rest });
-  const labels = top.map((x) => x.name);
-  const data = top.map((x) => x.n);
-  const colors = top.map((_, i) => AUTH_COLORS[i % AUTH_COLORS.length]);
-  if (authChart && authChart.canvas === canvas) {
-    authChart.data.labels = labels;
-    authChart.data.datasets[0].data = data;
-    authChart.data.datasets[0].backgroundColor = colors;
-    authChart.update();
-  } else {
-    if (authChart) authChart.destroy();
-    authChart = new Chart(canvas.getContext('2d'), {
-      type: 'doughnut',
-      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 2 }] },
-      options: { ...common, cutout: '62%' }
-    });
-  }
+function catalogAuthorityGroup(coQuan) {
+  const name = normalizeAuthority(coQuan);
+  if (name === 'BQL KKT, CN') return 'bql';
+  if (name === 'UBND phường/xã') return 'phuong';
+  if (name === 'UBND quận' || name === 'UBND huyện' || name === 'UBND thị xã' || name === 'UBND TP Huế (cũ)') return 'huyen';
+  return 'tinh';
+}
+
+function paintAuthorityTable(chartRows) {
   const lg = $('catalogAuthLegend');
-  if (lg) lg.innerHTML = catalogLegendHtml(labels, data, colors);
-  watchAuthChartSize(canvas);
-  scheduleAuthChartResize();
+  if (!lg) return;
+  const bag = new Map(AUTH_GROUPS.map((g) => [g.id, { n: 0, QHC: 0, QHPK: 0, QHCT: 0 }]));
+  let total = 0;
+  for (const r of chartRows || []) {
+    if (!r || r.orphanDccbGroup) continue;
+    total += 1;
+    const e = bag.get(catalogAuthorityGroup(r.coQuan));
+    e.n += 1;
+    const lv = bLevelOf(r);
+    if (lv) e[lv] += 1;
+  }
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+  lg.innerHTML = '<table class="catalog-auth-table"><thead><tr><th>Cơ quan</th><th>Số</th><th>%</th><th>QHC</th><th>QHPK</th><th>QHCT</th></tr></thead><tbody>'
+    + AUTH_GROUPS.map((g) => {
+      const e = bag.get(g.id);
+      return '<tr><th>' + escapeHtml(g.label).replaceAll('/', '/<wbr>') + '</th><td>' + e.n + '</td><td>' + pct(e.n) + '%</td><td>' + e.QHC + '</td><td>' + e.QHPK + '</td><td>' + e.QHCT + '</td></tr>';
+    }).join('')
+    + '</tbody></table>';
+}
+
+/** Cột trái hẹp: ẩn nhãn trục X khi mỗi cột không đủ chỗ; chú giải bên cạnh vẫn ghi đủ tên. */
+function syncStatusTickFit(chart) {
+  const ticks = chart?.options?.scales?.x?.ticks;
+  if (!ticks || !chart.chartArea) return;
+  const slot = (chart.chartArea.right - chart.chartArea.left) / Math.max(1, chart.data.labels.length);
+  const show = slot >= 46;
+  if (ticks.display === show) return;
+  ticks.display = show;
+  chart.update('none');
 }
 
 function upsertBarChart(prev, canvas, labels, datasets, options) {
@@ -2492,19 +2434,11 @@ function paintTopStrip(yearStats, wardStats, tickColor, chartRows = []) {
     } else {
       if (topYearChart) topYearChart.destroy();
       topYearChart = createPlanTimelineChart(yC, timeline);
-      // QHCT (và các cấp) tô theo B_LEVEL_COLORS để khớp donut trái + ô chú thích bên phải.
       if (topYearChart) ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
-      topYearChart.update('none');
+      topYearChart?.update('none');
     }
     const ageEl = $('catalogAgeBars');
     if (ageEl) ageEl.innerHTML = planAgeBarsHtml(metrics.progress.age);
-    const ageSum = $('catalogAgeSummary');
-    if (ageSum) {
-      const age = metrics.progress.age;
-      const known = age.knownDateCount ?? age.knownYearCount ?? 0;
-      const pct = age.overFivePct == null ? 0 : Math.round(age.overFivePct * (age.overFivePct <= 1 ? 100 : 1));
-      ageSum.textContent = 'Quá 5 năm (cần rà soát): ' + (age.overFiveCount || 0) + '/' + known + ' đồ án (' + pct + '%)' + (age.unknownDateCount ? ' · chưa rõ ngày: ' + age.unknownDateCount : '');
-    }
   }
   const note = $('catalogTopWardNote');
   if (note) note.textContent = wardStats.unmatched ? wardStats.unmatched + ' đồ án chưa gán được vào 40 phường/xã.' : '';
@@ -2520,7 +2454,6 @@ function destroyCharts() {
   if (levelChart) { levelChart.destroy(); levelChart = null; }
   if (yearChart) { yearChart.destroy(); yearChart = null; }
   if (wardChart) { wardChart.destroy(); wardChart = null; }
-  if (authChart) { authChart.destroy(); authChart = null; }
   if (topWardChart) { topWardChart.destroy(); topWardChart = null; }
   if (topYearChart) { topYearChart.destroy(); topYearChart = null; }
 }
@@ -2666,6 +2599,7 @@ function paintCharts() {
   const wardStats = catalogWardLevelStats(chartRows);
   const statusOrder = ['du', 'thieu', 'chi_so_tay', 'chi_ban_do'];
   const statusLabels = statusOrder.map((id) => STATUS[id].short);
+  const statusTicks = ['Đủ', 'Thiếu', 'Chưa BĐ', 'Ngoài ST'];
   const statusColors = statusOrder.map((id) => STATUS[id].color);
   const statusData = statusOrder.map((id) => stats.byStatus[id] || 0);
 
@@ -2712,25 +2646,47 @@ function paintCharts() {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (ctx) => ` ${ctx.label}: ${ctx.parsed}`
+          label: (ctx) => ` ${ctx.label}: ${ctx.parsed?.y ?? ctx.parsed}`
         }
       }
     }
   };
 
-  if (statusChart && statusChart.canvas === sCanvas) {
+  const statusOpts = {
+    ...common,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (ctx) => ` ${statusLabels[ctx.dataIndex] || ctx.label}: ${ctx.parsed.y}` } }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 0, minRotation: 0, autoSkip: false },
+        grid: { display: false }
+      },
+      y: {
+        beginAtZero: true,
+        ticks: { color: '#94a3b8', precision: 0, font: { size: 9 } },
+        grid: { color: 'rgba(148,163,184,0.12)' }
+      }
+    },
+    onResize: (chart) => syncStatusTickFit(chart)
+  };
+  if (statusChart && statusChart.canvas === sCanvas && statusChart.config.type === 'bar') {
+    statusChart.data.labels = statusTicks;
     statusChart.data.datasets[0].data = statusData;
     statusChart.update();
+    syncStatusTickFit(statusChart);
   } else {
     if (statusChart) statusChart.destroy();
     statusChart = new Chart(sCanvas.getContext('2d'), {
-      type: 'doughnut',
+      type: 'bar',
       data: {
-        labels: statusLabels,
-        datasets: [{ data: statusData, backgroundColor: statusColors, borderWidth: 0, hoverOffset: 2 }]
+        labels: statusTicks,
+        datasets: [{ data: statusData, backgroundColor: statusColors, borderWidth: 0, maxBarThickness: 36, categoryPercentage: 0.72, barPercentage: 0.86 }]
       },
-      options: { ...common, cutout: '62%' }
+      options: statusOpts
     });
+    syncStatusTickFit(statusChart);
   }
 
   if (levelChart && levelChart.canvas === lCanvas) {
@@ -2759,8 +2715,7 @@ function paintCharts() {
   const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#cbd5e1';
   const yearDatasets = levelStackDatasets(yearStats);
   const yearOpts = stackedBarOpts({ tickColor });
-  paintAuthorityChart(chartRows, common);
-  paintAuthorityDetail(chartRows);
+  paintAuthorityTable(chartRows);
   paintTopStrip(yearStats, wardStats, tickColor, chartRows);
 
   if (chartPage === 'year' || !wCanvas) {
