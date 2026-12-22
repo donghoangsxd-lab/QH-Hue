@@ -254,7 +254,8 @@ function clearPlanInfoOpen() {
     const hasLot = slot.querySelector('.maplibre-lots-host.is-open');
     const cad = document.getElementById('cadParcelCard');
     const hasParcel = slot.querySelector('#maplibreParcelPanel.is-open') || !!(cad && !cad.hidden);
-    if (hasLot || hasParcel) return;
+    const hasAdj = !!slot.querySelector('#adjDccbCard');
+    if (hasLot || hasParcel || hasAdj) return;
     slot.hidden = true;
   }
   document.body.classList.remove('plan-info-open');
