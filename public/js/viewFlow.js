@@ -191,7 +191,7 @@ export function applyInspectLevel(id, latlng, geom, opts = {}) {
         clearProjectFocus();
       } else if (kind) {
         setPreferPlace(id === 'qhc10');
-        openInspectProjects(latlng, kind, geom);
+        openInspectProjects(latlng, kind, geom, opts);
       }
     } finally {
       inspectSync--;
