@@ -258,7 +258,7 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 assert.match(html, /id="sketchTextMapLock"/);
 assert.match(html, /id="sketchTextBoxStyle"/);
 assert.match(html, /Khóa cỡ chữ theo tỷ lệ bản đồ/);
-assert.match(html, /SHELL_V 20261223c|v=20261223c/);
+assert.match(html, /SHELL_V 20261223d|v=20261223d/);
 
 // Leaflet đã có sẵn mapLock — ghi nhận trong test để PR mô tả
 const leafletSrc = fs.readFileSync(path.join(root, 'public/js/sketchLayer.js'), 'utf8');
