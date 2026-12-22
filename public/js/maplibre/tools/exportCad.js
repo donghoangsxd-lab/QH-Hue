@@ -151,6 +151,7 @@ export function toSketchItems(items) {
   return (items || []).map((it) => {
     const pts = asLatLngPts(it);
     if (it.tool === 'text') {
+      const scale = !!(it.scaleWithMap || it.mapLock);
       return {
         tool: 'text',
         color: it.color,
@@ -158,6 +159,16 @@ export function toSketchItems(items) {
         text: it.text || '',
         sizePx: it.sizePx || 16,
         heightM: it.heightM,
+        mapLock: scale,
+        scaleWithMap: scale,
+        baseZoom: it.baseZoom,
+        boxStyle: it.boxStyle || 'none',
+        pointerLngLat: it.pointerLngLat
+          ? { lng: +it.pointerLngLat.lng, lat: +it.pointerLngLat.lat }
+          : undefined,
+        bold: it.bold,
+        italic: it.italic,
+        underline: it.underline,
         name: it.name || it.text
       };
     }
