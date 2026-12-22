@@ -796,6 +796,23 @@ export function initTools(map, opts = {}) {
     return it;
   }
 
+  /** Bật/tắt khóa tỷ lệ chữ theo bản đồ (menu chuột phải). */
+  function setSelectedTextMapLock(on) {
+    const it = state.items.find((x) => x.id === state.selectedId);
+    if (!it || it.tool !== 'text') return null;
+    const locked = !!on;
+    applyTextMapScale(it, locked, {
+      zoom: map.getZoom?.() ?? it.baseZoom,
+      lat: it.pts?.[0]?.lat
+    });
+    state.paint.mapLock = locked;
+    state.paint.scaleWithMap = locked;
+    pushHistory();
+    syncFeatures();
+    notify();
+    return it;
+  }
+
   function findHitItem(e, maxPx = SELECT_HIT_PX) {
     const ll = lngLatOf(e);
     let best = null;
@@ -1289,6 +1306,17 @@ export function initTools(map, opts = {}) {
           pointerLngLat: it.pointerLngLat
         });
       });
+      const mapLocked = isTextScaleWithMap(it);
+      menuBtn(
+        box,
+        mapLocked ? 'Mở khóa tỷ lệ bản đồ' : 'Khóa tỷ lệ theo bản đồ',
+        'sketch-act',
+        mapLocked ? 'check' : 'pen',
+        () => {
+          selectForMenu(it.id);
+          setSelectedTextMapLock(!mapLocked);
+        }
+      );
       const bs = normalizeBoxStyle(it.boxStyle);
       if (bs !== 'box') {
         menuBtn(box, bs === 'none' ? 'Thêm khung hộp' : 'Đổi thành khung hộp', 'sketch-act', 'pen', () => {
@@ -1348,9 +1376,37 @@ export function initTools(map, opts = {}) {
     }, 0);
   }
 
+  /**
+   * Chuột phải mousedown trên tip/box: chuẩn bị kéo (chỉ dịch sau ≥5px).
+   * Click phải ngắn → contextmenu mở menu; kéo thật → nuốt menu.
+   */
+  function onDomPointerDown(ev) {
+    if (state.destroyed || ev.button !== 2) return;
+    if (ev.target?.closest?.('.maplibre-sketch-menu, .map-ctx-menu')) return;
+    const frameHit = classifyTextRightClickTarget(ev.target);
+    if (!frameHit) return;
+    const textId = ev.target?.closest?.('[data-sketch-id]')?.dataset?.sketchId;
+    const it = textId ? state.items.find((x) => x.id === textId) : null;
+    if (!it || it.tool !== 'text') return;
+    const style = normalizeBoxStyle(it.boxStyle);
+    const canDragTip = frameHit === 'tip' && style === 'callout';
+    const canDragBox = frameHit === 'box' && (style === 'box' || style === 'callout');
+    if (!(canDragTip || canDragBox)) return;
+    if (!(state.sessionActive || state.tool || state.selectedId === it.id)) return;
+    selectForMenu(it.id);
+    texts.beginRightClickDrag?.(it.id, frameHit, ev);
+  }
+
   function onDomContextMenu(ev) {
     if (state.destroyed) return;
     if (ev.target?.closest?.('.maplibre-sketch-menu, .map-ctx-menu')) return;
+    // Đã kéo chuột phải ≥ ngưỡng → nuốt contextmenu, không mở menu / không dịch thêm.
+    if (texts.wasRightDragActivated?.()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev._sketchHandled = true;
+      return;
+    }
     const rect = container.getBoundingClientRect();
     const point = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     let ll;
@@ -1373,7 +1429,6 @@ export function initTools(map, opts = {}) {
       }
       return;
     }
-    const frameHit = classifyTextRightClickTarget(ev.target);
     const textId = ev.target?.closest?.('[data-sketch-id]')?.dataset?.sketchId;
     let it = textId ? state.items.find((x) => x.id === textId) : null;
     if (!it) it = hitSketchItemAt(map, state.items, ll, 10);
@@ -1381,18 +1436,10 @@ export function initTools(map, opts = {}) {
     ev.preventDefault();
     ev.stopPropagation();
     ev._sketchHandled = true;
+    // Hủy pending kéo phải (chưa vượt ngưỡng) để không nuốt / lệch menu.
+    if (texts.isFrameDragging?.() !== true) texts.endFrameDrag?.(false);
     closeSketchMenu();
-    // Chuột phải tip/box (khi có khung): kéo riêng mũi nhọn hoặc cả hộp — không mở menu.
-    if (it.tool === 'text' && frameHit) {
-      const style = normalizeBoxStyle(it.boxStyle);
-      const canDragTip = frameHit === 'tip' && style === 'callout';
-      const canDragBox = frameHit === 'box' && (style === 'box' || style === 'callout');
-      if ((canDragTip || canDragBox) && (state.sessionActive || state.tool || state.selectedId === it.id)) {
-        selectForMenu(it.id);
-        texts.beginRightClickDrag?.(it.id, frameHit, ev);
-        return;
-      }
-    }
+    // Click chuột phải bình thường (kể cả chữ có box/callout): LUÔN mở menu.
     const target = selectForMenu(it.id) || it;
     openSketchMenu(target, point);
   }
@@ -1614,6 +1661,7 @@ export function initTools(map, opts = {}) {
     map.off('mousedown', onHandleDown);
     map.off('mouseup', onHandleUp);
     container.removeEventListener('contextmenu', onDomContextMenu, true);
+    container.removeEventListener('pointerdown', onDomPointerDown, true);
     map.off('move', onMapMoveLabel);
     map.off('movestart', closeSketchMenu);
     closeSketchMenu();
@@ -1635,6 +1683,7 @@ export function initTools(map, opts = {}) {
   map.on('dblclick', onDblClick);
   map.on('mousedown', onHandleDown);
   map.on('mouseup', onHandleUp);
+  container.addEventListener('pointerdown', onDomPointerDown, true);
   container.addEventListener('contextmenu', onDomContextMenu, true);
   map.on('move', onMapMoveLabel);
   map.on('movestart', closeSketchMenu);
