@@ -20,6 +20,13 @@ import { lotFillOpacity, syncFeatureSymbology } from './symbology.js';
 import {
   PRINT_DPI, BASE_MAX_PIXELS, planTiles, renderMapImage, readGlLimits
 } from './print/index.js';
+import {
+  injectToolsIntoPrintStyle,
+  raiseToolLayersOnMap,
+  paintSketchItemsToPdf,
+  readLiveSketchItems,
+  sketchExportCoverage
+} from './print/sketchPdf.js';
 
 const CITY_NAME = 'Thành phố Huế';
 const DPI = 96;
@@ -142,7 +149,7 @@ export function computePrintPixels(frameW, frameH, { targetDpi = PRINT_DPI, maxP
   return { cssW, cssH, pixelRatio, deviceW, deviceH, pixels: deviceW * deviceH };
 }
 
-export function cloneLiveStyle(liveMap, { showHatch = false, solidOpacity = null } = {}) {
+export function cloneLiveStyle(liveMap, { showHatch = false, solidOpacity = null, sketchItems = null } = {}) {
   const raw = liveMap?.getStyle?.();
   if (!raw || typeof raw !== 'object') return null;
   const style = JSON.parse(JSON.stringify(raw));
@@ -156,6 +163,9 @@ export function cloneLiveStyle(liveMap, { showHatch = false, solidOpacity = null
       }
     }
   }
+  // Ép GeoJSON phác thảo từ API tools (chữ vẫn HTML overlay — vẽ vector sau trên PDF)
+  const items = sketchItems != null ? sketchItems : readLiveSketchItems();
+  injectToolsIntoPrintStyle(style, items);
   if (!showHatch && Array.isArray(style.layers)) {
     const fillOp = Number.isFinite(solidOpacity) ? solidOpacity : lotFillOpacity();
     for (const layer of style.layers) {
@@ -567,9 +577,10 @@ async function captureLiveCanvasFallback(liveMap, rect) {
   return { canvas: out, mode: 'fallback-live-canvas', tilesRendered: 1 };
 }
 
-async function captureLiveMapFrame(liveMap, rect, framePx, sheet, { hatch = false, onTile = null } = {}) {
+async function captureLiveMapFrame(liveMap, rect, framePx, sheet, { hatch = false, onTile = null, sketchItems = null } = {}) {
   const maplibregl = maplibreglRef();
-  const style = cloneLiveStyle(liveMap, { showHatch: hatch });
+  const items = sketchItems != null ? sketchItems : readLiveSketchItems();
+  const style = cloneLiveStyle(liveMap, { showHatch: hatch, sketchItems: items });
   if (!maplibregl || !style) return captureLiveCanvasFallback(liveMap, rect);
 
   const nw = latLngAt(liveMap, rect.x, rect.y);
@@ -597,6 +608,8 @@ async function captureLiveMapFrame(liveMap, rect, framePx, sheet, { hatch = fals
     const tt16Set = registerTt16Images(printMap);
     try { await registerInfraIcons(printMap); } catch { /* */ }
     copyExtraImages(liveMap, printMap);
+    // Giữ lớp phác thảo trên cùng (GeoJSON đã inject trong cloneLiveStyle)
+    raiseToolLayersOnMap(printMap);
     if (plans.length) {
       await new Promise((resolve) => {
         const done = () => resolve();
@@ -604,6 +617,7 @@ async function captureLiveMapFrame(liveMap, rect, framePx, sheet, { hatch = fals
         setTimeout(done, 4000);
       });
       try { syncFeatureSymbology(printMap, { plans, images: tt16Set }); } catch { /* */ }
+      raiseToolLayersOnMap(printMap);
     }
   };
 
@@ -613,6 +627,15 @@ async function captureLiveMapFrame(liveMap, rect, framePx, sheet, { hatch = fals
     console.warn('[printLayoutGl] offscreen render lỗi, dùng live canvas fallback:', err);
     return captureLiveCanvasFallback(liveMap, rect);
   }
+}
+
+/** Vẽ lại phác thảo + chữ (HTML overlay) lên PDF sau ảnh nền — chữ không có trên WebGL. */
+function paintSketchOverlayPdf(pdf, liveMap, rect, framePx, sketchItems) {
+  const items = sketchItems != null ? sketchItems : readLiveSketchItems();
+  if (!items.length) return sketchExportCoverage(items);
+  const frameMm = toMm(framePx);
+  const painted = paintSketchItemsToPdf(pdf, liveMap, rect, frameMm, items);
+  return { ...sketchExportCoverage(items), painted };
 }
 
 function placeRaster(pdf, canvas, F) {
@@ -936,9 +959,11 @@ export async function exportMapPdfGl() {
   try {
     const [, fonts] = await Promise.all([loadJsPdf(), loadPrintFonts()]);
     const seen = scaleInfo(rect, sheet.frame.w, m);
+    const sketchItems = readLiveSketchItems();
     const pdf = createPdf(sheet.paper, fonts);
     let grid;
     let renderMeta = {};
+    let sketchMeta = sketchExportCoverage(sketchItems);
 
     if (dual) {
       const rightMap = getPlanMapGl();
@@ -947,13 +972,15 @@ export async function exportMapPdfGl() {
       grid = computeGrid(rect, m);
       const gridR = computeGrid(rectR, rightMap);
 
-      const leftOut = await captureLiveMapFrame(m, rect, sheet.leftFrame, sheet, { hatch: showHatch });
+      const leftOut = await captureLiveMapFrame(m, rect, sheet.leftFrame, sheet, { hatch: showHatch, sketchItems });
       placeRaster(pdf, leftOut.canvas, toMm(sheet.leftFrame));
+      sketchMeta = paintSketchOverlayPdf(pdf, m, rect, sheet.leftFrame, sketchItems);
       drawFrameGrid(pdf, grid, sheet.leftFrame, sheet, { ticks: false, gridLines: showGrid });
       drawMapCornerLabel(pdf, sheet.leftFrame, splitSideLabel('splitSideLeft', 'HIỆN TRẠNG'), sheet);
 
-      const rightOut = await captureLiveMapFrame(rightMap, rectR, sheet.rightFrame, sheet, { hatch: showHatch });
+      const rightOut = await captureLiveMapFrame(rightMap, rectR, sheet.rightFrame, sheet, { hatch: showHatch, sketchItems });
       placeRaster(pdf, rightOut.canvas, toMm(sheet.rightFrame));
+      paintSketchOverlayPdf(pdf, rightMap || m, rectR, sheet.rightFrame, sketchItems);
       drawFrameGrid(pdf, gridR, sheet.rightFrame, sheet, { ticks: false, gridLines: showGrid });
       drawMapCornerLabel(pdf, sheet.rightFrame, splitSideLabel('splitSideRight', 'QUY HOẠCH'), sheet);
 
@@ -963,9 +990,11 @@ export async function exportMapPdfGl() {
       grid = computeGrid(rect, m);
       const out = await captureLiveMapFrame(m, rect, sheet.frame, sheet, {
         hatch: showHatch,
+        sketchItems,
         onTile: ({ index, total }) => { if (total > 1) showToast('⏳ Đang ghép khung ' + sheet.paper.label + ' (' + index + '/' + total + ')...', 'info'); }
       });
       placeRaster(pdf, out.canvas, toMm(sheet.frame));
+      sketchMeta = paintSketchOverlayPdf(pdf, m, rect, sheet.frame, sketchItems);
       drawGridPdf(pdf, grid, sheet);
       renderMeta = { mode: out.mode, tilesRendered: out.tilesRendered || 1, canvasSize: { w: out.canvas.width, h: out.canvas.height }, dual: false };
     }
@@ -986,9 +1015,15 @@ export async function exportMapPdfGl() {
     pdf.setProperties({ title: cleanText(title), subject: cleanText(place), creator: 'Bản đồ hạ tầng TP. Huế' });
     pdf.save(filename);
 
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
     const summary = {
       ok: true, paper: sheet.paper.id, label: sheet.paper.label, frameKind: dual ? 'dual' : frameKind,
-      scaleRatio: seen.ratio, gridStep: grid.step, showGrid, showMapBanner, showHatch, filename, ...renderMeta
+      scaleRatio: seen.ratio, gridStep: grid.step, showGrid, showMapBanner, showHatch, filename,
+      pageSizeMm: { w: pageW, h: pageH },
+      paperMm: { w: sheet.paper.wMm, h: sheet.paper.hMm },
+      sketch: sketchMeta,
+      ...renderMeta
     };
     if (typeof window !== 'undefined') window.__maplibrePrint = summary;
     showToast('✓ Đã xuất bản đồ khổ ' + sheet.paper.label + ' (PDF)', 'success');
