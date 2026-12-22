@@ -39,9 +39,9 @@ assert.match(css, /\.catalog-add-split/);
 assert.match(css, /\.catalog-add-local/);
 assert.match(css, /\.catalog-local-panel/);
 
-assert.match(gba, /SHELL_V = '20261222u'/);
-assert.match(sw, /SHELL_V = '20261222u'/);
-assert.equal((html.match(/20261222u/g) || []).length >= 3, true);
+assert.match(gba, /SHELL_V = '20261222zd'/);
+assert.match(sw, /SHELL_V = '20261222zd'/);
+assert.equal((html.match(/20261222zd/g) || []).length >= 3, true);
 
 assert.ok(fs.existsSync(path.join(root, 'public/js/catalogLocal.js')));
 assert.ok(fs.existsSync(path.join(root, 'public/js/decisionPdf.js')));
