@@ -4,6 +4,9 @@
 import { geeApi } from '../api.js';
 
 const AWS_URL = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
+const DEM_PROTO = 'qhdem';
+const DEM_TILES = `${DEM_PROTO}://dem/{z}/{x}/{y}`;
+const DEM_CONCURRENCY = 4;
 const SRC = 'terrain-dem';
 const LAYER = 'terrain-dem-fill';
 const SHADE = 'terrain-hillshade';
@@ -32,6 +35,98 @@ let shadeOn = true;
 let demUrl = null;
 let demAttr = ATTR_SRTM;
 let demPromise = null;
+let demFetchTpl = AWS_URL;
+let demProtoOn = false;
+let demActive = 0;
+const demWaiters = [];
+
+function fillTpl(tpl, z, x, y) {
+  return String(tpl).replaceAll('{z}', String(z)).replaceAll('{x}', String(x)).replaceAll('{y}', String(y));
+}
+
+function demAcquire(signal) {
+  if (signal?.aborted) return Promise.reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+  if (demActive < DEM_CONCURRENCY) {
+    demActive += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const waiter = () => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    };
+    const onAbort = () => {
+      const i = demWaiters.indexOf(waiter);
+      if (i >= 0) demWaiters.splice(i, 1);
+      reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    };
+    demWaiters.push(waiter);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function demRelease() {
+  demActive -= 1;
+  const next = demWaiters.shift();
+  if (next) {
+    demActive += 1;
+    next();
+  }
+}
+
+async function fetchDemPng(url, signal) {
+  await demAcquire(signal);
+  try {
+    const res = await fetch(url, { signal, cache: 'default' });
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.arrayBuffer();
+  } finally {
+    demRelease();
+  }
+}
+
+async function loadDemProtocolTile(params, abortController) {
+  const u = new URL(params.url);
+  const [, z, x, y] = u.pathname.split('/');
+  const signal = abortController?.signal;
+  const primary = fillTpl(demFetchTpl, z, x, y);
+  try {
+    return { data: await fetchDemPng(primary, signal) };
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    // Earth Engine 429 khi mở nhiều ô: lấy ngay Terrarium AWS, không dồn thêm request vào Earth Engine.
+    if (err?.status >= 500) {
+      await new Promise((r) => setTimeout(r, 400 + Math.floor(Math.random() * 200)));
+      try {
+        return { data: await fetchDemPng(primary, signal) };
+      } catch (err2) {
+        if (err2?.name === 'AbortError') throw err2;
+      }
+    }
+    if (demFetchTpl === AWS_URL) throw err;
+    return { data: await fetchDemPng(fillTpl(AWS_URL, z, x, y), signal) };
+  }
+}
+
+/** Đăng ký protocol ô DEM: FABDEM Earth Engine, lỗi thì AWS. Gọi trước khi thêm source raster-dem. */
+export function installDemTileProtocol() {
+  if (demProtoOn) return;
+  const ml = typeof window !== 'undefined' ? window.maplibregl : null;
+  if (!ml?.addProtocol) return;
+  demProtoOn = true;
+  ml.addProtocol(DEM_PROTO, loadDemProtocolTile);
+}
+
+/** URL ô MapLibre. Giữ mẫu FABDEM/AWS để protocol điền z/x/y. */
+export function demProtocolTiles(urlFormat) {
+  installDemTileProtocol();
+  demFetchTpl = urlFormat || AWS_URL;
+  return demProtoOn ? DEM_TILES : demFetchTpl;
+}
 
 function opacity() {
   const el = document.getElementById('terrainOpacity');
@@ -51,13 +146,13 @@ function resolveDemUrl() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
         if (!d?.urlFormat) throw new Error('no urlFormat');
-        demUrl = d.urlFormat;
+        demUrl = demProtocolTiles(d.urlFormat);
         demAttr = ATTR_FABDEM;
         return demUrl;
       })
       .catch((err) => {
         console.warn('[terrainGl] FABDEM, dùng AWS:', err.message);
-        demUrl = AWS_URL;
+        demUrl = demProtocolTiles(AWS_URL);
         demAttr = ATTR_SRTM;
         return demUrl;
       });
@@ -151,6 +246,7 @@ function renderLegend() {
 
 export function attachTerrainGl(map) {
   if (!map || maps.includes(map)) return;
+  installDemTileProtocol();
   maps.push(map);
   syncOne(map);
 }

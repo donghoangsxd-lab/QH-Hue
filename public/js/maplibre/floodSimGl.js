@@ -9,6 +9,7 @@ import { state, BUFFER_COLORS, layerType } from '../state.js';
 import { POP_METHOD_EVENT, floodPopulation, popMethod } from '../popMethod.js';
 import { trackWork } from '../loadProgress.js';
 import { ANCHOR } from './style.js';
+import { demProtocolTiles } from './terrainGl.js';
 
 const DEM_SRC = 'env-flood-dem';
 const LAYER = 'env-flood-fill';
@@ -30,14 +31,29 @@ function beforeLabels(map) {
   return map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
 }
 
-function depthColorExpr(waterLevel) {
-  return ['case',
-    ['all', ['>', ['elevation'], 0], ['<', ['elevation'], waterLevel]],
-    ['interpolate', ['linear'], ['elevation'],
-      0, DEPTH_STOPS[DEPTH_STOPS.length - 1][1],
-      waterLevel, DEPTH_STOPS[0][1]],
-    'rgba(0,0,0,0)'
-  ];
+/** color-relief-color chỉ nhận interpolate. Cao độ ≤ 0 m (biển, phá) và ≥ mực nước để trong suốt, khớp floodSim.js. */
+export function depthColorExpr(waterLevel) {
+  const level = Math.max(0.5, Number(waterLevel) || 5);
+  const clear = 'rgba(0,0,0,0)';
+  const expr = ['interpolate', ['linear'], ['elevation'], -50, clear, 0, clear];
+  const stops = [];
+  for (let i = DEPTH_STOPS.length - 1; i >= 0; i--) {
+    const [depth, color] = DEPTH_STOPS[i];
+    const elev = Math.round((level - depth) * 100) / 100;
+    if (elev > 0.05 && elev < level) stops.push([elev, color]);
+  }
+  if (!stops.length || stops[0][0] > 0.05) {
+    stops.unshift([0.05, DEPTH_STOPS[DEPTH_STOPS.length - 1][1]]);
+  }
+  let prev = 0;
+  for (const [elev, color] of stops) {
+    if (elev <= prev) continue;
+    expr.push(elev, color);
+    prev = elev;
+  }
+  if (level > prev) expr.push(level, DEPTH_STOPS[0][1]);
+  expr.push(Math.round((level + 0.05) * 100) / 100, clear);
+  return expr;
 }
 
 function resolveDem() {
@@ -47,12 +63,12 @@ function resolveDem() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
         if (!d?.urlFormat) throw new Error('no urlFormat');
-        demUrl = d.urlFormat;
+        demUrl = demProtocolTiles(d.urlFormat);
         return demUrl;
       })
       .catch((err) => {
         console.warn('[floodSimGl] FABDEM, dùng AWS:', err.message);
-        demUrl = AWS_URL;
+        demUrl = demProtocolTiles(AWS_URL);
         return demUrl;
       });
   }
@@ -206,8 +222,8 @@ export function setFloodVisibleGl(on) {
 
 function setLevelGl(v) {
   level = Number(v) || level;
-  const val = $('floodLevelValue');
-  if (val) val.textContent = String(level);
+  const val = $('floodLevelVal');
+  if (val) val.textContent = `${level} m`;
   applyLevel();
   if (visible) renderStats();
 }
