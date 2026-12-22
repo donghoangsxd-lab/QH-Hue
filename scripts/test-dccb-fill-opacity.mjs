@@ -26,10 +26,14 @@ setLotOpacity(1);
 assert.equal(adjustLotFillOpacity('O-NO', 0.8), 1, 'slider 100%: nền trắng đặc');
 assert.equal(adjustLotFillOpacity('', 0.8), 0.8);
 
-// Nối dây: cả lớp ĐCCB đã lưu và preview đều dùng adjustLotFillOpacity, không lấy thẳng fillOpacity style
+// Nối dây: có pattern → paint.fillOpacity (lotWhitePatternOpacity); không pattern → adjustLotFillOpacity.
+// Không lấy thẳng style.fillOpacity (tránh nền trong suốt / đen khi thiếu sprite).
 const gl = fs.readFileSync(new URL('../public/js/maplibre/adjustGl.js', import.meta.url), 'utf8');
-assert.equal((gl.match(/fillOpacity: adjustLotFillOpacity\(pattern, style\.fillOpacity\)/g) || []).length, 2);
+assert.match(gl, /resolveAdjustLotPaint/);
+assert.equal((gl.match(/adjustLotFillOpacity\(pattern, style\.fillOpacity \?\? paint\.fillOpacity\)/g) || []).length, 2);
 assert.doesNotMatch(gl, /fillOpacity: style\.fillOpacity != null/);
+assert.match(gl, /registerTt16Images/);
 // Lớp hoa văn lô mới vẫn bật từ TT16_PATTERN_ZOOM, không bị ẩn
 assert.match(gl, /id: ITEMS\.pat,[\s\S]*?minzoom: TT16_PATTERN_ZOOM/);
+assert.doesNotMatch(gl, /visibility:\s*['"]none['"]/);
 console.log('test-dccb-fill-opacity: ok');
