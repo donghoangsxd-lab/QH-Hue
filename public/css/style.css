@@ -4745,23 +4745,41 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
   font-weight: 700;
   line-height: 1;
 }
-#catalogTableHost td.catalog-add-cell { text-align: center; overflow: visible; }
+#catalogTableHost td.catalog-add-cell { text-align: center; overflow: visible; position: relative; }
+#catalogTableHost .catalog-add-split {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+  max-width: 100%;
+}
+#catalogTableHost .catalog-add-local,
 #catalogTableHost .catalog-add-data,
 #catalogTableHost .catalog-dccb-attach {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
+  min-height: 22px;
+  padding: 2px 6px;
   border: 1px solid rgba(56, 189, 248, 0.4);
   border-radius: 4px;
   background: rgba(56, 189, 248, 0.1);
   color: #38bdf8;
   cursor: pointer;
   vertical-align: middle;
+  line-height: 1.2;
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+#catalogTableHost .catalog-dccb-attach {
+  width: 22px;
+  height: 22px;
+  padding: 0;
   line-height: 0;
 }
+#catalogTableHost .catalog-add-local:hover,
 #catalogTableHost .catalog-add-data:hover,
 #catalogTableHost .catalog-dccb-attach:hover {
   background: rgba(56, 189, 248, 0.22);
@@ -4775,6 +4793,31 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
   margin: 0;
   stroke-width: 2.25;
 }
+.catalog-edit-panel.catalog-local-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1300;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(80vh, 560px);
+}
+.catalog-local-scheme { margin: 0 0 8px; color: var(--text-main); font-size: var(--fs-sm); }
+.catalog-local-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px dashed rgba(56, 189, 248, 0.55);
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: center;
+}
+.catalog-local-drop.is-over { background: rgba(56, 189, 248, 0.12); }
+.catalog-local-file, .catalog-local-note { margin: 0 0 8px; font-size: var(--fs-xs); color: var(--text-muted); }
+.catalog-edit-field[hidden],
+.catalog-resolve-box[hidden] { display: none !important; }
 /* Clamp trong span — không đổi display của td (tránh lệch cột giữa các hàng). */
 #catalogTableHost table.data-table.catalog-data-table td.st-name {
   text-align: left;
