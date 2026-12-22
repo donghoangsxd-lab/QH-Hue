@@ -28,6 +28,7 @@ import { restoreInspectFocus } from './projectLayer.js';
 import { planLotsIn, lotsRevision, whenCatalogSettled } from './projectFiles.js';
 import { planLevelOf } from './generalPlan.js';
 import { pickPlanningLot } from './qhpkOverlap.js';
+import { getPlanTenTomTat } from './planKey.js';
 import { attachLotBuildup, clearLotBuildupMap } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
@@ -1303,6 +1304,65 @@ async function collectPlanLevels(latlng) {
   return { rows, incomplete: !pack || pack.missed > 0 };
 }
 
+/** Tất cả lô DXF/INFRA của cấp level chứa điểm (không chỉ lô nhỏ nhất). */
+function allLotsOfLevelAt(lots, lng, lat, level) {
+  return (lots || []).filter(lot => {
+    if (!lot || !lot.geometry || !lot.file) return false;
+    const k = lot.kind === 'DXF' || lot.kind === 'INFRA';
+    if (!k) return false;
+    if (lot.phase && lot.phase !== 'QH') return false;
+    if (planLevelOf(lot.file) !== level) return false;
+    return lotContains(lot.geometry, lng, lat);
+  });
+}
+
+/** Slug / tên duy nhất của đồ án từ danh sách lô (loại bỏ trùng). */
+function uniquePlansFromLots(lotList) {
+  const seen = new Set();
+  const result = [];
+  for (const lot of lotList) {
+    const name = lot.file || '';
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const tenTomTat = getPlanTenTomTat(name) || name;
+    result.push({ name, tenTomTat });
+  }
+  return result;
+}
+
+/**
+ * Như planLevelsAt, nhưng mỗi hàng DXF có thêm mảng `plans` liệt kê tất cả đồ án chứa điểm ở cấp đó.
+ * Dùng cho submenu menu chuột phải khi ≥2 đồ án chồng lấn tại cấp.
+ */
+export async function planLevelsWithOverlapAt(latlng) {
+  const rows = await planLevelsAt(latlng);
+  if (!rows.length) return rows;
+  await whenCatalogSettled().catch(() => {});
+  const lng = latlng.lng;
+  const lat = latlng.lat;
+  const pad = 0.0008;
+  const bbox = [lng - pad, lat - pad, lng + pad, lat + pad];
+  let pack = null;
+  try { pack = await planLotsIn(bbox, { includeHidden: true, at: [lng, lat] }); } catch { /* */ }
+  const lots = [];
+  const seen = new Set();
+  (state.landParcels || []).forEach(lot => pushLot(lots, seen, lot));
+  (state.projectInfraLots || []).forEach(lot => {
+    if (lot && lot.phase === 'QH') pushLot(lots, seen, { ...lot, kind: 'INFRA' });
+  });
+  (pack?.projects || []).forEach(p => (p.lots || []).forEach(lot => pushLot(lots, seen, lot)));
+  (pack?.wardLots || []).forEach(lot => pushLot(lots, seen, lot));
+  return rows.map(row => {
+    if (row.kind !== 'dxf') return row;
+    const levelMap = { qhpk: 'QHPK', qhct: 'QHCT', qhc10: 'QHC' };
+    const level = levelMap[row.id];
+    if (!level) return row;
+    const all = allLotsOfLevelAt(lots, lng, lat, level);
+    const plans = uniquePlansFromLots(all);
+    return plans.length >= 2 ? { ...row, plans } : row;
+  });
+}
+
 /** Các cấp có lô tại điểm, từ QH756 tới QHCT 1/500. Cấp không có lô bị bỏ. */
 export function planLevelsAt(latlng) {
   if (!latlng) return Promise.resolve([]);
@@ -1340,7 +1400,28 @@ function planRowGeom(row) {
   return row.feature?.geometry || null;
 }
 
-function showPlanRow(row, latlng, targetMap) {
+const isMlEngine = () => window.__qhMapEngine === 'maplibre';
+
+/** MapLibre: chọn feature lô tại điểm qua lots/index.js API (tránh Leaflet popup thất bại). */
+function showPlanRowMl(row, latlng) {
+  const lots = window.__maplibreLots;
+  const mapRef = window.__maplibreProto?.map || window.__maplibreContext?.map;
+  if (!lots?.api?.selectFeature || !mapRef?.queryRenderedFeatures) return false;
+  try {
+    const pt = mapRef.project([latlng.lng, latlng.lat]);
+    const layerIds = (typeof lots.layerIds === 'function' ? lots.layerIds() : []);
+    if (!layerIds.length) return false;
+    const feats = mapRef.queryRenderedFeatures(pt, { layers: layerIds });
+    if (!feats.length) return false;
+    const best = feats[0];
+    lots.api.selectFeature(best);
+    return true;
+  } catch { return false; }
+}
+
+function showPlanRow(row, latlng, targetMap, opts = {}) {
+  // MapLibre: sử dụng lots API để hiện thẻ lô — không dùng Leaflet popup trên facade.
+  if (isMlEngine() && row.kind !== 'static' && showPlanRowMl(row, latlng)) return;
   // Menu chuột phải: hiện dòng đồ án trên thẻ lô và đồng bộ brief (syncFocusedProjectToLot).
   if (row.kind === 'dxf') openLotPopup(row.lot, targetMap, latlng);
   else if (row.kind === 'static') showQhctLot(targetMap, row.feature, latlng);
@@ -1351,8 +1432,9 @@ function showPlanRow(row, latlng, targetMap) {
  * Mở thẻ lô tại điểm. levelId bỏ trống thì lấy cấp chi tiết nhất còn lô.
  * Chuyển trục B, bật đúng cấp, mở brief đồ án giao vùng, rồi thẻ lô.
  * levelId `qh756`: bật QH756 và mở lô mã tỉnh tại điểm (nếu có).
+ * opts.fromContextMenu: gọi từ menu chuột phải — không thu panel trái (không mở bảng Thông tin đồ án).
  */
-export async function openPlanAt(latlng, targetMap, levelId) {
+export async function openPlanAt(latlng, targetMap, levelId, opts = {}) {
   if (!targetMap || !latlng) return false;
   let list = [];
   try { list = await planLevelsAt(latlng); }
@@ -1378,8 +1460,8 @@ export async function openPlanAt(latlng, targetMap, levelId) {
     return true;
   }
   goPlanAxis();
-  applyInspectLevel(row.id, latlng, planRowGeom(row));
-  showPlanRow(row, latlng, targetMap);
+  applyInspectLevel(row.id, latlng, planRowGeom(row), opts);
+  showPlanRow(row, latlng, targetMap, opts);
   return true;
 }
 
@@ -1388,8 +1470,6 @@ export async function openPlanAt(latlng, targetMap, levelId) {
 export function openParcelAt(latlng, targetMap, opts = {}) {
   return openParcel(latlng, targetMap, opts);
 }
-
-const isMlEngine = () => window.__qhMapEngine === 'maplibre';
 
 /** MapLibre: đưa thẻ thửa #cadParcelCard vào #planInfoSlot (panel trái), xếp dưới thẻ lô. */
 function placeParcelCardInLeftPanelMl(el) {
