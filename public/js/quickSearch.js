@@ -2,6 +2,7 @@
  * Thanh tìm nhanh dưới tiêu đề bản đồ: gõ → droplist (≥2) hoặc zoom ngay (1 kết quả).
  * Nguồn: phường/xã + schemes + sổ tay (file tĩnh, cache trình duyệt). Debounce; không geocode.
  * Chọn phường: tô ranh + phóng; giữ trục/tab/cấp đang xem — không nhảy A › ĐVHC.
+ * Điện thoại: nút Ẩn bàn phím (#btnHideKeyboard) blur ô tìm mà giữ chữ; Enter / chọn kết quả / chạm bản đồ cũng blur.
  */
 import { WARD_NAMES } from './facetStore.js';
 import { buildQuickIndex, searchQuick } from './quickSearchCore.js';
@@ -17,12 +18,25 @@ let timer = 0;
 let rootEl = null;
 let inputEl = null;
 let listEl = null;
+let clearBtn = null;
+let hideKbBtn = null;
 let loadPromise = null;
 let searchWardActive = false;
 let mapClearWired = false;
+let mapBlurWired = false;
 
 function $(id) {
   return document.getElementById(id);
+}
+
+function blurSearch() {
+  try { inputEl?.blur(); } catch { /* */ }
+  rootEl?.classList.remove('is-focused');
+}
+
+function syncClearBtn() {
+  if (!clearBtn) return;
+  clearBtn.hidden = !String(inputEl?.value || '').length;
 }
 
 async function loadIndex() {
@@ -122,6 +136,37 @@ function wireMapClearOnce() {
   }).catch(() => {});
 }
 
+/** Chạm / bấm canvas bản đồ → blur ô tìm (đóng bàn phím ảo), giữ chữ và kết quả. */
+function wireMapBlurOnce() {
+  if (mapBlurWired) return;
+  mapBlurWired = true;
+  const onMapPointer = () => {
+    if (document.activeElement === inputEl) blurSearch();
+  };
+  const bindGl = (map) => {
+    if (!map?.on) return;
+    try { map.on('mousedown', onMapPointer); } catch { /* */ }
+    try { map.on('touchstart', onMapPointer); } catch { /* */ }
+  };
+  import('./mapEngine.js').then(({ map }) => {
+    try { map?.on?.('mousedown', onMapPointer); } catch { /* */ }
+    try { map?.on?.('touchstart', onMapPointer); } catch { /* */ }
+  }).catch(() => {});
+  bindGl(window.__maplibreProto?.map);
+  // MapLibre có thể boot sau quickSearch — lắng nghe gắn lại.
+  document.addEventListener('qh:maplibre-ready', () => {
+    bindGl(window.__maplibreProto?.map);
+  });
+  const canvasHosts = ['#map', '#maplibreMap', '.maplibregl-canvas', '.leaflet-container'];
+  document.addEventListener('pointerdown', (e) => {
+    if (document.activeElement !== inputEl) return;
+    const t = e.target;
+    if (!t || typeof t.closest !== 'function') return;
+    if (rootEl?.contains(t)) return;
+    if (canvasHosts.some((sel) => t.closest(sel))) blurSearch();
+  }, true);
+}
+
 async function openWardResult(row) {
   const name = row.openKey || row.label;
   try {
@@ -136,8 +181,10 @@ async function openWardResult(row) {
 
 async function openResult(row) {
   closeList();
+  blurSearch();
   if (!row) return;
   if (inputEl) inputEl.value = row.label;
+  syncClearBtn();
   if (row.kind === 'ward') {
     await openWardResult(row);
     return;
@@ -170,6 +217,7 @@ async function runSearch(raw) {
 function onInput() {
   clearTimeout(timer);
   const value = inputEl?.value || '';
+  syncClearBtn();
   timer = setTimeout(() => { void runSearch(value); }, DEBOUNCE_MS);
 }
 
@@ -184,6 +232,7 @@ function onKeyDown(e) {
     if (inputEl?.value) {
       e.preventDefault();
       inputEl.value = '';
+      syncClearBtn();
       closeList();
       void clearSearchWardHighlight();
     }
@@ -192,7 +241,7 @@ function onKeyDown(e) {
   if (listEl?.hidden || results.length < 2) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      void runSearch(inputEl?.value || '');
+      void runSearch(inputEl?.value || '').then(() => blurSearch());
     }
     return;
   }
@@ -208,14 +257,58 @@ function onKeyDown(e) {
   }
 }
 
+function wireHideKeyboard() {
+  if (!hideKbBtn) return;
+  const hide = (e) => {
+    e.preventDefault();
+    blurSearch();
+  };
+  // preventDefault trên pointerdown/mousedown để input không bị focus lại.
+  hideKbBtn.addEventListener('pointerdown', hide);
+  hideKbBtn.addEventListener('mousedown', hide);
+  hideKbBtn.addEventListener('click', hide);
+}
+
+function wireClearBtn() {
+  if (!clearBtn) return;
+  clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+  clearBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  clearBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!inputEl) return;
+    inputEl.value = '';
+    syncClearBtn();
+    closeList();
+    void clearSearchWardHighlight();
+    inputEl.focus();
+  });
+}
+
 export function initQuickSearch() {
   rootEl = $('quickLaunch');
   inputEl = $('quickLaunchInput');
   listEl = $('quickLaunchList');
+  clearBtn = $('btnQuickClear');
+  hideKbBtn = $('btnHideKeyboard');
   if (!rootEl || !inputEl || !listEl) return;
   void loadIndex();
   inputEl.addEventListener('input', onInput);
   inputEl.addEventListener('keydown', onKeyDown);
+  inputEl.addEventListener('focus', () => {
+    rootEl.classList.add('is-focused');
+    syncClearBtn();
+  });
+  inputEl.addEventListener('blur', () => {
+    // Trì hoãn nhẹ: click nút × / ẩn phím đã preventDefault nên không cần giữ focus.
+    setTimeout(() => {
+      if (document.activeElement === inputEl) return;
+      rootEl.classList.remove('is-focused');
+    }, 0);
+  });
+  wireHideKeyboard();
+  wireClearBtn();
+  wireMapBlurOnce();
+  syncClearBtn();
   listEl.addEventListener('mousedown', (e) => {
     const btn = e.target.closest('[data-qi]');
     if (!btn) return;

@@ -13677,6 +13677,49 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   padding: 4px 0;
 }
 .quick-launch-input::placeholder { color: var(--text-muted); opacity: 0.9; }
+.quick-launch-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.ql-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.ql-action-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ql-action-btn:hover,
+.ql-action-btn:focus-visible {
+  color: var(--text-main);
+  background: var(--bg-hover);
+}
+.ql-action-btn .ico { width: 14px; height: 14px; margin: 0; }
+.ql-action-btn[hidden] { display: none !important; }
+/* Nút ẩn bàn phím: chỉ hiện khi ô tìm đang focus trên điện thoại / cảm ứng. */
+#btnHideKeyboard { display: none !important; }
+html.is-phone .quick-launch.is-focused #btnHideKeyboard {
+  display: inline-flex !important;
+}
+@media (pointer: coarse) {
+  .quick-launch.is-focused #btnHideKeyboard {
+    display: inline-flex !important;
+  }
+}
 .quick-launch-list {
   position: absolute;
   top: calc(100% + 4px);
@@ -13749,18 +13792,24 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 .wl-sep { margin: 0 2px; opacity: 0.7; }
 .wl-comma { opacity: 0.7; }
 .wl-date { opacity: 0.8; font-size: 11px; }
-/* Mobile (<600px): đặt ngay DƯỚI ô tìm kiếm, left khớp ô tìm, right né cột nút.
-   Hiện đủ 3 giá trị icon+số; ẩn chỉ tên thành phố + ngày để vừa hàng. */
-@media (max-width: 599px) {
-  .weather-line {
-    top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap) + var(--quick-h) + 5px);
-    left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
-    right: calc(var(--tb-btn) + 20px);
-    height: auto;
-    max-width: none;
-    font-size: 11px;
+/* Điện thoại (dọc ≤768px và ngang cảm ứng): ẩn hẳn dòng thời tiết — tránh cắt chữ
+   góc trên phải (vd. «Thành phố Huế 23/»). Desktop vẫn hiện. */
+@media (max-width: 768px) {
+  .weather-line,
+  #weatherLine {
+    display: none !important;
   }
-  .wl-date, .wl-sep { display: none; }
+}
+@media (pointer: coarse) and (max-height: 560px),
+       (hover: none) and (pointer: coarse) and (max-width: 1024px) {
+  .weather-line,
+  #weatherLine {
+    display: none !important;
+  }
+}
+html.is-phone .weather-line,
+html.is-phone #weatherLine {
+  display: none !important;
 }
 
 /* Điện thoại: đặt SAU khối .quick-launch-cluster desktop để không bị left:50%/translateX đè.
