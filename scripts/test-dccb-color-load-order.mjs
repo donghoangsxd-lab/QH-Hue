@@ -23,7 +23,8 @@ const {
   resolveAdjustLotPaint,
   adjustLotProps,
   basePlanSourceIdForLevel,
-  isAdjustBasePlanReady
+  isAdjustBasePlanReady,
+  nextBasePlanReadyLatch
 } = await import('../public/js/maplibre/adjustLotPaint.js');
 const { TT16_STYLES, setLotOpacity } = await import('../public/js/tt16Symbols.js');
 const { imageIdForKey } = await import('../public/js/maplibre/tt16Images.js');
@@ -131,9 +132,30 @@ assert.equal(isAdjustBasePlanReady({
   sourceMounted: true, sourceLoaded: true
 }), false, 'đồ án cha ẩn → không hiện ĐCCB');
 
-// visible() trên MapLibre gọi parentBaseReady — ĐCCB không vẽ trước base.
+// Đã từng sẵn sàng: không ẩn khi areTilesLoaded / isSourceLoaded tạm false.
+assert.equal(isAdjustBasePlanReady({
+  engine: 'maplibre', parentShown: true, sourceId: 'plan-qhpk_2000',
+  sourceMounted: true, sourceLoaded: false, tilesLoaded: false, stayReady: true
+}), true, 'stayReady: giữ ĐCCB khi tile tạm reload');
+assert.equal(isAdjustBasePlanReady({
+  engine: 'maplibre', parentShown: true, sourceId: 'plan-qhpk_2000',
+  sourceMounted: false, sourceLoaded: false, tilesLoaded: false, stayReady: true
+}), false, 'unmount nguồn → bỏ stayReady');
+
+let latch = new Set();
+latch = nextBasePlanReadyLatch(latch, { sourceId: 'plan-qhpk_2000', sourceMounted: true, ready: true });
+assert.ok(latch.has('plan-qhpk_2000'));
+latch = nextBasePlanReadyLatch(latch, { sourceId: 'plan-qhpk_2000', sourceMounted: true, ready: false });
+assert.ok(latch.has('plan-qhpk_2000'), 'parent tạm không ready không xóa latch');
+latch = nextBasePlanReadyLatch(latch, { sourceId: 'plan-qhpk_2000', sourceMounted: false, ready: false });
+assert.equal(latch.has('plan-qhpk_2000'), false, 'unmount mới xóa latch');
+
+// visible() trên MapLibre gọi parentBaseReady — ĐCCB không vẽ trước base; có latch ổn định.
 assert.match(al, /if \(isMapLibreEngine\(\) && !parentBaseReady\(it\)\)/);
 assert.match(al, /watchBasePlanThenRefresh\(\)/);
 assert.match(al, /return false;/);
+assert.match(al, /baseReadyLatch/);
+assert.match(al, /nextBasePlanReadyLatch/);
+assert.match(al, /stayReady/);
 
 console.log('test-dccb-color-load-order: ok');

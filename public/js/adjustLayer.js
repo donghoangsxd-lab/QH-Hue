@@ -38,7 +38,8 @@ import {
   resolveAdjustLotKey,
   isUnusableLandFill,
   basePlanSourceIdForLevel,
-  isAdjustBasePlanReady
+  isAdjustBasePlanReady,
+  nextBasePlanReadyLatch
 } from './maplibre/adjustLotPaint.js';
 
 const CYAN = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ MapLibre adjustGl RANH)
@@ -447,6 +448,9 @@ function parentBaseSourceId(it) {
   return slug ? `plan-${slug}` : '';
 }
 
+/** Nguồn PMTiles gốc đã từng sẵn sàng — giữ ĐCCB khi tile tạm reload. */
+let baseReadyLatch = new Set();
+
 /** MapLibre: chỉ phủ ĐCCB sau khi đồ án gốc đã mount + nạp tile (tránh ĐCCB hiện trước ~10s). */
 function parentBaseReady(it) {
   if (!isMapLibreEngine()) return true;
@@ -462,14 +466,25 @@ function parentBaseReady(it) {
       if (typeof map.areTilesLoaded === 'function') tilesLoaded = !!map.areTilesLoaded();
     } catch { tilesLoaded = true; }
   }
-  return isAdjustBasePlanReady({
+  const stayReady = !!(sid && sourceMounted && baseReadyLatch.has(sid));
+  const ready = isAdjustBasePlanReady({
     engine: 'maplibre',
     parentShown: parentShown(it),
     sourceId: sid,
     sourceMounted: map ? sourceMounted : false,
     sourceLoaded,
-    tilesLoaded
+    tilesLoaded,
+    stayReady
   });
+  // Latch theo nguồn: unmount → xóa; vừa ready → ghi (không ẩn lại khi areTilesLoaded tạm false).
+  if (sid) {
+    baseReadyLatch = nextBasePlanReadyLatch(baseReadyLatch, {
+      sourceId: sid,
+      sourceMounted: map ? sourceMounted : false,
+      ready
+    });
+  }
+  return ready;
 }
 
 let baseWatchWired = false;
