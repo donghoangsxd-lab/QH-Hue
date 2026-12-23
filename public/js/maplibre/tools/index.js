@@ -84,6 +84,10 @@ import {
   bindMapPanCursor,
   setSketchSnapped
 } from './mapCursors.js';
+import {
+  clearUnifiedHover,
+  isGisFeatureHover
+} from '../hoverHighlightGl.js';
 
 export { isSketchPaletteOpen, isSketchSessionActive } from '../sketchSession.js';
 export {
@@ -580,6 +584,7 @@ export function initTools(map, opts = {}) {
       handleHover: state.handleHover,
       hoveredId: state.hoveredId,
       selectedId: state.selectedId,
+      featureHover: !state.hoveredId && isGisFeatureHover(),
       mapPanning: container.classList.contains('map-panning')
     });
     applyMapCursor(container, map, mode, { snapped: !!state.snapped });
@@ -599,6 +604,10 @@ export function initTools(map, opts = {}) {
     const next = id || null;
     if (state.hoveredId === next) return;
     state.hoveredId = next;
+    // Sketch thắng GIS — một lúc chỉ một đối tượng highlight.
+    if (next) {
+      try { clearUnifiedHover(map); } catch { /* */ }
+    }
     syncFeatures();
     syncCursor();
   }
@@ -1937,6 +1946,9 @@ export function initTools(map, opts = {}) {
     destroy,
 
     getTool: () => state.tool,
+    getHoveredId: () => state.hoveredId,
+    syncCursor,
+    isHoverBlocked: () => hoverBlocked(),
     getItems: () => state.items.slice(),
     getDraftPts: () => state.draftPts.slice(),
     getLabel: () => state.lastLabel,

@@ -4,8 +4,8 @@
     {
       "id": "toolbar-merge",
       "title": "Gộp cột nút bên phải",
-      "text": "Cột công cụ gọn còn 9 nút; Đề xuất (preview CAD/tem KH) và Thẩm định (DXF HT·QH, click lô) vẽ trên MapLibre, không tạo bản đồ Leaflet ẩn.",
-      "updated": "2026-12-11T09:30:00+07:00",
+      "text": "Thêm nút Toàn màn hình trên cột công cụ; PWA Android mở fullscreen cạnh-to-cạnh; ẩn dòng thời tiết trên điện thoại (dọc và ngang).",
+      "updated": "2026-12-23T21:30:00+07:00",
       "priority": 1
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
-      "text": "Chép lô: khối Chỉ giới đường đỏ dùng dấu «+», chỉ lộ giới chính thức; thiếu dữ liệu ghi «chưa xác định lộ giới», không còn số ~ tự đo hay tuyến ma không tên.",
-      "updated": "2026-12-23T18:00:00+07:00",
+      "text": "Ô tìm nhanh trên điện thoại: nút Ẩn bàn phím cạnh ×, Enter/Search và chạm bản đồ đóng bàn phím mà giữ chữ; chép lô giữ khối Chỉ giới đường đỏ bằng dấu «+».",
+      "updated": "2026-12-23T21:30:00+07:00",
       "priority": 5
     },
     {

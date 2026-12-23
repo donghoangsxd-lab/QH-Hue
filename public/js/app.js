@@ -119,6 +119,7 @@ import { initWeatherLine } from './weatherLine.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
 import { initMobileShell } from './mobileShell.js';
+import { initFullscreenToggle } from './fullscreenToggle.js';
 import { initRiskLayer } from './riskLayer.js';
 import { initUrbanAreaLayer, refreshUrbanAreaLayer, urbanAreaReady } from './urbanAreaLayer.js';
 import { initDvhcClassLayer, refreshDvhcClassLayer } from './dvhcClassLayer.js';
@@ -996,6 +997,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.warn('[maplibre] initStreetView', err);
           }
           initMobileShell();
+          initFullscreenToggle();
           initMapTitle();
           initQuickSearch();
           return;
@@ -1095,6 +1097,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initFaqPanel();
   initOverview();
   initMobileShell();
+  initFullscreenToggle();
   restoreAdminSession();
   initCompareChooser();
   initMapTitle();

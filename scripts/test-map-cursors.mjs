@@ -81,11 +81,16 @@ assert.equal(resolveMapCursor({ handleHover: 'mid' }), 'plus');
 assert.equal(resolveMapCursor({ hoveredId: 'a', selectedId: 'a' }), 'move');
 assert.equal(resolveMapCursor({ hoveredId: 'a', selectedId: 'b' }), 'pointer');
 assert.equal(resolveMapCursor({ hoveredId: 'a' }), 'pointer');
+assert.equal(resolveMapCursor({ featureHover: true }), 'pointer');
 assert.equal(resolveMapCursor({ mapPanning: true }), 'grabbing');
 assert.equal(resolveMapCursor({}), 'default');
 // draw thắng hover
 assert.equal(resolveMapCursor({ tool: 'sketch-polygon', hoveredId: 'x' }), 'crosshair');
+assert.equal(resolveMapCursor({ tool: 'sketch-polygon', featureHover: true }), 'crosshair');
+// sketch hoveredId thắng GIS featureHover về precedence (cả hai → pointer)
+assert.equal(resolveMapCursor({ hoveredId: 'a', featureHover: true }), 'pointer');
 // dragging thắng draw
 assert.equal(resolveMapCursor({ tool: 'sketch-polygon', draggingHandle: true }), 'dragging');
+assert.match(cursors, /featureHover/, 'mapCursors nhận featureHover từ hoverHighlightGl');
 
 console.log('test-map-cursors: OK');
