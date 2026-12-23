@@ -30,3 +30,13 @@ export function projectLayerWanted(hiddenKeys, tenQH, layerKey) {
 export function ranhSlugIsHidden(parentSchemeOn, ranhLayerOn) {
   return !parentSchemeOn || !ranhLayerOn;
 }
+
+/**
+ * Pure: ô tick hàng đồ án (QHPK / QHC lazy / QHCT khi đã mở lô) = đang xem lô, không phải «ranh đang bật».
+ * Cold open: applyDefaultRanhOff tắt ranh nhưng SDĐ vẫn bật → checked phải true.
+ * `ranhHidden` cố ý không tham gia quyết định (parity với schemeInteriorOn / qhpkTilesDrawn).
+ */
+export function schemeRowWanted(projectOn, { sddHidden = false, ranhHidden = false } = {}) {
+  void ranhHidden;
+  return schemeLotsWanted(projectOn, sddHidden);
+}

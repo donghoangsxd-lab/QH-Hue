@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   schemeLotsWanted,
+  schemeRowWanted,
   SDD_QH_KEY,
   RANH_QH_KEY,
   projectLayerWanted,
@@ -42,6 +43,24 @@ assert.equal(projectLayerWanted(new Set(), 'A', 'su-dung-dat'), true);
 assert.equal(projectLayerWanted(new Set(['A|su-dung-dat']), 'A', 'su-dung-dat'), false);
 assert.equal(projectLayerWanted(new Set(['A|ranh-gioi']), 'A', 'ranh-gioi'), false);
 assert.equal(projectLayerWanted(new Set(['A|ranh-gioi']), 'A', 'su-dung-dat'), true);
+
+// —— Pure: tick hàng QHPK/QHC/QHCT độc lập ranh-gioi (cold open ranh OFF + SDĐ ON) ——
+assert.equal(
+  schemeRowWanted(true, { sddHidden: false, ranhHidden: true }),
+  true,
+  'QHPK: SDĐ ON + ranh OFF → tick hàng checked'
+);
+assert.equal(
+  schemeRowWanted(true, { sddHidden: false, ranhHidden: false }),
+  true,
+  'QHPK: SDĐ ON + ranh ON → tick hàng checked'
+);
+assert.equal(
+  schemeRowWanted(true, { sddHidden: true, ranhHidden: true }),
+  false,
+  'SDĐ tắt → tick hàng unchecked'
+);
+assert.equal(schemeRowWanted(false, { sddHidden: false, ranhHidden: false }), false);
 
 // —— Pure: slug ranh ẩn khi bỏ tick cha hoặc bỏ tick ranh-gioi ——
 assert.equal(ranhSlugIsHidden(true, true), false);
@@ -123,6 +142,16 @@ assert.match(bridge, /syncAllSchemeLotsFromState/, 'cold open đồng bộ lọc
 assert.match(bridge, /sddHiddenFor|isLayerHidden/, 'tick cha phải đọc ẩn su-dung-dat');
 assert.match(bridge, /syncSchemeLotsVisibility\(slug, true/, 'click ranh tôn trọng SDĐ');
 
+const pf = read('public/js/projectFiles.js');
+assert.match(pf, /function qhpkTilesDrawn/, 'projectFiles có qhpkTilesDrawn');
+assert.doesNotMatch(
+  pf,
+  /isLayerHidden\([^)]*['"]ranh-gioi['"]\)/,
+  'qhpkTilesDrawn/schemeInteriorOn không gắn ranh-gioi (tick hàng độc lập ranh OFF)'
+);
+assert.match(pf, /getLevel\(\) === 'qhpk'[\s\S]*?qhpkTileLotsDefault/, 'QHPK lazy → qhpkTilesDrawn');
+assert.match(pf, /getLevel\(\) === 'qhc10'[\s\S]*?qhcTileLotsDefault/, 'QHC 1/10.000 parity cùng qhpkTilesDrawn');
+
 const pl = read('public/js/projectLayer.js');
 assert.match(pl, /function syncMlSchemeLots/, 'projectLayer phải có syncMlSchemeLots');
 assert.match(pl, /g\.key === 'su-dung-dat'\) syncMlSchemeLots/, 'bật/tắt SDĐ gọi sync MapLibre');
@@ -133,6 +162,26 @@ assert.match(pl, /function syncMlRanhLayer/, 'tick ranh-gioi sync MapLibre');
 assert.match(pl, /g\.key === 'ranh-gioi'\) syncMlRanhLayer/, 'bật/tắt ranh gọi syncMlRanhLayer');
 assert.match(pl, /maplibre\/ranhLayer\.js/, 'dynamic import ranhLayer');
 assert.match(pl, /ranhUserOn/, 'giữ tick ranh người dùng qua rebuild');
+assert.match(
+  pl,
+  /Ô tick của QHC \/ QHPK \/ QHCT = đang xem lô, không phải «ranh đang bật»/,
+  'schemeRowOn: tick hàng = lô, không phải ranh'
+);
+assert.match(pl, /if \(p\.level === 'QHPK' && !wardScopeName\(\)\) return schemeInteriorOn/, 'QHPK row → schemeInteriorOn');
+assert.match(pl, /qhcTilesLazy\(\) && isQhcTileFile[\s\S]*?schemeInteriorOn/, 'QHC tile lazy row → schemeInteriorOn');
+assert.match(
+  pl,
+  /if \(p\.level === 'QHPK' \|\| p\.level === 'QHCT'\) \{\s*return schemeDetailOpen/,
+  'QHCT row → schemeDetailOpen (không gắn ranh-gioi)'
+);
+// Bật/tắt tick hàng không ép ranh-gioi ON khi đang OFF toàn cục.
+assert.match(pl, /setQhpkTileLots\(p\.name, true\)/, 'tick QHPK ON → setQhpkTileLots');
+assert.match(pl, /setQhpkTileLots\(p\.name, false\)/, 'tick QHPK OFF → setQhpkTileLots');
+assert.doesNotMatch(
+  pl,
+  /setQhpkTileLots\(p\.name, true\)[\s\S]{0,400}ranh-gioi[\s\S]{0,80}delete/,
+  'tick QHPK ON không xóa khóa ranh-gioi (không ép ranh bật lại)'
+);
 
 const cn = read('public/js/chuyenNganh.js');
 assert.match(cn, /setHtktGisOnMapLibre/, 'chuyenNganh phải gọi htktGisGl');
@@ -166,7 +215,7 @@ assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-b
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z17', 'SHELL_V phải là 20261223z17');
+assert.equal(v, '20261223z18', 'SHELL_V phải là 20261223z18');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');

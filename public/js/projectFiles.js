@@ -78,8 +78,13 @@ export function qhpkBoundaryOnly() {
   return true;
 }
 
+/**
+ * Lô PMTiles đang vẽ (QHPK / QHC 1/10.000 lazy). Độc lập «Ranh giới quy hoạch»:
+ * ranh mặc định tắt (applyDefaultRanhOff) nhưng SDĐ vẫn hiện → tick hàng vẫn checked.
+ * QHCT không đi đường này (qhctTileLotsDefault luôn false; tick → schemeDetailOpen).
+ */
 function qhpkTilesDrawn(name) {
-  if (isLevelPair() || state.focusedProject || isSchemeArchived(name) || isLayerHidden(name, 'ranh-gioi')) return false;
+  if (isLevelPair() || state.focusedProject || isSchemeArchived(name)) return false;
   if (getLevel() === 'qhpk' && state.showProjects && qhpkTileLotsDefault(name)) return true;
   if (getLevel() === 'qhc10' && qhcTileLotsDefault(name)) return true;
   return false;
