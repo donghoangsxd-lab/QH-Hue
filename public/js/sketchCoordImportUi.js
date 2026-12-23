@@ -1,4 +1,4 @@
-// Dialog «Nhập tọa độ» cho bảng phác thảo — xem trước + tạo polygon/polyline.
+// Khung «Nhập tọa độ» bên trái panel phác thảo: xem trước, tạo polygon/polyline.
 
 import { escapeHtml } from './utils.js';
 import {
@@ -70,7 +70,10 @@ function refreshPreview() {
       <td class="num">${escapeHtml(String(y))}</td>
       <td><button type="button" class="sc-del" data-line="${p.lineIndex}" title="Xóa dòng" aria-label="Xóa dòng">×</button></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="4" class="sc-empty">Chưa có đỉnh — dán bảng tọa độ vào ô trên.</td></tr>';
+  }).join('');
+  // Chưa có đỉnh thì nhường hết chỗ cho ô dán
+  const preview = $('sketchCoordPreview');
+  if (preview) preview.hidden = !pack.points.length;
 
   const xTh = $('sketchCoordThX');
   const yTh = $('sketchCoordThY');
@@ -84,6 +87,7 @@ function setOpen(on) {
   const dlg = $('sketchCoordDialog');
   if (!dlg) return;
   dlg.hidden = !on;
+  $('btnSketchCoords')?.setAttribute('aria-expanded', String(on));
   if (on) {
     refreshPreview();
     queueMicrotask(() => $('sketchCoordText')?.focus());
@@ -106,7 +110,7 @@ async function createShape() {
 }
 
 /**
- * Gắn dialog một lần. `handler(pack)` nhận kết quả buildCoordImport (có shapes).
+ * Gắn khung một lần. `handler(pack)` nhận kết quả buildCoordImport (có shapes).
  */
 export function wireSketchCoordImport(handler) {
   onCreate = handler;
@@ -119,14 +123,17 @@ export function wireSketchCoordImport(handler) {
   btnOpen.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setOpen(true);
+    setOpen(dlg.hidden);
   });
 
   $('btnSketchCoordClose')?.addEventListener('click', () => setOpen(false));
-  $('btnSketchCoordCancel')?.addEventListener('click', () => setOpen(false));
-  dlg.addEventListener('click', (e) => {
-    if (e.target === dlg) setOpen(false);
-  });
+  // Tắt panel phác thảo thì đóng luôn khung tọa độ; nội dung đã dán vẫn giữ.
+  const pal = $('sketchPalette');
+  if (pal) {
+    new MutationObserver(() => {
+      if (pal.hidden && !dlg.hidden) setOpen(false);
+    }).observe(pal, { attributes: true, attributeFilter: ['hidden'] });
+  }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && dlg && !dlg.hidden) {
       e.preventDefault();

@@ -27,7 +27,7 @@ const pub = path.join(root, 'public');
   assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/zoomWindowGl.js'), 'utf8'), /Phóng theo khung/, 'ZoomWindow GL giữ nhãn menu');
   assert.match(wire, /announceFloat\('print'\)/, 'mở in báo float để đóng palette');
   assert.match(wire, /FLOAT_OPEN_EVENT/, 'đóng palette khi float khác mở');
-  assert.match(wire, /syncOpacityUi/, 'độ mờ: ba nút preset');
+  assert.match(wire, /setPaintStyle\?\.\(\{ opacity \}\)/, 'độ mờ: ba nút preset');
   const gate = fs.readFileSync(path.join(pub, 'js/maplibre/sketchSession.js'), 'utf8');
   assert.match(gate, /isSketchPaletteOpen/, 'cổng palette phác thảo');
   assert.match(fs.readFileSync(path.join(pub, 'js/maplibre/lotClick.js'), 'utf8'), /is(SketchSessionActive|MapClickLocked)/, 'chặn click lô khi sketch');

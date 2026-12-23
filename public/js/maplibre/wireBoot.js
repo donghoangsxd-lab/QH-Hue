@@ -199,6 +199,7 @@ export async function wireMapLibreModules(ctx) {
   const toolsApi = initTools(map, {
     onChange: ({ tool }) => {
       try { window.__maplibreSyncMeasureButtons?.(tool); } catch { /* */ }
+      try { window.__maplibreSyncSketchPalette?.(); } catch { /* */ }
       syncMeasureButtonsFallback(tool);
     }
   });

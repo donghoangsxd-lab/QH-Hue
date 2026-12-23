@@ -304,6 +304,35 @@ export function createTextOverlay(map, hooks = {}) {
     return ta;
   }
 
+  /** Đổi kiểu ngay trên ô đang gõ, rồi trả con trỏ về ô để blur không ghi chữ sớm. */
+  function applyEditorStyle(patch = {}) {
+    if (!editor) return;
+    const { ta, style, boxSel, lngLat } = editor;
+    for (const k of ['color', 'sizePx', 'bold', 'italic', 'underline']) {
+      if (patch[k] != null) style[k] = patch[k];
+    }
+    if (patch.boxStyle != null) {
+      style.boxStyle = normalizeBoxStyle(patch.boxStyle);
+      if (boxSel) boxSel.value = style.boxStyle;
+    }
+    if (patch.scaleWithMap != null) {
+      style.scaleWithMap = !!patch.scaleWithMap;
+      style.mapLock = style.scaleWithMap;
+    }
+    if (patch.sizePx != null || patch.scaleWithMap != null) {
+      style.baseZoom = style.scaleWithMap ? currentZoom(map) : undefined;
+      style.heightM = undefined;
+    }
+    ta.style.color = style.color;
+    ta.style.fontWeight = style.bold ? '700' : '400';
+    ta.style.fontStyle = style.italic ? 'italic' : 'normal';
+    ta.style.textDecoration = style.underline ? 'underline' : 'none';
+    ta.style.fontSize = `${style.scaleWithMap
+      ? textDisplayPx({ ...style, pts: [lngLat] }, currentZoom(map))
+      : style.sizePx}px`;
+    ta.focus();
+  }
+
   function ensureCalloutChrome(row) {
     if (!row.stemEl) {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -524,6 +553,7 @@ export function createTextOverlay(map, hooks = {}) {
     sync,
     openEditor,
     closeEditor,
+    applyEditorStyle,
     isEditing: () => !!editor,
     isFrameDragging: () => !!(frameDrag && frameDrag.activated),
     beginRightClickDrag,
