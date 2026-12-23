@@ -180,7 +180,7 @@ export async function tryBootMapLibre() {
     center: bootCenter,
     zoom: bootZoom,
     maxPitch: 60,
-    attributionControl: true,
+    attributionControl: false,
     fadeDuration: 0,
     // Shift dành cho chọn nhiều lô (như Leaflet boxZoom:false); boxZoom mặc định nuốt click Shift.
     boxZoom: false
