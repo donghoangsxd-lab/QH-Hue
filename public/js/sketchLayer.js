@@ -1918,6 +1918,12 @@ function placeFloat(el, btn) {
     el.style.maxHeight = '';
     return;
   }
+  /* Desktop: #sketchPalette neo CSS (--edge / --float-gap / cột hẹp); không ghi đè top theo nút Phác thảo. */
+  if (el.id === 'sketchPalette') {
+    el.style.top = '';
+    el.style.maxHeight = '';
+    return;
+  }
   const bar = el.closest('.map-toolbar');
   const barTop = bar ? bar.getBoundingClientRect().top : 0;
   const titleBottom = document.getElementById('mapTitle')?.getBoundingClientRect().bottom ?? barTop;
