@@ -2,11 +2,23 @@
  * Catalog HTKT (Giao thông / cấp nước / …) trên MapLibre — parity Leaflet showFile.
  * Nguồn GCS hoặc data/chuyen-nganh qua /gcs/… hoặc /data/….
  * GT25 cầu/đầu mối/thủy vẫn do gt25GisGl xử lý trước.
+ * Click/popup/highlight: parity qhcRoadsGl / gt25GisGl — QHC · QHPK · QHCT chung một kênh.
  */
 import { withAssetVersion } from '../gbaVersion.js';
 import { toFeatureCollection } from '../geoDoc.js';
 import { gcsObjectPath, geomKind } from '../htktModel.js';
+import { escapeHtml } from '../utils.js';
 import { ANCHOR } from './style.js';
+import { isMapClickLocked } from './sketchSession.js';
+
+/** Bán kính hit-test (px) quanh điểm click — nét tim/hè mỏng vẫn bắt được. */
+export const HTKT_HIT_PAD_PX = 8;
+
+const FOCUS_SRC = 'htkt-gis-focus';
+const FOCUS_GLOW = 'htkt-gis-focus-glow';
+const FOCUS_STROKE = 'htkt-gis-focus-stroke';
+const FOCUS_FILL = 'htkt-gis-focus-fill';
+const FOCUS_CIRCLE = 'htkt-gis-focus-circle';
 
 const SECTOR_COLOR = {
   'khong-gian': '#f59e0b',
@@ -39,6 +51,9 @@ const TT16_GT_LINE = {
 const cache = new Map();
 const live = new Map();
 let mapRef = null;
+let popup = null;
+let selectFid = null;
+let wired = false;
 
 export function assetHrefForHtkt(file) {
   const raw = String(file || '');
@@ -167,13 +182,104 @@ function enrich(fc, layer) {
   return { type: 'FeatureCollection', features: feats };
 }
 
-function layerIds(srcId) {
+/** Id lớp stack theo source — export cho test parity QHC/QHPK/QHCT. */
+export function htktGisLayerIds(srcId) {
   return {
     fill: `${srcId}-fill`,
     line: `${srcId}-line`,
     lineDash: `${srcId}-line-dash`,
-    circle: `${srcId}-circle`
+    circle: `${srcId}-circle`,
+    // Hit vô hình rộng — queryRenderedFeatures bắt nét mỏng (tim đường ~2px).
+    hit: `${srcId}-hit`
   };
+}
+
+function layerIds(srcId) {
+  return htktGisLayerIds(srcId);
+}
+
+/** Lớp query khi click (ưu tiên hit → fill/line/circle). */
+export function htktGisPickLayerIds(srcId) {
+  const ids = htktGisLayerIds(srcId);
+  return [ids.hit, ids.fill, ids.line, ids.lineDash, ids.circle];
+}
+
+/** Hộp hit-test quanh điểm (MapLibre queryRenderedFeatures). */
+export function htktHitPadBox(point, pad = HTKT_HIT_PAD_PX) {
+  const x = Number(point?.x);
+  const y = Number(point?.y);
+  const p = Math.max(0, Number(pad) || 0);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return [[0, 0], [0, 0]];
+  }
+  return [[x - p, y - p], [x + p, y + p]];
+}
+
+/**
+ * Cấp quy hoạch từ layer catalog — dùng để assert parity click QHC/QHPK/QHCT.
+ * @returns {'qhc'|'qhpk'|'qhct'|'other'}
+ */
+export function htktPlanLevel(layer) {
+  const blob = foldGtLabel([
+    layer?.level, layer?.scheme, layer?.id, layer?.file, layer?.name
+  ].filter(Boolean).join(' '));
+  if (/\bqhct\b|chi[-_ ]?tiet/.test(blob)) return 'qhct';
+  if (/\bqhpk\b|phan[-_ ]?khu/.test(blob)) return 'qhpk';
+  if (/\bqhc\b|chung|1[-_ /]?25|1[-_ /]?10/.test(blob)) return 'qhc';
+  return 'other';
+}
+
+/** Chọn feature có _fid trong kết quả query (bỏ hit rỗng). */
+export function pickHtktRenderedFeature(feats) {
+  if (!Array.isArray(feats) || !feats.length) return null;
+  return feats.find((f) => f?.properties?._fid) || null;
+}
+
+export function htktFeatureTitle(props, layer) {
+  const p = props || {};
+  return p.tencongtrinh || p.tendoituong || p.tenduong || p.ten || p.name
+    || layer?.name || 'Đối tượng HTKT';
+}
+
+/** HTML popup — parity Leaflet chuyenNganh.popupHtml (rút gọn, không cap-nuoc đặc thù). */
+export function htktPopupHtml(layer, props) {
+  const p = props || {};
+  const title = htktFeatureTitle(p, layer);
+  let html = `<div class="qhc-pop"><div class="qhc-pop-head"><b>${escapeHtml(String(title))}</b></div>`;
+  html += '<table class="qhc-pop-table">';
+  const row = (k, v) => (v != null && v !== ''
+    ? `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(String(v))}</td></tr>`
+    : '');
+  html += row('Loại', p.loai || p.loaidoituong || p.loaimatduong || p.thanhphanduong);
+  html += row('Cấp đường', p.capDuong || p.caphangduongbo || p.cap);
+  html += row('Lộ giới', p.loGioi || p.logioi);
+  html += row('Mặt cắt', p.matCat || p.matcat);
+  html += row('Ghi chú', p.ghichu || p.Note || p.note);
+  html += '</table>';
+  if (layer?.name) {
+    html += `<div class="qhc-pop-src">${escapeHtml(layer.name)}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+/** Id lớp hit mạng đường QHC — click HTKT nhường nếu trùng điểm. */
+export function qhcRoadPriorityHitIds() {
+  return [
+    'qhc-roads-25-hit', 'qhc-roads-25-stroke',
+    'qhc-roads-10-hit', 'qhc-roads-10-stroke'
+  ];
+}
+
+/** Gom mọi lớp pick đang live (mọi cấp QHC/QHPK/QHCT). */
+export function collectHtktPickLayerIds(liveEntries) {
+  const out = [];
+  for (const entry of liveEntries || []) {
+    const srcId = entry?.srcId || (entry?.id ? htktGisSourceId(entry.id) : '');
+    if (!srcId) continue;
+    for (const id of htktGisPickLayerIds(srcId)) out.push(id);
+  }
+  return out;
 }
 
 function ensureLayerStack(map, srcId) {
@@ -251,7 +357,196 @@ function ensureLayerStack(map, srcId) {
       'circle-opacity': 0.95
     }
   });
+  // Hit vô hình (opacity 0) — rộng hơn nét vẽ để click tim/hè mỏng.
+  add({
+    id: ids.hit,
+    type: 'line',
+    source: srcId,
+    filter: ['any', ['==', ['get', '_line'], 1], ['==', ['get', '_poly'], 1]],
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+    paint: {
+      'line-color': '#000',
+      'line-width': 14,
+      'line-opacity': 0
+    }
+  });
   return ids;
+}
+
+function ensureFocusStack(map) {
+  if (!map.getSource(FOCUS_SRC)) {
+    map.addSource(FOCUS_SRC, { type: 'geojson', data: emptyFc() });
+  }
+  const before = map.getLayer(ANCHOR.labels)
+    ? ANCHOR.labels
+    : (map.getLayer(ANCHOR.admin) ? ANCHOR.admin : undefined);
+  const add = (def) => {
+    if (map.getLayer(def.id)) return;
+    try { map.addLayer(def, before); }
+    catch {
+      try { map.addLayer(def); } catch { /* */ }
+    }
+  };
+  add({
+    id: FOCUS_FILL,
+    type: 'fill',
+    source: FOCUS_SRC,
+    filter: ['==', ['get', '_poly'], 1],
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-color': '#fbbf24',
+      'fill-opacity': 0.28
+    }
+  });
+  add({
+    id: FOCUS_GLOW,
+    type: 'line',
+    source: FOCUS_SRC,
+    filter: ['any', ['==', ['get', '_line'], 1], ['==', ['get', '_poly'], 1]],
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+    paint: {
+      'line-color': '#f8fafc',
+      'line-width': 10,
+      'line-opacity': 0.45,
+      'line-blur': 1.1
+    }
+  });
+  add({
+    id: FOCUS_STROKE,
+    type: 'line',
+    source: FOCUS_SRC,
+    filter: ['any', ['==', ['get', '_line'], 1], ['==', ['get', '_poly'], 1]],
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+    paint: {
+      'line-color': '#f59e0b',
+      'line-width': 3.2,
+      'line-opacity': 0.95
+    }
+  });
+  add({
+    id: FOCUS_CIRCLE,
+    type: 'circle',
+    source: FOCUS_SRC,
+    filter: ['==', ['get', '_pt'], 1],
+    layout: { visibility: 'none' },
+    paint: {
+      'circle-radius': 8,
+      'circle-color': '#f59e0b',
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#fff',
+      'circle-opacity': 0.95
+    }
+  });
+}
+
+function setFocusVisible(map, on) {
+  const vis = on ? 'visible' : 'none';
+  for (const id of [FOCUS_FILL, FOCUS_GLOW, FOCUS_STROKE, FOCUS_CIRCLE]) {
+    if (!map.getLayer(id)) continue;
+    try { map.setLayoutProperty(id, 'visibility', vis); } catch { /* */ }
+  }
+}
+
+function clearPopup() {
+  try { popup?.remove?.(); } catch { /* */ }
+  popup = null;
+}
+
+function clearFocus(map = mapRef) {
+  selectFid = null;
+  if (!map) return;
+  try { map.getSource(FOCUS_SRC)?.setData(emptyFc()); } catch { /* */ }
+  setFocusVisible(map, false);
+  clearPopup();
+}
+
+function setFocusFeature(map, feature) {
+  if (!map || !feature) {
+    clearFocus(map);
+    return;
+  }
+  ensureFocusStack(map);
+  selectFid = feature.properties?._fid || null;
+  const g = feature.geometry?.type || '';
+  const props = {
+    ...(feature.properties || {}),
+    _poly: /Polygon/i.test(g) ? 1 : 0,
+    _line: /Line/i.test(g) ? 1 : 0,
+    _pt: /Point/i.test(g) ? 1 : 0
+  };
+  try {
+    map.getSource(FOCUS_SRC)?.setData({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: props, geometry: feature.geometry }]
+    });
+  } catch { /* */ }
+  setFocusVisible(map, true);
+  // Highlight trên cùng (dưới labels).
+  const before = map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
+  for (const id of [FOCUS_FILL, FOCUS_GLOW, FOCUS_STROKE, FOCUS_CIRCLE]) {
+    if (!map.getLayer(id)) continue;
+    try { map.moveLayer(id, before); } catch { /* */ }
+  }
+}
+
+function openHtktPopup(map, layer, props, lngLat) {
+  const M = typeof window !== 'undefined' ? window.maplibregl : null;
+  if (!M?.Popup || !map || !lngLat) return;
+  clearPopup();
+  popup = new M.Popup({
+    closeOnClick: true,
+    maxWidth: '320px',
+    className: 'qhc-popup'
+  })
+    .setLngLat(lngLat)
+    .setHTML(htktPopupHtml(layer, props))
+    .addTo(map);
+}
+
+function livePickLayerIds(map) {
+  const ids = collectHtktPickLayerIds(
+    [...live.entries()].map(([id, v]) => ({ id, srcId: v.srcId }))
+  );
+  return ids.filter((id) => map.getLayer(id));
+}
+
+function qhcRoadsHitAt(map, point) {
+  const layers = qhcRoadPriorityHitIds().filter((id) => map.getLayer(id));
+  if (!layers.length) return false;
+  try {
+    const rh = map.queryRenderedFeatures(point, { layers }) || [];
+    return rh.some((f) => f?.properties?._fid || f?.properties?._sel);
+  } catch {
+    return false;
+  }
+}
+
+function onMapClick(e) {
+  const map = mapRef;
+  if (!map || !e?.lngLat) return;
+  if (isMapClickLocked()) return;
+  if (!live.size) return;
+  // Nhường mạng đường QHC canvas nếu cùng điểm (parity gt25GisGl).
+  if (qhcRoadsHitAt(map, e.point)) return;
+  const layers = livePickLayerIds(map);
+  if (!layers.length) return;
+  const box = htktHitPadBox(e.point, HTKT_HIT_PAD_PX);
+  let feats = [];
+  try { feats = map.queryRenderedFeatures(box, { layers }) || []; }
+  catch { feats = []; }
+  const f = pickHtktRenderedFeature(feats);
+  if (!f) {
+    // Click trống trên vùng không có HTKT — bỏ highlight cũ, để lotClick xử lý SDĐ.
+    clearFocus(map);
+    return;
+  }
+  const layerId = String(f.properties?._fid || '').split(':')[0];
+  const meta = live.get(layerId)?.layer
+    || [...live.values()].find((v) => v.srcId === f.source)?.layer
+    || { name: 'HTKT', sector: 'giao-thong' };
+  setFocusFeature(map, f);
+  openHtktPopup(map, meta, f.properties, e.lngLat);
+  try { e.originalEvent?.stopPropagation?.(); } catch { /* */ }
 }
 
 function setStackVisible(map, srcId, on) {
@@ -266,7 +561,10 @@ function setStackVisible(map, srcId, on) {
 function raiseStack(map, srcId) {
   const before = map.getLayer(ANCHOR.labels) ? ANCHOR.labels : undefined;
   if (!before) return;
-  for (const id of Object.values(layerIds(srcId))) {
+  const ids = layerIds(srcId);
+  // fill → line → dash → circle → hit (hit trên cùng trong stack để bắt click).
+  const order = [ids.fill, ids.line, ids.lineDash, ids.circle, ids.hit];
+  for (const id of order) {
     if (!map.getLayer(id)) continue;
     try { map.moveLayer(id, before); } catch { /* */ }
   }
@@ -341,22 +639,30 @@ export async function setHtktGisLayer(layer, on, opts = {}) {
   if (!layer.file) return { ok: false, reason: 'no-file' };
   const srcId = htktGisSourceId(layer.id);
   ensureLayerStack(map, srcId);
+  ensureFocusStack(map);
   if (!on) {
     live.delete(layer.id);
     try { map.getSource(srcId)?.setData(emptyFc()); } catch { /* */ }
     setStackVisible(map, srcId, false);
+    if (selectFid && String(selectFid).startsWith(`${layer.id}:`)) clearFocus(map);
     return { ok: true, on: false };
   }
   try {
     const raw = await loadFile(layer.file);
     const fc = enrich(raw, layer);
-    live.set(layer.id, { srcId, layer, n: fc.features.length, role: gtRoadRole(layer, {}) });
+    live.set(layer.id, {
+      srcId,
+      layer,
+      n: fc.features.length,
+      role: gtRoadRole(layer, {}),
+      level: htktPlanLevel(layer)
+    });
     map.getSource(srcId)?.setData(fc);
     setStackVisible(map, srcId, true);
     // Không raise một lớp đơn — xếp lại cả nhóm (tim đường luôn trên lòng/hè).
     raiseHtktStacksByRole(map);
     if (opts.frame) fitToFc(map, fc, layer.bbox);
-    return { ok: true, on: true, n: fc.features.length, srcId };
+    return { ok: true, on: true, n: fc.features.length, srcId, level: htktPlanLevel(layer) };
   } catch (err) {
     console.warn('[htktGisGl]', layer.id, err);
     setStackVisible(map, srcId, false);
@@ -371,17 +677,33 @@ export function clearHtktGisLayer(layerId) {
   live.delete(layerId);
   try { map.getSource(srcId)?.setData(emptyFc()); } catch { /* */ }
   setStackVisible(map, srcId, false);
+  if (selectFid && String(selectFid).startsWith(`${layerId}:`)) clearFocus(map);
 }
 
 export function initHtktGisGl(map) {
   if (!map) return null;
   mapRef = map;
+  ensureFocusStack(map);
+  if (!wired) {
+    wired = true;
+    map.on('click', onMapClick);
+  }
   const api = {
     setLayer: setHtktGisLayer,
     clear: clearHtktGisLayer,
     sourceId: htktGisSourceId,
+    layerIds: htktGisLayerIds,
+    pickLayerIds: htktGisPickLayerIds,
+    clearFocus: () => clearFocus(mapRef),
     live: () => [...live.entries()].map(([id, v]) => ({ id, ...v })),
-    destroy() { mapRef = null; }
+    destroy() {
+      if (mapRef && wired) {
+        try { mapRef.off('click', onMapClick); } catch { /* */ }
+      }
+      clearFocus(mapRef);
+      wired = false;
+      mapRef = null;
+    }
   };
   if (typeof window !== 'undefined') window.__maplibreHtktGis = api;
   return api;
