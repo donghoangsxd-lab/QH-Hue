@@ -41,6 +41,9 @@ async function closeCatalogIfOpen() {
  */
 async function openAxisBCatalogShared() {
   if (bCatalogUserClosed) return;
+  // Dock đang thu (HTML bottom-collapsed / người dùng thu): không gọi openCatalogTable
+  // vì hàm đó setBottomPanelCollapsed(false) — giữ thu lúc boot và khi đổi trục.
+  if (document.body.classList.contains('bottom-collapsed')) return;
   if (document.body.classList.contains('catalog-table-on')) return;
   if (document.body.classList.contains('project-review')) return;
   if (document.body.classList.contains('print-preview-on')) return;
@@ -55,6 +58,7 @@ async function openAxisBCatalogShared() {
 /** Panel đáy trục F: danh mục dự án + biểu đồ (giống kiểu B). */
 async function openAxisFCatalogShared() {
   if (fCatalogUserClosed) return;
+  if (document.body.classList.contains('bottom-collapsed')) return;
   if (document.body.classList.contains('catalog-table-on')) return;
   if (document.body.classList.contains('project-review')) return;
   if (document.body.classList.contains('print-preview-on')) return;
@@ -921,7 +925,7 @@ function watchTakeover() {
 }
 
 
-/** Mở lại panel dưới (nút mũi tên góc phải): vẽ lại overview trục đang mở và resize biểu đồ — không để panel trống. */
+/** Mở lại panel dưới (nút mũi tên góc phải): catalog B/F mặc định hoặc overview; resize biểu đồ. */
 function watchBottomReopen() {
   let wasCollapsed = document.body.classList.contains('bottom-collapsed');
   new MutationObserver(() => {
@@ -930,7 +934,16 @@ function watchBottomReopen() {
     wasCollapsed = now;
     if (!reopened) return;
     const id = browseState().axis || document.body.dataset.bottomAxis || 'quyhoach';
-    if (id !== 'xahoi' && !takeoverOn()) void ensureBuilt(id);
+    if (!takeoverOn()) {
+      // Boot giữ thu → mở lại: áp catalog B/F (openCatalogTable mới được phép expand).
+      if (id === 'quyhoach' && !bCatalogUserClosed) {
+        void openAxisBCatalogShared();
+      } else if (id === 'dautu' && !fCatalogUserClosed) {
+        void openAxisFCatalogShared();
+      } else if (id !== 'xahoi') {
+        void ensureBuilt(id);
+      }
+    }
     const kick = () => {
       charts.forEach((c) => { try { c.resize(); c.update('none'); } catch { /* */ } });
       window.dispatchEvent(new Event('resize'));
