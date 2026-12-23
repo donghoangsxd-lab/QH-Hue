@@ -79,13 +79,18 @@
   --ov-w: var(--tb-btn);             /* nút Giới thiệu thu về ô vuông, cùng bề rộng thanh công cụ */
   --title-h: calc(58px * var(--k));  /* tiêu đề gộp giới thiệu; JS syncTitleBox đo lại offsetHeight */
   --quick-h: 36px;
+  /* Đường gióng chung: mép panel trái / #axisDock / .map-toolbar / ô tìm (khi tắt tiêu đề). */
+  --edge: 12px;
+  --float-gap: 8px;                  /* khe giữa dải trục hoặc cột nút và panel nổi */
+  --axis-dock-box: 78px;             /* bề rộng hộp #axisDock (viền + đệm + nút) */
+  --float-top: var(--edge);          /* mép trên float trái = nút đầu #axisDock / .right-panel */
   /* Cùng bề rộng #mapTitle + #quickLaunch từ khung hình đầu — không ghi đè bằng JS/font. */
-  --top-card-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  --top-card-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(var(--edge) + var(--tb-btn) + 16px))));
   --map-title-w: var(--top-card-w);
   --quick-gap: 6px; /* khe tiêu đề → ô tìm; title-dismissed = 0 */
-  --info-top: calc(12px + var(--title-h) + 8px + var(--quick-h) + 8px); /* dưới tiêu đề + tìm nhanh */
+  --info-top: calc(var(--edge) + var(--title-h) + 8px + var(--quick-h) + 8px); /* dưới tiêu đề + tìm nhanh */
   --info-bottom: 12px;
-  --info-left: calc(12px + var(--right-w) + 16px); /* sát phải panel trục bên trái */
+  --info-left: calc(var(--edge) + var(--right-w) + var(--float-gap)); /* sát phải panel trục bên trái */
   --info-card-w: min(320px, calc(100% - var(--tb-btn) - var(--right-w) - 48px));
 }
 /* Tiêu đề tắt: bỏ khe 6px; --title-h = 0 (JS/notice solo có thể ghi đè). Ô tìm lên mép 12px như panel. */
@@ -103,8 +108,8 @@ html.title-dismissed {
   :root { --k: 1.27; }
 }
 
-/* Dải sáu trục khi panel thu: mép 8px + hộp 78px (viền, đệm, nút 64px). Bảng lô đứng sau dải, chừa bóng đổ. */
-body.right-collapsed { --info-left: calc(max(8px, env(safe-area-inset-left)) + 78px + 20px); }
+/* Dải sáu trục khi panel thu: mép 8px + hộp --axis-dock-box + khe --float-gap. */
+body.right-collapsed { --info-left: calc(max(8px, env(safe-area-inset-left)) + var(--axis-dock-box) + var(--float-gap)); }
 body, html {
   margin: 0; padding: 0; height: 100vh;
   font-family: var(--font-sans);
@@ -1495,9 +1500,9 @@ body.compare-on .map-title-split { display: inline-flex; }
 /* THANH CÔNG CỤ DỌC TRÊN BẢN ĐỒ (BÊN PHẢI): các nút rời, không có nền bao */
 .map-toolbar {
   position: absolute;
-  top: 12px;
+  top: var(--edge);
   left: auto;
-  right: 12px;
+  right: var(--edge);
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -1572,8 +1577,8 @@ body.compare-on .map-title-split { display: inline-flex; }
 .whats-new-panel {
   position: absolute;
   z-index: 1250;
-  top: 12px;
-  right: calc(12px + var(--tb-btn) + 8px);
+  top: var(--edge);
+  right: calc(var(--edge) + var(--tb-btn) + var(--float-gap));
   width: min(300px, calc(100vw - var(--info-left) - var(--tb-btn) - 40px));
   max-height: min(360px, calc(100vh - var(--title-h) - 36px));
   display: flex;
@@ -1726,21 +1731,25 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .faq-gap summary { cursor: pointer; color: var(--text-main); }
 .faq-gap p { margin: 6px 0; }
 
-/* PHÁC THẢO: bảng công cụ mở ngang cạnh nút (top đặt theo nút trong sketchLayer.js).
+/* PHÁC THẢO: cột dọc hẹp sát trái .map-toolbar (desktop).
+   Mép phải = khe --float-gap; mép trên dưới hàng thời tiết/nút chuông; overflow:visible giữ pop.
    Dưới hộp in (.print-preview 1300) — mở in phải đóng palette (toolbarWire / FLOAT_OPEN). */
 .sketch-palette {
+  --sketch-col-w: 120px;
   position: absolute;
   left: auto;
-  right: calc(var(--tb-btn) + 8px);
-  top: calc(var(--info-top) - 12px);
+  right: calc(var(--tb-btn) + var(--float-gap));
+  top: calc(var(--tb-btn) + var(--float-gap));
   z-index: 1100;
-  width: max-content;
-  max-width: calc(100vw - var(--info-left) - var(--info-col, 0px) - var(--tb-btn) - 36px);
+  width: var(--sketch-col-w);
+  max-width: var(--sketch-col-w);
+  max-height: calc(100vh - var(--edge) - var(--tb-btn) - var(--float-gap) - var(--edge));
   overflow: visible;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   padding: 6px;
+  box-sizing: border-box;
   background: var(--bg-dark);
   backdrop-filter: var(--panel-blur);
   -webkit-backdrop-filter: var(--panel-blur);
@@ -1750,21 +1759,36 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 .sketch-palette[hidden] { display: none; }
 /* Công cụ đang bật: một nút ngay cạnh nút Phác thảo, cùng cỡ nút thanh công cụ */
-.sketch-pin { position: absolute; left: auto; right: calc(var(--tb-btn) + 8px); z-index: 1; }
+.sketch-pin { position: absolute; left: auto; right: calc(var(--tb-btn) + var(--float-gap)); z-index: 1; }
 .sketch-pin[hidden] { display: none !important; }
-/* Ba hàng nút vuông (30×30): tệp 7 nút · vẽ/chữ 6 nút. Hàng phụ (Telex/Lưu) flex riêng. */
-.sketch-row { display: grid; align-items: center; gap: 2px; }
+/* Cột hẹp: lưới 2 cột icon; vạch phân cách giữa nhóm. Hàng phụ (Telex/Lưu) xếp dọc width 100%. */
+.sketch-row { display: grid; align-items: center; gap: 4px; justify-items: center; }
 .sketch-main .sketch-row {
-  grid-template-columns: repeat(6, 30px);
-  justify-items: center;
+  grid-template-columns: repeat(2, 30px);
+  justify-content: center;
+  width: 100%;
 }
 .sketch-main .sketch-row-file {
-  grid-template-columns: repeat(7, 30px);
+  grid-template-columns: repeat(2, 30px);
 }
-.sketch-body { display: block; }
+.sketch-body {
+  display: block;
+  min-height: 0;
+  max-height: inherit;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .sketch-main {
-  display: flex; flex-direction: column; gap: 2px;
-  width: calc(7 * 30px + 6 * 2px);
+  display: flex; flex-direction: column; gap: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.sketch-main > .sketch-row + .sketch-row,
+.sketch-main > .sketch-pop-colors {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
 }
 .sketch-row-draw .sketch-btn,
 .sketch-row-style .sketch-btn,
@@ -1786,12 +1810,12 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   right: auto;
   top: auto;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   justify-items: center;
   align-items: center;
   width: 100%;
   box-sizing: border-box;
-  gap: 6px 0;
+  gap: 6px 2px;
   padding: 6px 0 2px;
   background: transparent;
   border: none;
@@ -1879,17 +1903,42 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .leaflet-container.measure-mode .sketch-text-body {
   pointer-events: none !important;
 }
-/* Hàng phụ: tùy chọn chữ, chọn định dạng lưu — bề rộng khớp lưới 6 nút (.sketch-main) */
+/* Hàng phụ: tùy chọn chữ / lưu — cột hẹp width 100%, không tràn ngang */
 .sketch-sub {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 4px 2px 0; font-size: var(--fs-sm); color: var(--text-muted);
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px;
+  padding: 6px 0 0; margin-top: 6px; border-top: 1px solid var(--border-color);
+  font-size: var(--fs-sm); color: var(--text-muted);
   box-sizing: border-box;
-  width: calc(6 * 30px + 5 * 2px);
+  width: 100%;
   max-width: 100%;
 }
 .sketch-sub[hidden] { display: none; }
+.sketch-text-opts-line {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%;
+}
+.sketch-text-opts-line select,
+#sketchTextRow select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-main);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-sm);
+}
+.sketch-lock {
+  display: flex; align-items: flex-start; gap: 4px;
+  width: 100%;
+  line-height: 1.25;
+  white-space: normal;
+}
+.sketch-lock input { margin-top: 2px; flex: none; }
 #sketchInvestRow input {
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   height: 28px;
   padding: 0 8px;
@@ -1898,17 +1947,32 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: var(--r-sm);
+  box-sizing: border-box;
 }
-.sketch-btn.sketch-telex, .sketch-btn.sketch-export { width: auto; height: 28px; padding: 0 8px; font-size: var(--fs-sm); font-weight: 600; border-color: var(--border-color); }
+.sketch-btn.sketch-telex, .sketch-btn.sketch-export {
+  width: 100%; height: 28px; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600;
+  border-color: var(--border-color); box-sizing: border-box;
+}
+#sketchSaveRow, #sketchInvestRow {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+}
 #sketchOpacityRow {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--border-color);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color);
   width: 100%;
+  box-sizing: border-box;
 }
 #sketchOpacityRow .sketch-sub-label {
-  font-size: var(--fs-sm); color: var(--text-muted); margin-right: 2px;
+  grid-column: 1 / -1;
+  font-size: var(--fs-sm); color: var(--text-muted); margin-right: 0;
 }
-#sketchOpacityRow .sketch-btn { min-width: 36px; height: 26px; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600; }
+#sketchOpacityRow .sketch-btn {
+  min-width: 0; width: 100%; height: 26px; padding: 0 4px;
+  font-size: var(--fs-sm); font-weight: 600; box-sizing: border-box;
+}
 #sketchOpacityRow .sketch-btn[aria-pressed="true"],
 #sketchOpacityRow .sketch-btn.active {
   border-color: var(--accent-cyan); color: var(--text-on-accent);
@@ -2084,7 +2148,7 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 .sc-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 
-/* Tùy chọn chữ: 2 dòng trong đúng bề rộng lưới 6 icon — không nới ngang bảng */
+/* Tùy chọn chữ: xếp dọc trong cột hẹp desktop; media phone giữ hàng ngang */
 #sketchTextRow {
   display: flex;
   flex-direction: column;
@@ -2092,31 +2156,35 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   align-items: stretch;
   gap: 4px;
   min-width: 0;
+  width: 100%;
 }
 #sketchTextRow .sketch-text-opts-line {
   display: flex;
+  flex-direction: column;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: stretch;
   gap: 4px;
   min-width: 0;
   width: 100%;
 }
 #sketchTextRow .sketch-text-opts-line select {
-  flex: 1 1 0;
+  flex: none;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
 }
-#sketchTextRow .sketch-btn.sketch-telex { flex: 0 0 auto; }
+#sketchTextRow .sketch-btn.sketch-telex { flex: none; width: 100%; }
 .sketch-lock {
-  display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
+  display: flex; align-items: flex-start; gap: 4px; margin-left: 0;
   color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer;
   user-select: none;
 }
 #sketchTextRow .sketch-lock {
-  display: inline-flex;
+  display: flex;
   visibility: visible;
   opacity: 1;
-  flex: 1 1 auto;
+  flex: none;
+  width: 100%;
   min-width: 0;
   margin-left: 0;
   white-space: normal;
@@ -2225,10 +2293,10 @@ body.bottom-collapsed:not(.project-review:not(.project-view)) .bp-expand-btn { o
 /* Cao vừa nội dung, chỉ cuộn khi vượt quá khoảng trống phía trên panel dưới */
 .right-panel {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: var(--edge);
+  left: var(--edge);
   right: auto;
-  bottom: 12px;
+  bottom: var(--edge);
   width: min(var(--right-w), calc(100% - var(--tb-btn) - 36px));
   max-height: none;
   z-index: 1200;
@@ -7870,15 +7938,15 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .cad-plan:not(:empty) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); }
 .cad-plan-btn { margin-top: 10px; }
 
-/* Bảng thửa và bảng lô: cột trái, dưới bảng đồ án nếu có. Cao theo nội dung, tối đa hết cột. */
+/* Bảng thửa / vùng đo / phác thảo: cột trái. Mép trên gióng --float-top (= #axisDock / .right-panel). */
 .cad-card {
   position: absolute;
   z-index: 1040;
-  top: calc(var(--info-top) + var(--brief-stack, 0px));
+  top: calc(var(--float-top) + var(--brief-stack, 0px));
   bottom: auto;
   left: var(--info-left);
   width: var(--info-card-w);
-  max-height: calc(100% - var(--info-top) - var(--info-bottom) - var(--brief-stack, 0px));
+  max-height: calc(100% - var(--float-top) - var(--info-bottom) - var(--brief-stack, 0px));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -8122,14 +8190,14 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .leaflet-popup.dock-card {
   position: absolute !important;
   z-index: 1040;
-  top: calc(var(--info-top) + var(--brief-stack, 0px)) !important;
+  top: calc(var(--float-top) + var(--brief-stack, 0px)) !important;
   left: var(--info-left) !important;
   bottom: auto !important;
   right: auto !important;
   margin: 0 !important;
   transform: none !important;
   width: min(320px, calc(100% - var(--tb-btn) - var(--right-w) - 48px));
-  max-height: calc(100% - var(--info-top) - var(--info-bottom) - var(--brief-stack, 0px));
+  max-height: calc(100% - var(--float-top) - var(--info-bottom) - var(--brief-stack, 0px));
   height: auto;
   display: flex;
   flex-direction: column;
@@ -8151,7 +8219,7 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 }
 .dock-card .leaflet-popup-content {
   width: auto !important;
-  max-height: calc(100dvh - var(--info-top) - var(--info-bottom) - var(--brief-stack, 0px) - 20px) !important;
+  max-height: calc(100dvh - var(--float-top) - var(--info-bottom) - var(--brief-stack, 0px) - 20px) !important;
   margin: 8px 10px !important;
   overflow-y: auto;
   flex: 1 1 auto;
@@ -8794,8 +8862,8 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 
 /* Thẻ thuyết minh trình diễn (overviewDemo.js): đầu cột trái */
 .ovd-card {
-  position: fixed; top: calc(var(--info-top) + var(--stack-demo, 0px)); bottom: auto; left: var(--info-left); z-index: 5000;
-  width: min(400px, calc(100vw - var(--info-left) - var(--tb-btn) - 28px)); max-height: min(42%, calc(100dvh - var(--info-top) - var(--info-bottom) - var(--stack-demo, 0px)));
+  position: fixed; top: calc(var(--float-top) + var(--stack-demo, 0px)); bottom: auto; left: var(--info-left); z-index: 5000;
+  width: min(400px, calc(100vw - var(--info-left) - var(--tb-btn) - 28px)); max-height: min(42%, calc(100dvh - var(--float-top) - var(--info-bottom) - var(--stack-demo, 0px)));
   display: flex; flex-direction: column; gap: 8px;
   padding: 12px 14px; box-sizing: border-box; overflow: auto;
   color: var(--text-main); background: var(--bg-card);
@@ -8828,9 +8896,9 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
 .ovd-btns button:disabled { opacity: 0.45; cursor: default; filter: none; box-shadow: none; }
 @media (max-width: 700px) {
   .ovd-card {
-    top: calc(var(--info-top) + var(--stack-demo, 0px)); bottom: auto; left: var(--info-left);
+    top: calc(var(--float-top) + var(--stack-demo, 0px)); bottom: auto; left: var(--info-left);
     width: min(400px, calc(100vw - var(--info-left) - var(--tb-btn) - 28px));
-    max-height: min(42%, calc(100dvh - var(--info-top) - var(--info-bottom) - var(--stack-demo, 0px)));
+    max-height: min(42%, calc(100dvh - var(--float-top) - var(--info-bottom) - var(--stack-demo, 0px)));
   }
 }
 
@@ -9046,11 +9114,11 @@ body.project-view #projectReviewHost { display: flex; padding: 0; overflow: hidd
 /* Ghi chú độ phủ quy hoạch của đô thị đang chọn (urbanFocus.js): đầu cột trái */
 .urban-focus-bar {
   position: fixed; z-index: 950;
-  top: calc(var(--info-top) + var(--stack-urban, 0px));
+  top: calc(var(--float-top) + var(--stack-urban, 0px));
   bottom: auto;
   left: var(--info-left);
   max-width: min(440px, calc(100vw - var(--info-left) - var(--tb-btn) - 28px));
-  max-height: min(42%, calc(100dvh - var(--info-top) - var(--info-bottom) - var(--stack-urban, 0px)));
+  max-height: min(42%, calc(100dvh - var(--float-top) - var(--info-bottom) - var(--stack-urban, 0px)));
   overflow: auto;
   display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 8px 10px;
   background: var(--bg-dark); backdrop-filter: var(--panel-blur); -webkit-backdrop-filter: var(--panel-blur);
@@ -10508,12 +10576,53 @@ body.project-review.la-page #projectReviewHost {
     max-height: calc(50dvh - var(--info-top) - 16px);
   }
   .sketch-palette {
+    --sketch-col-w: max-content;
     right: auto;
+    top: auto !important;
     width: max-content;
     max-width: min(280px, calc(100vw - var(--phone-tool-left) - var(--tb-btn) - 16px));
+    max-height: min(46dvh, 280px);
     flex-direction: column;
     flex-wrap: nowrap;
   }
+  .sketch-body { max-height: none; overflow: visible; }
+  .sketch-main {
+    width: calc(7 * 30px + 6 * 2px);
+  }
+  .sketch-main .sketch-row {
+    grid-template-columns: repeat(6, 30px);
+    justify-content: initial;
+    width: auto;
+  }
+  .sketch-main .sketch-row-file {
+    grid-template-columns: repeat(7, 30px);
+  }
+  .sketch-main > .sketch-row + .sketch-row,
+  .sketch-main > .sketch-pop-colors {
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .sketch-pop-colors { grid-template-columns: repeat(7, 1fr); gap: 6px 0; }
+  .sketch-sub {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    width: calc(6 * 30px + 5 * 2px);
+    margin-top: 0; border-top: 0; padding-top: 4px;
+  }
+  .sketch-text-opts-line,
+  #sketchTextRow .sketch-text-opts-line {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+  }
+  #sketchTextRow .sketch-text-opts-line select { flex: 1 1 0; width: auto; }
+  #sketchTextRow .sketch-btn.sketch-telex { width: auto; flex: 0 0 auto; }
+  .sketch-btn.sketch-telex, .sketch-btn.sketch-export { width: auto; }
+  #sketchSaveRow, #sketchInvestRow { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  #sketchOpacityRow {
+    display: flex; flex-wrap: wrap; grid-template-columns: none;
+    margin-top: 2px; padding-top: 4px;
+  }
+  #sketchOpacityRow .sketch-sub-label { grid-column: auto; margin-right: 2px; }
+  #sketchOpacityRow .sketch-btn { width: auto; min-width: 36px; padding: 0 6px; }
   body .urban-focus-bar { top: calc(var(--info-top) + var(--stack-urban, 0px)) !important; }
   body .ovd-card { top: calc(var(--info-top) + var(--stack-demo, 0px)) !important; }
   body #mapArea > .project-brief,
@@ -10792,7 +10901,12 @@ body.project-review.la-page #projectReviewHost {
     width: auto;
     max-height: calc(100dvh - var(--info-top) - 12px);
   }
-  .sketch-palette { left: auto; width: max-content; max-width: calc(100vw - var(--info-left) - var(--tb-btn) - 28px); }
+  .sketch-palette {
+    --sketch-col-w: max-content;
+    left: auto;
+    width: max-content;
+    max-width: calc(100vw - var(--info-left) - var(--tb-btn) - 28px);
+  }
   body.right-collapsed .faq-panel,
   body.right-collapsed .review-panel,
   body.right-collapsed .sketch-palette {
@@ -11488,8 +11602,8 @@ body.project-review.la-page #projectReviewHost {
 .cn-matrix td.is-on { color: #166534; font-weight: 700; }
 .axis-dock { display: none; }
 /* Dải 6 trục: ép mỏng ngang tối đa — padding khung/nút sát chữ, không đệm 2 bên dày. */
-/* Cùng mép trên / khoảng cách cột nút phải (.map-toolbar top 12px, gap 6px) — không căn giữa dọc. */
-body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: 12px; left: max(8px, env(safe-area-inset-left)); right: auto; transform: none; flex-direction: column; gap: 6px; padding: 2px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
+/* Cùng mép trên / khoảng cách cột nút phải (.map-toolbar top --edge, gap 6px) — không căn giữa dọc. */
+body.right-collapsed .axis-dock { display: flex; position: fixed; z-index: 1250; top: var(--edge); left: max(8px, env(safe-area-inset-left)); right: auto; transform: none; flex-direction: column; gap: 6px; padding: 2px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--panel-shadow); }
 /* Thẩm định: dock 6 trục chỉ nằm trên nửa map — không đè header bảng Thẩm định (z-index dock 1250 > bottom-panel 1100). */
 @media (min-width: 841px) {
   body.project-review.right-collapsed .axis-dock {
@@ -13443,8 +13557,8 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
    pointer-events: none để không chặn click bản đồ. */
 .weather-line {
   position: absolute;
-  top: 12px;
-  right: calc(12px + var(--tb-btn) + 10px);
+  top: var(--edge);
+  right: calc(var(--edge) + var(--tb-btn) + 10px);
   height: var(--tb-btn);
   max-width: calc(50vw - var(--top-card-w) / 2 - var(--tb-btn) - 32px);
   display: flex;
