@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261223x"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261223y"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -91,6 +91,7 @@
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m8 7 4-4 4 4M8 17l4 4 4-4M7 8 3 12l4 4M17 8l4 4-4 4"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+    <symbol id="i-coords" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M4 8h16M9 3.5V20.5"/><path d="M12.2 12.2h5.2M12.2 15.8h5.2"/><circle cx="6.8" cy="12.2" r="1.1" fill="currentColor"/><circle cx="6.8" cy="15.8" r="1.1" fill="currentColor"/></symbol>
     <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.4-3.4a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16l4 4v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M8 3v5h7V3M7 20v-6h10v6"/></symbol>
@@ -434,6 +435,7 @@
           <div class="sketch-main">
             <div class="sketch-row sketch-row-file" aria-label="Tệp và phiên">
               <button type="button" class="sketch-btn" id="btnSketchImport" title="Nhập file KML, KMZ, DXF" aria-label="Nhập file KML, KMZ, DXF"><svg class="ico"><use href="#i-folder"/></svg></button>
+              <button type="button" class="sketch-btn" id="btnSketchCoords" title="Nhập tọa độ (Word, Excel, PDF)" aria-label="Nhập tọa độ từ Word, Excel, PDF"><svg class="ico"><use href="#i-coords"/></svg></button>
               <button type="button" class="sketch-btn" id="btnSketchUndo" title="Hoàn tác" aria-label="Hoàn tác"><svg class="ico"><use href="#i-undo"/></svg></button>
               <button type="button" class="sketch-btn" id="btnSketchRedo" title="Làm lại" aria-label="Làm lại"><svg class="ico"><use href="#i-redo"/></svg></button>
               <button type="button" class="sketch-btn" id="btnSketchSave" title="Lưu file KML, KMZ, DXF" aria-label="Lưu file KML, KMZ, DXF" aria-expanded="false" aria-controls="sketchSaveRow"><svg class="ico"><use href="#i-save"/></svg></button>
@@ -2307,6 +2309,68 @@
     <button type="button" id="btnInstallGuideClose">Đóng</button>
   </div>
 
+  <!-- Dialog nhập tọa độ phác thảo (Word / Excel / PDF text) -->
+  <div id="sketchCoordDialog" class="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="sketchCoordTitle" hidden>
+    <div class="sc-shell">
+      <header class="sc-head">
+        <b id="sketchCoordTitle">Nhập tọa độ (Word, Excel, PDF)</b>
+        <button type="button" class="sc-close" id="btnSketchCoordClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sc-body">
+        <div class="sc-opts">
+          <label class="sc-field">
+            <span>Hệ tọa độ</span>
+            <select id="sketchCoordCrs" aria-label="Hệ tọa độ">
+              <option value="vn2000" selected>VN-2000 Huế (107°, múi 3°)</option>
+              <option value="wgs84">WGS84 (Kinh độ / Vĩ độ)</option>
+            </select>
+          </label>
+          <label class="sc-field">
+            <span>Kiểu hình</span>
+            <select id="sketchCoordShape" aria-label="Kiểu hình">
+              <option value="polygon" selected>Đa giác (Ranh giới)</option>
+              <option value="polyline">Đường gấp khúc</option>
+            </select>
+          </label>
+          <label class="sc-field">
+            <span>Thứ tự cột</span>
+            <select id="sketchCoordOrder" aria-label="Thứ tự cột">
+              <option value="auto" selected>Tự nhận diện</option>
+              <option value="xy">X (Bắc), Y (Đông)</option>
+              <option value="yx">Y (Đông), X (Bắc)</option>
+            </select>
+          </label>
+        </div>
+        <label class="sc-field sc-field-text">
+          <span>Dán bảng tọa độ</span>
+          <textarea id="sketchCoordText" rows="8" spellcheck="false" placeholder="M1&#9;1800541.00&#9;586837.00&#10;M2&#9;1800203.00&#9;587313.00&#10;… (Word / Excel / PDF text)" aria-label="Ô dán tọa độ"></textarea>
+        </label>
+        <p class="sc-meta" id="sketchCoordMeta">0 đỉnh hợp lệ</p>
+        <p class="sc-warn" id="sketchCoordWarn" hidden></p>
+        <div class="sc-preview-wrap">
+          <table class="sc-preview" aria-label="Xem trước đỉnh">
+            <thead>
+              <tr>
+                <th>Mốc</th>
+                <th id="sketchCoordThX">X (Bắc)</th>
+                <th id="sketchCoordThY">Y (Đông)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sketchCoordPreviewBody">
+              <tr><td colspan="4" class="sc-empty">Chưa có đỉnh — dán bảng tọa độ vào ô trên.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <footer class="sc-foot">
+        <button type="button" class="sc-btn sc-btn-ghost" id="btnSketchCoordClear">Xóa trắng</button>
+        <button type="button" class="sc-btn sc-btn-ghost" id="btnSketchCoordCancel">Đóng</button>
+        <button type="button" class="sc-btn sc-btn-primary" id="btnSketchCoordCreate" disabled>Tạo ranh giới</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- MODAL ĐĂNG NHẬP GOOGLE ADMIN -->
   <div id="authModal" class="ui-panel-format auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" style="display:none;">
     <div class="auth-head">
@@ -2872,7 +2936,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261223x (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261223x"></script></body></html>
+  <!-- SHELL_V 20261223y (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261223y"></script></body></html>
 
 

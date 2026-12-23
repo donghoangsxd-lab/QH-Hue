@@ -11,6 +11,7 @@ import { sketchShapesFromDxf } from '../sketchExport.js';
 import { suggestedFilenames } from './tools/exportCad.js';
 import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
 import { wirePrintLayoutGl } from './printLayoutGl.js';
+import { wireSketchCoordImport } from '../sketchCoordImportUi.js';
 
 const MEASURE_BTN = {
   'measure-distance': ['btnMeasureDist', 'ruler'],
@@ -191,6 +192,31 @@ function wireSketchPalette(api) {
   const pal = $('sketchPalette');
   if (!pal || pal.dataset.mlWired === '1') return;
   pal.dataset.mlWired = '1';
+
+  wireSketchCoordImport(async (pack) => {
+    const t = api;
+    if (!t?.importItems) throw new Error('Phác thảo chưa sẵn sàng.');
+    try {
+      const { count } = await t.importItems(pack.shapes);
+      const pts = pack.shapes.flatMap((s) => s.pts || []);
+      const map = mapGl();
+      if (map?.fitBounds && pts.length) {
+        const lngs = pts.map((p) => +p.lng);
+        const lats = pts.map((p) => +p.lat);
+        map.fitBounds(
+          [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+          { padding: 28, maxZoom: 16 }
+        );
+      }
+      t.setSessionActive?.(true);
+      const kind = pack.shape === 'polyline' ? 'đường gấp khúc' : 'đa giác';
+      showToast(`✓ Đã tạo ${kind} từ ${pack.points.length} điểm`, 'success');
+      return count;
+    } catch (err) {
+      showToast(`❌ ${err.message || 'Không tạo được ranh giới từ tọa độ.'}`, 'error');
+      throw err;
+    }
+  });
 
   // Màu mặc định khớp palette (đỏ).
   const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color
