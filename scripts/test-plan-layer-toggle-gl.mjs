@@ -2,18 +2,26 @@
  * Hồi quy: bật/tắt lớp con trong cây đồ án trên MapLibre.
  * 1) Bỏ tick «Quy hoạch sử dụng đất» → lọc lô theo ma_do_an (không để lô PMTiles còn hiện).
  * 2) Tick Giao thông / HTKT catalog GCS → vẽ GeoJSON qua htktGisGl (không chỉ giữ cờ).
+ * 3) Tim đường z-order trên cùng; tick ranh-gioi khớp lọc MapLibre; cold open SDĐ/ranh đồng bộ.
  * node scripts/test-plan-layer-toggle-gl.mjs
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { schemeLotsWanted, SDD_QH_KEY } from '../public/js/maplibre/schemeLotsToggle.js';
+import {
+  schemeLotsWanted,
+  SDD_QH_KEY,
+  RANH_QH_KEY,
+  projectLayerWanted,
+  ranhSlugIsHidden
+} from '../public/js/maplibre/schemeLotsToggle.js';
 import {
   assetHrefForHtkt,
   htktGisSourceId,
   htktGisEligible,
   gtRoadRole,
+  gtRoadZRank,
   featurePaint,
   htktGisGeomKinds
 } from '../public/js/maplibre/htktGisGl.js';
@@ -23,10 +31,23 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g,
 
 // —— Pure: quyết định hiện lô SDĐ ——
 assert.equal(SDD_QH_KEY, 'su-dung-dat');
+assert.equal(RANH_QH_KEY, 'ranh-gioi');
 assert.equal(schemeLotsWanted(true, false), true, 'tick cha + SDĐ bật → hiện lô');
 assert.equal(schemeLotsWanted(true, true), false, 'tick cha + SDĐ tắt → ẩn lô');
 assert.equal(schemeLotsWanted(false, false), false, 'bỏ tick cha → ẩn lô');
 assert.equal(schemeLotsWanted(false, true), false);
+
+// —— Pure: checkbox cây đồ án ↔ hiddenProjectLayers ——
+assert.equal(projectLayerWanted(new Set(), 'A', 'su-dung-dat'), true);
+assert.equal(projectLayerWanted(new Set(['A|su-dung-dat']), 'A', 'su-dung-dat'), false);
+assert.equal(projectLayerWanted(new Set(['A|ranh-gioi']), 'A', 'ranh-gioi'), false);
+assert.equal(projectLayerWanted(new Set(['A|ranh-gioi']), 'A', 'su-dung-dat'), true);
+
+// —— Pure: slug ranh ẩn khi bỏ tick cha hoặc bỏ tick ranh-gioi ——
+assert.equal(ranhSlugIsHidden(true, true), false);
+assert.equal(ranhSlugIsHidden(true, false), true, 'bỏ tick Ranh giới quy hoạch → ẩn');
+assert.equal(ranhSlugIsHidden(false, true), true, 'bỏ tick cha → ẩn');
+assert.equal(ranhSlugIsHidden(false, false), true);
 
 // —— Pure: HTKT GIS helpers ——
 assert.equal(htktGisSourceId('qhpk:gt:bo-via'), 'htkt-gis-qhpk-gt-bo-via');
@@ -47,13 +68,20 @@ assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mạng lưới giao thôn
 assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mặt đường bộ', file: '' }, {}), 'long-duong');
 assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mặt cắt', file: '' }, {}), 'mat-cat');
 assert.equal(featurePaint({ sector: 'giao-thong', name: 'Bó vỉa' }, {}).color, '#0000ff');
+assert.equal(featurePaint({ sector: 'giao-thong', name: 'Mạng lưới giao thông' }, {}).color, '#ff0000');
 assert.deepEqual(htktGisGeomKinds({ geomType: 'LineString' }), ['line']);
 assert.deepEqual(htktGisGeomKinds({ geomType: 'Polygon' }), ['fill', 'line']);
+
+// —— Pure: z-order tim đường trên cùng ——
+assert.ok(gtRoadZRank('tim-duong') > gtRoadZRank('he-duong'), 'tim đường trên hè');
+assert.ok(gtRoadZRank('tim-duong') > gtRoadZRank('long-duong'), 'tim đường trên lòng');
+assert.ok(gtRoadZRank('he-duong') > gtRoadZRank('long-duong'), 'hè trên lòng');
 
 // —— Wiring nguồn ——
 const bridge = read('public/js/maplibre/schemeBridgeGl.js');
 assert.match(bridge, /schemeLotsWanted/, 'schemeBridge phải dùng schemeLotsWanted');
 assert.match(bridge, /syncSchemeLotsVisibility/, 'phải export syncSchemeLotsVisibility');
+assert.match(bridge, /syncAllSchemeLotsFromState/, 'cold open đồng bộ lọc lô');
 assert.match(bridge, /sddHiddenFor|isLayerHidden/, 'tick cha phải đọc ẩn su-dung-dat');
 assert.match(bridge, /syncSchemeLotsVisibility\(slug, true/, 'click ranh tôn trọng SDĐ');
 
@@ -61,6 +89,10 @@ const pl = read('public/js/projectLayer.js');
 assert.match(pl, /function syncMlSchemeLots/, 'projectLayer phải có syncMlSchemeLots');
 assert.match(pl, /g\.key === 'su-dung-dat'\) syncMlSchemeLots/, 'bật/tắt SDĐ gọi sync MapLibre');
 assert.match(pl, /syncSchemeLotsVisibility/, 'đồng bộ qua bridge');
+assert.match(pl, /function applyDefaultSddOn/, 'cold open: SDĐ mặc định bật');
+assert.match(pl, /function syncMlRanhLayer/, 'tick ranh-gioi sync MapLibre');
+assert.match(pl, /g\.key === 'ranh-gioi'\) syncMlRanhLayer/, 'bật/tắt ranh gọi syncMlRanhLayer');
+assert.match(pl, /maplibre\/ranhLayer\.js/, 'dynamic import ranhLayer');
 
 const cn = read('public/js/chuyenNganh.js');
 assert.match(cn, /setHtktGisOnMapLibre/, 'chuyenNganh phải gọi htktGisGl');
@@ -77,12 +109,19 @@ assert.match(axes, /initHtktGisGl/, 'axesUi phải init htktGisGl');
 
 const htkt = read('public/js/maplibre/htktGisGl.js');
 assert.match(htkt, /export async function setHtktGisLayer/);
+assert.match(htkt, /raiseHtktStacksByRole/, 'xếp lại z-order sau mỗi lớp GT');
+assert.match(htkt, /gtRoadZRank/, 'rank tim đường');
 assert.match(htkt, /ANCHOR\.labels/, 'lớp HTKT dưới slot labels');
 assert.match(htkt, /\/gcs\//, 'URL GCS qua Worker');
 
+const ranh = read('public/js/maplibre/ranhLayer.js');
+assert.match(ranh, /isLayerHidden/, 'lọc ranh theo tick ranh-gioi');
+assert.match(ranh, /ranhSlugIsHidden/, 'pure helper ẩn slug');
+assert.match(ranh, /groups\[cap\] = cap === nextCap/, 'cold open: bật nhóm ranh của tab');
+
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z4', 'SHELL_V phải là 20261223z4');
+assert.equal(v, '20261223z6', 'SHELL_V phải là 20261223z6');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');
