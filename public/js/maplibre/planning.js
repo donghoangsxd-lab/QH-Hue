@@ -235,6 +235,10 @@ function isPlanOn(slug) {
 // Chia đôi so sánh cấp: mỗi bản đồ (nửa trái / nửa phải) chỉ hiện nguồn của cấp bên đó.
 // null = không ép, theo planVisibility chung.
 const mapPlanAllow = new WeakMap();
+/** Chia đôi: nới minzoom lớp plan-* (và nhớ range cũ để restore). */
+const splitLowZoom = new WeakMap();
+const splitZoomSaved = new WeakMap();
+
 export function setMapPlanAllow(map, slugs) {
   if (!map) return;
   if (!slugs) mapPlanAllow.delete(map);
@@ -248,6 +252,43 @@ function isPlanOnFor(map, slug) {
   const allow = mapPlanAllow.get(map);
   if (allow && !allow.has(slug)) return false;
   return isPlanOn(slug);
+}
+function isSplitLowZoom(map) {
+  return !!(map && splitLowZoom.get(map));
+}
+
+/**
+ * Chia đôi: hạ minzoom lớp quy hoạch về 0 để thấy lô ở khung TP/tỉnh.
+ * Nguồn vector vẫn overzoom từ tile thấp nhất có sẵn (PMTiles header).
+ */
+export function setSplitPlanLowZoom(map, on) {
+  if (!map?.getStyle) return;
+  if (on) {
+    splitLowZoom.set(map, true);
+    const saved = splitZoomSaved.get(map) || new Map();
+    for (const layer of map.getStyle()?.layers || []) {
+      const id = String(layer.id || '');
+      if (!id.startsWith('plan-')) continue;
+      if (!map.getLayer(id)) continue;
+      if (!saved.has(id)) {
+        saved.set(id, {
+          min: Number.isFinite(layer.minzoom) ? layer.minzoom : 0,
+          max: Number.isFinite(layer.maxzoom) ? layer.maxzoom : 24
+        });
+      }
+      try { map.setLayerZoomRange(id, 0, saved.get(id).max || 24); } catch { /* */ }
+    }
+    splitZoomSaved.set(map, saved);
+    return;
+  }
+  splitLowZoom.delete(map);
+  const saved = splitZoomSaved.get(map);
+  if (!saved) return;
+  for (const [id, range] of saved) {
+    if (!map.getLayer(id)) continue;
+    try { map.setLayerZoomRange(id, range.min ?? 0, range.max ?? 24); } catch { /* */ }
+  }
+  splitZoomSaved.delete(map);
 }
 
 function setLayersVisibility(map, slug, visible) {
@@ -453,7 +494,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       return;
     }
     const minLineZ = plan.minzoom ?? 0;
-    if ((map.getZoom() || 0) < minLineZ - 0.05) {
+    if (!isSplitLowZoom(map) && (map.getZoom() || 0) < minLineZ - 0.05) {
       setOutlineData(plan.slug, EMPTY_OUTLINE_FC);
       return;
     }
@@ -533,7 +574,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         for (const plan of ordered) {
           if (plan.kind === 'boundary') continue;
           if (!isPlanOnFor(map, plan.slug)) continue;
-          if (map.getZoom() < patternZoomForSlug(plan.slug) - 0.05) continue;
+          if (!isSplitLowZoom(map) && map.getZoom() < patternZoomForSlug(plan.slug) - 0.05) continue;
           const sid = sourceId(plan.slug);
           if (!map.getSource(sid)) continue;
           ensurePatternLayers(
@@ -583,18 +624,51 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const sid = sourceId(plan.slug);
     const ids = layerIds(plan.slug);
     if (map.getSource(sid)) {
-      setLayersVisibility(map, plan.slug, isPlanOnFor(map, plan.slug));
-      return;
+      // Chia đôi cần srcMinZ=0: source đã gắn với minzoom cao → gỡ để gắn lại bên dưới.
+      let remount = false;
+      if (isSplitLowZoom(map)) {
+        try {
+          const spec = map.getSource(sid).serialize?.() || {};
+          if (Number.isFinite(spec.minzoom) && spec.minzoom > 0) remount = true;
+        } catch { /* */ }
+      }
+      if (!remount) {
+        setLayersVisibility(map, plan.slug, isPlanOnFor(map, plan.slug));
+        return;
+      }
+      try {
+        const style = map.getStyle();
+        for (const layer of style?.layers || []) {
+          const id = String(layer.id || '');
+          if (id === ids.solid || id === ids.white || id === ids.line || id === ids.highlight
+            || id === ids.ranh || id === `${ids.ranh}-fill`
+            || id.startsWith(`plan-${plan.slug}-pat-`)) {
+            try { map.removeLayer(id); } catch { /* */ }
+          }
+        }
+        if (map.getSource(outlineSourceId(plan.slug))) {
+          try { map.removeSource(outlineSourceId(plan.slug)); } catch { /* */ }
+        }
+        map.removeSource(sid);
+      } catch (err) {
+        console.warn('[planning] remount low-zoom', plan.slug, err);
+        setLayersVisibility(map, plan.slug, isPlanOnFor(map, plan.slug));
+        return;
+      }
     }
 
     const promoteId = plan.promoteId || (plan.merged ? 'id' : 'i');
     const sourceLayer = plan.sourceLayer || QHPK_TILE_LAYER;
     const minz = plan.minzoom ?? QHPK_TILE_MIN_Z;
     const maxz = plan.maxzoom ?? 16;
+    // Chia đôi: nguồn + lớp từ z0 (overzoom tile thấp nhất) để so sánh khung TP.
+    const splitZ = isSplitLowZoom(map);
 
-    const srcMinZ = (plan.level === 'qhc' || plan.slug === 'qhc_10000')
-      ? Math.min(minz, 8)
-      : minz;
+    const srcMinZ = splitZ
+      ? 0
+      : ((plan.level === 'qhc' || plan.slug === 'qhc_10000')
+        ? Math.min(minz, 8)
+        : minz);
     // sourceMaxZoom: khớp header PMTiles (bridge qhpk-pilot=16). Lớp có thể cao hơn để overzoom.
     // Gộp qhct_500/qhpk_2000: dùng maxz (20/18) — có tile gốc. Không kẹp 16 trên nguồn gộp.
     const srcMaxZ = Number.isFinite(plan.sourceMaxZoom)
@@ -644,9 +718,12 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     const fillOp = lotFillOpacity();
     const whitePatOp = lotWhitePatternOpacity();
     // QHC 1/10.000: hạ minzoom lớp tô (không dưới 8) để overview tỉnh thấy fill khi tick.
-    const fillMinZ = plan.level === 'qhc' || plan.slug === 'qhc_10000'
-      ? Math.min(minz, 8)
-      : minz;
+    // Chia đôi: fill từ z0.
+    const fillMinZ = splitZ
+      ? 0
+      : (plan.level === 'qhc' || plan.slug === 'qhc_10000'
+        ? Math.min(minz, 8)
+        : minz);
     const patZ = patternZoomForSlug(plan.slug);
     const solid = {
       id: ids.solid,
@@ -688,17 +765,18 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
     // Viền hiển thị: GeoJSON đã bỏ cạnh clip (Leaflet realRuns). Không line trên polygon PMTiles.
     const oid = ensureOutlineSource(map, plan.slug);
+    const lineMinZ = splitZ ? 0 : minz;
     map.addLayer({
       id: ids.line,
       type: 'line',
       source: oid,
-      minzoom: minz,
+      minzoom: lineMinZ,
       layout: { 'line-sort-key': sortKey, 'line-cap': 'butt', 'line-join': 'round' },
       paint: {
         'line-color': ['coalesce', ['get', 'ink'], '#0f172a'],
         'line-opacity': 0.95,
         // Đủ dày từ zoom thấp; từ z16 ≈ FRAME_PX (Leaflet lotFrameWeight).
-        'line-width': outlineLineWidthExpr(minz, patZ)
+        'line-width': outlineLineWidthExpr(lineMinZ || minz, patZ)
       }
       // Không đặt maxzoom: GeoJSON outline source không bị giới hạn zoom; outline luôn hiện.
     }, before);

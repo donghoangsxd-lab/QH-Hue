@@ -310,16 +310,17 @@ body.compare-on {
   --info-left: max(8px, env(safe-area-inset-left));
   --title-h: 44px;
 }
-/* Bỏ banner Sở Xây dựng / SO SÁNH… — chỉ pill Đồng tâm | Lệch tâm | Giải thửa | × giữa trên. */
+/* Bỏ banner Sở Xây dựng / SO SÁNH… — chỉ pill Đồng tâm | Lệch tâm | Giải thửa | × giữa trên.
+   width:fit-content — không kéo --top-card-w (tránh khoảng đen thừa hai bên). */
 body.compare-on .map-title {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: auto;
-  max-width: min(42vw, 280px);
+  gap: 2px;
+  width: fit-content;
+  max-width: none;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 3px 4px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(15, 23, 42, 0.92);
@@ -369,14 +370,20 @@ html.title-dismissed body.compare-on .map-title,
 html.title-dismissed.compare-on .map-title {
   display: inline-flex !important;
 }
-/* Droplist giữa mỗi nửa (~25% / ~75% viewport), dưới pill, không kẹp ranh giữa. */
+/* Droplist sát mép trên mỗi nửa (~25% / ~75%); thời tiết đã ẩn nên không cần đẩy xuống. */
 body.compare-on .swipe-label {
   position: fixed;
-  top: calc(12px + 48px);
+  top: 10px;
   z-index: 1150;
   transform: translateX(-50%);
   right: auto;
   left: auto;
+}
+/* Chia đôi: ẩn dải thời tiết góc phải để tiêu đề pane sát mép bản đồ. */
+body.compare-on .weather-line,
+body.compare-on #weatherLine {
+  display: none !important;
+  visibility: hidden !important;
 }
 body.compare-on .swipe-label-left {
   left: 25vw;
@@ -563,8 +570,7 @@ body.compare-on.split-offset .swipe-label-right { left: 75vw; }
 }
 .map-title[data-view="split"]::before { background: linear-gradient(90deg, transparent, var(--accent-cyan) 20%, var(--accent-cyan) 48%, var(--accent-orange) 52%, var(--accent-orange) 80%, transparent); }
 body.right-collapsed .map-title,
-body.bottom-collapsed .map-title,
-body.compare-on .map-title {
+body.bottom-collapsed .map-title {
   left: 50%;
   right: auto;
   width: var(--top-card-w);
@@ -572,6 +578,7 @@ body.compare-on .map-title {
   margin: 0;
   transform: translateX(-50%);
 }
+/* compare-on giữ pill fit-content ở khối riêng — không gán lại --top-card-w. */
 /* Dưới thanh tìm nhanh (trong #quickLaunchCluster) — không đè mép khung tiêu đề.
    Hiện khi đang chọn đồ án, QHC, phường xã hoặc đô thị (cùng luật syncEscHint / nút × đồ án). */
 .esc-hint {
@@ -10291,8 +10298,7 @@ body.project-review.la-page #projectReviewHost {
   /* Điện thoại: cùng --top-card-w với ô tìm; mép trái theo dải trục (không đo JS). */
   body .map-title,
   body.right-collapsed .map-title,
-  body.bottom-collapsed .map-title,
-  body.compare-on .map-title {
+  body.bottom-collapsed .map-title {
     top: max(8px, env(safe-area-inset-top));
     left: calc(max(8px, var(--safe-left)) + var(--phone-axis-w) + 8px);
     right: auto;
@@ -10305,8 +10311,21 @@ body.project-review.la-page #projectReviewHost {
     padding: 4px 6px 5px;
     overflow: hidden; /* chữ không tràn ra ngoài khung / đè nút × */
   }
+  body.compare-on .map-title {
+    top: max(8px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: fit-content;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    gap: 2px;
+    padding: 3px 4px;
+    overflow: visible;
+  }
   /* Panel đang mở: --phone-axis-w = 0 → --top-card-w đã nới; giữ cùng biến. */
-  body:not(.right-collapsed) .map-title {
+  body:not(.right-collapsed):not(.compare-on) .map-title {
     max-width: var(--top-card-w);
   }
   .map-title-body { flex: 1 1 auto; min-width: 0; overflow: hidden; padding-right: 22px; }
@@ -10931,13 +10950,19 @@ body.project-review.la-page #projectReviewHost {
   }
   body .map-title,
   body.right-collapsed .map-title,
-  body.bottom-collapsed .map-title,
-  body.compare-on .map-title {
+  body.bottom-collapsed .map-title {
     right: auto;
     top: max(4px, env(safe-area-inset-top));
     left: calc(max(4px, var(--safe-left)) + var(--phone-panel-w) + 12px);
     max-width: min(460px, calc(100vw - var(--tb-btn) - var(--phone-panel-w) - 36px));
     padding: 2px 4px 3px;
+  }
+  body.compare-on .map-title {
+    left: 50%;
+    transform: translateX(-50%);
+    width: fit-content;
+    max-width: none;
+    padding: 3px 4px;
   }
   body.right-collapsed .map-title {
     left: calc(max(4px, var(--safe-left)) + var(--phone-axis-w) + 8px);
@@ -11830,13 +11855,19 @@ html.is-phone.is-landscape body {
 }
 html.is-phone.is-landscape body .map-title,
 html.is-phone.is-landscape body.right-collapsed .map-title,
-html.is-phone.is-landscape body.bottom-collapsed .map-title,
-html.is-phone.is-landscape body.compare-on .map-title {
+html.is-phone.is-landscape body.bottom-collapsed .map-title {
   right: auto;
   top: max(4px, env(safe-area-inset-top));
   left: calc(max(4px, var(--safe-left)) + var(--phone-panel-w) + 12px);
   max-width: min(520px, calc(100vw - var(--tb-btn) - var(--phone-panel-w) - 28px));
   padding: 2px 4px 3px;
+}
+html.is-phone.is-landscape body.compare-on .map-title {
+  left: 50%;
+  transform: translateX(-50%);
+  width: fit-content;
+  max-width: none;
+  padding: 3px 4px;
 }
 html.is-phone.is-landscape body.right-collapsed .map-title {
   left: calc(max(4px, var(--safe-left)) + var(--phone-axis-w) + 8px);

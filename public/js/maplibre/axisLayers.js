@@ -244,8 +244,8 @@ export function qh756PaintOpacity(slider = getLotOpacity()) {
   };
 }
 
-export function applyQh756Opacity() {
-  const map = mapGl();
+export function applyQh756Opacity(mapRef = null) {
+  const map = mapRef || mapGl();
   if (!map) return null;
   const { fill, line } = qh756PaintOpacity();
   try {
@@ -638,13 +638,13 @@ function bindUrbanZoomOpacity(map) {
   });
 }
 
-/** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). */
-function styleAdminLayers(map, mode = 'urban') {
+/** mode: 'urban' (tô A) | 'qhc25' (viền vàng tỉnh/huyện). fillPropOverride: ép HT/QH khi tô từng nửa chia đôi. */
+function styleAdminLayers(map, mode = 'urban', fillPropOverride = null) {
   if (map.getLayer('overlay-admin-fill')) {
     if (mode === 'qhc25') {
       map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
     } else {
-      const fillProp = adminFillProp();
+      const fillProp = fillPropOverride || adminFillProp();
       map.setPaintProperty('overlay-admin-fill', 'fill-color', [
         'coalesce', ['get', fillProp], ['get', 'fillColor'], RURAL_FILL
       ]);
@@ -1274,7 +1274,8 @@ export async function paintUrbanOnMap(map, mode = 'ht') {
   // Đục xanh xã dưới part trước khi gắn source — cam III (Sịa…) không bị lẫn xanh.
   const adminPaint = punchRuralUnderParts(fc, outlineFc, urbans);
   setOv(map, 'admin', adminPaint);
-  styleAdminLayers(map, 'urban');
+  // Ép fill theo mode pane — không dùng adminUrbanSide global (HT khi nửa phải đang QH).
+  styleAdminLayers(map, 'urban', mode === 'qh' ? 'fillColorQh' : 'fillColorHt');
   await ensureUrbanBadgeLayers(map);
   ensureUrbanOutlineLayer(map);
   ensureUrbanAreaFillLayer(map);
@@ -2093,8 +2094,8 @@ function refreshQhc25VisionColors() {
   }
 }
 
-function setQhc25VisionVisible(on) {
-  const map = mapGl();
+function setQhc25VisionVisible(on, mapRef = null) {
+  const map = mapRef || mapGl();
   if (!map) return;
   for (const id of QHC25_VISION_LAYERS) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -2104,13 +2105,15 @@ function setQhc25VisionVisible(on) {
 /**
  * Sơ đồ tổ chức không gian 1/25.000 (Leaflet setVision / chk_qhc25).
  * Vector GeoJSON — khác raster pháp lý DOM overlay.
+ * @param {boolean} on
+ * @param {object|null} [mapRef] bản đồ đích (planMap chia đôi); mặc định map chính.
  */
-export async function ensureQhc25Vision(on) {
-  const map = mapGl();
+export async function ensureQhc25Vision(on, mapRef = null) {
+  const map = mapRef || mapGl();
   if (!map) return { ok: false, n: 0, visible: false };
   wireQh756Opacity();
   if (!on) {
-    setQhc25VisionVisible(false);
+    setQhc25VisionVisible(false, map);
     return { ok: true, n: visionFc?.features?.length || 0, visible: false };
   }
   let fc;
@@ -2244,8 +2247,13 @@ export async function ensureQhc25Vision(on) {
   if (map.getLayer(LYR.qhc25VisionLineDash)) {
     try { map.setPaintProperty(LYR.qhc25VisionLineDash, 'line-dasharray', dashExpr); } catch { /* */ }
   }
-  setQhc25VisionVisible(true);
-  const n = countRendered(QHC25_VISION_LAYERS) || fc.features.length;
+  setQhc25VisionVisible(true, map);
+  // Chia đôi / overview: nới minzoom để thấy sơ đồ ở khung thành phố.
+  for (const id of QHC25_VISION_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    try { map.setLayerZoomRange(id, 0, 24); } catch { /* */ }
+  }
+  const n = (map === mapGl() ? countRendered(QHC25_VISION_LAYERS) : 0) || fc.features.length;
   return { ok: true, n, visible: true, layer: LYR.qhc25VisionFill };
 }
 
@@ -2275,14 +2283,14 @@ function qh756ColorExpr() {
   return match;
 }
 
-function setQh756Visible(on) {
-  const map = mapGl();
+function setQh756Visible(on, mapRef = null) {
+  const map = mapRef || mapGl();
   if (!map) return;
   const vis = on ? 'visible' : 'none';
   for (const id of QH756_LAYERS) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
   }
-  if (!on) setQh756OutlineData(EMPTY_OUTLINE_FC);
+  if (!on && map === mapGl()) setQh756OutlineData(EMPTY_OUTLINE_FC);
 }
 
 function ensureQh756Legend() {
@@ -2335,13 +2343,15 @@ async function loadQh756LabelFc() {
 
 /**
  * Tab B → QH756: lớp SDĐ tỉnh (cùng data/qh756/sdd.json như Leaflet qh756SddLayer).
+ * @param {boolean} on
+ * @param {object|null} [mapRef] bản đồ đích (planMap chia đôi); mặc định map chính.
  */
-export async function ensureQh756Sdd(on) {
-  const map = mapGl();
+export async function ensureQh756Sdd(on, mapRef = null) {
+  const map = mapRef || mapGl();
   if (!map) return { ok: false, n: 0, visible: false };
   wireQh756Opacity();
   if (!on) {
-    setQh756Visible(false);
+    setQh756Visible(false, map);
     return { ok: true, n: qh756Fc?.features?.length || 0, visible: false };
   }
   let fc;
@@ -2467,14 +2477,18 @@ export async function ensureQh756Sdd(on) {
       ]);
     }
   } catch { /* */ }
-  applyQh756Opacity();
-  setQh756Visible(true);
-  // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab).
-  const chk = document.getElementById('chk_qh756');
-  if (chk && !chk.checked) {
-    chk.checked = true;
+  applyQh756Opacity(map);
+  setQh756Visible(true, map);
+  // Chia đôi / overview: fill hiện từ z0; viền/nhãn cũng nới để không mất ở khung TP.
+  try { if (map.getLayer(LYR.qh756Fill)) map.setLayerZoomRange(LYR.qh756Fill, 0, 24); } catch { /* */ }
+  try { if (map.getLayer(LYR.qh756Line)) map.setLayerZoomRange(LYR.qh756Line, 0, 24); } catch { /* */ }
+  try { if (map.getLayer(LYR.qh756Label)) map.setLayerZoomRange(LYR.qh756Label, 0, 24); } catch { /* */ }
+  // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab) — chỉ map chính.
+  if (map === mapGl()) {
+    const chk = document.getElementById('chk_qh756');
+    if (chk && !chk.checked) chk.checked = true;
   }
-  const n = countRendered([LYR.qh756Fill]) || fc.features?.length || 0;
+  const n = (map === mapGl() ? countRendered([LYR.qh756Fill]) : 0) || fc.features?.length || 0;
   return { ok: true, n, visible: true, layers: QH756_LAYERS.slice() };
 }
 

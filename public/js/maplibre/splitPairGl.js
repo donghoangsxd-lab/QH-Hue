@@ -3,16 +3,16 @@
 // projectLayer, mapEngine) không chạy trên MapLibre nên module này tô từng nửa bằng lớp MapLibre tương ứng.
 //   ht    → hệ thống đô thị hiện trạng (QĐ 614)
 //   qh    → hệ thống đô thị quy hoạch (QĐ 756)
-//   qh756 → SDĐ QH thành phố Huế (756)
+//   qh756 → SDĐ QH thành phố Huế (756) — mount trực tiếp lên đúng map (không chỉ copy)
 //   qhc25 → sơ đồ tổ chức không gian QHC 1/25.000 (108) + ranh phường
-//   qhc10 → lô QHC 1/10.000 + ranh đồ án QHC
+//   qhc10 → lô QHC 1/10.000 + ranh đồ án QHC (nới minzoom khi chia đôi)
 //   qhpk  → lô QHPK 1/2.000 (+ bridge pilot)
 //   qhct  → ranh đồ án QHCT (+ lô nếu đang bật như cấp QHCT)
 import {
   initSplitPair, getSplitSides, isLevelPair, isAdminUrbanSplit, onSplitPair, SPLIT_PAIR_EVENT
 } from '../splitPair.js';
 import { isSplitGlOn, getPlanMapGl } from './planMapGl.js';
-import { setMapPlanAllow } from './planning.js';
+import { setMapPlanAllow, setSplitPlanLowZoom } from './planning.js';
 import { sourcesForLevel } from './planCatalog.js';
 import { browseState } from '../facetStore.js';
 
@@ -30,6 +30,9 @@ const QHCT_RANH = ['axis-qhct-catalog-ranh-fill', 'axis-qhct-catalog-ranh-line']
 const AXIS_SIDE_LAYERS = [...new Set([
   ...URBAN_LAYERS, ...QHC25_LAYERS, ...QH756_LAYERS, ...QHC10_RANH, ...QHCT_RANH
 ])];
+
+/** Mọi id droplist — dùng trong test + mountSide. */
+export const SPLIT_SIDE_IDS = ['ht', 'qh', 'qh756', 'qhc25', 'qhc10', 'qhpk', 'qhct'];
 
 let mainMap = null;
 let mainPaint = null;
@@ -55,18 +58,22 @@ function visOf(map, id) {
   try { return map.getLayoutProperty(id, 'visibility') === 'none' ? 'none' : 'visible'; } catch { return 'visible'; }
 }
 
-/** Chép source + layer (kể cả đang ẩn) từ bản đồ chính sang planMap, giữ dữ liệu thật đã tải. */
+/** Chép source GeoJSON + layer từ map chính sang planMap; cập nhật data nếu source đã có. */
 function copyLayersToPlan(plan, ids) {
   if (!mainMap || !plan || plan === mainMap) return 0;
   let copied = 0;
   const layers = (mainMap.getStyle()?.layers || []).filter((l) => ids.includes(String(l.id || '')));
   for (const layer of layers) {
     const sid = layer.source;
-    if (sid && !plan.getSource(sid) && mainMap.getSource(sid)) {
+    if (sid && mainMap.getSource(sid)) {
       try {
         const spec = mainMap.getSource(sid).serialize();
         delete spec.id;
-        plan.addSource(sid, spec);
+        if (!plan.getSource(sid)) {
+          plan.addSource(sid, spec);
+        } else if (spec.data != null && typeof plan.getSource(sid).setData === 'function') {
+          plan.getSource(sid).setData(spec.data);
+        }
       } catch (err) {
         console.warn('[split-pair-gl] copy source', sid, err);
       }
@@ -83,59 +90,122 @@ function copyLayersToPlan(plan, ids) {
   return copied;
 }
 
-async function ensureSideData(ids) {
-  const ax = await import('./axisLayers.js');
-  const set = new Set(ids);
-  const jobs = [];
-  const mount = (slug) => {
-    try { mainInfo()?.setPlanVisible?.(slug, true); } catch { /* */ }
-    try { cloneInfo()?.setPlanVisible?.(slug, true); } catch { /* */ }
-  };
-  if (set.has('qh756')) jobs.push(ax.ensureQh756Sdd(true));
-  if (set.has('qhc25')) {
-    jobs.push(ax.ensureQhc25Vision(true));
-    jobs.push(ax.ensureQhc25Boundaries());
-  }
-  if (set.has('qhc10')) {
-    jobs.push(ax.ensureQhc10CatalogRanh(true));
-    mount('qhc_10000');
-  }
-  if (set.has('qhct')) {
-    jobs.push(ax.ensureQhctCatalogRanh(true));
-    jobs.push(ax.ensureQhc25Boundaries());
-  }
-  if (set.has('qhpk')) {
-    for (const slug of sourcesForLevel('qhpk')) mount(slug);
-  }
-  await Promise.all(jobs.map((p) => Promise.resolve(p).catch((err) => console.warn('[split-pair-gl] ensure', err))));
-}
-
 function allowedSlugs(side) {
   if (side === 'qhc10') return ['qhc_10000'];
   if (side === 'qhpk') return sourcesForLevel('qhpk');
   if (side === 'qhct') return ['qhct_500'];
-  return [];
+  return null;
 }
 
-function applySide(map, side, info) {
-  if (!map) return;
-  setMapPlanAllow(map, allowedSlugs(side));
-  try { info?.resync?.(); } catch { /* */ }
-  if (side === 'ht' || side === 'qh') {
-    setVis(map, [...QHC25_LAYERS.filter((id) => id !== 'overlay-admin-line'), ...QH756_LAYERS, ...QHC10_RANH, ...QHCT_RANH], false);
-    return; // lớp đô thị do paintUrbanOnMap bật
+function mountPlanSources(info, slugs) {
+  if (!info?.setPlanVisible) return;
+  for (const slug of slugs || []) {
+    try { info.setPlanVisible(slug, true); } catch { /* */ }
   }
+}
+
+/**
+ * Tô một nửa màn hình theo id droplist — mount dữ liệu trực tiếp lên `map`
+ * (QH756 / QHC25 trước đây chỉ gắn map chính → nửa phải / đổi pane bị trống mọi zoom).
+ */
+async function mountSide(map, side, info) {
+  if (!map) return;
+  const ax = await import('./axisLayers.js');
+  const plans = allowedSlugs(side);
+
+  // Ẩn mọi lớp trục so sánh trước khi bật lớp của side.
   setVis(map, AXIS_SIDE_LAYERS, false);
-  if (side === 'qh756') setVis(map, QH756_LAYERS, true);
-  else if (side === 'qhc25') setVis(map, QHC25_LAYERS, true);
-  else if (side === 'qhc10') setVis(map, QHC10_RANH, true);
-  else if (side === 'qhct') setVis(map, [...QHCT_RANH, 'overlay-admin-line'], true);
+  setSplitPlanLowZoom(map, false);
+
+  if (side === 'ht' || side === 'qh') {
+    setMapPlanAllow(map, []);
+    try { info?.resync?.(); } catch { /* */ }
+    await ax.paintUrbanOnMap(map, side === 'qh' ? 'qh' : 'ht');
+    setVis(map, URBAN_LAYERS, true);
+    return;
+  }
+
+  if (side === 'qh756') {
+    setMapPlanAllow(map, []);
+    try { info?.resync?.(); } catch { /* */ }
+    await ax.ensureQh756Sdd(true, map);
+    setVis(map, QH756_LAYERS, true);
+    return;
+  }
+
+  if (side === 'qhc25') {
+    setMapPlanAllow(map, []);
+    try { info?.resync?.(); } catch { /* */ }
+    // Cần overlay-admin (ranh vàng) trên đúng map; paint HT rồi ẩn tô đô thị.
+    await ax.paintUrbanOnMap(map, 'ht');
+    setVis(map, URBAN_LAYERS, false);
+    await ax.ensureQhc25Vision(true, map);
+    if (map === mainMap) {
+      try { await ax.ensureQhc25Boundaries(); } catch { /* */ }
+    } else {
+      // planMap: chỉ cần viền ward + vision (ensureQhc25Boundaries gắn map chính).
+      try {
+        if (map.getLayer('overlay-admin-fill')) {
+          map.setPaintProperty('overlay-admin-fill', 'fill-opacity', 0);
+        }
+        if (map.getLayer('overlay-admin-line')) {
+          map.setLayoutProperty('overlay-admin-line', 'visibility', 'visible');
+        }
+      } catch { /* */ }
+    }
+    setVis(map, QHC25_LAYERS, true);
+    return;
+  }
+
+  // Cấp có PMTiles lô: bật cờ low-zoom TRƯỚC mount để ensurePlanMounted dùng srcMinZ=0.
+  if (side === 'qhc10') {
+    setSplitPlanLowZoom(map, true);
+    if (map === mainMap) {
+      try { await ax.ensureQhc10CatalogRanh(true); } catch { /* */ }
+    } else {
+      copyLayersToPlan(map, QHC10_RANH);
+    }
+    mountPlanSources(info, plans);
+    setMapPlanAllow(map, plans);
+    setSplitPlanLowZoom(map, true);
+    try { info?.resync?.(); } catch { /* */ }
+    setVis(map, QHC10_RANH, true);
+    return;
+  }
+
+  if (side === 'qhpk') {
+    setSplitPlanLowZoom(map, true);
+    mountPlanSources(info, plans);
+    setMapPlanAllow(map, plans);
+    setSplitPlanLowZoom(map, true);
+    try { info?.resync?.(); } catch { /* */ }
+    return;
+  }
+
+  if (side === 'qhct') {
+    setSplitPlanLowZoom(map, true);
+    if (map === mainMap) {
+      try { await ax.ensureQhctCatalogRanh(true); } catch { /* */ }
+      try { await ax.ensureQhc25Boundaries(); } catch { /* */ }
+    } else {
+      copyLayersToPlan(map, [...QHCT_RANH, 'overlay-admin-line']);
+    }
+    mountPlanSources(info, plans);
+    setMapPlanAllow(map, plans);
+    setSplitPlanLowZoom(map, true);
+    try { info?.resync?.(); } catch { /* */ }
+    setVis(map, [...QHCT_RANH, 'overlay-admin-line'], true);
+  }
 }
 
 async function restoreMain() {
   if (!active) return;
   active = false;
+  setSplitPlanLowZoom(mainMap, false);
+  const plan = getPlanMapGl();
+  if (plan) setSplitPlanLowZoom(plan, false);
   setMapPlanAllow(mainMap, null);
+  if (plan) setMapPlanAllow(plan, null);
   try {
     const { syncAxisLayers } = await import('./axisLayers.js');
     const axis = browseState().axis || document.getElementById('layerMain')?.dataset?.active || 'quyhoach';
@@ -163,11 +233,12 @@ async function applySplitPairGlNow() {
   const sides = getSplitSides();
   active = true;
 
-  // Chỉ theo cặp đã chọn trên droplist — không ép theo trục A (tránh click lô / đổi view ghi đè QH756→QHC25).
+  // Cặp mặc định: trái HT hệ thống đô thị (614) | phải QH hệ thống đô thị (756).
   if (!isLevelPair()) {
-    // Cặp mặc định: trái HT hệ thống đô thị (614) | phải QH hệ thống đô thị (756).
     setMapPlanAllow(mainMap, null);
     setMapPlanAllow(plan, null);
+    setSplitPlanLowZoom(mainMap, false);
+    setSplitPlanLowZoom(plan, false);
     try { mainInfo()?.resync?.(); cloneInfo()?.resync?.(); } catch { /* */ }
     const { paintUrbanSplitPair } = await import('./axisLayers.js');
     const r = await paintUrbanSplitPair(mainMap, plan);
@@ -177,22 +248,14 @@ async function applySplitPairGlNow() {
   }
 
   document.body.classList.remove('admin-urban-split');
-  await ensureSideData([sides.left, sides.right]);
   if (my !== seq || !isSplitGlOn()) return null;
   const plan2 = getPlanMapGl();
   if (!plan2) return null;
 
-  copyLayersToPlan(plan2, AXIS_SIDE_LAYERS);
-  const ax = await import('./axisLayers.js');
-  if (sides.left === 'ht' || sides.left === 'qh') {
-    await ax.paintUrbanOnMap(mainMap, sides.left === 'qh' ? 'qh' : 'ht');
-  }
-  if (sides.right === 'ht' || sides.right === 'qh') {
-    await ax.paintUrbanOnMap(plan2, sides.right === 'qh' ? 'qh' : 'ht');
-  }
+  await mountSide(mainMap, sides.left, mainInfo());
   if (my !== seq) return null;
-  applySide(mainMap, sides.left, mainInfo());
-  applySide(plan2, sides.right, cloneInfo());
+  await mountSide(plan2, sides.right, cloneInfo());
+  if (my !== seq) return null;
 
   lastReport = {
     mode: 'level',
@@ -210,6 +273,7 @@ function describeSide(map, side) {
       .filter((l) => /^plan-/.test(l.id) && /-solid$/.test(l.id))
       .map((l) => l.id + ':' + visOf(map, l.id)),
     urbanFill: visOf(map, 'overlay-admin-fill'),
+    urbanBadge: visOf(map, 'axis-urban-circle'),
     adminLine: visOf(map, 'overlay-admin-line'),
     qhc25: visOf(map, 'axis-qhc25-vision-fill'),
     qh756: visOf(map, 'axis-qh756-sdd-fill'),
