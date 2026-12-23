@@ -256,6 +256,12 @@ function nearestSketchIndex(m, latlng) {
   return best;
 }
 
+function setSnapChrome(on) {
+  sketchMaps().forEach((map) => {
+    map?.getContainer()?.classList.toggle('sketch-snapped', !!on);
+  });
+}
+
 function clearSnap() {
   if (snapMark) {
     snapMark.unbindTooltip();
@@ -264,6 +270,7 @@ function clearSnap() {
   snapMark = null;
   snapAt = -1;
   snapHost = null;
+  setSnapChrome(false);
 }
 
 function setSnap(index, m) {
@@ -285,6 +292,7 @@ function setSnap(index, m) {
   snapMark.bindTooltip('Chuột phải để xóa điểm', {
     permanent: true, direction: 'top', offset: [0, -12], className: 'vtx-snap-tip', opacity: 1
   });
+  setSnapChrome(true);
 }
 
 /** Đầu mũi tên (tam giác) tại b; cỡ theo thân, vĩ độ và nút cỡ chữ */
@@ -1186,7 +1194,7 @@ function endMove(keep) {
   document.removeEventListener('pointermove', session.move, true);
   document.removeEventListener('pointerup', session.up, true);
   document.removeEventListener('mouseup', session.up, true);
-  session.el.classList.remove('sketch-moving');
+  session.el.classList.remove('sketch-moving', 'sketch-dragging');
   if (!keep) {
     session.pack.forEach((entry) => {
       entry.item.sketch.pts = entry.base.map(p => L.latLng(p.lat, p.lng));
@@ -1225,6 +1233,7 @@ function startMove(fg) {
     ev.preventDefault();
     ev.stopPropagation();
     session.dragging = true;
+    el.classList.add('sketch-dragging');
     session.start = host.mouseEventToLatLng(ev);
     session.pack.forEach((entry) => {
       entry.origin = entry.item.sketch.pts.map(p => ({ lat: p.lat, lng: p.lng }));

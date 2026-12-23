@@ -35,6 +35,10 @@
   --text-on-accent: #0f172a;
   --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: Consolas, "Cascadia Mono", monospace;
+  /* Con trỏ CAD 24×24, hotspot 12 12 — halo tối + nét trắng/cyan (đọc được trên sat lẫn nền sáng) */
+  --cursor-cad-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%230f172a' stroke-width='3' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%23ffffff' stroke-width='1.35' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%2322d3ee' stroke-width='0.7' stroke-linecap='square' fill='none'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='none' stroke='%230f172a' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='none' stroke='%23ffffff' stroke-width='0.7'/%3E%3C/svg%3E") 12 12, crosshair;
+  --cursor-cad-snap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%230f172a' stroke-width='3' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%23ffffff' stroke-width='1.35' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7' stroke='%2322d3ee' stroke-width='0.7' stroke-linecap='square' fill='none'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%2322d3ee' stroke='%230f172a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='1' fill='%23ffffff'/%3E%3C/svg%3E") 12 12, crosshair;
+  --cursor-cad-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v18M3 12h18' stroke='%230f172a' stroke-width='3.5' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 3v18M3 12h18' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='square' fill='none'/%3E%3Cpath d='M12 3v18M3 12h18' stroke='%2322d3ee' stroke-width='0.85' stroke-linecap='square' fill='none'/%3E%3C/svg%3E") 12 12, cell;
   /* Danh sách năm trục và Chú giải: một họ chữ, một cỡ, một chiều cao dòng, một màu. */
   --axis-font: var(--font-sans);
   --axis-fs-header: 12px;
@@ -1863,10 +1867,65 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); cursor: pointer;
 }
 .sketch-color.active { box-shadow: 0 0 0 2px var(--accent-cyan); }
-#map.sketch-mode, #mapPlan.sketch-mode { cursor: crosshair !important; }
+/* —— Con trỏ bản đồ GIS/CAD (MapLibre + Leaflet) ——
+   Idle: mũi tên default (không grab mở). Pan: grabbing. Vẽ/đo: crosshair SVG. */
+#map.maplibregl-map,
+#mapPlan.maplibregl-map,
+.maplibregl-map > .maplibregl-canvas-container.maplibregl-interactive,
+.maplibregl-map > .maplibregl-canvas-container.maplibregl-interactive > .maplibregl-canvas,
+.leaflet-container,
+.leaflet-container.leaflet-grab,
+.leaflet-container .leaflet-grab {
+  cursor: default;
+}
+.maplibregl-map > .maplibregl-canvas-container.maplibregl-interactive:active,
+.maplibregl-map.map-panning > .maplibregl-canvas-container.maplibregl-interactive,
+.maplibregl-map.map-panning > .maplibregl-canvas-container.maplibregl-interactive > .maplibregl-canvas,
+.leaflet-container.leaflet-drag-target,
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-marker-draggable {
+  cursor: grabbing;
+}
+/* Vẽ / đo — crosshair CAD; snap có chấm tâm */
+#map.sketch-mode, #mapPlan.sketch-mode,
+.leaflet-container.measure-mode:not(.measure-editing),
+.maplibre-tools.tools-active[data-tool="measure-distance"],
+.maplibre-tools.tools-active[data-tool="measure-area"],
+.maplibre-tools.tools-active[data-tool="sketch-point"],
+.maplibre-tools.tools-active[data-tool="sketch-line"],
+.maplibre-tools.tools-active[data-tool="sketch-polygon"],
+.maplibre-tools.tools-active[data-tool="sketch-circle"],
+.maplibre-tools.tools-active[data-tool="draw-house"],
+.maplibre-tools.tools-active[data-tool="measure-distance"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="measure-area"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="sketch-point"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="sketch-line"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="sketch-polygon"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="sketch-circle"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="draw-house"] .maplibregl-canvas-container,
+.maplibre-tools.tools-active[data-tool="measure-distance"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="measure-area"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="sketch-point"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="sketch-line"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="sketch-polygon"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="sketch-circle"] .maplibregl-canvas,
+.maplibre-tools.tools-active[data-tool="draw-house"] .maplibregl-canvas {
+  cursor: var(--cursor-cad-cross) !important;
+}
+#map.sketch-snapped, #mapPlan.sketch-snapped,
+.maplibre-tools.sketch-snapped,
+.maplibre-tools.sketch-snapped .maplibregl-canvas-container,
+.maplibre-tools.sketch-snapped .maplibregl-canvas,
+.leaflet-container.sketch-snapped {
+  cursor: var(--cursor-cad-snap) !important;
+}
 #map.sketch-text-mode, #mapPlan.sketch-text-mode,
 .maplibregl-map.sketch-text-mode,
-.maplibre-tools.sketch-text-mode { cursor: text !important; }
+.maplibre-tools.sketch-text-mode,
+.maplibre-tools.sketch-text-mode .maplibregl-canvas-container,
+.maplibre-tools.sketch-text-mode .maplibregl-canvas {
+  cursor: text !important;
+}
 .maplibre-sketch-texts { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .maplibre-sketch-texts.sketch-text-frame-dragging { cursor: grabbing !important; }
 .maplibre-sketch-text { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
@@ -1885,8 +1944,43 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   background: #7dd3fc; outline: none;
 }
 .sketch-text-callout-stem { pointer-events: none; }
+/* Di chuyển hình: move sẵn sàng; grabbing khi đang kéo */
 .maplibre-tools.sketch-moving,
-#map.sketch-moving { cursor: move !important; }
+.maplibre-tools.map-cursor-move,
+#map.sketch-moving, #mapPlan.sketch-moving,
+.maplibre-tools.sketch-moving .maplibregl-canvas-container,
+.maplibre-tools.map-cursor-move .maplibregl-canvas-container,
+.maplibre-tools.sketch-moving .maplibregl-canvas,
+.maplibre-tools.map-cursor-move .maplibregl-canvas {
+  cursor: move !important;
+}
+.maplibre-tools.sketch-dragging,
+.maplibre-tools.sketch-dragging .maplibregl-canvas-container,
+.maplibre-tools.sketch-dragging .maplibregl-canvas,
+#map.sketch-dragging, #mapPlan.sketch-dragging {
+  cursor: grabbing !important;
+}
+/* Hover đối tượng chọn được */
+.maplibre-tools.map-cursor-pointer:not(.sketch-text-mode):not(.sketch-moving):not(.sketch-dragging),
+.maplibre-tools.map-cursor-pointer:not(.sketch-text-mode):not(.sketch-moving):not(.sketch-dragging) .maplibregl-canvas-container,
+.maplibre-tools.map-cursor-pointer:not(.sketch-text-mode):not(.sketch-moving):not(.sketch-dragging) .maplibregl-canvas {
+  cursor: pointer !important;
+}
+/* Núm đỉnh / midpoint (DOM Leaflet + class hover MapLibre) */
+.maplibre-tools.sketch-handle-vertex-hover,
+.maplibre-tools.sketch-handle-vertex-hover .maplibregl-canvas-container,
+.maplibre-tools.sketch-handle-vertex-hover .maplibregl-canvas {
+  cursor: grab !important;
+}
+.maplibre-tools.sketch-handle-vertex-hover.sketch-dragging,
+.maplibre-tools.sketch-handle-vertex-hover.sketch-dragging .maplibregl-canvas {
+  cursor: grabbing !important;
+}
+.maplibre-tools.sketch-handle-mid-hover,
+.maplibre-tools.sketch-handle-mid-hover .maplibregl-canvas-container,
+.maplibre-tools.sketch-handle-mid-hover .maplibregl-canvas {
+  cursor: var(--cursor-cad-plus) !important;
+}
 .sketch-popup .leaflet-popup-content { margin: 6px; }
 .sketch-menu { display: flex; flex-direction: column; gap: 4px; }
 .sketch-del { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-red); font-size: var(--fs-sm); padding: 4px 8px; }
@@ -1900,7 +1994,7 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   width: 14px; height: 14px; margin: 9px; background: #fff; border: 2px solid #0f172a;
   box-shadow: 0 0 0 2px #38bdf8;
 }
-.sketch-handle-mid { cursor: crosshair; }
+.sketch-handle-mid { cursor: var(--cursor-cad-plus); }
 .sketch-handle-mid span {
   width: 10px; height: 10px; margin: 11px; background: #fff; border: 2px solid #38bdf8;
 }
@@ -2221,6 +2315,7 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 .sketch-lock input { accent-color: var(--accent-cyan); width: 13px; height: 13px; margin: 0; flex-shrink: 0; cursor: pointer; }
 #map.sketch-moving, #mapPlan.sketch-moving { cursor: move !important; }
+#map.sketch-dragging, #mapPlan.sketch-dragging { cursor: grabbing !important; }
 /* Chữ phác thảo: mặc định cỡ cố định trên màn hình; tick «Khóa theo bản đồ» thì scale theo zoom. Viền tối để đọc trên vệ tinh. */
 .sketch-text { background: none; border: none; }
 .sketch-text-body, .sketch-text-editor {
