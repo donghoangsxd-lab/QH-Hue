@@ -37,6 +37,7 @@ import {
 } from './panel.js';
 import { ringLineFeaturesFromGeom } from '../tileEdgeLine.js';
 import { LEVEL_EVENT } from '../../mapLevel.js';
+import { bindLotsHoverHandler } from '../hoverHighlightGl.js';
 
 /** tenQH catalog — cùng khóa Leaflet dùng cho tên sổ tay + dân số QH. */
 function resolveBriefTenQH(projectName) {
@@ -194,25 +195,27 @@ function ensureOutlineLayers(map) {
       map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
     } catch { /* */ }
   }
+  // Hover lô: feature-state plan-*-highlight (motif hệ thống) — GeoJSON hover tắt để tránh mép tile.
   if (!map.getLayer(OUTLINE_HOVER)) {
     map.addLayer({
       id: OUTLINE_HOVER,
       type: 'line',
       source: OUTLINE_SOURCE,
       filter: ['==', ['get', 'role'], 'hover'],
-      layout: { 'line-join': 'round', 'line-cap': 'butt' },
+      layout: { 'line-join': 'round', 'line-cap': 'butt', visibility: 'none' },
       paint: {
-        'line-color': '#ffffff',
-        'line-width': 3,
+        'line-color': '#e0f2fe',
+        'line-width': 1.6,
         'line-opacity': 1
       }
     });
   } else {
     try {
       map.setFilter(OUTLINE_HOVER, ['==', ['get', 'role'], 'hover']);
-      map.setPaintProperty(OUTLINE_HOVER, 'line-color', '#ffffff');
-      map.setPaintProperty(OUTLINE_HOVER, 'line-width', 3);
+      map.setPaintProperty(OUTLINE_HOVER, 'line-color', '#e0f2fe');
+      map.setPaintProperty(OUTLINE_HOVER, 'line-width', 1.6);
       map.setPaintProperty(OUTLINE_HOVER, 'line-opacity', 1);
+      map.setLayoutProperty(OUTLINE_HOVER, 'visibility', 'none');
     } catch { /* */ }
   }
   raiseOutlineLayers(map);
@@ -535,42 +538,28 @@ export function initLotInteraction(map, opts = {}) {
 
   let shotLock = false;
   let idleRefreshTimer = 0;
-  const onMove = (e) => {
-    if (destroyed) return;
-    // Shot Playwright: khóa outline để mousemove không xóa viền trắng trước khi chụp.
-    if (shotLock) return;
-    const feats = queryAt(e.point);
-    // Hover: không union mỗi frame (đắt); chỉ feature-state + mảnh dưới con trỏ.
-    const top = pickTopFeature(feats, pickOpts);
+
+  /** Hover lô qua hoverHighlightGl (feature-state, không canvas.style.cursor). */
+  const applyLotsHover = (top) => {
+    if (destroyed || shotLock) return;
     if (!top) {
       store.clearHover();
       lastHoverFeat = null;
-      map.getCanvas().style.cursor = '';
       setOutlineData(map, {
         selectedFeats: store.selectedLots().map((l) => l.feat).filter(Boolean),
         hoverFeat: null
       });
       return;
     }
-    store.setHover(top);
-    lastHoverFeat = top;
-    map.getCanvas().style.cursor = 'pointer';
+    const feat = enrich(top);
+    store.setHover(feat);
+    lastHoverFeat = feat;
     setOutlineData(map, {
       selectedFeats: store.selectedLots().map((l) => l.feat).filter(Boolean),
-      hoverFeat: top
+      hoverFeat: feat
     });
   };
-
-  const onLeave = () => {
-    if (shotLock) return;
-    store.clearHover();
-    lastHoverFeat = null;
-    map.getCanvas().style.cursor = '';
-    setOutlineData(map, {
-      selectedFeats: store.selectedLots().map((l) => l.feat).filter(Boolean),
-      hoverFeat: null
-    });
-  };
+  bindLotsHoverHandler(applyLotsHover);
 
   const onIdleRefresh = () => {
     if (destroyed || shotLock || !store.count) return;
@@ -585,9 +574,7 @@ export function initLotInteraction(map, opts = {}) {
   const onLevelChange = () => { if (!destroyed && store.count >= 2) onPanelClose(); };
   document.addEventListener(LEVEL_EVENT, onLevelChange);
   map.on('click', onClick);
-  map.on('mousemove', onMove);
   map.on('idle', onIdleRefresh);
-  map.getCanvas().addEventListener('mouseleave', onLeave);
 
   const api = {
     get _shotLock() { return shotLock; },
@@ -599,9 +586,8 @@ export function initLotInteraction(map, opts = {}) {
       if (idleRefreshTimer) clearTimeout(idleRefreshTimer);
       document.removeEventListener(LEVEL_EVENT, onLevelChange);
       map.off('click', onClick);
-      map.off('mousemove', onMove);
       map.off('idle', onIdleRefresh);
-      map.getCanvas().removeEventListener('mouseleave', onLeave);
+      bindLotsHoverHandler(null);
       toolsCleanup();
       store.clearAll();
       hideLotPanel(host);

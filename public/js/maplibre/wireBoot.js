@@ -247,6 +247,14 @@ export async function wireMapLibreModules(ctx) {
   });
   window.__maplibreLots = window.__maplibreLots || { api: lotsApi, version: 6 };
   wired.lots = true;
+  // Hover hệ thống — viền sáng mỏng mọi lớp bấm được (sau tools + lots).
+  try {
+    const { wireUnifiedHoverGl } = await import('./hoverHighlightGl.js');
+    wireUnifiedHoverGl(map);
+    wired.hoverHighlight = true;
+  } catch (err) {
+    console.warn('[wireBoot] hoverHighlightGl', err);
+  }
   // Hiện trạng SDĐ (GeoJSON) trên MapLibre: trước đây chỉ Leaflet vẽ lô HT.
   try {
     const { initHtLotsGl } = await import('./htLotsGl.js');

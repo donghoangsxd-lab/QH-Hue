@@ -1,10 +1,8 @@
 /**
- * Hover ranh dự án trục F trên MapLibre: tooltip tên + highlight nhẹ; xóa sạch khi mouseleave.
+ * Hover tip ranh dự án trục F trên MapLibre.
+ * Viền sáng mỏng do hoverHighlightGl (motif hệ thống) — module này chỉ tooltip.
  */
 const HIT_LAYERS = ['infra-invest-fill', 'infra-invest-line'];
-const HOVER_SRC = 'infra-invest-hover';
-const HOVER_FILL = 'infra-invest-hover-fill';
-const HOVER_LINE = 'infra-invest-hover-line';
 const HIT_PAD = 6;
 const MOVE_MIN = 2;
 
@@ -17,40 +15,6 @@ let lastKey = '';
 
 function maplibregl() {
   return window.maplibregl || null;
-}
-
-function emptyFc() {
-  return { type: 'FeatureCollection', features: [] };
-}
-
-function ensureLayers(map) {
-  if (!map.getSource(HOVER_SRC)) {
-    map.addSource(HOVER_SRC, { type: 'geojson', data: emptyFc() });
-  }
-  if (!map.getLayer(HOVER_FILL)) {
-    map.addLayer({
-      id: HOVER_FILL,
-      type: 'fill',
-      source: HOVER_SRC,
-      paint: {
-        'fill-color': '#ff66ff',
-        'fill-opacity': 0.22
-      }
-    });
-  }
-  if (!map.getLayer(HOVER_LINE)) {
-    map.addLayer({
-      id: HOVER_LINE,
-      type: 'line',
-      source: HOVER_SRC,
-      layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: {
-        'line-color': '#fde68a',
-        'line-width': 2.8,
-        'line-opacity': 0.95
-      }
-    });
-  }
 }
 
 function ensurePopup() {
@@ -69,16 +33,9 @@ function ensurePopup() {
   return popup;
 }
 
-function clearHover(map) {
+function clearHover(_map) {
   lastKey = '';
   try { popup?.remove(); } catch { /* */ }
-  try {
-    const src = map?.getSource?.(HOVER_SRC);
-    if (src) src.setData(emptyFc());
-  } catch { /* */ }
-  try {
-    if (map?.getCanvas) map.getCanvas().style.cursor = '';
-  } catch { /* */ }
 }
 
 function liveLayers(map) {
@@ -113,24 +70,14 @@ function pickHit(map, point) {
 }
 
 function showHover(map, lngLat, hit) {
-  ensureLayers(map);
   const p = ensurePopup();
   if (!p) return;
   if (hit.key !== lastKey) {
-    try {
-      map.getSource(HOVER_SRC)?.setData({
-        type: 'FeatureCollection',
-        features: [{ type: 'Feature', properties: {}, geometry: hit.f.geometry }]
-      });
-    } catch { /* */ }
     p.setHTML(`<div class="invest-map-tip">${escapeHtml(hit.name)}</div>`);
     lastKey = hit.key;
   }
   p.setLngLat(lngLat);
   if (!p.isOpen()) p.addTo(map);
-  try {
-    if (map.getCanvas) map.getCanvas().style.cursor = 'pointer';
-  } catch { /* */ }
 }
 
 function escapeHtml(s) {
@@ -171,7 +118,6 @@ function onMove(map, e) {
 export function wireInvestHoverGl(map) {
   if (!map || wired) return;
   wired = true;
-  ensureLayers(map);
   map.on('mousemove', (e) => onMove(map, e));
   map.on('mouseout', () => clearHover(map));
   document.addEventListener('qh:invest-pins', () => clearHover(map));

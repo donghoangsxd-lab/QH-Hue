@@ -66,7 +66,7 @@ export function ensureToolLayers(map) {
     }
   });
 
-  // Halo: chọn = trắng đậm; hover = trắng mềm hơn; mặc định = quầng tối nhẹ.
+  // Halo: chọn = trắng đậm; hover = cùng motif hệ thống (rgba 0.45 / ~4px); mặc định = quầng tối nhẹ.
   addLayer(map, {
     id: LAYER.lineHalo,
     type: 'line',
@@ -76,21 +76,24 @@ export function ensureToolLayers(map) {
       'line-color': [
         'case',
         ['==', ['get', 'selected'], true], '#ffffff',
-        ['==', ['get', 'hovered'], true], '#ffffff',
+        ['==', ['get', 'hovered'], true], 'rgba(255,255,255,0.45)',
         ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR]
       ],
       'line-width': [
-        '+',
-        ['coalesce', ['get', 'weight'], 3],
-        ['case',
-          ['==', ['get', 'selected'], true], 4,
-          ['==', ['get', 'hovered'], true], 3,
-          2]
+        'case',
+        ['==', ['get', 'hovered'], true], 4,
+        [
+          '+',
+          ['coalesce', ['get', 'weight'], 3],
+          ['case',
+            ['==', ['get', 'selected'], true], 4,
+            2]
+        ]
       ],
       'line-opacity': [
         'case',
         ['==', ['get', 'selected'], true], 0.85,
-        ['==', ['get', 'hovered'], true], 0.52,
+        ['==', ['get', 'hovered'], true], 0.45,
         0.38
       ]
     },
@@ -146,21 +149,25 @@ export function ensureToolLayers(map) {
       'circle-radius': [
         'case',
         ['==', ['get', 'selected'], true], 8,
-        ['==', ['get', 'hovered'], true], 7,
+        ['==', ['get', 'hovered'], true], 5,
         6
       ],
-      'circle-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
+      'circle-color': [
+        'case',
+        ['==', ['get', 'hovered'], true], 'rgba(255,255,255,0)',
+        ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR]
+      ],
       'circle-opacity': ['coalesce', ['get', 'opacity'], 1],
       'circle-stroke-width': [
         'case',
         ['==', ['get', 'selected'], true], 3,
-        ['==', ['get', 'hovered'], true], 2.5,
+        ['==', ['get', 'hovered'], true], 1.8,
         2
       ],
       'circle-stroke-color': [
         'case',
         ['==', ['get', 'selected'], true], '#ffffff',
-        ['==', ['get', 'hovered'], true], 'rgba(255,255,255,0.85)',
+        ['==', ['get', 'hovered'], true], '#ffffff',
         '#020617'
       ]
     }

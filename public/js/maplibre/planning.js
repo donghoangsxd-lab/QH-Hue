@@ -299,6 +299,8 @@ function setLayersVisibility(map, slug, visible) {
     // highlight: luôn visible khi plan bật — opacity theo feature-state (không GeoJSON clip).
     map.setLayoutProperty(id, 'visibility', vis);
   }
+  const hiHalo = `${ids.highlight}-halo`;
+  if (map.getLayer(hiHalo)) map.setLayoutProperty(hiHalo, 'visibility', vis);
   // Fill ranh (plan-ranh_do_an-ranh-fill) — không nằm trong layerIds().
   const ranhFill = `${ids.ranh}-fill`;
   if (map.getLayer(ranhFill)) map.setLayoutProperty(ranhFill, 'visibility', vis);
@@ -783,7 +785,43 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
 
     // Viền chọn/hover: line trên CÙNG vector source + feature-state (promoteId).
     // Không vẽ từ geometry queryRenderedFeatures (đã clip 1 tile → viền cắt thẳng).
+    // Hover = motif hệ thống (halo mềm + nét sáng mỏng); selected giữ trắng đậm hơn.
     const hiFilter = filter || null;
+    const hiHaloId = `${ids.highlight}-halo`;
+    map.addLayer({
+      id: hiHaloId,
+      type: 'line',
+      source: sid,
+      'source-layer': sourceLayer,
+      minzoom: fillMinZ,
+      ...(maxz > fillMinZ ? { maxzoom: maxz } : {}),
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round',
+        visibility: isPlanOnFor(map, plan.slug) ? 'visible' : 'none'
+      },
+      paint: {
+        'line-color': 'rgba(255,255,255,0.45)',
+        'line-width': [
+          'case',
+          ['boolean', ['feature-state', 'selected'], false],
+          5,
+          ['boolean', ['feature-state', 'hover'], false],
+          4,
+          0
+        ],
+        'line-opacity': [
+          'case',
+          ['boolean', ['feature-state', 'selected'], false],
+          0.55,
+          ['boolean', ['feature-state', 'hover'], false],
+          1,
+          0
+        ],
+        'line-blur': 0.6
+      },
+      ...(hiFilter ? { filter: hiFilter } : {})
+    }, before);
     map.addLayer({
       id: ids.highlight,
       type: 'line',
@@ -797,13 +835,20 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
         visibility: isPlanOnFor(map, plan.slug) ? 'visible' : 'none'
       },
       paint: {
-        'line-color': '#ffffff',
+        'line-color': [
+          'case',
+          ['boolean', ['feature-state', 'selected'], false],
+          '#ffffff',
+          ['boolean', ['feature-state', 'hover'], false],
+          '#e0f2fe',
+          '#ffffff'
+        ],
         'line-width': [
           'case',
           ['boolean', ['feature-state', 'selected'], false],
           2.5,
           ['boolean', ['feature-state', 'hover'], false],
-          3,
+          1.6,
           0
         ],
         'line-opacity': [
@@ -811,7 +856,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           ['boolean', ['feature-state', 'selected'], false],
           1,
           ['boolean', ['feature-state', 'hover'], false],
-          0.85,
+          1,
           0
         ]
       },
@@ -821,6 +866,7 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
     trackId(ids.solid);
     trackId(ids.white);
     trackId(ids.line);
+    trackId(hiHaloId);
     trackId(ids.highlight);
     if (!isPlanOnFor(map, plan.slug)) setLayersVisibility(map, plan.slug, false);
   }
