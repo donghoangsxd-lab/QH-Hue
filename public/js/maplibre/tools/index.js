@@ -76,8 +76,22 @@ import { createTextOverlay } from './textOverlay.js';
 import { isSketchPaletteOpen } from '../sketchSession.js';
 import { ico } from '../../utils.js';
 import { hitSketchItemAt, nearestDraftIndex } from './sketchHit.js';
+import {
+  DRAW_CURSOR_TOOLS,
+  resolveMapCursor,
+  applyMapCursor,
+  clearInlineCanvasCursor,
+  bindMapPanCursor,
+  setSketchSnapped
+} from './mapCursors.js';
 
 export { isSketchPaletteOpen, isSketchSessionActive } from '../sketchSession.js';
+export {
+  DRAW_CURSOR_TOOLS,
+  resolveMapCursor,
+  applyMapCursor,
+  MAP_CURSOR_CLASSES
+} from './mapCursors.js';
 
 let seq = 0;
 function nextId(prefix) {
@@ -255,6 +269,9 @@ export function initTools(map, opts = {}) {
     editSession: null,
     draggingHandle: null,
     moving: null,
+    moveReady: false,
+    handleHover: null,
+    snapped: false,
     destroyed: false,
     lastLabel: '',
     lastMeasure: null,
@@ -543,16 +560,32 @@ export function initTools(map, opts = {}) {
     );
   }
 
-  function applyHoverCursor(on) {
-    if (state.moving || container.classList.contains('sketch-moving')) return;
-    if (container.classList.contains('sketch-text-mode')) return;
-    try {
-      const canvas = map.getCanvas?.();
-      if (canvas) canvas.style.cursor = on ? 'pointer' : '';
-    } catch { /* */ }
-    if (!state.tool || state.tool === 'select') {
-      container.style.cursor = on ? 'pointer' : '';
-    }
+  /** Đồng bộ class cursor — không ghi canvas.style.cursor (tránh xung đột/kẹt). */
+  function syncCursor() {
+    if (state.destroyed) return;
+    const mode = resolveMapCursor({
+      tool: state.tool,
+      moving: !!state.moving || container.classList.contains('sketch-moving'),
+      draggingHandle: !!state.draggingHandle,
+      sketchDragging: !!state.draggingHandle || !!state.moving,
+      moveReady: !!state.moveReady,
+      textMode: state.tool === 'sketch-text' || container.classList.contains('sketch-text-mode'),
+      snapped: !!state.snapped,
+      handleHover: state.handleHover,
+      hoveredId: state.hoveredId,
+      selectedId: state.selectedId,
+      mapPanning: container.classList.contains('map-panning')
+    });
+    applyMapCursor(container, map, mode, { snapped: !!state.snapped });
+    // Di chuyển hình: giữ sketch-moving khi đang kéo hoặc đã chọn «Di chuyển».
+    if (state.moving || state.moveReady) container.classList.add('sketch-moving');
+    else if (!state.moving) container.classList.remove('sketch-moving');
+    if (state.draggingHandle || state.moving) container.classList.add('sketch-dragging');
+    else container.classList.remove('sketch-dragging');
+  }
+
+  function applyHoverCursor() {
+    syncCursor();
   }
 
   /** Chỉ sync khi hoveredId đổi — tránh setData mỗi pixel mousemove. */
@@ -561,7 +594,7 @@ export function initTools(map, opts = {}) {
     if (state.hoveredId === next) return;
     state.hoveredId = next;
     syncFeatures();
-    applyHoverCursor(!!next);
+    syncCursor();
   }
 
   function clearHover() {
@@ -628,10 +661,18 @@ export function initTools(map, opts = {}) {
 
   function clearSnapMark() {
     clearSource(map, SRC.snap);
+    if (state.snapped) {
+      state.snapped = false;
+      setSketchSnapped(container, false);
+      syncCursor();
+    }
   }
 
   async function maybeSnap(ll) {
-    if (!snapVerts.length) return ll;
+    if (!snapVerts.length) {
+      if (state.snapped) clearSnapMark();
+      return ll;
+    }
     const cursor = [ll.lng, ll.lat];
     try {
       const res = await geo.snap(cursor, snapVerts, { toleranceM: snapToleranceM });
@@ -646,6 +687,11 @@ export function initTools(map, opts = {}) {
             geometry: { type: 'Point', coordinates: [lng, lat] }
           }]
         });
+        if (!state.snapped) {
+          state.snapped = true;
+          setSketchSnapped(container, true);
+          syncCursor();
+        }
         return { lng, lat, snapped: true };
       }
     } catch { /* ignore */ }
@@ -1024,16 +1070,20 @@ export function initTools(map, opts = {}) {
     if (state.destroyed) return;
     if (state.moving) {
       clearHover();
+      state.handleHover = null;
       onMoveShape(e);
+      syncCursor();
       return;
     }
     if (state.draggingHandle) {
       clearHover();
       onHandleMove(e);
+      syncCursor();
       return;
     }
     if (state.tool && DRAW_TOOLS.has(state.tool) && state.draftPts.length) {
       clearHover();
+      state.handleHover = null;
       let ll = lngLatOf(e);
       ll = await maybeSnap(ll);
       state.cursor = ll;
@@ -1041,11 +1091,31 @@ export function initTools(map, opts = {}) {
       await refreshDraftMeasure();
       return;
     }
+    // Hover núm đỉnh / midpoint khi đang sửa
+    if (state.editSession?.isEditing() && (state.tool === 'edit-vertices' || state.tool === 'select')) {
+      const hit = hitHandle(e);
+      const nextHover = hit?.role === 'mid' ? 'mid' : hit?.role === 'vertex' ? 'vertex' : null;
+      if (state.handleHover !== nextHover) {
+        state.handleHover = nextHover;
+        syncCursor();
+      }
+      if (nextHover) {
+        clearHover();
+        return;
+      }
+    } else if (state.handleHover) {
+      state.handleHover = null;
+      syncCursor();
+    }
     updateHoverFromEvent(e);
   }
 
   function onMapMouseLeave() {
     clearHover();
+    if (state.handleHover) {
+      state.handleHover = null;
+      syncCursor();
+    }
   }
 
   function onDblClick(e) {
@@ -1187,21 +1257,25 @@ export function initTools(map, opts = {}) {
       if (state.moving.originRing) it.ring = state.moving.originRing.map((c) => c.slice());
     }
     state.moving = null;
-    container.classList.remove('sketch-moving');
+    state.moveReady = false;
+    container.classList.remove('sketch-moving', 'sketch-dragging');
     map.dragPan.enable();
     syncFeatures();
     syncHandles();
+    syncCursor();
     notify();
   }
 
   function finishMove() {
     if (!state.moving) return;
     state.moving = null;
-    container.classList.remove('sketch-moving');
+    state.moveReady = false;
+    container.classList.remove('sketch-moving', 'sketch-dragging');
     pushHistory();
     if (state.tool === 'edit-vertices') map.dragPan.disable();
     else map.dragPan.enable();
     syncFeatures();
+    syncCursor();
     notify();
   }
 
@@ -1436,7 +1510,10 @@ export function initTools(map, opts = {}) {
     if (it.kind !== 'measure') {
       menuBtn(box, 'Di chuyển', 'sketch-act', 'move', () => {
         selectForMenu(it.id);
-        container.style.cursor = 'move';
+        state.moveReady = true;
+        container.classList.add('sketch-moving');
+        clearInlineCanvasCursor(map);
+        syncCursor();
       });
       menuBtn(box, 'Xóa hình này', 'sketch-del', 'trash', () => {
         if (state.selectedId !== it.id) state.selectedId = it.id;
@@ -1554,14 +1631,16 @@ export function initTools(map, opts = {}) {
   }
 
   function onHandleDown(e) {
-    if (state.tool !== 'edit-vertices' && state.tool !== 'select') return;
+    if (state.tool !== 'edit-vertices' && state.tool !== 'select' && !state.moveReady) return;
     if (!state.selectedId) return;
     const hit = hitHandle(e);
     if (hit) {
       e.preventDefault?.();
       clearHover();
       state.draggingHandle = hit;
+      state.handleHover = hit.role === 'mid' ? 'mid' : 'vertex';
       map.dragPan.disable();
+      syncCursor();
       return;
     }
     // Kéo cả hình (không trúng núm đỉnh)
@@ -1576,8 +1655,9 @@ export function initTools(map, opts = {}) {
       originPts: (it.pts || []).map((p) => ({ lat: p.lat, lng: p.lng })),
       originRing: it.ring ? it.ring.map((c) => (Array.isArray(c) ? c.slice() : c)) : null
     };
-    container.classList.add('sketch-moving');
+    container.classList.add('sketch-moving', 'sketch-dragging');
     map.dragPan.disable();
+    syncCursor();
   }
 
   async function onHandleMove(e) {
@@ -1616,6 +1696,8 @@ export function initTools(map, opts = {}) {
     }
     if (!state.draggingHandle) return;
     state.draggingHandle = null;
+    container.classList.remove('sketch-dragging');
+    syncCursor();
     if (state.editSession?.isEditing()) pushHistory();
     {
       const sel = state.items.find((x) => x.id === state.selectedId);
@@ -1687,7 +1769,15 @@ export function initTools(map, opts = {}) {
     }
     if (tool === 'sketch-text') container.classList.add('sketch-text-mode');
     else container.classList.remove('sketch-text-mode');
+    if (!DRAW_CURSOR_TOOLS.has(tool) && tool !== 'sketch-text') {
+      state.snapped = false;
+      setSketchSnapped(container, false);
+    }
+    state.moveReady = false;
+    state.handleHover = null;
+    clearInlineCanvasCursor(map);
     syncDraft();
+    syncCursor();
     notify();
     return true;
   }
@@ -1734,8 +1824,18 @@ export function initTools(map, opts = {}) {
     syncDraft();
     syncHandles();
     syncFeatures();
-    applyHoverCursor(false);
-    container.classList.remove('tools-active', 'tools-editing', 'sketch-text-mode', 'sketch-moving');
+    state.moveReady = false;
+    state.handleHover = null;
+    state.snapped = false;
+    setSketchSnapped(container, false);
+    applyHoverCursor();
+    container.classList.remove(
+      'tools-active', 'tools-editing', 'sketch-text-mode', 'sketch-moving',
+      'sketch-dragging', 'map-cursor-pointer', 'map-cursor-move',
+      'sketch-handle-vertex-hover', 'sketch-handle-mid-hover', 'sketch-snapped'
+    );
+    container.style.cursor = '';
+    clearInlineCanvasCursor(map);
     delete container.dataset.tool;
     hideLabel();
     map.dragPan.enable();
@@ -1746,6 +1846,7 @@ export function initTools(map, opts = {}) {
   function destroy() {
     if (state.destroyed) return;
     deactivate();
+    panCursor?.destroy?.();
     map.off('click', onClick);
     map.off('mousemove', onMove);
     map.off('mouseout', onMapMouseLeave);
@@ -1768,7 +1869,13 @@ export function initTools(map, opts = {}) {
     state.hoveredId = null;
     state.destroyed = true;
     if (ownGeo) geo.dispose?.();
-    container.classList.remove('maplibre-tools', 'tools-active', 'tools-editing', 'sketch-text-mode');
+    container.classList.remove(
+      'maplibre-tools', 'tools-active', 'tools-editing', 'sketch-text-mode',
+      'sketch-moving', 'sketch-dragging', 'map-cursor-pointer', 'map-cursor-move',
+      'sketch-handle-vertex-hover', 'sketch-handle-mid-hover', 'sketch-snapped', 'map-panning'
+    );
+    container.style.cursor = '';
+    clearInlineCanvasCursor(map);
   }
 
   // Bind
@@ -1784,6 +1891,12 @@ export function initTools(map, opts = {}) {
   map.on('move', onMapMoveLabel);
   map.on('movestart', closeSketchMenu);
   window.addEventListener('keydown', onKey);
+  const panCursor = bindMapPanCursor(map, container, () => {
+    const t = state.tool;
+    return !!(t && (DRAW_CURSOR_TOOLS.has(t) || t === 'sketch-text'));
+  });
+  clearInlineCanvasCursor(map);
+  syncCursor();
 
   const api = {
     activate,
