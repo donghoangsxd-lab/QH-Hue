@@ -81,6 +81,17 @@ for (const engine of process.env.SHOT_ENGINE ? [process.env.SHOT_ENGINE] : ['map
         console.log(engine, v.name, 'lỗi trang:', errors, await page.evaluate(() => [window.__maplibreToolbarWired, !!window.__maplibreTools, !!window.__maplibreProto?.map, document.documentElement.dataset.engine]));
         throw e;
       });
+    // Chrome headless đôi khi mất WebGL nên trang tự lùi về Leaflet: tải lại, không đo nhầm engine.
+    for (let n = 1; engine === 'maplibre' && !(await page.evaluate(() => !!window.__maplibreTools)); n += 1) {
+      const why = await page.evaluate(() => {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        return { url: location.search, engine: document.documentElement.dataset.engine, webgl: !!gl };
+      });
+      console.log(engine, v.name, `lùi về Leaflet lần ${n}`, JSON.stringify(why));
+      assert.ok(n < 4, 'không mở được MapLibre');
+      await page.goto(`${base}/?engine=${engine}&ll=16.463,107.585,16`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await page.waitForFunction(() => document.getElementById('sketchPalette')?.dataset.uiWired === '1', null, { timeout: 60000 });
+    }
     await page.waitForTimeout(1500);
     await page.evaluate(() => {
       const o = document.getElementById('overviewPanel');
