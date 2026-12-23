@@ -109,12 +109,12 @@ const NHOM_COLOR = {
   'mat-cat': '#64748b',
   'nang-luong': '#ea580c'
 };
-// TT 16/2025/TT-BXD — HTKT giao thông: Tim ACI 1 nét đứt, Lòng ACI 7 liền, Hè/bó vỉa ACI 5 liền.
+// TT 16/2025/TT-BXD — Tim ACI 1; Lòng/bó vỉa ACI 7; Hè/vỉa hè ACI 5 (không gộp bó vỉa vào hè).
 // ACI 7 trên nền sáng hiển thị đen (cùng quy ước CAD giấy trắng).
 const TT16_GT_LINE = {
   'tim-duong': { color: '#ff0000', weight: 2.2, dashArray: '12 5 2 5', fillOpacity: 0 },
-  'long-duong': { color: '#1a1a1a', weight: 2.4, dashArray: null, fillColor: '#4a4a4a', fillOpacity: 0.32 },
-  'he-duong': { color: '#0000ff', weight: 2.2, dashArray: null, fillColor: '#2563eb', fillOpacity: 0.22 },
+  'long-duong': { color: '#1a1a1a', weight: 1.8, dashArray: null, fillColor: '#4a4a4a', fillOpacity: 0.32 },
+  'he-duong': { color: '#0000ff', weight: 1.15, dashArray: null, fillColor: '#2563eb', fillOpacity: 0.18 },
   'mat-cat': { color: '#64748b', weight: 1.5, dashArray: null, fillOpacity: 0 }
 };
 const fileCache = new Map();
@@ -199,7 +199,7 @@ function foldGt(s) {
     .toLowerCase();
 }
 
-/** Vai trò nét GT theo lớp + thuộc tính (tim / lòng / hè) — TT16 Phụ lục HTKT_GT_*. */
+/** Vai trò nét GT theo lớp + thuộc tính — TT16 Phụ lục HTKT_GT_* (khớp htktGisGl). */
 function gtRoadRole(layer, props = {}) {
   if (!layer || layer.sector !== 'giao-thong') return '';
   if (props.nhom === 'mat-cat') return 'mat-cat';
@@ -209,10 +209,11 @@ function gtRoadRole(layer, props = {}) {
   ].filter(Boolean).join(' '));
   if (/mat[-_ ]?cat/.test(layerKey)) return 'mat-cat';
   if (/mang[-_ ]?luoi[-_ ]?giao[-_ ]?thong|tim[-_ ]?duong/.test(layerKey)) return 'tim-duong';
+  if (/bo[-_ ]?via/.test(layerKey) || /bo[-_ ]?via/.test(propKey)) return 'long-duong';
   if (/long[-_ ]?duong/.test(propKey)) return 'long-duong';
-  if (/le[-_ ]?duong|he[-_ ]?duong|via[-_ ]?he|bo[-_ ]?via|le duong/.test(propKey)) return 'he-duong';
+  if (/le[-_ ]?duong|he[-_ ]?duong|via[-_ ]?he|le duong/.test(propKey)) return 'he-duong';
   if (/dai[-_ ]?phan[-_ ]?cach|bung[-_ ]?binh/.test(propKey)) return 'long-duong';
-  if (/bo[-_ ]?via|he[-_ ]?duong|via[-_ ]?he/.test(layerKey)) return 'he-duong';
+  if (/he[-_ ]?duong|via[-_ ]?he/.test(layerKey)) return 'he-duong';
   if (/mat[-_ ]?duong|long[-_ ]?duong/.test(layerKey)) return 'long-duong';
   return '';
 }

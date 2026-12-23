@@ -243,7 +243,7 @@ export function projectBoundary(geometries) {
 
 function loadHidden() {
   try {
-    // Không khôi phục đồ án ẩn / khóa ranh-gioi từ phiên trước — mỗi lần mở hiện đủ ranh.
+    // Không khôi phục đồ án ẩn từ phiên trước. Ranh-gioi: applyDefaultRanhOff (mặc định tắt).
     localStorage.removeItem(HIDDEN_KEY);
     localStorage.removeItem(HIDDEN_KIND_FIX_KEY);
     localStorage.setItem(STORAGE_VERSION_KEY, String(STORAGE_VERSION));
@@ -258,6 +258,8 @@ function loadHidden() {
     applyDefaultHtOff();
     // SDĐ mặc định BẬT mỗi lần mở (khớp PMTiles MapLibre cold open + checkbox cây đồ án).
     applyDefaultSddOn();
+    // Ranh giới quy hoạch mặc định TẮT (khớp chú giải ranh MapLibre tắt khi cold open).
+    applyDefaultRanhOff();
     state.shownProjectNets = new Set(parseNameList(localStorage.getItem(SHOWN_NETS_KEY)).list);
     // Nội đồ án không có khóa lưu. Xóa để phiên trước không tô lại sau F5.
     state.lotProjects.clear();
@@ -1315,13 +1317,13 @@ const LEVEL_GROUP = { qh756: 'QH756', qhc25: 'QHC25', qhc10: 'QHC', qhpk: 'QHPK'
 const GROUP_LEVEL = { QH756: 'qh756', QHC25: 'qhc25', QHC: 'qhc10', QHPK: 'qhpk', QHCT: 'qhct' };
 const activeGroup = () => LEVEL_GROUP[getLevel()] || null;
 
-// Khi mở một cấp: bỏ ẩn ranh mọi đồ án của cấp đó (chỉ phiên hiện tại; không ghi máy).
+// Khi mở một cấp: bỏ ẩn đồ án (cha) của cấp đó. Không đụng tick «Ranh giới quy hoạch»
+// (mặc định tắt — applyDefaultRanhOff).
 function revealLevelOutlines(key) {
   if (!key) return false;
   let changed = false;
   projects.filter(p => p.level === key).forEach(p => {
     if (state.hiddenProjects.delete(p.name)) changed = true;
-    if (state.hiddenProjectLayers.delete(layerKey(p.name, 'ranh-gioi'))) changed = true;
   });
   return changed;
 }
@@ -2168,6 +2170,23 @@ function applyDefaultSddOn() {
   if (changed) saveHiddenLayers();
 }
 
+/**
+ * «Ranh giới quy hoạch» mặc định TẮT mỗi lần mở — khớp chú giải ranh MapLibre tắt.
+ * Khóa |ranh-gioi không ghi máy (isBoundaryLayerKey); chỉ phiên hiện tại.
+ * ranhUserOn: người dùng đã tick trong phiên → rebuild không ép tắt lại.
+ */
+const ranhUserOn = new Set();
+function applyDefaultRanhOff() {
+  (projects || []).forEach((p) => {
+    if (!p || !p.name || ranhUserOn.has(p.name)) return;
+    state.hiddenProjectLayers.add(layerKey(p.name, 'ranh-gioi'));
+    const cat = p.slug ? (state.projectCatalog || []).find((c) => c && c.slug === p.slug) : null;
+    if (cat && cat.tenQH && !ranhUserOn.has(cat.tenQH)) {
+      state.hiddenProjectLayers.add(layerKey(cat.tenQH, 'ranh-gioi'));
+    }
+  });
+}
+
 /** MapLibre: đồng bộ lọc lô PMTiles theo tick «Quy hoạch sử dụng đất» (không đụng ranh / HTKT). */
 function syncMlSchemeLots(p) {
   if (!isMapLibreEngine() || !p) return;
@@ -2213,12 +2232,21 @@ function setLayerOn(p, g, on) {
   } else if (on) state.hiddenProjectLayers.delete(key);
   else state.hiddenProjectLayers.add(key);
   if (g.key === 'hien-trang') { if (on) htUserOn.add(p.name); else htUserOn.delete(p.name); }
+  if (g.key === 'ranh-gioi') { if (on) ranhUserOn.add(p.name); else ranhUserOn.delete(p.name); }
   if (g.key === 'hien-trang' && p.slug) {
     const cat = (state.projectCatalog || []).find((c) => c && c.slug === p.slug);
     if (cat && cat.tenQH && cat.tenQH !== p.name) {
       const ck = layerKey(cat.tenQH, 'hien-trang');
       if (on) { state.hiddenProjectLayers.delete(ck); htUserOn.add(cat.tenQH); }
       else { state.hiddenProjectLayers.add(ck); htUserOn.delete(cat.tenQH); }
+    }
+  }
+  if (g.key === 'ranh-gioi' && p.slug) {
+    const cat = (state.projectCatalog || []).find((c) => c && c.slug === p.slug);
+    if (cat && cat.tenQH && cat.tenQH !== p.name) {
+      const ck = layerKey(cat.tenQH, 'ranh-gioi');
+      if (on) { state.hiddenProjectLayers.delete(ck); ranhUserOn.add(cat.tenQH); }
+      else { state.hiddenProjectLayers.add(ck); ranhUserOn.delete(cat.tenQH); }
     }
   }
   if (!layerOptIn(g)) saveHiddenLayers();
@@ -3703,6 +3731,7 @@ function rebuild() {
   // MapLibre (schemeBridgeGl) tra slug của dòng theo data-project khi checkbox thiếu data-scheme-slug.
   if (typeof window !== 'undefined') window.__qhProjectRows = projects;
   applyDefaultHtOff();
+  applyDefaultRanhOff();
   const names = new Set(projects.map(p => p.name));
   [...fallbackCache.keys()].forEach(k => { if (!names.has(k.split('|')[0])) fallbackCache.delete(k); });
   [...labelPoints.keys()].forEach(k => { if (!names.has(k)) labelPoints.delete(k); });

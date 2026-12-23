@@ -5,7 +5,8 @@
 // Phiên 1 — 2f84d44: cờ qh_hidden_kind_fix='1' chỉ lọc một lần. Máy đã có cờ thì tên QHC ghi lại
 // (nút mắt nhóm, hoặc lần lưu sau cờ) không bị bỏ, ranh QHC biến mất, chỉ còn vùng trung tâm.
 // Phiên 2: lọc lại qh_hidden_projects (chỉ giữ QHPK) và bỏ khóa "<Ten_QH>|ranh-gioi" của QHC/QHCT.
-// Phiên 3: không còn ghi / khôi phục đồ án ẩn và khóa ranh-gioi. Mỗi lần mở trang hiện đủ ranh mọi đồ án.
+// Phiên 3: không còn ghi / khôi phục đồ án ẩn và khóa ranh-gioi.
+// Cold open: applyDefaultRanhOff → checkbox «Ranh giới quy hoạch» mặc định tắt (khớp chú giải).
 import { planLevelOf } from './generalPlan.js';
 
 export const STORAGE_VERSION = 3;
@@ -42,7 +43,7 @@ export function parseNameList(raw) {
   }
 }
 
-/** Khóa lớp chính dạng "<Ten_QH>|ranh-gioi" — không lưu / không khôi phục (ranh luôn hiện khi mở). */
+/** Khóa lớp chính dạng "<Ten_QH>|ranh-gioi" — không lưu / không khôi phục (cold open do applyDefaultRanhOff). */
 export function isBoundaryLayerKey(key) {
   const bar = String(key || '').indexOf('|');
   return bar >= 0 && key.slice(bar + 1) === 'ranh-gioi';

@@ -1,5 +1,5 @@
 // Lớp «Ranh quy hoạch» MapLibre: nét ranh chỉ từ LineString GeoJSON (không stroke polygon tile),
-// hiện/ẩn theo ô chú giải + tick đồ án / tick «Ranh giới quy hoạch», mặc định BẬT nhóm tab đang mở.
+// hiện/ẩn theo ô chú giải + tick đồ án / tick «Ranh giới quy hoạch», mặc định TẮT khi mở tab.
 // Chạy: node scripts/test-ranh-layer.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -105,19 +105,23 @@ ranh.registerRanhProviders({
 const vis = (cap) => layers.get(RANH_CAP_LAYERS[cap].line).visibility;
 
 await ranh.onRanhAxisLevel('qhpk');
-assert.deepEqual(ranh.getRanhState().visible, ['qhpk'], 'mở tab trục B: ranh nhóm tab mặc định bật');
-assert.equal(vis('qhpk'), 'visible');
+assert.deepEqual(ranh.getRanhState().visible, [], 'mở tab trục B: ranh mặc định tắt');
+assert.equal(vis('qhpk'), 'none');
 assert.equal(vis('qhc'), 'none');
 assert.equal(vis('qhct'), 'none');
-assert.ok(built.includes('qhpk'), 'dựng dữ liệu nhóm tab đang mở');
+assert.equal(built.length, 0, 'chưa dựng dữ liệu khi nhóm tắt');
+assert.equal(ranh.getRanhState().activeCap, 'qhpk');
 
-// Chú giải theo tab: nhóm của tab khác không bật được, không vẽ.
+// Bật từ chú giải → hiện + dựng dữ liệu; nhóm tab khác không bật được.
+await ranh.setRanhGroup('qhpk', true);
+assert.deepEqual(ranh.getRanhState().visible, ['qhpk']);
+assert.equal(vis('qhpk'), 'visible');
+assert.ok(built.includes('qhpk'), 'dựng dữ liệu khi bật nhóm');
 await ranh.setRanhGroup('qhc', true);
 await ranh.setRanhGroup('qhct', true);
 assert.deepEqual(ranh.getRanhState().visible, ['qhpk'], 'tab QHPK chỉ có ranh QHPK');
 assert.equal(vis('qhc'), 'none');
 assert.equal(vis('qhct'), 'none');
-assert.equal(ranh.getRanhState().activeCap, 'qhpk');
 
 // Bỏ tick một đồ án ở panel trái → ranh đồ án đó ẩn (lọc theo slug), đồ án khác giữ.
 hidden.add(qhpkSlug);
@@ -135,7 +139,7 @@ assert.equal(ranh.ranhSlugIsHidden(true, false), true);
 assert.equal(ranh.ranhSlugIsHidden(true, true), false);
 assert.equal(ranh.projectLayerWanted(new Set(['X|ranh-gioi']), 'X', 'ranh-gioi'), false);
 
-// Tắt nhóm; đồng bộ lại cùng tab không reset; đổi tab trục B → bật đúng nhóm tab mới.
+// Tắt nhóm; đồng bộ lại cùng tab không reset; đổi tab → mặc định tắt lại.
 await ranh.setRanhGroup('qhpk', false);
 assert.equal(vis('qhpk'), 'none', 'bỏ tick hàng chú giải → ẩn');
 await ranh.onRanhAxisLevel('qhpk');
@@ -143,19 +147,21 @@ assert.deepEqual(ranh.getRanhState().visible, [], 'đồng bộ lại cùng tab 
 await ranh.setRanhGroup('qhpk', true);
 assert.deepEqual(ranh.getRanhState().visible, ['qhpk']);
 await ranh.onRanhAxisLevel('qhct');
-assert.deepEqual(ranh.getRanhState().visible, ['qhct'], 'mở tab trục B khác → bật đúng nhóm');
-assert.equal(vis('qhct'), 'visible');
-assert.ok(layers.get(RANH_CAP_LAYERS.qhct.fill).visibility === 'visible', 'fill bắt click theo nhóm');
+assert.deepEqual(ranh.getRanhState().visible, [], 'đổi tab trục B → mặc định tắt nhóm mới');
+assert.equal(vis('qhct'), 'none');
 assert.equal(vis('qhpk'), 'none');
+await ranh.setRanhGroup('qhct', true);
+assert.deepEqual(ranh.getRanhState().visible, ['qhct']);
+assert.ok(layers.get(RANH_CAP_LAYERS.qhct.fill).visibility === 'visible', 'fill bắt click theo nhóm');
 await ranh.setRanhGroup('qhct', false);
 assert.equal(vis('qhct'), 'none', 'bỏ tick hàng chú giải → ẩn');
-await ranh.setRanhGroup('qhct', true);
 await ranh.onRanhAxisLevel('qhc25');
 for (const cap of RANH_CAPS) assert.equal(vis(cap), 'none', 'ngoài trục B không vẽ ranh');
 await ranh.onRanhAxisLevel('qhc10');
-assert.deepEqual(ranh.getRanhState().visible, ['qhc'], 'vào lại trục B → bật nhóm tab');
+assert.deepEqual(ranh.getRanhState().visible, [], 'vào lại trục B → vẫn mặc định tắt');
 assert.equal(ranh.getRanhState().activeCap, 'qhc');
-assert.ok(layers.get(RANH_CAP_LAYERS.qhc.label).visibility === 'visible', 'nhãn QHC theo nhóm');
+await ranh.setRanhGroup('qhc', true);
+assert.ok(layers.get(RANH_CAP_LAYERS.qhc.label).visibility === 'visible', 'nhãn QHC theo nhóm khi bật');
 assert.equal(vis('qhpk'), 'none');
 assert.equal(vis('qhct'), 'none');
 
@@ -171,7 +177,9 @@ for (const cap of ['qhc', 'qhpk', 'qhct']) {
 const ranhSrc = read('public/js/maplibre/ranhLayer.js');
 assert.match(ranhSrc, /row\.hidden = !\(axisActive && cap === activeCap\)/, 'chú giải theo tab');
 assert.doesNotMatch(ranhSrc, /setRanhAll/);
-assert.match(ranhSrc, /isLayerHidden/, 'lọc theo tick ranh-gioi cây đồ án');
+assert.match(ranhSrc, /projectLayerWanted|ranhSlugIsHidden/, 'lọc theo tick ranh-gioi cây đồ án');
+assert.match(ranhSrc, /groups\[cap\] = false/, 'cold open tắt nhóm ranh');
+assert.match(read('public/js/projectLayer.js'), /function applyDefaultRanhOff/, 'checkbox ranh mặc định tắt');
 assert.match(read('public/css/style.css'), /\.legend-ranh \.tt16-row\[hidden\]/);
 assert.doesNotMatch(html, /<div class="legend-sub">Ranh quy hoạch<\/div>/, 'bỏ đầu mục «Ranh quy hoạch» (chỉ có 1 mục con)');
 assert.match(html, /tt16-frame-ranh-qhct/);

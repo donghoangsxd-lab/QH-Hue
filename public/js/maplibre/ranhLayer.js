@@ -5,8 +5,8 @@
  * nguồn GeoJSON — không bao giờ stroke polygon đã bị cắt theo ô vector/PMTiles
  * (PMTiles ranh_do_an chỉ còn là lớp fill opacity 0 để bắt click, không có line).
  *
- * Trạng thái: groups[cap] (mặc định BẬT nhóm của tab đang mở — khớp tick «Ranh giới quy hoạch»
- * trong cây đồ án + storageSchema «mỗi lần mở hiện đủ ranh»). Chú giải tách theo tab.
+ * Trạng thái: groups[cap] (mặc định TẮT khi mở tab trục B — khớp checkbox «Ranh giới quy hoạch»
+ * mặc định bỏ tick). Chú giải tách theo tab.
  * Ranh từng đồ án: tick cha (paintInfo.isSchemeVisible) ∩ tick lớp ranh-gioi.
  */
 import { state } from '../state.js';
@@ -194,21 +194,21 @@ export function setRanhGroup(cap, on) {
 
 
 /**
- * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định BẬT ranh
- * đúng nhóm của tab (khớp tick «Ranh giới quy hoạch» + cold open).
+ * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định TẮT
+ * toàn bộ nhóm ranh (khớp cold open checkbox «Ranh giới quy hoạch» bỏ tick).
+ * Người dùng bật từ chú giải hoặc tick lớp ranh-gioi trong cây đồ án.
  * Ra khỏi trục B → ẩn lớp (ô chú giải cũng ẩn).
  */
 export function onRanhAxisLevel(level) {
   const isB = isRanhAxisLevel(level);
   const nextCap = isB ? ranhCapOfLevel(level) : null;
   if (isB && level !== lastBLevel) {
-    for (const cap of RANH_CAPS) groups[cap] = cap === nextCap;
+    for (const cap of RANH_CAPS) groups[cap] = false;
   }
   lastBLevel = isB ? level : null;
   axisActive = isB;
   activeCap = nextCap;
   applyRanhVisibility();
-  if (isB && nextCap && groups[nextCap]) return ensureData([nextCap]);
   return Promise.resolve();
 }
 
