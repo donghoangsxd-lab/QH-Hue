@@ -59,6 +59,7 @@ import { setWardNames } from '../basemap.js';
 import { initRoadNetworkGl } from './roadNetworkGl.js';
 import { initQhcRoadsGl } from './qhcRoadsGl.js';
 import { initGt25GisGl } from './gt25GisGl.js';
+import { initHtktGisGl } from './htktGisGl.js';
 import { initQhpkRanhGl, ensureQhpkCatalogRanh, countQhpkRanhProjects } from './qhpkRanhGl.js';
 import {
   onRanhAxisLevel,
@@ -1058,6 +1059,9 @@ export async function bootAxesUi(bootCtx) {
   }
   try { initGt25GisGl(mapGl()); } catch (err) {
     console.warn('[maplibre-axes] gt25GisGl', err);
+  }
+  try { initHtktGisGl(mapGl()); } catch (err) {
+    console.warn('[maplibre-axes] htktGisGl', err);
   }
   try {
     initQhpkRanhGl(mapGl(), paintInfo);

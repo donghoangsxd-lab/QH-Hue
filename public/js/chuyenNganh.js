@@ -354,6 +354,27 @@ async function setGt25GisOnMapLibre(layer, on) {
   }
 }
 
+/** Catalog HTKT (QHPK/QHCT/QHC Giao thông, cấp nước…) trên MapLibre — parity showFile. */
+async function setHtktGisOnMapLibre(layer, on, { frame = false } = {}) {
+  try {
+    const mod = await import('./maplibre/htktGisGl.js');
+    // Tắt: luôn gỡ GeoJSON đã vẽ (kể cả khi đang ở trục C).
+    if (!on) {
+      if (!mod.htktGisEligible(layer)) return false;
+      await mod.setHtktGisLayer(layer, false);
+      return true;
+    }
+    // Trục C: ngành dùng PMTiles CN (axisLayers.syncCn) — không vẽ thêm GeoJSON chồng.
+    if (browseState()?.axis === 'hatang') return false;
+    if (!mod.htktGisEligible(layer)) return false;
+    const res = await mod.setHtktGisLayer(layer, true, { frame });
+    return !!res?.ok;
+  } catch (err) {
+    console.warn('[chuyenNganh] htktGisGl', err);
+    return false;
+  }
+}
+
 async function setLayerOn(layer, on, { frame = false } = {}) {
   setLayerFlag(layer.id, on);
   if (layer.bind) reflectBind(layer.bind, on);
@@ -365,10 +386,14 @@ async function setLayerOn(layer, on, { frame = false } = {}) {
   } else if (!layer.bind) {
     if (!on) clearDrawn(layer.id);
     if (isMapLibreEngine()) {
-      // Cầu / đầu mối / thủy: GeoJSON MapLibre (parity showFile); không bật CN xanh đồng loạt.
+      // Cầu / đầu mối / thủy GT25 trước; còn lại catalog HTKT GeoJSON (QHPK Giao thông GCS…).
       const handled = await setGt25GisOnMapLibre(layer, on);
-      if (!handled && on) {
-        // Ngành khác trên ML: giữ cờ; PMTiles CN chỉ khi trục C (axisLayers.syncCn).
+      if (!handled) {
+        const painted = await setHtktGisOnMapLibre(layer, on, { frame });
+        if (on && !painted) {
+          // Giữ cờ; PMTiles CN ngành (trục C) vẫn qua axisLayers.syncCn.
+          console.warn('[chuyenNganh] MapLibre chưa vẽ được lớp', layer.id, layer.file);
+        }
       }
     } else if (on) {
       try { await showFile(layer, frame); }
