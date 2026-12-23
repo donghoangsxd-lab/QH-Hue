@@ -121,7 +121,7 @@ assert.match(ranh, /groups\[cap\] = cap === nextCap/, 'cold open: bật nhóm ra
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z6', 'SHELL_V phải là 20261223z6');
+assert.equal(v, '20261223z7', 'SHELL_V phải là 20261223z7');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');
