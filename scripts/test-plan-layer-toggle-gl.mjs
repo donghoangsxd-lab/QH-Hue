@@ -26,6 +26,7 @@ import {
   featurePaint,
   htktGisGeomKinds
 } from '../public/js/maplibre/htktGisGl.js';
+import { withAssetVersion, SHELL_V, GBA_V } from '../public/js/gbaVersion.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
@@ -215,12 +216,31 @@ assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-b
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z22', 'SHELL_V phải là 20261223z22');
+assert.equal(v, '20261223z23', 'SHELL_V phải là 20261223z23');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');
 assert.ok(html.includes('css/style.css?v=' + v), 'style.css?v');
 assert.ok(html.includes('js/app.js?v=' + v), 'app.js?v');
 assert.ok(html.includes('SHELL_V ' + v), 'chú thích SHELL_V trong index.html');
+
+// —— /gcs/chuyen-nganh phải bust theo SHELL_V (không GBA_V cố định) ——
+const gcsRoad = withAssetVersion(
+  '/gcs/chuyen-nganh/v1/qhpk-tt-phia-nam-0f29aa49/giao-thong/quy-hoach/mang-luoi-giao-thong.geojson'
+);
+assert.match(gcsRoad, new RegExp('[?&]v=' + SHELL_V), '/gcs/chuyen-nganh ?v=SHELL_V');
+assert.doesNotMatch(gcsRoad, new RegExp('[?&]v=' + GBA_V + '(?:&|$)'), 'không gắn GBA_V cho /gcs/');
+const again = withAssetVersion(gcsRoad);
+assert.equal(
+  new URL(again).searchParams.get('v'),
+  SHELL_V,
+  'withAssetVersion không nhân đôi/đổi ?v= đã có'
+);
+const lotRoad = read('public/js/lotRoadAccess.js');
+assert.match(lotRoad, /withAssetVersion\(`\/gcs\/\$\{gcs\}`\)/, 'lotRoadAccess GCS qua withAssetVersion');
+assert.match(lotRoad, /withAssetVersion\(`\/gcs\/\$\{s\}`\)/, 'lotRoadAccess projects/ qua withAssetVersion');
+assert.match(read('public/js/chuyenNganh.js'), /withAssetVersion\(assetHref\(file\)\)/, 'chuyenNganh loadFile');
+assert.match(read('public/js/maplibre/htktGisGl.js'), /withAssetVersion\(assetHrefForHtkt\(file\)\)/, 'htktGisGl loadFile');
+assert.match(read('public/js/maplibre/gt25GisGl.js'), /withAssetVersion\(assetHref\(file\)\)/, 'gt25GisGl loadLayer');
 
 console.log('test-plan-layer-toggle-gl: OK (SHELL_V ' + v + ')');

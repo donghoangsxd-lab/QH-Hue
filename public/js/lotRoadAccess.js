@@ -20,8 +20,9 @@ function toAssetUrl(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
   const gcs = gcsObjectPath(s);
-  if (gcs) return `/gcs/${gcs}`;
-  if (/^projects\//.test(s)) return `/gcs/${s}`;
+  // /gcs/chuyen-nganh/… immutable 1 năm trên CF — bắt buộc ?v=SHELL_V.
+  if (gcs) return withAssetVersion(`/gcs/${gcs}`);
+  if (/^projects\//.test(s)) return withAssetVersion(`/gcs/${s}`);
   if (/^https?:\/\//.test(s)) return s;
   return withAssetVersion(s.replace(/^\//, ''));
 }
