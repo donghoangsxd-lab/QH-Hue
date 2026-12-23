@@ -1915,24 +1915,28 @@ function placeFloat(el, btn) {
   const phone = window.matchMedia('(max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px))').matches;
   if (phone) {
     el.style.top = '';
+    el.style.bottom = '';
     el.style.maxHeight = '';
     return;
   }
-  /* Desktop #sketchPalette: mép trên = nút 2 (#btnOverview), mép dưới = đáy #btnSketch. */
+  /* Desktop #sketchPalette (absolute trong .map-toolbar): neo đáy = đáy #btnSketch; max-height tới #btnOverview. */
   if (el.id === 'sketchPalette') {
     const bar = btn.closest('.map-toolbar') || el.closest('.map-toolbar');
     const topBtn = bar?.querySelector('#btnOverview');
     if (!bar || !topBtn) {
       el.style.top = '';
+      el.style.bottom = '';
       el.style.maxHeight = '';
       return;
     }
     const barRect = bar.getBoundingClientRect();
     const topRect = topBtn.getBoundingClientRect();
     const sketchRect = btn.getBoundingClientRect();
-    const top = Math.max(0, Math.round(topRect.top - barRect.top));
-    const maxH = Math.max(72, Math.round(sketchRect.bottom - topRect.top));
-    el.style.top = `${top}px`;
+    /* bottom theo hệ tọa độ absolute của .map-toolbar (không phải viewport). */
+    const bottom = Math.max(0, Math.round(barRect.bottom - sketchRect.bottom));
+    const maxH = Math.max(160, Math.round(sketchRect.bottom - topRect.top));
+    el.style.top = 'auto';
+    el.style.bottom = `${bottom}px`;
     el.style.maxHeight = `${maxH}px`;
     return;
   }
