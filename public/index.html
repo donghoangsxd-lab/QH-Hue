@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261223p"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261223q"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M18.5 4.5l2 2"/></symbol>
@@ -2529,13 +2529,16 @@
                 <div class="pd-mini-list" id="pdUrbanClassList"></div>
               </div>
             </article>
-            <article class="pd-card">
+            <article class="pd-card pd-a-urban">
               <div class="pd-card-head">
-                <h4>Dân số 40 đơn vị hành chính</h4>
-                <span class="pd-card-note">Bấm cột mở trục A</span>
+                <h4>Đô thị hiện trạng và quy hoạch</h4>
+                <span class="pd-card-note">Bấm hàng mở trục A</span>
               </div>
-              <div class="pd-ward-scroll">
-                <div class="pd-chart-box pd-chart-wards pd-chart-wards-40"><canvas id="pdChartUrbanPop"></canvas></div>
+              <div class="pd-table-wrap pd-table-fill pd-a-urban-table">
+                <table class="pd-table" id="pdUrbanTable">
+                  <thead><tr><th>Đô thị</th><th>HT 614</th><th>QH 756</th><th>Phường / xã</th></tr></thead>
+                  <tbody></tbody>
+                </table>
               </div>
             </article>
             <article class="pd-card">
@@ -2545,25 +2548,20 @@
               </div>
               <div class="pd-roadmap pd-roadmap-grid" id="pdUrbanRoadmap"></div>
             </article>
-            <article class="pd-card">
+            <article class="pd-card pd-a-pop">
+              <div class="pd-card-head">
+                <h4>Dân số 40 đơn vị hành chính</h4>
+                <span class="pd-card-note">Bấm cột mở trục A</span>
+              </div>
+              <div class="pd-chart-box pd-chart-fill pd-a-pop-chart"><canvas id="pdChartUrbanPop"></canvas></div>
+            </article>
+            <article class="pd-card pd-a-housing">
               <div class="pd-card-head">
                 <h4>Nhà ở QĐ 3474 &amp; Chuyển tiếp QĐ 1372</h4>
                 <span class="pd-card-note" id="pdHousingTotalNote">2021–2030</span>
               </div>
               <div class="pd-housing-bars" id="pdHousingBars"></div>
               <div class="pd-transition-box" id="pdTransition1372"></div>
-            </article>
-            <article class="pd-card pd-span-axis">
-              <div class="pd-card-head">
-                <h4>Đô thị hiện trạng và quy hoạch</h4>
-                <span class="pd-card-note">Bấm hàng mở trục A</span>
-              </div>
-              <div class="pd-table-wrap pd-table-fill">
-                <table class="pd-table" id="pdUrbanTable">
-                  <thead><tr><th>Đô thị</th><th>HT 614</th><th>QH 756</th><th>Phường / xã</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
             </article>
           </div>
         </section>
@@ -2870,6 +2868,6 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261223p (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261223p"></script></body></html>
+  <!-- SHELL_V 20261223q (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261223q"></script></body></html>
 
