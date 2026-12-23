@@ -32,6 +32,8 @@ import { countPlanDocs, countPendingDecisionFiles,
   planRowsFromSoTay, investRowsFromItems, filterCatalogRows, pairStatsFromPlanRows,
   catalogFilterOptions, catalogStatusOptions, catalogWardFilterOptions,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
+  catalogInvestWardStats, catalogInvestGroupStats, catalogInvestBoundStats,
+  catalogInvestPriorityStats, catalogInvestAreaStats,
   catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
   groupPlanRowsByLevel, arrangePlanRowsDefault, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
@@ -134,7 +136,7 @@ function isCatalogChartsCompactViewport() {
 function syncCatalogChartsCompact() {
   const btn = $('btnCatalogToggleCharts');
   const charts = $('catalogCharts');
-  const planOpen = source === 'plan' && charts && !charts.hidden;
+  const planOpen = (source === 'plan' || source === 'invest') && charts && !charts.hidden;
   const fullScreenPanel = document.body.classList.contains('bottom-max');
   const compact = planOpen && isCatalogChartsCompactViewport()
     && (!fullScreenPanel || phoneBottomShell());
@@ -217,7 +219,7 @@ function bDockRestore(key) {
 
 function isBDockDesktop() {
   const strip = $('catalogTopStrip');
-  return source === 'plan'
+  return (source === 'plan' || source === 'invest')
     && document.body.classList.contains('catalog-table-on')
     && !!B_DOCK_DESKTOP_MQ?.matches
     && !!strip && !strip.hidden;
@@ -412,14 +414,17 @@ function paintChrome() {
   const count = $('catalogCount');
   const validityTabs = $('catalogValidityTabs');
   const planOnly = source === 'plan';
+  const investOnly = source === 'invest';
+  document.body.classList.toggle('catalog-invest-mode', investOnly);
+  document.body.classList.toggle('catalog-plan-mode', planOnly);
   if (statusFilter) statusFilter.hidden = !planOnly;
-  if (wardFilter) wardFilter.hidden = !planOnly;
+  if (wardFilter) wardFilter.hidden = !(planOnly || investOnly);
   if (yearFromSel) yearFromSel.hidden = !planOnly;
   if (yearToSel) yearToSel.hidden = !planOnly;
   if (queryStat) queryStat.hidden = !planOnly;
-  if (charts) charts.hidden = !planOnly;
+  if (charts) charts.hidden = !(planOnly || investOnly);
   const topStrip = $('catalogTopStrip');
-  if (topStrip) topStrip.hidden = !planOnly;
+  if (topStrip) topStrip.hidden = !(planOnly || investOnly);
   if (summary) summary.hidden = !planOnly;
   if (legend) legend.hidden = !planOnly;
   if (dashBtn) dashBtn.hidden = !planOnly;
@@ -438,14 +443,34 @@ function paintChrome() {
   // Plan: tóm tắt đã có tổng — ẩn chip «N / N đồ án» trùng trên toolbar.
   if (count) count.hidden = planOnly;
   if (!planOnly || !isAdmin()) closeEditPanel();
+  const leftHead = $('catalogBLeftHead')?.querySelector('.catalog-b-head-title');
+  const rightHead = $('catalogBRightHead')?.querySelector('.catalog-b-head-title');
   if (source === 'invest') {
     if (title) title.textContent = 'DANH MỤC DỰ ÁN ĐẦU TƯ';
     if (colName) colName.textContent = 'Tên dự án';
     if (colScale) colScale.textContent = 'Chỉ tiêu';
+    if (leftHead) leftHead.textContent = 'PHÂN LOẠI DỰ ÁN';
+    if (rightHead) rightHead.textContent = 'THỐNG KÊ DỰ ÁN';
+    if (topStrip) {
+      const yearCard = topStrip.querySelector('[data-b-top="year"] .catalog-chart-title');
+      const wardCard = topStrip.querySelector('[data-b-top="ward"] .catalog-chart-title');
+      if (yearCard) yearCard.textContent = 'Ưu tiên × trạng thái ranh';
+      if (wardCard) wardCard.textContent = 'Số dự án theo 40 phường / xã';
+    }
+    const levelTitle = document.querySelector('#catalogCharts [data-b-chart="level"] .catalog-chart-title');
+    const statusTitle = document.querySelector('#catalogCharts [data-b-chart="status"] .catalog-chart-title');
+    const authTitle = document.querySelector('#catalogCharts [data-b-chart="authority"] .catalog-chart-title');
+    const docsTitle = document.querySelector('#catalogCharts [data-b-chart="docs"] .catalog-chart-title');
+    if (levelTitle) levelTitle.textContent = 'Theo nhóm dự án';
+    if (statusTitle) statusTitle.textContent = 'Trạng thái ranh';
+    if (authTitle) authTitle.textContent = 'Mức độ ưu tiên';
+    if (docsTitle) docsTitle.textContent = 'Phân bố diện tích';
   } else {
     if (title) title.textContent = 'DANH MỤC ĐỒ ÁN QUY HOẠCH';
     if (colName) colName.textContent = 'Tên quy hoạch';
     if (colScale) colScale.textContent = 'Cấp';
+    if (leftHead) leftHead.textContent = 'PHÂN LOẠI QUY HOẠCH';
+    if (rightHead) rightHead.textContent = 'THỐNG KÊ QUY HOẠCH';
     syncChartPageUi();
   }
   syncPlanColumns(planOnly);
@@ -2649,10 +2674,154 @@ function paintCatalogSideLegends({ status, level, docs }) {
   }
 }
 
+function paintInvestCharts() {
+  syncCatalogChartsCompact();
+  const wrap = $('catalogCharts');
+  if (!wrap || typeof Chart === 'undefined') {
+    destroyCharts();
+    return;
+  }
+  if (document.body.classList.contains('catalog-charts-folded')) return;
+  const chartRows = visibleRows.length ? visibleRows : rowsCache;
+  const group = catalogInvestGroupStats(chartRows);
+  const bound = catalogInvestBoundStats(chartRows);
+  const pri = catalogInvestPriorityStats(chartRows);
+  const area = catalogInvestAreaStats(chartRows);
+  const wardStats = catalogInvestWardStats(chartRows);
+  const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#cbd5e1';
+
+  const common = {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: 4 },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed?.y ?? ctx.parsed}` } } }
+  };
+
+  const lCanvas = $('catalogLevelChart');
+  if (lCanvas) {
+    if (levelChart && levelChart.canvas === lCanvas) {
+      levelChart.data.labels = group.labels.length ? group.labels : ['Chưa tải'];
+      levelChart.data.datasets[0].data = group.labels.length ? group.data : [0];
+      levelChart.update();
+    } else {
+      if (levelChart) levelChart.destroy();
+      levelChart = new Chart(lCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: group.labels.length ? group.labels : ['Chưa tải'],
+          datasets: [{
+            data: group.labels.length ? group.data : [0],
+            backgroundColor: group.labels.map((_, i) => ['#38bdf8', '#22d3ee', '#34d399', '#a3e635', '#fbbf24', '#fb923c', '#f87171', '#e879f9', '#818cf8', '#94a3b8'][i % 10]),
+            borderWidth: 0,
+            hoverOffset: 2
+          }]
+        },
+        options: { ...common, cutout: '62%' }
+      });
+    }
+  }
+
+  const sCanvas = $('catalogStatusChart');
+  if (sCanvas) {
+    if (statusChart && statusChart.canvas === sCanvas) {
+      statusChart.data.labels = bound.labels;
+      statusChart.data.datasets[0].data = bound.data;
+      statusChart.data.datasets[0].backgroundColor = bound.colors;
+      statusChart.update();
+    } else {
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(sCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: bound.labels,
+          datasets: [{ data: bound.data, backgroundColor: bound.colors, borderWidth: 0, hoverOffset: 2 }]
+        },
+        options: { ...common, cutout: '62%' }
+      });
+    }
+  }
+
+  paintCatalogSideLegends({
+    status: [bound.labels, bound.data, bound.colors],
+    level: [group.labels.length ? group.labels : ['Chưa tải'], group.labels.length ? group.data : [0], group.labels.map((_, i) => ['#38bdf8', '#22d3ee', '#34d399', '#a3e635', '#fbbf24', '#fb923c', '#f87171', '#e879f9', '#818cf8', '#94a3b8'][i % 10])]
+  });
+
+  const authLeg = $('catalogAuthLegend');
+  if (authLeg) {
+    authLeg.innerHTML = pri.labels.map((lab, i) =>
+      `<div class="catalog-leg-row"><i style="background:${pri.colors[i]}"></i><span>${lab}</span><b>${pri.data[i]}</b></div>`
+    ).join('');
+  }
+  const docsBars = $('catalogDocsBars');
+  if (docsBars) {
+    const sum = area.data.reduce((a, b) => a + b, 0) || 1;
+    docsBars.innerHTML = area.labels.map((lab, i) => {
+      const n = area.data[i] || 0;
+      const pct = Math.round((n / sum) * 1000) / 10;
+      return `<div class="catalog-doc-row"><span class="catalog-doc-name">${lab}</span><b>${n}</b><small>${pct}%</small><div class="catalog-doc-track"><div class="catalog-doc-fill" style="width:${Math.min(100, pct)}%;background:${area.colors[i]}"></div></div></div>`;
+    }).join('');
+  }
+
+  // Top strip: mặc định cột 40 phường; trang «year» = ưu tiên (cột đơn).
+  const strip = $('catalogTopStrip');
+  if (strip && !strip.hidden) {
+    syncTopPageUi();
+    const wC = $('catalogTopWardChart');
+    if (wC) {
+      const ds = [{
+        label: 'Dự án',
+        data: wardStats.counts,
+        backgroundColor: '#38bdf8',
+        borderWidth: 0,
+        maxBarThickness: 18,
+        fullNames: wardStats.fullNames
+      }];
+      const opts = stackedBarOpts({
+        tickColor,
+        xTick: { autoSkip: false, minRotation: 45, maxRotation: 45, callback(value) { return shortWardTick(this.getLabelForValue(value)); } }
+      });
+      opts.plugins.tooltip.callbacks.title = (items) => {
+        const i = items[0]?.dataIndex ?? 0;
+        return wardStats.fullNames[i] || wardStats.labels[i] || '';
+      };
+      topWardChart = upsertBarChart(topWardChart, wC, wardStats.labels, ds, opts);
+      try { topWardChart?.update('none'); } catch { /* */ }
+    }
+    const yC = $('catalogTopYearChart');
+    if (yC) {
+      const ds = [{
+        label: 'Số dự án',
+        data: pri.data,
+        backgroundColor: pri.colors,
+        borderWidth: 0,
+        maxBarThickness: 48
+      }];
+      const opts = stackedBarOpts({ tickColor });
+      topYearChart = upsertBarChart(topYearChart, yC, pri.labels, ds, opts);
+      try { topYearChart?.update('none'); } catch { /* */ }
+    }
+    const note = $('catalogTopWardNote');
+    if (note) {
+      note.textContent = wardStats.unmatched
+        ? `${wardStats.unmatched} dự án chưa gán được vào 40 phường/xã.`
+        : '';
+      note.hidden = topPage !== 'ward';
+    }
+  }
+}
+
 function paintCharts() {
   syncCatalogChartsCompact();
   const wrap = $('catalogCharts');
-  if (!wrap || source !== 'plan' || typeof Chart === 'undefined') {
+  if (!wrap || typeof Chart === 'undefined') {
+    destroyCharts();
+    return;
+  }
+  if (source === 'invest') {
+    paintInvestCharts();
+    return;
+  }
+  if (source !== 'plan') {
     destroyCharts();
     return;
   }
@@ -2901,7 +3070,8 @@ export async function openCatalogTable(opts = {}) {
   filterYearTo = preset?.yearTo != null ? String(preset.yearTo) : '';
   sortKeys = [];
   expandedDccb.clear();
-  chartPage = 'year';
+  chartPage = source === 'invest' ? 'ward' : 'year';
+  topPage = source === 'invest' ? 'ward' : 'year';
   validityOn = preset?.validity === 'expired' ? false : true;
   const search = $('catalogSearch');
   if (search) {
@@ -2950,7 +3120,13 @@ export function closeCatalogTable({ user = false } = {}) {
   closeEditPanel();
   setCatalogMode(false);
   destroyCharts();
-  document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open', 'catalog-compact-view');
+  document.body.classList.remove(
+    'catalog-charts-folded',
+    'catalog-charts-user-open',
+    'catalog-compact-view',
+    'catalog-invest-mode',
+    'catalog-plan-mode'
+  );
   syncMaxBtn();
   if (user) document.dispatchEvent(new CustomEvent('qh:catalog-user-closed'));
 }

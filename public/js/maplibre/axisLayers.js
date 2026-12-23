@@ -2557,13 +2557,20 @@ async function ensureInvest() {
     investFc = raw?.type === 'FeatureCollection' ? raw : emptyFc();
     const pts = [];
     for (const f of investFc.features || []) {
-      const c = geomCentroid(f.geometry);
-      if (!c) continue;
       const name = f.properties?.name || '';
       const dtGroup = f.properties?.dtGroup
         || f.properties?.groupId
         || classifyInvestGroup(f.properties || {}, name)
         || 'khac';
+      // Gắn dtGroup lên polygon để lọc ranh theo checkbox nhóm Chú giải.
+      f.properties = {
+        ...(f.properties || {}),
+        name,
+        dtGroup: dtGroup || 'khac',
+        groupId: f.properties?.groupId || dtGroup || 'khac'
+      };
+      const c = geomCentroid(f.geometry);
+      if (!c) continue;
       const look = sectorOf(f.properties?.linhVuc || '', dtGroup, name);
       pts.push({
         type: 'Feature',
@@ -2582,8 +2589,9 @@ async function ensureInvest() {
   await registerInfraIcons(map).catch(() => {});
   if (api?.setInvest) {
     api.setInvest(investFc);
-    api.setLayerVisible?.(INFRA_LAYER.investFill, true);
-    api.setLayerVisible?.(INFRA_LAYER.investLine, true);
+    // Không ép hiện fill/line — visibility theo chk_invest × nhóm chú giải (axesUi).
+    api.setLayerVisible?.(INFRA_LAYER.investFill, false);
+    api.setLayerVisible?.(INFRA_LAYER.investLine, false);
     // Magenta giống Leaflet (đè paint mặc định nếu layer đã tạo trước).
     try {
       if (map.getLayer(INFRA_LAYER.investFill)) {

@@ -5627,6 +5627,35 @@ body[data-bottom-axis="dautu"]:not(.catalog-table-on):not(.project-review) .bp-a
 .bp-axis-host .bp-part2 { border-left: 1px solid var(--border-color); }
 .bp-axis-host .bp-part2 .bp-part-head .bp-title-wrap { flex: 1; min-width: 0; }
 .bp-axis-host .bp-part2 .bp-part-head .bp-overview-toolbar { flex-shrink: 0; }
+/* Trục F overview (khi đóng catalog): dock 1/5 donut nhóm + 4/5 cột 40 phường/xã */
+.bp-axis-host[data-axis="dautu"] { grid-template-columns: 20% minmax(0, 1fr); }
+.bp-axis-host[data-axis="dautu"] .bp-axis-body-right {
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 0.55fr);
+}
+.bp-axis-host[data-axis="dautu"] .bp-axis-legend-tight {
+  font-size: 10px;
+  line-height: 1.25;
+}
+.bp-axis-host[data-axis="dautu"] .bp-axis-legend-tight .pie-legend-row { gap: 2px; padding: 1px 0; }
+.invest-map-tip {
+  font: 600 12px/1.35 var(--axis-font, system-ui, sans-serif);
+  color: #f8fafc;
+  padding: 2px 0;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.invest-tip-popup .maplibregl-popup-content {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(253, 230, 138, 0.45);
+  border-radius: 6px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.invest-tip-popup .maplibregl-popup-tip { border-top-color: rgba(15, 23, 42, 0.92); }
+
 /* Trục A (Đô thị): giữ nguyên tỷ lệ 2 cột như trục D (biểu đồ hẹp bên trái, 4 bảng chấm điểm đô thị co giãn bên phải) */
 .bp-axis-host[data-axis="hanhchinh"] { grid-template-columns: max-content minmax(0, 1fr); }
 .bp-axis-host[data-axis="hanhchinh"] .bp-part2 .bp-part-head .bp-title-wrap { flex: 0 0 auto; }
@@ -14382,6 +14411,44 @@ html.is-phone .esc-hint {
   body.bottom-max.catalog-table-on #catalogCharts .catalog-age-bars .pd-age-row { font-size: 10.5px; }
   body.catalog-table-on #catalogTopStrip .catalog-top-card[data-b-top="year"] .catalog-chart-legend-inline { display: none; }
 }
+/* F CATALOG: dock 1/5 donut nhóm + 4/5 cột 40 PX; phóng to trái 4 biểu đồ (nhóm / ranh / ưu tiên / diện tích), phải cột PX + bảng. */
+@media (min-width: 901px) {
+  body.catalog-invest-mode.catalog-table-on:not(.bottom-max) #catalogCharts [data-b-chart]:not([data-b-chart="level"]) {
+    display: none !important;
+  }
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts [data-b-chart="status"],
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts [data-b-chart="authority"],
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts [data-b-chart="docs"] {
+    display: flex !important;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px 8px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    background: rgba(15, 23, 42, 0.35);
+  }
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts [data-b-chart="age"],
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts [data-b-chart="year"] {
+    display: none !important;
+  }
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogTableHost:has(> #catalogCharts:not([hidden])) > #catalogCharts {
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+  }
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts .catalog-chart-docs,
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts .catalog-chart-docs .catalog-docs-bars {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  body.catalog-invest-mode.bottom-max.catalog-table-on #catalogCharts .catalog-chart-legend {
+    display: flex !important;
+  }
+}
+
 /* B CATALOG LEFT DONUT: cot 1/5 ben trai (dock va phong to, desktop) = donut theo cap quy hoach + dong tung cap (so, %) + «Rà soát tuổi đồ án».
    Lap day cot, khong de trong. Cac bieu do cot trai khac an tren desktop. Dien thoai khong doi. */
 .catalog-age-summary { display: none; }

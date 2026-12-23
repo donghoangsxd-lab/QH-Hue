@@ -702,6 +702,7 @@ export function investRowsFromItems(items) {
     const place = sheetEntry(sheet, /địa điểm/i);
     const field = sheetEntry(sheet, /lĩnh vực/i) || p.sector?.label || '';
     const priority = sheetEntry(sheet, /ưu tiên/i);
+    const wards = findCatalogWardsInText([place, p.title || ''].join(' '));
     const scale = pickInvestScale({
       groupId: p.dtGroup,
       sheet,
@@ -719,18 +720,120 @@ export function investRowsFromItems(items) {
       name: p.title || '',
       fullName: p.title || '',
       ward: place || '',
+      wards,
       scale: formatInvestScale(scale),
       scaleLabel: scale?.label || '',
       level: p.dtGroup || 'khac',
       areaText: p.areaText || '',
       groupLabel: investGroupLabel(p.dtGroup) || '',
-      status: '',
-      statusLabel: '',
+      field,
+      priority: String(priority || ''),
+      status: p.hasBoundary ? 'co_ranh' : 'chua_ranh',
+      statusLabel: p.hasBoundary ? 'Có ranh' : 'Chưa ranh',
       hasBoundary: !!p.hasBoundary,
       note: notes.join(' · '),
       zoomKey: String(p.id || '')
     };
   }).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+
+/** Số dự án theo 40 phường/xã (một chuỗi cột). */
+export function catalogInvestWardStats(rows, wardNames = WARD_NAMES) {
+  const names = (Array.isArray(wardNames) && wardNames.length ? wardNames : WARD_NAMES).slice();
+  const idx = new Map(names.map((n, i) => [n, i]));
+  const counts = names.map(() => 0);
+  let unmatched = 0;
+  for (const r of rows || []) {
+    const list = Array.isArray(r.wards) && r.wards.length
+      ? r.wards
+      : findCatalogWardsInText([r.ward, r.name, r.fullName].join(' '), names);
+    if (!list.length) {
+      unmatched += 1;
+      continue;
+    }
+    for (const w of list) {
+      const i = idx.get(w);
+      if (i != null) counts[i] += 1;
+    }
+  }
+  return {
+    labels: names.map(shortWardLabel),
+    fullNames: names,
+    counts,
+    unmatched,
+    total: (rows || []).length
+  };
+}
+
+export function catalogInvestGroupStats(rows) {
+  const map = new Map();
+  for (const r of rows || []) {
+    const lab = r.groupLabel || investGroupLabel(r.level) || 'Khác';
+    map.set(lab, (map.get(lab) || 0) + 1);
+  }
+  const labels = [...map.keys()].sort((a, b) => (map.get(b) || 0) - (map.get(a) || 0));
+  return { labels, data: labels.map((k) => map.get(k) || 0) };
+}
+
+export function catalogInvestBoundStats(rows) {
+  let co = 0;
+  let chua = 0;
+  for (const r of rows || []) {
+    if (r.hasBoundary) co += 1;
+    else chua += 1;
+  }
+  return {
+    labels: ['Có ranh', 'Chưa ranh'],
+    data: [co, chua],
+    colors: ['#34d399', '#f87171']
+  };
+}
+
+export function catalogInvestPriorityStats(rows) {
+  let pri = 0;
+  let rest = 0;
+  for (const r of rows || []) {
+    if (String(r.priority || '').includes('*')) pri += 1;
+    else rest += 1;
+  }
+  return {
+    labels: ['Ưu tiên (*)', 'Còn lại'],
+    data: [pri, rest],
+    colors: ['#fbbf24', '#94a3b8']
+  };
+}
+
+function investAreaHaFromText(txt) {
+  const s = String(txt || '').trim();
+  if (!s || s === '-') return null;
+  const m = s.match(/\d[\d.,]*/);
+  if (!m) return null;
+  let raw = m[0];
+  if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/\./g, '').replace(',', '.');
+  else raw = raw.replace(',', '.');
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return /m²|m2/i.test(s) ? n / 10000 : n;
+}
+
+const INVEST_AREA_BINS = [
+  { label: '<5 ha', test: (a) => a < 5 },
+  { label: '5–20 ha', test: (a) => a >= 5 && a < 20 },
+  { label: '20–50 ha', test: (a) => a >= 20 && a < 50 },
+  { label: '50–200 ha', test: (a) => a >= 50 && a < 200 },
+  { label: '≥200 ha', test: (a) => a >= 200 }
+];
+
+export function catalogInvestAreaStats(rows) {
+  const known = (rows || []).map((r) => investAreaHaFromText(r.areaText)).filter((a) => a != null);
+  const data = INVEST_AREA_BINS.map((b) => known.filter((a) => b.test(a)).length);
+  return {
+    labels: INVEST_AREA_BINS.map((b) => b.label),
+    data,
+    colors: ['#22d3ee', '#38bdf8', '#34d399', '#fbbf24', '#fb923c'],
+    known: known.length,
+    total: (rows || []).length
+  };
 }
 
 /** Giá trị droplist «Chưa gán phường»: đồ án không gán được vào 40 phường/xã. */

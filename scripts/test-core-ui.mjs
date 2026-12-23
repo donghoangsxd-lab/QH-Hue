@@ -764,8 +764,11 @@ assert.doesNotMatch(read('public/js/investLayer.js'), /data-invest-legend-group|
 assert.match(read('public/js/investLayer.js'), /data-invest-pin/);
 assert.match(read('public/js/investLayer.js'), /pinGroupsOn\.has\(p\.dtGroup\)/);
 assert.match(read('public/js/chuyenNganh.js'), /resetInvestPins/);
-assert.match(read('docs/ui-spec.md'), /Tất cả ghim/);
+assert.match(read('docs/ui-spec.md'), /Tất cả ghim|Tất cả nhóm/);
 assert.match(read('docs/ui-spec.md'), /data-invest-pin/);
+assert.match(read('public/js/maplibre/axesUi.js'), /qh:invest-pins/);
+assert.match(read('public/js/maplibre/investHoverGl.js'), /wireInvestHoverGl/);
+assert.match(read('public/js/investLayer.js'), /hidePin/);
 assert.doesNotMatch(read('docs/ui-spec.md'), /không checkbox từng nhóm trong Chú giải/);
 assert.doesNotMatch(read('public/js/legendPanel.js'), /LEGEND_OFF = new Set\(\[[^\]]*dautu/);
 assert.match(read('docs/ui-spec.md'), /F\. Dự án đầu tư/);

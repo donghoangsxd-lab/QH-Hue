@@ -272,18 +272,23 @@ function pinBox(id, label, on) {
   return `<input type="checkbox" data-invest-pin="${escapeHtml(id)}"${on ? ' checked' : ''} aria-label="${escapeHtml(label)}">`;
 }
 
+/** Nhóm đang tick trong Chú giải — ghim và ranh cùng theo. */
+export function investPinGroupsOn() {
+  return [...pinGroupsOn];
+}
+
 function allPinsOn() {
   return INVEST_GROUPS.length > 0 && INVEST_GROUPS.every(g => pinGroupsOn.has(g.id));
 }
 
-/** Chú giải trục F: swatch ranh luôn là ký hiệu; ghim từng nhóm do checkbox (tắt sẵn). */
+/** Chú giải trục F: swatch ranh là ký hiệu; checkbox nhóm bật/tắt cả ghim + ranh (tắt sẵn). */
 export function investLegendHtml() {
   const row = (look, label, id) =>
-    `<label class="htkt-legend-row invest-legend-row is-pin">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${escapeHtml(label)}</span>${pinBox(id, `Hiện ghim ${label}`, pinGroupsOn.has(id))}</label>`;
+    `<label class="htkt-legend-row invest-legend-row is-pin">${sectorDropSvg(look, 'invest-drop invest-legend-drop')}<span>${escapeHtml(label)}</span>${pinBox(id, `Hiện ghim và ranh ${label}`, pinGroupsOn.has(id))}</label>`;
   const bound = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch" aria-hidden="true"></i><span>Ranh dự án</span></div>`;
   const pending = `<div class="htkt-legend-row invest-legend-row"><i class="invest-bound-swatch is-pending" aria-hidden="true"></i><span>Ranh đề xuất (chờ duyệt)</span></div>`;
   let html = `<div class="invest-legend-block"><b class="invest-legend-h">Ký hiệu chung</b>${bound}${pending}</div>`;
-  html += `<div class="invest-legend-block"><label class="invest-legend-h invest-pin-all"><span>Nhóm dự án</span>${pinBox('all', 'Tất cả ghim', allPinsOn())}<span class="invest-pin-all-lab">Tất cả ghim</span></label>`;
+  html += `<div class="invest-legend-block"><label class="invest-legend-h invest-pin-all"><span>Nhóm dự án</span>${pinBox('all', 'Tất cả ghim và ranh', allPinsOn())}<span class="invest-pin-all-lab">Tất cả nhóm</span></label>`;
   for (const g of INVEST_GROUPS) {
     const look = GROUP_LOOK[g.id] || lookOf('layers', '#64748b', '#334155', g.label);
     html += row(look, g.label || g.title || g.id, g.id);
@@ -321,17 +326,22 @@ function applyInvestPinChange(input) {
   else pinGroupsOn.delete(id);
   syncInvestPinLegend();
   if (visible && pack) redrawMaps();
+  document.dispatchEvent(new CustomEvent('qh:invest-pins', {
+    detail: { groups: investPinGroupsOn() }
+  }));
 }
 
-/** Mỗi lần vào F từ trục khác: ghim tắt, ranh canvas giữ nguyên. */
+/** Mỗi lần vào F từ trục khác: ghim + ranh theo nhóm tắt hết. */
 export function resetInvestPins() {
   if (!pinGroupsOn.size) {
     syncInvestPinLegend();
+    document.dispatchEvent(new CustomEvent('qh:invest-pins', { detail: { groups: [] } }));
     return;
   }
   pinGroupsOn.clear();
   syncInvestPinLegend();
   if (visible && pack) redrawMaps();
+  document.dispatchEvent(new CustomEvent('qh:invest-pins', { detail: { groups: [] } }));
 }
 
 function entry(row, re) {
@@ -1396,9 +1406,12 @@ function shownPack(features) {
   const tab = activeDtTab();
   const drop = new Set();
   projectList(features).forEach(p => {
-    if (!isAllTab(tab) && p.dtGroup !== tab) {
-      p.members.forEach(f => drop.add(f));
-    }
+    const hideTab = !isAllTab(tab) && p.dtGroup !== tab;
+    const hidePin = !p.dtGroup || !pinGroupsOn.has(p.dtGroup);
+    if (!hideTab && !hidePin) return;
+    p.members.forEach((f) => {
+      if (!keepInvestFeature(f)) drop.add(f);
+    });
   });
   return features.filter(f => f.geometry && !drop.has(f));
 }

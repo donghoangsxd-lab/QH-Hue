@@ -563,49 +563,61 @@ function wireInvestMapClicks() {
   }
 }
 
-/** Ghim đầu tư: Leaflet pinGroupsOn — mặc định tắt; tick Chú giải mới hiện symbol. */
+/**
+ * Ghim + ranh đầu tư theo checkbox nhóm Chú giải (pinGroupsOn).
+ * Mặc định tắt hết nhóm → không hiện symbol lẫn fill/line; tick nhóm thì cả hai cùng lọc theo dtGroup.
+ */
 function wireInvestPinLegend() {
   const map = mapGl();
   if (!map || document.documentElement.dataset.mlInvestPin) return;
   document.documentElement.dataset.mlInvestPin = '1';
   const syncPins = () => {
-    const layerId = 'axis-invest-circle';
-    if (!map.getLayer(layerId)) return;
     const boxes = [...document.querySelectorAll('#legendDauTu input[data-invest-pin]')];
-    const any = boxes.some((el) => el.checked && el.getAttribute('data-invest-pin') !== 'all');
-    const allBox = document.querySelector('#legendDauTu input[data-invest-pin="all"]');
-    const on = any || !!allBox?.checked;
-    try {
-      map.setLayoutProperty(layerId, 'visibility', on ? 'visible' : 'none');
-    } catch { /* */ }
-    if (!on) return;
     const allowed = boxes
       .filter((el) => el.checked && el.getAttribute('data-invest-pin') !== 'all')
       .map((el) => el.getAttribute('data-invest-pin'));
-    const filter = allowed.length
-      ? ['in', ['get', 'dtGroup'], ['literal', allowed]]
-      : ['==', ['get', 'dtGroup'], '__none__'];
-    try { map.setFilter(layerId, filter); } catch { /* */ }
+    const master = !!document.getElementById('chk_invest')?.checked;
+    const on = master && allowed.length > 0;
+    const groupFilter = allowed.length
+      ? ['in', ['coalesce', ['get', 'dtGroup'], ['get', 'groupId'], ''], ['literal', allowed]]
+      : ['==', ['coalesce', ['get', 'dtGroup'], ['get', 'groupId'], ''], '__none__'];
+    const pinId = 'axis-invest-circle';
+    if (map.getLayer(pinId)) {
+      try { map.setLayoutProperty(pinId, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+      if (on) {
+        try { map.setFilter(pinId, groupFilter); } catch { /* */ }
+      }
+    }
+    for (const id of [INFRA_LAYER.investFill, INFRA_LAYER.investLine]) {
+      if (!map.getLayer(id)) continue;
+      try { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); } catch { /* */ }
+      if (on) {
+        try { map.setFilter(id, groupFilter); } catch { /* */ }
+      }
+    }
   };
   document.addEventListener('change', (e) => {
     if (!isMapLibre()) return;
     const t = e.target;
-    if (t?.matches?.('input[data-invest-pin]')) syncPins();
+    if (t?.matches?.('input[data-invest-pin]') || t?.id === 'chk_invest') syncPins();
+  });
+  document.addEventListener('qh:invest-pins', () => {
+    if (isMapLibre()) queueMicrotask(syncPins);
   });
   document.addEventListener('qh:axis-shown', (e) => {
     if (e.detail?.id === 'dautu') queueMicrotask(syncPins);
   });
+  queueMicrotask(syncPins);
 }
 
 function wireInvestLayers() {
   const api = infraApi();
   if (!api) return;
   const sync = () => {
-    const invest = !!document.getElementById('chk_invest')?.checked;
     const apt = !!document.getElementById('chk_c14')?.checked;
-    api.setLayerVisible?.(INFRA_LAYER.investFill, invest);
-    api.setLayerVisible?.(INFRA_LAYER.investLine, invest);
     api.setLayerVisible?.(INFRA_LAYER.apartment, apt);
+    // Fill/line do wireInvestPinLegend (chk_invest × nhóm chú giải).
+    document.dispatchEvent(new CustomEvent('qh:invest-pins'));
   };
   ['chk_invest', 'chk_c14'].forEach((id) => {
     const el = document.getElementById(id);
@@ -1086,6 +1098,11 @@ export async function bootAxesUi(bootCtx) {
   wireInvestLayers();
   wireInvestPinLegend();
   wireInvestMapClicks();
+  import('./investHoverGl.js').then((m) => {
+    try { m.wireInvestHoverGl(mapGl()); } catch (err) {
+      console.warn('[maplibre-axes] investHover', err);
+    }
+  }).catch((err) => console.warn('[maplibre-axes] investHover import', err));
   wireCnLayerChecks();
   wireHeatmap();
   wireArchClicks();
