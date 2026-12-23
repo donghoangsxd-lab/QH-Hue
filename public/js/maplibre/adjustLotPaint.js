@@ -137,6 +137,10 @@ export function basePlanSourceIdForLevel(level) {
 /**
  * Đủ điều kiện phủ ĐCCB lên đồ án gốc trên MapLibre.
  * Leaflet / thiếu map → true (không chặn). Chưa mount / chưa load source → false.
+ *
+ * stayReady: nguồn đã từng sẵn sàng và vẫn đang mount — giữ ĐCCB hiện khi
+ * areTilesLoaded / isSourceLoaded tạm false (zoom, lớp nền khác, PMTiles còn tải).
+ * Không stayReady thì vẫn chờ sourceLoaded + tilesLoaded lần đầu (tránh ĐCCB hiện trước ~10s).
  */
 export function isAdjustBasePlanReady({
   engine,
@@ -144,12 +148,27 @@ export function isAdjustBasePlanReady({
   sourceId = '',
   sourceMounted = false,
   sourceLoaded = false,
-  tilesLoaded = true
+  tilesLoaded = true,
+  stayReady = false
 } = {}) {
   if (engine !== 'maplibre') return true;
   if (!parentShown) return false;
   if (!sourceId) return true;
   if (!sourceMounted) return false;
+  if (stayReady) return true;
   if (!sourceLoaded) return false;
   return tilesLoaded !== false;
+}
+
+/**
+ * Cập nhật latch nguồn gốc đã sẵn sàng (pure — dùng cho unit check).
+ * Bỏ khóa khi source unmount; ghi khi vừa ready lần đầu.
+ */
+export function nextBasePlanReadyLatch(latch, { sourceId = '', sourceMounted = false, ready = false } = {}) {
+  const next = latch instanceof Set ? new Set(latch) : new Set();
+  const sid = String(sourceId || '').trim();
+  if (!sid) return next;
+  if (!sourceMounted) next.delete(sid);
+  else if (ready) next.add(sid);
+  return next;
 }
