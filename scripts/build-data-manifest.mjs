@@ -33,7 +33,7 @@ const EXTRA_JSON = [
  * Worker phục vụ /gcs/<key>. Giữ khi rebuild để MapLibre đọc bộ gộp.
  */
 export const EXTERNAL_GCS_FILES = {
-  'maplibre/qhc_10000.894f684c2302.pmtiles': '894f684c2302',
+  'maplibre/qhc_10000.cc2804143e4d.pmtiles': 'cc2804143e4d',
   'maplibre/qhpk_2000.aebc0276a7e8.pmtiles': 'aebc0276a7e8',
   'maplibre/qhct_500.7aa5fc4935c6.pmtiles': '7aa5fc4935c6',
   'maplibre/ranh_do_an.3d9a431a2e61.pmtiles': '3d9a431a2e61',

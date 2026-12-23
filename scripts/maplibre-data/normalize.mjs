@@ -190,7 +190,9 @@ async function main() {
     missingSoftSample: [],
     unknownCodeCount: 0,
     unknownCodes: [],
-    biThayTheCount: 0
+    biThayTheCount: 0,
+    qhcMuc04LeakCount: 0,
+    qhcMuc04Leak: []
   };
 
   const t0 = Date.now();
@@ -265,6 +267,9 @@ async function main() {
         : 'Chưa gắn được bi_thay_the chi tiết theo giao polygon (cần GeoJSON + mask điều chỉnh cục bộ trên Linux).',
       validation.unknownCodeCount
         ? `${validation.unknownCodeCount} mã loai_dat chưa map TT16/CAD — xem unknownCodes.`
+        : null,
+      validation.qhcMuc04LeakCount
+        ? `FAIL: ${validation.qhcMuc04LeakCount} lô QHC 1/10.000 còn mã Mục 04 (O-NO/NN…) — phải Mục 02 C-*.`
         : null
     ].filter(Boolean),
     validation,
@@ -278,6 +283,7 @@ async function main() {
       emptyId: p.validation.emptyIdCount,
       duplicates: p.validation.duplicateIdCount,
       unknownCodes: p.validation.unknownCodeCount,
+      qhcMuc04Leak: p.validation.qhcMuc04LeakCount || 0,
       biThayThe: p.validation.biThayTheCount
     }))
   };
@@ -285,16 +291,22 @@ async function main() {
   ensureDir(OUT_DEFAULT);
   const reportPath = path.join(OUT_DEFAULT, 'normalize-report.json');
   fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  const ok = validation.qhcMuc04LeakCount === 0;
   process.stdout.write(`${JSON.stringify({
-    ok: true,
+    ok,
     report: relPosix(reportPath),
     plans: report.processedPlans,
     features: validation.featureCount,
     duplicates: validation.duplicateIdCount,
     unknownCodes: validation.unknownCodeCount,
+    qhcMuc04Leak: validation.qhcMuc04LeakCount,
     estimates: warnings.map((w) => ({ file: w.file, pretty: w.pretty, warn: w.warn })),
     openProblems: report.openProblems
   }, null, 2)}\n`);
+  if (!ok) {
+    console.error('normalize: qhc_10000 còn mã Mục 04 — sửa resolveLoaiDat / alias rồi chạy lại.');
+    process.exit(1);
+  }
 }
 
 main().catch((err) => {

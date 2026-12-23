@@ -54,7 +54,8 @@ export function normalizeFeature(raw, plan, { biThayThe = false } = {}) {
     layer: raw.layer,
     name: raw.name,
     ma: raw.loaiDatRaw || '',
-    loaiDat: raw.loaiDatRaw || ''
+    loaiDat: raw.loaiDatRaw || '',
+    cap: plan.cap
   });
   const area = raw.area_m2 != null && Number.isFinite(raw.area_m2)
     ? Number(raw.area_m2)

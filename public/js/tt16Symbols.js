@@ -255,6 +255,77 @@ const QHC_LEGEND_GROUPS = [
   ['Khu đất ngoài dân dụng', ["C-CN", "C-DT", "C-CQ", "C-DL", "C-YT", "C-VHTT", "C-CXHC", "C-CXCD", "C-DTTG", "C-DCNT", "C-AN", "C-QP", "C-GTDN", "C-HTNG"]],
   ['Nông nghiệp và chức năng khác', ["C-NN", "C-RDD", "C-RPH", "C-RSX", "BBC", "C-TS", "C-CSD", "C-HO", "C-SS", "C-MNB"]]
 ];
+export const QHC_LEGEND_KEYS = QHC_LEGEND_GROUPS.flatMap(([, keys]) => keys);
+
+/**
+ * Mục 04 (QHPK) / hạ tầng chi tiết → Mục 02 (QHC 1/10.000, khóa C-*).
+ * Dùng theo cấp quy hoạch (cap=qhc / slug qhc-*), không theo từng đồ án.
+ * BBC / SX-VL / NTR: TT16 Mục 02 không có ô riêng — giữ mã dùng chung (chú giải QHC vẫn liệt kê BBC).
+ */
+export const MUC04_TO_QHC = {
+  'O-NO': 'C-DVO',
+  'O-HH': 'C-HH',
+  'O-LX': 'C-DCNT',
+  'CX-HC': 'C-CXHC',
+  'CX-CD': 'C-CXCD',
+  'SX-CN': 'C-CN',
+  'CC-DV': 'C-DVCC',
+  'DT-NC': 'C-DT',
+  CQ: 'C-CQDT',
+  DL: 'C-DL',
+  'DT-TG': 'C-DTTG',
+  AN: 'C-AN',
+  QP: 'C-QP',
+  GT: 'C-GTDT',
+  HTK: 'C-HTDT',
+  NN: 'C-NN',
+  RDD: 'C-RDD',
+  RPH: 'C-RPH',
+  RSX: 'C-RSX',
+  TS: 'C-TS',
+  HO: 'C-HO',
+  SS: 'C-SS',
+  MNB: 'C-MNB',
+  DCS: 'C-CSD',
+  '12-CSD': 'C-CSD',
+  '1-CV': 'C-CXDT',
+  '2-BDX': 'C-HTDT',
+  '3-MN': 'C-DT',
+  '4-TH': 'C-DT',
+  '5-THCS': 'C-DT',
+  '6-THPT': 'C-DT',
+  '7-YT': 'C-YT',
+  '8-VH': 'C-VHTT',
+  TDTT: 'C-VHTT',
+  '9-TM': 'C-DVCC'
+};
+
+/** Khóa Mục 04 (và mã hạ tầng chi tiết) bị coi là lệch hệ khi xuất hiện trên tile qhc_10000. */
+export const QHC_FORBIDDEN_MUC04 = new Set(Object.keys(MUC04_TO_QHC));
+
+/** true khi slug/cap thuộc cấp QHC 1/10.000 (không gồm QHCT / QHPK / QHC25). */
+export function isQhc10000Cap(capOrSlug) {
+  const s = String(capOrSlug || '').trim().toLowerCase();
+  if (!s) return false;
+  if (s === 'qhc' || s === 'qhc10' || s === 'qhc_10000' || s === 'qhc10000') return true;
+  if (s.startsWith('qhct-') || s === 'qhct' || s.startsWith('qhpk-') || s === 'qhpk') return false;
+  if (s.startsWith('qhc-')) return true;
+  return false;
+}
+
+/** Chuẩn hóa khóa TT16 sang Mục 02 khi đang ở cấp QHC 1/10.000; giữ nguyên nếu đã C-* / BBC / mã Mục 02 hợp lệ. */
+export function toQhcMuc02Key(key) {
+  const k = String(key || '').trim();
+  if (!k) return '';
+  if (k.startsWith('C-') || k === 'BBC' || k === 'SX-VL' || k === 'NTR') return k;
+  return MUC04_TO_QHC[k] || k;
+}
+
+/** Áp Mục 02 khi cap/slug là QHC 1/10.000; QHPK/QHCT giữ nguyên. */
+export function normalizeLoaiDatForCap(key, capOrSlug) {
+  if (!isQhc10000Cap(capOrSlug)) return String(key || '').trim();
+  return toQhcMuc02Key(key);
+}
 
 // Bộ ký hiệu theo cấp đồ án (tab Chú giải); khóa trùng data-legend-set trong index.html.
 // Bộ chưa có nhóm hiện dòng pending; bổ sung ký hiệu: thêm [tên nhóm, [khóa TT16_STYLES]] vào groups
@@ -864,6 +935,8 @@ export function isRuChaMangrovePlanting(layerName, lotName = '') {
 export function landPatternKeyForScheme(slug, layerName, lotName = '') {
   const key = landPatternKey(layerName, lotName);
   if (slug === RU_CHA_SLUG && isRuChaMangrovePlanting(layerName, lotName)) return '1-CV';
+  // Mọi đồ án QHC 1/10.000 (kể cả đồ án mới sau này): chung Mục 02 C-* — không rẽ theo slug từng đồ án.
+  if (isQhc10000Cap(slug)) return toQhcMuc02Key(key);
   return key;
 }
 
@@ -1645,11 +1718,26 @@ export function loaiDatAliasesForTt16Key(key) {
     if (code !== k) continue;
     for (const c of codes || []) out.add(String(c));
   }
+  // QHC Mục 02: lớp hatch C-* cũng khớp mã Mục 04 còn sót trên tile cũ (O-NO ↔ C-DVO…).
+  if (k.startsWith('C-')) {
+    for (const [muc04, muc02] of Object.entries(MUC04_TO_QHC)) {
+      if (muc02 !== k) continue;
+      out.add(muc04);
+      const muc04Layer = TT16_STYLES[muc04]?.layer;
+      if (muc04Layer) out.add(String(muc04Layer));
+      for (const [code, codes] of PATTERN_CODES) {
+        if (code !== muc04) continue;
+        for (const c of codes || []) out.add(String(c));
+      }
+    }
+  }
   // Biến thể hoa thường — tile QHCT hay ghi DAT_Cayxanhhanche, PATTERN_CODES ghi DAT_CAYXANHHANCHE.
   // Lớp tên tự do được xếp về NN dù có chữ «du lịch» (QHPK Hương Vinh): hatch NN lọc theo loai_dat/l nên phải thêm tên lớp.
-  if (k === 'NN') for (const v of FREE_TEXT_NN_LAYERS) out.add(v);
+  if (k === 'NN' || k === 'C-NN') for (const v of FREE_TEXT_NN_LAYERS) out.add(v);
   // Tên lớp tự do xếp theo chữ đứng đầu: hatch của khóa đích lọc theo loai_dat/l nên phải thêm tên lớp.
   for (const v of FREE_TEXT_LEADING_LAYERS[k] || []) out.add(v);
+  if (k === 'C-HH') for (const v of FREE_TEXT_LEADING_LAYERS['O-HH'] || []) out.add(v);
+  if (k === 'C-DVCC') for (const v of FREE_TEXT_LEADING_LAYERS['9-TM'] || []) out.add(v);
   for (const v of [...out]) {
     out.add(v.toUpperCase());
     out.add(v.toLowerCase());

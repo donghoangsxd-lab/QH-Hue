@@ -13,7 +13,9 @@ import {
   LOT_SLIDER_DEFAULT,
   getLotOpacity,
   patternDominantAxis,
-  loaiDatAliasesForTt16Key
+  loaiDatAliasesForTt16Key,
+  isQhc10000Cap,
+  toQhcMuc02Key
 } from '../tt16Symbols.js';
 import { imageIdForKey } from './tt16Images.js';
 
@@ -191,14 +193,22 @@ export function lotProps(props = {}) {
   return { layerName, lotName, slug, phase: props.ph === 'HT' || props.trang_thai === 'hien_trang' ? 'HT' : 'QH' };
 }
 
+function applyQhcMuc02IfNeeded(props, key) {
+  const { slug } = lotProps(props);
+  const cap = String(props.cap || '');
+  if (cap === 'qhc' || isQhc10000Cap(slug) || isQhc10000Cap(cap)) return toQhcMuc02Key(key);
+  return key || '';
+}
+
 export function resolveLotKey(props = {}) {
   const rule = schemeLotCodeRule(props);
-  if (rule) return rule.key;
+  if (rule) return applyQhcMuc02IfNeeded(props, rule.key);
   const { layerName, lotName, slug } = lotProps(props);
-  if (layerName && TT16_STYLES[layerName]) return layerName;
-  return landPatternKeyForScheme(slug, layerName, lotName)
+  if (layerName && TT16_STYLES[layerName]) return applyQhcMuc02IfNeeded(props, layerName);
+  const key = landPatternKeyForScheme(slug, layerName, lotName)
     || landPatternKey(layerName, lotName)
     || '';
+  return applyQhcMuc02IfNeeded(props, key);
 }
 
 /**
@@ -234,13 +244,14 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   if (known === '1-CV' && landPatternKey(layerName, lotName) === 'CX-HC') {
     known = '1-CV';
   }
+  known = applyQhcMuc02IfNeeded(props, known);
 
   let style;
-  if (rule && TT16_STYLES[rule.key]) {
-    // Lớp gốc / khóa nướng sai: lấy style theo khóa của ký hiệu lô.
-    style = landParcelStyle(rule.key, { detailed: false, phase, name: lotName });
+  if (rule && TT16_STYLES[applyQhcMuc02IfNeeded(props, rule.key)]) {
+    style = landParcelStyle(applyQhcMuc02IfNeeded(props, rule.key), { detailed: false, phase, name: lotName });
   } else if (known && TT16_STYLES[known]) {
-    style = landParcelStyle(layerName || known, { detailed: false, phase, name: lotName });
+    // Đã chuẩn hóa Mục 02 (C-*) khi cap=qhc — tô theo khóa đích, không theo O-NO còn sót trên tile.
+    style = landParcelStyle(known, { detailed: false, phase, name: lotName });
   } else if (hexTone) {
     style = tt16SymbolStyle(null, hexTone, layerName, { scenario: phase, detailed: false, name: lotName });
   } else {
@@ -249,7 +260,7 @@ export function resolveLotPaint(props = {}, { images } = {}) {
 
   const key = known && TT16_STYLES[known]
     ? known
-    : (landPatternKey(layerName, lotName) || '');
+    : applyQhcMuc02IfNeeded(props, landPatternKey(layerName, lotName) || '');
   const transport = isTransportLand(key, layerName, lotName);
   const mapped = !!(key && TT16_STYLES[key]) || !!hexTone || transport;
   const solidColor = style?.fillColor || style?.color || hexTone || FALLBACK;
