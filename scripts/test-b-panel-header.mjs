@@ -14,6 +14,15 @@ assert.ok(html.includes('id="catalogBLeftHead"') && html.includes('PHÂN LOẠI 
 assert.ok(html.includes('id="catalogBRightHead"') && html.includes('THỐNG KÊ QUY HOẠCH'), 'header phai THONG KE QUY HOACH');
 assert.ok(html.includes('id="btnCatalogValidityFlip"'), 'nut lat hieu luc');
 assert.ok(html.includes('catalog-ward-leg-dccb'), 'chu giai Luot DCCB tren header');
+assert.match(html, /data-chart-series="QHC"/, 'legend QHC toggle');
+assert.match(html, /data-chart-series="QHPK"/, 'legend QHPK toggle');
+assert.match(html, /data-chart-series="QHCT"/, 'legend QHCT toggle');
+assert.match(html, /data-chart-series="DCCB"/, 'legend DCCB toggle');
+assert.match(js, /function wireChartLegendToggle/, 'wire bat/tat chuoi bieu do');
+assert.match(js, /function toggleChartSeries/, 'toggle series');
+assert.match(js, /hiddenChartSeries/, 'trang thai an chuoi');
+assert.match(js, /setDatasetVisibility|datasets\[i\]\.hidden/, 'an/hien dataset Chart.js');
+assert.match(css, /\.catalog-ward-leg\.is-off/, 'CSS trang thai tat legend');
 assert.match(js, /function syncBDockHeader/, 'JS chuyen header');
 assert.match(js, /bDockRestore\('validity'\)/, 'tra DOM ve cho cu khi thoat');
 assert.match(js, /if \(bDockLayoutOn\) \{/, 'nut lat o header lat trang bieu do');
