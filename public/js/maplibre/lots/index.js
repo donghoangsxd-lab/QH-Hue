@@ -32,7 +32,8 @@ import {
   setLotPanelHtml,
   hideLotPanel,
   injectPanelCss,
-  repairLotPanelShell
+  repairLotPanelShell,
+  HOST_ID_RIGHT
 } from './panel.js';
 import { ringLineFeaturesFromGeom } from '../tileEdgeLine.js';
 import { LEVEL_EVENT } from '../../mapLevel.js';
@@ -304,6 +305,8 @@ function removeOutlineLayers(map) {
  * @param {(ctx)=>void} [opts.onBuildup]
  * @param {(ctx)=>void} [opts.onLocate]
  * @param {boolean} [opts.exposeGlobal=true] — gắn window.__maplibreLots
+ * @param {string} [opts.hostId] — id host thẻ (mặc định maplibreLotsPanel; nửa phải dùng maplibreLotsPanelRight)
+ * @param {string} [opts.globalKey='__maplibreLots'] — khóa window cho API (nửa phải: __maplibreLotsRight)
  * @returns {{ destroy(): void, clear(): void, search(q: string): object, getSelection(): object[] }}
  */
 export function initLotInteraction(map, opts = {}) {
@@ -313,6 +316,8 @@ export function initLotInteraction(map, opts = {}) {
   const sourceLayer = opts.sourceLayer || 'lots';
   const includeSuperseded = !!opts.includeSuperseded;
   const getPriority = opts.getPriority || ((feat, pl) => featurePriority(feat, pl));
+  const hostId = opts.hostId || undefined;
+  const globalKey = opts.globalKey || '__maplibreLots';
   const resolveLayers = () => {
     // Luôn lấy planningQueryLayers() sống (gồm QHC10 solid/pat mới mount + QHC25 vision).
     // QH756_PICK_LAYERS nối tại đây — không sửa planning.js (agent khác đang đụng).
@@ -330,6 +335,7 @@ export function initLotInteraction(map, opts = {}) {
   let lastHoverFeat = null;
   let lastRefreshSig = '';
   let enrichSeq = 0;
+  let lastAnchor = null;
   const store = createSelectionStore({ map, sourceLayer, plans });
 
   const onPanelClose = () => {
@@ -337,10 +343,11 @@ export function initLotInteraction(map, opts = {}) {
     toolsCleanup = () => {};
     store.clearAll();
     lastRefreshSig = '';
+    lastAnchor = null;
     hideLotPanel(host);
     setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
   };
-  const host = ensureLotPanelHost({ onClose: onPanelClose });
+  const host = ensureLotPanelHost({ onClose: onPanelClose, hostId });
 
   try { ensureOutlineLayers(map); } catch { /* style chưa load — thử lại khi click */ }
 
@@ -420,11 +427,13 @@ export function initLotInteraction(map, opts = {}) {
       setOutlineData(map, { selectedFeats: [], hoverFeat: lastHoverFeat });
       return;
     }
+    const splitOn = document.body.classList.contains('compare-on');
+    const anchorOpt = splitOn && lastAnchor ? { anchor: lastAnchor } : {};
 
     if (mode === 'multi' || lots.length >= 2) {
       const { html } = multiLotCardHtml(lots, { pickLevel: store.pickLevel });
       host.classList.remove('pp-located', 'pp-has-cite', 'pp-has-buildup');
-      setLotPanelHtml(host, html, { onClose: onPanelClose });
+      setLotPanelHtml(host, html, { onClose: onPanelClose, ...anchorOpt });
       bindCardUi(host);
       setOutlineData(map, {
         selectedFeats: lots.map((l) => l.feat).filter(Boolean),
@@ -436,8 +445,8 @@ export function initLotInteraction(map, opts = {}) {
     const feat = lots[0].feat;
     const projectName = projectNameForFeat(feat, plans);
     const dossierEntry = dossierEntryForProject(projectName);
-    // Thẻ đồ án ngay trên thẻ lô (QHC / QHPK / QHCT; QH756 bỏ qua).
-    openBriefAboveLot(projectName);
+    // Chia đôi: không mở brief/panel trái (tránh đổi trục + ghi đè lớp).
+    if (!splitOn) openBriefAboveLot(projectName);
     const cardState = { plan: null, facilityName: '', roadAccess: null };
     const paint = () => {
       const { html } = singleLotCardHtml(feat, plans, {
@@ -446,7 +455,7 @@ export function initLotInteraction(map, opts = {}) {
         ...(cardState.facilityName ? { facilityName: cardState.facilityName } : {}),
         ...(cardState.roadAccess ? { roadAccess: cardState.roadAccess } : {})
       });
-      setLotPanelHtml(host, html, { onClose: onPanelClose });
+      setLotPanelHtml(host, html, { onClose: onPanelClose, ...anchorOpt });
       bindCardUi(host);
       toolsCleanup = attachLotTools(host, {
         feat,
@@ -491,13 +500,19 @@ export function initLotInteraction(map, opts = {}) {
     // Kéo bản đồ: MapLibre không fire click khi drag đủ xa — vẫn chặn nếu đang đo/công cụ.
     if (e?.originalEvent?.defaultPrevented) return;
     // Trục A (Đô thị / ĐVHC): Leaflet ưu tiên consumeAdminHybridClick trước lô quy hoạch.
-    if (document.body.classList.contains('dothi-browse')
-      || document.body.classList.contains('dvhc-browse')) return;
+    // Chia đôi: vẫn cho chọn lô trên từng nửa (không phụ thuộc tab A).
+    if (!document.body.classList.contains('compare-on')
+      && (document.body.classList.contains('dothi-browse')
+        || document.body.classList.contains('dvhc-browse'))) return;
     try { ensureOutlineLayers(map); } catch { /* */ }
     const feats = queryAt(e.point);
     const top = enrich(pickTopFeature(feats, pickOpts));
     // Không có lô → để handler ranh đồ án (schemeBridge) nhận click.
     if (!top) return;
+    const oe = e?.originalEvent;
+    lastAnchor = oe && Number.isFinite(oe.clientX)
+      ? { clientX: oe.clientX, clientY: oe.clientY }
+      : null;
     const mode = store.applyClick(top, e);
     // Chặn listener prototype (bindLotClick) cùng map khi cả hai còn gắn tạm.
     try {
@@ -591,13 +606,14 @@ export function initLotInteraction(map, opts = {}) {
       store.clearAll();
       hideLotPanel(host);
       removeOutlineLayers(map);
-      if (window.__maplibreLots?.api === api) {
-        try { delete window.__maplibreLots; } catch { window.__maplibreLots = null; }
+      if (window[globalKey]?.api === api) {
+        try { delete window[globalKey]; } catch { window[globalKey] = null; }
       }
     },
     clear() {
       store.clearAll();
       lastRefreshSig = '';
+      lastAnchor = null;
       toolsCleanup();
       hideLotPanel(host);
       setOutlineData(map, {});
@@ -627,11 +643,13 @@ export function initLotInteraction(map, opts = {}) {
   };
 
   if (opts.exposeGlobal !== false) {
-    window.__maplibreLots = {
+    window[globalKey] = {
       api,
       version: 6,
       layerIds: () => resolveLayers(),
-      sourceIds: opts.sourceIds || null
+      sourceIds: opts.sourceIds || null,
+      hostId: host.id || hostId || null,
+      side: hostId === HOST_ID_RIGHT ? 'right' : 'left'
     };
   }
 

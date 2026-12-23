@@ -282,8 +282,97 @@ body.split-offset .swipe-handle { display: none; }
 .swipe-label.is-fixed .swipe-side-select { display: none; }
 .swipe-label.is-fixed .swipe-label-fixed { display: inline-block; }
 .swipe-label:not(.is-fixed) .swipe-label-fixed { display: none; }
-body.admin-urban-split .swipe-label { pointer-events: none; cursor: default; }
+/* Không còn khóa droplist theo trục A — giữ class admin-urban-split cho cặp HT|QH nhưng vẫn tương tác. */
+body.admin-urban-split .swipe-label { pointer-events: auto; cursor: pointer; }
 .leaflet-control-zoom { display: none !important; }
+
+/* —— Chia đôi màn hình: chrome gọn —— */
+/* Ẩn 6 nút trục + panel trái + thanh tìm khi so sánh. */
+body.compare-on #rightPanel,
+body.compare-on #axisDock,
+body.compare-on #quickLaunchCluster,
+body.compare-on #escHint,
+body.compare-on #btnClearProject {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.compare-on {
+  --info-left: max(8px, env(safe-area-inset-left));
+  --title-h: 44px;
+}
+/* Bỏ banner Sở Xây dựng / SO SÁNH… — chỉ pill Đồng tâm | Lệch tâm | × giữa trên. */
+body.compare-on .map-title {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  padding: 4px 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+body.compare-on .map-title-mark,
+body.compare-on .map-title-body,
+body.compare-on .map-intro-kicker,
+body.compare-on .map-intro-line,
+body.compare-on .map-title-text,
+body.compare-on .map-title-level,
+body.compare-on .map-title-pair {
+  display: none !important;
+}
+body.compare-on .map-title-split {
+  display: inline-flex !important;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 2px;
+}
+body.compare-on .map-title-actions {
+  display: inline-flex !important;
+  position: static;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+}
+body.compare-on .map-title-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  opacity: 1;
+}
+body.compare-on .map-title-x .ico { width: 12px; height: 12px; }
+html.title-dismissed body.compare-on .map-title,
+html.title-dismissed.compare-on .map-title {
+  display: inline-flex !important;
+}
+/* Droplist giữa mỗi nửa (~25% / ~75% viewport), dưới pill, không kẹp ranh giữa. */
+body.compare-on .swipe-label {
+  position: fixed;
+  top: calc(12px + 48px);
+  z-index: 1150;
+  transform: translateX(-50%);
+  right: auto;
+  left: auto;
+}
+body.compare-on .swipe-label-left {
+  left: 25vw;
+  right: auto;
+}
+body.compare-on .swipe-label-right {
+  left: 75vw;
+  right: auto;
+}
+body.compare-on.split-offset .swipe-label-left { left: 25vw; }
+body.compare-on.split-offset .swipe-label-right { left: 75vw; }
+
 
 /* Hộp tiêu đề căn giữa ngang; cùng --top-card-w với ô tìm (không fit-content → không lệch lúc font/JS). */
 .map-title {

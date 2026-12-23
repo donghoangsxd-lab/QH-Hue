@@ -5,11 +5,13 @@
 
 /** Id riêng — không trùng #maplibreLotPopup của prototype bindLotClick. */
 const HOST_ID = 'maplibreLotsPanel';
+const HOST_ID_RIGHT = 'maplibreLotsPanelRight';
 const STYLE_ID = 'maplibre-lots-panel-css';
 
 const PANEL_CSS = `
 /* MapLibre STEP 6 — thẻ lô đọc được (parity dock-card Leaflet). */
-#maplibreLotsPanel.maplibre-lots-host.leaflet-popup.dock-card {
+#maplibreLotsPanel.maplibre-lots-host.leaflet-popup.dock-card,
+#maplibreLotsPanelRight.maplibre-lots-host.leaflet-popup.dock-card {
   position: absolute !important;
   z-index: 5000;
   display: none;
@@ -29,13 +31,14 @@ const PANEL_CSS = `
   font-size: var(--axis-fs-row, 12px);
   color: var(--text-main, #e2e8f0);
 }
-#maplibreLotsPanel.maplibre-lots-host.is-open {
+#maplibreLotsPanel.maplibre-lots-host.is-open,
+#maplibreLotsPanelRight.maplibre-lots-host.is-open {
   display: flex !important;
 }
-/* Nổi trên bản đồ (chưa vào slot): neo trái như dock-card */
-#mapArea > #maplibreLotsPanel.maplibre-lots-host,
-#map > #maplibreLotsPanel.maplibre-lots-host,
-body > #maplibreLotsPanel.maplibre-lots-host {
+/* Nổi trên bản đồ (chưa vào slot): neo trái như dock-card — chia đôi ghi đè bằng placeFloatingLotPanel */
+body:not(.compare-on) #mapArea > #maplibreLotsPanel.maplibre-lots-host,
+body:not(.compare-on) #map > #maplibreLotsPanel.maplibre-lots-host,
+body:not(.compare-on) body > #maplibreLotsPanel.maplibre-lots-host {
   top: calc(var(--info-top, 72px) + var(--brief-stack, 0px)) !important;
   left: var(--info-left, 12px) !important;
   right: auto !important;
@@ -56,7 +59,8 @@ body > #maplibreLotsPanel.maplibre-lots-host {
   align-self: stretch;
   z-index: auto;
 }
-#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content-wrapper {
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content-wrapper,
+#maplibreLotsPanelRight.maplibre-lots-host .leaflet-popup-content-wrapper {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
@@ -80,7 +84,8 @@ body > #maplibreLotsPanel.maplibre-lots-host {
   background: #0f172a !important;
   background-color: #0f172a !important;
 }
-#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content {
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-content,
+#maplibreLotsPanelRight.maplibre-lots-host .leaflet-popup-content {
   width: auto !important;
   margin: 8px 10px !important;
   overflow-x: hidden;
@@ -92,8 +97,10 @@ body > #maplibreLotsPanel.maplibre-lots-host {
   background: transparent !important;
   color: inherit;
 }
-#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-tip-container { display: none !important; }
-#maplibreLotsPanel.maplibre-lots-host a.leaflet-popup-close-button {
+#maplibreLotsPanel.maplibre-lots-host .leaflet-popup-tip-container,
+#maplibreLotsPanelRight.maplibre-lots-host .leaflet-popup-tip-container { display: none !important; }
+#maplibreLotsPanel.maplibre-lots-host a.leaflet-popup-close-button,
+#maplibreLotsPanelRight.maplibre-lots-host a.leaflet-popup-close-button {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -197,12 +204,28 @@ body > #maplibreLotsPanel.maplibre-lots-host {
 }
 
 /* Khi STEP 6 mở: ẩn thẻ prototype trùng giữa bản đồ. */
-body:has(#maplibreLotsPanel.is-open) #maplibreLotPopup {
+body:has(#maplibreLotsPanel.is-open) #maplibreLotPopup,
+body:has(#maplibreLotsPanelRight.is-open) #maplibreLotPopup {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* Chia đôi: thẻ lô neo tại điểm click, không mở panel trái. */
+body.compare-on .maplibre-lots-host.leaflet-popup.dock-card.is-open {
+  position: absolute !important;
+  z-index: 5200;
+  width: min(300px, 42vw);
+  max-height: min(52vh, 420px);
+  pointer-events: auto;
+}
 `;
+
+function isSplitCompareOn() {
+  return typeof document !== 'undefined'
+    && (document.body.classList.contains('compare-on')
+      || !!window.__maplibreProto?.isSplitGlOn?.());
+}
 
 export function injectPanelCss() {
   if (document.getElementById(STYLE_ID)) return;
@@ -221,6 +244,8 @@ function axisPanelEl() {
 }
 
 function openQuyHoachPane() {
+  // Chia đôi: không mở panel / không đổi trục (tránh syncAxisLayers ghi đè lớp từng nửa).
+  if (isSplitCompareOn()) return;
   try {
     document.dispatchEvent(new CustomEvent('qh:axis-tab', {
       detail: { id: 'quyhoach', openPanel: true, keepCamera: true }
@@ -264,15 +289,16 @@ function clearPlanInfoOpen() {
 /**
  * Cùng Leaflet openDockPopup/deskPlanSlot: thẻ lô vào #planInfoSlot khi trục B mở
  * (ui-spec — trong panel trái). Fallback #mapArea khi panel thu.
+ * Chia đôi: luôn neo trên #mapArea (thẻ nổi tại điểm click).
  */
 export function resolvePanelParent({ forShow = false } = {}) {
+  const mapArea = document.getElementById('mapArea')
+    || document.getElementById('map')
+    || document.body;
+  if (isSplitCompareOn()) return mapArea;
   const slot = document.getElementById('planInfoSlot');
   const pane = document.getElementById('layerPaneQuyHoach');
-  if (!forShow || !slot) {
-    return document.getElementById('mapArea')
-      || document.getElementById('map')
-      || document.body;
-  }
+  if (!forShow || !slot) return mapArea;
   if (!pane || pane.hidden || !panelShellOpenEnough()) {
     openQuyHoachPane();
   }
@@ -282,9 +308,7 @@ export function resolvePanelParent({ forShow = false } = {}) {
     document.body.classList.add('plan-info-open');
     return slot;
   }
-  return document.getElementById('mapArea')
-    || document.getElementById('map')
-    || document.body;
+  return mapArea;
 }
 
 function bindClose(host, onClose) {
@@ -322,12 +346,13 @@ function buildLotPanelShell(host) {
   host.appendChild(wrap);
 }
 
-export function ensureLotPanelHost({ onClose } = {}) {
+export function ensureLotPanelHost({ onClose, hostId } = {}) {
   injectPanelCss();
-  let host = document.getElementById(HOST_ID);
+  const id = hostId || HOST_ID;
+  let host = document.getElementById(id);
   if (!host) {
     host = document.createElement('div');
-    host.id = HOST_ID;
+    host.id = id;
     buildLotPanelShell(host);
   } else if (!host.querySelector('.leaflet-popup-content-wrapper')) {
     // Prototype bindLotClick dùng cùng id nhưng thiếu wrapper → dựng lại.
@@ -359,26 +384,70 @@ export function repairLotPanelShell(host, { onClose } = {}) {
   return host.querySelector('.leaflet-popup-content');
 }
 
-export function showLotPanel(host) {
+/**
+ * Neo thẻ nổi tại điểm click (tọa độ client) trong #mapArea khi chia đôi.
+ * @param {HTMLElement} host
+ * @param {{ clientX?: number, clientY?: number } | null} anchor
+ */
+export function placeFloatingLotPanel(host, anchor) {
+  if (!host || !isSplitCompareOn()) return;
+  const parent = resolvePanelParent({ forShow: true });
+  if (host.parentElement !== parent) parent.appendChild(host);
+  clearPlanInfoOpen();
+  const pr = parent.getBoundingClientRect?.() || { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+  const cx = Number(anchor?.clientX);
+  const cy = Number(anchor?.clientY);
+  const pad = 12;
+  const w = Math.min(300, Math.max(200, pr.width * 0.4));
+  let left = Number.isFinite(cx) ? (cx - pr.left + 14) : (pr.width * 0.08);
+  let top = Number.isFinite(cy) ? (cy - pr.top + 14) : (pr.height * 0.12);
+  // Giữ trong nửa màn chứa điểm click (trái / phải).
+  const mid = pr.width / 2;
+  const clickInLeft = Number.isFinite(cx) ? (cx - pr.left) < mid : host.id !== HOST_ID_RIGHT;
+  const minL = clickInLeft ? pad : mid + pad;
+  const maxL = (clickInLeft ? mid : pr.width) - w - pad;
+  left = Math.max(minL, Math.min(maxL, left));
+  top = Math.max(pad + 48, Math.min(pr.height - 120, top));
+  host.style.position = 'absolute';
+  host.style.left = `${Math.round(left)}px`;
+  host.style.top = `${Math.round(top)}px`;
+  host.style.right = 'auto';
+  host.style.bottom = 'auto';
+  host.style.transform = 'none';
+  host.style.maxWidth = `${Math.round(w)}px`;
+  host.style.width = `${Math.round(w)}px`;
+}
+
+export function showLotPanel(host, { anchor } = {}) {
   if (!host) return;
   const parent = resolvePanelParent({ forShow: true });
   if (host.parentElement !== parent) parent.appendChild(host);
-  if (parent.id === 'planInfoSlot') {
+  if (isSplitCompareOn()) {
+    placeFloatingLotPanel(host, anchor || null);
+  } else if (parent.id === 'planInfoSlot') {
     parent.hidden = false;
     document.body.classList.add('plan-info-open');
     try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
+    // Gỡ inline absolute từ prototype bindLotClick.placePopup.
+    host.style.left = '';
+    host.style.top = '';
+    host.style.right = '';
+    host.style.bottom = '';
+    host.style.transform = '';
+    host.style.position = '';
+    host.style.background = '';
+    host.style.maxWidth = '';
   } else {
     clearPlanInfoOpen();
+    host.style.left = '';
+    host.style.top = '';
+    host.style.right = '';
+    host.style.bottom = '';
+    host.style.transform = '';
+    host.style.position = '';
+    host.style.background = '';
+    host.style.maxWidth = '';
   }
-  // Gỡ inline absolute từ prototype bindLotClick.placePopup.
-  host.style.left = '';
-  host.style.top = '';
-  host.style.right = '';
-  host.style.bottom = '';
-  host.style.transform = '';
-  host.style.position = '';
-  host.style.background = '';
-  host.style.maxWidth = '';
   host.classList.add('is-open');
   host.style.display = 'flex';
 }
@@ -389,15 +458,18 @@ export function hideLotPanel(host) {
   host.style.display = 'none';
   const content = panelContentEl(host);
   if (content) content.innerHTML = '';
-  clearPlanInfoOpen();
+  // Chỉ gỡ plan-info-open nếu không còn thẻ lô nào đang mở.
+  const otherOpen = [...document.querySelectorAll('.maplibre-lots-host.is-open')]
+    .some((el) => el !== host);
+  if (!otherOpen) clearPlanInfoOpen();
 }
 
-export function setLotPanelHtml(host, html, { onClose } = {}) {
+export function setLotPanelHtml(host, html, { onClose, anchor } = {}) {
   if (!host) return;
   const content = repairLotPanelShell(host, { onClose });
   if (!content) return;
   content.innerHTML = html;
-  showLotPanel(host);
+  showLotPanel(host, { anchor });
 }
 
-export { HOST_ID };
+export { HOST_ID, HOST_ID_RIGHT };

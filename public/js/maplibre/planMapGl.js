@@ -255,19 +255,14 @@ export function alignSplitCityFrames() {
   };
 }
 
-/** Tô HT|QH đô thị lên hai khung khi trục A + chia đôi. */
+/** Tô HT|QH đô thị lên hai khung chỉ khi cặp droplist đang là ht|qh (không ép theo trục A). */
 async function paintUrbanPairIfNeeded() {
-  const axis = window.__maplibreAxesLast?.axis
-    || document.getElementById('layerMain')?.dataset?.active
-    || document.body.dataset?.axis;
-  const onAdmin = axis === 'hanhchinh'
-    || document.body.classList.contains('admin-urban-split')
-    || document.getElementById('adminTabSelect')?.value === 'dothi';
-  if (!mainMap || !planMap) return null;
-  // Shot B12 / trục A: luôn tô khi đang chia đôi và (đô thị hoặc đã chọn A).
-  if (!onAdmin && !split) return null;
-  if (!onAdmin) return null;
+  if (!mainMap || !planMap || !split) return null;
   try {
+    const { getSplitSides, isLevelPair } = await import('../splitPair.js');
+    if (isLevelPair()) return null;
+    const sides = getSplitSides();
+    if (sides.left !== 'ht' || sides.right !== 'qh') return null;
     document.body.classList.add('admin-urban-split');
     const { paintUrbanSplitPair } = await import('./axisLayers.js');
     return await paintUrbanSplitPair(mainMap, planMap);
@@ -393,13 +388,46 @@ async function createPlanMap() {
     window.__maplibreProto.planMap = planMap;
     window.__maplibreProto.planPaintInfo = planPaintInfo;
   }
+  // Chọn lô độc lập trên nửa phải (không xóa chọn bên trái).
+  try {
+    await ensureRightLotInteraction(planMap);
+  } catch (err) {
+    console.warn('[maplibre] right lots', err);
+  }
   const layerN = (planMap.getStyle()?.layers || []).filter((l) => String(l.id).startsWith('plan-')).length;
   console.info('[maplibre] planMap ready, plan-* layers:', layerN, 'kind:', splitKind);
   return planMap;
 }
 
+let rightLotsApi = null;
+
+async function ensureRightLotInteraction(map) {
+  if (!map) return null;
+  if (rightLotsApi) return rightLotsApi;
+  const { initLotInteraction } = await import('./lots/index.js');
+  const { HOST_ID_RIGHT } = await import('./lots/panel.js');
+  rightLotsApi = initLotInteraction(map, {
+    exposeGlobal: true,
+    hostId: HOST_ID_RIGHT,
+    globalKey: '__maplibreLotsRight'
+  });
+  if (window.__maplibreProto) window.__maplibreProto.rightLotsApi = rightLotsApi;
+  return rightLotsApi;
+}
+
+function destroyRightLotInteraction() {
+  try { rightLotsApi?.destroy?.(); } catch { /* */ }
+  rightLotsApi = null;
+  try { delete window.__maplibreLotsRight; } catch { window.__maplibreLotsRight = null; }
+  if (window.__maplibreProto) window.__maplibreProto.rightLotsApi = null;
+  try {
+    document.getElementById('maplibreLotsPanelRight')?.remove();
+  } catch { /* */ }
+}
+
 export function destroyPlanMap() {
   clearSync();
+  destroyRightLotInteraction();
   if (planPaintInfo?.destroy) {
     try { planPaintInfo.destroy(); } catch { /* */ }
   }
@@ -447,32 +475,40 @@ export async function setSplitKindGl(kind) {
     paintKindButtons();
     return;
   }
+  // Chỉ đổi layout CSS + resize + giữ camera — không destroy/recreate, không tô lại lớp, không fit thành phố.
+  const focus = mainMap?.getCenter?.();
+  const zoom = mainMap?.getZoom?.();
+  const bearing = mainMap?.getBearing?.() || 0;
+  const pitch = mainMap?.getPitch?.() || 0;
   applyChrome();
   await new Promise((r) => requestAnimationFrame(r));
   try {
     mainMap?.resize();
     planMap?.resize();
-    await paintUrbanPairIfNeeded();
-    if (k === 'offset') alignSplitCityFrames();
-    else if (mainMap && planMap) {
-      const focus = mainMap.getCenter();
-      const zoom = mainMap.getZoom();
+    if (mainMap && planMap && focus) {
       syncing = true;
       try {
-        planMap.jumpTo({ center: focus, zoom });
+        const cam = { center: focus, zoom, bearing, pitch };
+        mainMap.jumpTo(cam);
+        planMap.jumpTo(cam);
       } finally {
         requestAnimationFrame(() => { syncing = false; });
       }
     }
   } catch { /* */ }
   document.dispatchEvent(new CustomEvent('qh:view-change', {
-    detail: { view: 'QH', split, kind: splitKind, engine: 'maplibre' }
+    detail: { view: 'QH', split, kind: splitKind, engine: 'maplibre', kindOnly: true }
   }));
 }
 
 export async function setSplitGl(want) {
   split = !!want;
   if (split) {
+    // Khôi phục tiêu đề (pill) nếu từng ẩn — cần nút × tắt chia đôi.
+    try {
+      document.documentElement.classList.remove('title-dismissed');
+      localStorage.removeItem('qhhue_title_off');
+    } catch { /* */ }
     await createPlanMap();
     applyChrome();
     await new Promise((r) => requestAnimationFrame(r));
@@ -483,9 +519,20 @@ export async function setSplitGl(want) {
       if (splitKind === 'offset') alignSplitCityFrames();
       else if (mainMap && planMap) syncFrom(mainMap, planMap);
     } catch { /* */ }
+    const x = document.getElementById('btnTitleDismiss');
+    if (x) {
+      x.title = 'Tắt chia đôi màn hình';
+      x.setAttribute('aria-label', 'Tắt chia đôi màn hình');
+    }
   } else {
+    try { window.__maplibreLots?.api?.clear?.(); } catch { /* */ }
     destroyPlanMap();
     applyChrome();
+    const x = document.getElementById('btnTitleDismiss');
+    if (x) {
+      x.title = 'Ẩn tiêu đề';
+      x.setAttribute('aria-label', 'Ẩn tiêu đề');
+    }
   }
   document.dispatchEvent(new CustomEvent('qh:view-change', {
     detail: { view: 'QH', split, kind: splitKind, engine: 'maplibre' }

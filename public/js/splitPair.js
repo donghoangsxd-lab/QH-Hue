@@ -2,10 +2,9 @@
 // phải = quy hoạch hệ thống đô thị (QĐ 756). Droplist lớp mỗi bên gắn vào nhãn tiêu đề nửa màn hình
 // (.swipe-label). Có thể đổi sang cấp QH (QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500);
 // cấp đang chọn ở một bên bị loại khỏi danh sách bên kia. Đổi cấp không đụng ô lớp ở panel.
-// Trục A: khóa cặp đô thị HT|QH và nhãn cố định; không chọn cấp QHC.
-import { isSplitOn, onViewChange, planMap } from './planMap.js';
+// Hai droplist luôn mở ngay khi bật chia đôi (kể cả mặc định trục A) — không khóa is-fixed.
+import { isSplitOn, onViewChange, planMap, setSplit } from './planMap.js';
 import { LEVELS } from './mapLevel.js';
-import { browseState } from './facetStore.js';
 
 export const SPLIT_PAIR_EVENT = 'qh:split-pair';
 
@@ -32,8 +31,6 @@ export const PAIR_OPTIONS = [
 ];
 
 const KEY = 'qh_split_pair';
-const CLASSIC_TITLE = 'SO SÁNH HỆ THỐNG ĐÔ THỊ HIỆN TRẠNG – QUY HOẠCH';
-const ADMIN_URBAN_TITLE = CLASSIC_TITLE;
 const byId = new Map(PAIR_OPTIONS.map(o => [o.id, o]));
 let leftMap = null;
 
@@ -53,14 +50,13 @@ export const getSplitSides = () => ({ left: sides.left, right: sides.right });
 export const pairOption = (id) => byId.get(id) || null;
 export const pairLabel = (id) => byId.get(id)?.label || '';
 
-/** Trục A đang chia đôi: so sánh phân loại đô thị HT | QH, không chọn cấp QHC. */
+/** true khi đang chia đôi với cặp đô thị HT|QH (mặc định). Không còn khóa droplist theo trục A. */
 export function isAdminUrbanSplit() {
-  return isSplitOn() && browseState().axis === 'hanhchinh';
+  return isSplitOn() && sides.left === 'ht' && sides.right === 'qh';
 }
 
-/** true khi chia đôi và ít nhất một bên không còn là cặp hiện trạng | quy hoạch công trình */
+/** true khi chia đôi và ít nhất một bên không còn là cặp hiện trạng | quy hoạch đô thị */
 export function isLevelPair() {
-  if (isAdminUrbanSplit()) return false;
   return isSplitOn() && (sides.left !== 'ht' || sides.right !== 'qh');
 }
 
@@ -109,7 +105,6 @@ function saveSides() {
 }
 
 export function setSplitSide(which, id) {
-  if (isAdminUrbanSplit()) return;
   const other = which === 'left' ? sides.right : sides.left;
   if ((which !== 'left' && which !== 'right') || !byId.has(id) || id === other || sides[which] === id) return;
   sides = { ...sides, [which]: id };
@@ -118,7 +113,7 @@ export function setSplitSide(which, id) {
   emit();
 }
 
-/** Ép cặp hệ thống đô thị HT | QH (mặc định khi bật chia đôi; trục A khóa droplist). */
+/** Ép cặp hệ thống đô thị HT | QH (mặc định khi bật chia đôi). */
 export function setClassicSplitSides() {
   if (sides.left === 'ht' && sides.right === 'qh') {
     paint();
@@ -136,33 +131,23 @@ export function refreshSplitPair() {
 
 function paint() {
   const on = isSplitOn();
-  const adminUrban = isAdminUrbanSplit();
+  const classic = isAdminUrbanSplit();
   const label = document.getElementById('levelHostQhLabel');
   if (label) label.textContent = 'Cấp quy hoạch';
   document.body.classList.toggle('level-pair', isLevelPair());
-  document.body.classList.toggle('admin-urban-split', adminUrban);
+  // Giữ class cho CSS đô thị HT|QH; không còn khóa droplist (is-fixed).
+  document.body.classList.toggle('admin-urban-split', classic);
   ['left', 'right'].forEach(which => {
     const sel = document.getElementById(which === 'left' ? 'splitSideLeft' : 'splitSideRight');
     if (sel) fillSelect(sel, which);
   });
   const leftPick = document.getElementById('swipePickLeft');
   const rightPick = document.getElementById('swipePickRight');
-  const leftFixed = leftPick?.querySelector('.swipe-label-fixed');
-  const rightFixed = rightPick?.querySelector('.swipe-label-fixed');
-  if (leftPick) leftPick.classList.toggle('is-fixed', adminUrban);
-  if (rightPick) rightPick.classList.toggle('is-fixed', adminUrban);
-  if (leftFixed) leftFixed.textContent = adminUrban ? URBAN_HT_LABEL : (byId.get(sides.left)?.swipe || '');
-  if (rightFixed) rightFixed.textContent = adminUrban ? URBAN_QH_LABEL : (byId.get(sides.right)?.swipe || '');
-  const text = document.getElementById('mapTitleText');
-  if (text && on) {
-    const title = adminUrban
-      ? ADMIN_URBAN_TITLE
-      : (isLevelPair()
-        ? `SO SÁNH ${pairLabel(sides.left)} – ${pairLabel(sides.right)}`
-        : CLASSIC_TITLE);
-    text.textContent = title;
-    text.title = title;
-  }
+  // Luôn hiện droplist khi chia đôi — bỏ is-fixed / nhãn cố định khóa tương tác.
+  if (leftPick) leftPick.classList.remove('is-fixed');
+  if (rightPick) rightPick.classList.remove('is-fixed');
+  // Không ghi đè tiêu đề dài — CSS ẩn banner khi compare-on; chỉ giữ pill Đồng tâm/Lệch tâm/×.
+  void on;
 }
 
 // Bên kia đang giữ cấp nào thì droplist này không còn mục đó (không so sánh một lớp với chính nó)
@@ -171,7 +156,7 @@ function fillSelect(el, which) {
   const cur = sides[which];
   el.innerHTML = PAIR_OPTIONS.filter(o => o.id !== other).map(o => `<option value="${o.id}">${o.label}</option>`).join('');
   el.value = cur;
-  el.disabled = isAdminUrbanSplit();
+  el.disabled = false;
 }
 
 function bindSelect(id, which, label) {
@@ -187,11 +172,57 @@ function bindSelect(id, which, label) {
   });
 }
 
+function wireSplitClose() {
+  const btn = document.getElementById('btnTitleDismiss');
+  if (!btn || btn.dataset.splitCloseBound) return;
+  btn.dataset.splitCloseBound = '1';
+  btn.addEventListener('click', (e) => {
+    if (!isSplitOn()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setSplit(false);
+  }, true);
+}
+
+/** Esc: nếu đang chọn lô ở một/hai nửa thì bỏ chọn cả hai; không tắt chia đôi. */
+function clearSplitLotSelections() {
+  let cleared = false;
+  try {
+    const left = window.__maplibreLots?.api;
+    if (left?.getSelection?.()?.length) {
+      left.clear?.();
+      cleared = true;
+    }
+  } catch { /* */ }
+  try {
+    const right = window.__maplibreLotsRight?.api;
+    if (right?.getSelection?.()?.length) {
+      right.clear?.();
+      cleared = true;
+    }
+  } catch { /* */ }
+  return cleared;
+}
+
+function wireSplitEsc() {
+  if (typeof document === 'undefined' || document.documentElement.dataset.splitEscBound) return;
+  document.documentElement.dataset.splitEscBound = '1';
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !isSplitOn()) return;
+    if (clearSplitLotSelections()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
 export function initSplitPair(map) {
   leftMap = map;
   loadSides();
   bindSelect('splitSideLeft', 'left', 'Lớp bên trái');
   bindSelect('splitSideRight', 'right', 'Lớp bên phải');
+  wireSplitClose();
+  wireSplitEsc();
   onViewChange(({ split }) => {
     const prev = wasSplit;
     wasSplit = !!split;

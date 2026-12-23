@@ -2803,6 +2803,19 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
   const report = { axis, level, layers: [], gaps: [] };
 
+  // Chia đôi: từng nửa do splitPairGl tô theo droplist — không tắt QH756 / bật QHC25 theo cấp panel.
+  const splitOn = !!(window.__maplibreProto?.isSplitGlOn?.() || document.body.classList.contains('compare-on'));
+  if (splitOn && !opts.forceAxis) {
+    try {
+      const { applySplitPairGl } = await import('./splitPairGl.js');
+      await applySplitPairGl();
+      report.layers.push({ id: 'split-pair', n: 1, ok: true });
+    } catch (err) {
+      report.gaps.push({ layer: 'split-pair', err: String(err) });
+    }
+    return report;
+  }
+
   try {
   setAdminVisible(false);
   setAllCn(false);
