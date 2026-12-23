@@ -156,6 +156,8 @@ assert.match(htkt, /sanitized\.slice\(-48\)|slice\(-48\)/, 'source id giữ đu�
 assert.match(htkt, /ANCHOR\.labels/, 'lớp HTKT dưới slot labels');
 assert.match(htkt, /\/gcs\//, 'URL GCS qua Worker');
 assert.match(htkt, /weight: 1\.15/, 'hè đường mỏng');
+assert.match(htkt, /map\.on\('click'/, 'click chọn đối tượng HTKT (QHPK/QHC/QHCT)');
+assert.match(htkt, /HTKT_HIT_PAD_PX|-hit/, 'hit pad / lớp hit cho nét mỏng');
 
 const ranh = read('public/js/maplibre/ranhLayer.js');
 assert.match(ranh, /projectLayerWanted|ranhSlugIsHidden/, 'lọc ranh theo tick ranh-gioi');
@@ -164,7 +166,7 @@ assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-b
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z11', 'SHELL_V phải là 20261223z11');
+assert.equal(v, '20261223z12', 'SHELL_V phải là 20261223z12');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');
