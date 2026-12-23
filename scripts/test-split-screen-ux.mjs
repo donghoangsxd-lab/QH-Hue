@@ -1,5 +1,5 @@
 /**
- * Unit thuần Node: bất biến UX chia đôi màn hình (6 yêu cầu).
+ * Unit thuần Node: bất biến UX chia đôi màn hình (6 yêu cầu + nút Giải thửa).
  *   node scripts/test-split-screen-ux.mjs
  */
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ const planGl = read('public/js/maplibre/planMapGl.js');
 const axis = read('public/js/maplibre/axisLayers.js');
 const panel = read('public/js/maplibre/lots/panel.js');
 const lots = read('public/js/maplibre/lots/index.js');
+const cadGl = read('public/js/maplibre/cadastreGl.js');
 const css = read('public/css/style.css');
 const html = read('public/index.html');
 const cn = read('public/js/chuyenNganh.js');
@@ -23,9 +24,9 @@ const ui = read('docs/ui-spec.md');
 const shell = read('public/js/gbaVersion.js').match(/SHELL_V = '([^']+)'/)?.[1];
 
 // —— SHELL_V ——
-assert.equal(shell, '20261223r', 'SHELL_V phải là 20261223r');
-assert.match(read('public/sw.js'), /const SHELL_V = '20261223r'/);
-assert.equal((html.match(/20261223r/g) || []).length, 3, 'index.html đúng 3 chỗ SHELL_V');
+assert.equal(shell, '20261223s', 'SHELL_V phải là 20261223s');
+assert.match(read('public/sw.js'), /const SHELL_V = '20261223s'/);
+assert.equal((html.match(/20261223s/g) || []).length, 3, 'index.html đúng 3 chỗ SHELL_V');
 
 // —— 1. Droplist hiện ngay khi bật (kể cả trục A) ——
 assert.match(pair, /classList\.remove\('is-fixed'\)/, 'không khóa is-fixed');
@@ -37,7 +38,7 @@ assert.doesNotMatch(gl, /browseState\(\)\.axis === 'hanhchinh'/, 'không ép cla
 assert.match(cn, /if \(justOn\) \{\s*applyAdminUrbanSplit\(true\)/, 'chỉ reset HT|QH khi vừa bật');
 assert.doesNotMatch(cn, /justOn \|\| \(adminMapOn && split\)/, 'không reset mỗi lần đổi view');
 
-// —— 2. Banner ẩn; pill Đồng tâm / Lệch tâm / × giữa trên ——
+// —— 2. Banner ẩn; pill Đồng tâm / Lệch tâm / Giải thửa / × giữa trên ——
 assert.match(css, /body\.compare-on \.map-title-body/);
 assert.match(css, /body\.compare-on \.map-title-mark/);
 assert.match(css, /display:\s*none\s*!important/, 'ẩn banner khi compare-on');
@@ -46,6 +47,19 @@ assert.match(css, /body\.compare-on \.map-title-x/);
 assert.match(html, /id="btnTitleDismiss"/);
 assert.match(pair, /wireSplitClose|btnTitleDismiss/, '× tắt chia đôi');
 assert.match(planGl, /Tắt chia đôi màn hình/, 'aria × khi đang split');
+
+// —— 2b. Nút Giải thửa trên pill ——
+assert.match(html, /id="btnSplitCadastre"/, 'có #btnSplitCadastre trong pill');
+assert.match(html, /btnSplitCadastre[\s\S]{0,220}#i-parcel|href="#i-parcel"[\s\S]{0,80}Giải thửa/, 'icon parcel + nhãn Giải thửa');
+assert.match(html, /map-title-seg map-title-cadastre[\s\S]{0,40}btnSplitCadastre|id="btnSplitCadastre"/);
+assert.match(pair, /wireSplitCadastre/, 'wire nút Giải thửa');
+assert.match(pair, /chk_cadastre/, 'toggle qua #chk_cadastre');
+assert.match(pair, /paintSplitCadastreBtn/, 'đồng bộ active với checkbox');
+assert.match(cadGl, /syncCadastreSplitMaps/, 'MapLibre sync thửa lên planMap');
+assert.match(cadGl, /cadastreMaps|planMapRef/, 'áp lớp thửa cả hai bản đồ');
+assert.match(planGl, /syncCadastreSplitMaps/, 'createPlanMap gọi sync giải thửa');
+assert.match(ui, /Giải thửa|#btnSplitCadastre/, 'ui-spec nêu nút Giải thửa');
+assert.match(css, /max-width:\s*min\(42vw,\s*280px\)/, 'pill gọn không đè droplist 25%/75%');
 
 // —— 3. Droplist giữa mỗi nửa (~25% / ~75%) ——
 assert.match(css, /body\.compare-on \.swipe-label-left[\s\S]{0,120}25vw/);

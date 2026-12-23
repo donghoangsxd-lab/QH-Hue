@@ -301,14 +301,14 @@ body.compare-on {
   --info-left: max(8px, env(safe-area-inset-left));
   --title-h: 44px;
 }
-/* Bỏ banner Sở Xây dựng / SO SÁNH… — chỉ pill Đồng tâm | Lệch tâm | × giữa trên. */
+/* Bỏ banner Sở Xây dựng / SO SÁNH… — chỉ pill Đồng tâm | Lệch tâm | Giải thửa | × giữa trên. */
 body.compare-on .map-title {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 4px;
   width: auto;
-  max-width: none;
+  max-width: min(42vw, 280px);
   min-width: 0;
   padding: 4px 6px;
   left: 50%;
@@ -317,6 +317,7 @@ body.compare-on .map-title {
   border: 1px solid var(--border-color);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  z-index: 1160;
 }
 body.compare-on .map-title-mark,
 body.compare-on .map-title-body,
@@ -329,14 +330,20 @@ body.compare-on .map-title-pair {
 }
 body.compare-on .map-title-split {
   display: inline-flex !important;
+  order: 1;
   margin: 0;
   border: 0;
   background: transparent;
   padding: 0;
   gap: 2px;
 }
+body.compare-on .map-title-kind {
+  display: inline-flex;
+  gap: 2px;
+}
 body.compare-on .map-title-actions {
   display: inline-flex !important;
+  order: 2;
   position: static;
   margin: 0;
   padding: 0;
@@ -1404,6 +1411,7 @@ body.compare-on #layerMain[data-active="quyhoach"] #layerSearch {
 .invest-bound-upload, .invest-propose-upload { cursor: pointer; margin: 0; }
 /* Droplist lớp mỗi bên khi chia đôi nằm trên .swipe-label (map), không còn trong panel. */
 .map-title-split { display: none; flex-shrink: 0; gap: 2px; padding: 2px; margin-left: 4px; border: 1px solid var(--border-color); border-radius: var(--r-md); background: rgba(15, 23, 42, 0.6); }
+.map-title-kind { display: inline-flex; gap: 2px; align-items: center; }
 .map-title-seg {
   display: inline-flex; align-items: center; gap: 4px;
   height: calc(26px * var(--k));

@@ -146,7 +146,8 @@ function paint() {
   // Luôn hiện droplist khi chia đôi — bỏ is-fixed / nhãn cố định khóa tương tác.
   if (leftPick) leftPick.classList.remove('is-fixed');
   if (rightPick) rightPick.classList.remove('is-fixed');
-  // Không ghi đè tiêu đề dài — CSS ẩn banner khi compare-on; chỉ giữ pill Đồng tâm/Lệch tâm/×.
+  // Không ghi đè tiêu đề dài — CSS ẩn banner khi compare-on; chỉ giữ pill Đồng tâm/Lệch tâm/Giải thửa/×.
+  paintSplitCadastreBtn();
   void on;
 }
 
@@ -182,6 +183,33 @@ function wireSplitClose() {
     e.stopPropagation();
     setSplit(false);
   }, true);
+}
+
+/** Trạng thái nút Giải thửa trên pill — khớp #chk_cadastre (Lớp nền). */
+function paintSplitCadastreBtn() {
+  const btn = document.getElementById('btnSplitCadastre');
+  if (!btn) return;
+  const on = !!document.getElementById('chk_cadastre')?.checked;
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+
+/** Bật/tắt giải thửa khi panel Lớp nền bị ẩn (compare-on). */
+function wireSplitCadastre() {
+  const btn = document.getElementById('btnSplitCadastre');
+  if (!btn || btn.dataset.splitCadastreBound) return;
+  btn.dataset.splitCadastreBound = '1';
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const chk = document.getElementById('chk_cadastre');
+    if (!chk) return;
+    chk.checked = !chk.checked;
+    chk.dispatchEvent(new Event('change', { bubbles: true }));
+    paintSplitCadastreBtn();
+  });
+  document.getElementById('chk_cadastre')?.addEventListener('change', paintSplitCadastreBtn);
+  paintSplitCadastreBtn();
 }
 
 /** Esc: nếu đang chọn lô ở một/hai nửa thì bỏ chọn cả hai; không tắt chia đôi. */
@@ -222,6 +250,7 @@ export function initSplitPair(map) {
   bindSelect('splitSideLeft', 'left', 'Lớp bên trái');
   bindSelect('splitSideRight', 'right', 'Lớp bên phải');
   wireSplitClose();
+  wireSplitCadastre();
   wireSplitEsc();
   onViewChange(({ split }) => {
     const prev = wasSplit;

@@ -1743,7 +1743,9 @@ export function setCadastreVisible(on) {
   if (!map) return;
   if (visible) {
     if (!leftLayer) leftLayer = makeLayer(map, true);
-    if (planMap && !rightLayer) rightLayer = makeLayer(planMap, false);
+    // Leaflet planMap hoặc MapLibre planMapGl (qua splitPair rightMap không dùng ở đây).
+    const right = planMap;
+    if (right && !rightLayer) rightLayer = makeLayer(right, false);
     loadXaList().then(fillXaSelect).catch((err) => setStatus(`Chưa tải được danh mục xã: ${escapeHtml(err.message)}`));
   } else {
     closeParcel();
@@ -1751,6 +1753,13 @@ export function setCadastreVisible(on) {
     rightLayer?.remove(); rightLayer = null;
   }
   updateHint();
+}
+
+/** Khi vừa bật chia đôi mà giải thửa đã ON — gắn lớp lên bản đồ phải. */
+function syncCadastreOnSplit() {
+  if (!visible || !map) return;
+  if (!leftLayer) leftLayer = makeLayer(map, true);
+  if (planMap && !rightLayer) rightLayer = makeLayer(planMap, false);
 }
 
 let mlSearchBound = false;
@@ -1804,4 +1813,7 @@ export function initCadastreLayer() {
   });
   $('btnCadastreFind')?.addEventListener('click', findParcel);
   ['cadastreTo', 'cadastreThua'].forEach((id) => $(id)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') findParcel(); }));
+  document.addEventListener('qh:view-change', (e) => {
+    if (e.detail?.split) syncCadastreOnSplit();
+  });
 }

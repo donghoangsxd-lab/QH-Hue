@@ -50,9 +50,29 @@ let mapRef = null;
 let visible = false;
 let wired = false;
 let mountP = null;
+const planMountP = new WeakMap();
+const planOutlineBound = new WeakSet();
 // Chạm giữ (mobile long-press) → chọn thửa
 let longPressTimer = null;
 const LONG_PRESS_MS = 500;
+
+/** Bản đồ phải khi chia đôi (planMapGl). */
+function planMapRef() {
+  try {
+    const p = window.__maplibreProto;
+    return p?.getPlanMapGl?.() || p?.planMap || null;
+  } catch {
+    return null;
+  }
+}
+
+function cadastreMaps() {
+  const out = [];
+  if (mapRef) out.push(mapRef);
+  const plan = planMapRef();
+  if (plan && plan !== mapRef) out.push(plan);
+  return out;
+}
 
 function landCodeExpr() {
   const code = ['upcase', ['coalesce', ['slice', ['to-string', ['get', 'l']], 0, 3], '']];
@@ -123,8 +143,7 @@ function setOutlineData(map, fc) {
   if (src && typeof src.setData === 'function') src.setData(fc || EMPTY_OUTLINE_FC);
 }
 
-function syncOutline() {
-  const map = mapRef;
+function syncOutlineOn(map) {
   if (!map || !visible || !map.getLayer(FILL_ID)) {
     if (map) setOutlineData(map, EMPTY_OUTLINE_FC);
     return;
@@ -163,6 +182,41 @@ function syncOutline() {
   });
 }
 
+function syncOutline() {
+  for (const map of cadastreMaps()) syncOutlineOn(map);
+}
+
+function bindPlanOutline(map) {
+  if (!map || planOutlineBound.has(map)) return;
+  planOutlineBound.add(map);
+  const run = () => {
+    if (!visible) return;
+    syncOutlineOn(map);
+  };
+  map.on('moveend', run);
+  map.on('idle', run);
+}
+
+function ensureFillLayer(map) {
+  if (map.getLayer(FILL_ID) || !map.getSource(SRC)) return;
+  const before = insertBefore(map);
+  const spec = {
+    id: FILL_ID,
+    type: 'fill',
+    source: SRC,
+    'source-layer': SOURCE_LAYER,
+    minzoom: MIN_ZOOM,
+    maxzoom: 22,
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-color': landCodeExpr(),
+      'fill-opacity': fillOpacity()
+    }
+  };
+  if (before) map.addLayer(spec, before);
+  else map.addLayer(spec);
+}
+
 
 function ensureLayers(map) {
   const before = insertBefore(map);
@@ -188,33 +242,54 @@ function ensureLayers(map) {
 }
 
 async function mountSource(map) {
-  if (map.getSource(SRC)) return;
+  if (map.getSource(SRC)) {
+    ensureFillLayer(map);
+    ensureLayers(map);
+    return;
+  }
+  // Chép URL đã resolve từ bản đồ chính — tránh HEAD/GET lại khi chia đôi.
+  if (mapRef && map !== mapRef && mapRef.getSource(SRC)) {
+    try {
+      const spec = mapRef.getSource(SRC).serialize();
+      delete spec.id;
+      map.addSource(SRC, spec);
+      ensureFillLayer(map);
+      ensureLayers(map);
+      return;
+    } catch (err) {
+      console.warn('[cadastreGl] copy source → planMap', err?.message || err);
+    }
+  }
   const url = await trackWork('Thửa đất địa chính', resolvePmtilesUrl());
-  const before = insertBefore(map);
+  if (map.getSource(SRC)) {
+    ensureFillLayer(map);
+    ensureLayers(map);
+    return;
+  }
   map.addSource(SRC, {
     type: 'vector',
     url,
     minzoom: MIN_ZOOM,
     maxzoom: NATIVE_MAX_Z
   });
-  if (!map.getLayer(FILL_ID)) {
-    const spec = {
-      id: FILL_ID,
-      type: 'fill',
-      source: SRC,
-      'source-layer': SOURCE_LAYER,
-      minzoom: MIN_ZOOM,
-      maxzoom: 22,
-      layout: { visibility: 'none' },
-      paint: {
-        'fill-color': landCodeExpr(),
-        'fill-opacity': fillOpacity()
-      }
-    };
-    if (before) map.addLayer(spec, before);
-    else map.addLayer(spec);
-  }
+  ensureFillLayer(map);
   ensureLayers(map);
+}
+
+async function ensureMounted(map) {
+  if (!map) return;
+  if (map === mapRef) {
+    if (!mountP) mountP = mountSource(map);
+    await mountP;
+    return;
+  }
+  let p = planMountP.get(map);
+  if (!p) {
+    p = mountSource(map);
+    planMountP.set(map, p);
+  }
+  await p;
+  bindPlanOutline(map);
 }
 
 function setLayerVis(map, on) {
@@ -237,27 +312,34 @@ function syncFillOpacity(map) {
 async function applyVisible(on) {
   visible = !!on;
   syncUiChrome();
-  const map = mapRef;
-  if (!map) return;
+  const maps = cadastreMaps();
+  if (!maps.length) return;
   if (!visible) {
-    setLayerVis(map, false);
+    for (const map of maps) setLayerVis(map, false);
     return;
   }
-  if (!mountP) mountP = mountSource(map);
   try {
-    await mountP;
+    await Promise.all(maps.map((m) => ensureMounted(m)));
   } catch (err) {
     console.warn('[cadastreGl] mount', err?.message || err);
     setHint('chưa tải được dữ liệu thửa');
     return;
   }
-  setLayerVis(map, true);
-  syncFillOpacity(map);
+  for (const map of maps) {
+    setLayerVis(map, true);
+    syncFillOpacity(map);
+  }
   syncOutline();
 }
 
 export function setCadastreVisibleGl(on) {
   applyVisible(on).catch((err) => console.warn('[cadastreGl] visible', err));
+}
+
+/** Sau khi tạo planMap chia đôi: gắn lại lớp thửa nếu đang bật. */
+export function syncCadastreSplitMaps() {
+  if (!visible && !$('chk_cadastre')?.checked) return;
+  applyVisible(true).catch((err) => console.warn('[cadastreGl] sync split', err));
 }
 
 export function cadastreGlLayerIds() {
@@ -370,7 +452,15 @@ export function initCadastreGl(map) {
   if (slider && !slider.dataset.mlCadastre) {
     slider.dataset.mlCadastre = '1';
     slider.addEventListener('input', () => {
-      syncFillOpacity(map);
+      for (const m of cadastreMaps()) syncFillOpacity(m);
+    });
+  }
+  if (!document.documentElement.dataset.mlCadastreSplit) {
+    document.documentElement.dataset.mlCadastreSplit = '1';
+    document.addEventListener('qh:view-change', (e) => {
+      if (!e.detail?.split) return;
+      if (!visible && !$('chk_cadastre')?.checked) return;
+      syncCadastreSplitMaps();
     });
   }
   syncUiChrome();
