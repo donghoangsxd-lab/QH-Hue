@@ -720,21 +720,39 @@ export const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
 const CITY_FRAME_SLACK = 0.16;
 const CITY_FRAME_MIN_PAD = 28;
 
-/** Đo panel trái / cột nút phải như Leaflet getLeftObstruction / getRightObstruction. */
+/** Đo panel trái / dải trục / cột nút phải — khớp khung nhìn giữa hai rail. */
 function glSidePad(mapArg) {
   const map = mapArg || mapGl();
   const host = map?.getContainer?.() || document.getElementById('map') || document.body;
-  const mr = host.getBoundingClientRect?.() || { left: 0, right: window.innerWidth, width: window.innerWidth, top: 0, bottom: window.innerHeight };
+  const mr = host.getBoundingClientRect?.() || {
+    left: 0, right: window.innerWidth, width: window.innerWidth, top: 0, bottom: window.innerHeight
+  };
   let left = 0;
   let right = 0;
-  const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
-  if (panel && !panel.hidden && !document.body.classList.contains('right-collapsed')) {
+  const collapsed = document.body.classList.contains('right-collapsed');
+  const panel = document.getElementById('rightPanel')
+    || document.getElementById('layerPanel')
+    || document.getElementById('leftPanel');
+  if (panel && !panel.hidden && !collapsed) {
     const pr = panel.getBoundingClientRect();
     if (pr.width > 40 && pr.right > mr.left && pr.left < mr.left + mr.width * 0.55) {
       left = Math.max(0, Math.round(pr.right - mr.left));
     }
   }
-  const tools = document.getElementById('rightTools') || document.querySelector('.right-tools, #toolColumn, #mapTools');
+  // Panel thu: chừa #axisDock (không fallback 280px — sẽ lệch TP sang phải).
+  if (collapsed) {
+    const dock = document.getElementById('axisDock');
+    if (dock && dock.offsetParent !== null) {
+      const dr = dock.getBoundingClientRect();
+      if (dr.width > 20 && dr.right > mr.left) {
+        left = Math.max(left, Math.round(dr.right - mr.left + 8));
+      }
+    }
+    if (!left) left = 98; // --edge + --axis-dock-box + khe
+  }
+  const tools = document.querySelector('.map-toolbar')
+    || document.getElementById('rightTools')
+    || document.querySelector('.right-tools, #toolColumn, #mapTools');
   if (tools) {
     const tr = tools.getBoundingClientRect();
     if (tr.width > 24 && tr.left < mr.right && tr.right > mr.left + mr.width * 0.55) {
@@ -742,11 +760,28 @@ function glSidePad(mapArg) {
     }
   }
   if (!right) right = 56;
-  if (!left) left = 280;
+  if (!left && !collapsed) left = 280;
   return { left, right };
 }
 
-/** Padding pixel khớp Leaflet cityFramePadding (slack 16% + che panel). */
+/** Mép dưới tiêu đề / ô tìm trong khung bản đồ — để fitBounds căn dọc giữa canvas trống. */
+function glTopChromePad(map) {
+  const host = map?.getContainer?.();
+  const mr = host?.getBoundingClientRect?.();
+  if (!mr) return 0;
+  let bottom = 0;
+  for (const id of ['quickLaunchCluster', 'quickLaunch', 'mapTitle']) {
+    const el = document.getElementById(id);
+    if (!el || el.hidden) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > mr.top && r.top < mr.bottom) {
+      bottom = Math.max(bottom, Math.round(r.bottom - mr.top + 8));
+    }
+  }
+  return bottom;
+}
+
+/** Padding pixel khớp Leaflet cityFramePadding (slack 16% + che panel + chrome trên). */
 export function cityFramePaddingForMap(map) {
   const canvas = map?.getCanvas?.() || map?.getContainer?.();
   const w = canvas?.clientWidth || window.innerWidth || 1440;
@@ -754,8 +789,9 @@ export function cityFramePaddingForMap(map) {
   const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(w * CITY_FRAME_SLACK / 2));
   const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
   const side = glSidePad(map);
+  const topChrome = glTopChromePad(map);
   return {
-    top: y,
+    top: Math.max(y, topChrome),
     bottom: y,
     left: x + side.left,
     right: x + side.right

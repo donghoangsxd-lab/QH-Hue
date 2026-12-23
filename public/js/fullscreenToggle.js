@@ -55,14 +55,23 @@ async function toggleFullscreen() {
       else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
     } else {
       const el = document.documentElement;
-      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
-      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      // navigationUI:'hide' — Android Chrome ẩn cả thanh trạng thái và thanh điều hướng.
+      if (el.requestFullscreen) {
+        try {
+          await el.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+          await el.requestFullscreen();
+        }
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+      }
     }
   } catch { /* người dùng từ chối / API lỗi */ }
-  // Đợi layout ổn rồi resize MapLibre / Leaflet (tránh viền đen).
+  // Đợi layout ổn rồi resize MapLibre / Leaflet (tránh viền đen / letterbox).
   requestAnimationFrame(() => {
     resizeMaps();
     setTimeout(resizeMaps, 120);
+    setTimeout(resizeMaps, 360);
   });
 }
 

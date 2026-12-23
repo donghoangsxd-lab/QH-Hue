@@ -461,13 +461,23 @@ function sideObstruction(targetMap) {
   const mr = targetMap.getContainer().getBoundingClientRect();
   let left = 0;
   let right = 0;
+  const collapsed = document.body.classList.contains('right-collapsed');
   const rp = document.getElementById('rightPanel');
-  if (rp && !document.body.classList.contains('right-collapsed')) {
+  if (rp && !collapsed) {
     const rr = rp.getBoundingClientRect();
     const mid = (rr.left + rr.right) / 2;
     const overlap = Math.max(0, Math.min(rr.right, mr.right) - Math.max(rr.left, mr.left));
     if (mid < mr.left + mr.width / 2) left = Math.max(left, overlap);
     else right = Math.max(right, overlap);
+  }
+  // Panel thu: chừa dải sáu trục để khung CITY_BOUNDS nằm giữa hai rail.
+  if (collapsed) {
+    const dock = document.getElementById('axisDock');
+    if (dock && dock.offsetParent !== null) {
+      const dr = dock.getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(dr.right, mr.right) - Math.max(dr.left, mr.left));
+      if (overlap > 20) left = Math.max(left, Math.round(overlap + 8));
+    }
   }
   const tb = document.querySelector('.map-toolbar');
   if (tb) {
@@ -620,12 +630,27 @@ function nudgeOffDock(targetMap, bounds) {
   if (overlapsY && left < limit - 8) targetMap.panBy([left - limit, 0], { animate: true, duration: 0.35 });
 }
 
+function cityFrameTopChrome() {
+  const mr = map.getContainer().getBoundingClientRect();
+  let bottom = 0;
+  for (const id of ['quickLaunchCluster', 'quickLaunch', 'mapTitle']) {
+    const el = document.getElementById(id);
+    if (!el || el.hidden) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > mr.top && r.top < mr.bottom) {
+      bottom = Math.max(bottom, Math.round(r.bottom - mr.top + 8));
+    }
+  }
+  return bottom;
+}
+
 function cityFramePadding() {
   const size = map.getSize();
   const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(size.x * CITY_FRAME_SLACK / 2));
   const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(size.y * CITY_FRAME_SLACK / 2));
+  const top = Math.max(y, cityFrameTopChrome());
   return {
-    tl: L.point(x + getLeftObstruction(), y),
+    tl: L.point(x + getLeftObstruction(), top),
     br: L.point(x + getRightObstruction(), y)
   };
 }

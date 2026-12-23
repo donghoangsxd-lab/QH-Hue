@@ -45,9 +45,11 @@ const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
 function fitCityFrameGl({ animate = false } = {}) {
   const map = mapGl();
   if (!map?.fitBounds) return;
+  const padding = window.__maplibreAxes?.cityFramePaddingGl?.()
+    || { top: 48, bottom: 48, left: 98, right: 72 };
   try {
     map.fitBounds(CITY_BOUNDS_GL, {
-      padding: { top: 48, bottom: 48, left: 48, right: 72 },
+      padding,
       animate: !!animate,
       duration: animate ? 600 : 0
     });

@@ -82,14 +82,15 @@
   --tb-btn: calc(34px * var(--k));   /* nút thanh công cụ trái */
   --ov-w: var(--tb-btn);             /* nút Giới thiệu thu về ô vuông, cùng bề rộng thanh công cụ */
   --title-h: calc(58px * var(--k));  /* tiêu đề gộp giới thiệu; JS syncTitleBox đo lại offsetHeight */
-  --quick-h: 36px;
+  --quick-h: 29px;                   /* ~80% so với 36px — ô tìm gọn hơn */
   /* Đường gióng chung: mép panel trái / #axisDock / .map-toolbar / ô tìm (khi tắt tiêu đề). */
   --edge: 12px;
   --float-gap: 8px;                  /* khe giữa dải trục hoặc cột nút và panel nổi */
   --axis-dock-box: 78px;             /* bề rộng hộp #axisDock (viền + đệm + nút) */
   --float-top: var(--edge);          /* mép trên float trái = nút đầu #axisDock / .right-panel */
-  /* Cùng bề rộng #mapTitle + #quickLaunch từ khung hình đầu — không ghi đè bằng JS/font. */
+  /* #mapTitle giữ 420px (chữ dài không cắt); #quickLaunch hẹp 1/3 → 280px, cùng căn giữa. */
   --top-card-w: min(420px, calc(100vw - 2 * max(var(--info-left), calc(var(--edge) + var(--tb-btn) + 16px))));
+  --quick-card-w: min(280px, calc(100vw - 2 * max(var(--info-left), calc(var(--edge) + var(--tb-btn) + 16px))));
   --map-title-w: var(--top-card-w);
   --quick-gap: 6px; /* khe tiêu đề → ô tìm; title-dismissed = 0 */
   --info-top: calc(var(--edge) + var(--title-h) + 8px + var(--quick-h) + 8px); /* dưới tiêu đề + tìm nhanh */
@@ -115,12 +116,36 @@ html.title-dismissed {
 /* Dải sáu trục khi panel thu: mép 8px + hộp --axis-dock-box + khe --float-gap. */
 body.right-collapsed { --info-left: calc(max(8px, env(safe-area-inset-left)) + var(--axis-dock-box) + var(--float-gap)); }
 body, html {
-  margin: 0; padding: 0; height: 100vh;
+  margin: 0; padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: 100vw;
   font-family: var(--font-sans);
   font-size: var(--fs-md);
   background: var(--bg-panel); color: var(--text-main);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+}
+/* Fullscreen / PWA: lấp cạnh-to-cạnh, tôn safe-area; tránh letterbox đen. */
+html:fullscreen,
+html:-webkit-full-screen,
+body:fullscreen,
+body:-webkit-full-screen {
+  width: 100%;
+  width: 100dvw;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-panel);
+}
+html:fullscreen #mapArea,
+html:-webkit-full-screen #mapArea {
+  top: 0;
+  left: 0;
+  right: 0;
 }
 button, input, select, textarea { font-family: inherit; }
 /* Icon nét mảnh (sprite #i-* trong index.html). Mặc định cách chữ phía sau 0.35em; nút chỉ có icon đặt margin 0 */
@@ -9983,6 +10008,7 @@ body.project-review.la-page #projectReviewHost {
     --phone-panel-w: min(300px, calc(100vw - var(--tb-btn) - 28px));
     --phone-title-fit: 1;
     --top-card-w: min(420px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
+    --quick-card-w: min(280px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
     --map-title-w: var(--top-card-w);
   }
   /* Điện thoại: dải trục ở mép trái, cột nút ở mép phải. */
@@ -13300,8 +13326,8 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 
 
-/* Cụm tìm nhanh dưới tiêu đề (khe --quick-gap 6px); cùng --top-card-w với #mapTitle.
-   Hàng: thanh tìm + trailing (× / chip trục) treo bên phải; gợi ý ESC ngay dưới.
+/* Cụm tìm nhanh dưới tiêu đề (khe --quick-gap 6px); --quick-card-w = 2/3 --top-card-w.
+   Căn giữa ngang (left 50% + translateX); không đè rail trái/phải.
    html.title-dismissed: --quick-gap 0 + --title-h 0 → mép trên 12px. */
 .quick-launch-cluster {
   position: absolute;
@@ -13310,7 +13336,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   transform: translateX(-50%);
   z-index: 560;
   box-sizing: border-box;
-  width: var(--top-card-w);
+  width: var(--quick-card-w);
   max-width: calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px)));
   display: flex;
   flex-direction: column;
@@ -13343,10 +13369,11 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   box-sizing: border-box;
   width: 100%;
   max-width: none;
+  min-height: var(--quick-h);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px 4px 6px;
+  gap: 5px;
+  padding: 3px 6px 3px 5px;
   border: 1px solid var(--border-color);
   border-radius: var(--r-lg);
   background: var(--bg-dark);
@@ -13358,12 +13385,12 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   color: var(--text-muted);
   margin: 0;
 }
-.quick-launch-label .ico { width: 14px; height: 14px; margin: 0; }
+.quick-launch-label .ico { width: 11px; height: 11px; margin: 0; }
 .quick-launch-input {
   flex: 1 1 auto;
   min-width: 0;
@@ -13372,9 +13399,9 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   background: transparent;
   color: var(--text-main);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.3;
-  padding: 4px 0;
+  font-size: 10.5px;
+  line-height: 1.25;
+  padding: 3px 0;
 }
 .quick-launch-input::placeholder { color: var(--text-muted); opacity: 0.9; }
 .quick-launch-input::-webkit-search-cancel-button {
@@ -13393,8 +13420,8 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 21px;
+  height: 21px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -13408,7 +13435,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   color: var(--text-main);
   background: var(--bg-hover);
 }
-.ql-action-btn .ico { width: 14px; height: 14px; margin: 0; }
+.ql-action-btn .ico { width: 11px; height: 11px; margin: 0; }
 .ql-action-btn[hidden] { display: none !important; }
 /* Nút ẩn bàn phím: chỉ hiện khi ô tìm đang focus trên điện thoại / cảm ứng. */
 #btnHideKeyboard { display: none !important; }
@@ -13441,7 +13468,7 @@ html.is-phone .quick-launch.is-focused #btnHideKeyboard {
   gap: 2px;
   width: 100%;
   margin: 0;
-  padding: 6px 8px;
+  padding: 5px 6px;
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
@@ -13452,8 +13479,8 @@ html.is-phone .quick-launch.is-focused #btnHideKeyboard {
 }
 .quick-launch-item:hover,
 .quick-launch-item.is-active { background: var(--bg-hover); }
-.quick-launch-item-main { font-size: 13px; line-height: 1.25; }
-.quick-launch-item-meta { font-size: 11px; color: var(--text-muted); }
+.quick-launch-item-main { font-size: 10.5px; line-height: 1.25; }
+.quick-launch-item-meta { font-size: 9px; color: var(--text-muted); }
 .quick-launch .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -13513,7 +13540,7 @@ html.is-phone #weatherLine {
 }
 
 /* Điện thoại: đặt SAU khối .quick-launch-cluster desktop để không bị left:50%/translateX đè.
-   Cùng left + --top-card-w với .map-title (không --map-title-left từ JS). */
+   Cùng left với .map-title; bề rộng --quick-card-w (hẹp hơn tiêu đề). */
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .quick-launch-cluster,
   html.is-phone .quick-launch-cluster {
@@ -13521,7 +13548,7 @@ html.is-phone #weatherLine {
     left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
     right: auto;
     transform: none;
-    width: var(--top-card-w);
+    width: var(--quick-card-w);
     max-width: none;
     z-index: 1460;
   }
@@ -13534,7 +13561,7 @@ html.is-phone #weatherLine {
 html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch-cluster {
   left: calc(max(4px, var(--safe-left, 0px)) + var(--phone-axis-w) + var(--phone-panel-w) + 12px);
   width: min(
-    360px,
+    240px,
     calc(
       100vw - var(--phone-axis-w) - var(--phone-panel-w) - var(--tb-btn)
       - max(4px, var(--safe-left, 0px)) - max(4px, var(--safe-right, 0px)) - 28px
