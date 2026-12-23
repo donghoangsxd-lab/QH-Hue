@@ -15,6 +15,8 @@ import { isMapDragClick } from './mapGesture.js';
 import { QHC2045 } from './qhc2045.js';
 import { loadQhct } from './qhctLayer.js';
 import { urbanizationRateHt2025 } from './doThiQd756.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const PCT_FMT = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const POP_FMT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -75,7 +77,7 @@ function clipper(u) {
   if (u.city) return (g) => g;
   const uf = turf.feature(u.geometry);
   const ub = turf.bbox(uf);
-  const uArea = turf.area(uf);
+  const uArea = geodesicAreaM2(uf);
   return (g) => {
     try {
       const f = turf.feature(g);
@@ -83,7 +85,7 @@ function clipper(u) {
       if (b[0] > ub[2] || b[2] < ub[0] || b[1] > ub[3] || b[3] < ub[1]) return null;
       if (!turf.booleanIntersects(f, uf)) return null;
       const cut = turf.intersect(f, uf);
-      if (!cut || turf.area(cut) < MIN_SHARE * Math.min(turf.area(f), uArea)) return null;
+      if (!cut || geodesicAreaM2(cut) < MIN_SHARE * Math.min(geodesicAreaM2(f), uArea)) return null;
       return cut.geometry;
     } catch (e) {
       return g;
@@ -137,7 +139,7 @@ function tipHtml(it) {
 }
 
 function areaOf(geometry) {
-  try { return turf.area(geometry); } catch (e) { return 0; }
+  try { return geodesicAreaM2(geometry); } catch (e) { return 0; }
 }
 
 function fmtHa(m2) {

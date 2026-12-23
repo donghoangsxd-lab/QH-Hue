@@ -2,7 +2,9 @@
 // vòng cắt sau dính cạnh gần trùng thì thư viện không khép được vòng kết quả
 // ("Unable to complete output ring") hoặc đệ quy xếp vòng lồng nhau đến tràn ngăn xếp.
 // Làm tròn lưới, bỏ đỉnh trùng / gai / thẳng hàng, tách phần đã tích lại từng mảnh (không một lần cắt cả khối),
-// và nuốt lỗi từng lô.
+// và nuốt lỗi từng lô. Diện tích đo bằng geodesicAreaM2 (WGS84), không dùng turf.area cầu.
+
+import { geodesicAreaM2 } from './workers/lib/measure.js';
 
 const SNAP_DECIMALS = 6;
 const HUGE_VERTS = 900;
@@ -11,7 +13,7 @@ const SIMPLIFY_TOL = 0.00002;
 
 function turfLib() {
   const turf = globalThis.turf;
-  if (!turf || typeof turf.area !== 'function') throw new Error('Chưa có thư viện hình học');
+  if (!turf || typeof turf.polygon !== 'function') throw new Error('Chưa có thư viện hình học');
   return turf;
 }
 
@@ -147,7 +149,7 @@ function clipFailure(err) {
 
 function areaOf(multi) {
   if (!multi || !multi.length) return 0;
-  try { return turfLib().area(asFeature(multi)) || 0; }
+  try { return geodesicAreaM2(asFeature(multi)) || 0; }
   catch { return 0; }
 }
 

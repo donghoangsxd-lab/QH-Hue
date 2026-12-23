@@ -62,6 +62,8 @@ import {
 } from './qhpkOverlapIndex.js';
 import { clearProjectCover } from './projectCover.js';
 import { bindQhpkBoundary } from './qhpkTileLayer.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 /** group NET_LAYERS → sector catalog HTKT (facetStore). */
 const NET_GROUP_SECTOR = {
@@ -722,7 +724,7 @@ function overlapM2(outline, geom) {
   if (!outline || !geom || typeof turf === 'undefined') return 0;
   try {
     const hit = turf.intersect(turf.feature(outline), turf.feature(geom));
-    return hit ? turf.area(hit) : 0;
+    return hit ? geodesicAreaM2(hit) : 0;
   } catch (e) { return 0; }
 }
 
@@ -735,7 +737,7 @@ function byOverlap(list, geom) {
 
 function geomArea(geom) {
   if (!geom || typeof turf === 'undefined') return 0;
-  try { return turf.area(turf.feature(geom)); } catch (e) { return 0; }
+  try { return geodesicAreaM2(turf.feature(geom)); } catch (e) { return 0; }
 }
 
 function rememberPeers(list, geom) {

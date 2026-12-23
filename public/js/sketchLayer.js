@@ -21,6 +21,8 @@ import { openMeasurePlan, openParcelSketchSource } from './cadastreLayer.js';
 import { focusedProjectSketchSource } from './projectLayer.js';
 import { wardDrawGeometry } from './wardSeam.js';
 import { wireSketchCoordImport } from './sketchCoordImportUi.js';
+import { geodesicAreaM2, geodesicLength, haversineMeters } from './workers/lib/measure.js';
+
 
 const TOOLS = {
   spline: { label: 'Đường cong', hint: 'Click các điểm điều khiển · nháy đúp hoặc Enter để kết thúc', min: 2 },
@@ -137,11 +139,11 @@ function cloneSketchData(s) {
 
 const proj = (ll) => L.CRS.EPSG3857.project(L.latLng(ll));
 const unproj = (p) => L.CRS.EPSG3857.unproject(p);
-const distM = (a, b) => L.latLng(a).distanceTo(b);
+const distM = (a, b) => haversineMeters(a, b);
 const fmtLen = (m) => (m >= 1000 ? `${fmtNum(Math.round(m / 10) / 100)} km` : `${fmtNum(Math.round(m))} m`);
 const fmtArea = (m2) => (m2 >= 10000 ? `${fmtNum(Math.round(m2 / 100) / 100)} ha` : `${fmtNum(Math.round(m2))} m²`);
-const pathLen = (lls) => lls.slice(1).reduce((s, p, i) => s + distM(lls[i], p), 0);
-const polyArea = (lls) => turf.area(turf.polygon([[...lls, lls[0]].map(p => [p.lng, p.lat])]));
+const pathLen = (lls) => geodesicLength(lls);
+const polyArea = (lls) => geodesicAreaM2(lls.map(p => [p.lng, p.lat]));
 const pxDist = (a, b) => {
   const m = drawMap || map;
   return m.latLngToContainerPoint(a).distanceTo(m.latLngToContainerPoint(b));

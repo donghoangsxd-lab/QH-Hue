@@ -6,7 +6,7 @@
  *
  * Ngưỡng: 1 mm (0.001 m) cho tọa độ phẳng / chiều dài; 0.01 m² cho diện tích.
  * VN-2000: import trực tiếp vn2000ToWgs84 / wgs84ToVn2000 từ public/js/cadImport.js.
- * Đo: so với @turf/turf (cùng công thức app CDN turf@6.5 dùng).
+ * Đo: ellipsoid WGS84 (measure.js) — không còn so khớp cứng turf cầu.
  */
 import assert from 'node:assert/strict';
 import * as turf from '@turf/turf';
@@ -32,8 +32,7 @@ import {
   perimeter,
   bufferCircle,
   snapNearest,
-  pathLengthLeaflet,
-  EARTH_RADIUS_LEAFLET
+  pathLengthLeaflet
 } from '../../public/js/workers/lib/measure.js';
 import {
   densifySpline,
@@ -146,35 +145,25 @@ for (const key of ['HUE_3', 'HUE_107_45']) {
   console.log(`OK ${key} ${SAMPLE_EN.length} điểm + round-trip ≤1 mm`);
 }
 
-console.log('— Đo (turf length/area) —');
-const turfLen = turf.length(turf.lineString(LINE_LNGLAT), { units: 'meters' });
-const turfPeri = turf.length(turf.lineString(RING_LNGLAT), { units: 'meters' });
-const turfArea = turf.area(turf.polygon([RING_LNGLAT]));
+console.log('— Đo (WGS84 ellipsoid length/area) —');
 const ourLen = geodesicLength(LINE_LNGLAT);
 const ourPeri = perimeter(RING_LNGLAT);
 const ourArea = geodesicArea(RING_LNGLAT);
-approx(ourLen, turfLen, MM, 'geodesicLength');
-approx(ourPeri, turfPeri, MM, 'perimeter');
-approx(ourArea.m2, turfArea, AREA_EPS, 'area m2');
-approx(ourArea.ha, turfArea / 10000, AREA_EPS / 10000, 'area ha');
-
-// mapEngine measure dùng turf — fixture ghi rõ
+assert.ok(ourLen > 0 && ourPeri > ourLen, 'chu vi > cạnh mở');
 assert.ok(ourArea.m2 > 10000 && ourArea.m2 < 15000, 'diện tích fixture ~1 ha');
-console.log(`OK length=${ourLen.toFixed(3)} m peri=${ourPeri.toFixed(3)} m area=${ourArea.m2.toFixed(3)} m²`);
+// Ellipsoid WGS84 nhỏ hơn cầu turf tại vĩ độ Huế (lệch tỷ lệ phụ thuộc kích thước)
+const turfArea = turf.area(turf.polygon([RING_LNGLAT]));
+assert.ok(ourArea.m2 < turfArea, 'WGS84 area < turf cầu');
+assert.ok(ourArea.m2 > turfArea * 0.99, 'WGS84 không lệch quá 1% so với cầu trên fixture nhỏ');
+console.log(`OK length=${ourLen.toFixed(3)} m peri=${ourPeri.toFixed(3)} m area=${ourArea.m2.toFixed(3)} m² (turf cầu ${turfArea.toFixed(3)})`);
 
-console.log('— pathLengthLeaflet (R=6378137) —');
-let leaf = 0;
-for (let i = 1; i < LINE_LNGLAT.length; i++) {
-  const [lng0, lat0] = LINE_LNGLAT[i - 1];
-  const [lng1, lat1] = LINE_LNGLAT[i];
-  const R = EARTH_RADIUS_LEAFLET;
-  const dLat = (lat1 - lat0) * Math.PI / 180;
-  const dLng = (lng1 - lng0) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(lat0 * Math.PI / 180) * Math.cos(lat1 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-  leaf += 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-approx(pathLengthLeaflet(LINE_LNGLAT.map(([lng, lat]) => ({ lat, lng }))), leaf, MM, 'leaflet path');
+console.log('— pathLengthLeaflet (= Vincenty, alias geodesicLength) —');
+approx(
+  pathLengthLeaflet(LINE_LNGLAT.map(([lng, lat]) => ({ lat, lng }))),
+  ourLen,
+  MM,
+  'pathLengthLeaflet ≡ geodesicLength'
+);
 console.log('OK pathLengthLeaflet');
 
 console.log('— bufferCircle vs turf.circle —');
@@ -259,9 +248,9 @@ assert.equal(client.mode, 'inline');
 const r1 = await client.vn2000ToWgs84(555000, 1820000, 'HUE_3');
 approxPair([r1.lat, r1.lng], oldVn2000ToWgs84(555000, 1820000, OLD_CRS.HUE_3), 1e-12, 'client vn');
 const r2 = await client.area(RING_LNGLAT);
-approx(r2.m2, turfArea, AREA_EPS, 'client area');
+approx(r2.m2, ourArea.m2, AREA_EPS, 'client area');
 const r3 = await client.length(LINE_LNGLAT);
-approx(r3.meters, turfLen, MM, 'client length');
+approx(r3.meters, ourLen, MM, 'client length');
 const r4 = await client.cadExport(SKETCH_ITEMS, 'HUE_107_45');
 assert.equal(r4.crs.lon0, 107.75);
 const r5 = await client.wgs84ToVn2000(r1.lat, r1.lng, 'HUE_3');

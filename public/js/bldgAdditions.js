@@ -2,6 +2,7 @@
 // Một tầng = 4 m, cùng FLOOR_HEIGHT_M. Đế là vòng ngoài; tháp là vòng nằm trong, nhô lên trên đế.
 
 import { partFloorLabel } from './bldgParts.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
 
 export const FLOOR_M = 4;
 export const FLOOR_MAX = 80;
@@ -49,15 +50,7 @@ export function normalizeRing(input) {
 }
 
 export function ringAreaM2(ring) {
-  if (!ring || ring.length < 4) return 0;
-  const lat0 = ring[0][1];
-  const mLng = 111320 * Math.cos((lat0 * Math.PI) / 180);
-  const mLat = 110540;
-  let sum = 0;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    sum += ring[j][0] * mLng * ring[i][1] * mLat - ring[i][0] * mLng * ring[j][1] * mLat;
-  }
-  return Math.abs(sum) / 2;
+  return geodesicAreaM2(ring);
 }
 
 function orient(a, b, c) {

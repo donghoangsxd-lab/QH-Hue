@@ -15,6 +15,8 @@ import { DVHC_CITY, dvhcOf } from './dvhcStats.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { isMapDragClick } from './mapGesture.js';
 import { urbanizationRateHt2025 } from './doThiQd756.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 // Bấm ký hiệu / nét ranh đô thị: detail = { id, side } — id trong urbanStatus.js (side 'HT') hoặc urbanVision.js (side 'QH');
 // viewFlow.js quyết định chọn đô thị hay mở view riêng
@@ -414,7 +416,7 @@ function createUrbanLayer(content) {
         const u = byId.get(f.properties.id);
         if (!u || u.city || f.geometry.type === 'Point') return;
         if (!turf.booleanPointInPolygon([lng, lat], f)) return;
-        const area = turf.area(f);
+        const area = geodesicAreaM2(f);
         if (!best || area < best.area) best = { area, f, u };
       });
       return best ? { id: best.u.id, name: best.u.name, cls: best.u.cls, city: false, geometry: best.f.geometry } : null;

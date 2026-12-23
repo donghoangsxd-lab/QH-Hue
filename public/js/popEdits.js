@@ -9,6 +9,8 @@ import { escapeHtml, fmtNum, ico, setStatusContent, announceTool, TOOL_START_EVE
 import { postAdmin } from './wardRoads.js';
 import { reloadWardStats } from './uiComponents.js';
 import { setDrawAssist } from './drawAssist.js';
+import { geodesicAreaM2, haversineMeters } from './workers/lib/measure.js';
+
 
 const PIXEL_M2 = 900; // ô raster 30 m × 30 m (ước lượng số pixel trong vùng)
 const MIN_AREA_M2 = 100;
@@ -31,8 +33,8 @@ const TOOL_TEXT = {
 };
 
 const $ = (id) => document.getElementById(id);
-const R = 6371008.8, RAD = Math.PI / 180;
-const distM = (a, b) => R * Math.hypot((b.lat - a.lat) * RAD, (b.lng - a.lng) * RAD * Math.cos((a.lat + b.lat) / 2 * RAD));
+const RAD = Math.PI / 180;
+const distM = (a, b) => haversineMeters(a, b);
 
 let edits = [];          // danh sách trên bucket
 let savedAt = 0;         // phiên bản đang sửa (gửi kèm khi lưu)
@@ -56,7 +58,7 @@ const selectedTool = () => ($('popTool')?.value === 'polygon' ? 'polygon' : 'bru
 const brushing = () => drawing() && selectedTool() === 'brush';
 const brushM = () => Math.max(30, Number($('popBrush')?.value) || 60);
 const ringOf = (pts) => [...pts.map(p => [p.lng, p.lat]), [pts[0].lng, pts[0].lat]];
-const areaM2 = (ring, holes) => turf.area(turf.polygon([ring, ...(holes || [])]));
+const areaM2 = (ring, holes) => geodesicAreaM2(turf.polygon([ring, ...(holes || [])]));
 const fmtArea = (m2) => (m2 >= 10000 ? `${fmtNum(Math.round(m2 / 100) / 100)} ha` : `${fmtNum(Math.round(m2))} m²`);
 const fmtPixels = (m2) => `~${fmtNum(Math.max(1, Math.round(m2 / PIXEL_M2)))} pixel`;
 const toLatLngs = (ring) => ring.map(([lng, lat]) => [lat, lng]);
@@ -187,7 +189,7 @@ function renderDraft() {
     ready = !!merged;
     if (info) {
       info.innerHTML = merged
-        ? `<b>${strokes.length}</b> nét · <b>${fmtArea(turf.area(merged))}</b> · ${fmtPixels(turf.area(merged))} · cọ ${fmtNum(brushM())} m`
+        ? `<b>${strokes.length}</b> nét · <b>${fmtArea(geodesicAreaM2(merged))}</b> · ${fmtPixels(geodesicAreaM2(merged))} · cọ ${fmtNum(brushM())} m`
         : (drawing() ? `Giữ chuột trái và rê trên bản đồ hiện trạng để tô (cọ ${fmtNum(brushM())} m ≈ ${fmtNum(Math.round(brushM() / 30 * 10) / 10)} pixel)` : '');
     }
   } else {

@@ -15,6 +15,8 @@ import { parcelMixSlices, landUseHint, shownNoneArea } from './planMix.js';
 import { clipPriority, subtractMasks } from './planClip.js';
 import { loadQhpkOverlaps } from './qhpkOverlapIndex.js';
 import { landStatLabel, PENDING_LAND_STAT_LABEL } from './lotPopup.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const SAMPLE_MAX = 40000;
 // Lưới phủ cả khung bao: vùng đo mảnh, chéo thì khung lớn hơn nhiều polygon, giới hạn số ô để không tràn bộ nhớ
@@ -130,7 +132,7 @@ async function lotsInBox(box, opts = {}) {
  * lotCount, projects: [tên đồ án có lô trong vùng], step (m) }
  */
 export async function analyzePlanLand(ring) {
-  const area = turf.area(turf.polygon([ring]));
+  const area = geodesicAreaM2(turf.polygon([ring]));
   const box = boxOf([[ring]]);
   const { projects, lots, byId } = await lotsInBox(box);
 
@@ -208,7 +210,7 @@ function pushGeom(bucket, key, feature) {
 function nonePieces(rest) {
   if (!rest) return [];
   try {
-    return turf.area(rest) >= SLIVER_M2 ? geomPieces(rest) : [];
+    return geodesicAreaM2(rest) >= SLIVER_M2 ? geomPieces(rest) : [];
   } catch {
     return [];
   }
@@ -320,8 +322,8 @@ async function excludeSuperseded(lots, extras, sketch, level) {
 }
 
 function measuredArea(geometry) {
-  try { return turf.area(geometry) || 0; }
-  catch { return turf.area({ type: 'Feature', properties: {}, geometry }) || 0; }
+  try { return geodesicAreaM2(geometry) || 0; }
+  catch { return geodesicAreaM2({ type: 'Feature', properties: {}, geometry }) || 0; }
 }
 
 /**

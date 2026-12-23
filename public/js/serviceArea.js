@@ -2,6 +2,8 @@
 // Dijkstra trên đồ thị đường (đi 2 chiều) → tô các đoạn tới được lên lưới → nới SIDE_M, đóng hình CLOSE_M, lấp lỗ → dò viền, bo góc
 import { geeApi } from './api.js';
 import { roadDrawGroup, customRoadsVersion } from './wardRoads.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const SERVER_TIMEOUT_MS = 30000;     // máy chủ webapp cắt đường từ mạng lưới toàn thành phố đã lưu trên bucket
 const SERVER_HEAD_START_MS = 6000;   // máy chủ chưa trả lời sau chừng này thì trình duyệt hỏi thẳng Overpass song song
@@ -512,7 +514,7 @@ function clipWays(ways, feature) {
 }
 
 const largestPolygon = (poly) => poly.geometry.type === 'MultiPolygon'
-  ? poly.geometry.coordinates.map(c => turf.polygon([c[0]])).sort((a, b) => turf.area(b) - turf.area(a))[0]
+  ? poly.geometry.coordinates.map(c => turf.polygon([c[0]])).sort((a, b) => geodesicAreaM2(b) - geodesicAreaM2(a))[0]
   : poly;
 
 async function compute(lat, lng, radius, cv, clip) {
@@ -552,7 +554,7 @@ async function compute(lat, lng, radius, cv, clip) {
     reachRoads,
     allRoads,
     flowPaths: flowPaths(graph, origin, proj),
-    areaKm2: turf.area(polygon) / 1e6,
+    areaKm2: geodesicAreaM2(polygon) / 1e6,
     circleKm2: Math.PI * (radius / 1000) ** 2,
     reachKm: origin.reach.totalM / 1000,
     snapM: origin.snapM

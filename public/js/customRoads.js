@@ -11,6 +11,7 @@ import { roadWaysAround } from './serviceArea.js';
 import { refreshRoadNetwork } from './roadNetworkLayer.js';
 import { setDrawAssist } from './drawAssist.js';
 import { isMapDragClick } from './mapGesture.js';
+import { geodesicLength, haversineMeters } from './workers/lib/measure.js';
 
 const SNAP_M = 1;                   // chỉ bắt dính khi đỉnh cách nút < 1 m (click gần như trùng nút)
 const NET_RADIUS_M = 1000;          // tải mạng lưới quanh đỉnh để bắt dính
@@ -24,8 +25,7 @@ const TYPES = {
 };
 
 const $ = (id) => document.getElementById(id);
-const R = 6371008.8, RAD = Math.PI / 180;
-const distM = (a, b) => R * Math.hypot((b.lat - a.lat) * RAD, (b.lng - a.lng) * RAD * Math.cos((a.lat + b.lat) / 2 * RAD));
+const distM = (a, b) => haversineMeters(a, b);
 
 let roads = [];          // danh sách trên bucket
 let savedAt = 0;         // phiên bản danh sách đang sửa (gửi kèm khi lưu)
@@ -48,7 +48,7 @@ function setStatus(text, color) {
 
 const selectedType = () => Number($('roadType')?.value ?? 2);
 const drawing = () => state.adminDrawMode === 'road';
-const lengthM = (pts) => pts.slice(1).reduce((s, p, i) => s + distM(pts[i], p), 0);
+const lengthM = (pts) => geodesicLength(pts);
 const fmtLen = (m) => (m >= 1000 ? `${fmtNum(Math.round(m / 10) / 100)} km` : `${fmtNum(Math.round(m))} m`);
 
 // ================== BẮT DÍNH VÀO MẠNG LƯỚI ==================

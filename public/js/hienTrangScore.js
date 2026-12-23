@@ -4,6 +4,7 @@
 // Bốn tỷ lệ đo được (cống chính, XLNT, nghĩa trang, không gian xanh) ra số khi mở bảng. Cán bộ nhập thì ghi đè.
 import { bareName } from './urbanStatus.js';
 import { allPartFeatures, loadPartGeoms } from './urbanPartGeom.js';
+import { ellipsoidDistanceM, geodesicAreaM2 } from './workers/lib/measure.js';
 
 const STEP_M = 400;
 const BOX_PAD = 0.004;
@@ -53,28 +54,15 @@ export function htReady() {
 }
 
 function distM(a, b) {
-  const R = 6371000;
-  const p1 = a[1] * Math.PI / 180;
-  const p2 = b[1] * Math.PI / 180;
-  const dp = (b[1] - a[1]) * Math.PI / 180;
-  const dl = (b[0] - a[0]) * Math.PI / 180;
-  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  return ellipsoidDistanceM(a[0], a[1], b[0], b[1]);
 }
 
 function ringAreaM2(xy) {
   const n = xy.length / 2;
   if (n < 3) return 0;
-  let lat = 0;
-  for (let i = 0; i < n; i += 1) lat += xy[i * 2 + 1];
-  lat = (lat / n) * Math.PI / 180;
-  const kx = 111320 * Math.cos(lat);
-  const ky = 110540;
-  let sum = 0;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    sum += xy[j * 2] * kx * xy[i * 2 + 1] * ky - xy[i * 2] * kx * xy[j * 2 + 1] * ky;
-  }
-  return Math.abs(sum) / 2;
+  const ring = [];
+  for (let i = 0; i < n; i += 1) ring.push([xy[i * 2], xy[i * 2 + 1]]);
+  return geodesicAreaM2(ring);
 }
 
 function polysAreaM2(polys) {

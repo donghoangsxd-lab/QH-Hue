@@ -43,6 +43,8 @@ import {
   clearReviewHeatGl
 } from './maplibre/projectReviewGl.js';
 import { bboxFromCoords, mapGl as mapLibreMap } from './maplibre/cadDxfShared.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const STORE_KEY = 'qh_review_dossiers_v2';
 const CITY_NAME = 'Thành phố Huế';
@@ -287,7 +289,7 @@ function unionAll(features) {
 /** Độ phủ = diện tích đất ở nằm trong bán kính tâm lô / tổng diện tích đất ở. */
 function coverPct(members, housingFeature) {
   if (!housingFeature || typeof turf === 'undefined') return null;
-  const base = turf.area(housingFeature);
+  const base = geodesicAreaM2(housingFeature);
   if (!(base > 0)) return null;
   const buffers = members.map(p => {
     if (!(p.radius > 0) || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return null;
@@ -298,7 +300,7 @@ function coverPct(members, housingFeature) {
   let hit = null;
   try { hit = turf.intersect(covered, housingFeature); } catch (e) { hit = null; }
   if (!hit) return 0;
-  return Math.round(Math.min(100, turf.area(hit) / base * 100) * 10) / 10;
+  return Math.round(Math.min(100, geodesicAreaM2(hit) / base * 100) * 10) / 10;
 }
 
 function geometryOf(lot) {
@@ -1902,7 +1904,7 @@ function savedLot(p, i) {
     try { [lng, lat] = turf.pointOnFeature(p.geometry).geometry.coordinates; } catch (e) { return null; }
   }
   let area = Number(p.area);
-  if (!(area > 0)) { try { area = turf.area(p.geometry); } catch (e) { area = 0; } }
+  if (!(area > 0)) { try { area = geodesicAreaM2(p.geometry); } catch (e) { area = 0; } }
   const layer = String(p.layer || '');
   const name = String(p.name || '');
   return {
@@ -1943,7 +1945,7 @@ function closedBoundary(geom) {
   });
   if (!polys.length) return null;
   const feature = polys.length === 1 ? turf.polygon(polys[0]) : turf.multiPolygon(polys);
-  return { feature, m2: turf.area(feature), closed, bbox: turf.bbox(feature) };
+  return { feature, m2: geodesicAreaM2(feature), closed, bbox: turf.bbox(feature) };
 }
 
 // Lưới chỉ mục cạnh ranh: khung lô không chạm khung cạnh nào thì lô nằm trọn trong hoặc trọn ngoài ranh
@@ -1987,10 +1989,10 @@ function areaInside(bound, geometry, area) {
     if (x1 < bx0 || x0 > bx1 || y1 < by0 || y0 > by1) return 0;
     if (!bound.nearEdge) bound.nearEdge = edgeIndex(bound.feature, bound.bbox);
     if (!bound.nearEdge(box)) {
-      return turf.booleanPointInPolygon(turf.coordAll(geometry)[0], bound.feature) ? Math.min(area, turf.area(geometry)) : 0;
+      return turf.booleanPointInPolygon(turf.coordAll(geometry)[0], bound.feature) ? Math.min(area, geodesicAreaM2(geometry)) : 0;
     }
     const hit = turf.intersect(bound.feature, turf.feature(geometry));
-    return hit ? Math.min(area, turf.area(hit)) : 0;
+    return hit ? Math.min(area, geodesicAreaM2(hit)) : 0;
   } catch (e) {
     try { return turf.booleanPointInPolygon(turf.pointOnFeature(geometry), bound.feature) ? area : 0; } catch (err) { return area; }
   }
@@ -2029,7 +2031,7 @@ function planAfterAdjust(qhLots, packs, bound, kind) {
       let inside = 0;
       try {
         const hit = turf.intersect(turf.feature(geom), mask);
-        inside = hit ? turf.area(hit) : 0;
+        inside = hit ? geodesicAreaM2(hit) : 0;
       } catch (e) { next.push(lot); return; }
       if (inside < 1) { next.push(lot); return; }
       if (lot.area - inside <= Math.max(ADJUST_SLIVER, lot.area * 0.02)) return;
@@ -2037,7 +2039,7 @@ function planAfterAdjust(qhLots, packs, bound, kind) {
       try { diff = turf.difference(turf.feature(geom), mask); } catch (e) { diff = null; }
       if (!diff || !diff.geometry) { next.push(lot); return; }
       let area = 0;
-      try { area = turf.area(diff); } catch (e) { next.push(lot); return; }
+      try { area = geodesicAreaM2(diff); } catch (e) { next.push(lot); return; }
       if (!(area > ADJUST_SLIVER)) return;
       const polygons = polygonsOf(diff.geometry);
       if (!polygons.length) { next.push(lot); return; }
@@ -2048,7 +2050,7 @@ function planAfterAdjust(qhLots, packs, bound, kind) {
       if (!polygons.length) return;
       const geom = polygons.length === 1 ? { type: 'Polygon', coordinates: polygons[0] } : { type: 'MultiPolygon', coordinates: polygons };
       let area = Number(raw.area);
-      if (!(area > 0)) { try { area = turf.area(geom); } catch (e) { area = 0; } }
+      if (!(area > 0)) { try { area = geodesicAreaM2(geom); } catch (e) { area = 0; } }
       const tag = dcLandOf(raw, kind);
       next.push({
         id: `dc${pack.at || 0}-${i}`, phase: 'QH', layer: String(raw.layer || ''), name: String(raw.name || ''),

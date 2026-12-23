@@ -1,3 +1,4 @@
+import { geodesicLength } from './workers/lib/measure.js';
 // Cắt đối tượng OSM theo ranh 40 phường, xã. Khung Overpass rộng hơn thành phố (lấn Đà Nẵng, Quảng Trị).
 // Dùng turf toàn cục (cùng bản với các lớp khác). Trả null khi chưa có ranh hoặc chưa có turf.
 
@@ -51,7 +52,7 @@ function clipLine(coords, polys) {
       feats.forEach(f => {
         const c = f.geometry && f.geometry.coordinates;
         if (!c || c.length < 2) return;
-        const km = turf.length(f, { units: 'kilometers' });
+        const km = (geodesicLength(f) / 1000);
         const mid = turf.along(f, km / 2, { units: 'kilometers' });
         const xy = mid.geometry.coordinates;
         if (turf.booleanPointInPolygon(turf.point(xy), p.f)) kept.push(c);
@@ -79,7 +80,7 @@ export function clipOsmFeatures(features, geometries) {
     if (g.type !== 'LineString') return;
     clipLine(g.coordinates, polys).forEach((coords, i) => {
       const line = turf.lineString(coords);
-      const km = turf.length(line, { units: 'kilometers' });
+      const km = (geodesicLength(line) / 1000);
       const mid = turf.along(line, km / 2, { units: 'kilometers' });
       const xy = mid.geometry.coordinates;
       out.push({

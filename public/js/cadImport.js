@@ -1113,7 +1113,7 @@ function pieceAnchor(g, feature, polys) {
 
 /**
  * Chia lô theo ranh phường: mảnh phường chính = lô trừ các mảnh phụ (phần lấn vụn ở lại mảnh chính).
- * Diện tích mảnh chia theo tỷ lệ turf.area để tổng khớp diện tích lô (đo trên mặt phẳng VN-2000 / cục bộ).
+ * Diện tích mảnh chia theo tỷ lệ geodesicAreaM2 (WGS84) để tổng khớp diện tích lô.
  */
 function splitByWards(g, p, shape, big) {
   const others = big.slice(1);

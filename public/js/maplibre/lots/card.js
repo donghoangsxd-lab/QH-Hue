@@ -29,6 +29,8 @@ import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
 import { QH756_COLORS } from '../../qh756SddLayer.js';
 import { qh756LandName } from '../../qh756LandNames.js';
+import { geodesicAreaM2 } from '../../workers/lib/measure.js';
+
 
 /** Tâm (hoặc điểm đầu) geometry → wardNameAt như Leaflet qhcVisionCardHtml. */
 function featLatLng(feat) {
@@ -154,7 +156,7 @@ function lotModelFromFeat(feat, plans = []) {
     const info = classifyVisionParcel(feat, cats);
     let turfM2 = null;
     if (typeof turf !== 'undefined' && feat?.geometry) {
-      try { turfM2 = turf.area(feat); } catch { turfM2 = null; }
+      try { turfM2 = geodesicAreaM2(feat); } catch { turfM2 = null; }
     }
     const ha = zoneAreaHa(props, turfM2) || 0;
     const areaM2 = ha > 0 ? ha * 10000 : (Number(turfM2) > 0 ? Number(turfM2) : 0);

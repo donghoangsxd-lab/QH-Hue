@@ -19,6 +19,8 @@
  * }
  */
 
+import { ellipsoidDistanceM } from './lib/measure.js';
+
 export const FLAG_WALK = 1;
 export const FLAG_VEHICLE = 2;
 
@@ -29,15 +31,8 @@ export const DEFAULT_CLASS_NAMES = [
   'custom_kiet', 'plan_centreline', 'unknown'
 ];
 
-const EARTH_R = 6371008.8;
-const RAD = Math.PI / 180;
-
 export function haversineM(lat1, lng1, lat2, lng2) {
-  const dLat = (lat2 - lat1) * RAD;
-  const dLng = (lng2 - lng1) * RAD;
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(dLng / 2) ** 2;
-  return 2 * EARTH_R * Math.asin(Math.min(1, Math.sqrt(a)));
+  return ellipsoidDistanceM(lng1, lat1, lng2, lat2);
 }
 
 function asArray(x, Typed) {

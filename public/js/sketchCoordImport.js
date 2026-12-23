@@ -1,5 +1,5 @@
 // Nhập danh sách tọa độ (Word / Excel / PDF text) → đỉnh WGS84 cho phác thảo.
-// Tái dùng vn2000ToWgs84 (cadImport.js). Diện tích VN-2000 tính trên mặt phẳng mét (shoelace).
+// Tái dùng vn2000ToWgs84 (cadImport.js). Diện tích/chiều dài đo trên ellipsoid WGS84 (measure.js).
 
 import { vn2000ToWgs84, CRS_PRESETS } from './cadImport.js';
 import { geodesicArea, geodesicLength, perimeter } from './workers/lib/measure.js';
@@ -198,29 +198,6 @@ function sameWgs(a, b) {
   return Math.abs(a.lat - b.lat) <= CLOSE_EPS_DEG && Math.abs(a.lng - b.lng) <= CLOSE_EPS_DEG;
 }
 
-function planeAreaM2(pts) {
-  if (pts.length < 3) return 0;
-  let sum = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    const q = pts[(i + 1) % pts.length];
-    sum += p.easting * q.northing - q.easting * p.northing;
-  }
-  return Math.abs(sum) / 2;
-}
-
-function planeLengthM(pts, closed) {
-  if (pts.length < 2) return 0;
-  let sum = 0;
-  const n = closed ? pts.length : pts.length - 1;
-  for (let i = 0; i < n; i++) {
-    const p = pts[i];
-    const q = pts[(i + 1) % pts.length];
-    sum += Math.hypot(q.easting - p.easting, q.northing - p.northing);
-  }
-  return sum;
-}
-
 /**
  * @param {object} opts
  * @param {'vn2000'|'wgs84'} [opts.crs]
@@ -300,21 +277,12 @@ export function buildCoordImport(text, opts = {}) {
   const minPts = shape === 'polygon' ? 3 : 2;
   let areaM2 = 0;
   let lengthM = 0;
-  if (crs === 'vn2000' && points.every((p) => p.easting != null)) {
-    if (shape === 'polygon' && points.length >= 3) {
-      areaM2 = planeAreaM2(points);
-      lengthM = planeLengthM(points, true);
-    } else if (points.length >= 2) {
-      lengthM = planeLengthM(points, false);
-    }
-  } else {
-    const ring = points.map((p) => [p.lng, p.lat]);
-    if (shape === 'polygon' && points.length >= 3) {
-      areaM2 = geodesicArea(ring).m2;
-      lengthM = perimeter(ring);
-    } else if (points.length >= 2) {
-      lengthM = geodesicLength(ring);
-    }
+  const ring = points.map((p) => [p.lng, p.lat]);
+  if (shape === 'polygon' && points.length >= 3) {
+    areaM2 = geodesicArea(ring).m2;
+    lengthM = perimeter(ring);
+  } else if (points.length >= 2) {
+    lengthM = geodesicLength(ring);
   }
 
   const tool = shape === 'polygon' ? 'polygon' : 'polyline';

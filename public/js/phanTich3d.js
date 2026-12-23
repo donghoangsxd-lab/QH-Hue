@@ -12,6 +12,7 @@ import { partFloorLabel } from './bldgParts.js';
 import { parseAdditionPack, toExplicitVolumes } from './bldgAdditions.js';
 import { bindDeckNotchZoom } from './wheelZoom.js';
 import { sampleDemGrid } from './view3dDem.js';
+import { ellipsoidDistanceM } from './workers/lib/measure.js';
 
 const GBA_URL = 'https://storage.googleapis.com/hue-infra-data-us/gba/buildings.pmtiles';
 const CAD_URL = 'https://storage.googleapis.com/hue-infra-data-us/cadastre/thuadat-2016.pmtiles';
@@ -1271,13 +1272,7 @@ node["public_transport"~"^(platform|stop_position)$"](${s});
 }
 
 function hav(lng1, lat1, lng2, lat2) {
-  const R = 6371000;
-  const p1 = (lat1 * Math.PI) / 180;
-  const p2 = (lat2 * Math.PI) / 180;
-  const dp = ((lat2 - lat1) * Math.PI) / 180;
-  const dl = ((lng2 - lng1) * Math.PI) / 180;
-  const s = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  return ellipsoidDistanceM(lng1, lat1, lng2, lat2);
 }
 
 function coverRatio(polys, r) {
