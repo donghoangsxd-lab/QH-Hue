@@ -1,7 +1,7 @@
 // Dock dưới theo trục A–F: overview biểu đồ mặc định; catalog / thẩm định / lát cắt / in thắng khi mở.
 // Nguồn sự thật: browseState().axis. Không đụng DOM trục D (.bp-part1 / .bp-part2).
 import {
-  AXES, browseState, FACET_LEVELS, schemesAt, getLayers, SECTORS,
+  AXES, browseState, FACET_LEVELS, schemesAt, getLayers, SECTORS, WARD_NAMES,
   loadFacetCatalog, onFacet, catalogSource
 } from './facetStore.js';
 import { URBANS_614, WARDS_614 } from './urbanStatus.js';
@@ -12,6 +12,7 @@ import { renderAxisATables, syncAxisAWardSelector } from './uiComponents.js';
 import { state } from './state.js';
 import { LEVEL_EVENT } from './mapLevel.js';
 import { investGroupLabel } from './investClassify.js';
+import { findCatalogWardsInText } from './catalogTableCore.js';
 import { SHELL_V } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
 import { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
@@ -19,6 +20,8 @@ import { mountDttmExportButton } from './dttmExport.js';
 
 /** Người dùng đã đóng catalog trên trục B — không tự mở lại khi chỉ đổi cấp QHC/QHPK/QHCT. */
 let bCatalogUserClosed = false;
+/** Người dùng đã đóng catalog trên trục F — không tự mở lại đến khi bấm nút danh mục. */
+let fCatalogUserClosed = false;
 
 async function closeCatalogIfOpen() {
   if (!document.body.classList.contains('catalog-table-on')) return;
@@ -46,6 +49,20 @@ async function openAxisBCatalogShared() {
   try {
     const mod = await import('./catalogTable.js');
     await mod.openCatalogTable({ source: 'plan' });
+  } catch { /* catalog chưa sẵn sàng */ }
+}
+
+/** Panel đáy trục F: danh mục dự án + biểu đồ (giống kiểu B). */
+async function openAxisFCatalogShared() {
+  if (fCatalogUserClosed) return;
+  if (document.body.classList.contains('catalog-table-on')) return;
+  if (document.body.classList.contains('project-review')) return;
+  if (document.body.classList.contains('print-preview-on')) return;
+  const tp = document.getElementById('terrainProfileHost');
+  if (tp && !tp.hidden) return;
+  try {
+    const mod = await import('./catalogTable.js');
+    await mod.openCatalogTable({ source: 'invest' });
   } catch { /* catalog chưa sẵn sàng */ }
 }
 
@@ -86,8 +103,8 @@ const AXIS_TITLES = {
   },
   dautu: {
     left: 'DỰ ÁN THEO NHÓM',
-    right: 'ƯU TIÊN × TRẠNG THÁI RANH',
-    pager: ['Theo nhóm', 'Theo ranh']
+    right: 'SỐ DỰ ÁN THEO PHƯỜNG / XÃ',
+    pager: ['Theo nhóm', 'Theo phường']
   }
 };
 
@@ -280,7 +297,7 @@ function ensureHost(axisId) {
 }
 
 
-const CEF_AXES = new Set(['hatang', 'kientruc', 'dautu']);
+const CEF_AXES = new Set(['hatang', 'kientruc']);
 const CEF_PAGES = {
   hatang: {
     left: [
@@ -296,12 +313,6 @@ const CEF_PAGES = {
     right: [
       { title: 'QUY CHẾ QLKT: LOẠI CÔNG TRÌNH', next: 'Phạm vi', hint: 'Xoay trang: 24 phạm vi áp dụng của Quy chế' },
       { title: 'QUY CHẾ QLKT: PHẠM VI ÁP DỤNG', next: 'Loại công trình', hint: 'Xoay trang: loại công trình theo nhóm quy chế' }
-    ]
-  },
-  dautu: {
-    left: [
-      { title: 'DỰ ÁN THEO NHÓM', next: 'Diện tích', hint: 'Xoay trang: phân bố diện tích dự án' },
-      { title: 'PHÂN BỐ DIỆN TÍCH DỰ ÁN', next: 'Theo nhóm', hint: 'Xoay trang: dự án theo nhóm' }
     ]
   }
 };
@@ -722,37 +733,21 @@ async function buildE(host) {
   }
 }
 
-function investAreaHa(it) {
-  const txt = String(it?.areaText || '').trim();
-  if (!txt || txt === '-') return null;
-  const m = txt.match(/\d[\d.,]*/);
-  if (!m) return null;
-  let raw = m[0];
-  if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/\./g, '').replace(',', '.');
-  else raw = raw.replace(',', '.');
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return /m²|m2/i.test(txt) ? n / 10000 : n;
-}
-
-function investPriority(it) {
+function investSheetPlace(it) {
   const row = it?.sheet;
-  if (!row || typeof row !== 'object') return false;
-  const key = Object.keys(row).find((k) => /ưu tiên/i.test(k));
-  return !!(key && String(row[key] || '').includes('*'));
+  if (!row || typeof row !== 'object') return '';
+  const key = Object.keys(row).find((k) => /địa điểm/i.test(k));
+  return key ? String(row[key] || '').trim() : '';
 }
 
-const AREA_BINS = [
-  { label: '<5 ha', test: (a) => a < 5 },
-  { label: '5–20 ha', test: (a) => a >= 5 && a < 20 },
-  { label: '20–50 ha', test: (a) => a >= 20 && a < 50 },
-  { label: '50–200 ha', test: (a) => a >= 50 && a < 200 },
-  { label: '≥200 ha', test: (a) => a >= 200 }
-];
+function shortWardTick(name) {
+  return String(name || '')
+    .replace(/^Phường\s+/i, 'P. ')
+    .replace(/^Xã\s+/i, 'X. ');
+}
 
+/** Overview dự phòng khi đóng catalog F: 1/5 donut nhóm + 4/5 cột theo 40 phường/xã. */
 async function buildF(host) {
-  wireCefFlip(host);
-  // Chỉ đọc pack đã có trên máy khách (listInvestCatalogItems); không ensure* / không GCS.
   let items = [];
   try {
     const mod = await import('./investLayer.js');
@@ -762,43 +757,43 @@ async function buildF(host) {
   }
   const byGroup = countBy(items, (it) => investGroupLabel(it.dtGroup || 'khac'));
   let labels = [...byGroup.keys()].sort((a, b) => (byGroup.get(b) || 0) - (byGroup.get(a) || 0));
-  if (labels.length > 8) labels = labels.slice(0, 8);
+  if (labels.length > 10) labels = labels.slice(0, 10);
   const data = labels.map((k) => byGroup.get(k) || 0);
   paintDonut(host.querySelector('[data-axis-donut]'), 'f-donut', labels.length ? labels : ['Chưa tải'], labels.length ? data : [0]);
   const legend = host.querySelector('[data-axis-legend]');
-  if (legend) legend.innerHTML = legendHtml(labels.length ? labels : ['Chưa tải'], labels.length ? data : [0]);
-
-  // Mặt xoay trái: phân bố diện tích.
-  const known = items.map(investAreaHa).filter((a) => a != null);
-  const aData = AREA_BINS.map((b) => known.filter((a) => b.test(a)).length);
-  const aLabels = AREA_BINS.map((b) => b.label);
-  const aColors = ['#22d3ee', '#38bdf8', '#34d399', '#fbbf24', '#fb923c'];
-  paintBar(host.querySelector('[data-axis-donut2]'), 'f-area', items.length ? aLabels : ['Chưa tải'], items.length ? aData : [0], aColors);
-  const legend2 = host.querySelector('[data-axis-legend2]');
-  if (legend2) {
-    const sumHa = known.reduce((a, b) => a + b, 0);
-    legend2.innerHTML = legendHtml(aLabels, aData, aColors)
-      + '<div class="pie-legend-row bp-cef-foot"><span class="pie-legend-name"><span class="pie-legend-text">Có diện tích</span></span><b class="c-cyan">' + known.length + '/' + items.length + '</b><b>' + Math.round(sumHa).toLocaleString('vi-VN') + ' ha</b></div>';
+  if (legend) {
+    legend.classList.add('bp-axis-legend-tight');
+    legend.innerHTML = legendHtml(labels.length ? labels : ['Chưa tải'], labels.length ? data : [0]);
   }
 
-  // Phải: ưu tiên × trạng thái ranh.
-  const pri = items.filter(investPriority);
-  const rest = items.filter((it) => !investPriority(it));
-  const cnt = (arr, b) => arr.filter((it) => !!it.hasBoundary === b).length;
-  paintGroupedBar(host.querySelector('[data-axis-bar]'), 'f-bar', ['Ưu tiên (*)', 'Còn lại'], [
-    { label: 'Có ranh', data: [cnt(pri, true), cnt(rest, true)], backgroundColor: '#34d399', borderRadius: 2 },
-    { label: 'Chưa ranh', data: [cnt(pri, false), cnt(rest, false)], backgroundColor: '#f87171', borderRadius: 2 }
-  ], { stacked: true });
-  const bound = items.filter((it) => it.hasBoundary).length;
+  const wards = Array.isArray(WARD_NAMES) && WARD_NAMES.length ? WARD_NAMES : Object.keys(DVHC_WARDS || {});
+  const counts = wards.map(() => 0);
+  let unmatched = 0;
+  for (const it of items) {
+    const found = findCatalogWardsInText([investSheetPlace(it), it.title || ''].join(' '), wards);
+    if (!found.length) {
+      unmatched += 1;
+      continue;
+    }
+    for (const w of found) {
+      const i = wards.indexOf(w);
+      if (i >= 0) counts[i] += 1;
+    }
+  }
+  const barLabels = wards.map(shortWardTick);
+  paintBar(host.querySelector('[data-axis-bar]'), 'f-ward', barLabels, counts, ['#38bdf8']);
   const side = host.querySelector('[data-axis-side]');
   if (side) {
-    side.innerHTML = cefTilesHtml([
+    side.innerHTML = tilesHtml([
       { label: 'Tổng dự án', value: items.length, tip: items.length ? '' : 'Mở trục F để nạp pack nếu chưa có' },
-      { label: 'Ưu tiên (*)', value: pri.length },
-      { label: 'Có ranh', value: bound },
-      { label: 'Tỷ lệ có ranh', value: items.length ? Math.round((bound / items.length) * 100) + '%' : '—' }
+      { label: 'Có gắn phường', value: items.length - unmatched },
+      { label: 'Chưa gán PX', value: unmatched }
     ]);
   }
+  const leftTitle = host.querySelector('[data-axis-title="left"]');
+  if (leftTitle) leftTitle.textContent = 'DỰ ÁN THEO NHÓM';
+  const rightTitle = host.querySelector('[data-axis-title="right"]');
+  if (rightTitle) rightTitle.textContent = 'SỐ DỰ ÁN THEO PHƯỜNG / XÃ';
 }
 
 async function ensureBuilt(axisId) {
@@ -844,11 +839,22 @@ export async function applyBottomDockAxis(axisId, { closeCatalog = true } = {}) 
   }
   if (seq !== applySeq) return;
   if (axisChanged && id === 'quyhoach') bCatalogUserClosed = false;
+  if (axisChanged && id === 'dautu') fCatalogUserClosed = false;
   lastAxis = id;
   syncBodyAxis(id);
   // Trục B: panel đáy chung = catalog thống kê (mọi tab con QHC/QHPK/QHCT…).
   if (id === 'quyhoach' && !bCatalogUserClosed) {
     await openAxisBCatalogShared();
+    if (seq !== applySeq) return;
+    if (document.body.classList.contains('catalog-table-on')) {
+      lastAxis = id;
+      syncBodyAxis(id);
+      return;
+    }
+  }
+  // Trục F: catalog dự án + biểu đồ (dock 1/5+4/5; phóng to giống B).
+  if (id === 'dautu' && !fCatalogUserClosed) {
+    await openAxisFCatalogShared();
     if (seq !== applySeq) return;
     if (document.body.classList.contains('catalog-table-on')) {
       lastAxis = id;
@@ -943,12 +949,13 @@ export function initBottomDockAxis() {
   document.addEventListener('qh:axis-shown', onAxisShown);
   document.addEventListener(LEVEL_EVENT, onLevel);
   document.addEventListener('qh:catalog-user-closed', () => {
-    if ((browseState().axis || document.body.dataset.bottomAxis) === 'quyhoach') {
-      bCatalogUserClosed = true;
-    }
+    const ax = browseState().axis || document.body.dataset.bottomAxis;
+    if (ax === 'quyhoach') bCatalogUserClosed = true;
+    if (ax === 'dautu') fCatalogUserClosed = true;
   });
   document.addEventListener('qh:catalog-user-opened', () => {
     bCatalogUserClosed = false;
+    fCatalogUserClosed = false;
   });
   document.addEventListener('infra:ready', () => refreshBottomDockAxis());
   document.addEventListener('qh:axis-a-metrics', () => {

@@ -34,8 +34,8 @@ assert.match(read('public/js/app.js'), /btnExpandBottomPanel'\)?\??\.addEventLis
 // 3) Nút mở lại nằm trên dòng bản quyền MapLibre (desktop).
 assert.match(css, /#btnExpandBottomPanel \{\s*bottom: 30px;/);
 
-// 4) C / E / F: xoay trang, dữ liệu thật.
-assert.match(dock, /const CEF_AXES = new Set\(\['hatang', 'kientruc', 'dautu'\]\)/);
+// 4) C / E: xoay trang; F: catalog + overview 1/5+4/5 (không CEF flip).
+assert.match(dock, /const CEF_AXES = new Set\(\['hatang', 'kientruc'\]\)/);
 assert.match(dock, /bp-cef-flip/);
 assert.match(css, /\.bp-axis-host \.bp-cef-flip/);
 // C
@@ -52,10 +52,14 @@ assert.match(dock, /quy-che-pham-vi\.json/);
 assert.match(dock, /it\.xepHang/);
 assert.match(dock, /Phạm vi áp dụng/);
 // F
-assert.match(dock, /investAreaHa/);
-assert.match(dock, /investPriority/);
-assert.match(dock, /'≥200 ha'/);
-assert.match(dock, /'Ưu tiên \(\*\)'/);
+assert.match(dock, /openAxisFCatalogShared/);
+assert.match(dock, /SỐ DỰ ÁN THEO PHƯỜNG/);
+assert.match(dock, /findCatalogWardsInText/);
+assert.match(dock, /f-ward/);
+assert.match(css, /bp-axis-host\[data-axis="dautu"\].*20%/s);
+assert.match(read('public/js/catalogTableCore.js'), /catalogInvestWardStats/);
+assert.match(read('public/js/catalogTableCore.js'), /≥200 ha/);
+assert.match(read('public/js/catalogTable.js'), /paintInvestCharts/);
 assert.doesNotMatch(dock, /ensureInvestCatalogLoaded|ensureDauTuAxis/);
 // Không mock
 assert.doesNotMatch(dock, /minh họa/i);

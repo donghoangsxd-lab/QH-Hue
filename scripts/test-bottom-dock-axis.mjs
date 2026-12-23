@@ -35,6 +35,8 @@ assert.match(dock, /loadFacetCatalog/);
 assert.match(dock, /async function buildC|await buildC/);
 assert.match(dock, /openAxisBCatalogShared|PHÂN LOẠI QUY HOẠCH/);
 assert.match(dock, /THỐNG KÊ QUY HOẠCH/);
+assert.match(dock, /openAxisFCatalogShared/);
+assert.match(dock, /SỐ DỰ ÁN THEO PHƯỜNG/);
 assert.doesNotMatch(dock, /CẤP ĐANG XEM/);
 assert.doesNotMatch(dock, /LEVEL_TO_FACET|mapLevelLabel/);
 assert.doesNotMatch(dock, /ensureInvestCatalogLoaded|ensureDauTuAxis/);
