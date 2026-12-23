@@ -26,6 +26,7 @@ const RANH_LAYER_IDS = [
 let mapRef = null;
 let wired = false;
 let lastSelectedSlug = null;
+let onLevelSync = null;
 
 function isMapLibre() {
   return window.__qhMapEngine === 'maplibre'
@@ -276,6 +277,41 @@ export function syncSchemeLotsVisibility(slugOrName, projectOn, opts = {}) {
   });
 }
 
+/**
+ * Cold open / đổi cấp: áp hiddenProjectLayers (su-dung-dat) lên schemeVisibility
+ * để checkbox cây đồ án khớp lọc lô PMTiles.
+ */
+export function syncAllSchemeLotsFromState(opts = {}) {
+  const info = paintInfo();
+  if (!info?.setSchemeVisible) return { ok: false, reason: 'no-paint' };
+  const level = opts.level || getLevel();
+  const cat = levelToCat(level);
+  if (!cat) return { ok: false, reason: 'no-cat' };
+  const peers = schemesForLevel(cat);
+  if (!peers.length) return { ok: true, n: 0 };
+  const wantOn = [];
+  const wantOff = [];
+  for (const s of peers) {
+    if (!s?.slug) continue;
+    const parentOn = info.isSchemeVisible?.(s.slug) !== false
+      && !(state.hiddenProjects instanceof Set && state.hiddenProjects.has(s.name));
+    const lotsOn = schemeLotsWanted(parentOn, sddHiddenFor(s.slug) || sddHiddenFor(s.name));
+    (lotsOn ? wantOn : wantOff).push(s.slug);
+  }
+  if (!wantOff.length) {
+    if (typeof info.clearSchemeVisibility === 'function') info.clearSchemeVisibility();
+    return { ok: true, n: wantOn.length, cleared: true };
+  }
+  if (typeof info.setSchemesVisible === 'function') {
+    if (wantOn.length) info.setSchemesVisible(wantOn, true);
+    info.setSchemesVisible(wantOff, false);
+  } else {
+    for (const x of wantOn) info.setSchemeVisible(x, true);
+    for (const x of wantOff) info.setSchemeVisible(x, false);
+  }
+  return { ok: true, n: wantOn.length + wantOff.length, off: wantOff.length };
+}
+
 function syncFromProjectCheckbox(input) {
   if (!isMapLibre() || !input) return;
   if (!Number.isFinite(Number(input.getAttribute('data-project')))) return;
@@ -464,13 +500,24 @@ export function initSchemeBridgeGl(map) {
   if (m?.on) m.on('click', onRanhClick);
   document.addEventListener('qh:project-unfocus', clearSchemeRanhHighlight);
   document.addEventListener('qh:project-view-exit', clearSchemeRanhHighlight);
+  onLevelSync = () => {
+    try { syncAllSchemeLotsFromState({ level: getLevel() }); } catch { /* */ }
+  };
+  document.addEventListener('qh:level', onLevelSync);
 
   window.__maplibreSchemeBridge = {
     setSchemeLotsGl,
     syncSchemeLotsVisibility,
+    syncAllSchemeLotsFromState,
     selectedSchemeSlug,
-    version: 2
+    version: 3
   };
+  // Cold open: đồng bộ lọc lô với hiddenProjectLayers ngay khi bridge sẵn sàng.
+  try {
+    const run = () => { try { syncAllSchemeLotsFromState(); } catch { /* */ } };
+    if (typeof queueMicrotask === 'function') queueMicrotask(run);
+    else setTimeout(run, 0);
+  } catch { /* */ }
   return { ok: true };
 }
 
@@ -478,6 +525,10 @@ export function destroySchemeBridgeGl() {
   document.getElementById('axisQuyHoach')?.removeEventListener('change', onAxisChange);
   document.getElementById('axisQuyHoach')?.removeEventListener('click', onAxisClick);
   try { mapRef?.off?.('click', onRanhClick); } catch { /* */ }
+  if (onLevelSync) {
+    try { document.removeEventListener('qh:level', onLevelSync); } catch { /* */ }
+    onLevelSync = null;
+  }
   mapRef = null;
   wired = false;
   lastSelectedSlug = null;

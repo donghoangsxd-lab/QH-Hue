@@ -5,11 +5,13 @@
  * nguồn GeoJSON — không bao giờ stroke polygon đã bị cắt theo ô vector/PMTiles
  * (PMTiles ranh_do_an chỉ còn là lớp fill opacity 0 để bắt click, không có line).
  *
- * Trạng thái: groups[cap] (mặc định tắt khi mở tab trục B). Chú giải tách theo tab: mỗi tab
- * trục B chỉ hiện hàng ranh của chính nhóm đó (QHPK → «Ranh QHPK 1/2.000», …).
- * Ranh từng đồ án còn theo ô tick đồ án ở panel trái (paintInfo.isSchemeVisible).
+ * Trạng thái: groups[cap] (mặc định BẬT nhóm của tab đang mở — khớp tick «Ranh giới quy hoạch»
+ * trong cây đồ án + storageSchema «mỗi lần mở hiện đủ ranh»). Chú giải tách theo tab.
+ * Ranh từng đồ án: tick cha (paintInfo.isSchemeVisible) ∩ tick lớp ranh-gioi.
  */
+import { state } from '../state.js';
 import { allSchemeCatalog } from './planCatalog.js';
+import { RANH_QH_KEY, projectLayerWanted, ranhSlugIsHidden } from './schemeLotsToggle.js';
 
 export const RANH_CAPS = ['qhc', 'qhpk', 'qhct'];
 
@@ -43,6 +45,9 @@ let runtime = {
 };
 let wired = false;
 let applyQueued = false;
+
+/** Pure export cho test: ranh tree + cha → có ẩn slug không. */
+export { projectLayerWanted, ranhSlugIsHidden, RANH_QH_KEY };
 
 /** Cấp trục B → khóa cap (qhc10 → qhc). */
 export function ranhCapOfLevel(level) {
@@ -83,15 +88,35 @@ export function registerRanhProviders(map) {
   providers = { ...providers, ...map };
 }
 
+/** Ten_QH / name gắn slug — để đọc isLayerHidden(ranh-gioi). */
+function tenQHForSlug(slug, rowName) {
+  const s = String(slug || '').trim();
+  if (!s) return String(rowName || '').trim();
+  const cat = (state.projectCatalog || []).find((p) => p && (p.slug === s || p.catalogScheme === s));
+  if (cat?.tenQH) return cat.tenQH;
+  const rows = typeof window !== 'undefined' ? window.__qhProjectRows : null;
+  if (Array.isArray(rows)) {
+    const hit = rows.find((p) => p && (p.slug === s || p.name === s));
+    if (hit?.name) return hit.name;
+  }
+  return String(rowName || s).trim();
+}
+
 function hiddenSlugs() {
   const info = runtime.getInfo?.();
-  if (!info?.isSchemeVisible) return [];
   const out = [];
   for (const row of allSchemeCatalog()) {
     if (!row?.slug) continue;
-    let on = true;
-    try { on = info.isSchemeVisible(row.slug) !== false; } catch { on = true; }
-    if (!on) out.push(row.slug);
+    let parentOn = true;
+    if (info?.isSchemeVisible) {
+      try { parentOn = info.isSchemeVisible(row.slug) !== false; } catch { parentOn = true; }
+    }
+    const tenQH = tenQHForSlug(row.slug, row.name);
+    // Đọc state trực tiếp (không import projectFiles — tránh kéo Leaflet vào pure Node test).
+    const ranhOn = tenQH
+      ? projectLayerWanted(state.hiddenProjectLayers, tenQH, RANH_QH_KEY)
+      : true;
+    if (ranhSlugIsHidden(parentOn, ranhOn)) out.push(row.slug);
   }
   return out;
 }
@@ -169,18 +194,22 @@ export function setRanhGroup(cap, on) {
 
 
 /**
- * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định ẨN toàn bộ ranh.
+ * Gọi khi đổi cấp ở droplist. Mở tab trục B (qhc10/qhpk/qhct) → mặc định BẬT ranh
+ * đúng nhóm của tab (khớp tick «Ranh giới quy hoạch» + cold open).
  * Ra khỏi trục B → ẩn lớp (ô chú giải cũng ẩn).
  */
 export function onRanhAxisLevel(level) {
   const isB = isRanhAxisLevel(level);
+  const nextCap = isB ? ranhCapOfLevel(level) : null;
   if (isB && level !== lastBLevel) {
-    for (const cap of RANH_CAPS) groups[cap] = false;
+    for (const cap of RANH_CAPS) groups[cap] = cap === nextCap;
   }
   lastBLevel = isB ? level : null;
   axisActive = isB;
-  activeCap = isB ? ranhCapOfLevel(level) : null;
+  activeCap = nextCap;
   applyRanhVisibility();
+  if (isB && nextCap && groups[nextCap]) return ensureData([nextCap]);
+  return Promise.resolve();
 }
 
 /** Nối ô chú giải «Ranh quy hoạch» (idempotent). */

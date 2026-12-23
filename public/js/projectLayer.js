@@ -256,6 +256,8 @@ function loadHidden() {
     state.hiddenProjects = new Set();
     state.hiddenProjectLayers = new Set(layers.list);
     applyDefaultHtOff();
+    // SDĐ mặc định BẬT mỗi lần mở (khớp PMTiles MapLibre cold open + checkbox cây đồ án).
+    applyDefaultSddOn();
     state.shownProjectNets = new Set(parseNameList(localStorage.getItem(SHOWN_NETS_KEY)).list);
     // Nội đồ án không có khóa lưu. Xóa để phiên trước không tô lại sau F5.
     state.lotProjects.clear();
@@ -2154,6 +2156,18 @@ function applyDefaultHtOff() {
   });
 }
 
+/** «Quy hoạch sử dụng đất» mặc định BẬT mỗi lần mở — bỏ khóa |su-dung-dat đã lưu (cold open khớp bản đồ). */
+function applyDefaultSddOn() {
+  let changed = false;
+  for (const k of [...state.hiddenProjectLayers]) {
+    if (String(k).endsWith('|su-dung-dat')) {
+      state.hiddenProjectLayers.delete(k);
+      changed = true;
+    }
+  }
+  if (changed) saveHiddenLayers();
+}
+
 /** MapLibre: đồng bộ lọc lô PMTiles theo tick «Quy hoạch sử dụng đất» (không đụng ranh / HTKT). */
 function syncMlSchemeLots(p) {
   if (!isMapLibreEngine() || !p) return;
@@ -2175,6 +2189,19 @@ function syncMlSchemeLots(p) {
   } catch (err) {
     console.warn('[projectLayer] syncMlSchemeLots', err);
   }
+}
+
+/** MapLibre: tick «Ranh giới quy hoạch» → lọc slug + bật nhóm chú giải khi hiện. */
+function syncMlRanhLayer(p, on) {
+  if (!isMapLibreEngine()) return;
+  import('./maplibre/ranhLayer.js').then((mod) => {
+    const level = getLevel();
+    const cap = mod.ranhCapOfLevel?.(level);
+    if (on && cap) {
+      try { mod.setRanhGroup?.(cap, true); } catch { /* */ }
+    }
+    try { mod.queueRanhApply?.(); } catch { /* */ }
+  }).catch((err) => console.warn('[projectLayer] syncMlRanhLayer', err));
 }
 
 function setLayerOn(p, g, on) {
@@ -2199,6 +2226,8 @@ function setLayerOn(p, g, on) {
     if (g.kind === 'phanlo') syncPhanLoLayers();
     // QH SDĐ: cập nhật filter ma_do_an trên lớp plan-* MapLibre ngay khi tick/bỏ tick.
     if (g.key === 'su-dung-dat') syncMlSchemeLots(p);
+    // Ranh giới quy hoạch: lọc slug trên lớp catalog ranh MapLibre (+ bật nhóm chú giải khi tick).
+    if (g.key === 'ranh-gioi') syncMlRanhLayer(p, on);
     if (on && !projectShown(p.name)) { showProject(p); return; }
     refreshAll();
   };

@@ -257,6 +257,29 @@ function raiseStack(map, srcId) {
   }
 }
 
+/**
+ * Thứ tự z trong nhóm đường TT16: lòng/hè dưới, tim đường luôn trên cùng
+ * (tránh lớp tải sau raiseStack đè mất nét đỏ ~vài giây).
+ */
+export function gtRoadZRank(role) {
+  if (role === 'long-duong') return 10;
+  if (role === 'he-duong') return 20;
+  if (role === 'mat-cat') return 30;
+  if (role === 'tim-duong') return 100;
+  return 50;
+}
+
+/** Đưa mọi stack HTKT đang live lên đúng thứ tự vai trò (tim đường cuối = trên cùng). */
+export function raiseHtktStacksByRole(map) {
+  if (!map?.moveLayer) return;
+  const entries = [...live.values()].map((v) => ({
+    srcId: v.srcId,
+    rank: gtRoadZRank(gtRoadRole(v.layer || {}, {}))
+  }));
+  entries.sort((a, b) => a.rank - b.rank);
+  for (const e of entries) raiseStack(map, e.srcId);
+}
+
 function fitToFc(map, fc, bbox) {
   if (!map) return;
   let bounds = null;
@@ -312,10 +335,11 @@ export async function setHtktGisLayer(layer, on, opts = {}) {
   try {
     const raw = await loadFile(layer.file);
     const fc = enrich(raw, layer);
-    live.set(layer.id, { srcId, layer, n: fc.features.length });
+    live.set(layer.id, { srcId, layer, n: fc.features.length, role: gtRoadRole(layer, {}) });
     map.getSource(srcId)?.setData(fc);
     setStackVisible(map, srcId, true);
-    raiseStack(map, srcId);
+    // Không raise một lớp đơn — xếp lại cả nhóm (tim đường luôn trên lòng/hè).
+    raiseHtktStacksByRole(map);
     if (opts.frame) fitToFc(map, fc, layer.bbox);
     return { ok: true, on: true, n: fc.features.length, srcId };
   } catch (err) {
