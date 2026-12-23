@@ -2450,9 +2450,10 @@ export async function ensureQh756Sdd(on, mapRef = null) {
       'text-field': ['get', 'ma'],
       'text-size': QH756_LABEL_FONT_PX,
       'text-font': ['Roboto Regular'],
-      'text-allow-overlap': true,
-      'text-ignore-placement': true,
-      'text-padding': 4
+      // Collision: không trải mã đất chồng nhau khi zoom gần (parity placeQh756Labels Leaflet).
+      'text-allow-overlap': false,
+      'text-ignore-placement': false,
+      'text-padding': 6
     },
     paint: {
       'text-color': '#0f172a',
@@ -2476,13 +2477,22 @@ export async function ensureQh756Sdd(on, mapRef = null) {
         17, 0.8
       ]);
     }
+    if (map.getLayer(LYR.qh756Label)) {
+      map.setLayoutProperty(LYR.qh756Label, 'text-allow-overlap', false);
+      map.setLayoutProperty(LYR.qh756Label, 'text-ignore-placement', false);
+      map.setLayoutProperty(LYR.qh756Label, 'text-padding', 6);
+    }
   } catch { /* */ }
   applyQh756Opacity(map);
   setQh756Visible(true, map);
-  // Chia đôi / overview: fill hiện từ z0; viền/nhãn cũng nới để không mất ở khung TP.
+  // Chia đôi / overview: fill+viền từ z0; nhãn giữ QH756_LABEL_MIN_ZOOM (không trải mã ở khung TP).
   try { if (map.getLayer(LYR.qh756Fill)) map.setLayerZoomRange(LYR.qh756Fill, 0, 24); } catch { /* */ }
   try { if (map.getLayer(LYR.qh756Line)) map.setLayerZoomRange(LYR.qh756Line, 0, 24); } catch { /* */ }
-  try { if (map.getLayer(LYR.qh756Label)) map.setLayerZoomRange(LYR.qh756Label, 0, 24); } catch { /* */ }
+  try {
+    if (map.getLayer(LYR.qh756Label)) {
+      map.setLayerZoomRange(LYR.qh756Label, QH756_LABEL_MIN_ZOOM, 24);
+    }
+  } catch { /* */ }
   // Bật checkbox tĩnh nếu đang tắt (parity Leaflet khi mở tab) — chỉ map chính.
   if (map === mapGl()) {
     const chk = document.getElementById('chk_qh756');

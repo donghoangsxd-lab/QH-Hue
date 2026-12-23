@@ -45,6 +45,18 @@ assert.match(axisSrc, /indexQh756Features/, 'index geometry gốc khi load');
 assert.match(axisSrc, /qh756PaintOpacity/);
 assert.match(axisSrc, /axis-qh756-sdd-label/, 'có lớp nhãn mã loại đất');
 assert.match(axisSrc, /data\/qh756\/labels\.json/);
+assert.match(axisSrc, /minzoom:\s*QH756_LABEL_MIN_ZOOM/, 'nhãn minzoom ≥ 15 (QH756_LABEL_MIN_ZOOM)');
+assert.match(axisSrc, /'text-allow-overlap':\s*false/, 'nhãn không allow-overlap');
+assert.match(
+  axisSrc,
+  /setLayerZoomRange\(\s*LYR\.qh756Label\s*,\s*QH756_LABEL_MIN_ZOOM\s*,\s*24\s*\)/,
+  'không nới nhãn về z0'
+);
+assert.doesNotMatch(
+  axisSrc,
+  /setLayerZoomRange\(\s*LYR\.qh756Label\s*,\s*0\s*,/,
+  'qh756Label không setLayerZoomRange(..., 0, …)'
+);
 assert.match(read('public/js/maplibre/qh756Pick.js'), /qh756FullFeature/);
 assert.match(read('public/js/maplibre/lots/index.js'), /qh756FullFeature/);
 
@@ -106,7 +118,7 @@ assert.equal(feats[0].properties.ma, 'ONT');
 
 // SHELL_V đồng bộ
 const shell = read('public/js/gbaVersion.js').match(/SHELL_V\s*=\s*'([^']+)'/)?.[1];
-assert.equal(shell, '20261210av');
+assert.equal(shell, '20261223z16');
 assert.ok(read('public/index.html').includes(shell));
 assert.ok(read('public/sw.js').includes(shell));
 

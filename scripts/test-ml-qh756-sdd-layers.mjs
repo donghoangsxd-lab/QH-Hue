@@ -6,8 +6,9 @@
  *  1. QH756_OUTLINE_FEAT_CAP = 8000 < 12.380 feature → 4.380 lô (35%) không có viền ở bất kỳ zoom nào.
  *  2. QH756_OUTLINE_MIN_Z = 11 + line-width 0,15px tại z11 → viền tàng hình ở zoom tỉnh thường dùng;
  *     Leaflet dùng weight:0,4 ở mọi zoom; MapLibre cần min-z thấp hơn và width khởi đầu ≥ 0,4px.
- *  3. 'text-allow-overlap': false → MapLibre ẩn nhãn QH756 do collision;
- *     Leaflet vẽ trên canvas riêng (không tham gia collision hệ thống).
+ *  3. Nhãn mã đất: minzoom ≥ 15 (không trải ODT/SKN ở khung TP z12–14);
+ *     text-allow-overlap/ignore-placement = false + text-padding ≥ 6 (không chồng chữ).
+ *     Không gọi setLayerZoomRange(label, 0, 24) — ghi đè minzoom gây thảm nhãn.
  *
  * node scripts/test-ml-qh756-sdd-layers.mjs
  */
@@ -52,19 +53,39 @@ assert.match(
   "line-width phải bắt đầu từ z8 với giá trị ≥ 0.3px (parity Leaflet weight:0.4)"
 );
 
-// --- 4. Nhãn: text-allow-overlap và text-ignore-placement đều TRUE ---
+// --- 4. Nhãn: ẩn ở zoom rộng; không chồng chữ khi zoom gần ---
 const labelBlockIdx = fnSlice.indexOf('id: LYR.qh756Label');
 assert.ok(labelBlockIdx >= 0, 'layer qh756Label phải có trong ensureQh756Sdd');
-const labelSlice = fnSlice.slice(labelBlockIdx, labelBlockIdx + 500);
+const labelSlice = fnSlice.slice(labelBlockIdx, labelBlockIdx + 700);
 assert.match(
   labelSlice,
-  /'text-allow-overlap':\s*true/,
-  "nhãn QH756 phải dùng text-allow-overlap:true (parity Leaflet canvas: nhãn không bị collision ẩn)"
+  /minzoom:\s*QH756_LABEL_MIN_ZOOM/,
+  'nhãn QH756 gắn minzoom = QH756_LABEL_MIN_ZOOM'
 );
 assert.match(
   labelSlice,
-  /'text-ignore-placement':\s*true/,
-  "nhãn QH756 phải dùng text-ignore-placement:true"
+  /'text-allow-overlap':\s*false/,
+  'nhãn QH756: text-allow-overlap false (không thảm chữ)'
+);
+assert.match(
+  labelSlice,
+  /'text-ignore-placement':\s*false/,
+  'nhãn QH756: text-ignore-placement false'
+);
+assert.match(
+  labelSlice,
+  /'text-padding':\s*[6-9]/,
+  'nhãn QH756: text-padding ≥ 6'
+);
+assert.match(
+  fnSlice,
+  /setLayerZoomRange\(\s*LYR\.qh756Label\s*,\s*QH756_LABEL_MIN_ZOOM\s*,\s*24\s*\)/,
+  'setLayerZoomRange nhãn giữ QH756_LABEL_MIN_ZOOM (không nới về 0)'
+);
+assert.doesNotMatch(
+  fnSlice,
+  /setLayerZoomRange\(\s*LYR\.qh756Label\s*,\s*0\s*,/,
+  'không được setLayerZoomRange(qh756Label, 0, …)'
 );
 
 // --- 5. QH756_LAYERS đủ 3 lớp; setQh756Visible dùng QH756_LAYERS ---
