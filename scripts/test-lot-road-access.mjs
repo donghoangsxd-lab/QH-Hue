@@ -316,7 +316,7 @@ assert.equal(isMedianGreenLot({ l: 'HT-DAT-Cayxanhcongcong' }), true);
 {
   const qd = JSON.parse(fs.readFileSync(new URL('../public/data/road-widths-qd.json', import.meta.url), 'utf8'));
   assert.ok(qd.count >= 200, 'Bảng lộ giới QĐ phải có >= 200 tuyến đường');
-  assert.equal(qd.roads['dong da']?.widthM, 26);
+  assert.equal(qd.roads['dong da']?.widthM, 36);
 }
 
 console.log('test-lot-road-access: ALL PASSED');

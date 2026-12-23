@@ -453,7 +453,7 @@
     },
     "dong da": {
       "name": "Đường Đống Đa",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -608,7 +608,7 @@
     },
     "duc chinh": {
       "name": "Đường Phó Đức Chính",
-      "widthM": 16,
+      "widthM": 13,
       "section": "8-8",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -671,14 +671,14 @@
     },
     "ha noi": {
       "name": "Đường Hà Nội",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
     },
     "hai ba trung": {
       "name": "Đường Hai Bà Trưng",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -727,7 +727,7 @@
     },
     "hoang hoa tham": {
       "name": "Đường Hoàng Hoa Thám",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -748,7 +748,7 @@
     },
     "hung vuong": {
       "name": "Đường Hùng Vương",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -916,7 +916,7 @@
     },
     "le quy don": {
       "name": "Đường Lê Qúy Đôn",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -1021,7 +1021,7 @@
     },
     "ly thuong kiet": {
       "name": "Đường Lý Thường Kiệt",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -1070,14 +1070,14 @@
     },
     "mo rong duong nguyen thi minh khai": {
       "name": "Mở rộng Đường Nguyễn Thị Minh Khai",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
     },
     "mo rong duong ton duc thang": {
       "name": "Mở rộng Đường Tôn Đức Thắng",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -1420,7 +1420,7 @@
     },
     "nguyen hue": {
       "name": "Đường Nguyễn Huệ",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -1525,7 +1525,7 @@
     },
     "nguyen truong to": {
       "name": "Đường Nguyễn Trường Tộ",
-      "widthM": 19,
+      "widthM": 26,
       "section": "6-6",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -2840,7 +2840,7 @@
     },
     "to huu": {
       "name": "Đường Tố Hữu",
-      "widthM": 26,
+      "widthM": 36,
       "section": "2-2",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
@@ -2854,7 +2854,7 @@
     },
     "ton duc thang": {
       "name": "Đường Tôn Đức Thắng",
-      "widthM": 16,
+      "widthM": 19.5,
       "section": "8 -8",
       "scheme": "qhpk-tt-phia-nam-0f29aa49",
       "decision": "QĐ phê duyệt QHPK"
