@@ -4,8 +4,8 @@
     {
       "id": "toolbar-merge",
       "title": "Gộp cột nút bên phải",
-      "text": "Thêm nút Toàn màn hình trên cột công cụ; PWA Android mở fullscreen cạnh-to-cạnh; ẩn dòng thời tiết trên điện thoại (dọc và ngang).",
-      "updated": "2026-12-23T21:30:00+07:00",
+      "text": "Toàn màn hình Android ẩn thanh trạng thái/điều hướng (navigationUI); khung khởi động căn giữa toàn TP Huế giữa hai rail; PWA fullscreen cạnh-to-cạnh; ẩn thời tiết trên điện thoại.",
+      "updated": "2026-12-23T22:20:00+07:00",
       "priority": 1
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "quick-search-lot-cite",
       "title": "Tìm nhanh và chép thông tin lô",
-      "text": "Ô tìm nhanh trên điện thoại: nút Ẩn bàn phím cạnh ×, Enter/Search và chạm bản đồ đóng bàn phím mà giữ chữ; chép lô giữ khối Chỉ giới đường đỏ bằng dấu «+».",
-      "updated": "2026-12-23T21:30:00+07:00",
+      "text": "Ô tìm nhanh hẹp còn ~2/3 bề rộng, thấp hơn ~20%, căn giữa màn hình; trên điện thoại nút Ẩn bàn phím cạnh ×, Enter/Search và chạm bản đồ đóng bàn phím mà giữ chữ; chép lô giữ khối Chỉ giới đường đỏ bằng dấu «+».",
+      "updated": "2026-12-23T22:20:00+07:00",
       "priority": 5
     },
     {
