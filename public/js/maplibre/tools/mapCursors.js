@@ -8,6 +8,7 @@
  *   > text
  *   > hover núm (vertex / mid)
  *   > hover đối tượng phác thảo
+ *   > hover đối tượng GIS (featureHover — hoverHighlightGl)
  *   > đang pan bản đồ
  *   > default
  */
@@ -46,6 +47,7 @@ export const MAP_CURSOR_CLASSES = Object.freeze([
  *   handleHover?: 'vertex'|'mid'|null,
  *   hoveredId?: string|null,
  *   selectedId?: string|null,
+ *   featureHover?: boolean,
  *   mapPanning?: boolean
  * }} s
  * @returns {'dragging'|'move'|'crosshair'|'snap'|'text'|'grab'|'plus'|'pointer'|'grabbing'|'default'}
@@ -59,6 +61,7 @@ export function resolveMapCursor(s = {}) {
   if (s.handleHover === 'mid') return 'plus';
   if (s.hoveredId && s.selectedId && s.hoveredId === s.selectedId) return 'move';
   if (s.hoveredId) return 'pointer';
+  if (s.featureHover) return 'pointer';
   if (s.mapPanning) return 'grabbing';
   return 'default';
 }

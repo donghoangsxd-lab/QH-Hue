@@ -65,28 +65,24 @@ function ensurePopup(map) {
   return popup;
 }
 
-function hideTip(map) {
+function hideTip(_map) {
   lastKey = '';
   pointerOnUrban = false;
   try { popup?.remove(); } catch { /* */ }
-  try {
-    if (map?.getCanvas) map.getCanvas().style.cursor = '';
-  } catch { /* */ }
+  // Cursor pointer do hoverHighlightGl + mapCursors — không ghi canvas.style.cursor.
 }
 
 function showTip(map, lngLat, html, key, { pointer = true, urban = false } = {}) {
   const p = ensurePopup(map);
   if (!p || !html) return;
   pointerOnUrban = !!urban;
+  void pointer;
   if (key !== lastKey) {
     p.setHTML(`<div class="ua-tip">${html}</div>`);
     lastKey = key;
   }
   p.setLngLat(lngLat);
   if (!p.isOpen()) p.addTo(map);
-  try {
-    if (map?.getCanvas) map.getCanvas().style.cursor = pointer ? 'pointer' : '';
-  } catch { /* */ }
 }
 
 function liveLayers(map, ids) {

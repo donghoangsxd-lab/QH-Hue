@@ -2343,10 +2343,10 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 #sketchStrokeWeight.sketch-weight[hidden] { display: none !important; }
 /* Nét phác thảo interactive:false nên không có .leaflet-interactive — bắt path.sketch-shape */
-/* Hover: quầng trắng mềm hơn trạng thái chọn (ui-spec: viền sáng nhẹ). */
+/* Hover: cùng motif hệ thống — viền sáng mỏng (halo ~0.45 + nét sáng). */
 path.sketch-shape.sketch-edge:not(.sketch-picked),
 .leaflet-interactive.sketch-edge:not(.sketch-picked) {
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px rgba(255, 255, 255, 0.62));
+  filter: drop-shadow(0 0 1px #e0f2fe) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.45));
   cursor: pointer;
 }
 path.sketch-shape.sketch-picked,
@@ -2379,9 +2379,10 @@ path.sketch-shape.sketch-picked,
 .qh756-label-canvas { pointer-events: none; }
 .sketch-text-body.sketch-edge:not(.sketch-picked),
 .sketch-text-body.sketch-hover {
-  outline: 1px solid rgba(255, 255, 255, 0.7);
+  outline: 1.6px solid #e0f2fe;
   outline-offset: 3px;
   border-radius: 2px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
 }
 .sketch-text-body.sketch-picked { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
 .maplibre-sketch-text.is-hover { cursor: pointer; }

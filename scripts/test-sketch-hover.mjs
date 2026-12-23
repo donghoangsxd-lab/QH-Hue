@@ -19,7 +19,7 @@ const css = read('public/css/style.css');
 
 // MapLibre: thuộc tính hovered + sync chỉ khi đổi id
 assert.match(sources, /\['get', 'hovered'\]/, 'sources.js đọc thuộc tính hovered');
-assert.match(sources, /hovered.*0\.52|0\.52.*hovered/, 'halo hover mềm hơn selected (opacity ~0.52)');
+assert.match(sources, /hovered.*0\.45|0\.45.*hovered|rgba\(255,255,255,0\.45\)/, 'halo hover motif hệ thống (opacity ~0.45)');
 assert.match(tools, /hoveredId:\s*null/, 'state.hoveredId');
 assert.match(tools, /function setHovered\(id\)/, 'setHovered');
 assert.match(tools, /if \(state\.hoveredId === next\) return/, 'không sync khi hoveredId không đổi');
