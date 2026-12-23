@@ -1752,16 +1752,19 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 /* Công cụ đang bật: một nút ngay cạnh nút Phác thảo, cùng cỡ nút thanh công cụ */
 .sketch-pin { position: absolute; left: auto; right: calc(var(--tb-btn) + 8px); z-index: 1; }
 .sketch-pin[hidden] { display: none !important; }
-/* Ba hàng × 6 nút vuông đều (30×30): tệp · vẽ · chữ/nét/màu. Hàng phụ (Telex/Lưu) flex riêng. */
+/* Ba hàng nút vuông (30×30): tệp 7 nút · vẽ/chữ 6 nút. Hàng phụ (Telex/Lưu) flex riêng. */
 .sketch-row { display: grid; align-items: center; gap: 2px; }
 .sketch-main .sketch-row {
   grid-template-columns: repeat(6, 30px);
   justify-items: center;
 }
+.sketch-main .sketch-row-file {
+  grid-template-columns: repeat(7, 30px);
+}
 .sketch-body { display: block; }
 .sketch-main {
   display: flex; flex-direction: column; gap: 2px;
-  width: calc(6 * 30px + 5 * 2px);
+  width: calc(7 * 30px + 6 * 2px);
 }
 .sketch-row-draw .sketch-btn,
 .sketch-row-style .sketch-btn,
@@ -1913,6 +1916,174 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   box-shadow: 0 0 6px rgba(var(--cyan-rgb), 0.45);
 }
 #sketchPalette #btnSketchDash svg.ico { stroke-width: 0; fill: none; }
+
+/* Dialog nhập tọa độ (Word / Excel / PDF text) */
+.sc-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 4300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(3px);
+  font-family: var(--font-sans);
+  color: var(--text-main);
+}
+.sc-dialog[hidden] { display: none !important; }
+.sc-shell {
+  width: min(520px, 100%);
+  max-height: min(88dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-dark, #0b1324);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg, 10px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.sc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.96);
+}
+.sc-head b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-strong, #f8fafc);
+}
+.sc-close {
+  width: 28px; height: 28px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--text-muted);
+  border: 1px solid transparent; border-radius: var(--r-md, 6px); cursor: pointer;
+}
+.sc-close:hover { color: var(--accent-cyan); background: rgba(255, 255, 255, 0.08); }
+.sc-body {
+  padding: 12px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sc-opts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+@media (min-width: 520px) {
+  .sc-opts { grid-template-columns: repeat(3, 1fr); }
+}
+.sc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.sc-field select,
+.sc-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md, 6px);
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.sc-field textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.45;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.sc-field select:focus,
+.sc-field textarea:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px rgba(var(--cyan-rgb), 0.25);
+}
+.sc-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sc-warn {
+  margin: 0;
+  font-size: 12px;
+  color: #fbbf24;
+}
+.sc-preview-wrap {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md, 6px);
+}
+.sc-preview {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sc-preview th,
+.sc-preview td {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  text-align: left;
+}
+.sc-preview th {
+  position: sticky; top: 0;
+  background: rgba(15, 23, 42, 0.98);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.sc-preview td.num { font-variant-numeric: tabular-nums; text-align: right; }
+.sc-preview tr.is-out td { color: #fbbf24; }
+.sc-empty { color: var(--text-muted); text-align: center !important; }
+.sc-del {
+  width: 22px; height: 22px; padding: 0;
+  border: none; border-radius: 4px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
+  font-size: 16px; line-height: 1;
+}
+.sc-del:hover { color: #f87171; background: rgba(248, 113, 113, 0.12); }
+.sc-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.96);
+}
+.sc-btn {
+  border-radius: var(--r-md, 6px);
+  border: 1px solid var(--border-color);
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sc-btn:disabled { opacity: 0.4; cursor: default; }
+.sc-btn-ghost {
+  background: transparent;
+  color: var(--text-main);
+}
+.sc-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.sc-btn-primary {
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: var(--text-on-accent, #0f172a);
+}
+.sc-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+
 /* Tùy chọn chữ: 2 dòng trong đúng bề rộng lưới 6 icon — không nới ngang bảng */
 #sketchTextRow {
   display: flex;

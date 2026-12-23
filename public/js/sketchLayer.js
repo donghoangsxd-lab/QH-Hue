@@ -20,6 +20,7 @@ import { ctptnoSketchArmed, takeCtptnoSketch, saveCtptnoEdit } from './chuongTri
 import { openMeasurePlan, openParcelSketchSource } from './cadastreLayer.js';
 import { focusedProjectSketchSource } from './projectLayer.js';
 import { wardDrawGeometry } from './wardSeam.js';
+import { wireSketchCoordImport } from './sketchCoordImportUi.js';
 
 const TOOLS = {
   spline: { label: 'Đường cong', hint: 'Click các điểm điều khiển · nháy đúp hoặc Enter để kết thúc', min: 2 },
@@ -2013,23 +2014,7 @@ function setOpen(on) {
   syncButtons();
 }
 
-async function importSketchFile(file) {
-  const name = String(file.name || '');
-  let pack;
-  let kind = 'KML/KMZ';
-  try {
-    if (/\.dxf$/i.test(name)) {
-      kind = 'DXF';
-      if (file.size > KML_MAX_BYTES) throw new Error('File lớn hơn 8 MB. Rút gọn hình rồi nhập lại.');
-      pack = sketchShapesFromDxf(await file.text());
-    } else {
-      pack = sketchShapesFromKml(await kmlTextFromFile(file));
-    }
-  } catch (err) {
-    const msg = err.message || `Không nhập được file ${kind}.`;
-    showToast(`❌ ${msg}`, 'error');
-    return;
-  }
+function importSketchShapes(pack, toastMsg) {
   const host = shownMaps()[0] || map;
   let last = null;
   for (const s of pack.shapes) {
@@ -2049,8 +2034,28 @@ async function importSketchFile(file) {
   if (!open) setOpen(true);
   if (last) selectShape(last);
   recordHistory();
+  showToast(toastMsg, 'success');
+}
+
+async function importSketchFile(file) {
+  const name = String(file.name || '');
+  let pack;
+  let kind = 'KML/KMZ';
+  try {
+    if (/\.dxf$/i.test(name)) {
+      kind = 'DXF';
+      if (file.size > KML_MAX_BYTES) throw new Error('File lớn hơn 8 MB. Rút gọn hình rồi nhập lại.');
+      pack = sketchShapesFromDxf(await file.text());
+    } else {
+      pack = sketchShapesFromKml(await kmlTextFromFile(file));
+    }
+  } catch (err) {
+    const msg = err.message || `Không nhập được file ${kind}.`;
+    showToast(`❌ ${msg}`, 'error');
+    return;
+  }
   const extra = pack.dropped ? ` · bỏ qua ${pack.dropped}` : '';
-  showToast(`✓ Đã nhập ${pack.shapes.length} hình ${kind}${extra}`, 'success');
+  importSketchShapes(pack, `✓ Đã nhập ${pack.shapes.length} hình ${kind}${extra}`);
 }
 
 function saveAs(kind) {
@@ -2103,6 +2108,15 @@ export function initSketchLayer() {
     closeSketchPops();
   });
   sketchBtn?.addEventListener('click', () => setOpen(!open));
+  wireSketchCoordImport(async (pack) => {
+    try {
+      const kind = pack.shape === 'polyline' ? 'đường gấp khúc' : 'đa giác';
+      importSketchShapes(pack, `✓ Đã tạo ${kind} từ ${pack.points.length} điểm`);
+    } catch (err) {
+      showToast(`❌ ${err.message || 'Không tạo được ranh giới từ tọa độ.'}`, 'error');
+      throw err;
+    }
+  });
   $('btnSketchPin')?.addEventListener('click', () => {
     collapsed = false;
     syncButtons();
