@@ -394,6 +394,13 @@ async function createPlanMap() {
   } catch (err) {
     console.warn('[maplibre] right lots', err);
   }
+  // Giải thửa đang bật → gắn PMTiles lên planMap (cả hai nửa).
+  try {
+    const { syncCadastreSplitMaps } = await import('./cadastreGl.js');
+    syncCadastreSplitMaps();
+  } catch (err) {
+    console.warn('[maplibre] cadastre split', err);
+  }
   const layerN = (planMap.getStyle()?.layers || []).filter((l) => String(l.id).startsWith('plan-')).length;
   console.info('[maplibre] planMap ready, plan-* layers:', layerN, 'kind:', splitKind);
   return planMap;
