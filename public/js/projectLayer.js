@@ -2154,6 +2154,29 @@ function applyDefaultHtOff() {
   });
 }
 
+/** MapLibre: đồng bộ lọc lô PMTiles theo tick «Quy hoạch sử dụng đất» (không đụng ranh / HTKT). */
+function syncMlSchemeLots(p) {
+  if (!isMapLibreEngine() || !p) return;
+  const slug = String(p.slug || catalogSlugOfProject(p) || '').trim();
+  const key = slug || p.name;
+  if (!key) return;
+  const projectOn = projectShown(p.name);
+  try {
+    const bridge = window.__maplibreSchemeBridge;
+    if (bridge?.syncSchemeLotsVisibility) {
+      // syncSchemeLotsVisibility tự đọc isLayerHidden(su-dung-dat).
+      bridge.syncSchemeLotsVisibility(key, projectOn, { exclusive: false, zoom: false, level: getLevel() });
+      return;
+    }
+    const info = window.__maplibreProto?.paintInfo;
+    if (!info?.setSchemeVisible) return;
+    const lotsOn = projectOn && !isLayerHidden(p.name, 'su-dung-dat');
+    info.setSchemeVisible(key, lotsOn);
+  } catch (err) {
+    console.warn('[projectLayer] syncMlSchemeLots', err);
+  }
+}
+
 function setLayerOn(p, g, on) {
   const key = layerKey(p.name, g.key);
   if (layerOptIn(g)) {
@@ -2174,6 +2197,8 @@ function setLayerOn(p, g, on) {
   if (!layerOptIn(g)) saveHiddenLayers();
   const after = () => {
     if (g.kind === 'phanlo') syncPhanLoLayers();
+    // QH SDĐ: cập nhật filter ma_do_an trên lớp plan-* MapLibre ngay khi tick/bỏ tick.
+    if (g.key === 'su-dung-dat') syncMlSchemeLots(p);
     if (on && !projectShown(p.name)) { showProject(p); return; }
     refreshAll();
   };

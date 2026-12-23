@@ -6,11 +6,13 @@ import { getLevel } from '../mapLevel.js';
 import { schemeByName, schemeBySlug } from '../qhpkTiles.js';
 import { state } from '../state.js';
 import { planKeyOf, canonicalTenQH } from '../planKey.js';
+import { isLayerHidden } from '../projectFiles.js';
 import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { adjustHitAt } from './adjustGl.js';
 import { ranhOutlineFeatures } from './tileEdgeLine.js';
+import { schemeLotsWanted, SDD_QH_KEY } from './schemeLotsToggle.js';
 
 const RANH_LAYER_IDS = [
   'axis-qhct-catalog-ranh-fill',
@@ -246,6 +248,34 @@ export function selectedSchemeSlug() {
   return lastSelectedSlug;
 }
 
+/** Ten_QH / slug → có đang ẩn lớp «Quy hoạch sử dụng đất» không. */
+function sddHiddenFor(slugOrName) {
+  const key = String(slugOrName || '').trim();
+  if (!key) return false;
+  if (isLayerHidden(key, SDD_QH_KEY)) return true;
+  const cat = (state.projectCatalog || []).find((p) => p && (p.slug === key || p.tenQH === key));
+  if (cat?.tenQH && cat.tenQH !== key && isLayerHidden(cat.tenQH, SDD_QH_KEY)) return true;
+  const rows = typeof window !== 'undefined' ? window.__qhProjectRows : null;
+  if (Array.isArray(rows)) {
+    const row = rows.find((p) => p && (p.slug === key || p.name === key));
+    if (row?.name && isLayerHidden(row.name, SDD_QH_KEY)) return true;
+  }
+  return false;
+}
+
+/**
+ * Đồng bộ lô SDĐ QH trên MapLibre theo tick cha đồ án + lớp su-dung-dat.
+ * Ranh / HTKT không phụ thuộc kết quả này.
+ */
+export function syncSchemeLotsVisibility(slugOrName, projectOn, opts = {}) {
+  const lotsOn = schemeLotsWanted(projectOn, sddHiddenFor(slugOrName));
+  return setSchemeLotsGl(slugOrName, lotsOn, {
+    exclusive: opts.exclusive,
+    zoom: opts.zoom === true && lotsOn,
+    level: opts.level
+  });
+}
+
 function syncFromProjectCheckbox(input) {
   if (!isMapLibre() || !input) return;
   if (!Number.isFinite(Number(input.getAttribute('data-project')))) return;
@@ -258,7 +288,8 @@ function syncFromProjectCheckbox(input) {
   if (!key) return;
   const level = getLevel();
   const exclusive = level === 'qhct';
-  setSchemeLotsGl(key, input.checked, { exclusive, zoom: input.checked });
+  // Tick cha bật nhưng đã bỏ «Quy hoạch sử dụng đất» → giữ ẩn lô (vẫn hiện ranh / HTKT).
+  syncSchemeLotsVisibility(key, input.checked, { exclusive, zoom: input.checked, level });
 }
 
 function onRanhClick(e) {
@@ -303,7 +334,8 @@ function onRanhClick(e) {
 
   const level = getLevel();
   const exclusive = level === 'qhct' || level === 'qhpk' || level === 'qhc10';
-  const res = setSchemeLotsGl(slug, true, { exclusive, zoom: true, level });
+  // Chọn ranh: phóng tới đồ án; lô chỉ hiện khi lớp su-dung-dat còn bật.
+  const res = syncSchemeLotsVisibility(slug, true, { exclusive, zoom: true, level });
   if (!res.ok) return;
 
   // Đánh dấu dòng danh sách + mở #projectBrief (#planBriefSlot) như Leaflet openProject.
@@ -435,8 +467,9 @@ export function initSchemeBridgeGl(map) {
 
   window.__maplibreSchemeBridge = {
     setSchemeLotsGl,
+    syncSchemeLotsVisibility,
     selectedSchemeSlug,
-    version: 1
+    version: 2
   };
   return { ok: true };
 }
