@@ -10,12 +10,15 @@ import { DVHC_WARDS } from './dvhcStats.js';
 import { summarizeGreenGrowth } from './greenGrowth.js';
 import { renderAxisATables, syncAxisAWardSelector } from './uiComponents.js';
 import { state } from './state.js';
-import { LEVEL_EVENT, getLevel } from './mapLevel.js';
+import { LEVEL_EVENT } from './mapLevel.js';
 import { investGroupLabel } from './investClassify.js';
 import { SHELL_V } from './gbaVersion.js';
 import { escapeHtml } from './utils.js';
 import { bottomPanelOverviewToolbarHtml } from './bottomPanelToolbar.js';
 import { mountDttmExportButton } from './dttmExport.js';
+
+/** Người dùng đã đóng catalog trên trục B — không tự mở lại khi chỉ đổi cấp QHC/QHPK/QHCT. */
+let bCatalogUserClosed = false;
 
 async function closeCatalogIfOpen() {
   if (!document.body.classList.contains('catalog-table-on')) return;
@@ -27,6 +30,23 @@ async function closeCatalogIfOpen() {
     const el = document.getElementById('catalogTableHost');
     if (el) el.hidden = true;
   }
+}
+
+/**
+ * Panel đáy chung mọi tab con trục B: danh mục «PHÂN LOẠI / THỐNG KÊ QUY HOẠCH».
+ * Không lọc theo cấp bản đồ — lọc cấp qua droplist «Tất cả cấp» trong panel.
+ */
+async function openAxisBCatalogShared() {
+  if (bCatalogUserClosed) return;
+  if (document.body.classList.contains('catalog-table-on')) return;
+  if (document.body.classList.contains('project-review')) return;
+  if (document.body.classList.contains('print-preview-on')) return;
+  const tp = document.getElementById('terrainProfileHost');
+  if (tp && !tp.hidden) return;
+  try {
+    const mod = await import('./catalogTable.js');
+    await mod.openCatalogTable({ source: 'plan' });
+  } catch { /* catalog chưa sẵn sàng */ }
 }
 
 const AXIS_META = Object.fromEntries(AXES.map((a) => [a.id, a]));
@@ -45,9 +65,9 @@ const AXIS_TITLES = {
     pager: ['Biểu đồ đô thị', 'Bảng chấm điểm']
   },
   quyhoach: {
-    left: 'ĐỒ ÁN THEO CẤP',
-    right: 'THEO CẤP ĐANG XEM',
-    pager: ['Theo cấp', 'Cấp đang xem']
+    left: 'PHÂN LOẠI QUY HOẠCH',
+    right: 'THỐNG KÊ QUY HOẠCH',
+    pager: ['Phân loại', 'Thống kê']
   },
   hatang: {
     left: 'LỚP HTKT THEO NGÀNH',
@@ -69,13 +89,6 @@ const AXIS_TITLES = {
     right: 'ƯU TIÊN × TRẠNG THÁI RANH',
     pager: ['Theo nhóm', 'Theo ranh']
   }
-};
-
-const LEVEL_TO_FACET = {
-  qhc25: 'QHC25',
-  qhc10: 'QHC10',
-  qhpk: 'QHPK',
-  qhct: 'QHCT'
 };
 
 const CHART_COLORS = [
@@ -535,21 +548,8 @@ function facetLevelCounts() {
   }));
 }
 
-function mapLevelLabel() {
-  const lv = getLevel();
-  const map = {
-    urban: 'Hệ thống đô thị',
-    qh756: 'QH756',
-    qhc25: 'QHC108',
-    qhc10: 'QHC 1/10.000',
-    qhpk: 'QHPK',
-    qhct: 'QHCT',
-    ctkh: 'Chương trình'
-  };
-  return map[lv] || lv || '—';
-}
-
 function buildB(host) {
+  // Overview dự phòng khi đóng catalog: cùng nội dung mọi cấp (không tách panel QHC/QHPK/QHCT).
   const rows = facetLevelCounts();
   const labels = rows.map((r) => r.label);
   const data = rows.map((r) => r.n);
@@ -557,25 +557,20 @@ function buildB(host) {
   const legend = host.querySelector('[data-axis-legend]');
   if (legend) legend.innerHTML = legendHtml(labels, data);
 
-  const facetId = LEVEL_TO_FACET[getLevel()] || null;
-  const focus = facetId
-    ? rows.filter((r) => r.id === facetId)
-    : rows;
-  const barLabels = focus.length ? focus.map((r) => r.label) : ['—'];
-  const barData = focus.length ? focus.map((r) => r.n) : [0];
-  paintBar(host.querySelector('[data-axis-bar]'), 'b-bar', barLabels, barData, ['#38bdf8', '#22d3ee', '#34d399']);
+  const barColors = ['#38bdf8', '#f59e0b', '#a78bfa', '#22d3ee'];
+  paintBar(host.querySelector('[data-axis-bar]'), 'b-bar', labels, data, barColors);
   const side = host.querySelector('[data-axis-side]');
   const total = data.reduce((s, n) => s + n, 0);
-  const sel = focus[0];
   if (side) {
     side.innerHTML = tilesHtml([
       { label: 'Tổng đồ án', value: total },
-      { label: 'Cấp đang xem', value: mapLevelLabel() },
-      { label: sel ? sel.label : '—', value: sel ? sel.n : 0, tip: 'Số đồ án cấp đang chọn' }
+      ...rows.map((r) => ({ label: r.label, value: r.n, tip: 'Số đồ án cấp ' + r.label }))
     ]);
   }
+  const leftTitle = host.querySelector('[data-axis-title="left"]');
+  if (leftTitle) leftTitle.textContent = 'PHÂN LOẠI QUY HOẠCH';
   const rightTitle = host.querySelector('[data-axis-title="right"]');
-  if (rightTitle) rightTitle.textContent = `CẤP ĐANG XEM · ${mapLevelLabel().toUpperCase()}`;
+  if (rightTitle) rightTitle.textContent = 'THỐNG KÊ QUY HOẠCH';
 }
 
 /** Đếm lớp HTKT từ catalog chuyên ngành (index.json qua loadFacetCatalog) — không phụ thuộc lớp đang bật. */
@@ -848,8 +843,19 @@ export async function applyBottomDockAxis(axisId, { closeCatalog = true } = {}) 
     await closeCatalogIfOpen();
   }
   if (seq !== applySeq) return;
+  if (axisChanged && id === 'quyhoach') bCatalogUserClosed = false;
   lastAxis = id;
   syncBodyAxis(id);
+  // Trục B: panel đáy chung = catalog thống kê (mọi tab con QHC/QHPK/QHCT…).
+  if (id === 'quyhoach' && !bCatalogUserClosed) {
+    await openAxisBCatalogShared();
+    if (seq !== applySeq) return;
+    if (document.body.classList.contains('catalog-table-on')) {
+      lastAxis = id;
+      syncBodyAxis(id);
+      return;
+    }
+  }
   if (takeoverOn()) return;
   await ensureBuilt(id);
   if (seq !== applySeq) return;
@@ -883,7 +889,9 @@ function onAxisShown(e) {
 }
 
 function onLevel() {
+  // Đổi cấp bản đồ (QHC/QHPK/QHCT…) không tách panel đáy — giữ catalog chung hoặc overview thống nhất.
   if ((browseState().axis || document.body.dataset.bottomAxis) !== 'quyhoach') return;
+  if (document.body.classList.contains('catalog-table-on')) return;
   if (takeoverOn()) return;
   built.delete('quyhoach');
   void ensureBuilt('quyhoach');
@@ -934,6 +942,14 @@ export function initBottomDockAxis() {
   syncBodyAxis(axis);
   document.addEventListener('qh:axis-shown', onAxisShown);
   document.addEventListener(LEVEL_EVENT, onLevel);
+  document.addEventListener('qh:catalog-user-closed', () => {
+    if ((browseState().axis || document.body.dataset.bottomAxis) === 'quyhoach') {
+      bCatalogUserClosed = true;
+    }
+  });
+  document.addEventListener('qh:catalog-user-opened', () => {
+    bCatalogUserClosed = false;
+  });
   document.addEventListener('infra:ready', () => refreshBottomDockAxis());
   document.addEventListener('qh:axis-a-metrics', () => {
     if ((browseState().axis || document.body.dataset.bottomAxis) === 'hanhchinh' && !takeoverOn()) {

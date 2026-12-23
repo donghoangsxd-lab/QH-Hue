@@ -232,6 +232,12 @@ export function createPlanTimelineChart(canvas, timeline, { onYearClick = null, 
       scales: {
         x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
         y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.12)' } }
+      },
+      plugins: {
+        legend: {
+          display: !!legendDisplay,
+          labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 11, padding: 10 }
+        }
       }
     })
 });

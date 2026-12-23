@@ -183,7 +183,7 @@ console.log('test-b-catalog-cols2: ok');
   assert.ok(html.includes('id="catalogAgeBars"'), 'khoi tuoi do an trong cot trai');
   assert.ok(!html.includes('id="catalogAgeSummary"'), 'bo ghi chu vang tuoi do an');
   assert.ok(js.includes('planAgeBarsHtml(metrics.progress.age)'), 'dung lai khoi tuoi cua Dashboard');
-  assert.ok(js.includes('createPlanTimelineChart(yC, timeline)'), 'bieu do nam dung lai Dashboard');
+  assert.ok(/createPlanTimelineChart\(yC, timeline/.test(js), 'bieu do nam dung lai Dashboard');
   assert.ok(!js.includes('Quá 5 năm (cần rà soát)'), 'khong con cau tom tat qua 5 nam tren cot trai');
   assert.match(left, /\.catalog-chart-age\[data-b-chart="age"\]/, 'dock hien khoi tuoi');
   assert.match(cssAll.slice(cssAll.indexOf('B CATALOG LEFT DOCK SIDE')), /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.1fr\)/, 'dock: donut va tuoi canh nhau');

@@ -77,6 +77,10 @@ let topYearChart = null;
 let chartPage = 'year';
 /** Dai tren desktop: 'ward' | 'year' — lat trang bang ‹ › hoac cham trang. */
 let topPage = 'year';
+/** Chuỗi đang ẩn trên biểu đồ THỐNG KÊ (QHC / QHPK / QHCT / DCCB). */
+const hiddenChartSeries = new Set();
+const CHART_SERIES_INDEX = { QHC: 0, QHPK: 1, QHCT: 2, DCCB: 3 };
+const CHART_SERIES_LABEL = { QHC: 'QHC', QHPK: 'QHPK', QHCT: 'QHCT', DCCB: 'Lượt ĐCCB' };
 /** Thứ tự ưu tiên sắp xếp cột (bấm mũi tên header); chỉ xếp đồ án cha. */
 let sortKeys = [];
 // Đồ án đang xổ các dòng điều chỉnh cục bộ (mặc định thu gọn).
@@ -319,6 +323,67 @@ function syncBDockLegend() {
     flip.setAttribute('aria-label', tip);
     flip.setAttribute('aria-pressed', topPage === 'ward' ? 'true' : 'false');
   }
+  syncChartLegendToggleUi();
+}
+
+function syncChartLegendToggleUi() {
+  const legend = $('catalogChartLegend');
+  if (!legend) return;
+  legend.querySelectorAll('[data-chart-series]').forEach((el) => {
+    const key = el.dataset.chartSeries;
+    const on = !hiddenChartSeries.has(key);
+    const label = CHART_SERIES_LABEL[key] || key;
+    el.classList.toggle('is-off', !on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.title = on ? `Ẩn chuỗi ${label}` : `Hiện chuỗi ${label}`;
+  });
+}
+
+function applyChartSeriesVisibility(chart, { allowDccb = true } = {}) {
+  if (!chart?.data?.datasets) return;
+  chart.data.datasets.forEach((_ds, i) => {
+    const key = i === 3 ? 'DCCB' : ['QHC', 'QHPK', 'QHCT'][i];
+    if (!key) return;
+    if (key === 'DCCB' && !allowDccb) return;
+    const show = !hiddenChartSeries.has(key);
+    if (typeof chart.setDatasetVisibility === 'function') {
+      chart.setDatasetVisibility(i, show);
+    } else {
+      chart.data.datasets[i].hidden = !show;
+    }
+  });
+}
+
+function refreshChartSeriesVisibility() {
+  applyChartSeriesVisibility(topYearChart, { allowDccb: true });
+  applyChartSeriesVisibility(yearChart, { allowDccb: true });
+  applyChartSeriesVisibility(topWardChart, { allowDccb: false });
+  applyChartSeriesVisibility(wardChart, { allowDccb: false });
+  try { topYearChart?.update('none'); } catch { /* */ }
+  try { yearChart?.update('none'); } catch { /* */ }
+  try { topWardChart?.update('none'); } catch { /* */ }
+  try { wardChart?.update('none'); } catch { /* */ }
+  syncChartLegendToggleUi();
+}
+
+function toggleChartSeries(key) {
+  if (!(key in CHART_SERIES_INDEX)) return;
+  if (hiddenChartSeries.has(key)) hiddenChartSeries.delete(key);
+  else hiddenChartSeries.add(key);
+  refreshChartSeriesVisibility();
+}
+
+function wireChartLegendToggle() {
+  const legend = $('catalogChartLegend');
+  if (!legend || legend.dataset.seriesToggleWired === '1') return;
+  legend.dataset.seriesToggleWired = '1';
+  legend.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-chart-series]');
+    if (!btn || !legend.contains(btn)) return;
+    e.preventDefault();
+    toggleChartSeries(btn.dataset.chartSeries);
+  });
+  syncChartLegendToggleUi();
 }
 
 function syncBDockValidityFlip() {
@@ -2419,6 +2484,8 @@ function paintTopStrip(yearStats, wardStats, tickColor, chartRows = []) {
       return wardStats.fullNames[i] || wardStats.labels[i] || '';
     };
     topWardChart = upsertBarChart(topWardChart, wC, wardStats.labels, ds, opts);
+    applyChartSeriesVisibility(topWardChart, { allowDccb: false });
+    try { topWardChart?.update('none'); } catch { /* */ }
   }
   if (yC) {
     const metrics = computeDashboardMetrics({ planRows: chartRows, filter: { validity: 'all' } });
@@ -2430,11 +2497,13 @@ function paintTopStrip(yearStats, wardStats, tickColor, chartRows = []) {
       topYearChart.data.datasets[2].data = timeline.map((x) => x.QHCT);
       if (topYearChart) ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
       topYearChart.data.datasets[3].data = timeline.map((x) => x.dccb + x.dinhChinh);
+      applyChartSeriesVisibility(topYearChart, { allowDccb: true });
       topYearChart.update();
     } else {
       if (topYearChart) topYearChart.destroy();
-      topYearChart = createPlanTimelineChart(yC, timeline);
+      topYearChart = createPlanTimelineChart(yC, timeline, { legendDisplay: false });
       if (topYearChart) ['QHC', 'QHPK', 'QHCT'].forEach((lv, i) => { topYearChart.data.datasets[i].backgroundColor = B_LEVEL_COLORS[lv]; });
+      applyChartSeriesVisibility(topYearChart, { allowDccb: true });
       topYearChart?.update('none');
     }
     const ageEl = $('catalogAgeBars');
@@ -2722,6 +2791,7 @@ function paintCharts() {
     if (yearChart && yearChart.canvas === yCanvas) {
       yearChart.data.labels = yearStats.labels;
       yearChart.data.datasets.forEach((ds, i) => { ds.data = yearDatasets[i].data; });
+      applyChartSeriesVisibility(yearChart, { allowDccb: true });
       yearChart.update();
     } else {
       if (yearChart) yearChart.destroy();
@@ -2730,6 +2800,8 @@ function paintCharts() {
         data: { labels: yearStats.labels, datasets: yearDatasets },
         options: yearOpts
       });
+      applyChartSeriesVisibility(yearChart, { allowDccb: true });
+      yearChart.update('none');
     }
   }
 
@@ -2738,6 +2810,7 @@ function paintCharts() {
       wardChart.destroy();
       wardChart = null;
     }
+    syncChartLegendToggleUi();
     return;
   }
 
@@ -2764,6 +2837,7 @@ function paintCharts() {
       ds.data = wardDatasets[i].data;
       ds.fullNames = wardStats.fullNames;
     });
+    applyChartSeriesVisibility(wardChart, { allowDccb: false });
     wardChart.update();
   } else {
     if (wardChart) wardChart.destroy();
@@ -2772,7 +2846,10 @@ function paintCharts() {
       data: { labels: wardStats.labels, datasets: wardDatasets },
       options: wardOpts
     });
+    applyChartSeriesVisibility(wardChart, { allowDccb: false });
+    wardChart.update('none');
   }
+  syncChartLegendToggleUi();
 }
 
 async function refresh() {
@@ -2845,11 +2922,13 @@ export async function openCatalogTable(opts = {}) {
   // Mặc định dock 1/4 như bảng HT toàn TP (2 chart); maximize chỉ khi bấm nút phóng.
   setBottomPanelMaximized(false);
   setBottomPanelCollapsed(false);
+  document.dispatchEvent(new CustomEvent('qh:catalog-user-opened', { detail: { source } }));
   await refresh();
   if (source === 'plan') startSheetPoll();
   else stopSheetPoll();
   syncMaxBtn();
   syncCatalogChartsCompact();
+  syncChartLegendToggleUi();
   // Sau khi panel dock ổn định kích thước — resize lại để nhãn năm không bị cắt lần mở đầu.
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -2857,11 +2936,12 @@ export async function openCatalogTable(opts = {}) {
       levelChart?.resize();
       yearChart?.resize();
       wardChart?.resize();
+      refreshChartSeriesVisibility();
     });
   });
 }
 
-export function closeCatalogTable() {
+export function closeCatalogTable({ user = false } = {}) {
   if (!document.body.classList.contains('catalog-table-on')) return;
   stopSheetPoll();
   cancelSheetEdit();
@@ -2872,6 +2952,7 @@ export function closeCatalogTable() {
   destroyCharts();
   document.body.classList.remove('catalog-charts-folded', 'catalog-charts-user-open', 'catalog-compact-view');
   syncMaxBtn();
+  if (user) document.dispatchEvent(new CustomEvent('qh:catalog-user-closed'));
 }
 
 function exportCsv() {
@@ -3076,6 +3157,7 @@ function onAddDataClickLegacy(btn) {
 export function initCatalogTable() {
   if (ready) return;
   ready = true;
+  wireChartLegendToggle();
   // Nạp sổ tay sớm để map/panel B biết đồ án hết hiệu lực (nhóm Lưu trữ).
   void ensureSoTayItems().then(async () => {
     if (!state.projectCatalog?.length) {
@@ -3186,7 +3268,7 @@ export function initCatalogTable() {
   B_DOCK_DESKTOP_MQ?.addEventListener?.('change', () => syncBDockHeader());
   $('btnCatalogClose')?.addEventListener('click', () => {
     closeEditPanel();
-    closeCatalogTable();
+    closeCatalogTable({ user: true });
     setBottomPanelCollapsed(true);
   });
   $('catalogTable')?.querySelector('thead')?.addEventListener('click', (e) => {
@@ -3329,10 +3411,10 @@ export function initCatalogTable() {
     paintTable();
   });
   document.getElementById('btnExpandBottomPanel')?.addEventListener('click', () => {
-    if (document.body.classList.contains('catalog-table-on')) closeCatalogTable();
+    if (document.body.classList.contains('catalog-table-on')) closeCatalogTable({ user: true });
   });
   document.getElementById('btnCollapseBottomPanel')?.addEventListener('click', () => {
-    closeCatalogTable();
+    closeCatalogTable({ user: true });
   });
   setCatalogLinkPickHandler(({ ma, tenQH, project }) => {
     openResolveLink(ma, tenQH, project);

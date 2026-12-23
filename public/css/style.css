@@ -4802,6 +4802,15 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
 }
 .catalog-ward-leg::before {
   content: '';
@@ -4809,6 +4818,18 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
   height: 10px;
   border-radius: 2px;
   background: var(--leg);
+  flex: 0 0 auto;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+.catalog-ward-leg:hover { color: var(--text-title, #f8fafc); }
+.catalog-ward-leg.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.catalog-ward-leg.is-off::before {
+  opacity: 0.35;
+  filter: grayscale(0.7);
 }
 .catalog-ward-leg-qhc { --leg: #38bdf8; }
 .catalog-ward-leg-qhpk { --leg: #f59e0b; }
