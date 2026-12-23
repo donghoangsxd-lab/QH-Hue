@@ -1290,7 +1290,7 @@ export async function bootAxesUi(bootCtx) {
   try { syncWardLabelVisibility(); } catch { /* */ }
   try { window.__maplibreAxes.bootSyncPending = false; } catch { /* */ }
 
-  document.body.classList.remove('right-collapsed');
+  // Không gỡ right-collapsed lúc boot — panel trái giữ thu như HTML.
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
   if (panel) {
     panel.hidden = false;

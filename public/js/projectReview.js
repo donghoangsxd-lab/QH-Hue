@@ -1527,7 +1527,7 @@ function hintCollapsedPanel() {
   btn.classList.add('has-news');
 }
 
-/** MapLibre boot mở panel trục (bỏ right-collapsed); Leaflet mặc định thu. Thẩm định cần map rộng như LF. */
+/** Panel trục mặc định thu (right-collapsed). Thẩm định cần map rộng như LF — thu panel khi mở, khôi phục khi đóng. */
 let panelCollapsedBeforeReview = null;
 
 function openHost() {

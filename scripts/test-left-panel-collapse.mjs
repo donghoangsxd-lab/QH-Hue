@@ -81,11 +81,19 @@ async function check(label, opts, phone) {
   await page.waitForTimeout(1500);
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   assert.equal(coarse, phone, label + ': pointer coarse khong nhu mong doi');
+  // Boot: panel trai giu thu (HTML right-collapsed; MapLibre khong tu mo).
+  const boot = await page.evaluate(() => ({
+    collapsed: document.body.classList.contains('right-collapsed')
+  }));
+  assert.equal(boot.collapsed, true, label + ': panel phai thu luc mo trang');
+  // Bam nut truc tren dai -> mo panel.
+  await page.evaluate(() => document.querySelector('#axisDock [data-axis-dock="hatang"]').click());
+  await page.waitForTimeout(600);
   const open = await page.evaluate(() => {
     const p = document.getElementById('rightPanel').getBoundingClientRect();
     return { collapsed: document.body.classList.contains('right-collapsed'), top: p.top, left: p.left, h: p.height, w: p.width, handle: getComputedStyle(document.getElementById('btnSheetHandle')).display, html: document.documentElement.className };
   });
-  assert.equal(open.collapsed, false, label + ': panel tu thu luc mo trang');
+  assert.equal(open.collapsed, false, label + ': bam dai truc khong mo panel');
   // Nguoi dung bam nut thu panel.
   await page.evaluate(() => document.getElementById('btnCollapseRightPanel').click());
   await page.waitForTimeout(600);
@@ -94,7 +102,7 @@ async function check(label, opts, phone) {
     return { collapsed: document.body.classList.contains('right-collapsed'), top: d.top, h: d.height, vh: innerHeight };
   });
   assert.equal(col.collapsed, true, label + ': nut thu panel khong thu duoc');
-  console.log(label, JSON.stringify({ open, col }));
+  console.log(label, JSON.stringify({ boot, open, col }));
   if (phone && label.includes('ngang')) {
     // giu nguyen
   } else if (phone) {
@@ -105,7 +113,7 @@ async function check(label, opts, phone) {
     assert.ok(open.top < 40, label + ': panel khong nam ben trai phia tren nhu desktop (top ' + Math.round(open.top) + ')');
     assert.ok(open.w > 200, label + ': panel trai bi co chieu rong (' + Math.round(open.w) + 'px)');
   }
-  // Bam nut truc tren dai -> mo lai panel.
+  // Bam nut truc tren dai -> mo lai panel sau khi thu.
   await page.evaluate(() => document.querySelector('#axisDock [data-axis-dock="hatang"]').click());
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => document.body.classList.contains('right-collapsed')), false, label + ': bam dai truc khong mo lai panel');
