@@ -25,10 +25,12 @@ const dash = read('public/js/planningDashboard.js');
   assert.equal(open, close, 'terrainProfileHost phải được đóng trước bottomAxisHosts (mở ' + open + ', đóng ' + close + ')');
 }
 
-// 2) Mở lại panel dưới: có watcher vẽ lại overview + resize biểu đồ.
+// 2) Mở lại panel dưới: có watcher vẽ lại overview/catalog + resize biểu đồ; boot giữ thu.
 assert.match(dock, /function watchBottomReopen\(\)/);
 assert.match(dock, /watchBottomReopen\(\);/);
 assert.match(dock, /const reopened = wasCollapsed && !now/);
+assert.match(dock, /if \(document\.body\.classList\.contains\('bottom-collapsed'\)\) return;/);
+assert.match(html, /<body[^>]*\bbottom-collapsed\b/);
 assert.match(read('public/js/app.js'), /btnExpandBottomPanel'\)?\??\.addEventListener\('click', \(\) => setBottomPanelCollapsed\(false\)\)/);
 
 // 3) Nút mở lại nằm trên dòng bản quyền MapLibre (desktop).

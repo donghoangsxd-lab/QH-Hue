@@ -43,6 +43,9 @@ const TITLES = [
 ];
 
 assert.match(html, /<body[^>]*\bright-collapsed\b/);
+assert.match(html, /<body[^>]*\bbottom-collapsed\b/);
+assert.match(read('docs/ui-spec.md'), /không tự gỡ `bottom-collapsed` lúc boot/);
+assert.match(read('public/js/bottomDockAxis.js'), /if \(document\.body\.classList\.contains\('bottom-collapsed'\)\) return;/);
 assert.doesNotMatch(html, /id="levelHost"/);
 assert.doesNotMatch(html, /id="levelPick"/);
 assert.doesNotMatch(html, /id="layerMap"/);

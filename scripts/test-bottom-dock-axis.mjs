@@ -37,6 +37,13 @@ assert.match(dock, /openAxisBCatalogShared|PHÂN LOẠI QUY HOẠCH/);
 assert.match(dock, /THỐNG KÊ QUY HOẠCH/);
 assert.match(dock, /openAxisFCatalogShared/);
 assert.match(dock, /SỐ DỰ ÁN THEO PHƯỜNG/);
+// Boot / dock thu: không mở catalog (tránh setBottomPanelCollapsed(false)); mở lại qua watchBottomReopen.
+assert.match(dock, /if \(document\.body\.classList\.contains\('bottom-collapsed'\)\) return;/);
+assert.match(dock, /function watchBottomReopen/);
+assert.match(dock, /openAxisBCatalogShared\(\)/);
+assert.match(dock, /openAxisFCatalogShared\(\)/);
+assert.match(html, /<body[^>]*\bbottom-collapsed\b/);
+assert.match(uiSpec, /không tự gỡ `bottom-collapsed` lúc boot|Khởi động:.*bottom-collapsed/);
 assert.doesNotMatch(dock, /CẤP ĐANG XEM/);
 assert.doesNotMatch(dock, /LEVEL_TO_FACET|mapLevelLabel/);
 assert.doesNotMatch(dock, /ensureInvestCatalogLoaded|ensureDauTuAxis/);
