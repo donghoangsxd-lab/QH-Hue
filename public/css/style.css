@@ -10193,7 +10193,8 @@ body.project-review.la-page #projectReviewHost {
     --phone-panel-w: min(300px, calc(100vw - var(--tb-btn) - 28px));
     --phone-title-fit: 1;
     --top-card-w: min(420px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
-    --quick-card-w: min(280px, calc(100vw - var(--phone-axis-w) - var(--tb-btn) - 36px - max(8px, var(--safe-right))));
+    /* Ô tìm hẹp ~2/3 bản rộng cũ, chừa khe hai rail; căn giữa bằng left:50%. */
+    --quick-card-w: min(260px, calc(100vw - 170px));
     --map-title-w: var(--top-card-w);
   }
   /* Điện thoại: dải trục ở mép trái, cột nút ở mép phải. */
@@ -13724,17 +13725,20 @@ html.is-phone #weatherLine {
   display: none !important;
 }
 
-/* Điện thoại: đặt SAU khối .quick-launch-cluster desktop để không bị left:50%/translateX đè.
-   Cùng left với .map-title; bề rộng --quick-card-w (hẹp hơn tiêu đề). */
+/* Điện thoại (dọc + ngang): giữ căn giữa như desktop — không neo sát dải trục.
+   --quick-card-w hẹp (min 260px); max-width chừa hai rail. */
 @media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
   .quick-launch-cluster,
   html.is-phone .quick-launch-cluster {
     top: calc(max(8px, env(safe-area-inset-top)) + var(--title-h) + var(--quick-gap));
-    left: calc(max(8px, var(--safe-left, 0px)) + var(--phone-axis-w, 56px) + 8px);
+    left: 50%;
     right: auto;
-    transform: none;
+    transform: translateX(-50%);
     width: var(--quick-card-w);
-    max-width: none;
+    max-width: calc(
+      100vw - var(--phone-axis-w, 56px) - var(--tb-btn) - 48px
+      - max(8px, var(--safe-left, 0px)) - max(8px, var(--safe-right, 0px))
+    );
     z-index: 1460;
   }
   html.title-dismissed .quick-launch-cluster,
@@ -13742,17 +13746,30 @@ html.is-phone #weatherLine {
     top: 12px;
   }
 }
-/* Ngang thấp + panel trái: ô tìm không đè header panel (select trục + «). */
+/* Ngang + panel mở: vẫn căn giữa; hẹp hơn để không đè sheet trái / cột nút. */
 html.is-phone.is-landscape body:not(.right-collapsed) .quick-launch-cluster {
-  left: calc(max(4px, var(--safe-left, 0px)) + var(--phone-axis-w) + var(--phone-panel-w) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
   width: min(
     240px,
     calc(
-      100vw - var(--phone-axis-w) - var(--phone-panel-w) - var(--tb-btn)
-      - max(4px, var(--safe-left, 0px)) - max(4px, var(--safe-right, 0px)) - 28px
+      100vw - var(--phone-panel-w) - var(--tb-btn)
+      - max(4px, var(--safe-left, 0px)) - max(4px, var(--safe-right, 0px)) - 40px
     )
   );
   max-width: none;
+}
+/* Ngang thấp cảm ứng (không cần html.is-phone): cùng căn giữa + hẹp. */
+@media (pointer: coarse) and (max-height: 560px) and (max-width: 1400px),
+       (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  :root {
+    --quick-card-w: min(260px, calc(100vw - 170px));
+  }
+  .quick-launch-cluster {
+    left: 50%;
+    transform: translateX(-50%);
+    width: var(--quick-card-w);
+  }
 }
 html.is-phone .esc-hint {
   left: auto;

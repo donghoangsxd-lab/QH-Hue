@@ -719,6 +719,20 @@ export const CITY_BOUNDS_GL = [[107.034, 15.995], [108.195, 16.743]];
 /** Cùng CITY_FRAME_SLACK / CITY_FRAME_MIN_PAD trong mapEngine.js. */
 const CITY_FRAME_SLACK = 0.16;
 const CITY_FRAME_MIN_PAD = 28;
+/** Tỷ lệ bề rộng/cao địa lý CITY_BOUNDS — căn hộp fit tránh letterbox Lào bên trái. */
+const CITY_BOUNDS_ASPECT = (108.195 - 107.034) / (16.743 - 15.995);
+/** Thành phố chiếm ~83% cạnh hạn chế của vùng giữa hai rail. */
+const CITY_FRAME_FILL = 0.83;
+/** Trần pad trái khi panel thu (chỉ dải trục ~56–78px + khe) — chặn phantom 280px. */
+const COLLAPSED_LEFT_MAX = 120;
+
+/** Viewport điện thoại / ngang thấp: không cộng slack 16% lên rail. */
+function isCompactCityViewport(w, h) {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('is-phone')) {
+    return true;
+  }
+  return h <= 560 || w <= 840;
+}
 
 /** Đo panel trái / dải trục / cột nút phải — khớp khung nhìn giữa hai rail. */
 function glSidePad(mapArg) {
@@ -730,25 +744,29 @@ function glSidePad(mapArg) {
   let left = 0;
   let right = 0;
   const collapsed = document.body.classList.contains('right-collapsed');
-  const panel = document.getElementById('rightPanel')
-    || document.getElementById('layerPanel')
-    || document.getElementById('leftPanel');
-  if (panel && !panel.hidden && !collapsed) {
-    const pr = panel.getBoundingClientRect();
-    if (pr.width > 40 && pr.right > mr.left && pr.left < mr.left + mr.width * 0.55) {
-      left = Math.max(0, Math.round(pr.right - mr.left));
+  // Chỉ đo panel khi đang mở — panel thu (opacity/translate) vẫn có getBoundingClientRect ~280px.
+  if (!collapsed) {
+    const panel = document.getElementById('rightPanel')
+      || document.getElementById('layerPanel')
+      || document.getElementById('leftPanel');
+    if (panel && !panel.hidden) {
+      const pr = panel.getBoundingClientRect();
+      if (pr.width > 40 && pr.right > mr.left && pr.left < mr.left + mr.width * 0.55) {
+        left = Math.max(0, Math.round(pr.right - mr.left));
+      }
     }
-  }
-  // Panel thu: chừa #axisDock (không fallback 280px — sẽ lệch TP sang phải).
-  if (collapsed) {
+    if (!left) left = 280;
+  } else {
+    // Panel thu: CHỈ #axisDock (không fallback 280 — lệch TP sang phải / thấy Lào).
     const dock = document.getElementById('axisDock');
     if (dock && dock.offsetParent !== null) {
       const dr = dock.getBoundingClientRect();
-      if (dr.width > 20 && dr.right > mr.left) {
-        left = Math.max(left, Math.round(dr.right - mr.left + 8));
+      if (dr.width > 20 && dr.right > mr.left && dr.left < mr.left + 160) {
+        left = Math.max(0, Math.round(dr.right - mr.left + 8));
       }
     }
-    if (!left) left = 98; // --edge + --axis-dock-box + khe
+    if (!left) left = 72; // --edge + --phone-axis-w (~56) + khe
+    left = Math.min(left, COLLAPSED_LEFT_MAX);
   }
   const tools = document.querySelector('.map-toolbar')
     || document.getElementById('rightTools')
@@ -760,7 +778,6 @@ function glSidePad(mapArg) {
     }
   }
   if (!right) right = 56;
-  if (!left && !collapsed) left = 280;
   return { left, right };
 }
 
@@ -781,20 +798,53 @@ function glTopChromePad(map) {
   return bottom;
 }
 
-/** Padding pixel khớp Leaflet cityFramePadding (slack 16% + che panel + chrome trên). */
+/**
+ * Padding fit CITY_BOUNDS: giữa hai rail thật; ngang thấp không cộng slack 16%.
+ * Hộp fit khớp tỷ lệ bounds (~83% chiều cao khả dụng) → TP Huế giữa, không lệch phải / letterbox Lào.
+ */
 export function cityFramePaddingForMap(map) {
   const canvas = map?.getCanvas?.() || map?.getContainer?.();
-  const w = canvas?.clientWidth || window.innerWidth || 1440;
-  const h = canvas?.clientHeight || window.innerHeight || 900;
-  const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(w * CITY_FRAME_SLACK / 2));
-  const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
+  const w = Math.max(1, canvas?.clientWidth || window.innerWidth || 1440);
+  const h = Math.max(1, canvas?.clientHeight || window.innerHeight || 900);
   const side = glSidePad(map);
   const topChrome = glTopChromePad(map);
+  const compact = isCompactCityViewport(w, h);
+  const short = h <= 520;
+
+  let topChromePad;
+  let bottomBase;
+  if (compact) {
+    // Ngang thấp: top ~42 dưới ô tìm gọn; không để chrome + slack 16% nuốt chiều cao.
+    topChromePad = short
+      ? Math.max(42, Math.min(topChrome || 42, 52))
+      : Math.max(42, topChrome || 42);
+    bottomBase = short ? 12 : 14;
+  } else {
+    const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
+    topChromePad = Math.max(y, topChrome);
+    bottomBase = y;
+  }
+
+  const left0 = side.left;
+  const right0 = side.right;
+  const innerW = Math.max(64, w - left0 - right0);
+  const innerH = Math.max(64, h - topChromePad - bottomBase);
+
+  // Hộp đích: CITY_BOUNDS chiếm CITY_FRAME_FILL cạnh hạn chế, đúng tỷ lệ lon/lat.
+  let targetH = innerH * CITY_FRAME_FILL;
+  let targetW = targetH * CITY_BOUNDS_ASPECT;
+  if (targetW > innerW * CITY_FRAME_FILL) {
+    targetW = innerW * CITY_FRAME_FILL;
+    targetH = targetW / CITY_BOUNDS_ASPECT;
+  }
+  const padX = Math.max(0, Math.round((innerW - targetW) / 2));
+  const padY = Math.max(0, Math.round((innerH - targetH) / 2));
+
   return {
-    top: Math.max(y, topChrome),
-    bottom: y,
-    left: x + side.left,
-    right: x + side.right
+    top: topChromePad + padY,
+    bottom: bottomBase + padY,
+    left: left0 + padX,
+    right: right0 + padX
   };
 }
 
@@ -1333,12 +1383,11 @@ export async function bootAxesUi(bootCtx) {
   const axis0 = browseState()?.axis
     || document.getElementById('layerMain')?.dataset?.active
     || 'quyhoach';
+  // Luôn fit lại sau layout cuối (kể cả khi boot.js đã fit sớm — padding lúc đó dễ lệch).
   const bootCam = window.__maplibreBootCamera;
-  const mayBootFit = !hasSharedCamera()
-    && !bootCam?.userMoved
-    && !bootCam?.cityFrameAtBoot;
-  if (mayBootFit) {
+  if (!hasSharedCamera() && !bootCam?.userMoved) {
     fitCityFrameGl({ animate: false });
+    if (bootCam) bootCam.cityFrameAtBoot = true;
   }
   await syncAxisLayers(axis0, { level: getLevel() || DEFAULT_LEVEL }).catch((err) => {
     console.warn('[maplibre-axes] sync0', err);

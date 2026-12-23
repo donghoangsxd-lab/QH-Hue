@@ -1000,6 +1000,33 @@ document.addEventListener('DOMContentLoaded', async () => {
           initFullscreenToggle();
           initMapTitle();
           initQuickSearch();
+          // Fit lại sau shell/tiêu đề (layout phone đổi rail/chrome so với fit lúc map load).
+          if (!hasSharedCamera()) {
+            const refitCity = () => {
+              try { window.__maplibreProto?.map?.resize?.(); } catch { /* */ }
+              try { centerOnCity({ animate: false }); } catch { /* */ }
+            };
+            requestAnimationFrame(() => requestAnimationFrame(refitCity));
+            let cityFrameHeld = true;
+            const releaseCityFrame = () => { cityFrameHeld = false; };
+            const glMap = window.__maplibreProto?.map;
+            if (glMap) {
+              glMap.on?.('dragstart', releaseCityFrame);
+              glMap.on?.('zoomstart', (e) => { if (e?.originalEvent) releaseCityFrame(); });
+              glMap.getCanvas?.()?.addEventListener?.('wheel', releaseCityFrame, { passive: true });
+            }
+            let cityFrameTick = 0;
+            window.addEventListener('resize', () => {
+              if (!cityFrameHeld) return;
+              cancelAnimationFrame(cityFrameTick);
+              cityFrameTick = requestAnimationFrame(() => centerOnCity({ animate: false }));
+            });
+            window.addEventListener('pageshow', (e) => {
+              if (!e.persisted || hasSharedCamera()) return;
+              cityFrameHeld = true;
+              centerOnCity({ animate: false });
+            });
+          }
           return;
         }
       } catch (err) {

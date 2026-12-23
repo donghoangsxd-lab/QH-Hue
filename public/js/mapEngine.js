@@ -119,6 +119,10 @@ const MAP_MIN_ZOOM = 7;
 // Mức phóng nguyên bỏ qua khoảng giữa 10 và 11, khung không vừa vành thành phố.
 const CITY_FRAME_SLACK = 0.16;
 const CITY_FRAME_MIN_PAD = 28;
+/** Khớp axesUi: tỷ lệ lon/lat CITY_BOUNDS + fill ~83% vùng giữa hai rail. */
+const CITY_BOUNDS_ASPECT = (108.195 - 107.034) / (16.743 - 15.995);
+const CITY_FRAME_FILL = 0.83;
+const COLLAPSED_LEFT_MAX = 120;
 const WARD_GEOM_VERSION = 3;
 const INFRA_CODES = ["1-CV", "2-BDX", "3-MN", "4-TH", "5-THCS", "7-YT", "8-VH", "9-TM"];
 // 10 nhóm đã có bán kính phục vụ trên panel Hạ tầng xã hội (thêm THPT và PCCC so với 8 nhóm độ phủ).
@@ -462,22 +466,28 @@ function sideObstruction(targetMap) {
   let left = 0;
   let right = 0;
   const collapsed = document.body.classList.contains('right-collapsed');
-  const rp = document.getElementById('rightPanel');
-  if (rp && !collapsed) {
-    const rr = rp.getBoundingClientRect();
-    const mid = (rr.left + rr.right) / 2;
-    const overlap = Math.max(0, Math.min(rr.right, mr.right) - Math.max(rr.left, mr.left));
-    if (mid < mr.left + mr.width / 2) left = Math.max(left, overlap);
-    else right = Math.max(right, overlap);
-  }
-  // Panel thu: chừa dải sáu trục để khung CITY_BOUNDS nằm giữa hai rail.
-  if (collapsed) {
+  // Chỉ đo panel khi mở — panel thu vẫn có bbox ~280px (opacity/translate).
+  if (!collapsed) {
+    const rp = document.getElementById('rightPanel');
+    if (rp) {
+      const rr = rp.getBoundingClientRect();
+      const mid = (rr.left + rr.right) / 2;
+      const overlap = Math.max(0, Math.min(rr.right, mr.right) - Math.max(rr.left, mr.left));
+      if (mid < mr.left + mr.width / 2) left = Math.max(left, overlap);
+      else right = Math.max(right, overlap);
+    }
+  } else {
+    // Panel thu: CHỈ #axisDock; trần COLLAPSED_LEFT_MAX tránh phantom 280px.
     const dock = document.getElementById('axisDock');
     if (dock && dock.offsetParent !== null) {
       const dr = dock.getBoundingClientRect();
-      const overlap = Math.max(0, Math.min(dr.right, mr.right) - Math.max(dr.left, mr.left));
-      if (overlap > 20) left = Math.max(left, Math.round(overlap + 8));
+      if (dr.left < mr.left + 160) {
+        const overlap = Math.max(0, Math.min(dr.right, mr.right) - Math.max(dr.left, mr.left));
+        if (overlap > 20) left = Math.max(left, Math.round(overlap + 8));
+      }
     }
+    if (!left) left = 72;
+    left = Math.min(left, COLLAPSED_LEFT_MAX);
   }
   const tb = document.querySelector('.map-toolbar');
   if (tb) {
@@ -644,14 +654,50 @@ function cityFrameTopChrome() {
   return bottom;
 }
 
+function isCompactCityViewport(w, h) {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('is-phone')) {
+    return true;
+  }
+  return h <= 560 || w <= 840;
+}
+
+/** Padding khớp MapLibre cityFramePaddingForMap (rail thật + hộp tỷ lệ bounds). */
 function cityFramePadding() {
   const size = map.getSize();
-  const x = Math.max(CITY_FRAME_MIN_PAD, Math.round(size.x * CITY_FRAME_SLACK / 2));
-  const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(size.y * CITY_FRAME_SLACK / 2));
-  const top = Math.max(y, cityFrameTopChrome());
+  const w = size.x;
+  const h = size.y;
+  const left0 = getLeftObstruction();
+  const right0 = getRightObstruction();
+  const topChrome = cityFrameTopChrome();
+  const compact = isCompactCityViewport(w, h);
+  const short = h <= 520;
+
+  let topChromePad;
+  let bottomBase;
+  if (compact) {
+    topChromePad = short
+      ? Math.max(42, Math.min(topChrome || 42, 52))
+      : Math.max(42, topChrome || 42);
+    bottomBase = short ? 12 : 14;
+  } else {
+    const y = Math.max(CITY_FRAME_MIN_PAD, Math.round(h * CITY_FRAME_SLACK / 2));
+    topChromePad = Math.max(y, topChrome);
+    bottomBase = y;
+  }
+
+  const innerW = Math.max(64, w - left0 - right0);
+  const innerH = Math.max(64, h - topChromePad - bottomBase);
+  let targetH = innerH * CITY_FRAME_FILL;
+  let targetW = targetH * CITY_BOUNDS_ASPECT;
+  if (targetW > innerW * CITY_FRAME_FILL) {
+    targetW = innerW * CITY_FRAME_FILL;
+    targetH = targetW / CITY_BOUNDS_ASPECT;
+  }
+  const padX = Math.max(0, Math.round((innerW - targetW) / 2));
+  const padY = Math.max(0, Math.round((innerH - targetH) / 2));
   return {
-    tl: L.point(x + getLeftObstruction(), top),
-    br: L.point(x + getRightObstruction(), y)
+    tl: L.point(left0 + padX, topChromePad + padY),
+    br: L.point(right0 + padX, bottomBase + padY)
   };
 }
 
