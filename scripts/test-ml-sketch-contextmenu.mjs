@@ -260,7 +260,7 @@ assert.ok(!card.hidden, 'Xem phân tích quy hoạch mở thẻ');
 
 // palette đóng: hình vẫn còn, chuột phải vẫn mở menu hình
 await page.evaluate(() => { const el = document.getElementById('cadParcelCard'); if (el) el.hidden = true; });
-await page.evaluate(() => document.getElementById('btnSketchClose')?.click());
+await page.evaluate(() => document.getElementById('btnSketch')?.click());
 await page.waitForTimeout(400);
 ls = await labelState();
 console.log('nhãn sau đóng palette:', JSON.stringify(ls), 'palette hidden', await page.evaluate(() => document.getElementById('sketchPalette')?.hidden), 'items', await page.evaluate(() => window.__maplibreTools.getItems().length));

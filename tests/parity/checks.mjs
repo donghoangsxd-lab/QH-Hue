@@ -390,7 +390,7 @@ async function checkMeasureSketch(page, ctx) {
     if (!pal) return false;
     return !pal.hidden && getComputedStyle(pal).display !== 'none';
   });
-  await page.click('#btnSketchClose').catch(() => {});
+  await page.click('#btnSketch').catch(() => {});
   await page.click('#btnSketch').catch(() => {});
   return open ? pass(id, 'đo + phác thảo có mặt') : fail(id, 'palette phác thảo không mở');
 }

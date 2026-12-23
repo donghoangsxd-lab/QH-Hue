@@ -263,8 +263,6 @@ async function main() {
     // Mở pop màu + độ dày; highlight opacity 70% — chứng minh Xóa/màu/độ dày/độ mờ
     document.getElementById('sketchColorPop').hidden = false;
     document.getElementById('btnSketchColor')?.setAttribute('aria-expanded', 'true');
-    document.getElementById('sketchWeightPop').hidden = false;
-    document.getElementById('btnSketchWeight')?.setAttribute('aria-expanded', 'true');
     document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
       b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.opacity) - 0.7) < 0.05));
     });
@@ -326,7 +324,6 @@ async function main() {
     t.clearItems();
     t.setSessionActive(true);
     document.getElementById('sketchColorPop').hidden = true;
-    document.getElementById('sketchWeightPop').hidden = true;
     const poly = t.addItem({ tool: 'polygon', color: '#f43f5e', weight: 3, opacity: 0.65, pts: polyPts });
     t.addItem({ tool: 'polyline', color: '#38bdf8', weight: 5, pts: linePts });
     t.addItem({
@@ -372,8 +369,6 @@ async function main() {
   });
   await page.waitForTimeout(200);
   await page.evaluate(() => {
-    const row = document.getElementById('sketchTextRow');
-    if (row) row.hidden = false;
     const size = document.getElementById('sketchTextSize');
     if (size) {
       size.value = '22';
@@ -381,7 +376,6 @@ async function main() {
     }
     document.getElementById('sketchColorPop').hidden = false;
     document.getElementById('btnSketchColor')?.setAttribute('aria-expanded', 'true');
-    document.getElementById('sketchWeightPop').hidden = true;
     const ed = document.querySelector('.maplibre-sketch-text-editor, textarea.sketch-text-editor');
     if (ed) {
       ed.value = 'Phường Thuận Hóa';

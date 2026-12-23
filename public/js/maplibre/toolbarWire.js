@@ -12,6 +12,10 @@ import { suggestedFilenames } from './tools/exportCad.js';
 import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
 import { wirePrintLayoutGl } from './printLayoutGl.js';
 import { wireSketchCoordImport } from '../sketchCoordImportUi.js';
+import {
+  wireSketchPaletteUi, placeSketchPalette, paintSketchPalette, closeSketchFlyouts, toggleSketchFlyout,
+  sketchColorTarget, setSketchSelect, lockSketchButtons
+} from '../sketchPalette.js';
 
 const MEASURE_BTN = {
   'measure-distance': ['btnMeasureDist', 'ruler'],
@@ -88,8 +92,10 @@ function setSketchPalette(open) {
   if (open) {
     pal.style.display = '';
     pal.removeAttribute('hidden');
+    placeSketchPalette();
     announceFloat('sketch');
   } else {
+    closeSketchFlyouts();
     pal.setAttribute('hidden', '');
   }
   $('btnSketch')?.setAttribute('aria-pressed', open ? 'true' : 'false');
@@ -110,82 +116,32 @@ function wireSketchFloatExclusive() {
   });
 }
 
-function syncColorUi(color) {
-  const swatch = $('sketchColorSwatch');
-  if (swatch) swatch.style.background = color;
-  document.querySelectorAll('#sketchColorPop [data-color]').forEach((b) => {
-    const on = b.dataset.color === color;
-    b.setAttribute('aria-checked', String(on));
-  });
-}
-
-function syncWeightUi(weight) {
-  const w = Number(weight) || 3;
-  const sel = $('sketchStrokeWeight');
-  if (sel) sel.value = String(w);
-  const btn = $('btnSketchWeight');
-  const labels = { 2: 'Mỏng', 3: 'Vừa', 5: 'Đậm', 8: 'Rất đậm' };
-  const tip = `Độ dày nét: ${labels[w] || 'Vừa'}`;
-  if (btn) {
-    btn.title = tip;
-    btn.setAttribute('aria-label', tip);
-  }
-  document.querySelector('#sketchWeightIcon use')?.setAttribute('href', `#i-sk-weight-${w}`);
-  document.querySelectorAll('#sketchWeightPop [data-weight]').forEach((b) => {
-    const on = Number(b.dataset.weight) === w;
-    b.setAttribute('aria-checked', String(on));
-  });
-}
-
-function syncDashUi(dash) {
-  const btn = $('btnSketchDash');
-  if (!btn) return;
-  btn.classList.toggle('active', !!dash);
-  btn.setAttribute('aria-pressed', String(!!dash));
-  btn.title = dash ? 'Nét đứt (bật)' : 'Nét đứt (tắt = nét liền)';
-  document.getElementById('sketchDashUse')?.setAttribute('href', dash ? '#i-sk-dash' : '#i-sk-solid');
-}
-
-function syncOpacityUi(opacity) {
-  const o = Number(opacity);
-  const val = Number.isFinite(o) ? Math.max(0.3, Math.min(1, o)) : 1;
-  document.querySelectorAll('#sketchOpacityRow [data-opacity]').forEach((b) => {
-    const on = Math.abs(Number(b.dataset.opacity) - val) < 0.05;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-}
-
 function syncToolUi(toolKey) {
   document.querySelectorAll('#sketchPalette [data-tool]').forEach((b) => {
     const on = !!toolKey && b.dataset.tool === toolKey;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  const textRow = $('sketchTextRow');
-  if (textRow) textRow.hidden = toolKey !== 'text';
 }
 
-function openPop(id, btn) {
-  ['sketchColorPop', 'sketchWeightPop', 'sketchTextStylePop'].forEach((pid) => {
-    const el = $(pid);
-    if (!el) return;
-    if (pid === id) {
-      const willOpen = el.hidden;
-      el.hidden = !willOpen;
-      btn?.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen && btn) {
-        const r = btn.getBoundingClientRect();
-        el.style.left = `${Math.round(r.left - el.offsetWidth - 6)}px`;
-        el.style.top = `${Math.round(Math.max(4, r.top))}px`;
-      }
-    } else {
-      el.hidden = true;
-      if (pid === 'sketchColorPop') $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
-      if (pid === 'sketchWeightPop') $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
-      if (pid === 'sketchTextStylePop') $('btnSketchTextStyle')?.setAttribute('aria-expanded', 'false');
-    }
-  });
+let paletteKey = '';
+
+/** onChange của tools chạy cả khi rê chuột: chỉ vẽ lại panel khi kiểu, công cụ hoặc hình chọn đổi. */
+function syncSketchPalette(api, force = false) {
+  const t = tools() || api;
+  const pal = $('sketchPalette');
+  if (!t?.getPaintStyle || !pal || (pal.hidden && !force)) return;
+  const s = t.getPaintStyle();
+  const selectedId = t.getSelectedId?.() || null;
+  const key = JSON.stringify([s, selectedId, t.getTool?.()]);
+  if (!force && key === paletteKey) return;
+  paletteKey = key;
+  const selected = selectedId ? t.getItems().find((it) => it.id === selectedId) : null;
+  setSketchSelect('sketchTextSize', s.sizePx);
+  setSketchSelect('sketchTextBoxStyle', s.boxStyle);
+  const lock = $('sketchTextMapLock');
+  if (lock) lock.checked = !!s.scaleWithMap;
+  paintSketchPalette({ ...s, textActive: t.getTool?.() === 'sketch-text' || selected?.tool === 'text' });
 }
 
 function wireSketchPalette(api) {
@@ -218,18 +174,12 @@ function wireSketchPalette(api) {
     }
   });
 
-  // Màu mặc định khớp palette (đỏ).
-  const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color
-    || api.getPaintStyle?.()?.color
-    || '#f43f5e';
-  api.setPaintStyle?.({ color: initial, weight: 3, dash: false, opacity: 1 });
-  syncColorUi(initial);
-  syncWeightUi(3);
-  syncDashUi(false);
-  syncOpacityUi(1);
-  pal.querySelectorAll('[data-color]').forEach((b) => {
-    b.style.setProperty('--c', b.dataset.color);
-  });
+  wireSketchPaletteUi();
+  lockSketchButtons('#btnSketchClone, #btnSketchTelex, #btnSketchSize', 'chưa có trên bản đồ MapLibre');
+  const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color || '#f43f5e';
+  api.setPaintStyle?.({ color: initial, textColor: initial, weight: 3, dash: false, opacity: 1 });
+  window.__maplibreSyncSketchPalette = () => syncSketchPalette(api);
+  syncSketchPalette(api, true);
 
   let activeToolKey = null;
 
@@ -262,64 +212,32 @@ function wireSketchPalette(api) {
       const cur = t.getPaintStyle?.() || {};
       const next = { [kind]: !cur[kind] };
       t.setPaintStyle?.(next);
-      styleBtn.setAttribute('aria-pressed', String(!!t.getPaintStyle?.()?.[kind]));
       return;
     }
 
-    if (e.target.closest('#btnSketchSize')) {
-      const sizes = t.TEXT_SIZES || [{ v: 12 }, { v: 16 }, { v: 22 }, { v: 30 }];
-      const cur = Number(t.getPaintStyle?.()?.sizePx) || 16;
-      const i = sizes.findIndex((o) => o.v === cur);
-      const next = sizes[(i + 1) % sizes.length];
-      t.setPaintStyle?.({ sizePx: next.v });
-      const btn = $('btnSketchSize');
-      if (btn) {
-        btn.title = `Cỡ chữ / đầu mũi tên: ${next.label || next.v}`;
-        btn.setAttribute('aria-label', btn.title);
-      }
-      const sel = $('sketchTextSize');
-      if (sel) sel.value = String(next.v);
-      return;
-    }
-
-    if (e.target.closest('#btnSketchTextStyle')) {
-      openPop('sketchTextStylePop', $('btnSketchTextStyle'));
-      return;
-    }
-
-    if (e.target.closest('#btnSketchColor')) {
-      openPop('sketchColorPop', $('btnSketchColor'));
-      return;
-    }
-    if (e.target.closest('#btnSketchWeight')) {
-      openPop('sketchWeightPop', $('btnSketchWeight'));
+    const flyBtn = e.target.closest('[data-flyout]');
+    if (flyBtn) {
+      toggleSketchFlyout(flyBtn);
       return;
     }
 
     const colorBtn = e.target.closest('[data-color]');
     if (colorBtn) {
-      const color = colorBtn.dataset.color;
-      t.setPaintStyle?.({ color });
-      syncColorUi(color);
-      $('sketchColorPop').hidden = true;
-      $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
+      const key = sketchColorTarget() === 'text' ? 'textColor' : 'color';
+      t.setPaintStyle?.({ [key]: colorBtn.dataset.color });
+      closeSketchFlyouts();
       return;
     }
 
     const weightBtn = e.target.closest('[data-weight]');
     if (weightBtn) {
-      const weight = Number(weightBtn.dataset.weight) || 3;
-      t.setPaintStyle?.({ weight });
-      syncWeightUi(weight);
-      $('sketchWeightPop').hidden = true;
-      $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
+      t.setPaintStyle?.({ weight: Number(weightBtn.dataset.weight) || 3 });
       return;
     }
 
     if (e.target.closest('#btnSketchDash')) {
       const next = !t.getPaintStyle?.()?.dash;
       t.setPaintStyle?.({ dash: next });
-      syncDashUi(next);
       return;
     }
 
@@ -328,7 +246,6 @@ function wireSketchPalette(api) {
       const opacity = Number(opacityBtn.dataset.opacity);
       if (Number.isNaN(opacity)) return;
       t.setPaintStyle?.({ opacity });
-      syncOpacityUi(opacity);
       return;
     }
 
@@ -348,12 +265,6 @@ function wireSketchPalette(api) {
         t.clearItems?.();
         showToast('Đã xóa toàn bộ hình phác thảo', 'info');
       }
-      return;
-    }
-    if (e.target.closest('#btnSketchClose')) {
-      setSketchPalette(false);
-      t.setSessionActive?.(false);
-      t.deactivate?.();
       return;
     }
     if (e.target.closest('#btnSketchImport')) {
@@ -400,13 +311,9 @@ function wireSketchPalette(api) {
       input.click();
       return;
     }
-    if (e.target.closest('#btnSketchSave')) {
-      const row = $('sketchSaveRow');
-      if (row) row.hidden = !row.hidden;
-      return;
-    }
     const exp = e.target.closest('[data-export]');
     if (exp) {
+      closeSketchFlyouts();
       try {
         const names = suggestedFilenames();
         if (exp.dataset.export === 'kml' && t.exportKml) {
@@ -430,28 +337,6 @@ function wireSketchPalette(api) {
       }
     }
   });
-
-  document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest?.('#sketchPalette .sketch-pop-wrap, #sketchColorPop, #btnSketchColor, #btnSketchWeight')) return;
-    const colorPop = $('sketchColorPop');
-    const weightPop = $('sketchWeightPop');
-    if (colorPop) colorPop.hidden = true;
-    if (weightPop) weightPop.hidden = true;
-    $('btnSketchColor')?.setAttribute('aria-expanded', 'false');
-    $('btnSketchWeight')?.setAttribute('aria-expanded', 'false');
-  });
-
-  function syncTextPaintUi(style) {
-    const s = style || api.getPaintStyle?.() || {};
-    const sizeSel = $('sketchTextSize');
-    if (sizeSel && s.sizePx != null) sizeSel.value = String(s.sizePx);
-    const boxSel = $('sketchTextBoxStyle');
-    if (boxSel && s.boxStyle != null) boxSel.value = String(s.boxStyle);
-    const lock = $('sketchTextMapLock');
-    if (lock) lock.checked = !!(s.scaleWithMap || s.mapLock);
-  }
-
-  syncTextPaintUi(api.getPaintStyle?.());
 
   $('sketchTextSize')?.addEventListener('change', () => {
     const t = tools() || api;
@@ -816,7 +701,7 @@ export async function wireMapLibreToolbar(ctx = {}) {
           syncToolUi(null);
           api.setSessionActive?.(true);
           api.setPaintStyle?.({ opacity: 1 });
-          syncOpacityUi(1);
+          syncSketchPalette(api, true);
           syncMeasureButtons(api.getTool?.() || null);
         } else {
           api.setSessionActive?.(false);

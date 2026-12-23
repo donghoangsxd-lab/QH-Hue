@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261223z12"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261223z13"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -139,6 +139,11 @@
     <symbol id="i-sk-weight-5" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="4" rx="2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-sk-weight-8" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-sk-size" viewBox="0 0 24 24"><path d="M4 18 9 6h2l5 12h-2.2l-1-2.6H7.2L6.2 18zm4-4.5h3.6L10 9.2zM15 18V9.5h1.7c1.9 0 3.1 1 3.1 2.6 0 1.2-.7 2.1-1.8 2.4L20 18h-2.1l-1.5-3.2H17V18zm1.9-4.8h.3c.7 0 1.2-.4 1.2-1.1S18 11 17.2 11h-.3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-sk-arrowhead" viewBox="0 0 24 24"><path d="M3 12h9"/><path d="M11 6.5 21 12l-10 5.5z" fill="currentColor"/></symbol>
+    <symbol id="i-sk-box-none" viewBox="0 0 24 24"><path d="M8 9V7.5h8V9M12 7.5v9M10.5 16.5h3"/><path d="M3 6V3h3M18 3h3v3M21 18v3h-3M6 21H3v-3" stroke-dasharray="1.5 2"/></symbol>
+    <symbol id="i-sk-box-box" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8.5 9V7.8h7V9M12 7.8v8.4M10.5 16.2h3"/></symbol>
+    <symbol id="i-sk-box-callout" viewBox="0 0 24 24"><path d="M4.5 3.5h15A1.5 1.5 0 0 1 21 5v9a1.5 1.5 0 0 1-1.5 1.5H12L7 21v-5.5H4.5A1.5 1.5 0 0 1 3 14V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 7.5V6.5h6v1M12 6.5v6"/></symbol>
+    <symbol id="i-sk-scale-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3M9 20.5v-3M12 20.5v-4.5M15 20.5v-3"/></symbol>
     <symbol id="i-sk-clone" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.5 10.2V20h11V10.2"/><path d="M10 20v-5h4v5"/></symbol>
     <symbol id="i-tour" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="1.5"/><path d="M9 8V6.2A1.2 1.2 0 0 1 10.2 5h3.6A1.2 1.2 0 0 1 15 6.2V8M3.5 13h17"/></symbol>
@@ -431,105 +436,145 @@
         </details>
       </div>
       <div class="sketch-palette" id="sketchPalette" role="toolbar" aria-label="Công cụ phác thảo" hidden>
+        <!-- Lưới 3 cột × 10 hàng: Hệ thống 6, Vẽ hình 15, Ghi chữ 9. Bật/tắt panel bằng #btnSketch. -->
         <div class="sketch-body">
-          <div class="sketch-main">
-            <div class="sketch-row sketch-row-file" aria-label="Tệp và phiên">
-              <button type="button" class="sketch-btn" id="btnSketchImport" title="Nhập file KML, KMZ, DXF" aria-label="Nhập file KML, KMZ, DXF"><svg class="ico"><use href="#i-folder"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchCoords" title="Nhập tọa độ (Word, Excel, PDF)" aria-label="Nhập tọa độ từ Word, Excel, PDF"><svg class="ico"><use href="#i-coords"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchUndo" title="Hoàn tác" aria-label="Hoàn tác"><svg class="ico"><use href="#i-undo"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchRedo" title="Làm lại" aria-label="Làm lại"><svg class="ico"><use href="#i-redo"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchSave" title="Lưu file KML, KMZ, DXF" aria-label="Lưu file KML, KMZ, DXF" aria-expanded="false" aria-controls="sketchSaveRow"><svg class="ico"><use href="#i-save"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchClear" title="Xóa toàn bộ hình" aria-label="Xóa toàn bộ hình"><svg class="ico"><use href="#i-trash"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+          <div class="sketch-group" id="sketchSystemRow" role="group" aria-label="Hệ thống">
+            <span class="sketch-group-label" aria-hidden="true">Hệ thống</span>
+            <button type="button" class="sketch-btn" id="btnSketchImport" title="Nhập file KML, KMZ, DXF" aria-label="Nhập file KML, KMZ, DXF"><svg class="ico"><use href="#i-folder"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchCoords" aria-expanded="false" aria-controls="sketchCoordDialog" title="Nhập tọa độ (Word, Excel, PDF)" aria-label="Nhập tọa độ (Word, Excel, PDF)"><svg class="ico"><use href="#i-coords"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchSave" data-flyout="sketchSaveRow" aria-haspopup="true" aria-expanded="false" aria-controls="sketchSaveRow" title="Lưu file KML, KMZ, DXF" aria-label="Lưu file KML, KMZ, DXF"><svg class="ico"><use href="#i-save"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchUndo" title="Hoàn tác" aria-label="Hoàn tác"><svg class="ico"><use href="#i-undo"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchRedo" title="Làm lại" aria-label="Làm lại"><svg class="ico"><use href="#i-redo"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchClear" title="Xóa toàn bộ hình" aria-label="Xóa toàn bộ hình"><svg class="ico"><use href="#i-trash"/></svg></button>
+          </div>
+          <div class="sketch-group" id="sketchDrawRow" role="group" aria-label="Vẽ hình">
+            <span class="sketch-group-label" aria-hidden="true">Vẽ hình</span>
+            <button type="button" class="sketch-btn" data-tool="spline" aria-pressed="false" title="Đường cong" aria-label="Đường cong"><svg class="ico"><use href="#i-sk-spline"/></svg></button>
+            <button type="button" class="sketch-btn" data-tool="polyline" aria-pressed="false" title="Đường gấp khúc" aria-label="Đường gấp khúc"><svg class="ico"><use href="#i-sk-polyline"/></svg></button>
+            <button type="button" class="sketch-btn" data-tool="polygon" aria-pressed="false" title="Đa giác" aria-label="Đa giác"><svg class="ico"><use href="#i-sk-polygon"/></svg></button>
+            <button type="button" class="sketch-btn" data-tool="arrow" aria-pressed="false" title="Mũi tên" aria-label="Mũi tên"><svg class="ico"><use href="#i-sk-arrow"/></svg></button>
+            <button type="button" class="sketch-btn" data-tool="circle" aria-pressed="false" title="Vòng tròn" aria-label="Vòng tròn"><svg class="ico"><use href="#i-sk-circle"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchClone" title="Nhân bản ranh đang chọn thành đa giác phác thảo" aria-label="Nhân bản ranh đang chọn thành đa giác phác thảo"><svg class="ico"><use href="#i-sk-clone"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchColor" data-flyout="sketchColorPop" data-target="shape" aria-haspopup="true" aria-expanded="false" aria-controls="sketchColorPop" title="Màu nét, màu tô" aria-label="Màu nét, màu tô"><span class="sketch-color-swatch" id="sketchColorSwatch"></span></button>
+            <button type="button" class="sketch-btn" id="btnSketchDash" aria-pressed="false" title="Nét đứt" aria-label="Nét đứt"><svg class="ico"><use href="#i-sk-solid" id="sketchDashUse"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchSize" data-cycle="sketchArrowSize" data-label="Cỡ đầu mũi tên" title="Cỡ đầu mũi tên" aria-label="Cỡ đầu mũi tên"><svg class="ico"><use href="#i-sk-arrowhead"/></svg><span class="sketch-btn-val"></span></button>
+            <div class="sketch-trio" id="sketchWeightGroup" role="group" aria-label="Độ dày nét">
+            <button type="button" class="sketch-btn" data-weight="2" aria-pressed="false" title="Nét mỏng" aria-label="Nét mỏng"><svg class="ico"><use href="#i-sk-weight-2"/></svg></button>
+            <button type="button" class="sketch-btn" data-weight="3" aria-pressed="true" title="Nét vừa" aria-label="Nét vừa"><svg class="ico"><use href="#i-sk-weight-3"/></svg></button>
+            <button type="button" class="sketch-btn" data-weight="5" aria-pressed="false" title="Nét đậm" aria-label="Nét đậm"><svg class="ico"><use href="#i-sk-weight-5"/></svg></button>
             </div>
-            <div class="sketch-row sketch-row-draw" aria-label="Công cụ vẽ">
-              <button type="button" class="sketch-btn" data-tool="spline" title="Đường cong" aria-label="Đường cong" aria-pressed="false"><svg class="ico"><use href="#i-sk-spline"/></svg></button>
-              <button type="button" class="sketch-btn" data-tool="polyline" title="Đường gấp khúc" aria-label="Đường gấp khúc" aria-pressed="false"><svg class="ico"><use href="#i-sk-polyline"/></svg></button>
-              <button type="button" class="sketch-btn" data-tool="polygon" title="Đa giác" aria-label="Đa giác" aria-pressed="false"><svg class="ico"><use href="#i-sk-polygon"/></svg></button>
-              <button type="button" class="sketch-btn" data-tool="arrow" title="Mũi tên" aria-label="Mũi tên" aria-pressed="false"><svg class="ico"><use href="#i-sk-arrow"/></svg></button>
-              <button type="button" class="sketch-btn" data-tool="circle" title="Vòng tròn" aria-label="Vòng tròn" aria-pressed="false"><svg class="ico"><use href="#i-sk-circle"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchClone" title="Nhân bản ranh đang chọn thành đa giác phác thảo" aria-label="Nhân bản ranh đang chọn thành đa giác phác thảo"><svg class="ico"><use href="#i-sk-clone"/></svg></button>
-            </div>
-            <div class="sketch-row sketch-row-style" aria-label="Chữ, nét và màu">
-              <button type="button" class="sketch-btn" data-tool="text" title="Chữ" aria-label="Chữ" aria-pressed="false"><svg class="ico"><use href="#i-sk-text"/></svg></button>
-              <div class="sketch-pop-wrap">
-                <button type="button" class="sketch-btn" id="btnSketchTextStyle" title="Kiểu chữ" aria-label="Kiểu chữ" aria-haspopup="true" aria-expanded="false" aria-controls="sketchTextStylePop"><svg class="ico"><use href="#i-sk-textstyle"/></svg></button>
-                <div class="sketch-pop sketch-pop-textstyle" id="sketchTextStylePop" role="menu" aria-label="Kiểu chữ" hidden>
-                  <button type="button" class="sketch-btn" id="btnSketchBold" data-text-style="bold" title="Đậm" aria-label="Đậm" aria-pressed="false"><svg class="ico"><use href="#i-sk-bold"/></svg></button>
-                  <button type="button" class="sketch-btn" id="btnSketchItalic" data-text-style="italic" title="Nghiêng" aria-label="Nghiêng" aria-pressed="false"><svg class="ico"><use href="#i-sk-italic"/></svg></button>
-                  <button type="button" class="sketch-btn" id="btnSketchUnderline" data-text-style="underline" title="Gạch chân" aria-label="Gạch chân" aria-pressed="false"><svg class="ico"><use href="#i-sk-underline"/></svg></button>
-                </div>
-              </div>
-              <button type="button" class="sketch-btn" id="btnSketchSize" title="Cỡ chữ / đầu mũi tên: Vừa" aria-label="Cỡ chữ và đầu mũi tên"><svg class="ico"><use href="#i-sk-size"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchDash" title="Nét đứt (tắt = nét liền)" aria-label="Nét đứt" aria-pressed="false"><svg class="ico"><use href="#i-sk-dash" id="sketchDashUse"/></svg></button>
-              <button type="button" class="sketch-btn" id="btnSketchColor" title="Màu nét / chữ" aria-label="Màu nét và chữ" aria-haspopup="true" aria-expanded="false" aria-controls="sketchColorPop"><span class="sketch-color-swatch" id="sketchColorSwatch"></span></button>
-              <div class="sketch-pop-wrap">
-                <button type="button" class="sketch-btn" id="btnSketchWeight" title="Độ dày nét: Vừa" aria-label="Độ dày nét" aria-haspopup="true" aria-expanded="false" aria-controls="sketchWeightPop"><svg class="ico" id="sketchWeightIcon"><use href="#i-sk-weight-3"/></svg></button>
-                <div class="sketch-pop sketch-pop-weight" id="sketchWeightPop" role="menu" aria-label="Độ dày nét" hidden>
-                  <button type="button" class="sketch-btn" data-weight="2" title="Mỏng" aria-label="Mỏng" role="menuitemradio" aria-checked="false"><svg class="ico"><use href="#i-sk-weight-2"/></svg></button>
-                  <button type="button" class="sketch-btn" data-weight="3" title="Vừa" aria-label="Vừa" role="menuitemradio" aria-checked="true"><svg class="ico"><use href="#i-sk-weight-3"/></svg></button>
-                  <button type="button" class="sketch-btn" data-weight="5" title="Đậm" aria-label="Đậm" role="menuitemradio" aria-checked="false"><svg class="ico"><use href="#i-sk-weight-5"/></svg></button>
-                  <button type="button" class="sketch-btn" data-weight="8" title="Rất đậm" aria-label="Rất đậm" role="menuitemradio" aria-checked="false"><svg class="ico"><use href="#i-sk-weight-8"/></svg></button>
-                </div>
-              </div>
-            </div>
-            <div class="sketch-row sketch-sub" id="sketchOpacityRow" aria-label="Độ mờ tô và nét">
-              <span class="sketch-sub-label">Độ mờ</span>
-              <button type="button" class="sketch-btn" data-opacity="0.3" title="30%" aria-label="Độ mờ 30%" aria-pressed="false">30%</button>
-              <button type="button" class="sketch-btn" data-opacity="0.7" title="70%" aria-label="Độ mờ 70%" aria-pressed="false">70%</button>
-              <button type="button" class="sketch-btn active" data-opacity="1" title="100%" aria-label="Độ mờ 100%" aria-pressed="true">100%</button>
-            </div>
-            <div class="sketch-pop sketch-pop-colors" id="sketchColorPop" role="menu" aria-label="Bảng màu" hidden>
-              <button type="button" class="sketch-color" data-color="#f43f5e" title="Đỏ" aria-label="Màu đỏ" role="menuitemradio" aria-checked="true"></button>
-              <button type="button" class="sketch-color" data-color="#fb923c" title="Cam" aria-label="Màu cam" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#facc15" title="Vàng" aria-label="Màu vàng" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#a3e635" title="Xanh lá nhạt" aria-label="Màu xanh lá nhạt" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#22c55e" title="Xanh lá" aria-label="Màu xanh lá" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#14b8a6" title="Xanh ngọc" aria-label="Màu xanh ngọc" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#22d3ee" title="Xanh lơ" aria-label="Màu xanh lơ" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#3b82f6" title="Xanh dương" aria-label="Màu xanh dương" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#a78bfa" title="Tím" aria-label="Màu tím" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#ec4899" title="Hồng" aria-label="Màu hồng" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#ffffff" title="Trắng" aria-label="Màu trắng" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#94a3b8" title="Xám" aria-label="Màu xám" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#64748b" title="Xám đậm" aria-label="Màu xám đậm" role="menuitemradio" aria-checked="false"></button>
-              <button type="button" class="sketch-color" data-color="#0f172a" title="Đen" aria-label="Màu đen" role="menuitemradio" aria-checked="false"></button>
+            <div class="sketch-trio" id="sketchOpacityRow" role="group" aria-label="Độ mờ tô và nét">
+            <button type="button" class="sketch-btn" data-opacity="0.3" aria-pressed="false" title="Độ mờ 30%" aria-label="Độ mờ 30%">30%</button>
+            <button type="button" class="sketch-btn" data-opacity="0.7" aria-pressed="false" title="Độ mờ 70%" aria-label="Độ mờ 70%">70%</button>
+            <button type="button" class="sketch-btn" data-opacity="1" aria-pressed="true" title="Độ mờ 100%" aria-label="Độ mờ 100%">100%</button>
             </div>
           </div>
-          <select id="sketchStrokeWeight" class="sketch-weight" hidden aria-hidden="true" tabindex="-1">
+          <div class="sketch-group is-idle" id="sketchTextRow" role="group" aria-label="Ghi chữ">
+            <span class="sketch-group-label" aria-hidden="true">Ghi chữ</span>
+            <button type="button" class="sketch-btn" data-tool="text" aria-pressed="false" title="Chữ" aria-label="Chữ"><svg class="ico"><use href="#i-sk-text"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchTextColor" data-flyout="sketchColorPop" data-target="text" aria-haspopup="true" aria-expanded="false" aria-controls="sketchColorPop" title="Màu chữ" aria-label="Màu chữ"><span class="sketch-text-swatch" id="sketchTextColorSwatch">A</span></button>
+            <button type="button" class="sketch-btn" id="btnSketchTextSize" data-cycle="sketchTextSize" data-label="Cỡ chữ" title="Cỡ chữ" aria-label="Cỡ chữ"><svg class="ico"><use href="#i-sk-size"/></svg><span class="sketch-btn-val"></span></button>
+            <button type="button" class="sketch-btn" id="btnSketchBold" data-text-style="bold" aria-pressed="false" title="Đậm" aria-label="Đậm"><svg class="ico"><use href="#i-sk-bold"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchItalic" data-text-style="italic" aria-pressed="false" title="Nghiêng" aria-label="Nghiêng"><svg class="ico"><use href="#i-sk-italic"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchUnderline" data-text-style="underline" aria-pressed="false" title="Gạch chân" aria-label="Gạch chân"><svg class="ico"><use href="#i-sk-underline"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchTextBox" data-cycle="sketchTextBoxStyle" data-label="Kiểu khung chữ" title="Kiểu khung chữ" aria-label="Kiểu khung chữ"><svg class="ico"><use href="#i-sk-box-none"/></svg></button>
+            <button type="button" class="sketch-btn" id="btnSketchTelex" aria-pressed="true" title="Gõ Telex" aria-label="Gõ Telex">Telex</button>
+            <button type="button" class="sketch-btn" id="btnSketchTextLock" data-check="sketchTextMapLock" aria-pressed="false" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung phóng thu theo bản đồ. Tắt: cỡ cố định trên màn hình." aria-label="Khóa cỡ chữ theo tỷ lệ bản đồ"><svg class="ico"><use href="#i-sk-scale-lock"/></svg></button>
+          </div>
+        </div>
+        <!-- Giá trị cho nút xoay vòng, nút bật/tắt (sketchPalette.js) -->
+        <div hidden>
+          <select id="sketchStrokeWeight" tabindex="-1">
             <option value="2">Mỏng</option>
             <option value="3" selected>Vừa</option>
             <option value="5">Đậm</option>
             <option value="8">Rất đậm</option>
           </select>
-          <div class="sketch-row sketch-sub" id="sketchTextRow" hidden>
-            <div class="sketch-text-opts-line">
-              <select id="sketchTextSize" aria-label="Cỡ chữ">
-                <option value="12">Nhỏ</option>
-                <option value="16" selected>Vừa</option>
-                <option value="22">Lớn</option>
-                <option value="30">Rất lớn</option>
+          <select id="sketchArrowSize" tabindex="-1">
+            <option value="12" data-short="1">Nhỏ</option>
+            <option value="16" data-short="2" selected>Vừa</option>
+            <option value="22" data-short="3">Lớn</option>
+            <option value="30" data-short="4">Rất lớn</option>
+          </select>
+          <select id="sketchTextSize" tabindex="-1">
+            <option value="12">Nhỏ</option>
+            <option value="16" selected>Vừa</option>
+            <option value="22">Lớn</option>
+            <option value="30">Rất lớn</option>
+          </select>
+          <select id="sketchTextBoxStyle" tabindex="-1">
+            <option value="none" data-icon="#i-sk-box-none" selected>Không khung</option>
+            <option value="box" data-icon="#i-sk-box-box">Hộp</option>
+            <option value="callout" data-icon="#i-sk-box-callout">Callout</option>
+          </select>
+          <input type="checkbox" id="sketchTextMapLock" tabindex="-1">
+        </div>
+        <!-- Nhập tọa độ: khung cao bằng panel, nằm bên trái; bản đồ vẫn dùng được khi đang mở. -->
+        <div class="sc-panel" id="sketchCoordDialog" role="dialog" aria-labelledby="sketchCoordTitle" hidden>
+          <header class="sc-head">
+            <b id="sketchCoordTitle">Nhập tọa độ</b>
+            <button type="button" class="sc-close" id="btnSketchCoordClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+          </header>
+          <div class="sc-body">
+            <div class="sc-opts">
+              <select id="sketchCoordCrs" title="Hệ tọa độ" aria-label="Hệ tọa độ">
+                <option value="vn2000" selected>VN-2000 Huế (107°, múi 3°)</option>
+                <option value="wgs84">WGS84 (Kinh độ / Vĩ độ)</option>
               </select>
-              <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
-                <option value="none" selected>Không khung</option>
-                <option value="box">Hộp</option>
-                <option value="callout">Callout</option>
+              <select id="sketchCoordShape" title="Kiểu hình" aria-label="Kiểu hình">
+                <option value="polygon" selected>Đa giác (Ranh giới)</option>
+                <option value="polyline">Đường gấp khúc</option>
+              </select>
+              <select id="sketchCoordOrder" title="Thứ tự cột" aria-label="Thứ tự cột">
+                <option value="auto" selected>Cột: tự nhận diện</option>
+                <option value="xy">X (Bắc), Y (Đông)</option>
+                <option value="yx">Y (Đông), X (Bắc)</option>
               </select>
             </div>
-            <div class="sketch-text-opts-line">
-              <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
-              <label class="sketch-lock" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
-                <input type="checkbox" id="sketchTextMapLock"> Khóa tỷ lệ bản đồ
-              </label>
+            <textarea id="sketchCoordText" spellcheck="false" placeholder="Dán bảng từ Word, Excel, PDF&#10;M1&#9;1800541.00&#9;586837.00&#10;M2&#9;1800203.00&#9;587313.00" aria-label="Ô dán tọa độ"></textarea>
+            <p class="sc-meta" id="sketchCoordMeta">0 đỉnh hợp lệ</p>
+            <p class="sc-warn" id="sketchCoordWarn" hidden></p>
+            <div class="sc-preview-wrap" id="sketchCoordPreview" hidden>
+              <table class="sc-preview" aria-label="Xem trước đỉnh">
+                <thead>
+                  <tr>
+                    <th>Mốc</th>
+                    <th id="sketchCoordThX">X (Bắc)</th>
+                    <th id="sketchCoordThY">Y (Đông)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="sketchCoordPreviewBody"></tbody>
+              </table>
             </div>
           </div>
-          <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>
-            <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
-            <button type="button" class="sketch-btn sketch-export" data-export="kmz" title="Lưu KMZ" aria-label="Lưu KMZ">KMZ</button>
-            <button type="button" class="sketch-btn sketch-export" data-export="dxf" title="Lưu DXF" aria-label="Lưu DXF">DXF</button>
-            <button type="button" class="sketch-btn sketch-export" id="btnSketchToInvest" hidden title="Ghi thành dự án (Đang nghiên cứu)" aria-label="Ghi thành dự án Đang nghiên cứu">Dự án</button>
-          </div>
-          <div class="sketch-row sketch-sub" id="sketchInvestRow" hidden>
+          <footer class="sc-foot">
+            <button type="button" class="sc-btn sc-btn-ghost" id="btnSketchCoordClear">Xóa trắng</button>
+            <button type="button" class="sc-btn sc-btn-primary" id="btnSketchCoordCreate" disabled>Tạo ranh giới</button>
+          </footer>
+        </div>
+        <div class="sketch-fly sketch-pop-colors" id="sketchColorPop" role="menu" aria-label="Bảng màu" data-target="shape" hidden>
+          <button type="button" class="sketch-color" data-color="#f43f5e" title="Đỏ" aria-label="Màu đỏ" role="menuitemradio" aria-checked="true"></button>
+          <button type="button" class="sketch-color" data-color="#fb923c" title="Cam" aria-label="Màu cam" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#facc15" title="Vàng" aria-label="Màu vàng" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#a3e635" title="Xanh lá nhạt" aria-label="Màu xanh lá nhạt" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#22c55e" title="Xanh lá" aria-label="Màu xanh lá" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#14b8a6" title="Xanh ngọc" aria-label="Màu xanh ngọc" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#22d3ee" title="Xanh lơ" aria-label="Màu xanh lơ" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#3b82f6" title="Xanh dương" aria-label="Màu xanh dương" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#a78bfa" title="Tím" aria-label="Màu tím" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#ec4899" title="Hồng" aria-label="Màu hồng" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#ffffff" title="Trắng" aria-label="Màu trắng" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#94a3b8" title="Xám" aria-label="Màu xám" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#64748b" title="Xám đậm" aria-label="Màu xám đậm" role="menuitemradio" aria-checked="false"></button>
+          <button type="button" class="sketch-color" data-color="#0f172a" title="Đen" aria-label="Màu đen" role="menuitemradio" aria-checked="false"></button>
+        </div>
+        <div class="sketch-fly sketch-fly-save" id="sketchSaveRow" role="group" aria-label="Lưu phác thảo" hidden>
+          <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
+          <button type="button" class="sketch-btn sketch-export" data-export="kmz" title="Lưu KMZ" aria-label="Lưu KMZ">KMZ</button>
+          <button type="button" class="sketch-btn sketch-export" data-export="dxf" title="Lưu DXF" aria-label="Lưu DXF">DXF</button>
+          <button type="button" class="sketch-btn sketch-export" id="btnSketchToInvest" hidden title="Ghi thành dự án (Đang nghiên cứu)" aria-label="Ghi thành dự án Đang nghiên cứu">Dự án</button>
+          <div class="sketch-invest" id="sketchInvestRow" hidden>
             <input id="sketchInvestName" type="text" maxlength="200" placeholder="Tên dự án (bắt buộc)" aria-label="Tên dự án">
             <button type="button" class="sketch-btn sketch-export" id="btnSketchInvestSave" title="Ghi vào F → Đang nghiên cứu" aria-label="Ghi dự án">Ghi</button>
           </div>
@@ -2309,68 +2354,6 @@
     <button type="button" id="btnInstallGuideClose">Đóng</button>
   </div>
 
-  <!-- Dialog nhập tọa độ phác thảo (Word / Excel / PDF text) -->
-  <div id="sketchCoordDialog" class="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="sketchCoordTitle" hidden>
-    <div class="sc-shell">
-      <header class="sc-head">
-        <b id="sketchCoordTitle">Nhập tọa độ (Word, Excel, PDF)</b>
-        <button type="button" class="sc-close" id="btnSketchCoordClose" title="Đóng" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
-      </header>
-      <div class="sc-body">
-        <div class="sc-opts">
-          <label class="sc-field">
-            <span>Hệ tọa độ</span>
-            <select id="sketchCoordCrs" aria-label="Hệ tọa độ">
-              <option value="vn2000" selected>VN-2000 Huế (107°, múi 3°)</option>
-              <option value="wgs84">WGS84 (Kinh độ / Vĩ độ)</option>
-            </select>
-          </label>
-          <label class="sc-field">
-            <span>Kiểu hình</span>
-            <select id="sketchCoordShape" aria-label="Kiểu hình">
-              <option value="polygon" selected>Đa giác (Ranh giới)</option>
-              <option value="polyline">Đường gấp khúc</option>
-            </select>
-          </label>
-          <label class="sc-field">
-            <span>Thứ tự cột</span>
-            <select id="sketchCoordOrder" aria-label="Thứ tự cột">
-              <option value="auto" selected>Tự nhận diện</option>
-              <option value="xy">X (Bắc), Y (Đông)</option>
-              <option value="yx">Y (Đông), X (Bắc)</option>
-            </select>
-          </label>
-        </div>
-        <label class="sc-field sc-field-text">
-          <span>Dán bảng tọa độ</span>
-          <textarea id="sketchCoordText" rows="8" spellcheck="false" placeholder="M1&#9;1800541.00&#9;586837.00&#10;M2&#9;1800203.00&#9;587313.00&#10;… (Word / Excel / PDF text)" aria-label="Ô dán tọa độ"></textarea>
-        </label>
-        <p class="sc-meta" id="sketchCoordMeta">0 đỉnh hợp lệ</p>
-        <p class="sc-warn" id="sketchCoordWarn" hidden></p>
-        <div class="sc-preview-wrap">
-          <table class="sc-preview" aria-label="Xem trước đỉnh">
-            <thead>
-              <tr>
-                <th>Mốc</th>
-                <th id="sketchCoordThX">X (Bắc)</th>
-                <th id="sketchCoordThY">Y (Đông)</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="sketchCoordPreviewBody">
-              <tr><td colspan="4" class="sc-empty">Chưa có đỉnh — dán bảng tọa độ vào ô trên.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <footer class="sc-foot">
-        <button type="button" class="sc-btn sc-btn-ghost" id="btnSketchCoordClear">Xóa trắng</button>
-        <button type="button" class="sc-btn sc-btn-ghost" id="btnSketchCoordCancel">Đóng</button>
-        <button type="button" class="sc-btn sc-btn-primary" id="btnSketchCoordCreate" disabled>Tạo ranh giới</button>
-      </footer>
-    </div>
-  </div>
-
   <!-- MODAL ĐĂNG NHẬP GOOGLE ADMIN -->
   <div id="authModal" class="ui-panel-format auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" style="display:none;">
     <div class="auth-head">
@@ -2936,7 +2919,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261223z12 (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261223z12"></script></body></html>
+  <!-- SHELL_V 20261223z13 (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261223z13"></script></body></html>
 
 

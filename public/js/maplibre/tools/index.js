@@ -277,6 +277,7 @@ export function initTools(map, opts = {}) {
     lastMeasure: null,
     paint: {
       color: opts.color || DEFAULT_SKETCH_COLOR,
+      textColor: opts.textColor || opts.color || DEFAULT_SKETCH_COLOR,
       weight: Number(opts.weight) > 0 ? Number(opts.weight) : 3,
       dash: !!opts.dash,
       opacity: opts.opacity == null ? 1 : +opts.opacity,
@@ -296,6 +297,7 @@ export function initTools(map, opts = {}) {
     const scale = !!(state.paint.scaleWithMap || state.paint.mapLock);
     return {
       color: state.paint.color || DEFAULT_SKETCH_COLOR,
+      textColor: state.paint.textColor || DEFAULT_SKETCH_COLOR,
       weight: Number(state.paint.weight) > 0 ? Number(state.paint.weight) : 3,
       dash: !!state.paint.dash,
       opacity: state.paint.opacity == null ? 1 : +state.paint.opacity,
@@ -356,12 +358,12 @@ export function initTools(map, opts = {}) {
         lng: lngLat.lng,
         lat: lngLat.lat,
         text,
-        color: style?.color || paint.color,
+        color: style?.color || paint.textColor,
         sizePx: style?.sizePx || paint.sizePx,
         bold: style?.bold ?? paint.bold,
         italic: style?.italic ?? paint.italic,
         underline: style?.underline ?? paint.underline,
-        opacity: paint.opacity,
+        opacity: 1,
         mapLock: scale,
         scaleWithMap: scale,
         baseZoom: scale ? (style?.baseZoom ?? zoom) : undefined,
@@ -380,6 +382,10 @@ export function initTools(map, opts = {}) {
       const it = state.items.find((x) => x.id === id);
       if (!it || it.tool !== 'text') return;
       it.text = text;
+      applyItemStyle(it, {
+        color: style?.color, sizePx: style?.sizePx, bold: style?.bold, italic: style?.italic, underline: style?.underline
+      });
+      if (style) applyTextMapScale(it, !!style.scaleWithMap, { zoom: map.getZoom?.() ?? it.baseZoom, lat: it.pts?.[0]?.lat });
       if (style?.boxStyle != null) {
         applyTextBoxStyle(it, style.boxStyle, {
           pointerLngLat: style.pointerLngLat,
@@ -846,9 +852,37 @@ export function initTools(map, opts = {}) {
     return finalize();
   }
 
+  /** Lấy kiểu của hình vừa chọn làm kiểu hiện hành, chỉ trong cụm của nó (hình hoặc chữ). */
+  function adoptPaintFrom(it) {
+    if (!it || it.kind === 'measure' || it.kind === 'house') return;
+    const p = state.paint;
+    if (it.tool === 'text') {
+      if (it.color) p.textColor = it.color;
+      if (Number(it.sizePx) > 0) p.sizePx = Number(it.sizePx);
+      p.bold = !!it.bold;
+      p.italic = !!it.italic;
+      p.underline = !!it.underline;
+      p.boxStyle = normalizeBoxStyle(it.boxStyle);
+      p.mapLock = isTextScaleWithMap(it);
+      p.scaleWithMap = p.mapLock;
+      return;
+    }
+    if (it.color) p.color = it.color;
+    if (Number(it.weight) > 0) p.weight = Number(it.weight);
+    p.dash = !!it.dash;
+    if (it.opacity != null) p.opacity = +it.opacity;
+  }
+
+  /**
+   * Đổi kiểu vẽ. color, weight, dash, opacity chỉ áp cho hình; textColor, sizePx, bold, italic,
+   * underline, mapLock, boxStyle chỉ áp cho chữ.
+   */
   function setPaintStyle(partial = {}) {
     if (partial.color != null && String(partial.color).trim()) {
       state.paint.color = String(partial.color).trim();
+    }
+    if (partial.textColor != null && String(partial.textColor).trim()) {
+      state.paint.textColor = String(partial.textColor).trim();
     }
     if (partial.weight != null && Number(partial.weight) > 0) {
       state.paint.weight = Number(partial.weight);
@@ -872,23 +906,26 @@ export function initTools(map, opts = {}) {
       state.paint.boxStyle = normalizeBoxStyle(partial.boxStyle);
     }
     syncDraft();
-    if (state.selectedId) {
+    const pick = (keys) => Object.fromEntries(keys.filter((k) => partial[k] != null).map((k) => [k, partial[k]]));
+    const shapePatch = pick(['color', 'weight', 'dash', 'opacity']);
+    const textPatch = pick(['sizePx', 'bold', 'italic', 'underline', 'boxStyle']);
+    if (partial.textColor != null) textPatch.color = state.paint.textColor;
+    const lockChanged = partial.mapLock != null || partial.scaleWithMap != null;
+    const textChanged = lockChanged || Object.keys(textPatch).length > 0;
+    if (texts.isEditing()) {
+      if (textChanged) {
+        texts.applyEditorStyle({ ...textPatch, ...(lockChanged ? { scaleWithMap: state.paint.scaleWithMap } : {}) });
+      }
+    } else if (state.selectedId) {
       const it = state.items.find((x) => x.id === state.selectedId);
-      if (it && it.kind !== 'measure') {
-        const paint = sketchPaint();
-        // Chỉ áp boxStyle khi người dùng đổi khung — tránh ghi đè callout/tip khi đổi màu/cỡ.
-        const styleForItem = { ...paint };
-        if (partial.boxStyle == null) delete styleForItem.boxStyle;
-        applyItemStyle(it, styleForItem);
-        if (it.tool === 'text' && (partial.mapLock != null || partial.scaleWithMap != null || partial.sizePx != null)) {
-          applyTextMapScale(it, isTextScaleWithMap(it) || paint.scaleWithMap, {
+      const isText = it?.tool === 'text';
+      if (it && it.kind !== 'measure' && (isText ? textChanged : Object.keys(shapePatch).length)) {
+        applyItemStyle(it, isText ? textPatch : shapePatch);
+        if (isText && (lockChanged || partial.sizePx != null)) {
+          applyTextMapScale(it, lockChanged ? state.paint.scaleWithMap : isTextScaleWithMap(it), {
             zoom: map.getZoom?.() ?? it.baseZoom,
             lat: it.pts?.[0]?.lat
           });
-          if (!paint.scaleWithMap) {
-            it.mapLock = false;
-            it.scaleWithMap = false;
-          }
         }
         pushHistory();
         syncFeatures();
@@ -1015,7 +1052,7 @@ export function initTools(map, opts = {}) {
       const ll = lngLatOf(e);
       const paint = sketchPaint();
       texts.openEditor(ll, {
-        color: paint.color,
+        color: paint.textColor,
         sizePx: paint.sizePx,
         bold: paint.bold,
         italic: paint.italic,
@@ -1198,6 +1235,7 @@ export function initTools(map, opts = {}) {
   function startEdit(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) return false;
+    if (state.selectedId !== it.id) adoptPaintFrom(it);
     state.selectedId = it.id;
     state.sessionActive = true;
     if (it.tool === 'text' || it.tool === 'point') {
@@ -1407,12 +1445,7 @@ export function initTools(map, opts = {}) {
       if (!state.tool) state.tool = 'select';
       container.classList.add('tools-active');
       if (!container.dataset.tool) container.dataset.tool = state.tool;
-      if (it.tool === 'text') {
-        state.paint.boxStyle = normalizeBoxStyle(it.boxStyle);
-        if (it.sizePx) state.paint.sizePx = Number(it.sizePx) || state.paint.sizePx;
-        state.paint.mapLock = isTextScaleWithMap(it);
-        state.paint.scaleWithMap = state.paint.mapLock;
-      }
+      adoptPaintFrom(it);
       syncHandles();
       syncFeatures();
       notify();
@@ -1936,7 +1969,7 @@ export function initTools(map, opts = {}) {
       for (const s of list) {
         const c = (s.color != null && String(s.color).trim())
           ? String(s.color).trim()
-          : paint.color;
+          : (s.tool === 'text' ? paint.textColor : paint.color);
         const w = s.weight != null ? s.weight : paint.weight;
         if (s.tool === 'text') {
           const p = s.pts?.[0] || { lat: 0, lng: 0 };
@@ -1948,7 +1981,7 @@ export function initTools(map, opts = {}) {
             text: s.text || '',
             color: c,
             sizePx: s.sizePx || paint.sizePx || 16,
-            opacity: paint.opacity,
+            opacity: 1,
             bold: s.bold,
             italic: s.italic,
             underline: s.underline,
