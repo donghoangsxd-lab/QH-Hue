@@ -61,7 +61,7 @@ export const MERGED_LAYER_DEFS = [
 
 /** Hash đã có trên GCS (worker /gcs/maplibre/). Cập nhật khi build mới. */
 export const KNOWN_GCS_MERGED = {
-  qhc_10000: 'maplibre/qhc_10000.894f684c2302.pmtiles',
+  qhc_10000: 'maplibre/qhc_10000.cc2804143e4d.pmtiles',
   qhpk_2000: 'maplibre/qhpk_2000.aebc0276a7e8.pmtiles',
   qhct_500: 'maplibre/qhct_500.7aa5fc4935c6.pmtiles',
   ranh_do_an: 'maplibre/ranh_do_an.3d9a431a2e61.pmtiles'

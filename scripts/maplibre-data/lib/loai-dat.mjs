@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
-import { landPatternKey } from '../../../public/js/tt16Symbols.js';
+import {
+  landPatternKey,
+  normalizeLoaiDatForCap,
+  isQhc10000Cap,
+  TT16_STYLES
+} from '../../../public/js/tt16Symbols.js';
+import { LAND_CODES } from '../../../public/js/qhc2045.js';
 
 let cadNames = null;
 let auditUnknown = null;
@@ -25,26 +31,75 @@ function loadAuditFallbackLayers() {
   return auditUnknown;
 }
 
+function isExplicitUnknownLabel(text) {
+  const s = String(text || '').trim();
+  if (!s) return false;
+  return /^(chưa\s*xác\s*định|chua\s*xac\s*dinh|unknown|đất\s*khác|dat\s*khac|khác|khac)$/i.test(s)
+    || /^đất\s+xây\s+dựng\s+(các\s+)?chức\s+năng\s+khác$/i.test(s)
+    || /^qh-qhc\b/i.test(s);
+}
+
 /**
- * Chuẩn hóa loai_dat → mã TT16 (hoặc mã tỉnh QH756).
- * Ưu tiên: landPatternKey(layer, name) → mã CAD trong cad-layer-names → mã số sẵn có.
+ * Chuẩn hóa loai_dat → mã TT16 đúng cấp quy hoạch.
+ * QHC 1/10.000 → luôn Mục 02 (C-*); QHPK/QHCT giữ Mục 04 / Mục 05.
+ * Ưu tiên: khóa TT16 sẵn có → landPatternKey → CAD (qua landPatternKey) → mã số LAND_CODES (QHC).
  */
-export function resolveLoaiDat({ layer = '', name = '', ma = '', loaiDat = '' } = {}) {
+export function resolveLoaiDat({ layer = '', name = '', ma = '', loaiDat = '', cap = '' } = {}) {
   const cad = loadCadNames();
   const layerS = String(layer || '').trim();
   const nameS = String(name || '').trim();
   const maS = String(ma || loaiDat || '').trim();
+  const forQhc = isQhc10000Cap(cap);
+
+  const finish = (code, source, label, known) => {
+    const mapped = normalizeLoaiDatForCap(code, cap);
+    return {
+      code: mapped || code || 'UNKNOWN',
+      source,
+      label: label || '',
+      known: Boolean(known && mapped && (TT16_STYLES[mapped] || mapped === 'BBC' || mapped === 'SX-VL' || mapped === 'NTR'))
+    };
+  };
+
+  if (isExplicitUnknownLabel(layerS) || isExplicitUnknownLabel(nameS) || isExplicitUnknownLabel(maS)) {
+    return {
+      code: maS || layerS || 'UNKNOWN',
+      source: 'explicit-unknown',
+      label: nameS || layerS,
+      known: false
+    };
+  }
+
+  if (maS && TT16_STYLES[maS]) {
+    return finish(maS, 'tt16-key', TT16_STYLES[maS].label || '', true);
+  }
+  if (layerS && TT16_STYLES[layerS]) {
+    return finish(layerS, 'tt16-key', TT16_STYLES[layerS].label || '', true);
+  }
+
+  // landPatternKey trước cad-layer-names: CAD thường giữ tên lớp DAT_* chứ không phải khóa TT16.
+  const tt16 = landPatternKey(layerS, nameS) || (maS ? landPatternKey(maS, nameS) : '');
+  if (tt16) {
+    return finish(tt16, 'tt16Symbols.landPatternKey', '', true);
+  }
 
   if (maS && cad[maS]) {
-    return { code: maS, source: 'cad-layer-names', label: cad[maS], known: true };
+    const via = landPatternKey(maS, nameS);
+    return finish(via || maS, 'cad-layer-names', cad[maS], Boolean(via));
   }
   if (layerS && cad[layerS]) {
-    return { code: layerS, source: 'cad-layer-names', label: cad[layerS], known: true };
+    const via = landPatternKey(layerS, nameS);
+    return finish(via || layerS, 'cad-layer-names', cad[layerS], Boolean(via));
   }
 
-  const tt16 = landPatternKey(layerS, nameS);
-  if (tt16) {
-    return { code: tt16, source: 'tt16Symbols.landPatternKey', label: '', known: true };
+  // QHC 1/10.000: mã số chức năng (LAND_CODES / gServer) → Mục 02.
+  if (forQhc && /^\d{1,3}$/.test(maS)) {
+    const hit = LAND_CODES[Number(maS)];
+    if (hit?.key) return finish(hit.key, 'qhc-land-codes', hit.label || '', true);
+  }
+  if (forQhc && /^\d{1,3}$/.test(layerS)) {
+    const hit = LAND_CODES[Number(layerS)];
+    if (hit?.key) return finish(hit.key, 'qhc-land-codes', hit.label || '', true);
   }
 
   // QH756 dùng mã tỉnh số (ma)

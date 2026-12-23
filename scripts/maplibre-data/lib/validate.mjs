@@ -1,10 +1,12 @@
 import { REQUIRED_ATTRS, SOFT_ATTRS } from './schema.mjs';
+import { QHC_FORBIDDEN_MUC04, isQhc10000Cap } from '../../../public/js/tt16Symbols.js';
 
 export function validateFeatures(features) {
   const ids = new Map();
   const missingRequired = [];
   const missingSoft = [];
   const unknownCodes = new Map();
+  const qhcMuc04Leak = new Map();
   const emptyId = [];
   let biThayThe = 0;
 
@@ -33,10 +35,23 @@ export function validateFeatures(features) {
       row.slugs[slug] = (row.slugs[slug] || 0) + 1;
       unknownCodes.set(code, row);
     }
+    // QHC 1/10.000: loai_dat không được còn mã Mục 04 (O-NO, NN…) — mọi đồ án (cũ và mới) cùng Mục 02.
+    const capOrSlug = p.cap || p.ma_do_an || '';
+    const code = String(p.loai_dat || '');
+    if (isQhc10000Cap(capOrSlug) && QHC_FORBIDDEN_MUC04.has(code)) {
+      const slug = String(p.ma_do_an || '?');
+      const row = qhcMuc04Leak.get(code) || { n: 0, slugs: {} };
+      row.n += 1;
+      row.slugs[slug] = (row.slugs[slug] || 0) + 1;
+      qhcMuc04Leak.set(code, row);
+    }
     if (p.bi_thay_the) biThayThe += 1;
   }
 
   const duplicates = [...ids.entries()].filter(([, n]) => n > 1).map(([id, n]) => ({ id, n }));
+  const qhcMuc04LeakList = [...qhcMuc04Leak.entries()]
+    .sort((a, b) => b[1].n - a[1].n)
+    .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs }));
 
   return {
     featureCount: features.length,
@@ -49,11 +64,12 @@ export function validateFeatures(features) {
     missingSoftCount: missingSoft.length,
     missingSoftSample: missingSoft.slice(0, 20),
     unknownCodeCount: unknownCodes.size,
-    // Không cắt ở 40: danh sách đầy đủ (bản cũ cắt top-40 mỗi lần gộp nên báo sai số mã chưa map)
     unknownCodes: [...unknownCodes.entries()]
       .sort((a, b) => b[1].n - a[1].n)
       .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs })),
-    biThayTheCount: biThayThe
+    biThayTheCount: biThayThe,
+    qhcMuc04LeakCount: qhcMuc04LeakList.reduce((n, r) => n + r.n, 0),
+    qhcMuc04Leak: qhcMuc04LeakList
   };
 }
 
@@ -70,7 +86,9 @@ export function mergeValidation(a, b) {
     missingSoftSample: [...(a.missingSoftSample || []), ...(b.missingSoftSample || [])].slice(0, 20),
     unknownCodeCount: 0,
     unknownCodes: [],
-    biThayTheCount: a.biThayTheCount + b.biThayTheCount
+    biThayTheCount: a.biThayTheCount + b.biThayTheCount,
+    qhcMuc04LeakCount: 0,
+    qhcMuc04Leak: []
   };
   const codeMap = new Map();
   for (const row of [...(a.unknownCodes || []), ...(b.unknownCodes || [])]) {
@@ -83,5 +101,17 @@ export function mergeValidation(a, b) {
     .sort((x, y) => y[1].n - x[1].n)
     .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs }));
   out.unknownCodeCount = codeMap.size;
+
+  const leakMap = new Map();
+  for (const row of [...(a.qhcMuc04Leak || []), ...(b.qhcMuc04Leak || [])]) {
+    const cur = leakMap.get(row.code) || { n: 0, slugs: {} };
+    cur.n += row.n;
+    for (const [slug, n] of Object.entries(row.slugs || {})) cur.slugs[slug] = (cur.slugs[slug] || 0) + n;
+    leakMap.set(row.code, cur);
+  }
+  out.qhcMuc04Leak = [...leakMap.entries()]
+    .sort((x, y) => y[1].n - x[1].n)
+    .map(([code, row]) => ({ code, n: row.n, slugs: row.slugs }));
+  out.qhcMuc04LeakCount = out.qhcMuc04Leak.reduce((n, r) => n + r.n, 0);
   return out;
 }

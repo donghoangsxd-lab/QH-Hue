@@ -6,7 +6,7 @@ PR cập nhật `KNOWN_GCS_MERGED` + `dataManifest` trỏ hash mới. File PMTil
 
 | Lớp | Hash mới | Đường dẫn local | Dung lượng | Drop |
 |---|---|---|---|---|
-| `qhc_10000` | `894f684c2302` | `artifacts/maplibre-merged-out/qhc_10000.894f684c2302.pmtiles` | ~36.3 MB | 3618 |
+| `qhc_10000` | `cc2804143e4d` | `artifacts/maplibre-merged-out/qhc_10000.cc2804143e4d.pmtiles` | ~34.5 MB | (TT16 Mục 02 C-* đồng bộ 19 đồ án) |
 | `qhpk_2000` | `988651d23494` | `artifacts/maplibre-merged-out/qhpk_2000.988651d23494.pmtiles` | ~90.3 MB | 34 |
 | `qhct_500` | `7aa5fc4935c6` | `artifacts/maplibre-merged-out/qhct_500.7aa5fc4935c6.pmtiles` | ~55.4 MB | 14 (z11–20; 9305 lô) |
 
@@ -14,8 +14,8 @@ PR cập nhật `KNOWN_GCS_MERGED` + `dataManifest` trỏ hash mới. File PMTil
 
 ```bash
 gsutil -h "Cache-Control:public,max-age=31536000,immutable" cp \
-  "artifacts/maplibre-merged-out/qhc_10000.894f684c2302.pmtiles" \
-  "gs://hue-infra-data-us/maplibre/qhc_10000.894f684c2302.pmtiles"
+  "artifacts/maplibre-merged-out/qhc_10000.cc2804143e4d.pmtiles" \
+  "gs://hue-infra-data-us/maplibre/qhc_10000.cc2804143e4d.pmtiles"
 
 gsutil -h "Cache-Control:public,max-age=31536000,immutable" cp \
   "artifacts/maplibre-merged-out/qhpk_2000.988651d23494.pmtiles" \
