@@ -30,6 +30,7 @@ assert.match(wire, /const kind = item\.dataset\.splitKind === 'offset' \? 'offse
 assert.match(wire, /paintKind\(getSplitKindGl\(\)\)/, 'menu tick đúng kiểu đang dùng');
 assert.match(planGl, /export async function setSplitKindGl\(kind\)/);
 assert.match(planGl, /body\.toggle\('split-offset', offset\)/);
+assert.match(planGl, /kindOnly:\s*true/, 'đổi kind không reload lớp');
 // Seg Đồng tâm / Lệch tâm trên tiêu đề đi qua setSplitKind → setSplitKindGl trên MapLibre.
 assert.match(read('public/js/planMap.js'), /if \(proto\?\.setSplitKindGl\) \{\s*void proto\.setSplitKindGl\(k\);/);
 

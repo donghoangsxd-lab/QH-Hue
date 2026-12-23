@@ -161,10 +161,10 @@ async function applySplitPairGlNow() {
     return null;
   }
   const sides = getSplitSides();
-  const axisA = isAdminUrbanSplit() || browseState().axis === 'hanhchinh';
   active = true;
 
-  if (axisA || !isLevelPair()) {
+  // Chỉ theo cặp đã chọn trên droplist — không ép theo trục A (tránh click lô / đổi view ghi đè QH756→QHC25).
+  if (!isLevelPair()) {
     // Cặp mặc định: trái HT hệ thống đô thị (614) | phải QH hệ thống đô thị (756).
     setMapPlanAllow(mainMap, null);
     setMapPlanAllow(plan, null);
@@ -176,7 +176,7 @@ async function applySplitPairGlNow() {
     return lastReport;
   }
 
-  if (!axisA) document.body.classList.remove('admin-urban-split');
+  document.body.classList.remove('admin-urban-split');
   await ensureSideData([sides.left, sides.right]);
   if (my !== seq || !isSplitGlOn()) return null;
   const plan2 = getPlanMapGl();
@@ -251,7 +251,9 @@ export function initSplitPairGl(map, paintInfo) {
   document.addEventListener(SPLIT_PAIR_EVENT, () => schedule(40));
   document.addEventListener('qh:view-change', (e) => {
     if (e.detail?.engine !== 'maplibre') return;
-    // Chờ chuyenNganh đặt lại cặp mặc định HT|QH khi vừa bật chia đôi.
+    // Đổi đồng tâm/lệch tâm (kindOnly): không tô lại lớp — chỉ layout/resize đã xử lý ở planMapGl.
+    if (e.detail?.kindOnly) return;
+    // Chờ chuyenNganh đặt cặp mặc định HT|QH khi vừa bật chia đôi.
     schedule(e.detail?.split ? 350 : 30);
   });
   const p = proto();

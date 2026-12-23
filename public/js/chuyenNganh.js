@@ -2696,7 +2696,7 @@ function syncAdminClassMaps() {
 
 /**
  * Chia đôi mặc định: hệ thống đô thị HT (trái, QĐ 614) | QH (phải, QĐ 756), tắt nền QHC.
- * Trục A giữ khóa droplist; mọi trục đều áp cặp này khi vừa bật chia đôi.
+ * Chỉ áp khi vừa bật chia đôi — không khóa droplist; không ghi đè cặp đã chọn khi đổi view/trục.
  */
 function applyAdminUrbanSplit(on) {
   if (on) {
@@ -3515,8 +3515,9 @@ export function initChuyenNganh() {
   onViewChange(({ view, split }) => {
     const justOn = !!split && !splitWasOn;
     splitWasOn = !!split;
-    // Vừa bật chia đôi (mọi trục): mặc định cặp đô thị HT|QH. Trục A đang chia đôi: giữ khóa mỗi lần đổi view.
-    if (justOn || (adminMapOn && split)) {
+    // Chỉ khi vừa bật chia đôi: mặc định cặp đô thị HT|QH + droplist mở.
+    // Không gọi lại khi đổi đồng tâm/lệch tâm hay đổi view — tránh reset QH756→QHC25.
+    if (justOn) {
       applyAdminUrbanSplit(true);
       paintViewSwitch();
       return;
