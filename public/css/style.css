@@ -12475,7 +12475,87 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
 }
 .pd-span-axis { grid-column: 1 / -1; min-height: 220px; }
 .pd-pane[data-pd-pane="axisE"] .pd-bento-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.pd-pane[data-pd-pane="axisA"] .pd-bento-3x2 > article:nth-child(4) { grid-column: 1 / -1; }
+/* Tab A: hàng 1 ba cột 1/3; hàng 2 dân số 2/3 + nhà ở 1/3 */
+.pd-pane[data-pd-pane="axisA"] .pd-bento-3x2 {
+  grid-template-rows: minmax(245px, auto) minmax(280px, 1fr);
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-pop { grid-column: span 2; min-height: 280px; }
+.pd-pane[data-pd-pane="axisA"] .pd-a-pop-chart {
+  flex: 1 1 auto;
+  min-height: 220px;
+  height: 100%;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table {
+  overflow: auto;
+  min-height: 0;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table {
+  font-size: 10px;
+  table-layout: fixed;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table th,
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table td {
+  padding: 3px 4px;
+  vertical-align: top;
+  word-break: break-word;
+  white-space: normal;
+  line-height: 1.25;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table th:nth-child(1),
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table td:nth-child(1) { width: 28%; }
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table th:nth-child(2),
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table td:nth-child(2),
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table th:nth-child(3),
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table td:nth-child(3) {
+  width: 16%;
+  white-space: nowrap;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table th:nth-child(4),
+.pd-pane[data-pd-pane="axisA"] .pd-a-urban-table .pd-table td:nth-child(4) { width: 40%; }
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-card-head {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-card-head h4 {
+  white-space: normal;
+  line-height: 1.25;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-card-note {
+  white-space: normal;
+  line-height: 1.25;
+  text-align: right;
+  max-width: 100%;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-housing-bars {
+  gap: 6px;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-housing-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  min-width: 0;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-housing-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-housing-top > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-transition-box {
+  font-size: 10px;
+  line-height: 1.35;
+}
+.pd-pane[data-pd-pane="axisA"] .pd-a-housing .pd-transition-line {
+  display: block;
+}
 .pd-pane[data-pd-pane="axisD"].is-active { min-height: 0; }
 .pd-pane[data-pd-pane="axisD"] .pd-bento-3x2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -12879,6 +12959,8 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .pd-bento-spatial { grid-template-columns: 1fr; grid-template-rows: auto; }
   .pd-spatial-right { grid-template-rows: auto auto; }
   .pd-bento-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .pd-pane[data-pd-pane="axisA"] .pd-bento-3x2 { grid-template-rows: auto; }
+  .pd-pane[data-pd-pane="axisA"] .pd-a-pop { grid-column: 1 / -1; min-height: 260px; }
   .pd-pane[data-pd-pane="axisD"] .pd-bento-3x2 { grid-template-rows: auto; height: auto; overflow: visible; }
   .pd-pane[data-pd-pane="axisD"] .pd-d-wards { grid-column: 1 / -1; min-height: 240px; }
   .pd-filters { flex-wrap: wrap; }
@@ -12892,6 +12974,7 @@ body:not(.bottom-collapsed) .legend-chip { bottom: calc(var(--bottom-h) + 12px);
   .pd-shell { border-radius: 0; border: 0; }
   .pd-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pd-bento-3x2, .pd-land-split, .pd-roadmap-grid, .pd-overview-grid { grid-template-columns: 1fr; }
+  .pd-pane[data-pd-pane="axisA"] .pd-a-pop { grid-column: auto; min-height: 240px; }
   .pd-tabs { width: 100%; overflow-x: auto; }
   .pd-filters select, .pd-filters select.pd-sel-ward { min-width: 104px; flex: 1 1 auto; }
 }

@@ -887,10 +887,12 @@ function renderBlock5(m) {
       houseBox.innerHTML = '<div class="pd-empty">Chưa tải được chỉ tiêu QĐ 3474.</div>';
     } else {
       houseBox.innerHTML = housing3474.types.map((t) => `
-        <div class="pd-doc-bar-row">
-          <span title="${escapeHtml(t.label)}">${escapeHtml(t.label)}</span>
+        <div class="pd-housing-row">
+          <div class="pd-housing-top">
+            <span title="${escapeHtml(t.label)}">${escapeHtml(t.label)}</span>
+            <span class="pd-doc-num">${fmtInt(t.m2)} <small>(${fmtPct(t.pct)})</small></span>
+          </div>
           <div class="pd-bar-track"><div class="pd-bar-fill pd-bar-purple" style="width:${Math.min(100, t.pct)}%"></div></div>
-          <span class="pd-doc-num">${fmtInt(t.m2)} <small>(${fmtPct(t.pct)})</small></span>
         </div>
       `).join('');
     }
@@ -900,7 +902,10 @@ function renderBlock5(m) {
   if (transBox) {
     const st = transition1372.byStatus;
     transBox.innerHTML = transition1372.total > 0
-      ? `<b>Chuyển tiếp QĐ 1372:</b> ${fmtInt(transition1372.total)} hạng mục · Giữ mục tiêu/hạ tầng (a): <b>${st.a}</b> · Điều chỉnh phạm vi (b): <b>${st.b}</b> · Hết ý nghĩa do bỏ cấp quận (c): <b>${st.c}</b>`
+      ? `<span class="pd-transition-line"><b>Chuyển tiếp QĐ 1372:</b> ${fmtInt(transition1372.total)} hạng mục</span>`
+        + `<span class="pd-transition-line">(a) Giữ mục tiêu/hạ tầng: <b>${st.a}</b></span>`
+        + `<span class="pd-transition-line">(b) Điều chỉnh phạm vi: <b>${st.b}</b></span>`
+        + `<span class="pd-transition-line">(c) Hết ý nghĩa (bỏ cấp quận): <b>${st.c}</b></span>`
       : 'Chưa tải được bảng chuyển tiếp QĐ 1372.';
   }
 }
@@ -1052,11 +1057,52 @@ function renderAxisA(m) {
     `).join('');
   }
   const wards = a.wards || [];
-  barChart('urbanPop', $('pdChartUrbanPop'), wards.map((w) => w.name.replace(/^Phường |^Xã /, '')), wards.map((w) => w.pop), '#38bdf8', (_evt, els) => {
-    if (!els?.length) return;
-    const name = wards[els[0].index]?.name;
-    if (name) drillToWardOnMap(name);
-  });
+  const ChartCtorPop = getChartCtor();
+  destroyChart('urbanPop');
+  const popCanvas = $('pdChartUrbanPop');
+  if (ChartCtorPop && popCanvas) {
+    charts.urbanPop = new ChartCtorPop(popCanvas, {
+      type: 'bar',
+      data: {
+        labels: wards.map((w) => w.name.replace(/^Phường |^Xã /, '')),
+        datasets: [{
+          label: 'Dân số',
+          data: wards.map((w) => w.pop),
+          backgroundColor: '#38bdf8',
+          maxBarThickness: 14,
+          categoryPercentage: 0.9,
+          barPercentage: 0.85
+        }]
+      },
+      options: baseChartOpts({
+        onClick: (_evt, els) => {
+          if (!els?.length) return;
+          const name = wards[els[0].index]?.name;
+          if (name) drillToWardOnMap(name);
+        },
+        plugins: { legend: { display: false } },
+        layout: { padding: { bottom: 6, left: 2, right: 2 } },
+        scales: {
+          x: {
+            ticks: {
+              color: '#cbd5e1',
+              font: { size: 8 },
+              maxRotation: 45,
+              minRotation: 45,
+              autoSkip: false,
+              crossAlign: 'far'
+            },
+            grid: { display: false }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#94a3b8', precision: 0, font: { size: 10 } },
+            grid: { color: 'rgba(148,163,184,0.12)' }
+          }
+        }
+      })
+    });
+  }
   const tbody = $('pdUrbanTable')?.querySelector('tbody');
   if (tbody) {
     const rows = a.urbanRows || [];
