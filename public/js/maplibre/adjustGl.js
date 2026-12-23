@@ -204,14 +204,15 @@ function groupIds(map) {
   return [
     ...[...wipeOn].map((id) => WIPE_PREFIX + id),
     ITEMS.fill, ITEMS.pat, ITEMS.line,
-    ...[...scanOnGl.keys()].map((id) => SCAN_PREFIX + id),
-    ITEMS.circle, ITEMS.ranhCasing, ITEMS.ranh
+    ITEMS.circle, ITEMS.ranhCasing, ITEMS.ranh,
+    // Ảnh scan JPG trên mọi ranh ĐCCB lân cận — tránh nét đứt xanh đè lên bản vẽ đang xem
+    ...[...scanOnGl.keys()].map((id) => SCAN_PREFIX + id)
   ].filter((id) => map.getLayer(id));
 }
 
-// Lớp điều chỉnh nằm trên lô và viền lô đồ án (Leaflet pane 446–449 trên overlay quy hoạch 400),
+// Lớp điều chỉnh nằm trên lô và viền lô đồ án (Leaflet pane 446–450 trên overlay quy hoạch 400),
 // ngay dưới slot-tools: viền vàng lô đang chọn (maplibre-lots-outline-*) và công cụ vẫn nổi trên.
-// Thứ tự: nền che → lô mới (nền, hoa văn, viền) → ảnh scan → ranh nét đứt.
+// Thứ tự: nền che → lô mới → ranh nét đứt → ảnh scan (trên ranh ĐCCB khác).
 function orderGroup(map) {
   let layers;
   try { layers = map.getStyle().layers || []; } catch { return; }
@@ -382,12 +383,28 @@ function addChip(map, s, corners) {
   const el = document.createElement('div');
   el.className = 'adj-scanchip-icon';
   el.innerHTML = chipHtml(s);
-  ['mousedown', 'touchstart', 'dblclick', 'wheel', 'pointerdown'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation()));
-  el.addEventListener('input', (e) => {
-    const r = e.target.closest?.('[data-adj-op]');
-    if (r) scanOpts.onScanOpacity?.(r.dataset.adjOp, Number(r.value) || 0);
+  // Host phải có kích thước (không 0×0) để hit-test thanh range; chặn lan xuống canvas MapLibre.
+  const stopMap = (e) => { e.stopPropagation(); };
+  ['mousedown', 'touchstart', 'pointerdown', 'dblclick', 'wheel', 'contextmenu'].forEach((ev) => {
+    el.addEventListener(ev, stopMap, { capture: true });
   });
-  el.addEventListener('click', (e) => { e.stopPropagation(); scanOpts.onScanAction?.(e); });
+  const applyOpacity = (e) => {
+    const r = e.target?.closest?.('input[data-adj-op]');
+    if (!r) return;
+    const id = r.dataset.adjOp;
+    const v = Number(r.value);
+    const n = Number.isFinite(v) ? v : 0;
+    const out = el.querySelector(`[data-adj-opv="${id}"]`);
+    if (out) out.textContent = `${Math.round(n)}%`;
+    scanOpts.onScanOpacity?.(id, n);
+  };
+  el.addEventListener('input', applyOpacity);
+  el.addEventListener('change', applyOpacity);
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target?.closest?.('input[type="range"]')) return;
+    scanOpts.onScanAction?.(e);
+  });
   const marker = new ML.Marker({ element: el, anchor: 'top-left' }).setLngLat(chipCorner(map, corners)).addTo(map);
   scanChips.set(String(s.id), marker);
 }
@@ -414,10 +431,11 @@ function syncScans(map, list) {
     if (scanOnGl.get(id) !== key) {
       removeGl(map, SCAN_PREFIX, id);
       map.addSource(sid, { type: 'image', url: s.url, coordinates: s.corners });
+      // Đặt ngay dưới slot-tools (= trên cùng nhóm ĐCCB, kể cả ranh nét đứt)
       map.addLayer({
         id: sid, type: 'raster', source: sid,
         paint: { 'raster-opacity': s.opacity, 'raster-fade-duration': 0 }
-      }, map.getLayer(ITEMS.circle) ? ITEMS.circle : undefined);
+      }, map.getLayer(ANCHOR.tools) ? ANCHOR.tools : undefined);
       scanOnGl.set(id, key);
       removeChip(id);
     } else {
