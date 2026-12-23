@@ -1918,10 +1918,22 @@ function placeFloat(el, btn) {
     el.style.maxHeight = '';
     return;
   }
-  /* Desktop: #sketchPalette neo CSS (--edge / --float-gap / cột hẹp); không ghi đè top theo nút Phác thảo. */
+  /* Desktop #sketchPalette: mép trên = nút 2 (#btnOverview), mép dưới = đáy #btnSketch. */
   if (el.id === 'sketchPalette') {
-    el.style.top = '';
-    el.style.maxHeight = '';
+    const bar = btn.closest('.map-toolbar') || el.closest('.map-toolbar');
+    const topBtn = bar?.querySelector('#btnOverview');
+    if (!bar || !topBtn) {
+      el.style.top = '';
+      el.style.maxHeight = '';
+      return;
+    }
+    const barRect = bar.getBoundingClientRect();
+    const topRect = topBtn.getBoundingClientRect();
+    const sketchRect = btn.getBoundingClientRect();
+    const top = Math.max(0, Math.round(topRect.top - barRect.top));
+    const maxH = Math.max(72, Math.round(sketchRect.bottom - topRect.top));
+    el.style.top = `${top}px`;
+    el.style.maxHeight = `${maxH}px`;
     return;
   }
   const bar = el.closest('.map-toolbar');
@@ -2108,6 +2120,11 @@ export function initSketchLayer() {
   const pal = $('sketchPalette');
   const sketchBtn = $('btnSketch');
   sketchBtnTitle = sketchBtn?.title || '';
+  window.addEventListener('resize', () => {
+    if (!open) return;
+    placeFloat(pal, sketchBtn);
+    placeFloat($('btnSketchPin'), sketchBtn);
+  });
   pal?.querySelectorAll('[data-color]').forEach(b => { b.style.setProperty('--c', b.dataset.color); });
   document.addEventListener('pointerdown', (e) => {
     // #sketchColorPop nằm ngoài .sketch-pop-wrap. Đóng ngay pointerdown thì click màu không tới
