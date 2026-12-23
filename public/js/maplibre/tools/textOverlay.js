@@ -353,19 +353,24 @@ export function createTextOverlay(map, hooks = {}) {
     row.stemPath = null;
   }
 
-  function paintMarker(row, selectedId) {
+  function paintMarker(row, selectedId, hoveredId) {
     const it = row.item;
     const zoom = currentZoom(map);
     const displayPx = textDisplayPx(it, zoom);
+    const picked = selectedId === it.id;
+    const hovered = !picked && hoveredId === it.id;
     const bodyClass = [
       'sketch-text-body',
-      selectedId === it.id ? 'sketch-picked' : '',
-      selectedId === it.id ? 'sketch-edge' : ''
+      picked ? 'sketch-picked' : '',
+      picked ? 'sketch-edge' : '',
+      hovered ? 'sketch-hover' : ''
     ].filter(Boolean).join(' ');
     row.el.innerHTML = textHtml(it.text, it.color || '#22d3ee', displayPx, it)
       .replace(/class="sketch-text-body"/g, `class="${bodyClass}"`);
     row.el.dataset.sketchId = it.id;
     row.el.dataset.boxStyle = normalizeBoxStyle(it.boxStyle);
+    row.el.classList.toggle('is-hover', hovered);
+    row.el.classList.toggle('is-picked', picked);
 
     const p = it.pts?.[0];
     if (p) placeAt(map, row.el, p);
@@ -407,7 +412,7 @@ export function createTextOverlay(map, hooks = {}) {
     }
   }
 
-  function sync(items, selectedId) {
+  function sync(items, selectedId, hoveredId) {
     const texts = (items || []).filter((it) => it.tool === 'text');
     const keep = new Set(texts.map((it) => it.id));
     for (const [id, row] of markers) {
@@ -424,6 +429,12 @@ export function createTextOverlay(map, hooks = {}) {
         el.className = 'sketch-text maplibre-sketch-text';
         el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;z-index:2;';
         el.dataset.sketchId = it.id;
+        el.addEventListener('mouseenter', () => {
+          hooks.onHover?.(it.id);
+        });
+        el.addEventListener('mouseleave', () => {
+          if (hooks.getHoveredId?.() === it.id) hooks.onHover?.(null);
+        });
         el.addEventListener('click', (e) => {
           if (frameDrag?.activated || lastRightDragActivated) {
             e.preventDefault();
@@ -474,7 +485,7 @@ export function createTextOverlay(map, hooks = {}) {
         markers.set(it.id, row);
       }
       row.item = it;
-      paintMarker(row, selectedId);
+      paintMarker(row, selectedId, hoveredId);
     }
     if (editor?.lngLat) {
       placeAt(map, editor.panel || editor.ta, editor.lngLat);
@@ -490,7 +501,7 @@ export function createTextOverlay(map, hooks = {}) {
 
   function onMove() {
     for (const [, row] of markers) {
-      paintMarker(row, hooks.getSelectedId?.() ?? null);
+      paintMarker(row, hooks.getSelectedId?.() ?? null, hooks.getHoveredId?.() ?? null);
     }
     if (editor?.lngLat) {
       placeAt(map, editor.panel || editor.ta, editor.lngLat);

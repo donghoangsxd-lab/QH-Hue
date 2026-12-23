@@ -2241,14 +2241,16 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 #sketchStrokeWeight.sketch-weight[hidden] { display: none !important; }
 /* Nét phác thảo interactive:false nên không có .leaflet-interactive — bắt path.sketch-shape */
-path.sketch-shape.sketch-edge,
-.leaflet-interactive.sketch-edge {
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.85));
+/* Hover: quầng trắng mềm hơn trạng thái chọn (ui-spec: viền sáng nhẹ). */
+path.sketch-shape.sketch-edge:not(.sketch-picked),
+.leaflet-interactive.sketch-edge:not(.sketch-picked) {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px rgba(255, 255, 255, 0.62));
   cursor: pointer;
 }
 path.sketch-shape.sketch-picked,
 .leaflet-interactive.sketch-picked {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.95));
+  cursor: pointer;
 }
 /* Bỏ ô focus đen của trình duyệt khi click chọn nét phác thảo / chữ / núm đỉnh */
 .leaflet-container .leaflet-drawToolPane-pane path.leaflet-interactive:focus,
@@ -2273,8 +2275,14 @@ path.sketch-shape.sketch-picked,
   -webkit-tap-highlight-color: transparent;
 }
 .qh756-label-canvas { pointer-events: none; }
-.sketch-text-body.sketch-edge { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
+.sketch-text-body.sketch-edge:not(.sketch-picked),
+.sketch-text-body.sketch-hover {
+  outline: 1px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 .sketch-text-body.sketch-picked { outline: 1px solid #fff; outline-offset: 3px; border-radius: 2px; }
+.maplibre-sketch-text.is-hover { cursor: pointer; }
 .sketch-text-editor {
   position: absolute; z-index: 1000; min-width: 140px; margin: 0; padding: 0 2px; box-sizing: content-box;
   background: rgba(2, 6, 23, 0.55); border: 1px dashed currentColor; border-radius: var(--r-sm);
