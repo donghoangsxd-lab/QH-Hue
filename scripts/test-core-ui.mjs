@@ -2154,7 +2154,8 @@ for (const id of ['qhc-phong-dien', 'qhc-quang-dien', 'qhc-a-luoi', 'qhc-phu-ho'
 }
 
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
-assert.equal(manifest.display, 'standalone');
+assert.equal(manifest.display, 'fullscreen');
+assert.deepEqual(manifest.display_override, ['fullscreen', 'standalone']);
 assert.equal(manifest.start_url, '/');
 assert.equal(manifest.scope, '/');
 assert.equal(manifest.orientation, 'landscape');
@@ -2273,10 +2274,14 @@ assert.match(read('docs/ui-spec.md'), /#btnZoomWindow/);
 assert.match(read('public/js/zoomWindow.js'), /zoomToFitBox/);
 assert.match(read('public/js/app.js'), /initZoomWindow\(\[map, planMap\]\)/);
 assert.equal(toolIds.at(-1), 'btnRotateScreen');
-assert.ok(toolIds.indexOf('btnExpandBottomPanel') < toolIds.indexOf('btnRotateScreen'));
+assert.ok(toolIds.includes('btnFullscreen'), 'có #btnFullscreen trên toolbar');
+assert.ok(toolIds.indexOf('btnExpandBottomPanel') < toolIds.indexOf('btnFullscreen'));
+assert.ok(toolIds.indexOf('btnFullscreen') < toolIds.indexOf('btnRotateScreen'));
 assert.match(html, /id="btnRotateScreen"[^>]*title="Xoay màn hình"/);
 assert.match(html, /id="i-rotate"/);
-assert.match(html, /class="tb-scroll"[\s\S]*id="btnExpandBottomPanel"[\s\S]*<\/div>\s*<button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen"/);
+assert.match(html, /class="tb-scroll"[\s\S]*id="btnExpandBottomPanel"[\s\S]*<\/div>\s*<button type="button" class="ui-btn-format" id="btnFullscreen"[\s\S]*<button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen"/);
+assert.match(read('public/js/fullscreenToggle.js'), /requestFullscreen/);
+assert.match(read('public/js/app.js'), /initFullscreenToggle/);
 assert.match(css, /\.tb-rotate\s*\{[^}]*display:\s*none/);
 assert.match(css, /\.tb-scroll\s*\{[^}]*display:\s*contents/);
 const phoneScroll = css.slice(css.indexOf('/* phone-tool-scroll */'), css.indexOf('/* phone-tool-scroll-end */'));

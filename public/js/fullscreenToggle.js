@@ -1,0 +1,82 @@
+/**
+ * Nút toàn màn hình trên cột công cụ (#btnFullscreen).
+ * Tách khỏi mobileShell.js (không tự xin fullscreen lúc khóa chiều / cài PWA).
+ */
+
+const $ = (id) => document.getElementById(id);
+
+function fsEnabled() {
+  const doc = document;
+  return !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
+}
+
+function fsElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function resizeMaps() {
+  try {
+    window.__maplibreProto?.map?.resize?.();
+  } catch { /* */ }
+  try {
+    const leaflet = window.__qhMapEngine !== 'maplibre';
+    if (leaflet) {
+      import('./mapEngine.js').then(({ map, planMap }) => {
+        try { map?.invalidateSize?.({ pan: false }); } catch { /* */ }
+        try { planMap?.invalidateSize?.({ pan: false }); } catch { /* */ }
+      }).catch(() => {});
+    }
+  } catch { /* */ }
+  window.dispatchEvent(new Event('resize'));
+}
+
+function syncBtn() {
+  const btn = $('btnFullscreen');
+  if (!btn) return;
+  if (!fsEnabled()) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  const on = !!fsElement();
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.title = on ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  btn.setAttribute('aria-label', on ? 'Thoát toàn màn hình' : 'Toàn màn hình');
+  const use = btn.querySelector('use');
+  if (use) use.setAttribute('href', on ? '#i-minimize' : '#i-maximize');
+}
+
+async function toggleFullscreen() {
+  if (!fsEnabled()) return;
+  try {
+    if (fsElement()) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } else {
+      const el = document.documentElement;
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    }
+  } catch { /* người dùng từ chối / API lỗi */ }
+  // Đợi layout ổn rồi resize MapLibre / Leaflet (tránh viền đen).
+  requestAnimationFrame(() => {
+    resizeMaps();
+    setTimeout(resizeMaps, 120);
+  });
+}
+
+export function initFullscreenToggle() {
+  const btn = $('btnFullscreen');
+  if (!btn) return;
+  syncBtn();
+  btn.addEventListener('click', () => { void toggleFullscreen(); });
+  document.addEventListener('fullscreenchange', () => {
+    syncBtn();
+    resizeMaps();
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    syncBtn();
+    resizeMaps();
+  });
+}
