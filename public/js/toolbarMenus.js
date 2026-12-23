@@ -60,12 +60,14 @@ export function wireToolbarGroupMenus() {
       if (g.menu === 'measureChooser') {
         const dist = $('btnMeasureDist');
         const area = $('btnMeasureArea');
+        const profile = $('btnMeasureProfile');
         const cur = window.__maplibreTools?.getTool?.() || null;
         const onDist = cur === 'measure-distance' || dist?.classList.contains('active');
         const onArea = cur === 'measure-area' || area?.classList.contains('active');
-        if (onDist || onArea) {
+        const onProfile = cur === 'measure-profile' || profile?.classList.contains('active');
+        if (onDist || onArea || onProfile) {
           closeToolbarMenus();
-          (onArea ? area : dist)?.click();
+          (onArea ? area : onProfile ? profile : dist)?.click();
           return;
         }
       }
@@ -74,12 +76,14 @@ export function wireToolbarGroupMenus() {
       if (!willOpen) return;
       if (g.menu === 'measureChooser') {
         const cur = window.__maplibreTools?.getTool?.() || null;
+        const profileOn = cur === 'measure-profile' || $('btnMeasureProfile')?.classList.contains('active');
         const active = cur === 'measure-distance' ? 'distance'
           : cur === 'measure-area' ? 'area'
           : null;
         menu.querySelectorAll('[data-tb-value]').forEach((el) => {
           el.setAttribute('aria-checked', String(el.dataset.tbValue === active));
         });
+        $('btnMeasureProfile')?.setAttribute('aria-pressed', String(!!profileOn));
       }
       placeMenu(btn, menu);
     });

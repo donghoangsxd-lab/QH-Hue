@@ -1,5 +1,5 @@
 /**
- * Nút toàn màn hình trên cột công cụ (#btnFullscreen).
+ * Nút toàn màn hình trong menu Khung nhìn (#btnFullscreen).
  * Tách khỏi mobileShell.js (không tự xin fullscreen lúc khóa chiều / cài PWA).
  */
 
@@ -30,6 +30,17 @@ function resizeMaps() {
   window.dispatchEvent(new Event('resize'));
 }
 
+function setLabelText(btn, text) {
+  // Giữ icon SVG; cập nhật nhãn chữ sau icon (menu Khung nhìn).
+  const nodes = [...btn.childNodes];
+  let textNode = nodes.find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+  if (textNode) {
+    textNode.textContent = text;
+    return;
+  }
+  btn.appendChild(document.createTextNode(text));
+}
+
 function syncBtn() {
   const btn = $('btnFullscreen');
   if (!btn) return;
@@ -41,8 +52,10 @@ function syncBtn() {
   const on = !!fsElement();
   btn.classList.toggle('active', on);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  btn.title = on ? 'Thoát toàn màn hình' : 'Toàn màn hình';
-  btn.setAttribute('aria-label', on ? 'Thoát toàn màn hình' : 'Toàn màn hình');
+  const label = on ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  setLabelText(btn, label);
   const use = btn.querySelector('use');
   if (use) use.setAttribute('href', on ? '#i-minimize' : '#i-maximize');
 }

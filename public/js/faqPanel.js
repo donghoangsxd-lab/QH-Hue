@@ -129,32 +129,59 @@ function render(doc) {
   renderPriority(doc);
 }
 
+function syncFaqTriggers(on) {
+  document.querySelectorAll('[data-faq-open], #btnFaq').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-expanded', String(on));
+  });
+}
+
+function setFaqOpen(on) {
+  const panel = $('faqPanel');
+  if (!panel) return;
+  panel.hidden = !on;
+  syncFaqTriggers(!!on);
+  if (on) announceFloat('faq');
+  else clearFocus();
+}
+
+/** Mở panel hỏi đáp (từ Giới thiệu / Thông tin webapp). */
+export async function openFaqPanel() {
+  setFaqOpen(true);
+  try {
+    render(await loadFaq());
+  } catch (err) {
+    const list = $('faqList');
+    if (list) list.innerHTML = `<p class="faq-note">${escapeHtml(err.message || 'Không tải được bộ hỏi đáp.')}</p>`;
+  }
+}
+
+export function closeFaqPanel() {
+  setFaqOpen(false);
+}
+
+export async function toggleFaqPanel() {
+  const panel = $('faqPanel');
+  if (!panel) return;
+  if (panel.hidden) await openFaqPanel();
+  else closeFaqPanel();
+}
+
 export function initFaqPanel() {
   if (window.__qhFaqWired) return;
   window.__qhFaqWired = true;
-  const btn = $('btnFaq');
   const panel = $('faqPanel');
-  if (!btn || !panel) return;
-  const setOpen = (on) => {
-    panel.hidden = !on;
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-expanded', String(on));
-    if (on) announceFloat('faq');
-    else clearFocus();
-  };
-  document.addEventListener(FLOAT_OPEN_EVENT, (e) => { if (e.detail !== 'faq' && !panel.hidden) setOpen(false); });
-  btn.addEventListener('click', async () => {
-    const on = panel.hidden;
-    setOpen(on);
-    if (!on) return;
-    try {
-      render(await loadFaq());
-    } catch (err) {
-      const list = $('faqList');
-      if (list) list.innerHTML = `<p class="faq-note">${escapeHtml(err.message || 'Không tải được bộ hỏi đáp.')}</p>`;
-    }
+  if (!panel) return;
+  document.addEventListener(FLOAT_OPEN_EVENT, (e) => {
+    if (e.detail !== 'faq' && !panel.hidden) closeFaqPanel();
   });
-  $('faqClose')?.addEventListener('click', () => setOpen(false));
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest?.('[data-faq-open], #btnFaq');
+    if (!trigger) return;
+    e.preventDefault();
+    void toggleFaqPanel();
+  });
+  $('faqClose')?.addEventListener('click', () => closeFaqPanel());
   window.addEventListener(POP_METHOD_EVENT, () => { if (pack && !panel.hidden) render(pack); });
   $('faqWard')?.addEventListener('change', (e) => {
     const name = e.target.value;

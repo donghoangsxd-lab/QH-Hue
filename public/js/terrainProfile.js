@@ -74,11 +74,16 @@ function finishProgress(ok, text) {
 }
 
 export function initTerrainProfile(mapList) {
-  (mapList || []).filter(Boolean).forEach(m => {
-    cursors.push({ layer: L.layerGroup().addTo(m) });
-  });
+  if (typeof L !== 'undefined') {
+    (mapList || []).filter(Boolean).forEach((m) => {
+      try {
+        cursors.push({ layer: L.layerGroup().addTo(m) });
+      } catch { /* MapLibre-only: không có Leaflet map */ }
+    });
+  }
   const box = $('chkProfileScale1');
-  if (box) {
+  if (box && box.dataset.tpWired !== '1') {
+    box.dataset.tpWired = '1';
     trueScale = !!box.checked;
     box.addEventListener('change', () => {
       trueScale = !!box.checked;
@@ -125,6 +130,7 @@ function hideCursor() {
 }
 
 function showCursor(sample) {
+  if (typeof L === 'undefined' || !cursors.length) return;
   const key = `${sample.lat.toFixed(5)},${sample.lng.toFixed(5)}`;
   if (key === cursorKey) return;
   cursorKey = key;

@@ -1589,6 +1589,15 @@ body.compare-on .map-title-split { display: inline-flex; }
 .maplibregl-ctrl-attrib,
 .maplibregl-ctrl-attrib-button { display: none !important; }
 .tb-rotate { display: none; }
+/* Định vị GPS: chỉ điện thoại / cảm ứng — ẩn trên desktop web */
+#btnLocateGPS.tb-locate-phone,
+.tb-locate-phone { display: none !important; }
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  #btnLocateGPS.tb-locate-phone,
+  .tb-locate-phone { display: flex !important; }
+}
+html.is-phone #btnLocateGPS.tb-locate-phone,
+html.is-phone .tb-locate-phone { display: flex !important; }
 .tb-scroll { display: contents; }
 /* Nút 2D/3D: cùng khuôn nút cột phải, nhãn chữ 3D / 2D */
 .map-toolbar #btnToggle2d3d .tb-2d3d-label { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; line-height: 1; color: inherit; }
@@ -1767,12 +1776,12 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .faq-gap summary { cursor: pointer; color: var(--text-main); }
 .faq-gap p { margin: 6px 0; }
 
-/* PHÁC THẢO: panel hẹp sát trái .map-toolbar, cao đúng dãy nút #btnOverview → #btnSketch (8 nút, 7 khe).
+/* PHÁC THẢO: panel hẹp sát trái .map-toolbar, cao đúng dãy nút #btnOverview → #btnSketch (7 nút, 6 khe; FAQ đã vào Giới thiệu).
    sketchPalette.js đo lại --sk-h khi cột nút đổi. Lưới 3 cột × 10 hàng; nút tự chia chiều cao còn lại nên không cuộn.
    overflow:visible để khung phụ (.sketch-fly) mở ra bên trái. */
 .sketch-palette {
   --sketch-col-w: calc(126px * var(--k));
-  --sk-h: calc(8 * var(--tb-btn) + 7 * 6px);
+  --sk-h: calc(7 * var(--tb-btn) + 6 * 6px);
   --sk-label: calc(12px * var(--k));
   /* 42px = viền 2 + đệm 8 + 10 khe 2px + 2 vạch nhóm 6px */
   --sk-btn: calc((var(--sk-h) - 42px - 3 * var(--sk-label)) / 10);

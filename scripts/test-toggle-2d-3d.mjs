@@ -21,7 +21,8 @@ const toolbar = html.slice(html.indexOf('class="map-toolbar"'), html.indexOf('id
 assert.match(toolbar, /<button type="button" class="ui-btn-format tb-2d3d" id="btnToggle2d3d"[^>]*aria-pressed="false"><span class="tb-2d3d-label">3D<\/span><\/button>/, 'thiếu nút 2D/3D trong cột phải');
 const ids = [...toolbar.matchAll(/id="(btn[^"]+)"/g)].map((m) => m[1]);
 assert.ok(ids.indexOf('btnToggle2d3d') > ids.indexOf('btnViewMenu'), 'nút 2D/3D đứng sau nhóm Khung nhìn');
-assert.ok(ids.indexOf('btnToggle2d3d') < ids.indexOf('btnFaq'), 'nút 2D/3D đứng trước Hỏi đáp');
+assert.ok(ids.indexOf('btnToggle2d3d') < ids.indexOf('btnSketch'), 'nút 2D/3D đứng trước Phác thảo');
+assert.ok(!ids.includes('btnFaq'), 'Hỏi đáp không còn trên rail');
 assert.match(html, /id="btnToggle2d3d" title="Bật chế độ xem 3D"/, 'tooltip mặc định');
 assert.match(css, /\.map-toolbar #btnToggle2d3d \.tb-2d3d-label/, 'nhãn nút 2D/3D có style');
 

@@ -4,8 +4,8 @@
     {
       "id": "toolbar-merge",
       "title": "Gộp cột nút bên phải",
-      "text": "Toàn màn hình Android ẩn thanh trạng thái/điều hướng (navigationUI); khung khởi động căn giữa toàn TP Huế giữa hai rail; PWA fullscreen cạnh-to-cạnh; ẩn thời tiết trên điện thoại.",
-      "updated": "2026-12-23T22:20:00+07:00",
+      "text": "Khung nhìn: Chia đôi màn hình, Zoom theo khung, Toàn màn hình (trong menu); Định vị chỉ điện thoại; Hỏi đáp nằm trong Giới thiệu; Lát cắt địa hình hoạt động lại trên MapLibre và Leaflet.",
+      "updated": "2026-12-23T22:40:00+07:00",
       "priority": 1
     },
     {

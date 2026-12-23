@@ -17,6 +17,7 @@
 export const DRAW_CURSOR_TOOLS = new Set([
   'measure-distance',
   'measure-area',
+  'measure-profile',
   'sketch-point',
   'sketch-line',
   'sketch-polygon',
