@@ -27,11 +27,12 @@ const NHOM_COLOR = {
   'nang-luong': '#ea580c'
 };
 
-/** TT 16/2025/TT-BXD — HTKT giao thông. */
+/** TT 16/2025/TT-BXD — HTKT giao thông (Màu 1 tim / 7 lòng·bó vỉa / 5 hè). */
 const TT16_GT_LINE = {
   'tim-duong': { color: '#ff0000', weight: 2.2, dash: [12, 5, 2, 5], fillOp: 0 },
-  'long-duong': { color: '#1a1a1a', weight: 2.4, dash: null, fill: '#4a4a4a', fillOp: 0.32 },
-  'he-duong': { color: '#0000ff', weight: 2.2, dash: null, fill: '#2563eb', fillOp: 0.22 },
+  'long-duong': { color: '#1a1a1a', weight: 1.8, dash: null, fill: '#4a4a4a', fillOp: 0.32 },
+  // Hè đường (Màu 5): nét xanh mỏng hơn lòng/bó vỉa để không át tim đường.
+  'he-duong': { color: '#0000ff', weight: 1.15, dash: null, fill: '#2563eb', fillOp: 0.18 },
   'mat-cat': { color: '#64748b', weight: 1.5, dash: null, fillOp: 0 }
 };
 
@@ -48,12 +49,20 @@ export function assetHrefForHtkt(file) {
   return raw;
 }
 
+/**
+ * Id nguồn MapLibre ổn định theo lớp.
+ * Catalog QHPK dùng URL GCS làm layer.id — phần đầu giống nhau; chỉ cắt đầu
+ * (slice 80) làm mọi lớp giao thông một đồ án chung một source → lớp tải sau
+ * (Mặt đường / Bó vỉa) ghi đè Tim đường (~vài giây rồi mất).
+ */
 export function htktGisSourceId(layerId) {
-  const id = String(layerId || '')
+  const sanitized = String(layerId || '')
     .replace(/[^a-zA-Z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
-  return `htkt-gis-${id || 'x'}`;
+    .replace(/^-+|-+$/g, '');
+  if (!sanitized) return 'htkt-gis-x';
+  if (sanitized.length <= 96) return `htkt-gis-${sanitized}`;
+  // Giữ đầu + đuôi (tên file .geojson) để URL GCS dài vẫn khác nhau.
+  return `htkt-gis-${sanitized.slice(0, 40)}--${sanitized.slice(-48)}`;
 }
 
 export function foldGtLabel(s) {
@@ -64,7 +73,11 @@ export function foldGtLabel(s) {
     .toLowerCase();
 }
 
-/** Vai trò nét GT theo lớp + thuộc tính (tim / lòng / hè) — khớp chuyenNganh.gtRoadRole. */
+/**
+ * Vai trò nét GT theo lớp + thuộc tính — khớp chuyenNganh.gtRoadRole.
+ * Bó vỉa / lòng / mặt đường = Màu 7 (xám đen); hè / vỉa hè / lề = Màu 5 (xanh).
+ * Không gộp «bó vỉa» vào hè — trước đây layer «Bó vỉa» bị sơn xanh dày.
+ */
 export function gtRoadRole(layer, props = {}) {
   if (!layer || layer.sector !== 'giao-thong') return '';
   if (props.nhom === 'mat-cat') return 'mat-cat';
@@ -74,10 +87,12 @@ export function gtRoadRole(layer, props = {}) {
   ].filter(Boolean).join(' '));
   if (/mat[-_ ]?cat/.test(layerKey)) return 'mat-cat';
   if (/mang[-_ ]?luoi[-_ ]?giao[-_ ]?thong|tim[-_ ]?duong/.test(layerKey)) return 'tim-duong';
+  // Bó vỉa trước hè: tránh «bo via» trong thuộc tính bị nuốt sang he-duong.
+  if (/bo[-_ ]?via/.test(layerKey) || /bo[-_ ]?via/.test(propKey)) return 'long-duong';
   if (/long[-_ ]?duong/.test(propKey)) return 'long-duong';
-  if (/le[-_ ]?duong|he[-_ ]?duong|via[-_ ]?he|bo[-_ ]?via|le duong/.test(propKey)) return 'he-duong';
+  if (/le[-_ ]?duong|he[-_ ]?duong|via[-_ ]?he|le duong/.test(propKey)) return 'he-duong';
   if (/dai[-_ ]?phan[-_ ]?cach|bung[-_ ]?binh/.test(propKey)) return 'long-duong';
-  if (/bo[-_ ]?via|he[-_ ]?duong|via[-_ ]?he/.test(layerKey)) return 'he-duong';
+  if (/he[-_ ]?duong|via[-_ ]?he/.test(layerKey)) return 'he-duong';
   if (/mat[-_ ]?duong|long[-_ ]?duong/.test(layerKey)) return 'long-duong';
   return '';
 }

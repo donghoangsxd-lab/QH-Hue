@@ -2,7 +2,7 @@
  * Hồi quy: bật/tắt lớp con trong cây đồ án trên MapLibre.
  * 1) Bỏ tick «Quy hoạch sử dụng đất» → lọc lô theo ma_do_an (không để lô PMTiles còn hiện).
  * 2) Tick Giao thông / HTKT catalog GCS → vẽ GeoJSON qua htktGisGl (không chỉ giữ cờ).
- * 3) Tim đường z-order trên cùng; tick ranh-gioi khớp lọc MapLibre; cold open SDĐ/ranh đồng bộ.
+ * 3) Tim đường: source id không trùng URL GCS; bó vỉa ≠ hè xanh; cold open ranh mặc định tắt.
  * node scripts/test-plan-layer-toggle-gl.mjs
  */
 import assert from 'node:assert/strict';
@@ -63,12 +63,39 @@ assert.equal(
   'không vẽ SDĐ qua kênh HTKT'
 );
 assert.equal(htktGisEligible({ id: 'l3' }), false);
-assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Bó vỉa', file: '' }, {}), 'he-duong');
-assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mạng lưới giao thông', file: '' }, {}), 'tim-duong');
+
+// Vai trò TT16: bó vỉa = lòng (Màu 7), không phải hè xanh (Màu 5).
+assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Bó vỉa', file: '' }, {}), 'long-duong');
+assert.equal(
+  gtRoadRole({ sector: 'giao-thong', name: 'Mạng lưới giao thông', file: '' }, {}),
+  'tim-duong'
+);
 assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mặt đường bộ', file: '' }, {}), 'long-duong');
+assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Hè đường', file: '' }, {}), 'he-duong');
 assert.equal(gtRoadRole({ sector: 'giao-thong', name: 'Mặt cắt', file: '' }, {}), 'mat-cat');
-assert.equal(featurePaint({ sector: 'giao-thong', name: 'Bó vỉa' }, {}).color, '#0000ff');
+assert.equal(
+  gtRoadRole(
+    { sector: 'giao-thong', name: 'Chi tiết đường', file: '' },
+    { thanhphanduong: 'Bó vỉa' }
+  ),
+  'long-duong',
+  'thuộc tính bó vỉa → Màu 7'
+);
+assert.equal(
+  gtRoadRole(
+    { sector: 'giao-thong', name: 'Chi tiết đường', file: '' },
+    { thanhphanduong: 'Vỉa hè' }
+  ),
+  'he-duong',
+  'thuộc tính vỉa hè → Màu 5'
+);
+assert.equal(featurePaint({ sector: 'giao-thong', name: 'Bó vỉa' }, {}).color, '#1a1a1a');
 assert.equal(featurePaint({ sector: 'giao-thong', name: 'Mạng lưới giao thông' }, {}).color, '#ff0000');
+assert.equal(featurePaint({ sector: 'giao-thong', name: 'Hè đường' }, {}).color, '#0000ff');
+assert.ok(
+  featurePaint({ sector: 'giao-thong', name: 'Hè đường' }, {}).weight < 1.5,
+  'hè đường nét mỏng hơn trước'
+);
 assert.deepEqual(htktGisGeomKinds({ geomType: 'LineString' }), ['line']);
 assert.deepEqual(htktGisGeomKinds({ geomType: 'Polygon' }), ['fill', 'line']);
 
@@ -76,6 +103,17 @@ assert.deepEqual(htktGisGeomKinds({ geomType: 'Polygon' }), ['fill', 'line']);
 assert.ok(gtRoadZRank('tim-duong') > gtRoadZRank('he-duong'), 'tim đường trên hè');
 assert.ok(gtRoadZRank('tim-duong') > gtRoadZRank('long-duong'), 'tim đường trên lòng');
 assert.ok(gtRoadZRank('he-duong') > gtRoadZRank('long-duong'), 'hè trên lòng');
+
+// —— Root cause Tim đường: URL GCS dài không được cắt trùng source ——
+const gcsBase = 'https://storage.googleapis.com/hue-infra-data-us/chuyen-nganh/v1/qhpk-tt-phia-nam-0f29aa49/giao-thong/quy-hoach/';
+const srcTim = htktGisSourceId(gcsBase + 'mang-luoi-giao-thong.geojson');
+const srcBo = htktGisSourceId(gcsBase + 'bo-via.geojson');
+const srcMat = htktGisSourceId(gcsBase + 'mat-duong-bo.geojson');
+assert.notEqual(srcTim, srcBo, 'Tim đường ≠ Bó vỉa source');
+assert.notEqual(srcTim, srcMat, 'Tim đường ≠ Mặt đường source');
+assert.notEqual(srcBo, srcMat, 'Bó vỉa ≠ Mặt đường source');
+assert.match(srcTim, /mang-luoi-giao-thong/, 'giữ tên file Tim đường trong id');
+assert.match(srcBo, /bo-via/, 'giữ tên file Bó vỉa trong id');
 
 // —— Wiring nguồn ——
 const bridge = read('public/js/maplibre/schemeBridgeGl.js');
@@ -90,14 +128,17 @@ assert.match(pl, /function syncMlSchemeLots/, 'projectLayer phải có syncMlSch
 assert.match(pl, /g\.key === 'su-dung-dat'\) syncMlSchemeLots/, 'bật/tắt SDĐ gọi sync MapLibre');
 assert.match(pl, /syncSchemeLotsVisibility/, 'đồng bộ qua bridge');
 assert.match(pl, /function applyDefaultSddOn/, 'cold open: SDĐ mặc định bật');
+assert.match(pl, /function applyDefaultRanhOff/, 'cold open: ranh mặc định tắt');
 assert.match(pl, /function syncMlRanhLayer/, 'tick ranh-gioi sync MapLibre');
 assert.match(pl, /g\.key === 'ranh-gioi'\) syncMlRanhLayer/, 'bật/tắt ranh gọi syncMlRanhLayer');
 assert.match(pl, /maplibre\/ranhLayer\.js/, 'dynamic import ranhLayer');
+assert.match(pl, /ranhUserOn/, 'giữ tick ranh người dùng qua rebuild');
 
 const cn = read('public/js/chuyenNganh.js');
 assert.match(cn, /setHtktGisOnMapLibre/, 'chuyenNganh phải gọi htktGisGl');
 assert.match(cn, /maplibre\/htktGisGl\.js/, 'import động htktGisGl');
 assert.match(cn, /browseState\(\)\?\.axis === 'hatang'/, 'trục C không vẽ GeoJSON chồng CN');
+assert.match(cn, /bo\[-_ \]\?via[\s\S]{0,80}long-duong/, 'Leaflet gtRoadRole: bó vỉa → lòng');
 assert.doesNotMatch(
   cn,
   /if \(!handled && on\) \{\s*\/\/ Ngành khác trên ML: giữ cờ/,
@@ -111,17 +152,19 @@ const htkt = read('public/js/maplibre/htktGisGl.js');
 assert.match(htkt, /export async function setHtktGisLayer/);
 assert.match(htkt, /raiseHtktStacksByRole/, 'xếp lại z-order sau mỗi lớp GT');
 assert.match(htkt, /gtRoadZRank/, 'rank tim đường');
+assert.match(htkt, /sanitized\.slice\(-48\)|slice\(-48\)/, 'source id giữ đuôi URL GCS');
 assert.match(htkt, /ANCHOR\.labels/, 'lớp HTKT dưới slot labels');
 assert.match(htkt, /\/gcs\//, 'URL GCS qua Worker');
+assert.match(htkt, /weight: 1\.15/, 'hè đường mỏng');
 
 const ranh = read('public/js/maplibre/ranhLayer.js');
-assert.match(ranh, /isLayerHidden/, 'lọc ranh theo tick ranh-gioi');
-assert.match(ranh, /ranhSlugIsHidden/, 'pure helper ẩn slug');
-assert.match(ranh, /groups\[cap\] = cap === nextCap/, 'cold open: bật nhóm ranh của tab');
+assert.match(ranh, /projectLayerWanted|ranhSlugIsHidden/, 'lọc ranh theo tick ranh-gioi');
+assert.match(ranh, /for \(const cap of RANH_CAPS\) groups\[cap\] = false/, 'cold open: tắt nhóm ranh');
+assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-bật nhóm tab');
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z7', 'SHELL_V phải là 20261223z7');
+assert.equal(v, '20261223z8', 'SHELL_V phải là 20261223z8');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');
