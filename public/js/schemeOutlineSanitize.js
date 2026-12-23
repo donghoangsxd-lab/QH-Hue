@@ -4,6 +4,8 @@
  * Không đụng lô PMTiles / GeoJSON nội đồ án.
  */
 
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 const ADJUST_RE = /đi[eề]u\s*ch[ỉi]nh/i;
 
 export function foldSchemeName(raw) {
@@ -25,17 +27,7 @@ function polysOf(geometry) {
 }
 
 function ringAreaM2(ring) {
-  if (!Array.isArray(ring) || ring.length < 4) return 0;
-  const R = 6378137;
-  const rad = Math.PI / 180;
-  let total = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const p1 = ring[i];
-    const p2 = ring[(i + 1) % ring.length];
-    const p3 = ring[(i + 2) % ring.length];
-    total += (p3[0] - p1[0]) * rad * Math.sin(p2[1] * rad);
-  }
-  return Math.abs((total * R * R) / 2);
+  return geodesicAreaM2(ring);
 }
 
 function ringCentroid(ring) {

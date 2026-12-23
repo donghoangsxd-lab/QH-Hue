@@ -37,6 +37,8 @@ import { landColor } from './tt16Symbols.js';
 import { ensureSoTayItems } from './catalogTable.js';
 import { schemePickOptions } from './catalogTableCore.js';
 import { projectAreaOf } from './projectFiles.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 /** Phạm vi WGS84 quanh TP. Huế — tem chiếu ra ngoài coi là lệch CRS. */
 const HUE_LAT = [15.5, 17.2];
 const HUE_LNG = [106.5, 108.6];
@@ -627,7 +629,7 @@ function reclipLands() {
 
 function featureAreaM2(f) {
   if (!f || !f.geometry || typeof turf === 'undefined') return 0;
-  try { return turf.area(f); } catch (e) { return 0; }
+  try { return geodesicAreaM2(f); } catch (e) { return 0; }
 }
 
 function featureRings(f) {

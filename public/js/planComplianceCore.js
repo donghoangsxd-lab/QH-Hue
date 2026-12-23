@@ -1,3 +1,4 @@
+import { geodesicAreaM2 } from './workers/lib/measure.js';
 // Đối chiếu lô với cấp trên trực tiếp theo public/data/tuan-thu-lo/principles.json.
 // Không kết luận phù hợp khi thiếu mã, thiếu hình, hoặc nguyên tắc không áp dụng.
 // Trần diện tích (CXCC-01): mẫu số là phần giao phạm vi đang xem với vùng neo, không phải diện tích riêng của lô dịch vụ.
@@ -156,7 +157,7 @@ export function turfOps(turf) {
     area(g) {
       const f = asFeature(g);
       if (!f) return 0;
-      try { return Number(turf.area(f)) || 0; } catch { return 0; }
+      try { return Number(geodesicAreaM2(f)) || 0; } catch { return 0; }
     },
     intersect(a, b) { return pair('intersect', a, b); },
     union(a, b) { return pair('union', a, b); }

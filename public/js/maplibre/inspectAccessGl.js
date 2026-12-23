@@ -13,6 +13,7 @@ import { getViewMode } from '../planMap.js';
 import { geeApi } from '../api.js';
 import { BUFFER_COLORS, infraLabels, layerType } from '../state.js';
 import { escapeHtml, isApproved } from '../utils.js';
+import { ellipsoidDistanceM } from '../workers/lib/measure.js';
 
 // GL source / layer IDs cho inspect (tiền tố riêng, không đụng infra/lots)
 const SRC_ROUTES = 'ia-routes-src';
@@ -311,10 +312,8 @@ function raiseFlowLayers(map) {
 let _flow = null;
 
 function flowDistM(a, b) {
-  const R = 6371008.8, rad = Math.PI / 180;
-  const dLat = (b[0] - a[0]) * rad, dLng = (b[1] - a[1]) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  // path điểm [lat, lng]
+  return ellipsoidDistanceM(a[1], a[0], b[1], b[0]);
 }
 
 function flowPointAt(d, s) {

@@ -11,8 +11,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: phác thảo, lớp nền và lô QH",
-      "text": "Chia đôi: pill Đồng tâm/Lệch tâm/Giải thửa/× giữa trên (bật thửa địa chính cả hai nửa khi panel ẩn); droplist lớp hiện ngay, đổi kiểu không tải lại, click lô giữ lớp từng nửa và chọn 2 lô (Esc bỏ cả hai); MapLibre còn QHC giao thông, panel dưới A–F, ranh QHC 1/10.000, phác thảo, Lớp nền/môi trường và bấm lô QHC/QHPK/QHCT/QH 756.",
-      "updated": "2026-12-23T16:00:00+07:00",
+      "text": "Chia đôi: pill Đồng tâm/Lệch tâm/Giải thửa/× giữa trên (bật thửa địa chính cả hai nửa khi panel ẩn); droplist lớp hiện ngay, đổi kiểu không tải lại, click lô giữ lớp từng nửa và chọn 2 lô (Esc bỏ cả hai); MapLibre còn QHC giao thông, panel dưới A–F, ranh QHC 1/10.000, phác thảo, Lớp nền/môi trường, bấm lô QHC/QHPK/QHCT/QH 756, và đo diện tích/chiều dài trên ellipsoid WGS84 (khớp sát mặt phẳng VN-2000).",
+      "updated": "2026-12-23T17:30:00+07:00",
       "priority": 2
     },
     {

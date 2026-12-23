@@ -19,6 +19,8 @@ import { annotateCompliance } from './planCompliance.js';
 import { landPatternKey, TT16_STYLES, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, lotFillAlpha, washTone, washFillOpacity } from './tt16Symbols.js';
 import { attachLotBuildup } from './lotBuildup.js';
 import { lotBuildupSlotHtml } from './lotScreen.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 import {
   lotHeading, lotSymbol, lotEyebrowLabel, landUseWithSymbol, shortLandUse, metricGridHtml, landUseBannerHtml,
   landCardTabsHtml, regulationsPaneHtml, bindLandCardTabs, planningLotTipHtml, lotBannerLandUse
@@ -267,7 +269,7 @@ export async function qhctFeatureAt(latlng) {
     const a = Number(f.properties?.dienTich) || 0;
     let area = a;
     if (!area) {
-      try { area = turf.area(f); } catch { area = Infinity; }
+      try { area = geodesicAreaM2(f); } catch { area = Infinity; }
     }
     if (area < bestA) { best = f; bestA = area; }
   }
@@ -337,7 +339,7 @@ function qhctLot(f, latlng) {
   const color = (key && TT16_STYLES[key]?.color) || prop.mau || DEFAULT_COLOR;
   let areaM2 = Number(prop.dienTich) || 0;
   if (!areaM2) {
-    try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
+    try { areaM2 = geodesicAreaM2(f); } catch (e) { areaM2 = 0; }
   }
   return {
     geometry: f.geometry,

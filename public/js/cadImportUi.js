@@ -36,6 +36,8 @@ import {
   clearCadReviewMarkGl
 } from './maplibre/cadPreviewGl.js';
 import { fitBoundsGl, bboxFromFeatures, pointAround, mapGl } from './maplibre/cadDxfShared.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 // Diện tích tối thiểu theo loại (khớp config/constants.js → infraConfig.minSize)
 const MIN_SIZE = { "1-CV": 300, "2-BDX": 200, "3-MN": 800, "4-TH": 2000, "5-THCS": 2500, "7-YT": 1000, "8-VH": 500, "9-TM": 1500 };
@@ -1568,10 +1570,10 @@ function outsideBoundaryStats(parcels, boundary) {
     checked++;
     try {
       const poly = p.polygons.length === 1 ? turf.polygon(p.polygons[0]) : turf.multiPolygon(p.polygons);
-      const total = turf.area(poly);
+      const total = geodesicAreaM2(poly);
       if (!(total > 0) || turf.booleanWithin(poly, bound)) return;
       const diff = turf.difference(poly, bound);
-      if (diff && turf.area(diff) / total > 0.05) n++;
+      if (diff && geodesicAreaM2(diff) / total > 0.05) n++;
     } catch (e) { /* lô không cắt được với ranh */ }
   });
   return { n, checked };
@@ -1679,11 +1681,11 @@ function dropOutsideBoundary(parcels) {
     if (!p.polygons || !p.polygons.length) { kept.push(p); return; }
     try {
       const poly = p.polygons.length === 1 ? turf.polygon(p.polygons[0]) : turf.multiPolygon(p.polygons);
-      const total = turf.area(poly);
+      const total = geodesicAreaM2(poly);
       if (!(total > 0)) { kept.push(p); return; }
       if (turf.booleanWithin(poly, bound)) { kept.push(p); return; }
       const inter = turf.intersect(poly, bound);
-      const inside = inter ? turf.area(inter) : 0;
+      const inside = inter ? geodesicAreaM2(inter) : 0;
       if (inside / total < 0.05) { dropped++; return; }
       kept.push(p);
     } catch (e) { kept.push(p); }

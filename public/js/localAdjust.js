@@ -16,6 +16,8 @@ import { dismissReviewHost, reviewHostDirty } from './projectReview.js';
 import { projectLayersOf, cachedLots } from './projectFiles.js';
 import { landPatternKey, layerForPattern, TT16_STYLES } from './tt16Symbols.js';
 import { pdfProblem } from './adjustLayer.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 import {
   REVIEW_MAX_BYTES, LANDUSE_TABLES, classifyLand, landRowByKey, landSubKey,
   decisionKind, presetDecision, tagParcel, lotRadius, scoreRows, rowLabel, landSymbol, UNDETERMINED_KEY,
@@ -137,7 +139,7 @@ function intersectArea(feature, mask, maskBox) {
   if (!feature || !bboxHit(bboxOf(feature), maskBox)) return 0;
   try {
     const hit = turf.intersect(feature, mask);
-    return hit ? turf.area(hit) : 0;
+    return hit ? geodesicAreaM2(hit) : 0;
   } catch (e) { return 0; }
 }
 
@@ -147,10 +149,10 @@ function containsPoint(feature, lng, lat) {
 
 function insideRatio(inner, outer) {
   try {
-    const base = turf.area(inner);
+    const base = geodesicAreaM2(inner);
     if (!(base > 0)) return 0;
     const hit = turf.intersect(inner, outer);
-    return hit ? Math.min(1, turf.area(hit) / base) : 0;
+    return hit ? Math.min(1, geodesicAreaM2(hit) / base) : 0;
   } catch (e) { return 0; }
 }
 
@@ -177,7 +179,7 @@ function parcelsOf(entities, crs) {
     const feature = featureFromPolygons(p.polygons);
     if (!feature) return null;
     let area = Number(p.area) || 0;
-    try { area = turf.area(feature); } catch (e) { /* giữ diện tích DXF */ }
+    try { area = geodesicAreaM2(feature); } catch (e) { /* giữ diện tích DXF */ }
     return { id: `dxf${i}`, layer: p.layer, kind: p.kind, lat: p.lat, lng: p.lng, area, feature };
   }).filter(Boolean);
 }
@@ -217,7 +219,7 @@ function tagStored(p, i, kind, pop) {
     try { [lng, lat] = turf.pointOnFeature(feature).geometry.coordinates; } catch (e) { return null; }
   }
   let area = Number(p.area);
-  if (!(area > 0)) { try { area = turf.area(feature); } catch (e) { return null; } }
+  if (!(area > 0)) { try { area = geodesicAreaM2(feature); } catch (e) { return null; } }
   const layer = String(p.layer || '');
   const name = String(p.name || '');
   const pattern = landPatternKey(layer, name);
@@ -277,7 +279,7 @@ function clipTo(parcel, mask, maskBox) {
   }
   const pt = anchorOf(feature, parcel);
   let nextArea = area;
-  try { nextArea = turf.area(feature); } catch (e) { /* dùng phần giao */ }
+  try { nextArea = geodesicAreaM2(feature); } catch (e) { /* dùng phần giao */ }
   return { ...parcel, feature, area: nextArea, lat: pt.lat, lng: pt.lng };
 }
 
@@ -318,7 +320,7 @@ function hypoFrom(oldLots, mask, maskBox, incoming) {
     let diff = null;
     try { diff = turf.difference(lot.feature, mask); } catch (e) { diff = null; }
     if (!diff) { removed.push(lot); return; }
-    const area = turf.area(diff);
+    const area = geodesicAreaM2(diff);
     if (!(area > SLIVER_M2)) { removed.push(lot); return; }
     const pt = anchorOf(diff, lot);
     const next = { ...lot, feature: diff, area, lat: pt.lat, lng: pt.lng };
@@ -336,7 +338,7 @@ function housingOf(lots) {
 function coverPct(members, housing) {
   if (!housing) return null;
   let base = 0;
-  try { base = turf.area(housing); } catch (e) { return null; }
+  try { base = geodesicAreaM2(housing); } catch (e) { return null; }
   if (!(base > 0)) return null;
   const buffers = [];
   members.forEach(p => {
@@ -348,7 +350,7 @@ function coverPct(members, housing) {
   try {
     const hit = turf.intersect(covered, housing);
     if (!hit) return 0;
-    return Math.round(Math.min(100, turf.area(hit) / base * 100) * 10) / 10;
+    return Math.round(Math.min(100, geodesicAreaM2(hit) / base * 100) * 10) / 10;
   } catch (e) { return null; }
 }
 
@@ -417,7 +419,7 @@ function codeOfLot(lot) {
 function labelPoint(feature, frame, frameArea) {
   try {
     const part = turf.intersect(feature, frame);
-    if (!part || turf.area(part) < frameArea * 0.012) return null;
+    if (!part || geodesicAreaM2(part) < frameArea * 0.012) return null;
     const [lng, lat] = turf.pointOnFeature(part).geometry.coordinates;
     return [lat, lng];
   } catch (e) { return null; }
@@ -495,7 +497,7 @@ function drawMaps(ids, s) {
       L.geoJSON(s.mask, { interactive: false, style: { color: '#dc2626', weight: 3, fill: false, dashArray: '9 6' } }).addTo(m);
       const shown = m.getBounds();
       const frame = turf.bboxPolygon([shown.getWest(), shown.getSouth(), shown.getEast(), shown.getNorth()]);
-      const frameArea = turf.area(frame);
+      const frameArea = geodesicAreaM2(frame);
       land.forEach(l => {
         const code = codeOfLot(l);
         const at = code ? labelPoint(l.feature, frame, frameArea) : null;
@@ -854,7 +856,7 @@ async function runAdjust() {
     const unknown = incoming.filter(l => !l.landKey).length;
     if (unknown) extra.push(`${unknown} hatch chưa nhận tên layer Thông tư 16, diện tích xếp vào Chưa xác định.`);
     const lead = [
-      `${LANDUSE_TABLES[kind].short}, dân số quy hoạch ${fmtNum(pop)} người, phạm vi ${fmtNum(haOf(turf.area(drawing.mask)))} ha.`,
+      `${LANDUSE_TABLES[kind].short}, dân số quy hoạch ${fmtNum(pop)} người, phạm vi ${fmtNum(haOf(geodesicAreaM2(drawing.mask)))} ha.`,
       areaBad ? 'Có chỉ tiêu giảm xuống dưới 100% sau khi cộng trừ diện tích điều chỉnh vào cả đồ án.'
         : (lines.some(r => r.short) ? 'Không có chỉ tiêu nào giảm thêm xuống dưới 100%. Một số chỉ tiêu vốn đã dưới 100%.' : 'Các chỉ tiêu có quy định quy mô vẫn từ 100% trở lên.'),
       ...coverNotes,
@@ -921,7 +923,7 @@ export async function adjustRecordFromDxf(file, { name, crs, overrides = {} }) {
     build,
     layers: [...groups.values()].sort((a, b) => b.area - a.area),
     kind,
-    area: turf.area(drawing.mask),
+    area: geodesicAreaM2(drawing.mask),
     loose: extent.how === 'khung'
   };
 }

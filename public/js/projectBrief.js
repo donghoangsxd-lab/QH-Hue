@@ -17,6 +17,8 @@ import { loadQhc25Scale, qhcScaleBriefHtml } from './qhc25Scale.js';
 import { getLevel, LEVEL_EVENT } from './mapLevel.js';
 import { sddScanBriefHtml, syncSddScanBrief } from './schemeSddScan.js';
 import { computeProjectCover, showProjectCover, clearProjectCover, coverLotsOf } from './projectCover.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 import {
   CHECK_STEPS, CHECK_GROUPS, CHECK_LABELS, checkStepById, checkStepOfRow, checkKindOf, planLotsOf,
   evaluateStep, stepCoverRows, summarizeChecks
@@ -62,7 +64,7 @@ function entryOf(name) {
 
 function areaM2(geom) {
   if (!geom || typeof turf === 'undefined') return 0;
-  try { return turf.area(turf.feature(geom)); } catch (e) { return 0; }
+  try { return geodesicAreaM2(turf.feature(geom)); } catch (e) { return 0; }
 }
 
 function boxesOverlap(a, b) {
@@ -108,7 +110,7 @@ async function unionArea(geoms, token, simplify) {
     if (i % 6 === 5) await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (!acc || token !== seq) return 0;
-  try { return turf.area(acc); } catch (e) { return 0; }
+  try { return geodesicAreaM2(acc); } catch (e) { return 0; }
 }
 
 async function clippedArea(geoms, mask, token, simplify) {

@@ -16,6 +16,8 @@ import { wardNameAt, outerWardLines } from '../mapEngine.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { browseState } from '../facetStore.js';
 import { htPointsForView } from './htScenario.js';
+import { geodesicAreaM2 } from '../workers/lib/measure.js';
+
 import {
   BUFFER_COLORS,
   FALLBACK_POINT,
@@ -130,7 +132,7 @@ function cityPieAnchor() {
     for (const w of wards) {
       if (!w.geometry) continue;
       try {
-        const area = turf.area(w.geometry);
+        const area = geodesicAreaM2(w.geometry);
         const [x, y] = turf.centroid(w.geometry).geometry.coordinates;
         sx += x * area;
         sy += y * area;

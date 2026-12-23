@@ -8,6 +8,8 @@ import { QH756_LAND_NAMES, qh756LandName } from './qh756LandNames.js';
 import { getLotOpacity, LOT_OPACITY_EVENT, TRAFFIC_WASH_EVENT, washTone, washFillOpacity } from './tt16Symbols.js';
 import { analyzeParcelZones, parcelZonesHtml, planPlace } from './planLandStats.js';
 import { escapeHtml } from './utils.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 import {
   QH756_LABEL_FONT_PX,
   QH756_LABEL_MIN_ZOOM,
@@ -197,7 +199,7 @@ export async function qh756LotAt(latlng) {
       if (!turf.booleanPointInPolygon(pt, turf.feature(f.geometry))) continue;
       const a = Number(f.properties?.area) > 0
         ? Number(f.properties.area)
-        : turf.area(turf.feature(f.geometry));
+        : geodesicAreaM2(turf.feature(f.geometry));
       if (a < bestArea) {
         best = f;
         bestArea = a;

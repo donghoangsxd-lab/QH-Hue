@@ -13,6 +13,8 @@ import { wardNameAt } from './mapEngine.js';
 import { patchCachedLand, patchCachedLands, removeCachedLot, retypeCachedInfra, cachedLots, convertCachedLand } from './projectFiles.js';
 import { LAND_LABELS, landLabel, landPatternKey, layerForPattern, TT16_LAND_KEYS, TT16_STYLES } from './tt16Symbols.js';
 import { startShapeEdit, vertexCount, SHAPE_MAX_VERTICES } from './lotShapeEdit.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 let reloadInfra = null;
 
@@ -221,7 +223,7 @@ function bindLandExtras(popup, form, land, msg) {
     edited = geom;
     let area = 0;
     try {
-      area = turf.area(turf.feature(geom));
+      area = geodesicAreaM2(turf.feature(geom));
       kinked = kinksOf(geom) > baseKinks;
     } catch (e) { kinked = true; }
     const before = Number(land.area) || 0;

@@ -7,6 +7,8 @@ import { reviewRowsFor, REVIEW_ROWS, COVER_TYPE_PATTERNS, coverPatternOf, coverP
 import { parkTierOf } from './state.js';
 import { isLevelPair } from './splitPair.js';
 import { isMapLibreEngine, showCoverGl, clearCoverGl, setCoverPairProbe } from './maplibre/projectCoverGl.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const COVER_PANE = 'projectCoverPane';
 // Trên lô đất (z 440) và quầng (z 445), dưới mask ngoài ranh (z 620).
@@ -68,7 +70,7 @@ function housingUnionOf(list) {
   const housingUnion = unionAll(housingFeats);
   let housingM2 = 0;
   if (housingUnion) {
-    try { housingM2 = turf.area(housingUnion); } catch (e) { housingM2 = 0; }
+    try { housingM2 = geodesicAreaM2(housingUnion); } catch (e) { housingM2 = 0; }
   }
   housingMemo = { list, housingUnion, housingM2 };
   return housingMemo;
@@ -115,7 +117,7 @@ function lotAreaM2(lot) {
   const a = Number(lot.area);
   if (a > 0) return a;
   if (!lot.geometry || typeof turf === 'undefined') return 0;
-  try { return turf.area(feat(lot.geometry)); } catch (e) { return 0; }
+  try { return geodesicAreaM2(feat(lot.geometry)); } catch (e) { return 0; }
 }
 
 function radiusForType(typeKey, lot) {
@@ -190,7 +192,7 @@ export function computeProjectCover({ boundary, lots, typeKey, pop, label }) {
     if (coveredGeom) {
       const hit = polyPair('intersect', housingUnion, feat(coveredGeom));
       housingCoveredGeom = hit ? geomOf(hit) : null;
-      try { coveredHousingM2 = hit ? turf.area(hit) : 0; } catch (e) { coveredHousingM2 = 0; }
+      try { coveredHousingM2 = hit ? geodesicAreaM2(hit) : 0; } catch (e) { coveredHousingM2 = 0; }
     }
     if (gapGeom) {
       const miss = polyPair('intersect', housingUnion, feat(gapGeom));

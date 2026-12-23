@@ -34,6 +34,8 @@ import { lotBuildupSlotHtml } from './lotScreen.js';
 import { qh756LotAt, parcelQh756Html } from './qh756SddLayer.js';
 import { bindGeomHoverTip, bindOuterEdgeClip } from './hoverTip.js';
 import { tilesForBox, hienTrangResult, hienTrangHtml } from './cadastreHienTrang.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -1146,7 +1148,7 @@ export function openMeasurePlan(ring, targetMap, opts = {}) {
   const geom = { type: 'Polygon', coordinates: [ring] };
   let area = 0;
   let bounds = null;
-  try { area = turf.area(geom); } catch { area = 0; }
+  try { area = geodesicAreaM2(geom); } catch { area = 0; }
   try { bounds = L.geoJSON(geom).getBounds(); } catch { bounds = null; }
   let lat = null;
   let lng = null;
@@ -1235,7 +1237,7 @@ function lotContains(geom, lng, lat) {
 function lotM2(lot) {
   const n = Number(lot && lot.area);
   if (n > 0) return n;
-  try { return turf.area(turf.feature(lot.geometry)); } catch { return Number.POSITIVE_INFINITY; }
+  try { return geodesicAreaM2(turf.feature(lot.geometry)); } catch { return Number.POSITIVE_INFINITY; }
 }
 
 const lotDeps = () => ({ contains: lotContains, area: lotM2, levelOf: planLevelOf });

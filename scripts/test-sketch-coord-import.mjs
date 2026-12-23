@@ -90,10 +90,13 @@ G2     1.800.203,00    587.313,00`;
     assert.equal(p.outside, false);
   }
 
-  // Diện tích mặt phẳng VN-2000 ≈ 59,95 ha (dung sai < 0,2 ha)
-  const expectedHa = 59.95;
-  const delta = Math.abs(pack.areaHa - expectedHa);
-  assert.ok(delta < 0.2, `areaHa=${pack.areaHa} lệch ${delta} so với ${expectedHa}`);
+  // Ellipsoid WGS84 ≈ 59,91 ha (mặt phẳng VN-2000 59,9084 ha; lệch < 0,02 ha — không còn cầu ~60,25 ha)
+  const planeHa = 59.9084;
+  const deltaHa = Math.abs(pack.areaHa - planeHa);
+  assert.ok(deltaHa < 0.02, `areaHa=${pack.areaHa} lệch ${deltaHa} so với ${planeHa}`);
+  const periRef = 3943.9;
+  const deltaPeri = Math.abs(pack.lengthM - periRef);
+  assert.ok(deltaPeri < 2, `chu vi=${pack.lengthM} lệch ${deltaPeri} so với ${periRef}`);
   console.log(`M1–M7: ${pack.points.length} điểm, areaHa=${pack.areaHa.toFixed(4)}, chu vi=${pack.lengthM.toFixed(1)} m`);
   console.log('  WGS84:', pack.points.map((p) => `${p.label}(${p.lat.toFixed(5)},${p.lng.toFixed(5)})`).join(' '));
 }

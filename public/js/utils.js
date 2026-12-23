@@ -2,6 +2,8 @@
  * Tiện ích dùng chung: chống XSS khi ghép HTML, định dạng số kiểu Việt Nam, khoảng cách, tải thư viện khi cần.
  */
 export { startTaskProgress } from './loadProgress.js';
+import { ellipsoidDistanceM } from './workers/lib/measure.js';
+
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 // Mọi chuỗi lấy từ dữ liệu (tên công trình, phường, ghi chú...) phải qua hàm này trước khi đưa vào innerHTML
@@ -96,12 +98,7 @@ export function planRows(plan) {
 }
 
 export function distanceMeters(lat1, lng1, lat2, lng2) {
-  const R = 6371000;
-  const toRad = (d) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  return ellipsoidDistanceM(lng1, lat1, lng2, lat2);
 }
 
 // Cỡ chữ nhãn phường theo mức zoom (8px ở zoom 11 → 16px ở zoom 17)

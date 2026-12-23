@@ -1,9 +1,9 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as turf from '@turf/turf';
+import { geodesicAreaM2 } from '../public/js/workers/lib/measure.js';
 
 const turfApi = {
-  area: turf.area,
   polygon: turf.polygon,
   multiPolygon: turf.multiPolygon,
   intersect: turf.intersect,
@@ -14,6 +14,7 @@ const turfApi = {
   featureCollection: turf.featureCollection
 };
 globalThis.turf = turfApi;
+const area = geodesicAreaM2;
 const { clipPriority, sanitizeGeom, subtractMasks } = await import('../public/js/planClip.js');
 
 function square(x, y, s) {
@@ -43,11 +44,11 @@ const mixed = await clipPriority(subject, [bowtie, collapsed, good], { minArea: 
 assert.ok(mixed.skipped >= 1, 'lô tụt đỉnh phải bị bỏ');
 const goodPart = mixed.parts.find((p) => p.index === 2);
 assert.ok(goodPart, 'lô lành sau lô hỏng vẫn được cắt');
-const goodArea = turf.area(good);
+const goodArea = area(good);
 assert.ok(Math.abs(goodPart.area - goodArea) / goodArea < 0.02);
 const bow = mixed.parts.find((p) => p.index === 0);
 assert.ok(bow && bow.area > 1000, 'đa giác tự cắt vẫn cho ra diện tích');
-assert.ok(mixed.parts.reduce((s, p) => s + p.area, 0) < turf.area(subject) * 1.05);
+assert.ok(mixed.parts.reduce((s, p) => s + p.area, 0) < area(subject) * 1.05);
 
 const realIntersect = turfApi.intersect;
 turfApi.intersect = function intercept(...args) {
@@ -104,25 +105,26 @@ const corner = rect(107.5, 16.45, 0.002, 0.002);
 // Thứ tự file: nền, rồi đường, rồi góc (góc nằm trên). clipPriority nhận lớp trên trước.
 const pile = await clipPriority(sketch, [corner, road, bottom], { minArea: 0.5 });
 const covered = pile.parts.reduce((s, p) => s + p.area, 0);
-const geomSum = pile.parts.reduce((s, p) => s + turf.area(p.geom), 0);
-const sketchArea = turf.area(sketch);
+const geomSum = pile.parts.reduce((s, p) => s + area(p.geom), 0);
+const sketchArea = area(sketch);
 assert.ok(Math.abs(geomSum - covered) / covered < 0.02, 'diện tích hình highlight = phần có lô');
-const restArea = pile.rest ? turf.area(pile.rest) : 0;
+const restArea = pile.rest ? area(pile.rest) : 0;
 assert.ok(Math.abs(covered + restArea - sketchArea) / sketchArea < 0.03, 'các nhóm cộng phần trống = vùng đo');
 const top = pile.parts.find((p) => p.index === 0);
 const pair = (a, b) => turf.featureCollection([turf.feature(a), turf.feature(b)]);
-const topAlone = turf.area(turf.intersect(pair(sketch, corner)));
+const topAlone = area(turf.intersect(pair(sketch, corner)));
 assert.ok(Math.abs(top.area - topAlone) / topAlone < 0.05, 'lớp trên giữ nguyên phần giao');
 const under = pile.parts.find((p) => p.index === 2);
-assert.ok(under.area < turf.area(turf.intersect(pair(sketch, bottom))) * 0.95);
+assert.ok(under.area < area(turf.intersect(pair(sketch, bottom))) * 0.95);
 
 const mask = rect(107.5, 16.45, 0.005, 0.01);
 const cut = await subtractMasks(sketch, [mask]);
 assert.ok(cut.removed.length === 1);
-const left = cut.geom ? turf.area(cut.geom) : 0;
+const left = cut.geom ? area(cut.geom) : 0;
 assert.ok(left > 0 && left < sketchArea * 0.7);
 const removedInside = await clipPriority(sketch, cut.removed, { minArea: 0 });
 const removedArea = removedInside.parts.reduce((s, p) => s + p.area, 0);
 assert.ok(Math.abs(left + removedArea - sketchArea) / sketchArea < 0.03);
 
 console.log('test-plan-clip: ok');
+

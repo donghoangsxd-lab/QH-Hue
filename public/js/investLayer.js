@@ -31,6 +31,8 @@ import { parcelQhctHtml } from './qhctLayer.js';
 import { setQuietProjectOutline, restoreInspectFocus } from './projectLayer.js';
 import { metricCellsHtml } from './lotPopup.js';
 import { GROUP_LOOK, lookOf, sectorOf, groupPinIcon } from './investPinLook.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const DROP_PATH = 'M35 2C16.8 2 2 16.8 2 35c0 21 24 41 31 57a2.2 2.2 0 004 0c7-16 31-36 31-57C68 16.8 53.2 2 35 2z';
 // Glyph viewBox 24×24; vẽ trong vòng trắng rồi scale 1.5 tại tâm giọt.
@@ -642,7 +644,7 @@ function areaTextOf(sheet, geom) {
   if (listed) return listed;
   if (geom) {
     try {
-      const a = turf.area(geom);
+      const a = geodesicAreaM2(geom);
       if (a > 0) return a >= 10000 ? `${fmtNum(a / 10000)} ha` : `${fmtNum(Math.round(a))} m²`;
     } catch { /* ranh hỏng thì bỏ */ }
   }
@@ -859,10 +861,10 @@ function investCardAreaText(st, row) {
     let m2 = 0;
     (st.members || []).forEach(m => {
       if (!m?.geometry) return;
-      try { m2 += turf.area(m); } catch { /* bỏ mảnh hỏng */ }
+      try { m2 += geodesicAreaM2(m); } catch { /* bỏ mảnh hỏng */ }
     });
     if (m2 <= 0) {
-      try { m2 = turf.area(st.geom); } catch { m2 = 0; }
+      try { m2 = geodesicAreaM2(st.geom); } catch { m2 = 0; }
     }
     if (m2 > 0) return `${fmtNum(m2 / 10000)} ha`;
   }
@@ -2372,7 +2374,7 @@ function attachGeomToCard(st, geometry) {
   st.cache.clear();
   st.pendingBound = [];
   let area = 0;
-  try { area = turf.area(turf.feature(geometry)); } catch { area = 0; }
+  try { area = geodesicAreaM2(turf.feature(geometry)); } catch { area = 0; }
   st.areaText = area >= 10000 ? `${fmtNum(area / 10000)} ha` : `${fmtNum(Math.round(area))} m²`;
   clearBoundPreview();
   paintCard();
@@ -2646,7 +2648,7 @@ function openCard(feature, layer, targetMap) {
   setQuietProjectOutline(!!geom);
   const tab = isPlanLevel(getLevel()) ? getLevel() : 'qhpk';
   let area = 0;
-  members.forEach(m => { if (!m.geometry) return; try { area += turf.area(m); } catch { /* mảnh hỏng thì bỏ qua */ } });
+  members.forEach(m => { if (!m.geometry) return; try { area += geodesicAreaM2(m); } catch { /* mảnh hỏng thì bỏ qua */ } });
   // Thẻ thông tin: diện tích luôn theo ranh, đơn vị ha.
   const areaText = area > 0 ? `${fmtNum(area / 10000)} ha` : '';
   investPicked = feature.properties?.groupId || feature.properties?._key || investPicked;

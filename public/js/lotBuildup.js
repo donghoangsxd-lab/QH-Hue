@@ -6,6 +6,8 @@ import { gbaFootprintsIn } from './gbaLayer.js';
 import { heightAt, loadBuildingHeights } from './bldgHeight.js';
 import { buildupHtml, floorsFromHeight, lotBuildupButtonHtml, LOT_BUILDUP_LABEL } from './lotScreen.js';
 import { withAssetVersion } from './gbaVersion.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const MAX_TILES = 48;
 const BUILDUP_PANE = 'lotBuildupPane';
@@ -109,7 +111,7 @@ function loadOverridePack() {
           try {
             let poly = turf.polygon(ring);
             if (turf.rewind) poly = turf.rewind(poly);
-            if (turf.area(poly) < 80) return;
+            if (geodesicAreaM2(poly) < 80) return;
             if (f.properties.draw) parts.push(poly);
             if (floors > 0) zones.push({ poly, floors, minArea: Number(f.properties.minArea) || 0 });
           } catch (e) { /* vòng hỏng */ }
@@ -310,14 +312,14 @@ async function measure(lotFeature, polys, heights, heightReady, zones) {
     try { clipped = turf.intersect(poly, lotFeature); } catch (e) { clipped = null; }
     try { outside = turf.difference(poly, lotFeature); } catch (e) { outside = null; }
     if (outside) {
-      const outArea = turf.area(outside);
+      const outArea = geodesicAreaM2(outside);
       if (outArea >= 0.5) {
         outM2 += outArea;
         outsides.push(outside);
       }
     }
     if (!clipped) continue;
-    const area = turf.area(clipped);
+    const area = geodesicAreaM2(clipped);
     if (!(area >= 0.5)) continue;
     insides.push(clipped);
     count += 1;
@@ -329,7 +331,7 @@ async function measure(lotFeature, polys, heights, heightReady, zones) {
       if (minM == null || meters < minM) minM = meters;
       if (maxM == null || meters > maxM) maxM = meters;
     }
-    const published = center ? publishedFloors(center, turf.area(poly), zones) : null;
+    const published = center ? publishedFloors(center, geodesicAreaM2(poly), zones) : null;
     const storey = published != null ? published : floorsFromHeight(meters);
     if (storey == null) {
       if (heightReady) missingHeight += 1;
@@ -361,7 +363,7 @@ async function compute(lot) {
   if (!turf || !feature) return { html: '<span>Không có ranh lô để đối chiếu.</span>' };
   const box = bboxOf(feature);
   if (!box) return { html: '<span>Không tính được diện tích lô.</span>' };
-  const lotM2 = turf.area(feature);
+  const lotM2 = geodesicAreaM2(feature);
   let pack;
   try {
     pack = await gbaFootprintsIn(box);

@@ -6,6 +6,7 @@ import { geeApi } from './api.js';
 import { escapeHtml, ico, setStatusContent, showToast, wardStatHtml } from './utils.js';
 import { queryOverpassHedged } from './serviceArea.js';
 import { yearsText } from './newDev.js';
+import { ellipsoidDistanceM } from './workers/lib/measure.js';
 
 const QUERY_TIMEOUT_MS = 170000; // xã miền núi rộng hàng trăm km²
 const QUERY_HEDGE_MS = 25000;    // truy vấn nặng: chờ lâu hơn mới hỏi thêm máy chủ Overpass khác
@@ -22,7 +23,7 @@ const ALLEY_NAME = /^(kiệt|kiet|hẻm|ngõ|ngách)(\s|$)/i;
 const SKIP_SERVICE = /^(parking_aisle|driveway|drive-through|emergency_access)$/;
 const DUAL_RATIO = 0.5; // các đoạn 1 chiều cùng tên có tổng véc-tơ < 50% tổng chiều dài → đường đôi (2 chiều ngược nhau)
 
-const R = 6371008.8, RAD = Math.PI / 180;
+const R = 6371008.8, RAD = Math.PI / 180; // R/RAD còn dùng chiếu equirect khi dựng lưới mật độ
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const KM_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
@@ -82,7 +83,7 @@ function packNetworkParts(elements) {
   return parts;
 }
 
-const segLen = (a, b) => R * Math.hypot((b.lat - a.lat) * RAD, (b.lon - a.lon) * RAD * Math.cos((a.lat + b.lat) / 2 * RAD));
+const segLen = (a, b) => ellipsoidDistanceM(a.lon, a.lat, b.lon, b.lat);
 
 /**
  * Đường Overpass (out tags geom) + ranh phường → { main, kiet, trunk, bike } km; đoạn thuộc phường xét theo trung điểm.

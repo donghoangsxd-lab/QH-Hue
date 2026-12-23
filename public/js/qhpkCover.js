@@ -7,6 +7,8 @@ import { state } from './state.js';
 import { GENERAL_PLANS, CORE_AREAS, CORE_ZONE_ID, GP_KINDS, planLevelOf, planProjectOf } from './generalPlan.js';
 import { loadScopes } from './generalPlanUi.js';
 import { bareName } from './urbanStatus.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const ROUND_PRECISIONS = [7, 6];
 // Đồ án thuộc phường khi lô đất của đồ án trong phường đạt từ 5 ha
@@ -58,7 +60,7 @@ function coveredIn(shape, cover) {
   const hits = cover.filter(p => boxHit(box, p.box)).map(p => p.c);
   if (!hits.length) return 0;
   const x = retry(turf.intersect, shape, hits.length === 1 ? turf.polygon(hits[0]) : turf.multiPolygon(hits));
-  return x === FAILED ? null : x ? turf.area(x) : 0;
+  return x === FAILED ? null : x ? geodesicAreaM2(x) : 0;
 }
 
 const sumOf = (o) => Object.values(o || {}).reduce((s, v) => s + (Number(v) || 0), 0);
@@ -86,7 +88,7 @@ function countByShape(shape, qhpk) {
   return qhpk.filter(f => {
     if (!boxHit(box, turf.bbox(f))) return false;
     const x = retry(turf.intersect, shape, f);
-    return x && x !== FAILED && turf.area(x) >= WARD_MIN_M2;
+    return x && x !== FAILED && geodesicAreaM2(x) >= WARD_MIN_M2;
   }).length;
 }
 
@@ -143,7 +145,7 @@ export function qhpkCoverRows(onProgress = null) {
     for (const [i, def] of defs.entries()) {
       say(`Đang tính diện tích trong từng đô thị… ${i + 1}/${defs.length}`);
       await sleep(0);
-      const total = def.shape ? turf.area(def.shape) : null;
+      const total = def.shape ? geodesicAreaM2(def.shape) : null;
       const covered = def.shape ? coveredIn(def.shape, cover) : null;
       // Không kẹp covered ≤ total: dashboard hiện % thật; >100% = chồng lấn ranh.
       rows.push({

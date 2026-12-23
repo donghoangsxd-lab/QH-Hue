@@ -32,6 +32,8 @@ import {
 import { adjustBoundaryTipText, extractAdjustQdNumber, normalizeQdNumber } from './maplibre/adjustTip.js';
 import { mapGl } from './maplibre/cadDxfShared.js';
 import { pickDecisionCite } from './decisionCite.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 import {
   resolveAdjustLotKey,
   isUnusableLandFill,
@@ -1488,7 +1490,7 @@ function openLotForm(popup, it, lot, index) {
     edited = geom;
     let area = 0;
     try {
-      area = turf.area(turf.feature(geom));
+      area = geodesicAreaM2(turf.feature(geom));
       kinked = kinksOf(geom) > baseKinks;
     } catch (e) { kinked = true; }
     const was = Number(lot.area) || 0;

@@ -51,6 +51,8 @@ import {
 import { LOT_SCHEME_ALIAS } from './lotSchemeAliasMap.js';
 import { schemeRecords } from './facetStore.js';
 import { closeInfraPointPopup, openInfraPointPopup, wrapInfraPopup } from './maplibre/infraPointPopup.js';
+import { geodesicAreaM2, geodesicLength } from './workers/lib/measure.js';
+
 
 /** Engine MapLibre đang hoạt động (data-engine hoặc global flag). */
 function maplibreInfraDockPopup() {
@@ -1346,12 +1348,12 @@ function measureHosts() {
 function measureText(type, pts) {
   const lnglats = asLngLats(pts);
   if (type !== 'area' && lnglats.length >= 2) {
-    const meters = turf.length(turf.lineString(lnglats), { units: 'meters' });
+    const meters = geodesicLength(turf.lineString(lnglats));
     const len = meters >= 1000 ? `${fmtNum(meters / 1000)} km` : `${fmtNum(Math.round(meters))} m`;
     return type === 'profile' ? `${ico('profile')}Lát cắt: ${len}` : `${ico('ruler')}Chiều dài: ${len}`;
   }
   if (type === 'area' && lnglats.length >= 3) {
-    const sqm = turf.area(turf.polygon([[...lnglats, lnglats[0]]]));
+    const sqm = geodesicAreaM2(turf.polygon([[...lnglats, lnglats[0]]]));
     const area = sqm >= 10000 ? `${fmtNum(sqm / 10000)} ha` : `${fmtNum(Math.round(sqm))} m²`;
     return `${ico('area')}Diện tích: ${area}`;
   }
@@ -1892,7 +1894,7 @@ function cityShapeOf(wards) {
   wards.forEach(w => {
     if (!w.geometry) return;
     try {
-      const area = turf.area(w.geometry);
+      const area = geodesicAreaM2(w.geometry);
       const [x, y] = turf.centroid(w.geometry).geometry.coordinates;
       sx += x * area; sy += y * area; sa += area;
     } catch (e) { /* hình học lỗi: bỏ qua khi tính tâm */ }
@@ -2905,7 +2907,7 @@ function landLotKey(p) {
 function landLotAreaM2(p) {
   const n = Number(p.area);
   if (Number.isFinite(n) && n > 0) return n;
-  try { return p.geometry ? turf.area(p.geometry) : 0; } catch (e) { return 0; }
+  try { return p.geometry ? geodesicAreaM2(p.geometry) : 0; } catch (e) { return 0; }
 }
 
 function landLotTypeMeta(p) {
@@ -4421,7 +4423,7 @@ export async function highlightSingleIsochrone(lat, lng, radius, group = layers.
       const inWard = turf.intersect(circle, clip.feature);
       if (inWard) {
         polygon = inWard.geometry.type === 'MultiPolygon'
-          ? inWard.geometry.coordinates.map(c => turf.polygon([c[0]])).sort((a, b) => turf.area(b) - turf.area(a))[0]
+          ? inWard.geometry.coordinates.map(c => turf.polygon([c[0]])).sort((a, b) => geodesicAreaM2(b) - geodesicAreaM2(a))[0]
           : inWard;
       }
     }

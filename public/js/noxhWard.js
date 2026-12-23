@@ -2,6 +2,8 @@
 // Không có cột thì lấy tâm đa giác nếu tâm nằm trong công trình và chiếm phần lớn diện tích;
 // không thì lấy phường chồng nhiều mẫu nhất. Một dòng một phường, không tách dân.
 
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 const GRID = 24;
 
 export function cleanWardName(value) {
@@ -170,19 +172,7 @@ function wardAtPoint(x, y, index) {
 }
 
 function ringAreaM2(ring) {
-  if (!ring || ring.length < 4) return 0;
-  const lat = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-  const m = 111320;
-  const cos = Math.cos(lat * Math.PI / 180);
-  let sum = 0;
-  for (let i = 0; i < ring.length - 1; i++) {
-    const x1 = ring[i][0] * m * cos;
-    const y1 = ring[i][1] * m;
-    const x2 = ring[i + 1][0] * m * cos;
-    const y2 = ring[i + 1][1] * m;
-    sum += x1 * y2 - x2 * y1;
-  }
-  return Math.abs(sum) / 2;
+  return geodesicAreaM2(ring);
 }
 
 function centroidOf(geometry) {

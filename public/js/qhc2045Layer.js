@@ -47,6 +47,8 @@ import { bindExtraBoundary } from './qhpkTileLayer.js';
 import { metricCellsHtml, landUseBannerHtml, landCardTabsHtml, bindLandCardTabs, regulationsPaneHtml, shortLandUse, planningLotTipHtml } from './lotPopup.js';
 import { formatPlanArea } from './utils.js';
 import { layerDecisionOf, layerDocsOf } from './layerDecisions.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 export { isCoreWard };
 
@@ -1029,7 +1031,7 @@ function qhc25Lot(f, latlng) {
   const zone = info.label;
   const name = info.name || zone;
   let areaM2 = 0;
-  try { areaM2 = turf.area(f); } catch (e) { areaM2 = 0; }
+  try { areaM2 = geodesicAreaM2(f); } catch (e) { areaM2 = 0; }
   const color = info.color;
   return {
     geometry: f.geometry,
@@ -1196,7 +1198,7 @@ function qhcVisionCardHtml(f, latlng) {
   const desc = sanitizeZoneDescText(info.desc || '');
   let areaM2 = null;
   if (typeof turf !== 'undefined' && f.geometry) {
-    try { areaM2 = turf.area(f); } catch (e) { areaM2 = null; }
+    try { areaM2 = geodesicAreaM2(f); } catch (e) { areaM2 = null; }
   }
   const ha = zoneAreaHa(f.properties, areaM2);
   const areaText = ha > 0 ? formatPlanArea(ha, true, 'ha') : '—';

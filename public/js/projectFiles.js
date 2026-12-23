@@ -30,6 +30,8 @@ import { sanitizeProjectCatalog } from './schemeOutlineSanitize.js';
 import { displayNameForTenQH } from './soTayDisplay.js';
 import { rebuildPlanKeysFromCatalog, canonicalTenQH, planKeyOf } from './planKey.js';
 import { PHANLO_LAYER_KEY, PHANLO_LABEL, qhctPhanLoForEntry } from './qhctPhanLoCore.js';
+import { geodesicAreaM2 } from './workers/lib/measure.js';
+
 
 const CITY_NAME = 'Thành phố Huế';
 // Tiến độ tải file đồ án (detail { done, total }; done = total là xong)
@@ -275,7 +277,7 @@ export function projectAreaOf(tenQH) {
   if (!g || typeof turf === 'undefined') return Infinity;
   if (!boundaryArea.has(g)) {
     let area = Infinity;
-    try { area = turf.area(turf.feature(g)); } catch (e) { /* ranh lỗi: coi như chưa có */ }
+    try { area = geodesicAreaM2(turf.feature(g)); } catch (e) { /* ranh lỗi: coi như chưa có */ }
     boundaryArea.set(g, area);
   }
   return boundaryArea.get(g);
@@ -1240,7 +1242,7 @@ function dropLegacyDuplicates(list) {
       const twin = cands.find(q => {
         const f = turf.feature(q.boundary);
         const x = turf.intersect(old, f);
-        return x && turf.area(x) >= DUP_SHARE * turf.area(f);
+        return x && geodesicAreaM2(x) >= DUP_SHARE * geodesicAreaM2(f);
       });
       if (twin) dup.set(p.tenQH, twin.tenQH);
     } catch (e) { /* hình học lỗi: giữ đồ án */ }
