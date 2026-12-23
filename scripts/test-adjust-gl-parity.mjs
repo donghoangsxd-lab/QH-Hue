@@ -45,6 +45,38 @@ assert.match(gl, /'line-dasharray': \[4, 2\]/); // ranh ĐCCB xanh dương nét 
 assert.match(gl, /fillFilter: \['all', POLY, NOT_BOUNDARY\]/);
 assert.match(gl, /destination-in/);
 assert.match(gl, /GOOGLE_SAT_TILE_URLS/);
+
+// Thanh «Trong suốt»: input+change → setTransparency / setPaintProperty; host không 0×0
+assert.match(gl, /el\.addEventListener\('input', applyOpacity\)/);
+assert.match(gl, /el\.addEventListener\('change', applyOpacity\)/);
+assert.match(gl, /stopPropagation[\s\S]*capture:\s*true/);
+assert.match(gl, /setPaintProperty\(SCAN_PREFIX \+ id, 'raster-opacity', opacity\)/);
+assert.match(al, /el\.addEventListener\('input', applyOpacity\)/);
+assert.match(al, /el\.addEventListener\('change', applyOpacity\)/);
+assert.match(al, /setTransparency\(r\.dataset\.adjOp/);
+
+// Ảnh scan JPG trên ranh ĐCCB (MapLibre groupIds + Leaflet SCAN_Z > LINE_Z)
+const groupBlock = gl.slice(gl.indexOf('function groupIds'), gl.indexOf('function orderGroup'));
+assert.match(groupBlock, /ITEMS\.ranh/);
+assert.match(groupBlock, /SCAN_PREFIX/);
+assert.ok(
+  groupBlock.indexOf('ITEMS.ranh') < groupBlock.indexOf('SCAN_PREFIX'),
+  'groupIds: ranh trước scan (scan nằm trên)'
+);
+assert.match(gl, /ANCHOR\.tools/, 'addLayer scan neo dưới slot-tools');
+assert.match(al, /const LINE_Z = 449/);
+assert.match(al, /const SCAN_Z = 450/);
+assert.ok(
+  al.indexOf('const LINE_Z = 449') < al.indexOf('const SCAN_Z = 450'),
+  'Leaflet: SCAN_Z sau LINE_Z trong file và giá trị cao hơn'
+);
+
+const css = fs.readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8');
+assert.match(css, /\.adj-scanchip-icon \{[\s\S]*?width:\s*auto\s*!important/);
+assert.doesNotMatch(css, /\.adj-scanchip-icon \{[^}]*width:\s*0\s*!important/);
+assert.match(css, /\.adj-pop-sec \{[\s\S]*?background:\s*var\(--bg-card\)/);
+assert.match(css, /#adjDccbCard\.leaflet-popup\.dock-card \{[\s\S]*?background:\s*var\(--bg-panel\)/);
+
 for (const f of ['lotClick.js', 'lots/index.js', 'schemeBridgeGl.js']) {
   const t = fs.readFileSync(new URL('../public/js/maplibre/' + f, import.meta.url), 'utf8');
   assert.match(t, /if \(adjustHitAt\(map, e\.point\)\) return;/, f + ' chặn click trúng lô / ranh điều chỉnh');

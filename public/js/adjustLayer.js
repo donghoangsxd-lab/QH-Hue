@@ -43,17 +43,17 @@ import {
 } from './maplibre/adjustLotPaint.js';
 
 const CYAN = '#0052ff'; // ranh ĐCCB xanh dương đậm (đồng bộ MapLibre adjustGl RANH)
-// Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445), dưới tem đường (450).
+// Trên ranh đồ án QHPK (overlay 400) và viền sáng đồ án (445).
 // Ảnh vệ tinh cắt theo ranh và lô mới cùng z 446: pane vệ tinh tạo trước nên lô nằm trên nền.
-// Ảnh scan ở 447, ranh QHCT ở 448, ranh điều chỉnh ở 449 nên luôn nổi trên đồ án được điều chỉnh.
+// Ranh ĐCCB 449; ảnh scan 450 — bản vẽ JPG nằm trên mọi ranh ĐCCB lân cận (không bị nét đứt đè).
 const SAT_PANE = 'adjustSatPane';
 const FILL_PANE = 'adjustFillPane';
 const SCAN_PANE = 'adjustScanPane';
 const LINE_PANE = 'adjustLinePane';
 const SAT_Z = 446;
 const FILL_Z = 446;
-const SCAN_Z = 447;
 const LINE_Z = 449;
+const SCAN_Z = 450;
 const SCAN_TRANSPARENCY = 30;
 // Cùng độ dày ranh khu vực QHCT (2 px). Nét 5 px khi thu cả đồ án nuốt góc và trông như đứt đoạn.
 const LINE_STYLE = { color: CYAN, weight: 2, opacity: 1, dashArray: '10 6', dashOffset: '8', lineCap: 'butt', lineJoin: 'round', fill: false };
@@ -832,19 +832,30 @@ function scanChip(m, it) {
     <button type="button" class="adj-scanchip-x" data-adj-act="scan" data-adj-id="${it.id}" title="Tắt bản vẽ scan" aria-label="Tắt bản vẽ scan">${ico('close')}</button>
   </div>`;
   const chip = L.marker(chipCorner(m, it.scan), {
-    icon: L.divIcon({ className: 'adj-scanchip-icon', html, iconSize: null, iconAnchor: [0, 0] }),
-    keyboard: false, bubblingMouseEvents: false, zIndexOffset: 1000
+    // iconSize tự theo chip (không 0×0) — range cần hit-area thật để kéo được
+    icon: L.divIcon({ className: 'adj-scanchip-icon', html, iconAnchor: [0, 0] }),
+    keyboard: false, bubblingMouseEvents: false, interactive: true, zIndexOffset: 1000
   });
   chip.on('add', () => {
     const el = chip.getElement();
     if (!el) return;
     L.DomEvent.disableClickPropagation(el);
     L.DomEvent.disableScrollPropagation(el);
-    el.addEventListener('input', (e) => {
-      const r = e.target.closest('[data-adj-op]');
-      if (r) setTransparency(r.dataset.adjOp, Number(r.value) || 0);
+    ['mousedown', 'touchstart', 'pointerdown'].forEach((ev) => {
+      L.DomEvent.on(el, ev, L.DomEvent.stopPropagation);
     });
-    el.addEventListener('click', onAction);
+    const applyOpacity = (e) => {
+      const r = e.target?.closest?.('input[data-adj-op]');
+      if (!r) return;
+      const n = Number(r.value);
+      setTransparency(r.dataset.adjOp, Number.isFinite(n) ? n : 0);
+    };
+    el.addEventListener('input', applyOpacity);
+    el.addEventListener('change', applyOpacity);
+    el.addEventListener('click', (e) => {
+      if (e.target?.closest?.('input[type="range"]')) return;
+      onAction(e);
+    });
   });
   return chip;
 }
