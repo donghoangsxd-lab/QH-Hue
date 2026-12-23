@@ -299,7 +299,18 @@ export async function tryBootMapLibre() {
   }
 
   map.resize();
-  if (!bootCam.shared && !bootCam.userMoved) fitBootCityFrame();
+  // Đợi 2 frame để CSS phone/landscape + rail ổn định trước khi đo padding.
+  if (!bootCam.shared && !bootCam.userMoved) {
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          try { map.resize(); } catch { /* */ }
+          fitBootCityFrame();
+          resolve();
+        });
+      });
+    });
+  }
   if (mapArea && typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
       try { map.resize(); } catch { /* map đã remove */ }

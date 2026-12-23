@@ -94,19 +94,49 @@ assert.match(uiSpec, /#btnHideKeyboard/, 'ui-spec #btnHideKeyboard');
 assert.match(uiSpec, /#weatherLine/, 'ui-spec weather ẩn phone');
 
 // —— 4. Ô tìm gọn + căn giữa; khung khởi động TP Huế giữa hai rail ——
-assert.match(css, /--quick-card-w:\s*min\(280px/, '--quick-card-w 280px (~2/3 của 420)');
+assert.match(css, /--quick-card-w:\s*min\(280px/, '--quick-card-w desktop 280px (~2/3 của 420)');
+assert.match(css, /--quick-card-w:\s*min\(260px,\s*calc\(100vw - 170px\)\)/, '--quick-card-w phone/landscape 260px');
 assert.match(css, /--quick-h:\s*29px/, '--quick-h ~80%');
 assert.match(css, /\.quick-launch-cluster\s*\{[^}]*left:\s*50%/, 'ô tìm căn giữa left 50%');
 assert.match(css, /\.quick-launch-cluster\s*\{[^}]*transform:\s*translateX\(-50%\)/, 'ô tìm translateX(-50%)');
 assert.match(css, /\.quick-launch-cluster\s*\{[^}]*width:\s*var\(--quick-card-w\)/, 'cluster dùng --quick-card-w');
 assert.match(css, /\.quick-launch-input\s*\{[^}]*font-size:\s*10\.5px/, 'font ô tìm ~80%');
 assert.match(css, /\.ql-action-btn\s*\{[^}]*width:\s*21px/, 'nút × / ẩn phím nhỏ hơn ~20%');
+// Mobile media query phải GIỮ căn giữa — không neo left theo phone-axis-w.
+assert.match(
+  css,
+  /@media\s*\(\s*max-width:\s*840px[\s\S]{0,400}?\.quick-launch-cluster[\s\S]{0,200}?left:\s*50%/,
+  'media phone: ô tìm left 50%'
+);
+assert.match(
+  css,
+  /@media\s*\(\s*max-width:\s*840px[\s\S]{0,400}?\.quick-launch-cluster[\s\S]{0,240}?translateX\(-50%\)/,
+  'media phone: ô tìm translateX(-50%)'
+);
+assert.doesNotMatch(
+  css,
+  /@media\s*\(\s*max-width:\s*840px[\s\S]{0,500}?\.quick-launch-cluster[\s\S]{0,200}?left:\s*calc\(\s*max\(8px,\s*var\(--safe-left/,
+  'media phone: không neo ô tìm sát dải trục'
+);
 const axes = read('public/js/maplibre/axesUi.js');
 assert.match(axes, /axisDock/, 'glSidePad đo #axisDock khi panel thu');
 assert.match(axes, /glTopChromePad|quickLaunchCluster/, 'padding trên chừa ô tìm');
-assert.match(axes, /if\s*\(!left\s*&&\s*!collapsed\)\s*left\s*=\s*280/, 'fallback left=280 chỉ khi panel mở');
-assert.match(read('public/js/mapEngine.js'), /axisDock/, 'Leaflet sideObstruction đo axisDock');
-assert.match(read('public/js/mapEngine.js'), /cityFrameTopChrome|quickLaunchCluster/, 'Leaflet padding trên chừa ô tìm');
+assert.match(axes, /COLLAPSED_LEFT_MAX/, 'trần pad trái khi panel thu');
+assert.match(axes, /CITY_BOUNDS_ASPECT|CITY_FRAME_FILL/, 'hộp fit khớp tỷ lệ CITY_BOUNDS');
+assert.match(axes, /isCompactCityViewport/, 'padding gọn trên phone/ngang thấp');
+assert.match(axes, /if\s*\(!left\)\s*left\s*=\s*280/, 'fallback left=280 chỉ trong nhánh panel mở');
+assert.match(axes, /collapsed[\s\S]{0,200}280|280[\s\S]{0,80}collapsed|!collapsed[\s\S]{0,120}280/, '280 chỉ khi !collapsed');
+assert.doesNotMatch(
+  axes,
+  /if\s*\(collapsed\)\s*\{[^}]*left\s*=\s*280/,
+  'panel thu không gán left=280'
+);
+const engine = read('public/js/mapEngine.js');
+assert.match(engine, /axisDock/, 'Leaflet sideObstruction đo axisDock');
+assert.match(engine, /cityFrameTopChrome|quickLaunchCluster/, 'Leaflet padding trên chừa ô tìm');
+assert.match(engine, /COLLAPSED_LEFT_MAX|CITY_BOUNDS_ASPECT/, 'Leaflet parity khung compact');
 assert.match(uiSpec, /--quick-card-w|min 280px/, 'ui-spec ô tìm 280px');
+assert.match(uiSpec, /điện thoại dọc\/ngang đều căn giữa|left: 50%/, 'ui-spec phone căn giữa ô tìm');
+assert.match(app, /initMobileShell\(\)[\s\S]{0,500}centerOnCity/, 'MapLibre: fit lại sau initMobileShell');
 
 console.log('test-mobile-ux: OK');
