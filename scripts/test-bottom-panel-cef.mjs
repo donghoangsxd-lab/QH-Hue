@@ -1,5 +1,5 @@
 // CB-161: panel dưới trục C/E/F xoay trang theo mẫu trục D; sửa lồng thẻ làm panel A/B/C/E/F trống đen khi mở lại;
-// nút mở lại không đè bản quyền MapLibre; màu QHCT trục B thống nhất tím #a78bfa.
+// ẩn bản quyền MapLibre; nút mở lại sát mép dưới; màu QHCT trục B thống nhất tím #a78bfa.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,8 +33,12 @@ assert.match(dock, /if \(document\.body\.classList\.contains\('bottom-collapsed'
 assert.match(html, /<body[^>]*\bbottom-collapsed\b/);
 assert.match(read('public/js/app.js'), /btnExpandBottomPanel'\)?\??\.addEventListener\('click', \(\) => setBottomPanelCollapsed\(false\)\)/);
 
-// 3) Nút mở lại nằm trên dòng bản quyền MapLibre (desktop).
-assert.match(css, /#btnExpandBottomPanel \{\s*bottom: 30px;/);
+// 3) Ẩn attribution MapLibre; nút mở lại sát mép dưới (desktop, tab bo phía trên).
+assert.match(read('public/js/maplibre/boot.js'), /attributionControl:\s*false/);
+assert.match(css, /\.maplibregl-ctrl-attrib[\s\S]{0,80}display:\s*none\s*!important/);
+assert.match(css, /#btnExpandBottomPanel \{[\s\S]{0,160}bottom:\s*0;/);
+assert.doesNotMatch(css, /#btnExpandBottomPanel \{[\s\S]{0,160}bottom:\s*30px;/);
+assert.match(css, /#btnExpandBottomPanel \{[\s\S]{0,220}border-radius:\s*8px 8px 0 0;/);
 
 // 4) C / E: xoay trang; F: catalog + overview 1/5+4/5 (không CEF flip).
 assert.match(dock, /const CEF_AXES = new Set\(\['hatang', 'kientruc'\]\)/);

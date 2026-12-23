@@ -1544,6 +1544,9 @@ body.compare-on .map-title-split { display: inline-flex; }
 .tb-chooser button[aria-checked="true"], .tb-chooser .tb-menu-item.active { color: var(--accent-cyan); font-weight: 700; }
 /* MapLibre NavigationControl: desktop ẩn (cột nút che); điện thoại giữ +/- */
 .maplibregl-ctrl-top-right { display: none !important; }
+/* Ẩn thanh bản quyền MapLibre + nút (i); boot cũng đặt attributionControl: false */
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib-button { display: none !important; }
 .tb-rotate { display: none; }
 .tb-scroll { display: contents; }
 /* Nút 2D/3D: cùng khuôn nút cột phải, nhãn chữ 3D / 2D */
@@ -15174,13 +15177,6 @@ html.is-phone .esc-hint {
 .bp-cef-tiles .bp-axis-tile b { font-size: 15px; }
 .bp-cef-foot { border-top: 1px dashed rgba(148, 163, 184, 0.3); margin-top: 3px; padding-top: 3px; }
 
-/* Nút mở lại panel dưới (góc dưới phải): nâng lên trên dòng bản quyền MapLibre để không đè chữ */
-@media (min-width: 841px) {
-  body.bottom-collapsed:not(.project-review:not(.project-view)) .map-toolbar #btnExpandBottomPanel {
-    bottom: 30px;
-    border-radius: 8px;
-  }
-}
 /* Tooltip chồng lấn QHPK trên MapLibre — cùng kiểu .leaflet-tooltip.qhpk-overlap-tip */
 .qhpk-overlap-tip-gl {
   width: max-content;
