@@ -39,7 +39,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261223z1"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261223z2"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -502,37 +502,37 @@
             <option value="5">Đậm</option>
             <option value="8">Rất đậm</option>
           </select>
-        </div>
-        <div class="sketch-row sketch-sub" id="sketchTextRow" hidden>
-          <div class="sketch-text-opts-line">
-            <select id="sketchTextSize" aria-label="Cỡ chữ">
-              <option value="12">Nhỏ</option>
-              <option value="16" selected>Vừa</option>
-              <option value="22">Lớn</option>
-              <option value="30">Rất lớn</option>
-            </select>
-            <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
-              <option value="none" selected>Không khung</option>
-              <option value="box">Hộp</option>
-              <option value="callout">Callout</option>
-            </select>
+          <div class="sketch-row sketch-sub" id="sketchTextRow" hidden>
+            <div class="sketch-text-opts-line">
+              <select id="sketchTextSize" aria-label="Cỡ chữ">
+                <option value="12">Nhỏ</option>
+                <option value="16" selected>Vừa</option>
+                <option value="22">Lớn</option>
+                <option value="30">Rất lớn</option>
+              </select>
+              <select id="sketchTextBoxStyle" aria-label="Kiểu khung chữ">
+                <option value="none" selected>Không khung</option>
+                <option value="box">Hộp</option>
+                <option value="callout">Callout</option>
+              </select>
+            </div>
+            <div class="sketch-text-opts-line">
+              <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
+              <label class="sketch-lock" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
+                <input type="checkbox" id="sketchTextMapLock"> Khóa tỷ lệ bản đồ
+              </label>
+            </div>
           </div>
-          <div class="sketch-text-opts-line">
-            <button type="button" class="sketch-btn sketch-telex" id="btnSketchTelex" title="Telex" aria-label="Telex" aria-pressed="true">Telex</button>
-            <label class="sketch-lock" title="Khóa cỡ chữ theo tỷ lệ bản đồ. Bật: chữ và khung scale theo tỷ lệ mặt đất (2^(zoom−baseZoom)). Tắt: cỡ cố định theo pixel màn hình.">
-              <input type="checkbox" id="sketchTextMapLock"> Khóa tỷ lệ bản đồ
-            </label>
+          <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>
+            <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
+            <button type="button" class="sketch-btn sketch-export" data-export="kmz" title="Lưu KMZ" aria-label="Lưu KMZ">KMZ</button>
+            <button type="button" class="sketch-btn sketch-export" data-export="dxf" title="Lưu DXF" aria-label="Lưu DXF">DXF</button>
+            <button type="button" class="sketch-btn sketch-export" id="btnSketchToInvest" hidden title="Ghi thành dự án (Đang nghiên cứu)" aria-label="Ghi thành dự án Đang nghiên cứu">Dự án</button>
           </div>
-        </div>
-        <div class="sketch-row sketch-sub" id="sketchSaveRow" hidden>
-          <button type="button" class="sketch-btn sketch-export" data-export="kml" title="Lưu KML" aria-label="Lưu KML">KML</button>
-          <button type="button" class="sketch-btn sketch-export" data-export="kmz" title="Lưu KMZ" aria-label="Lưu KMZ">KMZ</button>
-          <button type="button" class="sketch-btn sketch-export" data-export="dxf" title="Lưu DXF" aria-label="Lưu DXF">DXF</button>
-          <button type="button" class="sketch-btn sketch-export" id="btnSketchToInvest" hidden title="Ghi thành dự án (Đang nghiên cứu)" aria-label="Ghi thành dự án Đang nghiên cứu">Dự án</button>
-        </div>
-        <div class="sketch-row sketch-sub" id="sketchInvestRow" hidden>
-          <input id="sketchInvestName" type="text" maxlength="200" placeholder="Tên dự án (bắt buộc)" aria-label="Tên dự án">
-          <button type="button" class="sketch-btn sketch-export" id="btnSketchInvestSave" title="Ghi vào F → Đang nghiên cứu" aria-label="Ghi dự án">Ghi</button>
+          <div class="sketch-row sketch-sub" id="sketchInvestRow" hidden>
+            <input id="sketchInvestName" type="text" maxlength="200" placeholder="Tên dự án (bắt buộc)" aria-label="Tên dự án">
+            <button type="button" class="sketch-btn sketch-export" id="btnSketchInvestSave" title="Ghi vào F → Đang nghiên cứu" aria-label="Ghi dự án">Ghi</button>
+          </div>
         </div>
       </div>
       <button type="button" class="ui-btn-format bp-expand-btn" id="btnExpandBottomPanel" title="Mở bảng tổng hợp hạ tầng và cơ cấu đất" aria-label="Mở bảng tổng hợp hạ tầng và cơ cấu đất"><svg class="ico"><use href="#i-chev-up"/></svg></button>
@@ -2936,7 +2936,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261223z1 (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261223z1"></script></body></html>
+  <!-- SHELL_V 20261223z2 (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261223z2"></script></body></html>
 
 

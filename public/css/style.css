@@ -1732,23 +1732,26 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .faq-gap p { margin: 6px 0; }
 
 /* PHÁC THẢO: cột dọc hẹp sát trái .map-toolbar (desktop).
-   Mép phải = khe --float-gap; mép trên dưới hàng thời tiết/nút chuông; overflow:visible giữ pop.
-   Dưới hộp in (.print-preview 1300) — mở in phải đóng palette (toolbarWire / FLOAT_OPEN). */
+   Mép phải = khe --float-gap; mép trên = nút 2 (#btnOverview); mép dưới = đáy #btnSketch (placeFloat).
+   overflow:visible giữ pop; cuộn trong .sketch-body. Dưới hộp in — mở in phải đóng palette. */
 .sketch-palette {
-  --sketch-col-w: 120px;
+  --sketch-col-w: 108px;
+  --sk-btn: 22px;
+  --sk-gap: 2px;
   position: absolute;
   left: auto;
   right: calc(var(--tb-btn) + var(--float-gap));
-  top: calc(var(--tb-btn) + var(--float-gap));
+  top: calc(var(--tb-btn) + 6px);
   z-index: 1100;
   width: var(--sketch-col-w);
   max-width: var(--sketch-col-w);
-  max-height: calc(100vh - var(--edge) - var(--tb-btn) - var(--float-gap) - var(--edge));
+  /* Fallback trước placeFloat: Overview → Sketch ≈ 7 nút + 6 khe. */
+  max-height: calc(7 * var(--tb-btn) + 6 * 6px);
   overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 6px;
+  padding: 4px;
   box-sizing: border-box;
   background: var(--bg-dark);
   backdrop-filter: var(--panel-blur);
@@ -1756,29 +1759,43 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   border: 1px solid var(--border-color);
   border-radius: var(--r-lg);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  min-height: 0;
 }
-.sketch-palette[hidden] { display: none; }
+.sketch-palette:not([hidden]) { display: flex; }
+.sketch-palette[hidden] { display: none !important; }
+/* Mọi con [hidden] trong palette: ID display:flex/grid không được đè UA [hidden]. */
+#sketchPalette [hidden] { display: none !important; }
 /* Công cụ đang bật: một nút ngay cạnh nút Phác thảo, cùng cỡ nút thanh công cụ */
 .sketch-pin { position: absolute; left: auto; right: calc(var(--tb-btn) + var(--float-gap)); z-index: 1; }
 .sketch-pin[hidden] { display: none !important; }
 /* Cột hẹp: lưới 2 cột icon; vạch phân cách giữa nhóm. Hàng phụ (Telex/Lưu) xếp dọc width 100%. */
-.sketch-row { display: grid; align-items: center; gap: 4px; justify-items: center; }
+.sketch-row { display: grid; align-items: center; gap: var(--sk-gap, 2px); justify-items: center; }
 .sketch-main .sketch-row {
-  grid-template-columns: repeat(2, 30px);
+  grid-template-columns: repeat(2, var(--sk-btn, 22px));
   justify-content: center;
   width: 100%;
 }
 .sketch-main .sketch-row-file {
-  grid-template-columns: repeat(2, 30px);
+  grid-template-columns: repeat(2, var(--sk-btn, 22px));
 }
 .sketch-body {
   display: block;
+  flex: 1 1 auto;
   min-height: 0;
-  max-height: inherit;
+  max-height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
+.sketch-body::-webkit-scrollbar { width: 5px; height: 5px; }
+.sketch-body::-webkit-scrollbar-track { background: transparent; }
+.sketch-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 3px;
+}
+.sketch-body::-webkit-scrollbar-button,
+.sketch-body::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
 .sketch-main {
   display: flex; flex-direction: column; gap: 0;
   width: 100%;
@@ -1786,26 +1803,26 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 }
 .sketch-main > .sketch-row + .sketch-row,
 .sketch-main > .sketch-pop-colors {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: 4px;
+  padding-top: 4px;
   border-top: 1px solid var(--border-color);
 }
 .sketch-row-draw .sketch-btn,
 .sketch-row-style .sketch-btn,
 .sketch-row-file .sketch-btn,
-.sketch-pop-wrap > .sketch-btn { width: 30px; height: 30px; }
-.sketch-pop-wrap { position: relative; width: 30px; height: 30px; }
-.sketch-pop {
+.sketch-pop-wrap > .sketch-btn { width: var(--sk-btn, 22px); height: var(--sk-btn, 22px); }
+.sketch-pop-wrap { position: relative; width: var(--sk-btn, 22px); height: var(--sk-btn, 22px); }
+.sketch-pop:not([hidden]) {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 5;
   display: flex; align-items: center; gap: 4px;
-  padding: 6px; background: var(--bg-dark); border: 1px solid var(--border-color);
+  padding: 4px; background: var(--bg-dark); border: 1px solid var(--border-color);
   border-radius: var(--r-md); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
-.sketch-pop[hidden] { display: none; }
+.sketch-pop[hidden] { display: none !important; }
 .sketch-pop-weight { flex-direction: column; gap: 2px; }
 .sketch-pop-weight .sketch-btn,
-.sketch-pop-textstyle .sketch-btn { width: 30px; height: 30px; }
-.sketch-pop-colors {
+.sketch-pop-textstyle .sketch-btn { width: var(--sk-btn, 22px); height: var(--sk-btn, 22px); }
+.sketch-pop-colors:not([hidden]) {
   position: static;
   right: auto;
   top: auto;
@@ -1815,8 +1832,8 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   align-items: center;
   width: 100%;
   box-sizing: border-box;
-  gap: 6px 2px;
-  padding: 6px 0 2px;
+  gap: 4px 2px;
+  padding: 4px 0 2px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -1824,7 +1841,7 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .sketch-pop-textstyle { gap: 2px; }
 .sketch-btn {
   box-sizing: border-box;
-  width: 30px; height: 30px; padding: 0;
+  width: var(--sk-btn, 22px); height: var(--sk-btn, 22px); padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; color: var(--text-main);
   border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer;
@@ -1904,15 +1921,15 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   pointer-events: none !important;
 }
 /* Hàng phụ: tùy chọn chữ / lưu — cột hẹp width 100%, không tràn ngang */
-.sketch-sub {
+.sketch-sub:not([hidden]) {
   display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px;
-  padding: 6px 0 0; margin-top: 6px; border-top: 1px solid var(--border-color);
+  padding: 4px 0 0; margin-top: 4px; border-top: 1px solid var(--border-color);
   font-size: var(--fs-sm); color: var(--text-muted);
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
 }
-.sketch-sub[hidden] { display: none; }
+.sketch-sub[hidden] { display: none !important; }
 .sketch-text-opts-line {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%;
 }
@@ -1950,28 +1967,31 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
   box-sizing: border-box;
 }
 .sketch-btn.sketch-telex, .sketch-btn.sketch-export {
-  width: 100%; height: 28px; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600;
+  width: 100%; height: 24px; padding: 0 4px; font-size: var(--fs-sm); font-weight: 600;
   border-color: var(--border-color); box-sizing: border-box;
 }
-#sketchSaveRow, #sketchInvestRow {
+#sketchSaveRow:not([hidden]), #sketchInvestRow:not([hidden]) {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px;
 }
 #sketchOpacityRow {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
-  margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color);
+  gap: 2px;
+  margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border-color);
   width: 100%;
   box-sizing: border-box;
 }
 #sketchOpacityRow .sketch-sub-label {
-  grid-column: 1 / -1;
-  font-size: var(--fs-sm); color: var(--text-muted); margin-right: 0;
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
 }
 #sketchOpacityRow .sketch-btn {
-  min-width: 0; width: 100%; height: 26px; padding: 0 4px;
-  font-size: var(--fs-sm); font-weight: 600; box-sizing: border-box;
+  min-width: 0; width: 100%; height: 22px; padding: 0 2px;
+  font-size: 10px; font-weight: 600; box-sizing: border-box;
 }
 #sketchOpacityRow .sketch-btn[aria-pressed="true"],
 #sketchOpacityRow .sketch-btn.active {
@@ -2149,7 +2169,7 @@ html.is-phone.is-landscape body:not(.right-collapsed) .whats-new-panel {
 .sc-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 
 /* Tùy chọn chữ: xếp dọc trong cột hẹp desktop; media phone giữ hàng ngang */
-#sketchTextRow {
+#sketchTextRow:not([hidden]) {
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
@@ -10577,6 +10597,8 @@ body.project-review.la-page #projectReviewHost {
   }
   .sketch-palette {
     --sketch-col-w: max-content;
+    --sk-btn: 30px;
+    --sk-gap: 2px;
     right: auto;
     top: auto !important;
     width: max-content;
@@ -10584,6 +10606,7 @@ body.project-review.la-page #projectReviewHost {
     max-height: min(46dvh, 280px);
     flex-direction: column;
     flex-wrap: nowrap;
+    padding: 6px;
   }
   .sketch-body { max-height: none; overflow: visible; }
   .sketch-main {
@@ -10603,8 +10626,8 @@ body.project-review.la-page #projectReviewHost {
     padding-top: 0;
     border-top: 0;
   }
-  .sketch-pop-colors { grid-template-columns: repeat(7, 1fr); gap: 6px 0; }
-  .sketch-sub {
+  .sketch-pop-colors:not([hidden]) { grid-template-columns: repeat(7, 1fr); gap: 6px 0; }
+  .sketch-sub:not([hidden]) {
     flex-direction: row; flex-wrap: wrap; align-items: center;
     width: calc(6 * 30px + 5 * 2px);
     margin-top: 0; border-top: 0; padding-top: 4px;
@@ -10615,14 +10638,18 @@ body.project-review.la-page #projectReviewHost {
   }
   #sketchTextRow .sketch-text-opts-line select { flex: 1 1 0; width: auto; }
   #sketchTextRow .sketch-btn.sketch-telex { width: auto; flex: 0 0 auto; }
-  .sketch-btn.sketch-telex, .sketch-btn.sketch-export { width: auto; }
-  #sketchSaveRow, #sketchInvestRow { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .sketch-btn.sketch-telex, .sketch-btn.sketch-export { width: auto; height: 28px; }
+  #sketchSaveRow:not([hidden]), #sketchInvestRow:not([hidden]) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   #sketchOpacityRow {
     display: flex; flex-wrap: wrap; grid-template-columns: none;
     margin-top: 2px; padding-top: 4px;
   }
-  #sketchOpacityRow .sketch-sub-label { grid-column: auto; margin-right: 2px; }
-  #sketchOpacityRow .sketch-btn { width: auto; min-width: 36px; padding: 0 6px; }
+  #sketchOpacityRow .sketch-sub-label {
+    position: static; width: auto; height: auto; padding: 0; margin: 0 2px 0 0;
+    overflow: visible; clip: auto; white-space: nowrap; border: 0;
+    font-size: var(--fs-sm); color: var(--text-muted);
+  }
+  #sketchOpacityRow .sketch-btn { width: auto; min-width: 36px; height: 26px; padding: 0 6px; font-size: var(--fs-sm); }
   body .urban-focus-bar { top: calc(var(--info-top) + var(--stack-urban, 0px)) !important; }
   body .ovd-card { top: calc(var(--info-top) + var(--stack-demo, 0px)) !important; }
   body #mapArea > .project-brief,
