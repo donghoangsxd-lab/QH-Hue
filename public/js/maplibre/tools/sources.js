@@ -60,11 +60,13 @@ export function ensureToolLayers(map) {
         ['case',
           ['==', ['get', 'kind'], 'house'], 0.35,
           ['==', ['get', 'selected'], true], 0.32,
+          ['==', ['get', 'hovered'], true], 0.26,
           0.22]
       ]
     }
   });
 
+  // Halo: chọn = trắng đậm; hover = trắng mềm hơn; mặc định = quầng tối nhẹ.
   addLayer(map, {
     id: LAYER.lineHalo,
     type: 'line',
@@ -73,16 +75,24 @@ export function ensureToolLayers(map) {
     paint: {
       'line-color': [
         'case',
-        ['==', ['get', 'selected'], true],
-        '#ffffff',
+        ['==', ['get', 'selected'], true], '#ffffff',
+        ['==', ['get', 'hovered'], true], '#ffffff',
         ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR]
       ],
       'line-width': [
         '+',
         ['coalesce', ['get', 'weight'], 3],
-        ['case', ['==', ['get', 'selected'], true], 4, 2]
+        ['case',
+          ['==', ['get', 'selected'], true], 4,
+          ['==', ['get', 'hovered'], true], 3,
+          2]
       ],
-      'line-opacity': ['case', ['==', ['get', 'selected'], true], 0.85, 0.38]
+      'line-opacity': [
+        'case',
+        ['==', ['get', 'selected'], true], 0.85,
+        ['==', ['get', 'hovered'], true], 0.52,
+        0.38
+      ]
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' }
   });
@@ -133,11 +143,26 @@ export function ensureToolLayers(map) {
       ['!=', ['get', 'tool'], 'text']
     ],
     paint: {
-      'circle-radius': ['case', ['==', ['get', 'selected'], true], 8, 6],
+      'circle-radius': [
+        'case',
+        ['==', ['get', 'selected'], true], 8,
+        ['==', ['get', 'hovered'], true], 7,
+        6
+      ],
       'circle-color': ['coalesce', ['get', 'color'], DEFAULT_SKETCH_COLOR],
       'circle-opacity': ['coalesce', ['get', 'opacity'], 1],
-      'circle-stroke-width': ['case', ['==', ['get', 'selected'], true], 3, 2],
-      'circle-stroke-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#020617']
+      'circle-stroke-width': [
+        'case',
+        ['==', ['get', 'selected'], true], 3,
+        ['==', ['get', 'hovered'], true], 2.5,
+        2
+      ],
+      'circle-stroke-color': [
+        'case',
+        ['==', ['get', 'selected'], true], '#ffffff',
+        ['==', ['get', 'hovered'], true], 'rgba(255,255,255,0.85)',
+        '#020617'
+      ]
     }
   });
 

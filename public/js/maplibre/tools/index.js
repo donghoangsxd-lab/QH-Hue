@@ -134,7 +134,8 @@ function itemToFeatures(it) {
     dash: !!it.dash,
     opacity: it.opacity == null ? 1 : +it.opacity,
     label: it.label || '',
-    selected: !!it.selected
+    selected: !!it.selected,
+    hovered: !!it.hovered && !it.selected
   };
   const pts = it.pts || [];
   const out = [];
@@ -250,6 +251,7 @@ export function initTools(map, opts = {}) {
     cursor: null,
     items: [],
     selectedId: null,
+    hoveredId: null,
     editSession: null,
     draggingHandle: null,
     moving: null,
@@ -315,7 +317,15 @@ export function initTools(map, opts = {}) {
 
   const texts = createTextOverlay(map, {
     getSelectedId: () => state.selectedId,
+    getHoveredId: () => state.hoveredId,
     showCalloutHandles: () => !!(state.sessionActive || state.tool),
+    onHover(id) {
+      if (hoverBlocked()) {
+        setHovered(null);
+        return;
+      }
+      setHovered(id || null);
+    },
     onSelect(id) {
       if (!state.sessionActive && !state.tool) return;
       startEdit(id);
@@ -417,10 +427,12 @@ export function initTools(map, opts = {}) {
     state.historyIndex = idx;
     state.items = cloneItems(state.history[idx]);
     state.selectedId = null;
+    state.hoveredId = null;
     state.editSession = null;
     hideLabel();
     syncFeatures();
     syncHandles();
+    applyHoverCursor(false);
     notify();
     return true;
   }
@@ -508,13 +520,69 @@ export function initTools(map, opts = {}) {
       features: state.items.flatMap((it) => itemToFeatures({
         ...it,
         selected: it.id === state.selectedId,
+        hovered: it.id === state.hoveredId,
         opacity: it.opacity == null ? 1 : it.opacity
       }))
     };
     writeSource(map, SRC.features, fc);
-    texts.sync(state.items, state.selectedId);
+    texts.sync(state.items, state.selectedId, state.hoveredId);
     // Lớp quy hoạch/infra có thể thêm sau slot-tools — đưa nét phác thảo lên trên.
     raiseToolLayers();
+  }
+
+  /** Không hover khi đang chấm đỉnh, kéo núm, di chuyển hình, hoặc soạn chữ. */
+  function hoverBlocked() {
+    return !!(
+      state.destroyed
+      || state.moving
+      || state.draggingHandle
+      || state.editSession?.isEditing()
+      || texts.isEditing()
+      || texts.isFrameDragging?.()
+      || (state.tool && DRAW_TOOLS.has(state.tool) && state.draftPts.length)
+    );
+  }
+
+  function applyHoverCursor(on) {
+    if (state.moving || container.classList.contains('sketch-moving')) return;
+    if (container.classList.contains('sketch-text-mode')) return;
+    try {
+      const canvas = map.getCanvas?.();
+      if (canvas) canvas.style.cursor = on ? 'pointer' : '';
+    } catch { /* */ }
+    if (!state.tool || state.tool === 'select') {
+      container.style.cursor = on ? 'pointer' : '';
+    }
+  }
+
+  /** Chỉ sync khi hoveredId đổi — tránh setData mỗi pixel mousemove. */
+  function setHovered(id) {
+    const next = id || null;
+    if (state.hoveredId === next) return;
+    state.hoveredId = next;
+    syncFeatures();
+    applyHoverCursor(!!next);
+  }
+
+  function clearHover() {
+    setHovered(null);
+  }
+
+  function updateHoverFromEvent(e) {
+    if (hoverBlocked()) {
+      clearHover();
+      return;
+    }
+    // HTML chữ bắt chuột riêng (onHover); tránh ghi đè khi đang trên marker chữ.
+    const t = e?.originalEvent?.target;
+    if (t?.closest?.('.maplibre-sketch-text, .sketch-text-tip-handle')) return;
+    const ll = lngLatOf(e);
+    if (!ll) {
+      clearHover();
+      return;
+    }
+    const hit = hitSketchItemAt(map, state.items, ll, 10);
+    setHovered(hit?.id || null);
   }
 
   /** Đưa lớp đo/vẽ lên trên cùng (trên fill planning + extrude 3D). */
@@ -868,8 +936,10 @@ export function initTools(map, opts = {}) {
   function deleteSelected() {
     if (!state.selectedId) return false;
     hideLabel();
+    const gone = state.selectedId;
     state.items = state.items.filter((it) => it.id !== state.selectedId);
     state.selectedId = null;
+    if (state.hoveredId === gone) state.hoveredId = null;
     state.editSession = null;
     state.moving = null;
     container.classList.remove('tools-editing');
@@ -877,6 +947,7 @@ export function initTools(map, opts = {}) {
     pushHistory();
     syncFeatures();
     syncHandles();
+    applyHoverCursor(false);
     notify();
     return true;
   }
@@ -930,6 +1001,8 @@ export function initTools(map, opts = {}) {
       return;
     }
 
+    clearHover();
+
     if (state.tool === 'sketch-point') {
       state.draftPts = [ll];
       await finishDraft();
@@ -950,19 +1023,29 @@ export function initTools(map, opts = {}) {
   async function onMove(e) {
     if (state.destroyed) return;
     if (state.moving) {
+      clearHover();
       onMoveShape(e);
       return;
     }
     if (state.draggingHandle) {
+      clearHover();
       onHandleMove(e);
       return;
     }
-    if (!state.tool || !DRAW_TOOLS.has(state.tool) || !state.draftPts.length) return;
-    let ll = lngLatOf(e);
-    ll = await maybeSnap(ll);
-    state.cursor = ll;
-    syncDraft();
-    await refreshDraftMeasure();
+    if (state.tool && DRAW_TOOLS.has(state.tool) && state.draftPts.length) {
+      clearHover();
+      let ll = lngLatOf(e);
+      ll = await maybeSnap(ll);
+      state.cursor = ll;
+      syncDraft();
+      await refreshDraftMeasure();
+      return;
+    }
+    updateHoverFromEvent(e);
+  }
+
+  function onMapMouseLeave() {
+    clearHover();
   }
 
   function onDblClick(e) {
@@ -1476,6 +1559,7 @@ export function initTools(map, opts = {}) {
     const hit = hitHandle(e);
     if (hit) {
       e.preventDefault?.();
+      clearHover();
       state.draggingHandle = hit;
       map.dragPan.disable();
       return;
@@ -1486,6 +1570,7 @@ export function initTools(map, opts = {}) {
     const near = findHitItem(e, SELECT_HIT_PX + 10);
     if (!near || near.id !== it.id) return;
     e.preventDefault?.();
+    clearHover();
     state.moving = {
       start: lngLatOf(e),
       originPts: (it.pts || []).map((p) => ({ lat: p.lat, lng: p.lng })),
@@ -1551,6 +1636,10 @@ export function initTools(map, opts = {}) {
     if (state.selectedId && !state.items.some((it) => it.id === state.selectedId)) {
       state.selectedId = null;
       state.editSession = null;
+    }
+    if (state.hoveredId && !state.items.some((it) => it.id === state.hoveredId)) {
+      state.hoveredId = null;
+      applyHoverCursor(false);
     }
     state.draftPts = [];
     state.cursor = null;
@@ -1638,12 +1727,14 @@ export function initTools(map, opts = {}) {
     state.draftPts = [];
     state.cursor = null;
     state.selectedId = null;
+    state.hoveredId = null;
     state.editSession = null;
     state.moving = null;
     clearSnapMark();
     syncDraft();
     syncHandles();
     syncFeatures();
+    applyHoverCursor(false);
     container.classList.remove('tools-active', 'tools-editing', 'sketch-text-mode', 'sketch-moving');
     delete container.dataset.tool;
     hideLabel();
@@ -1657,11 +1748,13 @@ export function initTools(map, opts = {}) {
     deactivate();
     map.off('click', onClick);
     map.off('mousemove', onMove);
+    map.off('mouseout', onMapMouseLeave);
     map.off('dblclick', onDblClick);
     map.off('mousedown', onHandleDown);
     map.off('mouseup', onHandleUp);
     container.removeEventListener('contextmenu', onDomContextMenu, true);
     container.removeEventListener('pointerdown', onDomPointerDown, true);
+    try { map.getCanvas()?.removeEventListener('mouseleave', onMapMouseLeave); } catch { /* */ }
     map.off('move', onMapMoveLabel);
     map.off('movestart', closeSketchMenu);
     closeSketchMenu();
@@ -1672,6 +1765,7 @@ export function initTools(map, opts = {}) {
     labelEl?.remove();
     labelEl = null;
     state.items = [];
+    state.hoveredId = null;
     state.destroyed = true;
     if (ownGeo) geo.dispose?.();
     container.classList.remove('maplibre-tools', 'tools-active', 'tools-editing', 'sketch-text-mode');
@@ -1680,6 +1774,8 @@ export function initTools(map, opts = {}) {
   // Bind
   map.on('click', onClick);
   map.on('mousemove', onMove);
+  map.on('mouseout', onMapMouseLeave);
+  try { map.getCanvas()?.addEventListener('mouseleave', onMapMouseLeave); } catch { /* */ }
   map.on('dblclick', onDblClick);
   map.on('mousedown', onHandleDown);
   map.on('mouseup', onHandleUp);
@@ -1845,10 +1941,12 @@ export function initTools(map, opts = {}) {
     clearItems() {
       state.items = [];
       state.selectedId = null;
+      state.hoveredId = null;
       state.editSession = null;
       pushHistory();
       syncFeatures();
       syncHandles();
+      applyHoverCursor(false);
       setLabel('', null);
       notify();
     },

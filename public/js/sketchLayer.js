@@ -1205,6 +1205,7 @@ function startMove(fg) {
   }
   if (moveSession) endMove(true);
   if (live?.session.isEditing()) finishAdjust();
+  setHover(null);
   if (!itemPicked(fg)) selectShape(fg);
   else pickFg = fg;
   const host = interactHost(fg);
