@@ -24,6 +24,7 @@ import {
   SELECT_HIT_PX,
   DEFAULT_SKETCH_COLOR,
   MEASURE_COLOR,
+  PROFILE_COLOR,
   HOUSE_COLOR,
   DEFAULT_SNAP_TOLERANCE_M,
   EMPTY_FC
@@ -524,11 +525,14 @@ export function initTools(map, opts = {}) {
   }
 
   async function measureOf(tool, pts) {
-    if (tool === 'measure-distance' || tool === 'sketch-line') {
+    if (tool === 'measure-distance' || tool === 'sketch-line' || tool === 'measure-profile') {
       if (pts.length < 2) return null;
       const coords = pts.map((p) => [p.lng, p.lat]);
       const res = await geo.length(coords);
       const meters = res.meters;
+      if (tool === 'measure-profile') {
+        return { type: 'profile', meters, label: formatMeasureLabel('profile', meters) };
+      }
       return { type: 'distance', meters, label: formatLengthLabel(meters) };
     }
     if (tool === 'measure-area' || tool === 'sketch-polygon' || tool === 'draw-house') {
@@ -646,9 +650,11 @@ export function initTools(map, opts = {}) {
       clearSource(map, SRC.draft);
       return;
     }
-    const color = state.tool.startsWith('measure')
-      ? MEASURE_COLOR
-      : state.tool === 'draw-house' ? HOUSE_COLOR : sketchPaint().color;
+    const color = state.tool === 'measure-profile'
+      ? PROFILE_COLOR
+      : state.tool.startsWith('measure')
+        ? MEASURE_COLOR
+        : state.tool === 'draw-house' ? HOUSE_COLOR : sketchPaint().color;
     writeSource(map, SRC.draft, draftFeatures(state.tool, state.draftPts, state.cursor, color));
   }
 
@@ -729,6 +735,11 @@ export function initTools(map, opts = {}) {
   function finishDraft() {
     const tool = state.tool;
     if (!tool) return null;
+    // Lát cắt: giữ draft sống (khớp Leaflet — không ghi thành item khi Enter/dblclick).
+    if (tool === 'measure-profile') {
+      void refreshDraftMeasure();
+      return null;
+    }
     const pts = state.draftPts.slice();
     const min = tool === 'sketch-point' ? 1
       : (tool === 'measure-area' || tool === 'sketch-polygon' || tool === 'draw-house') ? 3

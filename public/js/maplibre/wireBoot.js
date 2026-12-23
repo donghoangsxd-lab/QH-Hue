@@ -197,10 +197,20 @@ export async function wireMapLibreModules(ctx) {
 
   const { initTools } = await import('./tools/index.js');
   const toolsApi = initTools(map, {
-    onChange: ({ tool }) => {
+    onChange: ({ tool, draftPts }) => {
       try { window.__maplibreSyncMeasureButtons?.(tool); } catch { /* */ }
       try { window.__maplibreSyncSketchPalette?.(); } catch { /* */ }
       syncMeasureButtonsFallback(tool);
+      try {
+        const sync = window.__qhSyncTerrainProfile;
+        if (typeof sync === 'function') {
+          if (tool === 'measure-profile') {
+            sync('profile', (draftPts || []).map((p) => [p.lng, p.lat]));
+          } else {
+            sync(null, []);
+          }
+        }
+      } catch { /* */ }
     }
   });
   window.__maplibreTools = toolsApi;

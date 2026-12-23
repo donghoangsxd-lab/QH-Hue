@@ -99,8 +99,11 @@ Nút `#btnMeasureDist` / `#btnMeasureArea` / `#btnSketch` gọi `toolsApi.activa
 ## Việc cố ý chưa làm / Backlog
 
 - Spline densify / mũi tên đầu riêng (palette tạm map `sketch-line`); Telex; Nhân bản ranh; Đầu tư Admin trên GL.
-- Profile lát cắt địa hình (`btnMeasureProfile`).
 - UI georef đủ GCP như `openGeoref` Leaflet (chỉ API 4 góc + unit).
+
+## Lát cắt địa hình (MapLibre)
+
+`measure-profile` trong `tools/` + `terrainProfile.js` (FABDEM Terrarium). Nút `#btnMeasureProfile` trong menu Đo; chấm đỉnh giữ draft (không ghi item khi Enter/dblclick); panel dưới `#terrainProfileHost`.
 
 ## Tác động chi phí
 

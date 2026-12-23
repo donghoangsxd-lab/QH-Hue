@@ -278,8 +278,8 @@ async function check(id, fn, label = id) {
   });
   assert.deepEqual(visible, [
     'btnWhatsNew', 'btnOverview', 'btnBizMenu', 'btnViewMenu', 'btnToggle2d3d', 'btnExportMenu',
-    'btnMeasurePick', 'btnFaq', 'btnSketch', 'btnExpandBottomPanel'
-  ], 'desktop MapLibre phải đúng 10 nút: ' + JSON.stringify(visible));
+    'btnMeasurePick', 'btnSketch', 'btnExpandBottomPanel'
+  ], 'desktop MapLibre phải đúng 9 nút (FAQ trong Giới thiệu): ' + JSON.stringify(visible));
   results.push({ id: 'desktop-toolbar-count', status: 'ok', detail: String(visible.length) });
 
   const labels = await page.evaluate(() => {
@@ -420,10 +420,27 @@ await check('btnSketch', () => {
   return p && !p.hidden;
 });
 
-await check('btnFaq', () => {
-  const p = document.getElementById('faqPanel');
-  return p && !p.hidden;
-});
+{
+  const before = errors.length;
+  await tap('btnOverview');
+  await page.waitForFunction(() => {
+    const root = document.querySelector('.ov-root');
+    return root && !root.hidden;
+  }, null, { timeout: 6000 }).catch(() => {});
+  await page.evaluate(() => document.getElementById('btnFaq')?.click());
+  const faqOk = await page.waitForFunction(() => {
+    const p = document.getElementById('faqPanel');
+    return p && !p.hidden;
+  }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  results.push({
+    id: 'btnFaq-in-overview',
+    status: faqOk ? (errors.length > before ? 'console' : 'ok') : 'no-effect',
+    detail: 'Hỏi đáp từ Giới thiệu'
+  });
+  await page.evaluate(() => {
+    document.querySelectorAll('.ov-root, #faqPanel').forEach((el) => { el.hidden = true; });
+  });
+}
 
 await check('btnMeasureDist', () => window.__maplibreTools?.getTool?.() === 'measure-distance');
 await check('btnMeasureArea', () => window.__maplibreTools?.getTool?.() === 'measure-area');

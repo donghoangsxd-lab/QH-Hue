@@ -12,6 +12,7 @@ import { qhpkCoverRows } from './qhpkCover.js';
 import { floodReport } from './floodSim.js';
 import { startDemo, flash, openLayerTab } from './overviewDemo.js';
 import { loadIntroStats } from './introStats.js';
+import { openFaqPanel } from './faqPanel.js';
 
 const STORAGE_KEY = 'qhhue_intro_off';
 // Khung tọa độ TP. Huế (WGS84): chặn nhập đảo thứ tự hoặc nhập nhầm tọa độ VN-2000
@@ -1007,6 +1008,7 @@ function build() {
           <span>Trạng thái:</span>${Object.keys(STATUS).map(badge).join('')}
         </div>
         <div class="ov-foot-btns">
+          <button type="button" class="ov-ghost" id="btnFaq" data-ov-faq title="Hỏi đáp số liệu đã tính sẵn: bấm câu trả lời để tô phường, xã trên bản đồ" aria-label="Hỏi đáp số liệu" aria-pressed="false" aria-controls="faqPanel">${ico('faq')}Hỏi đáp số liệu</button>
           <button type="button" class="ov-ghost" data-ov-tour>${ico('help')}Hướng dẫn thao tác cơ bản</button>
           <button type="button" class="ov-primary" data-ov-close>${ico('map')}Vào bản đồ</button>
         </div>
@@ -1020,7 +1022,7 @@ function build() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('.ov-item-btns')?.closest('summary')) e.preventDefault();
     if (e.target === root) { close(); return; }
-    const t = e.target.closest('[data-ov-item], [data-ov-demo], [data-ov-back], [data-ov-act], [data-ov-zoom], [data-ov-dash], [data-ov-tour], [data-ov-close], .ov-x');
+    const t = e.target.closest('[data-ov-item], [data-ov-demo], [data-ov-back], [data-ov-act], [data-ov-zoom], [data-ov-dash], [data-ov-faq], [data-ov-tour], [data-ov-close], .ov-x');
     if (!t) return;
     if (t.dataset.ovItem) showDetail(t.dataset.ovItem);
     else if (t.dataset.ovDemo) runDemo(t.dataset.ovDemo);
@@ -1028,6 +1030,11 @@ function build() {
     else if (t.hasAttribute('data-ov-back')) showList();
     else if (t.dataset.ovAct != null) runAction(Number(t.dataset.ovAct));
     else if (t.hasAttribute('data-ov-dash')) { close(); document.dispatchEvent(new CustomEvent('qh:open-plan-dashboard')); }
+    else if (t.hasAttribute('data-ov-faq')) {
+      e.stopPropagation();
+      close();
+      void openFaqPanel();
+    }
     else if (t.hasAttribute('data-ov-tour')) { close(); openIntroTour(); }
     else close();
   });

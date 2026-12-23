@@ -19,7 +19,8 @@ import {
 
 const MEASURE_BTN = {
   'measure-distance': ['btnMeasureDist', 'ruler'],
-  'measure-area': ['btnMeasureArea', 'area']
+  'measure-area': ['btnMeasureArea', 'area'],
+  'measure-profile': ['btnMeasureProfile', 'profile']
 };
 
 function syncMeasureButtons(tool) {
@@ -28,11 +29,21 @@ function syncMeasureButtons(tool) {
     if (!btn) continue;
     const on = tool === name;
     btn.classList.toggle('active', on);
-    btn.innerHTML = ico(on ? 'close' : icon);
+    btn.setAttribute('aria-pressed', String(on));
+    if (id === 'btnMeasureProfile') {
+      const label = on ? 'Lát cắt địa hình (đang bật — bấm để tắt)' : 'Lát cắt địa hình';
+      btn.title = label;
+      btn.setAttribute('aria-label', on ? 'Tắt lát cắt địa hình' : 'Lát cắt địa hình');
+      const use = btn.querySelector('use');
+      if (use) use.setAttribute('href', on ? '#i-close' : '#i-profile');
+      else btn.innerHTML = `${ico(on ? 'close' : 'profile')}Lát cắt địa hình`;
+    } else {
+      btn.innerHTML = ico(on ? 'close' : icon);
+    }
   }
   const pick = $('btnMeasurePick');
   if (pick) {
-    const on = tool === 'measure-distance' || tool === 'measure-area';
+    const on = tool === 'measure-distance' || tool === 'measure-area' || tool === 'measure-profile';
     pick.classList.toggle('active', on);
     pick.setAttribute('aria-pressed', String(on));
     pick.innerHTML = ico(on ? 'close' : 'ruler');
@@ -448,11 +459,30 @@ function wireMeasureButtons(api) {
     }
     api?.activate?.(name);
     syncMeasureButtons(api?.getTool?.() || null);
+    syncTerrainProfileFromTools(api);
   };
   $('btnMeasureDist')?.addEventListener('click', () => activate('measure-distance'));
   $('btnMeasureArea')?.addEventListener('click', () => activate('measure-area'));
+  const profile = $('btnMeasureProfile');
+  if (profile && profile.dataset.mlWired !== '1') {
+    profile.dataset.mlWired = '1';
+    profile.addEventListener('click', () => activate('measure-profile'));
+  }
 
-  // Menu Đo do toolbarMenus mở/đóng; Dist/Area ở trên nhận click từ data-tb-value.
+  // Menu Đo do toolbarMenus mở/đóng; Dist/Area/Profile nhận click từ menu.
+}
+
+function syncTerrainProfileFromTools(api) {
+  const sync = window.__qhSyncTerrainProfile;
+  if (typeof sync !== 'function') return;
+  const tool = api?.getTool?.() || null;
+  if (tool !== 'measure-profile') {
+    sync(null, []);
+    return;
+  }
+  const draft = api?.getDraftPts?.() || [];
+  const pts = draft.map((p) => [p.lng, p.lat]);
+  sync('profile', pts);
 }
 
 function wireLocateGps() {
@@ -722,13 +752,25 @@ export async function wireMapLibreToolbar(ctx = {}) {
   wireCompareChooser();
   wireFitCity();
 
-  // Profile: chưa có worker lát cắt trên MapLibre — báo rõ, tránh nút chết im.
-  const profile = $('btnMeasureProfile');
-  if (profile && profile.dataset.mlWired !== '1') {
-    profile.dataset.mlWired = '1';
-    profile.addEventListener('click', () => {
-      showToast('Lát cắt địa hình trên MapLibre đang bổ sung.', 'info');
-    });
+  // Lát cắt địa hình: init panel + đồng bộ draftPts → terrainProfile (cùng Leaflet).
+  try {
+    const { initTerrainProfile, syncTerrainProfile } = await import('../terrainProfile.js');
+    initTerrainProfile([]);
+    window.__qhSyncTerrainProfile = syncTerrainProfile;
+    if (!window.__qhTerrainProfileCloseWired) {
+      window.__qhTerrainProfileCloseWired = true;
+      $('btnCloseProfile')?.addEventListener('click', () => {
+        const api = tools();
+        if (api?.getTool?.() === 'measure-profile') {
+          api.activate?.('measure-profile'); // bấm lại → tắt
+        } else {
+          syncTerrainProfile(null, []);
+        }
+        syncMeasureButtons(api?.getTool?.() || null);
+      });
+    }
+  } catch (err) {
+    console.warn('[toolbarWire] terrainProfile', err);
   }
 
   // Inspect: bật cờ UI + gắn GL map click khi inspect-on.

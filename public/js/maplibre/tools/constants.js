@@ -32,6 +32,7 @@ export const SELECT_HIT_PX = 18;
 
 export const DEFAULT_SKETCH_COLOR = '#f43f5e';
 export const MEASURE_COLOR = '#38bdf8';
+export const PROFILE_COLOR = '#fb923c';
 export const HOUSE_COLOR = '#fbbf24';
 export const HANDLE_COLOR = '#f8fafc';
 export const SNAP_COLOR = '#a3e635';
@@ -43,6 +44,9 @@ export const TOOL_ALIASES = Object.freeze({
   distance: 'measure-distance',
   'measure-distance': 'measure-distance',
   measureDistance: 'measure-distance',
+  profile: 'measure-profile',
+  'measure-profile': 'measure-profile',
+  measureProfile: 'measure-profile',
   area: 'measure-area',
   'measure-area': 'measure-area',
   measureArea: 'measure-area',
@@ -73,6 +77,7 @@ export const TOOL_ALIASES = Object.freeze({
 export const DRAW_TOOLS = new Set([
   'measure-distance',
   'measure-area',
+  'measure-profile',
   'sketch-point',
   'sketch-line',
   'sketch-polygon',

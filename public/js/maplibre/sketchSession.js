@@ -7,7 +7,7 @@ export function isSketchPaletteOpen() {
   return cs.display !== 'none' && cs.visibility !== 'hidden';
 }
 
-const MEASURE_TOOLS = new Set(['measure-distance', 'measure-area']);
+const MEASURE_TOOLS = new Set(['measure-distance', 'measure-area', 'measure-profile']);
 
 /**
  * Tool đo khoảng cách / đo diện tích đang bật (MapLibre).

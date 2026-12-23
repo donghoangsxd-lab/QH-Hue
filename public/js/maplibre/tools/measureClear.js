@@ -4,7 +4,7 @@
  */
 
 export function isMeasureTool(tool) {
-  return tool === 'measure-distance' || tool === 'measure-area';
+  return tool === 'measure-distance' || tool === 'measure-area' || tool === 'measure-profile';
 }
 
 export function isMeasureItem(it) {
