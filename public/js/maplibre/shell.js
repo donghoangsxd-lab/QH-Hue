@@ -52,7 +52,8 @@ export function installParityFacade(map) {
 export function initMapLibreShell({ map }) {
   installParityFacade(map);
 
-  document.body.classList.remove('right-collapsed');
+  // Giữ right-collapsed từ HTML (panel trái thu mặc định lúc mở trang).
+  // Mở panel khi người dùng bấm trục A–F / lô / toggle — không tự mở lúc boot.
   const layerMain = document.getElementById('layerMain');
   if (layerMain) layerMain.hidden = false;
   const panel = document.getElementById('layerPanel') || document.getElementById('leftPanel');
