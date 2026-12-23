@@ -53,8 +53,10 @@ const PANE_Z = 405;
 const TILE_CACHE = 96;
 const INDEX_CACHE = 8;
 const FILL_ALPHA = 0.35;
+/** Nền thửa (fill loại đất): ranh đen rõ trên màu đất. */
 const STROKE = '#000000';
-const STROKE_PLAN = '#000000';
+/** Chỉ viền trên vệ tinh (không tô): vàng nhạt đọc được trên ảnh tối. */
+const STROKE_PLAN = '#fde68a';
 // Thửa đang chọn: một nét trắng đặc chỉ ở mặt ngoài mép (cắt phần trong, không phủ hatch / màu lô).
 // Quầng này không dùng cho ranh phường/xã. Pane dưới tooltip (650) và popup (700).
 const HL_PANE = 'cadastreHighlightPane';
@@ -337,7 +339,11 @@ function drawTile(canvas, feats, coords, dz, size, dpr, fill) {
   ctx.beginPath();
   seen.forEach(trace);
   ctx.strokeStyle = fill ? STROKE : STROKE_PLAN;
-  ctx.lineWidth = (coords.z >= 19 ? 2.2 : coords.z >= 17 ? 1.6 : 1.0) * dpr;
+  // Nền thửa: nét đen dày hơn một chút để ranh tách khỏi màu đất vàng/hồng.
+  const baseW = fill
+    ? (coords.z >= 19 ? 2.4 : coords.z >= 17 ? 1.8 : 1.25)
+    : (coords.z >= 19 ? 2.2 : coords.z >= 17 ? 1.6 : 1.0);
+  ctx.lineWidth = baseW * dpr;
   ctx.stroke();
   if (coords.z < LABEL_ZOOM) {
     if (clipPath) ctx.restore();

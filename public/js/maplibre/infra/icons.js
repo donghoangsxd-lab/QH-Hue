@@ -58,7 +58,8 @@ const HTKT_SECTORS = [
   'tong-hop-duong-ong', 'khong-gian'
 ];
 
-let registerPromise = null;
+/** Mỗi bản đồ (chính / planMap chia đôi) đăng ký sprite riêng — WeakMap theo instance map. */
+const registerPromises = new WeakMap();
 
 export function htIconId(type, approved = true) {
   const t = HT_ICON_FILES[type] ? type : '1-CV';
@@ -216,13 +217,15 @@ async function registerOne(map, id, src, size) {
 }
 
 /**
- * Đăng ký toàn bộ sprite điểm. Idempotent; gọi một lần sau map load.
+ * Đăng ký toàn bộ sprite điểm trên đúng instance map (chính + planMap chia đôi).
+ * Idempotent theo map — không dùng promise toàn cục (tránh planMap thiếu badge đô thị).
  * @returns {Promise<{ ok: string[], fail: string[] }>}
  */
 export function registerInfraIcons(map) {
   if (!map) return Promise.resolve({ ok: [], fail: ['no-map'] });
-  if (registerPromise) return registerPromise;
-  registerPromise = (async () => {
+  const hit = registerPromises.get(map);
+  if (hit) return hit;
+  const registerPromise = (async () => {
     const ok = [];
     const fail = [];
 
@@ -293,9 +296,10 @@ export function registerInfraIcons(map) {
     }
     return { ok, fail };
   })().catch((err) => {
-    registerPromise = null;
+    registerPromises.delete(map);
     throw err;
   });
+  registerPromises.set(map, registerPromise);
   return registerPromise;
 }
 

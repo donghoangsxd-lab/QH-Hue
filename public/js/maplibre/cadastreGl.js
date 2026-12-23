@@ -23,13 +23,15 @@ const MIN_ZOOM = 15;
 const NATIVE_MAX_Z = 16;
 const OUTLINE_FEAT_CAP = 8000;
 const FILL_ALPHA = 0.35;
+/** Ranh thửa trên nền tô loại đất — đen rõ, không lẫn màu fill. */
 const PARCEL_STROKE = '#000000';
+const PARCEL_LINE_OPACITY = 1;
 const PARCEL_LINE_WIDTH = [
   'interpolate', ['linear'], ['zoom'],
-  15, 0.75,
-  17, 1.1,
-  19, 1.6,
-  21, 2.2
+  15, 1.05,
+  17, 1.45,
+  19, 2.0,
+  21, 2.6
 ];
 
 const PUBLIC = '#ffaaa0';
@@ -198,7 +200,14 @@ function bindPlanOutline(map) {
 }
 
 function ensureFillLayer(map) {
-  if (map.getLayer(FILL_ID) || !map.getSource(SRC)) return;
+  if (!map.getSource(SRC)) return;
+  if (map.getLayer(FILL_ID)) {
+    try {
+      map.setPaintProperty(FILL_ID, 'fill-outline-color', 'rgba(0,0,0,0)');
+      map.setPaintProperty(FILL_ID, 'fill-antialias', false);
+    } catch { /* */ }
+    return;
+  }
   const before = insertBefore(map);
   const spec = {
     id: FILL_ID,
@@ -210,7 +219,10 @@ function ensureFillLayer(map) {
     layout: { visibility: 'none' },
     paint: {
       'fill-color': landCodeExpr(),
-      'fill-opacity': fillOpacity()
+      'fill-opacity': fillOpacity(),
+      // Tắt outline mặc định (= fill-color): mép ô tile lẫn màu đất; ranh đen = OUTLINE_ID.
+      'fill-outline-color': 'rgba(0,0,0,0)',
+      'fill-antialias': false
     }
   };
   if (before) map.addLayer(spec, before);
@@ -233,11 +245,17 @@ function ensureLayers(map) {
       paint: {
         'line-color': PARCEL_STROKE,
         'line-width': PARCEL_LINE_WIDTH,
-        'line-opacity': 1
+        'line-opacity': PARCEL_LINE_OPACITY
       }
     };
     if (before) map.addLayer(spec, before);
     else map.addLayer(spec);
+  } else {
+    try {
+      map.setPaintProperty(OUTLINE_ID, 'line-color', PARCEL_STROKE);
+      map.setPaintProperty(OUTLINE_ID, 'line-opacity', PARCEL_LINE_OPACITY);
+      map.setPaintProperty(OUTLINE_ID, 'line-width', PARCEL_LINE_WIDTH);
+    } catch { /* */ }
   }
 }
 

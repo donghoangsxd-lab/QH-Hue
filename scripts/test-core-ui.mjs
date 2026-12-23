@@ -1547,13 +1547,15 @@ assert.match(titleCss, /\.map-title\s*\{[^}]*margin:\s*0/);
 assert.match(titleCss, /\.map-title\s*\{[^}]*transform:\s*translateX\(-50%\)/);
 assert.doesNotMatch(titleCss, /margin-left:\s*auto/);
 const titlePin = css.slice(css.indexOf('body.right-collapsed .map-title,'), css.indexOf('/* Dưới thanh tìm nhanh'));
-for (const flag of ['right-collapsed', 'bottom-collapsed', 'compare-on']) {
+for (const flag of ['right-collapsed', 'bottom-collapsed']) {
   assert.match(titlePin, new RegExp(`body\\.${flag} \\.map-title`));
 }
 assert.match(titlePin, /left:\s*50%/);
 assert.match(titlePin, /transform:\s*translateX\(-50%\)/);
 assert.match(titlePin, /right:\s*auto/);
 assert.match(titlePin, /width:\s*var\(--top-card-w\)/);
+// Chia đôi: pill fit-content riêng — không kéo --top-card-w (tránh khoảng đen thừa).
+assert.match(css, /body\.compare-on \.map-title\s*\{[^}]*width:\s*fit-content/);
 assert.doesNotMatch(css, /bottom-collapsed[^{}]*\{[^}]*\.map-title[^}]*left:\s*(?!50%)/);
 const titleJs = read('public/js/app.js');
 const titleFn = titleJs.slice(titleJs.indexOf('const VIEW_TITLES'), titleJs.indexOf('async function loadTouchGroups'));
