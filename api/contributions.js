@@ -3,6 +3,7 @@ const constants = require('../config/constants');
 const { requireAnyAdmin, httpError } = require('../services/authService');
 const rules = require('../services/contributionRules');
 const store = require('../services/contributionsStore');
+const parser = require('../services/pdfPlanParser');
 
 const contributeHits = new Map();
 
@@ -67,6 +68,23 @@ async function adminOrNull(req) {
   try { return await requireAnyAdmin(req); } catch (err) { return null; }
 }
 
+/** Server fallback: nếu client không gửi extractedMeta, suy từ tên file PDF. */
+function resolveExtractedMeta(body, fileNames) {
+  let meta = parser.sanitizeExtractedMeta(body.extractedMeta);
+  if (meta) return meta;
+  const pdfName = (fileNames || []).find((n) => /\.pdf$/i.test(n)) || '';
+  if (!pdfName) return null;
+  return parser.sanitizeExtractedMeta(parser.parsePlanPdfMeta({ text: '', fileName: pdfName }));
+}
+
+function resolveMatchedProject(body, extractedMeta) {
+  let matched = parser.sanitizeMatchedProject(body.matchedProject);
+  if (!matched) return null;
+  if (!matched.docKind && extractedMeta) matched.docKind = extractedMeta.docKind;
+  if (extractedMeta && extractedMeta.isLocalAdjustment) matched.isLocalAdjustment = true;
+  return matched;
+}
+
 async function handleCreate(req, res) {
   requirePostFromApp(req);
   checkContributeRate(req);
@@ -75,18 +93,41 @@ async function handleCreate(req, res) {
     return res.status(400).json({ error: true, message: 'Thân JSON quá lớn hoặc hỏng. Giảm dung lượng file rồi gửi lại.' });
   }
 
+  const prelimMeta = parser.sanitizeExtractedMeta(body.extractedMeta);
+  const prelimMatch = parser.sanitizeMatchedProject(body.matchedProject);
+  const docKind = rules.normalizeDocKind(
+    body.docKind
+    || (prelimMatch && prelimMatch.docKind)
+    || (prelimMeta && prelimMeta.docKind)
+  );
+  const pdfCap = rules.pdfMaxBytesForDocKind(docKind);
+
   const fileInputs = Array.isArray(body.files) ? body.files : [];
   const decoded = [];
   for (const f of fileInputs) {
     const name = rules.safeFileName(f && (f.name || f.fileName));
-    const buf = rules.decodeBase64File(f.contentBase64 || f.content || f.pdf || '', name);
+    const fileKind = rules.normalizeDocKind(f && f.docKind) || docKind;
+    const cap = rules.pdfMaxBytesForDocKind(fileKind)
+      || (rules.fileCategory(name) === 'pdf_doc' && pdfCap ? pdfCap : null)
+      || rules.MAX_FILE_BYTES;
+    const buf = rules.decodeBase64File(f.contentBase64 || f.content || f.pdf || '', name, cap);
+    if (rules.fileCategory(name) === 'pdf_doc' && fileKind) {
+      const err = rules.pdfDocKindSizeError(buf.length, fileKind, name);
+      if (err) throw rules.fail(413, err);
+    }
     decoded.push({ name, buffer: buf, size: buf.length, fileCategory: rules.fileCategory(name) });
   }
 
   const validated = rules.validateContributionInput({
     ...body,
-    files: decoded.map((f) => ({ name: f.name, size: f.size }))
+    docKind,
+    extractedMeta: prelimMeta,
+    matchedProject: prelimMatch,
+    files: decoded.map((f) => ({ name: f.name, size: f.size, docKind }))
   });
+
+  const extractedMeta = resolveExtractedMeta(body, decoded.map((f) => f.name));
+  const matchedProject = resolveMatchedProject(body, extractedMeta);
 
   const admin = await adminOrNull(req);
   const autoApprove = !!(body.autoApprove && admin);
@@ -124,7 +165,9 @@ async function handleCreate(req, res) {
     totalBytes: validated.totalBytes,
     createdAt,
     senderEmail: admin ? admin.email : '',
-    senderName: admin ? (admin.name || '') : ''
+    senderName: admin ? (admin.name || '') : '',
+    extractedMeta: extractedMeta || null,
+    matchedProject: matchedProject || null
   };
   if (autoApprove) {
     meta.reviewedBy = admin.email;
@@ -134,8 +177,22 @@ async function handleCreate(req, res) {
   }
 
   await store.putMeta(status, id, meta);
+
+  let attach = null;
+  if (autoApprove && matchedProject && matchedProject.tenQH && !matchedProject.isNew) {
+    try {
+      attach = await attachContributionPdf(meta, 'approved', id);
+      if (attach && attach.ok) {
+        meta.attachedDoc = attach;
+        await store.putMeta('approved', id, meta);
+      }
+    } catch (err) {
+      attach = { ok: false, message: err.message || 'Chưa gắn được PDF vào đồ án' };
+    }
+  }
+
   res.setHeader('Cache-Control', 'private, no-store');
-  return res.status(200).json({ ok: true, id, code, status });
+  return res.status(200).json({ ok: true, id, code, status, attach: attach || undefined });
 }
 
 async function handleList(req, res) {
@@ -164,6 +221,57 @@ async function handleFileGet(req, res, id, fileName) {
   return res.status(200).send(file.bytes);
 }
 
+/** Gắn PDF đầu tiên của gói vào slot hồ sơ đồ án (putProjectDecision / putProjectDoc). */
+async function attachContributionPdf(meta, status, id) {
+  const matched = meta && meta.matchedProject;
+  const tenQH = matched && matched.tenQH ? String(matched.tenQH).trim() : '';
+  if (!tenQH || (matched && matched.isNew)) return { ok: false, skipped: true, message: 'Chưa chọn đồ án khớp' };
+
+  const pdfFile = (meta.files || []).find((f) => f && (f.fileCategory === 'pdf_doc' || /\.pdf$/i.test(f.name || '')));
+  if (!pdfFile) return { ok: false, skipped: true, message: 'Gói không có file PDF' };
+
+  const docKind = rules.normalizeDocKind(
+    (matched && matched.docKind)
+    || (meta.extractedMeta && meta.extractedMeta.docKind)
+    || 'decision'
+  );
+  const role = parser.docKindToAttachRole(docKind);
+  if (!role) return { ok: false, skipped: true, message: 'Loại hồ sơ không gắn vào slot đồ án' };
+
+  const file = await store.readFileBytes(status, id, pdfFile.name);
+  const projects = require('../services/projectStore');
+
+  if (role === 'phe-duyet') {
+    const saved = await projects.saveDecision({
+      tenQH,
+      fileName: pdfFile.name,
+      buffer: file.bytes
+    });
+    return {
+      ok: true,
+      role,
+      tenQH,
+      slug: saved.slug,
+      kind: saved.kind || 'pdf',
+      accessUrl: saved.accessUrl || ''
+    };
+  }
+
+  const saved = await projects.saveProjectDoc({
+    tenQH,
+    role,
+    fileName: pdfFile.name,
+    buffer: file.bytes
+  });
+  return {
+    ok: true,
+    role,
+    tenQH,
+    doc: saved.doc || null,
+    docs: saved.docs || []
+  };
+}
+
 async function handleReview(req, res, id) {
   requirePostFromApp(req);
   const user = await requireAnyAdmin(req);
@@ -182,15 +290,51 @@ async function handleReview(req, res, id) {
     return res.status(409).json({ error: true, message: 'Gói đã được xử lý' });
   }
 
+  // Admin có thể sửa matchedProject / extractedMeta / docKind ngay trước khi duyệt.
+  let patchMeta = { ...found.meta };
+  if (body.extractedMeta) {
+    const em = parser.sanitizeExtractedMeta(body.extractedMeta);
+    if (em) patchMeta.extractedMeta = em;
+  }
+  if (body.matchedProject !== undefined) {
+    const mp = parser.sanitizeMatchedProject(body.matchedProject);
+    patchMeta.matchedProject = mp;
+  }
+  if (body.docKind) {
+    const k = rules.normalizeDocKind(body.docKind);
+    if (k) {
+      if (!patchMeta.extractedMeta) patchMeta.extractedMeta = {};
+      patchMeta.extractedMeta.docKind = k;
+      if (patchMeta.matchedProject) patchMeta.matchedProject.docKind = k;
+    }
+  }
+
   const toStatus = action === 'approve' ? 'approved' : 'rejected';
   const next = await store.movePackage(id, 'pending', toStatus, {
+    ...patchMeta,
     reviewedBy: user.email,
     reviewedAt: new Date().toISOString(),
     reviewNote: reason || (action === 'approve' ? 'Đã duyệt' : '')
   });
 
+  let attach = null;
+  if (action === 'approve') {
+    const attachAndSave = body.attach !== false;
+    if (attachAndSave && next.matchedProject && next.matchedProject.tenQH && !next.matchedProject.isNew) {
+      try {
+        attach = await attachContributionPdf(next, 'approved', id);
+        if (attach && attach.ok) {
+          next.attachedDoc = attach;
+          await store.putMeta('approved', id, next);
+        }
+      } catch (err) {
+        attach = { ok: false, message: err.message || 'Chưa gắn được PDF vào đồ án' };
+      }
+    }
+  }
+
   res.setHeader('Cache-Control', 'private, no-store');
-  return res.status(200).json({ ok: true, id, status: next.status, meta: next });
+  return res.status(200).json({ ok: true, id, status: next.status, meta: next, attach: attach || undefined });
 }
 
 module.exports = async function contributionsApi(req, res) {
@@ -231,3 +375,5 @@ module.exports = async function contributionsApi(req, res) {
 
 module.exports.rules = rules;
 module.exports.store = store;
+module.exports.parser = parser;
+module.exports.attachContributionPdf = attachContributionPdf;
