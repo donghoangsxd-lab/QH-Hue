@@ -853,6 +853,11 @@ const title = innerById(html, 'mapTitle');
 assert.match(html, /<header class="map-title map-intro" id="mapTitle"/);
 assert.match(html, /id="quickLaunch"/);
 assert.match(html, /id="quickLaunchInput"/);
+assert.match(html, /id="startCard"/);
+assert.match(html, /id="btnStartDone"/);
+assert.match(read('public/js/startCard.js'), /qhhue_start_done/);
+assert.match(read('public/js/overview.js'), /data-ov-start/);
+assert.doesNotMatch(read('public/js/maplibre/boot.js'), /qhhue_intro_off/);
 assert.match(html, /placeholder="Tìm phường \/ đồ án…"/);
 {
   const qs = read('public/js/quickSearch.js');

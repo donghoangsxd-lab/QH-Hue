@@ -8,60 +8,48 @@ const HOLD_MS = 4500;        // dừng đọc sau khi chạy xong chữ rồi m�
 
 const STEPS = [
   {
-    title: 'Chào mừng đến Bản đồ hạ tầng xã hội TP. Huế',
-    text: 'Trang web cho biết các công trình phục vụ đời sống hằng ngày (công viên, trường học, trạm y tế, nhà văn hóa, chợ, bãi đỗ xe…) đang nằm ở đâu và đã phục vụ đủ cho người dân trong khu vực hay chưa.\nPhần giới thiệu tự chạy khoảng 1 phút. Bấm "Tiếp" để đi nhanh hoặc "Bỏ qua" để vào thẳng bản đồ.'
+    title: 'Bản đồ quy hoạch thành phố Huế',
+    text: 'Trang phục vụ tra cứu quy hoạch và hạ tầng. Mở trang là bản đồ quy hoạch, panel trục và bảng tổng hợp đang thu.\nBấm Tiếp để xem ba chỗ cần nhớ, hoặc Bỏ qua để vào thẳng bản đồ.'
   },
   {
-    title: 'Quy chuẩn QCVN 01:2026/BXD',
-    text: 'Đây là Quy chuẩn kỹ thuật quốc gia về Quy hoạch xây dựng. Với mỗi loại công trình, quy chuẩn đặt ra 2 yêu cầu chính:\n• Đủ diện tích: tính bằng m² đất trên mỗi người dân, ví dụ cây xanh đô thị 5 m²/người.\n• Đủ gần: người dân đi bộ trong một bán kính hợp lý là tới, ví dụ mầm non, tiểu học, THCS ≤ 1 km; vườn hoa ≤ 400 m; THPT ≤ 2 km.'
+    target: '#quickLaunchInput',
+    title: 'Tìm phường, xã hoặc đồ án',
+    text: 'Ô «Tìm phường / đồ án…» nằm ngay dưới tiêu đề. Gõ tên rồi chọn một kết quả: phường được phóng tới và tô ranh; đồ án mở trục Quy hoạch.'
   },
   {
-    title: 'Hai cấp công trình',
-    text: '• Cấp đơn vị ở: phục vụ quanh khu dân cư, như mầm non, tiểu học, THCS, vườn hoa, nhà văn hóa, chợ nhỏ.\n• Cấp đô thị: phục vụ khu vực rộng hơn, như THPT, bệnh viện, công viên khu vực (≥ 1 ha, bán kính 800 m), công viên đô thị (≥ 5 ha, bán kính 2 km).\nTrang web tự xếp cấp và bán kính phục vụ theo loại và quy mô của từng công trình.'
+    target: '#map',
+    title: 'Bấm ô đất quy hoạch',
+    text: 'Bấm một ô đất trên bản đồ để mở thẻ lô: chỉ tiêu và quy định. Thửa địa chính mở bằng chuột phải, mục «Xem thông tin thửa đất».'
   },
   {
-    title: 'Biểu tượng công trình',
-    text: 'Mỗi biểu tượng trên bản đồ là 1 công trình. Bấm vào biểu tượng để xem bảng thông tin và vùng phục vụ của công trình đó.\nNút con mắt trên bảng thu gọn bảng về tên công trình để nhìn trọn vùng phục vụ; bấm lại vào công trình để mở lại bảng.'
+    target: ['#axisDock', '#rightPanel'],
+    title: 'Sáu nút bên trái',
+    text: 'Dải sáu trục bên trái mở panel: A đô thị, B quy hoạch, C hạ tầng kỹ thuật, D hạ tầng xã hội, E kiến trúc, F dự án đầu tư. Droplist cấp quy hoạch nằm trong trục B. Chú giải, Lớp nền và Lớp môi trường là ba tab ở đáy panel.'
   },
   {
-    target: ['#chk_heat', '#btnDockBase', '#axisDock'],
-    title: 'Bản đồ độ phủ hạ tầng',
-    text: 'Lớp màu nhiệt thể hiện mức độ được phục vụ: nơi nằm trong tầm đi bộ của càng nhiều loại hạ tầng thì màu càng đậm; nơi màu nhạt là nơi còn thiếu. Khoảng cách được tính bám theo đường giao thông, không chỉ theo đường chim bay. Mở panel Hạ tầng xã hội để bật lớp này; thanh màu hiện ngay dưới ô bật.'
+    target: '#btnFlipView',
+    title: 'Quy hoạch và hiện trạng',
+    text: 'Nút lật ở đầu tiêu đề chuyển giữa bản đồ quy hoạch và bản đồ hiện trạng. Nút Giới thiệu nằm trên cột công cụ bên phải, ngay dưới chuông Có gì mới.'
   },
   {
-    target: ['#rightPanel', '#axisDock'],
-    title: 'Bật / tắt lớp dữ liệu',
-    text: 'Panel trục được ẩn sẵn cho rộng bản đồ; bấm một nút trên dải sáu trục bên trái để mở, nút thu trên hàng tiêu đề để đóng. Hàng trên là droplist sáu panel: Hành chính, Quy hoạch, Hạ tầng kỹ thuật, Hạ tầng xã hội, Kiến trúc, Dự án đầu tư. Ngay dưới là ô tìm kiếm, nút HT/QH, nút bật tắt cả nhóm và nút ẩn panel. Chú giải, Lớp nền và Lớp môi trường là ba tab ở đáy panel.'
+    target: '#btnViewMenu',
+    title: 'Chia đôi màn hình',
+    text: 'Menu Khung nhìn trên cột phải có Chia đôi màn hình. Mặc định bên trái là hiện trạng hệ thống đô thị, bên phải là quy hoạch. Chọn Đồng tâm hoặc Lệch tâm.'
   },
   {
-    target: ['#btnInspectPick', '#btnInspectMode'],
-    title: 'Tra cứu tại một vị trí',
-    text: 'Bật nút này rồi bấm vào một điểm bất kỳ trên bản đồ: trang web cho biết vị trí đó đã nằm trong bán kính phục vụ của những công trình nào, còn thiếu loại nào, kèm tuyến đường đi tới công trình gần nhất.'
-  },
-  {
-    target: '#mapTitle',
-    title: 'Bản đồ Quy hoạch / Hiện trạng và lớp quy hoạch',
-    text: 'Thanh tiêu đề cho biết bản đồ đang xem và một dòng giới thiệu. Mở trang là bản đồ quy hoạch; bấm biểu tượng lật trang để sang bản đồ hiện trạng và ngược lại. Nút Giới thiệu ở góc trên phải, đầu cột công cụ, mở bảng tính năng. Nút đóng ẩn thanh này; bấm lại nút đó để hiện thanh tiêu đề. Phân loại đô thị nằm trong panel trục A, tab Hệ thống đô thị. Bốn cấp QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000, QHCT 1/500 nằm trong panel Quy hoạch — bấm để bật thêm cấp, danh sách của mỗi cấp hiện nối tiếp.'
-  },
-  {
-    target: '#btnToggleCompare',
-    title: 'So sánh Hiện trạng – Quy hoạch',
-    text: 'Chia đôi màn hình. Mặc định bên trái là hiện trạng hệ thống đô thị (QĐ 614), bên phải là quy hoạch hệ thống đô thị (QĐ 756). Droplist trên nhãn mỗi nửa chọn lớp: hiện trạng / quy hoạch hệ thống đô thị, QHC 1/25.000, QHC 1/10.000, QHPK 1/2.000 hoặc QHCT 1/500 — ví dụ QHC 1/25.000 đối chiếu QHC 1/10.000. Cùng tâm: hai bản đồ chồng khít, kéo thanh ở giữa. Lệch tâm: mỗi bản đồ lấy tâm ở giữa nửa màn hình của nó.'
-  },
-  {
-    target: ['#bottomPanel', '#btnExpandBottomPanel'],
-    title: 'Bảng chỉ tiêu 40 phường xã',
-    text: 'Bảng phía dưới so sánh diện tích từng loại hạ tầng với chỉ tiêu m²/người của quy chuẩn, kèm biểu đồ cột. Chọn phường/xã trong danh sách để xem riêng từng địa bàn. Nút mũi tên kép cuối thanh tiêu đề thu gọn bảng; khi bảng đang ẩn, mỏ ở góc dưới phải mở lại.'
+    target: ['#btnExpandBottomPanel', '#bottomPanel'],
+    title: 'Bảng tổng hợp',
+    text: 'Khi bảng đang thu, mỏ ở góc dưới phải mở lại. Bảng khớp trục đang mở và so sánh chỉ tiêu theo phường, xã.'
   },
   {
     target: '.map-toolbar',
-    title: 'Công cụ khác',
-    text: 'Thanh công cụ bên phải còn có: đo chiều dài, đo diện tích, lát cắt địa hình, định vị GPS, xuất bản đồ (A3 đến A0), đề xuất điểm mới và phác thảo.\nNút Đề xuất mở phiếu nhập điểm. Điểm mới được đánh dấu "Chờ duyệt" cho đến khi quản trị viên Sở Xây dựng phê duyệt.'
+    title: 'Cột công cụ bên phải',
+    text: 'Cột này là công cụ, không phải nơi chọn lớp: công cụ nghiệp vụ, khung nhìn, xuất bản đồ, đo và phác thảo. Định vị chỉ hiện trên điện thoại.'
   },
   {
     target: '#btnOverview',
     title: 'Giới thiệu',
-    text: 'Nút Giới thiệu ở góc trên phải mở bảng các nhóm tính năng chính, kèm hướng dẫn và lối mở nhanh từng tính năng. Chúc bạn khám phá bản đồ hiệu quả!'
+    text: 'Nút Giới thiệu mở mục lục tính năng. «Bắt đầu tại đây» mở lại thẻ ba việc. Chúc bạn tra cứu thuận lợi.'
   }
 ];
 

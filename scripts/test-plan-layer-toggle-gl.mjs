@@ -216,7 +216,7 @@ assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-b
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261223z23', 'SHELL_V phải là 20261223z23');
+assert.equal(v, '20261224d', 'SHELL_V phải là 20261224d');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');

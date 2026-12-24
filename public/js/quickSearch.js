@@ -187,6 +187,7 @@ async function openResult(row) {
   syncClearBtn();
   if (row.kind === 'ward') {
     await openWardResult(row);
+    document.dispatchEvent(new CustomEvent('qh:quick-open'));
     return;
   }
   goAxis('quyhoach');
@@ -194,6 +195,7 @@ async function openResult(row) {
   const { openProjectByName } = await import('./projectLayer.js');
   if (row.mapLevel) setLevel(row.mapLevel, { keepView: true, fromHold: true });
   openProjectByName(row.openKey || row.label);
+  document.dispatchEvent(new CustomEvent('qh:quick-open'));
 }
 
 async function runSearch(raw) {

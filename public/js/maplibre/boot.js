@@ -47,9 +47,6 @@ function closeIntroIfOpen() {
   document.querySelectorAll('.overview-open, .ov-open').forEach((el) => {
     el.classList.remove('overview-open', 'ov-open');
   });
-  try {
-    localStorage.setItem('qhhue_intro_off', '1');
-  } catch { /* */ }
   document.getElementById('introOverlay')?.remove();
   document.body.classList.remove('intro-open', 'overview-open');
 }

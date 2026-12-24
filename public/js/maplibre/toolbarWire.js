@@ -95,7 +95,6 @@ function closeIntro() {
   $('btnOverview')?.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('intro-open', 'overview-open');
   document.getElementById('introOverlay')?.remove();
-  try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
 }
 
 function setSketchPalette(open) {

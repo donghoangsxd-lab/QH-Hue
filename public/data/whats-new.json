@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "items": [
     {
       "id": "toolbar-merge",
       "title": "Gộp cột nút bên phải",
-      "text": "Khung nhìn: Chia đôi màn hình, Zoom theo khung, Toàn màn hình (trong menu); Định vị chỉ điện thoại; Hỏi đáp nằm trong Giới thiệu; Lát cắt địa hình hoạt động lại trên MapLibre và Leaflet.",
-      "updated": "2026-12-23T22:40:00+07:00",
+      "text": "Lần mở trang hiện thẻ ba việc tìm phường hoặc đồ án, bấm ô đất để xem lô và dùng sáu nút trái, mở lại từ Giới thiệu; menu Khung nhìn gộp chia đôi, zoom theo khung và toàn màn hình.",
+      "updated": "2026-12-24T08:10:00+07:00",
       "priority": 1
     },
     {

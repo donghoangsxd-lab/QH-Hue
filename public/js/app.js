@@ -118,6 +118,7 @@ import { initDecisionNotice } from './decisionNotice.js';
 import { initWeatherLine } from './weatherLine.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
+import { initStartCard } from './startCard.js';
 import { initMobileShell } from './mobileShell.js';
 import { initFullscreenToggle } from './fullscreenToggle.js';
 import { initRiskLayer } from './riskLayer.js';
@@ -1000,6 +1001,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           initFullscreenToggle();
           initMapTitle();
           initQuickSearch();
+          initStartCard();
           // Fit lại sau shell/tiêu đề (layout phone đổi rail/chrome so với fit lúc map load).
           if (!hasSharedCamera()) {
             const refitCity = () => {
@@ -1123,6 +1125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSketchLayer();
   initFaqPanel();
   initOverview();
+  initStartCard();
   initMobileShell();
   initFullscreenToggle();
   restoreAdminSession();

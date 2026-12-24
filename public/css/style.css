@@ -537,6 +537,55 @@ body.compare-on.split-offset .swipe-label-right { left: 75vw; }
 .map-title[data-view="HT"] + .data-load-notice { --load-accent: var(--accent-cyan); }
 .data-load-notice[hidden] { display: none !important; }
 .data-load-notice.is-fading { opacity: 0; }
+/* Thẻ lần mở trang: dưới ô tìm, không phủ bản đồ, z dưới cụm tìm để droplist không bị che. */
+.start-card {
+  position: absolute;
+  top: calc(var(--info-top) + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 540;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 2 * max(var(--info-left), calc(12px + var(--tb-btn) + 16px))));
+  padding: 10px 12px 12px;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.start-card[hidden] { display: none !important; }
+.start-card-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+}
+.start-card h2 { margin: 2px 0 6px; font-size: 15px; font-weight: 700; }
+.start-card ol { margin: 0; padding-left: 1.2em; }
+.start-card li + li { margin-top: 4px; }
+.start-card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.start-card-actions button {
+  height: 30px; padding: 0 10px;
+  border-radius: var(--r-md); border: 1px solid var(--border-color);
+  background: var(--bg-input); color: var(--text-main);
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.start-card-done { background: var(--accent-cyan); border-color: var(--accent-cyan); color: var(--text-on-accent); }
+@media (max-width: 840px), ((pointer: coarse) and (max-height: 560px) and (max-width: 1400px)) {
+  .start-card {
+    top: auto;
+    left: calc(var(--phone-axis-w, 66px) + 16px);
+    right: calc(var(--tb-btn) + 16px);
+    bottom: calc(var(--bottom-gap) + 72px);
+    width: auto;
+    transform: none;
+    font-size: 12.5px;
+  }
+}
 /* Giữ class cũ để JS/test không gãy; vị trí luôn đáy giữa (không gắn tiêu đề). */
 .data-load-notice.is-docked,
 .data-load-notice.is-solo {
