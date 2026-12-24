@@ -30,13 +30,15 @@ assert.deepEqual(countPlanDocs(null), { total: 0, qd: 0, ql: 0, tm: 0 });
 
 const { decisionNoticeText, DECISION_NOTICE_ASK } = await import('../public/js/decisionNotice.js');
 assert.equal(decisionNoticeText({ total: 580, qd: 30, ql: 12, tm: 8 }),
-  'Hiện nay dữ liệu còn thiếu nhiều: 30/580 đồ án có gắn quyết định, 12/580 đồ án có gắn quy định quản lý, 8/580 đồ án có gắn thuyết minh.\nĐề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
-assert.equal(DECISION_NOTICE_ASK, 'Đề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!');
+  'Hồ sơ còn thiếu: 30/580 quyết định, 12/580 quy định QL, 8/580 thuyết minh. Đề nghị bổ sung PDF đính kèm để tra cứu.');
+assert.equal(DECISION_NOTICE_ASK, 'Đề nghị bổ sung file PDF đính kèm để thuận tiện tra cứu.');
 assert.equal(decisionNoticeText(null), DECISION_NOTICE_ASK, 'lỗi tải → chỉ dòng đề nghị');
 assert.equal(decisionNoticeText({ total: 0, qd: 0, ql: 0, tm: 0 }), DECISION_NOTICE_ASK);
 assert.equal(decisionNoticeText({ total: 5, qd: 9, ql: 0, tm: 0 }), DECISION_NOTICE_ASK, 'số vô lý → chỉ dòng đề nghị');
 assert.doesNotMatch(DECISION_NOTICE_ASK, /\d/);
-assert.match(read('public/css/style.css'), /\.decision-notice-text \{[^}]*white-space: pre-line/, 'xuống dòng 2');
+assert.doesNotMatch(decisionNoticeText({ total: 580, qd: 30, ql: 12, tm: 8 }), /\n/, 'luôn 1 dòng');
+assert.match(read('public/css/style.css'), /\.decision-notice-text \{[^}]*white-space: nowrap/, 'note 1 dòng không xuống hàng');
+assert.match(read('public/css/style.css'), /rgba\(15,\s*23,\s*42,\s*0\.10\)/, 'nền gần trong suốt');
 
 const notice = read('public/js/decisionNotice.js');
 assert.doesNotMatch(notice, /\b30\b|\b580\b/, 'không còn số cứng');

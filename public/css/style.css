@@ -14118,55 +14118,79 @@ html.is-phone .esc-hint {
   word-break: normal;
 }
 .quyche-panel .qc-chi-tieu-table .qc-link { white-space: nowrap; }
-/* Thông báo nhỏ khi khởi động: bổ sung PDF quyết định trong danh mục quy hoạch */
+/* Note 1 dòng sát đáy khi khởi động: nhắc bổ sung PDF (nền gần trong suốt, không đè thanh tải/tỉ lệ) */
 .decision-notice {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--bottom-dock-h, 0px) + 28px);
+  /* Cao hơn data-load-notice (~10px) và thanh tỉ lệ/tọa độ đáy */
+  bottom: calc(var(--bottom-gap) + max(10px, env(safe-area-inset-bottom, 0px)) + 46px);
   transform: translateX(-50%);
   z-index: 4900;
   display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: min(92vw, 560px);
-  padding: 8px 10px 8px 14px;
-  border-radius: var(--r-md);
-  background: rgba(15, 23, 42, 0.96);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  font-size: var(--fs-md);
+  gap: 8px;
+  max-width: min(96vw, 920px);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.10);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: var(--fs-sm);
+  line-height: 1.25;
 }
-.decision-notice-text { margin: 0; line-height: 1.35; white-space: pre-line; }
+.decision-notice-text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.4);
+}
 .decision-notice-actions { flex: none; }
 .decision-notice-open {
   cursor: pointer;
   white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: var(--r-sm, 6px);
-  border: 1px solid var(--accent-cyan);
-  background: var(--accent-cyan);
-  color: var(--text-on-accent);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #e2e8f0;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
+.decision-notice-open:hover { color: #fff; }
 .decision-notice-close {
   flex: none;
   cursor: pointer;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--text-main);
-  font-size: 20px;
+  color: #f1f5f9;
+  font-size: 16px;
   line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
-.decision-notice-close:hover { background: rgba(255, 255, 255, 0.1); }
+.decision-notice-close:hover { background: rgba(255, 255, 255, 0.12); }
 @media (max-width: 640px) {
-  .decision-notice { flex-wrap: wrap; bottom: 84px; }
-  .decision-notice-text { flex: 1 1 100%; padding-right: 24px; }
-  .decision-notice-close { position: absolute; top: 4px; right: 4px; }
+  .decision-notice {
+    gap: 6px;
+    max-width: calc(100vw - 12px);
+    padding: 3px 4px 3px 10px;
+    font-size: 11px;
+    bottom: calc(var(--bottom-gap) + max(10px, env(safe-area-inset-bottom, 0px)) + 50px);
+  }
+  .decision-notice-close { width: 20px; height: 20px; font-size: 15px; }
 }
 
 /* Bảng danh mục quy hoạch: nút mũi tên xổ/thu điều chỉnh cục bộ dưới đồ án gốc */
