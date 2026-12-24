@@ -1,0 +1,556 @@
+// Modal «Tích hợp dữ liệu» 1 cửa — gửi gói A–F + hướng dẫn + hàng chờ Admin.
+import { contributeApi } from './api.js';
+import { state } from './state.js';
+import { isAnyAdmin } from './authRole.js';
+import { escapeHtml, ico, showToast } from './utils.js';
+
+const AXES = [
+  { id: 'A', short: 'Hành chính' },
+  { id: 'B', short: 'Quy hoạch' },
+  { id: 'C', short: 'HTKT' },
+  { id: 'D', short: 'HTXH' },
+  { id: 'E', short: 'Kiến trúc' },
+  { id: 'F', short: 'Đầu tư' }
+];
+
+const EXT_CAT = {
+  pdf: 'pdf_doc',
+  dxf: 'cad_dxf',
+  geojson: 'gis_vector',
+  json: 'gis_vector',
+  kml: 'gis_vector',
+  kmz: 'gis_vector',
+  zip: 'gis_vector',
+  xlsx: 'table_data',
+  xls: 'table_data',
+  csv: 'table_data',
+  png: 'image',
+  jpg: 'image',
+  jpeg: 'image'
+};
+
+const CAT_LABEL = {
+  pdf_doc: 'Hồ sơ PDF',
+  cad_dxf: 'Bản vẽ CAD/DXF',
+  gis_vector: 'Bản đồ GIS',
+  table_data: 'Bảng Excel/CSV',
+  image: 'Ảnh'
+};
+
+const ALLOWED = new Set(Object.keys(EXT_CAT));
+const MAX_FILE = 20 * 1024 * 1024;
+const MAX_TOTAL = 22 * 1024 * 1024;
+const PREVIEW_EXTS = new Set(['geojson', 'json', 'kml', 'dxf']);
+
+let root = null;
+let files = [];
+let axis = 'B';
+let activeTab = 'send';
+let lastCode = '';
+
+function extOf(name) {
+  const base = String(name || '').split(/[/\\]/).pop() || '';
+  const i = base.lastIndexOf('.');
+  return i < 0 ? '' : base.slice(i + 1).toLowerCase();
+}
+
+function fmtBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function authHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (state.authToken) h.Authorization = `Bearer ${state.authToken}`;
+  return h;
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(new Error('Không đọc được file'));
+    r.readAsDataURL(file);
+  });
+}
+
+function ensureRoot() {
+  if (root) return root;
+  root = document.createElement('div');
+  root.className = 'dc-root';
+  root.hidden = true;
+  root.innerHTML = `
+    <div class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dcTitle">
+      <header class="dc-head">
+        <div class="dc-head-text">
+          <h2 class="dc-title" id="dcTitle">Tích hợp dữ liệu QH-Hue</h2>
+          <p class="dc-sub">Gửi hồ sơ / bản vẽ / bảng vào hàng chờ Sở Xây dựng duyệt xuất bản.</p>
+        </div>
+        <button type="button" class="dc-x" data-dc-close title="Đóng" aria-label="Đóng">${ico('close')}</button>
+      </header>
+      <div class="dc-tabs" role="tablist">
+        <button type="button" class="dc-tab is-on" role="tab" data-dc-tab="send" aria-selected="true">Gửi dữ liệu</button>
+        <button type="button" class="dc-tab" role="tab" data-dc-tab="guide" aria-selected="false">Hướng dẫn chuẩn file</button>
+        <button type="button" class="dc-tab dc-tab-admin" role="tab" data-dc-tab="queue" aria-selected="false" hidden>Chờ duyệt (Admin)</button>
+      </div>
+      <div class="dc-body">
+        <section class="dc-pane is-on" data-dc-pane="send"></section>
+        <section class="dc-pane" data-dc-pane="guide" hidden></section>
+        <section class="dc-pane" data-dc-pane="queue" hidden></section>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+
+  root.addEventListener('click', (e) => {
+    if (e.target === root || e.target.closest('[data-dc-close]')) {
+      closeDataContribute();
+      return;
+    }
+    const tab = e.target.closest('[data-dc-tab]');
+    if (tab) {
+      setTab(tab.dataset.dcTab);
+      return;
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!isOpen() || e.key !== 'Escape') return;
+    closeDataContribute();
+  });
+  return root;
+}
+
+function isOpen() {
+  return !!root && !root.hidden;
+}
+
+function setTab(tab) {
+  activeTab = tab === 'guide' || tab === 'queue' ? tab : 'send';
+  if (activeTab === 'queue' && !isAnyAdmin()) activeTab = 'send';
+  root.querySelectorAll('[data-dc-tab]').forEach((el) => {
+    const on = el.dataset.dcTab === activeTab;
+    el.classList.toggle('is-on', on);
+    el.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  root.querySelectorAll('[data-dc-pane]').forEach((el) => {
+    const on = el.dataset.dcPane === activeTab;
+    el.classList.toggle('is-on', on);
+    el.hidden = !on;
+  });
+  if (activeTab === 'send') paintSend();
+  else if (activeTab === 'guide') paintGuide();
+  else paintQueue();
+}
+
+function paintSend() {
+  const pane = root.querySelector('[data-dc-pane="send"]');
+  if (!pane) return;
+  const total = files.reduce((s, f) => s + f.file.size, 0);
+  const admin = isAnyAdmin();
+  pane.innerHTML = `
+    <div class="dc-step">
+      <div class="dc-step-h"><span class="dc-step-n">1</span> Chọn trục &amp; tên</div>
+      <div class="dc-axes" role="group" aria-label="Trục A–F">
+        ${AXES.map((a) => `<button type="button" class="dc-axis${axis === a.id ? ' is-on' : ''}" data-dc-axis="${a.id}" title="${escapeHtml(a.short)}"><b>${a.id}</b><span>${escapeHtml(a.short)}</span></button>`).join('')}
+      </div>
+      <div class="dc-grid2">
+        <label class="dc-field">Tên dữ liệu / đồ án <em>*</em>
+          <input type="text" id="dcTitleIn" maxlength="200" placeholder="VD: QHPK khu đô thị An Văn Dương" required>
+        </label>
+        <label class="dc-field">Đơn vị gửi <em>*</em>
+          <input type="text" id="dcUnitIn" maxlength="200" placeholder="Phòng / UBND / đơn vị tư vấn" required>
+        </label>
+      </div>
+      <details class="dc-more">
+        <summary>Thông tin tùy chọn</summary>
+        <div class="dc-grid2">
+          <label class="dc-field">Phường / Xã<input type="text" id="dcWardIn" maxlength="120" placeholder="Tùy chọn"></label>
+          <label class="dc-field">Mã đồ án<input type="text" id="dcPlanIn" maxlength="80" placeholder="Tùy chọn"></label>
+          <label class="dc-field">SĐT / Email<input type="text" id="dcContactIn" maxlength="120" placeholder="Tùy chọn"></label>
+          <label class="dc-field">Ghi chú<input type="text" id="dcNoteIn" maxlength="500" placeholder="Tọa độ hoặc mô tả ngắn"></label>
+        </div>
+      </details>
+    </div>
+    <div class="dc-step">
+      <div class="dc-step-h"><span class="dc-step-n">2</span> Kéo thả file</div>
+      <div class="dc-drop" id="dcDrop" tabindex="0" role="button" aria-label="Kéo thả hoặc bấm chọn file">
+        <strong>Kéo thả file vào đây</strong>
+        <span>hoặc bấm để chọn · PDF, DXF, GeoJSON/KML, Excel/CSV, ảnh · ≤ ${Math.round(MAX_FILE / 1048576)} MB/file, tổng ≤ ${Math.round(MAX_TOTAL / 1048576)} MB</span>
+        <input type="file" id="dcFileIn" multiple hidden accept=".pdf,.dxf,.geojson,.json,.kml,.kmz,.zip,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
+      </div>
+      <ul class="dc-files" id="dcFiles">${files.length ? files.map((f, i) => fileRow(f, i)).join('') : '<li class="dc-files-empty">Chưa chọn file — có thể gửi chỉ với ghi chú.</li>'}</ul>
+      <p class="dc-total">Tổng: <b>${fmtBytes(total)}</b> / ${fmtBytes(MAX_TOTAL)}</p>
+    </div>
+    <div class="dc-step dc-step-send">
+      <div class="dc-step-h"><span class="dc-step-n">3</span> Gửi tích hợp</div>
+      ${admin ? '<label class="dc-check"><input type="checkbox" id="dcAutoApprove"> Duyệt &amp; lưu ngay (Admin)</label>' : ''}
+      <div class="dc-send-row">
+        <button type="button" class="dc-primary" id="dcSubmit">${ico('plus')}Gửi tích hợp</button>
+        <div class="dc-progress" id="dcProgress" hidden><i></i><span>Đang gửi…</span></div>
+      </div>
+      <div class="dc-done" id="dcDone" ${lastCode ? '' : 'hidden'}>
+        <p>Đã tiếp nhận. Mã: <b id="dcCode">${escapeHtml(lastCode)}</b></p>
+        <div class="dc-done-btns">
+          <button type="button" class="dc-ghost" id="dcCopy">Sao chép mã</button>
+          <button type="button" class="dc-ghost" id="dcAgain">Gửi thêm gói khác</button>
+        </div>
+      </div>
+    </div>`;
+
+  pane.querySelectorAll('[data-dc-axis]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      axis = btn.dataset.dcAxis;
+      paintSend();
+    });
+  });
+  const drop = pane.querySelector('#dcDrop');
+  const input = pane.querySelector('#dcFileIn');
+  drop?.addEventListener('click', () => input?.click());
+  drop?.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+  drop?.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+  drop?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('is-over');
+    addFiles(e.dataTransfer?.files);
+  });
+  input?.addEventListener('change', () => {
+    addFiles(input.files);
+    input.value = '';
+  });
+  pane.querySelector('#dcFiles')?.addEventListener('click', onFileListClick);
+  pane.querySelector('#dcSubmit')?.addEventListener('click', () => void submitPackage());
+  pane.querySelector('#dcCopy')?.addEventListener('click', copyCode);
+  pane.querySelector('#dcAgain')?.addEventListener('click', resetForm);
+}
+
+function fileRow(entry, index) {
+  const ext = extOf(entry.file.name);
+  const cat = EXT_CAT[ext] || '';
+  const preview = PREVIEW_EXTS.has(ext)
+    ? `<button type="button" class="dc-mini" data-dc-preview="${index}">Xem thử nhanh</button>`
+    : '';
+  return `<li class="dc-file" data-i="${index}">
+    <span class="dc-file-tag" data-cat="${cat}">${escapeHtml(CAT_LABEL[cat] || ext)}</span>
+    <span class="dc-file-name" title="${escapeHtml(entry.file.name)}">${escapeHtml(entry.file.name)}</span>
+    <span class="dc-file-size">${fmtBytes(entry.file.size)}</span>
+    ${preview}
+    <span class="dc-file-preview" data-dc-prev-out="${index}" hidden></span>
+    <button type="button" class="dc-mini dc-danger" data-dc-rm="${index}" title="Gỡ">×</button>
+  </li>`;
+}
+
+function onFileListClick(e) {
+  const rm = e.target.closest('[data-dc-rm]');
+  if (rm) {
+    files.splice(Number(rm.dataset.dcRm), 1);
+    paintSend();
+    return;
+  }
+  const prev = e.target.closest('[data-dc-preview]');
+  if (prev) void previewFile(Number(prev.dataset.dcPreview));
+}
+
+function addFiles(list) {
+  if (!list?.length) return;
+  let total = files.reduce((s, f) => s + f.file.size, 0);
+  for (const file of list) {
+    const ext = extOf(file.name);
+    if (!ALLOWED.has(ext)) {
+      showToast(`Bỏ qua «${file.name}»: đuôi không được nhận`, 'warn');
+      continue;
+    }
+    if (file.size > MAX_FILE) {
+      showToast(`«${file.name}» vượt ${Math.round(MAX_FILE / 1048576)} MB`, 'warn');
+      continue;
+    }
+    if (total + file.size > MAX_TOTAL) {
+      showToast(`Tổng dung lượng vượt ${Math.round(MAX_TOTAL / 1048576)} MB`, 'warn');
+      break;
+    }
+    total += file.size;
+    files.push({ file, preview: '' });
+  }
+  paintSend();
+}
+
+async function previewFile(index) {
+  const entry = files[index];
+  if (!entry) return;
+  const out = root.querySelector(`[data-dc-prev-out="${index}"]`);
+  if (!out) return;
+  out.hidden = false;
+  out.textContent = 'Đang đọc…';
+  try {
+    const text = await entry.file.text();
+    const ext = extOf(entry.file.name);
+    let msg = '';
+    if (ext === 'geojson' || ext === 'json') {
+      const g = JSON.parse(text);
+      const feats = g.type === 'FeatureCollection' ? (g.features || []).length
+        : g.type === 'Feature' ? 1 : 0;
+      const crs = g.crs?.properties?.name || g.crs?.type || 'không ghi (thường WGS84)';
+      msg = `${feats} đối tượng · CRS: ${crs}`;
+    } else if (ext === 'kml') {
+      const n = (text.match(/<(?:Placemark|Polygon|LineString|Point)\b/gi) || []).length;
+      msg = `KML: ~${n} thẻ hình học · khuyến nghị WGS84`;
+    } else if (ext === 'dxf') {
+      const ok = /SECTION/i.test(text) && /ENTITIES/i.test(text);
+      const layers = new Set([...text.matchAll(/^\s*2\s*\r?\n\s*([^\r\n]+)/gm)].map((m) => m[1].trim()).filter(Boolean));
+      msg = ok
+        ? `DXF hợp lệ · ~${Math.min(layers.size, 40)} lớp nhận diện · VN-2000 Huế (107°)`
+        : 'DXF thiếu SECTION/ENTITIES — kiểm tra lại file';
+    }
+    out.textContent = msg || 'Đã đọc file';
+  } catch (err) {
+    out.textContent = err.message || 'Không xem thử được';
+  }
+}
+
+async function submitPackage() {
+  const title = root.querySelector('#dcTitleIn')?.value?.trim() || '';
+  const senderUnit = root.querySelector('#dcUnitIn')?.value?.trim() || '';
+  const note = root.querySelector('#dcNoteIn')?.value?.trim() || '';
+  if (!title || !senderUnit) {
+    showToast('Nhập tên dữ liệu và đơn vị gửi', 'warn');
+    return;
+  }
+  if (!files.length && !note) {
+    showToast('Cần ít nhất một file hoặc ghi chú', 'warn');
+    return;
+  }
+
+  const btn = root.querySelector('#dcSubmit');
+  const prog = root.querySelector('#dcProgress');
+  const done = root.querySelector('#dcDone');
+  btn.disabled = true;
+  prog.hidden = false;
+  done.hidden = true;
+
+  try {
+    const payloadFiles = [];
+    for (const entry of files) {
+      const dataUrl = await fileToBase64(entry.file);
+      payloadFiles.push({ name: entry.file.name, contentBase64: dataUrl });
+    }
+    const body = {
+      axis,
+      title,
+      senderUnit,
+      ward: root.querySelector('#dcWardIn')?.value?.trim() || '',
+      planCode: root.querySelector('#dcPlanIn')?.value?.trim() || '',
+      contact: root.querySelector('#dcContactIn')?.value?.trim() || '',
+      note,
+      files: payloadFiles,
+      autoApprove: !!(isAnyAdmin() && root.querySelector('#dcAutoApprove')?.checked)
+    };
+    const res = await fetch(contributeApi(), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.message || `Lỗi HTTP ${res.status}`);
+    lastCode = data.code || '';
+    root.querySelector('#dcCode').textContent = lastCode;
+    done.hidden = false;
+    showToast(data.status === 'approved' ? 'Đã duyệt & lưu ngay' : 'Đã gửi vào hàng chờ duyệt', 'ok');
+    if (data.status === 'pending' && isAnyAdmin()) {
+      // làm mới tab queue lần sau
+    }
+  } catch (err) {
+    showToast(err.message || 'Không gửi được', 'error');
+  } finally {
+    btn.disabled = false;
+    prog.hidden = true;
+  }
+}
+
+function copyCode() {
+  if (!lastCode) return;
+  navigator.clipboard?.writeText(lastCode).then(
+    () => showToast('Đã sao chép mã tiếp nhận', 'ok'),
+    () => showToast(lastCode, 'info')
+  );
+}
+
+function resetForm() {
+  files = [];
+  lastCode = '';
+  paintSend();
+}
+
+function paintGuide() {
+  const pane = root.querySelector('[data-dc-pane="guide"]');
+  if (!pane) return;
+  pane.innerHTML = `
+    <p class="dc-guide-flow"><b>Quy trình 3 bước:</b> Gửi file → Sở Xây dựng kiểm tra ranh &amp; thuộc tính → Duyệt xuất bản lên bản đồ QH-Hue.</p>
+    <div class="dc-guide-grid">
+      <article class="dc-guide-card">
+        <h3>1. Hồ sơ pháp lý (.pdf)</h3>
+        <p>QĐ phê duyệt, Quy định quản lý, Thuyết minh, ĐCCB. Đặt tên kèm số QĐ / tên đồ án.</p>
+      </article>
+      <article class="dc-guide-card">
+        <h3>2. Bản vẽ CAD (.dxf)</h3>
+        <p>Hệ tọa độ <b>VN-2000 múi 3°, kinh tuyến trục 107°00' (Thừa Thiên Huế)</b>. Tách lớp ranh giới / lô đất khép kín.</p>
+      </article>
+      <article class="dc-guide-card">
+        <h3>3. Dữ liệu GIS</h3>
+        <p><code>.geojson</code>, <code>.kml</code>, <code>.kmz</code>, <code>.zip</code> Shapefile. Khuyến nghị WGS84 (<code>EPSG:4326</code>) hoặc VN-2000 Huế; thuộc tính UTF-8.</p>
+      </article>
+      <article class="dc-guide-card">
+        <h3>4. Bảng danh mục / điểm</h3>
+        <p>Cột cơ bản: Tên, Phường/Xã, Địa chỉ, Kinh độ/Vĩ độ hoặc X/Y VN-2000, Ghi chú.</p>
+        <button type="button" class="dc-ghost" id="dcSampleCsv">Tải CSV mẫu</button>
+      </article>
+    </div>`;
+  pane.querySelector('#dcSampleCsv')?.addEventListener('click', downloadSampleCsv);
+}
+
+function downloadSampleCsv() {
+  const csv = [
+    'Ten,Phuong_Xa,DiaChi,KinhDo,ViDo,GhiChu',
+    'Cong vien mau,Phuong An Cuu,Duong xyz,107.5900,16.4630,Vi du tich hop QH-Hue'
+  ].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mau-tich-hop-qh-hue.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function paintQueue() {
+  const pane = root.querySelector('[data-dc-pane="queue"]');
+  if (!pane) return;
+  if (!isAnyAdmin()) {
+    pane.innerHTML = '<p class="dc-empty">Chỉ Admin đã đăng nhập mới xem hàng chờ.</p>';
+    return;
+  }
+  pane.innerHTML = '<p class="dc-empty">Đang tải hàng chờ…</p>';
+  try {
+    const res = await fetch(contributeApi('', 'status=pending'), {
+      headers: authHeaders(),
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.message || `HTTP ${res.status}`);
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) {
+      pane.innerHTML = '<p class="dc-empty">Không có gói đang chờ duyệt.</p>';
+      return;
+    }
+    pane.innerHTML = `<ul class="dc-queue">${items.map(queueRow).join('')}</ul>`;
+    pane.querySelectorAll('[data-dc-approve]').forEach((btn) => {
+      btn.addEventListener('click', () => void reviewItem(btn.dataset.dcApprove, 'approve'));
+    });
+    pane.querySelectorAll('[data-dc-reject]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.dcReject;
+        const reason = window.prompt('Lý do từ chối:', '') || '';
+        if (!reason.trim()) {
+          showToast('Cần lý do từ chối', 'warn');
+          return;
+        }
+        void reviewItem(id, 'reject', reason.trim());
+      });
+    });
+    pane.querySelectorAll('[data-dc-dl]').forEach((btn) => {
+      btn.addEventListener('click', () => void downloadAdminFile(btn.dataset.dcDl, btn.dataset.dcName));
+    });
+  } catch (err) {
+    pane.innerHTML = `<p class="dc-empty">${escapeHtml(err.message || 'Không tải được hàng chờ')}</p>`;
+  }
+}
+
+function queueRow(it) {
+  const filesHtml = (it.files || []).map((f) => (
+    `<button type="button" class="dc-q-file" data-dc-dl="${escapeHtml(it.id)}" data-dc-name="${escapeHtml(f.name)}">${escapeHtml(f.name)}</button>`
+  )).join(' · ');
+  const when = it.createdAt ? new Date(it.createdAt).toLocaleString('vi-VN') : '—';
+  return `<li class="dc-q-item" data-id="${escapeHtml(it.id)}">
+    <div class="dc-q-top">
+      <span class="dc-q-axis">${escapeHtml(it.axis || '')}</span>
+      <strong>${escapeHtml(it.title || '')}</strong>
+      <span class="dc-q-code">${escapeHtml(it.code || '')}</span>
+    </div>
+    <div class="dc-q-meta">${escapeHtml(it.senderUnit || '')} · ${escapeHtml(when)}</div>
+    <div class="dc-q-files">${filesHtml || 'Không có file'}</div>
+    <div class="dc-q-actions">
+      <button type="button" class="dc-primary dc-sm" data-dc-approve="${escapeHtml(it.id)}">Duyệt</button>
+      <button type="button" class="dc-ghost dc-sm" data-dc-reject="${escapeHtml(it.id)}">Từ chối</button>
+    </div>
+  </li>`;
+}
+
+async function downloadAdminFile(id, name) {
+  try {
+    const res = await fetch(contributeApi(`${encodeURIComponent(id)}/file/${encodeURIComponent(name)}`), {
+      headers: authHeaders(),
+      cache: 'no-store'
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || `HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name || 'file.bin';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (err) {
+    showToast(err.message || 'Không tải được file', 'error');
+  }
+}
+
+async function reviewItem(id, action, reason = '') {
+  try {
+    const res = await fetch(contributeApi(`${encodeURIComponent(id)}/review`), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ action, reason })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.message || `HTTP ${res.status}`);
+    showToast(action === 'approve' ? 'Đã duyệt' : 'Đã từ chối', 'ok');
+    paintQueue();
+  } catch (err) {
+    showToast(err.message || 'Không cập nhật được', 'error');
+  }
+}
+
+function syncAdminTab() {
+  const tab = root?.querySelector('.dc-tab-admin');
+  if (!tab) return;
+  tab.hidden = !isAnyAdmin();
+}
+
+export function openDataContribute(tab = 'send') {
+  ensureRoot();
+  syncAdminTab();
+  root.hidden = false;
+  document.getElementById('btnDataContribute')?.setAttribute('aria-expanded', 'true');
+  setTab(tab);
+}
+
+export function closeDataContribute() {
+  if (!root) return;
+  root.hidden = true;
+  document.getElementById('btnDataContribute')?.setAttribute('aria-expanded', 'false');
+}
+
+export function initDataContribute() {
+  if (window.__qhDataContributeWired) return;
+  window.__qhDataContributeWired = true;
+  document.getElementById('btnDataContribute')?.addEventListener('click', () => {
+    if (isOpen()) closeDataContribute();
+    else openDataContribute('send');
+  });
+  document.addEventListener('auth:change', () => {
+    if (isOpen()) {
+      syncAdminTab();
+      if (activeTab === 'queue' && !isAnyAdmin()) setTab('send');
+      else if (activeTab === 'queue') paintQueue();
+    }
+  });
+}

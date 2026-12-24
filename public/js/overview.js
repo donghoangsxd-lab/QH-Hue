@@ -5,6 +5,7 @@ import { ico, showToast, fmtNum } from './utils.js';
 import { openIntroTour, startFeatureTour } from './introTour.js';
 import { openLayerTab, flash } from './overviewDemo.js';
 import { loadIntroStats } from './introStats.js';
+import { openDataContribute } from './dataContribute.js';
 import { openFaqPanel } from './faqPanel.js';
 
 const STORAGE_KEY = 'qhhue_intro_off';
@@ -867,6 +868,16 @@ function build() {
           <p class="ov-stats-asof" data-ov-asof>cập nhật đến …</p>
           <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash title="Mở Dashboard thống kê hạ tầng và quy hoạch">${ico('chart')}Dashboard</button>
         </div>
+        <div class="ov-contribute" id="ovContribute" role="region" aria-label="Đóng góp và tích hợp dữ liệu">
+          <div class="ov-contribute-text">
+            <strong>Đóng góp &amp; Tích hợp dữ liệu QH-Hue</strong>
+            <span>Dữ liệu 6 trục đang tiếp tục được bổ sung. Mời các phòng, ban, UBND phường/xã và đơn vị tư vấn gửi hồ sơ PDF, bản vẽ CAD/GIS hoặc bảng Excel để tích hợp nhanh.</span>
+          </div>
+          <div class="ov-contribute-btns">
+            <button type="button" class="ov-contribute-primary" data-ov-contribute="send">+ Gửi dữ liệu ngay</button>
+            <button type="button" class="ov-contribute-ghost" data-ov-contribute="guide">Hướng dẫn chuẩn file</button>
+          </div>
+        </div>
       </header>
       <div class="ov-body"></div>
       <footer class="ov-foot">
@@ -890,6 +901,13 @@ function build() {
 
   root.addEventListener('click', (e) => {
     if (e.target === root) { close(); return; }
+    const contribute = e.target.closest('[data-ov-contribute]');
+    if (contribute) {
+      e.stopPropagation();
+      close();
+      openDataContribute(contribute.dataset.ovContribute === 'guide' ? 'guide' : 'send');
+      return;
+    }
     const t = e.target.closest('[data-ov-card], [data-ov-dash], [data-ov-faq], [data-ov-tour], [data-ov-close], .ov-x');
     if (!t) return;
     if (t.dataset.ovCard) runCard(t.dataset.ovCard);

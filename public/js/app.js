@@ -118,6 +118,7 @@ import { initDecisionNotice } from './decisionNotice.js';
 import { initWeatherLine } from './weatherLine.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
+import { initDataContribute } from './dataContribute.js';
 import { initMobileShell } from './mobileShell.js';
 import { initFullscreenToggle } from './fullscreenToggle.js';
 import { initRiskLayer } from './riskLayer.js';
@@ -772,6 +773,7 @@ async function bootBottomPanelMapLibre() {
   initCatalogTable();
   initBottomDockAxis();
   initOverview();
+  initDataContribute();
   initFaqPanel();
   await ensureWardLabelsForBottomPanel();
   fillWardSelectorOptions();
@@ -1133,6 +1135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSketchLayer();
   initFaqPanel();
   initOverview();
+  initDataContribute();
   initMobileShell();
   initFullscreenToggle();
   restoreAdminSession();

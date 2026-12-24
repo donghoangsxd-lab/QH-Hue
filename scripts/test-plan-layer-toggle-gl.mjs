@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Hồi quy: bật/tắt lớp con trong cây đồ án trên MapLibre.
  * 1) Bỏ tick «Quy hoạch sử dụng đất» → lọc lô theo ma_do_an (không để lô PMTiles còn hiện).
  * 2) Tick Giao thông / HTKT catalog GCS → vẽ GeoJSON qua htktGisGl (không chỉ giữ cờ).
@@ -216,7 +216,7 @@ assert.doesNotMatch(ranh, /groups\[cap\] = cap === nextCap/, 'không còn auto-b
 
 // —— SHELL_V đồng bộ 5 chỗ ——
 const v = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersion.js'))[1];
-assert.equal(v, '20261224e', 'SHELL_V phải là 20261224e');
+assert.equal(v, '20261224f', 'SHELL_V phải là 20261224f');
 const sw = /const SHELL_V = '([^']+)'/.exec(read('public/sw.js'))[1];
 assert.equal(sw, v, 'sw.js SHELL_V phải khớp');
 const html = read('public/index.html');

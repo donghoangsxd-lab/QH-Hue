@@ -16,6 +16,17 @@ export function geeApi(search = '') {
   return `${base}?${String(search).replace(/^\?/, '')}`;
 }
 
+/** Hàng chờ tích hợp dữ liệu (Cloud Run `/api/contributions`). */
+export function contributeApi(path = '', search = '') {
+  const suffix = String(path || '').replace(/^\/+/, '');
+  const base = useRemoteApi()
+    ? `${PROD_ORIGIN}/api/contributions`
+    : '/api/contributions';
+  const url = suffix ? `${base}/${suffix}` : base;
+  if (!search) return url;
+  return `${url}?${String(search).replace(/^\?/, '')}`;
+}
+
 /** Object GCS qua Worker `/gcs/…` (cùng origin khi Wrangler; preview tĩnh → production). */
 export function gcsUrl(objectPath = '') {
   const name = String(objectPath || '').replace(/^\/+/, '');

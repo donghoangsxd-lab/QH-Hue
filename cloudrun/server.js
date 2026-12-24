@@ -1,9 +1,10 @@
-// Máy chủ Cloud Run cho /api/gee, /api/osmClip, /api/pmtilesRange.
+// Máy chủ Cloud Run cho /api/gee, /api/osmClip, /api/pmtilesRange, /api/contributions.
 // Bắt chước req.query / req.body và res.status().json() để handler api/* chạy trên Cloud Run.
 const http = require('http');
 const { allow } = require('../services/rateWindow');
 
-const MAX_BODY = 15 * 1024 * 1024;
+// 28 MiB: đủ JSON + base64 gói tích hợp (≤20 MB/file, ≤22 MB tổng) dưới trần Cloud Run ~32 MiB.
+const MAX_BODY = 28 * 1024 * 1024;
 const GET_WINDOW_MS = 60 * 1000;
 const TILE_ACTIONS = new Set(['getSatTile', 'getPopRasterTile']);
 const buckets = new Map();
@@ -91,7 +92,12 @@ function parseBody(buf, contentType) {
 
 function matchHandler(pathname, handlers) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return handlers[path] || null;
+  if (handlers[path]) return handlers[path];
+  // /api/contributions/:id/... dùng chung handler /api/contributions
+  if (path === '/api/contributions' || path.startsWith('/api/contributions/')) {
+    return handlers['/api/contributions'] || null;
+  }
+  return null;
 }
 
 function clientIp(req) {
@@ -141,10 +147,12 @@ function listen() {
   const gee = require('../api/gee');
   const osm = require('../api/osmClip');
   const pm = require('../api/pmtilesRange');
+  const contributions = require('../api/contributions');
   const handlers = {
     '/api/gee': gee,
     '/api/osmClip': osm,
-    '/api/pmtilesRange': pm
+    '/api/pmtilesRange': pm,
+    '/api/contributions': contributions
   };
   const port = Number(process.env.PORT) || 8080;
   const server = createServer(handlers);

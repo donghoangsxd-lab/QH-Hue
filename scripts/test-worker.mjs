@@ -46,6 +46,7 @@ assert.equal(objectNameFromPath('/gcs/cache/sat/v1/ndvi/2020/12/1/2.png', 'gcs')
 assert.equal(objectNameFromPath('/gcs/../secret', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/cho-duyet/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/cho-duyet/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf', 'gcs'), '');
+assert.equal(objectNameFromPath('/gcs/contributions/pending/aaaaaaaaaaaaaaaaaaaaaaaa/meta.json', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/projects/_pdf-in/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/projects/do-an/quyet-dinh-cho.pdf', 'gcs'), '');
 assert.equal(objectNameFromPath('/gcs/docs/614-QD-UBND.pdf', 'gcs'), 'docs/614-QD-UBND.pdf');
