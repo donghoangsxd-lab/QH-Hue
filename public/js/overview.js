@@ -8,10 +8,6 @@ import { loadIntroStats } from './introStats.js';
 import { openFaqPanel } from './faqPanel.js';
 
 const STORAGE_KEY = 'qhhue_intro_off';
-const STATUS = {
-  trial: 'Đang vận hành',
-  plan: 'Dự kiến'
-};
 
 const $ = (id) => document.getElementById(id);
 
@@ -585,7 +581,6 @@ const AXES = [
       {
         id: 'b-coords',
         status: 'trial',
-        highlight: true,
         title: 'Tra cứu quy hoạch theo tọa độ (VN-2000 / WGS84)',
         blurb: '5 bước: Phác thảo → Nhập tọa độ → Tạo ranh → Xem phân tích quy hoạch → Bảng cơ cấu đất.',
         tour: tourCoords
@@ -745,22 +740,15 @@ AXES.forEach((ax) => ax.cards.forEach((c) => CARDS.set(c.id, { ...c, section: ax
 let root = null;
 let els = null;
 
-const badge = (status) => `<span class="ov-badge ${status}">${STATUS[status]}</span>`;
-
 function cardHtml(it) {
-  const cls = [
-    'ov-fcard',
-    it.status === 'plan' ? 'is-plan' : 'is-trial',
-    it.highlight ? 'is-hot' : ''
-  ].filter(Boolean).join(' ');
-  const hotTag = it.highlight ? '<span class="ov-fcard-hot">5 bước</span>' : '';
-  const planTag = it.status === 'plan' ? '<span class="ov-fcard-plan">Dự kiến</span>' : '';
-  const liveDot = it.status === 'trial' && !it.highlight
-    ? '<span class="ov-fcard-dot" title="Đang vận hành" aria-hidden="true"></span>'
-    : '';
-  const ariaStatus = it.status === 'plan' ? 'Dự kiến' : 'Đang vận hành';
+  const isPlan = it.status === 'plan';
+  const cls = ['ov-fcard', isPlan ? 'is-plan' : 'is-trial'].join(' ');
+  const statusDot = isPlan
+    ? '<span class="ov-fcard-dot is-plan" title="Dự kiến" aria-hidden="true"></span>'
+    : '<span class="ov-fcard-dot" title="Đang vận hành" aria-hidden="true"></span>';
+  const ariaStatus = isPlan ? 'Dự kiến' : 'Đang vận hành';
   return `<button type="button" class="${cls}" data-ov-card="${it.id}" aria-label="${it.title} — ${ariaStatus}">
-    <span class="ov-fcard-title">${liveDot}<span class="ov-fcard-name">${it.title}</span>${planTag}${hotTag}</span>
+    <span class="ov-fcard-title">${statusDot}<span class="ov-fcard-name">${it.title}</span></span>
     <span class="ov-fcard-blurb">${it.blurb}</span>
   </button>`;
 }
@@ -862,12 +850,13 @@ function build() {
           <div class="ov-kicker">Sở Xây dựng thành phố Huế</div>
           <h2 class="ov-title" id="ovTitle">GIỚI THIỆU QH-HUE</h2>
         </div>
+        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị, không nhằm mục đích thương mại.
+        Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.</p>
         <div class="ov-stage">
           <span class="ov-ver" hidden></span>
         </div>
         <button type="button" class="ov-x" title="Đóng" aria-label="Đóng">${ico('close')}</button>
         <div class="ov-head-strip" id="ovStats" aria-live="polite" aria-label="Số liệu đã tích hợp">
-          <p class="ov-head-intro">Bấm thẻ có chấm xanh để xem hướng dẫn spotlight; thẻ <b>Dự kiến</b> cho biết định hướng sắp bổ sung.</p>
           <div class="ov-stats-grid">
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="doAn">…</b><span class="ov-stat-l">Đồ án quy hoạch</span></div>
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="qd">…</b><span class="ov-stat-l">QĐ phê duyệt</span></div>
@@ -884,8 +873,10 @@ function build() {
       <footer class="ov-foot">
         <label class="ov-off"><input type="checkbox"> Không tự hiện khi mở trang</label>
         <div class="ov-legend" aria-label="Chú thích trạng thái">
-          <span>Trạng thái:</span>${Object.keys(STATUS).map(badge).join('')}
+          <span class="ov-leg"><span class="ov-fcard-dot" aria-hidden="true"></span>Đang vận hành</span>
+          <span class="ov-leg"><span class="ov-fcard-dot is-plan" aria-hidden="true"></span>Dự kiến</span>
         </div>
+        <p class="ov-foot-hint">Bấm vào thẻ từng tính năng để xem hướng dẫn thao tác.</p>
         <div class="ov-foot-btns">
           <button type="button" class="ov-ghost" id="btnFaq" data-ov-faq title="Hỏi đáp số liệu đã tính sẵn: bấm câu trả lời để tô phường, xã trên bản đồ" aria-label="Hỏi đáp số liệu" aria-pressed="false" aria-controls="faqPanel">${ico('faq')}Hỏi đáp số liệu</button>
           <button type="button" class="ov-ghost" data-ov-tour>${ico('help')}Hướng dẫn thao tác cơ bản</button>
