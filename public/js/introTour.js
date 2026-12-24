@@ -181,18 +181,31 @@ function targetRect(target) {
   return null;
 }
 
+function placeSpotNum(spotLeft, spotTop, spotW, spotH) {
+  // Badge mặc định góc trên-trái ngoài khung; kẹp trong viewport (không bao giờ cắt mép).
+  const num = els.spotNum;
+  const size = 28;
+  let top = -12;
+  let left = -12;
+  if (spotTop < 24) top = 6;
+  if (spotLeft < 24) left = 6;
+  if (spotLeft + spotW > innerWidth - 24 && left < 0) left = 6;
+  if (spotTop + spotH > innerHeight - 24 && top < 0) top = 6;
+  if (spotTop + top < 2) top = 6;
+  if (spotLeft + left < 2) left = 6;
+  if (spotTop + top + size > innerHeight - 2) top = Math.max(6, spotH - size - 4);
+  if (spotLeft + left + size > innerWidth - 2) left = Math.max(6, spotW - size - 4);
+  num.style.top = `${top}px`;
+  num.style.left = `${left}px`;
+}
+
 function place() {
   const hit = targetRect(steps[step]?.target);
   const card = els.card;
   const r = hit?.rect || null;
   root.classList.toggle('tour-dim', true);
   els.spot.hidden = !r;
-  if (mode === 'feature' && r) {
-    els.spotNum.hidden = false;
-    els.spotNum.textContent = String(step + 1);
-  } else {
-    els.spotNum.hidden = true;
-  }
+  if (!(mode === 'feature' && r)) els.spotNum.hidden = true;
   if (!r) {
     // Neo giữa bản đồ khi chưa có phần tử (tránh tooltip null / tràn).
     const map = document.getElementById('map');
@@ -204,20 +217,30 @@ function place() {
     return;
   }
   const pad = 6;
+  const spotLeft = r.left - pad;
+  const spotTop = r.top - pad;
+  const spotW = r.width + pad * 2;
+  const spotH = r.height + pad * 2;
   Object.assign(els.spot.style, {
-    left: `${r.left - pad}px`, top: `${r.top - pad}px`,
-    width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`
+    left: `${spotLeft}px`, top: `${spotTop}px`,
+    width: `${spotW}px`, height: `${spotH}px`
   });
-  const cw = card.offsetWidth, ch = card.offsetHeight, gap = 18, m = 12;
+  if (mode === 'feature') {
+    els.spotNum.hidden = false;
+    els.spotNum.textContent = String(step + 1);
+    placeSpotNum(spotLeft, spotTop, spotW, spotH);
+  }
+  // Neo sát vùng khoanh: ưu tiên phải → dưới → trái → trên; kẹp trong viewport.
+  const cw = card.offsetWidth, ch = card.offsetHeight, gap = 14, m = 12;
   const room = { right: innerWidth - r.right, left: r.left, bottom: innerHeight - r.bottom, top: r.top };
-  const side = ['right', 'left', 'bottom', 'top'].find((k) => room[k] >= ((k === 'right' || k === 'left') ? cw : ch) + gap + m)
-    || Object.keys(room).sort((a, b) => room[b] - room[a])[0];
+  const side = ['right', 'bottom', 'left', 'top'].find((k) => room[k] >= ((k === 'right' || k === 'left') ? cw : ch) + gap + m)
+    || ['right', 'bottom', 'left', 'top'].sort((a, b) => room[b] - room[a])[0];
   let x, y;
   if (side === 'right' || side === 'left') {
     x = side === 'right' ? r.right + gap : r.left - gap - cw;
-    y = r.top + r.height / 2 - ch / 2;
+    y = r.top;
   } else {
-    x = r.left + r.width / 2 - cw / 2;
+    x = r.left;
     y = side === 'bottom' ? r.bottom + gap : r.top - gap - ch;
   }
   card.style.left = `${Math.min(Math.max(m, x), innerWidth - cw - m)}px`;

@@ -160,9 +160,9 @@ const tourDashShare = () => [
 
 const tourAdminUnits = () => [
   {
-    target: ['[data-axis-dock="hanhchinh"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục A',
-    text: 'Bấm Phát triển đô thị trên dải sáu trục để mở panel A. Hệ thống đô thị, nông thôn.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn A. Hệ thống đô thị, nông thôn.',
     beforeStep: async () => { openAxis('hanhchinh'); await waitFrame(); }
   },
   {
@@ -181,9 +181,9 @@ const tourAdminUnits = () => [
 
 const tourChamDiem = () => [
   {
-    target: ['[data-axis-dock="hanhchinh"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Mở trục A',
-    text: 'Chấm điểm phân loại và trưởng thành đô thị nằm trong trục A.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn A. Hệ thống đô thị, nông thôn — Chấm điểm nằm trong trục này.',
     beforeStep: async () => { openAxis('hanhchinh'); await waitFrame(); }
   },
   {
@@ -230,9 +230,9 @@ const tourTerrainFlood = () => [
 
 const tourParcel = () => [
   {
-    target: ['[data-axis-dock="quyhoach"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục B — Quy hoạch',
-    text: 'Mở B. Hệ thống quy hoạch để tra cứu lô đất, thửa và lộ giới.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn B. Hệ thống quy hoạch.',
     beforeStep: async () => { openAxis('quyhoach'); await waitFrame(); }
   },
   {
@@ -295,15 +295,15 @@ const tourCoords = () => [
 
 const tourProjects = () => [
   {
-    target: ['[data-axis-dock="quyhoach"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục B',
-    text: 'Mở B. Hệ thống quy hoạch để xem đồ án, hồ sơ PDF và danh mục.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn B. Hệ thống quy hoạch.',
     beforeStep: async () => { openAxis('quyhoach'); await waitFrame(); }
   },
   {
     target: ['#qhLevelSelect', '#planListPane', '#layerTools'],
     title: 'Danh sách đồ án',
-    text: 'Chọn cấp rồi bấm tên đồ án (hoặc ranh trên bản đồ): mở brief, QĐ/Quy định/Thuyết minh và ảnh scan ĐCCB khi có.',
+    text: 'Chọn cấp trên droplist rồi bấm tên đồ án (hoặc ranh trên bản đồ): mở brief, QĐ/Quy định/Thuyết minh và ảnh scan ĐCCB khi có.',
     beforeStep: async () => { openAxis('quyhoach'); await waitFrame(); }
   },
   {
@@ -340,9 +340,9 @@ const tourQcvnGis = () => [
 
 const tourHtkt = () => [
   {
-    target: ['[data-axis-dock="hatang"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục C — HTKT',
-    text: 'Mở C. Hạ tầng kỹ thuật để xem mạng lưới giao thông, cấp điện, cấp/thoát nước.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn C. Hạ tầng kỹ thuật.',
     beforeStep: async () => { openAxis('hatang'); await waitFrame(); }
   },
   {
@@ -360,9 +360,9 @@ const tourHtkt = () => [
 
 const tourAccess = () => [
   {
-    target: ['[data-axis-dock="xahoi"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục D — HTXH',
-    text: 'Mở D. Hạ tầng xã hội để tra cứu tiếp cận trường học, y tế, công viên, chợ.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn D. Hạ tầng xã hội.',
     beforeStep: async () => { openAxis('xahoi'); await waitFrame(); }
   },
   {
@@ -379,9 +379,9 @@ const tourAccess = () => [
 
 const tourCoverage = () => [
   {
-    target: ['[data-axis-dock="xahoi"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục D',
-    text: 'Đánh giá độ phủ nằm ở panel Hạ tầng xã hội.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn D. Hạ tầng xã hội — đánh giá độ phủ nằm ở đây.',
     beforeStep: async () => { openAxis('xahoi'); await waitFrame(); }
   },
   {
@@ -400,9 +400,9 @@ const tourCoverage = () => [
 
 const tourCsd = () => [
   {
-    target: ['[data-axis-dock="xahoi"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục D / Quỹ đất',
-    text: 'Cơ sở nhà đất dôi dư nằm trong Hạ tầng xã hội (Quỹ đất và công trình).',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn D. Hạ tầng xã hội — quỹ đất và cơ sở dôi dư nằm ở đây.',
     beforeStep: async () => { openAxis('xahoi'); await waitFrame(); }
   },
   {
@@ -428,9 +428,9 @@ const tourCsd = () => [
 
 const tourArch = () => [
   {
-    target: ['[data-axis-dock="kientruc"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục E — Kiến trúc',
-    text: 'Mở E. Quản lý kiến trúc để xem quy chế và vùng cảnh quan.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn E. Quản lý kiến trúc.',
     beforeStep: async () => { openAxis('kientruc'); await waitFrame(); }
   },
   {
@@ -448,15 +448,15 @@ const tourArch = () => [
 
 const tourInvest = () => [
   {
-    target: ['[data-axis-dock="dautu"]', '#axisDock'],
+    target: ['#layerMagTrack .mag-item.is-current', '#layerMagTrack'],
     title: 'Trục F — Đầu tư',
-    text: 'Mở F. Dự án đầu tư để xem danh mục và kiểm tra quy hoạch theo ranh.',
+    text: 'Mở danh sách chọn trục ở góc trên bên trái, chọn F. Dự án đầu tư.',
     beforeStep: async () => { openAxis('dautu'); await waitFrame(); }
   },
   {
     target: ['#dtGroupPick', '#layerTools'],
     title: 'Nhóm dự án',
-    text: 'Chọn nhóm (Sân gôn, Khu đô thị, Đang nghiên cứu…) rồi bật lớp dự án.',
+    text: 'Droplist chọn nhóm (Sân gôn, Khu đô thị, Đang nghiên cứu…) rồi bật lớp dự án.',
     beforeStep: async () => { openAxis('dautu'); await waitFrame(); }
   },
   {
@@ -850,8 +850,7 @@ function build() {
           <div class="ov-kicker">Sở Xây dựng thành phố Huế</div>
           <h2 class="ov-title" id="ovTitle">GIỚI THIỆU QH-HUE</h2>
         </div>
-        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị, không nhằm mục đích thương mại.
-        Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.</p>
+        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị, không nhằm mục đích thương mại. Thông tin quy hoạch trên trang này có giá trị tham khảo, không thay thế các hồ sơ pháp lý. Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.</p>
         <div class="ov-stage">
           <span class="ov-ver" hidden></span>
         </div>
