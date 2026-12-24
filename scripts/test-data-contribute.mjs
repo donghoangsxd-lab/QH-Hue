@@ -74,4 +74,22 @@ assert.equal(rules.parseReceiptCode('bad'), null);
 const buf = rules.decodeBase64File(Buffer.from('hello').toString('base64'), 'a.pdf');
 assert.equal(buf.toString(), 'hello');
 
+const MB = 1024 * 1024;
+assert.equal(rules.PDF_DECISION_MAX_BYTES, 2 * MB);
+assert.equal(rules.PDF_EXPLANATION_MAX_BYTES, 10 * MB);
+assert.throws(
+  () => rules.validateContributionInput({
+    axis: 'B', title: 'QĐ', senderUnit: 'UBND', docKind: 'decision',
+    files: [{ name: 'qd.pdf', size: 2 * MB + 1 }]
+  }),
+  /quyết định.*2 MB/i
+);
+assert.throws(
+  () => rules.validateContributionInput({
+    axis: 'B', title: 'TM', senderUnit: 'UBND', docKind: 'explanation',
+    files: [{ name: 'tm.pdf', size: 10 * MB + 1 }]
+  }),
+  /thuyết minh.*10 MB/i
+);
+
 console.log('test-data-contribute: OK');

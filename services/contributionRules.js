@@ -16,6 +16,50 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 22 * 1024 * 1024;
 const MAX_FILES = 20;
 
+/** Giới hạn PDF theo loại hồ sơ (tiết kiệm GCS) trong luồng Tích hợp dữ liệu. */
+const PDF_DECISION_MAX_BYTES = 2 * 1024 * 1024;
+const PDF_EXPLANATION_MAX_BYTES = 10 * 1024 * 1024;
+const DOC_KINDS = new Set(['decision', 'regulation', 'explanation', 'drawing', 'other']);
+
+function normalizeDocKind(raw) {
+  const k = String(raw || '').trim().toLowerCase();
+  return DOC_KINDS.has(k) ? k : '';
+}
+
+/** Trần PDF theo docKind; null = dùng MAX_FILE_BYTES chung. */
+function pdfMaxBytesForDocKind(docKind) {
+  const k = normalizeDocKind(docKind);
+  if (k === 'decision') return PDF_DECISION_MAX_BYTES;
+  if (k === 'explanation') return PDF_EXPLANATION_MAX_BYTES;
+  return null;
+}
+
+function pdfDocKindLimitLabel(docKind) {
+  const max = pdfMaxBytesForDocKind(docKind);
+  if (!max) return '';
+  return `${Math.round(max / (1024 * 1024))} MB`;
+}
+
+/**
+ * Thông báo lỗi vượt ngưỡng PDF theo loại hồ sơ.
+ * Trả '' nếu không áp dụng hoặc trong hạn.
+ */
+function pdfDocKindSizeError(size, docKind, fileName) {
+  const max = pdfMaxBytesForDocKind(docKind);
+  if (!max) return '';
+  const n = Number(size);
+  if (!(n > max)) return '';
+  const name = String(fileName || 'PDF').trim() || 'PDF';
+  const label = pdfDocKindLimitLabel(docKind);
+  if (normalizeDocKind(docKind) === 'decision') {
+    return `File PDF quyết định «${name}» vượt quá giới hạn ${label}. Nén file hoặc tách trang trước khi gửi.`;
+  }
+  if (normalizeDocKind(docKind) === 'explanation') {
+    return `File PDF thuyết minh «${name}» vượt quá giới hạn ${label}. Nén file trước khi gửi.`;
+  }
+  return `File PDF «${name}» vượt quá giới hạn ${label}.`;
+}
+
 const EXT_CATEGORY = {
   pdf: 'pdf_doc',
   dxf: 'cad_dxf',
@@ -112,6 +156,7 @@ function parseReceiptCode(code) {
 /**
  * Kiểm form gửi. files = [{ name, size }] hoặc [{ name, bytes }].
  * Có thể không có file nếu có note/coords hợp lệ.
+ * input.docKind (hoặc extractedMeta.docKind / matchedProject.docKind): áp trần PDF theo loại hồ sơ.
  */
 function validateContributionInput(input = {}) {
   const axis = normalizeAxis(input.axis);
@@ -129,6 +174,12 @@ function validateContributionInput(input = {}) {
   const hasCoord = Number.isFinite(lat) && Number.isFinite(lng)
     && lat >= 15.5 && lat <= 17.2 && lng >= 106.8 && lng <= 108.4;
 
+  const docKind = normalizeDocKind(
+    input.docKind
+    || (input.extractedMeta && input.extractedMeta.docKind)
+    || (input.matchedProject && input.matchedProject.docKind)
+  );
+
   const list = Array.isArray(input.files) ? input.files : [];
   if (list.length > MAX_FILES) throw fail(400, `Tối đa ${MAX_FILES} file mỗi lần gửi`);
 
@@ -140,8 +191,13 @@ function validateContributionInput(input = {}) {
     if (size > MAX_FILE_BYTES) {
       throw fail(413, `File «${name}» vượt ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`);
     }
-    total += size;
     const cat = fileCategory(name);
+    const fileKind = normalizeDocKind(f && f.docKind) || docKind;
+    if (cat === 'pdf_doc' && fileKind) {
+      const pdfErr = pdfDocKindSizeError(size, fileKind, name);
+      if (pdfErr) throw fail(413, pdfErr);
+    }
+    total += size;
     return { name, size, fileCategory: cat, categoryLabel: categoryLabel(cat) };
   });
 
@@ -165,7 +221,8 @@ function validateContributionInput(input = {}) {
     lat: hasCoord ? lat : null,
     lng: hasCoord ? lng : null,
     files,
-    totalBytes: total
+    totalBytes: total,
+    docKind
   };
 }
 
@@ -189,7 +246,7 @@ function contentTypeFor(name) {
   return map[ext] || 'application/octet-stream';
 }
 
-function decodeBase64File(raw, name) {
+function decodeBase64File(raw, name, maxBytes) {
   const s = String(raw || '');
   const b64 = s.includes(',') ? s.slice(s.indexOf(',') + 1) : s;
   if (!b64) throw fail(400, `File «${name}» thiếu nội dung`);
@@ -197,8 +254,9 @@ function decodeBase64File(raw, name) {
   try { buf = Buffer.from(b64, 'base64'); }
   catch (e) { throw fail(400, `File «${name}» base64 không hợp lệ`); }
   if (!buf.length) throw fail(400, `File «${name}» rỗng`);
-  if (buf.length > MAX_FILE_BYTES) {
-    throw fail(413, `File «${name}» vượt ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`);
+  const cap = Number(maxBytes) > 0 ? Number(maxBytes) : MAX_FILE_BYTES;
+  if (buf.length > cap) {
+    throw fail(413, `File «${name}» vượt ${Math.round(cap / (1024 * 1024))} MB`);
   }
   return buf;
 }
@@ -209,6 +267,9 @@ module.exports = {
   MAX_FILE_BYTES,
   MAX_TOTAL_BYTES,
   MAX_FILES,
+  PDF_DECISION_MAX_BYTES,
+  PDF_EXPLANATION_MAX_BYTES,
+  DOC_KINDS,
   ALLOWED_EXTS,
   EXT_CATEGORY,
   CATEGORY_LABEL,
@@ -219,6 +280,10 @@ module.exports = {
   safeFileName,
   sanitizeText,
   normalizeAxis,
+  normalizeDocKind,
+  pdfMaxBytesForDocKind,
+  pdfDocKindLimitLabel,
+  pdfDocKindSizeError,
   formatReceiptCode,
   parseReceiptCode,
   validateContributionInput,

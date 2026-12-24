@@ -1,8 +1,16 @@
 // Modal «Tích hợp dữ liệu» 1 cửa — gửi gói A–F + hướng dẫn + hàng chờ Admin.
+// Trục B: tự trích xuất metadata PDF (PDF.js) + gợi ý khớp đồ án (không LLM).
 import { contributeApi } from './api.js';
 import { state } from './state.js';
 import { isAnyAdmin } from './authRole.js';
 import { escapeHtml, ico, showToast } from './utils.js';
+import {
+  extractPlanPdfFromFile,
+  parsePlanPdfMeta,
+  matchProjects,
+  docKindLabel
+} from './pdfPlanParser.js';
+import { planLevelOf } from './generalPlan.js';
 
 const AXES = [
   { id: 'A', short: 'Hành chính' },
@@ -40,13 +48,26 @@ const CAT_LABEL = {
 const ALLOWED = new Set(Object.keys(EXT_CAT));
 const MAX_FILE = 20 * 1024 * 1024;
 const MAX_TOTAL = 22 * 1024 * 1024;
+const PDF_DECISION_MAX = 2 * 1024 * 1024;
+const PDF_EXPLANATION_MAX = 10 * 1024 * 1024;
 const PREVIEW_EXTS = new Set(['geojson', 'json', 'kml', 'dxf']);
+
+const DOC_KIND_OPTS = [
+  { id: 'decision', label: 'Quyết định' },
+  { id: 'regulation', label: 'Quy định quản lý' },
+  { id: 'explanation', label: 'Thuyết minh' },
+  { id: 'drawing', label: 'Bản vẽ' },
+  { id: 'other', label: 'Khác' }
+];
 
 let root = null;
 let files = [];
 let axis = 'B';
 let activeTab = 'send';
 let lastCode = '';
+let formDraft = { title: '', unit: '', ward: '', plan: '', contact: '', note: '' };
+/** @type {{ meta: object|null, matches: object[], selectedKey: string, parsing: boolean, error: string }} */
+let extractUi = { meta: null, matches: [], selectedKey: '', parsing: false, error: '' };
 
 function extOf(name) {
   const base = String(name || '').split(/[/\\]/).pop() || '';
@@ -73,6 +94,57 @@ function fileToBase64(file) {
     r.onerror = () => reject(new Error('Không đọc được file'));
     r.readAsDataURL(file);
   });
+}
+
+function pdfMaxForKind(kind) {
+  if (kind === 'decision') return PDF_DECISION_MAX;
+  if (kind === 'explanation') return PDF_EXPLANATION_MAX;
+  return null;
+}
+
+function pdfSizeErrorForKind(size, kind, name) {
+  const max = pdfMaxForKind(kind);
+  if (!max || !(size > max)) return '';
+  const label = `${Math.round(max / (1024 * 1024))} MB`;
+  if (kind === 'decision') {
+    return `File PDF quyết định «${name}» vượt quá giới hạn ${label}. Nén file hoặc tách trang trước khi gửi.`;
+  }
+  if (kind === 'explanation') {
+    return `File PDF thuyết minh «${name}» vượt quá giới hạn ${label}. Nén file trước khi gửi.`;
+  }
+  return `File PDF «${name}» vượt quá giới hạn ${label}.`;
+}
+
+function catalogForMatch() {
+  const list = Array.isArray(state.projectCatalog) ? state.projectCatalog : [];
+  return list.map((p) => ({
+    ...p,
+    level: p.level || planLevelOf(p.tenQH || p.name || ''),
+    quyetDinh: p.quyetDinh || p.decision?.name || ''
+  }));
+}
+
+function saveDraftFromDom() {
+  if (!root) return;
+  formDraft = {
+    title: root.querySelector('#dcTitleIn')?.value || formDraft.title,
+    unit: root.querySelector('#dcUnitIn')?.value || formDraft.unit,
+    ward: root.querySelector('#dcWardIn')?.value || formDraft.ward,
+    plan: root.querySelector('#dcPlanIn')?.value || formDraft.plan,
+    contact: root.querySelector('#dcContactIn')?.value || formDraft.contact,
+    note: root.querySelector('#dcNoteIn')?.value || formDraft.note
+  };
+  const kindSel = root.querySelector('#dcDocKind');
+  if (kindSel && extractUi.meta) {
+    extractUi.meta = { ...extractUi.meta, docKind: kindSel.value };
+  }
+  const fields = ['decisionNo', 'decisionDate', 'approvingAgency', 'areaText', 'populationText'];
+  for (const key of fields) {
+    const el = root.querySelector(`[data-dc-meta="${key}"]`);
+    if (el && extractUi.meta) extractUi.meta[key] = el.value.trim();
+  }
+  const localChk = root.querySelector('#dcLocalAdj');
+  if (localChk && extractUi.meta) extractUi.meta.isLocalAdjustment = !!localChk.checked;
 }
 
 function ensureRoot() {
@@ -142,11 +214,72 @@ function setTab(tab) {
   else paintQueue();
 }
 
+function extractCardHtml() {
+  if (extractUi.parsing) {
+    return `<div class="dc-extract is-busy"><p>Đang đọc PDF…</p></div>`;
+  }
+  if (extractUi.error) {
+    return `<div class="dc-extract is-err"><p>${escapeHtml(extractUi.error)}</p></div>`;
+  }
+  const m = extractUi.meta;
+  if (!m) return '';
+  const badge = m.docKind === 'decision'
+    ? (m.isLocalAdjustment
+      ? '<span class="dc-badge dc-badge-dccb">QĐ Điều chỉnh cục bộ</span>'
+      : '<span class="dc-badge dc-badge-qd">QĐ Phê duyệt QH</span>')
+    : `<span class="dc-badge">${escapeHtml(docKindLabel(m.docKind, m.isLocalAdjustment))}</span>`;
+  const scan = m.isScanPdf
+    ? `<p class="dc-scan-note">${escapeHtml(m.scanNote || 'PDF dạng ảnh scan — đã đọc từ tên file, có thể chỉnh/bổ sung thêm')}</p>`
+    : '';
+  const kindOpts = DOC_KIND_OPTS.map((o) => (
+    `<option value="${o.id}"${m.docKind === o.id ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+  )).join('');
+  const matches = extractUi.matches || [];
+  const matchRows = matches.map((hit) => {
+    const on = extractUi.selectedKey === hit.key;
+    return `<button type="button" class="dc-match${on ? ' is-on' : ''}" data-dc-match="${escapeHtml(hit.key)}">
+      <span class="dc-match-pct">${hit.confidence}%</span>
+      <span class="dc-match-name">${escapeHtml(hit.tenTomTat || hit.tenQH)}</span>
+      <span class="dc-match-sub">${escapeHtml([hit.level, hit.quyetDinh, hit.ward].filter(Boolean).join(' · '))}</span>
+    </button>`;
+  }).join('');
+  const newOn = extractUi.selectedKey === '__new__' || (!extractUi.selectedKey && !matches.length);
+  return `<div class="dc-extract">
+    <div class="dc-extract-h">
+      <strong>Kết quả trích xuất PDF</strong>
+      ${badge}
+    </div>
+    ${scan}
+    <div class="dc-extract-grid">
+      <label class="dc-field">Loại hồ sơ
+        <select id="dcDocKind">${kindOpts}</select>
+      </label>
+      <label class="dc-check dc-check-inline"><input type="checkbox" id="dcLocalAdj"${m.isLocalAdjustment ? ' checked' : ''}> Điều chỉnh cục bộ (ĐCCB)</label>
+      <label class="dc-field">Số QĐ<input type="text" data-dc-meta="decisionNo" value="${escapeHtml(m.decisionNo || '')}" maxlength="80"></label>
+      <label class="dc-field">Ngày ban hành<input type="text" data-dc-meta="decisionDate" value="${escapeHtml(m.decisionDate || '')}" maxlength="20" placeholder="dd/mm/yyyy"></label>
+      <label class="dc-field">Cơ quan phê duyệt<input type="text" data-dc-meta="approvingAgency" value="${escapeHtml(m.approvingAgency || '')}" maxlength="160"></label>
+      <label class="dc-field">Diện tích<input type="text" data-dc-meta="areaText" value="${escapeHtml(m.areaText || '')}" maxlength="80" placeholder="VD: 125,5 ha"></label>
+      <label class="dc-field">Dân số<input type="text" data-dc-meta="populationText" value="${escapeHtml(m.populationText || '')}" maxlength="80" placeholder="VD: 12.000 người"></label>
+    </div>
+    <div class="dc-match-block">
+      <div class="dc-extract-h"><strong>Khớp đồ án (top 3)</strong></div>
+      <div class="dc-matches">${matchRows || '<p class="dc-muted">Không tìm thấy đồ án gần giống trong danh mục.</p>'}
+        <button type="button" class="dc-match${newOn ? ' is-on' : ''}" data-dc-match="__new__">
+          <span class="dc-match-pct">—</span>
+          <span class="dc-match-name">Đồ án mới / chưa có trong danh mục</span>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
 function paintSend() {
   const pane = root.querySelector('[data-dc-pane="send"]');
   if (!pane) return;
+  saveDraftFromDom();
   const total = files.reduce((s, f) => s + f.file.size, 0);
   const admin = isAnyAdmin();
+  const showExtract = axis === 'B' && (extractUi.meta || extractUi.parsing || extractUi.error);
   pane.innerHTML = `
     <div class="dc-step">
       <div class="dc-step-h"><span class="dc-step-n">1</span> Chọn trục &amp; tên</div>
@@ -155,19 +288,19 @@ function paintSend() {
       </div>
       <div class="dc-grid2">
         <label class="dc-field">Tên dữ liệu / đồ án <em>*</em>
-          <input type="text" id="dcTitleIn" maxlength="200" placeholder="VD: QHPK khu đô thị An Văn Dương" required>
+          <input type="text" id="dcTitleIn" maxlength="200" placeholder="VD: QHPK khu đô thị An Văn Dương" value="${escapeHtml(formDraft.title)}" required>
         </label>
         <label class="dc-field">Đơn vị gửi <em>*</em>
-          <input type="text" id="dcUnitIn" maxlength="200" placeholder="Phòng / UBND / đơn vị tư vấn" required>
+          <input type="text" id="dcUnitIn" maxlength="200" placeholder="Phòng / UBND / đơn vị tư vấn" value="${escapeHtml(formDraft.unit)}" required>
         </label>
       </div>
       <details class="dc-more">
         <summary>Thông tin tùy chọn</summary>
         <div class="dc-grid2">
-          <label class="dc-field">Phường / Xã<input type="text" id="dcWardIn" maxlength="120" placeholder="Tùy chọn"></label>
-          <label class="dc-field">Mã đồ án<input type="text" id="dcPlanIn" maxlength="80" placeholder="Tùy chọn"></label>
-          <label class="dc-field">SĐT / Email<input type="text" id="dcContactIn" maxlength="120" placeholder="Tùy chọn"></label>
-          <label class="dc-field">Ghi chú<input type="text" id="dcNoteIn" maxlength="500" placeholder="Tọa độ hoặc mô tả ngắn"></label>
+          <label class="dc-field">Phường / Xã<input type="text" id="dcWardIn" maxlength="120" placeholder="Tùy chọn" value="${escapeHtml(formDraft.ward)}"></label>
+          <label class="dc-field">Mã đồ án<input type="text" id="dcPlanIn" maxlength="80" placeholder="Tùy chọn" value="${escapeHtml(formDraft.plan)}"></label>
+          <label class="dc-field">SĐT / Email<input type="text" id="dcContactIn" maxlength="120" placeholder="Tùy chọn" value="${escapeHtml(formDraft.contact)}"></label>
+          <label class="dc-field">Ghi chú<input type="text" id="dcNoteIn" maxlength="500" placeholder="Tọa độ hoặc mô tả ngắn" value="${escapeHtml(formDraft.note)}"></label>
         </div>
       </details>
     </div>
@@ -175,11 +308,12 @@ function paintSend() {
       <div class="dc-step-h"><span class="dc-step-n">2</span> Kéo thả file</div>
       <div class="dc-drop" id="dcDrop" tabindex="0" role="button" aria-label="Kéo thả hoặc bấm chọn file">
         <strong>Kéo thả file vào đây</strong>
-        <span>hoặc bấm để chọn · PDF, DXF, GeoJSON/KML, Excel/CSV, ảnh · ≤ ${Math.round(MAX_FILE / 1048576)} MB/file, tổng ≤ ${Math.round(MAX_TOTAL / 1048576)} MB</span>
+        <span>hoặc bấm để chọn · PDF, DXF, GeoJSON/KML, Excel/CSV, ảnh · ≤ ${Math.round(MAX_FILE / 1048576)} MB/file (Quyết định PDF ≤ 2 MB · Thuyết minh ≤ 10 MB), tổng ≤ ${Math.round(MAX_TOTAL / 1048576)} MB</span>
         <input type="file" id="dcFileIn" multiple hidden accept=".pdf,.dxf,.geojson,.json,.kml,.kmz,.zip,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
       </div>
       <ul class="dc-files" id="dcFiles">${files.length ? files.map((f, i) => fileRow(f, i)).join('') : '<li class="dc-files-empty">Chưa chọn file — có thể gửi chỉ với ghi chú.</li>'}</ul>
       <p class="dc-total">Tổng: <b>${fmtBytes(total)}</b> / ${fmtBytes(MAX_TOTAL)}</p>
+      ${showExtract ? extractCardHtml() : ''}
     </div>
     <div class="dc-step dc-step-send">
       <div class="dc-step-h"><span class="dc-step-n">3</span> Gửi tích hợp</div>
@@ -199,7 +333,11 @@ function paintSend() {
 
   pane.querySelectorAll('[data-dc-axis]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      saveDraftFromDom();
       axis = btn.dataset.dcAxis;
+      if (axis !== 'B') {
+        extractUi = { meta: null, matches: [], selectedKey: '', parsing: false, error: '' };
+      }
       paintSend();
     });
   });
@@ -211,16 +349,39 @@ function paintSend() {
   drop?.addEventListener('drop', (e) => {
     e.preventDefault();
     drop.classList.remove('is-over');
-    addFiles(e.dataTransfer?.files);
+    void addFiles(e.dataTransfer?.files);
   });
   input?.addEventListener('change', () => {
-    addFiles(input.files);
+    void addFiles(input.files);
     input.value = '';
   });
   pane.querySelector('#dcFiles')?.addEventListener('click', onFileListClick);
   pane.querySelector('#dcSubmit')?.addEventListener('click', () => void submitPackage());
   pane.querySelector('#dcCopy')?.addEventListener('click', copyCode);
   pane.querySelector('#dcAgain')?.addEventListener('click', resetForm);
+
+  pane.querySelectorAll('[data-dc-match]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      extractUi.selectedKey = btn.dataset.dcMatch || '';
+      paintSend();
+    });
+  });
+  pane.querySelector('#dcDocKind')?.addEventListener('change', (e) => {
+    if (!extractUi.meta) return;
+    const kind = e.target.value;
+    extractUi.meta = { ...extractUi.meta, docKind: kind };
+    const pdf = files.find((f) => extOf(f.file.name) === 'pdf');
+    if (pdf) {
+      const err = pdfSizeErrorForKind(pdf.file.size, kind, pdf.file.name);
+      if (err) {
+        extractUi.error = err;
+        showToast(err, 'warn');
+      } else if (extractUi.error && /vượt quá giới hạn/.test(extractUi.error)) {
+        extractUi.error = '';
+      }
+    }
+    paintSend();
+  });
 }
 
 function fileRow(entry, index) {
@@ -242,7 +403,11 @@ function fileRow(entry, index) {
 function onFileListClick(e) {
   const rm = e.target.closest('[data-dc-rm]');
   if (rm) {
+    saveDraftFromDom();
     files.splice(Number(rm.dataset.dcRm), 1);
+    if (!files.some((f) => extOf(f.file.name) === 'pdf')) {
+      extractUi = { meta: null, matches: [], selectedKey: '', parsing: false, error: '' };
+    }
     paintSend();
     return;
   }
@@ -250,9 +415,11 @@ function onFileListClick(e) {
   if (prev) void previewFile(Number(prev.dataset.dcPreview));
 }
 
-function addFiles(list) {
+async function addFiles(list) {
   if (!list?.length) return;
+  saveDraftFromDom();
   let total = files.reduce((s, f) => s + f.file.size, 0);
+  const addedPdf = [];
   for (const file of list) {
     const ext = extOf(file.name);
     if (!ALLOWED.has(ext)) {
@@ -263,12 +430,66 @@ function addFiles(list) {
       showToast(`«${file.name}» vượt ${Math.round(MAX_FILE / 1048576)} MB`, 'warn');
       continue;
     }
+    // Sơ bộ: PDF chưa biết loại → cho phép tới 10 MB (thuyết minh); quyết định sẽ chặn sau khi nhận diện.
+    if (ext === 'pdf' && file.size > PDF_EXPLANATION_MAX) {
+      showToast(`File PDF «${file.name}» vượt quá giới hạn 10 MB.`, 'warn');
+      continue;
+    }
     if (total + file.size > MAX_TOTAL) {
       showToast(`Tổng dung lượng vượt ${Math.round(MAX_TOTAL / 1048576)} MB`, 'warn');
       break;
     }
     total += file.size;
     files.push({ file, preview: '' });
+    if (ext === 'pdf') addedPdf.push(file);
+  }
+  paintSend();
+  if (axis === 'B' && addedPdf.length) {
+    await runPdfExtract(addedPdf[addedPdf.length - 1]);
+  }
+}
+
+async function runPdfExtract(file) {
+  extractUi = { ...extractUi, parsing: true, error: '', meta: null, matches: [] };
+  paintSend();
+  try {
+    let meta;
+    try {
+      meta = await extractPlanPdfFromFile(file);
+    } catch {
+      meta = parsePlanPdfMeta({ text: '', fileName: file.name });
+    }
+    const sizeErr = pdfSizeErrorForKind(file.size, meta.docKind, file.name);
+    if (sizeErr) {
+      extractUi = { meta, matches: [], selectedKey: '', parsing: false, error: sizeErr };
+      // Gỡ PDF vượt hạn vừa thêm
+      const idx = files.findIndex((f) => f.file === file);
+      if (idx >= 0) files.splice(idx, 1);
+      showToast(sizeErr, 'warn');
+      paintSend();
+      return;
+    }
+    const matches = matchProjects(meta, catalogForMatch(), 3);
+    const titleIn = root?.querySelector('#dcTitleIn');
+    if (titleIn && !String(titleIn.value || '').trim() && meta.suggestedTitle) {
+      titleIn.value = meta.suggestedTitle;
+      formDraft.title = meta.suggestedTitle;
+    }
+    extractUi = {
+      meta,
+      matches,
+      selectedKey: matches[0]?.key || '__new__',
+      parsing: false,
+      error: ''
+    };
+  } catch (err) {
+    extractUi = {
+      meta: parsePlanPdfMeta({ text: '', fileName: file.name }),
+      matches: [],
+      selectedKey: '__new__',
+      parsing: false,
+      error: err.message || 'Không đọc được PDF'
+    };
   }
   paintSend();
 }
@@ -306,7 +527,42 @@ async function previewFile(index) {
   }
 }
 
+function buildMatchedProject() {
+  const m = extractUi.meta;
+  if (!m) return null;
+  if (extractUi.selectedKey === '__new__' || !extractUi.selectedKey) {
+    return {
+      tenQH: '',
+      key: '',
+      docKind: m.docKind,
+      isNew: true,
+      isLocalAdjustment: !!m.isLocalAdjustment,
+      confidence: 0
+    };
+  }
+  const hit = (extractUi.matches || []).find((x) => x.key === extractUi.selectedKey);
+  if (!hit) {
+    return {
+      tenQH: '',
+      key: '',
+      docKind: m.docKind,
+      isNew: true,
+      isLocalAdjustment: !!m.isLocalAdjustment,
+      confidence: 0
+    };
+  }
+  return {
+    tenQH: hit.tenQH,
+    key: hit.key,
+    docKind: m.docKind,
+    confidence: hit.confidence,
+    isNew: false,
+    isLocalAdjustment: !!m.isLocalAdjustment
+  };
+}
+
 async function submitPackage() {
+  saveDraftFromDom();
   const title = root.querySelector('#dcTitleIn')?.value?.trim() || '';
   const senderUnit = root.querySelector('#dcUnitIn')?.value?.trim() || '';
   const note = root.querySelector('#dcNoteIn')?.value?.trim() || '';
@@ -317,6 +573,18 @@ async function submitPackage() {
   if (!files.length && !note) {
     showToast('Cần ít nhất một file hoặc ghi chú', 'warn');
     return;
+  }
+
+  const meta = extractUi.meta;
+  if (meta) {
+    const pdf = files.find((f) => extOf(f.file.name) === 'pdf');
+    if (pdf) {
+      const err = pdfSizeErrorForKind(pdf.file.size, meta.docKind, pdf.file.name);
+      if (err) {
+        showToast(err, 'warn');
+        return;
+      }
+    }
   }
 
   const btn = root.querySelector('#dcSubmit');
@@ -330,8 +598,13 @@ async function submitPackage() {
     const payloadFiles = [];
     for (const entry of files) {
       const dataUrl = await fileToBase64(entry.file);
-      payloadFiles.push({ name: entry.file.name, contentBase64: dataUrl });
+      payloadFiles.push({
+        name: entry.file.name,
+        contentBase64: dataUrl,
+        docKind: meta?.docKind || undefined
+      });
     }
+    const matchedProject = axis === 'B' ? buildMatchedProject() : null;
     const body = {
       axis,
       title,
@@ -341,7 +614,10 @@ async function submitPackage() {
       contact: root.querySelector('#dcContactIn')?.value?.trim() || '',
       note,
       files: payloadFiles,
-      autoApprove: !!(isAnyAdmin() && root.querySelector('#dcAutoApprove')?.checked)
+      autoApprove: !!(isAnyAdmin() && root.querySelector('#dcAutoApprove')?.checked),
+      extractedMeta: meta || undefined,
+      matchedProject: matchedProject || undefined,
+      docKind: meta?.docKind || undefined
     };
     const res = await fetch(contributeApi(), {
       method: 'POST',
@@ -353,10 +629,12 @@ async function submitPackage() {
     lastCode = data.code || '';
     root.querySelector('#dcCode').textContent = lastCode;
     done.hidden = false;
-    showToast(data.status === 'approved' ? 'Đã duyệt & lưu ngay' : 'Đã gửi vào hàng chờ duyệt', 'ok');
-    if (data.status === 'pending' && isAnyAdmin()) {
-      // làm mới tab queue lần sau
+    let msg = data.status === 'approved' ? 'Đã duyệt & lưu ngay' : 'Đã gửi vào hàng chờ duyệt';
+    if (data.attach?.ok) msg += ' · đã gắn PDF vào đồ án';
+    else if (data.attach && data.attach.ok === false && !data.attach.skipped) {
+      showToast(data.attach.message || 'Duyệt xong nhưng chưa gắn PDF', 'warn');
     }
+    showToast(msg, 'ok');
   } catch (err) {
     showToast(err.message || 'Không gửi được', 'error');
   } finally {
@@ -376,6 +654,8 @@ function copyCode() {
 function resetForm() {
   files = [];
   lastCode = '';
+  formDraft = { title: '', unit: '', ward: '', plan: '', contact: '', note: '' };
+  extractUi = { meta: null, matches: [], selectedKey: '', parsing: false, error: '' };
   paintSend();
 }
 
@@ -388,6 +668,7 @@ function paintGuide() {
       <article class="dc-guide-card">
         <h3>1. Hồ sơ pháp lý (.pdf)</h3>
         <p>QĐ phê duyệt, Quy định quản lý, Thuyết minh, ĐCCB. Đặt tên kèm số QĐ / tên đồ án.</p>
+        <p class="dc-limit"><b>Giới hạn dung lượng (GCS):</b> Quyết định (phê duyệt QH / ĐCCB) ≤ <b>2 MB</b>; Thuyết minh ≤ <b>10 MB</b>.</p>
       </article>
       <article class="dc-guide-card">
         <h3>2. Bản vẽ CAD (.dxf)</h3>
@@ -441,7 +722,10 @@ async function paintQueue() {
     }
     pane.innerHTML = `<ul class="dc-queue">${items.map(queueRow).join('')}</ul>`;
     pane.querySelectorAll('[data-dc-approve]').forEach((btn) => {
-      btn.addEventListener('click', () => void reviewItem(btn.dataset.dcApprove, 'approve'));
+      btn.addEventListener('click', () => void reviewItem(btn.dataset.dcApprove, 'approve', '', true));
+    });
+    pane.querySelectorAll('[data-dc-approve-only]').forEach((btn) => {
+      btn.addEventListener('click', () => void reviewItem(btn.dataset.dcApproveOnly, 'approve', '', false));
     });
     pane.querySelectorAll('[data-dc-reject]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -451,7 +735,7 @@ async function paintQueue() {
           showToast('Cần lý do từ chối', 'warn');
           return;
         }
-        void reviewItem(id, 'reject', reason.trim());
+        void reviewItem(id, 'reject', reason.trim(), false);
       });
     });
     pane.querySelectorAll('[data-dc-dl]').forEach((btn) => {
@@ -462,11 +746,55 @@ async function paintQueue() {
   }
 }
 
+function queueExtractHtml(it) {
+  const m = it.extractedMeta;
+  if (!m) return '';
+  const badge = m.docKind === 'decision'
+    ? (m.isLocalAdjustment
+      ? '<span class="dc-badge dc-badge-dccb">ĐCCB</span>'
+      : '<span class="dc-badge dc-badge-qd">Phê duyệt QH</span>')
+    : `<span class="dc-badge">${escapeHtml(docKindLabel(m.docKind, m.isLocalAdjustment))}</span>`;
+  const bits = [
+    m.decisionNo && `Số QĐ: ${m.decisionNo}`,
+    m.decisionDate && `Ngày: ${m.decisionDate}`,
+    m.approvingAgency && `CQ: ${m.approvingAgency}`,
+    m.areaText && `DT: ${m.areaText}`,
+    m.populationText && `DS: ${m.populationText}`
+  ].filter(Boolean);
+  return `<div class="dc-q-extract">${badge} ${escapeHtml(bits.join(' · '))}</div>`;
+}
+
+function queueMatchControls(it) {
+  const mp = it.matchedProject || {};
+  const kind = mp.docKind || it.extractedMeta?.docKind || 'decision';
+  const kindOpts = DOC_KIND_OPTS.map((o) => (
+    `<option value="${o.id}"${kind === o.id ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+  )).join('');
+  const catalog = catalogForMatch().slice(0, 80);
+  const opts = [`<option value="">— Đồ án mới / chưa khớp —</option>`]
+    .concat(catalog.map((p) => {
+      const ten = p.tenQH || p.name || '';
+      const sel = mp.tenQH && mp.tenQH === ten ? ' selected' : '';
+      return `<option value="${escapeHtml(ten)}"${sel}>${escapeHtml(ten)}</option>`;
+    }))
+    .join('');
+  return `<div class="dc-q-edit">
+    <label class="dc-field">Đồ án khớp
+      <select data-dc-q-ten="${escapeHtml(it.id)}">${opts}</select>
+    </label>
+    <label class="dc-field">Loại hồ sơ
+      <select data-dc-q-kind="${escapeHtml(it.id)}">${kindOpts}</select>
+    </label>
+  </div>`;
+}
+
 function queueRow(it) {
   const filesHtml = (it.files || []).map((f) => (
     `<button type="button" class="dc-q-file" data-dc-dl="${escapeHtml(it.id)}" data-dc-name="${escapeHtml(f.name)}">${escapeHtml(f.name)}</button>`
   )).join(' · ');
   const when = it.createdAt ? new Date(it.createdAt).toLocaleString('vi-VN') : '—';
+  const hasPdf = (it.files || []).some((f) => f.fileCategory === 'pdf_doc' || /\.pdf$/i.test(f.name || ''));
+  const canAttach = hasPdf && it.axis === 'B';
   return `<li class="dc-q-item" data-id="${escapeHtml(it.id)}">
     <div class="dc-q-top">
       <span class="dc-q-axis">${escapeHtml(it.axis || '')}</span>
@@ -474,9 +802,14 @@ function queueRow(it) {
       <span class="dc-q-code">${escapeHtml(it.code || '')}</span>
     </div>
     <div class="dc-q-meta">${escapeHtml(it.senderUnit || '')} · ${escapeHtml(when)}</div>
+    ${queueExtractHtml(it)}
+    ${queueMatchControls(it)}
     <div class="dc-q-files">${filesHtml || 'Không có file'}</div>
     <div class="dc-q-actions">
-      <button type="button" class="dc-primary dc-sm" data-dc-approve="${escapeHtml(it.id)}">Duyệt</button>
+      ${canAttach
+        ? `<button type="button" class="dc-primary dc-sm" data-dc-approve="${escapeHtml(it.id)}">Duyệt &amp; Gắn vào đồ án</button>
+           <button type="button" class="dc-ghost dc-sm" data-dc-approve-only="${escapeHtml(it.id)}">Chỉ duyệt</button>`
+        : `<button type="button" class="dc-primary dc-sm" data-dc-approve="${escapeHtml(it.id)}">Duyệt</button>`}
       <button type="button" class="dc-ghost dc-sm" data-dc-reject="${escapeHtml(it.id)}">Từ chối</button>
     </div>
   </li>`;
@@ -503,16 +836,45 @@ async function downloadAdminFile(id, name) {
   }
 }
 
-async function reviewItem(id, action, reason = '') {
+function readQueueEdits(id) {
+  const tenSel = root?.querySelector(`[data-dc-q-ten="${CSS.escape(id)}"]`);
+  const kindSel = root?.querySelector(`[data-dc-q-kind="${CSS.escape(id)}"]`);
+  const tenQH = tenSel?.value?.trim() || '';
+  const docKind = kindSel?.value || 'decision';
+  return {
+    matchedProject: tenQH
+      ? { tenQH, key: tenQH, docKind, isNew: false, confidence: 0 }
+      : { tenQH: '', key: '', docKind, isNew: true, confidence: 0 },
+    docKind,
+    extractedMeta: { docKind }
+  };
+}
+
+async function reviewItem(id, action, reason = '', attach = true) {
   try {
+    const edits = action === 'approve' ? readQueueEdits(id) : {};
     const res = await fetch(contributeApi(`${encodeURIComponent(id)}/review`), {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({ action, reason })
+      body: JSON.stringify({
+        action,
+        reason,
+        attach: action === 'approve' ? !!attach : false,
+        matchedProject: edits.matchedProject,
+        docKind: edits.docKind,
+        extractedMeta: edits.extractedMeta
+      })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) throw new Error(data.message || `HTTP ${res.status}`);
-    showToast(action === 'approve' ? 'Đã duyệt' : 'Đã từ chối', 'ok');
+    let msg = action === 'approve' ? 'Đã duyệt' : 'Đã từ chối';
+    if (action === 'approve' && attach && data.attach?.ok) msg = 'Đã duyệt & gắn PDF vào đồ án';
+    else if (action === 'approve' && attach && data.attach && !data.attach.ok && !data.attach.skipped) {
+      showToast(data.attach.message || 'Duyệt xong nhưng chưa gắn PDF', 'warn');
+      paintQueue();
+      return;
+    }
+    showToast(msg, 'ok');
     paintQueue();
   } catch (err) {
     showToast(err.message || 'Không cập nhật được', 'error');

@@ -4,8 +4,8 @@
     {
       "id": "toolbar-merge",
       "title": "Giới thiệu theo thẻ & cột nút gọn",
-      "text": "Hộp Giới thiệu: thẻ A–F một trang, dải số liệu/Dashboard, và dải «Tích hợp dữ liệu» (gửi PDF/CAD/GIS/Excel chờ duyệt, hướng dẫn chuẩn file); spotlight từng bước; Hỏi đáp trong Giới thiệu; Khung nhìn gộp Chia đôi / Zoom khung / Toàn màn hình.",
-      "updated": "2026-12-24T15:00:00+07:00",
+      "text": "Hộp Giới thiệu: thẻ A–F, dải số liệu/Dashboard, và «Tích hợp dữ liệu» — kéo PDF quy hoạch tự đọc số QĐ/ngày/cơ quan/diện tích/dân số, nhận ĐCCB, gợi ý khớp đồ án; Quyết định ≤ 2 MB, Thuyết minh ≤ 10 MB; Admin duyệt & gắn PDF 1 chạm.",
+      "updated": "2026-12-24T17:45:00+07:00",
       "priority": 1
     },
     {
