@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "items": [
     {
       "id": "toolbar-merge",
-      "title": "Gộp cột nút bên phải",
-      "text": "Khung nhìn: Chia đôi màn hình, Zoom theo khung, Toàn màn hình (trong menu); Định vị chỉ điện thoại; Hỏi đáp nằm trong Giới thiệu; Lát cắt địa hình hoạt động lại trên MapLibre và Leaflet.",
-      "updated": "2026-12-23T22:40:00+07:00",
+      "title": "Giới thiệu theo thẻ & cột nút gọn",
+      "text": "Hộp Giới thiệu một trang dạng thẻ (chung + sáu trục A–F), spotlight từng bước (kể cả tra cứu tọa độ 5 bước); Hỏi đáp trong Giới thiệu; Khung nhìn gộp Chia đôi / Zoom khung / Toàn màn hình; Lát cắt địa hình MapLibre.",
+      "updated": "2026-12-24T10:00:00+07:00",
       "priority": 1
     },
     {
