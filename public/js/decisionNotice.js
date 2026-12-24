@@ -7,10 +7,10 @@ import { state } from './state.js';
 const SESSION_KEY = 'qh_decision_notice_shown';
 const WAIT_CATALOG_MS = 25000;
 
-/** Dòng 2 — luôn hiện; khi không đếm được thì chỉ hiện dòng này. */
-export const DECISION_NOTICE_ASK = 'Đề nghị các anh chị phụ trách địa bàn bổ sung file pdf đính kèm để thuận tiện tra cứu!';
+/** Khi không đếm được thì chỉ hiện dòng đề nghị (1 dòng). */
+export const DECISION_NOTICE_ASK = 'Đề nghị bổ sung file PDF đính kèm để thuận tiện tra cứu.';
 
-/** counts = { total, qd, ql, tm } hoặc null → chỉ dòng đề nghị, không số. */
+/** counts = { total, qd, ql, tm } hoặc null → chỉ dòng đề nghị, không số. Luôn 1 dòng. */
 export function decisionNoticeText(counts) {
   const n = counts && Number(counts.total);
   if (!n || n <= 0) return DECISION_NOTICE_ASK;
@@ -18,8 +18,8 @@ export function decisionNoticeText(counts) {
   if (![qd, ql, tm].every((x) => Number.isInteger(x) && x >= 0 && x <= n)) return DECISION_NOTICE_ASK;
   // Số file PDF chờ duyệt: chỉ thêm khi đếm được (số nguyên ≥ 0); không đếm được thì không hiện thêm.
   const pending = counts.pendingFiles;
-  const pendingText = Number.isInteger(pending) && pending >= 0 ? '; ' + pending + ' file đang chờ duyệt' : '';
-  return 'Hiện nay dữ liệu còn thiếu nhiều: ' + qd + '/' + n + ' đồ án có gắn quyết định, ' + ql + '/' + n + ' đồ án có gắn quy định quản lý, ' + tm + '/' + n + ' đồ án có gắn thuyết minh' + pendingText + '.\n' + DECISION_NOTICE_ASK;
+  const pendingText = Number.isInteger(pending) && pending >= 0 ? '; ' + pending + ' file chờ duyệt' : '';
+  return 'Hồ sơ còn thiếu: ' + qd + '/' + n + ' quyết định, ' + ql + '/' + n + ' quy định QL, ' + tm + '/' + n + ' thuyết minh' + pendingText + '. Đề nghị bổ sung PDF đính kèm để tra cứu.';
 }
 
 function alreadyShown() {

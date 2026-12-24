@@ -21,14 +21,16 @@ assert.equal(countPendingDecisionFiles(null), null, 'chưa có danh mục → nu
 assert.equal(countPendingDecisionFiles(undefined), null);
 
 const base = { total: 608, qd: 8, ql: 1, tm: 0 };
-const head = 'Hiện nay dữ liệu còn thiếu nhiều: 8/608 đồ án có gắn quyết định, 1/608 đồ án có gắn quy định quản lý, 0/608 đồ án có gắn thuyết minh';
-assert.equal(decisionNoticeText({ ...base, pendingFiles: 11 }), head + '; 11 file đang chờ duyệt.\n' + DECISION_NOTICE_ASK);
-assert.equal(decisionNoticeText({ ...base, pendingFiles: 0 }), head + '; 0 file đang chờ duyệt.\n' + DECISION_NOTICE_ASK);
-assert.equal(decisionNoticeText(base), head + '.\n' + DECISION_NOTICE_ASK, 'không đếm được → không thêm');
-assert.equal(decisionNoticeText({ ...base, pendingFiles: null }), head + '.\n' + DECISION_NOTICE_ASK);
-assert.equal(decisionNoticeText({ ...base, pendingFiles: -1 }), head + '.\n' + DECISION_NOTICE_ASK);
-assert.equal(decisionNoticeText({ ...base, pendingFiles: '3' }), head + '.\n' + DECISION_NOTICE_ASK);
+const head = 'Hồ sơ còn thiếu: 8/608 quyết định, 1/608 quy định QL, 0/608 thuyết minh';
+const ask = '. Đề nghị bổ sung PDF đính kèm để tra cứu.';
+assert.equal(decisionNoticeText({ ...base, pendingFiles: 11 }), head + '; 11 file chờ duyệt' + ask);
+assert.equal(decisionNoticeText({ ...base, pendingFiles: 0 }), head + '; 0 file chờ duyệt' + ask);
+assert.equal(decisionNoticeText(base), head + ask, 'không đếm được → không thêm');
+assert.equal(decisionNoticeText({ ...base, pendingFiles: null }), head + ask);
+assert.equal(decisionNoticeText({ ...base, pendingFiles: -1 }), head + ask);
+assert.equal(decisionNoticeText({ ...base, pendingFiles: '3' }), head + ask);
 assert.equal(decisionNoticeText(null), DECISION_NOTICE_ASK);
+assert.doesNotMatch(decisionNoticeText({ ...base, pendingFiles: 11 }), /\n/, 'luôn 1 dòng');
 
 const table = read('public/js/catalogTable.js');
 assert.match(table, /countPendingDecisionFiles\(state\.projectCatalog\)/, 'đếm trên danh mục đã nạp');
