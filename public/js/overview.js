@@ -850,8 +850,7 @@ function build() {
           <div class="ov-kicker">Sở Xây dựng thành phố Huế</div>
           <h2 class="ov-title" id="ovTitle">GIỚI THIỆU QH-HUE</h2>
         </div>
-        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị, không nhằm mục đích thương mại.
-        Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.</p>
+        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị, không nhằm mục đích thương mại. Thông tin quy hoạch trên trang này có giá trị tham khảo, không thay thế các hồ sơ pháp lý. Đơn vị sử dụng: Phòng Quy hoạch – Kiến trúc và Phát triển đô thị, Sở Xây dựng thành phố Huế.</p>
         <div class="ov-stage">
           <span class="ov-ver" hidden></span>
         </div>
