@@ -69,6 +69,13 @@ let lastSyncedLevel = null;
 let syncAxisGen = 0;
 /** Trục lần sync gần nhất — cầu chỉ hiện ở hatang + cn_giao_thong. */
 let lastSyncedAxis = null;
+/** Coalesce syncAxisLayers: gọi trùng (axis, level) lúc boot không tắt/bật lại ranh. */
+let syncAxisInFlight = null;
+let syncAxisInFlightKey = null;
+let syncAxisLastKey = null;
+let syncAxisLastAt = 0;
+let syncAxisLastReport = null;
+const SYNC_AXIS_COALESCE_MS = 800;
 
 const WARD_URL = 'data/ward-boundary.json';
 const URBAN_URL = 'data/urban614.geojson';
@@ -2821,11 +2828,48 @@ function waitIdle(ms) {
 
 /**
  * @param {string} axis
- * @param {{ level?: string }} [opts]
+ * @param {{ level?: string, force?: boolean, forceAxis?: boolean }} [opts]
  */
 export async function syncAxisLayers(axis, opts = {}) {
-  const map = mapGl();
   const level = opts.level || getLevel() || document.getElementById('qhLevelSelect')?.value || 'qhc25';
+  const key = `${axis}|${level}|${opts.forceAxis ? 1 : 0}`;
+  // Boot: initAxesUi + qh:axis-shown + LEVEL_EVENT gọi trùng — dùng chung / bỏ qua.
+  if (syncAxisInFlight && syncAxisInFlightKey === key) {
+    return syncAxisInFlight;
+  }
+  if (
+    !opts.force
+    && syncAxisLastKey === key
+    && syncAxisLastAt
+    && (Date.now() - syncAxisLastAt) < SYNC_AXIS_COALESCE_MS
+  ) {
+    return syncAxisLastReport || { axis, level, layers: [], gaps: [], skipped: true };
+  }
+
+  const run = syncAxisLayersBody(axis, opts, level);
+  syncAxisInFlight = run;
+  syncAxisInFlightKey = key;
+  try {
+    const report = await run;
+    syncAxisLastKey = key;
+    syncAxisLastAt = Date.now();
+    syncAxisLastReport = report;
+    return report;
+  } finally {
+    if (syncAxisInFlight === run) {
+      syncAxisInFlight = null;
+      syncAxisInFlightKey = null;
+    }
+  }
+}
+
+/**
+ * @param {string} axis
+ * @param {{ level?: string, forceAxis?: boolean }} opts
+ * @param {string} level
+ */
+async function syncAxisLayersBody(axis, opts, level) {
+  const map = mapGl();
   lastSyncedLevel = level;
   const gen = ++syncAxisGen;
   const stale = () => gen !== syncAxisGen;
@@ -2849,7 +2893,20 @@ export async function syncAxisLayers(axis, opts = {}) {
   }
 
   try {
-  setAdminVisible(false);
+  // #chk_bound bật: giữ overlay-admin-line + tem phường (tránh nháy tắt→bật khi await lớp QH).
+  // Vẫn tắt tô admin/đô thị trục A khi chuyển khỏi A.
+  const boundOn = !!document.getElementById('chk_bound')?.checked;
+  if (boundOn) {
+    for (const id of [
+      'overlay-admin-fill', LYR.urbanFill, LYR.urbanOutline, LYR.urbanCircle, LYR.urbanLabel
+    ]) {
+      if (map?.getLayer(id)) {
+        try { map.setLayoutProperty(id, 'visibility', 'none'); } catch { /* */ }
+      }
+    }
+  } else {
+    setAdminVisible(false);
+  }
   setAllCn(false);
   setHtVisible(false);
   setBridgesVisible(false);
