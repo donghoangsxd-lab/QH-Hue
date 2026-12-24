@@ -539,7 +539,7 @@ const COMMON = [
 const AXES = [
   {
     key: 'A',
-    title: 'Trục A — Hệ thống đô thị, nông thôn',
+    title: 'Hệ thống đô thị, nông thôn',
     cards: [
       {
         id: 'a-admin',
@@ -573,7 +573,7 @@ const AXES = [
   },
   {
     key: 'B',
-    title: 'Trục B — Hệ thống quy hoạch',
+    title: 'Hệ thống quy hoạch',
     cards: [
       {
         id: 'b-parcel',
@@ -608,7 +608,7 @@ const AXES = [
   },
   {
     key: 'C',
-    title: 'Trục C — Hạ tầng kỹ thuật',
+    title: 'Hạ tầng kỹ thuật',
     cards: [
       {
         id: 'c-net',
@@ -635,7 +635,7 @@ const AXES = [
   },
   {
     key: 'D',
-    title: 'Trục D — Hạ tầng xã hội',
+    title: 'Hạ tầng xã hội',
     cards: [
       {
         id: 'd-access',
@@ -669,7 +669,7 @@ const AXES = [
   },
   {
     key: 'E',
-    title: 'Trục E — Quản lý kiến trúc',
+    title: 'Quản lý kiến trúc',
     cards: [
       {
         id: 'e-code',
@@ -703,7 +703,7 @@ const AXES = [
   },
   {
     key: 'F',
-    title: 'Trục F — Dự án đầu tư',
+    title: 'Dự án đầu tư',
     cards: [
       {
         id: 'f-list',
@@ -753,11 +753,15 @@ function cardHtml(it) {
     it.status === 'plan' ? 'is-plan' : 'is-trial',
     it.highlight ? 'is-hot' : ''
   ].filter(Boolean).join(' ');
-  return `<button type="button" class="${cls}" data-ov-card="${it.id}" aria-label="${it.title}">
-    <span class="ov-fcard-top">${badge(it.status)}${it.highlight ? '<span class="ov-fcard-hot">Nổi bật</span>' : ''}</span>
-    <span class="ov-fcard-title">${it.title}</span>
+  const hotTag = it.highlight ? '<span class="ov-fcard-hot">5 bước</span>' : '';
+  const planTag = it.status === 'plan' ? '<span class="ov-fcard-plan">Dự kiến</span>' : '';
+  const liveDot = it.status === 'trial' && !it.highlight
+    ? '<span class="ov-fcard-dot" title="Đang vận hành" aria-hidden="true"></span>'
+    : '';
+  const ariaStatus = it.status === 'plan' ? 'Dự kiến' : 'Đang vận hành';
+  return `<button type="button" class="${cls}" data-ov-card="${it.id}" aria-label="${it.title} — ${ariaStatus}">
+    <span class="ov-fcard-title">${liveDot}<span class="ov-fcard-name">${it.title}</span>${planTag}${hotTag}</span>
     <span class="ov-fcard-blurb">${it.blurb}</span>
-    <span class="ov-fcard-cta">${it.status === 'plan' ? 'Xem định hướng' : 'Xem hướng dẫn'}</span>
   </button>`;
 }
 
@@ -766,14 +770,12 @@ function listHtml() {
     <section class="ov-sec" aria-labelledby="ovSecCommon">
       <header class="ov-sec-head">
         <h3 id="ovSecCommon" class="ov-sec-title">I. Tính năng chung</h3>
-        <p class="ov-sec-sub">Áp dụng cho mọi trục · 4 thẻ</p>
       </header>
       <div class="ov-fgrid ov-fgrid-common">${COMMON.map(cardHtml).join('')}</div>
     </section>
-    <section class="ov-sec" aria-labelledby="ovSecAxes">
+    <section class="ov-sec ov-sec-axes" aria-labelledby="ovSecAxes">
       <header class="ov-sec-head">
         <h3 id="ovSecAxes" class="ov-sec-title">II. Tính năng theo 6 trục</h3>
-        <p class="ov-sec-sub">Lưới 2 × 3 · mỗi khối chứa thẻ của trục</p>
       </header>
       <div class="ov-axis-grid">
         ${AXES.map((ax) => `<section class="ov-axis-block" data-axis-key="${ax.key}">
@@ -864,9 +866,8 @@ function build() {
           <span class="ov-ver" hidden></span>
         </div>
         <button type="button" class="ov-x" title="Đóng" aria-label="Đóng">${ico('close')}</button>
-        <p class="ov-head-intro">Trang thông tin phục vụ công tác quản lý quy hoạch và hạ tầng đô thị TP. Huế.
-        Bấm thẻ <b>Đang vận hành</b> để xem hướng dẫn spotlight trên giao diện thật; thẻ <b>Dự kiến</b> cho biết định hướng sắp bổ sung.</p>
-        <div class="ov-stats" id="ovStats" aria-live="polite" aria-label="Số liệu đã tích hợp">
+        <div class="ov-head-strip" id="ovStats" aria-live="polite" aria-label="Số liệu đã tích hợp">
+          <p class="ov-head-intro">Bấm thẻ có chấm xanh để xem hướng dẫn spotlight; thẻ <b>Dự kiến</b> cho biết định hướng sắp bổ sung.</p>
           <div class="ov-stats-grid">
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="doAn">…</b><span class="ov-stat-l">Đồ án quy hoạch</span></div>
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="qd">…</b><span class="ov-stat-l">QĐ phê duyệt</span></div>
@@ -876,9 +877,7 @@ function build() {
             <div class="ov-stat"><b class="ov-stat-n" data-ov-stat="basemaps">…</b><span class="ov-stat-l">Lớp bản đồ nền</span></div>
           </div>
           <p class="ov-stats-asof" data-ov-asof>cập nhật đến …</p>
-          <div class="ov-dash-bar">
-            <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash>${ico('chart')}Mở Dashboard thống kê hạ tầng và quy hoạch</button>
-          </div>
+          <button type="button" class="ov-dash-btn" id="btnOverviewPlanDashboard" data-ov-dash title="Mở Dashboard thống kê hạ tầng và quy hoạch">${ico('chart')}Dashboard</button>
         </div>
       </header>
       <div class="ov-body"></div>
