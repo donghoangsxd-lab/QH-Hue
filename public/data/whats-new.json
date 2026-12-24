@@ -4,8 +4,8 @@
     {
       "id": "toolbar-merge",
       "title": "Giới thiệu theo thẻ & cột nút gọn",
-      "text": "Hộp Giới thiệu một trang dạng thẻ (chung + sáu trục A–F), spotlight từng bước (kể cả tra cứu tọa độ 5 bước); Hỏi đáp trong Giới thiệu; Khung nhìn gộp Chia đôi / Zoom khung / Toàn màn hình; Lát cắt địa hình MapLibre.",
-      "updated": "2026-12-24T10:00:00+07:00",
+      "text": "Hộp Giới thiệu rộng gần hết màn hình: 4 thẻ chung + 6 cột A–F một hàng (desktop), dải số liệu và Dashboard cùng hàng — một trang không cuộn; spotlight từng bước (kể cả tra cứu tọa độ 5 bước); Hỏi đáp trong Giới thiệu; Khung nhìn gộp Chia đôi / Zoom khung / Toàn màn hình.",
+      "updated": "2026-12-24T11:00:00+07:00",
       "priority": 1
     },
     {
