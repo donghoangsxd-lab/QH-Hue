@@ -407,9 +407,19 @@ const VIEW_TITLES = {
   split: 'SO SÁNH HỆ THỐNG ĐÔ THỊ HIỆN TRẠNG – QUY HOẠCH'
 };
 const TITLE_OFF_KEY = 'qhhue_title_off';
+/** Đã xem thanh tiêu đề ít nhất một lần — từ lần mở web thứ 2 không hiện mặc định. */
+const TITLE_SEEN_KEY = 'qhhue_map_title_seen';
 function initMapTitle() {
   const root = document.getElementById('mapTitle');
   if (!root) return;
+  // Lần đầu: hiện tiêu đề + ghi cờ ngay. Từ lần 2: ẩn mặc định (không giật).
+  try {
+    if (localStorage.getItem(TITLE_SEEN_KEY) !== '1') {
+      localStorage.setItem(TITLE_SEEN_KEY, '1');
+    } else {
+      localStorage.setItem(TITLE_OFF_KEY, '1');
+    }
+  } catch { /* chế độ riêng tư */ }
   const titleOff = () => {
     try { return localStorage.getItem(TITLE_OFF_KEY) === '1'; } catch { return false; }
   };
