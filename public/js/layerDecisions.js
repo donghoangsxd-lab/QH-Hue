@@ -6,7 +6,7 @@
 import { state } from './state.js';
 import { geeApi } from './api.js';
 import { escapeHtml, ico } from './utils.js';
-import { openOrAssign, openAssign } from './decisionViewer.js';
+import { openOrAssign, openAssign, openInlinePdf } from './decisionViewer.js';
 import {
   dossierMenuHtml, closeAllDossierMenus, toggleDossierMenu, latestDocOf
 } from './dossierAttach.js';
@@ -156,6 +156,22 @@ export function layerDocsOf(id) {
   return docsFor(id).slice();
 }
 
+/** Nút PDF tĩnh theo trục (data-axis-doc): chỉ xem, không thay bằng Admin. */
+function paintAxisDocs(root = document) {
+  root.querySelectorAll('[data-axis-doc]').forEach(btn => {
+    const url = String(btn.dataset.axisDoc || '').trim();
+    const label = btn.dataset.label || 'Xem file';
+    btn.hidden = !url;
+    btn.disabled = false;
+    btn.classList.add('has-decision');
+    btn.classList.remove('is-empty');
+    btn.innerHTML = `${ico('file')}<span>${escapeHtml(label)}</span>`;
+    const title = btn.getAttribute('title') || btn.dataset.docTitle || label;
+    if (title) btn.title = title;
+    btn.setAttribute('aria-label', title || label);
+  });
+}
+
 export function paintLayerDecisions(root = document) {
   const admin = isAdmin();
   root.querySelectorAll('[data-layer-decision]').forEach(btn => {
@@ -175,6 +191,7 @@ export function paintLayerDecisions(root = document) {
       : admin ? `Gắn quyết định phê duyệt${name} (PDF tối đa 10 MB hoặc link)` : `Chưa gắn quyết định phê duyệt${name}`;
     btn.setAttribute('aria-label', d ? 'Xem quyết định phê duyệt' : admin ? 'Gắn quyết định phê duyệt' : 'Chưa gắn quyết định phê duyệt');
   });
+  paintAxisDocs(root);
   root.querySelectorAll('[data-dossier-layer-host]').forEach(host => {
     const id = host.dataset.dossierLayerHost;
     host.innerHTML = dossierMenuHtml({
@@ -233,6 +250,19 @@ export function initLayerDecisions() {
       return;
     }
     if (!e.target.closest('.dossier-menu-wrap')) closeAllDossierMenus();
+    const axisBtn = e.target.closest('[data-axis-doc]');
+    if (axisBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const url = String(axisBtn.dataset.axisDoc || '').trim();
+      if (!url || axisBtn.disabled) return;
+      openInlinePdf(
+        url,
+        axisBtn.dataset.docTitle || axisBtn.getAttribute('title') || axisBtn.dataset.label || '',
+        axisBtn.dataset.docFilename || ''
+      );
+      return;
+    }
     const btn = e.target.closest('[data-layer-decision]');
     if (!btn) return;
     e.preventDefault();
