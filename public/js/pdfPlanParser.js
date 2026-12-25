@@ -121,7 +121,33 @@ function normalizePdfTextLine(line) {
   }
   if (buf) out.push(buf + (bufPunct || ''));
 
-  s = out.join(' ');
+  // PDF.js tách giữa từ: "Khoả ng", "đ ai" — gộp tiền tố 1–4 chữ + mảnh 1–2
+  const merged = [];
+  for (let i = 0; i < out.length; i += 1) {
+    const cur = out[i];
+    if (merged.length) {
+      const prev = merged[merged.length - 1];
+      const prevPunct = (prev.match(/[.:;,]+$/g) || [])[0] || '';
+      const prevCore = prevPunct ? prev.slice(0, -prevPunct.length) : prev;
+      const curPunct = (cur.match(/[.:;,]+$/g) || [])[0] || '';
+      const curCore = curPunct ? cur.slice(0, -curPunct.length) : cur;
+      const prevLen = prevCore.length;
+      const isCoda = /^(?:ng|nh|ch|[cmnpt])$/i.test(curCore);
+      const isShortLower = /^[a-zà-ỹđ]{1,2}$/u.test(curCore);
+      if (
+        !prevPunct
+        && /^[A-Za-zÀ-ỹĐđ]{1,4}$/u.test(prevCore)
+        && isShortLower
+        && (prevLen === 1 || (prevLen >= 3 && prevLen <= 4 && isCoda))
+      ) {
+        merged[merged.length - 1] = prevCore + curCore + (curPunct || '');
+        continue;
+      }
+    }
+    merged.push(cur);
+  }
+
+  s = merged.join(' ');
   s = s
     .replace(/\s+([:;,./])/g, '$1')
     .replace(/([\/])\s+/g, '$1')
@@ -209,11 +235,11 @@ function detectLocalAdjustment(text, fileName) {
   const zone = titleAndDieu1Region(text);
   const flat = fold(`${zone}`);
   const fileFlat = fold(fileName || '');
-  // Tiêu đề / Điều 1 (không dùng khối Căn cứ)
+  // Tiêu đề / Điều 1 (không dùng khối Căn cứ); cho phép «(cục bộ)»
+  const dccbRe = /dieu\s+chinh\s*\(?\s*cuc\s+bo\s*\)?/;
   if (/\bdccb\b/.test(flat) || /\bdccb\b/.test(fileFlat)) return true;
-  if (/dieu chinh cuc bo/.test(flat) || /dieu chinh cuc bo/.test(fileFlat)) return true;
+  if (dccbRe.test(flat) || dccbRe.test(fileFlat)) return true;
   if (/cuc bo quy hoach/.test(flat) || /cuc bo quy hoach/.test(fileFlat)) return true;
-  if (/dieu chinh\s+cuc\s*bo/.test(flat) || /dieu chinh\s+cuc\s*bo/.test(fileFlat)) return true;
   return false;
 }
 
@@ -367,13 +393,18 @@ function extractDecisionDateFromFileName(fileName) {
 function parseHaNumber(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
-  // 125,50 hoặc 1.234,5 hoặc 125.50
-  let n;
-  if (/,\d{1,4}$/.test(s) && !/\.\d{3},/.test(s)) {
-    n = Number(s.replace(/\./g, '').replace(',', '.'));
+  // VN: 1.223,59 → 1223.59; 108.650 → 108650; 388,07 → 388.07
+  let normalized;
+  if (s.includes('.') && s.includes(',')) {
+    normalized = s.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+    normalized = s.replace(/\./g, '');
+  } else if (s.includes(',')) {
+    normalized = s.replace(',', '.');
   } else {
-    n = Number(s.replace(/,/g, ''));
+    normalized = s;
   }
+  const n = Number(normalized);
   if (!(n > 0) || !Number.isFinite(n)) return null;
   return n;
 }
@@ -381,10 +412,13 @@ function parseHaNumber(raw) {
 function parseArea(text) {
   const flat = cleanLine(text);
   const preferred = [
-    /quy\s*m[ôo]\s*đ[ấa]t\s*đai[^.\n]{0,100}?([\d.,]+)\s*(ha)\b/i,
-    /di[ệe]n\s*t[íi]ch\s*khu\s*v[ựu]c\s*l[ậa]p\s*quy\s*ho[ạa]ch[^.\n]{0,80}?([\d.,]+)\s*(ha)\b/i,
+    /quy\s*m[ôo]\s*đ[ấa]t\s*đai[^0-9\n]{0,100}?([\d.,]+)\s*(ha)\b/i,
+    /di[ệe]n\s*t[íi]ch\s*khu\s*v[ựu]c\s*l[ậa]p\s*quy\s*ho[ạa]ch[^0-9\n]{0,80}?([\d.,]+)\s*(ha)\b/i,
+    /quy\s*m[ôo]\s*l[ậa]p\s*(?:[đd]i[ềe]u\s*ch[ỉi]nh\s*)?quy\s*ho[ạa]ch[^0-9\n]{0,80}?([\d.,]+)\s*(ha)\b/i,
+    /kho[ảa]ng\s*([\d.,]+)\s*(ha)\b/i,
+    /(?:Điều|Dieu)\s*1[\s\S]{0,500}?kho[ảa]ng\s*([\d.,]+)\s*(ha)\b/i,
     /(?:Điều|Dieu)\s*1[\s\S]{0,400}?([\d.,]+)\s*(ha)\b/i,
-    /(?:quy\s*m[ôo]\s*)?(?:di[ệe]n\s*t[íi]ch|ph[ạa]m\s*vi\s*l[ậa]p\s*quy\s*ho[ạa]ch)[^.\n]{0,100}?([\d.,]+)\s*(ha)\b/i
+    /(?:quy\s*m[ôo]\s*)?(?:di[ệe]n\s*t[íi]ch|ph[ạa]m\s*vi\s*l[ậa]p\s*quy\s*ho[ạa]ch)[^0-9\n]{0,100}?([\d.,]+)\s*(ha)\b/i
   ];
   for (const re of preferred) {
     const ctx = flat.match(re);
@@ -392,7 +426,7 @@ function parseArea(text) {
     const n = parseHaNumber(ctx[1]);
     if (n == null) continue;
     // Bỏ diện tích lô nhỏ kiểu 0,01 ha / 0,1 ha khi không nằm mục quy mô
-    if (n < 0.5 && !/quy\s*m[ôo]|khu\s*v[ựu]c\s*l[ậa]p/i.test(ctx[0])) continue;
+    if (n < 0.5 && !/quy\s*m[ôo]|khu\s*v[ựu]c\s*l[ậa]p|kho[ảa]ng/i.test(ctx[0])) continue;
     return { areaHa: n, areaText: `${String(ctx[1]).trim()} ha` };
   }
   // m² chỉ nhận khi ngữ cảnh quy mô rõ và ra ≥ 0,5 ha
@@ -482,6 +516,19 @@ function parsePopulation(text) {
     /d[âa]n\s*s[ốo]\s*q(?:uy|u\s*y)\s*h(?:o[ạa]ch|o\s*[ạa]\s*c\s*h)/i,
     flat
   );
+  if (populationPlanned == null) {
+    // «Dự báo đến năm 2045 khoảng: 20.000»
+    populationPlanned = pickPopulationNear(
+      /d[ựu]\s*b[áa]o\s*[đd][ếe]n\s*n[ăa]m[^0-9]{0,20}\d{4}[^.\n]{0,48}?kho[ảa]ng\s*[:.\-]?\s*/i,
+      flat
+    );
+  }
+  if (populationPlanned == null) {
+    populationPlanned = pickPopulationNear(
+      /(?:d[âa]n\s*s[ốo]\s*)?(?:q(?:uy|u\s*y)\s*h(?:o[ạa]ch|o\s*[ạa]\s*c\s*h)|[đd][ếe]n\s*n[ăa]m\s*\d{4})[^.\n]{0,48}?kho[ảa]ng\s*[:.\-]?\s*/i,
+      flat
+    );
+  }
 
   // Compact fallback (glyph-split đã gộp dính) — bỏ qua năm 19xx/20xx
   const takeCompact = (re, beforeHint) => {
@@ -853,7 +900,16 @@ function joinPdfTextItems(items) {
       const fs = Math.hypot(ptr[0] || 1, ptr[1] || 0) || 1;
       const prevW = prev && prev.width != null ? Number(prev.width) : 0;
       const gap = (tr[4] || 0) - ((ptr[4] || 0) + prevW);
+      const prevStr = prev && prev.str != null ? String(prev.str).replace(/\s+/g, '') : '';
+      // Mảnh ngắn sau tiền tố ngắn (Khoả|ng, đ|ai) — không chèn space
+      const glueFrag = gap < fs * 0.35
+        && str.length <= 3
+        && prevStr.length > 0
+        && prevStr.length <= 4
+        && !/\s$/.test(out)
+        && !/^\s/.test(str);
       const needSpace = !(/\s$/.test(out) || /^\s/.test(str))
+        && !glueFrag
         && !(gap < fs * 0.18 && str.length <= 2);
       if (needSpace && gap >= 0) out += ' ';
     }
