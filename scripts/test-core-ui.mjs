@@ -2133,6 +2133,8 @@ assert.match(read('docs/ui-spec.md'), /Tích hợp dữ liệu/);
 assert.match(read('docs/ui-spec.md'), /#ovContribute/);
 assert.match(css, /\.ov-contribute/);
 assert.match(css, /\.dc-dialog/);
+assert.match(css, /\.dc-progress\[hidden\]/);
+assert.match(css, /\.dc-done\[hidden\]/);
 assert.match(read('public/js/introStats.js'), /applySoTaySheetRows/);
 assert.match(read('public/js/introStats.js'), /getSoTayCatalog/);
 assert.match(read('public/js/introStats.js'), /countDecisionStore/);

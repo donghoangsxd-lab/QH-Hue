@@ -16165,6 +16165,9 @@ html.is-phone .decision-notice,
   display: inline-flex; align-items: center; gap: 8px;
   font-size: 12.5px; color: var(--text-muted);
 }
+/* display:inline-flex đè [hidden] của UA — thanh «Đang gửi…» lộ cả khi chưa bấm Gửi. */
+.dc-progress[hidden],
+.dc-done[hidden] { display: none !important; }
 .dc-progress i {
   width: 120px; height: 4px; border-radius: 999px;
   background: linear-gradient(90deg, #f59e0b, #22d3ee, #f59e0b);

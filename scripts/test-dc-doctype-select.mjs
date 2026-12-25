@@ -33,6 +33,9 @@ assert.match(dcSrc, /m\.docKind === o\.id \? ' selected'/);
 assert.match(dcSrc, /kindSel\.value = extractUi\.meta\.docKind/);
 assert.match(dcSrc, /AbortController/);
 assert.match(dcSrc, /SUBMIT_TIMEOUT_MS\s*=\s*45000/);
+assert.match(dcSrc, /id="dcProgress" hidden/);
+const dcCss = fs.readFileSync(path.join(root, '../public/css/style.css'), 'utf8');
+assert.match(dcCss, /\.dc-progress\[hidden\][\s\S]{0,80}display:\s*none\s*!important/);
 
 const nl = '\n';
 
