@@ -15,11 +15,8 @@ const WARD_HOVER_MAX_ZOOM_ML = 11;
 const HIT_PAD_PX = 8;
 const MOVE_MIN_PX = 2;
 
-const URBAN_LAYERS = [
-  'axis-urban-circle',
-  'axis-urban-outline-line',
-  'axis-urban-areas-fill'
-];
+const URBAN_BADGE_LAYERS = ['axis-urban-circle', 'axis-urban-label'];
+const URBAN_GEOM_LAYERS = ['axis-urban-outline-line', 'axis-urban-areas-fill'];
 const WARD_LAYERS = ['overlay-admin-fill'];
 
 let wired = false;
@@ -96,20 +93,29 @@ function liveLayers(map, ids) {
 }
 
 function pickUrban(map, point) {
-  const layers = liveLayers(map, URBAN_LAYERS);
-  if (!layers.length) return null;
+  const badgeLayers = liveLayers(map, URBAN_BADGE_LAYERS);
+  const geomLayers = liveLayers(map, URBAN_GEOM_LAYERS);
+  if (!badgeLayers.length && !geomLayers.length) return null;
   const box = [
     [point.x - HIT_PAD_PX, point.y - HIT_PAD_PX],
     [point.x + HIT_PAD_PX, point.y + HIT_PAD_PX]
   ];
-  const hits = map.queryRenderedFeatures(box, { layers });
-  for (const f of hits) {
-    const id = f.properties?.id;
-    if (!id) continue;
-    const side = urbanSide();
-    const u = urbanMetaById(id, side);
-    if (!u) continue;
-    return { id, u, side, layer: f.layer?.id };
+  // Badge trước fill/outline — tip loại I không bị loại II che khi ký hiệu chồng polygon.
+  const ordered = [
+    ...badgeLayers.map((id) => ({ id, geom: box })),
+    ...geomLayers.map((id) => ({ id, geom: point }))
+  ];
+  for (const { id: layerId, geom } of ordered) {
+    let hits = [];
+    try { hits = map.queryRenderedFeatures(geom, { layers: [layerId] }); } catch { continue; }
+    for (const f of hits) {
+      const id = f.properties?.id;
+      if (!id) continue;
+      const side = urbanSide();
+      const u = urbanMetaById(id, side);
+      if (!u) continue;
+      return { id, u, side, layer: f.layer?.id || layerId };
+    }
   }
   return null;
 }

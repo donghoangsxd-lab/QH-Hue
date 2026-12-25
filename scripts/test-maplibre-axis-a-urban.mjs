@@ -77,6 +77,12 @@ assert.match(axesUi, /paintUrbanScope/);
 assert.match(axesUi, /initViewFlow/);
 assert.match(axesUi, /axis-urban-outline-line/);
 assert.match(axesUi, /axis-urban-areas-fill/);
+// Badge loại I trước fill loại II — tránh Thành phố Huế chọn nhầm trung tâm.
+assert.match(axesUi, /preferUrbanIdAt/);
+assert.match(axesUi, /axis-urban-circle[\s\S]*axis-urban-label|BADGE_LAYERS/);
+assert.match(axesUi, /urbanPickHandled/);
+assert.match(urbanLayer, /bubblingMouseEvents:\s*false/);
+assert.match(urbanLayer, /L\.DomEvent\.stopPropagation/);
 assert.match(lots, /dothi-browse/);
 assert.match(lots, /dvhc-browse/);
 
@@ -132,6 +138,8 @@ assert.match(hover, /queryRenderedFeatures/);
 assert.match(hover, /WARD_HOVER_MAX_ZOOM_ML\s*=\s*11/);
 assert.match(hover, /pointerOnUrban|urban:\s*true/);
 assert.match(hover, /axis-urban-outline-line/);
+assert.match(hover, /URBAN_BADGE_LAYERS|axis-urban-circle[\s\S]*axis-urban-label/);
+assert.match(hover, /Badge trước|badgeLayers/);
 assert.match(urbanLayer, /export function urbanHoverTipHtml/);
 assert.match(urbanLayer, /export function wardHoverTipHtml/);
 assert.match(axesUi, /wireUrbanHoverGl|urbanHoverGl/);
