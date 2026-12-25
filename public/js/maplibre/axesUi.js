@@ -458,54 +458,101 @@ function wireAdminOverlay() {
  * Click trục A trên MapLibre: tab Đô thị / ĐVHC → consumeAdminHybridClick
  * (Leaflet gắn qua map.on('click') trong app.js; ML không có L.map).
  * Badge đô thị → URBAN_PICK_EVENT (parity urbanAreaLayer).
+ *
+ * Ưu tiên hit-test: badge (circle/label) trước outline/fill — tránh ký hiệu loại I
+ * («Thành phố Huế») nằm trên polygon loại II («Khu vực đô thị trung tâm») bị chọn nhầm.
  */
 function wireAdminUrbanClick() {
   const map = mapGl();
   if (!map || document.documentElement.dataset.mlAdminUrbanClick) return;
   document.documentElement.dataset.mlAdminUrbanClick = '1';
 
-  const onBadge = (e) => {
-    if (isMapClickLocked()) return;
-    if (!document.body.classList.contains('dothi-browse')
-      && !document.body.classList.contains('dvhc-browse')) return;
-    const id = e.features?.[0]?.properties?.id;
-    if (!id) return;
+  const BADGE_LAYERS = ['axis-urban-circle', 'axis-urban-label'];
+  const GEOM_LAYERS = ['axis-urban-outline-line', 'axis-urban-areas-fill'];
+  const BADGE_PAD_PX = 10;
+  let urbanPickHandled = false;
+
+  const liveLayer = (id) => {
+    try {
+      return !!(map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
+    } catch {
+      return false;
+    }
+  };
+
+  /** Badge trước, rồi nét/tô — cùng điểm có thể trúng cả I và II. */
+  const preferUrbanIdAt = (point) => {
+    if (!point) return null;
+    const box = [
+      [point.x - BADGE_PAD_PX, point.y - BADGE_PAD_PX],
+      [point.x + BADGE_PAD_PX, point.y + BADGE_PAD_PX]
+    ];
+    for (const id of BADGE_LAYERS) {
+      if (!liveLayer(id)) continue;
+      try {
+        const hits = map.queryRenderedFeatures(box, { layers: [id] });
+        const uid = hits[0]?.properties?.id;
+        if (uid) return String(uid);
+      } catch { /* */ }
+    }
+    for (const id of GEOM_LAYERS) {
+      if (!liveLayer(id)) continue;
+      try {
+        const hits = map.queryRenderedFeatures(point, { layers: [id] });
+        const uid = hits[0]?.properties?.id;
+        if (uid) return String(uid);
+      } catch { /* */ }
+    }
+    return null;
+  };
+
+  const markUrbanHandled = (e) => {
+    urbanPickHandled = true;
+    queueMicrotask(() => { urbanPickHandled = false; });
     try {
       e.originalEvent?.stopImmediatePropagation?.();
       e.originalEvent?.stopPropagation?.();
       e.preventDefault?.();
     } catch { /* */ }
+  };
+
+  const dispatchUrbanPick = (id) => {
+    const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
+    // qh:urban-pick → viewFlow/onUrbanPick (initViewFlow từ bootAxesUi).
+    document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
+  };
+
+  const onUrbanLayer = (e) => {
+    if (isMapClickLocked() || urbanPickHandled) return;
+    if (!document.body.classList.contains('dothi-browse')
+      && !document.body.classList.contains('dvhc-browse')) return;
+    // Không tin e.features[0] của lớp vừa bắn — lớp fill loại II có thể nằm dưới badge I.
+    const id = preferUrbanIdAt(e.point) || e.features?.[0]?.properties?.id;
+    if (!id) return;
+    markUrbanHandled(e);
     if (document.body.classList.contains('dvhc-browse')) {
       document.dispatchEvent(new CustomEvent('qh:dvhc-at', {
         detail: { lat: e.lngLat.lat, lng: e.lngLat.lng }
       }));
       return;
     }
-    const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
-    // qh:urban-pick → viewFlow/onUrbanPick (initViewFlow từ bootAxesUi).
-    document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
-  };
-
-  // Click nét ranh / tô part đô thị (parity Leaflet hit polyline).
-  const onUrbanGeom = (e) => {
-    if (isMapClickLocked()) return;
-    if (!document.body.classList.contains('dothi-browse')) return;
-    const id = e.features?.[0]?.properties?.id;
-    if (!id) return;
-    try {
-      e.originalEvent?.stopImmediatePropagation?.();
-      e.originalEvent?.stopPropagation?.();
-      e.preventDefault?.();
-    } catch { /* */ }
-    const side = document.body.classList.contains('urban-plan-on-base') ? 'QH' : 'HT';
-    document.dispatchEvent(new CustomEvent('qh:urban-pick', { detail: { id, side } }));
+    dispatchUrbanPick(id);
   };
 
   const onMap = async (e) => {
-    if (isMapClickLocked()) return;
+    if (isMapClickLocked() || urbanPickHandled) return;
     if (!document.body.classList.contains('dothi-browse')
       && !document.body.classList.contains('dvhc-browse')) return;
     if (e?.originalEvent?.defaultPrevented) return;
+    // Badge/ranh đã chọn ở layer handler — không gọi at() (bỏ qua city → loại II).
+    if (document.body.classList.contains('dothi-browse')) {
+      const id = preferUrbanIdAt(e.point);
+      if (id) {
+        markUrbanHandled(e);
+        dispatchUrbanPick(id);
+        return;
+      }
+    }
     try {
       const { consumeAdminHybridClick } = await import('../adminMapPick.js');
       const latlng = { lat: e.lngLat.lat, lng: e.lngLat.lng };
@@ -522,10 +569,10 @@ function wireAdminUrbanClick() {
     }
   };
 
-  // Badge / ranh / tô part trước; map click sau (lots nhường khi dothi/dvhc-browse).
-  try { map.on('click', 'axis-urban-circle', onBadge); } catch { /* */ }
-  try { map.on('click', 'axis-urban-outline-line', onUrbanGeom); } catch { /* */ }
-  try { map.on('click', 'axis-urban-areas-fill', onUrbanGeom); } catch { /* */ }
+  // Badge + label + ranh/tô → cùng handler ưu tiên; map click sau.
+  for (const lyr of [...BADGE_LAYERS, ...GEOM_LAYERS]) {
+    try { map.on('click', lyr, onUrbanLayer); } catch { /* */ }
+  }
   map.on('click', onMap);
   document.documentElement.dataset.mlAdminUrbanClickBound = '1';
   // Hover tip đô thị/phường — tách click; một Popup + throttle rAF.
