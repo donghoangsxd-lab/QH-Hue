@@ -390,7 +390,16 @@ function paintSend() {
       paintSend();
     });
   });
-  pane.querySelector('#dcDocKind')?.addEventListener('change', (e) => {
+  // Ép <select> khớp meta đã parse (tránh lệch option / race saveDraftFromDom).
+  const kindSel = pane.querySelector('#dcDocKind');
+  if (kindSel && extractUi.meta && extractUi.meta.docKind) {
+    kindSel.value = extractUi.meta.docKind;
+  }
+  const localChk = pane.querySelector('#dcLocalAdj');
+  if (localChk && extractUi.meta) {
+    localChk.checked = !!extractUi.meta.isLocalAdjustment;
+  }
+  kindSel?.addEventListener('change', (e) => {
     if (!extractUi.meta) return;
     const kind = e.target.value;
     extractUi.meta = { ...extractUi.meta, docKind: kind };
@@ -404,6 +413,11 @@ function paintSend() {
         extractUi.error = '';
       }
     }
+    paintSend();
+  });
+  localChk?.addEventListener('change', () => {
+    if (!extractUi.meta) return;
+    extractUi.meta = { ...extractUi.meta, isLocalAdjustment: !!localChk.checked };
     paintSend();
   });
 }
@@ -585,6 +599,15 @@ function buildMatchedProject() {
   };
 }
 
+const SUBMIT_TIMEOUT_MS = 45000;
+
+function resetSubmitUi() {
+  const btn = root?.querySelector('#dcSubmit');
+  const prog = root?.querySelector('#dcProgress');
+  if (btn) btn.disabled = false;
+  if (prog) prog.hidden = true;
+}
+
 async function submitPackage() {
   saveDraftFromDom();
   const title = root.querySelector('#dcTitleIn')?.value?.trim() || '';
@@ -614,10 +637,12 @@ async function submitPackage() {
   const btn = root.querySelector('#dcSubmit');
   const prog = root.querySelector('#dcProgress');
   const done = root.querySelector('#dcDone');
-  btn.disabled = true;
-  prog.hidden = false;
-  done.hidden = true;
+  if (btn) btn.disabled = true;
+  if (prog) prog.hidden = false;
+  if (done) done.hidden = true;
 
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), SUBMIT_TIMEOUT_MS);
   try {
     const payloadFiles = [];
     for (const entry of files) {
@@ -629,6 +654,7 @@ async function submitPackage() {
       });
     }
     const matchedProject = axis === 'B' ? buildMatchedProject() : null;
+    const autoApprove = !!(isAnyAdmin() && root.querySelector('#dcAutoApprove')?.checked);
     const body = {
       axis,
       title,
@@ -638,7 +664,7 @@ async function submitPackage() {
       contact: root.querySelector('#dcContactIn')?.value?.trim() || '',
       note,
       files: payloadFiles,
-      autoApprove: !!(isAnyAdmin() && root.querySelector('#dcAutoApprove')?.checked),
+      autoApprove,
       extractedMeta: meta || undefined,
       matchedProject: matchedProject || undefined,
       docKind: meta?.docKind || undefined
@@ -646,13 +672,15 @@ async function submitPackage() {
     const res = await fetch(contributeApi(), {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: ac.signal
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) throw new Error(data.message || `Lỗi HTTP ${res.status}`);
     lastCode = data.code || '';
-    root.querySelector('#dcCode').textContent = lastCode;
-    done.hidden = false;
+    const codeEl = root.querySelector('#dcCode');
+    if (codeEl) codeEl.textContent = lastCode;
+    if (done) done.hidden = false;
     let msg = data.status === 'approved' ? 'Đã duyệt & lưu ngay' : 'Đã gửi vào hàng chờ duyệt';
     if (data.attach?.ok) msg += ' · đã gắn PDF vào đồ án';
     else if (data.attach && data.attach.ok === false && !data.attach.skipped) {
@@ -660,10 +688,14 @@ async function submitPackage() {
     }
     showToast(msg, 'ok');
   } catch (err) {
-    showToast(err.message || 'Không gửi được', 'error');
+    const aborted = err && (err.name === 'AbortError' || ac.signal.aborted);
+    const msg = aborted
+      ? 'Hết thời gian chờ (45 giây). Máy chủ chưa phản hồi — thử lại hoặc bỏ chọn «Duyệt & lưu ngay» nếu đang gắn PDF vào đồ án.'
+      : (err.message || 'Không gửi được');
+    showToast(msg, 'error');
   } finally {
-    btn.disabled = false;
-    prog.hidden = true;
+    clearTimeout(timer);
+    resetSubmitUi();
   }
 }
 
