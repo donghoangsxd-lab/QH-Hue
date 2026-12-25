@@ -7,6 +7,42 @@ const parser = require('../services/pdfPlanParser.js');
 const rules = require('../services/contributionRules.js');
 
 const MB = 1024 * 1024;
+const nl = '\n';
+
+// --- 0) Chuẩn hóa khoảng trắng PDF.js ---
+assert.equal(
+  parser.normalizePdfTextSpacing('S ố : 2882 /Q Đ -UBND'),
+  'Số: 2882/QĐ-UBND'
+);
+assert.match(
+  parser.normalizePdfTextSpacing('Q u y ế t đ ị n h'),
+  /Quyết định/i
+);
+assert.match(
+  parser.normalizePdfTextSpacing('Dân s ố h i ệ n t r ạ n g: khoảng 33.300 người'),
+  /Dân số hiện trạng/i
+);
+assert.match(
+  parser.normalizePdfTextSpacing('Dân s ố q u y h o ạ c h đến năm 2045: khoảng 37.000 người'),
+  /Dân số quy hoạch/i
+);
+
+const spacedMeta = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'S ố : 2882 /Q Đ -UBND',
+    'Thừa Thiên Huế, ngày 08 tháng 11 n ă m 2024',
+    'QUYẾT ĐỊNH:',
+    'Dân s ố h i ệ n t r ạ n g: khoảng 33.300 người.',
+    'Dân s ố q u y h o ạ c h đến năm 2045: khoảng 37.000 người.'
+  ].join(nl),
+  fileName: 'QD-2882.pdf'
+});
+assert.equal(spacedMeta.decisionNo, '2882/QĐ-UBND');
+assert.equal(spacedMeta.decisionDate, '08/11/2024');
+assert.equal(spacedMeta.populationCurrent, 33300);
+assert.equal(spacedMeta.populationPlanned, 37000);
+assert.equal(spacedMeta.population, 37000);
 
 // --- 1) QĐ phê duyệt QHPK đầy đủ ---
 const approveText = `
@@ -54,6 +90,40 @@ assert.equal(dccbFile.isScanPdf, true);
 assert.equal(dccbFile.isLocalAdjustment, true);
 assert.equal(dccbFile.decisionNo, '1288/QĐ-UBND');
 
+// --- 2b) ĐCCB 4904 cắt cụt đuôi QĐ- xuống dòng ---
+const dccb4904 = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 4904/QĐ-',
+    'UBND',
+    'Huế, ngày 12 tháng 6 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt điều chỉnh cục bộ quy hoạch phân khu phía Nam',
+    'Điều 1. Phê duyệt ĐCCB phía Nam.'
+  ].join(nl),
+  fileName: 'QD-4904.pdf'
+});
+assert.equal(dccb4904.decisionNo, '4904/QĐ-UBND');
+assert.equal(dccb4904.isLocalAdjustment, true);
+
+// --- 2c) QĐ 108/QĐ-TTg không phải ĐCCB dù Căn cứ nhắc ĐCCB cũ ---
+const qd108 = parser.parsePlanPdfMeta({
+  text: [
+    'THỦ TƯỚNG CHÍNH PHỦ',
+    'Số: 108/QĐ-TTg',
+    'Hà Nội, ngày 10 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt Quy hoạch chung thành phố Huế',
+    'Căn cứ Quyết định điều chỉnh cục bộ số 99/QĐ-TTg;',
+    'Căn cứ Luật Xây dựng số 50/2014/QH13 ngày 19/06/2015;'
+  ].join(nl),
+  fileName: '108-QD-TTg.pdf'
+});
+assert.equal(qd108.decisionNo, '108/QĐ-TTg');
+assert.equal(qd108.isLocalAdjustment, false);
+assert.equal(qd108.decisionDate, '10/01/2024');
+assert.match(qd108.approvingAgency, /Thủ tướng/i);
+
 // --- 3) Tên file scan thực tế ---
 const scan = parser.parsePlanPdfMeta({
   text: '   ',
@@ -65,6 +135,47 @@ assert.equal(scan.decisionDate, '2023');
 assert.equal(scan.isLocalAdjustment, false, '«Điều chỉnh QHPK» không phải ĐCCB nếu thiếu «cục bộ»');
 assert.match(scan.scanNote, /scan/i);
 assert.match(scan.suggestedTitle, /An Vân Dương|Khu B/i);
+
+// Fallback ngày từ tên file dạng 06.7.2024
+const scanDate = parser.parsePlanPdfMeta({
+  text: '',
+  fileName: 'QD-756 06.7.2024 phe duyet.pdf'
+});
+assert.equal(scanDate.decisionDate, '06/07/2024');
+assert.equal(scanDate.decisionNo, '756/QĐ-UBND');
+
+// --- 3b) Hương Toàn: không bắt Tờ trình 4852/TTr-SXD; ngày không lấy Luật ---
+const huongToan = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 3419/QĐ-UBND',
+    'Huế, ngày 21 tháng 01 năm 2026',
+    'QUYẾT ĐỊNH:',
+    'Về việc phê duyệt quy hoạch phân khu Hương Toàn',
+    'Căn cứ Tờ trình số 4852/TTr-SXD ngày 15/01/2026 của Sở Xây dựng;',
+    'Căn cứ Luật Xây dựng ngày 19/06/2015;',
+    'Căn cứ Thông tư ngày 29/12/2023;'
+  ].join(nl),
+  fileName: 'QD-3419-Huong-Toan.pdf'
+});
+assert.equal(huongToan.decisionNo, '3419/QĐ-UBND');
+assert.notEqual(huongToan.decisionNo, '4852/TTr-SXD');
+assert.equal(huongToan.decisionDate, '21/01/2026');
+assert.notEqual(huongToan.decisionDate, '19/06/2015');
+assert.notEqual(huongToan.decisionDate, '29/12/2023');
+
+// Thuận An: tờ trình TĐ-SXD
+const thuanAn = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 2428/QĐ-UBND',
+    'Huế, ngày 02 tháng 02 năm 2025',
+    'QUYẾT ĐỊNH:',
+    'Căn cứ Văn bản thẩm định 900/TĐ-SXD;'
+  ].join(nl),
+  fileName: 'QD-2428.pdf'
+});
+assert.equal(thuanAn.decisionNo, '2428/QĐ-UBND');
 
 // --- 4) So khớp mờ top 1 ---
 const catalog = [
@@ -91,6 +202,46 @@ const catalog = [
     wards: ['Xã Phong Hiền'],
     level: 'QHCT',
     slug: 'qhct-phong-hien'
+  },
+  {
+    tenQH: 'Điều chỉnh QHPK Cảng Chân Mây',
+    tenTomTat: 'QHPK Cảng Chân Mây',
+    quyetDinh: '308/QĐ-UBND',
+    wards: ['Thị trấn Chân Mây'],
+    level: 'QHPK',
+    slug: 'qhpk-chan-may'
+  },
+  {
+    tenQH: 'ĐCCB phía Nam',
+    tenTomTat: 'ĐCCB phía Nam',
+    quyetDinh: '4904/QĐ-UBND',
+    wards: ['Phường An Đông'],
+    level: 'QHPK',
+    slug: 'dccb-phia-nam'
+  },
+  {
+    tenQH: 'QHPK Hương Vân',
+    tenTomTat: 'Hương Vân',
+    quyetDinh: '2001/QĐ-UBND',
+    wards: ['Xã Hương Vân'],
+    level: 'QHPK',
+    slug: 'qhpk-huong-van'
+  },
+  {
+    tenQH: 'QHPK Hương Văn',
+    tenTomTat: 'Hương Văn',
+    quyetDinh: '2002/QĐ-UBND',
+    wards: ['Xã Hương Văn'],
+    level: 'QHPK',
+    slug: 'qhpk-huong-van-sac'
+  },
+  {
+    tenQH: 'QHPK khu vực Thủy Thanh',
+    tenTomTat: 'Thủy Thanh',
+    quyetDinh: '999/QĐ-UBND',
+    wards: ['Phường Thủy Thanh'],
+    level: 'QHPK',
+    slug: 'qhpk-thuy-thanh'
   }
 ];
 const top = parser.matchProjects(approve, catalog, 3);
@@ -98,7 +249,64 @@ assert.ok(top.length >= 1);
 assert.equal(top[0].tenQH, 'QHPK Khu B – Đô thị mới An Văn Dương');
 assert.ok(top[0].confidence >= top[1]?.confidence || top.length === 1);
 
-// --- 5) Trần dung lượng Tích hợp dữ liệu: QĐ 2 MB, Thuyết minh 10 MB ---
+// Chân Mây QĐ 308
+const chanMay = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 308/QĐ-UBND',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt Điều chỉnh QHPK Cảng Chân Mây'
+  ].join(nl),
+  fileName: 'QD-308-Chan-May.pdf'
+});
+const topChan = parser.matchProjects(chanMay, catalog, 3);
+assert.equal(topChan[0].slug || topChan[0].key, 'qhpk-chan-may');
+
+// ĐCCB 4904 phía Nam
+const top4904 = parser.matchProjects(dccb4904, catalog, 3);
+assert.equal(top4904[0].key, 'dccb-phia-nam');
+
+// Hương Vân vs Hương Văn
+const hv = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 2001/QĐ-UBND',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt quy hoạch phân khu Hương Vân'
+  ].join(nl),
+  fileName: 'QD-2001-Huong-Van.pdf'
+});
+const topHv = parser.matchProjects(hv, catalog, 3);
+assert.equal(topHv[0].key, 'qhpk-huong-van');
+assert.notEqual(topHv[0].key, 'qhpk-huong-van-sac');
+
+// Không ưu tiên Thủy Thanh khi file không liên quan (chỉ từ chung QHPK/khu vực)
+const unrelated = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 308/QĐ-UBND',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt Điều chỉnh QHPK Cảng Chân Mây thành phố Huế'
+  ].join(nl),
+  fileName: 'QD-308.pdf'
+});
+const topUn = parser.matchProjects(unrelated, catalog, 3);
+assert.ok(!topUn.some((x) => x.key === 'qhpk-thuy-thanh' && x === topUn[0]));
+assert.equal(topUn[0].key, 'qhpk-chan-may');
+
+// --- 5) sanitize giữ populationCurrent / Planned ---
+const san = parser.sanitizeExtractedMeta({
+  docKind: 'decision',
+  populationCurrent: 33300,
+  populationPlanned: 37000,
+  populationCurrentText: '33.300 người',
+  populationPlannedText: '37.000 người'
+});
+assert.equal(san.populationCurrent, 33300);
+assert.equal(san.populationPlanned, 37000);
+assert.equal(san.population, 37000);
+
+// --- 6) Trần dung lượng Tích hợp dữ liệu: QĐ 2 MB, Thuyết minh 10 MB ---
 assert.equal(rules.PDF_DECISION_MAX_BYTES, 2 * MB);
 assert.equal(rules.PDF_EXPLANATION_MAX_BYTES, 10 * MB);
 assert.equal(rules.pdfMaxBytesForDocKind('decision'), 2 * MB);

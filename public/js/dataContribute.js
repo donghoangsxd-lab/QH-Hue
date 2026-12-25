@@ -138,10 +138,33 @@ function saveDraftFromDom() {
   if (kindSel && extractUi.meta) {
     extractUi.meta = { ...extractUi.meta, docKind: kindSel.value };
   }
-  const fields = ['decisionNo', 'decisionDate', 'approvingAgency', 'areaText', 'populationText'];
+  const fields = [
+    'decisionNo',
+    'decisionDate',
+    'approvingAgency',
+    'areaText',
+    'populationCurrentText',
+    'populationPlannedText'
+  ];
   for (const key of fields) {
     const el = root.querySelector(`[data-dc-meta="${key}"]`);
     if (el && extractUi.meta) extractUi.meta[key] = el.value.trim();
+  }
+  if (extractUi.meta) {
+    const parsePop = (s) => {
+      const m = String(s || '').replace(/\./g, '').replace(/,/g, '').match(/(\d{1,9})/);
+      if (!m) return null;
+      const n = Number(m[1]);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    extractUi.meta.populationCurrent = parsePop(extractUi.meta.populationCurrentText);
+    extractUi.meta.populationPlanned = parsePop(extractUi.meta.populationPlannedText);
+    extractUi.meta.population = extractUi.meta.populationPlanned
+      ?? extractUi.meta.populationCurrent
+      ?? null;
+    extractUi.meta.populationText = extractUi.meta.populationPlannedText
+      || extractUi.meta.populationCurrentText
+      || '';
   }
   const localChk = root.querySelector('#dcLocalAdj');
   if (localChk && extractUi.meta) extractUi.meta.isLocalAdjustment = !!localChk.checked;
@@ -259,7 +282,8 @@ function extractCardHtml() {
       <label class="dc-field">Ngày ban hành<input type="text" data-dc-meta="decisionDate" value="${escapeHtml(m.decisionDate || '')}" maxlength="20" placeholder="dd/mm/yyyy"></label>
       <label class="dc-field">Cơ quan phê duyệt<input type="text" data-dc-meta="approvingAgency" value="${escapeHtml(m.approvingAgency || '')}" maxlength="160"></label>
       <label class="dc-field">Diện tích<input type="text" data-dc-meta="areaText" value="${escapeHtml(m.areaText || '')}" maxlength="80" placeholder="VD: 125,5 ha"></label>
-      <label class="dc-field">Dân số<input type="text" data-dc-meta="populationText" value="${escapeHtml(m.populationText || '')}" maxlength="80" placeholder="VD: 12.000 người"></label>
+      <label class="dc-field">Dân số hiện trạng<input type="text" data-dc-meta="populationCurrentText" value="${escapeHtml(m.populationCurrentText || '')}" maxlength="80" placeholder="VD: 33.300 người"></label>
+      <label class="dc-field">Dân số quy hoạch<input type="text" data-dc-meta="populationPlannedText" value="${escapeHtml(m.populationPlannedText || '')}" maxlength="80" placeholder="VD: 37.000 người"></label>
     </div>
     <div class="dc-match-block">
       <div class="dc-extract-h"><strong>Khớp đồ án (top 3)</strong></div>
@@ -759,7 +783,8 @@ function queueExtractHtml(it) {
     m.decisionDate && `Ngày: ${m.decisionDate}`,
     m.approvingAgency && `CQ: ${m.approvingAgency}`,
     m.areaText && `DT: ${m.areaText}`,
-    m.populationText && `DS: ${m.populationText}`
+    (m.populationCurrentText || m.populationCurrent) && `DS HT: ${m.populationCurrentText || m.populationCurrent}`,
+    (m.populationPlannedText || m.populationPlanned || m.populationText) && `DS QH: ${m.populationPlannedText || m.populationText || m.populationPlanned}`
   ].filter(Boolean);
   return `<div class="dc-q-extract">${badge} ${escapeHtml(bits.join(' · '))}</div>`;
 }
