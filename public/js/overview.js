@@ -64,7 +64,7 @@ const tourCompare = () => [
   {
     target: '#btnViewMenu',
     title: 'Mở Khung nhìn',
-    text: 'Bấm nút Khung nhìn trên cột công cụ phải để mở menu: Chia đôi màn hình, Zoom theo khung và Toàn màn hình.',
+    text: 'Bấm nút Khung nhìn trên cột công cụ phải để mở menu: Chia đôi màn hình và Zoom theo khung.',
     beforeStep: async () => { openMenu('btnViewMenu', 'viewChooser'); await waitFrame(); }
   },
   {
@@ -82,8 +82,7 @@ const tourCompare = () => [
   {
     target: ['#btnFullscreen', '#btnFlipView', '#mapTitle'],
     title: 'Toàn màn hình & lật bản đồ',
-    text: 'Toàn màn hình nằm trong menu Khung nhìn. Nút lật trang trên tiêu đề chuyển giữa bản đồ Hiện trạng và Quy hoạch.',
-    beforeStep: async () => { openMenu('btnViewMenu', 'viewChooser'); await waitFrame(); }
+    text: 'Nút Toàn màn hình trên cột công cụ phải (trước Xoay màn hình). Nút lật trang trên tiêu đề chuyển giữa bản đồ Hiện trạng và Quy hoạch.'
   }
 ];
 

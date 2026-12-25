@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <script>
@@ -49,7 +49,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261224h"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261224i"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -250,7 +250,7 @@
       <div class="data-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ tải dữ liệu"><i></i></div>
     </div>
 
-    <!-- THANH CÔNG CỤ: cột phải đã gộp. Chuông đầu; Giới thiệu (có Hỏi đáp bên trong); menu nghiệp vụ / khung nhìn (gồm toàn màn hình) / xuất / đo; phác thảo; mở bảng tổng hợp. -->
+    <!-- THANH CÔNG CỤ: cột phải đã gộp. Chuông đầu; Giới thiệu (có Hỏi đáp bên trong); menu nghiệp vụ / khung nhìn / xuất / đo; phác thảo; mở bảng tổng hợp; toàn màn hình; xoay. -->
     <div class="map-toolbar" role="toolbar" aria-label="Công cụ bản đồ" aria-orientation="vertical">
       <button type="button" class="ui-btn-format wn-launch" id="btnWhatsNew" title="Có gì mới" aria-label="Có gì mới" aria-haspopup="dialog" aria-expanded="false" aria-controls="whatsNewPanel"><svg class="ico"><use href="#i-bell"/></svg><span class="wn-dot" id="whatsNewDot" hidden></span></button>
       <div class="tb-scroll">
@@ -382,13 +382,12 @@
           </div>
         </div>
       </div>
-      <!-- Nhóm: Khung nhìn (Chia đôi / Zoom theo khung / Toàn màn hình; Định vị chỉ điện thoại) -->
+      <!-- Nhóm: Khung nhìn (Chia đôi / Zoom theo khung; Định vị chỉ điện thoại). Toàn màn hình là nút riêng trên rail. -->
       <div class="tb-group-pick" id="tbViewPick">
-        <button type="button" class="ui-btn-format" id="btnViewMenu" title="Khung nhìn: Chia đôi màn hình, Zoom theo khung, Toàn màn hình" aria-label="Khung nhìn" aria-haspopup="menu" aria-expanded="false" aria-controls="viewChooser"><svg class="ico"><use href="#i-map"/></svg></button>
+        <button type="button" class="ui-btn-format" id="btnViewMenu" title="Khung nhìn: Chia đôi màn hình, Zoom theo khung" aria-label="Khung nhìn" aria-haspopup="menu" aria-expanded="false" aria-controls="viewChooser"><svg class="ico"><use href="#i-map"/></svg></button>
         <div class="tb-chooser" id="viewChooser" role="menu" hidden>
           <button type="button" class="tb-menu-item" id="btnToggleCompare" role="menuitem" title="Chia đôi màn hình: chọn Đồng tâm hoặc Lệch tâm. Đang bật thì bấm lại để tắt" aria-label="Chia đôi màn hình" aria-haspopup="menu" aria-expanded="false" aria-controls="compareChooser" aria-pressed="false"><svg class="ico"><use href="#i-compare"/></svg>Chia đôi màn hình</button>
           <button type="button" class="tb-menu-item" id="btnZoomWindow" role="menuitem" title="Zoom theo khung. Kéo một hình chữ nhật trên bản đồ; bản đồ phóng vừa khung đó (mức phóng lẻ, không nhảy cả cấp). Esc, chuột phải hoặc bấm lại để hủy" aria-label="Zoom theo khung" aria-pressed="false"><svg class="ico"><use href="#i-zoom-window"/></svg>Zoom theo khung</button>
-          <button type="button" class="tb-menu-item" id="btnFullscreen" role="menuitem" title="Toàn màn hình" aria-label="Toàn màn hình" aria-pressed="false" hidden><svg class="ico"><use href="#i-maximize"/></svg>Toàn màn hình</button>
           <button type="button" class="tb-menu-item tb-locate-phone" id="btnLocateGPS" role="menuitem" title="Định vị vị trí GPS của bạn" aria-label="Định vị"><svg class="ico"><use href="#i-locate"/></svg>Định vị</button>
         </div>
       </div>
@@ -598,6 +597,7 @@
       </div>
       <button type="button" class="ui-btn-format bp-expand-btn" id="btnExpandBottomPanel" title="Mở bảng tổng hợp hạ tầng và cơ cấu đất" aria-label="Mở bảng tổng hợp hạ tầng và cơ cấu đất"><svg class="ico"><use href="#i-chev-up"/></svg></button>
       </div>
+      <button type="button" class="ui-btn-format" id="btnFullscreen" title="Toàn màn hình" aria-label="Toàn màn hình" aria-pressed="false" hidden><svg class="ico"><use href="#i-maximize"/></svg></button>
       <button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen" title="Xoay màn hình" aria-label="Xoay màn hình" aria-pressed="false"><svg class="ico"><use href="#i-rotate"/></svg></button>
     </div>
     <div class="whats-new-panel" id="whatsNewPanel" role="dialog" aria-labelledby="whatsNewTitle" hidden>
@@ -2935,7 +2935,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261224h (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261224h"></script></body></html>
+  <!-- SHELL_V 20261224i (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261224i"></script></body></html>
 
 
