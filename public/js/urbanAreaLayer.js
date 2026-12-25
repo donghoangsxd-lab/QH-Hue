@@ -310,11 +310,18 @@ function createUrbanLayer(content) {
           + `<b class="ua-badge-name">${escapeHtml(u.name)}</b>`,
         iconSize: [0, 0]
       });
-      L.marker([lat, lng], { icon, keyboard: false, zIndexOffset: 600 - 50 * (CLS_RANK[u.cls] ?? 2) })
+      // bubblingMouseEvents: false — badge loại I không lan click xuống map (at() bỏ city → chọn loại II dưới).
+      L.marker([lat, lng], {
+        icon, keyboard: false, bubblingMouseEvents: false,
+        zIndexOffset: 600 - 50 * (CLS_RANK[u.cls] ?? 2)
+      })
         .bindTooltip(content.urbanTip(u, { approx: !!f.properties.approx, hasArea: isArea }), { ...tipOpts, sticky: false, offset: [0, -16] })
         .on('mouseover', () => enterUrban())
         .on('mouseout', leaveUrban)
-        .on('click', (e) => onUrbanClick(e.latlng, u.id))
+        .on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          onUrbanClick(e.latlng, u.id);
+        })
         .addTo(groups.badges);
     });
   }
