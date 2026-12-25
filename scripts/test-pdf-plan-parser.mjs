@@ -306,6 +306,92 @@ assert.equal(san.populationCurrent, 33300);
 assert.equal(san.populationPlanned, 37000);
 assert.equal(san.population, 37000);
 
+// --- 5b) Audit 16 PDF: số VN, ĐCCB ngoặc, diện tích/dân số ---
+const haMixed = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 101/QĐ-UBND',
+    'Huế, ngày 01 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt quy hoạch phân khu mẫu số hỗn hợp',
+    'Điều 1. Phê duyệt với quy mô đất đai 1.223,59 ha.'
+  ].join(nl),
+  fileName: 'ha-mixed.pdf'
+});
+assert.equal(haMixed.areaHa, 1223.59);
+
+const haThou = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 102/QĐ-UBND',
+    'Huế, ngày 01 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt quy hoạch phân khu mẫu nghìn',
+    'Điều 1. Diện tích khu vực lập quy hoạch 108.650 ha.'
+  ].join(nl),
+  fileName: 'ha-thou.pdf'
+});
+assert.equal(haThou.areaHa, 108650);
+
+const dccbParen = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 4904/QĐ-UBND',
+    'Huế, ngày 12 tháng 6 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt điều chỉnh (cục bộ) quy hoạch phân khu phía Nam',
+    'Điều 1. Phê duyệt điều chỉnh (cục bộ) quy hoạch.'
+  ].join(nl),
+  fileName: 'QD-4904-paren.pdf'
+});
+assert.equal(dccbParen.isLocalAdjustment, true);
+assert.equal(qd108.isLocalAdjustment, false, 'QĐ 108 vẫn không phải ĐCCB');
+
+const chanMayArea = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 308/QĐ-UBND',
+    'Huế, ngày 01 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt Điều chỉnh QHPK Cảng Chân Mây',
+    'Điều 1. Quy mô lập điều chỉnh quy hoạch: Khoảng 1.160 ha.'
+  ].join(nl),
+  fileName: 'QD-308-area.pdf'
+});
+assert.equal(chanMayArea.areaHa, 1160);
+
+assert.match(
+  parser.normalizePdfTextSpacing('Khoả ng 967,91 ha và đ ai'),
+  /Khoảng 967,91 ha.*đai/i
+);
+const anTayArea = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 100/QĐ-UBND',
+    'Huế, ngày 01 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt quy hoạch phân khu An Tây',
+    'Điều 1. Phê duyệt quy hoạch phân khu An Tây. Khoả ng 967,91 ha.'
+  ].join(nl),
+  fileName: 'QD-An-Tay.pdf'
+});
+assert.equal(anTayArea.areaHa, 967.91);
+
+const huongVanPop = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ',
+    'Số: 2002/QĐ-UBND',
+    'Huế, ngày 01 tháng 01 năm 2024',
+    'QUYẾT ĐỊNH',
+    'Về việc phê duyệt quy hoạch phân khu Hương Văn',
+    'Điều 1. Phê duyệt quy hoạch phân khu Hương Văn.',
+    'Dự báo đến năm 2045 khoảng: 20.000 người.'
+  ].join(nl),
+  fileName: 'QD-Huong-Van-pop.pdf'
+});
+assert.equal(huongVanPop.populationPlanned, 20000);
+assert.match(huongVanPop.populationPlannedText, /20\.?000/);
+
 // --- 6) Trần dung lượng Tích hợp dữ liệu: QĐ 2 MB, Thuyết minh 10 MB ---
 assert.equal(rules.PDF_DECISION_MAX_BYTES, 2 * MB);
 assert.equal(rules.PDF_EXPLANATION_MAX_BYTES, 10 * MB);
