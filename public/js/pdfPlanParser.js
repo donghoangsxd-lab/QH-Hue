@@ -244,15 +244,44 @@ function detectLocalAdjustment(text, fileName) {
 }
 
 function detectDocKind(text, fileName, isLocal) {
+  const header = fold(headerRegion(text));
+  const fileFlat = fold(fileName || '');
   const flat = fold(`${text || ''} ${fileName || ''}`);
-  if (/thuyet minh|thuyetminh|\btm\b/.test(flat) && !/quyet dinh|quy dinh quan ly/.test(flat.slice(0, 80))) {
-    if (/thuyet minh/.test(flat) || /\(tm\)|_tm_|-tm-/.test(flat)) return 'explanation';
+  // Thuyết minh: tiêu đề / tên file (TM-…, (TM), _tm_; không nuốt mọi «tm» trong QĐ).
+  if (
+    (/thuyet minh|thuyetminh/.test(header) || /thuyet minh|thuyetminh|\(tm\)|_tm_|-tm-|\btm\b/.test(fileFlat))
+    && !/quyet dinh/.test(header.slice(0, 120))
+    && !/\/qd-|\bqd[-_.]?\d|\d+[-_.]?qd\b/.test(fileFlat)
+  ) {
+    return 'explanation';
   }
-  if (/quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(flat)) return 'regulation';
+  if (
+    /thuyet minh|thuyetminh/.test(flat)
+    && !/quyet dinh|quy dinh quan ly/.test(flat.slice(0, 80))
+  ) {
+    return 'explanation';
+  }
+  // QĐ phê duyệt thường có Điều 2 «Ban hành kèm theo … Quy định quản lý» — ưu tiên tín hiệu QĐ ở đầu.
+  const decisionHead =
+    isLocal
+    || /quyet dinh/.test(header)
+    || /so:\s*\d+\s*\/\s*qd/.test(header)
+    || /\/qd-/.test(header)
+    || /so:\s*\d+\s*\/\s*qd|\/qd-|\bqd[-_.]?\d|\d+[-_.]?qd\b/.test(fileFlat)
+    || /phe duyet quy hoach|dieu chinh quy hoach|dieu chinh cuc bo|\bdccb\b/.test(header);
+  if (decisionHead) return 'decision';
+  // Quy định quản lý: tiêu đề / tên file, hoặc toàn văn khi không phải QĐ.
+  if (
+    /quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(header)
+    || /quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(fileFlat)
+    || (/quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(flat) && !/quyet dinh/.test(flat))
+  ) {
+    return 'regulation';
+  }
   if (/ban ve|mat bang|ban do quy hoach|\.dwg|ban ve quy hoach/.test(flat) && !/quyet dinh/.test(flat)) {
     return 'drawing';
   }
-  if (isLocal || /quyet dinh|\bqd\b|\/qd-|so:\s*\d/.test(flat)) return 'decision';
+  if (/quyet dinh|\bqd\b|\/qd-|so:\s*\d/.test(flat)) return 'decision';
   if (/phe duyet quy hoach|dieu chinh quy hoach/.test(flat)) return 'decision';
   return 'other';
 }

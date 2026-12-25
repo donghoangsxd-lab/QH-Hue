@@ -178,10 +178,22 @@ async function handleCreate(req, res) {
 
   await store.putMeta(status, id, meta);
 
+  // Gắn PDF không được vượt quá Cloud Run timeout 60s (đã tốn thời gian upload GCS).
+  // Promise.race để luôn trả JSON — tránh client treo «Đang gửi…».
   let attach = null;
   if (autoApprove && matchedProject && matchedProject.tenQH && !matchedProject.isNew) {
+    const ATTACH_MS = 20000;
     try {
-      attach = await attachContributionPdf(meta, 'approved', id);
+      attach = await Promise.race([
+        attachContributionPdf(meta, 'approved', id),
+        new Promise((_, reject) => {
+          setTimeout(() => {
+            const err = new Error('Hết thời gian gắn PDF vào đồ án (gói đã duyệt trên hàng chờ)');
+            err.status = 504;
+            reject(err);
+          }, ATTACH_MS);
+        })
+      ]);
       if (attach && attach.ok) {
         meta.attachedDoc = attach;
         await store.putMeta('approved', id, meta);
