@@ -2279,8 +2279,7 @@ assert.match(css, /html\.is-phone\.is-landscape \.whats-new-panel\s*\{[^}]*font-
 assert.match(read('AGENTS.md'), /whats-new\.json/);
 assert.match(read('.cursor/rules/modules.mdc'), /whatsNew\.js/);
 assert.ok(toolIds.indexOf('btnZoomWindow') === toolIds.indexOf('btnToggleCompare') + 1, 'Zoom theo khung đứng sau Chia đôi');
-assert.ok(toolIds.indexOf('btnFullscreen') === toolIds.indexOf('btnZoomWindow') + 1, 'Toàn màn hình đứng sau Zoom theo khung trong menu Khung nhìn');
-assert.ok(toolIds.indexOf('btnLocateGPS') === toolIds.indexOf('btnFullscreen') + 1, 'Định vị đứng sau Toàn màn hình (chỉ hiện phone)');
+assert.ok(toolIds.indexOf('btnLocateGPS') === toolIds.indexOf('btnZoomWindow') + 1, 'Định vị đứng sau Zoom theo khung (chỉ hiện phone)');
 assert.equal(toolIds[2], 'btnBizMenu');
 assert.ok(toolIds.includes('btnViewMenu') && toolIds.includes('btnExportMenu'));
 assert.ok(toolIds.includes('btnMeasurePick'));
@@ -2297,27 +2296,22 @@ assert.match(read('docs/ui-spec.md'), /#btnZoomWindow/);
 assert.match(read('public/js/zoomWindow.js'), /zoomToFitBox/);
 assert.match(read('public/js/app.js'), /initZoomWindow\(\[map, planMap\]\)/);
 assert.equal(toolIds.at(-1), 'btnRotateScreen');
-assert.ok(toolIds.includes('btnFullscreen'), 'có #btnFullscreen trong menu Khung nhìn');
-assert.ok(toolIds.indexOf('btnFullscreen') < toolIds.indexOf('btnExpandBottomPanel'), 'Fullscreen trong viewChooser, trước ExpandBottom');
-assert.ok(toolIds.indexOf('btnExpandBottomPanel') < toolIds.indexOf('btnRotateScreen'));
-assert.doesNotMatch(
-  html,
-  /id="btnExpandBottomPanel"[\s\S]{0,200}id="btnFullscreen"/,
-  'Fullscreen không còn đứng riêng sau ExpandBottom trên rail'
-);
+assert.ok(toolIds.includes('btnFullscreen'), 'có #btnFullscreen trên toolbar');
+assert.ok(toolIds.indexOf('btnExpandBottomPanel') < toolIds.indexOf('btnFullscreen'));
+assert.ok(toolIds.indexOf('btnFullscreen') < toolIds.indexOf('btnRotateScreen'));
 assert.ok(!toolIds.includes('btnFaq'), 'FAQ không còn nút riêng trên rail');
 assert.match(html, /id="faqPanel"/, 'vẫn có #faqPanel');
 assert.match(read('public/js/overview.js'), /data-ov-faq|openFaqPanel/, 'Hỏi đáp nằm trong Giới thiệu');
 assert.match(read('public/js/faqPanel.js'), /export async function openFaqPanel/);
 assert.match(html, /id="btnRotateScreen"[^>]*title="Xoay màn hình"/);
 assert.match(html, /id="i-rotate"/);
-assert.match(html, /class="tb-scroll"[\s\S]*id="btnExpandBottomPanel"[\s\S]*<\/div>\s*<button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen"/);
+assert.match(html, /class="tb-scroll"[\s\S]*id="btnExpandBottomPanel"[\s\S]*<\/div>\s*<button type="button" class="ui-btn-format" id="btnFullscreen"[\s\S]*<button type="button" class="ui-btn-format tb-rotate" id="btnRotateScreen"/);
 assert.match(read('public/js/fullscreenToggle.js'), /requestFullscreen/);
 assert.match(read('public/js/app.js'), /initFullscreenToggle/);
 assert.match(css, /tb-locate-phone/, 'CSS ẩn Định vị trên desktop');
 assert.match(html, /Chia đôi màn hình/);
 assert.match(html, /Zoom theo khung/);
-assert.match(html, /id="btnFullscreen"[^>]*Toàn màn hình|id="btnFullscreen"[\s\S]{0,80}Toàn màn hình/);
+assert.match(html, /id="btnFullscreen"[^>]*title="Toàn màn hình"/);
 assert.match(css, /\.tb-rotate\s*\{[^}]*display:\s*none/);
 assert.match(css, /\.tb-scroll\s*\{[^}]*display:\s*contents/);
 const phoneScroll = css.slice(css.indexOf('/* phone-tool-scroll */'), css.indexOf('/* phone-tool-scroll-end */'));
@@ -2328,6 +2322,10 @@ assert.match(read('docs/ui-spec.md'), /luôn nằm trong khung nhìn/);
 assert.match(mobileJs, /btnRotateScreen/);
 assert.match(mobileJs, /screen\.orientation\.unlock/);
 assert.match(mobileJs, /toggleLandscape/);
+assert.match(css, /--phone-panel-w:\s*min\(300px,\s*33\.33vw\)/, 'panel điện thoại ngang ≤ 1/3 màn hình');
+assert.match(css, /max-width:\s*33\.33vw/, 'right-panel max-width 33.33vw');
+assert.match(css, /max-height:\s*33\.33dvh/, 'panel dọc ≤ 1/3 chiều cao');
+assert.match(css, /html\.is-phone \.decision-notice/, 'decision-notice chừa lề phải trên phone');
 
 assert.match(read('public/js/mapLevel.js'), /DEFAULT_LEVEL = 'qhc25'/);
 assert.match(read('public/js/basemap.js'), /let current = 'google'/);
