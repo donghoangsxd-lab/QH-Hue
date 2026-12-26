@@ -65,6 +65,8 @@ assert.match(al, /sw\('wipe'/, 'công tắc che quy hoạch cũ');
 assert.match(al, /Số Quyết định|quyetDinh/, 'hiển thị số Quyết định khi có metadata');
 assert.match(css, /#planInfoSlot > #adjDccbCard \{ order: 2; \}/, 'thẻ ĐCCB xếp trong slot');
 assert.match(css, /#planInfoSlot > #adjDccbCard\.leaflet-popup\.dock-card/, 'CSS thẻ ĐCCB trong panel trái');
+assert.match(css, /#planInfoSlot > #adjDccbCard\.leaflet-popup\.dock-card \{[\s\S]*?flex:\s*1 1 auto/, 'thẻ ĐCCB kéo cao hết slot tới chú giải');
+assert.doesNotMatch(css, /#adjDccbCard\.leaflet-popup\.dock-card \{[\s\S]{0,220}max-height:\s*min\(70%/, 'không chặn thẻ ĐCCB ở 70%');
 assert.match(css, /overflow: auto/, 'cuộn nội dung thẻ ĐCCB');
 assert.match(panel, /hasAdj = !!slot\.querySelector\('#adjDccbCard'\)/, 'đóng thẻ lô không xóa slot khi ĐCCB còn mở');
 assert.match(cad, /adjOpen = !!slot\.querySelector\('#adjDccbCard'\)/, 'đóng thẻ thửa giữ ĐCCB');

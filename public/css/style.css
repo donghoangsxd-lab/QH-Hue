@@ -2486,8 +2486,9 @@ body.plan-info-open #planInfoSlot > .leaflet-popup.dock-card {
 body.plan-info-open #planInfoSlot > #adjDccbCard.leaflet-popup.dock-card {
   border: 1px solid rgba(47, 128, 255, 0.55) !important;
   background: var(--bg-panel) !important;
-  max-height: min(70%, calc(100% - 8px));
-  flex: 0 1 auto;
+  max-height: 100%;
+  flex: 1 1 auto;
+  align-self: stretch;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2498,13 +2499,15 @@ body.plan-info-open #planInfoSlot > #adjDccbCard .leaflet-popup-content-wrapper 
   background-color: var(--bg-panel) !important;
   border: 0 !important;
   box-shadow: none !important;
-  max-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 body.plan-info-open #planInfoSlot > #adjDccbCard .leaflet-popup-content {
-  margin: 8px 10px !important;
+  margin: 6px 8px !important;
 }
 body.plan-info-open #planInfoSlot > #adjDccbCard a.leaflet-popup-close-button {
   top: 4px !important;
@@ -9888,18 +9891,19 @@ body.project-review.la-page #projectReviewHost {
   margin-top: 2px; color: var(--text-muted); font-size: var(--fs-xs);
 }
 .adj-pop-facts {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
-  margin: 8px 0 0; padding: 0; border: 0; background: transparent; border-radius: 0;
+  display: flex; flex-direction: column; gap: 0;
+  margin: 6px 0 0; padding: 0; border: 0; background: transparent; border-radius: 0;
 }
 .adj-pop-facts > div {
-  padding: 5px 7px; min-width: 0;
-  background: var(--bg-card); border: 1px solid var(--border-soft);
-  border-radius: var(--r-md);
+  display: grid; grid-template-columns: 6.6em minmax(0, 1fr); align-items: baseline; gap: 8px;
+  padding: 3px 0; min-width: 0;
+  background: transparent; border: 0; border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
 }
-.adj-pop-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.adj-pop-facts dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.adj-pop-facts > div:last-child { border-bottom: 0; }
+.adj-pop-facts dt { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.25; }
 .adj-pop-facts dd {
-  margin: 1px 0 0; font-weight: 600; color: var(--text-strong);
+  margin: 0; font-weight: 600; color: var(--text-strong); text-align: right;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .adj-pop .adj-pop-note {
@@ -9910,7 +9914,7 @@ body.project-review.la-page #projectReviewHost {
 }
 .adj-pop-main {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  margin: 8px 0 0; padding: 7px 10px;
+  margin: 6px 0 0; padding: 5px 8px;
   border: 1px solid rgba(47, 128, 255, 0.65); border-radius: var(--r-md);
   background: rgba(47, 128, 255, 0.22); color: #e0f2fe;
   font: inherit; font-weight: 700; cursor: pointer;
@@ -9923,19 +9927,19 @@ body.project-review.la-page #projectReviewHost {
 }
 .adj-pop-main.is-on:hover { background: rgba(47, 128, 255, 0.12); }
 .adj-pop-sec {
-  display: flex; flex-direction: column; gap: 2px;
-  margin: 8px 0 0; padding: 6px 7px;
+  display: flex; flex-direction: column; gap: 0;
+  margin: 6px 0 0; padding: 4px 6px;
   background: var(--bg-card); border: 1px solid var(--border-soft);
   border-radius: var(--r-md);
 }
 .adj-pop-label {
-  display: flex; align-items: center; gap: 4px; margin-bottom: 2px;
+  display: flex; align-items: center; gap: 4px; margin-bottom: 1px;
   font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--text-muted);
 }
 .adj-sw, .adj-doc {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 5px 6px; margin: 0; border: 0; border-radius: var(--r-sm);
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  padding: 3px 4px; margin: 0; border: 0; border-radius: var(--r-sm);
   background: transparent; color: var(--text-main); font: inherit; text-align: left; cursor: pointer;
 }
 .adj-sw:hover, .adj-doc:hover { background: var(--bg-hover); }

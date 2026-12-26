@@ -650,7 +650,7 @@ function popupHtml(it) {
     </div>
     <div class="adj-pop-title">${escapeHtml(it.title || 'Hồ sơ điều chỉnh cục bộ')}</div>
     <div class="adj-pop-project">${ico('folder')}${escapeHtml(it.tenQH)}</div>
-    <dl class="adj-pop-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <dl class="adj-pop-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd title="${v}">${v}</dd></div>`).join('')}</dl>
     ${it.note ? `<p class="adj-pop-note">${escapeHtml(it.note)}</p>` : ''}
     <button type="button" class="adj-pop-main ${on ? 'is-on' : ''}" data-adj-act="toggle" ${data}>
       ${ico(on ? 'undo' : 'layers')}${on ? 'Trả lại bản đồ quy hoạch' : 'Thể hiện theo điều chỉnh'}
