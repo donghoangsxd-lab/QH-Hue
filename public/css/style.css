@@ -8453,7 +8453,7 @@ body.plan-info-open #planInfoSlot > .land-lot-popup.pp-located.pp-editable.pp-ha
   left: 50%;
   bottom: 24px;
   transform: translate(-50%, 20px);
-  z-index: 5000;
+  z-index: 9600;
   max-width: min(90vw, 460px);
   padding: 8px 14px;
   border-radius: var(--r-md);
@@ -16167,7 +16167,18 @@ html.is-phone .decision-notice,
 }
 /* display:inline-flex đè [hidden] của UA — thanh «Đang gửi…» lộ cả khi chưa bấm Gửi. */
 .dc-progress[hidden],
-.dc-done[hidden] { display: none !important; }
+.dc-done[hidden],
+.dc-send-msg[hidden] { display: none !important; }
+.dc-send-msg {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.dc-send-msg.is-warn { color: #fbbf24; }
+.dc-send-msg.is-error { color: #f87171; }
+.dc-send-msg.is-ok { color: #4ade80; }
+.dc-send-msg.is-busy { color: var(--text-muted); }
 .dc-progress i {
   width: 120px; height: 4px; border-radius: 999px;
   background: linear-gradient(90deg, #f59e0b, #22d3ee, #f59e0b);

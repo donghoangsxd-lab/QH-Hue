@@ -150,7 +150,7 @@ Phép đo chỉ nằm trong phiên làm việc, không ghi máy chủ. Chấm đ
 
 ## Tích hợp dữ liệu
 
-Modal 1 cửa (`dataContribute.js`, mở từ `#btnDataContribute` trong menu nghiệp vụ hoặc dải `#ovContribute` trên Giới thiệu): ba tab — **Gửi dữ liệu** (3 bước: chọn trục A–F + tên + đơn vị; kéo thả file PDF/DXF/GIS/Excel/ảnh ≤ 20 MB/file, tổng ≤ 22 MB; gửi nhận mã `DG-YYYYMMDD-XXXX`), **Hướng dẫn chuẩn file** (4 nhóm định dạng + CSV mẫu client `mau-tich-hop-qh-hue.csv`), **Chờ duyệt (Admin)** (chỉ khi đã đăng nhập Admin: duyệt 1 chạm / từ chối kèm lý do). API Cloud Run `/api/contributions` (Worker proxy `/api/*`); object GCS `contributions/{pending|approved|rejected}/` không mở qua `/gcs/`.
+Modal 1 cửa (`dataContribute.js`, mở từ `#btnDataContribute` trong menu nghiệp vụ hoặc dải `#ovContribute` trên Giới thiệu): ba tab — **Gửi dữ liệu** (3 bước: chọn trục A–F + tên + đơn vị; kéo thả file PDF/DXF/GIS/Excel/ảnh ≤ 20 MB/file, tổng ≤ 22 MB; gửi nhận mã `DG-YYYYMMDD-XXXX`), **Hướng dẫn chuẩn file** (4 nhóm định dạng + CSV mẫu client `mau-tich-hop-qh-hue.csv`), **Chờ duyệt (Admin)** (chỉ khi đã đăng nhập Admin: duyệt 1 chạm / từ chối kèm lý do). Thanh «Đang gửi…» chỉ hiện khi đang gửi. Thiếu tên/đơn vị, lỗi máy chủ hoặc mã tiếp nhận hiện ngay dưới nút **Gửi tích hợp**. API Cloud Run `/api/contributions` (Worker proxy `/api/*`); object GCS `contributions/{pending|approved|rejected}/` không mở qua `/gcs/`.
 
 ## Phóng theo khung
 

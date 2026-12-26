@@ -346,6 +346,7 @@ function paintSend() {
         <button type="button" class="dc-primary" id="dcSubmit">${ico('plus')}Gửi tích hợp</button>
         <div class="dc-progress" id="dcProgress" hidden><i></i><span>Đang gửi…</span></div>
       </div>
+      <p class="dc-send-msg" id="dcSendMsg" hidden role="status"></p>
       <div class="dc-done" id="dcDone" ${lastCode ? '' : 'hidden'}>
         <p>Đã tiếp nhận. Mã: <b id="dcCode">${escapeHtml(lastCode)}</b></p>
         <div class="dc-done-btns">
@@ -608,17 +609,42 @@ function resetSubmitUi() {
   if (prog) prog.hidden = true;
 }
 
+/** Thông báo nằm trong modal — toast z-index thấp hơn lớp phủ nên bị che khi hộp mở. */
+function setSendMsg(text, kind) {
+  const el = root?.querySelector('#dcSendMsg');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  el.hidden = !msg;
+  el.textContent = msg;
+  el.className = msg ? `dc-send-msg is-${kind || 'info'}` : 'dc-send-msg';
+  if (msg) el.scrollIntoView({ block: 'nearest' });
+}
+
+function failSend(text, focusSel) {
+  setSendMsg(text, 'warn');
+  showToast(text, 'warn');
+  const field = focusSel ? root?.querySelector(focusSel) : null;
+  if (field) {
+    field.focus();
+    field.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 async function submitPackage() {
   saveDraftFromDom();
   const title = root.querySelector('#dcTitleIn')?.value?.trim() || '';
   const senderUnit = root.querySelector('#dcUnitIn')?.value?.trim() || '';
   const note = root.querySelector('#dcNoteIn')?.value?.trim() || '';
+  if (extractUi.parsing) {
+    failSend('Đang đọc PDF. Đợi xong rồi bấm Gửi tích hợp.');
+    return;
+  }
   if (!title || !senderUnit) {
-    showToast('Nhập tên dữ liệu và đơn vị gửi', 'warn');
+    failSend('Nhập tên dữ liệu và đơn vị gửi', !title ? '#dcTitleIn' : '#dcUnitIn');
     return;
   }
   if (!files.length && !note) {
-    showToast('Cần ít nhất một file hoặc ghi chú', 'warn');
+    failSend('Cần ít nhất một file hoặc ghi chú');
     return;
   }
 
@@ -628,7 +654,7 @@ async function submitPackage() {
     if (pdf) {
       const err = pdfSizeErrorForKind(pdf.file.size, meta.docKind, pdf.file.name);
       if (err) {
-        showToast(err, 'warn');
+        failSend(err);
         return;
       }
     }
@@ -640,6 +666,7 @@ async function submitPackage() {
   if (btn) btn.disabled = true;
   if (prog) prog.hidden = false;
   if (done) done.hidden = true;
+  setSendMsg('Đang gửi…', 'busy');
 
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), SUBMIT_TIMEOUT_MS);
@@ -686,12 +713,14 @@ async function submitPackage() {
     else if (data.attach && data.attach.ok === false && !data.attach.skipped) {
       showToast(data.attach.message || 'Duyệt xong nhưng chưa gắn PDF', 'warn');
     }
+    setSendMsg(lastCode ? `${msg}. Mã: ${lastCode}` : msg, 'ok');
     showToast(msg, 'ok');
   } catch (err) {
     const aborted = err && (err.name === 'AbortError' || ac.signal.aborted);
     const msg = aborted
       ? 'Hết thời gian chờ (45 giây). Máy chủ chưa phản hồi — thử lại hoặc bỏ chọn «Duyệt & lưu ngay» nếu đang gắn PDF vào đồ án.'
       : (err.message || 'Không gửi được');
+    setSendMsg(msg, 'error');
     showToast(msg, 'error');
   } finally {
     clearTimeout(timer);
