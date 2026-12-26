@@ -1,5 +1,5 @@
 #!/bin/bash
-# Đẩy QĐ 614, QĐ 756, QĐ 108, QĐ 1372, QĐ 3474 và QĐ 2369 lên gs://hue-infra-data-us/docs/.
+# Đẩy QĐ 614, QĐ 756, QĐ 108, QĐ 1372, QĐ 3474, QĐ 2369 và QĐ 1760 lên gs://hue-infra-data-us/docs/.
 # Chạy trong GitHub Actions sau google-github-actions/auth (secret GCP_SA_KEY) và setup-gcloud.
 # pull_request không nhận secret này. File có thể đã gỡ khỏi tip: lấy từ commit đã thêm.
 # QĐ 1372 và QĐ 3474 không nằm trong git: tải từ trang review rồi đẩy, bỏ qua nếu bucket đã đúng số byte.
@@ -54,6 +54,44 @@ upload_one 756-QD-UBND.pdf docs/756-QD-UBND.pdf 795367
 upload_one 108-QD-TTg.pdf docs/108-QD-TTg.pdf 3401128
 upload_one 2369-QD-UBND.pdf docs/2369-QD-UBND.pdf 672889
 upload_one 2369-QD-UBND-de-an.pdf docs/2369-QD-UBND-de-an.pdf 1429483
+
+# QĐ 1760 vào git một lần ở public/data/nguon-nuoc rồi gỡ tip. Worker không phục vụ PDF asset.
+upload_1760() {
+  local tmp commit size head remote code
+  local bytes=876702
+  tmp=$(mktemp)
+  if [[ -f public/data/nguon-nuoc/qd-1760-2025.pdf ]]; then
+    cp public/data/nguon-nuoc/qd-1760-2025.pdf "$tmp"
+  else
+    commit=$(git log -1 --diff-filter=A --format=%H -- public/data/nguon-nuoc/qd-1760-2025.pdf || true)
+    if [[ -z "$commit" ]]; then
+      echo "Không thấy PDF QĐ 1760 trong git" >&2
+      exit 1
+    fi
+    git show "$commit:public/data/nguon-nuoc/qd-1760-2025.pdf" > "$tmp"
+  fi
+  size=$(wc -c < "$tmp" | tr -d ' ')
+  head=$(head -c 5 "$tmp" || true)
+  if [[ "$size" != "$bytes" || "$head" != "%PDF-" ]]; then
+    echo "QĐ 1760 không khớp PDF $bytes byte (đang $size)" >&2
+    exit 1
+  fi
+  remote=$(gcloud storage objects describe "gs://$bucket/docs/1760-QD-UBND.pdf" --format='value(size)' 2>/dev/null || true)
+  if [[ "$remote" == "$bytes" ]]; then
+    echo "skip docs/1760-QD-UBND.pdf $remote"
+  else
+    gcloud storage cp "$tmp" "gs://$bucket/docs/1760-QD-UBND.pdf" \
+      --content-type=application/pdf \
+      --cache-control="public, max-age=86400"
+    echo "put docs/1760-QD-UBND.pdf $bytes"
+  fi
+  code=$(curl -sS -o /tmp/qh-pdf-head.bin -w '%{http_code}' -r 0-4 "https://storage.googleapis.com/$bucket/docs/1760-QD-UBND.pdf")
+  echo "anon docs/1760-QD-UBND.pdf $code"
+  test "$code" = "206" -o "$code" = "200"
+  test "$(head -c 5 /tmp/qh-pdf-head.bin)" = "%PDF-"
+  rm -f /tmp/qh-pdf-head.bin "$tmp"
+}
+upload_1760
 
 remote_size() {
   gcloud storage objects describe "gs://$bucket/$1" --format='value(size)' 2>/dev/null || true

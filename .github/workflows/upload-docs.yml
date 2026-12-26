@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'public/docs/**.pdf'
+      - 'public/data/nguon-nuoc/**.pdf'
       - 'scripts/upload-app-docs.sh'
       - 'scripts/fetch-chuong-trinh-pdf.mjs'
       - '.github/workflows/upload-docs.yml'

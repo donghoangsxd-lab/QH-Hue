@@ -851,7 +851,7 @@ assert.doesNotMatch(base, /id="chk_violate"[^>]*checked/);
 assert.match(base, /id="chk_nguon_nuoc"/);
 assert.match(base, /Hành lang bảo vệ nguồn nước/);
 assert.match(base, /id="chk_nguon_nuoc_cb"/);
-assert.match(base, /data-axis-doc="data\/nguon-nuoc\/qd-1760-2025\.pdf"/);
+assert.match(base, /data-axis-doc="\/gcs\/docs\/1760-QD-UBND\.pdf"/);
 assert.doesNotMatch(base, /id="chk_nguon_nuoc"[^>]*checked/);
 assert.doesNotMatch(base, /id="chk_nguon_nuoc_cb"[^>]*checked/);
 assert.match(read('public/js/qhctPhanLoLayer.js'), /setQhctPhanLoSlugs|MIN_ZOOM\s*=\s*16/);

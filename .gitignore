@@ -21,6 +21,7 @@ Thumbs.db
 /data/qhct-src/
 /data/qhct-phanlo-src/
 /public/docs/*.pdf
+/public/data/nguon-nuoc/*.pdf
 .vercel
 .env*
 /optimistic-yew-*.json

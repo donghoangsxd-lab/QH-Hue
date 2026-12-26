@@ -4,7 +4,7 @@ export const REASON_CORRIDOR = 1;
 export const REASON_BANK = 2;
 export const REASON_SHORE = 4;
 
-export const QD_URL = 'data/nguon-nuoc/qd-1760-2025.pdf';
+export const QD_URL = '/gcs/docs/1760-QD-UBND.pdf';
 export const QD_TITLE = 'QĐ 1760/QĐ-UBND ngày 20/6/2025 — Danh mục nguồn nước phải lập hành lang bảo vệ';
 
 export function colorOfReason(reason) {
