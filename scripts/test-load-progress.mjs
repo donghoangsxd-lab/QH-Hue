@@ -183,6 +183,7 @@ assert.match(progress, /'Thoát nước': '#chk_drainage'/);
 assert.match(progress, /'Lưu vực': '#chk_basin'/);
 assert.match(progress, /'Rủi ro': '#chk_risk'/);
 assert.match(progress, /'Công trình vi phạm': '#chk_violate'/);
+assert.match(progress, /'Hành lang nguồn nước': '#chk_nguon_nuoc'/);
 assert.match(progress, /'Bản đồ phân lô': '\[data-phanlo-layer\]'/);
 
 assert.match(read('public/js/floodSim.js'), /watchTiles\(/);

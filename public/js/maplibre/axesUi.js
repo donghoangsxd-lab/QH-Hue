@@ -72,6 +72,7 @@ import { initCadastreGl } from './cadastreGl.js';
 import { initGbaFootprintGl } from './gbaFootprintGl.js';
 import { qhc10SchemeListLabel } from '../qhc10ListLabels.js';
 import { initViolateGl } from './violateGl.js';
+import { initNguonNuocGl } from './nguonNuocGl.js';
 import { initOsmOpenGl } from './osmOpenGl.js';
 import { initSatRasterGl } from './satRasterGl.js';
 import { initPopRasterGl } from './popRasterGl.js';
@@ -1218,6 +1219,7 @@ export async function bootAxesUi(bootCtx) {
     ['cadastreGl', () => initCadastreGl(mlMap)],
     ['gbaFootprintGl', () => initGbaFootprintGl(mlMap)],
     ['violateGl', () => initViolateGl(mlMap)],
+    ['nguonNuocGl', () => initNguonNuocGl(mlMap)],
     ['osmOpenGl', () => initOsmOpenGl(mlMap)],
     ['satRasterGl', () => initSatRasterGl(mlMap)],
     ['popRasterGl', () => initPopRasterGl(mlMap)],

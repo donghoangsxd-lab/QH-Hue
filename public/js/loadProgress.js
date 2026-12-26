@@ -24,6 +24,8 @@ const ROW = {
   'Lưu vực': '#chk_basin',
   'Rủi ro': '#chk_risk',
   'Công trình vi phạm': '#chk_violate',
+  'Hành lang nguồn nước': '#chk_nguon_nuoc',
+  'Cảnh báo hành lang nguồn nước': '#chk_nguon_nuoc_cb',
   'ngập thực tế (Sentinel-1)': '#chk_sarflood',
   'nhiệt độ bề mặt (Landsat)': '#chk_lst',
   'NDVI (Sentinel-2)': '#chk_ndvi',

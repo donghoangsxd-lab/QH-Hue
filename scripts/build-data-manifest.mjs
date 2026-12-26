@@ -25,7 +25,12 @@ const EXTRA_JSON = [
   'bridges/bridges.geojson',
   'bridges/bridges-sides.geojson',
   'bridges/bridges-flare.geojson',
-  'bridges/bridges-summary.json'
+  'bridges/bridges-summary.json',
+  'nguon-nuoc/hanh-lang-vung.geojson',
+  'nguon-nuoc/bo-hanh-lang.geojson',
+  'nguon-nuoc/bo-sat-lo.geojson',
+  'nguon-nuoc/moc.geojson',
+  'gba/nguon-nuoc-canh-bao.json'
 ];
 
 /**

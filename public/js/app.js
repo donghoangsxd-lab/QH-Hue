@@ -98,6 +98,7 @@ import { initLotBuildup } from './lotBuildup.js';
 import { initLotOver } from './lotOver.js';
 import { initQuickSearch } from './quickSearch.js';
 import { initViolateLayer } from './violateLayer.js';
+import { initNguonNuocLayer } from './nguonNuocLayer.js';
 import { initApartmentLayer } from './apartmentLayer.js';
 import { initParcelInfra } from './parcelInfra.js';
 import { initInvestLayer } from './investLayer.js';
@@ -1188,6 +1189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initLotOver();
   initQuickSearch();
   initViolateLayer();
+  initNguonNuocLayer();
   initApartmentLayer();
   initParcelInfra();
   initInvestLayer();

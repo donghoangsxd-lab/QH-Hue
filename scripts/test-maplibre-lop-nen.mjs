@@ -20,6 +20,7 @@ const pub = path.join(root, 'public');
   assert.match(axes, /initCadastreGl/, 'axesUi gắn cadastreGl');
   assert.match(axes, /initGbaFootprintGl/, 'axesUi gắn gbaFootprintGl');
   assert.match(axes, /initViolateGl/, 'axesUi gắn violateGl');
+  assert.match(axes, /initNguonNuocGl/, 'axesUi gắn nguonNuocGl');
   assert.match(axes, /initOsmOpenGl/, 'axesUi gắn osmOpenGl');
   assert.match(axes, /initSatRasterGl/, 'axesUi gắn satRasterGl');
   assert.match(axes, /initPopRasterGl/, 'axesUi gắn popRasterGl');

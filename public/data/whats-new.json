@@ -11,8 +11,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: phác thảo, lớp nền và lô QH",
-      "text": "MapLibre mặc định giữ sửa lô, chấm đỏ thiếu chỉ tiêu, mật độ xây dựng, vẽ tuyến và pixel dân cư, phác thảo nhân bản, bán kính phục vụ và minh chứng CSD như trên Leaflet.",
-      "updated": "2026-12-26T14:40:00+07:00",
+      "text": "MapLibre mặc định giữ sửa lô, chấm đỏ thiếu chỉ tiêu, mật độ xây dựng, vẽ tuyến và pixel dân cư, phác thảo nhân bản, bán kính phục vụ và minh chứng CSD như trên Leaflet, đồng thời Lớp nền có hành lang bảo vệ nguồn nước theo QĐ 1760 kèm cảnh báo công trình sát bờ.",
+      "updated": "2026-12-26T16:20:00+07:00",
       "priority": 2
     },
     {
