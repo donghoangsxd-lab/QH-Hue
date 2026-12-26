@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-26",
   "items": [
     {
       "id": "toolbar-merge",
       "title": "Giới thiệu theo thẻ & cột nút gọn",
-      "text": "Khôi phục nút Toàn màn hình trên cột công cụ phải; panel điện thoại tối đa ~1/3 màn hình (ngang/dọc). Hộp Giới thiệu: thẻ A–F, dải số liệu/Dashboard, và «Tích hợp dữ liệu» — kéo PDF quy hoạch đọc số QĐ/ngày/cơ quan/diện tích, tách dân số hiện trạng và quy hoạch, nhận ĐCCB đúng tiêu đề, gợi ý khớp đồ án.",
-      "updated": "2026-12-25T12:00:00+07:00",
+      "text": "Khôi phục nút Toàn màn hình trên cột công cụ phải; panel điện thoại tối đa ~1/3 màn hình (ngang/dọc). Hộp Giới thiệu: thẻ A–F, dải số liệu/Dashboard, và «Tích hợp dữ liệu» — kéo PDF quy hoạch đọc số QĐ/ngày/cơ quan/diện tích, tách dân số hiện trạng và quy hoạch, nhận ĐCCB đúng tiêu đề, gợi ý khớp đồ án, kèm dòng bộ nhớ trang từ xanh sang đỏ và nhắc tắt tab khi gần đầy.",
+      "updated": "2026-12-26T09:30:00+07:00",
       "priority": 1
     },
     {

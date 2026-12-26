@@ -116,6 +116,7 @@ import { initFaqPanel } from './faqPanel.js';
 import { initWhatsNew } from './whatsNew.js';
 import { initDecisionNotice } from './decisionNotice.js';
 import { initWeatherLine } from './weatherLine.js';
+import { initMachineLoad } from './machineLoad.js';
 import { exportMapA3 } from './printLayout.js';
 import { initOverview } from './overview.js';
 import { initDataContribute } from './dataContribute.js';
@@ -917,6 +918,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initWhatsNew();
   initDecisionNotice();
   initWeatherLine();
+  initMachineLoad();
   initGoogleSignIn();
   wireToolbarGroupMenus();
   // Bước 13: mặc định MapLibre; ?engine=leaflet ép Leaflet; không WebGL / boot lỗi → Leaflet (không màn hình đen).
