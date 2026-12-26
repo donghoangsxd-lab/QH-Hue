@@ -15,6 +15,8 @@ const choDuyet = require('../services/choDuyetStore');
 const investBoundPending = require('../services/investBoundPending');
 const { stageSpec, applyPublication } = require('../services/reviewPublish');
 const { limitPublicGet, geeLimitOpts } = require('../services/getRate');
+const usageStats = require('../services/usageStatsStore');
+const usageCore = require('../services/usageStatsCore');
 const roads = require('../services/roadsService');
 const popEdits = require('../services/popEditsService');
 const sat = require('../services/satService');
@@ -489,6 +491,10 @@ function checkCtPhapRate(req) {
 const pendingPdfHits = new Map();
 function checkPendingPdfRate(req) {
   checkRate(pendingPdfHits, req, 8, 60 * 60 * 1000, 'Mỗi máy chỉ gửi được 8 file PDF chờ duyệt mỗi giờ');
+}
+const usageHits = new Map();
+function checkUsageRate(req) {
+  checkRate(usageHits, req, 8, 10 * 60 * 1000, 'Gửi thống kê quá nhiều, vui lòng thử lại sau ít phút');
 }
 const URBAN_UNIT_RE = /^(tp:TP|dothi:[a-z0-9]+(?:-[a-z0-9]+)*|xa:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const URBAN_FIELDS = new Set([
@@ -3254,6 +3260,26 @@ module.exports = async (req, res) => {
         script: result.script || '',
         ok: result.script === 'retype-fast-5'
       });
+    }
+
+    if (action === 'recordUsage') {
+      requirePostFromApp(req);
+      checkUsageRate(req);
+      const delta = usageCore.normalizeDelta(readJsonBody(req));
+      if (!delta.opens && !delta.keywords.length && !Object.keys(delta.features).length) {
+        return res.status(400).json({ error: true, message: 'Không có tín hiệu thống kê' });
+      }
+      await usageStats.record(delta);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).json({ success: true });
+    }
+
+    if (action === 'getUsageStats') {
+      requirePostFromApp(req);
+      await requireAdmin(req);
+      const data = await usageStats.summary();
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).json(data);
     }
 
     if (action === 'verifyAdmin') {

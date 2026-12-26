@@ -49,7 +49,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261226m"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261226n"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -2389,10 +2389,21 @@
     </div>
     <div class="auth-desc">Đăng nhập bằng tài khoản Google được cấp quyền quản trị để phê duyệt đề xuất hạ tầng.</div>
     <div id="googleSignInBtn"></div>
+    <button type="button" id="btnUsageStats" class="btn-submit btn-secondary" style="display:none;" title="Lượt mở trang, tính năng và từ khóa tìm kiếm"><svg class="ico"><use href="#i-table"/></svg>Thống kê truy cập</button>
     <button type="button" id="btnWardRoads" class="btn-submit btn-secondary" style="display:none;" title="Tải mạng lưới đường OpenStreetMap của 40 phường, xã. Dùng cho phạm vi phục vụ thực tế và chiều dài đường theo phường, xã."><svg class="ico"><use href="#i-road"/></svg>Tải mạng lưới đường toàn thành phố</button>
     <div id="wardRoadsMsg" class="auth-msg" role="status" aria-live="polite"></div>
     <button type="button" id="btnSignOut" class="btn-submit btn-secondary" style="display:none;"><svg class="ico"><use href="#i-logout"/></svg>Đăng xuất quản trị</button>
     <div id="authMsg" class="auth-msg auth-msg-strong" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="usageStatsModal" class="usage-stats-modal" role="dialog" aria-modal="true" aria-labelledby="usageStatsTitle" hidden>
+    <div class="usage-stats-card">
+      <header class="usage-stats-head">
+        <b id="usageStatsTitle">Thống kê truy cập</b>
+        <button type="button" id="btnUsageStatsClose" class="auth-close-btn" aria-label="Đóng"><svg class="ico"><use href="#i-close"/></svg></button>
+      </header>
+      <div id="usageStatsBody" class="usage-stats-body">Đang tải…</div>
+    </div>
   </div>
 
   <!-- Dashboard thống kê hạ tầng và quy hoạch toàn TP. Huế (sáu trục A–F) -->
@@ -2946,7 +2957,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261226m (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261226m"></script></body></html>
+  <!-- SHELL_V 20261226n (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261226n"></script></body></html>
 
 

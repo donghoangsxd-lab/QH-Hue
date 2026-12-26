@@ -20,6 +20,7 @@ export function cacheControlFor(name) {
   if (n.startsWith('chuyen-nganh/v1/')) return IMMUTABLE;
   if (n === 'cho-duyet' || n.startsWith('cho-duyet/')) return 'private, no-store';
   if (n === 'contributions' || n.startsWith('contributions/')) return 'private, no-store';
+  if (n === 'usage-stats' || n.startsWith('usage-stats/')) return 'private, no-store';
   if (n === 'projects/_pdf-in' || n.startsWith('projects/_pdf-in/')) return 'private, no-store';
   // Ảnh scan SDD ghi đè cùng id + ?v=at trên URL client
   if (/^projects\/[a-z0-9]+(?:-[a-z0-9]+)*\/sdd-scans\.json$/.test(n)) return INFRA_JSON;

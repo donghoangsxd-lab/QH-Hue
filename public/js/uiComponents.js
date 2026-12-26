@@ -265,6 +265,8 @@ function updateAuthUi() {
   if (signOut) signOut.style.display = signed ? '' : 'none';
   const wardRoadsBtn = document.getElementById('btnWardRoads');
   if (wardRoadsBtn) wardRoadsBtn.style.display = full ? '' : 'none';
+  const usageBtn = document.getElementById('btnUsageStats');
+  if (usageBtn) usageBtn.style.display = full ? '' : 'none';
   const roadModeBtn = document.getElementById('btnAddRoadMode');
   if (roadModeBtn) {
     roadModeBtn.style.display = full ? '' : 'none';

@@ -43,6 +43,7 @@ assert.equal(cacheControlFor('projects/_pdf-in/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
 assert.equal(cacheControlFor('projects/abc/quyet-dinh-cho.pdf'), 'private, no-store');
 assert.equal(cacheControlFor('projects/a/lots.json'), '');
 assert.equal(cacheControlFor('cho-duyet/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json'), 'private, no-store');
+assert.equal(cacheControlFor('usage-stats/usage.json'), 'private, no-store');
 assert.equal(cacheControlFor('cho-duyet/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf'), 'private, no-store');
 assert.equal(cacheControlFor('../secrets.json'), 'private, no-store');
 assert.equal(plan('gba/buildings.pmtiles', '').change, true);

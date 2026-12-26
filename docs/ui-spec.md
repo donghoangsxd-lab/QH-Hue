@@ -152,6 +152,10 @@ Phép đo chỉ nằm trong phiên làm việc, không ghi máy chủ. Chấm đ
 
 Modal 1 cửa (`dataContribute.js`, mở từ `#btnDataContribute` trong menu nghiệp vụ hoặc dải `#ovContribute` trên Giới thiệu): ba tab — **Gửi dữ liệu** (3 bước: chọn trục A–F + tên + đơn vị; kéo thả file PDF/DXF/GIS/Excel/ảnh ≤ 20 MB/file, tổng ≤ 22 MB; gửi nhận mã `DG-YYYYMMDD-XXXX`), **Hướng dẫn chuẩn file** (4 nhóm định dạng + CSV mẫu client `mau-tich-hop-qh-hue.csv`), **Chờ duyệt (Admin)** (chỉ khi đã đăng nhập Admin: duyệt 1 chạm / từ chối kèm lý do). Thanh «Đang gửi…» chỉ hiện khi đang gửi. Thiếu tên/đơn vị, lỗi máy chủ hoặc mã tiếp nhận hiện ngay dưới nút **Gửi tích hợp**. API Cloud Run `/api/contributions` (Worker proxy `/api/*`); object GCS `contributions/{pending|approved|rejected}/` không mở qua `/gcs/`.
 
+## Thống kê truy cập
+
+Nút `#btnUsageStats` («Thống kê truy cập») chỉ hiện trong `#authModal` khi đã đăng nhập Admin đầy đủ. Mở `#usageStatsModal`: lượt mở trang hôm nay, tháng này và tổng; 10 tính năng dùng nhiều nhất; 10 từ khóa tìm kiếm nhiều nhất. Admin trục và khách không thấy nút. Máy khách gộp tín hiệu, gửi tối đa hai lần mỗi phiên. Không lưu IP. Object GCS `usage-stats/usage.json` mã hóa, không mở qua `/gcs/`.
+
 ## Phóng theo khung
 
 Nút `#btnZoomWindow` («Zoom theo khung») trong menu «Khung nhìn» (`#btnViewMenu`), ngay sau «Chia đôi màn hình» (`#btnToggleCompare`). «Toàn màn hình» (`#btnFullscreen`) là nút riêng trên cột rail, ngay trước «Xoay màn hình». Bấm rồi kéo một hình chữ nhật trên bản đồ: khung nhìn phóng vừa hình đó, mức phóng lẻ (`zoomSnap` 0 lúc đặt khung), không nhảy tròn cả cấp. Khung nhỏ hơn 8 px thì bỏ, công cụ vẫn bật. Esc, chuột phải hoặc bấm lại nút để hủy. Đang bật thì bản đồ không pan và không nhận nấc chuột. Lăn chuột lúc thường: mỗi nấc nửa cấp (`zoomDelta` 0.5, tỉ lệ ×√2).

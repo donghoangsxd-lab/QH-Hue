@@ -3,6 +3,7 @@ import { state, bumpDataVersion, BUFFER_COLORS, BUFFER_KEYS, ICON_GROUP_KEYS, in
 import { applyTouchGroups, setTouchAlias } from './touchGroups.js';
 import { geeApi, infraListUrl, markDataWritten } from './api.js';
 import { setBootProgress } from './loadProgress.js';
+import { initUsageStats } from './usageStats.js';
 import { withAssetVersion } from './gbaVersion.js';
 import {
   initMap,
@@ -920,6 +921,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initWeatherLine();
   initMachineLoad();
   initGoogleSignIn();
+  initUsageStats();
   wireToolbarGroupMenus();
   // Bước 13: mặc định MapLibre; ?engine=leaflet ép Leaflet; không WebGL / boot lỗi → Leaflet (không màn hình đen).
   const { resolvePreferredEngine, maplibreDebugEnabled } = await import('./mapEngineFlag.js');
