@@ -17,11 +17,11 @@ import { setGeorefImage, clearGeorefImage } from './tools/georef.js';
 import { TT16_PATTERN_ZOOM } from '../tt16Symbols.js';
 import { lotFillOpacity, lotWhitePatternOpacity } from './symbology.js';
 import { registerTt16Images } from './tt16Images.js';
-import { resolveAdjustLotPaint } from './adjustLotPaint.js';
+import { resolveAdjustLotPaint, adjustLotProps } from './adjustLotPaint.js';
 import { bindMapLibreGesture } from './gesture.js';
 import { isMapClickLocked } from './sketchSession.js';
 import { GOOGLE_SAT_TILE_URLS } from './googleRasterTiles.js';
-import { wipeGrid, bboxOf, polygonsOf, lngLatToWorld, scanCorners, pointInGeom } from './adjustWipeMath.js';
+import { wipeGrid, bboxOf, polygonsOf, lngLatToWorld, scanCorners } from './adjustWipeMath.js';
 import { adjustBoundaryTipText } from './adjustTip.js';
 
 const PREVIEW = {
@@ -452,19 +452,50 @@ export function setAdjustScanOpacityGl(id, opacity) {
   try { map.setPaintProperty(SCAN_PREFIX + id, 'raster-opacity', opacity); } catch { /* */ }
 }
 
-/** Điểm click trúng lô mới hoặc ranh hồ sơ điều chỉnh (Leaflet chặn click lan xuống lô đồ án / ranh đồ án) */
+/** Điểm click trúng nét ranh hồ sơ điều chỉnh — không tính lòng vùng hay lô bên trong. */
 export function adjustHitAt(map, point) {
   if (!map || !point) return false;
   try {
-    const lots = [ITEMS.fill].filter((id) => map.getLayer(id));
-    if (lots.length && map.queryRenderedFeatures(point, { layers: lots })
-      .some((f) => f.properties?.kind === 'lot')) return true;
     if (map.getLayer(ITEMS.ranh)) {
       const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
       if (map.queryRenderedFeatures(box, { layers: [ITEMS.ranh] }).length) return true;
     }
   } catch { /* */ }
   return false;
+}
+
+function adjustLotCardProps(lot, slug) {
+  const props = adjustLotProps(lot, slug);
+  const area = Number(lot?.area);
+  if (Number.isFinite(area) && area > 0) props.dien_tich_m2 = area;
+  const plan = lot?.plan && typeof lot.plan === 'object' ? lot.plan : null;
+  if (plan?.coverage != null && plan.coverage !== '') props.mat_do_xd = plan.coverage;
+  if (plan?.floors != null && plan.floors !== '') props.tang_cao = plan.floors;
+  if (plan?.far != null && plan.far !== '') props.he_so_sd = plan.far;
+  return props;
+}
+
+/** Lô điều chỉnh đang hiện tại điểm — thuộc tính đủ để mở thẻ lô như lô quy hoạch. */
+export function adjustLotFeatureAt(map, point) {
+  if (!map || !point || !map.getLayer?.(ITEMS.fill)) return null;
+  let hits = [];
+  try { hits = map.queryRenderedFeatures(point, { layers: [ITEMS.fill] }) || []; } catch { return null; }
+  const hit = hits.find((f) => f.properties?.kind === 'lot' && !f.properties?.preview);
+  if (!hit) return null;
+  const props = { ...(hit.properties || {}) };
+  if (!props.loai_dat && !props.ten_lo) {
+    const src = map.getSource?.(ITEMS.src);
+    const raw = (src?._data?.features || []).find((f) => String(f.id) === String(hit.id));
+    if (raw?.properties) Object.assign(props, raw.properties);
+  }
+  return {
+    type: 'Feature',
+    id: hit.id ?? props.id,
+    source: hit.source || ITEMS.src,
+    layer: hit.layer,
+    geometry: hit.geometry,
+    properties: props
+  };
 }
 
 function itemHits(map, point) {
@@ -478,38 +509,24 @@ function itemHits(map, point) {
   return out;
 }
 
-/** Ranh ĐCCB tại điểm: nét vẽ trước, rồi cả khu vực trong polygon (không thêm fill chặn click). */
+/** Ranh ĐCCB tại điểm: chỉ nét ranh, không lấy cả lòng polygon. */
 function boundaryAt(map, point) {
-  if (map.getLayer(ITEMS.ranh)) {
-    try {
-      const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
-      const hit = map.queryRenderedFeatures(box, { layers: [ITEMS.ranh] })
-        .find((f) => f.properties?.kind === 'boundary');
-      if (hit) return hit;
-    } catch { /* */ }
+  if (!map.getLayer(ITEMS.ranh)) return null;
+  try {
+    const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
+    return map.queryRenderedFeatures(box, { layers: [ITEMS.ranh] })
+      .find((f) => f.properties?.kind === 'boundary') || null;
+  } catch {
+    return null;
   }
-  const src = map.getSource?.(ITEMS.src);
-  const feats = src?._data?.features || [];
-  if (!feats.length) return null;
-  let ll;
-  try { ll = map.unproject(point); } catch { return null; }
-  const pt = [ll.lng, ll.lat];
-  for (const f of feats) {
-    if (f.properties?.kind !== 'boundary' || !f.geometry) continue;
-    try {
-      if (pointInGeom(pt, f.geometry)) return f;
-    } catch { /* */ }
-  }
-  return null;
 }
 
+let hoverBoundId = null;
+
 function clearHover(map) {
-  const src = map.getSource?.(ITEMS.src);
-  const feats = src?._data?.features || [];
-  for (const f of feats) {
-    if (f.id == null) continue;
-    try { map.setFeatureState({ source: ITEMS.src, id: f.id }, { hover: false }); } catch { /* */ }
-  }
+  if (hoverBoundId == null) return;
+  try { map.setFeatureState({ source: ITEMS.src, id: hoverBoundId }, { hover: false }); } catch { /* */ }
+  hoverBoundId = null;
 }
 
 function onClick(e) {
@@ -534,26 +551,26 @@ function onClick(e) {
     itemHandlers.onBoundaryClick(String(p.adjId || ''), e);
     return;
   }
-  if (p.kind === 'lot' && !p.preview && itemHandlers?.onLotClick) {
-    itemHandlers.onLotClick(String(p.adjId || ''), Number(p.idx), e);
-  }
+  // Lô điều chỉnh đã lưu: lots/index chọn như lô quy hoạch thường. Preview nhập vẫn đi handler riêng.
 }
 
 function onMove(e) {
   const map = e.target;
   const hits = itemHits(map, e.point);
   const lotHit = hits.find((f) => f.properties?.kind === 'lot' || f.properties?.kind === 'stamp' || f.properties?.kind === 'dot');
-  const bound = hits.find((f) => f.properties?.kind === 'boundary') || (!lotHit ? boundaryAt(map, e.point) : null);
+  const bound = hits.find((f) => f.properties?.kind === 'boundary') || boundaryAt(map, e.point);
 
   clearHover(map);
-  if (bound?.id != null) {
-    try { map.setFeatureState({ source: ITEMS.src, id: bound.id }, { hover: true }); } catch { /* */ }
+  const boundId = bound?.id ?? bound?.properties?.id ?? (bound?.properties?.adjId != null ? `adj-b-${bound.properties.adjId}` : null);
+  if (boundId != null) {
+    hoverBoundId = boundId;
+    try { map.setFeatureState({ source: ITEMS.src, id: boundId }, { hover: true }); } catch { /* */ }
   }
 
-  // Lô / tem ưu tiên tip riêng; khu vực hoặc ranh ĐCCB → tip Quyết định số …
+  // Ranh ưu tiên tip Quyết định số; lô / tem bên trong giữ tip lô.
   let tip = '';
-  if (lotHit?.properties?.tip) tip = lotHit.properties.tip;
-  else if (bound) tip = bound.properties?.tip || adjustBoundaryTipText(bound.properties || {});
+  if (bound) tip = bound.properties?.tip || adjustBoundaryTipText(bound.properties || {});
+  else if (lotHit?.properties?.tip) tip = lotHit.properties.tip;
   else if (hits[0]?.properties?.tip) tip = hits[0].properties.tip;
 
   if (tip) showTip(tip, e.point);
@@ -714,6 +731,7 @@ export function drawAdjustItemsGl(items, opts = {}) {
       id: `adj-b-${it.id}`,
       properties: {
         kind: 'boundary',
+        id: `adj-b-${it.id}`,
         adjId: String(it.id),
         quyetDinh: qdProps.quyetDinh,
         title: qdProps.title,
@@ -737,9 +755,11 @@ export function drawAdjustItemsGl(items, opts = {}) {
         type: 'Feature',
         id: `adj-lot-${it.id}-${index}`,
         properties: {
+          ...adjustLotCardProps(lot, slug),
           kind: 'lot',
           adjId: String(it.id),
           idx: index,
+          id: `adj-lot-${it.id}-${index}`,
           tip: `${name} · ${lot.area || 0} m²`,
           fill: paint.fill || style.fillColor || style.color || '#94a3b8',
           fillOpacity: paint.pattern

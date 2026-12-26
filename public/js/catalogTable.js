@@ -34,7 +34,7 @@ import { countPlanDocs, countPendingDecisionFiles,
   catalogStatusStats, catalogWardLevelStats, catalogYearLevelStats,
   catalogInvestWardStats, catalogInvestGroupStats, catalogInvestBoundStats,
   catalogInvestPriorityStats, catalogInvestAreaStats,
-  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
+  catalogQueryStats, NO_WARD_FILTER, dateRangeOf, catalogDateInputValue, formatCatalogDateVi, yearOfCatalogDateBound,
   groupPlanRowsByLevel, arrangePlanRowsDefault, sortPlanRowsByKeys, levelLabelOf, rowsToCsv, downloadCsv,
   STATUS, PLAN_TABLE_COLS, INVEST_TABLE_COLS, PLAN_SORT_COLUMNS, formatPhaseLayerLabel,
   mergeSoTayEdits, emptySoTayEdits, nextDccbId, planYearOf,
@@ -1536,27 +1536,22 @@ function paintFilterOptions() {
     }
   }
   if (source === 'plan') {
-    const years = catalogYearOptions(rowsCache);
-    fillYearSelect($('catalogYearFrom'), years, filterYearFrom, 'Từ năm');
-    fillYearSelect($('catalogYearTo'), years, filterYearTo, 'Đến năm');
+    syncDateInput($('catalogYearFrom'), filterYearFrom, 'from');
+    syncDateInput($('catalogYearTo'), filterYearTo, 'to');
   }
 }
 
-function fillYearSelect(sel, years, cur, placeholder) {
-  if (!sel) return;
-  const opts = [{ value: '', label: placeholder }].concat(years.map((y) => ({ value: String(y), label: String(y) })));
-  sel.innerHTML = opts.map(o =>
-    `<option value="${escapeHtml(o.value)}"${o.value === cur ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
-  ).join('');
-  if (![...sel.options].some(o => o.value === cur)) sel.value = '';
+function syncDateInput(el, raw, edge) {
+  if (!el) return;
+  el.value = catalogDateInputValue(raw, edge);
 }
 
-/** Từ năm > Đến năm thì kéo đầu còn lại theo, tránh khoảng rỗng. */
+/** Từ ngày > Đến ngày thì kéo đầu còn lại theo, tránh khoảng rỗng. */
 function setYearFilter(which, value) {
   if (which === 'from') filterYearFrom = value;
   else filterYearTo = value;
-  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
-  if (from && to && from > to) {
+  const { from, to } = dateRangeOf(filterYearFrom, filterYearTo);
+  if (from != null && to != null && from > to) {
     if (which === 'from') filterYearTo = value;
     else filterYearFrom = value;
   }
@@ -1565,11 +1560,12 @@ function setYearFilter(which, value) {
 }
 
 function yearFilterLabel() {
-  const { from, to } = yearRangeOf(filterYearFrom, filterYearTo);
-  if (from && to) return from === to ? `năm ${from}` : `${from}–${to}`;
+  const from = formatCatalogDateVi(filterYearFrom, 'from');
+  const to = formatCatalogDateVi(filterYearTo, 'to');
+  if (from && to) return from === to ? `ngày ${from}` : `${from}–${to}`;
   if (from) return `từ ${from}`;
   if (to) return `đến ${to}`;
-  return 'mọi năm';
+  return 'mọi ngày';
 }
 
 /** Dải thống kê dưới thanh lọc (bảng B): phản ánh đúng phạm vi đang lọc. */
@@ -3379,8 +3375,8 @@ export function initCatalogTable() {
       ? {
           validity: validityOn ? 'active' : 'expired',
           ward: filterWard || '',
-          yearFrom: filterYearFrom || '',
-          yearTo: filterYearTo || '',
+          yearFrom: yearOfCatalogDateBound(filterYearFrom) || '',
+          yearTo: yearOfCatalogDateBound(filterYearTo) || '',
           level: filterLevel || '',
           loai: ''
         }

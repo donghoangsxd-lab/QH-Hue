@@ -97,7 +97,8 @@ assert.match(al, /reverted\.delete\(id\);[\s\S]*active\.add\(id\);/, 'Thể hi�
 assert.match(al, /const lots = on && detail[\s\S]*?\? detail\.lots\.map\([\s\S]*?: \[\]/, 'MapLibre chỉ vẽ lô mới khi hồ sơ đang thể hiện điều chỉnh');
 assert.match(al, /const wipes = paint\.filter\(\(it\) => active\.has\(it\.id\) && !wipeOff\.has\(it\.id\)\)/, 'lớp che quy hoạch cũ chỉ khi đang thể hiện điều chỉnh');
 const gl = read('public/js/maplibre/adjustGl.js');
-assert.match(gl, /f\.properties\?\.kind === 'lot'/, 'MapLibre chỉ chặn click lô gốc khi trúng lô mới hoặc nét ranh');
+assert.match(gl, /export function adjustHitAt[\s\S]*?ITEMS\.ranh/, 'MapLibre chỉ chặn click khi trúng nét ranh điều chỉnh');
+assert.match(gl, /export function adjustLotFeatureAt/, 'lô trong vùng điều chỉnh chọn như lô thường');
 const brief = read('public/js/projectBrief.js');
 assert.match(brief, /const keyed = resolveProjectTenQH\(name\);/, 'brief tra catalog qua khóa ổn định');
 console.log('test-plan-key-pairing: ok');

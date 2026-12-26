@@ -15,7 +15,10 @@ import {
   patternDominantAxis,
   loaiDatAliasesForTt16Key,
   isQhc10000Cap,
-  toQhcMuc02Key
+  toQhcMuc02Key,
+  FREE_TEXT_NN_LAYERS,
+  FREE_TEXT_LEADING_LAYERS,
+  isSchemeTitleLayer
 } from '../tt16Symbols.js';
 import { imageIdForKey } from './tt16Images.js';
 
@@ -161,7 +164,6 @@ export function schemeLotCodeRule(props = {}) {
  */
 export function schemePatternFilter(patKey, baseFilter) {
   const rules = SCHEME_LOT_CODE_RULES.filter((r) => r.from && (r.layerRe || r.codeInName));
-  if (!rules.length) return baseFilter;
   const slugOf = ['coalesce', ['get', 'ma_do_an'], ['get', 's'], ''];
   const nameOf = ['downcase', ['to-string', ['coalesce', ['get', 'ten_lo'], ['get', 'n'], '']]];
   const hit = (r) => {
@@ -174,11 +176,67 @@ export function schemePatternFilter(patKey, baseFilter) {
       ['in', 'lang xom chinh trang', nameOf]]];
   };
   let f = baseFilter;
-  const add = rules.filter((r) => r.key === patKey).map(hit);
-  if (add.length) f = ['any', f, ...add];
-  const drop = rules.filter((r) => r.from === patKey).map(hit);
-  if (drop.length) f = ['all', f, ...drop.map((h) => ['!', h])];
+  if (rules.length) {
+    const add = rules.filter((r) => r.key === patKey).map(hit);
+    if (add.length) f = ['any', f, ...add];
+    const drop = rules.filter((r) => r.from === patKey).map(hit);
+    if (drop.length) f = ['all', f, ...drop.map((h) => ['!', h])];
+  }
+  return applyTourismRemapPatternFilter(patKey, f);
+}
+
+// Tile gộp nướng loai_dat=DL khi tên lớp có «du lịch», dù chữ đứng đầu là nông nghiệp / TMDV / hỗn hợp.
+const BAKED_TOURISM_KEYS = new Set(['DL', 'C-DL']);
+const TOURISM_REMAP_LAYERS = {
+  NN: FREE_TEXT_NN_LAYERS,
+  'C-NN': FREE_TEXT_NN_LAYERS,
+  '9-TM': FREE_TEXT_LEADING_LAYERS['9-TM'] || [],
+  'C-DVCC': FREE_TEXT_LEADING_LAYERS['9-TM'] || [],
+  'O-HH': FREE_TEXT_LEADING_LAYERS['O-HH'] || [],
+  'C-HH': FREE_TEXT_LEADING_LAYERS['O-HH'] || []
+};
+const TOURISM_REMAP_ALL_LAYERS = [...new Set([
+  ...FREE_TEXT_NN_LAYERS,
+  ...(FREE_TEXT_LEADING_LAYERS['9-TM'] || []),
+  ...(FREE_TEXT_LEADING_LAYERS['O-HH'] || [])
+])];
+
+function tourismRemapLayerHit(layers) {
+  const names = [...new Set((layers || []).map((v) => String(v).toLowerCase()).filter(Boolean))];
+  if (!names.length) return null;
+  const goc = ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], '']]];
+  const baked = ['downcase', ['to-string', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']]];
+  const nameHit = names.length === 1
+    ? ['==', goc, names[0]]
+    : ['any', ...names.map((n) => ['==', goc, n])];
+  return ['all', ['any', ['==', baked, 'dl'], ['==', baked, 'c-dl']], nameHit];
+}
+
+function applyTourismRemapPatternFilter(patKey, baseFilter) {
+  const addLayers = TOURISM_REMAP_LAYERS[patKey];
+  const addHit = addLayers ? tourismRemapLayerHit(addLayers) : null;
+  let f = addHit ? ['any', baseFilter, addHit] : baseFilter;
+  if (patKey === 'DL' || patKey === 'C-DL') {
+    const dropHit = tourismRemapLayerHit(TOURISM_REMAP_ALL_LAYERS);
+    if (dropHit) f = ['all', f, ['!', dropHit]];
+  }
   return f;
+}
+
+/** Lô tile gộp nướng DL nhưng layer_goc / tên lô không phải đất du lịch. */
+export const TOURISM_BAKE_UNMAPPED = '__UNMAPPED__';
+
+/** Khóa TT16 từ layer_goc khi tile gộp nướng nhầm DL vì chữ «du lịch» phía sau. */
+export function remapBakedTourismKey(props = {}) {
+  const { layerName, slug } = lotProps(props);
+  if (!BAKED_TOURISM_KEYS.has(String(layerName || '').trim())) return '';
+  const goc = String(props.layer_goc || props.layerGoc || '').trim();
+  if (!goc) return '';
+  const lotName = String(lotProps(props).lotName || props.ten_lo || props.ky_hieu || '');
+  const key = landPatternKeyForScheme(slug, goc, lotName) || landPatternKey(goc, lotName) || '';
+  if (key && !BAKED_TOURISM_KEYS.has(key)) return key;
+  if (!key && isSchemeTitleLayer(goc)) return TOURISM_BAKE_UNMAPPED;
+  return '';
 }
 
 /**
@@ -203,6 +261,9 @@ function applyQhcMuc02IfNeeded(props, key) {
 export function resolveLotKey(props = {}) {
   const rule = schemeLotCodeRule(props);
   if (rule) return applyQhcMuc02IfNeeded(props, rule.key);
+  const remapped = remapBakedTourismKey(props);
+  if (remapped === TOURISM_BAKE_UNMAPPED) return '';
+  if (remapped) return applyQhcMuc02IfNeeded(props, remapped);
   const { layerName, lotName, slug } = lotProps(props);
   if (layerName && TT16_STYLES[layerName]) return applyQhcMuc02IfNeeded(props, layerName);
   const key = landPatternKeyForScheme(slug, layerName, lotName)
@@ -220,7 +281,8 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   const tone = props.c != null && String(props.c).trim() ? String(props.c).trim() : '';
   const hexTone = tone && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(tone) ? tone : '';
   const rule = schemeLotCodeRule(props);
-  const cacheKey = `${slug}\0${layerName}\0${lotName}\0${hexTone}\0${phase}`;
+  const layerGoc = String(props.layer_goc || props.layerGoc || '');
+  const cacheKey = `${slug}\0${layerName}\0${lotName}\0${layerGoc}\0${hexTone}\0${phase}`;
   if (paintCache.has(cacheKey)) {
     const cached = paintCache.get(cacheKey);
     const imageOk = !!(
@@ -237,9 +299,11 @@ export function resolveLotPaint(props = {}, { images } = {}) {
     };
   }
 
+  const remapped = remapBakedTourismKey(props);
   let known = (rule && rule.key)
-    || (layerName && TT16_STYLES[layerName] ? layerName : '')
-    || landPatternKeyForScheme(slug, layerName, lotName);
+    || (remapped === TOURISM_BAKE_UNMAPPED ? '' : remapped)
+    || (remapped === TOURISM_BAKE_UNMAPPED ? '' : (layerName && TT16_STYLES[layerName] ? layerName : ''))
+    || (remapped === TOURISM_BAKE_UNMAPPED ? '' : landPatternKeyForScheme(slug, layerName, lotName));
 
   if (known === '1-CV' && landPatternKey(layerName, lotName) === 'CX-HC') {
     known = '1-CV';
@@ -255,12 +319,15 @@ export function resolveLotPaint(props = {}, { images } = {}) {
   } else if (hexTone) {
     style = tt16SymbolStyle(null, hexTone, layerName, { scenario: phase, detailed: false, name: lotName });
   } else {
-    style = landParcelStyle(layerName, { detailed: false, phase, name: lotName });
+    const paintLayer = remapped === TOURISM_BAKE_UNMAPPED && layerGoc ? layerGoc : layerName;
+    style = landParcelStyle(paintLayer, { detailed: false, phase, name: lotName });
   }
 
   const key = known && TT16_STYLES[known]
     ? known
-    : applyQhcMuc02IfNeeded(props, landPatternKey(layerName, lotName) || '');
+    : (remapped === TOURISM_BAKE_UNMAPPED
+      ? ''
+      : applyQhcMuc02IfNeeded(props, landPatternKey(layerName, lotName) || ''));
   const transport = isTransportLand(key, layerName, lotName);
   const mapped = !!(key && TT16_STYLES[key]) || !!hexTone || transport;
   const solidColor = style?.fillColor || style?.color || hexTone || FALLBACK;

@@ -5,6 +5,7 @@ import {
   landPatternKey,
   normalizeLoaiDatForCap,
   isQhc10000Cap,
+  isSchemeTitleLayer,
   TT16_STYLES
 } from '../../../public/js/tt16Symbols.js';
 import { LAND_CODES } from '../../../public/js/qhc2045.js';
@@ -68,6 +69,25 @@ export function resolveLoaiDat({ layer = '', name = '', ma = '', loaiDat = '', c
       label: nameS || layerS,
       known: false
     };
+  }
+
+  // Khóa DL nướng sẵn không thắng tên lớp gốc: «nông nghiệp… du lịch», TMDV/hỗn hợp có «du lịch»,
+  // hoặc lớp = tên đồ án không có loại đất.
+  const bakedTourism = maS === 'DL' || maS === 'C-DL';
+  if (bakedTourism && layerS && !TT16_STYLES[layerS]) {
+    const via = landPatternKey(layerS, nameS);
+    const viaCap = via ? (normalizeLoaiDatForCap(via, cap) || via) : '';
+    if (viaCap && viaCap !== 'DL' && viaCap !== 'C-DL') {
+      return finish(via, 'layer-over-baked-dl', '', true);
+    }
+    if (!via && isSchemeTitleLayer(layerS)) {
+      return {
+        code: 'UNKNOWN',
+        source: 'scheme-title',
+        label: nameS || layerS,
+        known: false
+      };
+    }
   }
 
   if (maS && TT16_STYLES[maS]) {

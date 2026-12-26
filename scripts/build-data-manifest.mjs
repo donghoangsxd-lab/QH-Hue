@@ -34,7 +34,7 @@ const EXTRA_JSON = [
  */
 export const EXTERNAL_GCS_FILES = {
   'maplibre/qhc_10000.cc2804143e4d.pmtiles': 'cc2804143e4d',
-  'maplibre/qhpk_2000.aebc0276a7e8.pmtiles': 'aebc0276a7e8',
+  'maplibre/qhpk_2000.67b0087c7425.pmtiles': '67b0087c7425',
   'maplibre/qhct_500.7aa5fc4935c6.pmtiles': '7aa5fc4935c6',
   'maplibre/ranh_do_an.3d9a431a2e61.pmtiles': '3d9a431a2e61',
   /** GBA footprints VT (fc+f); chỉ trên GCS gs://hue-infra-data-us/gba/ */

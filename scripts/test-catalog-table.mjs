@@ -1,7 +1,7 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
 import {
-  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf,
+  catalogQueryStats, catalogYearOptions, NO_WARD_FILTER, yearRangeOf, dateRangeOf, catalogDateInputValue,
   planRowsFromCatalog, planRowsFromSoTay, schemePickOptions, investRowsFromItems, filterCatalogRows,
   pairStatsFromPlanRows, filterKeyFromMapLevel, rowsToCsv, catalogFilterOptions, catalogStatusStats,
   catalogWardLevelStats, catalogYearLevelStats, catalogWardFilterOptions,
@@ -702,10 +702,32 @@ assert.equal(all[0].children.length, 3);
 assert.deepEqual(yearRangeOf('', ''), { from: null, to: null });
 assert.deepEqual(yearRangeOf('2026', ''), { from: 2026, to: null });
 
+// Lọc theo ngày ban hành (không chỉ năm).
+const dated = [
+  { id: 'd1', source: 'plan', maDoAn: 'D.1', name: 'Som', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, ngay: '15/03/2025', children: [] },
+  { id: 'd2', source: 'plan', maDoAn: 'D.2', name: 'Muon', level: 'QHPK', status: 'du', wards: ['Phường Phú Xuân'], ward: 'Phường Phú Xuân', year: 2025, ngay: '20/09/2025', children: [] },
+  { id: 'd3', source: 'plan', maDoAn: 'D.3', name: 'Cha', level: 'QHPK', status: 'du', wards: ['Phường Thuận Hóa'], ward: 'Phường Thuận Hóa', year: 2024, ngay: '01/02/2024',
+    children: [{ ngay: '10/06/2025', loaiDong: 'dccb' }] }
+];
+const mid2025 = filterCatalogRows(dated, { yearFrom: '2025-03-01', yearTo: '2025-06-30' });
+assert.deepEqual(mid2025.map((r) => r.id).sort(), ['d1', 'd3']);
+assert.equal(mid2025.find((r) => r.id === 'd1').rangeHit, true);
+assert.equal(mid2025.find((r) => r.id === 'd3').rangeHit, false);
+assert.equal(mid2025.find((r) => r.id === 'd3').children.length, 1);
+assert.deepEqual(filterCatalogRows(dated, { yearFrom: '15/03/2025', yearTo: '15/03/2025' }).map((r) => r.id), ['d1']);
+assert.equal(catalogDateInputValue('2025', 'from'), '2025-01-01');
+assert.equal(catalogDateInputValue('2025', 'to'), '2025-12-31');
+assert.deepEqual(dateRangeOf('2025-03-01', '2025-06-30'), {
+  from: Date.UTC(2025, 2, 1),
+  to: Date.UTC(2025, 5, 30)
+});
+
 // Các id mới phải có trong trang để bảng nối được.
 const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 for (const id of ['catalogYearFrom', 'catalogYearTo', 'catalogQueryStat']) {
   assert.ok(indexHtml.includes(`id="${id}"`), `thiếu #${id} trong index.html`);
 }
+assert.match(indexHtml, /<input type="date" id="catalogYearFrom"/);
+assert.match(indexHtml, /<input type="date" id="catalogYearTo"/);
 
 console.log('test-catalog-table: ok');

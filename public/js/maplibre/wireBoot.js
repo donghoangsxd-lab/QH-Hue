@@ -36,15 +36,8 @@ function scheduleIdle(fn, timeout = 1800) {
 }
 
 function closeIntro() {
-  const ov = document.getElementById('overviewPanel');
-  if (ov) {
-    ov.hidden = true;
-    ov.classList.remove('is-open');
-  }
-  document.getElementById('btnOverview')?.setAttribute('aria-expanded', 'false');
-  try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
   document.getElementById('introOverlay')?.remove();
-  document.body.classList.remove('intro-open', 'overview-open');
+  document.body.classList.remove('intro-open');
 }
 
 const GCS_MANIFEST_URL = '/gcs/maplibre/data-manifest.json';

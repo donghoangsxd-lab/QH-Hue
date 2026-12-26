@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { TT16_STYLES, landPatternKey, loaiDatAliasesForTt16Key } from '../public/js/tt16Symbols.js';
-import { resolveLotKey, resolveLotPaint } from '../public/js/maplibre/symbology.js';
+import { TT16_STYLES, landPatternKey, loaiDatAliasesForTt16Key, isSchemeTitleLayer } from '../public/js/tt16Symbols.js';
+import { resolveLotKey, resolveLotPaint, remapBakedTourismKey, schemePatternFilter, TOURISM_BAKE_UNMAPPED } from '../public/js/maplibre/symbology.js';
+import { lotBannerLandUse } from '../public/js/lotPopup.js';
+import { resolveLoaiDat } from './maplibre-data/lib/loai-dat.mjs';
+import { remapMergedLotProps } from './lib/remap-merged-loai-dat.mjs';
 
 // QHPK Hương Vinh: lô DNN (DNN.01–DNN.16) lớp «Đất nông nghiệp đô thị, kết hợp du lịch sinh thái»
 // bị xếp «Khu dịch vụ du lịch» vì cụm «du lịch» khớp luật DL trước NN (Dong 16/12/2026).
@@ -57,4 +60,104 @@ assert.equal(landPatternKey('Đất du lịch'), 'DL');
 assert.equal(landPatternKey('Đất du lịch nghỉ dưỡng thấp tầng'), 'DL');
 assert.equal(landPatternKey('Đất thương mại dịch vụ kết hợp nhà ở'), 'O-HH');
 assert.equal(landPatternKey('Đất hỗn hợp nhóm nhà ở và dịch vụ'), 'O-HH');
+
+// Tile gộp MapLibre nướng loai_dat=DL (luật «du lịch» lúc dựng); layer_goc còn tên gốc.
+const mergedDnn = {
+  ma_do_an: HV,
+  loai_dat: 'DL',
+  layer_goc: LAYER,
+  ten_lo: 'DNN.09',
+  cap: 'qhpk'
+};
+assert.equal(remapBakedTourismKey(mergedDnn), 'NN');
+assert.equal(resolveLotKey(mergedDnn), 'NN');
+{
+  const q = resolveLotPaint(mergedDnn, { images });
+  assert.equal(q.key, 'NN');
+  assert.equal(q.patternName, TT16_STYLES.NN.pattern);
+  assert.equal(q.solidColor, resolveLotPaint({ l: 'Đất sản xuất nông nghiệp', n: 'DNN-01' }, { images }).solidColor);
+}
+assert.equal(lotBannerLandUse({ layer: LAYER, name: 'DNN.09' }), LAYER);
+assert.equal(resolveLotKey({
+  ma_do_an: HV, loai_dat: 'DL', layer_goc: 'Đất phát triển du lịch sinh thái', ten_lo: 'DL.01'
+}), 'DL');
+assert.equal(resolveLotKey({
+  ma_do_an: 'qhp-1-557fea01', loai_dat: 'DL', layer_goc: TMDV_DL, ten_lo: 'h_tmdv_hatch'
+}), '9-TM');
+assert.equal(resolveLotKey({
+  ma_do_an: 'qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169',
+  loai_dat: 'DL',
+  layer_goc: HH_DL,
+  ten_lo: 'A-HH01'
+}), 'O-HH');
+
+function ev(e, p) {
+  if (!Array.isArray(e)) return e;
+  const [op, ...a] = e;
+  const v = (x) => ev(x, p);
+  switch (op) {
+    case 'get': return p[a[0]];
+    case 'coalesce': for (const x of a) { const r = v(x); if (r != null && r !== '') return r; } return '';
+    case 'to-string': return String(v(a[0]) ?? '');
+    case 'downcase': return String(v(a[0]) ?? '').toLowerCase();
+    case '==': return v(a[0]) === v(a[1]);
+    case 'in': return v(a[1]).includes(v(a[0]));
+    case 'any': return a.some(v);
+    case 'all': return a.every(v);
+    case '!': return !v(a[0]);
+    case 'match': {
+      const x = v(a[0]);
+      for (let i = 1; i < a.length - 1; i += 2) {
+        if ((Array.isArray(a[i]) ? a[i] : [a[i]]).includes(x)) return v(a[i + 1]);
+      }
+      return v(a[a.length - 1]);
+    }
+    default: throw new Error(op);
+  }
+}
+const baseOf = (k) => {
+  const al = loaiDatAliasesForTt16Key(k).map((s) => s.toLowerCase());
+  return ['match', ['downcase', ['coalesce', ['get', 'loai_dat'], ['get', 'l'], '']], al, true, false];
+};
+assert.equal(ev(schemePatternFilter('NN', baseOf('NN')), mergedDnn), true);
+assert.equal(ev(schemePatternFilter('DL', baseOf('DL')), mergedDnn), false);
+assert.equal(ev(schemePatternFilter('DL', baseOf('DL')), {
+  ma_do_an: HV, loai_dat: 'DL', layer_goc: 'Đất phát triển du lịch sinh thái', ten_lo: 'DL.01'
+}), true);
+assert.equal(ev(schemePatternFilter('9-TM', baseOf('9-TM')), {
+  ma_do_an: 'qhp-1-557fea01', loai_dat: 'DL', layer_goc: TMDV_DL, ten_lo: 'h_tmdv_hatch'
+}), true);
+assert.equal(ev(schemePatternFilter('DL', baseOf('DL')), {
+  ma_do_an: 'qhp-1-557fea01', loai_dat: 'DL', layer_goc: TMDV_DL, ten_lo: 'h_tmdv_hatch'
+}), false);
+assert.equal(ev(schemePatternFilter('O-HH', baseOf('O-HH')), {
+  ma_do_an: 'qhpk-xay-dung-khu-phia-nam-truc-trung-tam-khu-di-lich-lang-c-41f07169',
+  loai_dat: 'DL', layer_goc: HH_DL, ten_lo: 'A-HH01'
+}), true);
+
+// Lớp = tên đồ án: không lấy chữ «du lịch» trong tên đồ án làm đất du lịch.
+const NGU_HO = 'QH-QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ';
+assert.equal(isSchemeTitleLayer(NGU_HO), true);
+assert.equal(landPatternKey(NGU_HO, `${NGU_HO} – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #72`), '');
+assert.equal(landPatternKey('QH-QHPK Thủy Biều', 'QH-QHPK Thủy Biều DDL2 – QHPK Thủy Biều #15'), 'DL');
+assert.equal(landPatternKey('QH-QHPK Thủy Biều', 'Trung tâm du lịch nghĩ dưỡng'), 'DL');
+assert.equal(landPatternKey('Đất dịch vụ du lịch'), 'DL');
+const mergedTitle = {
+  ma_do_an: 'qhpk-xay-dung-khu-du-lich-sinh-thai-ngu-ho-e2a247d5',
+  loai_dat: 'DL',
+  layer_goc: NGU_HO,
+  ten_lo: `${NGU_HO} – QHPK Xây dựng Khu du lịch sinh thái Ngũ Hồ #72`,
+  cap: 'qhpk'
+};
+assert.equal(remapBakedTourismKey(mergedTitle), TOURISM_BAKE_UNMAPPED);
+assert.equal(resolveLotKey(mergedTitle), '');
+assert.equal(resolveLotPaint(mergedTitle, { images }).key, '');
+assert.equal(resolveLoaiDat({ layer: LAYER, name: 'DNN.09', ma: 'DL', loaiDat: 'DL', cap: 'qhpk' }).code, 'NN');
+assert.equal(resolveLoaiDat({ layer: TMDV_DL, name: '', ma: 'DL', loaiDat: 'DL', cap: 'qhpk' }).code, '9-TM');
+assert.equal(resolveLoaiDat({ layer: NGU_HO, name: mergedTitle.ten_lo, ma: 'DL', loaiDat: 'DL', cap: 'qhpk' }).known, false);
+assert.equal(remapMergedLotProps(mergedDnn).props.loai_dat, 'NN');
+assert.equal(remapMergedLotProps({
+  loai_dat: 'DL', layer_goc: 'Đất phát triển du lịch sinh thái', ten_lo: 'DL.01', ma_do_an: HV
+}).changed, false);
+assert.equal(remapMergedLotProps(mergedTitle).props.loai_dat, 'UNKNOWN');
 console.log('test-dnn-nong-nghiep: ok');

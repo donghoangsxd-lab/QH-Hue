@@ -23,7 +23,7 @@ import { sanitizeZoneDescText } from '../../lotCiteCore.js';
 import { roadAccessHtml } from '../../lotRoadAccessCore.js';
 import { classifyVisionParcel, zoneAreaHa, QHC2045 } from '../../qhc2045.js';
 import { wardNameAt } from '../../mapEngine.js';
-import { resolveLotKey, schemeLotCodeRule } from '../symbology.js';
+import { resolveLotKey, schemeLotCodeRule, remapBakedTourismKey } from '../symbology.js';
 import { allSchemeCatalog } from '../planCatalog.js';
 import { areaM2FromProps, planMetricsFromProps } from './area.js';
 import { PICK_LEVEL_LABEL, lotPickLevel } from './pick.js';
@@ -185,7 +185,10 @@ function lotModelFromFeat(feat, plans = []) {
   const meta = metaForFeat(feat, plans);
   const key = resolveLotKey(props);
   const style = key && TT16_STYLES[key];
-  const layer = String(props.loai_dat || props.l || props.layer_goc || '');
+  const layerGoc = String(props.layer_goc || '').trim();
+  const layer = (remapBakedTourismKey(props) && layerGoc)
+    ? layerGoc
+    : String(props.layer_goc || props.loai_dat || props.l || '');
   // Schema MapLibre: ten_lo dài (HT_DAT_… OHT.B-10 – … #277); Leaflet dùng lotSymbol → OHT.B-10 / OCT.
   const rawName = String(props.n || props.ky_hieu || props.ten_lo || props.lotCode || '').trim();
   let name = lotSymbol(rawName, '');
@@ -317,12 +320,16 @@ export function singleLotCardHtml(feat, plans = [], opts = {}) {
 export function multiLotCardHtml(lots, { pickLevel } = {}) {
   const rows = (lots || []).map((lot) => {
     const props = lot.props || {};
-    const key = resolveLotKey(props) || landPatternKey(props.l || props.loai_dat, props.n);
+    const key = resolveLotKey(props) || (remapBakedTourismKey(props) ? '' : landPatternKey(props.l || props.loai_dat, props.n));
     const style = key && TT16_STYLES[key];
+    const layerGoc = String(props.layer_goc || '').trim();
+    const layer = (remapBakedTourismKey(props) && layerGoc)
+      ? layerGoc
+      : (props.loai_dat || props.l || layerGoc);
     const label = (schemeLotCodeRule(props) || {}).label || (schemeLotCodeRule(props) && style && style.label) || lotBannerLandUse({
-      layer: props.loai_dat || props.l,
-      name: props.n,
-      mixLabel: props.loai_dat || props.l
+      layer,
+      name: props.n || props.ten_lo,
+      mixLabel: layer
     }) || (style && style.label) || String(props.l || props.loai_dat || 'Đất khác');
     return {
       id: key || label,

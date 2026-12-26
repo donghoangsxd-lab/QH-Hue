@@ -95,16 +95,25 @@ function onClick(e) {
   }
 }
 
+let previewTipOn = false;
+
 function onMove(e) {
   if (!handlers) return;
   const map = e.target;
   const layers = [FILL, CIRCLE].filter((id) => map.getLayer(id));
-  if (!layers.length) { hideTip(); return; }
+  if (!layers.length) return;
   const hits = map.queryRenderedFeatures(e.point, { layers });
   const tip = hits?.[0]?.properties?.tip;
-  if (tip) showTip(tip, e.point);
-  else hideTip();
-  map.getCanvas().style.cursor = tip ? 'pointer' : '';
+  // Không có đối tượng preview: giữ tip ranh ĐCCB nếu lớp khác đang hiện.
+  if (tip) {
+    previewTipOn = true;
+    showTip(tip, e.point);
+    map.getCanvas().style.cursor = 'pointer';
+  } else if (previewTipOn) {
+    previewTipOn = false;
+    hideTip();
+    map.getCanvas().style.cursor = '';
+  }
 }
 
 function parcelStyleProps(p) {

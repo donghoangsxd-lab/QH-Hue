@@ -1,6 +1,6 @@
 /**
  * ĐCCB MapLibre: (1) thẻ thông tin gắn vào #planInfoSlot panel trái (pattern #cadParcelCard);
- * (2) hover ranh/khu vực highlight + tooltip «Phạm vi điều chỉnh cục bộ theo Quyết định số …».
+ * (2) hover nét ranh highlight + tooltip «Phạm vi điều chỉnh cục bộ theo Quyết định số …».
  * Node thuần, không Playwright/WebGL.
  *
  *   node scripts/test-dccb-left-panel-hover.mjs
@@ -72,9 +72,13 @@ assert.match(cad, /adjOpen = !!slot\.querySelector\('#adjDccbCard'\)/, 'đóng t
 // —— 2) Hover highlight + tip MapLibre ——
 assert.match(gl, /from '\.\/adjustTip\.js'/, 'adjustGl dùng adjustTip');
 assert.match(gl, /adjustBoundaryTipText/, 'tip ranh dùng adjustBoundaryTipText');
-assert.match(gl, /function boundaryAt\(map, point\)/, 'hover cả khu vực trong ranh (point-in-polygon)');
-assert.match(gl, /pointInGeom/, 'point-in-polygon cho khu vực ĐCCB');
-assert.match(gl, /setFeatureState\(\{ source: ITEMS\.src, id: bound\.id \}, \{ hover: true \}\)/, 'highlight feature-state hover');
+assert.match(gl, /function boundaryAt\(map, point\)/, 'hover nét ranh ĐCCB');
+const boundaryFn = gl.slice(gl.indexOf('function boundaryAt'), gl.indexOf('function clearHover'));
+assert.match(boundaryFn, /ITEMS\.ranh/, 'boundaryAt chỉ hỏi lớp nét ranh');
+assert.doesNotMatch(boundaryFn, /pointInGeom/, 'hover không lấy cả lòng vùng điều chỉnh');
+assert.match(gl, /adjustLotFeatureAt/, 'bấm lô trong vùng vẫn chọn lô');
+assert.match(gl, /setFeatureState\(\{ source: ITEMS\.src, id: boundId \}, \{ hover: true \}\)/, 'highlight feature-state hover');
+assert.match(gl, /id: `adj-b-\$\{it\.id\}`/, 'ranh có properties.id để promoteId');
 assert.match(gl, /const RANH_HOVER = '#60a5fa'/, 'màu hover sáng hơn mặc định');
 assert.match(gl, /const RANH_HOVER_W = 4\.6/, 'nét hover dày rõ hơn mặc định 3.2');
 assert.match(gl, /tip: adjustBoundaryTipText\(qdProps\)/, 'properties.tip theo mẫu Quyết định số');

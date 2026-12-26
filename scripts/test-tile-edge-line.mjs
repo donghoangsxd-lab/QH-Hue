@@ -22,7 +22,8 @@ import {
   outlineFeaturesFromPolygon,
   ringLineFeaturesFromGeom,
   ranhOutlineFeatures,
-  segmentOnTileGrid
+  segmentOnTileGrid,
+  tileFragmentDedupKey
 } from '../public/js/maplibre/tileEdgeLine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,6 +108,20 @@ assert.match(
   'ids.highlight gắn source-layer + feature-state (CB-135)'
 );
 assert.match(planning, /feature-state',\s*'selected'/, 'highlight đọc feature-state selected');
+assert.match(planning, /tileFragmentDedupKey/, 'viền lô không dedup mỗi đỉnh đầu mảnh tile');
+assert.match(planning, /'line-width': 0/, 'highlight vector không stroke mép cắt ô');
+
+// Hai mảnh cùng đỉnh đầu nhưng khác bbox/số đỉnh → khóa khác; bản sao cùng hình → cùng khóa.
+const fragA = {
+  type: 'Feature',
+  geometry: { type: 'Polygon', coordinates: [[[107.59, 16.46], [107.591, 16.46], [107.591, 16.461], [107.59, 16.46]]] }
+};
+const fragB = {
+  type: 'Feature',
+  geometry: { type: 'Polygon', coordinates: [[[107.59, 16.46], [107.5904, 16.4597], [107.5904, 16.46], [107.59, 16.46]]] }
+};
+assert.notEqual(tileFragmentDedupKey(fragA), tileFragmentDedupKey(fragB), 'hai mảnh chung đỉnh đầu không bị gộp');
+assert.equal(tileFragmentDedupKey(fragA), tileFragmentDedupKey({ ...fragA }), 'cùng hình → cùng khóa');
 
 const axes = read('public/js/maplibre/axisLayers.js');
 assert.match(axes, /ranhOutlineFeatures|tileEdgeLine/, 'axisLayers dùng outline ranh');

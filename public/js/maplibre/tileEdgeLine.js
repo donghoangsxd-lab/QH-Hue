@@ -193,6 +193,35 @@ export function isTileClipSegment(a, b, zooms, eps = 0.75) {
   return false;
 }
 
+/**
+ * Khóa mảnh tile để bỏ bản sao white/pattern, không gộp hai mảnh khác nhau
+ * dù trùng đỉnh đầu (góc cắt ô). Chỉ lấy đỉnh đầu sẽ mất viền nửa lô.
+ */
+export function tileFragmentDedupKey(feat) {
+  const g = feat?.geometry;
+  if (!g) return '';
+  const ring = g.type === 'Polygon'
+    ? g.coordinates?.[0]
+    : g.coordinates?.[0]?.[0];
+  if (!ring?.length) return '';
+  let minx = Infinity;
+  let miny = Infinity;
+  let maxx = -Infinity;
+  let maxy = -Infinity;
+  for (const p of ring) {
+    if (!p || p.length < 2) continue;
+    const x = Number(p[0]);
+    const y = Number(p[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (x < minx) minx = x;
+    if (y < miny) miny = y;
+    if (x > maxx) maxx = x;
+    if (y > maxy) maxy = y;
+  }
+  const c0 = ring[0];
+  return `${c0?.[0]},${c0?.[1]}|${ring.length}|${minx},${miny},${maxx},${maxy}`;
+}
+
 /** Zoom ô ứng viên quanh z (ô cha/con còn giữ khi đang zoom). */
 export function tileZoomCandidates(z, extra = []) {
   const base = Math.max(0, Math.min(22, Math.floor(Number(z) || 0)));

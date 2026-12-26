@@ -1703,8 +1703,8 @@ function lotNameCodeKey(text) {
  * Giá trị loai_dat/l trên tile có thể là khóa TT16 (CX-HC) hoặc tên lớp CAD (DAT_Cayxanhhanche).
  * Dùng cho filter lớp fill-pattern MapLibre (so khớp không phân biệt hoa thường).
  */
-const FREE_TEXT_NN_LAYERS = ['Đất nông nghiệp đô thị, kết hợp du lịch sinh thái'];
-const FREE_TEXT_LEADING_LAYERS = {
+export const FREE_TEXT_NN_LAYERS = ['Đất nông nghiệp đô thị, kết hợp du lịch sinh thái'];
+export const FREE_TEXT_LEADING_LAYERS = {
   '9-TM': ['Đất thương mại dịch vụ (Dịch vụ du lịch)'],
   'O-HH': ['Đất sử dụng hỗn hợp (TMDV, căn hộ du lịch, nghỉ dưỡng, khách'],
 };
@@ -1745,12 +1745,33 @@ export function loaiDatAliasesForTt16Key(key) {
   return [...out].filter(Boolean);
 }
 
+/** Lớp = tên đồ án (QH-QHPK …) khi shapefile không có trường loại đất — không lấy chữ «du lịch» trong tên đồ án. */
+export function isSchemeTitleLayer(layerName) {
+  return /^QH[-_\s.]+(?:QHPK|QHCT|QHC|QHP)\b/i.test(String(layerName || '').trim());
+}
+
+function schemeTitlePatternKey(layerName, lotName) {
+  const raw = String(layerName || '').trim();
+  const own = lotName ? lotNameText(lotName, raw) : '';
+  if (own) {
+    const code = lotNameCodeKey(own);
+    if (code) return code;
+    if (!isSchemeTitleLayer(own)) return freePatternKey(own) || '';
+  }
+  const head = String(lotName || '').split(' – ')[0].trim();
+  if (head && head !== raw && !isSchemeTitleLayer(head)) {
+    return lotNameCodeKey(head) || freePatternKey(head) || '';
+  }
+  return '';
+}
+
 export function landPatternKey(layerName, lotName = '') {
   // QHPK TT phía Đông: lớp «N - QH - dat lang xom chinh trang» (lô ở ký hiệu OCT) là Đất nhóm nhà ở (Dong 15/12/2026).
   if (/^N\s*-\s*QH\s*-\s*dat\s+lang\s+xom\s+chinh\s+trang/i.test(String(layerName || '').trim())) return 'O-NO';
   // Tile QHC trung tâm ghi sẵn khóa TT16 (C-DVO, C-HH…): nhận đúng khóa, không rơi về xám #94a3b8.
   const raw = String(layerName || '').trim();
   if (raw && TT16_STYLES[raw]) return raw;
+  if (isSchemeTitleLayer(raw)) return schemeTitlePatternKey(raw, lotName);
   const aliased = aliasOf(layerName) || (lotName ? aliasOf(lotNameText(lotName, layerName)) : '');
   if (aliased) return aliased;
   const t = foldLayer(layerName).split(/[_\s.-]+/).filter(Boolean);

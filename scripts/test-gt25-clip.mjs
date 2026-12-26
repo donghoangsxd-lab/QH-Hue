@@ -87,9 +87,10 @@ const ring = ringLineFeaturesFromGeom(rect.geometry, { role: 'sel' });
 assert.equal(ring.length, 1);
 assert.equal(ring[0].geometry.type, 'LineString');
 
-// --- lots: không đẩy hover clip vào GeoJSON outline ---
+// --- lots: hover/chọn vẽ GeoJSON đã ghép, không stroke polygon tile ---
 const lotsIdx = read('public/js/maplibre/lots/index.js');
-assert.match(lotsIdx, /void hoverFeat/);
+assert.match(lotsIdx, /outlineLineFeats\(map, hoverFeat, 'hover'\)/);
+assert.match(lotsIdx, /ringLinesDropClipEdges/);
 assert.match(lotsIdx, /feature-state/);
 
 // --- qhpkRanhGl module ---

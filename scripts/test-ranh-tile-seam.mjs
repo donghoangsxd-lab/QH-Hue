@@ -16,7 +16,8 @@ import {
   ranhOutlineFeatures,
   segmentOnTileGrid
 } from '../public/js/maplibre/tileEdgeLine.js';
-import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry } from '../public/js/maplibre/lots/fullLot.js';
+import { assembleLotGeometry, pickBestLotPieces, unionLotGeometry, queryLotPieces } from '../public/js/maplibre/lots/fullLot.js';
+import { tileFragmentDedupKey } from '../public/js/maplibre/tileEdgeLine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -102,6 +103,29 @@ assert.ok(
   !outlineHasTileGridSegment(merged, z),
   'outline full sau ghép không được có đoạn trên mép tile chia sẻ'
 );
+
+// Hai mảnh chung đỉnh đầu (góc cắt ô) vẫn phải giữ cả hai khi ghép lô.
+const shared = leftRing[1];
+const fragSW = {
+  type: 'Feature',
+  id: 'demo-slug',
+  source: 'plan-qhpk_2000',
+  properties: props,
+  geometry: { type: 'Polygon', coordinates: [[shared, [xL, y1], [xL, y2], shared]] }
+};
+const fragNW = {
+  type: 'Feature',
+  id: 'demo-slug',
+  source: 'plan-qhpk_2000',
+  properties: props,
+  geometry: { type: 'Polygon', coordinates: [[shared, [xL, y2], [midX, y2], [midX, y1], shared]] }
+};
+assert.notEqual(tileFragmentDedupKey(fragSW), tileFragmentDedupKey(fragNW));
+const fakeMap = {
+  querySourceFeatures: () => [fragSW, fragNW, { ...fragSW }]
+};
+const kept = queryLotPieces(fakeMap, fragSW, { sourceLayer: 'lots' });
+assert.equal(kept.length, 2, 'không bỏ mảnh thứ hai chỉ vì trùng đỉnh đầu');
 
 const qhpkSrc = read('public/js/maplibre/qhpkRanhGl.js');
 assert.doesNotMatch(qhpkSrc, /querySourceFeatures\('plan-ranh_do_an'|pickBestLotPieces|unionLotGeometry/, 'qhpkRanhGl chỉ dùng polygon catalog đầy đủ (không ghép mảnh tile)');

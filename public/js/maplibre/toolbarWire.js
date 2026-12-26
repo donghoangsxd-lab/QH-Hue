@@ -87,15 +87,8 @@ function mapGl() {
 }
 
 function closeIntro() {
-  const ov = $('overviewPanel');
-  if (ov) {
-    ov.hidden = true;
-    ov.classList.remove('is-open');
-  }
-  $('btnOverview')?.setAttribute('aria-expanded', 'false');
-  document.body.classList.remove('intro-open', 'overview-open');
   document.getElementById('introOverlay')?.remove();
-  try { localStorage.setItem('qhhue_intro_off', '1'); } catch { /* */ }
+  document.body.classList.remove('intro-open');
 }
 
 function setSketchPalette(open) {

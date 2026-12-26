@@ -1,6 +1,7 @@
 // Giới thiệu tổng quan (nút góc trên phải): thẻ gọn theo tính năng chung + 6 trục A–F.
 // Thẻ «Đang vận hành» → spotlight tour (introTour.startFeatureTour); thẻ «Dự kiến» → toast định hướng.
 // Không liệt kê tính năng Admin. Giữ Dashboard, Hỏi đáp số liệu, số liệu live, checkbox không tự mở.
+// Mỗi lần mở trang tự hiện hộp, trừ ?intro=0 hoặc ô «Không tự hiện khi mở trang».
 import { ico, showToast, fmtNum } from './utils.js';
 import { openIntroTour, startFeatureTour } from './introTour.js';
 import { openLayerTab, flash } from './overviewDemo.js';
@@ -9,6 +10,8 @@ import { openDataContribute } from './dataContribute.js';
 import { openFaqPanel } from './faqPanel.js';
 
 const STORAGE_KEY = 'qhhue_intro_off';
+// MapLibre từng ghi intro_off mỗi lần boot; một lần xóa để mặc định luôn mở lại (bỏ qua khi navigator.webdriver để CI giữ cờ test).
+const INTRO_DEFAULT_KEY = 'qhhue_intro_default';
 
 const $ = (id) => document.getElementById(id);
 
@@ -957,6 +960,25 @@ function close() {
   btn?.focus({ preventScroll: true });
 }
 
+function introOffByQuery() {
+  try { return new URLSearchParams(location.search).get('intro') === '0'; } catch { return false; }
+}
+
+function resetForcedIntroOffOnce() {
+  if (navigator.webdriver) return;
+  try {
+    if (localStorage.getItem(INTRO_DEFAULT_KEY) === '1') return;
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(INTRO_DEFAULT_KEY, '1');
+  } catch { /* chế độ riêng tư */ }
+}
+
+function shouldAutoOpenOverview() {
+  if (introOffByQuery()) return false;
+  resetForcedIntroOffOnce();
+  try { return localStorage.getItem(STORAGE_KEY) !== '1'; } catch { return true; }
+}
+
 export function initOverview() {
   if (window.__qhOverviewWired) return;
   window.__qhOverviewWired = true;
@@ -967,4 +989,5 @@ export function initOverview() {
     if (isOpen()) close();
     else openOverview();
   });
+  if (shouldAutoOpenOverview()) openOverview();
 }

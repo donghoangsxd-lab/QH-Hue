@@ -38,20 +38,9 @@ import {
 let protoState = null;
 
 function closeIntroIfOpen() {
-  const ov = document.getElementById('overviewPanel');
-  if (ov) {
-    ov.hidden = true;
-    ov.classList.remove('is-open');
-  }
-  document.getElementById('btnOverview')?.setAttribute('aria-expanded', 'false');
-  document.querySelectorAll('.overview-open, .ov-open').forEach((el) => {
-    el.classList.remove('overview-open', 'ov-open');
-  });
-  try {
-    localStorage.setItem('qhhue_intro_off', '1');
-  } catch { /* */ }
+  // Hộp Giới thiệu (.ov-root) tự mở lúc initOverview; boot không đóng và không ghi intro_off.
   document.getElementById('introOverlay')?.remove();
-  document.body.classList.remove('intro-open', 'overview-open');
+  document.body.classList.remove('intro-open');
 }
 
 function mountToolbar(map, maplibregl, Protocol, modeLabel) {

@@ -34,8 +34,8 @@ assert.equal((lots.match(/OUTLINE_LINE, 'line-color', '#FFD400'/g) || []).length
 
 const planning = read('public/js/maplibre/planning.js');
 const hi = planning.slice(planning.indexOf('id: ids.highlight'));
-const sel = Number((hi.match(/'feature-state', 'selected'\], false\],\s*([\d.]+)/) || [])[1]);
-assert.ok(sel > 0 && sel <= outerInit, 'plan-*-highlight selected khong day hon casing GeoJSON (' + sel + ' vs ' + outerInit + ')');
-assert.ok(sel <= 3, 'plan-*-highlight selected manh gon (<= 3px), dang ' + sel);
+const sel = Number((hi.match(/'line-width':\s*([\d.]+)/) || [])[1]);
+assert.equal(sel, 0, 'plan-*-highlight khong stroke polygon tile (tranh mep cat o), dang ' + sel);
+assert.match(read('public/js/maplibre/lots/index.js'), /outlineLineFeats\(map, hoverFeat, 'hover'\)/, 'hover ve GeoJSON da ghep manh');
 
 console.log('test-lot-highlight-width: OK', { outerInit, yelInit, sel });

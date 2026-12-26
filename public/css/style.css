@@ -4918,7 +4918,7 @@ body.bottom-max .catalog-chart-wrap-bar { height: 120px; min-height: 112px; max-
 }
 .catalog-chart-summary[hidden] { display: none !important; }
 .catalog-chart-summary b { color: var(--text-title, #f8fafc); font-weight: 650; }
-.catalog-filter-year { min-width: 6.5em; max-width: 7.5em; }
+.catalog-filter-year { min-width: 9.4em; max-width: 11.2em; color-scheme: dark; }
 .catalog-query-stat {
   flex: 1 1 260px;
   min-width: 140px;
@@ -14290,7 +14290,7 @@ html.is-phone .decision-notice,
     text-overflow: clip;
   }
   body.catalog-table-on .catalog-table-head .catalog-filter-year,
-  .catalog-filter-year { flex: 0 0 auto; min-width: 6.5em; }
+  .catalog-filter-year { flex: 0 0 auto; min-width: 9.4em; }
   .catalog-toolbar-title {
     max-width: 100%;
     white-space: normal;
@@ -15003,7 +15003,7 @@ html.is-phone .decision-notice,
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-validity-tabs { flex: 0 0 auto; flex-wrap: nowrap; }
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-search { flex: 1 1 180px; min-width: 120px; max-width: 320px; }
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-filter { flex: 0 1 auto; width: auto; min-width: 0; max-width: 170px; }
-  body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-filter-year { flex: 0 0 auto; min-width: 6em; max-width: 8em; }
+  body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-filter-year { flex: 0 0 auto; min-width: 9.2em; max-width: 11.4em; }
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-validity-tab,
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-search,
   body.catalog-table-on #catalogTableHost > .catalog-table-head .catalog-filter { height: 26px; font-size: 11.5px; }
@@ -15508,7 +15508,7 @@ html.is-phone .decision-notice,
     padding: 0 1px 0 3px;
     font-size: 10.5px;
   }
-  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-filter-year { max-width: 5.6em; }
+  body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-filter-year { min-width: 8.6em; max-width: 10.4em; }
   body.catalog-table-on #catalogTableHost > .catalog-b-dock-head .catalog-b-righthead .catalog-search {
     order: 2;
     flex: 1 1 88px;
