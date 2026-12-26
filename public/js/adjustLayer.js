@@ -55,9 +55,8 @@ const FILL_Z = 446;
 const LINE_Z = 449;
 const SCAN_Z = 450;
 const SCAN_TRANSPARENCY = 30;
-// Cùng độ dày ranh khu vực QHCT (2 px). Nét 5 px khi thu cả đồ án nuốt góc và trông như đứt đoạn.
-const LINE_STYLE = { color: CYAN, weight: 2, opacity: 1, dashArray: '10 6', dashOffset: '8', lineCap: 'butt', lineJoin: 'round', fill: false };
-const HOVER_STYLE = { color: '#60a5fa', weight: 4.6, lineJoin: 'round', fill: false };
+const LINE_STYLE = { color: CYAN, weight: 1.6, opacity: 1, dashArray: '4 2.5', dashOffset: '3', lineCap: 'butt', lineJoin: 'round', fill: false };
+const HOVER_STYLE = { color: '#60a5fa', weight: 2.4, dashArray: '4 2.5', dashOffset: '3', lineJoin: 'round', fill: false };
 export const ADJUST_PDF_MAX_BYTES = pdfMaxBytes(false);
 // Khóa lớp trong state.hiddenProjectLayers ("<Ten_QH>|dieu-chinh"), cùng cách lưu với PROJECT_LAYERS
 export const ADJUST_LAYER_KEY = 'dieu-chinh';

@@ -37,8 +37,7 @@ const ITEMS = {
   line: 'adj-items-line',
   circle: 'adj-items-circle',
   pat: 'adj-items-pat',
-  ranh: 'adj-items-ranh',
-  ranhCasing: 'adj-items-ranh-casing'
+  ranh: 'adj-items-ranh'
 };
 // Parity Leaflet adjustLayer: nền vệ tinh cắt theo ranh (che lô gốc) và ảnh scan đã định vị, mỗi hồ sơ một image source
 const WIPE_PREFIX = 'adj-wipe-';
@@ -59,14 +58,13 @@ export function adjustLotFillOpacity(pattern, styleOpacity) {
   return lotFillOpacity();
 }
 
-// Ranh ĐCCB: xanh dương đậm trên viền nền trắng tương phản (trước: cyan nhạt #22d3ee)
+// Ranh ĐCCB: xanh dương đậm, nét mảnh, đứt dày, không nền trắng dưới nét
 const RANH = '#0052ff';
-const RANH_HOVER = '#60a5fa'; // hover sáng rõ hơn mặc định #0052ff
-const RANH_CASING = 'rgba(255,255,255,0.92)';
-const RANH_W = 3.2;
-const RANH_HOVER_W = 4.6;
-const RANH_CASING_W = 5.5;
-const RANH_CASING_HOVER_W = 7.2;
+const RANH_HOVER = '#60a5fa';
+const RANH_W = 1.8;
+const RANH_HOVER_W = 2.6;
+const RANH_DASH = [2, 1];
+const RANH_CASING_OLD = 'adj-items-ranh-casing';
 let previewHandlers = null;
 let itemHandlers = null;
 let gesture = null;
@@ -136,22 +134,10 @@ function ensureItems(map) {
       'line-width': ['coalesce', ['get', 'strokeWidth'], 1.2]
     }
   });
-  if (!map.getLayer(ITEMS.ranhCasing)) {
-    // Viền nền trắng mảnh bên dưới nét đứt xanh dương: nổi rõ trên nền vệ tinh và lô vàng/đỏ
-    map.addLayer({
-      id: ITEMS.ranhCasing,
-      type: 'line',
-      source: ITEMS.src,
-      filter: ['==', ['get', 'kind'], 'boundary'],
-      layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: {
-        'line-color': RANH_CASING,
-        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_CASING_HOVER_W, RANH_CASING_W]
-      }
-    }, ANCHOR.tools);
+  if (map.getLayer(RANH_CASING_OLD)) {
+    try { map.removeLayer(RANH_CASING_OLD); } catch { /* */ }
   }
   if (!map.getLayer(ITEMS.ranh)) {
-    // Xanh dương đậm #0052ff 3,2 px nét đứt [4, 2]; rê chuột sáng #60a5fa ~4,6 px
     map.addLayer({
       id: ITEMS.ranh,
       type: 'line',
@@ -161,9 +147,12 @@ function ensureItems(map) {
       paint: {
         'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_HOVER, RANH],
         'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], RANH_HOVER_W, RANH_W],
-        'line-dasharray': [4, 2]
+        'line-dasharray': RANH_DASH
       }
     }, ANCHOR.tools);
+  } else {
+    map.setPaintProperty(ITEMS.ranh, 'line-width', ['case', ['boolean', ['feature-state', 'hover'], false], RANH_HOVER_W, RANH_W]);
+    map.setPaintProperty(ITEMS.ranh, 'line-dasharray', RANH_DASH);
   }
   if (!map.getLayer(ITEMS.pat)) {
     map.addLayer({
@@ -204,7 +193,7 @@ function groupIds(map) {
   return [
     ...[...wipeOn].map((id) => WIPE_PREFIX + id),
     ITEMS.fill, ITEMS.pat, ITEMS.line,
-    ITEMS.circle, ITEMS.ranhCasing, ITEMS.ranh,
+    ITEMS.circle, ITEMS.ranh,
     // Ảnh scan JPG trên mọi ranh ĐCCB lân cận — tránh nét đứt xanh đè lên bản vẽ đang xem
     ...[...scanOnGl.keys()].map((id) => SCAN_PREFIX + id)
   ].filter((id) => map.getLayer(id));
@@ -671,7 +660,7 @@ export function drawAdjustPreviewGl(opts) {
         fill: 'transparent',
         fillOpacity: 0,
         stroke: RANH,
-        strokeWidth: 5,
+        strokeWidth: 2.2,
         dash: 'ranh'
       },
       geometry: p.boundary
@@ -740,7 +729,7 @@ export function drawAdjustItemsGl(items, opts = {}) {
         fill: 'transparent',
         fillOpacity: 0,
         stroke: RANH,
-        strokeWidth: 2,
+        strokeWidth: RANH_W,
         dash: 'ranh'
       },
       geometry: it.boundary

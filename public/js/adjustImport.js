@@ -377,7 +377,7 @@ function drawPreview(fit = false) {
     });
   }
   const ring = L.geoJSON(p.boundary, {
-    interactive: false, renderer: lineRenderer, style: { color: RANH, weight: 5, dashArray: '10 6', dashOffset: '8', fill: false }
+    interactive: false, renderer: lineRenderer, style: { color: RANH, weight: 2.2, dashArray: '4 2.5', dashOffset: '3', fill: false }
   }).addTo(preview);
   if (scan && scan.georef && ScanOverlay) {
     scanLayer = new ScanOverlay(scan.url, cornersOf(scan.georef), { pane: SCAN_PANE, opacity: 1 - transparency / 100 }).addTo(map);

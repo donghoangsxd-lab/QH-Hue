@@ -41,7 +41,8 @@ assert.match(al, /wipes = paint\.filter\(\(it\) => active\.has\(it\.id\) && !wip
 assert.match(al, /scans = items\.filter\(\(it\) => it\.scan && scanOn\.has\(it\.id\)/);
 assert.match(al, /setAdjustScanOpacityGl\(id, 1 - value \/ 100\)/);
 assert.doesNotMatch(al, /setGeorefImage/, 'không dùng chung image georef của công cụ');
-assert.match(gl, /'line-dasharray': \[4, 2\]/); // ranh ĐCCB xanh dương nét đứt rõ [4, 2]
+assert.match(gl, /const RANH_DASH = \[2, 1\];/);
+assert.match(gl, /'line-dasharray': RANH_DASH/);
 assert.match(gl, /fillFilter: \['all', POLY, NOT_BOUNDARY\]/);
 assert.match(gl, /destination-in/);
 assert.match(gl, /GOOGLE_SAT_TILE_URLS/);

@@ -148,7 +148,7 @@ export function ensureFillLineCircle(map, {
           ['==', ['get', 'dash'], 'reject'], ['literal', [0.8, 1.5]],
           ['==', ['get', 'dash'], 'cross'], ['literal', [2, 1.5]],
           ['==', ['get', 'dash'], 'merged'], ['literal', [1, 1.6]],
-          ['==', ['get', 'dash'], 'ranh'], ['literal', [2.5, 1.5]],
+          ['==', ['get', 'dash'], 'ranh'], ['literal', [2, 1]],
           ['==', ['get', 'dash'], 'flash'], ['literal', [2, 1.5]],
           ['literal', [1, 0]]
         ],

@@ -9824,7 +9824,7 @@ body.project-review.la-page #projectReviewHost {
 .la-import-go { background: #a21caf; border-color: #d946ef; color: #fff; }
 
 /* Ranh điều chỉnh cục bộ trên bản đồ quy hoạch (adjustLayer.js) */
-.adj-glow { filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 6px #0052ff); }
+.adj-glow { filter: drop-shadow(0 0 4px #0052ff); }
 .adj-sat-clip { pointer-events: none; }
 .leaflet-adjustSat-pane, .leaflet-adjImportSat-pane { pointer-events: none !important; }
 .adj-lot-popup.pp-editable .lp-head { padding-right: 46px; }

@@ -82,7 +82,7 @@ assert.match(gl, /adjustLotFeatureAt/, 'bấm lô trong vùng vẫn chọn lô')
 assert.match(gl, /setFeatureState\(\{ source: ITEMS\.src, id: boundId \}, \{ hover: true \}\)/, 'highlight feature-state hover');
 assert.match(gl, /id: `adj-b-\$\{it\.id\}`/, 'ranh có properties.id để promoteId');
 assert.match(gl, /const RANH_HOVER = '#60a5fa'/, 'màu hover sáng hơn mặc định');
-assert.match(gl, /const RANH_HOVER_W = 4\.6/, 'nét hover dày rõ hơn mặc định 3.2');
+assert.match(gl, /const RANH_HOVER_W = 2\.6/, 'nét hover dày hơn mặc định 1.8');
 assert.match(gl, /tip: adjustBoundaryTipText\(qdProps\)/, 'properties.tip theo mẫu Quyết định số');
 assert.match(al, /adjustBoundaryTipText/, 'Leaflet tooltip đồng bộ mẫu tip');
 assert.match(tip, /normalizeQdNumber/, 'helper chuẩn hóa số QĐ');
