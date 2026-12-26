@@ -249,6 +249,25 @@ assert.ok(top.length >= 1);
 assert.equal(top[0].tenQH, 'QHPK Khu B – Đô thị mới An Văn Dương');
 assert.ok(top[0].confidence >= top[1]?.confidence || top.length === 1);
 
+// Chữ cái đơn Khu A/B không bị lọc: QĐ 498 không trùng số 497 vẫn chọn Khu B, không nhảy sang Khu A.
+const khuLetter = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ',
+    'Số: 498/QĐ-UBND',
+    'QUYẾT ĐỊNH',
+    'Về việc ban hành Quy định quản lý xây dựng theo đồ án quy hoạch phân khu Khu B – Đô thị mới An Văn Dương'
+  ].join(nl),
+  fileName: '498_QD-UBND_2023.pdf'
+});
+assert.ok(parser.tokensOf('Khu B').includes('b'));
+assert.ok(parser.tokensOf('QHPK Khu A').includes('a'));
+assert.ok(parser.tokensOf('QHPK Khu E').includes('e'));
+assert.ok(!parser.tokensOf('Điề u chỉnh').includes('u'));
+assert.ok(!parser.tokensOf('An Vân Dƣơng').includes('d'));
+const topLetter = parser.matchProjects(khuLetter, catalog, 3);
+assert.equal(topLetter[0].key, 'qhpk-khu-b');
+assert.notEqual(topLetter[0].key, 'qhpk-khu-a');
+
 // Chân Mây QĐ 308
 const chanMay = parser.parsePlanPdfMeta({
   text: [
