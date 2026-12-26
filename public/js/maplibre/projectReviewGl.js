@@ -141,14 +141,23 @@ function onClick(map, e) {
   handlers.onLotClick?.(props, e);
 }
 
+let reviewTipOn = false;
+
 function onMove(map, e) {
   const layers = queryLayers(map);
-  if (!layers.length) { hideTip(); return; }
+  if (!layers.length) return;
   const hits = map.queryRenderedFeatures(e.point, { layers });
   const tip = hits?.find((f) => f.properties?.tip)?.properties?.tip;
-  if (tip) showTip(tip, e.point);
-  else hideTip();
-  map.getCanvas().style.cursor = tip ? 'pointer' : '';
+  // Không có lô thẩm định: không xoá tip ranh ĐCCB / lớp khác đang hiện.
+  if (tip) {
+    reviewTipOn = true;
+    showTip(tip, e.point);
+    map.getCanvas().style.cursor = 'pointer';
+  } else if (reviewTipOn) {
+    reviewTipOn = false;
+    hideTip();
+    map.getCanvas().style.cursor = '';
+  }
 }
 
 function clearFeatureStates(map, phase) {

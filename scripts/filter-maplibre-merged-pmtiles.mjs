@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readMergedLotFeatures } from './lib/read-merged-lots.mjs';
 import { filterPendingSlivers } from './lib/pending-sliver-filter.mjs';
+import { remapMergedLotFeatures } from './lib/remap-merged-loai-dat.mjs';
 import { buildMergedPmtiles } from './lib/build-merged-pmtiles-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -119,7 +120,9 @@ async function processLayer(key, opts, args) {
   const pack = await readMergedLotFeatures(cachePath, { layerName: LAYER });
   console.log(`  unique=${pack.unique} hits=${pack.featureHits} tiles=${pack.tiles} z=${pack.header.minZoom}-${pack.header.maxZoom}`);
 
-  const parcels = pack.features.map(toParcel);
+  const remapped = remapMergedLotFeatures(pack.features);
+  console.log(`  remap loai_dat changed=${remapped.changed}`);
+  const parcels = remapped.features.map(toParcel);
   const { parcels: kept, stats } = filterPendingSlivers(parcels);
   console.log(`  filter keep=${kept.length} drop=${stats.dropped}`, JSON.stringify(stats));
 

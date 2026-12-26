@@ -5,6 +5,7 @@
 
 import { featureStableId } from './pick.js';
 import { areaM2FromProps, geometryAreaM2 } from './area.js';
+import { tileFragmentDedupKey } from '../tileEdgeLine.js';
 
 /** Cache geometry đủ lô theo promoteId — tránh viền chọn co lại khi tile ngoài viewport bị unload ở z19–20. */
 const fullGeomByLotId = new Map();
@@ -128,12 +129,13 @@ export function queryLotPieces(map, feat, { sourceLayer = 'lots' } = {}) {
   }
 
   if (!feats.length && feat?.geometry) return [feat];
-  // Dedup geometry trùng (cùng tile buffer / solid+pattern).
+  // Dedup geometry trùng (solid+pattern). Không lấy mỗi đỉnh đầu — hai mảnh
+  // cắt ô có thể chung góc nhưng bbox/số đỉnh khác, bỏ một mảnh thì union hụt.
   const seen = new Set();
   const unique = [];
   for (const f of feats) {
-    const key = JSON.stringify(f?.geometry?.coordinates?.[0]?.[0] || f?.geometry?.coordinates?.[0]);
-    if (seen.has(key)) continue;
+    const key = tileFragmentDedupKey(f);
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     unique.push(f);
   }

@@ -10,7 +10,7 @@ import { isLayerHidden } from '../projectFiles.js';
 import { schemesForLevel } from './planCatalog.js';
 import { planningQueryLayers } from './planning.js';
 import { isMapClickLocked } from './sketchSession.js';
-import { adjustHitAt } from './adjustGl.js';
+import { adjustHitAt, adjustLotFeatureAt } from './adjustGl.js';
 import { ranhOutlineFeatures } from './tileEdgeLine.js';
 import { schemeLotsWanted, SDD_QH_KEY } from './schemeLotsToggle.js';
 
@@ -335,8 +335,9 @@ function onRanhClick(e) {
   const map = mapGl();
   if (!map) return;
   if (e?.originalEvent?.defaultPrevented) return;
-  // Ranh / lô hồ sơ điều chỉnh cục bộ nằm trên: không chọn đồ án theo ranh (Leaflet chặn click lan)
+  // Nét ranh điều chỉnh hoặc lô điều chỉnh nằm trên: không chọn đồ án theo ranh.
   if (adjustHitAt(map, e.point)) return;
+  if (adjustLotFeatureAt(map, e.point)) return;
 
   // Ưu tiên lô nếu có trong point (handler lots đã return sớm khi không có lô).
   const lotIds = (typeof planningQueryLayers === 'function' ? planningQueryLayers() : [])

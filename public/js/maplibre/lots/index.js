@@ -24,7 +24,7 @@ import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enr
 import { resolveLotRoadAccess } from '../../lotRoadAccess.js';
 import { state } from '../../state.js';
 import { isMapClickLocked } from '../sketchSession.js';
-import { adjustHitAt } from '../adjustGl.js';
+import { adjustHitAt, adjustLotFeatureAt } from '../adjustGl.js';
 import { PROJECT_INFO_EVENT } from '../../projectFiles.js';
 import { displayNameForTenQH, plannedPopForTenQH, SOTAY_DISPLAY_EVENT } from '../../soTayDisplay.js';
 import {
@@ -35,7 +35,7 @@ import {
   repairLotPanelShell,
   HOST_ID_RIGHT
 } from './panel.js';
-import { ringLineFeaturesFromGeom } from '../tileEdgeLine.js';
+import { ringLineFeaturesFromGeom, ringLinesDropClipEdges } from '../tileEdgeLine.js';
 import { LEVEL_EVENT } from '../../mapLevel.js';
 import { bindLotsHoverHandler } from '../hoverHighlightGl.js';
 
@@ -195,7 +195,7 @@ function ensureOutlineLayers(map) {
       map.setLayoutProperty(OUTLINE_LINE, 'visibility', 'none');
     } catch { /* */ }
   }
-  // Hover lô: feature-state plan-*-highlight (motif hệ thống) — GeoJSON hover tắt để tránh mép tile.
+  // Hover lô: GeoJSON đã ghép mảnh — không stroke polygon tile (mép cắt ô).
   if (!map.getLayer(OUTLINE_HOVER)) {
     map.addLayer({
       id: OUTLINE_HOVER,
@@ -245,42 +245,49 @@ function geomForOutline(feat) {
 }
 
 /**
- * Viền chọn/hover chính: plan-*-highlight (feature-state trên vector source) — đủ mọi tile.
- * GeoJSON outline chỉ bổ sung khi đã ghép đủ Polygon (union thành công); không vẽ mảnh clip.
+ * Viền chọn/hover từ geometry đã ghép mảnh (fullLot). Không stroke polygon
+ * PMTiles — cạnh clip mép ô thành đường cắt thẳng.
  */
 function outlineLineFeats(map, feat, role) {
   const g = geomForOutline(feat);
   if (!g) return [];
-  // Chỉ Polygon/MultiPolygon đã union hoặc lấy từ index đầy đủ.
   if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return [];
   const src = String(feat?.source || '');
-  // Nguồn không-tile (vision / catalog): ring đầy đủ OK.
-  if (src.startsWith('axis-') || src === 'maplibre-lots-outline') {
+  if (src.startsWith('axis-') || src === 'maplibre-lots-outline' || g.type === 'Polygon') {
     return ringLineFeaturesFromGeom(g, { role });
   }
-  return ringLineFeaturesFromGeom(g, { role });
+  const clipZ = Math.max(0, Math.floor(Number(map?.getZoom?.()) || 0));
+  return ringLinesDropClipEdges(g, { role }, clipZ);
 }
 
 function setOutlineData(map, { selectedFeats = [], hoverFeat = null } = {}) {
   if (!map?.getSource(OUTLINE_SOURCE)) return;
   const features = [];
-  // Hover: chỉ feature-state (plan-*-highlight) — tránh viền cắt 1 tile dưới con trỏ.
+  const selectedIds = new Set();
   for (const f of selectedFeats) {
     const geometry = geomForOutline(f);
     if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon')) continue;
+    const id = f?.id ?? f?.properties?.id ?? f?.properties?.i;
+    if (id != null) selectedIds.add(String(id));
     features.push(...outlineLineFeats(map, f, 'sel'));
   }
-  // Không đẩy hoverFeat vào GeoJSON (đã clip theo tile).
-  void hoverFeat;
+  let hoverN = 0;
+  if (hoverFeat) {
+    const hid = hoverFeat.id ?? hoverFeat.properties?.id ?? hoverFeat.properties?.i;
+    if (hid == null || !selectedIds.has(String(hid))) {
+      const hoverLines = outlineLineFeats(map, hoverFeat, 'hover');
+      hoverN = hoverLines.length;
+      features.push(...hoverLines);
+    }
+  }
   map.getSource(OUTLINE_SOURCE).setData({ type: 'FeatureCollection', features });
   try {
     map.setLayoutProperty(OUTLINE_FILL, 'visibility', 'none');
     map.setPaintProperty(OUTLINE_FILL, 'fill-opacity', 0);
-    // OUTER ẩn mặc định — highlight vector source đảm nhiệm; GeoJSON chỉ khi có Polygon đủ.
-    const showOutline = features.length ? 'visible' : 'none';
-    map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', showOutline);
-    map.setLayoutProperty(OUTLINE_LINE, 'visibility', showOutline);
-    map.setLayoutProperty(OUTLINE_HOVER, 'visibility', 'none');
+    const showSel = selectedFeats.length ? 'visible' : 'none';
+    map.setLayoutProperty(OUTLINE_LINE_OUTER, 'visibility', showSel);
+    map.setLayoutProperty(OUTLINE_LINE, 'visibility', showSel);
+    map.setLayoutProperty(OUTLINE_HOVER, 'visibility', hoverN ? 'visible' : 'none');
   } catch { /* */ }
   raiseOutlineLayers(map);
 }
@@ -328,7 +335,7 @@ export function initLotInteraction(map, opts = {}) {
     const live = typeof planningQueryLayers === 'function' ? planningQueryLayers() : [];
     const fromOpt = Array.isArray(opts.layerIds) ? opts.layerIds : [];
     const qh756 = Array.isArray(QH756_PICK_LAYERS) ? QH756_PICK_LAYERS : [];
-    const ids = [...new Set([...live, ...fromOpt, ...qh756])];
+    const ids = [...new Set(['adj-items-fill', ...live, ...fromOpt, ...qh756])];
     return ids.filter((id) => map.getLayer(id));
   };
 
@@ -361,7 +368,10 @@ export function initLotInteraction(map, opts = {}) {
   };
 
   function queryAt(point) {
-    const layers = resolveLayers();
+    // Lô điều chỉnh nằm trên lô gốc: chọn đúng lô đang thấy, không lấy lô bị che bên dưới.
+    const adj = adjustLotFeatureAt(map, point);
+    if (adj) return [adj];
+    const layers = resolveLayers().filter((id) => id !== 'adj-items-fill');
     if (!layers.length) return [];
     try {
       return map.queryRenderedFeatures(point, { layers });
@@ -498,7 +508,7 @@ export function initLotInteraction(map, opts = {}) {
   const onClick = (e) => {
     if (destroyed) return;
     if (isMapClickLocked()) return;
-    // Trúng lô mới / ranh hồ sơ điều chỉnh cục bộ: thẻ điều chỉnh nhận click, không chọn lô gốc bên dưới
+    // Trúng nét ranh điều chỉnh cục bộ: mở hồ sơ, không chọn lô. Lòng vùng vẫn chọn lô như thường.
     if (adjustHitAt(map, e.point)) return;
     // Kéo bản đồ: MapLibre không fire click khi drag đủ xa — vẫn chặn nếu đang đo/công cụ.
     if (e?.originalEvent?.defaultPrevented) return;

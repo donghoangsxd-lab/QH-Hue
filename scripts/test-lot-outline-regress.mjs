@@ -16,7 +16,7 @@ const src = fs.readFileSync(path.join(root, 'public/js/maplibre/planning.js'), '
 const m = /id: ids\.line,\n\s+type: 'line',\n\s+source: oid,([\s\S]*?)\n    \}, before\);/.exec(src);
 assert.ok(m, 'không thấy khối addLayer ids.line');
 assert.ok(!/maxzoom/.test(m[1].replace(/\/\/.*$/gm, '')), 'line layer không được có maxzoom');
-assert.ok(/minzoom: minz/.test(m[1]), 'line layer minzoom = minzoom plan');
+assert.ok(/minzoom: lineMinZ/.test(m[1]), 'line layer minzoom = lineMinZ (chia đôi hạ về 0)');
 
 // 2. baseFilter đọc ma_do_an / s / bi_thay_the → feature viền phải mang các thuộc tính đó.
 const bf = /function baseFilter\(\) \{([\s\S]*?)\n\}/.exec(src);
@@ -28,6 +28,7 @@ assert.ok(sp, 'không thấy syncPlanOutlines');
 assert.ok(/lineProps\.ma_do_an\s*=/.test(sp[1]), 'viền phải mang ma_do_an (filter allowlist đồ án)');
 assert.ok(/lineProps\.bi_thay_the\s*=/.test(sp[1]), 'viền phải mang bi_thay_the');
 assert.ok(/outlineFeaturesFromPolygon\(f, clipZ, lineProps\)/.test(sp[1]));
+assert.ok(/tileFragmentDedupKey\(f\)/.test(sp[1]), 'dedup mảnh tile theo bbox + số đỉnh, không chỉ đỉnh đầu');
 // Fallback ring mảnh phải bỏ cạnh clip (không stroke ring thô của mảnh tile).
 assert.ok(/ringLinesDropClipEdges\(f\.geometry, lineProps, clipZ\)/.test(sp[1]));
 assert.ok(!/ringLineFeaturesFromGeom\(f\.geometry/.test(sp[1]));

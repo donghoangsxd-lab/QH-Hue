@@ -191,10 +191,75 @@ function levelRank(level) {
   return Object.prototype.hasOwnProperty.call(LEVEL_RANK, level) ? LEVEL_RANK[level] : 9;
 }
 
-function parsePlanDateMs(ngay) {
+export function parsePlanDateMs(ngay) {
   const m = String(ngay || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
   return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+/** Ô lọc: YYYY-MM-DD, dd/mm/yyyy, hoặc năm (đầu năm / cuối năm tùy phía). */
+export function parseCatalogDateBound(raw, edge = 'from') {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  m = s.match(/^(19\d{2}|20\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  return edge === 'to' ? Date.UTC(y, 11, 31) : Date.UTC(y, 0, 1);
+}
+
+/** Khoảng ngày phê duyệt; rỗng = không giới hạn. Năm đơn được hiểu là cả năm đó. */
+export function dateRangeOf(dateFrom, dateTo) {
+  return {
+    from: parseCatalogDateBound(dateFrom, 'from'),
+    to: parseCatalogDateBound(dateTo, 'to')
+  };
+}
+
+export function catalogDateInputValue(raw, edge = 'from') {
+  const ms = parseCatalogDateBound(raw, edge);
+  if (ms == null) return '';
+  const d = new Date(ms);
+  const y = d.getUTCFullYear();
+  const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${mo}-${day}`;
+}
+
+export function formatCatalogDateVi(raw, edge = 'from') {
+  const iso = catalogDateInputValue(raw, edge);
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export function yearOfCatalogDateBound(raw) {
+  const s = String(raw || '').trim();
+  const iso = s.match(/^(\d{4})-/);
+  if (iso) return iso[1];
+  const y = s.match(/^(19\d{2}|20\d{2})$/);
+  if (y) return y[1];
+  const vn = s.match(/\/(\d{4})$/);
+  return vn ? vn[1] : '';
+}
+
+function rowApprovalMs(row) {
+  const ms = parsePlanDateMs(row?.ngay);
+  if (ms != null) return ms;
+  if (Number.isFinite(row?.year)) return Date.UTC(row.year, 0, 1);
+  const y = planYearOf(row?.ngay);
+  return y ? Date.UTC(y, 0, 1) : null;
+}
+
+function dateInRange(ms, range) {
+  if (range.from == null && range.to == null) return true;
+  if (ms == null || !Number.isFinite(ms)) return false;
+  if (range.from != null && ms < range.from) return false;
+  if (range.to != null && ms > range.to) return false;
+  return true;
 }
 
 function parseVnNumber(raw) {
@@ -849,15 +914,7 @@ export function yearRangeOf(yearFrom, yearTo) {
   };
 }
 
-function yearInRange(y, range) {
-  if (!range.from && !range.to) return true;
-  if (!Number.isFinite(y)) return false;
-  if (range.from && y < range.from) return false;
-  if (range.to && y > range.to) return false;
-  return true;
-}
-
-/** Năm có trong sổ tay (đồ án cha và ĐCCB con), để đổ droplist «Từ năm» / «Đến năm». */
+/** Năm có trong sổ tay (đồ án cha và ĐCCB con), dùng cho biểu đồ theo năm. */
 export function catalogYearOptions(rows) {
   const years = new Set();
   for (const r of rows || []) {
@@ -877,8 +934,8 @@ export function filterCatalogRows(rows, {
   const lv = String(level || '').trim();
   const st = String(status || '').trim();
   const wd = String(ward || '').trim();
-  const range = yearRangeOf(yearFrom, yearTo);
-  const ranged = !!(range.from || range.to);
+  const range = dateRangeOf(yearFrom, yearTo);
+  const ranged = range.from != null || range.to != null;
   const out = [];
   for (const r0 of rows || []) {
     if (lv && r0.level !== lv) continue;
@@ -889,13 +946,13 @@ export function filterCatalogRows(rows, {
       const list = Array.isArray(r0.wards) ? r0.wards : [];
       if (!list.includes(wd) && matchCatalogWard(r0.ward) !== wd) continue;
     }
-    // Khoảng năm: đồ án cha theo ngày phê duyệt, ĐCCB con theo ngày ĐCCB.
+    // Khoảng ngày: đồ án cha theo ngày phê duyệt, ĐCCB con theo ngày ĐCCB.
     // Cha ngoài kỳ vẫn hiện nếu có ĐCCB trong kỳ (rangeHit = false).
     let r = r0;
     if (ranged) {
-      const parentHit = yearInRange(r0.year, range);
+      const parentHit = dateInRange(rowApprovalMs(r0), range);
       const kids = (Array.isArray(r0.children) ? r0.children : [])
-        .filter((c) => yearInRange(planYearOf(c.ngay), range));
+        .filter((c) => dateInRange(parsePlanDateMs(c.ngay) ?? rowApprovalMs(c), range));
       if (!parentHit && !kids.length) continue;
       r = {
         ...r0,

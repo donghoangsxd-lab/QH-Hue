@@ -21,7 +21,8 @@ import {
   EMPTY_OUTLINE_FC,
   outlineFeaturesFromPolygon,
   ringLinesDropClipEdges,
-  dropClipEdgeLines
+  dropClipEdgeLines,
+  tileFragmentDedupKey
 } from './tileEdgeLine.js';
 import { queueRanhApply } from './ranhLayer.js';
 
@@ -296,7 +297,7 @@ function setLayersVisibility(map, slug, visible) {
   const vis = visible ? 'visible' : 'none';
   for (const [key, id] of Object.entries(ids)) {
     if (!map.getLayer(id)) continue;
-    // highlight: luôn visible khi plan bật — opacity theo feature-state (không GeoJSON clip).
+    // highlight giữ lớp/feature-state; nét chọn/hover vẽ GeoJSON đã ghép mảnh.
     map.setLayoutProperty(id, 'visibility', vis);
   }
   const hiHalo = `${ids.highlight}-halo`;
@@ -522,10 +523,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       const paint = resolveLotPaint(props, { images: imageSet });
       if (!paint.strokeOn) continue;
       const fid = f.id ?? props.id ?? props.i;
-      const c0 = f.geometry.type === 'Polygon'
-        ? f.geometry.coordinates?.[0]?.[0]
-        : f.geometry.coordinates?.[0]?.[0]?.[0];
-      const sig = `${f.source}:${fid}:${c0?.[0]}:${c0?.[1]}`;
+      // White + pattern trùng hình; hai mảnh tile khác nhau có thể trùng đỉnh đầu.
+      const sig = `${f.source}:${fid}:${tileFragmentDedupKey(f)}`;
       if (seen.has(sig)) continue;
       seen.add(sig);
       const ink = outlineInk(paint);
@@ -783,9 +782,9 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       // Không đặt maxzoom: GeoJSON outline source không bị giới hạn zoom; outline luôn hiện.
     }, before);
 
-    // Viền chọn/hover: line trên CÙNG vector source + feature-state (promoteId).
-    // Không vẽ từ geometry queryRenderedFeatures (đã clip 1 tile → viền cắt thẳng).
-    // Hover = motif hệ thống (halo mềm + nét sáng mỏng); selected giữ trắng đậm hơn.
+    // Giữ lớp highlight + feature-state (promoteId) nhưng không stroke polygon tile:
+    // cạnh clip mép ô hiện thành đường cắt thẳng khi chọn/hover. Viền chọn/hover
+    // vẽ từ GeoJSON đã ghép mảnh (lots/index.js).
     const hiFilter = filter || null;
     const hiHaloId = `${ids.highlight}-halo`;
     map.addLayer({
@@ -802,22 +801,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
       },
       paint: {
         'line-color': 'rgba(255,255,255,0.45)',
-        'line-width': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          5,
-          ['boolean', ['feature-state', 'hover'], false],
-          4,
-          0
-        ],
-        'line-opacity': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          0.55,
-          ['boolean', ['feature-state', 'hover'], false],
-          1,
-          0
-        ],
+        'line-width': 0,
+        'line-opacity': 0,
         'line-blur': 0.6
       },
       ...(hiFilter ? { filter: hiFilter } : {})
@@ -843,22 +828,8 @@ export function addPlanningLayers(map, plans = PROTO_PLANS, opts = {}) {
           '#e0f2fe',
           '#ffffff'
         ],
-        'line-width': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          2.5,
-          ['boolean', ['feature-state', 'hover'], false],
-          1.6,
-          0
-        ],
-        'line-opacity': [
-          'case',
-          ['boolean', ['feature-state', 'selected'], false],
-          1,
-          ['boolean', ['feature-state', 'hover'], false],
-          1,
-          0
-        ]
+        'line-width': 0,
+        'line-opacity': 0
       },
       ...(hiFilter ? { filter: hiFilter } : {})
     }, before);

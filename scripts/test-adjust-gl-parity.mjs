@@ -1,4 +1,4 @@
-// Điều chỉnh cục bộ QHPK trên MapLibre: parity Leaflet adjustLayer (ranh nét đứt, che quy hoạch cũ, ảnh scan, chặn click lô gốc).
+// Điều chỉnh cục bộ QHPK trên MapLibre: parity Leaflet adjustLayer (ranh nét đứt, che quy hoạch cũ, ảnh scan, click ranh / chọn lô trong vùng).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { wipeGrid, scanCorners, bboxOf, pointInGeom, lngLatToWorld, tileToLngLat } from '../public/js/maplibre/adjustWipeMath.js';
@@ -34,7 +34,7 @@ assert.equal(pointInGeom([1, 1], poly), true);
 assert.equal(pointInGeom([5, 5], poly), false, 'lỗ');
 assert.equal(pointInGeom([11, 5], poly), false);
 
-// Nối dây: adjustLayer truyền nền che + mọi scan; adjustGl ranh nét đứt 2 px, ranh không tô nền, chặn click lô gốc
+// Nối dây: adjustLayer truyền nền che + mọi scan; adjustGl ranh nét đứt 2 px, ranh không tô nền, chỉ nét ranh chặn click lô
 const al = fs.readFileSync(new URL('../public/js/adjustLayer.js', import.meta.url), 'utf8');
 const gl = fs.readFileSync(new URL('../public/js/maplibre/adjustGl.js', import.meta.url), 'utf8');
 assert.match(al, /wipes = paint\.filter\(\(it\) => active\.has\(it\.id\) && !wipeOff\.has\(it\.id\)\)/);
@@ -79,6 +79,14 @@ assert.match(css, /#adjDccbCard\.leaflet-popup\.dock-card \{[\s\S]*?background:\
 
 for (const f of ['lotClick.js', 'lots/index.js', 'schemeBridgeGl.js']) {
   const t = fs.readFileSync(new URL('../public/js/maplibre/' + f, import.meta.url), 'utf8');
-  assert.match(t, /if \(adjustHitAt\(map, e\.point\)\) return;/, f + ' chặn click trúng lô / ranh điều chỉnh');
+  assert.match(t, /if \(adjustHitAt\(map, e\.point\)\) return;/, f + ' chặn click trúng nét ranh điều chỉnh');
 }
+assert.match(gl, /export function adjustLotFeatureAt/, 'lô điều chỉnh chọn được như lô thường');
+assert.doesNotMatch(
+  gl.slice(gl.indexOf('export function adjustHitAt'), gl.indexOf('function adjustLotCardProps')),
+  /kind === 'lot'/,
+  'adjustHitAt không nuốt click lô trong vùng'
+);
+const lotsIdx = fs.readFileSync(new URL('../public/js/maplibre/lots/index.js', import.meta.url), 'utf8');
+assert.match(lotsIdx, /adjustLotFeatureAt\(map, point\)/, 'click lô trong vùng ĐCCB chọn lô điều chỉnh đang hiện');
 console.log('test-adjust-gl-parity: ok');

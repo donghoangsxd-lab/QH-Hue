@@ -422,8 +422,24 @@ function pickHoverHit(map, point) {
     if (feats[0]) return { group: g, feat: feats[0] };
   }
 
+  // Nét ranh điều chỉnh: adjustGl highlight ranh, không hover lô / thửa / ranh đồ án bên dưới.
+  try {
+    if (map.getLayer('adj-items-ranh')) {
+      const box = [[point.x - HIT_PAD, point.y - HIT_PAD], [point.x + HIT_PAD, point.y + HIT_PAD]];
+      if ((map.queryRenderedFeatures(box, { layers: ['adj-items-ranh'] }) || []).length) return null;
+    }
+  } catch { /* */ }
+
   // 2) Lô SDĐ / ĐCCB — khóa khi pha trắng giao thông
   if (!trafficWashOn()) {
+    let adjLot = null;
+    try {
+      if (map.getLayer('adj-items-fill')) {
+        adjLot = (map.queryRenderedFeatures(point, { layers: ['adj-items-fill'] }) || [])
+          .find((f) => f.properties?.kind === 'lot' && !f.properties?.preview) || null;
+      }
+    } catch { /* */ }
+    if (adjLot) return { group: HOVER_GROUPS.lots, feat: adjLot };
     const layers = hoverLayersForGroup(HOVER_GROUPS.lots, map);
     const feats = queryBox(map, point, layers);
     const top = pickTop(feats);
