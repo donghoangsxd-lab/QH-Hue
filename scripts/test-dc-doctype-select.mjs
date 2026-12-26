@@ -88,6 +88,38 @@ assert.equal(qdql.docKind, 'regulation');
 assert.equal(selectLabelFor(qdql.docKind), 'Quy định quản lý');
 assert.equal(parser.docKindLabel(qdql.docKind, false), 'Quy định quản lý');
 
+// Quy định quản lý ban hành bằng quyết định — kể cả PDF.js tách «Quy đị nh»
+const qd498 = parser.parsePlanPdfMeta({
+  text: [
+    'ỦY BAN NHÂN DÂN TỈNH THỪA THIÊN HUẾ',
+    'Số: 498/QĐ-UBND',
+    'Huế, ngày 09 tháng 3 năm 2023',
+    'QUYẾT ĐỊNH',
+    'Về việc ban hành Quy đị nh quản lý xây dựng theo đồ án',
+    'Điều chỉnh quy hoạch phân khu Khu B - Đô thị mới An Vân Dương',
+    'ỦY BAN NHÂN DÂN TỈNH',
+    'Căn cứ Luật Quy hoạch đô thị ngày 17 tháng 6 năm 2009;'
+  ].join(nl),
+  fileName: '498_QD-UBND_2023_nen_v2.pdf'
+});
+assert.equal(qd498.docKind, 'regulation');
+assert.equal(qd498.decisionNo, '498/QĐ-UBND');
+assert.equal(selectLabelFor(qd498.docKind), 'Quy định quản lý');
+assert.equal(parser.docKindLabel(qd498.docKind, false), 'Quy định quản lý');
+assert.equal(parser.docKindToAttachRole(qd498.docKind), 'quy-dinh');
+
+// Quy định quản lý dạng thuyết minh đính kèm
+const qlTm = parser.parsePlanPdfMeta({
+  text: [
+    'THUYẾT MINH ĐÍNH KÈM',
+    'QUY ĐỊNH QUẢN LÝ',
+    'Theo đồ án quy hoạch phân khu Khu B – Đô thị mới An Vân Dương'
+  ].join(nl),
+  fileName: 'TM-QDQL-Khu-B.pdf'
+});
+assert.equal(qlTm.docKind, 'regulation');
+assert.equal(selectLabelFor(qlTm.docKind), 'Quy định quản lý');
+
 // Thuyết minh (đủ chữ để không bị coi scan; + tên file TM-)
 const tm = parser.parsePlanPdfMeta({
   text: [

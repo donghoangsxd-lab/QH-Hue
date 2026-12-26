@@ -50,18 +50,38 @@ export function foldCompact(s) {
   return fold(s).replace(/\s+/g, '');
 }
 
+function asciiToken(t) {
+  return String(t || '').replace(/[\u0001\u0002]/g, '');
+}
+
+/** Giữ chữ cái đơn cạnh «khu» (Khu A/B/C/D/E); bỏ mảnh một chữ do PDF tách «Dương», «Điều». */
+function keepMatchTokens(tokens) {
+  return tokens.filter((t, i) => {
+    const ascii = asciiToken(t);
+    if (ascii.length >= 2) return true;
+    if (!/^[a-z]$/.test(ascii)) return false;
+    const prev = asciiToken(tokens[i - 1]);
+    const next = asciiToken(tokens[i + 1]);
+    return prev === 'khu' || next === 'khu';
+  });
+}
+
 export function tokensOf(s) {
-  return fold(s)
-    .replace(/[^a-z0-9]+/g, ' ')
-    .split(/\s+/)
-    .filter((t) => t.length >= 2);
+  return keepMatchTokens(
+    fold(s)
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+  );
 }
 
 function tokensShape(s) {
-  return foldShape(s)
-    .replace(/[^a-z0-9\u0001\u0002]+/g, ' ')
-    .split(/\s+/)
-    .filter((t) => t.length >= 2);
+  return keepMatchTokens(
+    foldShape(s)
+      .replace(/[^a-z0-9\u0001\u0002]+/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+  );
 }
 
 const PHRASE_FIXES = [
@@ -243,10 +263,62 @@ function detectLocalAdjustment(text, fileName) {
   return false;
 }
 
+function compactFold(s) {
+  return fold(s).replace(/\s+/g, '');
+}
+
+function regulationPhrase(s) {
+  const compact = compactFold(s);
+  return /quydinhquanly|quychequanly|qdql|qlqh/.test(compact);
+}
+
+/** «Về việc …» — căn cứ để biết QĐ phê duyệt đồ án hay ban hành quy định. */
+function decisionSubject(text) {
+  const flat = fold(cleanLine(text));
+  const m = flat.match(/ve viec\s+(.{8,280}?)(?=\s+(?:uy ban|thu tuong|can cu|quyet dinh|dieu\s*1)\b|$)/);
+  return m ? m[1] : '';
+}
+
+/**
+ * Quy định quản lý được nhận khi là văn bản riêng, thuyết minh đính kèm,
+ * hoặc quyết định ban hành / phê duyệt quy định. QĐ phê duyệt đồ án mà Điều 2
+ * chỉ «ban hành kèm theo quy định» vẫn là quyết định.
+ */
+function isRegulationDocument(text, fileName) {
+  const fileFlat = fold(fileName || '');
+  const header = fold(headerRegion(text));
+  const subject = decisionSubject(text);
+  const subjectCompact = subject.replace(/\s+/g, '');
+  const lead = fold(String(text || '')).slice(0, 500);
+  const leadCompact = lead.replace(/\s+/g, '');
+
+  const issuesRegulation = /(?:banhanh|pheduyet)(?:kemtheo)?(?:quydinhquanly|quychequanly)/.test(subjectCompact)
+    || (regulationPhrase(subject) && /banhanh|pheduyet/.test(subjectCompact));
+  if (issuesRegulation) return true;
+
+  const approvesPlan = /(?:pheduyet|dieuchinh(?:cucbo)?)(?:doan)?(?:quyhoach|qhpk|qhct|qhc)/.test(subjectCompact);
+  if (approvesPlan) return false;
+
+  if (regulationPhrase(fileFlat)) return true;
+
+  const titleLead = (header || lead).slice(0, 320);
+  const titleCompact = titleLead.replace(/\s+/g, '');
+  if (/quydinhquanly|quychequanly/.test(titleCompact) && !/^.{0,40}quyetdinh/.test(titleCompact)) return true;
+
+  // Thuyết minh đính kèm: tên file hoặc tiêu đề là thuyết minh, phần đầu văn bản là quy định quản lý.
+  const explanationShell = /thuyetminh/.test(titleCompact)
+    || /thuyetminh|\(tm\)|_tm_|-tm-|\btm\b/.test(fileFlat);
+  if (explanationShell && /quydinhquanly|quychequanly/.test(leadCompact)) return true;
+
+  if (regulationPhrase(header) && !/quyetdinh/.test(compactFold(header)) && !approvesPlan) return true;
+  return false;
+}
+
 function detectDocKind(text, fileName, isLocal) {
   const header = fold(headerRegion(text));
   const fileFlat = fold(fileName || '');
   const flat = fold(`${text || ''} ${fileName || ''}`);
+  if (isRegulationDocument(text, fileName)) return 'regulation';
   // Thuyết minh: tiêu đề / tên file (TM-…, (TM), _tm_; không nuốt mọi «tm» trong QĐ).
   if (
     (/thuyet minh|thuyetminh/.test(header) || /thuyet minh|thuyetminh|\(tm\)|_tm_|-tm-|\btm\b/.test(fileFlat))
@@ -270,7 +342,6 @@ function detectDocKind(text, fileName, isLocal) {
     || /so:\s*\d+\s*\/\s*qd|\/qd-|\bqd[-_.]?\d|\d+[-_.]?qd\b/.test(fileFlat)
     || /phe duyet quy hoach|dieu chinh quy hoach|dieu chinh cuc bo|\bdccb\b/.test(header);
   if (decisionHead) return 'decision';
-  // Quy định quản lý: tiêu đề / tên file, hoặc toàn văn khi không phải QĐ.
   if (
     /quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(header)
     || /quy dinh quan ly|quy che quan ly|qdql|\bqlqh\b/.test(fileFlat)
