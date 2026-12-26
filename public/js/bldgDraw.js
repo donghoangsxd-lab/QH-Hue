@@ -11,6 +11,10 @@ import {
   FLOOR_M, additionLabel, applyAddition, coverRings, newAdditionId, normalizeRing, parseAdditionPack, ringIssue
 } from './bldgAdditions.js';
 import { isMapDragClick } from './mapGesture.js';
+import { mlReady, mapGl, openGlHtmlPopup, closeGlHtmlPopup, glHtmlPopupEl } from './maplibre/hostGl.js';
+import {
+  paintBldgAdditionsGl, clearBldgAdditionsGl, paintBldgDraftGl, clearBldgDraftGl, bindGlMove, unbindGlMove
+} from './maplibre/adminHostGl.js';
 
 const PART_PANE = 'gbaPartPane';
 const PART_Z = 409;
@@ -35,6 +39,29 @@ let restoreDbl = null;
 const isAdmin = () => state.currentUserRole === 'ADMIN' && !!state.authToken;
 const drawing = () => state.adminDrawMode === 'bldg';
 const mine = (feature) => !feature.by || feature.by === (state.authUser && state.authUser.email);
+const glOn = () => !map && mlReady();
+const hostMap = () => map || mapGl();
+
+function closeHostPopup() {
+  if (glOn()) closeGlHtmlPopup();
+  else {
+    map?.closePopup();
+    planMap?.closePopup();
+  }
+}
+
+function pixelGap(a, b) {
+  const m = hostMap();
+  if (!m || !a || !b) return Infinity;
+  if (map && typeof map.latLngToContainerPoint === 'function') {
+    const pa = map.latLngToContainerPoint(a);
+    const pb = map.latLngToContainerPoint(L.latLng(b.lat, b.lng));
+    return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+  }
+  const pa = m.project([a.lng, a.lat]);
+  const pb = m.project([b.lng, b.lat]);
+  return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+}
 
 function pane(m) {
   if (!m.getPane(PART_PANE)) {
@@ -184,6 +211,10 @@ function paint() {
   if (!feetOn) {
     draftLayer?.remove(); draftLayer = null;
     guide?.remove(); guide = null;
+    if (glOn()) {
+      clearBldgAdditionsGl();
+      clearBldgDraftGl();
+    }
     return;
   }
   const hidden = draft && draft.id;
@@ -191,6 +222,23 @@ function paint() {
   const fc = featuresOf(list);
   if (map) layerL = addSaved(map, fc);
   if (planMap) layerR = addSaved(planMap, fc);
+  if (glOn()) {
+    const feats = (fc.features || []).map((f) => {
+      const role = f.properties?.role;
+      const fill = role === 'podium' ? '#ffedd5' : role === 'tower' ? '#9a3412'
+        : (GBA_FLOOR_COLORS[floorClassIndex(null, f.properties?.floors)] || GBA_FLOOR_COLORS[0]);
+      return {
+        ...f,
+        properties: {
+          ...(f.properties || {}),
+          fill,
+          fillOpacity: role === 'podium' ? 0.4 : 0.45,
+          line: role === 'podium' ? '#fdba74' : '#431407'
+        }
+      };
+    });
+    paintBldgAdditionsGl(feats);
+  }
   refreshZoom();
   renderDraft();
 }
@@ -198,6 +246,24 @@ function paint() {
 function renderDraft() {
   if (draftLayer) draftLayer.clearLayers();
   guide?.remove(); guide = null;
+  if (glOn()) {
+    if (!phase && !(draft && draft.ring)) {
+      clearBldgDraftGl();
+      return;
+    }
+    paintBldgDraftGl({
+      vertices: phase ? vertices : [],
+      ring: draft && draft.ring && phase !== 'outer' ? draft.ring : null,
+      towerRing: draft && draft.tower && draft.tower.ring && phase !== 'tower' ? draft.tower.ring : null
+    });
+    const info = $('bldgDrawInfo');
+    if (info && phase) {
+      info.textContent = phase === 'tower'
+        ? `${vertices.length} đỉnh ranh tháp. Khép khi đủ 3 đỉnh, nằm trong dấu chân.`
+        : `${vertices.length} đỉnh. Khép khi đủ 3 đỉnh, hoặc bấm lại đỉnh đầu.`;
+    }
+    return;
+  }
   if (!map || !phase && !(draft && draft.ring)) {
     if (draftLayer) { draftLayer.remove(); draftLayer = null; }
     return;
@@ -248,7 +314,17 @@ function renderDraft() {
 }
 
 function onGuide(e) {
-  if (!phase || !vertices.length || !draftLayer) return;
+  if (!phase || !vertices.length) return;
+  if (glOn()) {
+    paintBldgDraftGl({
+      vertices,
+      ring: draft && draft.ring && phase !== 'outer' ? draft.ring : null,
+      towerRing: draft && draft.tower && draft.tower.ring && phase !== 'tower' ? draft.tower.ring : null,
+      guide: e.latlng
+    });
+    return;
+  }
+  if (!draftLayer) return;
   guide?.remove();
   const last = vertices[vertices.length - 1];
   guide = L.polyline([[last.lat, last.lng], [e.latlng.lat, e.latlng.lng]], {
@@ -266,10 +342,12 @@ function setPhase(next) {
       map.doubleClickZoom.disable();
     }
     map?.on('mousemove', onGuide);
+    if (glOn()) bindGlMove('bldg', (ll) => { if (ll) onGuide({ latlng: ll }); });
     setDrawAssist('bldg', true);
   } else {
     if (drawing()) state.adminDrawMode = null;
     map?.off('mousemove', onGuide);
+    if (glOn()) unbindGlMove('bldg');
     guide?.remove(); guide = null;
     setDrawAssist('bldg', false);
     if (restoreDbl != null && map) {
@@ -278,6 +356,7 @@ function setPhase(next) {
     }
   }
   map?.getContainer()?.classList.toggle('bldg-draw', !!next);
+  try { mapGl()?.getContainer?.()?.classList.toggle('bldg-draw', !!next); } catch { /* */ }
   const box = $('bldgDrawBox');
   if (box) box.hidden = !next;
   syncBtn();
@@ -305,7 +384,7 @@ function startTower() {
   if (draft.tower && draft.tower.ring) {
     draft.tower.ring.slice(0, -1).forEach(([lng, lat]) => vertices.push({ lng, lat }));
   }
-  map?.closePopup();
+  closeHostPopup();
   setPhase('tower');
 }
 
@@ -400,13 +479,20 @@ function openForm(targetMap, item) {
   vertices = [];
   setPhase(null);
   paint();
-  const host = targetMap || map;
+  const host = targetMap || hostMap();
   if (!host) return;
-  const pop = L.popup({ className: 'gba-floor-pop', closeButton: true, autoPan: true, maxWidth: 260 })
-    .setLatLng(centroid(draft.ring))
-    .setContent(formHtml(draft))
-    .openOn(host);
-  const form = pop.getElement()?.querySelector('form');
+  let form = null;
+  if (glOn() || (host && typeof host.getCanvas === 'function' && typeof host.hasLayer !== 'function')) {
+    const c = centroid(draft.ring);
+    openGlHtmlPopup(c[1], c[0], formHtml(draft), { maxWidth: '260px' });
+    form = glHtmlPopupEl()?.querySelector('form');
+  } else {
+    const pop = L.popup({ className: 'gba-floor-pop', closeButton: true, autoPan: true, maxWidth: 260 })
+      .setLatLng(centroid(draft.ring))
+      .setContent(formHtml(draft))
+      .openOn(host);
+    form = pop.getElement()?.querySelector('form');
+  }
   if (!form) return;
   const splitBox = form.querySelector('[data-split]');
   const whole = form.querySelector('[data-whole]');
@@ -422,11 +508,11 @@ function openForm(targetMap, item) {
   form.querySelector('[data-tower]')?.addEventListener('click', () => startTower());
   form.querySelector('[data-redraw]')?.addEventListener('click', () => {
     readFormIntoDraft();
-    host.closePopup();
+    closeHostPopup();
     startOuter();
   });
   form.querySelector('[data-cancel]')?.addEventListener('click', () => {
-    host.closePopup();
+    closeHostPopup();
     draft = null;
     paint();
   });
@@ -477,8 +563,7 @@ async function send(body) {
   draft = null;
   vertices = [];
   remember(parseAdditionPack({ v: 1, saved: data.at, features: data.features }));
-  map?.closePopup();
-  planMap?.closePopup();
+  closeHostPopup();
   showToast(body.op === 'delete' ? 'Đã xóa dấu chân.' : 'Đã lưu dấu chân.', 'success');
 }
 
@@ -502,7 +587,7 @@ function closeRing() {
     draft.tower = { ring: probe.pack.features[0].tower.ring, floors: draft.tower?.floors || probe.pack.features[0].tower.floors };
     vertices = [];
     setPhase(null);
-    openForm(map, draft);
+    openForm(hostMap(), draft);
     return;
   }
   const issue = ringIssue(vertices.map((v) => [v.lng, v.lat]));
@@ -514,26 +599,18 @@ function closeRing() {
   draft.ring = ring;
   vertices = [];
   setPhase(null);
-  openForm(map, draft);
+  openForm(hostMap(), draft);
 }
 
 export function handleBldgDrawClick(latlng) {
   if (!isAdmin() || !phase || !latlng) return;
   const first = vertices[0];
-  if (first && vertices.length >= 3 && map) {
-    const a = map.latLngToContainerPoint(latlng);
-    const b = map.latLngToContainerPoint(L.latLng(first.lat, first.lng));
-    if (Math.hypot(a.x - b.x, a.y - b.y) <= 10) {
-      closeRing();
-      return;
-    }
+  if (first && vertices.length >= 3 && pixelGap(latlng, first) <= 10) {
+    closeRing();
+    return;
   }
   const last = vertices[vertices.length - 1];
-  if (last && map) {
-    const a = map.latLngToContainerPoint(latlng);
-    const b = map.latLngToContainerPoint(L.latLng(last.lat, last.lng));
-    if (Math.hypot(a.x - b.x, a.y - b.y) <= 6) return;
-  }
+  if (last && pixelGap(latlng, last) <= 6) return;
   vertices.push({ lat: latlng.lat, lng: latlng.lng });
   renderDraft();
 }
@@ -550,7 +627,8 @@ export function syncBldgFeet(on) {
 }
 
 function ensureBar() {
-  if ($('bldgDrawBox') || !map) return;
+  const host = hostMap();
+  if ($('bldgDrawBox') || !host) return;
   const bar = document.createElement('div');
   bar.id = 'bldgDrawBox';
   bar.className = 'bldg-draw-bar';
@@ -561,21 +639,36 @@ function ensureBar() {
       <button type="button" class="layer-mini-btn" id="btnBldgClose">Khép</button>
       <button type="button" class="layer-mini-btn" id="btnBldgCancel">Hủy</button>
     </div>`;
-  map.getContainer().appendChild(bar);
-  L.DomEvent.disableClickPropagation(bar);
-  L.DomEvent.disableScrollPropagation(bar);
+  host.getContainer().appendChild(bar);
+  if (globalThis.L?.DomEvent) {
+    L.DomEvent.disableClickPropagation(bar);
+    L.DomEvent.disableScrollPropagation(bar);
+  } else {
+    bar.addEventListener('click', (ev) => ev.stopPropagation());
+  }
 }
 
 export function initBldgDraw() {
-  if (!map) return;
+  if (!map && !mlReady()) return;
   ensureBar();
   document.addEventListener('qh-admin-changed', () => { syncBtn(); paint(); });
   syncBtn();
   document.addEventListener(TOOL_START_EVENT, (e) => {
     if (e.detail !== 'bldg' && phase) stopDraw(true);
   });
-  map.on('zoomend', refreshZoom);
+  map?.on('zoomend', refreshZoom);
   planMap?.on('zoomend', refreshZoom);
+  if (glOn()) {
+    const m = mapGl();
+    m?.on('click', 'ml-bldg-add-fill', (e) => {
+      if (isMapDragClick() || phase || floorEdit) return;
+      const id = e.features?.[0]?.properties?.id;
+      const found = pack.features.find((item) => item.id === id);
+      if (!found || !clickable({ properties: { by: found.by } })) return;
+      e.preventDefault?.();
+      openForm(m, { ...found, tower: found.tower ? { ...found.tower } : null });
+    });
+  }
   $('btnGbaDraw')?.addEventListener('click', () => {
     if (!isAdmin()) return;
     if (phase) stopDraw(true);
@@ -593,7 +686,7 @@ export function initBldgDraw() {
     if (phase === 'tower' && draft && draft.ring) {
       vertices = [];
       setPhase(null);
-      openForm(map, draft);
+      openForm(hostMap(), draft);
       return;
     }
     stopDraw(true);

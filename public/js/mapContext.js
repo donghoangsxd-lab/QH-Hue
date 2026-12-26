@@ -317,7 +317,17 @@ function canShowSketchClone() {
   const outlined = getSketchCloneSources();
   if (outlined.length === 1) return true;
   if (outlined.length > 1) return false;
-  return !!openParcelSketchSource();
+  if (openParcelSketchSource()) return true;
+  try {
+    const lots = window.__maplibreLots?.api?.getSelection?.() || [];
+    if (lots.length === 1 && lots[0]?.feat?.geometry) return true;
+  } catch { /* */ }
+  const parcelHost = document.getElementById('maplibreParcelPanel');
+  if (parcelHost && parcelHost.classList.contains('is-open')) return true;
+  try {
+    if (state.focusedProject) return true;
+  } catch { /* */ }
+  return !!(state.selectedWard && state.selectedWard !== 'Thành phố Huế');
 }
 
 function placeFly(anchor, fly) {
@@ -545,8 +555,15 @@ async function openMenu(ev, latlng, targetMap) {
     } else if (act === 'note') {
       openNoteEditor(ev, { lat: latlng.lat, lng: latlng.lng });
     } else if (act === 'sketch-clone') {
-      try { cloneSelectionToSketch(); }
-      catch (err) {
+      try {
+        if (isMapLibreHost(targetMap)) {
+          import('./maplibre/adminHostGl.js').then(async ({ cloneSelectionToSketchGl }) => {
+            const cloned = await cloneSelectionToSketchGl();
+            if (!cloned) showToast('Hãy chọn thửa đất, lô quy hoạch, đồ án hoặc phường/xã trước khi nhân bản.', 'info');
+            else showToast(`Đã nhân bản ${cloned.count} ranh thành phác thảo`, 'success');
+          }).catch(() => showToast('Chưa nhân bản được ranh đang chọn.', 'info'));
+        } else cloneSelectionToSketch();
+      } catch (err) {
         console.warn('[map-ctx] sketch-clone', err);
         showToast('Chưa nhân bản được ranh đang chọn.', 'info');
       }

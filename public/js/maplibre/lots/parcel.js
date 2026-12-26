@@ -10,6 +10,9 @@
  */
 
 import { escapeHtml, fmtNum, ico, showLotCiteCopiedTip } from '../../utils.js';
+import { mountParcelAssign } from '../../parcelInfra.js';
+import { lotBuildupSlotHtml } from '../../lotScreen.js';
+import { attachLotBuildup } from '../../lotBuildup.js';
 import { ensureQuyHoachPane, wardNameAt } from '../../mapEngine.js';
 import { resolvePanelParent } from './panel.js';
 import { ANCHOR } from '../style.js';
@@ -394,6 +397,7 @@ function buildCardHtml(props, lngLat) {
 
   return `<div class="parcel-wrap">
     <div class="parcel-tools">
+      <a href="#" class="parcel-tool-btn pp-buildup-btn" role="button" data-lot-buildup-run title="Xem mật độ xây dựng thực tế" aria-label="Xem mật độ xây dựng thực tế">${ico('coverage')}</a>
       <a href="#" class="parcel-tool-btn parcel-copy-btn" title="Chép thông tin thửa đất" aria-label="Chép">${ico('copy')}</a>
       <a href="#" class="parcel-tool-btn parcel-close-btn" title="Đóng thẻ thửa" aria-label="Đóng">&times;</a>
     </div>
@@ -407,6 +411,8 @@ function buildCardHtml(props, lngLat) {
         ${rows.map((r) => `<div class="parcel-row"><span class="parcel-row-k">${escapeHtml(r.k)}</span><span class="parcel-row-v">${r.v}</span></div>`).join('')}
       </div>
       <div class="parcel-source">Nguồn: gis21.hue.gov.vn (lập năm 2016)</div>
+      ${lotBuildupSlotHtml()}
+      <div class="ht-assign"></div>
     </div>
   </div>`;
 }
@@ -457,6 +463,7 @@ export function isParcelPanelOpen() {
 export function clearParcelGl() {
   const host = document.getElementById(HOST_ID);
   if (host) {
+    try { host.dispatchEvent(new Event('qh-parcel-close')); } catch { /* */ }
     host.classList.remove('is-open');
     host.style.display = 'none';
     const wrap = host.querySelector('.parcel-wrap');
@@ -478,6 +485,9 @@ function bindCardEvents(host, props, lngLat) {
       clearParcelGl();
     });
   }
+  host.querySelector('[data-lot-buildup-run]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+  });
   if (copyBtn) {
     copyBtn.addEventListener('click', async (e) => {
       e.preventDefault();
@@ -508,6 +518,26 @@ export function selectParcelGl(map, props, lngLat) {
 
   placeHostInSlot(host);
   bindCardEvents(host, props, lngLat);
+  const geomNow = assembleParcelGeom(mapRef || map, props);
+  mountParcelAssign(host.querySelector('.ht-assign'), {
+    soTo: String(props?.t ?? ''),
+    soThua: String(props?.s ?? ''),
+    maXa: String(props?.m ?? ''),
+    xa: wardNameAt(lngLat?.lat, lngLat?.lng) || '',
+    diaChi: String(props?.d || ''),
+    dienTich: Number(props?.a ?? props?.dt) || 0,
+    lat: lngLat?.lat,
+    lng: lngLat?.lng,
+    geomTask: Promise.resolve(geomNow)
+  });
+  attachLotBuildup({
+    getElement: () => host,
+    isOpen: () => host.classList.contains('is-open'),
+    once(ev, fn) { if (ev === 'remove' && typeof fn === 'function') host.addEventListener('qh-parcel-close', fn, { once: true }); },
+    on(ev, fn) { if (ev === 'remove' && typeof fn === 'function') host.addEventListener('qh-parcel-close', fn); },
+    _updateLayout() {},
+    _updatePosition() {}
+  }, { geometry: geomNow });
   updatePlanInfoState();
   try { document.dispatchEvent(new CustomEvent('qh-plan-info')); } catch { /* */ }
 

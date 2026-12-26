@@ -11,7 +11,12 @@ const FLAG_SVG = '<svg class="island-flag-svg" viewBox="0 0 30 20" aria-hidden="
   + '</svg>';
 
 export function addIslandFlags(m) {
-  if (!m) return;
+  if (!m) {
+    if (window.__qhMapEngine === 'maplibre') {
+      import('./maplibre/adminHostGl.js').then((mod) => mod.addIslandFlagsGl()).catch(() => {});
+    }
+    return;
+  }
   ISLANDS.forEach(it => {
     const icon = L.divIcon({
       className: 'island-flag',

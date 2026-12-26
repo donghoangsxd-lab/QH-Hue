@@ -154,7 +154,7 @@ Modal 1 cửa (`dataContribute.js`, mở từ `#btnDataContribute` trong menu ng
 
 ## Thống kê truy cập
 
-Nút `#btnUsageStats` («Thống kê truy cập») chỉ hiện trong `#authModal` khi đã đăng nhập Admin đầy đủ. Mở `#usageStatsModal`: lượt mở trang hôm nay, tháng này và tổng; 10 tính năng dùng nhiều nhất; 10 từ khóa tìm kiếm nhiều nhất. Admin trục và khách không thấy nút. Máy khách gộp tín hiệu, gửi tối đa hai lần mỗi phiên. Không lưu IP. Object GCS `usage-stats/usage.json` mã hóa, không mở qua `/gcs/`.
+Nút `#btnUsageStats` («Thống kê truy cập») chỉ hiện trong `#authModal` khi đã đăng nhập Admin đầy đủ. Mở `#usageStatsModal`: lượt mở trang hôm nay, tháng này và tổng; 10 tính năng dùng nhiều nhất; 10 từ khóa tìm kiếm nhiều nhất; danh sách phòng ban, đơn vị đã cung cấp dữ liệu, gom từ hồ sơ tích hợp đã duyệt (số gói bên phải). Admin trục và khách không thấy nút. Máy khách gộp tín hiệu, gửi tối đa hai lần mỗi phiên. Không lưu IP. Object GCS `usage-stats/usage.json` mã hóa, không mở qua `/gcs/`.
 
 ## Phóng theo khung
 

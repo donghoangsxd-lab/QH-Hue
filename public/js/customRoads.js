@@ -5,6 +5,11 @@
 import { state } from './state.js';
 import { geeApi } from './api.js';
 import { map, wardNameAt } from './mapEngine.js';
+import { mlReady } from './maplibre/hostGl.js';
+import {
+  paintCustomRoadsGl, clearCustomRoadsGl, paintRoadDraftGl, bindRoadDraftMarkers,
+  setAdminCursor, bindGlMove, unbindGlMove, fitLatLngPairs
+} from './maplibre/adminHostGl.js';
 import { escapeHtml, fmtNum, ico, setStatusContent, announceTool, TOOL_START_EVENT } from './utils.js';
 import { postAdmin, refreshRoadsMeta } from './wardRoads.js';
 import { roadWaysAround } from './serviceArea.js';
@@ -93,7 +98,12 @@ async function addVertex(ll) {
 // ================== VẼ ==================
 function onGuideMove(e) {
   const last = vertices[vertices.length - 1];
-  if (!drawing() || !drawLayer || !last) { guideLine?.remove(); guideLine = null; return; }
+  if (!drawing() || !last) { guideLine?.remove(); guideLine = null; return; }
+  if (!map && mlReady()) {
+    paintRoadDraftGl(vertices, TYPES[selectedType()].color, e.latlng);
+    return;
+  }
+  if (!drawLayer) return;
   const latlngs = [[last.lat, last.lng], e.latlng];
   if (guideLine) guideLine.setLatLngs(latlngs);
   else guideLine = L.polyline(latlngs, { color: TYPES[selectedType()].color, weight: 2, opacity: 0.85, dashArray: '4,6', interactive: false }).addTo(drawLayer);
@@ -129,6 +139,39 @@ function updateDraftInfo() {
 
 function renderDraft() {
   updateDraftButtons();
+  if (!map && mlReady()) {
+    const color = TYPES[selectedType()].color;
+    paintRoadDraftGl(vertices, color, null);
+    bindRoadDraftMarkers(vertices, color, {
+      vertexStart: (i) => { vertices[i]._start = { lat: vertices[i].lat, lng: vertices[i].lng }; },
+      vertexDrag: (i, p) => { vertices[i].lat = p.lat; vertices[i].lng = p.lng; paintRoadDraftGl(vertices, color, null); },
+      vertexEnd: (i) => {
+        const v = vertices[i];
+        if (v._start && distM(v._start, v) >= 0.5) resnap(v);
+        else renderDraft();
+      },
+      vertexDelete: (i) => { vertices.splice(i, 1); renderDraft(); },
+      midStart: (i) => {
+        const a = vertices[i], b = vertices[i + 1];
+        vertices.splice(i + 1, 0, { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2, node: null, _added: true });
+      },
+      midDrag: (i, p) => {
+        const added = vertices[i + 1];
+        if (!added) return;
+        added.lat = p.lat;
+        added.lng = p.lng;
+        paintRoadDraftGl(vertices, color, null);
+      },
+      midEnd: (i) => { const added = vertices[i + 1]; if (added) resnap(added); },
+      midClick: (i) => {
+        const a = vertices[i], b = vertices[i + 1];
+        if (!a || !b) return;
+        vertices.splice(i + 1, 0, { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2, node: null });
+        renderDraft();
+      }
+    });
+    return;
+  }
   if (!drawLayer) return;
   drawLayer.clearLayers();
   guideLine = null;
@@ -193,6 +236,7 @@ function updateDraftButtons() {
 }
 
 function renderRoads() {
+  if (!map && mlReady()) paintCustomRoadsGl(roads, editingId, TYPES);
   if (listLayer) {
     listLayer.clearLayers();
     roads.forEach(r => {
@@ -334,9 +378,11 @@ async function deleteRoad(id) {
 
 function zoomToRoad(id) {
   const r = roads.find(x => x.id === id);
-  if (!r || !map) return;
+  if (!r) return;
   const latlngs = [];
   for (let i = 0; i < r.flat.length; i += 2) latlngs.push([r.flat[i], r.flat[i + 1]]);
+  if (!map && mlReady()) { fitLatLngPairs(latlngs); return; }
+  if (!map) return;
   map.fitBounds(L.latLngBounds(latlngs), { maxZoom: 18, padding: [40, 40] });
 }
 
@@ -381,6 +427,13 @@ function setDrawing(on) {
   if (map) {
     map.getContainer().style.cursor = on ? 'crosshair' : '';
     if (on) map.on('mousemove', onGuideMove); else map.off('mousemove', onGuideMove);
+  } else if (mlReady()) {
+    setAdminCursor(on);
+    if (on) bindGlMove('road', (ll) => {
+      if (!ll) return;
+      onGuideMove({ latlng: ll });
+    });
+    else unbindGlMove('road');
   }
   setDrawAssist('road', on);
   renderDraft();
@@ -390,14 +443,19 @@ function setDrawing(on) {
 function syncPanel() {
   const panel = $('addRoad');
   const visible = !!panel && panel.offsetParent !== null && state.currentUserRole === 'ADMIN';
-  if (!map) return;
+  if (!map && !mlReady()) return;
   if (visible) {
-    if (!listLayer) {
-      listLayer = L.layerGroup().addTo(map);
+    if (map) {
+      if (!listLayer) {
+        listLayer = L.layerGroup().addTo(map);
+        const chk = $('chk_roads');
+        if (chk && !chk.checked) chk.click();
+      }
+      if (!drawLayer) drawLayer = L.layerGroup().addTo(map);
+    } else {
       const chk = $('chk_roads');
       if (chk && !chk.checked) chk.click();
     }
-    if (!drawLayer) drawLayer = L.layerGroup().addTo(map);
     if (!loaded) loadRoads();
     renderRoads();
     renderDraft();
@@ -406,6 +464,7 @@ function syncPanel() {
     if (drawing()) setDrawing(false);
     listLayer?.remove(); listLayer = null;
     drawLayer?.remove(); drawLayer = null;
+    if (!map && mlReady()) clearCustomRoadsGl();
     loaded = false;
   }
 }

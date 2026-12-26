@@ -36,6 +36,11 @@ export function vertexCount(geom) {
  * Trả về { geometry(), reset(geometry), stop() }
  */
 export function startShapeEdit(m, geometry, onChange) {
+  const leaflet = !!(m && typeof m.getPane === 'function' && typeof m.latLngToContainerPoint === 'function');
+  if (!leaflet && window.__qhMapEngine === 'maplibre') {
+    const start = window.__maplibreStartShapeEdit;
+    if (typeof start === 'function') return start(geometry, onChange);
+  }
   if (!m.getPane(PANE)) {
     const pane = m.createPane(PANE);
     pane.style.zIndex = 450;

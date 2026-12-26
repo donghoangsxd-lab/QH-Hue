@@ -50,4 +50,15 @@ const gee = fs.readFileSync(new URL('../api/gee.js', import.meta.url), 'utf8');
 assert.match(gee, /action === 'recordUsage'/);
 assert.match(gee, /action === 'getUsageStats'/);
 assert.match(gee, /requireAdmin\(req\)/);
+
+const { unitsFromApproved } = await import('../public/js/usageUnits.js');
+assert.deepEqual(unitsFromApproved([
+  { senderUnit: '  Phòng QHKT ' },
+  { senderUnit: 'phong qhkt' },
+  { senderUnit: 'UBND phường Thuận Hóa' },
+  { senderUnit: '' }
+]).map((row) => [row.label, row.n]), [
+  ['Phòng QHKT', 2],
+  ['UBND phường Thuận Hóa', 1]
+]);
 console.log('usage stats ok');

@@ -11,8 +11,8 @@
     {
       "id": "qhc10-pmtiles",
       "title": "MapLibre: phác thảo, lớp nền và lô QH",
-      "text": "Cây đồ án: tim đường TT16 giữ nét đỏ trên cùng; tick Ranh giới quy hoạch khớp bản đồ; cold open SDĐ/ranh đồng bộ checkbox; QHC 1/10.000 ký hiệu TT16 Mục 02; chia đôi pill; QHC giao thông, panel dưới A–F, phác thảo, Lớp nền/môi trường, bấm lô, đo WGS84.",
-      "updated": "2026-12-23T19:00:00+07:00",
+      "text": "MapLibre mặc định giữ sửa lô, chấm đỏ thiếu chỉ tiêu, mật độ xây dựng, vẽ tuyến và pixel dân cư, phác thảo nhân bản, bán kính phục vụ và minh chứng CSD như trên Leaflet.",
+      "updated": "2026-12-26T14:40:00+07:00",
       "priority": 2
     },
     {

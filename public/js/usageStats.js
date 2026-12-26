@@ -1,5 +1,6 @@
 // Đếm lượt mở trang, tính năng và từ khóa. Gộp trên máy khách, tối đa hai lần gửi mỗi phiên.
-import { geeApi } from './api.js';
+import { geeApi, contributeApi } from './api.js';
+import { unitsFromApproved } from './usageUnits.js';
 import { state } from './state.js';
 import { isFullAdmin } from './authRole.js';
 import { escapeHtml } from './utils.js';
@@ -142,7 +143,15 @@ function rankHtml(rows, empty) {
   )).join('')}</ol>`;
 }
 
-function renderDashboard(data) {
+function unitHtml(units, unitError) {
+  if (unitError) return `<p class="usage-empty">${escapeHtml(unitError)}</p>`;
+  if (!units || !units.length) return '<p class="usage-empty">Chưa có phòng ban, đơn vị nào có hồ sơ đã duyệt.</p>';
+  return `<ol class="usage-rank">${units.map((row) => (
+    `<li><span>${escapeHtml(row.label)}</span><b>${Number(row.n) || 0}</b></li>`
+  )).join('')}</ol>`;
+}
+
+function renderDashboard(data, units, unitError) {
   const body = document.getElementById('usageStatsBody');
   if (!body) return;
   body.innerHTML = `
@@ -155,6 +164,9 @@ function renderDashboard(data) {
     ${rankHtml(data.features, 'Chưa có lượt dùng tính năng.')}
     <h3>10 từ khóa tìm kiếm nhiều nhất</h3>
     ${rankHtml(data.keywords, 'Chưa có từ khóa tìm kiếm.')}
+    <h3>Phòng ban, đơn vị đã cung cấp dữ liệu</h3>
+    <p class="usage-note">Gom từ hồ sơ tích hợp đã duyệt. Số bên phải là số gói.</p>
+    ${unitHtml(units, unitError)}
   `;
 }
 
@@ -176,7 +188,20 @@ async function openDashboard() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'Không đọc được thống kê');
-    renderDashboard(data);
+    let units = [];
+    let unitError = '';
+    try {
+      const unitRes = await fetch(contributeApi('', 'status=approved'), {
+        headers: { Authorization: `Bearer ${state.authToken || ''}` },
+        cache: 'no-store'
+      });
+      const unitData = await unitRes.json().catch(() => ({}));
+      if (!unitRes.ok || unitData.error) throw new Error(unitData.message || 'Không đọc được danh sách đơn vị');
+      units = unitsFromApproved(unitData.items);
+    } catch (err) {
+      unitError = err.message || 'Không đọc được danh sách đơn vị';
+    }
+    renderDashboard(data, units, unitError);
   } catch (err) {
     body.textContent = err.message || 'Không đọc được thống kê';
   }

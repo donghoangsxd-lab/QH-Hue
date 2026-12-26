@@ -3,6 +3,8 @@
 // Thửa đã gán tô theo màu loại công trình; điểm đồng bộ sang lớp hạ tầng để tính độ phủ.
 import { state, bumpDataVersion, BUFFER_COLORS } from './state.js';
 import { map, renderGroupedPoints } from './mapEngine.js';
+import { mlReady } from './maplibre/hostGl.js';
+import { paintParcelInfraGl } from './maplibre/adminHostGl.js';
 import { planMap } from './planMap.js';
 import { geeApi, infraListUrl, markDataWritten } from './api.js';
 import { escapeHtml, showToast } from './utils.js';
@@ -78,6 +80,7 @@ function drawHighlights() {
   };
   leftLayer = draw(map);
   rightLayer = draw(planMap);
+  if (!map && mlReady()) paintParcelInfraGl(rows, BUFFER_COLORS);
 }
 
 function loadRows() {

@@ -2,6 +2,8 @@
 // Auto crop lề trắng + stretch khít ranh trong prepareSchemeScan / openGeoref(tightFit).
 import { state } from './state.js';
 import { map, PARCEL_MIN_ZOOM } from './mapEngine.js';
+import { mlReady, mapGl } from './maplibre/hostGl.js';
+import { paintSddScansGl, clearSddScansGl } from './maplibre/adminHostGl.js';
 import { geeApi, gcsUrl } from './api.js';
 import { escapeHtml, fmtNum, ico, showToast } from './utils.js';
 import { ScanOverlay, cornersOf, openGeoref, prepareSchemeScan, scanProblem, SDD_SCAN_MAX_BYTES } from './scanGeoref.js';
@@ -52,6 +54,7 @@ function ensurePane(m) {
 function clearLayers() {
   layers.forEach(layer => { try { layer.remove(); } catch (e) { /* */ } });
   layers.clear();
+  if (!map && mlReady()) clearSddScansGl();
 }
 
 function scanUrl(it) {
@@ -61,6 +64,14 @@ function scanUrl(it) {
 }
 
 function paintLayers() {
+  if (!map && mlReady()) {
+    clearLayers();
+    const gl = mapGl();
+    if (!gl || !items.length) return;
+    if (gl.getZoom() < PARCEL_MIN_ZOOM) return;
+    paintSddScansGl(items, scanUrl);
+    return;
+  }
   const m = map;
   clearLayers();
   if (!m || !items.length) return;
@@ -349,4 +360,8 @@ export function initSchemeSddScan() {
   document.addEventListener('click', onBriefClick);
   document.addEventListener('change', onBriefChange);
   if (map) map.on('zoomend', () => paintLayers());
+  else {
+    const gl = mapGl();
+    gl?.on?.('zoomend', () => paintLayers());
+  }
 }

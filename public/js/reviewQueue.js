@@ -1,5 +1,7 @@
 // Quản trị: facade hàng chờ — ChoDuyet (B/C-net/E/F) + điểm FALSE (C-điểm/D) trên máy.
 import { map, approvePointStatus } from './mapEngine.js';
+import { mlReady } from './maplibre/hostGl.js';
+import { showReviewPreviewGl, clearReviewPreviewGl } from './maplibre/adminHostGl.js';
 import { planMap, getViewMode, isSplitOn } from './planMap.js';
 import { state } from './state.js';
 import { geeApi } from './api.js';
@@ -61,6 +63,7 @@ function clearPreview() {
     if (preview) try { m.removeLayer(preview); } catch (e) { /* khác host */ }
   });
   preview = null;
+  if (!map && mlReady()) clearReviewPreviewGl();
 }
 
 async function post(action, body) {
@@ -84,6 +87,18 @@ function showFeatures(features, review) {
     rows.push({ geometry: item.geometry, props: { _mau: 'do', _status: item.status, nhan: item.name || '' } });
   });
   (features || []).forEach(row => rows.push(row));
+  if (!map && mlReady()) {
+    if (!rows.length) { clearReviewPreviewGl(); return; }
+    showReviewPreviewGl({
+      type: 'FeatureCollection',
+      features: rows.map(row => ({
+        type: 'Feature',
+        geometry: row.geometry,
+        properties: row.props || {}
+      }))
+    });
+    return;
+  }
   const host = viewMap();
   if (!host || typeof L === 'undefined' || !rows.length) return;
   const fc = {
@@ -235,7 +250,7 @@ async function onListClick(event) {
   try {
     if (button.dataset.act === 'focus-point') {
       const p = pendingPoints().find(row => row.id === id);
-      if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || !map) {
+      if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || (!map && !mlReady())) {
         if (status) status.textContent = 'Không tìm thấy tọa độ điểm.';
         return;
       }

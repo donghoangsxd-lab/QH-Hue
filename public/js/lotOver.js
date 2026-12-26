@@ -1,6 +1,8 @@
 // Số lô vượt mật độ và tầng cao theo phường, xã (public/data/gba/lot-over.json).
 // Cùng quy tắc với đối chiếu từng lô: mật độ = dấu chân cắt trong ranh; tầng = làm tròn mét / 4, trừ số tầng đã công bố.
 import { map, flyToVisible } from './mapEngine.js';
+import { mlReady } from './maplibre/hostGl.js';
+import { markLotOverGl, clearLotOverGl } from './maplibre/adminHostGl.js';
 import { escapeHtml, fmtNum } from './utils.js';
 import { setLotCounts, setWardLotHtml } from './uiComponents.js';
 
@@ -47,7 +49,13 @@ function wardHtml(name) {
 }
 
 function focusLot(it) {
-  if (!map || !Number.isFinite(Number(it.lat)) || !Number.isFinite(Number(it.lng))) return;
+  if (!Number.isFinite(Number(it.lat)) || !Number.isFinite(Number(it.lng))) return;
+  if (!map && mlReady()) {
+    markLotOverGl(Number(it.lat), Number(it.lng));
+    flyToVisible([Number(it.lat), Number(it.lng)], 17, { animate: false });
+    return;
+  }
+  if (!map) return;
   if (mark) {
     map.removeLayer(mark);
     mark = null;

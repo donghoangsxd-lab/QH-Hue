@@ -12,6 +12,7 @@
  */
 
 import { createGeoClient } from '../../workers/geo.js';
+import { densifySpline } from '../../sketchExport.js';
 import {
   SRC,
   LAYER,
@@ -139,6 +140,29 @@ function collectSnapVertices(fc) {
   return out;
 }
 
+function arrowHeadPts(a, b, host) {
+  if (!a || !b || !host?.project || !host?.unproject) return null;
+  const pa = host.project([a.lng, a.lat]);
+  const pb = host.project([b.lng, b.lat]);
+  const len = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+  if (!len) return null;
+  const scaleEl = typeof document !== 'undefined' ? document.getElementById('sketchArrowSize') : null;
+  const scale = (Number(scaleEl?.value) || 16) / 16;
+  const size = Math.min(len * 0.28, Math.max(len * 0.12, 12 / Math.cos((b.lat || 0) * Math.PI / 180))) * scale;
+  const ux = (pb.x - pa.x) / len;
+  const uy = (pb.y - pa.y) / len;
+  const bx = pb.x - ux * size;
+  const by = pb.y - uy * size;
+  const w = size * 0.55;
+  const left = host.unproject([bx - uy * w, by + ux * w]);
+  const right = host.unproject([bx + uy * w, by - ux * w]);
+  return [
+    { lng: +b.lng, lat: +b.lat },
+    { lng: left.lng, lat: left.lat },
+    { lng: right.lng, lat: right.lat }
+  ];
+}
+
 function itemToFeatures(it) {
   const color = it.color || (it.kind === 'measure' ? MEASURE_COLOR : DEFAULT_SKETCH_COLOR);
   const isMeasure = it.kind === 'measure' || String(it.tool || '').startsWith('measure');
@@ -198,6 +222,16 @@ function itemToFeatures(it) {
         coordinates: pts.map((p) => [p.lng, p.lat])
       }
     });
+    if (it.kind === 'arrow' && it.head?.length >= 3) {
+      const ring = it.head.map((p) => [p.lng, p.lat]);
+      ring.push(ring[0]);
+      out.push({
+        type: 'Feature',
+        id: `${it.id}-head`,
+        properties: { ...base, id: `${it.id}-head` },
+        geometry: { type: 'Polygon', coordinates: [ring] }
+      });
+    }
   }
   // Điểm nút đo — circle layer đọc Point; nổi trên fill/3D.
   if (isMeasure) {
@@ -798,14 +832,19 @@ export function initTools(map, opts = {}) {
         color: MEASURE_COLOR
       };
     } else if (tool === 'sketch-line') {
+      const kindKey = container?.dataset?.sketchKind
+        || map.getCanvasContainer?.()?.dataset?.sketchKind
+        || '';
+      const linePts = kindKey === 'spline' ? densifySpline(pts) : pts;
       item = {
         id: nextId('line'),
         tool: 'polyline',
-        kind: 'sketch',
-        pts,
+        kind: kindKey === 'arrow' ? 'arrow' : 'sketch',
+        pts: linePts,
         color: paint.color,
         weight: paint.weight,
-        dash: paint.dash
+        dash: paint.dash,
+        head: kindKey === 'arrow' ? arrowHeadPts(linePts[0], linePts[linePts.length - 1], map) : null
       };
     } else {
       item = {

@@ -61,8 +61,9 @@ function clearProofLayers() {
   task?.cancel();
   task = null;
   if (!active) return;
-  active.group.remove();
-  active.panel.remove();
+  try { active.group.remove(); } catch { /* */ }
+  try { active.panel.remove(); } catch { /* */ }
+  try { window.__maplibreClearCsdProof?.(); } catch { /* */ }
   active = null;
 }
 
@@ -323,6 +324,63 @@ export async function showCsdProof(csd, suggestion, targetMap, fit) {
 
   const typeColor = BUFFER_COLORS[data.code] || BUFFER_COLORS['12-CSD'];
   const c = data.candidate;
+  const glHost = !!(targetMap && typeof targetMap.getCanvas === 'function' && typeof targetMap.hasLayer !== 'function');
+  if (glHost) {
+    const turf = globalThis.turf;
+    const features = [];
+    const hole = turf.circle([c.lng, c.lat], c.radius / 1000, { steps: 64 }).geometry;
+    features.push({
+      type: 'Feature',
+      properties: { role: 'mask' },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[-179.9, -89], [179.9, -89], [179.9, 89], [-179.9, 89], [-179.9, -89]], hole.coordinates[0]]
+      }
+    });
+    const wardInfo = (state.wardLabelsList || []).find(w => w.name === data.ward);
+    if (wardInfo?.geometry) {
+      features.push({ type: 'Feature', properties: { role: 'ward' }, geometry: wardInfo.geometry });
+    }
+    (data.existing || []).forEach((e) => {
+      const ring = turf.circle([e.lng, e.lat], e.radius / 1000, { steps: 48 }).geometry;
+      features.push({ type: 'Feature', properties: { role: 'exist', color: typeColor }, geometry: ring });
+      features.push({ type: 'Feature', properties: { role: 'pt', color: typeColor }, geometry: { type: 'Point', coordinates: [e.lng, e.lat] } });
+    });
+    if (data.netGeometry) {
+      const g = data.netGeometry.type === 'Feature' ? data.netGeometry.geometry : data.netGeometry;
+      if (g) features.push({ type: 'Feature', properties: { role: 'net' }, geometry: g });
+    }
+    features.push({
+      type: 'Feature',
+      properties: { role: 'cand' },
+      geometry: turf.circle([c.lng, c.lat], c.radius / 1000, { steps: 64 }).geometry
+    });
+    features.push({ type: 'Feature', properties: { role: 'pt', color: CANDIDATE_COLOR }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } });
+    try { window.__maplibrePaintCsdProof?.(features); } catch { /* */ }
+    const leftClear = Math.max(((fit && fit.padTopLeft) || [20, 20])[0], leftToolbarWidth(targetMap) + 8);
+    const div = document.createElement('div');
+    div.className = 'proof-panel';
+    div.innerHTML = buildPanelHtml(data, typeColor);
+    div.style.marginLeft = `${leftClear}px`;
+    div.style.marginTop = `${panelTopOffset(targetMap, leftClear, 340)}px`;
+    div.querySelector('.proof-close')?.addEventListener('click', clearCsdProof);
+    targetMap.getContainer().appendChild(div);
+    countUp(div);
+    active = { group: { remove() { div.remove(); } }, panel: { remove() { div.remove(); }, getContainer: () => div } };
+    if (task === myTask) { myTask.done(); task = null; }
+    try { targetMap.closePopup?.(); } catch { /* */ }
+    const dLat = (c.radius * 2.3) / 111320;
+    const dLng = dLat / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
+    let west = c.lng - dLng, east = c.lng + dLng, south = c.lat - dLat, north = c.lat + dLat;
+    (data.existing || []).forEach((e) => {
+      west = Math.min(west, e.lng); east = Math.max(east, e.lng);
+      south = Math.min(south, e.lat); north = Math.max(north, e.lat);
+    });
+    try {
+      targetMap.fitBounds([[west, south], [east, north]], { padding: 48, maxZoom: 17 });
+    } catch { /* */ }
+    return;
+  }
   const group = L.layerGroup();
   ensurePanes(targetMap);
 

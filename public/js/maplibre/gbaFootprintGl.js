@@ -316,7 +316,7 @@ function ensureLayers(map) {
     map.addSource(PART_LABEL_SRC, { type: 'geojson', data: EMPTY_FC() });
   }
 
-  if (!map.getLayer(FILL_ID)) {
+  if (map.getSource(SRC) && !map.getLayer(FILL_ID)) {
     const spec = {
       id: FILL_ID,
       type: 'fill',
@@ -333,7 +333,7 @@ function ensureLayers(map) {
     if (before) map.addLayer(spec, before); else map.addLayer(spec);
   }
 
-  if (!map.getLayer(OUTLINE_ID)) {
+  if (map.getSource(SRC) && !map.getLayer(OUTLINE_ID)) {
     const spec = {
       id: OUTLINE_ID,
       type: 'line',
@@ -419,7 +419,7 @@ function ensureLayers(map) {
     if (before) map.addLayer(spec, before); else map.addLayer(spec);
   }
 
-  if (!map.getLayer(LABEL_ID)) {
+  if (map.getSource(SRC) && !map.getLayer(LABEL_ID)) {
     const spec = {
       id: LABEL_ID,
       type: 'symbol',

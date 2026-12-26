@@ -19,6 +19,7 @@ import { attachLotTools, searchRenderedLots } from './tools.js';
 import { enrichLotFeature } from './fullLot.js';
 import { areaM2FromProps, planMetricsFromProps, rawLotIdFromProps } from './area.js';
 import { addLotEditButton, lotEditPopupAdapter } from '../../lotEdit.js';
+import { attachLotBuildup } from '../../lotBuildup.js';
 import { ensureCachedLot } from '../../projectFiles.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
@@ -437,6 +438,7 @@ export function initLotInteraction(map, opts = {}) {
       kind: 'DXF'
     };
     const popup = lotEditPopupAdapter(panel, { onClose: onPanelClose });
+    popup._map = map;
     addLotEditButton(popup, { kind: 'DXF', land }, onSaved);
     let alive = true;
     ensureCachedLot(file, id).then((cached) => {
@@ -518,6 +520,14 @@ export function initLotInteraction(map, opts = {}) {
         onBuildup: opts.onBuildup,
         onLocate: opts.onLocate
       }) || (() => {});
+      attachLotBuildup({
+        getElement: () => host,
+        isOpen: () => host.classList.contains('is-open'),
+        once(ev, fn) { if (ev === 'remove' && typeof fn === 'function') host.addEventListener('qh-lot-panel-close', fn, { once: true }); },
+        on(ev, fn) { if (ev === 'remove' && typeof fn === 'function') host.addEventListener('qh-lot-panel-close', fn); },
+        _updateLayout() {},
+        _updatePosition() {}
+      }, { geometry: feat.geometry, plan: planMetricsFromProps(feat.properties || {}) || null });
       const editOff = attachAdminLotEdit(host, feat, plans, () => renderPopup('single'));
       toolsCleanup = () => {
         toolsOff();

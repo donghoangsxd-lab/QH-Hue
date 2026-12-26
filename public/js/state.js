@@ -71,6 +71,7 @@ export const state = {
   adminDrawMode: null,     // Admin đang vẽ: 'road' = tuyến đường bổ sung (customRoads.js), 'pop' = vùng hiệu chỉnh dân cư (popEdits.js), 'bldg' = dấu chân nhà mới (bldgDraw.js)
   sketchTool: null,        // công cụ phác thảo đang chọn (sketchLayer.js): 'spline' | 'polyline' | 'polygon' | 'arrow' | 'circle' | 'text'
   lotShapeEdit: false,     // Admin đang kéo đỉnh ranh 1 lô đất (lotShapeEdit.js): chặn click mở popup khác
+  gbaFloorEdit: false,     // Admin đang sửa số tầng dấu chân (gbaLayer.js)
 
   // Đo đạc khoảng cách / diện tích
   activeMeasureType: null,

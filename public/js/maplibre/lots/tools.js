@@ -243,13 +243,12 @@ export function attachLotTools(host, {
     });
     const onClick = (e) => {
       e.preventDefault();
-      e.stopPropagation();
       if (typeof onBuildup === 'function') {
+        e.stopPropagation();
         onBuildup({ feat, model, host });
         btn.classList.add('is-on');
-        return;
       }
-      toast('Mật độ xây dựng thực tế: nối STEP 7 (dấu chân / precompute)', 'info');
+      // Mặc định: attachLotBuildup bắt click ở capture trên host (makeBtn chặn bubble).
     };
     btn.addEventListener('click', onClick);
     cleaners.push(() => btn.removeEventListener('click', onClick));

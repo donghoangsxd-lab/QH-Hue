@@ -164,6 +164,7 @@ function clearLotBuildupMap() {
   buildupHatch = null;
   buildupGroup = null;
   buildupMap = null;
+  try { window.__maplibreClearBuildup?.(); } catch { /* */ }
 }
 
 let OutsideHatch = null;
@@ -264,6 +265,12 @@ function paintBuildup(insides, outsides) {
   clearLotBuildupMap();
   const L = globalThis.L;
   const host = hostMap();
+  if ((!L || !host) && window.__qhMapEngine === 'maplibre') {
+    try {
+      window.__maplibrePaintBuildup?.(insides, outsides);
+    } catch { /* */ }
+    return;
+  }
   if (!L || !host) return;
   if (!host.getPane(BUILDUP_PANE)) {
     const pane = host.createPane(BUILDUP_PANE);
@@ -534,7 +541,8 @@ export function attachLotBuildup(popup, lot) {
         relayout(popup);
       });
     };
-    root.addEventListener('click', run);
+    // Capture: nút icon (makeBtn / L.DomEvent.disableClickPropagation) chặn bubble.
+    root.addEventListener('click', run, true);
     popup.on?.('remove', () => {
       clearLotBuildupMap();
       if (root.isConnected) setBuildupPressed(root, false);

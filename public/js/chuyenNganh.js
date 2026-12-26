@@ -1360,7 +1360,11 @@ function watchArchZoom(m) {
 
 function syncArchMarkersGl() {
   const mlMap = typeof window !== 'undefined' && window.__maplibreProto?.map;
-  if (!mlMap?.getLayer?.('axis-arch-circle')) return;
+  try {
+    if (!mlMap?.getLayer?.('axis-arch-circle')) return;
+  } catch {
+    return;
+  }
   const onAxis = browseState().axis === 'kientruc';
   const items = archItems().filter((it) => !archHidden.has(it.id));
   const ids = items.map((it) => it.id);

@@ -5,6 +5,11 @@
 import { state } from './state.js';
 import { geeApi } from './api.js';
 import { map, loadPopulationLayer } from './mapEngine.js';
+import { mlReady } from './maplibre/hostGl.js';
+import {
+  paintPopEditsGl, clearPopEditsGl, paintPopDraftGl, setAdminCursor, setAdminPanEnabled,
+  zoomGl, fitLatLngPairs
+} from './maplibre/adminHostGl.js';
 import { escapeHtml, fmtNum, ico, setStatusContent, announceTool, TOOL_START_EVENT } from './utils.js';
 import { postAdmin } from './wardRoads.js';
 import { reloadWardStats } from './uiComponents.js';
@@ -62,7 +67,7 @@ const areaM2 = (ring, holes) => geodesicAreaM2(turf.polygon([ring, ...(holes || 
 const fmtArea = (m2) => (m2 >= 10000 ? `${fmtNum(Math.round(m2 / 100) / 100)} ha` : `${fmtNum(Math.round(m2))} m²`);
 const fmtPixels = (m2) => `~${fmtNum(Math.max(1, Math.round(m2 / PIXEL_M2)))} pixel`;
 const toLatLngs = (ring) => ring.map(([lng, lat]) => [lat, lng]);
-const metersPerPixel = (lat) => 40075016.686 * Math.cos(lat * RAD) / Math.pow(2, map.getZoom() + 8);
+const metersPerPixel = (lat) => 40075016.686 * Math.cos(lat * RAD) / Math.pow(2, (map ? map.getZoom() : zoomGl()) + 8);
 
 function setStatus(text, color) {
   const el = $('popStatus');
@@ -143,10 +148,17 @@ function renderStroke() {
 /** Space giữ = kéo bản đồ (như Photoshop); thả = tô tiếp */
 function setSpace(on) {
   spaceDown = on;
-  if (!map || !brushing()) return;
-  if (on) map.dragging.enable(); else map.dragging.disable();
-  map.getContainer().style.cursor = on ? 'grab' : 'crosshair';
-  updateCursor(null);
+  if (!brushing()) return;
+  if (map) {
+    if (on) map.dragging.enable(); else map.dragging.disable();
+    map.getContainer().style.cursor = on ? 'grab' : 'crosshair';
+    updateCursor(null);
+    return;
+  }
+  if (mlReady()) {
+    setAdminPanEnabled(on);
+    setAdminCursor(!on);
+  }
 }
 
 /** Hợp các nét → các vùng lưu được: vòng ngoài + lỗ, đã giảm đỉnh ≤ MAX_RING_POINTS, không tự cắt */
@@ -175,17 +187,30 @@ function brushPolygons() {
 
 // ================== VẼ ==================
 function renderDraft() {
-  if (!drawLayer) return;
-  drawLayer.clearLayers();
-  strokeLine = null;
   const color = OPS[selectedOp()].color;
   const tool = selectedTool();
   let bad = false, ready = false;
   const info = $('popDrawInfo');
+  const gl = !map && mlReady();
+  if (gl) {
+    paintPopDraftGl({ tool, vertices, merged, stroke, color });
+  } else if (drawLayer) {
+    drawLayer.clearLayers();
+    strokeLine = null;
+    if (tool === 'brush') {
+      if (merged) L.geoJSON(merged, { style: { color, weight: 1.5, fillColor: color, fillOpacity: 0.3 }, interactive: false }).addTo(drawLayer);
+      renderStroke();
+    } else {
+      const latlngs = vertices.map(v => [v.lat, v.lng]);
+      if (latlngs.length >= 3) L.polygon(latlngs, { color, weight: 2, dashArray: '6,5', fillColor: color, fillOpacity: 0.25, interactive: false }).addTo(drawLayer);
+      else if (latlngs.length === 2) L.polyline(latlngs, { color, weight: 2, dashArray: '6,5', interactive: false }).addTo(drawLayer);
+      latlngs.forEach(ll => L.circleMarker(ll, { radius: 4, color, weight: 2, fillColor: '#0f172a', fillOpacity: 1, interactive: false }).addTo(drawLayer));
+    }
+  } else if (!gl) {
+    return;
+  }
 
   if (tool === 'brush') {
-    if (merged) L.geoJSON(merged, { style: { color, weight: 1.5, fillColor: color, fillOpacity: 0.3 }, interactive: false }).addTo(drawLayer);
-    renderStroke();
     ready = !!merged;
     if (info) {
       info.innerHTML = merged
@@ -193,10 +218,6 @@ function renderDraft() {
         : (drawing() ? `Giữ chuột trái và rê trên bản đồ hiện trạng để tô (cọ ${fmtNum(brushM())} m ≈ ${fmtNum(Math.round(brushM() / 30 * 10) / 10)} pixel)` : '');
     }
   } else {
-    const latlngs = vertices.map(v => [v.lat, v.lng]);
-    if (latlngs.length >= 3) L.polygon(latlngs, { color, weight: 2, dashArray: '6,5', fillColor: color, fillOpacity: 0.25, interactive: false }).addTo(drawLayer);
-    else if (latlngs.length === 2) L.polyline(latlngs, { color, weight: 2, dashArray: '6,5', interactive: false }).addTo(drawLayer);
-    latlngs.forEach(ll => L.circleMarker(ll, { radius: 4, color, weight: 2, fillColor: '#0f172a', fillOpacity: 1, interactive: false }).addTo(drawLayer));
     ready = vertices.length >= 3;
     if (info) {
       if (vertices.length >= 3) {
@@ -219,6 +240,7 @@ function renderDraft() {
 }
 
 function renderEdits() {
+  if (!map && mlReady()) paintPopEditsGl(edits, OPS);
   if (listLayer) {
     listLayer.clearLayers();
     edits.forEach(e => {
@@ -325,7 +347,7 @@ function pollBake() {
 
 async function checkBake() {
   bakeTimer = null;
-  if (!bake || !listLayer) return;
+  if (!bake || (!listLayer && !mlReady())) return;
   try {
     const d = await postAdmin('popBakeStatus', {});
     if (d.state === 'DONE' || d.state === 'NONE') {
@@ -378,7 +400,10 @@ async function persist(next, okText) {
   savedAt = Number(data.at) || Date.now();
   renderEdits();
   setStatus(`${okText} — đang tính lại lớp dân cư và độ phủ...`, 'var(--accent-green)');
-  await loadPopulationLayer(savedAt);
+  if (map) await loadPopulationLayer(savedAt);
+  else {
+    try { window.__maplibrePopRaster?.setVisible?.(true); } catch { /* */ }
+  }
   reloadWardStats();
   setStatus(okText, 'var(--accent-green)');
   await startBakeQuiet();
@@ -448,7 +473,9 @@ async function deleteEdit(id) {
 
 function zoomToEdit(id) {
   const e = edits.find(x => x.id === id);
-  if (!e || !map) return;
+  if (!e) return;
+  if (!map && mlReady()) { fitLatLngPairs(toLatLngs(e.ring)); return; }
+  if (!map) return;
   map.fitBounds(L.latLngBounds(toLatLngs(e.ring)), { maxZoom: 18, padding: [40, 40] });
 }
 
@@ -464,6 +491,10 @@ function setDrawing(on) {
     map.getContainer().style.cursor = on ? 'crosshair' : '';
     // Cọ: giữ chuột trái là tô nên tắt kéo bản đồ (Space + kéo để di chuyển)
     if (on && selectedTool() === 'brush') map.dragging.disable(); else map.dragging.enable();
+  } else if (mlReady()) {
+    setAdminCursor(on);
+    if (on && selectedTool() === 'brush') setAdminPanEnabled(false);
+    else setAdminPanEnabled(true);
   }
   updateCursor(null);
   setDrawAssist('pop', on);
@@ -481,28 +512,36 @@ function setRoadsLayer(on) {
 function syncPanel() {
   const panel = $('addPop');
   const visible = !!panel && panel.offsetParent !== null && state.currentUserRole === 'ADMIN';
-  if (!map) return;
+  if (!map && !mlReady()) return;
   if (visible) {
-    if (!listLayer) {
+    if (map && !listLayer) {
       listLayer = L.layerGroup().addTo(map);
       const chk = $('chk_pop');
       if (chk && !chk.checked) chk.click();
       roadsWereOn = !!$('chk_roads')?.checked;
       setRoadsLayer(false);
+    } else if (!map && mlReady() && !loaded) {
+      const chk = $('chk_pop');
+      if (chk && !chk.checked) chk.click();
+      roadsWereOn = !!$('chk_roads')?.checked;
+      setRoadsLayer(false);
     }
-    if (!drawLayer) drawLayer = L.layerGroup().addTo(map);
-    if (!cursorLayer) cursorLayer = L.layerGroup().addTo(map);
+    if (map) {
+      if (!drawLayer) drawLayer = L.layerGroup().addTo(map);
+      if (!cursorLayer) cursorLayer = L.layerGroup().addTo(map);
+    }
     if (!loaded) loadEdits();
     syncToolUi();
     renderEdits();
     renderDraft();
   } else {
     if (drawing()) setDrawing(false);
-    if (listLayer && roadsWereOn) setRoadsLayer(true);
+    if ((listLayer || (!map && mlReady())) && roadsWereOn) setRoadsLayer(true);
     roadsWereOn = false;
     listLayer?.remove(); listLayer = null;
     drawLayer?.remove(); drawLayer = null;
     cursorLayer?.remove(); cursorLayer = null;
+    if (!map && mlReady()) clearPopEditsGl();
     stopBakePoll();
     loaded = false;
   }
@@ -556,6 +595,11 @@ export function initPopEdits() {
     map.on('mouseout', () => updateCursor(null));
     map.on('zoomend', () => { if (stroke) renderStroke(); });
   }
+  window.__maplibrePopBrush = {
+    down: (ll, e) => onBrushDown({ latlng: ll, originalEvent: e?.originalEvent || { button: 0 } }),
+    move: (ll) => { if (ll) onBrushMove({ latlng: ll }); },
+    up: () => onBrushUp()
+  };
   document.addEventListener('mouseup', onBrushUp);
   document.addEventListener('keydown', (e) => {
     if (!drawing() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;

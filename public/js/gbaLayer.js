@@ -18,6 +18,7 @@ import { confirmedPartFeatures, partFloorLabel } from './bldgParts.js';
 import { prepareGraveMask, isCemeteryGrave } from './graveFilter.js';
 import { MISSING_FILL, MISSING_STROKE, missingPaintForTile, prepareMissingFootprints } from './bldgMissing.js';
 import { initBldgDraw, noteBldgFloorEdit, syncBldgFeet } from './bldgDraw.js';
+import { mlReady, mapGl, openGlHtmlPopup, closeGlHtmlPopup, glHtmlPopupEl } from './maplibre/hostGl.js';
 
 const LIBS = {
   pmtiles: 'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm',
@@ -446,6 +447,9 @@ function loadGraveMask() {
 function redrawFeet() {
   try { footL?.redraw(); } catch (e) { /* lớp chưa gắn */ }
   try { footR?.redraw(); } catch (e) { /* lớp chưa gắn */ }
+  if (!map && mlReady()) {
+    try { window.__maplibreGba?.setVisible?.(!!document.getElementById('chk_gba')?.checked); } catch { /* */ }
+  }
 }
 
 function rememberFloors(pack) {
@@ -480,9 +484,11 @@ function syncFloorBtn() {
 
 function setFloorEdit(on) {
   editOn = !!on && isAdmin();
+  state.gbaFloorEdit = editOn;
   $('btnGbaFloors')?.classList.toggle('active', editOn);
   $('btnGbaFloors')?.setAttribute('aria-pressed', editOn ? 'true' : 'false');
   [map, planMap].forEach((m) => m?.getContainer()?.classList.toggle('gba-floor-edit', editOn));
+  try { mapGl()?.getContainer?.()?.classList.toggle('gba-floor-edit', editOn); } catch { /* */ }
   noteBldgFloorEdit(editOn);
 }
 
@@ -522,11 +528,18 @@ function openFloorEditor(targetMap, hit) {
     <button type="submit" class="bp-btn">Lưu</button>
     ${hit.edited != null ? '<button type="button" class="bp-btn" data-clear>Bỏ hiệu chỉnh</button>' : ''}
   </form>`;
-  const pop = L.popup({ className: 'gba-floor-pop', closeButton: true, autoPan: true, maxWidth: 240 })
-    .setLatLng([hit.lat, hit.lng])
-    .setContent(html)
-    .openOn(targetMap);
-  const form = pop.getElement()?.querySelector('form');
+  const gl = !map && mlReady();
+  let form = null;
+  if (gl) {
+    openGlHtmlPopup(hit.lng, hit.lat, html, { maxWidth: '240px' });
+    form = glHtmlPopupEl()?.querySelector('form');
+  } else {
+    const pop = L.popup({ className: 'gba-floor-pop', closeButton: true, autoPan: true, maxWidth: 240 })
+      .setLatLng([hit.lat, hit.lng])
+      .setContent(html)
+      .openOn(targetMap);
+    form = pop.getElement()?.querySelector('form');
+  }
   if (!form) return;
   const send = async (floors) => {
     const next = mergeFloorEdit(floorPack, hit.lng, hit.lat, floors);
@@ -554,7 +567,8 @@ function openFloorEditor(targetMap, hit) {
     rememberFloors(parseFloorPack({ v: 1, saved: data.at, edits: data.edits }));
     redrawFeet();
     refreshPartLabels();
-    targetMap.closePopup();
+    if (gl) closeGlHtmlPopup();
+    else targetMap.closePopup();
     showToast(floors == null ? 'Đã bỏ hiệu chỉnh số tầng.' : `Đã lưu ${floors} tầng.`, 'success');
   };
   form.addEventListener('submit', (ev) => {
@@ -572,7 +586,8 @@ export async function gbaFloorEditClick(e, targetMap) {
     showToast('Bật lớp công trình xây dựng trước khi sửa tầng.', 'info');
     return true;
   }
-  if (!targetMap || targetMap.getZoom() < DATA_ZOOM) {
+  const zoomHost = targetMap && typeof targetMap.getZoom === 'function' ? targetMap : mapGl();
+  if (!zoomHost || zoomHost.getZoom() < DATA_ZOOM) {
     showToast('Phóng tới mức 16 để sửa tầng.', 'info');
     return true;
   }
@@ -773,13 +788,16 @@ export async function gbaFootprintsIn(box) {
 }
 
 export function initGbaLayer() {
-  if (!map) return;
+  const gl = !map && mlReady();
+  if (!map && !gl) return;
   const box = $('gbaBox');
   if (box) box.innerHTML = legendHtml();
   setWardGbaHtml(wardHtml);
-  map.on('zoomend', paintBox);
-  map.on('zoomend', refreshPartZoom);
-  planMap?.on('zoomend', refreshPartZoom);
+  if (map) {
+    map.on('zoomend', paintBox);
+    map.on('zoomend', refreshPartZoom);
+    planMap?.on('zoomend', refreshPartZoom);
+  }
   syncFloorBtn();
   document.addEventListener('qh-admin-changed', syncFloorBtn);
   document.addEventListener('qh-bldg-covers', (e) => {
@@ -790,6 +808,10 @@ export function initGbaLayer() {
   loadFloorEdits();
   loadGraveMask();
   loadMissingFootprints();
+  if (gl) {
+    feetOn = !!$('chk_gba')?.checked;
+    syncBldgFeet(feetOn);
+  }
   $('btnGbaFloors')?.addEventListener('click', () => {
     if (!isAdmin()) return;
     if (!feetOn) {

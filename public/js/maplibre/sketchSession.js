@@ -1,4 +1,6 @@
 /** Palette phác thảo đang mở → click bản đồ chỉ cho sketch (MapLibre). */
+import { state } from '../state.js';
+
 
 export function isSketchPaletteOpen() {
   const pal = document.getElementById('sketchPalette');
@@ -41,7 +43,8 @@ export function isSketchSessionActive() {
   return isSketchPaletteOpen();
 }
 
-/** Khóa click chọn đối tượng bản đồ: đang phác thảo hoặc đang dùng tool đo. */
+/** Khóa click chọn đối tượng bản đồ: đang phác thảo, đo, vẽ admin, kéo đỉnh lô hoặc sửa tầng nhà. */
 export function isMapClickLocked() {
+  if (state.adminDrawMode || state.lotShapeEdit || state.isPickMode || state.gbaFloorEdit) return true;
   return isSketchPaletteOpen() || isMeasureToolActive();
 }

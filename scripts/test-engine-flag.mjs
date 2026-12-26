@@ -332,8 +332,10 @@ try {
         const map = window.__maplibreProto?.map;
         if (!map?.getLayer) return false;
         const vis = (id) => {
-          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; }
-          catch { return false; }
+          try {
+            if (!map.getLayer(id)) return false;
+            return map.getLayoutProperty(id, 'visibility') !== 'none';
+          } catch { return false; }
         };
         if (!vis('axis-qhc25-vision-fill') || !vis('overlay-admin-line')) return false;
         if (!window.__maplibreAxes?.fitCityFrameGl) return false;
@@ -355,8 +357,10 @@ try {
         const map = window.__maplibreProto?.map;
         if (!map) return { ok: false };
         const vis = (id) => {
-          try { return map.getLayoutProperty(id, 'visibility') !== 'none'; }
-          catch { return false; }
+          try {
+            if (!map.getLayer(id)) return false;
+            return map.getLayoutProperty(id, 'visibility') !== 'none';
+          } catch { return false; }
         };
         const canvas = map.getCanvas?.();
         const w = canvas?.width || 800;

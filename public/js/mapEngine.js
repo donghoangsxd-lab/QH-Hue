@@ -461,6 +461,12 @@ export async function loadBoundaryLayer() {
   syncWardBoundaryPaint();
 }
 
+function mapPixelSize(targetMap) {
+  if (typeof targetMap?.getSize === 'function') return targetMap.getSize();
+  const el = targetMap?.getCanvas?.() || targetMap?.getContainer?.();
+  return { x: el?.clientWidth || 0, y: el?.clientHeight || 0 };
+}
+
 function sideObstruction(targetMap) {
   const mr = targetMap.getContainer().getBoundingClientRect();
   let left = 0;
@@ -497,7 +503,7 @@ function sideObstruction(targetMap) {
     if (mid < mr.left + mr.width / 2) left = Math.max(left, overlap);
     else right = Math.max(right, overlap);
   }
-  if (targetMap.getSize().x - left - right < 240) return { left: 0, right: 0 };
+  if (mapPixelSize(targetMap).x - left - right < 240) return { left: 0, right: 0 };
   return { left, right };
 }
 
@@ -514,7 +520,7 @@ export function getRightObstruction() {
 // Popup chỉ được tự dời trong phần nhìn thấy của bản đồ chứa nó: khi so sánh, hiện trạng ở trái thanh trượt,
 // quy hoạch ở phải thanh trượt (bản đồ quy hoạch bị cắt ở nửa trái nên popup lọt sang đó sẽ bị ẩn)
 function popupFitOptions(targetMap, maxWidth, minWidth) {
-  const size = targetMap.getSize();
+  const size = mapPixelSize(targetMap);
   const side = sideObstruction(targetMap);
   let left = 20 + side.left;
   let right = 20 + side.right;
@@ -546,6 +552,17 @@ function geometryCenter(geometry) {
 // Công trình ở giữa phần nhìn thấy của bản đồ, thấy trọn vòng bán kính lý thuyết; không có bán kính → chỉ dời tâm, zoom ≥ 16
 function focusServiceRadius(targetMap, lat, lng, radius) {
   if (!targetMap) return;
+  if (typeof targetMap.flyToBounds !== 'function' && typeof targetMap.fitBounds === 'function') {
+    const dLat = radius > 0 ? (radius * 2) / 111320 : 0.002;
+    const dLng = radius > 0 ? dLat / Math.max(0.2, Math.cos(Number(lat) * Math.PI / 180)) : 0.002;
+    try {
+      targetMap.fitBounds(
+        [[Number(lng) - dLng, Number(lat) - dLat], [Number(lng) + dLng, Number(lat) + dLat]],
+        { padding: 48, maxZoom: radius > 0 ? 16 : Math.max(targetMap.getZoom(), 15), duration: 800 }
+      );
+    } catch { /* */ }
+    return;
+  }
   const fit = popupFitOptions(targetMap, 300, 50);
   const center = L.latLng(Number(lat), Number(lng));
   const bounds = radius > 0 ? center.toBounds(radius * 2) : L.latLngBounds(center, center);
@@ -3461,7 +3478,7 @@ function facilityAnalyzeOpts(facility, m, popup) {
   const selType = layerType(facility);
   const inViewPoints = getWardFilteredList(isPlanScenario ? getPlanScenarioList() : state.rawDataList)
     .filter(q => layerType(q) === selType && (q.type !== '12-CSD' || q === facility) && hasValidCoord(q)
-      && m.hasLayer(groups[ICON_GROUP_KEYS[selType]]));
+      && (!m?.hasLayer || m.hasLayer(groups[ICON_GROUP_KEYS[selType]])));
   let analysisDone = false;
   const runAnalysis = () => {
     if (!popup.isOpen() || analysisDone) return;
@@ -4422,6 +4439,7 @@ function clearSingleIsochrone() {
   accessNotes.clear();
   layers.singleIso.clearLayers();
   planLayers.singleIso.clearLayers();
+  try { window.__maplibreInfra?.clear?.(); } catch { /* */ }
   [map, planMap].forEach(m => {
     if (!m) return;
     m.getContainer().classList.remove('sel-active', 'inspect-pins-tight');
@@ -4460,6 +4478,34 @@ export async function highlightSingleIsochrone(lat, lng, radius, group = layers.
   clearSingleIsochrone();
   const seq = singleIsoSeq;
   const m = group === planLayers.singleIso ? planMap : map;
+  if ((!group || !m) && window.__qhMapEngine === 'maplibre') {
+    const infra = window.__maplibreInfra;
+    lat = Number(lat);
+    lng = Number(lng);
+    const circle = turf.circle([lng, lat], Number(radius) / 1000, { steps: 64 });
+    if (!roads) {
+      try { await infra?.showRadius?.([lng, lat], Number(radius)); } catch { /* */ }
+      return { area: null, polygon: circle, plain: true };
+    }
+    try {
+      const iso = await infra?.showIsochrone?.([lng, lat], { radiusM: Number(radius), withLineMetrics: true });
+      if (seq !== singleIsoSeq) return null;
+      const geom = iso?.feature?.geometry || iso?.polygon?.geometry || iso?.geometry;
+      const polygon = geom ? turf.feature(geom) : circle;
+      let areaKm2 = Number(iso?.areaKm2);
+      if (!(areaKm2 > 0)) {
+        try { areaKm2 = geodesicAreaM2(polygon) / 1e6; } catch { areaKm2 = 0; }
+      }
+      return {
+        area: iso?.ok && !iso?.fallback ? { areaKm2, polygon } : null,
+        polygon
+      };
+    } catch (err) {
+      if (seq !== singleIsoSeq) return null;
+      try { await infra?.showRadius?.([lng, lat], Number(radius)); } catch { /* */ }
+      return { area: null, polygon: circle };
+    }
+  }
   if (!group || !m) return null;
   lat = Number(lat);
   lng = Number(lng);

@@ -1648,6 +1648,16 @@ export function bindQhcTickAndName() {
   };
   document.getElementById('qhc25Row')?.addEventListener('click', onStaticName('25'));
   document.getElementById('qhc10Row')?.addEventListener('click', onStaticName('10'));
+  document.querySelector('[data-qhc-info="10"]')?.addEventListener('click', async () => {
+    const land = document.getElementById('chk_qhc10');
+    if (land && !land.checked) {
+      land.checked = true;
+      land.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const { openProjectBriefDetail } = await import('./projectBrief.js');
+    await openProjectBriefDetail(QHC2045.short);
+    document.dispatchEvent(new Event(QHC_CENTER_INFO_EVENT));
+  });
   document.addEventListener(PROJECT_UNFOCUS_EVENT, () => paintStaticPicked(false));
   ['25', '10'].forEach(syncQhcHead);
 }

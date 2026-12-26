@@ -215,18 +215,40 @@ export async function tryBootMapLibre() {
   const MAP_LOAD_MS = 45000;
   const waitMapLoad = (ms) => new Promise((resolve, reject) => {
       // Chỉ đếm thời gian tab đang hiện — tab nền mở sẵn không vẽ khung hình nên 'load' chưa tới.
-      const timer = startVisibleTimer(ms, () => reject(new Error('map-load-timeout')));
-      map.once('load', () => { timer.cancel(); resolve(); });
-      // Bỏ qua lỗi tài nguyên (glyph/tile/source 404/403); chỉ reject khi lỗi style thật.
-      map.on('error', (e) => {
+      if (map.loaded()) {
+        resolve();
+        return;
+      }
+      const timer = startVisibleTimer(ms, () => {
+        cleanup();
+        reject(new Error('map-load-timeout'));
+      });
+      const onLoad = () => {
+        cleanup();
+        resolve();
+      };
+      // Bỏ qua lỗi tài nguyên và truy vấn lớp chưa gắn; chỉ reject khi style hỏng thật.
+      const onError = (e) => {
         const err = e?.error || e;
+        const msg = String(err?.message || err?.name || '');
         const isResource = (
           err?.status === 404 || err?.status === 403
           || e?.sourceId != null
-          || /tile|glyph|sprite|AJAXError/i.test(String(err?.message || err?.name || ''))
+          || /tile|glyph|sprite|AJAXError/i.test(msg)
+          || /non-existing layer|not found|does not exist in the map'?s style/i.test(msg)
         );
-        if (!isResource) { timer.cancel(); reject(err); }
-      });
+        if (!isResource) {
+          cleanup();
+          reject(err);
+        }
+      };
+      function cleanup() {
+        timer.cancel();
+        map.off('load', onLoad);
+        map.off('error', onError);
+      }
+      map.once('load', onLoad);
+      map.on('error', onError);
     });
   let loadErr = null;
   try {

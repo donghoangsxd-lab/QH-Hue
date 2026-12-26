@@ -203,8 +203,9 @@ export function lotEditPopupAdapter(host, { onClose } = {}) {
 // Lớp TT16 + kéo đỉnh của lô đất. Trong lúc kéo đỉnh: popup dời lên mép trên lô và không đóng khi bấm bản đồ,
 // click vào lô khác bị chặn (state.lotShapeEdit); đóng popup là bỏ phần ranh đang sửa.
 function bindLandExtras(popup, form, land, msg) {
-  const m = popup._map;
+  const m = popup._map || (window.__qhMapEngine === 'maplibre' ? (window.__maplibreProto?.map || null) : null);
   const leafletMap = !!(m && typeof m.on === 'function' && typeof m.latLngToContainerPoint === 'function');
+  const glMap = !leafletMap && window.__qhMapEngine === 'maplibre' && !!m;
   const select = form.querySelector('[data-layer-key]');
   const nhomInput = form.querySelector('[data-k="nhom"]');
   const startKey = select ? select.value : '';
@@ -271,7 +272,7 @@ function bindLandExtras(popup, form, land, msg) {
     s.stop();
   };
   popup.once('remove', stop);
-  if (shapeBtn && !leafletMap) {
+  if (shapeBtn && !leafletMap && !glMap) {
     shapeBtn.hidden = true;
     if (hint) hint.hidden = true;
   }
@@ -281,7 +282,7 @@ function bindLandExtras(popup, form, land, msg) {
       session.reset(original);
       return;
     }
-    if (!leafletMap || typeof turf === 'undefined') return;
+    if ((!leafletMap && !glMap) || typeof turf === 'undefined') return;
     const n = vertexCount(original);
     if (n > SHAPE_MAX_VERTICES) {
       msg.textContent = `Lô có ${fmtNum(n)} đỉnh — quá nhiều để kéo tay (tối đa ${SHAPE_MAX_VERTICES}). Sửa trong CAD rồi nhập lại.`;
@@ -293,8 +294,10 @@ function bindLandExtras(popup, form, land, msg) {
     session = startShapeEdit(m, original, showArea);
     state.lotShapeEdit = true;
     if (leafletMap) m.off('preclick', popup.close, popup);
-    const b = L.geoJSON(original).getBounds();
-    if (b.isValid()) popup.setLatLng([b.getNorth(), b.getCenter().lng]);
+    if (leafletMap) {
+      const b = L.geoJSON(original).getBounds();
+      if (b.isValid()) popup.setLatLng([b.getNorth(), b.getCenter().lng]);
+    }
     shapeBtn.innerHTML = `${ico('close')}Khôi phục ranh gốc`;
     shapeBtn.title = 'Bỏ các đỉnh đã kéo, trở về ranh lúc mở form';
     if (hint) hint.hidden = false;

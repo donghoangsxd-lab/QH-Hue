@@ -51,6 +51,11 @@ export function wrapInfraPopup(mlPopup) {
     _updateLayout() { mlPopup._update?.(); },
     _updatePosition() { /* */ },
     _adjustPan() { /* */ },
+    once(ev, fn) {
+      if (typeof fn !== 'function') return;
+      if (ev === 'remove') mlPopup.on('close', fn);
+      else if (ev === 'add') fn();
+    },
     on(ev, fn) {
       if (ev === 'remove') mlPopup.on('close', fn);
       else mlPopup.on(ev, fn);

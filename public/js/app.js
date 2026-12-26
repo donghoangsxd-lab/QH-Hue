@@ -254,6 +254,36 @@ function pointStatus(prefix, text, color) {
   el.textContent = text;
 }
 
+let pickSeq = 0;
+function pickCoordinate(latlng) {
+  const lat = Number(latlng.lat).toFixed(6);
+  const lng = Number(latlng.lng).toFixed(6);
+  const seq = ++pickSeq;
+  const prefix = state.pickTarget === 'kientruc' ? 'kt' : state.pickTarget === 'htkt' ? 'htkt' : 'new';
+  const ids = pointIds(prefix);
+  const inputLat = document.getElementById(ids.lat);
+  const inputLng = document.getElementById(ids.lng);
+  if (inputLat) inputLat.value = lat;
+  if (inputLng) inputLng.value = lng;
+  pointStatus(prefix, 'Đang tra cứu địa bàn...', 'var(--accent-orange)');
+  fetch(geeApi(`action=getWardFromPoint&lat=${lat}&lng=${lng}`))
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((res) => {
+      if (seq !== pickSeq) return;
+      const wardName = res.ward || '';
+      const inputWard = document.getElementById(ids.ward);
+      if (inputWard) inputWard.value = wardName;
+      updateRadiusPreview(prefix);
+      pointStatus(
+        prefix,
+        wardName ? `Thuộc địa bàn: ${wardName}` : 'Vị trí nằm ngoài ranh giới 40 phường/xã',
+        wardName ? 'var(--accent-green)' : 'var(--accent-orange)'
+      );
+    })
+    .catch(() => { if (seq === pickSeq) pointStatus(prefix, 'Đã ghim tọa độ (chưa tra cứu được địa bàn)', 'var(--accent-orange)'); });
+  state.isPickMode = false;
+}
+
 export function updateRadiusPreview(prefix = 'new') {
   const ids = pointIds(prefix);
   const out = document.getElementById(ids.radius);
@@ -1013,6 +1043,52 @@ document.addEventListener('DOMContentLoaded', async () => {
           } catch (err) {
             console.warn('[maplibre] initStreetView', err);
           }
+          try {
+            const reloadAfterSheetWriteMl = async () => {
+              try { await loadInfraData(); } catch (err) {
+                showToast('Chưa tải lại được dữ liệu. Vui lòng tải lại trang sau ít phút.', 'error');
+                return;
+              }
+              try { renderGroupedPoints(); } catch { /* */ }
+              try { refreshWardCheck(); } catch { /* */ }
+            };
+            initSchemeSddScan();
+            initWardCheck({ onSynced: reloadAfterSheetWriteMl });
+            initOsmImport({ onImported: reloadAfterSheetWriteMl });
+            initParcelInfraImport({ onImported: reloadAfterSheetWriteMl });
+            initLotEdit({ onInfraSaved: reloadAfterSheetWriteMl });
+            initWardRoads();
+            initCustomRoads();
+            initPopEdits();
+            initQhReview({ onChanged: reloadAfterSheetWriteMl });
+            initReviewQueue();
+            initLotBuildup();
+            initLotOver();
+            initParcelInfra();
+            initGbaLayer();
+            initQhc25Scale();
+            restoreAdminSession();
+            const adminGl = await import('./maplibre/adminHostGl.js');
+            window.__maplibrePaintBuildup = adminGl.paintBuildupGl;
+            window.__maplibreClearBuildup = adminGl.clearBuildupGl;
+            window.__maplibreStartShapeEdit = adminGl.startShapeEditGl;
+            window.__maplibrePaintCsdProof = adminGl.paintCsdProofGl;
+            window.__maplibreClearCsdProof = adminGl.clearCsdProofGl;
+            adminGl.addIslandFlagsGl();
+            adminGl.initStampDotsGl();
+            adminGl.bindAdminMapClicksGl({
+              road: handleRoadDrawClick,
+              pop: handlePopDrawClick,
+              bldg: handleBldgDrawClick,
+              floor: gbaFloorEditClick,
+              brushDown: (ll, e) => window.__maplibrePopBrush?.down?.(ll, e),
+              brushMove: (ll) => window.__maplibrePopBrush?.move?.(ll),
+              brushUp: () => window.__maplibrePopBrush?.up?.(),
+              pick: pickCoordinate
+            });
+          } catch (err) {
+            console.warn('[maplibre] admin/lot restore', err);
+          }
           initMobileShell();
           initFullscreenToggle();
           initMapTitle();
@@ -1149,37 +1225,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSplitPair(map);
 
   // ---------- Click bản đồ: dùng chung cho nửa trái (hiện trạng) và nửa phải (quy hoạch) khi so sánh ----------
-  let pickSeq = 0;
-  const pickCoordinate = (latlng) => {
-    const lat = latlng.lat.toFixed(6);
-    const lng = latlng.lng.toFixed(6);
-    const seq = ++pickSeq;
-    const prefix = state.pickTarget === 'kientruc' ? 'kt' : state.pickTarget === 'htkt' ? 'htkt' : 'new';
-    const ids = pointIds(prefix);
-    const inputLat = document.getElementById(ids.lat);
-    const inputLng = document.getElementById(ids.lng);
-    if (inputLat) inputLat.value = lat;
-    if (inputLng) inputLng.value = lng;
-    pointStatus(prefix, "Đang tra cứu địa bàn...", "var(--accent-orange)");
-
-    fetch(geeApi(`action=getWardFromPoint&lat=${lat}&lng=${lng}`))
-      .then(r => (r.ok ? r.json() : {}))
-      .then(res => {
-        if (seq !== pickSeq) return;
-        const wardName = res.ward || "";
-        const inputWard = document.getElementById(ids.ward);
-        if (inputWard) inputWard.value = wardName;
-        updateRadiusPreview(prefix);
-        pointStatus(
-          prefix,
-          wardName ? `Thuộc địa bàn: ${wardName}` : "Vị trí nằm ngoài ranh giới 40 phường/xã",
-          wardName ? "var(--accent-green)" : "var(--accent-orange)"
-        );
-      })
-      .catch(() => { if (seq === pickSeq) pointStatus(prefix, "Đã ghim tọa độ (chưa tra cứu được địa bàn)", "var(--accent-orange)"); });
-    state.isPickMode = false;
-  };
-
   const handleMapClick = async (e, targetMap) => {
     if (consumeZoomWindowClick()) return;
     if (isMapDragClick()) return;

@@ -8,13 +8,17 @@ import { wireToolbarGroupMenus, closeToolbarMenus } from '../toolbarMenus.js';
 import { isSplitGlOn, setSplitGl, setSplitKindGl, getSplitKindGl } from './planMapGl.js';
 import { kmlTextFromFile, sketchShapesFromKml, KML_MAX_BYTES } from '../kmlLoad.js';
 import { sketchShapesFromDxf } from '../sketchExport.js';
+import { attachTelex } from '../telex.js';
+import { canAdminAxis } from '../authRole.js';
+import { createInvestFromSketch } from '../investLayer.js';
+import { cloneSelectionToSketchGl } from './adminHostGl.js';
 import { suggestedFilenames } from './tools/exportCad.js';
 import { inspectAccessGlAt, clearInspectGl } from './inspectAccessGl.js';
 import { wirePrintLayoutGl } from './printLayoutGl.js';
 import { wireSketchCoordImport } from '../sketchCoordImportUi.js';
 import {
   wireSketchPaletteUi, placeSketchPalette, paintSketchPalette, closeSketchFlyouts, toggleSketchFlyout,
-  sketchColorTarget, setSketchSelect, lockSketchButtons
+  sketchColorTarget, setSketchSelect
 } from '../sketchPalette.js';
 
 const MEASURE_BTN = {
@@ -122,6 +126,11 @@ function wireSketchFloatExclusive() {
   });
 }
 
+function syncSketchInvestBtn() {
+  const btn = $('btnSketchToInvest');
+  if (btn) btn.hidden = !canAdminAxis('dautu');
+}
+
 function syncToolUi(toolKey) {
   document.querySelectorAll('#sketchPalette [data-tool]').forEach((b) => {
     const on = !!toolKey && b.dataset.tool === toolKey;
@@ -181,7 +190,18 @@ function wireSketchPalette(api) {
   });
 
   wireSketchPaletteUi();
-  lockSketchButtons('#btnSketchClone, #btnSketchTelex, #btnSketchSize', 'chưa có trên bản đồ MapLibre');
+  let telexOn = true;
+  const telexBtn = $('btnSketchTelex');
+  if (telexBtn) {
+    telexBtn.classList.toggle('active', telexOn);
+    telexBtn.setAttribute('aria-pressed', String(telexOn));
+  }
+  document.addEventListener('focusin', (e) => {
+    const ta = e.target;
+    if (!ta?.classList?.contains('maplibre-sketch-text-editor') || ta.dataset.telexWired === '1') return;
+    ta.dataset.telexWired = '1';
+    attachTelex(ta, () => telexOn);
+  });
   const initial = document.querySelector('#sketchColorPop [aria-checked="true"]')?.dataset?.color || '#f43f5e';
   api.setPaintStyle?.({ color: initial, textColor: initial, weight: 3, dash: false, opacity: 1 });
   window.__maplibreSyncSketchPalette = () => syncSketchPalette(api);
@@ -209,6 +229,8 @@ function wireSketchPalette(api) {
       syncToolUi(key);
       t.setSessionActive?.(true);
       t.activate?.(mapped);
+      const hostEl = mapGl()?.getContainer?.();
+      if (hostEl) hostEl.dataset.sketchKind = key;
       return;
     }
 
@@ -271,6 +293,79 @@ function wireSketchPalette(api) {
         t.clearItems?.();
         showToast('Đã xóa toàn bộ hình phác thảo', 'info');
       }
+      return;
+    }
+    if (e.target.closest('#btnSketchClone')) {
+      const cloned = await cloneSelectionToSketchGl();
+      if (!cloned) showToast('Hãy chọn thửa đất, lô quy hoạch, đồ án hoặc phường/xã trước khi nhân bản.', 'info');
+      else showToast(`Đã nhân bản ${cloned.count} ranh thành phác thảo`, 'success');
+      return;
+    }
+    if (e.target.closest('#btnSketchTelex')) {
+      telexOn = !telexOn;
+      const btn = $('btnSketchTelex');
+      btn?.classList.toggle('active', telexOn);
+      btn?.setAttribute('aria-pressed', String(telexOn));
+      return;
+    }
+    if (e.target.closest('#btnSketchToInvest')) {
+      if (!canAdminAxis('dautu')) {
+        showToast('Cần quyền quản trị trục Dự án đầu tư để ghi dự án', 'error');
+        return;
+      }
+      const items = (tools() || api)?.getItems?.() || [];
+      if (!items.length) return;
+      const row = $('sketchInvestRow');
+      if (row) {
+        row.hidden = !row.hidden;
+        if (!row.hidden) $('sketchInvestName')?.focus();
+      }
+      return;
+    }
+    if (e.target.closest('#btnSketchInvestSave')) {
+      void (async () => {
+        if (!canAdminAxis('dautu')) {
+          showToast('Cần quyền quản trị trục Dự án đầu tư để ghi dự án', 'error');
+          return;
+        }
+        const name = String($('sketchInvestName')?.value || '').replace(/\s+/g, ' ').trim();
+        if (!name) {
+          showToast('Bắt buộc nhập tên dự án', 'error');
+          $('sketchInvestName')?.focus();
+          return;
+        }
+        const items = (tools() || api)?.getItems?.() || [];
+        const polys = [];
+        items.forEach((it) => {
+          if (it.tool === 'polygon' && it.pts?.length >= 3) {
+            const ring = it.pts.map((p) => [p.lng, p.lat]);
+            const a = ring[0];
+            const b = ring[ring.length - 1];
+            if (a[0] !== b[0] || a[1] !== b[1]) ring.push([a[0], a[1]]);
+            polys.push([ring]);
+          } else if (it.ring?.length >= 4) {
+            polys.push([it.ring]);
+          }
+        });
+        if (!polys.length) {
+          showToast('Cần ít nhất một đa giác hoặc vòng tròn để làm ranh dự án', 'error');
+          return;
+        }
+        const geometry = polys.length === 1
+          ? { type: 'Polygon', coordinates: polys[0] }
+          : { type: 'MultiPolygon', coordinates: polys };
+        try {
+          await createInvestFromSketch({ name, geometry });
+          (tools() || api)?.clearItems?.();
+          const nameEl = $('sketchInvestName');
+          if (nameEl) nameEl.value = '';
+          const row = $('sketchInvestRow');
+          if (row) row.hidden = true;
+          showToast('Đã ghi dự án vào Đang nghiên cứu');
+        } catch (err) {
+          showToast(err.message || 'Không ghi được dự án', 'error');
+        }
+      })();
       return;
     }
     if (e.target.closest('#btnSketchImport')) {
@@ -707,6 +802,8 @@ export async function wireMapLibreToolbar(ctx = {}) {
   }
 
   wireSketchFloatExclusive();
+  syncSketchInvestBtn();
+  document.addEventListener('qh-admin-changed', syncSketchInvestBtn);
 
   window.__maplibreSyncMeasureButtons = syncMeasureButtons;
   syncMeasureButtons(api?.getTool?.() || null);

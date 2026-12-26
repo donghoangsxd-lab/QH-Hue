@@ -51,6 +51,8 @@ assert.match(css, /\.usage-stats-modal/);
 assert.match(read('docs/ui-spec.md'), /#btnUsageStats/);
 assert.match(read('public/js/uiComponents.js'), /btnUsageStats/);
 assert.match(read('public/js/usageStats.js'), /getUsageStats/);
+assert.match(read('public/js/usageStats.js'), /status=approved/);
+assert.match(read('docs/ui-spec.md'), /hồ sơ tích hợp đã duyệt/);
 assert.match(read('public/js/bottomDockAxis.js'), /if \(document\.body\.classList\.contains\('bottom-collapsed'\)\) return;/);
 assert.doesNotMatch(html, /id="levelHost"/);
 assert.doesNotMatch(html, /id="levelPick"/);

@@ -454,6 +454,7 @@ export function showLotPanel(host, { anchor } = {}) {
 
 export function hideLotPanel(host) {
   if (!host) return;
+  try { host.dispatchEvent(new Event('qh-lot-panel-close')); } catch { /* */ }
   host.classList.remove('is-open');
   host.style.display = 'none';
   const content = panelContentEl(host);
