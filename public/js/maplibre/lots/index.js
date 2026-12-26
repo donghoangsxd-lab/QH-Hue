@@ -17,7 +17,9 @@ import { createSelectionStore } from './selection.js';
 import { singleLotCardHtml, multiLotCardHtml, bindCardUi } from './card.js';
 import { attachLotTools, searchRenderedLots } from './tools.js';
 import { enrichLotFeature } from './fullLot.js';
-import { areaM2FromProps } from './area.js';
+import { areaM2FromProps, planMetricsFromProps, rawLotIdFromProps } from './area.js';
+import { addLotEditButton, lotEditPopupAdapter } from '../../lotEdit.js';
+import { ensureCachedLot } from '../../projectFiles.js';
 import { featureStableId } from './pick.js';
 import { ensureWardsLoaded } from '../htPieCluster.js';
 import { enrichLotMetrics, projectNameForFeat, catalogTenQHForSlug } from './enrich.js';
@@ -408,6 +410,45 @@ export function initLotInteraction(map, opts = {}) {
     if (render) renderPopup(next.length >= 2 ? 'multi' : 'single');
   }
 
+  function clearAdminLotEdit(panel) {
+    if (!panel) return;
+    panel.querySelectorAll('.pp-edit-btn, .pp-del-btn').forEach((el) => el.remove());
+    panel.classList.remove('pp-editable');
+  }
+
+  /** Admin: nút bút / xóa trên thẻ lô MapLibre, cùng form Leaflet. */
+  function attachAdminLotEdit(panel, feat, planList, onSaved) {
+    clearAdminLotEdit(panel);
+    if (state.currentUserRole !== 'ADMIN' || !state.authToken) return () => {};
+    const props = feat?.properties || {};
+    const file = projectNameForFeat(feat, planList);
+    const id = rawLotIdFromProps(props);
+    if (!panel || !file || !id) return () => {};
+    const land = {
+      id,
+      file,
+      layer: String(props.layer_goc || props.l || props.loai_dat || ''),
+      name: String(props.n || props.ten_lo || props.ky_hieu || ''),
+      lotCode: String(props.n || props.ten_lo || props.ky_hieu || ''),
+      phase: props.ph === 'HT' || props.trang_thai === 'hien_trang' ? 'HT' : 'QH',
+      plan: planMetricsFromProps(props) || {},
+      geometry: feat.geometry || null,
+      area: areaM2FromProps(props),
+      kind: 'DXF'
+    };
+    const popup = lotEditPopupAdapter(panel, { onClose: onPanelClose });
+    addLotEditButton(popup, { kind: 'DXF', land }, onSaved);
+    let alive = true;
+    ensureCachedLot(file, id).then((cached) => {
+      if (!alive || !cached) return;
+      Object.assign(land, cached, { id, file, kind: 'DXF' });
+    }).catch(() => { /* form vẫn sửa được từ thuộc tính tile */ });
+    return () => {
+      alive = false;
+      clearAdminLotEdit(panel);
+    };
+  }
+
   function renderPopup(mode) {
     toolsCleanup();
     toolsCleanup = () => {};
@@ -470,13 +511,18 @@ export function initLotInteraction(map, opts = {}) {
       });
       setLotPanelHtml(host, html, { onClose: onPanelClose, ...anchorOpt });
       bindCardUi(host);
-      toolsCleanup = attachLotTools(host, {
+      const toolsOff = attachLotTools(host, {
         feat,
         plans,
         map,
         onBuildup: opts.onBuildup,
         onLocate: opts.onLocate
       }) || (() => {});
+      const editOff = attachAdminLotEdit(host, feat, plans, () => renderPopup('single'));
+      toolsCleanup = () => {
+        toolsOff();
+        editOff();
+      };
     };
     paint();
     setOutlineData(map, {
@@ -583,6 +629,11 @@ export function initLotInteraction(map, opts = {}) {
   // Leaflet: đổi cấp bản đồ thì bỏ tập chọn nhiều lô (chỉ gom trong cùng cấp).
   const onLevelChange = () => { if (!destroyed && store.count >= 2) onPanelClose(); };
   document.addEventListener(LEVEL_EVENT, onLevelChange);
+  const onAdminChange = () => {
+    if (destroyed || store.count !== 1) return;
+    renderPopup('single');
+  };
+  document.addEventListener('qh-admin-changed', onAdminChange);
   map.on('click', onClick);
   map.on('idle', onIdleRefresh);
 
@@ -595,6 +646,7 @@ export function initLotInteraction(map, opts = {}) {
       destroyed = true;
       if (idleRefreshTimer) clearTimeout(idleRefreshTimer);
       document.removeEventListener(LEVEL_EVENT, onLevelChange);
+      document.removeEventListener('qh-admin-changed', onAdminChange);
       map.off('click', onClick);
       map.off('idle', onIdleRefresh);
       bindLotsHoverHandler(null);

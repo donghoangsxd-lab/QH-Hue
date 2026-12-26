@@ -44,6 +44,30 @@ assert.equal(TT16_STYLES['1-CV'].color, '#66cc00');
 assert.equal(resolveLotKey({ ma_do_an: CM, loai_dat: 'CC-DV', ten_lo: 'Đất có mục đích công cộng CC-02 – QHCT Khu đô Thị Chân Mây #1' }), 'CC-DV');
 assert.equal(resolveLotKey({ ma_do_an: 'qhpk-a-6cfacf24', loai_dat: 'CC-DV', ten_lo: 'CX-3' }), 'CC-DV');
 
+// QHCT 1/2000 Đàn Nam Giao: lô DT-1 / DT-3 lớp «Vùng du lịch_di tích_thắng cảnh» là đất di tích.
+const NG = 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce';
+const NG_LAYER = 'Vùng du lịch_di tích_thắng cảnh';
+for (const n of ['DT-1', 'DT-3']) {
+  const p = { s: NG, l: NG_LAYER, n };
+  const merged = { ma_do_an: NG, loai_dat: 'DL', layer_goc: NG_LAYER, ten_lo: n, cap: 'qhct' };
+  assert.equal(resolveLotKey(p), 'DT-TG', n);
+  assert.equal(resolveLotKey(merged), 'DT-TG', n + ' merged');
+  assert.equal(schemeLotCodeRule(merged)?.label, 'Đất di tích', n + ' merged');
+  const q = paint(p);
+  assert.equal(q.key, 'DT-TG', n);
+  assert.equal(q.patternName, TT16_STYLES['DT-TG'].pattern, n);
+  assert.equal(q.solidColor, paint({ l: 'Đất di tích', n: 'DT-1' }).solidColor, n);
+  assert.equal(schemeLotCodeRule(p)?.label, 'Đất di tích', n);
+  assert.equal(paint(merged).key, 'DT-TG', n + ' merged paint');
+}
+assert.equal(TT16_STYLES['DT-TG'].color, '#7f0000');
+// Lớp du lịch thật và lô DT ở đồ án khác không đổi theo quy tắc này.
+assert.equal(resolveLotKey({ s: NG, l: 'Đất dịch vụ du lịch', n: 'DL.01' }), 'DL');
+assert.equal(resolveLotKey({ s: NG, l: 'Đất cây xanh cách ly', n: 'DT-3' }), 'CX-CD');
+assert.equal(schemeLotCodeRule({ s: NG, l: 'Đất cây xanh cách ly', n: 'DT-3' }), null);
+assert.equal(resolveLotKey({ s: 'qhct-qh-chi-tiet-xd-khu-vuc-doi-vong-canh-va-vung-phu-can-7118ac5a', l: NG_LAYER, n: 'LT1' }), 'DL');
+assert.equal(schemeLotCodeRule({ s: NG, l: NG_LAYER, n: 'LT1' }), null);
+
 // Thẻ lô dùng nhãn riêng của quy tắc đồ án.
 const card = fs.readFileSync(new URL('../public/js/maplibre/lots/card.js', import.meta.url), 'utf8');
 assert.match(card, /schemeLotCodeRule\(model\.props \|\| \{\}\)/);

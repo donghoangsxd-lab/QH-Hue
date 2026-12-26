@@ -138,7 +138,9 @@ const SCHEME_LOT_CODE_RULES = [
   { slug: DONG_SLUG_OCT, codes: new Set(['OCT']), layerRe: /dat[\s_-]*lang[\s_-]*xom[\s_-]*chinh[\s_-]*trang/i, from: 'O-LX', key: 'O-NO', label: '' },
   // - QHPK Khu A - ĐTM An Vân Dương: lô ký hiệu CTR (lớp gốc «Đất ở hỗn hợp») là Nhóm nhà ở O-NO (Dong 15/12/2026).
   //   Chỉ đồ án này: QHPK E cũ CTR là «Đất làng xóm» nên không đổi CTR chung.
-  { slug: 'qhpk-a-6cfacf24', codes: new Set(['CTR']), from: 'O-HH', key: 'O-NO', label: 'Nhóm nhà ở', codeInName: true }
+  { slug: 'qhpk-a-6cfacf24', codes: new Set(['CTR']), from: 'O-HH', key: 'O-NO', label: 'Nhóm nhà ở', codeInName: true },
+  // QHCT 1/2000 Đàn Nam Giao: lô DT-* lớp «Vùng du lịch_di tích_thắng cảnh» là đất di tích, không phải đất du lịch.
+  { slug: 'qhct-dan-nam-giao-va-vung-phu-can-a07164ce', codes: new Set(['DT']), from: 'DL', key: 'DT-TG', label: 'Đất di tích', codeInName: true, needLayer: /du lịch_di tích_thắng cảnh/i }
 ];
 const SCHEME_CODE_RE = /(?:^|[^A-Z])([A-Z]{1,6})(?=[\s._-]*[0-9])/g;
 
@@ -154,6 +156,11 @@ export function schemeLotCodeRule(props = {}) {
     if (rule.layerRe.test(layerGoc) || rule.layerRe.test(lotName)) return rule;
   }
   if (!lotName) return null;
+  if (rule.needLayer) {
+    const layerHit = [props.layer_goc, props.layerGoc, props.l, props.loai_dat, lotName]
+      .some((v) => rule.needLayer.test(String(v || '')));
+    if (!layerHit) return null;
+  }
   for (const m of lotName.toUpperCase().matchAll(SCHEME_CODE_RE)) if (rule.codes.has(m[1])) return rule;
   return null;
 }
@@ -169,7 +176,10 @@ export function schemePatternFilter(patKey, baseFilter) {
   const hit = (r) => {
     if (r.codeInName) {
       // Quy tắc theo ký hiệu lô trong tên (QHPK Khu A: «Đất ở hỗn hợp CTR18 – QHPK A #14»).
-      return ['all', ['==', slugOf, r.slug], ['any', ...[...r.codes].map((c) => ['in', c.toLowerCase(), nameOf])]];
+      const codeHit = ['any', ...[...r.codes].map((c) => ['in', c.toLowerCase(), nameOf])];
+      if (!r.needLayer) return ['all', ['==', slugOf, r.slug], codeHit];
+      const layerOf = ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], ['get', 'l'], ['get', 'loai_dat'], '']]];
+      return ['all', ['==', slugOf, r.slug], codeHit, ['in', 'di tích_thắng cảnh', layerOf]];
     }
     return ['all', ['==', slugOf, r.slug], ['any',
       ['in', 'lang xom chinh trang', ['downcase', ['to-string', ['coalesce', ['get', 'layer_goc'], '']]]],

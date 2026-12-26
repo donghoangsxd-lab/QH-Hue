@@ -963,6 +963,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) { /* ignore */ }
           }
         });
+        initLotEdit();
       } catch (err) {
         console.warn('[maplibre] review/propose/cad', err);
       }

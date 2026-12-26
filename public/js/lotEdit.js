@@ -169,15 +169,42 @@ async function postEdit(body, action = 'editLot') {
 }
 
 function refit(popup) {
-  popup._updateLayout();
-  popup._updatePosition();
-  popup._adjustPan?.();
+  popup?._updateLayout?.();
+  popup?._updatePosition?.();
+  popup?._adjustPan?.();
+}
+
+/** Thẻ lô MapLibre không phải popup Leaflet: cùng getElement / close / remove để mở form sửa. */
+export function lotEditPopupAdapter(host, { onClose } = {}) {
+  const removeFns = [];
+  let open = true;
+  return {
+    getElement: () => host,
+    close() {
+      if (!open) return;
+      open = false;
+      removeFns.splice(0).forEach((fn) => { try { fn(); } catch { /* */ } });
+      if (typeof onClose === 'function') onClose();
+    },
+    isOpen: () => open && !!(host && host.isConnected),
+    once(ev, fn) {
+      if (ev === 'remove' && typeof fn === 'function') removeFns.push(fn);
+    },
+    on() {},
+    off() {},
+    setLatLng() {},
+    _map: null,
+    _updateLayout() {},
+    _updatePosition() {},
+    _adjustPan() {}
+  };
 }
 
 // Lớp TT16 + kéo đỉnh của lô đất. Trong lúc kéo đỉnh: popup dời lên mép trên lô và không đóng khi bấm bản đồ,
 // click vào lô khác bị chặn (state.lotShapeEdit); đóng popup là bỏ phần ranh đang sửa.
 function bindLandExtras(popup, form, land, msg) {
   const m = popup._map;
+  const leafletMap = !!(m && typeof m.on === 'function' && typeof m.latLngToContainerPoint === 'function');
   const select = form.querySelector('[data-layer-key]');
   const nhomInput = form.querySelector('[data-k="nhom"]');
   const startKey = select ? select.value : '';
@@ -240,17 +267,21 @@ function bindLandExtras(popup, form, land, msg) {
     const s = session;
     session = null;
     state.lotShapeEdit = false;
-    if (popup.isOpen()) m.on('preclick', popup.close, popup);
+    if (popup.isOpen() && leafletMap) m.on('preclick', popup.close, popup);
     s.stop();
   };
   popup.once('remove', stop);
+  if (shapeBtn && !leafletMap) {
+    shapeBtn.hidden = true;
+    if (hint) hint.hidden = true;
+  }
 
   shapeBtn?.addEventListener('click', () => {
     if (session) {
       session.reset(original);
       return;
     }
-    if (!m || typeof turf === 'undefined') return;
+    if (!leafletMap || typeof turf === 'undefined') return;
     const n = vertexCount(original);
     if (n > SHAPE_MAX_VERTICES) {
       msg.textContent = `Lô có ${fmtNum(n)} đỉnh — quá nhiều để kéo tay (tối đa ${SHAPE_MAX_VERTICES}). Sửa trong CAD rồi nhập lại.`;
@@ -261,7 +292,7 @@ function bindLandExtras(popup, form, land, msg) {
     try { baseKinks = kinksOf(original); } catch (e) { baseKinks = 0; }
     session = startShapeEdit(m, original, showArea);
     state.lotShapeEdit = true;
-    m.off('preclick', popup.close, popup);
+    if (leafletMap) m.off('preclick', popup.close, popup);
     const b = L.geoJSON(original).getBounds();
     if (b.isValid()) popup.setLatLng([b.getNorth(), b.getCenter().lng]);
     shapeBtn.innerHTML = `${ico('close')}Khôi phục ranh gốc`;

@@ -18,8 +18,8 @@
     {
       "id": "plan-land-label",
       "title": "Tên loại đất đúng bản đồ",
-      "text": "QHPK tô đúng đất nông nghiệp, thương mại dịch vụ và hỗn hợp khi tên lớp có chữ «du lịch», đồng thời không xếp du lịch cho lô chỉ ghi tên đồ án.",
-      "updated": "2026-12-26T08:30:00+07:00",
+      "text": "QHPK tô đúng đất nông nghiệp, thương mại dịch vụ, hỗn hợp và đất di tích Đàn Nam Giao khi tên lớp có chữ «du lịch», đồng thời không xếp du lịch cho lô chỉ ghi tên đồ án.",
+      "updated": "2026-12-26T10:40:00+07:00",
       "priority": 3
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "qhpk-lots",
       "title": "Màu lô phân khu đúng lớp",
-      "text": "QHPK giữ đủ viền lô khi mảnh tile chung góc cắt, viền chọn không còn đường thẳng theo mép ô, và trong vùng điều chỉnh cục bộ rê nét ranh để xem hồ sơ còn bấm lô bên trong thì chọn lô như bình thường.",
-      "updated": "2026-12-26T09:40:00+07:00",
+      "text": "QHPK giữ đủ viền lô khi mảnh tile chung góc cắt, viền chọn không còn đường thẳng theo mép ô, trong vùng điều chỉnh cục bộ rê nét ranh để xem hồ sơ còn bấm lô bên trong thì chọn lô như bình thường, và admin đăng nhập lại thấy nút sửa thông tin lô trên thẻ.",
+      "updated": "2026-12-26T11:00:00+07:00",
       "priority": 6
     },
     {

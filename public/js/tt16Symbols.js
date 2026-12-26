@@ -1791,6 +1791,12 @@ export function landPatternKey(layerName, lotName = '') {
   const own = lotName ? lotNameText(lotName, layerName) : '';
   const fromLayer = freePatternKey(layerName);
   const fromCode = own ? lotNameCodeKey(own) : '';
+  // «Vùng du lịch_di tích_thắng cảnh» khớp DL vì chữ du lịch đứng trước di tích.
+  // Ký hiệu lô DT-* là đất di tích (QHCT Đàn Nam Giao, Dong 26/12/2026).
+  if (fromCode === 'DT-TG' && (fromLayer === 'DL' || fromLayer === 'C-DL')) {
+    const compact = foldLayer(layerName).replace(/[^A-Z0-9]+/g, '');
+    if (/DITICH/.test(compact)) return 'DT-TG';
+  }
   if (fromLayer && layerLocksOutCode(fromLayer, fromCode, layerName)) return fromLayer;
   return fromCode || fromLayer || (own ? freePatternKey(own) : '');
 }
