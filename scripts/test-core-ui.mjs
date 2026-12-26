@@ -1961,6 +1961,22 @@ const shellV = /export const SHELL_V = '([^']+)'/.exec(read('public/js/gbaVersio
 assert.ok(shellV, "SHELL_V");
 assert.match(html, new RegExp(`css/style\\.css\\?v=${shellV}`));
 assert.match(html, new RegExp(`js/app\\.js\\?v=${shellV}`));
+assert.match(html, /id="machineLoad"/);
+assert.match(html, /class="machine-load"/);
+assert.match(css, /\.machine-load\s*\{/);
+assert.match(css, /\.machine-load\[hidden\]/);
+assert.match(read('public/js/app.js'), /initMachineLoad/);
+assert.match(read('docs/ui-spec.md'), /#machineLoad/);
+{
+  const { heapLoad, loadLabel, FULL_PCT } = await import('../public/js/machineLoad.js');
+  assert.equal(heapLoad(null), null);
+  assert.equal(heapLoad({ usedJSHeapSize: 50, jsHeapSizeLimit: 0 }), null);
+  const mid = heapLoad({ usedJSHeapSize: 50 * 1048576, jsHeapSizeLimit: 100 * 1048576 });
+  assert.equal(mid.pct, 50);
+  assert.equal(loadLabel(50), 'Bộ nhớ trang 50%');
+  assert.equal(FULL_PCT, 85);
+  assert.match(loadLabel(90), /tắt bớt tab hoặc ứng dụng khác/);
+}
 assert.equal(HTKT_GROUPS.length, 8);
 assert.equal(HTKT_GROUPS[7].id, 'tong-hop-duong-ong');
 assert.equal(HTKT_GROUPS[7].label, 'Tổng hợp đường ống');

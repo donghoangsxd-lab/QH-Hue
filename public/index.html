@@ -49,7 +49,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"
     integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="css/style.css?v=20261226e"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
+  <link rel="stylesheet" href="css/style.css?v=20261226f"></head><body class="right-collapsed bottom-collapsed">  <!-- BỘ ICON NÉT MẢNH DÙNG CHUNG: <svg class="ico"><use href="#i-ten"/></svg> (JS: ico('ten') trong utils.js) -->  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/></symbol>
 
 
 
@@ -240,6 +240,12 @@
       <svg class="ico wl-ico" aria-hidden="true"><use href="#i-thermometer"/></svg><span class="wl-temp">—</span><span class="wl-comma">, </span>
       <svg class="ico wl-ico" aria-hidden="true"><use href="#i-humidity"/></svg><span class="wl-hum">—</span><span class="wl-comma">, </span>
       <svg class="ico wl-ico" aria-hidden="true"><use href="#i-rain"/></svg><span class="wl-rain">—</span>
+    </div>
+
+    <!-- Bộ nhớ trang: Chrome/Edge đo heap JS, không phải RAM cả máy. -->
+    <div class="machine-load" id="machineLoad" hidden role="meter" aria-hidden="true" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Bộ nhớ trang">
+      <span class="ml-text">Bộ nhớ trang 0%</span>
+      <span class="ml-bar" aria-hidden="true"><i></i></span>
     </div>
 
     <div class="data-load-notice" id="dataLoadNotice" hidden role="status" aria-live="polite" aria-hidden="true">
@@ -2940,7 +2946,7 @@
       return ready.then(registerAppShell);
     })();
   </script>
-  <!-- SHELL_V 20261226e (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
-  <script type="module" src="./js/app.js?v=20261226e"></script></body></html>
+  <!-- SHELL_V 20261226f (chỉ để đối chiếu phiên bản; khóa dọn cache là PURGE_ONCE, không đổi theo SHELL_V) -->
+  <script type="module" src="./js/app.js?v=20261226f"></script></body></html>
 
 
